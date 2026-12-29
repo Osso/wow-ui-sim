@@ -3,9 +3,38 @@
 #![cfg(any(
     feature = "client-retail",
     feature = "client-ptr",
-    feature = "client-wowforever"
+    feature = "client-wowforever",
+    feature = "client-mists"
 ))]
 
+/// Answer 463: the order of each inventory type, and the arguments at the limits.
+#[test]
+fn inventory_type_sort_order_has_the_native_values_and_limits() {
+    let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
+    env.exec(
+        r##"
+        local orders = {
+            [0] = 0, 10, 11, 12, 0, 14, 18, 19, 20, 16, 17, 21, 22, 4, 6, 5, 13, 1, 0, 15,
+            14, 2, 3, 7, 0, 8, 5, 0, 9,
+        }
+        assert(#orders == 28)
+        for inventoryType = 0, 28 do
+            assert(EJ_GetInvTypeSortOrder(inventoryType + 1) == orders[inventoryType], inventoryType)
+        end
+        for argument = 30, 35 do
+            assert(EJ_GetInvTypeSortOrder(argument) == 0, argument)
+        end
+        for _, argument in ipairs({-1, 0, 36}) do
+            assert(select("#", EJ_GetInvTypeSortOrder(argument)) == 0, argument)
+        end
+        assert(not pcall(EJ_GetInvTypeSortOrder, {}))
+        assert(not pcall(EJ_GetInvTypeSortOrder))
+        "##,
+    )
+    .unwrap();
+}
+
+#[cfg(not(feature = "client-mists"))]
 #[test]
 fn wardrobe_set_hover_projects_inventory_type_to_set_slot() {
     crate::common::blizzard_addon_harness::with_blizzard_addon_smoke_shape(

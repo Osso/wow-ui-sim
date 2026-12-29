@@ -13,9 +13,10 @@ The `C_TransmogSets` relation queries of every client except Wrath and `C_Transm
 - [x] Every client except Wrath publishes `GetSourceIDsForSlot`, `IsNewSource` and `ClearNewSource`; no client publishes `C_TransmogSets.GetAllSetAppearancesByID`.
 - [x] On Era and Anniversary the catalog starts empty. VERIFIED: Wago has `ItemModifiedAppearance` for builds 1.15.9.70003 and 2.5.6.71321, but answers "Table not found" for `TransmogSet` and `TransmogSetItem`; Mists 5.5.4.70268 has 701 sets. INFERRED: these clients have no set, so the queries return empty results.
 
-- [x] `C_Transmog.GetSlotForInventoryType` takes `Enum.InventoryType + 1` and returns an inventory slot counted from 1, or 0 for no slot (answer 462: VERIFIED argument and table for Retail, PTR and Forever; INFERRED for Thrown = 0 and for the other clients).
-- [x] INFERRED: `invType` of an appearance source row is `Enum.InventoryType + 1`, and `EJ_GetInvTypeSortOrder` takes that number; the original callers pass `sourceInfo.invType` unchanged. `ROW_INVENTORY_TYPE_OFFSET` is the only place of the offset.
-- [x] INFERRED: the slot of `GetSourcesForSlot`, `GetSourceIDsForSlot` and `SetHasNewSourcesForSlot` in `C_TransmogSets` is that inventory slot. `C_TransmogOutfitInfo.GetSourceIDsForSlot` and `SetOutfitToSet` convert it to the outfit slot.
+- [x] `C_Transmog.GetSlotForInventoryType` takes `Enum.InventoryType + 1` and returns an inventory slot counted from 1, or 0 for no slot. VERIFIED (answers 462 and 463): the argument and the table on Retail, PTR, Forever and Mists. INFERRED: Thrown = 0; Era and Anniversary.
+- [x] `invType` of an appearance source row is `Enum.InventoryType + 1`. VERIFIED (answer 463) on Retail, PTR, Forever and Mists for `GetSourceInfo`, `GetAppearanceSources`, `GetValidAppearanceSourcesForClass`, `C_TransmogSets.GetSourcesForSlot` and `C_TransmogOutfitInfo.GetSetSourcesForSlot`. `ROW_INVENTORY_TYPE_OFFSET` is the only place of the offset.
+- [x] `EJ_GetInvTypeSortOrder` takes that number and returns the native order; 30 to 35 give 0, other numbers outside 1 to 35 give no value, and a non-number is a Lua error. VERIFIED (answer 463) on Retail, PTR, Forever and Mists; the error text is INFERRED.
+- [x] The slot of `GetSourcesForSlot`, `GetSourceIDsForSlot` and `SetHasNewSourcesForSlot` in `C_TransmogSets` is that inventory slot; chest and robe are both slot 5. VERIFIED (answer 463) on Retail, PTR, Forever and Mists. `C_TransmogOutfitInfo.GetSourceIDsForSlot` and `SetOutfitToSet` convert it to the outfit slot.
 
 ## How it works
 
@@ -33,7 +34,7 @@ The `C_TransmogSets` relation queries of every client except Wrath and `C_Transm
 - `tests/blizzard_transmog_shared_loads.rs` — the loaded Blizzard shared provider reads two supplied set records.
 - `tests/c_transmog_heirloom_api.rs` — empty catalog of the Classic clients; Era and Anniversary with a supplied catalog.
 
-- `tests/transmog_inventory_slot_consumer.rs` — the original set item `OnEnter` gets the inventory slot of eight inventory types.
+- `tests/transmog_inventory_slot_consumer.rs` — the original set item `OnEnter` gets the inventory slot of eight inventory types; all sort orders and argument limits.
 - `tests/transmog_outfit_catalog_inputs.rs` — an outfit reads and imports the head source of a set.
 
 ## Known gaps (current cycle)

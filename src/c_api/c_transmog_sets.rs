@@ -193,11 +193,9 @@ fn item_id_for_source(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// `invType` of a Lua appearance source row is `Enum.InventoryType` plus this offset, and the
-/// functions that take it subtract the offset. VERIFIED (answer 462) for
-/// `C_Transmog.GetSlotForInventoryType` on Retail, PTR and Forever. INFERRED for the rows, for
-/// `EJ_GetInvTypeSortOrder` and for the other clients: the original callers pass
-/// `sourceInfo.invType` unchanged (`Blizzard_Wardrobe_Sets.lua:912`).
+/// `invType` of a Lua appearance source row is `Enum.InventoryType` plus this offset, and
+/// `C_Transmog.GetSlotForInventoryType` and `EJ_GetInvTypeSortOrder` subtract it. VERIFIED
+/// (answers 462 and 463) on Retail, PTR, Forever and Mists; INFERRED for Era and Anniversary.
 pub(crate) const ROW_INVENTORY_TYPE_OFFSET: i32 = 1;
 
 #[cfg(collections_api)]
