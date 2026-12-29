@@ -3,13 +3,12 @@ use crate::lua_api::methods::{
     borrow_lua, borrow_state, borrow_state_mut, frame_ref, state_handle,
 };
 use crate::lua_api::script_helpers::{
-    ScriptDispatchHandler, ScriptRun, for_each_dispatch_script, get_scripts_for_dispatch,
-    protected_lua_pcall_state, run_script_entry, run_script_entry_reporting,
+    ScriptRun, for_each_dispatch_script, get_scripts_for_dispatch, run_script_entry_reporting,
 };
 use crate::widget::WidgetType;
 use crate::xml::FrameChildElement;
+use rilua::LuaResult;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val};
 use std::borrow::Cow;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -775,59 +774,29 @@ fn normalize_edit_mode_selection_layers(
     );
 }
 
+/// An error of a script goes to the error handler and the creation goes on. VERIFIED for frame
+/// scripts (request 410); INFERRED that the OnLoad of a template child is one.
 pub(super) fn fire_frame_on_load(state: &mut LuaState, frame_id: u64) -> LuaResult<()> {
-    dispatch_frame_on_load(state, frame_id, false)
-}
-
-pub(super) fn fire_frame_on_show(state: &mut LuaState, frame_id: u64) -> LuaResult<()> {
-    let visible = {
-        let sim = borrow_state(state)?;
-        sim.widgets.is_ancestor_visible(frame_id)
-    };
-    if !visible {
-        return Ok(());
-    }
-    let frame = frame_ref(state, frame_id)?;
-    let handlers = get_scripts_for_dispatch(state, frame_id, "OnShow");
-    for_each_dispatch_script(state, &handlers, &[frame], |state, handler| {
-        let _ = run_script_entry_reporting(state, ScriptRun::STORED, handler, &[frame]);
-        Ok(())
-    })
-}
-
-pub(super) fn fire_frame_on_load_reporting_errors(
-    state: &mut LuaState,
-    frame_id: u64,
-) -> LuaResult<()> {
-    dispatch_frame_on_load(state, frame_id, true)
-}
-
-fn dispatch_frame_on_load(
-    state: &mut LuaState,
-    frame_id: u64,
-    report_errors_and_continue: bool,
-) -> LuaResult<()> {
-    let frame = frame_ref(state, frame_id)?;
-    let handlers = get_scripts_for_dispatch(state, frame_id, "OnLoad");
-    for_each_dispatch_script(state, &handlers, &[frame], |state, handler| {
-        if report_errors_and_continue {
-            let _ = run_script_entry_reporting(state, ScriptRun::STORED, handler, &[frame]);
-            return Ok(());
-        }
-        call_handler_with_frame(state, handler, frame)
-    })?;
+    dispatch_creation_script(state, frame_id, "OnLoad")?;
     crate::lua_api::frame::methods::core_state::size::mark_nearest_layout_parent_dirty(
         state, frame_id,
     );
     Ok(())
 }
 
-fn call_handler_with_frame(
-    state: &mut LuaState,
-    handler: &ScriptDispatchHandler,
-    frame: Val,
-) -> LuaResult<()> {
-    run_script_entry(state, handler, &[frame], protected_lua_pcall_state)
-        .map(|_| ())
-        .map_err(rilua::runtime_error)
+pub(super) fn fire_frame_on_show(state: &mut LuaState, frame_id: u64) -> LuaResult<()> {
+    let visible = borrow_state(state)?.widgets.is_ancestor_visible(frame_id);
+    if !visible {
+        return Ok(());
+    }
+    dispatch_creation_script(state, frame_id, "OnShow")
+}
+
+fn dispatch_creation_script(state: &mut LuaState, frame_id: u64, script: &str) -> LuaResult<()> {
+    let frame = frame_ref(state, frame_id)?;
+    let handlers = get_scripts_for_dispatch(state, frame_id, script);
+    for_each_dispatch_script(state, &handlers, &[frame], |state, handler| {
+        let _ = run_script_entry_reporting(state, ScriptRun::STORED, handler, &[frame]);
+        Ok(())
+    })
 }

@@ -1,4 +1,4 @@
-//! Nested template creation failures must remain visible to addon loading.
+//! A script error in a nested template does not stop the creation of the XML frame.
 
 use std::fs;
 
@@ -7,7 +7,7 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::xml::clear_templates;
 
 #[test]
-fn partially_created_parent_key_and_array_child_reports_original_nested_failure() {
+fn an_on_load_error_of_a_nested_template_is_collected_once_and_the_frame_is_complete() {
     clear_templates();
     let directory = tempfile::tempdir().unwrap();
     let addon = directory.path().join("NestedCreateError");
@@ -50,14 +50,14 @@ fn partially_created_parent_key_and_array_child_reports_original_nested_failure(
 
     let env = WowLuaEnv::new().unwrap();
     let loaded = load_addon(&env.loader_env(), &toc).unwrap();
-    assert!(
-        loaded
-            .warnings
-            .iter()
-            .any(|warning| warning.contains("Missing FileName or FilePath")),
-        "nested creation failed, but addon reported healthy loading: {:?}",
-        loaded.warnings
-    );
+    assert!(loaded.warnings.is_empty(), "{:?}", loaded.warnings);
+    env.exec(
+        r#"
+        local broken = NestedErrorRoot.Broken
+        assert(broken and broken.NestedChild and NestedErrorRoot.BrokenChildren[1] == broken)
+        "#,
+    )
+    .unwrap();
     let state = env.state();
     let state = state.borrow();
     assert_eq!(state.lua_errors.len(), 1, "{:?}", state.lua_errors);

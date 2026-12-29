@@ -129,7 +129,7 @@ pub(crate) fn replay_runtime_template_parent_links(
 }
 
 pub(crate) fn fire_template_on_load(state: &mut LuaState, frame_id: u64) -> LuaResult<()> {
-    runtime::fire_frame_on_load_reporting_errors(state, frame_id)
+    runtime::fire_frame_on_load(state, frame_id)
 }
 
 pub(crate) use runtime_synthetic_children::ensure_runtime_slider_children;
@@ -534,7 +534,7 @@ fn finalize_template_frame(
     reindex_runtime_template_anchors(state, frame_id)?;
     find_health_bar(&mut *borrow_state_mut(state)?, frame_id);
     if fire_on_load {
-        runtime::fire_frame_on_load_reporting_errors(state, frame_id)?;
+        runtime::fire_frame_on_load(state, frame_id)?;
         if !dispatches_initial_show_separately(overrides) {
             runtime::fire_frame_on_show(state, frame_id)?;
         }
