@@ -1508,7 +1508,7 @@
 400647.1	level	low=2 high=2
 400647.2	level	low=15 high=15
 400669.0	lasts	d=15
-401859.1	level	low=172 high=172
+401859.1	level	low=172 high=172 bc=0.42899999022483826
 401859.2	level	low=5 high=5
 401877.0	lasts	d=30
 401880.1	level	low=200 high=200 a=20.0

@@ -273,6 +273,12 @@ pub(crate) fn proc_cooldown(spell_id: u32) -> Option<f64> {
     Some(f64::from(fields.number("proccooldown")))
 }
 
+/// The number of `$bc`: the bonus coefficient of an effect that a raw text names.
+pub(crate) fn bonus_coefficient(spell_id: u32, effect: u32) -> Option<f64> {
+    let (_, fields) = AmountKey::Effect(spell_id, effect).row()?;
+    fields.text("bc")?.parse().ok()
+}
+
 /// The three amounts, three argument spells, level limits, seconds and item level limits of a spell's enchant.
 pub(crate) fn enchant(spell_id: u32) -> Option<[i32; 11]> {
     let (_, fields) = AmountKey::Effect(spell_id, 0).row()?;

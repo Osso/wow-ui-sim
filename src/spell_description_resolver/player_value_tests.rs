@@ -35,6 +35,26 @@ fn enchant_tokens_read_the_enchant_and_its_argument_spell() {
     }
 }
 
+/// INFERRED: the number of `$c` is the first cost, and `$bc` the coefficient of the table.
+#[cfg(feature = "retail-12-1-5")]
+#[test]
+fn a_text_reads_the_power_cost_and_the_bonus_coefficient() {
+    let sim = player(80);
+    let reader = Reader::new(&sim);
+    for (id, text, want) in [
+        (155625, "costs $c energy", "costs 30 energy"),
+        (0, "$155625c Energy or ${$22568c+1}", "30 Energy or 26"),
+        (173184, "${$168534bc1*8}%", "15%"),
+    ] {
+        assert_eq!(resolve_text(&reader, id, text), want, "{id}: {text}");
+    }
+    assert!(expression_variable(&reader, 155625, "c1").is_none());
+    for id in [115869, 117014] {
+        let text = resolve_spell_description(&sim, id);
+        assert!(!text.contains("${") && !text.contains("$c"), "{text}");
+    }
+}
+
 #[cfg(feature = "retail-12-1-5")]
 #[test]
 fn spell_level_limits_use_the_expansion_of_the_player() {

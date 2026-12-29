@@ -414,6 +414,12 @@ const SIGNED_AURA_AMOUNT: char = '±';
 /// Stands for the letters `proccooldown`.
 const PROC_COOLDOWN: char = '⌛';
 
+/// Stands for `$bc`, the bonus coefficient of an effect.
+const BONUS_COEFFICIENT: char = '⚖';
+
+/// Stands for `$c` without an index, the power cost. `$c1` is a condition.
+const POWER_COST: char = '⛁';
+
 /// The letter of a variable and its length in the text.
 fn split_letter(text: &str) -> Option<(char, usize)> {
     if text.starts_with("signw") {
@@ -421,6 +427,14 @@ fn split_letter(text: &str) -> Option<(char, usize)> {
     }
     if text.starts_with("proccooldown") {
         return Some((PROC_COOLDOWN, 12));
+    }
+    if text.starts_with("bc") {
+        return Some((BONUS_COEFFICIENT, 2));
+    }
+    if text.starts_with(['c', 'C'])
+        && !text[1..].starts_with(|next: char| next.is_ascii_alphanumeric())
+    {
+        return Some((POWER_COST, 1));
     }
     text.chars()
         .next()
@@ -553,6 +567,10 @@ fn effect_value(sim: &Reader, spell_id: u32, index: u32, kind: char) -> Option<f
         'W' => server_amount(sim, spell_id, index)?,
         ENCHANT => f64::from(crate::spell_amounts::enchant(spell_id)?[index as usize]),
         PROC_COOLDOWN => crate::spell_amounts::proc_cooldown(spell_id)?,
+        BONUS_COEFFICIENT => crate::spell_amounts::bonus_coefficient(spell_id, index)?,
+        POWER_COST => f64::from(crate::c_api::spell_affordability::table_cost(
+            sim, spell_id,
+        )?),
         'h' | 'H' | 'n' | 'N' | 'u' | 'U' | 'i' | 'I' => {
             crate::spell_amounts::count(spell_id, kind.to_ascii_lowercase())?
         }
@@ -1763,6 +1781,8 @@ mod tests {
             ("M1", Some('M')),
             ("t1", Some('t')),
             ("signw1", Some(SIGNED_AURA_AMOUNT)),
+            ("168534bc1", Some(BONUS_COEFFICIENT)),
+            ("22568c+", Some(POWER_COST)),
             ("MHP", None),
             ("AP", None),
         ] {

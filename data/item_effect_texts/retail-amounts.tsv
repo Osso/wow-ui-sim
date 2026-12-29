@@ -5896,6 +5896,7 @@
 115396.2	level	low=10 high=10
 115396.3	level	low=20 high=20
 115636.0	counts	mas=2.3287499
+115636.1	level	mastery=2.3287499 bc=2.328749895095825
 115701.0	missing	
 115804.0	lasts	d=10
 115804.1	level	low=-50 high=-50
@@ -5935,7 +5936,9 @@
 117828.0	lasts	d=10
 117828.1	level	low=-30 high=-30
 117906.0	counts	mas=0.924000025
+117906.1	level	mastery=0.924000025 bc=0.9240000247955322
 117907.0	counts	mas=31.1849995
+117907.1	level	mastery=31.1849995 bc=31.184999465942383
 118038.0	lasts	d=8
 118038.1	level	low=100 high=100
 118038.2	level	low=-30 high=-30
@@ -6222,6 +6225,7 @@
 167105.1	level	ap=3.06262994 defense=2 always=1 wider=0.0500000007 A=10.0
 167105.3	level	low=8 high=8
 168534.0	counts	mas=1.875
+168534.1	level	mastery=1.875 bc=1.875
 170377.0	lasts	d=6
 170379.1	level	sp=0.424710006 schools=8 always=1 wider=0.0500000007
 170627.0	counts	ec=0,0,0,159243,0,0,0,50,0,10,120

@@ -2,10 +2,11 @@
 
 use super::level_amounts::{marker_limits, parse_marker};
 use super::{
-    PROC_COOLDOWN, Reader, amount_text, average, duration_text, effect_amount, effect_limits,
-    evaluate_number_expression, format_tooltip_value, is_amount, named_variable_value,
-    parse_effect_index, parse_effect_token, parse_number_prefix, parse_special_value_token,
-    parse_value_token, references, replace_expression_variables, split_letter, unread_tokens,
+    POWER_COST, PROC_COOLDOWN, Reader, amount_text, average, duration_text, effect_amount,
+    effect_limits, evaluate_number_expression, format_tooltip_value, is_amount,
+    named_variable_value, parse_effect_index, parse_effect_token, parse_number_prefix,
+    parse_special_value_token, parse_value_token, references, replace_expression_variables,
+    split_letter, unread_tokens,
 };
 use crate::spell_amounts::{AmountKey, shown_limits};
 
@@ -290,6 +291,7 @@ fn value_part(sim: &Reader, spell_id: u32, token: &str) -> Option<Part> {
         Some('a' | 'A') => value.trunc().to_string(),
         Some('W' | 'f') => format!("{value:.1}"),
         Some('F') => format!("{value:.0}"),
+        Some(POWER_COST) => amount_text::plain_integer_text(sim, value as i32),
         // A value of the player and the seconds of `$proccooldown`: cut (VERIFIED on Retail, Forever and Mists, answers
         // 442, a8 and 460, 2).
         None | Some(PROC_COOLDOWN) => value.trunc().to_string(),

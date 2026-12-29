@@ -61,7 +61,7 @@ LATER_NUMBER = None
 RADII = {"a", "A", "rad", "RAD"}
 # A token of a raw text that needs the row of an effect: an amount, an amount of an aura, a period, a radius or a number
 # of targets.
-RAW_AMOUNT = re.compile(r"\$(?:[*/]\d+;)?(\d*)(signw|rad|RAD|[smSMwW]|o(?!w)|O(?!W)|[taAfFx](?![A-Za-z]))(\d{0,2})")
+RAW_AMOUNT = re.compile(r"\$(?:[*/]\d+;)?(\d*)(signw|rad|RAD|[smSMwW]|o(?!w)|O(?!W)|bc|[taAfFx](?![A-Za-z]))(\d{0,2})")
 # `$h`, `$n`, `$u` and `$i`: a value of the spell, without an effect index.
 RAW_COUNT = re.compile(r"\$(?:[*/]\d+;)?(\d*)(proccooldown|[hnuiHNUI])(?![A-Za-z])")
 RAW_DURATION = re.compile(r"\$(?:[*/]\d+;)?(\d*)[dD](?![A-Za-z0])")
@@ -372,7 +372,7 @@ class EffectText(SpellText):
             text = self.with_known_spells(text)
             for other, code, index in RAW_AMOUNT.findall(text):
                 source = int(other or spell)
-                place = int(index or 1) - 1 if code in "tx" else self.amount_place(source, index)
+                place = int(index or 1) - 1 if code in ("t", "x", "bc") else self.amount_place(source, index)
                 letters[(source, place)].add(code)
         return letters
 
@@ -386,6 +386,8 @@ class EffectText(SpellText):
         if "x" in codes and (spell, index) in self.effects:
             # `row_text` leaves a "0" out.
             added["x"] = f"{float(self.effects[(spell, index)]['EffectChainTargets']):.1f}"
+        if "bc" in codes and (spell, index) in self.effects:
+            added["bc"] = str(single(float(self.effects[(spell, index)]["EffectBonusCoefficient"] or 0)))
         return added
 
     def keep_raw_amount(self, spell, index, codes):

@@ -470,12 +470,12 @@ class TokenTest(unittest.TestCase):
             self.assertEqual(
                 text.certain_text(42)[0], "Jumps with 0.5, 20%, 50% and 0.5; 0 over until canceled or 1."
             )
-            text.keep_raw_amounts([(42, "$f1 $F2 $34o1 $34d")])
+            text.keep_raw_amounts([(42, "$f1 $F2 $34o1 $34bc1 $34d")])
             self.assertEqual(
                 text.level_amounts.effect_rows,
                 {
                     (34, 0): "endless\td=-0.001",
-                    (34, 1): "level\tlow=3 high=3 ticks=0.0",
+                    (34, 1): "level\tlow=3 high=3 bc=0.0 ticks=0.0",
                     (42, 1): "level\tlow=8 high=8 f=0.5",
                     (42, 2): "level\tlow=8 high=8 F=20",
                 },

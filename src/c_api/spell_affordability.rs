@@ -65,6 +65,14 @@ pub(crate) fn min_cost_points(sim: &SimState, cost: &SpellPowerCost) -> i32 {
     price.max(0)
 }
 
+/// The number of `$c` in a spell text: the first cost that applies, in the units of the table.
+/// INFERRED from the texts: 450215 has `${$c/100*-1}`, so the number is not in displayed points.
+pub(crate) fn table_cost(sim: &SimState, spell_id: u32) -> Option<i32> {
+    let cost = applicable_costs(sim, spell_id).next()?;
+    let parts = base_part(sim, cost.power_type, cost.cost_pct) + maximum_part(sim, cost);
+    Some(cost.mana_cost + parts * units_per_point(cost.power_type))
+}
+
 /// VERIFIED on Mists (clean room answer 323, E1): the whole price has the factor of the cast time, and
 /// is rounded to the nearest whole number again. INFERRED (A4): a half goes to the even number.
 #[cfg(feature = "client-mists")]
