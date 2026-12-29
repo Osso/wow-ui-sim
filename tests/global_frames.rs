@@ -554,6 +554,7 @@ fn classic_has_no_invented_retail_names() {
                 "PVPUtil", "QuestCache", "GetTasksTable", "PingSystemInitializer",
                 "UI_SPECIAL_FRAMES", "ClearCachedActivitiesForPlayer", "GAME_LOCALE",
                 "GetPvpTalentSlotInfo", "GetTalentInfoBySpecialization",
+                "InterfaceOptions_AddCategory",
             }) do
                 if rawget(_G, name) ~= nil then present[#present + 1] = name end
             end

@@ -37,5 +37,4 @@
 - `EditModeAccountSettingsMixin = {}` creation (native assignment is `= {}` in `EditModeManager.lua` on both profiles; pre-load state UNKNOWN).
 - `SettingsPanel` creation and `Container`/`SettingsList`/`ScrollBox`/`Header.Title` tree; `_categories` store and `GetCategory` fallback; `_layouts` with `GetLayout`/`GetCurrentCategory` fallback.
 - `RegisterCanvasLayoutCategory`/`RegisterCanvasLayoutSubcategory`/`RegisterAddOnCategory` fallbacks and `Settings.OpenToCategory` fallback (partial-load surface; full-load native owners win by rawget guards).
-- `InterfaceOptions_AddCategory` global (native existence UNKNOWN).
 - `__wow_settings_surface_panel` / `__wow_ping_sounds_registrar_guard` markers.
