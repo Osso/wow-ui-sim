@@ -34,7 +34,10 @@ fn patch_10_1_7_runtime_template_attributes_before_onload() {
                         <Scripts><OnLoad>self.loadedCount = self:GetAttribute("count")</OnLoad></Scripts>
                     </Frame>
                 </Frames>
-                <Scripts><OnLoad>self.loadedCount = self:GetAttribute("count")</OnLoad></Scripts>
+                <Scripts>
+                    <OnLoad>self.loadedCount = self:GetAttribute("count")</OnLoad>
+                    <OnAttributeChanged method="OnAttributeChanged"/>
+                </Scripts>
             </Frame>
         </Ui>
     "#;
