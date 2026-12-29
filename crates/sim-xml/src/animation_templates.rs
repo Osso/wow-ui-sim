@@ -38,15 +38,29 @@ pub(super) fn with_animation_templates<R>(
     ANIMATION_TEMPLATES.with(|templates| f(&templates.borrow()))
 }
 
-/// The nodes of an animation template, parents first.
-pub fn resolve_animation_templates(inherits: &str) -> Result<Vec<AnimationXml>, String> {
-    let mut chain = Vec::new();
-    if let Some(name) = animation_template_name(Some(inherits)) {
-        with_animation_templates(|templates| {
-            append_template(name, templates, &mut Vec::new(), &mut chain)
-        })?;
-    }
-    Ok(chain)
+/// The nodes of the templates of an animation, parents first, and the name that no template has.
+/// A missing or recursive parent adds nothing, as in the factory.
+pub fn resolve_animation_templates(inherits: Option<&str>) -> (Vec<AnimationXml>, Option<String>) {
+    let mut chain: Vec<AnimationXml> = Vec::new();
+    let mut names = HashSet::new();
+    let mut missing = None;
+    with_animation_templates(|templates| {
+        let mut next = animation_template_name(inherits);
+        while let Some(name) = next {
+            if !names.insert(name.to_ascii_lowercase()) {
+                eprintln!("Recursively inherited node: {name}");
+                break;
+            }
+            let Some(template) = lookup_ascii_template(templates, name) else {
+                missing = Some(name.to_string());
+                break;
+            };
+            chain.push(template.clone());
+            next = animation_template_name(template.inherits.as_deref());
+        }
+    });
+    chain.reverse();
+    (chain, missing)
 }
 
 /// `inherits` of an animation is one name; it is not split (clean-room answer 478, Q1).
@@ -182,30 +196,4 @@ fn project_group_node(group: AnimationGroupXml) -> AnimationXml {
         Some(scripts),
         Some(KeyValuesXml { values }),
     )
-}
-
-fn append_template(
-    name: &str,
-    templates: &HashMap<String, AnimationXml>,
-    visiting: &mut Vec<String>,
-    chain: &mut Vec<AnimationXml>,
-) -> Result<(), String> {
-    if visiting
-        .iter()
-        .any(|parent| parent.eq_ignore_ascii_case(name))
-    {
-        return Err(format!(
-            "cyclic animation template inheritance: {} -> {name}",
-            visiting.join(" -> ")
-        ));
-    }
-    let template = lookup_ascii_template(templates, name)
-        .ok_or_else(|| format!("unknown animation template: {name}"))?;
-    visiting.push(name.to_owned());
-    if let Some(parent) = animation_template_name(template.inherits.as_deref()) {
-        append_template(parent, templates, visiting, chain)?;
-    }
-    visiting.pop();
-    chain.push(template.clone());
-    Ok(())
 }

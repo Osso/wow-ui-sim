@@ -60,8 +60,7 @@ pub(crate) fn generate_animation_group_template_code(name: &str) -> Result<Strin
 /// `group` is resolved: it holds the values and elements of its templates.
 fn emit_anim_group_body(code: &mut String, group: &crate::xml::AnimationGroupXml, owner: &str) {
     for name in &group.missing_templates {
-        let name = escape_lua_string(name);
-        code.push_str(&format!("\n__wow_xml_missing_template(\"{name}\")\n"));
+        code.push_str(&missing_template_code(Some(name)));
     }
     let links = emit_region_parent_refs("__ag", &group.parent_links);
     if !links.is_empty() {
@@ -72,6 +71,14 @@ fn emit_anim_group_body(code: &mut String, group: &crate::xml::AnimationGroupXml
     emit_mixins(code, "__ag", mixins);
     emit_anim_group_children(code, group);
     emit_anim_group_on_load(code);
+}
+
+/// The warning about an inherited name without a template. The load continues.
+fn missing_template_code(name: Option<&str>) -> String {
+    name.map_or_else(String::new, |name| {
+        let name = escape_lua_string(name);
+        format!("\n__wow_xml_missing_template(\"{name}\")\n")
+    })
 }
 
 fn emit_anim_group_props(code: &mut String, anim_group: &crate::xml::AnimationGroupXml) {
@@ -188,12 +195,10 @@ fn emit_pair_call(
 
 /// Generate Lua code for a single animation element within a group.
 fn generate_animation_code(anim: &crate::xml::AnimationXml, anim_type: &str) -> String {
-    let mut layers = match animation_template_layers(anim.inherits.as_deref()) {
-        Ok(templates) => templates,
-        Err(error) => return format!("error(\"{}\")\n", escape_lua_string(&error)),
-    };
+    let (mut layers, missing) = crate::xml::resolve_animation_templates(anim.inherits.as_deref());
     layers.push(anim.clone());
-    let mut code = String::from("\n        do\n");
+    let mut code = missing_template_code(missing.as_deref());
+    code.push_str("\n        do\n");
     emit_animation_header(&mut code, anim, anim_type);
     emit_animation_attributes(&mut code, &layers, AnimationType::from_str(anim_type));
     for layer in &layers {
@@ -223,15 +228,6 @@ pub(crate) fn generate_animation_content_code(node: &crate::xml::AnimationXml) -
 
 pub(crate) fn generate_animation_on_load_code() -> String {
     format!("local __anim = ...\n{ANIMATION_ON_LOAD}")
-}
-
-fn animation_template_layers(
-    inherits: Option<&str>,
-) -> Result<Vec<crate::xml::AnimationXml>, String> {
-    inherits
-        .map(crate::xml::resolve_animation_templates)
-        .transpose()
-        .map(Option::unwrap_or_default)
 }
 
 /// Emit the attributes of all nodes (templates first), then their mixins. An XML attribute thus

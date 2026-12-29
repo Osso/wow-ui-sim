@@ -770,6 +770,54 @@ fn an_animation_group_takes_the_values_of_every_template_level() {
         .unwrap();
 }
 
+/// An unknown `inherits` of an inline animation gives a warning. The animation, the other groups
+/// and the other regions of the batch still load.
+#[test]
+fn an_animation_with_an_unknown_template_does_not_stop_the_load() {
+    let t = load_test_xml(
+        "missing-animation-template",
+        r##"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Alpha name="AnimSecondLevel" virtual="true" inherits="AnimMissing" duration="2"/>
+            <AnimationGroup name="AnimLoop" virtual="true"><Alpha inherits="AnimLoopA"/></AnimationGroup>
+            <Alpha name="AnimLoopA" virtual="true" inherits="AnimLoopB"/>
+            <Alpha name="AnimLoopB" virtual="true" inherits="AnimLoopA" duration="3"/>
+            <Frame name="AnimMissingHost" parent="UIParent">
+                <Layers><Layer level="ARTWORK">
+                    <Texture parentKey="First">
+                        <Animations><AnimationGroup parentKey="Group">
+                            <Alpha parentKey="Direct" inherits="AnimMissing" duration="1"/>
+                            <Alpha parentKey="Second" inherits="AnimSecondLevel"/>
+                        </AnimationGroup></Animations>
+                    </Texture>
+                    <Texture parentKey="Last"/>
+                </Layer></Layers>
+                <Animations>
+                    <AnimationGroup parentKey="Broken"><Alpha parentKey="Only" inherits="AnimMissing"/></AnimationGroup>
+                    <AnimationGroup parentKey="Loop" inherits="AnimLoop"/>
+                </Animations>
+            </Frame>
+        </Ui>
+        "##,
+    );
+    t.assert_lua_str(
+        r#"
+        local host = AnimMissingHost
+        local group = host.First.Group
+        return table.concat({
+            group.Direct:GetDuration(), group.Second:GetDuration(), host.Last:GetObjectType(),
+            host.Broken.Only:GetObjectType(), (host.Loop:GetAnimations()):GetDuration(),
+        }, " ")
+        "#,
+        "1 2 Texture Alpha 3",
+    );
+    let state = t.env.state();
+    let sim = state.borrow();
+    let expected = "Couldn't find inherited node: AnimMissing";
+    let texts = sim.pending_warnings.iter();
+    assert_eq!(texts.filter(|text| text.as_str() == expected).count(), 3);
+}
+
 /// Clean-room answer 478, Q1: each name of a list loads completely, so a base that two names
 /// share applies twice, and its second load wins over the first name.
 #[test]
@@ -831,8 +879,9 @@ fn animation_group_warns_about_a_missing_name_and_keeps_the_other_templates() {
         .exec(r#"assert(CreateFrame("Frame", nil, UIParent, "GroupHostTemplate").list.FromBase)"#)
         .unwrap();
     assert_eq!((loaded, count()), (1, 2));
-    let list = crate::xml::resolve_animation_templates("GroupMissing, GroupMissing");
-    assert!(list.unwrap_err().ends_with(": GroupMissing, GroupMissing"));
+    let list = "GroupMissing, GroupMissing";
+    let (_, missing) = crate::xml::resolve_animation_templates(Some(list));
+    assert_eq!(missing.as_deref(), Some(list));
 }
 
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
