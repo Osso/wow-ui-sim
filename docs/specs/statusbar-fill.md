@@ -15,6 +15,7 @@ A StatusBar shows its value with the rectangle and the picture crop of its fill 
 - [ ] A bar that never got a range ignores `SetValue`. A bar without a range or without a value is not updated: a fill without points covers the bar.
 - [ ] XML gives a range only with both `minValue` and `maxValue`, and a value only with `defaultValue` too.
 - [ ] The picture is cropped in proportion to the rounded fill. Every style shows the left (or bottom) part. `rotatesTexture` turns the picture and crops it along the bar. A tiled fill keeps its coordinates.
+- [ ] In the radial render mode the fill covers the bar; see [radial progress](radial-progress.md).
 - [ ] `SetValue(value, 1)` eases out: `shown = target + (shown - target) * exp(-18 * elapsed)`, until less than 0.001 of the range is left. `GetWidth` gives the shown width.
 - [ ] `SetTimerDuration` places the fill in every frame update and makes `SetValue` do nothing. `SetMinMaxValues` replaces the timer and leaves the bar without a value.
 - [ ] XML and runtime templates apply `rotatesTexture`, `reverseFill`, `fillStyle` and `orientation` before `OnLoad`; an explicit value overrides the inherited one.

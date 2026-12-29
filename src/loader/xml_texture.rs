@@ -87,6 +87,33 @@ fn emit_tex_coords_code(texture: &crate::xml::TextureXml) -> String {
     String::new()
 }
 
+fn emit_radial_progress_code(texture: &crate::xml::TextureXml) -> String {
+    let bar = texture.radial_progress_bar.as_ref();
+    let Some(bar) = bar.filter(|_| cfg!(feature = "retail-12-1-0")) else {
+        return String::new();
+    };
+    // The element without an attribute turns the radial drawing on too.
+    let mut code = String::from("\n        tex:SetVisualRadialProgressBarMode()\n");
+    for (method, value) in [
+        ("Percent", bar.bar_fill_percent),
+        ("StartOffset", bar.start_offset),
+        ("EndOffset", bar.end_offset),
+        ("Feather", bar.feather),
+    ] {
+        if let Some(value) = value {
+            code.push_str(&format!(
+                "        tex:SetRadialProgressBar{method}({value})\n"
+            ));
+        }
+    }
+    if let Some(reverse) = bar.reverse {
+        code.push_str(&format!(
+            "        tex:SetRadialProgressBarReverse({reverse})\n"
+        ));
+    }
+    code
+}
+
 fn emit_mask_code(texture: &crate::xml::TextureXml) -> String {
     let Some(mask) = &texture.mask else {
         return String::new();
@@ -108,6 +135,7 @@ fn generate_texture_source_code(texture: &crate::xml::TextureXml, is_mask: bool)
     code.push_str(&emit_file_code(texture));
     code.push_str(&emit_atlas_code(texture, is_mask));
     code.push_str(&emit_tex_coords_code(texture));
+    code.push_str(&emit_radial_progress_code(texture));
     // After the coordinates: SetTexCoord refuses a texture with an own mask.
     code.push_str(&emit_mask_code(texture));
     code.push_str(&emit_region_size("tex", texture.size.as_ref()));

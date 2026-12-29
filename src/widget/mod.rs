@@ -49,7 +49,8 @@ pub use hyperlinks::hyperlink_receiver;
 pub(crate) use registry::has_queryable_rect;
 pub use registry::{
     AnchorCyclePath, ButtonState, CooldownPart, EdgeFade, ForbiddenCreation, PivotChange,
-    PivotTransform, RegionTransform, RenderDirtyBatch, RenderDirtySource, WidgetRegistry,
+    PivotTransform, RadialProgress, RegionTransform, RenderDirtyBatch, RenderDirtySource,
+    WidgetRegistry,
 };
 pub(crate) use registry::{is_drawn_region, is_region_object, slot_draw_layer};
 pub(crate) use registry::{is_region, is_strata_root_boundary, starts_render_group};

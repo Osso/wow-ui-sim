@@ -35,6 +35,9 @@ mod animation;
 #[path = "quad_builders_edge_fade.rs"]
 mod edge_fade;
 
+#[path = "quad_builders_radial.rs"]
+mod radial;
+
 #[path = "quad_builders_sampling.rs"]
 mod sampling;
 
@@ -487,6 +490,7 @@ pub fn emit_frame_quads(
     let cut = apply_region_masks(batch, &frame, map.as_ref(), vert_before);
     let triangles = cut || draws_deformed(frame.widget, map.as_ref());
     clip_region_quads(batch, &frame, triangles, vert_before);
+    radial::cut_radial_progress(batch, &frame, map.as_ref(), vert_before);
 
     let blob_start = batch.vertices.len();
     emit_quest_blob_quads(batch, &frame);

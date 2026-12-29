@@ -21,6 +21,7 @@ mod parent;
 mod path;
 mod path_runtime;
 mod play;
+mod radial_progress;
 mod runtime;
 mod templates;
 mod transforms;
@@ -50,6 +51,7 @@ pub(crate) use path::CONTROL_POINT_METHODS;
 
 use fields::{push_anim_field, with_animation_state_mut};
 use path_runtime::apply_group_motion_state;
+use radial_progress::apply_group_radial_progress;
 use runtime::{apply_group_flipbook_state, sync_action_bar_busy_for_group};
 use vertex_color::apply_group_vertex_color_state;
 
@@ -458,6 +460,7 @@ pub(super) fn animation_group_restart(state: &mut LuaState) -> LuaResult<u32> {
         cache_path_targets(&mut sim, group_id);
         apply_group_flipbook_state(&mut sim, group_id);
         apply_group_vertex_color_state(&mut sim, group_id);
+        apply_group_radial_progress(&mut sim, group_id);
         apply_group_motion_state(&mut sim, group_id);
     }
     Ok(0)

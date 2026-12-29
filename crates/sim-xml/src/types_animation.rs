@@ -121,6 +121,11 @@ pub struct AnimationXml {
     pub flip_book_columns: Option<u32>,
     #[serde(rename = "@flipBookFrames")]
     pub flip_book_frames: Option<u32>,
+    // RadialProgress
+    #[serde(rename = "@fromPercent")]
+    pub from_percent: Option<f32>,
+    #[serde(rename = "@toPercent")]
+    pub to_percent: Option<f32>,
     // TextureCoordTranslation
     #[serde(rename = "@offsetU")]
     pub offset_u: Option<f32>,

@@ -7,6 +7,7 @@ mod button_slots;
 mod edge_fade;
 mod frame_storage;
 mod pixel_scale;
+mod radial_progress;
 mod region_animation;
 mod render_groups;
 mod screen_clamp;
@@ -23,6 +24,7 @@ pub use anchor::AnchorCyclePath;
 pub use button_slots::ButtonState;
 pub(crate) use button_slots::slot_draw_layer;
 pub use edge_fade::EdgeFade;
+pub use radial_progress::RadialProgress;
 pub use region_animation::{PivotChange, PivotTransform, RegionTransform};
 pub use render_groups::CooldownPart;
 pub(crate) use render_groups::{is_region, is_strata_root_boundary, starts_render_group};
@@ -151,6 +153,7 @@ pub struct WidgetRegistry {
     marked_statusbars: FxHashSet<u64>,
     region_animations: region_animation::RegionAnimations,
     edge_fades: edge_fade::EdgeFades,
+    radial_progress_bars: radial_progress::RadialProgressBars,
 }
 
 impl WidgetRegistry {

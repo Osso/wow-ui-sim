@@ -63,7 +63,7 @@ const PATCH_12_1_METHOD_SURFACE_PROBE: &str = r#"
             tex:SetRadialProgressBarReverse(true)
 
             local status = CreateFrame("StatusBar")
-            status:SetRenderMode("Standard")
+            status:SetRenderMode(Enum.StatusBarRenderMode.Radial)
 
             local vector = frame:CreateVectorGraphics(nil, "ARTWORK")
             vector:SetSVG(12345)
@@ -75,7 +75,7 @@ const PATCH_12_1_METHOD_SURFACE_PROBE: &str = r#"
                 frame:GetOnUpdateMode(),
                 tex:GetRadialProgressBarPercent(),
                 tex:GetRadialProgressBarReverse(),
-                status:GetRenderMode(),
+                tostring(status:GetRenderMode()),
                 type(Minimap.SetIconScale),
                 type(frame.ClearScripts),
                 type(frame.CreateVectorGraphics),
@@ -129,7 +129,7 @@ fn assert_patch_12_1_method_surface(surface: &Patch121MethodSurface) {
         (&surface.7, &surface.8, &surface.9, &surface.10);
     assert_eq!(
         (render_mode.as_str(), icon_scale.as_str()),
-        ("Standard", "function")
+        ("1", "function")
     );
     assert_eq!(
         (clear_scripts.as_str(), vector.as_str()),
@@ -212,6 +212,41 @@ fn test_patch_12_1_texture_radial_progress_surface_and_state() {
         .unwrap();
 
     assert_eq!(result, "ok");
+}
+
+#[cfg(feature = "retail-12-1-0")]
+#[test]
+fn xml_sets_the_radial_progress_of_a_texture_and_its_animation() {
+    let t = load_test_xml(
+        "radial-progress",
+        r#"<Ui>
+            <Frame name="RadialXml" parent="UIParent">
+                <Layers><Layer level="ARTWORK">
+                    <Texture parentKey="Bar">
+                        <RadialProgressBar barFillPercent="0.25" startOffset="0.5" endOffset="0.75" reverse="true" feather="0.125"/>
+                    </Texture>
+                </Layer></Layers>
+                <Animations>
+                    <AnimationGroup parentKey="Turn">
+                        <RadialProgress parentKey="Step" childKey="Bar" fromPercent="0.25" toPercent="0.75" duration="1"/>
+                    </AnimationGroup>
+                </Animations>
+            </Frame>
+        </Ui>"#,
+    );
+    t.env
+        .exec(
+            r#"
+            local bar, step = RadialXml.Bar, RadialXml.Turn.Step
+            assert(bar:GetRadialProgressBarPercent() == 0.25)
+            assert(bar:GetRadialProgressBarStartOffset() == 0.5)
+            assert(bar:GetRadialProgressBarEndOffset() == 0.75)
+            assert(bar:GetRadialProgressBarFeather() == 0.125)
+            assert(bar:GetRadialProgressBarReverse() == true)
+            assert(step:GetFromPercent() == 0.25 and step:GetToPercent() == 0.75)
+            "#,
+        )
+        .unwrap();
 }
 
 #[cfg(feature = "retail-12-1-0")]

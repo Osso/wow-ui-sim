@@ -293,6 +293,10 @@ fn emit_animation_properties(
             emit_num_call(code, "__anim", "SetDegrees", anim.degrees);
             emit_animation_origin_props(code, anim);
         }
+        AnimationType::RadialProgress if cfg!(feature = "retail-12-1-0") => {
+            emit_num_call(code, "__anim", "SetFromPercent", anim.from_percent);
+            emit_num_call(code, "__anim", "SetToPercent", anim.to_percent);
+        }
         AnimationType::RadialProgress | AnimationType::Animation => {}
     }
 }
