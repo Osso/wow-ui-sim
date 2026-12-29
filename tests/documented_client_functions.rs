@@ -7,7 +7,7 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::game_data::RACE_DATA;
-use wow_ui_sim::lua_api::state_types::MountDisplayRow;
+use wow_ui_sim::lua_api::state::MountDisplayRow;
 
 fn run(env: &WowLuaEnv, code: &str) {
     env.exec(code).unwrap_or_else(|error| panic!("{error}"));
@@ -526,6 +526,25 @@ fn a_unit_gives_its_owner_and_selection_type() {
         assert(UnitSelectionType("player") == 3)
         assert(C_AzeriteItem.IsAzeriteItemByID(158075) == true)
         assert(C_AzeriteItem.IsAzeriteItemByID(6948) == false)
+    "#,
+    );
+}
+
+#[test]
+fn an_echo_is_a_console_line_and_changes_nothing() {
+    let env = WowLuaEnv::new().expect("create environment");
+    run(
+        &env,
+        r#"
+        local before = GetCVar("GamePadOverlapMouseMs")
+        local frame = CreateFrame("Frame")
+        frame:RegisterEvent("CONSOLE_MESSAGE")
+        frame:SetScript("OnEvent", function(_, _, text) Line = text end)
+        assert(ConsoleEcho("GamePadOverlapMouseMs 5", false, "> ") == true)
+        assert(Line == "> GamePadOverlapMouseMs 5")
+        assert(GetCVar("GamePadOverlapMouseMs") == before)
+        local canReset, reason = C_Soulbinds.CanResetConduitsInSoulbind(1)
+        assert(canReset == C_Soulbinds.CanModifySoulbind() and reason == nil)
     "#,
     );
 }

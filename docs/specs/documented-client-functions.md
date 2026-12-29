@@ -51,9 +51,12 @@ Functions without a stock caller (clean-room answer 512; what it does not say is
 - [ ] INFERRED: `C_AzeriteItem.IsAzeriteItemByID(item)` is true for item 158075 only.
 - [ ] INFERRED: `UnitSelectionType(unit)` is 0 hostile, 2 neutral or 3 friendly, from the state of `UnitSelectionColor`. The simulator does not model the other types.
 - [ ] INFERRED: `UnitOwnerGUID(unit)` is the GUID of the owner of a pet, else nil.
+- [ ] INFERRED: `C_Soulbinds.CanResetConduitsInSoulbind(soulbindID)` gives the answer of `CanModifySoulbind` and no error text.
+- [ ] INFERRED: `ConsoleEcho(command, addToHistory, prefix)` writes `prefix` and `command` as one console line, does not execute it and gives true.
 
 ## Known gaps
 
+- Absent, because the answer or the state behind it is unknown: `GetCurrentEventID`, `GetEventTime`, `C_Texture.GetAtlasID`, `C_CurveUtil.EvaluateGameCurve`, the preview levels of `C_EncounterJournal`, the cache calls of `C_ClubFinder`, `TargetTotem`, `TargetToggle`.
 - The byte counts of a measured call are the net change of the collector's total, not two independent counters.
 - The simulator draws no icon for a virtual item.
 
