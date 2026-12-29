@@ -6,8 +6,7 @@
 ))]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::lua_api::game_data::RACE_DATA;
-use wow_ui_sim::lua_api::state::MountDisplayRow;
+use wow_ui_sim::lua_api::state::{MountDisplayRow, RACE_DATA};
 
 fn run(env: &WowLuaEnv, code: &str) {
     env.exec(code).unwrap_or_else(|error| panic!("{error}"));
