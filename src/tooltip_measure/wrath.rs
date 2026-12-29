@@ -1,8 +1,8 @@
 //! Wrath's ordered left-string width refinement, using simulator font metrics.
 
 use super::{
-    tooltip_column_gap, tooltip_face, tooltip_line_font_size, tooltip_line_rule,
-    tooltip_text_insets,
+    row_shadow_offset, shadowed_tooltip_face, tooltip_column_gap, tooltip_line_font_size,
+    tooltip_line_rule, tooltip_text_insets,
 };
 use crate::lua_api::SimState;
 use crate::lua_api::tooltip::TooltipData;
@@ -26,7 +26,7 @@ pub(super) fn measure_tooltip(
     let mut width = unwrapped_width(state, &td, fonts, rule);
     let mut height = 0.0;
     for (index, line) in td.lines.iter().enumerate() {
-        let face = tooltip_face(tooltip_line_font_size(index), rule);
+        let face = row_face(state, (&td, index), false, rule);
         let left_width = refine_left_width(state, (&td, index), width, fonts, &face);
         let extra = attachment_width(state, &td, index);
         width = width.max(left_width + extra);
@@ -58,17 +58,29 @@ fn unwrapped_width(
         .enumerate()
         .filter(|(_, line)| !line.wrap)
         .fold(td.min_width, |width, (index, _)| {
-            let face = tooltip_face(tooltip_line_font_size(index), rule);
             let left = td
                 .row(&state.widgets, index, false)
                 .text
                 .unwrap_or_default();
             let right = td.row(&state.widgets, index, true).text;
-            let left_width = fonts.measure_markup_width(left, &face);
-            let right_width = right.map_or(0.0, |text| fonts.measure_markup_width(text, &face));
+            let face = |right| row_face(state, (td, index), right, rule);
+            let left_width = fonts.measure_markup_width(left, &face(false));
+            let right_width =
+                right.map_or(0.0, |text| fonts.measure_markup_width(text, &face(true)));
             let gap = tooltip_column_gap(left, right, 1.0);
             width.max(left_width + right_width + gap + attachment_width(state, td, index))
         })
+}
+
+/// The face of the left or right text of a row.
+fn row_face(
+    state: &SimState,
+    (td, index): (&TooltipData, usize),
+    right: bool,
+    rule: LineRule,
+) -> TextFace<'static> {
+    let shadow = row_shadow_offset(td, &state.widgets, index, right);
+    shadowed_tooltip_face(tooltip_line_font_size(index), rule, shadow)
 }
 
 fn refine_left_width(

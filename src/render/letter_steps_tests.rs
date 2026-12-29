@@ -4,6 +4,7 @@
 
 use super::*;
 use crate::render::editbox_layout::{EditBoxLayoutRequest, prepare_editbox_layout};
+use crate::render::single_line::fitted_extent;
 use crate::widget::TextJustify;
 
 const PIXEL: LineRule = LineRule::Pixel { px_per_unit: 1.0 };
@@ -20,6 +21,7 @@ fn face(size: f32, rule: LineRule, outline: TextOutline) -> TextFace<'static> {
         path: Some("Fonts\\Kern.ttf"),
         size,
         outline,
+        shadow_room: 0,
         rule,
     }
 }
@@ -188,6 +190,54 @@ fn a_line_as_wide_as_its_region_does_not_wrap() {
     }
 }
 
+/// The region is 20 or 17 px wide, `A` takes 8 px and a space 4. A word wider than
+/// the region breaks, and the space before it does not count (answer 291). The
+/// widest line as the region gives the same lines again.
+#[test]
+fn a_space_before_a_broken_word_does_not_count() {
+    let mut fonts = fonts();
+    let face = plain(10.0, PIXEL);
+    for (text, region, width, lines) in [
+        ("AA AAAA", 20.0, 16.0, 3),
+        ("AA AAAA", 17.0, 16.0, 3),
+        ("AAAA A A", 20.0, 20.0, 3),
+        ("AAAA A A", 17.0, 16.0, 4),
+        ("AA ", 20.0, 19.0, 1),
+        ("AA ", 17.0, 16.0, 1),
+    ] {
+        let context = format!("{text:?} in {region}");
+        let (widest, count) = fonts.line_extent(text, &face, (Some(region), true));
+        assert_near(widest, width, &context);
+        assert_eq!(count, lines, "{context}");
+        let (_, again) = fonts.line_extent(text, &face, (Some(widest), true));
+        assert_eq!(again, lines, "{context}, at its own width");
+    }
+}
+
+/// `A` takes 8 px, a space 4 and one at the end of the text 3; a line keeps the space at
+/// its end, also when it is then wider than the region (answer 471). The icon is 5 px wide.
+#[test]
+fn a_measured_line_has_the_space_at_its_break() {
+    let mut fonts = fonts();
+    let face = plain(10.0, PIXEL);
+    for (text, region, width, lines) in [
+        ("A A", 19.0, 12.0, 2),
+        ("AA A", 16.0, 20.0, 2),
+        ("AA\nA A", 19.0, 16.0, 3),
+        // The last word is itself broken.
+        ("AA AAAA", 20.0, 20.0, 3),
+        ("AA AAAA", 17.0, 20.0, 3),
+        ("AA ", 17.0, 19.0, 1),
+        ("|T133784:5|tA A", 24.0, 17.0, 2),
+    ] {
+        let markup = text.contains('|').then_some(text);
+        let found = fitted_extent(&mut fonts, (text, markup), &face, region);
+        let context = format!("{text:?} in {region}");
+        assert_near(found.0, width, &context);
+        assert_eq!(found.1, lines, "{context}");
+    }
+}
+
 /// A newline ends its line with the end width; the next line starts again.
 #[test]
 fn every_paragraph_ends_with_an_end_width() {
@@ -269,30 +319,157 @@ fn a_measured_width_scales_the_sum_with_its_end_and_outline() {
     }
 }
 
+/// The x of the caret after `cursor_scalar` letters in a box 101 px wide.
+fn caret_x(
+    face: TextFace<'_>,
+    (text, cursor_scalar): (&str, usize),
+    justify_h: TextJustify,
+) -> f32 {
+    let request = EditBoxLayoutRequest {
+        text,
+        face,
+        content_width: 101.0,
+        content_height: 40.0,
+        word_wrap: false,
+        line_spacing: 0.0,
+        justify_h,
+        justify_v: TextJustify::Left,
+        cursor_scalar,
+    };
+    let layout = prepare_editbox_layout(&mut fonts(), request, false).unwrap();
+    layout.cursor.unwrap().0
+}
+
 /// The letter before the caret has its step if a letter follows, else its end width
 /// (answer 304).
 #[test]
 fn the_caret_stands_after_a_step_or_an_end_width() {
-    let mut fonts = fonts();
-    let mut caret = |text, cursor_scalar, justify_h| {
-        let request = EditBoxLayoutRequest {
-            text,
-            face: plain(10.0, PIXEL),
-            content_width: 101.0,
-            content_height: 40.0,
-            word_wrap: false,
-            line_spacing: 0.0,
-            justify_h,
-            justify_v: TextJustify::Left,
-            cursor_scalar,
-        };
-        let layout = prepare_editbox_layout(&mut fonts, request, false).unwrap();
-        layout.cursor.unwrap().0
-    };
+    let caret = |text, cursor, justify_h| caret_x(plain(10.0, PIXEL), (text, cursor), justify_h);
     for (text, x) in [("AV ", 19.0), ("AV A", 20.0), ("AV \nA", 19.0)] {
         assert_near(caret(text, 3, TextJustify::Left), x, text);
     }
     // 3 px after the cursor; and 16 px before it on a line of 19 px.
     assert_near(caret("AV ", 2, TextJustify::Right), 98.0, "right");
     assert_near(caret("AV ", 2, TextJustify::Center), 57.0, "center");
+}
+
+/// The outline and the shadow move the caret by their room, but not at the start of
+/// a line (answer 444).
+#[test]
+fn an_outline_and_a_shadow_move_the_caret_after_a_letter() {
+    // The step of `A` is 8 px, with a thick outline 9 px.
+    for (outline, shadow_room, x) in [
+        (TextOutline::None, 1, 8.0 + 1.0),
+        (TextOutline::Outline, 0, 8.0 + 2.0),
+        (TextOutline::Outline, 1, 8.0 + 3.0),
+        (TextOutline::ThickOutline, 0, 9.0 + 4.0),
+        (TextOutline::ThickOutline, 1, 9.0 + 5.0),
+    ] {
+        let face = TextFace {
+            shadow_room,
+            ..face(10.0, PIXEL, outline)
+        };
+        for (cursor, x) in [(0, 0.0), (1, x)] {
+            let context = format!("{outline:?}, shadow {shadow_room}, after {cursor}");
+            let caret = caret_x(face, ("AV A", cursor), TextJustify::Left);
+            assert_near(caret, x, &context);
+        }
+    }
+}
+
+#[test]
+fn a_shadow_to_the_right_takes_whole_pixels() {
+    for (offset, room) in [
+        ((1.0, -1.0), 1),
+        ((0.5, 0.0), 1),
+        ((1.2, 3.0), 2),
+        ((0.0, -5.0), 0),
+        ((-2.0, -2.0), 0),
+    ] {
+        assert_eq!(shadow_room(offset), room, "{offset:?}");
+    }
+}
+
+/// `AV` takes 15 px and `V`, `AV` 7 and 22 px (answers 304 and 444).
+#[test]
+fn a_shadow_adds_its_room_before_the_first_line_of_a_measured_text() {
+    let mut fonts = fonts();
+    let exact = LineRule::Exact {
+        px_per_unit: 1.0,
+        face_ratio: 10.0 / 15.0,
+    };
+    let (none, outline) = (TextOutline::None, TextOutline::Outline);
+    for (text, face, shadow_room, width) in [
+        ("AV", face(10.0, PIXEL, none), 1, 16.0),
+        ("AV", face(10.0, PIXEL, outline), 1, 19.0 + 1.0),
+        ("V\nAV", face(10.0, PIXEL, none), 1, 22.0),
+        ("V\nAV", face(10.0, PIXEL, none), 20, 27.0),
+        ("AV", face(15.0, exact, none), 1, 16.0 * 1.5),
+        ("", face(10.0, PIXEL, none), 1, 0.0),
+    ] {
+        let face = TextFace {
+            shadow_room,
+            ..face
+        };
+        let context = format!("{text:?}, {face:?}");
+        assert_near(fonts.measure_text_width(text, &face), width, &context);
+    }
+}
+
+/// `A A` takes 20 px; every line gives the shadow its room (answer 444).
+#[test]
+fn every_wrapped_line_gives_the_shadow_its_room() {
+    let mut fonts = fonts();
+    for (shadow_room, width, lines) in [(0, 20.0, 2), (1, 20.0, 4), (1, 21.0, 2)] {
+        let face = TextFace {
+            shadow_room,
+            ..plain(10.0, PIXEL)
+        };
+        let (_, count) = fonts.line_extent("A A A A", &face, (Some(width), false));
+        assert_eq!(count, lines, "{shadow_room} px of shadow in {width}");
+    }
+}
+
+/// The example of answer 444: `Wowhead` in `GameFontNormal`.
+#[cfg(feature = "casc")]
+#[test]
+fn a_game_font_has_the_native_width_with_a_shadow() {
+    if asset_resolver::wow_install_path().is_none() {
+        eprintln!("Skipping the width of a game font: no WoW install");
+        return;
+    }
+    let mut fonts = WowFontSystem::new();
+    for (shadow_room, width) in [(0, 63.0), (1, 64.0)] {
+        let face = TextFace {
+            path: Some("Fonts\\FRIZQT__.TTF"),
+            shadow_room,
+            ..plain(12.0, PIXEL)
+        };
+        assert_near(fonts.measure_text_width("Wowhead", &face), width, "Wowhead");
+    }
+}
+
+/// A head of the PvP match table in `GameFontNormal`: `Current` with its space takes
+/// 51 px and the shadow 1 (answer 471), and `Rating` is on the next line.
+#[cfg(feature = "casc")]
+#[test]
+fn a_wrapped_head_in_a_game_font_has_the_native_width() {
+    if asset_resolver::wow_install_path().is_none() {
+        eprintln!("Skipping the wrapped width of a game font: no WoW install");
+        return;
+    }
+    let mut fonts = WowFontSystem::new();
+    let face = TextFace {
+        path: Some("Fonts\\FRIZQT__.TTF"),
+        shadow_room: 1,
+        ..plain(12.0, PIXEL)
+    };
+    for (markup, width) in [
+        (None, 52.0),
+        (Some("|T133784:12|tCurrent Rating"), 12.0 + 52.0),
+    ] {
+        let text = ("Current Rating", markup);
+        let found = fitted_extent(&mut fonts, text, &face, 85.0);
+        assert_eq!(found, (width, 2), "{markup:?}");
+    }
 }

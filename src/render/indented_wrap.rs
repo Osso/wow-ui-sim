@@ -3,7 +3,7 @@
 //! both take their lines from here (docs/specs/fontstring-spacing.md).
 
 use crate::render::font::{TextFace, WowFontSystem, font_pixels};
-use crate::render::letter_steps::ShapeLimits;
+use crate::render::letter_steps::{ShapeLimits, line_width};
 #[cfg(feature = "gui")]
 use crate::widget::TextJustify;
 use cosmic_text::{Buffer, LayoutRun};
@@ -26,9 +26,9 @@ pub(crate) fn line_room(width: f32, face: &TextFace<'_>) -> f32 {
 }
 
 /// The part of [`line_room`] that the letters may take before the line wraps:
-/// all but the room of the outline before them.
+/// all but the room of the outline and the shadow before them.
 pub(crate) fn wrap_limit(width: f32, face: &TextFace<'_>) -> f32 {
-    (line_room(width, face) - face.outline_start()).max(SIZE_TOLERANCE)
+    (line_room(width, face) - face.line_start()).max(SIZE_TOLERANCE)
 }
 
 /// The indent in layout units of `pixels_per_unit` screen pixels each.
@@ -140,12 +140,14 @@ pub(crate) fn placed_runs<'a>(
 ) -> Vec<PlacedRun<'a>> {
     let head_lines = if tail.is_some() { 1 } else { usize::MAX };
     let line_height = head.metrics().line_height;
-    let first = head.layout_runs().take(head_lines).map(|run| {
+    let first = head.layout_runs().take(head_lines).map(|mut run| {
+        run.line_w = line_width(&run, head);
         let line_y = run.line_y;
         (run, line_y, 0.0)
     });
     let rest = tail.into_iter().flat_map(move |tail| {
-        tail.buffer.layout_runs().map(move |run| {
+        tail.buffer.layout_runs().map(move |mut run| {
+            run.line_w = line_width(&run, &tail.buffer);
             let line_y = run.line_y + line_height;
             (run, line_y, tail.indent)
         })

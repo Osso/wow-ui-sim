@@ -15,6 +15,7 @@ const FACE: TextFace<'static> = TextFace {
     path: Some("Fonts\\Kern.ttf"),
     size: 10.0,
     outline: TextOutline::None,
+    shadow_room: 0,
     rule: LineRule::Pixel { px_per_unit: 1.0 },
 };
 
