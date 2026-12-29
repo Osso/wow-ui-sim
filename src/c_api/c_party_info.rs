@@ -939,8 +939,13 @@ fn convert_to_raid_outside_lockdown(state: &mut LuaState, name: &str) -> LuaResu
     crate::lua_api::globals::group_verbs::convert_to_raid(state)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-fn convert_to_party(state: &mut LuaState) -> LuaResult<u32> {
+/// `C_PartyInfo.ConvertToParty`, and the global of Mists, Era and Anniversary.
+#[cfg(any(
+    feature = "retail-12-1-5",
+    feature = "client-wowforever",
+    classic_client_api
+))]
+pub(crate) fn convert_to_party(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
     if sim.party_group_active && sim.party_members.len() < 5 {
         sim.party_is_raid = Some(false);

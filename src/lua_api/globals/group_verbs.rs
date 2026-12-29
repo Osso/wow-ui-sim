@@ -337,7 +337,11 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "UninviteUnit", uninvite_unit)?;
     LuaApiMut::register_function(lua, "KickUnit", kick_unit)?;
     #[cfg(classic_client_api)]
-    LuaApiMut::register_function(lua, "ConvertToRaid", convert_to_raid)?;
+    {
+        use crate::c_api::c_party_info::convert_to_party;
+        LuaApiMut::register_function(lua, "ConvertToRaid", convert_to_raid)?;
+        LuaApiMut::register_function(lua, "ConvertToParty", convert_to_party)?;
+    }
     LuaApiMut::register_function(lua, "ReadyCheck", ready_check)?;
     LuaApiMut::register_function(lua, "GetReadyCheckStatus", get_ready_check_status)?;
     LuaApiMut::register_function(lua, "GetReadyCheckTimeLeft", get_ready_check_time_left)?;

@@ -107,6 +107,8 @@ fn a_converted_party_of_five_is_a_raid_for_the_group_queries() {
             check(false)
             Convert()
             check(true)
+            assert(select('#', (ConvertToParty or C_PartyInfo.ConvertToParty)()) == 0)
+            check(false)
             "#,
         )
         .unwrap();

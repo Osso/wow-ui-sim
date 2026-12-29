@@ -9,6 +9,7 @@
 - [ ] Do nothing, without a message, when there is no group, when it is a raid already, or when the player is not the leader. Retail, PTR and Forever also need one more member and the level: 10 on Retail and PTR, 1 on Forever.
 - [ ] Retail, PTR and Forever refuse a tainted call in combat lockdown with `ADDON_ACTION_BLOCKED`. The other clients have no such check.
 - [ ] Mists, Era, Anniversary and Wrath have the global `ConvertToRaid()` in place of the namespace member. All clients share one function.
+- [ ] Mists, Era and Anniversary have the global `ConvertToParty()`, which the stock `Classic/UnitPopupButtons_Shared.lua` calls. It shares the function of `C_PartyInfo.ConvertToParty()`. No stock file of Wrath names it.
 - [ ] Return no Lua values. A conversion gives, in this order: the system chat line `ERR_PARTY_CONVERTED_TO_RAID`, `RAID_TARGET_UPDATE`, `GROUP_ROSTER_UPDATE`, `PLAYER_ROLES_ASSIGNED`. It gives no `PARTY_LEADER_CHANGED`, `GROUP_JOINED` or `RAID_ROSTER_UPDATE`.
 - [ ] Wrath gives only its roster event; the other messages of 3.3.5 are UNKNOWN.
 
@@ -29,12 +30,12 @@ Evidence: clean-room answer 458, item 1 (Mists 70631, Retail 70688, Forever 7070
 ## Tests asserting this spec
 
 - `tests/party_convert_to_raid.rs` — selected Retail and Forever `Blizzard_UnitPopup` consumers, exact source path, return count and observable group-reader changes.
-- `tests/named_script_functions.rs` — all clients: order of the messages, leader, level, and the refusal in combat.
+- `tests/named_script_functions.rs` — all clients: order of the messages, leader, level, the refusal in combat, and the group queries of a converted party of five.
 
 ## Known gaps (current cycle)
 
 - [ ] Retail and Forever send `CONVERT_TO_RAID_CONFIRMATION` in place of the request when a player flag is set, and do nothing when one more group flag is set. The meaning of both flags is UNKNOWN; neither is modeled.
-- [ ] `C_PartyInfo.ConvertToParty` does not check that the player is the leader. The native rule is UNKNOWN.
+- [ ] `ConvertToParty` (global and namespace member) does not check that the player is the leader, and sends no chat line and no event. The native rules are UNKNOWN.
 
 ## Out of scope
 
