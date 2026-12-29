@@ -336,11 +336,15 @@ fn c_class_talents_load_config(state: &mut LuaState) -> LuaResult<u32> {
 
 fn load_talent_config(state: &mut LuaState, config_id: i32) -> LuaResult<f64> {
     const RESULT_ERROR: f64 = 0.0;
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     const RESULT_NO_CHANGES: f64 = 1.0;
     const RESULT_READY: f64 = 3.0;
     let mut sim = borrow_state_mut(state)?;
     let talents = &mut sim.talents;
-    let active = talents.active_config_id;
+    // VERIFIED (clean-room answer 473): an error without a text; staged changes stay.
+    if talents.active_config_id == config_id {
+        return Ok(RESULT_ERROR);
+    }
     let spec_id = talent_state::seeded_config_spec_id(config_id);
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let spec_id = spec_id.or_else(|| talents.saved_loadouts.spec_for_id(config_id));
@@ -349,9 +353,6 @@ fn load_talent_config(state: &mut LuaState, config_id: i32) -> LuaResult<f64> {
     };
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if named_loadout_matches_active(talents, config_id) {
-        return Ok(RESULT_NO_CHANGES);
-    }
-    if active == config_id {
         return Ok(RESULT_NO_CHANGES);
     }
     talents.switch_to_loadout(spec_id, config_id);

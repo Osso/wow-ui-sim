@@ -70,8 +70,10 @@ pub(crate) fn complete_specialization_change(
         dispatch_event_now(state, "PLAYER_SPECIALIZATION_CHANGED", &[player])?;
     }
     if cfg!(feature = "retail-12-0-5") {
-        publish_active_config(state, previous_config)?;
+        // VERIFIED (clean-room answer 473): this event is directly after the one above.
+        // INFERRED: the config event is the last one, and all handlers see the new config.
         dispatch_event_now(state, "ACTIVE_PLAYER_SPECIALIZATION_CHANGED", &[])?;
+        publish_active_config(state, previous_config)?;
     }
     Ok(())
 }

@@ -14,7 +14,7 @@ Sets the player's active specialization.
 
 - **specIndex** `number` -- 1-based spec index within the player's class
 - **Affects:** `C_SpecializationInfo.GetSpecialization()`, `C_SpecializationInfo.GetSpecializationInfo()`.
-- **Fires:** `PLAYER_SPECIALIZATION_CHANGED` with `"player"` after the state changes, on Retail, PTR, Mists, Era, Anniversary, and WoWForever. Wrath does not declare this event and does not fire it. Retail and PTR then fire `ACTIVE_COMBAT_CONFIG_CHANGED` with the new config ID and `ACTIVE_PLAYER_SPECIALIZATION_CHANGED`, so an open talent window follows the change.
+- **Fires:** `PLAYER_SPECIALIZATION_CHANGED` with `"player"` after the state changes, on Retail, PTR, Mists, Era, Anniversary, and WoWForever. Wrath does not declare this event and does not fire it. Retail and PTR then fire `ACTIVE_PLAYER_SPECIALIZATION_CHANGED` and `ACTIVE_COMBAT_CONFIG_CHANGED` with the new config ID, so an open talent window follows the change.
 - Setting the current index again is a simulator no-op and fires no event.
 - **Example:**
 ```lua

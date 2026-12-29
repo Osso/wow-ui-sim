@@ -420,8 +420,8 @@ fn a_specialization_change_sends_each_event_once() {
         end)
         function checkSent(config)
             local wanted = "PLAYER_SPECIALIZATION_CHANGED:player:" .. config
-                .. ",ACTIVE_COMBAT_CONFIG_CHANGED:" .. config .. ":" .. config
                 .. ",ACTIVE_PLAYER_SPECIALIZATION_CHANGED:nil:" .. config
+                .. ",ACTIVE_COMBAT_CONFIG_CHANGED:" .. config .. ":" .. config
             local sent = table.concat(SENT, ",")
             assert(sent == wanted, sent)
             SENT = {}
@@ -433,7 +433,7 @@ fn a_specialization_change_sends_each_event_once() {
         A_Admin.SetSpec(3)
         checkSent(301)
         A_Admin.SetSpec(3)
-        assert(C_ClassTalents.LoadConfig(301, true) == Enum.LoadConfigResult.NoChangesNecessary)
+        assert(C_ClassTalents.LoadConfig(301, true) == Enum.LoadConfigResult.Error)
         assert(#SENT == 0)
         assert(SetSpecialization(1))
         checkSent(101)
