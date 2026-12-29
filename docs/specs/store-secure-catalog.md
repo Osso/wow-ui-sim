@@ -34,6 +34,7 @@ This contract covers the Retail `C_StoreSecure` catalog, availability, currency,
 ### Profile boundary
 
 - [ ] Register this modeled surface only for Retail. Keep the prior bootstrap path for uncovered profiles; Mists behavior remains UNKNOWN and is not treated as native evidence.
+- [x] On Wrath, Mists, Era and Anniversary `GetProductGroups` returns a new list of numeric group IDs, as their `Blizzard_StoreUISecure.lua` gives each entry to `SetID` (Wrath has no store files, INFERRED). On Forever it returns records with `groupID`. The group itself is simulator data.
 - [ ] Keep the methods available in `secureenv` after the original Retail `Blizzard_EnvironmentCleanup` path.
 
 ## How it works
@@ -54,7 +55,7 @@ This contract covers the Retail `C_StoreSecure` catalog, availability, currency,
 
 - `tests/store_secure_catalog.rs` — original Retail StoreUI and CatalogShop consumers, empty defaults, response transitions, event payload counts and state-before-event order, failed product-list writes, currency formatting, ColorMixin RGB output, `GetProductList` rate limit and zero-value returns, `IsDynamicBundle`, connection-gated `HasDistributionList`, and request/list selectors.
 - `tests/store_api.rs` — zero currency ID and verified disconnect state with explicit host responses.
-- `tests/store_group_contract.rs` — original EnvironmentCleanup path and secure-environment method availability.
+- `tests/store_group_contract.rs` — original EnvironmentCleanup path and secure-environment method availability; group IDs of the classic clients.
 - `tests/catalog_shop.rs`, `tests/store_tree.rs`, and `tests/store_anchor_regression.rs` — Retail Store consumers receive explicit catalog inputs for presentation checks.
 
 ## Known gaps (current cycle)
