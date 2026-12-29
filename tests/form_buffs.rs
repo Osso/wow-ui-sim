@@ -486,6 +486,41 @@ fn prowl_needs_cat_form_where_the_spell_data_says_so() {
     );
 }
 
+/// The button of Prowl is not usable without Cat Form, where the spell data asks for it. The change
+/// of the form starts a refresh.
+#[test]
+fn a_spell_without_its_form_is_not_usable() {
+    let needs_cat_form = !cfg!(any(
+        feature = "client-mists",
+        feature = "client-retail",
+        feature = "client-ptr"
+    ));
+    let env = druid();
+    run(
+        &env,
+        &format!(
+            r#"
+            A_Admin.SetActionSlot(1, PROWL)
+            local function check(usable)
+                local isUsable, noMana = C_Spell.IsSpellUsable(PROWL)
+                assert(isUsable == usable and noMana == false, tostring(isUsable))
+                assert(C_ActionBar.IsUsableAction(1) == usable, "the action")
+            end
+            check(not {needs_cat_form})
+            A_Admin.AdvanceTime(0)
+            local refreshes = 0
+            local watcher = CreateFrame("Frame")
+            watcher:RegisterEvent("ACTIONBAR_UPDATE_USABLE")
+            watcher:SetScript("OnEvent", function() refreshes = refreshes + 1 end)
+            cast(CAT_FORM)
+            check(true)
+            A_Admin.AdvanceTime(0)
+            assert(refreshes == 1 or not {needs_cat_form}, refreshes)
+            "#
+        ),
+    );
+}
+
 #[test]
 fn a_buff_without_a_form_keeps_the_power_of_the_host() {
     run(

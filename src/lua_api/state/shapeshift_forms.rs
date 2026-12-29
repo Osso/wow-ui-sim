@@ -2,6 +2,8 @@
 
 use super::{ShapeshiftForm, SimState};
 use crate::lua_api::game_data::{AuraInfo, player_aura};
+use std::collections::HashMap;
+use std::sync::LazyLock;
 
 /// `SpellShapeshiftForm` ID.
 const STEALTH_FORM: u32 = 30;
@@ -16,17 +18,28 @@ const NEEDED_FORMS: &str = include_str!("../../../data/shapeshift_forms/needed_f
 
 /// The mask and the names of the forms; `None` for a spell that needs no form.
 fn needed_forms(spell_id: u32) -> Option<(u32, &'static str)> {
+    static FORMS: LazyLock<HashMap<u32, (u32, &str)>> = LazyLock::new(read_needed_forms);
+    FORMS.get(&spell_id).copied()
+}
+
+/// The rows of this client.
+fn read_needed_forms() -> HashMap<u32, (u32, &'static str)> {
     use crate::client_profile::{ACTIVE, ClientProfile};
     let client = match ACTIVE {
         ClientProfile::Anniversary => ClientProfile::Era,
         client => client,
     };
-    let key = format!("{}\t{spell_id}\t", client.cache_subdir());
-    let row = NEEDED_FORMS
-        .lines()
-        .find_map(|row| row.strip_prefix(&key))?;
-    let (mask, names) = row.split_once('\t').expect("row of needed_forms.tsv");
-    Some((mask.parse().expect("mask of needed_forms.tsv"), names))
+    let key = format!("{}\t", client.cache_subdir());
+    let rows = NEEDED_FORMS.lines();
+    rows.filter_map(|row| row.strip_prefix(&key))
+        .map(|row| {
+            let (spell_id, row) = row.split_once('\t').expect("spell of needed_forms.tsv");
+            let (mask, names) = row.split_once('\t').expect("row of needed_forms.tsv");
+            let mask = mask.parse().expect("mask of needed_forms.tsv");
+            let spell_id = spell_id.parse().expect("spell ID of needed_forms.tsv");
+            (spell_id, (mask, names))
+        })
+        .collect()
 }
 
 /// What the events of a form change report.
@@ -129,10 +142,11 @@ impl SimState {
         page.is_some_and(|page| page_is_empty(self, page)) && !page_is_empty(self, 1)
     }
 
-    /// The power and the bonus bar follow the active form.
+    /// The power, the bonus bar and the usability of spells follow the active form.
     pub(crate) fn follow_active_form(&mut self) {
         self.select_form_power();
         self.refresh_bonus_bar();
+        self.usability_watch.mark_dirty();
     }
 
     /// The only writer of the bonus bar. VERIFIED on Mists and Retail (clean room answer 292),
@@ -198,8 +212,7 @@ impl SimState {
         self.active_form_id() == Some(STEALTH_FORM) || PROWL.iter().any(|&id| self.has_own_buff(id))
     }
 
-    /// The names of the forms that the spell needs, if the player is in none of them. Prowl
-    /// needs Cat Form, but not on Mists, Retail and PTR.
+    /// The names of the forms that the spell needs, if the player is in none of them.
     pub(crate) fn missing_form(&self, spell_id: u32) -> Option<&'static str> {
         let (forms, names) = needed_forms(spell_id)?;
         let is_active = |form: u32| {

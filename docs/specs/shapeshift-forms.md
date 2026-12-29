@@ -65,7 +65,7 @@ VERIFIED on Mists and Retail (clean room answer 305), INFERRED on the other clie
 - `ACTIONBAR_SLOT_CHANGED` for the slots with the spell of a new aura, before `UPDATE_SHAPESHIFT_FORM` (VERIFIED natively), is not sent.
 - Not simulated from clean room answer 305: the CVar `autoUnshift`; the mask of the forms that forbid a spell (`SPELL_FAILED_NOT_SHAPESHIFT`); the refusal of a cancel by addon code; the 3 seconds of local prediction; the short guard against repeated cancels; the spell list for the third argument of `CastSpellByID` on Retail (UNKNOWN content).
 - The cancel by a second use covers only the spells of this model and the active mount. Natively it covers every spell with an active icon.
-- `IsUsableSpell`, `IsUsableAction` and the spells outside this model do not read the mask of the needed forms.
+- Spells outside this model do not read the mask of the needed forms.
 - An attack, damage or the cast of another spell does not end stealth. The simulator has no combat model for it.
 - Vanish and Shadowmeld are not stealth. The forms have no duration.
 
