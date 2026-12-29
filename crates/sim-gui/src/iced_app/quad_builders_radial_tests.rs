@@ -82,6 +82,14 @@ fn half_circles_fill_upwards_on_their_own_side() {
     }
 }
 
+/// The ring of the stock gamepad key icon starts at the top.
+#[test]
+fn the_bar_turns_with_its_texture() {
+    let env = env_with(DIAL);
+    let lua = "Turn(0.25, 0, 0, false) Dial:SetRotation(math.pi)";
+    assert_eq!(quarters_after(&env, lua), [false, true, false, false]);
+}
+
 #[test]
 fn clear_draws_the_whole_texture_again() {
     let env = env_with(DIAL);
