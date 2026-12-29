@@ -301,6 +301,9 @@ mod tests {
         // Camelot 70707: Holy Power (134816) and Sanctified Light (134817).
         let definition_ids: &[u32] = if cfg!(feature = "client-wowforever") {
             &[134816, 134817]
+        } else if cfg!(feature = "client-mists") {
+            // Speed of Light, a talent ID and not a trait ID.
+            &[17565]
         } else {
             &[137759]
         };
