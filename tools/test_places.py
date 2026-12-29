@@ -77,17 +77,19 @@ class PlacesTests(unittest.TestCase):
         self.assertEqual(len(set(places.place_files("run"))), 4)
 
     def test_wrong_settings_are_refused(self):
-        for values in ({"build": 0}, {"build": "2"}, {"run": True}, {"builds": 2}):
+        for values in ({"build": 0}, {"build": "2"}, {"run": True}, {"run": 1}, {"builds": 2}):
             self.set(**values)
             with self.assertRaisesRegex(ValueError, "places.json"):
                 places.place_files("build")
 
     def test_sealed_run_uses_the_place_of_a_measurement_but_not_a_build(self):
-        self.set(build=1, run=1)
+        self.set(build=1, run=2)
         code = '''
 import places
 with places.sealed_run_place():
-    assert places.lock_free_file(places.place_files("run")) is None
+    files = places.place_files("run")
+    other = places.lock_free_file(files)
+    assert other and places.lock_free_file(files) is None
 '''
         for kind in ("build", "run"):
             subprocess.run([sys.executable, str(SCRIPT), kind, "--", sys.executable, "-B", "-c", code],

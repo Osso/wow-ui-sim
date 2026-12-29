@@ -6,6 +6,8 @@ Work without a place waits. A place is given only while the machine has 6 GiB of
 The setting ~/.config/wow-ui-sim/places.json changes the numbers, for example {"build": 2, "run": 4}.
 Default: 1 build place and 4 run places.
 A measurement that runs one sealed program at a time takes its run place before the workload lock.
+A test runner holds the workload lock while it waits for a run place. So "run" is at least 2, and fewer
+measurements than run places may run or wait at the same time; with as many, all would wait for ever.
 Do not wrap an asynchronous build: the launcher worker takes its own place.
 """
 import argparse
@@ -20,6 +22,7 @@ import time
 
 # 12 -> 6 GiB by user decision (2026-12-23).
 MIN_MEM_AVAILABLE_GIB = 6
+LOWEST = {"build": 1, "run": 2}
 DEFAULTS = {"build": 1, "run": 4, "folder": "/tmp"}
 POLL_SECONDS = 1
 
@@ -28,8 +31,8 @@ def read_settings():
     path = Path(os.environ.get("WOW_UI_SIM_PLACES", Path.home() / ".config/wow-ui-sim/places.json"))
     settings = dict(DEFAULTS, **(json.loads(path.read_text()) if path.exists() else {}))
     unknown = settings.keys() - DEFAULTS.keys()
-    if unknown or not all(type(settings[kind]) is int and settings[kind] > 0 for kind in ("build", "run")):
-        raise ValueError(f"{path}: build and run must be whole numbers above 0; unknown names: {sorted(unknown)}")
+    if unknown or not all(type(settings[kind]) is int and settings[kind] >= lowest for kind, lowest in LOWEST.items()):
+        raise ValueError(f"{path}: build must be a whole number from 1, run from 2; unknown names: {sorted(unknown)}")
     return settings
 
 
