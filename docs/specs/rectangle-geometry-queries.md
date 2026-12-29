@@ -14,6 +14,7 @@ Lua frame geometry getters report a frame's resolved rectangle or its stored dim
   - `SetWidth`, `SetHeight`, `SetSize` with a different value. Equal sizes and NaN change nothing.
   - `SetPoint` with a different target, relative point or offset; `ClearAllPoints`. An equal `SetPoint` changes nothing. We compare exactly; native has a tolerance of about 2.4e-7 internal units.
   - `SetAllPoints`, each time: it has no check for equal values.
+  - `ClearPoint` of the last anchor. While another anchor is left, `ClearPoint` keeps the validity of the region and its dependents (VERIFIED Retail and Forever, answer 34; INFERRED the other clients). INFERRED: the next query or layout uses the anchors that are left.
   - A changed effective scale, for each region that inherits it, whatever its anchors are. A region that ignores the parent scale stays valid.
 - [ ] A region without an anchor is never valid, also after a query (VERIFIED, answer 372 c).
 - [x] VERIFIED (W3 Retail): a getter resolves the invalidated frame synchronously, not its dependents. An explicit getter on a dependent resolves its dirty targets first. UNKNOWN (W2): whether a zero-delay timer runs before the layout drain. Preserve existing tick order.
