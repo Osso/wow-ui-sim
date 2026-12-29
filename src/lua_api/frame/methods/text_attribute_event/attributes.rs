@@ -237,11 +237,11 @@ pub(super) fn execute_attribute(state: &mut LuaState) -> LuaResult<u32> {
 /// UNKNOWN in the client: the return values after an error in the function (clean-room 432).
 fn push_execute_attribute_result(
     state: &mut LuaState,
-    results: LuaResult<Vec<Val>>,
+    results: Result<Vec<Val>, String>,
 ) -> LuaResult<u32> {
     let (success, values) = match results {
         Ok(values) => (true, values),
-        Err(error) => (false, vec![create_string(state, &error.to_string())]),
+        Err(error) => (false, vec![create_string(state, &error)]),
     };
     state.push(Val::Bool(success));
     let return_count = values.len() as u32 + 1;
