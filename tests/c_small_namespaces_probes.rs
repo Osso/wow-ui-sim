@@ -144,6 +144,7 @@ fn bank_has_full_bank_access_true() {
 fn major_factions_return_iterable_state_and_display_defaults() {
     let env = env();
     // WoW Forever has its legacy track only, and that row has no expansion of its own.
+    // The Classic clients have no renown faction.
     let expansion = if cfg!(feature = "client-wowforever") {
         "0"
     } else {
@@ -159,10 +160,12 @@ fn major_factions_return_iterable_state_and_display_defaults() {
             "#,
         )
         .unwrap();
-    assert!(
-        count > 0,
-        "GetMajorFactionIDs() should return an iterable table"
-    );
+    let has_factions = cfg!(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    ));
+    assert_eq!(count > 0, has_factions, "{count} factions");
     assert!(
         !hidden,
         "IsMajorFactionHiddenFromExpansionPage() should default to false"

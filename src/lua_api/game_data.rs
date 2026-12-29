@@ -876,8 +876,9 @@ fn build_pool_aura(index: usize, entry: PoolBuff) -> AuraInfo {
 /// - 2594 The Assembly of the Deeps
 /// - 2600 The Severed Threads
 ///
-/// The Faction table of WoW Forever has none of them, so that client starts with none here;
-/// its legacy track is added by `c_major_factions::legacy_track`.
+/// Only Retail and PTR start with them. The Faction table of WoW Forever has none of them; its
+/// legacy track is added by `c_major_factions::legacy_track`. INFERRED for the Classic clients,
+/// which are older than these expansions: Era and Anniversary do not have the icon atlases.
 pub fn default_major_factions() -> HashMap<i64, MajorFactionData> {
     let rows = default_major_faction_rows();
     rows.iter()
@@ -921,7 +922,7 @@ impl MajorFactionRow {
 }
 
 fn default_major_faction_rows() -> Vec<MajorFactionRow> {
-    if ACTIVE == ClientProfile::WowForever {
+    if !ACTIVE.uses_retail_model() {
         return Vec::new();
     }
     [
