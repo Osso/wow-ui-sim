@@ -313,6 +313,8 @@ fn smoke_lane_addons_do_not_appear_in_eager_game_discovery() {
     );
 }
 
+/// Wrath ships no `Blizzard_SharedTalentUI`.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn shared_talent_ui_appears_in_eager_game_discovery_as_the_lane_startup_anchor() {
     let ui = blizzard_ui_dir();
