@@ -15954,12 +15954,14 @@ You can only use one Vantus Rune per week.
 307162		Increases your Intellect by $#3031s for 25 sec.
 307163		Increases your Stamina by $#3034s for 25 sec.
 307164		Increases your Strength by $#3031s for 25 sec.
+307165		Cures poisons up to level $ctrmax2060 and reduces the duration of newly applied poisons by 50% for 2 min. Cannot be used in instances.
 307166		Grants the effect of a flask based on your class and talents.  Lasts 1 |4hour:hrs; and persists through death.
 307185		Increases primary stat by $#3035s for 1 |4hour:hrs;. Counts as both a Battle and Guardian elixir.  This effect persists through death.
 307187		Increases Stamina by $#3036s for 1 |4hour:hrs;. Counts as both a Battle and Guardian elixir.  This effect persists through death.
 307192		Restores $#3037s health.
 307193		Restores $#3038s mana.
 307194		Restores $#3037s health and $#3039s mana.
+307195		The imbiber gains invisibility for 18 sec. Cannot be used by players above level $ctrmax807.
 307196		Slightly increases your stealth detection for 10 min.
 307198		Hides the imbiber from detection as long at they're standing still. Lasts 20 sec.
 307281		Combine 30 Hardened Spring, 10 Tempered Plating, and 5 Machined Gear Assembly to create a Bundle of Recyclable Parts.
@@ -17586,6 +17588,11 @@ This effect can only occur once every 8 min.
 345019		Become the Skulking Predator for 10 sec, gaining $#3256s Speed and pouncing on the next enemy to come within 8 yds, dealing $#3257s Physical damage.
 345053		Toss a coin at your target. They're as good as dead.
 345098		Collect the appearances of the Stitchmasters' weapons.
+345130		Rephases the anima strings on a target that recently died, restoring them to life with 60% health and 20% mana. Castable in combat.
+
+Chance to backfire, phasing the wrong strings on a target resulting in a loss of vitality.
+
+Cannot be used by players higher than level $ctrmax807.
 345154		Draw power from this fragment of Borr-Geth, summoning a pillar of flame underneath your feet and sending yourself flying into the air. Can only be used in The Maw.
 345180		Bind a weakened shade to your will with the power of the Helm of Domination.
 345228		Increases primary stat by $#3258s for 15 sec.
@@ -19732,6 +19739,15 @@ Item quality affects the distance this can be thrown. Only usable outdoors.
 384880		Collect the appearances of the Renowned Expeditioner's plate armor set.
 384890		Grants 75 reputation with the Artisan's Consortium - Dragon Isles Branch.
 384891		Study to increase your Dragon Isles Blacksmithing Knowledge by 3.
+384895		Frighten a "dead" ally with the threat of an electric shock, restoring them to "life" with 35% health and 10% mana. Sometimes you fail to make a compelling case.
+
+Castable in combat. Item quality affects cast time. Cannot be used by players higher than level $ctrmax2832.
+384902		Frighten a "dead" ally with the threat of an electric shock, restoring them to "life" with 35% health and 10% mana. Sometimes you fail to make a compelling case.
+
+Castable in combat. Item quality affects cast time. Cannot be used by players higher than level $ctrmax2832.
+384903		Frighten a "dead" ally with the threat of an electric shock, restoring them to "life" with 35% health and 10% mana. Sometimes you fail to make a compelling case.
+
+Castable in combat. Item quality affects cast time. Cannot be used by players higher than level $ctrmax2832.
 384907		Place down a Portable Alchemist's Lab Bench to enable nearby alchemists to practice their trade for 5 min.
 
 It probably will not explode.
@@ -19771,6 +19787,9 @@ Fauna Runes cannot be applied to Ranged weapons.
 385330		Imbue your weapon with the energy of an Ohuna. Your healing spells have a high chance to heal your target for an additional $#3592s healing for 2 hours.
 
 Fauna Runes cannot be applied to Ranged weapons.
+385404		Carelessly cross a few frayed wires within the vicinity of a fallen ally in a desperate attempt to jolt them back to life with 60% health and 20% mana. Castable in combat. What could possibly go wrong?
+
+Cannot be used by players higher than level $ctrmax2424.
 385420		Killing enemy players grants Breaker's Frenzy, increasing versatility by 2% and movement speed by 2%. Can stack up to 10 times.
 
 385483		Study to increase your Dragon Isles Skinning Knowledge by 2.
@@ -19806,12 +19825,21 @@ Can only be used in battlegrounds. Signal flares cannot be fired in a given area
 A cloaking device attached to this machine ensures that only members of your party or raid can see the machine and its effects.
 
 Can only be used outside.
+385809		Place a friendly mechanical construct on the ground nearby which will offer moral support as your companions fall around you. It will resurrect all party or raid members within a reasonable distance after combat has ended. Cast time is reduced by quality.
+
+Does not work on players whose spirits have been released, are above level $ctrmax2424, or have angered the robot.
 385822		Cast a Love Charm Illusion at another player in your party! Cannot be used in Arenas, Battlegrounds, or while in combat.
 385823		Cast a Shadow Orb Illusion at another player! Cannot be used in Arenas, Battlegrounds, or while in combat.
 385850		Throw at Stock Fish within 15 yards.
 385884		Tear through time and steal power from your future self, gaining $#3599s Intellect for 20 sec, then losing $#3600s Intellect for 20 sec.
 385902		Your abilities have a chance to crystallize your target, inflicting ${$#3601s*(12.0/(2.0+1))*(1+$@versadmg)} Arcane damage over 12 sec. If the target dies while crystallized they explode, inflicting $#3602s Arcane damage split between all nearby enemies.
 385941		Escort Lucky Duck for a short time. You don't want to disappoint Lillistrasza, do you?
+385968		Place a friendly mechanical construct on the ground nearby which will offer moral support as your companions fall around you. It will resurrect all party or raid members within a reasonable distance after combat has ended. Cast time is reduced by quality.
+
+Does not work on players whose spirits have been released, are above level $ctrmax2424, or have angered the robot.
+385969		Place a friendly mechanical construct on the ground nearby which will offer moral support as your companions fall around you. It will resurrect all party or raid members within a reasonable distance after combat has ended. Cast time is reduced by quality.
+
+Does not work on players whose spirits have been released, are above level $ctrmax2424, or have angered the robot.
 385996		Empowers the wearer to see disguised Primalists within 30 yards within Valdrakken.
 386000		Falling below 50% health activates the defense matrix for 12 sec, which has a high chance to react to your damage taken, counterattacking for $#3603s Fire damage and absorbing the next $#3604s damage you take.
 
@@ -34191,6 +34219,7 @@ Throwing multiple catches can extend this buff up to 5 min.
 1303626		Throw the catch back and gain the ability to walk on water for 30 sec.
 
 Throwing multiple catches can extend this buff up to 5 min. Only active in Midnight zones.
+1303631		Provides a significant increase to player experience. Does not work for players over level $ctrmax5997.
 1303636		Add this Decor to your House Chest.
 1303639		Add this Decor to your House Chest.
 1303642		Add this Decor to your House Chest.

@@ -169,16 +169,16 @@ fn level_part(sim: &Reader, token: &str) -> Option<Part> {
         _ => return None,
     };
     let (id, length) = parse_number_prefix(&suffix[6..]);
-    // The rows named by Retail and PTR spell texts without a ConditionalContentTuning redirect.
-    // The other six need player conditions. No other profile has these tokens in its spell texts.
-    let id = id.filter(|id| matches!(id, 2066 | 2067 | 3322 | 3615))?;
+    // Gap: `ConditionalContentTuning` replaces the row in Chromie Time and in seasons with own rules. No other
+    // profile has these tokens in its spell texts.
+    let id = id?;
     if !cfg!(feature = "retail-12-1-5") {
         return None;
     }
     let expansion = sim
         .player_expansion_level
         .min(super::ACTIVE.current_expansion_level());
-    let (low, high) = crate::c_api::item_descriptor::spell_level_range(id, expansion)?;
+    let (low, high) = crate::c_api::item_descriptor::spell_level_range(id, expansion).unwrap_or_default();
     Some(Part {
         text: (if maximum { high } else { low }).to_string(),
         number: None,

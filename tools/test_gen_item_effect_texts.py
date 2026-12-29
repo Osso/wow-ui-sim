@@ -57,6 +57,7 @@ CSV_FILES = {
 32,"Calls $32s1 $32lImp:Imps;. $s1 $Ltarget:targets; $Lis:are; hit."
 33,"Pulses every $t2 sec within $a2 or $A2 yards."
 34,"Lasts $d."
+74,"Lasts $34ds, not $34description."
 35,"Within $a1, $A1, $rad1 and $RAD1 yards, or $a2, $a3 and $a4, every $t1 or $t2 sec."
 36,"Adds $s1%, or ${$m1/100}."
 37,"$s1 $lhit:hits; in $1s2 sec, $d $lhit:hits; ${$s1*2} $lhit:hits; $36s1 $lhit : hits;"
@@ -353,6 +354,12 @@ class TokenTest(unittest.TestCase):
             self.assertEqual(text.resolve(71, "$procrppm, ${$procrppm}.2 or ${$12procrppm}.1"), "1, 1.21 or 0.0")
             self.assertEqual(text.certain_text(72), ("", "${expression}"))
             self.assertEqual(text.certain_text(73), ("Not above level 25.", ""))
+
+    def test_an_s_behind_a_duration_is_text(self):
+        with tempfile.TemporaryDirectory() as cache:
+            text = effect_text(cache)
+            shown = text.certain_text(34)[0].removeprefix("Lasts ").removesuffix(".")
+            self.assertEqual(text.resolve(74, "Lasts $34ds, not $34description."), f"Lasts {shown}s, not $34description.")
 
     def test_a_variable_is_replaced_by_its_definition(self):
         """An undefined name in a branch stays in that branch."""
@@ -706,7 +713,7 @@ class TalentAmountTest(unittest.TestCase):
     def test_a_text_keeps_the_tokens_of_the_player_and_calculations_with_an_enchant(self):
         for shown in ("Adds $ec1 $pri up to $ctrmax2067.", "Less by ${$ec2s1/-60000} min."):
             self.assertEqual(self.read(3, shown)[1], (shown, ""))
-        self.assertEqual(self.read(3, "Up to $ctrmax807.")[1], ("", "$c"))
+        self.assertEqual(self.read(3, "Up to $ctrmax807.")[1], ("Up to $ctrmax807.", ""))
 
     def test_an_item_level_of_an_older_era_is_an_error(self):
         row = {"ID": "7", "ItemLevelMin": "10", "ItemLevelMax": "344"}
@@ -719,12 +726,12 @@ class TalentAmountTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as cache:
             text = effect_text(cache)
             text.spells[1]["Description_lang"] = "Adds $ec1."
-            text.spells[5]["Description_lang"] = "Adds $ec1 for $ctrmax807."
+            text.spells[5]["Description_lang"] = "Adds $ec1 for $V."
             text.spells[3]["Description_lang"] = "Now: $@spelldesc1"
             self.assertEqual(text.certain_text(3), ("Now: $@spelldesc1", ""))
             self.assertEqual(text.outside, {1})
             text.spells[3]["Description_lang"] = "Now: $@spelldesc5"
-            self.assertEqual(text.certain_text(3), ("", "$c"))
+            self.assertEqual(text.certain_text(3), ("", "$V"))
 
     def test_a_digit_behind_such_an_amount_is_an_error(self):
         self.assertEqual(self.read(1, "Deals $s2$s1.")[1], ("", "digit behind an amount of a talent"))

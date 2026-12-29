@@ -9491,7 +9491,9 @@ Will not function on targets above level 81.
 452953		Use this scroll to teleport you to Orgrimmar to speak with the Warchief's Herald.
 452954		Use this scroll to teleport you to Stormwind to speak with Melris Malagan.
 467349		Increases dodge rating by 429 for 20 sec.
+467351		Your direct healing and heal over time spells have a chance to increase your haste rating by 637 for 10 secs.
 467353		Your harmful spells have a chance to increase your spell power by 745 for 10 sec.
+467355		Chance on melee and ranged critical strike to increase your attack power by ${1262} for 10 secs.
 467357		Right Click to summon the Brewmaiden, whose very presence bolsters a party's vigor. Wave at her for Brewfest Brew!
 467358		Right Click to summon the Black Brewmaiden, who will smite your foes with your empty tankards. Wave at her for Brewfest Brew!
 469265		Grants you 10 Marks of the World Tree.
@@ -9521,8 +9523,10 @@ Will not function on targets above level 81.
 1257682		Permanently enchants a weapon to increase your PvP Power by $#1933s and reduces the duration of Disarm effects by 50%. Disarm duration reduction does not stack with other similar effects.
 1259687		Bounce gently atop this springy toy horse, or raise your weapon and call forth fire for a rollicking ride.
 1259853		Right Click to summon the Black Brewmaiden, who will smite your foes with your empty tankards. Wave at her for Brewfest Brew!
+1259860		Your direct healing and heal over time spells have a chance to increase your haste rating by 975 for 10 secs.
 1259889		Right Click to summon the Brewmaiden, whose very presence bolsters a party's vigor. Wave at her for Brewfest Brew!
 1259909		Your harmful spells have a chance to increase your spell power by ${1140} for 10 sec.
+1259911		Chance on melee and ranged critical strike to increase your attack power by ${1931} for 10 secs.
 1259913		Increases dodge rating by 656 for 20 sec.
 1259999		Summon Fortune's Waving Cat to travel alongside you.
 1260478		Grant yourself ${1500} Honor.

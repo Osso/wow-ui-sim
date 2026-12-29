@@ -81,10 +81,9 @@
       "SpellXDescriptionVariables": "cbff1cb592f38eac01ba96105c6278036e928154852c9edb76e5fb5ad2cce2e1"
     },
     "source": "https://wago.tools/db2",
-    "spells": 7850,
+    "spells": 7854,
     "spells left out": {
       "$R": 3,
-      "$d": 4,
       "$w": 1,
       "${expression}": 15,
       "empty": 333,
@@ -154,11 +153,10 @@
       "TraitDefinitionEffectPoints": "2c2deb97f3688ee7a93f9919cade1bdfa77ef3f62e7af6e2a05fa8550df30466"
     },
     "source": "https://wago.tools/db2",
-    "spells": 27423,
+    "spells": 27434,
     "spells left out": {
       "$R": 8,
       "$V": 2,
-      "$c": 11,
       "$l plural": 1,
       "$p": 1,
       "$u": 1,
@@ -237,11 +235,10 @@
       "TraitDefinitionEffectPoints": "545d85b75455abe188ec5075865592ef88f3dc2ae4a9c2a7ecc269abd8b3527c"
     },
     "source": "https://wago.tools/db2",
-    "spells": 27204,
+    "spells": 27215,
     "spells left out": {
       "$R": 8,
       "$V": 2,
-      "$c": 11,
       "$l plural": 1,
       "$p": 1,
       "$u": 1,
