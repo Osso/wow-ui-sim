@@ -4,11 +4,7 @@ use crate::c_api::helpers::ensure_namespace;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_api::globals::real::macro_getters::macro_counts;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-use crate::lua_api::globals::real::macro_getters::{ACCOUNT_SLOTS, CHARACTER_SLOTS};
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_api::methods::borrow_state;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-use crate::lua_api::methods::create_string;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_bridge::FromStack;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -43,7 +39,6 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     if !crate::lua_api::globals::real::macro_getters::USE_MODELED_MACRO_GETTERS {
         return Ok(());
     }
-    publish_macro_constants(state)?;
     let namespace = ensure_namespace(state, "C_Macro")?;
     table_set_rust_fn_static(
         state,
@@ -134,26 +129,6 @@ pub(crate) mod line_callback {
         }
         Ok(true)
     }
-}
-
-#[cfg(feature = "client-ptr")]
-pub(crate) fn register_ptr_constants(state: &mut LuaState) -> LuaResult<()> {
-    publish_macro_constants(state)
-}
-
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-fn publish_macro_constants(state: &mut LuaState) -> LuaResult<()> {
-    // PTR 12.1.7.70493 and Retail MacroConstantsDocumentation.lua declare
-    // MAX_ACCOUNT_MACROS=120 and MAX_CHARACTER_MACROS=30.
-    let constants = ensure_namespace(state, "Constants")?;
-    let macro_constants = TableBuilder::new(state)
-        .set("MAX_ACCOUNT_MACROS", ACCOUNT_SLOTS as u32)?
-        .set("MAX_CHARACTER_MACROS", CHARACTER_SLOTS as u32)?
-        .build();
-    let table = rilua::Table::from_gc_ref(constants);
-    let key = create_string(state, "MacroConsts");
-    table.raw_set(state, key, macro_constants)?;
-    Ok(())
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

@@ -18,7 +18,7 @@ PTR exposes `C_SpecializationInfo.HasPlayerEarnedATalentPoint` from `src/c_api/c
 
 - `src/c_api/c_spec.rs` — PTR ACTIVE gate and boolean projection.
 - `src/lua_api/talent_state.rs` — supplied lifetime-history input alongside existing talent state.
-- `src/lua_api/env_init/enums.rs` — PTR-only documented unlock-level constant, loaded beside `constants_values.lua`.
+- `src/lua_api/env_init/enums.rs` — publishes the [captured constants](documented-globals.md), with the unlock level.
 
 ## Tests asserting this spec
 

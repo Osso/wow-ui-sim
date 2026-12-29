@@ -43,12 +43,20 @@ fn get_num_quest_log_entries_reflects_state_mutation() {
 }
 
 #[test]
-fn get_max_num_quests_can_accept_returns_classic_limit() {
+fn get_max_num_quests_can_accept_returns_the_limit_of_the_client() {
     let env = env();
     let max_quests: i32 = env
         .eval("return C_QuestLog.GetMaxNumQuestsCanAccept()")
         .unwrap();
-    assert_eq!(max_quests, 25);
+    // `QuestLogConsts.MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT` of the modern clients.
+    let limit = if cfg!(feature = "client-wowforever") {
+        40
+    } else if cfg!(feature = "retail-12-1-5") {
+        35
+    } else {
+        25
+    };
+    assert_eq!(max_quests, limit);
 }
 
 // ── GetInfo ───────────────────────────────────────────────────────────────────

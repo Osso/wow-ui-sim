@@ -58,7 +58,6 @@ const C_QUEST_LOG_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
     ),
     ("GetMapForQuestPOIs", get_map_for_quest_pois),
     ("GetMaxNumQuests", get_max_num_quests),
-    ("GetMaxNumQuestsCanAccept", get_max_num_quests),
     ("GetNextWaypoint", get_next_waypoint),
     ("GetNextWaypointForMap", get_next_waypoint_for_map),
     ("GetNumQuestObjectives", get_num_quest_objectives),
@@ -286,8 +285,11 @@ fn get_log_index_for_quest_id(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// The limit of the client's `Constants.QuestLogConsts`; 25 on the classic clients.
 fn get_max_num_quests_can_accept(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(25.0));
+    let limit =
+        sim_data_profile::constant_number("QuestLogConsts", "MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT");
+    state.push(Val::Num(limit.unwrap_or(25.0)));
     Ok(1)
 }
 
