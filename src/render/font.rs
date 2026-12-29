@@ -754,6 +754,36 @@ impl WowFontSystem {
         (widths.fold(0.0, f32::max) + face.line_start(), starts.len())
     }
 
+    /// The widest line and the line count of `text` broken by letters at `width`, as
+    /// the client measures text without word wrap: a line ends before the first letter
+    /// that does not fit and keeps the spaces there (answer 471).
+    pub(crate) fn letter_extent(
+        &mut self,
+        text: &str,
+        face: &TextFace<'_>,
+        width: f32,
+    ) -> (f32, usize) {
+        let Some(buffer) = self.shape_text((text, None), face, ShapeLimits::wrapped(None)) else {
+            return (0.0, 0);
+        };
+        let limit = wrap_limit(width, face);
+        let (mut widest, mut count) = (0.0_f32, 0);
+        for run in buffer.layout_runs() {
+            count += 1;
+            let mut line = 0.0;
+            for glyph in run.glyphs {
+                let is_space = &run.text[glyph.start..glyph.end] == " ";
+                if line > 0.0 && !is_space && line + glyph.w > limit {
+                    count += 1;
+                    line = 0.0;
+                }
+                line += glyph.w;
+                widest = widest.max(line);
+            }
+        }
+        (widest + face.line_start(), count)
+    }
+
     /// Byte starts of wrapped runs, for consumers that measure the resulting ranges.
     pub(crate) fn measure_wrap_starts(
         &mut self,

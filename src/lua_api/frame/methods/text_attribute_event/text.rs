@@ -82,6 +82,8 @@ struct AutoTextHeightState {
 struct LineCountProps {
     has_text: bool,
     wrap_width: Option<f32>,
+    /// Off, the text breaks between any two letters (answer 471).
+    word_wrap: bool,
 }
 
 pub(super) fn set_text(state: &mut LuaState) -> LuaResult<u32> {
@@ -964,7 +966,10 @@ pub(super) fn measure_text_width(state: &LuaState, id: u64) -> f64 {
 /// the spaces at its end (answers 444 and 471): it can be wider than `width`. Text
 /// on one line has exactly the width of its full text: stock code compares it with
 /// `GetStringWidth` to find wrapped text.
-fn measure_wrapped_width(state: &LuaState, id: u64, width: f64) -> f64 {
+fn measure_wrapped_width(state: &LuaState, id: u64, props: &LineCountProps) -> f64 {
+    let Some(width) = props.wrap_width.map(f64::from) else {
+        return measure_text_width(state, id);
+    };
     let Some(fonts) = state_fonts(state) else {
         return measure_text_width(state, id).min(width);
     };
@@ -973,7 +978,12 @@ fn measure_wrapped_width(state: &LuaState, id: u64, width: f64) -> f64 {
     let source = frame_text_measurement(state, id);
     let markup = frame_inline_icon_markup(state, id);
     let pair = (source.text.as_str(), markup.as_deref());
-    let (widest, lines) = fitted_extent(&mut fonts.borrow_mut(), pair, &source.face(), line_width);
+    let (mut fonts, face) = (fonts.borrow_mut(), source.face());
+    let (widest, lines) = match pair {
+        (text, None) if !props.word_wrap => fonts.letter_extent(text, &face, line_width),
+        _ => fitted_extent(&mut fonts, pair, &face, line_width),
+    };
+    drop(fonts);
     if lines > 1 {
         f64::from(widest) * text_scale
     } else {
@@ -1367,6 +1377,7 @@ fn wrapped_line_count(state: &LuaState, id: u64, wrap_width: Option<f32>) -> usi
     };
     let props = LineCountProps {
         wrap_width,
+        word_wrap: true,
         ..props
     };
     count_lines(state, id, &props)
@@ -1386,11 +1397,14 @@ fn count_lines(state: &LuaState, id: u64, props: &LineCountProps) -> usize {
     };
     let markup = frame_inline_icon_markup(state, id);
     let (mut fonts, face) = (fonts.borrow_mut(), source.face());
-    match markup {
-        Some(markup) => fonts
+    match (markup, wrap.width) {
+        (Some(markup), _) => fonts
             .lay_out_markup(&markup, &face, wrap)
             .map_or(0, |block| block.lines.len()),
-        None => fonts.measure_text_layout(&source.text, &face, wrap, 0.0).1,
+        (None, Some(width)) if !props.word_wrap => {
+            fonts.letter_extent(&source.text, &face, width).1
+        }
+        (None, _) => fonts.measure_text_layout(&source.text, &face, wrap, 0.0).1,
     }
 }
 
@@ -1407,6 +1421,7 @@ fn read_line_count_props(state: &LuaState, id: u64) -> LuaResult<Option<LineCoun
     Ok(Some(LineCountProps {
         has_text: frame_text_value(&sim, frame, true).is_some_and(|text| !text.is_empty()),
         wrap_width,
+        word_wrap: frame.word_wrap,
     }))
 }
 

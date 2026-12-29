@@ -326,3 +326,50 @@ fn text_cut_by_its_own_size_has_the_width_of_the_cut_copy() {
         assert_eq!(width, if is_cut { cut } else { full }, "{setup}");
     }
 }
+
+/// `GetNumLines` and `GetWrappedWidth` of `text` in `kern.ttf` of 10 px after `setup`.
+#[cfg(not(feature = "client-wrath"))]
+fn lines_and_width(env: &WowLuaEnv, text: &str, setup: &str) -> (f64, f64) {
+    env.eval(&format!(
+        r#"
+        local fs = UIParent:CreateFontString()
+        fs:SetFont("Fonts\\Kern.ttf", 10, "")
+        fs:SetPoint("LEFT")
+        {setup}
+        fs:SetText("{text}")
+        return fs:GetNumLines(), fs:GetWrappedWidth()
+        "#
+    ))
+    .unwrap()
+}
+
+// `A` takes 8 px and a space 4 (answer 471): without word wrap a line ends at the letter
+// that does not fit, and the spaces there stay on it.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn text_without_word_wrap_is_measured_in_pieces_of_letters() {
+    let env = env();
+    for (text, width, expected) in [
+        ("AA AAA", 30, (2.0, 28.0)),
+        ("AAA AA", 25, (2.0, 28.0)),
+        ("AAAAA", 17, (3.0, 16.0)),
+        ("AAA\\nAAAA", 24, (3.0, 24.0)),
+        ("AAA", 24, (1.0, 24.0)),
+    ] {
+        let setup = format!("fs:SetWordWrap(false) fs:SetWidth({width})");
+        assert_eq!(lines_and_width(&env, text, &setup), expected, "{text}");
+    }
+    // Words: `AA `, then `AAA`.
+    let words = lines_and_width(&env, "AA AAA", "fs:SetWidth(30)");
+    assert_eq!(words, (2.0, 24.0));
+}
+
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn the_wrapped_width_uses_a_width_from_anchors() {
+    let env = env();
+    let anchored = r#"fs:SetPoint("RIGHT", UIParent, "LEFT", 30, 0)"#;
+    assert_eq!(lines_and_width(&env, "AA AAA", anchored), (2.0, 24.0));
+    let letters = format!("{anchored} fs:SetWordWrap(false)");
+    assert_eq!(lines_and_width(&env, "AA AAA", &letters), (2.0, 28.0));
+}
