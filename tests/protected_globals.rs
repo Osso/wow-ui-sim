@@ -72,7 +72,7 @@ fn protected_globals_consumer() {
                 assert(not UnitExists('target'), 'securecall laundered taint')
                 assert(protectedEvents[2][1] == 'ADDON_ACTION_FORBIDDEN')
                 assert(protectedEvents[2][2] == 'ProtectedGlobalsProbe')
-                assert(protectedEvents[2][3] == 'TargetUnit()')
+                assert(protectedEvents[2][3] == 'UNKNOWN()', 'securecall gives no call name')
                 ProtectedGlobalsNestedSecurecall()
                 assert(not UnitExists('target'), 'securecall callback laundered taint')
                 assert(protectedEvents[3][1] == 'ADDON_ACTION_FORBIDDEN')
