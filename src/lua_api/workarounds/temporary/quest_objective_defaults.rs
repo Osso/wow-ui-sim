@@ -173,6 +173,7 @@ mod tests {
         assert_eq!(result, "ok");
     }
 
+    #[cfg(modern_retail_api)]
     #[test]
     fn preserves_existing_quest_objective_members() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
@@ -207,6 +208,7 @@ mod tests {
         assert_eq!(result, "ok");
     }
 
+    #[cfg(modern_retail_api)]
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     #[test]
     fn reapply_restores_quest_util_defaults_after_addon_reset() {
@@ -232,6 +234,7 @@ mod tests {
         assert_eq!(result, "ok");
     }
 
+    #[cfg(modern_retail_api)]
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     #[test]
     fn quest_util_group_creation_uses_lfg_list_backing_when_available() {

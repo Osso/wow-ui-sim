@@ -130,7 +130,7 @@ pub(crate) fn patch_for_runtime_addon_load(env: &LoaderEnv<'_>) {
     let _ = env.exec(FOG_OF_WAR_PIN_WORKAROUND_LUA);
 }
 
-#[cfg(test)]
+#[cfg(all(test, modern_retail_api))]
 mod tests {
     use super::*;
 

@@ -1,3 +1,4 @@
+#![cfg(modern_retail_api)]
 //! Tests for `C_WarbandScene` campsites collection APIs.
 
 use wow_ui_sim::lua_api::WowLuaEnv;

@@ -1,10 +1,12 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+#[cfg(modern_retail_api)]
 fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
 
 // `Enum.CampaignState` is absent from the Classic documentation.
+#[cfg(modern_retail_api)]
 #[cfg(not(any(
     feature = "client-mists",
     feature = "client-era",

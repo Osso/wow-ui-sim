@@ -188,6 +188,7 @@ fn unlocked_instances(state: &mut LuaState) -> LuaResult<u32> {
 mod tests {
     use crate::lua_api::WowLuaEnv;
 
+    #[cfg(modern_retail_api)]
     #[test]
     fn reward_catalog_projects_distinct_difficulties() {
         WowLuaEnv::new().unwrap().exec(r#"

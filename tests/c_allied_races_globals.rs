@@ -1,3 +1,4 @@
+#![cfg(modern_retail_api)]
 //! Integration tests for the `C_AlliedRaces` surface registered in
 //! `src/c_api/c_allied_races.rs`. Drives `Blizzard_AlliedRacesUI`'s
 //! `LoadRaceData` path which expects every canonical allied race to
@@ -49,7 +50,8 @@ fn race_info_survives_collection_in_color_callback() {
         assert(type(info.achievementIds) == 'table' and #info.achievementIds > 0)
         assert(type(info.bannerColor.GetRGB) == 'function')
         "#
-    )).unwrap();
+    ))
+    .unwrap();
 }
 
 #[test]

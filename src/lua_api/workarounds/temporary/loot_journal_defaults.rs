@@ -1,3 +1,4 @@
+#![cfg(modern_retail_api)]
 //! Temporary loot-journal defaults.
 //!
 //! Loot journal item-set data is not modeled yet. Startup consumers only need

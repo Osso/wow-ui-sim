@@ -240,7 +240,7 @@ fn set_active_continent_name(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(test)]
+#[cfg(all(test, modern_retail_api))]
 mod tests {
     use crate::lua_api::WowLuaEnv;
 

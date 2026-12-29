@@ -1,3 +1,4 @@
+#![cfg(modern_retail_api)]
 //! `SetupBolsterProgressBar` pool/effect reset and info-frame probes.
 
 use crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape;

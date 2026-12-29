@@ -1,3 +1,4 @@
+#![cfg(modern_retail_api)]
 //! Tests for `C_Social` probes backed by `SimState.social_friends`.
 
 #![cfg(not(modern_retail_api))]

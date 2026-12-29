@@ -41,6 +41,7 @@ fn aura_text(env: &WowLuaEnv, spell: u32) -> String {
 #[test]
 fn an_aura_shows_its_aura_text() {
     let env = WowLuaEnv::new().unwrap();
+    env.publish_tooltip_getters_for_tests();
     for (spell, expected) in AURA_TEXTS {
         assert_eq!(aura_text(&env, *spell), *expected, "{spell}");
     }
@@ -50,6 +51,7 @@ fn an_aura_shows_its_aura_text() {
 #[test]
 fn an_aura_without_a_text_does_not_show_the_text_of_the_spell() {
     let env = WowLuaEnv::new().unwrap();
+    env.publish_tooltip_getters_for_tests();
     for spell in [19750, 99999999] {
         assert_eq!(aura_text(&env, spell), "", "{spell}");
     }

@@ -1,3 +1,4 @@
+#![cfg(modern_retail_api)]
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::PathBuf;

@@ -1,3 +1,4 @@
+#![cfg(modern_retail_api)]
 //! Behavior pin: level-link action locks show the action-button overlay.
 
 use crate::common;

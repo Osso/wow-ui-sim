@@ -261,6 +261,7 @@ fn test_reset_talents_allows_re_setting_ranks() {
 }
 
 // `Enum.LoadConfigResult` is absent from the Classic documentation.
+#[cfg(modern_retail_api)]
 #[cfg(not(any(
     feature = "client-mists",
     feature = "client-era",
@@ -313,6 +314,7 @@ fn test_trait_config_mapping_tracks_active_loadout() {
     assert_eq!(by_system_after, active_after);
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn test_can_purchase_rank_tracks_live_node_gating() {
     let env = env();
@@ -349,6 +351,7 @@ fn test_can_purchase_rank_tracks_live_node_gating() {
     assert!(!can_after, "maxed node should stop reporting purchasable");
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn test_staged_changes_expose_purchases_and_costs() {
     let env = env();
@@ -390,6 +393,7 @@ fn test_staged_changes_expose_purchases_and_costs() {
     );
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn test_staged_changes_expose_refunds() {
     let env = env();
@@ -429,6 +433,7 @@ fn test_staged_changes_expose_refunds() {
 
 // Camelot class trees have no selection nodes; its only multi-entry
 // node 110298 belongs to the Legacy adventure tree, not a combat loadout.
+#[cfg(modern_retail_api)]
 #[cfg(not(feature = "client-wowforever"))]
 #[test]
 fn test_staged_changes_expose_selection_swaps() {

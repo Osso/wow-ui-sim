@@ -1,3 +1,4 @@
+#![cfg(modern_retail_api)]
 //! `AnimaDiversionPinMixin:RefreshTooltip` branch probes.
 
 use crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape;

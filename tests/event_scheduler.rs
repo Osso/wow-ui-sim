@@ -24,6 +24,7 @@ fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn event_scheduler_defaults_to_hidden_without_events() {
     let env = env();
@@ -45,6 +46,7 @@ fn event_scheduler_defaults_to_hidden_without_events() {
     );
 }
 
+#[cfg(modern_retail_api)]
 #[cfg(not(feature = "client-wowforever"))]
 #[test]
 fn event_scheduler_starts_with_seeded_events_and_default_visibility() {
@@ -65,6 +67,7 @@ fn event_scheduler_starts_with_seeded_events_and_default_visibility() {
     assert_eq!(first_scheduled_key, "pvp-brawl-blitz");
 }
 
+#[cfg(modern_retail_api)]
 #[cfg(not(feature = "client-wowforever"))]
 const SEEDED_SCHEDULER_EVENTS: &str = r#"
             local canShow = C_EventScheduler.CanShowEvents()
@@ -79,6 +82,7 @@ const SEEDED_SCHEDULER_EVENTS: &str = r#"
                 scheduled[2].hasReminder
             "#;
 
+#[cfg(modern_retail_api)]
 #[test]
 fn event_scheduler_override_flag_controls_visibility() {
     let env = env();
@@ -106,6 +110,7 @@ fn event_scheduler_override_flag_controls_visibility() {
     );
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn event_scheduler_derives_visibility_from_event_lists() {
     let env = env();
@@ -126,6 +131,7 @@ fn event_scheduler_derives_visibility_from_event_lists() {
     );
 }
 
+#[cfg(modern_retail_api)]
 const EVENT_LIST_VISIBILITY: &str = r#"
             debug.getregistry().__wow_C_EventScheduler_state.canShowEvents = nil
             debug.getregistry().__wow_C_EventScheduler_state.suppressDisplay = false
@@ -179,6 +185,7 @@ fn forever_event_scheduler_has_no_events_also_after_a_request() {
         .unwrap();
 }
 
+#[cfg(modern_retail_api)]
 #[cfg(not(feature = "client-wowforever"))]
 #[test]
 fn event_scheduler_request_events_repopulates_seeded_state() {
@@ -205,6 +212,7 @@ fn event_scheduler_request_events_repopulates_seeded_state() {
     );
 }
 
+#[cfg(modern_retail_api)]
 #[cfg(not(feature = "client-wowforever"))]
 const REQUEST_EVENTS_RESEEDS_DATA: &str = r#"
             debug.getregistry().__wow_C_EventScheduler_state.canShowEvents = nil
@@ -224,6 +232,7 @@ const REQUEST_EVENTS_RESEEDS_DATA: &str = r#"
                 C_EventScheduler.CanShowEvents()
             "#;
 
+#[cfg(modern_retail_api)]
 #[test]
 fn event_scheduler_event_zone_names_follow_seeded_area_poi_ids() {
     let env = env();
@@ -251,6 +260,7 @@ fn event_scheduler_event_zone_names_follow_seeded_area_poi_ids() {
     );
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn event_scheduler_event_ui_map_ids_follow_seeded_area_poi_ids() {
     let env = env();
@@ -372,6 +382,7 @@ fn area_poi_for_map_returns_seeded_event_poi_ids() {
     );
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn seeded_event_area_poi_data_includes_cinderbrew_meadery_map() {
     let env = env();

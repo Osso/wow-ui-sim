@@ -1,3 +1,4 @@
+#![cfg(modern_retail_api)]
 //! `ANIMA_DIVERSION_CONFIRM_REINFORCE` popup accept behavior probes.
 
 use crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape;

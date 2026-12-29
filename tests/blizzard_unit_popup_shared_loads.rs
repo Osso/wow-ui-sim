@@ -50,6 +50,7 @@ fn toc_dependencies() -> &'static [&'static str] {
 
 const TOC_OPTIONAL_DEPS: &[&str] = &["Blizzard_GlueXML", "Blizzard_FrameXMLBase"];
 
+#[cfg(modern_retail_api)]
 const REPRESENTATIVE_BODY_FILES: &[&str] = &[
     "UnitPopupSharedUtils.lua",
     "UnitPopupSharedButtonMixins.lua",
@@ -58,6 +59,7 @@ const REPRESENTATIVE_BODY_FILES: &[&str] = &[
     "UnitPopupSharedMenus.lua",
 ];
 
+#[cfg(modern_retail_api)]
 const PTR_REPRESENTATIVE_BODY_FILES: &[&str] = &[
     "UnitPopupSharedUtils.lua",
     "UnitPopupSharedButtonMixins.lua",
@@ -67,6 +69,7 @@ const PTR_REPRESENTATIVE_BODY_FILES: &[&str] = &[
 ];
 
 // The classic TOC carries the four root files with no Mainline overlay.
+#[cfg(modern_retail_api)]
 const CLASSIC_REPRESENTATIVE_BODY_FILES: &[&str] = &[
     "UnitPopupSharedUtils.lua",
     "UnitPopupSharedButtonMixins.lua",
@@ -74,6 +77,7 @@ const CLASSIC_REPRESENTATIVE_BODY_FILES: &[&str] = &[
     "UnitPopupSharedMenus.lua",
 ];
 
+#[cfg(modern_retail_api)]
 fn representative_body_files() -> &'static [&'static str] {
     if toc_layout::classic_cache() {
         return CLASSIC_REPRESENTATIVE_BODY_FILES;
@@ -299,6 +303,7 @@ fn allow_load_game_type_mainline_is_not_restricted() {
     );
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn toc_raw_bytes_pin_directives_and_representative_body_files() {
     let raw = std::fs::read_to_string(unit_popup_shared_toc()).expect("TOC reads utf-8");

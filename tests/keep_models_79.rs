@@ -97,6 +97,7 @@ fn get_font_object_flags_round_trip_via_font_string() {
 // Exercised on Retail (modern published data) and Forever (camelot path).
 // ============================================================================
 
+#[cfg(modern_retail_api)]
 #[test]
 fn tooltip_line_kind_classifies_error_disabled_and_explicit() {
     // Producer classification (type-0 ERROR_COLOR -> 41 first, then

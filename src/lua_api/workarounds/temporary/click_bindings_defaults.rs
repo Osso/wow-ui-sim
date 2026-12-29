@@ -89,6 +89,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
 mod tests {
     use crate::lua_api::WowLuaEnv;
 
+    #[cfg(modern_retail_api)]
     #[test]
     fn default_interaction_binding_does_not_execute_a_spell() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
@@ -128,6 +129,7 @@ mod tests {
         assert_eq!(shifted_alt, 5);
     }
 
+    #[cfg(modern_retail_api)]
     #[test]
     fn preserves_existing_click_bindings_provider() {
         let env = WowLuaEnv::new().expect("lua env should initialize");

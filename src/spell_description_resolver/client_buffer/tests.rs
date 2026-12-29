@@ -96,6 +96,7 @@ fn get_spell_description_gives_1023_bytes() {
 #[test]
 fn a_spell_tooltip_gives_2047_bytes() {
     let env = WowLuaEnv::new().unwrap();
+    env.publish_tooltip_getters_for_tests();
     let code = "longest(C_TooltipInfo.GetSpellByID(133).lines)";
     let a = i32::from(b'a');
     for (length, want) in [(1023, 1023), (1024, 1024), (2048, 2047)] {
@@ -111,6 +112,7 @@ fn a_spell_tooltip_gives_2047_bytes() {
 #[test]
 fn a_tooltip_shows_a_text_with_a_broken_character() {
     let env = WowLuaEnv::new().unwrap();
+    env.publish_tooltip_getters_for_tests();
     for (fill, bytes) in [
         (
             "for _, line in ipairs(C_TooltipInfo.GetSpellByID(133).lines) do tip:AddLine(line.leftText) end",

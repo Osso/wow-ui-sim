@@ -4,10 +4,12 @@ use std::path::PathBuf;
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+#[cfg(modern_retail_api)]
 fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
 
+#[cfg(modern_retail_api)]
 fn diff_c_namespaces_path(file_name: &str) -> PathBuf {
     PathBuf::from(env!("WOW_UI_SIM_TEST_SOURCE_ROOT"))
         .join("docs")
@@ -15,6 +17,7 @@ fn diff_c_namespaces_path(file_name: &str) -> PathBuf {
         .join(file_name)
 }
 
+#[cfg(modern_retail_api)]
 fn read_diff_namespaces(file_name: &str) -> BTreeSet<String> {
     fs::read_to_string(diff_c_namespaces_path(file_name))
         .unwrap_or_else(|_| panic!("failed to read {file_name}"))
@@ -25,6 +28,7 @@ fn read_diff_namespaces(file_name: &str) -> BTreeSet<String> {
         .collect()
 }
 
+#[cfg(modern_retail_api)]
 #[cfg(feature = "optional-tests")]
 #[test]
 fn diff_c_namespaces_missing_file_excludes_seeded_namespace_stubs() {
@@ -48,6 +52,7 @@ fn diff_c_namespaces_missing_file_excludes_seeded_namespace_stubs() {
     }
 }
 
+#[cfg(modern_retail_api)]
 #[cfg(feature = "optional-tests")]
 #[test]
 fn diff_c_namespaces_extra_file_excludes_documented_blizzard_namespaces() {

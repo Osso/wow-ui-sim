@@ -1,6 +1,7 @@
 use super::env_with_protection_ui;
 
 post_wrath_ui_fixture! {
+#[cfg(modern_retail_api)]
 #[test]
 fn test_class_talent_edges_render_below_visible_talent_buttons() {
     let env = env_with_protection_ui();

@@ -117,6 +117,7 @@ fn recruit_a_friend_surface_is_not_runtime_bootstrap_fallback() {
     );
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn prototype_dialog_surface_is_not_runtime_bootstrap_fallback() {
     let bootstrap = include_str!("../src/lua_api/env_init/runtime_surface_bootstrap.lua");

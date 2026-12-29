@@ -2,6 +2,7 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+#[cfg(modern_retail_api)]
 #[test]
 fn console_catalog_lists_supported_cvars_with_bounded_metadata() {
     let env = WowLuaEnv::new().unwrap();

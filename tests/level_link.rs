@@ -1,3 +1,4 @@
+#![cfg(modern_retail_api)]
 //! `C_LevelLink.IsActionLocked` (state-backed via Rust) and
 //! `C_LevelLink.IsSpellLocked` (Lua bootstrap fallback).
 

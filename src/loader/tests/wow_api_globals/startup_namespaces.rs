@@ -64,6 +64,7 @@ fn test_bootstrap_registers_color_override_members() {
     );
 }
 }
+#[cfg(modern_retail_api)]
 #[test]
 fn test_startup_bootstrap_namespaces_exist() {
     let env = WowLuaEnv::new().unwrap();

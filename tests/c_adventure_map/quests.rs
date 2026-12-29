@@ -1,3 +1,4 @@
+#![cfg(modern_retail_api)]
 use super::sample_zone_choice;
 use wow_ui_sim::lua_api::{
     AdventureMapQuestInfo, AdventureMapQuestOffer, AdventureMapQuestPortrait, WowLuaEnv,

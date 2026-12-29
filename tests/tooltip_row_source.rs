@@ -5,6 +5,7 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn env_with(script: &str) -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
+    env.publish_tooltip_getters_for_tests();
     env.exec(
         r#"
         for _, name in ipairs({ "RowSource", "RowTarget" }) do

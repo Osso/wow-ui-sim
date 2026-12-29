@@ -1,3 +1,4 @@
+#![cfg(modern_retail_api)]
 //! `AnimaDiversionFrameMixin:SetupCurrencyFrame` formatting probes.
 
 use crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape;

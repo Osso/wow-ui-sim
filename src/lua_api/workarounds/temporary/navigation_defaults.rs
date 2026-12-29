@@ -1,3 +1,4 @@
+#![cfg(modern_retail_api)]
 //! Temporary `C_Navigation` defaults.
 //!
 //! Quest/navigation target state is not modeled yet. These inert defaults keep

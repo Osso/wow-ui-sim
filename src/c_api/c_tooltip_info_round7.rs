@@ -1,3 +1,4 @@
+#![cfg(modern_retail_api)]
 //! Round 7 `C_TooltipInfo` getters. Native-miss paths stay empty until the
 //! simulator has the state needed by the decoded producer.
 

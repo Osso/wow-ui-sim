@@ -717,6 +717,7 @@ fn test_c_creature_info_get_faction_info_unknown_nil() {
 // C_Covenants
 // ============================================================================
 
+#[cfg(modern_retail_api)]
 #[test]
 fn test_c_covenants_get_covenant_data_kyrian() {
     let env = env();
@@ -733,6 +734,7 @@ fn test_c_covenants_get_covenant_data_kyrian() {
     assert_eq!(soulbind_count, 3);
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn test_c_covenants_get_covenant_data_necrolord() {
     let env = env();
@@ -742,6 +744,7 @@ fn test_c_covenants_get_covenant_data_necrolord() {
     assert_eq!(name, "Necrolord");
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn test_c_covenants_get_covenant_data_unknown() {
     let env = env();
@@ -751,6 +754,7 @@ fn test_c_covenants_get_covenant_data_unknown() {
     assert_eq!(name, "None");
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn test_c_covenants_get_active_covenant_id_zero() {
     let env = env();
@@ -760,6 +764,7 @@ fn test_c_covenants_get_active_covenant_id_zero() {
     assert_eq!(id, 0);
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn test_c_covenants_get_covenant_ids() {
     let env = env();
@@ -802,6 +807,7 @@ fn test_c_specialization_info_get_spec_ids_returns_table() {
 // C_Soulbinds
 // ============================================================================
 
+#[cfg(modern_retail_api)]
 #[test]
 fn test_c_soulbinds_get_active_soulbind_id_zero() {
     let env = env();
@@ -811,6 +817,7 @@ fn test_c_soulbinds_get_active_soulbind_id_zero() {
     assert_eq!(id, 0);
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn test_c_soulbinds_get_soulbind_data_defaults() {
     let env = env();
@@ -827,6 +834,7 @@ fn test_c_soulbinds_get_soulbind_data_defaults() {
     assert_eq!(covenant_id, 1);
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn test_c_soulbinds_get_conduit_collection_empty() {
     let env = env();
@@ -842,6 +850,7 @@ fn test_c_soulbinds_get_conduit_collection_empty() {
     assert_eq!(count, 0);
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn test_c_soulbinds_get_conduit_collection_data_nil() {
     let env = env();
@@ -851,6 +860,7 @@ fn test_c_soulbinds_get_conduit_collection_data_nil() {
     assert!(is_nil);
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn test_c_soulbinds_is_conduit_installed_false() {
     let env = env();
@@ -864,6 +874,7 @@ fn test_c_soulbinds_is_conduit_installed_false() {
 // All namespaces exist as tables
 // ============================================================================
 
+#[cfg(modern_retail_api)]
 #[test]
 fn test_all_namespaces_are_tables() {
     let env = env();
