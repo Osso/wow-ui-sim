@@ -23,7 +23,6 @@ struct LuaSourcePatch {
 }
 
 enum LuaSourcePatchOp {
-    Prefix(&'static str),
     Replace {
         from: &'static str,
         to: &'static str,
@@ -71,12 +70,6 @@ const LUA_SOURCE_PATCHES: &[LuaSourcePatch] = &[
             from: "chatInfo = ChatTypeInfo[chatType];",
             to: "chatInfo = ChatTypeInfo[chatType] or ChatTypeInfo.SYSTEM or { r = 1, g = 1, b = 0, id = 1 };",
         }],
-    },
-    LuaSourcePatch {
-        suffix: "/LocalizationMachinery.lua",
-        operations: &[LuaSourcePatchOp::Prefix(
-            "if SetupLocalization ~= nil then return end\n",
-        )],
     },
     LuaSourcePatch {
         suffix: "/Blizzard_AddOnList/AddonList.lua",
@@ -208,7 +201,6 @@ fn apply_lua_source_patch(source: &str, operations: &[LuaSourcePatchOp]) -> Stri
 
 fn apply_lua_source_patch_operation(source: &str, operation: &LuaSourcePatchOp) -> String {
     match operation {
-        LuaSourcePatchOp::Prefix(prefix) => format!("{prefix}{source}"),
         LuaSourcePatchOp::Replace { from, to } => {
             replace_with_line_ending_fallback(source, from, to)
         }
