@@ -625,11 +625,7 @@ fn an_xml_frame_makes_each_inherited_animation_group_once() {
         .unwrap();
 }
 
-#[test]
-fn a_texture_takes_the_pixel_grid_attributes_of_its_xml() {
-    let t = load_test_xml(
-        "pixel-grid-attributes",
-        r#"
+const PIXEL_GRID_XML: &str = r#"
         <Ui>
             <Texture name="GridTemplate" virtual="true" snapToPixelGrid="true" texelSnappingBias="0.25"/>
             <Button name="GridButtonTemplate" virtual="true">
@@ -637,6 +633,9 @@ fn a_texture_takes_the_pixel_grid_attributes_of_its_xml() {
                     <Texture parentKey="Own" snapToPixelGrid="true" texelSnappingBias="0.25"/>
                     <Texture parentKey="Inherited" inherits="GridTemplate"/>
                     <Texture parentKey="Other" inherits="GridTemplate" snapToPixelGrid="false" texelSnappingBias="0"/>
+                    <Texture parentKey="Plain"/>
+                    <MaskTexture parentKey="Mask"/>
+                    <Texture parentKey="Clamped" texelSnappingBias="1.5"/>
                 </Layer></Layers>
                 <NormalTexture parentKey="Normal" snapToPixelGrid="true" texelSnappingBias="0.25"/>
             </Button>
@@ -645,8 +644,11 @@ fn a_texture_takes_the_pixel_grid_attributes_of_its_xml() {
                 <BarTexture snapToPixelGrid="true" texelSnappingBias="0.25"/>
             </StatusBar>
         </Ui>
-    "#,
-    );
+"#;
+
+#[test]
+fn a_texture_takes_the_pixel_grid_attributes_of_its_xml() {
+    let t = load_test_xml("pixel-grid-attributes", PIXEL_GRID_XML);
     t.env
         .exec(
             r#"
@@ -662,6 +664,39 @@ fn a_texture_takes_the_pixel_grid_attributes_of_its_xml() {
             check(button:GetNormalTexture(), true, 0.25, label .. " state texture")
         end
         check(GridBar:GetStatusBarTexture(), true, 0.25, "bar")
+    "#,
+        )
+        .unwrap();
+}
+
+/// Clean-room answer 478, Q2: the constructor values, and the range of the setter.
+#[test]
+fn a_new_texture_snaps_to_the_pixel_grid_with_the_native_bias() {
+    let t = load_test_xml("pixel-grid-defaults", PIXEL_GRID_XML);
+    t.env
+        .exec(
+            r#"
+        local frame = CreateFrame("Frame")
+        local bar = CreateFrame("StatusBar")
+        bar:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
+        local new = {frame:CreateTexture(), frame:CreateMaskTexture(), frame:CreateLine(),
+            bar:GetStatusBarTexture(), GridButton.Plain, GridButton.Mask}
+        assert(#new == 6)
+        for index, texture in ipairs(new) do
+            assert(texture:IsSnappingToPixelGrid(), index)
+            local bias = texture:GetTexelSnappingBias()
+            assert(bias ~= 0.3 and math.abs(bias - 0.300000011920929) < 1e-12, index)
+        end
+        assert(GridButton.Clamped:GetTexelSnappingBias() == 1)
+        local texture = new[1]
+        texture:SetTexelSnappingBias(-2)
+        assert(texture:GetTexelSnappingBias() == 0)
+        texture:SetTexelSnappingBias(2)
+        texture:SetSnapToPixelGrid(false)
+        assert(texture:GetTexelSnappingBias() == 1 and not texture:IsSnappingToPixelGrid())
+        local ok, message = pcall(texture.SetTexelSnappingBias, texture, "no number")
+        assert(not ok and message:find("Usage: self:SetTexelSnappingBias(bias)", 1, true))
+        assert(texture:GetTexelSnappingBias() == 1)
     "#,
         )
         .unwrap();
