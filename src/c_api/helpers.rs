@@ -1,4 +1,4 @@
-use super::number_argument::{NumberKind, number_or_reason, read_number};
+use super::number_argument::{NumberKind, read_number};
 use crate::lua_bridge::{table_set_rust_fn, table_set_rust_fn_unpaired};
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
@@ -125,7 +125,8 @@ pub(crate) fn read_untainted_signed32(
     index: i32,
     usage: &str,
 ) -> Result<i32, String> {
-    number_or_reason(state, index, NumberKind::Int32, usage).map(|number| number.trunc() as i32)
+    super::number_argument::number_or_reason(state, index, NumberKind::Int32, usage)
+        .map(|number| number.trunc() as i32)
 }
 
 /// The conversion of a number that is a `spellIdentifier` or an `itemInfo`: truncation, without a
