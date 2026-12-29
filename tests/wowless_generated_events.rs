@@ -57,7 +57,7 @@ fn wowless_event_fixture_semantics() {
         assert(not ok and result == unregister_error, tostring(result))
 
         -- The second and third names are events of other clients only.
-        for _, unknown in ipairs({"WOW_UI_SIM_UNREGISTER_UNKNOWN_POLICY_TEST", "GLYPH_ADDED", "GLYPH_REMOVED"}) do
+        for _, unknown in ipairs({{"WOW_UI_SIM_UNREGISTER_UNKNOWN_POLICY_TEST", "GLYPH_ADDED", "GLYPH_REMOVED"}}) do
             local unknown_error = 'Frame:UnregisterEvent(): Frame:UnregisterEvent(): Attempt to unregister unknown event "' .. unknown .. '"'
             ok, result = pcall(frame.UnregisterEvent, frame, unknown)
             assert(not ok and result == unknown_error, tostring(result))
