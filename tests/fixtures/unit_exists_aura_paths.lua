@@ -122,7 +122,7 @@ for _, name in ipairs({'GetAuraDataByIndex', 'GetBuffDataByIndex', 'GetDebuffDat
 end
 for _, name in ipairs({'GetUnitBuff', 'GetUnitDebuff'}) do
     local callback = rawget(C_TooltipInfo, name)
-    invalid_queries[#invalid_queries + 1] = {function() callback('party1', {}) end, 'argument 2'}
+    invalid_queries[#invalid_queries + 1] = {function() callback('party1', {}) end, "bad argument #2 to '" .. name .. "'"}
     secret_queries[#secret_queries + 1] = function() callback('party1', SecretAuraID) end
     access_queries[#access_queries + 1] = callback
 end
