@@ -25,8 +25,8 @@ fn get_actor_by_tag_returns_the_active_actor_of_that_tag() {
         .exec(
             r#"
             local scene = NewScene()
-            scene:TransitionToModelSceneID(727, 1, 0, true)
-            local actor, active = scene:GetActorByTag("voidelf-female"), false
+            scene:TransitionToModelSceneID(SCENE_ID, 1, 0, true)
+            local actor, active = scene:GetActorByTag(SCENE_TAG), false
             for candidate in scene:EnumerateActiveActors() do
                 active = active or candidate == actor
             end
@@ -42,7 +42,7 @@ fn get_actor_by_tag_returns_nil_without_a_match() {
         .exec(
             r#"
             local scene = NewScene()
-            scene:TransitionToModelSceneID(727, 1, 0, true)
+            scene:TransitionToModelSceneID(SCENE_ID, 1, 0, true)
             assert(scene:GetActorByTag("no-such-race") == nil)
             assert(NewScene():GetActorByTag() == nil, "no tag and no actors")
             "#,
@@ -56,9 +56,9 @@ fn clear_scene_drops_tag_lookups() {
         .exec(
             r#"
             local scene = NewScene()
-            scene:TransitionToModelSceneID(727, 1, 0, true)
+            scene:TransitionToModelSceneID(SCENE_ID, 1, 0, true)
             scene:ClearScene()
-            assert(scene:GetActorByTag("voidelf-female") == nil)
+            assert(scene:GetActorByTag(SCENE_TAG) == nil)
             "#,
         )
         .unwrap();
@@ -70,11 +70,11 @@ fn tag_lookups_are_per_scene() {
         .exec(
             r#"
             local a, b = NewScene(), NewScene()
-            a:TransitionToModelSceneID(727, 1, 0, true)
-            assert(b:GetActorByTag("player") == nil)
-            b:TransitionToModelSceneID(727, 1, 0, true)
-            assert(a:GetActorByTag("player"):GetParent() == a)
-            assert(b:GetActorByTag("player"):GetParent() == b)
+            a:TransitionToModelSceneID(SCENE_ID, 1, 0, true)
+            assert(b:GetActorByTag(SCENE_TAG) == nil)
+            b:TransitionToModelSceneID(SCENE_ID, 1, 0, true)
+            assert(a:GetActorByTag(SCENE_TAG):GetParent() == a)
+            assert(b:GetActorByTag(SCENE_TAG):GetParent() == b)
             "#,
         )
         .unwrap();

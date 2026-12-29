@@ -1,6 +1,6 @@
 #![cfg(not(feature = "client-wrath"))]
 //! `TransitionToModelSceneID` makes the actors of a scene row. `AlliedRacesFrameMixin:UpdateModel`
-//! clears its scene, changes to scene 727 and reads the actor of the race by tag.
+//! clears its scene, changes to a scene and reads the actor of the race by tag.
 //!
 //! `TransitionToModelSceneID` is a method of the original `ModelSceneMixin` (`Blizzard_SharedXML/ModelSceneMixin.lua`),
 //! not of the native ModelScene type: the scene must come from `ModelSceneMixinTemplate`. The Wrath
@@ -26,11 +26,11 @@ fn transition_populates_the_actor_of_each_script_tag() {
         .exec(
             r#"
             local scene = NewScene()
-            scene:TransitionToModelSceneID(727, 1, 0, true)
-            for _, tag in ipairs({"player", "voidelf-female", "earthendwarf-female"}) do
+            scene:TransitionToModelSceneID(SCENE_ID, 1, 0, true)
+            for _, tag in ipairs(SCENE_TAGS) do
                 assert(scene:GetActorByTag(tag), tag)
             end
-            assert(scene.modelSceneID == 727, "Reset reads modelSceneID")
+            assert(scene.modelSceneID == SCENE_ID, "Reset reads modelSceneID")
             "#,
         )
         .unwrap();
@@ -55,11 +55,11 @@ fn transition_to_the_same_scene_reuses_the_tagged_actors() {
         .exec(
             r#"
             local scene = NewScene()
-            scene:TransitionToModelSceneID(727, 1, 0, true)
-            local actor = scene:GetActorByTag("voidelf-female")
+            scene:TransitionToModelSceneID(SCENE_ID, 1, 0, true)
+            local actor = scene:GetActorByTag(SCENE_TAG)
             for _, force in ipairs({false, true}) do
-                scene:TransitionToModelSceneID(727, 1, 0, force)
-                assert(scene:GetActorByTag("voidelf-female") == actor and scene:GetNumActiveActors() == 16)
+                scene:TransitionToModelSceneID(SCENE_ID, 1, 0, force)
+                assert(scene:GetActorByTag(SCENE_TAG) == actor and scene:GetNumActiveActors() == SCENE_ACTORS)
             end
             "#,
         )
@@ -73,8 +73,23 @@ fn transition_does_not_invoke_reset_callback_directly() {
             r#"
             local scene, calls = NewScene(), 0
             scene:SetResetCallback(function() calls = calls + 1 end)
-            scene:TransitionToModelSceneID(727, 1, 0, true)
+            scene:TransitionToModelSceneID(SCENE_ID, 1, 0, true)
             assert(calls == 0, "only Reset calls it")
+            "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn an_id_without_a_row_gives_no_values() {
+    env_with_model_scenes()
+        .exec(
+            r#"
+            for _, name in ipairs({"", "Actor", "ActorDisplay", "Camera"}) do
+                local get = C_ModelInfo["GetModelScene" .. name .. "InfoByID"]
+                assert(select('#', get(999999)) == 0, name)
+            end
+            assert(select('#', C_ModelInfo.GetModelSceneInfoByID(SCENE_ID)) == 4)
             "#,
         )
         .unwrap();

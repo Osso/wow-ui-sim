@@ -522,7 +522,6 @@ macro_rules! build_empty_sim_state {
             equipped_artifact: None,
             artifact_point_costs: HashMap::new(),
             allied_races: HashMap::new(),
-            model_scenes: HashMap::new(),
             active_player_interactions: HashSet::new(),
             last_confirmed_interaction: None,
             #[cfg(feature = "client-wowforever")]
@@ -1706,7 +1705,7 @@ pub use super::game_data::{
 };
 use super::game_data::{
     default_action_bars, default_allied_races, default_major_faction_renown_levels,
-    default_major_factions, default_model_scenes, default_party, default_player_buffs,
+    default_major_factions, default_party, default_player_buffs,
 };
 pub use super::state_types::{
     AchievementComparisonData, AchievementEligibilityCriterion, AchievementEligibilityInputs,
@@ -2071,7 +2070,6 @@ impl SimState {
         self.party_members = default_party();
         self.party_group_active = false;
         self.allied_races = default_allied_races();
-        self.model_scenes = default_model_scenes();
         self.major_factions = default_major_factions();
         self.major_faction_renown_levels = default_major_faction_renown_levels();
         crate::c_api::c_major_factions::legacy_track::seed_catalog(self);
