@@ -18,9 +18,7 @@ pub(super) fn maybe_init_saved_variables<'a>(
     let sv_start = Instant::now();
     let saved_vars_mgr = match saved_vars_mgr {
         Some(mgr) => {
-            result
-                .warnings
-                .extend(init_saved_variables(env, toc, folder_name, mgr));
+            init_saved_variables(env, toc, folder_name, mgr);
             Some(mgr)
         }
         None => {
@@ -55,61 +53,48 @@ pub(super) fn maybe_restore_clobbered_saved_variables(
     }
 }
 
+/// Load the scopes of an addon. A failed input is not a failure of the addon: the
+/// manager protects the scope of that input, and the addon keeps its other scope.
 fn init_saved_variables(
     env: &LoaderEnv<'_>,
     toc: &TocFile,
     folder_name: &str,
     mgr: &mut SavedVariablesManager,
-) -> Vec<String> {
+) {
+    let saved_vars = toc.saved_variables();
+    let saved_vars_per_char = toc.saved_variables_per_character();
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
         let loaded = env.with_state(|state| {
-            mgr.load_after_addon_code(
-                state,
-                folder_name,
-                &toc.saved_variables(),
-                &toc.saved_variables_per_character(),
-            )
+            mgr.load_after_addon_code(state, folder_name, &saved_vars, &saved_vars_per_char)
         });
-        return loaded
-            .err()
-            .map(|error| {
-                format!("Failed to load post-code SavedVariables for {folder_name}: {error}")
-            })
-            .into_iter()
-            .collect();
+        log_input_failure(folder_name, loaded.err());
+        return;
     }
-    let mut warnings = Vec::new();
-    let wtf_result = env.with_state(|state| mgr.load_wtf_for_addon(state, folder_name));
-    match wtf_result {
-        Ok(count) if count > 0 => {
+    match env.with_state(|state| mgr.load_wtf_for_addon(state, folder_name)) {
+        Ok(0) => {}
+        Ok(count) => {
             tracing::debug!(
                 "Loaded {} WTF SavedVariables file(s) for {}",
                 count,
                 toc.name
             );
         }
-        Ok(_) => {}
-        Err(e) => {
-            warnings.push(format!(
-                "Failed to load WTF SavedVariables for {}: {}",
-                folder_name, e
-            ));
-        }
+        Err(error) => log_input_failure(folder_name, Some(error)),
     }
-
-    let saved_vars = toc.saved_variables();
-    let saved_vars_per_char = toc.saved_variables_per_character();
-    if (!saved_vars.is_empty() || !saved_vars_per_char.is_empty())
-        && let Err(e) = env.with_state(|state| {
+    if !saved_vars.is_empty() || !saved_vars_per_char.is_empty() {
+        let loaded = env.with_state(|state| {
             mgr.init_for_addon(state, folder_name, &saved_vars, &saved_vars_per_char)
-        })
-    {
-        warnings.push(format!(
-            "Failed to initialize saved variables for {}: {}",
-            folder_name, e
+        });
+        log_input_failure(folder_name, loaded.err());
+    }
+}
+
+fn log_input_failure(folder_name: &str, error: Option<crate::Error>) {
+    if let Some(error) = error {
+        crate::logging::eprintln_elapsed(&format!(
+            "Warning: Failed to load SavedVariables for {folder_name}: {error}"
         ));
     }
-    warnings
 }
 
 fn seed_console_saved_variables_without_persistence(

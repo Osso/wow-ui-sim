@@ -1,24 +1,38 @@
 # Interactive session finalization
 
 `WowLuaEnv::finalize_session` finishes Lua shutdown callbacks and saves registered
-SavedVariables through the existing persistence manager and serializer. Its
-successful completion result is retained for the session. Failed attempts can be
+SavedVariables through the existing persistence manager and serializer. The
+result of a completed session is retained. An attempt that did not complete can be
 retried while the current environment remains usable.
 
 ## Completion boundary
 
 Title-bar close, Ctrl-Q and Lua `Quit`/`QuitGame`/`ForceQuit` enter one GUI finish
-path after the active Lua call returns. They validate retained input failures,
-run applicable synchronous shutdown callbacks, then call `save_all`. Disabled
-persistence stays disabled. Successful finalization runs once; later requests
-return the same outcome without rerunning callbacks or saving again.
+path after the active Lua call returns. They run applicable synchronous shutdown
+callbacks, then save by the [save rule](#save-rule). Disabled persistence stays
+disabled. A completed finalization runs once; later requests return the same
+outcome without rerunning callbacks or saving again.
 
-Current initialization failures protect the affected addon's declared output;
-historical diagnostics do not permanently invalidate the process. A failed
-enabled owner with registered output must initialize successfully or be disabled
-before finalization can succeed. Failed owners' data is never saved. Optional
+## Save rule
+
+Quit and ReloadUI use one rule (simulator policy):
+
+- Each healthy owner and each readable scope is saved.
+- An owner whose initialization or shutdown callback failed is not saved.
+- A declared scope whose file could not be read is not written. The other scope of
+  that addon is saved. The file stays as it is, also when the user repaired it in the
+  meantime. The closing environment does not read it again; the next start or the
+  environment after ReloadUI reads it from its recorded source.
+- An unowned failure, or a close before essential startup, skips all addon writes.
+
+The log names the saved addons, and the unsaved addons and files with the reason.
+When an enabled registered owner or its declared scope was not saved, a completed
+finalization returns an error that names it, and the process exits with a nonzero
+status. ReloadUI continues with the new environment.
+
+Historical diagnostics do not permanently invalidate the process. Optional
 EditMode/ServerSnapshot imports, undeclared input scopes, nil probes and missing
-API observations remain diagnostic for unrelated SavedVariables.
+API observations exclude no addon.
 
 Essential startup callback completion is tracked separately from GUI timer and
 OnUpdate settling. Quit from PLAYER_LOGIN or an initial timer can finalize
@@ -30,17 +44,17 @@ failures still protect the incomplete environment.
 `WOW_SIM_SAVE_FAILED_ADDONS=1` opts out of owner protection for client parity: the
 client saves an addon whose files raised Lua errors or were missing from its folder.
 Owner failures then stay diagnostics, and finalization and reload save those owners.
-Failed declared inputs, shutdown-callback owner exclusions and unowned failures are
-unchanged.
+It never permits a write to a failed declared input. Shutdown-callback owner
+exclusions and unowned failures are unchanged.
 
 Startup event callback errors retain the frame owner's addon attribution, including
 when another addon is loading. Delivery restores the preceding executing owner
 after each callback. These failures remain diagnostic without persistence and
 count once per affected addon in the load summary.
 
-Ordinary event delivery finishes other listeners after a callback error. A failed
-shutdown or save attempt returns an error and leaves an intact environment
-retryable after repair. Successful finalization still runs only once.
+Ordinary event delivery finishes other listeners after a callback error. An unowned
+callback failure, a serialization error or an output write error returns an error
+before completion and leaves an intact environment retryable after repair.
 
 The GUI records `[wow-sim] Session finalization succeeded` or
 `[wow-sim] Session finalization failed: ...` and returns its result through
@@ -70,19 +84,13 @@ Player name and class use the existing preservation and startup paths. Reload
 is not session completion. Each explicit request is consumed
 once, so a failed attempt does not retry on every GUI tick.
 
-After repair, an intact environment can retry a failed save or ReloadUI. Failed
-declared inputs are reread from their recorded source with the existing size and
-source rules; disappearance remains an error rather than enabling stale fallback.
-Healthy loaded scopes keep their current edits. Optional unregistered imports do
-not participate in this output validation.
-
-Recovery reload saves healthy registered owners while excluding uninitialized
-owners and owners whose shutdown callbacks failed. An unowned shutdown failure
-skips all writes for that reload. The new VM then loads through the existing
-startup path. Lua and finalized runtime-loader diagnostic collections survive
-reconstruction; host errors are returned to callers and kept in the GUI log.
-Current owner failures clear only on successful initialization or replacement of
-the environment.
+ReloadUI applies the [save rule](#save-rule), then the new VM loads through the
+existing startup path. A failed declared input is read there from its recorded
+source with the existing size and source rules. When it is still damaged or absent,
+that scope stays failed; no stale fallback is loaded. Lua and finalized
+runtime-loader diagnostic collections survive reconstruction; host errors are
+returned to callers and kept in the GUI log. Current owner failures clear only on
+successful initialization or replacement of the environment.
 
 A structural rebuild failure leaves an incomplete VM that cannot save or run
 ordinary GUI callbacks. Another explicit ReloadUI discards that VM without saving

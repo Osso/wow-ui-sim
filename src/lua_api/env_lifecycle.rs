@@ -1,16 +1,28 @@
 //! Fallible shutdown shared by GUI close, Lua Quit and UI reload.
 
 use super::env::WowLuaEnv;
-use super::state::SimState;
+use super::state::{LuaErrorRecord, SimState};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::saved_variables::SavedVariablesManager;
 use crate::{Error, Result};
 use rilua::{LuaApiMut, Val};
+use std::collections::BTreeMap;
 
 pub(crate) enum SessionLifecycle {
     Active,
     Incomplete(String),
-    Finished,
+    /// The addon data that the completed session did not save.
+    Finished(Option<String>),
+}
+
+/// Addons that a closing environment does not save, with the reason.
+type SaveExclusions = BTreeMap<String, String>;
+
+/// Result of one save of a closing environment.
+struct SessionSave {
+    /// The addons and files that were not saved, with the reason.
+    unsaved: Option<String>,
+    layout_saved: bool,
 }
 
 pub(super) struct ShutdownState {
@@ -89,13 +101,14 @@ impl WowLuaEnv {
         )
     }
 
-    /// Finish callbacks and save once; an intact environment can retry a failed attempt.
+    /// Finish callbacks and save once. The error of a completed session names the data
+    /// that was not saved; an intact environment can retry an attempt that did not complete.
     pub fn finalize_session(
         &mut self,
         saved_vars: &mut Option<SavedVariablesManager>,
     ) -> Result<()> {
         let incomplete = match &self.state.borrow().session_lifecycle {
-            SessionLifecycle::Finished => return Ok(()),
+            SessionLifecycle::Finished(unsaved) => return completed_result(unsaved.clone()),
             SessionLifecycle::Incomplete(error) => Some(error.clone()),
             SessionLifecycle::Active => None,
         };
@@ -107,12 +120,15 @@ impl WowLuaEnv {
         let shutdown_state = self.capture_shutdown_state();
         let saved = self.save_final_session(saved_vars);
         self.save_edit_mode_changes();
-        if let Err(error) = saved {
-            self.restore_shutdown_state(shutdown_state);
-            return Err(error);
-        }
-        self.state.borrow_mut().session_lifecycle = SessionLifecycle::Finished;
-        Ok(())
+        let unsaved = match saved {
+            Ok(unsaved) => unsaved,
+            Err(error) => {
+                self.restore_shutdown_state(shutdown_state);
+                return Err(error);
+            }
+        };
+        self.state.borrow_mut().session_lifecycle = SessionLifecycle::Finished(unsaved.clone());
+        completed_result(unsaved)
     }
 
     fn save_edit_mode_changes(&self) {
@@ -121,88 +137,107 @@ impl WowLuaEnv {
         self.state.borrow_mut().save_edit_mode_changes(rule_14);
     }
 
-    fn save_final_session(&mut self, saved_vars: &mut Option<SavedVariablesManager>) -> Result<()> {
-        self.ensure_initialized_addons(saved_vars.as_ref())?;
-        if let Some(manager) = saved_vars {
-            self.retry_saved_inputs(manager)?;
+    fn save_final_session(
+        &self,
+        saved_vars: &Option<SavedVariablesManager>,
+    ) -> Result<Option<String>> {
+        let exclusions = self.fire_shutdown_and_collect_exclusions(true)?;
+        match saved_vars {
+            Some(manager) => Ok(self.save_healthy_addons(manager, &exclusions)?.unsaved),
+            None => Ok(None),
         }
-        self.fire_shutdown_events(true)?;
-        self.ensure_initialized_addons(saved_vars.as_ref())?;
-        self.ensure_ui_environment_usable()?;
-        if let Some(manager) = saved_vars {
-            let exclusions = self.addon_save_exclusions();
-            self.save_initialized_addons(manager, &exclusions)?;
-            #[cfg(feature = "client-wrath")]
-            if exclusions.is_empty() {
-                super::placed_frames::save(self, manager)?;
-            }
-        }
-        Ok(())
     }
 
-    fn ensure_initialized_addons(&self, manager: Option<&SavedVariablesManager>) -> Result<()> {
-        let Some(manager) = manager else {
-            return Ok(());
-        };
-        let registered = manager.registered_addons();
+    /// Finish the shutdown callbacks and collect the owners that must not be saved.
+    /// An error means that no addon data may be saved.
+    fn fire_shutdown_and_collect_exclusions(&self, closing_client: bool) -> Result<SaveExclusions> {
+        let first_error = self.state.borrow().lua_error_records.len();
+        let mut exclusions = self.failed_owners();
+        let shutdown = self.fire_shutdown_events(closing_client);
+        self.ensure_ui_environment_usable()?;
+        if let Err(error) = shutdown {
+            let state = self.state.borrow();
+            let records = &state.lua_error_records[first_error..];
+            let Some(failed) = callback_owners(records) else {
+                return Err(error);
+            };
+            exclusions.extend(failed);
+        }
+        exclusions.extend(self.failed_owners());
+        Ok(exclusions)
+    }
+
+    fn failed_owners(&self) -> SaveExclusions {
         let state = self.state.borrow();
         if state.save_failed_addons {
-            return Ok(());
+            return SaveExclusions::new();
         }
-        let mut failures: Vec<_> = state
+        state
             .addon_initialization_failures
             .iter()
-            .filter(|(name, _)| {
-                registered.contains(name)
-                    && state
-                        .addons
-                        .iter()
-                        .find(|addon| &addon.folder_name == *name)
-                        .is_none_or(|addon| addon.enabled)
-            })
-            .map(|(name, error)| format!("{name}: {error}"))
-            .collect();
-        if failures.is_empty() {
-            Ok(())
-        } else {
-            failures.sort();
-            Err(Error::Other(format!(
-                "addon initialization incomplete: {}",
-                failures.join("; ")
-            )))
+            .map(|(addon, reason)| (addon.clone(), reason.clone()))
+            .collect()
+    }
+
+    /// The save rule of Quit and ReloadUI: write each healthy owner and readable scope.
+    fn save_healthy_addons(
+        &self,
+        manager: &SavedVariablesManager,
+        exclusions: &SaveExclusions,
+    ) -> Result<SessionSave> {
+        let saved = manager.save_all_excluding(self.rilua_mut().state_mut(), |addon| {
+            exclusions.contains_key(addon)
+        })?;
+        let failed_inputs = manager.failed_inputs();
+        #[cfg(feature = "client-wrath")]
+        let layout_saved = exclusions.is_empty() && failed_inputs.is_empty();
+        #[cfg(not(feature = "client-wrath"))]
+        let layout_saved = false;
+        #[cfg(feature = "client-wrath")]
+        if layout_saved {
+            super::placed_frames::save(self, manager)?;
         }
+        let unsaved = self.describe_unsaved(manager, exclusions, failed_inputs);
+        log_session_save(&saved, unsaved.as_deref());
+        Ok(SessionSave {
+            unsaved,
+            layout_saved,
+        })
+    }
+
+    /// Name the enabled owners and files that were not saved, with the reason.
+    fn describe_unsaved(
+        &self,
+        manager: &SavedVariablesManager,
+        exclusions: &SaveExclusions,
+        failed_inputs: Vec<(String, String)>,
+    ) -> Option<String> {
+        let registered = manager.registered_addons();
+        let state = self.state.borrow();
+        let enabled = |name: &str| {
+            let addon = state.addons.iter().find(|addon| addon.folder_name == name);
+            addon.is_none_or(|addon| addon.enabled)
+        };
+        let owners = exclusions
+            .iter()
+            .filter(|(addon, _)| registered.contains(addon) && enabled(addon))
+            .map(|(addon, reason)| format!("{addon}: {reason}"));
+        let inputs = failed_inputs
+            .into_iter()
+            .filter(|(addon, _)| enabled(addon))
+            .map(|(_, reason)| reason);
+        let unsaved: Vec<_> = owners.chain(inputs).collect();
+        (!unsaved.is_empty()).then(|| unsaved.join("; "))
     }
 
     pub(super) fn ensure_ui_environment_usable(&self) -> Result<()> {
         match &self.state.borrow().session_lifecycle {
             SessionLifecycle::Incomplete(error) => Err(Error::Other(error.clone())),
-            SessionLifecycle::Finished => Err(Error::Other("session is already finalized".into())),
+            SessionLifecycle::Finished(_) => {
+                Err(Error::Other("session is already finalized".into()))
+            }
             SessionLifecycle::Active => Ok(()),
         }
-    }
-
-    pub(super) fn addon_save_exclusions(&self) -> std::collections::HashSet<String> {
-        let state = self.state.borrow();
-        if state.save_failed_addons {
-            return std::collections::HashSet::new();
-        }
-        state
-            .addon_initialization_failures
-            .keys()
-            .cloned()
-            .collect()
-    }
-
-    pub(super) fn retry_saved_inputs(&self, manager: &mut SavedVariablesManager) -> Result<()> {
-        let disabled: std::collections::HashSet<_> = self
-            .state
-            .borrow()
-            .addons
-            .iter()
-            .filter(|addon| !addon.enabled)
-            .map(|addon| addon.folder_name.clone())
-            .collect();
-        manager.retry_failed_inputs_excluding(self.rilua_mut().state_mut(), &disabled)
     }
 
     pub(super) fn capture_shutdown_state(&self) -> ShutdownState {
@@ -226,55 +261,25 @@ impl WowLuaEnv {
         }
     }
 
+    /// Save for ReloadUI; returns whether the placed-frame layout was written.
     pub(super) fn save_before_reload(
-        &mut self,
+        &self,
         saved_vars: &mut Option<SavedVariablesManager>,
     ) -> Result<bool> {
-        let mut exclusions = self.addon_save_exclusions();
-        if let Some(manager) = saved_vars {
-            self.retry_saved_inputs(manager)?;
-        }
-        let first_error = self.state.borrow().lua_error_records.len();
-        let discard = self.fire_shutdown_and_collect_exclusions(first_error, &mut exclusions);
-        exclusions.extend(self.addon_save_exclusions());
-        #[cfg(feature = "client-wrath")]
-        let mut layout_saved = false;
-        if let Some(manager) = saved_vars {
-            if discard {
-                manager.discard_lua_environment();
-            } else {
-                self.save_initialized_addons(manager, &exclusions)?;
-                #[cfg(feature = "client-wrath")]
-                if exclusions.is_empty() {
-                    super::placed_frames::save(self, manager)?;
-                    layout_saved = true;
-                }
-                manager.retire_lua_environment_excluding(&exclusions);
-            }
-        }
-        #[cfg(feature = "client-wrath")]
-        return Ok(layout_saved);
-        #[cfg(not(feature = "client-wrath"))]
-        Ok(false)
+        let exclusions = self.fire_shutdown_and_collect_exclusions(false);
+        let Some(manager) = saved_vars else {
+            return Ok(false);
+        };
+        let Ok(exclusions) = exclusions else {
+            manager.discard_lua_environment();
+            return Ok(false);
+        };
+        let save = self.save_healthy_addons(manager, &exclusions)?;
+        manager.retire_lua_environment_excluding(|addon| exclusions.contains_key(addon));
+        Ok(save.layout_saved)
     }
 
-    pub(super) fn save_initialized_addons(
-        &self,
-        manager: &SavedVariablesManager,
-        exclusions: &std::collections::HashSet<String>,
-    ) -> Result<()> {
-        if exclusions.is_empty() {
-            return manager.save_all(self.rilua_mut().state_mut());
-        }
-        for addon in manager.registered_addons() {
-            if !exclusions.contains(addon) {
-                manager.save_addon(self.rilua_mut().state_mut(), addon)?;
-            }
-        }
-        Ok(())
-    }
-
-    pub(super) fn fire_shutdown_events(&self, closing_client: bool) -> Result<()> {
+    fn fire_shutdown_events(&self, closing_client: bool) -> Result<()> {
         let previous_errors = self.state.borrow().lua_errors.len();
         match ACTIVE {
             ClientProfile::Wrath => self.fire_wrath_reload_shutdown()?,
@@ -302,6 +307,35 @@ impl WowLuaEnv {
         }
         self.fire_event("PLAYER_LOGOUT")?;
         self.fire_event_with_args("ADDONS_UNLOADING", &[Val::Bool(closing_client)])
+    }
+}
+
+fn completed_result(unsaved: Option<String>) -> Result<()> {
+    match unsaved {
+        Some(unsaved) => Err(Error::Other(format!("SavedVariables not saved: {unsaved}"))),
+        None => Ok(()),
+    }
+}
+
+/// The addons whose callbacks failed, or `None` when a failure has no addon owner.
+fn callback_owners(records: &[LuaErrorRecord]) -> Option<SaveExclusions> {
+    if records.is_empty() {
+        return None;
+    }
+    records
+        .iter()
+        .map(|record| match &record.addon_name {
+            Some(owner) if owner != "__BuiltIn" => Some((owner.clone(), record.message.clone())),
+            _ => None,
+        })
+        .collect()
+}
+
+fn log_session_save(saved: &[String], unsaved: Option<&str>) {
+    let saved = saved.join(", ");
+    crate::logging::eprintln_elapsed(&format!("[wow-sim] SavedVariables saved: {saved}"));
+    if let Some(unsaved) = unsaved {
+        crate::logging::eprintln_elapsed(&format!("[wow-sim] SavedVariables not saved: {unsaved}"));
     }
 }
 

@@ -254,7 +254,7 @@ impl WowLuaEnv {
         }
         if matches!(
             self.state.borrow().session_lifecycle,
-            super::env_lifecycle::SessionLifecycle::Finished
+            super::env_lifecycle::SessionLifecycle::Finished(_)
         ) {
             return Err(crate::Error::Other("session is already finalized".into()));
         }
@@ -365,7 +365,7 @@ impl WowLuaEnv {
         self.state.borrow_mut().ui_reload_requested = false;
         if matches!(
             self.state.borrow().session_lifecycle,
-            super::env_lifecycle::SessionLifecycle::Finished
+            super::env_lifecycle::SessionLifecycle::Finished(_)
         ) {
             return Err(crate::Error::Other("session is already finalized".into()));
         }
@@ -413,30 +413,6 @@ impl WowLuaEnv {
             super::env_lifecycle::SessionLifecycle::Incomplete(format!(
                 "ReloadUI reconstruction failed: {error}"
             ));
-    }
-
-    // Collects per-addon save exclusions from shutdown errors; no new errors discards outputs.
-    pub(super) fn fire_shutdown_and_collect_exclusions(
-        &self,
-        first_error: usize,
-        exclusions: &mut std::collections::HashSet<String>,
-    ) -> bool {
-        let shutdown = self.fire_shutdown_events(false);
-        let mut discard_current_outputs = !self.is_ui_environment_usable();
-        if shutdown.is_err() {
-            let state = self.state.borrow();
-            let records = &state.lua_error_records[first_error..];
-            discard_current_outputs |= records.is_empty();
-            for record in records {
-                match &record.addon_name {
-                    Some(owner) if owner != "__BuiltIn" => {
-                        exclusions.insert(owner.clone());
-                    }
-                    _ => discard_current_outputs = true,
-                }
-            }
-        }
-        discard_current_outputs
     }
 
     fn reconstruct_session(

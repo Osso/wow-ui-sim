@@ -242,19 +242,16 @@ impl SavedVariablesManager {
     /// Forget VM handles and declarations; the fresh addon graph registers them again.
     #[cfg(test)]
     pub(crate) fn retire_lua_environment(&mut self) {
-        self.retire_lua_environment_excluding(&std::collections::HashSet::new());
+        self.retire_lua_environment_excluding(|_| false);
     }
 
     /// Keep reload storage only for declarations actually saved by the retiring VM.
-    pub(crate) fn retire_lua_environment_excluding(
-        &mut self,
-        excluded_addons: &std::collections::HashSet<String>,
-    ) {
+    pub(crate) fn retire_lua_environment_excluding(&mut self, excluded: impl Fn(&str) -> bool) {
         self.reload_saved_addons.extend(
             self.registered
                 .keys()
                 .chain(self.registered_per_char.keys())
-                .filter(|addon| !excluded_addons.contains(*addon))
+                .filter(|addon| !excluded(addon))
                 .cloned(),
         );
         self.discard_lua_environment();
@@ -504,100 +501,62 @@ impl SavedVariablesManager {
         seed_missing_globals(state, saved_vars_per_char);
     }
 
-    /// Save all registered variables for an addon in WoW-compatible Lua format.
-    pub fn save_addon(&self, state: &mut LuaState, addon_name: &str) -> crate::Result<()> {
-        self.validate_inputs_for(Some(addon_name), &std::collections::HashSet::new())?;
-        self.write_registered_file(state, addon_name, false)?;
-        self.write_registered_file(state, addon_name, true)?;
-        Ok(())
+    /// Save the readable scopes of an addon in WoW-compatible Lua format.
+    /// Returns whether a file was written.
+    pub fn save_addon(&self, state: &mut LuaState, addon_name: &str) -> crate::Result<bool> {
+        let account = self.write_registered_file(state, addon_name, false)?;
+        let character = self.write_registered_file(state, addon_name, true)?;
+        Ok(account || character)
     }
 
-    /// Save all registered variables for all addons.
+    /// Save the readable scopes of all addons.
     pub fn save_all(&self, state: &mut LuaState) -> crate::Result<()> {
-        self.validate_inputs()?;
-        for addon_name in self.registered_addons() {
-            self.write_registered_file(state, addon_name, false)?;
-            self.write_registered_file(state, addon_name, true)?;
-        }
-        Ok(())
+        self.save_all_excluding(state, |_| false).map(|_| ())
     }
 
-    /// Reject writes of declared scopes whose inputs failed in this VM.
-    pub fn validate_inputs(&self) -> crate::Result<()> {
-        self.validate_inputs_for(None, &std::collections::HashSet::new())
-    }
-
-    fn validate_inputs_for(
+    /// Save the readable scopes of all addons that are not excluded.
+    /// Returns the addons with a written file.
+    pub(crate) fn save_all_excluding(
         &self,
-        addon_name: Option<&str>,
-        excluded_addons: &std::collections::HashSet<String>,
-    ) -> crate::Result<()> {
-        let addons: Vec<_> = match addon_name {
-            Some(addon) => vec![addon],
-            None => self
-                .registered_addons()
-                .into_iter()
-                .map(String::as_str)
-                .collect(),
-        };
-        let mut failures = Vec::new();
-        for addon in addons {
-            if excluded_addons.contains(addon) {
-                continue;
+        state: &mut LuaState,
+        excluded: impl Fn(&str) -> bool,
+    ) -> crate::Result<Vec<String>> {
+        let mut saved = Vec::new();
+        for addon in self.registered_addons() {
+            if !excluded(addon) && self.save_addon(state, addon)? {
+                saved.push(addon.clone());
             }
-            for per_character in [false, true] {
-                if self.has_registered_scope(addon, per_character)
-                    && let Some(LoadResult::Failed(error)) =
-                        self.load_results.get(&(addon.to_owned(), per_character))
-                {
-                    failures.push(format!(
-                        "{addon} {} SavedVariables: {}",
-                        if per_character {
-                            "character"
-                        } else {
-                            "account"
-                        },
-                        error.message
+        }
+        Ok(saved)
+    }
+
+    /// Addon and description of each declared scope whose input failed in this VM.
+    /// These scopes are never written.
+    pub(crate) fn failed_inputs(&self) -> Vec<(String, String)> {
+        let mut failed = Vec::new();
+        for addon in self.registered_addons() {
+            for (per_character, scope) in [(false, "account"), (true, "character")] {
+                if let Some(failure) = self.failed_scope(addon, per_character) {
+                    let path = failure.path.display();
+                    let message = &failure.message;
+                    failed.push((
+                        addon.clone(),
+                        format!("{addon} {scope} SavedVariables {path}: {message}"),
                     ));
                 }
             }
         }
-        if failures.is_empty() {
-            Ok(())
-        } else {
-            failures.sort();
-            Err(crate::Error::Other(failures.join("; ")))
-        }
+        failed
     }
 
-    /// Explicit recovery rereads only failed declared inputs, preserving healthy edits.
-    #[cfg(test)]
-    pub(crate) fn retry_failed_inputs(&mut self, state: &mut LuaState) -> crate::Result<()> {
-        self.retry_failed_inputs_excluding(state, &std::collections::HashSet::new())
-    }
-
-    pub(crate) fn retry_failed_inputs_excluding(
-        &mut self,
-        state: &mut LuaState,
-        excluded_addons: &std::collections::HashSet<String>,
-    ) -> crate::Result<()> {
-        let failed: Vec<_> = self
-            .load_results
-            .iter()
-            .filter_map(|((addon, per_character), result)| match result {
-                LoadResult::Failed(error)
-                    if !excluded_addons.contains(addon.as_str())
-                        && self.has_registered_scope(addon, *per_character) =>
-                {
-                    Some((addon.clone(), *per_character, error.clone()))
-                }
-                _ => None,
-            })
-            .collect();
-        for (addon, per_character, failure) in failed {
-            let _ = self.retry_failed_scope(state, &addon, per_character, failure);
+    fn failed_scope(&self, addon: &str, per_character: bool) -> Option<&LoadFailure> {
+        if !self.has_registered_scope(addon, per_character) {
+            return None;
         }
-        self.validate_inputs_for(None, excluded_addons)
+        match self.load_results.get(&(addon.to_owned(), per_character)) {
+            Some(LoadResult::Failed(failure)) => Some(failure),
+            _ => None,
+        }
     }
 
     fn retry_failed_scope(
@@ -865,12 +824,16 @@ impl SavedVariablesManager {
         state: &mut LuaState,
         addon_name: &str,
         per_character: bool,
-    ) -> crate::Result<()> {
+    ) -> crate::Result<bool> {
         let Some(variable_names) = self.registered_vars_for(addon_name, per_character) else {
-            return Ok(());
+            return Ok(false);
         };
+        if variable_names.is_empty() || self.failed_scope(addon_name, per_character).is_some() {
+            return Ok(false);
+        }
         let path = self.storage_path(addon_name, per_character);
-        self.write_vars_file(state, variable_names, &path)
+        self.write_vars_file(state, variable_names, &path)?;
+        Ok(true)
     }
 
     fn write_vars_file(
@@ -879,9 +842,6 @@ impl SavedVariablesManager {
         vars: &[String],
         path: &Path,
     ) -> crate::Result<()> {
-        if vars.is_empty() {
-            return Ok(());
-        }
         let mut output = String::from("\n");
 
         for var_name in vars {

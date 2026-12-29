@@ -164,12 +164,6 @@ fn reload_recovers_failed_addon_without_losing_healthy_saved_variables() {
     load_discovered_addons(&env, &addons, &mut manager, None, &mut LoadStats::default());
     env.exec("HealthyDB.value = 'healthy unsaved edit'")
         .unwrap();
-    let error = env.finalize_session(&mut manager).unwrap_err().to_string();
-    assert!(error.contains("owner initialization failed"), "{error}");
-    assert_eq!(
-        std::fs::read(storage.join("BrokenOwner.lua")).unwrap(),
-        preceding
-    );
     // Wrath restores SavedVariables after addon files; both profiles have them at ADDON_LOADED.
     std::fs::write(
         broken_toc.parent().unwrap().join("main.lua"),
@@ -270,7 +264,7 @@ fn save_failed_addons_saves_owners_with_lua_errors_or_missing_files_on_reload_an
 }
 
 #[test]
-fn reload_rejects_missing_failed_input_and_retries_its_repaired_source() {
+fn reload_with_a_missing_failed_input_keeps_stale_storage_and_reads_the_repaired_source() {
     let temp = tempfile::tempdir().unwrap();
     let toc = write_addon_with_lua(
         temp.path(),
@@ -278,12 +272,7 @@ fn reload_rejects_missing_failed_input_and_retries_its_repaired_source() {
         "## SavedVariables: InputDB\n",
         "InputDB = InputDB or { value = 'unsafe default' }",
     );
-    let config = wow_ui_sim::saved_variables::WtfConfig::new(
-        temp.path().join("WTF"),
-        "Account",
-        "Realm",
-        "Hero",
-    );
+    let config = hero_config(temp.path());
     let source = config.account_saved_vars_file("InputOwner");
     std::fs::create_dir_all(source.parent().unwrap()).unwrap();
     std::fs::write(&source, "InputDB = { invalid").unwrap();
@@ -303,8 +292,9 @@ fn reload_rejects_missing_failed_input_and_retries_its_repaired_source() {
     });
     std::fs::remove_file(&source).unwrap();
     env.exec("ReloadUI()").unwrap();
-    let error = env.service_reload(&mut manager).unwrap_err().to_string();
-    assert!(error.contains("input is missing"), "{error}");
+    assert!(env.service_reload(&mut manager).unwrap());
+    env.exec("assert(InputDB.value == 'unsafe default')")
+        .unwrap();
     assert_eq!(
         std::fs::read(storage.join("InputOwner.lua")).unwrap(),
         preceding
@@ -321,15 +311,166 @@ fn reload_rejects_missing_failed_input_and_retries_its_repaired_source() {
     );
 }
 
+fn hero_config(root: &Path) -> wow_ui_sim::saved_variables::WtfConfig {
+    wow_ui_sim::saved_variables::WtfConfig::new(root.join("WTF"), "Account", "Realm", "Hero")
+}
+
+fn write_input(path: &Path, content: &str) {
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(path, content).unwrap();
+}
+
+fn assert_saved(file: &Path, assertion: &str) {
+    let mut restored = rilua::Lua::new().unwrap();
+    restored
+        .exec(&std::fs::read_to_string(file).unwrap())
+        .unwrap();
+    restored.exec(assertion).unwrap();
+}
+
+const DAMAGED_INPUT: &str = "DamagedDB = { invalid";
+
+/// A healthy addon, one with a Lua error, and one with a damaged account file.
+fn session_with_failed_addons(
+    root: &Path,
+    storage: &Path,
+) -> (WowLuaEnv, Option<SavedVariablesManager>) {
+    let addon = |name: &str, metadata: &str, lua: &str| {
+        let toc = write_addon_with_lua(root, name, metadata, lua);
+        (name.to_string(), toc)
+    };
+    let addons = vec![
+        addon(
+            "BrokenOwner",
+            "## SavedVariables: BrokenDB\n",
+            "BrokenDB = { value = 'unsafe default' }; error('owner initialization failed')",
+        ),
+        addon(
+            "DamagedOwner",
+            "## SavedVariables: DamagedDB\n## SavedVariablesPerCharacter: DamagedCharDB\n",
+            "DamagedDB = { value = 'unsafe default' }; DamagedCharDB = { value = 'other scope' }",
+        ),
+        addon("HealthyOwner", "## SavedVariables: HealthyDB\n", ""),
+    ];
+    let config = hero_config(root);
+    write_input(&storage.join("BrokenOwner.lua"), "BrokenDB = 'preceding'\n");
+    write_input(
+        &config.account_saved_vars_file("DamagedOwner"),
+        DAMAGED_INPUT,
+    );
+    let mut manager = SavedVariablesManager::with_storage_dir(storage.to_owned());
+    manager.set_wtf_config(config);
+    let mut manager = Some(manager);
+    let env = WowLuaEnv::new().unwrap();
+    load_discovered_addons(&env, &addons, &mut manager, None, &mut LoadStats::default());
+    env.exec("HealthyDB = { value = 'healthy edit' }").unwrap();
+    (env, manager)
+}
+
+#[test]
+fn quit_saves_healthy_addons_and_names_the_failed_ones() {
+    for repaired in [false, true] {
+        let temp = tempfile::tempdir().unwrap();
+        let storage = temp.path().join("saved");
+        let (mut env, mut manager) = session_with_failed_addons(temp.path(), &storage);
+        let source = hero_config(temp.path()).account_saved_vars_file("DamagedOwner");
+        if repaired {
+            write_input(&source, "DamagedDB = { value = 'repaired' }\n");
+        }
+        let expected = std::fs::read(&source).unwrap();
+
+        let error = env.finalize_session(&mut manager).unwrap_err().to_string();
+
+        assert!(error.contains("owner initialization failed"), "{error}");
+        assert!(error.contains(&source.display().to_string()), "{error}");
+        assert!(!error.contains("HealthyOwner"), "{error}");
+        assert_saved(
+            &storage.join("HealthyOwner.lua"),
+            "assert(HealthyDB.value == 'healthy edit')",
+        );
+        assert_saved(
+            &storage.join("Realm/Hero/DamagedOwner.lua"),
+            "assert(DamagedCharDB.value == 'other scope')",
+        );
+        assert_eq!(std::fs::read(&source).unwrap(), expected);
+        assert!(!storage.join("DamagedOwner.lua").exists());
+        assert_eq!(
+            std::fs::read(storage.join("BrokenOwner.lua")).unwrap(),
+            b"BrokenDB = 'preceding'\n"
+        );
+    }
+}
+
+#[test]
+fn a_damaged_undeclared_file_does_not_exclude_its_addon() {
+    let temp = tempfile::tempdir().unwrap();
+    let storage = temp.path().join("saved");
+    let toc = write_addon_with_lua(temp.path(), "Owner", "## SavedVariables: OwnerDB\n", "");
+    let config = hero_config(temp.path());
+    let undeclared = config.character_saved_vars_file("Owner");
+    write_input(&undeclared, "OldCharDB = { invalid");
+    let mut manager = SavedVariablesManager::with_storage_dir(storage.clone());
+    manager.set_wtf_config(config);
+    let mut manager = Some(manager);
+    let mut env = WowLuaEnv::new().unwrap();
+    let addons = vec![("Owner".into(), toc)];
+    load_discovered_addons(&env, &addons, &mut manager, None, &mut LoadStats::default());
+    env.exec("OwnerDB = { value = 'edit' }").unwrap();
+
+    env.finalize_session(&mut manager).unwrap();
+
+    assert_saved(
+        &storage.join("Owner.lua"),
+        "assert(OwnerDB.value == 'edit')",
+    );
+    assert_eq!(
+        std::fs::read_to_string(undeclared).unwrap(),
+        "OldCharDB = { invalid"
+    );
+}
+
+#[test]
+fn reload_does_not_publish_a_repaired_input_over_healthy_edits() {
+    let temp = tempfile::tempdir().unwrap();
+    let storage = temp.path().join("saved");
+    let addon = |name: &str, metadata: &str| {
+        let toc = write_addon_with_lua(temp.path(), name, metadata, "");
+        (name.to_string(), toc)
+    };
+    let addons = vec![
+        addon("DamagedOwner", "## SavedVariables: DamagedDB\n"),
+        addon("HealthyOwner", "## SavedVariables: HealthyDB\n"),
+    ];
+    let source = storage.join("DamagedOwner.lua");
+    write_input(&source, DAMAGED_INPUT);
+    let mut manager = Some(SavedVariablesManager::with_storage_dir(storage.clone()));
+    let mut env = WowLuaEnv::new().unwrap();
+    load_discovered_addons(&env, &addons, &mut manager, None, &mut LoadStats::default());
+    env.set_reload_loader(move |env, manager| {
+        load_discovered_addons(env, &addons, manager, None, &mut LoadStats::default());
+        Ok(())
+    });
+    env.exec("HealthyDB = { value = 'healthy edit' }").unwrap();
+    write_input(
+        &source,
+        "DamagedDB = { value = 'repaired' }\nHealthyDB = { value = 'foreign' }\n",
+    );
+
+    env.exec("ReloadUI()").unwrap();
+    assert!(env.service_reload(&mut manager).unwrap());
+
+    assert_saved(
+        &storage.join("HealthyOwner.lua"),
+        "assert(HealthyDB.value == 'healthy edit')",
+    );
+    env.exec("assert(DamagedDB.value == 'repaired' and HealthyDB.value == 'healthy edit')")
+        .unwrap();
+}
+
 #[test]
 fn optional_import_failures_do_not_block_registered_saved_variables() {
     let temp = tempfile::tempdir().unwrap();
-    let config = wow_ui_sim::saved_variables::WtfConfig::new(
-        temp.path().join("WTF"),
-        "Account",
-        "Realm",
-        "Hero",
-    );
+    let config = hero_config(temp.path());
     std::fs::create_dir_all(config.edit_mode_account_cache_file()).unwrap();
     let snapshot = config.account_saved_vars_file("ServerSnapshot");
     std::fs::create_dir_all(snapshot.parent().unwrap()).unwrap();

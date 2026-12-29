@@ -153,7 +153,7 @@ fn saved_variable_loader_keeps_lua_xml_and_xml_onload_diagnostics() {
 }
 
 #[test]
-fn saved_variable_loader_reports_unreadable_input_without_local_fallback() {
+fn unreadable_input_protects_its_scope_without_failing_the_addon_or_local_fallback() {
     let mut fixture = Fixture::new(ADDON_CODE, None, ACCOUNT_INPUT);
     fs::remove_file(&fixture.account_file).unwrap();
     fs::create_dir(&fixture.account_file).unwrap();
@@ -170,7 +170,10 @@ fn saved_variable_loader_reports_unreadable_input_without_local_fallback() {
         &mut fixture.manager,
     )
     .unwrap();
-    assert!(!result.warnings.is_empty());
+    assert!(result.warnings.is_empty(), "{:?}", result.warnings);
+    let failed = fixture.manager.failed_inputs();
+    assert_eq!(failed.len(), 1, "{failed:?}");
+    assert_eq!(failed[0].0, "PersistenceFixture");
     assert!(
         fixture
             .env
