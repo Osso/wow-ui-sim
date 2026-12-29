@@ -4,8 +4,8 @@ use super::level_amounts::{marker_limits, parse_marker};
 use super::{
     PROC_COOLDOWN, Reader, amount_text, average, duration_text, effect_amount, effect_limits,
     evaluate_number_expression, format_tooltip_value, is_amount, named_variable_value,
-    parse_effect_token, parse_number_prefix, parse_special_value_token, parse_value_token,
-    references, replace_expression_variables, split_letter, unread_tokens,
+    parse_effect_index, parse_effect_token, parse_number_prefix, parse_special_value_token,
+    parse_value_token, references, replace_expression_variables, split_letter, unread_tokens,
 };
 use crate::spell_amounts::{AmountKey, shown_limits};
 
