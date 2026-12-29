@@ -24,6 +24,28 @@ use std::collections::BTreeMap;
 #[cfg(feature = "retail-12-1-5")]
 const IMPORT_USAGE: &str = "Usage: local success, importError = C_ClassTalents.ImportLoadout(configID, entries, name [, importString])";
 
+/// Where a function has its `ImportLoadoutEntryInfo` list, for the texts of its errors.
+#[cfg(feature = "retail-12-1-5")]
+struct EntryList {
+    argument: i32,
+    method: &'static str,
+    usage: &'static str,
+}
+
+#[cfg(feature = "retail-12-1-5")]
+const IMPORT_ENTRIES: EntryList = EntryList {
+    argument: 2,
+    method: "ImportLoadout",
+    usage: IMPORT_USAGE,
+};
+
+#[cfg(feature = "retail-12-1-5")]
+const VIEW_ENTRIES: EntryList = EntryList {
+    argument: 1,
+    method: "ViewLoadout",
+    usage: "Usage: local success = C_ClassTalents.ViewLoadout(entries [, importString])",
+};
+
 /// One `ImportLoadoutEntryInfo`; the client reads signed numbers.
 #[cfg(feature = "retail-12-1-5")]
 struct ImportEntry {
@@ -63,6 +85,7 @@ pub(crate) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> 
     table_set_rust_fn_static(state, ns, "RequestNewConfig", request_new_config)?;
     // Retail ClassTalentsDocumentation.lua:207–224.
     table_set_rust_fn_static(state, ns, "ImportLoadout", import_loadout)?;
+    table_set_rust_fn_static(state, ns, "ViewLoadout", view_loadout)?;
     table_set_rust_fn_static(state, ns, "IsConfigPopulated", is_config_populated)?;
     table_set_rust_fn_static(state, ns, "DeleteConfig", delete_config)?;
     table_set_rust_fn_static(state, ns, "RenameConfig", rename_config)?;
@@ -286,7 +309,7 @@ pub(crate) fn saved_config_info(state: &mut LuaState, id: i32) -> LuaResult<Opti
 #[cfg(feature = "retail-12-1-5")]
 fn import_loadout(state: &mut LuaState) -> LuaResult<u32> {
     let source = read_usage_number(state, 1, NumberKind::Int32, IMPORT_USAGE)?.trunc() as i32;
-    let entries = decode_entries(state)?;
+    let entries = decode_entries(state, &IMPORT_ENTRIES)?;
     let name = String::from_stack(state, 3)?;
     let accepted = {
         let mut sim = borrow_state_mut(state)?;
@@ -306,11 +329,31 @@ fn import_loadout(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
+/// VERIFIED (clean-room 508-B): a local operation on the view config with a boolean result.
+/// INFERRED: false without `InitializeViewLoadout`. UNKNOWN: an event, so none is sent.
 #[cfg(feature = "retail-12-1-5")]
-fn decode_entries(state: &mut LuaState) -> LuaResult<Vec<ImportEntry>> {
+fn view_loadout(state: &mut LuaState) -> LuaResult<u32> {
+    let entries = decode_entries(state, &VIEW_ENTRIES)?;
+    let loadout = loadout_of(&entries);
+    let shown = {
+        let talents = &mut borrow_state_mut(state)?.talents;
+        match loadout.filter(|_| talents.view_spec_id.is_some()) {
+            Some(loadout) => {
+                talents.view_loadout = loadout;
+                true
+            }
+            None => false,
+        }
+    };
+    state.push(Val::Bool(shown));
+    Ok(1)
+}
+
+#[cfg(feature = "retail-12-1-5")]
+fn decode_entries(state: &mut LuaState, source: &EntryList) -> LuaResult<Vec<ImportEntry>> {
     let passed = passed_arguments(state);
-    let Val::Table(list) = stack_val(state, 2) else {
-        return Err(bad_argument(2, "ImportLoadout", IMPORT_USAGE));
+    let Val::Table(list) = stack_val(state, source.argument) else {
+        return Err(bad_argument(source.argument, source.method, source.usage));
     };
     let table = state
         .gc
@@ -321,24 +364,29 @@ fn decode_entries(state: &mut LuaState) -> LuaResult<Vec<ImportEntry>> {
         .map(|index| table.get_int(index as i64))
         .collect();
     rows.into_iter()
-        .map(|row| read_import_entry(state, row, passed))
+        .map(|row| read_import_entry(state, row, passed, source))
         .collect()
 }
 
 /// The argument number of an error is the stack position in the client: an entry is after the
 /// `passed` arguments and its field after the entry (answer 350).
 #[cfg(feature = "retail-12-1-5")]
-fn read_import_entry(state: &mut LuaState, row: Val, passed: i32) -> LuaResult<ImportEntry> {
+fn read_import_entry(
+    state: &mut LuaState,
+    row: Val,
+    passed: i32,
+    source: &EntryList,
+) -> LuaResult<ImportEntry> {
     if !matches!(row, Val::Table(_)) {
-        return Err(bad_argument(passed + 1, "ImportLoadout", IMPORT_USAGE));
+        return Err(bad_argument(passed + 1, source.method, source.usage));
     }
     let mut field = |name: &str| {
         let value = table_get(state, row, name);
-        checked_number(state, value, NumberKind::Int32, IMPORT_USAGE)
+        checked_number(state, value, NumberKind::Int32, source.usage)
             .map(|number| number.trunc() as i32)
             .map_err(|reason| {
                 let reason = format!("Current Field: [{name}], {reason}");
-                bad_argument(passed + 2, "ImportLoadout", &reason)
+                bad_argument(passed + 2, source.method, &reason)
             })
     };
     Ok(ImportEntry {

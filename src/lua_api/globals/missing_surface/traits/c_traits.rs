@@ -42,8 +42,9 @@ fn c_traits_get_config_id_by_tree_id(state: &mut LuaState) -> LuaResult<u32> {
 
 fn c_traits_get_config_info(state: &mut LuaState) -> LuaResult<u32> {
     let config_id = i32::from_stack(state, 1)?;
-    if inspect_talents::is_inspect_config(config_id) {
-        return inspect_talents::config_info(state, config_id);
+    if inspect_talents::is_read_only_config(config_id) {
+        let spec = spec_id_for_config_query(config_id, &*borrow_state(state)?);
+        return inspect_talents::config_info(state, config_id, spec);
     }
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if let Some(info) = crate::c_api::class_talent_configs::saved_config_info(state, config_id)? {

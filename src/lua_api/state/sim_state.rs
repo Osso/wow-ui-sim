@@ -1093,7 +1093,7 @@ pub struct SimState {
         feature = "client-mists"
     ))]
     pub(crate) scoreboard: crate::c_api::pvp_match_type::Scoreboard,
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) pending_talent_wipe: Option<crate::lua_api::globals::real::talent_wipe::Offer>,
     /// Host vehicle seats and seat-indicator layouts (`A_Admin.EnterVehicle`).
     #[cfg(feature = "vehicle-seats")]
