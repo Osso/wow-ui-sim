@@ -7,7 +7,8 @@ pub(crate) fn env() -> WowLuaEnv {
 /// Retail and Forever own the `ItemButton` intrinsic in the original
 /// Blizzard_ItemButton ItemButtonTemplate.xml; eb2ee8488b retired the
 /// CreateFrame surface fallback there.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+/// Wrath has no `ItemButton`.
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) fn item_button_env() -> WowLuaEnv {
     use crate::common::blizzard_addon_harness::{
         blizzard_ui_dir, load_blizzard_addon_closure_into_env, new_blizzard_addon_env,
@@ -16,9 +17,4 @@ pub(crate) fn item_button_env() -> WowLuaEnv {
     let env = new_blizzard_addon_env(&ui);
     load_blizzard_addon_closure_into_env(&env, &ui, &["Blizzard_ItemButton"], &[]);
     env
-}
-
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-pub(crate) fn item_button_env() -> WowLuaEnv {
-    env()
 }
