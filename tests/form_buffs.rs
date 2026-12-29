@@ -591,6 +591,7 @@ fn a_spell_without_its_form_is_not_usable() {
         &env,
         &format!(
             r#"
+            A_Admin.SetManualClock(1000)
             A_Admin.SetActionSlot(1, PROWL)
             local function check(usable)
                 local isUsable, noMana = C_Spell.IsSpellUsable(PROWL)
@@ -659,6 +660,7 @@ fn an_aura_can_free_a_spell_from_its_form() {
     };
     let lua = format!(
         r#"
+        A_Admin.SetManualClock(1000)
         A_Admin.LearnSpell({spell})
         A_Admin.SetPlayerPower(100, 100, 3)
         A_Admin.SetActionSlot(1, {spell})

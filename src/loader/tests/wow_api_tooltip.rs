@@ -72,7 +72,7 @@ fn test_c_tooltip_info_get_item_by_id_exposes_colored_name_and_binding_line() {
                 return false
             end
 
-            local bindingLine = tooltip.lines[4]
+            local bindingLine = tooltip.lines[3]
             if not bindingLine
                 or bindingLine.type ~= Enum.TooltipDataLineType.ItemBinding
                 or bindingLine.leftText ~= ITEM_BIND_ON_PICKUP
