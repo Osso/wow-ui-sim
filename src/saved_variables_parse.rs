@@ -103,7 +103,8 @@ impl<'a, 's> Parser<'a, 's> {
             self.expect_byte(b'=')?;
             let value = self.parse_value(Some(&name))?;
             globals.push((name, value));
-            self.skip_field_separator();
+            self.skip_ws();
+            self.consume_byte(b';');
             self.skip_ws();
         }
         for (name, value) in globals {

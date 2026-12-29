@@ -246,17 +246,16 @@ fn a_file_for_the_vm_starts_without_the_globals_of_the_fast_parser() {
 }
 
 #[test]
-fn a_table_without_a_field_separator_is_a_failed_input() {
-    let mut fixture = Fixture::new();
-    Fixture::write(
-        &fixture.account_path(),
-        b"DB = { level = 3 progress = 8 }\n",
-    );
-    let mut lua = Lua::new().unwrap();
-    assert!(fixture.init(&mut lua, false).is_err());
-    lua.exec("assert(DB == nil); DB = { level = 1 }").unwrap();
-    fixture.manager.save_all(lua.state_mut()).unwrap();
-    assert!(!fixture.manager.storage_dir.join("Addon.lua").exists());
+fn a_file_with_a_wrong_separator_is_a_failed_input() {
+    for source in ["DB = { level = 3 progress = 8 }\n", "DB = 3, Other = 8\n"] {
+        let mut fixture = Fixture::new();
+        Fixture::write(&fixture.account_path(), source.as_bytes());
+        let mut lua = Lua::new().unwrap();
+        assert!(fixture.init(&mut lua, false).is_err(), "{source}");
+        lua.exec("assert(DB == nil); DB = { level = 1 }").unwrap();
+        fixture.manager.save_all(lua.state_mut()).unwrap();
+        assert!(!fixture.manager.storage_dir.join("Addon.lua").exists());
+    }
 }
 
 #[test]

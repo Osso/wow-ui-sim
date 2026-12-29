@@ -55,7 +55,8 @@ source as recovery. ReloadUI prefers the files just written by the simulator.
 The fast parser preserves Lua control escapes (`\a`, `\b`, `\f`, `\v`) and
 normalizes escaped physical LF/CR/CRLF/LFCR to one LF, checked against the rilua
 VM. The parser publishes the globals only when it accepts the whole file; the VM
-executes other input from its start. Table fields need a separator, as in Lua. Raw non-UTF-8 input falls back to the VM. These checks establish simulator
+executes other input from its start. As in Lua, table fields
+need a separator, and only `;` can separate assignments. Raw non-UTF-8 input falls back to the VM. These checks establish simulator
 byte preservation; native-client parity remains separate.
 
 ## Load errors
