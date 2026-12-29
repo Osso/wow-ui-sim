@@ -42,10 +42,8 @@ fn load_loadout(
     if !can_load(&borrow_state(state)?.talents, loadout_id) {
         return Ok((LoadResult::Error, Vec::new()));
     }
+    roll_back(state)?;
     let tree = class_tree_for_spec(borrow_state(state)?.talents.active_spec_id);
-    if borrow_state_mut(state)?.talents.drop_staged_changes() {
-        send_rollback(state, tree)?;
-    }
     let learned_nodes = borrow_state_mut(state)?.talents.stage_loadout(loadout_id);
     send_for_tree(state, "TRAIT_TREE_CHANGED", tree)?;
     let Some(learned_nodes) = learned_nodes else {
@@ -83,6 +81,17 @@ pub(crate) fn publish_applied_load(state: &mut LuaState) -> LuaResult<()> {
         Some(id) => dispatch_event_now(state, "TRAIT_CONFIG_UPDATED", &[Val::Num(id.into())]),
         None => Ok(()),
     }
+}
+
+/// The rollback step of `LoadConfig` and of `C_Traits.RollbackConfig` for the active config
+/// (VERIFIED, 473). INFERRED: false without staged changes.
+pub(crate) fn roll_back(state: &mut LuaState) -> LuaResult<bool> {
+    let dropped = borrow_state_mut(state)?.talents.drop_staged_changes();
+    if dropped {
+        let tree = class_tree_for_spec(borrow_state(state)?.talents.active_spec_id);
+        send_rollback(state, tree)?;
+    }
+    Ok(dropped)
 }
 
 fn send_rollback(state: &mut LuaState, tree_id: Option<u32>) -> LuaResult<()> {

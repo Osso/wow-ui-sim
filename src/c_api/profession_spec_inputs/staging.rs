@@ -5,7 +5,7 @@ use super::ProfessionSpecInputs;
 #[cfg(modern_retail_api)]
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 #[cfg(modern_retail_api)]
-use crate::lua_api::methods::borrow_state_mut;
+use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 #[cfg(modern_retail_api)]
 use crate::lua_bridge::FromStack;
 #[cfg(modern_retail_api)]
@@ -137,6 +137,12 @@ fn rollback(state: &mut LuaState) -> LuaResult<u32> {
     #[cfg(feature = "client-wowforever")]
     if let Some(result) = finish_legacy(state, true)? {
         return Ok(result);
+    }
+    let config_id = i32::from_stack(state, 1)?;
+    if borrow_state(state)?.talents.active_config_id == config_id {
+        let dropped = crate::c_api::class_talent_load::roll_back(state)?;
+        state.push(Val::Bool(dropped));
+        return Ok(1);
     }
     finish_edit(state, ProfessionSpecInputs::rollback)
 }
