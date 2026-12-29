@@ -283,7 +283,11 @@ fn create_thumb_texture(
     append_texture_tex_coords_property(&mut code, "thumb", &thumb);
     append_texture_color_property(&mut code, "thumb", &thumb);
     code.push_str(&format!("    {set}(parent, thumb)\n"));
-    if let Some(parent_key) = thumb.parent_key.as_deref() {
+    for parent_key in thumb
+        .parent_links
+        .iter()
+        .filter_map(|link| link.key.as_ref())
+    {
         let field = lua_table_field_ref("parent", parent_key);
         code.push_str(&format!("    {field} = thumb\n"));
     }
@@ -391,7 +395,11 @@ fn build_colorselect_texture_code(
     append_texture_common_properties(&mut code, texture, name, args);
     code.push_str(&format!("    {set}(parent, thumb)\n"));
     append_thumb_publication(&mut code, texture, texture_name, args);
-    if let Some(parent_key) = texture.parent_key.as_deref() {
+    for parent_key in texture
+        .parent_links
+        .iter()
+        .filter_map(|link| link.key.as_ref())
+    {
         code.push_str(&format!(
             "    {} = thumb\n",
             lua_table_field_ref("parent", parent_key)

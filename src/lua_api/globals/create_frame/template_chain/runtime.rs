@@ -310,45 +310,49 @@ fn direct_layer_parent_key_children(
     for layers in frame.layers() {
         for layer in &layers.layers {
             for element in &layer.elements {
-                if let Some((parent_key, child_name)) =
-                    direct_layer_parent_key_child(element, name_parent)
-                {
-                    children.push((parent_key, child_name));
-                }
+                children.extend(direct_layer_parent_key_child(element, name_parent));
             }
         }
     }
     children
 }
 
+/// Each parentKey of a layer region, with the name of the region.
 fn direct_layer_parent_key_child(
     element: &crate::xml::LayerElement,
     name_parent: &str,
-) -> Option<(String, String)> {
+) -> Vec<(String, String)> {
     match element {
         crate::xml::LayerElement::Texture(texture)
         | crate::xml::LayerElement::Line(texture)
         | crate::xml::LayerElement::MaskTexture(texture) => {
             let resolved = crate::xml::resolve_texture_inheritance(texture);
-            let parent_key = resolved.parent_key.clone()?;
+            let links = resolved.parent_links.into_iter();
+            let keys: Vec<_> = links.filter_map(|link| link.key).collect();
+            if keys.is_empty() {
+                return Vec::new();
+            }
             let child_name = crate::loader::helpers::resolve_child_name(
                 resolved.name.as_deref(),
                 name_parent,
                 "__tex_",
             );
-            Some((parent_key, child_name))
+            let named = keys.into_iter().map(|key| (key, child_name.clone()));
+            named.collect()
         }
         crate::xml::LayerElement::FontString(font_string) => {
-            let parent_key = font_string.parent_key.clone()?;
+            let Some(parent_key) = font_string.parent_key.clone() else {
+                return Vec::new();
+            };
             let child_name = crate::loader::helpers::resolve_child_name(
                 font_string.name.as_deref(),
                 name_parent,
                 "__fs_",
             );
-            Some((parent_key, child_name))
+            vec![(parent_key, child_name)]
         }
         // The layer batch publishes VectorGraphics keys; never repair them with a Texture.
-        crate::xml::LayerElement::VectorGraphics(_) => None,
+        crate::xml::LayerElement::VectorGraphics(_) => Vec::new(),
     }
 }
 

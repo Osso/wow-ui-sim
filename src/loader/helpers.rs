@@ -262,21 +262,19 @@ pub(super) fn emit_region_size(region: &str, size: Option<&crate::xml::SizeXml>)
     }
 }
 
-pub(super) fn emit_region_parent_refs(
-    region: &str,
-    parent_key: Option<&str>,
-    parent_array: Option<&str>,
-) -> String {
+pub(super) fn emit_region_parent_refs(region: &str, links: &[crate::xml::ParentLink]) -> String {
     let mut code = String::new();
-    if let Some(key) = parent_key {
-        let parent_field = lua_table_field_ref("parent", key);
-        code.push_str(&format!("\n        {parent_field} = {region}\n        "));
-    }
-    if let Some(key) = parent_array {
-        let array_ref = lua_table_field_ref("parent", key);
-        code.push_str(&format!(
-            "\n        {array_ref} = {array_ref} or {{}}\n        table.insert({array_ref}, {region})\n        "
-        ));
+    for link in links {
+        if let Some(key) = &link.key {
+            let parent_field = lua_table_field_ref("parent", key);
+            code.push_str(&format!("\n        {parent_field} = {region}\n        "));
+        }
+        if let Some(key) = &link.array {
+            let array_ref = lua_table_field_ref("parent", key);
+            code.push_str(&format!(
+                "\n        {array_ref} = {array_ref} or {{}}\n        table.insert({array_ref}, {region})\n        "
+            ));
+        }
     }
     code
 }

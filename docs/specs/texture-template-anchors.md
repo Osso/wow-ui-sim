@@ -6,7 +6,8 @@ XML regions keep the points of their templates and add their own. The resolver l
 
 - [x] Preserve template anchors for XML-loaded and runtime-created frame children, including the half-width backgrounds and 51-pixel top inset used by PTR 70493 `Blizzard_PlayerSpells/Mainline/SpellBook/Blizzard_SpellBookTemplates.xml:41-51`.
 - [ ] The nodes of a layer region or button slot texture give their points in order, templates first. A later anchor replaces only the same point. `setAllPoints="true"` drops the earlier points and fills the parent; a node with `<Anchors>` ignores its own `setAllPoints`; `false` does nothing (**VERIFIED** on Retail, Forever and Mists, clean-room 475 Q1; **INFERRED** on the other clients).
-- [ ] A texture node applies its templates first, at every level: file, size, scale, color, gradient, points, mixins, key values, scripts, animation groups and parentKey. A later value wins; mixins, key values and animation groups of all nodes stay (**VERIFIED** on Retail, Forever and Mists, clean-room 475 Q1 and 477 Q2; alpha **INFERRED**).
+- [ ] A texture node applies its templates first, at every level: file, size, scale, color, gradient, points, mixins, key values, scripts and animation groups. A later value wins; mixins, key values and animation groups of all nodes stay (**VERIFIED** on Retail, Forever and Mists, clean-room 475 Q1 and 477 Q2; alpha **INFERRED**).
+- [ ] Each node sets its own `parentKey` and then its own `parentArray` on the parent, templates first; none removes an earlier one, and a later region takes a key from an earlier region (**VERIFIED** on Retail, Forever and Mists, clean-room 475 Q2 and 477 Q3b).
 - [ ] `snapToPixelGrid` and `texelSnappingBias` of the XML set the values of layer, button state, bar and thumb textures, also from a template. Only the getters use them; drawing does not (simulator limit).
 - [ ] `inherits` of a texture is one name. It is not split at commas: a value with a comma finds no template and gives `Couldn't find inherited node` (**VERIFIED** on Retail, Forever and Mists, clean-room 477 Q2). A font string takes a comma list.
 - [ ] A layer Texture or MaskTexture without a point after its XML load has `TOPLEFT` and `BOTTOMRIGHT` on its parent, also with `useAtlasSize`, `<Size>`, hidden or a parentKey (**VERIFIED**, clean-room 227).
@@ -32,7 +33,7 @@ XML regions keep the points of their templates and add their own. The resolver l
 
 - `tests/spellbook_layout.rs::spellbook_texture_templates_preserve_half_page_anchors`: concrete half-page geometry and replacement of the same point on both creation paths.
 - `tests/spellbook_layout.rs::spellbook_layout_stays_locked`: unchanged original Blizzard spellbook geometry consumer.
-- `src/loader/tests/xml_basics_extra.rs`: content and points of several nodes, default points, template creation and button slot atlas size.
+- `src/loader/tests/xml_basics_extra.rs`: content, parent links and points of several nodes, default points, template creation and button slot atlas size.
 - `tests/forever_lfg_vanilla_style_apis.rs::listing_category_buttons_fit_the_original_category_view`: the 418×67 category.
 
 ## Known gaps (current cycle)

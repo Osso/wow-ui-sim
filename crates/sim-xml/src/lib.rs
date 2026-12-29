@@ -33,8 +33,8 @@ pub use types::{FrameChildElement, FrameXml, ScopedModifierXml, TemplateScope, U
 pub use types_animation::{AnimationElement, AnimationGroupXml, AnimationXml};
 pub use types_elements::{
     ActorXml, ActorsXml, FontStringXml, FrameElement, FramesXml, IncludeXml, LayerElement,
-    LayerXml, LayersXml, ScriptXml, ShadowDimensionXml, ShadowOffsetXml, ShadowXml, TextureXml,
-    VectorGraphicsXml, native_type_spelling, widget_type_for_tag,
+    LayerXml, LayersXml, ParentLink, ScriptXml, ShadowDimensionXml, ShadowOffsetXml, ShadowXml,
+    TextureXml, VectorGraphicsXml, native_type_spelling, widget_type_for_tag,
 };
 pub use types_fonts::{FontFamilyMemberXml, FontFamilyXml, FontXml};
 pub use types_support::{

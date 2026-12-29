@@ -700,14 +700,16 @@ pub fn get_texture_template_size(name: &str) -> Option<(f32, f32)> {
 }
 
 /// Resolve texture inheritance: apply the nodes of all templates, each after its own templates,
-/// and then the element. A later value wins; points, scripts, animations and key values of
-/// every node stay.
+/// and then the element. A later value wins; points, scripts, animations, key values and
+/// parent links of every node stay.
 pub fn resolve_texture_inheritance(texture: &TextureXml) -> TextureXml {
     let templates = texture_templates(texture);
     let mut merged = merge_texture_template_chain(texture, &templates);
     let mut points = RegionPoints::default();
+    merged.parent_links = Vec::new();
     for node in templates.iter().chain([texture]) {
         points.add_node(node.anchors.as_ref(), node.set_all_points);
+        merged.parent_links.push(node.parent_link());
     }
     merged.set_all_points = points.fills_parent.then_some(true);
     merged.anchors = points.anchors;

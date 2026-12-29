@@ -13,7 +13,7 @@ use super::helpers::resolve_region_name;
 use super::xml_fontstring::{build_fontstring_lua, resolve_fontstring_text};
 use super::xml_lua_args::XmlLuaArgs;
 use super::xml_texture::{apply_texture_animations_xml, build_texture_lua};
-use super::xml_vector_graphics::build_vector_graphics_lua;
+use super::xml_vector_graphics::{build_vector_graphics_lua, parent_link};
 
 pub(super) struct LayerLoadContext<'a, 'env> {
     env: &'a LoaderEnv<'env>,
@@ -30,8 +30,7 @@ struct CollectedTexture<'a> {
 }
 
 struct LayerChild {
-    parent_key: Option<String>,
-    parent_array: Option<String>,
+    parent_links: Vec<xml::ParentLink>,
     animations: Option<xml::AnimationsXml>,
 }
 
@@ -45,15 +44,16 @@ struct LayerBatch {
 impl LayerChild {
     fn texture(resolved: xml::TextureXml) -> Self {
         Self {
-            parent_key: resolved.parent_key,
-            parent_array: resolved.parent_array,
+            parent_links: resolved.parent_links,
             animations: resolved.animations,
         }
     }
     fn fontstring(fs: &xml::FontStringXml) -> Self {
         Self {
-            parent_key: fs.parent_key.clone(),
-            parent_array: fs.parent_array.clone(),
+            parent_links: vec![xml::ParentLink {
+                key: fs.parent_key.clone(),
+                array: fs.parent_array.clone(),
+            }],
             animations: None,
         }
     }
@@ -216,8 +216,7 @@ fn append_vector_graphics(
         &mut batch.args,
     );
     let child = LayerChild {
-        parent_key: graphics.parent_key.clone(),
-        parent_array: graphics.parent_array.clone(),
+        parent_links: vec![parent_link(graphics)],
         animations: None,
     };
     batch.add(&code, "vg", child);
@@ -267,11 +266,13 @@ fn attach_region(
     child_id: u64,
     child: &LayerChild,
 ) -> Result<(), LoadError> {
-    if let Some(key) = child.parent_key.as_deref() {
-        attach_parent_key(state, parent_id, key, child_id)?;
-    }
-    if let Some(key) = child.parent_array.as_deref() {
-        append_parent_array_entry(state, parent_id, key, child_id)?;
+    for link in &child.parent_links {
+        if let Some(key) = link.key.as_deref() {
+            attach_parent_key(state, parent_id, key, child_id)?;
+        }
+        if let Some(key) = link.array.as_deref() {
+            append_parent_array_entry(state, parent_id, key, child_id)?;
+        }
     }
     Ok(())
 }
@@ -455,9 +456,7 @@ fn attach_regions(
 ) -> Result<(), LoadError> {
     env.with_state(|state| {
         for (child, &id) in children.iter().zip(ids) {
-            if child.parent_key.is_some() || child.parent_array.is_some() {
-                attach_region(state, parent, id, child)?;
-            }
+            attach_region(state, parent, id, child)?;
         }
         Ok(())
     })

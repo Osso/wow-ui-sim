@@ -5,7 +5,7 @@ use super::xml_layer_batch::LayerLoadContext;
 use super::xml_lua_args::XmlLuaArgs;
 use super::xml_texture::emit_rgba_color_code;
 use crate::client_profile::{ACTIVE, ClientProfile};
-use crate::xml::{TextureXml, VectorGraphicsXml, resolve_texture_inheritance};
+use crate::xml::{ParentLink, TextureXml, VectorGraphicsXml, resolve_texture_inheritance};
 
 pub(super) fn build_vector_graphics_lua(
     graphics: &VectorGraphicsXml,
@@ -26,15 +26,18 @@ pub(super) fn build_vector_graphics_lua(
     let mut code = format!(
         "local parent = {parent}\nlocal vg = {create}(parent, {name}, {layer}, {inherits}, {sub_level})\n"
     );
-    code.push_str(&emit_region_parent_refs(
-        "vg",
-        graphics.parent_key.as_deref(),
-        graphics.parent_array.as_deref(),
-    ));
+    code.push_str(&emit_region_parent_refs("vg", &[parent_link(graphics)]));
     code.push_str(&emit_region_size("vg", graphics.size.as_ref()));
     append_layout(&mut code, &layout, context.name_parent, args);
     append_child_colors(&mut code, graphics);
     code
+}
+
+pub(super) fn parent_link(graphics: &VectorGraphicsXml) -> ParentLink {
+    ParentLink {
+        key: graphics.parent_key.clone(),
+        array: graphics.parent_array.clone(),
+    }
 }
 
 /// The points of the element, else those of its templates, as for a `<Texture>`.

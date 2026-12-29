@@ -108,6 +108,7 @@ fn collect_direct_child_key_repairs(
             if !seen.insert(key.clone())
                 || present == Some(child_id)
                 || present.is_some_and(|&child| is_thumb(widgets, &key, child))
+                || present.is_some_and(|&child| is_later_child(parent, *child_id, child))
             {
                 return None;
             }
@@ -116,6 +117,17 @@ fn collect_direct_child_key_repairs(
         .collect();
     repairs.reverse();
     repairs
+}
+
+/// A region also sets the parentKeys of its templates, so a later child can hold the key of an
+/// earlier one.
+fn is_later_child(parent: &crate::widget::Frame, child_id: u64, other: u64) -> bool {
+    let mut later = parent
+        .children
+        .iter()
+        .rev()
+        .take_while(|&&id| id != child_id);
+    later.any(|&id| id == other)
 }
 
 /// The thumb of a slider keeps its slot from an earlier thumb with the same written key.

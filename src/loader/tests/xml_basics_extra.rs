@@ -1770,10 +1770,10 @@ const TEXTURE_CHAIN_XML: &str = r##"
     <Frame name="TextureChainTemplate" virtual="true">
         <Size x="80" y="30"/>
         <Layers><Layer level="ARTWORK">
+            <Texture parentKey="Renamed" inherits="TextureChainMiddle"/>
             <Texture inherits="TextureChainMiddle">
                 <Animations><AnimationGroup parentKey="Own"><Alpha fromAlpha="0" toAlpha="1" duration="1"/></AnimationGroup></Animations>
             </Texture>
-            <Texture parentKey="Renamed" inherits="TextureChainMiddle"/>
             <Texture parentKey="Loop" inherits="TextureChainLoopA"/>
         </Layer></Layers>
     </Frame>
@@ -1803,6 +1803,52 @@ fn layer_texture_gets_the_content_of_all_template_levels() {
         return loaded == made and loaded or loaded .. " | " .. made
         "#,
         "1 LEFT 4 40 20 0.5 ADD mixed kept loaded table table table nil 2 0.5",
+    );
+}
+
+/// Clean-room answers 475 Q2 and 477 Q3b: each level sets its own parentKey and then its own
+/// parentArray, and a later region takes a key from an earlier one.
+#[test]
+fn layer_region_sets_the_parent_links_of_all_template_levels() {
+    let t = load_test_xml(
+        "region-parent-links",
+        r##"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Texture name="LinkBase" virtual="true" parentKey="Base" parentArray="Bases"/>
+            <Texture name="LinkMiddle" virtual="true" inherits="LinkBase" parentKey="Middle"/>
+            <Frame name="LinkTemplate" virtual="true">
+                <Layers><Layer level="ARTWORK">
+                    <Texture inherits="LinkMiddle" parentKey="First" parentArray="Owns"/>
+                    <MaskTexture inherits="LinkMiddle" parentKey="Mask"/>
+                    <Line inherits="LinkMiddle" parentKey="Line"/>
+                </Layer></Layers>
+            </Frame>
+            <Frame name="LinkHost" parent="UIParent" inherits="LinkTemplate"/>
+            <Button name="LinkButton" parent="UIParent">
+                <NormalTexture inherits="LinkMiddle" parentKey="Own"/>
+            </Button>
+        </Ui>
+        "##,
+    );
+    t.assert_lua_str(
+        r#"
+        local function describe(host)
+            local bases = host.Bases
+            return table.concat({
+                #bases, tostring(bases[1] == host.First), tostring(bases[2] == host.Mask),
+                tostring(bases[3] == host.Line), tostring(host.Base == host.Line),
+                tostring(host.Middle == host.Line), tostring(host.First ~= host.Line),
+                #host.Owns, tostring(host.Owns[1] == host.First),
+            }, " ")
+        end
+        local loaded = describe(LinkHost)
+        local made = describe(CreateFrame("Frame", nil, UIParent, "LinkTemplate"))
+        local normal = LinkButton:GetNormalTexture()
+        local slot = LinkButton.Base == normal and LinkButton.Middle == normal
+            and LinkButton.Own == normal
+        return (loaded == made and loaded or loaded .. " | " .. made) .. " " .. tostring(slot)
+        "#,
+        "3 true true true true true true 1 true true",
     );
 }
 

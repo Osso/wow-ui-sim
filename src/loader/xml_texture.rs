@@ -277,11 +277,7 @@ fn generate_texture_visual_code(texture: &crate::xml::TextureXml, is_line: bool)
     code.push_str(&emit_color_code(texture));
     code.push_str(&emit_gradient_code(texture));
     code.push_str(&emit_tiling_flags_code(texture, is_line));
-    code.push_str(&emit_region_parent_refs(
-        "tex",
-        texture.parent_key.as_deref(),
-        texture.parent_array.as_deref(),
-    ));
+    code.push_str(&emit_region_parent_refs("tex", &texture.parent_links));
     code
 }
 
@@ -541,21 +537,21 @@ fn line_end_code(
     )
 }
 
-/// Own parentKey is published immediately before these anchors are emitted.
-/// Only that direct self-key becomes parent-relative; sibling/missing keys stay unchanged.
+/// The parentKeys of the region are published immediately before these anchors are emitted.
+/// Only such a direct self-key becomes parent-relative; sibling/missing keys stay unchanged.
 fn normalize_published_texture_self_key<'a>(
     texture: &crate::xml::TextureXml,
     anchors: &'a crate::xml::AnchorsXml,
 ) -> Cow<'a, crate::xml::AnchorsXml> {
-    let Some(parent_key) = texture.parent_key.as_deref() else {
-        return Cow::Borrowed(anchors);
+    let is_self_key = |anchor: &crate::xml::AnchorXml| {
+        let relative_key = anchor.relative_key.as_deref();
+        relative_key
+            .and_then(|key| key.strip_prefix("$parent."))
+            .is_some_and(|own| {
+                let mut links = texture.parent_links.iter();
+                !own.contains('.') && links.any(|link| link.key.as_deref() == Some(own))
+            })
     };
-    if parent_key.contains('.') {
-        return Cow::Borrowed(anchors);
-    }
-    let self_key = format!("$parent.{parent_key}");
-    let is_self_key =
-        |anchor: &crate::xml::AnchorXml| anchor.relative_key.as_deref() == Some(self_key.as_str());
     if !anchors.anchors.iter().any(is_self_key) {
         return Cow::Borrowed(anchors);
     }
