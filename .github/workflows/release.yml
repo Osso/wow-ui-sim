@@ -52,12 +52,12 @@ jobs:
             bin-dir: target/x86_64-pc-windows-msvc/release
             features: sound,gui,client-wowforever
           - name: macos-aarch64
-            os: macos-latest
+            os: macos-15
             platform: macos
             bin-dir: target/aarch64-apple-darwin/release
             features: sound,gui,client-retail
           - name: forever-macos-aarch64
-            os: macos-latest
+            os: macos-15
             platform: macos
             bin-dir: target/aarch64-apple-darwin/release
             features: sound,gui,client-wowforever
