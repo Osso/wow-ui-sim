@@ -613,6 +613,17 @@ fn the_right_column_of_a_tooltip_shows_the_text_and_color_of_its_font_string() {
     assert!(!short.is_empty() && short.len() < long.len());
 }
 
+/// The Wrath padding is empty space beside the rows.
+#[cfg(feature = "client-wrath")]
+#[test]
+fn the_right_column_of_a_tooltip_stays_at_its_place_with_padding() {
+    let tip = RowFixture::new(r#"AddDoubleLine("HH", "HH", 1, 0, 0, 0, 0, 1)"#);
+    let [_, _, blue] = tip.columns_after("");
+    assert!(!blue.is_empty());
+    let [_, _, padded] = tip.columns_after("RowTip:SetPadding(40) RowTip:Show()");
+    assert_eq!(padded, blue);
+}
+
 #[test]
 fn a_tooltip_row_that_lua_hides_has_no_letters() {
     let tip = RowFixture::new(r#"AddDoubleLine("HH", "HH", 1, 0, 0, 0, 0, 1)"#);

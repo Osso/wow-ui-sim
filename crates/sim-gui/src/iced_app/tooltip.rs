@@ -27,6 +27,8 @@ pub struct TooltipRenderData {
     pub line_spacing: f32,
     pub left_text_offsets: Vec<Option<[f32; 2]>>,
     pub right_text_offsets: Vec<Option<f32>>,
+    /// Frame width beside the rows. The other clients place their rows with the offsets.
+    pub wrath_padding: f32,
 }
 
 /// A single line ready for rendering.
@@ -118,6 +120,11 @@ pub fn collect_tooltip_data(state: &SimState) -> HashMap<u64, TooltipRenderData>
                 right_text_offsets: (0..td.lines.len())
                     .map(|index| right_text_anchor_offset(state, td, index))
                     .collect(),
+                wrath_padding: if rows_have_geometry() {
+                    0.0
+                } else {
+                    td.padding[0]
+                },
             },
         );
     }
@@ -338,7 +345,7 @@ fn emit_tooltip_lines(
 ) {
     let insets = scaled_tooltip_text_insets(eff_scale);
     let content_x = bounds.x + insets.left;
-    let content_width = bounds.width - insets.left - insets.right;
+    let content_width = bounds.width - insets.left - insets.right - data.wrath_padding * eff_scale;
     let mut y = bounds.y + insets.top;
     let mut left_bottom = Some(bounds.y);
 
