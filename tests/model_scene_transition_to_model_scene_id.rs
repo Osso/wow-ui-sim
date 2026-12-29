@@ -56,6 +56,7 @@ fn transition_gives_the_scene_an_orbit_camera_that_looks_at_its_target() {
         r#"
         local scene = NewScene()
         scene:SetSize(400, 200)
+        scene:SetPoint("CENTER")
         scene:TransitionToModelSceneID(SCENE_ID, CAMERA_TRANSITION_TYPE_IMMEDIATE, CAMERA_MODIFICATION_TYPE_DISCARD, true)
         local camera = scene:GetActiveCamera()
         assert(camera:GetCameraType() == "OrbitCamera" and scene:GetCameraByTag("primary") == camera)
@@ -68,11 +69,13 @@ fn transition_gives_the_scene_an_orbit_camera_that_looks_at_its_target() {
         near(z, ROW.z, "z")
 
         local left, bottom, depth = scene:Transform3DPointTo2D(0, 0, ROW.z)
-        near(left, 200, "left")
-        near(bottom, 100, "bottom")
-        assert(depth > 0)
+        local scale = scene:GetEffectiveScale()
+        near(left, 200 * scale, "left")
+        near(bottom, 100 * scale, "bottom")
+        near(depth, (100 - ROW.zoom) / 99.8, "depth")
         assert(select(2, scene:Transform3DPointTo2D(0, 0, ROW.z + 1)) > bottom, "up is up")
-        assert(scene:Project3DPointTo2D(2 * x, 2 * y, ROW.z) == nil, "behind the camera")
+        local _, _, behind = scene:Project3DPointTo2D(2 * x, 2 * y, ROW.z)
+        near(behind, (100 + ROW.zoom) / 99.8, "behind the camera")
         scene:GetScript("OnUpdate")(scene, 0.1)
         "#,
     )

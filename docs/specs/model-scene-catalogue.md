@@ -16,12 +16,18 @@ VERIFIED: the Retail rows for scene 309 contain camera 311 and actors 824 (`moun
 
 ## Cameras
 
+VERIFIED in this section means clean-room answer 489 for Retail, Mists and Forever.
+
 `GetModelSceneCameraInfoByID` gives the 15 documented fields of `UIModelSceneCameraInfo` from the row; `target` and `zoomedTargetOffset` are `Vector3DMixin` values. Stock `ModelSceneMixin` and `OrbitCameraMixin` make and move the camera object; the native `ModelScene` keeps only position, axes, clip values, field of view and light.
 
-- `cameraType` is `"OrbitCamera"` for table value 0, the only value in the tables. INFERRED: it is the only name that stock `CameraRegistry` knows. The generator stops at another value.
+- `cameraType` is `"OrbitCamera"` for table value 0, the only value in the tables. VERIFIED. For another value the client gives an empty name and the start values of a camera; the generator stops there.
 - Angles are in radians. VERIFIED from stock code: `Blizzard_CatalogShop_SharedUtil.lua:103` converts them with `math.deg`.
-- `SetCameraOrientationByYawPitchRoll` turns the axes X (forward), Y ("right") and Z (up) by roll, pitch, yaw. INFERRED from `Vector3D_CalculateNormalFromYawPitch` and from the panning in `OrbitCameraMixin`, which needs +Y on the left of the screen.
-- `Project3DPointTo2D` measures the point along these axes from the camera position. The origin is the bottom left of the scene (stock `ModelSceneMixin:AddOrUpdateDropShadow`). A point behind the camera gives nil (INFERRED).
+- `SetCameraOrientationByYawPitchRoll` turns the axes X (forward), Y ("right") and Z (up) by roll, pitch, yaw. VERIFIED, with +Y on the left of the screen.
+- A new scene has its camera at (0, 0, 0), a field of view of 54 degrees, near 0.2 and far 100. VERIFIED. Its axes are X, Y and Z (INFERRED).
+- `Project3DPointTo2D` gives x and y from the bottom left of the scene, with its effective scale included. For a = width / height, the vertical angle is the field of view divided by sqrt(1 + a * a), and the horizontal tangent is a times the vertical one. VERIFIED.
+- The third value is (far - depth) / (far - near), without a clamp, and 0 for equal clip values. VERIFIED.
+- A point behind the camera is reflected through the center, and its third value uses the negative depth. VERIFIED. Depth 0 and a scene without a valid rectangle give nil (CHOSEN).
+- View insets and view translation move and shrink the projected view by a simulator rule (CHOSEN); the native effect is unknown.
 - A change of the camera or of the light direction asks for no new picture, because nothing draws it.
 
 ## Known gaps

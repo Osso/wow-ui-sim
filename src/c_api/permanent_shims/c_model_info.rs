@@ -189,7 +189,8 @@ fn c_model_info_get_model_scene_camera_info_by_id(state: &mut LuaState) -> LuaRe
     Ok(1)
 }
 
-/// The name of table value 0. INFERRED: the only name that stock `CameraRegistry` knows.
+/// The name of table value 0, the only one in the tables (clean-room answer 489: VERIFIED on
+/// Retail, Mists and Forever).
 const CAMERA_TYPE: &str = "OrbitCamera";
 
 fn set_camera_numbers(state: &mut LuaState, info: Val, camera: &Camera) {

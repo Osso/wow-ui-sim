@@ -216,39 +216,66 @@ fn test_model_scene_overlap_flag_persists_state() {
     );
 }
 
+/// Clean-room answer 489. The view is 370 by 130 with its center at (197, 59).
 #[test]
 fn test_model_scene_project_3d_point_uses_camera_projection() {
-    let env = WowLuaEnv::new().unwrap();
-
-    env.exec(
-        r#"
-        local scene = CreateFrame("ModelScene", "TestModelSceneProjection", UIParent)
-        scene:SetSize(400, 200)
-        scene:SetCameraPosition(1.0, 2.0, 3.0)
-        scene:SetCameraFieldOfView(1.0)
-        scene:SetViewInsets(10, 20, 30, 40)
-        scene:SetViewTranslation(12, -6)
-    "#,
-    )
-    .unwrap();
-
-    let center: (f64, f64, f64) = env
-        .eval("return TestModelSceneProjection:Project3DPointTo2D(1.0, 2.0, 13.0)")
+    WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+            local scene = CreateFrame("ModelScene", nil, UIParent)
+            scene:SetSize(400, 200)
+            scene:SetPoint("CENTER")
+            scene:SetCameraPosition(1, 2, 3)
+            scene:SetCameraFieldOfView(1)
+            scene:SetViewInsets(10, 20, 30, 40)
+            scene:SetViewTranslation(12, -6)
+            local OFFSET = 77.7151
+            local function check(name, point, ...)
+                local scale = scene:GetEffectiveScale()
+                local x, y, depth = scene:Project3DPointTo2D(unpack(point))
+                for place, value in ipairs({x / scale, y / scale, depth}) do
+                    local expected = select(place, ...)
+                    assert(math.abs(value - expected) < 0.01, name .. " " .. place .. ": " .. value)
+                end
+            end
+            local function check_all()
+                check("center", {11, 2, 3}, 197, 59, 90 / 99.8)
+                check("left and up", {11, 4, 5}, 197 - OFFSET, 59 + OFFSET, 90 / 99.8)
+                check("behind the camera", {-9, 4, 5}, 197 + OFFSET, 59 - OFFSET, 110 / 99.8)
+                check("after the far plane", {201, 2, 3}, 197, 59, -100 / 99.8)
+            end
+            check_all()
+            scene:SetScale(0.5)
+            check_all()
+            assert(scene:Project3DPointTo2D(1, 4, 5) == nil, "depth 0")
+            scene:SetCameraFarClip(scene:GetCameraNearClip())
+            check("equal clip planes", {11, 2, 3}, 197, 59, 0)
+            scene:ClearAllPoints()
+            assert(scene:Project3DPointTo2D(11, 2, 3) == nil, "no rectangle")
+            "#,
+        )
         .unwrap();
-    let offset: (f64, f64, f64) = env
-        .eval("return TestModelSceneProjection:Project3DPointTo2D(3.0, 4.0, 13.0)")
-        .unwrap();
-    let behind: rilua::Val = env
-        .eval("return TestModelSceneProjection:Project3DPointTo2D(1.0, 2.0, 2.0)")
-        .unwrap();
+}
 
-    assert!((center.0 - 197.0).abs() < 0.001);
-    assert!((center.1 - 59.0).abs() < 0.001);
-    assert!((center.2 - 0.9009009).abs() < 0.001);
-    assert!((offset.0 - 173.203660).abs() < 0.001);
-    assert!((offset.1 - 82.796340).abs() < 0.001);
-    assert!((offset.2 - 0.9009009).abs() < 0.001);
-    assert!(matches!(behind, rilua::Val::Nil));
+#[test]
+fn a_new_model_scene_has_the_native_camera_values() {
+    WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+            local scene = CreateFrame("ModelScene")
+            local x, y, z = scene:GetCameraPosition()
+            assert(x == 0 and y == 0 and z == 0, "position")
+            assert(math.abs(scene:GetCameraFieldOfView() - 0.94247788) < 1e-6, "field of view")
+            assert(math.abs(scene:GetCameraNearClip() - 0.2) < 1e-6, "near")
+            assert(scene:GetCameraFarClip() == 100, "far")
+            assert(scene:GetCameraForward() == 1, "forward")
+            assert(select(2, scene:GetCameraRight()) == 1, "right")
+            assert(select(3, scene:GetCameraUp()) == 1, "up")
+            "#,
+        )
+        .unwrap();
 }
 
 /// Forward, "right" (+Y) and up after stock `OrbitCameraMixin` gives angles in radians.

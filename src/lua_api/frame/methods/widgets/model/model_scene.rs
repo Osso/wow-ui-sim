@@ -1,5 +1,6 @@
 use super::super::shared::{opt_bool, val_to_f64};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, frame_id_from_stack};
+use crate::lua_api::rect_geometry::resolve_queryable_rect;
 use crate::lua_bridge::{IntoStack, stack_val};
 use crate::widget::ModelSceneCameraState;
 use rilua::vm::state::LuaState;
@@ -12,6 +13,17 @@ type Vector = (f32, f32, f32);
 fn vector_from_stack(state: &LuaState, first: i32) -> Vector {
     let value = |index| val_to_f64(stack_val(state, index)) as f32;
     (value(first), value(first + 1), value(first + 2))
+}
+
+/// The camera of the scene at stack place 1.
+fn scene_camera(state: &LuaState) -> LuaResult<ModelSceneCameraState> {
+    let id = frame_id_from_stack(state, 1)?;
+    let sim = borrow_state(state)?;
+    let camera = sim
+        .widgets
+        .get(id)
+        .map(|frame| frame.model_state().model_scene_state.camera);
+    Ok(camera.unwrap_or_default())
 }
 
 pub(super) fn scene_set_allow_overlapped_models(state: &mut LuaState) -> LuaResult<u32> {
@@ -48,12 +60,7 @@ pub(super) fn scene_set_camera_position(state: &mut LuaState) -> LuaResult<u32> 
 }
 
 pub(super) fn scene_get_camera_position(state: &mut LuaState) -> LuaResult<u32> {
-    let id = frame_id_from_stack(state, 1)?;
-    let pos = borrow_state(state)?
-        .widgets
-        .get(id)
-        .map(|frame| frame.model_state().model_scene_state.camera.position)
-        .unwrap_or((0.0, 0.0, 0.0));
+    let pos = scene_camera(state)?.position;
     (pos.0 as f64, pos.1 as f64, pos.2 as f64).into_stack(state)
 }
 
@@ -71,9 +78,8 @@ pub(super) fn scene_set_camera_orientation_by_yaw_pitch_roll(
 
 /// Forward, right and up of a camera (angles in radians).
 ///
-/// INFERRED: roll, then pitch, then yaw turn the axes X, Y and Z. Forward is then stock
-/// `Vector3D_CalculateNormalFromYawPitch`. "Right" is +Y, which is on the left of the screen: stock
-/// `OrbitCameraMixin` adds it times the mouse movement to the target, and the model follows the mouse.
+/// Roll, then pitch, then yaw turn the axes X, Y and Z. "Right" is +Y, which is on the left of the
+/// screen (clean-room answer 489: VERIFIED on Retail, Mists and Forever).
 fn camera_axes((yaw, pitch, roll): Vector) -> [Vector; 3] {
     let (yaw_sin, yaw_cos) = yaw.sin_cos();
     let (pitch_sin, pitch_cos) = pitch.sin_cos();
@@ -104,32 +110,17 @@ fn set_camera_axes(state: &mut LuaState, [forward, right, up]: [Vector; 3]) -> L
 }
 
 pub(super) fn scene_get_camera_forward(state: &mut LuaState) -> LuaResult<u32> {
-    let id = frame_id_from_stack(state, 1)?;
-    let value = borrow_state(state)?
-        .widgets
-        .get(id)
-        .map(|frame| frame.model_state().model_scene_state.camera.forward)
-        .unwrap_or((0.0, 0.0, 1.0));
+    let value = scene_camera(state)?.forward;
     (value.0 as f64, value.1 as f64, value.2 as f64).into_stack(state)
 }
 
 pub(super) fn scene_get_camera_right(state: &mut LuaState) -> LuaResult<u32> {
-    let id = frame_id_from_stack(state, 1)?;
-    let value = borrow_state(state)?
-        .widgets
-        .get(id)
-        .map(|frame| frame.model_state().model_scene_state.camera.right)
-        .unwrap_or((1.0, 0.0, 0.0));
+    let value = scene_camera(state)?.right;
     (value.0 as f64, value.1 as f64, value.2 as f64).into_stack(state)
 }
 
 pub(super) fn scene_get_camera_up(state: &mut LuaState) -> LuaResult<u32> {
-    let id = frame_id_from_stack(state, 1)?;
-    let value = borrow_state(state)?
-        .widgets
-        .get(id)
-        .map(|frame| frame.model_state().model_scene_state.camera.up)
-        .unwrap_or((0.0, 1.0, 0.0));
+    let value = scene_camera(state)?.up;
     (value.0 as f64, value.1 as f64, value.2 as f64).into_stack(state)
 }
 
@@ -148,12 +139,7 @@ pub(super) fn scene_set_camera_field_of_view(state: &mut LuaState) -> LuaResult<
 }
 
 pub(super) fn scene_get_camera_field_of_view(state: &mut LuaState) -> LuaResult<u32> {
-    let id = frame_id_from_stack(state, 1)?;
-    let value = borrow_state(state)?
-        .widgets
-        .get(id)
-        .map(|frame| frame.model_state().model_scene_state.camera.field_of_view as f64)
-        .unwrap_or(0.785);
+    let value = f64::from(scene_camera(state)?.field_of_view);
     value.into_stack(state)
 }
 
@@ -168,12 +154,7 @@ pub(super) fn scene_set_camera_near_clip(state: &mut LuaState) -> LuaResult<u32>
 }
 
 pub(super) fn scene_get_camera_near_clip(state: &mut LuaState) -> LuaResult<u32> {
-    let id = frame_id_from_stack(state, 1)?;
-    let value = borrow_state(state)?
-        .widgets
-        .get(id)
-        .map(|frame| frame.model_state().model_scene_state.camera.near_clip as f64)
-        .unwrap_or(1.0);
+    let value = f64::from(scene_camera(state)?.near_clip);
     value.into_stack(state)
 }
 
@@ -188,12 +169,7 @@ pub(super) fn scene_set_camera_far_clip(state: &mut LuaState) -> LuaResult<u32> 
 }
 
 pub(super) fn scene_get_camera_far_clip(state: &mut LuaState) -> LuaResult<u32> {
-    let id = frame_id_from_stack(state, 1)?;
-    let value = borrow_state(state)?
-        .widgets
-        .get(id)
-        .map(|frame| frame.model_state().model_scene_state.camera.far_clip as f64)
-        .unwrap_or(100.0);
+    let value = f64::from(scene_camera(state)?.far_clip);
     value.into_stack(state)
 }
 
@@ -440,60 +416,69 @@ pub(super) fn scene_project_3d_point_to_2d(state: &mut LuaState) -> LuaResult<u3
     }
 }
 
+/// Lengths include the effective scale of the frame.
 #[derive(Clone, Copy)]
 struct SceneProjectionState {
-    width: f32,
-    height: f32,
-    view_insets: (f32, f32, f32, f32),
-    view_translation: (f32, f32),
+    /// Center of the view from the bottom left of the frame.
+    center: (f32, f32),
+    /// Width and height of the view.
+    size: (f32, f32),
     camera: ModelSceneCameraState,
 }
 
+/// `None` without a valid rectangle.
 fn read_scene_projection_state(
     state: &mut LuaState,
     id: u64,
 ) -> LuaResult<Option<SceneProjectionState>> {
+    let Some((rect, scale, _)) = resolve_queryable_rect(state, id)? else {
+        return Ok(None);
+    };
     let sim = borrow_state(state)?;
-    Ok(sim.widgets.get(id).map(|frame| SceneProjectionState {
-        width: frame.width,
-        height: frame.height,
-        view_insets: frame.model_state().model_scene_state.view_insets,
-        view_translation: frame.model_state().model_scene_state.view_translation,
-        camera: frame.model_state().model_scene_state.camera,
+    Ok(sim.widgets.get(id).map(|frame| {
+        let scene = &frame.model_state().model_scene_state;
+        // CHOSEN: the answers say nothing about the insets and the translation of the view.
+        let (left, right, top, bottom) = scene.view_insets;
+        let width = (rect.width - (left + right) * scale).max(0.0);
+        let height = (rect.height - (top + bottom) * scale).max(0.0);
+        SceneProjectionState {
+            center: (
+                (left + scene.view_translation.0 / 6.0) * scale + width * 0.5,
+                (top + scene.view_translation.1 * 6.0) * scale + height * 0.5,
+            ),
+            size: (width, height),
+            camera: scene.camera,
+        }
     }))
 }
 
+/// Clean-room answer 489: VERIFIED on Retail, Mists and Forever. A point behind the camera is
+/// reflected through the center. CHOSEN: `None` for a point at depth 0 and for an empty view.
 fn project_scene_point(point: Vector, scene: SceneProjectionState) -> Option<(f64, f64, f64)> {
-    let camera = scene.camera;
+    let (camera, (width, height)) = (scene.camera, scene.size);
     let depth = distance_along(camera.forward, point, camera.position);
-    if depth <= 0.0 {
+    if depth == 0.0 || width <= 0.0 || height <= 0.0 {
         return None;
     }
-
-    let (viewport_width, viewport_height) = projection_viewport_size(scene);
-    let focal = (viewport_height * 0.5) / (camera.field_of_view * 0.5).tan();
+    let vertical_angle = camera.field_of_view / 1.0_f32.hypot(width / height);
+    // The horizontal tangent is the vertical one times width / height: one factor for both axes.
+    let focal = height * 0.5 / (vertical_angle * 0.5).tan();
     // The "right" axis is on the left of the screen, see `camera_axes`.
     let right = -distance_along(camera.right, point, camera.position);
     let up = distance_along(camera.up, point, camera.position);
-    let x = scene.view_insets.0
-        + viewport_width * 0.5
-        + scene.view_translation.0 / 6.0
-        + right * focal / depth;
-    let y = scene.view_insets.2
-        + viewport_height * 0.5
-        + scene.view_translation.1 * 6.0
-        + up * focal / depth;
-    let depth_value = 1.0 - (camera.near_clip / depth.max(camera.near_clip));
-
-    Some((x as f64, y as f64, depth_value as f64))
+    let clip_range = camera.far_clip - camera.near_clip;
+    let depth_value = if clip_range == 0.0 {
+        0.0
+    } else {
+        (camera.far_clip - depth) / clip_range
+    };
+    Some((
+        f64::from(scene.center.0 + right * focal / depth),
+        f64::from(scene.center.1 + up * focal / depth),
+        f64::from(depth_value),
+    ))
 }
 
 fn distance_along(axis: Vector, point: Vector, origin: Vector) -> f32 {
     (point.0 - origin.0) * axis.0 + (point.1 - origin.1) * axis.1 + (point.2 - origin.2) * axis.2
-}
-
-fn projection_viewport_size(scene: SceneProjectionState) -> (f32, f32) {
-    let viewport_width = (scene.width - scene.view_insets.0 - scene.view_insets.1).max(0.0);
-    let viewport_height = (scene.height - scene.view_insets.2 - scene.view_insets.3).max(0.0);
-    (viewport_width, viewport_height)
 }
