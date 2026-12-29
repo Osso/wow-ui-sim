@@ -30,9 +30,7 @@ C_ChallengeMode.GetGuildLeaders # not-yet
 C_CharacterServices.ArePaidCharacterTransfersBetweenBnetAccountsEnabled # not-yet
 C_CharacterServices.AssignFCMDistribution # not-yet
 C_CharacterServices.AssignNameChangeDistribution # not-yet
-C_CharacterServices.AssignPCTDistribution # not-yet: temporary Lua workaround
 C_CharacterServices.AssignRaceOrFactionChangeDistribution # not-yet
-C_CharacterServices.AssignUpgradeDistribution # not-yet: temporary Lua workaround
 C_CharacterServices.CapitalizeCharName # not-yet
 C_CharacterServices.HasRequiredBoostForUnrevoke # not-yet
 C_Club.SetCommunityID # not-yet

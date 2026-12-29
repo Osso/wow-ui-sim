@@ -470,8 +470,9 @@ fn a_replicate_request_waits_for_the_throttle() {
 #[test]
 fn a_mount_lists_its_displays() {
     let env = WowLuaEnv::new().expect("create environment");
+    run(&env, "C_MountJournal.SetDefaultFilters()");
     let mount_id: u32 = env
-        .eval("C_MountJournal.SetDefaultFilters() return C_MountJournal.GetDisplayedMountID(1)")
+        .eval("return C_MountJournal.GetDisplayedMountID(1)")
         .expect("first mount");
     let rows = [14339, 0, 14338].map(|display_id| MountDisplayRow {
         display_id,
