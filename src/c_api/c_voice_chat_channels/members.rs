@@ -30,6 +30,8 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         "GetLocalPlayerActiveChannelMemberInfo",
         local_active_info,
     )?;
+    #[cfg(modern_retail_api)]
+    table_set_rust_fn_static(state, namespace, "SetPortraitTexture", set_portrait)?;
     table_set_rust_fn_static(state, namespace, "GetLocalPlayerMemberID", local_id)?;
     table_set_rust_fn_static(state, namespace, "IsMemberLocalPlayer", is_local)?;
     table_set_rust_fn_static(state, namespace, "IsMemberSilenced", is_silenced)?;
@@ -40,8 +42,16 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn member(state: &LuaState) -> LuaResult<Option<VoiceMember>> {
-    let id = u32::from_stack(state, 1)?;
-    let channel = u32::from_stack(state, 2)?;
+    find_member(state, 1, 2)
+}
+
+fn find_member(
+    state: &LuaState,
+    member_index: i32,
+    channel_index: i32,
+) -> LuaResult<Option<VoiceMember>> {
+    let id = u32::from_stack(state, member_index)?;
+    let channel = u32::from_stack(state, channel_index)?;
     let sim = borrow_state(state)?;
     Ok(sim
         .voice_channels
@@ -49,6 +59,23 @@ fn member(state: &LuaState) -> LuaResult<Option<VoiceMember>> {
         .find(|row| row.channel_id == channel)
         .and_then(|row| row.members.iter().find(|member| member.member_id == id))
         .cloned())
+}
+
+/// `SetPortraitTexture(textureObject, memberID, channelID)`.
+/// VERIFIED (clean-room answer 508): an unknown member leaves the texture as it is.
+/// INFERRED: a member without a unit gets the unknown portrait.
+#[cfg(modern_retail_api)]
+fn set_portrait(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_api::globals::real::portraits::{apply_portrait_file, apply_unit_portrait};
+    use crate::lua_api::globals::utility_system_spell::guid_unit_token;
+    let texture = crate::lua_bridge::stack_val(state, 1);
+    let Some(member) = find_member(state, 2, 3)? else {
+        return Ok(0);
+    };
+    match guid_unit_token(state, &member.guid) {
+        Some(unit) => apply_unit_portrait(state, texture, &unit),
+        None => apply_portrait_file(state, texture, None),
+    }
 }
 
 fn lookup_id(

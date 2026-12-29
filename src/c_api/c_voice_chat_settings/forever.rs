@@ -24,6 +24,7 @@ pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
         ("SetPushToTalkBinding", set_binding),
         ("DeactivateChannel", deactivate),
         ("LeaveChannel", leave),
+        ("CreateChannel", create_channel),
         ("GetPTTButtonPressedState", push_to_talk_pressed),
         ("IsSpeakForMeAllowed", is_speak_for_me_allowed),
         ("RequestJoinChannelByChannelType", join_by_type),
@@ -287,6 +288,34 @@ fn join_community_stream(state: &mut LuaState) -> LuaResult<u32> {
         .pending_channel_joins
         .insert((COMMUNITIES, Some(club), Some(stream)));
     Ok(0)
+}
+
+/// VERIFIED (clean-room answer 508): without a voice login the call sends
+/// `VOICE_CHAT_ERROR(0, 18)`, forgets the pending joins and returns 18. Forever also ends the
+/// capture. INFERRED: with a login the request waits for the voice server.
+fn create_channel(state: &mut LuaState) -> LuaResult<u32> {
+    let _name = String::from_stack(state, 1)?;
+    let logged_in = borrow_state(state)?.voice_chat.logged_in;
+    let status = if logged_in {
+        OPERATION_PENDING
+    } else {
+        refuse_channel(state)?;
+        DISABLED
+    };
+    state.push(Val::Num(status));
+    Ok(1)
+}
+
+fn refuse_channel(state: &mut LuaState) -> LuaResult<()> {
+    let error = [Val::Num(0.0), Val::Num(DISABLED)];
+    dispatch_event_now(state, "VOICE_CHAT_ERROR", &error)?;
+    borrow_state_mut(state)?
+        .voice_chat
+        .pending_channel_joins
+        .clear();
+    #[cfg(feature = "client-wowforever")]
+    end_capture(state)?;
+    Ok(())
 }
 
 // VoiceChatDocumentation.lua:1447-1465 (Forever VoiceChatStatusCode enum).

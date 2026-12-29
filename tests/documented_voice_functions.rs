@@ -114,12 +114,12 @@ fn supplied_push_to_talk_and_speak_for_me_send_their_events() {
     env.exec(
         r#"
         assert(C_VoiceChat.GetPTTButtonPressedState() == nil)
-        assert(C_VoiceChat.IsSpeakForMeAllowed() == false)
-        A_Admin.SetPushToTalkPressed(true)
-        A_Admin.SetSpeakForMeAllowed(true)
-        A_Admin.SetSpeakForMeAllowed(true)
-        assert(C_VoiceChat.GetPTTButtonPressedState() == true)
         assert(C_VoiceChat.IsSpeakForMeAllowed() == true)
+        A_Admin.SetPushToTalkPressed(true)
+        A_Admin.SetSpeakForMeAllowed(false)
+        A_Admin.SetSpeakForMeAllowed(false)
+        assert(C_VoiceChat.GetPTTButtonPressedState() == true)
+        assert(C_VoiceChat.IsSpeakForMeAllowed() == false)
     "#,
     )
     .expect("supplied voice input");
@@ -127,6 +127,41 @@ fn supplied_push_to_talk_and_speak_for_me_send_their_events() {
         seen(&env),
         "VOICE_CHAT_PTT_BUTTON_PRESSED_STATE_CHANGED true, VOICE_CHAT_SPEAK_FOR_ME_FEATURE_STATUS_UPDATED"
     );
+}
+
+#[test]
+fn a_channel_needs_a_voice_login() {
+    let env = env_that_records("'VOICE_CHAT_ERROR'");
+    env.exec(
+        r#"
+        A_Admin.SetVoiceChatLoggedIn(false)
+        assert(C_VoiceChat.CreateChannel("Raid") == 18)
+        A_Admin.SetVoiceChatLoggedIn(true)
+        assert(C_VoiceChat.CreateChannel("Raid") == 1)
+    "#,
+    )
+    .expect("create a channel");
+    assert_eq!(seen(&env), "0 18");
+}
+
+#[test]
+fn a_member_portrait_is_the_portrait_of_the_unit() {
+    let env = WowLuaEnv::new().expect("create environment");
+    supply_active_channel(&env);
+    let guid: String = env.eval("return UnitGUID('player')").expect("player GUID");
+    env.state().borrow_mut().voice_channels[0].members[0].guid = guid;
+    env.exec(
+        r#"
+        local texture = UIParent:CreateTexture()
+        C_VoiceChat.SetPortraitTexture(texture, 99, 7)
+        assert(texture:GetTexture() == nil)
+        C_VoiceChat.SetPortraitTexture(texture, 3, 7)
+        local unit = UIParent:CreateTexture()
+        SetPortraitTexture(unit, "player")
+        assert(texture:GetTexture() ~= nil and texture:GetTexture() == unit:GetTexture())
+    "#,
+    )
+    .expect("member portrait");
 }
 
 /// Channel 7 of type 2 with the player as member 3.
