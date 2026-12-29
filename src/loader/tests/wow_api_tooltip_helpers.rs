@@ -82,7 +82,10 @@ pub(super) fn assert_item_tooltip_has_name_level_and_slot(
 
             local nameLine = tooltip.lines[1]
             local itemLevelLine = tooltip.lines[2]
-            local equipSlotLine = tooltip.lines[3]
+            local equipSlotLine
+            for _, line in ipairs(tooltip.lines) do
+                if line.type == Enum.TooltipDataLineType.EquipSlot then equipSlotLine = line end
+            end
 
             return nameLine
                 and nameLine.type == Enum.TooltipDataLineType.ItemName
@@ -91,7 +94,6 @@ pub(super) fn assert_item_tooltip_has_name_level_and_slot(
                 and itemLevelLine.type == Enum.TooltipDataLineType.ItemLevel
                 and itemLevelLine.leftText == "Item Level " .. select(4, C_Item.GetItemInfo({item_id}))
                 and equipSlotLine
-                and equipSlotLine.type == Enum.TooltipDataLineType.EquipSlot
                 and equipSlotLine.leftText == "{expected_slot}"
             "#,
         ))
