@@ -114,14 +114,14 @@ fn the_description_has_the_amounts_and_the_digit_groups_of_the_spell_text() {
     );
 }
 
-/// The level of Mind Soothe and the weapon damage of Rend have no value in the simulator.
+/// The weapon damage of Rend has no value in the simulator; the level of Mind Soothe has one.
 #[test]
-fn a_spell_without_a_spell_text_has_a_description_with_question_marks() {
+fn a_description_has_the_value_of_the_spell_or_a_question_mark() {
     let env = open_trainer(0);
     let (class, name, part) = if cfg!(feature = "client-wrath") {
         (1, "Rend", "plus an additional ? (based on weapon damage)")
     } else {
-        (5, "Mind Soothe", "targets level ? or lower.")
+        (5, "Mind Soothe", "targets level 55 or lower.")
     };
     env.exec(&format!(
         r#"
