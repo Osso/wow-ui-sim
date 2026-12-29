@@ -34,6 +34,19 @@ fn segment_rgb(
     own.unwrap_or(line.left_color)
 }
 
+/// A spell with numbers and without a color code in the text of the client, and a part of its text.
+/// On Mists the text of Shield of the Righteous has a white title of the client.
+#[cfg(not(any(
+    feature = "client-era",
+    feature = "client-anniversary",
+    feature = "client-wowforever"
+)))]
+const UNCOLORED_SPELL: (u32, &str) = if cfg!(feature = "client-mists") {
+    (85256, "deal 275% weapon damage plus")
+} else {
+    (53600, SHIELD_TEXT)
+};
+
 /// Shield of the Righteous (53600) came with Wrath of the Lich King.
 #[cfg(not(any(
     feature = "client-era",
@@ -90,7 +103,9 @@ fn test_set_spell_by_id_get_left_line_uses_tooltip_line_color() {
 fn test_set_spell_by_id_get_left_line_does_not_invent_value_color_segments() {
     let env = env_with_owned_tooltip();
 
-    env.exec("GameTooltip:SetSpellByID(53600)").unwrap();
+    let (spell, text) = UNCOLORED_SPELL;
+    env.exec(&format!("GameTooltip:SetSpellByID({spell})"))
+        .unwrap();
 
     let line_index = {
         let state = env.state().borrow();
@@ -99,8 +114,8 @@ fn test_set_spell_by_id_get_left_line_does_not_invent_value_color_segments() {
         let line_index = td
             .lines
             .iter()
-            .position(|line| line.left_text.contains(SHIELD_TEXT))
-            .expect("Shield of the Righteous tooltip should include its description");
+            .position(|line| line.left_text.contains(text))
+            .expect("the spell tooltip should include its description");
         line_index + 1
     };
     env.exec(&format!("GameTooltip:GetLeftLine({line_index})"))
@@ -126,9 +141,11 @@ fn test_add_line_does_not_invent_processing_info_value_color_segments() {
     let env = WowLuaEnv::new().unwrap();
     crate::common::load_color_globals(&env);
 
+    let (spell, text) = UNCOLORED_SPELL;
+    env.exec(&format!("A_Admin.SetActionSlot(5, {spell})"))
+        .unwrap();
     env.exec(
         r#"
-        A_Admin.SetActionSlot(5, 53600)
         local info = { tooltipData = C_TooltipInfo.GetAction(5) }
         GameTooltip.processingInfo = info
         GameTooltip:ClearLines()
@@ -148,8 +165,8 @@ fn test_add_line_does_not_invent_processing_info_value_color_segments() {
     let description_line = td
         .lines
         .iter()
-        .find(|line| line.left_text.contains(SHIELD_TEXT))
-        .expect("action tooltip should include Shield of the Righteous description");
+        .find(|line| line.left_text.contains(text))
+        .expect("action tooltip should include the description of the spell");
     assert!(
         description_line.left_segments.is_empty(),
         "data-handler tooltip should not invent color segments for resolved numeric values"
