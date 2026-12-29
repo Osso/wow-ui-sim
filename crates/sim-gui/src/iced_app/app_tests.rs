@@ -545,6 +545,31 @@ fn unix_cooldown_redraws_only_when_its_second_changes() {
     );
 }
 
+/// The Wrath widget has no bling.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn a_running_bling_redraws_on_each_tick_and_an_ended_one_does_not() {
+    let app = build_test_app(ScreenKind::Game);
+    let run = |code: &str| app.env.borrow().exec(code).unwrap();
+    run(r#"
+        A_Admin.SetManualClock(100)
+        BlingTickCooldown = CreateFrame("Cooldown", "BlingTickCooldown", UIParent)
+        BlingTickCooldown:SetBlingTexture("Interface\\Cooldown\\star4")
+        BlingTickCooldown:SetCooldown(GetTime(), 10)
+        A_Admin.AdvanceTime(10.01)
+    "#);
+    assert!(redraws_on_cooldown_tick(&app, "BlingTickCooldown"));
+    run("A_Admin.AdvanceTime(0.333)");
+    assert!(redraws_on_cooldown_tick(&app, "BlingTickCooldown"));
+    assert!(redraws_on_cooldown_tick(&app, "BlingTickCooldown"));
+    run("A_Admin.AdvanceTime(1) assert(not BlingTickCooldown:IsShown())");
+    assert!(
+        redraws_on_cooldown_tick(&app, "BlingTickCooldown"),
+        "last picture"
+    );
+    assert!(!redraws_on_cooldown_tick(&app, "BlingTickCooldown"));
+}
+
 #[test]
 fn registry_tracks_cooldown_ids_across_reregistration() {
     use wow_ui_sim::widget::{Frame, WidgetRegistry, WidgetType};

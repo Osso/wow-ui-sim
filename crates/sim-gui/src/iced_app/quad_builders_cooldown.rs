@@ -4,10 +4,10 @@
 #[path = "quad_builders_cooldown/countdown_formatter_tests.rs"]
 mod countdown_formatter_tests;
 
-use iced::Rectangle;
+use iced::{Point, Rectangle, Size};
 
 use wow_ui_sim::render::{BlendMode, QuadBatch, QuadVertex};
-use wow_ui_sim::widget::{CooldownLayer, CooldownPart, CooldownSource, Frame};
+use wow_ui_sim::widget::{CooldownPart, CooldownSource, Frame, texture_alpha_byte};
 
 use super::{
     FrameQuadEmit, WidgetTextLayout, WidgetTextRenderer, clip_deformed_texture, color_with_alpha,
@@ -105,11 +105,19 @@ pub(super) fn emit_cooldown_edge_overlay(batch: &mut QuadBatch, frame: &FrameQua
         return;
     };
     let start = batch.vertices.len();
-    push_layer(batch, frame, &f.cooldown_edge);
+    let color = color_with_alpha(&f.cooldown_edge.color, frame.eff_alpha);
+    match &f.cooldown_edge.source {
+        Some(CooldownSource::File(path)) => {
+            batch.push_textured_path(frame.bounds, path, color, BlendMode::Alpha);
+        }
+        Some(CooldownSource::Color) => batch.push_solid(frame.bounds, color),
+        None => return,
+    }
     let angle = f.rotation + progress * std::f32::consts::TAU;
     turn_about_center(
         &mut batch.vertices[start..],
         frame.bounds,
+        frame.bounds.size(),
         angle,
         edge_size(f),
     );
@@ -128,36 +136,117 @@ fn edge_size(f: &Frame) -> f32 {
     f.cooldown_edge_scale as f32 / shown
 }
 
-/// Scale the vertices of a quad on `bounds` and turn them clockwise, in units of `bounds`.
-fn turn_about_center(vertices: &mut [QuadVertex], bounds: Rectangle, angle: f32, scale: f32) {
+/// Scale the vertices of a quad on `bounds` and turn them clockwise about its center.
+/// `unit` is the size that counts as 1 on each axis: the size of `bounds` turns a stretched picture.
+fn turn_about_center(
+    vertices: &mut [QuadVertex],
+    bounds: Rectangle,
+    unit: Size,
+    angle: f32,
+    scale: f32,
+) {
     let (sin, cos) = angle.sin_cos();
     let center = bounds.center();
     for vertex in vertices {
-        let x = (vertex.position[0] - center.x) / bounds.width * scale;
-        let y = (vertex.position[1] - center.y) / bounds.height * scale;
+        let x = (vertex.position[0] - center.x) / unit.width * scale;
+        let y = (vertex.position[1] - center.y) / unit.height * scale;
         vertex.position = [
-            center.x + (x * cos - y * sin) * bounds.width,
-            center.y + (x * sin + y * cos) * bounds.height,
+            center.x + (x * cos - y * sin) * unit.width,
+            center.y + (x * sin + y * cos) * unit.height,
         ];
     }
 }
 
-pub(super) fn emit_cooldown_bling_overlay(batch: &mut QuadBatch, frame: &FrameQuadEmit<'_>) {
-    let f = frame.widget;
-    if !f.cooldown_draw_bling || f.cooldown_bling_end.is_none() {
-        return;
-    }
-    push_layer(batch, frame, &f.cooldown_bling);
+/// Alpha factor, scale of the texture coordinates and angle in radians, at each sixth of the bling
+/// (clean-room answer 521).
+const BLING_STEPS: [[f32; 3]; 7] = [
+    [0.0, 1.0, 0.0],
+    [0.5, 0.699301, -0.130376],
+    [1.0, 0.540541, -0.259181],
+    [0.75, 0.628931, -0.392699],
+    [0.5, 0.751880, -0.518363],
+    [0.25, 0.625, -0.651881],
+    [0.0, 0.869565, -0.785398],
+];
+
+/// The row of `BLING_STEPS` at `time`, 0 to 1000.
+fn bling_look(time: f32) -> [f32; 3] {
+    let index = ((time * 0.006) as usize).min(5);
+    let part = (time - index as f32 * 1000.0 / 6.0) * 0.006;
+    let (from, to) = (BLING_STEPS[index], BLING_STEPS[index + 1]);
+    std::array::from_fn(|column| from[column] + part * (to[column] - from[column]))
 }
 
-fn push_layer(batch: &mut QuadBatch, frame: &FrameQuadEmit<'_>, layer: &CooldownLayer) {
-    let color = color_with_alpha(&layer.color, frame.eff_alpha);
-    match &layer.source {
-        Some(CooldownSource::File(path)) => {
-            batch.push_textured_path(frame.bounds, path, color, BlendMode::Alpha);
+/// The elapsed part of a running bling, 0 to 999.
+fn bling_time(f: &Frame, elapsed_secs: f64) -> Option<f32> {
+    let remaining = (f.cooldown_bling_end? - elapsed_secs) * 1000.0 / f.cooldown_mod_rate;
+    let time = (1000.0 - remaining).round().max(0.0);
+    (time < 1000.0).then_some(time as f32)
+}
+
+pub(super) fn emit_cooldown_bling_overlay(batch: &mut QuadBatch, frame: &FrameQuadEmit<'_>) {
+    let f = frame.widget;
+    if !f.cooldown_draw_bling {
+        return;
+    }
+    let (Some(time), Some(source)) = (bling_time(f, frame.elapsed_secs), &f.cooldown_bling.source)
+    else {
+        return;
+    };
+    let [alpha, uv_scale, angle] = bling_look(time);
+    let mut color = color_with_alpha(&f.cooldown_bling.color, frame.eff_alpha);
+    let alpha_byte = (f32::from(texture_alpha_byte(f.cooldown_bling.color.a)) * alpha).trunc();
+    color[3] = alpha_byte / 255.0 * frame.eff_alpha;
+    if cfg!(modern_retail_api) {
+        push_turned_bling(batch, frame.bounds, source, color, (uv_scale, angle));
+    } else {
+        push_bling_with_turned_texture(batch, frame.bounds, source, color, (uv_scale, angle));
+    }
+}
+
+/// The modern clients turn the quad: its corners can leave the frame.
+/// INFERRED: the negative angle turns it clockwise.
+fn push_turned_bling(
+    batch: &mut QuadBatch,
+    bounds: Rectangle,
+    source: &CooldownSource,
+    color: [f32; 4],
+    (uv_scale, angle): (f32, f32),
+) {
+    let start = batch.vertices.len();
+    let low = (1.0 - uv_scale) / 2.0;
+    let uvs = Rectangle::new(Point::new(low, low), Size::new(uv_scale, uv_scale));
+    match source {
+        CooldownSource::File(path) => {
+            batch.push_textured_path_uv(bounds, uvs, path, color, BlendMode::Additive);
         }
-        Some(CooldownSource::Color) => batch.push_solid(frame.bounds, color),
-        None => {}
+        CooldownSource::Color => batch.push_quad(bounds, uvs, color, -1, BlendMode::Additive),
+    }
+    let pixel = Size::new(1.0, 1.0);
+    turn_about_center(&mut batch.vertices[start..], bounds, pixel, -angle, 1.0);
+}
+
+/// The older clients turn the texture coordinates in a fixed quad. The whole texture turned the
+/// other way and cut at the frame is the same picture and reads nothing beside the texture.
+fn push_bling_with_turned_texture(
+    batch: &mut QuadBatch,
+    bounds: Rectangle,
+    source: &CooldownSource,
+    color: [f32; 4],
+    (uv_scale, angle): (f32, f32),
+) {
+    let start = batch.vertices.len();
+    match source {
+        CooldownSource::File(path) => {
+            batch.push_textured_path(bounds, path, color, BlendMode::Additive);
+            let vertices = &mut batch.vertices[start..];
+            turn_about_center(vertices, bounds, bounds.size(), -angle, 1.0 / uv_scale);
+            clip_deformed_texture(batch, start, bounds);
+        }
+        CooldownSource::Color => {
+            let whole = Rectangle::new(Point::ORIGIN, Size::new(1.0, 1.0));
+            batch.push_quad(bounds, whole, color, -1, BlendMode::Additive);
+        }
     }
 }
 
@@ -239,12 +328,12 @@ pub(super) fn cooldown_countdown_text(
 #[cfg(test)]
 mod tests {
     use super::{
-        build_cooldown_quads, cooldown_countdown_text, cooldown_remaining_seconds,
+        bling_look, build_cooldown_quads, cooldown_countdown_text, cooldown_remaining_seconds,
         emit_cooldown_bling_overlay, emit_cooldown_edge_overlay,
     };
     use crate::iced_app::quad_builders::FrameQuadEmit;
     use iced::{Point, Rectangle, Size};
-    use wow_ui_sim::render::{QuadBatch, QuadVertex};
+    use wow_ui_sim::render::{BlendMode, QuadBatch, QuadVertex};
     use wow_ui_sim::widget::{
         Color, CooldownLayer, CooldownSource, Frame, WidgetRegistry, WidgetType,
     };
@@ -366,7 +455,6 @@ mod tests {
 
         emit_cooldown_bling_overlay(&mut batch, &frame);
 
-        assert_eq!(batch.texture_requests.len(), 1);
         assert_eq!(batch.texture_requests[0].path, "Interface/CooldownBling");
     }
 
@@ -482,6 +570,68 @@ mod tests {
                 .all(|request| request.path == "Interface/CooldownEdge")
         );
         assert_eq!(bling[0].path, "Interface/CooldownBling");
+    }
+
+    fn drawn_bling(elapsed_secs: f64) -> Vec<QuadVertex> {
+        let mut cooldown = Frame::new(WidgetType::Cooldown, None, None);
+        cooldown.cooldown_bling = file_layer("Interface/CooldownBling");
+        cooldown.cooldown_bling.color = Color::new(0.3, 0.6, 1.0, 0.64);
+        // The rate 2 makes a run of 2 s: it starts at 10.
+        cooldown.cooldown_mod_rate = 2.0;
+        cooldown.cooldown_bling_end = Some(12.0);
+        let registry = WidgetRegistry::default();
+        let mut batch = QuadBatch::new();
+        emit_cooldown_bling_overlay(&mut batch, &emit_of(&cooldown, &registry, elapsed_secs));
+        let drawn = batch.indices.iter();
+        drawn.map(|&index| batch.vertices[index as usize]).collect()
+    }
+
+    /// Clean-room answer 521.
+    #[test]
+    fn the_bling_changes_its_alpha_crop_and_angle_during_the_run() {
+        for (time, expected) in [
+            (0.0, [0.0, 1.0, 0.0]),
+            (250.0, [0.75, 0.619921, -0.194779]),
+            (333.0, [0.999, 0.540859, -0.258923]),
+            (1000.0, [0.0, 0.869565, -0.785398]),
+        ] {
+            let look = bling_look(time);
+            for (value, wanted) in look.into_iter().zip(expected) {
+                assert!((value - wanted).abs() < 1e-4, "{time}: {look:?}");
+            }
+        }
+        let peak = drawn_bling(10.666)[0];
+        assert_eq!(
+            peak.color,
+            [0.3, 0.6, 1.0, 162.0 / 255.0],
+            "163 x 0.999, truncated"
+        );
+        assert_eq!(peak.flags, BlendMode::Additive as u32);
+        assert!(drawn_bling(12.0).is_empty(), "the run ended");
+    }
+
+    #[test]
+    fn the_bling_turns_its_quad_on_modern_clients_and_its_texture_on_older_ones() {
+        let drawn = drawn_bling(11.0);
+        if cfg!(modern_retail_api) {
+            let [u, v] = shown_at(&drawn, [9.176, -6.131]);
+            assert!(
+                (u - 0.185535).abs() < 1e-3 && (v - 0.185535).abs() < 1e-3,
+                "{u} {v}"
+            );
+            return;
+        }
+        let [u, v] = shown_at(&drawn, [0.0, 0.0]);
+        assert!(
+            (u - 0.089131).abs() < 1e-3 && (v - 0.329812).abs() < 1e-3,
+            "{u} {v}"
+        );
+        let inside = |value: f32| (-0.01..=40.01).contains(&value);
+        assert!(
+            drawn
+                .iter()
+                .all(|vertex| vertex.position.into_iter().all(inside))
+        );
     }
 
     #[test]
