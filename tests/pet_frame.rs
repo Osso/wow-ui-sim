@@ -100,6 +100,24 @@ fn the_pet_action_bar_follows_the_pet() {
     );
 }
 
+/// The attack order in a slot counts with a pet, also while the pet does not attack.
+#[test]
+fn an_attack_slot_is_an_attack_action_only_with_a_pet() {
+    let env = game_ui();
+    run(
+        &env,
+        r#"
+        A_Admin.SetPetActionSlot(1, "PET_ACTION_ATTACK", "PET_ATTACK_TEXTURE", nil, nil, true)
+        assert(GetPetActionInfo(1) == "PET_ACTION_ATTACK" and not IsPetAttackAction(1))
+        "#,
+    );
+    run(&env, GIVE_PET);
+    run(
+        &env,
+        "assert(IsPetAttackAction(1) and not IsPetAttackAction(2) and not IsPetAttackAction(0))",
+    );
+}
+
 #[test]
 fn a_click_on_the_pet_bar_gives_the_order_or_the_stance() {
     let env = game_ui();

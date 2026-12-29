@@ -365,12 +365,13 @@ fn camera_or_select_or_move_stop(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// Whether the slot holds the attack order, not whether the pet attacks. It needs a pet.
 fn is_pet_attack_action(state: &mut LuaState) -> LuaResult<u32> {
     let slot = stack_i32(state, 1).and_then(slot_index_to_zero_based);
     let attack = {
         let sim = borrow_state(state)?;
         slot.and_then(|i| sim.pet_actions.get(i))
-            .is_some_and(|a| a.has_action && a.is_attack)
+            .is_some_and(|a| sim.pet.is_present() && a.has_action && a.is_attack)
     };
     state.push(Val::Bool(attack));
     Ok(1)
