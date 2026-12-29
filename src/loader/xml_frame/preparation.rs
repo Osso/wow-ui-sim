@@ -2,7 +2,7 @@
 
 use crate::lua_api::LoaderEnv;
 
-use crate::loader::helpers::rand_id;
+use crate::loader::helpers::{rand_id, report_missing_parent};
 use crate::lua_api::globals::create_frame::replace_parent_prefix;
 use crate::widget::ForbiddenCreation;
 
