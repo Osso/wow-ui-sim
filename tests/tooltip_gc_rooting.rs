@@ -205,8 +205,16 @@ fn markup_segments_and_shapeshift_parent_survive_color_collection() {
         markup_form(32223, "Plain |cff00ff00Green|r End"),
     ]);
     let modern = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr);
-    env.exec(&format!("local modern = {modern}\n{SHAPESHIFT_GC_PROBE}"))
-        .unwrap();
+    // Forever: one more color for the empty entry of the costs and the range (answer 401).
+    let colors = if ACTIVE == ClientProfile::WowForever {
+        4
+    } else {
+        3
+    };
+    env.exec(&format!(
+        "local modern, colors = {modern}, {colors}\n{SHAPESHIFT_GC_PROBE}"
+    ))
+    .unwrap();
 }
 
 fn markup_form(spell_id: u32, name: &str) -> wow_ui_sim::lua_api::state::ShapeshiftForm {
@@ -238,7 +246,7 @@ const SHAPESHIFT_GC_PROBE: &str = r#"
             assert(calls == 1, 'collection at the side color factory')
         else
             assert(line.leftText == 'Plain ' .. case[2] .. ' End', 'stripped markup')
-            assert(#segments == 3 and calls == 3, 'collection for each markup segment')
+            assert(#segments == 3 and calls == colors, 'collection for each markup segment')
             assert(segments[1].text == 'Plain ' and segments[2].text == case[2] and segments[3].text == ' End')
             local r, g, b = segments[2].color:GetRGB()
             assert(r == case[4] and g == case[5] and b == 0, 'markup color')
