@@ -253,14 +253,18 @@ fn place_icon(lines: &mut Vec<InlineLine>, spec: &InlineLayoutSpec<'_>, icon: In
     place(lines, spec, Some(width), item, (width, height));
 }
 
+/// The parts of `text` between its line breaks, those of plain text.
 fn text_chunks(text: &str, word_wrap: bool) -> Vec<&str> {
     if text.is_empty() {
-        Vec::new()
-    } else if word_wrap {
-        text.split_inclusive(char::is_whitespace).collect()
-    } else {
-        vec![text]
+        return Vec::new();
     }
+    if !word_wrap {
+        return vec![text];
+    }
+    let mut start = 0;
+    let ends = unicode_linebreak::linebreaks(text).map(|(end, _)| end);
+    ends.map(|end| &text[std::mem::replace(&mut start, end)..end])
+        .collect()
 }
 
 /// Take the spaces at a break out of the drawn width of the line, and those that end

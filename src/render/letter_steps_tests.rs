@@ -473,3 +473,54 @@ fn a_wrapped_head_in_a_game_font_has_the_native_width() {
         assert_eq!(found, (width, 2), "{markup:?}");
     }
 }
+
+fn parts(text: &str) -> Vec<&str> {
+    let mut start = 0;
+    let ends = unicode_linebreak::linebreaks(text).map(|(end, _)| end);
+    ends.map(|end| &text[std::mem::replace(&mut start, end)..end])
+        .collect()
+}
+
+/// After a space, `-`, `;` and `/`, but not between `-` and `,` or `-` (answer 291).
+#[test]
+fn plain_text_breaks_where_the_client_breaks_it() {
+    for (text, expected) in [
+        ("Say \"Hi\" (now)", &["Say ", "\"Hi\" ", "(now)"][..]),
+        ("Type /dance  now", &["Type ", "/", "dance  ", "now"]),
+        ("1/2 a/b;c", &["1/", "2 ", "a/", "b;", "c"]),
+        ("well-known -5", &["well-", "known ", "-", "5"]),
+        ("a--b -, c-", &["a--", "b ", "-, ", "c-"]),
+        ("no\u{a0}break", &["no\u{a0}break"]),
+        ("why?no a\u{2014}b", &["why?no ", "a\u{2014}b"]),
+        // East Asian text keeps the Unicode rules: no line starts with a full stop.
+        (
+            "\u{4f60}\u{597d}\u{3002}",
+            &["\u{4f60}", "\u{597d}\u{3002}"],
+        ),
+    ] {
+        assert_eq!(parts(text), expected, "{text}");
+    }
+}
+
+/// The region holds the first part and one letter more, so only a break at the end
+/// of that part gives this second line.
+#[test]
+fn plain_text_and_text_with_icons_break_at_the_same_letter() {
+    let mut fonts = fonts();
+    let face = plain(10.0, PIXEL);
+    for (first, second) in [
+        ("AA/", "AAA"),
+        ("AA-", "AAA"),
+        ("AA;", "AAA"),
+        ("A\" ", "(AA"),
+    ] {
+        let text = format!("{first}{second}");
+        let more = &second[..1];
+        let region = fonts.measure_text_advance((&format!("{first}{more}"), Some('A')), &face);
+        let starts = fonts.measure_wrap_starts(&text, &face, region);
+        assert_eq!(starts, [0, first.len()], "{text}");
+        let markup = format!("{text}|T133784:1|t");
+        let lines = fitted_extent(&mut fonts, ("", Some(&markup)), &face, region).1;
+        assert_eq!(lines, 2, "{markup}");
+    }
+}
