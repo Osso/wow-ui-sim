@@ -100,7 +100,8 @@ fn remove_one(sim: &mut SimState, node: &TraitNodeInfo, rank: u32) {
     }
 }
 
-fn is_supported(sim: &SimState, node: &TraitNodeInfo) -> bool {
+/// The edges and the `Available` conditions of the node are met.
+pub(super) fn is_supported(sim: &SimState, node: &TraitNodeInfo) -> bool {
     let ranks = ConfigRanks::active(sim);
     check_edge_requirements(node, ranks) && ranks.character.is_available(node)
 }

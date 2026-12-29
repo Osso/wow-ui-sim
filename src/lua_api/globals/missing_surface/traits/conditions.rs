@@ -10,9 +10,11 @@ const AVAILABLE: u32 = 0;
 pub(super) const VISIBLE: u32 = 1;
 const GRANTED: u32 = 2;
 const RANKS_ALLOWED: u32 = 5;
-/// `TraitCond.Flags`; only PTR reads it.
-const ALWAYS_MET: u32 = 2;
-const SUFFICIENT: u32 = 4;
+/// `Enum.TraitCondFlag`.
+pub(super) const IS_GATE: u32 = 1;
+/// Only PTR reads it in the test of a condition.
+pub(super) const ALWAYS_MET: u32 = 2;
+pub(super) const SUFFICIENT: u32 = 4;
 
 /// The character whose talents a config holds.
 #[derive(Clone, Copy)]

@@ -225,6 +225,27 @@ fn test_traits_get_condition_info_exposes_condition_shape() {
     assert_eq!(result, "ok");
 }
 
+/// Rows of tree 790: a tier with flag 1, a specialization with flag 4, a level without a flag.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_condition_shows_its_flags() {
+    env()
+        .exec(
+            r#"
+            for id, want in pairs({
+                [48134] = "true false false",
+                [20144] = "false false true",
+                [49368] = "false false false",
+            }) do
+                local info = C_Traits.GetConditionInfo(C_ClassTalents.GetActiveConfigID(), id)
+                local got = string.join(" ", tostringall(info.isGate, info.isAlwaysMet, info.isSufficient))
+                assert(got == want, id .. ": " .. got)
+            end
+            "#,
+        )
+        .unwrap();
+}
+
 #[test]
 fn test_traits_get_condition_info_unknown_returns_nil() {
     let env = env();

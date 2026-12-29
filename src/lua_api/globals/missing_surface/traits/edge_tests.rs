@@ -2,9 +2,11 @@
 //! Native evidence: clean room answer 451, parts 2 and 5.
 
 use super::conditions::{Character, pool_is_met};
-use super::{ConfigRanks, edge_requirements_met};
+use super::refund::is_supported;
+use super::{ConfigRanks, edge_requirements_met, is_node_visible};
 use crate::lua_api::SimState;
-use crate::traits::{TraitCondInfo, TraitNodeInfo};
+use crate::specializations::SPECS;
+use crate::traits::{TRAIT_NODE_DB, TraitCondInfo, TraitNodeInfo};
 use std::collections::HashMap;
 
 const NODE: u32 = 1;
@@ -118,4 +120,17 @@ fn one_sufficient_condition_or_all_others_open_a_node() {
     assert!(met(&[&UNMET, &ENOUGH]));
     assert!(met(&[&MET, &NOT_ENOUGH]));
     assert!(!met(&[&NOT_ENOUGH]));
+}
+
+#[test]
+fn the_first_ranks_of_each_specialization_meet_their_requirements() {
+    for spec in SPECS {
+        let mut sim = SimState::default();
+        sim.talents.switch_to_spec(spec.id);
+        for id in sim.talents.node_ranks.keys() {
+            let node = TRAIT_NODE_DB.get(id).unwrap();
+            assert!(is_node_visible(node, Some(spec.id)), "{} {id}", spec.id);
+            assert!(is_supported(&sim, node), "{} {id}", spec.id);
+        }
+    }
 }

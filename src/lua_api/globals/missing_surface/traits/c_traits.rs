@@ -1,3 +1,4 @@
+use super::conditions::{ALWAYS_MET, IS_GATE, SUFFICIENT};
 use super::*;
 use crate::c_api::talent_spell::definition_of_entry;
 use crate::lua_api::state::SimState;
@@ -246,12 +247,6 @@ fn push_condition_base_fields(
         "ranksGranted",
         Val::Num(cond.granted_ranks as f64),
     );
-    table_set(
-        state,
-        info,
-        "isAlwaysMet",
-        Val::Bool(cond.currency_id == 0 && cond.spec_set_id == 0),
-    );
 }
 
 fn trait_condition_is_met(
@@ -272,8 +267,13 @@ fn push_condition_state_fields(
     is_met: bool,
 ) {
     table_set(state, info, "isMet", Val::Bool(is_met));
-    table_set(state, info, "isGate", Val::Bool(cond.currency_id != 0));
-    table_set(state, info, "isSufficient", Val::Bool(is_met));
+    for (key, flag) in [
+        ("isGate", IS_GATE),
+        ("isAlwaysMet", ALWAYS_MET),
+        ("isSufficient", SUFFICIENT),
+    ] {
+        table_set(state, info, key, Val::Bool(cond.flags & flag != 0));
+    }
     table_set(state, info, "type", Val::Num(cond.cond_type as f64));
 }
 

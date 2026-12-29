@@ -68,6 +68,7 @@ The Blizzard talents UI loaded from `Interface/BlizzardUI/Blizzard_PlayerSpells/
 - [ ] Granted ranks count for `activeRank`, `currentRank`, `activeEntry`, `entryIDsWithCommittedRanks`, edges and the rank limit. They do not count for `ranksPurchased`, spent currency and gates.
 - [ ] `isAvailable` is the pool of the `Available` conditions of the node and its groups (clean room answer 467): one met condition with flag 4 is enough, else all others must be met. A node that is not available or not visible, or has node flag 2, takes no purchase. So the tiers of a class tree open with 8 and 20 points in their node group.
 - [ ] A spent test counts the purchased ranks of the asked config in the scope of the row (clean room answer 468). The amount 0 is met only without points there. INFERRED: a row with a currency and a group counts the points of this currency in this group.
+- [ ] `GetConditionInfo` gives `isGate`, `isAlwaysMet` and `isSufficient` from the flags 1, 2 and 4 of the row (`Enum.TraitCondFlag`; the use in this function is INFERRED).
 - [ ] `canRefundRank` is true for each class and specialization talent, also without a rank. A hero talent needs a purchased rank.
 - Known gaps: 5958 `Granted` rows need spent currency and grant nothing yet. 4773 are in profession trees, 1185 in trees of UNKNOWN type, none in a class tree. A granted rank gives no spell in the spellbook.
 - [ ] `entryIDsWithCommittedRanks` lists each entry that has a rank, in the order of the node. Known gap: entries with staged ranks are not left out.
