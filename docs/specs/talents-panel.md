@@ -28,6 +28,8 @@ The Blizzard talents UI loaded from `Interface/BlizzardUI/Blizzard_PlayerSpells/
 - [ ] A config number that does not exist shows no talents of the present specialization.
 - [ ] Class trees, specialization sets and hero tree currencies come from the client tables (`tools/gen_class_talent_trees.py`).
 - [ ] A specialization shows the nodes of its own two hero trees and of no other: one met "sufficient" Visible condition is enough, otherwise all other Visible conditions must be met.
+- [ ] `C_Traits.GetTreeInfo` returns the zoom limits of the tree from the client table `TraitTree`; most trees have 1 / 1. INFERRED: the two columns have no names.
+- [ ] On Forever each class opens its talents at zoom 1. Three nodes stay outside the window, as their positions in the client table say: Hunter 104982 (102800, 5740) and 105003 (6820, 39300), Priest 105865 (9280, 21300).
 - [ ] Talent flag queries used by the UI return without error (covered by `tests/class_talents_flags.rs`)
 - [ ] Spec change via admin API updates the active config (covered by `tests/admin_spec_talent_api.rs`)
 - [ ] Retail Apply commits the active working ranks and refreshes the original tree without leaving staged changes. The same combat commit is callable through `C_Traits.CommitConfig(activeConfigID)`; profession IDs keep their own commit path.
@@ -60,12 +62,14 @@ The Blizzard talents UI loaded from `Interface/BlizzardUI/Blizzard_PlayerSpells/
 - `tests/retail_visible_ui_9.rs::original_talent_apply_commits_two_visible_rank_changes` and `original_talent_loadout_dialog_adds_two_named_dropdown_rows`
 - `tests/class_talents_flags.rs`
 - `tests/class_talents_config.rs`
+- `tests/forever_class_talent_commit.rs`
 - `tests/admin_spec_talent_api.rs`
 - `tests/pool_api.rs` — covers the SecureMap/Pools contract this panel depends on
 
 ## Known gaps (current cycle)
 
 - [ ] At the narrower 1266-unit canvas, PlayerSpells exceeds the 1186-unit center-panel capacity. Blizzard clears its center slot, so Escape opens GameMenu; this configuration remains unsupported.
+- [ ] The level of a Visible condition is not tested: a hero selection node (level 71) is visible below level 71.
 - [ ] Hero talents subtree not yet rendered
 - [ ] PvP talent variants untested in CI
 - [ ] Taint model bug: `Pools.AddObject` rejects talent frames as tainted (see PLAN.md root cause analysis)

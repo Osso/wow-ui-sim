@@ -118,6 +118,24 @@ fn get_trait_tree_for_spec_returns_tree_id() {
     assert_eq!(tree_id, expected, "Paladin class talent tree");
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn tree_info_has_the_zoom_limits_of_each_tree() {
+    // Paladin, Monk, Druid and Mage. The Mage tree has no row in the table: 1 / 1.
+    for (tree, limits) in [
+        (790, (0.75, 1.2)),
+        (1000, (0.9, 1.25)),
+        (793, (0.85, 0.9)),
+        (658, (1.0, 1.0)),
+    ] {
+        let script = format!(
+            "local info = C_Traits.GetTreeInfo(201, {tree}) return info.minZoom, info.maxZoom"
+        );
+        let zooms: (f32, f32) = env().eval(&script).unwrap();
+        assert_eq!(zooms, limits, "tree {tree}");
+    }
+}
+
 #[test]
 fn get_trait_tree_for_unknown_spec_returns_nil() {
     let env = env();

@@ -3,7 +3,7 @@
 use crate::lua_api::SimState;
 use crate::traits::{TRAIT_COND_DB, TRAIT_ENTRY_DB, TRAIT_NODE_DB, TRAIT_TREE_DB, TraitNodeInfo};
 use sim_data::class_talent_trees::{
-    CAMELOT_CLASS_TREES, CLASS_TREES, HERO_TREE_CURRENCIES, SPEC_SETS,
+    CAMELOT_CLASS_TREES, CLASS_TREES, HERO_TREE_CURRENCIES, SPEC_SETS, TREE_ZOOMS,
 };
 use std::collections::{HashMap, HashSet};
 
@@ -26,6 +26,14 @@ pub(crate) fn class_tree_for_class(class_id: u32) -> Option<u32> {
 
 pub(crate) fn hero_tree_currency(sub_tree_id: u32) -> Option<u32> {
     value_for_key(HERO_TREE_CURRENCIES, sub_tree_id)
+}
+
+/// The minimum and the maximum zoom of a talent tree.
+pub(crate) fn tree_zoom(tree_id: u32) -> (f32, f32) {
+    let index = TREE_ZOOMS.binary_search_by_key(&tree_id, |row| row.0);
+    index.map_or((1.0, 1.0), |index| {
+        (TREE_ZOOMS[index].1, TREE_ZOOMS[index].2)
+    })
 }
 
 fn value_for_key(rows: &[(u32, u32)], key: u32) -> Option<u32> {
