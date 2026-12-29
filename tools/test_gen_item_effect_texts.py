@@ -735,11 +735,15 @@ class CommittedTextTest(unittest.TestCase):
         for client, spells in failures.items():
             texts = {key: text for key, _, text in read_rows(OUTPUT / f"{client}-spells.tsv")}
             self.assertEqual([key for key, text in texts.items() if re.search(r"\$#[<{]", text)], spells)
-            self.assertEqual([key for key, text in texts.items() if re.search(r"(?i:\$[mor]w[bs])", text)], [])
+            weapons = {key for key, text in texts.items() if re.search(r"(?i:\$[mor]w[bs])", text)}
             if client == "wrath":
-                self.assertNotIn("772", texts)
+                self.assertEqual(len(weapons), 14)
+                self.assertIn("($MWB+$mwb)/2+$AP/14*$MWS", texts["772"])
+                self.assertIn("$MWS*", texts["21084"])
+                self.assertIn("$rwb", texts["26679"])
                 self.assertIn("$mw", texts["22570"])
             else:
+                self.assertFalse(weapons)
                 self.assertIn("shielded target for $#<heal>.  This", texts["974"])
                 self.assertIn("  6 charges.  Lasts 10 min.  ", texts["974"])
 
