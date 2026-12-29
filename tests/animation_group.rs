@@ -702,6 +702,51 @@ fn a_group_goes_on_when_its_owner_or_parent_is_hidden() {
     }
 }
 
+/// A hidden region draws nothing, so its effects ask for no new picture. The region
+/// that shows again is drawn, with the values of that time.
+#[test]
+fn the_effects_of_a_hidden_owner_ask_for_no_redraw() {
+    let env = setup();
+    env.exec(
+        r#"
+        owner = CreateFrame("Frame", nil, UIParent)
+        icon = owner:CreateTexture()
+        icon:SetTexture("Interface/Icons/INV_Misc_QuestionMark")
+        local group = owner:CreateAnimationGroup()
+        local function add(kind)
+            local animation = group:CreateAnimation(kind)
+            animation:SetTarget(icon)
+            animation:SetDuration(1)
+            return animation
+        end
+        add("Translation"):SetOffset(10, 0)
+        local color = add("VertexColor")
+        color:SetStartColor(CreateColor(1, 1, 1, 1))
+        color:SetEndColor(CreateColor(0, 0, 0, 1))
+        local book = add("FlipBook")
+        book:SetFlipBookRows(1)
+        book:SetFlipBookColumns(4)
+        book:SetFlipBookFrames(4)
+        group:Play()
+        owner:Hide()
+        "#,
+    )
+    .unwrap();
+    env.state().borrow().widgets.take_render_dirty();
+    env.fire_on_update(0.6).unwrap();
+    assert!(!env.state().borrow().widgets.has_dirty_frames());
+    env.exec(
+        r#"
+        owner:Show()
+        local left = icon:GetTexCoord()
+        assert(left == 0.5, left)
+        assert(icon:GetVertexColor() < 0.5)
+        "#,
+    )
+    .unwrap();
+    assert!(env.state().borrow().widgets.has_dirty_frames());
+}
+
 #[test]
 fn play_on_a_hidden_owner_runs_and_a_stop_in_on_hide_stops() {
     let env = setup();

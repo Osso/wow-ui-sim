@@ -151,7 +151,8 @@ fn write_presentation(sim: &mut SimState, id: u64, presentation: LinePresentatio
         .widgets
         .get(id)
         .is_some_and(|line| line.line_presentation != presentation);
-    if changed && let Some(line) = sim.widgets.get_mut_visual(id) {
+    if changed && let Some(line) = sim.widgets.get_mut(id) {
         line.line_presentation = presentation;
+        sim.widgets.mark_dirty_if_drawn(id);
     }
 }

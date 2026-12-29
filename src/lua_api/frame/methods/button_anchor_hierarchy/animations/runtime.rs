@@ -315,9 +315,6 @@ fn apply_group_flipbook_updates(
         let Some(target_id) = resolve_anim_target_id(sim, owner_id, &update.target) else {
             continue;
         };
-        let Some(frame) = sim.widgets.get_mut_visual(target_id) else {
-            continue;
-        };
         // VERIFIED (clean-room 136): without an atlas the cells are cut from the
         // whole file, not from the `SetTexCoord` part. With one, from its entry.
         if let Some(tex_coords) = flipbook_tex_coords(
@@ -327,10 +324,22 @@ fn apply_group_flipbook_updates(
             update.grid.frames,
             update.frame_index,
         ) {
-            frame.tex_coords = Some(tex_coords);
-            frame.tex_coords_quad = None;
+            write_flipbook_cell(sim, target_id, tex_coords);
         }
     }
+}
+
+/// Most steps stay on the cell of the step before.
+fn write_flipbook_cell(sim: &mut SimState, target_id: u64, cell: (f32, f32, f32, f32)) {
+    let Some(frame) = sim.widgets.get_mut(target_id) else {
+        return;
+    };
+    if frame.tex_coords == Some(cell) && frame.tex_coords_quad.is_none() {
+        return;
+    }
+    frame.tex_coords = Some(cell);
+    frame.tex_coords_quad = None;
+    sim.widgets.mark_dirty_if_drawn(target_id);
 }
 
 fn flipbook_frame_index(drawn: &DrawnAnimation) -> Option<u32> {

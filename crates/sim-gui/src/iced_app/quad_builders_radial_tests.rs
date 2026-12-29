@@ -121,6 +121,30 @@ fn an_animation_moves_the_bar() {
 }
 
 #[test]
+fn a_start_delay_leaves_the_bar_as_it_is() {
+    let env = env_with(DIAL);
+    env.exec(
+        r#"
+        DialGroup = Dial:CreateAnimationGroup()
+        local turn = DialGroup:CreateAnimation("RadialProgress")
+        turn:SetFromPercent(0)
+        turn:SetToPercent(0.5)
+        turn:SetStartDelay(1)
+        turn:SetDuration(1)
+        Dial:SetRadialProgressBarPercent(0.75)
+        DialGroup:Play()
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(0.5).unwrap();
+    env.exec("assert(Dial:GetRadialProgressBarPercent() == 0.75)")
+        .unwrap();
+    env.fire_on_update(1.0).unwrap();
+    env.exec("assert(Dial:GetRadialProgressBarPercent() == 0.25)")
+        .unwrap();
+}
+
+#[test]
 fn a_radial_status_bar_keeps_the_size_of_its_fill() {
     let env = env_with(DIAL);
     env.exec(
