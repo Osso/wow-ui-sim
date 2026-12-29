@@ -397,15 +397,19 @@ impl WidgetRegistry {
         pending.extend(
             children
                 .copied()
-                .filter(|child| self.reads_parent_rect(*child, id)),
+                .filter(|child| self.loses_rect_with_parent(*child, id)),
         );
         pending.extend(self.layout_dependents(id));
     }
 
-    fn reads_parent_rect(&self, child: u64, parent: u64) -> bool {
+    /// False for a child that is invalid already: the walk would stop at it.
+    fn loses_rect_with_parent(&self, child: u64, parent: u64) -> bool {
         let Some(frame) = self.widgets.get(&child) else {
             return false;
         };
+        if frame.rect_needs_resolution {
+            return false;
+        }
         if frame.anchors.is_empty() {
             return self.anchor_geometry_target_ids(child).contains(&parent);
         }
