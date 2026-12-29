@@ -525,6 +525,42 @@ fn a_specialization_grants_ranks_without_a_purchase() {
         .unwrap();
 }
 
+/// The rows 20152 and 48134 of tree 790 open the two nodes with 8 and 20 points in the class half.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_tier_opens_with_the_points_spent_in_its_group() {
+    let env = env();
+    env.exec(
+        r#"
+        local config = C_ClassTalents.GetActiveConfigID()
+        local function spent()
+            for _, currency in ipairs(C_Traits.GetTreeCurrencyInfo(config, 790, false)) do
+                if currency.traitCurrencyID == 2800 then return currency.spent end
+            end
+        end
+        local function check(node, amount)
+            local info = C_Traits.GetNodeInfo(config, node)
+            assert(info.isVisible, node .. " is not visible")
+            assert(info.isAvailable == (spent() >= amount), node .. " at " .. spent())
+            assert(info.isAvailable or not info.canPurchaseRank, "purchase of " .. node)
+        end
+        local function buy()
+            for _, node in ipairs(C_Traits.GetTreeNodes(790)) do
+                local cost = C_Traits.GetNodeCost(config, node)[1]
+                if cost and cost.ID == 2800 and C_Traits.PurchaseRank(config, node) then return true end
+            end
+        end
+        assert(spent() < 8, "points at the start: " .. spent())
+        repeat
+            check(81470, 8)
+            check(81471, 20)
+        until spent() >= 21 or not buy()
+        assert(spent() >= 21, "points at the end: " .. spent())
+        "#,
+    )
+    .unwrap();
+}
+
 /// The first talent of a hero tree is free at level 71.
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]

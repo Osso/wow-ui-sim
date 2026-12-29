@@ -1,4 +1,3 @@
-use super::conditions::Character;
 use super::*;
 use crate::c_api::talent_spell::definition_of_entry;
 use crate::lua_api::state::SimState;
@@ -261,8 +260,8 @@ fn trait_condition_is_met(
     cond: &crate::traits::TraitCondInfo,
 ) -> bool {
     borrow_state(state).is_ok_and(|sim| {
-        let spec = spec_id_for_config_query(config_id, &sim);
-        Character { sim: &sim, spec }.meets(cond)
+        let ranks = ConfigRanks::of_config(&sim, config_id);
+        ranks.character.meets(cond)
     })
 }
 

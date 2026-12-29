@@ -9,6 +9,8 @@ use crate::lua_api::SimState;
 use crate::traits::{TRAIT_ENTRY_DB, TraitNodeInfo};
 use std::collections::HashMap;
 
+/// `Enum.TraitNodeFlag.NeverPurchasable`; it also blocks refunds.
+pub(super) const NEVER_PURCHASABLE: u32 = 2;
 /// `Enum.TraitNodeType`.
 const TIERED: u32 = 1;
 const SELECTION: u32 = 2;
@@ -27,7 +29,6 @@ pub(super) fn entry_max_ranks(entry: u32) -> u32 {
 /// The purchased ranks and the chosen entries of one talent config.
 #[derive(Clone, Copy)]
 pub(super) struct ConfigRanks<'a> {
-    pub(super) ranks: &'a HashMap<u32, u32>,
     pub(super) selections: &'a HashMap<u32, u32>,
     pub(super) character: Character<'a>,
 }
@@ -45,14 +46,13 @@ impl<'a> ConfigRanks<'a> {
             });
         let spec = spec_id_for_config_query(config, sim);
         Self {
-            ranks,
             selections,
-            character: Character { sim, spec },
+            character: Character { sim, spec, ranks },
         }
     }
 
     pub(super) fn purchased(self, node: &TraitNodeInfo) -> u32 {
-        rank_at(self.ranks, Some(node.id))
+        rank_at(self.character.ranks, Some(node.id))
     }
 
     /// The purchased ranks and the ranks that the conditions grant. A grant gives no choice.
@@ -90,7 +90,7 @@ impl<'a> ConfigRanks<'a> {
     }
 
     pub(super) fn has_free_rank(self, node: &TraitNodeInfo) -> bool {
-        self.owned(node) < self.max_ranks(node)
+        node.flags & NEVER_PURCHASABLE == 0 && self.owned(node) < self.max_ranks(node)
     }
 
     /// The value of `canRefundRank`. Native reads no rank for a class or specialization talent, so

@@ -1,6 +1,6 @@
 //! Rank changes of the active talent config (clean room answer 464).
 use super::ranks::{ConfigRanks, SUB_TREE_SELECTION, is_choice};
-use super::{check_edge_requirements, check_has_currency, check_node_available};
+use super::{check_edge_requirements, check_has_currency, is_node_visible};
 use crate::lua_api::SimState;
 use crate::traits::{TRAIT_NODE_DB, TraitNodeInfo};
 
@@ -13,7 +13,8 @@ pub(super) fn can_purchase(sim: &SimState, node: &TraitNodeInfo, entry: u32) -> 
 fn can_repurchase(sim: &SimState, node: &TraitNodeInfo, entry: u32) -> bool {
     let ranks = ConfigRanks::active(sim);
     ranks.allows_entry(node, entry)
-        && check_node_available(node, sim)
+        && is_node_visible(node, ranks.character.spec)
+        && ranks.character.is_available(node)
         && check_edge_requirements(node, ranks)
 }
 

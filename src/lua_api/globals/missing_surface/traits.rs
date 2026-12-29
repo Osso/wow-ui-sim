@@ -28,6 +28,7 @@ mod conditions;
 pub(crate) mod purchase;
 mod ranks;
 
+use conditions::{VISIBLE, conditions, pool_is_met};
 use ranks::{ConfigRanks, entry_max_ranks};
 
 type LuaTableRef = rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>;
@@ -275,24 +276,14 @@ fn check_spec_conditions_met(
     check_spec_conditions_met_for_spec(node, current_spec_id_from_sim(state))
 }
 
-/// The visibility test of the client: one met `Visible` condition with the flag is enough;
-/// without one, all conditions without the flag must be met. A node without conditions is visible.
+/// The visibility test of the client. A node without conditions is visible.
 fn check_spec_conditions_met_for_spec(
     node: &crate::traits::TraitNodeInfo,
     spec_id: Option<u32>,
 ) -> bool {
-    const VISIBLE: u32 = 1;
-    const SUFFICIENT: u32 = 4;
-    let ids = node.cond_ids.iter().chain(node.group_cond_ids);
-    let (sufficient, required): (Vec<_>, Vec<_>) = ids
-        .filter_map(|id| TRAIT_COND_DB.get(id))
-        .filter(|cond| cond.cond_type == VISIBLE)
-        .partition(|cond| cond.flags & SUFFICIENT != 0);
-    let is_met = |cond: &&crate::traits::TraitCondInfo| {
+    pool_is_met(conditions(node, VISIBLE), |cond| {
         spec_set_contains_spec(cond.spec_set_id, spec_id) && spent_test_is_met(cond)
-    };
-    sufficient.iter().any(is_met)
-        || (required.iter().all(is_met) && (sufficient.is_empty() || !required.is_empty()))
+    })
 }
 
 /// The client counts the points spent in the scope of the row; a row without a scope has no such
@@ -301,24 +292,6 @@ fn check_spec_conditions_met_for_spec(
 fn spent_test_is_met(cond: &crate::traits::TraitCondInfo) -> bool {
     let scope = [cond.currency_id, cond.group_id, cond.node_id, cond.entry_id];
     scope == [0; 4] || cond.spent_amount == 0
-}
-
-fn check_node_available(
-    node: &crate::traits::TraitNodeInfo,
-    state: &crate::lua_api::SimState,
-) -> bool {
-    for &cond_id in node.cond_ids.iter() {
-        let Some(cond) = TRAIT_COND_DB.get(&cond_id) else {
-            continue;
-        };
-        if cond.cond_type != 0 || cond.currency_id == 0 {
-            continue;
-        }
-        if state.talents.spent_for_currency(cond.currency_id) < cond.spent_amount {
-            return false;
-        }
-    }
-    true
 }
 
 /// `Enum.TraitNodeFlag.ActiveAtFirstRank`.
@@ -724,7 +697,7 @@ fn node_db_runtime_fields(
         ranked_entries: ranks.ranked_entries(node),
         active_hero_subtree: sim.talents.active_hero_subtree(),
         is_visible: is_node_visible(node, spec),
-        is_available: check_node_available(node, &sim),
+        is_available: ranks.character.is_available(node),
         meets_edge_requirements: check_edge_requirements(node, ranks),
         has_currency: lookup_node_id.is_none_or(|id| check_has_currency(id, &sim)),
         visible_edges: visible_edges(node, spec, ranks),
@@ -779,6 +752,7 @@ fn push_existing_node_db_fields(
     runtime: NodeDbRuntimeFields,
 ) {
     let can_purchase_rank = runtime.has_free_rank
+        && runtime.is_visible
         && runtime.is_available
         && runtime.meets_edge_requirements
         && runtime.has_currency;

@@ -1,10 +1,10 @@
 //! Edge rules that no node of our trait rows shows: flag 16 and the edge types 3 and 4.
 //! Native evidence: clean room answer 451, parts 2 and 5.
 
-use super::conditions::Character;
+use super::conditions::{Character, pool_is_met};
 use super::{ConfigRanks, edge_requirements_met};
 use crate::lua_api::SimState;
-use crate::traits::TraitNodeInfo;
+use crate::traits::{TraitCondInfo, TraitNodeInfo};
 use std::collections::HashMap;
 
 const NODE: u32 = 1;
@@ -37,11 +37,11 @@ fn is_active(edge_type: u32, start: &TraitNodeInfo, rank: u32) -> bool {
     let selections = HashMap::new();
     let sim = SimState::default();
     let config = ConfigRanks {
-        ranks: &ranks,
         selections: &selections,
         character: Character {
             sim: &sim,
             spec: None,
+            ranks: &ranks,
         },
     };
     config.is_edge_active(edge_type, start)
@@ -82,4 +82,40 @@ fn incoming_edges_decide_by_their_type() {
     assert!(!met(&[(2, true), (3, true), (3, false)]));
     assert!(met(&[(2, true), (4, false)]));
     assert!(!met(&[(2, true), (4, true)]));
+}
+
+/// Clean room answer 467, part 2b. The spent amount 1 marks a met condition here.
+#[test]
+fn one_sufficient_condition_or_all_others_open_a_node() {
+    const fn cond(flags: u32, spent_amount: u32) -> TraitCondInfo {
+        TraitCondInfo {
+            id: 0,
+            cond_type: 0,
+            tree_id: 0,
+            granted_ranks: 0,
+            quest_id: 0,
+            achievement_id: 0,
+            spec_set_id: 0,
+            group_id: 0,
+            node_id: 0,
+            entry_id: 0,
+            currency_id: 0,
+            spent_amount,
+            flags,
+            required_level: 0,
+        }
+    }
+    static MET: TraitCondInfo = cond(1, 1);
+    static UNMET: TraitCondInfo = cond(1, 0);
+    static ENOUGH: TraitCondInfo = cond(4, 1);
+    static NOT_ENOUGH: TraitCondInfo = cond(4, 0);
+    let met = |pool: &[&'static TraitCondInfo]| {
+        pool_is_met(pool.iter().copied(), |cond| cond.spent_amount == 1)
+    };
+    assert!(met(&[]));
+    assert!(met(&[&MET, &MET]));
+    assert!(!met(&[&MET, &UNMET]));
+    assert!(met(&[&UNMET, &ENOUGH]));
+    assert!(met(&[&MET, &NOT_ENOUGH]));
+    assert!(!met(&[&NOT_ENOUGH]));
 }
