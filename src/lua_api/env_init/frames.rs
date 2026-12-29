@@ -167,7 +167,11 @@ fn remove_child_key(
     key: &str,
 ) -> rilua::LuaResult<()> {
     let mut sim = borrow_state_mut(state)?;
-    if sim.widgets.button_slot(parent_id, key).is_some() {
+    let has_key = sim
+        .widgets
+        .get(parent_id)
+        .is_some_and(|parent| parent.children_keys.contains_key(key));
+    if !has_key || sim.widgets.button_slot(parent_id, key).is_some() {
         return Ok(());
     }
     if let Some(parent) = sim.widgets.get_mut(parent_id) {

@@ -296,7 +296,10 @@ fn apply_texture_path(
 fn sync_slot_field(state: &mut LuaState, button_id: u64, key: &str, tex_id: u64) -> LuaResult<()> {
     let button = frame_ref(state, button_id)?;
     let field = table_get(state, button, key);
-    let holder = extract_frame_id(state, field).filter(|&holder| holder != tex_id);
+    let holder = extract_frame_id(state, field);
+    if holder == Some(tex_id) {
+        return Ok(());
+    }
     let written = holder.is_some_and(|holder| {
         borrow_state(state).is_ok_and(|sim| {
             sim.widgets.get(holder).is_some_and(|texture| {
