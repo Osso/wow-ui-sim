@@ -14,13 +14,39 @@ const PROWL: [u32; 3] = [5215, 6783, 9913];
 
 const CAT_FORM: u32 = 768;
 
-/// Client, spell, mask of the forms that the spell needs (bit 0 is form 1) and their names.
+/// Client, spell, mask of the forms in which the client casts the spell (bit 0 is form 1), 1 if it also casts
+/// it without a form, and the names of the needed forms.
 const NEEDED_FORMS: &str = include_str!("../../../data/shapeshift_forms/needed_forms.tsv");
 
-/// The mask and the names of the forms; `None` for a spell that needs no form.
-fn needed_forms(spell_id: u32) -> Option<(u32, &'static str)> {
-    static FORMS: LazyLock<HashMap<u32, (u32, &str)>> = LazyLock::new(read_needed_forms);
+#[derive(Clone, Copy)]
+struct NeededForms {
+    mask: u32,
+    is_free_without_form: bool,
+    names: &'static str,
+}
+
+/// `None` for a spell that needs no form.
+fn needed_forms(spell_id: u32) -> Option<NeededForms> {
+    static FORMS: LazyLock<HashMap<u32, NeededForms>> = LazyLock::new(read_needed_forms);
     FORMS.get(&spell_id).copied()
+}
+
+/// Client, mask of forms, and the spells that the client does not cast in these forms.
+const REFUSED_IN_FORMS: &str = include_str!("../../../data/shapeshift_forms/refused_in_forms.tsv");
+
+/// The mask of the forms that the spell does not fit.
+fn refused_forms(spell_id: u32) -> u32 {
+    static FORMS: LazyLock<HashMap<u32, u32>> = LazyLock::new(read_refused_forms);
+    FORMS.get(&spell_id).copied().unwrap_or(0)
+}
+
+/// Why the form of the player stops a spell.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum FormRefusal {
+    /// The spell needs one of these forms.
+    Needs(&'static str),
+    /// The spell does not fit the active form.
+    InForm,
 }
 
 /// The rows of this client behind its name.
@@ -34,22 +60,39 @@ fn client_rows(table: &'static str) -> impl Iterator<Item = &'static str> {
     table.lines().filter_map(move |row| row.strip_prefix(&key))
 }
 
-fn read_needed_forms() -> HashMap<u32, (u32, &'static str)> {
+fn read_needed_forms() -> HashMap<u32, NeededForms> {
     client_rows(NEEDED_FORMS)
         .map(|row| {
-            let (spell_id, row) = row.split_once('\t').expect("spell of needed_forms.tsv");
-            let (mask, names) = row.split_once('\t').expect("row of needed_forms.tsv");
-            let mask = mask.parse().expect("mask of needed_forms.tsv");
+            let cells: Vec<&'static str> = row.split('\t').collect();
+            let [spell_id, mask, is_free, names] = cells[..] else {
+                panic!("row of needed_forms.tsv: {row}");
+            };
+            let forms = NeededForms {
+                mask: mask.parse().expect("mask of needed_forms.tsv"),
+                is_free_without_form: is_free == "1",
+                names,
+            };
             let spell_id = spell_id.parse().expect("spell ID of needed_forms.tsv");
-            (spell_id, (mask, names))
+            (spell_id, forms)
         })
         .collect()
 }
 
-/// Client, aura, and the spells that need no form while the player has the aura (Shadow Dance).
+fn read_refused_forms() -> HashMap<u32, u32> {
+    client_rows(REFUSED_IN_FORMS)
+        .flat_map(|row| {
+            let (mask, spells) = row.split_once('\t').expect("mask of refused_in_forms.tsv");
+            let mask: u32 = mask.parse().expect("mask of refused_in_forms.tsv");
+            let spells = spells.split(',');
+            spells.map(move |spell| (spell.parse().expect("spell of refused_in_forms.tsv"), mask))
+        })
+        .collect()
+}
+
+/// Client, aura, and the spells that pass the check of the form while the player has the aura (Shadow Dance).
 const FREED_SPELLS: &str = include_str!("../../../data/shapeshift_forms/freed_spells.tsv");
 
-/// The auras that free the spell from its form.
+/// The auras that free the spell from the check of the form.
 fn freeing_auras(spell_id: u32) -> impl Iterator<Item = u32> {
     client_rows(FREED_SPELLS).filter_map(move |row| {
         let (aura, spells) = row.split_once('\t').expect("aura of freed_spells.tsv");
@@ -82,6 +125,16 @@ impl FormChange {
     pub(crate) fn has_power_event(&self) -> bool {
         self.has_new_form() && self.before.power_type != self.after.power_type
     }
+}
+
+/// `active` is the bit of the active form; `None` without a form.
+fn refusal_in_form(spell_id: u32, active: Option<u32>) -> Option<FormRefusal> {
+    if active.is_some_and(|bit| refused_forms(spell_id) & bit != 0) {
+        return Some(FormRefusal::InForm);
+    }
+    let needed = needed_forms(spell_id)?;
+    let fits = active.map_or(needed.is_free_without_form, |bit| needed.mask & bit != 0);
+    (!fits).then_some(FormRefusal::Needs(needed.names))
 }
 
 impl SimState {
@@ -228,18 +281,39 @@ impl SimState {
         self.active_form_id() == Some(STEALTH_FORM) || PROWL.iter().any(|&id| self.has_own_buff(id))
     }
 
-    /// The names of the forms that the spell needs, if the player is in none of them and has no aura that
-    /// frees the spell. VERIFIED (client tables and the texts of Fluid Form and Shadow Dance): such an aura
-    /// has the effect 275 with the class mask of the spell. INFERRED: the client uses it for the action test.
-    pub(crate) fn missing_form(&self, spell_id: u32) -> Option<&'static str> {
-        let (forms, names) = needed_forms(spell_id)?;
-        let is_active = |form: u32| {
-            1u32.checked_shl(form - 1)
-                .is_some_and(|bit| forms & bit != 0)
-        };
-        let is_free = self.active_form_id().is_some_and(is_active)
-            || freeing_auras(spell_id).any(|aura| has_aura(self, aura));
-        (!is_free).then_some(names)
+    /// Why the active form stops the spell. An aura with the effect 275 and the class mask of the spell frees it.
+    /// VERIFIED on Retail, PTR, Forever and Mists (clean room answer 496, Q4): the aura, the attribute that frees a
+    /// spell from the check, and the attribute that counts only without a form. INFERRED: which forms count as none,
+    /// and the refusal in a real shape. UNKNOWN: a direct cast of the active form; it is not stopped.
+    fn form_refusal(&self, spell_id: u32) -> Option<FormRefusal> {
+        if self.active_form_spell() == Some(spell_id) {
+            return None;
+        }
+        let active = self
+            .active_form_id()
+            .map(|form| 1u32.checked_shl(form - 1).unwrap_or(0));
+        let refusal = refusal_in_form(spell_id, active)?;
+        let is_freed = freeing_auras(spell_id).any(|aura| has_aura(self, aura));
+        (!is_freed).then_some(refusal)
+    }
+
+    /// The refusal of a cast after the client had the chance to leave the form.
+    pub(crate) fn blocking_form(&self, spell_id: u32) -> Option<FormRefusal> {
+        self.form_refusal(spell_id)
+            .filter(|&refusal| !self.can_leave_form_after(refusal))
+    }
+
+    /// VERIFIED on Retail, PTR, Forever and Mists (clean room answer 496, Q4): with `autoUnshift` the client can
+    /// cancel a form that the spell does not fit, but it never enters a needed form.
+    pub(crate) fn leaves_form_for(&self, spell_id: u32) -> bool {
+        self.form_refusal(spell_id)
+            .is_some_and(|refusal| self.can_leave_form_after(refusal))
+    }
+
+    fn can_leave_form_after(&self, refusal: FormRefusal) -> bool {
+        refusal == FormRefusal::InForm
+            && self.can_cancel_form()
+            && self.cvars.get_bool("autoUnshift")
     }
 
     fn has_own_buff(&self, spell_id: u32) -> bool {

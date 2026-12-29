@@ -486,6 +486,55 @@ fn prowl_needs_cat_form_where_the_spell_data_says_so() {
     );
 }
 
+/// Rejuvenation (774) needs no form, but the data of these clients does not let it be cast in Cat Form. With
+/// `autoUnshift` the cast leaves the form. Retail and PTR have no such attribute.
+#[cfg(not(any(feature = "client-retail", feature = "client-ptr")))]
+#[test]
+fn a_spell_that_does_not_fit_the_form_leaves_it() {
+    let env = druid();
+    run(
+        &env,
+        r#"
+        REJUVENATION = 774
+        A_Admin.LearnSpell(REJUVENATION)
+        assert(C_Spell.IsSpellUsable(REJUVENATION) == true, "without a form")
+        local errors = {}
+        local frame = CreateFrame("Frame")
+        frame:RegisterEvent("UI_ERROR_MESSAGE")
+        frame:SetScript("OnEvent", function(_, _, ...) table.insert(errors, (select(-1, ...))) end)
+        cast(CAT_FORM)
+        SetCVar("autoUnshift", "0")
+        local usable, needsPower = C_Spell.IsSpellUsable(REJUVENATION)
+        assert(not usable and not needsPower)
+        cast(REJUVENATION)
+        check_form(CAT_FORM, true)
+        assert(#errors == 1 and errors[1] == SPELL_FAILED_NOT_SHAPESHIFT, errors[1])
+        SetCVar("autoUnshift", "1")
+        cast(REJUVENATION)
+        check_form(CAT_FORM, false)
+        "#,
+    );
+}
+
+/// Shred (5221) needs Cat Form. The client enters and leaves no form for it.
+#[test]
+fn a_spell_never_enters_its_needed_form() {
+    let env = druid();
+    run(
+        &env,
+        r#"
+        A_Admin.LearnSpell(5221)
+        A_Admin.LearnSpell(5487)
+        cast(5487)
+        local form = GetShapeshiftForm()
+        assert(form ~= 0)
+        cast(5221)
+        assert(GetShapeshiftForm() == form and not has_buff(CAT_FORM))
+        assert(not C_Spell.IsSpellUsable(5221))
+        "#,
+    );
+}
+
 /// The button of Prowl is not usable without Cat Form, where the spell data asks for it. The change
 /// of the form starts a refresh.
 #[test]

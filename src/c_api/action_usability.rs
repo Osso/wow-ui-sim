@@ -40,7 +40,7 @@ fn classify_spell(sim: &SimState, spell_id: u32, admitted: bool) -> ActionUsabil
     if let Some(&supplied) = sim.spell_action_usability.get(&spell_id) {
         return supplied;
     }
-    if !admitted || lacks_reagent(sim, spell_id) || sim.missing_form(spell_id).is_some() {
+    if !admitted || lacks_reagent(sim, spell_id) || sim.blocking_form(spell_id).is_some() {
         return ActionUsability::Unusable;
     }
     if lacks_power(sim, spell_id) {

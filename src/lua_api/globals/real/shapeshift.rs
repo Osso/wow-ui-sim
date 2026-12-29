@@ -313,10 +313,14 @@ fn cancel_shapeshift_form(state: &mut LuaState) -> LuaResult<u32> {
         sim.player.present && sim.can_cancel_form()
     };
     if is_in_form {
-        let auras = change_form(state, |sim| sim.set_form(None))?;
-        publish_auras(state, &auras)?;
+        leave_form(state)?;
     }
     Ok(0)
+}
+
+pub(crate) fn leave_form(state: &mut LuaState) -> LuaResult<()> {
+    let auras = change_form(state, |sim| sim.set_form(None))?;
+    publish_auras(state, &auras)
 }
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {

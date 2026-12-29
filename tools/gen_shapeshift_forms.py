@@ -6,11 +6,16 @@ a form), action bar offset of the form, 1 if the spell has an active icon (then 
 the active spell cancels it), 1 if the client refuses to cancel the form, the spell that
 this spell replaces (0 for none), and 1 if the spell shows a buff.
 
-needed_forms.tsv: client, spell ID, SpellShapeshift.ShapeshiftMask and the names of these forms
-for the spells of the spellbooks that need a form, and for Prowl. Bit 0 is form 1. A spell without a row needs none.
-Passive spells and spells that can be cast without a form are left out.
+needed_forms.tsv: client, spell ID, mask of the forms in which the client casts the spell, 1 if it also casts it without
+a form, and the names of the needed forms (SpellShapeshift.ShapeshiftMask). Bit 0 is form 1. The file has the spells of
+the spellbooks that need a form, and Prowl. A spell without a row needs none.
 
-freed_spells.tsv: client, aura and the spells of needed_forms.tsv that need no form while the player has the aura.
+refused_in_forms.tsv: client, mask of forms, and the spells that the client does not cast in these forms: the forms of
+SpellShapeshift.ShapeshiftExclude, and each real shape for a spell that is not for shapeshifted players.
+
+Both files leave out passive spells and spells that pass the check of the form in every form.
+
+freed_spells.tsv: client, aura and the spells of the two files that pass the check while the player has the aura.
 """
 
 import argparse
@@ -26,12 +31,19 @@ SCENARIO_CLIENTS = ("retail", "ptr")
 # The ranks of Prowl. The spell sets no form.
 PROWL = (5215, 6783, 9913)
 SHAPESHIFT_AURA = 36
+ALL_FORMS = 0xFFFFFFFF
 # The spells of the class mask need no form: Shadow Dance, Fluid Form, Warbringer.
 IGNORE_SHAPESHIFT_AURA = 275
 # SpellMisc.Attributes_0: not cast by the player.
 PASSIVE = 0x40
-# SpellMisc.Attributes_2: the player can cast the spell without a form (INFERRED from public emulator sources).
+# SpellMisc.Attributes_0: not in a real shape (INFERRED from public emulator sources).
+NOT_SHAPESHIFTED = 0x10000
+# SpellMisc.Attributes_2: the player can also cast the spell without a form, or in a form that counts as none.
 CAST_WITHOUT_FORM = 0x80000
+# SpellMisc.Attributes_13: no check of the form.
+CAST_IN_EVERY_FORM = 0x40000
+# SpellShapeshiftForm.Flags: the form counts as no form, as a stance or Shadowform (INFERRED from the same sources).
+STANCE = 0x1
 # SpellMisc.Attributes_2: on the stance bar without a form.
 ON_STANCE_BAR = 0x10
 # SpellMisc.Attributes_1: the aura does not show in the buff list.
@@ -114,35 +126,64 @@ def write_client(client, cache):
     title = "Stance bar spells: spell, order, form, bar offset, active icon, cancel refused, replaced spell, shows a buff"
     (FOLDER / f"{client}.tsv").write_text("\n".join(tables.header(title) + rows) + "\n")
     print(client, len(rows), "spells")
-    return needed_form_rows(tables)
 
 
-def spells_without_a_needed_form(tables):
+def attributes_of_checked_spells(tables):
+    """SpellMisc rows of the active spells of the books that have a check of the form."""
+    spells = book_spells(tables.client) | set(PROWL)
     return {
-        int(row["SpellID"])
+        int(row["SpellID"]): row
         for row in tables.rows("SpellMisc")
         if row["DifficultyID"] == "0"
-        and (int(row["Attributes_0"]) & PASSIVE or int(row["Attributes_2"]) & CAST_WITHOUT_FORM)
+        and int(row["SpellID"]) in spells
+        and not int(row["Attributes_0"]) & PASSIVE
+        and not int(row.get("Attributes_13", 0)) & CAST_IN_EVERY_FORM
     }
+
+
+def form_masks(tables, column):
+    # The second word (forms from 33) has a bit for one Retail spell only, and the simulator has no such form.
+    return {int(row["SpellID"]): int(row[f"{column}_0"]) & ALL_FORMS for row in tables.rows("SpellShapeshift")}
+
+
+def stance_mask(tables):
+    records = tables.by_id("SpellShapeshiftForm")
+    return sum(1 << form - 1 for form, row in records.items() if form <= 32 and int(row["Flags"]) & STANCE)
 
 
 def needed_form_rows(tables):
     records = tables.by_id("SpellShapeshiftForm")
-    spells = (book_spells(tables.client) | set(PROWL)) - spells_without_a_needed_form(tables)
-    for row in tables.rows("SpellShapeshift"):
-        spell = int(row["SpellID"])
-        # ShapeshiftMask_1 (forms from 33) is 0 for all these spells.
-        mask = int(row["ShapeshiftMask_0"])
-        if spell in spells and mask:
-            names = (records[bit + 1]["Name_lang"] for bit in range(32) if mask >> bit & 1)
-            yield tables.client, spell, mask, ", ".join(names)
+    needed = form_masks(tables, "ShapeshiftMask")
+    stances = stance_mask(tables)
+    for spell, misc in sorted(attributes_of_checked_spells(tables).items()):
+        mask = needed.get(spell, 0)
+        if mask:
+            names = ", ".join(records[bit + 1]["Name_lang"] for bit in range(32) if mask >> bit & 1)
+            is_free = int(misc["Attributes_2"]) & CAST_WITHOUT_FORM != 0
+            yield tables.client, spell, mask | stances if is_free else mask, int(is_free), names
+
+
+def refused_form_rows(tables):
+    needed, excluded = form_masks(tables, "ShapeshiftMask"), form_masks(tables, "ShapeshiftExclude")
+    shapes = ALL_FORMS & ~stance_mask(tables)
+    spells = {}
+    for spell, misc in sorted(attributes_of_checked_spells(tables).items()):
+        mask = excluded.get(spell, 0)
+        if int(misc["Attributes_0"]) & NOT_SHAPESHIFTED:
+            mask |= shapes
+        # The client tests the needed forms first.
+        mask &= ~needed.get(spell, 0)
+        if mask:
+            spells.setdefault(mask, []).append(spell)
+    for mask, group in spells.items():
+        yield tables.client, mask, ",".join(map(str, group))
 
 
 def class_mask(row, column):
     return sum((int(row[f"{column}_{word}"]) & 0xFFFFFFFF) << 32 * word for word in range(4))
 
 
-def freed_spell_rows(tables, needed):
+def freed_spell_rows(tables, checked):
     classes = {int(row["SpellID"]): row for row in tables.rows("SpellClassOptions")}
     freed = {}
     for effect in tables.rows("SpellEffect"):
@@ -150,7 +191,7 @@ def freed_spell_rows(tables, needed):
         if int(effect["EffectAura"]) != IGNORE_SHAPESHIFT_AURA or effect["DifficultyID"] != "0" or aura not in classes:
             continue
         family, mask = classes[aura]["SpellClassSet"], class_mask(effect, "EffectSpellClassMask")
-        for spell in needed & classes.keys():
+        for spell in checked & classes.keys():
             options = classes[spell]
             if options["SpellClassSet"] == family and class_mask(options, "SpellClassMask") & mask:
                 freed.setdefault(aura, set()).add(spell)
@@ -158,20 +199,32 @@ def freed_spell_rows(tables, needed):
         yield tables.client, aura, ",".join(map(str, sorted(spells)))
 
 
-def write_freed_spells(needed, cache):
-    rows = []
-    for client in CLIENTS + SCENARIO_CLIENTS:
-        spells = {row[1] for row in needed if row[0] == client}
-        rows.extend(freed_spell_rows(Tables(client, cache), spells))
-    title = "# Auras that free spells from their needed form: client, aura, spells"
+def write_table(name, title, rows):
     lines = ["\t".join(map(str, row)) for row in sorted(rows)]
-    (FOLDER / "freed_spells.tsv").write_text("\n".join([title] + lines) + "\n")
+    (FOLDER / name).write_text("\n".join([f"# {title}"] + lines) + "\n")
 
 
-def write_needed_forms(rows):
-    title = "# Spells of the books that need a form: client, spell, mask of forms (bit 0 is form 1), names"
-    lines = ["\t".join(map(str, row)) for row in sorted(rows)]
-    (FOLDER / "needed_forms.tsv").write_text("\n".join([title] + lines) + "\n")
+def checked_spells(tables):
+    refused = (spell for _, _, spells in refused_form_rows(tables) for spell in spells.split(","))
+    return {row[1] for row in needed_form_rows(tables)} | set(map(int, refused))
+
+
+def write_form_checks(clients):
+    write_table(
+        "needed_forms.tsv",
+        "Spells of the books that need a form: client, spell, mask of forms (bit 0 is form 1), 1 if also without, names",
+        (row for tables in clients for row in needed_form_rows(tables)),
+    )
+    write_table(
+        "refused_in_forms.tsv",
+        "Spells of the books that are not cast in some forms: client, mask of forms (bit 0 is form 1), spells",
+        (row for tables in clients for row in refused_form_rows(tables)),
+    )
+    write_table(
+        "freed_spells.tsv",
+        "Auras that free spells from the check of the form: client, aura, spells",
+        (row for tables in clients for row in freed_spell_rows(tables, checked_spells(tables))),
+    )
 
 
 if __name__ == "__main__":
@@ -179,8 +232,6 @@ if __name__ == "__main__":
     parser.add_argument("cache", help="directory of the downloaded tables")
     cache = parser.parse_args().cache
     FOLDER.mkdir(parents=True, exist_ok=True)
-    needed = [row for client in CLIENTS for row in write_client(client, cache)]
-    for client in SCENARIO_CLIENTS:
-        needed.extend(needed_form_rows(Tables(client, cache)))
-    write_needed_forms(needed)
-    write_freed_spells(needed, cache)
+    for client in CLIENTS:
+        write_client(client, cache)
+    write_form_checks([Tables(client, cache) for client in CLIENTS + SCENARIO_CLIENTS])

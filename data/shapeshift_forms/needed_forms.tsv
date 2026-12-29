@@ -1,547 +1,1460 @@
-# Spells of the books that need a form: client, spell, mask of forms (bit 0 is form 1), names
-era	72	196608	Battle Stance, Defensive Stance
-era	99	144	Bear Form, Dire Bear Form
-era	100	65536	Battle Stance
-era	355	131072	Defensive Stance
-era	676	131072	Defensive Stance
-era	694	65536	Battle Stance
-era	703	536870912	Stealth
-era	769	144	Bear Form, Dire Bear Form
-era	772	196608	Battle Stance, Defensive Stance
-era	779	144	Bear Form, Dire Bear Form
-era	780	144	Bear Form, Dire Bear Form
-era	871	131072	Defensive Stance
-era	921	536870912	Stealth
-era	1079	1	Cat Form
-era	1082	1	Cat Form
-era	1671	196608	Battle Stance, Defensive Stance
-era	1672	196608	Battle Stance, Defensive Stance
-era	1680	262144	Berserker Stance
-era	1715	327680	Battle Stance, Berserker Stance
-era	1719	262144	Berserker Stance
-era	1735	144	Bear Form, Dire Bear Form
-era	1822	1	Cat Form
-era	1823	1	Cat Form
-era	1824	1	Cat Form
-era	1833	536870912	Stealth
-era	1850	1	Cat Form
-era	2070	536870912	Stealth
-era	2565	131072	Defensive Stance
-era	3029	1	Cat Form
-era	5201	1	Cat Form
-era	5209	144	Bear Form, Dire Bear Form
-era	5211	144	Bear Form, Dire Bear Form
-era	5215	1	Cat Form
-era	5217	1	Cat Form
-era	5221	1	Cat Form
-era	5225	1	Cat Form
-era	5229	144	Bear Form, Dire Bear Form
-era	5308	327680	Battle Stance, Berserker Stance
-era	6178	65536	Battle Stance
-era	6343	65536	Battle Stance
-era	6546	196608	Battle Stance, Defensive Stance
-era	6547	196608	Battle Stance, Defensive Stance
-era	6548	196608	Battle Stance, Defensive Stance
-era	6552	262144	Berserker Stance
-era	6554	262144	Berserker Stance
-era	6572	131072	Defensive Stance
-era	6574	131072	Defensive Stance
-era	6770	536870912	Stealth
-era	6783	1	Cat Form
-era	6785	1	Cat Form
-era	6787	1	Cat Form
-era	6793	1	Cat Form
-era	6795	144	Bear Form, Dire Bear Form
-era	6798	144	Bear Form, Dire Bear Form
-era	6800	1	Cat Form
-era	6807	144	Bear Form, Dire Bear Form
-era	6808	144	Bear Form, Dire Bear Form
-era	6809	144	Bear Form, Dire Bear Form
-era	7372	327680	Battle Stance, Berserker Stance
-era	7373	327680	Battle Stance, Berserker Stance
-era	7379	131072	Defensive Stance
-era	7384	65536	Battle Stance
-era	7400	65536	Battle Stance
-era	7402	65536	Battle Stance
-era	7887	65536	Battle Stance
-era	8198	65536	Battle Stance
-era	8204	65536	Battle Stance
-era	8205	65536	Battle Stance
-era	8631	536870912	Stealth
-era	8632	536870912	Stealth
-era	8633	536870912	Stealth
-era	8676	536870912	Stealth
-era	8724	536870912	Stealth
-era	8725	536870912	Stealth
-era	8972	144	Bear Form, Dire Bear Form
-era	8983	144	Bear Form, Dire Bear Form
-era	8992	1	Cat Form
-era	8998	1	Cat Form
-era	9000	1	Cat Form
-era	9005	1	Cat Form
-era	9490	144	Bear Form, Dire Bear Form
-era	9492	1	Cat Form
-era	9493	1	Cat Form
-era	9745	144	Bear Form, Dire Bear Form
-era	9747	144	Bear Form, Dire Bear Form
-era	9752	1	Cat Form
-era	9754	144	Bear Form, Dire Bear Form
-era	9821	1	Cat Form
-era	9823	1	Cat Form
-era	9827	1	Cat Form
-era	9829	1	Cat Form
-era	9830	1	Cat Form
-era	9845	1	Cat Form
-era	9846	1	Cat Form
-era	9849	1	Cat Form
-era	9850	1	Cat Form
-era	9866	1	Cat Form
-era	9867	1	Cat Form
-era	9880	144	Bear Form, Dire Bear Form
-era	9881	144	Bear Form, Dire Bear Form
-era	9892	1	Cat Form
-era	9894	1	Cat Form
-era	9896	1	Cat Form
-era	9898	144	Bear Form, Dire Bear Form
-era	9904	1	Cat Form
-era	9908	144	Bear Form, Dire Bear Form
-era	9913	1	Cat Form
-era	11267	536870912	Stealth
-era	11268	536870912	Stealth
-era	11269	536870912	Stealth
-era	11289	536870912	Stealth
-era	11290	536870912	Stealth
-era	11297	536870912	Stealth
-era	11572	196608	Battle Stance, Defensive Stance
-era	11573	196608	Battle Stance, Defensive Stance
-era	11574	196608	Battle Stance, Defensive Stance
-era	11578	65536	Battle Stance
-era	11580	65536	Battle Stance
-era	11581	65536	Battle Stance
-era	11584	65536	Battle Stance
-era	11585	65536	Battle Stance
-era	11600	131072	Defensive Stance
-era	11601	131072	Defensive Stance
-era	18499	262144	Berserker Stance
-era	20230	65536	Battle Stance
-era	20252	262144	Berserker Stance
-era	20559	65536	Battle Stance
-era	20560	65536	Battle Stance
-era	20616	262144	Berserker Stance
-era	20617	262144	Berserker Stance
-era	20658	327680	Battle Stance, Berserker Stance
-era	20660	327680	Battle Stance, Berserker Stance
-era	20661	327680	Battle Stance, Berserker Stance
-era	20662	327680	Battle Stance, Berserker Stance
-era	22568	1	Cat Form
-era	22570	1	Cat Form
-era	22827	1	Cat Form
-era	22828	1	Cat Form
-era	22829	1	Cat Form
-era	22842	144	Bear Form, Dire Bear Form
-era	22895	144	Bear Form, Dire Bear Form
-era	22896	144	Bear Form, Dire Bear Form
-era	25288	131072	Defensive Stance
-era	31018	1	Cat Form
-mists	703	536870912	Stealth
-mists	921	536870912	Stealth
-mists	1079	1	Cat Form
-mists	1822	1	Cat Form
-mists	1833	536870912	Stealth
-mists	1842	536870912	Stealth
-mists	5221	1	Cat Form
-mists	5225	1	Cat Form
-mists	6770	536870912	Stealth
-mists	6785	1	Cat Form
-mists	6795	16	Bear Form
-mists	6807	16	Bear Form
-mists	8676	536870912	Stealth
-mists	9005	1	Cat Form
-mists	14183	536870912	Stealth
-mists	22568	1	Cat Form
-mists	22570	1	Cat Form
-mists	22842	16	Bear Form
-mists	33745	16	Bear Form
-mists	33917	17	Cat Form, Bear Form
-mists	62606	16	Bear Form
-mists	100780	13107200	Serpent Stance, Ox Stance, Tiger Stance
-mists	100784	13107200	Serpent Stance, Ox Stance, Tiger Stance
-mists	100787	13107200	Serpent Stance, Ox Stance, Tiger Stance
-mists	101546	13107200	Serpent Stance, Ox Stance, Tiger Stance
-mists	103967	2097152	Metamorphosis
-mists	106785	17	Cat Form, Bear Form
-mists	106832	17	Cat Form, Bear Form
-mists	106839	17	Cat Form, Bear Form
-mists	106952	17	Cat Form, Bear Form
-mists	113656	8388608	Tiger Stance
-mists	114018	536870912	Stealth
-mists	114842	536870912	Stealth
-mists	115072	13107200	Serpent Stance, Ox Stance, Tiger Stance
-mists	115078	13107200	Serpent Stance, Ox Stance, Tiger Stance
-mists	115151	524288	Serpent Stance
-mists	115175	524288	Serpent Stance
-mists	115178	13107200	Serpent Stance, Ox Stance, Tiger Stance
-mists	115180	4194304	Ox Stance
-mists	115181	4194304	Ox Stance
-mists	115203	13107200	Serpent Stance, Ox Stance, Tiger Stance
-mists	115213	4194304	Ox Stance
-mists	115288	8388608	Tiger Stance
-mists	115294	524288	Serpent Stance
-mists	115295	4194304	Ox Stance
-mists	115308	4194304	Ox Stance
-mists	115310	524288	Serpent Stance
-mists	115313	524288	Serpent Stance
-mists	115315	4194304	Ox Stance
-mists	115450	13107200	Serpent Stance, Ox Stance, Tiger Stance
-mists	115460	13107200	Serpent Stance, Ox Stance, Tiger Stance
-mists	115921	13107200	Serpent Stance, Ox Stance, Tiger Stance
-mists	116095	13107200	Serpent Stance, Ox Stance, Tiger Stance
-mists	116670	524288	Serpent Stance
-mists	116680	524288	Serpent Stance
-mists	116694	524288	Serpent Stance
-mists	116705	13107200	Serpent Stance, Ox Stance, Tiger Stance
-mists	116781	13107200	Serpent Stance, Ox Stance, Tiger Stance
-mists	116849	524288	Serpent Stance
-mists	117368	13107200	Serpent Stance, Ox Stance, Tiger Stance
-mists	117952	13107200	Serpent Stance, Ox Stance, Tiger Stance
-mists	119582	4194304	Ox Stance
-mists	121253	4194304	Ox Stance
-mists	122057	4194304	Ox Stance
-mists	124682	524288	Serpent Stance
-mists	137562	13107200	Serpent Stance, Ox Stance, Tiger Stance
-ptr	5221	1	Cat Form
-ptr	6770	536870912	Stealth
-ptr	6795	16	Bear Form
-ptr	8676	536870912	Stealth
-ptr	22568	1	Cat Form
-ptr	33917	16	Bear Form
-ptr	185438	536870912	Stealth
-retail	5221	1	Cat Form
-retail	6770	536870912	Stealth
-retail	6795	16	Bear Form
-retail	8676	536870912	Stealth
-retail	22568	1	Cat Form
-retail	33917	16	Bear Form
-retail	185438	536870912	Stealth
-wowforever	72	196608	Battle Stance, Defensive Stance
-wowforever	99	144	Bear Form, Dire Bear Form
-wowforever	100	65536	Battle Stance
-wowforever	355	131072	Defensive Stance
-wowforever	676	131072	Defensive Stance
-wowforever	694	65536	Battle Stance
-wowforever	703	536870912	Stealth
-wowforever	769	144	Bear Form, Dire Bear Form
-wowforever	772	196608	Battle Stance, Defensive Stance
-wowforever	779	144	Bear Form, Dire Bear Form
-wowforever	780	144	Bear Form, Dire Bear Form
-wowforever	871	131072	Defensive Stance
-wowforever	921	536870912	Stealth
-wowforever	1079	1	Cat Form
-wowforever	1082	1	Cat Form
-wowforever	1671	196608	Battle Stance, Defensive Stance
-wowforever	1672	196608	Battle Stance, Defensive Stance
-wowforever	1680	262144	Berserker Stance
-wowforever	1715	327680	Battle Stance, Berserker Stance
-wowforever	1719	262144	Berserker Stance
-wowforever	1735	144	Bear Form, Dire Bear Form
-wowforever	1822	1	Cat Form
-wowforever	1823	1	Cat Form
-wowforever	1824	1	Cat Form
-wowforever	1833	536870912	Stealth
-wowforever	1850	1	Cat Form
-wowforever	2070	536870912	Stealth
-wowforever	2565	131072	Defensive Stance
-wowforever	3029	1	Cat Form
-wowforever	5201	1	Cat Form
-wowforever	5209	144	Bear Form, Dire Bear Form
-wowforever	5211	144	Bear Form, Dire Bear Form
-wowforever	5215	1	Cat Form
-wowforever	5221	1	Cat Form
-wowforever	5225	1	Cat Form
-wowforever	5308	327680	Battle Stance, Berserker Stance
-wowforever	6178	65536	Battle Stance
-wowforever	6343	196608	Battle Stance, Defensive Stance
-wowforever	6546	196608	Battle Stance, Defensive Stance
-wowforever	6547	196608	Battle Stance, Defensive Stance
-wowforever	6548	196608	Battle Stance, Defensive Stance
-wowforever	6552	262144	Berserker Stance
-wowforever	6554	262144	Berserker Stance
-wowforever	6572	131072	Defensive Stance
-wowforever	6574	131072	Defensive Stance
-wowforever	6770	536870912	Stealth
-wowforever	6783	1	Cat Form
-wowforever	6785	1	Cat Form
-wowforever	6787	1	Cat Form
-wowforever	6795	144	Bear Form, Dire Bear Form
-wowforever	6798	144	Bear Form, Dire Bear Form
-wowforever	6800	1	Cat Form
-wowforever	6807	144	Bear Form, Dire Bear Form
-wowforever	6808	144	Bear Form, Dire Bear Form
-wowforever	6809	144	Bear Form, Dire Bear Form
-wowforever	7372	327680	Battle Stance, Berserker Stance
-wowforever	7373	327680	Battle Stance, Berserker Stance
-wowforever	7379	131072	Defensive Stance
-wowforever	7384	65536	Battle Stance
-wowforever	7400	65536	Battle Stance
-wowforever	7402	65536	Battle Stance
-wowforever	7887	65536	Battle Stance
-wowforever	8198	196608	Battle Stance, Defensive Stance
-wowforever	8204	196608	Battle Stance, Defensive Stance
-wowforever	8205	196608	Battle Stance, Defensive Stance
-wowforever	8631	536870912	Stealth
-wowforever	8632	536870912	Stealth
-wowforever	8633	536870912	Stealth
-wowforever	8676	536870912	Stealth
-wowforever	8724	536870912	Stealth
-wowforever	8725	536870912	Stealth
-wowforever	8972	144	Bear Form, Dire Bear Form
-wowforever	8983	144	Bear Form, Dire Bear Form
-wowforever	8992	1	Cat Form
-wowforever	8998	1	Cat Form
-wowforever	9000	1	Cat Form
-wowforever	9005	1	Cat Form
-wowforever	9490	144	Bear Form, Dire Bear Form
-wowforever	9492	1	Cat Form
-wowforever	9493	1	Cat Form
-wowforever	9745	144	Bear Form, Dire Bear Form
-wowforever	9747	144	Bear Form, Dire Bear Form
-wowforever	9752	1	Cat Form
-wowforever	9754	144	Bear Form, Dire Bear Form
-wowforever	9821	1	Cat Form
-wowforever	9823	1	Cat Form
-wowforever	9827	1	Cat Form
-wowforever	9829	1	Cat Form
-wowforever	9830	1	Cat Form
-wowforever	9849	1	Cat Form
-wowforever	9850	1	Cat Form
-wowforever	9866	1	Cat Form
-wowforever	9867	1	Cat Form
-wowforever	9880	144	Bear Form, Dire Bear Form
-wowforever	9881	144	Bear Form, Dire Bear Form
-wowforever	9892	1	Cat Form
-wowforever	9894	1	Cat Form
-wowforever	9896	1	Cat Form
-wowforever	9898	144	Bear Form, Dire Bear Form
-wowforever	9904	1	Cat Form
-wowforever	9908	144	Bear Form, Dire Bear Form
-wowforever	9913	1	Cat Form
-wowforever	11267	536870912	Stealth
-wowforever	11268	536870912	Stealth
-wowforever	11269	536870912	Stealth
-wowforever	11289	536870912	Stealth
-wowforever	11290	536870912	Stealth
-wowforever	11297	536870912	Stealth
-wowforever	11572	196608	Battle Stance, Defensive Stance
-wowforever	11573	196608	Battle Stance, Defensive Stance
-wowforever	11574	196608	Battle Stance, Defensive Stance
-wowforever	11578	65536	Battle Stance
-wowforever	11580	196608	Battle Stance, Defensive Stance
-wowforever	11581	196608	Battle Stance, Defensive Stance
-wowforever	11584	65536	Battle Stance
-wowforever	11585	65536	Battle Stance
-wowforever	11600	131072	Defensive Stance
-wowforever	11601	131072	Defensive Stance
-wowforever	18499	262144	Berserker Stance
-wowforever	20230	65536	Battle Stance
-wowforever	20252	262144	Berserker Stance
-wowforever	20559	65536	Battle Stance
-wowforever	20560	65536	Battle Stance
-wowforever	20616	262144	Berserker Stance
-wowforever	20617	262144	Berserker Stance
-wowforever	20658	327680	Battle Stance, Berserker Stance
-wowforever	20660	327680	Battle Stance, Berserker Stance
-wowforever	20661	327680	Battle Stance, Berserker Stance
-wowforever	20662	327680	Battle Stance, Berserker Stance
-wowforever	22568	1	Cat Form
-wowforever	22827	1	Cat Form
-wowforever	22828	1	Cat Form
-wowforever	22829	1	Cat Form
-wowforever	22842	144	Bear Form, Dire Bear Form
-wowforever	25288	131072	Defensive Stance
-wowforever	31018	1	Cat Form
-wowforever	1235826	144	Bear Form, Dire Bear Form
-wowforever	1235827	144	Bear Form, Dire Bear Form
-wrath	72	196608	Battle Stance, Defensive Stance
-wrath	99	144	Bear Form, Dire Bear Form
-wrath	676	131072	Defensive Stance
-wrath	694	196608	Battle Stance, Defensive Stance
-wrath	703	536870912	Stealth
-wrath	769	144	Bear Form, Dire Bear Form
-wrath	772	196608	Battle Stance, Defensive Stance
-wrath	779	144	Bear Form, Dire Bear Form
-wrath	780	144	Bear Form, Dire Bear Form
-wrath	871	131072	Defensive Stance
-wrath	921	536870912	Stealth
-wrath	1079	1	Cat Form
-wrath	1082	1	Cat Form
-wrath	1680	262144	Berserker Stance
-wrath	1715	327680	Battle Stance, Berserker Stance
-wrath	1719	262144	Berserker Stance
-wrath	1735	144	Bear Form, Dire Bear Form
-wrath	1822	1	Cat Form
-wrath	1823	1	Cat Form
-wrath	1824	1	Cat Form
-wrath	1833	536870912	Stealth
-wrath	1842	536870912	Stealth
-wrath	2070	536870912	Stealth
-wrath	2565	131072	Defensive Stance
-wrath	3029	1	Cat Form
-wrath	5201	1	Cat Form
-wrath	5209	144	Bear Form, Dire Bear Form
-wrath	5211	144	Bear Form, Dire Bear Form
-wrath	5215	1	Cat Form
-wrath	5217	1	Cat Form
-wrath	5221	1	Cat Form
-wrath	5225	1	Cat Form
-wrath	5308	327680	Battle Stance, Berserker Stance
-wrath	6343	196608	Battle Stance, Defensive Stance
-wrath	6546	196608	Battle Stance, Defensive Stance
-wrath	6547	196608	Battle Stance, Defensive Stance
-wrath	6548	196608	Battle Stance, Defensive Stance
-wrath	6552	262144	Berserker Stance
-wrath	6572	131072	Defensive Stance
-wrath	6574	131072	Defensive Stance
-wrath	6770	536870912	Stealth
-wrath	6783	1	Cat Form
-wrath	6785	1	Cat Form
-wrath	6787	1	Cat Form
-wrath	6793	1	Cat Form
-wrath	6795	144	Bear Form, Dire Bear Form
-wrath	6798	144	Bear Form, Dire Bear Form
-wrath	6800	1	Cat Form
-wrath	6807	144	Bear Form, Dire Bear Form
-wrath	6808	144	Bear Form, Dire Bear Form
-wrath	6809	144	Bear Form, Dire Bear Form
-wrath	7379	131072	Defensive Stance
-wrath	7384	65536	Battle Stance
-wrath	8198	196608	Battle Stance, Defensive Stance
-wrath	8204	196608	Battle Stance, Defensive Stance
-wrath	8205	196608	Battle Stance, Defensive Stance
-wrath	8631	536870912	Stealth
-wrath	8632	536870912	Stealth
-wrath	8633	536870912	Stealth
-wrath	8676	536870912	Stealth
-wrath	8724	536870912	Stealth
-wrath	8725	536870912	Stealth
-wrath	8972	144	Bear Form, Dire Bear Form
-wrath	8983	144	Bear Form, Dire Bear Form
-wrath	8992	1	Cat Form
-wrath	8998	1	Cat Form
-wrath	9000	1	Cat Form
-wrath	9005	1	Cat Form
-wrath	9490	144	Bear Form, Dire Bear Form
-wrath	9492	1	Cat Form
-wrath	9493	1	Cat Form
-wrath	9745	144	Bear Form, Dire Bear Form
-wrath	9747	144	Bear Form, Dire Bear Form
-wrath	9752	1	Cat Form
-wrath	9754	144	Bear Form, Dire Bear Form
-wrath	9823	1	Cat Form
-wrath	9827	1	Cat Form
-wrath	9829	1	Cat Form
-wrath	9830	1	Cat Form
-wrath	9845	1	Cat Form
-wrath	9846	1	Cat Form
-wrath	9849	1	Cat Form
-wrath	9850	1	Cat Form
-wrath	9866	1	Cat Form
-wrath	9867	1	Cat Form
-wrath	9880	144	Bear Form, Dire Bear Form
-wrath	9881	144	Bear Form, Dire Bear Form
-wrath	9892	1	Cat Form
-wrath	9894	1	Cat Form
-wrath	9896	1	Cat Form
-wrath	9898	144	Bear Form, Dire Bear Form
-wrath	9904	1	Cat Form
-wrath	9908	144	Bear Form, Dire Bear Form
-wrath	9913	1	Cat Form
-wrath	11267	536870912	Stealth
-wrath	11268	536870912	Stealth
-wrath	11269	536870912	Stealth
-wrath	11289	536870912	Stealth
-wrath	11290	536870912	Stealth
-wrath	11297	536870912	Stealth
-wrath	11572	196608	Battle Stance, Defensive Stance
-wrath	11573	196608	Battle Stance, Defensive Stance
-wrath	11574	196608	Battle Stance, Defensive Stance
-wrath	11580	196608	Battle Stance, Defensive Stance
-wrath	11581	196608	Battle Stance, Defensive Stance
-wrath	11600	131072	Defensive Stance
-wrath	11601	131072	Defensive Stance
-wrath	16857	145	Cat Form, Bear Form, Dire Bear Form
-wrath	20230	65536	Battle Stance
-wrath	20252	262144	Berserker Stance
-wrath	20658	327680	Battle Stance, Berserker Stance
-wrath	20660	327680	Battle Stance, Berserker Stance
-wrath	20661	327680	Battle Stance, Berserker Stance
-wrath	20662	327680	Battle Stance, Berserker Stance
-wrath	22568	1	Cat Form
-wrath	22570	1	Cat Form
-wrath	22827	1	Cat Form
-wrath	22828	1	Cat Form
-wrath	22829	1	Cat Form
-wrath	22842	144	Bear Form, Dire Bear Form
-wrath	23920	196608	Battle Stance, Defensive Stance
-wrath	24248	1	Cat Form
-wrath	25208	196608	Battle Stance, Defensive Stance
-wrath	25234	327680	Battle Stance, Berserker Stance
-wrath	25236	327680	Battle Stance, Berserker Stance
-wrath	25264	196608	Battle Stance, Defensive Stance
-wrath	25269	131072	Defensive Stance
-wrath	25288	131072	Defensive Stance
-wrath	26839	536870912	Stealth
-wrath	26884	536870912	Stealth
-wrath	26996	144	Bear Form, Dire Bear Form
-wrath	26997	144	Bear Form, Dire Bear Form
-wrath	26998	144	Bear Form, Dire Bear Form
-wrath	27000	1	Cat Form
-wrath	27001	1	Cat Form
-wrath	27002	1	Cat Form
-wrath	27003	1	Cat Form
-wrath	27004	1	Cat Form
-wrath	27005	1	Cat Form
-wrath	27006	1	Cat Form
-wrath	27008	1	Cat Form
-wrath	27441	536870912	Stealth
-wrath	30357	131072	Defensive Stance
-wrath	31018	1	Cat Form
-wrath	31709	1	Cat Form
-wrath	33745	144	Bear Form, Dire Bear Form
-wrath	34428	327680	Battle Stance, Berserker Stance
-wrath	46845	196608	Battle Stance, Defensive Stance
-wrath	47465	196608	Battle Stance, Defensive Stance
-wrath	47470	327680	Battle Stance, Berserker Stance
-wrath	47471	327680	Battle Stance, Berserker Stance
-wrath	47501	196608	Battle Stance, Defensive Stance
-wrath	47502	196608	Battle Stance, Defensive Stance
-wrath	48479	144	Bear Form, Dire Bear Form
-wrath	48480	144	Bear Form, Dire Bear Form
-wrath	48559	144	Bear Form, Dire Bear Form
-wrath	48560	144	Bear Form, Dire Bear Form
-wrath	48561	144	Bear Form, Dire Bear Form
-wrath	48562	144	Bear Form, Dire Bear Form
-wrath	48567	144	Bear Form, Dire Bear Form
-wrath	48568	144	Bear Form, Dire Bear Form
-wrath	48569	1	Cat Form
-wrath	48570	1	Cat Form
-wrath	48571	1	Cat Form
-wrath	48572	1	Cat Form
-wrath	48573	1	Cat Form
-wrath	48575	1	Cat Form
-wrath	48576	1	Cat Form
-wrath	48577	1	Cat Form
-wrath	48578	1	Cat Form
-wrath	48579	1	Cat Form
-wrath	48675	536870912	Stealth
-wrath	48676	536870912	Stealth
-wrath	48689	536870912	Stealth
-wrath	48690	536870912	Stealth
-wrath	48691	536870912	Stealth
-wrath	49799	1	Cat Form
-wrath	49800	1	Cat Form
-wrath	49802	1	Cat Form
-wrath	49803	1	Cat Form
-wrath	51724	536870912	Stealth
-wrath	57823	131072	Defensive Stance
-wrath	62078	1	Cat Form
-wrath	64380	65536	Battle Stance
+# Spells of the books that need a form: client, spell, mask of forms (bit 0 is form 1), 1 if also without, names
+era	17	1755774978	1	Shadowform
+era	72	196608	0	Battle Stance, Defensive Stance
+era	99	144	0	Bear Form, Dire Bear Form
+era	100	65536	0	Battle Stance
+era	139	3903258626	1	Spirit of Redemption
+era	355	131072	0	Defensive Stance
+era	453	1755774978	1	Shadowform
+era	467	1755774978	1	Tree Form, Moonkin Form
+era	527	1755774978	1	Shadowform
+era	586	1755774978	1	Shadowform
+era	588	1755774978	1	Shadowform
+era	589	1755774978	1	Shadowform
+era	592	1755774978	1	Shadowform
+era	594	1755774978	1	Shadowform
+era	596	3903258626	1	Spirit of Redemption
+era	600	1755774978	1	Shadowform
+era	602	1755774978	1	Shadowform
+era	605	1755774978	1	Shadowform
+era	676	131072	0	Defensive Stance
+era	694	65536	0	Battle Stance
+era	703	536870912	0	Stealth
+era	740	1755774978	1	Tree Form
+era	769	144	0	Bear Form, Dire Bear Form
+era	770	1755774978	1	Moonkin Form
+era	772	196608	0	Battle Stance, Defensive Stance
+era	774	1755774978	1	Tree Form
+era	778	1755774978	1	Moonkin Form
+era	779	144	0	Bear Form, Dire Bear Form
+era	780	144	0	Bear Form, Dire Bear Form
+era	782	1755774978	1	Tree Form, Moonkin Form
+era	871	131072	0	Defensive Stance
+era	921	536870912	0	Stealth
+era	970	1755774978	1	Shadowform
+era	976	1755774978	1	Shadowform
+era	988	1755774978	1	Shadowform
+era	992	1755774978	1	Shadowform
+era	996	3903258626	1	Spirit of Redemption
+era	1006	1755774978	1	Shadowform
+era	1058	1755774978	1	Tree Form
+era	1075	1755774978	1	Tree Form, Moonkin Form
+era	1079	1	0	Cat Form
+era	1082	1	0	Cat Form
+era	1126	1755774978	1	Tree Form
+era	1243	1755774978	1	Shadowform
+era	1244	1755774978	1	Shadowform
+era	1245	1755774978	1	Shadowform
+era	1430	1755774978	1	Tree Form
+era	1671	196608	0	Battle Stance, Defensive Stance
+era	1672	196608	0	Battle Stance, Defensive Stance
+era	1680	262144	0	Berserker Stance
+era	1706	1755774978	1	Shadowform
+era	1715	327680	0	Battle Stance, Berserker Stance
+era	1719	262144	0	Berserker Stance
+era	1735	144	0	Bear Form, Dire Bear Form
+era	1822	1	0	Cat Form
+era	1823	1	0	Cat Form
+era	1824	1	0	Cat Form
+era	1833	536870912	0	Stealth
+era	1850	1	0	Cat Form
+era	2050	3903258626	1	Spirit of Redemption
+era	2052	3903258626	1	Spirit of Redemption
+era	2053	3903258626	1	Spirit of Redemption
+era	2054	3903258626	1	Spirit of Redemption
+era	2055	3903258626	1	Spirit of Redemption
+era	2060	3903258626	1	Spirit of Redemption
+era	2061	3903258626	1	Spirit of Redemption
+era	2070	536870912	0	Stealth
+era	2090	1755774978	1	Tree Form
+era	2091	1755774978	1	Tree Form
+era	2096	1755774978	1	Shadowform
+era	2565	131072	0	Defensive Stance
+era	2637	1755774978	1	Moonkin Form
+era	2651	1755774978	1	Shadowform
+era	2652	1755774978	1	Shadowform
+era	2767	1755774978	1	Shadowform
+era	2782	1755774978	1	Tree Form
+era	2791	1755774978	1	Shadowform
+era	2893	1755774978	1	Tree Form
+era	2908	1755774978	1	Moonkin Form
+era	2912	1755774978	1	Moonkin Form
+era	2944	1755774978	1	Shadowform
+era	3029	1	0	Cat Form
+era	3627	1755774978	1	Tree Form
+era	3747	1755774978	1	Shadowform
+era	5176	1755774978	1	Moonkin Form
+era	5177	1755774978	1	Moonkin Form
+era	5178	1755774978	1	Moonkin Form
+era	5179	1755774978	1	Moonkin Form
+era	5180	1755774978	1	Moonkin Form
+era	5185	1755774978	1	Tree Form
+era	5186	1755774978	1	Tree Form
+era	5187	1755774978	1	Tree Form
+era	5188	1755774978	1	Tree Form
+era	5189	1755774978	1	Tree Form
+era	5201	1	0	Cat Form
+era	5209	144	0	Bear Form, Dire Bear Form
+era	5211	144	0	Bear Form, Dire Bear Form
+era	5215	1	0	Cat Form
+era	5217	1	0	Cat Form
+era	5221	1	0	Cat Form
+era	5225	1	0	Cat Form
+era	5229	144	0	Bear Form, Dire Bear Form
+era	5232	1755774978	1	Tree Form
+era	5234	1755774978	1	Tree Form
+era	5308	327680	0	Battle Stance, Berserker Stance
+era	6063	3903258626	1	Spirit of Redemption
+era	6064	3903258626	1	Spirit of Redemption
+era	6065	1755774978	1	Shadowform
+era	6066	1755774978	1	Shadowform
+era	6074	3903258626	1	Spirit of Redemption
+era	6075	3903258626	1	Spirit of Redemption
+era	6076	3903258626	1	Spirit of Redemption
+era	6077	3903258626	1	Spirit of Redemption
+era	6078	3903258626	1	Spirit of Redemption
+era	6178	65536	0	Battle Stance
+era	6343	65536	0	Battle Stance
+era	6546	196608	0	Battle Stance, Defensive Stance
+era	6547	196608	0	Battle Stance, Defensive Stance
+era	6548	196608	0	Battle Stance, Defensive Stance
+era	6552	262144	0	Berserker Stance
+era	6554	262144	0	Berserker Stance
+era	6572	131072	0	Defensive Stance
+era	6574	131072	0	Defensive Stance
+era	6756	1755774978	1	Tree Form
+era	6770	536870912	0	Stealth
+era	6778	1755774978	1	Tree Form
+era	6780	1755774978	1	Moonkin Form
+era	6783	1	0	Cat Form
+era	6785	1	0	Cat Form
+era	6787	1	0	Cat Form
+era	6793	1	0	Cat Form
+era	6795	144	0	Bear Form, Dire Bear Form
+era	6798	144	0	Bear Form, Dire Bear Form
+era	6800	1	0	Cat Form
+era	6807	144	0	Bear Form, Dire Bear Form
+era	6808	144	0	Bear Form, Dire Bear Form
+era	6809	144	0	Bear Form, Dire Bear Form
+era	7128	1755774978	1	Shadowform
+era	7372	327680	0	Battle Stance, Berserker Stance
+era	7373	327680	0	Battle Stance, Berserker Stance
+era	7379	131072	0	Defensive Stance
+era	7384	65536	0	Battle Stance
+era	7400	65536	0	Battle Stance
+era	7402	65536	0	Battle Stance
+era	7744	1755774978	1	Shadowform
+era	7887	65536	0	Battle Stance
+era	8092	1755774978	1	Shadowform
+era	8102	1755774978	1	Shadowform
+era	8103	1755774978	1	Shadowform
+era	8104	1755774978	1	Shadowform
+era	8105	1755774978	1	Shadowform
+era	8106	1755774978	1	Shadowform
+era	8122	1755774978	1	Shadowform
+era	8124	1755774978	1	Shadowform
+era	8129	1755774978	1	Shadowform
+era	8131	1755774978	1	Shadowform
+era	8192	1755774978	1	Shadowform
+era	8198	65536	0	Battle Stance
+era	8204	65536	0	Battle Stance
+era	8205	65536	0	Battle Stance
+era	8631	536870912	0	Stealth
+era	8632	536870912	0	Stealth
+era	8633	536870912	0	Stealth
+era	8676	536870912	0	Stealth
+era	8724	536870912	0	Stealth
+era	8725	536870912	0	Stealth
+era	8903	1755774978	1	Tree Form
+era	8905	1755774978	1	Moonkin Form
+era	8907	1755774978	1	Tree Form
+era	8910	1755774978	1	Tree Form
+era	8914	1755774978	1	Tree Form, Moonkin Form
+era	8918	1755774978	1	Tree Form
+era	8921	1755774978	1	Moonkin Form
+era	8924	1755774978	1	Moonkin Form
+era	8925	1755774978	1	Moonkin Form
+era	8926	1755774978	1	Moonkin Form
+era	8927	1755774978	1	Moonkin Form
+era	8928	1755774978	1	Moonkin Form
+era	8929	1755774978	1	Moonkin Form
+era	8936	1755774978	1	Tree Form
+era	8938	1755774978	1	Tree Form
+era	8939	1755774978	1	Tree Form
+era	8940	1755774978	1	Tree Form
+era	8941	1755774978	1	Tree Form
+era	8946	1755774978	1	Tree Form
+era	8949	1755774978	1	Moonkin Form
+era	8950	1755774978	1	Moonkin Form
+era	8951	1755774978	1	Moonkin Form
+era	8955	1755774978	1	Moonkin Form
+era	8972	144	0	Bear Form, Dire Bear Form
+era	8983	144	0	Bear Form, Dire Bear Form
+era	8992	1	0	Cat Form
+era	8998	1	0	Cat Form
+era	9000	1	0	Cat Form
+era	9005	1	0	Cat Form
+era	9035	1755774978	1	Shadowform
+era	9472	3903258626	1	Spirit of Redemption
+era	9473	3903258626	1	Spirit of Redemption
+era	9474	3903258626	1	Spirit of Redemption
+era	9484	1755774978	1	Shadowform
+era	9485	1755774978	1	Shadowform
+era	9490	144	0	Bear Form, Dire Bear Form
+era	9492	1	0	Cat Form
+era	9493	1	0	Cat Form
+era	9578	1755774978	1	Shadowform
+era	9579	1755774978	1	Shadowform
+era	9592	1755774978	1	Shadowform
+era	9745	144	0	Bear Form, Dire Bear Form
+era	9747	144	0	Bear Form, Dire Bear Form
+era	9749	1755774978	1	Moonkin Form
+era	9750	1755774978	1	Tree Form
+era	9752	1	0	Cat Form
+era	9754	144	0	Bear Form, Dire Bear Form
+era	9756	1755774978	1	Tree Form, Moonkin Form
+era	9758	1755774978	1	Tree Form
+era	9821	1	0	Cat Form
+era	9823	1	0	Cat Form
+era	9827	1	0	Cat Form
+era	9829	1	0	Cat Form
+era	9830	1	0	Cat Form
+era	9833	1755774978	1	Moonkin Form
+era	9834	1755774978	1	Moonkin Form
+era	9835	1755774978	1	Moonkin Form
+era	9839	1755774978	1	Tree Form
+era	9840	1755774978	1	Tree Form
+era	9841	1755774978	1	Tree Form
+era	9845	1	0	Cat Form
+era	9846	1	0	Cat Form
+era	9849	1	0	Cat Form
+era	9850	1	0	Cat Form
+era	9856	1755774978	1	Tree Form
+era	9857	1755774978	1	Tree Form
+era	9858	1755774978	1	Tree Form
+era	9862	1755774978	1	Tree Form
+era	9863	1755774978	1	Tree Form
+era	9866	1	0	Cat Form
+era	9867	1	0	Cat Form
+era	9875	1755774978	1	Moonkin Form
+era	9876	1755774978	1	Moonkin Form
+era	9880	144	0	Bear Form, Dire Bear Form
+era	9881	144	0	Bear Form, Dire Bear Form
+era	9884	1755774978	1	Tree Form
+era	9885	1755774978	1	Tree Form
+era	9888	1755774978	1	Tree Form
+era	9889	1755774978	1	Tree Form
+era	9892	1	0	Cat Form
+era	9894	1	0	Cat Form
+era	9896	1	0	Cat Form
+era	9898	144	0	Bear Form, Dire Bear Form
+era	9901	1755774978	1	Moonkin Form
+era	9904	1	0	Cat Form
+era	9907	1755774978	1	Moonkin Form
+era	9908	144	0	Bear Form, Dire Bear Form
+era	9910	1755774978	1	Tree Form, Moonkin Form
+era	9912	1755774978	1	Moonkin Form
+era	9913	1	0	Cat Form
+era	10797	1755774978	1	Shadowform
+era	10874	1755774978	1	Shadowform
+era	10875	1755774978	1	Shadowform
+era	10876	1755774978	1	Shadowform
+era	10888	1755774978	1	Shadowform
+era	10890	1755774978	1	Shadowform
+era	10892	1755774978	1	Shadowform
+era	10893	1755774978	1	Shadowform
+era	10894	1755774978	1	Shadowform
+era	10898	1755774978	1	Shadowform
+era	10899	1755774978	1	Shadowform
+era	10900	1755774978	1	Shadowform
+era	10901	1755774978	1	Shadowform
+era	10909	1755774978	1	Shadowform
+era	10911	1755774978	1	Shadowform
+era	10912	1755774978	1	Shadowform
+era	10915	3903258626	1	Spirit of Redemption
+era	10916	3903258626	1	Spirit of Redemption
+era	10917	3903258626	1	Spirit of Redemption
+era	10927	3903258626	1	Spirit of Redemption
+era	10928	3903258626	1	Spirit of Redemption
+era	10929	3903258626	1	Spirit of Redemption
+era	10937	1755774978	1	Shadowform
+era	10938	1755774978	1	Shadowform
+era	10941	1755774978	1	Shadowform
+era	10942	1755774978	1	Shadowform
+era	10945	1755774978	1	Shadowform
+era	10946	1755774978	1	Shadowform
+era	10947	1755774978	1	Shadowform
+era	10951	1755774978	1	Shadowform
+era	10952	1755774978	1	Shadowform
+era	10953	1755774978	1	Shadowform
+era	10955	1755774978	1	Shadowform
+era	10957	1755774978	1	Shadowform
+era	10958	1755774978	1	Shadowform
+era	10960	3903258626	1	Spirit of Redemption
+era	10961	3903258626	1	Spirit of Redemption
+era	10963	3903258626	1	Spirit of Redemption
+era	10964	3903258626	1	Spirit of Redemption
+era	10965	3903258626	1	Spirit of Redemption
+era	11267	536870912	0	Stealth
+era	11268	536870912	0	Stealth
+era	11269	536870912	0	Stealth
+era	11289	536870912	0	Stealth
+era	11290	536870912	0	Stealth
+era	11297	536870912	0	Stealth
+era	11572	196608	0	Battle Stance, Defensive Stance
+era	11573	196608	0	Battle Stance, Defensive Stance
+era	11574	196608	0	Battle Stance, Defensive Stance
+era	11578	65536	0	Battle Stance
+era	11580	65536	0	Battle Stance
+era	11581	65536	0	Battle Stance
+era	11584	65536	0	Battle Stance
+era	11585	65536	0	Battle Stance
+era	11600	131072	0	Defensive Stance
+era	11601	131072	0	Defensive Stance
+era	13896	1755774978	1	Shadowform
+era	16914	1755774978	1	Moonkin Form
+era	17401	1755774978	1	Moonkin Form
+era	17402	1755774978	1	Moonkin Form
+era	18137	1755774978	1	Shadowform
+era	18499	262144	0	Berserker Stance
+era	18657	1755774978	1	Moonkin Form
+era	18658	1755774978	1	Moonkin Form
+era	19261	1755774978	1	Shadowform
+era	19262	1755774978	1	Shadowform
+era	19264	1755774978	1	Shadowform
+era	19265	1755774978	1	Shadowform
+era	19266	1755774978	1	Shadowform
+era	19271	1755774978	1	Shadowform
+era	19273	1755774978	1	Shadowform
+era	19274	1755774978	1	Shadowform
+era	19275	1755774978	1	Shadowform
+era	19276	1755774978	1	Shadowform
+era	19277	1755774978	1	Shadowform
+era	19278	1755774978	1	Shadowform
+era	19279	1755774978	1	Shadowform
+era	19280	1755774978	1	Shadowform
+era	19281	1755774978	1	Shadowform
+era	19282	1755774978	1	Shadowform
+era	19283	1755774978	1	Shadowform
+era	19284	1755774978	1	Shadowform
+era	19285	1755774978	1	Shadowform
+era	19289	1755774978	1	Shadowform
+era	19291	1755774978	1	Shadowform
+era	19292	1755774978	1	Shadowform
+era	19293	1755774978	1	Shadowform
+era	19296	1755774978	1	Shadowform
+era	19299	1755774978	1	Shadowform
+era	19302	1755774978	1	Shadowform
+era	19303	1755774978	1	Shadowform
+era	19304	1755774978	1	Shadowform
+era	19305	1755774978	1	Shadowform
+era	19308	1755774978	1	Shadowform
+era	19309	1755774978	1	Shadowform
+era	19310	1755774978	1	Shadowform
+era	19311	1755774978	1	Shadowform
+era	19312	1755774978	1	Shadowform
+era	20230	65536	0	Battle Stance
+era	20252	262144	0	Berserker Stance
+era	20484	1755774978	1	Tree Form
+era	20559	65536	0	Battle Stance
+era	20560	65536	0	Battle Stance
+era	20600	1755774978	1	Shadowform
+era	20616	262144	0	Berserker Stance
+era	20617	262144	0	Berserker Stance
+era	20658	327680	0	Battle Stance, Berserker Stance
+era	20660	327680	0	Battle Stance, Berserker Stance
+era	20661	327680	0	Battle Stance, Berserker Stance
+era	20662	327680	0	Battle Stance, Berserker Stance
+era	20739	1755774978	1	Tree Form
+era	20742	1755774978	1	Tree Form
+era	20747	1755774978	1	Tree Form
+era	20748	1755774978	1	Tree Form
+era	21562	1755774978	1	Shadowform
+era	21564	1755774978	1	Shadowform
+era	21849	1755774978	1	Tree Form
+era	21850	1755774978	1	Tree Form
+era	22568	1	0	Cat Form
+era	22570	1	0	Cat Form
+era	22812	1755774978	1	Tree Form
+era	22827	1	0	Cat Form
+era	22828	1	0	Cat Form
+era	22829	1	0	Cat Form
+era	22842	144	0	Bear Form, Dire Bear Form
+era	22895	144	0	Bear Form, Dire Bear Form
+era	22896	144	0	Bear Form, Dire Bear Form
+era	25288	131072	0	Defensive Stance
+era	25297	1755774978	1	Tree Form
+era	25298	1755774978	1	Moonkin Form
+era	25299	1755774978	1	Tree Form
+era	25314	3903258626	1	Spirit of Redemption
+era	25315	3903258626	1	Spirit of Redemption
+era	25316	3903258626	1	Spirit of Redemption
+era	27681	1755774978	1	Shadowform
+era	27683	1755774978	1	Shadowform
+era	31018	1	0	Cat Form
+mists	17	1758400578	1	Shadowform
+mists	139	3905884226	1	Shadowform, Spirit of Redemption
+mists	528	1758400578	1	Shadowform
+mists	586	1758400578	1	Shadowform
+mists	588	1758400578	1	Shadowform
+mists	589	1758400578	1	Shadowform
+mists	596	3905884226	1	Spirit of Redemption
+mists	703	536870912	0	Stealth
+mists	740	1758400578	1	Tree of Life Form
+mists	774	1758400578	1	Tree of Life Form
+mists	921	536870912	0	Stealth
+mists	1079	1	0	Cat Form
+mists	1706	1758400578	1	Shadowform
+mists	1822	1	0	Cat Form
+mists	1833	536870912	0	Stealth
+mists	1842	536870912	0	Stealth
+mists	2050	3905884226	1	Spirit of Redemption
+mists	2060	3905884226	1	Spirit of Redemption
+mists	2061	3905884226	1	Spirit of Redemption
+mists	2096	1758400578	1	Shadowform
+mists	2637	1758400578	1	Tree of Life Form, Moonkin Form
+mists	2908	1758400578	1	Tree of Life Form, Moonkin Form
+mists	2912	1758400578	1	Tree of Life Form, Moonkin Form
+mists	2944	1758400578	1	Shadowform
+mists	5176	1758400578	1	Moonkin Form
+mists	5221	1	0	Cat Form
+mists	5225	1	0	Cat Form
+mists	6229	1760497730	1	Metamorphosis
+mists	6770	536870912	0	Stealth
+mists	6785	1	0	Cat Form
+mists	6795	16	0	Bear Form
+mists	6807	16	0	Bear Form
+mists	8092	1758400578	1	Shadowform
+mists	8122	1758400578	1	Shadowform
+mists	8676	536870912	0	Stealth
+mists	8921	1758400578	1	Tree of Life Form, Moonkin Form
+mists	8936	1758400578	1	Tree of Life Form
+mists	9005	1	0	Cat Form
+mists	9484	1758400578	1	Shadowform
+mists	14183	536870912	0	Stealth
+mists	15407	1758400578	1	Shadowform
+mists	15487	1758400578	1	Shadowform
+mists	16689	1758400723	1	Cat Form, Bear Form, Dire Bear Form, Moonkin Form
+mists	16914	1758400578	1	Tree of Life Form, Moonkin Form
+mists	18562	1758400578	1	Tree of Life Form
+mists	18960	1758400578	1	Tree of Life Form, Moonkin Form
+mists	20707	3907981378	1	Metamorphosis, Spirit of Redemption
+mists	22568	1	0	Cat Form
+mists	22570	1	0	Cat Form
+mists	22842	16	0	Bear Form
+mists	28880	3922661442	1	Undead, Spirit of Redemption
+mists	29166	1758400578	1	Tree of Life Form, Moonkin Form
+mists	32375	1758400578	1	Shadowform
+mists	32379	1758400578	1	Shadowform
+mists	32546	3905884226	1	Spirit of Redemption
+mists	33076	3905884226	1	Shadowform, Spirit of Redemption
+mists	33745	16	0	Bear Form
+mists	33763	1758400578	1	Tree of Life Form
+mists	33786	1758400578	1	Tree of Life Form, Moonkin Form
+mists	33917	17	0	Cat Form, Bear Form
+mists	34433	1758400578	1	Shadowform
+mists	34861	3905884226	1	Spirit of Redemption
+mists	47788	3905884226	1	Shadowform, Spirit of Redemption
+mists	48045	1758400578	1	Shadowform
+mists	48438	3905884226	1	Spirit of Redemption
+mists	48505	1758400578	1	Moonkin Form
+mists	58875	1758433346	1	Ghost Wolf
+mists	59542	3922661442	1	Undead, Spirit of Redemption
+mists	59543	3922661442	1	Undead, Spirit of Redemption
+mists	59544	3922661442	1	Undead, Spirit of Redemption
+mists	59545	3922661442	1	Undead, Spirit of Redemption
+mists	59547	3922661442	1	Undead, Spirit of Redemption
+mists	59548	3922661442	1	Undead, Spirit of Redemption
+mists	62606	16	0	Bear Form
+mists	64843	3905884226	1	Spirit of Redemption
+mists	73413	1758400578	1	Shadowform
+mists	73510	1758400578	1	Shadowform
+mists	77801	1760497730	1	Metamorphosis
+mists	78674	1758400578	1	Moonkin Form
+mists	78675	1758400578	1	Moonkin Form
+mists	88747	1758400578	1	Tree of Life Form, Moonkin Form
+mists	93402	1758400578	1	Moonkin Form
+mists	100780	13107200	0	Serpent Stance, Ox Stance, Tiger Stance
+mists	100784	13107200	0	Serpent Stance, Ox Stance, Tiger Stance
+mists	100787	13107200	0	Serpent Stance, Ox Stance, Tiger Stance
+mists	101546	13107200	0	Serpent Stance, Ox Stance, Tiger Stance
+mists	103967	2097152	0	Metamorphosis
+mists	106785	17	0	Cat Form, Bear Form
+mists	106832	17	0	Cat Form, Bear Form
+mists	106839	17	0	Cat Form, Bear Form
+mists	106952	17	0	Cat Form, Bear Form
+mists	109964	3905884226	1	Spirit of Redemption
+mists	113656	8388608	0	Tiger Stance
+mists	113858	1760497730	1	Metamorphosis
+mists	113860	1760497730	1	Metamorphosis
+mists	113861	1760497730	1	Metamorphosis
+mists	114018	536870912	0	Stealth
+mists	114842	536870912	0	Stealth
+mists	115072	13107200	0	Serpent Stance, Ox Stance, Tiger Stance
+mists	115078	13107200	0	Serpent Stance, Ox Stance, Tiger Stance
+mists	115151	524288	0	Serpent Stance
+mists	115175	524288	0	Serpent Stance
+mists	115178	13107200	0	Serpent Stance, Ox Stance, Tiger Stance
+mists	115180	4194304	0	Ox Stance
+mists	115181	4194304	0	Ox Stance
+mists	115203	13107200	0	Serpent Stance, Ox Stance, Tiger Stance
+mists	115213	4194304	0	Ox Stance
+mists	115288	8388608	0	Tiger Stance
+mists	115294	524288	0	Serpent Stance
+mists	115295	4194304	0	Ox Stance
+mists	115308	4194304	0	Ox Stance
+mists	115310	524288	0	Serpent Stance
+mists	115313	524288	0	Serpent Stance
+mists	115315	4194304	0	Ox Stance
+mists	115450	13107200	0	Serpent Stance, Ox Stance, Tiger Stance
+mists	115460	13107200	0	Serpent Stance, Ox Stance, Tiger Stance
+mists	115921	13107200	0	Serpent Stance, Ox Stance, Tiger Stance
+mists	116095	13107200	0	Serpent Stance, Ox Stance, Tiger Stance
+mists	116670	524288	0	Serpent Stance
+mists	116680	524288	0	Serpent Stance
+mists	116694	524288	0	Serpent Stance
+mists	116705	13107200	0	Serpent Stance, Ox Stance, Tiger Stance
+mists	116781	13107200	0	Serpent Stance, Ox Stance, Tiger Stance
+mists	116849	524288	0	Serpent Stance
+mists	117368	13107200	0	Serpent Stance, Ox Stance, Tiger Stance
+mists	117952	13107200	0	Serpent Stance, Ox Stance, Tiger Stance
+mists	119582	4194304	0	Ox Stance
+mists	121253	4194304	0	Ox Stance
+mists	122057	4194304	0	Ox Stance
+mists	124682	524288	0	Serpent Stance
+mists	126135	3905884226	1	Spirit of Redemption
+mists	137562	13107200	0	Serpent Stance, Ox Stance, Tiger Stance
+mists	145205	1758400578	1	Tree of Life Form, Moonkin Form
+mists	145518	3905884226	1	Spirit of Redemption
+ptr	527	3922661698	1	Spirit of Redemption
+ptr	546	1775210818	1	Ghost Wolf
+ptr	3714	1775178050	1	Undead
+ptr	5221	1	0	Cat Form
+ptr	6770	536870912	0	Stealth
+ptr	6795	16	0	Bear Form
+ptr	8676	536870912	0	Stealth
+ptr	15286	1775178050	1	Shadowform
+ptr	15407	1775178050	1	Shadowform
+ptr	15487	1775178050	1	Shadowform
+ptr	21562	3922661698	1	Shadowform, Spirit of Redemption
+ptr	22568	1	0	Cat Form
+ptr	33076	3922661698	1	Shadowform, Spirit of Redemption
+ptr	33917	16	0	Bear Form
+ptr	34914	1775178050	1	Shadowform
+ptr	43265	1775178050	1	Undead
+ptr	45524	1775178050	1	Undead
+ptr	46584	1775178050	1	Undead
+ptr	47541	1775178050	1	Undead
+ptr	47585	1775178050	1	Shadowform
+ptr	48265	1775178050	1	Undead
+ptr	48707	1775178050	1	Undead
+ptr	49039	1775178050	1	Undead
+ptr	49576	1775178050	1	Undead
+ptr	56222	1775178050	1	Undead
+ptr	61999	1775178050	1	Undead
+ptr	85948	1775178050	1	Undead
+ptr	185438	536870912	0	Stealth
+ptr	190984	1775178050	1	Moonkin Form
+ptr	191034	1775178050	1	Moonkin Form
+ptr	194913	1775178050	1	Undead
+ptr	195292	1775178050	1	Undead
+ptr	196770	1775178050	1	Undead
+ptr	200829	3922661698	1	Spirit of Redemption
+ptr	207317	1775178050	1	Undead
+ptr	232698	1775178050	1	Shadowform
+ptr	316239	1775178050	1	Undead
+ptr	440006	3922661698	1	Shadowform, Spirit of Redemption
+retail	527	3922661698	1	Spirit of Redemption
+retail	546	1775210818	1	Ghost Wolf
+retail	3714	1775178050	1	Undead
+retail	5221	1	0	Cat Form
+retail	6770	536870912	0	Stealth
+retail	6795	16	0	Bear Form
+retail	8676	536870912	0	Stealth
+retail	15286	1775178050	1	Shadowform
+retail	15407	1775178050	1	Shadowform
+retail	15487	1775178050	1	Shadowform
+retail	21562	3922661698	1	Shadowform, Spirit of Redemption
+retail	22568	1	0	Cat Form
+retail	33076	3922661698	1	Shadowform, Spirit of Redemption
+retail	33917	16	0	Bear Form
+retail	34914	1775178050	1	Shadowform
+retail	43265	1775178050	1	Undead
+retail	45524	1775178050	1	Undead
+retail	46584	1775178050	1	Undead
+retail	47541	1775178050	1	Undead
+retail	47585	1775178050	1	Shadowform
+retail	48265	1775178050	1	Undead
+retail	48707	1775178050	1	Undead
+retail	49039	1775178050	1	Undead
+retail	49576	1775178050	1	Undead
+retail	56222	1775178050	1	Undead
+retail	61999	1775178050	1	Undead
+retail	85948	1775178050	1	Undead
+retail	185438	536870912	0	Stealth
+retail	190984	1775178050	1	Moonkin Form
+retail	191034	1775178050	1	Moonkin Form
+retail	194913	1775178050	1	Undead
+retail	195292	1775178050	1	Undead
+retail	196770	1775178050	1	Undead
+retail	200829	3922661698	1	Spirit of Redemption
+retail	207317	1775178050	1	Undead
+retail	232698	1775178050	1	Shadowform
+retail	316239	1775178050	1	Undead
+retail	440006	3922661698	1	Shadowform, Spirit of Redemption
+wowforever	17	1755774978	1	Shadowform
+wowforever	72	196608	0	Battle Stance, Defensive Stance
+wowforever	99	144	0	Bear Form, Dire Bear Form
+wowforever	100	65536	0	Battle Stance
+wowforever	139	3903258626	1	Spirit of Redemption
+wowforever	355	131072	0	Defensive Stance
+wowforever	453	1755774978	1	Shadowform
+wowforever	467	1755774978	1	Tree Form, Moonkin Form
+wowforever	527	1755774978	1	Shadowform
+wowforever	586	1755774978	1	Shadowform
+wowforever	588	1755774978	1	Shadowform
+wowforever	589	1755774978	1	Shadowform
+wowforever	592	1755774978	1	Shadowform
+wowforever	594	1755774978	1	Shadowform
+wowforever	596	3903258626	1	Spirit of Redemption
+wowforever	600	1755774978	1	Shadowform
+wowforever	602	1755774978	1	Shadowform
+wowforever	605	1755774978	1	Shadowform
+wowforever	676	131072	0	Defensive Stance
+wowforever	694	65536	0	Battle Stance
+wowforever	703	536870912	0	Stealth
+wowforever	740	1755774978	1	Tree Form
+wowforever	769	144	0	Bear Form, Dire Bear Form
+wowforever	770	1755775123	1	Cat Form, Bear Form, Dire Bear Form, Moonkin Form
+wowforever	772	196608	0	Battle Stance, Defensive Stance
+wowforever	774	1755774978	1	Tree Form
+wowforever	778	1755775123	1	Cat Form, Bear Form, Dire Bear Form, Moonkin Form
+wowforever	779	144	0	Bear Form, Dire Bear Form
+wowforever	780	144	0	Bear Form, Dire Bear Form
+wowforever	782	1755774978	1	Tree Form, Moonkin Form
+wowforever	871	131072	0	Defensive Stance
+wowforever	921	536870912	0	Stealth
+wowforever	970	1755774978	1	Shadowform
+wowforever	976	1755774978	1	Shadowform
+wowforever	988	1755774978	1	Shadowform
+wowforever	992	1755774978	1	Shadowform
+wowforever	996	3903258626	1	Spirit of Redemption
+wowforever	1006	1755774978	1	Shadowform
+wowforever	1058	1755774978	1	Tree Form
+wowforever	1075	1755774978	1	Tree Form, Moonkin Form
+wowforever	1079	1	0	Cat Form
+wowforever	1082	1	0	Cat Form
+wowforever	1126	1755774978	1	Tree Form, Moonkin Form
+wowforever	1243	1755774978	1	Shadowform
+wowforever	1244	1755774978	1	Shadowform
+wowforever	1245	1755774978	1	Shadowform
+wowforever	1430	1755774978	1	Tree Form
+wowforever	1671	196608	0	Battle Stance, Defensive Stance
+wowforever	1672	196608	0	Battle Stance, Defensive Stance
+wowforever	1680	262144	0	Berserker Stance
+wowforever	1706	1755774978	1	Shadowform
+wowforever	1715	327680	0	Battle Stance, Berserker Stance
+wowforever	1719	262144	0	Berserker Stance
+wowforever	1735	144	0	Bear Form, Dire Bear Form
+wowforever	1822	1	0	Cat Form
+wowforever	1823	1	0	Cat Form
+wowforever	1824	1	0	Cat Form
+wowforever	1833	536870912	0	Stealth
+wowforever	1850	1	0	Cat Form
+wowforever	2050	3903258626	1	Spirit of Redemption
+wowforever	2052	3903258626	1	Spirit of Redemption
+wowforever	2053	3903258626	1	Spirit of Redemption
+wowforever	2054	3903258626	1	Spirit of Redemption
+wowforever	2055	3903258626	1	Spirit of Redemption
+wowforever	2060	3903258626	1	Spirit of Redemption
+wowforever	2061	3903258626	1	Spirit of Redemption
+wowforever	2070	536870912	0	Stealth
+wowforever	2090	1755774978	1	Tree Form
+wowforever	2091	1755774978	1	Tree Form
+wowforever	2096	1755774978	1	Shadowform
+wowforever	2565	131072	0	Defensive Stance
+wowforever	2637	1755774978	1	Moonkin Form
+wowforever	2651	1755774978	1	Shadowform
+wowforever	2652	1755774978	1	Shadowform
+wowforever	2767	1755774978	1	Shadowform
+wowforever	2782	1755774978	1	Tree Form, Moonkin Form
+wowforever	2791	1755774978	1	Shadowform
+wowforever	2893	1755774978	1	Tree Form, Moonkin Form
+wowforever	2908	1755774978	1	Moonkin Form
+wowforever	2912	1755774978	1	Moonkin Form
+wowforever	2944	1755774978	1	Shadowform
+wowforever	3029	1	0	Cat Form
+wowforever	3627	1755774978	1	Tree Form
+wowforever	3747	1755774978	1	Shadowform
+wowforever	5176	1755774978	1	Moonkin Form
+wowforever	5177	1755774978	1	Moonkin Form
+wowforever	5178	1755774978	1	Moonkin Form
+wowforever	5179	1755774978	1	Moonkin Form
+wowforever	5180	1755774978	1	Moonkin Form
+wowforever	5185	1755774978	1	Tree Form
+wowforever	5186	1755774978	1	Tree Form
+wowforever	5187	1755774978	1	Tree Form
+wowforever	5188	1755774978	1	Tree Form
+wowforever	5189	1755774978	1	Tree Form
+wowforever	5201	1	0	Cat Form
+wowforever	5209	144	0	Bear Form, Dire Bear Form
+wowforever	5211	144	0	Bear Form, Dire Bear Form
+wowforever	5215	1	0	Cat Form
+wowforever	5221	1	0	Cat Form
+wowforever	5225	1	0	Cat Form
+wowforever	5232	1755774978	1	Tree Form, Moonkin Form
+wowforever	5234	1755774978	1	Tree Form, Moonkin Form
+wowforever	5308	327680	0	Battle Stance, Berserker Stance
+wowforever	6063	3903258626	1	Spirit of Redemption
+wowforever	6064	3903258626	1	Spirit of Redemption
+wowforever	6065	1755774978	1	Shadowform
+wowforever	6066	1755774978	1	Shadowform
+wowforever	6074	3903258626	1	Spirit of Redemption
+wowforever	6075	3903258626	1	Spirit of Redemption
+wowforever	6076	3903258626	1	Spirit of Redemption
+wowforever	6077	3903258626	1	Spirit of Redemption
+wowforever	6078	3903258626	1	Spirit of Redemption
+wowforever	6178	65536	0	Battle Stance
+wowforever	6343	196608	0	Battle Stance, Defensive Stance
+wowforever	6546	196608	0	Battle Stance, Defensive Stance
+wowforever	6547	196608	0	Battle Stance, Defensive Stance
+wowforever	6548	196608	0	Battle Stance, Defensive Stance
+wowforever	6552	262144	0	Berserker Stance
+wowforever	6554	262144	0	Berserker Stance
+wowforever	6572	131072	0	Defensive Stance
+wowforever	6574	131072	0	Defensive Stance
+wowforever	6756	1755774978	1	Tree Form, Moonkin Form
+wowforever	6770	536870912	0	Stealth
+wowforever	6778	1755774978	1	Tree Form
+wowforever	6780	1755774978	1	Moonkin Form
+wowforever	6783	1	0	Cat Form
+wowforever	6785	1	0	Cat Form
+wowforever	6787	1	0	Cat Form
+wowforever	6795	144	0	Bear Form, Dire Bear Form
+wowforever	6798	144	0	Bear Form, Dire Bear Form
+wowforever	6800	1	0	Cat Form
+wowforever	6807	144	0	Bear Form, Dire Bear Form
+wowforever	6808	144	0	Bear Form, Dire Bear Form
+wowforever	6809	144	0	Bear Form, Dire Bear Form
+wowforever	7128	1755774978	1	Shadowform
+wowforever	7372	327680	0	Battle Stance, Berserker Stance
+wowforever	7373	327680	0	Battle Stance, Berserker Stance
+wowforever	7379	131072	0	Defensive Stance
+wowforever	7384	65536	0	Battle Stance
+wowforever	7400	65536	0	Battle Stance
+wowforever	7402	65536	0	Battle Stance
+wowforever	7887	65536	0	Battle Stance
+wowforever	8092	1755774978	1	Shadowform
+wowforever	8102	1755774978	1	Shadowform
+wowforever	8103	1755774978	1	Shadowform
+wowforever	8104	1755774978	1	Shadowform
+wowforever	8105	1755774978	1	Shadowform
+wowforever	8106	1755774978	1	Shadowform
+wowforever	8122	1755774978	1	Shadowform
+wowforever	8124	1755774978	1	Shadowform
+wowforever	8129	1755774978	1	Shadowform
+wowforever	8131	1755774978	1	Shadowform
+wowforever	8192	1755774978	1	Shadowform
+wowforever	8198	196608	0	Battle Stance, Defensive Stance
+wowforever	8204	196608	0	Battle Stance, Defensive Stance
+wowforever	8205	196608	0	Battle Stance, Defensive Stance
+wowforever	8631	536870912	0	Stealth
+wowforever	8632	536870912	0	Stealth
+wowforever	8633	536870912	0	Stealth
+wowforever	8676	536870912	0	Stealth
+wowforever	8724	536870912	0	Stealth
+wowforever	8725	536870912	0	Stealth
+wowforever	8903	1755774978	1	Tree Form
+wowforever	8905	1755774978	1	Moonkin Form
+wowforever	8907	1755774978	1	Tree Form, Moonkin Form
+wowforever	8910	1755774978	1	Tree Form
+wowforever	8914	1755774978	1	Tree Form, Moonkin Form
+wowforever	8918	1755774978	1	Tree Form
+wowforever	8921	1755774978	1	Moonkin Form
+wowforever	8924	1755774978	1	Moonkin Form
+wowforever	8925	1755774978	1	Moonkin Form
+wowforever	8926	1755774978	1	Moonkin Form
+wowforever	8927	1755774978	1	Moonkin Form
+wowforever	8928	1755774978	1	Moonkin Form
+wowforever	8929	1755774978	1	Moonkin Form
+wowforever	8936	1755774978	1	Tree Form
+wowforever	8938	1755774978	1	Tree Form
+wowforever	8939	1755774978	1	Tree Form
+wowforever	8940	1755774978	1	Tree Form
+wowforever	8941	1755774978	1	Tree Form
+wowforever	8946	1755774978	1	Tree Form, Moonkin Form
+wowforever	8949	1755774978	1	Moonkin Form
+wowforever	8950	1755774978	1	Moonkin Form
+wowforever	8951	1755774978	1	Moonkin Form
+wowforever	8955	1755774978	1	Moonkin Form
+wowforever	8972	144	0	Bear Form, Dire Bear Form
+wowforever	8983	144	0	Bear Form, Dire Bear Form
+wowforever	8992	1	0	Cat Form
+wowforever	8998	1	0	Cat Form
+wowforever	9000	1	0	Cat Form
+wowforever	9005	1	0	Cat Form
+wowforever	9035	1755774978	1	Shadowform
+wowforever	9472	3903258626	1	Spirit of Redemption
+wowforever	9473	3903258626	1	Spirit of Redemption
+wowforever	9474	3903258626	1	Spirit of Redemption
+wowforever	9484	1755774978	1	Shadowform
+wowforever	9485	1755774978	1	Shadowform
+wowforever	9490	144	0	Bear Form, Dire Bear Form
+wowforever	9492	1	0	Cat Form
+wowforever	9493	1	0	Cat Form
+wowforever	9578	1755774978	1	Shadowform
+wowforever	9579	1755774978	1	Shadowform
+wowforever	9592	1755774978	1	Shadowform
+wowforever	9745	144	0	Bear Form, Dire Bear Form
+wowforever	9747	144	0	Bear Form, Dire Bear Form
+wowforever	9749	1755775123	1	Cat Form, Bear Form, Dire Bear Form, Moonkin Form
+wowforever	9750	1755774978	1	Tree Form
+wowforever	9752	1	0	Cat Form
+wowforever	9754	144	0	Bear Form, Dire Bear Form
+wowforever	9756	1755774978	1	Tree Form, Moonkin Form
+wowforever	9758	1755774978	1	Tree Form
+wowforever	9821	1	0	Cat Form
+wowforever	9823	1	0	Cat Form
+wowforever	9827	1	0	Cat Form
+wowforever	9829	1	0	Cat Form
+wowforever	9830	1	0	Cat Form
+wowforever	9833	1755774978	1	Moonkin Form
+wowforever	9834	1755774978	1	Moonkin Form
+wowforever	9835	1755774978	1	Moonkin Form
+wowforever	9839	1755774978	1	Tree Form
+wowforever	9840	1755774978	1	Tree Form
+wowforever	9841	1755774978	1	Tree Form
+wowforever	9849	1	0	Cat Form
+wowforever	9850	1	0	Cat Form
+wowforever	9856	1755774978	1	Tree Form
+wowforever	9857	1755774978	1	Tree Form
+wowforever	9858	1755774978	1	Tree Form
+wowforever	9862	1755774978	1	Tree Form
+wowforever	9863	1755774978	1	Tree Form
+wowforever	9866	1	0	Cat Form
+wowforever	9867	1	0	Cat Form
+wowforever	9875	1755774978	1	Moonkin Form
+wowforever	9876	1755774978	1	Moonkin Form
+wowforever	9880	144	0	Bear Form, Dire Bear Form
+wowforever	9881	144	0	Bear Form, Dire Bear Form
+wowforever	9884	1755774978	1	Tree Form, Moonkin Form
+wowforever	9885	1755774978	1	Tree Form, Moonkin Form
+wowforever	9888	1755774978	1	Tree Form
+wowforever	9889	1755774978	1	Tree Form
+wowforever	9892	1	0	Cat Form
+wowforever	9894	1	0	Cat Form
+wowforever	9896	1	0	Cat Form
+wowforever	9898	144	0	Bear Form, Dire Bear Form
+wowforever	9901	1755774978	1	Moonkin Form
+wowforever	9904	1	0	Cat Form
+wowforever	9907	1755775123	1	Cat Form, Bear Form, Dire Bear Form, Moonkin Form
+wowforever	9908	144	0	Bear Form, Dire Bear Form
+wowforever	9910	1755774978	1	Tree Form, Moonkin Form
+wowforever	9912	1755774978	1	Moonkin Form
+wowforever	9913	1	0	Cat Form
+wowforever	10797	1755774978	1	Shadowform
+wowforever	10874	1755774978	1	Shadowform
+wowforever	10875	1755774978	1	Shadowform
+wowforever	10876	1755774978	1	Shadowform
+wowforever	10888	1755774978	1	Shadowform
+wowforever	10890	1755774978	1	Shadowform
+wowforever	10892	1755774978	1	Shadowform
+wowforever	10893	1755774978	1	Shadowform
+wowforever	10894	1755774978	1	Shadowform
+wowforever	10898	1755774978	1	Shadowform
+wowforever	10899	1755774978	1	Shadowform
+wowforever	10900	1755774978	1	Shadowform
+wowforever	10901	1755774978	1	Shadowform
+wowforever	10909	1755774978	1	Shadowform
+wowforever	10911	1755774978	1	Shadowform
+wowforever	10912	1755774978	1	Shadowform
+wowforever	10915	3903258626	1	Spirit of Redemption
+wowforever	10916	3903258626	1	Spirit of Redemption
+wowforever	10917	3903258626	1	Spirit of Redemption
+wowforever	10927	3903258626	1	Spirit of Redemption
+wowforever	10928	3903258626	1	Spirit of Redemption
+wowforever	10929	3903258626	1	Spirit of Redemption
+wowforever	10937	1755774978	1	Shadowform
+wowforever	10938	1755774978	1	Shadowform
+wowforever	10941	1755774978	1	Shadowform
+wowforever	10942	1755774978	1	Shadowform
+wowforever	10945	1755774978	1	Shadowform
+wowforever	10946	1755774978	1	Shadowform
+wowforever	10947	1755774978	1	Shadowform
+wowforever	10951	1755774978	1	Shadowform
+wowforever	10952	1755774978	1	Shadowform
+wowforever	10953	1755774978	1	Shadowform
+wowforever	10955	1755774978	1	Shadowform
+wowforever	10957	1755774978	1	Shadowform
+wowforever	10958	1755774978	1	Shadowform
+wowforever	10960	3903258626	1	Spirit of Redemption
+wowforever	10961	3903258626	1	Spirit of Redemption
+wowforever	10963	3903258626	1	Spirit of Redemption
+wowforever	10964	3903258626	1	Spirit of Redemption
+wowforever	10965	3903258626	1	Spirit of Redemption
+wowforever	11267	536870912	0	Stealth
+wowforever	11268	536870912	0	Stealth
+wowforever	11269	536870912	0	Stealth
+wowforever	11289	536870912	0	Stealth
+wowforever	11290	536870912	0	Stealth
+wowforever	11297	536870912	0	Stealth
+wowforever	11572	196608	0	Battle Stance, Defensive Stance
+wowforever	11573	196608	0	Battle Stance, Defensive Stance
+wowforever	11574	196608	0	Battle Stance, Defensive Stance
+wowforever	11578	65536	0	Battle Stance
+wowforever	11580	196608	0	Battle Stance, Defensive Stance
+wowforever	11581	196608	0	Battle Stance, Defensive Stance
+wowforever	11584	65536	0	Battle Stance
+wowforever	11585	65536	0	Battle Stance
+wowforever	11600	131072	0	Defensive Stance
+wowforever	11601	131072	0	Defensive Stance
+wowforever	13896	1755774978	1	Shadowform
+wowforever	14752	1755774978	1	Shadowform
+wowforever	14818	1755774978	1	Shadowform
+wowforever	14819	1755774978	1	Shadowform
+wowforever	16914	1755774978	1	Moonkin Form
+wowforever	17401	1755774978	1	Moonkin Form
+wowforever	17402	1755774978	1	Moonkin Form
+wowforever	18137	1755774978	1	Shadowform
+wowforever	18499	262144	0	Berserker Stance
+wowforever	18657	1755774978	1	Moonkin Form
+wowforever	18658	1755774978	1	Moonkin Form
+wowforever	19261	1755774978	1	Shadowform
+wowforever	19262	1755774978	1	Shadowform
+wowforever	19264	1755774978	1	Shadowform
+wowforever	19265	1755774978	1	Shadowform
+wowforever	19266	1755774978	1	Shadowform
+wowforever	19271	1755774978	1	Shadowform
+wowforever	19273	1755774978	1	Shadowform
+wowforever	19274	1755774978	1	Shadowform
+wowforever	19275	1755774978	1	Shadowform
+wowforever	19276	1755774978	1	Shadowform
+wowforever	19277	1755774978	1	Shadowform
+wowforever	19278	1755774978	1	Shadowform
+wowforever	19279	1755774978	1	Shadowform
+wowforever	19280	1755774978	1	Shadowform
+wowforever	19281	1755774978	1	Shadowform
+wowforever	19282	1755774978	1	Shadowform
+wowforever	19283	1755774978	1	Shadowform
+wowforever	19284	1755774978	1	Shadowform
+wowforever	19285	1755774978	1	Shadowform
+wowforever	19296	1755774978	1	Shadowform
+wowforever	19299	1755774978	1	Shadowform
+wowforever	19302	1755774978	1	Shadowform
+wowforever	19303	1755774978	1	Shadowform
+wowforever	19304	1755774978	1	Shadowform
+wowforever	19305	1755774978	1	Shadowform
+wowforever	19308	1755774978	1	Shadowform
+wowforever	19309	1755774978	1	Shadowform
+wowforever	19310	1755774978	1	Shadowform
+wowforever	19311	1755774978	1	Shadowform
+wowforever	19312	1755774978	1	Shadowform
+wowforever	20230	65536	0	Battle Stance
+wowforever	20252	262144	0	Berserker Stance
+wowforever	20484	1755774978	1	Tree Form, Moonkin Form
+wowforever	20559	65536	0	Battle Stance
+wowforever	20560	65536	0	Battle Stance
+wowforever	20600	1755774978	1	Shadowform
+wowforever	20616	262144	0	Berserker Stance
+wowforever	20617	262144	0	Berserker Stance
+wowforever	20658	327680	0	Battle Stance, Berserker Stance
+wowforever	20660	327680	0	Battle Stance, Berserker Stance
+wowforever	20661	327680	0	Battle Stance, Berserker Stance
+wowforever	20662	327680	0	Battle Stance, Berserker Stance
+wowforever	20739	1755774978	1	Tree Form, Moonkin Form
+wowforever	20742	1755774978	1	Tree Form, Moonkin Form
+wowforever	20747	1755774978	1	Tree Form, Moonkin Form
+wowforever	20748	1755774978	1	Tree Form, Moonkin Form
+wowforever	21562	1755774978	1	Shadowform
+wowforever	21564	1755774978	1	Shadowform
+wowforever	21849	1755774978	1	Tree Form, Moonkin Form
+wowforever	21850	1755774978	1	Tree Form, Moonkin Form
+wowforever	22568	1	0	Cat Form
+wowforever	22827	1	0	Cat Form
+wowforever	22828	1	0	Cat Form
+wowforever	22829	1	0	Cat Form
+wowforever	22842	144	0	Bear Form, Dire Bear Form
+wowforever	25288	131072	0	Defensive Stance
+wowforever	25297	1755774978	1	Tree Form
+wowforever	25298	1755774978	1	Moonkin Form
+wowforever	25299	1755774978	1	Tree Form
+wowforever	25314	3903258626	1	Spirit of Redemption
+wowforever	25315	3903258626	1	Spirit of Redemption
+wowforever	25316	3903258626	1	Spirit of Redemption
+wowforever	27681	1755774978	1	Shadowform
+wowforever	27683	1755774978	1	Shadowform
+wowforever	27841	1755774978	1	Shadowform
+wowforever	31018	1	0	Cat Form
+wowforever	1235826	144	0	Bear Form, Dire Bear Form
+wowforever	1235827	144	0	Bear Form, Dire Bear Form
+wowforever	1237948	1755774978	1	Tree Form, Moonkin Form
+wowforever	1237949	1755774978	1	Tree Form, Moonkin Form
+wowforever	1237950	1755774978	1	Tree Form, Moonkin Form
+wowforever	1237951	1755774978	1	Tree Form, Moonkin Form
+wowforever	1277462	3903258626	1	Spirit of Redemption
+wowforever	1277634	3903258626	1	Spirit of Redemption
+wowforever	1277638	3903258626	1	Spirit of Redemption
+wowforever	1277639	3903258626	1	Spirit of Redemption
+wowforever	1277640	3903258626	1	Spirit of Redemption
+wrath	17	1762070594	1	Shadowform
+wrath	72	196608	0	Battle Stance, Defensive Stance
+wrath	99	144	0	Bear Form, Dire Bear Form
+wrath	139	3909554242	1	Spirit of Redemption
+wrath	453	1762070594	1	Shadowform
+wrath	467	1762070594	1	Moonkin Form
+wrath	527	1762070594	1	Shadowform
+wrath	586	1762070594	1	Shadowform
+wrath	588	1762070594	1	Shadowform
+wrath	589	1762070594	1	Shadowform
+wrath	592	1762070594	1	Shadowform
+wrath	594	1762070594	1	Shadowform
+wrath	596	3909554242	1	Spirit of Redemption
+wrath	600	1762070594	1	Shadowform
+wrath	602	1762070594	1	Shadowform
+wrath	605	1762070594	1	Shadowform
+wrath	676	131072	0	Defensive Stance
+wrath	694	196608	0	Battle Stance, Defensive Stance
+wrath	703	536870912	0	Stealth
+wrath	740	1762070594	1	Tree of Life Form
+wrath	769	144	0	Bear Form, Dire Bear Form
+wrath	770	1762070594	1	Moonkin Form
+wrath	772	196608	0	Battle Stance, Defensive Stance
+wrath	774	1762070594	1	Tree of Life Form
+wrath	779	144	0	Bear Form, Dire Bear Form
+wrath	780	144	0	Bear Form, Dire Bear Form
+wrath	782	1762070594	1	Moonkin Form
+wrath	871	131072	0	Defensive Stance
+wrath	921	536870912	0	Stealth
+wrath	970	1762070594	1	Shadowform
+wrath	976	1762070594	1	Shadowform
+wrath	988	1762070594	1	Shadowform
+wrath	992	1762070594	1	Shadowform
+wrath	996	3909554242	1	Spirit of Redemption
+wrath	1006	1762070594	1	Shadowform
+wrath	1058	1762070594	1	Tree of Life Form
+wrath	1075	1762070594	1	Moonkin Form
+wrath	1079	1	0	Cat Form
+wrath	1082	1	0	Cat Form
+wrath	1122	1764167746	1	Metamorphosis
+wrath	1243	1762070594	1	Shadowform
+wrath	1244	1762070594	1	Shadowform
+wrath	1245	1762070594	1	Shadowform
+wrath	1430	1762070594	1	Tree of Life Form
+wrath	1680	262144	0	Berserker Stance
+wrath	1706	1762070594	1	Shadowform
+wrath	1715	327680	0	Battle Stance, Berserker Stance
+wrath	1719	262144	0	Berserker Stance
+wrath	1735	144	0	Bear Form, Dire Bear Form
+wrath	1822	1	0	Cat Form
+wrath	1823	1	0	Cat Form
+wrath	1824	1	0	Cat Form
+wrath	1833	536870912	0	Stealth
+wrath	1842	536870912	0	Stealth
+wrath	2050	3909554242	1	Spirit of Redemption
+wrath	2052	3909554242	1	Spirit of Redemption
+wrath	2053	3909554242	1	Spirit of Redemption
+wrath	2054	3909554242	1	Spirit of Redemption
+wrath	2055	3909554242	1	Spirit of Redemption
+wrath	2060	3909554242	1	Spirit of Redemption
+wrath	2061	3909554242	1	Spirit of Redemption
+wrath	2070	536870912	0	Stealth
+wrath	2090	1762070594	1	Tree of Life Form
+wrath	2091	1762070594	1	Tree of Life Form
+wrath	2096	1762070594	1	Shadowform
+wrath	2565	131072	0	Defensive Stance
+wrath	2637	1762070594	1	Moonkin Form
+wrath	2767	1762070594	1	Shadowform
+wrath	2791	1762070594	1	Shadowform
+wrath	2908	1762070594	1	Moonkin Form
+wrath	2912	1762070594	1	Moonkin Form
+wrath	2944	1762070594	1	Shadowform
+wrath	3029	1	0	Cat Form
+wrath	3627	1762070594	1	Tree of Life Form
+wrath	3747	1762070594	1	Shadowform
+wrath	5176	1762070594	1	Moonkin Form
+wrath	5177	1762070594	1	Moonkin Form
+wrath	5178	1762070594	1	Moonkin Form
+wrath	5179	1762070594	1	Moonkin Form
+wrath	5180	1762070594	1	Moonkin Form
+wrath	5201	1	0	Cat Form
+wrath	5209	144	0	Bear Form, Dire Bear Form
+wrath	5211	144	0	Bear Form, Dire Bear Form
+wrath	5215	1	0	Cat Form
+wrath	5217	1	0	Cat Form
+wrath	5221	1	0	Cat Form
+wrath	5225	1	0	Cat Form
+wrath	5308	327680	0	Battle Stance, Berserker Stance
+wrath	5500	1764167746	1	Metamorphosis
+wrath	6063	3909554242	1	Spirit of Redemption
+wrath	6064	3909554242	1	Spirit of Redemption
+wrath	6065	1762070594	1	Shadowform
+wrath	6066	1762070594	1	Shadowform
+wrath	6074	3909554242	1	Spirit of Redemption
+wrath	6075	3909554242	1	Spirit of Redemption
+wrath	6076	3909554242	1	Spirit of Redemption
+wrath	6077	3909554242	1	Spirit of Redemption
+wrath	6078	3909554242	1	Spirit of Redemption
+wrath	6343	196608	0	Battle Stance, Defensive Stance
+wrath	6546	196608	0	Battle Stance, Defensive Stance
+wrath	6547	196608	0	Battle Stance, Defensive Stance
+wrath	6548	196608	0	Battle Stance, Defensive Stance
+wrath	6552	262144	0	Berserker Stance
+wrath	6572	131072	0	Defensive Stance
+wrath	6574	131072	0	Defensive Stance
+wrath	6770	536870912	0	Stealth
+wrath	6780	1762070594	1	Moonkin Form
+wrath	6783	1	0	Cat Form
+wrath	6785	1	0	Cat Form
+wrath	6787	1	0	Cat Form
+wrath	6793	1	0	Cat Form
+wrath	6795	144	0	Bear Form, Dire Bear Form
+wrath	6798	144	0	Bear Form, Dire Bear Form
+wrath	6800	1	0	Cat Form
+wrath	6807	144	0	Bear Form, Dire Bear Form
+wrath	6808	144	0	Bear Form, Dire Bear Form
+wrath	6809	144	0	Bear Form, Dire Bear Form
+wrath	7128	1762070594	1	Shadowform
+wrath	7379	131072	0	Defensive Stance
+wrath	7384	65536	0	Battle Stance
+wrath	8092	1762070594	1	Shadowform
+wrath	8102	1762070594	1	Shadowform
+wrath	8103	1762070594	1	Shadowform
+wrath	8104	1762070594	1	Shadowform
+wrath	8105	1762070594	1	Shadowform
+wrath	8106	1762070594	1	Shadowform
+wrath	8122	1762070594	1	Shadowform
+wrath	8124	1762070594	1	Shadowform
+wrath	8129	1762070594	1	Shadowform
+wrath	8198	196608	0	Battle Stance, Defensive Stance
+wrath	8204	196608	0	Battle Stance, Defensive Stance
+wrath	8205	196608	0	Battle Stance, Defensive Stance
+wrath	8631	536870912	0	Stealth
+wrath	8632	536870912	0	Stealth
+wrath	8633	536870912	0	Stealth
+wrath	8676	536870912	0	Stealth
+wrath	8724	536870912	0	Stealth
+wrath	8725	536870912	0	Stealth
+wrath	8905	1762070594	1	Moonkin Form
+wrath	8910	1762070594	1	Tree of Life Form
+wrath	8914	1762070594	1	Moonkin Form
+wrath	8918	1762070594	1	Tree of Life Form
+wrath	8921	1762070594	1	Moonkin Form
+wrath	8924	1762070594	1	Moonkin Form
+wrath	8925	1762070594	1	Moonkin Form
+wrath	8926	1762070594	1	Moonkin Form
+wrath	8927	1762070594	1	Moonkin Form
+wrath	8928	1762070594	1	Moonkin Form
+wrath	8929	1762070594	1	Moonkin Form
+wrath	8936	1762070594	1	Tree of Life Form
+wrath	8938	1762070594	1	Tree of Life Form
+wrath	8939	1762070594	1	Tree of Life Form
+wrath	8940	1762070594	1	Tree of Life Form
+wrath	8941	1762070594	1	Tree of Life Form
+wrath	8949	1762070594	1	Moonkin Form
+wrath	8950	1762070594	1	Moonkin Form
+wrath	8951	1762070594	1	Moonkin Form
+wrath	8955	1762070594	1	Moonkin Form
+wrath	8972	144	0	Bear Form, Dire Bear Form
+wrath	8983	144	0	Bear Form, Dire Bear Form
+wrath	8992	1	0	Cat Form
+wrath	8998	1	0	Cat Form
+wrath	9000	1	0	Cat Form
+wrath	9005	1	0	Cat Form
+wrath	9472	3909554242	1	Spirit of Redemption
+wrath	9473	3909554242	1	Spirit of Redemption
+wrath	9474	3909554242	1	Spirit of Redemption
+wrath	9484	1762070594	1	Shadowform
+wrath	9485	1762070594	1	Shadowform
+wrath	9490	144	0	Bear Form, Dire Bear Form
+wrath	9492	1	0	Cat Form
+wrath	9493	1	0	Cat Form
+wrath	9745	144	0	Bear Form, Dire Bear Form
+wrath	9747	144	0	Bear Form, Dire Bear Form
+wrath	9750	1762070594	1	Tree of Life Form
+wrath	9752	1	0	Cat Form
+wrath	9754	144	0	Bear Form, Dire Bear Form
+wrath	9756	1762070594	1	Moonkin Form
+wrath	9823	1	0	Cat Form
+wrath	9827	1	0	Cat Form
+wrath	9829	1	0	Cat Form
+wrath	9830	1	0	Cat Form
+wrath	9833	1762070594	1	Moonkin Form
+wrath	9834	1762070594	1	Moonkin Form
+wrath	9835	1762070594	1	Moonkin Form
+wrath	9839	1762070594	1	Tree of Life Form
+wrath	9840	1762070594	1	Tree of Life Form
+wrath	9841	1762070594	1	Tree of Life Form
+wrath	9845	1	0	Cat Form
+wrath	9846	1	0	Cat Form
+wrath	9849	1	0	Cat Form
+wrath	9850	1	0	Cat Form
+wrath	9856	1762070594	1	Tree of Life Form
+wrath	9857	1762070594	1	Tree of Life Form
+wrath	9858	1762070594	1	Tree of Life Form
+wrath	9862	1762070594	1	Tree of Life Form
+wrath	9863	1762070594	1	Tree of Life Form
+wrath	9866	1	0	Cat Form
+wrath	9867	1	0	Cat Form
+wrath	9875	1762070594	1	Moonkin Form
+wrath	9876	1762070594	1	Moonkin Form
+wrath	9880	144	0	Bear Form, Dire Bear Form
+wrath	9881	144	0	Bear Form, Dire Bear Form
+wrath	9892	1	0	Cat Form
+wrath	9894	1	0	Cat Form
+wrath	9896	1	0	Cat Form
+wrath	9898	144	0	Bear Form, Dire Bear Form
+wrath	9901	1762070594	1	Moonkin Form
+wrath	9904	1	0	Cat Form
+wrath	9908	144	0	Bear Form, Dire Bear Form
+wrath	9910	1762070594	1	Moonkin Form
+wrath	9912	1762070594	1	Moonkin Form
+wrath	9913	1	0	Cat Form
+wrath	10888	1762070594	1	Shadowform
+wrath	10890	1762070594	1	Shadowform
+wrath	10892	1762070594	1	Shadowform
+wrath	10893	1762070594	1	Shadowform
+wrath	10894	1762070594	1	Shadowform
+wrath	10898	1762070594	1	Shadowform
+wrath	10899	1762070594	1	Shadowform
+wrath	10900	1762070594	1	Shadowform
+wrath	10901	1762070594	1	Shadowform
+wrath	10909	1762070594	1	Shadowform
+wrath	10915	3909554242	1	Spirit of Redemption
+wrath	10916	3909554242	1	Spirit of Redemption
+wrath	10917	3909554242	1	Spirit of Redemption
+wrath	10927	3909554242	1	Spirit of Redemption
+wrath	10928	3909554242	1	Spirit of Redemption
+wrath	10929	3909554242	1	Spirit of Redemption
+wrath	10937	1762070594	1	Shadowform
+wrath	10938	1762070594	1	Shadowform
+wrath	10945	1762070594	1	Shadowform
+wrath	10946	1762070594	1	Shadowform
+wrath	10947	1762070594	1	Shadowform
+wrath	10951	1762070594	1	Shadowform
+wrath	10952	1762070594	1	Shadowform
+wrath	10955	1762070594	1	Shadowform
+wrath	10957	1762070594	1	Shadowform
+wrath	10958	1762070594	1	Shadowform
+wrath	10960	3909554242	1	Spirit of Redemption
+wrath	10961	3909554242	1	Spirit of Redemption
+wrath	10963	3909554242	1	Spirit of Redemption
+wrath	10964	3909554242	1	Spirit of Redemption
+wrath	10965	3909554242	1	Spirit of Redemption
+wrath	11267	536870912	0	Stealth
+wrath	11268	536870912	0	Stealth
+wrath	11269	536870912	0	Stealth
+wrath	11289	536870912	0	Stealth
+wrath	11290	536870912	0	Stealth
+wrath	11297	536870912	0	Stealth
+wrath	11572	196608	0	Battle Stance, Defensive Stance
+wrath	11573	196608	0	Battle Stance, Defensive Stance
+wrath	11574	196608	0	Battle Stance, Defensive Stance
+wrath	11580	196608	0	Battle Stance, Defensive Stance
+wrath	11581	196608	0	Battle Stance, Defensive Stance
+wrath	11600	131072	0	Defensive Stance
+wrath	11601	131072	0	Defensive Stance
+wrath	14752	1762070594	1	Shadowform
+wrath	14818	1762070594	1	Shadowform
+wrath	14819	1762070594	1	Shadowform
+wrath	16689	1762070739	1	Cat Form, Bear Form, Dire Bear Form, Moonkin Form
+wrath	16810	1762070739	1	Cat Form, Bear Form, Dire Bear Form, Moonkin Form
+wrath	16811	1762070739	1	Cat Form, Bear Form, Dire Bear Form, Moonkin Form
+wrath	16812	1762070739	1	Cat Form, Bear Form, Dire Bear Form, Moonkin Form
+wrath	16813	1762070739	1	Cat Form, Bear Form, Dire Bear Form, Moonkin Form
+wrath	16857	145	0	Cat Form, Bear Form, Dire Bear Form
+wrath	16914	1762070594	1	Moonkin Form
+wrath	17329	1762070739	1	Cat Form, Bear Form, Dire Bear Form, Moonkin Form
+wrath	17401	1762070594	1	Moonkin Form
+wrath	17402	1762070594	1	Moonkin Form
+wrath	18657	1762070594	1	Moonkin Form
+wrath	18658	1762070594	1	Moonkin Form
+wrath	18960	1762070594	1	Moonkin Form
+wrath	19276	1762070594	1	Shadowform
+wrath	19277	1762070594	1	Shadowform
+wrath	19278	1762070594	1	Shadowform
+wrath	19279	1762070594	1	Shadowform
+wrath	19280	1762070594	1	Shadowform
+wrath	20230	65536	0	Battle Stance
+wrath	20252	262144	0	Berserker Stance
+wrath	20549	1762070594	1	Undead
+wrath	20577	1762070594	1	Ghoul
+wrath	20658	327680	0	Battle Stance, Berserker Stance
+wrath	20660	327680	0	Battle Stance, Berserker Stance
+wrath	20661	327680	0	Battle Stance, Berserker Stance
+wrath	20662	327680	0	Battle Stance, Berserker Stance
+wrath	21562	1762070594	1	Shadowform
+wrath	21564	1762070594	1	Shadowform
+wrath	22568	1	0	Cat Form
+wrath	22570	1	0	Cat Form
+wrath	22827	1	0	Cat Form
+wrath	22828	1	0	Cat Form
+wrath	22829	1	0	Cat Form
+wrath	22842	144	0	Bear Form, Dire Bear Form
+wrath	23920	196608	0	Battle Stance, Defensive Stance
+wrath	24248	1	0	Cat Form
+wrath	25208	196608	0	Battle Stance, Defensive Stance
+wrath	25210	3909554242	1	Spirit of Redemption
+wrath	25213	3909554242	1	Spirit of Redemption
+wrath	25217	1762070594	1	Shadowform
+wrath	25218	1762070594	1	Shadowform
+wrath	25221	3909554242	1	Spirit of Redemption
+wrath	25222	3909554242	1	Spirit of Redemption
+wrath	25233	3909554242	1	Spirit of Redemption
+wrath	25234	327680	0	Battle Stance, Berserker Stance
+wrath	25235	3909554242	1	Spirit of Redemption
+wrath	25236	327680	0	Battle Stance, Berserker Stance
+wrath	25264	196608	0	Battle Stance, Defensive Stance
+wrath	25269	131072	0	Defensive Stance
+wrath	25288	131072	0	Defensive Stance
+wrath	25298	1762070594	1	Moonkin Form
+wrath	25299	1762070594	1	Tree of Life Form
+wrath	25308	3909554242	1	Spirit of Redemption
+wrath	25312	1762070594	1	Shadowform
+wrath	25314	3909554242	1	Spirit of Redemption
+wrath	25315	3909554242	1	Spirit of Redemption
+wrath	25316	3909554242	1	Spirit of Redemption
+wrath	25367	1762070594	1	Shadowform
+wrath	25368	1762070594	1	Shadowform
+wrath	25372	1762070594	1	Shadowform
+wrath	25375	1762070594	1	Shadowform
+wrath	25389	1762070594	1	Shadowform
+wrath	25392	1762070594	1	Shadowform
+wrath	25431	1762070594	1	Shadowform
+wrath	25433	1762070594	1	Shadowform
+wrath	25467	1762070594	1	Shadowform
+wrath	26839	536870912	0	Stealth
+wrath	26884	536870912	0	Stealth
+wrath	26980	1762070594	1	Tree of Life Form
+wrath	26981	1762070594	1	Tree of Life Form
+wrath	26982	1762070594	1	Tree of Life Form
+wrath	26983	1762070594	1	Tree of Life Form
+wrath	26984	1762070594	1	Moonkin Form
+wrath	26985	1762070594	1	Moonkin Form
+wrath	26986	1762070594	1	Moonkin Form
+wrath	26987	1762070594	1	Moonkin Form
+wrath	26988	1762070594	1	Moonkin Form
+wrath	26992	1762070594	1	Moonkin Form
+wrath	26995	1762070594	1	Moonkin Form
+wrath	26996	144	0	Bear Form, Dire Bear Form
+wrath	26997	144	0	Bear Form, Dire Bear Form
+wrath	26998	144	0	Bear Form, Dire Bear Form
+wrath	27000	1	0	Cat Form
+wrath	27001	1	0	Cat Form
+wrath	27002	1	0	Cat Form
+wrath	27003	1	0	Cat Form
+wrath	27004	1	0	Cat Form
+wrath	27005	1	0	Cat Form
+wrath	27006	1	0	Cat Form
+wrath	27008	1	0	Cat Form
+wrath	27009	1762070739	1	Cat Form, Bear Form, Dire Bear Form, Moonkin Form
+wrath	27012	1762070594	1	Moonkin Form
+wrath	27441	536870912	0	Stealth
+wrath	27681	1762070594	1	Shadowform
+wrath	27683	1762070594	1	Shadowform
+wrath	27841	1762070594	1	Shadowform
+wrath	28880	3909554242	1	Undead, Spirit of Redemption
+wrath	29166	1762070594	1	Tree of Life Form, Moonkin Form
+wrath	30357	131072	0	Defensive Stance
+wrath	31018	1	0	Cat Form
+wrath	31709	1	0	Cat Form
+wrath	32375	1762070594	1	Shadowform
+wrath	32379	1762070594	1	Shadowform
+wrath	32546	3909554242	1	Spirit of Redemption
+wrath	32996	1762070594	1	Shadowform
+wrath	32999	1762070594	1	Shadowform
+wrath	33076	3909554242	1	Spirit of Redemption
+wrath	33745	144	0	Bear Form, Dire Bear Form
+wrath	33763	1762070594	1	Tree of Life Form
+wrath	34428	327680	0	Battle Stance, Berserker Stance
+wrath	34433	1762070594	1	Shadowform
+wrath	39374	1762070594	1	Shadowform
+wrath	46845	196608	0	Battle Stance, Defensive Stance
+wrath	47465	196608	0	Battle Stance, Defensive Stance
+wrath	47470	327680	0	Battle Stance, Berserker Stance
+wrath	47471	327680	0	Battle Stance, Berserker Stance
+wrath	47501	196608	0	Battle Stance, Defensive Stance
+wrath	47502	196608	0	Battle Stance, Defensive Stance
+wrath	48040	1762070594	1	Shadowform
+wrath	48045	1762070594	1	Shadowform
+wrath	48062	3909554242	1	Spirit of Redemption
+wrath	48063	3909554242	1	Spirit of Redemption
+wrath	48065	1762070594	1	Shadowform
+wrath	48066	1762070594	1	Shadowform
+wrath	48067	3909554242	1	Spirit of Redemption
+wrath	48068	3909554242	1	Spirit of Redemption
+wrath	48070	3909554242	1	Spirit of Redemption
+wrath	48071	3909554242	1	Spirit of Redemption
+wrath	48072	3909554242	1	Spirit of Redemption
+wrath	48073	1762070594	1	Shadowform
+wrath	48074	1762070594	1	Shadowform
+wrath	48112	3909554242	1	Spirit of Redemption
+wrath	48113	3909554242	1	Spirit of Redemption
+wrath	48119	3909554242	1	Spirit of Redemption
+wrath	48120	3909554242	1	Spirit of Redemption
+wrath	48124	1762070594	1	Shadowform
+wrath	48125	1762070594	1	Shadowform
+wrath	48126	1762070594	1	Shadowform
+wrath	48127	1762070594	1	Shadowform
+wrath	48157	1762070594	1	Shadowform
+wrath	48158	1762070594	1	Shadowform
+wrath	48161	1762070594	1	Shadowform
+wrath	48162	1762070594	1	Shadowform
+wrath	48168	1762070594	1	Shadowform
+wrath	48169	1762070594	1	Shadowform
+wrath	48170	1762070594	1	Shadowform
+wrath	48299	1762070594	1	Shadowform
+wrath	48300	1762070594	1	Shadowform
+wrath	48440	1762070594	1	Tree of Life Form
+wrath	48441	1762070594	1	Tree of Life Form
+wrath	48442	1762070594	1	Tree of Life Form
+wrath	48443	1762070594	1	Tree of Life Form
+wrath	48446	1762070594	1	Tree of Life Form
+wrath	48447	1762070594	1	Tree of Life Form
+wrath	48450	1762070594	1	Tree of Life Form
+wrath	48451	1762070594	1	Tree of Life Form
+wrath	48459	1762070594	1	Moonkin Form
+wrath	48461	1762070594	1	Moonkin Form
+wrath	48462	1762070594	1	Moonkin Form
+wrath	48463	1762070594	1	Moonkin Form
+wrath	48464	1762070594	1	Moonkin Form
+wrath	48465	1762070594	1	Moonkin Form
+wrath	48479	144	0	Bear Form, Dire Bear Form
+wrath	48480	144	0	Bear Form, Dire Bear Form
+wrath	48559	144	0	Bear Form, Dire Bear Form
+wrath	48560	144	0	Bear Form, Dire Bear Form
+wrath	48561	144	0	Bear Form, Dire Bear Form
+wrath	48562	144	0	Bear Form, Dire Bear Form
+wrath	48567	144	0	Bear Form, Dire Bear Form
+wrath	48568	144	0	Bear Form, Dire Bear Form
+wrath	48569	1	0	Cat Form
+wrath	48570	1	0	Cat Form
+wrath	48571	1	0	Cat Form
+wrath	48572	1	0	Cat Form
+wrath	48573	1	0	Cat Form
+wrath	48575	1	0	Cat Form
+wrath	48576	1	0	Cat Form
+wrath	48577	1	0	Cat Form
+wrath	48578	1	0	Cat Form
+wrath	48579	1	0	Cat Form
+wrath	48675	536870912	0	Stealth
+wrath	48676	536870912	0	Stealth
+wrath	48689	536870912	0	Stealth
+wrath	48690	536870912	0	Stealth
+wrath	48691	536870912	0	Stealth
+wrath	49799	1	0	Cat Form
+wrath	49800	1	0	Cat Form
+wrath	49802	1	0	Cat Form
+wrath	49803	1	0	Cat Form
+wrath	51724	536870912	0	Stealth
+wrath	53307	1762070594	1	Moonkin Form
+wrath	53312	1762070739	1	Cat Form, Bear Form, Dire Bear Form, Moonkin Form
+wrath	57823	131072	0	Defensive Stance
+wrath	59542	3909554242	1	Undead, Spirit of Redemption
+wrath	59543	3909554242	1	Undead, Spirit of Redemption
+wrath	59544	3909554242	1	Undead, Spirit of Redemption
+wrath	59545	3909554242	1	Undead, Spirit of Redemption
+wrath	59547	3909554242	1	Undead, Spirit of Redemption
+wrath	59548	3909554242	1	Undead, Spirit of Redemption
+wrath	62078	1	0	Cat Form
+wrath	64380	65536	0	Battle Stance
+wrath	64843	3909554242	1	Spirit of Redemption

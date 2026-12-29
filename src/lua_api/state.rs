@@ -1764,7 +1764,7 @@ mod cursor_tooltips;
 mod defaults;
 mod inventory;
 mod shapeshift_forms;
-pub(crate) use shapeshift_forms::FormChange;
+pub(crate) use shapeshift_forms::{FormChange, FormRefusal};
 mod shipped_scenario;
 mod sim_state;
 mod support_types;
