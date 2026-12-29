@@ -24,6 +24,8 @@ fn original_prd_applies_preset_heights_and_draws_health_and_power() {
              A_Admin.FireEvent('UNIT_POWER_FREQUENT','player',token)"
         ))
         .unwrap();
+        // The frame update of a bar places its fill.
+        env.fire_on_update(0.01).unwrap();
         assert_fill(&env, "healthbar", health as f32 / 100.0);
         assert_fill(&env, "PowerBar", power as f32 / 100.0);
     }
