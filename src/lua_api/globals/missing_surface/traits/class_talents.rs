@@ -203,7 +203,7 @@ fn c_class_talents_initialize_view_loadout(state: &mut LuaState) -> LuaResult<u3
 fn c_class_talents_get_config_ids_by_spec_id(state: &mut LuaState) -> LuaResult<u32> {
     let spec_id = match Option::<u32>::from_stack(state, 1)? {
         Some(spec_id) => spec_id,
-        None => player_spec_id(&borrow_state(state)?).unwrap_or(0),
+        None => player_spec_id(&*borrow_state(state)?).unwrap_or(0),
     };
     let ids: Vec<i32> = talent_state::seeded_loadout_ids(spec_id).collect();
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
