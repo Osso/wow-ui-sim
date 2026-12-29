@@ -66,23 +66,6 @@ const LUA_SOURCE_PATCHES: &[LuaSourcePatch] = &[
         }],
     },
     LuaSourcePatch {
-        suffix: "/Deprecated_ArenaUI.lua",
-        operations: &[
-            LuaSourcePatchOp::ReplaceOnce {
-                from: "self.layoutIndex = self:GetParent().layoutIndex + 1;",
-                to: "self.layoutIndex = (self:GetParent().layoutIndex or ((id * 2) - 1)) + 1;",
-            },
-            LuaSourcePatchOp::ReplaceOnce {
-                from: "_G[prefix..\"HealthBar\"]:SetBarTextZeroText(DEAD);",
-                to: "if _G[prefix..\"HealthBar\"] then _G[prefix..\"HealthBar\"]:SetBarTextZeroText(DEAD); end",
-            },
-            LuaSourcePatchOp::ReplaceOnce {
-                from: "_G[prefix..\"Name\"]:Hide();",
-                to: "if _G[prefix..\"Name\"] then _G[prefix..\"Name\"]:Hide(); end",
-            },
-        ],
-    },
-    LuaSourcePatch {
         suffix: "/VoiceChatTranscriptionFrame.lua",
         operations: &[LuaSourcePatchOp::Replace {
             from: "chatInfo = ChatTypeInfo[chatType];",
