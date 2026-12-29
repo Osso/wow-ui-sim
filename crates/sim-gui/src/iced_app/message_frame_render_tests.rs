@@ -135,10 +135,10 @@ fn assert_near(actual: &[Edges], expected: &[Edges]) {
 }
 
 /// Top and bottom of the icons of three messages, in the order of the calls. The
-/// sizes 40, 30 and 20 are 50, 37.5 and 25 pixels: times 14 / 11.2 for a font 14
+/// sizes 40, 24 and 20 are 50, 30 and 25 pixels: times 14 / 11.2 for a font 14
 /// high in a 4:3 window.
 fn three_messages(setup: &str, after: &str, height: f32) -> Vec<Edges> {
-    let messages: String = [("First", 40), ("Second", 30), ("Third", 20)]
+    let messages: String = [("First", 40), ("Second", 24), ("Third", 20)]
         .iter()
         .map(|(name, size)| format!(r"Chat:AddMessage('|TInterface\\Icons\\{name}:{size}|t') "))
         .collect();
@@ -152,19 +152,19 @@ fn three_messages(setup: &str, after: &str, height: f32) -> Vec<Edges> {
 #[test]
 fn insert_mode_sets_the_start_edge_and_the_order() {
     let bottom = three_messages("Chat:SetInsertMode('BOTTOM')", "", BOTTOM);
-    let expected = [(87.5, 137.5), (137.5, 175.0), (175.0, 200.0)];
+    let expected = [(95.0, 145.0), (145.0, 175.0), (175.0, 200.0)];
     assert_near(&bottom, &expected.map(Some));
     let top = three_messages("Chat:SetInsertMode('TOP')", "", BOTTOM);
-    let expected = [(62.5, 112.5), (25.0, 62.5), (0.0, 25.0)];
+    let expected = [(55.0, 105.0), (25.0, 55.0), (0.0, 25.0)];
     assert_near(&top, &expected.map(Some));
 }
 
 #[test]
 fn a_full_frame_drops_the_oldest_message_in_both_insert_modes() {
     let bottom = three_messages("Chat:SetInsertMode('BOTTOM')", "", 70.0);
-    assert_near(&bottom, &[None, Some((7.5, 45.0)), Some((45.0, 70.0))]);
+    assert_near(&bottom, &[None, Some((15.0, 45.0)), Some((45.0, 70.0))]);
     let top = three_messages("Chat:SetInsertMode('TOP')", "", 70.0);
-    assert_near(&top, &[None, Some((25.0, 62.5)), Some((0.0, 25.0))]);
+    assert_near(&top, &[None, Some((25.0, 55.0)), Some((0.0, 25.0))]);
 }
 
 /// On the other clients the scroll methods come from the stock mixin.
@@ -175,9 +175,9 @@ fn a_scrolled_frame_hides_the_newest_message_in_both_insert_modes() {
         let setup = format!("Chat:SetInsertMode('{mode}')");
         three_messages(&setup, "Chat:SetScrollOffset(1)", BOTTOM)
     };
-    let expected = [Some((112.5, 162.5)), Some((162.5, 200.0)), None];
+    let expected = [Some((120.0, 170.0)), Some((170.0, 200.0)), None];
     assert_near(&scrolled("BOTTOM"), &expected);
-    let expected = [Some((37.5, 87.5)), Some((0.0, 37.5)), None];
+    let expected = [Some((30.0, 80.0)), Some((0.0, 30.0)), None];
     assert_near(&scrolled("TOP"), &expected);
 }
 
