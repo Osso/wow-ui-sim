@@ -10,14 +10,14 @@ const LOAD_AUCTION_UI: &str = r#"
     assert(loaded, reason)
 "#;
 
-const GAME_TIME: &str = "LE_TOKEN_REDEEM_TYPE_GAME_TIME";
+const GAME_TIME: &str = "__secureenv.LE_TOKEN_REDEEM_TYPE_GAME_TIME";
 const SHOW_SUB_CONFIRMATION: &str = r#"
     WowTokenRedemptionFrame_ShowDialog('WOW_TOKEN_REDEEM_CONFIRMATION_SUB')
 "#;
 const UPDATE_SUB_CONFIRMATION: &str = r#"
     assert(WowTokenDialog:IsShown(), 'pending confirmation is not shown')
     __secureenv.WowTokenDialog_OnEvent(WowTokenDialog, 'TOKEN_REDEEM_CONFIRM_REQUIRED',
-        LE_TOKEN_REDEEM_TYPE_GAME_TIME)
+        __secureenv.LE_TOKEN_REDEEM_TYPE_GAME_TIME)
     assert(WowTokenDialog.Button1:IsEnabled(), 'confirmation should be enabled')
 "#;
 const CLICK_ACCEPT: &str = r#"
@@ -43,7 +43,7 @@ fn supply_redemption(env: &WowLuaEnv, count: i32, pending: Option<i32>) {
 #[cfg(feature = "client-retail")]
 prefork_full_ui_case! {
 fn cancel_redeem_clears_pending_requests(env: &WowLuaEnv) {
-    let other_type = env.eval("return LE_TOKEN_REDEEM_TYPE_BALANCE").unwrap();
+    let other_type = env.eval("return __secureenv.LE_TOKEN_REDEEM_TYPE_BALANCE").unwrap();
     for kind in [game_time_type(env), other_type] {
         supply_redemption(env, 3, Some(kind));
         env.exec("__secureenv.WowTokenRedemptionFrameCloseButton_OnClick(WowTokenRedemptionFrame)").unwrap();
@@ -101,7 +101,7 @@ fn confirm_dialog_selects_error_or_progress_from_stock(env: &WowLuaEnv) {
 prefork_full_ui_case! {
 fn confirm_dialog_submits_only_matching_redemption(env: &WowLuaEnv) {
     let game_time = game_time_type(env);
-    let balance = env.eval("return LE_TOKEN_REDEEM_TYPE_BALANCE").unwrap();
+    let balance = env.eval("return __secureenv.LE_TOKEN_REDEEM_TYPE_BALANCE").unwrap();
     for (kind, expected) in [(balance, None), (game_time, Some(game_time))] {
         env.exec("WowTokenDialog:Hide()").unwrap();
         supply_redemption(env, 2, Some(game_time));
@@ -121,7 +121,7 @@ const GAME_TIME_TEXT: &str = r#"
         local d = date('*t', seconds)
         return __secureenv.SecureFormatShortDate(d.day, d.month, d.year)
     end
-    local expected = _G[expectedFormat]:format(display(start), display(start + 30 * 86400))
+    local expected = __secureenv[expectedFormat]:format(display(start), display(start + 30 * 86400))
     assert(__secureenv.GetGameTimeRedemptionString() == expected, 'wrong game-time dates or term')
 "#;
 
@@ -147,9 +147,9 @@ prefork_full_ui_case! {
 fn completion_dialog_warns_only_for_logout_result(env: &WowLuaEnv) {
     for logout in [false, true] {
         env.state().borrow_mut().wow_token.secure.redemption_logs_out = logout;
-        env.exec("__secureenv.WowTokenDialog_OnEvent(WowTokenDialog, 'TOKEN_REDEEM_RESULT', LE_TOKEN_RESULT_SUCCESS, LE_TOKEN_REDEEM_TYPE_GAME_TIME)").unwrap();
+        env.exec("__secureenv.WowTokenDialog_OnEvent(WowTokenDialog, 'TOKEN_REDEEM_RESULT', LE_TOKEN_RESULT_SUCCESS, __secureenv.LE_TOKEN_REDEEM_TYPE_GAME_TIME)").unwrap();
         let warning: bool = env.eval(r#"return WowTokenDialog.ConfirmationDesc:IsShown()
-            and WowTokenDialog.ConfirmationDesc:GetText() == TOKEN_YOU_WILL_BE_LOGGED_OUT"#).unwrap();
+            and WowTokenDialog.ConfirmationDesc:GetText() == __secureenv.TOKEN_YOU_WILL_BE_LOGGED_OUT"#).unwrap();
         assert_eq!(warning, logout);
     }
 }
@@ -182,7 +182,7 @@ fn original_auction_countdown_shows_supplied_seconds(env: &WowLuaEnv) {
     for seconds in [7, 13] {
         supply_quote(env, TokenAuctionQuote { side, price: 3100000000, seconds_remaining: seconds });
         show_auction(env, side);
-        env.exec(&format!("A_Admin.AdvanceTime(1); assert(WowTokenDialog.CautionText:IsShown()); assert(WowTokenDialog.CautionText:GetText() == TOKEN_PRICE_LOCK_EXPIRE:format({seconds}))")).unwrap();
+        env.exec(&format!("A_Admin.AdvanceTime(1); assert(WowTokenDialog.CautionText:IsShown()); assert(WowTokenDialog.CautionText:GetText() == __secureenv.TOKEN_PRICE_LOCK_EXPIRE:format({seconds}))")).unwrap();
         env.exec("WowTokenRedemptionFrame_ShowDialog('WOW_TOKEN_REDEEM_IN_PROGRESS'); WowTokenDialog:Hide()").unwrap();
     }
 }
