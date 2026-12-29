@@ -107,3 +107,63 @@ const CHECK_CLASS_CANVASES: &str = r#"
     -- The client table has these two nodes far outside the grid.
     assert(hunterOutside == '104982,105003', hunterOutside)
 "#;
+
+/// The buttons learn from the events that a row opens or closes (clean room answer 506).
+#[test]
+fn clicked_points_open_and_close_the_rows_of_their_talent_tree() {
+    crate::common::forever_game_env()
+        .exec(ROWS_BY_CLICKS)
+        .unwrap();
+}
+
+const ROWS_BY_CLICKS: &str = r#"
+    A_Admin.SetManualClock(100)
+    A_Admin.SetPlayerClass(2)
+    A_Admin.SetPlayerLevel(60)
+    PlayerSpellsUtil.OpenToClassTalentsTab()
+    A_Admin.AdvanceTime(0.1)
+    local frame = PlayerSpellsFrame.TalentsFrame
+
+    -- The first of the three trees; each row has one height.
+    local rows, heights = {}, {}
+    for button in frame:EnumerateAllTalentButtons() do
+        local info = button:GetNodeInfo()
+        if button:IsVisible() and info.posX < 4000 then
+            if not rows[info.posY] then
+                rows[info.posY] = {}
+                table.insert(heights, info.posY)
+            end
+            table.insert(rows[info.posY], button)
+        end
+    end
+    table.sort(heights)
+    local function row(index) return rows[heights[index]] end
+    local function can_buy(index)
+        for _, button in ipairs(row(index)) do
+            if button:CanPurchaseRank() then return button end
+        end
+    end
+    local function click(button, mouse)
+        button:Click(mouse)
+        A_Admin.AdvanceTime(0.1)
+    end
+    local function check_closed(index, points)
+        assert(not can_buy(index), 'row ' .. index .. ' is open at ' .. points .. ' points')
+    end
+
+    local last
+    for index = 1, 2 do
+        for point = 1, 5 do
+            check_closed(index + 1, (index - 1) * 5 + point - 1)
+            last = assert(can_buy(index), 'row ' .. index .. ' has no talent to buy')
+            click(last, 'LeftButton')
+        end
+        assert(can_buy(index + 1), 'row ' .. index + 1 .. ' is closed at ' .. index * 5 .. ' points')
+    end
+    check_closed(4, 10)
+
+    click(last, 'RightButton')
+    check_closed(3, 9)
+    click(assert(can_buy(2)), 'LeftButton')
+    assert(can_buy(3), 'row 3 stays closed at 10 points')
+"#;
