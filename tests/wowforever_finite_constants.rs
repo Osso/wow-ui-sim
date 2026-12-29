@@ -86,19 +86,21 @@ fn load(env: &WowLuaEnv, path: &str) {
 }
 
 #[test]
-fn forever_stable_slot_constants_preserve_common_pet_values() {
+fn forever_pet_constants_are_those_of_the_client() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
         r#"
         local pets = Constants.PetConsts
         assert(pets.MAX_STABLE_SLOTS == 2, "missing Forever stable capacity")
         assert(pets.NUM_PET_SLOTS_HUNTER == 3, "missing Forever hunter slot count")
-        assert(pets.MAX_SUMMONABLE_PETS == 25)
-        assert(pets.PETNUMBER_INVALIDPET == 0)
-        assert(pets.PETNUMBER_INVALIDSLOT == -1)
-        assert(pets.PETNUMBER_PENDINGPET == -1)
-        assert(Constants.PetConsts_PostCata.MAX_STABLE_SLOTS == 200)
-        assert(Constants.PetConsts_PostCata.NUM_PET_SLOTS_HUNTER == 205)
+        assert(pets.MAX_NUM_PET_SLOTS == 25)
+        assert(pets.DEFAULT_PET_PERSONALITY == 1)
+        assert(pets.EXTRA_PET_STABLE_SLOT == -1)
+        for _, name in ipairs({ "MAX_SUMMONABLE_PETS", "PETNUMBER_INVALIDPET", "PETNUMBER_INVALIDSLOT", "PETNUMBER_PENDINGPET" }) do
+            assert(pets[name] == nil, name)
+        end
+        assert(Constants.PetConsts_PostCata == nil)
+        assert(Constants.PetConsts_Camelot == nil)
         "#,
     )
     .unwrap();

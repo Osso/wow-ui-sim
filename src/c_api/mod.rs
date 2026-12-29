@@ -864,8 +864,6 @@ pub(crate) mod forever_edit_mode_enums;
 pub(crate) mod forever_finite_constants;
 #[cfg(feature = "client-wowforever")]
 pub(crate) mod forever_tutorial_and_names;
-#[cfg(any(feature = "client-wowforever", feature = "client-ptr"))]
-mod gamepad_action_bar_constants;
 #[cfg(modern_retail_api)]
 pub(crate) mod gamepad_configuration;
 #[cfg(modern_retail_api)]

@@ -188,7 +188,7 @@ fn original_active_refresh_consumes_secondary_slot_observation() {
         local ok, reason=pcall(StableFrame.ActivePetList.Refresh,StableFrame.ActivePetList)
         assert(not ok and tostring(reason):find(
             'native-unknown: C_StableInfo.GetStablePetInfo',1,true),tostring(reason))
-        local slot=Constants.PetConsts_PostCata.EXTRA_PET_STABLE_SLOT+1
+        local slot=(Constants.PetConsts_PostCata or Constants.PetConsts).EXTRA_PET_STABLE_SLOT+1
         local pet=suppliedSlotPet(slot,'Secondary observation')
         A_Admin.SetStablePetInfo(slot,pet)
         observeSecondary(pet)

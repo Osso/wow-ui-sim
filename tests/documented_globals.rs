@@ -1,4 +1,4 @@
-//! `Enum` and `Constants` of Retail, PTR and Forever against the client documentation.
+//! `Enum` and `Constants` of Retail, PTR and Forever against the documentation and the capture.
 #![cfg(any(
     all(feature = "client-retail", feature = "retail-12-1-5"),
     feature = "client-ptr",
@@ -95,6 +95,18 @@ fn the_capture_gives_the_constants_that_the_documentation_cannot_express() {
     check_both_environments(&format!(
         "assert(Constants.InventoryConstants.NumAccountBankSlots == {slots})"
     ));
+}
+
+#[test]
+fn a_constant_that_the_client_does_not_have_is_nil() {
+    check_both_environments(
+        r#"
+        assert(Constants.InventoryConstants.NumBankBagSlots == nil)
+        assert(Constants.InventoryConstants.NumGenericBankSlots == nil)
+        assert(Constants.QuestInfoLuaConsts == nil, "name of the documentation")
+        assert(Constants.AbsentConsts == nil, "a read makes no table")
+        "#,
+    );
 }
 
 #[test]

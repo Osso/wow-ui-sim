@@ -1,5 +1,6 @@
-//! `Enum` and `Constants` as the API documentation of the client gives them (Retail, PTR,
-//! Forever). `tools/gen_documented_globals.py` writes the tables.
+//! `Enum` as the API documentation of the client gives it and `Constants` as the capture of
+//! the client gives it (Retail, PTR, Forever). `tools/gen_documented_globals.py` writes the
+//! tables.
 
 use super::{ensure_global_table, ensure_table_field};
 use crate::lua_api::methods::{table_get, val_to_string};
@@ -50,20 +51,20 @@ fn publish_text_meta(state: &mut LuaState, enums: Val, name: &str) -> LuaResult<
     Ok(())
 }
 
-/// Add the documented constants that no other source gives. A constant that is already there
-/// stays: the documentation writes some signed values unsigned
-/// (`CombatLogObjectMasks.COMBATLOG_OBJECT_SPECIAL_MASK` is -65536 in the client).
-pub(super) fn publish_missing_constants(lua: &mut rilua::Lua) -> crate::Result<()> {
+/// Whether the client has generated constants. The others take the hand list.
+pub(super) fn has_constants() -> bool {
+    !CONSTANTS.is_empty()
+}
+
+/// `Constants` has exactly the tables and members of the capture of the client.
+pub(super) fn publish_constants(lua: &mut rilua::Lua) -> crate::Result<()> {
     let state = lua.state_mut();
     let constants = ensure_global_table(state, "Constants");
     for &(name, members) in CONSTANTS {
-        let current = table_get(state, constants, name);
+        let table = ensure_table_field(state, constants, name);
         for &(member, value) in members {
-            if table_get(state, current, member).is_nil() {
-                let table = ensure_table_field(state, constants, name);
-                let value = constant_value(state, value);
-                crate::c_api::set_namespace_member(state, table, member, value)?;
-            }
+            let value = constant_value(state, value);
+            crate::c_api::set_namespace_member(state, table, member, value)?;
         }
     }
     Ok(())
@@ -136,6 +137,62 @@ mod tests {
             }
         }
         found
+    }
+
+    fn has_value(state: &LuaState, actual: Val, expected: Constant) -> bool {
+        match expected {
+            Constant::Num(number) => actual == Val::Num(number),
+            Constant::Bool(flag) => actual == Val::Bool(flag),
+            Constant::Str(text) => {
+                matches!(actual, Val::Str(_))
+                    && val_to_string(state, actual).as_deref() == Some(text)
+            }
+        }
+    }
+
+    /// The differences between the captured constants and the `Constants` table of one
+    /// environment, in both directions.
+    fn constant_differences(state: &mut LuaState, constants: Val) -> Vec<String> {
+        let mut tables = member_names(state, constants);
+        tables.retain(|table| !CONSTANTS.iter().any(|(name, _)| name == table));
+        let mut found: Vec<_> = tables.iter().map(|name| format!("extra {name}")).collect();
+        for &(name, members) in CONSTANTS {
+            let table = table_get(state, constants, name);
+            if !matches!(table, Val::Table(_)) {
+                found.push(format!("missing {name}"));
+                continue;
+            }
+            let mut others = member_names(state, table);
+            others.retain(|other| !members.iter().any(|(member, _)| member == other));
+            found.extend(others.iter().map(|member| format!("extra {name}.{member}")));
+            for &(member, value) in members {
+                let actual = table_get(state, table, member);
+                if !has_value(state, actual, value) {
+                    found.push(format!("{name}.{member} is not {value:?}"));
+                }
+            }
+        }
+        found
+    }
+
+    #[test]
+    fn the_constants_are_exactly_those_of_the_capture() {
+        if !has_constants() {
+            return;
+        }
+        let env = WowLuaEnv::new().unwrap();
+        for path in ["return Constants", "return __secureenv.Constants"] {
+            let mut lua = env.rilua_mut();
+            let constants = lua
+                .load(path)
+                .and_then(|chunk| lua.call_function(&chunk, &[]));
+            let constants = constants.expect("Constants")[0];
+            assert_eq!(
+                constant_differences(lua.state_mut(), constants),
+                [""; 0],
+                "{path}"
+            );
+        }
     }
 
     fn assert_only_documented_members(env: &WowLuaEnv, step: &str) {
