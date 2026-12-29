@@ -1,5 +1,3 @@
-#![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 const TARGET_ARGUMENTS: &str = r#"
