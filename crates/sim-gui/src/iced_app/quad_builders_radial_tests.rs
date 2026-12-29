@@ -9,10 +9,10 @@ const DIAL: &str = r#"
     Dial:SetPoint("TOPLEFT", DialRoot)
     Dial:SetSize(100, 100)
     Dial:SetColorTexture(1, 0.25, 0.5, 1)
-    function Turn(percent, first, length, reverse)
+    function Turn(percent, first, cut, reverse)
         Dial:SetRadialProgressBarPercent(percent)
         Dial:SetRadialProgressBarStartOffset(first)
-        Dial:SetRadialProgressBarEndOffset(length)
+        Dial:SetRadialProgressBarEndOffset(cut)
         Dial:SetRadialProgressBarReverse(reverse)
     end
 "#;
@@ -56,11 +56,11 @@ fn the_bar_fills_clockwise_from_its_start_offset() {
     let env = env_with(DIAL);
     assert_eq!(quarters(&env), [true; 4]);
     let cases = [
-        ("Turn(0, 0, 1, false)", [false; 4]),
-        ("Turn(0.25, 0, 1, false)", [false, false, false, true]),
-        ("Turn(0.75, 0, 1, false)", [true, true, false, true]),
-        ("Turn(0.25, 0.5, 1, false)", [false, true, false, false]),
-        ("Turn(1, 0.5, 1, false)", [true; 4]),
+        ("Turn(0, 0, 0, false)", [false; 4]),
+        ("Turn(0.25, 0, 0, false)", [false, false, false, true]),
+        ("Turn(0.75, 0, 0, false)", [true, true, false, true]),
+        ("Turn(0.25, 0.5, 0, false)", [false, true, false, false]),
+        ("Turn(1, 0.5, 0, false)", [true; 4]),
     ];
     for (lua, expected) in cases {
         assert_eq!(quarters_after(&env, lua), expected, "{lua}");
@@ -92,11 +92,18 @@ fn clear_draws_the_whole_texture_again() {
 }
 
 #[test]
+fn an_offset_alone_cuts_the_full_bar() {
+    let env = env_with(DIAL);
+    let half = quarters_after(&env, "Dial:SetRadialProgressBarEndOffset(0.5)");
+    assert_eq!(half, [true, false, false, true]);
+}
+
+#[test]
 fn an_animation_moves_the_bar() {
     let env = env_with(DIAL);
     env.exec(
         r#"
-        Turn(1, 0.5, 1, false)
+        Turn(1, 0.5, 0, false)
         DialGroup = Dial:CreateAnimationGroup()
         local turn = DialGroup:CreateAnimation("RadialProgress")
         turn:SetFromPercent(0)
@@ -134,6 +141,25 @@ fn a_radial_status_bar_keeps_the_size_of_its_fill() {
     env.exec("DialBar:SetRenderMode(Enum.StatusBarRenderMode.Linear)")
         .unwrap();
     env.fire_on_update(0.1).unwrap();
-    env.exec("assert(Dial:GetWidth() == 25 and Dial:GetRadialProgressBarPercent() == 0)")
+    env.exec("assert(Dial:GetWidth() == 25 and Dial:GetRadialProgressBarPercent() == 1)")
         .unwrap();
+}
+
+#[test]
+fn the_render_mode_is_the_low_byte_of_a_number() {
+    let env = env_with(DIAL);
+    env.exec(
+        r#"
+        local bar = CreateFrame("StatusBar", nil, DialRoot)
+        assert(bar:GetRenderMode() == 0)
+        for _, case in ipairs({{"1", 1}, {"Radial", 0}, {257, 1}, {256, 0}}) do
+            bar:SetRenderMode(case[1])
+            assert(bar:GetRenderMode() == case[2], case[1])
+        end
+        for _, mode in ipairs({2, -1}) do
+            assert(not pcall(bar.SetRenderMode, bar, mode), mode)
+        end
+        "#,
+    )
+    .unwrap();
 }

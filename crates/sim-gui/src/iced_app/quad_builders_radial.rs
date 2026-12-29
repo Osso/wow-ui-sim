@@ -23,12 +23,9 @@ fn direction(progress: &RadialProgress, sweep: f64) -> [f32; 2] {
     [-sin as f32, cos as f32]
 }
 
-/// The part of a full turn that is drawn.
-///
-/// INFERRED from `GamepadReticle.xml`: the end offset is the length of the full bar and not
-/// an angle. Its whole circle has the offsets 0.5 and 1, its half circles 0 and 0.5.
+/// The part of a full turn that is drawn (VERIFIED, answer 499).
 fn drawn_sweep(progress: &RadialProgress) -> f64 {
-    progress.percent.clamp(0.0, 1.0) * progress.end_offset.clamp(0.0, 1.0)
+    progress.percent.clamp(0.0, 1.0) * (1.0 - progress.end_offset.clamp(0.0, 1.0))
 }
 
 /// The side of a line through the center of the region that a sector keeps.

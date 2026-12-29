@@ -92,8 +92,8 @@ fn emit_radial_progress_code(texture: &crate::xml::TextureXml) -> String {
     let Some(bar) = bar.filter(|_| cfg!(feature = "retail-12-1-0")) else {
         return String::new();
     };
-    // The element without an attribute turns the radial drawing on too.
-    let mut code = String::from("\n        tex:SetVisualRadialProgressBarMode()\n");
+    // Each attribute applies alone; the element without one changes nothing.
+    let mut code = String::from("\n");
     for (method, value) in [
         ("Percent", bar.bar_fill_percent),
         ("StartOffset", bar.start_offset),

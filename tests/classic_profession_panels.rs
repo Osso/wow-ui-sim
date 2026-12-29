@@ -124,6 +124,7 @@ fn blacksmithing_lists_the_known_recipes_under_subclass_headers() {
             r#"
             assert(TradeSkillFrame:IsVisible(), "trade skill window opens")
             assert(TradeSkillFrameTitleText:GetText():find("Blacksmithing", 1, true))
+            assert(not (CraftFrame and CraftFrame:IsVisible()), "no craft window")
             assert(TradeSkillRankFrameSkillRank:GetText() == "80/150")
             assert(GetNumTradeSkills() == {BLACKSMITHING_ROWS}, GetNumTradeSkills())
             local name, kind = GetTradeSkillInfo(1)

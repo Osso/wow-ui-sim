@@ -96,10 +96,6 @@ pub(super) fn get_radial_progress_bar_reverse(state: &mut LuaState) -> LuaResult
     Ok(1)
 }
 
-pub(super) fn set_visual_radial_progress_bar_mode(state: &mut LuaState) -> LuaResult<u32> {
-    change(state, |_| ())
-}
-
 pub(super) fn clear_svg(state: &mut LuaState) -> LuaResult<u32> {
     let fields = fields(state)?;
     table_set(state, fields, "__svgFileID", Val::Nil);

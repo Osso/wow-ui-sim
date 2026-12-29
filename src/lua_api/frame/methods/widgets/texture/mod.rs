@@ -121,11 +121,6 @@ const TEXTURE_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
         "GetRadialProgressBarReverse",
         radial::get_radial_progress_bar_reverse,
     ),
-    #[cfg(feature = "retail-12-1-0")]
-    (
-        "SetVisualRadialProgressBarMode",
-        radial::set_visual_radial_progress_bar_mode,
-    ),
     // VectorGraphics compatibility methods. The simulator stores SVG metadata
     // on the Texture-backed object; rendering SVG paths is not modeled yet.
     #[cfg(feature = "retail-12-1-0")]
