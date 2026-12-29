@@ -98,6 +98,26 @@ fn an_item_shows_the_amounts_of_its_enchant() {
     assert!(text.starts_with(expected), "{text}");
 }
 
+/// The text of spell 1315084 on its item: the stored maximum item level of the enchant.
+#[cfg(feature = "retail-12-1-5")]
+#[test]
+fn an_item_shows_the_item_level_limit_of_its_enchant() {
+    let env = crate::common::env_with_tooltip_data();
+    let text: String = env
+        .eval(
+            r#"
+            local lines = {}
+            for index, line in ipairs(C_TooltipInfo.GetItemByID(283998).lines) do
+                lines[index] = line.leftText
+            end
+            return table.concat(lines, "\n")
+            "#,
+        )
+        .unwrap();
+    let limit = "Cannot be applied to items higher than level 344.";
+    assert!(text.contains(limit), "{text}");
+}
+
 #[cfg(feature = "client-mists")]
 #[test]
 fn a_known_spell_selects_the_finishing_move() {

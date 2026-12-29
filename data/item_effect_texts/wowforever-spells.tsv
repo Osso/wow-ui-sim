@@ -429,6 +429,7 @@ Each strike has a 30% chance of poisoning the enemy for 36 Nature damage over 12
 2830		Increase sharp weapon damage by 4 for 30 minutes.
 2831		Permanently increase the Stamina value by 1 and the Armor value by 8 of an item worn on the chest, legs, hands or feet.
 2832		Permanently increase the Stamina value by 2 and the armor value by 16 of an item worn on the chest, legs, hands or feet.
+2833		Permanently increase the Stamina value by $ec2 and armor value by $ec1 of an item worn on the chest, legs, hands or feet. Only usable on items level $ecim and above.
 2836		Greatly increased chance to detect traps.
 2860		Hurls a lightning bolt at the enemy, dealing $#134s Nature damage and then jumping to additional nearby enemies.  Each jump reduces the damage by $#?a415096[20%][30%].  Affects 3 total targets.
 2870		Cures 1 disease on the target.
@@ -1343,6 +1344,7 @@ Conjured items disappear if logged out for more than 15 minutes.
 10329		Heals a friendly target for $#404s.
 10332		An instant strike that causes 46% weapon damage plus an additional $#405s as Holy damage.
 10333		An instant strike that causes 50% weapon damage plus an additional $#406s as Holy damage.
+10344		Permanently increase the Stamina value by $ec2 and armor value by $ec1 of an item worn on the chest, legs, hands or feet. Only usable on items level $ecim and above.
 10351		Defense +48 for 5 sec.
 10370		Leave lacerations on the target, increasing physical damage taken by 1 for 1 min. Stacks up to 5 times.
 10373		Delivers a fatal wound for ${259:363} Physical damage. Deals 50% increased damage to targets below 25% health.
@@ -2290,6 +2292,7 @@ Conjured items disappear if logged out for more than 15 minutes.
 18974		Apply near a Moonkin Stone to bring forth the stone's defender, Lunaclaw.
 18987		Place in the Darrowshire Town Square.
 19029		Combine 7 pieces of Living Rot inside the mortar and grind away with the pestle. Leave standing to allow coagulation.
+19057		Permanently increase the Stamina value by $ec2 and armor value by $ec1 of an item worn on the chest, legs, hands or feet. Only usable on items level $ecim and above.
 19069		Plant in bright beams of light.
 19138		Apply near a Moonkin Stone to bring forth the stone's defender, Lunaclaw.
 19199		Restores ${1050:1750} health and mana.
@@ -2785,6 +2788,7 @@ Unleashing this Seal's energy will judge an enemy for 40 sec, increasing Holy da
 22641		Charge an enemy, knocking it silly for 30 seconds. Also knocks you down, stunning you for a short period of time. Any damage caused will revive the target.
 22683		Protects the wearer from being fully engulfed by Shadow Flame.
 22700		Unfolds into a Field Repair Bot that can repair damaged items and purchase unwanted goods.  After 10 minutes its internal motor fails.
+22725		Permanently increase the defense value of an item worn on the chest, legs, hands or feet by $ec1. Only usable on items level $ecim and above.
 22729		Restores ${1440:1760} mana and health.
 22734		Restores ${4038} mana over 30 sec.  Must remain seated while drinking.
 22736		Disguise yourself as one of the Gordok ogres, and maybe even fool a particular captain in the process!  The suit will only hold together for 10 min.
@@ -5589,8 +5593,14 @@ Venomous Blood deals 325 Nature damage per dose when it expires.
 1254740		Permanently increase the Attack Power value by 4 and the armor value by 16 of an item worn on the chest, legs, hands, or feet.
 1254742		Permanently increase the Spell Power value by 2 and the armor value by 16 of an item worn on the chest, legs, hands, or feet.
 1254747		Permanently increase the Stamina value by 3 and armor value by 24 of an item worn on the chest, legs, hands, or feet. Only usable on items level 15 and above.
+1254748		Permanently increase the Attack Power value by $ec2 and armor value by $ec1 of an item worn on the chest, legs, hands, or feet. Only usable on items level $ecim and above.
+1254750		Permanently increase the Spell Power value by $ec2 and armor value by $ec1 of an item worn on the chest, legs, hands, or feet. Only usable on items level $ecim and above.
 1254766		Permanently increase the Stamina value by 4 and armor value by 32 of an item worn on the chest, legs, hands, or feet. Only usable on items level 25 and above.
+1254767		Permanently increase the Spell Power value by $ec2 and armor value by $ec1 of an item worn on the chest, legs, hands, or feet. Only usable on items level $ecim and above.
+1254768		Permanently increase the Attack Power value by $ec2 and armor value by $ec1 of an item worn on the chest, legs, hands, or feet. Only usable on items level $ecim and above.
+1254770		Permanently increase the Spell Power value by $ec2 and armor value by $ec1 of an item worn on the chest, legs, hands, or feet. Only usable on items level $ecim and above.
 1254771		Permanently increase the Stamina value by 5 and armor value by 40 of an item worn on the chest, legs, hands, or feet. Only usable on items level 35 and above.
+1254772		Permanently increase the Attack Power value by $ec2 and armor value by $ec1 of an item worn on the chest, legs, hands, or feet. Only usable on items level $ecim and above.
 1255415		Restores ${2065} health over 30 sec.  Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 20 Stamina for 15 min. 
 1255924		Emits a short blast of sound that can only be heard by animals, beasts, and non-speaking beings.
 1255935		Makes the air around the target uncomfortable, regardless of ambient temperature or weather.
@@ -6121,6 +6131,7 @@ Attacking or taking damage will cancel this effect.
 1306786		Judgement casts against Beasts reduce the remaining cooldown on Holy Strike by 1.0 sec.
 1306900		Improves your chance to get a critical strike or heal by 6.0% against targets below 25% Health.
 1306905		Increases healing done by up to 18 and damage done by up to 6 for all magical spells and effects while in Snowy areas.
+1306907		Permanently increase the Defense Skill by $ec1 and the Stamina value by $ec2 of an item worn on the chest, legs, hands, or feet. Only usable on items level $ecim and above.
 1306908		Movement speed increased by 3% in Snowy areas.
 1306933		Blasts a target for 84 Frost damage. In Snowy areas, also deals an additional ${1:167} Fire damage.
 1307014		Increases your effective stealth detection level by 4 for 5 sec.

@@ -273,8 +273,8 @@ pub(crate) fn proc_cooldown(spell_id: u32) -> Option<f64> {
     Some(f64::from(fields.number("proccooldown")))
 }
 
-/// The three amounts, three argument spells, level limits and seconds of a spell's enchant.
-pub(crate) fn enchant(spell_id: u32) -> Option<[i32; 9]> {
+/// The three amounts, three argument spells, level limits, seconds and item level limits of a spell's enchant.
+pub(crate) fn enchant(spell_id: u32) -> Option<[i32; 11]> {
     let (_, fields) = AmountKey::Effect(spell_id, 0).row()?;
     fields.list("ec")
 }

@@ -25,6 +25,8 @@ fn enchant_tokens_read_the_enchant_and_its_argument_spell() {
             (389417, "${$ec2s1*2}", "6"),
             (389417, "$389301ec1, $ecx", "8, 60"),
             (391812, "$ecd or ${$ecd} sec", "20 min or 1200 sec"),
+            (1233394, "$ecim", "350"),
+            (1315084, "$ecix or $1233394ecim", "344 or 350"),
         ] {
             assert_eq!(resolve_text(&reader, id, text), want, "{id}: {text}");
         }

@@ -111,7 +111,7 @@
       "190427": "empty"
     },
     "build": "12.1.7.70493",
-    "effects of raw texts": 10507,
+    "effects of raw texts": 11309,
     "game tables": {
       "CombatRatingsMultByILvl": {
         "FileDataID": 1391670,
@@ -162,12 +162,11 @@
       "TraitDefinitionEffectPoints": "2c2deb97f3688ee7a93f9919cade1bdfa77ef3f62e7af6e2a05fa8550df30466"
     },
     "source": "https://wago.tools/db2",
-    "spells": 25997,
+    "spells": 26792,
     "spells left out": {
       "$R": 8,
       "$V": 2,
       "$c": 131,
-      "$e": 795,
       "$l plural": 1,
       "$m": 41,
       "$p": 1,
@@ -191,7 +190,7 @@
       "190427": "empty"
     },
     "build": "12.1.5.70575",
-    "effects of raw texts": 10510,
+    "effects of raw texts": 11312,
     "game tables": {
       "CombatRatingsMultByILvl": {
         "FileDataID": 1391670,
@@ -242,12 +241,11 @@
       "TraitDefinitionEffectPoints": "545d85b75455abe188ec5075865592ef88f3dc2ae4a9c2a7ecc269abd8b3527c"
     },
     "source": "https://wago.tools/db2",
-    "spells": 25780,
+    "spells": 26575,
     "spells left out": {
       "$R": 8,
       "$V": 2,
       "$c": 131,
-      "$e": 795,
       "$l plural": 1,
       "$m": 41,
       "$p": 1,
@@ -277,7 +275,7 @@
       "9910": "$w"
     },
     "build": "1.60.1.70532",
-    "effects of raw texts": 1079,
+    "effects of raw texts": 1090,
     "game tables": {},
     "learn items": 2904,
     "sha256": {
@@ -308,9 +306,8 @@
       "TraitDefinitionEffectPoints": "4f4822d6bdc074f51429326a81403fd62b078fa90f8a7a6b969cadd26ee2b768"
     },
     "source": "https://wago.tools/db2",
-    "spells": 5390,
+    "spells": 5401,
     "spells left out": {
-      "$e": 11,
       "$v": 4,
       "$w": 6,
       "empty": 329,
