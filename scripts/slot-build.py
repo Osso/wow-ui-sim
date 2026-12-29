@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Launch an admitted Cargo build through a stable per-slot source mount."""
 import argparse
-from contextlib import contextmanager, ExitStack, redirect_stdout
+from contextlib import contextmanager, ExitStack, redirect_stdout, suppress
 import ctypes
 import fcntl
 import fnmatch
@@ -20,6 +20,9 @@ import sys
 import tempfile
 import time
 import tomllib
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import places  # noqa: E402
 
 
 TARGET_ROOT = Path.home() / ".cache/wow-ui-sim-targets"
@@ -144,8 +147,9 @@ def disk_inventory(slot):
     for directory, children, files in os.walk(slot):
         for name in children + files:
             path = Path(directory) / name
-            stat = path.lstat()
-            entries[path] = stat
+            # A build or Git can remove a file during the listing.
+            with suppress(FileNotFoundError):
+                entries[path] = path.lstat()
     return entries
 
 
@@ -760,7 +764,7 @@ def prune_locked_slot(slot, owner, cap_bytes, recent_hours, dry_run, now):
                 if path.is_dir() and not path.is_symlink():
                     shutil.rmtree(path)
                 else:
-                    path.unlink()
+                    path.unlink(missing_ok=True)
         result["removed"].append(manifest)
         result["remaining_bytes"] -= freed
         print(json.dumps(dict(manifest, dry_run=dry_run)), flush=True)
@@ -770,10 +774,8 @@ def prune_locked_slot(slot, owner, cap_bytes, recent_hours, dry_run, now):
 
 
 # Shared-host memory floor requested by world-of-osso after global OOM kills (2026-12-04);
-# 12 -> 6 GiB by user decision (2026-12-23), because the project memory cap now limits our builds.
-# User 2026-12-05: every lane slot may compile concurrently (no count cap), each with 3 Cargo jobs (user 2026-12-06: lowered from 4 after memory-pressure peaks);
+# User 2026-12-05: each lane slot compiles with 3 Cargo jobs; scripts/places.py limits the builds (user 2026-12-06: lowered from 4 after memory-pressure peaks);
 # the 9G per-build cgroup, this floor and capacity.sh SHED limits remain the hard protections.
-MIN_MEM_AVAILABLE_GIB = 6
 LANE_CARGO_JOBS = "3"
 
 
@@ -824,17 +826,9 @@ def with_lane_jobs(cargo):
     return kept[:2] + ["-j", str(jobs)] + kept[2:] + cargo[end:]
 
 
-def mem_available_bytes():
-    for line in Path("/proc/meminfo").read_text().splitlines():
-        if line.startswith("MemAvailable:"):
-            return int(line.split()[1]) * 1024
-    raise ValueError("MemAvailable missing from /proc/meminfo")
-
-
 def check_host_memory():
-    available = mem_available_bytes()
-    if available < MIN_MEM_AVAILABLE_GIB * 1024**3:
-        raise ValueError(f"capacity refused: MemAvailable {available >> 20} MiB < {MIN_MEM_AVAILABLE_GIB} GiB")
+    if not places.enough_memory():
+        raise ValueError(f"capacity refused: MemAvailable below {places.MIN_MEM_AVAILABLE_GIB} GiB")
 
 
 def check_capacity(capacity_id):
@@ -2039,9 +2033,9 @@ def finish_request(request, prepared, begun, cap_gib, recent_hours):
 
 
 @contextmanager
-def only_build_of(worktree):
-    """Wait for the build of another slot: each slot sets its own times on the files of the worktree."""
-    folder = os.open(worktree, os.O_RDONLY)
+def only_build_of(path):
+    """Wait for the other build of this worktree or slot: both keep file times and records per build."""
+    folder = os.open(path, os.O_RDONLY)
     try:
         fcntl.flock(folder, fcntl.LOCK_EX)
         yield
@@ -2050,7 +2044,8 @@ def only_build_of(worktree):
 
 
 def execute_request(request, cap_gib, recent_hours):
-    with only_build_of(request["worktree"]):
+    # In this order a build that waits for a folder does not keep a build place.
+    with only_build_of(request["worktree"]), only_build_of(request["slot"]), places.place("build"):
         return execute_locked_request(request, cap_gib, recent_hours)
 
 

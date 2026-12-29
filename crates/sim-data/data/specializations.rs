@@ -415,6 +415,17 @@ pub const SPECS: &[SpecInfo] = &[
         mastery_spell_ids: &[203747],
     },
     SpecInfo {
+        id: 1480,
+        class_id: 12,
+        order_index: 2,
+        name: "Devourer",
+        description: "Harnesses the power of the void to crush their enemies and feast on their souls.\n\nPreferred Weapons: Warglaives, Swords, Axes, Fist Weapons, Daggers",
+        icon_file_data_id: 7455385,
+        role: "DAMAGER",
+        primary_stat: 4,
+        mastery_spell_ids: &[1238855],
+    },
+    SpecInfo {
         id: 1467,
         class_id: 13,
         order_index: 0,

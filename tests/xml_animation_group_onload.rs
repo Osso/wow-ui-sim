@@ -435,10 +435,11 @@ AnimationScene:ExecuteOrDelayUntilSceneSet(function() table.insert(order, "first
 AnimationScene:ExecuteOrDelayUntilSceneSet(function() table.insert(order, "second") end)
 assert(#AnimationScene.delayedActions == 2 and #order == 0)
 -- Skip actor creation; this test covers only scene and queue state.
-AnimationScene:SetFromModelSceneID(641, nil, true)
-assert(AnimationScene:GetModelSceneID() == 641)
+AnimationScene:SetFromModelSceneID(10, nil, true)
+assert(AnimationScene:GetModelSceneID() == 10)
+-- ScriptAnimatedModelScene.lua: the first refresh sets ScriptedAnimationModelSceneID.
 AnimationScene:RefreshModelScene()
-assert(AnimationScene:GetModelSceneID() == 641)
+assert(AnimationScene:GetModelSceneID() == 343)
 assert(table.concat(order, ",") == "first,second")
 assert(AnimationScene.delayedActions == nil)
 local ranAfterSet = false

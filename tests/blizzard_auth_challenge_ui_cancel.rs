@@ -19,7 +19,7 @@ end
 
 local function okayButtonFor(frame)
   for _, child in ipairs({ frame:GetChildren() }) do
-    if child:GetObjectType() == "Button" and child:GetText() == BLIZZARD_CHALLENGE_OKAY then
+    if child:GetObjectType() == "Button" and child:GetText() == __secureenv.BLIZZARD_CHALLENGE_OKAY then
       return child
     end
   end
@@ -30,10 +30,10 @@ local errorOkay = okayButtonFor(AuthChallengeFrame.ErrorFrame)
 local deniedOnClick = deniedOkay and deniedOkay:GetScript("OnClick")
 local errorOnClick = errorOkay and errorOkay:GetScript("OnClick")
 
-AuthChallengeUI_Cancel()
+__secureenv.AuthChallengeUI_Cancel()
 deniedOnClick(deniedOkay)
 errorOnClick(errorOkay)
-C_AuthChallenge.Cancel = originalCancel
+authNamespace.Cancel = originalCancel
 
 return callCount,
        argCounts[1],
@@ -41,8 +41,8 @@ return callCount,
        argCounts[3],
        deniedOkay ~= nil,
        errorOkay ~= nil,
-       deniedOnClick == AuthChallengeUI_Cancel,
-       errorOnClick == AuthChallengeUI_Cancel
+       deniedOnClick == __secureenv.AuthChallengeUI_Cancel,
+       errorOnClick == __secureenv.AuthChallengeUI_Cancel
 "##;
 
 post_wrath_ui_fixture! {
