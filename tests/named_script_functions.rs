@@ -228,6 +228,10 @@ fn the_login_names_no_unknown_function() {
         let names: String = env
             .eval("return table.concat(UnknownFunctions, '\\n')")
             .unwrap();
+        eprintln!(
+            "{warnings} warnings, unknown functions: {:?}",
+            names.lines().collect::<Vec<_>>()
+        );
         let new: Vec<&str> = names
             .lines()
             .filter(|name| !UNKNOWN_IN_THE_CLIENT.contains(name))
