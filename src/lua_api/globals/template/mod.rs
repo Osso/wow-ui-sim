@@ -195,7 +195,15 @@ fn collect_transparent_wrapper_aliases(
                     child.name.as_deref(),
                     child.widget_type,
                 )
-                .map(lowercase_first)
+                .map(|key| {
+                    let mut letters = key.chars();
+                    letters
+                        .next()
+                        .into_iter()
+                        .flat_map(char::to_lowercase)
+                        .chain(letters)
+                        .collect()
+                })
             });
             key.into_iter()
                 .map(|key| (target_parent_id, key, *child_id))
@@ -215,43 +223,6 @@ fn is_transparent_wrapper(frame: &crate::widget::Frame) -> bool {
         .as_deref()
         .is_some_and(|name| !name.starts_with("__tpl_"));
     !has_xml_name && frame.parent_key.is_none()
-}
-
-pub fn repair_descendant_name_aliases(state: &mut LuaState, parent_id: u64) -> LuaResult<()> {
-    let aliases = {
-        let sim = crate::lua_api::methods::borrow_state(state)?;
-        let Some(parent) = sim.widgets.get(parent_id) else {
-            return Ok(());
-        };
-        if parent.name.is_none() {
-            return Ok(());
-        }
-        let mut aliases = Vec::new();
-        let mut stack = parent.children.clone();
-        while let Some(child_id) = stack.pop() {
-            let Some(child) = sim.widgets.get(child_id) else {
-                continue;
-            };
-            stack.extend(child.children.iter().copied());
-            if child.parent_id == Some(parent_id) {
-                continue;
-            }
-            if let Some(key) = infer_parent_key_from_child_name(
-                parent.name.as_deref(),
-                child.name.as_deref(),
-                child.widget_type,
-            ) {
-                aliases.push((parent_id, lowercase_first(key), child_id));
-            }
-        }
-        aliases
-    };
-
-    for (parent_id, key, child_id) in aliases {
-        sync_child_to_rilua(state, parent_id, &key, child_id)?;
-    }
-
-    Ok(())
 }
 
 pub(crate) fn is_template_wrapper(frame: &crate::widget::Frame) -> bool {
@@ -300,14 +271,6 @@ pub fn repair_transparent_descendant_parent_key_aliases(
     Ok(())
 }
 
-fn lowercase_first(value: String) -> String {
-    let mut chars = value.chars();
-    let Some(first) = chars.next() else {
-        return value;
-    };
-    first.to_lowercase().chain(chars).collect()
-}
-
 fn infer_parent_key_from_child_name(
     parent_name: Option<&str>,
     child_name: Option<&str>,
@@ -344,4 +307,49 @@ pub(super) fn get_size_values(size: &crate::xml::SizeXml) -> (Option<f32>, Optio
     } else {
         (None, None)
     }
+}
+
+pub fn repair_descendant_name_aliases(state: &mut LuaState, parent_id: u64) -> LuaResult<()> {
+    let aliases = {
+        let sim = crate::lua_api::methods::borrow_state(state)?;
+        let Some(parent) = sim.widgets.get(parent_id) else {
+            return Ok(());
+        };
+        if parent.name.is_none() {
+            return Ok(());
+        }
+        let mut aliases = Vec::new();
+        let mut stack = parent.children.clone();
+        while let Some(child_id) = stack.pop() {
+            let Some(child) = sim.widgets.get(child_id) else {
+                continue;
+            };
+            stack.extend(child.children.iter().copied());
+            if child.parent_id == Some(parent_id) {
+                continue;
+            }
+            if let Some(key) = infer_parent_key_from_child_name(
+                parent.name.as_deref(),
+                child.name.as_deref(),
+                child.widget_type,
+            ) {
+                aliases.push((parent_id, lowercase_first(key), child_id));
+            }
+        }
+        aliases
+    };
+
+    for (parent_id, key, child_id) in aliases {
+        sync_child_to_rilua(state, parent_id, &key, child_id)?;
+    }
+
+    Ok(())
+}
+
+fn lowercase_first(value: String) -> String {
+    let mut chars = value.chars();
+    let Some(first) = chars.next() else {
+        return value;
+    };
+    first.to_lowercase().chain(chars).collect()
 }

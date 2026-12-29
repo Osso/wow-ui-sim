@@ -517,7 +517,12 @@ fn finalize_template_frame(
     fire_on_load: bool,
     overrides: RuntimeTemplateOverrides<'_>,
 ) -> LuaResult<()> {
-    repair_template_frame_aliases(state, frame_id)?;
+    crate::lua_api::globals::template::repair_direct_child_parent_keys(state, frame_id)?;
+    crate::lua_api::globals::template::repair_transparent_descendant_parent_key_aliases(
+        state, frame_id,
+    )?;
+
+    crate::lua_api::globals::template::repair_descendant_name_aliases(state, frame_id)?;
     reindex_runtime_template_anchors(state, frame_id)?;
     find_health_bar(&mut *borrow_state_mut(state)?, frame_id);
     if fire_on_load {
@@ -530,14 +535,6 @@ fn finalize_template_frame(
     // `OnLoad` handlers can change anchors.
     reindex_runtime_template_anchors(state, frame_id)?;
     Ok(())
-}
-
-fn repair_template_frame_aliases(state: &mut LuaState, frame_id: u64) -> LuaResult<()> {
-    crate::lua_api::globals::template::repair_direct_child_parent_keys(state, frame_id)?;
-    crate::lua_api::globals::template::repair_transparent_descendant_parent_key_aliases(
-        state, frame_id,
-    )?;
-    crate::lua_api::globals::template::repair_descendant_name_aliases(state, frame_id)
 }
 
 fn dispatches_initial_show_separately(overrides: RuntimeTemplateOverrides<'_>) -> bool {
