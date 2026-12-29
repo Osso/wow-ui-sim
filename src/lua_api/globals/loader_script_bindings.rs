@@ -30,15 +30,18 @@ const XML_GLOBAL_REGISTRY_KEY: &str = "__wow_uisim_xml_global";
 const XML_STORE_REGISTRY_KEY: &str = "__wow_uisim_xml_store";
 const XML_MIXIN_REGISTRY_KEY: &str = "__wow_uisim_xml_mixin";
 const XML_MISSING_TEMPLATE_REGISTRY_KEY: &str = "__wow_uisim_xml_missing_template";
+const XML_ANIMATION_GROUP_REGISTRY_KEY: &str = "__wow_uisim_xml_animation_group";
 
 /// The arguments of a generated chunk: its own argument, then the helpers in the order of
 /// `loader::helpers::XML_HELPER_LOCALS`. No addon sees them.
-pub(crate) fn xml_chunk_arguments(state: &LuaState, own: Val) -> LuaResult<[Val; 8]> {
-    let [evaluate, accept, bind, global, store, mixin, missing] = state
+pub(crate) fn xml_chunk_arguments(state: &LuaState, own: Val) -> LuaResult<[Val; 9]> {
+    let [evaluate, accept, bind, global, store, mixin, missing, group] = state
         .app_data::<WowLuaAppData>()
         .and_then(|app| app.xml_helpers)
         .ok_or_else(|| runtime_error("XML chunk before the registration of its helpers"))?;
-    Ok([own, evaluate, accept, bind, global, store, mixin, missing])
+    Ok([
+        own, evaluate, accept, bind, global, store, mixin, missing, group,
+    ])
 }
 
 pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
@@ -67,6 +70,11 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
             state,
             XML_MISSING_TEMPLATE_REGISTRY_KEY,
             xml_missing_template,
+        ),
+        register_private(
+            state,
+            XML_ANIMATION_GROUP_REGISTRY_KEY,
+            crate::lua_api::frame::methods::button_anchor_hierarchy::create_animation_group,
         ),
     ];
     state
@@ -397,6 +405,7 @@ mod tests {
             XML_STORE_REGISTRY_KEY,
             XML_MIXIN_REGISTRY_KEY,
             XML_MISSING_TEMPLATE_REGISTRY_KEY,
+            XML_ANIMATION_GROUP_REGISTRY_KEY,
         ]
         .map(|key| registry_get(lua.state_mut(), key));
         assert_eq!(arguments[0], own);

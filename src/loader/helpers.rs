@@ -17,7 +17,7 @@ const NAMED_HANDLER_LOCAL: &str = "__wow_named_handler";
 const SET_SCRIPT_BINDING_LOCAL: &str = "__wow_set_script_binding";
 /// The locals of each generated XML chunk, after the argument of the chunk. The values come from
 /// `loader_script_bindings::xml_chunk_arguments`.
-pub(crate) const XML_HELPER_LOCALS: &str = "__wow_evaluate_xml_wrapper, __wow_accept_xml_script, __wow_set_script_binding, __wow_xml_global, __wow_xml_store, __wow_xml_mixin, __wow_xml_missing_template";
+pub(crate) const XML_HELPER_LOCALS: &str = "__wow_evaluate_xml_wrapper, __wow_accept_xml_script, __wow_set_script_binding, __wow_xml_global, __wow_xml_store, __wow_xml_mixin, __wow_xml_missing_template, __wow_xml_animation_group";
 
 /// Normalize Windows-style paths (backslashes) to Unix-style (forward slashes).
 pub fn normalize_path(path: &str) -> String {

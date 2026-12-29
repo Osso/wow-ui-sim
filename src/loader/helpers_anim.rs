@@ -37,13 +37,15 @@ pub fn generate_animation_group_code(
     code
 }
 
+/// The loader calls the factory itself: a VectorGraphics has animation groups in XML, but no
+/// `CreateAnimationGroup` method (clean-room answer 484).
 fn emit_anim_group_header(
     code: &mut String,
     anim_group: &crate::xml::AnimationGroupXml,
     frame_ref: &str,
 ) {
     code.push_str(&format!(
-        "\n        do\n        local __ag = {frame_ref}:CreateAnimationGroup({})\n        ",
+        "\n        do\n        local __ag = __wow_xml_animation_group({frame_ref}, {})\n        ",
         lua_opt_str(anim_group.name.as_deref()),
     ));
 }

@@ -30,9 +30,8 @@ pub(super) use ownership::resolve_animation_group_id;
 pub(super) use parent::reparent_animation;
 pub(super) use play::animation_group_play;
 
-pub(super) use creation::{
-    animation_config_noop, create_animation, create_animation_group, set_scale_dispatch,
-};
+pub(crate) use creation::create_animation_group;
+pub(super) use creation::{animation_config_noop, create_animation, set_scale_dispatch};
 pub(super) use fields::{
     animation_get_duration, animation_get_flipbook_columns, animation_get_flipbook_frame_height,
     animation_get_flipbook_frame_width, animation_get_flipbook_frames, animation_get_flipbook_rows,
