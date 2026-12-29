@@ -521,7 +521,7 @@ fn a_spell_without_its_form_is_not_usable() {
     );
 }
 
-/// Overpower (7384) needs Battle Stance, Taunt (355) Defensive Stance.
+/// Overpower (7384) needs Battle Stance, Revenge (6572) Defensive Stance.
 #[cfg(any(
     feature = "client-era",
     feature = "client-anniversary",
@@ -533,13 +533,13 @@ fn an_attack_of_a_stance_is_usable_in_its_stance_only() {
     run(
         &player(1),
         r#"
-        local OVERPOWER, TAUNT = 7384, 355
+        local OVERPOWER, REVENGE = 7384, 6572
         A_Admin.LearnSpell(OVERPOWER)
-        A_Admin.LearnSpell(TAUNT)
-        local function check(overpower, taunt)
+        A_Admin.LearnSpell(REVENGE)
+        local function check(overpower, revenge)
             A_Admin.SetPlayerPower(100, 100, 1)
             assert(C_Spell.IsSpellUsable(OVERPOWER) == overpower, "Overpower")
-            assert(C_Spell.IsSpellUsable(TAUNT) == taunt, "Taunt")
+            assert(C_Spell.IsSpellUsable(REVENGE) == revenge, "Revenge")
         end
         A_Admin.SetGCD(0)
         CastShapeshiftForm(1)
