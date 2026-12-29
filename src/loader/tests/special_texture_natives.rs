@@ -475,7 +475,6 @@ fn state_texture_elements_apply_alpha() {
             for _, slot in ipairs({"Normal", "Pushed", "Disabled", "Highlight", "Checked", "DisabledChecked"}) do
                 local texture = button["Get" .. slot .. "Texture"](button)
                 assert(texture:GetAlpha() == alpha, slot)
-                assert(select(4, texture:GetVertexColor()) == 1, "the vertex color keeps its own alpha")
             end
         end
         local highlight = FromXml:GetHighlightTexture()

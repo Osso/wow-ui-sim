@@ -652,29 +652,11 @@ mod tests {
                 PressedMicroButton:SetSize(32, 40)
                 PressedMicroButton:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 20, -20)
                 PressedMicroButton:EnableMouse(true)
-                PressedMicroButton:SetNormalAtlas("UI-HUD-MicroMenu-SpecTalents-Up")
-                PressedMicroButton:SetPushedAtlas("UI-HUD-MicroMenu-SpecTalents-Down")
+                PressedMicroButton:SetNormalTexture("Interface\\Buttons\\UI-Panel-Button-Up")
+                PressedMicroButton:SetPushedTexture("Interface\\Buttons\\UI-Panel-Button-Down")
             "#,
             )
             .expect("pressed micro button setup should succeed");
-
-        let (normal_id, pushed_id) = {
-            let env = app.env.borrow();
-            let state = env.state().borrow();
-            let button = state
-                .widgets
-                .get_by_name("PressedMicroButton")
-                .expect("pressed micro button should exist");
-            let normal_id = *button
-                .children_keys
-                .get("NormalTexture")
-                .expect("normal texture child should exist");
-            let pushed_id = *button
-                .children_keys
-                .get("PushedTexture")
-                .expect("pushed texture child should exist");
-            (normal_id, pushed_id)
-        };
 
         let size = Size::new(320.0, 240.0);
         app.screen_size.set(size);
@@ -686,23 +668,23 @@ mod tests {
         app.handle_mouse_down(click_pos);
         app.rebuild_dirty_strata(size, app.strata_dirty.get());
         assert!(
-            snapshot_texture_alphas(&app, normal_id).is_empty(),
-            "pressed button should remove the normal texture snapshot"
+            texture_request_alphas(&app, "UI-Panel-Button-Up").is_empty(),
+            "pressed button should remove the normal texture"
         );
         assert!(
-            snapshot_texture_alphas(&app, pushed_id).contains(&1.0),
-            "pressed button should emit the pushed texture snapshot"
+            texture_request_alphas(&app, "UI-Panel-Button-Down").contains(&1.0),
+            "pressed button should emit the pushed texture"
         );
 
         app.handle_mouse_up(click_pos);
         app.rebuild_dirty_strata(size, app.strata_dirty.get());
         assert!(
-            snapshot_texture_alphas(&app, normal_id).contains(&1.0),
-            "mouse up should dirty and re-emit the normal texture snapshot"
+            texture_request_alphas(&app, "UI-Panel-Button-Up").contains(&1.0),
+            "mouse up should dirty and re-emit the normal texture"
         );
         assert!(
-            snapshot_texture_alphas(&app, pushed_id).is_empty(),
-            "mouse up should remove the pushed texture snapshot"
+            texture_request_alphas(&app, "UI-Panel-Button-Down").is_empty(),
+            "mouse up should remove the pushed texture"
         );
     }
 

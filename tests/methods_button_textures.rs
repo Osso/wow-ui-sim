@@ -598,16 +598,18 @@ fn a_highlight_setter_sets_the_blend_mode_and_shows_the_texture() {
         button:SetHighlightTexture(FILE)
         local texture = button:GetHighlightTexture()
         assert(texture:GetBlendMode() == "ADD" and texture:IsShown())
+        texture:SetAlpha(0.5)
+        local half = texture:GetAlpha() -- a texture stores its alpha as one byte
+        assert(half > 0 and half < 1)
 
         for method, asset in pairs({SetHighlightTexture = FILE, SetHighlightAtlas = "checkbox-minimal"}) do
             texture:Hide()
-            texture:SetAlpha(0.5)
             texture:SetDesaturated(true)
             texture:SetDrawLayer("OVERLAY", 3)
             button[method](button, asset, "BLEND")
             assert(button:GetHighlightTexture() == texture and texture:IsShown(), method)
             assert(texture:GetBlendMode() == "BLEND" and texture:GetDrawLayer() == "HIGHLIGHT", method)
-            assert(texture:GetAlpha() == 0.5 and texture:IsDesaturated(), method)
+            assert(texture:GetAlpha() == half and texture:IsDesaturated(), method)
             button[method](button, asset)
             assert(texture:GetBlendMode() == "ADD", method)
         end
