@@ -580,20 +580,25 @@ fn tooltip_text_quads_start_inside_rendered_border_bounds() {
         let mut font_sys = WowFontSystem::new();
         let mut glyph_atlas = GlyphAtlas::new();
         let line = single_header_tooltip_line();
-        emit_tooltip_text_run(
-            &mut reference,
-            &mut font_sys,
-            &mut glyph_atlas,
-            TooltipTextRun {
+        emit_tooltip_text_segments(
+            &mut TooltipTextRenderer {
+                batch: &mut reference,
+                font_sys: &mut font_sys,
+                glyph_atlas: &mut glyph_atlas,
+            },
+            TooltipTextSegments {
                 text: &line.left_text,
+                segments: &[],
                 bounds: Rectangle::new(
                     Point::new(bounds.x + 10.0, bounds.y + 10.0),
                     Size::new(bounds.width - 30.0, line.measured_height),
                 ),
+                justify: TextJustify::Left,
                 font_size: line.font_size,
                 color: line.left_color,
-                justify: TextJustify::Left,
                 wrap: false,
+                shadow_offset: line.shadow_offsets[0],
+                icon_scale: 1.0,
             },
         );
         let expected = self::glyph_bounds(&reference).expect("reference glyphs");
