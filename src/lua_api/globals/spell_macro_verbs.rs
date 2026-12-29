@@ -186,7 +186,7 @@ fn run_macro(state: &mut LuaState) -> LuaResult<u32> {
     else {
         return Ok(0);
     };
-    if protected_call_refused(state, "RunMacro", false)? {
+    if protected_call_refused(state, false)? {
         return Ok(0);
     }
     let button = stack_string(state, 2);

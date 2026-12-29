@@ -127,11 +127,7 @@ fn pickup_action(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     }
     if ACTIVE == ClientProfile::Ptr
-        && crate::lua_api::globals::real::protected_globals::protected_call_refused(
-            state,
-            "PickupAction",
-            true,
-        )?
+        && crate::lua_api::globals::real::protected_globals::protected_call_refused(state, true)?
     {
         return Ok(0);
     }
@@ -775,21 +771,21 @@ fn place_cursor_action(state: &mut LuaState, slot: u32) -> LuaResult<bool> {
 
 /// `PlaceAction(slot)` — place the held action on an action-bar slot.
 fn place_action(state: &mut LuaState) -> LuaResult<u32> {
-    place_at_requested_slot(state, "PlaceAction")
+    place_at_requested_slot(state)
 }
 
 /// `C_ActionBar.PutActionInSlot(slotID)` — the same native place function as `PlaceAction`
 /// (VERIFIED on Retail, PTR and Forever, clean room 353). The other clients do not have it.
 #[cfg(modern_retail_api)]
 pub(crate) fn put_action_in_slot(state: &mut LuaState) -> LuaResult<u32> {
-    place_at_requested_slot(state, "PutActionInSlot")
+    place_at_requested_slot(state)
 }
 
-fn place_at_requested_slot(state: &mut LuaState, function: &str) -> LuaResult<u32> {
+fn place_at_requested_slot(state: &mut LuaState) -> LuaResult<u32> {
     let Some(slot) = stack_u32(state, 1).filter(|slot| action_slot_valid(*slot)) else {
         return Ok(0);
     };
-    if !refuse_place_action(state, function)? {
+    if !refuse_place_action(state)? {
         place_cursor_action(state, slot)?;
     }
     Ok(0)
@@ -797,11 +793,9 @@ fn place_at_requested_slot(state: &mut LuaState, function: &str) -> LuaResult<u3
 
 /// A refused call also clears the cursor, as `ClearCursor` does. VERIFIED on Retail and Mists (clean
 /// room answer 315, A), INFERRED on Forever, Era and Anniversary. Wrath: UNKNOWN, so it has no check.
-fn refuse_place_action(state: &mut LuaState, function: &str) -> LuaResult<bool> {
+fn refuse_place_action(state: &mut LuaState) -> LuaResult<bool> {
     let refused = ACTIVE != ClientProfile::Wrath
-        && crate::lua_api::globals::real::protected_globals::protected_call_refused(
-            state, function, true,
-        )?;
+        && crate::lua_api::globals::real::protected_globals::protected_call_refused(state, true)?;
     if refused {
         cancel_cursor_payload(state)?;
     }

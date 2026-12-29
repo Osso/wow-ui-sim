@@ -282,7 +282,7 @@ fn close_world_map_interaction(state: &mut LuaState) -> LuaResult<u32> {
 /// the same optional map ID; the original WorldMapMixin OnEvent opens the panel.
 fn c_map_open_world_map(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::globals::real::protected_globals::protected_call_refused;
-    if protected_call_refused(state, "C_Map.OpenWorldMap", true)? {
+    if protected_call_refused(state, true)? {
         return Ok(0);
     }
     let map_id = Option::<i32>::from_stack(state, 1)?;

@@ -106,16 +106,6 @@ fn wrap_declared_lua(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// Resolve the public call frame without skipping user frames such as base `pcall`.
-pub(crate) fn declared_lua_callsite_frame(state: &LuaState, lua_frame: usize) -> usize {
-    let caller = lua_frame.saturating_sub(1);
-    if wrapped_lua_key(state, caller).is_some() {
-        caller
-    } else {
-        lua_frame
-    }
-}
-
 fn wrapped_lua_key(state: &LuaState, frame: usize) -> Option<&str> {
     let function = state.stack_get(state.call_stack[frame].func);
     let Val::Function(reference) = function else {

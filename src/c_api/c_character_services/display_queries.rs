@@ -27,11 +27,7 @@ pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
 }
 
 fn query_trial_has_boost(state: &mut LuaState) -> LuaResult<u32> {
-    if protected_call_refused(
-        state,
-        "C_CharacterServices.HasRequiredBoostForClassTrial",
-        false,
-    )? {
+    if protected_call_refused(state, false)? {
         return Ok(0);
     }
     let supplied = borrow_state(state)?
@@ -43,11 +39,7 @@ fn query_trial_has_boost(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn query_boost_display(state: &mut LuaState) -> LuaResult<u32> {
-    if protected_call_refused(
-        state,
-        "C_CharacterServices.GetCharacterServiceDisplayData",
-        false,
-    )? {
+    if protected_call_refused(state, false)? {
         return Ok(0);
     }
     let id = Option::<i32>::from_stack(state, 1)?;
@@ -70,11 +62,7 @@ fn query_boost_display(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn query_vas_display(state: &mut LuaState) -> LuaResult<u32> {
-    if protected_call_refused(
-        state,
-        "C_CharacterServices.GetCharacterServiceDisplayDataByVASType",
-        false,
-    )? {
+    if protected_call_refused(state, false)? {
         return Ok(0);
     }
     let id = i32::from_stack(state, 1)?;
@@ -134,7 +122,7 @@ fn empty_boost_display(state: &mut LuaState) -> Val {
 }
 
 fn query_vas_distributions(state: &mut LuaState) -> LuaResult<u32> {
-    if protected_call_refused(state, "C_CharacterServices.GetVASDistributions", false)? {
+    if protected_call_refused(state, false)? {
         return Ok(0);
     }
     let rows = borrow_state(state)?

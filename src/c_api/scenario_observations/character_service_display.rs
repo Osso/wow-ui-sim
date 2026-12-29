@@ -32,11 +32,7 @@ pub(super) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
 }
 
 fn query(state: &mut LuaState) -> LuaResult<u32> {
-    if protected_call_refused(
-        state,
-        "C_CharacterServices.GetCharacterServiceDisplayInfo",
-        false,
-    )? {
+    if protected_call_refused(state, false)? {
         return Ok(0);
     }
     let rows = borrow_state(state)?

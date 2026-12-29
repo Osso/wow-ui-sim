@@ -64,7 +64,7 @@ fn is_equipment(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn apply(state: &mut LuaState) -> LuaResult<u32> {
-    if protected_call_refused(state, "C_MountJournal.ApplyMountEquipment", false)? {
+    if protected_call_refused(state, false)? {
         return Ok(0);
     }
     let origin = read_bag(state);
