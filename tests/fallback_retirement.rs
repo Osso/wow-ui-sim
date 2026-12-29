@@ -188,6 +188,7 @@ fn assert_retail_consumers(env: &WowLuaEnv) {
         .expect("original Retail consumers must use the registered producers and owners");
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn fallback_boundaries_and_source_owners_preserve_consumers() {
     let ui = crate::common::blizzard_addon_harness::blizzard_ui_dir();
