@@ -1,6 +1,8 @@
 //! Animation group code generation helpers.
 
-use super::helpers::{XML_HELPER_LOCALS, escape_lua_string, generate_scripts_code_for_target};
+use super::helpers::{
+    XML_HELPER_LOCALS, emit_region_parent_refs, escape_lua_string, generate_scripts_code_for_target,
+};
 use super::xml_color::lua_channels;
 use crate::lua_api::animation::AnimationType;
 
@@ -13,8 +15,7 @@ pub fn generate_animation_group_code(
     let mut code = String::new();
 
     emit_anim_group_header(&mut code, &anim_group, frame_ref);
-    emit_anim_group_references(&mut code, &anim_group, frame_ref);
-    emit_anim_group_body(&mut code, &anim_group);
+    emit_anim_group_body(&mut code, &anim_group, frame_ref);
     code.push_str("\n        end\n        ");
 
     code
@@ -36,36 +37,25 @@ pub(crate) fn generate_animation_group_template_code(name: &str) -> Result<Strin
         .ok_or_else(|| format!("unknown animation group template: {name}"))?;
     let mut code = format!("local __ag, {XML_HELPER_LOCALS} = ...\n");
     let group = crate::xml::resolve_anim_group_inheritance(&template);
-    emit_anim_group_body(&mut code, &group);
+    emit_anim_group_body(&mut code, &group, "__ag:GetParent()");
     Ok(code)
 }
 
 /// `group` is resolved: it holds the values and elements of its templates.
-fn emit_anim_group_body(code: &mut String, group: &crate::xml::AnimationGroupXml) {
+fn emit_anim_group_body(code: &mut String, group: &crate::xml::AnimationGroupXml, owner: &str) {
+    for name in &group.missing_templates {
+        let name = escape_lua_string(name);
+        code.push_str(&format!("\n__wow_xml_missing_template(\"{name}\")\n"));
+    }
+    let links = emit_region_parent_refs("__ag", &group.parent_links);
+    if !links.is_empty() {
+        code.push_str(&format!("\ndo local parent = {owner}\n{links}\nend\n"));
+    }
     emit_anim_group_props(code, group);
     let mixins = crate::xml::xml_template_names(group.mixin.as_deref());
     emit_mixins(code, "__ag", mixins);
     emit_anim_group_children(code, group);
     emit_anim_group_on_load(code);
-}
-
-fn emit_anim_group_references(
-    code: &mut String,
-    anim_group: &crate::xml::AnimationGroupXml,
-    frame_ref: &str,
-) {
-    if let Some(parent_key) = &anim_group.parent_key {
-        code.push_str(&format!(
-            "\n        {frame_ref}.{parent_key} = __ag\n        "
-        ));
-    }
-    if let Some(parent_array) = &anim_group.parent_array {
-        let parent_array = escape_lua_string(parent_array);
-        code.push_str(&format!(
-            "\n        {frame_ref}[\"{parent_array}\"] = {frame_ref}[\"{parent_array}\"] or {{}}\n        \
-             table.insert({frame_ref}[\"{parent_array}\"], __ag)\n        ",
-        ));
-    }
 }
 
 fn emit_anim_group_props(code: &mut String, anim_group: &crate::xml::AnimationGroupXml) {

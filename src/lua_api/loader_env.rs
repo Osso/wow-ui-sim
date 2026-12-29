@@ -201,7 +201,7 @@ impl<'a> LoaderEnv<'a> {
         })
     }
 
-    fn generated_values(state: &mut LuaState, args: &[GeneratedChunkArg]) -> Result<[Val; 7]> {
+    fn generated_values(state: &mut LuaState, args: &[GeneratedChunkArg]) -> Result<[Val; 8]> {
         let args = if args.is_empty() {
             Val::Nil
         } else {

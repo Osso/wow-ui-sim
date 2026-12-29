@@ -29,15 +29,16 @@ const SET_SCRIPT_BINDING_REGISTRY_KEY: &str = "__wow_uisim_set_script_binding";
 const XML_GLOBAL_REGISTRY_KEY: &str = "__wow_uisim_xml_global";
 const XML_STORE_REGISTRY_KEY: &str = "__wow_uisim_xml_store";
 const XML_MIXIN_REGISTRY_KEY: &str = "__wow_uisim_xml_mixin";
+const XML_MISSING_TEMPLATE_REGISTRY_KEY: &str = "__wow_uisim_xml_missing_template";
 
 /// The arguments of a generated chunk: its own argument, then the helpers in the order of
 /// `loader::helpers::XML_HELPER_LOCALS`. No addon sees them.
-pub(crate) fn xml_chunk_arguments(state: &LuaState, own: Val) -> LuaResult<[Val; 7]> {
-    let [evaluate, accept, bind, global, store, mixin] = state
+pub(crate) fn xml_chunk_arguments(state: &LuaState, own: Val) -> LuaResult<[Val; 8]> {
+    let [evaluate, accept, bind, global, store, mixin, missing] = state
         .app_data::<WowLuaAppData>()
         .and_then(|app| app.xml_helpers)
         .ok_or_else(|| runtime_error("XML chunk before the registration of its helpers"))?;
-    Ok([own, evaluate, accept, bind, global, store, mixin])
+    Ok([own, evaluate, accept, bind, global, store, mixin, missing])
 }
 
 pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
@@ -62,6 +63,11 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
         register_private(state, XML_GLOBAL_REGISTRY_KEY, xml_global),
         register_private(state, XML_STORE_REGISTRY_KEY, xml_store),
         register_private(state, XML_MIXIN_REGISTRY_KEY, xml_mixin),
+        register_private(
+            state,
+            XML_MISSING_TEMPLATE_REGISTRY_KEY,
+            xml_missing_template,
+        ),
     ];
     state
         .app_data_mut::<WowLuaAppData>()
@@ -105,6 +111,15 @@ fn xml_mixin(state: &mut LuaState) -> LuaResult<u32> {
         .ok_or_else(|| runtime_error("XML mixin name expected"))?;
     let mixin = super::create_frame::resolve_xml_global(state, &name);
     super::real::mixins::apply_mixin(state, object, mixin)?;
+    Ok(0)
+}
+
+/// The warning about an inherited name without a template. The load continues.
+fn xml_missing_template(state: &mut LuaState) -> LuaResult<u32> {
+    let name = val_to_string(state, stack_val(state, 1))
+        .ok_or_else(|| runtime_error("XML template name expected"))?;
+    let message = format!("Couldn't find inherited node: {name}");
+    crate::lua_api::warnings::queue_operation_warning_state(state, message);
     Ok(0)
 }
 
@@ -381,6 +396,7 @@ mod tests {
             XML_GLOBAL_REGISTRY_KEY,
             XML_STORE_REGISTRY_KEY,
             XML_MIXIN_REGISTRY_KEY,
+            XML_MISSING_TEMPLATE_REGISTRY_KEY,
         ]
         .map(|key| registry_get(lua.state_mut(), key));
         assert_eq!(arguments[0], own);

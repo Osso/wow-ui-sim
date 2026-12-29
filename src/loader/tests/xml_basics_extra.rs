@@ -674,11 +674,13 @@ const TWO_LEVEL_GROUPS_XML: &str = r#"
             looping="REPEAT" setToFinalAlpha="true" mixin="GroupBaseMixin">
             <Alpha parentKey="FromBase"/>
         </AnimationGroup>
-        <AnimationGroup name="GroupTop" virtual="true" parentKey="topKey" inherits="GroupBase"
+        <AnimationGroup name="GroupTop" virtual="true" parentKey="topKey" parentArray="Groups"
+            looping="sometimes" inherits="GroupBase"
             mixin="GroupTopMixin">
             <Alpha parentKey="FromTop"/>
         </AnimationGroup>
         <AnimationGroup name="GroupLoop" virtual="true" parentKey="loopKey" inherits="GroupLoop"/>
+        <AnimationGroup name="GroupBounce" virtual="true" parentKey="bounceKey" looping="BOUNCE"/>
         <Frame name="GroupHostTemplate" virtual="true">
             <Layers><Layer>
                 <Texture parentKey="Tex"><Animations><AnimationGroup inherits="GroupTop"/></Animations></Texture>
@@ -688,6 +690,7 @@ const TWO_LEVEL_GROUPS_XML: &str = r#"
                 <AnimationGroup inherits="GroupTop"/>
                 <AnimationGroup inherits="GroupTop" parentKey="own" looping="BOUNCE" setToFinalAlpha="false"/>
                 <AnimationGroup inherits="GroupLoop"/>
+                <AnimationGroup inherits="GroupBase GroupBounce,GroupMissing" parentKey="list"/>
             </Animations>
         </Frame>
         <Frame name="GroupHost" inherits="GroupHostTemplate"/>
@@ -702,8 +705,9 @@ fn an_animation_group_takes_the_values_of_every_template_level() {
             r#"
         local function check(owner, label)
             local group = assert(owner.topKey, label .. ": key of the last level")
-            assert(owner.baseKey == nil, label .. ": one key")
-            assert(owner.Groups[1] == group, label .. ": array")
+            assert(owner.baseKey == group, label .. ": key of the base")
+            assert(#owner.Groups == 2 and owner.Groups[1] == group and owner.Groups[2] == group,
+                label .. ": array")
             assert(group:GetLooping() == "REPEAT", label .. ": looping")
             assert(group:IsSetToFinalAlpha(), label .. ": final alpha")
             assert(group.base and group.top, label .. ": mixins")
@@ -712,19 +716,44 @@ fn an_animation_group_takes_the_values_of_every_template_level() {
         end
         local made = CreateFrame("Frame", nil, UIParent, "GroupHostTemplate")
         for label, host in pairs({loaded = GroupHost, made = made}) do
-            check(host, label .. " frame")
             check(host.Tex, label .. " texture")
             check(host.Text, label .. " font string")
             assert(host.own:GetLooping() == "BOUNCE", label .. ": own looping")
             assert(not host.own:IsSetToFinalAlpha(), label .. ": own final alpha")
-            assert(#host.Groups == 2 and host.loopKey, label .. ": all groups")
+            assert(host.topKey == host.own and host.loopKey, label .. ": last group has the key")
+            assert(#host.Groups == 5 and host.Groups[1] == host.Groups[2], label .. ": all groups")
+            assert(host.Groups[1]:GetLooping() == "REPEAT", label .. ": invalid looping value")
+            assert(host.list:GetLooping() == "BOUNCE" and host.list:IsSetToFinalAlpha(), label .. ": list")
+            assert(host.bounceKey == host.list and host.baseKey == host.list, label .. ": list keys")
         end
         local group = made:CreateAnimationGroup(nil, "GroupTop")
         assert(group:GetLooping() == "REPEAT" and group:IsSetToFinalAlpha() and group.FromBase)
-        assert(made.topKey ~= group and #made.Groups == 2, "the factory publishes no key")
+        assert(made.topKey == group and made.baseKey == group and #made.Groups == 7, "factory keys")
+        assert(not pcall(made.CreateAnimationGroup, made, nil, "GroupTop, GroupBase"), "one name")
     "#,
         )
         .unwrap();
+}
+
+/// Clean-room answer 478, Q1: a missing name of the list does not stop the group. `inherits` of
+/// an animation is one name.
+#[test]
+fn animation_group_warns_about_a_missing_name_and_keeps_the_other_templates() {
+    let t = load_test_xml("missing-animation-group-name", TWO_LEVEL_GROUPS_XML);
+    let count = || {
+        let state = t.env.state();
+        let sim = state.borrow();
+        let expected = "Couldn't find inherited node: GroupMissing";
+        let texts = sim.pending_warnings.iter();
+        texts.filter(|text| text.as_str() == expected).count()
+    };
+    let loaded = count();
+    t.env
+        .exec(r#"assert(CreateFrame("Frame", nil, UIParent, "GroupHostTemplate").list.FromBase)"#)
+        .unwrap();
+    assert_eq!((loaded, count()), (1, 2));
+    let list = crate::xml::resolve_animation_templates("GroupMissing, GroupMissing");
+    assert!(list.unwrap_err().ends_with(": GroupMissing, GroupMissing"));
 }
 
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]

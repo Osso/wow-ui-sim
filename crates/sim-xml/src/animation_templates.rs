@@ -2,7 +2,7 @@
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 
-use super::template::{append_unique_mixins, lookup_ascii_template, xml_template_names};
+use super::template::{append_unique_mixins, lookup_ascii_template};
 use super::{
     AnimationElement, AnimationGroupXml, AnimationXml, FrameXml, KeyValuesXml, ScriptsXml,
     get_actor_template, get_anim_group_template, get_font_string_template, get_template,
@@ -38,10 +38,20 @@ pub(super) fn with_animation_templates<R>(
     ANIMATION_TEMPLATES.with(|templates| f(&templates.borrow()))
 }
 
-/// Resolve parents before children, retaining explicit left-to-right inheritance order.
-/// Inline XML keeps its checked animation-only inheritance path.
+/// The nodes of an animation template, parents first.
 pub fn resolve_animation_templates(inherits: &str) -> Result<Vec<AnimationXml>, String> {
-    resolve_animation_template_names(xml_template_names(Some(inherits)))
+    let mut chain = Vec::new();
+    if let Some(name) = animation_template_name(Some(inherits)) {
+        with_animation_templates(|templates| {
+            append_template(name, templates, &mut Vec::new(), &mut chain)
+        })?;
+    }
+    Ok(chain)
+}
+
+/// `inherits` of an animation is one name; it is not split (clean-room answer 478, Q1).
+pub fn animation_template_name(inherits: Option<&str>) -> Option<&str> {
+    inherits.filter(|name| !name.is_empty())
 }
 
 /// Resolve one literal XML node for the animation factory, independent of its tag.
@@ -71,14 +81,11 @@ fn append_factory_layers(
     visiting: &mut Vec<String>,
     layers: &mut Vec<AnimationXml>,
 ) {
-    for name in xml_template_names(node.inherits.as_deref()) {
-        let key = name.to_ascii_lowercase();
-        if visiting.contains(&key) {
-            continue;
-        }
-        let Some(parent) = find_animation_factory_node(name) else {
-            continue;
-        };
+    if let Some(name) = animation_template_name(node.inherits.as_deref())
+        && let key = name.to_ascii_lowercase()
+        && !visiting.contains(&key)
+        && let Some(parent) = find_animation_factory_node(name)
+    {
         visiting.push(key);
         append_factory_layers(&parent, visiting, layers);
         visiting.pop();
@@ -177,20 +184,6 @@ fn project_group_node(group: AnimationGroupXml) -> AnimationXml {
     )
 }
 
-fn resolve_animation_template_names<'a>(
-    names: impl IntoIterator<Item = &'a str>,
-) -> Result<Vec<AnimationXml>, String> {
-    let mut chain = Vec::new();
-    let mut visiting = Vec::new();
-    ANIMATION_TEMPLATES.with(|templates| {
-        let templates = templates.borrow();
-        for name in names {
-            append_template(name, &templates, &mut visiting, &mut chain)?;
-        }
-        Ok(chain)
-    })
-}
-
 fn append_template(
     name: &str,
     templates: &HashMap<String, AnimationXml>,
@@ -209,7 +202,7 @@ fn append_template(
     let template = lookup_ascii_template(templates, name)
         .ok_or_else(|| format!("unknown animation template: {name}"))?;
     visiting.push(name.to_owned());
-    for parent in xml_template_names(template.inherits.as_deref()) {
+    if let Some(parent) = animation_template_name(template.inherits.as_deref()) {
         append_template(parent, templates, visiting, chain)?;
     }
     visiting.pop();

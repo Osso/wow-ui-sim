@@ -993,20 +993,24 @@ pub fn get_anim_group_template(name: &str) -> Option<AnimationGroupXml> {
 }
 
 /// Resolve group inheritance: apply the nodes of all templates, each after its own templates, and
-/// then the element. A later attribute wins; mixins, scripts, key values and animations of every
-/// node stay.
+/// then the element. A later looping mode and final alpha win; parent links, mixins, scripts, key
+/// values and animations of every node stay (clean-room answer 478, Q1).
 pub fn resolve_anim_group_inheritance(group: &AnimationGroupXml) -> AnimationGroupXml {
-    let mut nodes = Vec::new();
-    add_anim_group_templates(group, &mut nodes, &mut HashSet::new());
-    nodes.push(group.clone());
     let mut merged = AnimationGroupXml::default();
+    let mut nodes = Vec::new();
+    let missing = &mut merged.missing_templates;
+    add_anim_group_templates(group, &mut nodes, missing, &mut HashSet::new());
+    nodes.push(group.clone());
     let mut mixins = Vec::new();
     let mut seen_mixins = HashSet::new();
     for node in nodes {
         append_unique_mixins(&mut mixins, &mut seen_mixins, node.mixin.as_deref());
-        merged.parent_key = node.parent_key.or(merged.parent_key);
-        merged.parent_array = node.parent_array.or(merged.parent_array);
-        merged.looping = node.looping.or(merged.looping);
+        merged.parent_links.push(ParentLink {
+            key: node.parent_key,
+            array: node.parent_array,
+        });
+        let looping = node.looping.filter(|mode| is_looping_mode(mode));
+        merged.looping = looping.or(merged.looping);
         merged.set_to_final_alpha = node.set_to_final_alpha.or(merged.set_to_final_alpha);
         merged.elements.extend(node.elements);
     }
@@ -1017,17 +1021,30 @@ pub fn resolve_anim_group_inheritance(group: &AnimationGroupXml) -> AnimationGro
     merged
 }
 
+/// The XML check reports any other value; the earlier mode stays.
+fn is_looping_mode(mode: &str) -> bool {
+    ["NONE", "REPEAT", "BOUNCE"]
+        .iter()
+        .any(|known| known.eq_ignore_ascii_case(mode))
+}
+
+/// `inherits` of a group is a list with commas and spaces between the names.
 fn add_anim_group_templates(
     node: &AnimationGroupXml,
     nodes: &mut Vec<AnimationGroupXml>,
+    missing: &mut Vec<String>,
     visited: &mut HashSet<String>,
 ) {
-    for name in xml_template_names(node.inherits.as_deref()) {
-        if visited.insert(name.to_ascii_lowercase())
-            && let Some(template) = get_anim_group_template(name)
-        {
-            add_anim_group_templates(&template, nodes, visited);
+    let names = node.inherits.iter().flat_map(|list| list.split([',', ' ']));
+    for name in names.filter(|name| !name.is_empty()) {
+        if !visited.insert(name.to_ascii_lowercase()) {
+            continue;
+        }
+        if let Some(template) = get_anim_group_template(name) {
+            add_anim_group_templates(&template, nodes, missing, visited);
             nodes.push(template);
+        } else {
+            missing.push(name.to_string());
         }
     }
 }
