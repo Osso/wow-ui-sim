@@ -67,7 +67,12 @@ def lock_free_file(files):
 def place(kind):
     """Wait for a place of this kind and hold it for the time of the block."""
     files = place_files(kind)
+    told = False
     while not (stream := lock_free_file(files) if enough_memory() else None):
+        if not told:
+            print(f"waits for a {kind} place ({', '.join(map(str, files))}) "
+                  f"and {MIN_MEM_AVAILABLE_GIB} GiB of available memory", file=sys.stderr, flush=True)
+            told = True
         time.sleep(POLL_SECONDS)
     with stream:
         yield Path(stream.name)

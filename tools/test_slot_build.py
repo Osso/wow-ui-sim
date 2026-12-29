@@ -3307,7 +3307,8 @@ class SharedSlotCargoTests(unittest.TestCase):
         request = slot / "request.json"
         request.write_text(json.dumps({
             "slot": str(slot), "worktree": str(mount), "owner": "test-owner",
-            "unit": "step", "receipt": str(slot / "receipt.json"), "cargo": cargo}))
+            "unit": "step", "receipt": str(slot / "receipt.json"), "cargo": cargo,
+            "release_lease": False}))
         return subprocess.Popen(
             ["bwrap", "--dev-bind", "/", "/", "--bind", str(tree), str(mount), "--chdir", str(mount),
              "--setenv", "CARGO_TARGET_DIR", str(slot), "--setenv", "RUSTC_WRAPPER", "",
@@ -3370,6 +3371,21 @@ class SharedSlotCargoTests(unittest.TestCase):
             _, errors = worker.communicate()
             self.assertEqual(worker.returncode, 0, errors.decode())
             self.assertEqual(subprocess.check_output([slot / "debug/app"], text=True).split()[1], "second")
+
+    def test_one_slot_builds_two_worktrees_one_after_the_other(self):
+        log = self.slot / "log"
+        cargo = ["sh", "-c", f'echo start >> {log}; sleep 1; "$@"; code=$?; echo end >> {log}; exit $code',
+                 "sh", *self.CARGO]
+        slot = self.slot / "shared"
+        workers = []
+        for number, tree in enumerate((self.first, self.worktree("second")), 1):
+            workers.append(self.start(tree, slot, cargo))
+            while number == 1 and not log.exists():
+                time.sleep(0.02)
+        for worker in workers:
+            _, errors = worker.communicate()
+            self.assertEqual(worker.returncode, 0, errors.decode())
+        self.assertEqual(log.read_text().split(), ["start", "end"] * 2)
 
     def test_crate_compiled_by_a_failed_build_stays_and_is_accepted(self):
         self.build(self.first)

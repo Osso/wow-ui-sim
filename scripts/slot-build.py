@@ -773,7 +773,7 @@ def prune_locked_slot(slot, owner, cap_bytes, recent_hours, dry_run, now):
 
 
 # Shared-host memory floor requested by world-of-osso after global OOM kills (2026-12-04);
-# User 2026-12-05: every lane slot may compile concurrently (no count cap), each with 3 Cargo jobs (user 2026-12-06: lowered from 4 after memory-pressure peaks);
+# User 2026-12-05: each lane slot compiles with 3 Cargo jobs; scripts/places.py limits the builds (user 2026-12-06: lowered from 4 after memory-pressure peaks);
 # the 9G per-build cgroup, this floor and capacity.sh SHED limits remain the hard protections.
 LANE_CARGO_JOBS = "3"
 
@@ -2032,9 +2032,9 @@ def finish_request(request, prepared, begun, cap_gib, recent_hours):
 
 
 @contextmanager
-def only_build_of(worktree):
-    """Wait for the build of another slot: each slot sets its own times on the files of the worktree."""
-    folder = os.open(worktree, os.O_RDONLY)
+def only_build_of(path):
+    """Wait for the other build of this worktree or slot: both keep file times and records per build."""
+    folder = os.open(path, os.O_RDONLY)
     try:
         fcntl.flock(folder, fcntl.LOCK_EX)
         yield
@@ -2043,8 +2043,8 @@ def only_build_of(worktree):
 
 
 def execute_request(request, cap_gib, recent_hours):
-    # In this order a build that waits for its worktree does not keep a build place.
-    with only_build_of(request["worktree"]), places.place("build"):
+    # In this order a build that waits for a folder does not keep a build place.
+    with only_build_of(request["worktree"]), only_build_of(request["slot"]), places.place("build"):
         return execute_locked_request(request, cap_gib, recent_hours)
 
 

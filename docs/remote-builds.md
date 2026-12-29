@@ -78,10 +78,14 @@ in the last minute. It can bypass the ordinary agent CPU, queue, memory-pressure
 and reservation holds, but not `SHED`, the disk floor, task limit or live-run
 window. Do not claim on `HOLD`.
 
-Every lane slot may compile at the same time; there is no concurrent-compile
-count cap (user decision 2026-12-05, replacing the 2026-12-04 cap of two). The
-launcher refuses a launch while `MemAvailable` is below 6 GiB. Before admission,
-it sets three Cargo jobs for ordinary builds and honors lower job counts for
+A build takes a build place while it runs and waits when all are taken or when
+`MemAvailable` is below 6 GiB; see `python3 scripts/places.py --help`. The default is one
+build place, `/tmp/wow-ui-sim-compile.lock`. `~/.config/wow-ui-sim/places.json` sets other
+numbers for the machine. Do not hold that lock around a call of the launcher: the build
+then waits for its own caller. Tests and pictures take a run place:
+`python3 scripts/places.py run -- COMMAND`.
+
+The launcher refuses a launch while `MemAvailable` is below 6 GiB. Before admission, it sets three Cargo jobs for ordinary builds and honors lower job counts for
 `optional-tests`. To avoid concurrent Retail links that once hit the former 9 GiB unit limit,
 the launcher forces `-j 1` for `cargo test` with `optional-tests` (including
 `--all-features`) unless `--no-default-features` is present or the command
@@ -343,7 +347,8 @@ slot changes worktree. File bytes do not change. Rules:
   script again when a file that it watches is newer.
 
 Each slot has its own times, so builds of one worktree in two slots run one after the
-other: the launcher locks the worktree folder until its build ends.
+other: the launcher locks the worktree folder until its build ends. It locks the slot
+folder too, because all builds in a slot use the same records.
 
 While Cargo runs, the launcher keeps its records in an unnamed file in the slot, not in
 memory. The file ends with the process.

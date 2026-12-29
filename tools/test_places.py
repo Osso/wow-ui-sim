@@ -30,8 +30,11 @@ class PlacesTests(unittest.TestCase):
 
     def start(self, name, kind="build"):
         """A command that keeps its place until it is killed."""
+        errors = (self.folder / f"{name}.err").open("w")
+        self.addCleanup(errors.close)
         worker = subprocess.Popen([sys.executable, str(SCRIPT), kind, "--", "sh", "-c",
-                                   f"touch {self.folder / name}; exec sleep 60"], start_new_session=True)
+                                   f"touch {self.folder / name}; exec sleep 60"],
+                                  stderr=errors, start_new_session=True)
         self.addCleanup(worker.wait)
         self.addCleanup(self.kill, worker)
         return worker
@@ -54,6 +57,7 @@ class PlacesTests(unittest.TestCase):
         self.start("test", kind="run")
         self.assertTrue(self.started("test"))
         self.assertFalse(self.started("third", seconds=2.5))
+        self.assertIn("wow-ui-sim-compile.lock", (self.folder / "third.err").read_text())
         self.kill(first)
         self.assertTrue(self.started("third"))
 
