@@ -2,7 +2,7 @@
 //!
 //! Real WoW rejects `SetAttribute` / `SetAttributeNoHandler` on protected
 //! frames when the caller is tainted (insecure). Secure callers can write
-//! freely; insecure callers silently drop the write.
+//! freely; an insecure write is dropped and reported with `ADDON_ACTION_BLOCKED`.
 //!
 //! These tests simulate insecure context by stamping the running chunk with
 //! an addon taint via `debug.setstacktaint`.
@@ -456,6 +456,88 @@ fn clear_and_execute_refuse_a_bad_attribute_name() {
             "#,
         )
         .unwrap();
+}
+
+/// Clean-room 432: a refused write reports the addon and the call, and returns no values.
+#[test]
+fn a_refused_attribute_change_sends_the_blocked_event() {
+    let env = env();
+    env.exec(
+        r##"
+        Named = CreateFrame("Frame", "BlockedAttributeFrame", UIParent)
+        Unnamed = CreateFrame("Button", nil, UIParent)
+        CreateFrame("Frame", "BlockedAttributeChild", Unnamed)
+        Named:SetAttribute("kept", "old")
+        Unnamed:SetAttribute("kept", "old")
+        Reports = {}
+        local listener = CreateFrame("Frame")
+        listener:RegisterEvent("ADDON_ACTION_BLOCKED")
+        listener:SetScript("OnEvent", function(_, _, ...)
+            Reports[#Reports + 1] = select("#", ...) .. "|" .. strjoin("|", ...)
+        end)
+    "##,
+    )
+    .unwrap();
+    mark_frame_protected(&env, "BlockedAttributeFrame");
+    // The child protects its parent, which has no name.
+    mark_frame_protected(&env, "BlockedAttributeChild");
+    env.exec(
+        r##"
+        local function count(...) return select("#", ...) end
+        A_Admin.SetInCombat(true)
+        Named:SetAttribute("secure", 1)
+        debug.setstacktaint("evil-addon")
+        local returned = count(Named:SetAttribute("kept", "new"))
+            + count(Named:SetAttributeNoHandler("kept", "new"))
+            + count(Named:ClearAttribute("kept"))
+            + count(Named:ClearAttributes())
+            + count(Unnamed:SetAttribute("kept", "new"))
+        debug.setstacktaint(nil)
+        A_Admin.SetInCombat(false)
+        assert(returned == 0, returned)
+        assert(Named:GetAttribute("kept") == "old" and Unnamed:GetAttribute("kept") == "old")
+        assert(Named:GetAttribute("secure") == 1)
+        local reports = table.concat(Reports, "\n")
+        assert(reports == table.concat({
+            "2|evil-addon|BlockedAttributeFrame:SetAttribute()",
+            "2|evil-addon|BlockedAttributeFrame:SetAttributeNoHandler()",
+            "2|evil-addon|BlockedAttributeFrame:ClearAttribute()",
+            "2|evil-addon|BlockedAttributeFrame:ClearAttributes()",
+            "2|evil-addon|Button:SetAttribute()",
+        }, "\n"), reports)
+    "##,
+    )
+    .unwrap();
+}
+
+/// Clean-room 432: `ExecuteAttribute` itself has no permission test.
+#[test]
+fn execute_attribute_runs_for_a_tainted_caller_in_lockdown() {
+    let env = env();
+    env.exec(
+        r##"
+        Protected = CreateFrame("Frame", "ProtectedExecuteAttribute", UIParent)
+        Protected:SetAttribute("run", function(...) return select("#", ...), ... end)
+        Blocked = 0
+        local listener = CreateFrame("Frame")
+        listener:RegisterEvent("ADDON_ACTION_BLOCKED")
+        listener:SetScript("OnEvent", function() Blocked = Blocked + 1 end)
+        A_Admin.SetInCombat(true)
+    "##,
+    )
+    .unwrap();
+    mark_frame_protected(&env, "ProtectedExecuteAttribute");
+    env.exec(
+        r##"
+        debug.setstacktaint("evil-addon")
+        local ok, count, first, second = Protected:ExecuteAttribute("run", "a", nil)
+        debug.setstacktaint(nil)
+        A_Admin.SetInCombat(false)
+        assert(ok == true and count == 2 and first == "a" and second == nil)
+        assert(Blocked == 0)
+    "##,
+    )
+    .unwrap();
 }
 
 /// Clean-room 431: the client tests the permission before the arguments.

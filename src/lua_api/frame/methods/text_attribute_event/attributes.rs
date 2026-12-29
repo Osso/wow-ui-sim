@@ -2,13 +2,13 @@
 
 use super::helpers::{attribute_to_val, store_simple_attribute, val_to_f32};
 use crate::lua_api::frame::methods::methods_helpers::{
-    can_change_attribute_for, can_change_protected_state_for, lockdown_covers_frame,
+    can_change_attribute_for, can_change_protected_state_for, emit_addon_action_blocked,
+    lockdown_covers_frame,
 };
 use crate::lua_api::globals::real::protected_globals::refuse_tainted_secure_call;
 use crate::lua_api::globals::real::stdlib_arguments::usage_error;
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, call_function_state, create_string, frame_id_from_stack,
-    frame_ref, val_to_string,
+    borrow_state, borrow_state_mut, create_string, frame_id_from_stack, frame_ref, val_to_string,
 };
 use crate::lua_api::script_helpers::{
     ScriptBinding, ScriptDispatchHandler, ScriptRun, call_function_reporting, get_script_entry,
@@ -18,7 +18,7 @@ use crate::lua_api::taint::runtime_error_with_taint;
 use crate::lua_bridge::stack_val;
 use crate::widget::attribute_key;
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaError, LuaResult, Val};
+use rilua::{LuaError, LuaResult, Val};
 
 pub(super) fn get_attribute(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
@@ -94,11 +94,12 @@ fn attribute_name_argument(
     Ok(attribute_text(state, name))
 }
 
-/// The frame and the name of a permitted write. A refused caller gets no argument error
-/// (clean-room 431).
-fn attribute_write_target(state: &mut LuaState) -> LuaResult<Option<(u64, String)>> {
+/// The frame and the name of a permitted write. A refused caller gets the blocked event and no
+/// argument error (clean-room 431, 432).
+fn attribute_write_target(state: &mut LuaState, method: &str) -> LuaResult<Option<(u64, String)>> {
     let id = frame_id_from_stack(state, 1)?;
     if !can_change_attribute_for(state, id) {
+        emit_addon_action_blocked(state, id, method);
         return Ok(None);
     }
     let name = attribute_name_argument(state, |state| {
@@ -111,7 +112,7 @@ fn attribute_write_target(state: &mut LuaState) -> LuaResult<Option<(u64, String
 /// name of this call in lower case, not the stored one (clean-room 430, 431).
 pub(super) fn set_attribute(state: &mut LuaState) -> LuaResult<u32> {
     let value = stack_val(state, 3);
-    let Some((id, name)) = attribute_write_target(state)? else {
+    let Some((id, name)) = attribute_write_target(state, "SetAttribute")? else {
         return Ok(0);
     };
     store_simple_attribute(state, id, &name, value)?;
@@ -164,7 +165,7 @@ fn dispatch_direct_attribute_changed(state: &mut LuaState, frame: Val, name: Val
 
 pub(super) fn set_attribute_no_handler(state: &mut LuaState) -> LuaResult<u32> {
     let value = stack_val(state, 3);
-    if let Some((id, name)) = attribute_write_target(state)? {
+    if let Some((id, name)) = attribute_write_target(state, "SetAttributeNoHandler")? {
         store_simple_attribute(state, id, &name, value)?;
     }
     Ok(0)
@@ -175,7 +176,7 @@ pub(super) fn clear_attribute(state: &mut LuaState) -> LuaResult<u32> {
     let name =
         attribute_name_argument(state, |state| usage_error(state, 2, ATTRIBUTE_CLEAR_USAGE))?;
     if !can_change_protected_state_for(state, id) {
-        super::super::methods_helpers::emit_addon_action_blocked(state, id, "ClearAttribute");
+        emit_addon_action_blocked(state, id, "ClearAttribute");
         return Ok(0);
     }
     let Some(name) = name else {
@@ -198,7 +199,7 @@ pub(super) fn clear_attribute(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn clear_attributes(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     if !can_change_protected_state_for(state, id) {
-        super::super::methods_helpers::emit_addon_action_blocked(state, id, "ClearAttributes");
+        emit_addon_action_blocked(state, id, "ClearAttributes");
         return Ok(0);
     }
     let mut sim = borrow_state_mut(state)?;
@@ -208,125 +209,46 @@ pub(super) fn clear_attributes(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// Clean-room 432: no permission test. Only a function runs; it gets the arguments after the name.
+/// All other values, and an absent attribute, return exactly `false`.
 pub(super) fn execute_attribute(state: &mut LuaState) -> LuaResult<u32> {
-    let call = match execute_attribute_call(state)? {
-        Ok(call) => call,
-        Err(reason) => return push_execute_attribute_failure(state, reason),
-    };
-
-    match call.attr {
-        Val::Function(_) => execute_function_attribute(state, call.attr, &call.extra_args),
-        Val::Str(_) if call.frame_is_protected => {
-            execute_snippet_attribute(state, call.frame_id, call.attr, call.extra_args)
-        }
-        Val::Str(_) => push_execute_attribute_failure(state, "unsupported-unprotected-snippet"),
-        _ => push_execute_attribute_failure(state, "attribute-missing"),
-    }
-}
-
-struct ExecuteAttributeCall {
-    frame_id: u64,
-    frame_is_protected: bool,
-    attr: Val,
-    extra_args: Vec<Val>,
-}
-
-fn execute_attribute_call(
-    state: &mut LuaState,
-) -> LuaResult<Result<ExecuteAttributeCall, &'static str>> {
     let id = frame_id_from_stack(state, 1)?;
     let name = attribute_name_argument(state, |state| {
         runtime_error_with_taint(state, ATTRIBUTE_EXECUTE_USAGE)
     })?;
-    let Some(name) = name else {
-        return Ok(Err("attribute-missing"));
-    };
-    let (attr, frame_is_protected) = {
+    let attr = {
         let sim = borrow_state(state)?;
         let frame = sim.widgets.get(id);
-        let attr = frame.and_then(|frame| frame.attributes.get(name.as_str()).cloned());
-        let frame_is_protected = frame.is_some_and(|frame| frame.is_protected);
-        (attr, frame_is_protected)
+        name.and_then(|name| frame?.attributes.get(name.as_str()).cloned())
     };
-    let attr = attribute_to_val(state, attr.as_ref());
-    let nargs = (state.top as i32 - state.base as i32) as usize;
-    let extra_args = (3..=nargs)
-        .map(|index| stack_val(state, index as i32))
+    let function = attribute_to_val(state, attr.as_ref());
+    if !matches!(function, Val::Function(_)) {
+        state.push(Val::Bool(false));
+        return Ok(1);
+    }
+    let arg_count = state.top.saturating_sub(state.base) as i32;
+    let args = (3..=arg_count)
+        .map(|index| stack_val(state, index))
         .collect::<Vec<_>>();
-    Ok(Ok(ExecuteAttributeCall {
-        frame_id: id,
-        frame_is_protected,
-        attr,
-        extra_args,
-    }))
-}
-
-fn execute_function_attribute(
-    state: &mut LuaState,
-    attr: Val,
-    extra_args: &[Val],
-) -> LuaResult<u32> {
-    let results =
-        protected_lua_pcall_state(state, attr, extra_args).map_err(|error| error.to_string());
+    let results = protected_lua_pcall_state(state, function, &args);
     push_execute_attribute_result(state, results)
 }
 
-fn execute_snippet_attribute(
-    state: &mut LuaState,
-    frame_id: u64,
-    attr: Val,
-    extra_args: Vec<Val>,
-) -> LuaResult<u32> {
-    let Some(body) = val_to_string(state, attr) else {
-        return push_execute_attribute_failure(state, "attribute-missing");
-    };
-    let Ok(snippet) = compile_execute_attribute_snippet(state, &body) else {
-        return push_execute_attribute_failure(state, "snippet-compile-failed");
-    };
-    let mut args = Vec::with_capacity(extra_args.len() + 1);
-    args.push(frame_ref(state, frame_id)?);
-    args.extend(extra_args);
-    let results = protected_lua_pcall_state(state, Val::Function(snippet.gc_ref()), &args)
-        .map_err(|error| error.to_string());
-    push_execute_attribute_result(state, results)
-}
-
-fn compile_execute_attribute_snippet(
-    state: &mut LuaState,
-    body: &str,
-) -> LuaResult<rilua::Function> {
-    let loader = state.load(&format!("return function(self, ...) {body} end"))?;
-    let closure = call_function_state(state, Val::Function(loader.gc_ref()), &[])?;
-    let Val::Function(func_ref) = closure else {
-        return Err(rilua::runtime_error(
-            "ExecuteAttribute: snippet loader did not return a function",
-        ));
-    };
-    Ok(rilua::Function::from_gc_ref(func_ref))
-}
-
+/// UNKNOWN in the client: the return values after an error in the function (clean-room 432).
 fn push_execute_attribute_result(
     state: &mut LuaState,
-    results: Result<Vec<Val>, String>,
+    results: LuaResult<Vec<Val>>,
 ) -> LuaResult<u32> {
-    match results {
-        Ok(values) => {
-            state.push(Val::Bool(true));
-            let return_count = values.len() as u32 + 1;
-            for value in values {
-                state.push(value);
-            }
-            Ok(return_count)
-        }
-        Err(error) => push_execute_attribute_failure(state, &error),
+    let (success, values) = match results {
+        Ok(values) => (true, values),
+        Err(error) => (false, vec![create_string(state, &error.to_string())]),
+    };
+    state.push(Val::Bool(success));
+    let return_count = values.len() as u32 + 1;
+    for value in values {
+        state.push(value);
     }
-}
-
-fn push_execute_attribute_failure(state: &mut LuaState, reason: &str) -> LuaResult<u32> {
-    state.push(Val::Bool(false));
-    let reason = create_string(state, reason);
-    state.push(reason);
-    Ok(2)
+    Ok(return_count)
 }
 
 pub(super) fn set_frame_ref(state: &mut LuaState) -> LuaResult<u32> {
@@ -423,11 +345,7 @@ pub(super) fn set_pass_through_buttons(state: &mut LuaState) -> LuaResult<u32> {
         .map(|button| button.to_ascii_lowercase())
         .collect();
     if !can_change_protected_state_for(state, id) {
-        super::super::methods_helpers::emit_addon_action_blocked(
-            state,
-            id,
-            "SetPassThroughButtons",
-        );
+        emit_addon_action_blocked(state, id, "SetPassThroughButtons");
         return Ok(0);
     }
     let mut sim = borrow_state_mut(state)?;
@@ -498,7 +416,7 @@ pub(super) fn does_clip_children(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn set_hit_rect_insets(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     if !can_change_protected_state_for(state, id) {
-        super::super::methods_helpers::emit_addon_action_blocked(state, id, "SetHitRectInsets");
+        emit_addon_action_blocked(state, id, "SetHitRectInsets");
         return Ok(0);
     }
     let l = val_to_f32(stack_val(state, 2), 0.0);
