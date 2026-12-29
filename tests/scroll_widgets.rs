@@ -352,6 +352,119 @@ fn scroll_child_replacement_detaches_old_child_without_disturbing_siblings() {
     .unwrap();
 }
 
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn scroll_child_rejects_everything_but_a_frame_and_keeps_the_old_child() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local sf = CreateFrame("ScrollFrame", nil, UIParent)
+        local old = CreateFrame("Frame", "ScrollChildByName", sf)
+        sf:SetScrollChild(old)
+        local usage = "bad argument #1 to 'SetScrollChild' (Usage: self:SetScrollChild(scrollChild))"
+        local function rejects(...)
+            local child = ...
+            local ok, message = pcall(function() sf:SetScrollChild(child) end)
+            assert(not ok and message == usage, tostring(message))
+            assert(sf:GetScrollChild() == old and old:GetParent() == sf)
+        end
+        assert(not pcall(function() sf:SetScrollChild() end))
+        assert(sf:GetScrollChild() == old)
+        rejects(nil)
+        rejects("ScrollChildByName")
+        rejects(sf:CreateTexture())
+        rejects(sf:CreateFontString())
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn scroll_child_refuses_a_loop_and_leaves_the_tree_alone() {
+    let env = WowLuaEnv::new().unwrap();
+    // The native Wrath text is unknown; the simulator has its own there.
+    env.exec(if cfg!(feature = "client-wrath") {
+        "LOOP_TEXT = 'SetScrollChild would create a parent cycle'"
+    } else {
+        "LOOP_TEXT = 'LoopScroll:SetScrollChild(): Would create a loop adding child %s\\nNo Lua Taint'"
+    })
+    .unwrap();
+    env.exec(
+        r#"
+        local grandparent = CreateFrame("Frame", "LoopGrandparent", UIParent)
+        local parent = CreateFrame("Frame", "LoopParent", grandparent)
+        local sf = CreateFrame("ScrollFrame", "LoopScroll", parent)
+        local old = CreateFrame("Frame", nil, sf)
+        sf:SetScrollChild(old)
+        for _, frame in ipairs({ sf, parent, grandparent }) do
+            local ok, message = pcall(sf.SetScrollChild, sf, frame)
+            local expected = LOOP_TEXT:format(frame:GetName())
+            assert(not ok and message:sub(-#expected) == expected, tostring(message))
+            assert(sf:GetScrollChild() == old and old:GetParent() == sf)
+            assert(sf:GetParent() == parent and parent:GetParent() == grandparent)
+            assert(grandparent:GetParent() == UIParent)
+        end
+        "#,
+    )
+    .unwrap();
+}
+
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn scroll_child_loop_text_names_the_type_and_the_taint_and_stops_at_199_bytes() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local function loopText(sf, child)
+            local ok, message = pcall(sf.SetScrollChild, sf, child)
+            assert(not ok)
+            return message
+        end
+        local parent = CreateFrame("Button", nil, UIParent)
+        local sf = CreateFrame("ScrollFrame", nil, parent)
+        local text = "ScrollFrame:SetScrollChild(): Would create a loop adding child "
+        assert(loopText(sf, parent) == text .. "Button\nNo Lua Taint")
+        local long = CreateFrame("ScrollFrame", ("L"):rep(150), UIParent)
+        local full = long:GetName() .. ":SetScrollChild(): Would create a loop adding child " .. long:GetName()
+        assert(loopText(long, long) == full:sub(1, 199))
+        forceinsecure()
+        assert(loopText(sf, sf):match("^" .. text:gsub("[()]", "%%%0") .. "ScrollFrame\nLua Taint: .+$"))
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn scroll_child_assignment_returns_nothing_and_the_same_child_changes_nothing() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r##"
+        local sf = CreateFrame("ScrollFrame", nil, UIParent)
+        sf:SetPoint("CENTER")
+        sf:SetSize(100, 80)
+        local first, child = CreateFrame("Frame", nil, sf), CreateFrame("Frame", nil, sf)
+        child:SetSize(30, 20)
+        assert(select("#", sf:SetScrollChild(first)) == 0)
+        assert(select("#", sf:SetScrollChild(child)) == 0, "replacement")
+        local left, bottom, width, height = child:GetRect()
+        assert(left and width == 30 and height == 20)
+        assert(select("#", sf:SetScrollChild(child)) == 0, "same child")
+        local left2, bottom2, width2, height2 = child:GetRect()
+        assert(left2 == left and bottom2 == bottom and width2 == width and height2 == height)
+        child:ClearAllPoints()
+        sf:SetScrollChild(child)
+        assert(child:GetNumPoints() == 0, "the same child gets no new anchor")
+        assert(sf:GetNumChildren() == 1 and sf:GetChildren() == child)
+
+        child:SetParent(UIParent)
+        sf:SetScrollChild(child)
+        assert(child:GetParent() == sf, "a child that was moved away comes back")
+        "##,
+    )
+    .unwrap();
+}
+
+#[cfg(feature = "client-wrath")]
 #[test]
 fn scroll_child_nil_clears_designation_and_detaches_old_subtree() {
     let env = WowLuaEnv::new().unwrap();

@@ -40,8 +40,8 @@ use crate::lua_api::methods::{
     get_or_create_frame_fields, table_set,
 };
 use crate::lua_api::script_helpers::{
-    ScriptSource, call_error_handler_state, for_each_dispatch_script, get_scripts_for_dispatch,
-    protected_lua_pcall_state, run_script_entry_from,
+    ScriptRun, ScriptSource, for_each_dispatch_script, get_scripts_for_dispatch,
+    run_script_entry_reporting,
 };
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::stack_val;
@@ -208,15 +208,8 @@ pub(crate) fn fire_editbox_text_script(
     call_args.push(frame_ref(state, id)?);
     call_args.extend_from_slice(args);
     for_each_dispatch_script(state, &handlers, &call_args, |state, handler| {
-        if let Err(error) = run_script_entry_from(
-            state,
-            source,
-            handler,
-            &call_args,
-            protected_lua_pcall_state,
-        ) {
-            call_error_handler_state(state, &error);
-        }
+        let _ =
+            run_script_entry_reporting(state, ScriptRun::from_source(source), handler, &call_args);
         Ok(())
     })
 }

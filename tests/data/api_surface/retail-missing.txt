@@ -833,7 +833,6 @@ MouselookStop # intentionally-unsupported: 3D camera/model
 MuteSoundFile # not-yet: temporary Lua workaround
 NeutralPlayerSelectFaction # not-yet
 NextView # intentionally-unsupported: 3D camera/model
-OfferPetition # not-yet
 OpenTrainer # not-yet
 OpeningCinematic # not-yet
 OutageDetected # not-yet
@@ -928,7 +927,6 @@ ToggleGravity # not-yet
 TogglePlayerBounds # not-yet
 TogglePortals # not-yet
 ToggleTris # not-yet
-TurnInGuildCharter # not-yet
 TurnOrActionStart # not-yet
 TurnOrActionStop # not-yet
 UnitBattlePetSpeciesID # not-yet
@@ -944,7 +942,6 @@ VehicleAimRequestAngle # not-yet
 VehicleAimSetNormPower # not-yet
 ViewGuildRecipes # not-yet
 WarGameRespond # not-yet
-debuglocals # not-yet: temporary Lua workaround
 debugstack # not-yet: temporary Lua workaround
 loadstring_untainted # not-yet
 pcallwithenv # not-yet

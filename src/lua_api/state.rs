@@ -1000,7 +1000,6 @@ macro_rules! build_empty_sim_state {
             addon_performance_messages_shown: HashSet::new(),
             talents: super::talent_state::TalentState::new(),
             lua_errors: $collections.lua_errors,
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             error_callstack_height: None,
             lua_error_records: $collections.lua_error_records,
             lua_error_counts: $collections.lua_error_counts,

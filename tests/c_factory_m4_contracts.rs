@@ -69,6 +69,17 @@ contract!(
     "assert(C_CombatAudioAlert.SetThrottle == nil)"
 );
 
+macro_rules! private_contract {
+    ($name:ident, $lua:literal) => {
+        #[test]
+        fn $name() {
+            let env = WowLuaEnv::new().unwrap();
+            crate::common::install_private_aura_api_alias(&env);
+            env.exec($lua).unwrap();
+        }
+    };
+}
+
 #[cfg(any(
     feature = "client-mists",
     feature = "client-era",
@@ -97,17 +108,6 @@ mod classic {
 ))]
 mod modern {
     use super::*;
-    macro_rules! private_contract {
-        ($name:ident, $lua:literal) => {
-            #[test]
-            fn $name() {
-                let env = WowLuaEnv::new().unwrap();
-                crate::common::install_private_aura_api_alias(&env);
-                env.exec($lua).unwrap();
-            }
-        };
-    }
-
     contract!(
         super_tracking_has_no_vignette_snapshot,
         "assert(C_SuperTrack.GetSuperTrackedVignette() == nil); assert(C_SuperTrack.IsSuperTrackingAnything() == false)"
@@ -199,35 +199,35 @@ mod modern {
         )
         .unwrap();
     }
-
-    private_contract!(
-        private_raid_boss_callbacks_do_not_dispatch_plain_functions,
-        r#"
-        local called = false
-        SecurePrivateAuras.SetPrivateRaidBossMessageCallback(function() called = true end)
-        local ok = pcall(A_Admin.TriggerPrivateRaidBossMessage, 'Warning', 'RAID_BOSS_EMOTE')
-        assert(not ok, 'plain-function callbacks must not be dispatched')
-        assert(not called, 'unsupported callback was invoked')
-        "#
-    );
-
-    private_contract!(
-        private_raid_boss_message_callback_replaces_and_clears,
-        r#"
-        local old, current = 0, 0
-        SecurePrivateAuras.SetPrivateRaidBossMessageCallback(C_FunctionContainers.CreateCallback(function() old = old + 1 end))
-        SecurePrivateAuras.SetPrivateRaidBossMessageCallback(C_FunctionContainers.CreateCallback(function(message, kind)
-            assert(message == 'Warning' and kind == 'RAID_BOSS_EMOTE'); current = current + 1
-        end))
-        collectgarbage('collect')
-        A_Admin.TriggerPrivateRaidBossMessage('Warning', 'RAID_BOSS_EMOTE')
-        assert(old == 0 and current == 1)
-        SecurePrivateAuras.SetPrivateRaidBossMessageCallback(nil)
-        A_Admin.TriggerPrivateRaidBossMessage('Warning', 'RAID_BOSS_EMOTE')
-        assert(current == 1)
-        "#
-    );
 }
+
+private_contract!(
+    private_raid_boss_callbacks_do_not_dispatch_plain_functions,
+    r#"
+    local called = false
+    SecurePrivateAuras.SetPrivateRaidBossMessageCallback(function() called = true end)
+    local ok = pcall(A_Admin.TriggerPrivateRaidBossMessage, 'Warning', 'RAID_BOSS_EMOTE')
+    assert(not ok, 'plain-function callbacks must not be dispatched')
+    assert(not called, 'unsupported callback was invoked')
+    "#
+);
+
+private_contract!(
+    private_raid_boss_message_callback_replaces_and_clears,
+    r#"
+    local old, current = 0, 0
+    SecurePrivateAuras.SetPrivateRaidBossMessageCallback(C_FunctionContainers.CreateCallback(function() old = old + 1 end))
+    SecurePrivateAuras.SetPrivateRaidBossMessageCallback(C_FunctionContainers.CreateCallback(function(message, kind)
+        assert(message == 'Warning' and kind == 'RAID_BOSS_EMOTE'); current = current + 1
+    end))
+    collectgarbage('collect')
+    A_Admin.TriggerPrivateRaidBossMessage('Warning', 'RAID_BOSS_EMOTE')
+    assert(old == 0 and current == 1)
+    SecurePrivateAuras.SetPrivateRaidBossMessageCallback(nil)
+    A_Admin.TriggerPrivateRaidBossMessage('Warning', 'RAID_BOSS_EMOTE')
+    assert(current == 1)
+    "#
+);
 
 #[cfg(feature = "client-ptr")]
 #[test]

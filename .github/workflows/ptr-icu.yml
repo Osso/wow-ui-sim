@@ -14,6 +14,7 @@ on:
       - 'src/c_api/intl_native.rs'
       - 'src/c_api/c_intl/**'
       - 'src/c_api/c_intl.rs'
+      - 'src/loader/bytecode_cache.rs'
       - 'vcpkg.json'
   push:
     branches: [master]
@@ -29,6 +30,7 @@ on:
       - 'src/c_api/intl_native.rs'
       - 'src/c_api/c_intl/**'
       - 'src/c_api/c_intl.rs'
+      - 'src/loader/bytecode_cache.rs'
       - 'vcpkg.json'
   workflow_dispatch:
 
@@ -138,7 +140,7 @@ jobs:
           cargo test --lib --locked --no-default-features --features sound,gui,client-ptr --no-run --message-format=json > ptr-icu-build.jsonl
           if ($LASTEXITCODE -ne 0) { throw 'PTR library test build failed' }
 
-      - name: Inspect linkage and run bounded native tests
+      - name: Inspect linkage and run bounded platform tests
         run: python .github/scripts/run_ptr_icu_tests.py ptr-icu-build.jsonl
 
       - name: Upload proof logs
@@ -150,4 +152,5 @@ jobs:
             ptr-icu-build.jsonl
             ptr-icu-linkage.txt
             ptr-icu-tests.txt
+            bytecode-cache-tests.txt
           if-no-files-found: warn

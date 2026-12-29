@@ -1,6 +1,6 @@
 # Forever forbidden-aspect consumers
 
-Forever shares the existing forbidden-aspect model and query/mutation methods with Retail 12.1. Native enum publication follows each client's authored mask: Retail 12.1 has eleven bits; Retail/PTR 12.1.5 have thirteen. Forever 70707 has fifteen: `SetTexture=2048`, `QueryRotation=4096`, `QueryAnimationProgress=8192`, and `AddAnimations=16384` (pinned `ForbiddenAspectConstantsDocumentation.lua:8–11,24–27`).
+Forever shares the existing forbidden-aspect model and query/mutation methods with Retail 12.1. Native enum publication follows each client's authored mask: Retail 12.1 has eleven bits; Retail/PTR 12.1.5 and Forever 70707 have fifteen: `SetTexture=2048`, `QueryRotation=4096`, `QueryAnimationProgress=8192`, and `AddAnimations=16384` (pinned `ForbiddenAspectConstantsDocumentation.lua:8–11,24–27`).
 
 ## What it must do
 

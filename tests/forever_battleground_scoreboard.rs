@@ -30,7 +30,7 @@ const SHOW_SCOREBOARD: &str = r#"
     end
     assert(board.ScrollBox:GetDataProvider():GetSize() == 1 and hasText(board.ScrollBox, 'Scout One'))
     A_Admin.SetBattlefieldScoreboard([[{"stage":3,"teams":[{"name":"Horde","size":4},{"name":"Alliance","size":5}],"scores":[{"name":"Scout Two","faction":0,"classToken":"WARRIOR","killingBlows":8,"damageDone":725},{"name":"Scout Three","faction":1,"classToken":"MAGE","killingBlows":5,"damageDone":490}]}]])
-    A_Admin.AdvanceTime(0.1)
+    A_Admin.AdvanceTime(5)
     assert(board.Tab2:GetText() == PVP_TAB_FILTER_COUNTED:format(FACTION_ALLIANCE, 5))
     assert(board.Tab3:GetText() == PVP_TAB_FILTER_COUNTED:format(FACTION_HORDE, 4))
     assert(board.ScrollBox:GetDataProvider():GetSize() == 2 and hasText(board.ScrollBox, 'Scout Two'))

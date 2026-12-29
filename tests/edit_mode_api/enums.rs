@@ -400,8 +400,8 @@ fn edit_mode_profile_option_enums_match_blizzard_docs() {
             table.remove(unitFrame) -- BuffIconSize
             unitFrame[20] = "IconSize"
         end
-        if foreverEditModeTest then
-            -- Forever EditModeManagerConstantsDocumentation.lua:559–569.
+        if foreverEditModeTest or ptrEditModeTest then
+            -- EditModeManagerConstantsDocumentation.lua of Forever and PTR.
             settingEnums.EditModeMicroMenuSetting[4] = "DeprecatedEyeSize"
         end
 

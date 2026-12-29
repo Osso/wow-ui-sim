@@ -1241,8 +1241,8 @@ pub struct SimState {
     pub addon_performance_messages_shown: HashSet<AddonPerformanceMessageKey>,
     pub talents: crate::lua_api::talent_state::TalentState,
     pub lua_errors: Vec<String>,
-    /// INFERRED: configured error origin height for this Lua environment.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    /// Height of the failing function while the error handler runs, or the height that
+    /// `SetErrorCallstackHeight` stored.
     pub(crate) error_callstack_height: Option<f64>,
     pub lua_error_records: Vec<LuaErrorRecord>,
     pub lua_error_counts: HashMap<String, usize>,

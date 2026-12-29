@@ -163,7 +163,7 @@ pub(crate) fn apply_frame_mixins(
     Ok(())
 }
 
-pub(crate) fn apply_frame_mixin(
+fn apply_frame_mixin(
     state: &mut LuaState,
     frame_id: u64,
     mixin_name: &str,
@@ -291,7 +291,7 @@ pub(crate) fn resolve_xml_global(state: &mut LuaState, path: &str) -> Val {
     resolve_scoped_or_global_path(state, path)
 }
 
-fn resolve_scoped_or_global_path(state: &mut LuaState, path: &str) -> Val {
+pub(super) fn resolve_scoped_or_global_path(state: &mut LuaState, path: &str) -> Val {
     let scoped_env = {
         borrow_state(state)
             .ok()

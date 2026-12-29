@@ -35,7 +35,7 @@ fn test_create_frame_exposes_core_event_methods() {
             local f = CreateFrame("Frame")
             local mt = getmetatable(f)
             return type(f.SetForbidden), type(f.SetScript), type(f.RegisterEvent), type(f.GetObjectType),
-                type(mt), type(mt and mt.__index), type(mt and mt.SetForbidden), type(mt and mt.GetObjectType)
+                type(mt), type(mt and mt.__index), type(mt and mt.__index.SetForbidden), type(mt and mt.__index.GetObjectType)
             "#,
         )
         .unwrap();
@@ -47,7 +47,7 @@ fn test_create_frame_exposes_core_event_methods() {
             "function".to_string(),
             "function".to_string(),
         ),
-        "frame surface mismatch: registry={registry_mt_type}, mt={mt_type}, mt.__index={mt_index_type}, mt.SetForbidden={mt_set_forbidden}, mt.GetObjectType={mt_get_object_type}",
+        "frame surface mismatch: registry={registry_mt_type}, mt={mt_type}, mt.__index={mt_index_type}, mt.__index.SetForbidden={mt_set_forbidden}, mt.__index.GetObjectType={mt_get_object_type}",
     );
 }
 
@@ -360,7 +360,7 @@ fn test_get_frame_metatable_without_instance_returns_shared_metatable() {
         .eval(
             r#"
             local mt = GetFrameMetatable()
-            return type(mt), type(mt and mt.__index), type(mt and mt.GetObjectType), type(mt and mt.SetForbidden)
+            return type(mt), type(mt and mt.__index), type(mt and mt.__index.GetObjectType), type(mt and mt.__index.SetForbidden)
             "#,
         )
         .unwrap();

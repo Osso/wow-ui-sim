@@ -15,7 +15,7 @@ pub(crate) fn restore_post_cleanup_globals(
 ) -> crate::Result<()> {
     crate::lua_api::env_init::init_shared_bootstrap(lua)?;
     crate::lua_api::env_init::init_runtime_surface_bootstrap(lua)?;
-    crate::lua_api::env_init::init_enum_globals(lua)?;
+    crate::lua_api::env_init::restore_enum_globals(lua)?;
     crate::lua_api::globals::strings::restore_missing_ui_strings(lua)?;
     super::debug_environment_defaults::apply_bootstrap(lua)?;
     crate::lua_api::globals::real::secure_helpers::register(lua)?;
