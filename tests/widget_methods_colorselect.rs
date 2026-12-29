@@ -1144,6 +1144,26 @@ fn set_status_bar_texture_returns_false_without_an_image() {
     .unwrap();
 }
 
+/// Clean room answers 448, part 7, and 456, part 3.
+#[test]
+fn the_next_fill_update_replaces_the_coordinates_of_a_script() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(FILL_BAR).unwrap();
+    env.exec("bar:SetOrientation('VERTICAL') fill:SetTexCoord(0.2, 0.8, 0.1, 0.9)")
+        .unwrap();
+    env.fire_on_update(0.01).unwrap();
+    let own = "0.20 0.10 0.20 0.90 0.80 0.10 0.80 0.90";
+    assert_eq!(env.eval::<String>("return picture()").unwrap(), own);
+
+    env.exec("bar:SetMinMaxValues(0, 100) bar:SetValue(25)")
+        .unwrap();
+    env.fire_on_update(0.01).unwrap();
+    assert_eq!(
+        env.eval::<String>("return picture()").unwrap(),
+        "0.00 0.75 0.00 1.00 1.00 0.75 1.00 1.00"
+    );
+}
+
 #[test]
 fn a_tiled_fill_keeps_its_picture_and_an_atlas_fill_is_cropped() {
     let env = WowLuaEnv::new().unwrap();
