@@ -19,6 +19,16 @@ from unittest.mock import patch
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts/slot-build.py"
 
 
+def setUpModule():
+    """The workers of these tests must not wait for real builds."""
+    folder = tempfile.TemporaryDirectory()
+    unittest.addModuleCleanup(folder.cleanup)
+    settings = Path(folder.name) / "places.json"
+    settings.write_text(json.dumps({"build": 2, "folder": folder.name}))
+    environment = patch.dict(os.environ, WOW_UI_SIM_PLACES=str(settings))
+    environment.start()
+    unittest.addModuleCleanup(environment.stop)
+
 
 def full_identity(slot):
     """Receipts are summaries; the latest attempt's full identity stays beside the slot."""
@@ -254,6 +264,38 @@ class SlotBuildTests(unittest.TestCase):
             self.module.main(["--slot", "3", "--prune-dry-run",
                               "--slot-cap-gib", "40"])
         self.assertEqual(prune.call_args.args[2], 40 * 1024 ** 3)
+
+    def test_inventory_leaves_out_a_file_that_disappears_after_the_listing(self):
+        kept, gone = self.slot / "kept", self.slot / "gone"
+        kept.write_bytes(b"x")
+        gone.write_bytes(b"x")
+        real_walk = os.walk
+
+        def listed_then_removed(folder):
+            for row in real_walk(folder):
+                gone.unlink(missing_ok=True)
+                yield row
+
+        with patch.object(self.module.os, "walk", listed_then_removed):
+            entries = self.module.disk_inventory(self.slot)
+        self.assertEqual(list(entries), [kept])
+
+    def test_prune_goes_on_after_a_listed_file_disappears(self):
+        (self.slot / ".owner").write_text("owner")
+        deps = self.slot / "debug/deps"
+        deps.mkdir(parents=True)
+        gone, old = (deps / f"{name}-0123456789abcdef" for name in ("gone", "old"))
+        for path in (gone, old):
+            path.write_bytes(b"x" * 8192)
+            os.utime(path, (1, 1))
+
+        def removed_before_the_delete(_slot):
+            gone.unlink()
+            return set()
+
+        with patch.object(self.module, "live_artifact_paths", removed_before_the_delete):
+            self.module.prune_locked_slot(self.slot, "owner", 1, 2, False, None)
+        self.assertFalse(old.exists())
 
     def incremental_request(self, owner="owner", cap_bytes=64 * 1024 ** 3):
         tree = self.slot / "tree"
@@ -3297,7 +3339,8 @@ class SharedSlotCargoTests(unittest.TestCase):
         request = slot / "request.json"
         request.write_text(json.dumps({
             "slot": str(slot), "worktree": str(mount), "owner": "test-owner",
-            "unit": "step", "receipt": str(slot / "receipt.json"), "cargo": cargo}))
+            "unit": "step", "receipt": str(slot / "receipt.json"), "cargo": cargo,
+            "release_lease": False}))
         return subprocess.Popen(
             ["bwrap", "--dev-bind", "/", "/", "--bind", str(tree), str(mount), "--chdir", str(mount),
              "--setenv", "CARGO_TARGET_DIR", str(slot), "--setenv", "RUSTC_WRAPPER", "",
@@ -3360,6 +3403,21 @@ class SharedSlotCargoTests(unittest.TestCase):
             _, errors = worker.communicate()
             self.assertEqual(worker.returncode, 0, errors.decode())
             self.assertEqual(subprocess.check_output([slot / "debug/app"], text=True).split()[1], "second")
+
+    def test_one_slot_builds_two_worktrees_one_after_the_other(self):
+        log = self.slot / "log"
+        cargo = ["sh", "-c", f'echo start >> {log}; sleep 1; "$@"; code=$?; echo end >> {log}; exit $code',
+                 "sh", *self.CARGO]
+        slot = self.slot / "shared"
+        workers = []
+        for number, tree in enumerate((self.first, self.worktree("second")), 1):
+            workers.append(self.start(tree, slot, cargo))
+            while number == 1 and not log.exists():
+                time.sleep(0.02)
+        for worker in workers:
+            _, errors = worker.communicate()
+            self.assertEqual(worker.returncode, 0, errors.decode())
+        self.assertEqual(log.read_text().split(), ["start", "end"] * 2)
 
     def test_crate_compiled_by_a_failed_build_stays_and_is_accepted(self):
         self.build(self.first)

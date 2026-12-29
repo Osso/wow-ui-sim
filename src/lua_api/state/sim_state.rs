@@ -2179,6 +2179,7 @@ impl SimState {
         crate::lua_api::globals::real::essence::seed_class_pool(&mut self.player);
         if changed {
             self.select_primary_power_for_class(class_index);
+            self.keep_spec_index_in_class();
         }
         #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
         if changed {
@@ -2186,12 +2187,18 @@ impl SimState {
         }
         if cfg!(feature = "client-wowforever") {
             self.player.active_spec_index = 1;
-            if let Some(spec) = crate::specializations::specs_for_class(class_index as u32).next() {
-                self.talents.switch_camelot_class(spec.id);
-            }
+            self.talents.seed_camelot_primary_config();
         }
         self.refresh_class_kit();
         changed
+    }
+
+    /// A Druid with the fourth specialization can become a class that has three.
+    fn keep_spec_index_in_class(&mut self) {
+        let count = crate::specializations::specs_for_class(self.player.class_index as u32).count();
+        if self.player.active_spec_index as usize > count {
+            self.player.active_spec_index = 1;
+        }
     }
 
     // INFERRED: retain previously supplied pools when switching display resources.

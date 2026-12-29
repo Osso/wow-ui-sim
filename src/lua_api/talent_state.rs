@@ -1,11 +1,7 @@
 //! Talent tree interactive state (ranks purchased, selections, currency mappings).
 
 use std::collections::{BTreeSet, HashMap};
-
-#[derive(Clone, Copy)]
-pub struct SeededTalentConfig {
-    pub id: i32,
-}
+use std::sync::LazyLock;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct TalentLoadoutState {
@@ -13,54 +9,57 @@ pub struct TalentLoadoutState {
     pub node_selections: HashMap<u32, u32>,
 }
 
-const HOLY_CONFIGS: [SeededTalentConfig; 2] = [
-    SeededTalentConfig { id: 101 },
-    SeededTalentConfig { id: 102 },
-];
+/// (config, specialization) of the named loadouts of the default character. Forever has
+/// its own specializations and no named loadouts.
+const NAMED_CONFIGS: &[(i32, u32)] = if cfg!(feature = "client-wowforever") {
+    &[]
+} else {
+    &[
+        (101, 65),
+        (102, 65),
+        (201, 66),
+        (202, 66),
+        (301, 70),
+        (302, 70),
+    ]
+};
 
-const PROTECTION_CONFIGS: [SeededTalentConfig; 2] = [
-    SeededTalentConfig { id: 201 },
-    SeededTalentConfig { id: 202 },
-];
+/// The number of the one config of each other specialization starts here. The number is the
+/// simulator's own choice. Forever's specializations are far from all other config numbers.
+const FIRST_DEFAULT_CONFIG: i32 = if cfg!(feature = "client-wowforever") {
+    0
+} else {
+    100_000
+};
 
-const RETRIBUTION_CONFIGS: [SeededTalentConfig; 2] = [
-    SeededTalentConfig { id: 301 },
-    SeededTalentConfig { id: 302 },
-];
+/// (config, specialization) of the configs that exist without an action of the player.
+static SEEDED_CONFIGS: LazyLock<Vec<(i32, u32)>> = LazyLock::new(|| {
+    let has_named = |spec_id| NAMED_CONFIGS.iter().any(|&(_, named)| named == spec_id);
+    let specs = crate::specializations::SPECS.iter().map(|spec| spec.id);
+    let defaults = specs
+        .filter(|&spec_id| !has_named(spec_id))
+        .map(|spec_id| (FIRST_DEFAULT_CONFIG + spec_id as i32, spec_id));
+    NAMED_CONFIGS.iter().copied().chain(defaults).collect()
+});
 
-// INFERRED: class-local config IDs are derived from the stable spec IDs.
-const CAMELOT_CONFIGS: &[SeededTalentConfig] = &[
-    SeededTalentConfig { id: 1482 },
-    SeededTalentConfig { id: 1484 },
-    SeededTalentConfig { id: 1485 },
-    SeededTalentConfig { id: 1486 },
-    SeededTalentConfig { id: 1487 },
-    SeededTalentConfig { id: 1488 },
-    SeededTalentConfig { id: 1489 },
-    SeededTalentConfig { id: 1490 },
-    SeededTalentConfig { id: 1491 },
-];
+pub(crate) fn seeded_config_ids(spec_id: u32) -> impl Iterator<Item = i32> {
+    let rows = SEEDED_CONFIGS.iter();
+    rows.filter_map(move |&(config_id, spec)| (spec == spec_id).then_some(config_id))
+}
 
-pub fn seeded_class_talent_configs(spec_id: u32) -> &'static [SeededTalentConfig] {
-    if cfg!(feature = "client-wowforever") {
-        return CAMELOT_CONFIGS
-            .iter()
-            .find(|config| config.id as u32 == spec_id)
-            .map(std::slice::from_ref)
-            .unwrap_or_default();
-    }
-    match spec_id {
-        65 => &HOLY_CONFIGS,
-        66 => &PROTECTION_CONFIGS,
-        70 => &RETRIBUTION_CONFIGS,
-        _ => &[],
-    }
+/// The specialization of a seeded config. `None` for each other number.
+pub(crate) fn seeded_config_spec_id(config_id: i32) -> Option<u32> {
+    let mut rows = SEEDED_CONFIGS.iter();
+    rows.find(|row| row.0 == config_id).map(|row| row.1)
+}
+
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+pub(crate) fn highest_seeded_config_id() -> i32 {
+    SEEDED_CONFIGS.iter().map(|row| row.0).fold(0, i32::max)
 }
 
 pub fn default_class_talent_config_id(spec_id: u32) -> Option<i32> {
-    seeded_class_talent_configs(spec_id)
-        .first()
-        .map(|config| config.id)
+    seeded_config_ids(spec_id).next()
 }
 
 fn build_currency_maps() -> (HashMap<u32, u32>, HashMap<u32, u32>) {
@@ -86,15 +85,6 @@ fn build_group_currency_map() -> HashMap<u32, u32> {
     map
 }
 
-fn subtree_currency_id(subtree_id: u32) -> Option<u32> {
-    match subtree_id {
-        48 => Some(2986),
-        49 => Some(2987),
-        50 => Some(2988),
-        _ => None,
-    }
-}
-
 fn build_node_currency_map(group_currency_map: &HashMap<u32, u32>) -> HashMap<u32, u32> {
     use crate::traits::{TRAIT_NODE_DB, TRAIT_TREE_DB};
     let mut map = HashMap::new();
@@ -107,7 +97,9 @@ fn build_node_currency_map(group_currency_map: &HashMap<u32, u32>) -> HashMap<u3
                 continue;
             }
         }
-        if let Some(currency_id) = subtree_currency_id(node.sub_tree_id) {
+        if let Some(currency_id) =
+            super::globals::hero_talents::hero_tree_currency(node.sub_tree_id)
+        {
             map.insert(node_id, currency_id);
             continue;
         }
@@ -154,18 +146,11 @@ pub(crate) fn detect_active_hero_subtree(node_selections: &HashMap<u32, u32>) ->
 }
 
 fn default_last_selected_config_ids() -> HashMap<u32, i32> {
-    if cfg!(feature = "client-wowforever") {
-        return CAMELOT_CONFIGS
-            .iter()
-            .map(|config| (config.id as u32, config.id))
-            .collect();
+    let mut selected = HashMap::new();
+    for &(config_id, spec_id) in SEEDED_CONFIGS.iter() {
+        selected.entry(spec_id).or_insert(config_id);
     }
-    [65u32, 66, 70]
-        .into_iter()
-        .filter_map(|spec_id| {
-            default_class_talent_config_id(spec_id).map(|config_id| (spec_id, config_id))
-        })
-        .collect()
+    selected
 }
 
 fn default_loadout_state_for_spec(active_spec_id: u32) -> TalentLoadoutState {
@@ -178,9 +163,8 @@ fn default_loadout_state_for_spec(active_spec_id: u32) -> TalentLoadoutState {
 
 fn default_loadout_states_for_spec(active_spec_id: u32) -> HashMap<i32, TalentLoadoutState> {
     let state = default_loadout_state_for_spec(active_spec_id);
-    seeded_class_talent_configs(active_spec_id)
-        .iter()
-        .map(|config| (config.id, state.clone()))
+    seeded_config_ids(active_spec_id)
+        .map(|config_id| (config_id, state.clone()))
         .collect()
 }
 
@@ -410,6 +394,21 @@ impl TalentState {
             || !self.staged_selection_swaps(config_id).is_empty()
     }
 
+    /// Go back to the committed ranks of the active config. False without staged changes.
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    pub(crate) fn drop_staged_changes(&mut self) -> bool {
+        let config_id = self.active_config_id;
+        if !self.has_staged_changes(config_id) {
+            return false;
+        }
+        let Some(committed) = self.committed_loadout_state(config_id).cloned() else {
+            return false;
+        };
+        self.apply_loadout_state(&committed);
+        self.persist_active_loadout_state();
+        true
+    }
+
     pub fn staged_purchases(&self, config_id: i32) -> Vec<u32> {
         self.staged_rank_changes(config_id, |working, committed| working > committed)
     }
@@ -477,10 +476,6 @@ impl TalentState {
     }
 
     pub fn switch_camelot_class(&mut self, spec_id: u32) {
-        if self.active_spec_id == spec_id {
-            self.seed_camelot_primary_config();
-            return;
-        }
         let legacy_ranks: Vec<_> = self
             .node_ranks
             .iter()
@@ -491,9 +486,7 @@ impl TalentState {
             })
             .map(|(&id, &rank)| (id, rank))
             .collect();
-        let forever_state = std::mem::take(&mut self.forever);
         self.switch_to_spec(spec_id);
-        self.forever = forever_state;
         self.forever.loaded_configs.clear();
         self.forever.current_group = 0;
         self.seed_camelot_primary_config();
@@ -502,41 +495,24 @@ impl TalentState {
         }
     }
 
-    pub fn switch_to_spec(&mut self, spec_id: u32) {
-        self.persist_active_loadout_state();
-        let last_selected = self.last_selected_config_id_by_spec_id.clone();
-        let can_change = self.can_change_talents;
-        let has_starter = self.has_starter_build;
-        let config_states = self.config_states.clone();
-        let committed_config_states = self.committed_config_states.clone();
-        self.reseed_for_spec(spec_id);
-        self.config_states.extend(config_states);
-        self.committed_config_states.extend(committed_config_states);
-        self.last_selected_config_id_by_spec_id
-            .extend(last_selected);
-        self.active_spec_id = spec_id;
-        self.active_config_id = self
+    /// The ranks of the old specialization stay in its config. Call through
+    /// `SimState::refresh_class_kit`, which knows the player's specialization.
+    pub(crate) fn switch_to_spec(&mut self, spec_id: u32) {
+        let config_id = self
             .last_selected_config_id_by_spec_id
             .get(&spec_id)
             .copied()
-            .or_else(|| default_class_talent_config_id(spec_id))
-            .unwrap_or(self.active_config_id);
-        if let Some(state) = self.config_states.get(&self.active_config_id).cloned() {
-            self.apply_loadout_state(&state);
+            .or_else(|| default_class_talent_config_id(spec_id));
+        let Some(config_id) = config_id else {
+            return;
+        };
+        self.active_spec_id = spec_id;
+        self.view_spec_id = None;
+        self.is_starter_build_active = false;
+        for seeded in seeded_config_ids(spec_id) {
+            self.ensure_config_state(seeded);
         }
-        self.ensure_config_state(self.active_config_id);
-        self.can_change_talents = can_change;
-        self.has_starter_build = has_starter;
-    }
-
-    fn reseed_for_spec(&mut self, spec_id: u32) {
-        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-        let saved = std::mem::take(&mut self.saved_loadouts);
-        *self = Self::for_spec_id(spec_id);
-        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-        {
-            self.saved_loadouts = saved;
-        }
+        self.switch_to_loadout(spec_id, config_id);
     }
 
     pub fn initialize_view_loadout(&mut self, spec_id: u32) {

@@ -73,10 +73,13 @@ fn spell_action_texture_queries_remain_nonempty_and_equal() {
         assert(GetActionInfo(171) == "spell")
         local texture = GetActionTexture(171)
         assert(type(texture) == "string" and texture ~= "")
-        assert(C_ActionBar.GetActionTexture(171) == texture)
     "#,
     )
     .unwrap();
+    // The stock Wrath files have no C_ActionBar.
+    #[cfg(not(feature = "client-wrath"))]
+    env.exec("assert(C_ActionBar.GetActionTexture(171) == GetActionTexture(171))")
+        .unwrap();
 }
 
 /// The macro command words are the strings of the client's GlobalStrings table. Sources, in

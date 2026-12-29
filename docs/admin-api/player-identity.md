@@ -35,6 +35,7 @@ Sets the player's class by 1-based index.
 | 13 | Evoker | EVOKER |
 
 - **Affects:** `UnitClass("player")`, `UnitClassBase("player")`
+- **Fires:** on Retail, PTR and WoWForever, `ACTIVE_COMBAT_CONFIG_CHANGED` with the new config ID when the class change selects another talent config, so an open talent window follows. This is simulator policy: the game has no class change.
 - **Example:**
 ```lua
 A_Admin.SetPlayerClass(2)   -- Paladin

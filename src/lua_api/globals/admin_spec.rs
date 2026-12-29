@@ -6,12 +6,12 @@
 //! them into the A_Admin TableBuilder chain.
 
 use super::admin::change_specialization;
+use super::state_backed_queries::dispatch_event_now;
 use crate::client_profile::{ACTIVE, ClientProfile};
-use crate::lua_api::methods::{borrow_state_mut, create_string};
-use crate::lua_api::script_helpers::fire_named_event_state;
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_bridge::FromStack;
-use rilua::LuaResult;
 use rilua::vm::state::LuaState;
+use rilua::{LuaResult, Val};
 
 // ── Spec & talents ────────────────────────────────────────────────────────────
 
@@ -52,12 +52,40 @@ pub(super) fn set_spec(state: &mut LuaState) -> LuaResult<u32> {
     if borrow_state_mut(state)?.player.active_spec_index == spec_index {
         return Ok(0);
     }
+    complete_specialization_change(state, spec_index)?;
+    Ok(0)
+}
+
+/// Change the specialization and send its events, from the host, the end of the
+/// activation cast and the instant `SetSpecialization`.
+pub(crate) fn complete_specialization_change(
+    state: &mut LuaState,
+    spec_index: i32,
+) -> LuaResult<()> {
+    let previous_config = borrow_state(state)?.talents.active_config_id;
     change_specialization(state, spec_index)?;
+    // Wrath does not have this event.
     if ACTIVE != ClientProfile::Wrath {
         let player = create_string(state, "player");
-        fire_named_event_state(state, "PLAYER_SPECIALIZATION_CHANGED", &[player]);
+        dispatch_event_now(state, "PLAYER_SPECIALIZATION_CHANGED", &[player])?;
     }
-    Ok(0)
+    if cfg!(feature = "retail-12-0-5") {
+        // VERIFIED (clean-room answer 473): this event is directly after the one above.
+        // INFERRED: the config event is the last one, and all handlers see the new config.
+        dispatch_event_now(state, "ACTIVE_PLAYER_SPECIALIZATION_CHANGED", &[])?;
+        publish_active_config(state, previous_config)?;
+    }
+    Ok(())
+}
+
+/// The stock talent window shows the config of this event, not the active one.
+pub(super) fn publish_active_config(state: &mut LuaState, previous_config: i32) -> LuaResult<()> {
+    let config = borrow_state(state)?.talents.active_config_id;
+    if config == previous_config {
+        return Ok(());
+    }
+    let config = Val::Num(config.into());
+    dispatch_event_now(state, "ACTIVE_COMBAT_CONFIG_CHANGED", &[config])
 }
 
 pub(super) fn set_talent_rank(state: &mut LuaState) -> LuaResult<u32> {

@@ -13,7 +13,7 @@ use crate::lua_api::methods::table_get;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set_static,
 };
-use crate::lua_api::talent_state::{TalentLoadoutState, TalentState, seeded_class_talent_configs};
+use crate::lua_api::talent_state::{TalentLoadoutState, TalentState, highest_seeded_config_id};
 #[cfg(feature = "retail-12-1-5")]
 use crate::lua_bridge::stack_val;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
@@ -118,16 +118,12 @@ fn stage_loadout(
 }
 
 fn allocate_loadout_id(talents: &TalentState) -> Option<i32> {
-    let reserved = [65, 66, 70]
-        .into_iter()
-        .flat_map(seeded_class_talent_configs)
-        .map(|config| config.id);
     let saved_ids = talents.saved_loadouts.rows.keys().copied();
     talents
         .config_states
         .keys()
         .copied()
-        .chain(reserved)
+        .chain([highest_seeded_config_id()])
         .chain(saved_ids)
         .max()?
         .checked_add(1)
