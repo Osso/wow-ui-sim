@@ -3,6 +3,7 @@
 mod anchor;
 mod anchor_dependents;
 mod anchor_edits;
+mod button_slots;
 mod frame_storage;
 mod pixel_scale;
 mod region_animation;

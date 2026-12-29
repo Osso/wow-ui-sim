@@ -271,7 +271,8 @@ fn collect_parent_slot(widgets: &crate::widget::WidgetRegistry, id: u64) -> Opti
             | "DisabledTexture"
             | "CheckedTexture"
             | "DisabledCheckedTexture"
-    ) {
+    ) || widgets.is_other_button_slot(parent_id, parent_key, id)
+    {
         return None;
     }
     Some((parent_id, parent_key.to_string()))

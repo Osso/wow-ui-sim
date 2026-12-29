@@ -7,8 +7,8 @@ use crate::lua_api::frame::methods::widgets::texture::{
     store_texture_file,
 };
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, frame_id_from_stack, frame_ref, sync_child_to_rilua,
-    val_to_string,
+    borrow_state, borrow_state_mut, extract_frame_id, frame_id_from_stack, frame_ref,
+    sync_child_to_rilua, table_get, val_to_string,
 };
 use crate::lua_bridge::stack_val;
 use crate::widget::DrawLayer;
@@ -152,7 +152,7 @@ fn apply_texture_userdata(
     tex_id: u64,
 ) -> LuaResult<()> {
     let mut sim = borrow_state_mut(state)?;
-    let present = slot_texture(&sim, button_id, parent_key);
+    let present = sim.widgets.button_slot(button_id, parent_key);
     if present == Some(tex_id) {
         return Ok(());
     }
@@ -169,14 +169,14 @@ fn apply_texture_userdata(
     let should_show = old_was_shown || button_texture_should_show(&sim, button_id, parent_key);
     sim.widgets.set_visible(tex_id, should_show);
     drop(sim);
-    let _ = sync_child_to_rilua(state, button_id, parent_key, tex_id);
+    let _ = sync_slot_field(state, button_id, parent_key, tex_id);
     Ok(())
 }
 
 /// Make the texture object of one XML slot element. It replaces the object of an earlier element
 /// and takes its place in the draw order (simulator choice).
 pub(crate) fn create_button_slot_texture(sim: &mut SimState, button_id: u64, key: &str) -> u64 {
-    let replaced = slot_texture(sim, button_id, key);
+    let replaced = sim.widgets.button_slot(button_id, key);
     let texture_id =
         super::super::methods_helpers::create_button_texture_child(sim, button_id, key);
     if let Some(old) = replaced {
@@ -187,15 +187,6 @@ pub(crate) fn create_button_slot_texture(sim: &mut SimState, button_id: u64, key
         }
     }
     texture_id
-}
-
-/// The texture object in a slot, not a child that only has the key of the slot.
-fn slot_texture(sim: &SimState, button_id: u64, parent_key: &str) -> Option<u64> {
-    button_slot_child(sim, button_id, parent_key).filter(|&child| {
-        sim.widgets
-            .get(child)
-            .is_some_and(|texture| texture.is_slot_texture)
-    })
 }
 
 /// Hide the texture and empty its slot. It stays a child of the button.
@@ -332,8 +323,26 @@ fn apply_texture_path(
     let tex_id =
         apply_texture_path_to_widgets(&mut sim, button_id, parent_key, texture, set_button_field);
     drop(sim);
-    let _ = sync_child_to_rilua(state, button_id, parent_key, tex_id);
+    let _ = sync_slot_field(state, button_id, parent_key, tex_id);
     Ok(())
+}
+
+/// Publish the texture under the name of its slot. A field with another written texture stays.
+fn sync_slot_field(state: &mut LuaState, button_id: u64, key: &str, tex_id: u64) -> LuaResult<()> {
+    let button = frame_ref(state, button_id)?;
+    let field = table_get(state, button, key);
+    let holder = extract_frame_id(state, field).filter(|&holder| holder != tex_id);
+    let written = holder.is_some_and(|holder| {
+        borrow_state(state).is_ok_and(|sim| {
+            sim.widgets.get(holder).is_some_and(|texture| {
+                texture.is_slot_texture || texture.parent_key.as_deref() == Some(key)
+            })
+        })
+    });
+    if written {
+        return Ok(());
+    }
+    sync_child_to_rilua(state, button_id, key, tex_id)
 }
 
 fn button_slot_child(
@@ -488,12 +497,15 @@ fn apply_atlas_setter(
         sim.widgets.set_visible(tex_id, should_show);
     }
     drop(sim);
-    sync_child_to_rilua(state, button_id, parent_key, tex_id)
+    sync_slot_field(state, button_id, parent_key, tex_id)
 }
 
 /// The same atlas again changes nothing, but on the highlight the client has no such early end.
 fn slot_keeps_atlas(sim: &SimState, button_id: u64, parent_key: &str, atlas_name: &str) -> bool {
-    let present = slot_texture(sim, button_id, parent_key).and_then(|id| sim.widgets.get(id));
+    let present = sim
+        .widgets
+        .button_slot(button_id, parent_key)
+        .and_then(|id| sim.widgets.get(id));
     parent_key != "HighlightTexture"
         && present
             .and_then(|texture| texture.atlas.as_deref())

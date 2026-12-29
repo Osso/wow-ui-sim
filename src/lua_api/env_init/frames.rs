@@ -149,6 +149,9 @@ fn sync_child_key(
     key: String,
 ) -> rilua::LuaResult<()> {
     let mut sim = borrow_state_mut(state)?;
+    if sim.widgets.is_other_button_slot(parent_id, &key, child_id) {
+        return Ok(());
+    }
     if let Some(parent) = sim.widgets.get_mut(parent_id) {
         parent.children_keys.insert(key.clone(), child_id);
     }
@@ -164,6 +167,9 @@ fn remove_child_key(
     key: &str,
 ) -> rilua::LuaResult<()> {
     let mut sim = borrow_state_mut(state)?;
+    if sim.widgets.button_slot(parent_id, key).is_some() {
+        return Ok(());
+    }
     if let Some(parent) = sim.widgets.get_mut(parent_id) {
         parent.children_keys.remove(key);
     }

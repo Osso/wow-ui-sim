@@ -37,12 +37,20 @@ pub fn assign_parent_key(
 ) -> LuaResult<()> {
     {
         let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
+        if sim
+            .widgets
+            .is_other_button_slot(parent_id, parent_key, child_id)
+        {
+            drop(sim);
+            return sync_child_to_rilua(state, parent_id, parent_key, child_id);
+        }
         if let Some(parent) = sim.widgets.get_mut_visual(parent_id) {
             parent
                 .children_keys
                 .insert(parent_key.to_string(), child_id);
         }
         if sim.widgets.get(child_id).and_then(|child| child.parent_id) == Some(parent_id)
+            && !sim.widgets.is_button_slot_texture(child_id)
             && let Some(child) = sim.widgets.get_mut_visual(child_id)
         {
             child.parent_key = Some(parent_key.to_string());
