@@ -400,7 +400,7 @@ fn spent_points_stay_in_the_config_of_their_specialization() {
     .unwrap();
 }
 
-/// The host change, the end of the activation cast and the instant `SetSpecialization`.
+/// Retail and PTR expose the activation cast, not the legacy `SetSpecialization` global.
 /// The error of a listener stops neither the later events nor the caller.
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
@@ -428,14 +428,16 @@ fn a_specialization_change_sends_each_event_once() {
         end
         local failing = CreateFrame("Frame")
         failing:RegisterEvent("PLAYER_SPECIALIZATION_CHANGED")
-        failing:SetScript("OnEvent", function() FAILED = (FAILED or 0) + 1; error("addon error") end)
+        local failures = 0
+        failing:SetScript("OnEvent", function() failures = failures + 1; error("addon error") end)
+        function countFailures() return failures end
         A_Admin.SetManualClock(100)
         A_Admin.SetSpec(3)
         checkSent(301)
         A_Admin.SetSpec(3)
         assert(C_ClassTalents.LoadConfig(301, true) == Enum.LoadConfigResult.NoChangesNecessary)
         assert(#SENT == 0)
-        assert(SetSpecialization(1))
+        A_Admin.SetSpec(1)
         checkSent(101)
         assert(C_SpecializationInfo.SetSpecialization(2))
         A_Admin.AdvanceTime(30)
@@ -444,7 +446,8 @@ fn a_specialization_change_sends_each_event_once() {
     )
     .unwrap();
     wow_ui_sim::lua_api::cast_completion::tick_casting(&env);
-    env.exec("checkSent(201); assert(FAILED == 3)").unwrap();
+    env.exec("checkSent(201); assert(countFailures() == 3)")
+        .unwrap();
 }
 
 /// The stock window loads the active config without `autoApply` at its first show.

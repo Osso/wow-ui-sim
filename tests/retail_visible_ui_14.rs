@@ -166,11 +166,18 @@ const OPEN_TALENTS: &str = r#"
         assert(frame:GetConfigID() == config, frame:GetConfigID() .. ' instead of ' .. config)
         local newNodes = 0
         for _, nodeID in ipairs(C_Traits.GetTreeNodes(frame:GetTalentTreeID())) do
-            local isNew = C_Traits.GetNodeInfo(config, nodeID).isVisible
+            local info = C_Traits.GetNodeInfo(config, nodeID)
+            local isNew = info.isVisible
             local wasOld = C_Traits.GetNodeInfo(oldConfig, nodeID).isVisible
             if isNew ~= wasOld then
-                local button = frame:GetTalentButtonByNodeID(nodeID)
-                assert((button and button:IsVisible() or false) == isNew, 'node ' .. nodeID)
+                -- ClassTalentsFrame uses the hero container instead of a button for this type.
+                if info.type == Enum.TraitNodeType.SubTreeSelection then
+                    local hero = frame.HeroTalentsContainer.activeSubTreeSelectionNodeInfo
+                    assert((hero and hero.ID == nodeID or false) == isNew, 'hero node ' .. nodeID)
+                else
+                    local button = frame:GetTalentButtonByNodeID(nodeID)
+                    assert((button and button:IsVisible() or false) == isNew, 'node ' .. nodeID)
+                end
                 newNodes = newNodes + (isNew and 1 or 0)
             end
         end
@@ -230,11 +237,12 @@ fn the_active_loadout_picked_again_drops_staged_talents(env: &WowLuaEnv) {
         assert(menuRow(C_Traits.GetConfigInfo(config).name), 'no row for the active loadout'):Click('LeftButton')
         -- The stock window asks for the staged changes and then for the default loadout.
         for question = 1, 2 do
-            local popup = assert(StaticPopup_FindVisible('GENERIC_CONFIRMATION'), 'no question ' .. question)
+            local _, popup = StaticPopup_Visible('GENERIC_CONFIRMATION')
+            assert(popup, 'no question ' .. question)
             popup:GetButton1():Click()
             A_Admin.AdvanceTime(.3)
         end
-        assert(not StaticPopup_FindVisible('GENERIC_CONFIRMATION'))
+        assert(not StaticPopup_Visible('GENERIC_CONFIRMATION'))
         assert(not C_Traits.ConfigHasStagedChanges(config), 'staged changes stay')
         assert(shownRanks() == old, 'the window shows ' .. shownRanks() .. ' ranks')
         assert(frame.LoadSystem:GetSelectionID() == config, 'the selection is lost')
