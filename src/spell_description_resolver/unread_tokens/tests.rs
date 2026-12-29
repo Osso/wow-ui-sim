@@ -82,6 +82,19 @@ fn a_token_that_only_the_simulator_cannot_read_is_a_gap() {
     }
 }
 
+/// A text that contains the one of another spell has the gaps of the other text, but not its failures (answer 383, d).
+#[cfg(feature = "retail-12-1-5")]
+#[test]
+fn a_contained_text_gives_its_gaps_and_not_its_failures() {
+    let sim = SimState::default();
+    // `$<damageValue>`, and `$@speldesc212421`.
+    for (spell, has_gap) in [(1232259, true), (MISSPELLED, false)] {
+        let text = format!("$@spelldesc{spell}");
+        let (_, has_failed, found) = read(&sim, UNKNOWN, &text);
+        assert_eq!((has_failed, found), (false, has_gap), "{text}");
+    }
+}
+
 /// The getter has no text on Retail, PTR and Forever; the tooltip and the classic clients keep the raw token.
 #[test]
 fn a_getter_has_no_text_after_a_failure() {

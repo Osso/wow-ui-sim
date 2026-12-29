@@ -1,6 +1,7 @@
 //! The names behind `$@` and their texts (clean room answer 376).
 
 use super::text_values::replace_values;
+use super::unread_tokens::Failures;
 use super::{Reader, ShownAura, aura_text, conditions, parse_number_prefix, spell_description};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::game_data::CLASS_LABELS;
@@ -164,16 +165,17 @@ fn player_text(reader: &Reader, name: Name) -> String {
 
 /// The text of another spell, with the amounts of that spell. VERIFIED: the direct reference to the current spell is
 /// empty. `$@spelldesc` has no aura, and `$@spellaura` the aura of the other spell. VERIFIED (answer 383, d): a failure
-/// in the other text is not one of this text.
+/// in the other text is not one of this text. A gap of the simulator there is one of this text too.
 fn target_text(reader: &Reader, current: u32, target: u32, rank: u32, is_aura: bool) -> String {
     if target == current || reader.depth >= MAX_DEPTH {
         return String::new();
     }
+    let failures = Failures::default();
     let inner = Reader {
         depth: reader.depth + 1,
         rank,
         aura: is_aura.then(|| aura_of(reader, target)).flatten(),
-        failures: None,
+        failures: Some(&failures),
         ..*reader
     };
     let text = if is_aura {
@@ -181,6 +183,11 @@ fn target_text(reader: &Reader, current: u32, target: u32, rank: u32, is_aura: b
     } else {
         spell_description(&inner, target)
     };
+    if failures.simulator.get()
+        && let Some(outer) = reader.failures
+    {
+        outer.simulator.set(true);
+    }
     text.unwrap_or_default()
 }
 
