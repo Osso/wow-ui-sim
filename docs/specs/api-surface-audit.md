@@ -13,7 +13,8 @@ This audit compares the API functions that Blizzard documents for a client profi
 ### Runtime surface
 
 - [x] Run after full game-screen startup: Retail uses the prefork full-UI parent, and Forever uses the production startup inventory. Forever checks the two live-event click functions on Character Select instead of Game. Retail checks `C_Macro.SetMacroExecuteLineCallback` before loading addons because Blizzard consumes and removes it at startup. See [macro lines](macro-line-callback.md).
-- [x] A name is present only when a raw lookup in its environment, directly or in a raw namespace table, returns a function. Namespace `__index` fallbacks do not count ([namespace lookup](../wiki/systems/ui-widget-manager-state.md)). Retail checks secure-only names in `__secureenv` when they have a separate original-consumer RED/GREEN test. Forever checks `C_PingSecure` in `__secureenv`, including the previously published callback members. Other names use `_G`. Missing secure names remain gaps.
+- [x] A name is present only when a raw lookup in its environment, directly or in a raw namespace table, returns a function. Namespace `__index` fallbacks do not count ([namespace lookup](../wiki/systems/ui-widget-manager-state.md)). Retail checks other secure-only names in `__secureenv` when they have a separate original-consumer RED/GREEN test. Forever checks `C_PingSecure` in `__secureenv`, including the previously published callback members. Other names use `_G`. Missing secure names remain gaps.
+- [ ] The audit checks a name in `__secureenv` when the stock `EnvironmentCleanup.lua` of the client sets the name or its namespace to nil in `_G`. It reads that file at test time, so there is no second list.
 - [x] A present function does not count as implemented when it is a simulator-embedded Lua closure (`debug.getinfo(fn, "S").source == "=(string)"`) and `src/lua_api/workarounds/temporary` defines it in Lua (`function X.Name(` or `Name = function`). The audit checks the original Lua function behind a declared API wrapper. These names are gaps with the label `not-yet: temporary Lua workaround`.
 
 ### Allowlist
@@ -39,7 +40,7 @@ This audit compares the API functions that Blizzard documents for a client profi
 
 ## Tests asserting this spec
 
-- `tests/api_surface_audit.rs`: `api_surface_audit::documented_api_surface_matches_allowlist` (Retail, `prefork_full_ui` target) and `api_surface_audit::forever_documented_api_surface_matches_allowlist` (Forever, `integration` target).
+- `tests/api_surface_audit.rs`: `api_surface_audit::documented_api_surface_matches_allowlist` (Retail, `prefork_full_ui` target) and `api_surface_audit::forever_documented_api_surface_matches_allowlist` (Forever, `integration` target), `api_surface_audit::names_that_the_client_removes_from_the_public_environment_are_secure` (both).
 
 ## Known gaps (current cycle)
 

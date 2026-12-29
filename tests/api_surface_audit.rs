@@ -17,33 +17,13 @@ const WORKAROUND: &str = "not-yet: temporary Lua workaround";
 /// Reason text of a name that only the wowless table of the later Forever build 71427 has.
 /// The documentation of the pinned build 70707 does not prove it.
 const WOWLESS_ONLY: &str = "wowless 71427 only";
-// Keep secure behavior gaps listed until their original consumers have RED/GREEN proof.
+// Secure-only names that EnvironmentCleanup.lua does not list. Keep their behavior gaps listed
+// until their original consumers have RED/GREEN proof.
 const RETAIL_SECURE_CONSUMER_PROOFS: &[&str] = &[
-    "C_AuthChallenge.Cancel",
-    "C_AuthChallenge.DidChallengeSucceed",
-    "C_AuthChallenge.OnTabPressed",
-    "C_AuthChallenge.SetFrame",
-    "C_AuthChallenge.Submit",
     "C_CombatLogSecure.GetEntryCount",
     "C_PingSecure.DisplayError",
     "C_PingSecure.SendHitTestPing",
     "C_PingSecure.SendUnitPing",
-    "C_SecureTransfer.AcceptTrade",
-    "C_SecureTransfer.Cancel",
-    "C_SecureTransfer.GetMailInfo",
-    "C_SecureTransfer.GetTradePartner",
-    "C_SecureTransfer.SendMail",
-    "C_SecureTransfer.ShouldShowTradeOfferWarning",
-    "C_WowTokenSecure.CancelRedeem",
-    "C_WowTokenSecure.ConfirmBuyToken",
-    "C_WowTokenSecure.ConfirmSellToken",
-    "C_WowTokenSecure.GetGameTimeRedemptionInfo",
-    "C_WowTokenSecure.GetPriceLockDuration",
-    "C_WowTokenSecure.GetTokenCount",
-    "C_WowTokenSecure.IsRedemptionStillValid",
-    "C_WowTokenSecure.RedeemToken",
-    "C_WowTokenSecure.RedeemTokenConfirm",
-    "C_WowTokenSecure.WillKickFromWorld",
 ];
 
 /// The census rows of these `C_CombatLog` names are wrong: only `C_CombatLogSecure` has them
@@ -168,7 +148,43 @@ fn audited_surface() -> AuditedSurface {
     }
 }
 
-fn is_audited_secure_name(name: &str) -> bool {
+/// Globals and namespaces that the stock `EnvironmentCleanup.lua` of this client sets to nil in
+/// `_G`. After startup the client has them only in the secure environment.
+fn cleanup_removed_names() -> BTreeSet<String> {
+    let addon = wow_ui_sim::paths::default_blizzard_ui_addons_path()
+        .expect("profile Blizzard UI cache")
+        .join("Blizzard_EnvironmentCleanup");
+    let toc = wow_ui_sim::loader::find_toc_file(&addon).expect("EnvironmentCleanup TOC");
+    let toc = wow_ui_sim::toc::TocFile::from_file(&toc).expect("parse EnvironmentCleanup TOC");
+    let removed: BTreeSet<String> = toc
+        .file_paths()
+        .iter()
+        .flat_map(|path| removed_names(&read_text(path)))
+        .collect();
+    assert!(!removed.is_empty(), "no names in {}", addon.display());
+    removed
+}
+
+/// The names of a file that has only comments and `name = nil;` lines.
+fn removed_names(source: &str) -> Vec<String> {
+    source
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty() && !line.starts_with("--"))
+        .map(|line| {
+            line.trim_end_matches(';')
+                .strip_suffix(" = nil")
+                .unwrap_or_else(|| panic!("not a removal: {line}"))
+                .to_owned()
+        })
+        .collect()
+}
+
+fn is_audited_secure_name(removed: &BTreeSet<String>, name: &str) -> bool {
+    let root = name.split('.').next().expect("root of the name");
+    if removed.contains(root) {
+        return true;
+    }
     match ACTIVE {
         ClientProfile::Retail => RETAIL_SECURE_CONSUMER_PROOFS.contains(&name),
         // Forever has these two documented namespaces only in the secure environment.
@@ -278,6 +294,18 @@ fn documented_api_surface_matches_allowlist(env: &WowLuaEnv) {
 }
 }
 
+/// The stock file decides which names the audit reads in the secure environment.
+#[test]
+fn names_that_the_client_removes_from_the_public_environment_are_secure() {
+    let removed = cleanup_removed_names();
+    let is_secure = |name| is_audited_secure_name(&removed, name);
+    assert!(is_secure("C_StoreSecure.GetProductList"));
+    assert!(is_secure("C_WowTokenSecure.RedeemToken"));
+    assert!(is_secure("CreateForbiddenFrame"));
+    assert!(!is_secure("C_Timer.After"));
+    assert!(!is_secure("CreateFrame"));
+}
+
 /// A list reader must see which rows the pinned build does not prove.
 #[test]
 fn a_row_without_its_source_text_is_relabelled() {
@@ -322,9 +350,11 @@ fn audit_screen_surfaces(
         .iter()
         .filter_map(|name| documented.take(*name))
         .collect();
-    let mut gaps = runtime_gaps(env, &documented, is_audited_secure_name);
+    let removed = cleanup_removed_names();
+    let is_secure = |name: &str| is_audited_secure_name(&removed, name);
+    let mut gaps = runtime_gaps(env, &documented, is_secure);
     env.set_screen_mode(ScreenKind::CharacterSelect);
-    gaps.extend(runtime_gaps(env, &glue, is_audited_secure_name));
+    gaps.extend(runtime_gaps(env, &glue, is_secure));
     env.set_screen_mode(ScreenKind::Game);
     gaps
 }
@@ -338,12 +368,10 @@ fn audit_screen_surfaces(
     let setter = documented
         .take("C_Macro.SetMacroExecuteLineCallback")
         .expect("documented boot setter");
-    let mut gaps = runtime_gaps(env, &documented, is_audited_secure_name);
+    let removed = cleanup_removed_names();
+    let is_secure = |name: &str| is_audited_secure_name(&removed, name);
+    let mut gaps = runtime_gaps(env, &documented, is_secure);
     let boot = WowLuaEnv::new().expect("create Retail environment before addon load");
-    gaps.extend(runtime_gaps(
-        &boot,
-        &BTreeSet::from([setter]),
-        is_audited_secure_name,
-    ));
+    gaps.extend(runtime_gaps(&boot, &BTreeSet::from([setter]), is_secure));
     gaps
 }
