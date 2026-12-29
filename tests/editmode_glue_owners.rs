@@ -62,22 +62,11 @@ fn load_startup_addons(env: &WowLuaEnv, ui_dir: &Path, screen: ScreenKind) {
 }
 
 #[cfg(feature = "retail-12-1-0")]
-fn clear_raid_warning_enums(env: &WowLuaEnv) {
-    env.exec(
-        "Enum.EditModeAccountSetting.ShowRaidWarning = nil; Enum.EditModeSystem.RaidWarning = nil",
-    )
-    .expect("clear Edit Mode enum fields");
-    wow_ui_sim::ptr::compat_bootstrap::apply_post_load(env);
-}
-
-#[cfg(feature = "retail-12-1-0")]
 #[test]
 fn edit_mode_raid_warning_defaults_select_original_consumers() {
     let ui_dir = crate::common::blizzard_addon_harness::blizzard_ui_dir();
     let env = prepare_env(&ui_dir, ScreenKind::Game);
-    clear_raid_warning_enums(&env);
     load_startup_addons(&env, &ui_dir, ScreenKind::Game);
-    clear_raid_warning_enums(&env);
 
     let preset_selected_exact_system: bool = env
         .eval("return EDIT_MODE_MODERN_SYSTEM_MAP[24] ~= nil")
