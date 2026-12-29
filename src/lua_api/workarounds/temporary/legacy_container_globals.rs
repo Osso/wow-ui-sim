@@ -3,7 +3,6 @@
 //! `C_Container` is the state-backed API surface. These globals exist for older
 //! Blizzard/addon callers that still use pre-namespace names.
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const LEGACY_LOCALE_DEFAULT_LUA: &str = r#"
 if GetLocale == nil then
     function GetLocale()
@@ -12,8 +11,6 @@ if GetLocale == nil then
 end
 "#;
 
-// Retail, PTR and Forever have this query only in `C_Container`.
-#[cfg(not(modern_retail_api))]
 const LEGACY_CONTAINER_GLOBALS_LUA: &str = r#"
 if GetContainerItemInfo == nil and C_Container ~= nil then
     function GetContainerItemInfo(...)
@@ -23,14 +20,12 @@ end
 "#;
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     lua.exec(LEGACY_LOCALE_DEFAULT_LUA)?;
-    #[cfg(not(modern_retail_api))]
     lua.exec(LEGACY_CONTAINER_GLOBALS_LUA)?;
     Ok(())
 }
 
-#[cfg(all(test, not(modern_retail_api)))]
+#[cfg(test)]
 mod tests {
     use crate::lua_api::WowLuaEnv;
 

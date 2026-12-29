@@ -133,6 +133,8 @@ pub(crate) mod item_upgrade_availability_defaults;
 pub(crate) mod kiosk_namespace_defaults;
 pub(crate) mod layout_dirty_bridge;
 pub(crate) mod legacy_action_bar_globals;
+// Retail, PTR and Forever have the container queries only in `C_Container`.
+#[cfg(not(modern_retail_api))]
 pub(crate) mod legacy_container_globals;
 pub(crate) mod legacy_spell_globals;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
