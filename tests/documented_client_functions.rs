@@ -7,6 +7,7 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::game_data::RACE_DATA;
+use wow_ui_sim::lua_api::state_types::MountDisplayRow;
 
 fn run(env: &WowLuaEnv, code: &str) {
     env.exec(code).unwrap_or_else(|error| panic!("{error}"));
@@ -469,14 +470,26 @@ fn a_replicate_request_waits_for_the_throttle() {
 #[test]
 fn a_mount_lists_its_displays() {
     let env = WowLuaEnv::new().expect("create environment");
+    let mount_id: u32 = env
+        .eval("return C_MountJournal.GetDisplayedMountID(1)")
+        .expect("first mount");
+    let rows = [14339, 0, 14338].map(|display_id| MountDisplayRow {
+        display_id,
+        condition_id: None,
+    });
+    env.state()
+        .borrow_mut()
+        .world
+        .mount_display_rows
+        .insert(mount_id, rows.to_vec());
     run(
         &env,
         r#"
         local mountID = C_MountJournal.GetDisplayedMountID(1)
         local byIndex = C_MountJournal.GetDisplayedMountAllCreatureDisplayInfo(1)
         local byID = C_MountJournal.GetMountAllCreatureDisplayInfoByID(mountID)
-        assert(#byIndex > 0 and #byIndex == #byID)
-        assert(byIndex[1].creatureDisplayID == byID[1].creatureDisplayID)
+        assert(#byIndex == 2 and #byID == 2)
+        assert(byIndex[1].creatureDisplayID == 14339 and byID[2].creatureDisplayID == 14338)
         assert(byIndex[1].isVisible == true)
         assert(select('#', C_MountJournal.GetDisplayedMountAllCreatureDisplayInfo(100000)) == 0)
     "#,
