@@ -159,10 +159,9 @@ pub(super) fn tooltip_line_count(state: &LuaState, lines: Val) -> i64 {
 }
 
 pub(super) fn resolved_spell_description(state: &LuaState, spell_id: u32) -> String {
-    match borrow_state(state) {
-        Ok(sim) => crate::spell_description_resolver::resolve_spell_description(&sim, spell_id),
-        Err(_) => "No description available.".to_string(),
-    }
+    borrow_state(state)
+        .map(|sim| crate::spell_description_resolver::resolve_spell_description(&sim, spell_id))
+        .unwrap_or_default()
 }
 
 fn push_spell_tooltip_lines(
@@ -659,6 +658,9 @@ fn append_collected_toy_effect(state: &mut LuaState, lines: Val, item_id: u32) {
         return;
     };
     let description = resolved_spell_description(state, spell_id);
+    if description.is_empty() {
+        return;
+    }
     push_tooltip_line(
         state,
         lines,

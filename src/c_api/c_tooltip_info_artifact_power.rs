@@ -113,7 +113,7 @@ fn append_rank_description(
     }
     let description = {
         let sim = borrow_state(state)?;
-        crate::spell_description_resolver::resolve_spell_description_or_empty(&sim, spell_id)
+        crate::spell_description_resolver::resolve_spell_description(&sim, spell_id)
     };
     if !description.is_empty() {
         let green = named_color(state, "GREEN_FONT_COLOR");

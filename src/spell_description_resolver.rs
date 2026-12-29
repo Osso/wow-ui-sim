@@ -132,11 +132,8 @@ impl<'a> Reader<'a> {
     }
 }
 
+/// The text of the spell; empty if it has none.
 pub fn resolve_spell_description(sim: &SimState, spell_id: u32) -> String {
-    described(&Reader::new(sim), spell_id)
-}
-
-pub fn resolve_spell_description_or_empty(sim: &SimState, spell_id: u32) -> String {
     describe(Reader::new(sim), spell_id).text
 }
 
@@ -209,10 +206,6 @@ pub fn resolve_trait_description(
         return describe(reader, spell_id);
     }
     collect(reader, |reader| resolve_text(reader, spell_id, own_text))
-}
-
-fn described(reader: &Reader, spell_id: u32) -> String {
-    spell_description(reader, spell_id).unwrap_or_else(|| "No description available.".to_string())
 }
 
 /// The description in the data of this client, without the shared Retail extract. `item` is the

@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::lua_api::SimState;
-use crate::spell_description_resolver::resolve_spell_description_or_empty;
+use crate::spell_description_resolver::resolve_spell_description;
 use std::collections::HashSet;
 
 const PROVENANCE: &str = include_str!("../../../../data/item_effect_texts/provenance.json");
@@ -81,7 +81,7 @@ fn the_number_of_the_left_out_spells_does_not_grow() {
 
 #[test]
 fn spells_of_other_classes_show_the_text_of_the_client() {
-    let shown = |id| resolve_spell_description_or_empty(&SimState::default(), id);
+    let shown = |id| resolve_spell_description(&SimState::default(), id);
     if cfg!(feature = "retail-12-1-5") {
         let eye = "Summons an Eye of Kilrogg and binds your vision to it.";
         assert!(shown(126).starts_with(eye), "{}", shown(126));
