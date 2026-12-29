@@ -351,6 +351,9 @@ fn load_talent_config(state: &mut LuaState, config_id: i32) -> LuaResult<f64> {
     if named_loadout_matches_active(talents, config_id) {
         return Ok(RESULT_NO_CHANGES);
     }
+    if active == config_id {
+        return Ok(RESULT_NO_CHANGES);
+    }
     talents.switch_to_loadout(spec_id, config_id);
     // The committed ranks of the other loadout can give other spells.
     sim.usability_watch.mark_dirty();
@@ -360,11 +363,7 @@ fn load_talent_config(state: &mut LuaState, config_id: i32) -> LuaResult<f64> {
         "ACTIVE_COMBAT_CONFIG_CHANGED",
         Val::Num(config_id.into()),
     );
-    Ok(if active == config_id {
-        RESULT_NO_CHANGES
-    } else {
-        RESULT_READY
-    })
+    Ok(RESULT_READY)
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

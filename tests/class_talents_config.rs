@@ -400,6 +400,49 @@ fn spent_points_stay_in_the_config_of_their_specialization() {
     .unwrap();
 }
 
+/// The host change, the end of the activation cast and the instant `SetSpecialization`.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_specialization_change_sends_each_event_once() {
+    let env = env();
+    env.exec(
+        r#"
+        SENT = {}
+        local listener = CreateFrame("Frame")
+        for _, event in ipairs({"PLAYER_SPECIALIZATION_CHANGED", "ACTIVE_COMBAT_CONFIG_CHANGED",
+            "ACTIVE_PLAYER_SPECIALIZATION_CHANGED"}) do
+            listener:RegisterEvent(event)
+        end
+        listener:SetScript("OnEvent", function(_, event, value)
+            local config = C_ClassTalents.GetActiveConfigID()
+            table.insert(SENT, event .. ":" .. tostring(value) .. ":" .. config)
+        end)
+        function checkSent(config)
+            local wanted = "PLAYER_SPECIALIZATION_CHANGED:player:" .. config
+                .. ",ACTIVE_COMBAT_CONFIG_CHANGED:" .. config .. ":" .. config
+                .. ",ACTIVE_PLAYER_SPECIALIZATION_CHANGED:nil:" .. config
+            local sent = table.concat(SENT, ",")
+            assert(sent == wanted, sent)
+            SENT = {}
+        end
+        A_Admin.SetManualClock(100)
+        A_Admin.SetSpec(3)
+        checkSent(301)
+        A_Admin.SetSpec(3)
+        assert(C_ClassTalents.LoadConfig(301, true) == Enum.LoadConfigResult.NoChangesNecessary)
+        assert(#SENT == 0)
+        assert(SetSpecialization(1))
+        checkSent(101)
+        assert(C_SpecializationInfo.SetSpecialization(2))
+        A_Admin.AdvanceTime(30)
+        assert(#SENT == 0)
+        "#,
+    )
+    .unwrap();
+    wow_ui_sim::lua_api::cast_completion::tick_casting(&env);
+    env.exec("checkSent(201)").unwrap();
+}
+
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn an_unknown_config_shows_no_talents_of_the_present_specialization() {

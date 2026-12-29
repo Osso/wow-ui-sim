@@ -152,6 +152,59 @@ fn class_talents_stay_at_zoom_1(env: &WowLuaEnv) {
 }
 }
 
+/// Open the talents, then define `checkNewSpec`: the window shows the specialization `specID`.
+const OPEN_TALENTS: &str = r#"
+    PlayerSpellsUtil.OpenToClassTalentsTab()
+    local frame = PlayerSpellsFrame.TalentsFrame
+    local oldConfig = C_ClassTalents.GetActiveConfigID()
+    assert(frame:IsVisible() and frame:GetConfigID() == oldConfig)
+    function checkNewSpec(specID)
+        A_Admin.AdvanceTime(.3)
+        local config = C_ClassTalents.GetActiveConfigID()
+        assert(config ~= oldConfig, 'the active config is still ' .. config)
+        assert(PlayerUtil.GetCurrentSpecID() == specID and frame:GetSpecID() == specID)
+        assert(frame:GetConfigID() == config, frame:GetConfigID() .. ' instead of ' .. config)
+        local newNodes = 0
+        for _, nodeID in ipairs(C_Traits.GetTreeNodes(frame:GetTalentTreeID())) do
+            local isNew = C_Traits.GetNodeInfo(config, nodeID).isVisible
+            local wasOld = C_Traits.GetNodeInfo(oldConfig, nodeID).isVisible
+            if isNew ~= wasOld then
+                local button = frame:GetTalentButtonByNodeID(nodeID)
+                assert((button and button:IsVisible() or false) == isNew, 'node ' .. nodeID)
+                newNodes = newNodes + (isNew and 1 or 0)
+            end
+        end
+        assert(newNodes > 10, newNodes .. ' new nodes')
+    end
+"#;
+
+prefork_full_ui_case! {
+fn an_open_talent_window_follows_a_host_specialization_change(env: &WowLuaEnv) {
+    // (class, index of the first specialization, index and ID of the second)
+    for (class, from, to, spec) in [(3, 1, 3, 255), (2, 2, 3, 70)] {
+        replay(env, &format!("A_Admin.SetPlayerClass({class}); A_Admin.SetSpec({from}); {OPEN_TALENTS}"));
+        env.exec(&format!("A_Admin.SetSpec({to}); checkNewSpec({spec}); HideUIPanel(PlayerSpellsFrame)"))
+            .unwrap();
+    }
+}
+}
+
+prefork_full_ui_case! {
+fn an_open_talent_window_follows_the_specialization_cast(env: &WowLuaEnv) {
+    for (class, from, to, spec) in [(3, 1, 3, 255), (2, 2, 3, 70)] {
+        replay(env, &format!("A_Admin.SetPlayerClass({class}); A_Admin.SetSpec({from}); {OPEN_TALENTS}"));
+        env.exec(&format!(
+            "assert(C_SpecializationInfo.SetSpecialization({to})); A_Admin.AdvanceTime(30)
+             assert(C_SpecializationInfo.GetSpecialization() == {from})"
+        ))
+        .unwrap();
+        wow_ui_sim::lua_api::cast_completion::tick_casting(env);
+        env.exec(&format!("checkNewSpec({spec}); HideUIPanel(PlayerSpellsFrame)"))
+            .unwrap();
+    }
+}
+}
+
 prefork_full_ui_case! {
 fn original_talent_import_dialog_creates_two_named_loadouts(env: &WowLuaEnv) {
     replay(env,r#"
