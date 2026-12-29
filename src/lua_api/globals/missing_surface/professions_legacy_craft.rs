@@ -93,8 +93,10 @@ fn get_craft_name(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// Name of the global string on the create button. INFERRED: Mists has no string `CREATE`;
+/// `CREATE_PROFESSION` has its text, and the list is never enchanting (`ENSCRIBE`).
 fn get_craft_button_token(state: &mut LuaState) -> LuaResult<u32> {
-    let token = create_string(state, "CREATE");
+    let token = create_string(state, "CREATE_PROFESSION");
     state.push(token);
     Ok(1)
 }

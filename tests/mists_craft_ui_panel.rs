@@ -28,6 +28,9 @@ fn mists_craft_frame_load_ui_creates_renderable_craft_frame() {
             if (CraftFrame:GetWidth() or 0) <= 0 or (CraftFrame:GetHeight() or 0) <= 0 then
                 error("CraftFrame has no renderable bounds")
             end
+            if CraftCreateButton:GetText() ~= CREATE_PROFESSION then
+                error("the Create button has no text")
+            end
             "#,
     );
 }
