@@ -40,7 +40,7 @@ pub(crate) use api_surface_wrapper::{declared_lua_callsite_frame, wraps_declared
 // Re-export the three functions reused by the EnvironmentCleanup restore workaround.
 pub(crate) use bootstrap::init_runtime_surface_bootstrap;
 pub(crate) use bootstrap::init_shared_bootstrap;
-pub(crate) use enums::init_enum_globals;
+pub(crate) use enums::restore_enum_globals;
 
 /// Opt-in direct global reads only: never invoke getters or inspect/mutate metatables.
 pub(crate) fn trace_debug_getter_values(lua: &mut rilua::Lua, phase: &str) {
@@ -79,7 +79,7 @@ pub(super) fn init_lua_state(
     register_runtime_api_functions(lua)?;
     register_profile_bootstrap_with_progress_globals(lua)?;
     // Both before the secureenv snapshot, which copies `Enum`.
-    enums::drop_undocumented_members(lua)?;
+    enums::publish_documented_enums(lua)?;
     enums::seal_generated_enums(lua)?;
     api_surface_wrapper::wrap_undeclared_c_functions(lua)?;
     copy_legacy_unit_globals_to_secureenv(lua)?;

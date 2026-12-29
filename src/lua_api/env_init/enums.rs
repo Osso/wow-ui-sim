@@ -224,11 +224,9 @@ LE_WORLD_ELAPSED_TIMER_TYPE_NONE = nil
 LE_WORLD_ELAPSED_TIMER_TYPE_PROVING_GROUND = nil
 "#;
 
-pub(crate) fn init_enum_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
-    let client_members = documented::client_members(lua);
+pub(super) fn init_enum_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     register_client_enums(lua)?;
     register_profile_enum_values(lua)?;
-    documented::publish_enums(lua, &client_members)?;
     register_native_constants(lua)?;
     register_base_constants(lua)?;
     register_ptr_constant_overrides(lua)?;
@@ -240,10 +238,17 @@ pub(crate) fn init_enum_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
-/// Some `C_*` modules write enum members when they register, after `init_enum_globals`.
+/// Runs after the `C_*` modules, which write enum members when they register.
 /// Only the documented ones may stay.
-pub(super) fn drop_undocumented_members(lua: &mut rilua::Lua) -> crate::Result<()> {
+pub(super) fn publish_documented_enums(lua: &mut rilua::Lua) -> crate::Result<()> {
     documented::publish_enums(lua, &[])
+}
+
+/// The cleanup restore: the add-ons have added their members by now, and those stay.
+pub(crate) fn restore_enum_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
+    let client_members = documented::client_members(lua);
+    init_enum_globals(lua)?;
+    documented::publish_enums(lua, &client_members)
 }
 
 /// Mists, Era and Anniversary take `Enum` from generated data; the other clients

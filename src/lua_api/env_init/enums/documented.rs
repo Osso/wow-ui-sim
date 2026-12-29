@@ -8,9 +8,8 @@ use rilua::{LuaApiMut, LuaResult, Val};
 use sim_data_profile::Constant;
 use sim_data_profile::documented_globals::{CLIENT_ENUMS, CONSTANTS, SHARED_ENUMS};
 
-/// The undocumented members of the documented enums. Before the simulator writes its tables
-/// they are members of client Lua (`CooldownViewerCategory.HiddenActive`): none at the first
-/// call, and the add-ons have added theirs when the cleanup restore calls again.
+/// The undocumented members of the documented enums. When the cleanup restore starts they are
+/// members of client Lua (`CooldownViewerCategory.HiddenActive`).
 pub(super) fn client_members(lua: &mut rilua::Lua) -> Vec<(&'static str, String)> {
     let state = lua.state_mut();
     let enums = ensure_global_table(state, "Enum");
