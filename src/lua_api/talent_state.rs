@@ -9,15 +9,20 @@ pub struct TalentLoadoutState {
     pub node_selections: HashMap<u32, u32>,
 }
 
-/// (config, specialization) of the named loadouts of the default character.
-const NAMED_CONFIGS: [(i32, u32); 6] = [
-    (101, 65),
-    (102, 65),
-    (201, 66),
-    (202, 66),
-    (301, 70),
-    (302, 70),
-];
+/// (config, specialization) of the named loadouts of the default character. Forever has
+/// its own specializations and no named loadouts.
+const NAMED_CONFIGS: &[(i32, u32)] = if cfg!(feature = "client-wowforever") {
+    &[]
+} else {
+    &[
+        (101, 65),
+        (102, 65),
+        (201, 66),
+        (202, 66),
+        (301, 70),
+        (302, 70),
+    ]
+};
 
 /// The number of the one config of each other specialization starts here. The number is the
 /// simulator's own choice. Forever's specializations are far from all other config numbers.
@@ -34,7 +39,7 @@ static SEEDED_CONFIGS: LazyLock<Vec<(i32, u32)>> = LazyLock::new(|| {
     let defaults = specs
         .filter(|&spec_id| !has_named(spec_id))
         .map(|spec_id| (FIRST_DEFAULT_CONFIG + spec_id as i32, spec_id));
-    NAMED_CONFIGS.into_iter().chain(defaults).collect()
+    NAMED_CONFIGS.iter().copied().chain(defaults).collect()
 });
 
 pub(crate) fn seeded_config_ids(spec_id: u32) -> impl Iterator<Item = i32> {
