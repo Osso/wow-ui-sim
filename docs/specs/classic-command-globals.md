@@ -5,7 +5,8 @@ The functions behind the pet, duel and item slash commands of Wrath, Mists, Era 
 ## What it must do
 
 - [ ] `PetPassiveMode`, `PetDefensiveMode` and `PetAggressiveMode` set the pet reaction to 0, 1 and 2. Each accepted call fires one `PET_BAR_UPDATE`, also without a change (VERIFIED on Mists for passive and defensive, clean room answer 113; INFERRED elsewhere). On Mists `PetAggressiveMode` does nothing (VERIFIED). The pet bar shows the stance as active. Without a pet they do nothing. INFERRED: the values 1 and 2.
-- [ ] `PetAttack`, `PetFollow` and `PetWait` change the shared pet order.
+- [ ] `PetAttack`, `PetFollow` and `PetWait` change the shared pet order. Each accepted order sends `PET_BAR_UPDATE` (INFERRED for `PetAttack`).
+- [ ] `CastPetAction` on an order or stance of the pet bar does the same as the function of that order or stance, on all clients (INFERRED). While the pet attacks, `IsPetAttackAction` of the attack slot makes the stock bar flash it.
 - [ ] `PetDismiss` requests the dismissal and fires `PET_DISMISS_START` with 10000, as on Retail (INFERRED on these clients). `PetCanBeAbandoned` and `PetCanBeDismissed` read the supplied pet capabilities; the vendor callers of `PetDismiss` ask them first. VERIFIED consumers: Wrath `UnitPopup.lua:796-808,1274`; others `SlashCommands.lua:741-744` and `UnitPopupSharedButtonMixins.lua:1031-1042`.
 - [ ] `PetCanBeRenamed` reads the supplied capability and is false without a pet (VERIFIED on Mists, clean room answer 119: active pet, permission bit 0 and a GUID comparison, INFERRED: the owner). The pet menu shows the rename entry only if `PetCanBeAbandoned` is also true. VERIFIED consumers: Wrath `UnitPopup.lua:800`; others `UnitPopupSharedButtonMixins.lua:1070`. Retail, PTR and Forever do not have it: their `Blizzard_UnitPopup` replaces this only caller.
 - [ ] `PetRename(name)` stores the name, clears the rename capability and fires `UNIT_NAME_UPDATE("pet")`. `UnitName("pet")` and the pet frame show the name; on Wrath also the stable record of the current pet. It does nothing without a pet, without the capability, for a missing or empty name, or for more than 12 characters (VERIFIED on Mists, clean room answer 119; INFERRED elsewhere and for a name of spaces). VERIFIED consumers: `PETRENAMECONFIRM` in Wrath `StaticPopup.lua:1115`; others `Classic/GameDialogDefs.lua:281`.
@@ -34,7 +35,6 @@ The functions behind the pet, duel and item slash commands of Wrath, Mists, Era 
 
 ## Known gaps
 
-- `CastPetAction` on a stance or order of the pet bar changes only the slot, and the bar then shows the shared pet state again: the click has no effect (all clients).
 - Mists, Era and Anniversary have no model for the slots of the pet spellbook, so `(slot, bookType)` finds no action there.
 - `CancelDuel` does not end a duel that has started; there is no model for it.
 - The use of an item casts no spell and starts no cooldown. The target argument has no effect.

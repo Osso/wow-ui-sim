@@ -254,12 +254,6 @@ if IsPartyLeader == nil then
   end
 end
 
-if IsPetAttackAction == nil then
-  function IsPetAttackAction()
-    return false
-  end
-end
-
 if IsStereoVideoAvailable == nil then
   function IsStereoVideoAvailable()
     return false
