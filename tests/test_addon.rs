@@ -3,6 +3,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use crate::common;
 use std::fs;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::render::WowFontSystem;
@@ -30,43 +31,20 @@ fn load_test_addon(env: &WowLuaEnv) -> Result<(), String> {
         .map_err(|e| format!("Failed to execute TestAddon: {}", e))
 }
 
-fn fire_addon_loaded(env: &WowLuaEnv) {
-    // Fire ADDON_LOADED with "TestAddon" as the addon name argument
-    env.exec(
-        r#"
-        -- Manually trigger the loader's OnEvent through the registry cache.
-        local reg = debug.getregistry()
-        local frame_refs = reg and reg.__frame_refs
-        if not frame_refs then
-            return
-        end
-        for _, frame in pairs(frame_refs) do
-            if frame then
-                local handler = frame:GetScript("OnEvent")
-                if handler then
-                    handler(frame, "ADDON_LOADED", "TestAddon")
-                end
-            end
-        end
-    "#,
-    )
-    .ok();
-}
-
 #[test]
 fn test_addon_loads() {
     let env = WowLuaEnv::new().unwrap();
     load_test_addon(&env).expect("TestAddon should load");
 
     // Fire ADDON_LOADED to trigger tests
-    fire_addon_loaded(&env);
+    common::fire_addon_loaded(&env, "TestAddon");
 }
 
 #[test]
 fn test_basic_frame() {
     let env = WowLuaEnv::new().unwrap();
     load_test_addon(&env).unwrap();
-    fire_addon_loaded(&env);
+    common::fire_addon_loaded(&env, "TestAddon");
 
     // Check TestBasicFrame exists with correct properties
     let width: f32 = env.eval("return TestBasicFrame:GetWidth()").unwrap();
@@ -82,7 +60,7 @@ fn test_basic_frame() {
 fn test_anchor_positions() {
     let env = WowLuaEnv::new().unwrap();
     load_test_addon(&env).unwrap();
-    fire_addon_loaded(&env);
+    common::fire_addon_loaded(&env, "TestAddon");
 
     // Verify all corner frames exist
     let tl_exists: bool = env.eval("return TestTopLeft ~= nil").unwrap();
@@ -107,7 +85,7 @@ fn test_anchor_positions() {
 fn test_parent_child() {
     let env = WowLuaEnv::new().unwrap();
     load_test_addon(&env).unwrap();
-    fire_addon_loaded(&env);
+    common::fire_addon_loaded(&env, "TestAddon");
 
     let child1_parent: String = env.eval("return TestChild1:GetParent():GetName()").unwrap();
     let child2_parent: String = env.eval("return TestChild2:GetParent():GetName()").unwrap();
@@ -120,7 +98,7 @@ fn test_parent_child() {
 fn test_visibility_toggle() {
     let env = WowLuaEnv::new().unwrap();
     load_test_addon(&env).unwrap();
-    fire_addon_loaded(&env);
+    common::fire_addon_loaded(&env, "TestAddon");
 
     // The test addon already ran visibility tests, check frame is visible now
     let visible: bool = env.eval("return TestVisibility:IsVisible()").unwrap();
@@ -131,7 +109,7 @@ fn test_visibility_toggle() {
 fn test_custom_fields() {
     let env = WowLuaEnv::new().unwrap();
     load_test_addon(&env).unwrap();
-    fire_addon_loaded(&env);
+    common::fire_addon_loaded(&env, "TestAddon");
 
     let my_data: String = env.eval("return TestCustomFields.myData").unwrap();
     let my_number: i32 = env.eval("return TestCustomFields.myNumber").unwrap();
@@ -148,7 +126,7 @@ fn test_event_registration() {
     load_test_addon(&env).unwrap();
 
     // Fire events to set up, then fire test events
-    fire_addon_loaded(&env);
+    common::fire_addon_loaded(&env, "TestAddon");
     env.fire_event("PLAYER_LOGIN").unwrap();
 
     // Check event log
@@ -171,7 +149,7 @@ fn test_event_registration() {
 fn test_alpha() {
     let env = WowLuaEnv::new().unwrap();
     load_test_addon(&env).unwrap();
-    fire_addon_loaded(&env);
+    common::fire_addon_loaded(&env, "TestAddon");
 
     let alpha: f32 = env.eval("return TestAlpha:GetAlpha()").unwrap();
     assert_eq!(alpha, 1.0, "Alpha should be 1.0 after test completes");
@@ -181,7 +159,7 @@ fn test_alpha() {
 fn test_strata_level() {
     let env = WowLuaEnv::new().unwrap();
     load_test_addon(&env).unwrap();
-    fire_addon_loaded(&env);
+    common::fire_addon_loaded(&env, "TestAddon");
 
     let strata: String = env.eval("return TestStrataLevel:GetFrameStrata()").unwrap();
     let level: i32 = env.eval("return TestStrataLevel:GetFrameLevel()").unwrap();
@@ -194,7 +172,7 @@ fn test_strata_level() {
 fn test_strata_inheritance() {
     let env = WowLuaEnv::new().unwrap();
     load_test_addon(&env).unwrap();
-    fire_addon_loaded(&env);
+    common::fire_addon_loaded(&env, "TestAddon");
 
     // Child should inherit HIGH strata from parent
     let child_strata: String = env.eval("return TestStrataChild:GetFrameStrata()").unwrap();
@@ -227,7 +205,7 @@ fn test_strata_inheritance() {
 fn test_texture_creation() {
     let env = WowLuaEnv::new().unwrap();
     load_test_addon(&env).unwrap();
-    fire_addon_loaded(&env);
+    common::fire_addon_loaded(&env, "TestAddon");
 
     let obj_type: String = env.eval("return TestTexture:GetObjectType()").unwrap();
     let has_texture: bool = env.eval("return TestTexture:GetTexture() ~= nil").unwrap();
@@ -244,7 +222,7 @@ fn test_texture_creation() {
 fn test_fontstring_creation() {
     let env = WowLuaEnv::new().unwrap();
     load_test_addon(&env).unwrap();
-    fire_addon_loaded(&env);
+    common::fire_addon_loaded(&env, "TestAddon");
 
     let obj_type: String = env.eval("return TestFontString:GetObjectType()").unwrap();
     let text: String = env.eval("return TestFontString:GetText()").unwrap();
@@ -259,7 +237,7 @@ fn test_fontstring_creation() {
 fn test_get_point() {
     let env = WowLuaEnv::new().unwrap();
     load_test_addon(&env).unwrap();
-    fire_addon_loaded(&env);
+    common::fire_addon_loaded(&env, "TestAddon");
 
     let point: String = env
         .eval("local p = TestGetPoint:GetPoint(1); return p")
@@ -274,7 +252,7 @@ fn test_get_point() {
 fn test_all_frames_created() {
     let env = WowLuaEnv::new().unwrap();
     load_test_addon(&env).unwrap();
-    fire_addon_loaded(&env);
+    common::fire_addon_loaded(&env, "TestAddon");
 
     // Count all test frames (original 11 + 6 new parent frames + textures/fontstrings)
     let count: i32 = env
