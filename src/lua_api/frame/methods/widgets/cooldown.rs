@@ -142,12 +142,12 @@ fn new_part_region(
     id
 }
 
-/// Create the region of an edge that draws. A Cooldown with only an edge texture, as
-/// `CooldownFrameTemplate` gives it, needs none.
-pub(crate) fn ensure_edge_region(sim: &mut crate::lua_api::SimState, cooldown: u64) {
+/// Create the region of an edge that draws. A Cooldown that never ran needs none.
+fn ensure_edge_region(sim: &mut crate::lua_api::SimState, cooldown: u64) {
     let needs_region = sim.widgets.get(cooldown).is_some_and(|frame| {
         frame.cooldown_draw_edge
-            && frame.cooldown_edge_texture.is_some()
+            && frame.cooldown_duration > 0.0
+            && frame.cooldown_edge.source.is_some()
             && frame.cooldown_edge_region_id.is_none()
     });
     if !needs_region {
@@ -682,24 +682,31 @@ pub(super) fn get_countdown_milliseconds_threshold(state: &mut LuaState) -> LuaR
     threshold.into_stack(state)
 }
 
-pub(super) fn set_swipe_texture(state: &mut LuaState) -> LuaResult<u32> {
+fn set_layer_file(
+    state: &mut LuaState,
+    layer: fn(&mut crate::widget::FrameCold) -> &mut crate::widget::CooldownLayer,
+) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let path = opt_string(state, 2);
+    let file = opt_string(state, 2);
+    let color = super::shared::rgba_from_stack(state, 3);
     let mut sim = borrow_state_mut(state)?;
     if let Some(f) = sim.widgets.get_mut_visual(id) {
-        f.cooldown_swipe_texture = path;
+        layer(f).set_file(file, color);
     }
+    ensure_edge_region(&mut sim, id);
     Ok(0)
 }
 
+pub(super) fn set_swipe_texture(state: &mut LuaState) -> LuaResult<u32> {
+    set_layer_file(state, |f| &mut f.cooldown_swipe)
+}
+
+pub(super) fn set_edge_texture(state: &mut LuaState) -> LuaResult<u32> {
+    set_layer_file(state, |f| &mut f.cooldown_edge)
+}
+
 pub(super) fn set_bling_texture(state: &mut LuaState) -> LuaResult<u32> {
-    let id = frame_id_from_stack(state, 1)?;
-    let path = opt_string(state, 2);
-    let mut sim = borrow_state_mut(state)?;
-    if let Some(f) = sim.widgets.get_mut_visual(id) {
-        f.cooldown_bling_texture = path;
-    }
-    Ok(0)
+    set_layer_file(state, |f| &mut f.cooldown_bling)
 }
 
 pub(super) fn set_countdown_font(state: &mut LuaState) -> LuaResult<u32> {
@@ -837,21 +844,6 @@ fn apply_zero_duration(state: &mut LuaState, id: u64, secret: bool) -> LuaResult
     Ok(())
 }
 
-pub(super) fn set_edge_texture(state: &mut LuaState) -> LuaResult<u32> {
-    let id = frame_id_from_stack(state, 1)?;
-    let path = opt_string(state, 2);
-    let tint = super::shared::rgba_from_stack(state, 3);
-    let mut sim = borrow_state_mut(state)?;
-    if let Some(f) = sim.widgets.get_mut_visual(id) {
-        f.cooldown_edge_texture = path;
-        if let Some(tint) = tint {
-            f.cooldown_edge_color = tint;
-        }
-    }
-    ensure_edge_region(&mut sim, id);
-    Ok(0)
-}
-
 pub(super) fn set_swipe_color(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let r = val_to_f64(stack_val(state, 2)) as f32;
@@ -860,17 +852,9 @@ pub(super) fn set_swipe_color(state: &mut LuaState) -> LuaResult<u32> {
     let a = val_to_f64(stack_val(state, 5)) as f32;
     let mut sim = borrow_state_mut(state)?;
     if let Some(f) = sim.widgets.get_mut_visual(id) {
-        store_swipe_color(f, crate::widget::Color::new(r, g, b, a));
+        f.cooldown_swipe.color = crate::widget::Color::new(r, g, b, a);
     }
     Ok(0)
-}
-
-pub(crate) fn store_swipe_color(cooldown: &mut crate::widget::Frame, color: crate::widget::Color) {
-    let crate::widget::Color { r, g, b, a } = color;
-    cooldown.attributes.insert(
-        "__swipe_color".to_string(),
-        crate::widget::AttributeValue::String(format!("{r},{g},{b},{a}")),
-    );
 }
 
 pub(super) fn set_edge_color(state: &mut LuaState) -> LuaResult<u32> {
@@ -881,7 +865,7 @@ pub(super) fn set_edge_color(state: &mut LuaState) -> LuaResult<u32> {
     let a = val_to_f64(stack_val(state, 5)) as f32;
     let mut sim = borrow_state_mut(state)?;
     if let Some(f) = sim.widgets.get_mut_visual(id) {
-        f.cooldown_edge_color = crate::widget::Color::new(r, g, b, a);
+        f.cooldown_edge.color = crate::widget::Color::new(r, g, b, a);
     }
     Ok(0)
 }

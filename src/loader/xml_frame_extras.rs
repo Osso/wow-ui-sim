@@ -176,7 +176,6 @@ pub(crate) fn apply_cooldown_xml(
     inherits: &str,
     id: u64,
 ) {
-    use crate::lua_api::frame::methods::widgets::cooldown::ensure_edge_region;
     use crate::widget::WidgetType;
     let mut state = env.state().borrow_mut();
     let widget_type = state.widgets.get(id).map(|widget| widget.widget_type);
@@ -189,7 +188,6 @@ pub(crate) fn apply_cooldown_xml(
     if let Some(widget) = state.widgets.get_mut_visual(id) {
         set_cooldown_xml_values(widget, &nearest_first);
     }
-    ensure_edge_region(&mut state, id);
 }
 
 fn set_cooldown_xml_values(
@@ -216,62 +214,32 @@ fn set_cooldown_xml_values(
     if let Some(degrees) = nearest_first.iter().find_map(|source| source.rotation) {
         widget.rotation = degrees.to_radians();
     }
-    set_cooldown_minimum_and_bling(widget, nearest_first);
-    set_cooldown_swipe_and_edge(widget, nearest_first);
-}
-
-fn set_cooldown_swipe_and_edge(
-    widget: &mut crate::widget::Frame,
-    nearest_first: &[&crate::xml::FrameXml],
-) {
-    let swipes = nearest_first.iter().filter_map(|f| f.swipe_texture());
-    let (file, color) = nearest_file_and_color(swipes);
-    if file.is_some() {
-        widget.cooldown_swipe_texture = file;
-    }
-    if let Some(color) = color {
-        crate::lua_api::frame::methods::widgets::cooldown::store_swipe_color(widget, color);
-    }
-    let edges = nearest_first.iter().filter_map(|f| f.edge_texture());
-    let (file, color) = nearest_file_and_color(edges);
-    if file.is_some() {
-        widget.cooldown_edge_texture = file;
-    }
-    if let Some(color) = color {
-        widget.cooldown_edge_color = color;
-    }
-}
-
-/// The file and the color of the nearest elements that give them. INFERRED: a file without
-/// `<Color>` is white, and a `<Color>` without a file keeps the file of the template.
-fn nearest_file_and_color<'a>(
-    mut nearest_first: impl Iterator<Item = &'a crate::xml::TextureXml> + Clone,
-) -> (Option<String>, Option<crate::widget::Color>) {
-    let file = nearest_first.clone().find_map(|t| t.file.clone());
-    let color = nearest_first
-        .find(|texture| texture.file.is_some() || texture.color.is_some())
-        .map(|texture| match &texture.color {
-            Some(color) => super::xml_color::widget_color(color, 0.0),
-            None => crate::widget::Color::new(1.0, 1.0, 1.0, 1.0),
-        });
-    (file, color)
-}
-
-fn set_cooldown_minimum_and_bling(
-    widget: &mut crate::widget::Frame,
-    nearest_first: &[&crate::xml::FrameXml],
-) {
     let minimum = nearest_first
         .iter()
         .find_map(|source| source.minimum_countdown_duration);
     if let Some(milliseconds) = minimum {
         widget.cooldown_min_countdown_duration_ms = milliseconds;
     }
-    let bling = nearest_first
-        .iter()
-        .find_map(|source| source.bling_texture()?.file.clone());
-    if let Some(file) = bling {
-        widget.cooldown_bling_texture = Some(file);
+    set_cooldown_layers(widget, nearest_first);
+}
+
+/// The layer elements apply one after the other, templates first.
+fn set_cooldown_layers(
+    cold: &mut crate::widget::FrameCold,
+    nearest_first: &[&crate::xml::FrameXml],
+) {
+    for source in nearest_first.iter().rev() {
+        for (layer, element) in [
+            (&mut cold.cooldown_swipe, source.swipe_texture()),
+            (&mut cold.cooldown_edge, source.edge_texture()),
+            (&mut cold.cooldown_bling, source.bling_texture()),
+        ] {
+            if let Some(element) = element {
+                let color = element.color.as_ref();
+                let color = color.map(|color| super::xml_color::widget_color(color, 0.0));
+                layer.apply_element(element.file.clone(), color);
+            }
+        }
     }
 }
 
