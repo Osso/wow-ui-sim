@@ -2,6 +2,7 @@
 //! Native evidence: clean room answer 451, parts 2 and 5.
 
 use super::conditions::{Character, pool_is_met};
+use super::gates::comes_before;
 use super::refund::is_supported;
 use super::{ConfigRanks, edge_requirements_met, is_node_visible};
 use crate::lua_api::SimState;
@@ -133,4 +134,19 @@ fn the_first_ranks_of_each_specialization_meet_their_requirements() {
             assert!(is_supported(&sim, node), "{} {id}", spec.id);
         }
     }
+}
+
+/// Clean room answer 502, G2.
+#[test]
+fn nodes_with_a_small_difference_in_height_are_in_one_row() {
+    let at = |id, pos_x, pos_y| TraitNodeInfo {
+        id,
+        pos_x,
+        pos_y,
+        ..start_node(0, 0)
+    };
+    assert!(comes_before(&at(2, 100, 80), &at(1, 0, 100)));
+    assert!(!comes_before(&at(2, 100, 81), &at(1, 0, 100)));
+    assert!(comes_before(&at(1, 0, 100), &at(2, 100, 81)));
+    assert!(comes_before(&at(1, 0, 100), &at(2, 0, 81)));
 }

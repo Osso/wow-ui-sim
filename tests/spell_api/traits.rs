@@ -183,7 +183,7 @@ fn test_traits_get_condition_info_exposes_condition_shape() {
             assert(tContains(node.groupIDs, 11486))
             local info = C_Traits.GetConditionInfo(configID, 43327)
             assert(type(info) == 'table' and info.condID == 43327)
-            assert(type(info.ranksGranted) == 'number')
+            assert(info.ranksGranted == nil or info.ranksGranted > 0)
             assert(type(info.isMet) == 'boolean' and type(info.isSufficient) == 'boolean')
             assert(type(info.type) == 'number')
         "#,
@@ -206,8 +206,8 @@ fn test_traits_get_condition_info_exposes_condition_shape() {
                     if info.condID ~= conditionID then
                         return "bad_id"
                     end
-                    if type(info.ranksGranted) ~= "number" then
-                        return "missing_ranks"
+                    if info.ranksGranted ~= nil and info.ranksGranted <= 0 then
+                        return "bad_ranks"
                     end
                     if type(info.isMet) ~= "boolean" or type(info.isSufficient) ~= "boolean" then
                         return "missing_state"

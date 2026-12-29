@@ -528,7 +528,7 @@ fn the_level_limits_the_ranks_of_a_tiered_node() {
             assert(bought == {ranks}, "level {level}: bought " .. bought)
             local limit = C_Traits.GetConditionInfo(config, 49366)
             assert(limit.isMet == ({level} >= 84), "level {level}: condition for level 84")
-            C_Traits.RefundRank(config, node)
+            C_Traits.RefundAllRanks(config, node)
             "#
         ))
         .unwrap();
@@ -601,6 +601,57 @@ fn a_tier_opens_with_the_points_spent_in_its_group() {
             check(81471, 20)
         until spent() >= 21 or not buy()
         assert(spent() >= 21, "points at the end: " .. spent())
+        "#,
+    )
+    .unwrap();
+}
+
+/// Clean room answer 502: the four tiers of tree 790 with the first visible node of each group,
+/// for Holy, Protection and Retribution. A gate stays in the list after it is met.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_tree_lists_its_gates_and_the_points_that_are_missing() {
+    let env = env();
+    env.exec(
+        r#"
+        local function gates(config)
+            local list = {}
+            for _, gate in ipairs(C_Traits.GetTreeInfo(config, 790).gates) do
+                table.insert(list, gate.topLeftNodeID .. ":" .. gate.conditionID)
+            end
+            return table.concat(list, " ")
+        end
+        for spec, want in pairs({
+            [65] = "81630:20155 81571:20152 103852:20153 81554:48134",
+            [66] = "81630:20155 81486:20152 103850:20153 81493:48134",
+            [70] = "81630:20155 81542:20152 93008:20153 93164:48134",
+        }) do
+            local got = gates(100000 + spec)
+            assert(got == want, spec .. ": " .. got)
+        end
+
+        local config = C_ClassTalents.GetActiveConfigID()
+        local before = gates(config)
+        local function missing(condition)
+            return C_Traits.GetConditionInfo(config, condition).spentAmountRequired
+        end
+        local function buy()
+            for _, node in ipairs(C_Traits.GetTreeNodes(790)) do
+                local cost = C_Traits.GetNodeCost(config, node)[1]
+                if cost and cost.ID == 2800 and C_Traits.PurchaseRank(config, node) then return true end
+            end
+        end
+        local start = missing(48134)
+        for bought = 1, 10 do
+            assert(buy(), "purchase " .. bought)
+            assert(missing(48134) == start - bought, "tier of 20 after " .. bought)
+            local small = math.max(start - 12 - bought, 0)
+            assert(missing(20152) == small, "tier of 8 after " .. bought)
+            assert(C_Traits.GetConditionInfo(config, 20152).isMet == (small == 0))
+        end
+        assert(gates(config) == before, "a met gate stays")
+        assert(C_Traits.GetConditionInfo(config, 49376).spentAmountRequired == nil)
+        assert(C_Traits.GetConditionInfo(config, 20152).ranksGranted == nil)
         "#,
     )
     .unwrap();

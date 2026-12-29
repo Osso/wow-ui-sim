@@ -2,6 +2,7 @@
 use super::spec_set_contains_spec;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::SimState;
+use crate::lua_api::globals::hero_talents::node_price;
 use crate::traits::{TRAIT_COND_DB, TRAIT_NODE_DB, TraitCondInfo, TraitNodeInfo};
 use std::collections::HashMap;
 
@@ -91,7 +92,7 @@ impl Character<'_> {
     /// A row without a scope has no such test. The amount 0 means that nothing may be spent there
     /// (clean room answer 468, part 2).
     fn has_spent(self, cond: &TraitCondInfo) -> bool {
-        if [cond.currency_id, cond.group_id, cond.node_id, cond.entry_id] == [0; 4] {
+        if !has_scope(cond) {
             return true;
         }
         let spent = self.spent_in_scope(cond);
@@ -101,8 +102,19 @@ impl Character<'_> {
         }
     }
 
-    /// The purchased ranks in the scope. INFERRED: a row with a currency and a group counts the
-    /// points of this currency in this group.
+    /// The amount that is still to be spent (clean room answer 502, G4).
+    pub(super) fn missing_spent(self, cond: &TraitCondInfo) -> Option<u32> {
+        if cond.spent_amount == 0 || cond.flags & ALWAYS_MET != 0 {
+            None
+        } else if has_scope(cond) {
+            Some(cond.spent_amount.saturating_sub(self.spent_in_scope(cond)))
+        } else {
+            Some(0)
+        }
+    }
+
+    /// A row with a currency counts the price of the purchased ranks (clean room answer 502, G5),
+    /// another row counts the ranks.
     fn spent_in_scope(self, cond: &TraitCondInfo) -> u32 {
         let currencies = &self.sim.talents.node_currency_map;
         let is_in_scope = |node: &TraitNodeInfo| {
@@ -115,9 +127,16 @@ impl Character<'_> {
         let ranks = self.ranks.iter();
         ranks
             .filter(|(id, _)| TRAIT_NODE_DB.get(id).is_some_and(is_in_scope))
-            .map(|(_, &rank)| rank)
+            .map(|(&id, &rank)| match cond.currency_id {
+                0 => rank,
+                _ => rank * node_price(id),
+            })
             .sum()
     }
+}
+
+fn has_scope(cond: &TraitCondInfo) -> bool {
+    [cond.currency_id, cond.group_id, cond.node_id, cond.entry_id] != [0; 4]
 }
 
 fn is_always_met(cond: &TraitCondInfo) -> bool {

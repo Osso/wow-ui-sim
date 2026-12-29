@@ -25,6 +25,7 @@ use std::sync::LazyLock;
 mod c_traits;
 mod class_talents;
 mod conditions;
+mod gates;
 pub(crate) mod purchase;
 mod ranks;
 mod refund;

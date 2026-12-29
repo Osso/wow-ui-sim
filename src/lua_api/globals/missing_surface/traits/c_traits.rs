@@ -1,4 +1,5 @@
 use super::conditions::{ALWAYS_MET, IS_GATE, SUFFICIENT};
+use super::gates::{Gate, gates_of_tree};
 use super::*;
 use crate::c_api::talent_spell::definition_of_entry;
 use crate::lua_api::state::SimState;
@@ -227,9 +228,16 @@ fn c_traits_get_condition_info(state: &mut LuaState) -> LuaResult<u32> {
 
     let info = create_table_with_capacity(state, CONDITION_INFO_HASH_FIELDS);
     push_condition_base_fields(state, info, cond_id, cond);
-    let is_met = trait_condition_is_met(state, config_id, cond);
+    let (is_met, missing_spent) = {
+        let sim = borrow_state(state)?;
+        let character = ConfigRanks::of_config(&sim, config_id).character;
+        let is_met = cond.flags & ALWAYS_MET != 0 || character.meets(cond);
+        (is_met, character.missing_spent(cond))
+    };
     push_condition_state_fields(state, info, cond, is_met);
     push_condition_optional_fields(state, info, cond);
+    let missing_spent = missing_spent.map_or(Val::Nil, |amount| Val::Num(amount as f64));
+    table_set(state, info, "spentAmountRequired", missing_spent);
     state.push(info);
     Ok(1)
 }
@@ -241,23 +249,7 @@ fn push_condition_base_fields(
     cond: &crate::traits::TraitCondInfo,
 ) {
     table_set(state, info, "condID", Val::Num(cond_id as f64));
-    table_set(
-        state,
-        info,
-        "ranksGranted",
-        Val::Num(cond.granted_ranks as f64),
-    );
-}
-
-fn trait_condition_is_met(
-    state: &LuaState,
-    config_id: i32,
-    cond: &crate::traits::TraitCondInfo,
-) -> bool {
-    borrow_state(state).is_ok_and(|sim| {
-        let ranks = ConfigRanks::of_config(&sim, config_id);
-        ranks.character.meets(cond)
-    })
+    set_optional_trait_u32(state, info, "ranksGranted", cond.granted_ranks);
 }
 
 fn push_condition_state_fields(
@@ -287,7 +279,6 @@ fn push_condition_optional_fields(
     set_optional_trait_u32(state, info, "specSetID", cond.spec_set_id);
     set_optional_trait_u32(state, info, "playerLevel", cond.required_level);
     set_optional_trait_u32(state, info, "traitCurrencyID", cond.currency_id);
-    set_optional_trait_u32(state, info, "spentAmountRequired", cond.spent_amount);
     push_condition_empty_metadata_fields(state, info);
 }
 
@@ -469,13 +460,13 @@ fn tree_info_tree_id(state: &mut LuaState) -> LuaResult<u32> {
 
 /// The keys that the client sets. The zoom limits and the button size are defaults of the stock
 /// wrapper in `Blizzard_SharedTalentUtil.lua`. `uiTextureKit` and `titleText` are not in our data.
-fn push_tree_info_table(state: &mut LuaState, tree: &crate::traits::TraitTreeInfo) {
+fn push_tree_info_table(state: &mut LuaState, tree: &crate::traits::TraitTreeInfo, gates: &[Gate]) {
     use crate::client_profile::{ACTIVE, ClientProfile};
     const CANNOT_REFUND: u32 = 1;
     const HIDE_SINGLE_RANK_NUMBERS: u32 = 2;
     let info = create_table(state);
     table_set(state, info, "ID", Val::Num(tree.id as f64));
-    let gates = create_table(state);
+    let gates = push_gates(state, gates);
     table_set(state, info, "gates", gates);
     let hides_numbers = tree.flags & HIDE_SINGLE_RANK_NUMBERS != 0;
     table_set(
@@ -493,12 +484,26 @@ fn push_tree_info_table(state: &mut LuaState, tree: &crate::traits::TraitTreeInf
     state.push(info);
 }
 
+fn push_gates(state: &mut LuaState, gates: &[Gate]) -> Val {
+    let list = create_table(state);
+    for (index, gate) in gates.iter().enumerate() {
+        let info = create_table(state);
+        let top_left = Val::Num(gate.top_left.id as f64);
+        table_set(state, info, "topLeftNodeID", top_left);
+        table_set(state, info, "conditionID", Val::Num(gate.condition as f64));
+        set_table_array(state, list, index as i64 + 1, info);
+    }
+    list
+}
+
 fn c_traits_get_tree_info(state: &mut LuaState) -> LuaResult<u32> {
     let tree_id = tree_info_tree_id(state)?;
     let Some(tree) = TRAIT_TREE_DB.get(&tree_id) else {
         return Ok(0);
     };
-    push_tree_info_table(state, tree);
+    let config_id = i32::from_stack(state, 1)?;
+    let gates = gates_of_tree(&*borrow_state(state)?, config_id, tree);
+    push_tree_info_table(state, tree, &gates);
     Ok(1)
 }
 
