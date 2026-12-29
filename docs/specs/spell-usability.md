@@ -29,7 +29,7 @@ Evidence: clean room answer 186.
 
 ## Seeded class spells and action bar
 
-A spell that the user places on the bar without knowing it is unusable (INFERRED).
+A spell that the user places on the bar without knowing it is unusable (INFERRED). The spell of a collected mount is usable on every client, also where a mount is not a known spell (INFERRED).
 
 - [ ] The player has three lists (clean room answers 287, 300, 303: VERIFIED on Retail and Mists, INFERRED on PTR and Forever). The known set is stored state: the spells of the class and specialization, committed talents, learned spells, collected mounts, professions and imported bar spells. `C_SpellBook.IsSpellKnown`, spell slots and usability read it. Tests: `tests/known_and_book_spells.rs`.
 - [ ] The name list is each known spell; Retail, PTR, Mists and Forever leave out recipes. `CastSpellByName`, macros and the name queries read it, on every client.

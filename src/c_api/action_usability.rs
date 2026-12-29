@@ -1,6 +1,7 @@
 //! Usability of the spell, spellbook and action queries.
 //! See `docs/specs/spell-usability.md`.
 
+use crate::c_api::action_macros::is_collected_mount_spell;
 use crate::c_api::action_slot::{self, ACTION_SLOT_COUNT, read_action_slot};
 use crate::c_api::helpers::set_table_array;
 use crate::c_api::spell_affordability::lacks_power;
@@ -82,7 +83,7 @@ fn knows(sim: &SimState, spell_id: u32) -> bool {
             .iter()
             .any(|spell| spell.spell_id == spell_id)
     };
-    player_knows_spell(sim, spell_id) || pet_knows()
+    player_knows_spell(sim, spell_id) || is_collected_mount_spell(sim, spell_id) || pet_knows()
 }
 
 /// The spell that replaces `spell_id` now, else `spell_id`.
