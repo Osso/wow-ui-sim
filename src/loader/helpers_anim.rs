@@ -6,6 +6,22 @@ use super::helpers::{
 use super::xml_color::lua_channels;
 use crate::lua_api::animation::AnimationType;
 
+/// Code that creates the animation groups of an object. A virtual group becomes a template.
+pub(super) fn animation_groups_code<'a>(
+    groups: impl IntoIterator<Item = &'a crate::xml::AnimationGroupXml>,
+    object: &str,
+) -> String {
+    let mut code = String::new();
+    for group in groups {
+        if group.is_virtual != Some(true) {
+            code.push_str(&generate_animation_group_code(group, object));
+        } else if let Some(name) = &group.name {
+            crate::xml::register_anim_group_template(name, group.clone());
+        }
+    }
+    code
+}
+
 /// Generate Lua code for creating an animation group and its child animations from XML.
 pub fn generate_animation_group_code(
     anim_group: &crate::xml::AnimationGroupXml,

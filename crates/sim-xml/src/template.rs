@@ -636,18 +636,6 @@ pub fn get_font_string_template(name: &str) -> Option<FontStringXml> {
     with_font_string_template_registry(|registry| lookup_ascii_template(registry, name).cloned())
 }
 
-/// Collect the mixins of the named FontString templates.
-pub fn collect_font_string_mixins_for_names<'a>(
-    names: impl IntoIterator<Item = &'a str>,
-    own_mixin: Option<&str>,
-) -> Vec<String> {
-    with_font_string_template_registry(|registry| {
-        collect_inherited_mixins(names, own_mixin, |name| {
-            lookup_ascii_template(registry, name).and_then(|p| p.mixin.clone())
-        })
-    })
-}
-
 /// Register a virtual texture template.
 pub fn register_texture_template(name: &str, texture: TextureXml) {
     with_texture_template_registry_mut(|registry| {
@@ -757,33 +745,20 @@ pub fn resolve_font_string_inheritance(
     font_string: &FontStringXml,
     is_font: &mut dyn FnMut(&str) -> bool,
 ) -> ResolvedFontString {
-    let mut bases = FontStringBases {
-        is_font,
-        visited: HashSet::new(),
-        templates: Vec::new(),
-        missing: Vec::new(),
-        ignored_fonts: Vec::new(),
-    };
+    let mut bases = FontStringBases::new(is_font);
     bases.add_bases_of(font_string);
-    let templates = bases.templates;
-    let mut template_mixins = Vec::new();
-    let mut seen_mixins = HashSet::new();
-    for node in &templates {
-        append_unique_mixins(
-            &mut template_mixins,
-            &mut seen_mixins,
-            node.mixin.as_deref(),
-        );
-    }
-    let nodes = || templates.iter().chain([font_string]);
-    ResolvedFontString {
-        element: merge_font_string_content(font_string, &templates),
-        template_mixins,
-        parent_links: nodes().map(FontStringXml::parent_link).collect(),
-        scripts: nodes().filter_map(|node| node.scripts.clone()).collect(),
-        missing_templates: bases.missing,
-        ignored_fonts: bases.ignored_fonts,
-    }
+    bases.resolve(font_string)
+}
+
+/// The content of one template and its own templates. The name is literal, not a list.
+pub fn resolve_font_string_template(
+    name: &str,
+    is_font: &mut dyn FnMut(&str) -> bool,
+) -> ResolvedFontString {
+    let mut bases = FontStringBases::new(is_font);
+    bases.visited.insert(name.to_ascii_lowercase());
+    bases.add_template(name);
+    bases.resolve(&FontStringXml::default())
 }
 
 struct FontStringBases<'a> {
@@ -794,7 +769,40 @@ struct FontStringBases<'a> {
     ignored_fonts: Vec<String>,
 }
 
-impl FontStringBases<'_> {
+impl<'a> FontStringBases<'a> {
+    fn new(is_font: &'a mut dyn FnMut(&str) -> bool) -> Self {
+        Self {
+            is_font,
+            visited: HashSet::new(),
+            templates: Vec::new(),
+            missing: Vec::new(),
+            ignored_fonts: Vec::new(),
+        }
+    }
+
+    /// `font_string` with the content of the collected templates.
+    fn resolve(self, font_string: &FontStringXml) -> ResolvedFontString {
+        let templates = self.templates;
+        let mut template_mixins = Vec::new();
+        let mut seen_mixins = HashSet::new();
+        for node in &templates {
+            append_unique_mixins(
+                &mut template_mixins,
+                &mut seen_mixins,
+                node.mixin.as_deref(),
+            );
+        }
+        let nodes = || templates.iter().chain([font_string]);
+        ResolvedFontString {
+            element: merge_font_string_content(font_string, &templates),
+            template_mixins,
+            parent_links: nodes().map(FontStringXml::parent_link).collect(),
+            scripts: nodes().filter_map(|node| node.scripts.clone()).collect(),
+            missing_templates: self.missing,
+            ignored_fonts: self.ignored_fonts,
+        }
+    }
+
     fn add_bases_of(&mut self, node: &FontStringXml) {
         let mut has_font = false;
         for name in xml_template_names(node.inherits.as_deref()) {
@@ -1049,9 +1057,6 @@ fn add_anim_group_templates(
     }
 }
 
-/// Append unique mixin names from a comma-separated string.
-/// Resolve mixins from an inherits chain + own mixin attribute.
-/// `lookup_parent_mixin` maps a parent template name to its mixin string (owned).
 /// Parse an XML inheritance list, not a Lua factory's literal name.
 pub fn xml_template_names(inherits: Option<&str>) -> impl Iterator<Item = &str> + Clone {
     inherits
@@ -1060,22 +1065,7 @@ pub fn xml_template_names(inherits: Option<&str>) -> impl Iterator<Item = &str> 
         .filter(|name| !name.is_empty())
 }
 
-fn collect_inherited_mixins<'a>(
-    names: impl IntoIterator<Item = &'a str>,
-    own_mixin: Option<&str>,
-    lookup_parent_mixin: impl Fn(&str) -> Option<String>,
-) -> Vec<String> {
-    let mut mixins = Vec::new();
-    let mut seen_mixins = HashSet::new();
-    for parent_name in names {
-        if let Some(parent_mixin) = lookup_parent_mixin(parent_name) {
-            append_unique_mixins(&mut mixins, &mut seen_mixins, Some(&parent_mixin));
-        }
-    }
-    append_unique_mixins(&mut mixins, &mut seen_mixins, own_mixin);
-    mixins
-}
-
+/// Append unique mixin names from a comma-separated string.
 pub(super) fn append_unique_mixins(
     mixins: &mut Vec<String>,
     seen_mixins: &mut HashSet<String>,

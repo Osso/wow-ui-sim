@@ -5,7 +5,7 @@ use super::helpers::{
     emit_region_parent_refs, escape_lua_string, generate_scripts_code_for_target, get_size_values,
     region_mixin_code, resolve_lua_escapes, resolve_region_name,
 };
-use super::helpers_anim::generate_animation_group_code;
+use super::helpers_anim::animation_groups_code;
 use super::xml_color::{lua_channels, lua_color_name};
 use super::xml_file::shadow_override_lines;
 use super::xml_lua_args::XmlLuaArgs;
@@ -207,15 +207,17 @@ fn generate_fontstring_mixin_code(fontstring: &ResolvedFontString) -> String {
     code
 }
 
-/// Generate Lua code for fontstring text, anchors, alpha, and visibility.
-fn build_fontstring_extra_code(
+/// The content of a font string after its creation, in the order of the client (clean-room answer
+/// 477). The chunk must hold the region in `fs` and its parent in `parent`.
+pub(super) fn fontstring_body_code(
     resolved: &ResolvedFontString,
     parent_name: &str,
     resolved_text: &Option<String>,
     args: &mut XmlLuaArgs,
 ) -> String {
     let fontstring = &resolved.element;
-    let mut code = String::new();
+    let mut code = generate_fontstring_mixin_code(resolved);
+    append_fontstring_key_values_code(&mut code, fontstring);
     append_fontstring_font_code(&mut code, fontstring);
     // Before the text: the first measurement uses the indent.
     generate_fontstring_line_style(&mut code, fontstring);
@@ -224,9 +226,10 @@ fn build_fontstring_extra_code(
     code.push_str(&generate_fontstring_visual_code(fontstring, args));
     code.push_str(&emit_region_parent_refs("fs", &resolved.parent_links));
     append_fontstring_anchor_code(&mut code, fontstring, parent_name, args);
-    append_fontstring_key_values_code(&mut code, fontstring);
-    append_fontstring_scripts_code(&mut code, &resolved.scripts);
     append_fontstring_alpha_visibility_code(&mut code, fontstring);
+    let animations = fontstring.animations.iter().flat_map(|own| &own.animations);
+    code.push_str(&animation_groups_code(animations, "fs"));
+    append_fontstring_scripts_code(&mut code, &resolved.scripts);
     code
 }
 
@@ -350,30 +353,13 @@ pub(super) fn build_fontstring_lua(
         fs_name,
         args,
     );
-    code.push_str(&generate_fontstring_mixin_code(fontstring));
-    code.push_str(&build_fontstring_extra_code(
+    code.push_str(&fontstring_body_code(
         fontstring,
         subst_parent_name,
         resolved_text,
         args,
     ));
-    append_fontstring_animations_code(&mut code, &fontstring.element);
     code
-}
-
-fn append_fontstring_animations_code(code: &mut String, fontstring: &FontStringXml) {
-    let Some(animations) = &fontstring.animations else {
-        return;
-    };
-    for group in &animations.animations {
-        match (group.is_virtual, &group.name) {
-            (Some(true), Some(name)) => {
-                crate::xml::register_anim_group_template(name, group.clone());
-            }
-            (Some(true), None) => {}
-            _ => code.push_str(&generate_animation_group_code(group, "fs")),
-        }
-    }
 }
 
 /// Create a fontstring from XML definition.

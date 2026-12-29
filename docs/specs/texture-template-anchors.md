@@ -12,6 +12,8 @@ XML regions keep the points of their templates and add their own. The resolver l
 - [ ] `inherits` of a texture is one name. It is not split at commas: a value with a comma finds no template and gives `Couldn't find inherited node` (**VERIFIED** on Retail, Forever and Mists, clean-room 477 Q2).
 - [ ] `inherits` of a font string is a comma list. Each name is first a Font object, then a template; only the first Font object of a list counts, and a later one gives a warning (**VERIFIED** on Retail, Forever and Mists, clean-room 477 Q2; "of a list" is **INFERRED**, and the text of the warning is **UNKNOWN**).
 - [ ] A font string applies all its template nodes first, at every level: mixins, text, size, points, hidden, alpha, key values, scripts, animation groups, `parentKey` and `parentArray`. The `OnLoad` of a template runs on all clients (**VERIFIED** on Retail, Forever and Mists, clean-room 477 Q2 and Q3; hidden and alpha **INFERRED**; Era, Anniversary and Wrath are an **ASSUMPTION**).
+- [ ] `CreateTexture`, `CreateMaskTexture`, `CreateLine` and `CreateFontString` load the content of every template level inside the call, in the order of the XML load; `OnLoad` runs before the call returns. The template argument is one literal name (**VERIFIED** on Retail, Forever and Mists for `CreateTexture` and `CreateFontString`, **INFERRED** for the others, clean-room 477 Q3). The content runs under the source of the addon that declares the template (**INFERRED** from frame templates).
+- [ ] The mixins of all levels come first, then their key values, then the attributes and points, then the animation groups, then the scripts and `OnLoad` (mixins and key values first: **VERIFIED** on Retail, **INFERRED** on Forever and Mists, clean-room 477; animation groups before scripts **INFERRED**).
 - [ ] A name that no template has gives `Couldn't find inherited node` at every template level, for layer textures and font strings on Retail and Forever.
 - [ ] A layer FontString without a point has one point on its parent, by its final `justifyH`, also from a template or a Font object (**VERIFIED**, clean-room 227).
 - [ ] A layer Texture or MaskTexture without a point after its XML load has `TOPLEFT` and `BOTTOMRIGHT` on its parent, also with `useAtlasSize`, `<Size>`, hidden or a parentKey (**VERIFIED**, clean-room 227).
@@ -30,8 +32,8 @@ XML regions keep the points of their templates and add their own. The resolver l
 - `crates/sim-xml/src/template.rs`: merges the nodes of a texture and of a font string.
 - `src/loader/xml_texture.rs`: default points of layer textures and masks.
 - `src/loader/button.rs`: atlas size of button slot textures.
-- `src/lua_api/frame/methods/button_anchor_hierarchy/hierarchy.rs`: default points after a runtime template load.
-- `src/lua_api/frame/methods/button_anchor_hierarchy/font_strings.rs`: default point of a runtime font string template.
+- `src/loader/region_template.rs`: the template load of the region factories.
+- `src/lua_api/frame/methods/button_anchor_hierarchy/{hierarchy,font_strings}.rs`: the region factories.
 
 ## Tests asserting this spec
 
@@ -42,8 +44,7 @@ XML regions keep the points of their templates and add their own. The resolver l
 
 ## Known gaps (current cycle)
 
-- [ ] `CreateTexture` with a texture template does not apply the template anchors or `setAllPoints` with a `relativeTo`.
-- [ ] `CreateFontString` with a font string template does not apply the template anchors or `setAllPoints`.
+- [ ] `OnShow` of a region does not run at its load (native: after `OnLoad` if visible, clean-room 477 Q3).
 - [ ] A region with an edge, the center and a set size keeps its set size. Native takes the size from the two points (**INFERRED**, clean-room 229).
 - [ ] Complete merged-tree preservation proof. PTR and Retail original spellbook tests and the synthetic anchor regression pass. The synthetic case also passes on Forever; its Retail-geometry spellbook fixtures still fail and do not establish a resolver regression.
 

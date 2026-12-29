@@ -1982,6 +1982,108 @@ fn font_string_applies_all_template_levels() {
     );
 }
 
+/// Clean-room answer 477, Q3: a factory loads the content of every template level inside the call,
+/// as the XML does.
+#[test]
+fn texture_factories_apply_all_template_levels() {
+    let t = load_test_xml("texture-factory-template-chain", TEXTURE_CHAIN_XML);
+    t.assert_lua_str(
+        r#"
+        local results = {}
+        for _, method in ipairs({ "CreateTexture", "CreateMaskTexture", "CreateLine" }) do
+            local host = CreateFrame("Frame", nil, UIParent)
+            local region = host[method](host, nil, "ARTWORK", "TextureChainMiddle")
+            table.insert(results, table.concat({
+                region:GetScale(), region.Answer(), region.fromBase, region.loaded,
+                type(region.Pulse), tostring(host.Glow == region),
+            }, " "))
+            if method ~= "CreateLine" then
+                local point, target, _, x = region:GetPoint(1)
+                table.insert(results, table.concat({
+                    region:GetNumPoints(), point, tostring(target == host), x,
+                    region:GetWidth(), region:GetHeight(),
+                }, " "))
+            end
+        end
+        return table.concat(results, "|")
+        "#,
+        "0.5 mixed kept loaded table true|1 LEFT true 4 40 20\
+         |0.5 mixed kept loaded table true|1 LEFT true 4 40 20\
+         |0.5 mixed kept loaded table true",
+    );
+}
+
+/// Clean-room answer 477, Q3: `OnLoad` runs inside `CreateFontString`. A list is no template name.
+#[test]
+fn create_font_string_applies_all_template_levels() {
+    let t = load_test_xml("font-string-factory-template-chain", FONT_STRING_CHAIN_XML);
+    t.assert_lua_str(
+        r#"
+        FontChainLoads = {}
+        local host = CreateFrame("Frame", nil, UIParent)
+        local text = host:CreateFontString(nil, "ARTWORK", "FontChainMiddle")
+        local loads = table.concat(FontChainLoads, ",")
+        local listed = pcall(host.CreateFontString, host, nil, "ARTWORK",
+            "FontChainMiddle, FontChainBase")
+        host:CreateFontString(nil, "ARTWORK", "FontChainFirst")
+        return table.concat({
+            text:GetText(), tostring(text:IsShown()), text:GetAlpha(), text:GetWidth(),
+            text:GetHeight(), text:GetPoint(1), tostring(text.FromBase ~= nil),
+            tostring(host.Base == text), #host.Bases, loads, tostring(listed), #FontChainLoads,
+        }, " ")
+        "#,
+        "base text false 0.5 80 12 RIGHT true true 1 base,bm false 2",
+    );
+}
+
+/// Clean-room answer 477, Q3: the key values of all levels come directly after the mixins, before
+/// the attributes. The mixin replaces a setter to see them.
+#[test]
+fn region_key_values_come_before_the_attributes() {
+    let t = load_test_xml(
+        "region-key-value-order",
+        r##"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Script>
+                KeyOrderMixin = {}
+                function KeyOrderMixin:SetAlpha()
+                    self.seen = tostring(self.base) .. tostring(self.own)
+                end
+            </Script>
+            <Texture name="KeyOrderTextureBase" virtual="true">
+                <KeyValues><KeyValue key="base" value="b"/></KeyValues>
+            </Texture>
+            <Texture name="KeyOrderTexture" virtual="true" inherits="KeyOrderTextureBase"
+                mixin="KeyOrderMixin" alpha="0.5">
+                <KeyValues><KeyValue key="own" value="o"/></KeyValues>
+            </Texture>
+            <FontString name="KeyOrderTextBase" virtual="true">
+                <KeyValues><KeyValue key="base" value="b"/></KeyValues>
+            </FontString>
+            <FontString name="KeyOrderText" virtual="true" inherits="KeyOrderTextBase"
+                mixin="KeyOrderMixin" alpha="0.5">
+                <KeyValues><KeyValue key="own" value="o"/></KeyValues>
+            </FontString>
+            <Frame name="KeyOrderHost" parent="UIParent">
+                <Layers><Layer level="ARTWORK">
+                    <Texture parentKey="Texture" inherits="KeyOrderTexture"/>
+                    <FontString parentKey="Text" inherits="KeyOrderText"/>
+                </Layer></Layers>
+            </Frame>
+        </Ui>
+        "##,
+    );
+    t.assert_lua_str(
+        r#"
+        local host = KeyOrderHost
+        local texture = host:CreateTexture(nil, "ARTWORK", "KeyOrderTexture")
+        local text = host:CreateFontString(nil, "ARTWORK", "KeyOrderText")
+        return table.concat({ host.Texture.seen, host.Text.seen, texture.seen, text.seen }, " ")
+        "#,
+        "bo bo bo bo",
+    );
+}
+
 #[test]
 fn texture_keeps_its_own_gradient_with_a_template() {
     let _t = load_test_xml("texture-template-gradient", TEXTURE_CHAIN_XML);

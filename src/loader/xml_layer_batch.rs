@@ -1,8 +1,8 @@
 //! Batched creation of layered regions.
 //!
 //! Instead of one `env.exec()` per texture/fontstring, collects all Lua code
-//! into a single chunk with `do...end` scoping, executes once, then applies
-//! post-exec side effects (texture animations).
+//! into a single chunk with `do...end` scoping, executes once, then gives
+//! the regions their parent keys and arrays.
 
 use crate::lua_api::LoaderEnv;
 use crate::xml;
@@ -10,9 +10,10 @@ use crate::xml;
 use super::LoadTiming;
 use super::error::LoadError;
 use super::helpers::resolve_region_name;
+use super::xml_file::{register_virtual_font_string, register_virtual_texture};
 use super::xml_fontstring::{build_fontstring_lua, resolve_fontstring, resolve_fontstring_text};
 use super::xml_lua_args::XmlLuaArgs;
-use super::xml_texture::{apply_texture_animations_xml, build_texture_lua};
+use super::xml_texture::build_texture_lua;
 use super::xml_vector_graphics::{build_vector_graphics_lua, parent_link};
 
 pub(super) struct LayerLoadContext<'a, 'env> {
@@ -29,36 +30,17 @@ struct CollectedTexture<'a> {
     sub_level: i32,
 }
 
-struct LayerChild {
-    parent_links: Vec<xml::ParentLink>,
-    animations: Option<xml::AnimationsXml>,
-}
-
 #[derive(Default)]
 struct LayerBatch {
     code: String,
     args: XmlLuaArgs,
-    children: Vec<LayerChild>,
-}
-
-impl LayerChild {
-    fn texture(resolved: xml::TextureXml) -> Self {
-        Self {
-            parent_links: resolved.parent_links,
-            animations: resolved.animations,
-        }
-    }
-    fn fontstring(resolved: xml::ResolvedFontString) -> Self {
-        Self {
-            parent_links: resolved.parent_links,
-            animations: None,
-        }
-    }
+    /// The parent links of each region.
+    children: Vec<Vec<xml::ParentLink>>,
 }
 
 impl LayerBatch {
-    fn add(&mut self, code: &str, variable: &str, child: LayerChild) {
-        self.children.push(child);
+    fn add(&mut self, code: &str, variable: &str, links: Vec<xml::ParentLink>) {
+        self.children.push(links);
         let index = self.children.len();
         self.code.push_str(&format!(
             "do {code}\n __regions[{index}] = {variable} end\n"
@@ -116,9 +98,7 @@ fn append_single_texture(
     context: &LayerLoadContext<'_, '_>,
     batch: &mut LayerBatch,
 ) {
-    if let (Some(name), Some(true)) = (&ct.texture.name, ct.texture.is_virtual) {
-        xml::register_texture_template(name, ct.texture.clone());
-    }
+    register_virtual_texture(context.env, ct.texture);
     if !ct.is_mask && !ct.is_line {
         warn_missing_texture_template(context.env, ct.texture);
     }
@@ -135,10 +115,10 @@ fn append_single_texture(
         ct.sub_level,
         &mut batch.args,
     );
-    batch.add(&code, "tex", LayerChild::texture(resolved));
+    batch.add(&code, "tex", resolved.parent_links);
 }
 
-fn warn_missing_texture_template(env: &LoaderEnv<'_>, texture: &xml::TextureXml) {
+pub(super) fn warn_missing_texture_template(env: &LoaderEnv<'_>, texture: &xml::TextureXml) {
     if !xml::status_cursor_enabled() {
         return;
     }
@@ -147,7 +127,7 @@ fn warn_missing_texture_template(env: &LoaderEnv<'_>, texture: &xml::TextureXml)
     }
 }
 
-fn warn_font_string_templates(env: &LoaderEnv<'_>, resolved: &xml::ResolvedFontString) {
+pub(super) fn warn_font_string_templates(env: &LoaderEnv<'_>, resolved: &xml::ResolvedFontString) {
     if xml::status_cursor_enabled() {
         let prefix = resolved.element.inherited_node_prefix.as_deref();
         for name in &resolved.missing_templates {
@@ -223,11 +203,7 @@ fn append_vector_graphics(
         inherits,
         &mut batch.args,
     );
-    let child = LayerChild {
-        parent_links: vec![parent_link(graphics)],
-        animations: None,
-    };
-    batch.add(&code, "vg", child);
+    batch.add(&code, "vg", vec![parent_link(graphics)]);
 }
 
 fn resolve_vector_template<'a>(
@@ -251,9 +227,7 @@ fn append_single_fontstring(
     level: &str,
     batch: &mut LayerBatch,
 ) {
-    if let (Some(name), Some(true)) = (fs.name.as_ref(), fs.is_virtual) {
-        xml::register_font_string_template(name, fs.clone());
-    }
+    register_virtual_font_string(context.env, fs);
     let name = resolve_region_name(fs.name.as_deref(), context.name_parent, "__fs_");
     let resolved = resolve_fontstring(context.env, fs);
     warn_font_string_templates(context.env, &resolved);
@@ -267,16 +241,16 @@ fn append_single_fontstring(
         &text,
         &mut batch.args,
     );
-    batch.add(&code, "fs", LayerChild::fontstring(resolved));
+    batch.add(&code, "fs", resolved.parent_links);
 }
 
 fn attach_region(
     state: &mut rilua::vm::state::LuaState,
     parent_id: u64,
     child_id: u64,
-    child: &LayerChild,
+    links: &[xml::ParentLink],
 ) -> Result<(), LoadError> {
-    for link in &child.parent_links {
+    for link in links {
         if let Some(key) = link.key.as_deref() {
             attach_parent_key(state, parent_id, key, child_id)?;
         }
@@ -416,14 +390,6 @@ fn next_table_array_index(
     index
 }
 
-fn finish_regions(env: &LoaderEnv<'_>, children: &[LayerChild], ids: &[u64]) {
-    for (child, &id) in children.iter().zip(ids) {
-        if let Some(animations) = &child.animations {
-            apply_texture_animations_xml(env, animations, id);
-        }
-    }
-}
-
 pub(crate) enum LayerOwner {
     DirectXml(u64),
     Runtime(u64),
@@ -453,20 +419,18 @@ pub(crate) fn create_layer_children_batched_with_name_parent(
     }
     let parent = attachment_parent(env, frame, owner, name_parent);
     let ids = batch.create_regions(env, parent_name)?;
-    attach_regions(env, parent, &batch.children, &ids)?;
-    finish_regions(env, &batch.children, &ids);
-    Ok(())
+    attach_regions(env, parent, &batch.children, &ids)
 }
 
 fn attach_regions(
     env: &LoaderEnv<'_>,
     parent: u64,
-    children: &[LayerChild],
+    children: &[Vec<xml::ParentLink>],
     ids: &[u64],
 ) -> Result<(), LoadError> {
     env.with_state(|state| {
-        for (child, &id) in children.iter().zip(ids) {
-            attach_region(state, parent, id, child)?;
+        for (links, &id) in children.iter().zip(ids) {
+            attach_region(state, parent, id, links)?;
         }
         Ok(())
     })

@@ -463,11 +463,19 @@ fn register_child_with_strata(
 }
 
 pub(crate) fn create_texture(state: &mut LuaState) -> LuaResult<u32> {
-    create_texture_like(state, None)
+    create_texture_region(state, None)?;
+    Ok(1)
 }
 
 pub(crate) fn create_vector_graphics(state: &mut LuaState) -> LuaResult<u32> {
-    create_texture_like(state, Some("VectorGraphics"))
+    let (region_id, options) = create_texture_region(state, Some("VectorGraphics"))?;
+    apply_template_default_points(
+        state,
+        region_id,
+        options.parent_id,
+        options.inherits.as_deref(),
+    )?;
+    Ok(1)
 }
 
 /// The XML loader sets the points of the template and the element itself, as for a Texture.
@@ -486,21 +494,7 @@ struct TextureCreationOptions {
     source_location: Option<String>,
 }
 
-fn create_texture_like(
-    state: &mut LuaState,
-    object_type_name: Option<&'static str>,
-) -> LuaResult<u32> {
-    let (region_id, options) = create_texture_region(state, object_type_name)?;
-    apply_template_default_points(
-        state,
-        region_id,
-        options.parent_id,
-        options.inherits.as_deref(),
-    )?;
-    Ok(1)
-}
-
-/// Pushes a new region with the effects of its template, but without default points.
+/// Pushes a new region with the content of its template. VectorGraphics gets no points here.
 fn create_texture_region(
     state: &mut LuaState,
     object_type_name: Option<&'static str>,
@@ -565,7 +559,8 @@ fn build_texture_frame(options: &TextureCreationOptions) -> crate::widget::Frame
         texture.object_type_name = Some(object_type_name.to_string());
     }
     apply_draw_layer(&mut texture, options.layer.clone());
-    if let Some(inherits) = options.inherits.as_deref()
+    if options.object_type_name == Some("VectorGraphics")
+        && let Some(inherits) = options.inherits.as_deref()
         && let Some((width, height)) = crate::xml::get_texture_template_size(inherits)
     {
         texture.set_size(width, height);
@@ -589,19 +584,19 @@ fn register_texture_child(
     }
     let texture_ref = frame_ref(state, child_id)?;
     state.push(texture_ref);
-    apply_region_template(
-        state,
-        child_id,
-        texture_ref,
-        options.inherits.as_deref(),
-        frame_template,
-    )?;
+    match options.inherits.as_deref() {
+        inherits if options.object_type_name == Some("VectorGraphics") => {
+            apply_texture_template_effects(state, child_id, texture_ref, inherits)?;
+        }
+        inherits => {
+            apply_region_template(state, options.parent_id, child_id, inherits, frame_template)?;
+        }
+    }
     Ok(child_id)
 }
 
-/// Clean-room 229 (VERIFIED for Mists; Retail and Forever have one INFERRED link):
-/// a region that its texture template leaves without a point fills its parent.
-/// A plain `CreateTexture()` gets none.
+/// A VectorGraphics that its texture template leaves without a point fills its parent, as a
+/// Texture does.
 fn apply_template_default_points(
     state: &mut LuaState,
     region_id: u64,
@@ -611,7 +606,7 @@ fn apply_template_default_points(
     let Some(template) = inherits.and_then(crate::xml::get_texture_template) else {
         return Ok(());
     };
-    // The runtime path does not apply template anchors: add no wrong ones.
+    // The template anchors are not applied to a VectorGraphics: add no wrong ones.
     if crate::xml::resolve_texture_inheritance(&template)
         .anchors
         .is_some()
@@ -643,7 +638,8 @@ fn register_child_widget(
 }
 
 pub(crate) fn create_mask_texture(state: &mut LuaState) -> LuaResult<u32> {
-    create_texture_like(state, Some("MaskTexture"))
+    create_texture_region(state, Some("MaskTexture"))?;
+    Ok(1)
 }
 
 /// Whether the native type test "is a Texture" accepts this object: a Texture,
@@ -800,14 +796,20 @@ pub(crate) fn create_line(state: &mut LuaState) -> LuaResult<u32> {
     }
     let val = frame_ref(state, child_id)?;
     state.push(val);
-    apply_region_template(state, child_id, val, inherits.as_deref(), frame_template)?;
+    apply_region_template(
+        state,
+        parent_id,
+        child_id,
+        inherits.as_deref(),
+        frame_template,
+    )?;
     Ok(1)
 }
 
 fn apply_region_template(
     state: &mut LuaState,
+    parent_id: u64,
     child_id: u64,
-    region: Val,
     inherits: Option<&str>,
     frame_template: Option<&str>,
 ) -> LuaResult<()> {
@@ -819,9 +821,11 @@ fn apply_region_template(
             true,
         );
     }
-    apply_texture_template_effects(state, child_id, region, inherits)
+    let Some(name) = inherits else { return Ok(()) };
+    crate::loader::region_template::apply_texture_template(state, parent_id, child_id, name)
 }
 
+/// VectorGraphics takes these parts of a texture template.
 fn apply_texture_template_effects(
     state: &mut LuaState,
     child_id: u64,

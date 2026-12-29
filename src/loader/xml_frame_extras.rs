@@ -4,7 +4,7 @@ use crate::lua_api::LoaderEnv;
 
 use super::error::LoadError;
 use super::helpers::{escape_lua_string, lua_table_field_ref, rand_id};
-use super::helpers_anim::generate_animation_group_code;
+use super::helpers_anim::animation_groups_code;
 use super::stack_taint::{with_loader_source, with_slot_source};
 use super::xml_color::lua_channels;
 use super::xml_lua_args::XmlLuaArgs;
@@ -44,15 +44,7 @@ fn exec_animation_groups(env: &LoaderEnv<'_>, frame: &crate::xml::FrameXml, fram
             "#,
         args.bind_frame_id(frame_id)
     );
-    for anim_group_xml in groups {
-        if anim_group_xml.is_virtual == Some(true) {
-            if let Some(ref name) = anim_group_xml.name {
-                crate::xml::register_anim_group_template(name, anim_group_xml.clone());
-            }
-            continue;
-        }
-        anim_code.push_str(&generate_animation_group_code(anim_group_xml, "frame"));
-    }
+    anim_code.push_str(&animation_groups_code(groups, "frame"));
     if let Err(e) = env.exec_with_args(&anim_code, &args.values) {
         eprintln!("[AnimSetup] error: {}", e);
     }

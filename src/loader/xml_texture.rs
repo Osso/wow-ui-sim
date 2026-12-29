@@ -1,12 +1,11 @@
 //! Texture creation from XML definitions.
 
-use crate::lua_api::LoaderEnv;
 use crate::xml::collect_texture_mixins;
 
 use super::helpers::{
     emit_region_parent_refs, emit_region_size, escape_lua_string, resolve_masked_texture_key,
 };
-use super::helpers_anim::generate_animation_group_code;
+use super::helpers_anim::animation_groups_code;
 use super::xml_color::{lua_channels, lua_color_name};
 use super::xml_lua_args::XmlLuaArgs;
 use std::borrow::Cow;
@@ -407,6 +406,26 @@ pub(super) fn build_texture_lua(
         sub_level,
         args,
     );
+    code.push_str(&texture_body_code(
+        texture,
+        subst_parent_name,
+        is_mask,
+        is_line,
+        args,
+    ));
+    code
+}
+
+/// The content of a texture after its creation, in the order of the client (clean-room answer
+/// 477). The chunk must hold the region in `tex` and its parent in `parent`.
+pub(super) fn texture_body_code(
+    texture: &crate::xml::TextureXml,
+    subst_parent_name: &str,
+    is_mask: bool,
+    is_line: bool,
+    args: &mut XmlLuaArgs,
+) -> String {
+    let mut code = String::new();
     append_texture_properties(&mut code, texture, is_mask, is_line);
     code.push_str(&emit_sourceless_wrap_code(texture, args));
     if is_line {
@@ -425,6 +444,10 @@ fn append_texture_properties(
     is_line: bool,
 ) {
     code.push_str(&generate_mixin_code(texture));
+    code.push_str(&super::xml_frame_codegen::generate_key_values_code(
+        texture.key_values.as_ref(),
+        "tex",
+    ));
     code.push_str(&emit_line_thickness(texture, is_line));
     code.push_str(&generate_texture_source_code(texture, is_mask));
     if let Some(scale) = texture.scale {
@@ -442,10 +465,8 @@ fn append_texture_finalize(
 ) {
     code.push_str(&emit_texture_visibility(texture));
     code.push_str(&emit_masked_textures(texture, is_mask, args));
-    code.push_str(&super::xml_frame_codegen::generate_key_values_code(
-        texture.key_values.as_ref(),
-        "tex",
-    ));
+    let animations = texture.animations.iter().flat_map(|own| &own.animations);
+    code.push_str(&animation_groups_code(animations, "tex"));
     if let Some(scripts) = &texture.scripts {
         code.push_str(&super::helpers::generate_scripts_code_for_target(
             "tex", scripts,
@@ -563,26 +584,4 @@ fn normalize_published_texture_self_key<'a>(
         }
     }
     Cow::Owned(normalized)
-}
-
-/// Process animation groups on a texture created from XML.
-pub(super) fn apply_texture_animations_xml(
-    env: &LoaderEnv<'_>,
-    animations: &crate::xml::AnimationsXml,
-    id: u64,
-) {
-    let mut args = XmlLuaArgs::default();
-    let mut anim_code = format!("local frame = {}\n", args.bind_frame_id(id));
-    for anim_group_xml in &animations.animations {
-        if anim_group_xml.is_virtual == Some(true) {
-            if let Some(ref name) = anim_group_xml.name {
-                crate::xml::register_anim_group_template(name, anim_group_xml.clone());
-            }
-            continue;
-        }
-        anim_code.push_str(&generate_animation_group_code(anim_group_xml, "frame"));
-    }
-    if let Err(error) = env.exec_with_args(&anim_code, &args.values) {
-        eprintln!("[AnimSetup] texture {id}: {error}");
-    }
 }

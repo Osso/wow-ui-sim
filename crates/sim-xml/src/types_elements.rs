@@ -99,6 +99,9 @@ pub struct TextureXml {
     pub inherits: Option<String>,
     #[serde(skip)]
     pub inherited_node_prefix: Option<String>,
+    /// The addon that declares this template.
+    #[serde(skip)]
+    pub declaration_taint: Option<String>,
     #[serde(rename = "@parentKey", alias = "@parentkey")]
     pub parent_key: Option<String>,
     #[serde(rename = "@file")]
@@ -392,6 +395,9 @@ pub struct FontStringXml {
     pub monochrome: Option<bool>,
     #[serde(skip)]
     pub inherited_node_prefix: Option<String>,
+    /// The addon that declares this template.
+    #[serde(skip)]
+    pub declaration_taint: Option<String>,
 }
 
 impl FontStringXml {
