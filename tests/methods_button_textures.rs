@@ -568,7 +568,7 @@ fn a_disabled_check_button_without_a_texture_for_it_shows_the_checked_texture() 
         assert(checked:IsShown(), "disabled, no texture for it")
         button:SetDisabledCheckedTexture(FILE)
         local disabled = button:GetDisabledCheckedTexture()
-        assert(disabled:IsShown(), "a new texture in the slot of the state")
+        assert(disabled:IsShown() and not checked:IsShown(), "a new texture in the slot of the state")
         button:SetChecked(false)
         assert(not checked:IsShown() and not disabled:IsShown())
         button:SetChecked(true)
@@ -581,6 +581,37 @@ fn a_disabled_check_button_without_a_texture_for_it_shows_the_checked_texture() 
         assert(not checked:IsShown(), "the present value does nothing")
         button:SetEnabled(true)
         assert(checked:IsShown(), "SetEnabled applies the rule again")
+    "#,
+        )
+        .unwrap();
+}
+
+/// A state change does the same (clean-room answer 470, 3.3); for a setter it is INFERRED.
+#[test]
+fn the_first_texture_for_the_present_state_replaces_the_normal_texture() {
+    WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+        local FILE = "Interface\\Buttons\\WHITE8X8"
+        for slot, state in pairs({Pushed = "PUSHED", Disabled = "DISABLED"}) do
+            for _, asset in ipairs({FILE, UIParent:CreateTexture()}) do
+                local button = CreateFrame("Button")
+                button:SetNormalTexture(FILE)
+                button:SetButtonState(state)
+                local normal = button:GetNormalTexture()
+                assert(normal:IsShown(), slot)
+                button["Set" .. slot .. "Texture"](button, asset)
+                local texture = button["Get" .. slot .. "Texture"](button)
+                assert(texture:IsShown() and not normal:IsShown(), slot)
+                normal:Show()
+                button["Set" .. slot .. "Texture"](button, button:CreateTexture())
+                assert(normal:IsShown(), "a second texture does not hide it again")
+                button:Enable()
+                button:SetButtonState("NORMAL")
+                assert(normal:IsShown(), slot)
+            end
+        end
     "#,
         )
         .unwrap();

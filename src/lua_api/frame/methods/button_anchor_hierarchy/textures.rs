@@ -119,6 +119,7 @@ fn apply_texture_userdata(
     let old_was_shown = present
         .and_then(|old| sim.widgets.get(old))
         .is_some_and(|old| old.visible);
+    sim.hide_texture_shown_for_empty_slot(button_id, parent_key);
     if let Some(old) = present {
         retire_slot_texture(&mut sim, old);
     }
