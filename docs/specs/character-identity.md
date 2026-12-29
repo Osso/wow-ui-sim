@@ -50,7 +50,9 @@ The directory name used for character SavedVariables remains intact.
 
 - Forever `UnitName("player")` and `UnitNameUnmodified("player")` return the first
   name and surname as two values. Unsupplied surname state projects nil as the
-  second value. Absent units return two nils.
+  second value.
+- On each client `UnitName` and `UnitNameUnmodified` return two values. Both are nil
+  for a unit that does not exist (INFERRED native: the wowless `UnitName` test).
 - Forever `UnitFullName("player")` also returns first name and supplied surname.
   Other profiles, and the existing unsurnamed simulator fixture, retain the
   modeled name and realm behavior.
