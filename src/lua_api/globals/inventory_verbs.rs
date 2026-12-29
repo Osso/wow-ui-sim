@@ -413,6 +413,8 @@ fn push_shared_projection(state: &mut LuaState, cursor: CursorInfo) -> LuaResult
         CursorInfo::TransmogOutfit { outfit_id } => {
             push_cursor_kind_number(state, "transmogoutfit", outfit_id as f64)
         }
+        // INFERRED: the client gives no public kind for these modes.
+        CursorInfo::VirtualItem { .. } => Ok(0),
         // Retail-only producers, projected above.
         CursorInfo::EquipmentSet { .. } | CursorInfo::Currency { .. } => Ok(0),
         CursorInfo::BattlePet { pet_id } => push_battle_pet_cursor(state, &pet_id),

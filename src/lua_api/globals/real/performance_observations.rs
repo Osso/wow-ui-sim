@@ -48,6 +48,9 @@ fn register_movie_observations(state: &mut LuaState) -> LuaResult<()> {
 fn register_movie_controls(state: &mut LuaState) -> LuaResult<()> {
     // Retail and Forever MovieDocumentation.lua:10,37,52,82.
     table_set_rust_fn_static(state, state.global, "IsMovieLocal", is_movie_local)?;
+    // INFERRED (clean-room answer 508): the client reads each movie with local content.
+    #[cfg(modern_retail_api)]
+    table_set_rust_fn_static(state, state.global, "IsMovieReadable", is_movie_local)?;
     table_set_rust_fn_static(state, state.global, "IsMoviePlayable", is_movie_playable)?;
     table_set_rust_fn_static(state, state.global, "PreloadMovie", preload_movie)?;
     table_set_rust_fn_static(state, state.global, "CancelPreloadingMovie", pause_movie)

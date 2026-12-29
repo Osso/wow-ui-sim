@@ -74,6 +74,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
             ("GenerateInspectImportString", inspect_string),
             ("RefundAllRanks", refund_all),
             ("CascadeRepurchaseRanks", repurchase),
+            ("ClearCascadeRepurchaseHistory", clear_repurchase_history),
             ("TryPurchaseToNode", purchase_path),
             ("TryRefundToNode", refund_path),
         ],
@@ -279,6 +280,19 @@ fn repurchase(state: &mut LuaState) -> LuaResult<u32> {
     finish(state, ranks)
 }
 
+fn clear_repurchase_history(state: &mut LuaState) -> LuaResult<u32> {
+    let config = i32::from_stack(state, 1)?;
+    forget_refunds(&mut *borrow_state_mut(state)?, config);
+    Ok(0)
+}
+
+fn forget_refunds(sim: &mut SimState, config: i32) {
+    sim.scenario_observations
+        .trait_operations
+        .refunded
+        .retain(|(id, _), _| *id != config);
+}
+
 fn restore_refund(
     sim: &mut SimState,
     config: i32,
@@ -366,9 +380,6 @@ fn reset(sim: &mut SimState, config: i32, tree: u32) -> Option<Vec<Rank>> {
         .filter(|rank| snapshot(sim, rank.node).rank > 0)
         .collect();
     apply(sim, &ranks);
-    sim.scenario_observations
-        .trait_operations
-        .refunded
-        .retain(|(id, _), _| *id != config);
+    forget_refunds(sim, config);
     Some(ranks)
 }

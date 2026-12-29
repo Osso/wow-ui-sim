@@ -110,6 +110,11 @@ pub(crate) fn register_item_and_spell_surfaces(state: &mut LuaState) -> LuaResul
     super::item_upgrade_eligibility::register(state)?;
     super::c_reforge::register(state)?;
     cursor_slot_compatibility::register_classic(state)?;
+    #[cfg(modern_retail_api)]
+    {
+        cursor_slot_compatibility::register_profession_query(state)?;
+        item_pickup::register_virtual_item(state)?;
+    }
     c_container::register_c_container(state)?;
     c_currency::register_c_currency_info(state)?;
     c_equipment_set::register_c_equipment_set(state)?;

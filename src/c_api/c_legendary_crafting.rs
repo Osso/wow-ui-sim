@@ -8,6 +8,10 @@ use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_st
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
+/// VERIFIED (clean-room answer 508).
+#[cfg(modern_retail_api)]
+const LEGENDARY_CRAFT_SPELL_ID: u32 = 288_097;
+
 /// `Enum.PlayerInteractionType.LegendaryCrafting`,
 /// PlayerInteractionManagerConstantsDocumentation.lua:61.
 const LEGENDARY_CRAFTING_INTERACTION: i32 = 48;
@@ -49,11 +53,24 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         "GetRuneforgePowersByClassSpecAndCovenant",
         get_runeforge_powers,
     )?;
+    #[cfg(modern_retail_api)]
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "GetRuneforgeLegendaryCraftSpellID",
+        get_craft_spell_id,
+    )?;
     if ACTIVE.shares_retail_12_api() {
         register_open_queries(state, namespace)?;
         register_catalog_queries(state, namespace)?;
     }
     Ok(())
+}
+
+#[cfg(modern_retail_api)]
+fn get_craft_spell_id(state: &mut LuaState) -> LuaResult<u32> {
+    state.push(Val::Num(f64::from(LEGENDARY_CRAFT_SPELL_ID)));
+    Ok(1)
 }
 
 /// WM33-A: close the legendary-crafting target, then submit a close request

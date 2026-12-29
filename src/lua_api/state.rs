@@ -355,6 +355,8 @@ macro_rules! build_empty_sim_state {
             ui_cinematics: Vec::new(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             playable_movies: HashSet::new(),
+            #[cfg(modern_retail_api)]
+            measured_calls: Vec::new(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             campaign_lore: HashMap::new(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

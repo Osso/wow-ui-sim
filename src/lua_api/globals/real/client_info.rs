@@ -18,6 +18,12 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     // Retail and Forever ExpansionDocumentation.lua:10.
     LuaApiMut::register_function(lua, "CanUpgradeToCurrentExpansion", can_upgrade_expansion)?;
     LuaApiMut::register_function(lua, "GetLocale", get_locale)?;
+    #[cfg(modern_retail_api)]
+    LuaApiMut::register_function(
+        lua,
+        "DoesCurrentLocaleSellExpansionLevels",
+        does_locale_sell_expansion_levels,
+    )?;
     LuaApiMut::register_function(
         lua,
         "IsCharacterTimerunning",
@@ -148,6 +154,16 @@ fn get_max_level_for_player_expansion(state: &mut LuaState) -> LuaResult<u32> {
     // override this to 70 for a runtime object of unknown meaning; not modelled.
     let max_level = max_level_for_expansion(state, ACTIVE.current_expansion_level());
     state.push(Val::Num(max_level));
+    Ok(1)
+}
+
+#[cfg(modern_retail_api)]
+fn does_locale_sell_expansion_levels(state: &mut LuaState) -> LuaResult<u32> {
+    // VERIFIED (clean-room answer 508): false for the regions CN, TW and KR only.
+    let sells = !["CN", "TW", "KR"]
+        .iter()
+        .any(|region| SIMULATOR_LOCALE.ends_with(region));
+    state.push(Val::Bool(sells));
     Ok(1)
 }
 
