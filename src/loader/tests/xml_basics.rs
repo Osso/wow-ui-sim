@@ -1048,3 +1048,51 @@ fn unknown_parent_name_gives_an_error_and_no_parent() {
         "{errors}"
     );
 }
+
+/// Clean-room answer 477, Q1.
+#[test]
+fn parent_key_and_array_go_on_the_real_parent_only() {
+    let ctx = load_test_xml(
+        "real-parent-keys",
+        r#"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Frame name="KeyOther" parent="UIParent"/>
+            <Frame name="KeyTemplate" parentKey="FromTemplate" parentArray="TemplateList" virtual="true"/>
+            <Frame name="KeyHostTemplate" virtual="true">
+                <Frames>
+                    <Frame parent="KeyOther" parentKey="Own" parentArray="List" inherits="KeyTemplate"/>
+                    <Frame name="KeyLost" parent="NoSuchParent" parentKey="Lost" parentArray="LostList"/>
+                </Frames>
+            </Frame>
+            <Frame name="KeyHost" parent="UIParent">
+                <Frames>
+                    <Frame parent="KeyOther" parentKey="Own" parentArray="List" inherits="KeyTemplate"/>
+                    <Frame name="KeyLost" parent="NoSuchParent" parentKey="Lost" parentArray="LostList"/>
+                </Frames>
+            </Frame>
+            <Frame name="KeyTop" parentKey="TopOwn" parentArray="TopList" inherits="KeyTemplate"/>
+        </Ui>
+        "#,
+    );
+    ctx.assert_lua_true(
+        r#"(function()
+            local keys = {"Own", "List", "FromTemplate", "TemplateList", "Lost", "LostList", "TopOwn", "TopList"}
+            local function none(frame, label)
+                for _, key in ipairs(keys) do assert(frame[key] == nil, label .. " has " .. key) end
+            end
+            local function onOther(count)
+                assert(KeyOther.Own and KeyOther.Own == KeyOther.FromTemplate, "keys " .. count)
+                assert(KeyOther.Own:GetParent() == KeyOther, "parent " .. count)
+                assert(#KeyOther.List == count and #KeyOther.TemplateList == count, "arrays " .. count)
+                assert(KeyOther.List[count] == KeyOther.Own, "entry " .. count)
+            end
+            onOther(1)
+            none(KeyHost, "loaded host")
+            none(CreateFrame("Frame", nil, UIParent, "KeyHostTemplate"), "made host")
+            onOther(2)
+            none(UIParent, "UIParent")
+            return KeyLost:GetParent() == nil and KeyTop:GetParent() == nil
+        end)()"#,
+        "keys and arrays should be on the real parent only",
+    );
+}

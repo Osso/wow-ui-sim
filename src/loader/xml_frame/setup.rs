@@ -79,6 +79,8 @@ fn apply_xml_setup_properties(
     apply_intrinsic_property(env, setup.intrinsic_base, frame_id)
 }
 
+/// The parentKey and parentArray of the element go on the real parent. A frame without a parent
+/// gives them to no object (clean-room answer 477, Q1).
 fn ensure_parent_refs_registered(
     env: &LoaderEnv<'_>,
     setup: &SetupFrame<'_>,
@@ -87,16 +89,25 @@ fn ensure_parent_refs_registered(
     if setup.frame.parent_key.is_none() && setup.frame.parent_array.is_none() {
         return Ok(());
     }
-    env.with_state(|state| register_parent_references_state(state, setup, frame_id))
+    let parent_id = env
+        .state()
+        .borrow()
+        .widgets
+        .get(frame_id)
+        .and_then(|frame| frame.parent_id);
+    let Some(parent_id) = parent_id else {
+        return Ok(());
+    };
+    env.with_state(|state| register_parent_references_state(state, setup, parent_id, frame_id))
         .map_err(|error| LoadError::Lua(error.to_string()))
 }
 
 fn register_parent_references_state(
     state: &mut rilua::vm::state::LuaState,
     setup: &SetupFrame<'_>,
+    parent_id: u64,
     frame_id: u64,
 ) -> Result<(), crate::Error> {
-    let parent_id = setup.parent_id;
     if let Some(parent_key) = setup.frame.parent_key.as_deref() {
         crate::lua_api::globals::template::declare_parent_key(
             state, parent_id, parent_key, frame_id,
