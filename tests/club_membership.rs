@@ -415,3 +415,27 @@ fn club_revocation_distinguishes_own_and_other_invitations() {
         assert(remaining[1].invitee.memberId == 'candidate:Other')
     "#).unwrap();
 }
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn a_character_invitation_needs_a_candidate_with_that_name() {
+    use wow_ui_sim::c_api::club_model::Member;
+    let (env, club) = community();
+    let candidate = Member::new("account:Khadgar-84", "Khadgar", 4, false);
+    env.state().borrow_mut().clubs.clubs.get_mut(&club).unwrap()
+        .candidates.insert(candidate.id.clone(), candidate);
+    env.exec(r#"
+        local function pending() return C_Club.GetInvitationsForClub(clubId) end
+        C_Club.SendCharacterInvitation(clubId, '')
+        C_Club.SendCharacterInvitation(clubId, 'Medivh')
+        C_Club.SendCharacterInvitation('no-club', 'Khadgar')
+        assert(#pending() == 0)
+        C_Club.SendCharacterInvitation(clubId, 'khadgar')
+        C_Club.SendCharacterInvitation(clubId, 'Khadgar')
+        assert(#pending() == 1 and pending()[1].invitee.name == 'Khadgar')
+    "#).unwrap();
+}

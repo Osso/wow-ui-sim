@@ -1,5 +1,8 @@
 //! Guild club streams/messages and opaque community membership.
 pub use super::club_inputs::{receive_member, receive_member_removal};
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+mod message_actions;
+
 use super::helpers::{ensure_namespace, set_table_array};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{
@@ -493,6 +496,8 @@ fn register_club_message_methods(state: &mut LuaState, table_ref: GcRef<Table>) 
 fn register_club_readiness_methods(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, table_ref, "GetGuildClubId", c_club_get_guild_club_id)?;
     table_set_rust_fn_static(state, table_ref, "FocusMembers", c_club_focus_members)?;
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    message_actions::register(state, table_ref)?;
     Ok(())
 }
 
