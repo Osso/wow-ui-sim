@@ -320,7 +320,6 @@ fn the_active_config_has_the_tree_of_each_class_and_specialization() {
                 local text = classID .. ":" .. specID .. ":" .. configID
                 assert(C_Traits.GetConfigInfo(configID).treeIDs[1] == treeID, text)
                 assert(C_ClassTalents.GetTraitTreeForSpec(specID) == treeID, text)
-                assert(C_Traits.GetConfigIDByTreeID(treeID) == configID, text)
                 assert(not tContains(C_ClassTalents.GetConfigIDsBySpecID(specID), configID), text)
                 assert(tContains(C_ClassTalents.GetHeroTalentSpecsForClassSpec(classID, specID),
                     C_ClassTalents.GetActiveHeroTalentSpec()), text)
@@ -920,4 +919,110 @@ fn can_refund_rank_agrees_with_the_node_info() {
         "#,
     )
     .expect("refundable nodes");
+}
+
+const CONFIG_INFO: &str = r#"
+    local COMBAT, GENERIC = 1, 3
+    local function check(config, kind, tree)
+        local info = C_Traits.GetConfigInfo(config)
+        local keys = {}
+        for key in pairs(info) do table.insert(keys, key) end
+        table.sort(keys)
+        local text = config .. ":" .. table.concat(keys, ",")
+        assert(text == config .. ":ID,name,treeIDs,type,usesSharedActionBars", text)
+        assert(info.ID == config and info.type == kind, text)
+        assert(type(info.name) == "string" and info.usesSharedActionBars == false, text)
+        assert(tree == nil or #info.treeIDs == 1 and info.treeIDs[1] == tree, text)
+    end
+    check(C_ClassTalents.GetActiveConfigID(), COMBAT)
+    check(C_Traits.GetConfigIDByTreeID(672), GENERIC, 672)
+    check(C_Traits.GetConfigIDByTreeID(9201), GENERIC, 9201)
+    for _, unknown in ipairs({-2, 987654}) do
+        assert(select('#', C_Traits.GetConfigInfo(unknown)) == 0, unknown)
+    end
+    assert(select('#', C_Traits.GetConfigIDByTreeID(987654)) == 0)
+    assert(select('#', C_Traits.GetConfigIDBySystemID(987654)) == 0)
+"#;
+
+/// Clean room answer 514, parts 1 to 3.
+#[test]
+fn a_config_record_has_five_keys_and_an_unknown_config_has_no_record() {
+    env().exec(CONFIG_INFO).expect("config records");
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn the_view_config_is_a_combat_record_after_its_initialization() {
+    env()
+        .exec(
+            r#"
+        local VIEW = Constants.TraitConsts.VIEW_TRAIT_CONFIG_ID
+        assert(select('#', C_Traits.GetConfigInfo(VIEW)) == 0)
+        C_ClassTalents.InitializeViewLoadout(65, 80)
+        local info = C_Traits.GetConfigInfo(VIEW)
+        assert(info.ID == VIEW and info.type == Enum.TraitConfigType.Combat)
+        assert(info.treeIDs[1] == C_ClassTalents.GetTraitTreeForSpec(65))
+        "#,
+        )
+        .expect("view config");
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever",
+    feature = "client-mists"
+))]
+#[test]
+fn the_generic_configs_are_those_that_their_trees_find() {
+    env()
+        .exec(
+            r#"
+        local configs = C_Traits.GetConfigsByType(Enum.TraitConfigType.Generic)
+        assert(#configs >= 2, #configs)
+        for _, config in ipairs(configs) do
+            local tree = C_Traits.GetConfigInfo(config).treeIDs[1]
+            assert(C_Traits.GetConfigIDByTreeID(tree) == config, config)
+        end
+        "#,
+        )
+        .expect("generic configs");
+}
+
+/// INFERRED: `ignoreCost` leaves out only the currency check.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn purchase_all_ranks_can_ignore_the_cost() {
+    env()
+        .exec(
+            r#"
+        local config = C_ClassTalents.GetActiveConfigID()
+        local tree = C_Traits.GetConfigInfo(config).treeIDs[1]
+        local function find(isWanted)
+            for _, id in ipairs(C_Traits.GetTreeNodes(tree)) do
+                local node = C_Traits.GetNodeInfo(config, id)
+                if node.isVisible and not node.subTreeID and #node.entryIDs == 1 and isWanted(node) then
+                    return id
+                end
+            end
+        end
+        local function buyable(node) return node.canPurchaseRank end
+        local node = find(buyable)
+        while node do
+            assert(C_Traits.PurchaseAllRanks(config, node, false))
+            node = find(buyable)
+        end
+        local unpaid = assert(find(function(info)
+            return info.isAvailable and info.meetsEdgeRequirements and info.ranksPurchased < info.maxRanks
+        end), "no open node without points")
+        local before = C_Traits.GetNodeInfo(config, unpaid).ranksPurchased
+        assert(C_Traits.PurchaseAllRanks(config, unpaid, false))
+        assert(C_Traits.GetNodeInfo(config, unpaid).ranksPurchased == before)
+        assert(C_Traits.PurchaseAllRanks(config, unpaid, true))
+        local after = C_Traits.GetNodeInfo(config, unpaid)
+        assert(after.ranksPurchased == after.maxRanks)
+        assert(C_Traits.PurchaseAllRanks(987654, unpaid, true) == false)
+        "#,
+        )
+        .expect("purchase of all ranks");
 }

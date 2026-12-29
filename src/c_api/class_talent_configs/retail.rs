@@ -7,12 +7,13 @@ use crate::c_api::number_argument::{
     NumberKind, checked_number, passed_arguments, read_usage_number,
 };
 use crate::lua_api::globals::hero_talents::class_tree_for_spec;
-use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
-#[cfg(feature = "retail-12-1-5")]
-use crate::lua_api::methods::table_get;
-use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, create_string, create_table, table_set_static,
+use crate::lua_api::globals::missing_surface::traits::configs::{
+    COMBAT, ConfigInfo, config_info_table,
 };
+use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+use crate::lua_api::methods::{borrow_state, borrow_state_mut};
+#[cfg(feature = "retail-12-1-5")]
+use crate::lua_api::methods::{create_string, table_get};
 use crate::lua_api::talent_state::{TalentLoadoutState, TalentState, highest_seeded_config_id};
 #[cfg(feature = "retail-12-1-5")]
 use crate::lua_bridge::stack_val;
@@ -251,21 +252,14 @@ pub(crate) fn saved_config_info(state: &mut LuaState, id: i32) -> LuaResult<Opti
     let Some((label, spec_id, shared)) = fields else {
         return Ok(None);
     };
-    let info = create_table(state);
-    let tree_ids = create_table(state);
-    if let Some(tree_id) = saved_tree_id(state, spec_id, id) {
-        crate::c_api::helpers::set_table_array(state, tree_ids, 1, Val::Num(tree_id.into()));
-    }
-    let name = create_string(state, &label);
-    // TraitConstantsDocumentation.lua:118; SharedTraitsDocumentation.lua:940–951.
-    const COMBAT_CONFIG: f64 = 1.0;
-    table_set_static(state, info, "ID", Val::Num(id.into()));
-    table_set_static(state, info, "id", Val::Num(id.into()));
-    table_set_static(state, info, "type", Val::Num(COMBAT_CONFIG));
-    table_set_static(state, info, "name", name);
-    table_set_static(state, info, "treeIDs", tree_ids);
-    table_set_static(state, info, "usesSharedActionBars", Val::Bool(shared));
-    Ok(Some(info))
+    let config = ConfigInfo {
+        id,
+        kind: COMBAT,
+        name: &label,
+        tree_ids: saved_tree_id(state, spec_id, id).into_iter().collect(),
+        uses_shared_action_bars: shared,
+    };
+    Ok(Some(config_info_table(state, config)))
 }
 
 // INFERRED: the original Lua decoder supplies the selected node entries; use

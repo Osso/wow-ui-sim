@@ -201,11 +201,21 @@ fn c_class_talents_initialize_view_loadout(state: &mut LuaState) -> LuaResult<u3
 }
 
 /// The seeded and the saved loadouts of a specialization, without the active config.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(super) fn loadout_ids(sim: &crate::lua_api::SimState, spec_id: u32) -> Vec<i32> {
     talent_state::seeded_loadout_ids(spec_id)
-        .chain(sim.talents.saved_loadouts.ids_for_spec(spec_id))
+        .chain(saved_loadout_ids(sim, spec_id))
         .collect()
+}
+
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+fn saved_loadout_ids(sim: &crate::lua_api::SimState, spec_id: u32) -> impl Iterator<Item = i32> {
+    sim.talents.saved_loadouts.ids_for_spec(spec_id)
+}
+
+/// The other clients have no saved loadouts here.
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+fn saved_loadout_ids(_sim: &crate::lua_api::SimState, _spec_id: u32) -> impl Iterator<Item = i32> {
+    std::iter::empty()
 }
 
 fn c_class_talents_get_config_ids_by_spec_id(state: &mut LuaState) -> LuaResult<u32> {
@@ -213,10 +223,7 @@ fn c_class_talents_get_config_ids_by_spec_id(state: &mut LuaState) -> LuaResult<
         Some(spec_id) => spec_id,
         None => player_spec_id(&*borrow_state(state)?).unwrap_or(0),
     };
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let ids = loadout_ids(&*borrow_state(state)?, spec_id);
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-    let ids: Vec<i32> = talent_state::seeded_loadout_ids(spec_id).collect();
     let config_ids = push_i32_array(state, ids);
     state.push(config_ids);
     Ok(1)
@@ -267,7 +274,7 @@ fn c_class_talents_switch_to_loadout_by_name(state: &mut LuaState) -> LuaResult<
     let name = String::from_stack(state, 1)?;
     let config_id = current_config_ids(state)
         .into_iter()
-        .find(|config_id| config_name(*config_id) == name);
+        .find(|config_id| configs::config_name(*config_id, configs::COMBAT) == name);
     if let Some(config_id) = config_id
         && let Some(spec_id) = current_spec_id(state)
     {

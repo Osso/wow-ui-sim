@@ -522,7 +522,6 @@ C_TradeSkillUI.ObliterateItem # not-yet
 C_TradeSkillUI.StopRecipeRepeat # not-yet
 C_Traits.ClearCascadeRepurchaseHistory # not-yet
 C_Traits.CloseTraitSystemInteraction # not-yet
-C_Traits.PurchaseAllRanks # not-yet
 C_Traits.TalentTestUnlearnSpells # not-yet
 C_TransmogCollection.IsCategoryValidForItem # not-yet
 C_Trophy.MonumentCloseMonumentUI # not-yet

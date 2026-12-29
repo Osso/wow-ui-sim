@@ -74,8 +74,8 @@ The Blizzard talents UI loaded from `Interface/BlizzardUI/Blizzard_PlayerSpells/
 - [ ] `GetTreeInfo` lists in `gates` each condition with flag 1 of the groups of the visible nodes, with its first node: the higher one when the heights differ by 20 or more, otherwise the left one, then the lower ID. A gate stays after it is met. An unknown config hides no node (502 G1 to G3).
 - Known gap: `GetNodeCost`, the currency totals and the purchase test still use the price 1. This is wrong only for the trees 1084, 1086, 1087, 1141, 1161 and 1162.
 - [ ] `canRefundRank` is true for each class and specialization talent, also without a rank. A hero talent needs a purchased rank.
-- [ ] INFERRED: `C_Traits.CanRefundRank(configID, nodeID)` (Retail, PTR and Forever) gives this value, false for a config that is not active.
-- [ ] INFERRED: `C_Traits.GetConfigsByType(type)` (Retail, PTR and Forever) gives for `Combat` the active config and then the loadouts of the current specialization, for `Profession` the supplied profession configs, for `Generic` the skyriding and the delve companion config, and an empty list for `Invalid`.
+- [ ] INFERRED: `C_Traits.CanRefundRank(configID, nodeID)` (Retail, PTR, Forever and Mists) gives this value, false for a config that is not active.
+- [ ] INFERRED: `C_Traits.GetConfigsByType(type)` (Retail, PTR, Forever and Mists) gives for `Combat` the active config and then the loadouts of the current specialization, for `Profession` the supplied profession configs, for `Generic` the skyriding and the delve companion config and on Forever the legacy tree configs, and an empty list for `Invalid`.
 - Known gaps: 5958 `Granted` rows need spent currency and grant nothing yet. 4773 are in profession trees, 1185 in trees of UNKNOWN type, none in a class tree. A granted rank gives no spell in the spellbook.
 - [ ] `entryIDsWithCommittedRanks` lists each entry that has a rank, in the order of the node. Known gap: entries with staged ranks are not left out.
 - [ ] `PurchaseRank`, `CanPurchaseRank`, `SetSelection`, `TryPurchaseAllRanks`, `TryPurchaseToNode` and the starter build use one limit function: the node has a free rank, and the entry is the chosen one of a choice node, or the next one that is not full. `PurchaseRank` on a choice node without a choice returns false and spends nothing.
@@ -86,6 +86,15 @@ The Blizzard talents UI loaded from `Interface/BlizzardUI/Blizzard_PlayerSpells/
 - [ ] `RefundAllRanks` uses the second rule for each node, rank by rank until the first refusal. Without a rank it returns true.
 - Known gaps: the refunded dependents are not remembered (`clearEdges`, `cascadeRepurchaseEntryID`; the stock UI has this turned off); trees that refund only staged ranks are not modeled; a start node with flag 16 keeps its dependents while one rank stays, but the client takes them (our data has no such node).
 - [ ] `TryPurchaseAllRanks` first takes the first entry of a choice node with more than one entry. It returns true also when it buys nothing, and false for a config that is not active, a missing node or a hero talent choice.
+- [ ] INFERRED: `PurchaseAllRanks(configID, nodeID, ignoreCost)` does the same; with `ignoreCost` it leaves out the currency check only. Native behavior is UNKNOWN (512).
+
+### Config records (clean room answer 514)
+
+- [ ] `C_Traits.GetConfigInfo` returns a table with exactly `ID`, `type`, `name`, `treeIDs` and `usesSharedActionBars`. A Generic config (skyriding tree 672, delve companion) has type 3 and false. Its stored name is UNKNOWN; the simulator gives an empty string.
+- [ ] An unknown config and -2 give no value (INFERRED). The view config -3 is a Combat record with the tree of its specialization, but only after `InitializeViewLoadout`.
+- [ ] `GetConfigIDByTreeID` and `GetConfigIDBySystemID` find only Generic configs; without one they return no value (INFERRED). So a class tree has no result, and system 1 gives the skyriding config.
+- [ ] `GenericTraitFrame:SetTreeID(672)` shows a button for each visible node of the tree.
+- Known gap: only tree 672 and the delve companion have a Generic config; the title and the texture kit of `GetTreeInfo` are missing.
 - [ ] `GetNextStarterBuildPurchase` returns the first step that passes the check of `CanPurchaseRank`, else nil, nil. The steps are INFERRED from the tree position; our data has no starter build rows.
 
 ## How it works

@@ -307,7 +307,7 @@ fn purchase_nodes(sim: &mut SimState, config: i32, target: u32) -> Option<Vec<Ra
     }
     let path = path.clone();
     for &node in &path {
-        purchase_all(sim, node);
+        purchase_all(sim, node, false);
     }
     let ranks: Vec<_> = path.iter().map(|&node| snapshot(sim, node)).collect();
     ranks
