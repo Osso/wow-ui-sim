@@ -16,6 +16,7 @@ use std::collections::{BTreeMap, BTreeSet};
 #[derive(Debug, Default)]
 pub struct TransmogSets {
     pub entries: Vec<TransmogSetInfo>,
+    /// By set and inventory slot, counted from 1.
     pub slot_sources: BTreeMap<(i32, i32), Vec<i64>>,
     /// Disabled base filters; absence means checked, separate from outfit filters.
     pub(super) base_filters: BTreeSet<i32>,

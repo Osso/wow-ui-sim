@@ -1,5 +1,10 @@
-//! INFERRED: Forever TransmogDocumentation.lua:71; TransmogConstantsDocumentation.lua:13-26.
-#![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+//! `C_Transmog.GetSlotForInventoryType` through the original `WardrobeSetsDetailsItemMixin:OnEnter`.
+//! Answer 462: the argument is `Enum.InventoryType + 1`, the result an inventory slot from 1.
+#![cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 
 #[test]
 fn wardrobe_set_hover_projects_inventory_type_to_set_slot() {
@@ -15,10 +20,16 @@ fn wardrobe_set_hover_projects_inventory_type_to_set_slot() {
                 local item = CreateFrame("Frame", nil, holder)
                 item.New = item:CreateTexture()
                 item.New:Hide()
-                for _, case in ipairs({{1, 1}, {3, 2}, {20, 4}}) do
-                    item.invType = case[1]
+                local types = Enum.InventoryType
+                local cases = {
+                    {types.IndexHeadType, 1}, {types.IndexShoulderType, 3}, {types.IndexRobeType, 5},
+                    {types.IndexCloakType, 15}, {types.IndexRangedType, 16}, {types.IndexShieldType, 17},
+                    {types.IndexThrownType, 0}, {types.IndexRangedrightType, 16},
+                }
+                for _, case in ipairs(cases) do
+                    item.invType = case[1] + 1
                     WardrobeSetsDetailsItemMixin.OnEnter(item)
-                    assert(parent.slot == case[2])
+                    assert(parent.slot == case[2], case[1])
                 end
             "#).unwrap();
         },

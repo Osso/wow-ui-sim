@@ -26,7 +26,7 @@ fn transmog_outfit_catalog_inputs_sets_filter_and_stage_collected_sources() {
                 ..Default::default()
             },
         ];
-        sim.transmog_sets.slot_sources.insert((71, 0), vec![190001]);
+        sim.transmog_sets.slot_sources.insert((71, 1), vec![190001]);
         sim.transmog_appearance_sources.insert(
             190001,
             AppearanceSourceInfo {

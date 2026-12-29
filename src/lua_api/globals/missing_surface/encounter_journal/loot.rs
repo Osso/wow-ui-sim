@@ -1,4 +1,5 @@
 use crate::c_api::c_encounter_journal_loot::{loot_filter_type, matches_loot_slot};
+use crate::c_api::c_transmog_sets::ROW_INVENTORY_TYPE_OFFSET;
 use crate::encounter_journal_data as data;
 use crate::items;
 use crate::lua_api::globals::strings::string_data::game_enums::ITEM_QUALITY_COLORS_DATA;
@@ -116,8 +117,8 @@ pub(super) fn ej_reset_loot_filter(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(super) fn ej_get_inv_type_sort_order(state: &mut LuaState) -> LuaResult<u32> {
-    let inv_type = u32::from_stack(state, 1).unwrap_or(0);
-    let order = match inv_type {
+    let row_type = i32::from_stack(state, 1).unwrap_or(0);
+    let order = match row_type.saturating_sub(ROW_INVENTORY_TYPE_OFFSET) {
         1 => 1,                       // INVTYPE_HEAD
         3 => 2,                       // INVTYPE_SHOULDER
         16 => 3,                      // INVTYPE_CLOAK

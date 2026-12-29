@@ -2,8 +2,7 @@
 //! Rows: data/db2/mists-5.5.4.70268/wardrobe-provenance.json.
 use super::*;
 use crate::c_api::c_transmog_sets::{
-    TransmogSetInfo, TransmogSetItemInfo, TransmogSetPrimaryAppearanceInfo,
-    transmog_slot_for_inventory_type,
+    TransmogSetInfo, TransmogSetItemInfo, TransmogSetPrimaryAppearanceInfo, inventory_slot_for_type,
 };
 use crate::c_api::wardrobe_items::source_info;
 use crate::lua_api::game_data::RACE_DATA;
@@ -77,7 +76,7 @@ impl SimState {
                     });
             }
             entry.appearances.push(set_item(source));
-            if let Some(slot) = transmog_slot_for_inventory_type(source.inventory_type) {
+            if let Some(slot) = inventory_slot_for_type(source.inventory_type) {
                 self.transmog_sets
                     .slot_sources
                     .entry((set.id, slot))

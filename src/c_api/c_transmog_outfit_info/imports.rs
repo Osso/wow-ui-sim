@@ -48,14 +48,20 @@ fn import_outfit(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// The set catalog counts inventory slots from 1; the outfit functions use the outfit slot enum.
+fn outfit_slot(inventory_slot: i32) -> Option<i32> {
+    super::slots::outfit_slot_from_inventory(inventory_slot - 1)
+}
+
 fn read_source_ids(state: &LuaState) -> LuaResult<Vec<i64>> {
     let set = i32::from_stack(state, 1)?;
     let slot = i32::from_stack(state, 2)?;
     Ok(borrow_state(state)?
         .transmog_sets
         .slot_sources
-        .get(&(set, slot))
-        .cloned()
+        .iter()
+        .find(|((id, inventory_slot), _)| *id == set && outfit_slot(*inventory_slot) == Some(slot))
+        .map(|(_, sources)| sources.clone())
         .unwrap_or_default())
 }
 
@@ -153,13 +159,14 @@ fn import_set(state: &mut LuaState) -> LuaResult<u32> {
             .slot_sources
             .iter()
             .filter(|((set, _), _)| *set == id)
-            .filter_map(|((_, slot), ids)| {
+            .filter_map(|((_, inventory_slot), ids)| {
+                let slot = outfit_slot(*inventory_slot)?;
                 ids.iter()
                     .find(|source| {
                         super::super::c_transmog_collection::read_source_info(&sim, **source)
                             .is_some_and(|row| row.is_collected)
                     })
-                    .map(|source| (*slot, *source))
+                    .map(|source| (slot, *source))
             })
             .collect::<Vec<_>>()
     };
