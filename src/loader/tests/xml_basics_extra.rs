@@ -625,6 +625,66 @@ fn an_xml_frame_makes_each_inherited_animation_group_once() {
         .unwrap();
 }
 
+const TWO_LEVEL_GROUPS_XML: &str = r#"
+    <Ui>
+        <Script>GroupBaseMixin = {base = true}; GroupTopMixin = {top = true}</Script>
+        <AnimationGroup name="GroupBase" virtual="true" parentKey="baseKey" parentArray="Groups"
+            looping="REPEAT" setToFinalAlpha="true" mixin="GroupBaseMixin">
+            <Alpha parentKey="FromBase"/>
+        </AnimationGroup>
+        <AnimationGroup name="GroupTop" virtual="true" parentKey="topKey" inherits="GroupBase"
+            mixin="GroupTopMixin">
+            <Alpha parentKey="FromTop"/>
+        </AnimationGroup>
+        <AnimationGroup name="GroupLoop" virtual="true" parentKey="loopKey" inherits="GroupLoop"/>
+        <Frame name="GroupHostTemplate" virtual="true">
+            <Layers><Layer>
+                <Texture parentKey="Tex"><Animations><AnimationGroup inherits="GroupTop"/></Animations></Texture>
+                <FontString parentKey="Text"><Animations><AnimationGroup inherits="GroupTop"/></Animations></FontString>
+            </Layer></Layers>
+            <Animations>
+                <AnimationGroup inherits="GroupTop"/>
+                <AnimationGroup inherits="GroupTop" parentKey="own" looping="BOUNCE" setToFinalAlpha="false"/>
+                <AnimationGroup inherits="GroupLoop"/>
+            </Animations>
+        </Frame>
+        <Frame name="GroupHost" inherits="GroupHostTemplate"/>
+    </Ui>
+"#;
+
+#[test]
+fn an_animation_group_takes_the_values_of_every_template_level() {
+    let t = load_test_xml("two-level-animation-groups", TWO_LEVEL_GROUPS_XML);
+    t.env
+        .exec(
+            r#"
+        local function check(owner, label)
+            local group = assert(owner.topKey, label .. ": key of the last level")
+            assert(owner.baseKey == nil, label .. ": one key")
+            assert(owner.Groups[1] == group, label .. ": array")
+            assert(group:GetLooping() == "REPEAT", label .. ": looping")
+            assert(group:IsSetToFinalAlpha(), label .. ": final alpha")
+            assert(group.base and group.top, label .. ": mixins")
+            assert(group.FromBase and group.FromTop, label .. ": animations")
+            assert(#{group:GetAnimations()} == 2, label .. ": each animation once")
+        end
+        local made = CreateFrame("Frame", nil, UIParent, "GroupHostTemplate")
+        for label, host in pairs({loaded = GroupHost, made = made}) do
+            check(host, label .. " frame")
+            check(host.Tex, label .. " texture")
+            check(host.Text, label .. " font string")
+            assert(host.own:GetLooping() == "BOUNCE", label .. ": own looping")
+            assert(not host.own:IsSetToFinalAlpha(), label .. ": own final alpha")
+            assert(#host.Groups == 2 and host.loopKey, label .. ": all groups")
+        end
+        local group = made:CreateAnimationGroup(nil, "GroupTop")
+        assert(group:GetLooping() == "REPEAT" and group:IsSetToFinalAlpha() and group.FromBase)
+        assert(made.topKey ~= group and #made.Groups == 2, "the factory publishes no key")
+    "#,
+        )
+        .unwrap();
+}
+
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 #[test]
 fn xml_fontstring_scale_mode_applies_to_template_and_instance() {

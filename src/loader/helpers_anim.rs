@@ -9,11 +9,12 @@ pub fn generate_animation_group_code(
     anim_group: &crate::xml::AnimationGroupXml,
     frame_ref: &str,
 ) -> String {
+    let anim_group = crate::xml::resolve_anim_group_inheritance(anim_group);
     let mut code = String::new();
 
-    emit_anim_group_header(&mut code, anim_group, frame_ref);
-    emit_anim_group_references(&mut code, anim_group, frame_ref);
-    emit_anim_group_body(&mut code, anim_group);
+    emit_anim_group_header(&mut code, &anim_group, frame_ref);
+    emit_anim_group_references(&mut code, &anim_group, frame_ref);
+    emit_anim_group_body(&mut code, &anim_group);
     code.push_str("\n        end\n        ");
 
     code
@@ -34,14 +35,16 @@ pub(crate) fn generate_animation_group_template_code(name: &str) -> Result<Strin
     let template = crate::xml::get_anim_group_template(name)
         .ok_or_else(|| format!("unknown animation group template: {name}"))?;
     let mut code = format!("local __ag, {XML_HELPER_LOCALS} = ...\n");
-    emit_anim_group_body(&mut code, &template);
+    let group = crate::xml::resolve_anim_group_inheritance(&template);
+    emit_anim_group_body(&mut code, &group);
     Ok(code)
 }
 
+/// `group` is resolved: it holds the values and elements of its templates.
 fn emit_anim_group_body(code: &mut String, group: &crate::xml::AnimationGroupXml) {
     emit_anim_group_props(code, group);
-    emit_mixins(code, "__ag", &crate::xml::collect_anim_group_mixins(group));
-    emit_inherited_anim_group_children(code, group);
+    let mixins = crate::xml::xml_template_names(group.mixin.as_deref());
+    emit_mixins(code, "__ag", mixins);
     emit_anim_group_children(code, group);
     emit_anim_group_on_load(code);
 }
@@ -51,7 +54,7 @@ fn emit_anim_group_references(
     anim_group: &crate::xml::AnimationGroupXml,
     frame_ref: &str,
 ) {
-    if let Some(parent_key) = animation_group_parent_key(anim_group) {
+    if let Some(parent_key) = &anim_group.parent_key {
         code.push_str(&format!(
             "\n        {frame_ref}.{parent_key} = __ag\n        "
         ));
@@ -65,17 +68,6 @@ fn emit_anim_group_references(
     }
 }
 
-/// The use site can override the key; a virtual template's name is not an instance name.
-fn animation_group_parent_key(anim_group: &crate::xml::AnimationGroupXml) -> Option<String> {
-    anim_group.parent_key.clone().or_else(|| {
-        anim_group
-            .inherits
-            .as_deref()?
-            .rsplit(',')
-            .find_map(|name| crate::xml::get_anim_group_template(name.trim())?.parent_key)
-    })
-}
-
 fn emit_anim_group_props(code: &mut String, anim_group: &crate::xml::AnimationGroupXml) {
     emit_str_call(code, "__ag", "SetLooping", anim_group.looping.as_deref());
     if anim_group.set_to_final_alpha == Some(true) {
@@ -87,25 +79,6 @@ fn emit_anim_group_on_load(code: &mut String) {
     code.push_str(
         "\n        do local __onLoad = __ag.GetScript and __ag:GetScript(\"OnLoad\")\n        if type(__onLoad) == \"function\" then __onLoad(__ag) end end\n        ",
     );
-}
-
-/// Emit child elements from inherited AnimationGroup templates.
-fn emit_inherited_anim_group_children(
-    code: &mut String,
-    anim_group: &crate::xml::AnimationGroupXml,
-) {
-    let Some(ref inherits) = anim_group.inherits else {
-        return;
-    };
-    for parent_name in inherits.split(',').map(|s| s.trim()) {
-        if let Some(parent) = crate::xml::get_anim_group_template(parent_name) {
-            // Apply looping from template if not overridden
-            if anim_group.looping.is_none() {
-                emit_str_call(code, "__ag", "SetLooping", parent.looping.as_deref());
-            }
-            emit_anim_group_children(code, &parent);
-        }
-    }
 }
 
 /// Emit child elements (scripts, keyvalues, animations) for an animation group.
@@ -154,9 +127,13 @@ fn resolve_animation_element(
 }
 
 /// Emit the copy of each named mixin.
-fn emit_mixins(code: &mut String, target: &str, mixins: &[String]) {
+fn emit_mixins(code: &mut String, target: &str, mixins: impl IntoIterator<Item = impl AsRef<str>>) {
     for mixin in mixins {
-        code.push_str(&super::helpers::region_mixin_code(target, mixin, false));
+        code.push_str(&super::helpers::region_mixin_code(
+            target,
+            mixin.as_ref(),
+            false,
+        ));
     }
 }
 

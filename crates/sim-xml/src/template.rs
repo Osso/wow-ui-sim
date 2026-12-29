@@ -897,15 +897,44 @@ pub fn get_anim_group_template(name: &str) -> Option<AnimationGroupXml> {
     with_anim_group_template_registry(|registry| lookup_ascii_template(registry, name).cloned())
 }
 
-/// Collect all mixins for an AnimationGroup by resolving its `inherits` chain.
-pub fn collect_anim_group_mixins(anim_group: &AnimationGroupXml) -> Vec<String> {
-    with_anim_group_template_registry(|registry| {
-        collect_inherited_mixins(
-            xml_template_names(anim_group.inherits.as_deref()),
-            anim_group.mixin.as_deref(),
-            |name| lookup_ascii_template(registry, name).and_then(|p| p.mixin.clone()),
-        )
-    })
+/// Resolve group inheritance: apply the nodes of all templates, each after its own templates, and
+/// then the element. A later attribute wins; mixins, scripts, key values and animations of every
+/// node stay.
+pub fn resolve_anim_group_inheritance(group: &AnimationGroupXml) -> AnimationGroupXml {
+    let mut nodes = Vec::new();
+    add_anim_group_templates(group, &mut nodes, &mut HashSet::new());
+    nodes.push(group.clone());
+    let mut merged = AnimationGroupXml::default();
+    let mut mixins = Vec::new();
+    let mut seen_mixins = HashSet::new();
+    for node in nodes {
+        append_unique_mixins(&mut mixins, &mut seen_mixins, node.mixin.as_deref());
+        merged.parent_key = node.parent_key.or(merged.parent_key);
+        merged.parent_array = node.parent_array.or(merged.parent_array);
+        merged.looping = node.looping.or(merged.looping);
+        merged.set_to_final_alpha = node.set_to_final_alpha.or(merged.set_to_final_alpha);
+        merged.elements.extend(node.elements);
+    }
+    merged.name = group.name.clone();
+    merged.is_virtual = group.is_virtual;
+    merged.inherits = group.inherits.clone();
+    merged.mixin = (!mixins.is_empty()).then(|| mixins.join(","));
+    merged
+}
+
+fn add_anim_group_templates(
+    node: &AnimationGroupXml,
+    nodes: &mut Vec<AnimationGroupXml>,
+    visited: &mut HashSet<String>,
+) {
+    for name in xml_template_names(node.inherits.as_deref()) {
+        if visited.insert(name.to_ascii_lowercase())
+            && let Some(template) = get_anim_group_template(name)
+        {
+            add_anim_group_templates(&template, nodes, visited);
+            nodes.push(template);
+        }
+    }
 }
 
 /// Append unique mixin names from a comma-separated string.
