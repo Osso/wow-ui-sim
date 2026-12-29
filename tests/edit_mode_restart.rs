@@ -74,7 +74,7 @@ fn start_saving_session(root: &Path) -> (WowLuaEnv, Option<SavedVariablesManager
 
 const OPEN_NEW_LAYOUT_LUA: &str = r#"
     ShowUIPanel(EditModeManagerFrame)
-    local layout = EditModePresetLayoutManager:GetCopyOfPresetLayouts()[Constants.EditModeLayoutConsts.EditModeDefaultLayout + 1]
+    local layout = EditModePresetLayoutManager:GetCopyOfPresetLayouts()[Enum.EditModePresetLayouts.Modern + 1]
     local function change(system, index, values, point, x, y)
         for _, info in ipairs(layout.systems) do
             if info.system == system and info.systemIndex == index then
@@ -259,7 +259,7 @@ const EDIT_AND_SAVE_LUA: &str = r#"
     assert(manager.ExitEditMode == EditModeManagerFrameMixin.ExitEditMode, "exit is replaced")
     ShowUIPanel(manager)
     assert(manager:IsEditModeActive() and selections() > 0, "Edit Mode is open")
-    local layout = EditModePresetLayoutManager:GetCopyOfPresetLayouts()[Constants.EditModeLayoutConsts.EditModeDefaultLayout + 1]
+    local layout = EditModePresetLayoutManager:GetCopyOfPresetLayouts()[Enum.EditModePresetLayouts.Modern + 1]
     manager:MakeNewLayout(layout, Enum.EditModeLayoutType.Account, "Changed", false)
     manager:OnSystemSettingChange(MainActionBar, Enum.EditModeActionBarSetting.NumRows, 2)
     assert(MainActionBar.numRows == 2 and manager:HasActiveChanges(), "the change is live")

@@ -12,7 +12,7 @@
 - [ ] `Constants` has exactly the tables, members and values of the capture, in the ordinary and the secure environment. A name that the capture does not have is nil; a read makes no table.
 - [ ] The documentation gives no constant: it writes 0 for a value that is not a literal, shows signed masks unsigned and gives some tables a name that the client does not have (`PetConsts_Camelot`).
 - [ ] Clients without generated constants take `constants_values.lua`.
-- [ ] `C_QuestLog.GetMaxNumQuestsCanAccept` returns `QuestLogConsts.MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT` of the client (INFERRED from the name); 25 on the classic clients.
+- [ ] `C_QuestLog.GetMaxNumQuestsCanAccept` returns `QuestLogConsts.MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT` on PTR and Forever (INFERRED from the name); 25 on the clients without this constant.
 
 ## Update
 
