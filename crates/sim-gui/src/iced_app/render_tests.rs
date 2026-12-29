@@ -743,6 +743,12 @@ mod tests {
         app.handle_mouse_down(click_pos);
         app.handle_mouse_up(click_pos);
         run(&app, "ExpectState('PUSHED', false, true)");
+
+        run(&app, "PressStateButton:Disable() PressStateButton:Enable()");
+        app.handle_mouse_down(click_pos);
+        run(&app, "ExpectState('PUSHED', false, true)");
+        app.handle_mouse_up(click_pos);
+        run(&app, "ExpectState('NORMAL', true, false)");
     }
 
     #[test]

@@ -35,6 +35,8 @@ impl SimState {
         if ButtonState::Disabled == old || ButtonState::Disabled == new {
             let enabled = AttributeValue::Boolean(new != ButtonState::Disabled);
             button.attributes.insert("__enabled".to_string(), enabled);
+            // INFERRED: a new enabled value ends the lock of SetButtonState.
+            button.button_state_locked = false;
         }
     }
 

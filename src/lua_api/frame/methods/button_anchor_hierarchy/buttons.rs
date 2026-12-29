@@ -200,6 +200,7 @@ pub(super) fn set_button_state(state: &mut LuaState) -> LuaResult<u32> {
     let locked = !matches!(stack_val(state, 3), Val::Nil | Val::Bool(false));
     let mut sim = borrow_state_mut(state)?;
     let old = sim.widgets.get(id).map(ButtonState::of);
+    sim.change_button_state(id, new);
     if let Some(frame) = sim.widgets.get_mut(id) {
         frame.button_state_locked = locked;
         if cfg!(feature = "retail-12-0-7") {
@@ -207,7 +208,6 @@ pub(super) fn set_button_state(state: &mut LuaState) -> LuaResult<u32> {
             frame.secret_button_state = secret;
         }
     }
-    sim.change_button_state(id, new);
     let enabled = new != ButtonState::Disabled;
     let enabled_changed = old.is_some_and(|old| (old != ButtonState::Disabled) != enabled);
     if enabled_changed {
