@@ -268,6 +268,7 @@ Movement speed slowed by $s1%.
 5487		Immune to Polymorph effects.  Increases Attack Power by $1178s4, Armor contribution from items by $1178s1%, and Health by $1178s2.
 5500		Detecting Demons.
 5502		Detecting Undead.
+5570		Chance to hit with attacks decreased by $s2% and $s1 Nature damage every $t1 sec.
 5573		Immune to all attacks and spells.  Cannot attack or use physical abilities.
 5588		Stunned.
 5589		Stunned.
@@ -629,6 +630,7 @@ Movement slowed by $s2%.
 11007		Buzzed.
 11008		Tipsy.
 11009		Drunk.
+11113		Dazed. Movement speed reduced by 50%.
 11197		Armor decreased by $w1.
 11198		Armor decreased by $w1.
 11273		$w1 damage every $t1 seconds.
@@ -720,7 +722,10 @@ Movement slowed by $s2%.
 11826		Channel lightning.
 11841		$s1 Nature damage inflicted to melee attackers.
 11879		Disarmed.
+11958		Immune to all attacks and spells. Cannot attack, move, or use spells.
 12022		Stamina increased by $s1.
+12042		Increased damage and mana cost for your spells.
+12043		Your next Mage spell with a casting time less than 10 sec will be an instant cast spell.
 12051		Mana regeneration increased by $s1%.
 12174		Agility increased by $s1.
 12175		Armor increased by $s1.
@@ -730,19 +735,26 @@ Movement slowed by $s2%.
 12179		Strength increased by $s1.
 12257		Breathing fire, dealing $12278s1 Fire damage every $t1 sec
 12278		Deals $s1 Fire every $12257t1 sec.
+12292		Your next $n melee attacks strike an additional nearby opponent.
 12294		Healing effects reduced by $s1%.
 12323		Movement speed reduced by $s1%.
+12328		Increases physical damage by $s1%.  Reduces armor and all resistances by $s3%.  Immune to Fear effects.
+12355		Stunned.
 12418		Increased stealth detection.
 12421		Stunned. Any damage will break the effect.
 12438		Reduced fall speed.
+12494		Frozen.
+12536		Your next damage spell has its mana cost reduced by $/10;s1%.
 12543		Stunned. Any damage will break the effect.
 12561		Absorbs Fire damage.
 12562		Stunned. Any damage will break the effect.
+12579		Taking $s1% increased damage from the caster's Cone of Cold spell.
 12608		Slightly increased stealth detection.
 12685		Reduced threat level.
 12686		Increased Attack Power by $s1 and melee attack speed by $s2%.
 12733		Resistances increased by $s2 and Immune to Fear.
 12766		Essence of Eranikus unchained.
+12809		Stunned.
 12824		Cannot attack or cast spells.  Increased regeneration.
 12825		Cannot attack or cast spells.  Increased regeneration.
 12826		Cannot attack or cast spells.  Increased regeneration.
@@ -793,9 +805,13 @@ Absorbs $w1 Fire damage.
 13877		Attack speed increased by $s1%.  Weapon attacks strike an additional nearby opponent.
 13896		Anti-magic energy will burn $6347s1 of the attacker's Mana, causing 1 Shadow damage for each point of Mana burned.
 14118		Bleeding for $s1 damage every $t1 sec.
+14177		Critical strike chance of your next Sinister Strike, Backstab, Ambush, Eviscerate, or Mutilate increased by $s1%.
+14183		$s1 additional Combo Points.
+14251		Disarmed.
 14253		Attempts to cure $3137s1 poison every $t1 seconds.
 14267		Movement speed reduced by $s1%.
 14268		Movement speed reduced by $s1%.
+14278		Dodge chance increased by $s2%.
 14279		Drains $s1 mana every $t1 seconds.
 14280		Drains $s1 mana every $t1 seconds.
 14296		Movement speed reduced by $s1%.  Causes $s2 Shadow damage every $t2 seconds.  Drains $s3 mana every $t3 seconds.
@@ -810,6 +826,7 @@ Absorbs $w1 Fire damage.
 14326		Feared.
 14327		Feared.
 14530		Increases run speed by $s1%.
+14751		The Mana cost of your next spell is reduced by $s1% and its non-periodic critical effect chance is increased by $s2%.
 14752		Increases Spirit by $s1.
 14818		Increases Spirit by $s1.
 14819		Increases Spirit by $s1.
@@ -818,6 +835,7 @@ Absorbs $w1 Fire damage.
 15231		Spirit increased by $s1.
 15233		Increases armor by $s1.
 15235		Armor decreased by $s1 for $d.
+15258		Taking $w1% increased Shadow damage from the caster.
 15261		$s2 Holy damage every $t2 seconds.
 15262		$s2 Holy damage every $t2 seconds.
 15263		$s2 Holy damage every $t2 seconds.
@@ -825,10 +843,16 @@ Absorbs $w1 Fire damage.
 15265		$s2 Holy damage every $t2 seconds.
 15266		$s2 Holy damage every $t2 seconds.
 15267		$s2 Holy damage every $t2 seconds.
+15269		Stunned.
+15271		Spirit increased by $s1% and allows $s2% of Mana regeneration while casting.
 15279		Causes $s1 nature damage to attackers.
 15280		Armor reduced by $s1.
 15283		Stunned.
+15286		$w1% of Shadow spell damage caused by casting priest heals the priest's group.
 15366		Increases chance for a melee, ranged, or spell critical by $s1% and all attributes by $s2. No effect while in a raid instance.
+15407		$w1 Shadow damage every $t1 sec. Movement speed slowed by $w2%.
+15473		Shadow damage you deal increased by $w2%. Mana cost of all Shadow spells reduced by $w4%. Critical strike damage bonus of Shadow spells increased by $m5%. Physical damage you take reduced by $s3%. You may not cast healing spells.
+15487		Silenced.
 15494		Infused with the spirit of Franclorn Forgewright. You may only speak in Dwarvish.
 15571		Dazed.
 15595		Damage taken reduced by $s1.
@@ -850,7 +874,10 @@ Absorbs $w1 Fire damage.
 16083		$?j1g[Increases ground speed by $j1g%. ][]
 16084		$?j1g[Increases ground speed by $j1g%. ][]
 16166		Lightning Bolt and Lava Burst cast time reduced by ${$m1/-1000}.1 sec and Chain Lightning has no cooldown.
+16177		Increases your armor value from items by $w1%.
+16188		Your next Nature spell with a casting time less than 10 secs will be an instant cast spell.
 16191		Gain $s1 mana every $t1 seconds.
+16246		Your next elemental damage spell has its mana cost reduced by $s1%.
 16321		Increases dodge chance by $s1%.
 16322		Increases the target's attack speed by $s1%.
 16323		Strength increased by $s1.
@@ -865,6 +892,8 @@ Absorbs $w1 Fire damage.
 16413		$s2 Fire damage every $t2 sec.
 16415		$s2 Fire damage every $t2 sec.
 16470		Increased armor by $s1 but cannot attack or cast spells.
+16488		Regenerates $w1 Health every $t sec.
+16511		Taking $w3% increased Rupture damage from the caster.
 16528		Deals $s1 Nature damage every $t1 seconds.
 Increases time between attacks by $s2%.
 16551		Chance to critically strike increased by $s1% and chance to hit increased by $s2%.
@@ -881,12 +910,16 @@ Increases time between attacks by $s2%.
 16813		Melee damage you take will entangle the enemy.
 16870		Your next damage or healing spell or offensive ability has its mana, rage or energy cost reduced by $s1%.
 16871		Cursed.   Resistances reduced by $s1.
+16886		Casting speed increased by $s1% and global cooldown reduced by $s2%.
 16898		$s1 damage every $t seconds.
 16916		Strength increased by $w1.
+16922		Stunned.
 16927		Movement slowed by $w2% and the time between attacks is increased by $w1%.
 16928		Armor reduced by $s1.
 16939		Critical strike chance increased by $w1%.
+16979		Immobilized.
 17038		Increases size, and melee attack power by $s1.
+17116		Your next Nature spell will be an instant cast spell.
 17148		Casting time increased by $s2%.
 17152		Strength increased by $s1.
 17153		Bleeding for $s1 damage every $t1 sec.
@@ -963,6 +996,7 @@ Increases time between attacks by $s2%.
 18078		Bleeding for $s1 damage every $t1 sec.
 18082		$s2 Fire damage every $t2 sec.
 18088		Inflicts $s1 Shadow damage every $t1 sec.
+18118		Movement slowed by $s1%.
 18124		Restores $/5;s1 health per second.
 18125		Strength increased by $m1.
 18137		Causes $s1 Shadow damage to attacker on hit.  This damage causes no threat.  $n charges.
@@ -975,13 +1009,18 @@ Increases time between attacks by $s2%.
 18202		Bleeding for $s1 damage every $t1 sec.
 18203		$s1 Nature damage inflicted every $t1 sec.
 18208		$s1 Nature damage inflicted every $t1 sec.
+18223		Movement speed slowed by $s1%.
 18264		Intellect increased by $s1.
+18265		Drains $s1 health to the caster every $t1 secs.
 18278		Cannot cast spells.
+18288		Increases effect for your next Curse of Weakness or Bane of Agony by $s1%, or your next Curse of Exhaustion by $s2%.
 18289		$s1 Nature damage inflicted every $t1 sec.
 18363		$?j1g[Increases ground speed by $j1g%. ][]
 18364		Deals $18374s1 Fire damage every $t1 sec.
 18381		Attack power lowered by $s1.
 18400		Dancing to the music.
+18425		Silenced.
+18498		Silenced.
 18499		Immune to Fear and Incapacitate effects.  Generating extra rage when taking damage.
 18608		Healing $s1 damage every $t1 seconds.
 18610		Healing $s1 damage every $t1 seconds.
@@ -991,6 +1030,7 @@ Increases time between attacks by $s2%.
 18656		Inflicts $s1 Shadow damage every $t1 sec.
 18657		Asleep.
 18658		Asleep.
+18708		Imp, Voidwalker, Succubus, Incubus, and Fellhunter casting time reduced by $/1000;S1 sec.  Mana cost reduced by $s2%.
 18787		Increased attack power.
 18796		$s2 Fire damage every $t2 sec.
 18798		Frozen.
@@ -1005,8 +1045,10 @@ Increases time between attacks by $s2%.
 18990		$?j1g[Increases ground speed by $j1g%. ][]
 18991		$?j1g[Increases ground speed by $j1g%. ][]
 18992		$?j1g[Increases ground speed by $j1g%. ][]
+19229		Immobilized.
 19261		The next damaging melee attack against you will damage and weaken the target.
 19262		The next damaging melee attack against you will damage and weaken the target.
+19263		Dodge and Parry chance increased by $s1%.
 19264		The next damaging melee attack against you will damage and weaken the target.
 19265		The next damaging melee attack against you will damage and weaken the target.
 19266		The next damaging melee attack against you will damage and weaken the target.
@@ -1030,12 +1072,14 @@ Increases time between attacks by $s2%.
 19303		$o1 Arcane damage over $d.
 19304		$o1 Arcane damage over $d.
 19305		$o1 Arcane damage over $d.
+19306		Immobile.
 19307		Periodic health and mana loss.
 19308		Causes $s1 Shadow damage to attacker on hit.  This damage causes no threat.  $n charges.
 19309		Causes $s1 Shadow damage to attacker on hit.  This damage causes no threat.  $n charges.
 19310		Causes $s1 Shadow damage to attacker on hit.  This damage causes no threat.  $n charges.
 19311		Causes $s1 Shadow damage to attacker on hit.  This damage causes no threat.  $n charges.
 19312		Causes $s1 Shadow damage to attacker on hit.  This damage causes no threat.  $n charges.
+19410		zzOldStunned.
 19438		Absorbs $w1 damage.
 19440		Absorbs $w1 damage.
 19441		Absorbs $w1 damage.
@@ -1043,6 +1087,7 @@ Increases time between attacks by $s2%.
 19443		Absorbs $w1 damage.
 19478		Drains $w1 melee attack power when hit.  Stacks up to 5 times.
 19480		Increases stealth detection as if ${$w1/5} levels higher.
+19503		Disoriented.
 19548		Taming Ice Claw Bear.
 19574		Enraged. Unstoppable and damage done increased by $s2%.
 19577		Intimidating.
@@ -1052,6 +1097,7 @@ Increases time between attacks by $s2%.
 19656		Drains $w1 melee attack power when hit.  Stacks up to 5 times.
 19660		Drains $w1 melee attack power when hit.  Stacks up to 5 times.
 19674		Taming Large Crag Boar.
+19675		Immobilized.
 19687		Taming Snow Leopard.
 19688		Taming Adult Plainstrider.
 19689		Taming Prairie Stalker.
@@ -1112,6 +1158,8 @@ Increases time between attacks by $s2%.
 19978		Receives up to $s1 extra healing from Holy Light spells, and up to $s2 extra healing from Flash of Light spells.
 19979		Receives up to $s1 extra healing from Holy Light spells, and up to $s2 extra healing from Flash of Light spells.
 20043		Nature resistance increased by $s1.
+20050		Physical and Holy damage done increased by $w1%.
+20066		Incapacitated.
 20154		Melee attacks cause an additional ${($20187s3/87+$<1h>)*$<mult>} to ${($20187s3/25+$<2h>)*$<mult>} Holy damage.
 20162		Melee attack power increased by $s1.  Melee attacks are $s2% faster, but deal less damage.
 20163		Melee attacks cause an additional $20231s1 Holy damage.
@@ -1120,6 +1168,7 @@ Increases time between attacks by $s2%.
 20166		Melee attacks have a chance to restore $20168s1 mana.
 20170		Stunned.
 20190		Nature resistance increased by $s1.
+20216		Critical effect chance of next Flash of Light, Holy Light, or Holy Shock spell increased by $s1%.
 20217		Increases stats by $s1%.
 20230		Counterattacking all melee attacks.
 20243		Armor decreased by $s1.
@@ -1140,6 +1189,7 @@ Increases time between attacks by $s2%.
 20349		Melee attacks have a chance to heal you for $20340s1.
 20356		Melee attacks have a chance to restore $20350s1 mana.
 20357		Melee attacks have a chance to restore $20351s1 mana.
+20375		Melee attacks have a chance to deal additional Holy damage.
 20419		Melee attacks cause an additional $20415s1 Holy damage.
 20421		Melee attacks cause an additional $20416s1 Holy damage.
 20422		Melee attacks cause an additional $20417s1 Holy damage.
@@ -1166,6 +1216,7 @@ Increases time between attacks by $s2%.
 20764		Soul is stored.
 20765		Soul is stored.
 20875		Stamina increased by $s1.
+20925		Block chance increased by ${$m1/$m3}%. $w2 Holy damage dealt to attacker when blocked. Damage caused by Holy Shield causes 20% additional threat.$?$n>0[ $n charges.][]
 21082		Melee attack power increased by $s1.  Melee attacks are $s2% faster, but deal less damage.
 21149		Restores $/5;s1 health per second.
 21152		Stunned.
@@ -1218,6 +1269,7 @@ Increases time between attacks by $s2%.
 22850		Armor increased by $s2, Defense increased by $s1, Attack Power increased by $s3, and Attack Power against Dragonkin increased by $s4.
 22855		Restoring $s1 mana per 5 sec.
 22863		Increases run speed by $s1%.
+22959		Increases Fire damage taken from the Mage by $s1%.
 23028		Increases Intellect by $s1.
 23097		Reflecting Fire spells.
 23101		You feel at peace with the world.
@@ -1261,9 +1313,11 @@ Increases time between attacks by $s2%.
 23567		Healing $s1 damage every $t1 seconds.
 23568		Healing $s1 damage every $t1 seconds.
 23569		Healing $s1 damage every $t1 seconds.
+23602		Generate ${$23602m1/10} Rage.
 23605		Increase spell damage taken by $s1%.
 23684		Spirit increased by $s1.
 23692		Restores $/5;s1 health and $/5;s2 mana per second.
+23694		Immobilized.
 23696		Healing $s1 damage every $t1 seconds.
 23697		Spirit increased by $m1.
 23698		Restores $/5;s1 mana per second.
@@ -1421,6 +1475,7 @@ Magical resistances of your spell targets reduced by $s2.
 27721		Magical damage dealt is increased by up to $s1.
 27722		Healing done by magical spells is increased by up to $s1.
 27723		Chance to hit with attacks increased by $s1%.
+27828		Cannot lose casting time from taking damage and reduces the hit chance of Interrupt effects against you by $s2%.
 27841		Increases Spirit by $s1.
 27868		Frozen.
 28142		Increases spell critical chance by $s1%.
@@ -1437,6 +1492,7 @@ Healing increased by up to $s2.
 28347		Increases melee and ranged attack power by 600. Wielder takes 5% damage to their health every second if not an evil extradimensional entity.
 28609		Absorbs $w1 Frost damage.$?s11189[ $w2% chance to reflect Frost spells and effects.][]
 28610		Absorbs $w1 Shadow damage.
+28682		Increases critical strike chance from Fire damage spells by $s1%.
 28773		Block value increased by $s1.
 28777		Attack Power increased by $s1.
 28778		All magic resistances increased by $s1.
@@ -1500,6 +1556,11 @@ Healing increased by up to $s2.
 You feel uneasy...
 381599		Increases speed by $w2%.
 398117		Smells delicious!  Beasts deal $s2 extra damage.
+400589		Reduces the channeled duration of your next Arcane Missiles spell by $s1%, reduces the mana cost by $s3%, and missiles fire every ${$400588w2/10}.1 sec.
+408120		Heals $w1 damage every $t1 second.
+408510		Attacks and spells used against you and your critical spells restore ${$408511m1/$s2}% of your maximum mana. $s2 charges.
+408521		Heals $w2 every $t2 sec.
+Increases the effectiveness of the caster's Chain Heal spells cast directly on this target by $s3%.
 408755		Decreases all attributes by $s3%, all damage caused by $s3%, armor and resistance by $s4%.
 408833		Filled with inspiration.
 408953		Building inspiration.
@@ -1514,6 +1575,9 @@ You feel uneasy...
 415012		Filled with inspiration.
 415015		Filled with inspiration.
 416861		Your Tame Beast ability also works on adders (as companion pet)
+417141		Combo Point generating abilities gain $s1% increased critical strike chance.
+Primal Bite hits up to $w3 targets and has no cooldown.
+Immune to Fear effects.
 418236		Your Tame Beast ability also works on rabbits (as companion pet)
 418509		On landing a killing blow that grants experience or honor, your next attack will critically strike.
 418738		-15 Fire Resistance
@@ -1545,6 +1609,7 @@ Increases Shadow Resistance by 5.
 424190		Balancing yourself with the powers of the moon.
 424336		Balancing yourself with the powers of nature.
 424472		At the precipice of death.
+425336		Attack speed increased by $s1%.
 425798		This unit has recently plundered the Gurubashi Arena chest and cannot claim its spoils again for a time.
 425887		Something within you now hungers for Gnoll blood and vengeance...
 426019		Granted a new kind of vision.
@@ -1908,6 +1973,7 @@ Movement speed Increased by $s2%.
 1223386		Unlocks your potential while inside Naxxramas.  Increasing your healing by ${$m1/100/$u}.2% and your health by ${$m2/100/$u}.2% for each Sanctified item equipped.
 1223387		Unlocks your potential while inside Naxxramas.  Increasing your healing by ${$m1/100/$u}.2% and your health by ${$m2/100/$u}.2% for each Sanctified item equipped.
 1223975		Increased attack speed.
+1225228		Taking $s1% of all damage done by the Warlock to other targets.
 1225769		Restores $/5;s1 health per second.
 1225771		Restores $/5;s1 health per second.
 1225772		Restores $/5;s1 health per second.
@@ -1956,6 +2022,8 @@ You may only receive healing from directly targeted, non-periodic heals.
 1235827		$w1 damage every $t sec.
 1237312		Movement slowed by $w1%. $w3 Frostfire damage every $t3 sec.
 1237313		Movement slowed by $w1%. $w3 Frostfire damage every $t3 sec.
+1238122		Immobilized.
+1242688		Regenerating $s1% of your normal Mana regeneration while casting spells.
 1245244		Magical damage dealt by spells and abilities is increased by up to $s1.
 1245249		Increased melee damage by $s1.
 1246026		Aided.
@@ -2086,6 +2154,7 @@ When this effect expires, you will suffer $w1 Nature damage.
 1280046		Taming Ornery Galestrider
 1280481		Immobilized.
 1282482		Damage taken from Holy attacks and spells increased by $s1%.
+1284536		Your next Holy Nova costs no Mana.
 1284734		Running and swimming speed increased by $s1%.
 1286011		$?j1g[Increases ground speed by $j1g%. ][]
 1286021		$?j1g[Increases ground speed by $j1g%. ][]
@@ -2203,6 +2272,7 @@ Fire damage taken is increased by $s2.
 1298496		$?j1g[Increases ground speed by $j1g%. ][]
 1299026		Reduces Magical damage taken by $s1%.
 1299095		Fair game to shoot with a Replica Ironforge Air Rifle.
+1299346		Ranged Attack Power increased by $w1.
 1299351		Walking on water. Attacking or taking damage will cancel this effect.
 1299440		Feared.
 1299443		Stunned.
@@ -2322,7 +2392,17 @@ Movement speed increased by $w2%.
 1310077		Holy damage dealt by spells and abilities is increased by up to $s1.
 1310167		Bleeding for $w2 damage every $t2 sec.
 1310168		Bleeding for $1310167w2 damage every $13101672t2 sec.
+1310318		Generate ${$1310318m1/10} Rage.
 1310655		Winterspring Shroud
+1310687		Shot range increased by $s2.
+1310703		Poison damage increased by $w2% and chance to apply poisons increased by $w4%.
+1310723		Energy cost of Hemorrhage and Backstab reduced by $m1.
+1310726		Mongoose Bite activated.
+1310897		Immune to Silence and Interrupt effects.
+1310925		Restoring $m1% of maximum Mana.
+1310994		Mana cost of Judgement reduced by $s1%.
+1311015		Absorbs $w1 damage.
+1311033		Damage taken reduced by $w1%.
 1311649		Melee attacks inflict an additional $1311647s1 Holy damage.
 1311656		Melee attacks inflict an additional $1311654s1 Holy damage.
 1311895		Movement speed increased by $s1% while in Mount Hyjal.
@@ -2346,7 +2426,9 @@ Movement speed increased by $w2%.
 1316056		In a Forest or Grassland area, restoring an additional $s1 Mana every 5 sec.
 1316058		In a Forest or Grassland area, all Resistances increased by an additional $w1.
 1316346		Movement slowed by $w1%.
+1316697		Inflicts $s1 Shadow damage every $t1 sec and increases damage taken from the caster's other Shadow damage over time effects by $s2%.
 1316865		$s1 Fire damage inflicted every $t1 sec.
+1317257		Movement speed increased by $w3%.
 1317285		In the Battle Ring or The Maul, damage taken reduced by $s1%.
 1317442		In a Forest or Grassland area, all Resistances increased by an additional $w1.
 1317444		In a Forest or Grassland area, Spell Piercing increased by an additional $s1.

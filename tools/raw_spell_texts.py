@@ -8,6 +8,8 @@ Forever reads from its spell cache and the aura texts.
 import re
 from pathlib import Path
 
+from talent_points import CLIENTS as TALENT_CLIENTS
+
 ROOT = Path(__file__).resolve().parent.parent
 SHARED = "crates/sim-data/data/spell_descriptions.rs"
 RESOLVER = "src/spell_description_resolver.rs"
@@ -176,10 +178,18 @@ def trainer_spells(client):
     return {int(row.split("\t")[1]) for row in path.read_text().splitlines() if not row.startswith("#")}
 
 
+def talent_spells(tables):
+    """The spells of the talents, as Agony. The Retail and PTR lists of the spellbook do not have them."""
+    if tables.client not in TALENT_CLIENTS:
+        return set()
+    columns = ("SpellID", "OverridesSpellID", "VisibleSpellID")
+    return {int(row[column]) for row in tables.rows("TraitDefinition") for column in columns} - {0}
+
+
 def spells_of_trait_texts(tables):
     """The spells whose text is in the own text of a talent, as `$@spelldesc432496` in the one of Holy Armaments, and
     that the shared Retail extract does not have."""
-    if tables.client not in ("retail", "ptr", "wowforever"):
+    if tables.client not in TALENT_CLIENTS:
         return
     shared = dict(entries(SHARED, SHARED_ENTRY))
     for row in tables.rows("TraitDefinition"):

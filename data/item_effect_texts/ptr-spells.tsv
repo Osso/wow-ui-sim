@@ -15990,6 +15990,8 @@ If you consume this potion while your weapon is augmented with Embalmer's Oil, t
 
 If you consume this potion while your weapon is augmented with Shadowcore Oil, the explosion damage is increased by 10%. Lasts 25 sec.
 307501		Increases your movement speed while dead by 100%. Only usable in the Shadowlands. Lasts 2 min.
+307528		In Horrific Visions, defeating enemies has a chance to grant Gift of the Titans, increasing haste and movement speed by 60% and reducing Sanity loss from all sources by 100% for 20 sec.
+
 307531		Throw the spear to weaken an elite target.
 307596		Open the container.
 307870		Summon a Sanity Restoration Orb that restores 10% of nearby allies' maximum Sanity per second for 15 sec.
@@ -30346,6 +30348,7 @@ Loss of control effects disrupt the sight.
 1251458		Add this Decor to your House Chest.
 1251466	h	25% of damage inflicted against vulnerable enemies also damages enemies within 10 yards.
 1251504		Empowering with the sun's energy.
+1251599	h	Consuming a $@spellname1251230 restores an additional 30% health over 15 sec seconds.
 1251604		Add this Decor to your House Chest.
 1251605		Add this Decor to your House Chest.
 1251606		Add this Decor to your House Chest.
