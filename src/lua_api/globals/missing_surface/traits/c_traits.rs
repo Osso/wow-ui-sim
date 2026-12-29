@@ -1,3 +1,4 @@
+use super::conditions::Character;
 use super::*;
 use crate::spell_description_resolver::resolve_spell_description_or_empty;
 mod registration;
@@ -240,20 +241,10 @@ fn trait_condition_is_met(
     config_id: i32,
     cond: &crate::traits::TraitCondInfo,
 ) -> bool {
-    match borrow_state(state).ok() {
-        Some(sim) => match cond.cond_type {
-            0 => {
-                cond.currency_id == 0
-                    || sim.talents.spent_for_currency(cond.currency_id) >= cond.spent_amount
-            }
-            1 => {
-                spec_set_contains_spec(cond.spec_set_id, spec_id_for_config_query(config_id, &sim))
-            }
-            2 => sim.player.level as u32 >= cond.required_level,
-            _ => true,
-        },
-        None => false,
-    }
+    borrow_state(state).is_ok_and(|sim| {
+        let spec = spec_id_for_config_query(config_id, &sim);
+        Character { sim: &sim, spec }.meets(cond)
+    })
 }
 
 fn push_condition_state_fields(

@@ -1,7 +1,9 @@
 //! The rank limits of a trait node in one talent config (clean room answer 464).
+use super::conditions::Character;
 use super::{
     ACTIVE_AT_FIRST_RANK, MUTUALLY_EXCLUSIVE, REQUIRED_FOR_AVAILABILITY,
-    SUFFICIENT_FOR_AVAILABILITY, config_loadout, rank_at,
+    SUFFICIENT_FOR_AVAILABILITY, config_loadout, current_spec_id_from_sim, rank_at,
+    spec_id_for_config_query,
 };
 use crate::lua_api::SimState;
 use crate::traits::{TRAIT_ENTRY_DB, TraitNodeInfo};
@@ -27,6 +29,7 @@ pub(super) fn entry_max_ranks(entry: u32) -> u32 {
 pub(super) struct ConfigRanks<'a> {
     pub(super) ranks: &'a HashMap<u32, u32>,
     pub(super) selections: &'a HashMap<u32, u32>,
+    pub(super) character: Character<'a>,
 }
 
 impl<'a> ConfigRanks<'a> {
@@ -34,17 +37,21 @@ impl<'a> ConfigRanks<'a> {
         Self {
             ranks: &sim.talents.node_ranks,
             selections: &sim.talents.node_selections,
+            character: Character {
+                sim,
+                spec: current_spec_id_from_sim(sim),
+            },
         }
     }
 
     pub(super) fn of_config(sim: &'a SimState, config: i32) -> Self {
-        config_loadout(sim, config).map_or_else(
-            || Self::active(sim),
-            |loadout| Self {
-                ranks: &loadout.node_ranks,
-                selections: &loadout.node_selections,
-            },
-        )
+        let mut ranks = Self::active(sim);
+        ranks.character.spec = spec_id_for_config_query(config, sim);
+        if let Some(loadout) = config_loadout(sim, config) {
+            ranks.ranks = &loadout.node_ranks;
+            ranks.selections = &loadout.node_selections;
+        }
+        ranks
     }
 
     pub(super) fn purchased(self, node: &TraitNodeInfo) -> u32 {
@@ -57,8 +64,18 @@ impl<'a> ConfigRanks<'a> {
         entry.filter(|_| is_choice(node) && self.purchased(node) > 0)
     }
 
-    /// The maximum of the chosen entry; 1 for a choice node without a choice.
+    /// The ranks that the node can have now: all of them, or the lower limit of its conditions.
     pub(super) fn max_ranks(self, node: &TraitNodeInfo) -> u32 {
+        let total = self.total_max_ranks(node);
+        let allowed = self.character.ranks_allowed(node);
+        allowed
+            .filter(|&ranks| ranks > 0)
+            .unwrap_or(total)
+            .min(total)
+    }
+
+    /// The maximum of the chosen entry; 1 for a choice node without a choice.
+    pub(super) fn total_max_ranks(self, node: &TraitNodeInfo) -> u32 {
         match node.node_type {
             SELECTION | SUB_TREE_SELECTION => self.choice(node).map_or(1, entry_max_ranks),
             TIERED => node.entry_ids.iter().copied().map(entry_max_ranks).sum(),

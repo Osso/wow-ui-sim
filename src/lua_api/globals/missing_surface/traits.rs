@@ -23,6 +23,7 @@ use std::sync::LazyLock;
 
 mod c_traits;
 mod class_talents;
+mod conditions;
 pub(crate) mod purchase;
 mod ranks;
 
@@ -622,6 +623,7 @@ fn push_node_visible_edges(state: &mut LuaState, info: Val, edges: &[VisibleEdge
 struct NodeDbRuntimeFields {
     ranks_purchased: u32,
     max_ranks: u32,
+    total_max_ranks: u32,
     active_entry_id: Option<u32>,
     active_hero_subtree: Option<u32>,
     is_visible: bool,
@@ -663,6 +665,7 @@ fn node_db_runtime_fields(
     NodeDbRuntimeFields {
         ranks_purchased: ranks.purchased(node),
         max_ranks: ranks.max_ranks(node),
+        total_max_ranks: ranks.total_max_ranks(node),
         active_entry_id: lookup_node_id
             .and_then(|id| sim.talents.node_selections.get(&id).copied()),
         active_hero_subtree: sim.talents.active_hero_subtree(),
@@ -686,6 +689,7 @@ fn inspect_node_runtime_fields(
     NodeDbRuntimeFields {
         ranks_purchased: ranks.purchased(node),
         max_ranks: ranks.max_ranks(node),
+        total_max_ranks: ranks.total_max_ranks(node),
         active_entry_id: id.and_then(|id| loadout.node_selections.get(&id).copied()),
         active_hero_subtree: config_hero_subtree(sim, config),
         is_visible: is_node_visible(node, spec),
@@ -732,8 +736,11 @@ fn push_existing_node_db_fields(
     table_set(state, info, "flags", Val::Num(node.flags as f64));
     push_node_array_fields(state, info, node);
     push_committed_rank_entry_ids(state, info, &runtime);
-    for key in ["maxRanks", "totalMaxRanks"] {
-        table_set(state, info, key, Val::Num(f64::from(runtime.max_ranks)));
+    for (key, ranks) in [
+        ("maxRanks", runtime.max_ranks),
+        ("totalMaxRanks", runtime.total_max_ranks),
+    ] {
+        table_set(state, info, key, Val::Num(f64::from(ranks)));
     }
     push_node_availability_fields(state, info, can_purchase_rank, &runtime);
     push_node_subtree_fields(state, info, node.sub_tree_id, runtime.active_hero_subtree);

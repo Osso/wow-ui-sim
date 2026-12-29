@@ -1,7 +1,9 @@
 //! Edge rules that no node of our trait rows shows: flag 16 and the edge types 3 and 4.
 //! Native evidence: clean room answer 451, parts 2 and 5.
 
+use super::conditions::Character;
 use super::{ConfigRanks, edge_requirements_met};
+use crate::lua_api::SimState;
 use crate::traits::TraitNodeInfo;
 use std::collections::HashMap;
 
@@ -33,9 +35,14 @@ fn start_node(node_type: u32, flags: u32) -> TraitNodeInfo {
 fn is_active(edge_type: u32, start: &TraitNodeInfo, rank: u32) -> bool {
     let ranks = HashMap::from([(NODE, rank)]);
     let selections = HashMap::new();
+    let sim = SimState::default();
     let config = ConfigRanks {
         ranks: &ranks,
         selections: &selections,
+        character: Character {
+            sim: &sim,
+            spec: None,
+        },
     };
     config.is_edge_active(edge_type, start)
 }

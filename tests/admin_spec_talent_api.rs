@@ -465,6 +465,31 @@ fn a_tiered_node_has_the_ranks_of_all_its_entries() {
     );
 }
 
+/// Clean room answer 466: the highest met `RanksAllowed` value of 1, 3 and 4 limits the node.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn the_level_limits_the_ranks_of_a_tiered_node() {
+    let env = env();
+    for (level, ranks) in [(80, 4), (81, 1), (83, 1), (84, 3), (89, 3), (90, 4)] {
+        env.state().borrow_mut().player.level = level;
+        env.exec(&format!(
+            r#"
+            local config, node = C_ClassTalents.GetActiveConfigID(), 110417
+            local info = C_Traits.GetNodeInfo(config, node)
+            assert(info.maxRanks == {ranks}, "level {level}: maxRanks " .. info.maxRanks)
+            assert(info.totalMaxRanks == 4, "level {level}: totalMaxRanks " .. info.totalMaxRanks)
+            assert(C_Traits.TryPurchaseAllRanks(config, node))
+            local bought = C_Traits.GetNodeInfo(config, node).ranksPurchased
+            assert(bought == {ranks}, "level {level}: bought " .. bought)
+            local limit = C_Traits.GetConditionInfo(config, 49366)
+            assert(limit.isMet == ({level} >= 84), "level {level}: condition for level 84")
+            C_Traits.RefundRank(config, node)
+            "#
+        ))
+        .unwrap();
+    }
+}
+
 #[cfg(not(feature = "client-wowforever"))]
 #[test]
 fn try_purchase_all_ranks_takes_the_first_entry() {

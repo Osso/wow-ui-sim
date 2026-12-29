@@ -43,7 +43,10 @@ The Blizzard talents UI loaded from `Interface/BlizzardUI/Blizzard_PlayerSpells/
 
 ### Rank limits (clean room answer 464)
 
-- [ ] `totalMaxRanks` is the maximum of the chosen entry of a choice node, or 1 without a choice; the sum of all entries of a tiered node; the maximum of the first entry of a single node. `maxRanks` has the same value. Known gap: the `RanksAllowed` conditions and the ranks that the client grants are not modelled (clean room question 466).
+- [ ] `totalMaxRanks` is the maximum of the chosen entry of a choice node, or 1 without a choice; the sum of all entries of a tiered node; the maximum of the first entry of a single node.
+- [ ] `maxRanks` is the highest value of the node's met `RanksAllowed` conditions when it is above 0 and below `totalMaxRanks`, else `totalMaxRanks` (clean room answer 466). It limits every purchase.
+- [ ] A condition is met when each field of its row is met: quest, achievement, specialization set, level, spent currency. On PTR flag 2 is always met. `GetConditionInfo` uses the same test.
+- Known gap: our rows hold no conditions of entries.
 - [ ] `PurchaseRank`, `CanPurchaseRank`, `SetSelection`, `TryPurchaseAllRanks`, `TryPurchaseToNode` and the starter build use one limit function: the node has a free rank, and the entry is the chosen one of a choice node, or the next one that is not full. `PurchaseRank` on a choice node without a choice returns false and spends nothing.
 - [ ] `SetSelection` on a node without ranks buys one rank with the checks of `PurchaseRank`. On a node with N ranks another entry gets N ranks without the currency check; the chosen entry returns false; no entry refunds the node and returns true.
 - UNKNOWN: whether native restores the old entry when one of the N purchases fails. Here the node keeps the ranks that were bought, and the old entry stays refunded.
@@ -64,6 +67,7 @@ The Blizzard talents UI loaded from `Interface/BlizzardUI/Blizzard_PlayerSpells/
 - `src/lua_api/talent_state.rs` — Rust-side talent config state
 - `src/lua_api/globals/missing_surface/traits.rs` — surface gap tracking incl. talent APIs
 - `src/lua_api/globals/missing_surface/traits/ranks.rs` — rank limits of a node
+- `src/lua_api/globals/missing_surface/traits/conditions.rs` — the test of a condition
 - `src/lua_api/globals/missing_surface/traits/purchase.rs` — purchase, refund and choice changes
 - `Interface/BlizzardUI/Blizzard_PlayerSpells/ClassTalents/` — Blizzard Lua (read-only, vendored)
 - `Interface/BlizzardUI/Blizzard_PlayerSpells/PvPTalents/` — PvP variant (read-only, vendored)
