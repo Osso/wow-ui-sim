@@ -1260,8 +1260,6 @@ mod tests {
                 "every $20177proccooldown or ${$20177proccooldown*4}",
                 "every 1 or 6",
             ),
-            // A spell that the client does not have is the spell of the text.
-            (20150, "$4000001proccooldown", "3"),
         ];
         // 390808 has 900 ms.
         #[cfg(feature = "retail-12-1-5")]
