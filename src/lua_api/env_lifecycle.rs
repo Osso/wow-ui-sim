@@ -131,7 +131,8 @@ impl WowLuaEnv {
         completed_result(unsaved)
     }
 
-    fn save_edit_mode_changes(&self) {
+    /// Save the changed Edit Mode parts; a failure is logged.
+    pub fn save_edit_mode_changes(&self) {
         let rule_14 =
             crate::c_api::c_edit_mode_cache::game_rule_14_active(self.rilua_mut().state_mut());
         self.state.borrow_mut().save_edit_mode_changes(rule_14);

@@ -64,14 +64,12 @@ fn close_quit_and_ctrl_q_finalize_once_before_exiting() {
     }
 }
 
+/// An app with an Edit Mode change that is not saved yet.
 #[cfg(not(feature = "client-wrath"))]
-#[test]
-fn window_close_saves_edit_mode_changes() {
-    use wow_ui_sim::edit_mode_store::EditModeStorage;
-    let directory = tempfile::tempdir().unwrap();
-    let mut app = persisted_app(directory.path());
+fn app_with_edit_mode_change(directory: &std::path::Path) -> App {
+    let mut app = persisted_app(directory);
     let manager = app.saved_vars.as_mut().unwrap();
-    manager.set_edit_mode_storage(EditModeStorage::ReadWrite);
+    manager.set_edit_mode_storage(wow_ui_sim::edit_mode_store::EditModeStorage::ReadWrite);
     app.env
         .borrow()
         .loader_env()
@@ -82,15 +80,37 @@ fn window_close_saves_edit_mode_changes() {
         .borrow()
         .exec("C_EditMode.SetActiveLayout(2) C_EditMode.SetActiveLayout(1)")
         .unwrap();
-    assert_exit(app.update(Message::CloseRequested));
+    app
+}
+
+#[cfg(not(feature = "client-wrath"))]
+fn edit_mode_copies(directory: &std::path::Path) -> std::path::PathBuf {
     let profile = wow_ui_sim::client_profile::ACTIVE.cache_subdir();
-    let copies = directory
-        .path()
-        .join("EditMode")
-        .join(profile)
-        .join("SimAccount");
+    directory.join("EditMode").join(profile).join("SimAccount")
+}
+
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn window_close_saves_edit_mode_changes() {
+    let directory = tempfile::tempdir().unwrap();
+    let mut app = app_with_edit_mode_change(directory.path());
+    assert_exit(app.update(Message::CloseRequested));
+    let copies = edit_mode_copies(directory.path());
     assert!(copies.join("SimRealm/SimPlayer.json").is_file());
     assert!(!copies.join("account.json").exists(), "unchanged part");
+}
+
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn close_during_startup_saves_edit_mode_changes_but_no_addon() {
+    let directory = tempfile::tempdir().unwrap();
+    let mut app = app_with_edit_mode_change(directory.path());
+    app.gui_initialization_complete.set(false);
+    assert_exit(app.update(Message::CloseRequested));
+    assert!(super::super::ui_completion_result(&app.completion).is_err());
+    let copies = edit_mode_copies(directory.path());
+    assert!(copies.join("SimRealm/SimPlayer.json").is_file());
+    assert!(!directory.path().join("SessionProbe.lua").exists());
 }
 
 #[test]
