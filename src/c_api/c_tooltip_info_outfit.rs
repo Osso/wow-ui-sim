@@ -1,15 +1,13 @@
 //! Outfit-name tooltip; no fabricated slot summaries.
+use crate::c_api::number_argument::{NumberKind, read_usage_number};
 use crate::lua_api::methods::borrow_state;
 use crate::lua_api::methods::{create_string, create_table, table_set};
-#[cfg(feature = "retail-12-0-5")]
-use crate::lua_bridge::stack_val;
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
 
 // TooltipInfoSharedDocumentation: Enum.TooltipDataType.Outfit.
 const OUTFIT_TOOLTIP_TYPE: f64 = 27.0;
-#[cfg(feature = "client-wowforever")]
 const USAGE: &str = "Usage: local data = C_TooltipInfo.GetOutfit(outfitID)";
 
 pub(crate) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
@@ -41,23 +39,9 @@ fn outfit(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "client-wowforever")]
+/// The id is a uint32: VERIFIED on Forever (R88n.8), INFERRED on Retail and PTR.
 fn read_outfit_id(state: &LuaState) -> LuaResult<f64> {
-    let id = crate::c_api::tooltip_getter_args::optional_unsigned(state, 1, USAGE)?
-        .ok_or_else(|| rilua::runtime_error(USAGE.to_string()))?;
-    Ok(f64::from(id))
-}
-
-#[cfg(feature = "retail-12-0-5")]
-fn read_outfit_id(state: &LuaState) -> LuaResult<f64> {
-    let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
-    let Val::Num(id) = value else {
-        return Err(rilua::runtime_error("outfitID must be a number"));
-    };
-    if !id.is_finite() || id.fract() != 0.0 || id <= 0.0 {
-        return Err(rilua::runtime_error("outfitID must be a positive integer"));
-    }
-    Ok(id)
+    read_usage_number(state, 1, NumberKind::Uint32, USAGE).map(f64::trunc)
 }
 
 #[cfg(feature = "client-wowforever")]
