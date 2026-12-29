@@ -112,7 +112,7 @@ fn addons_load_with_the_talent_tree_of_the_cli_class() {
 ))]
 #[test]
 fn the_cli_class_sends_no_talent_config_event_after_the_start() {
-    let mut env = WowLuaEnv::new().unwrap();
+    let env = WowLuaEnv::new().unwrap();
     let selection = crate::class_spec::parse_selection(Some("Mage"), None, None).unwrap();
     apply_initial_player_settings(&env, &SimConfig::default(), selection.as_ref()).unwrap();
     env.exec(
