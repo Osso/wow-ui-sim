@@ -570,10 +570,11 @@ fn a_selection_is_drawn_behind_the_letters_of_an_edit_box() {
     let (white, gray, red) = ([255; 3], [96; 3], [255, 0, 0]);
     let letters = count("", white);
     assert!(letters > 0);
-    assert_eq!(count("", gray), 0);
+    // Edge pixels of the letters can have this gray too.
+    let edges = count("", gray);
     let half = count("SelectionBox:HighlightText(0, 2)", gray);
     let whole = count("SelectionBox:HighlightText()", gray);
-    assert!(0 < half && half < whole, "{half} {whole}");
+    assert!(edges < half && half < whole, "{edges} {half} {whole}");
     assert_eq!(count("", white), letters, "the letters keep their color");
     assert!(count("SelectionBox:SetHighlightColor(1, 0, 0)", red) > 0);
     assert_eq!(count("SelectionBox:ClearHighlightText()", red), 0);
