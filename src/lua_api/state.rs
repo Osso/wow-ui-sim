@@ -434,7 +434,6 @@ macro_rules! build_empty_sim_state {
             message_frames: $collections.message_frames,
             on_update_frames: $collections.on_update_frames,
             pending_scroll_range_updates: HashSet::new(),
-            visible_on_update_cache: $runtime.visible_on_update_cache,
             strata_buckets: $runtime.strata_buckets,
             mouse_buckets: None,
             raise_counter: 0,
@@ -1866,7 +1865,6 @@ impl EmptyStateCollections {
 
 struct EmptyRuntimeState {
     focused_frame_id: Option<u64>,
-    visible_on_update_cache: Option<Vec<u64>>,
     strata_buckets: Option<Vec<Vec<u64>>>,
     suppress_runtime_on_load_depth: u32,
     defer_xml_frame_anchors: bool,
@@ -1933,7 +1931,6 @@ macro_rules! build_empty_runtime_state {
     ) => {
         EmptyRuntimeState {
             focused_frame_id: None,
-            visible_on_update_cache: None,
             strata_buckets: None,
             suppress_runtime_on_load_depth: 0,
             defer_xml_frame_anchors: false,

@@ -78,7 +78,7 @@ fn run_tick_body(
     total_started: Instant,
 ) -> crate::Result<OnUpdateStageTimings> {
     begin_tick(state, elapsed)?;
-    let frame_ids = borrow_state_mut(state)?.on_update_frames.begin_update();
+    let frame_ids = super::script_helpers::settle_on_update_frames(state)?;
     let mut timings = dispatch_tick_handlers(state, &frame_ids, elapsed)?;
     #[cfg(feature = "retail-12-0-5")]
     super::frame::methods::widgets::tick_countdown_formatters(state)?;

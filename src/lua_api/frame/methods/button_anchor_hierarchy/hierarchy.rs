@@ -138,7 +138,7 @@ pub(crate) fn apply_parent_change(
     if let Some(f) = sim.widgets.get_mut_visual(id) {
         f.default_parent = false;
     }
-    sim.visible_on_update_cache = None;
+    sim.on_update_frames.request(id);
     sim.widgets.mark_rect_dirty(id);
 }
 

@@ -936,10 +936,11 @@ mod seed_buff_duration_tests {
         );
     }
 
-    /// Each zero-delay timer of the chain gets a frame of its own, and the newest `OnUpdate`
-    /// registration runs first (the client log of the wowless test 'OnUpdate invocation order').
+    /// Each zero-delay timer of the chain gets a frame of its own, before `OnUpdate`. The steps
+    /// are those of the wowless test 'OnUpdate invocation order'; the order is that of clean-room
+    /// answer 513.
     #[test]
-    fn delay_frames_run_one_timer_pass_and_then_the_newest_on_update_first() {
+    fn delay_frames_run_one_timer_pass_and_then_on_update() {
         let env = WowLuaEnv::new().unwrap();
         env.exec(
             r#"
@@ -973,7 +974,12 @@ mod seed_buff_duration_tests {
         apply_delay_with_tick(&env, Some(240));
 
         let order: String = env.eval("return table.concat(ORDER_LOG, ',')").unwrap();
-        assert_eq!(order, "4,3,2,1,4,3,2,1,4,3,1,2,4,3,1");
+        let expected = if crate::client_profile::ACTIVE.shares_retail_12_api() {
+            "1,2,3,4,1,2,3,4,1,3,4,1,3,4,2"
+        } else {
+            "4,3,2,1,4,3,2,1,4,3,1,2,4,3,1"
+        };
+        assert_eq!(order, expected);
     }
 
     #[test]

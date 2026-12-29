@@ -11,7 +11,7 @@ use crate::loader::xml_lua_args::XmlLuaArgs;
 use crate::lua_api::LoaderEnv;
 use crate::lua_api::frame::methods::forbidden_aspects;
 use crate::lua_api::globals::real::source_location::record_element_line;
-use crate::lua_api::methods::{frame_ref, table_get, table_set};
+use crate::lua_api::methods::{borrow_state_mut, frame_ref, table_get, table_set};
 use rilua::Val;
 
 pub(super) struct SetupFrame<'a> {
@@ -483,6 +483,7 @@ fn apply_xml_on_update_mode(
     env.with_state(|state| {
         let frame = frame_ref(state, frame_id)?;
         table_set(state, frame, "__onUpdateMode", mode.value());
+        borrow_state_mut(state)?.on_update_frames.request(frame_id);
         Ok::<(), crate::Error>(())
     })
     .map_err(|error| LoadError::Lua(error.to_string()))

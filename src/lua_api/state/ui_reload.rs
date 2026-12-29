@@ -67,7 +67,6 @@ impl SimState {
             self.private_aura_sound_registrations = Default::default();
         }
         self.quest_portrait_state = None;
-        self.visible_on_update_cache = None;
         self.strata_buckets = None;
         self.mouse_buckets = None;
         self.raise_counter = 0;

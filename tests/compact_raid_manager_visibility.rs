@@ -74,10 +74,9 @@ fn compact_raid_manager_stays_hidden_and_stops_visible_onupdate_when_solo(env: &
             "leave-instance button should still register an OnUpdate handler so this test checks the visibility gate"
         );
 
-        let visible_ids = state.visible_on_update_cache.clone().unwrap_or_default();
         assert!(
-            !visible_ids.contains(&button_id),
-            "leave-instance button should not stay in visible OnUpdate cache when solo"
+            !state.on_update_frames.entries().contains(&button_id),
+            "leave-instance button should not stay in the OnUpdate walk when solo"
         );
 }
 }

@@ -28,6 +28,8 @@ pub(crate) mod unit_event;
 
 #[cfg(feature = "on-update-modes")]
 use crate::c_api::on_update_modes::OnUpdateMode;
+#[cfg(feature = "on-update-modes")]
+use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_api::methods::call_function_state;
 #[cfg(any(feature = "on-update-modes", feature = "forbidden-aspects"))]
 use crate::lua_api::methods::frame_id_from_stack;
@@ -173,6 +175,8 @@ fn set_on_update_mode(state: &mut LuaState) -> LuaResult<u32> {
     let fields = frame_fields_from_stack(state)?;
     let mode = OnUpdateMode::from_value(crate::lua_bridge::stack_val(state, 2))?;
     table_set(state, fields, "__onUpdateMode", mode.value());
+    let id = frame_id_from_stack(state, 1)?;
+    borrow_state_mut(state)?.on_update_frames.request(id);
     Ok(0)
 }
 

@@ -466,7 +466,6 @@ pub struct SimState {
     pub on_update_frames: super::on_update_frames::OnUpdateFrames,
     /// Explicit ScrollFrame range requests, drained after OnUpdate and animations.
     pub(crate) pending_scroll_range_updates: HashSet<u64>,
-    pub visible_on_update_cache: Option<Vec<u64>>,
     pub strata_buckets: Option<Vec<Vec<u64>>>,
     /// The mouse list, cached and invalidated like `strata_buckets`.
     pub(crate) mouse_buckets: Option<Vec<Vec<u64>>>,
