@@ -59,10 +59,6 @@ const POST_LOAD_WORKAROUNDS: &[WorkaroundStep] = &[
         apply: patch_ui_parent_panel_toggles,
     },
     WorkaroundStep {
-        label: "patch_uiparent_onupdate_worklists",
-        apply: patch_uiparent_onupdate_worklists,
-    },
-    WorkaroundStep {
         label: "patch_chat_voice_button_surface",
         apply: patch_chat_voice_button_surface,
     },
@@ -204,7 +200,6 @@ fn apply_temporary_state_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     apply_secure_and_store_state_bootstrap(lua)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     apply_unit_state_bootstrap(lua)?;
-    temporary::uiparent_onupdate_worklists::apply_bootstrap(lua)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::video_options_state::apply_bootstrap(lua)?;
     // Replace the legacy shim's mission-list functions, not its combat-ally stub.
@@ -584,10 +579,6 @@ pub(crate) fn patch_quest_objective_defaults_for_addon_load(env: &crate::lua_api
 fn runtime_surface_patch_functions(folder_name: &str) -> Option<&'static [&'static str]> {
     Some(match folder_name {
         "Blizzard_CharacterSelectNavBar" => &["__wow_patch_character_select_nav_bar"],
-        "Blizzard_UIParent"
-        | "Blizzard_UIParent_Mainline"
-        | "Blizzard_FrameXML"
-        | "Blizzard_ChatFrameBase" => &["__wow_patch_uiparent_onupdate_worklists"],
         "Blizzard_MapCanvas"
         | "Blizzard_SharedMapDataProviders"
         | "Blizzard_WorldMap"
@@ -775,7 +766,6 @@ mod tests {
         let env = WowLuaEnv::new().expect("env should initialize");
         for patch_fn in [
             "__wow_patch_character_select_nav_bar",
-            "__wow_patch_uiparent_onupdate_worklists",
             "__wow_patch_fog_of_war_pin_methods",
         ] {
             let is_function: bool = env
