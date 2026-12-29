@@ -35,7 +35,7 @@ fn enchant_tokens_read_the_enchant_and_its_argument_spell() {
     }
 }
 
-/// INFERRED: the number of `$c` is the first cost, and `$bc` the coefficient of the table.
+/// The number of `$c` is the first cost, and `$bc` the coefficient of the table (clean room answer 496, Q3).
 #[cfg(feature = "retail-12-1-5")]
 #[test]
 fn a_text_reads_the_power_cost_and_the_bonus_coefficient() {
@@ -53,6 +53,27 @@ fn a_text_reads_the_power_cost_and_the_bonus_coefficient() {
         let text = resolve_spell_description(&sim, id);
         assert!(!text.contains("${") && !text.contains("$c"), "{text}");
     }
+}
+
+/// Ferocious Bite costs energy first and then combo points. The percent cost of 115869 is the mana that it gives.
+#[cfg(feature = "retail-12-1-5")]
+#[test]
+fn a_power_cost_is_the_first_one_for_every_active_power() {
+    let mut sim = player(80);
+    for power_type in [0, 3, 4] {
+        sim.player.power_type = power_type;
+        let reader = Reader::new(&sim);
+        assert_eq!(resolve_text(&reader, 22568, "$c"), "25");
+        let mana: i32 = resolve_text(&reader, 115_869, "$c").parse().expect("mana");
+        assert!(mana > 1, "{mana}");
+    }
+}
+
+#[cfg(feature = "client-mists")]
+#[test]
+fn a_bonus_coefficient_is_zero() {
+    let sim = player(80);
+    assert_eq!(resolve_text(&Reader::new(&sim), 48165, "${$bc+1}"), "1");
 }
 
 #[cfg(feature = "retail-12-1-5")]

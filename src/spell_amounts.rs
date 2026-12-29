@@ -273,8 +273,12 @@ pub(crate) fn proc_cooldown(spell_id: u32) -> Option<f64> {
     Some(f64::from(fields.number("proccooldown")))
 }
 
-/// The number of `$bc`: the bonus coefficient of an effect that a raw text names.
+/// The number of `$bc`: the bonus coefficient of an effect that a raw text names. VERIFIED on Retail, PTR and
+/// Forever (clean room answer 496, Q3); Mists always has 0 (VERIFIED).
 pub(crate) fn bonus_coefficient(spell_id: u32, effect: u32) -> Option<f64> {
+    if cfg!(feature = "client-mists") {
+        return Some(0.0);
+    }
     let (_, fields) = AmountKey::Effect(spell_id, effect).row()?;
     fields.text("bc")?.parse().ok()
 }
