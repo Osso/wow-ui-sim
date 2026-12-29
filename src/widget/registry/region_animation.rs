@@ -127,7 +127,7 @@ impl WidgetRegistry {
         }
     }
 
-    fn mark_subtree_visual_dirty(&self, root: u64) {
+    pub(super) fn mark_subtree_visual_dirty(&self, root: u64) {
         let mut pending = vec![root];
         while let Some(id) = pending.pop() {
             self.mark_visual_dirty(id);

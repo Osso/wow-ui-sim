@@ -4,6 +4,7 @@ mod anchor;
 mod anchor_dependents;
 mod anchor_edits;
 mod button_slots;
+mod edge_fade;
 mod frame_storage;
 mod pixel_scale;
 mod region_animation;
@@ -21,6 +22,7 @@ use crate::lua_api::animation::AnimationType;
 pub use anchor::AnchorCyclePath;
 pub use button_slots::ButtonState;
 pub(crate) use button_slots::slot_draw_layer;
+pub use edge_fade::EdgeFade;
 pub use region_animation::{PivotChange, PivotTransform, RegionTransform};
 pub use render_groups::CooldownPart;
 pub(crate) use render_groups::{is_region, is_strata_root_boundary, starts_render_group};
@@ -148,6 +150,7 @@ pub struct WidgetRegistry {
     /// StatusBars whose fill must be placed again in their next frame update.
     marked_statusbars: FxHashSet<u64>,
     region_animations: region_animation::RegionAnimations,
+    edge_fades: edge_fade::EdgeFades,
 }
 
 impl WidgetRegistry {

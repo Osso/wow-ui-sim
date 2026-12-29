@@ -32,6 +32,9 @@ mod clipping;
 #[path = "quad_builders_animation.rs"]
 mod animation;
 
+#[path = "quad_builders_edge_fade.rs"]
+mod edge_fade;
+
 #[path = "quad_builders_sampling.rs"]
 mod sampling;
 
@@ -490,6 +493,7 @@ pub fn emit_frame_quads(
     if let Some(map) = &map {
         transform_vertices(&mut batch.vertices[blob_start..], map);
     }
+    edge_fade::apply_edge_fade(batch, &frame, vert_before);
 }
 
 /// Whether the drawn quads of the region are not upright rects.
