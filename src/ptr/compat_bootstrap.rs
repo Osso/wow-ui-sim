@@ -7,8 +7,6 @@ const PATCH_12_1_COMPAT_BOOTSTRAP_LUA: &str = concat!(
 );
 #[cfg(feature = "retail-12-1-5")]
 const PATCH_12_1_COMPAT_BOOTSTRAP_LUA: &str = concat!(
-    include_str!("tiered_entrance_type.lua"),
-    "\n",
     include_str!("../c_api/fragment_id.lua"),
     "publishFragmentID()\n",
     include_str!("transmog_illusion_flags.lua"),
