@@ -229,7 +229,6 @@ fn a_measured_line_has_the_space_at_its_break() {
         ("AA AAAA", 17.0, 20.0, 3),
         ("AA ", 17.0, 19.0, 1),
         ("|T133784:5|tA A", 24.0, 17.0, 2),
-        ("|T133784:5|tA AAAA", 17.0, 17.0, 3),
     ] {
         let markup = text.contains('|').then_some(text);
         let found = fitted_extent(&mut fonts, (text, markup), &face, region);

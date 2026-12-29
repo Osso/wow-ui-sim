@@ -298,7 +298,7 @@ fn a_wrapped_row_and_a_minimum_width_have_the_native_width() {
 fn a_wrapped_row_with_an_icon_has_the_width_of_its_widest_line_and_space() {
     let (tooltip, line): (f64, f64) = env_with(
         r#"
-        local first, word = "|T133784:16|ta wrapped row that has an", "wwwwwwwwwwww"
+        local first, word = "|T133784:16|ta wrapped row with", "wwwwwwwwwwww"
         local function add(tip, index, text, wraps)
             tip:AddLine(text, 1, 1, 1, wraps)
             local row = _G[tip:GetName() .. "TextLeft" .. index]
@@ -386,16 +386,17 @@ fn words(count: usize, wrap: bool) -> String {
     format!("tip:AddLine('{text}', 1, 1, 1, {wrap})")
 }
 
-/// The width of the most words that go on one line at the wrap limit. Before a break the last
-/// letter keeps its step to the space, and the space does not count (clean room answer 291,
-/// VERIFIED on Mists and Retail). A text that ends there has the end width instead.
+/// The width of the most words that go on one line at the wrap limit, with the space at the break.
+/// The last letter keeps its step to the space. The space does not count for the break (clean room
+/// answer 291), but it does for the width (answer 471, VERIFIED on Retail, Forever and Mists).
 #[cfg(not(feature = "client-wrath"))]
 fn longest_line() -> f64 {
     let of = |text: &str| content_width(&format!("tip:AddLine('{text}')"));
+    let space = of(" w") - of("w");
     let step_less_end = of("w w") - of(" w") - of("w");
     let lines = (1..=10).map(|count| content_width(&words(count, false)) + step_less_end);
     let longest = lines.take_while(|width| *width <= WRAP_LIMIT).last();
-    longest.expect("one word is shorter than the wrap limit")
+    longest.expect("one word is shorter than the wrap limit") + space
 }
 
 /// Clean room answer 337, Q3: the longest line of a wrapped text sets the width on Retail, PTR and
