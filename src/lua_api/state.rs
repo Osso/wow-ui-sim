@@ -516,6 +516,7 @@ macro_rules! build_empty_sim_state {
             action_macros: $collections.action_macros,
             equipped_gear_outfit_action_slots: $collections.equipped_gear_outfit_action_slots,
             plain_global_inputs: Default::default(),
+            click_frames: Default::default(),
             assisted_combat: AssistedCombatState::default(),
             action_highlights: ActionHighlightState::default(),
             extra_action_button: ExtraActionButtonState::default(),

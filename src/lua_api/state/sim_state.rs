@@ -94,6 +94,8 @@ pub struct SimState {
     pub world_loot_objects: crate::c_api::world_loot_object::WorldLootObjects,
     pub wrath_relic_slot: crate::lua_api::globals::real::wrath_relic_slot::RelicSlotState,
     pub plain_global_inputs: crate::lua_api::globals::real::publication_12_0_0::PlainGlobalInputs,
+    /// Frames that `GetClickFrame` found, by name.
+    pub(crate) click_frames: HashMap<String, u64>,
     pub(crate) private_aura_anchors: crate::c_api::private_aura_anchors::PrivateAuraAnchors,
     pub private_aura_data: crate::c_api::private_aura_data::PrivateAuraData,
     /// Explicit pending records only; empty default and lifecycle are simulator policy.
