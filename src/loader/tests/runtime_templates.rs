@@ -880,3 +880,26 @@ fn child_on_show_error_does_not_stop_the_shown_instance() {
         .collect();
     assert_eq!(errors.len(), 1, "{errors:?}");
 }
+
+#[test]
+fn named_descendant_does_not_create_a_suffix_field_on_the_ancestor() {
+    let t = load_test_xml(
+        "descendant-name",
+        r#"<Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Frame name="SuffixTemplate" virtual="true"><Frames>
+                <Frame parentKey="Group"><Frames>
+                    <Frame name="$parentDetail" parentKey="Entry"/>
+                </Frames></Frame>
+            </Frames></Frame>
+        </Ui>"#,
+    );
+    t.env
+        .exec(
+            r#"
+        local outer = CreateFrame("Frame", "SuffixOwner", UIParent, "SuffixTemplate")
+        assert(outer.Group.Entry == SuffixOwnerDetail and SuffixOwnerDetail ~= nil)
+        assert(outer.detail == nil)
+    "#,
+        )
+        .unwrap();
+}

@@ -519,7 +519,6 @@ fn finalize_template_frame(
 ) -> LuaResult<()> {
     crate::lua_api::globals::template::repair_direct_child_parent_keys(state, frame_id)?;
 
-    crate::lua_api::globals::template::repair_descendant_name_aliases(state, frame_id)?;
     reindex_runtime_template_anchors(state, frame_id)?;
     find_health_bar(&mut *borrow_state_mut(state)?, frame_id);
     if fire_on_load {

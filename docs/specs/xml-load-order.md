@@ -39,3 +39,5 @@ Evidence: file order is VERIFIED for Forever, INFERRED for Retail and UNKNOWN fo
 - A `CreateFrame` chain applies animations after all entries, not per entry.
 - `SetText` in a child `OnLoad` before the ButtonText exists creates a second FontString. No vendor code does this.
 - In a `CreateFrame` template, child `OnLoad` handlers run after all sections of their template node, not after their own `<Frames>` section.
+
+A global name that starts with an ancestor name does not create a field on that non-direct ancestor.
