@@ -26,7 +26,7 @@ pub(super) fn measure_tooltip(
     let mut width = unwrapped_width(state, &td, fonts, rule);
     let mut height = 0.0;
     for (index, line) in td.lines.iter().enumerate() {
-        let face = tooltip_face(tooltip_line_font_size(index), rule);
+        let face = tooltip_face(tooltip_line_font_size(index), rule, state.window_shape());
         let left_width = refine_left_width(state, (&td, index), width, fonts, &face);
         let extra = attachment_width(state, &td, index);
         width = width.max(left_width + extra);
@@ -58,7 +58,7 @@ fn unwrapped_width(
         .enumerate()
         .filter(|(_, line)| !line.wrap)
         .fold(td.min_width, |width, (index, _)| {
-            let face = tooltip_face(tooltip_line_font_size(index), rule);
+            let face = tooltip_face(tooltip_line_font_size(index), rule, state.window_shape());
             let left = td
                 .row(&state.widgets, index, false)
                 .text

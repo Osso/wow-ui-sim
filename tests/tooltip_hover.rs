@@ -316,13 +316,13 @@ fn customization_tooltip_places_first_text_at_native_padding_anchor() {
     let rule = glyphs.pixel_rule();
     let first_height = fonts.measure_text_height(
         "Anchor",
-        &wow_ui_sim::tooltip_measure::tooltip_face(first_size, rule),
+        &wow_ui_sim::tooltip_measure::tooltip_face(first_size, rule, glyphs.window_shape()),
         None,
         0.0,
     );
     let second_height = fonts.measure_text_height(
         "Anchor",
-        &wow_ui_sim::tooltip_measure::tooltip_face(second_size, rule),
+        &wow_ui_sim::tooltip_measure::tooltip_face(second_size, rule, glyphs.window_shape()),
         None,
         0.0,
     );
@@ -750,7 +750,8 @@ fn blizzard_line_handler_only_adds_nonempty_rows() {
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 fn pixel_tooltip_face(size: f32) -> wow_ui_sim::render::font::TextFace<'static> {
     let rule = wow_ui_sim::render::font::LineRule::Pixel { px_per_unit: 1.0 };
-    wow_ui_sim::tooltip_measure::tooltip_face(size, rule)
+    let window = wow_ui_sim::render::inline_markup::WindowShape::STANDARD;
+    wow_ui_sim::tooltip_measure::tooltip_face(size, rule, window)
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]

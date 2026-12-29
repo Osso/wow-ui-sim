@@ -528,8 +528,14 @@ fn tooltip_renderer_scales_text_with_effective_scale() {
     let mut font_sys = WowFontSystem::new();
     let line = single_header_tooltip_line();
     let insets = tooltip_text_insets();
-    let text_width =
-        font_sys.measure_text_width(&line.left_text, &tooltip_face(line.font_size, PIXEL));
+    let text_width = font_sys.measure_text_width(
+        &line.left_text,
+        &tooltip_face(
+            line.font_size,
+            PIXEL,
+            wow_ui_sim::render::inline_markup::WindowShape::STANDARD,
+        ),
+    );
     let unscaled_width = text_width + insets.left + insets.right;
     let scaled_bounds = Rectangle::new(
         Point::new(100.0, 200.0),

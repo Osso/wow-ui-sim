@@ -10,6 +10,7 @@ use crate::lua_api::tooltip::{
     TOOLTIP_TEXTURE_REGION_RIGHT, attachment_overflow, attachment_width_groups,
 };
 use crate::render::font::{LineRule, TextFace, WowFontSystem, line_height};
+use crate::render::inline_markup::WindowShape;
 use crate::widget::TextOutline;
 
 /// Cached nine-slice atlas info for the default tooltip border.
@@ -45,12 +46,13 @@ pub fn tooltip_line_rule(state: &SimState, id: u64) -> LineRule {
 }
 
 /// The face of a tooltip line without a FontString of its own.
-pub fn tooltip_face(size: f32, rule: LineRule) -> TextFace<'static> {
+pub fn tooltip_face(size: f32, rule: LineRule, window: WindowShape) -> TextFace<'static> {
     TextFace {
         path: None,
         size,
         outline: TextOutline::None,
         rule,
+        window,
     }
 }
 
@@ -325,6 +327,7 @@ struct NativeLineFont {
     scale: f32,
     spacing: f32,
     rule: LineRule,
+    window: WindowShape,
 }
 
 impl NativeLineFont {
@@ -334,6 +337,7 @@ impl NativeLineFont {
             size: self.size,
             outline: self.outline,
             rule: self.rule,
+            window: self.window,
         }
     }
 }
@@ -345,6 +349,7 @@ fn native_line_font(
     right: bool,
 ) -> NativeLineFont {
     let ppu = state.px_per_unit();
+    let window = state.window_shape();
     let ids = if right {
         &td.right_line_ids
     } else {
@@ -359,6 +364,7 @@ fn native_line_font(
             scale: (frame.text_scale as f32).max(f32::MIN_POSITIVE),
             spacing: frame.spacing_before_text_scale(),
             rule: frame.measured_line_rule(ppu),
+            window,
         })
         .unwrap_or_else(|| NativeLineFont {
             path: None,
@@ -367,6 +373,7 @@ fn native_line_font(
             scale: 1.0,
             spacing: 0.0,
             rule: LineRule::Pixel { px_per_unit: ppu },
+            window,
         })
 }
 

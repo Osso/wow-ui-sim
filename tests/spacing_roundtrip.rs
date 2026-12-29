@@ -240,6 +240,7 @@ fn fontstring_spacing_changes_wrapped_height_with_text_scale() {
         size: 16.0,
         outline: TextOutline::None,
         rule: LineRule::Pixel { px_per_unit: 1.5 },
+        window: wow_ui_sim::render::inline_markup::WindowShape::STANDARD,
     };
     let width = fonts.borrow_mut().measure_text_width("H ", &face) * 1.5 + 1.0;
     env.set_font_system(fonts);

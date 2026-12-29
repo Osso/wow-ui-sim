@@ -328,8 +328,7 @@ fn emit_widget_inline_text_quads(
     shadow: Option<[f32; 4]>,
 ) {
     let runs = inline_text_runs(f, layout, color);
-    let scales = atlas_scales(text_renderer.glyph_atlas);
-    let request = inline_text_request(f, layout, &runs, (scales, shadow));
+    let request = inline_text_request(f, layout, &runs, (&*text_renderer.glyph_atlas, shadow));
     emit_inline_markup_quads(
         text_renderer.batch,
         text_renderer.font_sys,
@@ -364,14 +363,16 @@ fn inline_text_request<'a>(
     f: &'a wow_ui_sim::widget::Frame,
     layout: &WidgetTextLayout<'_>,
     runs: &'a [InlineTextRun<'a>],
-    ((raster_scale, ppu), shadow): ((f32, f32), Option<[f32; 4]>),
+    (atlas, shadow): (&GlyphAtlas, Option<[f32; 4]>),
 ) -> InlineTextRequest<'a> {
+    let (raster_scale, ppu) = atlas_scales(atlas);
     InlineTextRequest {
         runs,
         bounds: layout.bounds,
         font_path: f.font.as_deref(),
         font_size: f.font_size * text_pixel_scale(f),
         icon_scale: text_pixel_scale(f),
+        window: atlas.window_shape(),
         justify_h: layout.justify_h,
         justify_v: layout.justify_v,
         word_wrap: layout.word_wrap,
@@ -404,6 +405,7 @@ fn emit_widget_text_segment_quads(
         size: font_size,
         outline: f.font_outline,
         rule,
+        window: text_renderer.glyph_atlas.window_shape(),
     };
     let line_height = line.height;
     let atlas = &text_renderer.glyph_atlas;
@@ -864,6 +866,7 @@ fn one_line(
             size: f.font_size,
             outline: f.font_outline,
             rule: f.measured_line_rule(atlas.line_px_per_unit()),
+            window: atlas.window_shape(),
         },
         width: width.map(|width| width / text_scale),
         lines: permitted_lines(
@@ -950,12 +953,12 @@ fn layout_span_rects(
     let text = layout.text;
     layout.word_wrap = effective_word_wrap(f, layout.word_wrap);
     let color = color_with_alpha(&f.text_color, layout.alpha);
-    let scales = atlas_scales(atlas);
     if widget_text_has_inline_icons(f, text) {
         let runs = inline_text_runs(f, &layout, color);
-        let request = inline_text_request(f, &layout, &runs, (scales, None));
+        let request = inline_text_request(f, &layout, &runs, (&*atlas, None));
         inline_text_span_rects(fonts, atlas, &request, true, spans)
     } else if f.text_segments.is_empty() {
+        let scales = atlas_scales(atlas);
         let request = plain_text_request(f, &layout, scales, (color, None));
         styled_text_span_rects(fonts, atlas, request, spans)
     } else {

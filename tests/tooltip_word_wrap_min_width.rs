@@ -78,7 +78,8 @@ fn test_minimum_width_sets_wrapped_only_content_width() {
     // The text inset comes from a known unwrapped row, not a hard-coded border size.
     let mut fonts = wow_ui_sim::render::font::WowFontSystem::new();
     let rule = wow_ui_sim::render::font::LineRule::Pixel { px_per_unit: 1.0 };
-    let face = wow_ui_sim::tooltip_measure::tooltip_face(14.0, rule);
+    let window = wow_ui_sim::render::inline_markup::WindowShape::STANDARD;
+    let face = wow_ui_sim::tooltip_measure::tooltip_face(14.0, rule, window);
     let inset = {
         let state = env.state().borrow();
         let id = state.widgets.get_id_by_name("WrapMinWidthProbe").unwrap();

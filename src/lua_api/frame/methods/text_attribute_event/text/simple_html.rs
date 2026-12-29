@@ -2,6 +2,7 @@ use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set, table_set_num,
 };
 use crate::lua_api::simple_html::document::parse_document;
+use crate::lua_api::simple_html::layout::{LineGrid, layout_document};
 use crate::lua_api::simple_html::{SimpleHtmlData, TextStyle};
 use crate::widget::WidgetType;
 use rilua::Val;
@@ -51,21 +52,17 @@ pub(super) fn measure_document_height(state: &LuaState, id: u64) -> f32 {
     };
     let scale = frame.effective_scale.max(f32::EPSILON);
     let width = super::resolved_frame_width(state, id) / scale;
-    let px_per_unit = sim.px_per_unit() * scale;
+    let grid = LineGrid {
+        px_per_unit: sim.px_per_unit() * scale,
+        window: sim.window_shape(),
+    };
     if let Some(fonts) = fonts {
-        return crate::lua_api::simple_html::layout::layout_document(
-            frame,
-            width,
-            &mut fonts.borrow_mut(),
-            px_per_unit,
-        )
-        .height;
+        return layout_document(frame, width, &mut fonts.borrow_mut(), grid).height;
     }
     // Headless API environments have no installed GUI font context; shape with
     // the same font engine using its system font database, without CASC I/O.
     let mut fonts = crate::render::font::WowFontSystem::new_without_casc();
-    crate::lua_api::simple_html::layout::layout_document(frame, width, &mut fonts, px_per_unit)
-        .height
+    layout_document(frame, width, &mut fonts, grid).height
 }
 
 fn simple_html_style<'a>(data: &'a mut SimpleHtmlData, text_type: &str) -> &'a mut TextStyle {

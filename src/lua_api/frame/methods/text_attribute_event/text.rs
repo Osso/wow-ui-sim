@@ -47,6 +47,7 @@ use crate::lua_api::state::SimState;
 use crate::lua_bridge::stack_val;
 use crate::render::font::{LineRule, TextFace, WowFontSystem, line_height};
 use crate::render::indented_wrap::{Wrap, drawn_line_count, indent_in_units};
+use crate::render::inline_markup::WindowShape;
 use crate::widget::editbox::content_width;
 use crate::widget::{TextOutline, TextScreen, WidgetType};
 use rilua::vm::state::LuaState;
@@ -888,6 +889,7 @@ struct FrameText {
     font_size: f32,
     outline: TextOutline,
     rule: LineRule,
+    window: WindowShape,
 }
 
 impl FrameText {
@@ -897,6 +899,7 @@ impl FrameText {
             size: self.font_size,
             outline: self.outline,
             rule: self.rule,
+            window: self.window,
         }
     }
 }
@@ -910,6 +913,7 @@ fn frame_text_measurement(state: &LuaState, id: u64) -> FrameText {
             font_size: 12.0,
             outline: TextOutline::None,
             rule: LineRule::Pixel { px_per_unit: 1.0 },
+            window: WindowShape::STANDARD,
         };
     };
     let measurement_frame = text_measurement_frame(&sim, frame);
@@ -919,6 +923,7 @@ fn frame_text_measurement(state: &LuaState, id: u64) -> FrameText {
         font_size: measurement_frame.font_size,
         outline: measurement_frame.font_outline,
         rule: measurement_frame.measured_line_rule(sim.px_per_unit()),
+        window: sim.window_shape(),
     }
 }
 
@@ -966,8 +971,8 @@ fn approximate_widest_line_width(source: &FrameText, markup: Option<&str>) -> f3
     let Some(markup) = markup else {
         return approximate_text_width(&source.text, size);
     };
-    let line_height = line_height(size, source.rule).unwrap_or(size);
-    crate::render::inline_markup::widest_line_width(markup, (line_height, 0.0), |_, piece| {
+    let metrics = source.face().icon_metrics();
+    crate::render::inline_markup::widest_line_width(markup, (metrics, 0.0), |_, piece| {
         approximate_text_width(piece, size)
     })
 }
@@ -1148,7 +1153,8 @@ impl MeasuredText {
         let Some(line_height) = line_height(size, rule) else {
             return height;
         };
-        let heights = crate::render::inline_markup::line_heights(markup, line_height);
+        let metrics = self.source.face().icon_metrics();
+        let heights = crate::render::inline_markup::line_heights(markup, metrics);
         let raised: f32 = heights
             .iter()
             .take(drawn_line_count(heights.len(), wrap.max_lines))

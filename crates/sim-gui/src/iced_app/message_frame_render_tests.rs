@@ -117,13 +117,27 @@ fn a_tall_icon_raises_its_message_and_moves_older_ones_up() {
     let (plain, line_height) = draw(plain, 300.0, 0.0);
     let (tall, _) = draw(tall, 300.0, 0.0);
     let (top, bottom, _) = icon(&tall, "Tall");
-    assert_eq!((top, bottom), (BOTTOM - 40.0, BOTTOM));
+    assert_near(&[Some((top, bottom))], &[Some((BOTTOM - 50.0, BOTTOM))]);
     let raised = highest_glyph(&plain) - highest_glyph(&tall);
-    assert!((raised - (40.0 - line_height)).abs() < 1.0, "{raised}");
+    assert!((raised - (50.0 - line_height)).abs() < 1.0, "{raised}");
 }
 
-/// Top and bottom of the 40, 30 and 20 pixel icons of three messages, in the order of the calls.
-fn three_messages(setup: &str, after: &str, height: f32) -> Vec<Option<(f32, f32)>> {
+type Edges = Option<(f32, f32)>;
+
+fn assert_near(actual: &[Edges], expected: &[Edges]) {
+    let near = |a: f32, b: f32| (a - b).abs() < 0.01;
+    let same = actual.len() == expected.len()
+        && actual.iter().zip(expected).all(|pair| match pair {
+            (Some(a), Some(b)) => near(a.0, b.0) && near(a.1, b.1),
+            (a, b) => a.is_none() && b.is_none(),
+        });
+    assert!(same, "{actual:?}, expected {expected:?}");
+}
+
+/// Top and bottom of the icons of three messages, in the order of the calls. The
+/// sizes 40, 30 and 20 are 50, 37.5 and 25 pixels: times 14 / 11.2 for a font 14
+/// high in a 4:3 window.
+fn three_messages(setup: &str, after: &str, height: f32) -> Vec<Edges> {
     let messages: String = [("First", 40), ("Second", 30), ("Third", 20)]
         .iter()
         .map(|(name, size)| format!(r"Chat:AddMessage('|TInterface\\Icons\\{name}:{size}|t') "))
@@ -138,19 +152,19 @@ fn three_messages(setup: &str, after: &str, height: f32) -> Vec<Option<(f32, f32
 #[test]
 fn insert_mode_sets_the_start_edge_and_the_order() {
     let bottom = three_messages("Chat:SetInsertMode('BOTTOM')", "", BOTTOM);
-    let expected = [(110.0, 150.0), (150.0, 180.0), (180.0, 200.0)];
-    assert_eq!(bottom, expected.map(Some));
+    let expected = [(87.5, 137.5), (137.5, 175.0), (175.0, 200.0)];
+    assert_near(&bottom, &expected.map(Some));
     let top = three_messages("Chat:SetInsertMode('TOP')", "", BOTTOM);
-    let expected = [(50.0, 90.0), (20.0, 50.0), (0.0, 20.0)];
-    assert_eq!(top, expected.map(Some));
+    let expected = [(62.5, 112.5), (25.0, 62.5), (0.0, 25.0)];
+    assert_near(&top, &expected.map(Some));
 }
 
 #[test]
 fn a_full_frame_drops_the_oldest_message_in_both_insert_modes() {
-    let bottom = three_messages("Chat:SetInsertMode('BOTTOM')", "", 60.0);
-    assert_eq!(bottom, [None, Some((10.0, 40.0)), Some((40.0, 60.0))]);
-    let top = three_messages("Chat:SetInsertMode('TOP')", "", 60.0);
-    assert_eq!(top, [None, Some((20.0, 50.0)), Some((0.0, 20.0))]);
+    let bottom = three_messages("Chat:SetInsertMode('BOTTOM')", "", 70.0);
+    assert_near(&bottom, &[None, Some((7.5, 45.0)), Some((45.0, 70.0))]);
+    let top = three_messages("Chat:SetInsertMode('TOP')", "", 70.0);
+    assert_near(&top, &[None, Some((25.0, 62.5)), Some((0.0, 25.0))]);
 }
 
 /// On the other clients the scroll methods come from the stock mixin.
@@ -161,10 +175,10 @@ fn a_scrolled_frame_hides_the_newest_message_in_both_insert_modes() {
         let setup = format!("Chat:SetInsertMode('{mode}')");
         three_messages(&setup, "Chat:SetScrollOffset(1)", BOTTOM)
     };
-    let expected = [Some((130.0, 170.0)), Some((170.0, 200.0)), None];
-    assert_eq!(scrolled("BOTTOM"), expected);
-    let expected = [Some((30.0, 70.0)), Some((0.0, 30.0)), None];
-    assert_eq!(scrolled("TOP"), expected);
+    let expected = [Some((112.5, 162.5)), Some((162.5, 200.0)), None];
+    assert_near(&scrolled("BOTTOM"), &expected);
+    let expected = [Some((37.5, 87.5)), Some((0.0, 37.5)), None];
+    assert_near(&scrolled("TOP"), &expected);
 }
 
 #[test]
@@ -266,7 +280,7 @@ fn a_scaled_frame_draws_messages_and_icons_scaled() {
     assert!((scaled / plain - 2.0).abs() < 0.25, "{plain} {scaled}");
     let script = r"Chat:SetScale(2) Chat:AddMessage('a|TInterface\\Icons\\Tall:20|tb')";
     let (top, bottom, _) = icon(&draw(script, 300.0, 0.0).0, "Tall");
-    assert_eq!((top, bottom), (BOTTOM - 40.0, BOTTOM));
+    assert_near(&[Some((top, bottom))], &[Some((BOTTOM - 50.0, BOTTOM))]);
 }
 
 #[test]

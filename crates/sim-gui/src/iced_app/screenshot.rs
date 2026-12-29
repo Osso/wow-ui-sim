@@ -81,7 +81,7 @@ impl App {
                 state.strata_buckets.as_ref().unwrap().clone()
             };
             let state = env.state().borrow();
-            glyph_atlas.set_line_px_per_unit(state.px_per_unit());
+            glyph_atlas.follow_screen(&state);
             let tooltip_data = super::tooltip::collect_tooltip_data(&state);
             super::build_quad_batch_for_registry_with_quest_blobs(
                 super::RegistryQuadBatchParams::new(

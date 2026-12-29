@@ -9,7 +9,7 @@ use crate::render::font::{LineRule, TextFace, WowFontSystem, ceil_to_pixel, line
 use crate::render::glyph::InlineTextRequest;
 use crate::render::indented_wrap::wrap_limit;
 use crate::render::inline_layout::{InlineLayoutSpec, InlineTextRun, lay_out_block};
-use crate::render::inline_markup::has_inline_icons;
+use crate::render::inline_markup::{WindowShape, has_inline_icons};
 use crate::render::letter_steps::ShapeLimits;
 use crate::widget::{Frame, TextOutline};
 
@@ -53,23 +53,37 @@ pub fn frame_style(frame: &Frame) -> TextStyle {
     }
 }
 
-/// Lay out the blocks of `frame` at `width` in frame units, of
-/// `px_per_unit` screen pixels each.
+/// The screen that a document is laid out for.
+#[derive(Clone, Copy, PartialEq)]
+pub struct LineGrid {
+    /// Screen pixels per unit of the layout.
+    pub px_per_unit: f32,
+    pub window: WindowShape,
+}
+
+impl LineGrid {
+    pub fn rule(self) -> LineRule {
+        LineRule::Pixel {
+            px_per_unit: self.px_per_unit,
+        }
+    }
+}
+
+/// Lay out the blocks of `frame` at `width` in frame units.
 pub fn layout_document(
     frame: &Frame,
     width: f32,
     fonts: &mut WowFontSystem,
-    px_per_unit: f32,
+    grid: LineGrid,
 ) -> DocumentLayout {
-    let rule = LineRule::Pixel { px_per_unit };
     let mut layout = DocumentLayout {
         blocks: Vec::new(),
         height: 0.0,
     };
     for block in frame_blocks(frame) {
         let style = block_style(frame, &block.role);
-        let string_height = shape_block(&block, &style, (width, rule), fonts);
-        let height = block_height(frame, string_height, style.spacing, px_per_unit);
+        let string_height = shape_block(&block, &style, (width, grid), fonts);
+        let height = block_height(frame, string_height, style.spacing, grid.px_per_unit);
         layout.blocks.push(LaidOutBlock {
             block,
             style,
@@ -103,25 +117,25 @@ fn block_height(frame: &Frame, string_height: f32, spacing: f32, px_per_unit: f3
 fn shape_block(
     block: &Block,
     style: &TextStyle,
-    (width, rule): (f32, LineRule),
+    (width, grid): (f32, LineGrid),
     fonts: &mut WowFontSystem,
 ) -> f32 {
     if has_inline_icons(&block.marked) {
-        return shape_icon_block(block, style, (width, rule), fonts);
+        return shape_icon_block(block, style, (width, grid), fonts);
     }
-    shape_text_block(block, style, (width, rule), fonts)
+    shape_text_block(block, style, (width, grid), fonts)
 }
 
 fn shape_text_block(
     block: &Block,
     style: &TextStyle,
-    (width, rule): (f32, LineRule),
+    (width, grid): (f32, LineGrid),
     fonts: &mut WowFontSystem,
 ) -> f32 {
-    let Some(line) = line_metrics(style.font_size, style.spacing, rule) else {
+    let Some(line) = line_metrics(style.font_size, style.spacing, grid.rule()) else {
         return 0.0;
     };
-    let face = block_face(style, (1.0, rule));
+    let face = block_face(style, (1.0, grid));
     let limits = ShapeLimits::wrapped(Some(wrap_limit(width, &face)));
     let Some(buffer) = fonts.shape_text((&block.text, None), &face, limits) else {
         return 0.0;
@@ -136,12 +150,13 @@ fn shape_text_block(
 }
 
 /// The font of a block, at `scale` screen pixels per UI unit.
-fn block_face(style: &TextStyle, (scale, rule): (f32, LineRule)) -> TextFace<'_> {
+fn block_face(style: &TextStyle, (scale, grid): (f32, LineGrid)) -> TextFace<'_> {
     TextFace {
         path: style.font.as_deref(),
         size: style.font_size * scale,
         outline: TextOutline::None,
-        rule,
+        rule: grid.rule(),
+        window: grid.window,
     }
 }
 
@@ -151,12 +166,11 @@ fn block_layout_spec<'a>(
     style: &'a TextStyle,
     runs: &'a [InlineTextRun<'a>],
     wrap_width: f32,
-    (scale, rule): (f32, LineRule),
+    (scale, grid): (f32, LineGrid),
 ) -> InlineLayoutSpec<'a> {
     InlineLayoutSpec {
         runs,
-        face: block_face(style, (scale, rule)),
-        icon_scale: scale,
+        face: block_face(style, (scale, grid)),
         wrap_width,
         word_wrap: true,
         max_lines: 0,
@@ -171,15 +185,16 @@ pub fn block_inline_request<'a>(
     style: &'a TextStyle,
     runs: &'a [InlineTextRun<'a>],
     bounds: iced::Rectangle,
-    (scale, rule): (f32, LineRule),
+    (scale, grid): (f32, LineGrid),
 ) -> InlineTextRequest<'a> {
-    let spec = block_layout_spec(style, runs, bounds.width, (scale, rule));
+    let spec = block_layout_spec(style, runs, bounds.width, (scale, grid));
     InlineTextRequest {
         runs: spec.runs,
         bounds,
         font_path: spec.face.path,
         font_size: spec.face.size,
-        icon_scale: spec.icon_scale,
+        icon_scale: scale,
+        window: spec.face.window,
         justify_h: crate::widget::TextJustify::from_wow_str(&style.justify_h),
         justify_v: crate::widget::TextJustify::Left,
         word_wrap: spec.word_wrap,
@@ -199,16 +214,16 @@ pub fn block_inline_request<'a>(
 fn shape_icon_block(
     block: &Block,
     style: &TextStyle,
-    (width, rule): (f32, LineRule),
+    (width, grid): (f32, LineGrid),
     fonts: &mut WowFontSystem,
 ) -> f32 {
     let runs = [InlineTextRun {
         text: &block.marked,
         color: [1.0; 4],
     }];
-    let spec = block_layout_spec(style, &runs, width.max(1.0), (1.0, rule));
+    let spec = block_layout_spec(style, &runs, width.max(1.0), (1.0, grid));
     let spacing =
-        line_metrics(style.font_size, style.spacing, rule).map_or(0.0, |line| line.spacing);
+        line_metrics(style.font_size, style.spacing, grid.rule()).map_or(0.0, |line| line.spacing);
     lay_out_block(fonts, &Default::default(), &spec)
         .map_or(0.0, |block| block.total_height(spacing))
 }
@@ -217,7 +232,10 @@ fn shape_icon_block(
 mod tests {
     use super::*;
 
-    const RULE: LineRule = LineRule::Pixel { px_per_unit: 1.0 };
+    const GRID: LineGrid = LineGrid {
+        px_per_unit: 1.0,
+        window: WindowShape::STANDARD,
+    };
 
     fn block(text: &str) -> Block {
         parse_document(&format!("<p>{text}</p>"), "|H%s|h%s|h").remove(0)
@@ -236,7 +254,7 @@ mod tests {
             text: &block.marked,
             color: [1.0; 4],
         }];
-        let spec = block_layout_spec(&style, &runs, 1000.0, (1.0, RULE));
+        let spec = block_layout_spec(&style, &runs, 1000.0, (1.0, GRID));
         lay_out_block(fonts, &Default::default(), &spec)
             .expect("the size gives a line")
             .lines[0]
@@ -246,7 +264,7 @@ mod tests {
     /// One line is 14 high. The drawing wraps at `wrap_limit`, so a width that is
     /// smaller by a rounding error still holds the line.
     fn assert_one_line_in(block: &Block, width: f32, fonts: &mut WowFontSystem) {
-        let mut height = |width| shape_block(block, &style(), (width, RULE), fonts);
+        let mut height = |width| shape_block(block, &style(), (width, GRID), fonts);
         assert_eq!(height(width), 14.0, "exact width");
         assert_eq!(height(width - 0.005), 14.0, "rounding error");
         assert_eq!(height(width - 1.0), 28.0, "too narrow");
@@ -255,10 +273,11 @@ mod tests {
     #[test]
     fn a_line_that_fits_exactly_is_one_line_with_and_without_an_icon() {
         let mut fonts = WowFontSystem::new();
-        let width = fonts.measure_text_advance(("A A", None), &block_face(&style(), (1.0, RULE)));
+        let width = fonts.measure_text_advance(("A A", None), &block_face(&style(), (1.0, GRID)));
         assert_one_line_in(&block("A A"), width, &mut fonts);
 
-        let with_icon = block(r"|TInterface\Icons\Tall:14|tA A");
+        // 11 * 14 / 11.2 = 13.75, below the line height.
+        let with_icon = block(r"|TInterface\Icons\Tall:11|tA A");
         let width = icon_line_width(&with_icon, &mut fonts);
         assert_one_line_in(&with_icon, width, &mut fonts);
     }

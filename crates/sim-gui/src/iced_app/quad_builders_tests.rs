@@ -353,6 +353,7 @@ fn segmented_fontstring_spacing_moves_colored_second_line() {
         size: 16.0,
         outline: TextOutline::None,
         rule: LineRule::Pixel { px_per_unit: 1.0 },
+        window: wow_ui_sim::render::inline_markup::WindowShape::STANDARD,
     };
     let width = WowFontSystem::new_without_casc().measure_text_width("H ", &face) + 1.0;
     // Only a constrained FontString wraps (f244c4223e).
