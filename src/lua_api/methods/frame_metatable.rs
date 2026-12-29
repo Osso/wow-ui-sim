@@ -31,7 +31,7 @@ enum MethodVariant {
     Animation(AnimationType),
     ControlPoint,
     ScenarioPoiFrame,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     TabardModel,
 }
 
@@ -44,7 +44,7 @@ impl MethodVariant {
             return Self::Standard;
         };
         let is_wrath = ACTIVE == ClientProfile::Wrath;
-        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+        #[cfg(not(feature = "client-wrath"))]
         if name == "TabardModel" {
             return Self::TabardModel;
         }
@@ -82,7 +82,7 @@ impl MethodVariant {
             Self::Animation(anim_type) => own_animation_methods(anim_type),
             Self::ControlPoint => CONTROL_POINT_METHODS,
             Self::ScenarioPoiFrame => SCENARIO_POI_METHODS,
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            #[cfg(not(feature = "client-wrath"))]
             Self::TabardModel => crate::lua_api::globals::real::tabard_vendor::TABARD_MODEL_METHODS,
             _ => &[],
         }
@@ -99,7 +99,7 @@ impl MethodVariant {
             Self::Animation(anim_type) => anim_type.as_str(),
             Self::ControlPoint => "ControlPoint",
             Self::ScenarioPoiFrame => "ScenarioPOIFrame",
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            #[cfg(not(feature = "client-wrath"))]
             Self::TabardModel => "TabardModel",
         }
     }
