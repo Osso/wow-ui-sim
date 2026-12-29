@@ -285,15 +285,17 @@ fn spell_is_blocked(sim: &SimState, spell_id: u32) -> bool {
     is_future_spell(sim, spell_id) || sim.blocking_form(spell_id).is_some()
 }
 
-/// INFERRED: a form that the spell does not fit ends before the other checks of the cast.
-fn refuse_blocked_cast(state: &mut LuaState, spell_id: u32) -> LuaResult<bool> {
-    let leaves_form = {
-        let sim = borrow_state(state)?;
-        !is_future_spell(&sim, spell_id) && sim.leaves_form_for(spell_id)
-    };
+/// VERIFIED on Retail, PTR, Forever and Mists (clean room answer 500, 3): the form that the spell does not fit
+/// ends after the checks of the range, the cooldown, the power and the movement, so a refused cast keeps it.
+fn leave_unfit_form(state: &mut LuaState, spell_id: u32) -> LuaResult<()> {
+    let leaves_form = borrow_state(state)?.leaves_form_for(spell_id);
     if leaves_form {
         leave_form(state)?;
     }
+    Ok(())
+}
+
+fn refuse_blocked_cast(state: &mut LuaState, spell_id: u32) -> LuaResult<bool> {
     if !spell_is_blocked(&*borrow_state(state)?, spell_id) {
         return Ok(false);
     }
@@ -496,6 +498,7 @@ fn execute_spell(state: &mut LuaState, request: &CastRequest) -> LuaResult<()> {
     if ends_here {
         return Ok(());
     }
+    leave_unfit_form(state, spell_id)?;
     let cast_id = reserve_cast_id(state)?;
     send_cast(state, cast_id, request)?;
     receive_sent_cast(state, cast_id, request.clone())

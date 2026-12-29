@@ -276,7 +276,7 @@ class SpellText:
         return (base + min(die, 1), base + die)
 
     def count(self, spell, code):
-        """The number of `$h`, `$n`, `$u` or `$i`, or the seconds of `$proccooldown`. A stored 0 stays 0."""
+        """The number of `$h`, `$n`, `$u`, `$i` or `$v`, or the seconds of `$proccooldown`. A stored 0 stays 0."""
         rows, column, unset = self.counts[code]
         stored = int(rows[spell][column]) if spell in rows else unset
         return stored / 1000 if code == "proccooldown" else stored

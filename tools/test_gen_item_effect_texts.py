@@ -98,7 +98,7 @@ CSV_FILES = {
     "AreaTriggerCylinder": "ID,Radius\n71,3\n",
     "AreaTriggerSphere": "ID,MaxRadius\n81,4\n",
     "SpellRange": "ID,RangeMax_0\n4,30\n",
-    "SpellTargetRestrictions": "SpellID,DifficultyID,MaxTargets\n20,0,3\n",
+    "SpellTargetRestrictions": "SpellID,DifficultyID,MaxTargets,MaxTargetLevel\n20,0,3,40\n",
     "SpellXDescriptionVariables": "SpellID,SpellDescriptionVariablesID\n21,1\n24,1\n30,2\n31,2\n",
     "SpellDescriptionVariables": """ID,Variables
 1,"$one=$?s5[${1.1}][${1.0}]
@@ -726,12 +726,16 @@ class TalentAmountTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as cache:
             text = effect_text(cache)
             text.spells[1]["Description_lang"] = "Adds $ec1."
-            text.spells[5]["Description_lang"] = "Adds $ec1 for $V."
+            text.spells[5]["Description_lang"] = "Adds $ec1 for $Q."
             text.spells[3]["Description_lang"] = "Now: $@spelldesc1"
             self.assertEqual(text.certain_text(3), ("Now: $@spelldesc1", ""))
             self.assertEqual(text.outside, {1})
             text.spells[3]["Description_lang"] = "Now: $@spelldesc5"
-            self.assertEqual(text.certain_text(3), ("", "$V"))
+            self.assertEqual(text.certain_text(3), ("", "$Q"))
+
+    def test_the_highest_level_of_a_target(self):
+        for text, shown in (("Level $v or lower.", "0"), ("Level $20v or lower.", "40"), ("Level $20V or lower.", "40")):
+            self.assertEqual(self.read(5, text)[1], (f"Level {shown} or lower.", ""))
 
     def test_a_digit_behind_such_an_amount_is_an_error(self):
         self.assertEqual(self.read(1, "Deals $s2$s1.")[1], ("", "digit behind an amount of a talent"))

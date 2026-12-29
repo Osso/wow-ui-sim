@@ -2,7 +2,6 @@
   "era": {
     "auras": 2086,
     "book spells left out": {
-      "10953": "$v",
       "20185": "empty",
       "20186": "empty",
       "20188": "empty",
@@ -14,9 +13,7 @@
       "20345": "empty",
       "20346": "empty",
       "20354": "empty",
-      "20355": "empty",
-      "453": "$v",
-      "8192": "$v"
+      "20355": "empty"
     },
     "build": "1.15.9.70003",
     "effects of raw texts": 1711,
@@ -38,9 +35,8 @@
       "SpellXDescriptionVariables": "4f59d9be48d98a22cd9527c1e2a982a403f5558b00bfa30d11bb4ffde5dbee0b"
     },
     "source": "https://wago.tools/db2",
-    "spells": 6634,
+    "spells": 6637,
     "spells left out": {
-      "$v": 3,
       "empty": 267,
       "no spell row": 344
     }
@@ -153,14 +149,12 @@
       "TraitDefinitionEffectPoints": "2c2deb97f3688ee7a93f9919cade1bdfa77ef3f62e7af6e2a05fa8550df30466"
     },
     "source": "https://wago.tools/db2",
-    "spells": 27434,
+    "spells": 27437,
     "spells left out": {
       "$R": 8,
-      "$V": 2,
       "$l plural": 1,
       "$p": 1,
       "$u": 1,
-      "$v": 1,
       "$w": 7,
       "${expression}": 79,
       "amount without a scaling class": 3,
@@ -235,14 +229,12 @@
       "TraitDefinitionEffectPoints": "545d85b75455abe188ec5075865592ef88f3dc2ae4a9c2a7ecc269abd8b3527c"
     },
     "source": "https://wago.tools/db2",
-    "spells": 27215,
+    "spells": 27218,
     "spells left out": {
       "$R": 8,
-      "$V": 2,
       "$l plural": 1,
       "$p": 1,
       "$u": 1,
-      "$v": 1,
       "$w": 7,
       "${expression}": 79,
       "amount without a scaling class": 3,
@@ -258,11 +250,8 @@
     "auras": 2319,
     "book spells left out": {
       "1075": "$w",
-      "10953": "$v",
-      "453": "$v",
       "467": "$w",
       "782": "$w",
-      "8192": "$v",
       "8914": "$w",
       "9756": "$w",
       "9910": "$w"
@@ -299,9 +288,8 @@
       "TraitDefinitionEffectPoints": "4f4822d6bdc074f51429326a81403fd62b078fa90f8a7a6b969cadd26ee2b768"
     },
     "source": "https://wago.tools/db2",
-    "spells": 5401,
+    "spells": 5405,
     "spells left out": {
-      "$v": 4,
       "$w": 6,
       "empty": 329,
       "no spell row": 376

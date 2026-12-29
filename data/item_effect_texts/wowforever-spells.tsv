@@ -61,6 +61,7 @@
 439		Restores ${70:90} health.
 440		Restores ${140:180} health.
 441		Restores ${280:360} health.
+453		Soothes the target, reducing the range at which it will attack you by 10 yards.  Only affects Humanoid targets level 40 or lower.  Lasts 15 sec.
 458		Summons and dismisses a rideable brown horse.
 459		Summons and dismisses a rideable gray wolf.
 465		Gives 55 additional armor to party members within 30 yards.  Players may only have one Aura on them per Paladin at any one time.
@@ -951,6 +952,7 @@ Each strike has a chance of poisoning the enemy which instantly inflicts 10-30 d
 8184		Summons a Fire Resistance Totem with 5 health at the feet of the caster for 5 min that increases the fire resistance of party or raid members within 30 yards by 30.
 8190		Summons a Magma Totem with 5 health at the feet of the caster for 20 sec that causes $#261s Fire damage to creatures within 8 yards every 2 seconds.
 8191		A burst of energy fills the caster, increasing $ghis:her; damage by 10 and armor by 150 for 15 sec.
+8192		Soothes the target, reducing the range at which it will attack you by 10 yards.  Only affects Humanoid targets level 55 or lower.  Lasts 15 sec.
 8198		Blasts nearby enemies with thunder increasing, the time between their attacks by 20% for 14 sec and doing 23 damage to them. Will affect up to 4 targets.
 8199		Teaches Stoneskin Totem (Rank 1).
 8200		Teaches Searing Totem (Rank 1).
@@ -1450,6 +1452,7 @@ Conjured items disappear if logged out for more than 15 minutes.
 10947		Blasts the target for $#463s Shadow damage, but causes a high amount of threat.
 10951		A burst of Holy energy fills the caster, increasing armor by ${1170}.  Each melee or ranged damage hit against the priest will remove one charge.  Lasts 10 min or until 20 charges are used.
 10952		A burst of Holy energy fills the caster, increasing armor by ${1395}.  Each melee or ranged damage hit against the priest will remove one charge.  Lasts 10 min or until 20 charges are used.
+10953		Soothes the target, reducing the range at which it will attack you by 10 yards.  Only affects Humanoid targets level 70 or lower.  Lasts 15 sec.
 10955		Shackles the target undead enemy for up to 50 sec.  The shackled unit is unable to move, attack or cast spells.  Any damage caused will release the target.  Only one target can be shackled at a time.
 10957		Increases the target's resistance to Shadow spells by 45 for 10 min.
 10958		Increases the target's resistance to Shadow spells by 60 for 10 min.
@@ -6060,6 +6063,7 @@ Attacking or taking damage will cancel this effect.
 1302293		Use on Blade of Silverlaine to create a powerful weapon.
 1302294		Use on Witchblade to create a powerful weapon.
 1302297		Magically open a lock of difficulty 125 or lower.
+1302301		Increases damage the target Elemental takes from your spells by 15% for 20 sec. Only affects enemies level 50 and below.
 1302303		Summon a faithful cat familiar for 1 |4hour:hrs;. Its presence increases your Intellect by 12.
 1302304		Imbue a staff with magic for 1 hour, increasing damage done with Fire spells and effects by up to 12.
 1302305		Imbue a staff with magic for 1 hour, reducing your spell targets' Frost resistance by 3.

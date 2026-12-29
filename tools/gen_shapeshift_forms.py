@@ -36,13 +36,13 @@ ALL_FORMS = 0xFFFFFFFF
 IGNORE_SHAPESHIFT_AURA = 275
 # SpellMisc.Attributes_0: not cast by the player.
 PASSIVE = 0x40
-# SpellMisc.Attributes_0: not in a real shape (INFERRED from public emulator sources).
+# SpellMisc.Attributes_0: not in a real shape without a needed form (answer 500, 2).
 NOT_SHAPESHIFTED = 0x10000
 # SpellMisc.Attributes_2: the player can also cast the spell without a form, or in a form that counts as none.
 CAST_WITHOUT_FORM = 0x80000
 # SpellMisc.Attributes_13: no check of the form.
 CAST_IN_EVERY_FORM = 0x40000
-# SpellShapeshiftForm.Flags: the form counts as no form, as a stance or Shadowform (INFERRED from the same sources).
+# SpellShapeshiftForm.Flags: the form counts as no form, as a stance or Shadowform (answer 500, 2).
 STANCE = 0x1
 # SpellMisc.Attributes_2: on the stance bar without a form.
 ON_STANCE_BAR = 0x10
@@ -168,11 +168,10 @@ def refused_form_rows(tables):
     shapes = ALL_FORMS & ~stance_mask(tables)
     spells = {}
     for spell, misc in sorted(attributes_of_checked_spells(tables).items()):
+        # The client tests the excluded forms, then the needed forms, then the real shape (answer 500, 2).
         mask = excluded.get(spell, 0)
         if int(misc["Attributes_0"]) & NOT_SHAPESHIFTED:
-            mask |= shapes
-        # The client tests the needed forms first.
-        mask &= ~needed.get(spell, 0)
+            mask |= shapes & ~needed.get(spell, 0)
         if mask:
             spells.setdefault(mask, []).append(spell)
     for mask, group in spells.items():

@@ -127,7 +127,9 @@ impl FormChange {
     }
 }
 
-/// `active` is the bit of the active form; `None` without a form.
+/// `active` is the bit of the active form; `None` without a form. VERIFIED on Retail, PTR, Forever and Mists (clean
+/// room answer 500, 2): the excluded forms come first, also for a form that counts as none. The table has the
+/// refusal in a real shape only for the forms that the spell does not need, and it comes before the unmet need.
 fn refusal_in_form(spell_id: u32, active: Option<u32>) -> Option<FormRefusal> {
     if active.is_some_and(|bit| refused_forms(spell_id) & bit != 0) {
         return Some(FormRefusal::InForm);
@@ -283,8 +285,8 @@ impl SimState {
 
     /// Why the active form stops the spell. An aura with the effect 275 and the class mask of the spell frees it.
     /// VERIFIED on Retail, PTR, Forever and Mists (clean room answer 496, Q4): the aura, the attribute that frees a
-    /// spell from the check, and the attribute that counts only without a form. INFERRED: which forms count as none,
-    /// and the refusal in a real shape. UNKNOWN: a direct cast of the active form; it is not stopped.
+    /// spell from the check, and the attribute that counts only without a form. The flag 1
+    /// of a form that counts as none is VERIFIED there too (answer 500). UNKNOWN: a direct cast of the active form; it is not stopped.
     fn form_refusal(&self, spell_id: u32) -> Option<FormRefusal> {
         if self.active_form_spell() == Some(spell_id) {
             return None;

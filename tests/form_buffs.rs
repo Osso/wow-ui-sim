@@ -516,6 +516,48 @@ fn a_spell_that_does_not_fit_the_form_leaves_it() {
     );
 }
 
+/// The form ends after the other checks of the cast (clean room answer 500, 3): a cast without power keeps it.
+#[cfg(not(any(feature = "client-retail", feature = "client-ptr")))]
+#[test]
+fn a_cast_without_power_keeps_the_form() {
+    let env = druid();
+    run(
+        &env,
+        r#"
+        REJUVENATION = 774
+        A_Admin.LearnSpell(REJUVENATION)
+        SetCVar("autoUnshift", "1")
+        cast(CAT_FORM)
+        "#,
+    );
+    let set_mana = |mana| {
+        let mut sim = env.state().borrow_mut();
+        let pools = &mut sim.player.secondary_powers;
+        pools.get_mut(&0).expect("the mana in Cat Form").current = mana;
+    };
+    set_mana(0);
+    run(
+        &env,
+        r#"
+        local usable, needsPower = C_Spell.IsSpellUsable(REJUVENATION)
+        assert(usable == false and needsPower == true, "only the power is missing")
+        cast(REJUVENATION)
+        check_form(CAT_FORM, true)
+        "#,
+    );
+    set_mana(10_000);
+    run(
+        &env,
+        r#"
+        local usable, needsPower = C_Spell.IsSpellUsable(REJUVENATION)
+        assert(usable == true and needsPower == false, "usable while the form is on")
+        check_form(CAT_FORM, true)
+        cast(REJUVENATION)
+        check_form(CAT_FORM, false)
+        "#,
+    );
+}
+
 /// Shred (5221) needs Cat Form. The client enters and leaves no form for it.
 #[test]
 fn a_spell_never_enters_its_needed_form() {

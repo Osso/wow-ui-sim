@@ -7843,6 +7843,12 @@ Your Lightning Bolt,$#?s454009[ Tempest,][] Lava Burst, and Chain Lightning cast
 Touch of Fatality instantly kills any player below 20% health, or any creature at or below level 50 in Ashran. Can only be used while in Ashran.
 168798		Enables your Pick Pocket ability on enemy players, enabling you to steal up to 5 Artifact Fragments but will also have a 10 sec cooldown. Can only be used while in Ashran.
 168799		Increases the movement speed of your Ghost Wolf to that of Epic Mount speed even while in combat, and you turn Invisible 5 sec after entering Ghost Wolf. Can only be used while in Ashran.
+168800		Your Enslave Demon spell turns into Convert Demon. Can only be used while in Ashran.
+
+|CFFFFFFFFConvert Demon|R
+Turns the target non-Player's soul to that of a demon, and then forcing it to do your bidding.  Lasts up to 5 min.
+
+Can only be cast on targets at or below level 60 in Ashran.
 168801		Your Heroic Leap now has 2 additional charges. Lasts for 1 |4hour:hrs;. Only usable while in Ashran. 
 168802		Teaches you the spell: Jailer's Judgment. Lasts for 1 |4hour:hrs;. Can only be used while in Ashran.
 168803		Teaches you the spell: Ascension. Lasts for 1 |4hour:hrs;. Can only be used in Ashran.
@@ -15964,6 +15970,7 @@ You can only use one Vantus Rune per week.
 307195		The imbiber gains invisibility for 18 sec. Cannot be used by players above level $ctrmax807.
 307196		Slightly increases your stealth detection for 10 min.
 307198		Hides the imbiber from detection as long at they're standing still. Lasts 20 sec.
+307199		Attempts to remove one curse, one disease and one poison from the imbiber. Cannot be used above level 60.
 307281		Combine 30 Hardened Spring, 10 Tempered Plating, and 5 Machined Gear Assembly to create a Bundle of Recyclable Parts.
 307378		Place an Enlarging Totem to enlarge nearby enemies.
 307426		Combine 20 Pitch-Perfect Alloy and 3 Singing Wood to create a Tonal Mallet.
@@ -16459,6 +16466,11 @@ Attaching this device to a ranged weapon causes it to become soulbound.
 322013		Increases all damage done by 30%. Lasts as long as you remain in combat.
 322065		Removes stolen anima from slain spriggans in Spirit Glen.
 322102		Cooldown is reduced by  10 sec. and draws in the positive chi of all your Healing Spheres to increase the healing done by Expel Harm.
+322302		Your next 4 mana consuming spells or abilities will consume 7% of your health instead of using mana. 
+
+If you consume this potion while your weapon is augmented with Embalmer's Oil, the amount of health consumed is decreased by 2%. Lasts 25 secs.
+
+Cannot be used above level 60.
 322325		Place an animyllis bloom, drawing Starving Glimmerflies to drink its nectar.
 322719		When you kill an enemy with $#?s152174[Chi Explosion][Blackout Kick], you have a 50% chance to summon a Chi Sphere, granting 1 Chi when you walk through it.
 

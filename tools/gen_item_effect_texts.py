@@ -65,7 +65,7 @@ RADII = {"a", "A", "rad", "RAD"}
 # of targets.
 RAW_AMOUNT = re.compile(r"\$(?:[*/]\d+;)?(\d*)(signw|rad|RAD|[smSMwW]|o(?!w)|O(?!W)|bc|[taAfFx](?![A-Za-z]))(\d{0,2})")
 # `$h`, `$n`, `$u` and `$i`: a value of the spell, without an effect index.
-RAW_COUNT = re.compile(r"\$(?:[*/]\d+;)?(\d*)(proccooldown|[hnuiHNUI])(?![A-Za-z])")
+RAW_COUNT = re.compile(r"\$(?:[*/]\d+;)?(\d*)(proccooldown|[hnuivHNUIV])(?![A-Za-z])")
 RAW_DURATION = re.compile(r"\$(?:[*/]\d+;)?(\d*)[dD](?![A-Za-z0])")
 # VERIFIED (answer 394, 5): `$h.1` has one decimal.
 DECIMALS = re.compile(r"\.(\d)")
@@ -139,7 +139,7 @@ class EffectText(SpellText):
     """SpellText for item effects. `doubts` has the reasons why the last text is not certain."""
 
     TOKEN = re.compile(
-        r"\$(?:([*/])(\d+);)?(\d*)(proccooldown|procrppm|maxcast|rad|RAD|[smoatdhnuxbqeirfSDMAOTUFHNI])" + SpellText.INDEX
+        r"\$(?:([*/])(\d+);)?(\d*)(proccooldown|procrppm|maxcast|rad|RAD|[smoatdhnuxbqeirfSDMAOTUFHNI]|[vV](?![A-Za-z]))" + SpellText.INDEX
     )
     REFERENCE = re.compile(r"\$@spell(desc|aura)(\d+)")
     GARRISON_ABILITY = re.compile(r"\$@garrabdesc(\d+)")
@@ -160,7 +160,10 @@ class EffectText(SpellText):
         # The spells whose texts stay outside the texts that contain them.
         self.outside = set()
         self.has_conditions = True
-        self.counts["i"] = (own_rows(tables, "SpellTargetRestrictions"), "MaxTargets", 0)
+        restrictions = own_rows(tables, "SpellTargetRestrictions")
+        self.counts["i"] = (restrictions, "MaxTargets", 0)
+        # VERIFIED on Retail, PTR, Forever and Mists (answer 500, 1), INFERRED on the other clients.
+        self.counts["v"] = (restrictions, "MaxTargetLevel", 0)
         self.variables = Variables(tables)
         self.ranges = tables.by_id("SpellRange")
 

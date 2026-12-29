@@ -152,6 +152,22 @@ fn wrath_spells_read_the_ranged_attack_power_and_the_stamina() {
     assert!(totem.contains("Stoneclaw Totem with 66"), "{totem}");
 }
 
+/// `$v` is the highest level of a target (clean room answer 500, 1).
+#[cfg(any(
+    feature = "client-era",
+    feature = "client-anniversary",
+    feature = "client-wowforever"
+))]
+#[test]
+fn mind_soothe_names_the_highest_level_of_its_targets() {
+    let sim = player(60);
+    for (spell, level) in [(453, 40), (8192, 55), (10953, 70)] {
+        let text = resolve_spell_description(&sim, spell);
+        let want = format!("Humanoid targets level {level} or lower.");
+        assert!(text.contains(&want), "{spell}: {text}");
+    }
+}
+
 /// The first rank of Life Tap costs 1.5 health for each point of spirit, and gives no mana for it.
 #[cfg(feature = "client-wrath")]
 #[test]

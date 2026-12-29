@@ -537,7 +537,7 @@
 4	31016	60	11300		0	Assassination
 5	17	6	0		0	Discipline
 5	139	8	0		0	Holy
-5	453	20	0		0	Shadow Magic	Soothes the target, reducing the range at which it will attack you by 10 yards.  Only affects Humanoid targets level ? or lower.  Lasts 15 sec.
+5	453	20	0		0	Shadow Magic
 5	527	18	0		0	Discipline
 5	528	14	0		0	Holy
 5	552	32	0		0	Holy
@@ -600,7 +600,7 @@
 5	8124	28	8122		0	Shadow Magic
 5	8129	24	0		0	Discipline
 5	8131	32	8129		0	Discipline
-5	8192	36	453		0	Shadow Magic	Soothes the target, reducing the range at which it will attack you by 10 yards.  Only affects Humanoid targets level ? or lower.  Lasts 15 sec.
+5	8192	36	453		0	Shadow Magic
 5	9035	10	0		128	Shadow Magic
 5	9472	26	2061		0	Holy
 5	9473	32	9472		0	Holy
@@ -645,7 +645,7 @@
 5	10947	58	10946		0	Shadow Magic
 5	10951	50	1006		0	Discipline
 5	10952	60	10951		0	Discipline
-5	10953	52	8192		0	Shadow Magic	Soothes the target, reducing the range at which it will attack you by 10 yards.  Only affects Humanoid targets level ? or lower.  Lasts 15 sec.
+5	10953	52	8192		0	Shadow Magic
 5	10955	60	9485		0	Discipline
 5	10957	42	976		0	Shadow Magic
 5	10958	56	10957		0	Shadow Magic

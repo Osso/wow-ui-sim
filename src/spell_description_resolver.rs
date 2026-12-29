@@ -385,8 +385,8 @@ fn ignored_length(token: &str, length: usize) -> usize {
         ' ', ',', '(', ')', '[', ']', '^', '*', '/', '%', '+', '-', '#',
     ];
     let (value, behind) = token.split_at(length);
-    let has_index =
-        value.ends_with(['h', 'u', 'n', 'i', 'H', 'U', 'N', 'I']) && starts_with_index(behind);
+    let has_index = value.ends_with(['h', 'u', 'n', 'i', 'v', 'H', 'U', 'N', 'I', 'V'])
+        && starts_with_index(behind);
     if has_index || behind.starts_with(['~', '$', '<']) {
         behind.find(ENDS).unwrap_or(behind.len())
     } else {
@@ -560,7 +560,7 @@ fn effect_value(sim: &Reader, spell_id: u32, index: u32, kind: char) -> Option<f
         POWER_COST => f64::from(crate::c_api::spell_affordability::table_cost(
             sim, spell_id,
         )?),
-        'h' | 'H' | 'n' | 'N' | 'u' | 'U' | 'i' | 'I' => {
+        'h' | 'H' | 'n' | 'N' | 'u' | 'U' | 'i' | 'I' | 'v' | 'V' => {
             crate::spell_amounts::count(spell_id, kind.to_ascii_lowercase())?
         }
         kind if is_amount(kind) => effect_amount(sim, spell_id, index, kind)?,
@@ -728,7 +728,7 @@ fn parse_angle_value_token(sim: &Reader, spell_id: u32, token: &str) -> Option<(
 fn parse_effect_index(kind: char, text: &str) -> (u32, usize) {
     match kind.to_ascii_lowercase() {
         'd' => return (1, usize::from(starts_with_index(text))),
-        'h' | 'u' | 'n' | 'i' | PROC_COOLDOWN => return (1, 0),
+        'h' | 'u' | 'n' | 'i' | 'v' | PROC_COOLDOWN => return (1, 0),
         _ => {}
     }
     if !is_amount(kind) {
