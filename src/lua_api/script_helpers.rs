@@ -967,12 +967,8 @@ pub fn report_failed_handler_if_marked(state: &mut LuaState, frame_id: u64, even
 fn deliver_error_handler_message(state: &mut LuaState, handler_msg: &str) {
     let wrapper = registry_get(state, ERROR_WRAPPER_KEY);
     let msg_ref = state.gc.intern_string(handler_msg.as_bytes());
-    if let Err(error_val) = protected_call_state_with_policy(
-        state,
-        wrapper,
-        &[Val::Str(msg_ref)],
-        LuaErrorEmitPolicy::FirstOccurrenceOnly,
-    ) && !crate::xml::runtime().script_error
+    if let Err(error_val) = protected_call_state(state, wrapper, &[Val::Str(msg_ref)])
+        && !crate::xml::runtime().script_error
     {
         let message = message_text(state, error_val);
         crate::lua_api::warnings::report_error_handler_failure_state(state, message);
@@ -1116,22 +1112,12 @@ pub fn protected_call_state(
     func: Val,
     args: &[Val],
 ) -> Result<Vec<Val>, Val> {
-    protected_call_state_with_policy(state, func, args, LuaErrorEmitPolicy::Never)
-}
-
-fn protected_call_state_with_policy(
-    state: &mut LuaState,
-    func: Val,
-    args: &[Val],
-    emit_policy: LuaErrorEmitPolicy,
-) -> Result<Vec<Val>, Val> {
     let call = ProtectedCall::begin(state, func, args);
     match state.call_function(call.base, LUA_MULTRET) {
         Ok(()) => Ok(call.take_results(state)),
         Err(err) => {
             let error_val = take_error_value(state, &err);
             call.unwind(state);
-            record_protected_call_error(state, error_val, emit_policy);
             Err(error_val)
         }
     }
@@ -1274,15 +1260,6 @@ pub(crate) fn display_text(state: &LuaState, error: Val) -> String {
         .get(string)
         .map(|string| String::from_utf8_lossy(string.data()).into_owned())
         .unwrap_or_default()
-}
-
-fn record_protected_call_error(state: &LuaState, error_val: Val, emit_policy: LuaErrorEmitPolicy) {
-    if emit_policy == LuaErrorEmitPolicy::Never {
-        return;
-    }
-    if let Some(error_msg) = val_to_string(state, error_val) {
-        let _ = sink_lua_error(state, &error_msg, emit_policy);
-    }
 }
 
 /// VERIFIED (F5; request 80, Q2): call a hook protected under its own Lua

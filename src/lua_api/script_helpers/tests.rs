@@ -279,7 +279,7 @@ fn collect_lua_error_tracks_records_and_counts_without_console_mirroring() {
 }
 
 #[test]
-fn active_error_handler_callback_failures_use_canonical_sink() {
+fn error_handler_failures_are_counted_once_as_warnings() {
     let env = WowLuaEnv::new().expect("env should initialize");
     {
         let mut lua = env.rilua_mut();
@@ -295,15 +295,11 @@ fn active_error_handler_callback_failures_use_canonical_sink() {
         Some(&2),
         "original errors should be counted through canonical sink"
     );
-    let handler_count = state
-        .lua_error_counts
-        .iter()
-        .find_map(|(key, count)| key.contains("handler boom: root boom").then_some(*count))
-        .unwrap_or(0);
-    assert_eq!(
-        handler_count, 2,
-        "error handler callback failures should also be counted via canonical sink"
-    );
+    assert_eq!(state.lua_error_counts.len(), 1, "a warning is no error");
+    assert_eq!(state.lua_warnings.len(), 1);
+    let (message, count) = &state.lua_warnings[0];
+    assert!(message.contains("handler boom: root boom"), "{message}");
+    assert_eq!(*count, 2);
 }
 
 #[test]
