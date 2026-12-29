@@ -330,6 +330,8 @@ fn test_wrong_constant_snapshot_matches_expected_values() {
         (
             if cfg!(classic_client_api) {
                 "Blizzard Account Bound".into()
+            } else if cfg!(feature = "client-wowforever") {
+                "Account bound".into()
             } else {
                 "Warbound".into()
             },

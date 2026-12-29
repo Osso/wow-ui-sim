@@ -109,15 +109,28 @@ fn fixture_env() -> WowLuaEnv {
                 end
             end
         end
+        -- The stock handler sets lineIndex to NumLines() after each entry. An entry without
+        -- text, such as empty costs, adds no row and keeps the row before it.
+        function TMRows(lines)
+            local rows, row = {}, 0
+            for position, line in ipairs(lines) do
+                if (line.leftText or '') ~= '' or (line.rightText or '') ~= '' then
+                    row = row + 1
+                end
+                rows[position] = row
+            end
+            return rows
+        end
         function TMFrameDataEqual(queryData, processed)
             assert(type(processed) == 'table' and type(processed.lines) == 'table',
                 'processingInfo.tooltipData: actual TooltipData and lines')
             TMPublic(processed)
             for key, value in pairs(queryData) do
                 if key == 'lines' then
+                    local rows = TMRows(value)
                     for position, line in pairs(value) do
                         TMEqual(line, processed.lines[position],
-                            'TooltipData.lines.' .. tostring(position), position)
+                            'TooltipData.lines.' .. tostring(position), rows[position])
                     end
                     for position, line in pairs(processed.lines) do
                         if value[position] == nil then
@@ -198,6 +211,8 @@ fn fixture_env() -> WowLuaEnv {
             GameTooltip[method](GameTooltip, identifier)
             TMFrameDataEqual(data, GameTooltip.processingInfo.tooltipData)
             assert(GameTooltip:NumLines() > 0, 'actual rendered lines populated')
+            local rows = TMRows(data.lines)
+            assert(rows[#rows] == GameTooltip:NumLines(), 'one rendered row for each entry with text')
         end
     "#).expect("assertions and real frame only; queries never replaced");
     env
@@ -740,13 +755,14 @@ fn spell_never_secret_all_five_positions_reject_wrapped_real_frame_and_table() {
 fn original_frame_identifier_routes_match_direct_dto_and_actual_rendered_lines() {
     let env = seeded_env();
     crate::common::add_tooltip_data_setters(&env);
-    for (method, query, id, name, link) in [
+    for (method, query, id, name, link, rows) in [
         (
             "SetSpellByID",
             "GetSpellByID",
             19750,
             "flash of light",
             SPELL_LINK,
+            "1,2,3,4",
         ),
         (
             "SetMountBySpellID",
@@ -754,10 +770,22 @@ fn original_frame_identifier_routes_match_direct_dto_and_actual_rendered_lines()
             458,
             "brown horse",
             MOUNT_LINK,
+            "1,1,2,3",
         ),
     ] {
         env.exec(&format!(
             "TMFrameCheck('{method}', C_TooltipInfo.{query}, {id})"
+        ))
+        .unwrap();
+        env.exec(&format!(
+            r#"
+            local rows = {{}}
+            for position, line in ipairs(GameTooltip.processingInfo.tooltipData.lines) do
+                rows[position] = line.lineIndex
+            end
+            rows = table.concat(rows, ',')
+            assert(rows == '{rows}', '{method}: rows ' .. rows)
+            "#
         ))
         .unwrap();
         let numeric_lines = rendered_lines(&env);

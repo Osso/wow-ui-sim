@@ -984,7 +984,6 @@ IsUsingVehicleControls # not-yet: wowless 71427 only
 IsVehicleAimAngleAdjustable # not-yet: wowless 71427 only
 IsVehicleAimPowerAdjustable # not-yet: wowless 71427 only
 IsWargame # not-yet: wowless 71427 only
-ItemCanTargetGarrisonFollowerAbility # not-yet: wowless 71427 only
 JoinArena # not-yet: wowless 71427 only
 JoinRatedBattlefield # not-yet: wowless 71427 only
 JoinRatedSoloShuffle # not-yet: wowless 71427 only
@@ -1005,7 +1004,6 @@ MoveAndSteerStop # not-yet: wowless 71427 only
 MuteSoundFile # not-yet: temporary Lua workaround; wowless 71427 only
 NeutralPlayerSelectFaction # not-yet: wowless 71427 only
 NextView # not-yet: wowless 71427 only
-OfferPetition # not-yet: wowless 71427 only
 OpenTrainer # not-yet: wowless 71427 only
 OpeningCinematic # not-yet
 OutageDetected # not-yet
@@ -1084,15 +1082,10 @@ SetTurnEnabled # not-yet: wowless 71427 only
 SetupFullscreenScale # not-yet: wowless 71427 only
 ShowQuestComplete # not-yet: wowless 71427 only
 ShowQuestOffer # not-yet: wowless 71427 only
-SignPetition # not-yet: wowless 71427 only
 SortBGList # not-yet: wowless 71427 only
 SortGuildRoster # not-yet: wowless 71427 only
 SortGuildTradeSkill # not-yet: wowless 71427 only
 Sound_GameSystem_RestartSoundSystem # not-yet: temporary Lua workaround; wowless 71427 only
-SpellCanTargetGarrisonFollower # not-yet: wowless 71427 only
-SpellCanTargetGarrisonFollowerAbility # not-yet: wowless 71427 only
-SpellCanTargetGarrisonMission # not-yet: wowless 71427 only
-SpellCanTargetUnit # not-yet: wowless 71427 only
 SpellTargetItem # not-yet: wowless 71427 only
 StartAutoRun # not-yet: wowless 71427 only
 StartSoloShuffleWarGameByName # not-yet: wowless 71427 only
@@ -1123,7 +1116,6 @@ TogglePortals # not-yet
 ToggleRun # not-yet: wowless 71427 only
 ToggleTris # not-yet
 ToggleWindowed # not-yet: wowless 71427 only
-TurnInGuildCharter # not-yet: wowless 71427 only
 TurnOrActionStart # not-yet: wowless 71427 only
 TurnOrActionStop # not-yet: wowless 71427 only
 UnitHasMouseoverHighlight # not-yet
@@ -1136,21 +1128,14 @@ UpdateInventoryAlertStatus # not-yet: wowless 71427 only
 UpdateWarGamesList # not-yet: wowless 71427 only
 UseQuestLogSpecialItem # not-yet: wowless 71427 only
 UseWorldMapActionButtonSpellOnQuest # not-yet: wowless 71427 only
-VehicleAimDecrement # not-yet: wowless 71427 only
-VehicleAimDownStart # not-yet: wowless 71427 only
-VehicleAimDownStop # not-yet: wowless 71427 only
 VehicleAimGetNormPower # not-yet: wowless 71427 only
-VehicleAimIncrement # not-yet: wowless 71427 only
 VehicleAimRequestAngle # not-yet: wowless 71427 only
 VehicleAimSetNormPower # not-yet: wowless 71427 only
-VehicleAimUpStart # not-yet: wowless 71427 only
-VehicleAimUpStop # not-yet: wowless 71427 only
 VehicleNextSeat # not-yet: wowless 71427 only
 VehiclePrevSeat # not-yet: wowless 71427 only
 ViewGuildRecipes # not-yet: wowless 71427 only
 WarGameRespond # not-yet: wowless 71427 only
 debugstack # not-yet: temporary Lua workaround; wowless 71427 only
-pcallwithenv # not-yet: wowless 71427 only
-setsecurehookforbidden # not-yet: wowless 71427 only
+loadstring_untainted # not-yet: wowless 71427 only
 string.concat # not-yet: wowless 71427 only
 string.split # not-yet: temporary Lua workaround; wowless 71427 only
