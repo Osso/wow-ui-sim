@@ -285,7 +285,7 @@ dependencies = [
 [[package]]
 name = "asset-resolver"
 version = "0.1.0"
-source = "git+https://github.com/Osso/asset-resolver?rev=b5ccbe99da35441ca4ec4c5dc752d844faf9d91b#b5ccbe99da35441ca4ec4c5dc752d844faf9d91b"
+source = "git+https://github.com/Osso/asset-resolver?rev=612a1ca22b080fa1a4c0bfbd38f10aa17fc1d318#612a1ca22b080fa1a4c0bfbd38f10aa17fc1d318"
 dependencies = [
  "binrw",
  "cascette-client-storage",
@@ -742,7 +742,7 @@ dependencies = [
 [[package]]
 name = "casc-extract"
 version = "0.1.0"
-source = "git+https://github.com/Osso/casc-extract?rev=7621f90d4799ede1ecc4a21d7573c753ebb75465#7621f90d4799ede1ecc4a21d7573c753ebb75465"
+source = "git+https://github.com/Osso/casc-extract?rev=23ed6202c861ae96d43cbe2699118715458f96d9#23ed6202c861ae96d43cbe2699118715458f96d9"
 dependencies = [
  "anyhow",
  "cascette-client-storage",

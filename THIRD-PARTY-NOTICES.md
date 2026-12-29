@@ -1,8 +1,7 @@
 # Third-party notices
 
 wow-ui-sim is GPL-3.0-only (`LICENSE`). The parts below have their own license. The licenses of the
-Rust crates are in `THIRD-PARTY-LICENSES.txt`, which each release archive and the Docker image contain. The crates `asset-resolver` and `casc-extract` belong to the owner of wow-ui-sim, who has
-not named a license for them yet (`about.toml`).
+Rust crates are in `THIRD-PARTY-LICENSES.txt`, which each release archive and the Docker image contain.
 
 ## World of Warcraft data
 

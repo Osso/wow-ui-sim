@@ -25,25 +25,3 @@ targets = [
 ]
 ignore-build-dependencies = true
 ignore-dev-dependencies = true
-
-# The owner of wow-ui-sim owns these two crates and has not named a license for them yet. When one is
-# named, delete both sections; no other crate may have such an exception.
-[asset-resolver]
-accepted = ["LicenseRef-same-owner-as-wow-ui-sim"]
-[asset-resolver.clarify]
-license = "LicenseRef-same-owner-as-wow-ui-sim"
-[[asset-resolver.clarify.files]]
-path = "Cargo.toml"
-start = 'name = "asset-resolver"'
-end = 'version = "0.1.0"'
-checksum = "fcda049ace14a3f5b633c278fe4891277751aaee8c19f4aaf8377b44e56ec8a0"
-
-[casc-extract]
-accepted = ["LicenseRef-same-owner-as-wow-ui-sim"]
-[casc-extract.clarify]
-license = "LicenseRef-same-owner-as-wow-ui-sim"
-[[casc-extract.clarify.files]]
-path = "Cargo.toml"
-start = 'name = "casc-extract"'
-end = 'version = "0.1.0"'
-checksum = "63e7e4814326f0bba989eb39da8749d407df333a304c8681ef50e3ac8765d13e"
