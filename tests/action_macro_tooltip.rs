@@ -127,9 +127,9 @@ fn macro_action_info_names_what_the_macro_shows() {
             local spell, subtype = Info(body)
             assert(subtype == "spell" and C_Spell.GetSpellName(spell) == "Flash of Light", body)
         end
-        -- The value of an item or a mount is the zero-based slot.
-        Expect("/use item:6948", 200, "item")
-        Expect("/castrandom item:6948, item:19168", 200, "item")
+        -- The value of an item or a mount is the zero-based slot: 170 for slot 171.
+        Expect("/use item:6948", 170, "item")
+        Expect("/castrandom item:6948, item:19168", 170, "item")
         -- An item without a spell, a macro with nothing and an unknown name.
         Expect("/equip item:19168", id, "")
         Expect("/say x", id, "")
@@ -178,15 +178,15 @@ fn a_collected_mount_is_a_known_spell_name() {
         local horse, horseSpell, hasHorse = Mount(6)
         local brutosaur, _, hasBrutosaur = Mount(1039)
         assert(hasHorse and not hasBrutosaur, horse .. ", " .. brutosaur)
-        -- The value of a mount is the zero-based slot.
-        Expect(horse, 200, "MOUNT")
-        Expect("!" .. horse:lower() .. "()", 200, "MOUNT")
+        -- The value of a mount is the zero-based slot: 170 for slot 171.
+        Expect(horse, 170, "MOUNT")
+        Expect("!" .. horse:lower() .. "()", 170, "MOUNT")
         Expect(brutosaur, id, "")
         assert(not C_SpellBook.IsSpellInSpellBook(horseSpell))
         A_Admin.UncollectMount(6)
         Expect(horse, id, "")
         A_Admin.CollectMount(6)
-        Expect(horse, 200, "MOUNT")
+        Expect(horse, 170, "MOUNT")
     "##,
     )
     .unwrap();
@@ -336,8 +336,8 @@ fn a_macro_of_an_item_shows_the_item() {
         A_Admin.AddBagItem(0, 1, 6948, 1)
         assert(Shown("#showtooltip\n/use Hearthstone", 0, 6948) == "Hearthstone")
         local kind, value, subtype = GetActionInfo(171)
-        -- The value of an item is the zero-based slot.
-        assert(kind == "macro" and value == 200 and subtype == "item", tostring(value))
+        -- The value of an item is the zero-based slot: 170 for slot 171.
+        assert(kind == "macro" and value == 170 and subtype == "item", tostring(value))
         local icon = GetActionTexture(171)
         assert(icon:lower():find("inv_misc_rune_01", 1, true), icon)
         assert(C_ActionBar.GetActionCooldown(171).duration == 0)
@@ -448,6 +448,7 @@ fn the_attack_spell_is_a_spell_like_any_other() {
 fn the_attack_spell_shows_its_name_and_the_text_of_the_client() {
     let has_text = !cfg!(feature = "client-wowforever");
     let env = macro_tooltip_env();
+    crate::common::add_tooltip_data_setters(&env);
     env.exec(&format!("HAS_TEXT = {has_text}")).unwrap();
     env.exec(
         r##"
