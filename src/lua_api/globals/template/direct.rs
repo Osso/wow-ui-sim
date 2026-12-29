@@ -237,8 +237,7 @@ fn find_named_parent(state: &SimState, mut parent_id: Option<u64>) -> Option<u64
 
 /// Inner: clear all points and fill parent with TOPLEFT+BOTTOMRIGHT anchors.
 ///
-/// Matches Lua `SetAllPoints(true)`: stores `relative_to_id = None` (implicit parent)
-/// and does NOT add anchor dependents (the layout system uses parent implicitly).
+/// The points stay on this parent when the frame gets another one (clean-room answer 475 Q6).
 fn set_all_points_inner(state: &mut SimState, frame_id: u64) {
     // Remove old anchor dependents
     state.widgets.remove_all_anchor_dependents_for(frame_id);
@@ -260,6 +259,9 @@ fn set_all_points_inner(state: &mut SimState, frame_id: u64) {
             0.0,
             0.0,
         );
+    }
+    if let Some(parent_id) = parent_id {
+        state.widgets.add_anchor_dependent(parent_id, frame_id);
     }
 
     state.widgets.mark_rect_dirty(frame_id);
@@ -358,36 +360,44 @@ pub fn apply_xml_size(
     }
 }
 
-/// Resolve and apply anchors from template chain + instance XML.
+/// Apply the points of each template of the chain, then those of the instance (clean-room answer
+/// 475 Q1). A later anchor replaces the same point; the other points stay.
 ///
 /// `name_parent` is the text that `$parent` had in the name of this frame and
 /// its siblings. The tree cannot tell it: below an unnamed owner, inline
 /// children and template children can have different texts.
-pub fn apply_xml_anchors(
+pub fn apply_xml_points(
     state: &Rc<RefCell<SimState>>,
     frame_id: u64,
     frame: &FrameXml,
     inherits: &str,
     name_parent: &str,
 ) {
-    if let Some(anchors) = frame.anchors() {
-        let mut s = state.borrow_mut();
-        for anchor in &anchors.anchors {
-            set_single_anchor(&mut s, frame_id, anchor, name_parent);
-        }
-    } else if !inherits.is_empty() {
-        // No direct anchors — most derived template with anchors wins
-        let chain = crate::xml::get_template_chain(inherits);
-        for entry in chain.iter().rev() {
-            if let Some(anchors) = entry.frame.anchors() {
-                let mut s = state.borrow_mut();
-                for anchor in &anchors.anchors {
-                    set_single_anchor(&mut s, frame_id, anchor, name_parent);
-                }
-                break;
-            }
+    let mut s = state.borrow_mut();
+    if !inherits.is_empty() {
+        for entry in &*crate::xml::get_template_chain(inherits) {
+            apply_node_points(&mut s, frame_id, &entry.frame, name_parent);
         }
     }
+    apply_node_points(&mut s, frame_id, frame, name_parent);
+}
+
+fn apply_node_points(s: &mut SimState, frame_id: u64, node: &FrameXml, name_parent: &str) {
+    if let Some(anchors) = node.anchors() {
+        for anchor in &anchors.anchors {
+            set_single_anchor(s, frame_id, anchor, name_parent);
+        }
+    } else {
+        apply_node_set_all_points(s, frame_id, node);
+    }
+}
+
+/// `setAllPoints="true"` removes all earlier points. A node with `<Anchors>` ignores it.
+pub fn apply_node_set_all_points(s: &mut SimState, frame_id: u64, node: &FrameXml) {
+    if node.set_all_points != Some(true) || node.anchors().is_some() {
+        return;
+    }
+    set_all_points_inner(s, frame_id);
 }
 
 /// Resolve and apply hidden from template chain + instance XML.
@@ -650,34 +660,6 @@ pub fn apply_xml_text_insets(
         && let Some(frame) = state.borrow_mut().widgets.get_mut_visual(frame_id)
     {
         frame.editbox_text_insets = (insets.left(), insets.right(), insets.top(), insets.bottom());
-    }
-}
-
-/// Resolve and apply setAllPoints from template chain + instance XML.
-pub fn apply_xml_set_all_points(
-    state: &Rc<RefCell<SimState>>,
-    frame_id: u64,
-    frame: &FrameXml,
-    inherits: &str,
-) {
-    let mut has = false;
-    if !inherits.is_empty() {
-        for entry in &*crate::xml::get_template_chain(inherits) {
-            if entry.frame.set_all_points == Some(true) {
-                has = true;
-                break;
-            }
-        }
-    }
-    if frame.set_all_points == Some(true) {
-        has = true;
-    }
-    if has {
-        let mut s = state.borrow_mut();
-        if let Some(frame) = s.widgets.get_mut_visual(frame_id) {
-            frame.xml_set_all_points = true;
-        }
-        set_all_points_inner(&mut s, frame_id);
     }
 }
 

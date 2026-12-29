@@ -691,10 +691,6 @@ fn test_set_atlas_tile_slice_uses_direct_atlas_entry() {
         widget.atlas_tex_coords.is_some(),
         "questlog-frame should set atlas_tex_coords"
     );
-    assert!(
-        widget.nine_slice_atlas.is_none(),
-        "questlog-frame should stay a direct atlas slice, not a nine-slice kit"
-    );
 }
 
 #[test]

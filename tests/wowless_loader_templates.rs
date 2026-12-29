@@ -60,7 +60,7 @@ fn wowless_loader_child_template_validation_ignores_case() {
         assert(frame:CreateFontString(nil, nil, 'validatedfontstring'):GetJustifyH() == 'RIGHT')
         for _, method in ipairs({'CreateTexture', 'CreateMaskTexture', 'CreateLine', 'CreateFontString'}) do
             local ok, reason = pcall(frame[method], frame, nil, nil, 'unknown_region')
-            assert(not ok and reason:find('unknown template unknown_region', 1, true), method)
+            assert(not ok and reason:find([[Couldn't find inherited node "unknown_region"]], 1, true), method)
         end
     "#,
     )
@@ -119,7 +119,7 @@ fn wowless_loader_region_template_whitespace_is_literal() {
         for method, name in pairs({CreateTexture = 'PaddedTexture', CreateMaskTexture = 'PaddedTexture',
                                    CreateLine = 'PaddedTexture', CreateFontString = 'PaddedFontString'}) do
             local ok, message = pcall(frame[method], frame, nil, nil, name)
-            assert(not ok and message:find('unknown template ' .. name, 1, true), method)
+            assert(not ok and message:find([[Couldn't find inherited node "]] .. name .. '"', 1, true), method)
         end
     "#).unwrap();
 }
@@ -136,7 +136,7 @@ fn wowless_loader_animation_template_whitespace_is_literal() {
         local ok, reason = pcall(group.CreateAnimation, group, 'Animation', nil, 'PaddedAnimation')
         assert(not ok and reason == [[AnimationGroup:CreateAnimation(): Couldn't find inherited node "PaddedAnimation"]])
         ok, reason = pcall(frame.CreateAnimationGroup, frame, nil, '  ')
-        assert(not ok and reason:find('unknown template   ', 1, true))
+        assert(not ok and reason:find([[Couldn't find inherited node "  "]], 1, true))
     "#,
         )
         .unwrap();

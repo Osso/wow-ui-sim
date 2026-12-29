@@ -50,9 +50,9 @@ mod tests {
             super::apply_bootstrap(&mut lua).expect("legacy container globals should apply");
         }
 
-        // The 12340 global returns the texture first; the others return a table.
+        // The 12340 global returns the path of the texture first; the others return a table.
         let info_type = if cfg!(feature = "client-wrath") {
-            "number"
+            "string"
         } else {
             "table"
         };

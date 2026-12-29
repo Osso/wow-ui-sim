@@ -29,7 +29,9 @@ pub(super) fn build_frame_lua_code(
         parent_ref_expr,
         args,
     );
-    append_parent_key_code(&mut lua_code, frame, inherits, parent_ref_expr);
+    if explicit_parent.is_some() || keeps_implicit_parent(frame, inherits) {
+        append_parent_key_code(&mut lua_code, frame, inherits, parent_ref_expr);
+    }
     if is_engine_root_frame(name) {
         append_own_data_code(&mut lua_code, frame);
     }

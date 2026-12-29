@@ -1,31 +1,51 @@
 //! Animation group code generation helpers.
 
-use super::helpers::{XML_HELPER_LOCALS, escape_lua_string, generate_scripts_code_for_target};
+use super::helpers::{
+    XML_HELPER_LOCALS, emit_region_parent_refs, escape_lua_string, generate_scripts_code_for_target,
+};
 use super::xml_color::lua_channels;
 use crate::lua_api::animation::AnimationType;
+
+/// Code that creates the animation groups of an object. A virtual group becomes a template.
+pub(super) fn animation_groups_code<'a>(
+    groups: impl IntoIterator<Item = &'a crate::xml::AnimationGroupXml>,
+    object: &str,
+) -> String {
+    let mut code = String::new();
+    for group in groups {
+        if group.is_virtual != Some(true) {
+            code.push_str(&generate_animation_group_code(group, object));
+        } else if let Some(name) = &group.name {
+            crate::xml::register_anim_group_template(name, group.clone());
+        }
+    }
+    code
+}
 
 /// Generate Lua code for creating an animation group and its child animations from XML.
 pub fn generate_animation_group_code(
     anim_group: &crate::xml::AnimationGroupXml,
     frame_ref: &str,
 ) -> String {
+    let anim_group = crate::xml::resolve_anim_group_inheritance(anim_group);
     let mut code = String::new();
 
-    emit_anim_group_header(&mut code, anim_group, frame_ref);
-    emit_anim_group_references(&mut code, anim_group, frame_ref);
-    emit_anim_group_body(&mut code, anim_group);
+    emit_anim_group_header(&mut code, &anim_group, frame_ref);
+    emit_anim_group_body(&mut code, &anim_group, frame_ref);
     code.push_str("\n        end\n        ");
 
     code
 }
 
+/// The loader calls the factory itself: a VectorGraphics has animation groups in XML, but no
+/// `CreateAnimationGroup` method (clean-room answer 484).
 fn emit_anim_group_header(
     code: &mut String,
     anim_group: &crate::xml::AnimationGroupXml,
     frame_ref: &str,
 ) {
     code.push_str(&format!(
-        "\n        do\n        local __ag = {frame_ref}:CreateAnimationGroup({})\n        ",
+        "\n        do\n        local __ag = __wow_xml_animation_group({frame_ref}, {})\n        ",
         lua_opt_str(anim_group.name.as_deref()),
     ));
 }
@@ -34,45 +54,32 @@ pub(crate) fn generate_animation_group_template_code(name: &str) -> Result<Strin
     let template = crate::xml::get_anim_group_template(name)
         .ok_or_else(|| format!("unknown animation group template: {name}"))?;
     let mut code = format!("local __ag, {XML_HELPER_LOCALS} = ...\n");
-    emit_anim_group_body(&mut code, &template);
+    let group = crate::xml::resolve_anim_group_inheritance(&template);
+    emit_anim_group_body(&mut code, &group, "__ag:GetParent()");
     Ok(code)
 }
 
-fn emit_anim_group_body(code: &mut String, group: &crate::xml::AnimationGroupXml) {
+/// `group` is resolved: it holds the values and elements of its templates.
+fn emit_anim_group_body(code: &mut String, group: &crate::xml::AnimationGroupXml, owner: &str) {
+    for name in &group.missing_templates {
+        code.push_str(&missing_template_code(Some(name)));
+    }
+    let links = emit_region_parent_refs("__ag", &group.parent_links);
+    if !links.is_empty() {
+        code.push_str(&format!("\ndo local parent = {owner}\n{links}\nend\n"));
+    }
     emit_anim_group_props(code, group);
-    emit_mixins(code, "__ag", &crate::xml::collect_anim_group_mixins(group));
-    emit_inherited_anim_group_children(code, group);
+    let mixins = crate::xml::xml_template_names(group.mixin.as_deref());
+    emit_mixins(code, "__ag", mixins);
     emit_anim_group_children(code, group);
     emit_anim_group_on_load(code);
 }
 
-fn emit_anim_group_references(
-    code: &mut String,
-    anim_group: &crate::xml::AnimationGroupXml,
-    frame_ref: &str,
-) {
-    if let Some(parent_key) = animation_group_parent_key(anim_group) {
-        code.push_str(&format!(
-            "\n        {frame_ref}.{parent_key} = __ag\n        "
-        ));
-    }
-    if let Some(parent_array) = &anim_group.parent_array {
-        let parent_array = escape_lua_string(parent_array);
-        code.push_str(&format!(
-            "\n        {frame_ref}[\"{parent_array}\"] = {frame_ref}[\"{parent_array}\"] or {{}}\n        \
-             table.insert({frame_ref}[\"{parent_array}\"], __ag)\n        ",
-        ));
-    }
-}
-
-/// The use site can override the key; a virtual template's name is not an instance name.
-fn animation_group_parent_key(anim_group: &crate::xml::AnimationGroupXml) -> Option<String> {
-    anim_group.parent_key.clone().or_else(|| {
-        anim_group
-            .inherits
-            .as_deref()?
-            .rsplit(',')
-            .find_map(|name| crate::xml::get_anim_group_template(name.trim())?.parent_key)
+/// The warning about an inherited name without a template. The load continues.
+fn missing_template_code(name: Option<&str>) -> String {
+    name.map_or_else(String::new, |name| {
+        let name = escape_lua_string(name);
+        format!("\n__wow_xml_missing_template(\"{name}\")\n")
     })
 }
 
@@ -87,25 +94,6 @@ fn emit_anim_group_on_load(code: &mut String) {
     code.push_str(
         "\n        do local __onLoad = __ag.GetScript and __ag:GetScript(\"OnLoad\")\n        if type(__onLoad) == \"function\" then __onLoad(__ag) end end\n        ",
     );
-}
-
-/// Emit child elements from inherited AnimationGroup templates.
-fn emit_inherited_anim_group_children(
-    code: &mut String,
-    anim_group: &crate::xml::AnimationGroupXml,
-) {
-    let Some(ref inherits) = anim_group.inherits else {
-        return;
-    };
-    for parent_name in inherits.split(',').map(|s| s.trim()) {
-        if let Some(parent) = crate::xml::get_anim_group_template(parent_name) {
-            // Apply looping from template if not overridden
-            if anim_group.looping.is_none() {
-                emit_str_call(code, "__ag", "SetLooping", parent.looping.as_deref());
-            }
-            emit_anim_group_children(code, &parent);
-        }
-    }
 }
 
 /// Emit child elements (scripts, keyvalues, animations) for an animation group.
@@ -157,9 +145,13 @@ fn resolve_animation_element(
 }
 
 /// Emit the copy of each named mixin.
-fn emit_mixins(code: &mut String, target: &str, mixins: &[String]) {
+fn emit_mixins(code: &mut String, target: &str, mixins: impl IntoIterator<Item = impl AsRef<str>>) {
     for mixin in mixins {
-        code.push_str(&super::helpers::region_mixin_code(target, mixin, false));
+        code.push_str(&super::helpers::region_mixin_code(
+            target,
+            mixin.as_ref(),
+            false,
+        ));
     }
 }
 
@@ -208,12 +200,10 @@ fn emit_pair_call(
 
 /// Generate Lua code for a single animation element within a group.
 fn generate_animation_code(anim: &crate::xml::AnimationXml, anim_type: &str) -> String {
-    let mut layers = match animation_template_layers(anim.inherits.as_deref()) {
-        Ok(templates) => templates,
-        Err(error) => return format!("error(\"{}\")\n", escape_lua_string(&error)),
-    };
+    let (mut layers, missing) = crate::xml::resolve_animation_templates(anim.inherits.as_deref());
     layers.push(anim.clone());
-    let mut code = String::from("\n        do\n");
+    let mut code = missing_template_code(missing.as_deref());
+    code.push_str("\n        do\n");
     emit_animation_header(&mut code, anim, anim_type);
     emit_animation_attributes(&mut code, &layers, AnimationType::from_str(anim_type));
     for layer in &layers {
@@ -229,7 +219,7 @@ pub(crate) fn generate_animation_attributes_code(
     layers: &[crate::xml::AnimationXml],
     anim_type: AnimationType,
 ) -> String {
-    let mut code = String::from("local __anim = ...\n");
+    let mut code = format!("local __anim, {XML_HELPER_LOCALS} = ...\n");
     emit_animation_attributes(&mut code, layers, anim_type);
     code
 }
@@ -243,15 +233,6 @@ pub(crate) fn generate_animation_content_code(node: &crate::xml::AnimationXml) -
 
 pub(crate) fn generate_animation_on_load_code() -> String {
     format!("local __anim = ...\n{ANIMATION_ON_LOAD}")
-}
-
-fn animation_template_layers(
-    inherits: Option<&str>,
-) -> Result<Vec<crate::xml::AnimationXml>, String> {
-    inherits
-        .map(crate::xml::resolve_animation_templates)
-        .transpose()
-        .map(Option::unwrap_or_default)
 }
 
 /// Emit the attributes of all nodes (templates first), then their mixins. An XML attribute thus

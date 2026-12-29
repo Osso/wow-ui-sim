@@ -2,17 +2,22 @@
 
 use std::process::Command;
 
+#[path = "common/bounded_process.rs"]
+mod bounded_process;
+
 #[path = "common/wow_sim_binary.rs"]
 mod wow_sim_binary;
 
 #[test]
 fn mists_lazy_loaded_panels_use_profile_blizzard_ui_sources() {
-    let output = Command::new(wow_sim_binary::path())
-        .env("WOW_SIM_NO_SAVED_VARS", "1")
-        .env("WOW_SIM_NO_ADDONS", "1")
-        .arg("--exec-lua")
-        .arg(
-            r#"
+    let output = bounded_process::output(
+        90,
+        Command::new(wow_sim_binary::path())
+            .env("WOW_SIM_NO_SAVED_VARS", "1")
+            .env("WOW_SIM_NO_ADDONS", "1")
+            .arg("--exec-lua")
+            .arg(
+                r#"
             local addons = {
                 "Blizzard_AchievementUI",
                 "Blizzard_Collections",
@@ -25,10 +30,10 @@ fn mists_lazy_loaded_panels_use_profile_blizzard_ui_sources() {
                 end
             end
             "#,
-        )
-        .arg("dump-tree")
-        .output()
-        .expect("wow-sim dump-tree should run");
+            )
+            .arg("dump-tree"),
+    )
+    .expect("wow-sim dump-tree should run");
 
     assert!(
         output.status.success(),
