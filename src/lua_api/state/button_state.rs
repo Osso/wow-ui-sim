@@ -73,23 +73,6 @@ impl SimState {
         }
     }
 
-    /// Call before a texture enters the slot `key`. The first texture for the present state
-    /// replaces the texture that the button shows without it, as a change to that state does
-    /// (answer 470, 3.3 and 3.5; that a setter does it too is INFERRED).
-    pub(crate) fn hide_texture_shown_for_empty_slot(&mut self, id: u64, key: &str) {
-        let shown = match key {
-            "DisabledCheckedTexture" => "CheckedTexture",
-            "PushedTexture" | "DisabledTexture" => "NormalTexture",
-            _ => return,
-        };
-        if self.widgets.button_slot(id, key).is_none()
-            && self.widgets.new_slot_texture_is_shown(id, key)
-            && let Some(texture) = self.widgets.button_slot(id, shown)
-        {
-            self.set_frame_visible(texture, false);
-        }
-    }
-
     /// A mouse press on a button follows the same rule (answer 470, 3.4: INFERRED).
     pub fn press_button(&mut self, id: u64) {
         self.change_button_state_by_mouse(id, ButtonState::Normal, ButtonState::Pushed);

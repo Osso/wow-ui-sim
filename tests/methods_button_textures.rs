@@ -586,31 +586,89 @@ fn a_disabled_check_button_without_a_texture_for_it_shows_the_checked_texture() 
         .unwrap();
 }
 
-/// A state change does the same (clean-room answer 470, 3.3); for a setter it is INFERRED.
+/// Clean-room answer 479, parts 1, 2, 4 and 5.
 #[test]
-fn the_first_texture_for_the_present_state_replaces_the_normal_texture() {
+fn a_state_texture_setter_leaves_the_other_slots() {
     WowLuaEnv::new()
         .unwrap()
         .exec(
             r#"
         local FILE = "Interface\\Buttons\\WHITE8X8"
-        for slot, state in pairs({Pushed = "PUSHED", Disabled = "DISABLED"}) do
-            for _, asset in ipairs({FILE, UIParent:CreateTexture()}) do
-                local button = CreateFrame("Button")
-                button:SetNormalTexture(FILE)
-                button:SetButtonState(state)
-                local normal = button:GetNormalTexture()
-                assert(normal:IsShown(), slot)
-                button["Set" .. slot .. "Texture"](button, asset)
-                local texture = button["Get" .. slot .. "Texture"](button)
-                assert(texture:IsShown() and not normal:IsShown(), slot)
-                normal:Show()
-                button["Set" .. slot .. "Texture"](button, button:CreateTexture())
-                assert(normal:IsShown(), "a second texture does not hide it again")
-                button:Enable()
-                button:SetButtonState("NORMAL")
-                assert(normal:IsShown(), slot)
+        local function check(slot, state, asset, image)
+            local button = CreateFrame("Button")
+            button:SetNormalTexture(FILE)
+            local normal = button:GetNormalTexture()
+            local get, set = "Get" .. slot .. "Texture", "Set" .. slot .. "Texture"
+            local function expect(normal_shown, shown, message)
+                assert(normal:IsShown() == normal_shown, slot .. " normal, " .. message)
+                assert(button[get](button):IsShown() == shown, slot .. ", " .. message)
             end
+            button:SetButtonState(state)
+            button[set](button, asset)
+            local texture = button[get](button)
+            expect(true, true, "the first texture in the present state")
+            assert((texture:GetTexture() ~= nil) == image, slot .. " image")
+            button:SetButtonState("NORMAL") expect(true, false, "back to normal")
+            button:SetButtonState(state) expect(false, true, "the next change")
+            button[set](button, nil)
+            assert(button[get](button) == texture and texture:GetTexture() == nil, slot .. " nil")
+            expect(false, true, "nil on the filled slot")
+            button:SetButtonState("NORMAL") expect(true, false, "normal after nil")
+        end
+        for slot, state in pairs({Pushed = "PUSHED", Disabled = "DISABLED"}) do
+            local object = UIParent:CreateTexture()
+            object:SetTexture(FILE)
+            object:Hide()
+            check(slot, state, FILE, true)
+            check(slot, state, object, true)
+            check(slot, state, nil, false)
+        end
+
+        local button = CreateFrame("Button")
+        button:SetNormalTexture(FILE)
+        button:SetDisabledTexture(FILE)
+        button:SetButtonState("PUSHED")
+        button:SetPushedTexture(FILE)
+        button:Disable()
+        assert(not button:GetPushedTexture():IsShown(), "pushed to disabled")
+        assert(button:GetNormalTexture():IsShown() and button:GetDisabledTexture():IsShown())
+    "#,
+        )
+        .unwrap();
+}
+
+/// Clean-room answer 479, part 3, 4.4 and 5.3.
+#[test]
+fn a_checked_texture_setter_updates_both_checked_textures() {
+    WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+        local FILE = "Interface\\Buttons\\WHITE8X8"
+        for _, case in ipairs({"file", "object", "nil"}) do
+            local button = CreateFrame("CheckButton")
+            button:SetCheckedTexture(FILE)
+            button:SetChecked(true)
+            button:Disable()
+            local checked = button:GetCheckedTexture()
+            assert(checked:IsShown(), case)
+            local asset
+            if case == "file" then asset = FILE end
+            if case == "object" then asset = button:CreateTexture() end
+            button:SetDisabledCheckedTexture(asset)
+            local disabled = button:GetDisabledCheckedTexture()
+            assert(disabled:IsShown() and not checked:IsShown(), case)
+
+            checked:Show()
+            button:SetDisabledCheckedTexture(disabled)
+            assert(checked:IsShown(), "the present object changes nothing")
+            button:SetDisabledCheckedTexture(nil)
+            assert(button:GetDisabledCheckedTexture() == disabled, "nil keeps the object")
+            assert(disabled:IsShown() and not checked:IsShown(), "nil ends with the update")
+
+            disabled:Hide()
+            button:SetCheckedTexture(FILE)
+            assert(disabled:IsShown() and not checked:IsShown(), "SetCheckedTexture updates both")
         end
     "#,
         )

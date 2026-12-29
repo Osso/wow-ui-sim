@@ -271,7 +271,6 @@ pub(crate) fn create_button_texture_child(
     button_id: u64,
     key: &str,
 ) -> u64 {
-    state.hide_texture_shown_for_empty_slot(button_id, key);
     let texture = new_button_texture_child(state, button_id, key);
     let texture_id = texture.id;
     state.widgets.register(texture);
