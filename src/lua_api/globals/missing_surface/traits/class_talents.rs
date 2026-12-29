@@ -1,10 +1,7 @@
 use super::*;
 
 fn config_ids_for_spec_id(spec_id: u32) -> Vec<i32> {
-    talent_state::seeded_class_talent_configs(spec_id)
-        .iter()
-        .map(|config| config.id)
-        .collect()
+    talent_state::seeded_config_ids(spec_id).collect()
 }
 
 #[cfg(not(feature = "retail-12-0-5"))]
@@ -175,7 +172,7 @@ fn c_class_talents_get_hero_talent_specs_for_class_spec(state: &mut LuaState) ->
     }
     let spec_id = match (stack_val(state, 1), stack_val(state, 2)) {
         (_, Val::Num(value)) => value as u32,
-        (Val::Num(value), Val::Nil) => config_spec_id(value as i32)
+        (Val::Num(value), Val::Nil) => talent_state::seeded_config_spec_id(value as i32)
             .or_else(|| current_spec_id(state))
             .unwrap_or(0),
         _ => current_spec_id(state).unwrap_or(0),
@@ -301,13 +298,11 @@ fn c_class_talents_switch_to_loadout_by_index(state: &mut LuaState) -> LuaResult
 fn c_class_talents_switch_to_specialization_by_name(state: &mut LuaState) -> LuaResult<u32> {
     let spec_name = String::from_stack(state, 1)?;
     let class_id = borrow_state(state)?.player.class_index as u32;
-    let Some((index, spec)) = specializations::specs_for_class(class_id)
-        .enumerate()
-        .find(|(_, spec)| spec.name == spec_name)
+    let Some(index) =
+        specializations::specs_for_class(class_id).position(|spec| spec.name == spec_name)
     else {
         return Ok(0);
     };
-    borrow_state_mut(state)?.talents.switch_to_spec(spec.id);
     crate::lua_api::globals::admin::change_specialization(state, index as i32 + 1)?;
     Ok(0)
 }
@@ -316,10 +311,9 @@ fn c_class_talents_switch_to_specialization_by_name(state: &mut LuaState) -> Lua
 fn c_class_talents_switch_to_specialization_by_index(state: &mut LuaState) -> LuaResult<u32> {
     let spec_index = i32::from_stack(state, 1)?.max(1) as usize - 1;
     let class_id = borrow_state(state)?.player.class_index as u32;
-    let Some(spec) = specializations::specs_for_class(class_id).nth(spec_index) else {
+    if spec_index >= specializations::specs_for_class(class_id).count() {
         return Ok(0);
-    };
-    borrow_state_mut(state)?.talents.switch_to_spec(spec.id);
+    }
     crate::lua_api::globals::admin::change_specialization(state, spec_index as i32 + 1)?;
     Ok(0)
 }
@@ -349,7 +343,7 @@ fn load_talent_config(state: &mut LuaState, config_id: i32) -> LuaResult<f64> {
     let mut sim = borrow_state_mut(state)?;
     let talents = &mut sim.talents;
     let active = talents.active_config_id;
-    let spec_id = config_spec_id(config_id);
+    let spec_id = talent_state::seeded_config_spec_id(config_id);
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let spec_id = spec_id.or_else(|| talents.saved_loadouts.spec_for_id(config_id));
     let Some(spec_id) = spec_id else {

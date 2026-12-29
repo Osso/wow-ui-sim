@@ -26,6 +26,7 @@ mod class_talents;
 type LuaTableRef = rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>;
 
 const DELVES_COMPANION_CONFIG_ID: i32 = 9201;
+const GENERIC_CONFIG_ID: i32 = 1;
 const DELVES_COMPANION_TRAIT_TREE_ID: u32 = 9201;
 const DELVES_COMPANION_NODE_IDS: [u32; 3] = [9301, 9302, 9303];
 const ACTIVE_ENTRY_HASH_FIELDS: usize = 2;
@@ -121,18 +122,6 @@ fn config_name(config_id: i32) -> &'static str {
         301 => "Retribution Raid",
         302 => "Retribution Mythic+",
         _ => "Default Loadout",
-    }
-}
-
-fn config_spec_id(config_id: i32) -> Option<u32> {
-    if cfg!(feature = "client-wowforever") {
-        return specializations::spec_by_id(config_id as u32).map(|spec| spec.id);
-    }
-    match config_id {
-        101 | 102 => Some(65),
-        201 | 202 => Some(66),
-        301 | 302 => Some(70),
-        _ => None,
     }
 }
 
@@ -271,7 +260,7 @@ fn check_spec_conditions_met(
     node: &crate::traits::TraitNodeInfo,
     state: &crate::lua_api::SimState,
 ) -> bool {
-    check_spec_conditions_met_for_spec(node, current_spec_id_from_sim(state).or(Some(66)))
+    check_spec_conditions_met_for_spec(node, current_spec_id_from_sim(state))
 }
 
 fn check_spec_conditions_met_for_spec(
@@ -623,7 +612,22 @@ fn spec_id_for_config_query(config_id: i32, sim: &crate::lua_api::SimState) -> O
     if let Some(spec_id) = sim.talents.saved_loadouts.spec_for_id(config_id) {
         return Some(spec_id);
     }
-    config_spec_id(config_id).or_else(|| current_spec_id_from_sim(sim))
+    talent_state::seeded_config_spec_id(config_id)
+        .or_else(|| current_spec_id_from_sim(sim).filter(|_| is_config_without_spec(config_id)))
+}
+
+/// The configs that belong to the player and to no specialization. An unknown number has no
+/// specialization, so that it shows no talents of the present one.
+fn is_config_without_spec(config_id: i32) -> bool {
+    const STARTER_BUILD_CONFIG_ID: i32 = -2;
+    const VIEW_CONFIG_ID: i32 = -3;
+    let known = [
+        GENERIC_CONFIG_ID,
+        DELVES_COMPANION_CONFIG_ID,
+        STARTER_BUILD_CONFIG_ID,
+        VIEW_CONFIG_ID,
+    ];
+    known.contains(&config_id) || legacy_tree(config_id as u32)
 }
 
 fn node_db_runtime_fields(
@@ -873,11 +877,11 @@ fn trait_tree_id_for_config(state: &LuaState, config_id: i32) -> Option<u32> {
         return Some(DELVES_COMPANION_TRAIT_TREE_ID);
     }
 
-    if config_id == 1 {
+    if config_id == GENERIC_CONFIG_ID {
         return Some(672);
     }
 
-    config_spec_id(config_id)
+    talent_state::seeded_config_spec_id(config_id)
         .and_then(class_talent_tree_for_spec)
         .or_else(|| {
             borrow_state(state).ok().and_then(|sim| {
@@ -905,7 +909,7 @@ fn config_id_for_tree_id(state: &LuaState, tree_id: u32) -> Option<i32> {
     }
 
     if tree_id == 672 {
-        return Some(1);
+        return Some(GENERIC_CONFIG_ID);
     }
 
     borrow_state(state).ok().and_then(|sim| {

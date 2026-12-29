@@ -97,8 +97,6 @@ pub(crate) fn apply_spec_change(
     let Some(index) = pending else {
         return;
     };
-    #[cfg(feature = "retail-12-0-5")]
-    switch_spec_talents(&mut state.borrow_mut(), index);
     let changed =
         crate::lua_api::globals::admin::change_specialization(env.rilua_mut().state_mut(), index);
     if let Err(error) = changed {
@@ -109,15 +107,6 @@ pub(crate) fn apply_spec_change(
     if let Err(error) = env.fire_event("ACTIVE_PLAYER_SPECIALIZATION_CHANGED") {
         eprintln!("Failed to publish completed specialization refresh: {error}");
     }
-}
-
-#[cfg(feature = "retail-12-0-5")]
-fn switch_spec_talents(sim: &mut crate::lua_api::SimState, index: i32) {
-    let spec_id = crate::specializations::specs_for_class(sim.player.class_index as u32)
-        .nth((index - 1) as usize)
-        .expect("pending specialization was validated at cast initiation")
-        .id;
-    sim.talents.switch_to_spec(spec_id);
 }
 
 /// Some channeled spells have a cast time too (Mind Control).

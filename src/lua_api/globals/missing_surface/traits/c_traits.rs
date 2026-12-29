@@ -65,7 +65,7 @@ fn push_legacy_config_info(state: &mut LuaState, config_id: i32) {
     } else {
         push_u32_array(
             state,
-            config_spec_id(config_id).and_then(class_talent_tree_for_spec),
+            talent_state::seeded_config_spec_id(config_id).and_then(class_talent_tree_for_spec),
         )
     };
     table_set(state, info, "treeIDs", tree_ids);
@@ -299,7 +299,7 @@ fn optional_trait_u32(value: u32) -> Val {
 fn c_traits_initialize_view_loadout(state: &mut LuaState) -> LuaResult<u32> {
     let config_id = i32::from_stack(state, 1)?;
     let _tree_id = i32::from_stack(state, 2)?;
-    if let Some(spec_id) = config_spec_id(config_id) {
+    if let Some(spec_id) = talent_state::seeded_config_spec_id(config_id) {
         borrow_state_mut(state)?
             .talents
             .initialize_view_loadout(spec_id);
