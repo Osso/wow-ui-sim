@@ -55,11 +55,11 @@ mod presentation;
 pub mod service_requests;
 
 pub mod current_house;
-#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[cfg(modern_retail_api)]
 pub(crate) mod house_finder;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub mod house_settings;
-#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[cfg(modern_retail_api)]
 pub(crate) mod owned_houses;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub mod placed_decor;
@@ -104,7 +104,7 @@ const BUDGET_TYPE_DECOR: i32 = 1;
 #[cfg(feature = "housing-blueprints")]
 const BUDGET_TYPE_PET_DECOR: i32 = 2;
 
-#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[cfg(modern_retail_api)]
 pub(crate) fn register_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
@@ -175,7 +175,7 @@ fn register_profile_service_methods(state: &mut LuaState) -> LuaResult<()> {
         level_rewards::register(state)?;
         dye_preview::register(state)?;
     }
-    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+    #[cfg(modern_retail_api)]
     {
         owned_houses::register(state)?;
         house_finder::register(state)?;
