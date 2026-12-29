@@ -518,9 +518,6 @@ fn finalize_template_frame(
     overrides: RuntimeTemplateOverrides<'_>,
 ) -> LuaResult<()> {
     crate::lua_api::globals::template::repair_direct_child_parent_keys(state, frame_id)?;
-    crate::lua_api::globals::template::repair_transparent_descendant_parent_key_aliases(
-        state, frame_id,
-    )?;
 
     crate::lua_api::globals::template::repair_descendant_name_aliases(state, frame_id)?;
     reindex_runtime_template_anchors(state, frame_id)?;

@@ -244,170 +244,32 @@ fn append_single_fontstring(
     batch.add(&code, "fs", resolved.parent_links);
 }
 
+/// Declare the parentKeys on the real parent. The Lua body has set the keys and arrays already
+/// (clean-room answer 475 Q2: no other frame gets them).
 fn attach_region(
     state: &mut rilua::vm::state::LuaState,
     parent_id: u64,
     child_id: u64,
     links: &[xml::ParentLink],
 ) -> Result<(), LoadError> {
-    for link in links {
-        if let Some(key) = link.key.as_deref() {
-            attach_parent_key(state, parent_id, key, child_id)?;
-        }
-        if let Some(key) = link.array.as_deref() {
-            append_parent_array_entry(state, parent_id, key, child_id)?;
-        }
-    }
-    Ok(())
-}
-
-fn tag_declared_key(
-    state: &mut rilua::vm::state::LuaState,
-    parent_id: u64,
-    parent_key: &str,
-) -> Result<(), LoadError> {
-    crate::lua_api::methods::taint_loader_field(state, parent_id, parent_key)
-        .map_err(|error| LoadError::Lua(error.to_string()))
-}
-
-fn attach_parent_key(
-    state: &mut rilua::vm::state::LuaState,
-    parent_id: u64,
-    parent_key: &str,
-    child_id: u64,
-) -> Result<(), LoadError> {
-    if child_is_direct(state, parent_id, child_id)? {
-        crate::lua_api::globals::template::declare_parent_key(
-            state, parent_id, parent_key, child_id,
-        )
-        .map_err(|error| LoadError::Lua(error.to_string()))?;
-    } else {
-        crate::lua_api::methods::sync_child_to_rilua(state, parent_id, parent_key, child_id)
+    for key in links.iter().filter_map(|link| link.key.as_deref()) {
+        crate::lua_api::globals::template::declare_parent_key(state, parent_id, key, child_id)
             .map_err(|error| LoadError::Lua(error.to_string()))?;
-        tag_declared_key(state, parent_id, parent_key)?;
     }
-
-    if let Some(target_parent_id) = transparent_wrapper_parent_id(state, parent_id)? {
-        crate::lua_api::methods::sync_child_to_rilua(state, target_parent_id, parent_key, child_id)
-            .map_err(|error| LoadError::Lua(error.to_string()))?;
-        tag_declared_key(state, target_parent_id, parent_key)?;
-    }
-
     Ok(())
 }
 
-fn child_is_direct(
-    state: &mut rilua::vm::state::LuaState,
-    parent_id: u64,
-    child_id: u64,
-) -> Result<bool, LoadError> {
-    let sim = crate::lua_api::methods::borrow_state(state)
-        .map_err(|error| LoadError::Lua(error.to_string()))?;
-    Ok(sim.widgets.get(child_id).and_then(|child| child.parent_id) == Some(parent_id))
-}
-
-fn transparent_wrapper_parent_id(
-    state: &mut rilua::vm::state::LuaState,
-    parent_id: u64,
-) -> Result<Option<u64>, LoadError> {
-    let sim = crate::lua_api::methods::borrow_state(state)
-        .map_err(|error| LoadError::Lua(error.to_string()))?;
-    Ok(sim.widgets.get(parent_id).and_then(|parent| {
-        crate::lua_api::globals::template::is_template_wrapper(parent)
-            .then_some(parent.parent_id)
-            .flatten()
-    }))
-}
-
-fn append_parent_array_entry(
-    state: &mut rilua::vm::state::LuaState,
-    parent_id: u64,
-    key: &str,
-    child_id: u64,
-) -> Result<(), LoadError> {
-    use crate::lua_api::methods::{create_table, frame_ref, table_get, table_set};
-    use rilua::Val;
-
-    let parent = frame_ref(state, parent_id).map_err(|error| LoadError::Lua(error.to_string()))?;
-    let child = frame_ref(state, child_id).map_err(|error| LoadError::Lua(error.to_string()))?;
-    let array = match table_get(state, parent, key) {
-        Val::Table(existing) => Val::Table(existing),
-        _ => {
-            let created = create_table(state);
-            table_set(state, parent, key, created);
-            created
-        }
-    };
-    let Val::Table(array_ref) = array else {
-        return Ok(());
-    };
-    if table_array_contains_value(state, array_ref, child) {
-        return Ok(());
-    }
-    let next_index = next_table_array_index(state, array_ref);
-    if let Some(table) = state.gc.tables.get_mut(array_ref) {
-        let _ = table.raw_set(Val::Num(next_index as f64), child, &state.gc.string_arena);
-    }
-    state.gc.barrier_back(array_ref);
-    Ok(())
-}
-
-fn table_array_contains_value(
-    state: &rilua::vm::state::LuaState,
-    table_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
-    value: rilua::Val,
-) -> bool {
-    let Some(table) = state.gc.tables.get(table_ref) else {
-        return false;
-    };
-    let mut index = 1_i64;
-    loop {
-        let existing = table.get_int(index);
-        if matches!(existing, rilua::Val::Nil) {
-            return false;
-        }
-        if existing == value {
-            return true;
-        }
-        index += 1;
-    }
-}
-
-fn next_table_array_index(
-    state: &rilua::vm::state::LuaState,
-    table_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
-) -> i64 {
-    let mut index = 1_i64;
-    while state
-        .gc
-        .tables
-        .get(table_ref)
-        .map(|table| !matches!(table.get_int(index), rilua::Val::Nil))
-        .unwrap_or(false)
-    {
-        index += 1;
-    }
-    index
-}
-
-pub(crate) enum LayerOwner {
-    DirectXml(u64),
-    Runtime(u64),
-}
-
-/// Create the regions of one `<Layers>` section of `frame`.
+/// Create the regions of one `<Layers>` section of the frame `frame_id`.
 pub(crate) fn create_layer_children_batched_with_name_parent(
     env: &LoaderEnv<'_>,
-    frame: &xml::FrameXml,
     layers: &xml::LayersXml,
     parent_name: &str,
-    owner: LayerOwner,
+    frame_id: u64,
     name_parent: &str,
     timing: &mut LoadTiming,
 ) -> Result<(), LoadError> {
     let mut batch = LayerBatch::default();
-    let (LayerOwner::DirectXml(id) | LayerOwner::Runtime(id)) = owner;
-    let reference = format!("__frame_{id}");
+    let reference = format!("__frame_{frame_id}");
     let context = LayerLoadContext {
         env,
         parent_ref: &reference,
@@ -417,9 +279,8 @@ pub(crate) fn create_layer_children_batched_with_name_parent(
     if batch.children.is_empty() {
         return Ok(());
     }
-    let parent = attachment_parent(env, frame, owner, name_parent);
     let ids = batch.create_regions(env, parent_name)?;
-    attach_regions(env, parent, &batch.children, &ids)
+    attach_regions(env, frame_id, &batch.children, &ids)
 }
 
 fn attach_regions(
@@ -434,41 +295,4 @@ fn attach_regions(
         }
         Ok(())
     })
-}
-
-fn attachment_parent(
-    env: &LoaderEnv<'_>,
-    frame: &xml::FrameXml,
-    owner: LayerOwner,
-    name_parent: &str,
-) -> u64 {
-    let (LayerOwner::DirectXml(id) | LayerOwner::Runtime(id)) = owner;
-    if frame.name.is_some() || frame.parent_key.is_some() || frame.parent_array.is_some() {
-        return id;
-    }
-    let sim = env.state().borrow();
-    match owner {
-        LayerOwner::Runtime(id) if crate::loader::helpers::private_xml_children() => {
-            wrapper_attachment_owner(&sim.widgets, id)
-        }
-        _ => sim.widgets.get_id_by_name(name_parent).unwrap_or(id),
-    }
-}
-
-fn wrapper_attachment_owner(widgets: &crate::widget::WidgetRegistry, owner: u64) -> u64 {
-    // A Lua-created root owns its subtree even when $parent skips it.
-    let mut id = owner;
-    while let Some(wrapper) = widgets.get(id) {
-        if wrapper.name.is_some() {
-            return id;
-        }
-        if !crate::lua_api::globals::template::is_template_wrapper(wrapper) {
-            break;
-        }
-        let Some(parent) = wrapper.parent_id else {
-            break;
-        };
-        id = parent;
-    }
-    owner
 }

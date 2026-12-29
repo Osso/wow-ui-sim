@@ -42,7 +42,6 @@ pub(super) fn create_template_node_content(
             FrameChildElement::Layers(layers) => super::runtime_loader_effects::apply_node_layers(
                 state,
                 node_frame,
-                node,
                 layers,
                 layer_source,
             )?,
@@ -147,7 +146,6 @@ fn create_template_child_frame(
     finalize_runtime_template_child(
         state,
         state_rc,
-        parent_id,
         child_id,
         &child_name,
         subst_parent,
@@ -177,7 +175,6 @@ fn find_child_parent(
 fn finalize_runtime_template_child(
     state: &mut LuaState,
     state_rc: &Rc<RefCell<crate::lua_api::SimState>>,
-    parent_id: u64,
     child_id: u64,
     child_name: &str,
     subst_parent: &str,
@@ -197,7 +194,7 @@ fn finalize_runtime_template_child(
     ensure_runtime_button_texture_slots(state, child_id, child_subst, frame, slot_order)?;
     finish_direct_child(state, child_id, &child_ref, child_subst, frame)?;
     deferred_on_loads.push(child_id);
-    publish_anonymous_wrapper_layer_keys_to_parent(state, parent_id, frame, child_subst)
+    Ok(())
 }
 
 /// Extras of the child node, then the parentKey repairs and late anchors.
@@ -212,33 +209,7 @@ fn finish_direct_child(
     apply_runtime_template_loader_effects(state, child_id, child_ref, child_subst, frame, None)?;
     repair_runtime_direct_layer_parent_keys(state, child_id, child_subst, frame)?;
     crate::lua_api::globals::template::repair_direct_child_parent_keys(state, child_id)?;
-    crate::lua_api::globals::template::repair_transparent_wrapper_parent_key_aliases(
-        state, child_id,
-    )?;
     super::reindex_runtime_template_anchors(state, child_id)
-}
-
-fn publish_anonymous_wrapper_layer_keys_to_parent(
-    state: &mut LuaState,
-    parent_id: u64,
-    frame: &crate::xml::FrameXml,
-    name_parent: &str,
-) -> LuaResult<()> {
-    if frame.name.is_some() || frame.parent_key.is_some() {
-        return Ok(());
-    }
-
-    let repairs =
-        collect_runtime_direct_layer_parent_key_repairs(state, parent_id, name_parent, frame)?;
-    for (parent_key, child_id) in repairs {
-        crate::lua_api::globals::template::assign_parent_key(
-            state,
-            parent_id,
-            &parent_key,
-            child_id,
-        )?;
-    }
-    Ok(())
 }
 
 fn repair_runtime_direct_layer_parent_keys(
@@ -382,7 +353,7 @@ fn instantiate_template_child(
 ) -> LuaResult<u64> {
     let widget_type = WidgetType::from_str(widget_type_name)
         .ok_or_else(|| rilua::runtime_error(format!("unknown widget type '{widget_type_name}'")))?;
-    let id = crate::lua_api::globals::create_frame::create_frame_instance(
+    crate::lua_api::globals::create_frame::create_frame_instance(
         state,
         widget_type,
         widget_type_name,
@@ -390,22 +361,7 @@ fn instantiate_template_child(
         parent_id,
         true,
         frame.xml_id,
-    )?;
-    let mut sim = borrow_state_mut(state)?;
-    register_template_identity(&mut sim, id, frame.name.is_none())
-}
-
-fn register_template_identity(
-    sim: &mut crate::lua_api::SimState,
-    id: u64,
-    anonymous: bool,
-) -> LuaResult<u64> {
-    let child = sim
-        .widgets
-        .get_mut(id)
-        .ok_or_else(|| rilua::runtime_error("missing template child"))?;
-    child.anonymous_template_child = anonymous;
-    Ok(id)
+    )
 }
 
 fn apply_child_template_properties(

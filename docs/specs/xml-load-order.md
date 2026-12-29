@@ -8,6 +8,7 @@ Evidence: file order is VERIFIED for Forever, INFERRED for Retail and UNKNOWN fo
 
 - Each inherited template loads completely (its regions and child frames) before the next entry of the chain, and before the node itself.
 - Within one node, `<Layers>`, `<Frames>` and `<ScrollChild>` load in file order, for XML files and for `CreateFrame` templates.
+- An unnamed frame keeps the keys and arrays of its regions and child frames. Only an explicit assignment such as `self:GetParent().creature = self.creature` publishes that field on the ancestor.
 - A region publishes its parentKey before its own anchors and before the next region.
 - A `CreateFrame` template creates the button texture slots of each chain entry after that entry's regions, child frames and child `OnLoad`.
 - One ButtonText region is created with the first chain entry that declares one, from the innermost definition.

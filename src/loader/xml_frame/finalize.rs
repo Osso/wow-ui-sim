@@ -13,7 +13,7 @@ use crate::loader::xml_frame_extras::{
     apply_animation_groups, apply_bar_texture, apply_colorselect_textures, apply_cooldown_xml,
     apply_thumb_texture, init_action_bar_tables,
 };
-use crate::loader::xml_layer_batch::{LayerOwner, create_layer_children_batched_with_name_parent};
+use crate::loader::xml_layer_batch::create_layer_children_batched_with_name_parent;
 use crate::loader::xml_lifecycle::{LifecycleScripts, fire_lifecycle_scripts};
 use crate::lua_api::LoaderEnv;
 use crate::xml::FrameChildElement;
@@ -219,7 +219,7 @@ fn create_node_content(
     for section in &frame.children {
         match section {
             FrameChildElement::Layers(layers) => {
-                create_node_layers(env, frame, layers, frame_id, name, subst_parent, timing)?
+                create_node_layers(env, layers, frame_id, name, subst_parent, timing)?
             }
             FrameChildElement::ScrollChild(scroll_child) => create_scroll_child_elements(
                 env,
@@ -239,7 +239,6 @@ fn create_node_content(
 
 fn create_node_layers(
     env: &LoaderEnv<'_>,
-    frame: &crate::xml::FrameXml,
     layers: &crate::xml::LayersXml,
     frame_id: u64,
     name: &str,
@@ -247,13 +246,11 @@ fn create_node_layers(
     timing: &mut LoadTiming,
 ) -> Result<(), LoadError> {
     let layer_start = Instant::now();
-    let owner = LayerOwner::DirectXml(frame_id);
     create_layer_children_batched_with_name_parent(
         env,
-        frame,
         layers,
         name,
-        owner,
+        frame_id,
         subst_parent,
         timing,
     )?;

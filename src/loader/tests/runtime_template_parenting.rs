@@ -370,12 +370,12 @@ fn test_runtime_nested_wrapper_onload_can_publish_texture_to_named_ancestor() {
                     <Frame>
                         <Layers>
                             <Layer>
-                                <Texture name="$parentCreature" parentKey="creature"/>
+                                <Texture name="$parentBossPortrait" parentKey="creature"/>
                             </Layer>
                         </Layers>
                         <Scripts>
                             <OnLoad>
-                                self:GetParent().wrapperLoaded = true
+                                self:GetParent().wrapperLoaded = self:GetParent().creature == nil
                                 self:GetParent().creature = self.creature
                             </OnLoad>
                         </Scripts>
@@ -390,7 +390,7 @@ fn test_runtime_nested_wrapper_onload_can_publish_texture_to_named_ancestor() {
         .exec(
             r#"
             local button = CreateFrame("Button", "RuntimeBossButton", UIParent, "RuntimeBossButtonTemplate")
-            assert(button.wrapperLoaded == true, "nested wrapper OnLoad should run")
+            assert(button.wrapperLoaded == true, "only the wrapper OnLoad should publish creature")
             assert(button.creature ~= nil, "nested wrapper OnLoad should publish creature texture onto button")
             assert(button.creature:GetParent():GetParent() == button, "published texture should stay under wrapper child")
         "#,
