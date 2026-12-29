@@ -955,9 +955,6 @@ mod set_atlas_arguments;
 #[path = "../soundkit_ig_inventory_rotate_character.rs"]
 mod soundkit_ig_inventory_rotate_character;
 
-#[path = "../special_event_brawl.rs"]
-mod special_event_brawl;
-
 #[path = "../spell_api.rs"]
 mod spell_api;
 
