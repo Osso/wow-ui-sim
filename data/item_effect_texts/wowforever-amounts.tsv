@@ -1302,8 +1302,10 @@
 20127.1	level	
 20128.0	lasts	d=10 n=5
 20143.1	level	low=2 high=2
+20150.0	counts	proccooldown=3
 20150.1	level	low=30 high=30
 20150.2	level	low=100 high=100
+20177.0	counts	proccooldown=1.5
 20177.1	level	
 20189.1	level	low=1 high=1
 20196.1	level	low=2 high=2

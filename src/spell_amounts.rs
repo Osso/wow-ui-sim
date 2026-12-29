@@ -265,6 +265,14 @@ pub(crate) fn duration(spell_id: u32) -> Option<f64> {
     }
 }
 
+/// The seconds of `$proccooldown` of a spell that a raw text names. 0 for a spell that has none (VERIFIED, answer 460, 3);
+/// none for a spell without a row.
+pub(crate) fn proc_cooldown(spell_id: u32) -> Option<f64> {
+    let (_, fields) = AmountKey::Effect(spell_id, 0).row()?;
+    fields.text("proccooldown")?;
+    Some(f64::from(fields.number("proccooldown")))
+}
+
 /// The number of `$h`, `$n`, `$u` or `$i` of a spell that a raw text names. None: the data has no number.
 pub(crate) fn count(spell_id: u32, letter: char) -> Option<f64> {
     effect_field(spell_id, 0, letter)

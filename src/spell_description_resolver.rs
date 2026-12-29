@@ -407,11 +407,16 @@ fn starts_with_index(text: &str) -> bool {
 
 /// Stands for the letters `signw`.
 const SIGNED_AURA_AMOUNT: char = '±';
+/// Stands for the letters `proccooldown`.
+const PROC_COOLDOWN: char = '⌛';
 
 /// The letter of a variable and its length in the text.
 fn split_letter(text: &str) -> Option<(char, usize)> {
     if text.starts_with("signw") {
         return Some((SIGNED_AURA_AMOUNT, 5));
+    }
+    if text.starts_with("proccooldown") {
+        return Some((PROC_COOLDOWN, 12));
     }
     text.chars()
         .next()
@@ -472,6 +477,7 @@ fn effect_value(sim: &Reader, spell_id: u32, index: u32, kind: char) -> Option<f
         'w' => server_amount(sim, spell_id, index)?.abs().round(),
         SIGNED_AURA_AMOUNT => server_amount(sim, spell_id, index)?.round(),
         'W' => server_amount(sim, spell_id, index)?,
+        PROC_COOLDOWN => crate::spell_amounts::proc_cooldown(spell_id)?,
         'h' | 'H' | 'n' | 'N' | 'u' | 'U' | 'i' | 'I' => {
             crate::spell_amounts::count(spell_id, kind.to_ascii_lowercase())?
         }
@@ -616,7 +622,7 @@ fn parse_angle_value_token(sim: &Reader, spell_id: u32, token: &str) -> Option<(
 fn parse_effect_index(kind: char, text: &str) -> (u32, usize) {
     match kind.to_ascii_lowercase() {
         'd' => return (1, usize::from(starts_with_index(text))),
-        'h' | 'u' | 'n' | 'i' => return (1, 0),
+        'h' | 'u' | 'n' | 'i' | PROC_COOLDOWN => return (1, 0),
         _ => {}
     }
     if !is_amount(kind) {
@@ -1238,6 +1244,37 @@ mod tests {
         assert_eq!(resolve_text(&sim, 190319, text), "Cast.second active");
         sim.player.buffs.push(aura(111));
         assert_eq!(resolve_text(&sim, 190319, text), "Cast.first active");
+    }
+
+    /// Clean room answer 460: cut in the text, exact in `${...}`, 0 for a spell that has none.
+    #[cfg(any(feature = "client-wowforever", feature = "retail-12-1-5"))]
+    #[test]
+    fn the_proc_cooldown_is_cut_in_the_text_and_exact_in_an_expression() {
+        #[cfg(feature = "client-wowforever")]
+        let cases = [
+            (20150, "once every $proccooldown sec.", "once every 3 sec."),
+            (20177, "every $proccooldown sec", "every 1 sec"),
+            (20177, "every ${$proccooldown}.1 sec", "every 1.5 sec"),
+            (
+                1,
+                "every $20177proccooldown or ${$20177proccooldown*4}",
+                "every 1 or 6",
+            ),
+            // A spell that the client does not have is the spell of the text.
+            (20150, "$4000001proccooldown", "3"),
+        ];
+        // 390808 has 900 ms.
+        #[cfg(feature = "retail-12-1-5")]
+        let cases = [
+            (974, "once every $proccooldown sec.", "once every 3 sec."),
+            (268437, "every $270654proccooldown sec", "every 6 sec"),
+            (390808, "$proccooldown or ${$proccooldown+0.1}", "0 or 1"),
+            (390808, "${$proccooldown}.1 sec", "0.9 sec"),
+        ];
+        let sim = SimState::default();
+        for (spell, text, want) in cases {
+            assert_eq!(resolve_text(&sim, spell, text), want, "{spell} {text}");
+        }
     }
 
     /// A decision of this project: the letters of a token without data mean nothing to a player.

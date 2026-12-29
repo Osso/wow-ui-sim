@@ -8357,6 +8357,7 @@ $@spelltooltip124916
 
 Only works on creatures level 90 and below.  Does not work on players.
 126212		Your melee attacks have a chance to set your enemies ablaze, dealing $#1801s damage every 2 sec for 10 sec.
+126237		Your attacks have a chance to grant you $#1802s dodge for 15 sec.  (15% chance, 55 sec cooldown)
 126260		Increases dodge by $#1571s for 20 sec.
 126268		Your healing spells have a chance to grant $#1802s Intellect for 10 sec.
 126270		Increases your Spirit by $#1803s for 20 sec.
@@ -8372,9 +8373,12 @@ May walk while casting.
 126457		Allows you to see additional mining nodes and herbs while in Pandaria.
 126459		Assembles the incredible Blingtron 4000, a robot of infinite wealth.  Bling, as he likes to be called, will give out a random gift to anyone who talks to him, but only once per day.  Lasts 10 min.
 126462		Places a Thermal Anvil at your feet, granting anyone nearby the use of both an anvil and a forge.  Lasts 5 min.
+126468		Your healing spells have a chance to grant $#1805s mana.  (10% chance, 55 sec cooldown)
+126473		When your spells deal damage you have a chance to gain $#1802s critical strike for 30 sec.  (15% chance, 115 sec cooldown)
 126478		Increases your Intellect by $#1571s for 25 sec.
 126482		When your attacks hit you have a chance to gain $#1802s haste for 20 sec.
 126484		Increases your Agility by $#1571s for 15 sec.
+126490		When your attacks critical strike your target you have a chance to gain $#1802s Agility for 25 sec.  (45% chance, 85 sec cooldown)
 126492		Set out a Banquet of the Grill to feed up to 10 people in your raid or party!
 
 Restores $#1662o health and ${$#1663m/5*20.0} mana over 20 sec.  If you spend at least 10 seconds eating you will become well fed and gain $#1661s in a stat for 1 |4hour:hrs;.  May benefit some more than others.
@@ -8411,18 +8415,29 @@ Restores $#1662o health and ${$#1663m/5*20.0} mana over 20 sec.  If you spend at
 126504		Set out a Great Banquet of the Brew to feed up to 25 people in your raid or party!
 
 Restores $#1662o health and ${$#1663m/5*20.0} mana over 20 sec.  If you spend at least 10 seconds eating you will become well fed and gain $#1661s in a stat for 1 |4hour:hrs;.
+126516		When your attacks hit you have a chance to gain $#1802s critical strike for 30 sec.  (15% chance, 115 sec cooldown)
 126519		Increases your Strength by $#1571s for 20 sec.
+126534		Your attacks have a chance to grant you $#1773s dodge for 20 sec.  (15% chance, 55 sec cooldown)
 126547		Set down some leftovers to feed your entire raid or party.
 
 Restores $#1662o health and ${$#1663m/5*20.0} mana over 20 sec.
+126552		Your attacks have a chance to grant you $#1773s Agility for 20 sec.  (15% chance, 55 sec cooldown)
 126555		Charge at an enemy, inflicting $#1806s Physical damage to enemies within 8 yards and knocking them down for 2 sec.
+126579		Each time you deal periodic damage you have a chance to gain $#1773s Intellect for 20 sec.  (15% chance, 55 sec cooldown)
+126583		Your attacks have a chance to grant you $#1773s Strength for 20 sec.  (15% chance, 55 sec cooldown)
 126586		Summon or dismiss an Icy Familiar to follow you around. Familiar will disappear when you log out.
 126587		Summon or dismiss a Fiery Familiar to follow you around. Familiar will disappear when you log out.
 126589		Summon or dismiss an Arcane Familiar to follow you around. Familiar will disappear when you log out.
+126590		Each time your spells heal you have a chance to gain $#1773s Intellect for 20 sec.  (15% chance, 55 sec cooldown)
 126597		Increases your mastery by $#1807s for 15 sec.
 126599		Increases your haste by $#1807s for 15 sec.
 126605		Increases your critical strike by $#1807s for 15 sec.
 126606		Increases your Spirit by $#1807s for 15 sec.
+126641		Each time your spells heal you have a chance to gain $#1557s Spirit for 20 sec.  (15% chance, 115 sec cooldown)
+126647		Each time your attacks hit, you have a chance to gain $#1557s dodge for 20 sec.  (15% chance, 115 sec cooldown)
+126650		Each time your attacks hit, you have a chance to gain $#1557s critical strike for 20 sec.  (15% chance, 115 sec cooldown)
+126658		Each time your attacks hit, you have a chance to gain $#1557s haste for 20 sec.  (15% chance, 115 sec cooldown)
+126660		Each time your harmful spells hit, you have a chance to gain $#1557s haste for 20 sec.  (15% chance, 115 sec cooldown)
 126679		Increases Strength by $#1808s for 20 sec.
 126683		Increases Intellect by $#1808s for 20 sec.
 126690		Increases Agility by $#1808s for 20 sec.
@@ -8511,6 +8526,7 @@ Enchanting the item causes it to become soulbound.
 127563		Drink the foul liquid.
 127569		Increases your spellpower by $#1571s for 20 sec.
 127570		Grants $#1816s mana.
+127573		Your healing spells have a chance to grant $#1549s spellpower for 20 sec.  (15% chance, 115 sec cooldown)
 127575		Increases your Agility by $#1571s for 20 sec.
 127577		Increases your Strength by $#1817s for 10 sec.
 127663		Commune with the sun and moon, gaining 25 Lunar or Solar energy every 1 sec for 4 sec. Generates the power type most beneficial to you.
@@ -8538,6 +8554,8 @@ Only usable in Kun-Lai Summit.
 
 Something doesn't quite seem right though...
 127890		You gain an additional $#1821s critical strike for 10 sec. This effect stacks up to 3 times.
+127914		Your direct healing and heal over time spells have a chance to increase your haste by $#1822s for 10 sec.  (10% chance, 55 sec cooldown)
+127924		Your harmful spells have a chance to increase your spell power by $#1822s for 10 sec.  (10% chance, 55 sec cooldown)
 127926		Chance on melee and ranged critical strike to increase your attack power by $#1823s for 10 sec.
 127967		Increases dodge by $#1824s for 20 sec.
 128018		Focus your gaze intently on the target critter, causing it to explode from the pressure after several seconds.
@@ -8594,7 +8612,9 @@ Only usable inside Stormstout Brewery.
 
 Elusive Brew can stack up to 15 times.
 128988		Grants $#1832s dodge for 10 sec.
+128989		Your melee attacks have a chance to grant Blessing of the Celestials, increasing your Strength by $#1829s for 15 sec.  (20% chance, 55 sec cooldown)
 128990		When you deal spell damage, you have a chance to gain Blessing of the Celestials, increasing your Intellect by $#1829s for 15 sec.
+128991		When you cast healing spells, you have a chance to gain Blessing of the Celestials, increasing your Spirit by $#1829s for 20 sec.  (20% chance, 55 sec cooldown)
 129023		Perform some quick surgery.
 129089		Measure the intensity of a sha disturbance.
 129115		Unleash a gout of flame, dealing ${((((cond(gt(($AP/2),($SP)), ($AP/2),($SP)))*0.3)+9000))} fire damage to targets in a 10 yard cone in front of the caster every 0.5 sec for 4 sec.
@@ -8997,6 +9017,9 @@ The elemental spirits will last until the Monk cancels the effect or their targe
 138420		Grants ${1000} reputation with the Golden Lotus.
 138487		Call a creature from beyond the grave.
 138686		Disguise yourself as a Direhorn, reducing the range at which enemies detect you for 10 min while on the Isle of Giants.
+138700		Your attacks have a chance to grant you $#1557s Agility for 20 sec.  (15% chance, 115 sec cooldown)
+138701		Your attacks have a chance to grant you $#1557s Strength for 15 sec.  (15% chance, 85 sec cooldown)
+138704		Each time your harmful spells hit, you have a chance to gain $#1557s haste for 10 sec.  (15% chance, 55 sec cooldown)
 138724		Gain $#1858s mana.
 138728		Grants ${$#1859m*10} dodge, decreasing by $#1859s every 2 sec.  Lasts 20 sec.
 138865		When you dodge, you have a 4% chance to gain $#1557s mastery for 20 sec.  This effect can stack up to 3 times.
@@ -9072,6 +9095,8 @@ Soul Swap will instantly apply your Corruption, Unstable Affliction, and Agony t
 141969		Increases spell power by $#1873s for 20 sec.
 141970		Summon a set of three spirit drums that anyone can play.
 142116		Open the collection of Saurok Treasure!
+142158		Each time you deal periodic damage you have a chance to gain $#1874s Intellect for 20 sec.  (15% chance, 55 sec cooldown)
+142160		Each time your harmful spells hit, you have a chance to gain $#1870s haste for 20 sec.  (15% chance, 115 sec cooldown)
 142195		When you deal spell damage, you have a chance to gain Blessing of the Celestials, increasing your Intellect by $#1875s for 15 sec.
 142204		Battle pet experience gained is increased by 25% for 1 |4hour:hrs;.
 142205		Battle pet experience gained is increased by 50% for 1 |4hour:hrs;.
@@ -9205,11 +9230,13 @@ Only 1 mushroom can be placed at a time.
 145955		Increases the cooldown recovery rate of six of your major abilities by $#1918s%.  Effective for Strength-based damage roles only.
 146019		Increases the cooldown recovery rate of six of your major abilities by $#1918s%.  Effective for Agility-based damage roles only.
 146025		Increases the cooldown recovery rate of six of your major abilities by $#1919s%.  Effective for tank roles only.
+146047		Your attacks have a chance to grant $#1282s Intellect for 20 sec.  (15% chance, 115 sec cooldown)
 146051		Amplifies your Critical Strike damage and healing, Haste, Mastery, and Spirit by $#1920s%.
 146059		Your attacks have a ${$#1921m/10}.1% chance to trigger Multistrike, which deals instant additional damage to your target equal to 33% of the original damage dealt.
 146136		Your attacks have a ${$#1922m/100}.2% chance to Cleave, dealing the same damage to up to 5 other nearby targets.
 146176		Your heals have a ${$#1921m/10}.1% chance to trigger Multistrike, which causes instant additional healing to your target equal to 33% of the original healing done.
 146193		The Endurance of Niuzao fully absorbs the damage of one attack that would normally kill you. This effect has a 2 min cooldown. Does not function for non-Tank-specialized characters.
+146219		When your spells deal damage you have a chance to gain $#1282s critical strike for 20 sec.  (15% chance, 115 sec cooldown)
 146236		Create a soulbound item appropriate for your loot specialization ($@lootspec).
 146237		Create a soulbound item appropriate for your loot specialization ($@lootspec).
 146238		Create a soulbound item appropriate for your loot specialization ($@lootspec).
@@ -9220,6 +9247,8 @@ Only 1 mushroom can be placed at a time.
 146243		Create a soulbound item appropriate for your loot specialization ($@lootspec).
 146244		Create a soulbound item appropriate for your loot specialization ($@lootspec).
 146246		Create a soulbound item appropriate for your loot specialization ($@lootspec).
+146247		Your attacks have a chance to grant you $#1282s Strength for 10 sec.  (15% chance, 55 sec cooldown)
+146251		Your attacks have a chance to grant you $#1282s Strength for 20 sec.  (15% chance, 115 sec cooldown)
 146259		Create a soulbound item appropriate for your loot specialization ($@lootspec).
 146260		Create a soulbound item appropriate for your loot specialization ($@lootspec).
 146261		Create a soulbound item appropriate for your loot specialization ($@lootspec).
@@ -9244,6 +9273,10 @@ Only 1 mushroom can be placed at a time.
 146281		Create a soulbound item appropriate for your loot specialization ($@lootspec).
 146282		Create a soulbound item appropriate for your loot specialization ($@lootspec).
 146283		Create a soulbound item appropriate for your loot specialization ($@lootspec).
+146295		Each time your melee attacks hit, you have a chance to gain $#1282s haste for 20 sec.  (15% chance, 115 sec cooldown)
+146309		Your attacks have a chance to grant you $#1282s Agility for 20 sec.  (15% chance, 115 sec cooldown)
+146313		When your attacks hit you have a chance to gain $#1282s Mastery for 20 sec.  (15% chance, 115 sec cooldown)
+146315		Each time your spells heal you have a chance to gain $#1282s Intellect for 20 sec.  (15% chance, 115 sec cooldown).  Effective for healer specializations only.
 146323		Increases your Spirit by $#1592s for 15 sec.
 146343		Reduces damage taken from creature area of effect attacks by $#1928s% for 15 sec.
 146344		Increases dodge by $#1592s for 20 sec.
@@ -9337,6 +9370,10 @@ Only useable in Pandaria.
 148747		Restores $#1662o health over 20 sec.  Must remain seated while eating.  If you spend at least 10 seconds eating you will become well fed and gain $#1794s expertise for 1 |4hour:hrs;.
 148749		Restores $#1662o health over 20 sec.  Must remain seated while eating.  If you spend at least 10 seconds eating you will become well fed and gain $#1794s critical strike for 1 |4hour:hrs;.
 148773		Ride the glider, reducing your falling speed for 2 min.
+148895		Your attacks have a chance to grant you $#1282s Agility for 15 sec.  (15% chance, 85 sec cooldown)
+148898		Your attacks have a chance to grant $#1282s Intellect for 15 sec.  (15% chance, 85 sec cooldown)
+148901		Your attacks have a chance to grant you $#1282s Strength for 15 sec.  (15% chance, 85 sec cooldown)
+148912		Each time your spells heal you have a chance to gain $#1282s Intellect for 20 sec.  (15% chance, 115 sec cooldown)
 148922		Reduces inebriation and restores ${$#1663m/5*20.0} mana over 20 sec.  Must remain seated while drinking.
 148961		Restores ${$#1663m/5*20.0} mana over 20 sec.  Must remain seated while drinking.
 148995		Restores ${$#1663m/5*20.0} mana over 20 sec.  Must remain seated while drinking.

@@ -2062,6 +2062,7 @@ Each strike has a 30% chance of poisoning the enemy, reducing all healing effect
 
 16613		Reveal temporal parasites near grain silos in Andorhal.
 16615		Adds 3 Lightning damage to your melee attacks.
+16620		When struck in combat has a 5% chance to make you invulnerable to melee damage for 3 sec. This effect can only occur once every 10 sec.
 16622		Increase the damage of a blunt weapon by 8 for 30 minutes.
 16623		Attaches a Thorium Spike to your shield that deals damage every time you block with it.
 16627		Captures the spirit of a Felhound to be used in the creation of a warlockian orb.
@@ -3315,6 +3316,7 @@ Each strike has a 30% chance of poisoning the enemy for 92 Nature damage over 12
 27723		Improves your chance to hit with attacks by 2% for 1 |4hour:hrs;.
 27738		Recombines the left, right and top pieces of Lord Valthalak's Amulet into one whole.
 27739		Recombines the left, right and top pieces of Lord Valthalak's Amulet into one whole.
+27780		When struck in combat has a 2% chance of causing the attacker to flee in terror for 2 sec. Can only occur once every 60 sec.
 27797		Reduces the Mana cost of Riptide by 5%.
 27837		Permanently enchant a two-handed melee weapon to grant +25 Agility.
 27841		Holy power infuses the target, increasing their Spirit by 40 for 1 |4hour:hrs;.
@@ -3326,6 +3328,7 @@ Each strike has a 30% chance of poisoning the enemy for 92 Nature damage over 12
 27853		Increases the initial healing of Regrowth by 5% when cast on a target affected by your Rejuvenation.
 27855		Increases healing done by Lesser Healing Wave by up to 80.
 27859		Increases the damage of your Shock spells by 2%.
+27867		When struck in combat has a 2% chance of freezing the attacker in place for 3 sec. Can only occur once every 60 sec.
 27869		Restores ${900:1500} mana at the cost of ${600:1000} life.
 27870		Creates a holy Lightwell near the priest.  Members of your raid or party can click the Lightwell to restore ${1165} health over 10 sec.  Being attacked cancels the effect.  Lightwell lasts for 3 min or 5 charges.
 27871		Creates a holy Lightwell near the priest.  Members of your raid or party can click the Lightwell to restore ${1600} health over 10 sec.  Being attacked cancels the effect.  Lightwell lasts for 3 min or 5 charges.
@@ -5215,6 +5218,7 @@ The symptoms of this effect can manifest as either a 6 sec poison or a 12 sec di
 1231628		Chance on landing a damaging spell to create a Mirage on top of your target that deals arcane damage to nearby enemies for 30 sec.
 1231656		The range of your Mind Flay, Fire Blast, and Drain Life spells is increased by 10 yards, but Mind Flay no longer slows enemies.
 1231681		While above 30% health, your healing is increased by 200, but your heals will cause you to sacrifice 5% of your total health every cast.  While under this effect you may only receive healing from directly targeted, non-periodic heals. (Toggled Effect)
+1231694		Damaging spell casts on enemies Condemns them for 20 sec. Whenever they deal damage, their target is healed for 3% of their maximum health. Lasts 20 sec or up to 10 hits. (60 Secs Cooldown) 
 1231698		If there are no enemies within 20 yards of you, heal all party members within 20 yards for 125 every 3 seconds. A party may only swear Fealty to one player at a time.
 1231806		Swap places with your Mirage.
 1231874		After drinking the experiment, ranged or melee attacks increase your attack speed by 2% for 30 sec. This effect stacks up to 15 times.
@@ -5912,6 +5916,7 @@ Lasts for 2 |4hour:hrs;. You can only have the effect of one flask at a time. Th
 1294617		Transform all enemies within 10 yds into scarabs, slowing movement speed by 45% for 10 sec. Qiraji and Silithid targets are stunned for 5 sec.
 1294644		Chance on harmful spell cast to afflict the target with a draining ritual, leeching 19 health every 2 sec for 6 sec.
 1294646		Increases mount speed by 7% in Desert areas.
+1294668		When struck in combat, has a chance to energize you for ${66:110} mana. This effect cannot occur more than once every 15 sec.
 1294769		Improves your chance to hit with ranged weapons by 1.0%.
 1294777		Reduces the duration of all poison effects applied to you by 10%.
 1294786		Reduces the hit chance of Charm effects against you by 5%.
@@ -6070,6 +6075,7 @@ Attacking or taking damage will cancel this effect.
 1305398		Sends a shadowy bolt at the enemy, causing ${105:175} Shadow damage.
 1305400		Open a difficult lock.
 1305416		Deceive enemies with a look-alike, causing nearby creatures to attack it for 15 sec.
+1305424		Restores 235 Mana when you kill a Dragonkin that gives experience. This effect cannot occur more than once every 10 sec.
 1305732		Healing spells have a chance to call forth an Onyxia Whelpling to protect you in battle for 15 sec.
 1306076		Movement speed increased by 5% in Forest and Grassland areas.
 1306128		Collect the appearances of this armor set.
@@ -6233,6 +6239,7 @@ May be placed over a Camp Chair to replace it. All camping features share a cool
 1307519		Call upon nature's protection for 10 sec. The first enemy to strike you with a melee attack becomes Rooted for 10 sec.
 1307696		Deal ${51:71} Nature damage to the target. Deals 3 times as much damage to Dragonkin and Winged enemies.
 1307760		Increases Strength by 7 while carrying a full inventory.
+1307792		Restores 235 Health when you kill a Dragonkin that gives experience. This effect cannot occur more than once every 10 sec.
 1307940		Deal ${151:185} Holy damage to the target. Deals 3 times as much damage to Undead and Demons.
 1307943		Increases the chance your Pick Pocket and Distract abilities are successful by 3%.
 1308020		Increases your effective stealth level by 1. This effect is doubled at Night.

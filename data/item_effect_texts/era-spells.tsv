@@ -7196,6 +7196,7 @@ The symptoms of this effect can manifest as either a 6 sec poison or a 12 sec di
 1231628		Chance on landing a damaging spell to create a Mirage on top of your target that deals arcane damage to nearby enemies for 30 sec.
 1231656		The range of your Mind Flay, Fire Blast, and Drain Life spells is increased by 10 yards, but Mind Flay no longer slows enemies.
 1231681		While above 30% health, your healing is increased by 200, but your heals will cause you to sacrifice 5% of your total health every cast.  While under this effect you may only receive healing from directly targeted, non-periodic heals. (Toggled Effect)
+1231694		Damaging spell casts on enemies Condemns them for 20 sec. Whenever they deal damage, their target is healed for 3% of their maximum health. Lasts 20 sec or up to 10 hits. (60 Secs Cooldown) 
 1231698		If there are no enemies within 20 yards of you, heal all party members within 20 yards for 125 every 3 seconds. A party may only swear Fealty to one player at a time.
 1231806		Swap places with your Mirage.
 1231874		After drinking the experiment, ranged or melee attacks increase your attack speed by 2% for 30 sec. This effect stacks up to 15 times.

@@ -74,6 +74,7 @@ CSV_FILES = {
 49,"b$@spelldesc48"
 41,"Deals ${$mwb/$MWS*$m1} or $mw to $MW, ${$m1/0+1}."
 62,"$5u1 of $5h%, $12h.1%, $12N, $20I, $u and $h."
+63,"Every $proccooldown, $12proccooldown, $5proccooldown sec or ${$12proccooldown}.1 and ${$12proccooldown*4}."
 61,"Deals ${$m1~*2}, ${$m1$*2+$m1<0} or ${$34d1*$/10;34d}."
 60,"Rips for $o1, or ${$o1*6/6} over $d."
 39,"Deals $999s1 for $999d, $/2;999s1 and ${$999m1*3}."
@@ -99,10 +100,10 @@ $burn=${$AP*2}
 $half=$?s7[${1/2}.1][${1}]"
 2,$mastery=${1+$m9/100}
 """,
-    "SpellAuraOptions": """SpellID,DifficultyID,ProcChance,CumulativeAura,ProcCharges
-5,0,101,3,0
-5,2,50,9,9
-12,0,0,0,2
+    "SpellAuraOptions": """SpellID,DifficultyID,ProcChance,CumulativeAura,ProcCharges,ProcCategoryRecovery
+5,0,101,3,0,0
+5,2,50,9,9,9000
+12,0,0,0,2,1500
 """,
     "SpellScaling": "SpellID\n",
     "SpellLevels": "SpellID,MaxLevel\n17,25\n",
@@ -572,6 +573,22 @@ class TokenTest(unittest.TestCase):
                 (5, 0): "counts\th=101 u=3",
                 (20, 0): "counts\ti=3",
                 (62, 0): "counts\th=101",
+            },
+        )
+
+    def test_the_proc_cooldown_is_cut_in_the_text_and_exact_in_an_expression(self):
+        """Clean room answer 460."""
+        with tempfile.TemporaryDirectory() as cache:
+            text = effect_text(cache)
+            shown = text.certain_text(63)[0]
+            rows = text.named_spell_rows([(12, "$proccooldown $5proccooldown $62proccooldown $h")])
+        self.assertEqual(shown, "Every 0, 1, 0 sec or 1.5 and 6.")
+        self.assertEqual(
+            rows,
+            {
+                (12, 0): "counts\th=0 proccooldown=1.5",
+                (5, 0): "counts\tproccooldown=0",
+                (62, 0): "counts\tproccooldown=0",
             },
         )
 

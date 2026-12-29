@@ -1800,6 +1800,7 @@
 1802	mists	coefficient=1.98000001907 curve=Superior_0 level=item
 1803	mists	coefficient=2.48000001907 curve=Superior_0 level=item
 1804	mists	coefficient=8.84099960327 variance=0.15000000596 curve=SpellScaling.Unknown1 max=85
+1805	mists	coefficient=2.97199988365 curve=Superior_0 level=item
 1806	mists	coefficient=52.57600021362 curve=Superior_0 level=item min=400 max=400
 1807	mists	coefficient=1.64999997616 curve=Superior_0 level=item
 1808	mists	coefficient=1.23849999905 curve=Superior_0 level=item
@@ -1816,6 +1817,7 @@
 1819	mists	coefficient=2.68799996376 variance=0.20000000298 curve=Superior_0 level=item
 1820	mists	coefficient=32.25799942017 variance=1 curve=Superior_0 level=item
 1821	mists	coefficient=0.19400000572 curve=Superior_0 level=item
+1822	mists	coefficient=2.97199988365 curve=Superior_0 level=item cast=1500,3000,20
 1823	mists	coefficient=5.9439997673 curve=Superior_0 level=item cast=1500,3000,20
 1824	mists	coefficient=2.67600011826 curve=Superior_0 level=item cast=1500,3000,20
 1825	mists	coefficient=16.11100006104 curve=Superior_0 level=item min=429 max=429 cast=300,300,20
@@ -1861,6 +1863,7 @@
 1871	mists	coefficient=0.12600000203 curve=Superior_0 level=item
 1872	mists	coefficient=0.08500000089 curve=Superior_0 level=item
 1873	mists	coefficient=0.04800000042 curve=Superior_0 level=item
+1874	mists	coefficient=0.05820000172 curve=Superior_0 level=item
 1875	mists	coefficient=0.0615000017 curve=Superior_0 level=item
 1876	mists	coefficient=2.10500001907 curve=Superior_0 level=item
 1877	mists	coefficient=3.50900006294 curve=Superior_0 level=item

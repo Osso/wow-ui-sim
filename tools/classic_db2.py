@@ -241,6 +241,7 @@ class SpellText:
             "h": (options, "ProcChance", 101),
             "n": (options, "ProcCharges", 0),
             "u": (options, "CumulativeAura", 0),
+            "proccooldown": (options, "ProcCategoryRecovery", 0),
         }
 
     def amount_place(self, spell, index):
@@ -274,9 +275,10 @@ class SpellText:
         return (base + min(die, 1), base + die)
 
     def count(self, spell, code):
-        """The number of `$h`, `$n`, `$u` or `$i`. A stored 0 stays 0."""
+        """The number of `$h`, `$n`, `$u` or `$i`, or the seconds of `$proccooldown`. A stored 0 stays 0."""
         rows, column, unset = self.counts[code]
-        return int(rows[spell][column]) if spell in rows else unset
+        stored = int(rows[spell][column]) if spell in rows else unset
+        return stored / 1000 if code == "proccooldown" else stored
 
     def value(self, spell, code, index):
         """One token value as (number for arithmetic, display text)."""
@@ -292,7 +294,11 @@ class SpellText:
                 return None
             return self.durations.milliseconds(spell) / 1000, self.durations.text(spell)
         if code in self.counts:
-            return self._plain(float(self.count(spell, code))) if spell in self.spells else None
+            if spell not in self.spells:
+                return None
+            # VERIFIED (answer 460, 2): only the text of `$proccooldown` is cut, not its value in `${...}`.
+            count = abs(self.count(spell, code))
+            return float(count), number(int(count))
         if code == "x":
             effect = self.effects.get((spell, index))
             return self._plain(float(effect["EffectChainTargets"])) if effect else None

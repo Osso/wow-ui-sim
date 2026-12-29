@@ -62,7 +62,7 @@ RADII = {"a", "A", "rad", "RAD"}
 # of targets.
 RAW_AMOUNT = re.compile(r"\$(\d*)(signw|rad|RAD|[smSMwW]|o(?!w)|O(?!W)|[taAfFx](?![A-Za-z]))(\d{0,2})")
 # `$h`, `$n`, `$u` and `$i`: a value of the spell, without an effect index.
-RAW_COUNT = re.compile(r"\$(?:[*/]\d+;)?(\d*)([hnuiHNUI])(?![A-Za-z])")
+RAW_COUNT = re.compile(r"\$(?:[*/]\d+;)?(\d*)(proccooldown|[hnuiHNUI])(?![A-Za-z])")
 RAW_DURATION = re.compile(r"\$(?:[*/]\d+;)?(\d*)[dD](?![A-Za-z0])")
 # VERIFIED (answer 394, 5): `$h.1` has one decimal.
 DECIMALS = re.compile(r"\.(\d)")
@@ -132,7 +132,7 @@ class EffectText(SpellText):
     """SpellText for item effects. `doubts` has the reasons why the last text is not certain."""
 
     TOKEN = re.compile(
-        r"\$(?:([*/])(\d+);)?(\d*)(rad|RAD|[smoatdhnuxbqeirfSDMAOTUFHNI])" + SpellText.INDEX
+        r"\$(?:([*/])(\d+);)?(\d*)(proccooldown|rad|RAD|[smoatdhnuxbqeirfSDMAOTUFHNI])" + SpellText.INDEX
     )
     REFERENCE = re.compile(r"\$@spell(desc|aura)(\d+)")
     # VERIFIED (answer 366, f): the client ignores the spell in `$104316lWild Imp:Wild Imps;`.
@@ -330,7 +330,7 @@ class EffectText(SpellText):
                 if source in self.spells:
                     counts[(source, 0)][code.lower()] = self.count(source, code.lower())
         for place, fields in counts.items():
-            shown = " ".join(f"{code}={value}" for code, value in sorted(fields.items()))
+            shown = " ".join(f"{code}={value:.9g}" for code, value in sorted(fields.items()))
             rows[place] = " ".join([rows.get(place, "counts\t"), shown]).replace("\t ", "\t")
         return rows
 

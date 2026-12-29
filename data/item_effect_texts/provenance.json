@@ -51,13 +51,12 @@
       "SpellXDescriptionVariables": "4f59d9be48d98a22cd9527c1e2a982a403f5558b00bfa30d11bb4ffde5dbee0b"
     },
     "source": "https://wago.tools/db2",
-    "spells": 6457,
+    "spells": 6458,
     "spells left out": {
       "$v": 3,
       "empty": 267,
       "factor of an amount that depends on a level": 14,
-      "no spell row": 362,
-      "value of the player": 1
+      "no spell row": 344
     }
   },
   "mists": {
@@ -94,26 +93,25 @@
       "SpellXDescriptionVariables": "cbff1cb592f38eac01ba96105c6278036e928154852c9edb76e5fb5ad2cce2e1"
     },
     "source": "https://wago.tools/db2",
-    "spells": 7795,
+    "spells": 7832,
     "spells left out": {
       "$R": 3,
       "$d": 4,
       "$w": 1,
-      "${expression}": 66,
+      "${expression}": 29,
       "empty": 333,
       "factor of an amount that depends on a level": 1,
-      "no spell row": 514
+      "no spell row": 497
     }
   },
   "ptr": {
     "book spells left out": {
       "137026": "empty",
       "1804": "value of the player",
-      "190427": "empty",
-      "52127": "value of the player"
+      "190427": "empty"
     },
     "build": "12.1.7.70493",
-    "effects of raw texts": 10311,
+    "effects of raw texts": 10317,
     "game tables": {
       "CombatRatingsMultByILvl": {
         "FileDataID": 1391670,
@@ -161,7 +159,7 @@
       "TraitDefinitionEffectPoints": "2c2deb97f3688ee7a93f9919cade1bdfa77ef3f62e7af6e2a05fa8550df30466"
     },
     "source": "https://wago.tools/db2",
-    "spells": 25810,
+    "spells": 25883,
     "spells left out": {
       "$R": 8,
       "$V": 2,
@@ -169,17 +167,17 @@
       "$e": 906,
       "$l plural": 1,
       "$m": 41,
-      "$p": 15,
+      "$p": 1,
       "$u": 1,
       "$v": 1,
       "$w": 7,
-      "${expression}": 207,
+      "${expression}": 162,
       "amount without a scaling class": 3,
       "empty": 1982,
       "no spell row": 826,
       "other": 1,
       "reference to another text": 226,
-      "value of the player": 122
+      "value of the player": 90
     },
     "talent points": 1449
   },
@@ -187,11 +185,10 @@
     "book spells left out": {
       "137026": "empty",
       "1804": "value of the player",
-      "190427": "empty",
-      "52127": "value of the player"
+      "190427": "empty"
     },
     "build": "12.1.5.70575",
-    "effects of raw texts": 10314,
+    "effects of raw texts": 10320,
     "game tables": {
       "CombatRatingsMultByILvl": {
         "FileDataID": 1391670,
@@ -239,7 +236,7 @@
       "TraitDefinitionEffectPoints": "545d85b75455abe188ec5075865592ef88f3dc2ae4a9c2a7ecc269abd8b3527c"
     },
     "source": "https://wago.tools/db2",
-    "spells": 25593,
+    "spells": 25666,
     "spells left out": {
       "$R": 8,
       "$V": 2,
@@ -247,17 +244,17 @@
       "$e": 906,
       "$l plural": 1,
       "$m": 41,
-      "$p": 15,
+      "$p": 1,
       "$u": 1,
       "$v": 1,
       "$w": 7,
-      "${expression}": 207,
+      "${expression}": 162,
       "amount without a scaling class": 3,
       "empty": 1982,
       "no spell row": 819,
       "other": 1,
       "reference to another text": 226,
-      "value of the player": 122
+      "value of the player": 90
     },
     "talent points": 1399
   },
@@ -274,7 +271,7 @@
       "9910": "$w"
     },
     "build": "1.60.1.70532",
-    "effects of raw texts": 1029,
+    "effects of raw texts": 1031,
     "game tables": {},
     "learn items": 2904,
     "sha256": {
@@ -303,14 +300,13 @@
       "TraitDefinitionEffectPoints": "4f4822d6bdc074f51429326a81403fd62b078fa90f8a7a6b969cadd26ee2b768"
     },
     "source": "https://wago.tools/db2",
-    "spells": 5372,
+    "spells": 5379,
     "spells left out": {
       "$e": 22,
       "$v": 4,
       "$w": 6,
       "empty": 329,
-      "no spell row": 394,
-      "value of the player": 7
+      "no spell row": 376
     },
     "talent points": 644
   },
@@ -379,7 +375,7 @@
       "damage or delay of a weapon": 14,
       "empty": 194,
       "factor of an amount that depends on a level": 13,
-      "no spell row": 380,
+      "no spell row": 363,
       "spirit of the player": 8
     }
   }
