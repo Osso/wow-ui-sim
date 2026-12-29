@@ -55,6 +55,6 @@ In the 17 cached UI fonts (Retail install, 2026-12-26) the glyphs of U+0020, U+0
 - INFERRED: a letter without a picture that is no white space keeps its step at the end.
 - A letter that the font file does not have keeps the advance of the font that draws it.
 - Fixed-width text is not modelled, nor the `FILTER` flag: there the end width takes `left bearing * k` without rounding (answer 304).
-- A justified line with inline icons counts the space at its break.
+- A word wider than its region stays whole in text with inline icons, so there `GetWrappedWidth` can be wider than the region.
 - After a changed `SetTextHeight` native draws the bitmaps of the old face at the new size; the simulator draws the outlines at the new size. The steps are the native ones; the letters are sharper.
 - UNKNOWN: whether the client cuts glyph ink at the FontString rect. The simulator cuts it.
