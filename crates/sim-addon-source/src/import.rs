@@ -357,7 +357,8 @@ mod tests {
             "ExampleAddon\\Core\\Text",
             "ExampleAddon.Core/Text",
             "ExampleAddon.Core\\Text",
-            ".../Text",
+            // `.../Text` also leaves the addon: the native order of the two checks is UNKNOWN.
+            "../Text",
             "ExampleAddon.Core\0Text",
             "ExampleAddon.Core\nText",
         ] {
