@@ -12,6 +12,12 @@
 - [ ] Each eight places use one factor. VERIFIED on Forever: its bits are `0x322bcc79` (1.00000017e-8), not `1e-8` in 32 bits. UNKNOWN on Retail; the model uses `1e-8` there and on the other clients.
 - [ ] INFERRED: the simulator callers that need an active rule use the same test: `ReagentsFromBankAllowed`, `C_ActionBar.EnterActionButton` and `C_ActionBar.EnableActionCombatActionRangeCheck`.
 
+### Start values
+
+- [ ] The client has no default list (item 352): each rule at the start is a value of the simulated server.
+- [ ] Forever starts with `EncounterJournalDisabled` (42) at 1 and with no other rule. This is an assumption, INFERRED and not proved: the TOC of `Blizzard_EncounterJournal` does not load on Forever, but the Camelot micro menu lists the journal button unless this rule is active. `C_GameRules.IsGameRuleActive(42)` on a real client closes it. `A_Admin.SetGameRule` changes the rule; the micro menu reads it only when it makes its buttons.
+- [ ] The other clients start with no rule.
+
 ### Rule identifier
 
 - [ ] VERIFIED on Retail, PTR and Forever: numeric strings convert. Another type, nil, a missing argument, a rejected id and an id outside 32 bits are rejected. Fractions truncate: VERIFIED on Retail and Forever, INFERRED on PTR. Retail rejects id 15 too, although `NoMultiboxing` is in its enum.
@@ -28,7 +34,7 @@
 
 ## Implementation inventory
 
-- `crates/sim-game-rules/src/lib.rs`: activity, scaling and stored bits.
+- `crates/sim-game-rules/src/lib.rs`: activity, scaling, stored bits and start values.
 - `crates/sim-game-rules/src/forever_rules.rs`: names and ids of Forever, the one source for the enum and the accepted ids.
 - `crates/sim-game-rules/src/ptr_rules.rs`: names and ids of PTR.
 - `src/c_api/c_game_rules/native_enum.rs`: publishes the enum of Forever and PTR.
@@ -38,6 +44,8 @@
 ## Tests asserting this spec
 
 - `tests/game_rules.rs`: `game_rule_activity_needs_a_nonzero_value`, `game_rule_float_reads_only_integers_and_scales_them`, `retail_game_rule_queries_convert_or_reject_the_rule_id`, `forever_game_rule_enum_has_the_native_names_and_values`, `ptr_game_rule_enum_has_the_native_names_and_values`, `ptr_game_rule_queries_raise_for_rejected_rule_ids`, `ptr_game_rule_queries_accept_ids_without_an_entry_and_numeric_strings`, `forever_game_rule_queries_follow_the_accepted_rule_ids`, `forever_game_rule_float_uses_the_native_eight_place_factor`
+- `tests/game_rules.rs`: `forever_starts_with_the_encounter_journal_disabled_until_the_rule_is_removed`
+- `tests/micro_menu.rs`: `forever_micro_menu_starts_without_the_encounter_journal_button`, `forever_micro_buttons_open_their_panels_without_lua_errors`
 - `crates/sim-game-rules/src/lib.rs`, `forever_rules.rs`, `ptr_rules.rs`: unit tests
 
 ## Known gaps

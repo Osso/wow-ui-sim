@@ -124,10 +124,11 @@ impl XmlLuaArgs {
     }
 
     /// Lua expression for the frame `id`. Each use looks the frame up again.
+    /// The secure environment has no `debug`.
     pub fn bind_frame_id(&mut self, id: u64) -> String {
         self.values.push(GeneratedChunkArg::Number(id as f64));
         let index = self.positional_count();
-        format!("debug.getregistry().__rilua_frame_refs[__args[{index}]]")
+        format!("GetGlobalEnvironment().debug.getregistry().__rilua_frame_refs[__args[{index}]]")
     }
 
     /// `SetPoint` calls for the anchors of a region. The chunk must hold the

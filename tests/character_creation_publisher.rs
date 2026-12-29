@@ -79,6 +79,7 @@ fn host_seeded_customizations_publish_nested_records() {
         assert(row.options[1].choices[1].swatchColor1.hostOpaque == true)
         assert(row.options[1].currentChoiceIndex == 2)
         assert(row.options[1].choices[1].lockedText == nil)
+        C_CharacterCreation.MarkCustomizationChoiceAsSeen(32)
         C_CharacterCreation.SaveSeenChoices()
         assert(C_CharacterCreation.GetAvailableCustomizations()[1].options[1].choices[1].isNew == false)
     "#).unwrap();

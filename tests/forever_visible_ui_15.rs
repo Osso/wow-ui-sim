@@ -449,17 +449,29 @@ local function mount(name,id)
 end
 "#;
 
+/// The Lua locals of the seeded mount and companion that are not collected.
+fn uncollected_rows() -> &'static str {
+    if cfg!(feature = "client-wowforever") {
+        "local MOUNT, MOUNT_NAME, PET, PET_NAME = \
+         69, \"Rivendare's Deathcharger\", 757, 'Tiny Green Dragon'\n"
+    } else {
+        "local MOUNT, MOUNT_NAME, PET, PET_NAME = \
+         1039, 'Mighty Caravan Brutosaur', 3247, 'Pocopoc'\n"
+    }
+}
+
 #[test]
 fn boolean_mount_collection_changes_original_button() {
     replay(&format!(
-        "{TRANSFER_HELPERS}{JOURNAL_HELPERS}{}",
+        "{}{TRANSFER_HELPERS}{JOURNAL_HELPERS}{}",
+        uncollected_rows(),
         r#"
-        A_Admin.SetMountCollected(6,false); A_Admin.SetMountCollected(1039,true)
+        A_Admin.SetMountCollected(6,false); A_Admin.SetMountCollected(MOUNT,true)
         C_MountJournal.SetCollectedFilterSetting(1,true)
         C_MountJournal.SetCollectedFilterSetting(2,true)
         C_MountJournal.SetCollectedFilterSetting(3,true)
         ToggleCollectionsJournal(1); tick()
-        for _,v in ipairs({{'Brown Horse',6,false},{'Mighty Caravan Brutosaur',1039,true}}) do
+        for _,v in ipairs({{'Brown Horse',6,false},{MOUNT_NAME,MOUNT,true}}) do
             mount(v[1],v[2]); assert(not not MountJournal.MountButton:IsEnabled()==v[3],v[1]..' wrong mount button ownership')
             assert(select(11,C_MountJournal.GetMountInfoByID(v[2]))==v[3])
         end
@@ -469,17 +481,13 @@ fn boolean_mount_collection_changes_original_button() {
 
 #[test]
 fn boolean_pet_collection_changes_original_button() {
-    let pocopoc = if cfg!(feature = "client-retail") {
-        3247
-    } else {
-        2403
-    };
     replay(&format!(
-        "local pocopoc={pocopoc}\n{TRANSFER_HELPERS}{}",
+        "{}{TRANSFER_HELPERS}{}",
+        uncollected_rows(),
         r#"
-        A_Admin.SetPetCollected(39,false); A_Admin.SetPetCollected(pocopoc,true)
+        A_Admin.SetPetCollected(39,false); A_Admin.SetPetCollected(PET,true)
         ToggleCollectionsJournal(2); tick()
-        for _,v in ipairs({{'Mechanical Squirrel',39,false},{'Pocopoc',pocopoc,true}}) do
+        for _,v in ipairs({{'Mechanical Squirrel',39,false},{PET_NAME,PET,true}}) do
             PetJournal.searchBox:SetText(v[1]); tick()
             local row=find(function(f) return f.speciesID==v[2] and f.dragButton and f.dragButton:IsVisible() end)
             click(row); assert(not not row.owned==v[3],v[1]..' wrong pet row ownership')
@@ -762,7 +770,7 @@ const MOUNT_FILTER_MENU: &str = r#"
         for _,row in ipairs(MountJournal.ScrollBox:GetDataProvider():GetCollection()) do actual[#actual+1]=row.mountID end
         assert(table.concat(actual,',') == expected, 'mount rows: '..table.concat(actual,','))
     end
-    local all='6,91,107,183,363,280,407,460,656,1039'
+    local all='6,91,107,9,11,18,21,71,125,69'
     rows(all)
 "#;
 
@@ -772,13 +780,13 @@ fn original_mount_ownership_menu_filters_rows() {
     replay(&format!(
         "{MOUNT_FILTER_MENU}{}",
         r#"
-        toggle(COLLECTED); assert(not MountJournal_GetCollectedFilter(), 'collected checkbox unchanged'); rows('1039')
+        toggle(COLLECTED); assert(not MountJournal_GetCollectedFilter(), 'collected checkbox unchanged'); rows('69')
         toggle(COLLECTED); rows(all)
-        toggle(NOT_COLLECTED); assert(not MountJournal_GetNotCollectedFilter(), 'not-collected checkbox unchanged'); rows('6,91,107,183,363,280,407,460,656')
+        toggle(NOT_COLLECTED); assert(not MountJournal_GetNotCollectedFilter(), 'not-collected checkbox unchanged'); rows('6,91,107,9,11,18,21,71,125')
         C_MountJournal.SetDefaultFilters(); tick(); rows(all)
         SetCVar('onlyShowCollectedItemsInJournal','1'); C_MountJournal.SetDefaultFilters(); tick()
         assert(MountJournal_GetCollectedFilter() and not MountJournal_GetNotCollectedFilter() and not MountJournal_GetUnusableFilter())
-        rows('6,91,107,183,363,280,407,460,656')
+        rows('6,91,107,9,11,18,21,71,125')
         SetCVar('onlyShowCollectedItemsInJournal','0'); C_MountJournal.SetDefaultFilters(); tick(); rows(all)
     "#
     ));
@@ -790,9 +798,9 @@ fn original_mount_type_menu_filters_rows() {
     replay(&format!(
         "{MOUNT_FILTER_MENU}{}",
         r#"
-        toggle(MOUNT_JOURNAL_FILTER_GROUND); assert(not C_MountJournal.IsTypeChecked(1)); rows('183,363,407')
+        toggle(MOUNT_JOURNAL_FILTER_GROUND); assert(not C_MountJournal.IsTypeChecked(1)); rows('')
         toggle(MOUNT_JOURNAL_FILTER_GROUND); rows(all)
-        toggle(MOUNT_JOURNAL_FILTER_FLYING); assert(not C_MountJournal.IsTypeChecked(2)); rows('6,91,107,280,460,656,1039')
+        toggle(MOUNT_JOURNAL_FILTER_FLYING); assert(not C_MountJournal.IsTypeChecked(2)); rows(all)
         C_MountJournal.SetDefaultFilters(); tick(); rows(all)
     "#
     ));
@@ -804,10 +812,10 @@ fn original_mount_source_menu_filters_rows() {
     replay(&format!(
         "{MOUNT_FILTER_MENU}{}",
         r#"
-        toggle(BATTLE_PET_SOURCE_1,true); assert(not C_MountJournal.IsSourceChecked(1)); rows('6,91,107,280,407,460,656,1039')
-        toggle(BATTLE_PET_SOURCE_1,true); rows(all)
-        toggle(BATTLE_PET_SOURCE_2,true); assert(not C_MountJournal.IsSourceChecked(2)); rows('6,91,107,183,363,280,407,460,1039')
-        toggle(MOUNT_JOURNAL_FILTER_GROUND); rows('183,363,407')
+        toggle(BATTLE_PET_SOURCE_3,true); assert(not C_MountJournal.IsSourceChecked(3)); rows('6,91,107,11,18,21,71,125,69')
+        toggle(BATTLE_PET_SOURCE_3,true); rows(all)
+        toggle(BATTLE_PET_SOURCE_9,true); assert(not C_MountJournal.IsSourceChecked(9)); rows('6,91,107,9,11,18,21,71,69')
+        toggle(MOUNT_JOURNAL_FILTER_GROUND); rows('')
         C_MountJournal.SetDefaultFilters(); tick(); rows(all)
     "#
     ));

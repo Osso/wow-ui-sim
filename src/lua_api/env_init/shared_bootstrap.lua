@@ -969,6 +969,11 @@ end
 __wow_hooksecurefunc_registry = __wow_hooksecurefunc_registry or {}
 __wow_hooksecurefunc_wrapper_ids = __wow_hooksecurefunc_wrapper_ids or {}
 
+-- The functions that `setsecurehookforbidden` marked. The keys are weak: a mark does
+-- not keep its function alive.
+local forbiddenHooks = __wow_registry["__secure_hook_forbidden"] or setmetatable({}, { __mode = "k" })
+__wow_registry["__secure_hook_forbidden"] = forbiddenHooks
+
 -- Retail securecallfunction preserves caller taint for secret-value flows.
 local callSecureHookFactory = securecall
 local function installSecureHookWrapper(object, key, hookId)
@@ -1016,15 +1021,19 @@ function hooksecurefunc(target, methodName, hook)
   end
 
   if type(object) ~= "table" or type(key) ~= "string" or type(callback) ~= "function" then
-    return
-  end
-
-  if object == C_AddOns and key == "LoadAddOn" then
-    return
+    error('Usage: hooksecurefunc([table,] "function", hookfunc)', 2)
   end
 
   local original = object[key]
   if type(original) ~= "function" then
+    error("hooksecurefunc(): " .. key .. " is not a function", 2)
+  end
+  if forbiddenHooks[original] then
+    error("hooksecurefunc(): " .. key .. " is forbidden for hooking", 2)
+  end
+
+  -- Simulator policy: `C_AddOns.LoadAddOn` stays without hooks, without an error.
+  if object == C_AddOns and key == "LoadAddOn" then
     return
   end
 

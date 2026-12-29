@@ -1,10 +1,11 @@
 //! Character-select globals of the Classic screens (Mists, Era, Anniversary),
 //! read from the same roster as the Retail Glue globals.
 
-use crate::c_api::c_character_creation::classic_glue::{self, EventArg};
+use crate::c_api::c_character_creation::classic_glue::{self, EventArg, LIST_EVENT};
 use crate::c_api::c_login::character_roster::{
     CharacterRecord, character_count, edit_roster, slots_for_sim,
 };
+use crate::c_api::c_login::retail_lifecycle::request_character_list;
 use crate::lua_api::SimState;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, table_set_static};
 use crate::lua_api::state_types::DEFAULT_REALM_NAME;
@@ -34,18 +35,11 @@ const CONNECTION_GLOBALS: &[(&str, rilua::RustFn)] = &[
     ("IsConnectedToServer", is_connected_to_server),
     ("GetServerName", get_server_name),
     ("GetPlayersOnServer", get_players_on_server),
-    ("GetCharacterListUpdate", get_character_list_update),
     (
         "IsCharacterListUpdateRequested",
-        is_character_list_update_pending,
-    ),
-    (
-        "IsCharacterListUpdatePending",
-        is_character_list_update_pending,
+        is_character_list_update_requested,
     ),
 ];
-
-const LIST_EVENT: &str = "CHARACTER_LIST_UPDATE";
 
 pub(crate) fn update_registration(state: &mut LuaState, is_glue: bool) -> LuaResult<()> {
     if is_glue {
@@ -216,32 +210,11 @@ fn delete_character(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// The roster is local, so the whole retrieval arrives on the next timer pass,
-/// in the native order (VERIFIED Mists, INFERRED Era and Anniversary).
-fn request_character_list(state: &mut LuaState) -> LuaResult<()> {
-    let count = slots_for_sim(&*borrow_state(state)?).len();
-    classic_glue::defer(state, "CHARACTER_LIST_RETRIEVING", Vec::new())?;
-    let selected = vec![EventArg::SelectedCharacter];
-    classic_glue::defer(state, "UPDATE_SELECTED_CHARACTER", selected)?;
-    let count = vec![EventArg::Number(count as f64)];
-    classic_glue::defer(state, LIST_EVENT, count)?;
-    let succeeded = vec![EventArg::Bool(true)];
-    classic_glue::defer(state, "CHARACTER_LIST_RETRIEVAL_RESULT", succeeded)
-}
-
-fn get_character_list_update(state: &mut LuaState) -> LuaResult<u32> {
-    // Startup also requests the list on the login screen, where none arrives.
-    if crate::c_api::c_login::is_connected_to_wow(state)? {
-        request_character_list(state)?;
-    }
-    Ok(0)
-}
-
-fn is_character_list_update_pending(state: &mut LuaState) -> LuaResult<u32> {
-    let pending = borrow_state(state)?
+fn is_character_list_update_requested(state: &mut LuaState) -> LuaResult<u32> {
+    let requested = borrow_state(state)?
         .classic_creation
         .has_queued_event(LIST_EVENT);
-    state.push(Val::Bool(pending));
+    state.push(Val::Bool(requested));
     Ok(1)
 }
 

@@ -77,17 +77,16 @@ pub struct BarberShopState {
     /// Currently-previewed shapeshift form id (Druid forms). The addon
     /// hides body-type buttons whenever this is non-nil.
     pub viewing_shapeshift_form: Option<i32>,
-    /// Customization category rows. `None` returns nil from
-    /// `GetAvailableCustomizations`; `Some(empty)` returns a non-nil
-    /// empty table, which the addon would hand to CharCustomizeFrame.
+    /// Customization category rows from the host. `None` selects the client
+    /// catalog for `current_character` on Retail, PTR and Forever, and returns
+    /// no values without a character or on another client.
     pub available_customizations: Option<Vec<BarberShopCategory>>,
     /// Saved choices keyed by `optionID`. Mutated by
     /// `SetCustomizationChoice`; cleared by `ResetCustomizationChoices`.
     pub choices: HashMap<i32, i32>,
-    /// Preview-only choices keyed by `optionID`. Mutated by
-    /// `PreviewCustomizationChoice`; cleared by `ClearPreviewChoices`.
-    /// `ApplyCustomizationChoices` folds these into `choices`.
-    pub preview_choices: HashMap<i32, i32>,
+    /// The previewed option and choice, with `choices` before the preview.
+    /// A preview writes `choices`; `ClearPreviewChoices` restores them.
+    pub preview: Option<((i32, i32), HashMap<i32, i32>)>,
     /// Whether `HasAnyChanges` reports true. `SetCustomizationChoice`
     /// flips it on; `ApplyCustomizationChoices` / `ResetCustomizationChoices`
     /// flip it off. Drives the Accept/Reset button enable state.
@@ -100,12 +99,10 @@ pub struct BarberShopState {
     /// Whether the previewed character model is shown dressed. Mirrors
     /// `SetModelDressState`'s argument. Test-observable only.
     pub model_dressed: bool,
-    /// "Seen" choice ids — `MarkCustomizationChoiceAsSeen` inserts.
-    /// `SaveSeenChoices` is a no-op because the set already lives in
-    /// SimState (which tests can inspect directly).
+    /// Choices that are not new: `SaveSeenChoices` moves `marked_choices` here.
     pub seen_choices: HashSet<i32>,
-    /// "Seen" option ids — `MarkCustomizationOptionAsSeen` inserts.
-    pub seen_options: HashSet<i32>,
+    /// Choices that the Mark functions of the barber and of character creation marked.
+    pub marked_choices: HashSet<i32>,
     /// Classic and Wrath chair attributes: hair style, hair color, facial hair.
     pub classic_styles: [BarberStyleRing; 3],
     /// `Enum.UnitSex` previewed in the Classic chair; `None` is the worn body.
@@ -132,6 +129,17 @@ impl Default for BarberStyleRing {
 }
 
 impl BarberShopState {
+    pub(crate) fn save_marked_choices(&mut self) {
+        let marked = std::mem::take(&mut self.marked_choices);
+        self.seen_choices.extend(marked);
+    }
+
+    pub(crate) fn restore_preview(&mut self) {
+        if let Some((_, choices)) = self.preview.take() {
+            self.choices = choices;
+        }
+    }
+
     /// Move one attribute to its neighbouring style, wrapping at both ends.
     pub fn cycle_style(&mut self, ring: usize, backward: bool) {
         let Some(style) = self.classic_styles.get_mut(ring) else {

@@ -14,10 +14,9 @@
 //! exist, and `Blizzard_Collections/Mainline/Blizzard_MountCollection.lua:161`,
 //! which wires or hides the mount-equipment inset.
 //!
-//! Native behaviour is UNKNOWN: no decompiled implementation has been consulted.
-//! Both getters therefore read supplied scenario state instead of a fixed
-//! constant. The defaults are best-guess scenario defaults for the two clients
-//! that ship the respective collection surface.
+//! VERIFIED (clean-room answer 354; mount equipment on PTR: INFERRED): each getter
+//! returns whether the client table of the content has more than 0 records. No player
+//! data, CVar or server flag changes the result.
 
 use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::{IntoStack, TableBuilder};
@@ -25,26 +24,27 @@ use rilua::LuaResult;
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
+use std::sync::LazyLock;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct CollectionsAvailability {
-    /// Whether the heirloom journal is available to the current character.
-    pub heirlooms: bool,
-    /// Whether the mount journal offers mount equipment.
-    pub mount_equipment: bool,
-    /// Whether the warband scene journal is available to the current character.
-    pub warband_scenes: bool,
-}
+#[cfg(feature = "client-ptr")]
+const MOUNT_EQUIPMENT_CSV: &str =
+    include_str!("../../data/db2/ptr-12.1.7.70493/MountEquipment.csv");
+#[cfg(feature = "client-wowforever")]
+const MOUNT_EQUIPMENT_CSV: &str =
+    include_str!("../../data/db2/wowforever-1.60.1.71139/MountEquipment.csv");
+#[cfg(not(any(feature = "client-ptr", feature = "client-wowforever")))]
+const MOUNT_EQUIPMENT_CSV: &str =
+    include_str!("../../data/db2/retail-12.1.5.70783/MountEquipment.csv");
 
-impl Default for CollectionsAvailability {
-    fn default() -> Self {
-        Self {
-            heirlooms: true,
-            mount_equipment: true,
-            warband_scenes: true,
-        }
-    }
-}
+/// The items of the client `MountEquipment` table.
+pub(crate) static MOUNT_EQUIPMENT_ITEMS: LazyLock<Vec<u32>> = LazyLock::new(|| {
+    MOUNT_EQUIPMENT_CSV
+        .lines()
+        .skip(1)
+        .map(|row| row.split(',').nth(1).expect("MountEquipment.Item column"))
+        .map(|item| item.parse().expect("pinned mount equipment item ID"))
+        .collect()
+});
 
 fn publishes_availability() -> bool {
     matches!(
@@ -62,10 +62,7 @@ pub(crate) fn register_mount_equipment_available(tb: TableBuilder) -> LuaResult<
 }
 
 fn mount_equipment_available(state: &mut LuaState) -> LuaResult<u32> {
-    let available = borrow_state(state)?
-        .world
-        .collections_availability
-        .mount_equipment;
+    let available = !MOUNT_EQUIPMENT_ITEMS.is_empty();
     available.into_stack(state)
 }
 
@@ -85,10 +82,7 @@ pub(crate) fn register_heirlooms_available(
 }
 
 fn heirlooms_available(state: &mut LuaState) -> LuaResult<u32> {
-    let available = borrow_state(state)?
-        .world
-        .collections_availability
-        .heirlooms;
+    let available = !borrow_state(state)?.world.heirlooms.is_empty();
     available.into_stack(state)
 }
 
@@ -108,10 +102,7 @@ pub(crate) fn register_warband_scenes_available(
 }
 
 fn warband_scenes_available(state: &mut LuaState) -> LuaResult<u32> {
-    let available = borrow_state(state)?
-        .world
-        .collections_availability
-        .warband_scenes;
+    let available = !borrow_state(state)?.world.warband_scenes.is_empty();
     available.into_stack(state)
 }
 
@@ -136,7 +127,5 @@ pub(crate) fn can_player_use_mount_equipment(state: &mut LuaState) -> LuaResult<
 }
 
 pub(crate) fn mount_equipment_eligible(sim: &crate::lua_api::SimState) -> bool {
-    cfg!(feature = "retail-12-1-5")
-        && sim.world.collections_availability.mount_equipment
-        && sim.player.level >= RETAIL_MOUNT_EQUIPMENT_UNLOCK_LEVEL
+    cfg!(feature = "retail-12-1-5") && sim.player.level >= RETAIL_MOUNT_EQUIPMENT_UNLOCK_LEVEL
 }

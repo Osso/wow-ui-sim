@@ -1776,6 +1776,12 @@ pub struct SimState {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub character_customizations:
         Option<Vec<crate::c_api::c_character_creation_customizations::Category>>,
+    /// Selected customization choices, keyed by race ID and sex.
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    pub customization_selections:
+        HashMap<(i64, i64), crate::c_api::c_character_creation_customizations::Selection>,
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    pub customization_memory: crate::c_api::c_character_creation_customizations::ChoiceMemory,
     /// Byte copied from Forever's Glue feature-status update.
     pub name_reservation_feature_status: u8,
     /// Names that a client data list holds, which the text does not show.
@@ -1835,7 +1841,7 @@ pub struct SimState {
     pub character_create_blur_enabled: bool,
     /// Stored Glue character-create zoom; camera profiles are not rendered.
     pub character_create_camera_zoom: i32,
-    /// Native custom-zoom flag; the simulator has no producer for this input.
+    /// Whether the player changed the zoom; `ZoomCamera` sets it.
     pub character_create_camera_zoom_is_custom: bool,
     /// Host-supplied facing in degrees, keyed by selected character-create race/sex IDs.
     pub character_create_default_facing_by_race_sex: HashMap<(i64, i64), f64>,

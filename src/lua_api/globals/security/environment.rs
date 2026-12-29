@@ -4,11 +4,19 @@ use rilua::{
     LuaApiMut, LuaError, LuaResult, RuntimeError, Val, vm::closure::Closure, vm::state::LuaState,
 };
 
+use super::hook_forbidden::setsecurehookforbidden;
+use super::pcall_with_env::pcallwithenv;
+
 pub(crate) fn register_environment_helpers(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "IsInGlobalEnvironment", is_in_global_environment)?;
     LuaApiMut::register_function(lua, "GetGlobalEnvironment", get_global_environment)?;
     LuaApiMut::register_function(lua, "GetCurrentEnvironment", get_current_environment)?;
     LuaApiMut::register_function(lua, "SwapToGlobalEnvironment", swap_to_global_environment)?;
+    // 3.3.5a predates both. The secure environment copies only the first (answer 374).
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
+        LuaApiMut::register_function(lua, "pcallwithenv", pcallwithenv)?;
+        LuaApiMut::register_function(lua, "setsecurehookforbidden", setsecurehookforbidden)?;
+    }
     Ok(())
 }
 

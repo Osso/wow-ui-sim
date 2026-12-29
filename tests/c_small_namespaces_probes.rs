@@ -143,10 +143,18 @@ fn bank_has_full_bank_access_true() {
 #[test]
 fn major_factions_return_iterable_state_and_display_defaults() {
     let env = env();
+    // WoW Forever has its legacy track only, and that row has no expansion of its own.
+    let expansion = if cfg!(feature = "client-wowforever") {
+        "0"
+    } else {
+        "10"
+    };
+    env.exec(&format!("PROBED_EXPANSION = {expansion}"))
+        .unwrap();
     let (count, hidden, as_journey): (i32, bool, bool) = env
         .eval(
             r#"
-            local ids = C_MajorFactions.GetMajorFactionIDs(10)
+            local ids = C_MajorFactions.GetMajorFactionIDs(PROBED_EXPANSION)
             return #ids, C_MajorFactions.IsMajorFactionHiddenFromExpansionPage(2507), C_MajorFactions.ShouldDisplayMajorFactionAsJourney(2507)
             "#,
         )

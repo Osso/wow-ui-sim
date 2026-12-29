@@ -16,12 +16,10 @@
 //! `:30,38,42` (WowForever) and in
 //! `Blizzard_FrameXMLUtil/CollectionsUtil.lua:544`.
 //!
-//! Native semantics are UNKNOWN: no decompiled implementation has been
-//! consulted. Each getter answers from the supplied collection journal state
-//! instead of a fixed constant. `HasDisplayableMount` reports at least one
-//! collected mount in the mount journal and does not test usability.
-//! `HasAnyToy` reports at least one collected toy. `HasAnyAppearance` reports
-//! at least one collected appearance in the appearance catalogue.
+//! Clean-room answer 354: each getter needs the player's collection. `HasAnyToy` and
+//! `HasAnyAppearance` report at least one collected entry. `HasDisplayableMount` reports
+//! at least one collected mount; the native faction test and player condition are not
+//! modeled, because the mount rows do not have them.
 
 use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::{IntoStack, TableBuilder};

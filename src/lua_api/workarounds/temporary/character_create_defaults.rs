@@ -609,34 +609,9 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     )?;
     #[cfg(not(feature = "retail-12-1-5"))]
     apply_legacy_catalog_defaults(lua)?;
-    crate::c_api::c_character_creation_seen::install(lua)?;
-    patch_preview_defaults(lua)?;
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    crate::c_api::c_character_creation_customizations::install(lua)?;
     patch_ptr_defaults(lua)
-}
-
-fn patch_preview_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
-        // User-approved offline cleanup: the excluded 3D preview has no choices.
-        // Retire this default when the character-creation preview-choice model
-        // can reset preview/saved choices; preserve any modeled producer.
-        lua.exec(
-            r#"
-            if rawget(C_CharacterCreation, "ClearPreviewChoices") == nil then
-                function C_CharacterCreation.ClearPreviewChoices(clearSavedChoices)
-                end
-            end
-            "#,
-        )?;
-    }
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail | crate::client_profile::ClientProfile::Ptr
-    ) {
-        // User-approved, not native evidence: record the character-create screen state.
-        // User-approved default until character customization preview choices are modeled.
-        lua.exec("function C_CharacterCreation.ClearPreviewChoices(clearSavedChoices) end")?;
-    }
-    Ok(())
 }
 
 fn patch_ptr_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {

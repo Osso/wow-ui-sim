@@ -40,15 +40,9 @@ end
 return table.concat(rows, "\n")
 "#;
 
-/// Forever has `require` as a second name of the declared `import`.
-fn is_native(name: &str) -> bool {
-    let is_require = cfg!(feature = "client-wowforever") && name == "require";
-    api_profile::contains(name) || is_require
-}
-
 fn is_allowed(name: &str) -> bool {
     let member = name.rsplit('.').next().unwrap_or(name);
-    is_native(name) || native_keep::contains(name) || member.starts_with("__")
+    api_profile::contains(name) || native_keep::contains(name) || member.starts_with("__")
 }
 
 /// The rows of our own functions; each row has all names of one function.

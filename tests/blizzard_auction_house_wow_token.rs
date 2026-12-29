@@ -59,6 +59,37 @@ fn auction_house_wow_token_public_reads_seeded_state() {
     });
 }
 
+/// `Blizzard_AuctionHouseWoWTokenFrame.lua:89-112`: success prints the "won" line and
+/// requests the token count; an unnamed error shows the database error.
+const BUY_RESULT_LUA: &str = r#"
+local chat, errors, counts = {}, {}, 0
+local oldChat, oldErrors, oldUpdate = DEFAULT_CHAT_FRAME, UIErrorsFrame, C_WowTokenPublic.UpdateTokenCount
+DEFAULT_CHAT_FRAME = { AddMessage = function(_, text) table.insert(chat, text) end }
+UIErrorsFrame = { AddMessage = function(_, text) table.insert(errors, text) end }
+C_WowTokenPublic.UpdateTokenCount = function() counts = counts + 1 end
+C_WowTokenPublic.BuyToken()
+local won = ERR_AUCTION_WON_S:format((C_Item.GetItemInfo(122270)))
+local success = #chat == 1 and chat[1] == won and #errors == 0 and counts == 1
+BrowseWowTokenResults_OnEvent(AuctionHouseFrame.WoWTokenResults, "TOKEN_BUY_RESULT", LE_TOKEN_RESULT_ERROR_OTHER)
+local control = #chat == 1 and errors[1] == ERR_AUCTION_DATABASE_ERROR and counts == 1
+DEFAULT_CHAT_FRAME, UIErrorsFrame, C_WowTokenPublic.UpdateTokenCount = oldChat, oldErrors, oldUpdate
+return success, control
+"#;
+
+#[test]
+fn auction_house_reports_a_bought_token_as_won() {
+    common::with_perf_lock(|| {
+        common::with_timeout(240, || {
+            with_model(|env| {
+                clear_recorded_lua_errors(env);
+                load_ui_for_model(env);
+                let results: (bool, bool) = env.eval(BUY_RESULT_LUA).unwrap();
+                assert_eq!(results, (true, true), "{:?}", recorded_lua_errors(env));
+            });
+        });
+    });
+}
+
 fn seed_wow_token_state(env: &wow_ui_sim::lua_api::WowLuaEnv) {
     let mut state = env.state().borrow_mut();
     state.wow_token.commerce_enabled = true;

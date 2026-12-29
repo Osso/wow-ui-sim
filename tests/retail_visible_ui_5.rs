@@ -1,6 +1,7 @@
 #![cfg(feature = "client-retail")]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::lua_api::state::BarberShopCharacterData;
 
 prefork_full_ui_case! {
 fn barber_panel_remains_visible_with_game_ui_hidden(env: &WowLuaEnv) {
@@ -14,6 +15,45 @@ fn barber_panel_remains_visible_with_game_ui_hidden(env: &WowLuaEnv) {
         assert(UIParent:IsVisible() and not BarberShopFrame:IsShown())
         assert(GetAppropriateTopLevelParent() == UIParent)
     "#).unwrap();
+}
+}
+
+prefork_full_ui_case! {
+fn barber_offers_the_choices_of_the_player(env: &WowLuaEnv) {
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.player.race_index = 0;
+        sim.player.class_index = 1;
+        sim.barber_shop.current_character = Some(BarberShopCharacterData {
+            name: "Human".into(),
+            file_name: "human".into(),
+            alternate_form_race: None,
+            create_screen_icon_atlas: "raceicon-human-male".into(),
+            sex: 0,
+        });
+    }
+    crate::common::panel_fixtures::clear_recorded_lua_errors(env);
+    env.exec(r#"
+        A_Admin.FireEvent('BARBER_SHOP_OPEN')
+        local function face()
+            for _, category in ipairs(CharCustomizeFrame:GetCategories()) do
+                for _, option in ipairs(category.options) do
+                    if option.id == 10 then return option.choices[option.currentChoiceIndex].id end
+                    assert(option.id ~= 463 or #option.choices == 19, 'no Death Knight eyes')
+                end
+            end
+        end
+        local worn = face()
+        local other = worn == 20 and 21 or 20
+        assert(not BarberShopFrame.AcceptButton:IsEnabled())
+        BarberShopFrame:SetCustomizationChoice(10, other)
+        assert(face() == other and BarberShopFrame.AcceptButton:IsEnabled())
+        C_BarberShop.ResetCustomizationChoices()
+        BarberShopFrame:UpdateCharCustomizationFrame()
+        assert(face() == worn)
+        A_Admin.FireEvent('BARBER_SHOP_CLOSE')
+    "#).unwrap();
+    assert!(env.state().borrow().lua_errors.is_empty(), "{:?}", env.state().borrow().lua_errors);
 }
 }
 

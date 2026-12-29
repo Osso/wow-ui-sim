@@ -951,6 +951,4 @@ ViewGuildRecipes # not-yet
 WarGameRespond # not-yet
 debugstack # not-yet: temporary Lua workaround
 loadstring_untainted # not-yet
-pcallwithenv # not-yet
 secretunwrap # not-yet
-setsecurehookforbidden # not-yet

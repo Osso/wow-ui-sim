@@ -225,7 +225,6 @@ pub mod c_character_creation;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub mod c_character_creation_customizations;
 pub mod c_character_creation_naming;
-pub(crate) mod c_character_creation_seen;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub mod c_character_creation_submit;
 #[cfg(feature = "client-ptr")]
@@ -738,6 +737,7 @@ pub mod c_weekly_rewards;
 pub mod c_widget;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod c_wow_survey;
+pub mod c_wow_token_glue;
 pub mod c_wow_token_public;
 pub mod c_wow_token_ui;
 pub mod c_wowtoken_secure;

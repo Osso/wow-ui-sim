@@ -76,6 +76,10 @@ pub struct WowTokenState {
     /// Number of tokens the player currently owns. Refreshed by
     /// `UpdateTokenCount`.
     pub owned_token_count: i32,
+    /// Last server answer to `C_WowTokenGlue.CheckVeteranTokenEligibility`.
+    pub can_veteran_buy: bool,
+    /// Account gold of that answer. The unit is copper (INFERRED, answer 370).
+    pub account_remaining_gold: u64,
     /// Forever server-set gate for the Auction House token category. PTR uses
     /// its native always-enabled override instead of this status input.
     pub auction_house_feature_enabled: bool,
@@ -94,6 +98,8 @@ impl Default for WowTokenState {
             guaranteed_price: 0,
             listed_auctionable: Vec::new(),
             owned_token_count: 0,
+            can_veteran_buy: false,
+            account_remaining_gold: 0,
             auction_house_feature_enabled: false,
             sale_request: None,
             secure: SecureTokenState::default(),

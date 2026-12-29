@@ -10057,7 +10057,7 @@
         "data/patch-api/sources/12.0.0-register.json",
         "src/lua_api/globals/security/value_access.rs",
         "src/lua_api/globals/security/secret_values.rs",
-        "data/lua/taint_stubs.lua",
+        "git:6d8425777c7bdb7752bcce4fa7cbcc0c78254806:data/lua/taint_stubs.lua",
         "tests/security_api.rs",
         "docs/wow-client-diff/WowDiscovery.lua"
       ],
@@ -10074,7 +10074,7 @@
         "data/patch-api/sources/12.0.0-register.json",
         "src/lua_api/globals/security/value_access.rs",
         "src/lua_api/globals/security/secret_values.rs",
-        "data/lua/taint_stubs.lua",
+        "git:6d8425777c7bdb7752bcce4fa7cbcc0c78254806:data/lua/taint_stubs.lua",
         "tests/security_api.rs",
         "docs/wow-client-diff/WowDiscovery.lua"
       ],
@@ -10091,7 +10091,7 @@
         "data/patch-api/sources/12.0.0-register.json",
         "src/lua_api/globals/security/value_access.rs",
         "src/lua_api/globals/security/secret_values.rs",
-        "data/lua/taint_stubs.lua",
+        "git:6d8425777c7bdb7752bcce4fa7cbcc0c78254806:data/lua/taint_stubs.lua",
         "tests/security_api.rs",
         "docs/wow-client-diff/WowDiscovery.lua"
       ],
@@ -10108,7 +10108,7 @@
         "data/patch-api/sources/12.0.0-register.json",
         "src/lua_api/globals/security/value_access.rs",
         "src/lua_api/globals/security/secret_values.rs",
-        "data/lua/taint_stubs.lua",
+        "git:6d8425777c7bdb7752bcce4fa7cbcc0c78254806:data/lua/taint_stubs.lua",
         "tests/security_api.rs",
         "docs/wow-client-diff/WowDiscovery.lua"
       ],
@@ -10167,7 +10167,7 @@
       "basis_references": [
         "data/patch-api/sources/12.0.0-register.json",
         "src/lua_api/globals/security/value_access.rs",
-        "data/lua/taint_stubs.lua",
+        "git:6d8425777c7bdb7752bcce4fa7cbcc0c78254806:data/lua/taint_stubs.lua",
         "docs/wow-client-diff/WowDiscovery.lua"
       ],
       "probe_plan": "literal-064"
@@ -10271,7 +10271,7 @@
       "basis_references": [
         "data/patch-api/sources/12.0.0-register.json",
         "src/lua_api/globals/security/secret_values.rs",
-        "data/lua/taint_stubs.lua",
+        "git:6d8425777c7bdb7752bcce4fa7cbcc0c78254806:data/lua/taint_stubs.lua",
         "tests/security_api.rs",
         "docs/wow-client-diff/WowDiscovery.lua"
       ],

@@ -462,6 +462,29 @@ fn defaults_no_rules_standard_mode_with_profile_glue_default() {
     assert_eq!(glue, expected_default_glue_screen());
 }
 
+/// An assumption of the simulated server, not a VERIFIED client value: see
+/// docs/specs/game-rule-values.md.
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_starts_with_the_encounter_journal_disabled_until_the_rule_is_removed() {
+    let env = env();
+    env.exec(
+        r#"
+        local rule = Enum.GameRule.EncounterJournalDisabled
+        assert(rule == 42 and C_GameRules.IsGameRuleActive(rule))
+        assert(C_GameRules.GetGameRuleAsFloat(rule) == 1)
+        for name, id in pairs(Enum.GameRule) do
+            assert(id == rule or not C_GameRules.IsGameRuleActive(id), name)
+        end
+        A_Admin.SetGameRule("EncounterJournalDisabled", false)
+        assert(not C_GameRules.IsGameRuleActive(rule))
+        A_Admin.SetGameRule("EncounterJournalDisabled", 1)
+        assert(C_GameRules.IsGameRuleActive(rule))
+        "#,
+    )
+    .unwrap();
+}
+
 #[test]
 fn number_rule_round_trips_as_float() {
     let env = env();

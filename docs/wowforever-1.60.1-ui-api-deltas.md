@@ -181,6 +181,8 @@ Likewise, copying an old Classic compatibility addon into a Camelot profile is n
 
 ## 9. Lua `require`: a separate loader contract
 
+VERIFIED (answer 374): the Forever 1.60.1.70707 image does not contain the name `require`; the client has `import`. The simulator has no `require`.
+
 **Wiki-documented, not established by Blizzard call sites in this source scan.** The pinned [Warcraft Wiki `require` revision][require-wiki] describes a Forever API that is **not stock Lua filesystem/package loading**:
 
 - It looks up an already successfully executed module and returns the original value returned by that file; no return means nil.

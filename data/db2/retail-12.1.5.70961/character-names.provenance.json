@@ -1,0 +1,15 @@
+{
+  "table": "NameGen",
+  "fdid": 1122117,
+  "builds": [
+    "12.1.5.70961",
+    "12.1.7.71087"
+  ],
+  "sha256": "51abc73d709d3fcde36891641b9e066d475bf44c6916924f48fdbdc924fc610e",
+  "generator": "tools/gen_character_names.py",
+  "rows": {
+    "first": 19535,
+    "surnames": 0
+  },
+  "note": "The table comes from the installed client of the named build, not from the pinned data build of the other tables. The file of PTR 12.1.7.71087 (sha256 bcc067889a4d298b3584794cfe380578541c5bb4f12b27eb2d8b4f1edfb29923) has the same rows and gives the same projection, so PTR reads this file. Its name type is 0 in all rows; the Retail table has no name type column."
+}

@@ -4,6 +4,7 @@
 Mists: all transmog sets with all their sources, plus SAMPLE_SIZE appearances for
 each category that sets do not fill (cloaks, shirts, tabards and weapons).
 Retail, PTR and Forever: the newest SAMPLE_SIZE appearances of each weapon category.
+Forever: also the newest ARMOR_SAMPLE_SIZE appearances of each armor category.
 """
 
 import argparse
@@ -27,6 +28,7 @@ SOURCE_TABLES = ["ItemModifiedAppearance", "ItemAppearance", "Item", "ItemSparse
 SET_TABLES = ["TransmogSet", "TransmogSetItem", "TransmogSetGroup", "ItemNameDescription"]
 # One wardrobe page shows 18 models, so each sampled category has two pages.
 SAMPLE_SIZE = 24
+ARMOR_SAMPLE_SIZE = 5
 PRIMARY = 1
 # Names of items that players cannot get.
 PLACEHOLDER_NAME = re.compile(
@@ -139,8 +141,8 @@ def build_sets(directory, sources):
     return sorted(sets, key=lambda entry: entry["id"])
 
 
-def sample_categories(sources, categories, newest=False):
-    """SAMPLE_SIZE looks of each category in display order, one source for each look."""
+def sample_categories(sources, categories, newest=False, size=SAMPLE_SIZE):
+    """`size` looks of each category in display order, one source for each look."""
     looks = defaultdict(dict)
     for source, row in sorted(sources.items()):
         obtainable = row["source_type"] and row["quality"] >= 1 and not PLACEHOLDER_NAME.search(row["name"])
@@ -149,7 +151,7 @@ def sample_categories(sources, categories, newest=False):
     return {
         source
         for by_look in looks.values()
-        for _, source in sorted(by_look.items(), reverse=newest)[:SAMPLE_SIZE]
+        for _, source in sorted(by_look.items(), reverse=newest)[:size]
     }
 
 
@@ -231,6 +233,13 @@ def select_mists(directory, every_source):
     return selected | sample_categories(every_source, WEAPON_CATEGORIES | UNSET_ARMOR_CATEGORIES), sets
 
 
+def select_examples(client, every_source):
+    selected = sample_categories(every_source, WEAPON_CATEGORIES, newest=True)
+    if client == "wowforever":
+        selected |= sample_categories(every_source, {*ARMOR.values()}, newest=True, size=ARMOR_SAMPLE_SIZE)
+    return selected
+
+
 def retrieved(directory, tables):
     """UTC date of the newest input file."""
     newest = max((directory / f"{table}.csv").stat().st_mtime for table in tables)
@@ -268,7 +277,7 @@ def main():
     if has_sets:
         selected, sets = select_mists(directory, every_source)
     else:
-        selected, sets = sample_categories(every_source, WEAPON_CATEGORIES, newest=True), []
+        selected, sets = select_examples(client, every_source), []
     lines = render_sources({source: every_source[source] for source in selected})
     counts = {"sources": len(selected)}
     if has_sets:
