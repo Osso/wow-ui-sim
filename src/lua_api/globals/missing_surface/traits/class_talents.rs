@@ -200,19 +200,23 @@ fn c_class_talents_initialize_view_loadout(state: &mut LuaState) -> LuaResult<u3
     Ok(1)
 }
 
+/// The seeded and the saved loadouts of a specialization, without the active config.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+pub(super) fn loadout_ids(sim: &crate::lua_api::SimState, spec_id: u32) -> Vec<i32> {
+    talent_state::seeded_loadout_ids(spec_id)
+        .chain(sim.talents.saved_loadouts.ids_for_spec(spec_id))
+        .collect()
+}
+
 fn c_class_talents_get_config_ids_by_spec_id(state: &mut LuaState) -> LuaResult<u32> {
     let spec_id = match Option::<u32>::from_stack(state, 1)? {
         Some(spec_id) => spec_id,
         None => player_spec_id(&*borrow_state(state)?).unwrap_or(0),
     };
-    let ids: Vec<i32> = talent_state::seeded_loadout_ids(spec_id).collect();
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    let ids = {
-        let sim = borrow_state(state)?;
-        ids.into_iter()
-            .chain(sim.talents.saved_loadouts.ids_for_spec(spec_id))
-            .collect::<Vec<_>>()
-    };
+    let ids = loadout_ids(&*borrow_state(state)?, spec_id);
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+    let ids: Vec<i32> = talent_state::seeded_loadout_ids(spec_id).collect();
     let config_ids = push_i32_array(state, ids);
     state.push(config_ids);
     Ok(1)

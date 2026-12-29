@@ -603,10 +603,11 @@ fn c_traits_get_configs_by_type(state: &mut LuaState) -> LuaResult<u32> {
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn combat_config_ids(sim: &crate::lua_api::SimState) -> Vec<i32> {
     let talents = &sim.talents;
-    let spec = talents.active_spec_id;
     std::iter::once(talents.active_config_id)
-        .chain(talent_state::seeded_loadout_ids(spec))
-        .chain(talents.saved_loadouts.ids_for_spec(spec))
+        .chain(super::class_talents::loadout_ids(
+            sim,
+            talents.active_spec_id,
+        ))
         .collect()
 }
 
