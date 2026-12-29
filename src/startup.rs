@@ -340,11 +340,13 @@ pub fn collect_lua_error_startup(env: &WowLuaEnv) {
 }
 
 /// Run a small OnUpdate/timer slice for `lua-errors` without full headless
-/// layout/render settling.
+/// layout/render settling. Nothing is drawn, so the timers that the last
+/// update started run too: their errors belong in the list.
 pub fn run_lua_error_update_ticks(env: &WowLuaEnv) {
     process_pending_timers(env);
     fire_one_on_update_tick(env);
     run_extra_update_ticks(env, 2);
+    process_pending_timers(env);
 }
 
 /// Fire startup events for headless test mode (skips IsLoggedIn override).
@@ -997,5 +999,25 @@ mod seed_buff_duration_tests {
         let (right, bottom) = right_and_bottom();
         assert!((right - 0.2).abs() < 0.001, "right edge {right}");
         assert!((bottom - 1.0 / 6.0).abs() < 0.001, "bottom edge {bottom}");
+    }
+
+    #[test]
+    fn the_lua_error_ticks_run_a_timer_of_the_last_update() {
+        let env = WowLuaEnv::new().unwrap();
+        env.exec(
+            r#"
+            STARTED, FIRED = 0, 0
+            CreateFrame("Frame"):SetScript("OnUpdate", function()
+                STARTED = STARTED + 1
+                C_Timer.After(0, function() FIRED = FIRED + 1 end)
+            end)
+            "#,
+        )
+        .unwrap();
+
+        run_lua_error_update_ticks(&env);
+
+        let counts: (i64, i64) = env.eval("return STARTED, FIRED").unwrap();
+        assert_eq!(counts, (3, 3));
     }
 }
