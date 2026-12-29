@@ -119,6 +119,47 @@ fn invite_member(sim: &mut crate::lua_api::state::SimState, name: String) -> boo
     true
 }
 
+/// `C_PartyInfo.ConvertToRaid`, and the global of Wrath, Mists, Era and Anniversary.
+/// The simulator is the server too: an accepted request changes the group at once and gives the
+/// chat line and the events of the group update (docs/specs/party-conversion.md).
+pub(crate) fn convert_to_raid(state: &mut LuaState) -> LuaResult<u32> {
+    {
+        let mut sim = borrow_state_mut(state)?;
+        if !can_convert_to_raid(&sim) {
+            return Ok(0);
+        }
+        sim.party_is_raid = Some(true);
+    }
+    if cfg!(feature = "client-wrath") {
+        // The other messages of 3.3.5 are UNKNOWN.
+        dispatch_event_now(state, "GROUP_ROSTER_UPDATE", &[])?;
+        return Ok(0);
+    }
+    super::channel_verbs::publish_system_line(state, "ERR_PARTY_CONVERTED_TO_RAID", None)?;
+    for event in [
+        "RAID_TARGET_UPDATE",
+        "GROUP_ROSTER_UPDATE",
+        "PLAYER_ROLES_ASSIGNED",
+    ] {
+        dispatch_event_now(state, event, &[])?;
+    }
+    Ok(0)
+}
+
+fn can_convert_to_raid(sim: &crate::lua_api::state::SimState) -> bool {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    let leads_party = sim.party_group_active
+        && sim.party_leader_index.is_none()
+        && !crate::lua_api::globals::unit_api::is_raid_group(sim);
+    // PTR has the level of Retail (INFERRED). Forever needs level 1, which each player has.
+    let minimum_level = match ACTIVE {
+        ClientProfile::Retail | ClientProfile::Ptr => 10,
+        _ => 1,
+    };
+    let has_company = !cfg!(modern_retail_api) || !sim.party_members.is_empty();
+    leads_party && has_company && sim.player.level >= minimum_level
+}
+
 /// `AcceptGroup()` — flag the group active. Keeps existing roster (if any).
 fn accept_group(state: &mut LuaState) -> LuaResult<u32> {
     borrow_state_mut(state)?.party_group_active = true;
@@ -295,6 +336,8 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(not(feature = "retail-12-0-7"))]
     LuaApiMut::register_function(lua, "UninviteUnit", uninvite_unit)?;
     LuaApiMut::register_function(lua, "KickUnit", kick_unit)?;
+    #[cfg(classic_client_api)]
+    LuaApiMut::register_function(lua, "ConvertToRaid", convert_to_raid)?;
     LuaApiMut::register_function(lua, "ReadyCheck", ready_check)?;
     LuaApiMut::register_function(lua, "GetReadyCheckStatus", get_ready_check_status)?;
     LuaApiMut::register_function(lua, "GetReadyCheckTimeLeft", get_ready_check_time_left)?;

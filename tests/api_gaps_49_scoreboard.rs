@@ -42,6 +42,8 @@ const SCOREBOARD: &str = r#"
     assert(board.ScrollBox:GetDataProvider():GetSize() == 1 and hasText(board.ScrollBox, 'Scout One'))
     headers(true, false, 'Flags captured', true)
     board:ShutdownPrivate()
+    LeaveBattlefield()
+    A_Admin.AdvanceTime(5)
     A_Admin.SetBattlefieldScoreboard([[{"stage":5,"arenaFaction":0,"teams":[{"name":"Horde","size":4},{"name":"Alliance","size":5}],"scores":[{"name":"Scout Two","faction":0,"classToken":"WARRIOR","killingBlows":8,"damageDone":725},{"name":"Scout Three","faction":1,"classToken":"MAGE","killingBlows":5,"damageDone":490}],"showHonorableKills":true,"affectsRating":false,"statColumns":[{"pvpStatID":345,"columnHeaderID":9,"orderIndex":1,"name":"Bases defended","tooltipTitle":"Bases","tooltip":"Defended bases"}]}]])
     board:BeginShow()
     board:OnUpdate()

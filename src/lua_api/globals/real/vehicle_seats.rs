@@ -7,7 +7,6 @@
 //! and notify VEHICLE_PASSENGERS_CHANGED, the event the indicator refreshes on (R9-5).
 
 mod inputs;
-#[cfg(feature = "retail-12-1-5")]
 pub(crate) mod pitch;
 
 use crate::lua_api::SimState;
@@ -41,8 +40,7 @@ pub struct VehicleIndicator {
     pub seats: Vec<(u32, f64, f64)>,
 }
 
-/// Supplied Vehicle row, current pitch, and held input for an aimable vehicle.
-#[cfg(feature = "retail-12-1-5")]
+/// Supplied Vehicle row and current pitch of an aimable vehicle.
 #[derive(Debug, Clone, Copy)]
 pub struct VehiclePitch {
     radians: f64,
@@ -50,8 +48,6 @@ pub struct VehiclePitch {
     row_minimum_radians: f64,
     row_maximum_radians: f64,
     radians_per_second: f64,
-    pub up_held: bool,
-    pub down_held: bool,
 }
 
 #[derive(Debug, Default)]
@@ -62,8 +58,10 @@ pub struct VehicleSeatState {
     pub player_seat: Option<usize>,
     pub hides_pet_frame: bool,
     pub has_combo_points: bool,
-    #[cfg(feature = "retail-12-1-5")]
     pub pitch: Option<VehiclePitch>,
+    /// The held aim inputs. They belong to the player, so they change outside a vehicle too.
+    pub aim_up_held: bool,
+    pub aim_down_held: bool,
 }
 
 impl VehicleSeatState {
@@ -73,10 +71,7 @@ impl VehicleSeatState {
         self.player_seat = None;
         self.hides_pet_frame = false;
         self.has_combo_points = false;
-        #[cfg(feature = "retail-12-1-5")]
-        {
-            self.pitch = None;
-        }
+        self.pitch = None;
     }
 }
 
@@ -104,6 +99,7 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     for (name, function) in functions {
         LuaApiMut::register_function(lua, name, function)?;
     }
+    pitch::register(lua)?;
     #[cfg(feature = "retail-12-1-5")]
     register_retail_bindings(lua)?;
     Ok(())
@@ -111,7 +107,6 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
 
 #[cfg(feature = "retail-12-1-5")]
 fn register_retail_bindings(lua: &mut rilua::Lua) -> LuaResult<()> {
-    pitch::register(lua)?;
     // VERIFIED (R88h229, Retail 70688): these request forward and reverse, respectively.
     LuaApiMut::register_function(lua, "VehicleNextSeat", |state| {
         apply_supplied_seat_change(state, |current| current.next_seat)
