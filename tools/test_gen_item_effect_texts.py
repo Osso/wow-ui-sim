@@ -706,9 +706,9 @@ class CommittedTextTest(unittest.TestCase):
             self.assertEqual(rows["389519.0"], "counts\tec=23,0,0,82,0,0,1,1,0")
 
     def test_the_enchant_of_an_item_has_its_text_and_its_amounts(self):
-        """The spells of the items 244642 (Retail, PTR) and 274378 (Forever)."""
+        """The spells of the items 244642 (Retail, PTR) and 273483 (Forever)."""
         for client, spell, part in (("retail", "1243979", "$ec1"), ("ptr", "1243979", "$ec1"),
-                                    ("wowforever", "1293809", "$ec1 Healing Power and $ec2 Spell Damage")):
+                                    ("wowforever", "13421", "increase armor by $ec1.")):
             texts = {key: text for key, _, text in read_rows(OUTPUT / f"{client}-spells.tsv")}
             self.assertIn(part, texts[spell])
             amounts = dict(row.split("\t", 1) for row in (OUTPUT / f"{client}-amounts.tsv").read_text().splitlines())
