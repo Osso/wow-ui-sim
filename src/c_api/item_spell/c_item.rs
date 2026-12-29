@@ -201,12 +201,7 @@ pub(super) fn register_c_item(state: &mut LuaState) -> LuaResult<()> {
     // Forever ItemDocumentation.lua:262 and Mists :141 declare the same ItemLocation query.
     #[cfg(any(modern_retail_api, feature = "client-mists"))]
     if ACTIVE.shares_retail_12_api() || ACTIVE == ClientProfile::Mists {
-        table_set_rust_fn_static(
-            state,
-            table_ref,
-            "GetAppliedItemTransmogInfo",
-            crate::c_api::applied_item_transmog::get_applied_item_transmog_info,
-        )?;
+        crate::c_api::applied_item_transmog::register(state, table_ref)?;
     }
     Ok(())
 }
