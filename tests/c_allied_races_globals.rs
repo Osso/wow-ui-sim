@@ -75,7 +75,7 @@ fn missing_arg_returns_nothing() {
 fn canonical_race_ids_are_seeded() {
     let env = WowLuaEnv::new().expect("env");
     let count = env.state().borrow().allied_races.len();
-    assert_eq!(count, 11, "expected 11 canonical allied races to be seeded");
+    assert_eq!(count, 14, "expected 14 canonical allied races to be seeded");
     for file_string in CANONICAL_RACE_FILE_STRINGS {
         let race_id = race_id_for(file_string);
         let resolved: bool = env
@@ -343,6 +343,7 @@ fn each_race_has_its_client_id_and_existing_atlases() {
             [30] = 'lightforgeddraenei', [31] = 'zandalaritroll', [34] = 'darkirondwarf',
             [35] = 'vulpera', [36] = 'magharorc', [37] = 'mechagnome',
             [84] = 'earthendwarf', [85] = 'earthendwarf',
+            [32] = 'kultiran', [86] = 'harronir', [91] = 'harronir',
         }
         for id, file in pairs(races) do
             local info = C_AlliedRaces.GetRaceInfoByID(id)

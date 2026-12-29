@@ -6,7 +6,7 @@ use std::collections::HashMap;
 /// VERIFIED (`AlliedRace` table, 12.1.5.70783): race, display and achievement IDs, crest,
 /// background and banner color. Dark Iron has the Earthen background since 11.0.7. INFERRED:
 /// the achievement list is the two unlock columns without 0 and repeats. UNKNOWN: the source
-/// of the racial abilities; the table also has Kul Tiran (32) and Haranir (86, 91).
+/// of the racial abilities; those of Kul Tiran and Haranir are the racial spells of the client tables.
 /// `race_file_string` is the token the consumer joins onto `RACE_INFO_`.
 pub fn default_allied_races() -> HashMap<i64, AlliedRaceInfo> {
     canonical_allied_race_seeds()
@@ -28,6 +28,9 @@ fn canonical_allied_race_seeds() -> Vec<AlliedRaceInfo> {
         allied_race_maghar_orc(),
         allied_race_earthen_dwarf(84),
         allied_race_earthen_dwarf(85),
+        allied_race_kul_tiran(),
+        allied_race_haranir(86),
+        allied_race_haranir(91),
     ]
 }
 
@@ -205,6 +208,40 @@ fn allied_race_earthen_dwarf(race_id: i64) -> AlliedRaceInfo {
         model_background_atlas: "alliedrace-unlockingframe-modelbackground-earthen".to_string(),
         banner_color: rgb(0xe3_7600),
         racial_abilities: earthen_dwarf_abilities(),
+    }
+}
+
+fn allied_race_kul_tiran() -> AlliedRaceInfo {
+    AlliedRaceInfo {
+        race_id: 32,
+        male_model_id: 89_783,
+        female_model_id: 89_784,
+        achievement_ids: vec![9],
+        male_name: "Kul Tiran".to_string(),
+        female_name: "Kul Tiran".to_string(),
+        description: "Seafarers of the Kul Tiran navy.".to_string(),
+        race_file_string: "kultiran".to_string(),
+        crest_atlas: "alliedrace-crest-kultiran".to_string(),
+        model_background_atlas: "alliedrace-unlockingframe-modelbackground-kultiran".to_string(),
+        banner_color: rgb(0x00_a98d),
+        racial_abilities: kul_tiran_abilities(),
+    }
+}
+
+fn allied_race_haranir(race_id: i64) -> AlliedRaceInfo {
+    AlliedRaceInfo {
+        race_id,
+        male_model_id: 139_102,
+        female_model_id: 139_103,
+        achievement_ids: vec![62_620],
+        male_name: "Haranir".to_string(),
+        female_name: "Haranir".to_string(),
+        description: "Guardians of the goddess Aln'hara.".to_string(),
+        race_file_string: "harronir".to_string(),
+        crest_atlas: "alliedrace-crest-haranir".to_string(),
+        model_background_atlas: "alliedrace-unlockingframe-modelbackground-haranir".to_string(),
+        banner_color: rgb(0xff_4e47),
+        racial_abilities: haranir_abilities(),
     }
 }
 
@@ -450,6 +487,66 @@ fn earthen_dwarf_abilities() -> Vec<AlliedRaceRacialAbility> {
             "Hold Your Ground",
             "Reduces the effect of knockback effects.",
             5_899_366,
+        ),
+    ]
+}
+
+fn kul_tiran_abilities() -> Vec<AlliedRaceRacialAbility> {
+    vec![
+        ability(
+            "Haymaker",
+            "Wind up, then deal Physical damage to your foe, stunning and knocking them back.",
+            2_447_782,
+        ),
+        ability(
+            "Brush It Off",
+            "Increases Versatility by 1%. When you take damage, heal for 2% of that amount.",
+            2_447_780,
+        ),
+        ability(
+            "Child of the Sea",
+            "Hold your breath for 50% longer and swim 10% faster.",
+            2_447_781,
+        ),
+        ability(
+            "Jack of All Trades",
+            "Skill in all professions increased by 2.",
+            2_447_783,
+        ),
+        ability(
+            "Rime of the Ancient Mariner",
+            "Reduces Frost and Nature damage taken by 1%.",
+            2_447_784,
+        ),
+    ]
+}
+
+fn haranir_abilities() -> Vec<AlliedRaceRacialAbility> {
+    vec![
+        ability(
+            "Thorn Bloom",
+            "Command powerful thorns to assault enemies and heal allies within the target area.",
+            7_491_039,
+        ),
+        ability(
+            "Lash Out",
+            "Increases critical strike damage by 1%. Increases critical strike healing by 1%.",
+            7_491_035,
+        ),
+        ability(
+            "One With Nature",
+            "Increases Herbalism skill by 5 and increases Finesse by 10.",
+            7_491_036,
+        ),
+        ability(
+            "Subterranean Predator",
+            "Experience gains from killing Aberrations, Beasts, and Elementals increased by 10%. Damage dealt to them increased by 1%.",
+            7_491_038,
+        ),
+        ability(
+            "Rootwalking",
+            "Perform a ritualistic dance to teleport to the Cradle.",
+            7_491_037,
         ),
     ]
 }
