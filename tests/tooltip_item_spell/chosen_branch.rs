@@ -118,6 +118,33 @@ fn an_item_shows_the_item_level_limit_of_its_enchant() {
     assert!(text.contains(limit), "{text}");
 }
 
+/// The spells 44582 (`$pri`), 9783 (`$ctrmax2067`) and 389405 (`${$ec2s1/-60000}`) on their items.
+#[cfg(feature = "retail-12-1-5")]
+#[test]
+fn an_item_shows_the_player_values_and_the_calculations_of_its_enchant() {
+    let env = crate::common::env_with_tooltip_data();
+    for (item, expected) in [
+        (38973, " by 6. Cannot be applied"),
+        (7969, "Must be level "),
+        (
+            199948,
+            "Hearthstone by 3 minutes while in the Dragon Isles.",
+        ),
+    ] {
+        let text: String = env
+            .eval(&format!(
+                r#"
+                for _, line in ipairs(C_TooltipInfo.GetItemByID({item}).lines) do
+                    if line.leftText:find("Use:", 1, true) then return line.leftText end
+                end
+                return "no line"
+                "#
+            ))
+            .unwrap();
+        assert!(text.contains(expected) && !text.contains('$'), "{text}");
+    }
+}
+
 #[cfg(feature = "client-mists")]
 #[test]
 fn a_known_spell_selects_the_finishing_move() {

@@ -45,7 +45,8 @@ def enchant_rows(text, spells):
 
 
 def amounts(levels, row):
-    """The scaling level comes from the enchant, not from the player."""
+    """The scaling level comes from the enchant, not from the player. Halves are rounded away from zero, and there is
+    no lowest amount (VERIFIED on Retail and PTR, answer 486)."""
     scaling = int(row["ScalingClass"])
     if not scaling:
         return [int(row[f"EffectPointsMin_{i}"]) for i in range(3)]
@@ -54,7 +55,8 @@ def amounts(levels, row):
     curve = levels.scale_curve(scaling, False)
     scale = single(float(levels.curves[curve][level]))
     points = [single(float(row[f"EffectScalingPoints_{i}"])) for i in range(3)]
-    return [math.floor(single(point * scale) + 0.5) for point in points]
+    products = [single(point * scale) for point in points]
+    return [int(math.copysign(math.floor(abs(product) + 0.5), product)) for product in products]
 
 
 def item_levels(client, row):
