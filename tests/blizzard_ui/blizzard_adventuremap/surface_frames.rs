@@ -9,26 +9,25 @@ post_wrath_ui_fixture! {
 #[cfg(feature = "optional-tests")]
 #[test]
 fn adventure_map_frame_loads_as_map_canvas_panel() {
-    with_blizzard_addon_startup_shape(&[ROOT], &[], |env, _loaded| {
+    with_blizzard_addon_startup_shape(&[ROOT, "Blizzard_GarrisonUI"], &[], |env, _loaded| {
         let surface: AdventureMapFrameSurface = env
             .eval(
                 r#"
-                return type(AdventureMapFrame),
-                       AdventureMapFrame and AdventureMapFrame:GetFrameStrata() or nil,
-                       AdventureMapFrame and AdventureMapFrame:GetParent():GetName() or nil,
-                       type(AdventureMapFrame and AdventureMapFrame.dataProviders),
-                       type(AdventureMapFrame and AdventureMapFrame.pinFrameLevelsManager),
-                       type(AdventureMapFrame and AdventureMapFrame.pinFrameLevelsManager and AdventureMapFrame.pinFrameLevelsManager.definitions)
+                local map = OrderHallMissionFrame.MapTab
+                return type(map),
+                       map:GetParent():GetName(),
+                       type(map.dataProviders),
+                       type(map.pinFrameLevelsManager.definitions)
                 "#,
             )
-            .expect("AdventureMapFrame surface probe must run cleanly");
+            .expect("OrderHallMissionFrame.MapTab surface probe must run cleanly");
 
         assert_adventure_map_frame_surface(surface);
     });
 }
 }
 
-type AdventureMapFrameSurface = (String, String, String, String, String, String);
+type AdventureMapFrameSurface = (String, String, String, String);
 
 post_wrath_ui_fixture! {
 #[cfg(feature = "optional-tests")]
@@ -69,31 +68,19 @@ type QuestChoiceDialogSurface = (
 );
 
 fn assert_adventure_map_frame_surface(surface: AdventureMapFrameSurface) {
-    let (
-        frame_type,
-        frame_strata,
-        parent_name,
-        data_providers_type,
-        pin_frame_levels_manager_type,
-        pin_frame_level_definitions_type,
-    ) = surface;
+    let (frame_type, parent_name, data_providers_type, pin_frame_level_definitions_type) = surface;
 
-    assert_eq!(frame_type, "table", "`AdventureMapFrame` must exist");
     assert_eq!(
-        frame_strata, "DIALOG",
-        "`AdventureMapFrame` must load in the DIALOG strata"
+        frame_type, "table",
+        "`OrderHallMissionFrame.MapTab` must exist"
     );
     assert_eq!(
-        parent_name, "UIParent",
-        "`AdventureMapFrame` must be parented to UIParent"
+        parent_name, "OrderHallMissionFrame",
+        "the adventure map is a tab of the mission frame"
     );
     assert_eq!(
         data_providers_type, "table",
-        "`AdventureMapFrame` must expose MapCanvas `dataProviders` state"
-    );
-    assert_eq!(
-        pin_frame_levels_manager_type, "table",
-        "`AdventureMapFrame` must expose MapCanvas `pinFrameLevelsManager` state"
+        "`OrderHallMissionFrame.MapTab` must expose MapCanvas `dataProviders` state"
     );
     assert_eq!(
         pin_frame_level_definitions_type, "table",

@@ -94,10 +94,6 @@ const POST_LOAD_WORKAROUNDS: &[WorkaroundStep] = &[
         label: "patch_map_exploration_pin_mixin",
         apply: patch_map_exploration_pin_mixin,
     },
-    WorkaroundStep {
-        label: "ensure_adventure_map_frame_surface",
-        apply: ensure_adventure_map_frame_surface,
-    },
     #[cfg(all(not(feature = "retail-12-1-5"), not(feature = "client-wowforever")))]
     WorkaroundStep {
         label: "patch_paging_controls_page_text",
@@ -725,9 +721,6 @@ fn patch_runtime_journal_addon_surfaces(env: &crate::lua_api::LoaderEnv<'_>, add
         #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
         patch_toggle_collections_journal_for_runtime_addon_load(env);
         temporary::collections_journal_namespace::patch(env);
-    }
-    if addon_name == "Blizzard_AdventureMap" {
-        ensure_adventure_map_frame_surface_for_runtime_addon_load(env);
     }
 }
 

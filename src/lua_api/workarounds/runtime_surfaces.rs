@@ -120,16 +120,6 @@ pub(super) fn patch_toggle_collections_journal_for_runtime_addon_load(
     temporary::mount_journal_dynamic_flight_popup::patch(env);
 }
 
-pub(super) fn ensure_adventure_map_frame_surface(env: &crate::lua_api::WowLuaEnv) {
-    temporary::adventure_map_frame_surface::patch(env);
-}
-
-pub(super) fn ensure_adventure_map_frame_surface_for_runtime_addon_load(
-    env: &crate::lua_api::LoaderEnv<'_>,
-) {
-    temporary::adventure_map_frame_surface::patch_loader(env);
-}
-
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(super) fn patch_item_quality_color_data_methods(env: &crate::lua_api::LoaderEnv<'_>) {
     temporary::item_quality_color_data_methods::patch(env);

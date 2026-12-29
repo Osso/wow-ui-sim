@@ -15,16 +15,16 @@ post_wrath_ui_fixture! {
 #[cfg(feature = "optional-tests")]
 #[test]
 fn adventure_map_frame_and_quest_data_providers_register_events() {
-    with_blizzard_addon_startup_shape(&[ROOT], &[], |env, _loaded| {
+    with_blizzard_addon_startup_shape(&[ROOT, "Blizzard_GarrisonUI"], &[], |env, _loaded| {
         let frame_event_registered: bool = env
             .eval(&format!(
-                "return AdventureMapFrame:IsEventRegistered({FRAME_EVENT:?})"
+                "return OrderHallMissionFrame.MapTab:IsEventRegistered({FRAME_EVENT:?})"
             ))
-            .expect("AdventureMapFrame:IsEventRegistered probe must run cleanly");
+            .expect("OrderHallMissionFrame.MapTab:IsEventRegistered probe must run cleanly");
 
         assert!(
             frame_event_registered,
-            "`AdventureMapMixin:OnLoad` must register `{FRAME_EVENT}` on AdventureMapFrame"
+            "`AdventureMapMixin:OnLoad` must register `{FRAME_EVENT}` on OrderHallMissionFrame.MapTab"
         );
 
         for provider_name in QUEST_DATA_PROVIDER_MIXINS {
@@ -74,7 +74,7 @@ fn assert_data_provider_events(env: &wow_ui_sim::lua_api::WowLuaEnv, provider_na
             .eval(&format!(
                 r#"
                 local expectedOnAdded = _G[{provider_name:?}].OnAdded
-                for provider in pairs(AdventureMapFrame.dataProviders) do
+                for provider in pairs(OrderHallMissionFrame.MapTab.dataProviders) do
                     if provider.OnAdded == expectedOnAdded then
                         return provider.registeredEvents and provider.registeredEvents[{event:?}] == true
                     end
@@ -86,7 +86,7 @@ fn assert_data_provider_events(env: &wow_ui_sim::lua_api::WowLuaEnv, provider_na
 
         assert!(
             registered,
-            "`{provider_name}:OnAdded` must register `{event}` when added to AdventureMapFrame"
+            "`{provider_name}:OnAdded` must register `{event}` when added to OrderHallMissionFrame.MapTab"
         );
     }
 }
