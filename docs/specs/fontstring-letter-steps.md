@@ -50,6 +50,7 @@ In the 17 cached UI fonts (Retail install, 2026-12-26) the glyphs of U+0020, U+0
 - After a Font object gets another shadow `x`, native keeps the stored `GetStringWidth` until the text is measured again. The simulator stores no string width, so the new `x` shows at once.
 - Mists: a Font object that removes the shadow leaves the old `x` in measuring and wrapping (answer 444). The simulator removes it.
 - The selection of an EditBox is not drawn. Native makes it wider by the outline room and the shadow room (answer 444).
+- Plain text breaks by the Unicode line rules, not by those of the client. The client breaks at each space, after `-` (not before `,` or `-`), after `;` and after `/` (**VERIFIED** on Mists, answer 291). So we miss a break at the space in `" (` and before `/word`, and one between `/` and a digit in an address (**INFERRED**: 291 names no exception). Text with icons breaks only at white space and at icons.
 - A word in text with icons is never broken, so it can be wider than its region. The client breaks it as in plain text (**INFERRED** from answer 471: one line breaker).
 - `GetWrappedWidth` with word wrap off gives `GetStringWidth`. The client breaks the full text by letters at the region width and gives the widest piece (answer 471, **INFERRED** result). With a width from anchors the simulator does not wrap the measured text; the client does.
 - `GetStringWidth` always measures the full text. The client measures the "..." copy when `SetWidth` and also `SetHeight` or max lines are set and the text does not fit (answer 471).
