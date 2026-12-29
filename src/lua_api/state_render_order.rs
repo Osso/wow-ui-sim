@@ -4,6 +4,8 @@
 //! The key is the group entry of each enclosing render group, outermost first,
 //! then the entry of the id. The first entry names the strata of the bucket.
 
+use std::cmp::Ordering;
+
 use rustc_hash::FxHashMap;
 
 use crate::widget::{
@@ -32,7 +34,7 @@ const fn region_layer(layer: DrawLayer) -> u8 {
 }
 
 /// Both orders compare strata, raised value and level. Draw then compares layer,
-/// sublevel, mask count and the draw list of the frame. Mouse knows no layers: the
+/// sublevel, mask count, the order of the frames and the draw list of the frame. Mouse knows no layers: the
 /// deeper frame is on top
 /// (SIM), then the frame that entered the mouse list first.
 #[derive(Clone, Copy)]
@@ -52,9 +54,20 @@ impl Order {
     }
 }
 
-/// Fields are in comparison order. `tie` and id break full ties.
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+/// `rank` decides first. Then draw compares the frames (`DrawKeys::compare`), and `tie`
+/// and id compare the items of one frame.
+#[derive(Clone, Copy)]
 struct Entry {
+    rank: Rank,
+    /// Draw: the frame of the item. Mouse: 0, so that the frames do not decide.
+    frame: u64,
+    tie: u64,
+    id: u64,
+}
+
+/// Fields are in comparison order.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+struct Rank {
     strata: usize,
     raised: u64,
     level: i32,
@@ -63,8 +76,6 @@ struct Entry {
     sublevel: i32,
     /// Draw: the number of mask textures. Mouse: 0.
     masks: usize,
-    tie: u64,
-    id: u64,
 }
 
 /// Where an item stands within its owner.
@@ -111,18 +122,51 @@ struct GroupPath {
     entries: DrawKey,
     /// Number of the ancestors.
     depth: u32,
-    /// The last show of the frame or of an ancestor, on the counter of `show_order`.
-    last_show: u64,
 }
 
-/// Place of a region in the draw list of its frame. A show of the frame builds the
-/// list in attach order, a later show of the region puts it at the end.
-fn region_draw_place(region: &Frame, last_show: u64) -> u64 {
-    if region.show_order > last_show {
+/// Place of a region in the draw list of `owner`. When the owner becomes visible it builds
+/// the list in attach order, a later show of the region puts it at the end. A region without
+/// a parent is its own owner; its show is not that of a frame.
+fn region_draw_place(region: &Frame, owner: &Frame) -> u64 {
+    if region.show_order > owner.show_order || region.id == owner.id && region.show_order > 0 {
         region.show_order
     } else {
         region.region_order
     }
+}
+
+/// Place in the list of a strata: the frame that became visible last is the first. Regions
+/// without a parent are after all frames and compare by their own places (SIM).
+fn strata_list_place(owner: &Frame) -> u64 {
+    if is_region(owner.widget_type) {
+        u64::MAX
+    } else {
+        u64::MAX - owner.show_order
+    }
+}
+
+/// Order of a walk of the tree: a frame before its descendants, children in child-list order.
+fn compare_in_tree<'a>(widgets: &'a WidgetRegistry, a: &'a Frame, b: &'a Frame) -> Ordering {
+    let parent = |frame: &Frame| frame.parent_id.and_then(|id| widgets.get(id));
+    let depth = |frame| std::iter::successors(parent(frame), |&above| parent(above)).count();
+    let (depth_a, depth_b) = (depth(a), depth(b));
+    let (mut a, mut b) = (a, b);
+    for _ in depth_b..depth_a {
+        a = parent(a).unwrap_or(a);
+    }
+    for _ in depth_a..depth_b {
+        b = parent(b).unwrap_or(b);
+    }
+    if a.id == b.id {
+        return depth_a.cmp(&depth_b);
+    }
+    while a.parent_id != b.parent_id {
+        let (Some(above_a), Some(above_b)) = (parent(a), parent(b)) else {
+            break;
+        };
+        (a, b) = (above_a, above_b);
+    }
+    a.region_order.cmp(&b.region_order)
 }
 
 impl<'a> DrawKeys<'a> {
@@ -136,21 +180,24 @@ impl<'a> DrawKeys<'a> {
 
     /// `owner` gives strata, raised value and level: the parent for a region.
     fn entry(&self, owner: &Frame, item: &Frame, place: Place) -> Entry {
-        let (layer, sublevel, masks, tie) = match self.order {
+        let (layer, sublevel, masks, frame, tie) = match self.order {
             Order::Draw => {
                 let (layer, sublevel) = place.rank;
                 let masks = item.mask_textures.len();
-                (u32::from(layer), sublevel, masks, place.list)
+                (u32::from(layer), sublevel, masks, owner.id, place.list)
             }
-            Order::Mouse => (place.depth, 0, 0, u64::MAX - item.mouse_entry),
+            Order::Mouse => (place.depth, 0, 0, 0, u64::MAX - item.mouse_entry),
         };
         Entry {
-            strata: owner.frame_strata.as_index(),
-            raised: owner.raised,
-            level: owner.frame_level,
-            layer,
-            sublevel,
-            masks,
+            rank: Rank {
+                strata: owner.frame_strata.as_index(),
+                raised: owner.raised,
+                level: owner.frame_level,
+                layer,
+                sublevel,
+                masks,
+            },
+            frame,
             tie,
             id: item.id,
         }
@@ -164,9 +211,9 @@ impl<'a> DrawKeys<'a> {
         let owner = parent.filter(|_| region).unwrap_or(item);
         let path = self.group_path(owner);
         let (rank, list) = if region {
-            (region_rank(item), region_draw_place(item, path.last_show))
+            (region_rank(item), region_draw_place(item, owner))
         } else {
-            (slot_rank(item), item.region_order)
+            (slot_rank(item), 0)
         };
         let depth = path.depth + u32::from(owner.id != item.id);
         let mut key = path.entries;
@@ -202,20 +249,47 @@ impl<'a> DrawKeys<'a> {
             depth: above.depth + 1,
             ..above
         });
-        // A region without a parent is its own owner; its show is not that of a frame.
-        if !is_region(frame.widget_type) {
-            path.last_show = path.last_show.max(frame.show_order);
-        }
         if starts_render_group(frame, parent) {
             let place = Place {
                 rank: (GROUP_LAYER, 0),
-                list: frame.region_order,
+                list: 0,
                 depth: path.depth,
             };
             path.entries.push(self.entry(frame, frame, place));
         }
         self.group_paths.insert(frame.id, path.clone());
         path
+    }
+
+    /// Compare two keys, bottom first. The first entry is in the list of a strata, the
+    /// next ones are in a render group.
+    fn compare(&self, a: &DrawKey, b: &DrawKey) -> Ordering {
+        for (place, (a, b)) in a.iter().zip(b).enumerate() {
+            let order = a
+                .rank
+                .cmp(&b.rank)
+                .then_with(|| self.compare_frames(a.frame, b.frame, place > 0))
+                .then_with(|| (a.tie, a.id).cmp(&(b.tie, b.id)));
+            if order.is_ne() {
+                return order;
+            }
+        }
+        a.len().cmp(&b.len())
+    }
+
+    /// Order of two frames whose items have one rank (clean-room answer 488).
+    fn compare_frames(&self, a: u64, b: u64, in_group: bool) -> Ordering {
+        if a == b {
+            return Ordering::Equal;
+        }
+        let (Some(a), Some(b)) = (self.widgets.get(a), self.widgets.get(b)) else {
+            return Ordering::Equal;
+        };
+        if in_group {
+            compare_in_tree(self.widgets, a, b)
+        } else {
+            strata_list_place(a).cmp(&strata_list_place(b))
+        }
     }
 
     fn sorted(&mut self, ids: Vec<u64>) -> Vec<(DrawKey, u64)> {
@@ -225,7 +299,7 @@ impl<'a> DrawKeys<'a> {
             .filter(|&id| widgets.get(id).is_some_and(|item| order.lists(item)))
             .filter_map(|id| Some((self.key(id)?, id)))
             .collect();
-        keyed.sort_unstable();
+        keyed.sort_unstable_by(|(a, _), (b, _)| self.compare(a, b));
         keyed
     }
 }
@@ -238,7 +312,7 @@ pub(super) fn build_buckets(
 ) -> Vec<Vec<u64>> {
     let mut buckets = vec![Vec::new(); FrameStrata::COUNT];
     for (key, id) in DrawKeys::new(widgets, order).sorted(listed) {
-        buckets[key[0].strata].push(id);
+        buckets[key[0].rank.strata].push(id);
     }
     buckets
 }
@@ -256,9 +330,11 @@ pub(super) fn merge_into_buckets(
     for (strata, bucket) in buckets.iter_mut().enumerate() {
         let mut merged = Vec::new();
         let mut taken = 0;
-        for (key, id) in added.iter().filter(|(key, _)| key[0].strata == strata) {
-            taken += bucket[taken..]
-                .partition_point(|&other| keys.key(other).is_some_and(|other| other < *key));
+        for (key, id) in added.iter().filter(|(key, _)| key[0].rank.strata == strata) {
+            taken += bucket[taken..].partition_point(|&other| {
+                let other = keys.key(other);
+                other.is_some_and(|other| keys.compare(&other, key).is_lt())
+            });
             merged.push((taken, *id));
         }
         splice_at(bucket, merged);
