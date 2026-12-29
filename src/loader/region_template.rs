@@ -1,4 +1,5 @@
-//! Region templates of `CreateTexture`, `CreateMaskTexture`, `CreateLine` and `CreateFontString`.
+//! Region templates of `CreateTexture`, `CreateMaskTexture`, `CreateLine`, `CreateVectorGraphics`
+//! and `CreateFontString`.
 //! The body of the XML load runs inside the call (clean-room answer 477, Q3).
 
 use super::stack_taint::with_loader_source;
@@ -6,6 +7,7 @@ use super::xml_fontstring::{fontstring_body_code, resolve_fontstring_text};
 use super::xml_layer_batch::{warn_font_string_templates, warn_missing_texture_template};
 use super::xml_lua_args::XmlLuaArgs;
 use super::xml_texture::texture_body_code;
+use super::xml_vector_graphics::region_content;
 use crate::lua_api::LoaderEnv;
 use crate::lua_api::globals::create_frame::{
     declaration_source, expand_parent_name, has_named_font_global,
@@ -16,19 +18,39 @@ use crate::xml::TextureXml;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, runtime_error};
 
-/// Load the texture template `name` into a new Texture, MaskTexture or Line.
+#[derive(Clone, Copy, PartialEq)]
+enum RegionKind {
+    Texture,
+    Mask,
+    Line,
+    /// Its factory refuses an unknown template name before the load.
+    VectorGraphics,
+}
+
+fn region_kind(state: &LuaState, region_id: u64) -> LuaResult<RegionKind> {
+    let sim = borrow_state(state)?;
+    let Some(region) = sim.widgets.get(region_id) else {
+        return Ok(RegionKind::Texture);
+    };
+    Ok(if region.is_mask {
+        RegionKind::Mask
+    } else if region.widget_type == WidgetType::Line {
+        RegionKind::Line
+    } else if region.object_type_name.as_deref() == Some("VectorGraphics") {
+        RegionKind::VectorGraphics
+    } else {
+        RegionKind::Texture
+    })
+}
+
+/// Load the texture template `name` into a new Texture, MaskTexture, Line or VectorGraphics.
 pub(crate) fn apply_texture_template(
     state: &mut LuaState,
     parent_id: u64,
     region_id: u64,
     name: &str,
 ) -> LuaResult<()> {
-    let (is_mask, is_line) = borrow_state(state)?
-        .widgets
-        .get(region_id)
-        .map_or((false, false), |region| {
-            (region.is_mask, region.widget_type == WidgetType::Line)
-        });
+    let kind = region_kind(state, region_id)?;
     let element = TextureXml {
         inherits: Some(name.to_string()),
         ..Default::default()
@@ -40,10 +62,15 @@ pub(crate) fn apply_texture_template(
         variable: "tex",
     };
     run_region_body(state, region, source.as_deref(), |env, parent, args| {
-        if !is_mask && !is_line {
+        if kind == RegionKind::Texture {
             warn_missing_texture_template(env, &element);
         }
-        let texture = crate::xml::resolve_texture_inheritance(&element);
+        let texture = if kind == RegionKind::VectorGraphics {
+            region_content(&element)
+        } else {
+            crate::xml::resolve_texture_inheritance(&element)
+        };
+        let (is_mask, is_line) = (kind == RegionKind::Mask, kind == RegionKind::Line);
         texture_body_code(&texture, parent, is_mask, is_line, args)
     })
 }

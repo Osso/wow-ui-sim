@@ -14,7 +14,7 @@ use super::xml_file::{register_virtual_font_string, register_virtual_texture};
 use super::xml_fontstring::{build_fontstring_lua, resolve_fontstring, resolve_fontstring_text};
 use super::xml_lua_args::XmlLuaArgs;
 use super::xml_texture::build_texture_lua;
-use super::xml_vector_graphics::{build_vector_graphics_lua, parent_link};
+use super::xml_vector_graphics::{build_vector_graphics_lua, vector_graphics_content};
 
 pub(super) struct LayerLoadContext<'a, 'env> {
     env: &'a LoaderEnv<'env>,
@@ -195,15 +195,16 @@ fn append_vector_graphics(
     batch: &mut LayerBatch,
 ) {
     let inherits = resolve_vector_template(context.env, graphics);
+    let content = vector_graphics_content(graphics, inherits);
     let code = build_vector_graphics_lua(
         graphics,
         context,
         level,
         sub_level,
-        inherits,
+        &content,
         &mut batch.args,
     );
-    batch.add(&code, "vg", vec![parent_link(graphics)]);
+    batch.add(&code, "tex", content.parent_links);
 }
 
 fn resolve_vector_template<'a>(

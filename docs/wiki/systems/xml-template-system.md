@@ -63,7 +63,7 @@ XML region enums are resolved before updating widget state. The lower-case attri
 
 **VERIFIED (27h, Retail 70688 / Forever 70707):** `<VectorGraphics>` in `<Layer>` is a layered region and writes the [XML warning cursor](addon-loading.md#animationgroup-warning-location) whether it has a name or not. The pinned Blizzard `Blizzard_SharedXML/UI.xsd` also admits the tag; the Wowless XML schema export does not.
 
-Direct XML and instantiated frame templates use `CreateVectorGraphics` for placement and existing template effects. The [layered VectorGraphics contract](../../specs/layered-vectorgraphics.md) specifies its XML properties and warning behavior separately from the direct Lua factory. Forever's pinned `SimpleFrameAPIDocumentation.lua:149–163` declares that factory.
+Direct XML and instantiated frame templates create the region with the function of `CreateVectorGraphics` and then run the shared texture body with the parts that every region has. The [layered VectorGraphics contract](../../specs/layered-vectorgraphics.md) specifies its XML properties and warning behavior separately from the direct Lua factory. Forever's pinned `SimpleFrameAPIDocumentation.lua:149–163` declares that factory.
 
 **VERIFIED (clean-room item 46):** The layered loaders behave as follows in Retail 12.1.5.70688 and Forever 1.60.1.70707. These addresses do not trace the pinned Retail 70783 executable.
 

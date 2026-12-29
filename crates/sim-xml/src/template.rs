@@ -986,13 +986,6 @@ pub fn collect_texture_mixins(texture: &TextureXml) -> Vec<String> {
     mixins
 }
 
-/// Collect all key-value pairs for a texture by resolving its `inherits` chain.
-pub fn collect_texture_key_values(texture: &TextureXml) -> Vec<KeyValueXml> {
-    resolve_texture_inheritance(texture)
-        .key_values
-        .map_or_else(Vec::new, |key_values| key_values.values)
-}
-
 // ---------------------------------------------------------------------------
 // AnimationGroup template registry (virtual animation groups with mixin)
 // ---------------------------------------------------------------------------

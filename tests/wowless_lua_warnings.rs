@@ -167,6 +167,65 @@ fn vector_graphics_xml_creates_layered_regions() {
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const VECTOR_TEMPLATE_XML: &str = r#"<Ui>
+  <Script>
+    VectorLog = {}
+    VectorTemplateMixin = { Answer = function() return "mixed" end }
+  </Script>
+  <Texture name="VectorChainBase" virtual="true" parentKey="Base" parentArray="Marks"
+      mixin="VectorTemplateMixin" scale="0.5" alpha="0.25" hidden="true">
+    <Size x="30" y="20"/>
+    <Anchors><Anchor point="LEFT" x="4"/></Anchors>
+    <KeyValues><KeyValue key="fromBase" value="kept"/></KeyValues>
+    <Animations><AnimationGroup parentKey="Pulse"><Alpha fromAlpha="0" toAlpha="1" duration="1"/></AnimationGroup></Animations>
+    <Scripts>
+      <OnLoad>table.insert(VectorLog, "load")</OnLoad>
+      <OnShow>table.insert(VectorLog, "show")</OnShow>
+    </Scripts>
+  </Texture>
+  <Texture name="VectorChainMiddle" virtual="true" inherits="VectorChainBase" parentKey="Middle"
+      parentArray="Marks"/>
+  <Frame name="VectorChainOwner" parent="UIParent">
+    <Layers><Layer level="ARTWORK">
+      <VectorGraphics parentKey="Own" parentArray="Marks" inherits="VectorChainMiddle"/>
+    </Layer></Layers>
+  </Frame>
+</Ui>"#;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn vector_graphics_gets_the_region_content_of_every_template_level() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    let fixture = write_fixture(
+        "VectorTemplateProbe",
+        "## Title: VectorTemplateProbe\nprobe.xml\n",
+        &[("probe.xml", VECTOR_TEMPLATE_XML)],
+    );
+    load_fixture(&env, &fixture);
+    env.exec(
+        r#"
+        local function check(owner, region, marks)
+            assert(owner.Base == region and owner.Middle == region, 'parentKey of each level')
+            assert(#owner.Marks == marks, 'parentArray of each level: ' .. #owner.Marks)
+            assert(region:GetObjectType() == 'VectorGraphics')
+            assert(region.Answer() == 'mixed' and region.fromBase == 'kept')
+            assert(region:GetScale() == 0.5 and region:GetWidth() == 30 and region:GetHeight() == 20)
+            local point, target, _, x = region:GetPoint(1)
+            assert(region:GetNumPoints() == 1 and point == 'LEFT' and target == owner and x == 4)
+            assert(region.Pulse:GetObjectType() == 'AnimationGroup')
+            assert(region:GetAlpha() == 1 and region:IsShown(), 'alpha and hidden do not apply')
+            assert(table.concat(VectorLog, ' ') == 'load show', table.concat(VectorLog, ' '))
+        end
+        check(VectorChainOwner, VectorChainOwner.Own, 3)
+        VectorLog = {}
+        local host = CreateFrame('Frame', nil, UIParent)
+        check(host, host:CreateVectorGraphics(nil, 'ARTWORK', 'VectorChainMiddle'), 2)
+        "#,
+    )
+    .expect("check VectorGraphics template content");
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 const VECTOR_REGION_PROPERTIES: &str = r#"<Ui>
   <Frame name="VectorPropertyOwner" parent="UIParent">
     <Layers>

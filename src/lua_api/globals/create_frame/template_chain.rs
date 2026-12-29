@@ -948,10 +948,7 @@ pub(crate) fn is_actor_script_handler(handler: &str) -> bool {
 }
 
 /// The key and the value of an entry as Lua values, or `None` if the client skips the entry.
-pub(crate) fn key_value_to_val(
-    state: &mut LuaState,
-    entry: &crate::xml::KeyValueXml,
-) -> Option<(Val, Val)> {
+fn key_value_to_val(state: &mut LuaState, entry: &crate::xml::KeyValueXml) -> Option<(Val, Val)> {
     let (key, value) = crate::xml::values::key_value(entry)?;
     Some((xml_value_to_val(state, key), xml_value_to_val(state, value)))
 }
