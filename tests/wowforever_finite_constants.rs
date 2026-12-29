@@ -391,16 +391,16 @@ fn forever_finite_constants_publish_legacy_and_level_values() {
         r#"
         local legacy = Constants.LegacyConsts
         assert(legacy, "missing LegacyConsts")
-        assert(legacy.LEGACY_REWARD_TRACK_FACTION_ID == 2802)
-        assert(legacy.LEGACY_POINTS_TRAIT_CURRENCY_ID == 4225)
-        assert(legacy.LEGACY_TREE_PROFESSIONS_ID == 1187)
-        assert(legacy.LEGACY_TREE_ADVENTURE_ID == 1188)
-        assert(legacy.LEGACY_TREE_PROGRESSION_ID == 1189)
-        assert(legacy.LEGACY_TREE_ADVENTURE_TALENTED_NODE_ID == 110298)
+        assert(legacy.LEGACY_REWARD_TRACK_FACTION_ID == 2802, "LEGACY_REWARD_TRACK_FACTION_ID")
+        assert(legacy.LEGACY_POINTS_TRAIT_CURRENCY_ID == 4225, "LEGACY_POINTS_TRAIT_CURRENCY_ID")
+        assert(legacy.LEGACY_TREE_PROFESSIONS_ID == 1187, "LEGACY_TREE_PROFESSIONS_ID")
+        assert(legacy.LEGACY_TREE_ADVENTURE_ID == 1188, "LEGACY_TREE_ADVENTURE_ID")
+        assert(legacy.LEGACY_TREE_PROGRESSION_ID == 1189, "LEGACY_TREE_PROGRESSION_ID")
+        assert(legacy.LEGACY_TREE_ADVENTURE_TALENTED_NODE_ID == 110298, "LEGACY_TREE_ADVENTURE_TALENTED_NODE_ID")
         local level = Constants.LevelConstsExposed
-        assert(level.MIN_RES_SICKNESS_LEVEL == 10)
-        assert(level.MIN_ACHIEVEMENT_LEVEL == 10)
-        assert(level.MIN_TALENT_LEVEL == 10)
+        assert(level.MIN_RES_SICKNESS_LEVEL == 11, "MIN_RES_SICKNESS_LEVEL")
+        assert(level.MIN_ACHIEVEMENT_LEVEL == 10, "MIN_ACHIEVEMENT_LEVEL")
+        assert(level.MIN_TALENT_LEVEL == 10, "MIN_TALENT_LEVEL")
     "#,
     )
     .unwrap();
