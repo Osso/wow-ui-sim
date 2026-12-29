@@ -2,6 +2,9 @@
 //! them, so they do nothing. Without them the XML loader warns about an unknown function, which the
 //! client does not do. Remove a row when its system is modeled.
 
+use rilua::vm::state::LuaState;
+use rilua::{LuaApiMut, LuaResult};
+
 /// The function and the system that is missing.
 const REQUESTS: &[(&str, &str)] = &[
     ("OfferPetition", "a petition shown to another player"),
@@ -24,7 +27,24 @@ const REQUESTS: &[(&str, &str)] = &[
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     for (name, _missing_system) in REQUESTS {
-        lua.exec(&format!("function {name}() end"))?;
+        let request = if name.starts_with("VehicleAim") {
+            aim_vehicle
+        } else {
+            request_nothing
+        };
+        LuaApiMut::register_function(lua, name, request)?;
     }
     Ok(())
+}
+
+fn request_nothing(_state: &mut LuaState) -> LuaResult<u32> {
+    Ok(0)
+}
+
+/// Mists refuses an addon, Era and Anniversary do not (wowless lists). Wrath is UNKNOWN.
+fn aim_vehicle(state: &mut LuaState) -> LuaResult<u32> {
+    if cfg!(feature = "client-mists") {
+        crate::lua_api::globals::real::protected_globals::refuse_tainted_caller(state)?;
+    }
+    Ok(0)
 }

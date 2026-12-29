@@ -26,6 +26,10 @@ fn the_client_functions_that_stock_xml_names_exist() {
     for name in NAMED.iter().chain(own) {
         env.exec(&format!("assert(type({name}) == 'function', '{name}')"))
             .unwrap();
+        env.exec(&format!(
+            "assert(not pcall(coroutine.create, {name}), '{name} is native')"
+        ))
+        .unwrap();
     }
     if cfg!(modern_retail_api) {
         env.exec("assert(ConvertToRaid == nil, 'only C_PartyInfo has it')")
