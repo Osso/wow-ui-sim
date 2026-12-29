@@ -129,6 +129,7 @@ fn path_xml_declared_points_reach_public_queries_and_none_playback() {
                         <ControlPoint name="PathStageXmlSecond" offsetX="-20" offsetY="10"/>
                     </ControlPoints>
                 </Path>
+            </AnimationGroup><AnimationGroup parentKey="Other">
                 <Path parentKey="Inherited" inherits="PathStageXmlTemplate"><ControlPoints>
                     <ControlPoint offsetX="3"/>
                 </ControlPoints></Path>
@@ -150,11 +151,11 @@ fn path_xml_declared_points_reach_public_queries_and_none_playback() {
         assert(route:GetMaxControlPointOrder() == 1)
         point_offset(first, 12, -6)
         point_offset(second, -20, 10)
-        for index, point in ipairs({PathStageXmlOwner.Motion.Inherited:GetControlPoints()}) do
+        for index, point in ipairs({PathStageXmlOwner.Other.Inherited:GetControlPoints()}) do
             assert(point:GetOrder() == index - 1)
             point_offset(point, index, 0)
         end
-        assert(PathStageXmlOwner.Motion.Inherited:GetMaxControlPointOrder() == 2)
+        assert(PathStageXmlOwner.Other.Inherited:GetMaxControlPointOrder() == 2)
         "#,
     )
     .unwrap();
@@ -328,7 +329,7 @@ fn path_actual_cached_smooth_xml_configures_points_and_restores_playback() {
         local first, second = route:GetControlPoints()
         point_offset(first, -15, 30)
         point_offset(second, -75, 60)
-        assert(first:GetOrder() == 1 and second:GetOrder() == 2)
+        assert(first:GetOrder() == 0 and second:GetOrder() == 1)
         "#,
     )
     .expect("actual SMOOTH XML must not abort configuration before its points");
