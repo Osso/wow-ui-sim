@@ -560,7 +560,6 @@ fn append_texture_hover_highlight(
             batch,
             layout_rect_to_screen_rect(rect),
             highlight,
-            None,
             super::quad_builders::texture_render_alpha(highlight, registry, highlight.alpha),
         );
         let bounds = layout_rect_to_screen_rect(rect);
