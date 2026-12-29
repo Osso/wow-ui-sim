@@ -1,8 +1,6 @@
 [
   "wt-global-api-C_BattleNet.BNCheckBattleTagInviteToRecentAlly-29",
   "wt-global-api-C_CatalogShop.GetAvailableTransmogRaceInfos-32",
-  "wt-global-api-C_ClassTalents.ViewLoadout-137",
-  "wt-global-api-C_Texture.SetURLTexture-98",
   "wt-global-api-C_Traits.PurchaseAllRanks-102",
   "wt-global-api-C_Traits.TryPurchaseAllRanks-103",
   "wt-widgets-ModelSceneActor:DetachFromMount-159",
