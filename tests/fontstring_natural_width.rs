@@ -278,3 +278,51 @@ fn text_as_wide_as_its_wrapped_width_keeps_its_lines() {
         assert_eq!(before, after, "scale {scale}, shadow {shadow}");
     }
 }
+
+// 10 `A` in the width of `AA...`: only `SetWidth` with a height or a line limit gives the
+// width of the cut copy, a size from anchors does not (answer 471).
+#[test]
+fn text_cut_by_its_own_size_has_the_width_of_the_cut_copy() {
+    let env = env();
+    for (setup, is_cut) in [
+        ("fs:SetWordWrap(false) fs:SetWidth(cut)", false),
+        (
+            "fs:SetWordWrap(false) fs:SetWidth(cut) fs:SetHeight(10)",
+            true,
+        ),
+        (
+            "fs:SetWordWrap(false) fs:SetWidth(cut) fs:SetMaxLines(1)",
+            true,
+        ),
+        ("fs:SetWidth(cut) fs:SetMaxLines(1)", true),
+        ("fs:SetWidth(cut) fs:SetHeight(10)", true),
+        ("fs:SetWidth(cut)", false),
+        ("fs:SetWidth(full) fs:SetMaxLines(1)", false),
+        (
+            "fs:SetMaxLines(1) fs:SetPoint('RIGHT', UIParent, 'LEFT', cut, 0)",
+            false,
+        ),
+    ] {
+        let (cut, full, width): (f64, f64, f64) = env
+            .eval(&format!(
+                r#"
+                local function text_of(value)
+                    local fs = UIParent:CreateFontString()
+                    fs:SetFont("Fonts\\Kern.ttf", 10, "")
+                    fs:SetPoint("LEFT")
+                    fs:SetText(value)
+                    return fs
+                end
+                local cut = text_of("AA..."):GetStringWidth()
+                local fs = text_of("AAAAAAAAAA")
+                local full = fs:GetStringWidth()
+                {setup}
+                return cut, full, fs:GetStringWidth()
+                "#
+            ))
+            .unwrap();
+        assert_eq!(full, 80.0);
+        assert!(cut < full, "{cut}");
+        assert_eq!(width, if is_cut { cut } else { full }, "{setup}");
+    }
+}

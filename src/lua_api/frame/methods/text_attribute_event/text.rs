@@ -962,8 +962,8 @@ pub(super) fn measure_text_width(state: &LuaState, id: u64) -> f64 {
 
 /// The widest line of the text wrapped at `width`, each line measured alone with
 /// the spaces at its end (answers 444 and 471): it can be wider than `width`. Text
-/// on one line has exactly the width of `GetStringWidth`: stock code compares the
-/// two to find wrapped text.
+/// on one line has exactly the width of its full text: stock code compares it with
+/// `GetStringWidth` to find wrapped text.
 fn measure_wrapped_width(state: &LuaState, id: u64, width: f64) -> f64 {
     let Some(fonts) = state_fonts(state) else {
         return measure_text_width(state, id).min(width);
@@ -1229,9 +1229,12 @@ fn display_dependent_text(state: &LuaState, change: MeasurementInputChange) -> V
 }
 
 /// Return FontString-local width; R88d verifies native cached width is divided by FontString scale.
+/// Text that `SetWidth` and a line limit cut has the width of its "..." copy.
 pub(super) fn get_string_width(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    state.push(Val::Num(measure_text_width(state, id)));
+    let cut = truncation::cut_text_width(state, id);
+    let width = cut.unwrap_or_else(|| measure_text_width(state, id));
+    state.push(Val::Num(width));
     Ok(1)
 }
 

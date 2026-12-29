@@ -1,7 +1,7 @@
 use super::simple_html::{get_simple_html_font, is_simple_html_frame, set_simple_html_font};
 use super::{
-    MeasurementInputChange, frame_text_value, get_string_width, measure_text_width,
-    measure_wrapped_width, refresh_after_measurement_input_change, set_text,
+    MeasurementInputChange, frame_text_value, measure_text_width, measure_wrapped_width,
+    refresh_after_measurement_input_change, set_text,
 };
 use crate::lua_api::frame::methods::button_anchor_hierarchy::{
     apply_font_source_to_frame, font_object_of_font_string, is_edit_box, is_font_string,
@@ -646,8 +646,11 @@ pub(crate) fn set_font_objects_to_try(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// The width of the full text, never of a "..." copy (answer 471).
 pub(crate) fn get_unbounded_string_width(state: &mut LuaState) -> LuaResult<u32> {
-    get_string_width(state)
+    let id = frame_id_from_stack(state, 1)?;
+    state.push(Val::Num(measure_text_width(state, id)));
+    Ok(1)
 }
 
 pub(crate) fn get_wrapped_width(state: &mut LuaState) -> LuaResult<u32> {

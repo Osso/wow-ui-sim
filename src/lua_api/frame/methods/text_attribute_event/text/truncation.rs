@@ -5,13 +5,15 @@ use super::metrics::approximate_text_width;
 use super::style::read_wrap_attribute;
 use super::{
     FrameText, constrained_text_width, frame_inline_icon_markup, frame_text_measurement,
-    frame_text_scale_value, state_fonts, text_measurement_frame, wrapped_line_count,
+    frame_text_scale_value, state_fonts, text_measurement_frame, wrap_before_text_scale,
+    wrapped_line_count,
 };
 use crate::lua_api::methods::{borrow_state, frame_id_from_stack};
 use crate::lua_api::state::SimState;
 use crate::render::indented_wrap::line_room;
 use crate::render::single_line::{
-    bounding_height, leaves_limits, permitted_lines, widest_line_width,
+    Line, bounding_height, drawn_line, leaves_limits, non_space_wraps, permitted_lines,
+    widest_line_width,
 };
 use crate::widget::{Frame, WidgetType};
 use rilua::vm::state::LuaState;
@@ -83,6 +85,43 @@ pub(super) fn string_height_lines(state: &LuaState, id: u64) -> u32 {
     }
     let height = (!frame.height_is_text_auto).then_some(frame.height);
     permitted_lines(frame, height, sim.px_per_unit())
+}
+
+/// The width of the "..." copy of a FontString on its explicit lines. None when its
+/// explicit size does not cut the text (answer 471).
+pub(super) fn cut_text_width(state: &LuaState, id: u64) -> Option<f64> {
+    let sim = borrow_state(state).ok()?;
+    let frame = text_measurement_frame(&sim, sim.widgets.get(id)?);
+    let lines = explicit_line_limit(frame, sim.px_per_unit())?;
+    let wrap = wrap_before_text_scale(state, frame.id, Some(frame.width));
+    let source = frame_text_measurement(state, id);
+    let line = Line {
+        text: frame.text.as_deref()?,
+        face: source.face(),
+        width: wrap.width,
+        lines,
+        word_wrap: frame.word_wrap,
+        non_space_wrap: non_space_wraps(frame),
+        indent: wrap.indent,
+    };
+    let fonts = state_fonts(state)?;
+    let mut fonts = fonts.borrow_mut();
+    let drawn = drawn_line(&mut fonts, &line);
+    drawn.cut?;
+    let width = fonts.measure_markup_width(&drawn.text, &line.face);
+    Some(f64::from(width) * frame_text_scale_value(state, id))
+}
+
+/// The lines that the explicit size of a FontString permits. None without an explicit
+/// width, or with neither an explicit height nor `maxLines`: a size from anchors
+/// does not count.
+fn explicit_line_limit(frame: &Frame, ppu: f32) -> Option<u32> {
+    let sized = frame.widget_type == WidgetType::FontString
+        && !frame.width_is_text_auto
+        && frame.width > 0.0;
+    let height = (!frame.height_is_text_auto && frame.height > 0.0).then_some(frame.height);
+    let limited = frame.max_lines > 0 || height.is_some();
+    (sized && limited).then(|| permitted_lines(frame, height, ppu))
 }
 
 fn text_is_cut(state: &LuaState, id: u64, limits: &LayoutLimits, non_space_wrap: bool) -> bool {
