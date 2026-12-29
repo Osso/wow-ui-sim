@@ -13,6 +13,26 @@ fn player(level: i32) -> SimState {
     sim
 }
 
+#[cfg(feature = "retail-12-1-5")]
+#[test]
+fn primary_stat_names_follow_the_specialization_then_the_class() {
+    let mut sim = player(80);
+    for (class, spec, name) in [
+        (2, 1, "Intellect"),
+        (2, 2, "Strength"),
+        (2, 0, "Strength"),
+        (11, 2, "Agility"),
+    ] {
+        sim.player.class_index = class;
+        sim.player.active_spec_index = spec;
+        let text = resolve_spell_description(&sim, 385416);
+        assert!(text.contains(&format!("increased {name} for")), "{text}");
+        let reader = Reader::new(&sim);
+        assert_eq!(resolve_text(&reader, 0, "$123pri2"), format!("{name}2"));
+        assert!(expression_variable(&reader, 0, "pri").is_none());
+    }
+}
+
 #[test]
 fn both_names_of_an_attribute_have_the_same_value_without_buffs() {
     let sim = player(10);
