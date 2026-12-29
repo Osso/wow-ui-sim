@@ -10,10 +10,9 @@
 //!   `action_bars[slot]` to a spell id first.
 //! - `GetInventoryItemCooldown(unit, slot)`→ `(start, duration, enable)`
 //!   of the item in the equipment slot.
-//! - `GetSpellBonusDamage(school)`         → integer SP derived from
-//!   `PlayerState.stats.intellect`. School arg is informational — the
-//!   sim has one bucket.
-//! - `GetSpellBonusHealing()`              → same helper, same shape.
+//! - `GetSpellBonusDamage(school)`         → `player_power::spell_power`: 0 for the physical
+//!   school, else the intellect of the player.
+//! - `GetSpellBonusHealing()`              → `player_power::healing_power`.
 //! - `GetSpellLevelLearned(spellID)`       → 1 for known spells, else 0.
 
 use crate::c_api::action_macros::{MacroTarget, action_target};
@@ -25,6 +24,7 @@ use crate::lua_api::methods::borrow_state;
 #[cfg(not(any(feature = "retail-12-0-0", feature = "client-wrath")))]
 use crate::lua_bridge::FromStack;
 use crate::lua_bridge::stack_val;
+use crate::player_power::{healing_power, spell_power};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
@@ -117,36 +117,28 @@ fn get_inventory_item_cooldown(state: &mut LuaState) -> LuaResult<u32> {
     Ok(3)
 }
 
-/// Spell-power proxy: intellect is the sim's only spell-scaling stat, so
-/// treat it as the "spell bonus" value for both damage and healing.
-fn spell_power(state: &mut LuaState) -> f64 {
-    borrow_state(state)
-        .map(|sim| sim.player.stats.intellect)
-        .unwrap_or(0.0)
-}
-
-/// `GetSpellBonusDamage(school)` — retail returns the player's
-/// spell-power for a given damage school. The sim models a single SP
-/// bucket, so the school arg is informational.
+/// `GetSpellBonusDamage(school)`: the spell power for the school, see `player_power`. An argument that
+/// is not a number has the value of the magic schools (rule of the simulator).
 fn get_spell_bonus_damage(state: &mut LuaState) -> LuaResult<u32> {
+    let argument = stack_val(state, 1);
+    // AllowedWhenUntainted: the check of the caller is before the state and the output.
     #[cfg(feature = "retail-12-0-5")]
-    {
-        // AllowedWhenUntainted applies even while the proxy ignores school.
-        let _ =
-            rilua::table_security::unwrap_secret(state, stack_val(state, 1)).map_err(|error| {
-                rilua::runtime_error(format!("GetSpellBonusDamage: argument 1: {error}"))
-            })?;
-    }
-    let sp = spell_power(state);
-    push_stat_number(state, sp)?;
+    let argument = rilua::table_security::unwrap_secret(state, argument).map_err(|error| {
+        rilua::runtime_error(format!("GetSpellBonusDamage: argument 1: {error}"))
+    })?;
+    let school = match argument {
+        Val::Num(school) => school as u32,
+        _ => 0,
+    };
+    let power = spell_power(&borrow_state(state)?.player, school);
+    push_stat_number(state, power)?;
     Ok(1)
 }
 
-/// `GetSpellBonusHealing()` — retail returns healing spell power.
-/// Same single-bucket approximation as `GetSpellBonusDamage`.
+/// `GetSpellBonusHealing()`: the healing spell power.
 fn get_spell_bonus_healing(state: &mut LuaState) -> LuaResult<u32> {
-    let sp = spell_power(state);
-    push_stat_number(state, sp)?;
+    let power = healing_power(&borrow_state(state)?.player);
+    push_stat_number(state, power)?;
     Ok(1)
 }
 

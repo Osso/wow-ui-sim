@@ -157,9 +157,28 @@ pub struct CastItem {
 #[derive(Clone)]
 pub struct CastRequest {
     pub spell_id: u32,
-    /// Without one, the cast goes to the current target.
     pub recipient: Option<sim_input::TargetInfo>,
+    pub without_recipient: WithoutRecipient,
     pub item: Option<CastItem>,
+}
+
+/// The one cast that waits for its cooldown and for the end of the running cast.
+#[derive(Clone)]
+pub struct QueuedCast {
+    pub request: CastRequest,
+    /// The ID of the cast, which is already sent. Wrath has none: it sends the cast when it starts.
+    pub sent_id: Option<u32>,
+}
+
+/// What a cast without a recipient does if its spell needs a unit.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum WithoutRecipient {
+    #[default]
+    UsesTarget,
+    /// The caller gave the token `none`: the cast does not go to the current target.
+    IgnoresTarget,
+    /// The caller gave a token that has no unit.
+    Fails,
 }
 
 impl CastRequest {
@@ -167,6 +186,7 @@ impl CastRequest {
         Self {
             spell_id,
             recipient: None,
+            without_recipient: WithoutRecipient::default(),
             item: None,
         }
     }

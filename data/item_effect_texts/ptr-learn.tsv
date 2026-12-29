@@ -32,7 +32,7 @@
 3679	c	Teaches you how to cook a Blood Sausage.
 3680	c	Teaches you how to cook a Murloc Fin Soup.
 3681	c	Teaches you how to cook a Crocolisk Gumbo.
-3682	c	Teaches you how to cook a Curiously Tasty Omelet. Don't ask, you don't want to know.
+3682	c	Teaches you how to cook a Curiously Tasty Omelet.  Don't ask, you don't want to know.
 3683	c	Teaches you how to cook a Gooey Spider Cake.
 3734	c	Teaches you how to cook a Big Bear Steak.
 3735	c	Teaches you how to cook up some Hot Lion Chops.
@@ -285,7 +285,7 @@
 9305	c	Teaches you how to transmute Mithril into Truesilver.
 9367	c	Teaches you how to make Golden Scale Gauntlets.
 10300	c	Teaches you how to sew a Red Mageweave Vest.
-10301	c	Teaches you how to sew a White Bandit Mask.
+10301	c	Teaches you how to sew a  White Bandit Mask.
 10302	c	Teaches you how to sew Red Mageweave Pants.
 10303	c	Teaches you how to sew Stormcloth Pants.
 10304	c	Teaches you how to sew Stormcloth Gloves.
@@ -303,7 +303,7 @@
 10322	c	Teaches you how to sew Stormcloth Shoulders.
 10323	c	Teaches you how to sew Tuxedo Pants.
 10324	c	Teaches you how to sew Stormcloth Boots.
-10325	c	Teaches you how to sew a White Wedding Dress.
+10325	c	Teaches you how to sew a  White Wedding Dress.
 10326	c	Teaches you how to sew a Tuxedo Jacket.
 10360		Teaches you how to summon this companion.
 10361		Teaches you how to summon this companion.
@@ -323,7 +323,7 @@
 10608	c	Teaches you how to make a Sniper Scope.
 10609	c	Teaches you how to make a Mithril Mechanical Dragonling.
 10644	c	Teaches you how to make Goblin Rocket Fuel.
-10713	c	Teaches you how to make an Inlaid Mithril Cylinder. This item is used by Gnomish Engineers.
+10713	c	Teaches you how to make an Inlaid Mithril Cylinder.  This item is used by Gnomish Engineers.
 10728	c	Teaches you how to sew a Black Swashbuckler's Shirt.
 10822		Teaches you how to summon this companion.
 10858	c	Teaches you how to make a Solid Iron Maul.
@@ -852,16 +852,16 @@
 21099	c	Teaches you how to cook Smoked Sagefish.
 21168		Teaches you how to summon this companion.
 21176		Teaches you how to summon this mount.
-21218		Teaches you how to summon this mount. This mount may only be summoned in the Temple of Ahn'Qiraj.
+21218		Teaches you how to summon this mount.  This mount may only be summoned in the Temple of Ahn'Qiraj.
 21219	c	Teaches you how to cook Sagefish Delight.
 21277		Teaches you how to summon this companion.
 21301		Teaches you how to summon this companion.
 21305		Teaches you how to summon this companion.
 21308		Teaches you how to summon this companion.
 21309		Teaches you how to summon this companion.
-21321		Teaches you how to summon this mount. This mount may only be summoned in the Temple of Ahn'Qiraj.
-21323		Teaches you how to summon this mount. This mount may only be summoned in the Temple of Ahn'Qiraj.
-21324		Teaches you how to summon this mount. This mount may only be summoned in the Temple of Ahn'Qiraj.
+21321		Teaches you how to summon this mount.  This mount may only be summoned in the Temple of Ahn'Qiraj.
+21323		Teaches you how to summon this mount.  This mount may only be summoned in the Temple of Ahn'Qiraj.
+21324		Teaches you how to summon this mount.  This mount may only be summoned in the Temple of Ahn'Qiraj.
 21358	c	Teaches you how to sew a Soul Pouch.
 21369	c	Teaches you how to sew a Felcloth Bag.
 21371	c	Teaches you how to sew a Core Felcloth Bag.
@@ -1056,7 +1056,7 @@
 23153	c	Teaches you how to cut a Sparkling Azure Moonstone.
 23154	c	Teaches you how to cut a Stormy Azure Moonstone.
 23155	c	Teaches you how to cut a Sparkling Azure Moonstone.
-23193		Teaches you how to summon a Naxxramas Deathcharger. This is a very fast mount.
+23193		Teaches you how to summon a Naxxramas Deathcharger.  This is a very fast mount.
 23574	c	Teaches you how to Transmute Primal Air, Water, Earth, Fire and Mana into Primal Might.
 23590	c	Teaches you how to make an Adamantite Maul.
 23591	c	Teaches you how to make an Adamantite Cleaver.
@@ -1216,21 +1216,21 @@
 24314	c	Teaches you how to sew a Bag of Jewels.
 24315	c	Teaches you how to sew a Heavy Netherweave Net.
 24316	c	Teaches you how to sew Spellcloth.
-25470		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
-25471		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
-25472		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
-25473		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
-25474		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
-25475		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
-25476		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
-25477		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
+25470		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
+25471		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
+25472		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
+25473		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
+25474		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
+25475		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
+25476		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
+25477		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
 25526	c	Teaches you how to make a Greater Rune of Warding.
-25527		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
-25528		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
-25529		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
-25531		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
-25532		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
-25533		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
+25527		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
+25528		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
+25529		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
+25531		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
+25532		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
+25533		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
 25535		Teaches you how to summon this companion.
 25720	c	Teaches you how to make Heavy Knothide Leather.
 25721	c	Teaches you how to make a Vindicator's Armor Kit.
@@ -1378,7 +1378,7 @@
 29957		Teaches you how to summon this companion.
 29958		Teaches you how to summon this companion.
 29960		Teaches you how to summon this companion.
-30156	c	Teaches you how to deep fry a Clam Bar! Is there anything quite this tasty?
+30156	c	Teaches you how to deep fry a Clam Bar!  Is there anything quite this tasty?
 30280	c	Teaches you how to sew a Belt of Blasting.
 30281	c	Teaches you how to sew a Belt of the Long Road.
 30282	c	Teaches you how to sew Boots of Blasting.
@@ -1400,7 +1400,7 @@
 30444	c	Teaches you how to make a Reinforced Mining Bag.
 30480		Teaches you how to summon Attumen the Huntsman's steed.
 30483	c	Teaches you how to sew Shadowcloth.
-30609		Teaches you how to summon this mount. This is a flying mount.
+30609		Teaches you how to summon this mount.  This is a flying mount.
 30826	c	Teaches you how to craft a Ring of Arcane Shielding.
 30833	c	Teaches you how to sew a Cloak of Arcane Evasion.
 30842	c	Teaches you how to sew Flameheart Bracers.
@@ -1482,11 +1482,11 @@
 32310	c	Teaches you how to cut a Radiant Seaspray Emerald.
 32311	c	Teaches you how to cut a Purified Shadowsong Amethyst.
 32312	c	Teaches you how to cut a Jagged Seaspray Emerald.
-32314		Teaches you how to summon this mount. This is a flying mount.
-32316		Teaches you how to summon this mount. This is a flying mount.
-32317		Teaches you how to summon this mount. This is a flying mount.
-32318		Teaches you how to summon this mount. This is a flying mount.
-32319		Teaches you how to summon this mount. This is a flying mount.
+32314		Teaches you how to summon this mount.  This is a flying mount.
+32316		Teaches you how to summon this mount.  This is a flying mount.
+32317		Teaches you how to summon this mount.  This is a flying mount.
+32318		Teaches you how to summon this mount.  This is a flying mount.
+32319		Teaches you how to summon this mount.  This is a flying mount.
 32381	c	Teaches you how to make Fused Wiring.
 32411	c	Teaches you how to cut a Thundering Skyfire Diamond.
 32412	c	Teaches you how to cut a Relentless Earthstorm Diamond.
@@ -1507,7 +1507,7 @@
 32443	c	Teaches you how to make Shadesteel Greaves.
 32444	c	Teaches you how to make a Shadesteel Girdle.
 32447	c	Teaches you how to sew Night's End.
-32458		Teaches you how to summon this mount. This is a flying mount.
+32458		Teaches you how to summon this mount.  This is a flying mount.
 32465		Teaches you how to summon this companion.
 32498		Teaches you how to summon this companion.
 32588		Teaches you how to summon this companion.
@@ -1531,12 +1531,12 @@
 32754	c	Teaches you how to sew Bracers of Nimble Thought.
 32755	c	Teaches you how to sew a Mantle of Nimble Thought.
 32768		Teaches you how to summon this mount.
-32857		Teaches you how to summon this mount. This is a flying mount.
-32858		Teaches you how to summon this mount. This is a flying mount.
-32859		Teaches you how to summon this mount. This is a flying mount.
-32860		Teaches you how to summon this mount. This is a flying mount.
-32861		Teaches you how to summon this mount. This is a flying mount.
-32862		Teaches you how to summon this mount. This is a flying mount.
+32857		Teaches you how to summon this mount.  This is a flying mount.
+32858		Teaches you how to summon this mount.  This is a flying mount.
+32859		Teaches you how to summon this mount.  This is a flying mount.
+32860		Teaches you how to summon this mount.  This is a flying mount.
+32861		Teaches you how to summon this mount.  This is a flying mount.
+32862		Teaches you how to summon this mount.  This is a flying mount.
 33124	c	Teaches you how to craft a Cloak of Darkness.
 33148		Teaches you how to perform the Dodge enchantment on cloaks.
 33149		Teaches you how to perform the Stealth enchantment on cloaks.
@@ -1575,10 +1575,10 @@
 33976		Teaches you how to summon this mount.
 33977		Teaches you how to summon this mount.
 33993		Teaches you how to summon this companion.
-33999		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
-34060		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-34061		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-34092		Teaches you how to summon this mount. This is a flying mount.
+33999		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
+34060		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+34061		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+34092		Teaches you how to summon this mount.  This is a flying mount.
 34109		Teaches you the fine art of fish finding.
 34114	c	Teaches you how to make a Field Repair Bot 110G that sells reagents and repairs items at the normal cost.
 34126	c	Teaches you how to cook Shoveltusk Soup.
@@ -1636,8 +1636,8 @@
 35217	c	Teaches you how to craft Embrace of the Phoenix.
 35218	c	Teaches you how to craft Carapace of Sun and Shadow.
 35219	c	Teaches you how to craft Sun-Drenched Scale Chestguard.
-35225		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-35226		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+35225		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+35226		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 35238	c	Teaches you how to cut a Shifting Shadowsong Amethyst.
 35239	c	Teaches you how to cut a Timeless Shadowsong Amethyst.
 35240	c	Teaches you how to cut a Glinting Shadowsong Amethyst.
@@ -1749,7 +1749,7 @@
 37349		Teaches you how to perform the Shadow Armor enchantment.
 37504	c	Teaches you how to cut a Purified Shadowsong Amethyst.
 37598		Teaches you how to summon this mount.
-37676		Teaches you how to summon this mount. This is a flying mount.
+37676		Teaches you how to summon this mount.  This is a flying mount.
 37719		Teaches you how to summon this mount.
 37827		Teaches you how to summon this mount.
 37828		Teaches you how to summon this mount.
@@ -1773,7 +1773,7 @@
 39899		Teaches you how to summon and dismiss this companion.
 39973		Teaches you how to summon this companion.
 40653		Teaches you how to summon this companion.
-40775		Teaches you how to summon this mount. This is a flying mount.
+40775		Teaches you how to summon this mount.  This is a flying mount.
 41120	c	Teaches you how to make Reinforced Cobalt Legplates
 41122	c	Teaches you how to make a Reinforced Cobalt Chestpiece
 41123	c	Teaches you how to make Reinforced Cobalt Helm
@@ -1961,22 +1961,22 @@
 43320	c	Teaches you how to craft a Ring of Northern Tears
 43485	c	Teaches you how to craft a Savage Titanium Ring
 43497	c	Teaches you how to craft a Savage Titanium Band
-43505	c	Teaches you how to cook a Gigantic Feast.
+43505	c	Teaches you how to cook a Gigantic Feast. 
 43506	c	Teaches you how to cook a Small Feast
 43507	c	Teaches you how to bake a Tasty Cupcake.
 43508	c	Teaches you how to cook Last Week's Mammoth.
 43509	c	Teaches you how to cook Bad Clams.
 43510	c	Teaches you how to cook Haunted Herring.
-43516		Teaches you how to summon this mount. This is a flying mount.
+43516		Teaches you how to summon this mount.  This is a flying mount.
 43597	c	Teaches you how to craft a Titanium Frostguard Ring
 43599		Teaches you how to summon this mount.
 43698		Teaches you how to summon this companion.
 43876		Gives the Tailor an increased chance to find cloth on Northrend humanoids.
-43951		Teaches you how to summon this mount. This is a flying mount.
-43952		Teaches you how to summon this mount. This is a flying mount.
-43953		Teaches you how to summon this mount. This is a flying mount.
-43954		Teaches you how to summon this mount. This is a flying mount.
-43955		Teaches you how to summon this mount. This is a flying mount.
+43951		Teaches you how to summon this mount.  This is a flying mount.
+43952		Teaches you how to summon this mount.  This is a flying mount.
+43953		Teaches you how to summon this mount.  This is a flying mount.
+43954		Teaches you how to summon this mount.  This is a flying mount.
+43955		Teaches you how to summon this mount.  This is a flying mount.
 43956		Teaches you how to summon this mount.
 43958		Teaches you how to summon this mount.
 43959		Teaches you how to summon this three-person mount.
@@ -1984,18 +1984,18 @@
 43962		Teaches you how to summon this mount.
 43963		Teaches you how to summon this mount.
 43964		Teaches you how to summon this mount.
-43986		Teaches you how to summon this mount. This is a flying mount.
+43986		Teaches you how to summon this mount.  This is a flying mount.
 44077		Teaches you how to summon this mount.
 44080		Teaches you how to summon this mount.
 44083		Teaches you how to summon this three-person mount.
 44086		Teaches you how to summon this three-person mount.
-44151		Teaches you how to summon this mount. This is a flying mount.
-44160		Teaches you how to summon this mount. This is a flying mount.
-44164		Teaches you how to summon this mount. This is a flying mount.
-44168		Teaches you how to summon this mount. This is a flying mount.
-44175		Teaches you how to summon this mount. This is a flying mount.
-44177		Teaches you how to summon this mount. This is a flying mount.
-44178		Teaches you how to summon this mount. This is a flying mount.
+44151		Teaches you how to summon this mount.  This is a flying mount.
+44160		Teaches you how to summon this mount.  This is a flying mount.
+44164		Teaches you how to summon this mount.  This is a flying mount.
+44168		Teaches you how to summon this mount.  This is a flying mount.
+44175		Teaches you how to summon this mount.  This is a flying mount.
+44177		Teaches you how to summon this mount.  This is a flying mount.
+44178		Teaches you how to summon this mount.  This is a flying mount.
 44223		Teaches you how to summon this mount.
 44224		Teaches you how to summon this mount.
 44225		Teaches you how to summon this mount.
@@ -2066,8 +2066,8 @@
 44551	c	Teaches you how to make a Trollwoven Girdle.
 44552	c	Teaches you how to make Earthgiving Legguards.
 44553	c	Teaches you how to make Earthgiving Boots.
-44554		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-44558		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+44554		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+44558		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 44564	c	Teaches you how to make a Mighty Arcane Protection Potion.
 44565	c	Teaches you how to make a Mighty Fire Protection Potion.
 44566	c	Teaches you how to make a Mighty Frost Protection Potion.
@@ -2080,9 +2080,9 @@
 44588	c	Teaches you how to make an Icy Scale Belt.
 44589	c	Teaches you how to make Icy Scale Boots.
 44600		Teaches Polymorph: Serpent.
-44689		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
-44690		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
-44707		Teaches you how to summon this mount. This is a flying mount.
+44689		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
+44690		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
+44707		Teaches you how to summon this mount.  This is a flying mount.
 44709		Teaches Polymorph: Black Cat.
 44714		Teaches Arcane Brilliance with a Dalaran flair.
 44721		Teaches you how to summon and dismiss this companion.
@@ -2095,8 +2095,8 @@
 44819		Teaches you how to summon this companion.
 44822		Teaches you how to summon this companion.
 44841		Teaches you how to summon this companion.
-44842		Teaches you how to summon this mount. This is a flying mount.
-44843		Teaches you how to summon this mount. This is a flying mount.
+44842		Teaches you how to summon this mount.  This is a flying mount.
+44843		Teaches you how to summon this mount.  This is a flying mount.
 44858	c	Teaches you how to cook Cranberry Chutney.
 44859	c	Teaches you how to cook Candied Sweet Potato.
 44860	c	Teaches you how to cook Spice Bread Stuffing.
@@ -2156,19 +2156,19 @@
 45596		Teaches you how to summon this mount.
 45597		Teaches you how to summon this mount.
 45606		Teaches you how to summon this companion.
-45693		Teaches you how to summon this mount. This is a flying mount.
-45725		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
+45693		Teaches you how to summon this mount.  This is a flying mount.
+45725		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
 45774	c	Teaches you how to sew an Emerald Bag.
-45801		Teaches you how to summon this mount. This is a flying mount.
-45802		Teaches you how to summon this mount. This is a flying mount.
+45801		Teaches you how to summon this mount.  This is a flying mount.
+45802		Teaches you how to summon this mount.  This is a flying mount.
 46027		Teaches you how to perform the Blade Ward enchantment.
 46099		Teaches you how to summon this mount.
 46100		Teaches you how to summon this mount.
 46101		Teaches you how to summon this mount.
 46102		Teaches you how to summon this mount.
 46108	c	Teaches you how to inscribe Rituals of the New Moon.
-46109		Teaches you how to summon a Sea Turtle mount. This mount can't move very quickly on land, but she's a great swimmer.
-46171		Teaches you how to summon this mount. This is a flying mount.
+46109		Teaches you how to summon a Sea Turtle mount.  This mount can't move very quickly on land, but she's a great swimmer.
+46171		Teaches you how to summon this mount.  This is a flying mount.
 46308		Teaches you how to summon this mount.
 46325		Teaches you how to summon and dismiss this companion.
 46348		Teaches you how to perform the Blood Draining enchantment.
@@ -2176,7 +2176,7 @@
 46544		Teaches you how to summon this companion.
 46545		Teaches you how to summon this companion.
 46707		Teaches you how to summon this companion.
-46708		Teaches you how to summon this mount. This is a flying mount.
+46708		Teaches you how to summon this mount.  This is a flying mount.
 46710	c	Teaches you how to cook Bread of the Dead.
 46743		Teaches you how to summon this mount.
 46744		Teaches you how to summon this mount.
@@ -2206,8 +2206,8 @@
 46805	c	Teaches you how to cook Cranberry Chutney.
 46806	c	Teaches you how to cook Candied Sweet Potato.
 46807	c	Teaches you how to cook Slow-Roasted Turkey.
-46813		Teaches you how to summon this mount. This is a flying mount.
-46814		Teaches you how to summon this mount. This is a flying mount.
+46813		Teaches you how to summon this mount.  This is a flying mount.
+46814		Teaches you how to summon this mount.  This is a flying mount.
 46815		Teaches you how to summon this mount.
 46816		Teaches you how to summon this mount.
 46820		Teaches you how to summon this companion.
@@ -2327,7 +2327,7 @@
 47655	c	Teaches you how to sew Merlin's Robe.
 47656	c	Teaches you how to sew Royal Moonshroud Bracers.
 47657	c	Teaches you how to sew a Royal Moonshroud Robe.
-47840		Teaches you how to summon this mount. This is a flying mount.
+47840		Teaches you how to summon this mount.  This is a flying mount.
 48112		Teaches you how to summon this companion.
 48114		Teaches you how to summon this companion.
 48116		Teaches you how to summon this companion.
@@ -2343,17 +2343,17 @@
 49096		Teaches you how to summon this mount.
 49098		Teaches you how to summon this mount.
 49112	c	Teaches you how to cut a Nightmare Tear.
-49177		Teaches you Cold Weather Flying, allowing you to fly in Northrend. This tome is consumed when read.
+49177		Teaches you Cold Weather Flying, allowing you to fly in Northrend.  This tome is consumed when read.
 49282		Teaches you how to summon this mount.
 49283		Teaches you how to summon this mount.
 49284		Teaches you how to summon this mount.
-49285		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-49286		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+49285		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+49286		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 49287		Teaches you how to summon this companion.
 49290		Teaches you how to summon this mount.
 49343		Teaches you how to summon this companion.
 49362		Teaches you how to summon this companion.
-49636		Teaches you how to summon this mount. This is a flying mount.
+49636		Teaches you how to summon this mount.  This is a flying mount.
 49646		Teaches you how to summon this companion.
 49662		Teaches you how to summon this companion.
 49663		Teaches you how to summon this companion.
@@ -2380,12 +2380,12 @@
 49974	c	Teaches you how to forge Boots of Kingly Upheaval.
 50250		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
 50406		Teaches you how to perform the Angler enchantment.
-50435		Teaches you how to summon this mount. This is a flying mount.
+50435		Teaches you how to summon this mount.  This is a flying mount.
 50446		Teaches you how to summon this companion.
-50818		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-51954		Teaches you how to summon this mount. This is a flying mount.
-51955		Teaches you how to summon this mount. This is a flying mount.
-52200		Teaches you how to summon this mount.
+50818		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+51954		Teaches you how to summon this mount.  This is a flying mount.
+51955		Teaches you how to summon this mount.  This is a flying mount.
+52200		Teaches you how to summon this mount. 
 52362		Teaches you how to cut a Bold Inferno Ruby.
 52363	c	Teaches you how to cut a Flashing Carnelian.
 52364	c	Teaches you how to cut a Stormy Zephyrite.
@@ -2504,9 +2504,9 @@
 52740		Teaches you how to perform the Greater Stamina enchantment.
 53641		Teaches you how to summon this companion.
 54068		Teaches you how to summon this mount.
-54069		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
+54069		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
 54436		Teaches you how to summon this companion.
-54465		Teaches you how to beckon your Vashj'ir Seahorse. Can only be summoned in aquatic environments.
+54465		Teaches you how to beckon your Vashj'ir Seahorse.  Can only be summoned in aquatic environments.
 54593	c	Teaches you how to craft a Vicious Embersilk Cowl.
 54594	c	Teaches you how to craft Vicious Embersilk Pants.
 54595	c	Teaches you how to craft a Vicious Embersilk Robe.
@@ -2520,13 +2520,13 @@
 54603	c	Teaches you how to craft Breeches of Mended Nightmares.
 54604	c	Teaches you how to craft Flame-Ascended Pantaloons.
 54605	c	Teaches you how to craft an Illusionary Bag.
-54797		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+54797		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 54798	c	Teaches you how to sew a Frosty Flying Carpet.
 54810		Teaches you how to summon this companion.
-54811		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
+54811		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
 54847		Teaches you how to summon this companion.
 54857		Teaches you how to summon this companion.
-54860		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+54860		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 56806		Teaches you how to summon Mini Thor.
 59597		Teaches you how to summon this companion.
 60216		Teaches you how to summon this companion.
@@ -2541,17 +2541,17 @@
 62769		Teaches you how to summon this companion.
 62799	c	Teaches you how to cook a Broiled Dragon Feast.
 62800	c	Teaches you how to cook a Seafood Magnifique Feast.
-62900		Teaches you how to summon this mount. This is a flying mount.
-62901		Teaches you how to summon this mount. This is a flying mount.
-63039		Teaches you how to summon this mount. This is a flying mount.
-63040		Teaches you how to summon this mount. This is a flying mount.
-63041		Teaches you how to summon this mount. This is a flying mount.
-63042		Teaches you how to summon this mount. This is a flying mount.
-63043		Teaches you how to summon this mount. This is a flying mount.
+62900		Teaches you how to summon this mount.  This is a flying mount.
+62901		Teaches you how to summon this mount.  This is a flying mount.
+63039		Teaches you how to summon this mount.  This is a flying mount.
+63040		Teaches you how to summon this mount.  This is a flying mount.
+63041		Teaches you how to summon this mount.  This is a flying mount.
+63042		Teaches you how to summon this mount.  This is a flying mount.
+63043		Teaches you how to summon this mount.  This is a flying mount.
 63044		Teaches you how to summon this mount.
 63045		Teaches you how to summon this mount.
 63046		Teaches you how to summon this mount.
-63125		Teaches you how to summon this mount. This is a flying mount.
+63125		Teaches you how to summon this mount.  This is a flying mount.
 63138		Teaches you how to summon this companion.
 63355		Teaches you how to summon this companion.
 63398		Teaches you how to summon this companion.
@@ -2567,7 +2567,7 @@
 64996		Teaches you how to summon this companion.
 64998		Teaches you how to summon this mount.
 64999		Teaches you how to summon this mount.
-65356		Teaches you how to summon this mount. This is a flying mount.
+65356		Teaches you how to summon this mount.  This is a flying mount.
 65361		Teaches you how to summon this companion.
 65362		Teaches you how to summon this companion.
 65363		Teaches you how to summon this companion.
@@ -2607,7 +2607,7 @@
 65651	c	Teaches you how to fold an Origami Beetle.
 65661		Teaches you how to summon this companion.
 65662		Teaches you how to summon this companion.
-65891		Teaches you how to transform into a dragon, allowing you to carry an ally on your back. This is a flying mount.
+65891		Teaches you how to transform into a dragon, allowing you to carry an ally on your back.  This is a flying mount.
 66062	c	Teaches you how to make Hardened Obsidium Bracers.
 66063	c	Teaches you how to make Hardened Obsidium Gauntlets.
 66064	c	Teaches you how to make a Hardened Obsidium Belt.
@@ -2750,7 +2750,7 @@
 67100	c	Teaches you how to make a Dragonkiller Tunic.
 67107		Teaches you how to summon this mount.
 67128		A near-perfect, goblin-manufactured knockoff of the Wonderworks original.
-67151		Teaches you how to beckon your subdued Abyssal Seahorse. Can only be summoned in aquatic environments.
+67151		Teaches you how to beckon your subdued Abyssal Seahorse.  Can only be summoned in aquatic environments.
 67274		Teaches you how to summon this companion.
 67275		Teaches you how to summon this companion.
 67282		Teaches you how to summon this companion.
@@ -2762,7 +2762,7 @@
 67541	c	Teaches you how to sew a High Society Top Hat.
 67603	c	Teaches you how to make an Elementium Gutslicer.
 67606	c	Teaches you how to make a Forged Elementium Mindcrusher.
-68008		Teaches you how to summon this mount. This is a flying mount.
+68008		Teaches you how to summon this mount.  This is a flying mount.
 68193	c	Teaches you how to make Dragonscale Leg Armor.
 68199	c	Teaches you how to sew a Black Embersilk Gown.
 68359	c	Teaches you how to cut a Willful Ember Topaz.
@@ -2782,15 +2782,15 @@
 68789		Teaches you how to perform the Mighty Intellect enchantment.
 68823		Teaches you how to summon this mount.
 68824		Teaches you how to summon this mount.
-68825		Teaches you how to summon this mount. This is a flying mount.
+68825		Teaches you how to summon this mount.  This is a flying mount.
 68833		Teaches you how to summon this companion.
 68840		Teaches you how to summon this companion.
 68841		Teaches you how to summon this companion.
-69213		Teaches you how to summon this mount. This is a flying mount.
-69224		Teaches you how to summon a Pureblood Fire Hawk mount. This is a flying mount.
-69226		Teaches you how to summon this mount. This is a flying mount.
+69213		Teaches you how to summon this mount.  This is a flying mount.
+69224		Teaches you how to summon a Pureblood Fire Hawk mount.  This is a flying mount.
+69226		Teaches you how to summon this mount.  This is a flying mount.
 69228		Teaches you how to summon this mount.
-69230		Teaches you how to summon a Corrupted Fire Hawk mount. This is a flying mount.
+69230		Teaches you how to summon a Corrupted Fire Hawk mount.  This is a flying mount.
 69239		Teaches you how to summon this companion.
 69251		Teaches you how to summon and dismiss this companion.
 69648		Teaches you how to summon and dismiss this companion.
@@ -2798,7 +2798,7 @@
 69820	c	Teaches you how to cut a Reckless Hessonite.
 69821		Teaches you how to summon this companion.
 69824		Teaches you how to summon this companion.
-69846		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+69846		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 69847		Teaches you how to summon this companion. Unbinds in 24 hours.
 69853	c	Teaches you how to create a Punisher's Band.
 69957	c	Teaches you how to make Fists of Fury.
@@ -2843,7 +2843,7 @@
 71076		Teaches you how to summon this companion.
 71078	c	Teaches you how to make an Extreme-Impact Hole Puncher.
 71140		Teaches you how to summon this companion.
-71339		Teaches you how to summon this mount. This is a flying mount.
+71339		Teaches you how to summon this mount.  This is a flying mount.
 71387		Teaches you how to summon this companion.
 71624		Teaches you how to summon this companion.
 71665		Teaches you how to summon this mount.
@@ -2917,7 +2917,7 @@
 71946	c	Teaches you how to cut a Quick Lightstone.
 71947	c	Teaches you how to cut a Fractured Lightstone.
 71948	c	Teaches you how to cut a Mystic Lightstone.
-71954		Teaches you how to summon this mount. This is a flying mount.
+71954		Teaches you how to summon this mount.  This is a flying mount.
 71955		Teaches you how to transmute a Deepholm Iolite.
 71956		Teaches you how to transmute an Elven Peridot.
 71957		Teaches you how to transmute a Lightstone.
@@ -2959,7 +2959,7 @@
 72146		Teaches you how to summon this mount.
 72153		Teaches you how to summon this companion.
 72575		Teaches you how to summon this mount.
-72582		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+72582		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 73762		Teaches you how to summon this companion.
 73764		Teaches you how to summon this companion.
 73765		Teaches you how to summon this companion.
@@ -2970,7 +2970,7 @@
 73903		Teaches you how to summon this companion.
 73905		Teaches you how to summon this companion.
 73953		Teaches you how to summon this companion.
-74269		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
+74269		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
 74274	c	Teaches you how to forge a Phantom Blade.
 74610		Teaches you how to summon this companion.
 74611		Teaches you how to summon this companion.
@@ -2995,38 +2995,38 @@
 75013	c	Teaches you how to prepare a Pandaren Banquet.
 75017	c	Teaches you how to prepare a Great Pandaren Banquet.
 76062		Teaches you how to summon a Fetish Shaman.
-76755		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-76889		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-76902		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-77067		Teaches you how to summon a Blazing Drake mount. This is a flying mount.
-77068		Teaches you how to summon a Twilight Harbinger mount. This is a flying mount.
-77069		Teaches you how to summon a Life-Binder's Handmaiden. This is a flying mount.
+76755		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+76889		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+76902		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+77067		Teaches you how to summon a Blazing Drake mount.  This is a flying mount.
+77068		Teaches you how to summon a Twilight Harbinger mount.  This is a flying mount.
+77069		Teaches you how to summon a Life-Binder's Handmaiden.  This is a flying mount.
 78342	c	Cook this over a fire to learn the recipe for Dig Rat Stew.
 78343		Teaches you how to perform the Herbalism enchantment.
 78345	c	Teaches you how to craft Green Dragonscale Leggings.
 78346	c	Teaches you how to craft a Green Dragonscale Breastplate.
 78348		Teaches you how to perform the Executioner enchantment.
 78916		Teaches you how to summon this companion.
-78919		Teaches you how to summon this mount. This is a flying mount.
-78924		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+78919		Teaches you how to summon this mount.  This is a flying mount.
+78924		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 79744		Teaches you how to summon this companion.
-79771		Teaches you how to summon this mount. This is a flying mount.
+79771		Teaches you how to summon this mount.  This is a flying mount.
 79802		Teaches you how to summon this mount.
 80008		Teaches you how to summon this companion.
 81354		Teaches you how to summon this mount.
-81559		Teaches you how to summon this mount. This is a flying mount.
-82453		Teaches you how to summon this mount. This mount will fly or run, depending on your riding skill and location.
+81559		Teaches you how to summon this mount.  This is a flying mount.
+82453		Teaches you how to summon this mount.  This mount will fly or run, depending on your riding skill and location.
 82469		Teaches Teleport: Dalaran.
 82470		Teaches Portal: Dalaran.
 82765		Teaches you how to summon this mount.
 82774		Teaches you how to summon this companion.
 82775		Teaches you how to summon this companion.
 82811		Teaches you how to summon this mount.
-83086		Teaches you how to transform into an Obsidian Nightwing, allowing you to carry an ally on your back. This is a flying mount.
-83087		Teaches you how to summon this mount. This mount will fly or run, depending on your riding skill and location.
-83088		Teaches you how to summon this mount. This mount will fly or run, depending on your riding skill and location.
-83089		Teaches you how to summon this mount. This mount will fly or run, depending on your riding skill and location.
-83090		Teaches you how to summon this mount. This mount will fly or run, depending on your riding skill and location.
+83086		Teaches you how to transform into an Obsidian Nightwing, allowing you to carry an ally on your back.  This is a flying mount.
+83087		Teaches you how to summon this mount.  This mount will fly or run, depending on your riding skill and location.
+83088		Teaches you how to summon this mount.  This mount will fly or run, depending on your riding skill and location.
+83089		Teaches you how to summon this mount.  This mount will fly or run, depending on your riding skill and location.
+83090		Teaches you how to summon this mount.  This mount will fly or run, depending on your riding skill and location.
 83787	c	Teaches you how to forge a Ghost Reaver's Breastplate.
 83788	c	Teaches you how to forge Ghost Reaver's Gauntlets.
 83789	c	Teaches you how to forge a Living Steel Breastplate.
@@ -3105,8 +3105,8 @@
 85513		Teaches you how to summon this companion.
 85578		Teaches you how to summon this companion.
 85666		Teaches you how to summon this mount.
-85785		Teaches you how to summon this mount. This is a flying mount.
-85870		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+85785		Teaches you how to summon this mount.  This is a flying mount.
+85870		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 85871		Teaches you how to summon a Lucky Quilen Cub.
 86235	c	Teaches you how to craft Angerhide Leg Armor.
 86237	c	Teaches you how to craft a Chestguard of Earthen Harmony.
@@ -3202,8 +3202,8 @@
 87245	c	Teaches you how to prepare a Great Banquet of the Oven.
 87247	c	Teaches you how to prepare a Banquet of the Brew.
 87249	c	Teaches you how to prepare a Great Banquet of the Brew.
-87250		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-87251		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+87250		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+87251		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 87266	c	Teaches you how to make Banana-Infused Rum.
 87408	c	Teaches you how to forge Unyielding Bloodplate.
 87409	c	Teaches you how to forge Gauntlets of Battle Command.
@@ -3247,13 +3247,13 @@
 87830	c	Teaches you how to make Tigersblood Tincture.
 88147		Teaches you how to summon this companion.
 88148		Teaches you how to summon this companion.
-89154		Teaches you how to summon this mount. This is a flying mount.
+89154		Teaches you how to summon this mount.  This is a flying mount.
 89304		Teaches you how to summon this mount.
 89305		Teaches you how to summon this mount.
 89306		Teaches you how to summon this mount.
 89307		Teaches you how to summon this mount.
 89362		Teaches you how to summon this mount.
-89363		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+89363		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 89367		Teaches you how to summon and dismiss this companion.
 89368		Teaches you how to summon and dismiss this companion.
 89390		Teaches you how to summon this mount.
@@ -3262,7 +3262,7 @@
 89686		Teaches you how to summon this companion.
 89736		Teaches you how to summon this companion.
 89783		Teaches you how to summon this mount.
-89785		Teaches you how to summon this mount. This is a flying mount.
+89785		Teaches you how to summon this mount.  This is a flying mount.
 89992	c	Teaches you how to make a Serpent's Heart Firework.
 89993	c	Teaches you how to make a Grand Celebration Firework.
 89994	c	Teaches you how to make a Celestial Firework.
@@ -3275,9 +3275,9 @@
 90531	c	Teaches you how to forge a Ghost Iron Shield Spike.
 90532	c	Teaches you how to forge a Living Steel Weapon Chain.
 90655		Teaches you how to summon this mount.
-90710		Teaches you how to summon this mount. This is a flying mount.
-90711		Teaches you how to summon this mount. This is a flying mount.
-90712		Teaches you how to summon this mount. This is a flying mount.
+90710		Teaches you how to summon this mount.  This is a flying mount.
+90711		Teaches you how to summon this mount.  This is a flying mount.
+90712		Teaches you how to summon this mount.  This is a flying mount.
 90897		Teaches you how to summon this companion.
 90898		Teaches you how to summon this companion.
 90900		Teaches you how to summon this companion.
@@ -3299,7 +3299,7 @@
 91016		Teaches you how to summon this mount.
 91031		Teaches you how to summon this companion.
 91040		Teaches you how to summon this companion.
-91802		Teaches you how to summon this mount. This is a flying mount.
+91802		Teaches you how to summon this mount.  This is a flying mount.
 92707		Teaches you how to summon this companion.
 92724		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
 92798		Teaches you how to summon this companion.
@@ -3319,14 +3319,14 @@
 93039		Teaches you how to summon a Viscidus Globule.
 93040		Teaches you how to summon a living Anubisath Idol.
 93041		Teaches you how to summon a Mini Mindslayer.
-93168		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
-93169		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
-93385		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
-93386		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
-93662		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
+93168		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
+93169		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
+93385		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
+93386		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
+93662		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
 93666		Teaches you how to summon this mount.
 93669		Teaches you how to summon this companion.
-93671		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
+93671		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
 94025		Teaches you how to summon this companion.
 94124		Teaches you how to summon this companion.
 94125		Teaches you how to summon this companion.
@@ -3365,10 +3365,10 @@
 94933		Teaches you how to summon and dismiss this companion.
 94934		Teaches you how to summon and dismiss this companion.
 94935		Teaches you how to summon and dismiss this companion.
-95041		Teaches you how to summon this mount. This is a flying mount.
+95041		Teaches you how to summon this mount.  This is a flying mount.
 95057		Teaches you how to summon this mount.
-95059		Teaches you how to summon this mount. This is a flying mount.
-95341		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
+95059		Teaches you how to summon this mount.  This is a flying mount.
+95341		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
 95416		Teaches you how to ride the Sky Golem. This is a flying mount.
 95422		Teaches you how to summon this companion.
 95423		Teaches you how to summon this companion.
@@ -3396,12 +3396,12 @@
 97959		Teaches you how to summon a Living Fluid.
 97960		Teaches you how to summon a Viscous Horror.
 97961		Teaches you how to summon a Filthling.
-97989		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-98104		Teaches you how to summon this mount. This is a flying mount.
-98259		Teaches you how to summon this mount. This is a flying mount.
+97989		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+98104		Teaches you how to summon this mount.  This is a flying mount.
+98259		Teaches you how to summon this mount.  This is a flying mount.
 98405		Teaches you how to summon this mount.
 98550		Teaches you how to summon this companion.
-98618		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+98618		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 100870		Teaches you how to summon this companion.
 100905		Teaches you how to summon and dismiss this companion.
 100907	c	Teaches you how to create Rascal-Bot.
@@ -3431,7 +3431,7 @@
 103637		Teaches you how to summon this companion.
 103638		Teaches you how to summon this mount.
 103670		Teaches you how to summon and dismiss this companion.
-104011		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+104011		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 104156		Teaches you how to summon and dismiss this companion.
 104157		Teaches you how to summon and dismiss this companion.
 104158		Teaches you how to summon and dismiss this companion.
@@ -3447,7 +3447,7 @@
 104168		Teaches you how to summon and dismiss this companion.
 104169		Teaches you how to summon and dismiss this companion.
 104202		Teaches you how to summon and dismiss this companion.
-104208		Teaches you how to summon a Spawn of Galakras. This is a flying mount.
+104208		Teaches you how to summon a Spawn of Galakras.  This is a flying mount.
 104219	c	Teaches you how to inscribe a Glyph of Skeleton.
 104223	c	Teaches you how to inscribe a Glyph of the Unbound Elemental.
 104224	c	Teaches you how to inscribe a Glyph of Evaporation.
@@ -3458,24 +3458,24 @@
 104234	c	Teaches you how to inscribe a Glyph of Spirit Raptors.
 104235	c	Teaches you how to inscribe a Glyph of Lingering Ancestors.
 104245	c	Teaches you how to inscribe a Glyph of the Weaponmaster.
-104246		Teaches you how to summon a Kor'kron War Wolf. This is a ground mount.
-104253		Teaches you how to summon a Kor'kron Juggernaut. This is a ground mount.
+104246		Teaches you how to summon a Kor'kron War Wolf.  This is a ground mount.
+104253		Teaches you how to summon a Kor'kron Juggernaut.  This is a ground mount.
 104269		Teaches you how to summon this mount.
 104291		Teaches you how to summon and dismiss this companion.
 104295		Teaches you how to summon this companion.
 104307		Teaches you how to summon and dismiss this companion.
 104317		Teaches you how to summon this companion.
-104325		Teaches you how to summon this mount. This is a flying mount.
-104326		Teaches you how to summon this mount. This is a flying mount.
-104327		Teaches you how to summon this mount. This is a flying mount.
+104325		Teaches you how to summon this mount.  This is a flying mount.
+104326		Teaches you how to summon this mount.  This is a flying mount.
+104327		Teaches you how to summon this mount.  This is a flying mount.
 104332		Teaches you how to summon and dismiss this companion.
 106240		Teaches you how to summon this companion.
 106244		Teaches you how to summon Murkalot.
-106246		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+106246		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 106256		Teaches you how to summon a Treasure Goblin.
-107951		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+107951		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 108883		Teaches you how to summon a Dustmane Direwolf. This is a ground mount.
-109013		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+109013		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 109014		Teaches you how to summon a Dread Hatchling.
 109602		Teaches you how to summon this companion.
 110672		Teaches you Wisdom of the Four Winds, allowing you to fly in Pandaria. This tome is consumed when read.
@@ -3511,8 +3511,8 @@
 112053		Teaches you how to make an Alchemist's Cauldron from Talador Orchid.
 112054		Teaches you how to make an Alchemist's Cauldron from Chameleon Lotus.
 112057		Teaches you how to summon this companion.
-112326		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
-112327		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
+112326		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
+112327		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
 112699		Teaches you how to summon and dismiss this companion.
 113216		Teaches you how to summon and dismiss this companion.
 113554		Teaches you how to summon this companion.
@@ -3546,7 +3546,7 @@
 114968		Teaches you how to summon this companion.
 115282		Teaches you how to summon and dismiss this companion.
 115301		Teaches you how to summon this companion.
-115363		Teaches you how to summon this mount. This is a ground mount.
+115363		Teaches you how to summon this mount.  This is a ground mount.
 115483		Teaches you how to summon this companion.
 115484		Teaches you how to summon this mount.
 116064		Teaches you how to summon this companion.
@@ -3767,7 +3767,7 @@
 118614	c	Teaches you how to inscribe a Volatile Crystal.
 118615	c	Teaches you how to inscribe a Warmaster's Firestick.
 118675		Teaches you how to summon a Bronze Whelpling.
-118676		Teaches you how to summon this mount. This is a flying mount.
+118676		Teaches you how to summon this mount.  This is a flying mount.
 118709		Teaches you how to summon this companion.
 118741		Teaches you how to summon this companion.
 118919		Teaches you how to summon this companion.
@@ -3827,7 +3827,7 @@
 122115		Teaches you how to summon a Wretched Servant.
 122116		Teaches you how to summon K'ute.
 122125		Teaches you how to summon a Race MiniZep.
-122469		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+122469		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 122532		Teaches you how to summon this companion.
 122533		Teaches you how to summon this companion.
 122534		Teaches you how to summon this companion.
@@ -4109,7 +4109,7 @@
 128625	c	Teaches you how to create a Leylight Brazier.
 128671		Teaches you how to summon this mount.
 128690		Teaches you how to summon this companion.
-128706		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+128706		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 128770		Teaches you how to summon this companion.
 129108		Teaches you how to summon this companion.
 129139		Teaches you Draenor Pathfinder, allowing you to fly in Draenor. Not considered cheating.
@@ -4124,13 +4124,13 @@
 129277		Teaches you how to summon this companion.
 129280		Teaches you how to summon this mount.
 129362		Teaches you how to summon this companion.
-129744		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+129744		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 129760		Teaches you how to summon this companion.
 129798		Teaches you how to summon this companion.
 129826		Teaches you how to summon this companion.
 129878		Teaches you how to summon this companion.
-129922		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-129923		Teaches you how to summon this mount. This is a flying mount.
+129922		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+129923		Teaches you how to summon this mount.  This is a flying mount.
 129962		Teaches you how to summon a Great Northern Elderhorn. This is a ground mount.
 130154		Teaches you how to summon this companion.
 130166		Teaches you how to summon this companion.
@@ -4143,7 +4143,7 @@
 132468	c	Teaches you how to craft a Deep Amber Pendant.
 132469	c	Teaches you how to craft an Azsunite Pendant.
 132519		Teaches you how to summon this companion.
-133543		Teaches you how to summon this mount. This is a flying mount.
+133543		Teaches you how to summon this mount.  This is a flying mount.
 133671	c	Teaches you how to craft a Semi-Automagic Cranial Cannon.
 133672	c	Teaches you how to craft a Sawed-Off Cranial Cannon.
 133673	c	Teaches you how to craft a Double-Barreled Cranial Cannon.
@@ -4572,7 +4572,7 @@
 138017	c	Teaches you how to craft a Clothes Chest: Karazhan Opera House.
 138018	c	Teaches you how to craft a Clothes Chest: Molten Core.
 138201		Teaches you how to summon this mount.
-138258		Teaches you how to summon this mount. This is a flying mount.
+138258		Teaches you how to summon this mount.  This is a flying mount.
 138387		Teaches you how to summon this mount.
 138451	c	Teaches you how to cut a Deadly Deep Amber.
 138452	c	Teaches you how to cut a Quick Azsunite.
@@ -4581,7 +4581,7 @@
 138455	c	Teaches you how to cut a Quick Dawnlight.
 138456	c	Teaches you how to cut a Masterful Shadowruby.
 138810		Teaches you how to summon this companion.
-138811		Teaches you how to summon this mount. Can only be summoned in aquatic environments.
+138811		Teaches you how to summon this mount.  Can only be summoned in aquatic environments.
 138877	c	Teaches you how to create a Tome of Illusions: Secrets of the Shado-Pan.
 138882	c	Teaches you how to create a Tome of Illusions: Draenor.
 139635	c	Teaches you how to craft a Vantus Rune: Ursoc.
@@ -4779,13 +4779,13 @@
 142379		Teaches you how to summon this companion.
 142380		Teaches you how to summon this companion.
 142383	c	Teaches you how to make a Darkspear.
-142398		Teaches you how to summon this mount. Can only be summoned in aquatic environments.
+142398		Teaches you how to summon this mount.  Can only be summoned in aquatic environments.
 142402	c	Teaches you how to make a Light Earthforged Blade.
 142403		Teaches you how to summon this mount.
 142407	c	Teaches you how to make Drums of the Mountain.
 142408	c	Teaches you how to make Drums of the Mountain.
 142409	c	Teaches you how to make Drums of the Mountain.
-142436		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+142436		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 142437		Teaches you how to summon this mount.
 142448		Teaches you how to summon and dismiss this companion.
 142552		Teaches you how to summon this mount. This is a flying mount.
@@ -5376,16 +5376,16 @@
 163026	c	Teaches you how to craft an Embroidered Deep Sea Bag more efficiently.
 163027	c	Teaches you how to craft an Embroidered Deep Sea Bag.
 163042		Teaches you how to summon this three-person mount with vendors.
-163063		Teaches you how to summon this mount. This is a flying mount.
+163063		Teaches you how to summon this mount.  This is a flying mount.
 163121		Teaches you how to summon this mount.
 163122		Teaches you how to summon this mount.
 163123		Teaches you how to summon this mount.
 163124		Teaches you how to summon this mount.
 163127		Teaches you how to summon this mount.
 163128		Teaches you how to summon this mount.
-163131		Teaches you how to summon this mount. Can only be summoned in aquatic environments.
+163131		Teaches you how to summon this mount.  Can only be summoned in aquatic environments.
 163183		Teaches you how to summon this mount.
-163186		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+163186		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 163195	c	Teaches you how to craft a Makeshift Azerite Detector.
 163216		Teaches you how to summon this mount.
 163218		Teaches you how to summon this companion.
@@ -5636,7 +5636,7 @@
 166345		Teaches you how to summon Dasher.
 166346		Teaches you how to summon Trecker.
 166347		Teaches you how to summon this companion.
-166358		Teaches you how to summon this companion. Hat not included.
+166358		Teaches you how to summon this companion.  Hat not included.
 166367	c	Teaches you how to craft Wild Berry Bread more effectively.
 166368	c	Teaches you how to craft Seasoned Steak and Potatoes more effectively.
 166417		Teaches you how to summon this mount.
@@ -6420,7 +6420,7 @@
 186188		Teaches you how to summon this companion.
 186191		Teaches you how to summon this companion.
 186449		Teaches you how to summon this companion.
-186469		Teaches you how to summon this mount. This is a flying mount.
+186469		Teaches you how to summon this mount.  This is a flying mount.
 186476		Teaches you how to summon this mount.
 186477		Teaches you how to summon this mount.
 186478		Teaches you how to summon this mount.
@@ -6696,33 +6696,33 @@
 192459		Teaches you how to summon and dismiss this companion.
 192557		Teaches you how to summon this mount.
 192601		Teaches you how to summon this mount.
-192761		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-192762		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-192764		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-192765		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-192766		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-192772		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-192774		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-192775		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-192777		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+192761		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+192762		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+192764		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+192765		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+192766		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+192772		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+192774		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+192775		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+192777		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 192778		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-192779		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+192779		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 192784		Teaches you how to summon this mount.
-192785		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-192786		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-192788		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-192790		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-192791		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-192792		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-192793		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-192794		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-192796		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-192799		Teaches you how to summon Lizi, Thunderspine Tramper. This mount changes depending on your Riding skill and location.
-192800		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-192801		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-192802		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-192803		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-192804		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+192785		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+192786		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+192788		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+192790		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+192791		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+192792		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+192793		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+192794		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+192796		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+192799		Teaches you how to summon Lizi, Thunderspine Tramper.  This mount changes depending on your Riding skill and location.
+192800		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+192801		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+192802		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+192803		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+192804		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 192806		Teaches you how to summon this mount.
 192807		Teaches you how to summon this mount.
 193066		Teaches you how to summon and dismiss this companion.
@@ -7033,7 +7033,7 @@
 198598	c	Teaches you how to craft Scrolls of Sales.
 198618	c	Teaches you how to craft Artisan's Signs.
 198622		Teaches you how to summon and dismiss this companion.
-198654		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+198654		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 198713	c	Teaches you how to craft Prototype Explorer's Barding Framework.
 198714	c	Teaches you how to craft Prototype Regal Barding Framework.
 198719	c	Teaches you how to craft a Sturdy Expedition Shovel.
@@ -7045,19 +7045,19 @@
 198784	c	Teaches you how to craft Primal Deconstruction Charges.
 198785	c	Teaches you how to craft Mech-A-Duck.
 198788	c	Teaches you how to craft Contract: Dragonscale Expedition.
-198808		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-198809		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-198810		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-198811		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-198821		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-198822		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-198824		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-198825		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+198808		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+198809		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+198810		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+198811		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+198821		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+198822		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+198824		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+198825		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 198839	c	Teaches you how to craft Signet of Titanic Insight.
-198870		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-198871		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-198872		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-198873		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+198870		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+198871		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+198872		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+198873		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 198874	c	Teaches you how to craft Kinetic Pillar of the Isles.
 198875	c	Teaches you how to craft Illuminating Pillar of the Isles.
 198876	c	Teaches you how to craft Weathered Explorer's Stave.
@@ -7234,7 +7234,7 @@
 200103	c	Teaches you how to craft Infurious Hides.
 200104	c	Teaches you how to craft Infurious Scales.
 200114		Teaches you how to summon and dismiss this companion.
-200118		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+200118		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 200173		Teaches you how to summon and dismiss this companion.
 200183		Teaches you how to summon and dismiss this companion.
 200205		Teaches Polymorph: Duck
@@ -7270,18 +7270,18 @@
 201261		Teaches you how to summon and dismiss this companion.
 201262		Teaches you how to summon and dismiss this companion.
 201265		Teaches you how to summon and dismiss this companion.
-201425		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-201426		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-201440		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+201425		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+201426		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+201440		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 201441		Teaches you how to summon and dismiss this companion.
-201454		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+201454		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 201463		Teaches you how to summon and dismiss this companion.
-201702		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+201702		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 201703		Teaches you how to summon and dismiss this companion.
-201704		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+201704		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 201707		Teaches you how to summon and dismiss this companion.
-201719		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-201720		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+201719		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+201720		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 201732	c	Teaches you how to craft Fierce Armor Kits.
 201733	c	Teaches you how to craft Frosted Armor Kits.
 201734	c	Teaches you how to craft Cliffside Wylderdrake: Silver and Blue Armor.
@@ -7324,7 +7324,7 @@
 202411		Teaches you how to summon Tremblor.
 202412		Teaches you how to summon Wildfire.
 202413		Teaches you how to summon Vortex.
-203226		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+203226		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 203378	c	Teaches you how to craft Crimson Combatant's Medallion.
 203379	c	Teaches you how to craft Crimson Combatant's Insignia of Alacrity.
 203380	c	Teaches you how to craft Crimson Combatant's Emblem.
@@ -7337,7 +7337,7 @@
 203426	c	Teaches you how to craft a Forbidden Reach artisan curio.
 203427	c	Teaches you how to craft a Forbidden Reach artisan curio.
 203428	c	Teaches you how to repair a Forbidden Reach artisan curio.
-203727		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+203727		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 203824	c	Teaches you how to craft Gurubashi Headplate.
 203825	c	Teaches you how to craft Gurubashi Carver.
 203826	c	Teaches you how to craft Venomfang.
@@ -7413,7 +7413,7 @@
 204218		Teaches you how to pulverize Primordial Stones.
 204219	c	Teaches you how to create Unstable Elementium.
 204361		Teaches you how to summon this mount.
-204382		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+204382		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 204406	c	Teaches you how to craft Square Holders.
 204631	c	Teaches you how to transmute Dracothyst.
 204678	c	Teaches you how to craft Paw-Made Winterpelt Reagent Bag.
@@ -7529,7 +7529,7 @@
 206040		Teaches you how to summon and dismiss this companion.
 206156		Teaches you how to summon this mount.
 206162		Teaches you how to transform into Tarecgosa's Visage without need of Dragonwrath.
-206167		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+206167		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 206174		Teaches you how to summon and dismiss this companion.
 206351	c	Teaches you how to make Truesilver Champion.
 206352	c	Teaches you how to make The Shatterer.
@@ -7635,7 +7635,7 @@
 207461	c	Teaches you how to craft Portable Party Platter.
 207567	c	Teaches you how to craft Intrepid Shortblade.
 207568	c	Teaches you how to craft Valiant Shortblade.
-207569	c	Teaches you how to craft Magebane Nexus.
+207569	c	Teaches you how to craft  Magebane Nexus.
 207570	c	Teaches you how to craft Smoked Fireshooter.
 207571	c	Teaches you how to craft Stormwatcher.
 207572	c	Teaches you how to craft Sacred Guardian.
@@ -7702,7 +7702,7 @@
 208320	c	Teaches you how to craft Verdant Combatant's Plate Goggles.
 208446		Teaches you how to summon and dismiss this companion.
 208543		Teaches you how to summon and dismiss this companion.
-208572		Teaches you how to summon this mount. This is a flying mount.
+208572		Teaches you how to summon this mount.  This is a flying mount.
 208598		Teaches you how to summon this mount.
 208751		Teaches you how to summon and dismiss this companion.
 208850		Teaches you how to summon and dismiss this companion.
@@ -7711,7 +7711,7 @@
 209949		Teaches you how to summon this mount.
 209950		Teaches you how to summon this mount.
 209951		Teaches you how to summon this mount.
-210008		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+210008		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 210022		Teaches you how to summon this mount.
 210057		Teaches you how to summon this mount.
 210058		Teaches you how to summon this mount.
@@ -7829,7 +7829,7 @@
 211617	c	Teaches you how to craft Draconic Combatant's Leather Goggles.
 211618	c	Teaches you how to craft Draconic Combatant's Mail Goggles.
 211619	c	Teaches you how to craft Draconic Combatant's Plate Goggles.
-211862		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+211862		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 211873		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
 212227		Teaches you how to summon this mount.
 212228		Teaches you how to summon this mount.
@@ -7852,45 +7852,45 @@
 213439		Teaches you how to summon this mount.
 213440		Teaches you how to summon this mount.
 213556		Teaches you how to summon and dismiss this companion.
-213576		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-213582		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-213584		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-213595		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-213596		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-213597		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-213598		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-213600		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-213601		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+213576		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+213582		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+213584		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+213595		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+213596		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+213597		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+213598		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+213600		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+213601		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 213602		Teaches you how to summon this mount.
 213603		Teaches you how to summon this mount.
 213604		Teaches you how to summon this mount.
 213605		Teaches you how to summon this mount.
 213606		Teaches you how to summon this mount.
 213607		Teaches you how to summon this mount.
-213608		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-213609		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-213621		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-213622		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-213623		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-213624		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-213625		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-213626		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-213627		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-213628		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+213608		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+213609		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+213621		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+213622		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+213623		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+213624		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+213625		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+213626		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+213627		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+213628		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 217043		Teaches you how to summon and dismiss this companion.
 217340		Teaches you how to summon a Voyaging Wilderling.
-217612		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+217612		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 217985		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
 217987		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
 218086		Teaches you how to summon this companion.
-218111		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+218111		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 218245		Teaches you how to summon this companion.
 218246		Teaches you how to summon this companion.
 219391		Teaches you how to summon this mount.
 219413	c	Teaches you how to make a Stonebound Lantern.
 219450		Teaches you how to summon this mount.
-220766		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-220768		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+220766		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+220768		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 220771		Teaches you how to summon this companion.
 220782		Teaches you how to summon this companion.
 221195		Teaches you how to summon this companion.
@@ -7909,7 +7909,7 @@
 221761		Teaches you how to summon this companion.
 221762		Teaches you how to summon this companion.
 221764		Teaches you how to summon this companion.
-221765		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+221765		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 221811		Teaches you how to summon this companion.
 221813		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
 221814		Teaches you how to summon this mount. This is a flying mount.
@@ -7938,7 +7938,7 @@
 222979		Teaches you how to summon this companion.
 222980		Teaches you how to summon this companion.
 222988		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-222989		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+222989		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 223035	c	Teaches you how to craft Charged Hexsword.
 223036	c	Teaches you how to craft Charged Runeaxe.
 223037	c	Teaches you how to craft Charged Facesmasher.
@@ -8040,23 +8040,23 @@
 223153		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
 223155		Teaches you how to summon this companion.
 223158		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-223264		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-223265		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-223266		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-223267		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+223264		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+223265		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+223266		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+223267		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 223269		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-223270		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-223274		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-223276		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-223278		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-223279		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+223270		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+223274		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+223276		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+223278		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+223279		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 223282		Teaches you how to summon this mount. This is a flying mount.
 223284		Teaches you how to summon this mount. This is a flying mount.
 223285		Teaches you how to summon this mount. This is a flying mount.
 223286		Teaches you how to summon this mount. This is a flying mount.
-223314		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-223315		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-223317		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+223314		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+223315		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+223317		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 223318		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
 223339		Teaches you how to summon this companion.
 223449		Teaches you how to summon this mount.
@@ -8069,12 +8069,12 @@
 223487		Teaches you how to summon and dismiss this companion.
 223498		Teaches you how to summon and dismiss this companion.
 223499		Teaches you how to summon and dismiss this companion.
-223501		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-223505		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+223501		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+223505		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 223511		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-223570		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-223571		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-223572		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+223570		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+223571		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+223572		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 223586		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
 223623		Teaches you how to summon this companion.
 223624		Teaches you how to summon this companion.
@@ -8092,21 +8092,21 @@
 224018	c	Teaches you how to craft Vicious Flask of Classical Spirits.
 224020	c	Teaches you how to craft Vicious Flask of the Wrecking Ball.
 224101		Teaches you how to summon this companion.
-224147		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+224147		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 224148		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-224150		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-224151		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+224150		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+224151		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 224152	c	Teaches you how to craft Empress' Farewell.
 224259		Teaches you how to summon and dismiss this companion.
 224260		Teaches you how to summon and dismiss this companion.
 224261		Teaches you how to summon and dismiss this companion.
 224270	c	Teaches you how to craft a Tattered Certificate of Ownership.
 224374		Teaches you how to summon this mount.
-224398		Teaches you how to summon this mount. This is a flying mount.
+224398		Teaches you how to summon this mount.  This is a flying mount.
 224399		Teaches you how to summon this mount.
 224406		Teaches you how to summon and dismiss this companion.
 224410		Teaches you how to summon and dismiss this companion.
-224415		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+224415		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 224418	c	Teaches you how to craft Everything Stew.
 224419	c	Teaches you how to craft Jester's Board.
 224420	c	Teaches you how to craft Artisan Gardening Hat.
@@ -8221,7 +8221,7 @@
 226643	c	Teaches you how to craft Beledar's Bulwark.
 227281	c	Teaches you how to craft Feast of the Midnight Masquerade.
 227283	c	Teaches you how to craft Feast of the Divine Day.
-227362		Teaches you how to summon this mount. This is a flying mount.
+227362		Teaches you how to summon this mount.  This is a flying mount.
 227710		Teaches Polymorph: Mosswool
 228096		Teaches you how to summon this companion.
 228097		Teaches you how to summon this companion.
@@ -8284,14 +8284,14 @@
 231310		Teaches you how to summon this companion.
 231356		Teaches you how to summon and dismiss this companion.
 231365		Teaches you how to summon this companion.
-231374		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+231374		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 232519		Teaches you how to summon this companion.
 232523		Teaches you how to summon this mount.
 232531		Teaches you how to summon this companion.
 232535	c	Teaches you how to craft Contract: The Cartels of Undermine.
 232617		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
 232624		Teaches you how to summon this mount.
-232639		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+232639		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 232653		Teaches you how to summon this companion.
 232806		Teaches you how to summon Tiny Torq, whose dad could TOTALLY beat up Flarendo's dad.
 232807		Teaches you how to summon this companion.
@@ -8321,15 +8321,15 @@
 232901		Teaches you how to summon this mount.
 232923		Teaches you how to summon and dismiss this companion.
 232926		Teaches you how to summon this mount.
-232991		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+232991		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 233019		Teaches you how to summon this mount.
 233020		Teaches you how to summon this mount.
 233022	c	Teaches you how to craft Vantus Rune: Liberation of Undermine.
 233023		Teaches you how to summon this mount.
 233056		Teaches you how to summon and dismiss this companion.
 233057		Teaches you how to summon and dismiss this companion.
-233058		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-233064		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+233058		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+233064		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 233190		Teaches you how to summon and dismiss this companion.
 233203		Teaches you how to craft Housing Crafting Test Recipe.
 233240		Teaches you how to summon this mount.
@@ -8348,7 +8348,7 @@
 233354		Teaches you how to summon a rideable Savage Alabaster Battle Turtle. This mount swims fast and can't move very quickly on land, but it doesn't need to. It has cannons.
 233361		Teaches you how to summon this companion.
 233366		Teaches you how to summon this companion.
-233489		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+233489		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 234229	c	Teaches you how to craft a Glyph of the Gilded Pistol Shot.
 234230	c	Teaches you how to craft a Glyph of the Twilight Pistol Shot.
 234231	c	Teaches you how to craft a Glyph of the Admiral's Pistol Shot.
@@ -8358,12 +8358,12 @@
 234395		Teaches you how to summon and dismiss this companion.
 234396		Teaches you how to summon this companion.
 234397		Teaches you how to summon this companion.
-234716		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-234721		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-234730		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-234740		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+234716		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+234721		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+234730		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+234740		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 234905		Teaches you how to summon this companion.
-235286		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+235286		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 235287		Teaches you how to summon this mount.
 235338	c	Teaches you how to craft Charged Armor Kit.
 235344		Teaches you how to summon this mount.
@@ -8374,7 +8374,7 @@
 235555		Teaches you how to summon this mount.
 235556		Teaches you how to summon this mount.
 235557		Teaches you how to summon this mount.
-235626		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+235626		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 235646		Teaches you how to summon this mount.
 235650		Teaches you how to summon this mount.
 235657		Teaches you how to summon this mount.
@@ -8386,7 +8386,7 @@
 235706		Teaches you how to summon this mount.
 235707		Teaches you how to summon a Void-Scarred Windrider.
 235709		Teaches you how to summon this mount. This is a flying mount.
-235711		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+235711		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 235712		Teaches you how to summon this mount. This mount will fly or run, depending on your riding skill and location.
 235793		Teaches you how to summon this companion.
 235794		Teaches you how to summon this companion.
@@ -8424,7 +8424,7 @@
 238739		Teaches you how to summon this mount.
 238793		Teaches you how to summon and dismiss this companion.
 238796		Teaches you how to summon this companion.
-238829		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+238829		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 238897		Teaches you how to summon this mount.
 238900		Teaches you how to summon this mount.
 238901		Teaches you how to summon this mount.
@@ -8447,7 +8447,7 @@
 239486	c	Teaches you how to craft Pure Chronomantic Fiber for the Reshii Wraps.
 239487	c	Teaches you how to craft Pure Dexterous Fiber for the Reshii Wraps.
 239488	c	Teaches you how to craft Pure Precise Fiber for the Reshii Wraps.
-239563		Teaches you how to summon the Void-Scarred Lynx. This mount changes depending on your Riding skill and location.
+239563		Teaches you how to summon the Void-Scarred Lynx.  This mount changes depending on your Riding skill and location.
 239647		Teaches you how to summon this mount.
 239665		Teaches you how to summon this mount.
 239666		Teaches you how to summon this mount.
@@ -8528,7 +8528,7 @@
 246159		Teaches you how to summon this mount.
 246160		Teaches you how to summon this mount.
 246237		Teaches you how to summon this mount.
-246264		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+246264		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 246314		Rinse this the next time you go for a swim to reveal what wriggles in the paint blob. Warning, you may get wet as well.
 246337		Teaches you how to summon this companion.
 246339		Teaches you how to summon this companion.
@@ -8536,7 +8536,7 @@
 246343		Teaches you how to summon this companion.
 246445		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
 246451		Teaches you how to summon this companion.
-246590		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+246590		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 246594		Teaches you how to summon this mount.
 246628		Teaches you how to summon this companion.
 246671	c	Teaches you how to craft a Sunsmoke Censer.
@@ -9042,7 +9042,7 @@
 263580		Teaches you how to summon this mount.
 264273		Teaches you how to summon this mount. This is a flying mount.
 264303		Teaches you how to summon and dismiss this companion.
-264348		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+264348		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 264366		Teaches you how to summon this companion.
 264434		Teaches you how to summon and dismiss this companion.
 264654		Teaches you how to summon this companion.
@@ -9088,7 +9088,7 @@
 268472		Teaches you how to summon this mount.
 268474		Teaches you how to summon this mount.
 268480	c	Teaches you how to craft Thalassian Competitor's Rifle.
-268481		Teaches you how to summon the Breaker Bee. This mount changes depending on your Riding skill and location.
+268481		Teaches you how to summon the Breaker Bee.  This mount changes depending on your Riding skill and location.
 268557		Teaches you how to summon this companion.
 268578		Teaches you how to summon this mount.
 268644		Teaches you how to summon this companion

@@ -536,7 +536,11 @@ impl App {
     pub(super) fn handle_right_mouse_down(&mut self, pos: Point) {
         self.sync_mouse_position(pos);
         self.set_mouse_button_state("RightButton", true);
-        let (Some(frame_id), _) = self.press_target(pos, 1, "RightButton") else {
+        let (target, on_link) = self.press_target(pos, 1, "RightButton");
+        let Some(frame_id) = target else {
+            if !on_link {
+                self.press_right_on_world();
+            }
             return;
         };
         if !self.is_frame_enabled(frame_id) {
@@ -554,6 +558,13 @@ impl App {
                 fire_right_click_on_down(&env, frame_id);
             }
             self.fire_propagated_mouse_script(frame_id, &env, "RightButton", &button_val, true);
+        }
+        self.flush_post_script_updates();
+    }
+
+    fn press_right_on_world(&mut self) {
+        if let Err(error) = self.env.borrow().press_right_on_world() {
+            eprintln!("[mouse] right press on the world: {error}");
         }
         self.flush_post_script_updates();
     }

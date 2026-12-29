@@ -14,16 +14,16 @@ fn explicit_macro_icon_is_returned_by_both_action_texture_queries_after_edit() {
         local first = "Interface\\Icons\\INV_Misc_QuestionMark"
         local second = "Interface\\Icons\\INV_Misc_Star_01"
         local id = CreateMacro("IconProbe", first, "/say x")
-        A_Admin.SetMacroActionSlot(201, id)
-        local kind, actual = GetActionInfo(201)
+        A_Admin.SetMacroActionSlot(171, id)
+        local kind, actual = GetActionInfo(171)
         assert(kind == "macro" and actual == id)
-        assert(HasAction(201) and C_ActionBar.HasAction(201))
-        assert(GetActionTexture(201) == first, "legacy macro texture must match stored icon")
-        assert(C_ActionBar.GetActionTexture(201) == first, "C_ActionBar macro texture must match stored icon")
+        assert(HasAction(171) and C_ActionBar.HasAction(171))
+        assert(GetActionTexture(171) == first, "legacy macro texture must match stored icon")
+        assert(C_ActionBar.GetActionTexture(171) == first, "C_ActionBar macro texture must match stored icon")
 
         EditMacro(id, nil, second, nil)
-        assert(GetActionTexture(201) == second, "legacy macro texture must reflect edit")
-        assert(C_ActionBar.GetActionTexture(201) == second, "C_ActionBar macro texture must reflect edit")
+        assert(GetActionTexture(171) == second, "legacy macro texture must reflect edit")
+        assert(C_ActionBar.GetActionTexture(171) == second, "C_ActionBar macro texture must reflect edit")
     "#).unwrap();
 }
 
@@ -34,30 +34,30 @@ fn macro_icon_queries_follow_move_clear_delete_and_empty_icon() {
         r#"
         local icon = "Interface\\Icons\\INV_Misc_QuestionMark"
         local id = CreateMacro("IconProbe", icon, "/say x")
-        A_Admin.SetMacroActionSlot(201, id)
-        PickupAction(201)
-        assert(not HasAction(201) and not C_ActionBar.HasAction(201), "pickup must clear source")
-        assert(GetActionTexture(201) == nil and C_ActionBar.GetActionTexture(201) == nil, "source textures must clear")
-        PlaceAction(202)
-        assert(HasAction(202) and C_ActionBar.HasAction(202), "place must populate destination")
-        assert(GetActionInfo(202) == "macro", "destination must remain a macro")
-        assert(GetActionTexture(202) == icon, "legacy destination texture must follow macro")
-        assert(C_ActionBar.GetActionTexture(202) == icon, "C_ActionBar destination texture must follow macro")
+        A_Admin.SetMacroActionSlot(171, id)
+        PickupAction(171)
+        assert(not HasAction(171) and not C_ActionBar.HasAction(171), "pickup must clear source")
+        assert(GetActionTexture(171) == nil and C_ActionBar.GetActionTexture(171) == nil, "source textures must clear")
+        PlaceAction(172)
+        assert(HasAction(172) and C_ActionBar.HasAction(172), "place must populate destination")
+        assert(GetActionInfo(172) == "macro", "destination must remain a macro")
+        assert(GetActionTexture(172) == icon, "legacy destination texture must follow macro")
+        assert(C_ActionBar.GetActionTexture(172) == icon, "C_ActionBar destination texture must follow macro")
 
-        A_Admin.ClearActionSlot(202)
-        assert(not HasAction(202) and not C_ActionBar.HasAction(202))
-        assert(GetActionTexture(202) == nil and C_ActionBar.GetActionTexture(202) == nil)
+        A_Admin.ClearActionSlot(172)
+        assert(not HasAction(172) and not C_ActionBar.HasAction(172))
+        assert(GetActionTexture(172) == nil and C_ActionBar.GetActionTexture(172) == nil)
 
-        A_Admin.SetMacroActionSlot(201, id)
+        A_Admin.SetMacroActionSlot(171, id)
         DeleteMacro(id)
-        assert(not HasAction(201) and not C_ActionBar.HasAction(201))
-        assert(GetActionTexture(201) == nil and C_ActionBar.GetActionTexture(201) == nil)
+        assert(not HasAction(171) and not C_ActionBar.HasAction(171))
+        assert(GetActionTexture(171) == nil and C_ActionBar.GetActionTexture(171) == nil)
 
         local empty = CreateMacro("EmptyIconProbe", "", "/say x")
-        A_Admin.SetMacroActionSlot(201, empty)
-        assert(HasAction(201) and C_ActionBar.HasAction(201))
-        assert(GetActionInfo(201) == "macro")
-        assert(GetActionTexture(201) == nil and C_ActionBar.GetActionTexture(201) == nil)
+        A_Admin.SetMacroActionSlot(171, empty)
+        assert(HasAction(171) and C_ActionBar.HasAction(171))
+        assert(GetActionInfo(171) == "macro")
+        assert(GetActionTexture(171) == nil and C_ActionBar.GetActionTexture(171) == nil)
     "#,
     )
     .unwrap();
@@ -68,12 +68,12 @@ fn spell_action_texture_queries_remain_nonempty_and_equal() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
         r#"
-        A_Admin.SetActionSlot(201, 853)
-        assert(HasAction(201) and C_ActionBar.HasAction(201))
-        assert(GetActionInfo(201) == "spell")
-        local texture = GetActionTexture(201)
+        A_Admin.SetActionSlot(171, 853)
+        assert(HasAction(171) and C_ActionBar.HasAction(171))
+        assert(GetActionInfo(171) == "spell")
+        local texture = GetActionTexture(171)
         assert(type(texture) == "string" and texture ~= "")
-        assert(C_ActionBar.GetActionTexture(201) == texture)
+        assert(C_ActionBar.GetActionTexture(171) == texture)
     "#,
     )
     .unwrap();
@@ -110,11 +110,11 @@ fn macro_action_info_names_what_the_macro_shows() {
         r##"
         A_Admin.SetPlayerClass(2)
         local id = CreateMacro("Shows", "134400", "/say x", false)
-        A_Admin.SetMacroActionSlot(201, id)
+        A_Admin.SetMacroActionSlot(171, id)
         local function Info(body)
             EditMacro(id, "Shows", "134400", body)
-            assert(select('#', GetActionInfo(201)) == 3, body)
-            local kind, value, subtype = GetActionInfo(201)
+            assert(select('#', GetActionInfo(171)) == 3, body)
+            local kind, value, subtype = GetActionInfo(171)
             assert(kind == "macro", body)
             return value, subtype
         end
@@ -127,9 +127,9 @@ fn macro_action_info_names_what_the_macro_shows() {
             local spell, subtype = Info(body)
             assert(subtype == "spell" and C_Spell.GetSpellName(spell) == "Flash of Light", body)
         end
-        -- The value of an item or a mount is the zero-based slot.
-        Expect("/use item:6948", 200, "item")
-        Expect("/castrandom item:6948, item:19168", 200, "item")
+        -- The value of an item or a mount is the zero-based slot: 170 for slot 171.
+        Expect("/use item:6948", 170, "item")
+        Expect("/castrandom item:6948, item:19168", 170, "item")
         -- An item without a spell, a macro with nothing and an unknown name.
         Expect("/equip item:19168", id, "")
         Expect("/say x", id, "")
@@ -148,10 +148,10 @@ fn macro_action_info_names_what_the_macro_shows() {
 ))]
 const MOUNT_MACRO_HELPERS: &str = r##"
         id = CreateMacro("Ride", "134400", "/say x", false)
-        A_Admin.SetMacroActionSlot(201, id)
+        A_Admin.SetMacroActionSlot(171, id)
         function Expect(text, value, subtype)
             EditMacro(id, "Ride", "134400", "/cast " .. text)
-            local _, actual, actualSubtype = GetActionInfo(201)
+            local _, actual, actualSubtype = GetActionInfo(171)
             assert(actual == value and actualSubtype == subtype,
                 text .. ": " .. tostring(actual) .. " " .. tostring(actualSubtype))
         end
@@ -184,15 +184,15 @@ fn a_collected_mount_is_a_known_spell_name() {
         local horse, horseSpell, hasHorse = Mount(6)
         local missing, _, hasMissing = Mount(MISSING)
         assert(hasHorse and not hasMissing, horse .. ", " .. missing)
-        -- The value of a mount is the zero-based slot.
-        Expect(horse, 200, "MOUNT")
-        Expect("!" .. horse:lower() .. "()", 200, "MOUNT")
+        -- The value of a mount is the zero-based slot: 170 for slot 171.
+        Expect(horse, 170, "MOUNT")
+        Expect("!" .. horse:lower() .. "()", 170, "MOUNT")
         Expect(missing, id, "")
         assert(not C_SpellBook.IsSpellInSpellBook(horseSpell))
         A_Admin.UncollectMount(6)
         Expect(horse, id, "")
         A_Admin.CollectMount(6)
-        Expect(horse, 200, "MOUNT")
+        Expect(horse, 170, "MOUNT")
     "##,
     )
     .unwrap();
@@ -209,7 +209,7 @@ const PALADIN_NAME_SPELLS: &str = "FLASH, HAMMER = 19943, 10308";
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 const PALADIN_NAME_SPELLS: &str = "FLASH, HAMMER = 19750, 853";
 
-/// A paladin with the macro `Heal` on action slot 201. `Data` checks the values that the data
+/// A paladin with the macro `Heal` on action slot 171. `Data` checks the values that the data
 /// of each macro slot has. `Shown` checks the nested block of the shown spell or item and
 /// gives the text of the line after it. `Cast` gives the spell that `/cast text` names.
 #[cfg(any(
@@ -224,10 +224,10 @@ fn macro_tooltip_env() -> WowLuaEnv {
         r##"
         A_Admin.SetPlayerClass(2)
         ID = CreateMacro("Heal", "134400", "/say x", false)
-        A_Admin.SetMacroActionSlot(201, ID)
+        A_Admin.SetMacroActionSlot(171, ID)
         function Data(body)
             EditMacro(ID, "Heal", "134400", body)
-            local data = assert(C_TooltipInfo.GetAction(201), body)
+            local data = assert(C_TooltipInfo.GetAction(171), body)
             assert(data.type == 25 and data.id == ID,
                 body .. ": " .. tostring(data.type) .. " " .. tostring(data.id))
             assert(type(data.dataInstanceID) == "number", body)
@@ -245,7 +245,7 @@ fn macro_tooltip_env() -> WowLuaEnv {
         end
         function Cast(text)
             EditMacro(ID, "Heal", "134400", "/cast " .. text)
-            local _, value, subtype = GetActionInfo(201)
+            local _, value, subtype = GetActionInfo(171)
             return subtype == "spell" and value or nil
         end
         function NameOnly(body)
@@ -273,25 +273,25 @@ fn macro_icon_and_cooldown_follow_the_result() {
             r##"
         local function Shows(body)
             EditMacro(ID, "Heal", "134400", body)
-            local _, spell, subtype = GetActionInfo(201)
+            local _, spell, subtype = GetActionInfo(171)
             assert(subtype == "spell", body)
             return spell
         end
         local hammer = Shows("/cast Hammer of Justice")
         local flash = Shows("/cast Flash of Light")
         C_Spell.PickupSpell(flash)
-        PlaceAction(202)
+        PlaceAction(172)
         ClearCursor()
         A_Admin.SetSpellCooldown(flash, 20)
         local function Expect(body, spell, duration)
             assert(Shows(body) == spell, body)
-            local info = C_ActionBar.GetActionCooldown(201)
+            local info = C_ActionBar.GetActionCooldown(171)
             assert(info.duration == duration, body .. ": " .. info.duration)
-            local object = C_ActionBar.GetActionCooldownDuration(201)
+            local object = C_ActionBar.GetActionCooldownDuration(171)
             assert(object:GetTotalDuration() == duration, body)
         end
         Expect("/cast Flash of Light", flash, 20)
-        assert(GetActionTexture(201) == GetActionTexture(202), GetActionTexture(201))
+        assert(GetActionTexture(171) == GetActionTexture(172), GetActionTexture(171))
         Expect("#showtooltip Flash of Light\n/cast Hammer of Justice", flash, 20)
         Expect("/cast Hammer of Justice", hammer, 0)
         Expect("#showtooltip Hammer of Justice\n/cast Flash of Light", hammer, 0)
@@ -341,14 +341,14 @@ fn a_macro_of_an_item_shows_the_item() {
             r##"
         A_Admin.AddBagItem(0, 1, 6948, 1)
         assert(Shown("#showtooltip\n/use Hearthstone", 0, 6948) == "Hearthstone")
-        local kind, value, subtype = GetActionInfo(201)
-        -- The value of an item is the zero-based slot.
-        assert(kind == "macro" and value == 200 and subtype == "item", tostring(value))
-        local icon = GetActionTexture(201)
+        local kind, value, subtype = GetActionInfo(171)
+        -- The value of an item is the zero-based slot: 170 for slot 171.
+        assert(kind == "macro" and value == 170 and subtype == "item", tostring(value))
+        local icon = GetActionTexture(171)
         assert(icon:lower():find("inv_misc_rune_01", 1, true), icon)
-        assert(C_ActionBar.GetActionCooldown(201).duration == 0)
+        assert(C_ActionBar.GetActionCooldown(171).duration == 0)
         A_Admin.SetItemCooldown(6948, 30)
-        local info = C_ActionBar.GetActionCooldown(201)
+        local info = C_ActionBar.GetActionCooldown(171)
         assert(info.duration == 30, info.duration)
         "##,
         )
@@ -436,12 +436,41 @@ fn the_attack_spell_is_a_spell_like_any_other() {
         local attack = C_Spell.GetSpellName(6603)
         NameOnly("/cast " .. attack)
         assert(Shown("#showtooltip\n/cast " .. attack, 1, 6603) == attack)
-        A_Admin.SetActionSlot(202, 6603)
-        local data = C_TooltipInfo.GetAction(202)
+        A_Admin.SetActionSlot(172, 6603)
+        local data = C_TooltipInfo.GetAction(172)
         assert(data.type == 1 and data.lines[1].leftText == attack, tostring(data.lines[1].leftText))
         "##,
         )
         .unwrap();
+}
+
+/// Answer 399: Forever has no text for this spell. The rows are the ones of the screen, not the data lines.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn the_attack_spell_shows_its_name_and_the_text_of_the_client() {
+    let has_text = !cfg!(feature = "client-wowforever");
+    let env = macro_tooltip_env();
+    crate::common::add_tooltip_data_setters(&env);
+    env.exec(&format!("HAS_TEXT = {has_text}")).unwrap();
+    env.exec(
+        r##"
+        local name, text = C_Spell.GetSpellName(6603), C_Spell.GetSpellDescription(6603)
+        assert((text ~= "") == HAS_TEXT, tostring(text))
+        A_Admin.SetActionSlot(172, 6603)
+        for _, show in ipairs({ { "SetAction", 172 }, { "SetSpellByID", 6603 } }) do
+            GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
+            GameTooltip[show[1]](GameTooltip, show[2])
+            assert(GameTooltipTextLeft1:GetText() == name, show[1])
+            assert(GameTooltip:NumLines() == (HAS_TEXT and 2 or 1), show[1] .. GameTooltip:NumLines())
+            assert(not HAS_TEXT or GameTooltipTextLeft2:GetText() == text, show[1])
+        end
+        "##,
+    )
+    .unwrap();
 }
 
 /// Clean room answer 243 section 4. Of two spells of one name, the higher number in the
@@ -520,31 +549,31 @@ fn action_macro_tooltip_tracks_edits_and_directive_boundaries() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(r##"
         local id = CreateMacro("Probe", "icon", "/say hello")
-        A_Admin.SetMacroActionSlot(201, id)
-        local kind, actual = GetActionInfo(201)
+        A_Admin.SetMacroActionSlot(171, id)
+        local kind, actual = GetActionInfo(171)
         assert(kind == "macro" and actual == id)
-        assert(HasAction(201) and C_ActionBar.HasAction(201))
-        assert(C_ActionBar.IsMacroActionWithShowTooltip(201) == false)
+        assert(HasAction(171) and C_ActionBar.HasAction(171))
+        assert(C_ActionBar.IsMacroActionWithShowTooltip(171) == false)
         for _, body in ipairs({"#showtooltip", "  #showtooltip spell", "/say x\r\n\t#showtooltip\t[help] spell"}) do
             EditMacro(id, nil, nil, body)
-            assert(C_ActionBar.IsMacroActionWithShowTooltip(201) == true, body)
+            assert(C_ActionBar.IsMacroActionWithShowTooltip(171) == true, body)
         end
         for _, body in ipairs({"", "#show", "#showtooltipExtra", "#showtooltip:foo", "#SHOWTOOLTIP", "/say #showtooltip", "#showtooltip[help]"}) do
             EditMacro("Probe", nil, nil, body)
-            assert(C_ActionBar.IsMacroActionWithShowTooltip(201) == false, body)
+            assert(C_ActionBar.IsMacroActionWithShowTooltip(171) == false, body)
         end
         EditMacro(id, nil, nil, "#showtooltip")
-        assert(C_ActionBar.IsMacroActionWithShowTooltip(201))
+        assert(C_ActionBar.IsMacroActionWithShowTooltip(171))
         PickupMacro(id)
         RunMacro(id)
         DeleteMacro(id)
-        assert(not HasAction(201))
-        assert(C_ActionBar.IsMacroActionWithShowTooltip(201) == false)
+        assert(not HasAction(171))
+        assert(C_ActionBar.IsMacroActionWithShowTooltip(171) == false)
         local replacement = CreateMacro("Replacement", "icon", "/say no directive")
         assert(replacement == id)
-        assert(not HasAction(201))
-        A_Admin.SetMacroActionSlot(201, replacement)
-        assert(C_ActionBar.IsMacroActionWithShowTooltip(201) == false)
+        assert(not HasAction(171))
+        A_Admin.SetMacroActionSlot(171, replacement)
+        assert(C_ActionBar.IsMacroActionWithShowTooltip(171) == false)
     "##).unwrap();
     assert!(env.state().borrow().cursor_item.is_none());
 }
@@ -553,39 +582,39 @@ fn action_macro_tooltip_tracks_edits_and_directive_boundaries() {
 #[test]
 fn action_macro_tooltip_slot_mutations_clear_old_associations() {
     let env = WowLuaEnv::new().unwrap();
-    env.state().borrow_mut().action_outfits.insert(203, 17);
+    env.state().borrow_mut().action_outfits.insert(173, 17);
     env.exec(
         r##"
         local id = CreateMacro("Move", "icon", "#showtooltip")
-        assert(C_ActionBar.IsMacroActionWithShowTooltip(203) == false)
-        A_Admin.SetMacroActionSlot(201, id)
-        assert(C_ActionBar.PutActionInSlot(203, 201))
-        assert(GetActionInfo(201) == "outfit")
-        assert(C_ActionBar.IsMacroActionWithShowTooltip(201) == false)
-        A_Admin.SetMacroActionSlot(201, id)
-        assert(C_ActionBar.PutActionInSlot(201, 203))
-        assert(not HasAction(201))
-        assert(GetActionInfo(203) == "macro")
-        assert(C_ActionBar.IsMacroActionWithShowTooltip(203))
-        A_Admin.SetActionSlot(203, 123)
-        assert(GetActionInfo(203) == "spell")
-        assert(C_ActionBar.IsMacroActionWithShowTooltip(203) == false)
-        PickupMacro(id); PlaceAction(201)
-        PickupAction(201, true); PlaceAction(202)
-        assert(C_ActionBar.IsMacroActionWithShowTooltip(201))
-        assert(C_ActionBar.IsMacroActionWithShowTooltip(202))
-        PickupAction(201); PlaceAction(203)
-        assert(not HasAction(201))
-        assert(C_ActionBar.IsMacroActionWithShowTooltip(203))
-        C_Spell.PickupSpell(456); PlaceAction(202)
-        assert(C_ActionBar.IsMacroActionWithShowTooltip(202) == false)
-        A_Admin.ClearActionSlot(203)
-        assert(C_ActionBar.IsMacroActionWithShowTooltip(203) == false)
-        A_Admin.SetMacroActionSlot(201, id)
+        assert(C_ActionBar.IsMacroActionWithShowTooltip(173) == false)
+        A_Admin.SetMacroActionSlot(171, id)
+        PickupAction(173); PlaceAction(171); ClearCursor()
+        assert(GetActionInfo(171) == "outfit")
+        assert(C_ActionBar.IsMacroActionWithShowTooltip(171) == false)
+        A_Admin.SetMacroActionSlot(171, id)
+        PickupAction(171); PlaceAction(173)
+        assert(not HasAction(171))
+        assert(GetActionInfo(173) == "macro")
+        assert(C_ActionBar.IsMacroActionWithShowTooltip(173))
+        A_Admin.SetActionSlot(173, 123)
+        assert(GetActionInfo(173) == "spell")
+        assert(C_ActionBar.IsMacroActionWithShowTooltip(173) == false)
+        PickupMacro(id); PlaceAction(171)
+        PickupAction(171, true); PlaceAction(172)
+        assert(C_ActionBar.IsMacroActionWithShowTooltip(171))
+        assert(C_ActionBar.IsMacroActionWithShowTooltip(172))
+        PickupAction(171); PlaceAction(173)
+        assert(not HasAction(171))
+        assert(C_ActionBar.IsMacroActionWithShowTooltip(173))
+        C_Spell.PickupSpell(456); PlaceAction(172); ClearCursor()
+        assert(C_ActionBar.IsMacroActionWithShowTooltip(172) == false)
+        A_Admin.ClearActionSlot(173)
+        assert(C_ActionBar.IsMacroActionWithShowTooltip(173) == false)
+        A_Admin.SetMacroActionSlot(171, id)
         A_Admin.ClearActionBars()
-        assert(not HasAction(201))
-        assert(C_ActionBar.IsMacroActionWithShowTooltip(201) == false)
-        assert(not pcall(A_Admin.SetMacroActionSlot, 201, 9999))
+        assert(not HasAction(171))
+        assert(C_ActionBar.IsMacroActionWithShowTooltip(171) == false)
+        assert(not pcall(A_Admin.SetMacroActionSlot, 171, 9999))
         assert(not pcall(A_Admin.SetMacroActionSlot, 0, id))
         assert(not pcall(C_ActionBar.IsMacroActionWithShowTooltip, 0))
     "##,

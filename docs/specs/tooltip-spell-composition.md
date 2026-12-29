@@ -18,11 +18,15 @@ The shared spell tooltip producer uses R81 Retail 12.1.5.70688 evidence for its 
 - [x] INFERRED (simulator catalog): `C_Spell.GetSpellLink` and the shared spell tooltip source recognize the same spells of the [client spell table](client-spell-table.md) as the guild perk identity getter. Retail GuildPerks.lua:41–46 uses the link on hover; the supplied Hasty Hearth and Mount Up rows must display their own tooltip titles. Native perk descriptions and exact effect amounts remain UNKNOWN. VERIFIED declarations: pinned Retail `Blizzard_APIDocumentationGenerated/SpellDocumentation.lua:408`, Forever `SpellDocumentation.lua:449`, and both `TooltipInfoDocumentation.lua:1045`.
 - [x] VERIFIED R81 Q1: GetSpellByID resolves an effective spell with override resolution enabled. A spell hyperlink keeps the parsed ID and passes a link context without suppressing cost or range.
 - [x] VERIFIED R81 Q1: ordinary detail rows follow replacement, Azerite annotation, cost/range, cast time and cooldown order. Replacement requires a nonzero override, a resolved name and no suppression; it is left-only, type 0, normal color, without wrapText.
-- [x] VERIFIED R81 Q1/Q2: cost/range rows are highlighted type 0; empty buffers add nothing. The places of the costs and the ranges are in [costs and range](spell-tooltip-cost.md).
+- [x] VERIFIED R81 Q1/Q2: cost/range rows are highlighted type 0; empty buffers add no row on the screen. The data has [an entry for them](spell-tooltip-cost.md#range) on Retail, PTR and Forever. The places of the costs and the ranges are in [costs and range](spell-tooltip-cost.md).
 - [x] VERIFIED R81 Q3: apply the supplied mode, native SpellMisc attribute-group masks, alternate-header and first-effect skip conditions. Existing attributes_9 catalog provenance remains separate from R81's verified native mask.
 - [x] VERIFIED R81 Q2: positive final cast milliseconds select SPELL_CAST_TIME_SEC below 60000 and SPELL_CAST_TIME_MIN otherwise, formatted through the Blizzard global.
 - [x] The text without a cast time, first match: channeled `SPELL_CAST_CHANNELED`; a negative time `SPELL_CAST_TIME_INSTANT`; on the next swing `SPELL_ON_NEXT_SWING`; on the next ranged attack `SPELL_ON_NEXT_RANGED` (not Retail, PTR and Forever); with a cost above 0 `SPELL_CAST_TIME_INSTANT`; else `SPELL_CAST_TIME_INSTANT_NO_MANA`. VERIFIED on Retail and Mists (clean room answer 314, A). INFERRED: PTR and Forever do as Retail, the other clients as Mists.
 - [x] `data/spell_cast_rows/` has the rules of each client. A spell whose data does not give the text, for example one without a `SpellMisc` row, has no cast row, and never a default text.
+- [ ] A passive spell can have a line in the place of the cast row, VERIFIED on Retail, PTR and Forever (answers 314, B, 401, a and 402). Mists has no such line (VERIFIED); INFERRED: Wrath, Era and Anniversary do as Mists. Only the client data (`SpellMisc`, `SpellEffect`) gives these rules.
+  - `SPELL_PASSIVE`: type 33, highlighted, without a right text and without wrapping.
+  - `SPELL_UPGRADE` (word 13 bit 2), else `SPELL_CURIO` (word 15 bit 7), replaces it: type 0, both sides highlighted, on the right the right text of the name line, or an empty text. INFERRED: that text is the subtext of the spell.
+  - No line: word 14 bit 3; a first effect of type 47; an effect of type 53; an effect of type 24, 59, 157, 189, 222, 288, 294, 295 or 296 with an item. INFERRED: the item is `EffectItemType`. No passive spell of the three clients has one of these effects.
 - [x] A passive, trade skill or attack spell has no cast row. VERIFIED (answer 314, A). Only the client data gives this rule and that of the hidden cast text; a host does not supply their attribute bits.
 - [x] The cost of the rule above is the supplied cost text if there is one, else the amount from the client table that `C_Spell.GetSpellPowerCost` gives.
 - [ ] Without host texts the costs and the range come from the client tables ([costs and range](spell-tooltip-cost.md)).
@@ -37,7 +41,29 @@ The shared spell tooltip producer uses R81 Retail 12.1.5.70688 evidence for its 
 - [x] The time that is left is divided by the rate and rounded up to whole seconds, then to one whole unit. VERIFIED (answer 312, C): on Retail 90 sec, 90 min and 36 hours are the last values of their units; on Mists 59 sec, 59 min and 23 hours. INFERRED: PTR and Forever do as Retail; Wrath, Era and Anniversary as Mists.
 - [x] `SPELL_MAX_CHARGES` shows from 2 charges: on Retail between the recharge and the remaining cooldown, on Mists after the description. VERIFIED (answer 314, E). INFERRED: PTR and Forever do as Retail, the other clients as Mists.
 
-- [ ] INFERRED: `GetTraitEntry(entryID, rank)` resolves the supplied entry to its trait definition spell instead of a fixed spell, and the original talent hover displays the resolved description (`TooltipInfoDocumentation.lua:1164` in Retail and Forever). Native rank-specific line formatting is UNKNOWN.
+- [ ] `GetTraitEntry(entryID, rank)`, VERIFIED on Retail (answer 401), INFERRED on PTR and Forever. Mists and Wrath do not declare the getter; the simulator has it there with the same rule, without the empty entry.
+  - A trait with a spell has the rows of that spell without the name row and its subtext. The stock Lua adds the title, the rank, `Next Rank:` and the costs of the talent.
+  - The spell is the visible spell of the definition, else its spell (INFERRED), and not the current override of the player.
+  - The first line is `REPLACES_SPELL` (type 0, normal color) if the definition replaces a spell. The bit 15 of word 10 of the attributes of that spell hides it, as for a PvP talent (VERIFIED, answer 402).
+  - The text of the definition is the source of the description row. The other rows stay. If this text contains the text of another spell (`$@spelldesc`), `tools/raw_spell_texts.py` puts that spell in the generated texts.
+  - The rank changes only [the amounts of the description](#amounts-of-a-talent-by-rank). A missing rank and the rank 0 are the rank 1 (VERIFIED, answer 440, b); INFERRED: so is a negative rank.
+  - A trait without a spell has one line (type 0, normal color, wrapped) with the text of the definition, also if it is empty. Its tokens stay. The client sets no type and no ID (VERIFIED, answer 402); INFERRED: both are nil in Lua, which the stock `TooltipDataHandler.lua` accepts.
+
+### Amounts of a talent by rank
+
+Clean room answers 440 and 441. Retail, PTR and Forever; the other clients have no such data in the simulator.
+
+- [ ] `tools/gen_item_effect_texts.py` writes `data/item_effect_texts/<client>-talent-points.tsv`: definition and effect (from 1), operation, curve type, points `rank:value` in the order of the client.
+- [ ] Operation 0 sets the amount, operation 1 multiplies it, and the others change nothing (VERIFIED). The last row of an effect counts (VERIFIED); INFERRED: the client reads the rows by ID.
+- [ ] A curve of type 0 is a line between two points and keeps its first and last value outside them. A curve of type 2 with three points is a quadratic Bezier curve through the first and the last point, and its formula continues outside them (VERIFIED, answer 441). Other types and numbers of points do not occur in the data; the generator stops with an error for them.
+- [ ] The amounts that a rank can change stay in the texts as `$<spell><letter><effect>`: those of the spell and the visible spell of a definition, and of the texts that they contain (VERIFIED, answer 440, c). `<client>-amounts.tsv` has their values without a rank. A text with such an amount is not written into another text, which keeps `$@spelldesc<spell>`.
+- [ ] The rank changes `$s`, `$S`, `$m`, `$M`, `$o` and `$O`, also in `${...}` and in named variables. It does not change `$w` and the other tokens. `$o` is the changed amount by the number of ticks (VERIFIED, answer 440, c). INFERRED: the part of the power of the player is in the amount that operation 1 multiplies.
+- [ ] In the text of a trait only a token of the spell of the text changes. A text that it contains counts as the text of the other spell, with the same definition and rank (VERIFIED, answer 440, c). Example: 268501 names its second effect and has points for the first one, so its 15% stay, but the first amount of the text of 259491 in it becomes 15 or 30.
+- [ ] `C_Traits.GetTraitDescription(entryID, rank)` gives the text of the spell of the definition, not of its visible spell, with the amounts of the rank. The rank 0 is the rank 1, and a negative rank is an error (VERIFIED, answer 440, b and c). CHOSEN: a missing rank is an error too. The tokens of the own text of a definition are read (INFERRED); without a spell they stay, as in the tooltip (INFERRED).
+- [ ] The tooltip of a spell has the amounts of the learned talents, also for an effect of another spell that its text names. The key is the spell of the definition, not its visible spell; no definition with points has two different ones in the data. An effect of a talent that is not learned has its usual amount. `C_Spell.GetSpellDescription` never has the amounts of a talent (VERIFIED, answer 440, c and d). INFERRED: a spell link, and the tooltip that `$@spelltooltip` adds, do as the tooltip of a spell. The texts of items, auras, recipes and trainers have the usual amounts (UNKNOWN in the client).
+- [ ] The learned ranks are the committed ranks of the active class config. A staged rank does not count (INFERRED, answer 440, d). The selected entry of a node gets the rank; without one, the entries get it in their order, each up to its highest rank (INFERRED). CHOSEN: of two definitions with one spell, the one with the lowest node ID counts; in the data of Retail no such pair in the class trees has points. The client takes the first one (VERIFIED) in an unknown order.
+- [ ] GAP: the simulator has no granted and no bonus ranks, so they are 0. The configs of professions and other systems do not count.
+- [ ] GAP: the `$ec` tokens and `$s` in a comparison of `$?` are not read; the client has the changed amount there.
 
 ### UF83 and FF64 buff text
 
@@ -61,6 +87,9 @@ The shared spell tooltip producer uses R81 Retail 12.1.5.70688 evidence for its 
 - `src/lua_api/globals/missing_surface/tooltip_info/cooldown_text.rs`: units and rounding.
 - `src/c_api/c_tooltip_info_spell_mount.rs`: direct spell options and unchanged secret-input policy.
 - `src/lua_api/globals/missing_surface/tooltip_info/probes.rs`: generic option routing and action lookup.
+- `src/spell_amounts/talent_points.rs`: the change of an amount by a rank. `learned_talent` in `src/lua_api/globals/missing_surface/traits.rs`: the committed ranks.
+- `tools/talent_points.py` (test `tools/test_talent_points.py`): the amounts of a talent by rank.
+- `src/lua_api/globals/missing_surface/tooltip_info/trait_entry.rs` and `src/c_api/talent_spell.rs`: the tooltip and the spell of a trait.
 
 ## Tests asserting this spec
 
@@ -69,6 +98,8 @@ The shared spell tooltip producer uses R81 Retail 12.1.5.70688 evidence for its 
 - `tests/tooltip_spell_cooldown_lines.rs`: cast, cooldown and charge rows on all clients; unit tests in `cooldown_text.rs`.
 - `tests/tooltip_item_spell.rs`: host-supplied presentation, colors and omission.
 - `src/c_api/spell_tooltip_cost_tests.rs`: cost eligibility.
+- `src/spell_amounts/talent_points/tests.rs`, `src/spell_description_resolver/talent_tests.rs`: the curves and the texts by rank.
+- `tests/trait_entry_tooltip.rs`: the data and the description of a trait; `tests/ui_fix_73.rs`: the hover of a talent button with its next rank.
 
 ## Known gaps (current cycle)
 
@@ -77,7 +108,8 @@ Not modelled in the cast and cooldown rows:
 - `GameTooltip:SetSpell` on Wrath (`src/lua_api/frame/methods/widgets/tooltip/content.rs`, `wrath_spell_lines`) has its own builder: no Instant text, no full cooldown and no rows for a running cooldown or charges. `SetSpellByID` has them. INFERRED: the native spellbook tooltip has the same rows.
 - The text of an empowered spell, and of a time that changes with the level or is negative with a minimum of 0 or more. These spells have no cast row.
 - UNKNOWN: the left text on Mists when only the cast text is hidden. The simulator has no row then.
-- Spells with a weekly limit; the lines for passive, upgrade and curio spells on Retail; the green colour of a changed cooldown; haste on a cooldown.
+- UNKNOWN: the amount that the client shows for 384376 (Retail and PTR). The base value of its first effect is 0 in the table, so the text says "by 0%". No special case.
+- Spells with a weekly limit; the green colour of a changed cooldown; haste on a cooldown.
 - An `enchant:` link has no recharge row on Retail; here it can have one.
 
 R81 cycle, VERIFIED simulator proof: five original-consumer tests reject the base; Retail passes 2263 library and 641 tooltip integration cases, PTR passes 81 touched integration and 10 library cases, and Forever passes 23 available touched integration and 10 library cases. Final builds have zero compiler warnings. Native evidence limits remain below. Full logs and the exact-name profile manifest are in `/home/osso/.local/state/wow-ui-sim/handoff/tooltip-spell-r81/REPORT.md`.

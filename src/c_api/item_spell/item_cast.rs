@@ -110,8 +110,9 @@ fn ends_later(a: &(f64, f64), b: &(f64, f64)) -> std::cmp::Ordering {
     (a.0 + a.1).total_cmp(&(b.0 + b.1))
 }
 
-/// Cast the use spell of the item at the slot. Returns whether the item reached the cast. An item
-/// without a use spell ends silently (VERIFIED on Mists, INFERRED on the other clients).
+/// Cast the use spell of the item at the slot. Returns whether the item reached the cast or
+/// started the targeting cursor. An item without a use spell ends silently (VERIFIED on Mists, INFERRED
+/// on the other clients).
 pub(crate) fn submit_item_use(
     state: &mut LuaState,
     slot: ItemSlot,

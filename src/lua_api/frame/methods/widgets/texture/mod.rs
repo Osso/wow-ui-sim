@@ -25,13 +25,9 @@ use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 
 const TEXTURE_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
-    // Draw layer + shadow
+    // Draw layer
     ("SetDrawLayer", draw_shadow::set_draw_layer),
     ("GetDrawLayer", draw_shadow::get_draw_layer),
-    ("SetShadowOffset", draw_shadow::set_shadow_offset),
-    ("GetShadowOffset", draw_shadow::get_shadow_offset),
-    ("SetShadowColor", draw_shadow::set_shadow_color),
-    ("GetShadowColor", draw_shadow::get_shadow_color),
     // Nine-slice
     ("SetTextureSliceMargins", coords::set_texture_slice_margins),
     ("GetTextureSliceMargins", coords::get_texture_slice_margins),

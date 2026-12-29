@@ -9,7 +9,7 @@ use super::line_frames::{
 use super::sizing::{refresh_tooltip_geometry, size_tooltip_on_native_trigger};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, ensure_not_fully_locked_down,
-    frame_id_from_stack, frame_id_from_stack_unrestricted, frame_ref, table_get, val_to_string,
+    frame_id_from_stack, frame_id_from_stack_unrestricted, frame_ref, table_get, val_to_shown_text,
 };
 use crate::lua_api::tooltip::{TooltipLine, inferred, rows_have_geometry};
 use crate::lua_bridge::{IntoStack, stack_val};
@@ -130,7 +130,7 @@ fn text_argument(state: &LuaState, index: i32) -> LuaResult<(Option<String>, boo
     let (value, secret) = unwrap_input(state, stack_val(state, index))?;
     let text = match value {
         number @ Val::Num(_) => Some(number.to_string()),
-        value => val_to_string(state, value),
+        value => val_to_shown_text(state, value),
     };
     Ok((text, secret))
 }
@@ -231,12 +231,17 @@ pub(super) fn add_double_line(state: &mut LuaState) -> LuaResult<u32> {
     add_row(state, id, args)
 }
 
+/// Whether a line of the data has a row.
+pub(super) fn has_text(left: &str, right: Option<&str>) -> bool {
+    !left.is_empty() || right.is_some_and(|text| !text.is_empty())
+}
+
 /// The one row function of `AddLine` and `AddDoubleLine`. Without text on both sides it
 /// does nothing (clean room answer 245: VERIFIED on Forever, Retail and PTR, INFERRED on
 /// Wrath, Mists, Era and Anniversary).
 fn add_row(state: &mut LuaState, id: u64, args: RowArgs) -> LuaResult<u32> {
     let (left_secret, right_secret) = (args.left_secret, args.right_secret);
-    if args.left_text.is_empty() && args.right_text.as_deref().is_none_or(str::is_empty) {
+    if !has_text(&args.left_text, args.right_text.as_deref()) {
         return Ok(0);
     }
     let line_index = next_tooltip_line_index(state, id);
@@ -494,7 +499,7 @@ fn processing_line_text_matches(
     text: &str,
 ) -> bool {
     let line_text = table_get(state, line, text_key);
-    val_to_string(state, line_text).as_deref() == Some(text)
+    val_to_shown_text(state, line_text).as_deref() == Some(text)
 }
 
 pub(super) fn set_custom_line_spacing(state: &mut LuaState) -> LuaResult<u32> {
@@ -835,7 +840,7 @@ fn append_native_tooltip_text(state: &mut LuaState, id: u64) -> LuaResult<u32> {
     let (value, _) =
         crate::lua_api::frame::methods::secret_origin::unwrap_input(state, stack_val(state, 2))?;
     let suffix = match value {
-        Val::Str(_) => val_to_string(state, value),
+        Val::Str(_) => val_to_shown_text(state, value),
         Val::Num(number) => Some(number.to_string()),
         _ => None,
     };

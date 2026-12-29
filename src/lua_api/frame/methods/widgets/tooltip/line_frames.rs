@@ -7,7 +7,8 @@ use crate::lua_api::frame::methods::button_anchor_hierarchy::{
 use crate::lua_api::frame::methods::text_attribute_event::refresh_text_measurements;
 use crate::lua_api::globals::create_frame::create_frame_instance;
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, frame_id_from_stack, frame_ref, table_get, val_to_string,
+    borrow_state, borrow_state_mut, frame_id_from_stack, frame_ref, table_get, val_to_shown_text,
+    val_to_string,
 };
 use crate::lua_api::tooltip::{TooltipLine, TooltipRow};
 use crate::widget::{Color, Frame, TextJustify, TextSegment, WidgetType};
@@ -446,8 +447,8 @@ pub(super) fn tooltip_line_from_table(state: &mut LuaState, line: Val) -> Option
     let left_text_val = table_get(state, line, "leftText");
     let right_text_val = table_get(state, line, "rightText");
     let wrap_val = table_get(state, line, "wrapText");
-    let left_text = val_to_string(state, left_text_val).unwrap_or_default();
-    let right_text = val_to_string(state, right_text_val);
+    let left_text = val_to_shown_text(state, left_text_val).unwrap_or_default();
+    let right_text = val_to_shown_text(state, right_text_val);
     // A row with right text never wraps (clean room answer 336).
     let has_right_text = right_text.as_deref().is_some_and(|text| !text.is_empty());
     let wrap = matches!(wrap_val, Val::Bool(true)) && !has_right_text;

@@ -483,6 +483,38 @@ fn right_click_handlers_see_held_alt_modifier() {
     assert!(alt_seen, "right-click handlers should see held Alt");
 }
 
+/// Clean room answer 333, B9: a right press on the world cancels the cast that waits for a unit, and a
+/// press on a frame over the world does not.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn a_right_press_on_the_world_ends_the_targeting_cursor() {
+    let mut app = build_test_app(ScreenKind::Game);
+    app.env
+        .borrow()
+        .exec(
+            r#"
+            A_Admin.SetPlayerPower(100000, 100000, 0)
+            A_Admin.LearnSpell(19750)
+            C_CVar.SetCVar("autoSelfCast", "0")
+            local cover = CreateFrame("Button", nil, UIParent)
+            cover:SetSize(100, 100)
+            cover:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 100, -100)
+            CastSpellByID(19750)
+            "#,
+        )
+        .expect("start the targeting cursor");
+    rebuild_hittable_cache(&app);
+    let is_targeting = |app: &App| -> bool {
+        let env = app.env.borrow();
+        env.eval("return SpellIsTargeting()").expect("read cursor")
+    };
+
+    app.handle_right_mouse_down(Point::new(150.0, 150.0));
+    assert!(is_targeting(&app), "the frame takes the press");
+    app.handle_right_mouse_down(Point::new(400.0, 400.0));
+    assert!(!is_targeting(&app));
+}
+
 #[test]
 fn double_click_on_title_button_opens_content_on_second_release() {
     let mut app = build_test_app(ScreenKind::Game);

@@ -58,6 +58,9 @@ mod auth_challenge_dialog;
 #[path = "../bag_slot_changes.rs"]
 mod bag_slot_changes;
 
+#[path = "../black_market_events.rs"]
+mod black_market_events;
+
 #[path = "../blizzard_auction_house_categories_list.rs"]
 mod blizzard_auction_house_categories_list;
 
@@ -491,6 +494,9 @@ mod garrison_damage_classes;
 
 #[path = "../garrison_mission_tooltip.rs"]
 mod garrison_mission_tooltip;
+
+#[path = "../garrison_spell_targets.rs"]
+mod garrison_spell_targets;
 
 #[path = "../garrison_talent_reads.rs"]
 mod garrison_talent_reads;
@@ -976,6 +982,9 @@ mod table_util;
 
 #[path = "../target_spell_item_context.rs"]
 mod target_spell_item_context;
+
+#[path = "../targeting_cursor.rs"]
+mod targeting_cursor;
 
 #[path = "../taxi_legacy_routes.rs"]
 mod taxi_legacy_routes;

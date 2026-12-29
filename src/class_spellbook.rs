@@ -54,8 +54,6 @@ impl Tab {
 pub(crate) struct CatalogSpell {
     pub(crate) id: u32,
     pub(crate) passive: bool,
-    #[cfg(feature = "client-wrath")]
-    description: &'static str,
     tab: usize,
     /// The level at which the player learns the spell.
     pub(crate) level: i32,
@@ -64,11 +62,6 @@ pub(crate) struct CatalogSpell {
 }
 
 impl CatalogSpell {
-    #[cfg(feature = "client-wrath")]
-    pub(crate) fn description(&self) -> String {
-        self.description.replace("\\n", "\n")
-    }
-
     fn is_available(&self, tabs: &[Tab], player: &PlayerFilter) -> bool {
         self.level <= player.level && self.is_for(tabs, player)
     }
@@ -138,14 +131,12 @@ fn parse(rows: &'static str) -> Catalog {
 }
 
 fn parse_spell(fields: &[&'static str], tab: usize) -> CatalogSpell {
-    let &[id, level, race_mask, class_mask, passive, _description] = fields else {
+    let &[id, level, race_mask, class_mask, passive] = fields else {
         panic!("spellbook table: spell row with {} fields", fields.len());
     };
     CatalogSpell {
         id: number(id),
         passive: passive == "1",
-        #[cfg(feature = "client-wrath")]
-        description: _description,
         tab,
         level: number(level),
         race_mask: number(race_mask),
@@ -162,6 +153,12 @@ fn number<T: std::str::FromStr>(field: &str) -> T {
 pub(crate) fn spell(id: u32) -> Option<&'static CatalogSpell> {
     let catalog = catalog();
     catalog.by_id.get(&id).map(|&index| &catalog.spells[index])
+}
+
+/// The spells of all classes and races.
+#[cfg(test)]
+pub(crate) fn all_spells() -> impl Iterator<Item = u32> {
+    catalog().spells.iter().map(|spell| spell.id)
 }
 
 /// Icon file IDs of all spells in the catalog.

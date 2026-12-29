@@ -24,7 +24,7 @@ pub(crate) use text::{
     refresh_text_wrap_after_parent_change, set_frame_text_value, set_smooth_scaling,
     set_text_byte_limit,
 };
-mod unit_event;
+pub(crate) mod unit_event;
 
 #[cfg(feature = "on-update-modes")]
 use crate::c_api::on_update_modes::OnUpdateMode;

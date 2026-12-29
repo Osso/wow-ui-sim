@@ -14,7 +14,7 @@ use std::sync::Arc;
 
 use super::text_emit::{StyledTextRequest, TextLayoutCacheRequest, emit_colored_text_quads};
 use super::{GlyphAtlas, PixelGrid};
-use crate::render::font::{LineRule, TextFace, WowFontSystem, line_metrics};
+use crate::render::font::{LineRule, TextFace, WowFontSystem, line_metrics, shadow_room};
 use crate::render::indented_wrap::line_x;
 use crate::render::inline_layout::{
     InlineBlock, InlineItem, InlineLayoutSpec, InlineLine, InlineText, InlineTextRun, PlacedItem,
@@ -58,6 +58,7 @@ impl InlineTextRequest<'_> {
                 path: self.font_path,
                 size: self.font_size,
                 outline: self.outline,
+                shadow_room: shadow_room(self.shadow_offset),
                 rule: self.rule,
             },
             icon_scale: self.icon_scale,
@@ -645,6 +646,30 @@ mod tests {
             panic!("icon first");
         };
         assert_eq!(lines[0].items[0].height, 28.0);
+    }
+
+    /// Five pixels per character, in 30 pixels: the space at a break and the one past
+    /// the end of the region take no room when drawn (answer 291). The measured width
+    /// has them (answer 471).
+    #[test]
+    fn a_line_with_an_icon_ends_before_the_space_at_its_break() {
+        for (text, widths) in [
+            ("|T133784:5|t ab cd", vec![(25.0, 30.0), (10.0, 10.0)]),
+            ("|T133784:5|t abc ", vec![(30.0, 35.0)]),
+            ("|T133784:5|t a ", vec![(25.0, 25.0)]),
+        ] {
+            let runs = [InlineTextRun {
+                text,
+                color: [1.0; 4],
+            }];
+            let spec = request(&runs, 30.0, true);
+            let lines = layout_inline_runs(&spec.layout_spec(), &Default::default(), measure);
+            let found: Vec<(f32, f32)> = lines
+                .iter()
+                .map(|line| (line.width, line.measured))
+                .collect();
+            assert_eq!(found, widths, "{text}");
+        }
     }
 
     // R88e.6 verifies line-height growth; the exact 32-unit size is INFERRED.

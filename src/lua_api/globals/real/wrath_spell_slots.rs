@@ -15,15 +15,6 @@ use rilua::{LuaResult, Val};
 #[cfg(feature = "client-wrath")]
 use super::wrath_spellbook::{known_slot, known_slots};
 
-/// The tooltip description of a Wrath class spell, or an empty text.
-pub(crate) fn spell_description(_spell_id: u32) -> String {
-    #[cfg(feature = "client-wrath")]
-    if let Some(spell) = super::wrath_spellbook::catalog::spell(_spell_id) {
-        return spell.description();
-    }
-    String::new()
-}
-
 #[cfg(not(feature = "client-wrath"))]
 fn known_slot(_sim: &SimState, _slot: u32) -> Option<SpellSlot> {
     None

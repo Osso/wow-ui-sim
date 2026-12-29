@@ -8,9 +8,16 @@ const SENT_TARGET: u32 = if cfg!(feature = "client-wrath") { 4 } else { 2 };
 const RESURRECTION: u32 = 2006;
 const SOULSTONE: u32 = 20707;
 const REFUSED: &str = "refused";
+/// The spell waits for a click on a unit. Wrath has no targeting cursor here (UNKNOWN).
+const CURSOR: &str = "cursor";
+const NO_FIT: &str = if cfg!(feature = "client-wrath") {
+    REFUSED
+} else {
+    CURSOR
+};
 
 /// Cast `spell` after `setup`, with the Lua text `unit` as the second argument. The result is
-/// `REFUSED` or the token of the unit that gets the spell.
+/// `REFUSED`, `CURSOR` or the token of the unit that gets the spell.
 fn unit_of_cast(setup: &str, spell: u32, unit: &str) -> String {
     let env = WowLuaEnv::new().expect("create env");
     env.exec(&format!(
@@ -30,6 +37,7 @@ fn unit_of_cast(setup: &str, spell: u32, unit: &str) -> String {
                 or (name == UnitName("party1") and "party1") or "no unit"
         end)
         CastSpellByID({spell}, {unit})
+        if SpellIsTargeting() then RESULT = (RESULT or "") .. "{CURSOR}" end
         "#
     ))
     .expect("cast a spell");
@@ -39,8 +47,7 @@ fn unit_of_cast(setup: &str, spell: u32, unit: &str) -> String {
 /// `autoSelfCast` and the target of a cast without a named unit. The order after the first unit is
 /// VERIFIED on Retail, Mists, PTR and Forever (clean room answer 328, B), INFERRED on Era and
 /// Anniversary, UNKNOWN on Wrath. INFERRED: the first unit of `CastSpellByID`, which these tests call.
-/// Known deviation: where these tests expect a refusal, the client starts the targeting cursor
-/// (answer 331, B1).
+/// Without a unit that fits, the targeting cursor starts (answer 331, B1).
 #[cfg(not(feature = "client-wrath"))]
 mod without_a_named_unit {
     use super::*;
@@ -54,7 +61,7 @@ mod without_a_named_unit {
     fn the_setting_gives_a_heal_without_a_friend_to_the_player() {
         for target in ["ClearTarget()", "TargetUnit('enemy1')"] {
             assert_eq!(unit_with_setting(1, target, 19750), "player", "{target}");
-            assert_eq!(unit_with_setting(0, target, 19750), REFUSED, "{target}");
+            assert_eq!(unit_with_setting(0, target, 19750), CURSOR, "{target}");
         }
     }
 
@@ -65,7 +72,7 @@ mod without_a_named_unit {
             let living = unit_with_setting(setting, "TargetUnit('party1')", 19750);
             assert_eq!(living, "party1");
             // The setting does not send a refused friend's heal to the player.
-            assert_eq!(unit_with_setting(setting, dead, 19750), REFUSED);
+            assert_eq!(unit_with_setting(setting, dead, 19750), CURSOR);
         }
     }
 
@@ -84,7 +91,7 @@ mod without_a_named_unit {
         assert_eq!(unit_with_setting(1, dead, RESURRECTION), "party1");
         for target in ["ClearTarget()", "TargetUnit('party1')"] {
             let result = unit_with_setting(1, target, RESURRECTION);
-            assert_eq!(result, REFUSED, "{target}");
+            assert_eq!(result, CURSOR, "{target}");
         }
     }
 }
@@ -107,13 +114,12 @@ fn a_spell_on_the_caster_only_names_no_unit() {
 }
 
 /// VERIFIED on Retail, PTR, Forever and Mists: the cast has the rule of the range check for a dead unit
-/// (clean room answer 331, C1). Known deviation: for a living friend the client starts the targeting
-/// cursor (C2), the simulator sends FAILED.
+/// (clean room answer 331, C1), and for a living friend the targeting cursor starts (C2).
 #[test]
 fn a_resurrection_is_cast_on_a_dead_friend_only() {
     let result = |setup| unit_of_cast(setup, RESURRECTION, "'party1'");
     assert_eq!(result("A_Admin.KillPartyMember(1)"), "party1");
-    assert_eq!(result(""), REFUSED);
+    assert_eq!(result(""), NO_FIT);
 }
 
 /// The same rule: Soulstone has the attribute for a dead friend on Retail, PTR and Mists only.
@@ -121,6 +127,27 @@ fn a_resurrection_is_cast_on_a_dead_friend_only() {
 fn the_attribute_lets_a_helpful_spell_have_a_dead_friend() {
     let has_attribute = cfg!(any(feature = "retail-12-1-5", feature = "client-mists"));
     let dead = unit_of_cast("A_Admin.KillPartyMember(1)", SOULSTONE, "'party1'");
-    assert_eq!(dead, if has_attribute { "party1" } else { REFUSED });
+    assert_eq!(dead, if has_attribute { "party1" } else { NO_FIT });
     assert_eq!(unit_of_cast("", SOULSTONE, "'party1'"), "party1");
+}
+
+/// Wrath has no targeting cursor here (UNKNOWN), so a cast keeps the result that it had without one.
+#[cfg(feature = "client-wrath")]
+mod without_a_cursor {
+    use super::*;
+
+    #[test]
+    fn a_heal_on_the_target_token_without_a_fitting_target_is_refused() {
+        for target in ["ClearTarget()", "TargetUnit('enemy1')"] {
+            assert_eq!(unit_of_cast(target, 19750, "'target'"), REFUSED, "{target}");
+        }
+        let friend = unit_of_cast("TargetUnit('party1')", 19750, "'target'");
+        assert_eq!(friend, "party1");
+    }
+
+    #[test]
+    fn a_heal_without_a_unit_names_the_dead_friendly_target() {
+        let dead = "A_Admin.KillPartyMember(1) TargetUnit('party1')";
+        assert_eq!(unit_of_cast(dead, 19750, "nil"), "party1");
+    }
 }

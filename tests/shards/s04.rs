@@ -25,6 +25,9 @@ mod action_macro_tooltip;
 #[path = "../action_range_check.rs"]
 mod action_range_check;
 
+#[path = "../action_swap.rs"]
+mod action_swap;
+
 #[path = "../action_usability_modern_supplied.rs"]
 mod action_usability_modern_supplied;
 

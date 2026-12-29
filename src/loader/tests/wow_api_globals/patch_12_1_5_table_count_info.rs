@@ -2,6 +2,7 @@
 
 use crate::lua_api::WowLuaEnv;
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn table_create_requires_the_array_hint() {
     let env = WowLuaEnv::new().unwrap();
@@ -24,6 +25,7 @@ fn table_create_requires_the_array_hint() {
     .unwrap();
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn table_create_valid_hints_return_empty_tables() {
     let env = WowLuaEnv::new().unwrap();

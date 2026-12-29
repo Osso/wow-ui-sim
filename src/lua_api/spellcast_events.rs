@@ -51,6 +51,10 @@ pub(crate) fn build_player_cast_event_args(
         if channel_event && !ACTIVE.shares_retail_12_api() {
             args[1] = Val::Nil;
         }
+        // VERIFIED on Mists and Retail (clean room answer 333, B6), INFERRED on the other clients.
+        if event == "UNIT_SPELLCAST_RETICLE_CLEAR" {
+            args[1] = Val::Nil;
+        }
         return args.to_vec();
     }
     let Some((name, rank)) = spell_name_and_rank(spell_id) else {

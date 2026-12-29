@@ -9,7 +9,7 @@ Batch51 covers exactly 12.0.5 source rows **229 FindSpellActionButtons** and **2
 - [x] Query only current direct spell assignments in `SimState.action_bars: HashMap<u32, u32>` (slot → spell ID), matching the exact resolved ID; require positive result slots. No new model or catalog.
 - [x] Respect current `GetActionInfo` effective-kind priority: outfit before macro before spell. A same-slot macro/outfit hides the underlying spell mapping; macro-only slot 8 creates no spell assignment or inferred macro spell.
 - [x] Return slot indexes, never spell IDs or registered UI frame IDs. Existing `action_ui_buttons: Vec<(u64, u32)>` stores frame/action associations; registration alone creates no assignment.
-- [x] Observe alias changes, `PutActionInSlot(source, target)`, and host assignment clear/replace immediately. Queries remain read-only over bars, macros, outfits, UI tuples and aliases, isolated across environments.
+- [x] Observe alias changes, a move through the cursor, and host assignment clear/replace immediately. Queries remain read-only over bars, macros, outfits, UI tuples and aliases, isolated across environments.
 - [x] Unknown spell 7003, known-but-unslotted spell 7004, unresolved strings and empty assignments miss without inventing catalog data.
 
 ### Identifier boundary — INFERRED
