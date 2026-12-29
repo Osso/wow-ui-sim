@@ -39,6 +39,11 @@ pub struct InlineColorChange {
     pub rgb: Option<[u8; 3]>,
 }
 
+/// The bytes of a color, without its alpha.
+pub fn color_bytes([r, g, b, _]: [f32; 4]) -> [u8; 3] {
+    [r, g, b].map(|value| (value * f32::from(u8::MAX)).round() as u8)
+}
+
 /// Read the color escape at the start of `code`, the characters after a `|`.
 /// Returns the number of characters it takes. `C`, `N` and `R` read as the small
 /// letters; other escapes have a different meaning in capitals (answer 371).

@@ -1,7 +1,7 @@
 //! Supplied loot and buyback tooltip lookups.
 //!
 //! Retail and PTR TooltipInfoDocumentation.lua:172,554 declare these getters.
-use crate::c_api::tooltip_getter_args::{one_based_index, round7_signed};
+use crate::c_api::tooltip_getter_args::{one_based_index, signed};
 use crate::lua_api::globals::currency_data;
 use crate::lua_api::globals::missing_surface::tooltip_info::{
     tooltip_for_currency, tooltip_for_item_context, tooltip_for_item_context_with_sell_price,
@@ -22,7 +22,7 @@ pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
 
 /// WM97 DQ7: select the current roll by signed ID and submit its stored descriptor.
 fn get_loot_roll_item(state: &mut LuaState) -> LuaResult<u32> {
-    let roll_id = round7_signed(
+    let roll_id = signed(
         state,
         1,
         "Usage: local data = C_TooltipInfo.GetLootRollItem(id)",

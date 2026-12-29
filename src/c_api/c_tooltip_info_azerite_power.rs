@@ -26,6 +26,8 @@ use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::LuaResult;
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 
+const USAGE: &str = "Usage: local data = C_TooltipInfo.GetAzeritePower(itemID, itemLevel, powerID [, owningItemLink])";
+
 pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "GetAzeritePower", get_azerite_power)
 }
@@ -33,9 +35,9 @@ pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
 fn get_azerite_power(state: &mut LuaState) -> LuaResult<u32> {
     // WM94 §5: three required signed integers; all present arguments are
     // secret-checked. Only the power ID selects data.
-    let _item_id = signed(state, 1)?;
-    let _item_level = signed(state, 2)?;
-    let power_id = signed(state, 3)?;
+    let _item_id = signed(state, 1, USAGE)?;
+    let _item_level = signed(state, 2, USAGE)?;
+    let power_id = signed(state, 3, USAGE)?;
     let _owning_link = optional_link(state, 4)?;
     let spell_id = borrow_state(state)?
         .azerite_empowered

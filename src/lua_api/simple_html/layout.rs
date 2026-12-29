@@ -175,7 +175,7 @@ fn block_layout_spec<'a>(
         runs,
         face: block_face(style, (scale, grid)),
         wrap_width,
-        word_wrap: true,
+        breaks: cosmic_text::Wrap::WordOrGlyph,
         max_lines: 0,
         indent: 0.0,
     }
@@ -200,7 +200,7 @@ pub fn block_inline_request<'a>(
         window: spec.face.window,
         justify_h: crate::widget::TextJustify::from_wow_str(&style.justify_h),
         justify_v: crate::widget::TextJustify::Left,
-        word_wrap: spec.word_wrap,
+        word_wrap: true,
         max_lines: spec.max_lines,
         spacing: style.spacing * scale,
         rule: spec.face.rule,

@@ -43,6 +43,7 @@ use crate::lua_api::game_data::{
     self, CastItem, CastRequest, CastTargetSnapshot, CastingState, QueuedCast, SpellEffectResult,
     SpellTargetType, WithoutRecipient,
 };
+use crate::lua_api::globals::real::shapeshift::leave_form;
 use crate::lua_api::globals::spellbook_data;
 use crate::lua_api::globals::state_backed_queries::{
     dispatch_formatted_game_error, dispatch_named_game_error,
@@ -52,6 +53,7 @@ use crate::lua_api::methods::{
     table_get, val_to_string,
 };
 use crate::lua_api::script_helpers::fire_named_event_state;
+use crate::lua_api::state::FormRefusal;
 use crate::lua_bridge::{FromStack, stack_val};
 use crate::peaceful_spells::is_peaceful_spell;
 use crate::widget::AttributeValue;
@@ -275,9 +277,22 @@ pub(crate) fn known_rank_argument(state: &LuaState, index: i32) -> Option<u32> {
 }
 
 /// A `FUTURESPELL` is not castable, neither by slot nor by ID.
-fn spell_is_blocked(sim: &SimState, spell_id: u32) -> bool {
+fn is_future_spell(sim: &SimState, spell_id: u32) -> bool {
     spellbook_data::is_future_spell(spellbook_data::player_catalogue(sim), spell_id)
-        || sim.missing_form(spell_id).is_some()
+}
+
+fn spell_is_blocked(sim: &SimState, spell_id: u32) -> bool {
+    is_future_spell(sim, spell_id) || sim.blocking_form(spell_id).is_some()
+}
+
+/// VERIFIED on Retail, PTR, Forever and Mists (clean room answer 500, 3): the form that the spell does not fit
+/// ends after the checks of the range, the cooldown, the power and the movement, so a refused cast keeps it.
+fn leave_unfit_form(state: &mut LuaState, spell_id: u32) -> LuaResult<()> {
+    let leaves_form = borrow_state(state)?.leaves_form_for(spell_id);
+    if leaves_form {
+        leave_form(state)?;
+    }
+    Ok(())
 }
 
 fn refuse_blocked_cast(state: &mut LuaState, spell_id: u32) -> LuaResult<bool> {
@@ -285,7 +300,7 @@ fn refuse_blocked_cast(state: &mut LuaState, spell_id: u32) -> LuaResult<bool> {
         return Ok(false);
     }
     crate::logging::eprintln_elapsed(&format!("[spellcast] BLOCKED spell_id={spell_id}"));
-    report_missing_form(state, spell_id)?;
+    report_form_refusal(state, spell_id)?;
     refuse_cast(state, spell_id, "UNIT_SPELLCAST_FAILED")?;
     Ok(true)
 }
@@ -483,6 +498,7 @@ fn execute_spell(state: &mut LuaState, request: &CastRequest) -> LuaResult<()> {
     if ends_here {
         return Ok(());
     }
+    leave_unfit_form(state, spell_id)?;
     let cast_id = reserve_cast_id(state)?;
     send_cast(state, cast_id, request)?;
     receive_sent_cast(state, cast_id, request.clone())
@@ -640,16 +656,22 @@ fn refuse_during_cast(state: &mut LuaState, request: &CastRequest) -> LuaResult<
 
 /// VERIFIED on Mists and Retail: the text (clean room answer 305), and the error before the event of
 /// the cast (answer 306, A). INFERRED: it has the number of the other spell errors.
-fn report_missing_form(state: &mut LuaState, spell_id: u32) -> LuaResult<()> {
-    let Some(form) = borrow_state(state)?.missing_form(spell_id) else {
-        return Ok(());
-    };
-    dispatch_formatted_game_error(
-        state,
-        "LE_GAME_ERR_SPELL_FAILED_S",
-        "SPELL_FAILED_ONLY_SHAPESHIFT",
-        ("%s", form),
-    )
+fn report_form_refusal(state: &mut LuaState, spell_id: u32) -> LuaResult<()> {
+    let refusal = borrow_state(state)?.blocking_form(spell_id);
+    match refusal {
+        Some(FormRefusal::Needs(forms)) => dispatch_formatted_game_error(
+            state,
+            "LE_GAME_ERR_SPELL_FAILED_S",
+            "SPELL_FAILED_ONLY_SHAPESHIFT",
+            ("%s", forms),
+        ),
+        Some(FormRefusal::InForm) => dispatch_named_game_error(
+            state,
+            "LE_GAME_ERR_SPELL_FAILED_S",
+            "SPELL_FAILED_NOT_SHAPESHIFT",
+        ),
+        None => Ok(()),
+    }
 }
 
 fn combat_stops(sim: &SimState, spell_id: u32) -> bool {

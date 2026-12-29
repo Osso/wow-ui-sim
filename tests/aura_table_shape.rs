@@ -53,7 +53,7 @@ fn buff_slot_table_has_every_documented_field() {
 #[test]
 fn debuff_slot_table_reports_harmful() {
     let env = env();
-    // Slot 2 of the stored target aura state is the seeded Expose Weakness
+    // Slot 2 of the stored target aura state is the seeded second
     // debuff, so the selected target must be a hostile unit rather than the
     // player: `UnitAura('target')` projects the targeted unit's own auras.
     env.exec("TargetUnit('enemy1')").unwrap();
@@ -67,7 +67,7 @@ fn debuff_slot_table_reports_harmful() {
         .unwrap();
     assert!(!is_helpful);
     assert!(is_harmful);
-    // The seeded Expose Weakness fixture explicitly has no raid classification.
+    // The seeded second fixture explicitly has no raid classification.
     assert!(!is_raid);
 }
 

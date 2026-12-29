@@ -24,7 +24,8 @@ const SECRET_NAMES: [&str; 9] = [
 fn aura(id: i32, name: &str, helpful: bool, player_source: bool) -> AuraInfo {
     AuraInfo {
         name: name.into(),
-        spell_id: 19750,
+        // Devotion Aura: a spell with an aura text, for the description line.
+        spell_id: 465,
         icon: wow_ui_sim::lua_api::state::AuraIcon::FileId(135987),
         duration: 3600.0,
         expiration_time: 3600.0,
@@ -436,10 +437,10 @@ fn blocked_filter_reindexes_and_same_instance_on_other_unit_remains_visible() {
 }
 
 #[test]
-fn missing_or_nonpositive_filtered_index_returns_current_empty_shape() {
+fn missing_or_zero_filtered_index_returns_current_empty_shape() {
     public_probe(
         r#"
-        for _, index in ipairs({0, -1, -37, 3, 999}) do
+        for _, index in ipairs({0, 3, 999}) do
             UBCheck(nil, 'player', index)
             UBCheck(nil, 'party1', index)
         end

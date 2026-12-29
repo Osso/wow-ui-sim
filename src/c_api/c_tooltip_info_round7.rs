@@ -269,8 +269,8 @@ fn register_lfg_rewards(state: &mut LuaState, namespace: GcRef<Table>) -> LuaRes
 }
 
 fn get_lfg_dungeon_reward(state: &mut LuaState) -> LuaResult<u32> {
-    let dungeon_id = tooltip_getter_args::round7_signed(state, 1, LFG_REWARD_USAGE)?;
-    let reward_index = tooltip_getter_args::round7_signed(state, 2, LFG_REWARD_USAGE)?;
+    let dungeon_id = tooltip_getter_args::signed(state, 1, LFG_REWARD_USAGE)?;
+    let reward_index = tooltip_getter_args::signed(state, 2, LFG_REWARD_USAGE)?;
     if !lfg_reward_profile_enabled() {
         return no_values();
     }
@@ -281,9 +281,9 @@ fn get_lfg_dungeon_reward(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_lfg_dungeon_shortage_reward(state: &mut LuaState) -> LuaResult<u32> {
-    let dungeon_id = tooltip_getter_args::round7_signed(state, 1, LFG_SHORTAGE_USAGE)?;
-    let severity = tooltip_getter_args::round7_signed(state, 2, LFG_SHORTAGE_USAGE)?;
-    let reward_index = tooltip_getter_args::round7_signed(state, 3, LFG_SHORTAGE_USAGE)?;
+    let dungeon_id = tooltip_getter_args::signed(state, 1, LFG_SHORTAGE_USAGE)?;
+    let severity = tooltip_getter_args::signed(state, 2, LFG_SHORTAGE_USAGE)?;
+    let reward_index = tooltip_getter_args::signed(state, 3, LFG_SHORTAGE_USAGE)?;
     if !lfg_reward_profile_enabled() {
         return no_values();
     }
@@ -356,7 +356,7 @@ fn publish_lfg_tooltip_reward(
 }
 
 fn get_possession(state: &mut LuaState) -> LuaResult<u32> {
-    let slot = tooltip_getter_args::round7_signed(state, 1, POSSESSION_USAGE)?;
+    let slot = tooltip_getter_args::signed(state, 1, POSSESSION_USAGE)?;
     let Some(slot_index) = slot.checked_sub(1) else {
         return no_values();
     };
@@ -392,7 +392,7 @@ fn publish_quest_log_special_item(state: &mut LuaState) -> LuaResult<u32> {
     // Retail TooltipInfoDocumentation.lua:817; host inputs separate quest-ID
     // context, cache IDs and the selected object because native writers are unknown.
     // INFERRED for Forever: its declared getter shape can use these supplied records.
-    let quest_index = tooltip_getter_args::round7_signed(state, 1, QUEST_SPECIAL_USAGE)?;
+    let quest_index = tooltip_getter_args::signed(state, 1, QUEST_SPECIAL_USAGE)?;
     if !ACTIVE.shares_retail_12_api() {
         return no_values();
     }
@@ -495,10 +495,9 @@ fn publish_owned_quest_item(
 // live party quest-progress model, so it reads the host-supplied
 // snapshot below. Do not treat snapshot publication as native parity.
 fn publish_quest_party_progress(state: &mut LuaState) -> LuaResult<u32> {
-    let quest_id = tooltip_getter_args::round7_signed(state, 1, QUEST_PARTY_USAGE)?;
-    let omit_title = tooltip_getter_args::round7_optional_bool(state, 2, QUEST_PARTY_USAGE)?;
-    let ignore_active_player =
-        tooltip_getter_args::round7_optional_bool(state, 3, QUEST_PARTY_USAGE)?;
+    let quest_id = tooltip_getter_args::signed(state, 1, QUEST_PARTY_USAGE)?;
+    let omit_title = tooltip_getter_args::optional_bool(state, 2, QUEST_PARTY_USAGE)?;
+    let ignore_active_player = tooltip_getter_args::optional_bool(state, 3, QUEST_PARTY_USAGE)?;
     if !ACTIVE.shares_retail_12_api() {
         return no_values();
     }
@@ -525,8 +524,8 @@ fn publish_quest_party_progress(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_recipe_rank_info(state: &mut LuaState) -> LuaResult<u32> {
-    let recipe_id = tooltip_getter_args::round7_signed(state, 1, RECIPE_RANK_USAGE)?;
-    let rank = tooltip_getter_args::round7_signed(state, 2, RECIPE_RANK_USAGE)?;
+    let recipe_id = tooltip_getter_args::signed(state, 1, RECIPE_RANK_USAGE)?;
+    let rank = tooltip_getter_args::signed(state, 2, RECIPE_RANK_USAGE)?;
     // INFERRED for Forever: its declared getter shape can use the supplied cache.
     if !ACTIVE.shares_retail_12_api() {
         return no_values();
@@ -544,7 +543,7 @@ fn get_recipe_rank_info(state: &mut LuaState) -> LuaResult<u32> {
 
 fn get_runeforge_result_item(state: &mut LuaState) -> LuaResult<u32> {
     let guid = tooltip_getter_args::round7_guid(state, 1, RUNEFORGE_USAGE)?;
-    let level = tooltip_getter_args::round7_signed(state, 2, RUNEFORGE_USAGE)?;
+    let level = tooltip_getter_args::signed(state, 2, RUNEFORGE_USAGE)?;
     if has_unsupported_runeforge_customization(state)? {
         return no_values();
     }
@@ -561,11 +560,7 @@ fn get_runeforge_result_item(state: &mut LuaState) -> LuaResult<u32> {
 fn has_unsupported_runeforge_customization(state: &mut LuaState) -> LuaResult<bool> {
     let power_id = match stack_val(state, 3) {
         Val::Nil => None,
-        _ => Some(tooltip_getter_args::round7_signed(
-            state,
-            3,
-            RUNEFORGE_USAGE,
-        )?),
+        _ => Some(tooltip_getter_args::signed(state, 3, RUNEFORGE_USAGE)?),
     };
     let modifiers = match tooltip_getter_args::allowed_when_untainted(
         state,

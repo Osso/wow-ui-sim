@@ -37,11 +37,8 @@ one undeclared registration.
   appended status/description rows only on Retail|Ptr (title-only on
   Forever).
 - Fix: `c_tooltip_get_achievement_by_id` uses the type-12 catalog
-  payload on Retail, PTR and Forever (numeric path only);
-  `achievement_id_from_stack` keeps the pure-ASCII-digit string parse
-  on Retail only and the strict error elsewhere (no selected consumer
-  passes strings on Forever/PTR; all three declaration sets say
-  `number`). The type-12 row change is limited to the by-ID path
+  payload on Retail, PTR and Forever. A numeric string is a number on
+  all three (VERIFIED, answer 492). The type-12 row change is limited to the by-ID path
   (`catalog::achievement_by_id`): `catalog::achievement` (hyperlink
   route) keeps its base Retail|Ptr gate, so Forever achievement
   hyperlinks stay title-only and never publish the Retail status

@@ -277,7 +277,13 @@ fn blizzard_classic_target_player_aura_update_runs_without_errors() {
             assert_eq!(mismatch, "", "classic target frame buff projection");
             // A grouped member with stored auras is the second form of "unit with
             // seeded auras": targeting `party1` must project its own buff list
-            // (`default_party_auras` party slot 0: Power Word: Fortitude, 135987).
+            // (`default_party_auras`, party slot 0).
+            let party_buff = if cfg!(feature = "client-mists") {
+                "PARTY_BUFF, PARTY_ICON = 'Power Word: Fortitude', 135987"
+            } else {
+                "PARTY_BUFF, PARTY_ICON = 'Prayer of Fortitude', 135941"
+            };
+            env.exec(party_buff).expect("name the party buff");
             env.state().borrow_mut().party_group_active = true;
             env.exec("TargetUnit('party1')").expect("target party1");
             env.fire_on_update(0.016).expect("tick party target auras");
@@ -285,7 +291,7 @@ fn blizzard_classic_target_player_aura_update_runs_without_errors() {
                 .eval(
                     r#"
                     local name, icon = UnitAura('target', 1, 'HELPFUL')
-                    if name ~= 'Power Word: Fortitude' or icon ~= 135987 then
+                    if name ~= PARTY_BUFF or icon ~= PARTY_ICON then
                         return 'party1 target aura ' .. tostring(name) .. '/' .. tostring(icon)
                     end
                     if UnitAura('target', 2, 'HELPFUL') ~= nil then
@@ -295,7 +301,7 @@ fn blizzard_classic_target_player_aura_update_runs_without_errors() {
                     if not button or not button:IsShown() then
                         return 'TargetFrameBuff1 missing for party1'
                     end
-                    if _G['TargetFrameBuff1Icon']:GetTexture() ~= 135987 then
+                    if _G['TargetFrameBuff1Icon']:GetTexture() ~= PARTY_ICON then
                         return 'TargetFrameBuff1 icon not updated for party1'
                     end
                     if _G['TargetFrameBuff2'] and _G['TargetFrameBuff2']:IsShown() then

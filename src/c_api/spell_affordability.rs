@@ -65,6 +65,15 @@ pub(crate) fn min_cost_points(sim: &SimState, cost: &SpellPowerCost) -> i32 {
     price.max(0)
 }
 
+/// The number of `$c` in a spell text. VERIFIED on Retail, PTR, Forever and Mists (clean room answer 496, Q3): the
+/// first cost of the spell, also if another cost has the active power of the player, in the units of the table.
+/// A percentage is the mana that it gives. INFERRED on the other clients, where no text has `$c`.
+pub(crate) fn table_cost(sim: &SimState, spell_id: u32) -> Option<i32> {
+    let cost = crate::spell_power::get_spell_power(spell_id)?.first()?;
+    let parts = base_part(sim, cost.power_type, cost.cost_pct) + maximum_part(sim, cost);
+    Some(cost.mana_cost + parts * units_per_point(cost.power_type))
+}
+
 /// VERIFIED on Mists (clean room answer 323, E1): the whole price has the factor of the cast time, and
 /// is rounded to the nearest whole number again. INFERRED (A4): a half goes to the even number.
 #[cfg(feature = "client-mists")]

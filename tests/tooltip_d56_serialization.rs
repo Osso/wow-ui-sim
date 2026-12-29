@@ -85,7 +85,9 @@ fn tooltip_d56_original_handler_keeps_nested_metadata_and_right_only_rows() {
         assert(GameTooltip:ProcessInfo({tooltipData = data}))
         local nested = TooltipUtil.FindLinesFromData({Enum.TooltipDataLineType.NestedBlock}, data)
         assert(#nested == 2 and nested[1] == data.lines[2] and nested[2].tooltipID == nil)
-        assert(GameTooltip:NumLines() == 1, 'empty nested rows must not append text rows')
+        -- The PTR feedback addon adds an empty row and its report row to a spell.
+        local reportRows = PTR_IssueReporter and 2 or 0
+        assert(GameTooltip:NumLines() == 1 + reportRows, 'empty nested rows must not append text rows')
         assert(GameTooltip:GetRightLine(1):GetText() == '|cff00ff00Right|r')
         local name, id = TooltipUtil.GetDisplayedSpell(GameTooltip)
         assert(name == 'Flash of Light' and id == 19750)

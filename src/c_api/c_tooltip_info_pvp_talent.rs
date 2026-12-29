@@ -5,11 +5,9 @@
 //! spell IDs and eligibility/grant outcomes remain host inputs. Forever validates
 //! its arguments and composes only supplied talent-to-spell rows.
 
-#[cfg(feature = "retail-12-1-5")]
-use crate::c_api::tooltip_getter_args::lua_index;
-#[cfg(feature = "retail-12-1-5")]
-use crate::c_api::tooltip_getter_args::round7_optional_bool;
-use crate::c_api::tooltip_getter_args::{allowed_when_untainted, round7_signed};
+use crate::c_api::tooltip_getter_args::{
+    allowed_when_untainted, one_based_index, optional_bool, optional_signed, signed,
+};
 use crate::lua_api::globals::missing_surface::tooltip_info::tooltip_for_spell;
 #[cfg(feature = "retail-12-1-5")]
 use crate::lua_api::globals::missing_surface::tooltip_info::{
@@ -23,7 +21,9 @@ use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_api::methods::table_set;
 #[cfg(feature = "retail-12-1-5")]
 use crate::lua_bridge::TableBuilder;
-use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
+#[cfg(feature = "retail-12-1-5")]
+use crate::lua_bridge::stack_val;
+use crate::lua_bridge::table_set_rust_fn_static;
 #[cfg(feature = "retail-12-1-5")]
 use crate::spell_cast_rows::{CastRowRule, cast_row_rules};
 use rilua::LuaResult;
@@ -241,16 +241,6 @@ fn read_integer(
     }
 }
 
-#[cfg(feature = "retail-12-1-5")]
-fn read_group_index(state: &LuaState, position: i32) -> LuaResult<Option<usize>> {
-    lua_index(state, position)
-}
-
-#[cfg(feature = "client-wowforever")]
-fn read_group_index(state: &LuaState, position: i32) -> LuaResult<Option<usize>> {
-    crate::c_api::tooltip_getter_args::forever_lua_index(state, position, USAGE)
-}
-
 #[derive(Clone, Copy)]
 struct PvpTalentArguments {
     talent_id: i32,
@@ -275,7 +265,7 @@ struct RetailPvpTalentContext {
 }
 
 fn read_pvp_talent_arguments(state: &LuaState) -> LuaResult<PvpTalentArguments> {
-    let talent_id = round7_signed(state, 1, USAGE)?;
+    let talent_id = signed(state, 1, USAGE)?;
     #[cfg(feature = "client-wowforever")]
     validate_forever_optional_pvp_talent_arguments(state)?;
     #[cfg(feature = "retail-12-1-5")]
@@ -292,40 +282,32 @@ fn read_pvp_talent_arguments(state: &LuaState) -> LuaResult<PvpTalentArguments> 
 fn validate_forever_optional_pvp_talent_arguments(state: &LuaState) -> LuaResult<()> {
     // Forever's supplied source map indexes only talent ID. Other selectors are
     // validated, but they do not select records.
-    let _is_inspect = crate::c_api::tooltip_getter_args::optional_bool(state, 2)?;
+    let _is_inspect = optional_bool(state, 2, USAGE)?;
     let group_value = allowed_when_untainted(state, 3, API_NAME)?;
     if !group_value.is_nil() {
-        let _group_index = read_group_index(state, 3)?;
+        let _group_index = one_based_index(state, 3, USAGE)?;
     }
-    let _talent_position = read_talent_position(state)?;
+    let _talent_position = optional_signed(state, 4, USAGE)?;
     Ok(())
 }
 
 #[cfg(feature = "retail-12-1-5")]
 fn read_retail_pvp_talent_arguments(state: &LuaState) -> LuaResult<RetailPvpTalentArguments> {
-    let is_inspect = round7_optional_bool(state, 2, USAGE)?;
+    let is_inspect = optional_bool(state, 2, USAGE)?;
     let group_value = allowed_when_untainted(state, 3, API_NAME)?;
     let group_was_supplied = !group_value.is_nil();
     let parsed_group = if group_was_supplied {
-        read_group_index(state, 3)?
+        one_based_index(state, 3, USAGE)?
     } else {
         None
     };
-    let talent_position = read_talent_position(state)?;
+    let talent_position = optional_signed(state, 4, USAGE)?.unwrap_or(0);
     Ok(RetailPvpTalentArguments {
         is_inspect,
         group_was_supplied,
         parsed_group,
         talent_position,
     })
-}
-
-fn read_talent_position(state: &LuaState) -> LuaResult<i32> {
-    if stack_val(state, 4).is_nil() {
-        Ok(0)
-    } else {
-        round7_signed(state, 4, USAGE)
-    }
 }
 
 fn get_pvp_talent(state: &mut LuaState) -> LuaResult<u32> {

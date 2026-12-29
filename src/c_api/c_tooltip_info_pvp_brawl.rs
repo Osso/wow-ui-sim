@@ -45,6 +45,8 @@ const NORMAL_FALLBACK: (f64, f64, f64) = (1.0, 0.82, 0.0);
 /// WM107: `TRIVIAL_DIFFICULTY_COLOR` equals `DISABLED_FONT_COLOR`.
 const DISABLED_FALLBACK: (f64, f64, f64) = (0.5019608, 0.5019608, 0.5019608);
 
+const USAGE: &str = "Usage: local data = C_TooltipInfo.GetPvpBrawl([isSpecial])";
+
 pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "GetPvpBrawl", get_pvp_brawl)
 }
@@ -58,7 +60,7 @@ struct BrawlRows {
 }
 
 fn get_pvp_brawl(state: &mut LuaState) -> LuaResult<u32> {
-    let is_special = optional_bool(state, 1)?;
+    let is_special = optional_bool(state, 1, USAGE)?;
     let Some(rows) = select_rows(state, is_special)? else {
         return crate::c_api::tooltip_data::unknown_getter_failure();
     };

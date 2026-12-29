@@ -159,10 +159,9 @@ pub(super) fn tooltip_line_count(state: &LuaState, lines: Val) -> i64 {
 }
 
 pub(super) fn resolved_spell_description(state: &LuaState, spell_id: u32) -> String {
-    match borrow_state(state) {
-        Ok(sim) => crate::spell_description_resolver::resolve_spell_description(&sim, spell_id),
-        Err(_) => "No description available.".to_string(),
-    }
+    borrow_state(state)
+        .map(|sim| crate::spell_description_resolver::resolve_spell_description(&sim, spell_id))
+        .unwrap_or_default()
 }
 
 fn push_spell_tooltip_lines(
@@ -400,7 +399,7 @@ fn push_cost_range_lines(
 }
 
 /// `1.5 sec cast` or `1 min cast`.
-pub(crate) fn cast_time_text(state: &mut LuaState, cast_ms: i32) -> rilua::LuaResult<String> {
+pub(super) fn cast_time_text(state: &mut LuaState, cast_ms: i32) -> rilua::LuaResult<String> {
     let (token, divisor) = if cast_ms < 60000 {
         ("SPELL_CAST_TIME_SEC", 1000.0)
     } else {
@@ -569,8 +568,11 @@ fn push_aura_description_line(
         .unwrap_or_default();
     let description = match borrow_state(state) {
         Ok(sim) => shown_aura_description(&sim, aura, &caster_name),
-        Err(_) => "No description available.".to_string(),
+        Err(_) => String::new(),
     };
+    if description.is_empty() {
+        return;
+    }
     push_tooltip_line(
         state,
         lines,
@@ -656,6 +658,9 @@ fn append_collected_toy_effect(state: &mut LuaState, lines: Val, item_id: u32) {
         return;
     };
     let description = resolved_spell_description(state, spell_id);
+    if description.is_empty() {
+        return;
+    }
     push_tooltip_line(
         state,
         lines,
@@ -810,23 +815,4 @@ pub(super) fn spell_id_for_talent_id(state: &LuaState, talent_id: u32) -> Option
         .ok()
         .and_then(|sim| sim.talents.node_selections.get(&talent_id).copied());
     crate::c_api::talent_spell::spell_id_for_talent(talent_id, selected_entry_id)
-}
-
-#[cfg(not(feature = "retail-12-0-5"))]
-pub(super) fn lookup_player_aura(state: &LuaState, index: i32) -> Option<game_data::AuraInfo> {
-    let sim = borrow_state(state).ok()?;
-    sim.player.buffs.get((index - 1).max(0) as usize).cloned()
-}
-
-#[cfg(not(feature = "retail-12-0-5"))]
-pub(super) fn lookup_player_aura_by_instance_id(
-    state: &LuaState,
-    aura_instance_id: i32,
-) -> Option<game_data::AuraInfo> {
-    let sim = borrow_state(state).ok()?;
-    sim.player
-        .buffs
-        .iter()
-        .find(|aura| aura.aura_instance_id == aura_instance_id)
-        .cloned()
 }

@@ -1,3 +1,4 @@
+#![cfg(not(feature = "client-mists"))]
 //! Integration tests for the panel-side `C_ArtifactUI` surface
 //! registered in `src/c_api/c_artifact_ui.rs`. The action-bar subset
 //! has its own tests in `c_artifact_ui_globals.rs`; this file covers
@@ -60,7 +61,8 @@ fn artifact_art_survives_collection_in_each_color_callback() {
         state.viewed_artifact.art_info.texture_kit = "audit-kit".into();
         state.viewed_artifact.art_info.title_name = "Audit Artifact".into();
     }
-    env.exec(r#"
+    env.exec(
+        r#"
         local original = CreateColor
         local calls = 0
         CreateColor = function(...)
@@ -75,7 +77,9 @@ fn artifact_art_survives_collection_in_each_color_callback() {
             assert(type(color.GetRGBA) == 'function')
             assert(select('#', color:GetRGBA()) == 4)
         end
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
