@@ -1,16 +1,14 @@
 //! INFERRED placed-decor list transitions; native server timing is unknown.
 use super::decor_instance::{PlacedDecorState, push_info};
+use super::editor::MODE_EXPERT;
 use crate::c_api::helpers::{allocate_lua_value_from_json, ensure_namespace};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
-#[cfg(feature = "retail-12-1-5")]
-use crate::lua_api::methods::create_string;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::{LuaResult, Val, vm::state::LuaState};
 use serde_json::{Value, json};
 
-// PlayerHousingConstantsDocumentation.lua:20–32; HousingExpertModeUIDocumentation.lua:246–257.
-const EXPERT_MODE: i32 = 2;
+// HousingExpertModeUIDocumentation.lua:246–257.
 const TARGET_NONE: f64 = 0.0;
 const TARGET_DECOR: f64 = 1.0;
 
@@ -27,14 +25,12 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         ("IsHoveringDecor", is_hovered),
         ("SetPlacedDecorEntrySelected", select_entry),
         ("SetPlacedDecorEntryHovered", hover_entry),
+        ("RemovePlacedDecorEntry", remove_entry),
     ] {
         table_set_rust_fn_static(state, ns, name, function)?;
     }
     #[cfg(feature = "retail-12-1-5")]
-    {
-        table_set_rust_fn_static(state, ns, "RemovePlacedDecorEntry", remove_entry)?;
-        super::preview::register(state, ns)?;
-    }
+    super::preview::register(state, ns)?;
     Ok(())
 }
 
@@ -118,7 +114,11 @@ fn update_target(state: &mut LuaState, target: Target) -> LuaResult<u32> {
         if enabled && model.find(&guid).is_none() {
             return Ok(0);
         }
-        set_target(target.slot(model), guid, enabled)
+        let changed = set_target(target.slot(model), guid, enabled);
+        if changed && matches!(target, Target::Selected) {
+            sim.housing.drop_decor_changes();
+        }
+        changed
     };
     if changed {
         publish_target(state, target, enabled)?;
@@ -142,7 +142,7 @@ fn set_target(slot: &mut Option<String>, guid: String, enabled: bool) -> bool {
 }
 
 fn publish_target(state: &mut LuaState, target: Target, enabled: bool) -> LuaResult<()> {
-    if borrow_state(state)?.housing.active_house_editor_mode != EXPERT_MODE {
+    if borrow_state(state)?.housing.active_house_editor_mode != MODE_EXPERT {
         return Ok(());
     }
     let target_type = if enabled { TARGET_DECOR } else { TARGET_NONE };
@@ -153,10 +153,22 @@ fn publish_target(state: &mut LuaState, target: Target, enabled: bool) -> LuaRes
     )
 }
 
-#[cfg(feature = "retail-12-1-5")]
 fn remove_entry(state: &mut LuaState) -> LuaResult<u32> {
     let guid = String::from_stack(state, 1)?;
-    let Some((selected, hovered)) = remove_record(state, &guid)? else {
+    remove_decor(state, &guid)
+}
+
+/// `RemoveSelectedDecor` of the edit modes: the decor returns to the house chest.
+pub(super) fn remove_selected(state: &mut LuaState) -> LuaResult<u32> {
+    let selected = borrow_state(state)?.housing.placed_decor.selected.clone();
+    match selected {
+        Some(guid) => remove_decor(state, &guid),
+        None => Ok(0),
+    }
+}
+
+fn remove_decor(state: &mut LuaState, guid: &str) -> LuaResult<u32> {
+    let Some((selected, hovered)) = remove_record(state, guid)? else {
         return Ok(0);
     };
     if selected {
@@ -165,12 +177,11 @@ fn remove_entry(state: &mut LuaState) -> LuaResult<u32> {
     if hovered {
         publish_target(state, Target::Hovered, false)?;
     }
-    let guid = create_string(state, &guid);
+    let guid = create_string(state, guid);
     dispatch_event_now(state, "HOUSING_DECOR_REMOVED", &[guid])?;
     Ok(0)
 }
 
-#[cfg(feature = "retail-12-1-5")]
 fn remove_record(state: &mut LuaState, guid: &str) -> LuaResult<Option<(bool, bool)>> {
     let mut sim = borrow_state_mut(state)?;
     let model = &mut sim.housing.placed_decor;
@@ -183,5 +194,8 @@ fn remove_record(state: &mut LuaState, guid: &str) -> LuaResult<Option<(bool, bo
     model.records.retain(|record| record.guid != guid);
     let selected = set_target(&mut model.selected, guid.to_owned(), false);
     let hovered = set_target(&mut model.hovered, guid.to_owned(), false);
+    if selected {
+        sim.housing.drop_decor_changes();
+    }
     Ok(Some((selected, hovered)))
 }

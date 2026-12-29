@@ -63,6 +63,13 @@ struct Plot {
     owner_name: Option<String>,
 }
 
+impl NeighborhoodState {
+    #[cfg(modern_retail_api)]
+    pub(super) fn has_plot(&self, plot_id: i32) -> bool {
+        self.plots.iter().any(|plot| plot.plot_id == plot_id)
+    }
+}
+
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let ns = ensure_namespace(state, "C_HousingNeighborhood")?;
     let methods: &[(&str, RustFn)] = &[

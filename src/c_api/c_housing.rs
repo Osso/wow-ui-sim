@@ -19,6 +19,10 @@ pub mod catalog;
 mod charter;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub mod decor_instance;
+#[cfg(modern_retail_api)]
+pub mod dye_preview;
+#[cfg(modern_retail_api)]
+pub mod editing_input;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 pub mod editor;
 #[cfg(feature = "retail-12-1-5")]
@@ -30,6 +34,8 @@ pub mod inspect_mode;
 pub(crate) mod layout;
 #[cfg(all(test, any(feature = "client-retail", feature = "client-wowforever")))]
 mod layout_tests;
+#[cfg(modern_retail_api)]
+mod level_rewards;
 #[cfg(feature = "housing-host-state")]
 pub mod location;
 mod market;
@@ -45,6 +51,8 @@ pub(crate) mod patch_12_0_7;
 mod presence;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod presentation;
+#[cfg(modern_retail_api)]
+pub mod service_requests;
 
 pub mod current_house;
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
@@ -162,6 +170,10 @@ fn register_profile_service_methods(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(modern_retail_api)]
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         current_house::register(state)?;
+        service_requests::register(state)?;
+        editing_input::register(state)?;
+        level_rewards::register(state)?;
+        dye_preview::register(state)?;
     }
     #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
     {

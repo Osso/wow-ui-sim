@@ -374,6 +374,10 @@ impl WowLuaEnv {
             std::mem::take(&mut self.state.borrow_mut().lfd_lock_requests.reply_pending);
         let timer_fired = self.run_due_timer_callbacks()?;
         let fired = self.dispatch_timer_replies(timer_fired, replies)?;
+        #[cfg(modern_retail_api)]
+        crate::c_api::c_housing::service_requests::deliver_replies(
+            self.lua.borrow_mut().state_mut(),
+        )?;
         if bank_purchase {
             let mut lua = self.lua.borrow_mut();
             crate::lua_api::globals::real::classic_bank::complete_purchase(lua.state_mut())?;
