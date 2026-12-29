@@ -270,8 +270,7 @@ pub(crate) fn dispatch_animation_on_update(
     if handlers.is_empty() {
         super::report_failed_handler_if_marked(lua, object_id, "OnUpdate");
     }
-    call_update_bindings(lua, object_id, object, Val::Num(elapsed), handlers);
-    Ok(())
+    call_update_bindings(lua, object_id, object, Val::Num(elapsed), &handlers)
 }
 
 fn call_update_bindings(
