@@ -1,4 +1,4 @@
-use super::super::shared::{opt_bool, opt_string, val_to_f64};
+use super::super::shared::{bool_arg, opt_string, val_to_f64};
 use crate::lua_api::frame::methods::methods_hierarchy::reparent_widget;
 use crate::lua_api::globals::create_frame::helpers_shared::create_frame_instance;
 use crate::lua_api::globals::create_frame::validate_optional_child_template;
@@ -376,7 +376,7 @@ pub(super) fn scene_transition_to_model_scene_id(state: &mut LuaState) -> LuaRes
         return Ok(0);
     };
     let target_scene_id = val_to_f64(stack_val(state, 2)) as i64;
-    let force = opt_bool(state, 5).unwrap_or(false);
+    let force = bool_arg(state, 5);
 
     let tags: Vec<&'static str> = scene_actors(target_scene_id).map(|row| row.tag).collect();
     if tags.is_empty() {

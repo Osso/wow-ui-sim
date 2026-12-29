@@ -1,4 +1,4 @@
-use super::super::shared::{opt_bool, val_to_f64};
+use super::super::shared::{bool_arg, val_to_f64};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, frame_id_from_stack};
 use crate::lua_api::rect_geometry::resolve_queryable_rect;
 use crate::lua_bridge::{IntoStack, stack_val};
@@ -28,7 +28,7 @@ fn scene_camera(state: &LuaState) -> LuaResult<ModelSceneCameraState> {
 
 pub(super) fn scene_set_allow_overlapped_models(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let allow = opt_bool(state, 2).unwrap_or(false);
+    let allow = bool_arg(state, 2);
     let mut sim = borrow_state_mut(state)?;
     if let Some(frame) = sim.widgets.get_mut_visual(id) {
         frame
@@ -294,7 +294,7 @@ pub(super) fn scene_get_light_diffuse_color(state: &mut LuaState) -> LuaResult<u
 
 pub(super) fn scene_set_light_visible(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let value = opt_bool(state, 2).unwrap_or(false);
+    let value = bool_arg(state, 2);
     let mut sim = borrow_state_mut(state)?;
     if let Some(frame) = sim.widgets.get_mut_visual(id) {
         frame.model_state_mut().model_scene_state.light.visible = value;
@@ -375,7 +375,7 @@ pub(super) fn scene_get_fog_color(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(super) fn scene_set_paused(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let paused = opt_bool(state, 2).unwrap_or(false);
+    let paused = bool_arg(state, 2);
     let mut sim = borrow_state_mut(state)?;
     if let Some(frame) = sim.widgets.get_mut_visual(id) {
         #[cfg(feature = "retail-12-0-0")]

@@ -1,6 +1,6 @@
 //! Draw layer and shadow methods.
 
-use super::super::shared::{opt_bool, opt_f32, opt_string};
+use super::super::shared::{bool_arg, opt_f32, opt_string};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, frame_id_from_stack};
 use crate::lua_bridge::{IntoStack, stack_val};
 use crate::widget::{Color, WidgetType};
@@ -9,7 +9,7 @@ use rilua::{LuaResult, Val};
 
 pub(super) fn set_security_disable_set_text(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let disabled = opt_bool(state, 2).unwrap_or(false);
+    let disabled = bool_arg(state, 2);
     let mut sim = borrow_state_mut(state)?;
     if let Some(frame) = sim.widgets.get_mut_visual(id) {
         frame.editbox_security_disable_set_text = disabled;

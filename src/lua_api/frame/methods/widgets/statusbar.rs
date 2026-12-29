@@ -14,7 +14,7 @@ use crate::lua_api::globals::lua_duration_object::{
 };
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, frame_id_from_stack, frame_ref, get_or_create_frame_fields,
-    table_get_static, table_set_static, val_to_string,
+    table_get_static, table_set_static,
 };
 use crate::lua_bridge::{IntoStack, stack_val, table_set_rust_fn};
 use crate::widget::statusbar_fill::{FILL_REVERSE, FILL_STANDARD};
@@ -212,12 +212,8 @@ pub(super) fn set_status_bar_texture(state: &mut LuaState) -> LuaResult<u32> {
 
 /// The image that `asset` names. nil and "" name none; file ID 0 is an empty image.
 fn fill_image(state: &LuaState, asset: Val) -> Option<FillImage> {
-    match asset {
-        Val::Num(_) => resolve_texture_value(state, asset),
-        _ => val_to_string(state, asset)
-            .filter(|path| !path.is_empty())
-            .map(|path| (Some(path), None)),
-    }
+    resolve_texture_value(state, asset)
+        .filter(|(path, _)| path.is_some() || matches!(asset, Val::Num(_)))
 }
 
 pub(super) fn get_status_bar_texture(state: &mut LuaState) -> LuaResult<u32> {
