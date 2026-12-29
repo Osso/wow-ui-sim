@@ -4,6 +4,7 @@ use std::rc::Rc;
 
 use wow_ui_sim::addon_enable_state::{local_addons_txt_path, read_addon_enable_overrides};
 use wow_ui_sim::saved_variables::SavedVariablesManager;
+use wow_ui_sim::screen::ScreenKind;
 use wow_ui_sim::toc::{TocCache, TocFile};
 
 pub(super) fn addon_enabled(
@@ -59,14 +60,15 @@ pub(super) fn dependency_aware_enable_overrides(
     tocs: &TocCache,
     addons: &[(String, PathBuf)],
     enable_overrides: Option<&HashMap<String, bool>>,
+    screen: ScreenKind,
 ) -> Option<HashMap<String, bool>> {
     let mut effective = enable_overrides?.clone();
     let addon_tocs = addon_toc_map(tocs, addons);
     extend_until_stable(&mut effective, false, |effective| {
-        collect_blocked_addons(&addon_tocs, effective)
+        collect_blocked_addons(&addon_tocs, effective, screen)
     });
     extend_until_stable(&mut effective, true, |effective| {
-        collect_new_dependency_enables(&addon_tocs, effective)
+        collect_new_dependency_enables(&addon_tocs, effective, screen)
     });
     Some(effective)
 }
@@ -96,11 +98,12 @@ fn addon_toc_map(tocs: &TocCache, addons: &[(String, PathBuf)]) -> HashMap<Strin
 fn collect_new_dependency_enables(
     addon_tocs: &HashMap<String, Rc<TocFile>>,
     effective: &HashMap<String, bool>,
+    screen: ScreenKind,
 ) -> Vec<String> {
     addon_tocs
         .iter()
         .filter(|(name, toc)| effective_addon_enabled(name, toc, effective))
-        .flat_map(|(_, toc)| toc.dependencies())
+        .flat_map(|(_, toc)| toc.dependencies_for_screen(screen))
         .filter(|dependency| {
             addon_tocs.contains_key(dependency) && !effective.contains_key(dependency)
         })
@@ -111,11 +114,14 @@ fn collect_new_dependency_enables(
 fn collect_blocked_addons(
     addon_tocs: &HashMap<String, Rc<TocFile>>,
     effective: &HashMap<String, bool>,
+    screen: ScreenKind,
 ) -> Vec<String> {
     let disabled = |name: &String| effective.get(name) == Some(&false);
     addon_tocs
         .iter()
-        .filter(|(name, toc)| !disabled(name) && toc.dependencies().iter().any(disabled))
+        .filter(|(name, toc)| {
+            !disabled(name) && toc.dependencies_for_screen(screen).iter().any(disabled)
+        })
         .map(|(name, _)| name.clone())
         .collect()
 }
@@ -361,9 +367,13 @@ mod tests {
         ];
         let overrides = HashMap::from([("ParentAddon".to_string(), true)]);
 
-        let effective =
-            dependency_aware_enable_overrides(&TocCache::default(), &addons, Some(&overrides))
-                .expect("effective map");
+        let effective = dependency_aware_enable_overrides(
+            &TocCache::default(),
+            &addons,
+            Some(&overrides),
+            ScreenKind::Game,
+        )
+        .expect("effective map");
 
         assert_eq!(effective.get("ParentAddon"), Some(&true));
         assert_eq!(effective.get("RequiredAddon"), Some(&true));
@@ -382,9 +392,13 @@ mod tests {
         ];
         let overrides = HashMap::from([("ParentAddon".to_string(), true)]);
 
-        let effective =
-            dependency_aware_enable_overrides(&TocCache::default(), &addons, Some(&overrides))
-                .expect("effective map");
+        let effective = dependency_aware_enable_overrides(
+            &TocCache::default(),
+            &addons,
+            Some(&overrides),
+            ScreenKind::Game,
+        )
+        .expect("effective map");
 
         assert_eq!(effective.get("ParentAddon"), Some(&true));
         assert_eq!(effective.get("OptionalAddon"), None);
@@ -406,9 +420,13 @@ mod tests {
             ("OptionalAddon".to_string(), false),
         ]);
 
-        let effective =
-            dependency_aware_enable_overrides(&TocCache::default(), &addons, Some(&overrides))
-                .expect("effective map");
+        let effective = dependency_aware_enable_overrides(
+            &TocCache::default(),
+            &addons,
+            Some(&overrides),
+            ScreenKind::Game,
+        )
+        .expect("effective map");
 
         assert_eq!(effective.get("ParentAddon"), Some(&true));
         assert_eq!(effective.get("OptionalAddon"), Some(&false));
@@ -430,9 +448,13 @@ mod tests {
             ("RequiredAddon".to_string(), false),
         ]);
 
-        let effective =
-            dependency_aware_enable_overrides(&TocCache::default(), &addons, Some(&overrides))
-                .expect("effective map");
+        let effective = dependency_aware_enable_overrides(
+            &TocCache::default(),
+            &addons,
+            Some(&overrides),
+            ScreenKind::Game,
+        )
+        .expect("effective map");
 
         assert_eq!(effective.get("RequiredAddon"), Some(&false));
         assert_eq!(effective.get("PluginAddon"), Some(&false));
@@ -451,9 +473,13 @@ mod tests {
         ];
         let overrides = HashMap::from([("RequiredAddon".to_string(), false)]);
 
-        let effective =
-            dependency_aware_enable_overrides(&TocCache::default(), &addons, Some(&overrides))
-                .expect("effective map");
+        let effective = dependency_aware_enable_overrides(
+            &TocCache::default(),
+            &addons,
+            Some(&overrides),
+            ScreenKind::Game,
+        )
+        .expect("effective map");
 
         assert_eq!(effective.get("RequiredAddon"), Some(&false));
         assert_eq!(effective.get("PluginAddon"), Some(&false));
@@ -476,8 +502,13 @@ mod tests {
             write_addon_toc(temp.path(), "C", "## Interface: 120005\n"),
         ];
         let effective_with = |overrides: HashMap<String, bool>| {
-            dependency_aware_enable_overrides(&TocCache::default(), &addons, Some(&overrides))
-                .expect("effective map")
+            dependency_aware_enable_overrides(
+                &TocCache::default(),
+                &addons,
+                Some(&overrides),
+                ScreenKind::Game,
+            )
+            .expect("effective map")
         };
 
         let blocked = effective_with(HashMap::from([("C".to_string(), false)]));
@@ -485,5 +516,23 @@ mod tests {
 
         let allowed = effective_with(HashMap::from([("A".to_string(), true)]));
         assert_eq!(["A", "B", "C"].map(|name| allowed[name]), [true; 3]);
+    }
+
+    #[test]
+    fn disabled_dependency_of_another_screen_does_not_block() {
+        let temp = tempfile::tempdir().expect("tempdir");
+        let toc = "## Interface: 120005\n## Dependencies: GlueLibrary [AllowLoad glue]\n";
+        let addons = vec![write_addon_toc(temp.path(), "GameAddon", toc)];
+        let overrides = HashMap::from([("GlueLibrary".to_string(), false)]);
+        let tocs = TocCache::default();
+        let enabled = |screen| {
+            dependency_aware_enable_overrides(&tocs, &addons, Some(&overrides), screen)
+                .expect("effective map")
+                .get("GameAddon")
+                .copied()
+        };
+
+        assert_eq!(enabled(ScreenKind::Game), None);
+        assert_eq!(enabled(ScreenKind::Glue), Some(false));
     }
 }

@@ -978,3 +978,20 @@ fn explicit_load_runs_the_copy_that_discovery_registered() {
     )
     .unwrap();
 }
+
+#[test]
+fn required_dependency_of_another_screen_does_not_block_startup() {
+    let temp = tempfile::tempdir().unwrap();
+    write_addon_with_lua(
+        temp.path(),
+        "GameAddon",
+        "## Dep: AbsentGlueLibrary [AllowLoad glue]\n",
+        "GameAddonRuns = (GameAddonRuns or 0) + 1",
+    );
+    let addons = scan_addons(&TocCache::default(), temp.path(), &[], ScreenKind::Game);
+    let env = WowLuaEnv::new().unwrap();
+    let mut stats = LoadStats::default();
+    load_discovered_addons(&env, &addons, &mut None, None, &mut stats);
+    assert!(stats.load_failed_addons.is_empty());
+    assert_eq!(env.eval::<i32>("return GameAddonRuns or 0").unwrap(), 1);
+}
