@@ -9,6 +9,7 @@ Item tooltip composition uses the shared item builder and host-supplied final st
 
 - [x] Omit ordinary stat rows when no final amounts are supplied. Never estimate amounts from item level, slot, class, or editor percentage.
 - [x] Publish ordered host-supplied labels and signed final amounts through `C_TooltipInfo.GetItemByID`, `GameTooltip:SetItemByID`, and item `SetHyperlink`.
+- [ ] From 1000 the amount has groups of digits, "+1,234 Stamina", with `LARGE_NUMBER_SEPERATOR` and the CVar `breakUpLargeNumbers`, and never the word "million" (VERIFIED on Mists, Retail and Forever, clean-room answer 369).
 - [x] Publish supplied `guid`, `hyperlink`, nonzero `overrideItemLevel`, and optional `isCorruptedItem`, `isAzeriteEmpoweredItem`, and `isAzeriteItem` at the top level, not on lines.
 - [x] Preserve getter selection, existing line positions, common type-0 color remapping (ERROR_COLOR to 41, DISABLED_FONT_COLOR to 42), and omission of unmarked wrap fields.
 
