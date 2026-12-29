@@ -102,8 +102,6 @@ pub(crate) mod encounter_state;
 pub(crate) mod event_scheduler_state;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod fog_of_war_pin;
-#[cfg(all(test, feature = "client-wowforever"))]
-pub(crate) mod forever_bank_capability_defaults;
 pub(crate) mod formatting_utility_defaults;
 pub(crate) mod game_rules_namespace_fallback;
 pub(crate) mod game_time_calendar_invites;
@@ -179,7 +177,6 @@ pub(crate) mod party_ai_legacy;
 pub(crate) mod party_info_instance_abandon_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod party_info_static_defaults;
-pub(crate) mod patch_12_1_inert_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod performance_metric_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
