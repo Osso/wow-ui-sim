@@ -299,11 +299,13 @@ fn append_fontstring_anchor_code(
     parent_name: &str,
     args: &mut XmlLuaArgs,
 ) {
-    if let Some(anchors) = &fontstring.anchors {
-        code.push_str(&args.anchor_code(anchors, "fs", parent_name));
-    } else if fontstring.set_all_points == Some(true) {
+    let points = crate::xml::resolve_font_string_points(fontstring);
+    if points.fills_parent {
         code.push_str("\n        fs:SetAllPoints(true)\n        ");
-    } else {
+    }
+    if let Some(anchors) = &points.anchors {
+        code.push_str(&args.anchor_code(anchors, "fs", parent_name));
+    } else if !points.fills_parent {
         let default_point = default_fontstring_anchor_point(fontstring);
         code.push_str(&format!(
             "\n        fs:SetPoint(\"{default_point}\", parent, \"{default_point}\", 0, 0)\n        "

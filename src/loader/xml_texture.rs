@@ -481,8 +481,7 @@ fn append_texture_anchors(
     }
 }
 
-/// VERIFIED (clean-room 157): `<Anchors>`, or `setAllPoints="true"` without
-/// them, anchor the main layout of a `<Line>`. Neither sets an end, and no
+/// VERIFIED (clean-room 157): `<Anchors>` and `setAllPoints="true"` anchor the main layout of a `<Line>`. Neither sets an end, and no
 /// anchor is implied. The ends come from `<StartAnchor>` and `<EndAnchor>`.
 fn append_line_anchors(
     code: &mut String,
@@ -490,12 +489,13 @@ fn append_line_anchors(
     parent_name: &str,
     args: &mut XmlLuaArgs,
 ) {
+    if texture.set_all_points == Some(true) {
+        let set_all_points = args.bind_line_all_points();
+        code.push_str(&format!("\n        {set_all_points}(tex, true)\n        "));
+    }
     if let Some(anchors) = &texture.anchors {
         let anchors = normalize_published_texture_self_key(texture, anchors);
         code.push_str(&args.line_anchor_code(&anchors, "tex", parent_name));
-    } else if texture.set_all_points == Some(true) {
-        let set_all_points = args.bind_line_all_points();
-        code.push_str(&format!("\n        {set_all_points}(tex, true)\n        "));
     }
     for (is_start, end) in [(true, &texture.start_anchor), (false, &texture.end_anchor)] {
         code.push_str(&line_end_code(is_start, end.as_ref(), parent_name, args));

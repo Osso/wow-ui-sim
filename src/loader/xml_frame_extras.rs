@@ -545,11 +545,13 @@ fn append_texture_anchor_property(
     parent_name: &str,
     args: &mut XmlLuaArgs,
 ) {
-    if let Some(anchors) = &texture.anchors {
-        code.push_str(&format!("            {var_name}:ClearAllPoints()\n"));
-        code.push_str(&args.anchor_code(anchors, var_name, parent_name));
-    } else if texture.set_all_points == Some(true) {
+    if texture.set_all_points == Some(true) {
         code.push_str(&format!("            {var_name}:SetAllPoints(true)\n"));
+    } else if texture.anchors.is_some() {
+        code.push_str(&format!("            {var_name}:ClearAllPoints()\n"));
+    }
+    if let Some(anchors) = &texture.anchors {
+        code.push_str(&args.anchor_code(anchors, var_name, parent_name));
     }
 }
 

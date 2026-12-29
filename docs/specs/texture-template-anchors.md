@@ -1,11 +1,11 @@
 # Texture template anchors
 
-XML texture instances retain template anchors unless the instance declares its own anchors. The resolver lives in `crates/sim-xml/src/template.rs`; see [XML templates](../wiki/systems/xml-template-system.md).
+XML regions keep the points of their templates and add their own. The resolver lives in `crates/sim-xml/src/template.rs`; see [XML templates](../wiki/systems/xml-template-system.md).
 
 ## What it must do
 
 - [x] Preserve template anchors for XML-loaded and runtime-created frame children, including the half-width backgrounds and 51-pixel top inset used by PTR 70493 `Blizzard_PlayerSpells/Mainline/SpellBook/Blizzard_SpellBookTemplates.xml:41-51`.
-- [x] Use instance anchors in place of inherited anchors when explicitly supplied.
+- [ ] The nodes of a layer region or button slot texture give their points in order, templates first. A later anchor replaces only the same point. `setAllPoints="true"` drops the earlier points and fills the parent; a node with `<Anchors>` ignores its own `setAllPoints`; `false` does nothing (**VERIFIED** on Retail, Forever and Mists, clean-room 475 Q1; **INFERRED** on the other clients).
 - [ ] A layer Texture or MaskTexture without a point after its XML load has `TOPLEFT` and `BOTTOMRIGHT` on its parent, also with `useAtlasSize`, `<Size>`, hidden or a parentKey (**VERIFIED**, clean-room 227).
 - [ ] `CreateTexture` or `CreateMaskTexture` with a texture template without anchors gives the same two points; without a template it gives none, and `SetAtlas` and `SetSize` add none (**VERIFIED** for Mists; Retail and Forever have one **INFERRED** link, clean-room 229).
 - [ ] After those two points, `SetSize` and `SetPoint("CENTER")` without `ClearAllPoints` give three points, and `GetSize` stays the parent size (edges win: **VERIFIED** for Mists, **INFERRED** for Retail and Forever; the size: **INFERRED**).
@@ -19,7 +19,7 @@ XML texture instances retain template anchors unless the instance declares its o
 
 ## Implementation inventory
 
-- `crates/sim-xml/src/template.rs`: merges anchors with other texture properties.
+- `crates/sim-xml/src/template.rs`: merges the properties of a texture and collects the points of texture and font string nodes.
 - `src/loader/xml_texture.rs`: default points of layer textures and masks.
 - `src/loader/button.rs`: atlas size of button slot textures.
 - `src/lua_api/frame/methods/button_anchor_hierarchy/hierarchy.rs`: default points after a runtime template load.
@@ -27,13 +27,14 @@ XML texture instances retain template anchors unless the instance declares its o
 
 ## Tests asserting this spec
 
-- `tests/spellbook_layout.rs::spellbook_texture_templates_preserve_half_page_anchors`: concrete half-page geometry and explicit instance replacement on both creation paths.
+- `tests/spellbook_layout.rs::spellbook_texture_templates_preserve_half_page_anchors`: concrete half-page geometry and replacement of the same point on both creation paths.
 - `tests/spellbook_layout.rs::spellbook_layout_stays_locked`: unchanged original Blizzard spellbook geometry consumer.
-- `src/loader/tests/xml_basics_extra.rs`: default points, template creation and button slot atlas size.
+- `src/loader/tests/xml_basics_extra.rs`: points of several nodes, default points, template creation and button slot atlas size.
 - `tests/forever_lfg_vanilla_style_apis.rs::listing_category_buttons_fit_the_original_category_view`: the 418×67 category.
 
 ## Known gaps (current cycle)
 
+- [ ] A texture template that inherits a texture template gets nothing from it, points included.
 - [ ] `CreateTexture` with a texture template does not apply the template anchors or `setAllPoints` with a `relativeTo`.
 - [ ] `CreateFontString` with a font string template does not apply the template anchors or `setAllPoints`.
 - [ ] A region with an edge, the center and a set size keeps its set size. Native takes the size from the two points (**INFERRED**, clean-room 229).
@@ -41,4 +42,4 @@ XML texture instances retain template anchors unless the instance declares its o
 
 ## Out of scope
 
-Native empty-anchor and conflicting `setAllPoints` precedence, recursive texture-template chains, rendering changes, and vendor edits.
+Native empty-anchor behavior, rendering changes, and vendor edits.

@@ -1575,3 +1575,76 @@ fn xml_attributes_convert_as_key_values_without_a_global_lookup() {
         )
         .unwrap();
 }
+
+const REGION_POINT_XML: &str = r#"
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+    <Texture name="RegionPointCenter" virtual="true">
+        <Anchors><Anchor point="CENTER" x="5"/></Anchors>
+    </Texture>
+    <Texture name="RegionPointFill" virtual="true" setAllPoints="true"/>
+    <FontString name="RegionPointBase" virtual="true" setAllPoints="true"/>
+    <FontString name="RegionPointText" virtual="true" inherits="RegionPointBase">
+        <Anchors><Anchor point="TOP"/></Anchors>
+    </FontString>
+    <Button name="RegionPointTemplate" virtual="true">
+        <Size x="80" y="30"/>
+        <Layers><Layer level="ARTWORK">
+            <Texture parentKey="Added" inherits="RegionPointCenter">
+                <Anchors><Anchor point="LEFT"/></Anchors>
+            </Texture>
+            <Texture parentKey="Replaced" inherits="RegionPointCenter">
+                <Anchors><Anchor point="CENTER" x="9"/></Anchors>
+            </Texture>
+            <Texture parentKey="Filled" inherits="RegionPointFill">
+                <Anchors><Anchor point="CENTER"/></Anchors>
+            </Texture>
+            <Texture parentKey="Dropped" inherits="RegionPointCenter" setAllPoints="true"/>
+            <Texture parentKey="Second" inherits="RegionPointCenter, RegionPointFill"/>
+            <Texture parentKey="Kept" inherits="RegionPointCenter" setAllPoints="false"/>
+            <Texture parentKey="Both" setAllPoints="true">
+                <Anchors><Anchor point="CENTER"/></Anchors>
+            </Texture>
+            <FontString parentKey="Text" inherits="RegionPointText" text="x">
+                <Anchors><Anchor point="LEFT"/></Anchors>
+            </FontString>
+        </Layer></Layers>
+        <NormalTexture inherits="RegionPointFill">
+            <Anchors><Anchor point="CENTER"/></Anchors>
+        </NormalTexture>
+    </Button>
+    <Button name="RegionPointHost" parent="UIParent" inherits="RegionPointTemplate"/>
+</Ui>
+"#;
+
+/// Clean-room answer 475, Q1: every node of a region adds its points, bases first.
+/// `setAllPoints` drops the earlier points; a node with `<Anchors>` ignores its own.
+#[test]
+fn region_keeps_the_points_of_its_templates() {
+    let t = load_test_xml("region-points-of-templates", REGION_POINT_XML);
+    t.assert_lua_str(
+        r#"
+        local function points(region)
+            local names = {}
+            for i = 1, region:GetNumPoints() do names[i] = (region:GetPoint(i)) end
+            table.sort(names)
+            return table.concat(names, " ")
+        end
+        local function all(host)
+            local out = {}
+            for _, key in ipairs({"Added", "Replaced", "Filled", "Dropped", "Second", "Kept", "Both", "Text"}) do
+                table.insert(out, key .. ": " .. points(host[key]))
+            end
+            table.insert(out, "Normal: " .. points(host:GetNormalTexture()))
+            table.insert(out, "x " .. select(4, host.Replaced:GetPoint(1)))
+            return table.concat(out, "; ")
+        end
+        local loaded = all(RegionPointHost)
+        local made = all(CreateFrame("Button", nil, UIParent, "RegionPointTemplate"))
+        return loaded == made and loaded or loaded .. " | " .. made
+        "#,
+        "Added: CENTER LEFT; Replaced: CENTER; Filled: BOTTOMRIGHT CENTER TOPLEFT; \
+         Dropped: BOTTOMRIGHT TOPLEFT; Second: BOTTOMRIGHT TOPLEFT; Kept: CENTER; \
+         Both: CENTER; Text: BOTTOMRIGHT LEFT TOP TOPLEFT; \
+         Normal: BOTTOMRIGHT CENTER TOPLEFT; x 9",
+    );
+}

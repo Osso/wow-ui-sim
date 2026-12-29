@@ -1,7 +1,7 @@
 //! Template registry for virtual frames.
 
 use super::types::{FrameChildElement, FrameXml, TemplateScope};
-use super::types_support::KeyValueXml;
+use super::types_support::{AnchorsXml, KeyValueXml};
 use rilua::Val;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
@@ -692,11 +692,62 @@ pub fn get_texture_template_size(name: &str) -> Option<(f32, f32)> {
 /// Returns a new `TextureXml` with inherited properties filled in.
 /// Instance properties override template properties (most-derived wins).
 pub fn resolve_texture_inheritance(texture: &TextureXml) -> TextureXml {
-    let Some(inherits) = texture.inherits.as_deref() else {
-        return texture.clone();
-    };
-    let templates = find_texture_templates(inherits);
-    merge_texture_template_chain(texture, &templates)
+    let templates = texture
+        .inherits
+        .as_deref()
+        .map_or_else(Vec::new, find_texture_templates);
+    let mut merged = merge_texture_template_chain(texture, &templates);
+    let mut points = RegionPoints::default();
+    for node in templates.iter().chain([texture]) {
+        points.add_node(node.anchors.as_ref(), node.set_all_points);
+    }
+    merged.set_all_points = points.fills_parent.then_some(true);
+    merged.anchors = points.anchors;
+    merged
+}
+
+/// The points that the nodes of one region give, bases first (clean-room answer 475, Q1).
+/// The fill comes before the anchors; a later anchor replaces the same point.
+#[derive(Debug, Default)]
+pub struct RegionPoints {
+    pub fills_parent: bool,
+    pub anchors: Option<AnchorsXml>,
+}
+
+impl RegionPoints {
+    fn add_node(&mut self, anchors: Option<&AnchorsXml>, set_all_points: Option<bool>) {
+        if let Some(own) = anchors {
+            match &mut self.anchors {
+                Some(earlier) => earlier.anchors.extend(own.anchors.iter().cloned()),
+                None => self.anchors = Some(own.clone()),
+            }
+        } else if set_all_points == Some(true) {
+            self.fills_parent = true;
+            self.anchors = None;
+        }
+    }
+}
+
+/// The points of a layer FontString and its templates.
+pub fn resolve_font_string_points(font_string: &FontStringXml) -> RegionPoints {
+    let mut points = RegionPoints::default();
+    add_font_string_points(font_string, &mut points, &mut HashSet::new());
+    points
+}
+
+fn add_font_string_points(
+    node: &FontStringXml,
+    points: &mut RegionPoints,
+    visited: &mut HashSet<String>,
+) {
+    for name in xml_template_names(node.inherits.as_deref()) {
+        if visited.insert(name.to_ascii_lowercase())
+            && let Some(template) = get_font_string_template(name)
+        {
+            add_font_string_points(&template, points, visited);
+        }
+    }
+    points.add_node(node.anchors.as_ref(), node.set_all_points);
 }
 
 fn find_texture_templates(inherits: &str) -> Vec<TextureXml> {
@@ -753,9 +804,7 @@ fn merge_texture_fields(dst: &mut TextureXml, src: &TextureXml) {
     merge_opt!(hidden);
     merge_opt!(alpha);
     merge_opt!(scale);
-    merge_opt!(set_all_points);
     merge_opt!(parent_array);
-    merge_opt!(anchors);
     merge_opt!(start_anchor);
     merge_opt!(end_anchor);
     merge_opt!(mixin);

@@ -89,11 +89,13 @@ fn generate_texture_layout_snippet(slot: &ButtonTextureSlot<'_>, args: &mut XmlL
         }
     }
 
-    if let Some(anchors) = &texture.anchors {
-        code.push_str("        tex:ClearAllPoints()\n");
-        code.push_str(&args.anchor_code(anchors, "tex", slot.button_name));
-    } else if texture.set_all_points == Some(true) {
+    if texture.set_all_points == Some(true) {
         code.push_str("        tex:SetAllPoints(true)\n");
+    } else if texture.anchors.is_some() {
+        code.push_str("        tex:ClearAllPoints()\n");
+    }
+    if let Some(anchors) = &texture.anchors {
+        code.push_str(&args.anchor_code(anchors, "tex", slot.button_name));
     }
 
     code.push_str(&generate_texture_tex_coords_snippet(texture));
