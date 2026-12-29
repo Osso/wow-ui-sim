@@ -53,6 +53,11 @@ answer 481). A Type 2 row takes the slot with its stat, else the first free slot
 slot is free without a valid stat ID (0 to 141) or with only zero values (VERIFIED,
 answer 481).
 
+A Type 2 row that finds no slot, or has a stat ID outside 0 to 141, ends its list and
+the list that named it with Type 50. The rows before it stay and the next lists still
+run (VERIFIED, answer 481; INFERRED for the bonus lists of an item). No list of the
+Retail data reaches this.
+
 ## Data and profiles
 
 Pinned 70391: `GemProperties`, the `SpellItemEnchantment` rows it names, curve
