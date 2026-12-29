@@ -441,6 +441,21 @@ fn test_get_section_info_resolves_boss_spell_icon() {
     );
 }
 
+/// INFERRED: a spell that the client does not have gives no icon.
+#[cfg(any(feature = "client-mists", feature = "client-wowforever"))]
+#[test]
+fn a_section_with_an_unknown_spell_has_no_ability_icon() {
+    env()
+        .exec(
+            r#"
+            local section = C_EncounterJournal.GetSectionInfo(9310)
+            assert(section.spellID == 155565, section.spellID)
+            assert(section.abilityIcon == nil, section.abilityIcon)
+            "#,
+        )
+        .unwrap();
+}
+
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn adventure_journal_suggestions_seed_visible_cards() {
