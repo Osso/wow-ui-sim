@@ -1268,6 +1268,7 @@ fn forever_micro_buttons_open_their_panels_without_lua_errors() {
             .eval(
                 r#"
                 local current, errors, clicked = nil, {}, 0
+                A_Admin.SetManualClock(100)
                 seterrorhandler(function(message)
                     errors[#errors + 1] = current .. ": " .. tostring(message)
                 end)
