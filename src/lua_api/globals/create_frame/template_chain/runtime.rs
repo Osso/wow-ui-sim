@@ -1,4 +1,5 @@
 use crate::lua_api::LoaderEnv;
+use crate::lua_api::globals::create_frame::log_uncreatable_xml_type;
 use crate::lua_api::methods::{
     borrow_lua, borrow_state, borrow_state_mut, frame_ref, state_handle,
 };
@@ -123,25 +124,25 @@ fn create_template_child_frame(
     child_tag: &'static str,
     deferred_on_loads: &mut Vec<u64>,
 ) -> LuaResult<Option<u64>> {
+    let screen = borrow_state(state)?.screen_kind;
     let Some((frame, widget_type_name, intrinsic)) =
         crate::loader::frame_element_to_type(child_frame, child_tag)
+            .filter(|(_, name, _)| !log_uncreatable_xml_type(name, screen))
     else {
         return Ok(None);
     };
-    let screen = borrow_state(state)?.screen_kind;
-    if crate::lua_api::globals::create_frame::log_uncreatable_xml_type(widget_type_name, screen) {
-        return Ok(None);
-    }
     let own_list = super::build_child_inherits(intrinsic, frame.inherits.as_deref());
     let mut frame = Cow::Borrowed(frame);
     if let Some(list) = super::list_without_templates_in_use(state, own_list.as_deref())? {
         frame.to_mut().inherits = Some(list);
     }
     let frame = &*frame;
-    let inherited_chain = super::build_child_inherits(intrinsic, frame.inherits.as_deref());
+    let named_parent = crate::xml::resolve_frame_parent(frame);
+    let subst_parent = named_parent.as_deref().unwrap_or(subst_parent);
+    let creation_parent = find_child_parent(state, named_parent.as_deref(), parent_id)?;
     let child_name = super::template_child_name(frame.name.as_deref(), subst_parent);
     let child_id =
-        instantiate_template_child(state, parent_id, frame, widget_type_name, &child_name)?;
+        instantiate_template_child(state, creation_parent, frame, widget_type_name, &child_name)?;
     apply_child_template_properties(state, child_id, frame, intrinsic, subst_parent)?;
     finalize_runtime_template_child(
         state,
@@ -151,10 +152,26 @@ fn create_template_child_frame(
         &child_name,
         subst_parent,
         frame,
-        inherited_chain.as_deref(),
         deferred_on_loads,
     )?;
     Ok(Some(child_id))
+}
+
+/// A `parent` replaces the enclosing frame. One that names no frame gives an error and no parent
+/// (answer 475 Q4).
+fn find_child_parent(
+    state: &LuaState,
+    named_parent: Option<&str>,
+    enclosing_id: u64,
+) -> LuaResult<Option<u64>> {
+    let Some(name) = named_parent else {
+        return Ok(Some(enclosing_id));
+    };
+    let id = borrow_state(state)?.widgets.get_id_by_name(name);
+    if id.is_none() {
+        crate::loader::helpers::report_missing_parent(state, name);
+    }
+    Ok(id)
 }
 
 fn finalize_runtime_template_child(
@@ -165,7 +182,6 @@ fn finalize_runtime_template_child(
     child_name: &str,
     subst_parent: &str,
     frame: &crate::xml::FrameXml,
-    _inherited_chain: Option<&str>,
     deferred_on_loads: &mut Vec<u64>,
 ) -> LuaResult<()> {
     let child_subst = child_runtime_subst(frame, child_name, subst_parent);
@@ -361,7 +377,7 @@ fn child_runtime_subst<'a>(
 
 fn instantiate_template_child(
     state: &mut LuaState,
-    parent_id: u64,
+    parent_id: Option<u64>,
     frame: &crate::xml::FrameXml,
     widget_type_name: &str,
     child_name: &str,
@@ -373,7 +389,7 @@ fn instantiate_template_child(
         widget_type,
         widget_type_name,
         crate::loader::helpers::xml_frame_name(frame, child_name).map(str::to_owned),
-        Some(parent_id),
+        parent_id,
         true,
         frame.xml_id,
     )?;

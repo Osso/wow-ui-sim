@@ -320,8 +320,20 @@ pub fn get_template_chain(names: &str) -> Arc<Vec<Arc<TemplateEntry>>> {
 
 /// The `parent` that the templates of a list give: from left to right, each before its own
 /// templates, and the first one found wins (clean-room answer 475 Q4).
-pub fn get_inherited_parent(names: &str) -> Option<String> {
-    find_inherited_parent(names, &mut HashSet::new())
+fn get_inherited_parent(names: &str) -> Option<String> {
+    // The cached chain answers the common case, no parent at all, with one lookup.
+    let chain = get_template_chain(names);
+    let any_parent = chain.iter().any(|entry| entry.frame.parent.is_some());
+    any_parent
+        .then(|| find_inherited_parent(names, &mut HashSet::new()))
+        .flatten()
+}
+
+/// The `parent` of the element, else the one of its templates. It also replaces the enclosing
+/// frame of a child element (answer 475 Q4).
+pub fn resolve_frame_parent(frame: &FrameXml) -> Option<String> {
+    let own = frame.parent.clone();
+    own.or_else(|| get_inherited_parent(frame.inherits.as_deref()?))
 }
 
 fn find_inherited_parent(names: &str, visited: &mut HashSet<String>) -> Option<String> {

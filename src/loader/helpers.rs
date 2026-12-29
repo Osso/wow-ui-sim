@@ -300,6 +300,11 @@ pub(crate) fn private_xml_children() -> bool {
     ACTIVE.shares_retail_12_api()
 }
 
+pub(crate) fn report_missing_parent(state: &rilua::vm::state::LuaState, name: &str) {
+    let message = format!("Couldn't find frame parent: {name}");
+    crate::lua_api::script_helpers::collect_lua_error(state, &message);
+}
+
 pub(crate) fn xml_frame_name<'a>(
     frame: &crate::xml::FrameXml,
     resolved: &'a str,

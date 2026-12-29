@@ -983,3 +983,68 @@ fn set_all_points_of_xml_stays_on_the_old_parent() {
         )
         .unwrap();
 }
+
+/// Clean-room answer 475, Q4.
+#[test]
+fn parent_attribute_replaces_the_enclosing_frame_of_a_child() {
+    let ctx = load_test_xml(
+        "child-parent-attribute",
+        r#"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Frame name="OtherParent" parent="UIParent"/>
+            <Frame name="OtherParentTemplate" parent="OtherParent" virtual="true"/>
+            <Frame name="EnclosingTemplate" virtual="true">
+                <Frames>
+                    <Frame name="$parentOwn" parent="OtherParent"/>
+                    <Frame name="$parentInherited" inherits="OtherParentTemplate"/>
+                    <Frame name="$parentPlain"/>
+                </Frames>
+            </Frame>
+            <Frame name="EnclosingFrame" parent="UIParent">
+                <Frames><Frame name="$parentLoaded" inherits="OtherParentTemplate"/></Frames>
+            </Frame>
+        </Ui>
+        "#,
+    );
+    ctx.assert_lua_true(
+        r#"(function()
+            assert(OtherParentLoaded:GetParent() == OtherParent, "loaded child")
+            local made = CreateFrame("Frame", "MadeFrame", UIParent, "EnclosingTemplate")
+            assert(OtherParentOwn:GetParent() == OtherParent, "own attribute")
+            assert(OtherParentInherited:GetParent() == OtherParent, "template attribute")
+            return MadeFramePlain:GetParent() == made and made:GetNumChildren() == 1
+        end)()"#,
+        "the parent attribute should win over the enclosing frame",
+    );
+}
+
+/// Clean-room answer 475, Q4.
+#[test]
+fn unknown_parent_name_gives_an_error_and_no_parent() {
+    let ctx = load_test_xml(
+        "unknown-parent",
+        r#"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Frame name="LostTemplate" parent="NoSuchParent" virtual="true"/>
+            <Frame name="LostHostTemplate" virtual="true">
+                <Frames><Frame name="LostMade" inherits="LostTemplate"/></Frames>
+            </Frame>
+            <Frame name="LostHost" parent="UIParent">
+                <Frames><Frame name="LostLoaded" inherits="LostTemplate"/></Frames>
+            </Frame>
+        </Ui>
+        "#,
+    );
+    ctx.assert_lua_true(
+        r#"(function()
+            CreateFrame("Frame", nil, UIParent, "LostHostTemplate")
+            return LostHost ~= nil and LostLoaded:GetParent() == nil and LostMade:GetParent() == nil
+        end)()"#,
+        "the frames should exist without a parent",
+    );
+    let errors = ctx.env.state().borrow().lua_errors.join("\n");
+    assert!(
+        errors.contains("Couldn't find frame parent: NoSuchParent"),
+        "{errors}"
+    );
+}
