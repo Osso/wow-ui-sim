@@ -1,4 +1,4 @@
-//! OnUpdate dispatch within one pass: handlers run in frame order with the
+//! OnUpdate dispatch within one pass: the newest handler runs first with the
 //! frame and elapsed time, hooks run after the script, and bindings added by
 //! an earlier handler take effect for later frames in the same pass.
 
@@ -6,8 +6,11 @@ use super::*;
 
 const SETUP: &str = r#"
     PassLog = {}
-    PassFirst = CreateFrame("Frame", "PassFirst", UIParent)
     PassSecond = CreateFrame("Frame", "PassSecond", UIParent)
+    PassFirst = CreateFrame("Frame", "PassFirst", UIParent)
+    PassSecond:SetScript("OnUpdate", function(self)
+        table.insert(PassLog, self:GetName() .. ":script")
+    end)
     PassFirst:SetScript("OnUpdate", function(self, elapsed)
         table.insert(PassLog, self:GetName() .. ":" .. string.format("%.3f", elapsed))
         if not PassHooked then
@@ -16,9 +19,6 @@ const SETUP: &str = r#"
                 table.insert(PassLog, frame:GetName() .. ":hook")
             end)
         end
-    end)
-    PassSecond:SetScript("OnUpdate", function(self)
-        table.insert(PassLog, self:GetName() .. ":script")
     end)
 "#;
 
@@ -100,5 +100,5 @@ fn on_post_update_runs_after_on_update_for_frames_that_have_it() {
     t.env.fire_on_update(0.5).unwrap();
 
     let log: String = t.env.eval("return table.concat(PostLog, ',')").unwrap();
-    assert_eq!(log, "both:update,none:update,both:post:0.50,only:post");
+    assert_eq!(log, "none:update,both:update,only:post,both:post:0.50");
 }

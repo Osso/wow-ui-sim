@@ -570,8 +570,8 @@ fn settle_extra_ticks(env: &WowLuaEnv) {
     std::thread::sleep(std::time::Duration::from_secs(2));
     for _ in 0..3 {
         env.state().borrow_mut().ensure_heartbeat_layout_rects();
+        process_frame_timers(env);
         fire_one_on_update_tick(env);
-        process_pending_timers(env);
     }
 }
 
