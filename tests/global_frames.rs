@@ -540,3 +540,29 @@ fn test_minimap_retired_texture_method_surface_follows_epoch() {
         assert_eq!(actual, expected, "{method}");
     }
 }
+
+/// Names that no Classic client has, plus GAME_LOCALE, which only add-ons set.
+#[cfg(not(modern_retail_api))]
+#[test]
+fn classic_has_no_invented_retail_names() {
+    let present: String = env()
+        .eval(
+            r#"
+            local present = {}
+            for _, name in ipairs({
+                "AddonCompartmentFrame", "AssistedCombatManager", "ContentTrackingUtil",
+                "PVPUtil", "QuestCache", "GetTasksTable", "PingSystemInitializer",
+                "UI_SPECIAL_FRAMES", "ClearCachedActivitiesForPlayer", "GAME_LOCALE",
+                "GetPvpTalentSlotInfo", "GetTalentInfoBySpecialization",
+            }) do
+                if rawget(_G, name) ~= nil then present[#present + 1] = name end
+            end
+            for name in pairs(C_SpecializationInfo or {}) do
+                if name:find("PvpTalent") then present[#present + 1] = name end
+            end
+            return table.concat(present, " ")
+            "#,
+        )
+        .unwrap();
+    assert_eq!(present, "");
+}
