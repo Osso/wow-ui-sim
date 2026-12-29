@@ -2,12 +2,14 @@
 """Launch an admitted Cargo build through a stable per-slot source mount."""
 import argparse
 from contextlib import contextmanager, ExitStack, redirect_stdout
+import ctypes
 import fcntl
 import fnmatch
 from functools import cache
 import hashlib
 import json
 import os
+import pickle
 import re
 import shutil
 import math
@@ -15,6 +17,7 @@ import stat
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 import time
 import tomllib
 
@@ -2052,8 +2055,28 @@ def execute_request(request, cap_gib, recent_hours):
         finish_request(request, prepared, begun, cap_gib, recent_hours)
 
 
+@contextmanager
+def state_on_disk(slot, *states):
+    """Empty these dicts and give their memory back for the time of the block; Cargo needs it.
+
+    The file has no name, so it ends with the process. /tmp can be in memory, the slot is not.
+    """
+    with tempfile.TemporaryFile(dir=slot) as file:
+        pickle.dump(states, file, pickle.HIGHEST_PROTOCOL)
+        for state in states:
+            state.clear()
+        ctypes.CDLL(None).malloc_trim(0)
+        try:
+            yield
+        finally:
+            file.seek(0)
+            for state, content in zip(states, pickle.load(file)):
+                state.update(content)
+
+
 def run_verified_build(slot, worktree, receipt, current, previous, request):
     guard_cpu = time.process_time()
+    previous = {} if previous is None else previous
     before = read_dep_info_snapshot(slot, worktree)
     source_before = snapshot_source_hashes(current, before)
     current["source_hashes"] = source_before
@@ -2062,7 +2085,8 @@ def run_verified_build(slot, worktree, receipt, current, previous, request):
     stdout_file, stderr_file = cargo_output_paths(receipt, request["unit"])
     current["cargo_stdout_file"] = str(stdout_file)
     current["cargo_stderr_file"] = str(stderr_file)
-    returncode, records = run_build_command(request["cargo"], stdout_file, stderr_file)
+    with state_on_disk(slot, current, previous, before, source_before, STAT_CACHE, LOADED_STAT_CACHE):
+        returncode, records = run_build_command(request["cargo"], stdout_file, stderr_file)
     current["source_times"] = sources_unchanged_since(
         worktree, current["source_times"], current["sources_dated_ns"])
     guard_cpu = time.process_time()

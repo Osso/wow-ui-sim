@@ -2368,6 +2368,22 @@ class SourceFreshnessTests(unittest.TestCase):
         self.prepare(previous)
         self.assertLessEqual((self.tree / "src/main.rs").stat().st_mtime_ns, time.time_ns())
 
+    def test_launcher_gives_its_memory_back_while_cargo_runs(self):
+        self.run_library_step("retail")
+        state = full_identity(self.slot)
+        kept = {f"debug/deps/old-{n}": {"sha256": str(n), "inputs": {f"{n}-{k}": f"{n}{k}" for k in range(20)}}
+                for n in range(60_000)}
+        state["artifact_certificates"].update(kept)
+        for name in (".source-identity.json", ".verified-source-identity.json"):
+            self.module.write_json(self.slot / name, state)
+        seen = self.slot / "launcher-rss"
+        result, _ = self.run_library_step("retail", mutation=(
+            f"import os; Path({str(seen)!r}).write_text(Path(f'/proc/{{os.getppid()}}/statm').read_text())"))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertLess(int(seen.read_text().split()[1]) * os.sysconf("SC_PAGE_SIZE"), 80 << 20)
+        after = full_identity(self.slot)["artifact_certificates"]
+        self.assertEqual({name: after.get(name) for name in kept}, kept)
+
     def test_file_changed_and_restored_during_the_build_gets_a_new_time(self):
         source = self.tree / "src/main.rs"
         (self.tree / "src/same.rs").write_text("same")

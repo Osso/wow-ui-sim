@@ -342,6 +342,9 @@ slot changes worktree. File bytes do not change. Rules:
 - Files that a build script writes are in the slot, not in the source: Cargo runs the
   script again when a file that it watches is newer.
 
+While Cargo runs, the launcher keeps its records in an unnamed file in the slot, not in
+memory. The file ends with the process.
+
 Clients link their units to the same unhashed outputs, such as `debug/wow-sim`. The
 certificates keep one entry per feature set for these names.
 
