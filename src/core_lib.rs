@@ -110,6 +110,7 @@ pub(crate) mod base_mana;
 ))]
 pub(crate) mod class_spellbook;
 pub mod peaceful_spells;
+pub mod player_power;
 pub mod spell_amounts;
 pub mod spell_auto_place;
 pub mod spell_cast_rows;

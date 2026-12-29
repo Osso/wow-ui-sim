@@ -5,7 +5,8 @@
 //! - `GetSpellInfo(spellID)` → `SpellInfo` table from `spells::get_spell`, or nil.
 //! - `GetSpellCooldown(spellID)` → `SpellCooldownInfo` table from
 //!   `SimState.spell_cooldowns` (start/duration/isEnabled/isActive/modRate).
-//! - `GetSpellDescription(spellID)` → localized spell description, or empty.
+//! - `GetSpellDescription(spellID)` → localized spell description, or empty. No value after a
+//!   failed token on Retail, PTR and Forever.
 //! - `GetSpellSubtext(spellIdentifier)` → localized spell subtext, or no values.
 //! - `GetSpellTexture(spellID)` → `(iconID, originalIconID, conditionalIconID)`.
 //! - `GetSpellPowerCost(spellID)` → `SpellPowerCostInfo[]` table or nil.
@@ -39,19 +40,20 @@ use crate::c_api::item_spell::{parse_prefixed_id, spell_link_for_id};
 use crate::c_api::spell_affordability::{
     cost_applies, has_required_aura, min_cost_points, points_per_second, total_cost_points,
 };
-use crate::lua_api::globals::combat_verbs::known_rank_by_name;
+use crate::lua_api::globals::combat_verbs::{known_rank_by_name, targeting_cursor};
 use crate::lua_api::globals::spellbook_data;
 use crate::lua_api::methods::{
-    borrow_state, create_string, create_string_static, create_table, create_table_with_capacity,
-    frame_ref, table_set_num, table_set_static, val_to_string,
+    borrow_state, create_string, create_string_bytes, create_string_static, create_table,
+    create_table_with_capacity, frame_ref, table_set_num, table_set_static, val_to_string,
 };
 use crate::lua_api::script_helpers::{
-    call_error_handler_state, for_each_dispatch_script, get_event_listeners,
-    get_scripts_for_dispatch, protected_lua_pcall_state, run_script_entry,
+    ScriptRun, for_each_dispatch_script, get_event_listeners, get_scripts_for_dispatch,
+    run_script_entry_reporting,
 };
 use crate::lua_api::state_types::CursorInfo;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use crate::spell_cast_times::player_cast_time_ms;
+use crate::spell_description_resolver::{client_buffer, resolve_complete_description};
 use crate::spell_lookup as spells;
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
@@ -99,7 +101,6 @@ fn item_cooldown_api_enabled() -> bool {
     )
 }
 
-#[cfg(modern_retail_api)]
 pub(crate) mod auto_repeat;
 
 pub(crate) fn register_c_spell_surface(state: &mut LuaState) -> LuaResult<()> {
@@ -274,7 +275,7 @@ const SPELL_QUERY_METHODS: &[(&str, SpellScriptFn)] = &[
 ];
 
 const SPELL_BOOLEAN_METHODS: &[(&str, SpellScriptFn)] = &[
-    #[cfg(modern_retail_api)]
+    #[cfg(not(feature = "client-wrath"))]
     ("IsAutoRepeatSpell", auto_repeat::is_auto_repeat_spell),
     #[cfg(modern_retail_api)]
     (
@@ -552,28 +553,32 @@ fn get_spell_description(state: &mut LuaState) -> LuaResult<u32> {
     if !has_spell_data(state, spell_id)? {
         return Ok(0);
     }
-    push_spell_description(state, spell_id)
-}
-
-fn push_spell_description(state: &mut LuaState, spell_id: u32) -> LuaResult<u32> {
-    let text = {
-        let sim = borrow_state(state)?;
-        crate::spell_description_resolver::resolve_spell_description_or_empty(&sim, spell_id)
+    let text = resolve_complete_description(&*borrow_state(state)?, spell_id);
+    let Some(text) = text else {
+        return Ok(0);
     };
-    let description = create_string(state, &text);
+    let description =
+        create_string_bytes(state, client_buffer::cut(&text, client_buffer::API_BYTES));
     state.push(description);
     Ok(1)
 }
 
 /// Item-scaled spell text is unmodeled, so the item location selects the plain
-/// description; unknown spells return nothing.
+/// description; unknown spells return nothing. The buffer size of the client is
+/// UNKNOWN here, so the text is not cut.
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 fn get_spell_description_for_item_location(state: &mut LuaState) -> LuaResult<u32> {
     let Some(spell_id) = resolve_spell_argument(state, 1).filter(|&id| spells::spell_exists(id))
     else {
         return Ok(0);
     };
-    push_spell_description(state, spell_id)
+    let text = resolve_complete_description(&*borrow_state(state)?, spell_id);
+    let Some(text) = text else {
+        return Ok(0);
+    };
+    let description = create_string(state, &text);
+    state.push(description);
+    Ok(1)
 }
 
 /// Most recent cooldown start among spells in `spellCategory`, with the item
@@ -878,9 +883,7 @@ pub(crate) fn fire_cursor_changed(state: &mut LuaState) {
         let handlers = get_scripts_for_dispatch(state, widget_id, "OnEvent");
         let args = [frame, create_string(state, "CURSOR_CHANGED")];
         let _ = for_each_dispatch_script(state, &handlers, &args, |state, handler| {
-            if let Err(error) = run_script_entry(state, handler, &args, protected_lua_pcall_state) {
-                call_error_handler_state(state, &error);
-            }
+            let _ = run_script_entry_reporting(state, ScriptRun::STORED, handler, &args);
             Ok(())
         });
     }
@@ -1662,7 +1665,7 @@ pub(crate) fn read_spell_identifier_value(state: &LuaState, raw: Val) -> LuaResu
     Ok(alias.or(numeric_id))
 }
 
-/// `C_Spell.IsCurrentSpell(spellID)` → `true` when the active cast matches.
+/// `C_Spell.IsCurrentSpell(spellID)` → `true` for the active cast and the one that waits for its unit.
 ///
 /// Mirrors the global `IsCurrentSpell` probe so flyout / stance / possess
 /// `UpdateState` paths stay aligned regardless of which surface they reach
@@ -1672,10 +1675,7 @@ fn is_current_spell(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Bool(false));
         return Ok(1);
     };
-    let match_cast = borrow_state(state)?
-        .casting
-        .as_ref()
-        .is_some_and(|c| c.spell_id == spell_id);
+    let match_cast = targeting_cursor::is_current_spell(&*borrow_state(state)?, spell_id);
     state.push(Val::Bool(match_cast));
     Ok(1)
 }

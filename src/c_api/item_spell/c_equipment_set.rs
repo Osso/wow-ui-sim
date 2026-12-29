@@ -30,7 +30,7 @@ use crate::lua_api::methods::{
     val_to_string,
 };
 use crate::lua_api::script_helpers::{
-    for_each_dispatch_script, get_event_listeners, get_scripts_for_dispatch,
+    ScriptRun, for_each_dispatch_script, get_event_listeners, get_scripts_for_dispatch,
     run_script_entry_reporting,
 };
 #[cfg(not(feature = "client-wowforever"))]
@@ -103,7 +103,7 @@ fn fire_event(state: &mut LuaState, event_name: &'static str, args: Vec<Val>) ->
         call_args.extend(args.iter().cloned());
         let handlers = get_scripts_for_dispatch(state, widget_id, "OnEvent");
         for_each_dispatch_script(state, &handlers, &call_args, |state, handler| {
-            run_script_entry_reporting(state, handler, &call_args);
+            let _ = run_script_entry_reporting(state, ScriptRun::STORED, handler, &call_args);
             Ok(())
         })?;
     }

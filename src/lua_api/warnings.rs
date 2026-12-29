@@ -58,6 +58,16 @@ pub(crate) fn report_callback_warning_state(state: &mut LuaState, message: Strin
     }
 }
 
+/// The message of an error inside the error handler: it goes to `LUA_WARNING`, and the handler is
+/// not called again. VERIFIED (answer 408): Retail, PTR, Forever and Mists.
+pub(crate) fn report_error_handler_failure_state(state: &mut LuaState, message: String) {
+    if let Ok(handle) = state_handle(state) {
+        let mut sim = handle.borrow_mut();
+        sim.record_lua_warning(message.clone());
+        sim.queue_warning(message);
+    }
+}
+
 pub(crate) fn queue_operation_warning_state(state: &mut LuaState, message: impl Into<String>) {
     if let Ok(handle) = state_handle(state) {
         handle.borrow_mut().queue_operation_warning(message);

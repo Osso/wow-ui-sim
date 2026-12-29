@@ -1573,6 +1573,7 @@ const EQUIPMENT_ROWS_DRAG: &str = r#"
             local row
             for _, f in ipairs({pane.ScrollBox.ScrollTarget:GetChildren()}) do if f:IsVisible() and f.setID == id then row = f end end
             assert(row, "equipment row missing")
+            PickupAction(a.action); ClearCursor()
             row:GetScript('OnDragStart')(row)
             assert(GetCursorInfo() == 'equipmentset')
             a:GetScript('OnReceiveDrag')(a); A_Admin.AdvanceTime(.4)

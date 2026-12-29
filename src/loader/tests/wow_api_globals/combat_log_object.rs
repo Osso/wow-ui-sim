@@ -4,6 +4,16 @@
 
 use super::super::*;
 
+// CombatLogObjectConstantsDocumentation.lua of the current clients gives the unsigned value.
+const NONE_META_MAX: i64 = if cfg!(any(
+    feature = "retail-12-1-5",
+    feature = "client-wowforever"
+)) {
+    2_147_483_648
+} else {
+    -2_147_483_648
+};
+
 const COMBAT_LOG_OBJECT_VALUES: &[(&str, &[(&str, i64)])] = &[
     (
         "CombatLogObject",
@@ -33,7 +43,7 @@ const COMBAT_LOG_OBJECT_VALUES: &[(&str, &[(&str, i64)])] = &[
     (
         "CombatLogObjectMeta",
         &[
-            ("MaxValue", -2_147_483_648),
+            ("MaxValue", NONE_META_MAX),
             ("MinValue", 0),
             ("NumValues", 20),
         ],
@@ -55,7 +65,7 @@ const COMBAT_LOG_OBJECT_VALUES: &[(&str, &[(&str, i64)])] = &[
     (
         "CombatLogObjectTargetMeta",
         &[
-            ("MaxValue", -2_147_483_648),
+            ("MaxValue", NONE_META_MAX),
             ("MinValue", 1),
             ("NumValues", 9),
         ],

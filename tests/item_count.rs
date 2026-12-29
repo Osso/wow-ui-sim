@@ -21,7 +21,7 @@ const MODERN: bool = cfg!(any(
 ));
 /// First bank tab of the modern clients, first bank bag of the classic ones.
 const BANK_BAG: i32 = if MODERN { 6 } else { 5 };
-const ACCOUNT_TAB: i32 = if cfg!(feature = "client-wowforever") {
+const ACCOUNT_TAB: i32 = if cfg!(any(feature = "client-ptr", feature = "client-wowforever")) {
     15
 } else {
     12
@@ -72,6 +72,54 @@ fn bank_items_count_only_on_request() {
     assert_eq!(count(&env, "2589, true"), 27);
     assert_eq!(count(&env, "2589, false, false, false, true"), 7 + account);
     assert_eq!(count(&env, "2589, true, false, true, true"), 27 + account);
+}
+
+/// Each bank tab name of the client's `Enum.BagIndex` counts in its own bank.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn every_named_bank_tab_counts_in_its_own_bank() {
+    let env = WowLuaEnv::new().unwrap();
+    let tabs: String = env
+        .eval(
+            "local tabs = {} \
+             for name, bag in pairs(Enum.BagIndex) do \
+                 local bank = name:match('^(%a+)BankTab_%d+$') \
+                 if bank then tabs[#tabs + 1] = bank .. ' ' .. bag end \
+             end \
+             return table.concat(tabs, ',')",
+        )
+        .unwrap();
+    let expected = if cfg!(feature = "client-retail") {
+        11
+    } else {
+        18
+    };
+    assert_eq!(tabs.split(',').count(), expected, "{tabs}");
+    for tab in tabs.split(',') {
+        let (bank, bag) = tab.split_once(' ').unwrap();
+        {
+            let mut sim = env.state().borrow_mut();
+            sim.bag_items.clear();
+            sim.bag_items
+                .insert((bag.parse().unwrap(), 1), stack(LINEN_CLOTH, 20));
+        }
+        let (character, account) = if bank == "Character" {
+            (20, 0)
+        } else {
+            (0, 20)
+        };
+        assert_eq!(count(&env, "2589"), 0, "{tab}");
+        assert_eq!(count(&env, "2589, true"), character, "{tab}");
+        assert_eq!(
+            count(&env, "2589, false, false, false, true"),
+            account,
+            "{tab}"
+        );
+    }
 }
 
 /// Clean-room 99: only an unstackable item that its last charge destroys counts by

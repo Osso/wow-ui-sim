@@ -840,14 +840,16 @@ fn get_inventory_item_cooldown_reads_the_worn_item() {
 // ── GetSpellBonusDamage / GetSpellBonusHealing ────────────────────────────────
 
 #[test]
-fn spell_bonus_damage_and_healing_share_intellect_bucket() {
+fn spell_bonus_is_the_intellect_but_not_for_the_physical_school() {
     let env = env();
     env.state().borrow_mut().player.stats.intellect = 2500.0;
-    let (damage, healing): (f64, f64) = env
-        .eval("return GetSpellBonusDamage(1), GetSpellBonusHealing()")
+    let (physical, holy, arcane, healing): (f64, f64, f64, f64) = env
+        .eval("return GetSpellBonusDamage(1), GetSpellBonusDamage(2), GetSpellBonusDamage(7), GetSpellBonusHealing()")
         .unwrap();
-    assert_eq!(damage, 2500.0);
-    assert_eq!(healing, 2500.0);
+    assert_eq!(
+        (physical, holy, arcane, healing),
+        (0.0, 2500.0, 2500.0, 2500.0)
+    );
 }
 
 // ── GetSpellAutocast ──────────────────────────────────────────────────────────

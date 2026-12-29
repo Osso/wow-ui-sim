@@ -476,7 +476,14 @@ fn test_get_source_location_uses_owner_addon_folder() {
     );
 
     let source: String = t.env.eval("return SOURCE").unwrap();
-    assert_eq!(source, "Interface/AddOns/TestAddon");
+    if cfg!(any(
+        all(feature = "client-retail", feature = "retail-12-1-5"),
+        feature = "client-wowforever"
+    )) {
+        assert!(source.ends_with("test.lua:2"), "{source}");
+    } else {
+        assert_eq!(source, "Interface/AddOns/TestAddon");
+    }
 }
 
 #[test]

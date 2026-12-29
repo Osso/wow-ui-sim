@@ -80,9 +80,29 @@ fn spell_subtext_returns_rank_from_forever_spell_data() {
     .unwrap();
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 fn formatted_player_attack_power_damage(env: &WowLuaEnv, formula: &str) -> String {
     let lua = format!("local ap = UnitAttackPower('player') return {formula}");
     shown_number(env.eval(&lua).unwrap())
+}
+
+/// The damage of Avenger's Shield (31935) in the text. Retail and PTR: 2 times the attack power. Wrath: 440 to 536 in the
+/// row, and 0.07 of the holy spell power (school 2) and of the attack power, as the text says.
+#[cfg(not(any(
+    feature = "client-era",
+    feature = "client-anniversary",
+    feature = "client-mists",
+    feature = "client-wowforever"
+)))]
+pub(crate) fn avengers_shield_damage(env: &WowLuaEnv) -> String {
+    let number = |lua: &str| env.eval::<f64>(lua).unwrap();
+    let attack_power = number("return (UnitAttackPower('player'))");
+    if !cfg!(feature = "client-wrath") {
+        return shown_number(attack_power * 2.0);
+    }
+    let bonus = 0.07 * (number("return GetSpellBonusDamage(2)") + attack_power);
+    let [low, high] = [440.0, 536.0].map(|limit| shown_number(limit + bonus));
+    format!("{low} to {high}")
 }
 
 /// VERIFIED (clean room answers 317, 319): a `${...}` is rounded below 1000; from 1000 it is cut and
@@ -104,9 +124,13 @@ const HAS_RETAIL_SPELLS: bool = cfg!(any(feature = "client-retail", feature = "c
 
 #[test]
 fn pinned_mount_and_mining_spells_keep_their_names_icons_and_descriptions() {
-    // The text of the item spell of Era and Anniversary has a second sentence.
-    let speed = if cfg!(vanilla_client_api) {
-        " This is a very fast mount."
+    // The text of Forever, Wrath, Era and Anniversary has a second sentence.
+    let speed = if cfg!(not(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-mists"
+    ))) {
+        "  This is a very fast mount."
     } else {
         ""
     };
@@ -121,8 +145,9 @@ fn pinned_mount_and_mining_spells_keep_their_names_icons_and_descriptions() {
             "{2656, 'Mining Journal', 4625105, 'Access info about mining skills, deposits, and specializations. Also manage your mining equipment.'}",
         ]);
     } else {
-        // The simulator has no text of these clients for it.
-        rows.push("{2656, 'Smelting', 135811}");
+        rows.push(
+            "{2656, 'Smelting', 135811, 'Allows the miner to turn ore into metal bars.  This skill requires a forge.'}",
+        );
     }
     env()
         .exec(&format!(
@@ -519,19 +544,20 @@ fn test_get_spell_info_original_icon_matches_icon() {
 #[cfg(not(any(
     feature = "client-era",
     feature = "client-anniversary",
+    feature = "client-mists",
     feature = "client-wowforever"
 )))]
 #[test]
 fn test_get_spell_description_resolves_spell_placeholders() {
     let env = env();
-    let avengers_shield_damage = formatted_player_attack_power_damage(&env, "ap * 1.55");
+    let damage = avengers_shield_damage(&env);
     let desc: String = env
         .eval("return C_Spell.GetSpellDescription(31935)")
         .unwrap();
 
     assert!(
-        desc.contains(&format!("{avengers_shield_damage} Holy damage")),
-        "spell description should resolve AP-scaled damage placeholders: expected {avengers_shield_damage}, got: {desc}"
+        desc.contains(&format!("{damage} Holy damage")),
+        "spell description should resolve AP-scaled damage placeholders: expected {damage}, got: {desc}"
     );
     assert!(
         !desc.contains('$'),
@@ -559,6 +585,29 @@ fn test_get_spell_description_resolves_named_dmg_variable() {
     );
 }
 
+/// The text of the client, not the one of the shared Retail extract.
+#[cfg(not(any(feature = "client-retail", feature = "client-ptr")))]
+#[test]
+fn consecration_has_the_text_of_the_client() {
+    let env = env();
+    let desc: String = env
+        .eval("return C_Spell.GetSpellDescription(26573)")
+        .unwrap();
+    let start = if cfg!(feature = "client-mists") {
+        "Consecrates the land beneath you, causing "
+    } else if cfg!(vanilla_client_api) {
+        "Consecrates the land beneath Paladin, doing 64 Holy damage over 8 sec to enemies who enter the area."
+    } else if cfg!(feature = "client-wrath") {
+        "Consecrates the land beneath the Paladin, doing "
+    } else {
+        "Consecrates the land beneath the Paladin, doing 16 Holy damage over 8 sec to enemies who \
+         enter the area. The first 4 enemies who enter the area will take an additional "
+    };
+    assert!(desc.starts_with(start), "{desc}");
+    assert!(!desc.contains(['$', '#']), "{desc}");
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn test_get_spell_description_resolves_consecration_dmg_expression() {
     let env = env();
@@ -579,8 +628,6 @@ fn test_get_spell_description_resolves_consecration_dmg_expression() {
         !desc.contains("$<dmg>") && !desc.contains("${"),
         "Consecration should not expose raw expression placeholders, got: {desc}"
     );
-    // These clients have only the Retail text, and their spell has no second effect.
-    #[cfg(not(any(vanilla_client_api, feature = "client-wrath")))]
     assert!(
         desc.contains("Limit 1."),
         "Consecration should use its area-trigger limit value, got: {desc}"
@@ -592,24 +639,29 @@ fn test_get_spell_description_resolves_hammer_of_justice_duration() {
     let env = env();
     let desc: String = env.eval("return C_Spell.GetSpellDescription(853)").unwrap();
 
-    assert_eq!(desc, "Stuns the target for 6.");
+    let expected = if cfg!(feature = "client-wrath") {
+        "Stuns the target for 3 sec and interrupts non-player spellcasting for 3 sec."
+    } else if cfg!(any(vanilla_client_api, feature = "client-wowforever")) {
+        "Stuns the target for 3 sec."
+    } else {
+        "Stuns the target for 6 sec."
+    };
+    assert_eq!(desc, expected);
 }
 
 #[test]
 fn test_get_spell_description_resolves_main_action_bar_durations() {
     let env = env();
     // Hand of Reckoning, Ardent Defender, Guardian of Ancient Kings, Divine Shield.
-    let (ids, expected) = if cfg!(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-mists"
-    )) {
-        (
-            "62124, 31850, 86659, 642",
-            vec!["for 6", "for 8", "for 8", "for 8"],
-        )
+    const ALL: &str = "62124, 31850, 86659, 642";
+    let (ids, expected) = if HAS_RETAIL_SPELLS {
+        (ALL, vec!["for 6", "for 12", "for 8", "for 8"])
+    } else if cfg!(feature = "client-mists") {
+        (ALL, vec!["for 3", "for 10", "for 12", "for 8"])
+    } else if cfg!(feature = "client-wrath") {
+        ("642", vec!["for 12"])
     } else {
-        ("642", vec!["for 8"])
+        ("642", vec!["for 10"])
     };
     let duration_snippets: Vec<String> = env
         .eval(&format!(
@@ -637,7 +689,7 @@ fn test_get_spell_description_resolves_other_spell_tokens() {
     env.exec("A_Admin.LearnSpell(116)").unwrap();
     let frostbolt: String = env.eval("return C_Spell.GetSpellDescription(116)").unwrap();
     assert!(
-        frostbolt.contains("slowing movement speed by 50% for 8."),
+        frostbolt.contains("slowing movement speed by 50% for 8 sec."),
         "Frostbolt chilled tokens must resolve: {frostbolt}"
     );
     assert!(
@@ -648,7 +700,7 @@ fn test_get_spell_description_resolves_other_spell_tokens() {
     );
     let divine_protection: String = env.eval("return C_Spell.GetSpellDescription(498)").unwrap();
     assert!(
-        divine_protection.contains("by 20% for 8."),
+        divine_protection.contains("by 20% for 8 sec."),
         "Divine Protection amounts must resolve: {divine_protection}"
     );
     assert!(
@@ -673,8 +725,8 @@ fn test_original_spell_tooltip_resolves_token_descriptions() {
     let env = crate::common::env_with_tooltip_data();
     for (spell_id, snippet) in [
         (116, "slowing movement speed by 50%"),
-        (498, "by 20% for 8."),
-        (45438, "for 10,"),
+        (498, "by 20% for 8 sec."),
+        (45438, "for 10 sec,"),
         (190319, "critical strike chance by 100%"),
     ] {
         env.exec(&format!("GameTooltip:SetSpellByID({spell_id})"))

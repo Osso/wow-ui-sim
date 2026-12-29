@@ -51,7 +51,7 @@ pub enum CursorInfo {
 }
 
 /// Nonspell action bindings; independent of bag ownership.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum CollectionAction {
     Item(u32),
     Toy(u32),

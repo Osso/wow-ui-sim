@@ -1,4 +1,5 @@
 local row = selectPet(id)
+PickupAction(1); ClearCursor()
 row:GetScript('OnDragStart')(row)
 assert(GetCursorInfo() == 'battlepet')
 local button = ActionButton1

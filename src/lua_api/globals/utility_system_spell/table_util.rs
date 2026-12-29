@@ -1,11 +1,11 @@
 //! C_TableUtil and tInvert implementations.
 
-use crate::c_api::read_untainted_signed32;
-use crate::lua_api::methods::table_get_static;
-use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
+use crate::lua_bridge::stack_val;
+#[cfg(not(feature = "retail-12-1-5"))]
+use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
-use rilua::{LuaError, LuaResult, RuntimeError, Val};
+use rilua::{LuaResult, Val};
 
 /// tInvert(t) — return a new table with keys/values swapped.
 ///
@@ -101,118 +101,6 @@ pub fn table_util_find_indexed_mismatch(state: &mut LuaState) -> LuaResult<u32> 
     Ok(1)
 }
 
-/// table.create(arraySizeHint [, nodeSizeHint]) — return an empty preallocated table.
-pub fn table_create(state: &mut LuaState) -> LuaResult<u32> {
-    let array_capacity = read_table_capacity(state, 1)?;
-    let hash_capacity = read_table_capacity(state, 2)?;
-    let table_ref = state
-        .gc
-        .alloc_table(Table::with_sizes(array_capacity, hash_capacity));
-    state.push(Val::Table(table_ref));
-    Ok(1)
-}
-
-fn read_table_capacity(state: &LuaState, index: i32) -> LuaResult<usize> {
-    const USAGE: &str = "Usage: local table = table.create(arraySizeHint [, nodeSizeHint])";
-    const MAX_HINT: i32 = 1_048_576;
-
-    if index == 2 && stack_val(state, index).is_nil() {
-        return Ok(0);
-    }
-    let hint = read_untainted_signed32(state, index, USAGE)
-        .map_err(|reason| table_create_error(state, index as usize, &reason))?;
-    Ok(hint.clamp(0, MAX_HINT) as usize)
-}
-
-fn table_create_error(state: &LuaState, index: usize, reason: &str) -> LuaError {
-    let error = rilua::stdlib::arg_error(state, index, reason);
-    // arg_error resolves the name but does not add the direct Lua caller's location.
-    let Some(caller) = state.call_stack[..state.ci].last() else {
-        return error;
-    };
-    let Val::Function(function) = state.stack_get(caller.func) else {
-        return error;
-    };
-    let Some(rilua::vm::closure::Closure::Lua(closure)) = state.gc.closures.get(function) else {
-        return error;
-    };
-    let proto = &closure.proto;
-    let Some(line) = proto.line_info.get(caller.saved_pc.saturating_sub(1)) else {
-        return error;
-    };
-    rilua::runtime_error(format!("{}:{line}: {error}", proto.short_source))
-}
-
-/// table.count(tbl) — count total entries and array-index entries.
-pub fn table_count(state: &mut LuaState) -> LuaResult<u32> {
-    let input = stack_val(state, 1);
-    if matches!(input, Val::Nil) {
-        return Err(table_count_nil_error());
-    }
-
-    let Val::Table(table_ref) = input else {
-        return Ok(0);
-    };
-
-    let counts = count_table_entries(state, table_ref)?;
-    state.push(Val::Num(counts.total_nodes as f64));
-    state.push(Val::Num(counts.array_nodes as f64));
-    state.push(Val::Num(counts.max_array_index as f64));
-    Ok(3)
-}
-
-#[cfg(feature = "table-count-info")]
-fn table_getcountinfo(state: &mut LuaState) -> LuaResult<u32> {
-    const USAGE: &str = "Usage: local numEntries, numPositiveIntegerKeys, maxPositiveIntegerKey = table.getcountinfo(table)";
-    super::super::real::stdlib_arguments::table_argument(state, USAGE)?;
-    table_count(state)
-}
-
-fn table_count_nil_error() -> LuaError {
-    LuaError::Runtime(RuntimeError {
-        message: "bad argument #1 to 'count' (table expected, got nil)".into(),
-        level: 0,
-        traceback: vec![],
-    })
-}
-
-#[derive(Default)]
-struct TableCounts {
-    total_nodes: usize,
-    array_nodes: usize,
-    max_array_index: usize,
-}
-
-fn count_table_entries(
-    state: &LuaState,
-    table_ref: rilua::vm::gc::arena::GcRef<Table>,
-) -> LuaResult<TableCounts> {
-    let Some(table) = state.gc.tables.get(table_ref) else {
-        return Ok(TableCounts::default());
-    };
-
-    let mut counts = TableCounts::default();
-    let mut key = Val::Nil;
-    while let Some((next_key, _)) = table.next(key, &state.gc.string_arena)? {
-        counts.total_nodes += 1;
-        count_array_key(next_key, &mut counts);
-        key = next_key;
-    }
-    Ok(counts)
-}
-
-fn count_array_key(key: Val, counts: &mut TableCounts) {
-    let Val::Num(number) = key else {
-        return;
-    };
-    let array_index = number as usize;
-    if array_index == 0 || array_index as f64 != number {
-        return;
-    }
-    counts.array_nodes += 1;
-    counts.max_array_index = counts.max_array_index.max(array_index);
-}
-
 fn copy_array_slice(
     state: &LuaState,
     table_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
@@ -268,8 +156,6 @@ fn call_table_util_comparator(
 }
 
 pub fn register_table_util(state: &mut LuaState) -> LuaResult<()> {
-    register_table_library_extensions(state)?;
-
     let table_ref = state.gc.alloc_table(Table::new());
     #[cfg(not(feature = "retail-12-1-5"))]
     table_set_rust_fn_static(
@@ -297,15 +183,4 @@ pub fn register_table_util(state: &mut LuaState) -> LuaResult<()> {
         crate::c_api::mark_retail_table_util_retirement(state)?;
     }
     Ok(())
-}
-
-fn register_table_library_extensions(state: &mut LuaState) -> LuaResult<()> {
-    let table_library = table_get_static(state, Val::Table(state.global), "table");
-    let Val::Table(table_ref) = table_library else {
-        return Ok(());
-    };
-    table_set_rust_fn_static(state, table_ref, "count", table_count)?;
-    #[cfg(feature = "table-count-info")]
-    table_set_rust_fn_static(state, table_ref, "getcountinfo", table_getcountinfo)?;
-    table_set_rust_fn_static(state, table_ref, "create", table_create)
 }

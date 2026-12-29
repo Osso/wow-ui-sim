@@ -25,18 +25,22 @@ fn clamp_requires_number_arguments_and_handles_inverted_limits() {
 }
 
 #[test]
-fn source_location_identifies_the_outer_lua_call_site() {
+fn source_location_is_the_raw_source_of_the_direct_caller() {
     let env = WowLuaEnv::new().unwrap();
     env.exec_named(
         "function Inner() local loc = GetSourceLocation(); return loc end",
         "@Inner.lua",
     )
     .unwrap();
-    env.exec_named("\n\nLocation = Inner()", "@Outer.lua")
-        .unwrap();
+    env.exec_named(
+        "\n\nLocation = Inner()\n_, Native = pcall(GetSourceLocation)",
+        "@Outer.lua",
+    )
+    .unwrap();
     assert_eq!(
-        env.eval::<String>("return Location").unwrap(),
-        "Outer.lua:3"
+        env.eval::<(String, String)>("return Location, Native")
+            .unwrap(),
+        ("@Inner.lua:1".to_owned(), "=[C]:-1".to_owned())
     );
 }
 
@@ -52,4 +56,19 @@ fn call_height_includes_native_protected_call_frames() {
     "#,
     )
     .unwrap();
+}
+
+#[test]
+fn frame_source_location_is_the_create_frame_caller_unless_the_cvar_is_off() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec_named(
+        "On = CreateFrame('Frame')\nC_CVar.SetCVar('enableSourceLocationLookup', '0')\nOff = CreateFrame('Frame')",
+        "@Creator.lua",
+    )
+    .unwrap();
+    assert_eq!(
+        env.eval::<(String, String)>("return On:GetSourceLocation(), Off:GetSourceLocation()")
+            .unwrap(),
+        ("Creator.lua:1".to_owned(), "UnknownFile:0".to_owned())
+    );
 }

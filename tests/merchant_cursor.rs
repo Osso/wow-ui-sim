@@ -105,9 +105,9 @@ fn place_action_leaves_normal_merchant_cursor_and_slot_unchanged() {
     let env = env_with_merchant_items(&[6948]);
     {
         let mut sim = env.state().borrow_mut();
-        sim.action_bars.remove(&202);
-        sim.action_outfits.remove(&202);
-        sim.action_macros.remove(&202);
+        sim.action_bars.remove(&172);
+        sim.action_outfits.remove(&172);
+        sim.action_macros.remove(&172);
     }
     env.exec(
         r#"
@@ -128,11 +128,11 @@ fn place_action_leaves_normal_merchant_cursor_and_slot_unchanged() {
 
         PickupMerchantItem(1)
         events = {}
-        PlaceAction(202)
+        PlaceAction(172)
         local kind, merchantIndex = GetCursorInfo()
         assert(select('#', GetCursorInfo()) == 2)
         assert(kind == 'merchant' and merchantIndex == 1)
-        assert(GetActionInfo(202) == nil)
+        assert(GetActionInfo(172) == nil)
         assert(#events == 0, table.concat(events, ','))
         "#,
     )

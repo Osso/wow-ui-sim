@@ -41,7 +41,8 @@ mod patch_12_1_5_aura_application_options;
 mod patch_12_1_5_aura_caster_guid;
 mod patch_12_1_5_aura_caster_name_options;
 mod patch_12_1_5_bag_forbidden_enums;
-#[cfg(any(feature = "client-ptr", feature = "client-retail"))]
+// 12.1.7 (PTR) names many of the reserved members.
+#[cfg(feature = "client-retail")]
 mod patch_12_1_5_bonus_stat_index_enums;
 mod patch_12_1_5_cooldown_thresholds;
 #[cfg(any(

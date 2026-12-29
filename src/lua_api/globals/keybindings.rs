@@ -17,7 +17,7 @@ use crate::lua_api::methods::{
     frame_ref, pcall_function, table_get, table_set_static,
 };
 use crate::lua_api::script_helpers::{
-    call_error_handler_state, get_dispatch_script, run_script_entry,
+    call_error_handler_state, call_function_reporting, get_dispatch_script, run_script_entry,
 };
 use crate::lua_api::sim_substates::{
     BindingBody, BindingChord, ClickBinding, Keybindings, OverrideBinding, PendingRelease,
@@ -433,11 +433,7 @@ pub(crate) fn execute_binding_body(
     let environment = Val::Table(closure.env);
     let value = create_string(state, key_state);
     table_set_static(state, environment, "keystate", value);
-    let result =
-        crate::lua_api::script_helpers::call_void_function_state(state, body.function, &[]);
-    if let Err(error) = result {
-        call_error_handler_state(state, &error);
-    }
+    let _ = call_function_reporting(state, body.function, &[]);
 }
 
 fn push_opt_string(state: &mut LuaState, val: Option<String>) {

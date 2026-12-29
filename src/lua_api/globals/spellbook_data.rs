@@ -578,3 +578,6 @@ pub fn profession_skill_line_for_spell(spell_id: u32) -> Option<i32> {
         _ => None,
     }
 }
+
+#[cfg(test)]
+mod text_tests;

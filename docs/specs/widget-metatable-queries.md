@@ -10,6 +10,8 @@ The native widget metatable queries return simulator widget method tables withou
 
 - [ ] On every client, `GetFrameMetatable()`, `GetButtonMetatable()`, `GetEditBoxMetatable()` and `GetFontStringMetatable()` return the widget type's metatable, and calls create no widget. Retail, PTR and Forever also have `GetTextureMetatable()`. PTR, Mists, Wrath, Era and Anniversary behavior is **INFERRED** from the Retail decision.
 
+- [x] The metatable of an object holds no method. Its keys are `__index`, the method table, and `__newindex`, a simulator key that mirrors child keys to the widget registry. A method that an addon adds to `__index` reaches the existing objects that share it.
+
 ## How it works
 
 - [Lua API](../lua-api.md)
@@ -18,14 +20,17 @@ The native widget metatable queries return simulator widget method tables withou
 
 - `src/lua_api/globals/real/widget_metatables.rs`: registered metatable getters.
 - `src/lua_api/methods.rs`: widget metatable cache lookup.
+- `src/lua_api/env_init/frames.rs`: `init_frame_metatable` registers the methods in `__index`.
 
 ## Tests asserting this spec
 
 - `tests/widget_metatable_getters.rs`: identity and widget count after ten calls on each client.
+- `tests/widget_metatable_getters.rs`: metatable keys and an added `__index` method on Frame, Texture, FontString, AnimationGroup and WorldFrame.
 - `tests/workaround_consumer_models.rs`: numeric spinner disabled and enabled states; restricted addon setup with and without a preexisting button.
 
 ## Known gaps (current cycle)
 
+- [ ] `__newindex` is visible in the metatable; the wowless suite expects only `__index`. No design yet.
 - [ ] **UNKNOWN:** Retail native getter arguments, mutable metatable fields and allocation visibility; Forever per-instance identity and restriction policy.
 
 ## Out of scope

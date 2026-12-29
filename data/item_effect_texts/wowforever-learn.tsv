@@ -159,7 +159,7 @@
 3679	c	Teaches you how to cook a Blood Sausage.
 3680	c	Teaches you how to cook a Murloc Fin Soup.
 3681	c	Teaches you how to cook a Crocolisk Gumbo.
-3682	c	Teaches you how to cook a Curiously Tasty Omelet. Don't ask, you don't want to know.
+3682	c	Teaches you how to cook a Curiously Tasty Omelet.  Don't ask, you don't want to know.
 3683	c	Teaches you how to cook a Gooey Spider Cake.
 3734	c	Teaches you how to cook a Big Bear Steak.
 3735	c	Teaches you how to cook up some Hot Lion Chops.
@@ -884,7 +884,7 @@
 9305	c	Teaches you how to transmute Mithril into Truesilver.
 9367	c	Teaches you how to make Golden Scale Gauntlets.
 10300	c	Teaches you how to sew a Red Mageweave Vest.
-10301	c	Teaches you how to sew a White Bandit Mask.
+10301	c	Teaches you how to sew a  White Bandit Mask.
 10302	c	Teaches you how to sew Red Mageweave Pants.
 10311	c	Teaches you how to sew an Orange Martial Shirt.
 10312	c	Teaches you how to sew Red Mageweave Gloves.
@@ -896,7 +896,7 @@
 10320	c	Teaches you how to sew a Red Mageweave Headband.
 10321	c	Teaches you how to sew a Tuxedo Shirt.
 10323	c	Teaches you how to sew Tuxedo Pants.
-10325	c	Teaches you how to sew a White Wedding Dress.
+10325	c	Teaches you how to sew a  White Wedding Dress.
 10326	c	Teaches you how to sew a Tuxedo Jacket.
 10360		Teaches you how to summon this companion.
 10361		Teaches you how to summon this companion.
@@ -916,7 +916,7 @@
 10608	c	Teaches you how to make a Sniper Scope.
 10609	c	Teaches you how to make a Mithril Mechanical Dragonling.
 10644	c	Teaches you how to make Goblin Rocket Fuel.
-10713	c	Teaches you how to make an Inlaid Mithril Cylinder. This item is used by Gnomish Engineers.
+10713	c	Teaches you how to make an Inlaid Mithril Cylinder.  This item is used by Gnomish Engineers.
 10728	c	Teaches you how to sew a Black Swashbuckler's Shirt.
 10822		Teaches you how to summon this companion.
 10858	c	Teaches you how to make a Solid Iron Maul.
@@ -1707,15 +1707,15 @@
 213513		Learn a new ability after using Blessing of Freedom to free others from movement impairing effects 5 times.
 213594		Taunt 2 or more enemies with Challenging Roar, and kill at least one of them. After 3 kills, use this idol to learn a new ability.
 215138		Teaches you how to permanently enchant a piece of chest armor to reflect 9 damage back to the attacker when the bearer is struck in Melee.
-215141	c	Teaches you how to conjure a sigil of innovation.
+215141	c	Teaches you how to conjure a sigil of innovation. 
 215149	c	Teaches you how to craft a Gneuro-Linked Arcano-Filament Monocle.
 215152	c	Teaches you how to craft a Glowing Gneuro-Linked Cowl.
 215153	c	Teaches you how to make a Whirling Truesilver Gearwall.
 215155	c	Teaches you how to make a Tempered Interference-Negating Helmet
 215156	c	Teaches you how to make a Hyperconductive Goldwap
 215163	c	Teaches you how to brew a Mildly Irradiated Rejuvenation Potion.
-215367	c	Teaches you how to craft a bundle of Faintly Glowing Leather.
-215368	c	Teaches you how to craft a spool of Hyperconductive Arcano-Filament.
+215367	c	Teaches you how to craft a bundle of Faintly Glowing Leather. 
+215368	c	Teaches you how to craft a spool of Hyperconductive Arcano-Filament. 
 215369	c	Teaches you how to sew Invoker's Cord.
 215370	c	Teaches you how to sew Invoker's Mantle.
 215383	c	Teaches you how to make a Reflective Truesilver Braincage.
@@ -1874,7 +1874,7 @@
 228318	c	Teaches you how to sew Mooncloth Leggings.
 228319	c	Teaches you how to craft a Girdle of Insight.
 228477	c	Teaches you how to sew an Embroidered Belt of the Archmage.
-228979	c	Teaches you how to conjure a Sigil of Flowing Waters.
+228979	c	Teaches you how to conjure a Sigil of Flowing Waters. 
 228981	c	Teaches you how to create Conductive Shield Coating.
 228982		Teaches you how to permanently enchant a shield to add up to 30 damage to spells and up to 55 healing to healing spells.
 228993	c	Teaches you how to sew a Bottomless Bag.

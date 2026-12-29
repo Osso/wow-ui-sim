@@ -181,7 +181,12 @@ fn answer_port_offer(queue: &mut BattlefieldQueue, slot: i32, accept: bool) -> b
 /// `UPDATE_BATTLEFIELD_STATUS` so addons observing the drained edge can
 /// reset their UI.
 fn leave_battlefield(state: &mut LuaState) -> LuaResult<u32> {
-    let index = std::mem::take(&mut borrow_state_mut(state)?.battlefield_queue).index;
+    let index = {
+        let mut sim = borrow_state_mut(state)?;
+        #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+        sim.scoreboard.leave_match();
+        std::mem::take(&mut sim.battlefield_queue).index
+    };
     report_status(state, index)?;
     Ok(0)
 }

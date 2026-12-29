@@ -71,7 +71,9 @@ Item numbers are those of clean room answer 147.
     all charges whose time is over.
 - [ ] A cast whose cooldown ends inside `SpellQueueWindow` waits for the end; an earlier cast is
   refused. VERIFIED: the cast checks of Retail and Mists consider the window (item 1). INFERRED: only
-  the last cast waits, it sends its events when it starts, and the other clients do the same.
+  the last cast waits, and the other clients do the same. On Wrath it sends all its events when it
+  starts; on the others it is already sent. The same place holds a cast that waits for the end of a running one
+  ([the send during a cast](spell-targeting-cursor.md)).
 - [ ] `SpellCancelQueuedSpell()` drops the cast that waits (not on Wrath).
 - [ ] `GetSpellBaseCooldown(spellID)` gives the greater of the own time and the category time, also
   without a category (VERIFIED, item 3), and the global cooldown, both in milliseconds and without
