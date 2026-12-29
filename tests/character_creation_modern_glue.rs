@@ -1,4 +1,5 @@
-//! Camera zoom, paid-service flag and auxiliary models of character creation (answer 357).
+//! Camera zoom, paid-service flag and auxiliary models of character creation (answer 357), and
+//! the event of the class intro (answer 493).
 #![cfg(any(
     feature = "client-retail",
     feature = "client-ptr",
@@ -139,4 +140,84 @@ fn the_members_exist_only_on_the_glue_screens() {
         "#,
     )
     .unwrap();
+}
+
+/// Character creation is active, no intro is pending, and `intros` counts the events.
+fn env_that_counts_intros() -> WowLuaEnv {
+    let env = create_env();
+    env.exec(
+        r##"
+        api = C_CharacterCreation
+        api.SetInCharacterCreate(true)
+        intros = 0
+        local listener = CreateFrame("Frame")
+        listener:RegisterEvent("CHAR_CREATE_BEGIN_ANIMATIONS")
+        listener:SetScript("OnEvent", function(_, _, ...)
+            assert(select("#", ...) == 0)
+            intros = intros + 1
+        end)
+        "##,
+    )
+    .unwrap();
+    env.process_timers().unwrap();
+    env
+}
+
+/// Runs `code`, checks that it sends no intro itself, and counts the intros of the next update.
+fn intros_after(env: &WowLuaEnv, code: &str) -> i64 {
+    env.exec(&format!("intros = 0; {code}; assert(intros == 0)"))
+        .unwrap();
+    env.process_timers().unwrap();
+    env.eval("return intros").unwrap()
+}
+
+#[test]
+fn a_rebuilt_preview_gets_one_intro_at_the_next_update() {
+    let env = env_that_counts_intros();
+    assert_eq!(env.eval::<i64>("return intros").unwrap(), 1, "first setup");
+    for (code, expected) in [
+        ("api.SetSelectedRace(3)", 1),
+        ("api.SetSelectedRace(3)", 0),
+        ("api.SetSelectedSex(1)", 1),
+        ("api.SetSelectedSex(1)", 0),
+        ("api.SetSelectedClass(2)", 1),
+        ("api.SetSelectedClass(2)", 1),
+        ("api.SetSelectedClass(9999)", 0),
+        ("api.SetSelectedRace(1); api.SetSelectedClass(1)", 1),
+        ("api.ResetCharCustomize()", 1),
+        ("api.SetInCharacterCreate(true)", 0),
+        ("api.SetCustomizationChoice(463, 4129)", 0),
+        ("api.SetCharacterCreateType(0)", 0),
+        ("", 0),
+    ] {
+        assert_eq!(intros_after(&env, code), expected, "{code}");
+    }
+}
+
+#[test]
+fn no_intro_comes_after_character_creation_is_left() {
+    let env = env_that_counts_intros();
+    let left = "api.SetSelectedClass(2); api.SetInCharacterCreate(false)";
+    assert_eq!(intros_after(&env, left), 0);
+    assert_eq!(intros_after(&env, ""), 0);
+    assert_eq!(intros_after(&env, "api.SetInCharacterCreate(true)"), 1);
+}
+
+#[test]
+fn a_new_preview_drops_the_visual_kit_of_the_old_one() {
+    let env = create_env();
+    for (change, stays) in [
+        ("SetSelectedRace(1)", true),
+        ("SetSelectedRace(3)", false),
+        ("SetSelectedSex(1)", false),
+        ("SetSelectedClass(2)", false),
+    ] {
+        env.state()
+            .borrow_mut()
+            .character_creation
+            .visual_kit_active = true;
+        env.exec(&format!("C_CharacterCreation.{change}")).unwrap();
+        let is_active = env.state().borrow().character_creation.visual_kit_active;
+        assert_eq!(is_active, stays, "{change}");
+    }
 }
