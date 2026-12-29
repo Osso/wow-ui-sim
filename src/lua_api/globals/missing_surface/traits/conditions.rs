@@ -5,6 +5,7 @@ use crate::lua_api::SimState;
 use crate::traits::{TRAIT_COND_DB, TraitCondInfo, TraitNodeInfo};
 
 /// `Enum.TraitConditionType`.
+const GRANTED: u32 = 2;
 const RANKS_ALLOWED: u32 = 5;
 /// `TraitCond.Flags`; only PTR reads it.
 const ALWAYS_MET: u32 = 2;
@@ -34,6 +35,30 @@ impl Character<'_> {
             .filter(|cond| self.meets(cond))
             .map(|cond| cond.granted_ranks)
             .max()
+    }
+
+    /// The sum of the met `Granted` conditions. This is the rule of the client; the rule of the
+    /// server is UNKNOWN.
+    pub(super) fn granted_ranks(self, node: &TraitNodeInfo) -> u32 {
+        conditions(node, GRANTED)
+            .filter(|cond| self.is_granted(cond))
+            .map(|cond| cond.granted_ranks)
+            .sum()
+    }
+
+    /// Only the first field that the row has counts; a row without one grants nothing.
+    fn is_granted(self, cond: &TraitCondInfo) -> bool {
+        if is_always_met(cond) {
+            true
+        } else if cond.quest_id != 0 {
+            self.has_quest(cond.quest_id)
+        } else if cond.achievement_id != 0 {
+            self.has_achievement(cond.achievement_id)
+        } else if cond.spec_set_id != 0 {
+            spec_set_contains_spec(cond.spec_set_id, self.spec)
+        } else {
+            cond.required_level != 0 && self.has_level(cond.required_level)
+        }
     }
 
     fn has_quest(self, quest: u32) -> bool {

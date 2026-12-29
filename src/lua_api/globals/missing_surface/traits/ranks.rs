@@ -1,8 +1,9 @@
-//! The rank limits of a trait node in one talent config (clean room answer 464).
+//! The rank limits of a trait node in one talent config (clean room answers 464 and 466).
 use super::conditions::Character;
 use super::{
     ACTIVE_AT_FIRST_RANK, MUTUALLY_EXCLUSIVE, REQUIRED_FOR_AVAILABILITY,
-    SUFFICIENT_FOR_AVAILABILITY, config_loadout, rank_at, spec_id_for_config_query,
+    SUFFICIENT_FOR_AVAILABILITY, class_talent_tree_for_spec, config_loadout, rank_at,
+    spec_id_for_config_query,
 };
 use crate::lua_api::SimState;
 use crate::traits::{TRAIT_ENTRY_DB, TraitNodeInfo};
@@ -54,6 +55,15 @@ impl<'a> ConfigRanks<'a> {
         rank_at(self.ranks, Some(node.id))
     }
 
+    /// The purchased ranks and the ranks that the conditions grant. A grant gives no choice.
+    pub(super) fn owned(self, node: &TraitNodeInfo) -> u32 {
+        let purchased = self.purchased(node);
+        if is_choice(node) {
+            return purchased;
+        }
+        (purchased + self.character.granted_ranks(node)).min(self.total_max_ranks(node))
+    }
+
     /// The chosen entry of a choice node; there is none without a rank.
     pub(super) fn choice(self, node: &TraitNodeInfo) -> Option<u32> {
         let entry = self.selections.get(&node.id).copied();
@@ -80,7 +90,17 @@ impl<'a> ConfigRanks<'a> {
     }
 
     pub(super) fn has_free_rank(self, node: &TraitNodeInfo) -> bool {
-        self.purchased(node) < self.max_ranks(node)
+        self.owned(node) < self.max_ranks(node)
+    }
+
+    /// The value of `canRefundRank`. Native reads no rank for a class or specialization talent, so
+    /// it is true for a node without ranks (clean room answer 466, part 2c).
+    pub(super) fn can_refund(self, node: &TraitNodeInfo) -> bool {
+        let class_tree = self.character.spec.and_then(class_talent_tree_for_spec);
+        let is_class_talent = class_tree == Some(node.tree_id)
+            && node.sub_tree_id == 0
+            && node.node_type != SUB_TREE_SELECTION;
+        is_class_talent || self.purchased(node) > 0
     }
 
     /// The entry that gets the next rank: the chosen entry, or the first entry that is not full.
@@ -94,7 +114,7 @@ impl<'a> ConfigRanks<'a> {
         let mut full = 0;
         node.entry_ids.iter().copied().find(|&entry| {
             full += entry_max_ranks(entry);
-            self.purchased(node) < full
+            self.owned(node) < full
         })
     }
 
@@ -103,7 +123,7 @@ impl<'a> ConfigRanks<'a> {
         if is_choice(node) {
             return self.choice(node).into_iter().collect();
         }
-        let mut left = self.purchased(node);
+        let mut left = self.owned(node);
         let has_rank = |&entry: &u32| {
             let is_ranked = left > 0;
             left = left.saturating_sub(entry_max_ranks(entry));
@@ -139,6 +159,6 @@ impl<'a> ConfigRanks<'a> {
             }
             _ => return false,
         };
-        self.purchased(start) >= required
+        self.owned(start) >= required
     }
 }

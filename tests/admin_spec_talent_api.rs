@@ -490,6 +490,63 @@ fn the_level_limits_the_ranks_of_a_tiered_node() {
     }
 }
 
+/// Clean room answer 466: conditions 20149 and 20159 grant a rank of node 81597 to two
+/// specializations, condition 20156 grants one of node 81510 to the third.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_specialization_grants_ranks_without_a_purchase() {
+    env()
+        .exec(
+            r#"
+            local config, granted = C_ClassTalents.GetActiveConfigID(), 0
+            local function isMet(condition)
+                return C_Traits.GetConditionInfo(config, condition).isMet
+            end
+            for node, met in pairs({
+                [81597] = isMet(20149) or isMet(20159),
+                [81510] = isMet(20156),
+            }) do
+                C_Traits.RefundRank(config, node)
+                local info = C_Traits.GetNodeInfo(config, node)
+                local rank = met and 1 or 0
+                assert(info.ranksPurchased == 0 and info.ranksIncreased == 0)
+                assert(info.activeRank == rank and info.currentRank == rank, "ranks of " .. node)
+                assert(#info.entryIDsWithCommittedRanks == rank, "entries of " .. node)
+                assert(info.canRefundRank, "native reads no rank here")
+                if met then
+                    granted = granted + 1
+                    assert(info.activeEntry.rank == 1 and not info.canPurchaseRank)
+                    assert(not C_Traits.PurchaseRank(config, node))
+                end
+            end
+            assert(granted == 1, "granted nodes: " .. granted)
+            "#,
+        )
+        .unwrap();
+}
+
+/// The first talent of a hero tree is free at level 71.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn level_71_grants_the_first_hero_talent() {
+    let env = env();
+    for (level, rank) in [(70, 0), (71, 1)] {
+        let mut state = env.state().borrow_mut();
+        state.player.level = level;
+        state.talents.set_node_rank(95234, 0);
+        drop(state);
+        let ranks: String = env
+            .eval(
+                r#"
+                local info = C_Traits.GetNodeInfo(C_ClassTalents.GetActiveConfigID(), 95234)
+                return info.ranksPurchased .. "," .. info.activeRank .. "," .. tostring(info.canRefundRank)
+                "#,
+            )
+            .unwrap();
+        assert_eq!(ranks, format!("0,{rank},false"), "level {level}");
+    }
+}
+
 /// Node 110417 has entries of 1, 2 and 1 ranks.
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
@@ -626,7 +683,7 @@ fn test_staged_changes_expose_refunds() {
 
             for _, nodeID in ipairs(C_Traits.GetTreeNodes(treeID)) do
                 local nodeInfo = C_Traits.GetNodeInfo(configID, nodeID)
-                if nodeInfo and nodeInfo.canRefundRank then
+                if nodeInfo and nodeInfo.canRefundRank and nodeInfo.ranksPurchased > 0 then
                     assert(C_Traits.RefundRank(configID, nodeID))
                     assert(C_Traits.ConfigHasStagedChanges(configID), "staged refunds should become visible")
 

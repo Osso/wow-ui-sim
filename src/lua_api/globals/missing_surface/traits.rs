@@ -138,7 +138,7 @@ fn config_spec_id(config_id: i32) -> Option<u32> {
 }
 
 /// The spells that the committed ranks of the active class talents give. A staged rank gives no
-/// spell before the commit. The model has no ranks that the client grants without a purchase.
+/// spell before the commit. Known gap: a granted rank gives no spell.
 #[cfg(feature = "retail-12-1-5")]
 pub(crate) fn committed_talent_spells(sim: &crate::lua_api::SimState) -> impl Iterator<Item = u32> {
     let talents = &sim.talents;
@@ -416,16 +416,28 @@ fn check_has_currency(node_id: u32, state: &crate::lua_api::SimState) -> bool {
     max_points == 0 || spent < max_points
 }
 
-fn node_rank_for_config(state: &LuaState, config: i32, node: Option<u32>) -> u32 {
-    let Some(node) = node else {
-        return 0;
+/// The rank counts of `GetNodeInfo`.
+#[derive(Clone, Copy, Default)]
+struct RankCounts {
+    purchased: u32,
+    /// Purchased and granted.
+    owned: u32,
+    /// The owned ranks within `maxRanks`.
+    active: u32,
+}
+
+fn rank_counts_for_config(state: &LuaState, config: i32, node: Option<u32>) -> RankCounts {
+    let node = node.and_then(|id| TRAIT_NODE_DB.get(&id));
+    let (Some(node), Ok(sim)) = (node, borrow_state(state)) else {
+        return RankCounts::default();
     };
-    let Ok(sim) = borrow_state(state) else {
-        return 0;
-    };
-    let ranks =
-        config_loadout(&sim, config).map_or(&sim.talents.node_ranks, |loadout| &loadout.node_ranks);
-    ranks.get(&node).copied().unwrap_or(0)
+    let ranks = ConfigRanks::of_config(&sim, config);
+    let owned = ranks.owned(node);
+    RankCounts {
+        purchased: ranks.purchased(node),
+        owned,
+        active: owned.min(ranks.max_ranks(node)),
+    }
 }
 
 fn config_loadout(
@@ -461,7 +473,7 @@ fn push_node_active_entry(
         return;
     };
 
-    let rank = node_rank_for_config(state, config, lookup_node_id);
+    let rank = rank_counts_for_config(state, config, lookup_node_id).active;
     let preview_rank = if cfg!(feature = "retail-12-1-5") {
         rank.max(1)
     } else {
@@ -521,11 +533,13 @@ fn push_node_rank_fields(
     lookup_node_id: Option<u32>,
     config: i32,
 ) {
-    let ranks_purchased = node_rank_for_config(state, config, lookup_node_id);
-    let rank_val = Val::Num(ranks_purchased as f64);
+    let counts = rank_counts_for_config(state, config, lookup_node_id);
+    let rank_val = Val::Num(f64::from(counts.purchased));
     table_set(state, info, "ranksPurchased", rank_val);
-    table_set(state, info, "currentRank", rank_val);
-    table_set(state, info, "activeRank", rank_val);
+    let current = Val::Num(f64::from(counts.owned));
+    table_set(state, info, "currentRank", current);
+    let active = Val::Num(f64::from(counts.active));
+    table_set(state, info, "activeRank", active);
     let increased = if cfg!(feature = "retail-12-1-5") {
         Val::Num(0.0)
     } else {
@@ -621,7 +635,8 @@ fn push_node_visible_edges(state: &mut LuaState, info: Val, edges: &[VisibleEdge
 
 #[derive(Default)]
 struct NodeDbRuntimeFields {
-    ranks_purchased: u32,
+    has_free_rank: bool,
+    can_refund_rank: bool,
     max_ranks: u32,
     total_max_ranks: u32,
     ranked_entries: Vec<u32>,
@@ -663,7 +678,8 @@ fn node_db_runtime_fields(
     }
     let ranks = ConfigRanks::of_config(&sim, config_id);
     NodeDbRuntimeFields {
-        ranks_purchased: ranks.purchased(node),
+        has_free_rank: ranks.has_free_rank(node),
+        can_refund_rank: ranks.can_refund(node),
         max_ranks: ranks.max_ranks(node),
         total_max_ranks: ranks.total_max_ranks(node),
         ranked_entries: ranks.ranked_entries(node),
@@ -684,7 +700,8 @@ fn inspect_node_runtime_fields(
     let spec = inspect_talents::inspected_spec(sim);
     let ranks = ConfigRanks::of_config(sim, config);
     NodeDbRuntimeFields {
-        ranks_purchased: ranks.purchased(node),
+        has_free_rank: ranks.has_free_rank(node),
+        can_refund_rank: ranks.can_refund(node),
         max_ranks: ranks.max_ranks(node),
         total_max_ranks: ranks.total_max_ranks(node),
         ranked_entries: ranks.ranked_entries(node),
@@ -722,7 +739,7 @@ fn push_existing_node_db_fields(
     node: &crate::traits::TraitNodeInfo,
     runtime: NodeDbRuntimeFields,
 ) {
-    let can_purchase_rank = runtime.ranks_purchased < runtime.max_ranks
+    let can_purchase_rank = runtime.has_free_rank
         && runtime.is_available
         && runtime.meets_edge_requirements
         && runtime.has_currency;
@@ -763,7 +780,7 @@ fn push_node_availability_fields(
         state,
         info,
         "canRefundRank",
-        Val::Bool(runtime.ranks_purchased > 0),
+        Val::Bool(runtime.can_refund_rank),
     );
     table_set(
         state,
