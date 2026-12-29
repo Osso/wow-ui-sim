@@ -90,8 +90,7 @@ pub struct Frame {
     pub clamped_to_screen: bool,
     /// R88n.5r dedicated geometry bit; not equivalent to moving/user placement.
     pub screen_clamp_suppressed: bool,
-    pub show_hide_depth: u16, // reentry depth for Show/Hide mutual recursion limit
-    pub click_depth: u16,     // reentry depth for programmatic Button:Click recursion limit
+    pub click_depth: u16, // reentry depth for programmatic Button:Click recursion limit
     pub collapses_layout: bool,
     /// SimpleHTML styles shared by measurement, rendering and pointer dispatch.
     pub simple_html: Option<Box<crate::lua_api::simple_html::SimpleHtmlData>>,

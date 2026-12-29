@@ -63,16 +63,17 @@ fn test_onshow_hide_preserves_handler_selected_hidden_state() {
     assert!(!is_visible, "hidden frame must not remain visible");
 }
 
+/// Clean-room answer 476, Q2: the state still changes after the last batch.
 #[test]
-fn test_cross_frame_show_recursion_stops_at_dispatch_depth_limit() {
+fn test_cross_frame_show_chain_stops_after_twelve_batches() {
     let env = WowLuaEnv::new().unwrap();
-    let (fired, last_shown): (i32, bool) = env
+    let (fired, last_shown, next_shown): (i32, bool, bool) = env
         .eval(
             r#"
             local frames = {}
             local fired = 0
-            for i = 1, 41 do
-                frames[i] = CreateFrame("Frame", "DepthFrame" .. i, UIParent)
+            for i = 1, 14 do
+                frames[i] = CreateFrame("Frame", "ChainFrame" .. i, UIParent)
                 frames[i]:Hide()
                 frames[i]:SetScript("OnShow", function()
                     fired = fired + 1
@@ -83,16 +84,14 @@ fn test_cross_frame_show_recursion_stops_at_dispatch_depth_limit() {
             end
 
             frames[1]:Show()
-            return fired, frames[41]:IsShown()
+            return fired, frames[13]:IsShown(), frames[14]:IsShown()
         "#,
         )
         .unwrap();
 
-    assert_eq!(fired, 40, "cross-frame dispatch must stop at depth 40");
-    assert!(
-        last_shown,
-        "the depth-limited frame still receives its requested state"
-    );
+    assert_eq!(fired, 12);
+    assert!(last_shown, "the frame without a batch keeps its new state");
+    assert!(!next_shown);
 }
 
 #[test]
@@ -317,4 +316,235 @@ fn test_visibility_intrinsic_error_does_not_skip_later_bindings() {
             .iter()
             .any(|error| error.contains("visibility precall failure"))
     );
+}
+
+/// A hidden parent `QueueP` with the shown children `QueueA` and `QueueB`. Each handler adds
+/// its name to `Log`, then calls `After[name]`.
+fn queue_env() -> WowLuaEnv {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        Log, After = {}, {}
+        function Watch(name, parent)
+            local frame = CreateFrame("Frame", "Queue" .. name, parent)
+            for _, event in ipairs({"OnShow", "OnHide"}) do
+                local entry = event .. " " .. name
+                frame:SetScript(event, function(self)
+                    table.insert(Log, entry)
+                    if After[entry] then After[entry](self) end
+                end)
+            end
+            return frame
+        end
+        local parent = CreateFrame("Frame", nil, UIParent)
+        parent:Hide()
+        QueueRoot = parent
+        Watch("P", parent)
+        Watch("A", QueueP)
+        Watch("B", QueueP)
+        "#,
+    )
+    .unwrap();
+    env
+}
+
+fn queue_log(env: &WowLuaEnv, code: &str) -> String {
+    env.eval(&format!("{code} return table.concat(Log, \", \")"))
+        .unwrap()
+}
+
+/// Clean-room answer 475, Q7 (a).
+#[test]
+fn hide_of_a_sibling_in_on_show_runs_after_the_batch() {
+    let env = queue_env();
+    let log = queue_log(
+        &env,
+        r#"After["OnShow A"] = function() QueueB:Hide() end QueueRoot:Show()"#,
+    );
+    assert_eq!(log, "OnShow A, OnShow B, OnShow P, OnHide B");
+}
+
+/// Clean-room answer 475, Q7 (b) and (c).
+#[test]
+fn hide_of_a_sibling_in_on_hide_sends_one_on_hide() {
+    let env = queue_env();
+    let log = queue_log(
+        &env,
+        r#"QueueRoot:Show() table.wipe(Log)
+        After["OnHide A"] = function() QueueB:Hide() end
+        QueueRoot:Hide() QueueRoot:Show()"#,
+    );
+    assert_eq!(
+        log, "OnHide A, OnHide B, OnHide P, OnShow A, OnShow P",
+        "B stays hidden at the next show"
+    );
+}
+
+#[test]
+fn grandchild_hidden_by_an_earlier_handler_still_gets_its_on_show() {
+    let env = queue_env();
+    let log = queue_log(
+        &env,
+        r#"Watch("C", QueueB)
+        After["OnShow A"] = function() QueueC:Hide() end
+        QueueRoot:Show()"#,
+    );
+    assert_eq!(log, "OnShow A, OnShow C, OnShow B, OnShow P, OnHide C");
+}
+
+#[test]
+fn children_see_the_raised_parent_in_their_on_show() {
+    let env = queue_env();
+    let (by_show, by_parent): (bool, bool) = env
+        .eval(
+            r#"
+            local other = CreateFrame("Frame", nil, UIParent)
+            other:SetToplevel(true)
+            QueueP:SetToplevel(true)
+            local above
+            After["OnShow A"] = function()
+                above = QueueP:GetRaisedFrameLevel() > other:GetRaisedFrameLevel()
+            end
+            other:Raise()
+            QueueRoot:Show()
+            local byShow = above
+            QueueRoot:Hide()
+            other:Raise()
+            QueueP:SetParent(UIParent)
+            return byShow, above
+            "#,
+        )
+        .unwrap();
+    assert!(by_show, "Show raises before the OnShow of the children");
+    assert!(
+        by_parent,
+        "SetParent raises before the OnShow of the children"
+    );
+}
+
+#[test]
+fn one_on_show_can_show_fifty_frames() {
+    let env = queue_env();
+    let fired: i32 = env
+        .eval(
+            r#"
+            local fired, frames = 0, {}
+            for i = 1, 50 do
+                frames[i] = CreateFrame("Frame", nil, UIParent)
+                frames[i]:Hide()
+                frames[i]:SetScript("OnShow", function() fired = fired + 1 end)
+            end
+            After["OnShow A"] = function()
+                for _, frame in ipairs(frames) do frame:Show() end
+            end
+            QueueRoot:Show()
+            return fired
+            "#,
+        )
+        .unwrap();
+    assert_eq!(fired, 50);
+}
+
+/// Clean-room answer 476, Q2: one run has 12 batches. Each entry here adds two to the next
+/// batch, so 1 + 2 + 4 + ... + 2048 entries run.
+#[test]
+fn frames_that_toggle_each_other_twice_end_after_twelve_batches() {
+    let env = WowLuaEnv::new().unwrap();
+    let (first, second): (i32, i32) = env
+        .eval(
+            r#"
+            local fired = 0
+            local a = CreateFrame("Frame", nil, UIParent)
+            local b = CreateFrame("Frame", nil, UIParent)
+            local function toggle(other)
+                return function()
+                    fired = fired + 1
+                    other:SetShown(not other:IsShown())
+                    other:SetShown(not other:IsShown())
+                end
+            end
+            for frame, other in pairs({[a] = b, [b] = a}) do
+                frame:SetScript("OnShow", toggle(other))
+                frame:SetScript("OnHide", toggle(other))
+            end
+            a:Hide()
+            local first = fired
+            a:Show()
+            return first, fired - first
+            "#,
+        )
+        .unwrap();
+    assert_eq!(first, 4095);
+    assert_eq!(second, 4095, "the next run counts from the start");
+}
+
+/// Clean-room answer 476, Q2.
+#[test]
+fn frame_that_toggles_itself_ends_shown_after_twelve_batches() {
+    let env = WowLuaEnv::new().unwrap();
+    let (shows, hides, shown): (i32, i32, bool) = env
+        .eval(
+            r#"
+            local shows, hides = 0, 0
+            local f = CreateFrame("Frame", nil, UIParent)
+            f:Hide()
+            f:SetScript("OnShow", function() shows = shows + 1 f:Hide() end)
+            f:SetScript("OnHide", function() hides = hides + 1 f:Show() end)
+            f:Show()
+            return shows, hides, f:IsShown()
+            "#,
+        )
+        .unwrap();
+    assert_eq!((shows, hides, shown), (6, 6, true));
+}
+
+/// Clean-room answer 476, Q1c: the entry needs a function when it is added, and the function
+/// is read when the entry runs.
+#[test]
+fn queued_entry_runs_the_function_of_its_run_time() {
+    let env = queue_env();
+    let log = queue_log(
+        &env,
+        r#"QueueA:SetScript("OnShow", function()
+            QueueB:SetScript("OnShow", function() table.insert(Log, "new B") end)
+            QueueP:SetScript("OnShow", nil)
+            QueueLate:SetScript("OnShow", function() table.insert(Log, "late") end)
+        end)
+        CreateFrame("Frame", "QueueLate", QueueP)
+        QueueRoot:Show()"#,
+    );
+    assert_eq!(log, "new B");
+}
+
+#[test]
+fn error_in_a_handler_keeps_the_queue() {
+    let env = queue_env();
+    let log = queue_log(
+        &env,
+        r#"After["OnShow A"] = function() QueueB:Hide() error("queue failure") end
+        QueueRoot:Show()
+        QueueB:Show()"#,
+    );
+    assert_eq!(
+        log, "OnShow A, OnShow B, OnShow P, OnHide B, OnShow B",
+        "the queue ends, and the next Show runs at once"
+    );
+    assert_eq!(env.state().borrow().lua_errors.len(), 1);
+}
+
+#[test]
+fn frame_replaced_while_its_entry_waits_gets_no_call() {
+    let env = queue_env();
+    {
+        let mut state = env.state().borrow_mut();
+        let id = state.widgets.get_id_by_name("QueueB").unwrap();
+        state.widgets.get_mut(id).unwrap().is_simulator_placeholder = true;
+    }
+    let log = queue_log(
+        &env,
+        r#"After["OnShow A"] = function() CreateFrame("Frame", "QueueB", UIParent) end
+        QueueRoot:Show()"#,
+    );
+    assert_eq!(log, "OnShow A, OnShow P");
+    assert!(env.state().borrow().lua_errors.is_empty());
 }

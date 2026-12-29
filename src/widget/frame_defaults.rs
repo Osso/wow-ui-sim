@@ -36,7 +36,6 @@ macro_rules! frame_defaults {
             secret_button_enabled: false,
             secret_scroll_horizontal: false,
             secret_scroll_vertical: false,
-            show_hide_depth: 0,
             click_depth: 0,
             collapses_layout: false,
             registered_events: HashSet::new(),

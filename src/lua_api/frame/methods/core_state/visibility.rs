@@ -1,6 +1,7 @@
 //! Visibility, collapse-layout, and menu-open methods.
 
 use super::helpers::{arg_bool, frame_id};
+use crate::lua_api::SimState;
 use crate::lua_api::frame::methods::methods_helpers::{
     can_change_protected_state_for, emit_addon_action_blocked,
 };
@@ -8,19 +9,14 @@ use crate::lua_api::frame::methods::secret_origin::{require_shown_readable, unwr
 use crate::lua_api::frame::methods::widgets::release_invisible_focus;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, frame_ref};
 use crate::lua_api::script_helpers::{
-    ScriptRun, for_each_dispatch_script, get_scripts_for_dispatch, report_failed_handler_if_marked,
-    run_script_entry_reporting,
+    ScriptRun, for_each_dispatch_script, get_scripts_for_dispatch, has_dispatch_script,
+    report_failed_handler_if_marked, run_script_entry_reporting,
 };
+use crate::lua_api::state::visibility_queue::VisibilityEntry;
 use crate::lua_bridge::stack_val;
 use crate::widget::WidgetType;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
-
-/// Maximum visibility transitions per Show/Hide call (6 show/hide cycles).
-const SHOW_HIDE_HANDLER_LIMIT: usize = 12;
-
-/// Maximum cross-frame Show/Hide dispatch depth.
-const GLOBAL_SHOW_HIDE_DEPTH_LIMIT: u32 = 40;
 
 pub fn show(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id(state, 1)?;
@@ -66,7 +62,7 @@ pub fn set_shown(state: &mut LuaState) -> LuaResult<u32> {
 pub(crate) fn show_or_hide(state: &mut LuaState, id: u64, shown: bool) -> LuaResult<()> {
     // WM63 L4: an ownerless or disallowed empty Show takes the Hide path.
     let shown = shown && !tooltip_show_is_rejected(state, id)?;
-    let (needs_change, in_handler, parent_id) = read_show_hide_state(state, id, shown)?;
+    let (needs_change, parent_id) = read_show_hide_state(state, id, shown)?;
     update_tooltip_visibility(state, id, shown)?;
     if !needs_change {
         return Ok(());
@@ -74,39 +70,113 @@ pub(crate) fn show_or_hide(state: &mut LuaState, id: u64, shown: bool) -> LuaRes
     let parent_visible = parent_id.is_none_or(|parent| {
         borrow_state(state).is_ok_and(|sim| sim.widgets.is_ancestor_visible(parent))
     });
-    write_shown(state, id, shown, !in_handler && parent_visible)?;
-    if !shown {
-        crate::lua_api::mouseover::leave_hidden_focus(state)?;
+    if !parent_visible {
+        borrow_state_mut(state)?.set_frame_visible(id, shown);
+        return leave_invisible_focus(state);
     }
-    if in_handler || !parent_visible {
-        return release_invisible_focus(state);
-    }
-    dispatch_visibility_transition(state, id, shown)
-}
-
-/// Write the shown state. `may_walk` is whether `show_or_hide` goes on to the
-/// handler walk; the walk limit can still stop it.
-fn write_shown(state: &mut LuaState, id: u64, shown: bool, may_walk: bool) -> LuaResult<()> {
-    let mut sim = borrow_state_mut(state)?;
-    if may_walk && sim.global_show_hide_depth < GLOBAL_SHOW_HIDE_DEPTH_LIMIT {
-        sim.set_frame_visible_before_walk(id, shown);
-    } else {
-        sim.set_frame_visible(id, shown);
-    }
-    Ok(())
-}
-
-fn dispatch_visibility_transition(state: &mut LuaState, id: u64, shown: bool) -> LuaResult<()> {
-    let depth = borrow_state(state)?.global_show_hide_depth;
-    if depth >= GLOBAL_SHOW_HIDE_DEPTH_LIMIT {
-        return release_invisible_focus(state);
-    }
-    borrow_state_mut(state)?.global_show_hide_depth = depth + 1;
-    let result = drain_visibility_handlers(state, id, shown);
-    reset_visibility_dispatch_state(state, id, depth)?;
-    result?;
+    borrow_state_mut(state)?.set_frame_visible_before_walk(id, shown);
+    send_visibility(state, shown, |sim, frames| {
+        collect_transition(sim, id, shown, frames);
+    })?;
     super::size::mark_nearest_layout_parent_dirty(state, id);
     Ok(())
+}
+
+/// Queue the handlers of a visibility change, take the focus from hidden frames, then run the
+/// queue. A change that a queued handler makes only queues (clean-room answers 475 and 476).
+fn send_visibility(
+    state: &mut LuaState,
+    shown: bool,
+    walk: impl FnOnce(&mut SimState, &mut Vec<u64>),
+) -> LuaResult<()> {
+    let mut frames = Vec::new();
+    let starts_run = {
+        let mut sim = borrow_state_mut(state)?;
+        walk(&mut sim, &mut frames);
+        sim.visibility_queue.start()
+    };
+    let queued = queue_handlers(state, &frames, shown);
+    let result = queued.and(leave_invisible_focus(state));
+    if !starts_run {
+        return result;
+    }
+    result.and(run_visibility_queue(state))
+}
+
+/// Only a frame that has a function now gets an entry (answer 476, Q1c). An EditBox with
+/// auto-focus gets one too: the simulator gives the focus after the OnShow of the box.
+fn queue_handlers(state: &mut LuaState, frames: &[u64], shown: bool) -> LuaResult<()> {
+    let handler_name = visibility_handler_name(shown);
+    for &frame in frames {
+        if has_dispatch_script(state, frame, handler_name)
+            || (shown && is_auto_focus_editbox(state, frame)?)
+        {
+            let entry = VisibilityEntry { frame, shown };
+            borrow_state_mut(state)?.visibility_queue.push(entry);
+        } else {
+            report_failed_handler_if_marked(state, frame, handler_name);
+        }
+    }
+    Ok(())
+}
+
+fn is_auto_focus_editbox(state: &LuaState, id: u64) -> LuaResult<bool> {
+    let sim = borrow_state(state)?;
+    let frame = sim.widgets.get(id);
+    Ok(frame.is_some_and(|f| f.widget_type == WidgetType::EditBox && f.editbox_auto_focus))
+}
+
+fn visibility_handler_name(shown: bool) -> &'static str {
+    if shown { "OnShow" } else { "OnHide" }
+}
+
+fn leave_invisible_focus(state: &mut LuaState) -> LuaResult<()> {
+    let pointer = crate::lua_api::mouseover::leave_hidden_focus(state);
+    pointer.and(release_invisible_focus(state))
+}
+
+/// Run every entry. The first error returns after the end of the queue.
+fn run_visibility_queue(state: &mut LuaState) -> LuaResult<()> {
+    let mut result = Ok(());
+    loop {
+        let entry = borrow_state_mut(state)?.visibility_queue.advance();
+        let Some(entry) = entry else {
+            return result;
+        };
+        result = result.and(run_visibility_entry(state, entry));
+    }
+}
+
+/// No test of the present state: the entry runs also when its frame changed again (answer 476).
+fn run_visibility_entry(state: &mut LuaState, entry: VisibilityEntry) -> LuaResult<()> {
+    run_visibility_handlers(state, entry.frame, visibility_handler_name(entry.shown))?;
+    if entry.shown {
+        crate::lua_api::frame::methods::widgets::auto_focus_shown_editbox(state, entry.frame)?;
+    }
+    Ok(())
+}
+
+/// The shown children, then the raise of a toplevel frame that shows, then the frame.
+fn collect_transition(sim: &mut SimState, id: u64, shown: bool, frames: &mut Vec<u64>) {
+    collect_children(sim, id, shown, frames);
+    frames.push(id);
+}
+
+fn collect_children(sim: &mut SimState, id: u64, shown: bool, frames: &mut Vec<u64>) {
+    let mut index = 0;
+    while let Some(child) = child_at(sim, id, index) {
+        index += 1;
+        if sim.widgets.get(child).is_some_and(|child| child.visible) {
+            collect_transition(sim, child, shown, frames);
+        }
+    }
+    if shown {
+        sim.raise_shown_toplevel(id);
+    }
+}
+
+fn child_at(sim: &SimState, id: u64, index: usize) -> Option<u64> {
+    sim.widgets.get(id)?.children.get(index).copied()
 }
 
 fn update_tooltip_visibility(state: &mut LuaState, id: u64, shown: bool) -> LuaResult<()> {
@@ -193,108 +263,20 @@ fn release_tooltip_owner(state: &mut LuaState, id: u64) -> LuaResult<()> {
     Ok(())
 }
 
-fn reset_visibility_dispatch_state(
-    state: &mut LuaState,
-    id: u64,
-    previous_depth: u32,
-) -> LuaResult<()> {
-    let mut sim = borrow_state_mut(state)?;
-    if let Some(frame) = sim.widgets.get_mut(id) {
-        frame.show_hide_depth = 0;
-    }
-    sim.global_show_hide_depth = previous_depth;
-    Ok(())
-}
-
 fn read_show_hide_state(
     state: &mut LuaState,
     id: u64,
     shown: bool,
-) -> LuaResult<(bool, bool, Option<u64>)> {
+) -> LuaResult<(bool, Option<u64>)> {
     let sim = borrow_state(state)?;
     let frame = sim.widgets.get(id);
     let needs_change = frame.map(|frame| frame.visible != shown).unwrap_or(false);
-    let in_handler = frame
-        .map(|frame| frame.show_hide_depth > 0)
-        .unwrap_or(false);
     let parent_id = if needs_change {
         frame.and_then(|frame| frame.parent_id)
     } else {
         None
     };
-    Ok((needs_change, in_handler, parent_id))
-}
-
-fn drain_visibility_handlers(state: &mut LuaState, id: u64, initial_target: bool) -> LuaResult<()> {
-    if let Some(frame) = borrow_state_mut(state)?.widgets.get_mut(id) {
-        frame.show_hide_depth = 1;
-    }
-
-    let mut target = initial_target;
-    for _ in 0..SHOW_HIDE_HANDLER_LIMIT {
-        let handler_name = if target { "OnShow" } else { "OnHide" };
-        // Here a Show from OnEditFocusLost only records the state, as in OnHide.
-        release_invisible_focus(state)?;
-        fire_visibility_handler_recursive(state, id, handler_name)?;
-
-        let visible_after = borrow_state(state)?
-            .widgets
-            .get(id)
-            .is_some_and(|frame| frame.visible);
-        borrow_state_mut(state)?.set_frame_visible_before_walk(id, target);
-        if visible_after == target {
-            break;
-        }
-
-        target = visible_after;
-        borrow_state_mut(state)?.set_frame_visible_before_walk(id, target);
-    }
-
-    Ok(())
-}
-
-fn fire_visibility_handler_recursive(
-    state: &mut LuaState,
-    frame_id: u64,
-    handler_name: &str,
-) -> LuaResult<()> {
-    fire_children_visibility_handlers(state, frame_id, handler_name)?;
-    // Answer 208: the children show, then a toplevel frame raises, then OnShow.
-    if handler_name == "OnShow" {
-        borrow_state_mut(state)?.raise_shown_toplevel(frame_id);
-    }
-    fire_visibility_bindings(state, frame_id, handler_name)
-}
-
-fn fire_children_visibility_handlers(
-    state: &mut LuaState,
-    frame_id: u64,
-    handler_name: &str,
-) -> LuaResult<()> {
-    let children = {
-        let sim = borrow_state(state)?;
-        sim.widgets
-            .get(frame_id)
-            .map(|frame| {
-                frame
-                    .children
-                    .iter()
-                    .filter(|&&child_id| {
-                        sim.widgets
-                            .get(child_id)
-                            .map(|child| child.visible)
-                            .unwrap_or(false)
-                    })
-                    .copied()
-                    .collect::<Vec<_>>()
-            })
-            .unwrap_or_default()
-    };
-
-    for child_id in children {
-        fire_visibility_handler_recursive(state, child_id, handler_name)?;
-    }
-    Ok(())
+    Ok((needs_change, parent_id))
 }
 
 /// Apply `hidden`, then `toplevel` of an XML node to a frame under construction.
@@ -316,14 +298,11 @@ pub(crate) fn apply_xml_node_visibility(
 ) -> LuaResult<()> {
     let was_visible = borrow_state(state)?.widgets.is_ancestor_visible(frame_id);
     crate::lua_api::globals::template::direct::apply_xml_hidden(state_rc, frame_id, node, inherits);
-    release_invisible_focus(state)?;
     let is_visible = borrow_state(state)?.widgets.is_ancestor_visible(frame_id);
     if was_visible != is_visible {
-        let handler_name = if is_visible { "OnShow" } else { "OnHide" };
-        fire_children_visibility_handlers(state, frame_id, handler_name)?;
-        if is_visible {
-            borrow_state_mut(state)?.raise_shown_toplevel(frame_id);
-        }
+        send_visibility(state, is_visible, |sim, frames| {
+            collect_children(sim, frame_id, is_visible, frames);
+        })?;
     }
     if let Some(toplevel) = node.toplevel {
         borrow_state_mut(state)?.set_frame_toplevel(frame_id, toplevel);
@@ -332,90 +311,23 @@ pub(crate) fn apply_xml_node_visibility(
 }
 
 /// Deliver an effective-visibility transition caused by SetParent without changing shown state.
+/// The raise comes after the copy of the raised value (answer 210).
 pub(crate) fn dispatch_parent_visibility_change(
     state: &mut LuaState,
     id: u64,
-    parent_id: Option<u64>,
     visible: bool,
 ) -> LuaResult<()> {
     borrow_state_mut(state)?.note_mouse_input_change(id);
-    if !visible {
-        crate::lua_api::mouseover::leave_hidden_focus(state)?;
-    }
-    let depth = borrow_state(state)?.global_show_hide_depth;
-    if depth >= GLOBAL_SHOW_HIDE_DEPTH_LIMIT {
-        return Ok(());
-    }
-    borrow_state_mut(state)?.global_show_hide_depth = depth + 1;
-    let result = fire_parent_visibility_recursive(state, id, parent_id, visible);
-    borrow_state_mut(state)?.global_show_hide_depth = depth;
-    result
+    send_visibility(state, visible, |sim, frames| {
+        collect_transition(sim, id, visible, frames);
+    })
 }
 
-/// The children of `id`, when its visibility changed with that of its parent.
-fn transitioned_children(
-    state: &LuaState,
-    id: u64,
-    expected_parent: Option<u64>,
-    visible: bool,
-) -> LuaResult<Option<Vec<u64>>> {
-    let sim = borrow_state(state)?;
-    let frame = sim
-        .widgets
-        .get(id)
-        .filter(|frame| matches_parent_visibility(frame, &sim.widgets, expected_parent, visible));
-    Ok(frame.map(|frame| frame.children.clone()))
-}
-
-fn fire_parent_visibility_recursive(
-    state: &mut LuaState,
-    id: u64,
-    expected_parent: Option<u64>,
-    visible: bool,
-) -> LuaResult<()> {
-    let Some(children) = transitioned_children(state, id, expected_parent, visible)? else {
-        return Ok(());
-    };
-    for child_id in children {
-        fire_parent_visibility_recursive(state, child_id, Some(id), visible)?;
-    }
-    if transitioned_children(state, id, expected_parent, visible)?.is_some() {
-        // The show step of SetParent comes after the raised copy (answer 210).
-        if visible {
-            borrow_state_mut(state)?.raise_shown_toplevel(id);
-        }
-        fire_visibility_bindings(state, id, if visible { "OnShow" } else { "OnHide" })?;
-    }
-    Ok(())
-}
-
-fn matches_parent_visibility(
-    frame: &crate::widget::Frame,
-    widgets: &crate::widget::WidgetRegistry,
-    expected_parent: Option<u64>,
-    visible: bool,
-) -> bool {
-    let parent_matches = frame.parent_id == expected_parent;
-    let visibility_matches = widgets.is_ancestor_visible(frame.id) == visible;
-    parent_matches && frame.visible && visibility_matches
-}
-
-/// Initial visibility of a publicly created, already-shown template instance.
+/// Initial visibility of a publicly created, already-shown template instance. It runs at once,
+/// also inside a queued handler (answer 476, Q4).
 pub(crate) fn dispatch_initial_visibility(state: &mut LuaState, frame_id: u64) -> LuaResult<()> {
     if borrow_state(state)?.widgets.is_ancestor_visible(frame_id) {
         run_visibility_handlers(state, frame_id, "OnShow")?;
-    }
-    Ok(())
-}
-
-fn fire_visibility_bindings(
-    state: &mut LuaState,
-    frame_id: u64,
-    handler_name: &str,
-) -> LuaResult<()> {
-    run_visibility_handlers(state, frame_id, handler_name)?;
-    if handler_name == "OnShow" {
-        crate::lua_api::frame::methods::widgets::auto_focus_shown_editbox(state, frame_id)?;
     }
     Ok(())
 }
@@ -558,17 +470,12 @@ mod tests {
             .expect("child should exist");
 
         let mut lua = env.rilua_mut();
-        let (needs_change, in_handler, parent_id) =
-            read_show_hide_state(lua.state_mut(), child_id, true)
-                .expect("state query should succeed");
+        let (needs_change, parent_id) = read_show_hide_state(lua.state_mut(), child_id, true)
+            .expect("state query should succeed");
 
         assert!(
             !needs_change,
             "shown child should not need another Show/SetShown(true)"
-        );
-        assert!(
-            !in_handler,
-            "fresh child should not be in a show/hide handler"
         );
         assert!(
             parent_id.is_none(),

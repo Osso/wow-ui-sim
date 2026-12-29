@@ -1014,7 +1014,7 @@ macro_rules! build_empty_sim_state {
             xml_intrinsics: HashMap::new(),
             toc_file_locations: HashMap::new(),
             runtime_addon_diagnostics: LoadDiagnostics::default(),
-            global_show_hide_depth: 0,
+            visibility_queue: Default::default(),
             attribute_permissions: Default::default(),
             anim_sync_times: $collections.anim_sync_times,
             #[cfg(feature = "retail-12-0-5")]
@@ -1771,6 +1771,7 @@ mod shipped_scenario;
 mod sim_state;
 mod support_types;
 mod ui_reload;
+pub(crate) mod visibility_queue;
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub use super::state_types::CraftingOrderMail;
