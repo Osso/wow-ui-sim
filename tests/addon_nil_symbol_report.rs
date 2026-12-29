@@ -123,12 +123,18 @@ fn create_test_secure_addon_with_late_symbol_publication() -> tempfile::TempDir 
     writeln!(toc, "## Title: TestSecureLatePublication").unwrap();
     writeln!(toc, "## UseSecureEnvironment: 1").unwrap();
     writeln!(toc, "PublicMiss.lua [LoadIntoEnvironment global]").unwrap();
+    writeln!(toc, "EarlyReads.lua").unwrap();
     writeln!(toc, "Frames.xml").unwrap();
     writeln!(toc, "Late.lua").unwrap();
 
     std::fs::write(
         addon_dir.join("PublicMiss.lua"),
         "local _ = SecurePublicationMustNotResolvePublic\n",
+    )
+    .unwrap();
+    std::fs::write(
+        addon_dir.join("EarlyReads.lua"),
+        "local _ = LaterSecureFunction\nlocal _ = StillMissingSecureFunction\n",
     )
     .unwrap();
     std::fs::write(
@@ -140,11 +146,6 @@ fn create_test_secure_addon_with_late_symbol_publication() -> tempfile::TempDir 
         </Scripts>
     </Frame>
     <Frame name="EarlySecureFunctionFrame" inherits="LateSecureFunctionTemplate"/>
-    <Frame name="MissingSecureFunctionFrame">
-        <Scripts>
-            <OnShow function="StillMissingSecureFunction"/>
-        </Scripts>
-    </Frame>
 </Ui>"#,
     )
     .unwrap();
