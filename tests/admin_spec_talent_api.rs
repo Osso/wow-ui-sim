@@ -634,6 +634,67 @@ fn a_tier_opens_with_the_points_spent_in_its_group() {
     .unwrap();
 }
 
+/// A window keeps the node records until `TRAIT_NODE_CHANGED`. The tier with 8 points opens with
+/// purchases; refunds above it close it again and take the talent behind it.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn the_talents_behind_a_tier_are_reported_when_it_opens_and_closes() {
+    let env = env();
+    env.exec(&format!(
+        "{BUY_HELPERS}{}",
+        r#"
+        local saved, changed = {}, {}
+        local function read(node) return C_Traits.GetNodeInfo(config, node) end
+        for _, node in ipairs(C_Traits.GetTreeNodes(790)) do
+            local cost = C_Traits.GetNodeCost(config, node)[1]
+            if cost and cost.ID == 2800 and read(node).isVisible then saved[node] = read(node) end
+        end
+        local listener = CreateFrame("Frame")
+        listener:RegisterEvent("TRAIT_NODE_CHANGED")
+        listener:SetScript("OnEvent", function(_, _, node) changed[node] = true end)
+        local function check(label)
+            for node, old in pairs(saved) do
+                if changed[node] then old = read(node); saved[node] = old end
+                assert(old.isAvailable == read(node).isAvailable,
+                    label .. " at " .. spentOf(2800) .. ": no event for node " .. node)
+            end
+            changed = {}
+        end
+
+        local below, behind = {}, nil
+        for node, old in pairs(saved) do below[node] = old.isAvailable end
+        assert(spentOf(2800) < 8, "points at the start: " .. spentOf(2800))
+        while not behind do
+            assert(buy(2800), "points: " .. spentOf(2800))
+            check("purchase")
+            for node in pairs(saved) do
+                if not below[node] and read(node).ranksPurchased > 0 then behind = node end
+            end
+        end
+
+        local function supportsAnother(node)
+            for _, edge in ipairs(read(node).visibleEdges) do
+                if saved[edge.targetNode] and read(edge.targetNode).ranksPurchased > 0 then return true end
+            end
+        end
+        local function refundOne()
+            for node in pairs(saved) do
+                if node ~= behind and read(node).ranksPurchased > 0 and not supportsAnother(node) then
+                    return C_Traits.RefundRank(config, node)
+                end
+            end
+        end
+        while read(behind).ranksPurchased > 0 do
+            assert(refundOne(), "refund at " .. spentOf(2800))
+            check("refund")
+        end
+        assert(spentOf(2800) < 8, "points at the end: " .. spentOf(2800))
+        assert(read(behind).meetsEdgeRequirements and not read(behind).isAvailable, "the tier took the talent")
+        "#
+    ))
+    .unwrap();
+}
+
 /// Clean room answer 502: the four tiers of tree 790 with the first visible node of each group,
 /// for Holy, Protection and Retribution. A gate stays in the list after it is met.
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]

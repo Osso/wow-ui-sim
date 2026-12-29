@@ -135,7 +135,7 @@ impl Character<'_> {
     }
 }
 
-fn has_scope(cond: &TraitCondInfo) -> bool {
+pub(super) fn has_scope(cond: &TraitCondInfo) -> bool {
     [cond.currency_id, cond.group_id, cond.node_id, cond.entry_id] != [0; 4]
 }
 

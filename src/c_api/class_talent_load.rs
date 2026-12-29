@@ -96,12 +96,13 @@ pub(crate) fn roll_back(state: &mut LuaState) -> LuaResult<bool> {
     let dropped = borrow_state_mut(state)?.talents.drop_staged_changes();
     if dropped {
         let tree = class_tree_for_spec(borrow_state(state)?.talents.active_spec_id);
-        send_rollback(state, tree)?;
+        send_whole_tree(state, tree)?;
     }
     Ok(dropped)
 }
 
-fn send_rollback(state: &mut LuaState, tree_id: Option<u32>) -> LuaResult<()> {
+/// The events of a rollback or a reset of a tree (VERIFIED, 506).
+pub(crate) fn send_whole_tree(state: &mut LuaState, tree_id: Option<u32>) -> LuaResult<()> {
     let tree = tree_id.and_then(|id| TRAIT_TREE_DB.get(&id));
     let nodes = tree.map_or(&[][..], |tree| tree.node_ids);
     for &node in nodes {

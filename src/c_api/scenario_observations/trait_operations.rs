@@ -3,8 +3,11 @@ use super::{
     borrow_state, borrow_state_mut, create_string, create_table, project, read_input,
     register_methods, set_table_array,
 };
+#[cfg(feature = "retail-12-1-5")]
+use crate::c_api::class_talent_load::send_whole_tree;
 use crate::lua_api::globals::missing_surface::traits::{
-    purchase::purchase_all, refund_all::c_traits_refund_all_ranks,
+    c_traits::change_trait_nodes, purchase::purchase_all, refund::RankChange,
+    refund_all::c_traits_refund_all_ranks,
 };
 use crate::lua_api::{SimState, methods::table_set};
 use crate::lua_bridge::FromStack;
@@ -203,20 +206,10 @@ fn apply(sim: &mut SimState, ranks: &[Rank]) {
     }
 }
 
-fn finish(state: &mut LuaState, ranks: Option<Vec<Rank>>) -> LuaResult<u32> {
+fn rank_change(ranks: Option<Vec<Rank>>) -> RankChange {
     let success = ranks.is_some();
-    if let Some(ranks) = ranks {
-        for rank in ranks {
-            crate::lua_api::globals::missing_surface::traits::fire_trait_node_changed_with_dependents(state, rank.node);
-            crate::lua_api::globals::missing_surface::traits::fire_trait_tree_currency_info_updated_for_node(state, rank.node);
-        }
-    }
-    state.push(Val::Bool(success));
-    Ok(1)
-}
-
-fn read_target(state: &LuaState) -> LuaResult<(i32, u32)> {
-    Ok((i32::from_stack(state, 1)?, u32::from_stack(state, 2)?))
+    let nodes = ranks.into_iter().flatten().map(|rank| rank.node).collect();
+    RankChange { success, nodes }
 }
 
 fn refund_nodes(sim: &mut SimState, config: i32, target: u32, nodes: &[u32]) -> Option<Vec<Rank>> {
@@ -249,31 +242,27 @@ fn refund_nodes(sim: &mut SimState, config: i32, target: u32, nodes: &[u32]) -> 
 }
 
 fn refund_path(state: &mut LuaState) -> LuaResult<u32> {
-    let (config, node) = read_target(state)?;
+    let config = i32::from_stack(state, 1)?;
     let entry = u32::from_stack(state, 3)?;
-    let ranks = {
-        let mut sim = borrow_state_mut(state)?;
-        let path = editable_config(&sim, config)
+    change_trait_nodes(state, |sim, node| {
+        let path = editable_config(sim, config)
             .and_then(|data| data.refund_paths.get(&node))
             .cloned();
-        let selected = snapshot(&sim, node).selection;
+        let selected = snapshot(sim, node).selection;
         let valid = TRAIT_NODE_DB
             .get(&node)
             .is_some_and(|data| data.entry_ids.contains(&entry));
-        if valid && selected.is_none_or(|current| current == entry) {
-            path.and_then(|path| refund_nodes(&mut sim, config, node, &path))
-        } else {
-            None
-        }
-    };
-    finish(state, ranks)
+        let path = path.filter(|_| valid && selected.is_none_or(|current| current == entry));
+        rank_change(path.and_then(|path| refund_nodes(sim, config, node, &path)))
+    })
 }
 
 fn repurchase(state: &mut LuaState) -> LuaResult<u32> {
-    let (config, node) = read_target(state)?;
+    let config = i32::from_stack(state, 1)?;
     let entry = Option::<u32>::from_stack(state, 3)?;
-    let ranks = restore_refund(&mut *borrow_state_mut(state)?, config, node, entry);
-    finish(state, ranks)
+    change_trait_nodes(state, |sim, node| {
+        rank_change(restore_refund(sim, config, node, entry))
+    })
 }
 
 fn restore_refund(
@@ -304,9 +293,10 @@ fn restore_refund(
 }
 
 fn purchase_path(state: &mut LuaState) -> LuaResult<u32> {
-    let (config, node) = read_target(state)?;
-    let ranks = purchase_nodes(&mut *borrow_state_mut(state)?, config, node);
-    finish(state, ranks)
+    let config = i32::from_stack(state, 1)?;
+    change_trait_nodes(state, |sim, node| {
+        rank_change(purchase_nodes(sim, config, node))
+    })
 }
 
 fn purchase_nodes(sim: &mut SimState, config: i32, target: u32) -> Option<Vec<Rank>> {
@@ -328,32 +318,33 @@ fn purchase_nodes(sim: &mut SimState, config: i32, target: u32) -> Option<Vec<Ra
 
 #[cfg(feature = "retail-12-1-5")]
 fn reset_tree(state: &mut LuaState) -> LuaResult<u32> {
-    let (config, tree) = read_target(state)?;
-    let ranks = reset(&mut *borrow_state_mut(state)?, config, tree);
-    finish(state, ranks)
+    let config = i32::from_stack(state, 1)?;
+    let tree = u32::from_stack(state, 2)?;
+    let success = reset(&mut *borrow_state_mut(state)?, config, tree);
+    if success {
+        send_whole_tree(state, Some(tree))?;
+    }
+    state.push(Val::Bool(success));
+    Ok(1)
 }
 
 #[cfg(feature = "retail-12-1-5")]
-fn reset(sim: &mut SimState, config: i32, tree: u32) -> Option<Vec<Rank>> {
-    let metadata = editable_config(sim, config)?;
-    if metadata.tree_id != tree {
-        return None;
+fn reset(sim: &mut SimState, config: i32, tree: u32) -> bool {
+    if editable_config(sim, config).is_none_or(|metadata| metadata.tree_id != tree) {
+        return false;
     }
-    let tree = TRAIT_TREE_DB.get(&tree)?;
-    let ranks: Vec<_> = tree
-        .node_ids
-        .iter()
-        .map(|&node| Rank {
-            node,
-            rank: 0,
-            selection: None,
-        })
-        .filter(|rank| snapshot(sim, rank.node).rank > 0)
-        .collect();
-    apply(sim, &ranks);
+    let Some(tree) = TRAIT_TREE_DB.get(&tree) else {
+        return false;
+    };
+    for &node in tree.node_ids {
+        if snapshot(sim, node).rank > 0 {
+            sim.talents.set_node_selection(node, None);
+            sim.talents.set_node_rank(node, 0);
+        }
+    }
     sim.scenario_observations
         .trait_operations
         .refunded
         .retain(|(id, _), _| *id != config);
-    Some(ranks)
+    true
 }
