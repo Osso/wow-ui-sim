@@ -1217,8 +1217,8 @@ fn populate_item_tooltip_lines(
     push_item_level_line(state, lines, item);
 
     let mut next_index = 3;
-    push_item_equip_slot_line(state, lines, item.inventory_type, &mut next_index);
     push_item_binding_line(state, lines, &mut next_index, item);
+    push_item_equip_slot_line(state, lines, item.inventory_type, &mut next_index);
     if let Some(input) = supplied_item_input(state, item_id, item) {
         publish_item_metadata(state, tooltip, &input);
         push_item_stat_lines(state, lines, &input.stats, &mut next_index);
