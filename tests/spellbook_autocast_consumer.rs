@@ -45,9 +45,6 @@ fn load_startup_addons(env: &WowLuaEnv, ui: &std::path::Path) {
         if !loaded {
             load_startup_addon(&env.loader_env(), &addon.toc_path, addon.kind, None).unwrap();
         }
-        if addon.name == "Blizzard_EnvironmentCleanup" {
-            env.restore_post_cleanup_globals();
-        }
     }
 }
 

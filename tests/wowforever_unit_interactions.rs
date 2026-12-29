@@ -90,11 +90,10 @@ fn unit_speed_unknown_and_nonplayer_tokens_have_no_player_speed() {
 }
 
 #[test]
-fn unit_speed_survives_post_cleanup_restoration() {
+fn unit_speed_follows_the_forward_movement() {
     let env = WowLuaEnv::new().unwrap();
     env.exec("assert(select(2, GetUnitSpeed('player')) == 7)")
         .unwrap();
-    env.loader_env().restore_post_cleanup_globals().unwrap();
     env.exec("MoveForwardStart(); assert(select(1, GetUnitSpeed('player')) == 7)")
         .unwrap();
 }

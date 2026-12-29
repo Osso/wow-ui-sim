@@ -545,9 +545,6 @@ pub fn load_startup_addon_as_production(
     };
     let result = load_startup_addon(&env.loader_env(), toc_path, kind, None)
         .unwrap_or_else(|error| panic!("load startup {name}: {error}"));
-    if name == "Blizzard_EnvironmentCleanup" {
-        env.restore_post_cleanup_globals();
-    }
     if kind == StartupAddonLoadKind::Full && !fires_addon_loaded_before_followers() {
         fire_original_addon_loaded(env, name);
     }

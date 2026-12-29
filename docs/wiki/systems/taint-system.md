@@ -226,7 +226,7 @@ The tag of a slot is set at the store; values carry none. Contract and known gap
 
 - [[lua-api]] — Lua-facing compatibility surfaces and modeled boundaries
 - [[addon-loading]] — dependency secure replay, the shared-library allowlist, and addon load lifecycle
-- [[post-load-workaround-audit]] — cleanup restoration ownership
+- [[post-load-workaround-audit]] — post-load hook ownership
 - [[event-system]] — ADDON_ACTION_BLOCKED event firing
 - [[frame-data-flow]] — frame is_protected field and Protect() method
 - [[protected-frames]] — focused protected-frame enforcement notes

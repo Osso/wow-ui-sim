@@ -164,7 +164,6 @@ fn string_dump_nil_on_g_retained_on_secureenv() {
 #[test]
 fn dynamic_string_methods_use_sandboxed_string_table() {
     let env = env();
-    env.restore_post_cleanup_globals();
     env.eval::<()>(
         r#"
         local stringMeta = debug.getmetatable("")

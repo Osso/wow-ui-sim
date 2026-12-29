@@ -16,13 +16,13 @@ fn environment_cleanup_classic_toc() -> PathBuf {
     blizzard_ui_dir().join("Blizzard_EnvironmentCleanup/Blizzard_EnvironmentCleanup_Classic.toc")
 }
 
-fn execute_environment_cleanup_source_without_restore() -> WowLuaEnv {
+fn execute_environment_cleanup_source() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
     let source_path = blizzard_ui_dir().join("Blizzard_EnvironmentCleanup/EnvironmentCleanup.lua");
     let source = std::fs::read_to_string(&source_path)
         .unwrap_or_else(|err| panic!("{} should read: {err}", source_path.display()));
     env.exec(&source)
-        .expect("EnvironmentCleanup.lua should execute before simulator restoration");
+        .expect("EnvironmentCleanup.lua should execute");
     env
 }
 
@@ -233,7 +233,7 @@ fn blizzard_environment_cleanup_is_addon_loaded_returns_true(env: &WowLuaEnv) {
 
 #[test]
 #[cfg(feature = "optional-tests")]
-fn environment_cleanup_keeps_secure_namespaces_absent_after_restore() {
+fn environment_cleanup_removes_secure_namespaces() {
     common::with_timeout(90, || {
         let initial_env = WowLuaEnv::new().expect("Lua environment should initialize");
         let initially_present: (bool, bool) = initial_env
@@ -241,17 +241,11 @@ fn environment_cleanup_keeps_secure_namespaces_absent_after_restore() {
             .expect("initial secure namespace probe should succeed");
         assert_eq!(initially_present, (true, true));
 
-        let env = execute_environment_cleanup_source_without_restore();
+        let env = execute_environment_cleanup_source();
         let absent_after_cleanup: (bool, bool) = env
             .eval("return C_StoreSecure == nil, C_WowTokenSecure == nil")
             .expect("cleanup should clear the public secure namespaces");
         assert_eq!(absent_after_cleanup, (true, true));
-
-        env.restore_post_cleanup_globals();
-        let absent_after_restore: (bool, bool) = env
-            .eval("return C_StoreSecure == nil, C_WowTokenSecure == nil")
-            .expect("post-cleanup secure namespace probe should succeed");
-        assert_eq!(absent_after_restore, (true, true));
 
         common::blizzard_addon_harness::with_blizzard_addon_smoke_shape(
             &["Blizzard_EnvironmentCleanup"],
@@ -293,8 +287,8 @@ fn blizzard_environment_cleanup_keeps_secure_namespaces_removed_post_load(env: &
 }
 
 prefork_full_ui_case! {
-fn blizzard_environment_cleanup_removes_secure_helpers_before_restoring_delegate(env: &WowLuaEnv) {
-    let cleanup_env = execute_environment_cleanup_source_without_restore();
+fn blizzard_environment_cleanup_removes_secure_helpers(env: &WowLuaEnv) {
+    let cleanup_env = execute_environment_cleanup_source();
     let removed: (bool, bool, bool, bool, bool, bool, bool) = cleanup_env
         .eval(
             "return CreateForbiddenFrame == nil, \
@@ -309,24 +303,19 @@ fn blizzard_environment_cleanup_removes_secure_helpers_before_restoring_delegate
     assert_eq!(
         removed,
         (true, true, true, true, true, true, true),
-        "EnvironmentCleanup.lua must remove secure-only helpers before the simulator's \
-         post-load restoration hook runs"
+        "EnvironmentCleanup.lua must remove secure-only helpers"
     );
 
-    let create_secure_delegate_restored: bool = env
-        .eval("return type(CreateSecureDelegate) == 'function'")
+    let absent_after_login: bool = env
+        .eval("return CreateSecureDelegate == nil")
         .expect("CreateSecureDelegate probe should succeed");
-    assert!(
-        create_secure_delegate_restored,
-        "Full startup must restore CreateSecureDelegate through the explicit \
-         EnvironmentCleanup post-load workaround"
-    );
+    assert!(absent_after_login, "no later step publishes it again");
 }
 }
 
 #[test]
 fn blizzard_environment_cleanup_nils_out_blizzard_store_localization_strings() {
-    let env = execute_environment_cleanup_source_without_restore();
+    let env = execute_environment_cleanup_source();
 
     let store_strings_nil: (bool, bool, bool, bool, bool) = env
         .eval(
@@ -343,13 +332,13 @@ fn blizzard_environment_cleanup_nils_out_blizzard_store_localization_strings() {
         "EnvironmentCleanup.lua nils out 100+ `BLIZZARD_STORE_*` localization strings (lines \
          7-223). Spot-check five spread across the file (BUY @ line 9, CONFIRMATION_TITLE @ \
          16, PAYMENT_METHOD @ 19, VAS_ERROR_OTHER @ 198, BUNDLE_DISCOUNT_BANNER @ 218) — all \
-         must read as nil before the simulator's restoration hook runs"
+         must read as nil"
     );
 }
 
 #[test]
 fn blizzard_environment_cleanup_nils_out_vas_and_token_localization_strings() {
-    let env = execute_environment_cleanup_source_without_restore();
+    let env = execute_environment_cleanup_source();
 
     let nils: (bool, bool, bool, bool, bool) = env
         .eval(
@@ -372,7 +361,7 @@ fn blizzard_environment_cleanup_nils_out_vas_and_token_localization_strings() {
 
 #[test]
 fn blizzard_environment_cleanup_nils_out_secure_only_enum_namespaces() {
-    let env = execute_environment_cleanup_source_without_restore();
+    let env = execute_environment_cleanup_source();
 
     let nils: (bool, bool, bool, bool, bool, bool, bool, bool, bool, bool) = env
         .eval(

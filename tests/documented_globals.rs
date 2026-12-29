@@ -81,16 +81,14 @@ fn enums_without_documentation_stay() {
 }
 
 #[test]
-fn the_cleanup_restore_keeps_the_members_of_client_lua() {
-    // CooldownViewerSettingsConstants.lua adds the two Hidden members to a documented enum.
+fn a_documented_enum_starts_with_its_documented_members() {
+    // CooldownViewerSettingsConstants.lua adds the two Hidden members later;
+    // `secure_capsule` checks them after the login.
     let env = WowLuaEnv::new().unwrap();
-    env.exec("Enum.CooldownViewerCategory.HiddenActive = -1; Enum.CooldownViewerCategory.HiddenPassive = -2")
-        .unwrap();
-    env.restore_post_cleanup_globals();
     env.exec(
         r#"
-        assert(Enum.CooldownViewerCategory.HiddenActive == -1)
-        assert(Enum.CooldownViewerCategory.HiddenPassive == -2)
+        assert(Enum.CooldownViewerCategory.HiddenActive == nil)
+        assert(Enum.CooldownViewerCategory.HiddenPassive == nil)
         assert(Enum.CooldownViewerCategory.Essential == 0)
         assert(Enum.ExpansionLandingPageType.WarWithin == nil, "undocumented member")
         "#,

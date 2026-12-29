@@ -115,9 +115,6 @@ fn load_blizzard_startup_addons(
             verbose,
             total_timing,
         );
-        if addon.name == "Blizzard_EnvironmentCleanup" {
-            env.restore_post_cleanup_globals();
-        }
     }
 }
 

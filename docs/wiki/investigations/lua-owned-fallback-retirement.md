@@ -37,7 +37,7 @@ Original selected actionbar XML produces the action buttons, container links and
 
 Original TutorialHelper opens all existing modeled bags. The original LFD link respects the toggle lock and selects the group-finder panel. GameEvent's roster consumer refreshes the compact manager from existing party/raid state. These selected-owner preservation checks pass without replacing native producers or installing the panel harness's status/grid substitutes.
 
-The remaining navigation module is removed from both initial bootstrap and EnvironmentCleanup restoration. Five actionbar placeholder frames and invented dirty methods no longer precede the original owners. SettingsPanel's injected dirty method was active during normal bootstrap; its absence is checked before and after cleanup restoration. Mail/Inbox/PVE injections could also activate on surviving frames during restoration. The independent SettingsPanel placeholder and main-menu click bridge remain outside this retirement.
+The remaining navigation module is removed. Five actionbar placeholder frames and invented dirty methods no longer precede the original owners. SettingsPanel's injected dirty method was active during normal bootstrap; its absence is checked after the bootstrap. The independent SettingsPanel placeholder and main-menu click bridge remain outside this retirement.
 
 The merchant consumer candidate stopped at unmodeled ResetSetMerchantFilter after opening bags; no native replacement was invented. The tutorial consumer avoids that unrelated prerequisite. Native denied group-finder eligibility and Help ticket response behavior remain unclaimed.
 

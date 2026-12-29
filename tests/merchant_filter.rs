@@ -22,9 +22,6 @@ fn merchant_game_env() -> WowLuaEnv {
             load_startup_addon(&env.loader_env(), &addon.toc_path, addon.kind, None)
                 .unwrap_or_else(|error| panic!("load startup {}: {error}", addon.name));
         }
-        if addon.name == "Blizzard_EnvironmentCleanup" {
-            env.restore_post_cleanup_globals();
-        }
     }
     env.sync_string_metatable_to_global_string();
     env

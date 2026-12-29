@@ -171,9 +171,6 @@ pub fn load_blizzard_startup_addons_for_screen(
         .into_iter()
         .map(|addon| {
             let result = load_startup_addon(&env.loader_env(), &addon.toc_path, addon.kind, None);
-            if addon.name == "Blizzard_EnvironmentCleanup" {
-                env.restore_post_cleanup_globals();
-            }
             (addon.name, result)
         })
         .collect()

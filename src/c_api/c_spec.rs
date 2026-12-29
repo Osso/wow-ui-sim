@@ -374,8 +374,7 @@ fn register_c_specialization_info_selection_methods(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Ptr
             | crate::client_profile::ClientProfile::WowForever
-    ) && !holds_rust_fn(state, t_ref, "IsSpecSelectionEnabled")
-    {
+    ) {
         table_set_rust_fn_static(
             state,
             t_ref,
@@ -397,8 +396,7 @@ fn register_c_specialization_info_ptr_talent_point(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Ptr
             | crate::client_profile::ClientProfile::WowForever
-    ) && !holds_rust_fn(state, t_ref, "HasPlayerEarnedATalentPoint")
-    {
+    ) {
         table_set_rust_fn_static(
             state,
             t_ref,
@@ -922,34 +920,9 @@ fn register_c_specialization_info_methods(
     table_ref: LuaTableRef,
 ) -> LuaResult<()> {
     for (name, rust_fn) in C_SPECIALIZATION_INFO_METHODS {
-        // Re-registration (the post-cleanup restore runs this again after
-        // addons load) must not mint fresh closures: the Blizzard deprecated
-        // specialization shim copies these values into global aliases that
-        // Blizzard code expects to stay identity-equal to the namespace
-        // methods. Lua-closure gap fillers from workaround bootstraps are
-        // still replaced on first registration.
-        if !holds_rust_fn(state, table_ref, name) {
-            table_set_rust_fn_static(state, table_ref, name, *rust_fn)?;
-        }
+        table_set_rust_fn_static(state, table_ref, name, *rust_fn)?;
     }
     Ok(())
-}
-
-fn holds_rust_fn(state: &mut LuaState, table_ref: LuaTableRef, name: &'static str) -> bool {
-    let key_ref = state.gc.intern_string_static(name.as_bytes());
-    let current = state
-        .gc
-        .tables
-        .get(table_ref)
-        .map(|table| table.get_str(key_ref, &state.gc.string_arena))
-        .unwrap_or(Val::Nil);
-    match current {
-        Val::Function(closure_ref) => matches!(
-            state.gc.closures.get(closure_ref),
-            Some(rilua::vm::closure::Closure::Rust(_))
-        ),
-        _ => false,
-    }
 }
 
 #[cfg(modern_retail_api)]

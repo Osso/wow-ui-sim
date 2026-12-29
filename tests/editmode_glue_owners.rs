@@ -56,9 +56,6 @@ fn load_startup_addons(env: &WowLuaEnv, ui_dir: &Path, screen: ScreenKind) {
     for addon in discover_blizzard_startup_addons_for_screen(ui_dir, screen) {
         load_startup_addon(&env.loader_env(), &addon.toc_path, addon.kind, None)
             .unwrap_or_else(|error| panic!("load startup {}: {error}", addon.name));
-        if addon.name == "Blizzard_EnvironmentCleanup" {
-            env.restore_post_cleanup_globals();
-        }
     }
     env.apply_post_load_workarounds();
     env.sync_string_metatable_to_global_string();
@@ -130,7 +127,10 @@ fn group_finder_toggle_opens_and_closes(env: &WowLuaEnv) {
             "#,
         )
         .expect("run the Group Finder toggle consumer");
-    assert!(toggled, "the Group Finder consumer must open and close PVEFrame");
+    assert!(
+        toggled,
+        "the Group Finder consumer must open and close PVEFrame"
+    );
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -161,7 +161,10 @@ fn print_owner_stores_handler(env: &WowLuaEnv) {
     let stored: bool = env
         .eval("local handler = function() end; setprinthandler(handler); return getprinthandler() == handler")
         .expect("exercise the print-handler owner");
-    assert!(stored, "the print owner must return the handler that was stored");
+    assert!(
+        stored,
+        "the print owner must return the handler that was stored"
+    );
 }
 
 #[cfg(any(

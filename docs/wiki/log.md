@@ -1,3 +1,7 @@
+## [2026-12-28] fix | The environment cleanup stays
+
+The simulator no longer publishes again the store, token and secure-helper names that `Blizzard_EnvironmentCleanup` removes ([audit](investigations/post-load-workaround-audit.md)).
+
 ## [2026-12-28] fix | Bytecode pack without frame IDs, index in memory
 
 A Retail pack held 462 MiB of generated chunks that differed mostly in the frame ID. IDs and counter names are now chunk arguments, and a process keeps only the index of the pack ([investigation](investigations/bytecode-cache-growth.md), [spec](../specs/compiler-bytecode-cache.md)).

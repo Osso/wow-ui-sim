@@ -8,37 +8,15 @@ use rilua::{LuaApiMut, LuaResult, Val};
 use sim_data_profile::Constant;
 use sim_data_profile::documented_globals::{CLIENT_ENUMS, CONSTANTS, SHARED_ENUMS};
 
-/// The undocumented members of the documented enums. Before the simulator writes its tables
-/// they are members of client Lua (`CooldownViewerCategory.HiddenActive`): none at the first
-/// call, and the add-ons have added theirs when the cleanup restore calls again.
-pub(super) fn client_members(lua: &mut rilua::Lua) -> Vec<(&'static str, String)> {
-    let state = lua.state_mut();
-    let enums = ensure_global_table(state, "Enum");
-    let mut found = Vec::new();
-    for &(name, members) in SHARED_ENUMS.iter().chain(CLIENT_ENUMS) {
-        let table = table_get(state, enums, name);
-        if !table.is_nil() {
-            let others = other_members(state, table, members);
-            found.extend(others.into_iter().map(|member| (name, member)));
-        }
-    }
-    found
-}
-
-/// A documented enum gets exactly its documented members and keeps those of client Lua.
+/// A documented enum gets exactly its documented members.
 /// Enums without documentation stay.
-pub(super) fn publish_enums(
-    lua: &mut rilua::Lua,
-    client_members: &[(&str, String)],
-) -> crate::Result<()> {
+pub(super) fn publish_enums(lua: &mut rilua::Lua) -> crate::Result<()> {
     let state = lua.state_mut();
     let enums = ensure_global_table(state, "Enum");
     for &(name, members) in SHARED_ENUMS.iter().chain(CLIENT_ENUMS) {
         let table = ensure_table_field(state, enums, name);
         for member in other_members(state, table, members) {
-            if !client_members.contains(&(name, member.clone())) {
-                crate::c_api::set_namespace_member(state, table, &member, Val::Nil)?;
-            }
+            crate::c_api::set_namespace_member(state, table, &member, Val::Nil)?;
         }
         set_changed_members(state, table, members)?;
     }

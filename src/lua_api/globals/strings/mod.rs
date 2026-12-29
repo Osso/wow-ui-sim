@@ -10,29 +10,18 @@ use rilua::Val;
 use rilua::vm::state::LuaState;
 use sim_data_profile::global_string_flags;
 
-#[derive(Clone, Copy)]
-enum ExistingGlobalPolicy {
-    Replace,
-    Preserve,
-}
-
 const APPLIED_GLUE_KEY: &str = "__wow_db2_glue";
 
 pub fn register_all_ui_strings(lua: &mut rilua::Lua) -> crate::Result<()> {
     let screen_kind = current_screen_kind(lua.state_mut());
-    register_ui_strings(lua, ExistingGlobalPolicy::Replace, screen_kind)
+    register_ui_strings(lua, screen_kind)
 }
 
 pub fn register_all_ui_strings_for_screen(
     lua: &mut rilua::Lua,
     screen_kind: crate::screen::ScreenKind,
 ) -> crate::Result<()> {
-    register_ui_strings(lua, ExistingGlobalPolicy::Replace, screen_kind)
-}
-
-pub fn restore_missing_ui_strings(lua: &mut rilua::Lua) -> crate::Result<()> {
-    let screen_kind = current_screen_kind(lua.state_mut());
-    register_ui_strings(lua, ExistingGlobalPolicy::Preserve, screen_kind)
+    register_ui_strings(lua, screen_kind)
 }
 
 /// Republish only DB2 GlobalStrings for a Game/Glue crossing. Callers keep
@@ -51,13 +40,7 @@ pub fn republish_db2_global_strings_for_screen(
     let global = Val::Table(state.global);
     let secure_global = retail_secure_env(state)?;
     clear_db2_global_strings(state, global, secure_global);
-    publish_db2_global_strings(
-        state,
-        global,
-        secure_global,
-        screen_kind,
-        ExistingGlobalPolicy::Replace,
-    );
+    publish_db2_global_strings(state, global, secure_global, screen_kind);
     record_applied_global_string_mask(state, screen_kind);
     Ok(())
 }
@@ -71,17 +54,16 @@ fn record_applied_global_string_mask(state: &mut LuaState, screen_kind: crate::s
 
 fn register_ui_strings(
     lua: &mut rilua::Lua,
-    existing_policy: ExistingGlobalPolicy,
     screen_kind: crate::screen::ScreenKind,
 ) -> crate::Result<()> {
     let state = lua.state_mut();
     let global = Val::Table(state.global);
     let secure_global = retail_secure_env(state)?;
-    publish_db2_global_strings(state, global, secure_global, screen_kind, existing_policy);
+    publish_db2_global_strings(state, global, secure_global, screen_kind);
     record_applied_global_string_mask(state, screen_kind);
-    register_integer_constants(state, global, secure_global, existing_policy);
-    register_float_constants(state, global, existing_policy);
-    register_string_constants(state, global, existing_policy);
+    register_integer_constants(state, global, secure_global);
+    register_float_constants(state, global);
+    register_string_constants(state, global);
     Ok(())
 }
 
@@ -147,11 +129,10 @@ fn publish_db2_global_strings(
     global: Val,
     secure_global: Option<Val>,
     screen_kind: crate::screen::ScreenKind,
-    existing_policy: ExistingGlobalPolicy,
 ) {
     for (name, value) in crate::global_strings::GLOBAL_STRINGS.entries() {
         if db2_row_visible(name, screen_kind) {
-            publish_db2_row(state, global, secure_global, name, value, existing_policy);
+            publish_db2_row(state, global, secure_global, name, value);
         }
     }
 }
@@ -162,13 +143,8 @@ fn publish_db2_row(
     secure_global: Option<Val>,
     name: &str,
     value: &str,
-    existing_policy: ExistingGlobalPolicy,
 ) {
-    let preserve_existing = match existing_policy {
-        ExistingGlobalPolicy::Preserve => table_get(state, global, name) != Val::Nil,
-        ExistingGlobalPolicy::Replace => is_forever_function(state, global, name),
-    };
-    if preserve_existing {
+    if is_forever_function(state, global, name) {
         return;
     }
     let lua_value = create_string(state, &resolve_lua_escapes(value));
@@ -198,16 +174,11 @@ fn clear_db2_global_strings(state: &mut LuaState, global: Val, secure_global: Op
     }
 }
 
-fn register_integer_constants(
-    state: &mut LuaState,
-    global: Val,
-    secure_global: Option<Val>,
-    existing_policy: ExistingGlobalPolicy,
-) {
+fn register_integer_constants(state: &mut LuaState, global: Val, secure_global: Option<Val>) {
     for defs in INT_DEFS {
         for &(name, value) in defs.iter() {
             let supported = should_register_int_constant(name, ACTIVE_RETAIL_API_EPOCH);
-            if supported && should_set_global(state, global, name, existing_policy) {
+            if supported {
                 let value = Val::Num(value as f64);
                 table_set(state, global, name, value);
                 if let Some(secure_global) = secure_global {
@@ -220,25 +191,15 @@ fn register_integer_constants(
     }
 }
 
-fn register_float_constants(
-    state: &mut LuaState,
-    global: Val,
-    existing_policy: ExistingGlobalPolicy,
-) {
+fn register_float_constants(state: &mut LuaState, global: Val) {
     for defs in FLOAT_DEFS {
         for &(name, value) in defs.iter() {
-            if should_set_global(state, global, name, existing_policy) {
-                table_set(state, global, name, Val::Num(value));
-            }
+            table_set(state, global, name, Val::Num(value));
         }
     }
 }
 
-fn register_string_constants(
-    state: &mut LuaState,
-    global: Val,
-    existing_policy: ExistingGlobalPolicy,
-) {
+fn register_string_constants(state: &mut LuaState, global: Val) {
     for defs in STRING_DEFS {
         for &(name, value) in defs.iter() {
             if crate::client_profile::is_active_retail_12_1_5()
@@ -246,24 +207,10 @@ fn register_string_constants(
             {
                 continue;
             }
-            if should_set_global(state, global, name, existing_policy) {
-                let resolved = resolve_lua_escapes(value);
-                let lua_value = create_string(state, &resolved);
-                table_set(state, global, name, lua_value);
-            }
+            let resolved = resolve_lua_escapes(value);
+            let lua_value = create_string(state, &resolved);
+            table_set(state, global, name, lua_value);
         }
-    }
-}
-
-fn should_set_global(
-    state: &mut LuaState,
-    global: Val,
-    name: &str,
-    existing_policy: ExistingGlobalPolicy,
-) -> bool {
-    match existing_policy {
-        ExistingGlobalPolicy::Replace => true,
-        ExistingGlobalPolicy::Preserve => matches!(table_get(state, global, name), Val::Nil),
     }
 }
 
@@ -302,42 +249,11 @@ fn should_register_int_constant(name: &str, epoch: RetailApiEpoch) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{register_all_ui_strings, restore_missing_ui_strings};
+    use super::register_all_ui_strings;
     #[cfg(not(feature = "client-wrath"))]
     use crate::lua_api::WowLuaEnv;
     #[cfg(not(feature = "client-wrath"))]
     use crate::screen::ScreenKind;
-
-    #[test]
-    fn ui_string_restore_preserves_all_non_nil_values_and_fills_deleted_keys() {
-        let mut lua = rilua::Lua::new().unwrap();
-        crate::lua_api::globals::security::create_secure_environment(&mut lua).unwrap();
-        register_all_ui_strings(&mut lua).unwrap();
-        lua.exec(
-            r#"
-            ACCEPT = false
-            CANCEL = 19
-            YES = function() return 'custom' end
-            NO = {}
-            SavedYes, SavedNo = YES, NO
-        "#,
-        )
-        .unwrap();
-        restore_missing_ui_strings(&mut lua).unwrap();
-        lua.exec(
-            r#"
-            assert(ACCEPT == false)
-            assert(CANCEL == 19)
-            assert(rawequal(YES, SavedYes) and YES() == 'custom')
-            assert(rawequal(NO, SavedNo))
-            ACCEPT, CANCEL = nil, nil
-        "#,
-        )
-        .unwrap();
-        restore_missing_ui_strings(&mut lua).unwrap();
-        lua.exec("assert(ACCEPT == 'Accept'); assert(CANCEL == 'Cancel')")
-            .unwrap();
-    }
 
     #[test]
     fn ui_string_replace_preserves_functions_only_on_forever() {
@@ -376,10 +292,6 @@ mod tests {
         "#,
         )
         .unwrap();
-        restore_missing_ui_strings(&mut lua).unwrap();
-        lua.exec("assert(IndexCalls == 0); assert(rawget(_G, 'ACCEPT') == 'Accept')")
-            .unwrap();
-        lua.exec("ACCEPT = nil").unwrap();
         register_all_ui_strings(&mut lua).unwrap();
         lua.exec("assert(IndexCalls == 0); assert(rawget(_G, 'ACCEPT') == 'Accept')")
             .unwrap();
@@ -452,9 +364,6 @@ mod tests {
         assert_game_mask(&env);
         env.exec("UnrelatedSentinel = 'keep-me'").unwrap();
         env.set_screen_mode(ScreenKind::Login);
-        assert_glue_mask(&env);
-        env.exec("ABILITY_INFO_BLOODELF1 = nil").unwrap();
-        env.restore_post_cleanup_globals();
         assert_glue_mask(&env);
         env.exec("assert(UnrelatedSentinel == 'keep-me')").unwrap();
     }

@@ -91,10 +91,24 @@ fn load_character_select() -> WowLuaEnv {
     let env = new_blizzard_addon_glue_env(&ui);
     let toc = find_toc_file(&ui.join("Blizzard_GlueXML")).unwrap();
     let parsed = TocFile::from_file(&toc).unwrap();
-    assert!(parsed.files.iter().any(|path| path.ends_with("Mainline/CharacterSelect.lua")));
-    assert!(parsed.files.iter().any(|path| path.ends_with("Mainline/CharacterSelect.xml")));
+    assert!(
+        parsed
+            .files
+            .iter()
+            .any(|path| path.ends_with("Mainline/CharacterSelect.lua"))
+    );
+    assert!(
+        parsed
+            .files
+            .iter()
+            .any(|path| path.ends_with("Mainline/CharacterSelect.xml"))
+    );
     let addons = discover_blizzard_addons_for_screen(&ui, ScreenKind::CharacterSelect);
-    assert!(addons.iter().any(|(name, path)| name == "Blizzard_GlueXML" && path == &toc));
+    assert!(
+        addons
+            .iter()
+            .any(|(name, path)| name == "Blizzard_GlueXML" && path == &toc)
+    );
     for (name, path) in addons {
         load_addon(&env.loader_env(), &path).unwrap_or_else(|error| panic!("load {name}: {error}"));
     }
@@ -108,7 +122,11 @@ fn assert_startup_toc(startup: &[StartupAddon], name: &str, toc_name: &str) {
     assert_eq!(addon.toc_path.file_name().unwrap().to_str(), Some(toc_name));
     if name == "Blizzard_UIPanels_Game" {
         let toc = TocFile::from_file(&addon.toc_path).unwrap();
-        assert!(toc.files.iter().any(|path| path.ends_with("Mainline/ContainerFrame.lua")));
+        assert!(
+            toc.files
+                .iter()
+                .any(|path| path.ends_with("Mainline/ContainerFrame.lua"))
+        );
     }
 }
 
@@ -125,14 +143,12 @@ fn load_application_startup() -> WowLuaEnv {
     }
     for addon in startup {
         let loaded = env.state().borrow().addons.iter().any(|loaded| {
-            loaded.folder_name == addon.name && loaded.is_loaded_in_environment(loaded.use_secure_env)
+            loaded.folder_name == addon.name
+                && loaded.is_loaded_in_environment(loaded.use_secure_env)
         });
         if !loaded {
             load_startup_addon(&env.loader_env(), &addon.toc_path, addon.kind, None)
                 .unwrap_or_else(|error| panic!("startup {}: {error}", addon.name));
-        }
-        if addon.name == "Blizzard_EnvironmentCleanup" {
-            env.restore_post_cleanup_globals();
         }
     }
     env.sync_string_metatable_to_global_string();
@@ -171,7 +187,8 @@ fn forever_token_tracker_startup_owns_original_xml_frame() {
 #[test]
 fn forever_mount_journal_popup_click_uses_original_animation_children() {
     let env = load_game_ui();
-    env.exec("assert(C_AddOns.LoadAddOn('Blizzard_Collections'))").unwrap();
+    env.exec("assert(C_AddOns.LoadAddOn('Blizzard_Collections'))")
+        .unwrap();
     let errors_before = env.state().borrow().lua_errors.len();
     let clicked: bool = env.eval(MOUNT_POPUP_PROBE).unwrap();
     assert!(clicked);
@@ -181,7 +198,8 @@ fn forever_mount_journal_popup_click_uses_original_animation_children() {
 #[test]
 fn forever_map_help_position_consumer_reads_present_and_missing_rows() {
     let env = load_game_ui();
-    env.exec("assert(C_AddOns.LoadAddOn('Blizzard_FlightMap'))").unwrap();
+    env.exec("assert(C_AddOns.LoadAddOn('Blizzard_FlightMap'))")
+        .unwrap();
     let values: (i32, i32, i32, i32) = env.eval(MAP_POSITION_PROBE).unwrap();
     assert_eq!(values, (0, 0, 0, 0));
 }

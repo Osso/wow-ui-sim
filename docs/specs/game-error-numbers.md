@@ -48,5 +48,5 @@ VERIFIED: the wowless history has each PTR, Mists and Era pin build, and its nam
 
 - `tests/mount_summon.rs`: `the_journal_refuses_a_mount_with_an_error_only`, `a_changed_global_does_not_change_the_error_of_the_client`
 - `tests/vanilla_mount_errors.rs`
-- `src/loader/tests/wow_api_globals/startup_globals.rs`: `*_game_errors_have_the_*_numbers`, `test_old_stack_power_lfg_and_cleanup_globals_exist_on_rilua_path`
+- `src/loader/tests/wow_api_globals/startup_globals.rs`: `*_game_errors_have_the_*_numbers`, `test_old_stack_power_and_lfg_globals_exist_on_rilua_path`
 - `tests/secureenv_isolation.rs`: `retail_r88ac_verified_game_numbers_are_published_to_secureenv`

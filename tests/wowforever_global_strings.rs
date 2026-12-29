@@ -27,16 +27,10 @@ fn forever_strings_initialize_actual_gameplay_categories_and_format_tokens() {
 }
 
 #[test]
-fn forever_string_registration_preserves_functions_and_restoration_values() {
+fn forever_string_registration_preserves_functions() {
     let mut lua = rilua::Lua::new().unwrap();
     lua.exec("GAMEPAD_LABEL = function() return 'dynamic' end")
         .unwrap();
     wow_ui_sim::lua_api::globals::strings::register_all_ui_strings(&mut lua).unwrap();
-    lua.exec(
-        "assert(GAMEPAD_LABEL() == 'dynamic'); CONTROLS_LABEL = 'custom'; GAMEPAD_LABEL = nil",
-    )
-    .unwrap();
-    wow_ui_sim::lua_api::globals::strings::restore_missing_ui_strings(&mut lua).unwrap();
-    lua.exec("assert(CONTROLS_LABEL == 'custom'); assert(GAMEPAD_LABEL == 'Gamepad (Beta)')")
-        .unwrap();
+    lua.exec("assert(GAMEPAD_LABEL() == 'dynamic')").unwrap();
 }

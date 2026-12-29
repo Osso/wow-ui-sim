@@ -22,7 +22,7 @@ fn expansion_identity_policy_preserves_other_profiles() {
 
 #[test]
 #[cfg(feature = "client-wowforever")]
-fn wowforever_expansion_identity_selects_angleur_camelot_after_cleanup() {
+fn wowforever_expansion_identity_selects_angleur_camelot() {
     let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
     let check = r#"
         local function angleurVersion()
@@ -44,11 +44,6 @@ fn wowforever_expansion_identity_selects_angleur_camelot_after_cleanup() {
         assert(LE_EXPANSION_MIDNIGHT == 11 and LE_EXPANSION_LEVEL_PREVIOUS == 10)
     "#;
     env.exec(check).unwrap();
-    for _ in 0..2 {
-        env.exec("LE_EXPANSION_LEVEL_CURRENT = nil").unwrap();
-        env.loader_env().restore_post_cleanup_globals().unwrap();
-        env.exec(check).unwrap();
-    }
 }
 
 #[test]
@@ -138,7 +133,7 @@ fn wowforever_specialization_visibility_keeps_namespace_state() {
 
 #[test]
 #[cfg(feature = "client-wowforever")]
-fn wowforever_specialization_visibility_survives_bootstrap_replay() {
+fn wowforever_specialization_visibility_with_deprecation_fallbacks() {
     let env = seed_forever_paladin();
     let ui = wow_ui_sim::blizzard_ui_sync::default_cache_addons_path().unwrap();
     let toc = TocFile::from_file(
@@ -152,12 +147,8 @@ fn wowforever_specialization_visibility_survives_bootstrap_replay() {
         .set_imported("loadDeprecationFallbacks", "1");
     env.exec(r#"assert(GetCVarBool("loadDeprecationFallbacks"))"#)
         .unwrap();
+    assert_ellesmere_specialization_guards(&env);
     assert_forever_paladin_namespace(&env);
-    for _ in 0..2 {
-        env.loader_env().restore_post_cleanup_globals().unwrap();
-        assert_ellesmere_specialization_guards(&env);
-        assert_forever_paladin_namespace(&env);
-    }
 }
 
 #[test]

@@ -5,7 +5,7 @@
 ## What it must do
 
 - [ ] Each documented enum has exactly the documented members, values and `Meta`, in the ordinary and the secure environment. `MaxValue` keeps the unsigned value of the documentation.
-- [ ] A member that client Lua adds to a documented enum (`CooldownViewerCategory.HiddenActive`) stays when the environment cleanup restore publishes the tables again.
+- [ ] A member that client Lua adds to a documented enum (`CooldownViewerCategory.HiddenActive`) is there after the login.
 - [ ] An enum without documentation stays as the shared tables give it.
 - [ ] A documented constant that no other source gives is published. A constant that is already there stays: the documentation writes some signed values unsigned.
 - [ ] The generator leaves out a constant without a proven value and prints its name. The documentation writes 0 for values that it cannot express, so a documented 0 counts only when the wowless capture also has 0.
@@ -26,5 +26,6 @@ Run `python3 tools/gen_documented_globals.py --cache <blizzard-ui cache> --wowle
 ## Tests asserting this spec
 
 - `tests/documented_globals.rs`
+- `tests/secure_capsule.rs`: the state after the login
 
 See [Classic enums](classic-enums.md) for Mists, Era and Anniversary.

@@ -890,6 +890,9 @@ mod secret_aura_spell_rejection;
 #[path = "../secret_spell_presentation.rs"]
 mod secret_spell_presentation;
 
+#[path = "../secure_capsule.rs"]
+mod secure_capsule;
+
 #[path = "../secure_types_owner_preservation.rs"]
 mod secure_types_owner_preservation;
 
