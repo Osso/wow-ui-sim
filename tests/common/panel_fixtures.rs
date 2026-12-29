@@ -64,7 +64,11 @@ pub const PANEL_ADDONS: &[&str] = &[
     "Blizzard_MainMenuBarBagButtons",
     "Blizzard_ColorPickerFrame",
     // UnitFrame's secure aura consumer relies on this implicit startup root.
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    ))]
     "Blizzard_AuraContainer",
     "Blizzard_UnitFrame",
     "Blizzard_TokenUI",

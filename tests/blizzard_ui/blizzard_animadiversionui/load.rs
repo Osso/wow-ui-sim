@@ -18,18 +18,10 @@ use wow_ui_sim::toc::TocFile;
 const ROOT: &str = "Blizzard_AnimaDiversionUI";
 const ROOT_TOC_FILE: &str = "Blizzard_AnimaDiversionUI.toc";
 const IMPLICIT_DEPS: &[&str] = &["Blizzard_MapCanvas", "Blizzard_SharedMapDataProviders"];
-const CLOSURE_OVERRIDES: &[BlizzardAddonOverride<'_>] = &[
-    BlizzardAddonOverride {
-        addon: ROOT,
-        extra_roots: IMPLICIT_DEPS,
-    },
-    // The unit frames of PTR use `AuraContainerUtil`; their TOC does not name its addon.
-    #[cfg(feature = "client-ptr")]
-    BlizzardAddonOverride {
-        addon: "Blizzard_UnitFrame",
-        extra_roots: &["Blizzard_AuraContainer"],
-    },
-];
+const CLOSURE_OVERRIDES: &[BlizzardAddonOverride<'_>] = &[BlizzardAddonOverride {
+    addon: ROOT,
+    extra_roots: IMPLICIT_DEPS,
+}];
 const MIXIN_TABLES: &[&str] = &[
     "AnimaDiversionFrameMixin",
     "AnimaDiversionCurrencyFrameMixin",
