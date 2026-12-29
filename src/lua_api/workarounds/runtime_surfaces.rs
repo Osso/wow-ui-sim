@@ -121,10 +121,6 @@ pub(super) fn patch_item_quality_color_data_methods(env: &crate::lua_api::Loader
     temporary::item_quality_color_data_methods::patch(env);
 }
 
-pub(super) fn patch_artifact_ui_show_panel_guard(env: &crate::lua_api::LoaderEnv<'_>) {
-    temporary::artifact_ui_show_panel_guard::patch(env);
-}
-
 pub(super) fn patch_auction_house_search_context_aliases(env: &crate::lua_api::LoaderEnv<'_>) {
     temporary::auction_house_search_context_aliases::patch(env);
 }

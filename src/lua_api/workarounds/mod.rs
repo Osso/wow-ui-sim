@@ -698,9 +698,6 @@ fn patch_runtime_feature_addon_surfaces(env: &crate::lua_api::LoaderEnv<'_>, add
     if matches!(addon_name, "Blizzard_ArtifactUI" | "Blizzard_Colors") {
         patch_item_quality_color_data_methods(env);
     }
-    if addon_name == "Blizzard_ArtifactUI" {
-        patch_artifact_ui_show_panel_guard(env);
-    }
     if addon_name == "Blizzard_AuctionHouseUI" {
         patch_auction_house_runtime_surface(env);
     }
