@@ -405,7 +405,7 @@ pub fn get_template_lifecycle_flags(names: &str) -> (bool, bool) {
     let mut on_load = false;
     let mut on_show = false;
     for entry in chain.iter() {
-        let Some(scripts) = entry.frame.scripts() else {
+        let Some(scripts) = entry.frame.scripts_merged() else {
             continue;
         };
         on_load |= !scripts.on_load.is_empty();
