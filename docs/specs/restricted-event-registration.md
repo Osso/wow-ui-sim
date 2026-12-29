@@ -1,6 +1,6 @@
 # Restricted event registration through frame scripts
 
-What `Frame:RegisterEvent` and `Frame:RegisterUnitEvent` do with restricted events on Retail, PTR and Forever. The [callback forms](global-event-callbacks.md) are a different path. Source: clean-room item 59 (d). Retail and Forever are VERIFIED; PTR is INFERRED. The Classic events.yaml files restrict no event; Classic results stay as before.
+What `Frame:RegisterEvent` and `Frame:RegisterUnitEvent` do with restricted events on Retail, PTR and Forever. The [callback forms](global-event-callbacks.md) are a different path. Source: clean-room item 59 (d). Retail and Forever are VERIFIED; PTR is INFERRED. Mists, Era and Anniversary [restrict no event](classic-event-lists.md).
 
 ## What it must do
 
