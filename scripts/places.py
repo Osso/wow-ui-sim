@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""Places for heavy work on this machine: build places for Cargo, run places for tests and pictures.
+
+A place is a locked file. The lock ends with the process that took it, so nothing must be cleaned up.
+Work without a place waits. A place is given only while the machine has 6 GiB of memory available.
+The setting ~/.config/wow-ui-sim/places.json changes the numbers, for example {"build": 2, "run": 4}.
+Default: 1 build place and 4 run places.
+"""
+import argparse
+from contextlib import contextmanager
+import fcntl
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+# 12 -> 6 GiB by user decision (2026-12-23).
+MIN_MEM_AVAILABLE_GIB = 6
+DEFAULTS = {"build": 1, "run": 4, "folder": "/tmp"}
+POLL_SECONDS = 1
+
+
+def read_settings():
+    path = Path(os.environ.get("WOW_UI_SIM_PLACES", Path.home() / ".config/wow-ui-sim/places.json"))
+    settings = dict(DEFAULTS, **(json.loads(path.read_text()) if path.exists() else {}))
+    unknown = settings.keys() - DEFAULTS.keys()
+    if unknown or not all(type(settings[kind]) is int and settings[kind] > 0 for kind in ("build", "run")):
+        raise ValueError(f"{path}: build and run must be whole numbers above 0; unknown names: {sorted(unknown)}")
+    return settings
+
+
+def place_files(kind):
+    settings = read_settings()
+    folder = Path(settings["folder"])
+    # The first build place is the compile lock that scripts took before the launcher did.
+    names = {"build": "wow-ui-sim-compile", "run": "wow-ui-sim-run"}
+    return [folder / (names[kind] + (f"-{number}" if number > 1 else "") + ".lock")
+            for number in range(1, settings[kind] + 1)]
+
+
+def mem_available_bytes():
+    for line in Path("/proc/meminfo").read_text().splitlines():
+        if line.startswith("MemAvailable:"):
+            return int(line.split()[1]) * 1024
+    raise ValueError("MemAvailable missing from /proc/meminfo")
+
+
+def enough_memory():
+    return mem_available_bytes() >= MIN_MEM_AVAILABLE_GIB * 1024**3
+
+
+def lock_free_file(files):
+    """An open locked file, or None when all are locked."""
+    for path in files:
+        stream = open(path, "a")
+        try:
+            fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return stream
+        except BlockingIOError:
+            stream.close()
+    return None
+
+
+@contextmanager
+def place(kind):
+    """Wait for a place of this kind and hold it for the time of the block."""
+    files = place_files(kind)
+    while not (stream := lock_free_file(files) if enough_memory() else None):
+        time.sleep(POLL_SECONDS)
+    with stream:
+        yield Path(stream.name)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("kind", choices=("build", "run"), help="the kind of place that COMMAND needs")
+    parser.add_argument("command", nargs="+", metavar="-- COMMAND")
+    args = parser.parse_args(argv)
+    with place(args.kind):
+        return subprocess.call(args.command)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

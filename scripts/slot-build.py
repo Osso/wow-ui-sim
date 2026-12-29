@@ -21,6 +21,9 @@ import tempfile
 import time
 import tomllib
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import places  # noqa: E402
+
 
 TARGET_ROOT = Path.home() / ".cache/wow-ui-sim-targets"
 SOURCE_ROOT = Path.home() / ".cache/wow-ui-sim-srcmount"
@@ -770,10 +773,8 @@ def prune_locked_slot(slot, owner, cap_bytes, recent_hours, dry_run, now):
 
 
 # Shared-host memory floor requested by world-of-osso after global OOM kills (2026-12-04);
-# 12 -> 6 GiB by user decision (2026-12-23), because the project memory cap now limits our builds.
 # User 2026-12-05: every lane slot may compile concurrently (no count cap), each with 3 Cargo jobs (user 2026-12-06: lowered from 4 after memory-pressure peaks);
 # the 9G per-build cgroup, this floor and capacity.sh SHED limits remain the hard protections.
-MIN_MEM_AVAILABLE_GIB = 6
 LANE_CARGO_JOBS = "3"
 
 
@@ -824,17 +825,9 @@ def with_lane_jobs(cargo):
     return kept[:2] + ["-j", str(jobs)] + kept[2:] + cargo[end:]
 
 
-def mem_available_bytes():
-    for line in Path("/proc/meminfo").read_text().splitlines():
-        if line.startswith("MemAvailable:"):
-            return int(line.split()[1]) * 1024
-    raise ValueError("MemAvailable missing from /proc/meminfo")
-
-
 def check_host_memory():
-    available = mem_available_bytes()
-    if available < MIN_MEM_AVAILABLE_GIB * 1024**3:
-        raise ValueError(f"capacity refused: MemAvailable {available >> 20} MiB < {MIN_MEM_AVAILABLE_GIB} GiB")
+    if not places.enough_memory():
+        raise ValueError(f"capacity refused: MemAvailable below {places.MIN_MEM_AVAILABLE_GIB} GiB")
 
 
 def check_capacity(capacity_id):
@@ -2050,7 +2043,8 @@ def only_build_of(worktree):
 
 
 def execute_request(request, cap_gib, recent_hours):
-    with only_build_of(request["worktree"]):
+    # In this order a build that waits for its worktree does not keep a build place.
+    with only_build_of(request["worktree"]), places.place("build"):
         return execute_locked_request(request, cap_gib, recent_hours)
 
 

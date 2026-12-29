@@ -19,6 +19,16 @@ from unittest.mock import patch
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts/slot-build.py"
 
 
+def setUpModule():
+    """The workers of these tests must not wait for real builds."""
+    folder = tempfile.TemporaryDirectory()
+    unittest.addModuleCleanup(folder.cleanup)
+    settings = Path(folder.name) / "places.json"
+    settings.write_text(json.dumps({"build": 2, "folder": folder.name}))
+    environment = patch.dict(os.environ, WOW_UI_SIM_PLACES=str(settings))
+    environment.start()
+    unittest.addModuleCleanup(environment.stop)
+
 
 def full_identity(slot):
     """Receipts are summaries; the latest attempt's full identity stays beside the slot."""
