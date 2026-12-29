@@ -188,7 +188,7 @@ fn addon_code_gets_a_report_instead_of_a_reload_and_a_later_reload_applies_the_s
         "#,
     )
     .unwrap();
-    let code = "debug.setstacktaint('StyleAddon'); SetCVar('InputDeviceInterfaceStyle', 1); debug.setstacktaint(nil)";
+    let code = "debug.setstacktaint('StyleAddon'); C_CVar.SetCVar('InputDeviceInterfaceStyle', 1); debug.setstacktaint(nil)";
     assert_eq!(
         events_since(&env, code),
         [
@@ -211,12 +211,12 @@ fn the_report_names_a_local_alias_and_not_a_call_through_pcall() {
     let env = env_in_world();
     for (call, name, value) in [
         (
-            "local write = SetCVar; write('InputDeviceInterfaceStyle', 1)",
+            "local write = C_CVar.SetCVar; write('InputDeviceInterfaceStyle', 1)",
             "write()",
             1,
         ),
         (
-            "pcall(SetCVar, 'InputDeviceInterfaceStyle', 0)",
+            "pcall(C_CVar.SetCVar, 'InputDeviceInterfaceStyle', 0)",
             "UNKNOWN()",
             0,
         ),
