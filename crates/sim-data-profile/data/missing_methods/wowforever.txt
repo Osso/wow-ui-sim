@@ -185,7 +185,6 @@ ModelScene:IsRolesetFiltered
 ModelScene:MouseDown
 ModelScene:MouseUp
 ModelScene:ResizeToBoundsRect
-ModelScene:SetCameraOrientationByYawPitchRoll
 MovieFrame:ClearScripts
 MovieFrame:IsRolesetFiltered
 MovieFrame:MouseDown
