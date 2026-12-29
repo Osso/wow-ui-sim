@@ -396,8 +396,8 @@ fn sorted_starter_build_candidates(
 ) -> Vec<(u8, i32, i32, u32, u32)> {
     let active_hero_subtree = state.talents.active_hero_subtree();
     let tree = current_spec_id_from_sim(state).and_then(class_talent_tree_for_spec);
-    let nodes = tree.and_then(|id| TRAIT_TREE_DB.get(&id));
-    let mut candidate_nodes = nodes
+    let tree = tree.and_then(|id| TRAIT_TREE_DB.get(&id));
+    let mut candidate_nodes = tree
         .into_iter()
         .flat_map(|tree| tree.node_ids)
         .filter_map(|id| TRAIT_NODE_DB.get(id))
