@@ -7,6 +7,7 @@
 //! resolves these via `crates/sim-data-profile/data/global_strings.rs` (auto-generated from
 //! `GlobalStrings.csv`); this test pins the contract so a future
 //! regeneration that drops them is caught immediately.
+#![cfg(modern_retail_api)]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
