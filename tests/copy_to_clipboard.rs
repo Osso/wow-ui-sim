@@ -97,7 +97,7 @@ fn copy_to_clipboard_returns_the_bytes_of_the_copied_text() {
             local function check(expected, text, flag)
                 assert(select("#", CopyToClipboard(text, flag)) == 1)
                 local length = CopyToClipboard(text, flag)
-                assert(length == expected, string.format("%q gives %s", text, tostring(length)))
+                assert(length == expected, string.format("%q gives %s", tostring(text), tostring(length)))
             end
             check(0, "")
             check(0, "", true)
