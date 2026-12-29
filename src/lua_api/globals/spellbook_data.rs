@@ -432,11 +432,11 @@ fn level_is_reached(_sim: &crate::lua_api::state::SimState, _spell_id: u32) -> b
     true
 }
 
-/// Only Retail and PTR have the class talents of the `C_Traits` model.
+/// Retail, PTR and Forever have the class talents of the `C_Traits` model.
 fn talent_spells(sim: &crate::lua_api::state::SimState) -> impl Iterator<Item = u32> {
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     return super::missing_surface::traits::committed_talent_spells(sim);
-    #[cfg(not(feature = "retail-12-1-5"))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     {
         let _ = sim;
         std::iter::empty()

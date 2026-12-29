@@ -138,7 +138,7 @@ fn config_spec_id(config_id: i32) -> Option<u32> {
 }
 
 /// The spells that the committed ranks of the active class talents give.
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn committed_talent_spells(sim: &crate::lua_api::SimState) -> impl Iterator<Item = u32> {
     committed_talents(sim).map(|talent| talent.definition.spell_id)
 }
