@@ -80,6 +80,7 @@ const SETUP_LUA: &str = r#"
         return table.concat(out, ";")
     end
     Below = make("Button")
+    Below:SetFrameLevel(0) -- the other frames have 1
     Below:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     Below:SetScript("OnClick", function() calls[#calls + 1] = {name = "Below"} end)
 "#;

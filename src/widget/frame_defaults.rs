@@ -217,6 +217,7 @@ macro_rules! frame_defaults {
                 mouse_motion_enabled: false,
                 user_id: 0,
                 button_state: 0,
+                button_state_locked: false,
                 pushed_text_offset: (0.0, 0.0),
 
                 // Slider

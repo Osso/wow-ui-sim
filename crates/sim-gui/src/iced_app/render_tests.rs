@@ -706,6 +706,51 @@ mod tests {
         );
     }
 
+    /// The mouse sets the same state as SetButtonState; its second argument keeps the state.
+    #[test]
+    fn a_mouse_press_changes_the_button_state_unless_lua_locked_it() {
+        let mut app = build_test_app();
+        let run = |app: &App, code: &str| app.env.borrow().exec(code).expect(code);
+        run(
+            &app,
+            r#"
+            PressStateButton = CreateFrame("Button", "PressStateButton", UIParent)
+            PressStateButton:SetSize(32, 40)
+            PressStateButton:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 20, -20)
+            PressStateButton:SetNormalTexture("Interface\\Buttons\\WHITE8X8")
+            PressStateButton:SetPushedTexture("Interface\\Buttons\\WHITE8X8")
+            function ExpectState(state, normal, pushed)
+                local b = PressStateButton
+                assert(b:GetButtonState() == state, b:GetButtonState())
+                assert(b:GetNormalTexture():IsShown() == normal)
+                assert(b:GetPushedTexture():IsShown() == pushed)
+            end
+        "#,
+        );
+        let size = Size::new(320.0, 240.0);
+        app.screen_size.set(size);
+        app.mark_all_strata_dirty();
+        app.rebuild_dirty_strata(size, app.strata_dirty.get());
+        rebuild_hittable_cache(&app, size);
+
+        let click_pos = Point::new(30.0, 40.0);
+        app.handle_mouse_down(click_pos);
+        run(&app, "ExpectState('PUSHED', false, true)");
+        app.handle_mouse_up(click_pos);
+        run(&app, "ExpectState('NORMAL', true, false)");
+
+        run(&app, "PressStateButton:SetButtonState('PUSHED', true)");
+        app.handle_mouse_down(click_pos);
+        app.handle_mouse_up(click_pos);
+        run(&app, "ExpectState('PUSHED', false, true)");
+
+        run(&app, "PressStateButton:Disable() PressStateButton:Enable()");
+        app.handle_mouse_down(click_pos);
+        run(&app, "ExpectState('PUSHED', false, true)");
+        app.handle_mouse_up(click_pos);
+        run(&app, "ExpectState('NORMAL', true, false)");
+    }
+
     #[test]
     fn mouse_leave_clears_pressed_button_texture_state() {
         let mut app = build_test_app();

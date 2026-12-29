@@ -3,15 +3,15 @@
 use crate::lua_api::SimState;
 use crate::lua_api::frame::methods::methods_helpers::texture_object_argument;
 use crate::lua_api::frame::methods::widgets::texture::{
-    AtlasLayout, apply_atlas_to_frame, asset_atlas, atlas_slot_tex_coords, resolve_texture_value,
-    store_texture_file,
+    AtlasLayout, apply_atlas_to_frame, asset_atlas, atlas_slot_tex_coords, blend_token,
+    resolve_texture_value, store_texture_file,
 };
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, frame_id_from_stack, frame_ref, sync_child_to_rilua,
-    val_to_string,
+    borrow_state, borrow_state_mut, extract_frame_id, frame_id_from_stack, frame_ref,
+    sync_child_to_rilua, table_get, val_to_string,
 };
 use crate::lua_bridge::stack_val;
-use crate::widget::DrawLayer;
+use crate::widget::slot_draw_layer;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -25,46 +25,6 @@ type SetButtonField = fn(&mut crate::widget::Frame, Option<String>, Option<Textu
 struct ResolvedTexturePath {
     path: Option<String>,
     file_data_id: Option<i64>,
-}
-
-// ── Visibility logic ──────────────────────────────────────────────────────────
-
-fn frame_bool_attribute(frame: &crate::widget::Frame, name: &str, default: bool) -> bool {
-    frame
-        .attributes
-        .get(name)
-        .and_then(|value| match value {
-            crate::widget::AttributeValue::Boolean(flag) => Some(*flag),
-            _ => None,
-        })
-        .unwrap_or(default)
-}
-
-pub(super) fn button_texture_should_show(
-    sim: &crate::lua_api::SimState,
-    button_id: u64,
-    parent_key: &str,
-) -> bool {
-    let (enabled, checked, button_state) = sim
-        .widgets
-        .get(button_id)
-        .map(|frame| {
-            (
-                frame_bool_attribute(frame, "__enabled", true),
-                frame_bool_attribute(frame, "__checked", false),
-                frame.button_state,
-            )
-        })
-        .unwrap_or((true, false, 0));
-    match parent_key {
-        "NormalTexture" => enabled && button_state == 0,
-        "PushedTexture" => enabled && button_state == 1,
-        "DisabledTexture" => !enabled,
-        "HighlightTexture" => true,
-        "CheckedTexture" => enabled && checked,
-        "DisabledCheckedTexture" => !enabled && checked,
-        _ => true,
-    }
 }
 
 // ── Texture getters ───────────────────────────────────────────────────────────
@@ -152,7 +112,7 @@ fn apply_texture_userdata(
     tex_id: u64,
 ) -> LuaResult<()> {
     let mut sim = borrow_state_mut(state)?;
-    let present = slot_texture(&sim, button_id, parent_key);
+    let present = sim.widgets.button_slot(button_id, parent_key);
     if present == Some(tex_id) {
         return Ok(());
     }
@@ -166,41 +126,40 @@ fn apply_texture_userdata(
         clear_slot_of(&mut sim, tex_id);
     }
     attach_button_texture_widget(&mut sim.widgets, button_id, parent_key, tex_id);
-    let should_show = old_was_shown || button_texture_should_show(&sim, button_id, parent_key);
-    sim.widgets.set_visible(tex_id, should_show);
+    let shown = old_was_shown || sim.widgets.new_slot_texture_is_shown(button_id, parent_key);
+    sim.set_frame_visible(tex_id, shown);
+    sim.refresh_subtree_in_buckets(tex_id);
     drop(sim);
-    let _ = sync_child_to_rilua(state, button_id, parent_key, tex_id);
+    let _ = sync_slot_field(state, button_id, parent_key, tex_id);
     Ok(())
 }
 
 /// Make the texture object of one XML slot element. It replaces the object of an earlier element
-/// and takes its place in the draw order (simulator choice).
+/// and takes its place in the draw order (simulator choice). It is shown if that object was shown
+/// or if the button is in the state of the slot (clean-room answer 449, 7B.4).
 pub(crate) fn create_button_slot_texture(sim: &mut SimState, button_id: u64, key: &str) -> u64 {
-    let replaced = slot_texture(sim, button_id, key);
+    let replaced = sim.widgets.button_slot(button_id, key);
     let texture_id =
         super::super::methods_helpers::create_button_texture_child(sim, button_id, key);
     if let Some(old) = replaced {
-        let order = sim.widgets.get(old).map(|old| old.region_order);
+        let old_values = sim
+            .widgets
+            .get(old)
+            .map(|old| (old.region_order, old.visible));
         retire_slot_texture(sim, old);
-        if let (Some(order), Some(texture)) = (order, sim.widgets.get_mut(texture_id)) {
+        if let Some((order, was_shown)) = old_values
+            && let Some(texture) = sim.widgets.get_mut(texture_id)
+        {
             texture.region_order = order;
+            texture.visible |= was_shown;
         }
     }
     texture_id
 }
 
-/// The texture object in a slot, not a child that only has the key of the slot.
-fn slot_texture(sim: &SimState, button_id: u64, parent_key: &str) -> Option<u64> {
-    button_slot_child(sim, button_id, parent_key).filter(|&child| {
-        sim.widgets
-            .get(child)
-            .is_some_and(|texture| texture.is_slot_texture)
-    })
-}
-
 /// Hide the texture and empty its slot. It stays a child of the button.
 fn retire_slot_texture(sim: &mut SimState, tex_id: u64) {
-    sim.widgets.set_visible(tex_id, false);
+    sim.set_frame_visible(tex_id, false);
     clear_slot_of(sim, tex_id);
 }
 
@@ -242,7 +201,7 @@ fn attach_button_texture_widget(
         }
         tex.parent_key = Some(parent_key.to_string());
         tex.is_slot_texture = true;
-        tex.draw_layer = DrawLayer::Artwork;
+        tex.draw_layer = slot_draw_layer(parent_key);
         tex.draw_sub_layer = 0;
     }
     if let Some(btn) = widgets.get_mut_visual(button_id) {
@@ -257,7 +216,6 @@ fn apply_highlight_texture_defaults(widgets: &mut crate::widget::WidgetRegistry,
     let Some(tex) = widgets.get_mut_visual(tex_id) else {
         return;
     };
-    tex.draw_layer = DrawLayer::Highlight;
     tex.alpha_mode = Some("ADD".to_string());
     tex.blend_mode = crate::render::BlendMode::Additive;
 }
@@ -323,17 +281,36 @@ fn apply_texture_path(
 ) -> LuaResult<()> {
     let texture = resolve_texture_path_value(state, texture_val);
     let mut sim = borrow_state_mut(state)?;
-
     if texture_path_already_applied(&sim, button_id, parent_key, &texture) {
-        reshow_highlight_texture(&mut sim, button_id, parent_key);
         return Ok(());
     }
 
     let tex_id =
         apply_texture_path_to_widgets(&mut sim, button_id, parent_key, texture, set_button_field);
     drop(sim);
-    let _ = sync_child_to_rilua(state, button_id, parent_key, tex_id);
+    let _ = sync_slot_field(state, button_id, parent_key, tex_id);
     Ok(())
+}
+
+/// Publish the texture under the name of its slot. A field with another written texture stays.
+fn sync_slot_field(state: &mut LuaState, button_id: u64, key: &str, tex_id: u64) -> LuaResult<()> {
+    let button = frame_ref(state, button_id)?;
+    let field = table_get(state, button, key);
+    let holder = extract_frame_id(state, field);
+    if holder == Some(tex_id) {
+        return Ok(());
+    }
+    let written = holder.is_some_and(|holder| {
+        borrow_state(state).is_ok_and(|sim| {
+            sim.widgets.get(holder).is_some_and(|texture| {
+                texture.is_slot_texture || texture.parent_key.as_deref() == Some(key)
+            })
+        })
+    });
+    if written {
+        return Ok(());
+    }
+    sync_child_to_rilua(state, button_id, key, tex_id)
 }
 
 fn button_slot_child(
@@ -343,16 +320,6 @@ fn button_slot_child(
 ) -> Option<u64> {
     let button = sim.widgets.get(button_id)?;
     button.children_keys.get(parent_key).copied()
-}
-
-/// A file sets the highlight texture to shown, also when it is the same file.
-fn reshow_highlight_texture(sim: &mut crate::lua_api::SimState, button_id: u64, parent_key: &str) {
-    if parent_key != "HighlightTexture" {
-        return;
-    }
-    if let Some(tex_id) = button_slot_child(sim, button_id, parent_key) {
-        sim.widgets.set_visible(tex_id, true);
-    }
 }
 
 fn resolve_texture_path_value(state: &LuaState, texture_val: Val) -> ResolvedTexturePath {
@@ -378,8 +345,6 @@ fn apply_texture_path_to_widgets(
         super::super::methods_helpers::get_or_create_button_texture(sim, button_id, parent_key);
     // The coordinates relative to the picture stay (answer 453, part C).
     store_texture_file(sim, tex_id, texture.path, texture.file_data_id);
-    let should_show = button_texture_should_show(&sim, button_id, parent_key);
-    sim.widgets.set_visible(tex_id, should_show);
     tex_id
 }
 
@@ -402,7 +367,42 @@ pub(super) fn set_highlight_texture(state: &mut LuaState) -> LuaResult<u32> {
         f.highlight_texture = path;
         f.highlight_tex_coords = coords;
     })?;
+    if texture != Val::Nil {
+        finish_highlight_setter(state, id, matches!(texture, Val::Table(_)))?;
+    }
     Ok(0)
+}
+
+/// The end of each highlight setter (clean-room answer 470, 4.1 to 4.6). The blend mode is the
+/// third argument; ADD when it is omitted is INFERRED. A file or an atlas also sets the texture
+/// shown in its layer, without a gradient; alpha, desaturation and vertex color stay.
+fn finish_highlight_setter(
+    state: &mut LuaState,
+    button_id: u64,
+    is_texture_object: bool,
+) -> LuaResult<()> {
+    let blend = opt_string(state, 3).map_or("ADD", |name| blend_token(&name).unwrap_or("BLEND"));
+    let mut sim = borrow_state_mut(state)?;
+    let Some(tex_id) = sim.widgets.button_slot(button_id, "HighlightTexture") else {
+        return Ok(());
+    };
+    let Some(texture) = sim.widgets.get_mut(tex_id) else {
+        return Ok(());
+    };
+    let new_blend = texture.alpha_mode.as_deref() != Some(blend);
+    if new_blend {
+        texture.alpha_mode = Some(blend.to_string());
+        texture.blend_mode = crate::BlendMode::from_token(blend);
+    }
+    let old_gradient = !is_texture_object && texture.gradient.take().is_some();
+    if new_blend || old_gradient {
+        sim.widgets.mark_visual_dirty(tex_id);
+    }
+    if !is_texture_object {
+        reset_slot_layer(&mut sim, tex_id, "HighlightTexture");
+        sim.set_frame_visible(tex_id, true);
+    }
+    Ok(())
 }
 
 pub(super) fn set_pushed_texture(state: &mut LuaState) -> LuaResult<u32> {
@@ -484,16 +484,17 @@ fn apply_atlas_setter(
         if let Some(button) = sim.widgets.get_mut_visual(button_id) {
             set_button_field(button, Some(info.file.to_string()), Some(coords));
         }
-        let should_show = button_texture_should_show(&sim, button_id, parent_key);
-        sim.widgets.set_visible(tex_id, should_show);
     }
     drop(sim);
-    sync_child_to_rilua(state, button_id, parent_key, tex_id)
+    sync_slot_field(state, button_id, parent_key, tex_id)
 }
 
 /// The same atlas again changes nothing, but on the highlight the client has no such early end.
 fn slot_keeps_atlas(sim: &SimState, button_id: u64, parent_key: &str, atlas_name: &str) -> bool {
-    let present = slot_texture(sim, button_id, parent_key).and_then(|id| sim.widgets.get(id));
+    let present = sim
+        .widgets
+        .button_slot(button_id, parent_key)
+        .and_then(|id| sim.widgets.get(id));
     parent_key != "HighlightTexture"
         && present
             .and_then(|texture| texture.atlas.as_deref())
@@ -501,11 +502,7 @@ fn slot_keeps_atlas(sim: &SimState, button_id: u64, parent_key: &str, atlas_name
 }
 
 fn reset_slot_layer(sim: &mut SimState, tex_id: u64, parent_key: &str) {
-    let layer = if parent_key == "HighlightTexture" {
-        DrawLayer::Highlight
-    } else {
-        DrawLayer::Artwork
-    };
+    let layer = slot_draw_layer(parent_key);
     let Some(texture) = sim.widgets.get_mut(tex_id) else {
         return;
     };
@@ -558,6 +555,7 @@ pub(super) fn set_highlight_atlas(state: &mut LuaState) -> LuaResult<u32> {
             f.highlight_texture = file;
             f.highlight_tex_coords = coords;
         })?;
+        finish_highlight_setter(state, id, false)?;
     }
     Ok(0)
 }

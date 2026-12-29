@@ -280,6 +280,7 @@ pub(crate) fn create_button_texture_child(
         frame.children_keys.insert(key.to_string(), texture_id);
     }
     state.widgets.mark_rect_dirty(button_id);
+    state.refresh_subtree_in_buckets(texture_id);
     texture_id
 }
 
@@ -288,6 +289,7 @@ fn new_button_texture_child(state: &crate::lua_api::SimState, button_id: u64, ke
     set_all_points_anchors_pub(&mut texture, button_id);
     texture.parent_key = Some(key.to_string());
     texture.is_slot_texture = true;
+    texture.visible = state.widgets.new_slot_texture_is_shown(button_id, key);
     apply_button_texture_defaults(&mut texture, state, button_id, key);
     texture
 }
@@ -298,8 +300,8 @@ fn apply_button_texture_defaults(
     button_id: u64,
     key: &str,
 ) {
+    texture.draw_layer = crate::widget::slot_draw_layer(key);
     if key == "HighlightTexture" {
-        texture.draw_layer = crate::widget::DrawLayer::Highlight;
         texture.alpha_mode = Some("ADD".to_string());
         texture.blend_mode = crate::render::BlendMode::Additive;
     }

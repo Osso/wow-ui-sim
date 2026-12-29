@@ -277,7 +277,9 @@ impl App {
         self.mouse_down_pos = Some(pos);
         self.dragging = false;
         self.pressed_frame = Some(frame_id);
-        self.mark_pressed_frame_visuals_dirty(Some(frame_id));
+        let env = self.env.borrow();
+        env.state().borrow_mut().press_button(frame_id);
+        drop(env);
         self.begin_slider_drag(frame_id, pos);
         self.fire_left_press(frame_id);
         self.flush_post_script_updates();
@@ -329,6 +331,8 @@ impl App {
 
     fn release_left_button(&mut self, pos: Option<Point>) {
         self.set_mouse_button_state("LeftButton", false);
+        // Before the scripts: a state that OnClick sets stays.
+        self.clear_pressed_frame();
         let (was_dragging, drag_source) = self.take_left_drag_state();
         let (link, released_on) = self.release_target(pos, "LeftButton");
         let had_cursor_item = self.cursor_holds_item();
@@ -344,7 +348,6 @@ impl App {
         self.click_link(link.filter(|_| !was_dragging), 0, "LeftButton");
         self.mouse_down_frame = None;
         self.mouse_down_pos = None;
-        self.clear_pressed_frame();
         self.flush_post_script_updates();
     }
 
@@ -357,13 +360,10 @@ impl App {
     }
 
     fn clear_pressed_frame(&mut self) {
-        let old_pressed = self.pressed_frame.take();
-        self.mark_pressed_frame_visuals_dirty(old_pressed);
-    }
-
-    fn mark_pressed_frame_visuals_dirty(&self, frame_id: Option<u64>) {
-        let env = self.env.borrow();
-        mark_button_state_visuals_dirty(&mut env.state().borrow_mut(), frame_id);
+        if let Some(frame_id) = self.pressed_frame.take() {
+            let env = self.env.borrow();
+            env.state().borrow_mut().release_button(frame_id);
+        }
     }
 
     fn take_left_drag_state(&mut self) -> (bool, Option<u64>) {

@@ -24,7 +24,6 @@ pub struct DirtyStrataRebuildParams<'a> {
     pub size: Size,
     pub strata_buckets: &'a [Vec<u64>],
     pub widgets: &'a wow_ui_sim::widget::WidgetRegistry,
-    pub pressed_frame: Option<u64>,
     pub hovered_frame: Option<u64>,
     pub message_frames: &'a HashMap<u64, wow_ui_sim::lua_api::MessageFrameData>,
     pub tooltip_data: &'a HashMap<u64, TooltipRenderData>,
@@ -86,7 +85,6 @@ impl<'a> RebuildStrataBatches<'a> {
 #[derive(Clone, Copy)]
 struct StrataRenderContext<'a> {
     registry: &'a wow_ui_sim::widget::WidgetRegistry,
-    pressed_frame: Option<u64>,
     hovered_frame: Option<u64>,
     message_frames: &'a HashMap<u64, wow_ui_sim::lua_api::MessageFrameData>,
     tooltip_data: &'a HashMap<u64, TooltipRenderData>,
@@ -207,7 +205,6 @@ fn frame_quad_emit<'a>(
         widget: frame,
         bounds,
         clip_bounds,
-        pressed_frame: ctx.pressed_frame,
         hovered_frame: ctx.hovered_frame,
         message_frames: Some(ctx.message_frames),
         tooltip_data: Some(ctx.tooltip_data),
@@ -230,7 +227,6 @@ fn should_emit_frame(
         entry.eff_alpha,
         &no_visible_ids,
         ctx.registry,
-        ctx.pressed_frame,
         ctx.hovered_frame,
     );
     !skip_frame && has_renderable_size(frame, entry.rect)
@@ -533,7 +529,6 @@ pub fn rebuild_dirty_strata_batches_for_registry(
             strata_buckets: params.strata_buckets,
             ctx: StrataRenderContext {
                 registry: params.widgets,
-                pressed_frame: params.pressed_frame,
                 hovered_frame: params.hovered_frame,
                 message_frames: params.message_frames,
                 tooltip_data: params.tooltip_data,

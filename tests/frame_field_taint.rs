@@ -217,7 +217,7 @@ const SLOT_TEMPLATES: &str = r#"<Ui>
         <NormalTexture parentKey="NormalTexture"/>
     </Button>
     <StatusBar name="FieldBarTemplate" virtual="true">
-        <BarTexture/>
+        <BarTexture parentKey="Bar"/>
     </StatusBar>
     <FontString name="FieldFontTemplate" virtual="true" mixin="FieldRegionMixin"/>
 </Ui>"#;
@@ -287,6 +287,7 @@ fn inherited_slots_of_addon_xml_stay_secure() {
     env.exec(
         r#"
         assert(FieldSlotRegion.Label.Trim, 'region mixin is missing')
+        assert(FieldSlotButton.NormalTexture and FieldSlotBar.Bar, 'slots are missing')
         assert_secure(FieldSlotButton, 'NormalTexture')
         assert_secure(FieldSlotBar, 'Bar')
         assert_secure(FieldSlotRegion.Label, 'Trim')

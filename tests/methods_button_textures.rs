@@ -505,6 +505,145 @@ fn another_normal_texture_object_hides_the_old_one() {
         .unwrap();
 }
 
+/// Clean-room answer 470, 3.1 to 3.4.
+#[test]
+fn a_state_change_sets_the_shown_flags_of_the_state_textures() {
+    WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+        local FILE = "Interface\\Buttons\\WHITE8X8"
+        local function expect(button, wanted, message)
+            local shown = {}
+            for _, state in ipairs({"Normal", "Pushed", "Disabled"}) do
+                local texture = button["Get" .. state .. "Texture"](button)
+                if texture and texture:IsShown() then shown[#shown + 1] = state end
+            end
+            shown = table.concat(shown, " ")
+            assert(shown == wanted, message .. ": " .. shown)
+        end
+
+        local full = CreateFrame("Button")
+        full:SetNormalTexture(FILE) full:SetPushedTexture(FILE) full:SetDisabledTexture(FILE)
+        expect(full, "Normal", "a new button")
+        full:SetButtonState("PUSHED") expect(full, "Pushed", "pushed")
+        full:Disable() expect(full, "Disabled", "disabled")
+        full:SetButtonState("PUSHED") expect(full, "Pushed", "disabled to pushed")
+        full:SetButtonState("NORMAL") expect(full, "Normal", "normal")
+
+        local plain = CreateFrame("Button")
+        plain:SetNormalTexture(FILE)
+        plain:Disable() expect(plain, "Normal", "disabled without a texture")
+        plain:Enable()
+        plain:SetButtonState("PUSHED") expect(plain, "Normal", "pushed without a texture")
+
+        local half = CreateFrame("Button")
+        half:SetNormalTexture(FILE) half:SetDisabledTexture(FILE)
+        half:SetButtonState("PUSHED")
+        half:Disable() expect(half, "Normal Disabled", "pushed without a texture, then disabled")
+
+        full:GetNormalTexture():Hide()
+        full:SetButtonState("NORMAL") expect(full, "", "the same state changes nothing")
+        full:SetNormalTexture("Interface\\Buttons\\UI-Panel-Button-Up")
+        expect(full, "", "a file keeps the shown state")
+    "#,
+        )
+        .unwrap();
+}
+
+/// Clean-room answer 470, 3.5 to 3.7.
+#[test]
+fn a_disabled_check_button_without_a_texture_for_it_shows_the_checked_texture() {
+    WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+        local FILE = "Interface\\Buttons\\WHITE8X8"
+        local button = CreateFrame("CheckButton")
+        button:SetCheckedTexture(FILE)
+        local checked = button:GetCheckedTexture()
+        assert(not checked:IsShown(), "not checked")
+        button:Disable()
+        button:SetChecked(true)
+        assert(checked:IsShown(), "disabled, no texture for it")
+        button:SetDisabledCheckedTexture(FILE)
+        local disabled = button:GetDisabledCheckedTexture()
+        assert(disabled:IsShown(), "a new texture in the slot of the state")
+        button:SetChecked(false)
+        assert(not checked:IsShown() and not disabled:IsShown())
+        button:SetChecked(true)
+        assert(not checked:IsShown() and disabled:IsShown())
+        button:Enable()
+        assert(checked:IsShown() and not disabled:IsShown())
+
+        checked:Hide()
+        button:SetChecked(true)
+        assert(not checked:IsShown(), "the present value does nothing")
+        button:SetEnabled(true)
+        assert(checked:IsShown(), "SetEnabled applies the rule again")
+    "#,
+        )
+        .unwrap();
+}
+
+/// Clean-room answer 470, part 4.
+#[test]
+fn a_highlight_setter_sets_the_blend_mode_and_shows_the_texture() {
+    WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+        local FILE = "Interface\\Buttons\\WHITE8X8"
+        local button = CreateFrame("Button")
+        button:SetHighlightTexture(FILE)
+        local texture = button:GetHighlightTexture()
+        assert(texture:GetBlendMode() == "ADD" and texture:IsShown())
+
+        for method, asset in pairs({SetHighlightTexture = FILE, SetHighlightAtlas = "checkbox-minimal"}) do
+            texture:Hide()
+            texture:SetAlpha(0.5)
+            texture:SetDesaturated(true)
+            texture:SetDrawLayer("OVERLAY", 3)
+            button[method](button, asset, "BLEND")
+            assert(button:GetHighlightTexture() == texture and texture:IsShown(), method)
+            assert(texture:GetBlendMode() == "BLEND" and texture:GetDrawLayer() == "HIGHLIGHT", method)
+            assert(texture:GetAlpha() == 0.5 and texture:IsDesaturated(), method)
+            button[method](button, asset)
+            assert(texture:GetBlendMode() == "ADD", method)
+        end
+
+        texture:Hide()
+        button:SetHighlightTexture(texture, "MOD")
+        assert(texture:GetBlendMode() == "MOD" and not texture:IsShown(), "the present object")
+
+        button:SetHighlightTexture(nil)
+        assert(button:GetHighlightTexture() == texture and texture:GetTexture() == nil)
+        assert(texture:GetBlendMode() == "MOD" and not texture:IsShown(), "nil")
+    "#,
+        )
+        .unwrap();
+}
+
+/// Clean-room answer 470, 1.3.
+#[test]
+fn a_checked_texture_is_in_the_overlay_layer() {
+    WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+        for _, slot in ipairs({"CheckedTexture", "DisabledCheckedTexture"}) do
+            for _, object in ipairs({false, true}) do
+                local button = CreateFrame("CheckButton")
+                button["Set" .. slot](button, object and button:CreateTexture() or 134400)
+                local layer, sublevel = button["Get" .. slot](button):GetDrawLayer()
+                assert(layer == "OVERLAY" and sublevel == 0, slot .. ": " .. layer)
+            end
+        end
+    "#,
+        )
+        .unwrap();
+}
+
 /// A key alone does not put a texture in the slot.
 #[test]
 fn a_child_with_the_key_of_a_slot_enters_it_through_the_setter() {

@@ -530,7 +530,6 @@ pub struct FrameQuadEmit<'a> {
     pub widget: &'a wow_ui_sim::widget::Frame,
     pub bounds: Rectangle,
     pub clip_bounds: Option<Rectangle>,
-    pub pressed_frame: Option<u64>,
     pub hovered_frame: Option<u64>,
     pub message_frames: Option<
         &'a std::collections::HashMap<u64, wow_ui_sim::lua_api::message_frame::MessageFrameData>,
