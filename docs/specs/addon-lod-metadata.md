@@ -7,6 +7,7 @@ Eligible third-party addons must be discoverable through `C_AddOns` before their
 - [x] Register eligible LoadOnDemand addon names, titles, notes, dependency lists, metadata, and effective enabled states before executing third-party startup Lua or its eagerly required Blizzard dependencies.
 - [x] Keep ordinary LoD Lua/XML and its Blizzard dependencies unexecuted at startup. Metadata queries report LoD status and `IsAddOnLoaded` reports false until an explicit load occurs.
 - [x] Explicit `C_AddOns.LoadAddOn` loads the addon and required dependencies once through the existing runtime loader. Installed-addon count and metadata remain stable; repeated requests do not execute files again.
+- [ ] A disabled add-on blocks each add-on that requires it, directly or through other required dependencies, also in a dependency cycle (single dependency VERIFIED, `DEP_DISABLED`; cycle INFERRED). A blocked add-on is not enabled again for an add-on that needs it. A cycle alone blocks nothing.
 - [x] Keep disabled LoD metadata queryable; loading it returns `DISABLED` without executing files or treating deferred missing dependencies as startup errors.
 - [x] Preserve game-type, screen, interface, enabled-state, dependency ordering, and bootstrap eligibility rules. Eager addons still execute at startup; summary counts describe startup candidates, not metadata-only entries.
 

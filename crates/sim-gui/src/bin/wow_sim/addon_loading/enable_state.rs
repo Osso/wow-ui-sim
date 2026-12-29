@@ -52,27 +52,36 @@ fn character_addon_enable_overrides(
     read_addon_enable_overrides(&path).ok()
 }
 
+/// VERIFIED: a disabled required dependency stops its parent (`DEP_DISABLED`), and so does each
+/// failed required dependency. INFERRED: the same in a dependency cycle. The blocked add-ons are
+/// found first and stay disabled, so both loops only add entries and end.
 pub(super) fn dependency_aware_enable_overrides(
     tocs: &TocCache,
     addons: &[(String, PathBuf)],
     enable_overrides: Option<&HashMap<String, bool>>,
 ) -> Option<HashMap<String, bool>> {
-    let overrides = enable_overrides?;
+    let mut effective = enable_overrides?.clone();
     let addon_tocs = addon_toc_map(tocs, addons);
-    let mut effective = overrides.clone();
+    extend_until_stable(&mut effective, false, |effective| {
+        collect_blocked_addons(&addon_tocs, effective)
+    });
+    extend_until_stable(&mut effective, true, |effective| {
+        collect_new_dependency_enables(&addon_tocs, effective)
+    });
+    Some(effective)
+}
 
+fn extend_until_stable(
+    effective: &mut HashMap<String, bool>,
+    enabled: bool,
+    collect: impl Fn(&HashMap<String, bool>) -> Vec<String>,
+) {
     loop {
-        let newly_enabled = collect_new_dependency_enables(&addon_tocs, overrides, &effective);
-        let newly_disabled = collect_new_dependency_disables(&addon_tocs, &effective);
-        if newly_enabled.is_empty() && newly_disabled.is_empty() {
-            return Some(effective);
+        let names = collect(effective);
+        if names.is_empty() {
+            return;
         }
-        for name in newly_enabled {
-            effective.insert(name, true);
-        }
-        for name in newly_disabled {
-            effective.insert(name, false);
-        }
+        effective.extend(names.into_iter().map(|name| (name, enabled)));
     }
 }
 
@@ -83,61 +92,32 @@ fn addon_toc_map(tocs: &TocCache, addons: &[(String, PathBuf)]) -> HashMap<Strin
         .collect()
 }
 
+/// Dependencies of enabled add-ons that have no entry yet.
 fn collect_new_dependency_enables(
     addon_tocs: &HashMap<String, Rc<TocFile>>,
-    character_overrides: &HashMap<String, bool>,
     effective: &HashMap<String, bool>,
 ) -> Vec<String> {
-    let mut newly_enabled = Vec::new();
-    for (name, toc) in addon_tocs {
-        if !effective_addon_enabled(name, toc, effective) {
-            continue;
-        }
-        for dependency in toc.dependencies() {
-            if should_enable_dependency(&dependency, addon_tocs, character_overrides, effective) {
-                newly_enabled.push(dependency);
-            }
-        }
-    }
-    newly_enabled
+    addon_tocs
+        .iter()
+        .filter(|(name, toc)| effective_addon_enabled(name, toc, effective))
+        .flat_map(|(_, toc)| toc.dependencies())
+        .filter(|dependency| {
+            addon_tocs.contains_key(dependency) && !effective.contains_key(dependency)
+        })
+        .collect()
 }
 
-fn should_enable_dependency(
-    dependency: &str,
-    addon_tocs: &HashMap<String, Rc<TocFile>>,
-    character_overrides: &HashMap<String, bool>,
-    effective: &HashMap<String, bool>,
-) -> bool {
-    if character_overrides.get(dependency) == Some(&false) {
-        return false;
-    }
-
-    let Some(dependency_toc) = addon_tocs.get(dependency) else {
-        return false;
-    };
-
-    !effective.contains_key(dependency)
-        || !effective_addon_enabled(dependency, dependency_toc, effective)
-}
-
-fn collect_new_dependency_disables(
+/// Add-ons that are not disabled yet and require a disabled one.
+fn collect_blocked_addons(
     addon_tocs: &HashMap<String, Rc<TocFile>>,
     effective: &HashMap<String, bool>,
 ) -> Vec<String> {
-    let mut newly_disabled = Vec::new();
-    for (name, toc) in addon_tocs {
-        if !effective_addon_enabled(name, toc, effective) {
-            continue;
-        }
-        if toc
-            .dependencies()
-            .iter()
-            .any(|dependency| effective.get(dependency) == Some(&false))
-        {
-            newly_disabled.push(name.clone());
-        }
-    }
-    newly_disabled
+    let disabled = |name: &String| effective.get(name) == Some(&false);
+    addon_tocs
+        .iter()
+        .filter(|(name, toc)| !disabled(name) && toc.dependencies().iter().any(disabled))
+        .map(|(name, _)| name.clone())
+        .collect()
 }
 
 fn effective_addon_enabled(name: &str, toc: &TocFile, effective: &HashMap<String, bool>) -> bool {
@@ -477,5 +457,33 @@ mod tests {
 
         assert_eq!(effective.get("RequiredAddon"), Some(&false));
         assert_eq!(effective.get("PluginAddon"), Some(&false));
+    }
+
+    #[test]
+    fn dependency_cycle_with_a_disabled_member_dependency_ends_with_the_cycle_disabled() {
+        let temp = tempfile::tempdir().expect("tempdir");
+        let addons = vec![
+            write_addon_toc(
+                temp.path(),
+                "A",
+                "## Interface: 120005\n## Dependencies: B\n",
+            ),
+            write_addon_toc(
+                temp.path(),
+                "B",
+                "## Interface: 120005\n## Dependencies: A, C\n",
+            ),
+            write_addon_toc(temp.path(), "C", "## Interface: 120005\n"),
+        ];
+        let effective_with = |overrides: HashMap<String, bool>| {
+            dependency_aware_enable_overrides(&TocCache::default(), &addons, Some(&overrides))
+                .expect("effective map")
+        };
+
+        let blocked = effective_with(HashMap::from([("C".to_string(), false)]));
+        assert_eq!(["A", "B", "C"].map(|name| blocked[name]), [false; 3]);
+
+        let allowed = effective_with(HashMap::from([("A".to_string(), true)]));
+        assert_eq!(["A", "B", "C"].map(|name| allowed[name]), [true; 3]);
     }
 }
