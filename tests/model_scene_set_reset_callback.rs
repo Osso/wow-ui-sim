@@ -27,7 +27,7 @@ fn reset_calls_the_callback_with_the_scene() {
             r#"
             local scene, seen = NewScene(), {}
             scene:SetResetCallback(function(self) seen[#seen + 1] = self end)
-            scene:TransitionToModelSceneID(727, 1, 0, true)
+            scene:TransitionToModelSceneID(SCENE_ID, 1, 0, true)
             scene:Reset()
             assert(#seen == 1 and seen[1] == scene)
             "#,
@@ -43,7 +43,7 @@ fn set_reset_callback_accepts_nil_to_clear() {
             local scene, calls = NewScene(), 0
             scene:SetResetCallback(function() calls = calls + 1 end)
             scene:SetResetCallback(nil)
-            scene:TransitionToModelSceneID(727, 1, 0, true)
+            scene:TransitionToModelSceneID(SCENE_ID, 1, 0, true)
             scene:Reset()
             assert(calls == 0 and scene.resetCallback == nil)
             "#,
@@ -59,7 +59,7 @@ fn set_reset_callback_is_per_frame() {
             local a, b, calls = NewScene(), NewScene(), {}
             a:SetResetCallback(function() calls.a = true end)
             b:SetResetCallback(function() calls.b = true end)
-            a:TransitionToModelSceneID(727, 1, 0, true)
+            a:TransitionToModelSceneID(SCENE_ID, 1, 0, true)
             a:Reset()
             assert(calls.a and not calls.b)
             "#,
@@ -75,7 +75,7 @@ fn allied_races_on_show_closure_receives_its_owner() {
             local scene, owner = NewScene(), { resets = 0 }
             function owner:OnModelSceneReset() self.resets = self.resets + 1 end
             scene:SetResetCallback(GenerateClosure(owner.OnModelSceneReset, owner))
-            scene:TransitionToModelSceneID(727, 1, 0, true)
+            scene:TransitionToModelSceneID(SCENE_ID, 1, 0, true)
             scene:Reset()
             assert(owner.resets == 1)
             "#,

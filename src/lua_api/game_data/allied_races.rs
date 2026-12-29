@@ -454,26 +454,3 @@ fn ability(name: &str, description: &str, icon: i64) -> AlliedRaceRacialAbility 
         icon,
     }
 }
-
-// VERIFIED: Retail Blizzard_Transmog.lua:913 selects scene 290, present in
-// the 12.1.5.70391 DB2 export. INFERRED for Forever (Blizzard_Transmog.lua:1156) and for Mists
-// (Blizzard_Transmog.lua:913), whose stock files select the same scene.
-pub(crate) fn supports_model_scene(id: i64) -> bool {
-    use crate::client_profile::{ACTIVE, ClientProfile};
-    id != 290 || ACTIVE.shares_retail_12_api() || ACTIVE == ClientProfile::Mists
-}
-
-/// Script tags for the generated model scenes; 3D rendering remains unsupported.
-pub fn default_model_scenes() -> HashMap<i64, Vec<String>> {
-    let mut scenes: HashMap<i64, Vec<String>> = HashMap::new();
-    for actor in sim_data::model_scenes::ACTORS {
-        if !supports_model_scene(actor.scene) {
-            continue;
-        }
-        scenes
-            .entry(actor.scene)
-            .or_default()
-            .push(actor.tag.to_owned());
-    }
-    scenes
-}

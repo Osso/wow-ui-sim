@@ -6,8 +6,7 @@
 mod allied_races;
 mod empower;
 
-pub(crate) use allied_races::supports_model_scene;
-pub use allied_races::{default_allied_races, default_model_scenes};
+pub use allied_races::default_allied_races;
 pub use empower::EmpowerTiming;
 
 use crate::c_api::c_major_factions::FactionFontColor;

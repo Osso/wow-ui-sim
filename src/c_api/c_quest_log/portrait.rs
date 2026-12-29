@@ -71,7 +71,7 @@ fn read_portrait(state: &LuaState, display_id: i32) -> LuaResult<QuestLogPortrai
         text: String::from_stack(state, 3)?,
         name: String::from_stack(state, 4)?,
         mount_display_id: u32::from_stack(state, 5)?,
-        model_scene_id: Option::<u32>::from_stack(state, 6)?,
+        model_scene_id: Option::<u32>::from_stack(state, 6)?.filter(|id| *id != 0),
     })
 }
 

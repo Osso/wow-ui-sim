@@ -26,8 +26,8 @@ fn clear_scene_releases_every_actor_and_forgets_the_scene() {
         .exec(
             r#"
             local scene = NewScene()
-            scene:TransitionToModelSceneID(727, 1, 0, true)
-            assert(scene:GetNumActiveActors() == 16)
+            scene:TransitionToModelSceneID(SCENE_ID, 1, 0, true)
+            assert(scene:GetNumActiveActors() == SCENE_ACTORS)
             scene:ClearScene()
             assert(scene:GetNumActiveActors() == 0)
             assert(scene:GetActorByTag("player") == nil and scene.modelSceneID == nil)
@@ -55,11 +55,11 @@ fn clear_scene_lets_the_next_transition_repopulate() {
         .exec(
             r#"
             local scene = NewScene()
-            scene:TransitionToModelSceneID(727, 1, 0, true)
+            scene:TransitionToModelSceneID(SCENE_ID, 1, 0, true)
             scene:ClearScene()
-            scene:TransitionToModelSceneID(727, 1, 0, true)
-            assert(scene:GetNumActiveActors() == 16, "no actor of the first transition stays active")
-            assert(scene:GetActorByTag("player"):IsShown())
+            scene:TransitionToModelSceneID(SCENE_ID, 1, 0, true)
+            assert(scene:GetNumActiveActors() == SCENE_ACTORS, "no actor of the first transition stays active")
+            assert(scene:GetActorByTag(SCENE_TAG):IsShown())
             "#,
         )
         .unwrap();
@@ -71,10 +71,10 @@ fn clear_scene_is_per_scene() {
         .exec(
             r#"
             local a, b = NewScene(), NewScene()
-            a:TransitionToModelSceneID(727, 1, 0, true)
-            b:TransitionToModelSceneID(727, 1, 0, true)
+            a:TransitionToModelSceneID(SCENE_ID, 1, 0, true)
+            b:TransitionToModelSceneID(SCENE_ID, 1, 0, true)
             a:ClearScene()
-            assert(a:GetNumActiveActors() == 0 and b:GetNumActiveActors() == 16)
+            assert(a:GetNumActiveActors() == 0 and b:GetNumActiveActors() == SCENE_ACTORS)
             "#,
         )
         .unwrap();
@@ -86,8 +86,8 @@ fn clear_scene_hides_the_actors_and_keeps_them_in_the_pool() {
         .exec(
             r#"
             local scene = NewScene()
-            scene:TransitionToModelSceneID(727, 1, 0, true)
-            local actor = scene:GetActorByTag("player")
+            scene:TransitionToModelSceneID(SCENE_ID, 1, 0, true)
+            local actor = scene:GetActorByTag(SCENE_TAG)
             assert(actor:IsShown())
             scene:ClearScene()
             assert(not actor:IsShown() and actor:GetParent() == scene)

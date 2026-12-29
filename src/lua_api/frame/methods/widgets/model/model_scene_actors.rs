@@ -9,6 +9,7 @@ use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
+use sim_data_profile::model_scene::scene_actors;
 
 pub(super) fn scene_create_actor(state: &mut LuaState) -> LuaResult<u32> {
     crate::lua_api::warnings::begin_warning_operation_state(state)?;
@@ -353,7 +354,7 @@ pub(super) fn scene_get_allow_overlapped_models(state: &mut LuaState) -> LuaResu
 }
 
 /// Rebuilds the scene's actor pool from the static `modelSceneID` manifest
-/// (`SimState::model_scenes`), mirroring
+/// (`sim_data_profile::model_scene`), mirroring
 /// `ModelSceneMixin:TransitionToModelSceneID`
 /// (`vendor/wow-ui-source/Interface/AddOns/Blizzard_SharedXML/ModelSceneMixin.lua:71`).
 ///
@@ -377,8 +378,10 @@ pub(super) fn scene_transition_to_model_scene_id(state: &mut LuaState) -> LuaRes
     let target_scene_id = val_to_f64(stack_val(state, 2)) as i64;
     let force = opt_bool(state, 5).unwrap_or(false);
 
-    let tags = lookup_model_scene_actor_tags(state, target_scene_id)?;
-    let Some(tags) = tags else { return Ok(0) };
+    let tags: Vec<&'static str> = scene_actors(target_scene_id).map(|row| row.tag).collect();
+    if tags.is_empty() {
+        return Ok(0);
+    }
 
     if !force && current_model_scene_id_matches(state, scene_ref, target_scene_id) {
         return Ok(0);
@@ -388,19 +391,6 @@ pub(super) fn scene_transition_to_model_scene_id(state: &mut LuaState) -> LuaRes
     rebuild_actor_pool(state, scene_id, &tags)?;
     write_model_scene_id(state, scene_ref, target_scene_id);
     Ok(0)
-}
-
-fn lookup_model_scene_actor_tags(
-    state: &mut LuaState,
-    scene_id: i64,
-) -> LuaResult<Option<Vec<String>>> {
-    let sim = borrow_state(state)?;
-    let tags = sim
-        .model_scenes
-        .get(&scene_id)
-        .filter(|t| !t.is_empty())
-        .cloned();
-    Ok(tags)
 }
 
 fn current_model_scene_id_matches(
@@ -437,13 +427,13 @@ fn drain_existing_actors(state: &mut LuaState, scene_id: u64) -> LuaResult<()> {
     Ok(())
 }
 
-fn rebuild_actor_pool(state: &mut LuaState, scene_id: u64, tags: &[String]) -> LuaResult<()> {
+fn rebuild_actor_pool(state: &mut LuaState, scene_id: u64, tags: &[&str]) -> LuaResult<()> {
     for tag in tags {
         let actor_id = create_frame_instance(
             state,
             WidgetType::Frame,
             "ModelSceneActor",
-            Some(tag.clone()),
+            Some((*tag).to_owned()),
             Some(scene_id),
             true,
             None,
@@ -452,7 +442,9 @@ fn rebuild_actor_pool(state: &mut LuaState, scene_id: u64, tags: &[String]) -> L
         if let Some(scene) = sim.widgets.get_mut_visual(scene_id) {
             let model = scene.model_state_mut();
             model.model_scene_actor_ids.push(actor_id);
-            model.model_scene_actor_tags.push((tag.clone(), actor_id));
+            model
+                .model_scene_actor_tags
+                .push(((*tag).to_owned(), actor_id));
         }
     }
     Ok(())

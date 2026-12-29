@@ -672,11 +672,25 @@ pub fn env_with_tooltip_data() -> WowLuaEnv {
     env
 }
 
+/// A model scene of the active client: `SCENE_ID`, its number of actors and script tags of them.
+/// `SCENE_TAG` is one of these tags. The only Era scene with an actor has one item.
+#[cfg(not(feature = "client-wrath"))]
+const MODEL_SCENE: &str = if cfg!(feature = "client-wowforever") {
+    "SCENE_ID, SCENE_ACTORS, SCENE_TAGS = 290, 12, {'player', 'tauren-male', 'scourge-female'}; SCENE_TAG = SCENE_TAGS[3]"
+} else if cfg!(feature = "client-mists") {
+    "SCENE_ID, SCENE_ACTORS, SCENE_TAGS = 290, 19, {'player', 'tauren-male', 'goblin-female'}; SCENE_TAG = SCENE_TAGS[3]"
+} else if cfg!(any(feature = "client-era", feature = "client-anniversary")) {
+    "SCENE_ID, SCENE_ACTORS, SCENE_TAGS = 10, 1, {'item'}; SCENE_TAG = SCENE_TAGS[1]"
+} else {
+    "SCENE_ID, SCENE_ACTORS, SCENE_TAGS = 727, 16, {'player', 'voidelf-female', 'earthendwarf-female'}; SCENE_TAG = SCENE_TAGS[2]"
+};
+
 /// The original panel templates and `NewScene(name)`: a ModelScene with the original `ModelSceneMixin`.
 /// The Wrath client does not ship that mixin.
 #[cfg(not(feature = "client-wrath"))]
 pub fn env_with_model_scenes() -> WowLuaEnv {
     let env = env_with_shared_xml();
+    env.exec(MODEL_SCENE).expect("choose the scene");
     env.exec(
         r#"
         function NewScene(name)

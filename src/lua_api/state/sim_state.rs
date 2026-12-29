@@ -606,7 +606,6 @@ pub struct SimState {
     pub equipped_artifact: Option<ArtifactInfo>,
     pub artifact_point_costs: HashMap<(i32, i32), i64>,
     pub allied_races: HashMap<i64, AlliedRaceInfo>,
-    pub model_scenes: HashMap<i64, Vec<String>>,
     pub active_player_interactions: HashSet<i32>,
     pub last_confirmed_interaction: Option<i32>,
     #[cfg(feature = "client-wowforever")]
