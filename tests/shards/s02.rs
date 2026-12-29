@@ -118,9 +118,6 @@ mod blizzard_azerite_respec_ui_on_show_plays_sound;
 #[path = "../blizzard_azerite_respec_ui_set_respec_item_validates.rs"]
 mod blizzard_azerite_respec_ui_set_respec_item_validates;
 
-#[path = "../blizzard_azerite_respec_ui_show_failed_func_routes.rs"]
-mod blizzard_azerite_respec_ui_show_failed_func_routes;
-
 #[path = "../blizzard_battlefield_map_loads.rs"]
 mod blizzard_battlefield_map_loads;
 
