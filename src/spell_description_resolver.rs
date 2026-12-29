@@ -427,7 +427,17 @@ fn split_letter(text: &str) -> Option<(char, usize)> {
         .map(|letter| (letter, letter.len_utf8()))
 }
 
+/// The value of a token after its factor, and the length of the token.
 fn parse_value_token(sim: &Reader, current_spell_id: u32, token: &str) -> Option<(f64, usize)> {
+    let (scale, factor_length) = text_values::read_factor(token);
+    let (value, length) = unscaled_value(sim, current_spell_id, &token[factor_length..])?;
+    if factor_length == 0 {
+        return Some((value, length));
+    }
+    Some((f64::from(value as f32 * scale), factor_length + length))
+}
+
+fn unscaled_value(sim: &Reader, current_spell_id: u32, token: &str) -> Option<(f64, usize)> {
     if let Some(value) = parse_special_value_token(sim, token) {
         return Some(value);
     }
@@ -1519,6 +1529,31 @@ mod tests {
             resolve_text(&sim, 19742, "Restores ${$s1*2} mana."),
             "Restores 24 mana."
         );
+    }
+
+    /// VERIFIED on Mists (answer 323, D), INFERRED on Forever.
+    #[cfg(feature = "client-wowforever")]
+    #[test]
+    fn a_factor_changes_the_value_of_a_variable() {
+        let sim = SimState::default();
+        for (spell, part) in [
+            (11165, "Frost Nova spell by 4 sec."),
+            // `$/10;12536s1`: the amount of another spell.
+            (11213, "next damage spell by 100%."),
+            // 1500 with `/1000`.
+            (13741, "Gouge ability by 1.5 sec."),
+        ] {
+            let text = resolve_spell_description(&sim, spell);
+            assert!(text.contains(part), "{spell}: {text}");
+        }
+        for (text, shown) in [
+            ("${$/1000;13741s1*2} sec", "3 sec"),
+            ("$/1000;13741s1 sec", "1 sec"),
+            ("$*2;20500s1 rage", "200 rage"),
+            ("$/2;133d", "2 sec"),
+        ] {
+            assert_eq!(resolve_text(&sim, 133, text), shown, "{text}");
+        }
     }
 
     #[test]

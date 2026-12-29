@@ -168,8 +168,23 @@ fn bind_location_part(sim: &Reader, token: &str) -> Option<Part> {
     })
 }
 
-/// An amount with both of its limits.
+/// The factor of `$/1000;s1` or `$*100;F1`, and its length: 1 and 0 without a factor. VERIFIED on Mists (answer 323,
+/// D), INFERRED on the other clients: `/10` is a multiplication by 1/10 with 32 bits.
+pub(super) fn read_factor(token: &str) -> (f32, usize) {
+    let read = || {
+        let (number, _) = token.strip_prefix(['*', '/'])?.split_once(';')?;
+        let factor = number.parse::<u32>().ok().filter(|factor| *factor > 0)? as f32;
+        let is_divisor = token.starts_with('/');
+        let scale = if is_divisor { 1.0 / factor } else { factor };
+        Some((scale, number.len() + 2))
+    };
+    read().unwrap_or((1.0, 0))
+}
+
+/// An amount with both of its limits. The factor changes both.
 fn amount_part(sim: &Reader, spell_id: u32, token: &str) -> Option<Part> {
+    let (scale, factor_length) = read_factor(token);
+    let token = &token[factor_length..];
     let (key, kind, limits, length) = if let Some(marker) = parse_marker(token) {
         let key = AmountKey::Number(marker.row);
         (
@@ -187,10 +202,11 @@ fn amount_part(sim: &Reader, spell_id: u32, token: &str) -> Option<Part> {
         (key, effect.kind, limits, effect.length)
     };
     let (low, high) = shown_limits(key, limits);
+    let (low, high) = (low * scale, high * scale);
     Some(Part {
         text: amount_text::limits_text(sim, kind, low, high),
         number: Some(amount_number(average(low, high))),
-        length,
+        length: factor_length + length,
     })
 }
 
@@ -206,7 +222,7 @@ fn amount_number(value: f64) -> f64 {
 /// The text of a value that is not an amount.
 fn value_part(sim: &Reader, spell_id: u32, token: &str) -> Option<Part> {
     let (value, length) = parse_value_token(sim, spell_id, token)?;
-    let letter = variable_letter(sim, token);
+    let letter = variable_letter(sim, &token[read_factor(token).1..]);
     // VERIFIED (answer 394, 5): `$h.1` has one decimal.
     let decimals = letter
         .filter(|letter| matches!(letter, 'h' | 'H'))
@@ -313,11 +329,7 @@ fn token_length(token: &str) -> usize {
     if let Some(name) = token.strip_prefix('@') {
         return 1 + letters(name);
     }
-    let factor = token.strip_prefix(['*', '/']).map_or(0, |text| {
-        let (_, digits) = parse_number_prefix(text);
-        let is_factor = digits > 0 && text[digits..].starts_with(';');
-        if is_factor { digits + 2 } else { 0 }
-    });
+    let (_, factor) = read_factor(token);
     let (_, digits) = parse_number_prefix(&token[factor..]);
     let name = &token[factor + digits..];
     let length = letters(name);

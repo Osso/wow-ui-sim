@@ -9,7 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from classic_db2 import Tables
-from gen_item_effect_texts import MARKED, OUTPUT, TALENT_TOKEN, EffectText, read_rows, write_rows
+from gen_item_effect_texts import MARKED, OUTPUT, RAW_AMOUNT, TALENT_TOKEN, EffectText, read_rows, write_rows
 from raw_spell_texts import book_spells, shared_spells
 from spell_amounts import can_have_power
 from spell_conditions import mark_conditions
@@ -395,6 +395,17 @@ class TokenTest(unittest.TestCase):
             self.assertEqual(text.certain_text(36)[0], "Adds $#1s%, or ${$#1m/100}.")
             text.keep_raw_amounts([(1, "$36s1")])
             self.assertEqual(text.level_amounts.effect_rows[(36, 1)], "level\tmastery=1.5")
+
+    def test_a_raw_amount_with_a_factor_has_its_row(self):
+        found = [m.groups()[:2] for m in RAW_AMOUNT.finditer("$/1000;s1 $/10;36s1 $*2;m1")]
+        self.assertEqual(found, [("", "s"), ("36", "s"), ("", "m")])
+
+    def test_the_factor_changes_the_chain_amplitude(self):
+        """Clean room answers 323, D and 366, a: as Execute (5308)."""
+        with tempfile.TemporaryDirectory() as cache:
+            text = effect_text(cache)
+            text.chain_amplitude = lambda spell, index: 0.3
+            self.assertEqual(text.TOKEN.sub(lambda m: text.token(1, m, False), "$*10;F1"), "3")
 
     def test_the_factor_of_mas_is_the_first_coefficient_of_the_mastery_spell(self):
         """Clean room answer 461, 2: 36 has 1.5, 1 has none, and 0 is no spell."""

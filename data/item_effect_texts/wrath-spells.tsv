@@ -533,7 +533,7 @@ Attaching this scope to a ranged weapon causes it to become soulbound.
 5246		The warrior shouts, causing up to 5 enemies within 8 yards to cower in fear.  The targeted enemy will be unable to move while cowering.  Lasts 8 sec.
 5257		Increases Stamina by 3.
 5277		The rogue's dodge chance will increase by 50% for 15 sec.
-5308		Attempt to finish off a wounded foe, causing ${93.0+$AP*0.2} damage and converting each extra point of rage into 0 additional damage (up to a maximum cost of 30 rage).  Only usable on enemies that have less than 20% health.
+5308		Attempt to finish off a wounded foe, causing ${93.0+$AP*0.2} damage and converting each extra point of rage into 3 additional damage (up to a maximum cost of 30 rage).  Only usable on enemies that have less than 20% health.
 5316		Place at a scytheclaw nest.
 5384		Feign death which may trick enemies into ignoring you.  Lasts up to 6 min.
 5394		Summons a Healing Stream Totem with 5 health at the feet of the caster for 5 min that heals group members within 30 yards for 6 every 2 seconds.
@@ -2591,10 +2591,10 @@ Unleashing this Seal's energy will deal ${1+0.25*$SPH+0.16*$AP} Holy damage to a
 20610		Returns the spirit to the body, restoring a dead target to life with 250 health and 420 mana.  Cannot be cast when in combat.
 20631		Restores 100 health every 1 sec for 10 sec.
 20647		Attempt to finish off a wounded foe, causing damage and converting each extra point of rage into additional damage.  Only usable on enemies that have less than 20% health.
-20658		Attempt to finish off a wounded foe, causing ${159.0+$AP*0.2} damage and converting each extra point of rage into 1 additional damage (up to a maximum cost of 30 rage).  Only usable on enemies that have less than 20% health.
-20660		Attempt to finish off a wounded foe, causing ${282.0+$AP*0.2} damage and converting each extra point of rage into 1 additional damage (up to a maximum cost of 30 rage).  Only usable on enemies that have less than 20% health.
-20661		Attempt to finish off a wounded foe, causing ${404.0+$AP*0.2} damage and converting each extra point of rage into 1 additional damage (up to a maximum cost of 30 rage).  Only usable on enemies that have less than 20% health.
-20662		Attempt to finish off a wounded foe, causing ${554.0+$AP*0.2} damage and converting each extra point of rage into 2 additional damage (up to a maximum cost of 30 rage).  Only usable on enemies that have less than 20% health.
+20658		Attempt to finish off a wounded foe, causing ${159.0+$AP*0.2} damage and converting each extra point of rage into 6 additional damage (up to a maximum cost of 30 rage).  Only usable on enemies that have less than 20% health.
+20660		Attempt to finish off a wounded foe, causing ${282.0+$AP*0.2} damage and converting each extra point of rage into 9 additional damage (up to a maximum cost of 30 rage).  Only usable on enemies that have less than 20% health.
+20661		Attempt to finish off a wounded foe, causing ${404.0+$AP*0.2} damage and converting each extra point of rage into 12 additional damage (up to a maximum cost of 30 rage).  Only usable on enemies that have less than 20% health.
+20662		Attempt to finish off a wounded foe, causing ${554.0+$AP*0.2} damage and converting each extra point of rage into 15 additional damage (up to a maximum cost of 30 rage).  Only usable on enemies that have less than 20% health.
 20707		Stores the friendly target's soul.  If the target dies while his soul is stored, he will be able to resurrect with 400 health and 700 mana.
 20709		Allows opening of locks that require up to 300 lockpicking skill.  The skeleton key is consumed in the process.
 20719		Reduces damage from falling.
@@ -3247,9 +3247,9 @@ The act of shapeshifting frees the caster of Polymorph and Movement Impairing ef
 25222		Heals the target for ${($#612m*5)} over 15 sec.
 25231		A sweeping attack that does your weapon damage plus $#613s to the target and his $#?s58366[two nearest allies][nearest ally].
 25233		Heals a friendly target for $#614s.
-25234		Attempt to finish off a wounded foe, causing ${687.0+$AP*0.2} damage and converting each extra point of rage into 2 additional damage (up to a maximum cost of 30 rage).  Only usable on enemies that have less than 20% health.
+25234		Attempt to finish off a wounded foe, causing ${687.0+$AP*0.2} damage and converting each extra point of rage into 18 additional damage (up to a maximum cost of 30 rage).  Only usable on enemies that have less than 20% health.
 25235		Heals a friendly target for $#615s.
-25236		Attempt to finish off a wounded foe, causing ${865.0+$AP*0.2} damage and converting each extra point of rage into 2 additional damage (up to a maximum cost of 30 rage).  Only usable on enemies that have less than 20% health.
+25236		Attempt to finish off a wounded foe, causing ${865.0+$AP*0.2} damage and converting each extra point of rage into 21 additional damage (up to a maximum cost of 30 rage).  Only usable on enemies that have less than 20% health.
 25241		Slams the opponent, causing weapon damage plus 105.
 25242		Slams the opponent, causing weapon damage plus 140.
 25247		Allows you to look far into the distance.
@@ -5788,8 +5788,8 @@ Only active in Tempest Keep, Serpentshrine Cavern, Caverns of Time: Mount Hyjal,
 47450		A strong attack that increases melee damage by $#813s and causes a high amount of threat.  Causes ${0.35*$#813m} additional damage against Dazed targets.
 47455		Call forth a Tuskarr combatant while in Iskaal.
 47469		Controls and reads information from a Ley Line Focus.
-47470		Attempt to finish off a wounded foe, causing ${1142.0+$AP*0.2} damage and converting each extra point of rage into 3 additional damage (up to a maximum cost of 30 rage).  Only usable on enemies that have less than 20% health.
-47471		Attempt to finish off a wounded foe, causing ${1456.0+$AP*0.2} damage and converting each extra point of rage into 4 additional damage (up to a maximum cost of 30 rage).  Only usable on enemies that have less than 20% health.
+47470		Attempt to finish off a wounded foe, causing ${1142.0+$AP*0.2} damage and converting each extra point of rage into 30 additional damage (up to a maximum cost of 30 rage).  Only usable on enemies that have less than 20% health.
+47471		Attempt to finish off a wounded foe, causing ${1456.0+$AP*0.2} damage and converting each extra point of rage into 38 additional damage (up to a maximum cost of 30 rage).  Only usable on enemies that have less than 20% health.
 47474		Slams the opponent, causing weapon damage plus 220.
 47475		Slams the opponent, causing weapon damage plus 250.
 47476		Strangulates an enemy, silencing them for 5 sec.  Non-player victim spellcasting is also interrupted for 3 sec.

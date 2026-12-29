@@ -60,7 +60,7 @@ LATER_NUMBER = None
 RADII = {"a", "A", "rad", "RAD"}
 # A token of a raw text that needs the row of an effect: an amount, an amount of an aura, a period, a radius or a number
 # of targets.
-RAW_AMOUNT = re.compile(r"\$(\d*)(signw|rad|RAD|[smSMwW]|o(?!w)|O(?!W)|[taAfFx](?![A-Za-z]))(\d{0,2})")
+RAW_AMOUNT = re.compile(r"\$(?:[*/]\d+;)?(\d*)(signw|rad|RAD|[smSMwW]|o(?!w)|O(?!W)|[taAfFx](?![A-Za-z]))(\d{0,2})")
 # `$h`, `$n`, `$u` and `$i`: a value of the spell, without an effect index.
 RAW_COUNT = re.compile(r"\$(?:[*/]\d+;)?(\d*)(proccooldown|[hnuiHNUI])(?![A-Za-z])")
 RAW_DURATION = re.compile(r"\$(?:[*/]\d+;)?(\d*)[dD](?![A-Za-z0])")
@@ -257,7 +257,7 @@ class EffectText(SpellText):
             radius = self.radius(int(other or spell), code, index)
             return match[0] if radius is None else str(radius if numeric else int(radius))
         if code in "fF":
-            chain = self.chain_amplitude(int(other or spell), index)
+            chain = self.chain_amplitude(int(other or spell), index) * factor_scale(sign, factor)
             return str(chain) if numeric else f"{chain:.{1 if code == 'f' else 0}f}"
         if code in "oO" and self.has_no_end(int(other or spell)):
             return "0"
@@ -275,8 +275,7 @@ class EffectText(SpellText):
         limits = self.amount(source, code, place)
         if limits is None:
             return match[0]
-        scale = single(1 / int(factor)) if sign == "/" else int(factor or 1)
-        low, high = (single(limit * scale) for limit in limits)
+        low, high = (single(limit * factor_scale(sign, factor)) for limit in limits)
         if numeric:
             return str((low + high) / 2)
         return grouped(self.amount_text(code, low, high))
@@ -541,6 +540,11 @@ class EffectText(SpellText):
         if re.search(rf"{TALENT_AMOUNT}\d", text):
             return "", "digit behind an amount of a talent"
         return re.sub(TALENT_AMOUNT, r"$\1", text), "" if text.strip() else "empty"
+
+
+def factor_scale(sign, factor):
+    """VERIFIED (answer 323, D): "/10" is a multiplication by 1/10 with 32 bits."""
+    return single(1 / int(factor)) if sign == "/" else int(factor or 1)
 
 
 def printed_number(value):
