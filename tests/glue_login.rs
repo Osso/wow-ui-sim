@@ -1988,7 +1988,10 @@ fn glue_experience_preset_setter_orders_native_cvar_and_login_events() {
                 assert(name == 'hasSelectedExperiencePreset' and value == '1')
             else assert(select('#', ...) == 0) end
         end)
-        assert(Enum.ForeverExperiencePreset.Classic == 0 and Enum.ForeverExperiencePreset.Enhanced == 1)
+        local presets = Enum.ForeverExperiencePreset
+        assert(presets.Classic == 0)
+        -- GameRulesDocumentation.lua: Forever has Enhanced, PTR has Modern.
+        assert((presets.Enhanced or presets.Modern) == 1 and not (presets.Enhanced and presets.Modern))
         assert(select('#', C_GameRules.SetForeverExperiencePresetPreLogin(257)) == 0)
         assert(table.concat(presetEvents, ',') == 'CVAR_UPDATE,LOGIN_STATE_CHANGED')
         presetEvents = {}

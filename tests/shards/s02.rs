@@ -25,9 +25,6 @@ mod achievement_telemetry;
 #[path = "../addon_api.rs"]
 mod addon_api;
 
-#[path = "../addon_require.rs"]
-mod addon_require;
-
 #[path = "../animation_group_state.rs"]
 mod animation_group_state;
 
@@ -311,6 +308,9 @@ mod cf2_housing_plot;
 
 #[path = "../cf2_tts.rs"]
 mod cf2_tts;
+
+#[path = "../character_creation_modern_glue.rs"]
+mod character_creation_modern_glue;
 
 #[path = "../chat_display_channel_rows.rs"]
 mod chat_display_channel_rows;
@@ -901,6 +901,9 @@ mod secret_spell_presentation;
 
 #[path = "../secure_capsule.rs"]
 mod secure_capsule;
+
+#[path = "../secure_hook_forbidden.rs"]
+mod secure_hook_forbidden;
 
 #[path = "../secure_types_owner_preservation.rs"]
 mod secure_types_owner_preservation;

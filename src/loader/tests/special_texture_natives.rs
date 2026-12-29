@@ -293,6 +293,12 @@ fn each_thumb_and_state_texture_element_makes_its_own_texture() {
                 <Anchors><Anchor point="LEFT"/></Anchors>
             </NormalTexture>
         </Button>
+        <Slider name="WrittenKeyTemplate" virtual="true">
+            <ThumbTexture parentKey="ThumbTexture" file="Interface\Buttons\WHITE8X8"/>
+        </Slider>
+        <Slider name="WrittenKey" parent="UIParent" inherits="WrittenKeyTemplate">
+            <ThumbTexture file="Interface\Buttons\UI-Panel-Button-Up"/>
+        </Slider>
         <Frame name="SlotHolderTemplate" virtual="true"><Frames>
             <Button parentKey="Inner" inherits="TwoNormalTemplate">
                 <NormalTexture file="Interface\Buttons\UI-Panel-Button-Up"/>
@@ -326,6 +332,12 @@ fn each_thumb_and_state_texture_element_makes_its_own_texture() {
             assert(textures(frame) == 1 and frame.First:IsShown())
             assert(frame["Get" .. slot .. "Texture"](frame) == frame.First)
         end
+        assert(TwoThumbs.First:GetParentKey() == "First", "written key of the old thumb")
+        assert(TwoThumbs.ThumbTexture == nil, "no field without a written key")
+        assert(TwoThumbs:GetThumbTexture():GetParentKey() == nil)
+        local old = WrittenKey.ThumbTexture
+        assert(old:GetParentKey() == "ThumbTexture" and not old:IsShown(), "it keeps this name too")
+        assert(WrittenKey:GetThumbTexture() ~= old and WrittenKey:GetThumbTexture():IsShown())
         assert(TwoThumbs:GetThumbTexture():GetNumPoints() == 0, "the slider places the thumb")
         assert(OneThumb.First:GetDrawLayer() == "BORDER", "layer of the slider element")
         assert(TwoThumbs:GetThumbTexture():GetDrawLayer() == "OVERLAY", "its element names no layer")

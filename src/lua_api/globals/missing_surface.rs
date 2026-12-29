@@ -66,7 +66,6 @@ const LINE_TYPE_SPELL_DESCRIPTION: f64 = 34.0;
 
 pub(crate) fn register_secure_environment_base_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
     register_string_globals(lua)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::real::lua_time::register_all(lua)?;
     install_date_alias(lua)
 }

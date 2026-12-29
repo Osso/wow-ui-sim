@@ -68,10 +68,7 @@ pub(super) fn assign_texture_payload(
         return Ok(());
     }
     // As Texture:SetTexture: Wrath GetTexture reads the path, later clients the file ID.
-    let (path, file_data_id) = match name {
-        Some(name) => (Some(name), None),
-        None => resolve_texture_value(state, texture_value).unwrap_or_default(),
-    };
+    let (path, file_data_id) = resolve_texture_value(state, texture_value).unwrap_or_default();
     store_texture_file(&mut *borrow_state_mut(state)?, child_id, path, file_data_id);
     Ok(())
 }

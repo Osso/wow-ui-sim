@@ -29,14 +29,6 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     // PTR Mainline/GraphicsOverrides.lua:105 calls the getter. PTR has no observation.
     #[cfg(feature = "client-ptr")]
     table_set_rust_fn(state, namespace, "GetForeverExperiencePreset", no_preset)?;
-    let enums = super::helpers::ensure_enum_table(state);
-    let presets =
-        super::helpers::ensure_paired_table_field(state, enums, "ForeverExperiencePreset")
-            .expect("Enum group must have a secure registration peer");
-    super::helpers::set_namespace_member(state, presets, "Classic", Val::Num(0.0))
-        .expect("Enum group must have a secure registration peer");
-    super::helpers::set_namespace_member(state, presets, "Enhanced", Val::Num(1.0))
-        .expect("Enum group must have a secure registration peer");
     Ok(())
 }
 

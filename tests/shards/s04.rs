@@ -292,6 +292,9 @@ mod challenge_power_level_damage_health_mods;
 #[path = "../character_create_bootstrap_boundaries.rs"]
 mod character_create_bootstrap_boundaries;
 
+#[path = "../character_creation_random_names.rs"]
+mod character_creation_random_names;
+
 #[path = "../character_name_validation.rs"]
 mod character_name_validation;
 
@@ -489,6 +492,9 @@ mod gamepad_buttons;
 
 #[path = "../get_color_for_currency_reward.rs"]
 mod get_color_for_currency_reward;
+
+#[path = "../glue_store.rs"]
+mod glue_store;
 
 #[path = "../gossip_probes.rs"]
 mod gossip_probes;

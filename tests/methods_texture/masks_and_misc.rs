@@ -135,7 +135,7 @@ fn set_mask_changes_only_the_own_mask() {
     let env = env();
     let (frame, tex) = setup_texture(&env, "OwnMask");
     env.exec(&format!(
-        r#"
+        r##"
         local tex, file = {tex}, "Interface\\CharacterFrame\\TempPortraitAlphaMask"
         local added = {frame}:CreateMaskTexture()
         tex:AddMaskTexture(added)
@@ -153,7 +153,7 @@ fn set_mask_changes_only_the_own_mask() {
         refused(pcall(tex.SetMask, tex))
         refused(pcall(tex.SetMask, tex, nil))
         refused(pcall(tex.SetMask, tex, {{}}))
-    "#
+    "##
     ))
     .unwrap();
     assert_eq!(

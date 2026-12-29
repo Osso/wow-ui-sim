@@ -609,8 +609,7 @@ fn register_admin_location_observations(builder: TableBuilder) -> LuaResult<Tabl
     let builder = crate::c_api::collection_observation::register_admin(builder)?;
     if matches!(
         crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Ptr
-            | crate::client_profile::ClientProfile::Mists
+        crate::client_profile::ClientProfile::Mists
             | crate::client_profile::ClientProfile::Era
             | crate::client_profile::ClientProfile::Anniversary
     ) {

@@ -770,15 +770,15 @@ fn test_set_atlas_unknown() {
     let env = env();
     let (_, tex) = setup_texture(&env, "AtlasUnk");
     env.exec(&format!(
-        r#"
+        r##"
         {tex}:SetAtlas("checkbox-minimal")
         local file, l, r = {tex}:GetTexture(), {tex}:GetTexCoord()
-        assert({tex}:SetAtlas("nonexistent-atlas-name-12345") == false)
+        assert(select("#", {tex}:SetAtlas("nonexistent-atlas-name-12345")) == 0, "no return value")
         assert({tex}:GetAtlas() == "checkbox-minimal", "name changed")
         assert({tex}:GetTexture() == file, "file changed")
         local l2, r2 = {tex}:GetTexCoord()
         assert(l2 == l and r2 == r, "coords changed")
-    "#
+    "##
     ))
     .unwrap();
 }

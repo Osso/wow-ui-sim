@@ -355,15 +355,25 @@ fn ui_parent_panel_manager_diagnostic_files_carry_allow_load_environment_global_
 
     let raw = std::fs::read_to_string(lane_toc("Blizzard_UIParentPanelManager"))
         .expect("UIParentPanelManager TOC reads");
-    for entry in &[
-        "Shared\\UIPanelLayoutFrame.lua [AllowLoadEnvironment Global]",
-        "Shared\\UIParentPanelManager.lua [AllowLoadEnvironment Global]",
-        "[Family]\\UIParentPanelManagerOverrides.lua [AllowLoadEnvironment Global]",
-        "Shared\\UpdateUIPanelPositions.lua [AllowLoadEnvironment Global]",
-    ] {
+    let files: &[&str] = if toc_layout::classic_cache() {
+        &[
+            "Shared\\UIParentPanelManager.lua",
+            "Classic\\UIParentPanelManagerOverrides.lua",
+            "Shared\\UpdateUIPanelPositions.lua",
+        ]
+    } else {
+        &[
+            "Shared\\UIPanelLayoutFrame.lua",
+            "Shared\\UIParentPanelManager.lua",
+            "[Family]\\UIParentPanelManagerOverrides.lua",
+            "Shared\\UpdateUIPanelPositions.lua",
+        ]
+    };
+    for file in files {
+        let entry = format!("{file} [AllowLoadEnvironment Global]");
         assert!(
-            raw.contains(entry),
-            "Raw bytes must contain `{entry}` — these four files explicitly restrict the line \
+            raw.contains(&entry),
+            "Raw bytes must contain `{entry}` — these files explicitly restrict the line \
              to the global load pass. The annotation is a load-pass filter, not an fenv override"
         );
     }

@@ -684,7 +684,7 @@ fn a_file_on_a_slot_or_a_thumb_leaves_no_state_of_the_old_image() {
         ))
         .unwrap();
         let (_, wrap_modes, _) = source(&env);
-        assert_ne!(wrap_modes, Default::default(), "{name}: the atlas repeats");
+        assert_ne!(wrap_modes, sliced.1, "{name}: the atlas repeats");
         env.exec(&format!(
             r#"
             {name}:SetColorTexture(1, 0, 0)

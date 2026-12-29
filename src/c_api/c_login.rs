@@ -1,5 +1,6 @@
 //! `C_Login` connection state and selected-superdistrict helpers.
 
+use crate::c_api::c_character_creation::classic_glue::LIST_EVENT;
 use crate::c_api::{c_district_utils, ensure_namespace, permanent_shims};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::WowLuaEnv;
@@ -274,7 +275,7 @@ pub(crate) fn update_screen_registration(env: &WowLuaEnv, screen: ScreenKind) {
     update_selected_super_district_registration(state, screen.is_glue())
         .expect("register Glue-only C_Login.GetSelectedSuperDistrictID and SelectSuperDistrict");
     retail_lifecycle::update_list_query_registration(state, screen.is_glue())
-        .expect("register Glue-only IsCharacterListUpdatePending");
+        .expect("register the Glue-only list queries");
 
     if screen == ScreenKind::Login {
         borrow_state_mut(state)
@@ -449,6 +450,7 @@ fn advance_login_connected(login: &mut LoginState) {
     login.connected_to_wow = true;
     login.pending_step = LIST_STEP;
     retail_lifecycle::mark_character_list_pending(login);
+    retail_lifecycle::send_character_list_request(login);
 }
 
 fn process_character_list(login: &mut LoginState) {
@@ -456,20 +458,28 @@ fn process_character_list(login: &mut LoginState) {
     login.selected_character_index = -1;
     login.resolved_saved_character_index =
         character_roster::resolve_saved_candidate(&login.characters, login.saved_character_index);
-    retail_lifecycle::complete_character_list(login);
     login.pending_step = 0;
 }
 
 fn publish_login_step(env: &crate::lua_api::WowLuaEnv, step: u8) -> crate::Result<()> {
     if step == LIST_STEP {
         let count = env.state().borrow().glue_login.characters.len();
-        env.fire_event_with_args("CHARACTER_LIST_UPDATE", &[Val::Num(count as f64)])?;
-        return env.fire_event_with_args("CHARACTER_LIST_RETRIEVAL_RESULT", &[Val::Bool(true)]);
+        publish_list_event(env, LIST_EVENT, Val::Num(count as f64))?;
+        return publish_list_event(env, retail_lifecycle::LIST_RESULT_EVENT, Val::Bool(true));
     }
-    if step == 2 && ACTIVE.uses_retail_model() {
+    if step == 2 && (ACTIVE.uses_retail_model() || ACTIVE == ClientProfile::WowForever) {
         env.fire_event("CHARACTER_LIST_RETRIEVING")?;
     }
     env.fire_event("LOGIN_STATE_CHANGED")
+}
+
+fn publish_list_event(
+    env: &crate::lua_api::WowLuaEnv,
+    event: &'static str,
+    argument: Val,
+) -> crate::Result<()> {
+    retail_lifecycle::apply_list_event(&mut env.state().borrow_mut().glue_login, event);
+    env.fire_event_with_args(event, &[argument])
 }
 
 /// Publish a host queue snapshot. R42 requires an event for each active update,

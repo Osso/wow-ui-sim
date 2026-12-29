@@ -71,7 +71,10 @@ fn a_hook_that_exists_stays() {
 #[cfg(not(feature = "client-wrath"))]
 #[test]
 fn setsecurehookforbidden_checks_the_type_before_the_taint() {
+    // The read of a tainted `seen` field taints the reader, so the secure call is first.
     run(r#"
+        setsecurehookforbidden(math.abs)
+        assert(not pcall(hooksecurefunc, math, 'abs', function() end))
         local seen = {}
         local function caller()
             seen.name = select(2, pcall(setsecurehookforbidden, 'print'))
@@ -81,8 +84,6 @@ fn setsecurehookforbidden_checks_the_type_before_the_taint() {
         caller()
         assert(seen.name:find('Usage: setsecurehookforbidden(function)', 1, true), seen.name)
         assert(seen.taint:find('setsecurehookforbidden(): cannot call from a tainted context', 1, true), seen.taint)
-        setsecurehookforbidden(math.abs)
-        assert(not pcall(hooksecurefunc, math, 'abs', function() end))
     "#);
 }
 

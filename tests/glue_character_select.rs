@@ -617,7 +617,7 @@ fn mainline_character_rows_read_the_vas_lock() {
 #[cfg(modern_retail_api)]
 const LIST_RETRIEVAL_RECORDER: &str = r#"
     pendingAtStart = IsCharacterListUpdatePending()
-    listTrace, pendingInListEvents = {}, {}
+    listTrace, pendingInListEvents, retrievingInEvents = {}, {}, {}
     local recorder = CreateFrame("Frame")
     for _, event in ipairs({
         "CHARACTER_LIST_RETRIEVING", "UPDATE_SELECTED_CHARACTER",
@@ -631,6 +631,9 @@ const LIST_RETRIEVAL_RECORDER: &str = r#"
         table.insert(listTrace, entry)
         if event == "CHARACTER_LIST_UPDATE" then
             table.insert(pendingInListEvents, IsCharacterListUpdatePending())
+        end
+        if IsRetrievingCharacters then
+            table.insert(retrievingInEvents, tostring(IsRetrievingCharacters()))
         end
     end)
 "#;
@@ -689,6 +692,33 @@ fn mainline_list_request_is_pending_until_its_event() {
         env.set_screen_mode(ScreenKind::Game);
         env.exec("assert(GetCharacterListUpdate == nil and IsCharacterListUpdatePending == nil)")
             .unwrap();
+    }
+}
+
+/// Answer 465: the request flag ends after `CHARACTER_LIST_UPDATE`. Retail does not have it.
+#[test]
+#[cfg(modern_retail_api)]
+fn mainline_retrieving_flag_lasts_from_the_request_to_the_result() {
+    test_timeout! {
+        let env = character_select_with_recorded_list();
+        if cfg!(feature = "client-retail") {
+            env.exec("assert(IsRetrievingCharacters == nil)").unwrap();
+            return;
+        }
+        env.exec(r#"
+            assert(IsRetrievingCharacters() == false)
+            wipe(retrievingInEvents)
+            GetCharacterListUpdate()
+            assert(IsRetrievingCharacters() == true and IsCharacterListUpdatePending() == true)
+        "#).unwrap();
+        run_extra_update_ticks(&env, 1);
+        env.exec(r#"
+            local seen = table.concat(retrievingInEvents, ' ')
+            assert(seen == 'true true true false', seen)
+            assert(IsRetrievingCharacters() == false)
+        "#).unwrap();
+        env.set_screen_mode(ScreenKind::Game);
+        env.exec("assert(IsRetrievingCharacters == nil)").unwrap();
     }
 }
 

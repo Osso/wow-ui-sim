@@ -1,6 +1,5 @@
 //! Atlas and texture-resolve methods.
 
-use super::super::shared::{opt_bool, val_to_bool};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, frame_id_from_stack, val_to_string,
 };
@@ -44,14 +43,15 @@ struct AtlasRequest {
     secret: bool,
 }
 
-/// The arguments of `SetAtlas` after the atlas itself.
+/// The arguments of `SetAtlas` after the atlas itself. The two flags are Lua truth values
+/// (`resetTexCoords`: clean-room answer 450, part 4; `useAtlasSize`: INFERRED).
 fn read_atlas_request(state: &LuaState, name: String, secret: bool) -> AtlasRequest {
     AtlasRequest {
         name,
         layout: AtlasLayout {
-            use_atlas_size: opt_bool(state, 3).unwrap_or(false),
+            use_atlas_size: stack_val(state, 3).is_truthy(),
             texture_filter: Some(texture_filter_arg(state, 4)),
-            reset_tex_coords: val_to_bool(stack_val(state, 5)),
+            reset_tex_coords: stack_val(state, 5).is_truthy(),
             wrap_modes: [6, 7].map(|index| wrap_mode_arg(state, index)),
         },
         secret,

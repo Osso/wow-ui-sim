@@ -14,6 +14,8 @@ fn get_target_ping_receiver_selects_the_topmost_eligible_frame() {
     env.exec(
         r#"
         local Ping = __secureenv.C_PingSecure
+        assert(WorldFrame:GetRect() == 0 and WorldFrame:IsRectValid())
+        assert(WorldFrame:GetNumPoints() == 0, "it fills the screen without points")
         local function Box(name, x, strata, level)
             local frame = CreateFrame('Frame', name)
             frame:SetSize(100, 100)

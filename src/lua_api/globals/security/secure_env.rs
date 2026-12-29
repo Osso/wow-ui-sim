@@ -240,6 +240,12 @@ pub fn create_secure_environment(lua: &mut rilua::Lua) -> LuaResult<()> {
         return Ok(());
     }
 
+    // The chunk takes this function out of `_G`.
+    LuaApiMut::register_function(
+        lua,
+        "__wow_record_secure_global_publication",
+        crate::lua_api::globals::compat_overrides::record_secure_global_publication_callback,
+    )?;
     let chunk = LuaApiMut::load(lua, CREATE_SECURE_ENV_LUA)?;
     let mut values = lua.call_function(&chunk, &[])?;
     let base_names = values

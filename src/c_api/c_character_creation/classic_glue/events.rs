@@ -1,7 +1,7 @@
 //! Events the Classic character screens receive after their request returns.
 
 use super::state::ClassicCreation;
-use crate::c_api::c_login::retail_lifecycle::complete_character_list;
+use crate::c_api::c_login::retail_lifecycle::apply_list_event;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_api::timer_layout::defer_rust_event;
@@ -55,10 +55,7 @@ fn dispatch_next(state: &mut LuaState) -> LuaResult<u32> {
         .pending_events
         .pop_front();
     if let Some(event) = event {
-        if event.name == LIST_EVENT {
-            // The list is complete before its event (VERIFIED Retail, INFERRED Classic; answer 370).
-            complete_character_list(&mut borrow_state_mut(state)?.glue_login);
-        }
+        apply_list_event(&mut borrow_state_mut(state)?.glue_login, event.name);
         let args = event.args.iter().map(|arg| to_val(state, arg));
         let args = args.collect::<LuaResult<Vec<Val>>>()?;
         fire_named_event_state(state, event.name, &args);
