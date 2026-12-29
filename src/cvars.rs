@@ -147,6 +147,15 @@ impl CVarStorage {
         self.is_registered_key(&name.to_lowercase())
     }
 
+    /// The name as the catalog or the first `RegisterCVar` spells it.
+    pub(crate) fn registered_name(&self, name: &str) -> Option<String> {
+        let key = name.to_lowercase();
+        self.original_names.get(&key).cloned().or_else(|| {
+            let registered = self.lua_registered.read().unwrap();
+            registered.get(&key).map(|cvar| cvar.name.clone())
+        })
+    }
+
     fn is_registered_key(&self, key: &str) -> bool {
         self.defaults.contains_key(key) || self.lua_registered.read().unwrap().contains_key(key)
     }
@@ -311,16 +320,7 @@ impl CVarStorage {
         drop(server_mirrored);
         let mut sorted: Vec<String> = keys
             .into_iter()
-            .map(|k| {
-                self.original_names
-                    .get(&k)
-                    .cloned()
-                    .or_else(|| {
-                        let registered = self.lua_registered.read().unwrap();
-                        registered.get(&k).map(|cvar| cvar.name.clone())
-                    })
-                    .unwrap_or(k)
-            })
+            .map(|key| self.registered_name(&key).unwrap_or(key))
             .collect();
         sorted.sort_by_key(|name| name.to_lowercase());
         sorted
