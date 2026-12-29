@@ -287,6 +287,8 @@ fn application_count_and_bar_track_applications() {
 #[test]
 fn duration_cooldown_and_text_follow_assigned_aura() {
     let env = presentation_env(vec![]);
+    // The aura must start after 0: the Cooldown limits its start there and keeps the end.
+    env.exec("A_Admin.SetManualClock(100)").unwrap();
     let now = env.eval::<f64>("return GetTime()").unwrap();
     let timed = |id: i32, duration: f64, remaining: f64| AuraInfo {
         duration,
@@ -298,7 +300,7 @@ fn duration_cooldown_and_text_follow_assigned_aura() {
         expiration_time: 0.0,
         ..aura(322)
     };
-    set_player_auras(&env, vec![timed(321, 30.0, 25.0), permanent]);
+    set_player_auras(&env, vec![timed(321, 30.0, 24.5), permanent]);
     env.exec(
         r#"
         AuditDuration = AuditPresenter(function(frame)
