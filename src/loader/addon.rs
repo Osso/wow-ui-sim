@@ -1232,6 +1232,24 @@ fn maybe_replay_blizzard_lua_in_secure_env(
         EnvironmentPass::SecureReplay,
         result,
     );
+    if folder_name == "Blizzard_GlueParent" {
+        publish_glue_parent_to_secure_env(env, result);
+    }
+}
+
+/// A replay runs only the Lua files, and `GlueParent_AddModalFrame` shows a child of this XML frame.
+fn publish_glue_parent_to_secure_env(env: &LoaderEnv<'_>, result: &mut LoadResult) {
+    let publication = env.with_state(|state| {
+        use crate::lua_api::globals::security::publish_secure_env_key_if_vacant;
+        let glue_parent =
+            crate::lua_api::methods::table_get(state, Val::Table(state.global), "GlueParent");
+        publish_secure_env_key_if_vacant(state, "GlueParent", glue_parent)
+    });
+    if let Err(error) = publication {
+        result
+            .warnings
+            .push(format!("Secure GlueParent publication: {error}"));
+    }
 }
 
 const SECURE_REPLAY_LIBRARY_ADDONS: &[&str] = &[
@@ -1270,9 +1288,9 @@ pub(super) fn is_secure_replay_library_addon(folder_name: &str) -> bool {
         return true;
     }
 
-    // The Classic Blizzard_StoreUI declares FrameXMLBase as a dependency and
-    // reads its NUM_BAG_SLOTS in secureenv.
-    if folder_name == "Blizzard_FrameXMLBase"
+    // The Classic Blizzard_StoreUI declares both as dependencies. In secureenv it reads
+    // NUM_BAG_SLOTS of FrameXMLBase and, on the glue screens, GlueParent_AddModalFrame.
+    if matches!(folder_name, "Blizzard_FrameXMLBase" | "Blizzard_GlueParent")
         && matches!(
             crate::client_profile::ACTIVE,
             crate::client_profile::ClientProfile::Mists
