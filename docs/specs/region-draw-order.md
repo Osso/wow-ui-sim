@@ -2,7 +2,7 @@
 
 Regions of one frame in the same draw layer and sublevel draw in the order of a list. Frames with equal strata, raised value and level have an order too. This spec says which calls change the two orders. The key before this step is in [render groups](toplevel-render-groups.md).
 
-Marks: VERIFIED and INFERRED are the marks of clean-room answers 438 (regions) and 488 (frames, Retail, Mists and Forever). 490 completes 488. CHOSEN is a rule of the simulator where the native behavior is unknown or not modeled.
+Marks: VERIFIED and INFERRED are the marks of clean-room answers 438 (regions) and 488 (frames, Retail, Mists and Forever). 490 and 504 complete 488. CHOSEN is a rule of the simulator where the native behavior is unknown or not modeled.
 
 ## What it must do
 
@@ -14,12 +14,12 @@ Marks: VERIFIED and INFERRED are the marks of clean-room answers 438 (regions) a
 - [ ] A region with a new parent is at the end of the attach order of that parent.
 - [ ] CHOSEN: the end of a roleset filter counts as a show of the frame.
 - [ ] A visible frame that gets a new parent and stays visible keeps its region list. VERIFIED.
-- [ ] CHOSEN: regions with different texture files keep the list order. The client compares two draw settings, a blend value and the identities of the loaded texture and mask first, also between two frames. The simulator does not model them: it cannot know the addresses. So its result at a tie of different textures is one of the possible native results.
+- [ ] CHOSEN: regions with different texture files keep the list order. The client compares two draw settings, a blend value and the identities of the loaded texture and mask first, also between two frames. The simulator does not model them: it cannot know the addresses. The stable list order is the rule of the simulator, so its result at a tie of different textures is one of the possible native results.
 - [ ] Regions of two frames at one level mix: layer, sublevel and mask count decide before the order of the frames. VERIFIED.
 - [ ] At a full tie outside a render group, the frame that became visible last draws first, so it is below. VERIFIED.
 - [ ] A show of a parent shows its children in child-list order: at a full tie the earlier child is on top. VERIFIED. Hidden children do not take part.
 - [ ] `Show` on a visible frame, a level or strata change and back, `SetParent` while the frame stays visible, and a show of one of its regions do not change the place of a frame. A frame that becomes hidden and visible again gets a new place. VERIFIED.
-- [ ] In a render group the root draws first, then its visible descendants in child-list order, a later child on top. Hide and show do not change this order, `SetParent` away and back does. VERIFIED for flattened frames; INFERRED for the other groups.
+- [ ] In a render group the root draws first, then its visible descendants in child-list order, a later child on top. Hide and show do not change this order, `SetParent` away and back does. VERIFIED for flattened and toplevel frames (answer 504: Retail, Mists and Forever); INFERRED for the other groups. So a `BACKGROUND` 0 texture of the toplevel `ItemRefTooltip` is below its `NineSlice.Center`; that of `GameTooltip`, which is no group, is above it after one show of both.
 - [ ] On a show the parent becomes visible before its children, so at a full tie it is on top of them (order of the entries VERIFIED, result INFERRED). A new visible frame gets its place when it is created with its parent, before its templates and children. VERIFIED.
 - [ ] Start or end of a render group or frame buffer does not change the place of a frame. A hide and show inside a group does. VERIFIED.
 - [ ] CHOSEN: regions without a parent draw above the frames of an equal key, in their own order.
