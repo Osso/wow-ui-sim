@@ -8,7 +8,7 @@ use cosmic_text::skrifa::raw::{FontRef, TableProvider, tables::kern::SubtableKin
 use cosmic_text::skrifa::{GlyphId, MetadataProvider, instance::LocationRef, instance::Size};
 use cosmic_text::{
     Attrs, AttrsList, AttrsOwned, Buffer, BufferLine, CacheKeyFlags, FeatureTag, FontFeatures,
-    LineEnding, LineIter, Metrics, Shaping, Wrap, fontdb,
+    LayoutRun, LineEnding, LineIter, Metrics, Shaping, Wrap, fontdb,
 };
 use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
@@ -195,6 +195,21 @@ fn letter_spacing(db: &fontdb::Database, key: StepKey, letter: char, next: Optio
     })
     .flatten()
     .unwrap_or(0.0)
+}
+
+/// The width of a laid out line of `buffer`. A space at a break does not count, nor
+/// does one that ends the text past the wrap limit (answer 291). cosmic-text
+/// counts both, the first one before a word that is itself broken.
+pub(crate) fn line_width(run: &LayoutRun<'_>, buffer: &Buffer) -> f32 {
+    let end = run.glyphs.iter().map(|glyph| glyph.end).max();
+    let ends_paragraph = end.is_none_or(|end| end == run.text.len());
+    let limit = buffer.size().0.filter(|_| buffer.wrap() != Wrap::None);
+    if ends_paragraph && limit.is_none_or(|limit| run.line_w <= limit) {
+        return run.line_w;
+    }
+    let letters = run.glyphs.iter().rev();
+    let spaces = letters.take_while(|glyph| &run.text[glyph.start..glyph.end] == " ");
+    run.line_w - spaces.map(|glyph| glyph.w).sum::<f32>()
 }
 
 /// The letters that the client gives a width without a picture (answer 304).

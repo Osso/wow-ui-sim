@@ -13,7 +13,7 @@ use crate::render::indented_wrap::{Wrap, drawn_line_count, placed_runs, shape_ta
 use crate::render::inline_layout::{InlineBlock, InlineLayoutSpec, InlineTextRun, lay_out_block};
 use crate::render::known_faces::KnownFaces;
 use crate::render::known_shapes::KnownShapes;
-use crate::render::letter_steps::{LetterSteps, ShapeLimits};
+use crate::render::letter_steps::{LetterSteps, ShapeLimits, line_width};
 
 /// WoW font path constants (as they appear in Lua/XML).
 const WOW_FONT_FRIZ: &str = "Fonts\\FRIZQT__.TTF";
@@ -728,7 +728,7 @@ impl WowFontSystem {
         let (widest, count) = buffer
             .layout_runs()
             .fold((0.0, 0), |(widest, count): (f32, usize), run| {
-                (run.line_w.max(widest), count + 1)
+                (line_width(&run, &buffer).max(widest), count + 1)
             });
         (widest + face.line_start(), count)
     }

@@ -3,7 +3,7 @@
 //! both take their lines from here (docs/specs/fontstring-spacing.md).
 
 use crate::render::font::{TextFace, WowFontSystem, font_pixels};
-use crate::render::letter_steps::ShapeLimits;
+use crate::render::letter_steps::{ShapeLimits, line_width};
 #[cfg(feature = "gui")]
 use crate::widget::TextJustify;
 use cosmic_text::{Buffer, LayoutRun};
@@ -140,12 +140,14 @@ pub(crate) fn placed_runs<'a>(
 ) -> Vec<PlacedRun<'a>> {
     let head_lines = if tail.is_some() { 1 } else { usize::MAX };
     let line_height = head.metrics().line_height;
-    let first = head.layout_runs().take(head_lines).map(|run| {
+    let first = head.layout_runs().take(head_lines).map(|mut run| {
+        run.line_w = line_width(&run, head);
         let line_y = run.line_y;
         (run, line_y, 0.0)
     });
     let rest = tail.into_iter().flat_map(move |tail| {
-        tail.buffer.layout_runs().map(move |run| {
+        tail.buffer.layout_runs().map(move |mut run| {
+            run.line_w = line_width(&run, &tail.buffer);
             let line_y = run.line_y + line_height;
             (run, line_y, tail.indent)
         })

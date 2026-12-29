@@ -189,6 +189,30 @@ fn a_line_as_wide_as_its_region_does_not_wrap() {
     }
 }
 
+/// The region is 20 or 17 px wide, `A` takes 8 px and a space 4. A word wider than
+/// the region breaks, and the space before it does not count (answer 291). The
+/// widest line as the region gives the same lines again.
+#[test]
+fn a_space_before_a_broken_word_does_not_count() {
+    let mut fonts = fonts();
+    let face = plain(10.0, PIXEL);
+    for (text, region, width, lines) in [
+        ("AA AAAA", 20.0, 16.0, 3),
+        ("AA AAAA", 17.0, 16.0, 3),
+        ("AAAA A A", 20.0, 20.0, 3),
+        ("AAAA A A", 17.0, 16.0, 4),
+        ("AA ", 20.0, 19.0, 1),
+        ("AA ", 17.0, 16.0, 1),
+    ] {
+        let context = format!("{text:?} in {region}");
+        let (widest, count) = fonts.line_extent(text, &face, (Some(region), true));
+        assert_near(widest, width, &context);
+        assert_eq!(count, lines, "{context}");
+        let (_, again) = fonts.line_extent(text, &face, (Some(widest), true));
+        assert_eq!(again, lines, "{context}, at its own width");
+    }
+}
+
 /// A newline ends its line with the end width; the next line starts again.
 #[test]
 fn every_paragraph_ends_with_an_end_width() {
