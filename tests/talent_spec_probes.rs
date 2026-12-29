@@ -81,6 +81,7 @@ fn specialization_talent_info_uses_distinct_queries() {
     assert_eq!(results, (None, None));
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn get_talent_info_by_specialization_returns_nil() {
     let env = env();
