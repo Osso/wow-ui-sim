@@ -261,7 +261,7 @@ pub(crate) fn apply_thumb_texture(
 }
 
 /// `SetThumbTexture` shows the texture and clears its points: `hidden` and anchors have no effect.
-/// `rawset`: the field `ThumbTexture` is no parent key, and a written `parentKey` goes before it.
+/// Only a written `parentKey` makes a field on the slider (answer 449, 7C.2).
 fn create_thumb_texture(
     env: &LoaderEnv<'_>,
     thumb: &crate::xml::TextureXml,
@@ -287,9 +287,6 @@ fn create_thumb_texture(
         let field = lua_table_field_ref("parent", parent_key);
         code.push_str(&format!("    {field} = thumb\n"));
     }
-    code.push_str(
-        "    if rawget(parent, \"ThumbTexture\") == nil then rawset(parent, \"ThumbTexture\", thumb) end\n",
-    );
     code.push_str("end\n");
     env.exec_with_args(&code, &args.values)
         .map_err(|e| LoadError::Lua(format!("Failed to create thumb texture on {name}: {e}")))
