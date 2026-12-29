@@ -52,7 +52,7 @@ fn wowless_event_fixture_semantics() {
         local register_error = 'Frame:RegisterEvent(): Frame:RegisterEvent(): Attempt to register unknown event "' .. nonregisterable .. '"'
         ok, result = pcall(frame.RegisterEvent, frame, nonregisterable)
         assert(not ok and result == register_error, tostring(result))
-        local unregister_error = 'Frame:UnregisterEvent(): Attempt to unregister unknown event "' .. nonregisterable .. '"'
+        local unregister_error = 'Frame:UnregisterEvent(): Frame:UnregisterEvent(): Attempt to unregister unknown event "' .. nonregisterable .. '"'
         ok, result = pcall(frame.UnregisterEvent, frame, nonregisterable)
         assert(not ok and result == unregister_error, tostring(result))
 
@@ -61,7 +61,7 @@ fn wowless_event_fixture_semantics() {
         assert(ok and result == false, tostring(result))
 
         local synthetic_unknown = "WOW_UI_SIM_UNREGISTER_UNKNOWN_POLICY_TEST"
-        local synthetic_error = 'Frame:UnregisterEvent(): Attempt to unregister unknown event "' .. synthetic_unknown .. '"'
+        local synthetic_error = 'Frame:UnregisterEvent(): Frame:UnregisterEvent(): Attempt to unregister unknown event "' .. synthetic_unknown .. '"'
         ok, result = pcall(frame.UnregisterEvent, frame, synthetic_unknown)
         assert(not ok and result == synthetic_error, tostring(result))
 

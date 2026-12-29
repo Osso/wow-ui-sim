@@ -142,9 +142,9 @@ fn forbidden_partition_does_not_turn_ordinary_tables_into_frame_parents() {
         local parent = CreateFrame("Frame", nil, UIParent)
         for _, ordinary in ipairs({ {}, { __wowPublicObject = parent }, { [0] = 123 } }) do
             local accepted, err = pcall(CreateFrame, "Frame", nil, ordinary)
-            assert(not accepted and string.find(err, "parent must be a frame", 1, true))
+            assert(not accepted and string.find(err, "Usage: CreateFrame(", 1, true))
             accepted, err = pcall(CreateFrame, "Frame", nil, (__secureenv.GetForbiddenObjectTable or GetForbiddenObjectTable)(ordinary))
-            assert(not accepted and string.find(err, "parent must be a frame", 1, true))
+            assert(not accepted and string.find(err, "Usage: CreateFrame(", 1, true))
         end
         assert(parent:GetNumChildren() == 0)
         "#,

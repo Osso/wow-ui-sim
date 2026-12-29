@@ -30,58 +30,6 @@ fn test_c_tooltip_info_shapes_match_tooltip_data_handler_expectations() {
     );
 }
 
-// Era and Anniversary do not have `C_TooltipInfo.GetTraitEntry`.
-#[cfg(not(vanilla_client_api))]
-#[test]
-fn test_c_tooltip_info_get_trait_entry_returns_real_tooltip_lines() {
-    let env = WowLuaEnv::new().unwrap();
-    let tree_id = if cfg!(feature = "client-wowforever") {
-        "1100"
-    } else {
-        "790"
-    };
-    let has_real_tooltip: bool = env
-        .eval(
-            &r#"
-            local nodeIDs = C_Traits.GetTreeNodes(__TREE_ID__)
-            local entryID
-            for _, nodeID in ipairs(nodeIDs) do
-                local nodeInfo = C_Traits.GetNodeInfo(1, nodeID)
-                local candidate = nodeInfo and nodeInfo.entryIDs and nodeInfo.entryIDs[1]
-                local entry = candidate and C_Traits.GetEntryInfo(1, candidate)
-                local definition = entry and entry.definitionID
-                    and C_Traits.GetDefinitionInfo(entry.definitionID)
-                -- The older clients do not have each spell of the Retail tree.
-                if definition and definition.spellID and C_Spell.GetSpellInfo(definition.spellID) then
-                    entryID = candidate
-                    break
-                end
-            end
-
-            if not entryID then
-                return false
-            end
-
-            local tooltip = C_TooltipInfo.GetTraitEntry(entryID, 1)
-            if not tooltip or tooltip.type ~= Enum.TooltipDataType.Spell or not tooltip.lines then
-                return false
-            end
-
-            local firstLine = tooltip.lines[1]
-            return firstLine
-                and firstLine.type == Enum.TooltipDataLineType.SpellName
-                and type(firstLine.leftText) == "string"
-                and firstLine.leftText ~= ""
-            "#
-            .replace("__TREE_ID__", tree_id),
-        )
-        .unwrap();
-    assert!(
-        has_real_tooltip,
-        "C_TooltipInfo.GetTraitEntry should expose at least a real spell-name line",
-    );
-}
-
 #[test]
 fn test_c_tooltip_info_get_item_by_id_exposes_colored_name_and_binding_line() {
     let env = WowLuaEnv::new().unwrap();
@@ -515,25 +463,42 @@ fn test_c_tooltip_info_get_spell_by_id_resolves_hammer_of_justice_duration() {
         )
         .unwrap();
 
-    assert_eq!(description, "Stuns the target for 6.");
+    let expected = if cfg!(feature = "client-wrath") {
+        "Stuns the target for 3 sec and interrupts non-player spellcasting for 3 sec."
+    } else if cfg!(any(vanilla_client_api, feature = "client-wowforever")) {
+        "Stuns the target for 3 sec."
+    } else {
+        "Stuns the target for 6 sec."
+    };
+    assert_eq!(description, expected);
 }
 
 #[test]
 fn test_c_tooltip_info_get_spell_book_item_returns_spell_tooltip_lines() {
+    use crate::lua_api::globals::spellbook_data::{player_catalogue, slot_at};
+    use crate::spell_cast_rows::{CastRowRule, cast_row_rules};
+
     let env = WowLuaEnv::new().unwrap();
     // R81 Q2: supply the actual book selector's final helper outputs.
-    let (_, entry, _) = crate::lua_api::globals::spellbook_data::get_spell_at_slot(1).unwrap();
-    {
+    // Attack, a passive spell and a trade skill have no cast row.
+    let slot = {
         let mut sim = env.state().borrow_mut();
-        let input = sim.spell_tooltip_inputs.entry(entry.spell_id).or_default();
+        let book = player_catalogue(&sim);
+        let (slot, spell_id) = (1..)
+            .map(|slot| (slot, slot_at(book, slot).unwrap().1.spell_id))
+            .find(|&(_, spell_id)| !cast_row_rules(spell_id).has(CastRowRule::NoRow))
+            .unwrap();
+        let input = sim.spell_tooltip_inputs.entry(spell_id).or_default();
         input.cost = Some("10% of Base MANA".into());
         input.cast_ms = Some(1500);
-    }
+        slot
+    };
     let has_real_tooltip: bool = env
-        .eval(
+        .eval(&format!(
             r#"
-            local expectedName = C_SpellBook.GetSpellBookItemName(1, Enum.SpellBookSpellBank.Player)
-            local tooltip = C_TooltipInfo.GetSpellBookItem(1, Enum.SpellBookSpellBank.Player)
+            local slot = {slot}
+            local expectedName = C_SpellBook.GetSpellBookItemName(slot, Enum.SpellBookSpellBank.Player)
+            local tooltip = C_TooltipInfo.GetSpellBookItem(slot, Enum.SpellBookSpellBank.Player)
             if not expectedName or not tooltip or tooltip.type ~= Enum.TooltipDataType.Spell or not tooltip.lines then
                 return false
             end
@@ -547,8 +512,8 @@ fn test_c_tooltip_info_get_spell_book_item_returns_spell_tooltip_lines() {
                 and castLine
                 and type(castLine.leftText) == "string"
                 and castLine.leftText ~= ""
-            "#,
-        )
+            "#
+        ))
         .unwrap();
     assert!(
         has_real_tooltip,

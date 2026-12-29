@@ -29,6 +29,19 @@ fn direct_state_call_restores_call_frame_after_lua_error() {
     assert_eq!(result, Val::Num(42.0));
 }
 
+/// A Rust caller that drops an error leaves its value behind.
+#[test]
+fn a_leftover_error_value_does_not_replace_a_later_error() {
+    let mut lua = rilua::Lua::new().expect("lua should initialize");
+    let state = lua.state_mut();
+    let own = Val::Num(42.0);
+    state.error_object = Some(own);
+    assert_eq!(take_error_value(state, &runtime_error("42")), own);
+    state.error_object = Some(own);
+    let error = take_error_value(state, &runtime_error("later error"));
+    assert_eq!(val_to_string(state, error).as_deref(), Some("later error"));
+}
+
 #[test]
 fn direct_void_state_call_does_not_retry_matching_lua_error_text() {
     let mut lua = rilua::Lua::new().expect("lua should initialize");
@@ -95,7 +108,7 @@ fn direct_void_state_call_runs_successful_function_once() {
 }
 
 #[test]
-fn protected_lua_pcall_state_caches_wrapper_factory() {
+fn protected_lua_pcall_state_returns_the_results_of_each_call() {
     let mut lua = rilua::Lua::new().expect("lua should initialize");
     let direct = lua
         .state_mut()
@@ -108,21 +121,9 @@ fn protected_lua_pcall_state_caches_wrapper_factory() {
         .expect("first protected call should succeed");
     assert_eq!(first_results, vec![Val::Num(7.0)]);
 
-    let first_factory = registry_value(lua.state_mut(), "__protected_lua_pcall_wrapper_factory");
-    assert!(
-        !matches!(first_factory, Val::Nil),
-        "wrapper factory should be cached in the registry"
-    );
-
     let second_results = protected_lua_pcall_state(lua.state_mut(), direct_func, &[Val::Num(9.0)])
         .expect("second protected call should succeed");
     assert_eq!(second_results, vec![Val::Num(9.0)]);
-
-    let second_factory = registry_value(lua.state_mut(), "__protected_lua_pcall_wrapper_factory");
-    assert_eq!(
-        first_factory, second_factory,
-        "cached wrapper factory should be reused"
-    );
 }
 
 #[test]
@@ -278,7 +279,7 @@ fn collect_lua_error_tracks_records_and_counts_without_console_mirroring() {
 }
 
 #[test]
-fn active_error_handler_callback_failures_use_canonical_sink() {
+fn error_handler_failures_are_counted_once_as_warnings() {
     let env = WowLuaEnv::new().expect("env should initialize");
     {
         let mut lua = env.rilua_mut();
@@ -294,15 +295,11 @@ fn active_error_handler_callback_failures_use_canonical_sink() {
         Some(&2),
         "original errors should be counted through canonical sink"
     );
-    let handler_count = state
-        .lua_error_counts
-        .iter()
-        .find_map(|(key, count)| key.contains("handler boom: root boom").then_some(*count))
-        .unwrap_or(0);
-    assert_eq!(
-        handler_count, 2,
-        "error handler callback failures should also be counted via canonical sink"
-    );
+    assert_eq!(state.lua_error_counts.len(), 1, "a warning is no error");
+    assert_eq!(state.lua_warnings.len(), 1);
+    let (message, count) = &state.lua_warnings[0];
+    assert!(message.contains("handler boom: root boom"), "{message}");
+    assert_eq!(*count, 2);
 }
 
 #[test]

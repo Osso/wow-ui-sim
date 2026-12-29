@@ -13,6 +13,7 @@ use crate::lua_api::globals::unit_misc::existing_guid_for_unit;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state::{AuctionRowInfo, BagItem, BidAuction, CursorItemOrigin, OwnedAuction};
 use crate::lua_api::state_types::MailAttachment;
+use crate::lua_api::state_types::auction_house::needed_auction_money;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, RustFn, Val};
 
@@ -217,9 +218,7 @@ fn settle_bid(sim: &mut SimState, list: &str, index: i64, amount: i64) -> BidOut
         return BidOutcome::Ignored;
     }
     let price = if buyout { row.buyout } else { amount };
-    // The player's own standing bid is already paid.
-    let standing = if row.high_bidder { row.bid } else { 0 };
-    if !pay(sim, price - standing) {
+    if !pay(sim, needed_auction_money(price, row.bid, row.high_bidder)) {
         return BidOutcome::Unaffordable;
     }
     if buyout {

@@ -343,7 +343,8 @@ local function __wow_resolve_forbidden_xml_method(object, methodName)
   return nil, nil
 end
 
-function __wow_bind_xml_method(object, methodName)
+-- With `install`, return nil for a method that does not exist now.
+function __wow_bind_xml_method(object, methodName, install)
   local bound = object and object[methodName]
   if type(bound) == "function" then
     return bound
@@ -355,6 +356,7 @@ function __wow_bind_xml_method(object, methodName)
       return forbiddenBound(forbidden, ...)
     end
   end
+  if install then return nil end
 
   return function(self, ...)
     local current = self and self[methodName]

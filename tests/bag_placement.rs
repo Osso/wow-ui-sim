@@ -129,17 +129,59 @@ fn a_merchant_purchase_without_room_changes_nothing() {
     assert_eq!(money(&env), MONEY);
 }
 
+/// Container -1 is the keyring on Forever and a bank on the other clients.
+const BANK_CONTAINER: i32 = if cfg!(feature = "client-wowforever") {
+    6
+} else {
+    -1
+};
+
+#[test]
+fn stock_in_a_closed_bank_does_not_pay_an_item_cost() {
+    let env = env_with_hearthstone();
+    open_water_merchant(&env);
+    env.exec(&format!(
+        "A_Admin.SetMerchantOfferCost(1, 1, {{{{{HEARTHSTONE}, 2}}}}, {{}})"
+    ))
+    .unwrap();
+    let stock = BagItem {
+        item_id: HEARTHSTONE,
+        stack_count: 5,
+        hyperlink: None,
+        durability: None,
+        applied_transmog: None,
+        owned_identity: None,
+    };
+    let bank_slot = (BANK_CONTAINER, 1);
+    env.state().borrow_mut().bag_items.insert(bank_slot, stock);
+    let before = bag_contents(&env);
+    env.exec("BuyMerchantItem(1, 1)").unwrap();
+    assert_eq!(bag_contents(&env), before);
+    assert_eq!(money(&env), MONEY);
+
+    // One more carried item pays; the bank keeps its stock.
+    env.exec(&format!(
+        "A_Admin.AddBagItem(0, 2, {HEARTHSTONE}, 1) BuyMerchantItem(1, 1)"
+    ))
+    .unwrap();
+    let mut expected = vec![(bank_slot, HEARTHSTONE, 5), ((0, 3), SPRING_WATER, 1)];
+    expected.sort_unstable();
+    assert_eq!(bag_contents(&env), expected);
+    assert_eq!(money(&env), MONEY - 1);
+}
+
 #[cfg(any(modern_retail_api, feature = "client-mists"))]
 mod commodities {
     use super::*;
 
     const MOONCLOTH: u32 = 14342;
+    const RUNECLOTH: u32 = 14047;
 
-    /// Buys Mooncloth at 1 copper for each unit; returns the reply and the bags of `BAG_UPDATE`.
-    fn buy(env: &WowLuaEnv, quantity: i32) -> (String, String) {
+    /// Buys the commodity at 1 copper for each unit; returns the reply and the bags of `BAG_UPDATE`.
+    fn buy(env: &WowLuaEnv, item_id: u32, quantity: i32) -> (String, String) {
         env.eval(&format!(
             r#"
-            A_Admin.AddAuctionCommoditySearchResult({MOONCLOTH}, {quantity}, 1, 301, "Seller")
+            A_Admin.AddAuctionCommoditySearchResult({item_id}, {quantity}, 1, 301, "Seller")
             local reply, bags = "", ""
             local frame = CreateFrame("Frame")
             frame:RegisterEvent("BAG_UPDATE")
@@ -148,8 +190,8 @@ mod commodities {
             frame:SetScript("OnEvent", function(_, event, bag)
                 if event == "BAG_UPDATE" then bags = bags .. bag else reply = reply .. event end
             end)
-            C_AuctionHouse.StartCommoditiesPurchase({MOONCLOTH}, {quantity})
-            C_AuctionHouse.ConfirmCommoditiesPurchase({MOONCLOTH}, {quantity})
+            C_AuctionHouse.StartCommoditiesPurchase({item_id}, {quantity})
+            C_AuctionHouse.ConfirmCommoditiesPurchase({item_id}, {quantity})
             return reply, bags
             "#
         ))
@@ -160,7 +202,7 @@ mod commodities {
     fn a_commodity_purchase_above_the_limit_makes_several_stacks() {
         let env = env_with_hearthstone();
         let limit = stack_limit(&env, MOONCLOTH);
-        let reply = buy(&env, limit + 4);
+        let reply = buy(&env, MOONCLOTH, limit + 4);
         assert_eq!(reply, ("COMMODITY_PURCHASE_SUCCEEDED".into(), "0".into()));
         let expected = vec![
             ((0, 1), HEARTHSTONE, 1),
@@ -171,6 +213,21 @@ mod commodities {
         assert_eq!(money(&env), MONEY - i64::from(limit + 4));
     }
 
+    #[test]
+    fn a_second_commodity_keeps_the_first_one() {
+        let env = env_with_hearthstone();
+        assert!(stack_limit(&env, RUNECLOTH) >= 3);
+        buy(&env, MOONCLOTH, 2);
+        buy(&env, RUNECLOTH, 3);
+        let expected = vec![
+            ((0, 1), HEARTHSTONE, 1),
+            ((0, 2), MOONCLOTH, 2),
+            ((0, 3), RUNECLOTH, 3),
+        ];
+        assert_eq!(bag_contents(&env), expected);
+        assert_eq!(money(&env), MONEY - 5);
+    }
+
     /// The refusal is a choice of the simulator. VERIFIED on Retail (clean room answer 287):
     /// the inventory error comes without `COMMODITY_PURCHASE_FAILED`, and the quote stays.
     #[test]
@@ -179,7 +236,7 @@ mod commodities {
         fill_bags(&env);
         let before = bag_contents(&env);
         env.exec(ERROR_LISTENER).unwrap();
-        let reply = buy(&env, 2);
+        let reply = buy(&env, MOONCLOTH, 2);
         assert_eq!(reply, (String::new(), String::new()));
         assert_eq!(errors(&env), "full ");
         assert!(env.state().borrow().commodity_purchase_quote.is_some());

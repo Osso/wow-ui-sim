@@ -179,6 +179,11 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     )) {
         crate::c_api::guild_charter::register(lua.state_mut())?;
     }
+    LuaApiMut::register_function(
+        lua,
+        "TurnInGuildCharter",
+        crate::c_api::guild_charter::turn_in,
+    )?;
     LuaApiMut::register_function(lua, "GuildInvite", guild_invite)?;
     LuaApiMut::register_function(lua, "GuildUninvite", guild_uninvite)?;
     LuaApiMut::register_function(lua, "GuildKick", guild_kick)?;

@@ -24,7 +24,7 @@ use self::register_handler_builders::{
 };
 use crate::lua_api::methods::create_string;
 use crate::lua_api::script_helpers::{
-    ScriptBinding, get_script, remove_script, set_script, set_script_binding,
+    ScriptBinding, get_script, remove_script, remove_script_binding, set_script, set_script_binding,
 };
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -541,18 +541,39 @@ pub(super) fn install_fast_handler(
     result
 }
 
+/// The handler to install, kept on the Lua stack, or `None` when the script has none.
+fn build_installed_handler(
+    state: &mut LuaState,
+    frame_id: u64,
+    handler_name: &'static str,
+    handler_ref: FastHandlerRef<'_>,
+) -> LuaResult<Option<Val>> {
+    let (kind, name) = match handler_ref {
+        FastHandlerRef::NoOp => return Ok(None),
+        FastHandlerRef::Named { kind, name } => (kind, name),
+        inline => {
+            let handler = build_fast_handler(state, inline)?.ok_or_else(|| {
+                rilua::runtime_error(format!("no handler for the body of {handler_name}"))
+            })?;
+            return Ok(Some(handler));
+        }
+    };
+    let handler = super::resolve_named_handler(state, frame_id, handler_name, (kind, name))?;
+    if let Some(handler) = handler {
+        state.push(handler);
+    }
+    Ok(handler)
+}
+
 fn install_set_handler(
     state: &mut LuaState,
     frame_id: u64,
     handler_name: &'static str,
     handler_ref: FastHandlerRef<'_>,
 ) -> LuaResult<()> {
-    if matches!(handler_ref, FastHandlerRef::NoOp) {
-        remove_script(state, frame_id, handler_name);
-        return Ok(());
-    }
-    if let Some(handler) = build_fast_handler(state, handler_ref)? {
-        set_script(state, frame_id, handler_name, handler);
+    match build_installed_handler(state, frame_id, handler_name, handler_ref)? {
+        Some(handler) => set_script(state, frame_id, handler_name, handler),
+        None => remove_script(state, frame_id, handler_name),
     }
     Ok(())
 }
@@ -569,21 +590,14 @@ fn install_intrinsic_handler(
     } else {
         ScriptBinding::Postcall
     };
-    if matches!(handler_ref, FastHandlerRef::NoOp) {
-        crate::lua_api::script_helpers::remove_script_binding(
-            state,
-            frame_id,
-            handler_name,
-            binding,
-        );
-        return Ok(());
-    }
-    if let Some(handler) = build_fast_handler(state, handler_ref)? {
-        set_script_binding(state, frame_id, handler_name, binding, handler);
+    match build_installed_handler(state, frame_id, handler_name, handler_ref)? {
+        Some(handler) => set_script_binding(state, frame_id, handler_name, binding, handler),
+        None => remove_script_binding(state, frame_id, handler_name, binding),
     }
     Ok(())
 }
 
+/// Without a new handler the old one goes too: the client then combines nothing (answer 446).
 fn install_chained_handler(
     state: &mut LuaState,
     frame_id: u64,
@@ -591,19 +605,16 @@ fn install_chained_handler(
     handler_ref: FastHandlerRef<'_>,
     new_first: bool,
 ) -> LuaResult<()> {
-    if matches!(handler_ref, FastHandlerRef::NoOp) {
+    let Some(new_handler) = build_installed_handler(state, frame_id, handler_name, handler_ref)?
+    else {
         remove_script(state, frame_id, handler_name);
         return Ok(());
-    }
-    let Some(new_handler) = build_fast_handler(state, handler_ref)? else {
-        return Ok(());
     };
-    let Some(old_handler) = get_script(state, frame_id, handler_name) else {
-        set_script(state, frame_id, handler_name, new_handler);
-        return Ok(());
+    let handler = match get_script(state, frame_id, handler_name) {
+        Some(old_handler) => build_chained_handler(state, old_handler, new_handler, new_first)?,
+        None => new_handler,
     };
-    let chained = build_chained_handler(state, old_handler, new_handler, new_first)?;
-    set_script(state, frame_id, handler_name, chained);
+    set_script(state, frame_id, handler_name, handler);
     Ok(())
 }
 

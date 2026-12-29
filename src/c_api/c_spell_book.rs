@@ -213,13 +213,15 @@ fn set_spell_learn_level(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// VERIFIED (answer 383, c): one empty text after a failed token.
 fn catalog_description(state: &mut LuaState) -> LuaResult<u32> {
     let Some(id) = catalog_spell_id(state)? else {
         return Ok(0);
     };
     let text = {
         let sim = borrow_state(state)?;
-        crate::spell_description_resolver::resolve_spell_description_or_empty(&sim, id)
+        crate::spell_description_resolver::resolve_complete_description(&sim, id)
+            .unwrap_or_default()
     };
     let value = create_string(state, &text);
     state.push(value);

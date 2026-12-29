@@ -9,7 +9,9 @@ use crate::lua_api::SimState;
 use crate::lua_api::tooltip::{
     TOOLTIP_TEXTURE_REGION_RIGHT, attachment_overflow, attachment_width_groups,
 };
-use crate::render::font::{LineRule, TextFace, WowFontSystem, line_height};
+use crate::render::font::{LineRule, TextFace, WowFontSystem, line_height, shadow_room};
+use crate::render::inline_markup::has_inline_icons;
+use crate::render::single_line::fitted_extent;
 use crate::widget::TextOutline;
 
 /// Cached nine-slice atlas info for the default tooltip border.
@@ -46,12 +48,38 @@ pub fn tooltip_line_rule(state: &SimState, id: u64) -> LineRule {
 
 /// The face of a tooltip line without a FontString of its own.
 pub fn tooltip_face(size: f32, rule: LineRule) -> TextFace<'static> {
+    shadowed_tooltip_face(size, rule, (0.0, 0.0))
+}
+
+/// [`tooltip_face`] with the room of a shadow at `shadow_offset`.
+pub fn shadowed_tooltip_face(
+    size: f32,
+    rule: LineRule,
+    shadow_offset: (f32, f32),
+) -> TextFace<'static> {
     TextFace {
         path: None,
         size,
         outline: TextOutline::None,
+        shadow_room: shadow_room(shadow_offset),
         rule,
     }
+}
+
+/// The shadow offset of the left or right FontString of a row; none without one.
+pub fn row_shadow_offset(
+    td: &crate::lua_api::tooltip::TooltipData,
+    widgets: &crate::widget::WidgetRegistry,
+    index: usize,
+    right: bool,
+) -> (f32, f32) {
+    let ids = if right {
+        &td.right_line_ids
+    } else {
+        &td.left_line_ids
+    };
+    let frame = ids.get(index).and_then(|id| widgets.get(*id));
+    frame.map_or((0.0, 0.0), |frame| frame.shadow_offset)
 }
 
 /// Measure a tooltip's required width and height from its lines.
@@ -128,10 +156,9 @@ fn fitted_line_width(
     font: &NativeLineFont,
     width: f32,
 ) -> f32 {
-    if crate::render::inline_markup::has_inline_icons(text) {
-        return crate::render::single_line::fitted_markup_width(fonts, text, &font.face(), width);
-    }
-    fonts.measure_fitted_text_width(&tooltip_visible_text(text), &font.face(), width)
+    let markup = has_inline_icons(text).then_some(text);
+    let visible = tooltip_visible_text(text);
+    fitted_extent(fonts, (&visible, markup), &font.face(), width).0
 }
 
 fn native_tooltip_width_rows(
@@ -322,6 +349,7 @@ struct NativeLineFont {
     path: Option<String>,
     size: f32,
     outline: TextOutline,
+    shadow_room: u32,
     scale: f32,
     spacing: f32,
     rule: LineRule,
@@ -333,6 +361,7 @@ impl NativeLineFont {
             path: self.path.as_deref(),
             size: self.size,
             outline: self.outline,
+            shadow_room: self.shadow_room,
             rule: self.rule,
         }
     }
@@ -356,6 +385,7 @@ fn native_line_font(
             path: frame.font.clone(),
             size: frame.font_size,
             outline: frame.font_outline,
+            shadow_room: shadow_room(frame.shadow_offset),
             scale: (frame.text_scale as f32).max(f32::MIN_POSITIVE),
             spacing: frame.spacing_before_text_scale(),
             rule: frame.measured_line_rule(ppu),
@@ -364,6 +394,7 @@ fn native_line_font(
             path: None,
             size: tooltip_line_font_size(index),
             outline: TextOutline::None,
+            shadow_room: 0,
             scale: 1.0,
             spacing: 0.0,
             rule: LineRule::Pixel { px_per_unit: ppu },
@@ -403,7 +434,7 @@ pub fn legacy_line_height(
     [Some(left), right]
         .into_iter()
         .flatten()
-        .filter(|text| crate::render::inline_markup::has_inline_icons(text))
+        .filter(|text| has_inline_icons(text))
         .map(|text| font_system.measure_markup_height(text, face, None, 0.0))
         .fold(line_height, f32::max)
 }

@@ -493,6 +493,9 @@ mod forever_visible_ui_12;
 #[path = "../forever_visible_ui_16_shared.rs"]
 mod forever_visible_ui_16_shared;
 
+#[path = "../frame_event_callbacks.rs"]
+mod frame_event_callbacks;
+
 #[path = "../garrison_landing_page_visibility.rs"]
 mod garrison_landing_page_visibility;
 
@@ -1024,6 +1027,9 @@ mod tooltip_round7;
 
 #[path = "../tooltip_shrink_to_fit_wrapped.rs"]
 mod tooltip_shrink_to_fit_wrapped;
+
+#[path = "../trait_entry_tooltip.rs"]
+mod trait_entry_tooltip;
 
 #[path = "../transmog_outfit_forever_publication.rs"]
 mod transmog_outfit_forever_publication;

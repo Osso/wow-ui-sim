@@ -7,7 +7,7 @@ use super::{
     MeasurementInputChange, frame_text_scale_value, refresh_after_measurement_input_change,
 };
 use crate::lua_api::frame::methods::methods_helpers::{
-    can_change_protected_state_for, emit_addon_action_blocked,
+    can_change_protected_state_for, emit_addon_action_blocked, numeric_f32,
 };
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_string_static, frame_id_from_stack,
@@ -231,10 +231,10 @@ pub(crate) fn get_text_color(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(crate) fn set_shadow_color(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let r = val_to_f32(stack_val(state, 2), 0.0);
-    let g = val_to_f32(stack_val(state, 3), 0.0);
-    let b = val_to_f32(stack_val(state, 4), 0.0);
-    let a = val_to_f32(stack_val(state, 5), 1.0);
+    let r = numeric_f32(state, stack_val(state, 2)).unwrap_or(0.0);
+    let g = numeric_f32(state, stack_val(state, 3)).unwrap_or(0.0);
+    let b = numeric_f32(state, stack_val(state, 4)).unwrap_or(0.0);
+    let a = numeric_f32(state, stack_val(state, 5)).unwrap_or(1.0);
     let new_color = crate::widget::Color::new(r, g, b, a);
     let mut sim = borrow_state_mut(state)?;
     if let Some(frame) = sim.widgets.get_mut_visual(id) {
@@ -258,7 +258,7 @@ pub(crate) fn get_shadow_color(state: &mut LuaState) -> LuaResult<u32> {
                 f.shadow_color.a,
             )
         })
-        .unwrap_or((0.0_f32, 0.0_f32, 0.0_f32, 0.0_f32));
+        .unwrap_or((0.0_f32, 0.0_f32, 0.0_f32, 1.0_f32));
     drop(sim);
     state.push(Val::Num(r as f64));
     state.push(Val::Num(g as f64));
@@ -267,14 +267,21 @@ pub(crate) fn get_shadow_color(state: &mut LuaState) -> LuaResult<u32> {
     Ok(4)
 }
 
+/// A changed offset measures the text again, the same one does nothing (answer 444).
 pub(crate) fn set_shadow_offset(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let x = val_to_f32(stack_val(state, 2), 0.0);
-    let y = val_to_f32(stack_val(state, 3), 0.0);
+    let x = numeric_f32(state, stack_val(state, 2)).unwrap_or(0.0);
+    let y = numeric_f32(state, stack_val(state, 3)).unwrap_or(0.0);
     let mut sim = borrow_state_mut(state)?;
-    if let Some(frame) = sim.widgets.get_mut_visual(id) {
-        frame.shadow_offset = (x, y);
-        frame.own_font_property(FontProperties::SHADOW);
+    let Some(frame) = sim.widgets.get_mut_visual(id) else {
+        return Ok(0);
+    };
+    let changed = frame.shadow_offset != (x, y);
+    frame.shadow_offset = (x, y);
+    frame.own_font_property(FontProperties::SHADOW);
+    drop(sim);
+    if changed {
+        refresh_after_measurement_input_change(state, id, MeasurementInputChange::FontResource);
     }
     Ok(0)
 }

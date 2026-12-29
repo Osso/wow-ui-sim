@@ -25,6 +25,23 @@ pub(super) fn scan_unit_arguments(state: &LuaState) -> Vec<String> {
     units
 }
 
+/// Whether the lowercase text is a unit token, also one without a unit. INFERRED: the tokens of the
+/// unit filter, the soft targets, `cursor` (a macro names it) and `target` after a token.
+pub(crate) fn is_unit_token(text: &str) -> bool {
+    is_valid_unit_filter(text)
+        || matches!(
+            text,
+            "cursor"
+                | "questnpc"
+                | "softenemy"
+                | "softfriend"
+                | "softinteract"
+                | "anyenemy"
+                | "anyfriend"
+        )
+        || text.strip_suffix("target").is_some_and(is_unit_token)
+}
+
 pub(super) fn is_valid_unit_filter(unit: &str) -> bool {
     #[cfg(feature = "client-mists")]
     if matches!(unit, "boss6" | "boss7" | "boss8") {

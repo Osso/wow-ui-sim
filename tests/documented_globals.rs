@@ -1,0 +1,99 @@
+//! `Enum` and `Constants` of Retail, PTR and Forever against the client documentation.
+#![cfg(any(
+    all(feature = "client-retail", feature = "retail-12-1-5"),
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+
+use wow_ui_sim::lua_api::WowLuaEnv;
+
+/// Run `body` for the `Enum` and `Constants` of the ordinary and the secure environment.
+fn check_both_environments(body: &str) {
+    WowLuaEnv::new()
+        .unwrap()
+        .exec(&format!(
+            r#"
+            for _, env in ipairs({{ _G, __secureenv }}) do
+                local Enum, Constants = env.Enum, env.Constants
+                {body}
+            end
+            "#
+        ))
+        .unwrap();
+}
+
+#[test]
+fn documented_enums_have_exactly_the_documented_members() {
+    // ExpansionLandingPageConstantsDocumentation.lua, HousingUIDocumentation.lua.
+    check_both_environments(
+        r#"
+        local function assertExactly(name, expected)
+            local count = 0
+            for member, value in pairs(Enum[name]) do
+                assert(expected[member] == value, name .. "." .. member)
+                count = count + 1
+            end
+            assert(count == Enum[name .. "Meta"].NumValues, name .. " count")
+        end
+        assertExactly("ExpansionLandingPageType", { None = 0, Midnight = 1 })
+        assertExactly("HousingItemToastType",
+            { Room = 0, Fixture = 1, Customization = 2, Decor = 3, HouseType = 4 })
+        "#,
+    );
+}
+
+#[test]
+fn enum_metadata_keeps_the_unsigned_maximum() {
+    check_both_environments(
+        r#"
+        assert(Enum.ChatToxityFilterOptOutMeta.MaxValue == 4294967295)
+        assert(Enum.CombatLogObjectMeta.MaxValue == 2147483648)
+        "#,
+    );
+}
+
+#[test]
+fn documentation_adds_absent_enums_and_constants() {
+    check_both_environments(
+        r#"
+        assert(Enum.AutoCompleteEntryFlagMeta.MaxValue == 256)
+        assert(Constants.CAAConstants.CAASamePercentThrottleTime == 10)
+        assert(Constants.CAAConstants.CAAPulsePlayerHealthPercentDefault == 0)
+        assert(Constants.CAAConstants.CAAEnabledDefault == false)
+        "#,
+    );
+}
+
+#[test]
+fn documentation_does_not_replace_a_captured_constant() {
+    // The documentation shows these two unsigned.
+    check_both_environments(
+        r#"
+        assert(Constants.CombatLogObjectMasks.COMBATLOG_OBJECT_SPECIAL_MASK == -65536)
+        assert(Constants.CombatLogObjectTargetMasks.COMBATLOG_OBJECT_RAID_MASK == -1)
+        "#,
+    );
+}
+
+#[test]
+fn enums_without_documentation_stay() {
+    check_both_environments("assert(type(Enum.AccountStateLoadedFlags) == 'table')");
+}
+
+#[test]
+fn the_cleanup_restore_keeps_the_members_of_client_lua() {
+    // CooldownViewerSettingsConstants.lua adds the two Hidden members to a documented enum.
+    let env = WowLuaEnv::new().unwrap();
+    env.exec("Enum.CooldownViewerCategory.HiddenActive = -1; Enum.CooldownViewerCategory.HiddenPassive = -2")
+        .unwrap();
+    env.restore_post_cleanup_globals();
+    env.exec(
+        r#"
+        assert(Enum.CooldownViewerCategory.HiddenActive == -1)
+        assert(Enum.CooldownViewerCategory.HiddenPassive == -2)
+        assert(Enum.CooldownViewerCategory.Essential == 0)
+        assert(Enum.ExpansionLandingPageType.WarWithin == nil, "undocumented member")
+        "#,
+    )
+    .unwrap();
+}

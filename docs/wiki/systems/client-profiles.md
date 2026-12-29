@@ -73,7 +73,7 @@ VERIFIED (source only): TOC rules in `src/toc/mod.rs` enable regional file expan
 
 ## Enum tables
 
-Mists, Era and Anniversary take `Enum` from generated client data; the other profiles use the shared tables in `src/lua_api/globals/enum_data/`. See [Classic enums](../../specs/classic-enums.md).
+Mists, Era and Anniversary take `Enum` from generated client data; the other profiles use the shared tables in `src/lua_api/globals/enum_data/`. On Retail 12.1.5, PTR and Forever the client documentation then replaces each documented enum. See [Classic enums](../../specs/classic-enums.md) and [Documented enums and constants](../../specs/documented-globals.md).
 
 ## Runtime Cache
 

@@ -109,7 +109,7 @@ access. See the [source setup workflow](updating-blizzard-ui-to-a-new-patch.md).
 
 The [SavedVariables contract](specs/saved-variables.md) describes scope loading,
 serialization and load-error handling. GUI close and Quit use the fallible
-[session finalizer](specs/session-finalization.md); reload saves through `save_all`
+[session finalizer](specs/session-finalization.md); reload saves by the same rule
 and reconstructs the UI without completing the session.
 
 `--session-wtf-path` selects output storage for both finalization and ReloadUI.

@@ -2,16 +2,19 @@
 //! See `docs/specs/tooltip-item-use-line.md`.
 
 use super::builders::{
-    client_color_or_fallback, global_string_or_fallback, push_tooltip_line, tooltip_detail_color,
+    client_color_or_fallback, global_string_or_fallback, push_plain_line, push_tooltip_line,
+    tooltip_detail_color,
 };
 use super::cooldown_text::cooldown_text;
 use super::global_text;
+use super::spell::{SpellTooltipSource, push_added_tooltips, tooltip_line_count};
 use crate::c_api::item_spell::shown_effects::{
     LEARN_TRIGGER, ShownEffect, USE_TRIGGER, shown_effects,
 };
 use crate::client_profile::ACTIVE;
 use crate::items::ItemInfo;
 use crate::lua_api::methods::{borrow_state, table_set};
+use crate::lua_api::script_helpers::report_handler_error;
 use rilua::Val;
 use rilua::vm::state::LuaState;
 
@@ -23,7 +26,7 @@ const GLYPH_CLASS: u8 = 16;
 /// Class and subclass of mount equipment.
 const MOUNT_EQUIPMENT: (Option<u8>, Option<u8>) = (Some(15), Some(6));
 
-/// For each effect, its line and then the line of its charges.
+/// For each effect, its line and then the line of its charges. Returns the spells whose tooltips the item adds.
 pub(super) fn push_item_effect_lines(
     state: &mut LuaState,
     lines: Val,
@@ -31,7 +34,7 @@ pub(super) fn push_item_effect_lines(
     item: &ItemInfo,
     charges_left: Option<u32>,
     next_index: &mut i64,
-) {
+) -> Vec<u32> {
     let effects = borrow_state(state)
         .map(|sim| shown_effects(&sim, item_id, item, charges_left))
         .unwrap_or_default();
@@ -44,6 +47,31 @@ pub(super) fn push_item_effect_lines(
             push_white_line(state, lines, &text, next_index);
         }
     }
+    effects
+        .into_iter()
+        .flat_map(|effect| effect.added_spells)
+        .collect()
+}
+
+/// VERIFIED on Retail, PTR and Forever (clean room answer 378, b): one row with a space, then the tooltip of each spell.
+/// An error in them does not take the rows of the item away.
+pub(super) fn push_spell_tooltips_of_effects(
+    state: &mut LuaState,
+    lines: Val,
+    spells: &[u32],
+    next_index: &mut i64,
+) {
+    if spells.is_empty() {
+        return;
+    }
+    push_plain_line(state, lines, *next_index, " ");
+    let first = *next_index + 1;
+    let pushed = push_added_tooltips(state, lines, first, spells, SpellTooltipSource::Direct);
+    if let Err(error) = pushed {
+        let message = error.to_string();
+        report_handler_error(state, &message, &message);
+    }
+    *next_index = tooltip_line_count(state, lines) + 1;
 }
 
 /// VERIFIED on Retail and Mists (clean room answer 310, D): one white line for the item.

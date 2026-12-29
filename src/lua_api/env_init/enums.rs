@@ -7,6 +7,7 @@ use crate::lua_api::globals::enum_data::{
 use rilua::LuaApiMut;
 use rilua::Val;
 
+mod documented;
 mod generated;
 pub(super) use generated::seal as seal_generated_enums;
 
@@ -184,27 +185,6 @@ if Enum.ExpansionLandingPageTypeMeta then
     Enum.ExpansionLandingPageTypeMeta.NumValues = nil
 end
 "#;
-#[cfg(feature = "retail-12-1-5")]
-const RETAIL_12_1_5_ENUM_OVERRIDES_LUA: &str = r#"
-Enum.BagFlag.IgnoreSoulbound = nil
-Enum.BagFlagMeta.NumValues = 27
-Enum.CurioRarityMeta = {
-    MaxValue = 5,
-    MinValue = 1,
-    NumValues = 5,
-}
--- PingConstantsDocumentation.lua:37-48
-Enum.PingSetTargetState = {
-    Ok = 0,
-    Failed = 1,
-    FailedSilent = 2,
-}
-Enum.PingSetTargetStateMeta = {
-    MaxValue = 2,
-    MinValue = 0,
-    NumValues = 3,
-}
-"#;
 
 const MISSING_CONSTANTS_LUA: &str = include_str!("../globals/enum_data/missing_constants.lua");
 const CONSTANTS_VALUES_LUA: &str = include_str!("../globals/enum_data/constants_values.lua");
@@ -244,7 +224,7 @@ LE_WORLD_ELAPSED_TIMER_TYPE_NONE = nil
 LE_WORLD_ELAPSED_TIMER_TYPE_PROVING_GROUND = nil
 "#;
 
-pub(crate) fn init_enum_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
+pub(super) fn init_enum_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     register_client_enums(lua)?;
     register_profile_enum_values(lua)?;
     register_native_constants(lua)?;
@@ -253,8 +233,22 @@ pub(crate) fn init_enum_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     register_classic_constant_overrides(lua)?;
     register_compat_constant_values(lua)?;
     publish_retail_account_store_constants(lua)?;
+    documented::publish_missing_constants(lua)?;
 
     Ok(())
+}
+
+/// Runs after the `C_*` modules, which write enum members when they register.
+/// Only the documented ones may stay.
+pub(super) fn publish_documented_enums(lua: &mut rilua::Lua) -> crate::Result<()> {
+    documented::publish_enums(lua, &[])
+}
+
+/// The cleanup restore: the add-ons have added their members by now, and those stay.
+pub(crate) fn restore_enum_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
+    let client_members = documented::client_members(lua);
+    init_enum_globals(lua)?;
+    documented::publish_enums(lua, &client_members)
 }
 
 /// Mists, Era and Anniversary take `Enum` from generated data; the other clients
@@ -328,8 +322,6 @@ fn register_ptr_vc_init_state(lua: &mut rilua::Lua) -> crate::Result<()> {
 
 fn register_enum_compatibility(lua: &mut rilua::Lua) -> crate::Result<()> {
     exec_source_in_both_environments(lua, MISSING_ENUMS_LUA)?;
-    #[cfg(feature = "retail-12-1-5")]
-    exec_source_in_both_environments(lua, RETAIL_12_1_5_ENUM_OVERRIDES_LUA)?;
     if ACTIVE_RETAIL_API_EPOCH == RetailApiEpoch::Retail12_0_0 {
         exec_source_in_both_environments(lua, RETAIL_12_0_0_ENUM_OVERRIDES_LUA)?;
     }

@@ -418,6 +418,23 @@ fn the_attack_action_shows_the_attack_text_and_no_spell() {
     );
 }
 
+/// VERIFIED (answer 399): only a slot has the `ATTACK` line.
+#[cfg(feature = "client-mists")]
+#[test]
+fn the_attack_spell_by_id_shows_its_name_and_its_text() {
+    let env = paladin();
+    run(
+        &env,
+        r##"
+        GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
+        GameTooltip:SetSpellByID(6603)
+        assert(GameTooltip:NumLines() == 2, GameTooltip:NumLines())
+        assert(GameTooltipTextLeft1:GetText() == GetSpellInfo(6603))
+        assert(GameTooltipTextLeft2:GetText() == C_Spell.GetSpellDescription(6603))
+        "##,
+    );
+}
+
 #[test]
 fn a_macro_shows_the_attack_text_also_without_a_directive() {
     let env = paladin();

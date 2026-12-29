@@ -597,23 +597,35 @@ const CAST_EVENT_LOG: &str = r##"
     end
 "##;
 
-/// Clean room answer 119: a spell in progress gives FAILED_QUIET. The refusal instead of a queue
-/// is the best guess of docs/specs/spell-cast-times.md.
+/// Clean room answers 119 and 335, 1a: the same spell ends without an event. INFERRED: the server
+/// refuses another one with FAILED_QUIET. Wrath refuses both (UNKNOWN there).
 #[test]
 fn a_cast_during_a_cast_is_refused_and_the_first_cast_continues() {
     let env = env();
     env.exec(CAST_EVENT_LOG).unwrap();
+    let (after_same, after_other) = if IS_WRATH {
+        (
+            "SENT,START,FAILED_QUIET",
+            "SENT,START,FAILED_QUIET,FAILED_QUIET",
+        )
+    } else {
+        ("SENT,START", "SENT,START,FAILED_QUIET")
+    };
     env.exec(&format!(
         r#"
         ClearTarget()
         CastSpellByID(19750)
         CastSpellByID(19750)
+        assert(eventNames() == "{after_same}", eventNames())
+        A_Admin.SetGCD(0)
         CastSpellByID(642)
-        assert(eventNames() == "SENT,START,FAILED_QUIET,FAILED_QUIET", eventNames())
-        local running = castEvents[2][{CAST_IDENTITY}]
-        local second, third = castEvents[3][{CAST_IDENTITY}], castEvents[4][{CAST_IDENTITY}]
-        assert(running and second and third)
-        assert(second ~= running and third ~= running and second ~= third)
+        assert(eventNames() == "{after_other}", eventNames())
+        local seen = {{}}
+        for index = 2, #castEvents do
+            local identity = castEvents[index][{CAST_IDENTITY}]
+            assert(identity and not seen[identity], "each attempt has its own ID")
+            seen[identity] = true
+        end
         "#
     ))
     .unwrap();

@@ -1,11 +1,12 @@
 //! Host-owned elapsed-time watchdogs for tainted addon execution.
 
+use std::borrow::Cow;
 use std::time::{Duration, Instant};
 
 use super::SimState;
 use super::methods::borrow_state;
+use rilua::LuaResult;
 use rilua::vm::state::{DEFAULT_WATCHDOG_DISPATCH_INTERVAL, LuaState};
-use rilua::{LuaResult, Val};
 
 // INFERRED (R88bn): timer units are milliseconds and the phase mapping is simulator policy.
 const LONG_WATCHDOG_TIMEOUT_MS: u64 = 19_000;
@@ -43,16 +44,6 @@ pub(crate) fn with_load_watchdog<T>(
     state.with_execution_watchdog(timeout, DEFAULT_WATCHDOG_DISPATCH_INTERVAL, |state| {
         Ok(operation(state))
     })
-}
-
-pub(crate) fn with_addon_watchdog<T>(
-    state: &mut LuaState,
-    owner: &str,
-    timeout: Duration,
-    restricted: bool,
-    operation: impl FnOnce(&mut LuaState) -> LuaResult<T>,
-) -> LuaResult<T> {
-    with_addon_execution_limits(state, owner, timeout, restricted, operation)
 }
 
 /// Run the lines of a macro under a time limit. The VM polls a watchdog only in an owner scope,
@@ -118,34 +109,92 @@ fn parse_bucket_limit(cvars: &crate::cvars::CVarStorage, name: &str) -> LuaResul
         .ok_or_else(|| rilua::runtime_error(format!("{name}: invalid script bucket limit")))
 }
 
-pub(crate) fn call_frame_handler(
-    state: &mut LuaState,
-    frame_id: u64,
-    handler: Val,
-    args: &[Val],
-    event: Option<&str>,
-) -> Result<Vec<Val>, String> {
-    let owner = frame_addon_owner(state, frame_id).map_err(|error| error.to_string())?;
-    let Some(owner) = owner else {
-        return call_handler(state, handler, args).map_err(|error| error.to_string());
-    };
-    let timeout = watchdog_timeout(state).map_err(|error| error.to_string())?;
-    let started = Instant::now();
-    let result = with_addon_execution_limits(state, &owner, timeout, true, |state| {
-        call_handler(state, handler, args)
-    });
-    if result.is_err() && super::handler_timing::is_enabled() {
-        eprintln!(
-            "{}",
-            format_handler_watchdog_error(&owner, frame_id, event, timeout, started.elapsed(),)
-        );
-    }
-    result.map_err(|error| error.to_string())
+/// The time limits of an addon script: a frame script or an addon file.
+pub(crate) struct ScriptLimits<'a> {
+    owner: Cow<'a, str>,
+    timeout: Duration,
+    subject: LimitedScript<'a>,
 }
 
-fn call_handler(state: &mut LuaState, handler: Val, args: &[Val]) -> LuaResult<Vec<Val>> {
-    super::script_helpers::protected_lua_pcall_state(state, handler, args)
-        .map_err(rilua::runtime_error)
+/// The script that the log names.
+enum LimitedScript<'a> {
+    Frame { id: u64, event: Option<&'a str> },
+    File { chunk_name: &'a str },
+}
+
+impl<'a> ScriptLimits<'a> {
+    /// `None` for a frame without an addon owner. The frame identity of the host selects the
+    /// owner, not the taint, which Lua can edit.
+    pub(crate) fn of_frame(
+        state: &LuaState,
+        id: u64,
+        event: Option<&'a str>,
+    ) -> LuaResult<Option<Self>> {
+        let Some(owner) = frame_addon_owner(state, id)? else {
+            return Ok(None);
+        };
+        Ok(Some(Self {
+            owner: Cow::Owned(owner),
+            timeout: watchdog_timeout(state)?,
+            subject: LimitedScript::Frame { id, event },
+        }))
+    }
+
+    pub(crate) fn of_file(
+        state: &LuaState,
+        addon_name: &'a str,
+        chunk_name: &'a str,
+    ) -> LuaResult<Self> {
+        Ok(Self {
+            owner: Cow::Borrowed(addon_name),
+            timeout: watchdog_timeout(state)?,
+            subject: LimitedScript::File { chunk_name },
+        })
+    }
+
+    /// Run the script. After an error the failed frames are still on the stack.
+    pub(crate) fn run(
+        &self,
+        state: &mut LuaState,
+        script: impl FnOnce(&mut LuaState) -> LuaResult<()>,
+    ) -> LuaResult<()> {
+        let started = Instant::now();
+        let result = with_addon_execution_limits(state, &self.owner, self.timeout, true, script);
+        if super::handler_timing::is_enabled() {
+            self.log_result(started.elapsed(), result.is_ok());
+        }
+        result
+    }
+
+    fn log_result(&self, elapsed: Duration, succeeded: bool) {
+        let (owner, timeout) = (&*self.owner, self.timeout);
+        let line = match self.subject {
+            LimitedScript::Frame { .. } if succeeded => return,
+            LimitedScript::Frame { id, event } => {
+                format_handler_watchdog_error(owner, id, event, timeout, elapsed)
+            }
+            LimitedScript::File { chunk_name } if succeeded => {
+                format_file_watchdog_success(owner, chunk_name, timeout, elapsed)
+            }
+            LimitedScript::File { chunk_name } => {
+                format_file_watchdog_error(owner, chunk_name, timeout, elapsed)
+            }
+        };
+        eprintln!("{line}");
+    }
+
+    /// Run the error report of the script under a new time limit, outside the script bucket.
+    pub(crate) fn run_report(&self, state: &mut LuaState, report: impl FnOnce(&mut LuaState)) {
+        let report = |state: &mut LuaState| {
+            report(state);
+            Ok(())
+        };
+        if let Err(error) =
+            with_addon_execution_limits(state, &self.owner, self.timeout, false, report)
+        {
+            eprintln!("[handler-report-error] owner={:?} {error}", self.owner);
+        }
+    }
 }
 
 fn format_handler_watchdog_error(
@@ -163,7 +212,7 @@ fn format_handler_watchdog_error(
     line
 }
 
-pub(crate) fn format_file_watchdog_error(
+fn format_file_watchdog_error(
     owner: &str,
     chunk_name: &str,
     timeout: Duration,
@@ -175,7 +224,7 @@ pub(crate) fn format_file_watchdog_error(
     )
 }
 
-pub(crate) fn format_file_watchdog_success(
+fn format_file_watchdog_success(
     owner: &str,
     chunk_name: &str,
     timeout: Duration,

@@ -63,3 +63,47 @@ const ARROW_DIRECTION: &str = r#"
     table.sort(children)
     assert(table.concat(children, ' ') == '105320 105324', table.concat(children, ' '))
 "#;
+
+#[test]
+fn class_talents_are_inside_the_window_at_zoom_1() {
+    crate::common::forever_game_env()
+        .exec(CHECK_CLASS_CANVASES)
+        .unwrap();
+}
+
+const CHECK_CLASS_CANVASES: &str = r#"
+    local function edges(region)
+        local left, bottom, width, height = region:GetRect()
+        local scale = region:GetEffectiveScale()
+        return left * scale, bottom * scale, (left + width) * scale, (bottom + height) * scale
+    end
+    local function open(class, tree)
+        A_Admin.SetPlayerClass(class)
+        PlayerSpellsUtil.OpenToClassTalentsTab()
+        local frame = PlayerSpellsFrame.TalentsFrame
+        assert(frame:GetTalentTreeID() == tree, 'the window shows another tree')
+        assert(frame:GetZoomLevel() == 1, 'zoom ' .. frame:GetZoomLevel())
+        local left, bottom, right, top = edges(frame.ButtonsParent)
+        local inside, outside = 0, {}
+        for button in frame:EnumerateAllTalentButtons() do
+            if button:IsVisible() and button:GetParent() == frame.ButtonsParent then
+                local l, b, r, t = edges(button)
+                if l >= left - 1 and r <= right + 1 and b >= bottom - 1 and t <= top + 1 then
+                    inside = inside + 1
+                else
+                    outside[#outside + 1] = button:GetNodeID()
+                end
+            end
+        end
+        assert(inside >= 40, 'talents inside: ' .. inside)
+        table.sort(outside)
+        return frame:GetConfigID(), table.concat(outside, ',')
+    end
+    local paladin, paladinOutside = open(2, 1100)
+    local mage, mageOutside = open(8, 1112)
+    assert(paladin ~= mage)
+    assert(paladinOutside == '' and mageOutside == '', paladinOutside .. '/' .. mageOutside)
+    local _, hunterOutside = open(3, 1091)
+    -- The client table has these two nodes far outside the grid.
+    assert(hunterOutside == '104982,105003', hunterOutside)
+"#;

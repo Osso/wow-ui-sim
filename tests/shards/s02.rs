@@ -61,6 +61,9 @@ mod auth_challenge_dialog;
 #[path = "../bag_slot_changes.rs"]
 mod bag_slot_changes;
 
+#[path = "../black_market_events.rs"]
+mod black_market_events;
+
 #[path = "../blizzard_auction_house_categories_list.rs"]
 mod blizzard_auction_house_categories_list;
 
@@ -408,6 +411,15 @@ mod encounter_timeline_view;
 #[path = "../era_engraving.rs"]
 mod era_engraving;
 
+#[path = "../error_handler_plain_message.rs"]
+mod error_handler_plain_message;
+
+#[path = "../error_report_before_unwind.rs"]
+mod error_report_before_unwind;
+
+#[path = "../event_callback_lists.rs"]
+mod event_callback_lists;
+
 #[path = "../focus_frame_scale.rs"]
 mod focus_frame_scale;
 
@@ -479,6 +491,9 @@ mod garrison_damage_classes;
 
 #[path = "../garrison_mission_tooltip.rs"]
 mod garrison_mission_tooltip;
+
+#[path = "../garrison_spell_targets.rs"]
+mod garrison_spell_targets;
 
 #[path = "../garrison_talent_reads.rs"]
 mod garrison_talent_reads;
@@ -629,6 +644,9 @@ mod mouse_probes;
 
 #[path = "../mouseover_leave_event.rs"]
 mod mouseover_leave_event;
+
+#[path = "../named_script_functions.rs"]
+mod named_script_functions;
 
 #[path = "../net_stats.rs"]
 mod net_stats;
@@ -956,6 +974,9 @@ mod table_util;
 #[path = "../target_spell_item_context.rs"]
 mod target_spell_item_context;
 
+#[path = "../targeting_cursor.rs"]
+mod targeting_cursor;
+
 #[path = "../taxi_legacy_routes.rs"]
 mod taxi_legacy_routes;
 
@@ -1160,6 +1181,9 @@ mod xml_self_relative_key;
 
 #[path = "../xml_templates.rs"]
 mod xml_templates;
+
+#[path = "../xpcall_handler.rs"]
+mod xpcall_handler;
 
 #[path = "../zone_story_consumer.rs"]
 mod zone_story_consumer;

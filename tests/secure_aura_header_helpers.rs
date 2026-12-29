@@ -23,13 +23,7 @@ fn load_game_ui(include_aura_header: bool, spec_index: i32) -> WowLuaEnv {
         state.addon_base_paths = vec![retail_cache()];
         state.player.class_index = 2;
         state.player.active_spec_index = spec_index;
-        let spec_id = match spec_index {
-            1 => 65,
-            2 => 66,
-            3 => 70,
-            _ => panic!("invalid Paladin fixture specialization"),
-        };
-        state.talents.switch_to_spec(spec_id);
+        state.refresh_class_kit();
     }
     wow_ui_sim::xml::register_intrinsic_templates();
     for (name, toc) in discover_blizzard_addons_for_screen(&retail_cache(), ScreenKind::Game) {
@@ -380,8 +374,11 @@ fn cached_class_talent_loadout_helpers_keep_real_talent_fields_clean() {
 #[test]
 fn cached_helper_delegate_restores_caller_after_addon_callback_error() {
     let env = load_helper_ui();
+    // Clean-room 411: the error of a callback goes to the error handler, not to the sender.
     env.exec(
         r#"
+        local reports = {}
+        seterrorhandler(function(message) reports[#reports + 1] = message end)
         local function failingObserver()
             assert(debug.getstacktaint() == 'UntrustedObserver', 'do not sanitize addon closures')
             error('intentional observer failure')
@@ -390,8 +387,9 @@ fn cached_helper_delegate_restores_caller_after_addon_callback_error() {
         RegisterEventCallback('CLASS_TALENTS_SWITCH_TO_SPECIALIZATION_BY_INDEX', failingObserver)
         local function addon()
             assert(debug.getstacktaint() == 'HeaderHelperAudit')
-            local ok, message = pcall(ClassTalentHelper.SwitchToSpecializationByIndex, -1)
-            assert(not ok and tostring(message):find('intentional observer failure', 1, true))
+            ClassTalentHelper.SwitchToSpecializationByIndex(-1)
+            assert(#reports == 1 and reports[1]:find('intentional observer failure', 1, true),
+                tostring(reports[1]))
             assert(not issecure(), 'exception must not launder caller')
             assert(debug.getstacktaint() == 'HeaderHelperAudit', 'restore owner after delegate exception')
         end
@@ -407,7 +405,8 @@ fn cached_helper_delegate_restores_caller_after_addon_callback_error() {
     assert!(state.player.pending_spec_change.is_none());
     assert!(state.casting.is_none());
     drop(state);
-    assert_no_lua_errors(&env);
+    let errors = env.state().borrow().lua_errors.clone();
+    assert_eq!(errors.len(), 1, "{errors:?}");
 }
 
 fn complete_spec_cast(env: &WowLuaEnv) {

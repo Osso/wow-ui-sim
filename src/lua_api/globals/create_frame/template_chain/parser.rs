@@ -24,16 +24,10 @@ pub(super) fn parse_inline_fast_handler<'a>(
     body: &'a str,
 ) -> Option<FastHandlerRef<'a>> {
     let trimmed = strip_leading_comment_lines(body.trim());
-    if trimmed.is_empty() {
-        return if body.trim().is_empty() {
-            Some(FastHandlerRef::NoOp)
-        } else {
-            None
-        };
-    }
     let stmt = trimmed.strip_suffix(';').unwrap_or(trimmed).trim();
+    // An element without a body does not come here (`script_clears_handler`).
     if stmt.is_empty() {
-        return Some(FastHandlerRef::NoOp);
+        return None;
     }
     if let Some(handler) = parse_parameter_assignment(handler_name, stmt) {
         return Some(handler);

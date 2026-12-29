@@ -123,7 +123,6 @@ macro_rules! build_empty_sim_state {
             kiosk_session: Default::default(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             scripted_animation_effects: None,
-            #[cfg(modern_retail_api)]
             ranged_slot: crate::c_api::ranged_slot::RangedSlotState::default(),
             store_glue: Default::default(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -705,7 +704,6 @@ macro_rules! build_empty_sim_state {
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             spellbook_override_observations: HashMap::new(),
             spell_tooltip_inputs: HashMap::new(),
-            trait_rank_descriptions: HashMap::new(),
             recipe_rank_tooltip_cache: Default::default(),
             aura_tooltip_inputs: HashMap::new(),
             spell_tooltip_cost_contexts: HashMap::new(),
@@ -1002,7 +1000,6 @@ macro_rules! build_empty_sim_state {
             addon_performance_messages_shown: HashSet::new(),
             talents: super::talent_state::TalentState::new(),
             lua_errors: $collections.lua_errors,
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             error_callstack_height: None,
             lua_error_records: $collections.lua_error_records,
             lua_error_counts: $collections.lua_error_counts,

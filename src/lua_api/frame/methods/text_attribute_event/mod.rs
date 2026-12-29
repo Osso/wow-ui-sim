@@ -8,7 +8,9 @@ mod access_restrictions;
 mod attributes;
 pub(crate) mod callbacks;
 mod events;
-pub(crate) use events::{accept_xml_script, client_has_script, every_frame_accepts_xml_script};
+pub(crate) use events::{
+    accept_xml_script, client_has_script, every_frame_accepts_xml_script, script_owner_label,
+};
 mod helpers;
 mod rolesets;
 pub(crate) mod script_input;
@@ -22,7 +24,7 @@ pub(crate) use text::{
     refresh_text_wrap_after_parent_change, set_frame_text_value, set_smooth_scaling,
     set_text_byte_limit,
 };
-mod unit_event;
+pub(crate) mod unit_event;
 
 #[cfg(feature = "on-update-modes")]
 use crate::c_api::on_update_modes::OnUpdateMode;

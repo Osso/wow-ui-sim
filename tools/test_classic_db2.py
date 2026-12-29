@@ -14,7 +14,7 @@ CSV_FILES = {
 3,Deals $1s0 or $1s9 or $1s3.
 2,Heals for $sp.
 """,
-    "SpellDuration": "ID,Duration\n",
+    "SpellDuration": "ID,Duration,MaxDuration\n",
     "SpellRadius": "ID,Radius\n",
     "SpellAuraOptions": "SpellID\n",
     "SpellMisc": "SpellID,DifficultyID\n",

@@ -1,0 +1,2 @@
+# The line breaks in these texts are data: CR LF and LF are both there.
+data/item_effect_texts/*.tsv -text

@@ -239,6 +239,7 @@ fn fontstring_spacing_changes_wrapped_height_with_text_scale() {
         path: Some("Fonts\\FRIZQT__.TTF"),
         size: 16.0,
         outline: TextOutline::None,
+        shadow_room: 0,
         rule: LineRule::Pixel { px_per_unit: 1.5 },
     };
     let width = fonts.borrow_mut().measure_text_width("H ", &face) * 1.5 + 1.0;

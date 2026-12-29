@@ -41,6 +41,8 @@ Commit `430ac3cb8` switched widget dispatch to `protected_lua_pcall_state`, whos
 
 Commits `f32ae4470` and `326bcf335` replace that override with a variadic Lua wrapper around the native rilua `xpcall` captured during initialization. The native implementation invokes the error handler before restoring the failed call frame. The wrapper retains WoW's extra-argument behavior and returns the original error if the supplied handler also fails. Handled `pcall`/`xpcall` failures remain excluded from `lua_error_counts`, matching commit `75e829f0`; commit `9bcfa511a` corrected stale tests that still expected collection.
 
+On `lane/error-height` both parts are replaced: scripts are called directly from Rust and report before the unwind, and `xpcall` is a Rust function that runs the handler on top of the failed frames ([callstack height](../../specs/callstack-height.md)). A handler that fails now gets its own error, and no longer leaves the original one.
+
 Focused proof:
 
 - `tests/system_api.rs::test_xpcall_error_handler_sees_failing_lua_call_path` verifies initialized-runtime `xpcall` includes `inner`.

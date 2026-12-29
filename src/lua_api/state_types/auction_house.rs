@@ -250,6 +250,17 @@ pub struct BidAuction {
     pub bidder: Option<String>,
 }
 
+/// The money that a bid or buyout needs and takes: the leading bidder pays only the
+/// difference to the present bid. VERIFIED (474) for the wallet test on Retail, PTR,
+/// Forever and Mists. INFERRED for the charge, and for Era, Anniversary and Wrath.
+pub(crate) fn needed_auction_money(price: i64, present_bid: i64, player_leads: bool) -> i64 {
+    if player_leads {
+        price - present_bid
+    } else {
+        price
+    }
+}
+
 /// Client-side state of the classic `Blizzard_AuctionUI`: the sort order of
 /// each list, the last browse query and whether the Auctions tab is shown.
 /// The auctions themselves stay in the shared auction lists of `SimState`.

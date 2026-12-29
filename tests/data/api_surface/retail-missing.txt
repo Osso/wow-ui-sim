@@ -621,8 +621,6 @@ C_WowTokenSecure.GetRemainingGameTime # not-yet
 C_WowTokenSecure.GetValidRedemptionTypes # not-yet
 C_WowTokenSecure.SetBalanceAmountString # not-yet
 C_XMLUtil.GetTemplates # not-yet
-CameraOrSelectOrMoveStart # intentionally-unsupported: 3D camera/model
-CameraOrSelectOrMoveStop # intentionally-unsupported: 3D camera/model
 CanCancelScene # not-yet
 CanGamePadControlCursor # not-yet
 CanInitiateWarGame # not-yet
@@ -821,7 +819,6 @@ IsUsingVehicleControls # not-yet
 IsVehicleAimAngleAdjustable # not-yet
 IsVehicleAimPowerAdjustable # not-yet
 IsWargame # not-yet
-ItemCanTargetGarrisonFollowerAbility # not-yet
 JoinArena # not-yet
 JoinRatedBattlefield # not-yet
 JoinRatedSoloShuffle # not-yet
@@ -835,7 +832,6 @@ MouselookStop # intentionally-unsupported: 3D camera/model
 MuteSoundFile # not-yet: temporary Lua workaround
 NeutralPlayerSelectFaction # not-yet
 NextView # intentionally-unsupported: 3D camera/model
-OfferPetition # not-yet
 OpenTrainer # not-yet
 OpeningCinematic # not-yet
 OutageDetected # not-yet
@@ -906,10 +902,6 @@ SortBGList # not-yet
 SortGuildRoster # not-yet
 SortGuildTradeSkill # not-yet
 Sound_GameSystem_RestartSoundSystem # not-yet: temporary Lua workaround
-SpellCanTargetGarrisonFollower # not-yet
-SpellCanTargetGarrisonFollowerAbility # not-yet
-SpellCanTargetGarrisonMission # not-yet
-SpellCanTargetUnit # not-yet
 SpellTargetItem # not-yet
 StartSoloShuffleWarGameByName # not-yet
 StartSpectatorSoloShuffleWarGame # not-yet
@@ -934,7 +926,6 @@ ToggleGravity # not-yet
 TogglePlayerBounds # not-yet
 TogglePortals # not-yet
 ToggleTris # not-yet
-TurnInGuildCharter # not-yet
 TurnOrActionStart # not-yet
 TurnOrActionStop # not-yet
 UnitBattlePetSpeciesID # not-yet
@@ -950,7 +941,6 @@ VehicleAimRequestAngle # not-yet
 VehicleAimSetNormPower # not-yet
 ViewGuildRecipes # not-yet
 WarGameRespond # not-yet
-debuglocals # not-yet: temporary Lua workaround
 debugstack # not-yet: temporary Lua workaround
 loadstring_untainted # not-yet
 pcallwithenv # not-yet

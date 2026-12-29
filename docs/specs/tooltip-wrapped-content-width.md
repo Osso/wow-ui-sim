@@ -35,7 +35,9 @@ Era and Anniversary: the rule of Mists. Wrath: see
       tooltip data; an empty or missing right text preserves the requested flag.
 - [x] Shrink-to-fit starts enabled, and `ClearLines` enables it again. A wrapped row is
       re-measured at its assigned width, and the widest fitted row can reduce the selected width
-      (VERIFIED on Retail, PTR and Forever). UNKNOWN: whether the space at a line break counts.
+      (VERIFIED on Retail, PTR and Forever). That width has the space at
+      the break (VERIFIED, answer 471; answer 337 had left it open). Mists, Era and Anniversary fit
+      no row and keep 230.4.
 - [ ] The fitted width of a wrapped row counts its inline icons, so the row does not break once
       more at the reduced width: the stock money line stays on one line.
 - [x] The shrink cannot cross the unwrapped-row or explicit-minimum floor and

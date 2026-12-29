@@ -1,163 +1,314 @@
 //! Resolve Blizzard spell-description tokens into simulator tooltip text.
 
-use crate::lua_api::globals::spellbook_data;
-use crate::lua_api::state::SimState;
-use crate::spell_amounts::ItemKind;
+use std::cell::RefCell;
+use std::ops::Deref;
+
+use crate::client_profile::ACTIVE;
+use crate::lua_api::globals::missing_surface::traits::learned_talent;
+use crate::lua_api::state::{PlayerState, SimState};
+use crate::player_power::{
+    Hand, MELEE, RANGED, base_attack_power, best_spell_power, effective_attack_power,
+};
+use crate::spell_amounts::talent_points::{Change, change};
+use crate::spell_amounts::{AmountKey, ItemKind, Levels, Power, amount};
+use unread_tokens::Failures;
 
 pub(crate) mod amount_text;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-mod effect;
-#[cfg(feature = "client-wowforever")]
-mod forever_effects;
+pub(crate) mod client_buffer;
+mod conditions;
+mod duration_text;
 mod level_amounts;
+#[cfg(test)]
+mod player_value_tests;
+mod references;
 #[cfg(feature = "retail-12-1-5")]
 mod retail_effects;
+#[cfg(test)]
+mod talent_tests;
+mod text_values;
+mod unread_tokens;
+mod weapon_values;
 
-#[cfg(feature = "client-wowforever")]
-use forever_effects::amount as aura_amount;
-#[cfg(feature = "retail-12-1-5")]
-use retail_effects::amount as aura_amount;
+/// The state that a text is read for.
+#[derive(Clone, Copy)]
+struct Reader<'a> {
+    sim: &'a SimState,
+    /// The item that shows the text.
+    item: Option<(u32, ItemKind)>,
+    /// Whether the spell power and the attack power of the player are in the amounts.
+    has_modifiers: bool,
+    /// The aura whose text is read.
+    aura: Option<ShownAura<'a>>,
+    /// The spell of the text.
+    text_spell: u32,
+    talents: Talents,
+    /// The number of texts around this one, and the rank that the last of them gives.
+    depth: u32,
+    rank: u32,
+    /// Where a tooltip collects the spells of `$@spelltooltip`.
+    added_tooltips: Option<&'a RefCell<Vec<u32>>>,
+    /// Where a text reports its tokens without a value.
+    failures: Option<&'a Failures>,
+}
+
+/// A rank of the definition of a talent.
+#[derive(Clone, Copy, PartialEq)]
+pub struct TalentRank {
+    pub definition: u32,
+    pub rank: u32,
+}
+
+/// The talents that change the amounts of a text.
+#[derive(Clone, Copy)]
+enum Talents {
+    None,
+    /// The talent whose text is read. It stays in the texts that its text contains.
+    Shown(TalentRank),
+    /// Those that the player has learned.
+    Learned,
+}
+
+/// An aura on a unit.
+#[derive(Clone, Copy)]
+pub struct ShownAura<'a> {
+    pub spell_id: u32,
+    /// The unit token of the caster and its name.
+    pub caster: &'a str,
+    pub caster_name: &'a str,
+    /// The amounts of the server for `$w`.
+    pub points: Option<&'a [f64]>,
+}
+
+impl Deref for Reader<'_> {
+    type Target = SimState;
+
+    fn deref(&self) -> &SimState {
+        self.sim
+    }
+}
+
+impl<'a> Reader<'a> {
+    fn new(sim: &'a SimState) -> Self {
+        Self {
+            sim,
+            item: None,
+            has_modifiers: true,
+            aura: None,
+            text_spell: 0,
+            talents: Talents::None,
+            depth: 0,
+            rank: 1,
+            added_tooltips: None,
+            failures: None,
+        }
+    }
+
+    fn amount(&self, key: AmountKey, letter: char) -> Option<(f32, f32)> {
+        let levels = Levels {
+            player: self.player.level as u32,
+            item: self.item,
+        };
+        let power = Power {
+            player: &self.sim.player,
+            has_modifiers: self.has_modifiers,
+        };
+        amount(key, letter, levels, power, self.talent_change(key))
+    }
+
+    /// VERIFIED (answer 440, c and d): a shown talent changes only the effects of the spell of the text. For a text that
+    /// this one contains, that is the other spell, with the same definition. A learned talent changes the effects of its
+    /// own spell in each text.
+    fn talent_change(&self, key: AmountKey) -> Option<Change> {
+        let AmountKey::Effect(spell, effect) = key else {
+            return None;
+        };
+        let talent = match self.talents {
+            Talents::None => None,
+            Talents::Shown(talent) => (spell == self.text_spell).then_some(talent),
+            Talents::Learned => learned_talent(self.sim, spell),
+        }?;
+        change(talent.definition, effect, talent.rank)
+    }
+}
 
 pub fn resolve_spell_description(sim: &SimState, spell_id: u32) -> String {
-    spell_description(sim, spell_id, None)
-        .unwrap_or_else(|| "No description available.".to_string())
+    described(&Reader::new(sim), spell_id)
 }
 
 pub fn resolve_spell_description_or_empty(sim: &SimState, spell_id: u32) -> String {
-    spell_description(sim, spell_id, None).unwrap_or_default()
+    describe(Reader::new(sim), spell_id).text
+}
+
+/// The description for a getter that has no text after a failure: None. VERIFIED (answer 383, a and c): Retail, PTR and
+/// Forever have such getters, and Mists has none. INFERRED: Wrath, Era and Anniversary do as Mists.
+pub fn resolve_complete_description(sim: &SimState, spell_id: u32) -> Option<String> {
+    let description = describe(Reader::new(sim), spell_id);
+    let is_shown = !description.has_failed || !ACTIVE.shares_retail_12_api();
+    is_shown.then_some(description.text)
+}
+
+/// The description of a spell.
+#[derive(Default)]
+pub struct SpellText {
+    pub text: String,
+    /// The spells whose tooltips the text adds to its own.
+    pub added_spells: Vec<u32>,
+    /// A token fails in the client; the text has the raw token.
+    pub has_failed: bool,
+}
+
+/// An empty text if the simulator has none.
+fn describe(reader: Reader, spell_id: u32) -> SpellText {
+    collect(reader, |reader| {
+        spell_description(reader, spell_id).unwrap_or_default()
+    })
+}
+
+/// The text that `read` gives, with the reports of its tokens.
+fn collect(reader: Reader, read: impl FnOnce(&Reader) -> String) -> SpellText {
+    let added = RefCell::default();
+    let failures = Failures::default();
+    let reader = Reader {
+        added_tooltips: Some(&added),
+        failures: Some(&failures),
+        ..reader
+    };
+    let text = read(&reader);
+    SpellText {
+        text,
+        added_spells: added.take(),
+        has_failed: failures.client.get(),
+    }
+}
+
+/// The tooltip of a spell link is without the power of the player (answer 355, 4d). VERIFIED (answer 440, d): the
+/// tooltip of a spell has the amounts of the learned talents. INFERRED: so has that of a link.
+pub fn resolve_tooltip_description(sim: &SimState, spell_id: u32, is_link: bool) -> SpellText {
+    let reader = Reader {
+        has_modifiers: !is_link,
+        talents: Talents::Learned,
+        ..Reader::new(sim)
+    };
+    describe(reader, spell_id)
+}
+
+/// The description of the spell with the amounts of the talent. `own_text`, if it is not empty, is in the place of the
+/// text of the spell (VERIFIED on Retail, clean room answer 401, b).
+pub fn resolve_trait_description(
+    sim: &SimState,
+    spell_id: u32,
+    talent: TalentRank,
+    own_text: &str,
+) -> SpellText {
+    let reader = Reader {
+        talents: Talents::Shown(talent),
+        ..Reader::new(sim)
+    };
+    if own_text.is_empty() {
+        return describe(reader, spell_id);
+    }
+    collect(reader, |reader| resolve_text(reader, spell_id, own_text))
+}
+
+fn described(reader: &Reader, spell_id: u32) -> String {
+    spell_description(reader, spell_id).unwrap_or_else(|| "No description available.".to_string())
 }
 
 /// The description in the data of this client, without the shared Retail extract. `item` is the
-/// item that shows it.
+/// item that shows it. VERIFIED (answer 378, b): the item adds the tooltips of `$@spelltooltip` on Retail, PTR and
+/// Forever, but not on Mists. INFERRED: Wrath, Era and Anniversary do as Mists.
 pub fn resolve_item_spell_description(
     sim: &SimState,
     spell_id: u32,
     item: (u32, ItemKind),
-) -> String {
+) -> SpellText {
     let is_supplied = sim
         .spell_tooltip_inputs
         .get(&spell_id)
         .is_some_and(|input| input.description.is_some());
-    if is_supplied || crate::spell_descriptions::client_spell_description(spell_id).is_some() {
-        spell_description(sim, spell_id, Some(item)).unwrap_or_default()
-    } else {
-        String::new()
+    if !is_supplied && crate::spell_descriptions::client_spell_description(spell_id).is_none() {
+        return SpellText::default();
     }
+    let reader = Reader {
+        item: Some(item),
+        ..Reader::new(sim)
+    };
+    let mut description = describe(reader, spell_id);
+    if !ACTIVE.shares_retail_12_api() {
+        description.added_spells.clear();
+    }
+    description
 }
 
-fn spell_description(
-    sim: &SimState,
-    spell_id: u32,
-    item: Option<(u32, ItemKind)>,
-) -> Option<String> {
-    if let Some(description) = sim
+/// The text of the client with its selected branches. None also if it needs the damage of a weapon that the
+/// simulator does not have.
+fn client_text(reader: &Reader, spell_id: u32) -> Option<String> {
+    let raw = crate::spell_descriptions::client_spell_description(spell_id)?;
+    let selected = conditions::select_branches(reader, raw);
+    (!weapon_values::has_gap(reader, &selected)).then_some(selected)
+}
+
+/// The text of the shared Retail extract. An item shows it only in the text of another spell.
+fn shared_text(reader: &Reader, spell_id: u32) -> Option<String> {
+    let raw = crate::spell_descriptions::shared_spell_description(spell_id)?;
+    (reader.item.is_none() || reader.depth > 0).then(|| raw.to_owned())
+}
+
+fn spell_description(reader: &Reader, spell_id: u32) -> Option<String> {
+    if let Some(description) = reader
         .spell_tooltip_inputs
         .get(&spell_id)
         .and_then(|input| input.description.as_ref())
     {
         return Some(description.clone());
     }
-    #[cfg(feature = "client-wowforever")]
-    if let Some(description) = forever_spell_description(sim, spell_id) {
-        return Some(description);
-    }
-    let raw = crate::spell_descriptions::get_spell_description(spell_id)?;
-    let text = level_amounts::fill_level_amounts(sim, raw, item);
-    Some(resolve_text(sim, spell_id, &text, 0))
+    let selected = client_text(reader, spell_id).or_else(|| shared_text(reader, spell_id))?;
+    Some(resolve_text(reader, spell_id, &selected))
 }
 
-/// The spells of Forever whose text does not come from the shared resolver.
+/// Active-aura text is distinct from the cast description where catalogued. Only an aura of the player has
+/// the power of the player in its amounts: VERIFIED on Forever, INFERRED on Retail and PTR (answer 355,
+/// 4e). Mists never adds it (VERIFIED, answer 360, d3).
+pub fn resolve_aura_description(sim: &SimState, aura: ShownAura) -> String {
+    let reader = &Reader {
+        has_modifiers: aura.caster == "player" && !ACTIVE.is_classic(),
+        aura: Some(aura),
+        ..Reader::new(sim)
+    };
+    aura_text(reader, aura.spell_id).unwrap_or_else(|| described(reader, aura.spell_id))
+}
+
+/// The `AuraDescription_lang` of the spell. None: the simulator has none.
+fn aura_text(reader: &Reader, spell_id: u32) -> Option<String> {
+    let raw = raw_aura_text(spell_id)?;
+    Some(resolve_text(reader, spell_id, raw))
+}
+
+#[cfg(feature = "retail-12-1-5")]
+fn raw_aura_text(spell_id: u32) -> Option<&'static str> {
+    retail_effects::aura_description(spell_id)
+}
+
+/// Forever (R88h276 corrected): `$s`/`$w` letters are authored per field.
 #[cfg(feature = "client-wowforever")]
-fn forever_spell_description(sim: &SimState, spell_id: u32) -> Option<String> {
-    // R88h271 VERIFIED (70707): Holy Shock's English Spell row has no Holy
-    // Power clause; its two amounts resolve through forever_effects.
-    if forever_effects::is_holy_shock_description(spell_id) {
-        return Some(forever_effects::holy_shock_description(sim));
-    }
-    // Camelot 70707 templates for these spells use token forms the shared
-    // Retail-oriented pass cannot resolve (own-effect triggers, $m/$M/$<..>);
-    // spell them from their VERIFIED Forever rows instead. Drink uses its
-    // VERIFIED template through the shared expression resolver.
-    if forever_effects::is_modeled_description(spell_id) {
-        return Some(forever_effects::modeled_description(sim, spell_id));
-    }
-    (spell_id == 430).then(|| resolve_text(sim, spell_id, forever_effects::DRINK_TEMPLATE, 0))
+fn raw_aura_text(spell_id: u32) -> Option<&'static str> {
+    crate::forever_spell_runtime::aura_description(spell_id).filter(|raw| !raw.trim().is_empty())
 }
 
-/// Active-aura text is distinct from the cast description where catalogued.
-pub fn resolve_aura_description(sim: &SimState, spell_id: u32) -> String {
-    #[cfg(feature = "retail-12-1-5")]
-    if let Some(raw) = retail_effects::aura_description(spell_id) {
-        let text = select_aura_amount_conditionals(sim, spell_id, raw);
-        return resolve_text(sim, spell_id, &text, 0);
-    }
-    // Forever (R88h276 corrected): active-aura hover uses the selected
-    // cache `AuraDescription_lang` when present; `$s`/`$w` letters are
-    // authored per field. Cast-only spells keep the cast description.
-    #[cfg(feature = "client-wowforever")]
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
-        && let Some(raw) = crate::forever_spell_runtime::aura_description(spell_id)
-        && !raw.trim().is_empty()
-    {
-        return resolve_text(sim, spell_id, raw, 0);
-    }
-    resolve_spell_description(sim, spell_id)
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+fn raw_aura_text(_spell_id: u32) -> Option<&'static str> {
+    None
 }
 
-#[cfg(feature = "retail-12-1-5")]
-fn select_aura_amount_conditionals(sim: &SimState, spell_id: u32, text: &str) -> String {
-    let mut result = String::new();
-    let mut rest = text;
-    while let Some((prefix, token)) = rest.split_once("$?$w") {
-        result.push_str(prefix);
-        let Some((branch, consumed)) = select_positive_aura_branch(sim, spell_id, token) else {
-            result.push_str("$?$w");
-            rest = token;
-            continue;
-        };
-        result.push_str(branch);
-        rest = &token[consumed..];
-    }
-    result.push_str(rest);
-    result
-}
-
-#[cfg(feature = "retail-12-1-5")]
-fn select_positive_aura_branch<'a>(
-    sim: &SimState,
-    spell_id: u32,
-    token: &'a str,
-) -> Option<(&'a str, usize)> {
-    let (index, digits) = parse_number_prefix(token);
-    let branches = token[digits..].strip_prefix(">0")?;
-    let (positive, otherwise, consumed) = parse_two_branch_conditional(branches)?;
-    let amount = retail_effects::amount(sim, spell_id, index?)?.abs();
-    Some((
-        if amount > 0.0 {
-            positive
-        } else {
-            otherwise.unwrap_or("")
-        },
-        digits + 2 + consumed,
-    ))
-}
-
-fn resolve_text(sim: &SimState, spell_id: u32, text: &str, depth: usize) -> String {
-    if depth > 4 {
-        return cleanup_control_tokens(text);
-    }
-
-    // Compound selection runs first so its `$?a` segments are never
-    // claimed by the standalone aura-chain pass below.
-    let compound_selected = select_compound_alternatives(sim, text);
-    let selected = replace_aura_conditionals(sim, &compound_selected);
-    let expanded = expand_named_references(sim, &selected, depth);
-    let expanded = replace_expressions(sim, spell_id, &expanded);
-    let expanded = replace_angle_tokens(sim, spell_id, &expanded);
-    let expanded = replace_dollar_tokens(sim, spell_id, &expanded);
-    let expanded = replace_spell_conditionals(sim, &expanded);
-    let expanded = replace_class_conditionals(sim, &expanded);
-    cleanup_control_tokens(&expanded)
+/// VERIFIED (answer 378, c): the line breaks and the spaces of the text stay, also at its ends.
+fn resolve_text(reader: &Reader, spell_id: u32, text: &str) -> String {
+    let reader = &Reader {
+        text_spell: spell_id,
+        ..*reader
+    };
+    // The branches first: a number of a branch that is not shown does not select a plural.
+    let selected = conditions::select_branches(reader, text);
+    text_values::replace_values(reader, spell_id, &selected)
 }
 
 fn spell_variables(spell_id: u32) -> &'static [(&'static str, &'static str)] {
@@ -175,7 +326,7 @@ fn spell_variables(spell_id: u32) -> &'static [(&'static str, &'static str)] {
         // Crusader Strike: $damage=${$s1*$<retribution>}; inactive
         // talent/PvP conditionals collapse to a 1.0 multiplier here.
         35395 => &[("damage", "$s1")],
-        // Shield of Vengeance: $shield=${$s2/100*$MHP*(1+$@versadmg)}
+        // Shield of Vengeance: $shield=${$s2/100*$MHP*(1+$@versadmg)}. $s2 is 30 in the client.
         184662 => &[("shield", "$s2/100*$MHP*(1+$@versadmg)")],
         #[cfg(feature = "retail-12-1-5")]
         49143 => retail_effects::FROST_STRIKE_VARIABLES,
@@ -183,125 +334,21 @@ fn spell_variables(spell_id: u32) -> &'static [(&'static str, &'static str)] {
     }
 }
 
-fn named_variable_value(sim: &SimState, spell_id: u32, name: &str) -> Option<f64> {
+fn named_variable_value(sim: &Reader, spell_id: u32, name: &str) -> Option<f64> {
     spell_variables(spell_id)
         .iter()
         .find_map(|(candidate, expression)| (*candidate == name).then_some(*expression))
         .and_then(|expression| {
-            let numeric = replace_expression_variables(sim, spell_id, expression);
+            let numeric = replace_expression_variables(sim, spell_id, expression)?;
             evaluate_number_expression(&numeric)
         })
 }
 
-fn expand_named_references(sim: &SimState, text: &str, depth: usize) -> String {
-    let mut out = String::with_capacity(text.len());
-    let mut rest = text;
-    while let Some(index) = rest.find("$@") {
-        out.push_str(&rest[..index]);
-        let token = &rest[index + 2..];
-        rest = append_named_reference(sim, &mut out, token);
-    }
-    out.push_str(rest);
-    if depth == 0 {
-        out
-    } else {
-        resolve_text(sim, 0, &out, depth + 1)
-    }
-}
-
-fn append_named_reference<'a>(sim: &SimState, out: &mut String, token: &'a str) -> &'a str {
-    // `$@spellicon<id>` renders an icon in native tooltips; the text tier emits
-    // no prose for it, but the token itself must not leak.
-    if let Some(id_text) = token.strip_prefix("spellicon") {
-        return remaining_named_reference(token, "spellicon", id_text);
-    }
-    if let Some(id_text) = token.strip_prefix("spellname") {
-        append_spell_name_reference(out, id_text);
-        return remaining_named_reference(token, "spellname", id_text);
-    }
-    if let Some(id_text) = token.strip_prefix("spelldesc") {
-        append_spell_desc_reference(sim, out, id_text);
-        return remaining_named_reference(token, "spelldesc", id_text);
-    }
-    out.push_str("$@");
-    token
-}
-
-fn append_spell_name_reference(out: &mut String, id_text: &str) {
-    let (id, _) = parse_number_prefix(id_text);
-    if let Some(name) = id.and_then(crate::spell_lookup::get_spell_name) {
-        out.push_str(name);
-    }
-}
-
-fn append_spell_desc_reference(sim: &SimState, out: &mut String, id_text: &str) {
-    let (id, _) = parse_number_prefix(id_text);
-    if let Some(id) = id {
-        out.push_str(&resolve_spell_description(sim, id));
-    }
-}
-
-fn remaining_named_reference<'a>(token: &'a str, prefix: &str, id_text: &str) -> &'a str {
-    let (_, consumed) = parse_number_prefix(id_text);
-    &token[prefix.len() + consumed..]
-}
-
-fn replace_expressions(sim: &SimState, spell_id: u32, text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    let mut rest = text;
-    while let Some(start) = rest.find("${") {
-        out.push_str(&rest[..start]);
-        let expression_start = start + 2;
-        let Some(end) = rest[expression_start..].find('}') else {
-            out.push_str(&rest[start..]);
-            return out;
-        };
-        let expression = &rest[expression_start..expression_start + end];
-        rest = &rest[expression_start + end + 1..];
-        let decimals = expression_decimals(rest);
-        if decimals.is_some() {
-            rest = &rest[2..];
-        }
-        out.push_str(&expression_text(
-            sim,
-            spell_id,
-            expression,
-            decimals.unwrap_or(0),
-        ));
-    }
-    out.push_str(rest);
-    out
-}
-
-/// The N of `${...}.N`, from the text after the brace.
-fn expression_decimals(rest: &str) -> Option<usize> {
-    let digit = rest.strip_prefix('.')?.chars().next()?.to_digit(10)?;
-    Some(digit as usize)
-}
-
-fn expression_text(sim: &SimState, spell_id: u32, expression: &str, decimals: usize) -> String {
-    if let Some((low, high)) = spread_limits(expression) {
-        return amount_text::points_text(sim, low, high);
-    }
-    let numeric = replace_expression_variables(sim, spell_id, expression);
-    match evaluate_number_expression(&numeric) {
-        Some(value) => amount_text::expression_text(sim, value, decimals),
-        // Forever: an unevaluable amount drops (audit-60 precedent);
-        // Retail keeps its established cleanup text unchanged.
-        #[cfg(feature = "client-wowforever")]
-        None if !expression_vars_resolved(sim, spell_id, expression) => String::new(),
-        None => cleanup_control_tokens(expression),
-    }
-}
-
-/// `${280:360}` in the generated texts: the limits of an amount with a spread.
-fn spread_limits(expression: &str) -> Option<(f64, f64)> {
-    let (low, high) = expression.split_once(':')?;
-    Some((low.parse().ok()?, high.parse().ok()?))
-}
-
-fn replace_expression_variables(sim: &SimState, spell_id: u32, expression: &str) -> String {
+/// The expression with a number for each variable. None: one of them has no value, so the expression fails
+/// (answer 442, f3). Each variable without a value is reported.
+fn replace_expression_variables(sim: &Reader, spell_id: u32, expression: &str) -> Option<String> {
     let mut out = String::with_capacity(expression.len());
+    let mut is_complete = true;
     let mut chars = expression.char_indices().peekable();
     while let Some((index, ch)) = chars.next() {
         if ch != '$' {
@@ -310,432 +357,294 @@ fn replace_expression_variables(sim: &SimState, spell_id: u32, expression: &str)
         }
 
         let tail = &expression[index + 1..];
-        if tail.starts_with("ceil(") {
+        if ExpressionFunction::at_start(tail).is_some() {
             continue;
         }
-        if let Some((value, consumed)) = parse_angle_value_token(sim, spell_id, tail) {
-            out.push_str(&value.to_string());
-            while chars.peek().is_some_and(|(i, _)| *i < index + 1 + consumed) {
-                chars.next();
-            }
-        } else if let Some((value, consumed)) = parse_value_token(sim, spell_id, tail) {
-            out.push_str(&value.to_string());
+        if let Some((value, consumed)) = expression_variable(sim, spell_id, tail) {
+            out.push_str(&value);
             while chars.peek().is_some_and(|(i, _)| *i < index + 1 + consumed) {
                 chars.next();
             }
         } else {
-            out.push('0');
+            unread_tokens::report(sim, tail);
+            is_complete = false;
         }
     }
-    out
+    is_complete.then_some(out)
 }
 
-/// True when every `$` operand in the expression resolves to a value.
-#[cfg(feature = "client-wowforever")]
-fn expression_vars_resolved(sim: &SimState, spell_id: u32, expression: &str) -> bool {
-    let mut rest = expression;
-    while let Some(at) = rest.find('$') {
-        let tail = &rest[at + 1..];
-        if tail.starts_with("ceil(") {
-            rest = &tail[5..];
-            continue;
-        }
-        if parse_angle_value_token(sim, spell_id, tail).is_none()
-            && parse_value_token(sim, spell_id, tail).is_none()
-        {
-            return false;
-        }
-        rest = &tail[1..];
+/// The value of the variable at the start of `token`, and the length of its text.
+fn expression_variable(sim: &Reader, spell_id: u32, token: &str) -> Option<(String, usize)> {
+    if let Some((value, _)) = mastery_factor(sim, token) {
+        let length = token.find(|next: char| !next.is_ascii_alphanumeric());
+        return Some((value.to_string(), length.unwrap_or(token.len())));
     }
-    true
+    parse_angle_value_token(sim, spell_id, token)
+        .or_else(|| parse_value_token(sim, spell_id, token))
+        .map(|(value, length)| (value.to_string(), length + ignored_length(token, length)))
+        .filter(|(_, length)| {
+            !token[*length..].starts_with(|next: char| next.is_ascii_alphabetic())
+        })
+        .or_else(|| references::read(sim, spell_id, token))
 }
 
-/// INFERRED: a `$<variable>` has the form of a `${...}`, because its text is one.
-fn replace_angle_tokens(sim: &SimState, spell_id: u32, text: &str) -> String {
-    let damage =
-        named_variable_value(sim, spell_id, "damage").or_else(|| spell_amount(sim, spell_id, 1));
-    let shield =
-        named_variable_value(sim, spell_id, "shield").or_else(|| shield_amount(sim, spell_id));
-    let mut out = text.to_owned();
-    if let Some(damage) = damage {
-        out = out.replace("$<damage>", &amount_text::expression_text(sim, damage, 0));
-    }
-    if let Some(value) = spell_amount(sim, spell_id, 1) {
-        out = out.replace(
-            "$<damageValue>",
-            &amount_text::expression_text(sim, value, 0),
-        );
-    }
-    if let Some(shield) = shield {
-        out = out.replace("$<shield>", &amount_text::expression_text(sim, shield, 0));
-    }
-
-    for (name, _expression) in spell_variables(spell_id) {
-        let token = format!("$<{name}>");
-        if let Some(value) = named_variable_value(sim, spell_id, name) {
-            out = out.replace(&token, &amount_text::expression_text(sim, value, 0));
-        }
-    }
-
-    out
-}
-
-fn replace_dollar_tokens(sim: &SimState, spell_id: u32, text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    let mut chars = text.char_indices().peekable();
-    let mut last_value = 0.0;
-    while let Some((index, ch)) = chars.next() {
-        if ch != '$' {
-            out.push(ch);
-            continue;
-        }
-        let tail = &text[index + 1..];
-        if let Some((display, consumed)) = display_value_token(sim, spell_id, tail, &mut last_value)
-        {
-            out.push_str(&display);
-            while chars.peek().is_some_and(|(i, _)| *i < index + 1 + consumed) {
-                chars.next();
-            }
-            continue;
-        }
-        // Forever: drop an unresolvable token whole (audit-60 precedent:
-        // never leak `s1`/`228597s1`); Retail keeps its `$` fallthrough.
-        // An unresolved radius `$aN` also drops its template span
-        // ` within $aN yards` so no `within yards` renders, while a
-        // literal `within N yards` in the template is never touched
-        // (token-expansion decision only, no rendered-text heuristic).
-        #[cfg(feature = "client-wowforever")]
-        if skip_unresolved_forever_token(spell_id, &mut chars, index, tail, &mut out) {
-            continue;
-        }
-        out.push('$');
-    }
-    out
-}
-
-/// Consume an unresolvable Forever token's characters; true when dropped.
-/// Reached only after `effect_value` failed for this token, so a `$aN`
-/// radius here is by construction unmodelled; no second lookup.
-#[cfg(feature = "client-wowforever")]
-fn skip_unresolved_forever_token(
-    spell_id: u32,
-    chars: &mut std::iter::Peekable<std::str::CharIndices>,
-    index: usize,
-    tail: &str,
-    out: &mut String,
-) -> bool {
-    let Some(consumed) = unresolved_token_len(tail) else {
-        return false;
-    };
-    // Greater Might: omit the unscaled amount clause in both cast and aura
-    // templates. Keep the independent duration and any literal numbers.
-    if matches!(spell_id, 25782 | 25916) && &tail[..consumed] == "s1" && out.ends_with(" by ") {
-        out.truncate(out.len() - " by ".len());
-    }
-    let radius_clause = is_radius_token(tail)
-        && out.ends_with(" within ")
-        && tail[consumed..].starts_with(" yards");
-    if radius_clause {
-        out.truncate(out.len() - " within ".len());
-    }
-    while chars.peek().is_some_and(|(i, _)| *i < index + 1 + consumed) {
-        chars.next();
-    }
-    if radius_clause {
-        for _ in 0.." yards".len() {
-            chars.next();
-        }
-    }
-    true
-}
-
-/// True for a `[spell]a[index]` radius token tail.
-#[cfg(feature = "client-wowforever")]
-fn is_radius_token(tail: &str) -> bool {
-    let (_, digits) = parse_number_prefix(tail);
-    tail[digits..].starts_with('a')
-}
-
-/// Length of an unresolvable `[spell]kind[index]` token, if well-formed.
-#[cfg(feature = "client-wowforever")]
-fn unresolved_token_len(tail: &str) -> Option<usize> {
-    let (_, digits) = parse_number_prefix(tail);
-    let suffix = &tail[digits..];
-    let kind = suffix.chars().next()?;
-    if !kind.is_ascii_alphabetic() && kind != '%' {
-        return None;
-    }
-    let (_, index_digits) = parse_effect_index(kind, &suffix[kind.len_utf8()..]);
-    Some(digits + kind.len_utf8() + index_digits)
-}
-
-fn parse_plural_token(token: &str, last: f64) -> Option<(String, usize)> {
-    let (choices, rest) = token.strip_prefix(['l', 'L'])?.split_once(';')?;
-    let (singular, plural) = choices.split_once(':')?;
-    let selected = if last == 1.0 { singular } else { plural };
-    Some((selected.to_owned(), token.len() - rest.len()))
-}
-
-fn replace_aura_conditionals(sim: &SimState, text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    let mut rest = text;
-    while let Some(start) = standalone_aura_start(rest) {
-        out.push_str(&rest[..start]);
-        let token = &rest[start + 3..];
-        let Some((branch, consumed)) = select_aura_chain(sim, token) else {
-            out.push_str("$?a");
-            rest = token;
-            continue;
-        };
-        out.push_str(branch);
-        rest = &token[consumed..];
-    }
-    out.push_str(rest);
-    out
-}
-
-// A `$?a` right after `&` is a segment of a `$?$\u2026&$?a\u2026` compound
-// condition; compound selection owns it, so the aura pass must not claim it.
-fn standalone_aura_start(rest: &str) -> Option<usize> {
-    let mut from = 0;
-    while let Some(rel) = rest[from..].find("$?a") {
-        let start = from + rel;
-        if !rest[..start].ends_with('&') {
-            return Some(start);
-        }
-        from = start + 3;
-    }
-    None
-}
-
-// Chained `$?a<id>[yes]` segments are alternatives: the first active aura
-// wins, a trailing bare `$?<id>[yes][]` is the fallback (VERIFIED R88h270
-// for Combustion). A lone conditional keeps its two-branch meaning.
-fn select_aura_chain<'a>(sim: &SimState, token: &'a str) -> Option<(&'a str, usize)> {
-    let mut rest = token;
-    let mut total = 0usize;
-    let mut selected: Option<&'a str> = None;
-    let mut fallback: Option<&'a str> = None;
-    loop {
-        let (aura_id, digits) = parse_number_prefix(rest);
-        let (yes, no, consumed) = parse_two_branch_conditional(&rest[digits..])?;
-        let used = digits + consumed;
-        total += used;
-        if selected.is_none()
-            && let Some(id) = aura_id
-            && aura_is_active(sim, id)
-        {
-            selected = Some(yes);
-        }
-        if no.is_some() {
-            fallback = no;
-        }
-        rest = &rest[used..];
-        // Chained segments omit `$` after the first: `...][yes]?a<id>[yes]...`
-        let next = rest
-            .strip_prefix("$?a")
-            .or_else(|| rest.strip_prefix("?a"))
-            .or_else(|| rest.strip_prefix("$?"))
-            .or_else(|| rest.strip_prefix('?'));
-        let Some(next) = next else { break };
-        total += rest.len() - next.len();
-        rest = next;
-    }
-    Some((selected.or(fallback).unwrap_or(""), total))
-}
-
-fn aura_is_active(sim: &SimState, aura_id: u32) -> bool {
-    sim.player
-        .buffs
-        .iter()
-        .any(|aura| aura.spell_id as u32 == aura_id)
-        || sim.known_spells.contains(&aura_id)
-}
-
-fn display_value_token(
-    sim: &SimState,
-    spell_id: u32,
-    token: &str,
-    last: &mut f64,
-) -> Option<(String, usize)> {
-    if let Some((text, consumed)) = parse_plural_token(token, *last) {
-        return Some((text, consumed));
-    }
-    // INFERRED (R88h212): the `$z` destination token resolves to the live bind location. The
-    // plural `$l`/`$L` branch below stays Forever-gated.
-    if let Some(display) = display_bind_location_token(sim, token) {
-        return Some(display);
-    }
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
-        && let Some(display) = display_forever_text_token(token, *last)
-    {
-        return Some(display);
-    }
-    let (value, consumed) = parse_value_token(sim, spell_id, token)?;
-    *last = value;
-    let display = display_value(sim, token, value);
-    #[cfg(feature = "client-wowforever")]
-    let display = if forever_effects::is_duration_token(spell_id, token) {
-        format_forever_spell_duration(value)
+/// The characters behind a value in `${...}` that have no effect: up to the end of the part, as in `${$u1+1}`, `${$w1~}`
+/// and `${$m2$*2}` (VERIFIED on Retail, PTR, Forever and Mists, answer 397). Gap: a letter there can be a longer name
+/// that the resolver does not know, so the variable has no value.
+fn ignored_length(token: &str, length: usize) -> usize {
+    const ENDS: &[char] = &[
+        ' ', ',', '(', ')', '[', ']', '^', '*', '/', '%', '+', '-', '#',
+    ];
+    let (value, behind) = token.split_at(length);
+    let has_index =
+        value.ends_with(['h', 'u', 'n', 'i', 'H', 'U', 'N', 'I']) && starts_with_index(behind);
+    if has_index || behind.starts_with(['~', '$', '<']) {
+        behind.find(ENDS).unwrap_or(behind.len())
     } else {
-        display
-    };
-    Some((display, consumed))
-}
-
-/// The text of the value of a token.
-fn display_value(sim: &SimState, token: &str, value: f64) -> String {
-    match variable_letter(sim, token) {
-        Some('s' | 'S' | 'm' | 'M' | 'o' | 'O' | 'c' | 'C' | 'p' | 'P') => {
-            amount_text::amount_text(sim, value)
-        }
-        Some('t') => amount_text::period_text(value),
-        Some('W') => format!("{value:.1}"),
-        _ => format_tooltip_value(value),
+        0
     }
 }
 
-/// The letter of a variable of a spell; none for a value of the player.
-fn variable_letter(sim: &SimState, token: &str) -> Option<char> {
-    let (_, digits) = parse_number_prefix(token);
-    parse_special_value_token(sim, token)
-        .is_none()
-        .then(|| split_letter(&token[digits..]))
-        .flatten()
-        .map(|(letter, _)| letter)
-}
-
-// INFERRED wording: pinned INT_SPELL_DURATION_HOURS uses hour/hrs;
-// whole minutes use `N min` (contract duration wording).
-#[cfg(feature = "client-wowforever")]
-fn format_forever_spell_duration(seconds: f64) -> String {
-    const SECONDS_PER_MINUTE: f64 = 60.0;
-    const SECONDS_PER_HOUR: f64 = 3600.0;
-    if seconds >= SECONDS_PER_HOUR && seconds % SECONDS_PER_HOUR == 0.0 {
-        let hours = seconds / SECONDS_PER_HOUR;
-        let unit = if hours == 1.0 { "hour" } else { "hrs" };
-        return format!("{} {unit}", format_tooltip_value(hours));
-    }
-    if seconds >= SECONDS_PER_MINUTE && seconds % SECONDS_PER_MINUTE == 0.0 {
-        return format!("{} min", format_tooltip_value(seconds / SECONDS_PER_MINUTE));
-    }
-    format!("{} sec", format_tooltip_value(seconds))
-}
-
-fn display_bind_location_token(sim: &SimState, token: &str) -> Option<(String, usize)> {
-    // INFERRED (R88h212): the destination token uses the same value as GetBindLocation.
-    let rest = token.strip_prefix('z')?;
-    (!rest.starts_with(|ch: char| ch.is_ascii_alphanumeric() || ch == '_'))
-        .then(|| (sim.bind_location.clone(), 1))
-}
-
-fn display_forever_text_token(token: &str, last: f64) -> Option<(String, usize)> {
-    let (choices, rest) = token.strip_prefix('l')?.split_once(';')?;
-    let (singular, plural) = choices.split_once(':')?;
-    let selected = if last == 1.0 { singular } else { plural };
-    Some((selected.to_owned(), token.len() - rest.len()))
+fn starts_with_index(text: &str) -> bool {
+    text.starts_with(|digit| matches!(digit, '1'..='9'))
 }
 
 /// Stands for the letters `signw`.
 const SIGNED_AURA_AMOUNT: char = '±';
+/// Stands for the letters `proccooldown`.
+const PROC_COOLDOWN: char = '⌛';
 
 /// The letter of a variable and its length in the text.
 fn split_letter(text: &str) -> Option<(char, usize)> {
     if text.starts_with("signw") {
         return Some((SIGNED_AURA_AMOUNT, 5));
     }
+    if text.starts_with("proccooldown") {
+        return Some((PROC_COOLDOWN, 12));
+    }
     text.chars()
         .next()
         .map(|letter| (letter, letter.len_utf8()))
 }
 
-fn parse_value_token(sim: &SimState, current_spell_id: u32, token: &str) -> Option<(f64, usize)> {
+/// The value of a token after its factor, and the length of the token.
+fn parse_value_token(sim: &Reader, current_spell_id: u32, token: &str) -> Option<(f64, usize)> {
+    let (scale, factor_length) = text_values::read_factor(token);
+    let (value, length) = unscaled_value(sim, current_spell_id, &token[factor_length..])?;
+    if factor_length == 0 {
+        return Some((value, length));
+    }
+    Some((f64::from(value as f32 * scale), factor_length + length))
+}
+
+fn unscaled_value(sim: &Reader, current_spell_id: u32, token: &str) -> Option<(f64, usize)> {
     if let Some(value) = parse_special_value_token(sim, token) {
         return Some(value);
     }
+    if let Some(marker) = level_amounts::parse_marker(token) {
+        let (low, high) = level_amounts::marker_limits(sim, &marker);
+        return Some((average(low, high), marker.length));
+    }
 
-    let (referenced_id, digits) = parse_number_prefix(token);
-    let spell_id = referenced_id.unwrap_or(current_spell_id);
-    let suffix = &token[digits..];
-    let (kind, length) = split_letter(suffix)?;
-    let (named_index, effect_digits) = parse_effect_index(kind, &suffix[length..]);
-    let effect_index = existing_effect_index(kind, spell_id, named_index);
-    let consumed = digits + length + effect_digits;
-    let value = effect_value(sim, spell_id, effect_index, kind)?;
-    Some((value, consumed))
+    let effect = parse_effect_token(current_spell_id, token)?;
+    let value = effect_value(sim, effect.spell_id, effect.index, effect.kind)?;
+    Some((value, effect.length))
 }
 
-fn effect_value(sim: &SimState, spell_id: u32, index: u32, kind: char) -> Option<f64> {
+/// A variable of an effect: `s1`, `589o1`.
+struct EffectToken {
+    spell_id: u32,
+    index: u32,
+    kind: char,
+    length: usize,
+}
+
+/// VERIFIED (answer 366, b): a spell that the client does not have is the current spell.
+fn token_spell(current_spell_id: u32, referenced_id: Option<u32>) -> u32 {
+    referenced_id
+        .filter(|id| !crate::spell_amounts::is_missing_spell(*id))
+        .unwrap_or(current_spell_id)
+}
+
+fn parse_effect_token(current_spell_id: u32, token: &str) -> Option<EffectToken> {
+    let (referenced_id, digits) = parse_number_prefix(token);
+    let spell_id = token_spell(current_spell_id, referenced_id);
+    let suffix = &token[digits..];
+    let (kind, letters) = split_letter(suffix)?;
+    let (named_index, effect_digits) = parse_effect_index(kind, &suffix[letters..]);
+    Some(EffectToken {
+        spell_id,
+        index: existing_effect_index(kind, spell_id, named_index),
+        kind,
+        length: digits + letters + effect_digits,
+    })
+}
+
+fn effect_value(sim: &Reader, spell_id: u32, index: u32, kind: char) -> Option<f64> {
     Some(match kind {
-        'd' => spell_duration_value(spell_id)?,
-        'A' => spell_radius_value(spell_id, index)?,
-        #[cfg(feature = "retail-12-1-5")]
-        'a' => retail_effects::radius(spell_id, index)?,
-        'x' => spell_count(spell_id, index),
-        't' => spell_tick_time_value(spell_id, index)?,
+        'd' | 'D' => crate::spell_amounts::duration(spell_id)?,
+        'a' | 'A' | 't' | 'f' | 'F' | 'x' => {
+            crate::spell_amounts::effect_field(spell_id, index, kind)?
+        }
         // VERIFIED (answer 323): `$w` and `$signw` are whole, .5 away from zero, also in `${...}`.
         // They have the effect index of `$s` (R88h276).
-        'w' => aura_amount(sim, spell_id, index)?.abs().round(),
-        SIGNED_AURA_AMOUNT => aura_amount(sim, spell_id, index)?.round(),
-        'W' => aura_amount(sim, spell_id, index)?,
-        'u' => spell_stack_count(spell_id),
-        'h' => spell_proc_chance(spell_id),
-        's' | 'm' => spell_amount(sim, spell_id, index)?,
-        #[cfg(feature = "retail-12-1-5")]
-        'S' => retail_effects::amount(sim, spell_id, index)?,
-        #[cfg(feature = "retail-12-1-5")]
-        'o' => retail_effects::periodic_total(sim, spell_id, index)?,
-        #[cfg(feature = "client-wowforever")]
-        'o' => forever_effects::periodic_total(sim, spell_id, index)?,
+        'w' => server_amount(sim, spell_id, index)?.abs().round(),
+        SIGNED_AURA_AMOUNT => server_amount(sim, spell_id, index)?.round(),
+        'W' => server_amount(sim, spell_id, index)?,
+        PROC_COOLDOWN => crate::spell_amounts::proc_cooldown(spell_id)?,
+        'h' | 'H' | 'n' | 'N' | 'u' | 'U' | 'i' | 'I' => {
+            crate::spell_amounts::count(spell_id, kind.to_ascii_lowercase())?
+        }
+        kind if is_amount(kind) => effect_amount(sim, spell_id, index, kind)?,
         _ => return None,
     })
 }
 
-/// Only Retail, PTR and Forever have modeled effects.
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-fn aura_amount(_sim: &SimState, _spell_id: u32, _index: u32) -> Option<f64> {
-    None
-}
-
-/// Duration seconds, or None on Forever when unmodelled (token drops
-/// instead of rendering `0`). Retail keeps its established default.
-fn spell_duration_value(spell_id: u32) -> Option<f64> {
-    #[cfg(feature = "client-wowforever")]
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
-        && forever_effects::duration(spell_id).is_none()
-        && !existing_spell_duration_evidence(spell_id)
-    {
-        return None;
+/// The amount of an aura that the server sends. VERIFIED on Forever and Retail (answer 362, c): the client
+/// calculates none, so an effect without a sent amount has 0. Without a supplied aura the calculated
+/// amount, not cut, is the one that the server of the simulator sends (a decision of this project).
+fn server_amount(sim: &Reader, spell_id: u32, index: u32) -> Option<f64> {
+    match sim.aura {
+        Some(ShownAura {
+            spell_id: aura,
+            points: Some(points),
+            ..
+        }) if aura == spell_id => {
+            let place = index.checked_sub(1)? as usize;
+            Some(points.get(place).copied().unwrap_or(0.0))
+        }
+        _ => {
+            // VERIFIED (answer 440, c): a talent does not change `$w`.
+            let reader = Reader {
+                talents: Talents::None,
+                ..*sim
+            };
+            effect_amount(&reader, spell_id, index, 's')
+        }
     }
-    Some(spell_duration(spell_id))
 }
 
-/// Radius yards, or None on Forever when unmodelled (token drops).
-fn spell_radius_value(spell_id: u32, index: u32) -> Option<f64> {
-    #[cfg(feature = "client-wowforever")]
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
-        && (spell_id, index) != (378286, 1)
-    {
-        return None;
+/// The average, with its sign: the value of an amount in `${...}` (VERIFIED, answers 320, 323).
+fn effect_amount(sim: &Reader, spell_id: u32, index: u32, kind: char) -> Option<f64> {
+    let (low, high) = effect_limits(sim, spell_id, index, kind)?;
+    Some(average(low, high))
+}
+
+fn average(low: f32, high: f32) -> f64 {
+    f64::from((low + high) / 2.0)
+}
+
+/// The limits of an amount of an effect from the table of the client.
+fn effect_limits(sim: &Reader, spell_id: u32, index: u32, kind: char) -> Option<(f32, f32)> {
+    sim.amount(AmountKey::Effect(spell_id, index), kind)
+}
+
+fn parse_special_value_token(sim: &Reader, token: &str) -> Option<(f64, usize)> {
+    if let Some(value) = weapon_values::weapon_value(sim, token) {
+        return Some(value);
     }
-    Some(spell_radius(spell_id, index))
-}
-
-fn parse_special_value_token(sim: &SimState, token: &str) -> Option<(f64, usize)> {
+    if let Some(value) = mastery_factor(sim, token) {
+        return Some(value);
+    }
+    if let Some(value) = player_value(sim, token) {
+        return Some(value);
+    }
     match token {
-        value if value.starts_with("@versadmg") => {
+        value if value.starts_with("@versadmg") && !value.starts_with("@versadmgred") => {
             Some((sim.player.stats.versatility_pct() / 100.0, 9))
         }
-        value if value.starts_with("MHP") => Some((sim.player.health_max as f64, 3)),
-        value if value.starts_with("STR") => Some((sim.player.stats.strength, 3)),
-        value if value.starts_with("INT") => Some((sim.player.stats.intellect, 3)),
-        value if value.starts_with("AP") => Some((player_attack_power(sim), 2)),
-        value if value.starts_with("pl") => Some((sim.player.level as f64, 2)),
+        value if value.starts_with("SP") || is_name(value, "sp") => {
+            let school = spell_power_school(&value[2..]);
+            Some((best_spell_power(&sim.player, school.0), 2 + school.1))
+        }
         _ => None,
     }
 }
 
-fn parse_angle_value_token(sim: &SimState, spell_id: u32, token: &str) -> Option<(f64, usize)> {
+/// A value of the player with an exact name, and the length of the name. VERIFIED on Retail, PTR, Forever and Mists
+/// (answer 442, a to c), ASSUMPTION on the other clients. A name in lower case is the base value; an attribute has no
+/// buff part in the simulator, so both of its names have the same value.
+fn player_value(sim: &Reader, token: &str) -> Option<(f64, usize)> {
+    let length = token
+        .find(|letter: char| !letter.is_ascii_alphanumeric())
+        .unwrap_or(token.len());
+    let player = &sim.player;
+    let value = match &token[..length] {
+        "MHP" | "mhp" => player.health_max as f64,
+        "STR" | "str" => player.stats.strength,
+        "INT" | "int" => player.stats.intellect,
+        "AGI" | "agi" => player.stats.agility,
+        "STA" | "sta" => player.stats.stamina,
+        // Gap: the other clients have no spirit of the player here.
+        #[cfg(feature = "client-wowforever")]
+        "SPI" | "spi" => player.stats.spirit,
+        "PL" | "pl" => player.level as f64,
+        // INFERRED: a multiplier without a change. Which value of the player it is, is UNKNOWN.
+        "pctH" => 1.0,
+        name => named_attack_power(player, name)?,
+    };
+    Some((value, length))
+}
+
+/// The effective attack power in upper case and the base one in lower case (VERIFIED, answer 442, a6).
+fn named_attack_power(player: &PlayerState, name: &str) -> Option<f64> {
+    Some(match name {
+        "AP" => effective_attack_power(player, MELEE, Hand::Main),
+        "OAP" => effective_attack_power(player, MELEE, Hand::Off),
+        "RAP" => effective_attack_power(player, RANGED, Hand::Main),
+        "ap" => base_attack_power(player, MELEE),
+        "oap" => base_attack_power(player, MELEE) * 0.5,
+        "rap" => base_attack_power(player, RANGED),
+        _ => return None,
+    })
+}
+
+/// The name itself, such as `$sp`, but not another name with this start.
+fn is_name(token: &str, name: &str) -> bool {
+    token
+        .strip_prefix(name)
+        .is_some_and(|rest| !rest.starts_with(|letter: char| letter.is_ascii_alphanumeric()))
+}
+
+/// The school mask of `$SPH`, `$SPFR` and so on from the letters behind `SP`, and their number.
+/// INFERRED: without letters it is the best value of all schools.
+fn spell_power_school(letters: &str) -> (u32, usize) {
+    const SCHOOLS: [(&str, u32); 6] = [
+        ("FI", 1 << 2),
+        ("FR", 1 << 4),
+        ("H", 1 << 1),
+        ("N", 1 << 3),
+        ("S", 1 << 5),
+        ("A", 1 << 6),
+    ];
+    SCHOOLS
+        .iter()
+        .find(|(name, _)| letters.starts_with(name))
+        .map_or((0x7f, 0), |(name, mask)| (*mask, name.len()))
+}
+
+/// `$mas`, the factor of the active specialization for points of mastery. VERIFIED on Retail and Forever (answer 461, 2),
+/// INFERRED on PTR: it is not the mastery of the player, a specialization without a mastery spell has 1, and no
+/// specialization has 0. `$mastery` is `$mas` and the letters `tery`, which have no effect in `${...}`. The classic
+/// clients do not have the name.
+fn mastery_factor(sim: &SimState, token: &str) -> Option<(f64, usize)> {
+    const NAME: &str = "mas";
+    // A spell ID has no effect.
+    let digits = parse_number_prefix(token).1;
+    if ACTIVE.is_classic() || !token[digits..].starts_with(NAME) {
+        return None;
+    }
+    let factor = match conditions::active_specialization(sim) {
+        None => 0.0,
+        Some(spec) => match spec.mastery_spell_ids.first() {
+            None => 1.0,
+            Some(spell) => crate::spell_amounts::mastery_factor(*spell)?,
+        },
+    };
+    Some((factor, digits + NAME.len()))
+}
+
+fn parse_angle_value_token(sim: &Reader, spell_id: u32, token: &str) -> Option<(f64, usize)> {
     let variable = token.strip_prefix('<')?;
     let end = variable.find('>')?;
     let name = &variable[..end];
@@ -746,7 +655,14 @@ fn parse_angle_value_token(sim: &SimState, spell_id: u32, token: &str) -> Option
 /// on Retail, PTR, Mists and Forever for the amounts (clean room answer 327, A), INFERRED on Wrath,
 /// Era and Anniversary: the index has at most two digits, and 0 is the first
 /// effect.
+/// VERIFIED (answer 394, 5): one digit from 1 to 9 behind `$d` has no effect, and `$h`, `$u`, `$n` and `$i` have no
+/// index, so a digit behind them is text.
 fn parse_effect_index(kind: char, text: &str) -> (u32, usize) {
+    match kind.to_ascii_lowercase() {
+        'd' => return (1, usize::from(starts_with_index(text))),
+        'h' | 'u' | 'n' | 'i' | PROC_COOLDOWN => return (1, 0),
+        _ => {}
+    }
     if !is_amount(kind) {
         let (index, digits) = parse_number_prefix(text);
         return (index.unwrap_or(1), digits);
@@ -756,10 +672,12 @@ fn parse_effect_index(kind: char, text: &str) -> (u32, usize) {
     (index.max(1), digits)
 }
 
-/// The index of an amount above the effects of the spell is the first effect (VERIFIED, answer 327,
-/// A). `amount_place` in `tools/classic_db2.py` is this rule for the generated texts.
+/// The index of an amount or a radius above the effects of the spell is the first effect (VERIFIED,
+/// answers 327, A and 366, c), but not the index of a period. `amount_place` in `tools/classic_db2.py`
+/// is this rule for the generated texts.
 fn existing_effect_index(kind: char, spell_id: u32, index: u32) -> u32 {
-    let is_above = |count| is_amount(kind) && index > count;
+    let is_above =
+        |count| (is_amount(kind) || matches!(kind, 'a' | 'A' | 'f' | 'F')) && index > count;
     if crate::spell_lookup::effect_count(spell_id).is_some_and(is_above) {
         1
     } else {
@@ -783,170 +701,13 @@ fn parse_number_prefix(text: &str) -> (Option<u32>, usize) {
     (text[..count].parse().ok(), count)
 }
 
-fn spell_amount(sim: &SimState, spell_id: u32, effect_index: u32) -> Option<f64> {
-    #[cfg(feature = "retail-12-1-5")]
-    if let Some(value) = retail_effects::amount(sim, spell_id, effect_index) {
-        return Some(value);
-    }
-    #[cfg(feature = "client-wowforever")]
-    if let Some(value) = forever_effects::amount(sim, spell_id, effect_index) {
-        return Some(value);
-    }
-    existing_spell_amount(sim, spell_id, effect_index)
-}
-
-fn existing_spell_amount(sim: &SimState, spell_id: u32, effect_index: u32) -> Option<f64> {
-    if let Some(value) = fireball_effect_amount(sim, spell_id, effect_index) {
-        return Some(value);
-    }
-    Some(match (spell_id, effect_index) {
-        (184662, 2) => 30.0,
-        (633, 2) => 100.0,
-        (31935, 1) => player_attack_power(sim) * 1.55,
-        (35395, 1) => player_attack_power(sim) * 1.4,
-        (53600, 1) => player_attack_power(sim) * 0.95,
-        (378286, 1) => player_attack_power(sim) * 0.12,
-        (198030, 1) => player_attack_power(sim) * 0.4026,
-        (81297, 1) => player_attack_power(sim) * 0.05,
-        (378285, 2) => 0.0,
-        (209389, 1) => 60.0,
-        (209389, 2) => 50.0,
-        (198013, 5) => 5.0,
-        (26573, 2) => 1.0,
-        // R88h269 VERIFIED (70707): 19750/85673/130551 have no shared amount;
-        // the former 20_000 fallback was invented. 19750 resolves through
-        // forever_effects; these spell IDs return None here so the resolver
-        // drops the unknown token instead of inventing a number.
-        // R88h271 VERIFIED (70707): 82326 has no Spell/SpellEffect row; omit
-        // its amount. 25912/25914 resolve through forever_effects (182/156
-        // bases); 20473's own effect is not an operand, and its description
-        // carries no Holy Power placeholder.
-        (132403, 1 | 2) => 160.0,
-        _ => return None,
-    })
-}
-
-/// R88h267 VERIFIED (70391): Fireball 133 damage is its first effect scaled
-/// by spell power; the crit paragraph reads spell 157644 effect 1 (base 20).
-fn fireball_effect_amount(sim: &SimState, spell_id: u32, effect_index: u32) -> Option<f64> {
-    match (spell_id, effect_index) {
-        (133, 1) => Some(sim.player.stats.intellect * 3.8812499),
-        (157644, 1) => Some(20.0),
-        _ => None,
-    }
-}
-
-fn shield_amount(sim: &SimState, spell_id: u32) -> Option<f64> {
-    match spell_id {
-        184662 => Some(
-            named_variable_value(sim, spell_id, "shield")
-                .unwrap_or(sim.player.health_max as f64 * 0.30),
-        ),
-        _ => spell_amount(sim, spell_id, 1),
-    }
-}
-
-fn player_attack_power(sim: &SimState) -> f64 {
-    (sim.player.stats.strength + sim.player.stats.agility + sim.player.level as f64 * 10.0).max(0.0)
-        as i32 as f64
-}
-
-fn spell_duration(spell_id: u32) -> f64 {
-    #[cfg(feature = "retail-12-1-5")]
-    if let Some(seconds) = retail_effects::duration(spell_id) {
-        return seconds;
-    }
-    #[cfg(feature = "client-wowforever")]
-    if let Some(seconds) = forever_effects::duration(spell_id) {
-        return seconds;
-    }
-    existing_spell_duration(spell_id)
-}
-
-fn existing_spell_duration(spell_id: u32) -> f64 {
-    match spell_id {
-        // R88h267 VERIFIED (70391): 642 uses duration row 31 (8s); the named
-        // Forbearance spell 25771 uses duration row 9 (30s).
-        25771 => 30.0,
-        642 => 8.0,
-        853 => 6.0,
-        62124 => 6.0,
-        31935 => 3.0,
-        198013 => 2.0,
-        26573 => 12.0,
-        31850 => 8.0,
-        132403 => 4.5,
-        209388 => 8.0,
-        184662 => 15.0,
-        86659 => 8.0,
-        _ => 0.0,
-    }
-}
-
-#[cfg(feature = "client-wowforever")]
-fn existing_spell_duration_evidence(spell_id: u32) -> bool {
-    matches!(
-        spell_id,
-        642 | 853
-            | 86659
-            | 132403
-            | 184662
-            | 198013
-            | 209388
-            | 25771
-            | 26573
-            | 31850
-            | 31935
-            | 62124
-    )
-}
-
-fn spell_radius(spell_id: u32, effect_index: u32) -> f64 {
-    match (spell_id, effect_index) {
-        (378286, 1) => 5.0,
-        _ => 0.0,
-    }
-}
-
-fn spell_count(spell_id: u32, effect_index: u32) -> f64 {
-    match (spell_id, effect_index) {
-        (31935, 1) => 3.0,
-        _ => spell_amount_for_count(spell_id),
-    }
-}
-
-fn spell_amount_for_count(_spell_id: u32) -> f64 {
-    1.0
-}
-
-fn spell_tick_time_value(spell_id: u32, effect_index: u32) -> Option<f64> {
-    // Forever: the evidenced period (Wisdom 5000 ms) or token drop;
-    // the constant 1 must never render (audit-61 rank 2).
-    #[cfg(feature = "client-wowforever")]
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
-        return forever_effects::tick_period(spell_id, effect_index);
-    }
-    Some(spell_tick_time(spell_id, effect_index))
-}
-
-fn spell_tick_time(_spell_id: u32, _effect_index: u32) -> f64 {
-    1.0
-}
-
-fn spell_stack_count(_spell_id: u32) -> f64 {
-    1.0
-}
-
-fn spell_proc_chance(_spell_id: u32) -> f64 {
-    0.0
-}
-
-/// VERIFIED (answer 319): each number and each step has 32 bits.
+/// VERIFIED (answer 319): each number and each step has 32 bits. VERIFIED on Retail, PTR, Forever and Mists (answer 442,
+/// f), ASSUMPTION on the other clients: what is behind a complete term and is not an operator ends the expression, as the
+/// `)` in `2*3)`.
 fn evaluate_number_expression(expression: &str) -> Option<f64> {
     let tokens = tokenize_expression(expression)?;
     let mut parser = NumberExpressionParser { tokens, index: 0 };
-    let value = parser.parse_sum()?;
-    (parser.index == parser.tokens.len()).then_some(f64::from(value))
+    parser.parse_sum().map(f64::from)
 }
 
 #[derive(Clone, Copy)]
@@ -956,28 +717,104 @@ enum NumberToken {
     Minus,
     Star,
     Slash,
-    Ceil,
+    Percent,
+    Caret,
+    Comma,
+    Function(ExpressionFunction),
     LeftParen,
     RightParen,
 }
 
+/// A function of `${...}`; the letters can be upper case (VERIFIED, clean room answer 366, d). `FUNCTIONS` in
+/// `tools/classic_db2.py` has the same list. The client also has `basehp` and `basemp`, which no text here uses.
+#[derive(Clone, Copy)]
+enum ExpressionFunction {
+    Abs,
+    Floor,
+    Ceil,
+    Min,
+    Max,
+    Clamp,
+    GreaterThan,
+    LessThan,
+    GreaterOrEqual,
+    LessOrEqual,
+    Equal,
+    Condition,
+}
+
+impl ExpressionFunction {
+    /// The function whose name and `(` are the start of `text`, and the length of the name.
+    fn at_start(text: &str) -> Option<(Self, usize)> {
+        const NAMES: [(&str, ExpressionFunction); 12] = [
+            ("abs", ExpressionFunction::Abs),
+            ("floor", ExpressionFunction::Floor),
+            ("ceil", ExpressionFunction::Ceil),
+            ("min", ExpressionFunction::Min),
+            ("max", ExpressionFunction::Max),
+            ("clamp", ExpressionFunction::Clamp),
+            ("gt", ExpressionFunction::GreaterThan),
+            ("lt", ExpressionFunction::LessThan),
+            ("gte", ExpressionFunction::GreaterOrEqual),
+            ("lte", ExpressionFunction::LessOrEqual),
+            ("eq", ExpressionFunction::Equal),
+            ("cond", ExpressionFunction::Condition),
+        ];
+        let length = text.find(|letter: char| !letter.is_ascii_alphabetic())?;
+        let (_, function) = NAMES
+            .iter()
+            .find(|(name, _)| name.eq_ignore_ascii_case(&text[..length]))?;
+        text[length..]
+            .starts_with('(')
+            .then_some((*function, length))
+    }
+
+    /// None: the number of values does not fit the function.
+    fn apply(self, values: &[f32]) -> Option<f32> {
+        Some(match (self, values) {
+            (Self::Abs, [value]) => value.abs(),
+            (Self::Floor, [value]) => value.floor(),
+            (Self::Ceil, [value]) => value.ceil(),
+            (Self::Min, [first, second]) => first.min(*second),
+            (Self::Max, [first, second]) => first.max(*second),
+            (Self::Clamp, [value, low, high]) => value.max(*low).min(*high),
+            (Self::GreaterThan, [left, right]) => f32::from(u8::from(left > right)),
+            (Self::LessThan, [left, right]) => f32::from(u8::from(left < right)),
+            (Self::GreaterOrEqual, [left, right]) => f32::from(u8::from(left >= right)),
+            (Self::LessOrEqual, [left, right]) => f32::from(u8::from(left <= right)),
+            (Self::Equal, [left, right]) => f32::from(u8::from((left - right).abs() < 0.0001)),
+            (Self::Condition, [test, yes, no]) => {
+                if *test == 0.0 {
+                    *no
+                } else {
+                    *yes
+                }
+            }
+            _ => return None,
+        })
+    }
+}
+
+/// The tokens up to the first character that no token has.
 fn tokenize_expression(expression: &str) -> Option<Vec<NumberToken>> {
     let mut tokens = Vec::new();
     let mut index = 0;
     let bytes = expression.as_bytes();
     while index < bytes.len() {
         let ch = bytes[index] as char;
-        if expression[index..].starts_with("ceil(") {
-            tokens.push(NumberToken::Ceil);
-            index += "ceil".len();
+        if let Some((function, length)) = ExpressionFunction::at_start(&expression[index..]) {
+            tokens.push(NumberToken::Function(function));
+            index += length;
         } else if let Some(token) = operator_token(ch) {
             tokens.push(token);
             index += 1;
-        } else if ch == ' ' {
+        } else if ch.is_ascii_whitespace() {
             index += 1;
-        } else {
+        } else if ch.is_ascii_digit() || ch == '.' {
             let number = parse_number_token(expression, &mut index)?;
             tokens.push(NumberToken::Number(number));
+        } else {
+            break;
         }
     }
     Some(tokens)
@@ -989,6 +826,9 @@ fn operator_token(ch: char) -> Option<NumberToken> {
         '-' => Some(NumberToken::Minus),
         '*' => Some(NumberToken::Star),
         '/' => Some(NumberToken::Slash),
+        '%' => Some(NumberToken::Percent),
+        '^' => Some(NumberToken::Caret),
+        ',' => Some(NumberToken::Comma),
         '(' => Some(NumberToken::LeftParen),
         ')' => Some(NumberToken::RightParen),
         _ => None,
@@ -1012,137 +852,13 @@ fn parse_number_token(expression: &str, index: &mut usize) -> Option<f32> {
     }
 }
 
-// Compound `$?$c1&$?a134735[yes][no]` alternatives in raw DB2 text.
-// INFERRED R88h149: class and active-aura predicates use the local player.
-fn select_compound_alternatives(sim: &SimState, text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    let mut rest = text;
-    while let Some(start) = rest.find("$?$") {
-        out.push_str(&rest[..start]);
-        let conditional = &rest[start + 2..];
-        let Some((branch, consumed)) = select_compound_branch(sim, conditional) else {
-            out.push_str("$?");
-            rest = conditional;
-            continue;
-        };
-        out.push_str(branch);
-        rest = &conditional[consumed..];
+/// VERIFIED on Mists, INFERRED on the others (answer 366, d): a division or a modulo by 0 is 0.
+fn divided(left: f32, right: f32, divide: impl Fn(f32, f32) -> f32) -> f32 {
+    if right == 0.0 {
+        0.0
+    } else {
+        divide(left, right)
     }
-    out.push_str(rest);
-    out
-}
-
-fn select_compound_branch<'a>(sim: &SimState, text: &'a str) -> Option<(&'a str, usize)> {
-    let end = text.find('[')?;
-    let condition = &text[..end];
-    let (yes, no, consumed) = parse_two_branch_conditional(&text[end..])?;
-    let mut matched = true;
-    for token in condition.split('&') {
-        matched &= evaluate_description_predicate(sim, token)?;
-    }
-    Some((if matched { yes } else { no.unwrap_or("") }, end + consumed))
-}
-
-fn evaluate_description_predicate(sim: &SimState, token: &str) -> Option<bool> {
-    let token = token.trim().trim_start_matches('$').trim_start_matches('?');
-    #[cfg(feature = "retail-12-1-5")]
-    if token == "owb==0" {
-        return Some(!retail_effects::has_offhand_weapon(sim));
-    }
-    let (kind, id) = token.split_at_checked(1)?;
-    let id = id.parse::<u32>().ok()?;
-    match kind {
-        "c" => Some(sim.player.class_index as u32 == id),
-        "a" => Some(
-            sim.player
-                .buffs
-                .iter()
-                .any(|aura| aura.spell_id as u32 == id),
-        ),
-        "s" => Some(spellbook_data::player_knows_spell(sim, id)),
-        _ => None,
-    }
-}
-
-fn replace_class_conditionals(sim: &SimState, text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    let mut rest = text;
-    while let Some(start) = rest.find("$?c") {
-        out.push_str(&rest[..start]);
-        let token = &rest[start + 3..];
-        let (class_id, digits) = parse_number_prefix(token);
-        let Some(class_id) = class_id else {
-            out.push_str("$?c");
-            rest = token;
-            continue;
-        };
-        let Some((true_branch, false_branch, consumed)) =
-            parse_two_branch_conditional(&token[digits..])
-        else {
-            out.push_str("$?c");
-            out.push_str(&token[..digits]);
-            rest = &token[digits..];
-            continue;
-        };
-        if sim.player.class_index as u32 == class_id {
-            out.push_str(true_branch);
-        } else {
-            out.push_str(false_branch.unwrap_or(""));
-        }
-        rest = &token[digits + consumed..];
-    }
-    out.push_str(rest);
-    out
-}
-
-fn replace_spell_conditionals(sim: &SimState, text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    let mut rest = text;
-    while let Some(start) = rest.find("$?s") {
-        out.push_str(&rest[..start]);
-        let token = &rest[start + 3..];
-        let (spell_id, digits) = parse_number_prefix(token);
-        let Some(spell_id) = spell_id else {
-            out.push_str("$?s");
-            rest = token;
-            continue;
-        };
-        let Some((true_branch, false_branch, consumed)) =
-            parse_two_branch_conditional(&token[digits..])
-        else {
-            out.push_str("$?s");
-            out.push_str(&token[..digits]);
-            rest = &token[digits..];
-            continue;
-        };
-        if spellbook_data::player_knows_spell(sim, spell_id) {
-            out.push_str(true_branch);
-        } else {
-            out.push_str(false_branch.unwrap_or(""));
-        }
-        rest = &token[digits + consumed..];
-    }
-    out.push_str(rest);
-    out
-}
-
-fn parse_two_branch_conditional(text: &str) -> Option<(&str, Option<&str>, usize)> {
-    let (true_branch, true_consumed) = parse_bracketed(text)?;
-    let remaining = &text[true_consumed..];
-    let Some((false_branch, false_consumed)) = parse_bracketed(remaining) else {
-        return Some((true_branch, None, true_consumed));
-    };
-    Some((
-        true_branch,
-        Some(false_branch),
-        true_consumed + false_consumed,
-    ))
-}
-
-fn parse_bracketed(text: &str) -> Option<(&str, usize)> {
-    let body = text.strip_prefix('[')?;
-    let end = body.find(']')?;
-    Some((&body[..end], end + 2))
 }
 
 struct NumberExpressionParser {
@@ -1170,23 +886,33 @@ impl NumberExpressionParser {
     }
 
     fn parse_product(&mut self) -> Option<f32> {
-        let mut value = self.parse_factor()?;
+        let mut value = self.parse_power()?;
         while let Some(token) = self.current() {
             match token {
                 NumberToken::Star => {
                     self.index += 1;
-                    value *= self.parse_factor()?;
+                    value *= self.parse_power()?;
                 }
                 NumberToken::Slash => {
                     self.index += 1;
-                    let denominator = self.parse_factor()?;
-                    if denominator == 0.0 {
-                        return None;
-                    }
-                    value /= denominator;
+                    value = divided(value, self.parse_power()?, |left, right| left / right);
+                }
+                NumberToken::Percent => {
+                    self.index += 1;
+                    value = divided(value, self.parse_power()?, |left, right| left % right);
                 }
                 _ => break,
             }
+        }
+        Some(value)
+    }
+
+    /// INFERRED: `^` binds stronger than `*`.
+    fn parse_power(&mut self) -> Option<f32> {
+        let mut value = self.parse_factor()?;
+        while matches!(self.current(), Some(NumberToken::Caret)) {
+            self.index += 1;
+            value = value.powf(self.parse_factor()?);
         }
         Some(value)
     }
@@ -1202,54 +928,43 @@ impl NumberExpressionParser {
                 self.parse_factor().map(|value| -value)
             }
             NumberToken::LeftParen => self.parse_group(),
-            NumberToken::Ceil => {
+            NumberToken::Function(function) => {
                 self.index += 1;
-                self.parse_group().map(f32::ceil)
+                function.apply(&self.parse_values()?)
             }
             _ => None,
         }
     }
 
     fn parse_group(&mut self) -> Option<f32> {
+        match self.parse_values()?[..] {
+            [value] => Some(value),
+            _ => None,
+        }
+    }
+
+    /// `(a, b, c)`.
+    fn parse_values(&mut self) -> Option<Vec<f32>> {
         if !matches!(self.current(), Some(NumberToken::LeftParen)) {
             return None;
         }
-        self.index += 1;
-        let value = self.parse_sum()?;
-        if !matches!(self.current(), Some(NumberToken::RightParen)) {
-            return None;
+        let mut values = Vec::new();
+        loop {
+            self.index += 1;
+            values.push(self.parse_sum()?);
+            match self.current()? {
+                NumberToken::Comma => {}
+                NumberToken::RightParen => break,
+                _ => return None,
+            }
         }
         self.index += 1;
-        Some(value)
+        Some(values)
     }
 
     fn current(&self) -> Option<NumberToken> {
         self.tokens.get(self.index).copied()
     }
-}
-
-fn cleanup_control_tokens(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    let mut chars = text.chars().peekable();
-    while let Some(ch) = chars.next() {
-        if ch == '$' && chars.peek().is_some_and(|next| *next == '?') {
-            chars.next();
-            while chars.peek().is_some_and(|next| *next != '[') {
-                chars.next();
-            }
-            if chars.peek().is_some_and(|next| *next == '[') {
-                chars.next();
-            }
-            continue;
-        }
-        if ch == '$' {
-            continue;
-        }
-        if ch != '[' && ch != ']' {
-            out.push(ch);
-        }
-    }
-    out.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 fn format_number(value: f64) -> String {
@@ -1267,9 +982,14 @@ fn format_tooltip_value(value: f64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::client_profile::ClientProfile;
     use crate::lua_api::game_data::{AuraIcon, AuraInfo};
 
-    fn aura(spell_id: i32) -> AuraInfo {
+    fn resolve_text(sim: &SimState, spell_id: u32, text: &str) -> String {
+        super::resolve_text(&Reader::new(sim), spell_id, text)
+    }
+
+    pub(super) fn aura(spell_id: i32) -> AuraInfo {
         AuraInfo {
             name: format!("Aura {spell_id}"),
             spell_id,
@@ -1289,24 +1009,215 @@ mod tests {
         }
     }
 
+    /// An aura of the player without amounts of the server.
+    pub(super) fn own_aura<'a>(spell_id: u32) -> ShownAura<'a> {
+        ShownAura {
+            spell_id,
+            caster: "player",
+            caster_name: "Caster",
+            points: None,
+        }
+    }
+
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    ))]
+    fn link_text(sim: &SimState, spell_id: u32) -> String {
+        resolve_tooltip_description(sim, spell_id, true).text
+    }
+
     fn paladin() -> SimState {
         let mut sim = SimState::default();
         sim.player.class_index = 2;
+        sim.player.active_spec_index = 1;
         sim
     }
 
-    // Flash of Light 19750 shape: the `$?a` sits inside a `$?$c&$?a`
-    // compound, so the aura pre-pass must not claim it.
+    /// Clean room answer 366, a and b: Phoenix Flames (194466) and Burning Rush (111400).
+    #[cfg(feature = "client-retail")]
+    #[test]
+    fn a_chain_amplitude_and_a_duration_without_an_end() {
+        let sim = SimState::default();
+        let shown = |spell_id, text| resolve_text(&sim, spell_id, text);
+        assert_eq!(shown(238127, "${$194466f1*100}% damage"), "75% damage");
+        assert_eq!(shown(194466, "$f1 of it"), "0.8 of it");
+        assert_eq!(shown(111400, "Lasts $d."), "Lasts until canceled.");
+        assert_eq!(shown(1, "Lasts ${$111400d+1}."), "Lasts 1.");
+    }
+
+    /// Clean room answers 394, 5 and 397, 2. Spell 24858 has a stored chance of 0.
+    #[cfg(feature = "client-retail")]
+    #[test]
+    fn the_counts_of_a_spell() {
+        let sim = SimState::default();
+        for (text, shown) in [
+            ("$44544u, $44544u1 and ${$44544u1+1}", "2, 21 and 3"),
+            ("$145152N, $5484i and $2823h%", "3, 5 and 30%"),
+            ("$24858h% or $2823h.1%.", "0% or 30.0%."),
+            ("$311213u", "0"),
+            ("$31935x $ltarget:targets;", "3 targets"),
+        ] {
+            assert_eq!(resolve_text(&sim, 1, text), shown, "{text}");
+        }
+    }
+
+    /// `$o1` of 102694 is a real 0: its effect has no points and no factor in the client tables. 120573 has
+    /// 10 points and 6 ticks.
+    #[cfg(feature = "client-retail")]
+    #[test]
+    fn a_total_is_the_points_by_the_ticks() {
+        let sim = SimState::default();
+        assert_eq!(
+            resolve_spell_description(&sim, 102694),
+            "Heals 0 damage over 8 sec."
+        );
+        let healing = resolve_spell_description(&sim, 120573);
+        assert!(
+            healing.contains("for 60% of their health over 6 sec."),
+            "{healing}"
+        );
+    }
+
+    /// Clean room answer 366, a and b: Death Strike and the effigy of the White Tiger.
+    #[cfg(feature = "client-mists")]
+    #[test]
+    fn a_chain_amplitude_and_a_duration_without_an_end() {
+        let sim = SimState::default();
+        assert!(resolve_spell_description(&sim, 49998).contains("heals you for 20% of the damage"));
+        let effigy = resolve_spell_description(&sim, 132578);
+        assert!(effigy.contains("dealing 0 damage over until cancelled. Lasts for 45 sec."));
+    }
+
+    /// `EffectChainAmplitude` 5 gives `$F` (INFERRED on Wrath from answer 366).
+    #[cfg(feature = "client-wrath")]
+    #[test]
+    fn a_chain_amplitude_and_the_sex_of_the_player() {
+        let mut sim = SimState::default();
+        for (sex, his) in [(2, "his"), (3, "her")] {
+            sim.player.sex = sex;
+            assert_eq!(
+                resolve_spell_description(&sim, 49998),
+                format!(
+                    "A deadly attack that deals 75% weapon damage plus 84 and heals the Death Knight for 5% of \
+                     {his} maximum health for each of {his} diseases on the target."
+                )
+            );
+        }
+    }
+
+    /// `$ghim:her;` of 23179.
+    #[cfg(any(feature = "client-retail", feature = "client-wrath"))]
+    #[test]
+    fn a_text_has_the_form_for_the_sex_of_the_player() {
+        let mut sim = SimState::default();
+        for (sex, form) in [(2, "making him friendly"), (3, "making her friendly")] {
+            sim.player.sex = sex;
+            let text = resolve_spell_description(&sim, 23179);
+            assert!(text.contains(form), "{text}");
+        }
+    }
+
+    /// 0.6 for each level after the first, up to level 5. The row has a coefficient of the spell power, and these
+    /// clients do not use it (INFERRED, `HAS_POWER_BONUS`).
+    #[cfg(any(
+        feature = "client-wrath",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ))]
+    #[test]
+    fn a_fireball_grows_up_to_its_last_level_and_has_no_spell_power() {
+        let mut sim = SimState::default();
+        for (level, amount) in [(1, "14 to 22"), (5, "16 to 25"), (60, "16 to 25")] {
+            sim.player.level = level;
+            for intellect in [0.0, 100.0] {
+                sim.player.stats.intellect = intellect;
+                let text = resolve_spell_description(&sim, 133);
+                let start = format!("Hurls a fiery ball that causes {amount} Fire damage");
+                assert!(text.starts_with(&start), "{level} {intellect}: {text}");
+            }
+        }
+    }
+
+    /// `SpellMisc` and `SpellDuration` of each client. A spell without a row keeps no number, not a 0. The spells
+    /// have a row because a text of the client names them.
+    #[test]
+    fn a_duration_is_the_one_of_the_client() {
+        let (spell, own, other) = match ACTIVE {
+            ClientProfile::Retail | ClientProfile::Ptr => (853, "6", ("$25771d", "30")),
+            ClientProfile::Mists => (853, "6", ("$47528d", "4")),
+            ClientProfile::WowForever => (853, "3", ("$25771d", "60")),
+            ClientProfile::Wrath => (1513, "10", ("$47528d", "4")),
+            ClientProfile::Era | ClientProfile::Anniversary => (1513, "10", ("$853d", "3")),
+        };
+        let sim = SimState::default();
+        let seconds = |text| replace_expression_variables(&Reader::new(&sim), spell, text);
+        assert_eq!(seconds("$d").as_deref(), Some(own));
+        assert_eq!(seconds(other.0).as_deref(), Some(other.1));
+        assert_eq!(
+            seconds("$d~1*$d$/2-$d<0"),
+            Some(format!("{own}*{own}/2-{own}"))
+        );
+        // A longer name that the resolver does not know.
+        assert_eq!(seconds("$dname/2"), None);
+        assert_eq!(crate::spell_amounts::duration(1), None);
+        let shown = |text| resolve_text(&sim, spell, text);
+        assert_eq!(
+            shown("$d, $D, $d1"),
+            format!("{own} sec, {own} sec, {own} sec")
+        );
+        assert_eq!(shown("$d0, $d12"), format!("{own} sec0, {own} sec2"));
+    }
+
+    /// Clean room answer 442, f3. A variable without a value is not 0.
+    #[test]
+    fn a_variable_without_a_value_fails_the_whole_expression() {
+        let sim = SimState::default();
+        let shown = |text| resolve_text(&sim, 1, text);
+        for text in [
+            "Once every ${$noname/5*18} sec.",
+            "Once every ${2+$noname} sec.",
+        ] {
+            assert_eq!(shown(text), "Once every sec.", "{text}");
+        }
+        assert_eq!(shown("Once every ${2*3)} sec."), "Once every 6 sec.");
+    }
+
+    /// Clean room answer 366, d.
+    #[test]
+    fn the_functions_and_operators_of_an_expression() {
+        for (expression, value) in [
+            ("abs(3-8)", 5.0),
+            ("17%8", 1.0),
+            ("2*3^2", 18.0),
+            ("lt(8,9)+LT(9,8)", 1.0),
+            ("1+5/0+5%0", 1.0),
+            ("gte(2,2)+gte(1,2)", 1.0),
+            ("lte(2,2)+LTE(3,2)", 1.0),
+            ("eq(1,1.00005)+eq(1,1.001)", 1.0),
+            ("2*3)*4", 6.0),
+            ("2*(3+1) x+1", 8.0),
+        ] {
+            assert_eq!(
+                evaluate_number_expression(expression),
+                Some(value),
+                "{expression}"
+            );
+        }
+        for wrong in ["2*", "(2 x)"] {
+            assert!(evaluate_number_expression(wrong).is_none(), "{wrong}");
+        }
+    }
+
+    // The shape of Flash of Light 19750: specialization 1 and an aura.
     #[test]
     fn compound_aura_conditional_keeps_its_branch_text() {
         let mut sim = paladin();
-        let text = "Heal for $?$c2&$?a777[boosted amount][base amount].";
-        assert_eq!(resolve_text(&sim, 19750, text, 0), "Heal for base amount.");
+        let text = "Heal for $?$c1&$?a777[boosted amount][base amount].";
+        assert_eq!(resolve_text(&sim, 19750, text), "Heal for base amount.");
         sim.player.buffs.push(aura(777));
-        assert_eq!(
-            resolve_text(&sim, 19750, text, 0),
-            "Heal for boosted amount."
-        );
+        assert_eq!(resolve_text(&sim, 19750, text), "Heal for boosted amount.");
     }
 
     #[test]
@@ -1327,111 +1238,252 @@ mod tests {
 
     #[test]
     fn an_amount_above_the_effects_of_the_spell_is_the_first_effect() {
+        // Spells with a row for their first effect.
+        let spell = match ACTIVE {
+            ClientProfile::Retail | ClientProfile::Ptr => 5277,
+            ClientProfile::Mists => 58875,
+            _ => 26573,
+        };
         let mut sim = SimState::default();
         sim.player.stats.intellect = 100.0;
-        let first = resolve_text(&sim, 133, "$s1", 0);
+        let first = resolve_text(&sim, spell, "$s1");
         assert!(
-            !first.is_empty() && first != "0" && !first.contains('$'),
+            !first.is_empty() && first != "0" && first != "s1",
             "{first}"
         );
-        assert_eq!(resolve_text(&sim, 133, "$s99", 0), first);
-        let count = crate::spell_lookup::effect_count(133).unwrap();
+        assert_eq!(resolve_text(&sim, spell, "$s99"), first);
+        let count = crate::spell_lookup::effect_count(spell).unwrap();
         for kind in ['s', 'S', 'm', 'M', 'o', 'O'] {
-            assert_eq!(existing_effect_index(kind, 133, count), count, "{kind}");
-            assert_eq!(existing_effect_index(kind, 133, count + 1), 1, "{kind}");
+            assert_eq!(existing_effect_index(kind, spell, count), count, "{kind}");
+            assert_eq!(existing_effect_index(kind, spell, count + 1), 1, "{kind}");
             assert_eq!(existing_effect_index(kind, u32::MAX, 9), 9, "no table row");
         }
-        assert_eq!(existing_effect_index('a', 133, count + 1), count + 1);
+        assert_eq!(existing_effect_index('a', spell, count + 1), 1);
+        assert_eq!(existing_effect_index('t', spell, count + 1), count + 1);
     }
 
-    // Standalone `$?a` chains (Combustion 190319 shape): single-branch
-    // segments, first active wins, trailing bare segment falls back empty.
+    /// VERIFIED (answer 378, c): the client does not join lines or spaces, and does not cut the ends.
+    #[test]
+    fn a_text_keeps_its_line_breaks_and_spaces() {
+        let sim = SimState::default();
+        for text in [" One.  Two.\r\n\r\nThree.\n", "\n"] {
+            assert_eq!(resolve_text(&sim, 0, text), text);
+        }
+        assert_eq!(resolve_text(&sim, 0, "By ${(1+2)\r\n*3}."), "By 9.");
+    }
+
+    // The shape of Combustion 190319: the first active aura; a number without a letter is unknown.
     #[test]
     fn standalone_aura_chain_still_selects_first_active() {
         let mut sim = paladin();
         let text = "Cast.$?a111[first active]?a222[second active]?333[extra][]";
-        assert_eq!(resolve_text(&sim, 190319, text, 0), "Cast.");
+        assert_eq!(resolve_text(&sim, 190319, text), "Cast.");
         sim.player.buffs.push(aura(222));
-        assert_eq!(resolve_text(&sim, 190319, text, 0), "Cast.second active");
+        assert_eq!(resolve_text(&sim, 190319, text), "Cast.second active");
         sim.player.buffs.push(aura(111));
-        assert_eq!(resolve_text(&sim, 190319, text, 0), "Cast.first active");
+        assert_eq!(resolve_text(&sim, 190319, text), "Cast.first active");
     }
 
-    // Forever (70707 VERIFIED rows, INFERRED rendering; revised R88h273):
-    // unmodelled tokens, radii and expressions drop; never `for 0`.
-    #[cfg(feature = "client-wowforever")]
+    /// Clean room answer 460: cut in the text, exact in `${...}`, 0 for a spell that has none.
+    #[cfg(any(feature = "client-wowforever", feature = "retail-12-1-5"))]
     #[test]
-    fn forever_unmodelled_tokens_and_radii_drop_without_for_zero() {
+    fn the_proc_cooldown_is_cut_in_the_text_and_exact_in_an_expression() {
+        #[cfg(feature = "client-wowforever")]
+        let cases = [
+            (20150, "once every $proccooldown sec.", "once every 3 sec."),
+            (20177, "every $proccooldown sec", "every 1 sec"),
+            (20177, "every ${$proccooldown}.1 sec", "every 1.5 sec"),
+            (
+                1,
+                "every $20177proccooldown or ${$20177proccooldown*4}",
+                "every 1 or 6",
+            ),
+        ];
+        // 390808 has 900 ms.
+        #[cfg(feature = "retail-12-1-5")]
+        let cases = [
+            (974, "once every $proccooldown sec.", "once every 3 sec."),
+            (268437, "every $270654proccooldown sec", "every 6 sec"),
+            (390808, "$proccooldown or ${$proccooldown+0.1}", "0 or 1"),
+            (390808, "${$proccooldown}.1 sec", "0.9 sec"),
+        ];
         let sim = SimState::default();
+        for (spell, text, want) in cases {
+            assert_eq!(resolve_text(&sim, spell, text), want, "{spell} {text}");
+        }
+    }
+
+    /// Clean room answer 461, 2. 393822 is "Increases your mastery by ${$s1*$mas}.1%." with 2 points. The specializations
+    /// are Guardian, Balance and one that the druid does not have.
+    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+    #[test]
+    fn the_mastery_factor_is_the_one_of_the_active_specialization() {
+        const DRUID: i32 = 11;
+        let mut sim = SimState::default();
+        sim.player.class_index = DRUID;
+        // Not a value of the token.
+        sim.player.stats.mastery_rating = 5_000;
+        for (specialization, text, want) in [
+            (3, "by ${$s1*$mas}.1%", "by 1.4%"),
+            (1, "by ${$s1*$mas}.1%", "by 1.5%"),
+            (1, "by ${$s1*$mastery}.1%", "by 1.5%"),
+            (1, "by ${$mas1*$s1}.1%", "by 1.5%"),
+            (1, "by ${$774mas*$s1}.1%", "by 1.5%"),
+            (1, "$mas or $mastery or $mas1", "0 or 0tery or 01"),
+            (9, "by ${$s1*$mas}.1%", "by 0.0%"),
+        ] {
+            sim.player.active_spec_index = specialization;
+            assert_eq!(
+                resolve_text(&sim, 393822, text),
+                want,
+                "{specialization} {text}"
+            );
+        }
+        sim.player.active_spec_index = 3;
         assert_eq!(
-            resolve_text(&sim, 77, "Deals $s1 damage for $d.", 0),
-            "Deals damage for ."
+            super::resolve_spell_description(&sim, 393822),
+            "Increases your mastery by 1.4%."
         );
-        assert_eq!(
-            resolve_text(&sim, 79, "Blasts within $A2 yds for $s2.", 0),
-            "Blasts within yds for ."
-        );
-        assert_eq!(
-            resolve_text(&sim, 79, "Restores ${$m2/5*18} mana over $d.", 0),
-            "Restores mana over ."
-        );
+    }
+
+    /// A decision of this project: the letters of a token without data mean nothing to a player.
+    #[test]
+    fn a_token_that_the_simulator_cannot_read_is_not_in_the_text() {
+        /// Not a spell of a client.
+        const UNKNOWN: u32 = 4_000_001;
+        let sim = SimState::default();
+        for (text, want) in [
+            ("Deals $s1 damage for $d.", "Deals damage for ."),
+            ("Blasts within $A2 yds for $s2.", "Blasts within yds for ."),
+            ("Hits all within $a1 yards now.", "Hits all now."),
+            ("Restores ${$m2/5*18} mana over $d.", "Restores mana over ."),
+            ("once every ${$procrppm}.1 sec.", "once every sec."),
+            ("$203018procrppm times", "times"),
+            ("Heals $<none>% and $/1000;s1 sec.", "Heals % and sec."),
+            ("$s1 damage", "damage"),
+            ("Speed by $ec1s1 and $ec2s1%.", "Speed by and %."),
+            ("Deals  $s1 damage by $s1", "Deals  damage by"),
+        ] {
+            assert_eq!(resolve_text(&sim, UNKNOWN, text), want, "{text}");
+        }
     }
 
     #[cfg(feature = "client-wowforever")]
     #[test]
     fn forever_audit61_values_render() {
-        // Level 0 is stated explicitly: 5242 renders base 21 +
-        // 0.3/level x 0. A default SimState level would be wrong here.
+        // The amount of 5242 is 21 up to level 12 and grows by 0.3 for each level up to 21.
         let mut sim = SimState::default();
         sim.player.level = 0;
         assert_eq!(
-            resolve_text(
-                &sim,
-                19742,
-                "restoring $s1 mana every $t1 seconds for $d.",
-                0
-            ),
-            "restoring 12 mana every 5 seconds for 1 hour."
+            resolve_text(&sim, 19742, "restoring $s1 mana every $t1 seconds for $d.",),
+            "restoring 12 mana every 5 seconds for 1 |4hour:hrs;."
         );
         assert_eq!(
-            resolve_text(&sim, 467, "causing $w1 damage. Lasts $d.", 0),
+            resolve_text(&sim, 467, "causing $w1 damage. Lasts $d."),
             "causing 3 damage. Lasts 10 min."
         );
         assert_eq!(
-            resolve_text(&sim, 5242, "members within $a1 yards by $s1. Lasts $d.", 0),
-            "members by 21. Lasts 3 min."
+            resolve_text(&sim, 5242, "members within $a1 yards by $s1. Lasts $d."),
+            "members within 20 yards by 21. Lasts 3 min."
         );
-        // Distinct level: the VERIFIED 0.3/level renders (INFERRED).
-        sim.player.level = 10;
-        assert_eq!(
-            resolve_text(&sim, 5242, "attack power by $s1.", 0),
-            "attack power by 24."
-        );
+        for (level, text) in [(10, "by 21."), (21, "by 23."), (60, "by 23.")] {
+            sim.player.level = level;
+            assert_eq!(resolve_text(&sim, 5242, "by $s1."), text, "{level}");
+        }
     }
 
-    // FF65 (audit-62): the remaining cache-resolved ranks render from the
-    // selected cache fields (VERIFIED rows; rendering INFERRED). Level is
-    // stated explicitly: 6673 = 9 + 0.3 x 20 = 15, 6192 = 33 + 0.3 x 20 = 39.
+    // 6673 grows from level 1 to 11: 9 + 0.3 x 10 = 12. 6192 grows from level 22: 33.
     #[cfg(feature = "client-wowforever")]
     #[test]
     fn forever_audit62_values_render_at_level_20() {
         let mut sim = SimState::default();
         sim.player.level = 20;
         let cases = [
-            (6673, "by $s1. Lasts $d.", "by 15. Lasts 3 min."),
-            (6192, "by $w1.", "by 39."),
+            (6673, "by $s1. Lasts $d.", "by 12. Lasts 3 min."),
+            (6192, "by $w1.", "by 33."),
             (1075, "causing $w1. Lasts $d.", "causing 9. Lasts 10 min."),
             (
                 19852,
                 "restoring $s1 every $t1 sec for $d.",
-                "restoring 24 every 5 sec for 1 hour.",
+                "restoring 24 every 5 sec for 1 |4hour:hrs;.",
             ),
-            (21564, "by $s1 for $d.", "by 70 for 1 hour."),
-            (14819, "by $s1 for $d.", "by 33 for 1 hour."),
-            (19835, "by $s1 for $d.", "by 40 for 1 hour."),
+            (21564, "by $s1 for $d.", "by 70 for 1 |4hour:hrs;."),
+            (14819, "by $s1 for $d.", "by 33 for 1 |4hour:hrs;."),
+            (19835, "by $s1 for $d.", "by 40 for 1 |4hour:hrs;."),
         ];
         for (id, text, want) in cases {
-            assert_eq!(resolve_text(&sim, id, text, 0), want);
+            assert_eq!(resolve_text(&sim, id, text), want);
+        }
+    }
+
+    /// VERIFIED (answer 362, c): 33 + 0.3 x 9 = 35.7 is 35 for `$s` and 36 for `$w`.
+    #[cfg(feature = "client-wowforever")]
+    #[test]
+    fn an_aura_amount_is_rounded_and_a_spell_amount_is_cut() {
+        let mut sim = SimState::default();
+        sim.player.level = 31;
+        assert_eq!(resolve_text(&sim, 6192, "by $s1."), "by 35.");
+        assert_eq!(resolve_text(&sim, 6192, "by $w1."), "by 36.");
+    }
+
+    /// VERIFIED (answer 362, c): `$w` has only the amounts of the server, and `$s` never has them.
+    #[cfg(any(feature = "client-wowforever", feature = "retail-12-1-5"))]
+    #[test]
+    fn a_supplied_aura_has_the_amounts_of_the_server() {
+        let spell = if cfg!(feature = "client-wowforever") {
+            6192
+        } else {
+            498
+        };
+        let sim = SimState::default();
+        let calculated = super::resolve_text(&Reader::new(&sim), spell, "$s1");
+        for (points, want) in [(&[-35.7][..], "36"), (&[34.5][..], "35"), (&[][..], "0")] {
+            let reader = Reader {
+                aura: Some(ShownAura {
+                    points: Some(points),
+                    ..own_aura(spell)
+                }),
+                ..Reader::new(&sim)
+            };
+            assert_eq!(super::resolve_text(&reader, spell, "$w1"), want);
+            assert_eq!(super::resolve_text(&reader, spell, "$s1"), calculated);
+        }
+    }
+
+    /// VERIFIED (answer 366, c): a period is of its own effect only, and one that is not there is the default.
+    /// A radius above the effects is the first one, `$a` and `$A` are the same, and no radius is 0.
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-mists",
+        feature = "client-wowforever"
+    ))]
+    #[test]
+    fn a_period_and_a_radius_are_of_their_effect() {
+        let cases: &[(u32, &str, &str)] = match ACTIVE {
+            ClientProfile::Mists => &[
+                (135862, "every $t2 sec", "every 5 sec"),
+                (133507, "$a1 yards", "0 yards"),
+                (136220, "$A1 yards", "5 yards"),
+            ],
+            // 12323 has one effect, and 408120 a radius of 43.5.
+            ClientProfile::WowForever => &[
+                (12323, "$a2 yards", "10 yards"),
+                (408120, "$a1 yards", "43 yards"),
+            ],
+            _ => &[
+                (136219, "every $t1 sec", "every 5.2 sec"),
+                (135862, "every $t2 sec", "every 5.2 sec"),
+                (133507, "$a1 yards", "0 yards"),
+                (122, "$A2 yards", "12 yards"),
+            ],
+        };
+        for (spell, text, want) in cases {
+            assert_eq!(
+                &resolve_text(&SimState::default(), *spell, text),
+                want,
+                "{spell} {text}"
+            );
         }
     }
 
@@ -1446,21 +1498,15 @@ mod tests {
                 &sim,
                 28431,
                 "Charges an enemy and causes poison damage to all within 10 yards of the target.",
-                0
             ),
             "Charges an enemy and causes poison damage to all within 10 yards of the target."
         );
         assert_eq!(
-            resolve_text(
-                &sim,
-                410176,
-                "Charge to a target within 13 yards and bash.",
-                0
-            ),
+            resolve_text(&sim, 410176, "Charge to a target within 13 yards and bash.",),
             "Charge to a target within 13 yards and bash."
         );
         assert_eq!(
-            resolve_text(&sim, 77, "Blasts all enemies within $a1 yards.", 0),
+            resolve_text(&sim, 77, "Blasts all enemies within $a1 yards."),
             "Blasts all enemies."
         );
     }
@@ -1469,21 +1515,45 @@ mod tests {
     #[test]
     fn forever_modeled_values_still_render() {
         let mut sim = SimState::default();
+        sim.player.level = 1;
         sim.player.stats.intellect = 100.0;
         assert_eq!(
-            resolve_text(&sim, 133, "Fire $s1 over $d.", 0),
-            "Fire 60 over 4 sec."
+            resolve_text(&sim, 133, "Fire $s1 over $d."),
+            "Fire 56 to 65 over 4 sec."
         );
         assert_eq!(
-            resolve_text(&sim, 1243, "Stamina by $s1 for $d.", 0),
-            "Stamina by 4 for 1 hour."
+            resolve_text(&sim, 1243, "Stamina by $s1 for $d."),
+            "Stamina by 4 for 1 |4hour:hrs;."
         );
-        // The generic expression path evaluates (42/5)*18 itself; the
-        // modeled Drink template (tick total) is covered by forever_fix_63.
         assert_eq!(
-            resolve_text(&sim, 430, "Restores ${($s1/5)*$d} mana over $d.", 0),
-            "Restores 151 mana over 18 sec."
+            resolve_text(&sim, 19742, "Restores ${$s1*2} mana."),
+            "Restores 24 mana."
         );
+    }
+
+    /// VERIFIED on Mists (answer 323, D), INFERRED on Forever.
+    #[cfg(feature = "client-wowforever")]
+    #[test]
+    fn a_factor_changes_the_value_of_a_variable() {
+        let sim = SimState::default();
+        for (spell, part) in [
+            (11165, "Frost Nova spell by 4 sec."),
+            // `$/10;12536s1`: the amount of another spell.
+            (11213, "next damage spell by 100%."),
+            // 1500 with `/1000`.
+            (13741, "Gouge ability by 1.5 sec."),
+        ] {
+            let text = resolve_spell_description(&sim, spell);
+            assert!(text.contains(part), "{spell}: {text}");
+        }
+        for (text, shown) in [
+            ("${$/1000;13741s1*2} sec", "3 sec"),
+            ("$/1000;13741s1 sec", "1 sec"),
+            ("$*2;20500s1 rage", "200 rage"),
+            ("$/2;133d", "2 sec"),
+        ] {
+            assert_eq!(resolve_text(&sim, 133, text), shown, "{text}");
+        }
     }
 
     #[test]
@@ -1496,11 +1566,131 @@ mod tests {
             sim.cvars.set_temporary("breakUpLargeNumbers", "1");
             "14,000"
         };
+        // PTR shows both limits only with a setting (VERIFIED, answer 360, c).
+        let mana = if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
+            "320"
+        } else {
+            "280 to 360"
+        };
         let text = "Restores ${14000} health and ${280:360} mana, 1500 times, by ${5/2}.1%.";
         assert_eq!(
-            resolve_text(&sim, 0, text, 0),
-            format!("Restores {health} health and 280 to 360 mana, 1500 times, by 2.5%.")
+            resolve_text(&sim, 0, text),
+            format!("Restores {health} health and {mana} mana, 1500 times, by 2.5%.")
         );
+    }
+
+    /// Answer 366, f: `$pl` and a branch that is not shown do not change the number.
+    #[test]
+    fn a_plural_uses_the_last_number_that_was_written() {
+        let mut sim = SimState::default();
+        sim.player.level = 20;
+        for (text, want) in [
+            ("$lhit:hits;", "hits"),
+            ("${1} $lhit:hits; $Lis:are;", "1 hit is"),
+            ("${2} $pl $l hit : hits ;", "2 20 hits"),
+            ("${1} for $pl $104316lhit:hits;", "1 for 20 hit"),
+            ("${0.6}.1 $lhit:hits;", "0.6 hit"),
+            ("${1}$?s4000001[ and ${5}][] $lhit:hits;", "1 hit"),
+        ] {
+            assert_eq!(resolve_text(&sim, 0, text), want, "{text}");
+        }
+    }
+
+    /// Answer 366, f: a time and a radius do not change the number, but an amount does.
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-mists"
+    ))]
+    #[test]
+    fn a_plural_ignores_a_time_and_a_radius() {
+        let sim = SimState::default();
+        let ((radius, yards), (spell, amount)) = if cfg!(feature = "client-mists") {
+            ((136220, 5), (58875, 60))
+        } else {
+            ((105421, 10), (105421, 20))
+        };
+        let shown = |text: String| resolve_text(&sim, 0, &text);
+        assert_eq!(
+            shown(format!("${{1}} in ${radius}A1 yd $lhit:hits;")),
+            format!("1 in {yards} yd hit")
+        );
+        assert_eq!(
+            shown(format!("${{1}} by ${spell}s1 $lhit:hits;")),
+            format!("1 by {amount} hits")
+        );
+    }
+
+    /// Answer 366, b: the client of the profile does not have the spell of the token.
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-mists"
+    ))]
+    #[test]
+    fn a_spell_that_the_client_does_not_have_is_the_current_spell() {
+        let sim = SimState::default();
+        let (missing, current, want) = if cfg!(feature = "client-mists") {
+            (185099, 58875, "60 and 120")
+        } else {
+            (213363, 105421, "20 and 40")
+        };
+        let text = format!("${missing}s1 and ${{${missing}s1*2}}");
+        assert_eq!(resolve_text(&sim, current, &text), want);
+    }
+
+    /// Texts of 22842, 135288 and 65420 of Mists. The raw text has `$` in front of a function.
+    #[test]
+    fn an_expression_has_functions() {
+        let mut sim = SimState::default();
+        sim.player.stats.stamina = 200.0;
+        sim.player.stats.agility = 50.0;
+        sim.player.level = 25;
+        sim.cvars.set_temporary("breakUpLargeNumbers", "0");
+        for (expression, text) in [
+            ("$max(1,$STA*2.5)*2", "1000"),
+            ("$AGI-max(-1,min(3,4))", "47"),
+            ("clamp(25,30,80)+$clamp(90,30,80)", "110"),
+            ("$FLOOR($COND($GT($pl,15),$pl-15,0)*0.6616)+4", "10"),
+            ("cond(gt(1,1),5,ceil(6.5))", "7"),
+        ] {
+            assert_eq!(
+                resolve_text(&sim, 0, &format!("${{{expression}}} a.")),
+                format!("{text} a."),
+                "{expression}"
+            );
+        }
+        for wrong in ["(1,2)", "max(1)", "floor(1,2)", "max(1,2", "max"] {
+            assert!(evaluate_number_expression(wrong).is_none(), "{wrong}");
+        }
+    }
+
+    #[cfg(any(feature = "client-mists", feature = "client-wowforever"))]
+    #[test]
+    fn a_spell_has_the_text_of_the_client_and_not_the_retail_text() {
+        let sim = SimState::default();
+        let texts: &[(u32, &str)] = if cfg!(feature = "client-mists") {
+            &[
+                (53600, "the physical damage you take by 30% for 3 sec"),
+                (104316, "Summons 4 Wild Imps from"),
+                (111400, "Lasts until cancelled."),
+                (51485, "pulses every 5 sec"),
+                (102359, "Roots your target in place for 20 sec"),
+            ]
+        } else {
+            &[
+                (12323, "within 10 yds"),
+                (
+                    8042,
+                    "from being cast for 2 sec.  Causes a high amount of threat.",
+                ),
+                (120, "The first 4 targets hit by this cone are slowed"),
+            ]
+        };
+        for (spell, part) in texts {
+            let text = resolve_spell_description(&sim, *spell);
+            assert!(text.contains(part), "{spell}: {text}");
+        }
     }
 
     #[test]
@@ -1515,8 +1705,78 @@ mod tests {
             ("MHP", None),
             ("AP", None),
         ] {
-            assert_eq!(variable_letter(&sim, token), letter, "{token}");
+            assert_eq!(
+                text_values::variable_letter(&Reader::new(&sim), token),
+                letter,
+                "{token}"
+            );
         }
+    }
+
+    /// VERIFIED (answer 355, 4d and 4e): the texts of a link and of the aura of another unit.
+    #[cfg(feature = "client-wowforever")]
+    #[test]
+    fn a_link_and_the_aura_of_another_unit_have_no_spell_power() {
+        let mut sim = SimState::default();
+        sim.player.level = 1;
+        sim.player.stats.intellect = 100.0;
+        assert!(link_text(&sim, 133).contains("14 to 22 Fire damage"));
+        assert!(resolve_spell_description(&sim, 133).contains("56 to 65 Fire damage"));
+        // 5 or 25 in each of 6 ticks. The aura of 589 has no text of its own here.
+        assert!(link_text(&sim, 589).contains("causes 30 Shadow"));
+        assert!(resolve_spell_description(&sim, 589).contains("causes 150 Shadow"));
+        let foreign = ShownAura {
+            caster: "target",
+            ..own_aura(589)
+        };
+        assert!(resolve_aura_description(&sim, foreign).contains("causes 30 Shadow"));
+        assert!(resolve_aura_description(&sim, own_aura(589)).contains("causes 150 Shadow"));
+    }
+
+    /// VERIFIED (answer 360, d1): the bonus of these rows is in every text on Retail and PTR.
+    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+    #[test]
+    fn a_link_keeps_the_bonus_that_needs_no_modifiers() {
+        let sim = SimState::default();
+        assert_eq!(
+            link_text(&sim, 31935),
+            resolve_spell_description(&sim, 31935)
+        );
+    }
+
+    /// VERIFIED (answer 360, c): a maximum that is not whole goes up, then the average is cut.
+    #[cfg(any(feature = "client-wowforever", feature = "client-ptr"))]
+    #[test]
+    fn a_setting_selects_both_limits_or_their_average() {
+        let sim = SimState::default();
+        for (value, text) in [("0", "320"), ("1", "280 to 360")] {
+            sim.cvars.set_temporary("tooltipPointsShowMinAndMax", value);
+            assert_eq!(resolve_text(&sim, 0, "${280:360}"), text);
+        }
+    }
+
+    /// VERIFIED (answers 360, b and 361). Lava Lash (60103) has the defense type 2 and the damage over
+    /// time of 426593 has none, so that one can use the ranged value.
+    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+    #[test]
+    fn a_spell_for_the_off_hand_uses_its_attack_power() {
+        use crate::lua_api::state::EffectiveAttackPower;
+        let amount = |sim: &SimState, spell_id| {
+            effect_amount(&Reader::new(sim), spell_id, 1, 's').expect("amount")
+        };
+        let mut sim = SimState::default();
+        let unit = crate::player_power::unit_attack_power(&sim.player);
+        assert!((amount(&sim, 60103) - (unit / 2.0).round() * 3.222_68).abs() < 0.01);
+        assert!((amount(&sim, 426593) - unit * 1.58).abs() < 0.01);
+        sim.player.effective_attack_power = Some(EffectiveAttackPower {
+            main_hand: 1_000.0,
+            off_hand: 700.0,
+            ranged: 900.0,
+            base: 0.0,
+            base_ranged: 0.0,
+        });
+        assert!((amount(&sim, 60103) - 700.0 * 3.222_68).abs() < 0.01);
+        assert!((amount(&sim, 426593) - 900.0 * 1.58).abs() < 0.01);
     }
 
     // 498 and 205708 have the amounts -20 and -50.
@@ -1533,7 +1793,7 @@ mod tests {
             ("by ${$W1*2}%", "by -40%"),
             ("by $205708w1%", "by 50%"),
         ] {
-            assert_eq!(resolve_text(&sim, 498, text, 0), want);
+            assert_eq!(resolve_text(&sim, 498, text), want);
         }
     }
 
@@ -1541,8 +1801,8 @@ mod tests {
     fn standalone_aura_conditional_keeps_two_branch_meaning() {
         let mut sim = paladin();
         let text = "Buff.$?a555[while active][while inactive]";
-        assert_eq!(resolve_text(&sim, 19750, text, 0), "Buff.while inactive");
-        sim.known_spells.insert(555);
-        assert_eq!(resolve_text(&sim, 19750, text, 0), "Buff.while active");
+        assert_eq!(resolve_text(&sim, 19750, text), "Buff.while inactive");
+        sim.player.buffs.push(aura(555));
+        assert_eq!(resolve_text(&sim, 19750, text), "Buff.while active");
     }
 }

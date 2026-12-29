@@ -13,10 +13,6 @@
       "url": "https://wago.tools/db2/SpellName/csv?build=1.60.1.70707",
       "sha256": "f716ca649c3716d33a814decbaa9ce9a1f78e5dd39463760c8731b34eaf48a14"
     },
-    "SpellMisc": {
-      "url": "https://wago.tools/db2/SpellMisc/csv?build=1.60.1.70707",
-      "sha256": "927c6f565353e8922d429899c58e56a12b3a1c1d159acccdc0c7681e407344e5"
-    },
     "SpellLevels": {
       "url": "https://wago.tools/db2/SpellLevels/csv?build=1.60.1.70707",
       "sha256": "c1cd13d3740a81a8943d05bad6ef02736d189bcf331878d45e1e4ff71851a13a"

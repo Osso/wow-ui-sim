@@ -1,7 +1,7 @@
 use super::simple_html::{get_simple_html_font, is_simple_html_frame, set_simple_html_font};
 use super::{
     MeasurementInputChange, frame_text_value, get_string_width, measure_text_width,
-    refresh_after_measurement_input_change, set_text,
+    measure_wrapped_width, refresh_after_measurement_input_change, set_text,
 };
 use crate::lua_api::frame::methods::button_anchor_hierarchy::{
     apply_font_source_to_frame, font_object_of_font_string, is_edit_box, is_font_string,
@@ -18,7 +18,7 @@ use crate::lua_api::methods::{
 };
 use crate::lua_bridge::stack_val;
 use crate::render::font::same_font_file;
-use crate::widget::FontProperties;
+use crate::widget::{FontProperties, WidgetType};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
@@ -512,6 +512,9 @@ pub(crate) fn set_font_object(state: &mut LuaState) -> LuaResult<u32> {
         store_font_object_for_frame(state, id, Val::Nil)?;
         return Ok(0);
     }
+    if stack_val(state, 2) == Val::Nil && is_font_owning_message_frame(state, id)? {
+        return Err(runtime_error("Usage: self:SetFontObject(font)"));
+    }
     let font_object = resolve_font_object_arg(state, stack_val(state, 2))?;
     if !bind_frame_font_source(state, id, font_object)? {
         return Ok(0);
@@ -520,14 +523,35 @@ pub(crate) fn set_font_object(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// The native MessageFrame owns a Font (VERIFIED for Retail and Forever, clean-room answer 36).
+fn is_font_owning_message_frame(state: &LuaState, id: u64) -> LuaResult<bool> {
+    if !crate::client_profile::ACTIVE.shares_retail_12_api() {
+        return Ok(false);
+    }
+    Ok(borrow_state(state)?.widgets.get(id).is_some_and(|frame| {
+        frame.widget_type == WidgetType::MessageFrame
+            && frame
+                .object_type_name
+                .as_deref()
+                .is_none_or(|name| name == "MessageFrame")
+    }))
+}
+
 /// Link the frame to `source`. A new link of an EditBox ends its local
 /// overrides, and later changes of `source` reach it.
 fn bind_frame_font_source(state: &mut LuaState, id: u64, source: Val) -> LuaResult<bool> {
+    if is_font_owning_message_frame(state, id)? {
+        return link_owned_font(state, id, source).map(|previous| previous.is_some());
+    }
     if !is_edit_box(&*borrow_state(state)?, id) {
         return store_font_object_for_frame(state, id, source);
     }
     let changed = if crate::client_profile::ACTIVE.shares_retail_12_api() {
-        link_owned_edit_box_font(state, id, source)?
+        let previous = link_owned_font(state, id, source)?;
+        if let Some(previous) = previous {
+            relink_font_dependent(&mut *borrow_state_mut(state)?, id, previous, source);
+        }
+        previous.is_some()
     } else {
         store_font_object_for_frame(state, id, source)?
     };
@@ -537,16 +561,16 @@ fn bind_frame_font_source(state: &mut LuaState, id: u64, source: Val) -> LuaResu
     Ok(changed)
 }
 
-/// Retail 12 gives an EditBox a Font object of its own, which inherits `source`.
-fn link_owned_edit_box_font(state: &mut LuaState, id: u64, source: Val) -> LuaResult<bool> {
+/// Retail 12 gives an EditBox and a MessageFrame a Font object of its own, which inherits
+/// `source`. Returns the previous source if the link changed.
+fn link_owned_font(state: &mut LuaState, id: u64, source: Val) -> LuaResult<Option<Val>> {
     let font = get_or_create_frame_font(state, id);
     let previous = table_get_static(state, font, "__fontObject");
     if previous == source {
-        return Ok(false);
+        return Ok(None);
     }
     link_font_source(state, font, source)?;
-    relink_font_dependent(&mut *borrow_state_mut(state)?, id, previous, source);
-    Ok(true)
+    Ok(Some(previous))
 }
 
 fn set_simple_html_font_object(state: &mut LuaState, id: u64) -> LuaResult<u32> {
@@ -628,9 +652,10 @@ pub(crate) fn get_unbounded_string_width(state: &mut LuaState) -> LuaResult<u32>
 
 pub(crate) fn get_wrapped_width(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let string_width = measure_text_width(state, id);
-    let wrap_width = read_active_wrap_width(state, id);
-    let wrapped_width = wrap_width.map_or(string_width, |width| string_width.min(width));
+    let wrapped_width = match read_active_wrap_width(state, id) {
+        Some(width) => measure_wrapped_width(state, id, width),
+        None => measure_text_width(state, id),
+    };
     state.push(Val::Num(wrapped_width));
     Ok(1)
 }

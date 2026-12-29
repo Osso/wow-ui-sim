@@ -153,7 +153,7 @@ fn saved_variable_loader_keeps_lua_xml_and_xml_onload_diagnostics() {
 }
 
 #[test]
-fn saved_variable_loader_reports_unreadable_input_without_local_fallback() {
+fn unreadable_input_protects_its_scope_without_failing_the_addon_or_local_fallback() {
     let mut fixture = Fixture::new(ADDON_CODE, None, ACCOUNT_INPUT);
     fs::remove_file(&fixture.account_file).unwrap();
     fs::create_dir(&fixture.account_file).unwrap();
@@ -170,7 +170,10 @@ fn saved_variable_loader_reports_unreadable_input_without_local_fallback() {
         &mut fixture.manager,
     )
     .unwrap();
-    assert!(!result.warnings.is_empty());
+    assert!(result.warnings.is_empty(), "{:?}", result.warnings);
+    let failed = fixture.manager.failed_inputs();
+    assert_eq!(failed.len(), 1, "{failed:?}");
+    assert_eq!(failed[0].0, "PersistenceFixture");
     assert!(
         fixture
             .env
@@ -222,4 +225,71 @@ fn saved_variable_loader_reports_bootstrap_failure_without_reexecuting_it() {
             .unwrap()
     );
     assert_eq!(fs::read(&fixture.account_file).unwrap(), ACCOUNT_INPUT);
+}
+
+fn bootstrap_addon(root: &std::path::Path, metadata: &str) -> PathBuf {
+    let toc = root.join("BootstrapFixture/BootstrapFixture.toc");
+    fs::create_dir_all(toc.parent().unwrap()).unwrap();
+    let text = format!(
+        "## Interface: {}\n## LoadOnDemand: 1\n{metadata}Bootstrap.lua [Bootstrap]\nMain.lua\n",
+        crate::client_profile::ACTIVE_INTERFACE_VERSION,
+    );
+    fs::write(&toc, text).unwrap();
+    fs::write(toc.with_file_name("Main.lua"), "").unwrap();
+    toc
+}
+
+#[test]
+fn bootstrap_file_missing_at_startup_runs_in_the_first_full_load() {
+    let root = tempfile::tempdir().unwrap();
+    let toc = bootstrap_addon(root.path(), "");
+    let env = WowLuaEnv::new().unwrap();
+    let load = |kind| load_startup_addon(&env.loader_env(), &toc, kind, None).unwrap();
+
+    assert!(
+        !load(StartupAddonLoadKind::BootstrapOnly)
+            .warnings
+            .is_empty()
+    );
+    let code = "BootstrapRuns = (BootstrapRuns or 0) + 1";
+    fs::write(toc.with_file_name("Bootstrap.lua"), code).unwrap();
+
+    assert_eq!(load(StartupAddonLoadKind::Full).lua_files, 2);
+    assert_eq!(env.eval::<i32>("return BootstrapRuns or 0").unwrap(), 1);
+}
+
+#[test]
+fn secure_bootstrap_file_does_not_run_again_in_the_full_load() {
+    let root = tempfile::tempdir().unwrap();
+    let toc = bootstrap_addon(root.path(), "## UseSecureEnvironment: 1\n");
+    fs::write(toc.with_file_name("Bootstrap.lua"), "").unwrap();
+    let env = WowLuaEnv::new().unwrap();
+    let load = |kind| load_startup_addon(&env.loader_env(), &toc, kind, None).unwrap();
+
+    assert_eq!(load(StartupAddonLoadKind::BootstrapOnly).lua_files, 1);
+    assert_eq!(load(StartupAddonLoadKind::Full).lua_files, 1);
+}
+
+#[test]
+fn bootstrap_file_runs_again_in_the_environment_of_a_reload() {
+    let root = tempfile::tempdir().unwrap();
+    let toc = bootstrap_addon(root.path(), "");
+    let code = "BootstrapRuns = (BootstrapRuns or 0) + 1";
+    fs::write(toc.with_file_name("Bootstrap.lua"), code).unwrap();
+    let mut env = WowLuaEnv::new().unwrap();
+    let load = move |env: &WowLuaEnv| {
+        let kind = StartupAddonLoadKind::BootstrapOnly;
+        load_startup_addon(&env.loader_env(), &toc, kind, None).unwrap();
+    };
+    load(&env);
+    env.exec("BeforeReload = true").unwrap();
+    env.set_reload_loader(move |env, _| {
+        load(env);
+        Ok(())
+    });
+
+    env.exec("ReloadUI()").unwrap();
+    assert!(env.service_reload(&mut None).unwrap());
+    env.exec("assert(BeforeReload == nil and BootstrapRuns == 1)")
+        .unwrap();
 }

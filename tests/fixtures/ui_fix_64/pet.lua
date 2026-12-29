@@ -1,6 +1,7 @@
 ToggleCollectionsJournal(2); tick()
 local row=assert(PetJournal.ScrollBox:FindFrameByPredicate(function(_,data) return data.petID==id end))
 assert(row:IsVisible() and row.owned)
+PickupAction(1); ClearCursor()
 row:GetScript('OnDragStart')(row); assert(GetCursorInfo()=='battlepet')
 local b=ActionButton1; b:GetScript('OnReceiveDrag')(b); tick(); assert(GetCursorInfo()==nil)
 ToggleCollectionsJournal(2); tick(); SetCVar('UberTooltips',1); tick()

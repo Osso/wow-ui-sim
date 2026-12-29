@@ -6,8 +6,8 @@ The Blizzard talents UI loaded from `Interface/BlizzardUI/Blizzard_PlayerSpells/
 
 ### Load + lifecycle
 
-- [ ] Talents panel loads without Lua errors when default Blizzard addons are enabled (`wow-sim --no-saved-vars lua-errors`)
-- [ ] Talents panel loads without Lua errors with `--no-addons` (Blizzard UI only)
+- [x] Talents panel loads without Lua errors when default Blizzard addons are enabled (`wow-sim --no-saved-vars lua-errors`)
+- [x] Talents panel loads without Lua errors with `--no-addons` (Blizzard UI only)
 - [ ] Opening the panel via `/run TogglePlayerSpells()` (or equivalent) does not raise a Lua error
 - [ ] Closing the panel does not leak frames or leave dangling pool entries
 - [x] With the actual addon/SavedVariables configuration at the user-accepted 1906-unit canvas, native GUI Escape closes specialization without opening GameMenu.
@@ -22,12 +22,22 @@ The Blizzard talents UI loaded from `Interface/BlizzardUI/Blizzard_PlayerSpells/
 
 ### C_ClassTalents API surface
 
-- [ ] `C_ClassTalents.GetActiveConfigID` returns a valid config ID for the active spec
-- [ ] `C_ClassTalents.GetConfigIDsBySpecID` returns the configs for a given spec
+- [x] `C_ClassTalents.GetActiveConfigID` returns the config of the player's class and specialization on Retail and PTR. The class can come from `--class`, before the add-ons load, or from a later change.
+- [x] `C_ClassTalents.GetConfigIDsBySpecID` returns the configs for a given spec. The six Paladin configs have names; each other specialization has one "Default Loadout". Its number is the simulator's own choice.
+- [x] Spent points stay in the config of their specialization after a change of class or specialization.
+- [x] A config number that does not exist shows no talents of the present specialization.
+- [x] Class trees, specialization sets and hero tree currencies come from the client tables (`tools/gen_class_talent_trees.py`).
+- [x] One met "sufficient" Visible condition of a node or of its groups is enough, otherwise all its other Visible conditions must be met (468 Q1). So each specialization shows its two hero trees. Some Monk, Demon Hunter and Evoker specializations also show nodes of a tree that they cannot select. No class tree has a Visible condition on an entry.
+- [x] `C_ClassTalents.GetHeroTalentSpecsForClassSpec` returns the hero trees in the order of the entries of the selection node, and the level of its Visible condition (468 Q3). The table has 71 for all 40 specializations. Without a selection node it returns nothing.
+- [x] `C_Traits.GetTreeInfo` returns only `ID`, `gates`, `hideSingleRankNumbers`, `rootNodeID` and, on PTR and Forever, `cannotRefund` (469 Q2); an unknown tree gives no value. The stock wrapper adds zoom 1 / 1, so the mouse wheel does not change the size of class talents. `cannotRefund` hides the reset button of all Forever class trees.
+- [x] On Forever each class opens its talents at zoom 1. Three nodes stay outside the window, as their positions in the client table say: Hunter 104982 (102800, 5740) and 105003 (6820, 39300), Priest 105865 (9280, 21300).
 - [ ] Talent flag queries used by the UI return without error (covered by `tests/class_talents_flags.rs`)
 - [ ] Spec change via admin API updates the active config (covered by `tests/admin_spec_talent_api.rs`)
 - [ ] Retail Apply commits the active working ranks and refreshes the original tree without leaving staged changes. The same combat commit is callable through `C_Traits.CommitConfig(activeConfigID)`; profession IDs keep their own commit path.
 - [x] Saving a named Retail loadout publishes a distinct row with that name in the original dropdown for the current specialization. The simulated reply is delivered on the next UI tick; the original creation listener selects the row. `ClassTalentsDocumentation.lua:238–249,287–300` and `SharedTraitsDocumentation.lua:781–791,940–951` declare the query, request and event payload. Taking the working rank snapshot at request time is INFERRED (R88h154).
+- [x] An open talent window follows a specialization change on Retail and PTR: by `A_Admin.SetSpec` and at the end of the `C_SpecializationInfo.SetSpecialization` activation cast. Each change sends once, in this order: `PLAYER_SPECIALIZATION_CHANGED` and `ACTIVE_PLAYER_SPECIALIZATION_CHANGED` (VERIFIED, 473), then `ACTIVE_COMBAT_CONFIG_CHANGED` with the new config (position INFERRED). `GetActiveConfigID` returns the new config in all three (INFERRED).
+- [x] The user picks the active loadout again in the dropdown (Retail, PTR, Forever): `LoadConfig` returns `NoChangesNecessary`, staged changes are dropped with `TRAIT_TREE_CHANGED`, the selection stays, and there is no message and no `ACTIVE_COMBAT_CONFIG_CHANGED`. The first show of the window (`autoApply` false) keeps staged changes: simulator policy, because ranks set by the host are staged.
+- [x] An open talent window follows `A_Admin.SetPlayerClass` on Retail, PTR and Forever: `ACTIVE_COMBAT_CONFIG_CHANGED` with the new config, once, and not when the config stays the same. Simulator policy: the game has no class change.
 - INFERRED: accepted local commits update stored ranks before `TRAIT_CONFIG_UPDATED`. Retail `Blizzard_APIDocumentationGenerated/ClassTalentsDocumentation.lua:43–55` and `SharedTraitsDocumentation.lua:92–104` declare the arguments and result, not settlement timing.
 
 ### Rendering
@@ -82,12 +92,15 @@ The Blizzard talents UI loaded from `Interface/BlizzardUI/Blizzard_PlayerSpells/
 - `tests/retail_visible_ui_9.rs::original_talent_apply_commits_two_visible_rank_changes` and `original_talent_loadout_dialog_adds_two_named_dropdown_rows`
 - `tests/class_talents_flags.rs`
 - `tests/class_talents_config.rs`
+- `tests/forever_class_talent_commit.rs`
 - `tests/admin_spec_talent_api.rs`
 - `tests/pool_api.rs` — covers the SecureMap/Pools contract this panel depends on
 
 ## Known gaps (current cycle)
 
 - [ ] At the narrower 1266-unit canvas, PlayerSpells exceeds the 1186-unit center-panel capacity. Blizzard clears its center slot, so Escape opens GameMenu; this configuration remains unsupported.
+- [ ] Points spent in a node group are not counted for Visible conditions. Only tree 781 has such a group with a node.
+- [ ] The level of a Visible condition is not tested: a hero selection node (level 71) is visible below level 71.
 - [ ] Hero talents subtree not yet rendered
 - [ ] PvP talent variants untested in CI
 - [ ] Taint model bug: `Pools.AddObject` rejects talent frames as tainted (see PLAN.md root cause analysis)

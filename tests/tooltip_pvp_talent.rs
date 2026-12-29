@@ -119,9 +119,15 @@ fn game_tooltip_pvp_talent_default_catalog_shows_spell_and_verified_unlock_line(
         local ordinary = C_TooltipInfo.GetSpellByID(204018)
         assert(#data.lines == #ordinary.lines + 1,
             "only the verified early unlock annotation is added")
-        assert(GameTooltip:NumLines() == #data.lines,
-            "the tooltip shows every published content line")
-        for index, dataLine in ipairs(data.lines) do
+        local shown = {}
+        for _, dataLine in ipairs(data.lines) do
+            if dataLine.leftText ~= "" or (dataLine.rightText or "") ~= "" then
+                shown[#shown + 1] = dataLine
+            end
+        end
+        assert(GameTooltip:NumLines() == #shown,
+            "the tooltip shows every published content line with a text")
+        for index, dataLine in ipairs(shown) do
             local visibleLine = _G["GameTooltipTextLeft" .. index]
             assert(visibleLine:GetText() == dataLine.leftText,
                 "visible text matches the tooltip data line")
@@ -274,15 +280,29 @@ fn game_tooltip_pvp_talent_uses_resolved_spell_and_replacement_line() {
     )
     .unwrap();
 
+    // Mend Pet has the attribute that hides the line. Mana Tea has only the one that hides the cost.
     let mut suppressed = record();
-    suppressed.overrides_spell_id = 115869;
+    suppressed.overrides_spell_id = 136;
     supply_record(&env, TALENT_ID + 2, suppressed);
     env.exec(
         r#"
         local data = TestGetPvpTalent(91003)
         local direct = C_TooltipInfo.GetSpellByID(133)
         assert(#data.lines == #direct.lines,
-            "attribute mask 32768 suppresses the replacement line")
+            "an attribute of the replaced spell hides the line")
+        "#,
+    )
+    .unwrap();
+
+    let mut without_cost = record();
+    without_cost.overrides_spell_id = 115869;
+    supply_record(&env, TALENT_ID + 5, without_cost);
+    env.exec(
+        r#"
+        local data = TestGetPvpTalent(91006)
+        local direct = C_TooltipInfo.GetSpellByID(133)
+        assert(#data.lines == #direct.lines + 1,
+            "the attribute that hides the cost does not hide the line")
         "#,
     )
     .unwrap();

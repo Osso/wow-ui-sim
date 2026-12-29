@@ -73,21 +73,29 @@ fn lua_file_stem(filename: &str) -> Result<String, ImportError> {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ImportError {
+    Usage,
+    EmptyName,
     NoModule,
     RelativeNonmodule,
     RelativeOutsideAddon,
+    RelativeWithoutIdentifier,
     MissingDirectDependency,
 }
 
 impl fmt::Display for ImportError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str(match self {
+            Self::Usage => "Usage: import(moduleName)",
+            Self::EmptyName => "Invalid import: Module name is empty",
             Self::NoModule => "Invalid import: No module with that name exists",
             Self::RelativeNonmodule => {
                 "Invalid import: Can't perform a relative import from a non-module"
             }
             Self::RelativeOutsideAddon => {
                 "Invalid import: Relative imports may only be used within the same addon"
+            }
+            Self::RelativeWithoutIdentifier => {
+                "Invalid import: Relative imports without a trailing identifier may only refer to the addon root"
             }
             Self::MissingDirectDependency => {
                 "Invalid import: Modules from other addons may only be imported if the calling addon has a direct dependency on the addon being imported"
@@ -108,12 +116,19 @@ pub(crate) fn resolve_import(
     caller: Option<&ModuleIdentity>,
     direct_deps: &[String],
 ) -> Result<ModuleIdentity, ImportError> {
+    if request.is_empty() {
+        return Err(ImportError::EmptyName);
+    }
     let suffix = request.trim_start_matches('.');
     let leading_dots = request.len() - suffix.len();
     if leading_dots > 0 && caller.is_none() {
         return Err(ImportError::RelativeNonmodule);
     }
-    let components = split_components(suffix)?;
+    let components = if suffix.is_empty() {
+        Vec::new()
+    } else {
+        split_components(suffix)?
+    };
     if leading_dots == 0 {
         return resolve_absolute(&components, caller, direct_deps);
     }
@@ -174,11 +189,15 @@ fn resolve_relative(
     let retained_len = directory_len
         .checked_sub(parent_steps)
         .ok_or(ImportError::RelativeOutsideAddon)?;
-    let path = caller.path[..retained_len]
-        .iter()
-        .cloned()
-        .chain(components.iter().map(|part| (*part).to_owned()))
-        .collect();
+    let path = match (components, retained_len) {
+        ([], 0) => vec!["init".to_owned()],
+        ([], _) => return Err(ImportError::RelativeWithoutIdentifier),
+        _ => caller.path[..retained_len]
+            .iter()
+            .cloned()
+            .chain(components.iter().map(|part| (*part).to_owned()))
+            .collect(),
+    };
     Ok(ModuleIdentity {
         addon: caller.addon.clone(),
         path,
@@ -344,12 +363,8 @@ mod tests {
             Ok(module("ExampleAddon", &["init"]))
         );
         for request in [
-            "",
             "ExampleAddon.",
             "ExampleAddon..Core",
-            ".",
-            "..",
-            "...",
             ".Core..Text",
             ".Core.",
             "ExampleAddon/Core/Text",
@@ -363,6 +378,23 @@ mod tests {
             assert_eq!(
                 resolve_import(request, Some(&caller), &[]),
                 Err(ImportError::NoModule),
+                "request {request:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn dots_without_an_identifier_name_only_the_addon_root() {
+        let caller = module("ExampleAddon", &["Core", "Logging"]);
+        for (request, expected) in [
+            ("", Err(ImportError::EmptyName)),
+            (".", Err(ImportError::RelativeWithoutIdentifier)),
+            ("..", Ok(module("ExampleAddon", &["init"]))),
+            ("...", Err(ImportError::RelativeOutsideAddon)),
+        ] {
+            assert_eq!(
+                resolve_import(request, Some(&caller), &[]),
+                expected,
                 "request {request:?}"
             );
         }
