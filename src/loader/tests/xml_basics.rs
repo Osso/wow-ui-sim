@@ -918,3 +918,68 @@ fn first_parent_of_the_templates_from_left_to_right_wins() {
         "the attribute of the frame wins",
     );
 }
+
+#[test]
+fn set_parent_with_the_same_parent_changes_nothing() {
+    let ctx = load_test_xml(
+        "same-parent-points",
+        r#"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Frame name="SamePointsParent" parent="UIParent">
+                <Frames>
+                    <Frame parentKey="Child" setAllPoints="true"/>
+                    <Frame parentKey="Last"/>
+                </Frames>
+            </Frame>
+        </Ui>
+        "#,
+    );
+
+    ctx.env
+        .exec(
+            r#"
+            local parent = SamePointsParent
+            local child = parent.Child
+            child:ClearAllPoints()
+            child:SetPoint("LEFT", parent, "LEFT", 5, 0)
+            child:SetFrameStrata("HIGH")
+            child:SetFrameLevel(40)
+            child:SetParent(parent)
+            assert(child:GetNumPoints() == 1, "points: " .. child:GetNumPoints())
+            assert(child:GetPoint(1) == "LEFT" and select(4, child:GetPoint(1)) == 5)
+            assert(child:GetFrameStrata() == "HIGH" and child:GetFrameLevel() == 40)
+            assert(parent:GetChildren() == child, "the child order")
+        "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn set_all_points_of_xml_stays_on_the_old_parent() {
+    let ctx = load_test_xml(
+        "old-parent-points",
+        r#"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Frame name="OldPointsParent" parent="UIParent">
+                <Size x="200" y="100"/>
+                <Anchors><Anchor point="CENTER"/></Anchors>
+                <Frames><Frame parentKey="Child" setAllPoints="true"/></Frames>
+            </Frame>
+        </Ui>
+        "#,
+    );
+
+    ctx.env
+        .exec(
+            r#"
+            local child = OldPointsParent.Child
+            child:SetParent(CreateFrame("Frame", nil, UIParent))
+            assert(select(2, child:GetPoint(1)) == OldPointsParent)
+            assert(select(2, child:GetPoint(2)) == OldPointsParent)
+            assert(math.abs(child:GetWidth() - 200) < 0.01, "width: " .. child:GetWidth())
+            OldPointsParent:SetWidth(300)
+            assert(math.abs(child:GetWidth() - 300) < 0.01, "new width: " .. child:GetWidth())
+        "#,
+        )
+        .unwrap();
+}

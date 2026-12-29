@@ -237,8 +237,7 @@ fn find_named_parent(state: &SimState, mut parent_id: Option<u64>) -> Option<u64
 
 /// Inner: clear all points and fill parent with TOPLEFT+BOTTOMRIGHT anchors.
 ///
-/// Matches Lua `SetAllPoints(true)`: stores `relative_to_id = None` (implicit parent)
-/// and does NOT add anchor dependents (the layout system uses parent implicitly).
+/// The points stay on this parent when the frame gets another one (clean-room answer 475 Q6).
 fn set_all_points_inner(state: &mut SimState, frame_id: u64) {
     // Remove old anchor dependents
     state.widgets.remove_all_anchor_dependents_for(frame_id);
@@ -260,6 +259,9 @@ fn set_all_points_inner(state: &mut SimState, frame_id: u64) {
             0.0,
             0.0,
         );
+    }
+    if let Some(parent_id) = parent_id {
+        state.widgets.add_anchor_dependent(parent_id, frame_id);
     }
 
     state.widgets.mark_rect_dirty(frame_id);
@@ -394,9 +396,6 @@ fn apply_node_points(s: &mut SimState, frame_id: u64, node: &FrameXml, name_pare
 pub fn apply_node_set_all_points(s: &mut SimState, frame_id: u64, node: &FrameXml) {
     if node.set_all_points != Some(true) || node.anchors().is_some() {
         return;
-    }
-    if let Some(frame) = s.widgets.get_mut_visual(frame_id) {
-        frame.xml_set_all_points = true;
     }
     set_all_points_inner(s, frame_id);
 }

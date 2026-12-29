@@ -22,7 +22,6 @@ macro_rules! frame_defaults {
             height_is_text_auto: false,
             string_height: None,
             anchors: Vec::new(),
-            xml_set_all_points: false,
             visible: true,
             rolesets: Vec::new(),
             roleset_filtered: false,

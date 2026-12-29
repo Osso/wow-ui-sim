@@ -107,13 +107,6 @@ pub struct Frame {
     pub children: Vec<u64>,
     /// Anchors defining position.
     pub anchors: Vec<Anchor>,
-    /// XML template declared `setAllPoints="true"`.
-    ///
-    /// Some Blizzard object pools clear anchors immediately after creating a
-    /// frame, then reparent the pooled frame to its live owner. Keeping the XML
-    /// intent lets the hierarchy path restore parent-fill anchors for those
-    /// pooled template instances.
-    pub xml_set_all_points: bool,
     /// Roleset tags from `AddRoleset`/`SetRolesets`/XML `roleset`, in add order.
     pub rolesets: Vec<String>,
     /// Derived only from authenticated secret inputs, not declared secret aspects.
