@@ -1,6 +1,7 @@
 //! Protected-call policy based on the community API tags; native membership is unknown.
 
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+use crate::lua_api::globals::utility_system_spell;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, registry_get, registry_set,
 };
@@ -208,22 +209,22 @@ const NO_COMBAT: &[&str] = &[
 ];
 
 const SECURECALL_ORIGIN: &str = "__sim_protected_securecall_origin";
-const ORIGINAL_SECURECALL: &str = "__sim_original_securecall";
-const ORIGINAL_SECURECALLFUNCTION: &str = "__sim_original_securecallfunction";
 
 fn securecall_with_origin(state: &mut LuaState) -> LuaResult<u32> {
-    let original = registry_get(state, ORIGINAL_SECURECALL);
-    call_recording_origin(state, original)
+    call_recording_origin(state, utility_system_spell::securecall)
 }
 
 fn securecallfunction_with_origin(state: &mut LuaState) -> LuaResult<u32> {
-    let original = registry_get(state, ORIGINAL_SECURECALLFUNCTION);
-    call_recording_origin(state, original)
+    call_recording_origin(state, utility_system_spell::securecallfunction)
 }
 
-/// Calls the original secure-call primitive and records the outermost tainted
-/// caller for `read_caller_origin` while it runs.
-fn call_recording_origin(state: &mut LuaState, original: Val) -> LuaResult<u32> {
+/// Runs a secure-call primitive in the frame of this call, as the client has one
+/// frame between caller and callee (clean-room answer 408), and records the
+/// outermost tainted caller for `read_caller_origin` while it runs.
+fn call_recording_origin(
+    state: &mut LuaState,
+    primitive: fn(&mut LuaState) -> LuaResult<u32>,
+) -> LuaResult<u32> {
     let previous = registry_get(state, SECURECALL_ORIGIN);
     let origin = state.call_stack[..=state.ci]
         .iter()
@@ -235,48 +236,15 @@ fn call_recording_origin(state: &mut LuaState, original: Val) -> LuaResult<u32> 
             registry_set(state, SECURECALL_ORIGIN, origin);
         }
     }
-    let arguments: Vec<_> = (state.base..state.top)
-        .map(|i| state.stack_get(i))
-        .collect();
-    let result = invoke_secure_primitive(state, original, &arguments);
+    let result = primitive(state);
     registry_set(state, SECURECALL_ORIGIN, previous);
     result
 }
 
-fn invoke_secure_primitive(
-    state: &mut LuaState,
-    original: Val,
-    arguments: &[Val],
-) -> LuaResult<u32> {
-    let start = state.top;
-    state.push(original);
-    for &argument in arguments {
-        state.push(argument);
-    }
-    state.call_function(start, rilua::vm::callinfo::LUA_MULTRET)?;
-    Ok((state.top - start) as u32)
-}
-
-/// Replaces `securecall`/`securecallfunction` with Rust wrappers around the
-/// registered primitives; the name-accepting lookup stays in the primitive.
-fn install_securecall_origin_wrappers(lua: &mut rilua::Lua) -> crate::Result<()> {
-    type Wrapper = fn(&mut LuaState) -> LuaResult<u32>;
-    let wrappers: [(&str, &str, Wrapper); 2] = [
-        ("securecall", ORIGINAL_SECURECALL, securecall_with_origin),
-        (
-            "securecallfunction",
-            ORIGINAL_SECURECALLFUNCTION,
-            securecallfunction_with_origin,
-        ),
-    ];
-    for (name, key, wrapper) in wrappers {
-        let original = crate::c_api::global_val(lua.state_mut(), name);
-        if matches!(original, Val::Function(_)) {
-            registry_set(lua.state_mut(), key, original);
-            LuaApiMut::register_function(lua, name, wrapper)?;
-        }
-    }
-    Ok(())
+/// Replaces `securecall`/`securecallfunction` with wrappers that record the origin.
+fn install_securecall_origin_wrappers(lua: &mut rilua::Lua) -> LuaResult<()> {
+    LuaApiMut::register_function(lua, "securecall", securecall_with_origin)?;
+    LuaApiMut::register_function(lua, "securecallfunction", securecallfunction_with_origin)
 }
 
 /// Taint provenance of the active stack, or the origin recorded by securecall.
@@ -427,7 +395,8 @@ pub(crate) fn install(lua: &mut rilua::Lua) -> crate::Result<()> {
     install_table_security(lua)?;
     LuaApiMut::register_function(lua, "__sim_protected_global_refused", refuse_call)?;
     lua.exec(&restriction_wrapper_source())?;
-    install_securecall_origin_wrappers(lua)
+    install_securecall_origin_wrappers(lua)?;
+    Ok(())
 }
 
 fn install_table_security(lua: &mut rilua::Lua) -> LuaResult<()> {

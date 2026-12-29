@@ -589,11 +589,10 @@ fn read_texture_creation_options(
     }
     let inherits = opt_string(state, 4);
     let sub_level = super::shared::opt_f32(state, 5).map(|number| number as i32);
-    let source_location =
-        crate::lua_api::globals::real::source_location::capture_texture_source_location(
-            state,
-            object_type_name,
-        )?;
+    let source_location = crate::lua_api::globals::real::source_location::capture_source_location(
+        state,
+        object_type_name,
+    )?;
     let name = resolve_child_name(state, raw_name, parent_id);
 
     Ok(TextureCreationOptions {

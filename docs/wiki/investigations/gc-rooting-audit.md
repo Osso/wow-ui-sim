@@ -92,7 +92,7 @@ No changes made at these sites.
 | `c_api/abbreviated_number_formatter.rs:164` `format_number` | New string pushed before wrapping; format calculation is native. |
 | `c_api/seconds_formatter.rs:188` `register` | Compiled function pushed before callback allocation; call arguments rooted before execution. |
 | `c_api/private_aura_anchors.rs:109` `dispatch` | Payload explicitly pushed throughout callback. |
-| `lua_api/globals/real/event_callbacks.rs:174` `dispatch_event_callbacks` | Payload and both immutable snapshots already rooted. |
+| `lua_api/event_callback_lists.rs` `dispatch` | Payload rooted; the registry keeps each list, and a list keeps its callbacks during its pass. |
 | `lua_api/string_format.rs:93` `wow_string_format` | Original inputs on incoming stack; new format passed directly as rooted call argument. |
 | `lua_api/addon_modules.rs:79` `finish_file` | Return value explicitly rooted before registry publication. |
 | `lua_api/globals/create_frame/template_chain/assignment_builders.rs:60` `build_assignment_handler` | Builder runs after function/literal arguments are on VM stack; no intermediate Lua call. |

@@ -17,11 +17,6 @@ pub(super) fn build_function_family_handler(
     handler_ref: &FastHandlerRef<'_>,
 ) -> LuaResult<Option<Val>> {
     // XML function= binds a value; inline calls instead read their environment.
-    if let FastHandlerRef::Function(name) = handler_ref {
-        let target =
-            crate::lua_api::globals::create_frame::helpers::resolve_global_path(state, name);
-        return Ok(Some(target));
-    }
     let body = plain::function_body(handler_ref)
         .or_else(|| literal_args::function_body(handler_ref))
         .or_else(|| global_args::function_body(handler_ref))

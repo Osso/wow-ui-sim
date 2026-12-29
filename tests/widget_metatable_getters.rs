@@ -47,3 +47,34 @@ fn ten_calls_return_the_type_metatable_and_create_no_widget() {
     env.exec(REPEATED_CALLS).expect("shared metatables");
     assert_eq!(widget_count(&env), before);
 }
+
+/// `__newindex` is a simulator key that mirrors the child keys.
+#[test]
+fn the_metatable_holds_no_method_and_its_index_serves_existing_objects() {
+    let env = WowLuaEnv::new().expect("create Lua environment");
+    env.exec(
+        r#"
+        local parent = CreateFrame("Frame")
+        local objects = {
+            Frame = parent,
+            Texture = parent:CreateTexture(),
+            FontString = parent:CreateFontString(),
+            AnimationGroup = parent:CreateAnimationGroup(),
+            WorldFrame = WorldFrame,
+        }
+        for name, object in pairs(objects) do
+            local meta = getmetatable(object)
+            for key in pairs(meta) do
+                assert(key == "__index" or key == "__newindex", name .. " " .. tostring(key))
+            end
+            local kind = object:GetObjectType()
+            assert(type(kind) == "string" and meta.__index.GetObjectType(object) == kind, name)
+            meta.__index.AddedByAnAddon = function(self) return self end
+            assert(object:AddedByAnAddon() == object, name)
+        end
+        local later = CreateFrame("Frame")
+        assert(later:AddedByAnAddon() == later, "a later frame")
+    "#,
+    )
+    .expect("metatable keys and index methods");
+}

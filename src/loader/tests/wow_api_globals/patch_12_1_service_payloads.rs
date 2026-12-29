@@ -785,9 +785,9 @@ fn test_patch_12_1_spell_cooldown_payload() {
 #[test]
 fn test_patch_12_1_housing_and_forbidden_enums() {
     let env = WowLuaEnv::new().unwrap();
-    // 12.1.5 added two animation aspects in ac3ac03ac.
+    // ForbiddenAspectConstantsDocumentation.lua:8-10 of 12.1.5.
     let (max_value, num_values) = if cfg!(feature = "forbidden-animation-aspects") {
-        (4096, 13)
+        (16384, 15)
     } else {
         (1024, 11)
     };

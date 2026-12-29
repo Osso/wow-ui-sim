@@ -46,20 +46,13 @@ fn p1200_mixed_event_publication() {
             assert(not f:IsEventRegistered(event), event)
         end
         assertFrameEvent('COMBAT_LOG_EVENT_INTERNAL_UNFILTERED')
-        -- Only the callback forms know these (clean-room item 59 (d); PTR INFERRED).
+        -- Only the callback forms know these (clean-room 406).
         for _, event in ipairs({{
             'COMBAT_LOG_APPLY_FILTER_SETTINGS', 'COMBAT_LOG_REFILTER_ENTRIES',
+            'TOOLTIP_SHOW_ITEM_COMPARISON',
         }}) do
             assert(not pcall(f.RegisterEvent, f, event), event)
             f:RegisterEventCallback(event, function() end)
-        end
-        -- Retail declares this `CallbackEvent`: RegisterEvent refuses it.
-        local comparison = 'TOOLTIP_SHOW_ITEM_COMPARISON'
-        if {retail} then
-            assert(not pcall(f.RegisterEvent, f, comparison), comparison)
-            f:RegisterEventCallback(comparison, function() end)
-        else
-            assertFrameEvent(comparison)
         end
         -- Contradictory removed rows remain registerable for current consumers.
         for _, event in ipairs({{'HOUSE_LEVEL_CHANGED', 'SETTINGS_LOADED',
@@ -67,7 +60,6 @@ fn p1200_mixed_event_publication() {
             assert(pcall(f.RegisterEvent, f, event), event)
         end
     "#,
-        retail = cfg!(feature = "client-retail"),
     ))
     .unwrap();
 }

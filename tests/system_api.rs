@@ -200,7 +200,7 @@ fn test_protected_calls_do_not_record_handled_errors() {
 }
 
 #[test]
-fn test_xpcall_handler_failure_returns_original_error_without_recording() {
+fn test_xpcall_handler_failure_is_not_recorded() {
     let env = env();
     let (_ok, msg): (bool, String) = env
         .eval(
@@ -213,10 +213,8 @@ fn test_xpcall_handler_failure_returns_original_error_without_recording() {
         )
         .unwrap();
 
-    assert!(
-        msg.contains("root failure"),
-        "xpcall should return original error when handler also fails: {msg}"
-    );
+    // Clean-room answer 408; `tests/xpcall_handler.rs` has the other handler cases.
+    assert_eq!(msg, "error in error handling");
 
     let state = env.state().borrow();
     assert!(

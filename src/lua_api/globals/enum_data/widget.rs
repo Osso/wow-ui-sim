@@ -121,28 +121,14 @@ pub const FORBIDDEN_ASPECT: EnumDef = (
         ("ChangeAnimationTarget", 256),
         ("RemoveSecretAspects", 512),
         ("ChangeParent", 1024),
-        #[cfg(feature = "client-wowforever")]
+        #[cfg(feature = "forbidden-animation-aspects")]
         ("SetTexture", 2048),
-        #[cfg(feature = "client-wowforever")]
+        #[cfg(feature = "forbidden-animation-aspects")]
         ("QueryRotation", 4096),
         #[cfg(feature = "forbidden-animation-aspects")]
-        (
-            "QueryAnimationProgress",
-            if cfg!(feature = "client-wowforever") {
-                8192
-            } else {
-                2048
-            },
-        ),
+        ("QueryAnimationProgress", 8192),
         #[cfg(feature = "forbidden-animation-aspects")]
-        (
-            "AddAnimations",
-            if cfg!(feature = "client-wowforever") {
-                16384
-            } else {
-                4096
-            },
-        ),
+        ("AddAnimations", 16384),
     ],
 );
 
@@ -153,20 +139,16 @@ pub const FORBIDDEN_ASPECT_META: EnumDef = (
         ("MinValue", 1),
         (
             "MaxValue",
-            if cfg!(feature = "client-wowforever") {
+            if cfg!(feature = "forbidden-animation-aspects") {
                 16384
-            } else if cfg!(feature = "forbidden-animation-aspects") {
-                4096
             } else {
                 1024
             },
         ),
         (
             "NumValues",
-            if cfg!(feature = "client-wowforever") {
+            if cfg!(feature = "forbidden-animation-aspects") {
                 15
-            } else if cfg!(feature = "forbidden-animation-aspects") {
-                13
             } else {
                 11
             },
