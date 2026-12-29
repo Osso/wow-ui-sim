@@ -499,7 +499,6 @@ pub(crate) mod cinematic_summary;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod set_role_button;
 
-#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod tabard_vendor;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod world_presence;
