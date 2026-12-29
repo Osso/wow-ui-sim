@@ -84,9 +84,17 @@ fn the_capture_gives_the_constants_that_the_documentation_cannot_express() {
         assert(weapons.ITEM_WEAPON_SUBCLASS_IS2HWEAPON_MASK == 1049954)
         assert(Constants.HousingConsts.NeighborhoodNameMinCharacters == 3)
         assert(Constants.HousingConsts.NeighborhoodNameMaxCharacters == 50)
-        assert(Constants.InventoryConstants.NumAccountBankSlots == 9)
         "#,
     );
+    // The Retail capture has 5, the PTR and Forever captures have 9.
+    let slots = if cfg!(feature = "client-retail") {
+        5
+    } else {
+        9
+    };
+    check_both_environments(&format!(
+        "assert(Constants.InventoryConstants.NumAccountBankSlots == {slots})"
+    ));
 }
 
 #[test]
