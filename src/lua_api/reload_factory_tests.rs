@@ -216,7 +216,8 @@ fn reload_factory_attribute_caller_environments_are_fresh_for_every_dispatch() {
                 -- A callback may inspect/change its Lua caller's environment.
                 -- That must not poison a subsequent dispatch on either frame.
                 assert(getfenv(2) == _G)
-                setfenv(2, { poisoned = true })
+                -- The caller of a script is SetAttribute, a C function.
+                if direct then setfenv(2, { poisoned = true }) end
                 calls = calls + 1
             end
             local first, second = CreateFrame('Frame'), CreateFrame('Frame')
