@@ -425,7 +425,7 @@ fn word_wrap_off_draws_one_line_and_marks_a_lost_line() {
     assert_draws(&env, "OneLineHeight", (text, "first..."), "one");
     assert_draws(&env, "TwoLineHeight", (text, "first"), "two");
     assert_draws(&env, "AutomaticHeight", (text, "first..."), "auto");
-    assert_draws(&env, "BarEscape", ("first|nsecond", "first..."), "auto");
+    assert_draws(&env, "BarEscape", ("first|nsecond", "first||..."), "auto");
     assert_draws(&env, "NewlineAtTheEnd", (r"first\n", "first"), "one");
 }
 
@@ -680,6 +680,41 @@ fn the_cut_falls_between_whole_characters_color_codes_and_links() {
     );
     // A lost newline line removes characters until "..." fits.
     assert_eq!(cut("first\nsecond", "fir...", 0.0), dots("fir...", 3));
+}
+
+// Answer 420 (B 1): the cut takes `|n` apart, and its bar is a letter. A line
+// feed leaves nothing.
+#[test]
+fn the_cut_leaves_the_bar_of_a_newline_escape() {
+    assert_eq!(cut("first|nsecond", "first|...", 1.0), dots("first|...", 6));
+    assert_eq!(cut("first|nsecond", "first...", 0.5), dots("first...", 5));
+    assert_eq!(cut("first\nsecond", "first|...", 1.0), dots("first...", 5));
+    let wrapped = drawn("first|nsecond", 500.0, (1, true, false));
+    assert_eq!(wrapped, dots("first|...", 6));
+}
+
+// Answer 420 (B 1): with two permitted lines the dots go on line 2, which is not
+// drawn with word wrap off. Line 1 fills the width, so "first..." does not fit.
+#[test]
+fn a_too_wide_second_line_leaves_the_first_line_whole() {
+    let two_lines = |text, word_wrap| drawn(text, text_width("first") + 1.0, (2, word_wrap, false));
+    for text in ["first|nsecond line", "first\nsecond line"] {
+        assert_eq!(two_lines(text, false), ("first".to_string(), None));
+    }
+    let (wrapped, kept) = two_lines("first|nQuestingInNorthrend", true);
+    assert!(
+        wrapped.starts_with("first|n") && wrapped.ends_with("..."),
+        "{wrapped}"
+    );
+    assert!(kept.is_some_and(|kept| kept >= 6), "{kept:?}");
+    let (first, kept) = two_lines("first line|nsecond", false);
+    assert!(first.ends_with("...") && kept.is_some(), "{first}");
+}
+
+// Answer 420 (B 4).
+#[test]
+fn the_cut_keeps_a_doubled_bar_as_one_letter() {
+    assert_eq!(cut("a||bcdefgh", "a|...", 0.5), dots("a||...", 2));
 }
 
 // Answers 206 (5a) and 419 (4): the client takes an icon escape apart from its

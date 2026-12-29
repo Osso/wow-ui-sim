@@ -197,16 +197,17 @@ pub fn leaves_limits(
 
 /// The one cut function, for word wrap on and off.
 pub fn drawn_line(fonts: &mut WowFontSystem, line: &Line<'_>) -> DrawnLine {
-    let body = if line.word_wrap {
-        line.text
+    let (mut text, mut cut) = if can_cut(line) && !fits(fonts, line, line.text) {
+        cut_text(fonts, line, line.text)
     } else {
-        first_line(line.text)
+        (line.text.to_string(), None)
     };
-    let (text, cut) = if can_cut(line) && !fits(fonts, line, line.text) {
-        cut_text(fonts, line, body)
-    } else {
-        (body.to_string(), None)
-    };
+    let drawn = first_line(&text).len();
+    if !line.word_wrap && drawn < text.len() {
+        // The dots are on a line that is not drawn (answer 420, B 1).
+        text.truncate(drawn);
+        cut = None;
+    }
     let width = match (cut, line.width) {
         (Some(_), None) => widest_drawn(fonts, line, &text),
         _ => 0.0,
@@ -263,17 +264,20 @@ fn plain_extent(
 }
 
 /// The longest start of `body` that fits with "..." after it. The client takes
-/// characters from the end until the rest fits (answers 206 and 419).
+/// characters from the end until the rest fits (answers 206, 419 and 420).
 ///
-/// Of the starts at [`cut_positions`], each shorter one fits too. A part of an
-/// icon escape is raw characters, which are wider than the text before the
-/// escape. So only the escape at the longest such start can leave a part.
+/// Of the starts of one line at [`cut_positions`], each shorter one fits too, and
+/// so do the lines before a line that can hold "...". A part of an icon escape or
+/// of `|n` is raw characters, which are wider than the text before the escape. So
+/// only the escape at the longest such start can leave a part.
 fn cut_text(fonts: &mut WowFontSystem, line: &Line<'_>, body: &str) -> (String, Option<Cut>) {
-    let ends = cut_positions(body);
-    let Some(whole) = last_fitting(fonts, line, body, &ends) else {
-        return fitting_dots(fonts, line, &body[..ends[0]]);
+    let lines = cut_positions(body);
+    let starts: Vec<usize> = lines.iter().map(|ends| ends[0]).collect();
+    let Some(last) = fitting_ends(fonts, line, body, &starts).checked_sub(1) else {
+        return fitting_dots(fonts, line, &body[..starts[0]]);
     };
-    let parts = icon_escape_parts(body, whole);
+    let whole = last_fitting(fonts, line, body, &lines[last]).unwrap_or(starts[last]);
+    let parts = escape_parts(body, whole);
     let end = last_fitting(fonts, line, body, &parts).unwrap_or(whole);
     let prefix = &body[..end];
     let cut = Cut {
@@ -290,25 +294,42 @@ fn last_fitting(
     body: &str,
     ends: &[usize],
 ) -> Option<usize> {
-    let fitting = ends.partition_point(|&end| fits(fonts, line, &with_dots(&body[..end])));
+    let fitting = fitting_ends(fonts, line, body, ends);
     fitting.checked_sub(1).map(|last| ends[last])
 }
 
-/// The byte offsets `body` can be cut at outside icon escapes: before each
-/// character or icon that shows, and at its end. A cut inside a color or link
-/// code is never the longest: the complete code takes no width.
-fn cut_positions(body: &str) -> Vec<usize> {
-    let shows = |unit: &Unit| matches!(unit, Unit::Visible | Unit::Icon | Unit::Newline);
-    let shown = units(body).filter(|(.., unit)| shows(unit));
-    let starts = shown.map(|(start, ..)| start);
-    starts.chain(std::iter::once(body.len())).collect()
+/// How many of `ends` fit; those that fit come first.
+fn fitting_ends(fonts: &mut WowFontSystem, line: &Line<'_>, body: &str, ends: &[usize]) -> usize {
+    ends.partition_point(|&end| fits(fonts, line, &with_dots(&body[..end])))
 }
 
-/// The byte offsets inside the icon escape at `start` of `body`; none without
-/// one there.
-fn icon_escape_parts(body: &str, start: usize) -> Vec<usize> {
+/// The byte offsets `body` can be cut at outside icon escapes and `|n`, for each
+/// of its lines: before each character, icon or newline that shows, and at its
+/// end. A cut inside a color or link code is never the longest: the complete code
+/// takes no width. The two cuts at `||` draw the same.
+fn cut_positions(body: &str) -> Vec<Vec<usize>> {
+    let mut lines = Vec::new();
+    let mut ends = Vec::new();
+    for (start, _, unit) in units(body) {
+        match unit {
+            Unit::Visible | Unit::Icon => ends.push(start),
+            Unit::Newline => {
+                ends.push(start);
+                lines.push(std::mem::take(&mut ends));
+            }
+            Unit::Color | Unit::ColorEnd | Unit::Link => {}
+        }
+    }
+    ends.push(body.len());
+    lines.push(ends);
+    lines
+}
+
+/// The byte offsets inside the icon escape or `|n` at `start` of `body`; none
+/// without one there.
+fn escape_parts(body: &str, start: usize) -> Vec<usize> {
     let rest = &body[start..];
-    let (length, Unit::Icon) = read_unit(rest) else {
+    let (length, Unit::Icon | Unit::Newline) = read_unit(rest) else {
         return Vec::new();
     };
     let characters = rest[..length].char_indices().skip(1);
