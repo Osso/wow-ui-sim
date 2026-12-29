@@ -427,6 +427,36 @@ fn test_c_item_get_item_sub_class_info_valid_auction_subclass_fallback() {
     assert_eq!(name, "Combat Curio");
 }
 
+/// Answer 462: the limit is the rows of the ItemSubClass table.
+#[test]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+fn consumable_subclasses_end_at_the_last_table_row() {
+    let expected = if cfg!(feature = "client-wowforever") {
+        "Draughts|Devices|Temporary"
+    } else {
+        "RESERVED 13|RESERVED 14|RESERVED 15"
+    };
+    let names: String = env()
+        .eval(
+            r#"
+            local names = {}
+            for subclass = 13, 15 do
+                local name, isArmor = C_Item.GetItemSubClassInfo(0, subclass)
+                assert(isArmor == false)
+                names[#names + 1] = name
+            end
+            assert(C_Item.GetItemSubClassInfo(0, 16) == nil)
+            return table.concat(names, "|")
+            "#,
+        )
+        .unwrap();
+    assert_eq!(names, expected);
+}
+
 #[test]
 #[cfg(not(any(
     feature = "client-era",
