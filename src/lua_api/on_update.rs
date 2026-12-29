@@ -125,6 +125,7 @@ fn begin_tick(state: &mut LuaState, elapsed: f64) -> crate::Result<()> {
     super::globals::real::quest_giver::answer_decline(state)?;
     #[cfg(not(feature = "client-wrath"))]
     check_ranges(state)?;
+    crate::c_api::class_talent_load::publish_applied_load(state)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     crate::c_api::class_talent_configs::publish_created_loadout(state)?;
     #[cfg(feature = "retail-12-1-5")]

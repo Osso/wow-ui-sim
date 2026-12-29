@@ -215,8 +215,6 @@ fn delete_config(state: &mut LuaState) -> LuaResult<u32> {
     let id = i32::from_stack(state, 1)?;
     let removed = {
         let mut sim = borrow_state_mut(state)?;
-        // The fallback to the base loadout can take a talent spell.
-        sim.usability_watch.mark_dirty();
         remove_saved_loadout(&mut sim.talents, id)
     };
     if removed {
@@ -232,20 +230,9 @@ fn remove_saved_loadout(talents: &mut TalentState, id: i32) -> bool {
     if saved.pending_reply == Some(id) {
         return false;
     }
-    let Some(row) = saved.rows.remove(&id) else {
+    if saved.rows.remove(&id).is_none() {
         return false;
-    };
-    if talents.active_config_id == id {
-        // ClassTalentsFrame:OnTraitConfigDeleted falls back to the base spec.
-        if let Some(base) =
-            crate::lua_api::talent_state::default_class_talent_config_id(row.spec_id)
-        {
-            talents.switch_to_loadout(row.spec_id, base);
-        }
     }
-    talents
-        .last_selected_config_id_by_spec_id
-        .retain(|_, selected| *selected != id);
     talents.config_states.remove(&id);
     talents.committed_config_states.remove(&id);
     true
@@ -349,6 +336,13 @@ fn read_import_entry(state: &mut LuaState, row: Val, passed: i32) -> LuaResult<I
     })
 }
 
+/// `Enum.TraitNodeType`: 2 is `Selection`, 3 is `SubTreeSelection`.
+#[cfg(feature = "retail-12-1-5")]
+fn has_choice(node_id: u32) -> bool {
+    let node = crate::traits::TRAIT_NODE_DB.get(&node_id);
+    node.is_some_and(|node| matches!(node.node_type, 2 | 3))
+}
+
 /// INFERRED: an entry with a negative number belongs to no loadout.
 #[cfg(feature = "retail-12-1-5")]
 fn loadout_of(entries: &[ImportEntry]) -> Option<TalentLoadoutState> {
@@ -363,7 +357,8 @@ fn loadout_of(entries: &[ImportEntry]) -> Option<TalentLoadoutState> {
             let total = loadout.node_ranks.entry(id).or_default();
             *total = total.checked_add(ranks)?;
         }
-        if ranks > 0 || granted > 0 {
+        // The stock import names an entry for each node. Only a choice is part of our ranks.
+        if (ranks > 0 || granted > 0) && has_choice(id) {
             loadout.node_selections.insert(id, selection);
         }
     }
