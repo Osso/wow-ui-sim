@@ -333,3 +333,45 @@ fn original_talent_import_dialog_creates_two_named_loadouts(env: &WowLuaEnv) {
     "#);
 }
 }
+
+prefork_full_ui_case! {
+fn a_loadout_of_the_dropdown_is_applied_and_stays_selected(env: &WowLuaEnv) {
+    replay(env, r#"
+        PlayerSpellsUtil.ToggleClassTalentFrame(); A_Admin.AdvanceTime(.3)
+        local frame = PlayerSpellsFrame.TalentsFrame
+        local active, spec = C_ClassTalents.GetActiveConfigID(), PlayerUtil.GetCurrentSpecID()
+        assert(frame:GetConfigID() == active and frame.LoadSystem:GetSelectionID() == nil)
+        local node
+        for _, id in ipairs(C_Traits.GetTreeNodes(C_Traits.GetConfigInfo(active).treeIDs[1])) do
+            local info = C_Traits.GetNodeInfo(active, id)
+            if info.isVisible and info.type == Enum.TraitNodeType.Single and info.ranksPurchased == 0 then
+                node = id
+                break
+            end
+        end
+        A_Admin.SetTalentRank(node, 1)
+        assert(C_Traits.CommitConfig(active))
+        A_Admin.AdvanceTime(.3)
+
+        local loadout = C_ClassTalents.GetConfigIDsBySpecID(spec)[2]
+        frame.LoadSystem:GetDropdown():OpenMenu(); A_Admin.AdvanceTime(.3)
+        local name, row = C_Traits.GetConfigInfo(loadout).name, nil
+        local button = EnumerateFrames()
+        while button do
+            if button:IsVisible() and button:IsObjectType('Button') then
+                for _, region in ipairs({button:GetRegions()}) do
+                    if region:IsObjectType('FontString') and region:GetText() == name then row = button end
+                end
+            end
+            button = EnumerateFrames(button)
+        end
+        assert(row, 'no row for ' .. name)
+        row:Click(); A_Admin.AdvanceTime(.3)
+        assert(not frame:IsCommitInProgress() and not frame:HasAnyConfigChanges())
+        assert(C_Traits.GetNodeInfo(active, node).ranksPurchased == 0)
+        assert(C_ClassTalents.GetActiveConfigID() == active and frame:GetConfigID() == active)
+        assert(frame.LoadSystem:GetSelectionID() == loadout)
+        assert(C_ClassTalents.GetLastSelectedSavedConfigID(spec) == loadout)
+    "#);
+}
+}

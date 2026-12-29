@@ -1,7 +1,7 @@
 use super::env;
 
 const FOREVER: bool = cfg!(feature = "client-wowforever");
-const CONFIG: i32 = if FOREVER { 1486 } else { 201 };
+const CONFIG: i32 = if FOREVER { 1486 } else { 100_066 };
 const TREE: i32 = if FOREVER { 1100 } else { 790 };
 const CURRENCY: i32 = if FOREVER { 3820 } else { 2801 };
 

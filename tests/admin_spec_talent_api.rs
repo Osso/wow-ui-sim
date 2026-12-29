@@ -267,7 +267,7 @@ fn test_reset_talents_allows_re_setting_ranks() {
     feature = "client-anniversary"
 )))]
 #[test]
-fn test_trait_config_mapping_tracks_active_loadout() {
+fn test_trait_config_mapping_names_the_active_config() {
     let env = env();
     if FOREVER {
         env.exec(
@@ -284,33 +284,20 @@ fn test_trait_config_mapping_tracks_active_loadout() {
         .unwrap();
         return;
     }
-    let (active_before, by_tree_before, by_system_before, active_after, by_tree_after, by_system_after):
-        (i32, i32, i32, i32, i32, i32) = env
-        .eval(
-            r#"
-            local activeBefore = C_ClassTalents.GetActiveConfigID()
-            local treeID = C_Traits.GetConfigInfo(activeBefore).treeIDs[1]
-            local byTreeBefore = C_Traits.GetConfigIDByTreeID(treeID)
-            local bySystemBefore = C_Traits.GetConfigIDBySystemID(1)
-
-            local configs = C_ClassTalents.GetConfigIDsBySpecID(66)
-            assert(C_ClassTalents.LoadConfig(configs[2], true) == Enum.LoadConfigResult.Ready)
-
-            local activeAfter = C_ClassTalents.GetActiveConfigID()
-            local switchedTreeID = C_Traits.GetConfigInfo(activeAfter).treeIDs[1]
-            local byTreeAfter = C_Traits.GetConfigIDByTreeID(switchedTreeID)
-            local bySystemAfter = C_Traits.GetConfigIDBySystemID(1)
-
-            return activeBefore, byTreeBefore, bySystemBefore, activeAfter, byTreeAfter, bySystemAfter
-            "#,
-        )
-        .unwrap();
-
-    assert_eq!(by_tree_before, active_before);
-    assert_eq!(by_system_before, active_before);
-    assert_ne!(active_after, active_before);
-    assert_eq!(by_tree_after, active_after);
-    assert_eq!(by_system_after, active_after);
+    env.exec(
+        r#"
+        local active = C_ClassTalents.GetActiveConfigID()
+        local treeID = C_Traits.GetConfigInfo(active).treeIDs[1]
+        for _, loadout in ipairs(C_ClassTalents.GetConfigIDsBySpecID(66)) do
+            assert(C_ClassTalents.LoadConfig(loadout, false) ~= Enum.LoadConfigResult.Error)
+            assert(C_ClassTalents.GetActiveConfigID() == active)
+            assert(C_Traits.GetConfigInfo(loadout).treeIDs[1] == treeID)
+            assert(C_Traits.GetConfigIDByTreeID(treeID) == active)
+            assert(C_Traits.GetConfigIDBySystemID(1) == active)
+        end
+        "#,
+    )
+    .unwrap();
 }
 
 #[test]
