@@ -90,6 +90,28 @@ fn convert_to_raid_reports_the_new_group_in_the_order_of_the_client() {
     env.exec("Expect('')").expect("it is a raid already");
 }
 
+/// The roster size alone makes a raid of six; a converted party of five is a raid too.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn a_converted_party_of_five_is_a_raid_for_the_group_queries() {
+    conversion_env(4)
+        .exec(
+            r#"
+            local function check(raid)
+                assert(IsInGroup() and GetNumGroupMembers() == 5)
+                assert(IsInRaid() == raid, 'IsInRaid')
+                assert((UnitInRaid('player') ~= nil) == raid, 'UnitInRaid')
+                local group = SecureCmdOptionParse('[group:raid] raid; [group:party] party')
+                assert(group == (raid and 'raid' or 'party'), group)
+            end
+            check(false)
+            Convert()
+            check(true)
+            "#,
+        )
+        .unwrap();
+}
+
 #[test]
 fn only_the_leader_of_a_group_converts_it() {
     conversion_env(0).exec("Expect('')").expect("no group");
