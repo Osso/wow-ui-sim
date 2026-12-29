@@ -98,7 +98,7 @@ fn dependencies_accessor_returns_shared_xml_via_dependencies_key() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn allow_load_both_lowercase_resolves_correctly() {
     let toc = TocFile::from_file(&social_toast_toc()).expect("TOC parses");
@@ -249,7 +249,7 @@ fn body_lists_lua_before_xml() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn appears_in_eager_discovery_on_all_four_screens() {
     let ui = blizzard_ui_dir();
