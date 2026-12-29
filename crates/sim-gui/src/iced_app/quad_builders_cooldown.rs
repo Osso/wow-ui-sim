@@ -64,23 +64,27 @@ pub(super) fn build_cooldown_quads(
     if progress >= 1.0 {
         return; // Cooldown finished, no overlay
     }
-    let swipe_progress = if f.cooldown_reverse {
-        1.0 - progress
-    } else {
-        progress
-    } as f32;
+    let sweep = swipe_sweep(f, progress as f32);
     let mut color = parse_swipe_color(f);
     color[3] *= alpha;
     if let Some(path) = f.cooldown_swipe_texture.as_deref() {
-        batch.push_cooldown_swipe_path(
-            bounds,
-            swipe_progress,
-            path,
-            color,
-            f.cooldown_tex_coord_range,
-        );
+        batch.push_cooldown_swipe_path(bounds, sweep, path, color, f.cooldown_tex_coord_range);
     } else {
-        batch.push_cooldown_swipe(bounds, swipe_progress, color);
+        batch.push_cooldown_swipe(bounds, sweep, color);
+    }
+}
+
+/// The open part of the swipe: its length and its clockwise start, in turns from 12 o'clock.
+/// A reversed swipe covers the elapsed part instead, also clockwise: `Blizzard_UIWidgetTemplateBase.lua`
+/// draws `SingleFillClockwise` with `SetReverse(true)` and the plain percentage.
+/// INFERRED: a positive rotation is counter-clockwise, as for a texture. UNKNOWN: whether the
+/// client also turns the swipe texture.
+fn swipe_sweep(f: &wow_ui_sim::widget::Frame, progress: f32) -> [f32; 2] {
+    let start = -f.rotation / std::f32::consts::TAU;
+    if f.cooldown_reverse {
+        [1.0 - progress, start + progress]
+    } else {
+        [progress, start]
     }
 }
 
@@ -259,10 +263,10 @@ mod tests {
         assert_eq!(batch.vertices[1].local_uv, [1.0, 0.0]);
         assert_eq!(batch.vertices[2].local_uv, [1.0, 1.0]);
         assert_eq!(batch.vertices[3].local_uv, [0.0, 1.0]);
-        assert_eq!(batch.vertices[0].mask_tex_coords, [0.2, 0.3]);
-        assert_eq!(batch.vertices[1].mask_tex_coords, [0.8, 0.3]);
-        assert_eq!(batch.vertices[2].mask_tex_coords, [0.8, 0.9]);
-        assert_eq!(batch.vertices[3].mask_tex_coords, [0.2, 0.9]);
+        assert_eq!(batch.vertices[0].tex_coords, [0.2, 0.3]);
+        assert_eq!(batch.vertices[1].tex_coords, [0.8, 0.3]);
+        assert_eq!(batch.vertices[2].tex_coords, [0.8, 0.9]);
+        assert_eq!(batch.vertices[3].tex_coords, [0.2, 0.9]);
         assert_eq!(batch.texture_requests.len(), 1);
         assert_eq!(batch.texture_requests[0].path, "Interface/CooldownSwipe");
     }
@@ -275,16 +279,29 @@ mod tests {
         for (mod_rate, stored) in [(1.0, 10.0), (2.0, 5.0), (0.5, 20.0)] {
             cooldown.cooldown_mod_rate = mod_rate;
             cooldown.cooldown_duration = stored;
-            for (reverse, progress) in [(false, 0.25), (true, 0.75)] {
+            for (reverse, sweep) in [(false, [0.25, 0.0]), (true, [0.75, 0.25])] {
                 cooldown.cooldown_reverse = reverse;
                 let mut batch = QuadBatch::new();
                 build_cooldown_quads(&mut batch, bounds, &cooldown, 2.5, 1.0);
                 assert_eq!(
-                    batch.vertices[0].tex_coords[0], progress,
+                    batch.vertices[0].mask_tex_coords, sweep,
                     "rate {mod_rate}, reverse {reverse}: 2.5 s of 10 s"
                 );
             }
         }
+    }
+
+    /// The form of the renown and honor rings: a quarter from the bottom covers the lower left.
+    #[test]
+    fn a_rotated_reversed_swipe_starts_at_the_rotation() {
+        let mut cooldown = Frame::new(WidgetType::Cooldown, None, None);
+        cooldown.cooldown_duration = 10.0;
+        cooldown.cooldown_reverse = true;
+        cooldown.rotation = std::f32::consts::PI;
+        let mut batch = QuadBatch::new();
+        let bounds = Rectangle::new(Point::ORIGIN, Size::new(40.0, 40.0));
+        build_cooldown_quads(&mut batch, bounds, &cooldown, 2.5, 1.0);
+        assert_eq!(batch.vertices[0].mask_tex_coords, [0.75, -0.25]);
     }
 
     #[test]

@@ -211,6 +211,9 @@ fn set_cooldown_xml_values(
             *field = value;
         }
     }
+    if let Some(degrees) = nearest_first.iter().find_map(|source| source.rotation) {
+        widget.rotation = degrees.to_radians();
+    }
     set_cooldown_minimum_and_bling(widget, nearest_first);
 }
 

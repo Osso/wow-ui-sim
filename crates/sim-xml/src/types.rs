@@ -194,6 +194,9 @@ pub struct FrameXml {
     pub reverse: Option<bool>,
     #[serde(rename = "@hideCountdownNumbers")]
     pub hide_countdown_numbers: Option<bool>,
+    /// Degrees.
+    #[serde(rename = "@rotation")]
+    pub rotation: Option<f32>,
     #[serde(rename = "@minimumCountdownDuration")]
     pub minimum_countdown_duration: Option<f64>,
     #[serde(rename = "@clipChildren")]

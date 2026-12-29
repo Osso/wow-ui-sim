@@ -13,7 +13,8 @@ Rows marked VERIFIED hold for Mists and Retail (clean-room read 202) and are INF
 - [ ] VERIFIED for Mists, Retail, PTR and Forever, INFERRED for Era, Anniversary and Wrath (clean-room read 221): `modRate` does not move the end, which is `start + duration`. The widget stores `round(trunc(duration × 1000) / modRate)` ms; elapsed is divided by the rate too. Swipe and reversed swipe show elapsed / duration. The countdown number and a countdown formatter get `(end - now) / modRate`. Text shows only if the stored duration is longer than the minimum countdown duration, by default 2000 ms (default VERIFIED for Retail, PTR, Forever and Mists, INFERRED for the others).
 - [ ] Same labels (221): a rate that is nil, 0, negative or below 2^-22 counts as 1, without an error. `GetCooldownTimes` and `GetCooldownDuration` give `round(stored × modRate)` ms: 10 s at rate 3 gives 9999.
 - [ ] Same labels except Wrath, which has no expiry (221, corrects 202): the widget stays shown for the bling, 1000 × `modRate` ms, only if it has a bling texture and `drawBling` is true. During it the getters give the finish time and 1000 × `modRate`.
-- [ ] A Cooldown takes XML `drawBling`, `drawSwipe`, `drawEdge`, `reverse`, `hideCountdownNumbers`, `minimumCountdownDuration` and `<BlingTexture>` from its own element, else from the nearest template.
+- [ ] A Cooldown takes XML `drawBling`, `drawSwipe`, `drawEdge`, `reverse`, `hideCountdownNumbers`, `minimumCountdownDuration`, `rotation` (degrees) and `<BlingTexture>` from its own element, else from the nearest template.
+- [ ] The swipe draws its texture. The open part starts at 12 o'clock and grows clockwise. `reverse` covers the elapsed part instead, also clockwise (stock consumer `Blizzard_UIWidgetTemplateBase.lua`, `SingleFillClockwise`). XML `rotation` and `SetRotation` move the start: 180 degrees starts at the bottom, as the profession perks stand (`ProfessionsSpecPerkMixin:SetPerk`). INFERRED: a positive rotation is counter-clockwise. UNKNOWN: whether the texture turns too.
 - [ ] VERIFIED (clean-room read 207, Mists and Retail): `SetCooldownUNIX` truncates start and duration to whole seconds and rejects a value outside 0 to 4294967295. It stores the duration as `round(duration / modRate)`. Elapsed is `round((GetServerTime() - start) / modRate)`, 0 for a future start; the cooldown is over when elapsed reaches the duration. A truncated start of 0 does nothing; a stored duration of 0 finishes an active cooldown. `GetCooldownTimes` gives the Unix start and `round(stored × modRate)`, `GetCooldownDuration` the latter, in seconds. Every other setter and `Clear` leave this mode. INFERRED for PTR, Forever, Era and Anniversary.
 - [ ] A Unix cooldown draws by the same elapsed rule and redraws only when elapsed changes.
 - [ ] Wrath keeps the widget's visibility unchanged: `FrameXML/Cooldown.lua:2-9` calls `Show` and `Hide` itself. It has no expiry and no `OnCooldownDone`.
@@ -27,6 +28,8 @@ Rows marked VERIFIED hold for Mists and Retail (clean-room read 202) and are INF
 ## Tests asserting this spec
 
 - `tests/cooldown_native.rs`: show, hide, expiry, handler restart, hidden parent, `CooldownFrameTemplate` and the XML attributes.
+- `src/render/headless_atlas_edge_tests.rs`: `a_textured_swipe_covers_the_part_after_its_sweep`, the drawn quarters.
+- `crates/sim-gui/src/iced_app/quad_builders_cooldown.rs`: sweep of plain, reversed and rotated swipes.
 - `tests/cooldown_widget.rs`: stored timing and duration objects.
 - `crates/sim-gui/src/iced_app/app_tests.rs`: `unix_cooldown_redraws_only_when_its_second_changes`.
 - `tests/retail_visible_ui_12.rs`.
