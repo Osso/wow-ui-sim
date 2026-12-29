@@ -24,6 +24,8 @@ Quit and ReloadUI use one rule (simulator policy):
   meantime. The closing environment does not read it again; the next start or the
   environment after ReloadUI reads it from its recorded source.
 - An unowned failure, or a close before essential startup, skips all addon writes.
+- A failed write does not stop the other files and addons. The error names each addon
+  with a failed write.
 
 The log names the saved addons, and the unsaved addons and files with the reason.
 When an enabled registered owner or its declared scope was not saved, a completed

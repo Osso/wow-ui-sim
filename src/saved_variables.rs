@@ -504,9 +504,9 @@ impl SavedVariablesManager {
     /// Save the readable scopes of an addon in WoW-compatible Lua format.
     /// Returns whether a file was written.
     pub fn save_addon(&self, state: &mut LuaState, addon_name: &str) -> crate::Result<bool> {
-        let account = self.write_registered_file(state, addon_name, false)?;
-        let character = self.write_registered_file(state, addon_name, true)?;
-        Ok(account || character)
+        let account = self.write_registered_file(state, addon_name, false);
+        let character = self.write_registered_file(state, addon_name, true);
+        Ok(account? | character?)
     }
 
     /// Save the readable scopes of all addons.
@@ -515,19 +515,33 @@ impl SavedVariablesManager {
     }
 
     /// Save the readable scopes of all addons that are not excluded.
-    /// Returns the addons with a written file.
+    /// Returns the addons with a written file, or an error that names each addon with a
+    /// failed write. A failed write does not stop the other addons.
     pub(crate) fn save_all_excluding(
         &self,
         state: &mut LuaState,
         excluded: impl Fn(&str) -> bool,
     ) -> crate::Result<Vec<String>> {
         let mut saved = Vec::new();
+        let mut failures = Vec::new();
         for addon in self.registered_addons() {
-            if !excluded(addon) && self.save_addon(state, addon)? {
-                saved.push(addon.clone());
+            if excluded(addon) {
+                continue;
+            }
+            match self.save_addon(state, addon) {
+                Ok(true) => saved.push(addon.clone()),
+                Ok(false) => {}
+                Err(error) => failures.push(format!("{addon}: {error}")),
             }
         }
-        Ok(saved)
+        if failures.is_empty() {
+            Ok(saved)
+        } else {
+            Err(crate::Error::Other(format!(
+                "SavedVariables not written: {}",
+                failures.join("; ")
+            )))
+        }
     }
 
     /// Addon and description of each declared scope whose input failed in this VM.

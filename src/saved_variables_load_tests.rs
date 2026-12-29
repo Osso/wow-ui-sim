@@ -179,6 +179,42 @@ fn saving_writes_each_healthy_scope_and_never_a_failed_one() {
 }
 
 #[test]
+fn a_failed_write_does_not_stop_the_other_addons() {
+    let mut fixture = Fixture::new();
+    let mut lua = Lua::new().unwrap();
+    fixture.init(&mut lua, true).unwrap();
+    for (addon, variable) in [("Broken", "BrokenDB"), ("Healthy", "HealthyDB")] {
+        fixture
+            .manager
+            .init_for_addon(lua.state_mut(), addon, &[variable.into()], &[])
+            .unwrap();
+    }
+    lua.exec("DB = 1; CharacterDB = 2; BrokenDB = 3; HealthyDB = 4")
+        .unwrap();
+    let storage = fixture.manager.storage_dir.clone();
+    fs::create_dir_all(storage.join("Addon.lua")).unwrap();
+    fs::create_dir_all(storage.join("Broken.lua")).unwrap();
+
+    let error = fixture.manager.save_all(lua.state_mut()).unwrap_err();
+
+    let error = error.to_string();
+    assert!(
+        error.contains("Addon: ") && error.contains("Broken: "),
+        "{error}"
+    );
+    assert!(!error.contains("Healthy"), "{error}");
+    let mut restored = Lua::new().unwrap();
+    for file in ["Healthy.lua", "Realm/Hero/Addon.lua"] {
+        restored
+            .exec(&fs::read_to_string(storage.join(file)).unwrap())
+            .unwrap();
+    }
+    restored
+        .exec("assert(HealthyDB == 4 and CharacterDB == 2)")
+        .unwrap();
+}
+
+#[test]
 fn a_fresh_environment_reads_the_recorded_source_and_keeps_the_import_cap() {
     let mut fixture = Fixture::new();
     Fixture::write(&fixture.account_path(), b"DB = { invalid");
