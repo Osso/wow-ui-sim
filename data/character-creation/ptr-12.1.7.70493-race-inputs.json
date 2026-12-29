@@ -4,9 +4,10 @@
     "tables": [
       "ChrRaces",
       "FactionGroup",
-      "FactionTemplate"
+      "FactionTemplate",
+      "ChrRacesCreateScreenIcon"
     ],
-    "note": "VERIFIED pinned-build columns in DB2 export row order (retire-workarounds-95c/95d). flags is ChrRaces.Flags (bit19 = isAlliedRace, Q35 FINAL). faction_mask is FactionTemplate.FactionGroup for ChrRaces.FactionID, null when no template row exists. StartingLevel is in the source CSV but intentionally not projected. Regenerate: python3 tools/gen_character_creation_race_inputs.py --profile ptr"
+    "note": "VERIFIED pinned-build columns in DB2 export row order (retire-workarounds-95c/95d). flags is ChrRaces.Flags (bit19 = isAlliedRace, Q35 FINAL). faction_mask is FactionTemplate.FactionGroup for ChrRaces.FactionID, null when no template row exists. create_screen_icons holds UiTextureAtlasElement IDs. StartingLevel is in the source CSV but intentionally not projected. Regenerate: python3 tools/gen_character_creation_race_inputs.py --profile ptr"
   },
   "rows": [
     {
@@ -443,6 +444,500 @@
       "mask_id": 3,
       "internal_name": "Monster",
       "name": ""
+    }
+  ],
+  "create_screen_icons": [
+    {
+      "race_id": 1,
+      "sex": 0,
+      "icon": 12027,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 1,
+      "sex": 1,
+      "icon": 12026,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 2,
+      "sex": 0,
+      "icon": 12041,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 2,
+      "sex": 1,
+      "icon": 12040,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 3,
+      "sex": 0,
+      "icon": 12019,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 3,
+      "sex": 1,
+      "icon": 12018,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 4,
+      "sex": 0,
+      "icon": 12039,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 4,
+      "sex": 1,
+      "icon": 12038,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 5,
+      "sex": 0,
+      "icon": 12049,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 5,
+      "sex": 1,
+      "icon": 12048,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 6,
+      "sex": 0,
+      "icon": 12045,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 6,
+      "sex": 1,
+      "icon": 12044,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 7,
+      "sex": 0,
+      "icon": 12021,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 7,
+      "sex": 1,
+      "icon": 12020,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 8,
+      "sex": 0,
+      "icon": 12047,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 8,
+      "sex": 1,
+      "icon": 12046,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 9,
+      "sex": 0,
+      "icon": 12023,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 9,
+      "sex": 1,
+      "icon": 12022,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 10,
+      "sex": 0,
+      "icon": 12013,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 10,
+      "sex": 1,
+      "icon": 12012,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 11,
+      "sex": 0,
+      "icon": 12017,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 11,
+      "sex": 1,
+      "icon": 12016,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 22,
+      "sex": 0,
+      "icon": 12055,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 22,
+      "sex": 1,
+      "icon": 12054,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 24,
+      "sex": 0,
+      "icon": 12043,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 24,
+      "sex": 1,
+      "icon": 12042,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 25,
+      "sex": 0,
+      "icon": 12043,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 25,
+      "sex": 1,
+      "icon": 12042,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 26,
+      "sex": 0,
+      "icon": 12043,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 26,
+      "sex": 1,
+      "icon": 12042,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 27,
+      "sex": 0,
+      "icon": 12037,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 27,
+      "sex": 1,
+      "icon": 12036,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 28,
+      "sex": 0,
+      "icon": 12025,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 28,
+      "sex": 1,
+      "icon": 12024,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 29,
+      "sex": 0,
+      "icon": 12051,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 29,
+      "sex": 1,
+      "icon": 12050,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 30,
+      "sex": 0,
+      "icon": 12031,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 30,
+      "sex": 1,
+      "icon": 12030,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 31,
+      "sex": 0,
+      "icon": 12057,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 31,
+      "sex": 1,
+      "icon": 12056,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 32,
+      "sex": 0,
+      "icon": 12029,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 32,
+      "sex": 1,
+      "icon": 12028,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 34,
+      "sex": 0,
+      "icon": 12015,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 34,
+      "sex": 1,
+      "icon": 12014,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 35,
+      "sex": 0,
+      "icon": 12053,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 35,
+      "sex": 1,
+      "icon": 12052,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 36,
+      "sex": 0,
+      "icon": 12033,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 36,
+      "sex": 1,
+      "icon": 12032,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 37,
+      "sex": 0,
+      "icon": 12035,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 37,
+      "sex": 1,
+      "icon": 12034,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 52,
+      "sex": 0,
+      "icon": 18081,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 52,
+      "sex": 1,
+      "icon": 18080,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 70,
+      "sex": 0,
+      "icon": 18081,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 70,
+      "sex": 1,
+      "icon": 18080,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 75,
+      "sex": 0,
+      "icon": 18490,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 75,
+      "sex": 1,
+      "icon": 18489,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 76,
+      "sex": 0,
+      "icon": 18490,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 76,
+      "sex": 1,
+      "icon": 18489,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 71,
+      "sex": 3,
+      "icon": 19957,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 72,
+      "sex": 3,
+      "icon": 19958,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 77,
+      "sex": 3,
+      "icon": 19959,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 73,
+      "sex": 3,
+      "icon": 23901,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 74,
+      "sex": 3,
+      "icon": 19960,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 80,
+      "sex": 3,
+      "icon": 25100,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 82,
+      "sex": 3,
+      "icon": 25101,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 83,
+      "sex": 3,
+      "icon": 25531,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 84,
+      "sex": 0,
+      "icon": 26635,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 84,
+      "sex": 1,
+      "icon": 26634,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 85,
+      "sex": 0,
+      "icon": 26635,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 85,
+      "sex": 1,
+      "icon": 26634,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 86,
+      "sex": 0,
+      "icon": 32088,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 86,
+      "sex": 1,
+      "icon": 32087,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 87,
+      "sex": 3,
+      "icon": 27697,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 90,
+      "sex": 3,
+      "icon": 28583,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 91,
+      "sex": 0,
+      "icon": 32088,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 91,
+      "sex": 1,
+      "icon": 32087,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 92,
+      "sex": 3,
+      "icon": 28583,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 95,
+      "sex": 0,
+      "icon": 12027,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 95,
+      "sex": 1,
+      "icon": 12026,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 96,
+      "sex": 0,
+      "icon": 12027,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 96,
+      "sex": 1,
+      "icon": 12026,
+      "icon_sd": 0
+    },
+    {
+      "race_id": 99,
+      "sex": 3,
+      "icon": 32644,
+      "icon_sd": 0
     }
   ]
 }

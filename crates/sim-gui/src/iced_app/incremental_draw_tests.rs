@@ -115,6 +115,31 @@ const REGION_ORDER_STEPS: &[&str] = &[
     "OrderHigh:RemoveMaskTexture(OrderMask)",
 ];
 
+/// Two frames on one draw key that overlap, each with a texture.
+const FRAME_ORDER: &str = r#"
+    OrderParent = CreateFrame("Frame", nil, UIParent)
+    OrderParent:SetSize(100, 100)
+    OrderParent:SetPoint("CENTER")
+    OrderOther = CreateFrame("Frame", nil, UIParent)
+    local function panel(name, red, green)
+        local frame = CreateFrame("Frame", name, OrderParent)
+        frame:SetSize(100, 100)
+        frame:SetPoint("CENTER", UIParent)
+        local texture = frame:CreateTexture()
+        texture:SetAllPoints()
+        texture:SetColorTexture(red, green, 0, 1)
+    end
+    panel("OrderFirst", 1, 0)
+    panel("OrderSecond", 0, 1)
+"#;
+
+const FRAME_ORDER_STEPS: &[&str] = &[
+    "OrderFirst:Hide(); OrderFirst:Show()",
+    "OrderParent:Hide(); OrderParent:Show()",
+    "OrderParent:SetFlattensRenderLayers(true)",
+    "OrderFirst:SetParent(OrderOther); OrderFirst:SetParent(OrderParent)",
+];
+
 /// `Target` can lose its point. `Near` and its fill stand on it, `Other` with a root of
 /// its own, `Far` in another strata on a child of it. All keep their numbers: a frame
 /// without a point is computed at the corner of its parent, where the point puts it.
@@ -351,6 +376,16 @@ fn incremental_draw_of_a_new_region_order_equals_a_complete_draw() {
         .exec(REGION_ORDER)
         .expect("create the regions");
     assert_steps(&mut app, REGION_ORDER_STEPS);
+}
+
+#[test]
+fn incremental_draw_of_a_new_frame_order_equals_a_complete_draw() {
+    let mut app = build_test_app(ScreenKind::Game);
+    app.env
+        .borrow()
+        .exec(FRAME_ORDER)
+        .expect("create the frames");
+    assert_steps(&mut app, FRAME_ORDER_STEPS);
 }
 
 #[test]

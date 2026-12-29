@@ -493,6 +493,7 @@ fn emit_editbox_presentation(
         Point::new(bounds.x + left, bounds.y + top),
         Size::new(width, height),
     );
+    emit_editbox_selection(batch, f, presentation, text_ctx, text_bounds, alpha);
     emit_editbox_text(batch, f, presentation, text_ctx, text_bounds, alpha);
     if f.editbox_focused
         && let Some(geometry) = presentation.cursor_geometry
@@ -506,6 +507,36 @@ fn emit_editbox_presentation(
             alpha,
         );
     }
+}
+
+/// The selection is behind the letters and does not need the focus (answer 495).
+fn emit_editbox_selection(
+    batch: &mut QuadBatch,
+    f: &wow_ui_sim::widget::Frame,
+    presentation: &wow_ui_sim::widget::EditBoxPresentation,
+    text_ctx: &mut Option<(
+        &mut wow_ui_sim::render::font::WowFontSystem,
+        &mut wow_ui_sim::render::glyph::GlyphAtlas,
+    )>,
+    text_bounds: Rectangle,
+    alpha: f32,
+) {
+    let Some(selected) = f.drawn_editbox_selection() else {
+        return;
+    };
+    let Some((fonts, _)) = text_ctx else {
+        return;
+    };
+    let vert_before = batch.vertices.len();
+    let color = color_with_alpha(&f.editbox_highlight_color, alpha);
+    for rect in wow_ui_sim::render::editbox_selection_rects(fonts, presentation, selected) {
+        let origin = Point::new(text_bounds.x + rect.x, text_bounds.y + rect.y);
+        batch.push_solid(
+            Rectangle::new(origin, Size::new(rect.width, rect.height)),
+            color,
+        );
+    }
+    clip_recent_quads(batch, vert_before, text_bounds);
 }
 
 fn emit_editbox_caret(

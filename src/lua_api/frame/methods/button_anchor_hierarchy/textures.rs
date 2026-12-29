@@ -322,9 +322,10 @@ fn button_slot_child(
     button.children_keys.get(parent_key).copied()
 }
 
+/// As `Texture:SetTexture`, but an empty name stays an empty path.
 fn resolve_texture_path_value(state: &LuaState, texture_val: Val) -> ResolvedTexturePath {
-    let (path, file_data_id) = match texture_val {
-        Val::Str(_) => (val_to_string(state, texture_val), None),
+    let (path, file_data_id) = match val_to_string(state, texture_val) {
+        Some(name) if name.is_empty() => (Some(name), None),
         _ => resolve_texture_value(state, texture_val).unwrap_or_default(),
     };
     ResolvedTexturePath { path, file_data_id }
@@ -601,7 +602,6 @@ fn clear_child_texture(child: &mut crate::widget::Frame) {
     child.tex_coords_quad = None;
     child.atlas_tex_coords = None;
     child.atlas = None;
-    child.three_slice_h = None;
 }
 
 /// Clear the button field and child texture for a given parent_key.

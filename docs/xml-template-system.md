@@ -558,7 +558,7 @@ parent.Buttons = parent.Buttons or {}
 table.insert(parent.Buttons, frame)  -- from parentArray="Buttons"
 ```
 
-Both are resolved through template inheritance (`resolve_inherited_field()` in `src/lua_api/globals/template/mod.rs:441-458`): if the frame itself does not define a parentKey/parentArray, its inherited templates are checked.
+Each template of the chain sets its own `parentKey` and `parentArray`, base first, and the frame itself follows. All of them stay on the parent; `GetParentKey` gives the last key (clean-room answer 475 Q2).
 
 ### Widget Type Defaults vs Template Children
 

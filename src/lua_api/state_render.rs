@@ -509,8 +509,8 @@ impl SimState {
             return;
         }
         frame.roleset_filtered = filtered;
-        if !was_displayed && self.is_frame_displayed(id) {
-            self.widgets.note_shown(id);
+        if !was_displayed && self.widgets.is_ancestor_visible(id) {
+            self.widgets.note_frames_visible(id);
         }
         self.widgets.mark_visual_dirty(id);
         self.apply_display_change(id, was_displayed, true);

@@ -131,6 +131,9 @@ fn env_for_the_strip() -> wow_ui_sim::lua_api::WowLuaEnv {
         A_Admin.SetZone("Elwynn Forest", 12)
         SetCVar("miniWorldMap", 1)
         WorldMap_ToggleSizeDown()
+        -- The tracking button flashes for one second after the login (Minimap.lua:470).
+        UIFrameFadeRemoveFrame(MiniMapTrackingButtonShine)
+        MiniMapTrackingButtonShine:SetAlpha(0)
         "#,
     )
     .expect("select the small map window");

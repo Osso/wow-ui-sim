@@ -11,18 +11,18 @@
   "extra_sources": [
     {
       "path": "data/listfile-overrides.csv",
-      "bytes": 4359,
-      "sha256": "79980053d0fe5088b74fc619b2c61f84e60f48a3a2c998c940d945b55bc04ff9"
+      "bytes": 5834,
+      "sha256": "6213f61587eeb5d22ef33f871ea075f5752c62af6dd4833d622e1cff93ecb612"
     }
   ],
   "requests": {
     "path_candidates": {
-      "count": 3195,
-      "sha256": "1451bf41741c87b9a65f81c0e6ef172e3ecf2765bdcfa0c9804e02f18c017b27"
+      "count": 3202,
+      "sha256": "a2648b4fb94f749abeba291f7c9989d5961738dd4d5bbd474ad4f8baeceef160"
     },
     "file_data_ids": {
-      "count": 141208,
-      "sha256": "51d909a53d15ea7c7cdedbce3d6ecade949389052ae27ee29221d4e72057d187"
+      "count": 141233,
+      "sha256": "01400e1b41be150591edd817a8d4a4ba8d77617431930790305da309b4211419"
     },
     "blizzard_ui_files": {
       "count": 5967,
@@ -31,9 +31,9 @@
   },
   "output": {
     "path": "data/wow-ui-sim-listfile.csv",
-    "rows": 147384,
-    "bytes": 9608968,
-    "sha256": "538ee50b5d1bad80f85b52072d6a13b126f63ab5b522812c96eb40d0fc548f8a"
+    "rows": 147409,
+    "bytes": 9610443,
+    "sha256": "a0c88793c99e04054e8fa04ece8fb9f44d91d394df11a505a7f8080b6fe99ddb"
   },
   "format": "UTF-8; semicolon-separated FileDataID/path; LF; normalized-path sort; canonical override casing preserved"
 }

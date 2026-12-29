@@ -92,16 +92,9 @@ define_queued_close_verb!(
 );
 
 /// Returns the `Enum.PlayerInteractionType` of the vendor that closes.
-#[cfg(not(feature = "client-wrath"))]
 fn end_tabard_selection(sim: &mut SimState) -> i32 {
     sim.tabard_vendor.reset_selection();
     sim.tabard_vendor.interaction_type()
-}
-
-/// Wrath has no tabard vendor model: its cache has no stock tabard window. INFERRED: the vendor is `GuildTabardVendor`.
-#[cfg(feature = "client-wrath")]
-fn end_tabard_selection(_sim: &mut SimState) -> i32 {
-    14
 }
 
 /// VERIFIED for Retail, Forever, PTR and Mists: a call without an open frame does nothing, and a

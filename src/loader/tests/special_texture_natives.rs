@@ -347,6 +347,72 @@ fn each_thumb_and_state_texture_element_makes_its_own_texture() {
         .unwrap();
 }
 
+/// Clean-room answers 477 Q3 and 478 Q1: each level sets its key and appends once.
+#[test]
+fn slot_textures_set_the_parent_links_of_every_template_level() {
+    let t = load_test_xml(
+        "test-slot-texture-parent-links",
+        r#"<Ui>
+        <Texture name="SlotLinkBase" virtual="true" parentKey="Base" parentArray="Slots"/>
+        <Texture name="SlotLinkArt" virtual="true" inherits="SlotLinkBase" parentKey="Art" parentArray="Slots"
+            file="Interface\Buttons\WHITE8X8"/>
+        <Button name="LinkButtonTemplate" virtual="true">
+            <NormalTexture inherits="SlotLinkArt" parentKey="Own" parentArray="Slots"/>
+        </Button>
+        <StatusBar name="LinkBarTemplate" virtual="true">
+            <BarTexture inherits="SlotLinkArt" parentKey="Own" parentArray="Slots"/>
+        </StatusBar>
+        <Slider name="LinkSliderTemplate" virtual="true">
+            <ThumbTexture inherits="SlotLinkArt" parentKey="Own" parentArray="Slots"/>
+        </Slider>
+        <ColorSelect name="LinkColorTemplate" virtual="true">
+            <ColorWheelTexture inherits="SlotLinkArt" parentKey="Own" parentArray="Slots"/>
+        </ColorSelect>
+        <Button name="XmlLinkButton" parent="UIParent" inherits="LinkButtonTemplate"/>
+        <StatusBar name="XmlLinkBar" parent="UIParent" inherits="LinkBarTemplate"/>
+        <Slider name="XmlLinkSlider" parent="UIParent" inherits="LinkSliderTemplate"/>
+        <ColorSelect name="XmlLinkColor" parent="UIParent" inherits="LinkColorTemplate"/>
+        <Button name="OwnLinkButton" parent="UIParent">
+            <NormalTexture inherits="SlotLinkArt" parentKey="Own" parentArray="Slots"/>
+        </Button>
+        <StatusBar name="OwnLinkBar" parent="UIParent">
+            <BarTexture inherits="SlotLinkArt" parentKey="Own" parentArray="Slots"/>
+        </StatusBar>
+        <Slider name="OwnLinkSlider" parent="UIParent">
+            <ThumbTexture inherits="SlotLinkArt" parentKey="Own" parentArray="Slots"/>
+        </Slider>
+        <ColorSelect name="OwnLinkColor" parent="UIParent">
+            <ColorWheelTexture inherits="SlotLinkArt" parentKey="Own" parentArray="Slots"/>
+        </ColorSelect>
+        <Script>
+            CreateFrame("Button", "LuaLinkButton", UIParent, "LinkButtonTemplate")
+            CreateFrame("StatusBar", "LuaLinkBar", UIParent, "LinkBarTemplate")
+            CreateFrame("Slider", "LuaLinkSlider", UIParent, "LinkSliderTemplate")
+            CreateFrame("ColorSelect", "LuaLinkColor", UIParent, "LinkColorTemplate")
+        </Script>
+        </Ui>"#,
+    );
+    for origin in ["Xml", "Own", "Lua"] {
+        for (kind, getter) in [
+            ("Button", "GetNormalTexture"),
+            ("Bar", "GetStatusBarTexture"),
+            ("Slider", "GetThumbTexture"),
+            ("Color", "GetColorWheelTexture"),
+        ] {
+            let frame = format!("{origin}Link{kind}");
+            t.assert_lua_str(
+                &format!(
+                    "return (function() local f, out = {frame}, {{}} local slot = f:{getter}() \
+                     for _, key in ipairs({{'Base', 'Art', 'Own'}}) do out[#out + 1] = tostring(f[key] == slot) end \
+                     for _, entry in ipairs(f.Slots) do out[#out + 1] = tostring(entry == slot) end \
+                     return table.concat(out, ' ') end)()"
+                ),
+                "true true true true true true",
+            );
+        }
+    }
+}
+
 /// Clean-room answer 449, 6.6 and 7C.2: a written key is a plain field. The stock pair is in
 /// `CommonSquareIconButtonTemplate`, `UIWidgetBaseButtonTemplate` and `TieredEntranceTraitsContainer`.
 #[test]
@@ -456,6 +522,49 @@ fn texture_elements_apply_desaturated() {
         end
     "#,
         )
+        .unwrap();
+}
+
+/// `rotation` is in degrees. Stock users: `Icon2Mask` of `Blizzard_TalentButtonSelect.xml`,
+/// `behindCameraIcon` of the nameplates.
+#[test]
+fn texture_elements_apply_rotation() {
+    let t = load_state_texture_buttons(
+        "test-rotated-textures",
+        r#"rotation="180""#,
+        r#"rotation="45""#,
+    );
+    t.env
+        .exec(
+            r#"
+        local function turned(texture, degrees, name)
+            assert(math.abs(texture:GetRotation() - math.rad(degrees)) < 1e-5, name)
+        end
+        for button, degrees in pairs({[FromXml] = 180, [MadeByLua] = 180, [Changed] = 45}) do
+            for _, slot in ipairs({"Normal", "Pushed", "Disabled", "Highlight", "Checked", "DisabledChecked"}) do
+                turned(button["Get" .. slot .. "Texture"](button), degrees, slot)
+            end
+            turned(button.Layer, 180, "Layer")
+            turned(button.ChangedLayer, 45, "ChangedLayer")
+        end
+    "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn a_mask_element_applies_rotation() {
+    let t = load_test_xml(
+        "test-rotated-mask",
+        r#"<Ui><Frame name="TurnedMaskOwner" parent="UIParent"><Layers><Layer>
+            <Texture parentKey="Icon"/>
+            <MaskTexture parentKey="IconMask" rotation="180">
+                <MaskedTextures><MaskedTexture childKey="Icon"/></MaskedTextures>
+            </MaskTexture>
+        </Layer></Layers></Frame></Ui>"#,
+    );
+    t.env
+        .exec("assert(math.abs(TurnedMaskOwner.IconMask:GetRotation() - math.pi) < 1e-5)")
         .unwrap();
 }
 

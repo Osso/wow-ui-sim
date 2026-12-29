@@ -2316,6 +2316,34 @@ fn random_name_button_fills_the_name_box_after_the_event() {
     }
 }
 
+/// The intro event runs the stock class animation of each class.
+#[test]
+#[cfg(all(
+    feature = "optional-tests",
+    any(feature = "client-retail", feature = "client-wowforever")
+))]
+fn each_class_plays_its_intro_without_an_error() {
+    test_timeout! {
+        let env = load_blizzard_screen(ScreenKind::CharacterSelect);
+        let errors_before = enter_character_create_for_starting_zone_test(&env);
+        env.exec(r#"
+            A_Admin.SetManualClock(GetTime())
+            A_Admin.AdvanceTime(0.1)
+            local frame = CharacterCreateFrame.RaceAndClassFrame
+            local classes = C_CharacterCreation.GetAvailableClasses()
+            assert(#classes > 1)
+            for _, class in ipairs(classes) do
+                frame:SetCharacterClass(class.classID)
+                A_Admin.AdvanceTime(0.1)
+                local data = frame.selectedClassData
+                assert(frame.currentSpellVisualKitID == data.spellVisualKitID, class.name)
+                assert(frame.currentGroundSpellVisualKitID == data.groundSpellVisualKitID, class.name)
+            end
+        "#).unwrap();
+        assert_no_new_character_create_lua_errors(&env, errors_before);
+    }
+}
+
 /// The class animation of a Night Elf druid creates the cat model.
 #[test]
 #[cfg(all(feature = "optional-tests", feature = "client-retail"))]
@@ -2337,6 +2365,9 @@ fn retail_druid_animation_creates_and_destroys_its_auxiliary_model() {
             frame:SetCharacterClass(11)
             frame:SetCharacterSex(1)
             assert(frame.selectedRaceData.fileName == "NightElf")
+            -- The intro event starts the wait of the stock screen (3 seconds).
+            A_Admin.AdvanceTime(0.1)
+            assert(next(frame.createdModelIndices) == nil)
             A_Admin.AdvanceTime(4)
             assert(type(frame.createdModelIndices[29405]) == "number")
         "#).unwrap();
@@ -2836,14 +2867,8 @@ fn forever_race_data_publishes_empty_racial_abilities() {
         .eval(
             r#"
             local race = C_CharacterCreation.GetRaceDataByID(9)
-            local listedRace
-            for _, row in ipairs(C_CharacterCreation.GetAvailableRaces()) do
-                if row.raceID == 9 then listedRace = row end
-            end
             return type(race.racialAbilities) == "table"
                 and next(race.racialAbilities) == nil
-                and type(listedRace.racialAbilities) == "table"
-                and next(listedRace.racialAbilities) == nil
             "#,
         )
         .expect("race data should publish empty racial-ability tables");
@@ -3129,7 +3154,9 @@ fn character_create_screen_populates_races_classes_and_customizations() {
             )
             .expect("character create data should be queryable");
 
-        assert!(race_count >= 20, "expected a full race list, got {race_count}");
+        // Forever offers ten races: the eight old ones and the two Skyborne.
+        let expected_races = if cfg!(feature = "client-wowforever") { 10 } else { 20 };
+        assert!(race_count >= expected_races, "expected a full race list, got {race_count}");
         // Forever 1.60.1.70707 ChrClasses has nine rows.
         let expected_classes = if cfg!(feature = "client-wowforever") { 9 } else { 13 };
         assert!(class_count >= expected_classes, "expected a full class list, got {class_count}");

@@ -37,7 +37,8 @@ fn draw_tooltip(name: &str) -> Vec<[u8; 4]> {
         tip:SetPoint("CENTER")
         tip:AddLine("HHHHHHHHHHHHHHHHHHHH", 1, 1, 1)
         tip.NineSlice.Center:SetColorTexture(0, 0, 0.5, 0.8)
-        local texture = tip:CreateTexture(nil, "BACKGROUND")
+        -- Above the center, which has sublevel 0. At a tie a toplevel frame draws first.
+        local texture = tip:CreateTexture(nil, "BACKGROUND", nil, 1)
         texture:SetColorTexture(1, 0, 0, 1)
         texture:SetPoint("TOPLEFT")
         texture:SetPoint("BOTTOMRIGHT", tip, "BOTTOM")

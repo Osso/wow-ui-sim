@@ -111,13 +111,8 @@ fn create_prepared_frame_from_xml(
     intrinsic_base: Option<&str>,
     timing: &mut LoadTiming,
 ) -> Result<u64, LoadError> {
-    let parent_id = resolve_xml_parent_id(
-        env,
-        frame,
-        parent_override,
-        parent_id_override,
-        &prepared.parent,
-    )?;
+    let enclosing_id = parent_override.and(parent_id_override);
+    let parent_id = resolve_xml_parent_id(env, prepared, enclosing_id)?;
     let frame_id = build_and_setup_frame(
         env,
         timing,
@@ -153,18 +148,13 @@ fn finalize_prepared_frame(
 
 fn resolve_xml_parent_id(
     env: &LoaderEnv<'_>,
-    frame: &crate::xml::FrameXml,
-    parent_override: Option<&str>,
-    parent_id_override: Option<u64>,
-    parent_name: &str,
+    prepared: &PreparedFrameCreation,
+    enclosing_id: Option<u64>,
 ) -> Result<u64, LoadError> {
-    let inherited_parent_id = if frame.parent.is_none() && parent_override.is_some() {
-        parent_id_override
-    } else {
-        None
-    };
+    let parent_name = &prepared.parent;
     let named_parent_id = env.state().borrow().widgets.get_id_by_name(parent_name);
-    inherited_parent_id
+    enclosing_id
+        .filter(|_| !prepared.names_parent)
         .or(named_parent_id)
         .ok_or_else(|| LoadError::Lua(format!("Failed to locate XML parent frame {parent_name}")))
 }

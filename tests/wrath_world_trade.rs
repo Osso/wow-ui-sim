@@ -23,6 +23,8 @@ mod merchant;
 mod quest_tooltips;
 #[path = "wrath_world_trade/stable.rs"]
 mod stable;
+#[path = "wrath_world_trade/tabard.rs"]
+mod tabard;
 #[path = "wrath_world_trade/taxi.rs"]
 mod taxi;
 #[path = "wrath_world_trade/tracking.rs"]

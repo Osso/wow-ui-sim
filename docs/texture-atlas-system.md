@@ -155,13 +155,12 @@ Loop across bounds.width in steps of tile_w. Crop UV width for partial tiles at 
 
 **File:** `src/iced_app/nine_slice.rs`
 
-### emit_nine_slice_atlas (lines 94-114)
+### emit_nine_slice_with_center_color
 
-Renders 4 corners + 4 tiled edges + optional center:
+Used for the tooltip. Renders a solid center color, then 4 corners + 4 tiled edges:
 1. `emit_corners()` -- 4 fixed-size corner quads
 2. `emit_horiz_edges()` -- top/bottom edges tiled horizontally
 3. `emit_vert_edges()` -- left/right edges tiled vertically
-4. Center fill if `ns.center` exists and area is positive
 
 ### Corner Layout (lines 27-50)
 
@@ -216,5 +215,5 @@ Both bounds and UV coordinates are clipped to the fill fraction. Normal: left po
 | Quad Batching | `src/render/shader/quad.rs` | `QuadBatch`, `QuadVertex` |
 | Rendering | `src/iced_app/render.rs` | `build_texture_quads()`, `build_button_quads()` |
 | Tiling | `src/iced_app/tiling.rs` | `emit_tiled_texture()` |
-| Nine-Slice | `src/iced_app/nine_slice.rs` | `emit_nine_slice_atlas()` |
+| Nine-Slice | `src/iced_app/nine_slice.rs` | `emit_nine_slice_with_center_color()` |
 | StatusBar | `src/iced_app/statusbar.rs` | `StatusBarFill` |

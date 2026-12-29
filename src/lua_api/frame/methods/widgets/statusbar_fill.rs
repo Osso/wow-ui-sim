@@ -7,7 +7,9 @@ use super::statusbar::{statusbar_child_id, timer_duration};
 use crate::lua_api::SimState;
 use crate::lua_api::globals::lua_duration_object::read_statusbar_elapsed_fraction;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
-use crate::widget::statusbar_fill::{FillGeometry, FillLayout, fill_fraction, fill_geometry};
+use crate::widget::statusbar_fill::{
+    FILL_STANDARD, FillGeometry, FillLayout, fill_fraction, fill_geometry,
+};
 use crate::widget::{Anchor, AnchorPoint, Frame};
 use rilua::LuaResult;
 use rilua::vm::state::LuaState;
@@ -90,17 +92,25 @@ fn place_fill(state: &mut LuaState, id: u64, fraction: f64) -> LuaResult<()> {
     let Some(bar) = sim.widgets.get(id) else {
         return Ok(());
     };
-    let layout = FillLayout {
+    let mut layout = FillLayout {
         width,
         height,
         style: bar.statusbar_fill_style,
         vertical: bar.slider_orientation == "VERTICAL",
         rotated: bar.statusbar_rotates_texture,
     };
+    let mut shown = fraction;
+    if sim.widgets.is_radial_statusbar(id) {
+        // VERIFIED (answer 448): the whole picture covers the bar, and the value
+        // goes to the radial progress of the texture.
+        (layout.style, layout.rotated, shown) = (FILL_STANDARD, false, 1.0);
+        sim.widgets
+            .change_radial_progress(fill, |progress| progress.percent = fraction);
+    }
     let FillGeometry {
         corners,
         tex_coords,
-    } = fill_geometry(layout, fraction);
+    } = fill_geometry(layout, shown);
     set_points(
         &mut sim,
         fill,

@@ -1,5 +1,5 @@
 use crate::loader::stack_taint::with_loader_source;
-use crate::loader::xml_layer_batch::{LayerOwner, create_layer_children_batched_with_name_parent};
+use crate::loader::xml_layer_batch::create_layer_children_batched_with_name_parent;
 use crate::lua_api::LoaderEnv;
 use crate::lua_api::methods::{borrow_lua, state_handle};
 use rilua::LuaResult;
@@ -11,7 +11,6 @@ use super::runtime::NodeFrame;
 pub(super) fn apply_node_layers(
     state: &mut LuaState,
     node_frame: NodeFrame<'_>,
-    node: &crate::xml::FrameXml,
     layers: &crate::xml::LayersXml,
     layer_source: Option<Option<&str>>,
 ) -> LuaResult<()> {
@@ -19,10 +18,9 @@ pub(super) fn apply_node_layers(
     let create = || {
         create_layer_children_batched_with_name_parent(
             &loader_env,
-            node,
             layers,
             node_frame.lookup_name,
-            LayerOwner::Runtime(node_frame.id),
+            node_frame.id,
             node_frame.subst_parent,
             &mut crate::loader::LoadTiming::default(),
         )

@@ -14,6 +14,10 @@ fn bounded_process_child() {
     match std::env::var(CHILD_MODE_ENV).as_deref() {
         Ok("complete") => println!("BOUNDED_CHILD_COMPLETE"),
         Ok("fail") => std::process::exit(3),
+        Ok("data-home") => println!(
+            "DATA_HOME={}",
+            std::env::var("XDG_DATA_HOME").expect("the child has a data folder")
+        ),
         Ok("hang") => std::thread::sleep(Duration::from_secs(300)),
         _ => {}
     }
@@ -63,6 +67,31 @@ fn failing_child_reports_its_nonzero_exit_code() {
     let output = bounded_process::output(90, &mut child("fail")).expect("run failing child");
 
     assert_eq!(output.status.code(), Some(3));
+}
+
+/// The `XDG_DATA_HOME` that the child of `command` saw.
+fn data_home_of(command: &mut Command) -> String {
+    let output = bounded_process::output(90, command).expect("run child");
+    let stdout = String::from_utf8_lossy(&output.stdout).into_owned();
+    let (_, rest) = stdout
+        .split_once("DATA_HOME=")
+        .expect("child prints its folder");
+    rest.lines().next().unwrap_or_default().to_string()
+}
+
+#[test]
+fn a_child_gets_its_own_data_folder_unless_the_test_names_one() {
+    let first = data_home_of(&mut child("data-home"));
+    let second = data_home_of(&mut child("data-home"));
+    assert_ne!(first, second);
+    assert_ne!(
+        Some(first.clone().into()),
+        std::env::var_os("XDG_DATA_HOME")
+    );
+    assert!(!std::path::Path::new(&first).exists(), "{first} is left");
+
+    let named = data_home_of(child("data-home").env("XDG_DATA_HOME", "/named/folder"));
+    assert_eq!(named, "/named/folder");
 }
 
 #[test]

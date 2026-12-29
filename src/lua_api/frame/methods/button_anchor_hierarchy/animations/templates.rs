@@ -8,7 +8,7 @@ use crate::lua_api::globals::create_frame::validate_optional_child_template;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::warnings::queue_operation_warning_state;
 use crate::xml::{
-    AnimationXml, animation_factory_layers, find_animation_factory_node, xml_template_names,
+    AnimationXml, animation_factory_layers, animation_template_name, find_animation_factory_node,
 };
 use rilua::vm::state::LuaState;
 use rilua::{Function, LuaError, LuaResult, Val, runtime_error};
@@ -93,7 +93,7 @@ fn apply_factory_node_content(
     template: &FactoryTemplate,
     animation: Val,
 ) -> LuaResult<()> {
-    for name in xml_template_names(template.node.inherits.as_deref()) {
+    if let Some(name) = animation_template_name(template.node.inherits.as_deref()) {
         apply_factory_parent(state, name, animation)?;
     }
     let code = generate_animation_content_code(&template.node);

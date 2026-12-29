@@ -72,11 +72,16 @@ post_wrath_ui_fixture! {
 fn dependencies_accessor_returns_all_repeated_dep_values() {
     let toc = TocFile::from_file(&simple_checkout_toc()).expect("TOC parses");
 
-    assert_eq!(
-        toc.dependencies(),
-        vec!["Blizzard_SharedXML".to_string()],
-        "SimpleCheckout's sole `## Dep: Blizzard_SharedXML` directive must be exposed"
-    );
+    let expected: &[&str] = if cfg!(any(
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    )) {
+        &["Blizzard_SharedXML", "Blizzard_UIParent", "Blizzard_GlueParent"]
+    } else {
+        &["Blizzard_SharedXML"]
+    };
+    assert_eq!(toc.dependencies(), expected);
 }
 }
 

@@ -625,6 +625,301 @@ fn an_xml_frame_makes_each_inherited_animation_group_once() {
         .unwrap();
 }
 
+const PIXEL_GRID_XML: &str = r#"
+        <Ui>
+            <Texture name="GridTemplate" virtual="true" snapToPixelGrid="true" texelSnappingBias="0.25"/>
+            <Button name="GridButtonTemplate" virtual="true">
+                <Layers><Layer>
+                    <Texture parentKey="Own" snapToPixelGrid="true" texelSnappingBias="0.25"/>
+                    <Texture parentKey="Inherited" inherits="GridTemplate"/>
+                    <Texture parentKey="Other" inherits="GridTemplate" snapToPixelGrid="false" texelSnappingBias="0"/>
+                    <Texture parentKey="Plain"/>
+                    <MaskTexture parentKey="Mask"/>
+                    <Texture parentKey="Clamped" texelSnappingBias="1.5"/>
+                </Layer></Layers>
+                <NormalTexture parentKey="Normal" snapToPixelGrid="true" texelSnappingBias="0.25"/>
+            </Button>
+            <Button name="GridButton" inherits="GridButtonTemplate"/>
+            <StatusBar name="GridBar">
+                <BarTexture snapToPixelGrid="true" texelSnappingBias="0.25"/>
+            </StatusBar>
+        </Ui>
+"#;
+
+#[test]
+fn a_texture_takes_the_pixel_grid_attributes_of_its_xml() {
+    let t = load_test_xml("pixel-grid-attributes", PIXEL_GRID_XML);
+    t.env
+        .exec(
+            r#"
+        local function check(texture, snap, bias, label)
+            assert(texture:IsSnappingToPixelGrid() == snap, label .. ": snap")
+            assert(texture:GetTexelSnappingBias() == bias, label .. ": bias")
+        end
+        local made = CreateFrame("Button", nil, UIParent, "GridButtonTemplate")
+        for label, button in pairs({loaded = GridButton, made = made}) do
+            check(button.Own, true, 0.25, label .. " own")
+            check(button.Inherited, true, 0.25, label .. " inherited")
+            check(button.Other, false, 0, label .. " other")
+            check(button:GetNormalTexture(), true, 0.25, label .. " state texture")
+        end
+        check(GridBar:GetStatusBarTexture(), true, 0.25, "bar")
+    "#,
+        )
+        .unwrap();
+}
+
+/// Clean-room answer 478, Q2: the constructor values, and the range of the setter.
+#[test]
+fn a_new_texture_snaps_to_the_pixel_grid_with_the_native_bias() {
+    let t = load_test_xml("pixel-grid-defaults", PIXEL_GRID_XML);
+    t.env
+        .exec(
+            r#"
+        local frame = CreateFrame("Frame")
+        local bar = CreateFrame("StatusBar")
+        bar:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
+        local new = {frame:CreateTexture(), frame:CreateMaskTexture(), frame:CreateLine(),
+            bar:GetStatusBarTexture(), GridButton.Plain, GridButton.Mask}
+        assert(#new == 6)
+        for index, texture in ipairs(new) do
+            assert(texture:IsSnappingToPixelGrid(), index)
+            local bias = texture:GetTexelSnappingBias()
+            assert(bias ~= 0.3 and math.abs(bias - 0.300000011920929) < 1e-12, index)
+        end
+        assert(GridButton.Clamped:GetTexelSnappingBias() == 1)
+        local texture = new[1]
+        texture:SetTexelSnappingBias(-2)
+        assert(texture:GetTexelSnappingBias() == 0)
+        texture:SetTexelSnappingBias(2)
+        texture:SetSnapToPixelGrid(false)
+        assert(texture:GetTexelSnappingBias() == 1 and not texture:IsSnappingToPixelGrid())
+        local ok, message = pcall(texture.SetTexelSnappingBias, texture, "no number")
+        assert(not ok and message:find("Usage: self:SetTexelSnappingBias(bias)", 1, true))
+        assert(texture:GetTexelSnappingBias() == 1)
+    "#,
+        )
+        .unwrap();
+}
+
+const TWO_LEVEL_GROUPS_XML: &str = r#"
+    <Ui>
+        <Script>GroupBaseMixin = {base = true}; GroupTopMixin = {top = true}</Script>
+        <AnimationGroup name="GroupBase" virtual="true" parentKey="baseKey" parentArray="Groups"
+            looping="REPEAT" setToFinalAlpha="true" mixin="GroupBaseMixin">
+            <Alpha parentKey="FromBase"/>
+        </AnimationGroup>
+        <AnimationGroup name="GroupTop" virtual="true" parentKey="topKey" parentArray="Groups"
+            looping="sometimes" inherits="GroupBase"
+            mixin="GroupTopMixin">
+            <Alpha parentKey="FromTop"/>
+        </AnimationGroup>
+        <AnimationGroup name="GroupLoop" virtual="true" parentKey="loopKey" inherits="GroupLoop"/>
+        <AnimationGroup name="GroupBounce" virtual="true" parentKey="bounceKey" looping="BOUNCE"/>
+        <Frame name="GroupHostTemplate" virtual="true">
+            <Layers><Layer>
+                <Texture parentKey="Tex"><Animations><AnimationGroup inherits="GroupTop"/></Animations></Texture>
+                <FontString parentKey="Text"><Animations><AnimationGroup inherits="GroupTop"/></Animations></FontString>
+            </Layer></Layers>
+            <Animations>
+                <AnimationGroup inherits="GroupTop"/>
+                <AnimationGroup inherits="GroupTop" parentKey="own" looping="BOUNCE" setToFinalAlpha="false"/>
+                <AnimationGroup inherits="GroupLoop"/>
+                <AnimationGroup inherits="GroupBase GroupBounce,GroupMissing" parentKey="list"/>
+            </Animations>
+        </Frame>
+        <Frame name="GroupHost" inherits="GroupHostTemplate"/>
+    </Ui>
+"#;
+
+#[test]
+fn an_animation_group_takes_the_values_of_every_template_level() {
+    let t = load_test_xml("two-level-animation-groups", TWO_LEVEL_GROUPS_XML);
+    t.env
+        .exec(
+            r#"
+        local function check(owner, label)
+            local group = assert(owner.topKey, label .. ": key of the last level")
+            assert(owner.baseKey == group, label .. ": key of the base")
+            assert(#owner.Groups == 2 and owner.Groups[1] == group and owner.Groups[2] == group,
+                label .. ": array")
+            assert(group:GetLooping() == "REPEAT", label .. ": looping")
+            assert(group:IsSetToFinalAlpha(), label .. ": final alpha")
+            assert(group.base and group.top, label .. ": mixins")
+            assert(group.FromBase and group.FromTop, label .. ": animations")
+            assert(#{group:GetAnimations()} == 2, label .. ": each animation once")
+        end
+        local made = CreateFrame("Frame", nil, UIParent, "GroupHostTemplate")
+        for label, host in pairs({loaded = GroupHost, made = made}) do
+            check(host.Tex, label .. " texture")
+            check(host.Text, label .. " font string")
+            assert(host.own:GetLooping() == "BOUNCE", label .. ": own looping")
+            assert(not host.own:IsSetToFinalAlpha(), label .. ": own final alpha")
+            assert(host.topKey == host.own and host.loopKey, label .. ": last group has the key")
+            assert(#host.Groups == 5 and host.Groups[1] == host.Groups[2], label .. ": all groups")
+            assert(host.Groups[1]:GetLooping() == "REPEAT", label .. ": invalid looping value")
+            assert(host.list:GetLooping() == "BOUNCE" and host.list:IsSetToFinalAlpha(), label .. ": list")
+            assert(host.bounceKey == host.list and host.baseKey == host.list, label .. ": list keys")
+        end
+        local group = made:CreateAnimationGroup(nil, "GroupTop")
+        assert(group:GetLooping() == "REPEAT" and group:IsSetToFinalAlpha() and group.FromBase)
+        assert(made.topKey == group and made.baseKey == group and #made.Groups == 7, "factory keys")
+        assert(not pcall(made.CreateAnimationGroup, made, nil, "GroupTop, GroupBase"), "one name")
+    "#,
+        )
+        .unwrap();
+}
+
+/// An unknown `inherits` of an inline animation gives a warning. The animation, the other groups
+/// and the other regions of the batch still load.
+#[test]
+fn an_animation_with_an_unknown_template_does_not_stop_the_load() {
+    let t = load_test_xml(
+        "missing-animation-template",
+        r##"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Alpha name="AnimSecondLevel" virtual="true" inherits="AnimMissing" duration="2"/>
+            <AnimationGroup name="AnimLoop" virtual="true"><Alpha inherits="AnimLoopA"/></AnimationGroup>
+            <Alpha name="AnimLoopA" virtual="true" inherits="AnimLoopB"/>
+            <Alpha name="AnimLoopB" virtual="true" inherits="AnimLoopA" duration="3"/>
+            <Frame name="AnimMissingHost" parent="UIParent">
+                <Layers><Layer level="ARTWORK">
+                    <Texture parentKey="First">
+                        <Animations><AnimationGroup parentKey="Group">
+                            <Alpha parentKey="Direct" inherits="AnimMissing" duration="1"/>
+                            <Alpha parentKey="Second" inherits="AnimSecondLevel"/>
+                        </AnimationGroup></Animations>
+                    </Texture>
+                    <Texture parentKey="Last"/>
+                </Layer></Layers>
+                <Animations>
+                    <AnimationGroup parentKey="Broken"><Alpha parentKey="Only" inherits="AnimMissing"/></AnimationGroup>
+                    <AnimationGroup parentKey="Loop" inherits="AnimLoop"/>
+                </Animations>
+            </Frame>
+        </Ui>
+        "##,
+    );
+    t.assert_lua_str(
+        r#"
+        local host = AnimMissingHost
+        local group = host.First.Group
+        return table.concat({
+            group.Direct:GetDuration(), group.Second:GetDuration(), host.Last:GetObjectType(),
+            host.Broken.Only:GetObjectType(), (host.Loop:GetAnimations()):GetDuration(),
+        }, " ")
+        "#,
+        "1 2 Texture Alpha 3",
+    );
+    let state = t.env.state();
+    let sim = state.borrow();
+    let expected = "Couldn't find inherited node: AnimMissing";
+    let texts = sim.pending_warnings.iter();
+    assert_eq!(texts.filter(|text| text.as_str() == expected).count(), 3);
+}
+
+/// Clean-room answer 478, Q1: a template and its element that name the same array add the region
+/// twice.
+#[test]
+fn a_region_is_in_the_array_once_for_each_level_that_names_it() {
+    let t = load_test_xml(
+        "region-array-per-level",
+        r##"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Texture name="ArrayTexture" virtual="true" parentArray="Textures"/>
+            <FontString name="ArrayText" virtual="true" parentArray="Texts"/>
+            <Frame name="ArrayTemplate" virtual="true">
+                <Layers><Layer level="ARTWORK">
+                    <Texture parentKey="Tex" inherits="ArrayTexture" parentArray="Textures"/>
+                    <FontString parentKey="Text" inherits="ArrayText" parentArray="Texts"/>
+                </Layer></Layers>
+            </Frame>
+            <Frame name="ArrayHost" parent="UIParent" inherits="ArrayTemplate"/>
+        </Ui>
+        "##,
+    );
+    t.assert_lua_str(
+        r#"
+        local function describe(host)
+            local textures, texts = host.Textures, host.Texts
+            return table.concat({
+                #textures, tostring(textures[1] == host.Tex and textures[2] == host.Tex),
+                #texts, tostring(texts[1] == host.Text and texts[2] == host.Text),
+            }, " ")
+        end
+        local made = CreateFrame("Frame", nil, UIParent, "ArrayTemplate")
+        return describe(ArrayHost) .. " | " .. describe(made)
+        "#,
+        "2 true 2 true | 2 true 2 true",
+    );
+}
+
+/// Clean-room answer 478, Q1: each name of a list loads completely, so a base that two names
+/// share applies twice, and its second load wins over the first name.
+#[test]
+fn a_base_that_two_names_of_a_list_share_applies_twice() {
+    let t = load_test_xml(
+        "shared-template-base",
+        r##"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <FontString name="SharedTextBase" virtual="true" parentArray="Texts" text="base" justifyH="LEFT"/>
+            <FontString name="SharedTextA" virtual="true" inherits="SharedTextBase" text="a" justifyH="RIGHT"/>
+            <FontString name="SharedTextB" virtual="true" inherits="SharedTextBase"/>
+            <AnimationGroup name="SharedGroupBase" virtual="true" parentArray="Groups" looping="REPEAT">
+                <Alpha/>
+            </AnimationGroup>
+            <AnimationGroup name="SharedGroupA" virtual="true" inherits="SharedGroupBase" looping="BOUNCE"/>
+            <AnimationGroup name="SharedGroupB" virtual="true" inherits="SharedGroupBase"/>
+            <Frame name="SharedTemplate" virtual="true">
+                <Layers><Layer level="ARTWORK">
+                    <FontString parentKey="Text" inherits="SharedTextA, SharedTextB"/>
+                </Layer></Layers>
+                <Animations>
+                    <AnimationGroup parentKey="Group" inherits="SharedGroupA, SharedGroupB"/>
+                </Animations>
+            </Frame>
+            <Frame name="SharedHost" parent="UIParent" inherits="SharedTemplate"/>
+        </Ui>
+        "##,
+    );
+    t.assert_lua_str(
+        r#"
+        local function describe(host)
+            return table.concat({
+                host.Text:GetText(), host.Text:GetJustifyH(), #host.Texts, #host.Groups,
+                host.Group:GetLooping(), select('#', host.Group:GetAnimations()),
+            }, " ")
+        end
+        local loaded = describe(SharedHost)
+        local made = describe(CreateFrame("Frame", nil, UIParent, "SharedTemplate"))
+        return loaded == made and loaded or loaded .. " | " .. made
+        "#,
+        "base LEFT 2 2 REPEAT 2",
+    );
+}
+
+/// Clean-room answer 478, Q1: a missing name of the list does not stop the group. `inherits` of
+/// an animation is one name.
+#[test]
+fn animation_group_warns_about_a_missing_name_and_keeps_the_other_templates() {
+    let t = load_test_xml("missing-animation-group-name", TWO_LEVEL_GROUPS_XML);
+    let count = || {
+        let state = t.env.state();
+        let sim = state.borrow();
+        let expected = "Couldn't find inherited node: GroupMissing";
+        let texts = sim.pending_warnings.iter();
+        texts.filter(|text| text.as_str() == expected).count()
+    };
+    let loaded = count();
+    t.env
+        .exec(r#"assert(CreateFrame("Frame", nil, UIParent, "GroupHostTemplate").list.FromBase)"#)
+        .unwrap();
+    assert_eq!((loaded, count()), (1, 2));
+    let list = "GroupMissing, GroupMissing";
+    let (_, missing) = crate::xml::resolve_animation_templates(Some(list));
+    assert_eq!(missing.as_deref(), Some(list));
+}
+
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 #[test]
 fn xml_fontstring_scale_mode_applies_to_template_and_instance() {
@@ -1572,6 +1867,533 @@ fn xml_attributes_convert_as_key_values_without_a_global_lookup() {
             check("frame", AttributeFrame)
             check("runtime", CreateFrame("Frame", nil, UIParent, "AttributeTemplate"))
             "#,
+        )
+        .unwrap();
+}
+
+const REGION_POINT_XML: &str = r#"
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+    <Texture name="RegionPointCenter" virtual="true">
+        <Anchors><Anchor point="CENTER" x="5"/></Anchors>
+    </Texture>
+    <Texture name="RegionPointFill" virtual="true" setAllPoints="true"/>
+    <FontString name="RegionPointBase" virtual="true" setAllPoints="true"/>
+    <FontString name="RegionPointText" virtual="true" inherits="RegionPointBase">
+        <Anchors><Anchor point="TOP"/></Anchors>
+    </FontString>
+    <Button name="RegionPointTemplate" virtual="true">
+        <Size x="80" y="30"/>
+        <Layers><Layer level="ARTWORK">
+            <Texture parentKey="Added" inherits="RegionPointCenter">
+                <Anchors><Anchor point="LEFT"/></Anchors>
+            </Texture>
+            <Texture parentKey="Replaced" inherits="RegionPointCenter">
+                <Anchors><Anchor point="CENTER" x="9"/></Anchors>
+            </Texture>
+            <Texture parentKey="Filled" inherits="RegionPointFill">
+                <Anchors><Anchor point="CENTER"/></Anchors>
+            </Texture>
+            <Texture parentKey="Dropped" inherits="RegionPointCenter" setAllPoints="true"/>
+            <Texture parentKey="List" inherits="RegionPointFill, RegionPointCenter"/>
+            <Texture parentKey="Kept" inherits="RegionPointCenter" setAllPoints="false"/>
+            <Texture parentKey="Both" setAllPoints="true">
+                <Anchors><Anchor point="CENTER"/></Anchors>
+            </Texture>
+            <FontString parentKey="Text" inherits="RegionPointText" text="x">
+                <Anchors><Anchor point="LEFT"/></Anchors>
+            </FontString>
+        </Layer></Layers>
+        <NormalTexture inherits="RegionPointFill">
+            <Anchors><Anchor point="CENTER"/></Anchors>
+        </NormalTexture>
+    </Button>
+    <Button name="RegionPointHost" parent="UIParent" inherits="RegionPointTemplate"/>
+</Ui>
+"#;
+
+/// Clean-room answer 475, Q1: every node of a region adds its points, bases first.
+/// `setAllPoints` drops the earlier points; a node with `<Anchors>` ignores its own.
+/// `List` names no template (answer 477, Q2), so it has only the two default points.
+#[test]
+fn region_keeps_the_points_of_its_templates() {
+    let t = load_test_xml("region-points-of-templates", REGION_POINT_XML);
+    t.assert_lua_str(
+        r#"
+        local function points(region)
+            local names = {}
+            for i = 1, region:GetNumPoints() do names[i] = (region:GetPoint(i)) end
+            table.sort(names)
+            return table.concat(names, " ")
+        end
+        local function all(host)
+            local out = {}
+            for _, key in ipairs({"Added", "Replaced", "Filled", "Dropped", "List", "Kept", "Both", "Text"}) do
+                table.insert(out, key .. ": " .. points(host[key]))
+            end
+            table.insert(out, "Normal: " .. points(host:GetNormalTexture()))
+            table.insert(out, "x " .. select(4, host.Replaced:GetPoint(1)))
+            return table.concat(out, "; ")
+        end
+        local loaded = all(RegionPointHost)
+        local made = all(CreateFrame("Button", nil, UIParent, "RegionPointTemplate"))
+        return loaded == made and loaded or loaded .. " | " .. made
+        "#,
+        "Added: CENTER LEFT; Replaced: CENTER; Filled: BOTTOMRIGHT CENTER TOPLEFT; \
+         Dropped: BOTTOMRIGHT TOPLEFT; List: BOTTOMRIGHT TOPLEFT; Kept: CENTER; \
+         Both: CENTER; Text: BOTTOMRIGHT LEFT TOP TOPLEFT; \
+         Normal: BOTTOMRIGHT CENTER TOPLEFT; x 9",
+    );
+}
+
+const TEXTURE_CHAIN_XML: &str = r##"
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+    <Script>TextureChainMixin = { Answer = function() return "mixed" end }</Script>
+    <Texture name="TextureChainBase" virtual="true" parentKey="Glow" mixin="TextureChainMixin" scale="0.5" alphaMode="ADD">
+        <Size x="30" y="20"/>
+        <Anchors><Anchor point="LEFT" x="4"/></Anchors>
+        <KeyValues><KeyValue key="fromBase" value="kept"/></KeyValues>
+        <Animations><AnimationGroup parentKey="Pulse"><Alpha fromAlpha="0" toAlpha="1" duration="1"/></AnimationGroup></Animations>
+        <Scripts><OnLoad>self.loaded = "loaded"</OnLoad></Scripts>
+    </Texture>
+    <Texture name="TextureChainMiddle" virtual="true" inherits="TextureChainBase">
+        <Size x="40" y="20"/>
+    </Texture>
+    <Texture name="TextureChainLoopA" virtual="true" inherits="TextureChainLoopB" alpha="0"/>
+    <Texture name="TextureChainLoopB" virtual="true" inherits="TextureChainLoopA" scale="2"/>
+    <Frame name="TextureChainTemplate" virtual="true">
+        <Size x="80" y="30"/>
+        <Layers><Layer level="ARTWORK">
+            <Texture parentKey="Renamed" inherits="TextureChainMiddle"/>
+            <Texture inherits="TextureChainMiddle">
+                <Animations><AnimationGroup parentKey="Own"><Alpha fromAlpha="0" toAlpha="1" duration="1"/></AnimationGroup></Animations>
+            </Texture>
+            <Texture parentKey="Loop" inherits="TextureChainLoopA"/>
+        </Layer></Layers>
+    </Frame>
+    <Frame name="TextureChainHost" parent="UIParent" inherits="TextureChainTemplate"/>
+</Ui>
+"##;
+
+/// Clean-room answer 475, Q1: a node applies its templates first, so the element gets the content
+/// of every level.
+#[test]
+fn layer_texture_gets_the_content_of_all_template_levels() {
+    let t = load_test_xml("texture-template-chain", TEXTURE_CHAIN_XML);
+    t.assert_lua_str(
+        r#"
+        local function describe(host)
+            local glow, loop = host.Glow, host.Loop
+            local point, _, _, x = glow:GetPoint(1)
+            return table.concat({
+                glow:GetNumPoints(), point, x, glow:GetWidth(), glow:GetHeight(), glow:GetScale(),
+                glow:GetBlendMode(), glow.Answer(), glow.fromBase, glow.loaded,
+                type(glow.Pulse), type(glow.Own), type(host.Renamed.Pulse), type(host.Renamed.Own),
+                loop:GetScale(), loop:GetAlpha(),
+            }, " ")
+        end
+        local loaded = describe(TextureChainHost)
+        local made = describe(CreateFrame("Frame", nil, UIParent, "TextureChainTemplate"))
+        return loaded == made and loaded or loaded .. " | " .. made
+        "#,
+        "1 LEFT 4 40 20 0.5 ADD mixed kept loaded table table table nil 2 0",
+    );
+}
+
+/// Clean-room answers 475 Q2 and 477 Q3b: each level sets its own parentKey and then its own
+/// parentArray, and a later region takes a key from an earlier one.
+#[test]
+fn layer_region_sets_the_parent_links_of_all_template_levels() {
+    let t = load_test_xml(
+        "region-parent-links",
+        r##"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Texture name="LinkBase" virtual="true" parentKey="Base" parentArray="Bases"/>
+            <Texture name="LinkMiddle" virtual="true" inherits="LinkBase" parentKey="Middle"/>
+            <Frame name="LinkTemplate" virtual="true">
+                <Layers><Layer level="ARTWORK">
+                    <Texture inherits="LinkMiddle" parentKey="First" parentArray="Owns"/>
+                    <MaskTexture inherits="LinkMiddle" parentKey="Mask"/>
+                    <Line inherits="LinkMiddle" parentKey="Line"/>
+                </Layer></Layers>
+            </Frame>
+            <Frame name="LinkHost" parent="UIParent" inherits="LinkTemplate"/>
+            <Button name="LinkButton" parent="UIParent">
+                <NormalTexture inherits="LinkMiddle" parentKey="Own"/>
+            </Button>
+        </Ui>
+        "##,
+    );
+    t.assert_lua_str(
+        r#"
+        local function describe(host)
+            local bases = host.Bases
+            return table.concat({
+                #bases, tostring(bases[1] == host.First), tostring(bases[2] == host.Mask),
+                tostring(bases[3] == host.Line), tostring(host.Base == host.Line),
+                tostring(host.Middle == host.Line), tostring(host.First ~= host.Line),
+                #host.Owns, tostring(host.Owns[1] == host.First),
+            }, " ")
+        end
+        local loaded = describe(LinkHost)
+        local made = describe(CreateFrame("Frame", nil, UIParent, "LinkTemplate"))
+        local normal = LinkButton:GetNormalTexture()
+        local slot = LinkButton.Base == normal and LinkButton.Middle == normal
+            and LinkButton.Own == normal
+        return (loaded == made and loaded or loaded .. " | " .. made) .. " " .. tostring(slot)
+        "#,
+        "3 true true true true true true 1 true true",
+    );
+}
+
+const FONT_STRING_CHAIN_XML: &str = r##"
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+    <Script>
+        FontChainLoads = {}
+        FontChainBaseMixin = { FromBase = function() end }
+        FontChainMiddleMixin = {}
+        function FontChainMiddleMixin:OnMiddleLoad()
+            table.insert(FontChainLoads, self.baseValue .. self.middleValue)
+        end
+    </Script>
+    <Font name="FontChainFirst" virtual="true" font="Fonts\FRIZQT__.TTF" justifyH="RIGHT">
+        <FontHeight val="17"/>
+    </Font>
+    <Font name="FontChainSecond" virtual="true" font="Fonts\FRIZQT__.TTF" justifyH="LEFT">
+        <FontHeight val="23"/>
+    </Font>
+    <FontString name="FontChainBase" virtual="true" mixin="FontChainBaseMixin" text="base text"
+        hidden="true" alpha="0.5" parentKey="Base" parentArray="Bases">
+        <Size x="70" y="12"/>
+        <KeyValues><KeyValue key="baseValue" value="b"/></KeyValues>
+        <Scripts><OnLoad>table.insert(FontChainLoads, "base")</OnLoad></Scripts>
+    </FontString>
+    <FontString name="FontChainMiddle" virtual="true" mixin="FontChainMiddleMixin"
+        inherits="FontChainFirst, FontChainBase">
+        <Size x="80"/>
+        <KeyValues><KeyValue key="middleValue" value="m"/></KeyValues>
+        <Scripts><OnLoad method="OnMiddleLoad" inherit="prepend"/></Scripts>
+    </FontString>
+    <Frame name="FontChainTemplate" virtual="true">
+        <Layers><Layer level="ARTWORK">
+            <FontString parentKey="Kept" parentArray="Owns" inherits="FontChainMiddle"/>
+            <FontString parentKey="Own" inherits="FontChainMiddle" text="own" hidden="false" alpha="1"/>
+            <FontString parentKey="Fonts" inherits="FontChainFirst, FontChainSecond" text="x"/>
+        </Layer></Layers>
+    </Frame>
+    <Frame name="FontChainHost" parent="UIParent" inherits="FontChainTemplate"/>
+</Ui>
+"##;
+
+/// Clean-room answer 477, Q2: all template nodes of a FontString apply, bases first, and only the
+/// first Font object of a list counts.
+#[test]
+fn font_string_applies_all_template_levels() {
+    let t = load_test_xml("font-string-template-chain", FONT_STRING_CHAIN_XML);
+    t.assert_lua_str(
+        r#"
+        local function describe(host)
+            local kept, own, fonts = host.Kept, host.Own, host.Fonts
+            local loads = table.concat(FontChainLoads, ",")
+            FontChainLoads = {}
+            return table.concat({
+                kept:GetText(), tostring(kept:IsShown()), kept:GetAlpha(), kept:GetWidth(),
+                kept:GetHeight(), kept:GetPoint(1), tostring(kept.FromBase ~= nil),
+                own:GetText(), tostring(own:IsShown()), own:GetAlpha(),
+                tostring(host.Base == own), #host.Bases, #host.Owns,
+                select(2, fonts:GetFont()), fonts:GetPoint(1), loads,
+            }, " ")
+        end
+        local loaded = describe(FontChainHost)
+        local made = describe(CreateFrame("Frame", nil, UIParent, "FontChainTemplate"))
+        return loaded == made and loaded or loaded .. " | " .. made
+        "#,
+        "base text false 0.5 80 12 RIGHT true own true 1 true 2 1 17 RIGHT base,bm,base,bm",
+    );
+}
+
+/// Clean-room answer 477, Q3: a factory loads the content of every template level inside the call,
+/// as the XML does.
+#[test]
+fn texture_factories_apply_all_template_levels() {
+    let t = load_test_xml("texture-factory-template-chain", TEXTURE_CHAIN_XML);
+    t.assert_lua_str(
+        r#"
+        local results = {}
+        for _, method in ipairs({ "CreateTexture", "CreateMaskTexture", "CreateLine" }) do
+            local host = CreateFrame("Frame", nil, UIParent)
+            local region = host[method](host, nil, "ARTWORK", "TextureChainMiddle")
+            table.insert(results, table.concat({
+                region:GetScale(), region.Answer(), region.fromBase, region.loaded,
+                type(region.Pulse), tostring(host.Glow == region),
+            }, " "))
+            if method ~= "CreateLine" then
+                local point, target, _, x = region:GetPoint(1)
+                table.insert(results, table.concat({
+                    region:GetNumPoints(), point, tostring(target == host), x,
+                    region:GetWidth(), region:GetHeight(),
+                }, " "))
+            end
+        end
+        return table.concat(results, "|")
+        "#,
+        "0.5 mixed kept loaded table true|1 LEFT true 4 40 20\
+         |0.5 mixed kept loaded table true|1 LEFT true 4 40 20\
+         |0.5 mixed kept loaded table true",
+    );
+}
+
+/// Clean-room answer 477, Q3: `OnLoad` runs inside `CreateFontString`. A list is no template name.
+#[test]
+fn create_font_string_applies_all_template_levels() {
+    let t = load_test_xml("font-string-factory-template-chain", FONT_STRING_CHAIN_XML);
+    t.assert_lua_str(
+        r#"
+        FontChainLoads = {}
+        local host = CreateFrame("Frame", nil, UIParent)
+        local text = host:CreateFontString(nil, "ARTWORK", "FontChainMiddle")
+        local loads = table.concat(FontChainLoads, ",")
+        local listed = pcall(host.CreateFontString, host, nil, "ARTWORK",
+            "FontChainMiddle, FontChainBase")
+        host:CreateFontString(nil, "ARTWORK", "FontChainFirst")
+        return table.concat({
+            text:GetText(), tostring(text:IsShown()), text:GetAlpha(), text:GetWidth(),
+            text:GetHeight(), text:GetPoint(1), tostring(text.FromBase ~= nil),
+            tostring(host.Base == text), #host.Bases, loads, tostring(listed), #FontChainLoads,
+        }, " ")
+        "#,
+        "base text false 0.5 80 12 RIGHT true true 1 base,bm false 2",
+    );
+}
+
+const REGION_SHOW_XML: &str = r##"
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+    <Script>
+        RegionShowLog = {}
+        function RegionShowNote(name) table.insert(RegionShowLog, name) end
+    </Script>
+    <Texture name="RegionShowTexture" virtual="true">
+        <Scripts>
+            <OnLoad>RegionShowNote("load")</OnLoad>
+            <OnShow>RegionShowNote("show")</OnShow>
+        </Scripts>
+    </Texture>
+    <Texture name="RegionShowOnly" virtual="true">
+        <Scripts><OnShow>RegionShowNote("only")</OnShow></Scripts>
+    </Texture>
+    <Texture name="RegionShowHidden" virtual="true" inherits="RegionShowTexture" hidden="true"/>
+    <FontString name="RegionShowText" virtual="true">
+        <Scripts>
+            <OnLoad>RegionShowNote("textload")</OnLoad>
+            <OnShow>RegionShowNote("textshow")</OnShow>
+        </Scripts>
+    </FontString>
+    <Frame name="RegionShowHost" parent="UIParent">
+        <Layers><Layer level="ARTWORK">
+            <Texture inherits="RegionShowTexture"/>
+            <Texture inherits="RegionShowOnly"/>
+            <Texture inherits="RegionShowHidden"/>
+            <FontString inherits="RegionShowText"/>
+        </Layer></Layers>
+        <Scripts><OnLoad>RegionShowNote("host")</OnLoad></Scripts>
+    </Frame>
+    <Script>RegionShowNote("next")</Script>
+    <Frame name="RegionShowHiddenHost" parent="UIParent" hidden="true">
+        <Layers><Layer level="ARTWORK"><Texture inherits="RegionShowTexture"/></Layer></Layers>
+    </Frame>
+</Ui>
+"##;
+
+/// Clean-room answer 477, Q3: the load of a region ends with its `OnLoad`, then its `OnShow` if it
+/// is visible.
+#[test]
+fn a_visible_region_runs_on_show_after_its_on_load() {
+    let t = load_test_xml("region-on-show-at-load", REGION_SHOW_XML);
+    t.assert_lua_str(
+        r#"
+        local xml = table.concat(RegionShowLog, " ")
+        RegionShowLog = {}
+        RegionShowHiddenHost:Show()
+        local later = table.concat(RegionShowLog, " ")
+        return xml .. "|" .. later
+        "#,
+        "load show only load textload textshow host next load|show",
+    );
+    t.assert_lua_str(
+        r#"
+        RegionShowLog = {}
+        local host = CreateFrame("Frame", nil, UIParent)
+        for _, name in ipairs({ "RegionShowTexture", "RegionShowOnly", "RegionShowHidden" }) do
+            host:CreateTexture(nil, "ARTWORK", name)
+            RegionShowNote("/")
+        end
+        host:CreateFontString(nil, "ARTWORK", "RegionShowText")
+        host:Hide()
+        RegionShowNote("/")
+        host:CreateTexture(nil, "ARTWORK", "RegionShowTexture")
+        return table.concat(RegionShowLog, " ")
+        "#,
+        "load show / only / load / textload textshow / load",
+    );
+}
+
+const REGION_SHOW_COUNT_XML: &str = r##"
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+    <Script>
+        RegionShows = {}
+        function CountRegionShow(region) RegionShows[region] = (RegionShows[region] or 0) + 1 end
+        function RegionShowCounts(frame)
+            return (RegionShows[frame.Mark] or 0) .. (RegionShows[frame.Child.Mark] or 0)
+        end
+    </Script>
+    <Texture name="ShowCountMark" virtual="true" parentKey="Mark">
+        <Scripts><OnShow>CountRegionShow(self)</OnShow></Scripts>
+    </Texture>
+    <Frame name="ShowCountTemplate" virtual="true">
+        <Layers><Layer level="ARTWORK"><Texture inherits="ShowCountMark"/></Layer></Layers>
+        <Frames><Frame parentKey="Child">
+            <Layers><Layer level="ARTWORK"><Texture inherits="ShowCountMark"/></Layer></Layers>
+        </Frame></Frames>
+    </Frame>
+    <Frame name="ShowCountHidden" virtual="true" hidden="true">
+        <Layers><Layer level="ARTWORK"><Texture inherits="ShowCountMark"/></Layer></Layers>
+        <Frames><Frame parentKey="Child">
+            <Layers><Layer level="ARTWORK"><Texture inherits="ShowCountMark"/></Layer></Layers>
+        </Frame></Frames>
+    </Frame>
+    <Frame name="ShowCountShown" virtual="true" hidden="false"/>
+    <Frame name="XmlShowOwn" parent="UIParent">
+        <Layers><Layer level="ARTWORK"><Texture inherits="ShowCountMark"/></Layer></Layers>
+        <Frames><Frame parentKey="Child">
+            <Layers><Layer level="ARTWORK"><Texture inherits="ShowCountMark"/></Layer></Layers>
+        </Frame></Frames>
+    </Frame>
+    <Frame name="XmlShowVisible" parent="UIParent" inherits="ShowCountTemplate"/>
+    <Frame name="XmlShowHidden" parent="UIParent" inherits="ShowCountHidden"/>
+    <Frame name="XmlShowLate" parent="UIParent" inherits="ShowCountHidden" hidden="false"/>
+    <Script>
+        CreateFrame("Frame", "LuaShowVisible", UIParent, "ShowCountTemplate")
+        CreateFrame("Frame", "LuaShowHidden", UIParent, "ShowCountHidden")
+        CreateFrame("Frame", "LuaShowLate", UIParent, "ShowCountHidden, ShowCountShown")
+    </Script>
+</Ui>
+"##;
+
+/// The first show of a new frame must not reach a region that got its `OnShow` at its load. Each
+/// pair counts a region of the frame and one of its child frame.
+#[test]
+fn a_region_of_a_new_frame_gets_on_show_once() {
+    let t = load_test_xml("region-on-show-count", REGION_SHOW_COUNT_XML);
+    t.assert_lua_str(
+        r#"
+        local results = {}
+        for _, frame in ipairs({
+            XmlShowOwn, XmlShowVisible, LuaShowVisible, XmlShowLate, LuaShowLate,
+            XmlShowHidden, LuaShowHidden,
+        }) do
+            table.insert(results, RegionShowCounts(frame))
+        end
+        XmlShowHidden:Show()
+        LuaShowHidden:Show()
+        table.insert(results, RegionShowCounts(XmlShowHidden))
+        table.insert(results, RegionShowCounts(LuaShowHidden))
+        return table.concat(results, " ")
+        "#,
+        "11 11 11 11 11 00 00 11 11",
+    );
+}
+
+/// Clean-room answer 477, Q3: the key values of all levels come directly after the mixins, before
+/// the attributes. The mixin replaces a setter to see them.
+#[test]
+fn region_key_values_come_before_the_attributes() {
+    let t = load_test_xml(
+        "region-key-value-order",
+        r##"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Script>
+                KeyOrderMixin = {}
+                function KeyOrderMixin:SetAlpha()
+                    self.seen = tostring(self.base) .. tostring(self.own)
+                end
+            </Script>
+            <Texture name="KeyOrderTextureBase" virtual="true">
+                <KeyValues><KeyValue key="base" value="b"/></KeyValues>
+            </Texture>
+            <Texture name="KeyOrderTexture" virtual="true" inherits="KeyOrderTextureBase"
+                mixin="KeyOrderMixin" alpha="0.5">
+                <KeyValues><KeyValue key="own" value="o"/></KeyValues>
+            </Texture>
+            <FontString name="KeyOrderTextBase" virtual="true">
+                <KeyValues><KeyValue key="base" value="b"/></KeyValues>
+            </FontString>
+            <FontString name="KeyOrderText" virtual="true" inherits="KeyOrderTextBase"
+                mixin="KeyOrderMixin" alpha="0.5">
+                <KeyValues><KeyValue key="own" value="o"/></KeyValues>
+            </FontString>
+            <Frame name="KeyOrderHost" parent="UIParent">
+                <Layers><Layer level="ARTWORK">
+                    <Texture parentKey="Texture" inherits="KeyOrderTexture"/>
+                    <FontString parentKey="Text" inherits="KeyOrderText"/>
+                </Layer></Layers>
+            </Frame>
+        </Ui>
+        "##,
+    );
+    t.assert_lua_str(
+        r#"
+        local host = KeyOrderHost
+        local texture = host:CreateTexture(nil, "ARTWORK", "KeyOrderTexture")
+        local text = host:CreateFontString(nil, "ARTWORK", "KeyOrderText")
+        return table.concat({ host.Texture.seen, host.Text.seen, texture.seen, text.seen }, " ")
+        "#,
+        "bo bo bo bo",
+    );
+}
+
+#[test]
+fn texture_keeps_its_own_gradient_with_a_template() {
+    let _t = load_test_xml("texture-template-gradient", TEXTURE_CHAIN_XML);
+    let resolved = crate::xml::resolve_texture_inheritance(&crate::xml::TextureXml {
+        inherits: Some("TextureChainMiddle".to_string()),
+        gradient: Some(crate::xml::GradientXml {
+            orientation: Some("HORIZONTAL".to_string()),
+            min_color: None,
+            max_color: None,
+        }),
+        ..Default::default()
+    });
+    let orientation = resolved.gradient.and_then(|gradient| gradient.orientation);
+    assert_eq!(orientation.as_deref(), Some("HORIZONTAL"));
+}
+
+#[test]
+fn adding_a_frame_keeps_every_array_entry_from_earlier_levels() {
+    let t = load_test_xml(
+        "mixed-array-per-level",
+        r#"<Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Texture name="ListTexture" virtual="true" parentArray="List"/>
+            <Frame name="ListFrame" virtual="true" parentArray="List"/>
+            <Frame name="ListHostTemplate" virtual="true">
+                <Layers><Layer><Texture inherits="ListTexture" parentKey="Tex" parentArray="List"/></Layer></Layers>
+                <Frames><Frame inherits="ListFrame" parentKey="Child" parentArray="List"/></Frames>
+            </Frame>
+            <Frame name="ListHost" parent="UIParent" inherits="ListHostTemplate">
+                <Frames><Frame inherits="ListFrame" parentKey="Last" parentArray="List"/></Frames>
+            </Frame>
+        </Ui>"#,
+    );
+    t.env
+        .exec(
+            r#"
+        local made = CreateFrame("Frame", nil, UIParent, "ListHostTemplate")
+        for _, host in ipairs({ListHost, made}) do
+            local list = host.List
+            assert(list[1] == host.Tex and list[2] == host.Tex)
+            assert(list[3] == host.Child and list[4] == host.Child)
+        end
+        assert(#made.List == 4 and #ListHost.List == 6)
+        assert(ListHost.List[5] == ListHost.Last and ListHost.List[6] == ListHost.Last)
+    "#,
         )
         .unwrap();
 }

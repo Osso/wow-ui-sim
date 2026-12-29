@@ -586,6 +586,33 @@ fn a_disabled_check_button_without_a_texture_for_it_shows_the_checked_texture() 
         .unwrap();
 }
 
+/// INFERRED from the thumb and from `Texture:SetTexture`.
+#[test]
+fn a_file_name_gives_a_button_and_a_bar_the_value_of_set_texture() {
+    WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+        local button, bar = CreateFrame("CheckButton"), CreateFrame("StatusBar")
+        local reference = UIParent:CreateTexture()
+        for _, file in ipairs({"Interface\\Buttons\\WHITE8X8", "Interface\\No\\Such\\File", "134400"}) do
+            reference:SetTexture(file)
+            local expected = reference:GetTexture()
+            assert(expected ~= nil, file)
+            for _, slot in ipairs({"Normal", "Pushed", "Disabled", "Highlight", "Checked", "DisabledChecked"}) do
+                button["Set" .. slot .. "Texture"](button, file)
+                local value = button["Get" .. slot .. "Texture"](button):GetTexture()
+                assert(value == expected, slot .. " " .. tostring(value))
+            end
+            assert(bar:SetStatusBarTexture(file) == true)
+            local value = bar:GetStatusBarTexture():GetTexture()
+            assert(value == expected, "bar " .. tostring(value))
+        end
+    "#,
+        )
+        .unwrap();
+}
+
 /// Clean-room answer 479, parts 1, 2, 4 and 5.
 #[test]
 fn a_state_texture_setter_leaves_the_other_slots() {

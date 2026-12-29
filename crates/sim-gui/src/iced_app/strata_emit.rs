@@ -429,7 +429,12 @@ pub fn build_quad_batch_for_registry_with_quest_blobs(
         .root_name
         .map(|name| collect_subtree_ids(params.registry, name));
     emit_cached_strata(&mut batch, &mut params, &visible_ids);
-    append_hover_highlight(&mut batch, &params, &visible_ids);
+    let hovered_id = params
+        .hovered_frame
+        .filter(|id| visible_ids.as_ref().is_none_or(|ids| ids.contains(id)));
+    if let Some(hovered_id) = hovered_id {
+        append_hover_highlight(&mut batch, params.registry, hovered_id);
+    }
     batch
 }
 
@@ -486,15 +491,13 @@ fn emit_cached_strata(
     }
 }
 
-fn append_hover_highlight(
+/// Append the highlight of the hovered button, for screenshots and the live overlay.
+pub(super) fn append_hover_highlight(
     batch: &mut QuadBatch,
-    params: &RegistryQuadBatchParams<'_, '_>,
-    visible_ids: &Option<FxHashSet<u64>>,
+    registry: &WidgetRegistry,
+    hovered_id: u64,
 ) {
-    let hovered_id = params
-        .hovered_frame
-        .filter(|id| visible_ids.as_ref().is_none_or(|ids| ids.contains(id)));
-    let Some(frame) = hovered_id.and_then(|id| params.registry.get(id)) else {
+    let Some(frame) = registry.get(hovered_id) else {
         return;
     };
     if !matches!(
@@ -503,11 +506,11 @@ fn append_hover_highlight(
     ) {
         return;
     }
-    if !super::button_vis::should_append_hover_highlight(params.registry, frame) {
+    if !super::button_vis::should_append_hover_highlight(registry, frame) {
         return;
     }
 
-    append_hover_highlight_from_frame(batch, params.registry, frame);
+    append_hover_highlight_from_frame(batch, registry, frame);
 }
 
 fn append_hover_highlight_from_frame(

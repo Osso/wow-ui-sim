@@ -9,6 +9,9 @@ use wow_ui_sim::loader::{discover_blizzard_startup_addons_for_screen, load_start
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::screen::ScreenKind;
 
+#[path = "common/bounded_process.rs"]
+mod bounded_process;
+
 #[path = "common/wow_sim_binary.rs"]
 mod wow_sim_binary;
 
@@ -103,14 +106,16 @@ fn mists_character_and_reputation_panels_have_backing_data() {
         end
     "#;
 
-    let output = Command::new(wow_sim_binary::path())
-        .env("WOW_SIM_NO_SAVED_VARS", "1")
-        .env("WOW_SIM_NO_ADDONS", "1")
-        .arg("--exec-lua")
-        .arg(lua)
-        .arg("dump-tree")
-        .output()
-        .expect("wow-sim dump-tree should run");
+    let output = bounded_process::output(
+        90,
+        Command::new(wow_sim_binary::path())
+            .env("WOW_SIM_NO_SAVED_VARS", "1")
+            .env("WOW_SIM_NO_ADDONS", "1")
+            .arg("--exec-lua")
+            .arg(lua)
+            .arg("dump-tree"),
+    )
+    .expect("wow-sim dump-tree should run");
 
     assert!(
         output.status.success(),

@@ -14,7 +14,7 @@ use crate::lua_api::globals::lua_duration_object::{
 };
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, frame_id_from_stack, frame_ref, get_or_create_frame_fields,
-    table_get_static, table_set_static, val_to_string,
+    table_get_static, table_set_static,
 };
 use crate::lua_bridge::{IntoStack, stack_val, table_set_rust_fn};
 use crate::widget::statusbar_fill::{FILL_REVERSE, FILL_STANDARD};
@@ -212,12 +212,8 @@ pub(super) fn set_status_bar_texture(state: &mut LuaState) -> LuaResult<u32> {
 
 /// The image that `asset` names. nil and "" name none; file ID 0 is an empty image.
 fn fill_image(state: &LuaState, asset: Val) -> Option<FillImage> {
-    match asset {
-        Val::Num(_) => resolve_texture_value(state, asset),
-        _ => val_to_string(state, asset)
-            .filter(|path| !path.is_empty())
-            .map(|path| (Some(path), None)),
-    }
+    resolve_texture_value(state, asset)
+        .filter(|(path, _)| path.is_some() || matches!(asset, Val::Num(_)))
 }
 
 pub(super) fn get_status_bar_texture(state: &mut LuaState) -> LuaResult<u32> {
@@ -460,29 +456,51 @@ pub(super) fn get_status_bar_desaturated(state: &mut LuaState) -> LuaResult<u32>
 // register_statusbar
 // ---------------------------------------------------------------------------
 
-#[cfg(feature = "retail-12-1-0")]
+/// `Enum.StatusBarRenderMode.Radial`.
+#[cfg(modern_retail_api)]
+const RENDER_MODE_RADIAL: f64 = 1.0;
+
+#[cfg(modern_retail_api)]
 fn set_render_mode(state: &mut LuaState) -> LuaResult<u32> {
     let id = crate::lua_api::methods::frame_id_from_stack(state, 1)?;
-    let fields = crate::lua_api::methods::get_or_create_frame_fields(state, id);
-    let value = crate::lua_bridge::stack_val(state, 2);
-    let mode = crate::lua_api::methods::val_to_string(state, value)
-        .map(|mode| crate::lua_api::methods::create_string(state, &mode))
-        .unwrap_or(value);
-    crate::lua_api::methods::table_set(state, fields, "__statusBarRenderMode", mode);
+    let radial = is_radial_mode_argument(state)?;
+    let mut sim = borrow_state_mut(state)?;
+    if !sim.widgets.set_radial_statusbar(id, radial) {
+        return Ok(0);
+    }
+    // The linear mode draws the whole texture again.
+    if let Some(fill) = statusbar_child_id(&sim, id).filter(|_| !radial) {
+        sim.widgets.clear_radial_progress(fill);
+    }
+    sim.widgets.mark_statusbar_fill(id);
     Ok(0)
 }
 
-#[cfg(feature = "retail-12-1-0")]
+/// VERIFIED (answer 499): a string counts as its number, or as 0 without one. Only the low
+/// byte of the integer is checked and used.
+#[cfg(modern_retail_api)]
+fn is_radial_mode_argument(state: &LuaState) -> LuaResult<bool> {
+    use crate::lua_api::globals::real::stdlib_arguments::{coerce_number, usage_error};
+
+    const USAGE: &str = "Usage: self:SetRenderMode(renderMode)";
+    let value = stack_val(state, 2);
+    let mode = match coerce_number(state, value) {
+        Some(mode) => mode,
+        None if matches!(value, Val::Str(_)) => 0.0,
+        None => return Err(usage_error(state, 2, USAGE)),
+    };
+    match mode as i64 as u8 {
+        0 => Ok(false),
+        1 => Ok(true),
+        _ => Err(usage_error(state, 2, USAGE)),
+    }
+}
+
+#[cfg(modern_retail_api)]
 fn get_render_mode(state: &mut LuaState) -> LuaResult<u32> {
     let id = crate::lua_api::methods::frame_id_from_stack(state, 1)?;
-    let fields = crate::lua_api::methods::get_or_create_frame_fields(state, id);
-    let mode = crate::lua_api::methods::table_get(state, fields, "__statusBarRenderMode");
-    if matches!(mode, Val::Nil) {
-        let default_mode = crate::lua_api::methods::create_string(state, "Standard");
-        state.push(default_mode);
-    } else {
-        state.push(mode);
-    }
+    let radial = borrow_state(state)?.widgets.is_radial_statusbar(id);
+    state.push(Val::Num(if radial { RENDER_MODE_RADIAL } else { 0.0 }));
     Ok(1)
 }
 
@@ -505,9 +523,9 @@ pub(super) const STATUSBAR_METHODS: &[(&str, rilua::vm::closure::RustFn)] = &[
     ("SetTimerDuration", set_timer_duration),
     ("GetTimerDuration", get_timer_duration),
     // Render mode
-    #[cfg(feature = "retail-12-1-0")]
+    #[cfg(modern_retail_api)]
     ("SetRenderMode", set_render_mode),
-    #[cfg(feature = "retail-12-1-0")]
+    #[cfg(modern_retail_api)]
     ("GetRenderMode", get_render_mode),
     // Desaturation
     ("SetStatusBarDesaturated", set_desaturated),

@@ -87,11 +87,13 @@ local equipped, bag, pvp = GetAverageItemLevel()
 Implementation: `src/lua_api/globals/real/merchant_purchases.rs`. Offers are
 the rows of `A_Admin.SetMerchantItems`.
 
-### A_Admin.OpenMerchant(canRepair)
+### A_Admin.OpenMerchant(canRepair, name, creatureID)
 
 Opens the merchant interaction (`canRepair` makes it a repair merchant): fires
 `PLAYER_INTERACTION_MANAGER_FRAME_SHOW(Enum.PlayerInteractionType.Merchant)`,
-which shows `MerchantFrame`. `CloseMerchant()` ends it.
+which shows `MerchantFrame`. `CloseMerchant()` ends it. `name` is the name of
+the `npc` unit and the title of the window, `creatureID` its ID (default 0).
+Without `name` the last merchant NPC stays; without any, the title is `Unknown`.
 
 ### A_Admin.SetMerchantOfferCost(index, price, itemCosts, currencyCosts)
 

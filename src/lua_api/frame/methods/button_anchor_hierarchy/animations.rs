@@ -21,6 +21,7 @@ mod parent;
 mod path;
 mod path_runtime;
 mod play;
+mod radial_progress;
 mod runtime;
 mod templates;
 mod transforms;
@@ -30,9 +31,8 @@ pub(super) use ownership::resolve_animation_group_id;
 pub(super) use parent::reparent_animation;
 pub(super) use play::animation_group_play;
 
-pub(super) use creation::{
-    animation_config_noop, create_animation, create_animation_group, set_scale_dispatch,
-};
+pub(crate) use creation::create_animation_group;
+pub(super) use creation::{animation_config_noop, create_animation, set_scale_dispatch};
 pub(super) use fields::{
     animation_get_duration, animation_get_flipbook_columns, animation_get_flipbook_frame_height,
     animation_get_flipbook_frame_width, animation_get_flipbook_frames, animation_get_flipbook_rows,
@@ -50,6 +50,7 @@ pub(crate) use path::CONTROL_POINT_METHODS;
 
 use fields::{push_anim_field, with_animation_state_mut};
 use path_runtime::apply_group_motion_state;
+use radial_progress::apply_group_radial_progress;
 use runtime::{apply_group_flipbook_state, sync_action_bar_busy_for_group};
 use vertex_color::apply_group_vertex_color_state;
 
@@ -458,6 +459,7 @@ pub(super) fn animation_group_restart(state: &mut LuaState) -> LuaResult<u32> {
         cache_path_targets(&mut sim, group_id);
         apply_group_flipbook_state(&mut sim, group_id);
         apply_group_vertex_color_state(&mut sim, group_id);
+        apply_group_radial_progress(&mut sim, group_id);
         apply_group_motion_state(&mut sim, group_id);
     }
     Ok(0)
@@ -724,26 +726,26 @@ pub(super) fn animation_get_to_alpha(state: &mut LuaState) -> LuaResult<u32> {
     push_anim_field(state, |a| a.to_alpha)
 }
 
-#[cfg(feature = "retail-12-1-0")]
+#[cfg(modern_retail_api)]
 pub(super) fn animation_set_from_percent(state: &mut LuaState) -> LuaResult<u32> {
     let value = <f64 as crate::lua_bridge::FromStack>::from_stack(state, 2)?;
     with_animation_state_mut(state, |a| a.from_percent = value)?;
     Ok(0)
 }
 
-#[cfg(feature = "retail-12-1-0")]
+#[cfg(modern_retail_api)]
 pub(super) fn animation_get_from_percent(state: &mut LuaState) -> LuaResult<u32> {
     push_anim_field(state, |a| a.from_percent)
 }
 
-#[cfg(feature = "retail-12-1-0")]
+#[cfg(modern_retail_api)]
 pub(super) fn animation_set_to_percent(state: &mut LuaState) -> LuaResult<u32> {
     let value = <f64 as crate::lua_bridge::FromStack>::from_stack(state, 2)?;
     with_animation_state_mut(state, |a| a.to_percent = value)?;
     Ok(0)
 }
 
-#[cfg(feature = "retail-12-1-0")]
+#[cfg(modern_retail_api)]
 pub(super) fn animation_get_to_percent(state: &mut LuaState) -> LuaResult<u32> {
     push_anim_field(state, |a| a.to_percent)
 }

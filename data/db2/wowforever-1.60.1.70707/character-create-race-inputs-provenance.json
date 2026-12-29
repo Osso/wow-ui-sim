@@ -12,6 +12,10 @@
     "FactionTemplate.csv": {
       "url": "https://wago.tools/db2/FactionTemplate/csv?build=1.60.1.70707",
       "sha256": "edeb93c741ec2f9796b513c91da9c5ac7f7db139e27e3d1c60a5ef1b215cbdba"
+    },
+    "ChrRacesCreateScreenIcon.csv": {
+      "url": "https://wago.tools/db2/ChrRacesCreateScreenIcon/csv?build=1.60.1.70707",
+      "sha256": "bcf538fffc9ac576d6f9f13ce406bb4a4ca51c52c7524b6d8ce76d4d08bf2d25"
     }
   },
   "note": "VERIFIED pinned-build exports for retire-workarounds-95c (faction/order inputs). ChrRaces sha256 matches data/character-creation races.json source. Regenerate: python3 tools/gen_character_creation_race_inputs.py --profile wowforever"
