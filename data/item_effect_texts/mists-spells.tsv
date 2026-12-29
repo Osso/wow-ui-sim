@@ -3405,6 +3405,7 @@ The act of shapeshifting frees the caster of movement impairing effects.
 40817		Summons a banishing portal, which costs an apexis shard to power.  Can only be used at Forge Camp: Wrath and Forge Camp: Terror and only works on the demons therein.  The portal lasts 3 min and has an effective range of 30 yards.
 40856		Capture an aether ray once it is ready to be wrangled.
 40889		Call a sparrowhawk that can be used to relay your words to Arthorn Windsong. Can only be used in Terokkar Forest.
+40969		Fires a weak but long range frosty bolt at a targeted proto-drake within 100 yards.
 40971		If your target is below 50% health, your direct healing spells will cause your target to be healed for an additional $#1016s health.
 40978		Throw the firecrackers up to 20 yards away underneath a darkclaw bat to scare it.
 41030		Restores $#1017o health over 30 sec.  Must remain seated while eating.  If you spend at least 10 seconds eating you will become well fed and gain $#254s Stamina and $#254s Spirit for 15 min.
@@ -7720,6 +7721,12 @@ You gain 100% haste for your next spell when you cast Swiftmend.
 If an enemy is the prism, they take $#1743s Holy damage and radiate $#1744s healing to 5 nearby allies within 15 yards.
 
 If an ally is the prism, they are healed for $#1745s and radiate $#1746s Holy damage to 5 nearby enemies within 15 yards.
+114192		Throw down a war banner within 30 yards that forces all enemies within 15 yards of the banner to focus attacks on the Warrior for 6 sec. Lasts 30 sec.
+
+You can Intervene to your war banner.
+114203		Throw down a war banner within 30 yards that decreases the damage dealt by all enemies within 30 yards of the banner by 10%. Lasts 15 sec.
+
+You can Intervene to your war banner.
 114207		Throw down a war banner at your feet that increases the critical damage of party or raid members within 40 yards of the banner by 20%. Lasts 10 sec.
 
 You can Intervene to your war banner.

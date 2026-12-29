@@ -3143,6 +3143,7 @@
 3154	scaled	coefficient=113.89880371094 curve=SpellScaling.DamageReplaceStat max=60
 3155	scaled	coefficient=165.49046325684 curve=SpellScaling.DamageReplaceStat max=60
 3156	scaled	coefficient=19.73473548889 curve=SpellScaling.DamageReplaceStat max=60
+3157	scaled	coefficient=51.46753311157 curve=SpellScaling.DamageReplaceStat max=60
 3158	scaled	coefficient=20.6863079071 curve=SpellScaling.DamageReplaceStat max=60
 3159	scaled	coefficient=0.36842104793 curve=SpellScaling.Item max=60
 3160	scaled	coefficient=1.68421053886 curve=SpellScaling.Item max=60
@@ -15349,12 +15350,6 @@
 393456.0	lasts	d=4
 393460.1	level	low=2 high=2
 393480.2	level	low=8 high=8
-393505.2	level	low=1 high=1
-393505.3	level	low=12 high=12
-393505.4	level	low=5 high=5
-393505.5	level	low=150 high=150
-393505.6	level	low=90 high=90
-393505.7	level	low=150 high=150
 393515.0	lasts	d=8
 393515.1	level	low=10 high=10
 393566.1	level	ap=1.61000001 defense=1 always=1

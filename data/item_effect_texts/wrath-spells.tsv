@@ -5270,6 +5270,7 @@ The act of shapeshifting frees the caster of Polymorph and Movement Impairing ef
 40889		Call a sparrowhawk that can be used to relay your words to Arthorn Windsong. Can only be used in Terokkar Forest.
 40933		Increases attack power by 120.
 40934		Increases armor penetration rating by 40.
+40969		Fires a weak but long range frosty bolt at a targeted proto-drake within 100 yards.
 40971		If your target is below 50% health, your direct healing spells will cause your target to be healed for an additional ${180:220} health.
 40978		Throw the firecrackers up to 20 yards away underneath a darkclaw bat to scare it.
 41030		Restores ${6000} health over 30 sec.  Must remain seated while eating.  If you spend at least 10 seconds eating you will become well fed and gain 15 Stamina and 15 Spirit for 15 min.

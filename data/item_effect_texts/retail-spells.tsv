@@ -2514,6 +2514,7 @@ Each strike has a 20% chance of poisoning the enemy which instantly inflicts $#7
 40817		Summons a banishing portal, which costs an apexis shard to power.  Can only be used at Forge Camp: Wrath and Forge Camp: Terror and only works on the demons therein.  The portal lasts 3 min and has an effective range of 30 yards.
 40856		Capture an aether ray once it is ready to be wrangled.
 40889		Call a sparrowhawk that can be used to relay your words to Arthorn Windsong. Can only be used in Terokkar Forest.
+40969		Fires a weak but long range frosty bolt at a targeted proto-drake within 100 yards.
 40971		If your target is below 50% health, your direct healing spells will cause your target to be healed for an additional $#829s health.
 40978		Throw the firecrackers up to 20 yards away underneath a darkclaw bat to scare it.
 41030		Restores ${$#830s*30.0/5} health over 30 sec.  Must remain seated while eating.  If you spend at least 10 seconds eating you will become well fed and gain $#704s Stamina and $#704s Versatility for 15 min.
@@ -9715,6 +9716,7 @@ Only in Suramar City.
 $@spellicon205655 $@spellname205655
 Absorbs damage. All healing received by the Monk increased by 30%. Lasts 8 sec.
 202594		Overcharge your target, causing them to expel large quantities of mana.
+202610		Harness fel energies to rip a Sinister Shrieker from the sky (90 yard range).
 202686		$#?a202692[Calibrate the bandage gun.][Fires a bandage projectile at an ally. May cause concussion.]
 202745		Your attacks have a chance to increase your Strength by $#818s for 10 sec.
 202762		Your attacks have a chance to poison the target, dealing $#1884o Nature damage over 8 sec.
@@ -16907,6 +16909,7 @@ Cannot be applied to items higher than level $ecix.
 334591		Teaches your Wild Imps how to spend 20% less energy when casting Fel Firebolt.
 334647		Surround yourself in the ash breaking line of sight of your enemies and making it difficulty for them to find you for 5 sec. Only usable outdoors in the Shadowlands.
 334667		When Obtained: Ash envelopes you, making it harder for enemies to detect you for 20 min. Only usable outdoors in the Shadowlands. 
+334670		Place the trap within 15 yards of you. Enemies that walk over it have their movement slowed by 30% and take ${$#3157s*20.0/4.0} Shadow damage over 20 sec. Only usable outdoors in the Shadowlands.
 334678		Remorseless Winter damage is increased by 30%. The first time Remorseless Winter deals damage to 3 different enemies, you gain Rime.
 334680		When Obtained: Gain a shield of flying volumes that will each absorb up to $#3158s damage. Only usable outdoors in the Shadowlands.
 334692		Frostwyrm's Fury has 50% reduced cooldown and Freezes all enemies hit for 3 sec.
@@ -20008,6 +20011,11 @@ $@spellicon394243$@spellname394243
 Fires a Chaos Bolt, dealing $#3633s Chaos damage. This Chaos Bolt always critically strikes and your critical strike chance increases its damage.
 
 |cFFFFFFFFGenerates 3 Soul Shard Fragments.|r
+388045		Call forth a Sentinel Owl to the target location within 40 yds, granting you unhindered vision. $#?s388056[You and your party's][Your] attacks ignore line of sight against any target in this area.$#?s388057[
+
+While the Sentinel Owl is active, your party gains 3% Leech.][]
+
+Every $#?a137015[150][$#?a137016[90][150]] Focus spent grants you 1 sec of the Sentinel Owl when cast, up to a maximum of 12 sec. The Sentinel Owl can only be summoned when it will last at least 5 sec.
 388075		Collect the appearances of the Crimson Valdrakken Clothing set.
 388076		Collect the appearances of the Azure Valdrakken Clothing set.
 388077		Collect the appearances of the Black Valdrakken Clothing set.
@@ -24365,6 +24373,7 @@ Sends a blast of cosmic void energy at the enemy, causing $#4095s Shadow damage.
 450840		Study to increase your Khaz Algar Tailoring Knowledge by 10.
 450842		Combine 10 Crackling Shards to create a Storm Vessel that may free Alunira from her prison.
 450843		Removes the Protective Stormshroud from Alunira.
+450901		Pulls an enemy within 40 yards towards the caster, temporarily stunning them.
 450902		Deal $#4098s Nature damage, knocking enemies back and slowing them by 30% for 8 sec.
 
 450903		Fog beast residue imbues you, increasing your damage by 5% for 30 sec.
@@ -24508,6 +24517,7 @@ The drill lasts for 28 sec and can only be summoned while in combat. Can only be
 Shares a cooldown with healing potions.
 452872		Invoke an echo of Fearbreaker's might, splitting the ground beneath your current target and dealing ${$#?a137048|a137028|a137023|a137010|a212613|a137008|a137039|a137031|a137032|a137029|a137024|a137024|a356810|a137012[(0.66)][(1)]*$#4121s}  Nature damage split between all enemies near them.
 452882		Vent some steam! Create a steam cloud around you every 10 seconds that damages enemies. 
+452883		Unleash a surge of electricity upon an enemy 5-25 yds away for up to 8 sec. If the distance between you and your target exceeds 30 yds, they will be pulled toward you and break the tether.
 452929		Summon an Earthen Delivery Drill to dig for an assortment of battleground buffs.
 
 The drill lasts for 28 sec and can only be summoned while in combat. Can only be used in unrated battlegrounds and in War Mode on Khaz Algar.
@@ -27909,6 +27919,7 @@ Damage increased by 30% per additional enemy, up to 150%, and further increased 
 
 Fatal damage not exceeding $#4399s instead restores you to 20% health and reconstitutes you as unstable void for 6 sec. Exceed 50% health to stabilize and avoid death. This effect may occur once per 8 min. The Nucleus is unable to deal damage while recharging.
 1235521		Add this Decor to your House Chest.
+1235531		Empower the Maw's singularity, collecting loot from corpses within 40 yds and crushing them into void dust.
 1235568		Conjure a shield of light that absorbs $#4400s damage for 30 sec.
 1235598		Exit Phase Diving.
 1235693		Collect the appearances of the Feathered Collection of the Archmage.
@@ -34013,6 +34024,7 @@ Burns the target for $#3650s Astral damage, and then an additional $#3651o damag
 
 |cFFFFFFFFGenerates 12 Astral Power.|r
 1297523		Reduces your falling speed for 2 min.
+1297638		Empower this harmless bot with embedded Neutralized Venom Clots, collecting loot from corpses within 40 yds and melting them into pools of venomous goo.
 1297761		Bite the heart and embrace the ravening hunger, gaining $#4719s $#?(a137047|a137005|a137026)[Strength][$#?(a212611|a137009|a137014|a137022|a137034|a137038)[Agility][Strength or Agility]] for 20 sec.
 
 While the hunger persists, gain a very high chance to devour a morsel of your target with every attack, dealing $#4720s Physical damage and further increasing your $#?(a137047|a137005|a137026)[Strength][$#?(a212611|a137009|a137014|a137022|a137034|a137038)[Agility][Strength or Agility]] by $#4721s.

@@ -43,10 +43,7 @@
   },
   "mists": {
     "auras": 3712,
-    "book spells left out": {
-      "114192": "$R",
-      "114203": "$R"
-    },
+    "book spells left out": {},
     "build": "5.5.4.70268",
     "effects of raw texts": 2611,
     "game tables": {
@@ -77,9 +74,8 @@
       "SpellXDescriptionVariables": "cbff1cb592f38eac01ba96105c6278036e928154852c9edb76e5fb5ad2cce2e1"
     },
     "source": "https://wago.tools/db2",
-    "spells": 7854,
+    "spells": 7857,
     "spells left out": {
-      "$R": 3,
       "$w": 1,
       "${expression}": 15,
       "empty": 333,
@@ -94,7 +90,7 @@
       "190427": "empty"
     },
     "build": "12.1.7.70493",
-    "effects of raw texts": 16329,
+    "effects of raw texts": 16323,
     "game tables": {
       "CombatRatingsMultByILvl": {
         "FileDataID": 1391670,
@@ -149,9 +145,8 @@
       "TraitDefinitionEffectPoints": "2c2deb97f3688ee7a93f9919cade1bdfa77ef3f62e7af6e2a05fa8550df30466"
     },
     "source": "https://wago.tools/db2",
-    "spells": 27437,
+    "spells": 27445,
     "spells left out": {
-      "$R": 8,
       "$l plural": 1,
       "$p": 1,
       "$u": 1,
@@ -174,7 +169,7 @@
       "190427": "empty"
     },
     "build": "12.1.5.70575",
-    "effects of raw texts": 16319,
+    "effects of raw texts": 16313,
     "game tables": {
       "CombatRatingsMultByILvl": {
         "FileDataID": 1391670,
@@ -229,9 +224,8 @@
       "TraitDefinitionEffectPoints": "545d85b75455abe188ec5075865592ef88f3dc2ae4a9c2a7ecc269abd8b3527c"
     },
     "source": "https://wago.tools/db2",
-    "spells": 27218,
+    "spells": 27226,
     "spells left out": {
-      "$R": 8,
       "$l plural": 1,
       "$p": 1,
       "$u": 1,
@@ -335,9 +329,8 @@
       "SpellXDescriptionVariables": "c3e1a016b25bd0f72637f6f0156c84cadaa96bb373028e1afcf7a29eba5e53f5"
     },
     "source": "https://wago.tools/db2",
-    "spells": 7907,
+    "spells": 7908,
     "spells left out": {
-      "$R": 1,
       "damage or delay of a weapon": 14,
       "empty": 194,
       "no spell row": 363
