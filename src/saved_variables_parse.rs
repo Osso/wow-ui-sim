@@ -92,16 +92,22 @@ impl<'a, 's> Parser<'a, 's> {
         }
     }
 
+    /// Publish the globals only after the whole file is accepted: the VM executes a
+    /// rejected file from its start. No collection runs during the parse.
     fn parse_file(&mut self) -> Result<(), String> {
+        let mut globals = Vec::new();
         self.skip_ws();
         while !self.is_eof() {
             let name = self.parse_identifier()?;
             self.skip_ws();
             self.expect_byte(b'=')?;
             let value = self.parse_value(Some(&name))?;
-            set_global(self.state, &name, value);
+            globals.push((name, value));
             self.skip_field_separator();
             self.skip_ws();
+        }
+        for (name, value) in globals {
+            set_global(self.state, &name, value);
         }
         Ok(())
     }

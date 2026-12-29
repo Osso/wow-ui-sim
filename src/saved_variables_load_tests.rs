@@ -201,6 +201,15 @@ fn a_fresh_environment_reads_the_recorded_source_and_keeps_the_import_cap() {
 }
 
 #[test]
+fn a_file_for_the_vm_starts_without_the_globals_of_the_fast_parser() {
+    let mut fixture = Fixture::new();
+    Fixture::write(&fixture.account_path(), b"DB = 1 + (DB or 0)\n");
+    let mut lua = Lua::new().unwrap();
+    fixture.init(&mut lua, false).unwrap();
+    lua.exec("assert(DB == 1)").unwrap();
+}
+
+#[test]
 fn a_failed_table_size_write_does_not_fail_the_loaded_input() {
     let mut fixture = Fixture::new();
     Fixture::write(&fixture.account_path(), b"DB = { value = 1 }\n");
