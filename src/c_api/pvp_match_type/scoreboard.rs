@@ -15,6 +15,9 @@ use rilua::table_security::{wrap_host_secret_number, wrap_host_secret_string};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val, runtime_error};
 use serde::{Deserialize, Serialize};
+use std::time::{Duration, Instant};
+
+const REQUEST_INTERVAL: Duration = Duration::from_millis(5000);
 
 #[derive(Default, Deserialize, Serialize)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
@@ -121,7 +124,10 @@ pub(crate) struct Scoreboard {
     #[serde(skip)]
     faction: Option<u32>,
     #[serde(skip)]
-    dirty: bool,
+    last_request: Option<Instant>,
+    /// The client has the scores of the finished match and asks no more.
+    #[serde(skip)]
+    has_final_scores: bool,
     #[serde(skip)]
     sort: Vec<(String, bool)>,
 }
@@ -206,8 +212,9 @@ fn validate_snapshot(scoreboard: &Scoreboard) -> LuaResult<()> {
 
 #[cfg(not(feature = "client-mists"))]
 fn replace_snapshot(sim: &mut SimState, mut scoreboard: Scoreboard) {
-    scoreboard.dirty = true;
     scoreboard.faction = sim.scoreboard.faction;
+    scoreboard.last_request = sim.scoreboard.last_request;
+    scoreboard.has_final_scores = sim.scoreboard.has_final_scores && scoreboard.is_complete();
     // PvPMatchState Waiting through PostRound are active; Complete is not.
     sim.pvp_match_active = (1..5).contains(&scoreboard.stage);
     if scoreboard.is_complete() {
@@ -390,6 +397,25 @@ impl Scoreboard {
         self.stage == 5 // PvPMatchState.Complete (R88h174)
     }
 
+    /// Whether the server answers a request made `now`. Without a match its answer is UNKNOWN.
+    fn accept_request(&mut self, now: Instant) -> bool {
+        let too_early = self
+            .last_request
+            .is_some_and(|last| now.saturating_duration_since(last) < REQUEST_INTERVAL);
+        if self.stage == 0 || self.has_final_scores || too_early {
+            return false;
+        }
+        self.last_request = Some(now);
+        self.has_final_scores = self.is_complete();
+        true
+    }
+
+    /// Outside the match the client asks for scores again.
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub(crate) fn leave_match(&mut self) {
+        self.has_final_scores = false;
+    }
+
     fn visible_scores(&self) -> impl Iterator<Item = &Score> {
         self.scores
             .iter()
@@ -485,9 +511,15 @@ fn count_scores(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// VERIFIED (clean-room answer 458): the client drops a request that comes too early, and sends
+/// the event after each answer. The answer of the simulator comes at once.
 fn request_scores(state: &mut LuaState) -> LuaResult<u32> {
-    let dirty = std::mem::take(&mut borrow_state_mut(state)?.scoreboard.dirty);
-    if dirty {
+    let answered = {
+        let mut sim = borrow_state_mut(state)?;
+        let now = sim.clock_now();
+        sim.scoreboard.accept_request(now)
+    };
+    if answered {
         dispatch_event_now(state, "UPDATE_BATTLEFIELD_SCORE", &[])?;
     }
     Ok(0)
