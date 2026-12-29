@@ -224,11 +224,13 @@ pub fn apply_ui_scale(env: &WowLuaEnv, ui_scale: f32) {
 }
 
 /// Fire extra OnUpdate ticks so deferred UI can process in headless commands.
+/// Timers run first, as in the live window: an animation that a timer starts
+/// gets its first step before the picture.
 pub fn run_extra_update_ticks(env: &WowLuaEnv, n: usize) {
     for _ in 0..n {
+        process_pending_timers(env);
         env.state().borrow_mut().ensure_heartbeat_layout_rects();
         fire_one_on_update_tick(env);
-        process_pending_timers(env);
     }
 }
 
@@ -342,7 +344,6 @@ pub fn collect_lua_error_startup(env: &WowLuaEnv) {
 pub fn run_lua_error_update_ticks(env: &WowLuaEnv) {
     process_pending_timers(env);
     fire_one_on_update_tick(env);
-    process_pending_timers(env);
     run_extra_update_ticks(env, 2);
 }
 
@@ -962,5 +963,39 @@ mod seed_buff_duration_tests {
             count >= 10,
             "expected paced updates during delay, got {count}"
         );
+    }
+
+    /// The start picture of an action button alert: without a step after the
+    /// timer, the texture shows its whole sheet.
+    #[test]
+    fn a_flipbook_that_a_timer_starts_has_its_first_cell_after_one_tick() {
+        let env = WowLuaEnv::new().unwrap();
+        env.exec(
+            r#"
+            local frame = CreateFrame("Frame", nil, UIParent)
+            SHEET = frame:CreateTexture()
+            SHEET:SetTexture("Interface\\Icons\\INV_Misc_QuestionMark")
+            local group = SHEET:CreateAnimationGroup()
+            local alpha = group:CreateAnimation("Alpha")
+            alpha:SetOrder(1) alpha:SetDuration(0.001)
+            alpha:SetFromAlpha(1) alpha:SetToAlpha(1)
+            local book = group:CreateAnimation("FlipBook")
+            book:SetOrder(2) book:SetDuration(0.7)
+            book:SetFlipBookRows(6) book:SetFlipBookColumns(5) book:SetFlipBookFrames(30)
+            C_Timer.After(0, function() group:Play() end)
+            "#,
+        )
+        .unwrap();
+        let right_and_bottom = || {
+            env.eval::<(f64, f64)>("return select(7, SHEET:GetTexCoord())")
+                .unwrap()
+        };
+        assert_eq!(right_and_bottom(), (1.0, 1.0));
+
+        run_extra_update_ticks(&env, 1);
+
+        let (right, bottom) = right_and_bottom();
+        assert!((right - 0.2).abs() < 0.001, "right edge {right}");
+        assert!((bottom - 1.0 / 6.0).abs() < 0.001, "bottom edge {bottom}");
     }
 }
