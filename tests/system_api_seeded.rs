@@ -60,6 +60,24 @@ fn test_sound_system_driver_functions_return_seeded_devices() {
     );
 }
 
+#[test]
+fn sound_driver_and_frame_rate_inputs_reach_the_getters_on_every_client() {
+    let env = env();
+    let values: (f64, String, bool, f64) = env
+        .eval(
+            r#"
+            A_Admin.SetLegacySoundDrivers('{"gameOutput":["Speakers","USB"],"gameInput":[],"chatOutput":[],"chatInput":[]}')
+            A_Admin.SetFramerate(48.5)
+            return Sound_GameSystem_GetNumOutputDrivers(),
+                Sound_GameSystem_GetOutputDriverNameByIndex(1),
+                Sound_GameSystem_GetInputDriverNameByIndex(0) == nil,
+                GetFramerate()
+            "#,
+        )
+        .unwrap();
+    assert_eq!(values, (2.0, "USB".to_string(), true, 48.5));
+}
+
 // ============================================================================
 // Battle.net stubs
 // ============================================================================

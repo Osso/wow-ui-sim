@@ -1,6 +1,6 @@
 # Legacy sound driver catalog
 
-Retail and Forever use four local device lists for the legacy game and chat sound-system queries. `A_Admin.SetLegacySoundDrivers(json)` replaces the lists. The object must contain `gameOutput`, `gameInput`, `chatOutput` and `chatInput`, each an ordered array of display names. The four count functions return the lengths of these lists. Each corresponding name getter reads the zero-based index and returns nil for an unavailable index. Empty lists represent unavailable devices. The default simulator lists preserve the existing silent virtual devices; this is not a claim about native installed hardware.
+All clients use four local device lists for the legacy game and chat sound-system queries. `A_Admin.SetLegacySoundDrivers(json)` replaces the lists. The object must contain `gameOutput`, `gameInput`, `chatOutput` and `chatInput`, each an ordered array of display names. The four count functions return the lengths of these lists. Each corresponding name getter reads the zero-based index and returns nil for an unavailable index. Empty lists represent unavailable devices. The default simulator lists preserve the existing silent virtual devices; this is not a claim about native installed hardware.
 
 The game-output catalog feeds the original Audio settings dropdown. This model supplies device selection data, not physical device discovery, audio output switching, or connection to a voice provider. Modern voice device APIs retain their own device ID contract.
 

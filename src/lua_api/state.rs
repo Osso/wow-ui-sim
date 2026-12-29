@@ -296,7 +296,6 @@ macro_rules! build_empty_sim_state {
             unit_observations: Default::default(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             unit_power_bars: Default::default(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             legacy_sound_drivers: Default::default(),
             guild_bank_logs: Default::default(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
