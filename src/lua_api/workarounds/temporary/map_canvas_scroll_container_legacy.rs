@@ -17,10 +17,6 @@ local retire_zoom_query = option_set.retire_zoom_query == true
 local retire_viewport_scale_repairs = option_set.retire_viewport_scale_repairs == true
 local retire_world_map_owner_wrappers = option_set.retire_world_map_owner_wrappers == true
 
-if type(ClearCachedActivitiesForPlayer) ~= "function" then
-  function ClearCachedActivitiesForPlayer() end
-end
-
 local function __wow_find_first_scroll_frame_child(parent)
   if type(parent) ~= "table" or type(parent.GetNumChildren) ~= "function" or type(parent.GetChildren) ~= "function" then
     return nil
