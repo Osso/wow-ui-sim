@@ -29,8 +29,6 @@ pub(crate) mod adventure_journal_fallbacks;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod alert_frame_defaults;
 pub(crate) mod artifact_ui_show_panel_guard;
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-pub(crate) mod assisted_combat_manager_defaults;
 pub(crate) mod auction_house_search_context_aliases;
 pub(crate) mod auth_challenge_frame_parent;
 #[cfg(any(
@@ -72,7 +70,6 @@ pub(crate) mod container_default_shapes;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod container_frame_token_tracker;
 pub(crate) mod container_portrait_texture;
-pub(crate) mod content_tracking_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod contribution_collector_defaults;
 #[cfg(not(modern_retail_api))]
