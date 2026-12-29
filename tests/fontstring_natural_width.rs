@@ -384,13 +384,15 @@ fn text_without_word_wrap_is_measured_in_pieces_of_letters() {
         ("AAA", 24, (1.0, 24.0)),
         // Narrower than the first letter: the whole line.
         ("AAAAA", 7, (1.0, 40.0)),
-        // An icon of 5 px counts like a letter.
-        ("AA|T133784:5|tAAA", 30, (2.0, 29.0)),
+        // An icon of 5 * 10 / 11.2 = 4.464 px counts like a letter (answer 417).
+        ("AA|T133784:5|tAAA", 30, (2.0, 28.464)),
         ("AA|T133784:5|tA", 20, (2.0, 16.0)),
-        ("|T133784:5|tAA A", 24, (2.0, 25.0)),
+        ("|T133784:5|tAA A", 24, (2.0, 24.464)),
     ] {
         let setup = format!("fs:SetWordWrap(false) fs:SetWidth({width})");
-        assert_eq!(lines_and_width(&env, text, &setup), expected, "{text}");
+        let (lines, wrapped) = lines_and_width(&env, text, &setup);
+        assert_eq!(lines, expected.0, "{text}");
+        assert!((wrapped - expected.1).abs() < 0.001, "{text}: {wrapped}");
     }
     // Words: `AA `, then `AAA`.
     let words = lines_and_width(&env, "AA AAA", "fs:SetWidth(30)");

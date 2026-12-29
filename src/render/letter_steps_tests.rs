@@ -216,7 +216,8 @@ fn a_space_before_a_broken_word_does_not_count() {
 }
 
 /// `A` takes 8 px, a space 4 and one at the end of the text 3; a line keeps the space at
-/// its end, also when it is then wider than the region (answer 471). The icon is 5 px wide.
+/// its end, also when it is then wider than the region (answer 471). The icon is 5 * 10 / 11.2 =
+/// 4.464 px wide (answer 417).
 #[test]
 fn a_measured_line_has_the_space_at_its_break() {
     let mut fonts = fonts();
@@ -229,7 +230,7 @@ fn a_measured_line_has_the_space_at_its_break() {
         ("AA AAAA", 20.0, 20.0, 3),
         ("AA AAAA", 17.0, 20.0, 3),
         ("AA ", 17.0, 19.0, 1),
-        ("|T133784:5|tA A", 24.0, 17.0, 2),
+        ("|T133784:5|tA A", 24.0, 16.464, 2),
         ("|T133784:5|tAAAA", 20.0, 16.0, 3),
         ("A|T133784:5|t AAAA A", 20.0, 20.0, 4),
     ] {
@@ -479,11 +480,13 @@ fn a_wrapped_head_in_a_game_font_has_the_native_width() {
     };
     for (markup, width) in [
         (None, 52.0),
-        (Some("|T133784:12|tCurrent Rating"), 12.0 + 52.0),
+        // 12 * 12 / 11.2 = 12.857 px (answer 417).
+        (Some("|T133784:12|tCurrent Rating"), 12.857 + 52.0),
     ] {
         let text = ("Current Rating", markup);
         let found = fitted_extent(&mut fonts, text, &face, (85.0, Wrap::WordOrGlyph));
-        assert_eq!(found, (width, 2), "{markup:?}");
+        assert_near(found.0, width, &format!("{markup:?}"));
+        assert_eq!(found.1, 2, "{markup:?}");
     }
 }
 
