@@ -39,9 +39,10 @@ one undeclared registration.
 - Fix: `c_tooltip_get_achievement_by_id` uses the type-12 catalog
   payload on Retail, PTR and Forever (numeric path only);
   `achievement_id_from_stack` keeps the pure-ASCII-digit string parse
-  on Retail only and the strict error elsewhere (no selected consumer
-  passes strings on Forever/PTR; all three declaration sets say
-  `number`). The type-12 row change is limited to the by-ID path
+  on Retail, PTR and Mists and the strict error on Forever (no selected
+  consumer passes strings there; see
+  [tooltip-pet-journal-unlock](tooltip-pet-journal-unlock.md)).
+  The type-12 row change is limited to the by-ID path
   (`catalog::achievement_by_id`): `catalog::achievement` (hyperlink
   route) keeps its base Retail|Ptr gate, so Forever achievement
   hyperlinks stay title-only and never publish the Retail status
