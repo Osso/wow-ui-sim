@@ -180,3 +180,63 @@ fn wowless_loader_xml_mounted_addon_chunks_use_virtual_root() {
     assert!(result.warnings.is_empty(), "{:?}", result.warnings);
     assert_file_chunk(&env, "Fallback.lua");
 }
+
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+const SOURCE_LINES_XML: &str = r#"<Ui>
+  <Frame name="LineTemplate" virtual="true">
+    <Frames>
+      <Frame name="$parentKid"/>
+    </Frames>
+    <Scripts>
+      <OnLoad>_G[self:GetName() .. 'OnLoadSource'] = self:GetSourceLocation()</OnLoad>
+    </Scripts>
+  </Frame>
+  <!-- A comment
+       of two lines -->
+  <Button name="LineXml"
+    inherits="LineTemplate"/>
+  <ScrollFrame name="LineScroll">
+    <ScrollChild>
+      <Frame name="LineScrollChild"/>
+    </ScrollChild>
+  </ScrollFrame>
+</Ui>"#;
+
+/// docs/specs/addon-load-phases.md, source locations of XML frames.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[test]
+fn xml_frames_keep_the_line_of_their_element() {
+    let root = tempfile::tempdir().unwrap();
+    write_addon(
+        root.path(),
+        CHUNK_ADDON,
+        "",
+        &[
+            (
+                "Off.lua",
+                "C_CVar.SetCVar('enableSourceLocationLookup', '0')",
+            ),
+            ("Main.xml", SOURCE_LINES_XML),
+            (
+                "Late.lua",
+                "CreateFrame('Frame', 'LineLua', nil, 'LineTemplate')",
+            ),
+        ],
+    );
+    let env = load_addon(root.path(), CHUNK_ADDON);
+    for (name, line) in [
+        ("LineXml", 12),
+        ("LineXmlKid", 4),
+        ("LineScroll", 14),
+        ("LineScrollChild", 16),
+        ("LineLua", 0),
+        ("LineLuaKid", 4),
+    ] {
+        let location: String = env
+            .eval(&format!("return {name}:GetSourceLocation()"))
+            .unwrap();
+        assert_eq!(location, format!("UnknownFile:{line}"), "{name}");
+    }
+    let in_on_load: String = env.eval("return LineXmlOnLoadSource").unwrap();
+    assert_eq!(in_on_load, "UnknownFile:12");
+}

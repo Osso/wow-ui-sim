@@ -148,6 +148,9 @@ pub enum XmlElement {
 /// Frame definition in XML.
 #[derive(Debug, Deserialize, Default, Clone)]
 pub struct FrameXml {
+    /// Line of the element, added by the parser.
+    #[serde(rename = "@wowline", default)]
+    pub source_line: Option<usize>,
     #[serde(rename = "@name")]
     pub name: Option<String>,
     #[serde(rename = "@parent")]
