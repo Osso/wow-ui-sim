@@ -2,7 +2,7 @@
 
 The step is the distance from one letter to the next. The steps decide `GetStringWidth`, the `GetWidth` of a FontString without a width, the line breaks, the drawn letters and the caret.
 
-Rules are **VERIFIED** for Mists and Retail (clean-room answers 214, 288, 289, 291 and 304) and **INFERRED** for the other clients, unless marked. `P` = whole pixels of the face, `upem` = font units per em ([line height](fontstring-smooth-scaling.md)).
+Rules are **VERIFIED** for Mists and Retail (clean-room answers 214, 288, 289, 291 and 304) and **INFERRED** for the other clients, unless marked. A rule from answer 444 or 471 is **VERIFIED** only for the clients that it names (Retail, Forever, Mists) and **INFERRED** for PTR, Wrath, Era and Anniversary. `P` = whole pixels of the face, `upem` = font units per em ([line height](fontstring-smooth-scaling.md)).
 
 ## What it must do
 
