@@ -81,7 +81,10 @@ fn load_original_with_observation(
     }
     prepare(&env);
     crate::common::panel_fixtures::load_panel_addons(&env);
-    load_blizzard_addon_closure_into_env(&env, &ui, &["Blizzard_PlayerSpells"], &[]);
+    // The client loads the action bar controller at the start, the spellbook on demand.
+    for root in ["Blizzard_ActionBarController", "Blizzard_PlayerSpells"] {
+        load_blizzard_addon_closure_into_env(&env, &ui, &[root], &[]);
+    }
     eprintln!(
         "unfiltered load diagnostics: {:?}",
         env.state().borrow().lua_errors
