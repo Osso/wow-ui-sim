@@ -190,6 +190,38 @@ fn an_open_talent_window_follows_a_host_specialization_change(env: &WowLuaEnv) {
 }
 
 prefork_full_ui_case! {
+fn an_open_talent_window_follows_a_class_change(env: &WowLuaEnv) {
+    replay(env, r#"
+        A_Admin.SetPlayerClass(2)
+        PlayerSpellsUtil.OpenToClassTalentsTab()
+        A_Admin.AdvanceTime(.3)
+        local frame = PlayerSpellsFrame.TalentsFrame
+        local function shownNodes(tree)
+            local count = 0
+            for _, nodeID in ipairs(C_Traits.GetTreeNodes(tree)) do
+                local button = frame:GetTalentButtonByNodeID(nodeID)
+                count = count + (button and button:IsVisible() and 1 or 0)
+            end
+            return count
+        end
+        assert(frame:GetTalentTreeID() == 790 and shownNodes(790) > 40, shownNodes(790) .. ' Paladin nodes')
+        local configs = {}
+        local listener = CreateFrame('Frame')
+        listener:RegisterEvent('ACTIVE_COMBAT_CONFIG_CHANGED')
+        listener:SetScript('OnEvent', function(_, _, config) configs[#configs + 1] = config end)
+        A_Admin.SetPlayerClass(8)
+        A_Admin.SetPlayerClass(8)
+        A_Admin.AdvanceTime(.3)
+        local active = C_ClassTalents.GetActiveConfigID()
+        assert(#configs == 1 and configs[1] == active, #configs .. ' events')
+        assert(frame:GetConfigID() == active and frame:GetTalentTreeID() == 658)
+        assert(shownNodes(658) > 40, shownNodes(658) .. ' Mage nodes')
+        assert(shownNodes(790) == 0, shownNodes(790) .. ' Paladin nodes stay')
+    "#);
+}
+}
+
+prefork_full_ui_case! {
 fn an_open_talent_window_follows_the_specialization_cast(env: &WowLuaEnv) {
     for (class, from, to, spec) in [(3, 1, 3, 255), (2, 2, 3, 70)] {
         replay(env, &format!("A_Admin.SetPlayerClass({class}); A_Admin.SetSpec({from}); {OPEN_TALENTS}"));

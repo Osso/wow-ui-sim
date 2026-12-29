@@ -77,7 +77,7 @@ pub(crate) fn complete_specialization_change(
 }
 
 /// The stock talent window shows the config of this event, not the active one.
-fn publish_active_config(state: &mut LuaState, previous_config: i32) -> LuaResult<()> {
+pub(super) fn publish_active_config(state: &mut LuaState, previous_config: i32) -> LuaResult<()> {
     let config = borrow_state(state)?.talents.active_config_id;
     if config == previous_config {
         return Ok(());
