@@ -107,11 +107,12 @@ fn categories_and_options_are_numbered_in_client_order() {
             "#,
         )
         .unwrap();
+    // Categories sort first (answer 351 c): Face 1, Mirror 2 (Ears, 8789), Accessories 3.
     // Option 889 depends on the random beard. Forever has only one choice of ears (8789).
     let expected = if cfg!(feature = "client-wowforever") {
         "9 10 11 12 463 890 525 9494"
     } else {
-        "9 10 525 11 12 888 13 890 463 6338 8789"
+        "9 10 525 11 12 888 13 8789 890 463 6338"
     };
     assert_eq!(options, expected);
 }
