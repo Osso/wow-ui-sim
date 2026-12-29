@@ -9,7 +9,7 @@ use crate::items::ItemInfo;
 use crate::lua_api::globals::missing_surface::tooltip_info::{
     append_line, build_item_interaction_cleansing_tooltip, build_quest_party_progress_tooltip,
     build_unresolved_conversion_item_tooltip, format_global_text, global_text, item_quality_color,
-    named_color, tooltip_for_button_spell, tooltip_for_item_context,
+    name_by_guid, named_color, tooltip_for_button_spell, tooltip_for_item_context,
 };
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, create_table, table_get,
@@ -482,8 +482,7 @@ fn publish_owned_quest_item(
         return no_values();
     };
     let data = tooltip_for_item_context(state, item_id, Some(item));
-    let guid = create_string(state, &guid);
-    table_set(state, data, "guid", guid);
+    name_by_guid(state, data, &guid);
     state.push(data);
     Ok(1)
 }
@@ -594,8 +593,7 @@ fn build_runeforge_result_data(
         displayed_item.item_level = u16::try_from(level).ok()?;
     }
     let data = tooltip_for_item_context(state, item_id, Some(&displayed_item));
-    let guid = create_string(state, guid);
-    table_set(state, data, "guid", guid);
+    name_by_guid(state, data, guid);
     if level != 0 {
         table_set(state, data, "overrideItemLevel", Val::Num(f64::from(level)));
     }
@@ -614,8 +612,7 @@ fn get_slotted_keystone(state: &mut LuaState) -> LuaResult<u32> {
     };
     let tooltip = tooltip_for_item_context(state, item_id, Some(&item));
     append_selected_keystone_rows(state, tooltip, item_id, &item, input)?;
-    let guid = create_string(state, &guid);
-    table_set(state, tooltip, "guid", guid);
+    name_by_guid(state, tooltip, &guid);
     state.push(tooltip);
     Ok(1)
 }

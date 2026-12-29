@@ -699,9 +699,6 @@ mod party_frame_tree;
 #[path = "../party_invite.rs"]
 mod party_invite;
 
-#[path = "../patch_10_0_2_classic_surfaces.rs"]
-mod patch_10_0_2_classic_surfaces;
-
 #[cfg(feature = "optional-tests")]
 #[path = "../patch_10_0_5_cached_surfaces.rs"]
 mod patch_10_0_5_cached_surfaces;

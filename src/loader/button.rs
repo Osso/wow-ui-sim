@@ -3,7 +3,7 @@
 use crate::lua_api::LoaderEnv;
 
 use super::error::LoadError;
-use super::helpers::{escape_lua_string, get_size_values, lua_global_ref};
+use super::helpers::{escape_lua_string, get_size_values};
 use super::stack_taint::with_slot_source;
 use super::xml_lua_args::XmlLuaArgs;
 use super::xml_texture::{wrap_mode_arguments, wrap_mode_suffix};
@@ -12,7 +12,7 @@ use super::xml_texture::{wrap_mode_arguments, wrap_mode_suffix};
 /// `get` and `set` are the native functions, not the public methods of the button.
 struct ButtonTextureSlot<'a> {
     button_name: &'a str,
-    button: String,
+    button: &'a str,
     get: String,
     set: String,
     texture: &'a crate::xml::TextureXml,
@@ -21,14 +21,14 @@ struct ButtonTextureSlot<'a> {
 impl<'a> ButtonTextureSlot<'a> {
     fn bind(
         button_name: &'a str,
-        button_ref_name: &str,
+        button: &'a str,
         method: &str,
         texture: &'a crate::xml::TextureXml,
         args: &mut XmlLuaArgs,
     ) -> Self {
         Self {
             button_name,
-            button: lua_global_ref(button_ref_name),
+            button,
             get: args.bind_special_texture_method(&method.replace("Set", "Get")),
             set: args.bind_special_texture_method(method),
             texture,
@@ -266,10 +266,10 @@ fn apply_button_texture_lua(
     button_name: &str,
 ) -> Result<(), LoadError> {
     let mut args = XmlLuaArgs::default();
+    let button = args.bind_frame_ref(button_ref_name);
     let mut lua_code = String::new();
     for (method, texture) in slots {
-        let slot =
-            ButtonTextureSlot::bind(button_name, button_ref_name, method, texture, &mut args);
+        let slot = ButtonTextureSlot::bind(button_name, &button, method, texture, &mut args);
         lua_code.push_str(&generate_button_texture_code(&slot, &mut args));
     }
     if lua_code.is_empty() {
@@ -312,14 +312,13 @@ fn resolve_button_text_child<'a>(
 }
 
 /// Generate Lua code to set text on a button and its Text fontstring child.
-fn generate_set_text_code(button_ref_name: &str, text_key: &str) -> String {
+fn generate_set_text_code(button: &str, text_key: &str) -> String {
     format!(
-        "local frame = {ref}\nif frame then\n\
+        "local frame = {button}\nif frame then\n\
          local text = _G[\"{key}\"] or \"{key}\"\n\
          if frame.SetText then frame:SetText(text) end\n\
          if frame.Text and frame.Text.SetText then frame.Text:SetText(text) end\n\
          end\n",
-        ref = lua_global_ref(button_ref_name),
         key = escape_lua_string(text_key),
     )
 }
@@ -370,12 +369,11 @@ fn font_ref_style(font_ref: &crate::xml::FontRefXml) -> Option<&str> {
         .filter(|s| !s.is_empty())
 }
 
-fn generate_button_font_setter(button_name: &str, method: &str, style: &str) -> String {
+/// `button` is a Lua expression, evaluated again at each use.
+fn generate_button_font_setter(button: &str, method: &str, style: &str) -> String {
     format!(
-        "do local fo = _G[\"{style}\"] if fo and {btn} and {btn}.{method} then {btn}:{method}(fo) end end\n",
+        "do local fo = _G[\"{style}\"] if fo and {button} and {button}.{method} then {button}:{method}(fo) end end\n",
         style = escape_lua_string(style),
-        btn = lua_global_ref(button_name),
-        method = method,
     )
 }
 
@@ -401,20 +399,25 @@ pub fn apply_button_fonts_with_ref(
         ("SetDisabledFontObject", frame_disabled_font),
     ];
 
-    let lua_code: String = slots
+    let styles: Vec<_> = slots
         .iter()
         .filter_map(|(method, accessor)| {
             let font_ref = resolve_button_font_slot(frame_xml, inherits, *accessor)?;
-            let style = font_ref_style(&font_ref)?.to_string();
-            Some(generate_button_font_setter(button_ref_name, method, &style))
+            Some((*method, font_ref_style(&font_ref)?.to_string()))
         })
         .collect();
 
-    if lua_code.is_empty() {
+    if styles.is_empty() {
         return Ok(());
     }
 
-    env.exec(&lua_code).map_err(|e| {
+    let mut args = XmlLuaArgs::default();
+    let button = args.bind_frame_ref(button_ref_name);
+    let lua_code: String = styles
+        .iter()
+        .map(|(method, style)| generate_button_font_setter(&button, method, style))
+        .collect();
+    env.exec_with_args(&lua_code, &args.values).map_err(|e| {
         LoadError::Lua(format!(
             "Failed to apply button fonts to {}: {}",
             button_name, e
@@ -462,7 +465,9 @@ pub(crate) fn apply_button_text_key_with_ref(
     inherits: &str,
 ) -> Result<(), LoadError> {
     if let Some(text_key) = resolve_button_text_key(frame_xml, inherits) {
-        env.exec(&generate_set_text_code(button_ref_name, &text_key))
+        let mut args = XmlLuaArgs::default();
+        let button = args.bind_frame_ref(button_ref_name);
+        env.exec_with_args(&generate_set_text_code(&button, &text_key), &args.values)
             .ok();
     }
     Ok(())
@@ -500,12 +505,11 @@ fn attach_declared_button_text(
     let Some(key) = parent_key.filter(|key| *key != "Text") else {
         return Ok(());
     };
-    let button = lua_global_ref(button_ref_name);
+    let mut args = XmlLuaArgs::default();
+    let button = args.bind_frame_ref(button_ref_name);
     let region = super::helpers::lua_table_field_ref(&button, key);
-    env.exec(&format!(
-        "if not {button}.Text then {button}:SetFontString({region}) end"
-    ))
-    .map_err(|e| {
+    let code = format!("if not {button}.Text then {button}:SetFontString({region}) end");
+    env.exec_with_args(&code, &args.values).map_err(|e| {
         LoadError::Lua(format!(
             "Failed to attach ButtonText on {button_ref_name}: {e}"
         ))

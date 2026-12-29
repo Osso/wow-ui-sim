@@ -5,6 +5,8 @@ use super::super::{
 use super::item_effect_lines::{push_item_effect_lines, push_remaining_cooldown_line};
 use crate::c_api::item_spell::item_cast::item_cooldown_left_ms;
 use crate::c_api::item_spell::item_charges::charges_left;
+use crate::c_api::item_spell::item_link_for_id;
+use crate::client_profile::ACTIVE;
 use crate::items;
 use crate::lua_api::frame::methods::widgets::tooltip::text_markup::{
     TooltipColorSegment, tooltip_line_text_and_color,
@@ -874,6 +876,39 @@ fn publish_item_metadata(
     }
 }
 
+/// `C_TooltipInfo` names the item of data of the type Item by `guid` or by `hyperlink`, never by
+/// both. VERIFIED on Retail, PTR and Forever (clean room answer 392, a). `item_link` is a new
+/// link, not the text of the caller. An owned item gets its GUID later: see `name_by_guid`.
+fn name_by_link(state: &mut LuaState, tooltip: Val, item_id: u32, item_link: Option<&str>) {
+    let has_supplied_name = ["guid", "hyperlink"]
+        .into_iter()
+        .any(|key| !table_get(state, tooltip, key).is_nil());
+    if has_supplied_name || !ACTIVE.shares_retail_12_api() {
+        return;
+    }
+    let link = item_link.map(str::to_owned).or_else(|| {
+        let sim = borrow_state(state).ok()?;
+        item_link_for_id(&sim, item_id)
+    });
+    if let Some(link) = link {
+        set_tooltip_text(state, tooltip, "hyperlink", &link);
+    }
+}
+
+/// The tooltip shows the item that the player owns under `guid`.
+pub(crate) fn name_by_guid(state: &mut LuaState, tooltip: Val, guid: &str) {
+    table_set(state, tooltip, "hyperlink", Val::Nil);
+    set_tooltip_text(state, tooltip, "guid", guid);
+}
+
+fn set_tooltip_text(state: &mut LuaState, tooltip: Val, key: &str, text: &str) {
+    let saved_top = state.top;
+    state.push(tooltip);
+    let text = create_string(state, text);
+    table_set(state, tooltip, key, text);
+    state.top = saved_top;
+}
+
 fn item_row(state: &LuaState, item_id: u32) -> Option<&'static items::ItemInfo> {
     borrow_state(state).ok()?.item_info(item_id)
 }
@@ -929,7 +964,7 @@ pub(super) fn tooltip_for_owned_item_id(
         return empty_tooltip(state, TOOLTIP_TYPE_ITEM);
     };
     let item = with_owned_item_level(item, owned.level);
-    build_item_tooltip(state, item_id, &item, request, Some(owned))
+    build_item_tooltip(state, item_id, &item, request, ItemSource::Owned(owned))
 }
 
 pub(super) fn tooltip_for_socket_description(
@@ -957,7 +992,7 @@ pub(super) fn tooltip_for_item_info(
     item_id: u32,
     item: &items::ItemInfo,
 ) -> Val {
-    build_item_tooltip(state, item_id, item, None, None)
+    build_item_tooltip(state, item_id, item, None, ItemSource::Catalog)
 }
 
 /// The item keeps the level of `item`.
@@ -967,7 +1002,7 @@ pub(super) fn tooltip_for_owned_item_info(
     item: &items::ItemInfo,
     owned: &OwnedPresentation,
 ) -> Val {
-    build_item_tooltip(state, item_id, item, None, Some(owned))
+    build_item_tooltip(state, item_id, item, None, ItemSource::Owned(owned))
 }
 
 pub(super) fn tooltip_for_item_info_with_request(
@@ -976,7 +1011,26 @@ pub(super) fn tooltip_for_item_info_with_request(
     item: &items::ItemInfo,
     request: RetailSellPriceRequest,
 ) -> Val {
-    build_item_tooltip(state, item_id, item, Some(request), None)
+    build_item_tooltip(state, item_id, item, Some(request), ItemSource::Catalog)
+}
+
+/// The tooltip of an item link. `link` is the new link that the client builds.
+pub(super) fn tooltip_for_linked_item(
+    state: &mut LuaState,
+    item_id: u32,
+    item: &items::ItemInfo,
+    request: Option<RetailSellPriceRequest>,
+    link: &str,
+) -> Val {
+    build_item_tooltip(state, item_id, item, request, ItemSource::Link(link))
+}
+
+/// Where the shown item comes from.
+#[derive(Clone, Copy)]
+enum ItemSource<'a> {
+    Catalog,
+    Owned(&'a OwnedPresentation),
+    Link(&'a str),
 }
 
 fn build_item_tooltip(
@@ -984,11 +1038,17 @@ fn build_item_tooltip(
     item_id: u32,
     item: &items::ItemInfo,
     request: Option<RetailSellPriceRequest>,
-    owned: Option<&OwnedPresentation>,
+    source: ItemSource<'_>,
 ) -> Val {
+    let (owned, link) = match source {
+        ItemSource::Catalog => (None, None),
+        ItemSource::Owned(owned) => (Some(owned), None),
+        ItemSource::Link(link) => (None, Some(link)),
+    };
     let tooltip = create_identified_tooltip(state, TOOLTIP_TYPE_ITEM, item_id);
     stamp_data_instance(state, tooltip);
     populate_item_tooltip_lines(state, tooltip, item_id, item, owned, request);
+    name_by_link(state, tooltip, item_id, link);
     tooltip
 }
 

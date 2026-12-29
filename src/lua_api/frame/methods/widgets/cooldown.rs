@@ -22,8 +22,8 @@ use crate::lua_api::globals::lua_duration_object::{
 };
 use crate::lua_api::globals::real::stdlib_arguments::{coerce_number, usage_error};
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, call_function_state, call_function_state_multi,
-    frame_id_from_stack, frame_ref, sync_child_to_rilua, table_get,
+    borrow_state, borrow_state_mut, call_function_state, create_string, frame_id_from_stack,
+    frame_ref, sync_child_to_rilua, table_get,
 };
 use crate::lua_bridge::{IntoStack, stack_val, table_set_rust_fn};
 use rilua::vm::gc::arena::GcRef;
@@ -879,36 +879,32 @@ pub(super) fn set_edge_color(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn vector2_from_stack(state: &mut LuaState, index: i32) -> Option<(f32, f32)> {
+const SET_TEX_COORD_RANGE_USAGE: &str = "Usage: self:SetTexCoordRange(low, high)";
+
+/// The client reads only the fields `x` and `y` of a table, and an error of an `__index` goes to
+/// the caller (answer 384). The text for another type is INFERRED.
+fn vector2_from_stack(state: &mut LuaState, index: i32) -> LuaResult<Option<(f32, f32)>> {
     let vector = stack_val(state, index);
-    vector2_from_xy_fields(state, vector).or_else(|| vector2_from_get_xy(state, vector))
+    if !matches!(vector, Val::Table(_)) {
+        return Err(usage_error(state, index, SET_TEX_COORD_RANGE_USAGE));
+    }
+    let x = vector_field(state, vector, "x")?;
+    let y = vector_field(state, vector, "y")?;
+    Ok(x.zip(y))
 }
 
-fn vector2_from_xy_fields(state: &mut LuaState, vector: Val) -> Option<(f32, f32)> {
-    let Val::Num(x) = table_get(state, vector, "x") else {
-        return None;
-    };
-    let Val::Num(y) = table_get(state, vector, "y") else {
-        return None;
-    };
-    Some((x as f32, y as f32))
-}
-
-fn vector2_from_get_xy(state: &mut LuaState, vector: Val) -> Option<(f32, f32)> {
-    let get_xy = table_get(state, vector, "GetXY");
-    let values = call_function_state_multi(state, get_xy, &[vector]).ok()?;
-    let [Val::Num(x), Val::Num(y), ..] = values.as_slice() else {
-        return None;
-    };
-    Some((*x as f32, *y as f32))
+fn vector_field(state: &mut LuaState, vector: Val, name: &str) -> LuaResult<Option<f32>> {
+    let key = create_string(state, name);
+    let value = state.gettable(vector, key)?;
+    Ok(coerce_number(state, value).map(|number| number as f32))
 }
 
 pub(super) fn set_tex_coord_range(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let Some((low_x, low_y)) = vector2_from_stack(state, 2) else {
+    let Some((low_x, low_y)) = vector2_from_stack(state, 2)? else {
         return Ok(0);
     };
-    let Some((high_x, high_y)) = vector2_from_stack(state, 3) else {
+    let Some((high_x, high_y)) = vector2_from_stack(state, 3)? else {
         return Ok(0);
     };
     let mut sim = borrow_state_mut(state)?;

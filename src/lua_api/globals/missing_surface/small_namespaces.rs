@@ -1,10 +1,8 @@
 //! Small C_* namespace registrations that were previously flat stubs.
 //!
-//! Migrates 9 entries off the namespace stub tables:
+//! Migrates entries off the namespace stub tables:
 //!
 //! - `C_TrophyHall.GetTrophyInfo()` — nil (no trophy data in simulator)
-//! - `C_GarrisonInfo.HasGarrison()` — false (garrison not simulated)
-//! - `C_GarrisonInfo.GetGarrisonType()` — 0 (no garrison type)
 //! - `C_AssistedCombat.*` — empty rotation/action spell state by default
 //! - `C_Map.IsMapValidForNavigation(uiMapID)` — false (no nav mesh)
 //! - `C_PvP.IsMatchConsideredArena()` — false (not in arena by default)
@@ -22,7 +20,6 @@ use rilua::{LuaResult, Val};
 
 pub(super) fn register_small_namespaces(state: &mut LuaState) -> LuaResult<()> {
     register_flat_namespace(state, "C_TrophyHall", C_TROPHY_HALL_METHODS)?;
-    register_flat_namespace(state, "C_GarrisonInfo", C_GARRISON_INFO_METHODS)?;
     register_flat_namespace(state, "C_AssistedCombat", C_ASSISTED_COMBAT_METHODS)?;
     register_flat_namespace(state, "C_Map", C_MAP_METHODS)?;
     register_flat_namespace(state, "C_PvP", C_PVP_METHODS)?;
@@ -78,11 +75,6 @@ fn register_flat_namespace(
 
 const C_TROPHY_HALL_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] =
     &[("GetTrophyInfo", c_trophy_hall_get_trophy_info)];
-
-const C_GARRISON_INFO_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
-    ("HasGarrison", c_garrison_info_has_garrison),
-    ("GetGarrisonType", c_garrison_info_get_garrison_type),
-];
 
 const C_ASSISTED_COMBAT_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
     (
@@ -216,16 +208,6 @@ const C_SOULBINDS_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
 fn c_trophy_hall_get_trophy_info(_state: &mut LuaState) -> LuaResult<u32> {
     // No trophy-hall data in the simulator.
     Ok(0)
-}
-
-fn c_garrison_info_has_garrison(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Bool(false));
-    Ok(1)
-}
-
-fn c_garrison_info_get_garrison_type(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(0.0));
-    Ok(1)
 }
 
 fn c_assisted_combat_get_next_cast_spell(state: &mut LuaState) -> LuaResult<u32> {

@@ -334,6 +334,7 @@ macro_rules! build_empty_sim_state {
             pet_journal_hover: crate::c_api::c_pet_journal_hover::PetJournalHoverState::default(),
             pet_journal_search: Default::default(),
             anima_diversion: AnimaDiversionState::default(),
+            #[cfg(modern_retail_api)]
             garrison_talents: GarrisonTalentState::default(),
             monument: Default::default(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

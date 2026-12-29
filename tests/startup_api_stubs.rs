@@ -609,7 +609,6 @@ fn startup_world_map_provider_list_apis_are_iterable() {
                 for _, value in ipairs(C_AreaPoiInfo.GetEventsForMap(947)) do end
                 for _, value in ipairs(C_AreaPoiInfo.GetDelvesForMap(947)) do end
                 for _, value in ipairs(C_ResearchInfo.GetDigSitesForMap(947)) do end
-                for _, value in ipairs(C_Garrison.GetGarrisonPlotsInstancesForMap(947)) do end
                 for _, value in ipairs(C_EncounterJournal.GetDungeonEntrancesForMap(947)) do end
                 for _, value in ipairs(C_EncounterJournal.GetEncountersOnMap(947)) do end
                 for _, value in ipairs(C_Map.GetMapBannersForMap(947)) do end

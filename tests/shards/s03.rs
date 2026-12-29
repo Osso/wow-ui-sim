@@ -676,9 +676,6 @@ mod patch_7_3_0_cached_behavior;
 #[path = "../patch_8_2_0_classic_surfaces.rs"]
 mod patch_8_2_0_classic_surfaces;
 
-#[path = "../patch_9_0_1_classic_surfaces.rs"]
-mod patch_9_0_1_classic_surfaces;
-
 #[path = "../patch_9_0_1_publication_sweep.rs"]
 mod patch_9_0_1_publication_sweep;
 

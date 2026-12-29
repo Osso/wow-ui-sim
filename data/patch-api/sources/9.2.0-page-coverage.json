@@ -94,8 +94,7 @@
       "spec": "docs/specs/patch-9-2-0-publication-sweep.md",
       "tests": [
         "tests/patch_9_2_0_publication_sweep.rs",
-        "tests/patch_9_2_0_retirements.rs",
-        "tests/patch_9_2_0_classic_surfaces.rs"
+        "tests/patch_9_2_0_retirements.rs"
       ],
       "compiled_revision": "3d2de0d1b",
       "proof": "All 28 sweeps plus existing factory case, repeated lookup, cached prefork, exact negative control, default/Mists checks and startup [] pass.",

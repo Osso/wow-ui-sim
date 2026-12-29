@@ -154,12 +154,12 @@ pub(super) fn apply_template(
 }
 
 fn run_template_chunk(state: &mut LuaState, function: Function, animation: Val) -> LuaResult<()> {
-    let [evaluate, accept, set_binding] =
-        crate::lua_api::globals::loader_script_bindings::xml_helper_values(state);
+    let args =
+        crate::lua_api::globals::loader_script_bindings::xml_chunk_arguments(state, animation)?;
     crate::lua_api::script_helpers::call_void_function_state(
         state,
         Val::Function(function.gc_ref()),
-        &[animation, evaluate, accept, set_binding],
+        &args,
     )
     .map_err(runtime_error)
 }

@@ -59,6 +59,30 @@ fn take_render_dirty_batch_returns_none_ids_for_full_rebuild_sentinel() {
 }
 
 #[test]
+fn a_mark_after_the_sentinel_keeps_its_source_and_the_next_batch_lists_ids() {
+    let mut registry = WidgetRegistry::default();
+    registry.register(frame(1, WidgetType::Frame, None, FrameStrata::High));
+    let source = RenderDirtySource {
+        frame_id: 42,
+        method: "TestMethod",
+    };
+    registry.mark_all_visual_dirty();
+    registry.set_render_dirty_source(Some(source.clone()));
+    registry.mark_visual_dirty(1);
+    registry.set_render_dirty_source(None);
+
+    let batch = registry.take_render_dirty_batch();
+    assert_eq!(batch.strata_mask, (1u16 << FrameStrata::COUNT) - 1);
+    assert_eq!(batch.frame_ids, None);
+    assert_eq!(batch.sources.get(&1), Some(&FxHashSet::from_iter([source])));
+
+    registry.mark_visual_dirty(1);
+    let batch = registry.take_render_dirty_batch();
+    assert_eq!(batch.strata_mask, 1u16 << FrameStrata::High.as_index());
+    assert_eq!(batch.frame_ids, Some(FxHashSet::from_iter([1])));
+}
+
+#[test]
 fn visible_texture_paths_ignores_children_under_hidden_parents() {
     let mut registry = WidgetRegistry::default();
     let mut parent = frame(1, WidgetType::Frame, None, FrameStrata::High);

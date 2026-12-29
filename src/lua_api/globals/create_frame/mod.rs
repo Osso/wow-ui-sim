@@ -18,7 +18,9 @@ mod simple_window;
 mod template_chain;
 
 pub(crate) use client_types::log_uncreatable_xml_type;
-pub(crate) use helpers::{append_parent_array_entry, apply_frame_mixin, apply_frame_mixins};
+pub(crate) use helpers::{
+    append_parent_array_entry, apply_frame_mixin, apply_frame_mixins, resolve_xml_global,
+};
 pub(crate) use helpers_shared::{
     create_frame_instance, expand_parent_name, mark_frame_uses_forbidden_object_table,
     naming_parent, replace_parent_prefix,
@@ -168,8 +170,8 @@ pub(crate) use template_chain::{
     apply_actor_scripts, apply_child_object_template, apply_runtime_template_chain,
     apply_runtime_template_chain_with_frame_overrides, apply_template_scripts, declaration_source,
     fire_template_on_load, first_fast_install_miss, has_named_font_global, is_actor_script_handler,
-    replay_runtime_template_parent_links, scripts_support_fast_install, template_source,
-    unknown_child_template, validate_optional_child_template,
+    key_value_to_val, replay_runtime_template_parent_links, scripts_support_fast_install,
+    template_source, unknown_child_template, validate_optional_child_template,
 };
 struct CreateFrameArgs {
     frame_type: String,

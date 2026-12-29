@@ -384,6 +384,9 @@ mod debug_api;
 #[path = "../draw_order_flips.rs"]
 mod draw_order_flips;
 
+#[path = "../dropped_script_errors.rs"]
+mod dropped_script_errors;
+
 #[path = "../edit_mode_layout_sharing.rs"]
 mod edit_mode_layout_sharing;
 
@@ -470,6 +473,9 @@ mod frame_edit_mode_methods;
 
 #[path = "../frame_field_environment.rs"]
 mod frame_field_environment;
+
+#[path = "../garrison_client_scope.rs"]
+mod garrison_client_scope;
 
 #[path = "../garrison_damage_classes.rs"]
 mod garrison_damage_classes;
@@ -982,6 +988,9 @@ mod texture_filter_modes;
 
 #[path = "../tooltip_added_row_font.rs"]
 mod tooltip_added_row_font;
+
+#[path = "../tooltip_comparison_selection.rs"]
+mod tooltip_comparison_selection;
 
 #[path = "../tooltip_currency.rs"]
 mod tooltip_currency;

@@ -116,7 +116,10 @@ fn emit_anim_group_children(code: &mut String, anim_group: &crate::xml::Animatio
                 code.push_str(&generate_scripts_code_for_target("__ag", scripts));
             }
             crate::xml::AnimationElement::KeyValues(kv) => {
-                emit_anim_key_values(code, kv, "__ag");
+                code.push_str(&super::xml_frame_codegen::generate_key_values_code(
+                    Some(kv),
+                    "__ag",
+                ));
             }
             crate::xml::AnimationElement::Unknown => {}
             _ => {
@@ -125,21 +128,6 @@ fn emit_anim_group_children(code: &mut String, anim_group: &crate::xml::Animatio
                 }
             }
         }
-    }
-}
-
-/// Emit KeyValue assignments for an animation group.
-fn emit_anim_key_values(code: &mut String, kv: &crate::xml::KeyValuesXml, target: &str) {
-    for key_value in &kv.values {
-        let value = match key_value.value_type.as_deref() {
-            Some("number") => key_value.value.clone(),
-            Some("boolean") => key_value.value.to_lowercase(),
-            _ => format!("\"{}\"", escape_lua_string(&key_value.value)),
-        };
-        code.push_str(&format!(
-            "\n        {target}.{} = {}\n        ",
-            key_value.key, value
-        ));
     }
 }
 
@@ -165,12 +153,10 @@ fn resolve_animation_element(
     }
 }
 
-/// Emit a `Mixin()` call for each named table.
+/// Emit the copy of each named mixin.
 fn emit_mixins(code: &mut String, target: &str, mixins: &[String]) {
     for mixin in mixins {
-        code.push_str(&format!(
-            "\n        if {mixin} then Mixin({target}, {mixin}) end\n        "
-        ));
+        code.push_str(&super::helpers::region_mixin_code(target, mixin, false));
     }
 }
 

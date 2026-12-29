@@ -697,9 +697,6 @@ mod p1200_unit_identity;
 #[path = "../p1207_merchant_currencies.rs"]
 mod p1207_merchant_currencies;
 
-#[path = "../patch_10_0_5_classic_surfaces.rs"]
-mod patch_10_0_5_classic_surfaces;
-
 #[cfg(feature = "optional-tests")]
 #[path = "../patch_10_2_7_cached_surfaces.rs"]
 mod patch_10_2_7_cached_surfaces;
@@ -834,12 +831,6 @@ mod patch_9_0_1_cached_surfaces;
 #[cfg(feature = "optional-tests")]
 #[path = "../patch_9_0_1_publication_fixes.rs"]
 mod patch_9_0_1_publication_fixes;
-
-#[path = "../patch_9_0_2_classic.rs"]
-mod patch_9_0_2_classic;
-
-#[path = "../patch_9_2_0_classic_surfaces.rs"]
-mod patch_9_2_0_classic_surfaces;
 
 #[path = "../perks_program_supplied_consumers.rs"]
 mod perks_program_supplied_consumers;

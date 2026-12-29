@@ -187,6 +187,17 @@ pub(crate) fn run_script_entry<R>(
     result
 }
 
+/// Run a script entry and give its error to the error handler. The caller continues.
+pub(crate) fn run_script_entry_reporting(
+    state: &mut LuaState,
+    entry: &ScriptDispatchHandler,
+    args: &[Val],
+) {
+    if let Err(error) = run_script_entry(state, entry, args, call_void_function_state) {
+        call_error_handler_state(state, &error);
+    }
+}
+
 /// Which source an untagged script runs under.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ScriptSource {

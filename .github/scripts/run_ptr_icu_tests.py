@@ -1,4 +1,4 @@
-"""Inspect the linked PTR test binary, then run only native ICU wrapper tests."""
+"""Inspect the linked PTR test binary, then run its tests that depend on the platform."""
 
 import json
 import os
@@ -7,7 +7,12 @@ import re
 import subprocess
 import sys
 
-FILTER = "intl_native::tests::"
+# Test filter -> proof log. The bytecode cache reads and replaces its pack file
+# with code of its own for Windows.
+TEST_LOGS = {
+    "intl_native::tests::": "ptr-icu-tests.txt",
+    "loader::bytecode_cache::tests::": "bytecode-cache-tests.txt",
+}
 SIMULATOR_LIBRARIES = ("wow_ui_sim", "wow_ui_sim_core")
 
 
@@ -80,15 +85,15 @@ def inspect_linkage(executable):
             raise RuntimeError("Expected resolvable shared ICU imports")
 
 
-def run_tests(executable):
-    listing = run_capture([executable, FILTER, "--list"], 30)
+def run_tests(executable, test_filter, log):
+    listing = run_capture([executable, test_filter, "--list"], 30)
     listing.check_returncode()
     tests = [line for line in listing.stdout.splitlines() if line.endswith(": test")]
     if not tests:
-        raise RuntimeError(f"No native tests matched {FILTER!r}; refusing a zero-test pass")
-    result = run_capture([executable, FILTER, "--nocapture", "--test-threads=1"], 90)
-    Path("ptr-icu-tests.txt").write_text(listing.stdout + result.stdout, encoding="utf-8")
-    result.check_returncode()
+        raise RuntimeError(f"No tests matched {test_filter!r}; refusing a zero-test pass")
+    result = run_capture([executable, test_filter, "--nocapture", "--test-threads=1"], 90)
+    Path(log).write_text(listing.stdout + result.stdout, encoding="utf-8")
+    return result.returncode
 
 
 def main():
@@ -96,7 +101,10 @@ def main():
         raise SystemExit("usage: run_ptr_icu_tests.py <cargo-build-jsonl>")
     executable = read_test_binary(Path(sys.argv[1]))
     inspect_linkage(executable)
-    run_tests(executable)
+    codes = {test_filter: run_tests(executable, test_filter, log)
+             for test_filter, log in TEST_LOGS.items()}
+    if any(codes.values()):
+        raise SystemExit(f"Tests failed, exit code by filter: {codes}")
 
 
 if __name__ == "__main__":

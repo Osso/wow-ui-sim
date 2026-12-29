@@ -8,7 +8,7 @@ Account for Warcraft Wiki page 108565, revision 1063344 (2023-05-09T20:31:43Z), 
 - [x] Apply twenty-two chronological later registers, 10.1.0 through 12.1.0 (10.1.0 added at integration; the 26 exact gaps are unchanged).
 - [x] Require exactly 26 reviewed publication gaps. Publication, absence and event registration do not establish signatures, populated outputs, security, event payloads or native/historical parity.
 - [x] Prevent repeated ordinary lookup from fabricating eighteen removed, unused retail namespace members; preserve C_Social.GetFriends/GetFriendInfo and unmodified Blizzard deprecation wrappers.
-- [x] Preserve classic legacy lookup independently of retail retirement; existing module gate excludes classic profiles and Mists behavior assertions pass.
+- [x] The retired names are absent on Mists too: no Mists native list and no Mists stock file has them.
 - [x] Preserve all prior registers, sources, ledgers and gap fixtures byte-identically; retain every previous extract-check result under both example modes. Twenty-two registers regenerate byte-identically; all 134 prior inputs remain unchanged.
 
 ## How it works
@@ -29,7 +29,6 @@ Account for Warcraft Wiki page 108565, revision 1063344 (2023-05-09T20:31:43Z), 
 - `tests/patch_10_0_7_publication_sweep.rs` — cached Game publication/absence and exact fixture.
 - `tests/patch_10_0_7_publication_fixes.rs` — repeated bare-environment lookup and retained social queries.
 - `tests/patch_10_0_7_cached_surfaces.rs` — same assertions after cached Game startup.
-- `tests/patch_10_0_7_classic_surfaces.rs` — Mists legacy lookup preservation.
 - `tools/test_gen_patch_wikitext_register.py`, `tools/test_extract_patch_non_inventory.py` — two reproduced source-loss boundaries.
 
 ## Known gaps (current cycle)

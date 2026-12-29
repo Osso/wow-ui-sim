@@ -4,8 +4,7 @@ use crate::lua_api::LoaderEnv;
 use crate::xml::collect_texture_mixins;
 
 use super::helpers::{
-    emit_region_parent_refs, emit_region_size, escape_lua_string, lua_frame_ref_by_id,
-    resolve_masked_texture_key,
+    emit_region_parent_refs, emit_region_size, escape_lua_string, resolve_masked_texture_key,
 };
 use super::helpers_anim::generate_animation_group_code;
 use super::xml_color::{lua_channels, lua_color_name};
@@ -274,7 +273,7 @@ fn generate_texture_visual_code(texture: &crate::xml::TextureXml, is_line: bool)
     code
 }
 
-/// Generate Lua Mixin() calls for texture mixins (from inherits and direct mixin attr).
+/// Generate the copies of the texture mixins (from inherits and direct mixin attr).
 fn generate_mixin_code(texture: &crate::xml::TextureXml) -> String {
     let mixins = collect_texture_mixins(texture);
     if mixins.is_empty() {
@@ -566,7 +565,8 @@ pub(super) fn apply_texture_animations_xml(
     let Some(anims) = &texture.animations else {
         return;
     };
-    let mut anim_code = format!("local frame = {}\n", lua_frame_ref_by_id(id));
+    let mut args = XmlLuaArgs::default();
+    let mut anim_code = format!("local frame = {}\n", args.bind_frame_id(id));
     for anim_group_xml in &anims.animations {
         if anim_group_xml.is_virtual == Some(true) {
             if let Some(ref name) = anim_group_xml.name {
@@ -576,7 +576,7 @@ pub(super) fn apply_texture_animations_xml(
         }
         anim_code.push_str(&generate_animation_group_code(anim_group_xml, "frame"));
     }
-    if let Err(error) = env.exec_with_args(&anim_code, &[]) {
+    if let Err(error) = env.exec_with_args(&anim_code, &args.values) {
         eprintln!("[AnimSetup] texture {id}: {error}");
     }
 }

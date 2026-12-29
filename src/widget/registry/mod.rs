@@ -1042,7 +1042,12 @@ impl WidgetRegistry {
     }
 
     fn record_visual_dirty(&self, id: u64) {
-        self.render_dirty_ids.borrow_mut().insert(id);
+        let mut ids = self.render_dirty_ids.borrow_mut();
+        // The sentinel stands for all frames: the drain discards single ids.
+        if !ids.contains(&u64::MAX) {
+            ids.insert(id);
+        }
+        drop(ids);
         let Some(source) = self.current_dirty_source.borrow().clone() else {
             return;
         };
