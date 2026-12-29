@@ -196,22 +196,6 @@ fn resolve_parent_array(fs: &FontStringXml, visited: &mut HashSet<String>) -> Op
     })
 }
 
-/// Sync fontstring text directly in Rust widget state.
-/// Height/width auto-sizing is handled by the Lua SetText path.
-pub(super) fn sync_fontstring_text_to_rust(env: &LoaderEnv<'_>, frame_id: u64, text: &str) {
-    let state = env.state();
-    let mut state_ref = state.borrow_mut();
-    if let Some(frame) = state_ref.widgets.get_mut_visual(frame_id) {
-        if frame.text_byte_limit != 0 {
-            // `SetText` and the limit already made the final text.
-            return;
-        }
-        let text = crate::render::choose_plural_words(text).into_owned();
-        frame.text_stripped = Some(crate::render::strip_wow_markup(&text));
-        frame.text = Some(text);
-    }
-}
-
 /// Generate the CreateFontString call.
 fn build_fontstring_create_code(
     fontstring: &crate::xml::FontStringXml,
@@ -505,7 +489,7 @@ pub fn create_fontstring_from_xml_with_ref(
     code.push_str("\nreturn fs");
     let owner = XmlLuaArgs::owner_id(env, parent_ref_name)?;
     let child_id = create_fontstring_handle(env, &code, &args, parent_name)?;
-    sync_fontstring_child_to_rilua(env, owner, child_id, fontstring, text.as_deref())
+    sync_fontstring_child_to_rilua(env, owner, child_id, fontstring)
 }
 
 fn create_fontstring_handle(
@@ -530,11 +514,7 @@ fn sync_fontstring_child_to_rilua(
     parent_id: u64,
     child_id: u64,
     fontstring: &FontStringXml,
-    text: Option<&str>,
 ) -> Result<(), LoadError> {
-    if let Some(text) = text {
-        sync_fontstring_text_to_rust(env, child_id, text);
-    }
     let Some(key) = fontstring.parent_key.as_deref() else {
         return Ok(());
     };

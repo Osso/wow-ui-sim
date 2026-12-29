@@ -843,3 +843,43 @@ fn assert_nested_parent_relationships(t: &TestCtx) {
         "ChildFrame",
     );
 }
+
+#[test]
+fn text_set_by_the_onload_of_a_layer_fontstring_stays() {
+    let t = load_test_xml(
+        "fontstring-onload-text",
+        r#"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Script>
+                function SetReadyText(fontString)
+                    TextAtLoad = fontString:GetText()
+                    fontString:SetText("Ready")
+                end
+            </Script>
+            <Frame name="FontStringTextOwner" parent="UIParent">
+                <Layers>
+                    <Layer level="ARTWORK">
+                        <FontString parentKey="Label" text="Initial Label">
+                            <Scripts><OnLoad function="SetReadyText"/></Scripts>
+                        </FontString>
+                        <FontString parentKey="Plain" text="2 |4item:items;"/>
+                    </Layer>
+                </Layers>
+            </Frame>
+        </Ui>
+        "#,
+    );
+
+    let texts: (String, String, String) = t
+        .env
+        .eval("return TextAtLoad, FontStringTextOwner.Label:GetText(), FontStringTextOwner.Plain:GetText()")
+        .unwrap();
+    assert_eq!(
+        texts,
+        (
+            "Initial Label".to_owned(),
+            "Ready".to_owned(),
+            "2 items".to_owned()
+        )
+    );
+}

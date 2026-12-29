@@ -2,7 +2,7 @@
 //!
 //! Instead of one `env.exec()` per texture/fontstring, collects all Lua code
 //! into a single chunk with `do...end` scoping, executes once, then applies
-//! post-exec side effects (texture animations, fontstring text sync).
+//! post-exec side effects (texture animations).
 
 use crate::lua_api::LoaderEnv;
 use crate::xml;
@@ -10,9 +10,7 @@ use crate::xml;
 use super::LoadTiming;
 use super::error::LoadError;
 use super::helpers::resolve_region_name;
-use super::xml_fontstring::{
-    build_fontstring_lua, resolve_fontstring_text, sync_fontstring_text_to_rust,
-};
+use super::xml_fontstring::{build_fontstring_lua, resolve_fontstring_text};
 use super::xml_lua_args::XmlLuaArgs;
 use super::xml_texture::{apply_texture_animations_xml, build_texture_lua};
 use super::xml_vector_graphics::build_vector_graphics_lua;
@@ -35,7 +33,6 @@ struct LayerChild<'a> {
     parent_key: Option<String>,
     parent_array: Option<String>,
     animated: Option<&'a xml::TextureXml>,
-    text: Option<String>,
 }
 
 #[derive(Default)]
@@ -51,15 +48,13 @@ impl<'a> LayerChild<'a> {
             parent_key: resolved.parent_key.clone(),
             parent_array: resolved.parent_array.clone(),
             animated: texture.animations.as_ref().map(|_| texture),
-            text: None,
         }
     }
-    fn fontstring(fs: &xml::FontStringXml, text: Option<String>) -> Self {
+    fn fontstring(fs: &xml::FontStringXml) -> Self {
         Self {
             parent_key: fs.parent_key.clone(),
             parent_array: fs.parent_array.clone(),
             animated: None,
-            text,
         }
     }
 }
@@ -263,7 +258,7 @@ fn append_single_fontstring(
         &text,
         &mut batch.args,
     );
-    batch.add(&code, "fs", LayerChild::fontstring(fs, text));
+    batch.add(&code, "fs", LayerChild::fontstring(fs));
 }
 
 fn attach_region(
@@ -414,11 +409,6 @@ fn finish_regions(env: &LoaderEnv<'_>, children: &[LayerChild<'_>], ids: &[u64])
     for (child, &id) in children.iter().zip(ids) {
         if let Some(texture) = child.animated {
             apply_texture_animations_xml(env, texture, id);
-        }
-    }
-    for (child, &id) in children.iter().zip(ids) {
-        if let Some(text) = &child.text {
-            sync_fontstring_text_to_rust(env, id, text);
         }
     }
 }
