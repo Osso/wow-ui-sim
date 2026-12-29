@@ -444,7 +444,7 @@ pub(super) struct DrawnAnimation<'a> {
     pub(super) index: usize,
     pub(super) progress: f64,
     /// Whether it is still in the delay before its change.
-    in_delay: bool,
+    pub(super) in_delay: bool,
 }
 
 /// Animations that apply to their targets, in the order of playback. The order
