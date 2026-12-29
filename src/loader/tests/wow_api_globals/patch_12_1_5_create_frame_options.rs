@@ -186,8 +186,8 @@ fn create_frame_options_forbidden_raises_for_a_tainted_caller() {
         debug.setobjecttaint(create, "OptionsAddon")
         for _, forbidden in ipairs({true, 0}) do
             local ok, err = pcall(create, forbidden)
-            assert(not ok and err:find("CreateFrameWithOptions(): Cannot create a forbidden " ..
-                "frame from a tainted context.", 1, true), tostring(err))
+            assert(not ok and err == "CreateFrameWithOptions(): Cannot create a forbidden " ..
+                "frame from a tainted context.\nLua Taint: OptionsAddon", tostring(err))
             assert(OptionsTainted == nil)
         end
         assert(not create(false):IsForbidden())

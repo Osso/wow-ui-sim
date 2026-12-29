@@ -1,6 +1,6 @@
 //! Template registry for virtual frames.
 
-use super::types::{FrameChildElement, FrameXml};
+use super::types::{FrameChildElement, FrameXml, TemplateScope};
 use super::types_support::KeyValueXml;
 use rilua::Val;
 use std::cell::RefCell;
@@ -180,6 +180,11 @@ pub fn has_child_object_template(name: &str) -> bool {
 /// PascalCase name from the XML definition.
 pub fn get_template(name: &str) -> Option<TemplateEntry> {
     get_template_arc(name).map(|entry| entry.as_ref().clone())
+}
+
+/// The scope marks of a template, by its own name only: `inherits` is not followed.
+pub fn get_template_scope(name: &str) -> Option<TemplateScope> {
+    get_template_arc(name).map(|entry| entry.frame.template_scope)
 }
 
 fn get_template_arc(name: &str) -> Option<Arc<TemplateEntry>> {

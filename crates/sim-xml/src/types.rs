@@ -21,6 +21,13 @@ pub struct UiXml {
     pub elements: Vec<XmlElement>,
 }
 
+/// The creation marks of the `ScopedModifier` around a template declaration.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct TemplateScope {
+    pub forbidden: bool,
+    pub full_lockdown: bool,
+}
+
 /// ScopedModifier is a transparent container that wraps child elements.
 /// `forbidden` and `fullLockdown` set separate creation-scope states.
 #[derive(Debug, Deserialize, Clone)]
@@ -290,6 +297,8 @@ pub struct FrameXml {
     pub use_forbidden_object_table: bool,
     #[serde(skip)]
     pub allow_untainted_creation: bool,
+    #[serde(skip)]
+    pub template_scope: TemplateScope,
     /// Nested dynamic intrinsic instantiations found in this frame's subtree.
     #[serde(skip)]
     pub dynamic_intrinsic_warnings: Vec<String>,

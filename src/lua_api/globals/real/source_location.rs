@@ -160,6 +160,28 @@ pub(crate) fn select_source_location(state: &LuaState, exclusions: &[Vec<u8>]) -
     format!("{UNKNOWN_SOURCE_FILE}:0")
 }
 
+/// Put the `file:line: ` of the direct Lua caller before `message`, as `luaL_error` does. A caller
+/// that is not a Lua function, for example `pcall`, adds nothing.
+pub(crate) fn with_caller_position(state: &LuaState, message: String) -> String {
+    match caller_position(state) {
+        Some(position) => format!("{position}: {message}"),
+        None => message,
+    }
+}
+
+fn caller_position(state: &LuaState) -> Option<String> {
+    let caller = state.call_stack[..state.ci].last()?;
+    let Val::Function(function) = state.stack_get(caller.func) else {
+        return None;
+    };
+    let Closure::Lua(closure) = state.gc.closures.get(function)? else {
+        return None;
+    };
+    let proto = &closure.proto;
+    let line = proto.line_info.get(caller.saved_pc.saturating_sub(1))?;
+    Some(format!("{}:{line}", proto.short_source))
+}
+
 fn file_source_for_frame(state: &LuaState, frame_index: usize) -> Option<(String, u32)> {
     let frame = state.call_stack.get(frame_index)?;
     if !frame.is_lua {
