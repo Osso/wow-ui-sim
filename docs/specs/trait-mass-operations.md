@@ -8,8 +8,8 @@ INFERRED: `A_Admin.SetTraitOperations(json)` supplies trait-service observations
 - [ ] Absent observations deny editing and return no widget ID.
 - [x] `GetIncreasedTraitData` returns matching item contributions, and `GenerateInspectImportString` returns the supplied string for the requested unit token.
 - [ ] Preserve supplied order for multiple contributions; absent inspect input returns an empty string.
-- [x] `TryPurchaseToNode` increments the purchased rank on the configured path.
-- [ ] Reject missing paths, invalid trees and maxed entries without partial changes.
+- [x] `TryPurchaseToNode` buys all ranks of each node on the configured path with the [rank limits](talents-panel.md#rank-limits-clean-room-answer-464).
+- [ ] It returns false for a missing path or an invalid tree, and when the first path node ends without purchased ranks. It can return true when a later node gets no rank.
 - [x] `RefundAllRanks` and `TryRefundToNode` remove working purchases for one node or the supplied refund path; `CascadeRepurchaseRanks` restores recorded refunded ranks.
 - [ ] Cascade repurchase restores selections only when still unpurchased.
 - [x] Retail `ResetTree` removes purchased ranks from the supplied configuration's tree. Forever retains its legacy reset implementation.
@@ -35,4 +35,4 @@ VERIFIED: pinned `SharedTraitsDocumentation.lua` lines (Retail / Forever): CanEd
 
 ## Out of scope
 
-UNKNOWN: native path search, authorization, cost/partial-success policy, history expiration, and import-string serialization. The supplied paths and metadata are explicit scenario inputs, not a claim about native conditions. `ClearCascadeRepurchaseHistory` remains a gap; Retail `TalentButtonUtil.IsCascadeRepurchaseHistoryEnabled` currently returns false.
+UNKNOWN: native path search, authorization, history expiration, and import-string serialization. The supplied paths and metadata are explicit scenario inputs, not a claim about native conditions. `ClearCascadeRepurchaseHistory` remains a gap; Retail `TalentButtonUtil.IsCascadeRepurchaseHistoryEnabled` currently returns false.

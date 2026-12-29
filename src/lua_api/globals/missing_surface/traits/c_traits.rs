@@ -644,20 +644,8 @@ fn c_traits_can_purchase_rank(state: &mut LuaState) -> LuaResult<u32> {
             if !sim.talents.is_active_config(config_id) {
                 return None;
             }
-            TRAIT_NODE_DB.get(&node_id).map(|node| {
-                let ranks_purchased = sim.talents.node_ranks.get(&node_id).copied().unwrap_or(0);
-                let total_max_ranks = total_node_max_ranks(node);
-                let entry_ok = node.entry_ids.is_empty() || node.entry_ids.contains(&entry_id);
-                let is_available = check_node_available(node, &sim);
-                let meets_edge_requirements =
-                    check_edge_requirements(node, ConfigRanks::active(&sim));
-                let has_currency = check_has_currency(node_id, &sim);
-                entry_ok
-                    && ranks_purchased < total_max_ranks
-                    && is_available
-                    && meets_edge_requirements
-                    && has_currency
-            })
+            let node = TRAIT_NODE_DB.get(&node_id)?;
+            Some(purchase::can_purchase(&sim, node, entry_id))
         })
         .unwrap_or(false);
     state.push(Val::Bool(can_purchase));
@@ -799,57 +787,54 @@ fn c_traits_get_node_cost(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn c_traits_set_selection(state: &mut LuaState) -> LuaResult<u32> {
-    let _config_id = i32::from_stack(state, 1)?;
-    let node_id = u32::from_stack(state, 2)?;
     let entry_id = match stack_val(state, 3) {
-        Val::Nil => None,
         Val::Num(value) => Some(value as u32),
         _ => None,
     };
-    {
-        let mut sim = borrow_state_mut(state)?;
-        sim.talents.set_node_selection(node_id, entry_id);
-        sim.talents
-            .set_node_rank(node_id, u32::from(entry_id.is_some()));
-        #[cfg(feature = "client-wowforever")]
-        crate::c_api::forever_talents::legacy_reset::sync_working(&mut sim.talents, _config_id);
-    }
-    fire_trait_node_changed_with_dependents(state, node_id);
-    fire_trait_tree_currency_info_updated_for_node(state, node_id);
-    state.push(Val::Bool(true));
-    Ok(1)
+    change_trait_node(state, |sim, node_id| {
+        purchase::select(sim, node_id, entry_id)
+    })
 }
 
 fn c_traits_purchase_rank(state: &mut LuaState) -> LuaResult<u32> {
-    change_trait_rank(state, TraitRankChange::Purchase)
+    change_trait_node(state, purchase::purchase_next)
 }
 
 fn c_traits_refund_rank(state: &mut LuaState) -> LuaResult<u32> {
-    change_trait_rank(state, TraitRankChange::Refund)
+    change_trait_node(state, |sim, node_id| {
+        purchase::refund(sim, node_id);
+        true
+    })
 }
 
-enum TraitRankChange {
-    Purchase,
-    Refund,
+fn c_traits_try_purchase_all_ranks(state: &mut LuaState) -> LuaResult<u32> {
+    let config_id = i32::from_stack(state, 1)?;
+    if !borrow_state(state)?.talents.is_active_config(config_id) {
+        state.push(Val::Bool(false));
+        return Ok(1);
+    }
+    change_trait_node(state, purchase::purchase_all)
 }
 
-fn change_trait_rank(state: &mut LuaState, change: TraitRankChange) -> LuaResult<u32> {
+/// Apply one rank change to the node of argument 2 and return its success.
+fn change_trait_node(
+    state: &mut LuaState,
+    change: impl FnOnce(&mut crate::lua_api::SimState, u32) -> bool,
+) -> LuaResult<u32> {
     let _config_id = i32::from_stack(state, 1)?;
     let node_id = u32::from_stack(state, 2)?;
-    {
+    let success = {
         let mut sim = borrow_state_mut(state)?;
-        let current_rank = sim.talents.node_ranks.get(&node_id).copied().unwrap_or(0);
-        let next_rank = match change {
-            TraitRankChange::Purchase => current_rank + 1,
-            TraitRankChange::Refund => 0,
-        };
-        sim.talents.set_node_rank(node_id, next_rank);
+        let success = change(&mut sim, node_id);
         #[cfg(feature = "client-wowforever")]
         crate::c_api::forever_talents::legacy_reset::sync_working(&mut sim.talents, _config_id);
+        success
+    };
+    if success {
+        fire_trait_node_changed_with_dependents(state, node_id);
+        fire_trait_tree_currency_info_updated_for_node(state, node_id);
     }
-    fire_trait_node_changed_with_dependents(state, node_id);
-    fire_trait_tree_currency_info_updated_for_node(state, node_id);
-    state.push(Val::Bool(true));
+    state.push(Val::Bool(success));
     Ok(1)
 }
 

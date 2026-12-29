@@ -1,0 +1,113 @@
+//! The rank limits of a trait node in one talent config (clean room answer 464).
+use super::{
+    ACTIVE_AT_FIRST_RANK, MUTUALLY_EXCLUSIVE, REQUIRED_FOR_AVAILABILITY,
+    SUFFICIENT_FOR_AVAILABILITY, config_loadout, rank_at,
+};
+use crate::lua_api::SimState;
+use crate::traits::{TRAIT_ENTRY_DB, TraitNodeInfo};
+use std::collections::HashMap;
+
+/// `Enum.TraitNodeType`.
+const TIERED: u32 = 1;
+const SELECTION: u32 = 2;
+pub(super) const SUB_TREE_SELECTION: u32 = 3;
+
+pub(super) fn is_choice(node: &TraitNodeInfo) -> bool {
+    matches!(node.node_type, SELECTION | SUB_TREE_SELECTION)
+}
+
+pub(super) fn entry_max_ranks(entry: u32) -> u32 {
+    TRAIT_ENTRY_DB
+        .get(&entry)
+        .map_or(1, |entry| entry.max_ranks)
+}
+
+/// The purchased ranks and the chosen entries of one talent config.
+#[derive(Clone, Copy)]
+pub(super) struct ConfigRanks<'a> {
+    pub(super) ranks: &'a HashMap<u32, u32>,
+    pub(super) selections: &'a HashMap<u32, u32>,
+}
+
+impl<'a> ConfigRanks<'a> {
+    pub(super) fn active(sim: &'a SimState) -> Self {
+        Self {
+            ranks: &sim.talents.node_ranks,
+            selections: &sim.talents.node_selections,
+        }
+    }
+
+    pub(super) fn of_config(sim: &'a SimState, config: i32) -> Self {
+        config_loadout(sim, config).map_or_else(
+            || Self::active(sim),
+            |loadout| Self {
+                ranks: &loadout.node_ranks,
+                selections: &loadout.node_selections,
+            },
+        )
+    }
+
+    pub(super) fn purchased(self, node: &TraitNodeInfo) -> u32 {
+        rank_at(self.ranks, Some(node.id))
+    }
+
+    /// The chosen entry of a choice node; there is none without a rank.
+    pub(super) fn choice(self, node: &TraitNodeInfo) -> Option<u32> {
+        let entry = self.selections.get(&node.id).copied();
+        entry.filter(|_| is_choice(node) && self.purchased(node) > 0)
+    }
+
+    /// The maximum of the chosen entry; 1 for a choice node without a choice.
+    pub(super) fn max_ranks(self, node: &TraitNodeInfo) -> u32 {
+        match node.node_type {
+            SELECTION | SUB_TREE_SELECTION => self.choice(node).map_or(1, entry_max_ranks),
+            TIERED => node.entry_ids.iter().copied().map(entry_max_ranks).sum(),
+            _ => node.entry_ids.first().copied().map_or(1, entry_max_ranks),
+        }
+    }
+
+    pub(super) fn has_free_rank(self, node: &TraitNodeInfo) -> bool {
+        self.purchased(node) < self.max_ranks(node)
+    }
+
+    /// The entry that gets the next rank: the chosen entry, or the first entry that is not full.
+    pub(super) fn next_entry(self, node: &TraitNodeInfo) -> Option<u32> {
+        if is_choice(node) {
+            return self.choice(node);
+        }
+        if node.node_type != TIERED {
+            return node.entry_ids.first().copied();
+        }
+        let mut full = 0;
+        node.entry_ids.iter().copied().find(|&entry| {
+            full += entry_max_ranks(entry);
+            self.purchased(node) < full
+        })
+    }
+
+    /// The limits for one more rank of `entry`. Each entry of a choice node is open until one has
+    /// a rank.
+    pub(super) fn allows_entry(self, node: &TraitNodeInfo, entry: u32) -> bool {
+        let is_open = match self.next_entry(node) {
+            Some(next) => next == entry,
+            None => is_choice(node) && node.entry_ids.contains(&entry),
+        };
+        is_open && self.has_free_rank(node)
+    }
+
+    /// Native reads only the start node (clean room answer 451, part 2).
+    pub(super) fn is_edge_active(self, edge_type: u32, start: &TraitNodeInfo) -> bool {
+        let required = match edge_type {
+            MUTUALLY_EXCLUSIVE => 1,
+            SUFFICIENT_FOR_AVAILABILITY | REQUIRED_FOR_AVAILABILITY => {
+                if start.flags & ACTIVE_AT_FIRST_RANK != 0 {
+                    1
+                } else {
+                    self.max_ranks(start)
+                }
+            }
+            _ => return false,
+        };
+        self.purchased(start) >= required
+    }
+}

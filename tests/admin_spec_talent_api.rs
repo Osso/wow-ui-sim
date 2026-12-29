@@ -324,7 +324,7 @@ fn test_can_purchase_rank_tracks_live_node_gating() {
 
             for _, nodeID in ipairs(C_Traits.GetTreeNodes(treeID)) do
                 local nodeInfo = C_Traits.GetNodeInfo(configID, nodeID)
-                if nodeInfo and nodeInfo.canPurchaseRank and nodeInfo.entryIDs and nodeInfo.entryIDs[1] then
+                if nodeInfo and nodeInfo.canPurchaseRank and nodeInfo.entryIDs and #nodeInfo.entryIDs == 1 then
                     local entryID = nodeInfo.entryIDs[1]
                     local canBefore = C_Traits.CanPurchaseRank(configID, nodeID, entryID)
                     for _ = 1, nodeInfo.totalMaxRanks do
@@ -349,6 +349,170 @@ fn test_can_purchase_rank_tracks_live_node_gating() {
     assert!(!can_after, "maxed node should stop reporting purchasable");
 }
 
+// Clean room answer 464: the rank limits of choice and tiered nodes. No class tree of Forever
+// has such a node.
+#[cfg(not(feature = "client-wowforever"))]
+const RANK_HELPERS: &str = r#"
+    local config = C_ClassTalents.GetActiveConfigID()
+    local function info(node) return C_Traits.GetNodeInfo(config, node) end
+    local function spent()
+        local sum = 0
+        for _, currency in ipairs(C_Traits.GetTreeCurrencyInfo(config, 790, false)) do
+            sum = sum + currency.spent
+        end
+        return sum
+    end
+    local function expect(label, node, ranks, max, entry)
+        local now = info(node)
+        assertEquals(ranks, now.ranksPurchased, label)
+        assertEquals(max, now.totalMaxRanks, label)
+        assertEquals(entry, now.activeEntry and now.activeEntry.entryID, label)
+    end
+"#;
+
+#[cfg(not(feature = "client-wowforever"))]
+fn assert_rank_script(script: &str) {
+    let equals = r#"local function assertEquals(want, got, label)
+        assert(want == got, label .. ": want " .. tostring(want) .. ", got " .. tostring(got))
+    end"#;
+    env()
+        .exec(&format!("{equals}\n{RANK_HELPERS}\n{script}"))
+        .unwrap();
+}
+
+#[cfg(not(feature = "client-wowforever"))]
+#[test]
+fn a_choice_node_gets_one_rank_of_one_entry() {
+    assert_rank_script(
+        r#"
+        local node, first, second = 81469, 102431, 102430
+        assert(C_Traits.PurchaseRank(config, 81502), "prerequisite")
+        local before = spent()
+
+        expect("no choice", node, 0, 1, nil)
+        assertEquals(1, info(node).maxRanks, "maxRanks without a choice")
+        assertEquals(false, C_Traits.PurchaseRank(config, node), "nothing to buy")
+        assertEquals(before, spent(), "currency without a choice")
+
+        assertEquals(true, C_Traits.SetSelection(config, node, first), "choose")
+        expect("chosen", node, 1, 1, first)
+        assertEquals(before + 1, spent(), "currency of the choice")
+        assertEquals(false, info(node).canPurchaseRank, "full node")
+        assertEquals(false, C_Traits.CanPurchaseRank(config, node, first), "chosen entry")
+        assertEquals(false, C_Traits.CanPurchaseRank(config, node, second), "other entry")
+        assertEquals(false, C_Traits.PurchaseRank(config, node), "second rank")
+        assertEquals(false, C_Traits.SetSelection(config, node, first), "same entry")
+        expect("unchanged", node, 1, 1, first)
+
+        assertEquals(true, C_Traits.SetSelection(config, node, second), "other entry")
+        expect("changed", node, 1, 1, second)
+        assertEquals(before + 1, spent(), "currency after the change")
+
+        assertEquals(true, C_Traits.SetSelection(config, node, nil), "clear")
+        expect("cleared", node, 0, 1, nil)
+        assertEquals(before, spent(), "currency after the refund")
+        "#,
+    );
+}
+
+#[cfg(not(feature = "client-wowforever"))]
+#[test]
+fn a_choice_without_its_prerequisite_buys_nothing() {
+    assert_rank_script(
+        r#"
+        local before = spent()
+        assertEquals(false, C_Traits.SetSelection(config, 81469, 102431), "locked node")
+        expect("locked", 81469, 0, 1, nil)
+        assertEquals(before, spent(), "currency")
+        "#,
+    );
+}
+
+#[cfg(not(feature = "client-wowforever"))]
+#[test]
+fn a_change_of_the_choice_keeps_the_number_of_ranks() {
+    assert_rank_script(
+        r#"
+        local start, node, first, second = 107322, 107317, 132254, 132253
+        A_Admin.SetTalentRank(start, info(start).totalMaxRanks)
+        assertEquals(true, C_Traits.SetSelection(config, node, first), "choose")
+        assertEquals(true, C_Traits.PurchaseRank(config, node), "second rank")
+        expect("two ranks", node, 2, 5, first)
+        assertEquals(true, C_Traits.SetSelection(config, node, second), "change")
+        expect("changed", node, 2, 5, second)
+        assertEquals(true, C_Traits.TryPurchaseAllRanks(config, node), "all ranks")
+        expect("full", node, 5, 5, second)
+        "#,
+    );
+}
+
+#[cfg(not(feature = "client-wowforever"))]
+#[test]
+fn a_tiered_node_has_the_ranks_of_all_its_entries() {
+    assert_rank_script(
+        r#"
+        local node, entries = 110417, {137019, 137018, 137018, 137017}
+        assertEquals(4, info(node).totalMaxRanks, "sum of the entries")
+        local before = spent()
+        for rank, entry in ipairs(entries) do
+            assertEquals(true, C_Traits.CanPurchaseRank(config, node, entry), "entry " .. rank)
+            assertEquals(true, C_Traits.PurchaseRank(config, node), "rank " .. rank)
+        end
+        assertEquals(before + 4, spent(), "currency")
+        assertEquals(false, C_Traits.PurchaseRank(config, node), "fifth rank")
+        assertEquals(4, info(node).ranksPurchased, "ranks")
+        "#,
+    );
+}
+
+#[cfg(not(feature = "client-wowforever"))]
+#[test]
+fn try_purchase_all_ranks_takes_the_first_entry() {
+    assert_rank_script(
+        r#"
+        local node, first = 81469, 102431
+        assertEquals(true, C_Traits.TryPurchaseAllRanks(config, 81502), "single node")
+        assertEquals(1, info(81502).ranksPurchased, "single rank")
+        for _ = 1, 2 do
+            assertEquals(true, C_Traits.TryPurchaseAllRanks(config, node), "choice node")
+            expect("first entry", node, 1, 1, first)
+        end
+        assertEquals(false, C_Traits.TryPurchaseAllRanks(config, 99838), "hero talent choice")
+        assertEquals(false, C_Traits.TryPurchaseAllRanks(config, 1), "missing node")
+        assertEquals(false, C_Traits.TryPurchaseAllRanks(987654, node), "missing config")
+        "#,
+    );
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn the_starter_build_gives_only_steps_that_can_be_bought() {
+    let env = env();
+    {
+        let mut state = env.state().borrow_mut();
+        state.talents.has_starter_build = true;
+        state.talents.is_starter_build_active = true;
+    }
+    env.exec(
+        r#"
+        local config = C_ClassTalents.GetActiveConfigID()
+        local choices = 0
+        for step = 1, 30 do
+            local node, entry = C_ClassTalents.GetNextStarterBuildPurchase()
+            assert(node and C_Traits.CanPurchaseRank(config, node, entry), "step " .. step)
+            if C_Traits.GetNodeInfo(config, node).type == Enum.TraitNodeType.Selection then
+                choices = choices + 1
+                assert(C_Traits.SetSelection(config, node, entry), "choice " .. node)
+            else
+                assert(C_Traits.PurchaseRank(config, node), "rank " .. node)
+            end
+        end
+        assert(choices > 0, "no choice node in 30 steps")
+        "#,
+    )
+    .unwrap();
+}
+
 #[test]
 fn test_staged_changes_expose_purchases_and_costs() {
     let env = env();
@@ -361,7 +525,7 @@ fn test_staged_changes_expose_purchases_and_costs() {
             local purchaseNodeID = nil
             for _, nodeID in ipairs(C_Traits.GetTreeNodes(treeID)) do
                 local nodeInfo = C_Traits.GetNodeInfo(configID, nodeID)
-                if nodeInfo and nodeInfo.canPurchaseRank and nodeInfo.entryIDs and nodeInfo.entryIDs[1] then
+                if nodeInfo and nodeInfo.canPurchaseRank and nodeInfo.entryIDs and #nodeInfo.entryIDs == 1 then
                     purchaseNodeID = nodeID
                     break
                 end

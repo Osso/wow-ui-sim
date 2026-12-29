@@ -7,8 +7,6 @@ fn test_class_talent_edges_render_below_visible_talent_buttons() {
     let result: String = env
         .eval(
             r#"
-            local ok = C_Traits.SetSelection(1, 99838, 123361) -- Lightsmith
-            assert(ok, "expected deterministic hero subtree selection")
             assert(C_ClassTalents.GetActiveHeroTalentSpec() == 49, "expected active subtree 49")
 
             assert(PlayerSpellsUtil and PlayerSpellsUtil.OpenToClassTalentsTab, "expected class talents UI helper")
@@ -181,8 +179,7 @@ fn test_button_frame_level_change_relevels_connected_edges_on_update() {
     let result: String = env
         .eval(
             r#"
-            local ok = C_Traits.SetSelection(1, 99838, 123361) -- Lightsmith
-            assert(ok, "expected deterministic hero subtree selection")
+            assert(C_ClassTalents.GetActiveHeroTalentSpec() == 49, "expected active subtree 49")
             PlayerSpellsUtil.OpenToClassTalentsTab()
 
             local frame = PlayerSpellsFrame and PlayerSpellsFrame.TalentsFrame

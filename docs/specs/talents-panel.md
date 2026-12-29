@@ -41,6 +41,16 @@ The Blizzard talents UI loaded from `Interface/BlizzardUI/Blizzard_PlayerSpells/
 - [ ] `meetsEdgeRequirements` uses the same active rule on the incoming edges: all type 3 active, no type 4 active, and one active type 2 when type 2 exists.
 - Known difference: the rows are in ascending target order. Native keeps the lookup order, INFERRED as ascending `TraitEdge` ID, which our generated rows do not hold.
 
+### Rank limits (clean room answer 464)
+
+- [ ] `totalMaxRanks` is the maximum of the chosen entry of a choice node, or 1 without a choice; the sum of all entries of a tiered node; the maximum of the first entry of a single node. `maxRanks` has the same value. Known gap: the `RanksAllowed` conditions and the ranks that the client grants are not modelled (clean room question 466).
+- [ ] `PurchaseRank`, `CanPurchaseRank`, `SetSelection`, `TryPurchaseAllRanks`, `TryPurchaseToNode` and the starter build use one limit function: the node has a free rank, and the entry is the chosen one of a choice node, or the next one that is not full. `PurchaseRank` on a choice node without a choice returns false and spends nothing.
+- [ ] `SetSelection` on a node without ranks buys one rank with the checks of `PurchaseRank`. On a node with N ranks another entry gets N ranks without the currency check; the chosen entry returns false; no entry refunds the node and returns true.
+- UNKNOWN: whether native restores the old entry when one of the N purchases fails. Here the node keeps the ranks that were bought, and the old entry stays refunded.
+- UNKNOWN: `SetSelection` without an entry on a hero talent choice. Here it clears the choice.
+- [ ] `TryPurchaseAllRanks` first takes the first entry of a choice node with more than one entry. It returns true also when it buys nothing, and false for a config that is not active, a missing node or a hero talent choice.
+- [ ] `GetNextStarterBuildPurchase` returns the first step that passes the check of `CanPurchaseRank`, else nil, nil. The steps are INFERRED from the tree position; our data has no starter build rows.
+
 ## How it works
 
 - [Retail audit-9 producer boundaries](../wiki/investigations/retail-visible-ui-audit9.md)
@@ -53,6 +63,8 @@ The Blizzard talents UI loaded from `Interface/BlizzardUI/Blizzard_PlayerSpells/
 
 - `src/lua_api/talent_state.rs` — Rust-side talent config state
 - `src/lua_api/globals/missing_surface/traits.rs` — surface gap tracking incl. talent APIs
+- `src/lua_api/globals/missing_surface/traits/ranks.rs` — rank limits of a node
+- `src/lua_api/globals/missing_surface/traits/purchase.rs` — purchase, refund and choice changes
 - `Interface/BlizzardUI/Blizzard_PlayerSpells/ClassTalents/` — Blizzard Lua (read-only, vendored)
 - `Interface/BlizzardUI/Blizzard_PlayerSpells/PvPTalents/` — PvP variant (read-only, vendored)
 

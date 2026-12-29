@@ -23,6 +23,10 @@ use std::sync::LazyLock;
 
 mod c_traits;
 mod class_talents;
+pub(crate) mod purchase;
+mod ranks;
+
+use ranks::{ConfigRanks, entry_max_ranks};
 
 type LuaTableRef = rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>;
 
@@ -243,28 +247,6 @@ fn trait_tree_hash_bytes(tree: &crate::traits::TraitTreeInfo) -> [u8; 16] {
     bytes
 }
 
-fn node_max_ranks(node: &crate::traits::TraitNodeInfo) -> u32 {
-    node.entry_ids
-        .first()
-        .and_then(|entry_id| TRAIT_ENTRY_DB.get(entry_id))
-        .map(|entry| entry.max_ranks)
-        .unwrap_or(1)
-}
-
-fn total_node_max_ranks(node: &crate::traits::TraitNodeInfo) -> u32 {
-    let total: u32 = node
-        .entry_ids
-        .iter()
-        .filter_map(|entry_id| TRAIT_ENTRY_DB.get(entry_id))
-        .map(|entry| entry.max_ranks)
-        .sum();
-    if total > 0 {
-        total
-    } else {
-        node_max_ranks(node)
-    }
-}
-
 fn spec_set_contains_spec(spec_set_id: u32, spec_id: Option<u32>) -> bool {
     spec_set_id == 0 || spec_id.map(hero_talents::spec_id_to_spec_set) == Some(spec_set_id)
 }
@@ -321,59 +303,6 @@ const ACTIVE_AT_FIRST_RANK: u32 = 16;
 const SUFFICIENT_FOR_AVAILABILITY: u32 = 2;
 const REQUIRED_FOR_AVAILABILITY: u32 = 3;
 const MUTUALLY_EXCLUSIVE: u32 = 4;
-
-/// The purchased ranks and the chosen entries of one talent config.
-#[derive(Clone, Copy)]
-struct ConfigRanks<'a> {
-    ranks: &'a HashMap<u32, u32>,
-    selections: &'a HashMap<u32, u32>,
-}
-
-impl<'a> ConfigRanks<'a> {
-    fn active(sim: &'a crate::lua_api::SimState) -> Self {
-        Self {
-            ranks: &sim.talents.node_ranks,
-            selections: &sim.talents.node_selections,
-        }
-    }
-
-    fn of_config(sim: &'a crate::lua_api::SimState, config: i32) -> Self {
-        config_loadout(sim, config).map_or_else(
-            || Self::active(sim),
-            |loadout| Self {
-                ranks: &loadout.node_ranks,
-                selections: &loadout.node_selections,
-            },
-        )
-    }
-
-    /// The maximum of the chosen entry; 1 for a choice node without a choice.
-    fn max_ranks(self, node: &crate::traits::TraitNodeInfo) -> u32 {
-        if matches!(node.node_type, 0 | 1) {
-            return total_node_max_ranks(node);
-        }
-        let entry = self.selections.get(&node.id);
-        entry
-            .and_then(|id| TRAIT_ENTRY_DB.get(id))
-            .map_or(1, |entry| entry.max_ranks)
-    }
-
-    /// Native reads only the start node (clean room answer 451, part 2).
-    fn is_edge_active(self, edge_type: u32, start: &crate::traits::TraitNodeInfo) -> bool {
-        let required = match edge_type {
-            MUTUALLY_EXCLUSIVE => 1,
-            SUFFICIENT_FOR_AVAILABILITY | REQUIRED_FOR_AVAILABILITY => {
-                if start.flags & ACTIVE_AT_FIRST_RANK != 0 {
-                    1
-                } else {
-                    self.max_ranks(start)
-                }
-            }
-            _ => return false,
-        };
-        rank_at(self.ranks, Some(start.id)) >= required
-    }
-}
 
 fn check_edge_requirements(node: &crate::traits::TraitNodeInfo, ranks: ConfigRanks) -> bool {
     edge_requirements_met(node.edges.iter().map(|edge| {
@@ -438,9 +367,9 @@ fn starter_build_candidate(
     node: &crate::traits::TraitNodeInfo,
     active_hero_subtree: Option<u32>,
 ) -> Option<(u8, i32, i32, u32, u32)> {
-    let ranks_purchased = state.talents.node_ranks.get(&node.id).copied().unwrap_or(0);
-    let total_max_ranks = total_node_max_ranks(node);
-    if ranks_purchased >= total_max_ranks || !check_has_currency(node.id, state) {
+    let next_entry = ConfigRanks::active(state).next_entry(node);
+    let entry_id = next_entry.or_else(|| node.entry_ids.first().copied())?;
+    if !purchase::can_purchase(state, node, entry_id) {
         return None;
     }
 
@@ -449,13 +378,6 @@ fn starter_build_candidate(
         (subtree_id, Some(active)) if subtree_id == active => 1,
         _ => 2,
     };
-    let entry_id = state
-        .talents
-        .node_selections
-        .get(&node.id)
-        .copied()
-        .or_else(|| node.entry_ids.first().copied())
-        .unwrap_or(0);
 
     Some((subtree_priority, node.pos_y, node.pos_x, node.id, entry_id))
 }
@@ -473,11 +395,7 @@ fn sorted_starter_build_candidates(
     let active_hero_subtree = state.talents.active_hero_subtree();
     let mut candidate_nodes = TRAIT_NODE_DB
         .values()
-        .filter(|node| {
-            check_spec_conditions_met(node, state)
-                && check_node_available(node, state)
-                && check_edge_requirements(node, ConfigRanks::active(state))
-        })
+        .filter(|node| check_spec_conditions_met(node, state))
         .filter_map(|node| starter_build_candidate(state, node, active_hero_subtree))
         .collect::<Vec<_>>();
 
@@ -591,7 +509,7 @@ fn push_next_entry_rank(
     let Some(node) = node_id.and_then(|id| TRAIT_NODE_DB.get(&id)) else {
         return;
     };
-    if rank > 0 && node.entry_ids.len() == 1 && rank < node_max_ranks(node) {
+    if rank > 0 && node.entry_ids.len() == 1 && rank < entry_max_ranks(entry_id) {
         push_entry_rank(state, info, "nextEntry", entry_id, rank + 1);
     }
 }
@@ -703,6 +621,7 @@ fn push_node_visible_edges(state: &mut LuaState, info: Val, edges: &[VisibleEdge
 #[derive(Default)]
 struct NodeDbRuntimeFields {
     ranks_purchased: u32,
+    max_ranks: u32,
     active_entry_id: Option<u32>,
     active_hero_subtree: Option<u32>,
     is_visible: bool,
@@ -742,7 +661,8 @@ fn node_db_runtime_fields(
     }
     let ranks = ConfigRanks::of_config(&sim, config_id);
     NodeDbRuntimeFields {
-        ranks_purchased: rank_at(&sim.talents.node_ranks, lookup_node_id),
+        ranks_purchased: ranks.purchased(node),
+        max_ranks: ranks.max_ranks(node),
         active_entry_id: lookup_node_id
             .and_then(|id| sim.talents.node_selections.get(&id).copied()),
         active_hero_subtree: sim.talents.active_hero_subtree(),
@@ -764,7 +684,8 @@ fn inspect_node_runtime_fields(
     let spec = inspect_talents::inspected_spec(sim);
     let ranks = ConfigRanks::of_config(sim, config);
     NodeDbRuntimeFields {
-        ranks_purchased: rank_at(&loadout.node_ranks, id),
+        ranks_purchased: ranks.purchased(node),
+        max_ranks: ranks.max_ranks(node),
         active_entry_id: id.and_then(|id| loadout.node_selections.get(&id).copied()),
         active_hero_subtree: config_hero_subtree(sim, config),
         is_visible: is_node_visible(node, spec),
@@ -800,8 +721,7 @@ fn push_existing_node_db_fields(
     node: &crate::traits::TraitNodeInfo,
     runtime: NodeDbRuntimeFields,
 ) {
-    let total_max_ranks = total_node_max_ranks(node);
-    let can_purchase_rank = runtime.ranks_purchased < total_max_ranks
+    let can_purchase_rank = runtime.ranks_purchased < runtime.max_ranks
         && runtime.is_available
         && runtime.meets_edge_requirements
         && runtime.has_currency;
@@ -812,7 +732,9 @@ fn push_existing_node_db_fields(
     table_set(state, info, "flags", Val::Num(node.flags as f64));
     push_node_array_fields(state, info, node);
     push_committed_rank_entry_ids(state, info, &runtime);
-    push_node_rank_limits(state, info, node, total_max_ranks);
+    for key in ["maxRanks", "totalMaxRanks"] {
+        table_set(state, info, key, Val::Num(f64::from(runtime.max_ranks)));
+    }
     push_node_availability_fields(state, info, can_purchase_rank, &runtime);
     push_node_subtree_fields(state, info, node.sub_tree_id, runtime.active_hero_subtree);
     push_node_visible_edges(state, info, &runtime.visible_edges);
@@ -827,26 +749,6 @@ fn push_committed_rank_entry_ids(state: &mut LuaState, info: Val, runtime: &Node
         set_table_array(state, entry_ids, 1, Val::Num(active_entry_id as f64));
     }
     table_set(state, info, "entryIDsWithCommittedRanks", entry_ids);
-}
-
-fn push_node_rank_limits(
-    state: &mut LuaState,
-    info: Val,
-    node: &crate::traits::TraitNodeInfo,
-    total_max_ranks: u32,
-) {
-    table_set(
-        state,
-        info,
-        "maxRanks",
-        Val::Num(node_max_ranks(node) as f64),
-    );
-    table_set(
-        state,
-        info,
-        "totalMaxRanks",
-        Val::Num(total_max_ranks as f64),
-    );
 }
 
 fn push_node_availability_fields(

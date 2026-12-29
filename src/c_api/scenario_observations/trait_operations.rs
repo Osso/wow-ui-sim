@@ -3,11 +3,12 @@ use super::{
     borrow_state, borrow_state_mut, create_string, create_table, project, read_input,
     register_methods, set_table_array,
 };
+use crate::lua_api::globals::missing_surface::traits::purchase::purchase_all;
 use crate::lua_api::{SimState, methods::table_set};
 use crate::lua_bridge::FromStack;
+use crate::traits::TRAIT_NODE_DB;
 #[cfg(feature = "retail-12-1-5")]
 use crate::traits::TRAIT_TREE_DB;
-use crate::traits::{TRAIT_ENTRY_DB, TRAIT_NODE_DB};
 use rilua::{LuaResult, Val, vm::state::LuaState};
 use std::collections::BTreeMap;
 
@@ -293,7 +294,7 @@ fn restore_refund(
         .get(&(config, node))?;
     if records.iter().any(|r| {
         snapshot(sim, r.node).rank != 0
-            || (r.node == node && entry.is_some_and(|entry| Some(entry) != r.selection))
+            || (r.node == node && entry.zip(r.selection).is_some_and(|(new, old)| new != old))
     }) {
         return None;
     }
@@ -318,27 +319,15 @@ fn purchase_nodes(sim: &mut SimState, config: i32, target: u32) -> Option<Vec<Ra
     if !path.contains(&target) || !path.iter().all(|&node| valid_node(metadata, node)) {
         return None;
     }
-    let ranks = path
-        .iter()
-        .map(|&node| purchase_rank(sim, node))
-        .collect::<Option<Vec<_>>>()?;
-    apply(sim, &ranks);
-    Some(ranks)
-}
-
-fn purchase_rank(sim: &SimState, node: u32) -> Option<Rank> {
-    let mut rank = snapshot(sim, node);
-    let data = TRAIT_NODE_DB.get(&node)?;
-    let entry = rank
-        .selection
-        .or_else(|| (data.entry_ids.len() == 1).then(|| data.entry_ids[0]))?;
-    let max = TRAIT_ENTRY_DB.get(&entry)?.max_ranks;
-    if rank.rank >= max {
-        return None;
+    let path = path.clone();
+    for &node in &path {
+        purchase_all(sim, node);
     }
-    rank.rank += 1;
-    rank.selection = Some(entry);
-    Some(rank)
+    let ranks: Vec<_> = path.iter().map(|&node| snapshot(sim, node)).collect();
+    ranks
+        .first()
+        .is_some_and(|first| first.rank > 0)
+        .then_some(ranks)
 }
 
 #[cfg(feature = "retail-12-1-5")]
