@@ -145,9 +145,7 @@ fn resolve_animation_element(
         crate::xml::AnimationElement::Path(a) => Some(("Path", a)),
         crate::xml::AnimationElement::FlipBook(a) => Some(("FlipBook", a)),
         crate::xml::AnimationElement::VertexColor(a) => Some(("VertexColor", a)),
-        crate::xml::AnimationElement::TextureCoordTranslation(a) => {
-            Some(("TextureCoordTranslation", a))
-        }
+        crate::xml::AnimationElement::TextureCoordTranslation(a) => Some(("TextureCoord", a)),
         crate::xml::AnimationElement::Animation(a) => Some(("Animation", a)),
         _ => None,
     }
@@ -212,7 +210,7 @@ fn generate_animation_code(anim: &crate::xml::AnimationXml, anim_type: &str) -> 
     layers.push(anim.clone());
     let mut code = String::from("\n        do\n");
     emit_animation_header(&mut code, anim, anim_type);
-    emit_animation_attributes(&mut code, &layers, AnimationType::from_str(anim_type));
+    emit_animation_attributes(&mut code, &layers, AnimationType::from_lua_name(anim_type));
     for layer in &layers {
         emit_animation_content(&mut code, layer);
     }

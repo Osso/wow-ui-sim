@@ -79,19 +79,23 @@ fn names_of_mixins_are_not_native_methods() {
         .unwrap();
 }
 
-/// The native class has the name `TextureCoord`, but Lua sees the XML name.
+/// Lua makes the type with its class name; `GetObjectType` gives the XML name, which
+/// makes a plain `Animation`.
 #[test]
 fn texture_coord_translation_has_the_offset_methods() {
     env()
         .exec(
             r#"
             local group = CreateFrame("Frame"):CreateAnimationGroup()
-            local animation = group:CreateAnimation("TextureCoordTranslation")
+            local animation = group:CreateAnimation("TextureCoord")
             assert(animation:GetObjectType() == "TextureCoordTranslation")
             animation:SetOffset(0.5, -0.25)
             local u, v = animation:GetOffset()
             assert(u == 0.5 and v == -0.25)
             assert(animation.SetRadians == nil and animation.SetScale == nil)
+            local plain = group:CreateAnimation("TextureCoordTranslation")
+            assert(plain:GetObjectType() == "Animation" and plain.SetOffset == nil)
+            assert(getmetatable(plain) == getmetatable(group:CreateAnimation("Animation")))
             "#,
         )
         .unwrap();

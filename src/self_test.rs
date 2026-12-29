@@ -426,7 +426,7 @@ const AUGMENT_WOWLESS_DATA_LUA: &str = r#"
         FlipBook = function() return augment_ag:CreateAnimation("FlipBook") end,
         Animation = function() return augment_ag:CreateAnimation("Animation") end,
         VertexColor = function() return augment_ag:CreateAnimation("VertexColor") end,
-        TextureCoordTranslation = function() return augment_ag:CreateAnimation("TextureCoordTranslation") end,
+        TextureCoordTranslation = function() return augment_ag:CreateAnimation("TextureCoord") end,
         ControlPoint = function() return augment_ag:CreateAnimation("Path"):CreateControlPoint() end,
         Actor = function() return CreateFrame('ModelScene'):CreateActor() end,
     }

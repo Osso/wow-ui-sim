@@ -809,7 +809,7 @@ fn transform_methods_are_on_the_type_and_not_on_the_object() {
                 assert(rawget(object, name) == nil, label .. ' is on the object')
             end
         end
-        for _, kind in ipairs({ 'Translation', 'LineTranslation', 'TextureCoordTranslation' }) do
+        for _, kind in ipairs({ 'Translation', 'LineTranslation', 'TextureCoord' }) do
             check(group:CreateAnimation(kind), { 'SetOffset', 'GetOffset' })
         end
         for _, kind in ipairs({ 'Scale', 'LineScale' }) do

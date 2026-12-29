@@ -72,7 +72,7 @@ const SCOPED_ENDPOINT_LUA: &str = r#"
     for _, animationType in ipairs({
         'Animation', 'Alpha', 'Translation', 'Scale', 'Rotation',
         'LineTranslation', 'LineScale', 'Path', 'FlipBook',
-        'TextureCoordTranslation', 'RadialProgress',
+        'TextureCoord', 'RadialProgress',
     }) do
         receivers[#receivers + 1] = group:CreateAnimation(animationType)
     end
