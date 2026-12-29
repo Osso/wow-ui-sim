@@ -11,7 +11,7 @@ const STALE_AREA_TABLE_ID: i32 = 424_242;
 post_wrath_ui_fixture! {
 #[test]
 fn adventure_map_onshow_clears_area_ids_and_sets_map_id() {
-    with_blizzard_addon_startup_shape(&[ROOT], &[], |env, _loaded| {
+    with_blizzard_addon_startup_shape(&[ROOT, "Blizzard_GarrisonUI"], &[], |env, _loaded| {
         env.state().borrow_mut().adventure_map.map_id = SEEDED_ADVENTURE_MAP_ID;
 
         let surface: OnShowSurface = env
@@ -20,17 +20,17 @@ fn adventure_map_onshow_clears_area_ids_and_sets_map_id() {
                 local originalMapCanvasOnShow = MapCanvasMixin.OnShow
                 MapCanvasMixin.OnShow = function() end
 
-                AdventureMapFrame:Hide()
-                AdventureMapFrame.areaTableIDsToDisplay = {{ [{STALE_AREA_TABLE_ID}] = true }}
-                AdventureMapMixin.OnShow(AdventureMapFrame)
+                OrderHallMissionFrame.MapTab:Hide()
+                OrderHallMissionFrame.MapTab.areaTableIDsToDisplay = {{ [{STALE_AREA_TABLE_ID}] = true }}
+                AdventureMapMixin.OnShow(OrderHallMissionFrame.MapTab)
 
                 MapCanvasMixin.OnShow = originalMapCanvasOnShow
 
                 return C_AdventureMap.GetMapID(),
-                       AdventureMapFrame:GetMapID(),
-                       AdventureMapFrame.ScrollContainer:GetMapID(),
-                       type(AdventureMapFrame.areaTableIDsToDisplay),
-                       AdventureMapFrame.areaTableIDsToDisplay[{STALE_AREA_TABLE_ID}] == nil
+                       OrderHallMissionFrame.MapTab:GetMapID(),
+                       OrderHallMissionFrame.MapTab.ScrollContainer.mapID,
+                       type(OrderHallMissionFrame.MapTab.areaTableIDsToDisplay),
+                       OrderHallMissionFrame.MapTab.areaTableIDsToDisplay[{STALE_AREA_TABLE_ID}] == nil
                 "#
             ))
             .expect("AdventureMap OnShow map-id probe must run cleanly");
