@@ -165,7 +165,7 @@ fn env_that_counts_intros() -> WowLuaEnv {
 
 /// Runs `code`, checks that it sends no intro itself, and counts the intros of the next update.
 fn intros_after(env: &WowLuaEnv, code: &str) -> i64 {
-    env.exec(&format!("intros = 0; {code}; assert(intros == 0)"))
+    env.exec(&format!("intros = 0\n{code}\nassert(intros == 0)"))
         .unwrap();
     env.process_timers().unwrap();
     env.eval("return intros").unwrap()
