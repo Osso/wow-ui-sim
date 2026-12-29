@@ -166,14 +166,6 @@ pub(super) fn register_c_class_talents(state: &mut LuaState) -> LuaResult<()> {
     crate::c_api::class_talent_configs::register_forever(state, table_ref)?;
     Ok(())
 }
-fn hero_specs_for_spec(spec_id: u32) -> &'static [u32] {
-    match spec_id {
-        65 => &[49, 50],
-        66 => &[48, 49],
-        70 => &[48, 50],
-        _ => &[],
-    }
-}
 
 fn c_class_talents_get_hero_talent_specs_for_class_spec(state: &mut LuaState) -> LuaResult<u32> {
     // Forever ClassTalentsDocumentation.lua:116–130 returns nothing if
@@ -188,7 +180,7 @@ fn c_class_talents_get_hero_talent_specs_for_class_spec(state: &mut LuaState) ->
             .unwrap_or(0),
         _ => current_spec_id(state).unwrap_or(0),
     };
-    let hero_specs = push_u32_array(state, hero_specs_for_spec(spec_id).iter().copied());
+    let hero_specs = push_u32_array(state, hero_talents::hero_trees_for_spec(spec_id));
     state.push(hero_specs);
     state.push(Val::Num(71.0));
     Ok(2)
@@ -469,7 +461,7 @@ fn c_class_talents_has_unspent_hero_talent_points(state: &mut LuaState) -> LuaRe
             let currency_id = sim
                 .talents
                 .active_hero_subtree()
-                .and_then(c_traits::subtree_trait_currency_id)?;
+                .and_then(hero_talents::hero_tree_currency)?;
             let max_points = HERO_TALENT_POINT_BUDGET;
             let spent = sim.talents.spent_for_currency(currency_id);
             Some((spent < max_points, max_points.saturating_sub(spent)))

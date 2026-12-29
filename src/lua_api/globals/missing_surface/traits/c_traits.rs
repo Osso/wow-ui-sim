@@ -2,9 +2,6 @@ use super::*;
 use crate::spell_description_resolver::resolve_spell_description_or_empty;
 mod registration;
 
-static SUBTREE_CURRENCY_IDS: std::sync::LazyLock<std::collections::HashMap<u32, u32>> =
-    std::sync::LazyLock::new(build_subtree_currency_ids);
-
 const CONFIG_INFO_HASH_FIELDS: usize = 4;
 const ENTRY_INFO_HASH_FIELDS: usize = 8;
 const DEFINITION_INFO_HASH_FIELDS: usize = 6;
@@ -311,49 +308,11 @@ fn c_traits_initialize_view_loadout(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-pub(super) fn subtree_trait_currency_id(subtree_id: u32) -> Option<u32> {
-    SUBTREE_CURRENCY_IDS.get(&subtree_id).copied()
-}
-
-fn build_subtree_currency_ids() -> std::collections::HashMap<u32, u32> {
-    let mut by_tree: std::collections::HashMap<u32, Vec<u32>> = std::collections::HashMap::new();
-    for subtree in TRAIT_SUBTREE_DB.values() {
-        by_tree.entry(subtree.tree_id).or_default().push(subtree.id);
-    }
-
-    let mut map = std::collections::HashMap::new();
-    for (tree_id, mut subtree_ids) in by_tree {
-        subtree_ids.sort_unstable();
-        let Some(tree) = TRAIT_TREE_DB.get(&tree_id) else {
-            continue;
-        };
-        let Some(currency_ids) = hero_currency_ids(tree.currency_ids, subtree_ids.len()) else {
-            continue;
-        };
-        for (subtree_id, currency_id) in subtree_ids.into_iter().zip(currency_ids.iter().copied()) {
-            map.insert(subtree_id, currency_id);
-        }
-    }
-    map
-}
-
-fn hero_currency_ids(currency_ids: &'static [u32], subtree_count: usize) -> Option<&'static [u32]> {
-    if subtree_count == 0 || currency_ids.len() < subtree_count {
-        return None;
-    }
-    let start = if currency_ids.len() >= subtree_count + 2 {
-        2
-    } else {
-        currency_ids.len() - subtree_count
-    };
-    currency_ids.get(start..start + subtree_count)
-}
-
 fn active_hero_currency_id(state: &LuaState, config: i32) -> Option<u32> {
     borrow_state(state)
         .ok()
         .and_then(|sim| config_hero_subtree(&sim, config))
-        .and_then(subtree_trait_currency_id)
+        .and_then(hero_talents::hero_tree_currency)
 }
 
 fn tree_currency_budget(
@@ -764,7 +723,7 @@ fn push_subtree_hero_fields(state: &mut LuaState, info: Val, config: i32, subtre
         .and_then(|sim| config_hero_subtree(&sim, config))
         == Some(subtree_id);
     table_set(state, info, "isActive", Val::Bool(is_active));
-    if let Some(currency_id) = subtree_trait_currency_id(subtree_id) {
+    if let Some(currency_id) = hero_talents::hero_tree_currency(subtree_id) {
         table_set(state, info, "traitCurrencyID", Val::Num(currency_id as f64));
     }
 }

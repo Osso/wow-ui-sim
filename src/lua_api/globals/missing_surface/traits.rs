@@ -360,7 +360,8 @@ fn has_unspent_talent_points(state: &crate::lua_api::SimState) -> bool {
         return currency_budget(state, currency)
             .is_some_and(|budget| state.talents.spent_for_currency(currency) < budget);
     }
-    let Some(tree) = TRAIT_TREE_DB.get(&790) else {
+    let tree = hero_talents::class_tree_for_class(state.player.class_index as u32);
+    let Some(tree) = tree.and_then(|id| TRAIT_TREE_DB.get(&id)) else {
         return false;
     };
     tree.currency_ids.iter().any(|&currency_id| {

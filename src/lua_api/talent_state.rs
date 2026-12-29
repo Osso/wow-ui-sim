@@ -86,15 +86,6 @@ fn build_group_currency_map() -> HashMap<u32, u32> {
     map
 }
 
-fn subtree_currency_id(subtree_id: u32) -> Option<u32> {
-    match subtree_id {
-        48 => Some(2986),
-        49 => Some(2987),
-        50 => Some(2988),
-        _ => None,
-    }
-}
-
 fn build_node_currency_map(group_currency_map: &HashMap<u32, u32>) -> HashMap<u32, u32> {
     use crate::traits::{TRAIT_NODE_DB, TRAIT_TREE_DB};
     let mut map = HashMap::new();
@@ -107,7 +98,9 @@ fn build_node_currency_map(group_currency_map: &HashMap<u32, u32>) -> HashMap<u3
                 continue;
             }
         }
-        if let Some(currency_id) = subtree_currency_id(node.sub_tree_id) {
+        if let Some(currency_id) =
+            super::globals::hero_talents::hero_tree_currency(node.sub_tree_id)
+        {
             map.insert(node_id, currency_id);
             continue;
         }
