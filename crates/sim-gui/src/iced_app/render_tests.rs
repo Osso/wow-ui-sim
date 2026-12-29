@@ -296,6 +296,8 @@ mod tests {
         app.build_overlay().texture_requests.len()
     }
 
+    /// The stock UI of Wrath, Era and Anniversary puts no talent on the cursor.
+    #[cfg(any(modern_retail_api, feature = "client-mists"))]
     #[test]
     fn cursor_talent_icon_renders_in_overlay() {
         // Camelot 70707: Holy Power (134816) and Sanctified Light (134817).

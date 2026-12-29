@@ -15,7 +15,7 @@ authNamespace.SetFrame = function(frame)
   table.insert(calls, frame)
 end
 
-AuthChallengeUI_OnLoad(AuthChallengeFrame)
+__secureenv.AuthChallengeUI_OnLoad(AuthChallengeFrame)
 authNamespace.SetFrame = originalSetFrame
 
 return #calls, calls[1] == AuthChallengeFrame
