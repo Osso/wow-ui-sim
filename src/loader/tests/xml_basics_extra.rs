@@ -2228,3 +2228,35 @@ fn texture_keeps_its_own_gradient_with_a_template() {
     let orientation = resolved.gradient.and_then(|gradient| gradient.orientation);
     assert_eq!(orientation.as_deref(), Some("HORIZONTAL"));
 }
+
+#[test]
+fn adding_a_frame_keeps_every_array_entry_from_earlier_levels() {
+    let t = load_test_xml(
+        "mixed-array-per-level",
+        r#"<Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Texture name="ListTexture" virtual="true" parentArray="List"/>
+            <Frame name="ListFrame" virtual="true" parentArray="List"/>
+            <Frame name="ListHostTemplate" virtual="true">
+                <Layers><Layer><Texture inherits="ListTexture" parentKey="Tex" parentArray="List"/></Layer></Layers>
+                <Frames><Frame inherits="ListFrame" parentKey="Child" parentArray="List"/></Frames>
+            </Frame>
+            <Frame name="ListHost" parent="UIParent" inherits="ListHostTemplate">
+                <Frames><Frame inherits="ListFrame" parentKey="Last" parentArray="List"/></Frames>
+            </Frame>
+        </Ui>"#,
+    );
+    t.env
+        .exec(
+            r#"
+        local made = CreateFrame("Frame", nil, UIParent, "ListHostTemplate")
+        for _, host in ipairs({ListHost, made}) do
+            local list = host.List
+            assert(list[1] == host.Tex and list[2] == host.Tex)
+            assert(list[3] == host.Child and list[4] == host.Child)
+        end
+        assert(#made.List == 4 and #ListHost.List == 6)
+        assert(ListHost.List[5] == ListHost.Last and ListHost.List[6] == ListHost.Last)
+    "#,
+        )
+        .unwrap();
+}
