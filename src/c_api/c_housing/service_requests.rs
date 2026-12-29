@@ -266,7 +266,8 @@ fn travel(state: &mut LuaState, home: bool) -> LuaResult<u32> {
         house: String::from_stack(state, 2)?,
         plot: i32::from_stack(state, 3)?,
     };
-    if let Some((number, text)) = travel_refusal(&*borrow_state(state)?) {
+    let refusal = travel_refusal(&*borrow_state(state)?);
+    if let Some((number, text)) = refusal {
         dispatch_named_game_error(state, number, text)?;
         return Ok(0);
     }
@@ -279,7 +280,7 @@ fn travel_refusal(sim: &SimState) -> Option<(&'static str, &'static str)> {
             "LE_GAME_ERR_CANT_DO_THAT_RIGHT_NOW",
             "ERR_CANT_DO_THAT_RIGHT_NOW",
         ))
-    } else if sim.player.mounted {
+    } else if sim.player.movement.mounted {
         Some(("LE_GAME_ERR_NOT_WHILE_MOUNTED", "ERR_NOT_WHILE_MOUNTED"))
     } else {
         None

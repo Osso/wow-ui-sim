@@ -982,6 +982,8 @@ macro_rules! build_empty_sim_state {
             item_upgrade_previews: Default::default(),
             reforge: Default::default(),
             r88s_inventory_inputs: Default::default(),
+            #[cfg(modern_retail_api)]
+            hidden_ui_systems: 0,
             loading_addon_index: $runtime.loading_addon_index,
             loading_addon_stack: $runtime.loading_addon_stack,
             finished_addon_loads: 0,

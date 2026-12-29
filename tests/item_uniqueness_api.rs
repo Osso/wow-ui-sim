@@ -20,7 +20,8 @@ fn item_uniqueness_distinguishes_missing_and_inferred_success_pairs() {
 #[test]
 fn item_uniqueness_by_id_keeps_the_flag_and_the_category_apart() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         local unique, name, count, category = C_Item.GetItemUniquenessByID(5509)
         assert(unique == false and category == 3 and type(name) == 'string' and count == 1)
         unique, name, count, category = C_Item.GetItemUniquenessByID(776)
@@ -29,18 +30,23 @@ fn item_uniqueness_by_id_keeps_the_flag_and_the_category_apart() {
         assert(unique == true and category == 130)
         assert(C_Item.GetItemUniquenessByID(25) == false)
         assert(select('#', C_Item.GetItemUniquenessByID(999999999)) == 0)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
 fn item_effects_give_the_equipable_spell_and_the_transmog_set() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         assert(C_Item.GetFirstTriggeredSpellForItem(208451, 4) == 431869)
         assert(C_Item.GetFirstTriggeredSpellForItem(25, 1) == nil)
         assert(C_Item.GetItemLearnTransmogSet(136854) == 4)
         assert(C_Item.GetItemLearnTransmogSet(25) == nil)
         assert(C_Item.GetDelvePreviewItemLink(25, 7):find('|Hitem:25:', 1, true))
         assert(C_Item.GetDelvePreviewItemLink(999999999, 7) == nil)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }

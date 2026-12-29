@@ -523,6 +523,11 @@ fn an_unknown_class_gives_nil_or_no_values() {
             for _, index in ipairs({ 0, -1, GetNumClasses() + 1, 10000 }) do
                 assert(count(GetClassInfo(index)) == 0, "GetClassInfo " .. index)
             end
+            for _, wrong in ipairs({ false, "warrior", {} }) do
+                local ok, message = pcall(GetClassInfo, wrong)
+                assert(not ok and message:find("Usage: GetClassInfo(Index)", 1, true), message)
+            end
+            assert(not pcall(GetClassInfo))
             for _, id in ipairs({ 0, 99, 999999 }) do
                 assert(count(C_CreatureInfo.GetClassInfo(id)) == 1)
                 assert(C_CreatureInfo.GetClassInfo(id) == nil, "C_CreatureInfo " .. id)

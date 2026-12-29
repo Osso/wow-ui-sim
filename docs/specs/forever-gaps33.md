@@ -59,7 +59,8 @@ only for `client-wowforever`.
   `data/db2/wowforever-1.60.1.70707/CompanionSpeciesNames.tsv`; no match
   returns one nil. Consumer:
   `Blizzard_UnitPopupShared/UnitPopupSharedButtonMixins.lua:1187` (Game
-  startup).
+  startup). Retail and PTR do the same with the `BattlePetSpecies` rows of
+  `data/db2/retail-12.1.5.70783/BattlePetSpecies-pet-icon-subset.csv`: only those creatures have a species.
 
 Consumer selection follows `src/toc/mod.rs`: Forever game types are
 `camelot` + `mainline`, `[Family]` is `Mainline`, `[Game]` is `Camelot`.

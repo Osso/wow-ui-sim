@@ -1227,6 +1227,9 @@ pub struct SimState {
     pub(crate) reforge: crate::c_api::c_reforge::ReforgeState,
     /// Explicit R88s inventory-bound evidence; missing values remain UNKNOWN.
     pub r88s_inventory_inputs: crate::c_api::item_location::R88sInventoryInputs,
+    /// One bit for each hidden `Enum.UISystemType`.
+    #[cfg(modern_retail_api)]
+    pub(crate) hidden_ui_systems: u32,
     pub loading_addon_index: Option<u16>,
     pub loading_addon_stack: Vec<u16>,
     /// Entries of `loading_addon_stack` whose files are done. Their `ADDON_LOADED` handlers and
