@@ -615,6 +615,10 @@ fn a_highlight_setter_sets_the_blend_mode_and_shows_the_texture() {
         texture:Hide()
         button:SetHighlightTexture(texture, "MOD")
         assert(texture:GetBlendMode() == "MOD" and not texture:IsShown(), "the present object")
+
+        button:SetHighlightTexture(nil)
+        assert(button:GetHighlightTexture() == texture and texture:GetTexture() == nil)
+        assert(texture:GetBlendMode() == "MOD" and not texture:IsShown(), "nil")
     "#,
         )
         .unwrap();

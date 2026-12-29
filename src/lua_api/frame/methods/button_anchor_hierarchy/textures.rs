@@ -367,7 +367,9 @@ pub(super) fn set_highlight_texture(state: &mut LuaState) -> LuaResult<u32> {
         f.highlight_texture = path;
         f.highlight_tex_coords = coords;
     })?;
-    finish_highlight_setter(state, id, matches!(texture, Val::Table(_)))?;
+    if texture != Val::Nil {
+        finish_highlight_setter(state, id, matches!(texture, Val::Table(_)))?;
+    }
     Ok(0)
 }
 
