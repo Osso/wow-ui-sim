@@ -192,11 +192,6 @@ fn install_nil_symbol_logger(lua: &mut rilua::Lua) -> LuaResult<()> {
         "__wow_record_public_global_publication",
         record_public_global_publication_callback,
     )?;
-    LuaApiMut::register_function(
-        lua,
-        "__wow_record_secure_global_publication",
-        record_secure_global_publication_callback,
-    )?;
     Ok(())
 }
 
@@ -239,7 +234,7 @@ fn record_public_global_publication_callback(state: &mut LuaState) -> LuaResult<
     Ok(0)
 }
 
-fn record_secure_global_publication_callback(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn record_secure_global_publication_callback(state: &mut LuaState) -> LuaResult<u32> {
     let name = val_to_string(state, stack_val(state, 1)).unwrap_or_default();
     record_secure_global_publication(state, &name)?;
     Ok(0)
