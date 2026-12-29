@@ -84,8 +84,8 @@ Blizzard 5.4 announcement above was rechecked: it protects the affected addon's
 saved data after an out-of-memory loading failure, rather than establishing a
 permanent process-wide failure rule for every Lua or optional-import error.
 
-The simulator protects failed declared inputs and uninitialized owners, permits
-explicit recovery after repair, and never saves a structurally incomplete VM.
+The simulator [protects failed declared inputs and failed owners](session-finalization.md#save-rule)
+and never saves a structurally incomplete VM.
 Exact-source retry, owner exclusions and retryable reconstruction are simulator
 safety policy. They do not claim measured native behavior for filesystem failures
 or new native chronology. GUI settling counts do not establish initialization
