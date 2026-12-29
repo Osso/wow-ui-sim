@@ -1,3 +1,4 @@
+#![cfg(not(feature = "client-mists"))]
 //! Integration tests for the panel-side `C_ArtifactUI` surface
 //! registered in `src/c_api/c_artifact_ui.rs`. The action-bar subset
 //! has its own tests in `c_artifact_ui_globals.rs`; this file covers
@@ -467,11 +468,6 @@ fn is_power_known_reflects_known_set() {
     assert!(after);
 }
 
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-))]
 #[test]
 fn appearance_sets_count_and_info_round_trip() {
     let env = WowLuaEnv::new().expect("env");

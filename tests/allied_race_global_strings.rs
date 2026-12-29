@@ -28,6 +28,11 @@ const ALLIED_RACE_FILE_STRINGS: &[&str] = &[
     "EARTHENDWARF",
 ];
 
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 #[test]
 fn racial_traits_string_global_resolves_to_canonical_value() {
     let env = WowLuaEnv::new().expect("env");
