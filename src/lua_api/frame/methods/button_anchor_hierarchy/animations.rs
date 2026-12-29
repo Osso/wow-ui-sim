@@ -322,6 +322,12 @@ fn read_animation_target(state: &LuaState) -> LuaResult<u64> {
         }
         _ => "Attempt to find 'this' in non-table object (used '.' instead of ':' ?) - ",
     };
+    // Mists raises the usage text without a reason; the older clients follow it.
+    let reason = if crate::client_profile::ACTIVE.shares_retail_12_api() {
+        reason
+    } else {
+        ""
+    };
     Err(rilua::runtime_error(format!(
         "bad argument #1 to 'SetTarget' ({reason}Usage: local success = self:SetTarget(target))"
     )))
