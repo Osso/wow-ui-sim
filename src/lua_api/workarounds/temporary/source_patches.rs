@@ -99,27 +99,6 @@ const LUA_SOURCE_PATCHES: &[LuaSourcePatch] = &[
         ],
     },
     LuaSourcePatch {
-        suffix: "/UIParent.lua",
-        operations: &[
-            LuaSourcePatchOp::ReplaceOnce {
-                from: "if ( lastTalkedToGM ~= \"\" ) then",
-                to: "if false and ( lastTalkedToGM ~= \"\" ) then",
-            },
-            LuaSourcePatchOp::ReplaceOnce {
-                from: "UpdateMicroButtons();",
-                to: "pcall(UpdateMicroButtons);",
-            },
-            LuaSourcePatchOp::ReplaceOnce {
-                from: "StoreFrame_CheckForFree(event);",
-                to: "if type(StoreFrame_CheckForFree) == \"function\" then StoreFrame_CheckForFree(event); end",
-            },
-            LuaSourcePatchOp::ReplaceOnce {
-                from: "EventUtil.TriggerOnVariablesLoaded();",
-                to: "-- EventUtil.TriggerOnVariablesLoaded() skipped in rilua startup",
-            },
-        ],
-    },
-    LuaSourcePatch {
         suffix: "/Blizzard_WowTokenUIInbound.lua",
         operations: &[LuaSourcePatchOp::Replace {
             from: "function WowToken_IsWowTokenAuctionDialogShown()\n\treturn WowTokenDialog:GetAttribute(\"isauctiondialogshown\");\nend",

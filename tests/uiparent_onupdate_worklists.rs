@@ -80,6 +80,26 @@ fn stock_update_functions_run_once_per_frame() {
     }
 }
 
+/// The stock startup code, `UIParent.lua` on the Classic clients, starts the callbacks that wait
+/// for the saved variables.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn startup_runs_the_variables_loaded_callbacks() {
+    test_timeout! {
+        let env = load_settled_game_ui();
+        let ran: bool = env
+            .eval(
+                r#"
+                local ran = false
+                EventUtil.ContinueOnVariablesLoaded(function() ran = true end)
+                return ran
+                "#,
+            )
+            .unwrap();
+        assert!(ran);
+    }
+}
+
 #[test]
 fn button_pulse_onupdate_still_updates_active_buttons() {
     test_timeout! {
