@@ -245,10 +245,36 @@ fn test_model_scene_project_3d_point_uses_camera_projection() {
     assert!((center.0 - 197.0).abs() < 0.001);
     assert!((center.1 - 59.0).abs() < 0.001);
     assert!((center.2 - 0.9009009).abs() < 0.001);
-    assert!((offset.0 - 220.796340).abs() < 0.001);
+    assert!((offset.0 - 173.203660).abs() < 0.001);
     assert!((offset.1 - 82.796340).abs() < 0.001);
     assert!((offset.2 - 0.9009009).abs() < 0.001);
     assert!(matches!(behind, rilua::Val::Nil));
+}
+
+/// Forward, "right" (+Y) and up after stock `OrbitCameraMixin` gives angles in radians.
+#[test]
+fn yaw_pitch_and_roll_turn_the_camera_axes() {
+    WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+            local scene, quarter = CreateFrame("ModelScene"), math.pi / 2
+            local function check(angles, forward, right, up)
+                scene:SetCameraOrientationByYawPitchRoll(unpack(angles))
+                for name, axis in pairs({Forward = forward, Right = right, Up = up}) do
+                    local value = {scene["GetCamera" .. name](scene)}
+                    for i = 1, 3 do
+                        assert(math.abs(value[i] - axis[i]) < 0.001, name .. i .. " " .. value[i])
+                    end
+                end
+            end
+            check({0, 0, 0}, {1, 0, 0}, {0, 1, 0}, {0, 0, 1})
+            check({quarter, 0, 0}, {0, 1, 0}, {-1, 0, 0}, {0, 0, 1})
+            check({0, quarter, 0}, {0, 0, -1}, {0, 1, 0}, {1, 0, 0})
+            check({0, 0, quarter}, {1, 0, 0}, {0, 0, 1}, {0, -1, 0})
+            "#,
+        )
+        .unwrap();
 }
 
 /// The Era table has no scene with a player.

@@ -1,6 +1,6 @@
 # Model-scene catalogue
 
-`C_ModelInfo` gives the scenes, actors, actor displays and camera IDs of the tables of the active client. Actor script tags, positions, orientations, scales, origin flags and display rows are the exported values. An actor from an `<Actor>` template gets the methods of its `mixin` before its scripts run, so the stock `ModelSceneActorMixin` reads these fields. Both model-scene transition paths use these values; no 3D rendering is provided. `ModelSceneActor:SetAnimationBlendOperation` accepts documented `ModelBlendOperation` values 0 and 1 but does not render; other frame types do not expose it. Retail, PTR and WoW Forever `FrameAPIModelSceneFrameActorBaseDocumentation.lua:354–360`, and Mists, Era and Anniversary versions at `:349`, declare the method. Retail `ModelAnimationSharedDocumentation.lua:6–14` declares the enum. Wrath does not expose this method.
+`C_ModelInfo` gives the scenes, actors, actor displays and cameras of the tables of the active client. Actor script tags, positions, orientations, scales, origin flags and display rows are the exported values. An actor from an `<Actor>` template gets the methods of its `mixin` before its scripts run, so the stock `ModelSceneActorMixin` reads these fields. Both model-scene transition paths use these values; no 3D rendering is provided. `ModelSceneActor:SetAnimationBlendOperation` accepts documented `ModelBlendOperation` values 0 and 1 but does not render; other frame types do not expose it. Retail, PTR and WoW Forever `FrameAPIModelSceneFrameActorBaseDocumentation.lua:354–360`, and Mists, Era and Anniversary versions at `:349`, declare the method. Retail `ModelAnimationSharedDocumentation.lua:6–14` declares the enum. Wrath does not expose this method.
 
 ## Tables
 
@@ -14,6 +14,16 @@ VERIFIED: the Retail rows for scene 309 contain camera 311 and actors 824 (`moun
 
 `ModelSceneMixin:GetPlayerActor` tries the race labels and uses the `player` tag when they are absent.
 
+## Cameras
+
+`GetModelSceneCameraInfoByID` gives the 15 documented fields of `UIModelSceneCameraInfo` from the row; `target` and `zoomedTargetOffset` are `Vector3DMixin` values. Stock `ModelSceneMixin` and `OrbitCameraMixin` make and move the camera object; the native `ModelScene` keeps only position, axes, clip values, field of view and light.
+
+- `cameraType` is `"OrbitCamera"` for table value 0, the only value in the tables. INFERRED: it is the only name that stock `CameraRegistry` knows. The generator stops at another value.
+- Angles are in radians. VERIFIED from stock code: `Blizzard_CatalogShop_SharedUtil.lua:103` converts them with `math.deg`.
+- `SetCameraOrientationByYawPitchRoll` turns the axes X (forward), Y ("right") and Z (up) by roll, pitch, yaw. INFERRED from `Vector3D_CalculateNormalFromYawPitch` and from the panning in `OrbitCameraMixin`, which needs +Y on the left of the screen.
+- `Project3DPointTo2D` measures the point along these axes from the camera position. The origin is the bottom left of the scene (stock `ModelSceneMixin:AddOrUpdateDropShadow`). A point behind the camera gives nil (INFERRED).
+- A change of the camera or of the light direction asks for no new picture, because nothing draws it.
+
 ## Known gaps
 
-`GetModelSceneCameraInfoByID` gives no values for any ID, so a scene has no camera object. Camera properties and 3D rendering remain unsupported; no model loads, so `IsLoaded` of an actor is false and it has no bounding box; this catalogue does not claim full `C_ModelInfo` parity. Character-create APIs may store camera-profile and zoom state for Lua readback, but blur, camera-profile, model-dress and preview-gear visuals remain part of this permanent 3D gap; see [character-create blur](character-create-blur.md) and [character-create camera and preview state](character-create-visual-state.md).
+3D rendering remains unsupported; no model loads, so `IsLoaded` of an actor is false and it has no bounding box; this catalogue does not claim full `C_ModelInfo` parity. Character-create APIs may store camera-profile and zoom state for Lua readback, but blur, camera-profile, model-dress and preview-gear visuals remain part of this permanent 3D gap; see [character-create blur](character-create-blur.md) and [character-create camera and preview state](character-create-visual-state.md).

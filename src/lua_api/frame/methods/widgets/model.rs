@@ -880,6 +880,10 @@ const MODEL_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
         "SetCameraOrientationByAxisVectors",
         scene_set_camera_orientation_by_axis_vectors,
     ),
+    (
+        "SetCameraOrientationByYawPitchRoll",
+        scene_set_camera_orientation_by_yaw_pitch_roll,
+    ),
     ("GetCameraForward", scene_get_camera_forward),
     ("GetCameraRight", scene_get_camera_right),
     ("GetCameraUp", scene_get_camera_up),
