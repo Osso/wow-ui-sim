@@ -3,7 +3,7 @@
 //! give no Lua values, not nil or false, and do and send nothing. The simulator has no spectated
 //! match data and no 3D camera, so this is also their result with the supplied spectating flag
 //! (INFERRED). `checked` reads the documented arguments, so a wrong one still raises.
-use crate::c_api::helpers::register_methods;
+use crate::c_api::helpers::{checked, push_false, push_nil, register_methods};
 use crate::lua_api::methods::{borrow_state, call_function_state, create_table, table_set_static};
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
@@ -135,11 +135,6 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
-fn checked<A: FromStack>(state: &mut LuaState) -> LuaResult<u32> {
-    A::from_stack(state, 1)?;
-    Ok(0)
-}
-
 fn start_wargame(state: &mut LuaState) -> LuaResult<u32> {
     <(f64, f64, bool, String)>::from_stack(state, 1)?;
     String::from_stack(state, 5)?;
@@ -151,18 +146,6 @@ fn set_camera(state: &mut LuaState) -> LuaResult<u32> {
         f64::from_stack(state, index)?;
     }
     Ok(0)
-}
-
-fn push_false<A: FromStack>(state: &mut LuaState) -> LuaResult<u32> {
-    A::from_stack(state, 1)?;
-    state.push(Val::Bool(false));
-    Ok(1)
-}
-
-fn push_nil<A: FromStack>(state: &mut LuaState) -> LuaResult<u32> {
-    A::from_stack(state, 1)?;
-    state.push(Val::Nil);
-    Ok(1)
 }
 
 fn match_duration(state: &mut LuaState) -> LuaResult<u32> {
