@@ -35,7 +35,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn current_cypher_level(state: &mut LuaState) -> LuaResult<u32> {
-    let spent = spent_cyphers(&borrow_state(state)?);
+    let spent = spent_cyphers(&*borrow_state(state)?);
     let level = CYPHER_THRESHOLDS.map_or(0, |thresholds| {
         1 + thresholds
             .iter()
@@ -53,7 +53,7 @@ fn max_cypher_level(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn cyphers_to_next_level(state: &mut LuaState) -> LuaResult<u32> {
-    let spent = spent_cyphers(&borrow_state(state)?);
+    let spent = spent_cyphers(&*borrow_state(state)?);
     let missing = CYPHER_THRESHOLDS
         .and_then(|thresholds| thresholds.into_iter().find(|&needed| spent < needed))
         .map(|needed| needed - spent);

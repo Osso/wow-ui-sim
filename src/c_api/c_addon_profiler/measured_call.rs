@@ -54,10 +54,10 @@ pub(super) fn measure_call(state: &mut LuaState) -> LuaResult<u32> {
     let arguments: Vec<Val> = (state.base + 1..state.top)
         .map(|index| state.stack_get(index))
         .collect();
-    let call = MeasuredCall::begin(state.total_alloc());
+    let call = MeasuredCall::begin(state.gc.total_alloc());
     borrow_state_mut(state)?.measured_calls.push(call);
     let results = call_function_state_multi(state, function, &arguments);
-    let bytes = state.total_alloc();
+    let bytes = state.gc.total_alloc();
     let call = borrow_state_mut(state)?.measured_calls.pop();
     let results = results?;
     let count = results.len() as u32;
@@ -75,7 +75,7 @@ pub(super) fn measure_call(state: &mut LuaState) -> LuaResult<u32> {
 /// Adds the event to each running measured call; without one it does nothing.
 pub(super) fn add_event(state: &mut LuaState) -> LuaResult<u32> {
     let name = String::from_stack(state, 1)?;
-    let bytes = state.total_alloc();
+    let bytes = state.gc.total_alloc();
     for call in &mut borrow_state_mut(state)?.measured_calls {
         let measurement = call.measure(bytes);
         call.events.push((name.clone(), measurement));
