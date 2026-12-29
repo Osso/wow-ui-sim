@@ -1958,7 +1958,7 @@ const TEXTURE_CHAIN_XML: &str = r##"
     <Texture name="TextureChainMiddle" virtual="true" inherits="TextureChainBase">
         <Size x="40" y="20"/>
     </Texture>
-    <Texture name="TextureChainLoopA" virtual="true" inherits="TextureChainLoopB" alpha="0.5"/>
+    <Texture name="TextureChainLoopA" virtual="true" inherits="TextureChainLoopB" alpha="0"/>
     <Texture name="TextureChainLoopB" virtual="true" inherits="TextureChainLoopA" scale="2"/>
     <Frame name="TextureChainTemplate" virtual="true">
         <Size x="80" y="30"/>
@@ -1995,7 +1995,7 @@ fn layer_texture_gets_the_content_of_all_template_levels() {
         local made = describe(CreateFrame("Frame", nil, UIParent, "TextureChainTemplate"))
         return loaded == made and loaded or loaded .. " | " .. made
         "#,
-        "1 LEFT 4 40 20 0.5 ADD mixed kept loaded table table table nil 2 0.5",
+        "1 LEFT 4 40 20 0.5 ADD mixed kept loaded table table table nil 2 0",
     );
 }
 

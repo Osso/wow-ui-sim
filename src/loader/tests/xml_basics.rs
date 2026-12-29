@@ -297,50 +297,27 @@ fn fontstring_onload_function_fires_after_parent_key_assignment() {
     );
 }
 
+/// The method exists at the load: the client looks it up when it installs the script (answer 446).
 #[test]
 fn test_xml_scripts_method_attribute() {
-    let env = WowLuaEnv::new().unwrap();
-    let temp_dir = std::env::temp_dir().join("wow-sim-test-method");
-    std::fs::create_dir_all(&temp_dir).unwrap();
-    let xml_path = temp_dir.join("test_method.xml");
-    std::fs::write(
-        &xml_path,
-        r#"<Ui>
-        <Frame name="MethodTestFrame" parent="UIParent">
-            <Scripts><OnShow method="OnShowHandler"/></Scripts>
-        </Frame>
-    </Ui>"#,
-    )
-    .unwrap();
-
-    let addon_table = env.create_addon_table().unwrap();
-    let ctx =
-        AddonContext::new(env.lua(), "TestAddon", addon_table, &temp_dir, false, false).unwrap();
-    load_xml_file(
-        &env.loader_env(),
-        &xml_path,
-        &ctx,
-        &mut LoadTiming::default(),
-        &mut Vec::new(),
-    )
-    .unwrap();
-
-    env.exec(
+    let t = load_test_xml(
+        "script-method",
         r#"
-        METHOD_CALLED = false
-        function MethodTestFrame:OnShowHandler() METHOD_CALLED = true end
-    "#,
-    )
-    .unwrap();
-    env.exec("MethodTestFrame:GetScript('OnShow')(MethodTestFrame)")
-        .unwrap();
-
-    let method_called: bool = env.eval("return METHOD_CALLED").unwrap();
-    assert!(
-        method_called,
-        "OnShow should have called OnShowHandler method"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Script>MethodTestMixin = { Handler = function(self) self.called = true end }</Script>
+            <Frame name="MethodTestFrame" parent="UIParent" mixin="MethodTestMixin">
+                <Scripts><OnEnter method="Handler"/></Scripts>
+            </Frame>
+        </Ui>
+        "#,
     );
-    std::fs::remove_file(&xml_path).ok();
+    t.env
+        .exec("MethodTestFrame:GetScript('OnEnter')(MethodTestFrame)")
+        .unwrap();
+    t.assert_lua_true(
+        "return MethodTestFrame.called",
+        "OnEnter should call the method of the mixin",
+    );
 }
 
 #[test]

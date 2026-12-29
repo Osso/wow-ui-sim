@@ -349,8 +349,8 @@ fn queue_env() -> WowLuaEnv {
 }
 
 fn queue_log(env: &WowLuaEnv, code: &str) -> String {
-    env.eval(&format!("{code} return table.concat(Log, \", \")"))
-        .unwrap()
+    env.exec(code).unwrap();
+    env.eval("return table.concat(Log, ', ')").unwrap()
 }
 
 /// Clean-room answer 475, Q7 (a).

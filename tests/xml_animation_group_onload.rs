@@ -434,11 +434,8 @@ local order = {}
 AnimationScene:ExecuteOrDelayUntilSceneSet(function() table.insert(order, "first") end)
 AnimationScene:ExecuteOrDelayUntilSceneSet(function() table.insert(order, "second") end)
 assert(#AnimationScene.delayedActions == 2 and #order == 0)
--- Skip actor creation; this test covers only scene and queue state.
-AnimationScene:SetFromModelSceneID(641, nil, true)
-assert(AnimationScene:GetModelSceneID() == 641)
 AnimationScene:RefreshModelScene()
-assert(AnimationScene:GetModelSceneID() == 641)
+assert(AnimationScene:GetModelSceneID() == 343, "the stock scene of the mixin is not set")
 assert(table.concat(order, ",") == "first,second")
 assert(AnimationScene.delayedActions == nil)
 local ranAfterSet = false
