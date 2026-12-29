@@ -622,8 +622,6 @@ C_WowTokenSecure.GetRemainingGameTime # not-yet
 C_WowTokenSecure.GetValidRedemptionTypes # not-yet
 C_WowTokenSecure.SetBalanceAmountString # not-yet
 C_XMLUtil.GetTemplates # not-yet
-CameraOrSelectOrMoveStart # intentionally-unsupported: 3D camera/model
-CameraOrSelectOrMoveStop # intentionally-unsupported: 3D camera/model
 CanCancelScene # not-yet
 CanGamePadControlCursor # not-yet
 CanInitiateWarGame # not-yet
@@ -822,7 +820,6 @@ IsUsingVehicleControls # not-yet
 IsVehicleAimAngleAdjustable # not-yet
 IsVehicleAimPowerAdjustable # not-yet
 IsWargame # not-yet
-ItemCanTargetGarrisonFollowerAbility # not-yet
 JoinArena # not-yet
 JoinRatedBattlefield # not-yet
 JoinRatedSoloShuffle # not-yet
@@ -906,10 +903,6 @@ SortBGList # not-yet
 SortGuildRoster # not-yet
 SortGuildTradeSkill # not-yet
 Sound_GameSystem_RestartSoundSystem # not-yet: temporary Lua workaround
-SpellCanTargetGarrisonFollower # not-yet
-SpellCanTargetGarrisonFollowerAbility # not-yet
-SpellCanTargetGarrisonMission # not-yet
-SpellCanTargetUnit # not-yet
 SpellTargetItem # not-yet
 StartSoloShuffleWarGameByName # not-yet
 StartSpectatorSoloShuffleWarGame # not-yet

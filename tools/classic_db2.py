@@ -8,10 +8,14 @@ import argparse
 import ast
 import csv
 import hashlib
+import math
 import operator
 import re
 import urllib.request
 from pathlib import Path
+
+from spell_conditions import last_branches
+from spell_durations import SpellDurations
 
 # The Anniversary client is 1.15.9 and reads the Era files.
 BUILDS = {
@@ -122,8 +126,38 @@ OPERATORS = {
     ast.Add: operator.add,
     ast.Sub: operator.sub,
     ast.Mult: operator.mul,
-    ast.Div: operator.truediv,
+    # VERIFIED on Mists, INFERRED on the others (answer 366, d): a division by 0 is 0.
+    ast.Div: lambda left, right: left / right if right else 0,
+    ast.Mod: lambda left, right: math.fmod(left, right) if right else 0,
+    ast.Pow: operator.pow,
 }
+# The functions of `${...}`; `ExpressionFunction` of the resolver has the same list. VERIFIED (clean room answer 366, d):
+# the client also has `basehp` and `basemp`, which no text here uses.
+FUNCTIONS = {
+    "abs": abs,
+    "floor": math.floor,
+    "ceil": math.ceil,
+    "min": min,
+    "max": max,
+    "clamp": lambda value, low, high: min(max(value, low), high),
+    "gt": lambda left, right: int(left > right),
+    "lt": lambda left, right: int(left < right),
+    "gte": lambda left, right: int(left >= right),
+    "lte": lambda left, right: int(left <= right),
+    "eq": lambda left, right: int(abs(left - right) < 0.0001),
+    "cond": lambda test, yes, no: yes if test else no,
+}
+
+
+def without_extra_bracket(expression):
+    """The text in front of a `)` that closes nothing. VERIFIED on Retail, PTR, Forever and Mists (answer 442, f1): the
+    client drops the rest without an error. ASSUMPTION on the other clients."""
+    depth = 0
+    for place, letter in enumerate(expression):
+        depth += {"(": 1, ")": -1}.get(letter, 0)
+        if depth < 0:
+            return expression[:place]
+    return expression
 
 
 def arithmetic(expression, precision=lambda value: value):
@@ -136,47 +170,16 @@ def arithmetic(expression, precision=lambda value: value):
             return precision(OPERATORS[type(node.op)](walk(node.left), walk(node.right)))
         if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
             return -walk(node.operand)
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+            return precision(FUNCTIONS[node.func.id](*map(walk, node.args)))
         raise ValueError(expression)
 
-    return walk(ast.parse(expression.strip(), mode="eval").body)
+    return walk(ast.parse(expression.strip().replace("^", "**"), mode="eval").body)
 
 
 def number(value):
     value = abs(round(value, 2))
     return str(int(value)) if value == int(value) else str(value)
-
-
-def duration_text(milliseconds):
-    seconds = milliseconds / 1000
-    if seconds >= 3600:
-        return f"{number(seconds / 3600)} hr"
-    if seconds >= 60:
-        return f"{number(seconds / 60)} min"
-    return f"{number(seconds)} sec"
-
-
-def strip_conditionals(text):
-    """Keep the last (unconditional) branch of each `$?cond[a][b]`."""
-    start = text.find("$?")
-    if start < 0:
-        return text
-    position = text.find("[", start)
-    if position < 0:
-        return text
-    branches = []
-    while position >= 0 and position < len(text) and text[position] == "[":
-        depth, end = 0, position
-        while end < len(text):
-            depth += {"[": 1, "]": -1}.get(text[end], 0)
-            if depth == 0:
-                break
-            end += 1
-        branches.append(text[position + 1 : end])
-        position = end + 1
-        chained = re.match(r"\?[^\[]*(?=\[)", text[position:])
-        if chained:
-            position += chained.end()
-    return strip_conditionals(text[:start] + branches[-1] + text[position:])
 
 
 def cache_argument(description):
@@ -186,6 +189,15 @@ def cache_argument(description):
     )
     parser.add_argument("cache", help="folder of the DB2 tables")
     return parser.parse_args().cache
+
+
+# A value in `${...}`, and the characters behind it that have no effect.
+IGNORED = re.compile(r"(\$(?:[*/]\d+;)?\d*(?:[huniHUNI](?=[1-9])|[A-Za-z]+\d*(?=[~$<])))[^ ,()\[\]^*/%+\-#]+")
+
+
+def own_rows(tables, table):
+    """The rows for no special difficulty, by spell."""
+    return {int(row["SpellID"]): row for row in tables.rows(table) if row["DifficultyID"] == "0"}
 
 
 def effect_counts(rows):
@@ -204,14 +216,16 @@ class SpellText:
 
     # After an index any text can follow, `$s1d6`; without one a letter makes another name, `$sp`.
     # The index of an amount can have two digits. UNKNOWN: a 0 after the other letters, so `$a0` stays.
-    INDEX = r"(?:((?<=[smoSMO])\d{1,2}|[1-9])|(?![A-Za-z0]))"
+    # VERIFIED (answer 394, 5): `$h`, `$u`, `$n` and `$i` have no index, so a digit behind them stays.
+    INDEX = r"(?:((?<=[smoSMO])\d{1,2}|(?<![huniHUNI])[1-9])|(?<=[huniHUNI])(?![A-Za-z])|(?![A-Za-z0]))"
     TOKEN = re.compile(r"\$(?:([*/])(\d+);)?(\d*)([smoatdhnuxbSD])" + INDEX)
 
     EXPRESSION = re.compile(r"\$\{([^}]*)\}(?:\.(\d))?")
+    PLURAL = re.compile(r"(?<![#\d])(\d+)([^0-9$]*?)\$[lL]([^:;]*):([^;]*);")
+    GENDER = re.compile(r"\$[gG]([^:;]*):[^;]*;")
 
     def __init__(self, tables):
         self.spells = tables.by_id("Spell")
-        self.durations = tables.by_id("SpellDuration")
         self.radii = tables.by_id("SpellRadius")
         self.effects = {
             (int(row["SpellID"]), int(row["EffectIndex"])): row
@@ -219,8 +233,16 @@ class SpellText:
             if row["DifficultyID"] == "0"
         }
         self.effect_counts = effect_counts(tables.rows("SpellEffect"))
-        self.misc = {int(r["SpellID"]): r for r in tables.rows("SpellMisc") if r["DifficultyID"] == "0"}
-        self.options = {int(r["SpellID"]): r for r in tables.rows("SpellAuraOptions")}
+        self.misc = own_rows(tables, "SpellMisc")
+        self.durations = SpellDurations(tables, self.misc)
+        options = own_rows(tables, "SpellAuraOptions")
+        # The rows, the column, and the value of the client for a spell without a row (VERIFIED, answer 394, 5).
+        self.counts = {
+            "h": (options, "ProcChance", 101),
+            "n": (options, "ProcCharges", 0),
+            "u": (options, "CumulativeAura", 0),
+            "proccooldown": (options, "ProcCategoryRecovery", 0),
+        }
 
     def amount_place(self, spell, index):
         """The place, from 0, of the effect of `$s1`. VERIFIED on Retail, PTR, Mists and Forever (clean
@@ -233,8 +255,11 @@ class SpellText:
         """Whether the client shows 0 because the spell does not have the effect (INFERRED, answer 327,
         A6). False for a spell that the tables do not have, or have for another difficulty only: its amount is
         not known."""
-        known = spell in self.spells and self.effect_counts.get(spell) != 0
-        return known and (spell, place) not in self.effects
+        return self.has_effects(spell) and (spell, place) not in self.effects
+
+    def has_effects(self, spell):
+        """Whether the effects of the spell are known. A spell can have none."""
+        return spell in self.spells and self.effect_counts.get(spell) != 0
 
     def points(self, spell, index):
         effect = self.effects.get((spell, index))
@@ -249,10 +274,11 @@ class SpellText:
         die = float(effect["EffectDieSides"])
         return (base + min(die, 1), base + die)
 
-    def duration(self, spell):
-        misc = self.misc.get(spell)
-        row = self.durations.get(int(misc["DurationIndex"])) if misc else None
-        return float(row["Duration"]) if row else None
+    def count(self, spell, code):
+        """The number of `$h`, `$n`, `$u` or `$i`, or the seconds of `$proccooldown`. A stored 0 stays 0."""
+        rows, column, unset = self.counts[code]
+        stored = int(rows[spell][column]) if spell in rows else unset
+        return stored / 1000 if code == "proccooldown" else stored
 
     def value(self, spell, code, index):
         """One token value as (number for arithmetic, display text)."""
@@ -264,15 +290,18 @@ class SpellText:
             text = number(low) if low == high or code == "m" else f"{number(low)} to {number(high)}"
             return (abs(low), text)
         if code == "d":
-            duration = self.duration(spell)
-            return None if duration is None else (duration / 1000, duration_text(duration))
-        if code in "hnux":
-            options = self.options.get(spell)
+            if spell not in self.spells:
+                return None
+            return self.durations.milliseconds(spell) / 1000, self.durations.text(spell)
+        if code in self.counts:
+            if spell not in self.spells:
+                return None
+            # VERIFIED (answer 460, 2): only the text of `$proccooldown` is cut, not its value in `${...}`.
+            count = abs(self.count(spell, code))
+            return float(count), number(int(count))
+        if code == "x":
             effect = self.effects.get((spell, index))
-            column = {"h": "ProcChance", "n": "ProcCharges", "u": "CumulativeAura"}
-            if code == "x":
-                return self._plain(float(effect["EffectChainTargets"])) if effect else None
-            return self._plain(float(options[column[code]])) if options else None
+            return self._plain(float(effect["EffectChainTargets"])) if effect else None
         return self.effect_value(spell, code, index)
 
     def effect_value(self, spell, code, index):
@@ -288,11 +317,10 @@ class SpellText:
             radius = self.radii.get(int(effect["EffectRadiusIndex_0"]))
             return self._plain(float(radius["Radius"])) if radius else None
         if code == "o":
-            duration = self.duration(spell)
             points = self.points(spell, index)
-            if not period or duration is None or points is None:
+            if not period or points is None:
                 return None
-            return self._plain(points[0] * duration / 1000 / period)
+            return self._plain(points[0] * max(self.durations.milliseconds(spell), 0) / 1000 / period)
         return None
 
     @staticmethod
@@ -315,19 +343,25 @@ class SpellText:
             text = number(value)
         return str(value) if numeric else text
 
+    def with_numbers(self, spell, body):
+        """The body of a `${...}`. VERIFIED (answer 397): the characters behind a name have no effect, up to the end of
+        the part, as in `${$u1+1}`, `${$w1~}` and `${$m2$*2}`."""
+        body = IGNORED.sub(r"\1", body)
+        return self.TOKEN.sub(lambda m: self.token(spell, m, True), body)
+
     def expression(self, spell, match):
-        body = self.TOKEN.sub(lambda m: self.token(spell, m, True), match.group(1))
+        body = self.with_numbers(spell, match.group(1))
         try:
             return number(arithmetic(body))
         except (ValueError, SyntaxError, KeyError, ZeroDivisionError):
             return match.group(0)
 
     def resolve(self, spell, text):
-        text = strip_conditionals(text)
+        text = last_branches(text)
         text = self.EXPRESSION.sub(lambda m: self.expression(spell, m), text)
         text = self.TOKEN.sub(lambda m: self.token(spell, m, False), text)
-        text = re.sub(r"(?<![#\d])(\d+)([^0-9$]*?)\$[lL]([^:;]*):([^;]*);", self.plural, text)
-        return re.sub(r"\$[gG]([^:;]*):[^;]*;", r"\1", text)
+        text = self.PLURAL.sub(self.plural, text)
+        return self.GENDER.sub(r"\1", text)
 
     @staticmethod
     def plural(match):

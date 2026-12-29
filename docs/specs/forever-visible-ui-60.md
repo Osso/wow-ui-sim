@@ -35,7 +35,7 @@ and duration-index records from the partial Spell and ItemSparse exports.
 ## Implementation inventory
 
 - `src/spell_description_resolver.rs` — spell text and expression evaluation.
-- `src/spell_description_resolver/forever_effects.rs` — Forever effects and duration estimates.
+- `data/item_effect_texts/wowforever-amounts.tsv` — Forever effects and durations.
 - `src/items.rs` — Forever item records.
 
 ## Tests asserting this spec

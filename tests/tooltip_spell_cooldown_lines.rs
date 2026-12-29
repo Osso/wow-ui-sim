@@ -154,9 +154,16 @@ fn a_channeled_spell_has_the_channel_text() {
     assert!(cast_text(&env, 605).ends_with(" sec cast"));
 }
 
+/// The client text of Attack is empty on Forever, Era and Anniversary, so it has no row there.
 #[test]
 fn an_attack_spell_has_no_cast_row() {
-    assert_eq!(detail_rows(&env(), 6603), [DESCRIPTION]);
+    let has_text = !cfg!(any(
+        feature = "client-wowforever",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ));
+    let expected: &[&str] = if has_text { &[DESCRIPTION] } else { &[] };
+    assert_eq!(detail_rows(&env(), 6603), expected);
 }
 
 /// Cleave of the client with a "next melee" bit. Retail, PTR and Mists have no such spell record.
@@ -389,4 +396,30 @@ mod charges {
         set_charges(&env, DIVINE_SHIELD, 2, 2);
         assert_eq!(detail_rows(&env, DIVINE_SHIELD)[0], shield_row());
     }
+}
+
+/// VERIFIED on Retail and PTR (clean room answer 402). INFERRED: the right text is the subtext of the spell.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_passive_spell_has_one_of_three_lines_or_none() {
+    let env = env();
+    for (spell_id, global, right) in [
+        (391_142, "SPELL_PASSIVE", ""),
+        (231_055, "SPELL_UPGRADE", "Rank 2"),
+        (231_565, "SPELL_UPGRADE", ""),
+        (432_842, "SPELL_CURIO", "Rank 1/4"),
+    ] {
+        let text: String = env.eval(&format!("return {global}")).unwrap();
+        assert_eq!(
+            detail_rows(&env, spell_id)[0],
+            format!("{text}|{right}"),
+            "{spell_id}"
+        );
+    }
+    // Sanctified Wrath has the attribute that hides the line.
+    let texts: Vec<String> = ["SPELL_PASSIVE", "SPELL_UPGRADE", "SPELL_CURIO"]
+        .map(|global| env.eval(&format!("return {global} .. '|'")).unwrap())
+        .to_vec();
+    let rows = detail_rows(&env, 53_376);
+    assert!(rows.iter().all(|row| !texts.contains(row)), "{rows:?}");
 }

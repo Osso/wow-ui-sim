@@ -23,7 +23,7 @@ VERIFIED: Retail `C_TooltipInfo.GetPvpTalent` uses the PvP talent row to build s
 
 - [x] VERIFIED: Use `SpellID` as the primary spell input. The host-supplied resolver map gives its resolved outcome; an absent entry means identity. R53 confirms `OverridesSpellID` is only used by the conditional replacement annotation and is not a fallback.
 - [x] VERIFIED: A successful tooltip uses type `1` and the resolved nonzero spell ID; the tests do not cover zero-ID publication or miss paths.
-- [x] VERIFIED: Zero `OverridesSpellID` adds no replacement line. A nonzero override can add a type-`0` `REPLACES_SPELL` line after ordinary spell content, and the original row's attribute mask `32768` suppresses it.
+- [x] VERIFIED: Zero `OverridesSpellID` adds no replacement line. A nonzero override can add a type-`0` `REPLACES_SPELL` line after ordinary spell content, and an attribute of the replaced spell suppresses it: the bit 15 of word 10 of its `SpellMisc` attributes, not the one that hides the cost (clean room answer 402).
 - [x] VERIFIED: Missing resolved override-name or original override rows suppress `REPLACES_SPELL`. The necessary test drives the original `GameTooltip:SetPvpTalent` consumer for both row-miss branches and retains the primary identity and talent annotation as positive controls.
 - [x] VERIFIED: Populated tooltip data uses the shared data-instance counter, which increments between consecutive calls.
 
@@ -82,7 +82,6 @@ VERIFIED: Retail `C_TooltipInfo.GetPvpTalent` uses the PvP talent row to build s
 - [ ] UNKNOWN: The native final Lua result and complete table shape after an ordinary spell-producer miss.
 - [ ] VERIFIED: Native `isInspect` also changes the ordinary spell request. UNKNOWN: The existing simulator producer has no matching observable request field, so this effect stays unmodelled.
 - [ ] UNKNOWN: Numeric RGB defaults, the complete ordinary spell line and field set, and a getter-specific event contract.
-- [ ] INFERRED: The simulator maps native attribute mask `32768` to the current spell row's `attributes_9` value.
 - [ ] INFERRED: The existing ordinary spell producer cannot represent the native inspect flag in its request. No extra request field is added until it has an observable simulator contract.
 
 ## Out of scope

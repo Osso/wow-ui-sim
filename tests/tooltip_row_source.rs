@@ -575,3 +575,50 @@ fn set_padding_adds_its_four_sides() {
         "#,
     );
 }
+
+/// A row with right text does not wrap (clean room answer 336), and `|n` in its left text stays a
+/// break (answer 378, c). `AddDoubleLine` and the line table of a native setter have their own code.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn a_row_with_right_text_keeps_its_line_break_and_does_not_wrap() {
+    let assert_rows = r#"
+        local left, right = RowSourceTextLeft2, RowSourceTextRight2
+        assert(left:GetNumLines() == 2, "only its own break: " .. left:GetNumLines())
+        assert(right:GetText() == "right")
+        assert(RowSource:GetWidth() > left:GetStringWidth() + right:GetStringWidth(), "full width")
+    "#;
+    let text = r#"local text = string.rep("many words ", 40) .. "|nsecond line""#;
+    geometry_env(&format!(
+        r#"
+        {text}
+        RowTarget:AddLine("title")
+        RowTarget:AddLine(text, 1, 1, 1, true)
+        RowTarget:Show()
+        assert(RowTargetTextLeft2:GetNumLines() > 2, "without right text the row wraps")
+
+        RowSource:AddLine("title")
+        RowSource:AddDoubleLine(text, "right", 1, 1, 1, 1, 1, 1, true)
+        RowSource:Show()
+        {assert_rows}
+        "#
+    ));
+    if cfg!(any(
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    )) {
+        geometry_env(&format!(
+            r#"
+            {text}
+            C_TooltipInfo.GetSpellByID = function()
+                return {{ lines = {{
+                    {{ type = 0, leftText = "title" }},
+                    {{ type = 0, leftText = text, rightText = "right", wrapText = true }},
+                }} }}
+            end
+            RowSource:SetSpellByID(133)
+            {assert_rows}
+            "#
+        ));
+    }
+}

@@ -324,13 +324,12 @@ hover(19750, FLASH_AMOUNT)
 assert(not hover(82326,nil))
 "#;
 
-// Forever resolves 19750 through its evidenced effect row (R88h269/R88h271)
-// and shows its heal figure; Retail has no modelled amount row for 19750
-// and omits the token, so it passes no expected figure.
+// The amounts of the rows with the spell power 100: 48 to 54 + 4.29 at level 60 on Forever, where a
+// low rank has a tenth of the bonus, and 315.6 on Retail.
 #[cfg(feature = "client-wowforever")]
-const FLASH_AMOUNT: &str = "88";
+const FLASH_AMOUNT: &str = "'52 to 59'";
 #[cfg(feature = "client-retail")]
-const FLASH_AMOUNT: &str = "nil";
+const FLASH_AMOUNT: &str = "'315'";
 
 #[test]
 fn action_tooltip_selects_one_healing_alternative() {

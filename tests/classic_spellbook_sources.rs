@@ -45,8 +45,8 @@ fn a_class_race_or_level_change_sends_spells_changed() {
     );
 }
 
-/// 114154 (Mists only) names Ardent Defender (31850) for a player who knows it, else Divine
-/// Protection.
+/// Charge (100) roots its target for a warrior who knows Warbringer (103828), else it stuns:
+/// `$?s103828[rooting][stunning]` in the text of the client.
 #[cfg(feature = "client-mists")]
 #[test]
 fn a_description_conditional_reads_the_spells_of_the_active_class() {
@@ -54,14 +54,11 @@ fn a_description_conditional_reads_the_spells_of_the_active_class() {
     run(
         &env,
         r#"
-        local text = C_Spell.GetSpellDescription(114154)
-        assert(text:find("Divine Protection", 1, true), text)
-        assert(not text:find("Ardent Defender", 1, true), text)
-        A_Admin.SetPlayerClass(2)
-        A_Admin.LearnSpell(31850)
-        text = C_Spell.GetSpellDescription(114154)
-        assert(text:find("Ardent Defender", 1, true), text)
-        assert(not text:find("Divine Protection", 1, true), text)
+        local text = C_Spell.GetSpellDescription(100)
+        assert(text:find("Charge to an enemy, stunning it for 1.50 sec.", 1, true), text)
+        A_Admin.LearnSpell(103828)
+        text = C_Spell.GetSpellDescription(100)
+        assert(text:find("Charge to an enemy, rooting it for 4 sec and", 1, true), text)
     "#,
     );
 }

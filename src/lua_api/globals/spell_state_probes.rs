@@ -2,9 +2,8 @@
 //!
 //! Migrates 10 entries off `GLOBAL_FALSE_STUBS`:
 //!
-//! - `IsCurrentSpell(id)`                 — current cast matches id
-//! - `IsCurrentAction(slot)`              — action_bars[slot] matches
-//!                                            the current cast
+//! - `IsCurrentSpell(id)`                 — the spell is cast or waits for its unit
+//! - `IsCurrentAction(slot)`              — the same for action_bars[slot]
 //! - `IsSpellKnown(id, isPet)`, `IsSpellKnownOrOverridesKnown(id, isPet)`
 //!                                          — Wrath only: the known set, or the pet
 //!                                            spellbook. The other clients have them from
@@ -20,6 +19,7 @@
 use crate::c_api::action_spell_range::queried_range;
 use crate::c_api::item_spell::c_item_is_item_in_range;
 use crate::lua_api::SimState;
+use crate::lua_api::globals::combat_verbs::targeting_cursor::is_current_spell as is_current;
 use crate::lua_api::globals::real::pet_spell_book::has_pet_spells;
 use crate::lua_api::globals::spellbook_data::player_knows_spell;
 use crate::lua_api::methods::borrow_state;
@@ -34,23 +34,18 @@ fn stack_u32(state: &LuaState, index: i32) -> Option<u32> {
     }
 }
 
-/// `IsCurrentSpell(spellId)` — true when the active cast's spell_id
-/// matches. Nil cast slot returns false.
+/// `IsCurrentSpell(spellId)` — true for the active cast and for the cast that waits for its unit.
 fn is_current_spell(state: &mut LuaState) -> LuaResult<u32> {
     let Some(id) = stack_u32(state, 1) else {
         state.push(Val::Bool(false));
         return Ok(1);
     };
-    let match_cast = borrow_state(state)?
-        .casting
-        .as_ref()
-        .is_some_and(|c| c.spell_id == id);
+    let match_cast = is_current(&*borrow_state(state)?, id);
     state.push(Val::Bool(match_cast));
     Ok(1)
 }
 
-/// `IsCurrentAction(slot)` — true when the action bar slot's spell id
-/// matches the active cast.
+/// `IsCurrentAction(slot)` — [`is_current_spell`] for the spell of the slot.
 fn is_current_action(state: &mut LuaState) -> LuaResult<u32> {
     let Some(slot) = stack_u32(state, 1) else {
         state.push(Val::Bool(false));
@@ -58,10 +53,8 @@ fn is_current_action(state: &mut LuaState) -> LuaResult<u32> {
     };
     let match_cast = {
         let st = borrow_state(state)?;
-        st.casting
-            .as_ref()
-            .zip(st.action_bars.get(&slot).copied())
-            .is_some_and(|(cast, bar_spell)| cast.spell_id == bar_spell)
+        let spell = st.action_bars.get(&slot).copied();
+        spell.is_some_and(|spell| is_current(&st, spell))
     };
     state.push(Val::Bool(match_cast));
     Ok(1)

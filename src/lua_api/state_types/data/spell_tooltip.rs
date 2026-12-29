@@ -38,4 +38,7 @@ impl SpellTooltipInput {
 #[derive(Clone, Debug, Default)]
 pub struct AuraTooltipInput {
     pub remaining_text: Option<String>,
+    /// The amounts that the server sends, by effect. `None`: an aura of the simulator, whose calculated
+    /// amounts take the place of the ones of a server.
+    pub points: Option<Vec<f64>>,
 }
