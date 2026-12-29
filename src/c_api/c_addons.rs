@@ -236,10 +236,9 @@ fn find_runtime_addon_toc_for_screen(
         return None;
     }
 
-    let bases = runtime_addon_bases(state);
+    let addon_dirs = runtime_addon_dirs(state, addon_name);
     let tocs = borrow_state(state).ok()?.toc_cache();
-    for base in bases {
-        let addon_dir = base.join(addon_name);
+    for addon_dir in addon_dirs {
         if let Some(toc_path) = crate::loader::find_toc_file(&addon_dir)
             && runtime_toc_matches_profile_and_screen(&tocs, &toc_path, screen)
         {
@@ -247,6 +246,23 @@ fn find_runtime_addon_toc_for_screen(
         }
     }
     None
+}
+
+/// The directory of the registered add-on; the add-on roots are searched only for other names.
+fn runtime_addon_dirs(state: &LuaState, addon_name: &str) -> Vec<PathBuf> {
+    let registered = borrow_state(state).ok().and_then(|sim| {
+        sim.addons
+            .iter()
+            .find(|addon| addon.folder_name == addon_name)
+            .and_then(|addon| addon.addon_dir.clone())
+    });
+    match registered {
+        Some(addon_dir) => vec![addon_dir],
+        None => runtime_addon_bases(state)
+            .into_iter()
+            .map(|base| base.join(addon_name))
+            .collect(),
+    }
 }
 
 fn runtime_addon_bases(state: &LuaState) -> Vec<PathBuf> {
