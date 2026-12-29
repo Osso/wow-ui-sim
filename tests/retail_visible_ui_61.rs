@@ -21,14 +21,14 @@ assert(text and text:find("Fire damage", 1, true), "Fireball description line mi
 assert(not text:find("10000", 1, true), "invented 10000 must not appear: " .. text)
 "#;
 
-/// The durations in the text of Divine Shield in the client tables. The text of Mists does not name Forbearance.
+/// The durations in the text of Divine Shield in the client tables.
 fn divine_shield_durations() -> &'static [&'static str] {
     match ACTIVE {
         ClientProfile::Retail | ClientProfile::Ptr => &["for 8 sec", "Forbearance for 30 sec"],
         ClientProfile::WowForever => &["for 10 sec", "Forbearance for 1 min"],
-        ClientProfile::Mists => &["for 8 sec"],
-        ClientProfile::Wrath => &["for 12 sec"],
-        ClientProfile::Era | ClientProfile::Anniversary => &["for 10 sec"],
+        ClientProfile::Mists => &["for 8 sec", "Forbearance for 1 min"],
+        ClientProfile::Wrath => &["for 12 sec", "again for 2 min"],
+        ClientProfile::Era | ClientProfile::Anniversary => &["for 10 sec", "again for 1 min"],
     }
 }
 

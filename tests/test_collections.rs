@@ -56,6 +56,8 @@ fn mount_journal_get_displayed_mount_info() {
 const SEARCHED_MOUNT: (&str, u32, &str, u32) =
     if cfg!(any(feature = "client-wowforever", vanilla_client_api)) {
         ("stormsaber", 107, "Swift Stormsaber", 458)
+    } else if cfg!(feature = "client-mists") {
+        ("ashes", 183, "Ashes of Al'ar", 248)
     } else {
         ("ashes", 183, "Ashes of Al'ar", 424)
     };
