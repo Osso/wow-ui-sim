@@ -1,9 +1,9 @@
 //! Vehicle pitch (Retail, PTR, Forever) from supplied Vehicle row observations and elapsed time.
 
-use super::VehiclePitch;
+use super::{VehiclePitch, VehicleSeatState};
 use crate::lua_api::globals::real::admin_fields as fields;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
-use crate::lua_api::methods::{borrow_state_mut, table_get};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, table_get};
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
@@ -33,11 +33,6 @@ impl VehiclePitch {
         let normalized = (next - minimum) / (maximum - minimum);
         Some([Val::Num(normalized), Val::Num(next)])
     }
-
-    fn held_offset(&self, elapsed: f64) -> f64 {
-        let direction = i32::from(self.up_held) - i32::from(self.down_held);
-        f64::from(direction) * self.radians_per_second * elapsed
-    }
 }
 
 pub(super) fn read_pitch(state: &mut LuaState, entry: Val) -> LuaResult<Option<VehiclePitch>> {
@@ -53,8 +48,6 @@ pub(super) fn read_pitch(state: &mut LuaState, entry: Val) -> LuaResult<Option<V
         row_minimum_radians: fields::finite(state, row, ENTER_API, "minRadians")?,
         row_maximum_radians: fields::finite(state, row, ENTER_API, "maxRadians")?,
         radians_per_second: fields::positive(state, row, ENTER_API, "radiansPerSecond")?,
-        up_held: false,
-        down_held: false,
     };
     let (minimum, maximum) = pitch.limits();
     if minimum >= maximum || !(minimum..=maximum).contains(&pitch.radians) {
@@ -71,16 +64,16 @@ pub(super) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
         ("VehicleAimIncrement", |state| apply_step(state, 1.0)),
         ("VehicleAimDecrement", |state| apply_step(state, -1.0)),
         ("VehicleAimUpStart", |state| {
-            set_held(state, |pitch| pitch.up_held = true)
+            set_held(state, |seats| seats.aim_up_held = true)
         }),
         ("VehicleAimUpStop", |state| {
-            set_held(state, |pitch| pitch.up_held = false)
+            set_held(state, |seats| seats.aim_up_held = false)
         }),
         ("VehicleAimDownStart", |state| {
-            set_held(state, |pitch| pitch.down_held = true)
+            set_held(state, |seats| seats.aim_down_held = true)
         }),
         ("VehicleAimDownStop", |state| {
-            set_held(state, |pitch| pitch.down_held = false)
+            set_held(state, |seats| seats.aim_down_held = false)
         }),
     ];
     for (name, handler) in bindings {
@@ -98,15 +91,12 @@ fn apply_step(state: &mut LuaState, sign: f64) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn set_held(state: &mut LuaState, change: impl FnOnce(&mut VehiclePitch)) -> LuaResult<u32> {
+fn set_held(state: &mut LuaState, change: impl FnOnce(&mut VehicleSeatState)) -> LuaResult<u32> {
     // Clean-room 2026-12-20 item 14: held VehicleAim verbs report their live Lua name.
     if crate::lua_api::globals::real::protected_globals::refuse_tainted_caller(state)? {
         return Ok(0);
     }
-    let mut sim = borrow_state_mut(state)?;
-    if let Some(pitch) = sim.vehicle_seats.pitch.as_mut() {
-        change(pitch);
-    }
+    change(&mut borrow_state_mut(state)?.vehicle_seats);
     Ok(0)
 }
 
@@ -126,5 +116,12 @@ fn update_angle(state: &mut LuaState, offset: impl FnOnce(&VehiclePitch) -> f64)
 }
 
 pub(crate) fn tick(state: &mut LuaState, elapsed: f64) -> LuaResult<()> {
-    update_angle(state, |pitch| pitch.held_offset(elapsed))
+    let direction = {
+        let sim = borrow_state(state)?;
+        let seats = &sim.vehicle_seats;
+        i32::from(seats.aim_up_held) - i32::from(seats.aim_down_held)
+    };
+    update_angle(state, |pitch| {
+        f64::from(direction) * pitch.radians_per_second * elapsed
+    })
 }

@@ -40,7 +40,7 @@ pub struct VehicleIndicator {
     pub seats: Vec<(u32, f64, f64)>,
 }
 
-/// Supplied Vehicle row, current pitch, and held input for an aimable vehicle.
+/// Supplied Vehicle row and current pitch of an aimable vehicle.
 #[derive(Debug, Clone, Copy)]
 pub struct VehiclePitch {
     radians: f64,
@@ -48,8 +48,6 @@ pub struct VehiclePitch {
     row_minimum_radians: f64,
     row_maximum_radians: f64,
     radians_per_second: f64,
-    pub up_held: bool,
-    pub down_held: bool,
 }
 
 #[derive(Debug, Default)]
@@ -61,6 +59,9 @@ pub struct VehicleSeatState {
     pub hides_pet_frame: bool,
     pub has_combo_points: bool,
     pub pitch: Option<VehiclePitch>,
+    /// The held aim inputs. They belong to the player, so they change outside a vehicle too.
+    pub aim_up_held: bool,
+    pub aim_down_held: bool,
 }
 
 impl VehicleSeatState {
