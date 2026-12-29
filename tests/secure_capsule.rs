@@ -37,12 +37,9 @@ const CLIENT_CAPSULE: &[&str] = &[];
 
 /// Capsule names that the simulator does not give to secure code yet.
 #[cfg(feature = "client-retail")]
-const NOT_IN_SECURE: &[&str] = &["CreateForbiddenFrame", "loadstring_untainted"];
+const NOT_IN_SECURE: &[&str] = &["loadstring_untainted"];
 #[cfg(ptr_forever_api)]
-const NOT_IN_SECURE: &[&str] = &[
-    "C_Macro.SetMacroExecuteLineCallback",
-    "CreateForbiddenFrame",
-];
+const NOT_IN_SECURE: &[&str] = &["C_Macro.SetMacroExecuteLineCallback"];
 #[cfg(classic_client_api)]
 const NOT_IN_SECURE: &[&str] = &[
     "C_Macro.SetMacroExecuteLineCallback",
