@@ -80,24 +80,30 @@ fn spell_subtext_returns_rank_from_forever_spell_data() {
     .unwrap();
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 fn formatted_player_attack_power_damage(env: &WowLuaEnv, formula: &str) -> String {
     let lua = format!("local ap = UnitAttackPower('player') return {formula}");
     shown_number(env.eval(&lua).unwrap())
 }
 
-/// The attack power in the damage of Avenger's Shield: 2 in the row of Retail and PTR. Wrath has the
-/// text and the hand amount of an older Retail.
+/// The damage of Avenger's Shield (31935) in the text. Retail and PTR: 2 times the attack power. Wrath: 440 to 536 in the
+/// row, and 0.07 of the holy spell power (school 2) and of the attack power, as the text says.
 #[cfg(not(any(
     feature = "client-era",
     feature = "client-anniversary",
     feature = "client-mists",
     feature = "client-wowforever"
 )))]
-pub(crate) const AVENGERS_SHIELD_FACTOR: f64 = if cfg!(feature = "client-wrath") {
-    1.55
-} else {
-    2.0
-};
+pub(crate) fn avengers_shield_damage(env: &WowLuaEnv) -> String {
+    let number = |lua: &str| env.eval::<f64>(lua).unwrap();
+    let attack_power = number("return (UnitAttackPower('player'))");
+    if !cfg!(feature = "client-wrath") {
+        return shown_number(attack_power * 2.0);
+    }
+    let bonus = 0.07 * (number("return GetSpellBonusDamage(2)") + attack_power);
+    let [low, high] = [440.0, 536.0].map(|limit| shown_number(limit + bonus));
+    format!("{low} to {high}")
+}
 
 /// VERIFIED (clean room answers 317, 319): a `${...}` is rounded below 1000; from 1000 it is cut and
 /// has groups if `breakUpLargeNumbers` is on, as it is by default except on Wrath and Era.
@@ -544,15 +550,14 @@ fn test_get_spell_info_original_icon_matches_icon() {
 #[test]
 fn test_get_spell_description_resolves_spell_placeholders() {
     let env = env();
-    let avengers_shield_damage =
-        formatted_player_attack_power_damage(&env, &format!("ap * {AVENGERS_SHIELD_FACTOR}"));
+    let damage = avengers_shield_damage(&env);
     let desc: String = env
         .eval("return C_Spell.GetSpellDescription(31935)")
         .unwrap();
 
     assert!(
-        desc.contains(&format!("{avengers_shield_damage} Holy damage")),
-        "spell description should resolve AP-scaled damage placeholders: expected {avengers_shield_damage}, got: {desc}"
+        desc.contains(&format!("{damage} Holy damage")),
+        "spell description should resolve AP-scaled damage placeholders: expected {damage}, got: {desc}"
     );
     assert!(
         !desc.contains('$'),

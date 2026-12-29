@@ -684,18 +684,16 @@ fn test_set_spell_by_id_replaces_damage_placeholders_in_description() {
     let env = env_with_owned_tooltip();
 
     env.exec("GameTooltip:SetSpellByID(31935)").unwrap();
-    let attack_power: f64 = env.eval("return (UnitAttackPower('player'))").unwrap();
-    let avengers_shield_damage =
-        shown_number(attack_power * crate::c_spell_probes::AVENGERS_SHIELD_FACTOR);
+    let damage = crate::c_spell_probes::avengers_shield_damage(&env);
 
     let state = env.state().borrow();
     let gt_id = state.widgets.get_id_by_name("GameTooltip").unwrap();
     let td = state.tooltips.get(&gt_id).unwrap();
 
     assert!(
-        td.lines.iter().any(|line| line
-            .left_text
-            .contains(&format!("{avengers_shield_damage} Holy damage"))),
+        td.lines
+            .iter()
+            .any(|line| line.left_text.contains(&format!("{damage} Holy damage"))),
         "SetSpellByID should replace spell damage placeholders with AP-scaled values, got: {:?}",
         td.lines
             .iter()
@@ -748,13 +746,9 @@ fn test_set_spell_by_id_replaces_shield_placeholders_from_player_health() {
     );
 }
 
-// The text of Retail. Its row on Mists is no armor: -25, a part of the physical damage.
-#[cfg(not(any(
-    feature = "client-era",
-    feature = "client-anniversary",
-    feature = "client-mists",
-    feature = "client-wowforever"
-)))]
+// The text of Retail. Its row on Mists is no armor: -25, a part of the physical damage. The text of Wrath names no
+// armor: "causing Holy damage based on your block value plus an additional 390."
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn test_set_spell_by_id_replaces_armor_placeholder_for_shield_of_the_righteous() {
     let env = env_with_owned_tooltip();

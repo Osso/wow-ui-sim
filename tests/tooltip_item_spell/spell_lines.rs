@@ -21,6 +21,8 @@ fn packed_tooltip_color(color: (f32, f32, f32)) -> (f32, f32, f32) {
 )))]
 const SHIELD_TEXT: &str = if cfg!(feature = "client-mists") {
     "physical damage you take by 30%"
+} else if cfg!(feature = "client-wrath") {
+    "your block value plus an additional 390"
 } else {
     "Armor by"
 };
