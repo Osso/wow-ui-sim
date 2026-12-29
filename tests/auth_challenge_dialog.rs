@@ -57,7 +57,7 @@ fn click_button(env: &WowLuaEnv, screen: &str, text_global: &str) {
     env.exec(&format!(
         r#"
         for _, child in ipairs({{ AuthChallengeFrame.{screen}:GetChildren() }}) do
-            if child:GetObjectType() == "Button" and child:GetText() == {text_global} then
+            if child:GetObjectType() == "Button" and child:GetText() == __secureenv.{text_global} then
                 child:Click()
                 return
             end

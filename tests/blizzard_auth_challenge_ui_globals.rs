@@ -16,7 +16,7 @@ local expected = {
 }
 
 for _, name in ipairs(expected) do
-  if type(_G[name]) ~= "function" then
+  if type(__secureenv[name]) ~= "function" then
     table.insert(failures, name .. " must be a function")
   end
 end

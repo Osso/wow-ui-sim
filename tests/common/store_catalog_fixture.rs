@@ -144,9 +144,10 @@ fn currency_info() -> StoreCurrencyInfo {
     }
 }
 
+/// The secure environment has the store enums also after the login, which removes them from `_G`.
 fn enum_value(env: &WowLuaEnv, path: &str) -> u32 {
     let value: i64 = env
-        .eval(&format!("return {path}"))
+        .eval(&format!("return __secureenv.{path}"))
         .unwrap_or_else(|error| panic!("{path} should be available: {error}"));
     u32::try_from(value).unwrap_or_else(|_| panic!("{path} should be a non-negative enum value"))
 }

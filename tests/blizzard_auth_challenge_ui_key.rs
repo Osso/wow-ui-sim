@@ -5,7 +5,7 @@ use common::panel_fixtures::{clear_recorded_lua_errors, recorded_lua_errors};
 
 const ROOT: &str = "Blizzard_AuthChallengeUI";
 const KEYDOWN_PROBE_LUA: &str = r##"
-return select("#", AuthChallengeUI_OnKeyDown(AuthChallengeFrame, "ENTER"))
+return select("#", __secureenv.AuthChallengeUI_OnKeyDown(AuthChallengeFrame, "ENTER"))
 "##;
 
 post_wrath_ui_fixture! {

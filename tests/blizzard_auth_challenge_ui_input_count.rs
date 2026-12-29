@@ -39,9 +39,9 @@ for index = 1, 4 do
     expect(input.RightTexture ~= nil, "Input" .. index .. " must inherit RightTexture")
     expect(input.MiddleTexture ~= nil, "Input" .. index .. " must inherit MiddleTexture")
     expect(input.Label ~= nil, "Input" .. index .. " must inherit Label")
-    expect(input:GetScript("OnEnterPressed") == AuthChallengeUI_Submit,
+    expect(input:GetScript("OnEnterPressed") == __secureenv.AuthChallengeUI_Submit,
            "Input" .. index .. " must inherit submit OnEnterPressed")
-    expect(input:GetScript("OnTabPressed") == AuthChallengeUI_OnTabPressed,
+    expect(input:GetScript("OnTabPressed") == __secureenv.AuthChallengeUI_OnTabPressed,
            "Input" .. index .. " must inherit tab OnTabPressed")
   end
 end

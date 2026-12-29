@@ -168,6 +168,8 @@ fn scalar_point_collection_is_fresh_dense_sorted_and_bounded() {
     );
 }
 
+/// The Classic clients have no secret values (`ClientProfile::uses_secret_values`).
+#[cfg(modern_retail_api)]
 const SECRET_CURVE_COORDINATES: &str = r#"
         local color = C_CurveUtil.CreateColorCurve()
         color:SetPoints({{x=secretwrap(7), y=CreateColor(1, 0, 0, 1)}})
@@ -254,6 +256,7 @@ const SECRET_CURVE_COORDINATES: &str = r#"
         addon()
 "#;
 
+#[cfg(modern_retail_api)]
 #[test]
 fn curve_secret_coordinates_stay_secret_through_getters_copy_and_evaluate() {
     let env = WowLuaEnv::new().unwrap();

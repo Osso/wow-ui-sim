@@ -27,10 +27,10 @@ local function setShiftStub(value)
 end
 
 setShiftStub(false)
-AuthChallengeUI_OnTabPressed(AuthChallengeFrame.InputFrame.Input1)
+__secureenv.AuthChallengeUI_OnTabPressed(AuthChallengeFrame.InputFrame.Input1)
 
 setShiftStub(true)
-AuthChallengeUI_OnTabPressed(AuthChallengeFrame.InputFrame.Input1)
+__secureenv.AuthChallengeUI_OnTabPressed(AuthChallengeFrame.InputFrame.Input1)
 
 authNamespace.OnTabPressed = originalOnTabPressed
 IsShiftKeyDown = originalIsShiftKeyDown
