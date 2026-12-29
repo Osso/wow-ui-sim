@@ -488,6 +488,37 @@ fn a_show_of_the_parent_puts_the_earlier_child_on_top() {
 }
 
 #[test]
+fn a_show_of_the_parent_puts_it_above_its_children_at_a_full_tie() {
+    let env = frames_on_one_key();
+    let create = r#"
+        TieChild = CreateFrame("Frame", nil, TieA)
+        TieParent:CreateTexture("TieParentTexture", "ARTWORK"):SetAllPoints()
+        TieChild:CreateTexture("TieChildTexture", "ARTWORK"):SetAllPoints()
+        for _, frame in ipairs({ TieA, TieB, TieChild }) do
+            frame:SetFrameLevel(TieParent:GetFrameLevel())
+        end
+    "#;
+    let names = [
+        "TieParentTexture",
+        "TieATexture",
+        "TieBTexture",
+        "TieChildTexture",
+    ];
+    let [parent, a, b, child] = names;
+    assert_eq!(named_after(&env, create, names), [child, b, a, parent]);
+    let show = "TieParent:Hide() TieParent:Show()";
+    assert_eq!(named_after(&env, show, names), [b, child, a, parent]);
+}
+
+#[test]
+fn a_show_in_a_render_group_counts_when_the_group_ends() {
+    let env = frames_on_one_key();
+    let script = "TieParent:SetFlattensRenderLayers(true) TieA:Hide() TieA:Show() \
+                  TieParent:SetFlattensRenderLayers(false)";
+    assert_eq!(frames_after(&env, script), B_ON_TOP);
+}
+
+#[test]
 fn a_frame_that_stays_visible_keeps_its_place_among_the_frames() {
     let env = frames_on_one_key();
     frames_after(&env, "TieA:Hide() TieA:Show()");

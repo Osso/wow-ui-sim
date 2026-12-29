@@ -843,23 +843,17 @@ impl WidgetRegistry {
     }
 
     /// Record that `root_id` became visible: each visible frame of its subtree gets a new
-    /// number, children in child-list order and before their parent. The parent before or
-    /// after its children is CHOSEN, see `docs/specs/region-draw-order.md`.
+    /// number, a parent before its children and these in child-list order
+    /// (clean-room answer 490).
     pub(crate) fn note_frames_visible(&mut self, root_id: u64) {
-        let mut parents_first = Vec::new();
         let mut stack = vec![root_id];
         while let Some(id) = stack.pop() {
-            if let Some(frame) = self.widgets.get(&id)
+            if let Some(frame) = self.widgets.get_mut(&id)
                 && frame.is_displayed()
                 && !is_region(frame.widget_type)
             {
-                parents_first.push(id);
-                stack.extend_from_slice(&frame.children);
-            }
-        }
-        for id in parents_first.into_iter().rev() {
-            if let Some(frame) = self.widgets.get_mut(&id) {
                 frame.show_order = next_region_order();
+                stack.extend(frame.children.iter().rev());
             }
         }
     }
