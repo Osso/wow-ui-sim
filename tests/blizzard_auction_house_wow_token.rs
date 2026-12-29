@@ -61,6 +61,8 @@ fn auction_house_wow_token_public_reads_seeded_state() {
 
 /// `Blizzard_AuctionHouseWoWTokenFrame.lua:89-112`: success prints the "won" line and
 /// requests the token count; an unnamed error shows the database error.
+/// Wrath has no token code.
+#[cfg(not(feature = "client-wrath"))]
 const BUY_RESULT_LUA: &str = r#"
 local chat, errors, counts = {}, {}, 0
 local oldChat, oldErrors, oldUpdate = DEFAULT_CHAT_FRAME, UIErrorsFrame, C_WowTokenPublic.UpdateTokenCount
@@ -76,6 +78,7 @@ DEFAULT_CHAT_FRAME, UIErrorsFrame, C_WowTokenPublic.UpdateTokenCount = oldChat, 
 return success, control
 "#;
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn auction_house_reports_a_bought_token_as_won() {
     common::with_perf_lock(|| {
