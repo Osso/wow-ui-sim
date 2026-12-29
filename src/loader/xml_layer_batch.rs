@@ -29,38 +29,38 @@ struct CollectedTexture<'a> {
     sub_level: i32,
 }
 
-struct LayerChild<'a> {
+struct LayerChild {
     parent_key: Option<String>,
     parent_array: Option<String>,
-    animated: Option<&'a xml::TextureXml>,
+    animations: Option<xml::AnimationsXml>,
 }
 
 #[derive(Default)]
-struct LayerBatch<'a> {
+struct LayerBatch {
     code: String,
     args: XmlLuaArgs,
-    children: Vec<LayerChild<'a>>,
+    children: Vec<LayerChild>,
 }
 
-impl<'a> LayerChild<'a> {
-    fn texture(texture: &'a xml::TextureXml, resolved: &xml::TextureXml) -> Self {
+impl LayerChild {
+    fn texture(resolved: xml::TextureXml) -> Self {
         Self {
-            parent_key: resolved.parent_key.clone(),
-            parent_array: resolved.parent_array.clone(),
-            animated: texture.animations.as_ref().map(|_| texture),
+            parent_key: resolved.parent_key,
+            parent_array: resolved.parent_array,
+            animations: resolved.animations,
         }
     }
     fn fontstring(fs: &xml::FontStringXml) -> Self {
         Self {
             parent_key: fs.parent_key.clone(),
             parent_array: fs.parent_array.clone(),
-            animated: None,
+            animations: None,
         }
     }
 }
 
-impl<'a> LayerBatch<'a> {
-    fn add(&mut self, code: &str, variable: &str, child: LayerChild<'a>) {
+impl LayerBatch {
+    fn add(&mut self, code: &str, variable: &str, child: LayerChild) {
         self.children.push(child);
         let index = self.children.len();
         self.code.push_str(&format!(
@@ -114,16 +114,16 @@ fn collected_texture_for<'a>(
     })
 }
 
-fn append_single_texture<'a>(
-    ct: &CollectedTexture<'a>,
+fn append_single_texture(
+    ct: &CollectedTexture<'_>,
     context: &LayerLoadContext<'_, '_>,
-    batch: &mut LayerBatch<'a>,
+    batch: &mut LayerBatch,
 ) {
     if let (Some(name), Some(true)) = (&ct.texture.name, ct.texture.is_virtual) {
         xml::register_texture_template(name, ct.texture.clone());
     }
     if !ct.is_mask && !ct.is_line {
-        warn_missing_texture_templates(context.env, ct.texture);
+        warn_missing_texture_template(context.env, ct.texture);
     }
     let resolved = xml::resolve_texture_inheritance(ct.texture);
     let name = resolve_region_name(resolved.name.as_deref(), context.name_parent, "__tex_");
@@ -138,17 +138,18 @@ fn append_single_texture<'a>(
         ct.sub_level,
         &mut batch.args,
     );
-    batch.add(&code, "tex", LayerChild::texture(ct.texture, &resolved));
+    batch.add(&code, "tex", LayerChild::texture(resolved));
 }
 
-fn warn_missing_texture_templates(env: &LoaderEnv<'_>, texture: &xml::TextureXml) {
+fn warn_missing_texture_template(env: &LoaderEnv<'_>, texture: &xml::TextureXml) {
     if !xml::status_cursor_enabled() {
         return;
     }
-    for name in xml::xml_template_names(texture.inherits.as_deref()) {
-        if !xml::has_child_object_template(name) {
-            xml::warn_missing_layer_template(env, name, texture.inherited_node_prefix.as_deref());
-        }
+    if let Some(name) = texture.inherits.as_deref()
+        && !name.is_empty()
+        && !xml::has_child_object_template(name)
+    {
+        xml::warn_missing_layer_template(env, name, texture.inherited_node_prefix.as_deref());
     }
 }
 
@@ -158,10 +159,10 @@ fn warn_missing_texture_templates(env: &LoaderEnv<'_>, texture: &xml::TextureXml
 /// SetPoint time by reading the sibling from the parent table, so the sibling must
 /// be created before any element that anchors to it. Iterating `layer.elements`
 /// directly preserves the XML order Blizzard authors rely on.
-fn append_layer_children_code<'a>(
-    layers: &'a xml::LayersXml,
+fn append_layer_children_code(
+    layers: &xml::LayersXml,
     context: &LayerLoadContext<'_, '_>,
-    batch: &mut LayerBatch<'a>,
+    batch: &mut LayerBatch,
     timing: &mut LoadTiming,
 ) {
     let default_level = if crate::client_profile::ACTIVE.shares_retail_12_api() {
@@ -175,11 +176,11 @@ fn append_layer_children_code<'a>(
     }
 }
 
-fn append_layer_block<'a>(
-    layer: &'a xml::LayerXml,
+fn append_layer_block(
+    layer: &xml::LayerXml,
     level: &str,
     context: &LayerLoadContext<'_, '_>,
-    batch: &mut LayerBatch<'a>,
+    batch: &mut LayerBatch,
     timing: &mut LoadTiming,
 ) {
     let sub = layer.texture_sub_level.unwrap_or(0);
@@ -203,7 +204,7 @@ fn append_vector_graphics(
     context: &LayerLoadContext<'_, '_>,
     level: &str,
     sub_level: i32,
-    batch: &mut LayerBatch<'_>,
+    batch: &mut LayerBatch,
 ) {
     let inherits = resolve_vector_template(context.env, graphics);
     let code = build_vector_graphics_lua(
@@ -217,7 +218,7 @@ fn append_vector_graphics(
     let child = LayerChild {
         parent_key: graphics.parent_key.clone(),
         parent_array: graphics.parent_array.clone(),
-        animated: None,
+        animations: None,
     };
     batch.add(&code, "vg", child);
 }
@@ -241,7 +242,7 @@ fn append_single_fontstring(
     fs: &xml::FontStringXml,
     context: &LayerLoadContext<'_, '_>,
     level: &str,
-    batch: &mut LayerBatch<'_>,
+    batch: &mut LayerBatch,
 ) {
     if let (Some(name), Some(true)) = (fs.name.as_ref(), fs.is_virtual) {
         xml::register_font_string_template(name, fs.clone());
@@ -264,7 +265,7 @@ fn attach_region(
     state: &mut rilua::vm::state::LuaState,
     parent_id: u64,
     child_id: u64,
-    child: &LayerChild<'_>,
+    child: &LayerChild,
 ) -> Result<(), LoadError> {
     if let Some(key) = child.parent_key.as_deref() {
         attach_parent_key(state, parent_id, key, child_id)?;
@@ -404,10 +405,10 @@ fn next_table_array_index(
     index
 }
 
-fn finish_regions(env: &LoaderEnv<'_>, children: &[LayerChild<'_>], ids: &[u64]) {
+fn finish_regions(env: &LoaderEnv<'_>, children: &[LayerChild], ids: &[u64]) {
     for (child, &id) in children.iter().zip(ids) {
-        if let Some(texture) = child.animated {
-            apply_texture_animations_xml(env, texture, id);
+        if let Some(animations) = &child.animations {
+            apply_texture_animations_xml(env, animations, id);
         }
     }
 }
@@ -449,7 +450,7 @@ pub(crate) fn create_layer_children_batched_with_name_parent(
 fn attach_regions(
     env: &LoaderEnv<'_>,
     parent: u64,
-    children: &[LayerChild<'_>],
+    children: &[LayerChild],
     ids: &[u64],
 ) -> Result<(), LoadError> {
     env.with_state(|state| {

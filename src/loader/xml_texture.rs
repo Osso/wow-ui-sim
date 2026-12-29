@@ -559,15 +559,12 @@ fn normalize_published_texture_self_key<'a>(
 /// Process animation groups on a texture created from XML.
 pub(super) fn apply_texture_animations_xml(
     env: &LoaderEnv<'_>,
-    texture: &crate::xml::TextureXml,
+    animations: &crate::xml::AnimationsXml,
     id: u64,
 ) {
-    let Some(anims) = &texture.animations else {
-        return;
-    };
     let mut args = XmlLuaArgs::default();
     let mut anim_code = format!("local frame = {}\n", args.bind_frame_id(id));
-    for anim_group_xml in &anims.animations {
+    for anim_group_xml in &animations.animations {
         if anim_group_xml.is_virtual == Some(true) {
             if let Some(ref name) = anim_group_xml.name {
                 crate::xml::register_anim_group_template(name, anim_group_xml.clone());

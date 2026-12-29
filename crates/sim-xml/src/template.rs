@@ -699,15 +699,11 @@ pub fn get_texture_template_size(name: &str) -> Option<(f32, f32)> {
     })
 }
 
-/// Resolve texture inheritance: merge properties from the template chain.
-///
-/// Returns a new `TextureXml` with inherited properties filled in.
-/// Instance properties override template properties (most-derived wins).
+/// Resolve texture inheritance: apply the nodes of all templates, each after its own templates,
+/// and then the element. A later value wins; points, scripts, animations and key values of
+/// every node stay.
 pub fn resolve_texture_inheritance(texture: &TextureXml) -> TextureXml {
-    let templates = texture
-        .inherits
-        .as_deref()
-        .map_or_else(Vec::new, find_texture_templates);
+    let templates = texture_templates(texture);
     let mut merged = merge_texture_template_chain(texture, &templates);
     let mut points = RegionPoints::default();
     for node in templates.iter().chain([texture]) {
@@ -762,14 +758,23 @@ fn add_font_string_points(
     points.add_node(node.anchors.as_ref(), node.set_all_points);
 }
 
-fn find_texture_templates(inherits: &str) -> Vec<TextureXml> {
+/// The nodes that apply before `texture`, in order. `inherits` of a texture is one name; it is not
+/// split at commas (clean-room answer 477, Q2). A template that is already in the chain ends it.
+fn texture_templates(texture: &TextureXml) -> Vec<TextureXml> {
+    let mut chain: Vec<TextureXml> = Vec::new();
+    let mut names = HashSet::new();
     with_texture_template_registry(|registry| {
-        inherits
-            .split(',')
-            .map(str::trim)
-            .filter_map(|name| lookup_ascii_template(registry, name).cloned())
-            .collect()
-    })
+        let mut inherits = texture.inherits.as_deref();
+        while let Some(name) = inherits
+            && names.insert(name.to_ascii_lowercase())
+            && let Some(template) = lookup_ascii_template(registry, name)
+        {
+            chain.push(template.clone());
+            inherits = template.inherits.as_deref();
+        }
+    });
+    chain.reverse();
+    chain
 }
 
 fn merge_texture_template_chain(texture: &TextureXml, templates: &[TextureXml]) -> TextureXml {
@@ -783,11 +788,8 @@ fn merge_texture_template_chain(texture: &TextureXml, templates: &[TextureXml]) 
     merge_texture_fields(&mut merged, texture);
 
     merged.name = texture.name.clone();
-    merged.parent_key = texture.parent_key.clone();
     merged.is_virtual = texture.is_virtual;
     merged.inherits = texture.inherits.clone();
-    merged.animations = texture.animations.clone();
-    merged.scripts = texture.scripts.clone();
     merged.masked_textures = texture.masked_textures.clone();
     merged
 }
@@ -807,6 +809,9 @@ fn merge_texture_fields(dst: &mut TextureXml, src: &TextureXml) {
     merge_opt!(tex_coords);
     merge_opt!(size);
     merge_opt!(color);
+    merge_opt!(gradient);
+    merge_opt!(texel_snapping_bias);
+    merge_opt!(snap_to_pixel_grid);
     merge_opt!(horiz_tile);
     merge_opt!(vert_tile);
     merge_opt!(h_wrap_mode);
@@ -816,12 +821,28 @@ fn merge_texture_fields(dst: &mut TextureXml, src: &TextureXml) {
     merge_opt!(hidden);
     merge_opt!(alpha);
     merge_opt!(scale);
+    merge_opt!(parent_key);
     merge_opt!(parent_array);
     merge_opt!(start_anchor);
     merge_opt!(end_anchor);
     merge_opt!(mixin);
     merge_texture_key_values(dst, src);
     merge_texture_blend_mode(dst, src);
+    merge_texture_scripts(dst, src);
+    if let Some(own) = &src.animations {
+        let inherited = dst.animations.get_or_insert_default();
+        inherited.animations.extend(own.animations.iter().cloned());
+    }
+}
+
+fn merge_texture_scripts(dst: &mut TextureXml, src: &TextureXml) {
+    let Some(own) = &src.scripts else {
+        return;
+    };
+    match &mut dst.scripts {
+        Some(inherited) => inherited.merge_from(own),
+        None => dst.scripts = Some(own.clone()),
+    }
 }
 
 fn merge_texture_key_values(dst: &mut TextureXml, src: &TextureXml) {
@@ -845,60 +866,20 @@ fn merge_texture_blend_mode(dst: &mut TextureXml, src: &TextureXml) {
 
 /// Collect all mixins for a texture by resolving its `inherits` chain.
 pub fn collect_texture_mixins(texture: &TextureXml) -> Vec<String> {
-    with_texture_template_registry(|registry| {
-        collect_inherited_mixins(
-            xml_template_names(texture.inherits.as_deref()),
-            texture.mixin.as_deref(),
-            |name| lookup_ascii_template(registry, name).and_then(|p| p.mixin.clone()),
-        )
-    })
+    let templates = texture_templates(texture);
+    let mut mixins = Vec::new();
+    let mut seen_mixins = HashSet::new();
+    for node in templates.iter().chain([texture]) {
+        append_unique_mixins(&mut mixins, &mut seen_mixins, node.mixin.as_deref());
+    }
+    mixins
 }
 
 /// Collect all key-value pairs for a texture by resolving its `inherits` chain.
 pub fn collect_texture_key_values(texture: &TextureXml) -> Vec<KeyValueXml> {
-    with_texture_template_registry(|registry| {
-        let mut values = Vec::new();
-        let mut visited = HashSet::new();
-        collect_texture_key_values_from_inherits(
-            registry,
-            texture.inherits.as_deref(),
-            &mut visited,
-            &mut values,
-        );
-        append_texture_key_values(texture, &mut values);
-        values
-    })
-}
-
-fn collect_texture_key_values_from_inherits(
-    registry: &HashMap<String, TextureXml>,
-    inherits: Option<&str>,
-    visited: &mut HashSet<String>,
-    values: &mut Vec<KeyValueXml>,
-) {
-    let Some(inherits) = inherits else { return };
-    for name in inherits.split(',').map(|s| s.trim()) {
-        let lower = name.to_ascii_lowercase();
-        if lower.is_empty() || !visited.insert(lower.clone()) {
-            continue;
-        }
-        let Some(template) = registry.get(&lower) else {
-            continue;
-        };
-        collect_texture_key_values_from_inherits(
-            registry,
-            template.inherits.as_deref(),
-            visited,
-            values,
-        );
-        append_texture_key_values(template, values);
-    }
-}
-
-fn append_texture_key_values(texture: &TextureXml, values: &mut Vec<KeyValueXml>) {
-    if let Some(key_values) = &texture.key_values {
-        values.extend(key_values.values.iter().cloned());
-    }
+    resolve_texture_inheritance(texture)
+        .key_values
+        .map_or_else(Vec::new, |key_values| key_values.values)
 }
 
 // ---------------------------------------------------------------------------

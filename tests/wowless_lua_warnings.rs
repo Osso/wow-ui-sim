@@ -294,6 +294,27 @@ fn vector_graphics_xml_missing_template_uses_previous_cursor() {
     }
 }
 
+/// Clean-room answer 477, Q2: `inherits` of a texture is one name, also with a comma.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn texture_inherits_with_a_comma_is_one_missing_name() {
+    let xml = r#"<Ui>
+  <Texture name="CommaTextureA" virtual="true"/>
+  <Texture name="CommaTextureB" virtual="true"/>
+  <Frame name="CommaTextureOwner">
+    <Layers><Layer>
+      <Texture parentKey="List" inherits="CommaTextureA, CommaTextureB"/>
+    </Layer></Layers>
+  </Frame>
+</Ui>"#;
+    let warnings = load_source_location_warnings("CommaTextureProbe", &[("probe.xml", xml)]);
+    assert_eq!(warnings.len(), 1, "{warnings:?}");
+    assert!(
+        warnings[0].ends_with("Couldn't find inherited node: CommaTextureA, CommaTextureB"),
+        "{warnings:?}"
+    );
+}
+
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn vector_graphics_xml_missing_template_keeps_loading_frame() {

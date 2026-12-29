@@ -420,6 +420,8 @@ fn social_toast_template_materializes_with_close_button_child_and_low_strata(env
                  if not f then return 'frame nil' end \
                  local missing = {} \
                  if type(f.CloseButton) ~= 'table' then table.insert(missing, 'CloseButton:'..type(f.CloseButton)) end \
+                 if type(f.glow) ~= 'table' then table.insert(missing, 'glow:'..type(f.glow)) \
+                 elseif type(f.glow.animIn) ~= 'table' then table.insert(missing, 'glow.animIn:'..type(f.glow.animIn)) end \
                  if f:GetFrameStrata() ~= 'LOW' then table.insert(missing, 'strata:'..f:GetFrameStrata()) end \
                  if #missing == 0 then return 'OK' else return table.concat(missing, ',') end";
     let report: String = env.eval(probe).expect("SocialToastTemplate materialize");
@@ -429,17 +431,17 @@ fn social_toast_template_materializes_with_close_button_child_and_low_strata(env
          CloseButton parentKey (Button child via the <Frames> block, \
          inherits=\"SocialToastCloseButtonTemplate\" which carries \
          parentKey=\"CloseButton\") and frameStrata=LOW (toasts float \
-         above world but below modals). \
+         above world but below modals). The glow texture has parentKey \
+         `glow` and the group `animIn` from SocialToastGlowTemplate. \
          \
-         Known simulator gap: anonymous animation / texture inheritance \
-         (`<AnimationGroup inherits=\"SocialToastAnimInTemplate\"/>` and \
-         `<Texture inherits=\"SocialToastGlowTemplate\">`) does not \
+         Known simulator gap: anonymous animation inheritance \
+         (`<AnimationGroup inherits=\"SocialToastAnimInTemplate\"/>`) does not \
          propagate parentKey from the inherited template at \
-         src/loader/helpers_anim.rs:18-22 and src/loader/xml_texture.rs \
+         src/loader/helpers_anim.rs:18-22 \
          — the codegen only emits the parent assignment when the \
          inheriting element itself has parentKey set, not the inherited \
-         template. So `f.animIn` / `f.waitAndAnimOut` / `f.glow` resolve \
-         to nil even though the underlying AnimationGroup / Texture \
+         template. So `f.animIn` / `f.waitAndAnimOut` resolve \
+         to nil even though the underlying AnimationGroup \
          objects are constructed. The toast frame still functions \
          visually because the alert-frame queue drives playback via \
          FrameXML's AlertFrame_PlayInAnimation / PlayOutAnimation \

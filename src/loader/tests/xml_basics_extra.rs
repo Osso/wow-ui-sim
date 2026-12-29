@@ -1599,7 +1599,7 @@ const REGION_POINT_XML: &str = r#"
                 <Anchors><Anchor point="CENTER"/></Anchors>
             </Texture>
             <Texture parentKey="Dropped" inherits="RegionPointCenter" setAllPoints="true"/>
-            <Texture parentKey="Second" inherits="RegionPointCenter, RegionPointFill"/>
+            <Texture parentKey="List" inherits="RegionPointFill, RegionPointCenter"/>
             <Texture parentKey="Kept" inherits="RegionPointCenter" setAllPoints="false"/>
             <Texture parentKey="Both" setAllPoints="true">
                 <Anchors><Anchor point="CENTER"/></Anchors>
@@ -1618,6 +1618,7 @@ const REGION_POINT_XML: &str = r#"
 
 /// Clean-room answer 475, Q1: every node of a region adds its points, bases first.
 /// `setAllPoints` drops the earlier points; a node with `<Anchors>` ignores its own.
+/// `List` names no template (answer 477, Q2), so it has only the two default points.
 #[test]
 fn region_keeps_the_points_of_its_templates() {
     let t = load_test_xml("region-points-of-templates", REGION_POINT_XML);
@@ -1631,7 +1632,7 @@ fn region_keeps_the_points_of_its_templates() {
         end
         local function all(host)
             local out = {}
-            for _, key in ipairs({"Added", "Replaced", "Filled", "Dropped", "Second", "Kept", "Both", "Text"}) do
+            for _, key in ipairs({"Added", "Replaced", "Filled", "Dropped", "List", "Kept", "Both", "Text"}) do
                 table.insert(out, key .. ": " .. points(host[key]))
             end
             table.insert(out, "Normal: " .. points(host:GetNormalTexture()))
@@ -1643,8 +1644,78 @@ fn region_keeps_the_points_of_its_templates() {
         return loaded == made and loaded or loaded .. " | " .. made
         "#,
         "Added: CENTER LEFT; Replaced: CENTER; Filled: BOTTOMRIGHT CENTER TOPLEFT; \
-         Dropped: BOTTOMRIGHT TOPLEFT; Second: BOTTOMRIGHT TOPLEFT; Kept: CENTER; \
+         Dropped: BOTTOMRIGHT TOPLEFT; List: BOTTOMRIGHT TOPLEFT; Kept: CENTER; \
          Both: CENTER; Text: BOTTOMRIGHT LEFT TOP TOPLEFT; \
          Normal: BOTTOMRIGHT CENTER TOPLEFT; x 9",
     );
+}
+
+const TEXTURE_CHAIN_XML: &str = r##"
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+    <Script>TextureChainMixin = { Answer = function() return "mixed" end }</Script>
+    <Texture name="TextureChainBase" virtual="true" parentKey="Glow" mixin="TextureChainMixin" scale="0.5" alphaMode="ADD">
+        <Size x="30" y="20"/>
+        <Anchors><Anchor point="LEFT" x="4"/></Anchors>
+        <KeyValues><KeyValue key="fromBase" value="kept"/></KeyValues>
+        <Animations><AnimationGroup parentKey="Pulse"><Alpha fromAlpha="0" toAlpha="1" duration="1"/></AnimationGroup></Animations>
+        <Scripts><OnLoad>self.loaded = "loaded"</OnLoad></Scripts>
+    </Texture>
+    <Texture name="TextureChainMiddle" virtual="true" inherits="TextureChainBase">
+        <Size x="40" y="20"/>
+    </Texture>
+    <Texture name="TextureChainLoopA" virtual="true" inherits="TextureChainLoopB" alpha="0.5"/>
+    <Texture name="TextureChainLoopB" virtual="true" inherits="TextureChainLoopA" scale="2"/>
+    <Frame name="TextureChainTemplate" virtual="true">
+        <Size x="80" y="30"/>
+        <Layers><Layer level="ARTWORK">
+            <Texture inherits="TextureChainMiddle">
+                <Animations><AnimationGroup parentKey="Own"><Alpha fromAlpha="0" toAlpha="1" duration="1"/></AnimationGroup></Animations>
+            </Texture>
+            <Texture parentKey="Renamed" inherits="TextureChainMiddle"/>
+            <Texture parentKey="Loop" inherits="TextureChainLoopA"/>
+        </Layer></Layers>
+    </Frame>
+    <Frame name="TextureChainHost" parent="UIParent" inherits="TextureChainTemplate"/>
+</Ui>
+"##;
+
+/// Clean-room answer 475, Q1: a node applies its templates first, so the element gets the content
+/// of every level.
+#[test]
+fn layer_texture_gets_the_content_of_all_template_levels() {
+    let t = load_test_xml("texture-template-chain", TEXTURE_CHAIN_XML);
+    t.assert_lua_str(
+        r#"
+        local function describe(host)
+            local glow, loop = host.Glow, host.Loop
+            local point, _, _, x = glow:GetPoint(1)
+            return table.concat({
+                glow:GetNumPoints(), point, x, glow:GetWidth(), glow:GetHeight(), glow:GetScale(),
+                glow:GetBlendMode(), glow.Answer(), glow.fromBase, glow.loaded,
+                type(glow.Pulse), type(glow.Own), type(host.Renamed.Pulse), type(host.Renamed.Own),
+                loop:GetScale(), loop:GetAlpha(),
+            }, " ")
+        end
+        local loaded = describe(TextureChainHost)
+        local made = describe(CreateFrame("Frame", nil, UIParent, "TextureChainTemplate"))
+        return loaded == made and loaded or loaded .. " | " .. made
+        "#,
+        "1 LEFT 4 40 20 0.5 ADD mixed kept loaded table table table nil 2 0.5",
+    );
+}
+
+#[test]
+fn texture_keeps_its_own_gradient_with_a_template() {
+    let _t = load_test_xml("texture-template-gradient", TEXTURE_CHAIN_XML);
+    let resolved = crate::xml::resolve_texture_inheritance(&crate::xml::TextureXml {
+        inherits: Some("TextureChainMiddle".to_string()),
+        gradient: Some(crate::xml::GradientXml {
+            orientation: Some("HORIZONTAL".to_string()),
+            min_color: None,
+            max_color: None,
+        }),
+        ..Default::default()
+    });
+    let orientation = resolved.gradient.and_then(|gradient| gradient.orientation);
+    assert_eq!(orientation.as_deref(), Some("HORIZONTAL"));
 }
