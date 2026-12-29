@@ -23,7 +23,7 @@ pub(super) fn sync_on_update_runtime_cache(state: &mut LuaState, widget_id: u64)
     if should_track {
         sim.on_update_frames.insert(widget_id);
     } else {
-        sim.on_update_frames.remove(&widget_id);
+        sim.on_update_frames.remove(widget_id);
     }
     sim.visible_on_update_cache = None;
 }
@@ -51,10 +51,8 @@ pub fn reconcile_on_update_runtime_cache_if_dirty(state: &mut LuaState) {
     };
     app.on_update_cache_dirty = false;
 
-    if sim.on_update_frames != tracked {
-        sim.on_update_frames = tracked;
-        sim.visible_on_update_cache = None;
-    }
+    sim.on_update_frames.synchronize(&tracked);
+    sim.visible_on_update_cache = None;
 }
 
 fn collect_on_update_handler_ids(state: &mut LuaState) -> HashSet<u64> {

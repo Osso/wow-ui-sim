@@ -3,7 +3,8 @@
 use crate::lua_api::WowLuaEnv;
 use crate::lua_errors::restore_stdout;
 use crate::startup::{
-    fire_one_on_update_tick, fire_startup_events_headless, process_pending_timers,
+    fire_one_on_update_tick, fire_startup_events_headless, process_frame_timers,
+    process_pending_timers,
 };
 
 /// Flush Lua print() output from console_output to stderr.
@@ -70,14 +71,14 @@ fn tick_debug(env: &WowLuaEnv) -> String {
     format!("console={console_n} failures={fail_n}")
 }
 
-/// Run one tick: fire OnUpdate + timers, return (errors_before, errors_after, duration).
+/// Run one tick: fire timers, then OnUpdate, return (errors_before, errors_after, duration).
 fn run_one_tick(env: &WowLuaEnv) -> (usize, usize, std::time::Duration) {
     let before = env.state().borrow().lua_errors.len();
     let t0 = std::time::Instant::now();
+    process_frame_timers(env);
     if let Err(e) = env.fire_on_update(0.040) {
         eprintln!("[OnUpdate tick] error: {e}");
     }
-    process_pending_timers(env);
     (before, env.state().borrow().lua_errors.len(), t0.elapsed())
 }
 

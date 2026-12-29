@@ -70,7 +70,7 @@ fn compact_raid_manager_stays_hidden_and_stops_visible_onupdate_when_solo(env: &
             .expect("leave-instance button should have a runtime name");
 
         assert!(
-            state.on_update_frames.contains(&button_id),
+            state.on_update_frames.contains(button_id),
             "leave-instance button should still register an OnUpdate handler so this test checks the visibility gate"
         );
 

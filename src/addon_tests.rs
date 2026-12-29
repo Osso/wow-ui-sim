@@ -4,7 +4,7 @@
 //! then executes each .lua file and reports per-test pass/fail.
 
 use crate::lua_api::WowLuaEnv;
-use crate::startup::{fire_one_on_update_tick, process_pending_timers};
+use crate::startup::{fire_one_on_update_tick, process_frame_timers};
 use std::path::PathBuf;
 
 const MAX_ASYNC_TICKS: u32 = 500;
@@ -276,8 +276,8 @@ fn run_async_test(env: &WowLuaEnv, idx: i64) -> Result<(), String> {
         if done {
             break;
         }
+        process_frame_timers(env);
         fire_one_on_update_tick(env);
-        process_pending_timers(env);
         flush_console(env);
     }
 

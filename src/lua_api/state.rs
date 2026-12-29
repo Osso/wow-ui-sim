@@ -1768,6 +1768,7 @@ pub(crate) mod classic_bag_layout;
 mod cursor_tooltips;
 mod defaults;
 mod inventory;
+mod on_update_frames;
 mod shapeshift_forms;
 pub(crate) use shapeshift_forms::FormChange;
 mod shipped_scenario;
@@ -1836,7 +1837,7 @@ struct EmptyStateCollections {
     anim_sync_times: HashMap<String, std::time::Duration>,
     anim_frame_to_group: HashMap<u64, u64>,
     anim_frame_to_anim: HashMap<u64, (u64, usize)>,
-    on_update_frames: HashSet<u64>,
+    on_update_frames: on_update_frames::OnUpdateFrames,
     pending_hit_grid_changes: Vec<(u64, bool)>,
     pending_texture_preloads: BTreeSet<String>,
     action_bars: HashMap<u32, u32>,

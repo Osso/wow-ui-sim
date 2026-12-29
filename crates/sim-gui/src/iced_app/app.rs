@@ -947,9 +947,9 @@ fn animation_groups_with_on_update(
         .filter_map(|frame_id| {
             state
                 .anim_frame_to_group
-                .get(frame_id)
+                .get(&frame_id)
                 .copied()
-                .or_else(|| state.anim_frame_to_anim.get(frame_id).map(|&(id, _)| id))
+                .or_else(|| state.anim_frame_to_anim.get(&frame_id).map(|&(id, _)| id))
         })
         .collect()
 }

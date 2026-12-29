@@ -77,7 +77,6 @@ fn capture_visible_onupdate(env: &WowLuaEnv) -> (usize, Vec<String>) {
     let mut visible_ids = state
         .on_update_frames
         .iter()
-        .copied()
         .filter(|id| state.widgets.is_ancestor_visible(*id))
         .collect::<Vec<_>>();
     visible_ids.sort_unstable();

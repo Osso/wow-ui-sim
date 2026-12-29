@@ -8,6 +8,7 @@ The shared `on-update-modes` capability exposes the numeric frame update-mode co
 - [ ] New frames default to `RunWhenVisible`; setters/getters use numeric enum values, not compatibility strings.
 - [ ] Visible modes respect ancestor visibility; hidden visible-once frames retain their armed state. `RunOnce` and `RunAlways` do not require visibility; `Disabled` never dispatches.
 - [ ] Reset one-shot mode to `Disabled` before callbacks. Rearming inside a handler survives the dispatch and executes on the next eligible tick, including across script hooks.
+- [x] Call the newest `OnUpdate` registration first. A handler that is removed and set again before the next update keeps its place; after an update without a handler it is new (INFERRED from the client log in the wowless test "OnUpdate invocation order"). The effect of hiding and showing a frame on its place is UNKNOWN; it keeps it. All clients; `src/lua_api/state/on_update_frames.rs`, test `delay_frames_run_one_timer_pass_and_then_the_newest_on_update_first`.
 - [ ] Translate authored XML `onUpdateMode` names into the same numeric state.
 - [ ] Actual ManagedAuraContainer dirty scheduling reaches its inherited `ProcessDirtyFlags` through the normal dispatcher, once when visible, then remains disabled until dirtied again.
 

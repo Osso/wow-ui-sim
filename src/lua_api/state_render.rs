@@ -680,7 +680,7 @@ impl SimState {
     /// Add `id` and its descendants to cache if they have OnUpdate and are ancestor-visible.
     fn add_on_update_descendants(&self, id: u64, cache: &mut Vec<u64>) {
         let should_cache_id =
-            self.on_update_frames.contains(&id) && self.widgets.is_ancestor_visible(id);
+            self.on_update_frames.contains(id) && self.widgets.is_ancestor_visible(id);
         let already_cached = cache.iter().any(|&cached_id| cached_id == id);
         cache.extend((should_cache_id && !already_cached).then_some(id));
         let children: Vec<u64> = self
@@ -711,11 +711,11 @@ impl SimState {
     pub fn retain_on_update_for_addon(&mut self, addon_name: &str) {
         let idx = self.addons.iter().position(|a| a.folder_name == addon_name);
         let addon_idx = idx.map(|i| i as u16);
-        let before = self.on_update_frames.len();
+        let before = self.on_update_frames.iter().count();
         self.on_update_frames
-            .retain(|&id| self.widgets.get(id).and_then(|f| f.owner_addon) == addon_idx);
+            .retain(|id| self.widgets.get(id).and_then(|f| f.owner_addon) == addon_idx);
         self.visible_on_update_cache = None;
-        let after = self.on_update_frames.len();
+        let after = self.on_update_frames.iter().count();
         eprintln!("[self-test] stripped OnUpdate: {before} → {after} (keeping {addon_name})");
     }
 }
