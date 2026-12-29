@@ -3,8 +3,8 @@
 use crate::lua_api::SimState;
 use crate::lua_api::frame::methods::methods_helpers::texture_object_argument;
 use crate::lua_api::frame::methods::widgets::texture::{
-    AtlasLayout, apply_atlas_to_frame, asset_atlas, atlas_slot_tex_coords, resolve_texture_value,
-    store_texture_file,
+    AtlasLayout, apply_atlas_to_frame, asset_atlas, atlas_slot_tex_coords, blend_token,
+    resolve_texture_value, store_texture_file,
 };
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, extract_frame_id, frame_id_from_stack, frame_ref,
@@ -282,11 +282,7 @@ fn apply_texture_path(
 ) -> LuaResult<()> {
     let texture = resolve_texture_path_value(state, texture_val);
     let mut sim = borrow_state_mut(state)?;
-
     if texture_path_already_applied(&sim, button_id, parent_key, &texture) {
-        if let Some(tex_id) = button_slot_child(&sim, button_id, parent_key) {
-            show_highlight_texture(&mut sim, parent_key, tex_id);
-        }
         return Ok(());
     }
 
@@ -324,14 +320,6 @@ fn button_slot_child(
     button.children_keys.get(parent_key).copied()
 }
 
-/// A file or an atlas shows the highlight texture again, also after Hide() and with the same file
-/// (clean-room answer 470, 4.1). The other slots keep their shown state (INFERRED).
-fn show_highlight_texture(sim: &mut SimState, parent_key: &str, tex_id: u64) {
-    if parent_key == "HighlightTexture" {
-        sim.set_frame_visible(tex_id, true);
-    }
-}
-
 fn resolve_texture_path_value(state: &LuaState, texture_val: Val) -> ResolvedTexturePath {
     let (path, file_data_id) = match texture_val {
         Val::Str(_) => (val_to_string(state, texture_val), None),
@@ -355,7 +343,6 @@ fn apply_texture_path_to_widgets(
         super::super::methods_helpers::get_or_create_button_texture(sim, button_id, parent_key);
     // The coordinates relative to the picture stay (answer 453, part C).
     store_texture_file(sim, tex_id, texture.path, texture.file_data_id);
-    show_highlight_texture(sim, parent_key, tex_id);
     tex_id
 }
 
@@ -378,7 +365,40 @@ pub(super) fn set_highlight_texture(state: &mut LuaState) -> LuaResult<u32> {
         f.highlight_texture = path;
         f.highlight_tex_coords = coords;
     })?;
+    finish_highlight_setter(state, id, matches!(texture, Val::Table(_)))?;
     Ok(0)
+}
+
+/// The end of each highlight setter (clean-room answer 470, 4.1 to 4.6). The blend mode is the
+/// third argument; ADD when it is omitted is INFERRED. A file or an atlas also sets the texture
+/// shown in its layer, without a gradient; alpha, desaturation and vertex color stay.
+fn finish_highlight_setter(
+    state: &mut LuaState,
+    button_id: u64,
+    is_texture_object: bool,
+) -> LuaResult<()> {
+    let blend = opt_string(state, 3).map_or("ADD", |name| blend_token(&name).unwrap_or("BLEND"));
+    let mut sim = borrow_state_mut(state)?;
+    let Some(tex_id) = sim.widgets.button_slot(button_id, "HighlightTexture") else {
+        return Ok(());
+    };
+    let Some(texture) = sim.widgets.get_mut(tex_id) else {
+        return Ok(());
+    };
+    let new_blend = texture.alpha_mode.as_deref() != Some(blend);
+    if new_blend {
+        texture.alpha_mode = Some(blend.to_string());
+        texture.blend_mode = crate::BlendMode::from_token(blend);
+    }
+    let old_gradient = !is_texture_object && texture.gradient.take().is_some();
+    if new_blend || old_gradient {
+        sim.widgets.mark_visual_dirty(tex_id);
+    }
+    if !is_texture_object {
+        reset_slot_layer(&mut sim, tex_id, "HighlightTexture");
+        sim.set_frame_visible(tex_id, true);
+    }
+    Ok(())
 }
 
 pub(super) fn set_pushed_texture(state: &mut LuaState) -> LuaResult<u32> {
@@ -445,7 +465,6 @@ fn apply_atlas_setter(
         &mut sim, button_id, parent_key,
     );
     reset_slot_layer(&mut sim, tex_id, parent_key);
-    show_highlight_texture(&mut sim, parent_key, tex_id);
     if let Some(lookup) = crate::atlas::get_render_atlas_info(atlas_name) {
         let info = lookup.info;
         let coords = atlas_slot_tex_coords(info);
@@ -536,6 +555,7 @@ pub(super) fn set_highlight_atlas(state: &mut LuaState) -> LuaResult<u32> {
             f.highlight_texture = file;
             f.highlight_tex_coords = coords;
         })?;
+        finish_highlight_setter(state, id, false)?;
     }
     Ok(0)
 }

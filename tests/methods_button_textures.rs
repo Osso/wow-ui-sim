@@ -586,6 +586,40 @@ fn a_disabled_check_button_without_a_texture_for_it_shows_the_checked_texture() 
         .unwrap();
 }
 
+/// Clean-room answer 470, part 4.
+#[test]
+fn a_highlight_setter_sets_the_blend_mode_and_shows_the_texture() {
+    WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+        local FILE = "Interface\\Buttons\\WHITE8X8"
+        local button = CreateFrame("Button")
+        button:SetHighlightTexture(FILE)
+        local texture = button:GetHighlightTexture()
+        assert(texture:GetBlendMode() == "ADD" and texture:IsShown())
+
+        for method, asset in pairs({SetHighlightTexture = FILE, SetHighlightAtlas = "checkbox-minimal"}) do
+            texture:Hide()
+            texture:SetAlpha(0.5)
+            texture:SetDesaturated(true)
+            texture:SetDrawLayer("OVERLAY", 3)
+            button[method](button, asset, "BLEND")
+            assert(button:GetHighlightTexture() == texture and texture:IsShown(), method)
+            assert(texture:GetBlendMode() == "BLEND" and texture:GetDrawLayer() == "HIGHLIGHT", method)
+            assert(texture:GetAlpha() == 0.5 and texture:IsDesaturated(), method)
+            button[method](button, asset)
+            assert(texture:GetBlendMode() == "ADD", method)
+        end
+
+        texture:Hide()
+        button:SetHighlightTexture(texture, "MOD")
+        assert(texture:GetBlendMode() == "MOD" and not texture:IsShown(), "the present object")
+    "#,
+        )
+        .unwrap();
+}
+
 /// A key alone does not put a texture in the slot.
 #[test]
 fn a_child_with_the_key_of_a_slot_enters_it_through_the_setter() {
