@@ -218,7 +218,6 @@ fn append_vector_graphics(
         parent_key: graphics.parent_key.clone(),
         parent_array: graphics.parent_array.clone(),
         animated: None,
-        text: None,
     };
     batch.add(&code, "vg", child);
 }
