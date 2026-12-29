@@ -14,7 +14,7 @@ use crate::c_api::merchant_repair::{bag_repair_quote, equipped_repair_quote};
 use crate::client_profile::ACTIVE;
 use crate::lua_api::frame::methods::core_state::show_or_hide;
 use crate::lua_api::globals::missing_surface::tooltip_info::{
-    cast_time_text, cost_range_rows, tooltip_for_button_spell, trade_skill_item_tooltip, unit_guid,
+    tooltip_for_button_spell, trade_skill_item_tooltip, unit_guid,
 };
 use crate::lua_api::globals::real::wrath_spell_slots::SpellSlot;
 use crate::lua_api::methods::{
@@ -26,7 +26,6 @@ use crate::lua_api::script_helpers::{ScriptRun, get_dispatch_script, run_script_
 use crate::lua_api::state::SimState;
 use crate::lua_api::tooltip::TooltipLine;
 use crate::lua_bridge::{FromStack, stack_val};
-use crate::spell_description_resolver::resolve_tooltip_description;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -340,36 +339,17 @@ pub(super) fn set_wrath_equipment_set(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// Name with the rank on the right, cost with the range on the right, cast time, description.
+/// The rows of the tooltip by spell ID, with the rank on the right of the name (INFERRED).
 fn wrath_spell_lines(state: &mut LuaState, record: SpellSlot) -> LuaResult<Vec<TooltipLine>> {
-    let cast_ms = crate::spell_cast_times::cast_time_ms(record.spell_id);
-    let description =
-        resolve_tooltip_description(&*borrow_state(state)?, record.spell_id, false).text;
     let title = TooltipLine {
         right_text: Some(record.rank).filter(|rank| !rank.is_empty()),
         right_color: (0.5, 0.5, 0.5),
         ..plain_tooltip_line(record.name)
     };
-    let body = TooltipLine {
-        left_color: (1.0, 0.82, 0.0),
-        wrap: true,
-        ..plain_tooltip_line(description)
-    };
-    let mut lines = vec![title];
-    for row in cost_range_rows(state, record.spell_id)? {
-        lines.push(TooltipLine {
-            right_text: row.right,
-            ..plain_tooltip_line(row.left)
-        });
-    }
-    if cast_ms > 0 {
-        let text = cast_time_text(state, cast_ms)?;
-        lines.push(plain_tooltip_line(text));
-    }
-    if !body.left_text.is_empty() {
-        lines.push(body);
-    }
-    Ok(lines)
+    let rows = spell_lines(state, record.spell_id)?;
+    Ok(std::iter::once(title)
+        .chain(rows.into_iter().skip(1))
+        .collect())
 }
 
 pub(super) fn set_spell_by_id(state: &mut LuaState) -> LuaResult<u32> {

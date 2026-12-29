@@ -400,7 +400,7 @@ fn push_cost_range_lines(
 }
 
 /// `1.5 sec cast` or `1 min cast`.
-pub(crate) fn cast_time_text(state: &mut LuaState, cast_ms: i32) -> rilua::LuaResult<String> {
+pub(super) fn cast_time_text(state: &mut LuaState, cast_ms: i32) -> rilua::LuaResult<String> {
     let (token, divisor) = if cast_ms < 60000 {
         ("SPELL_CAST_TIME_SEC", 1000.0)
     } else {

@@ -312,8 +312,7 @@ pub(crate) fn tooltip_for_link_spell(state: &mut LuaState, id: u32) -> Val {
 }
 
 pub(crate) use probes::trade_skill_item_tooltip;
-pub(crate) use spell::{cast_time_text, tooltip_for_button_spell, tooltip_for_mount_link};
-pub(crate) use spell_cost_range::cost_range_rows;
+pub(crate) use spell::{tooltip_for_button_spell, tooltip_for_mount_link};
 
 pub(crate) fn uses_stance_spell_content() -> bool {
     use crate::client_profile::ACTIVE;

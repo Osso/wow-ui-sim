@@ -36,6 +36,7 @@ The shared spell tooltip producer uses R81 Retail 12.1.5.70688 evidence for its 
 - [x] The unsupported fixed slot-to-key binding line is absent.
 - [x] The full cooldown is on the right side of the cast time, in the same highlighted type 0 row. VERIFIED on Retail and Mists (answer 314, B). It is never on the left side. Retail keeps it when only the cast text is hidden: the left text is then one space. A spell attribute can hide the cooldown alone.
 - [x] The full cooldown has one decimal unit: `SPELL_RECAST_TIME_SEC`, `_MIN`, `_HOURS` or `_DAYS`, the largest unit that fits. VERIFIED on Retail and Mists (clean room answer 312, D). The time is the longest of the own cooldown, the category cooldown and the recovery of one charge; the global cooldown does not count. The text is `SPELL_RECAST_TIME_CHARGES_*` if the recovery is the longest and the spell has more than one charge. VERIFIED (answer 314, C).
+- [ ] `GameTooltip:SetSpell` of the Wrath spell book has the rows of `SetSpellByID`, with the rank on the right of the name (INFERRED).
 - [x] VERIFIED (stock `GlobalStrings.lua`): Wrath has `SPELL_RECAST_TIME` only in seconds and minutes, and no charge or recharge text. INFERRED: Wrath shows an hour or more in minutes.
 - [x] Two rows show the time that is left: `SPELL_RECHARGE_TIME_*` below the maximum of charges, then `ITEM_COOLDOWN_TIME_*` while a cooldown runs. The second is absent if no charge is left and the recharge ends at the same time, and in the tooltip of a spell link. VERIFIED (answer 314, D to F). INFERRED: the global cooldown alone counts if the spell waits for it.
 - [x] The time that is left is divided by the rate and rounded up to whole seconds, then to one whole unit. VERIFIED (answer 312, C): on Retail 90 sec, 90 min and 36 hours are the last values of their units; on Mists 59 sec, 59 min and 23 hours. INFERRED: PTR and Forever do as Retail; Wrath, Era and Anniversary as Mists.
@@ -105,7 +106,6 @@ Clean room answers 440 and 441. Retail, PTR and Forever; the other clients have 
 
 Not modelled in the cast and cooldown rows:
 
-- `GameTooltip:SetSpell` on Wrath (`src/lua_api/frame/methods/widgets/tooltip/content.rs`, `wrath_spell_lines`) has its own builder: no Instant text, no full cooldown and no rows for a running cooldown or charges. `SetSpellByID` has them. INFERRED: the native spellbook tooltip has the same rows.
 - The text of an empowered spell, and of a time that changes with the level or is negative with a minimum of 0 or more. These spells have no cast row.
 - UNKNOWN: the left text on Mists when only the cast text is hidden. The simulator has no row then.
 - UNKNOWN: the amount that the client shows for 384376 (Retail and PTR). The base value of its first effect is 0 in the table, so the text says "by 0%". No special case.

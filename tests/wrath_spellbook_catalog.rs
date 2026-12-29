@@ -72,6 +72,14 @@ fn slot_queries_and_tooltip_use_the_same_spell() {
             assert(GameTooltipTextLeft3:GetText() == "2.5 sec cast")
             assert(GameTooltipTextLeft4:GetText() == "Heals a friendly target for 53 to 64.")
 
+            for index = 1, 300 do
+                if GetSpellName(index, "spell") == "Hammer of Justice" then slot = index end
+            end
+            GameTooltip:SetSpell(slot, "spell")
+            assert(GameTooltipTextLeft1:GetText() == "Hammer of Justice")
+            assert(GameTooltipTextLeft3:GetText() == "Instant cast", GameTooltipTextLeft3:GetText())
+            assert(GameTooltipTextRight3:GetText() == "1 min cooldown", GameTooltipTextRight3:GetText())
+
             PickupSpell(slot, "spell")
             assert(GetCursorInfo() == "spell")
             ClearCursor()
