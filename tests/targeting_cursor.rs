@@ -42,6 +42,20 @@ const SETUP: &str = r#"
     FRIEND = UnitName("party1")
 "#;
 
+/// On Retail and PTR the paladin casts Holy Shock only as Holy
+/// (`combat_verbs::unknown_spells::a_paladin_casts_the_spells_of_the_active_specialization_only`).
+const HOLY: &str = if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
+    "A_Admin.SetSpec(1)"
+} else {
+    ""
+};
+
+fn run_as_holy(script: &str) {
+    let env = WowLuaEnv::new().expect("create env");
+    env.exec(HOLY).expect("select Holy");
+    run_in(&env, script);
+}
+
 fn run_in(env: &WowLuaEnv, script: &str) {
     env.exec(SETUP)
         .expect("set up the player and the event log");
@@ -83,12 +97,14 @@ fn a_hostile_target_does_not_stop_the_cursor() {
 /// Holy Shock is for any unit, so it waits only without a target.
 #[test]
 fn a_spell_for_any_unit_waits_without_a_target() {
-    run(r#"
+    run_as_holy(
+        r#"
         CastSpellByID(20473)
         expect("CHANGED false")
         SpellTargetUnit("party1")
         expect("SENT " .. FRIEND, "CHANGED false", "SUCCEEDED")
-        "#);
+        "#,
+    );
 }
 
 #[test]
@@ -249,7 +265,8 @@ fn a_unit_out_of_range_ends_the_cast() {
 /// Clean room answer 333, B4: no cursor, and neither the setting nor the target gives another unit.
 #[test]
 fn a_named_token_without_a_unit_fails() {
-    run(r#"
+    run_as_holy(
+        r#"
         C_CVar.SetCVar("autoSelfCast", "1")
         local function fails(spell, unit)
             CastSpellByID(spell, unit)
@@ -268,7 +285,8 @@ fn a_named_token_without_a_unit_fails() {
         fails(19750, "party4")
         TargetUnit("enemy1")
         fails(853, "party4")
-        "#);
+        "#,
+    );
 }
 
 /// Counts `START_AUTOREPEAT_SPELL` and `STOP_AUTOREPEAT_SPELL`.
