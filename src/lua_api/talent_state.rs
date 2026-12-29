@@ -53,6 +53,7 @@ pub(crate) fn seeded_config_spec_id(config_id: i32) -> Option<u32> {
     rows.find(|row| row.0 == config_id).map(|row| row.1)
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn highest_seeded_config_id() -> i32 {
     SEEDED_CONFIGS.iter().map(|row| row.0).fold(0, i32::max)
 }
