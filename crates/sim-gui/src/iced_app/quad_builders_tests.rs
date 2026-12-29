@@ -42,8 +42,6 @@ fn button_highlight_frame_with<'a>(
         widget,
         bounds: Rectangle::new(iced::Point::ORIGIN, iced::Size::new(100.0, 20.0)),
         clip_bounds: None,
-        bar_fill: None,
-        pressed_frame: None,
         hovered_frame: None,
         message_frames: None,
         tooltip_data: None,
@@ -356,6 +354,7 @@ fn segmented_fontstring_spacing_moves_colored_second_line() {
         outline: TextOutline::None,
         shadow_room: 0,
         rule: LineRule::Pixel { px_per_unit: 1.0 },
+        window: wow_ui_sim::render::inline_markup::WindowShape::STANDARD,
     };
     let width = WowFontSystem::new_without_casc().measure_text_width("H ", &face) + 1.0;
     // Only a constrained FontString wraps (f244c4223e).
@@ -423,6 +422,7 @@ fn a_segmented_fontstring_is_drawn_in_the_lines_that_were_measured() {
         outline: TextOutline::None,
         shadow_room: 0,
         rule: frame.drawn_line_rule(glyph_atlas.line_px_per_unit()),
+        window: glyph_atlas.window_shape(),
     };
     let line_height = line_height(16.0, face.rule).unwrap();
     for width in 80..=200 {
@@ -631,8 +631,6 @@ fn tooltip_line_fontstrings_do_not_render_as_generic_fontstrings() {
         widget,
         bounds: Rectangle::new(iced::Point::ORIGIN, iced::Size::new(0.0, 0.0)),
         clip_bounds: None,
-        bar_fill: None,
-        pressed_frame: None,
         hovered_frame: None,
         message_frames: None,
         tooltip_data: None,

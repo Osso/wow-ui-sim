@@ -561,7 +561,7 @@ fn xml_publishes_simple_checkout_frame_with_close_button_and_background(env: &Wo
          a Texture+BlackTexture pair that fills the parent surface). \
          The XML wraps the named frame in a `<ScopedModifier \
          forbidden=\"true\">` block — the loader's \
-         process_scoped_modifier sets loading_forbidden so the frame \
+         process_scoped_modifier sets the forbidden scope so the frame \
          honors taint isolation"
     );
 }

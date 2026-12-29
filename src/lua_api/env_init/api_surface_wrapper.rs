@@ -54,13 +54,7 @@ fn ptr_secure_tooltip_info(state: &mut LuaState) -> LuaResult<Val> {
 
 fn declared(state: &mut LuaState) -> LuaResult<u32> {
     let name = String::from_stack(state, 1)?;
-    // Forever's completed-module require is an alias of the declared import.
-    let api_name = if name == "require" && crate::lua_api::addon_modules::publishes_require() {
-        "import"
-    } else {
-        name.as_str()
-    };
-    state.push(Val::Bool(wraps_declared_lua(api_name)));
+    state.push(Val::Bool(wraps_declared_lua(&name)));
     Ok(1)
 }
 

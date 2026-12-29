@@ -1,7 +1,8 @@
 //! The steps between the letters of a text, the one place that shapes text for
 //! measuring, drawing and the caret (docs/specs/fontstring-letter-steps.md).
 
-use crate::font::{FontPixels, LineRule, WowFontSystem, font_pixels, line_metrics};
+use crate::font::{FontPixels, LineRule, WowFontSystem, font_pixels, line_height, line_metrics};
+use crate::render::inline_markup::{IconMetrics, WindowShape};
 use crate::render::known_shapes::ShapeKey;
 use crate::widget::TextOutline;
 use cosmic_text::skrifa::raw::{FontRef, TableProvider, tables::kern::SubtableKind};
@@ -24,6 +25,8 @@ pub struct TextFace<'a> {
     /// [`shadow_room`] of the text.
     pub shadow_room: u32,
     pub rule: LineRule,
+    /// The window the text is drawn in, for the size of inline icons.
+    pub window: WindowShape,
 }
 
 /// The face pixels that a shadow at `SetShadowOffset(x, y)` takes before a line:
@@ -34,7 +37,7 @@ pub fn shadow_room((x, _): (f32, f32)) -> u32 {
 
 impl Hash for TextFace<'_> {
     fn hash<H: Hasher>(&self, state: &mut H) {
-        let look = (self.outline, self.shadow_room, self.rule);
+        let look = (self.outline, self.shadow_room, self.rule, self.window);
         (self.path, self.size.to_bits(), look).hash(state);
     }
 }
@@ -51,6 +54,7 @@ impl TextFace<'_> {
             outline,
             shadow_room,
             rule,
+            window,
         } = *self;
         TextFace {
             path,
@@ -58,6 +62,16 @@ impl TextFace<'_> {
             outline,
             shadow_room,
             rule,
+            window,
+        }
+    }
+
+    /// What sizes inline icons in this font, in the units of the size.
+    pub(crate) fn icon_metrics(&self) -> IconMetrics {
+        IconMetrics {
+            line_height: line_height(self.size, self.rule).unwrap_or(self.size),
+            font_height: self.size,
+            window: self.window,
         }
     }
 

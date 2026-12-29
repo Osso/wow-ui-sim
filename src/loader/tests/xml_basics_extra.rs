@@ -594,6 +594,37 @@ fn xml_frame_keeps_animation_groups_from_every_section() {
         .unwrap();
 }
 
+#[test]
+fn an_xml_frame_makes_each_inherited_animation_group_once() {
+    let t = load_test_xml(
+        "inherited-animation-groups",
+        r#"
+        <Ui>
+            <Frame name="PulseBaseTemplate" virtual="true">
+                <Animations><AnimationGroup parentKey="Base"/></Animations>
+            </Frame>
+            <Frame name="PulseTemplate" virtual="true" inherits="PulseBaseTemplate">
+                <Animations><AnimationGroup parentKey="Pulse"/></Animations>
+            </Frame>
+            <Frame name="PulseFrame" inherits="PulseTemplate">
+                <Animations><AnimationGroup parentKey="Own"/></Animations>
+                <Frames><Frame parentKey="Child" inherits="PulseTemplate"/></Frames>
+            </Frame>
+        </Ui>
+    "#,
+    );
+    t.env
+        .exec(
+            r#"
+        local base, pulse, own, extra = PulseFrame:GetAnimationGroups()
+        assert(base == PulseFrame.Base and pulse == PulseFrame.Pulse, "templates first")
+        assert(own == PulseFrame.Own and extra == nil, "one group for each element")
+        assert(select('#', PulseFrame.Child:GetAnimationGroups()) == 2)
+    "#,
+        )
+        .unwrap();
+}
+
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 #[test]
 fn xml_fontstring_scale_mode_applies_to_template_and_instance() {
@@ -1013,7 +1044,13 @@ fn test_intrinsic_onupdate_uses_separate_binding_from_runtime_script() {
     let t = load_test_xml(
         "test-intrinsic-onupdate-bindings",
         r#"<Ui>
-            <Frame name="IntrinsicOnUpdateBindingFrame" parent="UIParent">
+            <Script>
+                IntrinsicOnUpdateBindingMixin = {}
+                function IntrinsicOnUpdateBindingMixin:OnIntrinsicUpdate()
+                    table.insert(INTRINSIC_ONUPDATE_BINDING_ORDER, "intrinsic")
+                end
+            </Script>
+            <Frame name="IntrinsicOnUpdateBindingFrame" parent="UIParent" mixin="IntrinsicOnUpdateBindingMixin">
                 <Scripts>
                     <OnUpdate method="OnIntrinsicUpdate" intrinsicOrder="postcall"/>
                 </Scripts>
@@ -1021,16 +1058,7 @@ fn test_intrinsic_onupdate_uses_separate_binding_from_runtime_script() {
         </Ui>"#,
     );
 
-    t.env
-        .exec(
-            r#"
-            INTRINSIC_ONUPDATE_BINDING_ORDER = {}
-            function IntrinsicOnUpdateBindingFrame:OnIntrinsicUpdate()
-                table.insert(INTRINSIC_ONUPDATE_BINDING_ORDER, "intrinsic")
-            end
-        "#,
-        )
-        .unwrap();
+    t.env.exec("INTRINSIC_ONUPDATE_BINDING_ORDER = {}").unwrap();
 
     t.assert_lua_true(
         "return IntrinsicOnUpdateBindingFrame:GetScript('OnUpdate') == nil",

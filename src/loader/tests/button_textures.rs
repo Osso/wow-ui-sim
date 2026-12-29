@@ -33,3 +33,38 @@ fn test_xml_button_normal_texture_keeps_tex_coords() {
         "XML NormalTexture TexCoords should be applied to the generated button texture child",
     );
 }
+
+/// Clean-room answer 453, part A: the XML attribute sets the own mask, and `<TexCoords>` does not
+/// raise the error of `SetTexCoord`.
+#[test]
+fn the_mask_attribute_sets_the_own_mask() {
+    let t = load_test_xml(
+        "test-texture-mask-attribute",
+        r#"<Ui>
+        <Texture name="MaskedIconTemplate" virtual="true"
+            mask="Interface\\CharacterFrame\\TempPortraitAlphaMask">
+            <TexCoords left="0" right="0.5" top="0" bottom="1"/>
+        </Texture>
+        <Frame name="MaskAttributeFrame" parent="UIParent"><Layers><Layer>
+            <Texture name="MaskedIcon" parentKey="Icon" inherits="MaskedIconTemplate" file="Interface\Buttons\WHITE8X8"/>
+            <Texture name="PlainIcon" parentKey="Plain" file="Interface\Buttons\WHITE8X8"/>
+        </Layer></Layers></Frame>
+        </Ui>"#,
+    );
+    t.env
+        .exec(
+            r#"
+        local icon = MaskAttributeFrame.Icon
+        assert(icon:GetNumMaskTextures() == 0 and MaskAttributeFrame:GetNumRegions() == 2)
+        assert(select(5, icon:GetTexCoord()) == 0.5)
+        assert(not pcall(icon.SetTexCoord, icon, 0, 1, 0, 1))
+    "#,
+        )
+        .unwrap();
+    let state = t.env.state().borrow();
+    for (name, masks) in [("MaskedIcon", 1), ("PlainIcon", 0)] {
+        let id = state.widgets.get_id_by_name(name).unwrap();
+        let texture = state.widgets.get(id).unwrap();
+        assert_eq!(texture.mask_textures.len(), masks, "{name}");
+    }
+}

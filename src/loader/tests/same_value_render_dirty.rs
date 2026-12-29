@@ -137,27 +137,21 @@ fn another_atlas_dirties_the_region_and_its_button_slot() {
 }
 
 #[test]
-fn same_atlas_after_set_tex_coord_resets_the_coordinates() {
+fn same_atlas_after_set_tex_coord_resets_the_coordinates_only_on_request() {
     let (t, _) = load_test_lua("same-atlas-tex-coord", ATLAS_SETUP);
-    t.env
-        .exec("SameBefore = table.concat({ SameAtlas:GetTexCoord() }, \" \")")
-        .unwrap();
+    let same = "SameAtlas:SetAtlas(\"communities-icon-addchannelplus\"";
 
     for coords in ["0, 0.5, 0, 0.5", "0, 0, 0, 0.5, 0.5, 0, 0.5, 0.5"] {
         t.env
             .exec(&format!("SameAtlas:SetTexCoord({coords})"))
             .unwrap();
-        assert_eq!(
-            dirty_names_after(
-                &t,
-                "SameAtlas:SetAtlas(\"communities-icon-addchannelplus\")"
-            ),
-            vec!["SameAtlas"],
-            "{coords}"
-        );
+        let kept = dirty_names_after(&t, &format!("{same})"));
+        assert_eq!(kept, Vec::<String>::new(), "{coords}");
+        let reset = dirty_names_after(&t, &format!("{same}, false, nil, true)"));
+        assert_eq!(reset, vec!["SameAtlas"], "{coords}");
         t.assert_lua_true(
-            "return table.concat({ SameAtlas:GetTexCoord() }, \" \") == SameBefore",
-            "SetAtlas should reset the coordinates",
+            "return table.concat({ SameAtlas:GetTexCoord() }, \" \") == \"0 0 0 1 1 0 1 1\"",
+            "resetTexCoords should give the whole entry",
         );
     }
 }

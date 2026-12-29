@@ -67,25 +67,25 @@ fn class_trial_timer_displays_supplied_deadline(env: &WowLuaEnv) {
         assert(ClassTrialTimerDisplay:IsShown())
         assert(ClassTrialTimerDisplay.TimerText:GetText() ==
             CLASS_TRIAL_TIMER_DIALOG_TEXT_HAS_REMAINING_TIME:format(
-                SecondsToTime(120, false, true, 1, true)))
+                '2 Minutes'))
 
         A_Admin.SetClassTrialState(true, 250)
         ClassTrialTimerDisplay:CheckShowTimer()
         assert(ClassTrialTimerDisplay.TimerText:GetText() ==
             CLASS_TRIAL_TIMER_DIALOG_TEXT_HAS_REMAINING_TIME:format(
-                SecondsToTime(240, false, true, 1, true)))
+                '4 Minutes'))
 
         A_Admin.AdvanceTime(10)
         assert(ClassTrialTimerDisplay.TimerText:GetText() ==
             CLASS_TRIAL_TIMER_DIALOG_TEXT_HAS_REMAINING_TIME:format(
-                SecondsToTime(230, false, true, 1, true)))
+                '4 Minutes'))
         "#,
     )
     .expect("class-trial timer should use the supplied logout deadline");
 }
 }
 
- prefork_full_ui_case! {
+prefork_full_ui_case! {
 fn original_class_trial_boost_button_tracks_supplied_availability(env: &WowLuaEnv) {
     for (available, label) in [(true, "CLASS_TRIAL_THANKS_DIALOG_APPLY_BOOST_BUTTON"), (false, "CLASS_TRIAL_THANKS_DIALOG_BUY_BOOST_BUTTON")] {
         env.exec(&format!("A_Admin.SetClassTrialHasRequiredBoost({available})")).unwrap();

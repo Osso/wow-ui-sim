@@ -754,10 +754,9 @@ fn apply_group_flipbook_updates(
             continue;
         };
         // VERIFIED (clean-room 136): without an atlas the cells are cut from the
-        // whole file, not from the `SetTexCoord` part.
-        let base = frame.atlas_tex_coords.unwrap_or((0.0, 1.0, 0.0, 1.0));
+        // whole file, not from the `SetTexCoord` part. With one, from its entry.
         if let Some(tex_coords) = flipbook_tex_coords(
-            base,
+            (0.0, 1.0, 0.0, 1.0),
             update.grid.rows,
             update.grid.columns,
             update.grid.frames,

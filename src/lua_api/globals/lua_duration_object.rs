@@ -203,6 +203,11 @@ pub(crate) fn read_cooldown_widget_timing(state: &mut LuaState) -> LuaResult<[f6
     core::read_widget_timing(state, object)
 }
 
+/// The elapsed fraction of a native object for a status bar, without calling Lua getters.
+pub(crate) fn read_statusbar_elapsed_fraction(state: &mut LuaState, object: Val) -> LuaResult<f64> {
+    core::read_widget_elapsed_fraction(state, object)
+}
+
 /// Inspect authenticated timing wrappers without exposing their payloads.
 pub(crate) fn duration_has_secret_values(state: &LuaState, value: Val) -> bool {
     core::has_secret_values(state, value)

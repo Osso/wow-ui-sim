@@ -3,13 +3,13 @@ use crate::lua_api::methods::{
     borrow_lua, borrow_state, borrow_state_mut, frame_ref, state_handle,
 };
 use crate::lua_api::script_helpers::{
-    ScriptDispatchHandler, ScriptRun, for_each_dispatch_script, get_scripts_for_dispatch,
-    protected_lua_pcall_state, run_script_entry, run_script_entry_reporting,
+    ScriptRun, for_each_dispatch_script, get_scripts_for_dispatch, run_script_entry_reporting,
 };
 use crate::widget::WidgetType;
 use crate::xml::FrameChildElement;
+use rilua::LuaResult;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val};
+use std::borrow::Cow;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -132,6 +132,12 @@ fn create_template_child_frame(
     if crate::lua_api::globals::create_frame::log_uncreatable_xml_type(widget_type_name, screen) {
         return Ok(None);
     }
+    let own_list = super::build_child_inherits(intrinsic, frame.inherits.as_deref());
+    let mut frame = Cow::Borrowed(frame);
+    if let Some(list) = super::list_without_templates_in_use(state, own_list.as_deref())? {
+        frame.to_mut().inherits = Some(list);
+    }
+    let frame = &*frame;
     let inherited_chain = super::build_child_inherits(intrinsic, frame.inherits.as_deref());
     let child_name = super::template_child_name(frame.name.as_deref(), subst_parent);
     let child_id =
@@ -445,17 +451,16 @@ pub(super) fn create_chain_button_text(
     state: &mut LuaState,
     frame_id: u64,
     name_parent: &str,
-    chain: &[std::sync::Arc<crate::xml::TemplateEntry>],
+    inherits: &str,
 ) -> LuaResult<()> {
     let frame_name = super::frame_lookup_name(state, frame_id);
-    let inherits: Vec<&str> = chain.iter().map(|entry| entry.name.as_str()).collect();
     let loader_env = LoaderEnv::from_parts_active(borrow_lua(state)?, state_handle(state)?, state);
     super::runtime_loader_effects::create_chain_button_text(
         &loader_env,
         frame_id,
         &frame_name,
         name_parent,
-        &inherits.join(","),
+        inherits,
     )
 }
 
@@ -499,6 +504,23 @@ pub(super) fn ensure_runtime_button_texture_slots(
     publish_runtime_button_texture_slots(state, frame_id, name, slots)
 }
 
+/// Apply the state texture elements of one template node to the slots made for it.
+pub(super) fn apply_template_button_textures(
+    state: &mut LuaState,
+    frame_id: u64,
+    name_parent: &str,
+    node: &crate::xml::FrameXml,
+) -> LuaResult<()> {
+    if !is_runtime_button(state, frame_id)? {
+        return Ok(());
+    }
+    let frame_name = super::frame_lookup_name(state, frame_id);
+    let name = super::runtime_loader_effects::region_name_parent(&frame_name, name_parent);
+    let loader_env = LoaderEnv::from_parts_active(borrow_lua(state)?, state_handle(state)?, state);
+    crate::loader::button::apply_button_textures_with_ref(&loader_env, node, name, frame_id)
+        .map_err(|error| rilua::runtime_error(error.to_string()))
+}
+
 fn is_runtime_button(state: &LuaState, frame_id: u64) -> LuaResult<bool> {
     let sim = borrow_state(state)?;
     let is_button = sim
@@ -532,16 +554,13 @@ fn create_runtime_button_texture_slots<'a>(
     for (key, texture) in runtime_button_texture_slots(frame) {
         if let Some(texture) = texture {
             let texture_id =
-                crate::lua_api::frame::methods::methods_helpers::get_or_create_button_texture(
+                crate::lua_api::frame::methods::button_anchor_hierarchy::create_button_slot_texture(
                     &mut sim, frame_id, key,
                 );
             if let Some(region) = sim.widgets.get_mut_visual(texture_id) {
                 region.region_order = region.region_order.min(slot_order);
             }
             let alias = texture.parent_key.as_deref().filter(|alias| *alias != key);
-            if let Some(alias) = alias {
-                add_runtime_button_texture_alias(&mut sim, frame_id, alias, texture_id);
-            }
             slots.push(CreatedSlot {
                 texture_id,
                 alias,
@@ -561,19 +580,6 @@ fn runtime_button_texture_slots(frame: &crate::xml::FrameXml) -> [RuntimeButtonT
         ("CheckedTexture", frame.checked_texture()),
         ("DisabledCheckedTexture", frame.disabled_checked_texture()),
     ]
-}
-
-fn add_runtime_button_texture_alias(
-    sim: &mut crate::lua_api::SimState,
-    frame_id: u64,
-    parent_key: &str,
-    texture_id: u64,
-) {
-    if let Some(button) = sim.widgets.get_mut_visual(frame_id) {
-        button
-            .children_keys
-            .insert(parent_key.to_string(), texture_id);
-    }
 }
 
 fn publish_runtime_button_texture_slots(
@@ -660,7 +666,7 @@ fn apply_layout_properties(
     name_parent: &str,
     apply_anchors: bool,
 ) -> LuaResult<()> {
-    use crate::lua_api::frame::methods::core_state::visibility::apply_xml_node_hidden;
+    use crate::lua_api::frame::methods::core_state::visibility::apply_xml_node_visibility;
     use crate::lua_api::globals::template::direct;
     direct::apply_xml_size(state_rc, frame_id, frame, inherits);
     // The chain pass already placed the points of the templates, unless the
@@ -674,7 +680,7 @@ fn apply_layout_properties(
     if apply_anchors {
         direct::apply_xml_anchors(state_rc, frame_id, frame, point_templates, name_parent);
     }
-    apply_xml_node_hidden(state, state_rc, frame_id, frame, inherits)?;
+    apply_xml_node_visibility(state, state_rc, frame_id, frame, inherits)?;
     direct::apply_xml_alpha(state_rc, frame_id, frame, inherits);
     direct::apply_xml_scale(state_rc, frame_id, frame, inherits);
     Ok(())
@@ -704,7 +710,7 @@ fn apply_runtime_child_input_and_layers(
 ) {
     use crate::lua_api::globals::template::direct;
     direct::apply_xml_widget_values(state, frame_id, frame, inherits);
-    direct::apply_xml_statusbar_rotation(state, frame_id, frame, inherits);
+    direct::apply_xml_statusbar_fill(state, frame_id, frame, inherits);
     direct::apply_xml_propagate_mouse_input(state, frame_id, frame, inherits);
     direct::apply_xml_propagation_flags(state, frame_id, frame, inherits);
     direct::apply_xml_motion_scripts_while_disabled(state, frame_id, frame, inherits);
@@ -752,59 +758,29 @@ fn normalize_edit_mode_selection_layers(
     );
 }
 
+/// An error of a script goes to the error handler and the creation goes on. VERIFIED for frame
+/// scripts (request 410); INFERRED that the OnLoad of a template child is one.
 pub(super) fn fire_frame_on_load(state: &mut LuaState, frame_id: u64) -> LuaResult<()> {
-    dispatch_frame_on_load(state, frame_id, false)
-}
-
-pub(super) fn fire_frame_on_show(state: &mut LuaState, frame_id: u64) -> LuaResult<()> {
-    let visible = {
-        let sim = borrow_state(state)?;
-        sim.widgets.is_ancestor_visible(frame_id)
-    };
-    if !visible {
-        return Ok(());
-    }
-    let frame = frame_ref(state, frame_id)?;
-    let handlers = get_scripts_for_dispatch(state, frame_id, "OnShow");
-    for_each_dispatch_script(state, &handlers, &[frame], |state, handler| {
-        let _ = run_script_entry_reporting(state, ScriptRun::STORED, handler, &[frame]);
-        Ok(())
-    })
-}
-
-pub(super) fn fire_frame_on_load_reporting_errors(
-    state: &mut LuaState,
-    frame_id: u64,
-) -> LuaResult<()> {
-    dispatch_frame_on_load(state, frame_id, true)
-}
-
-fn dispatch_frame_on_load(
-    state: &mut LuaState,
-    frame_id: u64,
-    report_errors_and_continue: bool,
-) -> LuaResult<()> {
-    let frame = frame_ref(state, frame_id)?;
-    let handlers = get_scripts_for_dispatch(state, frame_id, "OnLoad");
-    for_each_dispatch_script(state, &handlers, &[frame], |state, handler| {
-        if report_errors_and_continue {
-            let _ = run_script_entry_reporting(state, ScriptRun::STORED, handler, &[frame]);
-            return Ok(());
-        }
-        call_handler_with_frame(state, handler, frame)
-    })?;
+    dispatch_creation_script(state, frame_id, "OnLoad")?;
     crate::lua_api::frame::methods::core_state::size::mark_nearest_layout_parent_dirty(
         state, frame_id,
     );
     Ok(())
 }
 
-fn call_handler_with_frame(
-    state: &mut LuaState,
-    handler: &ScriptDispatchHandler,
-    frame: Val,
-) -> LuaResult<()> {
-    run_script_entry(state, handler, &[frame], protected_lua_pcall_state)
-        .map(|_| ())
-        .map_err(rilua::runtime_error)
+pub(super) fn fire_frame_on_show(state: &mut LuaState, frame_id: u64) -> LuaResult<()> {
+    let visible = borrow_state(state)?.widgets.is_ancestor_visible(frame_id);
+    if !visible {
+        return Ok(());
+    }
+    dispatch_creation_script(state, frame_id, "OnShow")
+}
+
+fn dispatch_creation_script(state: &mut LuaState, frame_id: u64, script: &str) -> LuaResult<()> {
+    let frame = frame_ref(state, frame_id)?;
+    let handlers = get_scripts_for_dispatch(state, frame_id, script);
+    for_each_dispatch_script(state, &handlers, &[frame], |state, handler| {
+        let _ = run_script_entry_reporting(state, ScriptRun::STORED, handler, &[frame]);
+        Ok(())
+    })
 }

@@ -25,7 +25,7 @@ const MAX_ATTACHMENTS: usize = 30;
 
 /// Native draw order of attachments against tooltip text and each other is
 /// UNKNOWN (WM84 section 4). Attachments use the simulator's default texture
-/// layer; pooled textures draw in creation order within it.
+/// layer; within it they draw in the order in which they were shown.
 const ATTACHMENT_DRAW_LAYER: DrawLayer = DrawLayer::Artwork;
 
 pub(super) enum AttachmentSource {
@@ -389,9 +389,9 @@ pub(super) fn anchor_texture(
     });
     if let Some(frame) = sim.widgets.get_mut_visual(id) {
         frame.anchors = anchors;
-        // Placement against a missing text object is UNKNOWN; it is not drawn.
-        frame.visible = target.is_some();
     }
+    // Placement against a missing text object is UNKNOWN; it is not drawn.
+    sim.set_frame_visible(id, target.is_some());
     if let Some(target) = target {
         sim.widgets.add_anchor_dependent(target, id);
     }

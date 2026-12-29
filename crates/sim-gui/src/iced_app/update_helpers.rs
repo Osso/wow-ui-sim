@@ -18,15 +18,27 @@ where
     Some(merged)
 }
 
-/// Apply one batch using the same order consumed by the renderer.
+/// The hit grid of the current mouse list.
+pub(super) fn build_hit_grid(
+    state: &mut wow_ui_sim::lua_api::SimState,
+    width: f32,
+    height: f32,
+) -> super::hit_grid::HitGrid {
+    let (widgets, buckets) = state.mouse_order();
+    let collected = super::frame_collect::collect_hittable_frames(widgets, buckets);
+    let hittable = super::strata_emit::build_hittable_rects(&collected, widgets);
+    super::hit_grid::HitGrid::new(hittable, width, height)
+}
+
+/// Apply one batch using the order of the mouse list.
 pub(super) fn apply_hit_grid_batch(
     grid: &mut super::hit_grid::HitGrid,
     registry: &wow_ui_sim::widget::WidgetRegistry,
-    strata_buckets: &[Vec<u64>],
+    mouse_buckets: &[Vec<u64>],
     geometry_roots: impl IntoIterator<Item = u64>,
     visibility_changes: &[(u64, bool)],
 ) {
-    grid.update_render_order(strata_buckets);
+    grid.update_render_order(mouse_buckets);
     let mut offsets = wow_ui_sim::layout::ScrollOffsetCache::default();
     let visibility_roots = visibility_changes.iter().map(|&(root, _)| root);
     for id in collect_touched_subtrees(registry, geometry_roots.into_iter().chain(visibility_roots))
@@ -87,16 +99,13 @@ fn hittable_rect(
     if !f.has_hit_grid_input() || !registry.is_ancestor_visible(id) {
         return None;
     }
-    if !wow_ui_sim::layout::frame_has_render_layout(registry, id) {
-        return None;
-    }
     if f.name
         .as_deref()
         .is_some_and(|n| super::frame_collect::HIT_TEST_EXCLUDED.contains(&n))
     {
         return None;
     }
-    super::hit_area::hit_grid_rect(registry, id, f.layout_rect?, offsets)
+    super::hit_area::hit_grid_rect(registry, id, f.placed_rect()?, offsets)
 }
 
 #[cfg(test)]
@@ -313,20 +322,4 @@ pub(super) fn is_toggleable_checkbutton(
         .action_ui_buttons
         .iter()
         .any(|(id, _)| *id == frame_id)
-}
-
-/// Read the `__checked` attribute from a frame (defaults to false).
-pub(super) fn get_checked_attribute(state: &wow_ui_sim::lua_api::SimState, frame_id: u64) -> bool {
-    state
-        .widgets
-        .get(frame_id)
-        .and_then(|f| f.attributes.get("__checked"))
-        .and_then(|v| {
-            if let wow_ui_sim::widget::AttributeValue::Boolean(b) = v {
-                Some(*b)
-            } else {
-                None
-            }
-        })
-        .unwrap_or(false)
 }

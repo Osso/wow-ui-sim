@@ -31,7 +31,8 @@ fn seeded_world_populates_collections_and_seed_fields() {
         feature = "client-mists"
     ));
     assert_eq!(!world.toys.is_empty(), has_journal_items);
-    assert!(!world.warband_scenes.is_empty());
+    let has_warband_scenes = !cfg!(feature = "client-wowforever");
+    assert_eq!(!world.warband_scenes.is_empty(), has_warband_scenes);
     assert_eq!(!world.heirlooms.is_empty(), has_journal_items);
     assert!(!world.premade_listings.is_empty());
     assert_eq!(world.collected_heirlooms.len(), world.heirlooms.len());

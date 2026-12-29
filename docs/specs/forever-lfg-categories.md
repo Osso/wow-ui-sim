@@ -2,7 +2,7 @@
 
 ## Contract
 
-Forever exposes `LE_LFG_CATEGORY_LAIR = 8` and `NUM_LE_LFG_CATEGORYS = 8`. Reuse the existing Lair constant without enabling a retail epoch. Other profiles retain their existing publication and category count.
+Forever exposes `LE_LFG_CATEGORY_LAIR = 8` and `NUM_LE_LFG_CATEGORYS = 8`. Reuse the existing Lair constant without enabling a retail epoch. Retail from 12.1.0 and PTR have the same two values. The other clients have 7 categories.
 
 ## Evidence
 

@@ -10,6 +10,7 @@
 //! INFERRED (R-ag10-11): a request without authority changes nothing.
 
 use super::interaction_dialogs::{Arg, fire};
+use crate::c_api::c_lfg_info::{PremadeGroupFinderStyle, current_style};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state::{SimState, TradeState};
 use crate::lua_bridge::{FromStack, TableBuilder};
@@ -24,19 +25,16 @@ pub struct PlayerRequests {
     pub roles: Option<RoleOptions>,
 }
 
-/// Role availability and whether unavailable roles are suggestions instead of limits.
+/// The roles that the player can take: tank, healer, damage.
 #[derive(Clone, Debug)]
 pub struct RoleOptions {
     pub available: [bool; 3],
-    pub soft: bool,
 }
 
-fn role_options(state: &mut LuaState) -> LuaResult<u32> {
-    let soft = borrow_state(state)?
-        .player_requests
-        .roles
-        .as_ref()
-        .is_some_and(|r| r.soft);
+/// VERIFIED on Forever (clean room 403): only the Vanilla group finder style, game rule 93 with
+/// value 2, makes the roles of a class suggestions.
+fn are_class_roles_soft_suggestions(state: &mut LuaState) -> LuaResult<u32> {
+    let soft = current_style(state)? == PremadeGroupFinderStyle::Vanilla as i64;
     state.push(Val::Bool(soft));
     Ok(1)
 }
@@ -49,8 +47,7 @@ fn set_role_options(state: &mut LuaState) -> LuaResult<u32> {
         boolean_arg(state, 2, API)?,
         boolean_arg(state, 3, API)?,
     ];
-    let soft = boolean_arg(state, 4, API)?;
-    borrow_state_mut(state)?.player_requests.roles = Some(RoleOptions { available, soft });
+    borrow_state_mut(state)?.player_requests.roles = Some(RoleOptions { available });
     Ok(0)
 }
 
@@ -105,7 +102,11 @@ fn begin_trade(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
-    LuaApiMut::register_function(lua, "AreClassRolesSoftSuggestions", role_options)?;
+    LuaApiMut::register_function(
+        lua,
+        "AreClassRolesSoftSuggestions",
+        are_class_roles_soft_suggestions,
+    )?;
     LuaApiMut::register_function(lua, "InitiateRolePoll", initiate_role_poll)?;
     LuaApiMut::register_function(lua, "BeginTrade", begin_trade)
 }

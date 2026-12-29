@@ -1,10 +1,8 @@
 local frame = assert(CustomArrowFrame, 'addon arrow frame missing')
 assert(frame:IsVisible(), 'addon did not show its arrow')
 local texture = assert(frame.texture)
-local output = io.stdout
 local function mark(name, value)
-    output:write('MINIMAP_FACING\t' .. name .. '\t' .. tostring(value) .. '\n')
-    output:flush()
+    print('MINIMAP_FACING\t' .. name .. '\t' .. tostring(value))
 end
 local function check_rotation(expected)
     local actual = texture:GetRotation()

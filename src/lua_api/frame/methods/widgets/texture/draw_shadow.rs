@@ -3,6 +3,7 @@
 use super::super::shared::{opt_bool, opt_string};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, frame_id_from_stack};
 use crate::lua_bridge::stack_val;
+use crate::widget::WidgetType;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -16,6 +17,8 @@ pub(super) fn set_security_disable_set_text(state: &mut LuaState) -> LuaResult<u
     Ok(0)
 }
 
+/// A FontString takes the layer and keeps its sublevel, whatever the argument
+/// (clean-room 261: VERIFIED on Retail and Mists).
 pub(super) fn set_draw_layer(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let Some(layer_name) = opt_string(state, 2) else {
@@ -30,6 +33,7 @@ pub(super) fn set_draw_layer(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     };
     let sub_level = match sub_level_arg {
+        _ if frame.widget_type == WidgetType::FontString => frame.draw_sub_layer,
         Val::Num(value) => value as i32,
         Val::Nil => 0,
         _ => frame.draw_sub_layer,
@@ -39,6 +43,11 @@ pub(super) fn set_draw_layer(state: &mut LuaState) -> LuaResult<u32> {
     }
     frame.draw_layer = draw_layer;
     frame.draw_sub_layer = sub_level;
+    // The client hides a shown region, stores the values and shows it again.
+    let shown = frame.visible;
+    if shown {
+        sim.widgets.note_shown(id);
+    }
     sim.invalidate_strata_buckets();
     Ok(0)
 }

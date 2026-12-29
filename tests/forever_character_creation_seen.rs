@@ -18,6 +18,7 @@ fn new_choice(id: f64) -> Choice {
 fn category_with_new_choices() -> Category {
     let mut category = Category::new(100);
     category.options = vec![OptionRecord {
+        fields: vec![("id".into(), PublishedValue::Number(5.0))],
         choices: vec![new_choice(1.0), new_choice(2.0)],
         ..Default::default()
     }];
@@ -25,7 +26,7 @@ fn category_with_new_choices() -> Category {
 }
 
 #[test]
-fn saved_seen_choices_are_no_longer_new() {
+fn only_marked_and_saved_choices_are_no_longer_new() {
     let env = WowLuaEnv::new().expect("create Forever environment");
     env.state().borrow_mut().character_customizations = Some(vec![category_with_new_choices()]);
     env.exec(
@@ -36,9 +37,13 @@ fn saved_seen_choices_are_no_longer_new() {
             assert(choices[1].isNew == expected and choices[2].isNew == expected)
         end
         assertNew(true)
+        C_CharacterCreation.SaveSeenChoices()
+        assertNew(true)
+        assert(select('#', C_CharacterCreation.MarkCustomizationOptionAsSeen(5)) == 0)
+        assertNew(true)
         assert(select('#', C_CharacterCreation.SaveSeenChoices()) == 0)
         assertNew(false)
         "#,
     )
-    .expect("saving the offered choices must mark them seen");
+    .expect("a choice is seen after Mark and Save");
 }

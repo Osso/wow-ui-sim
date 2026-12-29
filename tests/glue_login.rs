@@ -1011,11 +1011,11 @@ fn login_api_validates_and_clears_password_synchronously() {
 fn login_rejects_addon_tainted_access_to_forbidden_editbox() {
     let env = common::lock_env(|| WowLuaEnv::new().unwrap());
     env.set_screen_mode(ScreenKind::Login);
-    env.state().borrow_mut().loading_forbidden = true;
+    common::set_xml_forbidden_scope(&env, true);
     env.exec(
         "LoginForbiddenPassword = CreateFrame('EditBox'); LoginForbiddenPassword:SetText('not-retained')",
     ).unwrap();
-    env.state().borrow_mut().loading_forbidden = false;
+    common::set_xml_forbidden_scope(&env, false);
     env.exec(r#"
         local box = LoginForbiddenPassword
         local function addonLogin()
@@ -1988,7 +1988,10 @@ fn glue_experience_preset_setter_orders_native_cvar_and_login_events() {
                 assert(name == 'hasSelectedExperiencePreset' and value == '1')
             else assert(select('#', ...) == 0) end
         end)
-        assert(Enum.ForeverExperiencePreset.Classic == 0 and Enum.ForeverExperiencePreset.Enhanced == 1)
+        local presets = Enum.ForeverExperiencePreset
+        assert(presets.Classic == 0)
+        -- GameRulesDocumentation.lua: Forever has Enhanced, PTR has Modern.
+        assert((presets.Enhanced or presets.Modern) == 1 and not (presets.Enhanced and presets.Modern))
         assert(select('#', C_GameRules.SetForeverExperiencePresetPreLogin(257)) == 0)
         assert(table.concat(presetEvents, ',') == 'CVAR_UPDATE,LOGIN_STATE_CHANGED')
         presetEvents = {}

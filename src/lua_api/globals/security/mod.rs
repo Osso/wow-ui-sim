@@ -28,7 +28,9 @@ pub(crate) use cmd_option::resolve_cmd_option_with_explicit_unit;
 #[cfg(feature = "retail-12-0-5")]
 pub(crate) use cmd_option::resolve_cmd_option_with_unit;
 mod environment;
+mod hook_forbidden;
 mod loader_env;
+mod pcall_with_env;
 mod retail_secret_helpers;
 pub(super) mod secret_values;
 mod secure_env;
@@ -44,7 +46,8 @@ pub(crate) use secure_env::{
     set_secure_env_key_state,
 };
 pub use secure_env::{
-    create_secure_environment, create_secure_replay_environment, mark_secure, mark_secure_state,
+    create_secure_environment, create_secure_replay_environment, log_secure_nil_reads, mark_secure,
+    mark_secure_state,
 };
 
 pub(crate) use secret_values::register_retail_secret_values;
@@ -79,15 +82,11 @@ fn register_secure_callmethod(lua: &mut rilua::Lua) -> LuaResult<()> {
 }
 
 fn register_secure_value_access(lua: &mut rilua::Lua) -> LuaResult<()> {
-    // Wrath 3.3.5a predates the function.
+    // Both names are native only in `_G` (answer 375 c1). Wrath 3.3.5a predates the first.
     if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
-        secure_env::register_unknown_allowlist_function(
-            lua,
-            "issecurevalue",
-            value_access::issecurevalue,
-        )?;
+        LuaApiMut::register_function(lua, "issecurevalue", value_access::issecurevalue)?;
     }
-    secure_env::register_unknown_allowlist_function(
+    LuaApiMut::register_function(
         lua,
         "issecurevariable",
         value_access::issecurevariable_override,

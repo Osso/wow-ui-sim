@@ -24,7 +24,7 @@ fn a_pet_bar_button_and_a_totem_button_show_their_tooltips() {
         GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
         GameTooltip:SetTotem(1)
         assert(GameTooltipTextLeft1:GetText() == 'Searing Totem')
-        assert(GameTooltipTextLeft2:GetText() == format(SPELL_TIME_REMAINING_SEC, 60))
+        assert(GameTooltipTextLeft2:GetText() == '60 seconds remaining')
         "#,
     );
 }

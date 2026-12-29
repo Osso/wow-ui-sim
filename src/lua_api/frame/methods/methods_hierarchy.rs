@@ -24,6 +24,8 @@ pub fn reparent_widget(widgets: &mut WidgetRegistry, child_id: u64, new_parent_i
     let same_parent = old_parent_id.is_some() && old_parent_id == new_parent_id;
 
     if !same_parent {
+        // Before the move: the strata that lose the subtree rebuild too.
+        widgets.mark_strata_dirty(widgets.drawn_strata_mask(child_id));
         detach_from_old_parent(widgets, child_id, old_parent_id);
     }
 
@@ -32,6 +34,7 @@ pub fn reparent_widget(widgets: &mut WidgetRegistry, child_id: u64, new_parent_i
     if !same_parent {
         widgets.copy_window_movement_context(child_id, new_parent_id);
         recalculate_strata_level(widgets, child_id);
+        widgets.inherit_raised(child_id, new_parent_id);
     }
 
     let parent_eff_alpha = parent_props.map(|(_, _, alpha, _)| alpha).unwrap_or(1.0);
@@ -41,7 +44,13 @@ pub fn reparent_widget(widgets: &mut WidgetRegistry, child_id: u64, new_parent_i
 
     if !same_parent {
         attach_to_new_parent(widgets, child_id, new_parent_id);
+        widgets.note_attached(child_id);
         widgets.wake_deferred_roots_in_subtree(child_id);
+        // The mask of SetMask belongs to its texture: scrolling and layout of the old parent must
+        // not act on it.
+        if let Some(mask) = widgets.get(child_id).and_then(|texture| texture.own_mask) {
+            reparent_widget(widgets, mask, new_parent_id);
+        }
     }
 }
 
@@ -60,6 +69,7 @@ fn detach_from_old_parent(widgets: &mut WidgetRegistry, child_id: u64, old_paren
     }
     if let Some(child) = widgets.get_mut_visual(child_id) {
         child.parent_key = None;
+        child.is_slot_texture = false;
     }
 }
 

@@ -235,7 +235,7 @@ pub(super) fn drawn_line_quad(
 }
 
 fn line_uvs(f: &wow_ui_sim::widget::Frame) -> [[f32; 2]; 4] {
-    if let Some((left, right, top, bottom)) = f.tex_coords {
+    if let Some((left, right, top, bottom)) = f.file_tex_coords() {
         [[left, top], [left, bottom], [right, bottom], [right, top]]
     } else {
         [[0.0, 0.0], [0.0, 1.0], [1.0, 1.0], [1.0, 0.0]]

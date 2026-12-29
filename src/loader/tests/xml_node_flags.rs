@@ -2,6 +2,7 @@
 //! See `docs/specs/xml-frame-attributes.md`.
 
 use super::{TestCtx, load_test_xml};
+use crate::client_profile::{ACTIVE, ClientProfile};
 
 /// toplevel, movable, resizable, clampedToScreen, flattenRenderLayers,
 /// dontSavePosition, mouse clicks, mouse motion, keyboard, hit rect insets.
@@ -51,10 +52,19 @@ fn load_flags_xml(suffix: &str, body: &str) -> TestCtx {
     t
 }
 
+/// The Wrath schema has no `flattenRenderLayers`, so its flag stays off there.
+fn client_flags(expected: &str) -> String {
+    let mut flags = expected.to_string();
+    if ACTIVE == ClientProfile::Wrath {
+        flags.replace_range(4..5, "0");
+    }
+    flags
+}
+
 fn assert_flags(t: &TestCtx, cases: &[(&str, &str)]) {
     for (frame, expected) in cases {
         let actual: String = t.env.eval(&format!("return ZNodeFlags({frame})")).unwrap();
-        assert_eq!(actual, *expected, "flags of {frame}");
+        assert_eq!(actual, client_flags(expected), "flags of {frame}");
     }
 }
 

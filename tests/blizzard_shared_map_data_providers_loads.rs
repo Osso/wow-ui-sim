@@ -693,9 +693,6 @@ fn load_normal_game_startup_addons(env: &WowLuaEnv, ui: &std::path::Path) {
             load_startup_addon(&env.loader_env(), &addon.toc_path, addon.kind, None)
                 .unwrap_or_else(|error| panic!("startup {}: {error}", addon.name));
         }
-        if addon.name == "Blizzard_EnvironmentCleanup" {
-            env.restore_post_cleanup_globals();
-        }
     }
     env.sync_string_metatable_to_global_string();
 }

@@ -26,9 +26,6 @@ fn load_game_ui() -> WowLuaEnv {
             env.fire_event_with_args("ADDON_LOADED", &[env.lua_string(&addon.name)])
                 .expect("dispatch addon load");
         }
-        if addon.name == "Blizzard_EnvironmentCleanup" {
-            env.restore_post_cleanup_globals();
-        }
     }
     env.sync_string_metatable_to_global_string();
     env.sync_addon_names_to_lua();

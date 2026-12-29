@@ -65,13 +65,6 @@ pub(crate) fn load_blizzard_addon(
         &format!("firing ADDON_LOADED for `{name}`"),
     )?;
 
-    if name == "Blizzard_EnvironmentCleanup" {
-        env.loader_env()
-            .restore_post_cleanup_globals()
-            .map_err(|error| {
-                format!("restore post-cleanup globals after Blizzard addon `{name}`: {error}")
-            })?;
-    }
     Ok(())
 }
 

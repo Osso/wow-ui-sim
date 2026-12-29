@@ -61,7 +61,6 @@ fn glyph_alphas(env: &WowLuaEnv) -> Vec<f32> {
             size: iced::Size::new(1600.0, 1200.0),
             strata_buckets: &buckets,
             widgets: &sim.widgets,
-            pressed_frame: None,
             hovered_frame: None,
             message_frames: &sim.message_frames,
             tooltip_data: &empty_tips,

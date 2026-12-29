@@ -2,6 +2,7 @@
 //! compile this file. `real::table_extensions` has the one-value `table.count` of the other clients.
 
 use crate::c_api::read_untainted_signed32;
+use crate::lua_api::globals::real::source_location::with_caller_position;
 use crate::lua_api::methods::table_get_static;
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
@@ -46,20 +47,7 @@ fn read_table_capacity(state: &LuaState, index: i32) -> LuaResult<usize> {
 fn table_create_error(state: &LuaState, index: usize, reason: &str) -> LuaError {
     let error = rilua::stdlib::arg_error(state, index, reason);
     // arg_error resolves the name but does not add the direct Lua caller's location.
-    let Some(caller) = state.call_stack[..state.ci].last() else {
-        return error;
-    };
-    let Val::Function(function) = state.stack_get(caller.func) else {
-        return error;
-    };
-    let Some(rilua::vm::closure::Closure::Lua(closure)) = state.gc.closures.get(function) else {
-        return error;
-    };
-    let proto = &closure.proto;
-    let Some(line) = proto.line_info.get(caller.saved_pc.saturating_sub(1)) else {
-        return error;
-    };
-    rilua::runtime_error(format!("{}:{line}: {error}", proto.short_source))
+    rilua::runtime_error(with_caller_position(state, error.to_string()))
 }
 
 /// `table.count(tbl)` of Mists, Era and Anniversary. VERIFIED for Mists, INFERRED for the other two

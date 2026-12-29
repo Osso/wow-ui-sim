@@ -28,25 +28,10 @@ fn setup() -> WowLuaEnv {
     env
 }
 
-fn set_rule(env: &WowLuaEnv, value: Option<i64>, non_integer: bool) {
+fn set_rule(env: &WowLuaEnv, value: Option<f64>) {
+    let rule = value.map(GameRuleValue::from_number);
     let mut sim = env.state().borrow_mut();
-    let key = GameRuleKey::Id(93);
-    sim.game_rules.rules.remove(&key);
-    if let Some(value) = value {
-        sim.game_rules.rules.insert(
-            key,
-            GameRuleValue {
-                integer_value: Some(value),
-                as_float: value as f64,
-                as_int: value,
-                as_string: value.to_string(),
-            },
-        );
-    }
-    sim.game_rules.non_integer_rule_ids.clear();
-    if non_integer {
-        sim.game_rules.non_integer_rule_ids.insert(93);
-    }
+    sim.game_rules.set_rule(GameRuleKey::Id(93), rule);
 }
 
 fn assert_role(env: &WowLuaEnv, expected: bool) {
@@ -74,14 +59,15 @@ fn original_set_role_entry_follows_integer_rule_low_byte() {
     "#,
     )
     .unwrap();
-    for (value, non_integer, expected) in [
-        (None, false, false),
-        (Some(0x100), false, false),
-        (Some(0x101), false, true),
-        (Some(0x101), true, false),
-        (Some(0x101), false, true),
+    // 257.5 is a float rule: its integer part has a nonzero low byte, but it has no integer.
+    for (value, expected) in [
+        (None, false),
+        (Some(256.0), false),
+        (Some(257.0), true),
+        (Some(257.5), false),
+        (Some(257.0), true),
     ] {
-        set_rule(&env, value, non_integer);
+        set_rule(&env, value);
         assert_role(&env, expected);
     }
 }

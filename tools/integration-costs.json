@@ -10833,7 +10833,7 @@
   "toplevel_render_groups::enabling_toplevel_on_created_frames_does_not_allocate_raised_level": 0.257831,
   "toplevel_render_groups::grouped_visibility_repairs_preserve_local_strata_and_complete_subtrees": 0.160126,
   "toplevel_render_groups::native_controls_keep_unraised_and_raised_groups_in_owner_strata": 0.196086,
-  "toplevel_render_groups::native_show_and_raise_update_parent_derived_level_not_tooltip_owner": 0.181054,
+  "toplevel_render_groups::native_show_and_raise_reach_same_strata_children_not_tooltip_owner": 0.181054,
   "toplevel_render_groups::screen_roots_do_not_capture_independent_render_groups": 0.21554,
   "torghast_probes::active_floor_1_returns_true": 0.167129,
   "torghast_probes::active_floor_2_returns_false": 0.211522,

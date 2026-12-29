@@ -11,7 +11,8 @@ const TRANSMOG_OUTFIT_INFO_SCRIPT: &str = r#"
     local api = C_TransmogOutfitInfo
     local slot, appearance, option = Enum.TransmogOutfitSlot.WeaponMainHand, Enum.TransmogType.Appearance, 2
     local category = Enum.TransmogOutfitSlotOptionSheatheCategory
-    A_Admin.SetTransmogAvailability(true)
+    -- Forever reads game rule 109, which is on at the start.
+    if A_Admin.SetTransmogAvailability then A_Admin.SetTransmogAvailability(true) end
     assert(select('#', api.GetAllTransmogOutfitOptionSheatheCategoryInfo(190001)) == 0)
     A_Admin.SetTransmogSheatheCategories(190001, '[{"sheatheCategory":0,"categoryName":"Default"},{"sheatheCategory":1,"categoryName":"Back"},{"sheatheCategory":2,"categoryName":"Side"},{"sheatheCategory":3,"categoryName":"Hide"}]')
     local categoryInfo = api.GetAllTransmogOutfitOptionSheatheCategoryInfo(190001)

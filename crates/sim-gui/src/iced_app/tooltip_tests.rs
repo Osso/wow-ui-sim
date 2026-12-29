@@ -108,6 +108,7 @@ fn build_single_line_tooltip_batch_with_scale(bounds: Rectangle, eff_scale: f32)
         line_spacing: TOOLTIP_LINE_SPACING,
         left_text_offsets: vec![Some([10.0; 2])],
         right_text_offsets: Vec::new(),
+        wrath_padding: 0.0,
     };
     let mut batch = QuadBatch::new();
     let mut font_sys = WowFontSystem::new();
@@ -313,6 +314,7 @@ fn tooltip_renderer_emits_inline_color_segments() {
         line_spacing: TOOLTIP_LINE_SPACING,
         left_text_offsets: vec![Some([10.0; 2])],
         right_text_offsets: Vec::new(),
+        wrath_padding: 0.0,
     };
 
     let mut batch = QuadBatch::new();
@@ -368,6 +370,7 @@ fn tooltip_renderer_wraps_inline_color_segments() {
         line_spacing: TOOLTIP_LINE_SPACING,
         left_text_offsets: vec![Some([10.0; 2])],
         right_text_offsets: Vec::new(),
+        wrath_padding: 0.0,
     };
 
     let mut batch = QuadBatch::new();
@@ -441,6 +444,7 @@ fn colored_row_tooltip(
         line_spacing: TOOLTIP_LINE_SPACING,
         left_text_offsets: vec![Some([0.0; 2])],
         right_text_offsets: Vec::new(),
+        wrath_padding: 0.0,
     }
 }
 
@@ -472,7 +476,8 @@ fn a_colored_row_with_a_shadow_is_drawn_in_the_lines_that_were_measured() {
 fn assert_colored_row_lines(shadow_offset: (f32, f32)) {
     let mut font_sys = WowFontSystem::new();
     let mut glyph_atlas = GlyphAtlas::new();
-    let face = shadowed_tooltip_face(TOOLTIP_BODY_FONT_SIZE, PIXEL, shadow_offset);
+    let window = glyph_atlas.window_shape();
+    let face = shadowed_tooltip_face(TOOLTIP_BODY_FONT_SIZE, PIXEL, window, shadow_offset);
     let line_height = line_height(TOOLTIP_BODY_FONT_SIZE, PIXEL).unwrap();
     let text = COLORED_ROW.map(|(text, _)| text).concat();
     let insets = tooltip_text_insets();
@@ -638,8 +643,14 @@ fn tooltip_renderer_scales_text_with_effective_scale() {
     let mut font_sys = WowFontSystem::new();
     let line = single_header_tooltip_line();
     let insets = tooltip_text_insets();
-    let text_width =
-        font_sys.measure_text_width(&line.left_text, &tooltip_face(line.font_size, PIXEL));
+    let text_width = font_sys.measure_text_width(
+        &line.left_text,
+        &tooltip_face(
+            line.font_size,
+            PIXEL,
+            wow_ui_sim::render::inline_markup::WindowShape::STANDARD,
+        ),
+    );
     let unscaled_width = text_width + insets.left + insets.right;
     let scaled_bounds = Rectangle::new(
         Point::new(100.0, 200.0),
@@ -675,6 +686,7 @@ fn tooltip_renderer_skips_fallback_background_when_lua_nineslice_exists() {
         line_spacing: TOOLTIP_LINE_SPACING,
         left_text_offsets: vec![Some([10.0; 2])],
         right_text_offsets: Vec::new(),
+        wrath_padding: 0.0,
     };
 
     let mut batch = QuadBatch::new();

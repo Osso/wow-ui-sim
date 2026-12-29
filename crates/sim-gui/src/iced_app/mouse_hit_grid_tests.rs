@@ -45,6 +45,82 @@ fn hit_grid_tracks_frame_moved_after_cache_build() {
     );
 }
 
+/// The holder has no point. One button stands on UIParent, one on the holder, which
+/// is computed at the origin of UIParent.
+const BUTTONS_UNDER_AN_UNPLACED_PARENT: &str = r#"
+    local holder = CreateFrame("Frame", "UnplacedHolder", UIParent)
+    holder:SetSize(50, 50)
+    local function button(name, target, x)
+        local frame = CreateFrame("Button", name, holder)
+        frame:SetSize(100, 100)
+        frame:SetPoint("TOPLEFT", target, "TOPLEFT", x, -100)
+        frame:EnableMouse(true)
+    end
+    button("PlacedButton", UIParent, 100)
+    button("UnplacedButton", holder, 300)
+"#;
+
+#[test]
+fn the_own_rect_of_a_frame_decides_whether_it_takes_the_mouse() {
+    let app = build_test_app(ScreenKind::Game);
+    let exec = |code: &str| app.env.borrow().exec(code).expect(code);
+    exec(BUTTONS_UNDER_AN_UNPLACED_PARENT);
+    rebuild_hittable_cache(&app);
+    let placed = Some(frame_id_by_name(&app, "PlacedButton"));
+    let unplaced = Some(frame_id_by_name(&app, "UnplacedButton"));
+    let (on_placed, on_unplaced) = (Point::new(150.0, 150.0), Point::new(350.0, 150.0));
+
+    assert_eq!(app.hit_test(on_placed), placed);
+    assert_ne!(app.hit_test(on_unplaced), unplaced);
+
+    exec("UnplacedHolder:SetPoint('TOPLEFT')");
+    assert_eq!(app.hit_test(on_placed), placed);
+    assert_eq!(app.hit_test(on_unplaced), unplaced);
+
+    exec("UnplacedHolder:ClearAllPoints()");
+    assert_eq!(app.hit_test(on_placed), placed);
+    assert_ne!(app.hit_test(on_unplaced), unplaced);
+}
+
+/// `clip` has no point and is computed at the origin of UIParent, where the button
+/// stands. The button is placed on UIParent.
+#[track_caller]
+fn assert_an_unplaced_clip_takes_the_mouse_away(clip: &str) {
+    let app = build_test_app(ScreenKind::Game);
+    let exec = |code: &str| app.env.borrow().exec(code).expect(code);
+    exec(clip);
+    exec(
+        r#"
+        Clip:SetSize(200, 200)
+        ClippedButton = CreateFrame("Button", "ClippedButton", holder)
+        ClippedButton:SetSize(50, 50)
+        ClippedButton:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 20, -20)
+        ClippedButton:EnableMouse(true)
+        "#,
+    );
+    rebuild_hittable_cache(&app);
+    let button = Some(frame_id_by_name(&app, "ClippedButton"));
+    let point = Point::new(40.0, 40.0);
+    assert_ne!(app.hit_test(point), button);
+    exec("Clip:SetPoint('TOPLEFT')");
+    assert_eq!(app.hit_test(point), button);
+}
+
+#[test]
+fn a_clipping_frame_without_a_valid_rect_takes_the_mouse_away() {
+    assert_an_unplaced_clip_takes_the_mouse_away(
+        "Clip = CreateFrame('Frame', nil, UIParent); Clip:SetClipsChildren(true); holder = Clip",
+    );
+    assert_an_unplaced_clip_takes_the_mouse_away(
+        r#"
+        Clip = CreateFrame("ScrollFrame", nil, UIParent)
+        holder = CreateFrame("Frame", nil, Clip)
+        holder:SetSize(200, 200)
+        Clip:SetScrollChild(holder)
+        "#,
+    );
+}
+
 #[test]
 fn hit_grid_tracks_child_when_parent_moves_after_cache_build() {
     let app = build_test_app(ScreenKind::Game);

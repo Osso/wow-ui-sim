@@ -6,7 +6,9 @@
 //! [`emit_colored_text_quads`], icons become textured quads centered on their
 //! line.
 
-use crate::render::inline_markup::{InlineIcon, InlineIconSource, snap_icon_right_edge};
+use crate::render::inline_markup::{
+    InlineIcon, InlineIconSource, WindowShape, snap_icon_right_edge,
+};
 use iced::{Point, Rectangle, Size};
 use sim_render::wow_markup::QualityOverrides;
 use std::hash::{Hash, Hasher};
@@ -30,9 +32,10 @@ pub struct InlineTextRequest<'a> {
     pub font_path: Option<&'a str>,
     /// Font size in screen pixels.
     pub font_size: f32,
-    /// Screen pixels per UI unit, for the icon sizes and offsets the escapes
-    /// give in UI units.
+    /// Screen pixels per UI unit, for the icon offsets the escapes give in UI
+    /// units. Icon sizes follow `font_size` and `window`.
     pub icon_scale: f32,
+    pub window: WindowShape,
     pub justify_h: TextJustify,
     pub justify_v: TextJustify,
     pub word_wrap: bool,
@@ -60,8 +63,8 @@ impl InlineTextRequest<'_> {
                 outline: self.outline,
                 shadow_room: shadow_room(self.shadow_offset),
                 rule: self.rule,
+                window: self.window,
             },
-            icon_scale: self.icon_scale,
             wrap_width: self.bounds.width,
             word_wrap: self.word_wrap,
             max_lines: self.max_lines,
@@ -242,7 +245,7 @@ fn inline_cache_key(spec: &InlineLayoutSpec<'_>, overrides: &QualityOverrides) -
     }
     overrides.hash(&mut hasher);
     spec.face.hash(&mut hasher);
-    let sizes = [spec.icon_scale, spec.wrap_width, spec.indent];
+    let sizes = [spec.wrap_width, spec.indent];
     sizes.map(f32::to_bits).hash(&mut hasher);
     (spec.word_wrap, spec.max_lines).hash(&mut hasher);
     hasher.finish()
@@ -423,6 +426,7 @@ mod tests {
             font_path: None,
             font_size: 24.0,
             icon_scale: 2.0,
+            window: WindowShape::STANDARD,
             justify_h: TextJustify::Left,
             justify_v: TextJustify::Left,
             word_wrap,
@@ -600,6 +604,11 @@ mod tests {
         text.chars().count() as f32 * 5.0
     }
 
+    fn assert_near(actual: f32, expected: f32) {
+        assert!((actual - expected).abs() < 0.01, "{actual}, {expected}");
+    }
+
+    /// Label, position and width of each item, to a hundredth of a pixel.
     fn summary(lines: &[InlineLine]) -> Vec<Vec<(String, f32, f32)>> {
         lines
             .iter()
@@ -611,14 +620,15 @@ mod tests {
                             InlineItem::Text(span) => span.text.clone(),
                             InlineItem::Icon(_) => "<icon>".to_string(),
                         };
-                        (label, placed.x, placed.width)
+                        let hundredths = |value: f32| (value * 100.0).round() / 100.0;
+                        (label, hundredths(placed.x), hundredths(placed.width))
                     })
                     .collect()
             })
             .collect()
     }
 
-    // R88e.6 verifies width participation; the explicit-size outputs are INFERRED.
+    // R88e.6 verifies width participation; the sizes follow answer 417.
     #[test]
     fn icons_take_room_in_the_line() {
         let runs = [InlineTextRun {
@@ -630,49 +640,50 @@ mod tests {
             &Default::default(),
             measure,
         );
-        // 14 UI units at two pixels per unit; size 0 is the 24 px line of
-        // the 24 px font.
+        // 14 * 24 / (14 * 0.8) = 30 px; size 0 is the 24 px line of the
+        // 24 px font.
         assert_eq!(
             summary(&lines),
             vec![vec![
-                ("<icon>".into(), 0.0, 28.0),
-                (" 3 ".into(), 28.0, 15.0),
-                ("<icon>".into(), 43.0, 24.0),
-                (" 2".into(), 67.0, 10.0),
+                ("<icon>".into(), 0.0, 30.0),
+                (" 3 ".into(), 30.0, 15.0),
+                ("<icon>".into(), 45.0, 24.0),
+                (" 2".into(), 69.0, 10.0),
             ]]
         );
-        assert_eq!(lines[0].width, 77.0);
+        assert_near(lines[0].width, 79.0);
         let InlineItem::Icon(_) = &lines[0].items[0].item else {
             panic!("icon first");
         };
-        assert_eq!(lines[0].items[0].height, 28.0);
+        assert_near(lines[0].items[0].height, 30.0);
     }
 
-    /// Five pixels per character, in 30 pixels: the space at a break and the one past
+    /// Five pixels per character and an icon of 5 * 24 / 11.2 = 10.71, in 31 pixels: the space at a break and the one past
     /// the end of the region take no room when drawn (answer 291). The measured width
     /// has them (answer 471).
     #[test]
     fn a_line_with_an_icon_ends_before_the_space_at_its_break() {
         for (text, widths) in [
-            ("|T133784:5|t ab cd", vec![(25.0, 30.0), (10.0, 10.0)]),
-            ("|T133784:5|t abc ", vec![(30.0, 35.0)]),
-            ("|T133784:5|t a ", vec![(25.0, 25.0)]),
+            ("|T133784:5|t ab cd", vec![(25.71, 30.71), (10.0, 10.0)]),
+            ("|T133784:5|t abc ", vec![(30.71, 35.71)]),
+            ("|T133784:5|t a ", vec![(25.71, 25.71)]),
         ] {
             let runs = [InlineTextRun {
                 text,
                 color: [1.0; 4],
             }];
-            let spec = request(&runs, 30.0, true);
+            let spec = request(&runs, 31.0, true);
             let lines = layout_inline_runs(&spec.layout_spec(), &Default::default(), measure);
+            let hundredths = |value: f32| (value * 100.0).round() / 100.0;
             let found: Vec<(f32, f32)> = lines
                 .iter()
-                .map(|line| (line.width, line.measured))
+                .map(|line| (hundredths(line.width), hundredths(line.measured)))
                 .collect();
             assert_eq!(found, widths, "{text}");
         }
     }
 
-    // R88e.6 verifies line-height growth; the exact 32-unit size is INFERRED.
+    // R88e.6 verifies line-height growth. 32 * 24 / 11.2 = 68.57 px.
     #[test]
     fn a_tall_icon_raises_its_line() {
         let runs = [InlineTextRun {
@@ -684,10 +695,12 @@ mod tests {
             &Default::default(),
             measure,
         );
-        assert_eq!(line_box_heights(&lines, 29.0), vec![64.0, 29.0]);
+        let heights = line_box_heights(&lines, 29.0);
+        assert_near(heights[0], 68.571);
+        assert_eq!(heights[1..], [29.0]);
     }
 
-    // R88e.6 verifies accepted icon width enters the wrap check; exact size is INFERRED.
+    // R88e.6 verifies accepted icon width enters the wrap check.
     #[test]
     fn word_wrap_moves_an_icon_to_the_next_line() {
         let runs = [InlineTextRun {
@@ -703,7 +716,7 @@ mod tests {
             summary(&lines),
             vec![
                 vec![("abcd ".into(), 0.0, 25.0)],
-                vec![("<icon>".into(), 0.0, 20.0)]
+                vec![("<icon>".into(), 0.0, 21.43)]
             ]
         );
     }
@@ -730,8 +743,8 @@ mod tests {
             vec![
                 vec![
                     ("a".into(), 0.0, 5.0),
-                    ("<icon>".into(), 5.0, 10.0),
-                    ("b".into(), 15.0, 5.0)
+                    ("<icon>".into(), 5.0, 10.71),
+                    ("b".into(), 15.71, 5.0)
                 ],
                 vec![("c".into(), 0.0, 5.0)],
             ]

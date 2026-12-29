@@ -633,66 +633,39 @@ fn test_execute_attribute_calls_function_attribute_and_returns_success_tuple() {
     assert!(called);
 }
 
-fn create_protected_header_with_snippet(env: &WowLuaEnv) {
+/// Clean-room 432: also a string on a protected frame is not run.
+#[test]
+fn test_execute_attribute_returns_only_false_without_a_function() {
+    let env = env();
     env.exec(
-        r#"
-        local header = CreateFrame("Frame", "ExecuteAttributeProtectedHeader", UIParent)
-        local target = CreateFrame("Frame", "ExecuteAttributeProtectedTarget", UIParent)
-        header:SetAttribute("snippet", [[
-            ExecuteAttributeProtectedTarget:SetAttribute("fromSnippet", ...)
-            return "snippet-ok"
-        ]])
-        "#,
+        r##"
+        ExecuteAttributeRan = false
+        local frame = CreateFrame("Frame", "ExecuteAttributeWithoutFunction", UIParent)
+        frame:SetAttribute("string", "ExecuteAttributeRan = true")
+        frame:SetAttribute("number", 1)
+        frame:SetAttribute("boolean", true)
+        frame:SetAttribute("table", {})
+        function CheckExecuteAttribute()
+            for _, name in ipairs({ "absent", "string", "number", "boolean", "table" }) do
+                local count = select("#", frame:ExecuteAttribute(name, "payload"))
+                assert(count == 1, name .. ": " .. count)
+                assert(frame:ExecuteAttribute(name, "payload") == false, name)
+            end
+            assert(ExecuteAttributeRan == false)
+        end
+        CheckExecuteAttribute()
+        "##,
     )
     .unwrap();
-
-    let header_id = env
-        .state()
-        .borrow()
-        .widgets
-        .get_id_by_name("ExecuteAttributeProtectedHeader")
-        .unwrap();
-    let mut state = env.state().borrow_mut();
-    state.widgets.get_mut(header_id).unwrap().is_protected = true;
-}
-
-#[test]
-fn test_execute_attribute_runs_protected_string_body() {
-    let env = env();
-    create_protected_header_with_snippet(&env);
-
-    let (success, returned, target_value): (bool, String, String) = env
-        .eval(
-            r#"
-            local header = ExecuteAttributeProtectedHeader
-            local target = ExecuteAttributeProtectedTarget
-            local success, returned = header:ExecuteAttribute("snippet", "payload")
-            return success, returned, target:GetAttribute("fromSnippet")
-            "#,
-        )
-        .unwrap();
-
-    assert!(success);
-    assert_eq!(returned, "snippet-ok");
-    assert_eq!(target_value, "payload");
-}
-
-#[test]
-fn test_execute_attribute_rejects_unprotected_string_body() {
-    let env = env();
-    let (success, reason): (bool, String) = env
-        .eval(
-            r#"
-            local frame = CreateFrame("Frame")
-            frame:SetAttribute("snippet", "return 'nope'")
-            local success, reason = frame:ExecuteAttribute("snippet")
-            return success, reason
-            "#,
-        )
-        .unwrap();
-
-    assert!(!success);
-    assert_eq!(reason, "unsupported-unprotected-snippet");
+    {
+        let mut state = env.state().borrow_mut();
+        let id = state
+            .widgets
+            .get_id_by_name("ExecuteAttributeWithoutFunction")
+            .unwrap();
+        state.widgets.get_mut(id).unwrap().is_protected = true;
+    }
+    env.exec("CheckExecuteAttribute()").unwrap();
 }
 
 #[test]

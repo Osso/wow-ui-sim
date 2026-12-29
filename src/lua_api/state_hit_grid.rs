@@ -1,5 +1,5 @@
 use super::SimState;
-use crate::widget::Frame;
+use crate::widget::{Frame, next_region_order};
 
 impl SimState {
     /// Schedule one frame for incremental hit-grid repair after input
@@ -17,6 +17,10 @@ impl SimState {
         let was_eligible = frame.has_hit_grid_input();
         apply(frame);
         if was_eligible != frame.has_hit_grid_input() {
+            if !was_eligible {
+                frame.mouse_entry = next_region_order();
+                self.refresh_subtree_in_buckets(id);
+            }
             self.queue_hit_grid_eligibility_change(id);
         }
     }

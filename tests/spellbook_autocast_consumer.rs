@@ -29,9 +29,7 @@ fn opened_spellbook_env() -> WowLuaEnv {
 
 #[cfg(feature = "client-wowforever")]
 fn supply_forever_spellbook_inputs(env: &WowLuaEnv) {
-    let mut state = env.state().borrow_mut();
-    state.transmog_availability.enabled = Some(false);
-    state.transmog_outfit_catalog.entries.clear();
+    crate::common::supply_empty_forever_spellbook_outfits(env);
 }
 
 fn load_startup_addons(env: &WowLuaEnv, ui: &std::path::Path) {
@@ -44,9 +42,6 @@ fn load_startup_addons(env: &WowLuaEnv, ui: &std::path::Path) {
             .any(|loaded| loaded.folder_name == addon.name && loaded.loaded);
         if !loaded {
             load_startup_addon(&env.loader_env(), &addon.toc_path, addon.kind, None).unwrap();
-        }
-        if addon.name == "Blizzard_EnvironmentCleanup" {
-            env.restore_post_cleanup_globals();
         }
     }
 }

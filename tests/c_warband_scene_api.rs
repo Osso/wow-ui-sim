@@ -3,7 +3,12 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn env() -> WowLuaEnv {
-    WowLuaEnv::new().expect("Failed to create Lua environment")
+    let env = WowLuaEnv::new().expect("Failed to create Lua environment");
+    if cfg!(feature = "client-wowforever") {
+        // The client table has no rows.
+        crate::common::collection_rows::supply_warband_scenes(&env);
+    }
+    env
 }
 
 #[test]

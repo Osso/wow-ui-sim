@@ -18,7 +18,7 @@ fn test_pet_journal_get_num_pets_returns_two_numbers() {
     let env = env();
     let (total, owned): (i32, i32) = env.eval("return C_PetJournal.GetNumPets()").unwrap();
     assert_eq!(total, 10, "total pets in default world");
-    assert_eq!(owned, 9, "collected pets (Pocopoc is not collected)");
+    assert_eq!(owned, 9, "collected pets (the last pet is not collected)");
 }
 
 #[test]
@@ -141,7 +141,7 @@ fn test_mount_journal_get_num_displayed_mounts() {
 fn test_mount_journal_get_mount_info_by_id_returns_tuple() {
     let env = env();
     let is_active: bool = env
-        .eval("local _,_,_, isActive = C_MountJournal.GetMountInfoByID(183); return isActive")
+        .eval("local _,_,_, isActive = C_MountJournal.GetMountInfoByID(6); return isActive")
         .unwrap();
     assert!(!is_active);
 }

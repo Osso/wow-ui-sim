@@ -76,6 +76,26 @@ fn combo_points_target_change_does_not_reuse_the_stale_unit_power_snapshot() {
     .expect("target identity changes before the next power update");
 }
 
+/// Clean room 403: without game rule 112 the points do not depend on the target.
+#[test]
+fn combo_points_follow_the_player_without_rule_112() {
+    let env = env_with_two_targets();
+    env.exec(
+        r#"
+        A_Admin.SetPlayerPower(3, 5, Enum.PowerType.ComboPoints)
+        TargetUnit('enemy2')
+        assert(GetComboPoints('player', 'target') == 0)
+        A_Admin.SetGameRule('SingleTargetComboPoints', nil)
+        assert(GetComboPoints('player', 'target') == 3)
+        A_Admin.SetGameRule('SingleTargetComboPoints', true)
+        assert(GetComboPoints('player', 'target') == 0)
+        TargetUnit('enemy1')
+        assert(GetComboPoints('player', 'target') == 3)
+        "#,
+    )
+    .unwrap();
+}
+
 #[test]
 fn combo_points_compare_target_guids_and_keep_queries_read_only() {
     let env = env_with_two_targets();

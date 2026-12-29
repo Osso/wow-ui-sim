@@ -54,6 +54,28 @@ fn blizzard_calendar_loads_without_errors(env: &WowLuaEnv) {
 }
 }
 
+// The calendar writes `yOffset`; `UIParentPanelManager.lua` reads `yoffset`. On a UI less than
+// 860 units high the panel manager moves the calendar up, and the offset has no effect.
+prefork_full_ui_case! {
+fn the_panel_manager_reads_the_offset_of_the_calendar(env: &WowLuaEnv) {
+    env.set_screen_size(1600.0, 1200.0);
+    load_addon(&env.loader_env(), &calendar_toc()).unwrap();
+    env.exec(
+        r#"
+        ShowUIPanel(CalendarFrame)
+        local offset = UIPanelWindows.CalendarFrame.yOffset
+        assert(offset == 20, tostring(offset))
+        local top = GetUIPanelLayoutAttribute("TOP_OFFSET")
+        local expected = ClampUIPanelY(CalendarFrame, top + offset)
+        assert(expected ~= ClampUIPanelY(CalendarFrame, top), "the screen is too low for this test")
+        local y = select(5, CalendarFrame:GetPoint(1))
+        assert(math.abs(y - expected) < 0.01, y .. " is not " .. expected)
+        "#,
+    )
+    .unwrap();
+}
+}
+
 prefork_full_ui_case! {
 fn calendar_show_projects_supplied_civil_month(env: &WowLuaEnv) {
     use wow_ui_sim::c_api::c_calendar::{CivilDateTime, DisplayedMonth};

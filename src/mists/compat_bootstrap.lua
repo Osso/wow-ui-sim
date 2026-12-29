@@ -235,10 +235,6 @@ if rawget(_G, "GetRuneType") == nil then
   function GetRuneType() return 1 end
 end
 
-if rawget(_G, "GetTabardCreationCost") == nil then
-  function GetTabardCreationCost() return 0 end
-end
-
 if rawget(_G, "GetRaidProfileOption") == nil then
   function GetRaidProfileOption() return nil end
 end

@@ -166,30 +166,6 @@ fn mists_main_menu_micro_button_click_opens_game_menu() {
     assert!(shown, "MainMenuMicroButton click should open GameMenuFrame");
 }
 
-#[cfg(feature = "client-mists")]
-fn load_blizzard_game_ui_for_mouse_test(app: &App) {
-    use wow_ui_sim::loader::{discover_blizzard_addons_for_screen, load_addon};
-
-    let env = app.env.borrow();
-    env.set_screen_mode(ScreenKind::Game);
-
-    if let Some(framexml_toc) = wow_ui_sim::client_profile::blizzard_ui_framexml_toc() {
-        load_addon(&env.loader_env(), &framexml_toc).expect("FrameXML should load");
-    }
-
-    let addons_dir = wow_ui_sim::client_profile::blizzard_ui_addons_dir();
-    let addons = discover_blizzard_addons_for_screen(&addons_dir, ScreenKind::Game);
-    for (name, toc_path) in addons {
-        load_addon(&env.loader_env(), &toc_path)
-            .unwrap_or_else(|err| panic!("{name} should load: {err}"));
-        if name == "Blizzard_EnvironmentCleanup" {
-            env.restore_post_cleanup_globals();
-        }
-    }
-
-    env.apply_post_load_workarounds();
-    wow_ui_sim::startup::settle_headless_startup(&env);
-}
 #[test]
 fn mouse_wheel_dispatch_requires_frame_mouse_wheel_enabled() {
     let mut app = build_test_app(ScreenKind::Game);
@@ -806,7 +782,7 @@ fn pass_through_buttons_reroute_clicks_and_can_be_cleared() {
 }
 
 #[test]
-fn hover_and_click_use_child_render_order_when_parent_wins_phase_one() {
+fn hover_and_click_use_render_order_of_parent_and_overlapping_children() {
     let mut app = build_test_app(ScreenKind::Game);
 
     {
@@ -821,7 +797,7 @@ fn hover_and_click_use_child_render_order_when_parent_wins_phase_one() {
 
             HitOrderHigh = CreateFrame("Button", "HitOrderHigh", HitOrderParent)
             HitOrderHigh:SetAllPoints(HitOrderParent)
-            HitOrderHigh:SetFrameLevel(3)
+            HitOrderHigh:SetFrameLevel(12)
             HitOrderHigh:EnableMouse(true)
             HitOrderHigh:SetScript("OnClick", function()
                 __hit_order_high_clicks = (__hit_order_high_clicks or 0) + 1
@@ -829,7 +805,7 @@ fn hover_and_click_use_child_render_order_when_parent_wins_phase_one() {
 
             HitOrderLow = CreateFrame("Button", "HitOrderLow", HitOrderParent)
             HitOrderLow:SetAllPoints(HitOrderParent)
-            HitOrderLow:SetFrameLevel(1)
+            HitOrderLow:SetFrameLevel(11)
             HitOrderLow:EnableMouse(true)
             HitOrderLow:SetScript("OnClick", function()
                 __hit_order_low_clicks = (__hit_order_low_clicks or 0) + 1
@@ -871,12 +847,23 @@ fn hover_and_click_use_child_render_order_when_parent_wins_phase_one() {
         .expect("click counters should be readable");
     assert_eq!(
         high_clicks, 1.0,
-        "click should go to the highest-rendered child when the parent wins phase one"
+        "click should go to the highest-rendered child"
     );
     assert_eq!(
         low_clicks, 0.0,
         "lower-rendered sibling should not steal the click by creation order"
     );
+
+    app.env
+        .borrow()
+        .exec("HitOrderHigh:SetFrameLevel(3) HitOrderLow:SetFrameLevel(1)")
+        .expect("children below their parent");
+    rebuild_hittable_cache(&app);
+    app.handle_mouse_move(hover_pos);
+    app.env
+        .borrow()
+        .exec("assert(GetMouseFoci()[1] == HitOrderParent)")
+        .expect("a parent above its children takes the pointer");
 }
 
 #[test]
@@ -956,4 +943,140 @@ fn propagated_mouse_clicks_fire_parent_mouse_handlers() {
         .expect("propagated click counters should be readable");
     assert_eq!(child_down, "LeftButton;");
     assert_eq!(parent_down, "LeftButton;");
+}
+
+/// A press raises the window of the pressed frame before `OnMouseDown`, above a window with a
+/// higher level (clean-room 204 and 208).
+#[test]
+fn a_press_brings_the_lower_of_two_overlapping_windows_to_the_front() {
+    let mut app = build_test_app(ScreenKind::Game);
+    app.env
+        .borrow()
+        .exec(
+            r#"
+            local function window(name, x, level)
+                local frame = CreateFrame("Frame", name, UIParent)
+                frame:SetToplevel(true)
+                frame:SetFrameLevel(level)
+                frame:SetSize(100, 100)
+                frame:SetPoint("TOPLEFT", UIParent, "TOPLEFT", x, -100)
+                frame:EnableMouse(true)
+                return frame
+            end
+            local lower = window("PressLower", 100, 1)
+            local upper = window("PressUpper", 150, 20)
+            lower:SetScript("OnMouseDown", function(self)
+                PressSawRaise = self:GetRaisedFrameLevel() > upper:GetRaisedFrameLevel()
+            end)
+            "#,
+        )
+        .expect("two overlapping windows");
+    rebuild_hittable_cache(&app);
+    let overlap = Point::new(175.0, 150.0);
+    app.handle_mouse_move(overlap);
+    assert_eq!(hovered_name(&app).as_deref(), Some("PressUpper"));
+
+    let free_part = Point::new(125.0, 150.0);
+    app.handle_mouse_down(free_part);
+    app.handle_mouse_up(free_part);
+    app.handle_mouse_move(overlap);
+
+    assert_eq!(hovered_name(&app).as_deref(), Some("PressLower"));
+    let saw_raise: bool = app.env.borrow().eval("return PressSawRaise").unwrap();
+    assert!(saw_raise, "the raise comes before OnMouseDown");
+}
+
+/// A toplevel button `PressPanel` that records its raise and its `OnMouseDown`.
+fn app_with_press_panel(setup: &str) -> App {
+    let app = build_test_app(ScreenKind::Game);
+    let script = format!(
+        r#"
+        local panel = CreateFrame("Button", "PressPanel", UIParent)
+        panel:SetToplevel(true)
+        panel:SetSize(100, 100)
+        panel:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 100, -100)
+        PressDowns = 0
+        panel:SetScript("OnMouseDown", function() PressDowns = PressDowns + 1 end)
+        {setup}
+        "#
+    );
+    app.env.borrow().exec(&script).expect("press panel");
+    rebuild_hittable_cache(&app);
+    app
+}
+
+fn press_panel_state(app: &App) -> (u32, u32) {
+    let env = app.env.borrow();
+    env.eval("return PressPanel:GetRaisedFrameLevel(), PressDowns")
+        .expect("press panel state")
+}
+
+/// Clean-room answer 395, section 4: the drag blocks the raise and `OnMouseDown`.
+#[test]
+fn a_press_on_the_dragged_frame_does_not_raise_it() {
+    let mut app = app_with_press_panel(
+        r#"
+        panel:RegisterForDrag("LeftButton")
+        panel:SetScript("OnDragStart", function() end)
+        CreateFrame("Frame", "PressOther", UIParent):SetToplevel(true)
+        "#,
+    );
+    let start = Point::new(150.0, 150.0);
+    let dragged = Point::new(170.0, 170.0);
+    app.handle_mouse_move(start);
+    app.handle_mouse_down(start);
+    app.handle_mouse_move(dragged);
+    app.env.borrow().exec("PressOther:Raise()").unwrap();
+    let before = press_panel_state(&app);
+    assert_eq!(before.1, 1, "the left press before the drag");
+
+    app.handle_right_mouse_down(dragged);
+    assert_eq!(press_panel_state(&app), before);
+
+    app.handle_right_mouse_up(dragged);
+    app.handle_mouse_up(dragged);
+    app.handle_right_mouse_down(dragged);
+    let (raised, downs) = press_panel_state(&app);
+    assert!(raised > before.0, "the drag has ended");
+    assert_eq!(downs, 2);
+}
+
+/// The button mask of `RegisterForMouse` comes before the raise (answer 395, section 4).
+#[test]
+fn a_button_outside_the_mouse_mask_does_not_raise() {
+    let mut app = app_with_press_panel(r#"panel:RegisterForMouse("LeftButtonDown")"#);
+    let inside = Point::new(150.0, 150.0);
+
+    app.handle_right_mouse_down(inside);
+    app.handle_right_mouse_up(inside);
+    assert_eq!(press_panel_state(&app), (0, 0));
+
+    app.handle_mouse_down(inside);
+    let (raised, downs) = press_panel_state(&app);
+    assert!(raised > 0 && downs == 1);
+}
+
+/// Each frame that a mouse down reaches does its own raise (answer 395, section 4).
+#[test]
+fn a_propagated_press_raises_each_toplevel_frame() {
+    let mut app = app_with_press_panel(
+        r#"
+        local child = CreateFrame("Button", "PressChild", panel)
+        child:SetAllPoints()
+        child:SetToplevel(true)
+        child:SetPropagateMouseClicks(true)
+        "#,
+    );
+    app.handle_mouse_down(Point::new(150.0, 150.0));
+
+    let (raised, downs) = press_panel_state(&app);
+    assert!(raised > 0, "the parent raises too");
+    assert_eq!(downs, 1);
+}
+
+fn hovered_name(app: &App) -> Option<String> {
+    let env = app.env.borrow();
+    let state = env.state().borrow();
+    let hovered = state.widgets.get(state.hovered_frame?)?;
+    hovered.name.clone()
 }

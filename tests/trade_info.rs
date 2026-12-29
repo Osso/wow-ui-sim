@@ -3,6 +3,7 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 
 // VERIFIED: Retail getters share the client-local flag.
 // INFERRED (R88co): Retail and Forever TradeFrame use C_SecureTransfer's shared warning source.
+#[cfg(modern_retail_api)]
 const WARNING_CONSUMER_CASE: &str = r#"
     A_Admin.SetSecureTransferTradeOfferWarning(true)
     local tradeTrue = C_TradeInfo.ShouldShowTradeOfferWarning()
@@ -104,6 +105,7 @@ fn r88ed_trade_frame_accept_button_uses_supplied_warning() {
     });
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn r88e5_trade_offer_warning_consumer_reads_shared_host_value() {
     with_blizzard_addon_startup_shape(&["Blizzard_UIPanels_Game"], &[], |env, loaded| {

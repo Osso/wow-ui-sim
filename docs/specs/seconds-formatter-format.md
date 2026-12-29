@@ -63,7 +63,7 @@ No crate versions are added. Retail 12.0.5+ and Forever activate the existing op
 - `tests/seconds_formatter_native.rs`: userdata/securecopy/type acceptance, live binding/FontString output, locale whitespace, tainted configuration, secret conversion/curve boundaries, and the actual CustomAuraButton consumer.
 - `tests/seconds_formatter_format.rs`: shared-capability formatting, locale, validation, GC, exact enum before/after bootstrap, and Retail 12.0.5+ numeric/duration/curve units without `C_Intl`. Placeholder coverage applies only outside the capability.
 - `tests/seconds_formatter_configuration.rs`: existing state/arity/evaluation regressions with shared-capability output expectations.
-- `environment_cleanup_restore.rs` and `proxy_object_factories.rs` existing library tests retain factory/namespace and native-handle assertions.
+- `proxy_object_factories.rs` existing library tests retain factory/namespace and native-handle assertions.
 
 ## Known gaps (current cycle)
 

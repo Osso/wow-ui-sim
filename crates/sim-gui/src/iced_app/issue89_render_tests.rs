@@ -70,7 +70,7 @@ impl Fixture {
         let state = self.env.state().borrow();
         let id = state.widgets.get_id_by_name("Issue89Texture").unwrap();
         let frame = state.widgets.get(id).unwrap();
-        build_texture_quads(batch, bounds, &frame, None, 1.0);
+        build_texture_quads(batch, bounds, &frame, 1.0);
     }
 
     fn image(&mut self, batch: &QuadBatch, width: u32, height: u32) -> RgbaImage {
@@ -611,6 +611,17 @@ fn the_right_column_of_a_tooltip_shows_the_text_and_color_of_its_font_string() {
     assert!(red[red.len() - 1] < long[0], "{red:?} {long:?}");
     let [_, _, short] = tip.columns_after(r#"RowTipTextRight1:SetText("H")"#);
     assert!(!short.is_empty() && short.len() < long.len());
+}
+
+/// The Wrath padding is empty space beside the rows.
+#[cfg(feature = "client-wrath")]
+#[test]
+fn the_right_column_of_a_tooltip_stays_at_its_place_with_padding() {
+    let tip = RowFixture::new(r#"AddDoubleLine("HH", "HH", 1, 0, 0, 0, 0, 1)"#);
+    let [_, _, blue] = tip.columns_after("");
+    assert!(!blue.is_empty());
+    let [_, _, padded] = tip.columns_after("RowTip:SetPadding(40) RowTip:Show()");
+    assert_eq!(padded, blue);
 }
 
 #[test]

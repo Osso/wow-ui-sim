@@ -424,7 +424,7 @@ fn test_set_tex_coord_with_atlas_remaps() {
     let state = env.state().borrow();
     let id = state.widgets.get_id_by_name("TCAtlasTex").unwrap();
     let widget = state.widgets.get(id).unwrap();
-    let coords = widget.tex_coords.unwrap();
+    let coords = widget.file_tex_coords().unwrap();
     // 0.25 + 0 * 0.5 = 0.25, 0.25 + 1 * 0.5 = 0.75
     // 0.1 + 0 * 0.8 = 0.1, 0.1 + 1 * 0.8 = 0.9
     assert!((coords.0 - 0.25).abs() < 0.001);
@@ -459,11 +459,63 @@ fn test_set_tex_coord_with_atlas_partial() {
     let state = env.state().borrow();
     let id = state.widgets.get_id_by_name("TCPartialTex").unwrap();
     let widget = state.widgets.get(id).unwrap();
-    let coords = widget.tex_coords.unwrap();
+    let coords = widget.file_tex_coords().unwrap();
     assert!((coords.0 - 0.5).abs() < 0.001);
     assert!((coords.1 - 1.0).abs() < 0.001);
     assert!((coords.2 - 0.5).abs() < 0.001);
     assert!((coords.3 - 1.0).abs() < 0.001);
+}
+
+// Stock `SetClampedTextureRotation` reads the coordinates and writes them back turned.
+// Clean-room answer 450.
+#[test]
+fn tex_coords_on_an_atlas_are_relative_to_its_entry() {
+    let env = env();
+    let (_, tex) = setup_texture(&env, "AtlasRelative");
+    env.exec(&format!(r#"assert({tex}:SetAtlas("checkbox-minimal"))"#))
+        .unwrap();
+    assert_texture_corners(&env, &tex, [0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 1.0, 1.0]);
+    env.exec(&format!(
+        "local a, b, c, d, e, f, g, h = {tex}:GetTexCoord()
+         {tex}:SetTexCoord(c, d, g, h, a, b, e, f)"
+    ))
+    .unwrap();
+    assert_texture_corners(&env, &tex, [0.0, 1.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0]);
+    env.exec(&format!("{tex}:SetTexCoord(0.25, 0.75, 0, 0.5)"))
+        .unwrap();
+    assert_texture_corners(&env, &tex, [0.25, 0.0, 0.25, 0.5, 0.75, 0.0, 0.75, 0.5]);
+    env.exec(&format!("{tex}:ResetTexCoord()")).unwrap();
+    assert_texture_corners(&env, &tex, [0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 1.0, 1.0]);
+}
+
+// Clean-room answer 450, points 4 and 5. Stock `NineSlice.lua` mirrors a piece before `SetAtlas`.
+#[test]
+fn a_new_source_keeps_the_relative_tex_coords() {
+    let env = env();
+    let (_, tex) = setup_texture(&env, "KeptCoords");
+    let mirrored = [0.5, 0.0, 0.5, 1.0, 0.0, 0.0, 0.0, 1.0];
+    env.exec(&format!(
+        "{tex}:SetTexture(134583) {tex}:SetTexCoord(0.5, 0, 0, 1)"
+    ))
+    .unwrap();
+    for source in [
+        r#"SetAtlas("checkbox-minimal")"#,
+        r#"SetAtlas("checkbox-minimal", false, nil, false)"#,
+        r#"SetAtlas("ui-hud-cooldownmanager-bar", true, nil, nil)"#,
+        r#"SetAtlas("no-such-atlas", false, nil, true)"#,
+        "SetAtlas(nil)",
+        r#"SetAtlas("checkbox-minimal")"#,
+        "SetTexture(134583)",
+    ] {
+        env.exec(&format!("{tex}:{source}")).unwrap();
+        assert_texture_corners(&env, &tex, mirrored);
+    }
+    // Every Lua value but nil and false is true.
+    env.exec(&format!(
+        r#"{tex}:SetAtlas("checkbox-minimal", false, nil, 0)"#
+    ))
+    .unwrap();
+    assert_texture_corners(&env, &tex, [0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 1.0, 1.0]);
 }
 
 // ============================================================================
@@ -602,8 +654,8 @@ fn test_set_atlas_known() {
         "Known atlas should set texture path"
     );
     assert!(
-        widget.tex_coords.is_some(),
-        "Known atlas should set tex_coords"
+        widget.file_tex_coords() == widget.atlas_tex_coords,
+        "Known atlas should show its whole entry"
     );
     assert!(
         widget.atlas_tex_coords.is_some(),
@@ -632,8 +684,8 @@ fn test_set_atlas_tile_slice_uses_direct_atlas_entry() {
         widget.texture
     );
     assert!(
-        widget.tex_coords.is_some(),
-        "questlog-frame should set tex_coords"
+        widget.file_tex_coords() == widget.atlas_tex_coords,
+        "questlog-frame should show its whole entry"
     );
     assert!(
         widget.atlas_tex_coords.is_some(),
@@ -707,7 +759,8 @@ fn test_set_atlas_uses_render_preferred_2x_texture_path() {
         widget.texture
     );
     assert_eq!(
-        widget.tex_coords, widget.atlas_tex_coords,
+        widget.file_tex_coords(),
+        widget.atlas_tex_coords,
         "render atlas fallback should preserve atlas UVs"
     );
 }
@@ -717,15 +770,15 @@ fn test_set_atlas_unknown() {
     let env = env();
     let (_, tex) = setup_texture(&env, "AtlasUnk");
     env.exec(&format!(
-        r#"
+        r##"
         {tex}:SetAtlas("checkbox-minimal")
         local file, l, r = {tex}:GetTexture(), {tex}:GetTexCoord()
-        assert({tex}:SetAtlas("nonexistent-atlas-name-12345") == false)
+        assert(select("#", {tex}:SetAtlas("nonexistent-atlas-name-12345")) == 0, "no return value")
         assert({tex}:GetAtlas() == "checkbox-minimal", "name changed")
         assert({tex}:GetTexture() == file, "file changed")
         local l2, r2 = {tex}:GetTexCoord()
         assert(l2 == l and r2 == r, "coords changed")
-    "#
+    "##
     ))
     .unwrap();
 }

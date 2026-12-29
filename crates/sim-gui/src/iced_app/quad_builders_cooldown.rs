@@ -8,21 +8,14 @@ use iced::Rectangle;
 
 use wow_ui_sim::render::shader::FLAG_CIRCLE_CLIP;
 use wow_ui_sim::render::{BlendMode, QuadBatch};
-use wow_ui_sim::widget::AttributeValue;
+use wow_ui_sim::widget::{AttributeValue, CooldownPart, Frame};
 
 use super::{
     FrameQuadEmit, WidgetTextLayout, WidgetTextRenderer, color_with_alpha, emit_widget_text_quads,
 };
 
-/// Emit all cooldown quads (swipe, edge, bling, countdown text).
-pub(super) fn emit_cooldown_quads(
-    batch: &mut QuadBatch,
-    text_ctx: &mut Option<(
-        &mut wow_ui_sim::render::font::WowFontSystem,
-        &mut wow_ui_sim::render::glyph::GlyphAtlas,
-    )>,
-    frame: &FrameQuadEmit<'_>,
-) {
+/// Emit the quads a Cooldown draws at its own key: swipe and bling.
+pub(super) fn emit_cooldown_quads(batch: &mut QuadBatch, frame: &FrameQuadEmit<'_>) {
     build_cooldown_quads(
         batch,
         frame.bounds,
@@ -30,9 +23,29 @@ pub(super) fn emit_cooldown_quads(
         frame.elapsed_secs,
         frame.eff_alpha,
     );
-    emit_cooldown_edge_overlay(batch, frame);
     emit_cooldown_bling_overlay(batch, frame);
-    emit_cooldown_countdown_text(batch, text_ctx, frame);
+}
+
+/// Emit the part of `cooldown` that the region `frame` draws, in the rect of
+/// the Cooldown.
+pub(super) fn emit_cooldown_part(
+    batch: &mut QuadBatch,
+    text_ctx: &mut Option<(
+        &mut wow_ui_sim::render::font::WowFontSystem,
+        &mut wow_ui_sim::render::glyph::GlyphAtlas,
+    )>,
+    frame: &FrameQuadEmit<'_>,
+    (cooldown, part): (&Frame, CooldownPart),
+) {
+    let owner = FrameQuadEmit {
+        id: cooldown.id,
+        widget: cooldown,
+        ..*frame
+    };
+    match part {
+        CooldownPart::Edge => emit_cooldown_edge_overlay(batch, &owner),
+        CooldownPart::Countdown => emit_cooldown_countdown_text(batch, text_ctx, &owner),
+    }
 }
 
 /// Build a cooldown swipe overlay quad.
@@ -288,8 +301,6 @@ mod tests {
             widget: &cooldown,
             bounds: Rectangle::new(Point::new(10.0, 20.0), Size::new(40.0, 40.0)),
             clip_bounds: None,
-            bar_fill: None,
-            pressed_frame: None,
             hovered_frame: None,
             message_frames: None,
             tooltip_data: None,
@@ -336,8 +347,6 @@ mod tests {
             widget: &cooldown,
             bounds: Rectangle::new(Point::new(10.0, 20.0), Size::new(40.0, 40.0)),
             clip_bounds: None,
-            bar_fill: None,
-            pressed_frame: None,
             hovered_frame: None,
             message_frames: None,
             tooltip_data: None,

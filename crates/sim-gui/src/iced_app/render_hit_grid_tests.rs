@@ -1,6 +1,7 @@
 #[cfg(test)]
 mod hit_grid_tests {
     use super::*;
+    use crate::iced_app::build_hittable_rects;
     use iced::Point;
     use rustc_hash::FxHashSet;
 

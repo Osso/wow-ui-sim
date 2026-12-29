@@ -12,7 +12,7 @@ Slice 6 covers six missing C API members consumed by the original WowForever Bli
 
 ### Native evidence required before state-dependent fixtures
 
-- [ ] `C_PaperDollInfo.AmmoNeeded`: original Camelot `PaperDollItemSlotButton_OnLoad` must hide AmmoSlot when explicitly not needed and retain slot initialization when needed. **PENDING-NATIVE-ORACLE:** equipment exists, but no evidenced ammo-requirement mapping or live requirement input exists. Do not infer from class, ammo inventory, or ranged slot alone.
+- [ ] `C_PaperDollInfo.AmmoNeeded` reads game rule 177: [ammo slot](ammo-slot.md).
 - [ ] `C_Bank.CanPurchaseBankTab`: original `BankPanelMixin` purchase prompt/first-tab decision must reflect supplied bank-type eligibility and retain independent types. **PENDING-NATIVE-ORACLE:** legacy purchased bank-bag slots are not purchased bank-tab metadata or eligibility. Do not derive tab eligibility from them or invent limits/costs.
 - [ ] `C_AccountServices.GetPreferredDatacenterLocalities`: original guild-preference dropdown must expose the supplied paired IDs/names in order and select the staged ID. **PENDING-NATIVE-ORACLE:** no locality catalog/source exists; do not invent regional IDs, labels, order or empty defaults.
 - [ ] `C_Ping.IsPingSystemEnabled`: original `CompactRaidFrameManager_OnLoad` must configure its restriction menu only when enabled. **PENDING-NATIVE-ORACLE:** `enablePings` exists but its relationship to availability is not established. Existing audit marks this API evidence-required; no assumed CVar alias.

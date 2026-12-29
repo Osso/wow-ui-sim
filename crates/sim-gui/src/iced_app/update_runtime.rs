@@ -8,9 +8,7 @@ use super::app::App;
 use super::update::{
     TickStageTimings, log_slow_tick, request_redraw_task, should_drop_stale_timer_tick,
 };
-use super::update_helpers::{
-    apply_hit_grid_batch, get_checked_attribute, is_toggleable_checkbutton,
-};
+use super::update_helpers::{apply_hit_grid_batch, build_hit_grid, is_toggleable_checkbutton};
 
 struct TimerTickOutcome {
     combined: u16,
@@ -226,14 +224,11 @@ impl App {
         let Some(grid) = grid_ref.as_mut() else {
             return;
         };
-        let buckets = state
-            .get_strata_buckets()
-            .expect("hit-grid updates require current render buckets")
-            .clone();
+        let (widgets, mouse_buckets) = state.mouse_order();
         apply_hit_grid_batch(
             grid,
-            &state.widgets,
-            &buckets,
+            widgets,
+            mouse_buckets,
             hit_grid_roots.into_iter().chain(layout_roots),
             &changes,
         );
@@ -268,20 +263,8 @@ impl App {
         if !is_toggleable_checkbutton(&state, frame_id) {
             return;
         }
-        let new_checked = !get_checked_attribute(&state, frame_id);
-        if let Some(frame) = state.widgets.get_mut(frame_id) {
-            frame.attributes.insert(
-                "__checked".to_string(),
-                wow_ui_sim::widget::AttributeValue::Boolean(new_checked),
-            );
-        }
-        let tex_id = state
-            .widgets
-            .get(frame_id)
-            .and_then(|f| f.children_keys.get("CheckedTexture").copied());
-        if let Some(tex_id) = tex_id {
-            state.set_frame_visible(tex_id, new_checked);
-        }
+        let checked = !state.is_button_checked(frame_id);
+        state.set_button_checked(frame_id, checked);
     }
 
     pub(crate) fn sync_screen_size_to_state(&self, size: iced::Size) {
@@ -312,13 +295,7 @@ impl App {
         let env = self.env.borrow();
         let mut state = env.state().borrow_mut();
         state.ensure_layout_rects();
-        let Some(strata_buckets) = state.get_strata_buckets().cloned() else {
-            return;
-        };
-        let collected =
-            super::frame_collect::collect_hittable_frames(&state.widgets, &strata_buckets);
-        let hittable = super::strata_emit::build_hittable_rects(&collected, &state.widgets);
-        let grid = super::hit_grid::HitGrid::new(hittable, size.width, size.height);
+        let grid = build_hit_grid(&mut state, size.width, size.height);
         *self.cached_hittable.borrow_mut() = Some(grid);
     }
 

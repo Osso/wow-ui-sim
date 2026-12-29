@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """Project character customization DB2 CSV exports (<Table>-<build number>.csv) into the runtime catalog.
 
+Rows that no player can see are left out, so a missing row is not a data fault: a choice whose requirement has
+ReqType bit 0 clear and whose Flags do not have 0x40 (show as locked), and an option whose requirement has
+ReqType bit 0 clear.
+
 Usage: gen_character_customization_catalog.py <csv dir> <output json> --build 12.1.7.70493
 """
 
@@ -13,8 +17,11 @@ from pathlib import Path
 
 TABLES = (
     "ChrCustomizationCategory", "ChrCustomizationOption", "ChrCustomizationChoice",
-    "ChrRaceXChrModel", "UiTextureAtlasElement",
+    "ChrCustomizationReq", "ChrCustomizationReqChoice",
+    "ChrRaceXChrModel", "ChrRaces", "UiTextureAtlasElement",
 )
+# ChrCustomizationReq.ReqType bit 0 and ChrCustomizationChoice.Flags.
+PLAYER_REQUIREMENT, SHOW_LOCKED = 1, 0x40
 
 
 def read_exports(directory, build):
@@ -27,25 +34,96 @@ def read_exports(directory, build):
     return tables, hashes
 
 
-def index_choices(rows):
+def client_patch(build):
+    """1.60.1.70707 -> 16001, 12.1.5.70688 -> 120105."""
+    major, minor, patch, _ = map(int, build.split("."))
+    return major * 10000 + minor * 100 + patch
+
+
+def without_defaults(**fields):
+    return {name: value for name, value in fields.items() if value}
+
+
+def novelty(row, requirements, patch):
+    """Why a choice can be new. All other values of AddedInPatch have no effect."""
+    if int(row["AddedInPatch"]) == patch:
+        return "patch"
+    requirement = requirements.get(int(row["ChrCustomizationReqID"]), {})
+    unlocked = any(requirement.get(key) for key in ("achievement", "quest"))
+    return "unlock" if row["AddedInPatch"] == "0" and unlocked else None
+
+
+def for_players(requirement_id, requirements):
+    return requirement_id not in requirements or requirements[requirement_id]["type"] & PLAYER_REQUIREMENT
+
+
+def index_choices(rows, requirements, patch):
     choices = defaultdict(list)
     for row in sorted(rows, key=lambda row: int(row["UiOrderIndex"])):
+        shown_locked = int(row["Flags"]) & SHOW_LOCKED
+        if not (shown_locked or for_players(int(row["ChrCustomizationReqID"]), requirements)):
+            continue
         choices[int(row["ChrCustomizationOptionID"])].append({
             "id": int(row["ID"]), "name": row["Name_lang"], "sound_kit": int(row["SoundKitID"]),
+            **without_defaults(req=int(row["ChrCustomizationReqID"]), flags=int(row["Flags"]),
+                               new=novelty(row, requirements, patch)),
         })
     return choices
 
 
-def project_options(rows, choices):
+def restriction_mask(*words):
+    """Signed 32-bit words, lowest first. 0 and "all bits" both mean no restriction."""
+    mask = sum((int(word) & 0xFFFFFFFF) << (32 * index) for index, word in enumerate(words))
+    return 0 if mask == (1 << (32 * len(words))) - 1 else mask
+
+
+def allowed_races(row, race_bits):
+    """The races of RaceMasks, whose bits are ChrRaces.PlayableRaceBit. Empty is no restriction."""
+    mask = restriction_mask(row["RaceMasks_0"], row["RaceMasks_1"])
+    return [race for race, bit in race_bits if mask >> bit & 1]
+
+
+def group_required_choices(rows, option_of_choice):
+    groups = defaultdict(lambda: defaultdict(list))
+    for row in rows:
+        choice = int(row["ChrCustomizationChoiceID"])
+        if choice in option_of_choice:
+            groups[int(row["ChrCustomizationReqID"])][option_of_choice[choice]].append(choice)
+    return groups
+
+
+def project_requirements(rows, groups, race_bits):
+    return {int(row["ID"]): {"type": int(row["ReqType"]), **without_defaults(
+        source=row["ReqSource_lang"],
+        classes=restriction_mask(row["ClassMask"]),
+        races=allowed_races(row, race_bits),
+        achievement=int(row["ReqAchievementID"]),
+        quest=int(row["ReqQuestID"]),
+        no_reader=int(row["RegionGroupMask"]) or int(row["ReqItemModifiedAppearanceID"]),
+        choices=list(groups[int(row["ID"])].items()),
+    ), **({} if row["OverrideArchive"] == "-1" else {"archive": int(row["OverrideArchive"])})}
+        for row in rows}
+
+
+def used_requirements(options, requirements):
+    used = {row.get("req") for option in options for row in (option, *option["choices"])}
+    used = {key: value for key, value in requirements.items() if key in used}
+    if unread := [key for key, value in used.items() if "no_reader" in value]:
+        raise SystemExit(f"region or appearance requirements have no reader: {unread}")
+    return used
+
+
+def project_options(rows, choices, requirements):
     options = defaultdict(list)
     for row in sorted(rows, key=lambda row: int(row["OrderIndex"])):
         option_id = int(row["ID"])
-        if option_id not in choices:
+        if option_id not in choices or not for_players(int(row["Requirement"]), requirements):
             continue
         options[int(row["ChrModelID"])].append({
             "category": int(row["ChrCustomizationCategoryID"]), "id": option_id,
-            "name": row["Name_lang"], "order": int(row["OrderIndex"]),
+            "name": row["Name_lang"], "order": int(row["SecondaryOrderIndex"]),
             "option_type": int(row["OptionType"]), "choices": choices[option_id],
+            **without_defaults(req=int(row["Requirement"]), flags=int(row["Flags"])),
         })
     return options
 
@@ -70,8 +148,14 @@ def project_catalog(tables, hashes, build):
     default_models = {}
     for race, sex, model in race_models:
         default_models.setdefault((race, sex), model)
-    choices = index_choices(tables["ChrCustomizationChoice"])
-    options = project_options(tables["ChrCustomizationOption"], choices)
+    choice_rows = tables["ChrCustomizationChoice"]
+    option_of_choice = {int(row["ID"]): int(row["ChrCustomizationOptionID"]) for row in choice_rows}
+    groups = group_required_choices(tables["ChrCustomizationReqChoice"], option_of_choice)
+    race_bits = [(int(row["ID"]), int(row["PlayableRaceBit"])) for row in tables["ChrRaces"]
+                 if row["PlayableRaceBit"] != "-1"]
+    requirements = project_requirements(tables["ChrCustomizationReq"], groups, race_bits)
+    choices = index_choices(choice_rows, requirements, client_patch(build))
+    options = project_options(tables["ChrCustomizationOption"], choices, requirements)
     rows = [option for model in set(default_models.values()) for option in options[model]]
     category_ids = {option["category"] for option in rows}
     atlas_names = {row["ID"]: row["Name"] for row in tables["UiTextureAtlasElement"]}
@@ -80,6 +164,7 @@ def project_catalog(tables, hashes, build):
         "source": {"build": build, "sha256": hashes},
         "models": [[race, sex, model] for (race, sex), model in default_models.items()],
         "categories": [row for row in categories if row["id"] in category_ids],
+        "requirements": used_requirements(rows, requirements),
         "options": {model: options[model] for model in sorted(set(default_models.values()))},
     }
 

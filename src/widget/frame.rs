@@ -25,10 +25,9 @@ pub struct Frame {
     pub frame_strata: FrameStrata,
     /// Frame level (draw order within strata).
     pub frame_level: i32,
-    /// Raise/Lower ordering within the raw `frame_level`.
-    /// Retail does not let Raise()/Lower() jump across different frame levels,
-    /// so render and hit sorting use this only as a same-level tie-breaker.
-    pub raise_order: i32,
+    /// Raised value: sorts before `frame_level`. Written by the raise operation
+    /// (`SimState::raise_frame`) and copied from a new parent.
+    pub raised: u64,
     /// Whether frame level was explicitly set (not inherited from parent).
     pub has_fixed_frame_level: bool,
     /// Optional level offset from parent (from XML frameLevel attribute).
@@ -66,6 +65,10 @@ pub struct Frame {
     pub layout_rect: Option<crate::LayoutRect>,
     /// Cached Lua rectangle-validity flag; `layout_rect` may exist when false.
     pub rect_valid: bool,
+    /// Validity with the last stored layout; false before the first one. Only
+    /// `WidgetRegistry::store_resolved_layout` writes it, and marks each change.
+    /// An invalidation clears `rect_valid` alone, before the layout runs.
+    pub laid_out_valid: bool,
     /// Geometry must be resolved again, even when only a dependency was queued.
     pub rect_needs_resolution: bool,
     /// The last anchor resolution was invalidated before its target could be used.
@@ -218,7 +221,7 @@ pub struct FrameCold {
     /// Font properties set on this FontString; its linked Font does not change them.
     pub explicit_font_properties: super::FontProperties,
     /// Named attributes (for secure frames, unit frames, etc.).
-    pub attributes: HashMap<String, AttributeValue>,
+    pub attributes: super::FrameAttributes,
     /// Backdrop configuration.
     pub backdrop: Backdrop,
     /// Named child references (e.g., "Text" -> FontString child ID for CheckButtons).
@@ -306,9 +309,15 @@ pub struct FrameCold {
     pub draw_layer: DrawLayer,
     /// Sub-layer within draw layer (for fine-grained ordering).
     pub draw_sub_layer: i32,
-    /// Monotonic same-layer region ordering. Texture source updates can bump
-    /// this without changing widget identity or creation-time parentage.
+    /// Place of a region in the attach list of its frame: creation, a new parent,
+    /// or the XML place of a button slot. See `docs/specs/region-draw-order.md`.
     pub region_order: u64,
+    /// When the widget last changed from hidden to shown, on the counter of `region_order`;
+    /// 0 if that did not happen since it was created or got its parent.
+    pub show_order: u64,
+    /// Place in the mouse list: at a full tie the earlier entry takes input. Set
+    /// at creation, when the frame is shown and when it enters the hit grid.
+    pub mouse_entry: u64,
     /// Parent-controlled disabled region layers.
     pub disabled_draw_layers: BTreeSet<DrawLayer>,
     /// Tile texture horizontally.
@@ -319,14 +328,14 @@ pub struct FrameCold {
     pub texture_filter: super::TextureFilter,
     /// Tile texture vertically.
     pub vert_tile: bool,
-    /// Texture coordinates (left, right, top, bottom) — final UV coords used for rendering.
+    /// Texture coordinates (left, right, top, bottom), relative to the atlas entry if there is one.
+    /// `None` is the whole picture. `file_tex_coords` maps them to the file.
     pub tex_coords: Option<(f32, f32, f32, f32)>,
     /// Raw 8-arg SetTexCoord values: [ULx, ULy, LLx, LLy, URx, URy, LRx, LRy].
     /// Stored when 8-arg SetTexCoord is called, used by tiling code to detect
     /// UV-based repeat tiling (BackdropTemplateMixin) where values >1.0 encode repeat counts.
     pub tex_coords_quad: Option<[f32; 8]>,
     /// Atlas base texture coordinates — the sub-region on the texture file.
-    /// SetTexCoord remaps relative to these when an atlas is active.
     pub atlas_tex_coords: Option<(f32, f32, f32, f32)>,
     /// Atlas name (if set via SetAtlas).
     pub atlas: Option<String>,
@@ -405,6 +414,8 @@ pub struct FrameCold {
     pub is_mask: bool,
     /// Mask texture IDs applied to this texture (for circular clipping etc.).
     pub mask_textures: Vec<u64>,
+    /// The mask texture that `SetMask` made. It is in use while `mask_textures` holds it.
+    pub own_mask: Option<u64>,
     /// Texture rotation in radians (for SetRotation on Texture widgets).
     pub rotation: f32,
     /// Normalized pivot of `rotation`; y counts up from the bottom edge.
@@ -417,8 +428,10 @@ pub struct FrameCold {
     pub mouse_motion_enabled: bool,
     /// User-set frame ID (from XML `id` attribute or SetID()).
     pub user_id: i32,
-    /// Button state: 0=NORMAL, 1=PUSHED (set by SetButtonState from Lua).
+    /// Button state: 0=NORMAL, 1=PUSHED (set by SetButtonState and by the mouse).
     pub button_state: u8,
+    /// Second argument of SetButtonState: the mouse does not change the state.
+    pub button_state_locked: bool,
     /// Text offset applied while a button is visually pressed.
     pub pushed_text_offset: (f32, f32),
     // --- Slider fields ---
@@ -448,6 +461,10 @@ pub struct FrameCold {
     pub statusbar_value: f64,
     /// Whether the statusbar ever got a value from XML or Lua.
     pub statusbar_has_value: bool,
+    /// Whether the statusbar ever got a range from XML or Lua. Without one it takes no value.
+    pub statusbar_has_range: bool,
+    /// `Enum.StatusBarTimerDirection` of the duration that drives the bar instead of a value.
+    pub statusbar_timer_direction: Option<u8>,
     /// StatusBar minimum value.
     pub statusbar_min: f64,
     /// StatusBar maximum value.
@@ -456,20 +473,17 @@ pub struct FrameCold {
     pub statusbar_interpolated_value: f64,
     /// Target value when the status bar is interpolating.
     pub statusbar_interpolation_target: Option<f64>,
-    /// StatusBar color.
-    pub statusbar_color: Option<Color>,
-    /// StatusBar texture path.
-    pub statusbar_texture_path: Option<String>,
     /// StatusBar bar texture child ID (set by SetStatusBarTexture).
     pub statusbar_bar_id: Option<u64>,
+    /// This texture is the state texture of its button or the thumb of its slider, not only a
+    /// child with the key of that slot.
+    pub is_slot_texture: bool,
     /// Whether the bar texture is rotated by a quarter turn.
     pub statusbar_rotates_texture: bool,
     /// StatusBar desaturation amount in the normalized 0..1 range.
     pub statusbar_desaturation: f64,
     /// Numeric Enum.StatusBarFillStyle value (0..3).
     pub statusbar_fill_style: u8,
-    /// Whether statusbar fills in reverse.
-    pub statusbar_reverse_fill: bool,
     /// StatusBar orientation ("HORIZONTAL" or "VERTICAL").
     pub statusbar_orientation: String,
 
@@ -589,6 +603,8 @@ pub struct FrameCold {
     pub cooldown_tex_coord_range: Option<(f32, f32, f32, f32)>,
     /// Countdown font string child used by GetCountdownFontString.
     pub cooldown_countdown_font_string_id: Option<u64>,
+    /// The Texture region that draws the edge of a Cooldown.
+    pub cooldown_edge_region_id: Option<u64>,
     /// Whether private Lua registry storage holds a live countdown formatter.
     pub cooldown_has_countdown_formatter: bool,
     /// Trusted renderer-only text; never assigned to Lua-readable child text.
@@ -625,6 +641,9 @@ pub struct FrameCold {
     /// Whether this frame is forbidden (secure-restricted, e.g. created inside ScopedModifier forbidden="true").
     /// Forbidden frames are exposed as proxy tables in _G with a "Forbidden" metatable.
     pub forbidden: bool,
+    /// Set by `SetForbidden` (native bit 0x2): a frame with this parent becomes forbidden too. The
+    /// XML scope and `CreateForbiddenFrame` do not set it (clean-room answer 435).
+    pub forbids_child_frames: bool,
     /// Explicit full-lockdown flag, separate from ordinary forbidden state.
     pub full_lockdown: bool,
     /// Native access-allowed flag; absence also means fully locked down.
@@ -758,6 +777,12 @@ impl Frame {
         self.full_lockdown || !self.access_allowed
     }
 
+    /// The effect of `SetForbidden`.
+    pub(crate) fn set_forbidden(&mut self, forbidden: bool) {
+        self.forbidden = forbidden;
+        self.forbids_child_frames = forbidden;
+    }
+
     pub(crate) fn editbox_selection(&self) -> Option<std::ops::Range<usize>> {
         self.editbox_highlight_range
             .and_then(|(start, end)| (start != end).then(|| start as usize..end as usize))
@@ -767,6 +792,26 @@ impl Frame {
         let selection = self.editbox_selection();
         self.editbox_highlight_range = None;
         selection
+    }
+
+    /// `tex_coords` as a part of the texture file.
+    pub fn file_tex_coords(&self) -> Option<(f32, f32, f32, f32)> {
+        let (Some(entry), Some(inner)) = (self.atlas_tex_coords, self.tex_coords) else {
+            return self.tex_coords.or(self.atlas_tex_coords);
+        };
+        let (width, height) = (entry.1 - entry.0, entry.3 - entry.2);
+        Some((
+            entry.0 + inner.0 * width,
+            entry.0 + inner.1 * width,
+            entry.2 + inner.2 * height,
+            entry.2 + inner.3 * height,
+        ))
+    }
+
+    /// The stored rectangle when it is valid. A region without one is not drawn, takes
+    /// no mouse and clips everything below it away. An ancestor has no part in this.
+    pub fn placed_rect(&self) -> Option<crate::LayoutRect> {
+        self.layout_rect.filter(|_| self.laid_out_valid)
     }
 
     /// Own shown state after roleset filtering; ancestors are not consulted.
@@ -925,6 +970,14 @@ impl Frame {
         !matches!(
             self.attributes.get("__enabled"),
             Some(AttributeValue::Boolean(false))
+        )
+    }
+
+    /// The checked value of a CheckButton.
+    pub fn is_checked(&self) -> bool {
+        matches!(
+            self.attributes.get("__checked"),
+            Some(AttributeValue::Boolean(true))
         )
     }
 

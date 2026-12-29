@@ -529,6 +529,29 @@ fn original_friends_frame_renders_supplied_battle_net_counts_and_invites() {
     assert_eq!(env.state().borrow().bnet_selected_friend_id, Some(100001));
 }
 
+/// Friend 100001 has the online game account 200001 that can be summoned.
+const GROUP_REQUESTS_TEST: &str = r#"
+local index
+for i = 1, BNGetNumFriends() do
+    if C_BattleNet.GetFriendAccountInfo(i).bnetAccountID == 100001 then index = i end
+end
+GetDisplayedInviteType = function() return "REQUEST_INVITE" end
+FriendsFrame_InviteOrRequestToJoin("Player-1-00000001", 200001)
+FriendsFrame_InviteOrRequestToJoin("Player-1-00000001", 999999)
+local row = { id = index, buttonType = FRIENDS_BUTTON_TYPE_BNET }
+FriendsFrame_ClickSummonButton({ GetParent = function() return row end })
+"#;
+
+#[test]
+fn original_friends_frame_records_invite_request_and_summon() {
+    let env = load_original_friends_frame();
+    env.exec(GROUP_REQUESTS_TEST)
+        .expect("original FriendsFrame requests a group invite and a summon");
+    let state = env.state().borrow();
+    assert_eq!(state.legacy_bnet.group_invite_requests, [200001]);
+    assert_eq!(state.legacy_bnet.summon_requests, [100001]);
+}
+
 const BATTLE_NET_CONNECTION_AND_ACCOUNT_TEST: &str = r#"
 assert(BNFeaturesEnabled() == true)
 assert(BNConnected() == false)

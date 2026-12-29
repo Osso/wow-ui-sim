@@ -3,6 +3,7 @@
 
 use crate::common::message_texts;
 use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::widget::FrameStrata;
 
 #[test]
 fn test_create_message_frame_type() {
@@ -773,6 +774,42 @@ fn test_message_frame_dirty_and_fade_reset_methods_update_runtime_state() {
     assert!(
         data.override_fade_timestamp > 0.0,
         "ResetAllFadeTimes should update the override fade timestamp"
+    );
+}
+
+/// The frame slot draws the lines. They are above each ARTWORK texture and below each OVERLAY
+/// texture (clean-room 261: VERIFIED on Retail and Mists).
+#[test]
+fn message_text_is_between_its_artwork_and_overlay_textures() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local messages = CreateFrame("MessageFrame", "LayeredMessages", UIParent)
+        messages:SetSize(200, 100)
+        messages:SetPoint("CENTER")
+        messages:AddMessage("line")
+        messages:CreateTexture("LayeredOverlay", "OVERLAY", nil, -8):SetAllPoints()
+        messages:CreateTexture("LayeredArtwork", "ARTWORK", nil, 7):SetAllPoints()
+        messages:CreateTexture("LayeredBackground", "BACKGROUND"):SetAllPoints()
+        "#,
+    )
+    .unwrap();
+
+    let mut state = env.state().borrow_mut();
+    let bucket = state.get_strata_buckets().unwrap()[FrameStrata::Medium.as_index()].clone();
+    let names: Vec<_> = bucket
+        .iter()
+        .filter_map(|&id| state.widgets.get(id)?.name.as_deref())
+        .filter(|name| name.starts_with("Layered"))
+        .collect();
+    assert_eq!(
+        names,
+        [
+            "LayeredBackground",
+            "LayeredArtwork",
+            "LayeredMessages",
+            "LayeredOverlay"
+        ]
     );
 }
 

@@ -7,7 +7,62 @@ mod heirloom;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn env() -> WowLuaEnv {
-    WowLuaEnv::new().expect("Failed to create Lua environment")
+    let env = WowLuaEnv::new().expect("Failed to create Lua environment");
+    #[cfg(feature = "client-wowforever")]
+    supply_head_looks(&env);
+    env
+}
+
+/// The queries below read five head looks with the IDs 1 to 5. WoW Forever starts with the look
+/// IDs of its table, so these tests supply the rows that the other clients start with.
+#[cfg(feature = "client-wowforever")]
+fn supply_head_looks(env: &WowLuaEnv) {
+    let mut sim = env.state().borrow_mut();
+    let looks = &mut sim.world.transmog_appearances;
+    let head = looks.iter().find(|row| row.category_id == 1).cloned();
+    let head = head.expect("head look");
+    looks.retain(|row| row.category_id != 1);
+    let rows = [
+        (1, 31110, 1),
+        (2, 34333, 1),
+        (3, 44006, 2),
+        (4, 77154, 1),
+        (5, 99999, 4),
+    ];
+    looks.extend(rows.map(|(id, item_id, source_type)| {
+        let mut look = head.clone();
+        look.source_id = id;
+        look.visual_id = id;
+        look.item_id = item_id;
+        look.source_type = source_type;
+        look.is_collected = id != 5;
+        look
+    }));
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_starts_with_armor_looks_of_its_own_tables() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local C = C_TransmogCollection
+        for category = 1, 11 do
+            local rows, collected = C.GetCategoryAppearances(category, nil), 0
+            assert(#rows == 5, category .. ": " .. #rows)
+            for _, row in ipairs(rows) do
+                if row.isCollected then collected = collected + 1 end
+            end
+            assert(collected == 4, category .. ": " .. collected)
+        end
+        local head = C.GetSourceInfo(310946)
+        assert(head.visualID == 133390 and head.itemID == 277048 and head.categoryID == 1)
+        assert(head.name == "Azure Skyforged Helm", tostring(head.name))
+        assert(C.GetAppearanceSourceInfo(310946).icon == 7737717)
+        assert(C.GetSourceInfo(1) == nil)
+        "#,
+    )
+    .unwrap();
 }
 
 // ============================================================================
@@ -243,14 +298,20 @@ fn test_transmog_collection_filter_surface_supports_wardrobe_dropdowns() {
 #[test]
 fn test_transmog_collection_seeds_shirts_and_tabards() {
     let env = env();
+    let counts = if cfg!(feature = "client-wowforever") {
+        "SHIRTS, TABARDS = 5, 5"
+    } else {
+        "SHIRTS, TABARDS = 2, 1"
+    };
+    env.exec(counts).unwrap();
     let result: String = env
         .eval(
             r#"
             local shirtRows = C_TransmogCollection.GetCategoryAppearances(Enum.TransmogCollectionType.Shirt, nil)
-            if #shirtRows ~= 2 then return "shirts=" .. tostring(#shirtRows) end
+            if #shirtRows ~= SHIRTS then return "shirts=" .. tostring(#shirtRows) end
 
             local tabardRows = C_TransmogCollection.GetCategoryAppearances(Enum.TransmogCollectionType.Tabard, nil)
-            if #tabardRows ~= 1 then return "tabards=" .. tostring(#tabardRows) end
+            if #tabardRows ~= TABARDS then return "tabards=" .. tostring(#tabardRows) end
 
             return "ok"
             "#,

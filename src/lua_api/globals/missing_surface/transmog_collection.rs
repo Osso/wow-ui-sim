@@ -2,6 +2,7 @@
 //! and `WorldState.collected_transmogs`.
 
 use super::ensure_namespace;
+use crate::c_api::c_transmog_sets::ROW_INVENTORY_TYPE_OFFSET;
 use crate::c_api::wardrobe_items;
 use crate::lua_api::SimState;
 use crate::lua_api::methods::{
@@ -670,7 +671,8 @@ fn appearance_row(
     set_number_field(state, row, "categoryID", appearance.category_id);
     set_number_field(state, row, "itemID", appearance.item_id);
     if let Some(inv_type) = appearance.inventory_type {
-        set_number_field(state, row, "invType", inv_type);
+        let row_type = inv_type + ROW_INVENTORY_TYPE_OFFSET;
+        set_number_field(state, row, "invType", row_type);
     }
     set_bool_field(state, row, "isCollected", appearance.is_collected);
     set_bool_field(state, row, "playerCanCollect", true);

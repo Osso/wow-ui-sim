@@ -493,7 +493,7 @@ fn hovered_button_bounds(frame: &Frame) -> Option<Rectangle> {
         return None;
     }
 
-    frame.layout_rect.and_then(layout_rect_bounds)
+    frame.placed_rect().and_then(layout_rect_bounds)
 }
 
 fn layout_rect_bounds(rect: wow_ui_sim::LayoutRect) -> Option<Rectangle> {
@@ -514,13 +514,13 @@ fn append_hover_child_highlight(quads: &mut QuadBatch, registry: &WidgetRegistry
     let Some(highlight) = registry.get(highlight_id).filter(|region| region.visible) else {
         return;
     };
-    let Some(bounds) = highlight.layout_rect.and_then(layout_rect_bounds) else {
+    let Some(bounds) = highlight.placed_rect().and_then(layout_rect_bounds) else {
         return;
     };
 
     let alpha = texture_render_alpha(highlight, registry, highlight.alpha);
     let before = quads.vertices.len();
-    build_texture_quads(quads, bounds, highlight, None, alpha);
+    build_texture_quads(quads, bounds, highlight, alpha);
     animate_region_quads(quads, registry, highlight_id, bounds, before);
 }
 

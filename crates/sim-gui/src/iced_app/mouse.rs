@@ -24,6 +24,13 @@ fn refresh_hovered_button_fonts(env: &wow_ui_sim::lua_api::WowLuaEnv, hovered: [
     }
 }
 
+fn fire_right_click_on_down(env: &wow_ui_sim::lua_api::WowLuaEnv, frame_id: u64) {
+    for script in ["OnClick", "PostClick"] {
+        let args = vec![env.lua_string_static("RightButton"), Val::Bool(true)];
+        let _ = env.fire_script_handler(frame_id, script, args);
+    }
+}
+
 impl App {
     pub(super) fn handle_mouse_move(&mut self, pos: Point) {
         let previous_pos = self.mouse_position;
@@ -270,7 +277,9 @@ impl App {
         self.mouse_down_pos = Some(pos);
         self.dragging = false;
         self.pressed_frame = Some(frame_id);
-        self.mark_pressed_frame_visuals_dirty(Some(frame_id));
+        let env = self.env.borrow();
+        env.state().borrow_mut().press_button(frame_id);
+        drop(env);
         self.begin_slider_drag(frame_id, pos);
         self.fire_left_press(frame_id);
         self.flush_post_script_updates();
@@ -298,7 +307,7 @@ impl App {
         let env = self.env.borrow();
         let button_val = env.lua_string_static("LeftButton");
         if self.frame_mouse_on_edge(frame_id, "LeftButton", true) {
-            let _ = env.fire_script_handler(frame_id, "OnMouseDown", vec![button_val.clone()]);
+            self.raise_and_fire_mouse_down(frame_id, &env, &button_val);
         }
         if clicks_on_down {
             self.fire_left_click_sequence(frame_id, &env, &button_val, true);
@@ -322,6 +331,8 @@ impl App {
 
     fn release_left_button(&mut self, pos: Option<Point>) {
         self.set_mouse_button_state("LeftButton", false);
+        // Before the scripts: a state that OnClick sets stays.
+        self.clear_pressed_frame();
         let (was_dragging, drag_source) = self.take_left_drag_state();
         let (link, released_on) = self.release_target(pos, "LeftButton");
         let had_cursor_item = self.cursor_holds_item();
@@ -337,7 +348,6 @@ impl App {
         self.click_link(link.filter(|_| !was_dragging), 0, "LeftButton");
         self.mouse_down_frame = None;
         self.mouse_down_pos = None;
-        self.clear_pressed_frame();
         self.flush_post_script_updates();
     }
 
@@ -350,13 +360,10 @@ impl App {
     }
 
     fn clear_pressed_frame(&mut self) {
-        let old_pressed = self.pressed_frame.take();
-        self.mark_pressed_frame_visuals_dirty(old_pressed);
-    }
-
-    fn mark_pressed_frame_visuals_dirty(&self, frame_id: Option<u64>) {
-        let env = self.env.borrow();
-        mark_button_state_visuals_dirty(&mut env.state().borrow_mut(), frame_id);
+        if let Some(frame_id) = self.pressed_frame.take() {
+            let env = self.env.borrow();
+            env.state().borrow_mut().release_button(frame_id);
+        }
     }
 
     fn take_left_drag_state(&mut self) -> (bool, Option<u64>) {
@@ -545,20 +552,10 @@ impl App {
             let env = self.env.borrow();
             let button_val = env.lua_string_static("RightButton");
             if self.frame_mouse_on_edge(frame_id, "RightButton", true) {
-                let _ = env.fire_script_handler(frame_id, "OnMouseDown", vec![button_val.clone()]);
+                self.raise_and_fire_mouse_down(frame_id, &env, &button_val);
             }
             if clicks_on_down {
-                let down_val = Val::Bool(true);
-                let _ = env.fire_script_handler(
-                    frame_id,
-                    "OnClick",
-                    vec![env.lua_string_static("RightButton"), down_val.clone()],
-                );
-                let _ = env.fire_script_handler(
-                    frame_id,
-                    "PostClick",
-                    vec![env.lua_string_static("RightButton"), down_val],
-                );
+                fire_right_click_on_down(&env, frame_id);
             }
             self.fire_propagated_mouse_script(frame_id, &env, "RightButton", &button_val, true);
         }
@@ -653,6 +650,21 @@ impl App {
         crate::iced_app::frame_collect::frame_mouse_registration_matches(frame, button_name, down)
     }
 
+    /// A mouse down raises, then runs `OnMouseDown`. A frame in a drag gets neither
+    /// (clean-room answer 395, section 4).
+    fn raise_and_fire_mouse_down(
+        &self,
+        frame_id: u64,
+        env: &wow_ui_sim::lua_api::WowLuaEnv,
+        button: &Val,
+    ) {
+        if self.dragging && env.state().borrow().active_drag_frame == Some(frame_id) {
+            return;
+        }
+        env.state().borrow_mut().raise_frame(frame_id);
+        let _ = env.fire_script_handler(frame_id, "OnMouseDown", vec![button.clone()]);
+    }
+
     fn fire_mouse_up(&self, frame_id: u64, env: &wow_ui_sim::lua_api::WowLuaEnv, button: &Val) {
         let up_inside = self
             .mouse_position
@@ -674,7 +686,7 @@ impl App {
     ) {
         for parent_id in self.propagated_mouse_targets(frame_id, button_name, down) {
             if down {
-                let _ = env.fire_script_handler(parent_id, "OnMouseDown", vec![button_val.clone()]);
+                self.raise_and_fire_mouse_down(parent_id, env, button_val);
             } else {
                 self.fire_mouse_up(parent_id, env, button_val);
             }

@@ -62,6 +62,7 @@ pub(crate) fn seeded_config_spec_id(config_id: i32) -> Option<u32> {
     })
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn highest_seeded_config_id() -> i32 {
     let specs = crate::specializations::SPECS.iter();
     let active = specs.map(|spec| FIRST_ACTIVE_CONFIG + spec.id as i32);

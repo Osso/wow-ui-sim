@@ -2,7 +2,6 @@
 //! No Battle.net server is contacted. INFERRED: each call records its local request.
 
 use super::requests::record_invite;
-use super::{friend_at, primary_account};
 use crate::lua_api::globals::group_queries::unit_name_for;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::globals::unit_probes::resolve_unit_is_player;
@@ -12,12 +11,10 @@ use rilua::LuaResult;
 use rilua::vm::state::LuaState;
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
-    let functions: [(&str, rilua::RustFn); 5] = [
+    let functions: [(&str, rilua::RustFn); 3] = [
         ("BNCheckBattleTagInviteToUnit", check_unit),
         ("BNCheckBattleTagInviteToGuildMember", check_guild_member),
         ("BNSendVerifiedBattleTagInvite", send_verified),
-        ("BNRequestInviteFriend", request_group_invite),
-        ("BNSummonFriendByIndex", summon_friend),
     ];
     for (name, function) in functions {
         table_set_rust_fn_static(state, state.global, name, function)?;
@@ -57,32 +54,6 @@ fn send_verified(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     if let Some(name) = sim.legacy_bnet.battle_tag_target.take() {
         record_invite(&mut sim, &name, String::new());
-    }
-    Ok(0)
-}
-
-fn request_group_invite(state: &mut LuaState) -> LuaResult<u32> {
-    let id = i32::from_stack(state, 1)?;
-    let mut sim = borrow_state_mut(state)?;
-    let online = sim
-        .bnet_friends
-        .iter()
-        .flat_map(|friend| &friend.game_accounts)
-        .any(|account| account.game_account_id == id && account.is_online);
-    if online {
-        sim.legacy_bnet.group_invite_requests.push(id);
-    }
-    Ok(0)
-}
-
-fn summon_friend(state: &mut LuaState) -> LuaResult<u32> {
-    let index = i32::from_stack(state, 1)?;
-    let Some(friend) = friend_at(state, index)? else {
-        return Ok(0);
-    };
-    if primary_account(&friend).is_some_and(|account| account.can_summon) {
-        let mut sim = borrow_state_mut(state)?;
-        sim.legacy_bnet.summon_requests.push(friend.bnet_account_id);
     }
     Ok(0)
 }

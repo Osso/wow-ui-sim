@@ -519,7 +519,12 @@ fn set_text(state: &mut LuaState, table: Val, key: &'static str, text: &str) {
     set_static(state, table, key, value);
 }
 
-fn set_optional_text(state: &mut LuaState, table: Val, key: &'static str, text: Option<&str>) {
+pub(super) fn set_optional_text(
+    state: &mut LuaState,
+    table: Val,
+    key: &'static str,
+    text: Option<&str>,
+) {
     let value = text.map_or(Val::Nil, |text| create_string(state, text));
     set_static(state, table, key, value);
 }
@@ -539,7 +544,7 @@ fn set_number(state: &mut LuaState, table: Val, key: &'static str, number: f64) 
     set_static(state, table, key, Val::Num(number));
 }
 
-fn set_bool(state: &mut LuaState, table: Val, key: &'static str, value: bool) {
+pub(super) fn set_bool(state: &mut LuaState, table: Val, key: &'static str, value: bool) {
     set_static(state, table, key, Val::Bool(value));
 }
 

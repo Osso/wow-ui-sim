@@ -193,44 +193,35 @@ fn item_id_for_source(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-// INFERRED: Retail TransmogDocumentation.lua:71 returns a luaIndex; derive
-// the one-based slot from TransmogConstantsDocumentation.lua:13–25.
-// Forever 70707 TransmogDocumentation.lua:71 and TransmogConstantsDocumentation.lua:13–26.
-// Mists 5.5.4 declares the same thirteen slots plus Ranged.
+/// `invType` of a Lua appearance source row is `Enum.InventoryType` plus this offset, and
+/// `C_Transmog.GetSlotForInventoryType` and `EJ_GetInvTypeSortOrder` subtract it. VERIFIED
+/// (answers 462 and 463) on Retail, PTR, Forever and Mists; INFERRED for Era and Anniversary.
+pub(crate) const ROW_INVENTORY_TYPE_OFFSET: i32 = 1;
+
 #[cfg(collections_api)]
 fn slot_for_inventory_type(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::FromStack;
-    let inv = i32::from_stack(state, 1)?;
-    let Some(slot) = transmog_slot_for_inventory_type(inv) else {
-        return Ok(0);
-    };
+    let row_type = i32::from_stack(state, 1)?;
+    let slot = row_type
+        .checked_sub(ROW_INVENTORY_TYPE_OFFSET)
+        .and_then(inventory_slot_for_type)
+        .unwrap_or(0);
     state.push(Val::Num(f64::from(slot)));
     Ok(1)
 }
 
+/// The inventory slot, counted from 1, that shows an `Enum.InventoryType` in the wardrobe
+/// (answer 462). Thrown (25) has no slot (INFERRED).
 #[cfg(collections_api)]
-const HAS_RANGED_SLOT: bool = cfg!(any(feature = "client-wowforever", feature = "client-mists"));
-
-#[cfg(collections_api)]
-pub(crate) fn transmog_slot_for_inventory_type(inv: i32) -> Option<i32> {
-    let zero_based = match inv {
-        1 => 0,                                // Head
-        3 => 1,                                // Shoulder
-        16 => 2,                               // Back
-        5 | 20 => 3,                           // Chest / robe
-        4 => 4,                                // Body
-        19 => 5,                               // Tabard
-        9 => 6,                                // Wrist
-        10 => 7,                               // Hand
-        6 => 8,                                // Waist
-        7 => 9,                                // Legs
-        8 => 10,                               // Feet
-        15 | 25 | 26 if HAS_RANGED_SLOT => 13, // Ranged
-        13 | 15 | 17 | 21 | 25 | 26 => 11,     // Mainhand
-        14 | 22 | 23 => 12,                    // Offhand
+pub(crate) fn inventory_slot_for_type(inventory_type: i32) -> Option<i32> {
+    Some(match inventory_type {
+        1 | 3..=10 | 19 => inventory_type,
+        20 => 5,                      // Robe
+        16 => 15,                     // Cloak
+        13 | 15 | 17 | 21 | 26 => 16, // Main hand
+        14 | 22 | 23 => 17,           // Off hand
         _ => return None,
-    };
-    Some(zero_based + 1)
+    })
 }
 
 fn register_set_display_queries(

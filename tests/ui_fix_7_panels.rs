@@ -280,7 +280,7 @@ const QUEST_PORTRAIT: &str = r#"
     QuestMapFrame_ShowQuestDetails(990001)
     assert(QuestMapFrame.DetailsFrame:IsVisible())
     assert(not QuestModelScene:IsShown())
-    A_Admin.SetQuestPortraitGiver(990001, 50523, 'First greeting', 'First giver', 0)
+    A_Admin.SetQuestPortraitGiver(990001, 50523, 'First greeting', 'First giver', 0, PORTRAIT_SCENE)
     QuestMapFrame_ShowQuestDetails(990001)
     assert(QuestModelScene:IsVisible())
     assert(QuestNPCModelNameText:GetText() == 'First giver')
@@ -296,6 +296,10 @@ const QUEST_PORTRAIT: &str = r#"
 #[test]
 fn quest_details_display_supplied_portrait_name() {
     with_game(false, |env| {
+        // The Forever table lacks the stock scene 309 (clean-room answer 487), so the offer gives one.
+        if cfg!(feature = "client-wowforever") {
+            env.exec("PORTRAIT_SCENE = 989").unwrap();
+        }
         env.exec(QUEST_PORTRAIT).unwrap();
         assert_clean(env);
     });

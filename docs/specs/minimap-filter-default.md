@@ -14,6 +14,10 @@ Forever 1.60.1.70707 WM77b establishes the CVar default as 2162728. `SetTracking
 
 Dynamic tracking spell effects, persistence triggers and notification timing remain unknown; initialization from the CVar does not establish persistence after a change.
 
+## Filter limit and class rows
+
+VERIFIED (answer 462): PTR 12.1.7 and Forever accept filters 0 to 33554431, Retail 12.1.5 accepts 0 to 8388607. `TrainerClass` (8388608) and `VendorAmmo` (16777216) have a row on PTR and Forever and none on Retail. `TrainerClass` has no class limit. INFERRED: `VendorAmmo` is for warrior, hunter and rogue, `VendorPoison` for rogue. The class masks of the rows use bit `1 << class ID`.
+
 ## Supplied view radius (INFERRED)
 
 `MinimapDocumentation.lua:127` in both the Retail and Forever pins declares `GetViewRadius`. Both `Blizzard_HybridMinimap.toc:5` select the XML, which includes `Blizzard_HybridMinimap.lua` at line 3. The original `HybridMinimapMixin:UpdateZoom` at lines 99–105 treats the value as a radius in world yards. A positive finite host observation sets this input without changing tracking bits or the map's art data. The simulator preserves its existing 200-yard initial scenario; native zoom/radius mapping and native default remain unknown.
@@ -28,6 +32,10 @@ Both pins declare `C_Minimap.IsTrackingHiddenQuests` in `MinimapDocumentation.lu
 
 `api_gaps_47_consumers::original_quest_offer_tracks_hidden_quest_mask` enables and disables the tracking row and observes the original World Map pin.
 
+`c_api::c_minimap_tracking::tests::class_limits_select_the_poison_ammo_and_trainer_rows` reads the rows of five classes and the filter limit of the client.
+
 ## Known gaps
+
+The initial PTR mask uses the Retail value; the native value is UNKNOWN.
 
 Dynamic tracking spell entries and native persistence/notification timing are not established. The initialized-default query is specified in [world-map API inputs](world-map-api-inputs.md).

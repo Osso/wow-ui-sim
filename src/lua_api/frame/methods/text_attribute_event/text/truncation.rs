@@ -4,12 +4,14 @@
 use super::metrics::approximate_text_width;
 use super::style::read_wrap_attribute;
 use super::{
-    FrameText, constrained_text_width, frame_inline_icon_markup, frame_text_measurement,
-    frame_text_scale_value, state_fonts, text_measurement_frame, wrapped_line_count,
+    FrameText, approximate_widest_line_width, constrained_text_width, frame_inline_icon_markup,
+    frame_text_measurement, frame_text_scale_value, has_written_text, state_fonts,
+    text_measurement_frame, wrapped_line_count,
 };
 use crate::lua_api::methods::{borrow_state, frame_id_from_stack};
 use crate::lua_api::state::SimState;
 use crate::render::indented_wrap::line_room;
+use crate::render::inline_markup::{InlinePiece, split_inline_markup};
 use crate::render::single_line::{
     bounding_height, leaves_limits, permitted_lines, widest_line_width,
 };
@@ -35,16 +37,19 @@ pub(crate) fn is_truncated(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// None without a font, a text or room for it.
+/// None without a font, a text or room for it. The text counts with its escapes:
+/// [`has_written_text`].
 fn read_layout_limits(state: &LuaState, id: u64) -> LuaResult<Option<LayoutLimits>> {
-    let text = frame_text_measurement(state, id).text;
     let sim = borrow_state(state)?;
     let Some(own) = sim.widgets.get(id) else {
         return Ok(None);
     };
     let frame = text_measurement_frame(&sim, own);
     let width = constrained_text_width(&sim, frame);
-    if frame.font.is_none() || text.is_empty() || width.is_some_and(|width| width <= 0.0) {
+    if frame.font.is_none()
+        || !has_written_text(&sim, frame)
+        || width.is_some_and(|width| width <= 0.0)
+    {
         return Ok(None);
     }
     Ok(Some(LayoutLimits {
@@ -105,18 +110,33 @@ fn text_is_cut(state: &LuaState, id: u64, limits: &LayoutLimits, non_space_wrap:
 /// The widest line when the text breaks between words at `wrap_width`, or only
 /// at its newlines without one.
 fn widest_line(state: &LuaState, id: u64, source: &FrameText, wrap_width: Option<f32>) -> f32 {
-    let Some(fonts) = state_fonts(state) else {
-        return approximate_widest_line(&source.text, source.font_size, wrap_width.is_some());
-    };
     let markup = frame_inline_icon_markup(state, id);
+    let Some(fonts) = state_fonts(state) else {
+        return match wrap_width {
+            Some(_) => approximate_widest_item(source, markup.as_deref()),
+            None => approximate_widest_line_width(source, markup.as_deref()),
+        };
+    };
     let pair = (source.text.as_str(), markup.as_deref());
     widest_line_width(&mut fonts.borrow_mut(), pair, &source.face(), wrap_width)
 }
 
-fn approximate_widest_line(text: &str, font_size: f32, word_wrap: bool) -> f32 {
-    if !word_wrap {
-        return approximate_text_width(text, font_size);
-    }
+/// The widest word or icon: a line can break on both sides of an icon (answer 291).
+fn approximate_widest_item(source: &FrameText, markup: Option<&str>) -> f32 {
+    let Some(markup) = markup else {
+        return approximate_widest_word(&source.text, source.font_size);
+    };
+    let metrics = source.face().icon_metrics();
+    split_inline_markup(markup)
+        .iter()
+        .map(|piece| match piece {
+            InlinePiece::Text(text) => approximate_widest_word(text, source.font_size),
+            InlinePiece::Icon(icon) => icon.size(metrics).0,
+        })
+        .fold(0.0, f32::max)
+}
+
+fn approximate_widest_word(text: &str, font_size: f32) -> f32 {
     text.split_whitespace()
         .map(|word| approximate_text_width(word, font_size))
         .fold(0.0, f32::max)

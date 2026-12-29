@@ -28,7 +28,7 @@ M2 replaces individually required factory gaps with state-backed C API bindings 
 
 ## Known gaps (current cycle)
 
-[Bounded proof and residuals](../wiki/systems/c-factory-startup-followup.md#bounded-proof--2026-10-21) record the completed original-member matrix. Newly exposed AmmoNeeded/GetTargetSpellID remain outside the frozen F0 list and are not implemented by this slice.
+[Bounded proof and residuals](../wiki/systems/c-factory-startup-followup.md#bounded-proof--2026-10-21) record the completed original-member matrix. `GetTargetSpellID` and [`AmmoNeeded`](ammo-slot.md) are outside the frozen F0 list and this slice.
 
 ## Out of scope
 

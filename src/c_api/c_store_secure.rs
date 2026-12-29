@@ -1,6 +1,6 @@
 //! Retail registers the profile-specific catalog and VAS models for `C_StoreSecure`.
 //! Non-Retail retains the legacy group-list projection over simulator state;
-//! native non-Retail behavior is UNKNOWN. R88y supplies publication flags only. Evidence: pr46-49-decomp-answers.md, sections R88y.
+//! native non-Retail behavior is UNKNOWN, except for the lookups in `shop_queries`. R88y supplies publication flags only. Evidence: pr46-49-decomp-answers.md, sections R88y.
 
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{create_table, table_get_static};
@@ -11,6 +11,7 @@ use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
+    super::c_store_secure_vas::shop_queries::register(state)?;
     if ACTIVE.uses_retail_model() {
         super::c_store_secure_catalog::register(state)?;
         return super::c_store_secure_vas::register(state);

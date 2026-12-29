@@ -71,7 +71,7 @@ The `Frame` struct is the fundamental data structure representing any widget in 
 - **`normal_texture`** / **`pushed_texture`** / **`highlight_texture`** / **`disabled_texture`** -- Button state textures (each with `_tex_coords` UV companion)
 - **`checked_texture`** / **`disabled_checked_texture`** -- CheckButton variants
 - **`tex_coords: Option<(f32, f32, f32, f32)>`** -- Final UV coordinates (left, right, top, bottom)
-- **`atlas_tex_coords`** -- Atlas sub-region (SetTexCoord remaps relative to these)
+- **`atlas_tex_coords`** -- Atlas sub-region; `tex_coords` is relative to it
 - **`atlas: Option<String>`** -- Atlas name if set via SetAtlas
 - **`horiz_tile: bool`** / **`vert_tile: bool`** -- Tiling flags
 - **`blend_mode: BlendMode`** (default: Alpha)
@@ -86,7 +86,7 @@ The `Frame` struct is the fundamental data structure representing any widget in 
 
 **Slider:** `slider_value`, `slider_min/max`, `slider_step`, `slider_orientation`, `slider_obey_step_on_drag`, `slider_steps_per_page`
 
-**StatusBar:** `statusbar_value`, `statusbar_min/max`, `statusbar_color`, `statusbar_texture_path`, `statusbar_bar_id`, `statusbar_fill_style`, `statusbar_reverse_fill`, `statusbar_orientation`
+**StatusBar:** `statusbar_value`, `statusbar_min/max`, `statusbar_has_range`, `statusbar_has_value`, `statusbar_timer_direction`, `statusbar_bar_id`, `statusbar_fill_style`, `statusbar_orientation`; see [the fill](specs/statusbar-fill.md)
 
 **EditBox:** `editbox_cursor_pos` stores the internal Unicode-scalar index. Public cursor and selection methods translate valid UTF-8 byte offsets at the Lua boundary; `editbox_highlight_range` stores the normalized scalar range. One Frame helper consumes a nonempty range for public `Insert` and focused printable/Backspace/Delete input; keyboard edits commit text, caret, and renderer caches before their existing callbacks. Keyboard input rejects an overflowing proposed selected-range replacement under the user-selected policy. At `390e560f5`, positive `MaxLetters` also truncates programmatic EditBox `SetText` and shared `SetFormattedText` to a Unicode-scalar prefix before caches, cursor/selection, and callbacks; final-value no-ops, non-EditBoxes, and unlimited limits are unchanged. Bounded proof covers 51 default-profile cases and 23 Forever-profile cases; totals overlap and are not distinct features. The Forever secret EditBox regression denies tainted `GetText`/secret `SetText`, leaves clipped text unchanged after failed secret or ordinary-userdata writes, and clears secret origin after a plain clipped replacement. `924a44fbc` compiles under Forever with a fresh warning-free check; its `pub(crate)` combo-point constant visibility fix preserves value and behavior. This follows the simulator `GetNumLetters` model, not native markup/grapheme proof; `SetText` MaxBytes remains unresolved. See [the bounded contract and evidence](specs/editbox-text-position-selection.md). Other fields: `editbox_max_letters/bytes`, `editbox_multi_line`, `editbox_auto_focus`, `editbox_numeric`, `editbox_password`, `editbox_blink_speed`, `editbox_history`, `editbox_text_insets`
 
@@ -99,7 +99,7 @@ The `Frame` struct is the fundamental data structure representing any widget in 
 
 ### Attributes
 
-- **`attributes: HashMap<String, AttributeValue>`** -- Custom properties (for secure/unit frames)
+- **`attributes: FrameAttributes`** -- Custom properties (for secure/unit frames)
 
 ---
 

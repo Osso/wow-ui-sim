@@ -4,7 +4,7 @@ Forever publishes the `Constants.RaidMarkerConsts` table specified by build 1.60
 
 ## What it must do
 
-- [x] Publish `MAX_RAID_TARGETS_USER=8`, `MAX_RAID_TARGETS_RESTRICTED=8`, `MAX_VALID_RAID_TARGETS=0`, and `MAX_RAID_MARKERS=8` only for Forever.
+- [x] Publish `MAX_RAID_TARGETS_USER=8`, `MAX_RAID_TARGETS_RESTRICTED=8`, `MAX_VALID_RAID_TARGETS=16` (capture 1.60.1.71427; the documentation writes 0 for a value that is not a literal), and `MAX_RAID_MARKERS=8` only for Forever.
 - [x] Let the unchanged gamepad `TargetActionBars/Shared.lua` select clear-marker state at the forward eighth-marker and reverse first-marker boundaries.
 
 ## How it works
@@ -13,7 +13,7 @@ Forever publishes the `Constants.RaidMarkerConsts` table specified by build 1.60
 
 ## Implementation inventory
 
-- `src/lua_api/env_init/enums.rs`: profile-bounded constant publication.
+- [Documented globals](documented-globals.md): publication.
 
 ## Tests asserting this spec
 

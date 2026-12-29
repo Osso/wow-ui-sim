@@ -402,7 +402,7 @@ fn apply_xml_properties_direct(
     direct::apply_xml_message_frame_attributes(state, frame_id, frame, inherits);
     direct::apply_xml_orientation(state, frame_id, frame, inherits);
     direct::apply_xml_widget_values(state, frame_id, frame, inherits);
-    direct::apply_xml_statusbar_rotation(state, frame_id, frame, inherits);
+    direct::apply_xml_statusbar_fill(state, frame_id, frame, inherits);
     apply_xml_on_update_mode(env, frame_id, frame)?;
     apply_xml_forbidden_aspects(env, frame_id, frame)
 }
@@ -439,9 +439,9 @@ fn apply_xml_hidden_with_child_on_show(
     frame: &crate::xml::FrameXml,
     inherits: &str,
 ) -> Result<(), LoadError> {
-    use crate::lua_api::frame::methods::core_state::visibility::apply_xml_node_hidden;
+    use crate::lua_api::frame::methods::core_state::visibility::apply_xml_node_visibility;
     let _xml_load_addon_guard = crate::loader::enter_xml_load_addon_context(env);
-    env.with_state(|state| apply_xml_node_hidden(state, env.state(), frame_id, frame, inherits))
+    env.with_state(|state| apply_xml_node_visibility(state, env.state(), frame_id, frame, inherits))
         .map_err(|error| LoadError::Lua(error.to_string()))
 }
 

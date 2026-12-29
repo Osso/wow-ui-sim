@@ -13,12 +13,13 @@ fn time_converts_date_tables_like_os_time() {
         local first = time({ year = 2024, month = 1, day = 2, hour = 3, min = 4, sec = 5 })
         local second = time({ year = "2024", month = "1", day = "3", hour = "3", min = "4", sec = "5" })
         assert(second - first == 86400, "one day apart: " .. tostring(second - first))
-        assert(first == os.time({ year = 2024, month = 1, day = 2, hour = 3, min = 4, sec = 5 }))
-        local now = time()
-        assert(math.abs(now - os.time()) <= 1, "time() is the current Unix time")
+        assert(date("%Y-%m-%d %H:%M:%S", first) == "2024-01-02 03:04:05")
         "#,
     )
     .expect("time follows its date table");
+    let now: f64 = env.eval("return time()").expect("current time");
+    let unix = std::time::UNIX_EPOCH.elapsed().expect("time after 1970");
+    assert!((now - unix.as_secs_f64()).abs() <= 2.0, "time() is {now}");
 }
 
 #[test]

@@ -1,4 +1,5 @@
 use crate::c_api::c_encounter_journal_loot::{loot_filter_type, matches_loot_slot};
+use crate::c_api::c_transmog_sets::ROW_INVENTORY_TYPE_OFFSET;
 use crate::encounter_journal_data as data;
 use crate::items;
 use crate::lua_api::globals::strings::string_data::game_enums::ITEM_QUALITY_COLORS_DATA;
@@ -115,29 +116,24 @@ pub(super) fn ej_reset_loot_filter(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// Sort order by `Enum.InventoryType`. VERIFIED (answer 463) on Retail, PTR, Forever and Mists.
+const INV_TYPE_SORT_ORDER: [u8; 29] = [
+    0, 10, 11, 12, 0, 14, 18, 19, 20, 16, // 0 to 9
+    17, 21, 22, 4, 6, 5, 13, 1, 0, 15, // 10 to 19
+    14, 2, 3, 7, 0, 8, 5, 0, 9, // 20 to 28
+];
+
+/// The highest argument with a result; the types without an entry in the table give 0.
+const LAST_SORTED_ROW_TYPE: i32 = 35;
+
 pub(super) fn ej_get_inv_type_sort_order(state: &mut LuaState) -> LuaResult<u32> {
-    let inv_type = u32::from_stack(state, 1).unwrap_or(0);
-    let order = match inv_type {
-        1 => 1,                       // INVTYPE_HEAD
-        3 => 2,                       // INVTYPE_SHOULDER
-        16 => 3,                      // INVTYPE_CLOAK
-        5 | 20 => 4,                  // INVTYPE_CHEST / INVTYPE_ROBE
-        4 => 5,                       // INVTYPE_BODY (shirt)
-        19 => 6,                      // INVTYPE_TABARD
-        9 => 7,                       // INVTYPE_WRIST
-        10 => 8,                      // INVTYPE_HAND
-        6 => 9,                       // INVTYPE_WAIST
-        7 => 10,                      // INVTYPE_LEGS
-        8 => 11,                      // INVTYPE_FEET
-        2 => 12,                      // INVTYPE_NECK
-        11 => 13,                     // INVTYPE_FINGER
-        12 => 14,                     // INVTYPE_TRINKET
-        13 | 17 | 21 | 22 | 26 => 15, // weapons
-        14 => 16,                     // INVTYPE_SHIELD
-        15 | 23 | 25 | 28 => 17,      // ranged/holdable/relic
-        _ => 99,
-    };
-    state.push(Val::Num(order as f64));
+    let row_type = i32::from_stack(state, 1)?;
+    if !(ROW_INVENTORY_TYPE_OFFSET..=LAST_SORTED_ROW_TYPE).contains(&row_type) {
+        return Ok(0);
+    }
+    let inventory_type = (row_type - ROW_INVENTORY_TYPE_OFFSET) as usize;
+    let order = INV_TYPE_SORT_ORDER.get(inventory_type).copied();
+    state.push(Val::Num(f64::from(order.unwrap_or(0))));
     Ok(1)
 }
 

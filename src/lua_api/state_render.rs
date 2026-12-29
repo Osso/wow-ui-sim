@@ -1,43 +1,17 @@
 //! Strata rendering, layout, and visibility methods for SimState.
 
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashSet;
 
 use super::state::SimState;
-use crate::widget::FrameIdCache;
-#[path = "state_render_buckets.rs"]
-mod state_render_buckets;
-#[path = "state_render_groups.rs"]
-mod state_render_groups;
+use crate::widget::{
+    FrameIdCache, FrameStrata, WidgetRegistry, is_strata_root_boundary, next_region_order,
+};
 #[path = "state_render_order.rs"]
 mod state_render_order;
-#[path = "state_render_repairs.rs"]
-mod state_render_repairs;
-use state_render_buckets::{
-    dfs_emit, is_region, is_strata_root_boundary, should_trace_strata_invalidations,
-    uses_parent_alpha_fallback,
-};
-use state_render_order::order_group_regions;
-use state_render_repairs::{build_strata_bucket_repair_plan, splice_strata_bucket_repair};
-
-struct ToplevelOwnerCache {
-    owners: FrameIdCache<Option<(u64, u64)>>,
-    path: Vec<u64>,
-}
-
-impl ToplevelOwnerCache {
-    fn new(registry: &crate::widget::WidgetRegistry) -> Self {
-        Self {
-            owners: FrameIdCache::new(registry),
-            path: Vec::new(),
-        }
-    }
-}
-
-struct RaisedToplevelSegment {
-    owner_id: u64,
-    show_order: u64,
-    ids: Vec<u64>,
-}
+#[path = "state_render_trace.rs"]
+mod state_render_trace;
+use state_render_order::{Order, build_buckets, merge_into_buckets};
+use state_render_trace::should_trace_strata_invalidations;
 
 impl SimState {
     /// Initialize derived render state that must be propagated once after startup.
@@ -52,63 +26,45 @@ impl SimState {
             self.ensure_layout_rects();
         }
         if self.strata_buckets.is_none() {
-            let tree = self.build_strata_buckets();
-            self.strata_buckets = Some(
-                tree.iter()
-                    .map(|bucket| order_group_regions(bucket, &self.widgets))
-                    .collect(),
-            );
-            self.strata_tree_buckets = Some(tree);
+            self.strata_buckets = Some(self.sorted_buckets(Order::Draw));
         }
         self.strata_buckets.as_ref()
     }
 
-    fn refresh_ordered_strata_bucket(&mut self, strata_idx: usize) {
-        let tree = &self
-            .strata_tree_buckets
-            .as_ref()
-            .expect("cached tree buckets")[strata_idx];
-        let ordered = order_group_regions(tree, &self.widgets);
-        self.strata_buckets.as_mut().expect("cached render buckets")[strata_idx] = ordered;
+    /// The registry and its mouse list: the listed ids per strata in the order in
+    /// which they take input, bottom first.
+    pub fn mouse_order(&mut self) -> (&WidgetRegistry, &[Vec<u64>]) {
+        if self.widgets.has_pending_layout_work() {
+            self.ensure_layout_rects();
+        }
+        if self.mouse_buckets.is_none() {
+            self.mouse_buckets = Some(self.sorted_buckets(Order::Mouse));
+        }
+        let buckets = self
+            .mouse_buckets
+            .as_deref()
+            .expect("mouse list built above");
+        (&self.widgets, buckets)
     }
 
-    /// Build per-strata ID buckets for shown layout frames, sorted by render order.
-    ///
-    /// Alpha is filtered later while emitting render lists. Keeping transparent
-    /// but shown frames in the order cache avoids rebuilding all strata buckets
-    /// when fade animations cross alpha zero.
-    fn build_strata_buckets(&mut self) -> Vec<Vec<u64>> {
-        let (visible, strata_map) = self.collect_visible_strata();
-        // For each strata, identify roots and DFS-emit in grouped order.
-        let mut buckets = vec![Vec::new(); crate::widget::FrameStrata::COUNT];
-        let mut raised_cache = ToplevelOwnerCache::new(&self.widgets);
-        for (si, ids) in strata_map.iter().enumerate() {
-            let (mut region_roots, mut roots) = self.partition_strata_roots(ids, si, &visible);
-            self.sort_root_regions(&mut region_roots);
-            self.sort_by_frame_level(&mut roots);
-            let bucket = &mut buckets[si];
-            bucket.extend(region_roots);
-            for root_id in roots {
-                dfs_emit(root_id, si, &self.widgets, &visible, bucket);
-            }
-            self.move_raised_toplevel_segments_after_regular(bucket, &mut raised_cache);
-        }
-        self.regroup_toplevel_subtrees(buckets, &mut raised_cache)
+    fn sorted_buckets(&self, order: Order) -> Vec<Vec<u64>> {
+        let all = self.widgets.iter_frames_in_insertion_order();
+        let listed = self.listed_ids(all.map(|(id, _)| id));
+        build_buckets(&self.widgets, listed, order)
     }
 
-    fn collect_visible_strata(&self) -> (FxHashSet<u64>, Vec<Vec<u64>>) {
-        let mut visible = FxHashSet::default();
-        let mut strata_map = vec![Vec::new(); crate::widget::FrameStrata::COUNT];
-        let mut parent_visibility = FrameIdCache::new(&self.widgets);
-        let mut visibility_path = Vec::new();
-        for (id, frame) in self.widgets.iter_frames_in_insertion_order() {
-            if !self.cached_strata_visibility(frame, &mut parent_visibility, &mut visibility_path) {
-                continue;
-            }
-            visible.insert(id);
-            strata_map[self.frame_bucket_strata(frame).as_index()].push(id);
-        }
-        (visible, strata_map)
+    /// Shown frames and regions of `ids`. Alpha is filtered later while emitting
+    /// render lists, so a fade across alpha zero does not change the buckets.
+    fn listed_ids(&self, ids: impl Iterator<Item = u64>) -> Vec<u64> {
+        let mut parents = FrameIdCache::new(&self.widgets);
+        let mut path = Vec::new();
+        ids.filter(|&id| {
+            self.widgets.get(id).is_some_and(|frame| {
+                !is_strata_root_boundary(frame)
+                    && self.cached_strata_visibility(frame, &mut parents, &mut path)
+            })
+        })
+        .collect()
     }
 
     fn cached_strata_visibility(
@@ -118,7 +74,7 @@ impl SimState {
         path: &mut Vec<u64>,
     ) -> bool {
         let displayed = frame.is_displayed();
-        if !displayed && !hidden_region_can_render(frame) {
+        if !displayed {
             return false;
         }
         let Some(parent) = frame.parent_id else {
@@ -155,221 +111,6 @@ impl SimState {
         }
     }
 
-    fn move_raised_toplevel_segments_after_regular(
-        &self,
-        bucket: &mut Vec<u64>,
-        raised_cache: &mut ToplevelOwnerCache,
-    ) {
-        if self.active_toplevel_show_orders.is_empty() {
-            return;
-        }
-        let (regular_ids, mut segments) =
-            self.partition_raised_toplevel_segments(bucket, raised_cache);
-        segments.sort_by_key(|segment| (segment.show_order, segment.owner_id));
-
-        bucket.extend(regular_ids);
-        for mut segment in segments {
-            if !self.draws_rows_above_its_background(segment.owner_id) {
-                anchor_toplevel_owner(&mut segment.ids, segment.owner_id);
-            }
-            bucket.extend(segment.ids);
-        }
-    }
-
-    /// A tooltip draws its row texts in its own slot, so its NineSlice and textures stay before it.
-    fn draws_rows_above_its_background(&self, owner_id: u64) -> bool {
-        self.widgets
-            .get(owner_id)
-            .is_some_and(|frame| frame.widget_type == crate::widget::WidgetType::GameTooltip)
-    }
-
-    fn partition_raised_toplevel_segments(
-        &self,
-        bucket: &mut Vec<u64>,
-        raised_cache: &mut ToplevelOwnerCache,
-    ) -> (Vec<u64>, Vec<RaisedToplevelSegment>) {
-        let mut regular_ids = Vec::with_capacity(bucket.len());
-        let mut segments = Vec::<RaisedToplevelSegment>::new();
-        let mut segment_indices = FxHashMap::<u64, usize>::default();
-
-        for id in bucket.drain(..) {
-            match self.nearest_toplevel_owner(id, raised_cache, true) {
-                Some((owner_id, show_order)) => append_raised_toplevel_id(
-                    &mut segments,
-                    &mut segment_indices,
-                    owner_id,
-                    show_order,
-                    id,
-                ),
-                None => regular_ids.push(id),
-            }
-        }
-        (regular_ids, segments)
-    }
-
-    fn nearest_toplevel_owner(
-        &self,
-        id: u64,
-        cache: &mut ToplevelOwnerCache,
-        raised_only: bool,
-    ) -> Option<(u64, u64)> {
-        if raised_only && self.active_toplevel_show_orders.is_empty() {
-            return None;
-        }
-        if let Some(owner) = cache.owners.get(id) {
-            return owner;
-        }
-        let owner = self.walk_toplevel_owner(id, &cache.owners, raised_only, &mut cache.path);
-        for id in cache.path.drain(..) {
-            cache.owners.insert(id, owner);
-        }
-        owner
-    }
-
-    fn walk_toplevel_owner(
-        &self,
-        id: u64,
-        cache: &FrameIdCache<Option<(u64, u64)>>,
-        raised_only: bool,
-        path: &mut Vec<u64>,
-    ) -> Option<(u64, u64)> {
-        let mut current_id = Some(id);
-        while let Some(frame_id) = current_id {
-            if let Some(owner) = cache.get(frame_id) {
-                return owner;
-            }
-            let frame = self.widgets.get(frame_id)?;
-            path.push(frame_id);
-            if is_strata_root_boundary(frame) {
-                return None;
-            }
-            let order = self
-                .active_toplevel_show_orders
-                .get(&frame_id)
-                .copied()
-                .unwrap_or(0);
-            if Self::is_eligible_toplevel_owner(frame, order, raised_only) {
-                return Some((frame_id, order));
-            }
-            current_id = frame.parent_id;
-        }
-        None
-    }
-
-    fn is_eligible_toplevel_owner(
-        frame: &crate::widget::Frame,
-        order: u64,
-        raised_only: bool,
-    ) -> bool {
-        if !frame.toplevel {
-            return false;
-        }
-        if raised_only {
-            return order > 0;
-        }
-        true
-    }
-
-    fn frame_belongs_in_strata_bucket(&self, id: u64, frame: &crate::widget::Frame) -> bool {
-        self.widgets.is_ancestor_visible(id) || self.hidden_button_texture_has_visible_parent(frame)
-    }
-
-    fn hidden_button_texture_has_visible_parent(&self, frame: &crate::widget::Frame) -> bool {
-        if !hidden_region_can_render(frame) {
-            return false;
-        }
-        let Some(parent_id) = frame.parent_id else {
-            return false;
-        };
-        let Some(key) = frame.parent_key.as_deref() else {
-            return false;
-        };
-        self.widgets.child_slot_maps_to(parent_id, key, frame.id)
-            && self.widgets.is_ancestor_visible(parent_id)
-    }
-
-    /// Find region and frame roots in one scan of the visible strata IDs.
-    fn partition_strata_roots(
-        &self,
-        ids: &[u64],
-        strata_idx: usize,
-        visible: &FxHashSet<u64>,
-    ) -> (Vec<u64>, Vec<u64>) {
-        let mut regions = Vec::new();
-        let mut frames = Vec::new();
-        for &id in ids {
-            let Some(frame) = self.widgets.get(id) else {
-                continue;
-            };
-            if !self.is_strata_bucket_root(frame, strata_idx, visible) {
-                continue;
-            }
-            if is_region(frame.widget_type) {
-                regions.push(id);
-            } else if !is_strata_root_boundary(frame) {
-                frames.push(id);
-            }
-        }
-        (regions, frames)
-    }
-
-    fn is_strata_bucket_root(
-        &self,
-        frame: &crate::widget::Frame,
-        strata_idx: usize,
-        visible: &FxHashSet<u64>,
-    ) -> bool {
-        let Some(parent_id) = frame.parent_id else {
-            return true;
-        };
-        let Some(parent) = self.widgets.get(parent_id) else {
-            return true;
-        };
-        let same_strata = self.frame_bucket_strata(parent).as_index() == strata_idx;
-        !same_strata || !visible.contains(&parent_id) || is_strata_root_boundary(parent)
-    }
-
-    /// Sort root frame IDs so explicit Raise() wins within the same raw level.
-    fn sort_by_frame_level(&self, ids: &mut [u64]) {
-        ids.sort_by(|&a, &b| {
-            let fa = self.widgets.get(a);
-            let fb = self.widgets.get(b);
-            match (fa, fb) {
-                (Some(fa), Some(fb)) => {
-                    (fa.frame_level, fa.raise_order, a).cmp(&(fb.frame_level, fb.raise_order, b))
-                }
-                _ => a.cmp(&b),
-            }
-        });
-    }
-
-    fn sort_root_regions(&self, ids: &mut [u64]) {
-        ids.sort_by(|&a, &b| {
-            let (frame_a, frame_b) = match (self.widgets.get(a), self.widgets.get(b)) {
-                (Some(frame_a), Some(frame_b)) => (frame_a, frame_b),
-                _ => return a.cmp(&b),
-            };
-            let type_flag = |frame: &crate::widget::Frame| -> u8 {
-                u8::from(matches!(
-                    frame.widget_type,
-                    crate::widget::WidgetType::FontString | crate::widget::WidgetType::SimpleHTML
-                ))
-            };
-            (
-                frame_a.draw_layer as i32,
-                frame_a.draw_sub_layer,
-                type_flag(frame_a),
-                a,
-            )
-                .cmp(&(
-                    frame_b.draw_layer as i32,
-                    frame_b.draw_sub_layer,
-                    type_flag(frame_b),
-                    b,
-                ))
-        });
-    }
-
     /// Eagerly recompute layout rect for a frame and all its descendants.
     /// Called when layout-affecting properties change (anchors, size, scale, parent).
     /// Stores the computed rect on each Frame so the renderer can use it directly.
@@ -378,7 +119,7 @@ impl SimState {
         self.note_layout_computation();
         let sw = self.screen_width;
         let sh = self.screen_height;
-        let mut cache = crate::layout::LayoutCache::default();
+        let mut cache = crate::layout::LayoutCache::outside_pass();
         Self::recompute_layout_subtree(&mut self.widgets, id, sw, sh, &mut cache);
         // Frame positions may have changed — schedule hit grid re-insertion
         // so apply_hit_grid_changes updates stale rectangles.
@@ -392,7 +133,7 @@ impl SimState {
     pub fn invalidate_layout_with_dependents(&mut self, id: u64) {
         let sw = self.screen_width;
         let sh = self.screen_height;
-        let mut cache = crate::layout::LayoutCache::default();
+        let mut cache = crate::layout::LayoutCache::outside_pass();
         Self::recompute_layout_subtree(&mut self.widgets, id, sw, sh, &mut cache);
         Self::recompute_anchor_dependents(&mut self.widgets, id, sw, sh, &mut cache, 0);
         self.queue_hit_grid_layout_changes(id);
@@ -428,23 +169,25 @@ impl SimState {
         cache: &mut crate::layout::LayoutCache,
         stack: &mut Vec<u64>,
     ) {
+        if widgets.waits_for_deferred_target(id) {
+            let children = widgets.get(id).into_iter().flat_map(|f| &f.children);
+            stack.extend(children.rev().copied());
+            return;
+        }
         let Some(layout) = Self::claim_node_layout(widgets, id, screen_width, screen_height, cache)
         else {
             return;
         };
-        let previous = widgets.get(id).and_then(|frame| {
-            let rect = frame.layout_rect?;
-            Some((rect, frame.rect_valid))
-        });
-        let previous_valid_rect = previous.filter(|(_, valid)| *valid).map(|(rect, _)| rect);
+        let previous_valid_rect = widgets
+            .get(id)
+            .and_then(|frame| frame.layout_rect.filter(|_| frame.rect_valid));
         if let Some(children) = widgets.store_resolved_layout(id, layout) {
             stack.extend(children.iter().rev().copied());
         }
-        // A target without a valid rect marks no dependents, but they move with it.
-        if previous.is_some_and(|(rect, _)| rect != layout.rect) {
-            widgets.mark_moved(id);
-        }
         Self::settle_rect_dirty_after_store(widgets, id, layout.rect, previous_valid_rect, cache);
+        if cache.outside_pass {
+            widgets.hold_behind_invalid_target(id);
+        }
     }
 
     fn claim_node_layout(
@@ -553,7 +296,7 @@ impl SimState {
             if profile.uses_wowless_pass_geometry() {
                 cache.heartbeat_demand = Some(demanded);
             }
-            roots.into_iter().collect()
+            roots
         } else {
             self.widgets.drain_rect_dirty()
         };
@@ -576,7 +319,7 @@ impl SimState {
         &mut self,
         cache: &mut crate::layout::LayoutCache,
         has_pending: bool,
-        dirty: &[u64],
+        dirty: &FxHashSet<u64>,
     ) {
         if dirty.is_empty() {
             return;
@@ -620,7 +363,11 @@ impl SimState {
         }
     }
 
-    fn resolve_dirty_layout(&mut self, dirty: &[u64], cache: &mut crate::layout::LayoutCache) {
+    fn resolve_dirty_layout(
+        &mut self,
+        dirty: &FxHashSet<u64>,
+        cache: &mut crate::layout::LayoutCache,
+    ) {
         let sw = self.screen_width;
         let sh = self.screen_height;
         for &id in dirty {
@@ -635,7 +382,7 @@ impl SimState {
         self.geometry_layout_computations.set(count + 1);
     }
 
-    /// A modern geometry getter commits just its target. Leave dependent
+    /// A geometry getter commits just its target. Leave dependent
     /// rectangles for their own queries or the regular layout pass (W3).
     pub(crate) fn resolve_queried_layout(&mut self, id: u64) {
         #[cfg(test)]
@@ -651,10 +398,11 @@ impl SimState {
         let Some(frame) = self.widgets.get(id) else {
             return;
         };
-        let changed =
-            frame.layout_rect != Some(layout.rect) || frame.rect_valid != layout.rect_valid;
+        let changed = frame.layout_rect != Some(layout.rect)
+            || frame.rect_valid != layout.rect_valid
+            || frame.laid_out_valid != layout.rect_valid;
         if changed {
-            self.widgets.invalidate_queried_rect_chain(id);
+            self.widgets.invalidate_dependent_rects(id);
             self.widgets.mark_anchor_dependents_rect_dirty(id);
             // The next pass finds this rect in place and marks nothing.
             self.widgets.mark_visual_dirty(id);
@@ -669,54 +417,6 @@ impl SimState {
         }
     }
 
-    /// Resolve the dirty subtree for legacy getters and render queries.
-    ///
-    /// Fast path: when `id` is directly in `rect_dirty_ids` (common during
-    /// loading — SetPoint marks dirty, then GetRect resolves), skips the
-    /// ancestor walk but still resolves anchor dependents so immediate Lua
-    /// geometry queries observe sibling frames that track `id`.
-    /// Slow path: when `id` inherits dirtiness from an ancestor, resolves
-    /// dirty ancestor subtrees first.
-    pub fn resolve_rect_if_dirty(&mut self, id: u64) {
-        if !self.widgets.is_rect_dirty(id) {
-            return;
-        }
-        #[cfg(test)]
-        self.note_layout_computation();
-        let dirty_roots = self.widgets.collect_dirty_ancestor_roots(id);
-        // Fast path: only `id` itself is dirty, so no ancestor layout can be stale.
-        if dirty_roots.len() == 1 && dirty_roots[0] == id {
-            self.invalidate_layout_with_dependents(id);
-            self.widgets.clear_rect_dirty(id);
-            return;
-        }
-        // Slow path: dirty ancestor(s) need subtree recomputation first.
-        self.resolve_dirty_roots(dirty_roots);
-        self.invalidate_layout(id);
-        self.widgets.clear_rect_dirty(id);
-    }
-
-    /// Resolve dirty ancestor roots that cause `id` to appear dirty via the
-    /// `is_rect_dirty` ancestor walk. Computes their layout rects and clears
-    /// their dirty flags so descendants become clean.
-    fn resolve_dirty_roots(&mut self, dirty_roots: Vec<u64>) {
-        if dirty_roots.is_empty() {
-            return;
-        }
-        let sw = self.screen_width;
-        let sh = self.screen_height;
-        let mut cache = crate::layout::LayoutCache::default();
-        // Process topmost first (reverse of bottom-up collection order).
-        // Recompute the full subtree so siblings of `id` also get updated
-        // layout_rects before we clear the dirty flag.
-        for &root_id in dirty_roots.iter().rev() {
-            Self::recompute_layout_subtree(&mut self.widgets, root_id, sw, sh, &mut cache);
-            Self::recompute_anchor_dependents(&mut self.widgets, root_id, sw, sh, &mut cache, 0);
-            self.queue_hit_grid_layout_changes(root_id);
-            self.widgets.clear_rect_dirty(root_id);
-        }
-    }
-
     fn queue_hit_grid_layout_changes(&mut self, root_id: u64) {
         if self.widgets.layout_dependents(root_id).next().is_none() {
             self.pending_hit_grid_changes.push((root_id, true));
@@ -727,25 +427,30 @@ impl SimState {
             .extend(ids.into_iter().map(|id| (id, true)));
     }
 
-    /// Set whether a shown frame participates in top-level show ordering.
+    /// Set whether a frame is toplevel. This does not raise a shown frame, and a
+    /// frame that stops being toplevel keeps its raised value (VERIFIED: Retail, Mists, PTR, Forever).
     pub fn set_frame_toplevel(&mut self, id: u64, toplevel: bool) {
         let Some(frame) = self.widgets.get_mut(id) else {
             return;
         };
-        let was_toplevel = frame.toplevel;
-        frame.toplevel = toplevel;
-
-        // Enabling the flag does not raise an already-shown frame. Native
-        // created controls retain zero until Hide/Show or explicit Raise.
-        let order_changed = if toplevel {
-            false
-        } else {
-            self.active_toplevel_show_orders.remove(&id).is_some()
-        };
-        if was_toplevel != toplevel || order_changed {
-            self.pending_hit_grid_changes.push((id, true));
-            self.invalidate_strata_buckets();
+        if frame.toplevel == toplevel {
+            return;
         }
+        frame.toplevel = toplevel;
+        self.pending_hit_grid_changes.push((id, true));
+        self.rebuild_all_strata();
+    }
+
+    /// Set an explicit strata: the frame and its descendants without a fixed one.
+    pub(crate) fn set_frame_strata(&mut self, id: u64, strata: FrameStrata) {
+        let drawn_before = self.widgets.drawn_strata_mask(id);
+        if !write_subtree_strata(&mut self.widgets, id, strata) {
+            return;
+        }
+        self.widgets.mark_strata_dirty(drawn_before);
+        self.invalidate_strata_buckets();
+        // Strata is part of the hit-grid order key: insert the subtree again.
+        self.queue_hit_grid_eligibility_change(id);
     }
 
     /// Set whether a frame renders its children's layers as its own.
@@ -755,17 +460,43 @@ impl SimState {
         };
         if frame.flattens_render_layers != flattens {
             frame.flattens_render_layers = flattens;
-            self.widgets.mark_visual_dirty(id);
-            self.invalidate_strata_buckets();
+            self.rebuild_all_strata();
         }
+    }
+
+    /// Set whether a frame draws its subtree as one frame buffer.
+    pub fn set_frame_is_frame_buffer(&mut self, id: u64, enabled: bool) {
+        let Some(frame) = self.widgets.get_mut(id) else {
+            return;
+        };
+        if frame.is_frame_buffer != enabled {
+            frame.is_frame_buffer = enabled;
+            self.rebuild_all_strata();
+        }
+    }
+
+    /// Members of another strata change their bucket with their group.
+    fn rebuild_all_strata(&mut self) {
+        self.widgets.mark_all_visual_dirty();
+        self.invalidate_strata_buckets();
     }
 
     /// Set a frame's visibility and eagerly propagate effective_alpha.
     /// Surgically updates strata_buckets: inserts on show, removes on hide.
     pub fn set_frame_visible(&mut self, id: u64, visible: bool) {
+        self.change_frame_visible(id, visible, true);
+    }
+
+    /// `set_frame_visible` before the OnShow walk, which raises after the
+    /// children (answer 208, section 5): a show raises once.
+    pub(crate) fn set_frame_visible_before_walk(&mut self, id: u64, visible: bool) {
+        self.change_frame_visible(id, visible, false);
+    }
+
+    fn change_frame_visible(&mut self, id: u64, visible: bool, raise: bool) {
         let was_displayed = self.is_frame_displayed(id);
         self.widgets.set_visible(id, visible);
-        self.apply_display_change(id, was_displayed);
+        self.apply_display_change(id, was_displayed, raise);
     }
 
     /// Set whether active roleset filters hide a frame, keeping its shown state.
@@ -778,8 +509,11 @@ impl SimState {
             return;
         }
         frame.roleset_filtered = filtered;
+        if !was_displayed && self.is_frame_displayed(id) {
+            self.widgets.note_shown(id);
+        }
         self.widgets.mark_visual_dirty(id);
-        self.apply_display_change(id, was_displayed);
+        self.apply_display_change(id, was_displayed, true);
         if !was_displayed && self.is_frame_displayed(id) {
             self.widgets.wake_deferred_roots_in_subtree(id);
         }
@@ -789,14 +523,30 @@ impl SimState {
         self.widgets.get(id).is_some_and(|f| f.is_displayed())
     }
 
-    fn apply_display_change(&mut self, id: u64, was_displayed: bool) {
+    fn apply_display_change(&mut self, id: u64, was_displayed: bool, raise: bool) {
         let visible = self.is_frame_displayed(id);
         if was_displayed == visible {
             return;
         }
-        let toplevel_order_changed = self.update_toplevel_show_order(id, visible);
+        // Show paths without a walk (tooltip, dropdown list) raise here.
+        if raise && visible && self.widgets.is_ancestor_visible(id) {
+            self.raise_shown_toplevel(id);
+        }
         self.update_on_update_cache(id, visible);
-        // Propagate effective_alpha: look up parent's effective_alpha.
+        if visible {
+            self.enter_mouse_list(id);
+        } else {
+            crate::lua_api::frame::methods::button_anchor_hierarchy::stop_animation_groups_for_hidden_subtree(
+                self, id,
+            );
+        }
+        self.propagate_alpha_from_parent(id);
+        self.refresh_subtree_in_buckets(id);
+        self.pending_hit_grid_changes.push((id, visible));
+        self.note_display_change_for_pointer(id);
+    }
+
+    fn propagate_alpha_from_parent(&mut self, id: u64) {
         let parent_eff = self
             .widgets
             .get(id)
@@ -804,18 +554,7 @@ impl SimState {
             .and_then(|pid| self.widgets.get(pid))
             .map(|p| p.effective_alpha)
             .unwrap_or(1.0);
-        if !visible {
-            crate::lua_api::frame::methods::button_anchor_hierarchy::stop_animation_groups_for_hidden_subtree(
-                self, id,
-            );
-            self.update_buckets_after_hide(id);
-        }
         self.widgets.propagate_effective_alpha(id, parent_eff);
-        if visible {
-            self.update_buckets_after_show(id, toplevel_order_changed);
-        }
-        self.pending_hit_grid_changes.push((id, visible));
-        self.note_display_change_for_pointer(id);
     }
 
     /// A frame under a hidden parent changes nothing under the pointer.
@@ -834,160 +573,72 @@ impl SimState {
         }
     }
 
-    fn update_buckets_after_show(&mut self, id: u64, toplevel_order_changed: bool) {
-        // A grouped subtree spans local strata. A same-strata splice
-        // cannot rebuild its complete owner-anchored segment.
-        if toplevel_order_changed
-            || self.toplevel_ancestors(id).next().is_some()
-            || (!self.try_repair_strata_buckets(id) && !self.try_append_tooltip_root_after_show(id))
-        {
-            self.invalidate_strata_buckets();
-        }
-    }
-
-    fn update_buckets_after_hide(&mut self, id: u64) {
-        if self.strata_buckets.is_none() {
-            return;
-        }
-        self.remove_subtree_from_buckets(id);
-        if self.visible_same_strata_ancestor(id).is_none() {
-            return;
-        }
-        // A wrapper becoming regionless can change its ancestor's DFS
-        // emission, even after the hidden IDs have been removed.
-        if self.toplevel_ancestors(id).next().is_some() || !self.try_repair_strata_buckets(id) {
-            self.invalidate_strata_buckets();
-        }
-    }
-
-    fn update_toplevel_show_order(&mut self, id: u64, visible: bool) -> bool {
-        let is_toplevel = self.widgets.get(id).is_some_and(|frame| frame.toplevel);
-        if !is_toplevel {
-            return false;
-        }
-        if visible {
-            self.assign_next_toplevel_show_order(id);
-            return true;
-        }
-        self.active_toplevel_show_orders.remove(&id).is_some()
-    }
-
-    fn assign_next_toplevel_show_order(&mut self, id: u64) {
-        self.next_toplevel_show_order = self
-            .next_toplevel_show_order
-            .checked_add(1)
-            .expect("top-level show order overflow");
-        self.active_toplevel_show_orders
-            .insert(id, self.next_toplevel_show_order);
-    }
-
-    fn try_repair_strata_buckets(&mut self, changed_id: u64) -> bool {
-        if self.strata_buckets.is_none() {
-            return false;
-        }
-        let Some(repair_root) = self.visible_same_strata_ancestor(changed_id) else {
-            return false;
-        };
-        let Some(repair_plan) = build_strata_bucket_repair_plan(self, repair_root) else {
-            return false;
-        };
-        let Some(buckets) = self.strata_tree_buckets.as_mut() else {
-            return false;
-        };
-        let strata_idx = repair_plan.strata_idx;
-        if !splice_strata_bucket_repair(&mut buckets[strata_idx], repair_plan) {
-            return false;
-        }
-        self.refresh_ordered_strata_bucket(strata_idx);
-        true
-    }
-
-    fn try_append_tooltip_root_after_show(&mut self, shown_id: u64) -> bool {
-        let Some(frame) = self.widgets.get(shown_id) else {
-            return false;
-        };
-        if self.frame_bucket_strata(frame) != crate::widget::FrameStrata::Tooltip {
-            return false;
-        }
-        let Some(repair_plan) = build_strata_bucket_repair_plan(self, shown_id) else {
-            return false;
-        };
-        if self.strata_buckets.is_none() {
-            return false;
-        }
-        let strata_idx = repair_plan.strata_idx;
-        let Some(bucket) = self
-            .strata_tree_buckets
-            .as_mut()
-            .and_then(|b| b.get_mut(strata_idx))
-        else {
-            return false;
-        };
-        if !bucket.contains(&shown_id) {
-            bucket.extend(repair_plan.replacement_segment);
-            self.refresh_ordered_strata_bucket(strata_idx);
-        }
-        true
-    }
-
-    fn visible_same_strata_ancestor(&self, id: u64) -> Option<u64> {
-        let frame = self.widgets.get(id)?;
-        let target_strata = self.frame_bucket_strata(frame).as_index();
-        let mut current_id = frame.parent_id;
-        let mut repair_root = None;
-        // Ancestors may have hoisted the changed frame's regions ahead of
-        // its DFS segment. Re-emit from the same-strata root, not just the parent.
-        while let Some(parent_id) = current_id {
-            let parent = self.widgets.get(parent_id)?;
-            if is_strata_root_boundary(parent)
-                || self.frame_bucket_strata(parent).as_index() != target_strata
-                || !self.frame_belongs_in_strata_bucket(parent_id, parent)
-            {
-                break;
-            }
-            repair_root = Some(parent_id);
-            current_id = parent.parent_id;
-        }
-        repair_root
-    }
-
-    /// Remove a frame and all its descendants from strata_buckets.
-    fn remove_subtree_from_buckets(&mut self, root_id: u64) {
-        if self.strata_buckets.is_none() {
-            return;
-        }
-        let subtree = self.subtree_ids(root_id);
-        let Some(buckets) = self.strata_tree_buckets.as_mut() else {
-            self.invalidate_strata_buckets();
-            return;
-        };
-        let mut changed_strata = Vec::new();
-        for (strata_idx, bucket) in buckets.iter_mut().enumerate() {
-            let previous_len = bucket.len();
-            bucket.retain(|id| !subtree.contains(id));
-            if previous_len != bucket.len() {
-                changed_strata.push(strata_idx);
+    /// A shown subtree goes to the end of the mouse list and keeps its order.
+    fn enter_mouse_list(&mut self, root_id: u64) {
+        let mut entries: Vec<_> = self
+            .subtree_ids(root_id)
+            .into_iter()
+            .filter_map(|id| Some((self.widgets.get(id)?.mouse_entry, id)))
+            .collect();
+        entries.sort_unstable();
+        for (_, id) in entries {
+            if let Some(frame) = self.widgets.get_mut(id) {
+                frame.mouse_entry = next_region_order();
             }
         }
-        for strata_idx in changed_strata {
-            self.refresh_ordered_strata_bucket(strata_idx);
+    }
+
+    /// Put the subtree at its places again. Show, hide, a new mouse entry and a
+    /// raise change listed ids and keys under `root_id` only.
+    pub(crate) fn refresh_subtree_in_buckets(&mut self, root_id: u64) {
+        if self.strata_buckets.is_none() && self.mouse_buckets.is_none() {
+            return;
+        }
+        let subtree: FxHashSet<u64> = self.subtree_ids(root_id).into_iter().collect();
+        let listed = self.listed_ids(subtree.iter().copied());
+        let orders = [
+            (Order::Draw, &mut self.strata_buckets),
+            (Order::Mouse, &mut self.mouse_buckets),
+        ];
+        for (order, buckets) in orders {
+            let Some(buckets) = buckets else { continue };
+            for bucket in buckets.iter_mut() {
+                bucket.retain(|id| !subtree.contains(id));
+            }
+            merge_into_buckets(&self.widgets, buckets, listed.clone(), order);
         }
     }
 
-    fn subtree_ids(&self, root_id: u64) -> FxHashSet<u64> {
-        let mut subtree = FxHashSet::default();
-        let mut queue = vec![root_id];
-        while let Some(fid) = queue.pop() {
-            subtree.insert(fid);
-            if let Some(f) = self.widgets.get(fid) {
-                queue.extend(f.children.iter().copied());
+    fn subtree_ids(&self, root_id: u64) -> Vec<u64> {
+        let mut subtree = vec![root_id];
+        let mut next = 0;
+        while let Some(&id) = subtree.get(next) {
+            if let Some(frame) = self.widgets.get(id) {
+                subtree.extend_from_slice(&frame.children);
             }
+            next += 1;
         }
         subtree
     }
 
-    /// Invalidate strata buckets so they rebuild on next access.
-    /// Used after show/reparent operations that change DFS traversal order.
+    /// Change the masks of a texture. Their number is part of its draw key.
+    /// Returns what `change` returns, `None` without the texture.
+    pub(crate) fn change_mask_textures<T>(
+        &mut self,
+        texture_id: u64,
+        change: impl FnOnce(&mut Vec<u64>) -> T,
+    ) -> Option<T> {
+        let masks = &mut self.widgets.get_mut_visual(texture_id)?.mask_textures;
+        let old_count = masks.len();
+        let result = change(masks);
+        if masks.len() != old_count {
+            self.invalidate_strata_buckets();
+        }
+        Some(result)
+    }
+
+    /// Invalidate draw and mouse buckets so they rebuild on next access.
+    /// Used after changes of a draw key: level, strata, parent, layer, mask count, group.
     #[track_caller]
     pub(crate) fn invalidate_strata_buckets(&mut self) {
         if should_trace_strata_invalidations(&self.start_time) {
@@ -1000,132 +651,18 @@ impl SimState {
             );
         }
         self.strata_buckets = None;
-        self.strata_tree_buckets = None;
+        self.mouse_buckets = None;
     }
 
-    pub(crate) fn frame_bucket_strata(
+    pub(super) fn toplevel_ancestors(
         &self,
-        frame: &crate::widget::Frame,
-    ) -> crate::widget::FrameStrata {
-        use crate::widget::WidgetType;
-
-        if matches!(
-            frame.widget_type,
-            WidgetType::Texture | WidgetType::FontString | WidgetType::Line
-        ) {
-            return frame
-                .parent_id
-                .and_then(|parent_id| self.widgets.get(parent_id))
-                .map(|parent| parent.frame_strata)
-                .unwrap_or(frame.frame_strata);
-        }
-        frame.frame_strata
-    }
-
-    fn toplevel_ancestors(&self, id: u64) -> impl Iterator<Item = &crate::widget::Frame> {
+        id: u64,
+    ) -> impl Iterator<Item = &crate::widget::Frame> {
         std::iter::successors(self.widgets.get(id), |frame| {
             frame.parent_id.and_then(|parent| self.widgets.get(parent))
         })
         .take_while(|frame| !is_strata_root_boundary(frame))
         .filter(|frame| frame.toplevel)
-    }
-
-    /// Raised level belongs to the active top-level ancestor, not tooltip owner.
-    pub(crate) fn raised_frame_level(&self, id: u64) -> u64 {
-        self.toplevel_ancestors(id)
-            .find_map(|frame| self.active_toplevel_show_orders.get(&frame.id).copied())
-            .unwrap_or(0)
-    }
-
-    /// Raise within the existing raw level, or advance a shown top-level group.
-    /// Neither operation changes the frame's raw strata or frame level.
-    pub fn raise_frame(&mut self, id: u64) {
-        let (parent_id, strata, level, raised_group) = match self.widgets.get(id) {
-            Some(f) => (
-                f.parent_id,
-                f.frame_strata,
-                f.frame_level,
-                f.toplevel && f.visible,
-            ),
-            None => return,
-        };
-        if raised_group {
-            self.assign_next_toplevel_show_order(id);
-        }
-        let sibling_max_order = self
-            .sibling_raise_order_range(id, parent_id, strata, level)
-            .1;
-        if let Some(f) = self.widgets.get_mut_visual(id) {
-            f.raise_order = sibling_max_order.saturating_add(1);
-        }
-        // raise_order is part of the hit-grid render-order key.
-        self.pending_hit_grid_changes.push((id, true));
-        // Re-sort the affected subtree in strata buckets.
-        if self.strata_buckets.is_some() {
-            self.invalidate_strata_buckets();
-        }
-    }
-
-    /// Lower a frame below same-level siblings in the same strata.
-    ///
-    /// Mirrors `Raise()` by adjusting only the same-level tie-breaker.
-    pub fn lower_frame(&mut self, id: u64) {
-        let (parent_id, strata, level, current_order) = match self.widgets.get(id) {
-            Some(f) => (f.parent_id, f.frame_strata, f.frame_level, f.raise_order),
-            None => return,
-        };
-        let min_order = self
-            .sibling_raise_order_range(id, parent_id, strata, level)
-            .0;
-        if current_order < min_order {
-            return; // Already at bottom
-        }
-        if let Some(f) = self.widgets.get_mut_visual(id) {
-            f.raise_order = min_order.saturating_sub(1);
-        }
-        // raise_order is part of the hit-grid render-order key.
-        self.pending_hit_grid_changes.push((id, true));
-        if self.strata_buckets.is_some() {
-            self.invalidate_strata_buckets();
-        }
-    }
-
-    /// Return (min, max) raise order among same-level siblings.
-    fn sibling_raise_order_range(
-        &self,
-        id: u64,
-        parent_id: Option<u64>,
-        strata: crate::widget::FrameStrata,
-        level: i32,
-    ) -> (i32, i32) {
-        let sibling_ids: Vec<u64> = if let Some(pid) = parent_id {
-            self.widgets
-                .get(pid)
-                .map(|p| p.children.clone())
-                .unwrap_or_default()
-        } else {
-            // Root frames: all frames with no parent
-            self.widgets
-                .iter_ids()
-                .filter(|&fid| {
-                    self.widgets
-                        .get(fid)
-                        .map(|f| f.parent_id.is_none())
-                        .unwrap_or(false)
-                })
-                .collect()
-        };
-        let levels: Vec<i32> = sibling_ids
-            .iter()
-            .filter(|&&sid| sid != id)
-            .filter_map(|&sid| self.widgets.get(sid))
-            .filter(|f| f.frame_strata == strata)
-            .filter(|f| f.frame_level == level)
-            .map(|f| f.raise_order)
-            .collect();
-        let min = levels.iter().copied().min().unwrap_or(0);
-        let max = levels.iter().copied().max().unwrap_or(0);
-        (min, max)
     }
 
     fn update_on_update_cache(&mut self, id: u64, visible: bool) {
@@ -1183,33 +720,29 @@ impl SimState {
     }
 }
 
-fn append_raised_toplevel_id(
-    segments: &mut Vec<RaisedToplevelSegment>,
-    segment_indices: &mut FxHashMap<u64, usize>,
-    owner_id: u64,
-    show_order: u64,
-    id: u64,
-) {
-    let segment_index = *segment_indices.entry(owner_id).or_insert_with(|| {
-        let index = segments.len();
-        segments.push(RaisedToplevelSegment {
-            owner_id,
-            show_order,
-            ids: Vec::new(),
-        });
-        index
-    });
-    segments[segment_index].ids.push(id);
-}
-
-fn anchor_toplevel_owner(ids: &mut Vec<u64>, owner_id: u64) {
-    let Some(owner_position) = ids.iter().position(|&id| id == owner_id) else {
-        return;
-    };
-    if owner_position > 0 {
-        let owner = ids.remove(owner_position);
-        ids.insert(0, owner);
+/// `SetFrameStrata` writes. The frame keeps the strata; descendants without a
+/// fixed one follow. Returns whether a strata changed.
+fn write_subtree_strata(widgets: &mut WidgetRegistry, id: u64, strata: FrameStrata) -> bool {
+    let mut changed = false;
+    let mut queue = Vec::new();
+    if let Some(frame) = widgets.get_mut_visual(id) {
+        changed = frame.frame_strata != strata;
+        frame.frame_strata = strata;
+        frame.has_fixed_frame_strata = true;
+        queue.clone_from(&frame.children);
     }
+    while let Some(child_id) = queue.pop() {
+        let Some(child) = widgets.get_mut_visual(child_id) else {
+            continue;
+        };
+        if child.has_fixed_frame_strata {
+            continue;
+        }
+        changed |= child.frame_strata != strata;
+        child.frame_strata = strata;
+        queue.extend_from_slice(&child.children);
+    }
+    changed
 }
 
 fn subtree_takes_mouse(widgets: &crate::widget::WidgetRegistry, id: u64) -> bool {
@@ -1220,10 +753,6 @@ fn subtree_takes_mouse(widgets: &crate::widget::WidgetRegistry, id: u64) -> bool
                     && subtree_takes_mouse(widgets, child)
             })
     })
-}
-
-fn hidden_region_can_render(frame: &crate::widget::Frame) -> bool {
-    frame.alpha > 0.0 && uses_parent_alpha_fallback(frame)
 }
 
 fn push_anchor_dependents(

@@ -153,7 +153,20 @@ fn chat_type_name(id: f64) -> Option<String> {
     }
 }
 
-/// Enum.ChatChannelType: PrivateParty (2) and PublicParty (3) are party channels.
+/// Highest accepted `Enum.ChatChannelType` (answer 462): `DiscordSolo` on PTR and Forever,
+/// `Communities` on Retail. The limit of the Classic clients is not known, so they have none.
+#[cfg(any(modern_retail_api, classic_client_api))]
+const LAST_CHAT_CHANNEL_TYPE: f64 =
+    if cfg!(any(feature = "client-ptr", feature = "client-wowforever")) {
+        7.0
+    } else if cfg!(feature = "client-retail") {
+        4.0
+    } else {
+        f64::INFINITY
+    };
+
+/// Enum.ChatChannelType: PrivateParty (2) and PublicParty (3) are party channels; DiscordParty (5)
+/// is not. The text of the range error is INFERRED.
 #[cfg(any(modern_retail_api, classic_client_api))]
 fn is_party_channel_type(state: &mut LuaState) -> LuaResult<u32> {
     let Val::Num(kind) = stack_val(state, 1) else {
@@ -161,6 +174,11 @@ fn is_party_channel_type(state: &mut LuaState) -> LuaResult<u32> {
             "C_ChatInfo.IsPartyChannelType: channelType must be a number",
         ));
     };
+    if !(0.0..=LAST_CHAT_CHANNEL_TYPE).contains(&kind) {
+        return Err(runtime_error(
+            "C_ChatInfo.IsPartyChannelType: channelType is out of range",
+        ));
+    }
     state.push(Val::Bool(kind == 2.0 || kind == 3.0));
     Ok(1)
 }
@@ -225,6 +243,32 @@ fn chat_type_index(zero_based: usize) -> u32 {
 mod tests {
     use super::{CHAT_TYPE_NAMES, lookup_type};
     use std::collections::HashSet;
+
+    #[test]
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    ))]
+    fn party_channel_type_rejects_values_above_the_client_enum() {
+        let env = crate::lua_api::WowLuaEnv::new().unwrap();
+        let last = if cfg!(feature = "client-retail") {
+            4
+        } else {
+            7
+        };
+        env.exec(&format!("LAST = {last}")).unwrap();
+        env.exec(
+            r#"
+            for kind = 0, LAST do
+                assert(C_ChatInfo.IsPartyChannelType(kind) == (kind == 2 or kind == 3), kind)
+            end
+            assert(not pcall(C_ChatInfo.IsPartyChannelType, LAST + 1))
+            assert(not pcall(C_ChatInfo.IsPartyChannelType, -1))
+            "#,
+        )
+        .unwrap();
+    }
 
     #[test]
     fn only_smart_whisper_shares_an_id() {

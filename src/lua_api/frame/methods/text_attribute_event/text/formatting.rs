@@ -61,11 +61,18 @@ fn apply_formatted_text_update(
     formatted_text: String,
     cached_width_hint: Option<f32>,
 ) -> LuaResult<()> {
-    if should_skip_formatted_text_update(state, id, &formatted_text, cached_width_hint)? {
+    let stored = borrow_state(state)?
+        .widgets
+        .get(id)
+        .map(|frame| super::stored_text(frame, formatted_text));
+    let Some(stored) = stored else {
+        return Ok(());
+    };
+    if should_skip_formatted_text_update(state, id, &stored, cached_width_hint)? {
         return Ok(());
     }
 
-    replace_text_stack_arg(state, &formatted_text);
+    replace_text_stack_arg(state, &stored);
     set_text(state)?;
     ensure_intrinsic_formatted_text_width(state, id)
 }

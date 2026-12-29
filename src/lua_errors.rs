@@ -1,11 +1,16 @@
 //! `lua-errors` subcommand: load UI, collect Lua errors, output unique errors as JSON.
 
+use crate::c_api::helpers::global_val;
+use crate::lua_api::methods::call_function_state;
 use crate::lua_api::script_helpers::{call_error_handler, collect_lua_error};
 use crate::lua_api::{SimState, WowLuaEnv};
+use crate::lua_bridge::stack_val;
 use crate::screen::ScreenKind;
 use crate::startup::{collect_lua_error_startup, run_lua_error_update_ticks};
-use rilua::LuaApi;
+use rilua::vm::state::LuaState;
+use rilua::{LuaApi, LuaApiMut, LuaResult, Val, runtime_error};
 use std::collections::BTreeMap;
+use std::io::Write;
 
 const ERRORS_BY_ADDON_ENV: &str = "WOW_SIM_LUA_ERRORS_BY_ADDON";
 
@@ -138,27 +143,11 @@ pub fn run_lua_errors(
     restore_stdout(saved_stdout);
 
     if let Some(code) = exec_lua {
-        // Re-route `print` to `io.stdout:write` for the duration of the
-        // probe. By the time we get here, Blizzard_PrintHandler.lua has
-        // overwritten the global `print` to send into chat-frame plumbing
-        // (and is set up before our shared_bootstrap could reroute) — so
-        // user `print(...)` from --exec-lua otherwise vanishes. See
-        // PLAN.classic.md Phase 6.5 for the investigation.
-        // Trailing flush: libc stdout is fully-buffered when stdout is a
-        // file (not a TTY); without an explicit flush the print output
-        // would land AFTER the JSON instead of before it.
-        let probe_code = format!(
-            "print = function(...) \
-                local n = select('#', ...) \
-                for i = 1, n do \
-                    if i > 1 then io.stdout:write('\\t') end \
-                    io.stdout:write(tostring((select(i, ...)))) \
-                end \
-                io.stdout:write('\\n') \
-            end\n{code}\n\
-            if io and io.stdout and io.stdout.flush then io.stdout:flush() end"
-        );
-        if let Err(e) = env.exec_maybe_secure(&probe_code, exec_lua_secure) {
+        // Blizzard_PrintHandler.lua has replaced the global `print` with one that
+        // writes to the chat frame, so the output of the script would vanish.
+        // See PLAN.classic.md Phase 6.5 for the investigation.
+        print_to_stdout(env, exec_lua_secure).expect("replace `print` for the lua-errors script");
+        if let Err(e) = env.exec_maybe_secure(code, exec_lua_secure) {
             call_error_handler(&mut env.rilua_mut(), &format!("[exec-lua] error: {e}"));
         }
         env.service_headless_reload(saved_vars)
@@ -179,6 +168,39 @@ pub fn run_lua_errors(
     let json = serde_json::to_string_pretty(&errors).expect("JSON serialization failed");
     println!("{json}");
     errors.is_empty()
+}
+
+/// Give the environment of the script a `print` that writes to the standard output.
+fn print_to_stdout(env: &WowLuaEnv, secure: bool) -> crate::Result<()> {
+    LuaApiMut::register_function(&mut *env.rilua_mut(), "print", write_line)?;
+    if secure {
+        env.exec_rilua_secure("print = GetGlobalEnvironment().print")?;
+    }
+    Ok(())
+}
+
+/// The arguments as `tostring` gives them, with tabs between them.
+fn write_line(state: &mut LuaState) -> LuaResult<u32> {
+    let count = (state.top - state.base) as i32;
+    let tostring = global_val(state, "tostring");
+    let mut line = Vec::new();
+    for index in 1..=count {
+        if index > 1 {
+            line.push(b'\t');
+        }
+        let value = stack_val(state, index);
+        let text = call_function_state(state, tostring, &[value])?;
+        if let Val::Str(text) = text
+            && let Some(text) = state.gc.string_arena.get(text)
+        {
+            line.extend_from_slice(text.data());
+        }
+    }
+    line.push(b'\n');
+    std::io::stdout()
+        .write_all(&line)
+        .map_err(|error| runtime_error(format!("print: {error}")))?;
+    Ok(0)
 }
 
 /// Why this run did not test the asked glue screen. `None` when the frame of the screen is visible.

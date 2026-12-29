@@ -227,28 +227,16 @@ LE_WORLD_ELAPSED_TIMER_TYPE_PROVING_GROUND = nil
 pub(super) fn init_enum_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     register_client_enums(lua)?;
     register_profile_enum_values(lua)?;
-    register_native_constants(lua)?;
     register_base_constants(lua)?;
-    register_ptr_constant_overrides(lua)?;
     register_classic_constant_overrides(lua)?;
     register_compat_constant_values(lua)?;
-    publish_retail_account_store_constants(lua)?;
-    documented::publish_missing_constants(lua)?;
-
     Ok(())
 }
 
 /// Runs after the `C_*` modules, which write enum members when they register.
 /// Only the documented ones may stay.
 pub(super) fn publish_documented_enums(lua: &mut rilua::Lua) -> crate::Result<()> {
-    documented::publish_enums(lua, &[])
-}
-
-/// The cleanup restore: the add-ons have added their members by now, and those stay.
-pub(crate) fn restore_enum_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
-    let client_members = documented::client_members(lua);
-    init_enum_globals(lua)?;
-    documented::publish_enums(lua, &client_members)
+    documented::publish_enums(lua)
 }
 
 /// Mists, Era and Anniversary take `Enum` from generated data; the other clients
@@ -382,10 +370,7 @@ fn register_native_constants(lua: &mut rilua::Lua) -> crate::Result<()> {
 
 /// A missing `Constants.*` table appears on first read. It stands for client
 /// data, so its slot does not take the reader's taint.
-fn install_lazy_constant_tables(
-    lua: &mut rilua::Lua,
-    in_secure_environment: bool,
-) -> crate::Result<()> {
+fn install_lazy_constant_tables(lua: &mut rilua::Lua) -> crate::Result<()> {
     const LAZY_CONSTANT_TABLES_LUA: &str = r#"
         local callWithoutTaint = ...
         setmetatable(Constants, {
@@ -399,44 +384,22 @@ fn install_lazy_constant_tables(
     super::bootstrap::with_secure_call(lua, |lua, secure_call| {
         let chunk = LuaApiMut::load(lua, LAZY_CONSTANT_TABLES_LUA)?;
         lua.call_function(&chunk, &[secure_call])?;
-        if in_secure_environment {
-            let chunk = LuaApiMut::load(lua, LAZY_CONSTANT_TABLES_LUA)?;
-            crate::lua_api::globals::security::mark_secure(lua, &chunk)?;
-            lua.call_function(&chunk, &[secure_call])?;
-        }
         Ok(())
     })
 }
 
 fn register_base_constants(lua: &mut rilua::Lua) -> crate::Result<()> {
-    // R88t.t2 publishes native Constants.* tables without member flags. Keep Evidence: pr46-49-decomp-answers.md, sections R88t.t2.
-    // missing and compatibility datasets ordinary-only.
-    let publish_generated_constants = crate::client_profile::is_active_retail_12_1_5();
-    install_lazy_constant_tables(lua, publish_generated_constants)?;
     lua.exec(MISSING_CONSTANTS_LUA)?;
     #[cfg(feature = "client-wrath")]
     lua.exec(include_str!("../globals/enum_data/wrath_game_errors.lua"))?;
     #[cfg(feature = "client-wowforever")]
     lua.exec(include_str!("../globals/enum_data/forever_constants.lua"))?;
-    lua.exec(CONSTANTS_VALUES_LUA)?;
-    if publish_generated_constants {
-        exec_source_in_secure_environment(lua, CONSTANTS_VALUES_LUA)?;
-        // The metatable above creates the generated Constants.* tables. Do not
-        // leave it as a secure lookup fallback after the constants are installed.
-        exec_source_in_secure_environment(lua, "setmetatable(Constants, nil)")?;
+    if documented::has_constants() {
+        return documented::publish_constants(lua);
     }
-    Ok(())
-}
-
-fn register_ptr_constant_overrides(lua: &mut rilua::Lua) -> crate::Result<()> {
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Ptr {
-        return Ok(());
-    }
-    // PTR 12.1.7.70493 LevelConstantsDocumentation.lua:12; Retail omits this constant.
-    lua.exec("Constants.LevelConstsExposed.MIN_TALENT_LEVEL = 10")?;
-    // PTR CatalogShopConstantsDocumentation.lua:89.
-    lua.exec("Constants.CatalogShopVirtualCurrencyConstants.TALEBOUND_VC_CURRENCY_CODE = 'XZC'")?;
-    Ok(())
+    register_native_constants(lua)?;
+    install_lazy_constant_tables(lua)?;
+    Ok(lua.exec(CONSTANTS_VALUES_LUA)?)
 }
 
 fn register_classic_constant_overrides(lua: &mut rilua::Lua) -> crate::Result<()> {
@@ -479,51 +442,8 @@ fn register_compat_constant_values(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
     lua.exec("Constants.TalentConsts.NumTalentColumns = 4")?;
     lua.exec(COMPAT_CONSTANTS_LUA)?;
-    #[cfg(feature = "client-wowforever")]
-    lua.exec(
-        // Forever 1.60.1.69913 RaidMarkerConstantsDocumentation.lua.
-        r#"
-        Constants.RaidMarkerConsts = {
-            MAX_RAID_TARGETS_USER = 8,
-            MAX_RAID_TARGETS_RESTRICTED = 8,
-            MAX_VALID_RAID_TARGETS = 0,
-            MAX_RAID_MARKERS = 8,
-        }
-        "#,
-    )?;
     if ACTIVE_RETAIL_API_EPOCH == RetailApiEpoch::Retail12_0_0 {
         lua.exec(RETAIL_12_0_0_POST_COMPAT_CONSTANT_OVERRIDES_LUA)?;
-    }
-    Ok(())
-}
-
-// R88t verifies direct, no-flag publication of only these AccountStoreConsts values. Evidence: pr46-49-decomp-answers.md, sections R88t.
-fn publish_retail_account_store_constants(lua: &mut rilua::Lua) -> crate::Result<()> {
-    if !crate::client_profile::is_active_retail_12_1_5() {
-        return Ok(());
-    }
-
-    const MEMBERS: &[&str] = &[
-        "PlunderstormStoreFrontID",
-        "WowhackStoreFrontID",
-        "PlunderstormPlunderCurrencyID",
-        "KegLegRenownCurrencyID",
-    ];
-
-    let state = lua.state_mut();
-    let constants = ensure_global_table(state, "Constants");
-    let Val::Table(account_store) = ensure_table_field(state, constants, "AccountStoreConsts")
-    else {
-        unreachable!("AccountStoreConsts must be a table");
-    };
-    for member in MEMBERS {
-        let value = crate::lua_api::methods::table_get(state, Val::Table(account_store), member);
-        if value.is_nil() {
-            return Err(crate::Error::Other(format!(
-                "missing ordinary Constants.AccountStoreConsts.{member} value"
-            )));
-        }
-        crate::c_api::set_namespace_member(state, Val::Table(account_store), member, value)?;
     }
     Ok(())
 }
@@ -533,11 +453,6 @@ fn publish_retail_account_store_constants(lua: &mut rilua::Lua) -> crate::Result
 fn exec_source_in_both_environments(lua: &mut rilua::Lua, source: &str) -> crate::Result<()> {
     let chunk = rilua::LuaApiMut::load(lua, source)?;
     lua.call_function(&chunk, &[])?;
-    run_in_secure_environment(lua, &chunk)
-}
-
-fn exec_source_in_secure_environment(lua: &mut rilua::Lua, source: &str) -> crate::Result<()> {
-    let chunk = rilua::LuaApiMut::load(lua, source)?;
     run_in_secure_environment(lua, &chunk)
 }
 

@@ -17,7 +17,6 @@ use super::quad_builders::{
     emit_button_highlight, emit_frame_quads, region_transform, transformed_bounds,
 };
 use super::quad_builders_line::drawn_line_ends;
-use super::statusbar::collect_statusbar_fills;
 use super::tooltip::TooltipRenderData;
 
 pub type MessageFrameMap =
@@ -64,18 +63,16 @@ pub(super) fn emit_single_strata(
     text_ctx: &mut Option<(&mut WowFontSystem, &mut GlyphAtlas)>,
     params: SingleStrataEmit<'_>,
 ) {
-    let render_list = build_render_list(params.bucket, params.registry, params.screen_size);
-    let statusbar_fills = collect_statusbar_fills(&render_list, params.registry);
+    let render_list = build_render_list(params.bucket, params.registry);
 
     for entry in &render_list {
-        emit_render_list_entry(batch, text_ctx, &statusbar_fills, params, *entry);
+        emit_render_list_entry(batch, text_ctx, params, *entry);
     }
 }
 
 fn emit_render_list_entry(
     batch: &mut QuadBatch,
     text_ctx: &mut Option<(&mut WowFontSystem, &mut GlyphAtlas)>,
-    statusbar_fills: &std::collections::HashMap<u64, super::statusbar::StatusBarFill>,
     params: SingleStrataEmit<'_>,
     entry: (
         u64,
@@ -97,8 +94,6 @@ fn emit_render_list_entry(
             widget: frame,
             bounds,
             clip_bounds: clip_rect.map(layout_rect_to_screen_rect),
-            bar_fill: statusbar_fills.get(&id),
-            pressed_frame: params.pressed_frame,
             hovered_frame: params.hovered_frame,
             message_frames: params.message_frames,
             tooltip_data: params.tooltip_data,
@@ -123,7 +118,6 @@ fn render_list_frame(
         eff_alpha,
         params.visible_ids,
         params.registry,
-        params.pressed_frame,
         params.hovered_frame,
     ) {
         return None;
@@ -150,8 +144,6 @@ pub(super) struct SingleStrataEmit<'a> {
     bucket: &'a [u64],
     registry: &'a wow_ui_sim::widget::WidgetRegistry,
     visible_ids: &'a Option<FxHashSet<u64>>,
-    screen_size: (f32, f32),
-    pressed_frame: Option<u64>,
     hovered_frame: Option<u64>,
     message_frames: Option<&'a MessageFrameMap>,
     tooltip_data: Option<&'a TooltipDataMap>,
@@ -159,25 +151,29 @@ pub(super) struct SingleStrataEmit<'a> {
     elapsed_secs: f64,
 }
 
-/// Build the render list: visible frames with resolved rects and effective alpha.
-pub(super) fn build_render_list(
-    bucket: &[u64],
-    registry: &wow_ui_sim::widget::WidgetRegistry,
-    screen_size: (f32, f32),
-) -> Vec<(
+/// Id, rect, clip rect and effective alpha.
+pub(super) type RenderListEntry = (
     u64,
     wow_ui_sim::LayoutRect,
     Option<wow_ui_sim::LayoutRect>,
     f32,
-)> {
+);
+
+/// Build the render list: visible frames with a valid rect of their own and
+/// effective alpha, inside the areas of their clipping ancestors.
+pub(super) fn build_render_list(
+    bucket: &[u64],
+    registry: &wow_ui_sim::widget::WidgetRegistry,
+) -> Vec<RenderListEntry> {
     let mut list = Vec::new();
     let mut offsets = wow_ui_sim::layout::ScrollOffsetCache::default();
     for &id in bucket {
-        let Some(f) = registry.get(id) else { continue };
-        if !has_renderable_rect(registry, f, id) {
+        let Some(f) = rect_owner(registry, id) else {
             continue;
-        }
-        let rect = render_rect_for_frame(f, registry, id, screen_size, &mut offsets);
+        };
+        let Some(rect) = render_rect_for_frame(f, registry, &mut offsets) else {
+            continue;
+        };
         let clip_rect = resolve_clip_rect(id, registry, &mut offsets);
         let eff_alpha = resolve_eff_alpha(f, registry);
         if eff_alpha <= 0.0 {
@@ -189,6 +185,17 @@ pub(super) fn build_render_list(
         list.push((id, rect, clip_rect, eff_alpha));
     }
     list
+}
+
+/// The frame whose rect and alpha `id` is drawn with: a Cooldown part is drawn
+/// where its Cooldown is.
+fn rect_owner(
+    registry: &wow_ui_sim::widget::WidgetRegistry,
+    id: u64,
+) -> Option<&wow_ui_sim::widget::Frame> {
+    let frame = registry.get(id)?;
+    let owner = registry.cooldown_part(frame).map(|(cooldown, _)| cooldown);
+    Some(owner.unwrap_or(frame))
 }
 
 /// Lines, deformed textures and animated regions can reach a clip that their
@@ -209,24 +216,17 @@ fn clip_hides_frame(
     intersect_rects(rect, clip).is_none() && !super::quad_builders::needs_triangle_clip(frame)
 }
 
+/// Where a region is drawn; None when it has no valid rect of its own.
 fn render_rect_for_frame(
     frame: &wow_ui_sim::widget::Frame,
     registry: &wow_ui_sim::widget::WidgetRegistry,
-    id: u64,
-    screen_size: (f32, f32),
     offsets: &mut wow_ui_sim::layout::ScrollOffsetCache,
-) -> wow_ui_sim::LayoutRect {
-    let rect = if matches!(frame.widget_type, WidgetType::Line) {
-        line_endpoint_bounds(frame, registry)
-    } else {
-        None
-    }
-    .unwrap_or_else(|| {
-        frame.layout_rect.unwrap_or_else(|| {
-            wow_ui_sim::layout::compute_frame_rect(registry, id, screen_size.0, screen_size.1)
-        })
-    });
-    offsets.apply(registry, id, rect)
+) -> Option<wow_ui_sim::LayoutRect> {
+    let placed = frame.placed_rect()?;
+    let ends = matches!(frame.widget_type, WidgetType::Line)
+        .then(|| line_endpoint_bounds(frame, registry))
+        .flatten();
+    Some(offsets.apply(registry, frame.id, ends.unwrap_or(placed)))
 }
 
 fn line_endpoint_bounds(
@@ -244,104 +244,6 @@ fn line_endpoint_bounds(
         width: (max_x - min_x).max(1.0),
         height: (max_y - min_y).max(1.0),
     })
-}
-
-fn has_renderable_rect(
-    registry: &wow_ui_sim::widget::WidgetRegistry,
-    frame: &wow_ui_sim::widget::Frame,
-    id: u64,
-) -> bool {
-    has_renderable_path(registry, frame, id, 64)
-}
-
-fn has_renderable_path(
-    registry: &wow_ui_sim::widget::WidgetRegistry,
-    frame: &wow_ui_sim::widget::Frame,
-    id: u64,
-    remaining: usize,
-) -> bool {
-    if remaining == 0 || !has_own_renderable_rect(registry, frame, id) {
-        return false;
-    }
-    has_renderable_parent_chain(registry, frame)
-        || has_parent_independent_geometry(registry, frame, remaining - 1)
-}
-
-fn has_renderable_parent_chain(
-    registry: &wow_ui_sim::widget::WidgetRegistry,
-    frame: &wow_ui_sim::widget::Frame,
-) -> bool {
-    let mut current = frame.parent_id;
-    while let Some(parent_id) = current {
-        let Some(parent) = registry.get(parent_id) else {
-            return false;
-        };
-        if !has_own_renderable_rect(registry, parent, parent_id) {
-            return false;
-        }
-        current = parent.parent_id;
-    }
-    true
-}
-
-fn has_own_renderable_rect(
-    registry: &wow_ui_sim::widget::WidgetRegistry,
-    frame: &wow_ui_sim::widget::Frame,
-    id: u64,
-) -> bool {
-    wow_ui_sim::layout::resolved_slider_thumb_rect(registry, frame).is_some()
-        || !frame.anchors.is_empty()
-        || wow_ui_sim::layout::line_anchor_targets(frame).is_some()
-        || frame.name.as_deref() == Some("UIParent")
-        || id == 1
-        || is_statusbar_bar_child(registry, frame)
-}
-
-// An anchor to a sibling is not independent if that sibling also relies
-// on the same unanchored parent (e.g. a NineSlice on an inactive flyout).
-fn has_parent_independent_geometry(
-    registry: &wow_ui_sim::widget::WidgetRegistry,
-    frame: &wow_ui_sim::widget::Frame,
-    remaining: usize,
-) -> bool {
-    let renderable =
-        |target| independent_target_is_renderable(registry, target, frame.parent_id, remaining);
-    if wow_ui_sim::layout::line_anchor_targets(frame)
-        .is_some_and(|targets| targets.into_iter().all(|target| renderable(Some(target))))
-    {
-        return true;
-    }
-    !frame.anchors.is_empty()
-        && frame
-            .anchors
-            .iter()
-            .all(|anchor| renderable(anchor.relative_to_id.map(|target| target as u64)))
-}
-
-fn independent_target_is_renderable(
-    registry: &wow_ui_sim::widget::WidgetRegistry,
-    target: Option<u64>,
-    parent: Option<u64>,
-    remaining: usize,
-) -> bool {
-    let Some(id) = target.filter(|id| Some(*id) != parent) else {
-        return false;
-    };
-    registry
-        .get(id)
-        .is_some_and(|frame| has_renderable_path(registry, frame, id, remaining))
-}
-
-fn is_statusbar_bar_child(
-    registry: &wow_ui_sim::widget::WidgetRegistry,
-    frame: &wow_ui_sim::widget::Frame,
-) -> bool {
-    let Some(parent_id) = frame.parent_id else {
-        return false;
-    };
-    registry
-        .get(parent_id)
-        .is_some_and(|parent| parent.statusbar_bar_id == Some(frame.id))
 }
 
 /// Resolve alpha for render-list culling and dirty-strata pruning.
@@ -369,18 +271,8 @@ fn resolve_clip_rect(
         let Some(parent) = registry.get(parent_id) else {
             break;
         };
-        let clips_scroll_child = matches!(
-            parent.widget_type,
-            wow_ui_sim::widget::WidgetType::ScrollFrame
-        ) && parent.scroll_child_id == Some(current_id);
-        if (parent.clips_children || clips_scroll_child)
-            && let Some(parent_rect) = parent.layout_rect
-        {
-            let parent_rect = drawn_clip_rect(
-                registry,
-                parent_id,
-                offsets.apply(registry, parent_id, parent_rect),
-            );
+        if let Some(parent_rect) = child_clip_rect(registry, parent, current_id, offsets) {
+            let parent_rect = drawn_clip_rect(registry, parent_id, parent_rect);
             clip_rect = Some(match clip_rect {
                 // An empty intersection is an empty clip, not absence of clipping.
                 Some(existing) => intersect_rects(existing, parent_rect).unwrap_or_default(),
@@ -390,6 +282,28 @@ fn resolve_clip_rect(
         current_id = parent_id;
     }
     clip_rect
+}
+
+/// The area `parent` leaves of its child for draw and mouse, None when it does not
+/// clip it. A clipping frame without a valid rect leaves nothing, also of a child
+/// that is placed on another frame.
+///
+/// INFERRED: a ScrollFrame does the same to its scroll child.
+pub(in crate::iced_app) fn child_clip_rect(
+    registry: &wow_ui_sim::widget::WidgetRegistry,
+    parent: &wow_ui_sim::widget::Frame,
+    child_id: u64,
+    offsets: &mut wow_ui_sim::layout::ScrollOffsetCache,
+) -> Option<wow_ui_sim::LayoutRect> {
+    let clips_scroll_child = matches!(parent.widget_type, WidgetType::ScrollFrame)
+        && parent.scroll_child_id == Some(child_id);
+    if !parent.clips_children && !clips_scroll_child {
+        return None;
+    }
+    let rect = parent.placed_rect();
+    Some(rect.map_or_else(Default::default, |rect| {
+        offsets.apply(registry, parent.id, rect)
+    }))
 }
 
 /// The area a clipping frame clips to while an animation changes it: the
@@ -441,7 +355,6 @@ pub struct RegistryQuadBatchParams<'a, 'font> {
     pub registry: &'a WidgetRegistry,
     pub screen_size: (f32, f32),
     pub root_name: Option<&'a str>,
-    pub pressed_frame: Option<u64>,
     pub hovered_frame: Option<u64>,
     pub text_ctx: Option<(&'font mut WowFontSystem, &'font mut GlyphAtlas)>,
     pub message_frames: Option<&'a MessageFrameMap>,
@@ -460,7 +373,6 @@ impl<'a, 'font> RegistryQuadBatchParams<'a, 'font> {
             registry,
             screen_size,
             root_name: None,
-            pressed_frame: None,
             hovered_frame: None,
             text_ctx: None,
             message_frames: None,
@@ -472,11 +384,6 @@ impl<'a, 'font> RegistryQuadBatchParams<'a, 'font> {
 
     pub fn root_name(mut self, root_name: Option<&'a str>) -> Self {
         self.root_name = root_name;
-        self
-    }
-
-    pub fn pressed_frame(mut self, pressed_frame: Option<u64>) -> Self {
-        self.pressed_frame = pressed_frame;
         self
     }
 
@@ -569,8 +476,6 @@ fn emit_cached_strata(
                 bucket,
                 registry: params.registry,
                 visible_ids,
-                screen_size: params.screen_size,
-                pressed_frame: params.pressed_frame,
                 hovered_frame: params.hovered_frame,
                 message_frames: params.message_frames,
                 tooltip_data: params.tooltip_data,
@@ -611,7 +516,7 @@ fn append_hover_highlight_from_frame(
     frame: &wow_ui_sim::widget::Frame,
 ) {
     if !frame.children_keys.contains_key("HighlightTexture") {
-        if let Some(rect) = frame.layout_rect {
+        if let Some(rect) = frame.placed_rect() {
             let rect = wow_ui_sim::layout::apply_scroll_offsets(registry, frame.id, rect);
             let before = batch.vertices.len();
             emit_button_highlight(batch, layout_rect_to_screen_rect(rect), frame, frame.alpha);
@@ -637,14 +542,13 @@ fn append_texture_hover_highlight(
     highlight: &wow_ui_sim::widget::Frame,
 ) {
     let highlight_id = highlight.id;
-    if let Some(rect) = highlight.layout_rect {
+    if let Some(rect) = highlight.placed_rect() {
         let rect = wow_ui_sim::layout::apply_scroll_offsets(registry, highlight_id, rect);
         let before = batch.vertices.len();
         build_texture_quads(
             batch,
             layout_rect_to_screen_rect(rect),
             highlight,
-            None,
             super::quad_builders::texture_render_alpha(highlight, registry, highlight.alpha),
         );
         let bounds = layout_rect_to_screen_rect(rect);
@@ -677,6 +581,7 @@ fn clip_hover_highlight(
 #[cfg(test)]
 mod tests {
     use super::{build_render_list, resolve_eff_alpha};
+    use crate::iced_app::layout_test_support::laid_out;
     use wow_ui_sim::widget::{AnchorPoint, Frame, WidgetRegistry, WidgetType};
 
     const BYTE_LAYOUT_FIXTURE: &str = r#"
@@ -769,11 +674,7 @@ mod tests {
         let slider = state.widgets.get(slider_id).unwrap();
         let thumb_id = slider.children_keys["ThumbTexture"];
         let ordinary_id = state.widgets.get_id_by_name("RenderModelOrdinary").unwrap();
-        let list = build_render_list(
-            &[thumb_id, ordinary_id],
-            &state.widgets,
-            (state.screen_width, state.screen_height),
-        );
+        let list = build_render_list(&[thumb_id, ordinary_id], &state.widgets);
         assert_eq!(list.len(), 1, "ordinary unanchored texture stays omitted");
         assert_eq!(list[0].0, thumb_id);
         (
@@ -869,26 +770,79 @@ mod tests {
             "#,
         )
         .unwrap();
-        let state = env.state().borrow();
+        let mut state = env.state().borrow_mut();
+        state.ensure_layout_rects();
         let registry = &state.widgets;
         let id = registry.get_id_by_name("GradientCullProbe").unwrap();
         assert_eq!(registry.get(id).unwrap().alpha, 0.0);
-        let list = build_render_list(&[id], registry, (1024.0, 768.0));
+        let list = build_render_list(&[id], registry);
         assert_eq!(list.len(), 1);
         assert_eq!(list[0].3, 0.5);
+    }
+
+    /// `Clip` has no point and is computed at the origin of UIParent, where the
+    /// regions below it stand. They are placed on UIParent.
+    const UNPLACED_CLIP: &str = r#"
+        Clip:SetSize(200, 200)
+        ClipRegion = Clip:CreateTexture("ClipRegion")
+        ClipChild = CreateFrame("Frame", "ClipChild", holder)
+        ClipChildRegion = ClipChild:CreateTexture("ClipChildRegion")
+        for _, region in ipairs({ ClipRegion, ClipChild, ClipChildRegion }) do
+            region:SetSize(50, 50)
+            region:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 20, -20)
+        end
+    "#;
+
+    fn drawn_names(env: &wow_ui_sim::lua_api::WowLuaEnv) -> Vec<&'static str> {
+        let mut state = env.state().borrow_mut();
+        state.ensure_layout_rects();
+        let registry = &state.widgets;
+        let is_drawn = |name: &&str| {
+            let id = registry.get_id_by_name(name).unwrap();
+            !build_render_list(&[id], registry).is_empty()
+        };
+        let names = ["ClipRegion", "ClipChild", "ClipChildRegion"];
+        names.into_iter().filter(is_drawn).collect()
+    }
+
+    #[test]
+    fn a_clipping_frame_without_a_valid_rect_draws_nothing_below_it() {
+        let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
+        env.exec("Clip = CreateFrame('Frame', nil, UIParent); holder = Clip")
+            .unwrap();
+        env.exec(UNPLACED_CLIP).unwrap();
+        let all = ["ClipRegion", "ClipChild", "ClipChildRegion"];
+        assert_eq!(drawn_names(&env), all, "it does not clip");
+        env.exec("Clip:SetClipsChildren(true)").unwrap();
+        assert_eq!(drawn_names(&env), [""; 0]);
+        env.exec("Clip:SetPoint('TOPLEFT')").unwrap();
+        assert_eq!(drawn_names(&env), all);
+    }
+
+    #[test]
+    fn a_scroll_frame_without_a_valid_rect_draws_nothing_of_its_scroll_child() {
+        let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
+        env.exec(
+            r#"
+            Clip = CreateFrame("ScrollFrame", nil, UIParent)
+            holder = CreateFrame("Frame", nil, Clip)
+            holder:SetSize(200, 200)
+            Clip:SetScrollChild(holder)
+            "#,
+        )
+        .unwrap();
+        env.exec(UNPLACED_CLIP).unwrap();
+        assert_eq!(drawn_names(&env), ["ClipRegion"], "not in the scroll child");
+        env.exec("Clip:SetPoint('TOPLEFT')").unwrap();
+        let all = ["ClipRegion", "ClipChild", "ClipChildRegion"];
+        assert_eq!(drawn_names(&env), all);
     }
 
     #[test]
     fn render_list_skips_unanchored_child_frames() {
         let mut registry = WidgetRegistry::new();
 
-        let mut root = Frame::new(WidgetType::Frame, Some("UIParent".to_string()), None);
-        root.layout_rect = Some(wow_ui_sim::LayoutRect {
-            x: 0.0,
-            y: 0.0,
-            width: 1024.0,
-            height: 768.0,
-        });
+        let root = Frame::new(WidgetType::Frame, Some("UIParent".to_string()), None);
         let root_id = root.id;
         registry.register(root);
 
@@ -898,7 +852,8 @@ mod tests {
         registry.register(unanchored);
         registry.add_child(root_id, unanchored_id);
 
-        let render_list = build_render_list(&[unanchored_id], &registry, (1024.0, 768.0));
+        let registry = laid_out(registry);
+        let render_list = build_render_list(&[unanchored_id], &registry);
 
         assert!(
             render_list.is_empty(),
@@ -910,13 +865,7 @@ mod tests {
     fn render_list_keeps_anchored_child_frames() {
         let mut registry = WidgetRegistry::new();
 
-        let mut root = Frame::new(WidgetType::Frame, Some("UIParent".to_string()), None);
-        root.layout_rect = Some(wow_ui_sim::LayoutRect {
-            x: 0.0,
-            y: 0.0,
-            width: 1024.0,
-            height: 768.0,
-        });
+        let root = Frame::new(WidgetType::Frame, Some("UIParent".to_string()), None);
         let root_id = root.id;
         registry.register(root);
 
@@ -933,7 +882,8 @@ mod tests {
         registry.register(anchored);
         registry.add_child(root_id, anchored_id);
 
-        let render_list = build_render_list(&[anchored_id], &registry, (1024.0, 768.0));
+        let registry = laid_out(registry);
+        let render_list = build_render_list(&[anchored_id], &registry);
 
         assert_eq!(render_list.len(), 1);
         assert_eq!(render_list[0].0, anchored_id);
@@ -943,13 +893,7 @@ mod tests {
     fn render_list_skips_children_of_unanchored_frames() {
         let mut registry = WidgetRegistry::new();
 
-        let mut root = Frame::new(WidgetType::Frame, Some("UIParent".to_string()), None);
-        root.layout_rect = Some(wow_ui_sim::LayoutRect {
-            x: 0.0,
-            y: 0.0,
-            width: 1024.0,
-            height: 768.0,
-        });
+        let root = Frame::new(WidgetType::Frame, Some("UIParent".to_string()), None);
         let root_id = root.id;
         registry.register(root);
 
@@ -972,7 +916,8 @@ mod tests {
         registry.register(child_texture);
         registry.add_child(unanchored_id, child_id);
 
-        let render_list = build_render_list(&[child_id], &registry, (1024.0, 768.0));
+        let registry = laid_out(registry);
+        let render_list = build_render_list(&[child_id], &registry);
 
         assert!(
             render_list.is_empty(),

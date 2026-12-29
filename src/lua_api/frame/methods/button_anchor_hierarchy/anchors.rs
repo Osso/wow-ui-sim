@@ -291,13 +291,10 @@ pub(super) fn clear_all_points(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn clear_frame_anchors(sim: &mut crate::lua_api::SimState, id: u64) {
+pub(crate) fn clear_frame_anchors(sim: &mut crate::lua_api::SimState, id: u64) {
     sim.widgets.remove_all_anchor_dependents_for(id);
     if let Some(frame) = sim.widgets.get_mut_for_anchor_edit(id) {
         frame.clear_all_points();
-    }
-    if crate::client_profile::ACTIVE.uses_wowless_pass_geometry() {
-        sim.widgets.invalidate_rect_chain(id);
     }
     sim.widgets.mark_anchor_rect_dirty(id);
 }

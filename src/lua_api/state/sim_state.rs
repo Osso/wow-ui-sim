@@ -460,15 +460,16 @@ pub struct SimState {
     pub(crate) pending_scroll_range_updates: HashSet<u64>,
     pub visible_on_update_cache: Option<Vec<u64>>,
     pub strata_buckets: Option<Vec<Vec<u64>>>,
-    /// DFS order before same-level region interleaving, for subtree repairs.
-    pub(crate) strata_tree_buckets: Option<Vec<Vec<u64>>>,
-    pub(crate) active_toplevel_show_orders: HashMap<u64, u64>,
-    pub(crate) next_toplevel_show_order: u64,
+    /// The mouse list, cached and invalidated like `strata_buckets`.
+    pub(crate) mouse_buckets: Option<Vec<Vec<u64>>>,
+    /// Last value the raise operation wrote.
+    pub(crate) raise_counter: u64,
     pub pending_hit_grid_changes: Vec<(u64, bool)>,
     pub pending_texture_preloads: BTreeSet<String>,
     pub animation_groups: HashMap<u64, AnimGroupState>,
     pub active_animation_groups: HashSet<u64>,
     pub(crate) active_animation_template_nodes: HashSet<String>,
+    pub(crate) templates_in_use: Vec<crate::lua_api::globals::create_frame::TemplateUse>,
     pub next_anim_group_id: u64,
     pub anim_frame_to_group: HashMap<u64, u64>,
     pub anim_frame_to_anim: HashMap<u64, (u64, usize)>,
@@ -605,7 +606,6 @@ pub struct SimState {
     pub equipped_artifact: Option<ArtifactInfo>,
     pub artifact_point_costs: HashMap<(i32, i32), i64>,
     pub allied_races: HashMap<i64, AlliedRaceInfo>,
-    pub model_scenes: HashMap<i64, Vec<String>>,
     pub active_player_interactions: HashSet<i32>,
     pub last_confirmed_interaction: Option<i32>,
     #[cfg(feature = "client-wowforever")]
@@ -1228,7 +1228,6 @@ pub struct SimState {
     pub loading_addon_secure_env: Option<bool>,
     pub executing_addon_index: Option<u16>,
     pub loading_nil_symbol_environment: Option<NilSymbolEnvironment>,
-    pub loading_forbidden: bool,
     pub loading_full_lockdown: bool,
     pub loading_scoped_script_env: Option<rilua::Val>,
     pub loading_add_to_secure_env: bool,
@@ -1525,7 +1524,7 @@ pub struct SimState {
     /// INFERRED R88dx host input; false is the sell-all-junk feature default.
     pub merchant_sell_all_junk_feature_enabled: bool,
     pub tabard_frame_open: bool,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub(crate) tabard_vendor: crate::lua_api::globals::real::tabard_vendor::TabardVendorState,
     pub trainer_frame_open: bool,
     pub socket_frame_open: bool,
@@ -1774,6 +1773,12 @@ pub struct SimState {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub character_customizations:
         Option<Vec<crate::c_api::c_character_creation_customizations::Category>>,
+    /// Selected customization choices, keyed by race ID and sex.
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    pub customization_selections:
+        HashMap<(i64, i64), crate::c_api::c_character_creation_customizations::Selection>,
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    pub customization_memory: crate::c_api::c_character_creation_customizations::ChoiceMemory,
     /// Byte copied from Forever's Glue feature-status update.
     pub name_reservation_feature_status: u8,
     /// Names that a client data list holds, which the text does not show.
@@ -1833,7 +1838,7 @@ pub struct SimState {
     pub character_create_blur_enabled: bool,
     /// Stored Glue character-create zoom; camera profiles are not rendered.
     pub character_create_camera_zoom: i32,
-    /// Native custom-zoom flag; the simulator has no producer for this input.
+    /// Whether the player changed the zoom; `ZoomCamera` sets it.
     pub character_create_camera_zoom_is_custom: bool,
     /// Host-supplied facing in degrees, keyed by selected character-create race/sex IDs.
     pub character_create_default_facing_by_race_sex: HashMap<(i64, i64), f64>,
@@ -2117,6 +2122,12 @@ impl SimState {
     /// Screen pixels that the simulator draws per unit of the screen size.
     pub fn px_per_unit(&self) -> f32 {
         self.physical_screen_height / self.screen_height
+    }
+
+    /// The shape of the window, which the size of inline icons depends on.
+    pub fn window_shape(&self) -> crate::render::inline_markup::WindowShape {
+        let window = (self.physical_screen_width, self.physical_screen_height);
+        crate::render::inline_markup::WindowShape::of(window)
     }
 
     pub(crate) fn loot_slot_at(&self, index: usize) -> Option<&LootSlot> {

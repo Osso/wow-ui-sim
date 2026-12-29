@@ -52,12 +52,6 @@ if rawget(_G, "SpellGetVisibilityInfo") == nil then
   end
 end
 
--- ─── PvP / honor stats ─────────────────────────────────────────────────────
-
-if rawget(_G, "GetTabardCreationCost") == nil then
-  function GetTabardCreationCost() return 0 end
-end
-
 -- ─── Quest tracking ────────────────────────────────────────────────────────
 
 if rawget(_G, "GetNumQuestWatches") == nil then

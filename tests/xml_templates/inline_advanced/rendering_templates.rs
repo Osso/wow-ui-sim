@@ -157,9 +157,10 @@ fn xml_statusbar_rotates_texture_before_onload() {
     let env = WowLuaEnv::new().unwrap();
     let dir = create_test_addon(
         r#"<Ui>
-    <StatusBar name="XmlRotatedStatusBar" parent="UIParent" rotatesTexture="true">
+    <StatusBar name="XmlRotatedStatusBar" parent="UIParent" rotatesTexture="true" minValue="0" maxValue="1" defaultValue="1">
+        <Size x="200" y="20"/><Anchors><Anchor point="CENTER"/></Anchors>
         <BarTexture file="Interface\Buttons\WHITE8X8"/>
-        <Scripts><OnLoad>self.rotationAtLoad = self:GetRotatesTexture(); self.coordsAtLoad = table.concat({self:GetStatusBarTexture():GetTexCoord()}, ",")</OnLoad></Scripts>
+        <Scripts><OnLoad>self.rotationAtLoad = self:GetRotatesTexture()</OnLoad></Scripts>
     </StatusBar>
 </Ui>"#,
         "TestXmlStatusBarRotation",
@@ -170,9 +171,12 @@ fn xml_statusbar_rotates_texture_before_onload() {
     )
     .expect("addon load should succeed");
 
+    // The frame update places the picture (clean room answer 448).
+    env.fire_on_update(0.01).unwrap();
     let (rotates, at_load, coords): (bool, bool, String) = env
         .eval(
-            "return XmlRotatedStatusBar:GetRotatesTexture(), XmlRotatedStatusBar.rotationAtLoad, XmlRotatedStatusBar.coordsAtLoad",
+            r#"return XmlRotatedStatusBar:GetRotatesTexture(), XmlRotatedStatusBar.rotationAtLoad,
+                      table.concat({XmlRotatedStatusBar:GetStatusBarTexture():GetTexCoord()}, ",")"#,
         )
         .unwrap();
     assert!(rotates && at_load);
@@ -185,7 +189,8 @@ fn xml_statusbar_inherits_rotation_with_explicit_false_override() {
     let env = WowLuaEnv::new().unwrap();
     let dir = create_test_addon(
         r#"<Ui>
-    <StatusBar name="XmlRotatedTemplate" virtual="true" rotatesTexture="true">
+    <StatusBar name="XmlRotatedTemplate" virtual="true" rotatesTexture="true" minValue="0" maxValue="1" defaultValue="1">
+        <Size x="200" y="20"/><Anchors><Anchor point="CENTER"/></Anchors>
         <BarTexture file="Interface\Buttons\WHITE8X8"/>
         <Scripts><OnLoad>self.rotationAtLoad = self:GetRotatesTexture()</OnLoad></Scripts>
     </StatusBar>
@@ -200,6 +205,7 @@ fn xml_statusbar_inherits_rotation_with_explicit_false_override() {
     )
     .expect("addon load should succeed");
 
+    env.fire_on_update(0.01).unwrap();
     let (inherited, inherited_at_load, inherited_coords, overridden, overridden_at_load, override_coords):
         (bool, bool, String, bool, bool, String) = env
         .eval(
@@ -215,15 +221,90 @@ fn xml_statusbar_inherits_rotation_with_explicit_false_override() {
     assert_ne!(override_coords, inherited_coords);
 }
 
+/// Stock user: the right bar of `UIWidgetTemplateDoubleStatusBar`.
+#[test]
+fn xml_statusbar_reverse_fill_keeps_the_right_edge() {
+    clear_templates();
+    let env = WowLuaEnv::new().unwrap();
+    let dir = create_test_addon(
+        r#"<Ui>
+    <StatusBar name="XmlReverseTemplate" virtual="true" reverseFill="true" minValue="0" maxValue="4" defaultValue="1">
+        <Size x="200" y="20"/><Anchors><Anchor point="CENTER"/></Anchors>
+        <BarTexture file="Interface\Buttons\WHITE8X8"/>
+        <Scripts><OnLoad>self.reverseAtLoad = self:GetReverseFill()</OnLoad></Scripts>
+    </StatusBar>
+    <StatusBar name="XmlReverseBar" parent="UIParent" inherits="XmlReverseTemplate"/>
+    <StatusBar name="XmlReverseFalse" parent="UIParent" inherits="XmlReverseTemplate" reverseFill="false"/>
+    <StatusBar name="XmlReverseEmpty" parent="UIParent" inherits="XmlReverseTemplate" reverseFill=""/>
+</Ui>"#,
+        "TestXmlStatusBarReverseFill",
+    );
+    load_addon(
+        &env.loader_env(),
+        &dir.path().join("TestXmlStatusBarReverseFill.toc"),
+    )
+    .expect("addon load should succeed");
+    env.exec(
+        "XmlReverseRuntimeBar = CreateFrame('StatusBar', nil, UIParent, 'XmlReverseTemplate')",
+    )
+    .unwrap();
+
+    env.fire_on_update(0.01).unwrap();
+    env.exec(
+        r#"
+        for _, bar in ipairs({XmlReverseBar, XmlReverseRuntimeBar, XmlReverseFalse, XmlReverseEmpty}) do
+            local fill = bar:GetStatusBarTexture()
+            assert(bar:GetReverseFill() and bar.reverseAtLoad)
+            assert(math.abs(fill:GetRight() - bar:GetRight()) < 0.01)
+            assert(math.abs(fill:GetLeft() - bar:GetLeft() - 150) < 0.01)
+        end
+        "#,
+    )
+    .unwrap();
+}
+
+/// Clean-room answer 450, point 7. No stock file uses `fillStyle`.
+#[test]
+fn xml_statusbar_fill_style_wins_on_its_element_and_the_last_element_wins() {
+    clear_templates();
+    let env = WowLuaEnv::new().unwrap();
+    let dir = create_test_addon(
+        r#"<Ui>
+    <StatusBar name="XmlCenterTemplate" virtual="true" reverseFill="true" fillStyle="Center"/>
+    <StatusBar name="XmlStyleInherited" parent="UIParent" inherits="XmlCenterTemplate"/>
+    <StatusBar name="XmlStyleReversed" parent="UIParent" inherits="XmlCenterTemplate" reverseFill="false"/>
+    <StatusBar name="XmlStyleUnknown" parent="UIParent" inherits="XmlCenterTemplate" fillStyle="SIDEWAYS"/>
+    <StatusBar name="XmlStyleStandard" parent="UIParent" inherits="XmlCenterTemplate" fillStyle="STANDARD"/>
+    <StatusBar name="XmlStyleNoRange" parent="UIParent" fillStyle="standardNoRangeFill"/>
+</Ui>"#,
+        "TestXmlStatusBarFillStyle",
+    );
+    load_addon(
+        &env.loader_env(),
+        &dir.path().join("TestXmlStatusBarFillStyle.toc"),
+    )
+    .expect("addon load should succeed");
+    let styles: String = env
+        .eval(
+            r#"return table.concat({
+                XmlStyleInherited:GetFillStyle(), XmlStyleReversed:GetFillStyle(),
+                XmlStyleUnknown:GetFillStyle(), XmlStyleStandard:GetFillStyle(),
+                XmlStyleNoRange:GetFillStyle()}, ",")"#,
+        )
+        .unwrap();
+    assert_eq!(styles, "2,3,2,0,1");
+}
+
 #[test]
 fn create_frame_statusbar_template_applies_rotation_before_onload() {
     clear_templates();
     let env = WowLuaEnv::new().unwrap();
     let dir = create_test_addon(
         r#"<Ui>
-    <StatusBar name="RuntimeRotatedStatusBarTemplate" virtual="true" rotatesTexture="true">
+    <StatusBar name="RuntimeRotatedStatusBarTemplate" virtual="true" rotatesTexture="true" minValue="0" maxValue="1" defaultValue="1">
+        <Size x="200" y="20"/><Anchors><Anchor point="CENTER"/></Anchors>
         <BarTexture file="Interface\Buttons\WHITE8X8"/>
-        <Scripts><OnLoad>self.rotationAtLoad = self:GetRotatesTexture(); self.coordsAtLoad = table.concat({self:GetStatusBarTexture():GetTexCoord()}, ",")</OnLoad></Scripts>
+        <Scripts><OnLoad>self.rotationAtLoad = self:GetRotatesTexture()</OnLoad></Scripts>
     </StatusBar>
 </Ui>"#,
         "TestRuntimeStatusBarRotation",
@@ -234,10 +315,13 @@ fn create_frame_statusbar_template_applies_rotation_before_onload() {
     )
     .expect("addon load should succeed");
 
+    env.exec(r#"bar = CreateFrame("StatusBar", nil, UIParent, "RuntimeRotatedStatusBarTemplate")"#)
+        .unwrap();
+    env.fire_on_update(0.01).unwrap();
     let (rotates, at_load, coords): (bool, bool, String) = env
         .eval(
-            r#"local bar = CreateFrame("StatusBar", nil, UIParent, "RuntimeRotatedStatusBarTemplate")
-               return bar:GetRotatesTexture(), bar.rotationAtLoad, bar.coordsAtLoad"#,
+            r#"return bar:GetRotatesTexture(), bar.rotationAtLoad,
+                      table.concat({bar:GetStatusBarTexture():GetTexCoord()}, ",")"#,
         )
         .unwrap();
     assert!(rotates && at_load);

@@ -1244,16 +1244,10 @@ type OldStackPowerLfg = (
     String,
 );
 
-// Blizzard_EnvironmentCleanup clears the public C_WowTokenSecure binding
-// (EnvironmentCleanup.lua:224); since ba4c5c08b9 the post-cleanup restore
-// leaves it absent. The token model is covered by tests/wowtoken_secure.rs.
 #[test]
-fn test_old_stack_power_lfg_and_cleanup_globals_exist_on_rilua_path() {
+fn test_old_stack_power_and_lfg_globals_exist_on_rilua_path() {
     let env = WowLuaEnv::new().unwrap();
     crate::loader::tests::load_color_globals(&env);
-    env.exec("C_WowTokenSecure = nil").unwrap();
-    env.exec("LE_GAME_ERR_SPELL_COOLDOWN = nil").unwrap();
-    env.restore_post_cleanup_globals();
 
     let values: OldStackPowerLfg = env.eval(OLD_STACK_POWER_LFG_PROBE).unwrap();
     let power = (values.0, values.1, values.2, values.3, values.4.as_str());
@@ -1268,11 +1262,9 @@ fn test_old_stack_power_lfg_and_cleanup_globals_exist_on_rilua_path() {
     assert_eq!((values.6.as_str(), values.8), lfr);
     assert_eq!(values.9, "function");
 
-    let cleanup: (String, i64) = env
-        .eval("return type(rawget(_G, 'C_WowTokenSecure')), LE_GAME_ERR_SPELL_COOLDOWN")
-        .unwrap();
+    let actual: i64 = env.eval("return LE_GAME_ERR_SPELL_COOLDOWN").unwrap();
     let spell_cooldown = if cfg!(classic_client_api) { 55 } else { 61 };
-    assert_eq!(cleanup, ("nil".to_string(), spell_cooldown));
+    assert_eq!(actual, spell_cooldown);
 }
 
 /// Each client has the numbers of its own table (`string_data/game_errors`).

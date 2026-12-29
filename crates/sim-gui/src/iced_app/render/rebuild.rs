@@ -11,7 +11,6 @@ use wow_ui_sim::render::{FrameQuadSnapshot, QuadBatch};
 use wow_ui_sim::widget::{FrameStrata, WidgetType};
 
 use super::super::quad_builders::{FrameQuadEmit, emit_frame_quads};
-use super::super::statusbar::collect_statusbar_fills;
 use super::super::strata_emit::{build_render_list, resolve_eff_alpha};
 use super::super::tooltip::TooltipRenderData;
 
@@ -25,7 +24,6 @@ pub struct DirtyStrataRebuildParams<'a> {
     pub size: Size,
     pub strata_buckets: &'a [Vec<u64>],
     pub widgets: &'a wow_ui_sim::widget::WidgetRegistry,
-    pub pressed_frame: Option<u64>,
     pub hovered_frame: Option<u64>,
     pub message_frames: &'a HashMap<u64, wow_ui_sim::lua_api::MessageFrameData>,
     pub tooltip_data: &'a HashMap<u64, TooltipRenderData>,
@@ -79,7 +77,6 @@ impl<'a> RebuildStrataBatches<'a> {
         EmitStrataCached {
             bucket,
             dirty_ids: self.dirty_ids,
-            screen_size: (self.size.width / UI_SCALE, self.size.height / UI_SCALE),
             ctx: self.ctx,
         }
     }
@@ -88,7 +85,6 @@ impl<'a> RebuildStrataBatches<'a> {
 #[derive(Clone, Copy)]
 struct StrataRenderContext<'a> {
     registry: &'a wow_ui_sim::widget::WidgetRegistry,
-    pressed_frame: Option<u64>,
     hovered_frame: Option<u64>,
     message_frames: &'a HashMap<u64, wow_ui_sim::lua_api::MessageFrameData>,
     tooltip_data: &'a HashMap<u64, TooltipRenderData>,
@@ -99,7 +95,6 @@ struct StrataRenderContext<'a> {
 struct EmitStrataCached<'a> {
     bucket: &'a [u64],
     dirty_ids: Option<&'a FxHashSet<u64>>,
-    screen_size: (f32, f32),
     ctx: StrataRenderContext<'a>,
 }
 
@@ -139,13 +134,11 @@ impl
 struct EmitOneFrame<'a> {
     entry: RenderListEntry,
     ctx: StrataRenderContext<'a>,
-    statusbar_fills: &'a HashMap<u64, super::super::statusbar::StatusBarFill>,
 }
 
 struct EmitUncachedFrame<'a> {
     entry: RenderListEntry,
     ctx: StrataRenderContext<'a>,
-    statusbar_fills: &'a HashMap<u64, super::super::statusbar::StatusBarFill>,
 }
 
 fn emit_marble_background(batch: &mut QuadBatch, size: Size) {
@@ -212,8 +205,6 @@ fn frame_quad_emit<'a>(
         widget: frame,
         bounds,
         clip_bounds,
-        bar_fill: params.statusbar_fills.get(&id),
-        pressed_frame: ctx.pressed_frame,
         hovered_frame: ctx.hovered_frame,
         message_frames: Some(ctx.message_frames),
         tooltip_data: Some(ctx.tooltip_data),
@@ -236,7 +227,6 @@ fn should_emit_frame(
         entry.eff_alpha,
         &no_visible_ids,
         ctx.registry,
-        ctx.pressed_frame,
         ctx.hovered_frame,
     );
     !skip_frame && has_renderable_size(frame, entry.rect)
@@ -275,8 +265,7 @@ fn emit_strata_cached(
     text_ctx: &mut Option<(&mut WowFontSystem, &mut GlyphAtlas)>,
     params: EmitStrataCached<'_>,
 ) -> EmitStats {
-    let render_list = build_render_list(params.bucket, params.ctx.registry, params.screen_size);
-    let statusbar_fills = collect_statusbar_fills(&render_list, params.ctx.registry);
+    let render_list = build_render_list(params.bucket, params.ctx.registry);
     let mut stats = EmitStats {
         cached: 0,
         emitted: 0,
@@ -302,7 +291,6 @@ fn emit_strata_cached(
             EmitUncachedFrame {
                 entry,
                 ctx: params.ctx,
-                statusbar_fills: &statusbar_fills,
             },
         );
         if emitted {
@@ -326,7 +314,6 @@ fn emit_uncached_frame(
         EmitOneFrame {
             entry: params.entry,
             ctx: params.ctx,
-            statusbar_fills: params.statusbar_fills,
         },
     );
     snapshots.insert(
@@ -542,7 +529,6 @@ pub fn rebuild_dirty_strata_batches_for_registry(
             strata_buckets: params.strata_buckets,
             ctx: StrataRenderContext {
                 registry: params.widgets,
-                pressed_frame: params.pressed_frame,
                 hovered_frame: params.hovered_frame,
                 message_frames: params.message_frames,
                 tooltip_data: params.tooltip_data,

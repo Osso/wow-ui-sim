@@ -952,7 +952,6 @@ The [owning contract](../../specs/wrath-friends-legacy.md) records static12340 p
 - [blizzard_transmog_shared_loads.rs](../../../tests/blizzard_transmog_shared_loads.rs) — retail public-nil and TransmogUtil regression proof
 - [secure_env.rs](../../../src/lua_api/globals/security/secure_env.rs) — isolated secure globals and secure publication tracking
 - [precompiled.rs](../../../src/loader/precompiled.rs) — raw `_G.self` lifecycle receiver handling
-- [environment_cleanup_restore.rs](../../../src/lua_api/workarounds/temporary/environment_cleanup_restore.rs) — raw `C_StoreSecure` restoration proof
 - rilua commits `1a7c9de` and `3630419` — VM-scoped syntactic-global lookup provenance and `debug.isglobalindex()`
 - [auth_challenge_frame_parent.rs](../../../src/lua_api/workarounds/temporary/auth_challenge_frame_parent.rs) — addon-specific AuthChallenge public export bridge
 - [enums.rs](../../../src/lua_api/env_init/enums.rs) — enum-table reseeding that preserves existing Blizzard extensions
@@ -999,7 +998,7 @@ The [owning contract](../../specs/wrath-friends-legacy.md) records static12340 p
 - [[addon-loading]] — addon execution, idempotent loaded-addon handling, and environment boundaries
 - [[taint-system]] — secure/public environments and secure-button publication boundaries
 - [[kiosk-session]] — Retail/Forever supplied Kiosk session state
-- [[post-load-workaround-audit]] — explicit post-cleanup restoration hooks
+- [[post-load-workaround-audit]] — explicit post-load hooks
 - [[event-system]] — fire_event, SetScript, OnUpdate tick mechanism
 - [[xml-template-system]] — XML script declaration and optimized installation paths
 - [[widget-system]] — `WidgetRegistry` hierarchy storage and public Button/SetParent boundaries

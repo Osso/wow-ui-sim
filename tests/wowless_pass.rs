@@ -7,16 +7,10 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-fn retail_reverse_walk() -> bool {
-    wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::Retail
-}
-
 #[test]
 fn resize_invalidates_hidden_anchor_and_transitive_dependents() {
     let env = WowLuaEnv::new().unwrap();
-    let modern = wow_ui_sim::client_profile::ACTIVE.uses_wowless_pass_geometry();
-    let retail = retail_reverse_walk();
-    env.exec(&format!(
+    env.exec(
         r#"
         local p = CreateFrame('Frame')
         p:SetSize(100, 100)
@@ -31,14 +25,14 @@ fn resize_invalidates_hidden_anchor_and_transitive_dependents() {
         p:SetWidth(100)
         assert(p:IsRectValid() and f:IsRectValid() and child:IsRectValid())
         p:SetWidth(200)
-        if {modern} then assert(not p:IsRectValid()) end
-        if {retail} then assert(not f:IsRectValid() and not child:IsRectValid()) end
+        assert(not p:IsRectValid())
+        assert(not f:IsRectValid() and not child:IsRectValid())
         assert(p:GetWidth() == 200 and p:IsRectValid())
-        if {retail} then assert(not f:IsRectValid() and not child:IsRectValid()) end
+        assert(not f:IsRectValid() and not child:IsRectValid())
         assert(child:GetRect())
         assert(not p:IsVisible() and p:IsRectValid() and f:IsRectValid() and child:IsRectValid())
-    "#
-    ))
+    "#,
+    )
     .unwrap();
 }
 
@@ -62,44 +56,35 @@ fn clean_geometry_query_allows_an_existing_shared_view() {
     drop(view);
 }
 
-fn bounds_and_hit_probe_script(modern: bool, retail: bool) -> String {
-    format!(
-        r#"
-        local function sibling() return CreateFrame('Frame', nil, UIParent) end
-        local probe = sibling()
-        probe:SetSize(10,10)
-        probe:SetPoint('TOPLEFT', UIParent, 'TOPLEFT', 150,0)
-        assert(probe:GetWidth() == 10)
-        for _, query in ipairs({{'GetBoundsRect','IsMouseOver','Intersects'}}) do
-            local a,b,c = sibling(),sibling(),sibling()
-            a:SetPoint('TOPLEFT', UIParent, 'TOPLEFT')
-            a:SetSize(100,20)
-            b:SetAllPoints(a)
-            c:SetAllPoints(b)
-            c:EnableMouse(true)
-            assert(c:GetWidth() == 100)
-            a:SetWidth(200)
-            if {retail} then assert(not c:IsRectValid()) end
-            assert(a:GetWidth() == 200)
-            if {modern} then
-                if query == 'GetBoundsRect' then
-                    assert(select(3,c:GetBoundsRect()) == 200)
-                elseif query == 'IsMouseOver' then assert(c:IsMouseOver())
-                else assert(c:Intersects(probe)) end
-            end
-        end
-    "#
-    )
-}
+const BOUNDS_AND_HIT_PROBE: &str = r#"
+    local function sibling() return CreateFrame('Frame', nil, UIParent) end
+    local probe = sibling()
+    probe:SetSize(10,10)
+    probe:SetPoint('TOPLEFT', UIParent, 'TOPLEFT', 150,0)
+    assert(probe:GetWidth() == 10)
+    for _, query in ipairs({'GetBoundsRect','IsMouseOver','Intersects'}) do
+        local a,b,c = sibling(),sibling(),sibling()
+        a:SetPoint('TOPLEFT', UIParent, 'TOPLEFT')
+        a:SetSize(100,20)
+        b:SetAllPoints(a)
+        c:SetAllPoints(b)
+        c:EnableMouse(true)
+        assert(c:GetWidth() == 100)
+        a:SetWidth(200)
+        assert(not c:IsRectValid())
+        assert(a:GetWidth() == 200)
+        if query == 'GetBoundsRect' then
+            assert(select(3,c:GetBoundsRect()) == 200)
+        elseif query == 'IsMouseOver' then assert(c:IsMouseOver())
+        else assert(c:Intersects(probe)) end
+    end
+"#;
 
 #[test]
 fn bounds_and_hit_queries_follow_transitive_anchor_changes() {
     let env = WowLuaEnv::new().unwrap();
     env.state().borrow_mut().mouse_position = Some((150.0, 10.0));
-    let modern = wow_ui_sim::client_profile::ACTIVE.uses_wowless_pass_geometry();
-    let retail = retail_reverse_walk();
-    env.exec(&bounds_and_hit_probe_script(modern, retail))
-        .unwrap();
+    env.exec(BOUNDS_AND_HIT_PROBE).unwrap();
 }
 
 #[test]
@@ -141,22 +126,18 @@ fn dirty_sibling_keeps_clean_bounds_query_shared_view() {
     "#,
     )
     .unwrap();
-    let modern = wow_ui_sim::client_profile::ACTIVE.uses_wowless_pass_geometry();
     let view = env.state().borrow();
     let width = env
         .eval::<f64>("return (select(3, DirtySiblingBounds:GetBoundsRect()))")
         .unwrap();
     drop(view);
-    if modern {
-        assert_eq!(width, 200.0);
-    }
+    assert_eq!(width, 200.0);
 }
 
 #[test]
 fn invisible_frames_resolve_on_explicit_geometry_query() {
     let env = WowLuaEnv::new().unwrap();
-    let modern = wow_ui_sim::client_profile::ACTIVE.uses_wowless_pass_geometry();
-    env.exec(&format!(
+    env.exec(
         r#"
         local parent = CreateFrame('Frame')
         parent:SetSize(100, 100)
@@ -168,20 +149,18 @@ fn invisible_frames_resolve_on_explicit_geometry_query() {
         parent:Hide()
         parent:SetSize(200, 150)
         child:SetHeight(60)
-        if {modern} then assert(not parent:IsRectValid() and not child:IsRectValid()) end
+        assert(not parent:IsRectValid() and not child:IsRectValid())
         assert(child:GetHeight() == 60)
         assert(child:IsRectValid() and parent:IsRectValid())
-    "#
-    ))
+    "#,
+    )
     .unwrap();
 }
 
 #[test]
 fn scale_and_anchor_removal_invalidate_resolved_dependents() {
     let env = WowLuaEnv::new().unwrap();
-    let modern = wow_ui_sim::client_profile::ACTIVE.uses_wowless_pass_geometry();
-    let retail = retail_reverse_walk();
-    env.exec(&format!(
+    env.exec(
         r#"
         local p = CreateFrame('Frame')
         p:SetSize(100, 100)
@@ -190,14 +169,14 @@ fn scale_and_anchor_removal_invalidate_resolved_dependents() {
         f:SetAllPoints(p)
         assert(f:GetRect() and p:IsRectValid() and f:IsRectValid())
         p:SetScale(1.5)
-        if {modern} then assert(not p:IsRectValid()) end
-        if {retail} then assert(not f:IsRectValid()) end
+        assert(not p:IsRectValid())
+        assert(not f:IsRectValid())
         assert(f:GetRect() and p:IsRectValid() and f:IsRectValid())
         p:ClearAllPoints()
-        if {retail} then assert(not p:IsRectValid() and not f:IsRectValid()) end
+        assert(not p:IsRectValid() and not f:IsRectValid())
         assert(not p:GetRect() and not f:GetRect())
-    "#
-    ))
+    "#,
+    )
     .unwrap();
 }
 
@@ -216,20 +195,19 @@ fn anchor_rebuild_preserves_remaining_edges_and_removes_replaced_targets() {
     )
     .unwrap();
     env.state().borrow_mut().widgets.rebuild_anchor_index();
-    let retail = retail_reverse_walk();
-    env.exec(&format!(
+    env.exec(
         r#"
         Anchored:SetPoint('TOPLEFT', UIParent, 'TOPLEFT')
         assert(Anchored:GetRect())
         AnchorTarget:SetWidth(120)
-        if {retail} then assert(not Anchored:IsRectValid()) end
+        assert(not Anchored:IsRectValid())
         Anchored:ClearAllPoints()
         Anchored:SetPoint('CENTER', UIParent)
         assert(AnchorTarget:GetRect() and Anchored:GetRect())
         AnchorTarget:SetWidth(140)
         assert(Anchored:IsRectValid())
-    "#
-    ))
+    "#,
+    )
     .unwrap();
 }
 

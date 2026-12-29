@@ -6,6 +6,7 @@ use std::time::Instant;
 use crate::loader::LoadTiming;
 use crate::loader::button::{
     apply_button_fonts_with_ref, apply_button_text_with_ref, apply_button_textures_with_ref,
+    create_button_textures,
 };
 use crate::loader::error::LoadError;
 use crate::loader::xml_frame_extras::{
@@ -49,15 +50,15 @@ fn create_children_and_finalize(
     seed_child_parent_arrays(env, frame, frame_id)?;
     create_node_content(env, frame, frame_id, name, subst_parent, timing)?;
     let anim_start = Instant::now();
-    apply_animation_groups(env, frame, frame_id, inherits)?;
+    // The template chain made the groups of the templates.
+    apply_animation_groups(env, frame, frame_id, "")?;
     timing.frame_anim_time += anim_start.elapsed();
     let public_name = if super::super::helpers::private_xml_children() {
         subst_parent
     } else {
         name
     };
-    timing.frame_button_time +=
-        apply_frame_button_extras(env, frame, frame_id, public_name, inherits)?;
+    timing.frame_button_time += apply_frame_button_extras(env, frame, frame_id, public_name)?;
     resolve_child_references(env, frame_id)?;
     fire_frame_lifecycle(env, frame, frame_id, name, inherits, timing);
     Ok(())
@@ -89,21 +90,22 @@ fn apply_frame_button_extras(
     frame: &crate::xml::FrameXml,
     frame_id: u64,
     name: &str,
-    inherits: &str,
 ) -> Result<std::time::Duration, LoadError> {
     let button_start = Instant::now();
     let frame_ref_name = format!("__frame_{frame_id}");
     // `CreateFrame(..., inherits)` already installs template-owned button
-    // texture/text extras. The XML finalize pass should only apply the
-    // frame's direct extras or inherited ButtonText regions get created twice.
-    apply_button_textures_with_ref(env, frame, name, frame_id, inherits)?;
-    apply_button_text_with_ref(env, frame, name, &frame_ref_name, "")?;
+    // texture/text extras. The XML finalize pass should only apply the frame's
+    // direct extras: a second pass makes inherited regions twice, and resets
+    // what the OnLoad of a child changed on them.
+    create_button_textures(env, frame, frame_id);
+    apply_button_textures_with_ref(env, frame, name, frame_id)?;
+    apply_button_text_with_ref(env, frame, name, &frame_ref_name)?;
     apply_button_fonts_with_ref(env, frame, name, &frame_ref_name, "")?;
     crate::loader::own_text::apply_own_text_with_ref(env, frame, name, &frame_ref_name, "")?;
-    apply_bar_texture(env, frame, name, inherits, frame_id)?;
-    apply_cooldown_xml(env, frame, inherits, frame_id);
-    apply_thumb_texture(env, frame, name, inherits, frame_id)?;
-    apply_colorselect_textures(env, frame, name, inherits, frame_id)?;
+    apply_bar_texture(env, frame, name, "", frame_id)?;
+    apply_cooldown_xml(env, frame, "", frame_id);
+    apply_thumb_texture(env, frame, name, "", frame_id)?;
+    apply_colorselect_textures(env, frame, name, "", frame_id)?;
     init_action_bar_tables(env, frame, &frame_ref_name);
     Ok(button_start.elapsed())
 }

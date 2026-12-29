@@ -1,6 +1,6 @@
 //! Template registry for virtual frames.
 
-use super::types::{FrameChildElement, FrameXml};
+use super::types::{FrameChildElement, FrameXml, TemplateScope};
 use super::types_support::KeyValueXml;
 use rilua::Val;
 use std::cell::RefCell;
@@ -182,6 +182,16 @@ pub fn get_template(name: &str) -> Option<TemplateEntry> {
     get_template_arc(name).map(|entry| entry.as_ref().clone())
 }
 
+/// The name under which the registry finds a template: the exact name first, then without case.
+pub fn get_registered_template_name(name: &str) -> Option<String> {
+    get_template_arc(name).map(|entry| entry.name.clone())
+}
+
+/// The scope marks of a template, by its own name only: `inherits` is not followed.
+pub fn get_template_scope(name: &str) -> Option<TemplateScope> {
+    get_template_arc(name).map(|entry| entry.frame.template_scope)
+}
+
 fn get_template_arc(name: &str) -> Option<Arc<TemplateEntry>> {
     with_template_registry(|registry| {
         if let Some(entry) = registry.entries.get(name) {
@@ -289,9 +299,7 @@ pub fn get_template_chain(names: &str) -> Arc<Vec<Arc<TemplateEntry>>> {
     let trimmed = names.trim();
     // A declared literal name can contain whitespace that is not a list separator.
     if trimmed != names && get_template_arc(names).is_some() {
-        let mut chain = Vec::new();
-        collect_template_chain(names, &mut chain, &mut HashSet::new());
-        return Arc::new(chain);
+        return Arc::new(collect_chain(&[names]));
     }
     let key = trimmed.to_string();
     if key.is_empty() {
@@ -303,34 +311,81 @@ pub fn get_template_chain(names: &str) -> Arc<Vec<Arc<TemplateEntry>>> {
         return cached;
     }
 
-    let chain = Arc::new(collect_comma_separated_chain(&key));
+    let chain = Arc::new(collect_chain(&listed_templates(&key)));
     with_template_registry_mut(|registry| {
         registry.chain_cache.insert(key, Arc::clone(&chain));
     });
     chain
 }
 
-fn collect_comma_separated_chain(key: &str) -> Vec<Arc<TemplateEntry>> {
+/// Collect the templates of a list. A repeated name applies at its last position.
+fn collect_chain(names: &[&str]) -> Vec<Arc<TemplateEntry>> {
     let mut chain: Vec<Arc<TemplateEntry>> = Vec::new();
-    let mut visited: HashSet<String> = HashSet::new();
-
-    // Process comma-separated template names. A repeated name applies at its
-    // last position, so remove its earlier entry before collecting it again.
-    for name in key.split(',').map(|s| s.trim()) {
-        if name.is_empty() {
-            continue;
-        }
-        if let Some(position) = chain
-            .iter()
-            .position(|entry| entry.name.eq_ignore_ascii_case(name))
-        {
-            chain.remove(position);
-        }
-        visited.retain(|visited_name| !visited_name.eq_ignore_ascii_case(name));
-        collect_template_chain(name, &mut chain, &mut visited);
-    }
-
+    walk_templates(names, &mut |entry, _| {
+        chain.retain(|earlier| earlier.name != entry.name);
+        chain.push(Arc::clone(entry));
+    });
     chain
+}
+
+/// The templates that are being applied while the content of `target` is applied for the list
+/// `names`: `target` and the templates through which the list reaches it.
+pub fn get_open_templates(names: &str, target: &str) -> Vec<String> {
+    let mut open = Vec::new();
+    walk_templates(&listed_templates(names), &mut |entry, path| {
+        if entry.name == target {
+            open = path.to_vec();
+        }
+    });
+    open
+}
+
+/// Marks a name in a template list as already being applied. XML text cannot contain NUL.
+const BEING_APPLIED: char = '\0';
+
+/// The list `names` for a frame that is made while the templates `open` are being applied: a walk
+/// through the list skips them as it skips a loop.
+pub fn list_without_open_templates(names: &str, open: &[String]) -> String {
+    let mut list: String = open
+        .iter()
+        .map(|name| format!("{BEING_APPLIED}{name},"))
+        .collect();
+    list.push_str(names);
+    list
+}
+
+fn listed_templates(names: &str) -> Vec<&str> {
+    // A declared literal name can contain whitespace that is not a list separator.
+    if names.trim() != names && get_template_arc(names).is_some() {
+        return vec![names];
+    }
+    split_names(names).collect()
+}
+
+fn split_names(names: &str) -> impl Iterator<Item = &str> {
+    names
+        .split(',')
+        .map(str::trim)
+        .filter(|name| !name.is_empty())
+}
+
+/// Receives a template and the names from the list entry down to that template.
+type TemplateVisitor<'a> = dyn FnMut(&Arc<TemplateEntry>, &[String]) + 'a;
+
+/// Visit the templates of a list in the order of their application, base first.
+fn walk_templates(names: &[&str], visit: &mut TemplateVisitor<'_>) {
+    let (open, names): (Vec<&str>, Vec<&str>) = names
+        .iter()
+        .partition(|name| name.starts_with(BEING_APPLIED));
+    let mut path: Vec<String> = open
+        .iter()
+        .map(|name| name.trim_start_matches(BEING_APPLIED).to_string())
+        .collect();
+    let mut visited = HashSet::new();
+    for name in names {
+        visited.retain(|earlier: &String| !earlier.eq_ignore_ascii_case(name));
+        walk_template(name, &mut path, &mut visited, visit);
+    }
 }
 
 /// Get cached lifecycle flags (OnLoad, OnShow) for a template inheritance chain.
@@ -367,29 +422,30 @@ pub fn get_template_lifecycle_flags(names: &str) -> (bool, bool) {
     flags
 }
 
-/// Recursively collect templates in the inheritance chain.
-fn collect_template_chain(
+/// A template that is reached again while it is being applied is skipped, and the client logs it.
+/// VERIFIED (request 438); no `LUA_WARNING` for it is known.
+fn walk_template(
     name: &str,
-    chain: &mut Vec<Arc<TemplateEntry>>,
+    path: &mut Vec<String>,
     visited: &mut HashSet<String>,
+    visit: &mut TemplateVisitor<'_>,
 ) {
-    if visited.contains(name) {
+    let Some(entry) = get_template_arc(name) else {
+        return;
+    };
+    if path.contains(&entry.name) {
+        eprintln!("Recursively inherited node: {name}");
         return;
     }
-    visited.insert(name.to_string());
-
-    if let Some(entry) = get_template_arc(name) {
-        // First, process parent templates (if this template inherits from others)
-        if let Some(ref inherits) = entry.frame.inherits {
-            for parent in inherits.split(',').map(|s| s.trim()) {
-                if !parent.is_empty() {
-                    collect_template_chain(parent, chain, visited);
-                }
-            }
-        }
-        // Then add this template
-        chain.push(entry);
+    if !visited.insert(entry.name.clone()) {
+        return;
     }
+    path.push(entry.name.clone());
+    for parent in split_names(entry.frame.inherits.as_deref().unwrap_or_default()) {
+        walk_template(parent, path, visited, visit);
+    }
+    visit(&entry, path);
+    path.pop();
 }
 
 /// Register synthetic templates for C++ intrinsic frame types.
@@ -675,9 +731,11 @@ fn merge_texture_fields(dst: &mut TextureXml, src: &TextureXml) {
     merge_opt!(vert_tile);
     merge_opt!(h_wrap_mode);
     merge_opt!(v_wrap_mode);
+    merge_opt!(mask);
     merge_opt!(thickness);
     merge_opt!(hidden);
     merge_opt!(alpha);
+    merge_opt!(desaturated);
     merge_opt!(scale);
     merge_opt!(set_all_points);
     merge_opt!(parent_array);

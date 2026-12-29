@@ -13,6 +13,7 @@
 //! - `GetInventoryItemID/Link/Texture/Quality/Count` — player equipment
 //!   queries plus bag-slot texture fallbacks.
 
+use crate::c_api::ammo_slot::{self, AmmoQuery};
 use crate::c_api::classic_bag_slots;
 use crate::c_api::item_location::{ItemSlot, location_number};
 use crate::c_api::item_spell::item_equip::is_locked_at;
@@ -190,12 +191,24 @@ fn inventory_item_texture_for_slot(sim: &SimState, slot: i32, item_id: u32) -> u
         .unwrap_or_else(|| fallback_icon_for_slot(slot))
 }
 
+/// The answer of a query on ammo slot 0; `None` for every other slot and unit.
+fn ammo_query(state: &LuaState, unit: &str, slot: i32) -> LuaResult<Option<AmmoQuery>> {
+    Ok(ammo_slot::query(&*borrow_state(state)?, unit, slot))
+}
+
 fn get_inventory_item_id(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
     let Some(slot) = stack_i32(state, 2) else {
         state.push(Val::Nil);
         return Ok(1);
     };
+    if let Some(query) = ammo_query(state, &unit, slot)? {
+        let AmmoQuery::Accepted(ammo) = query else {
+            return Ok(0);
+        };
+        state.push(Val::Num(ammo.map_or(0.0, |ammo| f64::from(ammo.item_id))));
+        return Ok(1);
+    }
     match player_equipped_item_id(state, &unit, slot) {
         Some(item_id) => state.push(Val::Num(item_id as f64)),
         None => state.push(Val::Nil),
@@ -209,11 +222,15 @@ fn get_inventory_item_texture(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Nil);
         return Ok(1);
     };
+    if matches!(ammo_query(state, &unit, slot)?, Some(AmmoQuery::Rejected)) {
+        return Ok(0);
+    }
     if unit != "player" {
         state.push(Val::Nil);
         return Ok(1);
     }
-    if let Some(item_id) = player_equipped_item_id(state, &unit, slot) {
+    let ammo = ammo_slot::shown_item(&*borrow_state(state)?, &unit, slot);
+    if let Some(item_id) = ammo.or_else(|| player_equipped_item_id(state, &unit, slot)) {
         let texture = inventory_item_texture_for_slot(&*borrow_state(state)?, slot, item_id);
         push_texture(state, texture);
         return Ok(1);
@@ -391,6 +408,13 @@ fn get_inventory_item_count(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Num(0.0));
         return Ok(1);
     };
+    if let Some(query) = ammo_query(state, &unit, slot)? {
+        let AmmoQuery::Accepted(ammo) = query else {
+            return Ok(0);
+        };
+        state.push(Val::Num(ammo.map_or(1.0, |ammo| ammo.count as f64)));
+        return Ok(1);
+    }
     let stack =
         classic_bag_slots::mirrored_item(&*borrow_state(state)?, slot).map(|item| item.stack_count);
     let count = player_equipped_item_id(state, &unit, slot)

@@ -383,12 +383,7 @@ fn register_font_string(
     parent_id: u64,
     mut fontstring: crate::widget::Frame,
 ) -> LuaResult<()> {
-    {
-        let sim = borrow_state(state)?;
-        let parent = sim.widgets.get(parent_id);
-        fontstring.full_lockdown = sim.loading_full_lockdown;
-        fontstring.forbidden = sim.loading_forbidden || parent.is_some_and(|frame| frame.forbidden);
-    }
+    fontstring.full_lockdown = borrow_state(state)?.loading_full_lockdown;
     let child_id = fontstring.id;
     register_region(state, fontstring)?;
     let mut sim = borrow_state_mut(state)?;

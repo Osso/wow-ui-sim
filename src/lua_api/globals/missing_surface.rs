@@ -39,6 +39,7 @@ mod warband_scene;
 mod zone_ability;
 
 use crate::c_api;
+use crate::lua_api::globals::real::stdlib_arguments::usage_error;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, val_to_string};
 use crate::lua_bridge::{FromStack, stack_val};
 
@@ -66,7 +67,6 @@ const LINE_TYPE_SPELL_DESCRIPTION: f64 = 34.0;
 
 pub(crate) fn register_secure_environment_base_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
     register_string_globals(lua)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::real::lua_time::register_all(lua)?;
     install_date_alias(lua)
 }
@@ -356,8 +356,6 @@ fn register_group_activity_surfaces(state: &mut LuaState) -> LuaResult<()> {
     c_api::c_islands_queue::register(state)?;
     #[cfg(black_market_api)]
     c_api::c_black_market::register(state)?;
-    #[cfg(feature = "client-ptr")]
-    c_api::c_macro::register_ptr_constants(state)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     c_api::c_macro::register(state)?;
     #[cfg(classic_client_api)]
@@ -464,20 +462,42 @@ fn launch_url(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+const COPY_TO_CLIPBOARD_USAGE: &str =
+    "Usage: local length = CopyToClipboard(text [, removeMarkup])";
+
+/// Returns the number of bytes of the copied text, which ends at the first zero byte
+/// (clean-room 429). Any true value, also 0, removes the markup.
 fn copy_to_clipboard(state: &mut LuaState) -> LuaResult<u32> {
-    let raw = val_to_string(state, stack_val(state, 1)).unwrap_or_default();
-    let remove_markup = bool::from_stack(state, 2).unwrap_or(false);
-    let stored = if remove_markup {
-        crate::render::strip_wow_markup(&raw)
-    } else {
-        raw
+    let Some(raw) = clipboard_text(state) else {
+        return Err(usage_error(state, 1, COPY_TO_CLIPBOARD_USAGE));
     };
+    let raw = raw.split('\0').next().unwrap_or_default();
+    let remove_markup = !matches!(stack_val(state, 2), Val::Nil | Val::Bool(false));
+    let stored = if remove_markup {
+        crate::render::strip_clipboard_markup(raw)
+    } else {
+        raw.to_owned()
+    };
+    let length = stored.len();
     let mut sim = borrow_state_mut(state)?;
     sim.clipboard.last_text = Some(stored);
     sim.clipboard.last_remove_markup = remove_markup;
     drop(sim);
-    state.push(Val::Bool(true));
+    state.push(Val::Num(length as f64));
     Ok(1)
+}
+
+/// `None` for a type that the client refuses. Bytes that are not UTF-8 are replaced: the simulator
+/// stores the clipboard as UTF-8.
+fn clipboard_text(state: &LuaState) -> Option<String> {
+    match stack_val(state, 1) {
+        number @ Val::Num(_) => Some(number.to_string()),
+        Val::Str(text) => {
+            let text = state.gc.string_arena.get(text)?;
+            Some(String::from_utf8_lossy(text.data()).into_owned())
+        }
+        _ => None,
+    }
 }
 
 fn get_max_level_for_latest_expansion(state: &mut LuaState) -> LuaResult<u32> {

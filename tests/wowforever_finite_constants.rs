@@ -6,16 +6,6 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 #[path = "common/pinned_enums.rs"]
 mod pinned_enums;
 
-fn assert_pinned_identity(env: &WowLuaEnv, name: &str) {
-    let identity: (bool, bool) = env
-        .eval(&format!(
-            "return rawequal(__laneHPinnedValues, Enum.{name}), \
-             rawequal(__laneHPinnedMeta, Enum.{name}Meta)"
-        ))
-        .unwrap();
-    assert_eq!(identity, (true, true), "Enum.{name} identity");
-}
-
 fn lua_map(values: &BTreeMap<String, i64>) -> String {
     values
         .iter()
@@ -58,20 +48,12 @@ return true"#
 fn assert_pinned_publication(source: &str, name: &str) {
     let expected = pinned_enums::read_pinned_enum(source, name).values;
     let env = WowLuaEnv::new().unwrap();
-    env.exec(&format!(
-        "__laneHPinnedValues = Enum.{name}; __laneHPinnedMeta = Enum.{name}Meta"
-    ))
-    .unwrap();
     let query = pinned_check_query(name, &expected);
-    for _ in 0..2 {
-        let verified: bool = env.eval(&query).unwrap();
-        assert!(
-            verified,
-            "Enum.{name} and metadata did not match pinned values"
-        );
-        env.loader_env().restore_post_cleanup_globals().unwrap();
-        assert_pinned_identity(&env, name);
-    }
+    let verified: bool = env.eval(&query).unwrap();
+    assert!(
+        verified,
+        "Enum.{name} and metadata did not match pinned values"
+    );
 }
 
 #[test]
@@ -104,50 +86,24 @@ fn load(env: &WowLuaEnv, path: &str) {
 }
 
 #[test]
-fn forever_stable_slot_constants_preserve_common_pet_values() {
+fn forever_pet_constants_are_those_of_the_client() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
         r#"
         local pets = Constants.PetConsts
         assert(pets.MAX_STABLE_SLOTS == 2, "missing Forever stable capacity")
         assert(pets.NUM_PET_SLOTS_HUNTER == 3, "missing Forever hunter slot count")
-        assert(pets.MAX_SUMMONABLE_PETS == 25)
-        assert(pets.PETNUMBER_INVALIDPET == 0)
-        assert(pets.PETNUMBER_INVALIDSLOT == -1)
-        assert(pets.PETNUMBER_PENDINGPET == -1)
-        assert(Constants.PetConsts_PostCata.MAX_STABLE_SLOTS == 200)
-        assert(Constants.PetConsts_PostCata.NUM_PET_SLOTS_HUNTER == 205)
+        assert(pets.MAX_NUM_PET_SLOTS == 25)
+        assert(pets.DEFAULT_PET_PERSONALITY == 1)
+        assert(pets.EXTRA_PET_STABLE_SLOT == -1)
+        for _, name in ipairs({ "MAX_SUMMONABLE_PETS", "PETNUMBER_INVALIDPET", "PETNUMBER_INVALIDSLOT", "PETNUMBER_PENDINGPET" }) do
+            assert(pets[name] == nil, name)
+        end
+        assert(Constants.PetConsts_PostCata == nil)
+        assert(Constants.PetConsts_Camelot == nil)
         "#,
     )
     .unwrap();
-}
-
-#[test]
-fn forever_stable_slot_constants_survive_bootstrap_restore() {
-    let env = WowLuaEnv::new().unwrap();
-    env.exec(
-        r#"
-        stablePetConstants = Constants.PetConsts
-        stablePetConstants.addonMarker = "retained"
-        assert(stablePetConstants.MAX_STABLE_SLOTS == 2)
-        assert(stablePetConstants.NUM_PET_SLOTS_HUNTER == 3)
-        "#,
-    )
-    .unwrap();
-    for _ in 0..2 {
-        env.loader_env().restore_post_cleanup_globals().unwrap();
-        env.exec(
-            r#"
-            assert(Constants.PetConsts == stablePetConstants)
-            assert(Constants.PetConsts.addonMarker == "retained")
-            assert(Constants.PetConsts.MAX_STABLE_SLOTS == 2)
-            assert(Constants.PetConsts.NUM_PET_SLOTS_HUNTER == 3)
-            assert(Constants.PetConsts.MAX_SUMMONABLE_PETS == 25)
-            assert(Constants.PetConsts.PETNUMBER_INVALIDSLOT == -1)
-            "#,
-        )
-        .unwrap();
-    }
 }
 
 #[test]
@@ -332,7 +288,7 @@ fn forever_player_swing_range_preserves_boolean_payloads() {
 }
 
 #[test]
-fn forever_player_swing_enum_and_registration_survive_bootstrap_cleanup() {
+fn forever_player_swing_enum_and_events() {
     let env = WowLuaEnv::new().unwrap();
     let check = r#"
         local types = assert(Enum.PlayerSwingType, "missing player swing enum")
@@ -351,14 +307,10 @@ fn forever_player_swing_enum_and_registration_survive_bootstrap_cleanup() {
         frame:UnregisterEvent("PLAYER_SWING_RANGE_UPDATE")
     "#;
     env.exec(check).unwrap();
-    env.exec("Enum.PlayerSwingType = nil; Enum.PlayerSwingTypeMeta = nil")
-        .unwrap();
-    env.loader_env().restore_post_cleanup_globals().unwrap();
-    env.exec(check).unwrap();
 }
 
 #[test]
-fn forever_aura_sound_trigger_values_survive_cleanup() {
+fn forever_aura_sound_trigger_values() {
     let env = WowLuaEnv::new().unwrap();
     let check = r#"
         local triggers = assert(Enum.UnitAuraSoundTrigger, "missing aura sound triggers")
@@ -372,12 +324,6 @@ fn forever_aura_sound_trigger_values_survive_cleanup() {
         assert(meta.MinValue == 0 and meta.MaxValue == 2 and meta.NumValues == 3)
     "#;
     env.exec(check).unwrap();
-    for _ in 0..2 {
-        env.exec("Enum.UnitAuraSoundTrigger = nil; Enum.UnitAuraSoundTriggerMeta = nil")
-            .unwrap();
-        env.loader_env().restore_post_cleanup_globals().unwrap();
-        env.exec(check).unwrap();
-    }
 }
 
 #[test]
@@ -445,16 +391,16 @@ fn forever_finite_constants_publish_legacy_and_level_values() {
         r#"
         local legacy = Constants.LegacyConsts
         assert(legacy, "missing LegacyConsts")
-        assert(legacy.LEGACY_REWARD_TRACK_FACTION_ID == 2802)
-        assert(legacy.LEGACY_POINTS_TRAIT_CURRENCY_ID == 4225)
-        assert(legacy.LEGACY_TREE_PROFESSIONS_ID == 1187)
-        assert(legacy.LEGACY_TREE_ADVENTURE_ID == 1188)
-        assert(legacy.LEGACY_TREE_PROGRESSION_ID == 1189)
-        assert(legacy.LEGACY_TREE_ADVENTURE_TALENTED_NODE_ID == 110298)
+        assert(legacy.LEGACY_REWARD_TRACK_FACTION_ID == 2802, "LEGACY_REWARD_TRACK_FACTION_ID")
+        assert(legacy.LEGACY_POINTS_TRAIT_CURRENCY_ID == 4225, "LEGACY_POINTS_TRAIT_CURRENCY_ID")
+        assert(legacy.LEGACY_TREE_PROFESSIONS_ID == 1187, "LEGACY_TREE_PROFESSIONS_ID")
+        assert(legacy.LEGACY_TREE_ADVENTURE_ID == 1188, "LEGACY_TREE_ADVENTURE_ID")
+        assert(legacy.LEGACY_TREE_PROGRESSION_ID == 1189, "LEGACY_TREE_PROGRESSION_ID")
+        assert(legacy.LEGACY_TREE_ADVENTURE_TALENTED_NODE_ID == 110298, "LEGACY_TREE_ADVENTURE_TALENTED_NODE_ID")
         local level = Constants.LevelConstsExposed
-        assert(level.MIN_RES_SICKNESS_LEVEL == 10)
-        assert(level.MIN_ACHIEVEMENT_LEVEL == 10)
-        assert(level.MIN_TALENT_LEVEL == 10)
+        assert(level.MIN_RES_SICKNESS_LEVEL == 11, "MIN_RES_SICKNESS_LEVEL")
+        assert(level.MIN_ACHIEVEMENT_LEVEL == 10, "MIN_ACHIEVEMENT_LEVEL")
+        assert(level.MIN_TALENT_LEVEL == 10, "MIN_TALENT_LEVEL")
     "#,
     )
     .unwrap();

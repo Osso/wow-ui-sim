@@ -46,39 +46,6 @@ if GetCharacterListGroupsInfo == nil then
 end
 "#;
 
-const GLUE_CHARACTER_SELECT_DEFAULTS_LUA: &str = r#"
-if GetCharacterListUpdate == nil then
-  local function __wow_character_select_event(frame, event, ...)
-    if type(frame) == "table" and type(frame.OnEvent) == "function" then
-      frame:OnEvent(event, ...)
-    end
-  end
-
-  function GetCharacterListUpdate()
-    local includeEmptySlots = true
-    local listSize = type(GetNumCharacters) == "function" and GetNumCharacters(includeEmptySlots) or 0
-    if type(CharacterSelect) == "table" then
-      CharacterSelect.waitingforCharacterList = false
-    end
-    __wow_character_select_event(CharacterSelect, "CHARACTER_LIST_UPDATE", listSize)
-    __wow_character_select_event(CharacterSelectCharacterFrame, "CHARACTER_LIST_UPDATE", listSize)
-
-    local selectedCharacter = 0
-    if type(GetCharacterSelection) == "function" then
-      selectedCharacter = GetCharacterSelection() or 0
-    elseif listSize > 0 then
-      selectedCharacter = 1
-    end
-    __wow_character_select_event(CharacterSelect, "UPDATE_SELECTED_CHARACTER", selectedCharacter)
-    if type(CharacterSelectCharacterFrame) == "table"
-      and type(CharacterSelectCharacterFrame.UpdateCharacterSelection) == "function"
-    then
-      CharacterSelectCharacterFrame:UpdateCharacterSelection()
-    end
-  end
-end
-"#;
-
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const NATIVE_GLUE_CHARACTER_SELECT_DEFAULTS_LUA: &str = r#"
 local __wow_char_select_model_frame_name = nil
@@ -142,7 +109,6 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     lua.exec(SPECIALIZATION_INFO_DEFAULT_LUA)?;
     #[cfg(not(modern_retail_api))]
     lua.exec(LEGACY_CHARACTER_GROUPS_LUA)?;
-    lua.exec(GLUE_CHARACTER_SELECT_DEFAULTS_LUA)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     lua.exec(LEGACY_CHARACTER_DISPLAY_DEFAULTS_LUA)?;
     #[cfg(not(feature = "retail-12-1-5"))]
@@ -175,7 +141,6 @@ mod tests {
 
                 local groups = GetCharacterListGroupsInfo()
                 if type(groups) ~= "table" or next(groups) ~= nil then return "groups" end
-                if type(GetCharacterListUpdate) ~= "function" then return "character_list_update" end
 
                 return "ok"
                 "#,

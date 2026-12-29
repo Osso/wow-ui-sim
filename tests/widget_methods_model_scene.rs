@@ -251,6 +251,8 @@ fn test_model_scene_project_3d_point_uses_camera_projection() {
     assert!(matches!(behind, rilua::Val::Nil));
 }
 
+/// The Era table has no scene with a player.
+#[cfg(not(any(feature = "client-era", feature = "client-anniversary")))]
 #[test]
 fn test_model_scene_mixin_transition_resolves_collectionator_player_actor() {
     let env = crate::common::env_with_model_scenes();
@@ -258,7 +260,7 @@ fn test_model_scene_mixin_transition_resolves_collectionator_player_actor() {
     env.exec(
         r#"
         local scene = NewScene("TestCollectionatorPlayerModelScene")
-        scene:TransitionToModelSceneID(596, CAMERA_TRANSITION_TYPE_IMMEDIATE, CAMERA_MODIFICATION_TYPE_DISCARD, true)
+        scene:TransitionToModelSceneID(290, CAMERA_TRANSITION_TYPE_IMMEDIATE, CAMERA_MODIFICATION_TYPE_DISCARD, true)
         local actor = scene:GetPlayerActor()
 
         _G.collectionator_player_actor_state = {

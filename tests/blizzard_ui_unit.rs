@@ -474,14 +474,23 @@ fn setup_catalog_projection_ui() -> wow_ui_sim::lua_api::WowLuaEnv {
 #[test]
 fn mount_journal_visible_rows_project_catalog_metadata() {
     let env = setup_catalog_projection_ui();
-    env.exec("SetCollectionsJournalShown(true, COLLECTIONS_JOURNAL_TAB_INDEX_MOUNTS)").unwrap();
+    env.exec("SetCollectionsJournalShown(true, COLLECTIONS_JOURNAL_TAB_INDEX_MOUNTS)")
+        .unwrap();
     for (name, mount_id, spell_id, icon, source_type, source) in [
         ("Swift Stormsaber", 107, 23338, 132225, 2, "Lelanai"),
-        ("Ashes of Al'ar", 183, 40192, 134468, 0, "Kael'thas Sunstrider"),
+        (
+            "Ashes of Al'ar",
+            183,
+            40192,
+            134468,
+            0,
+            "Kael'thas Sunstrider",
+        ),
     ] {
         env.exec(&format!("C_MountJournal.SetAllSourceFilters(false); C_MountJournal.SetSourceFilter({source_type}, true); MountJournal.searchBox:SetText({name:?})")).unwrap();
         env.fire_event("MOUNT_JOURNAL_SEARCH_UPDATED").unwrap();
-        let probe = format!(r#"
+        let probe = format!(
+            r#"
             local button = assert(MountJournal_GetMountButtonByMountID({mount_id}))
             assert(button:IsShown() and button.name:GetText() == {name:?})
             assert(button.spellID == {spell_id} and button.icon:GetTexture() == {icon})
@@ -489,8 +498,10 @@ fn mount_journal_visible_rows_project_catalog_metadata() {
             local info = MountJournal.MountDisplay.InfoButton
             assert(info.Name:GetText() == {name:?} and info.Icon:GetTexture() == {icon})
             assert(info.Source:IsShown() and info.Source:GetText():find({source:?}, 1, true))
-        "#);
-        env.exec(&probe).expect("visible mount row and selected mount source");
+        "#
+        );
+        env.exec(&probe)
+            .expect("visible mount row and selected mount source");
     }
 }
 
@@ -595,7 +606,7 @@ fn spellbook_corner_flipbook_animates_across_hover_states() {
             state
                 .widgets
                 .get(corner_id)
-                .and_then(|frame| frame.tex_coords)
+                .and_then(|frame| frame.file_tex_coords())
                 .expect("BookCornerFlipbook should have active tex coords")
         };
         assert_uv_close(
@@ -613,7 +624,7 @@ fn spellbook_corner_flipbook_animates_across_hover_states() {
             state
                 .widgets
                 .get(corner_id)
-                .and_then(|frame| frame.tex_coords)
+                .and_then(|frame| frame.file_tex_coords())
                 .expect("BookCornerFlipbook should keep tex coords mid-forward")
         };
         assert_uv_close(
@@ -629,7 +640,7 @@ fn spellbook_corner_flipbook_animates_across_hover_states() {
             state
                 .widgets
                 .get(corner_id)
-                .and_then(|frame| frame.tex_coords)
+                .and_then(|frame| frame.file_tex_coords())
                 .expect("BookCornerFlipbook should keep tex coords at forward finish")
         };
         assert_uv_close(
@@ -647,7 +658,7 @@ fn spellbook_corner_flipbook_animates_across_hover_states() {
             state
                 .widgets
                 .get(corner_id)
-                .and_then(|frame| frame.tex_coords)
+                .and_then(|frame| frame.file_tex_coords())
                 .expect("BookCornerFlipbook should keep tex coords mid-reverse")
         };
         assert_uv_close(
@@ -663,7 +674,7 @@ fn spellbook_corner_flipbook_animates_across_hover_states() {
             state
                 .widgets
                 .get(corner_id)
-                .and_then(|frame| frame.tex_coords)
+                .and_then(|frame| frame.file_tex_coords())
                 .expect("BookCornerFlipbook should keep tex coords at reverse finish")
         };
         assert_uv_close(

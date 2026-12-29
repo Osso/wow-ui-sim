@@ -1,6 +1,5 @@
 //! Atlas and texture-resolve methods.
 
-use super::super::shared::opt_bool;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, frame_id_from_stack, val_to_string,
 };
@@ -27,14 +26,15 @@ pub(super) fn set_atlas(state: &mut LuaState) -> LuaResult<u32> {
         _ => return set_atlas_usage_error(),
     };
     let Some(atlas_name) = atlas_name else {
-        return push_atlas_application_result(state, false);
+        return Ok(0);
     };
     let request = read_atlas_request(state, atlas_name, secret);
-    let applied = apply_atlas_name(state, id, request)?;
-    if input == Val::Nil {
+    // `true`, or no value when no atlas was applied (clean-room answer 453, part B).
+    if !apply_atlas_name(state, id, request)? {
         return Ok(0);
     }
-    push_atlas_application_result(state, applied)
+    state.push(Val::Bool(true));
+    Ok(1)
 }
 
 struct AtlasRequest {
@@ -43,13 +43,15 @@ struct AtlasRequest {
     secret: bool,
 }
 
-/// The arguments of `SetAtlas` after the atlas itself.
+/// The arguments of `SetAtlas` after the atlas itself. The two flags are Lua truth values
+/// (`resetTexCoords`: clean-room answer 450, part 4; `useAtlasSize`: INFERRED).
 fn read_atlas_request(state: &LuaState, name: String, secret: bool) -> AtlasRequest {
     AtlasRequest {
         name,
         layout: AtlasLayout {
-            use_atlas_size: opt_bool(state, 3).unwrap_or(false),
+            use_atlas_size: stack_val(state, 3).is_truthy(),
             texture_filter: Some(texture_filter_arg(state, 4)),
+            reset_tex_coords: stack_val(state, 5).is_truthy(),
             wrap_modes: [6, 7].map(|index| wrap_mode_arg(state, index)),
         },
         secret,
@@ -86,10 +88,12 @@ fn apply_atlas_name(state: &LuaState, id: u64, request: AtlasRequest) -> LuaResu
     Ok(true)
 }
 
-/// The size, wrap and filter arguments of `SetAtlas`; without a filter the present one stays.
+/// The arguments of `SetAtlas` after the name; without a filter the present one stays.
 #[derive(Clone, Copy, Default)]
 pub(crate) struct AtlasLayout {
     use_atlas_size: bool,
+    /// Without it the coordinates stay, relative to the new entry.
+    reset_tex_coords: bool,
     wrap_modes: [Option<WrapMode>; 2],
     texture_filter: Option<TextureFilter>,
 }
@@ -98,6 +102,7 @@ pub(crate) struct AtlasLayout {
 #[derive(Clone, Copy, PartialEq)]
 struct TextureState {
     file_data_id: Option<i64>,
+    color: Option<crate::widget::Color>,
     source_dimensions: Option<(u32, u32)>,
     tex_coords: [Option<(f32, f32, f32, f32)>; 2],
     tex_coords_quad: Option<[f32; 8]>,
@@ -111,6 +116,7 @@ impl TextureState {
     fn of(frame: &crate::widget::Frame) -> Self {
         Self {
             file_data_id: frame.texture_file_data_id,
+            color: frame.color_texture,
             source_dimensions: frame.texture_source_dimensions,
             tex_coords: [frame.tex_coords, frame.atlas_tex_coords],
             tex_coords_quad: frame.tex_coords_quad,
@@ -177,18 +183,24 @@ fn replace_name(current: &mut Option<String>, new: Option<&str>) -> bool {
     changed
 }
 
-fn clear_texture_source(frame: &mut crate::widget::Frame) {
-    frame.texture_source_dimensions = None;
-    frame.tex_coords = None;
-    frame.atlas_tex_coords = None;
+/// The simulator stores the tiling of an atlas entry in the tile flags of the texture, and the
+/// client only in the wrap modes (clean-room answer 450, point 6). It ends with the atlas; the
+/// flags of `SetHorizTile` and `SetVertTile` stay on an axis that the entry does not tile.
+pub(super) fn drop_atlas_tiling(frame: &mut crate::widget::Frame) {
+    let atlas = frame
+        .atlas
+        .as_deref()
+        .and_then(crate::atlas::get_render_atlas_info);
+    if let Some(atlas) = atlas {
+        frame.horiz_tile &= !atlas.info.tiles_horizontally;
+        frame.vert_tile &= !atlas.info.tiles_vertically;
+    }
 }
 
-fn push_atlas_application_result(state: &mut LuaState, applied: bool) -> LuaResult<u32> {
-    // Simulator compatibility policy for cached TextureKit visibility consumers.
-    // Generated docs/Wowless omit returns; native parity is not established.
-    // See docs/specs/texture-atlas-application-result.md.
-    state.push(Val::Bool(applied));
-    Ok(1)
+fn clear_texture_source(frame: &mut crate::widget::Frame) {
+    drop_atlas_tiling(frame);
+    frame.texture_source_dimensions = None;
+    frame.atlas_tex_coords = None;
 }
 
 fn set_atlas_usage_error() -> LuaResult<u32> {
@@ -222,17 +234,11 @@ fn apply_atlas(
     if let Some((parent_id, parent_key)) = parent_info {
         let content = Some((info.file, tex_coords));
         write_button_slot(widgets, parent_id, &parent_key, content);
-        // The highlight keeps its shown state: the renderer draws it on hover,
-        // and a layout frame counts its rect.
-        if parent_key != "HighlightTexture" {
-            let should_show = button_texture_should_show(widgets, parent_id, &parent_key);
-            widgets.set_visible(id, should_show);
-        }
     }
 }
 
 /// Atlas slot UV box `(left, right, top, bottom)` for the matched atlas entry.
-fn atlas_slot_tex_coords(info: &crate::atlas::AtlasInfo) -> (f32, f32, f32, f32) {
+pub(crate) fn atlas_slot_tex_coords(info: &crate::atlas::AtlasInfo) -> (f32, f32, f32, f32) {
     (
         info.left_tex_coord,
         info.right_tex_coord,
@@ -259,17 +265,11 @@ fn collect_parent_slot(widgets: &crate::widget::WidgetRegistry, id: u64) -> Opti
             | "DisabledTexture"
             | "CheckedTexture"
             | "DisabledCheckedTexture"
-    ) {
+    ) || widgets.is_other_button_slot(parent_id, parent_key, id)
+    {
         return None;
     }
     Some((parent_id, parent_key.to_string()))
-}
-
-fn is_rotating_statusbar_bar(widgets: &crate::widget::WidgetRegistry, id: u64) -> bool {
-    widgets
-        .get(id)
-        .and_then(|frame| widgets.get(frame.parent_id?))
-        .is_some_and(|bar| bar.statusbar_rotates_texture && bar.statusbar_bar_id == Some(id))
 }
 
 /// Write atlas name, source texture, and atlas UVs into the child frame.
@@ -284,19 +284,20 @@ pub(crate) fn apply_atlas_to_frame(
 ) {
     let info = lookup.info;
     let names = [Some(atlas_name), Some(info.file)];
-    let rotating_bar = is_rotating_statusbar_bar(widgets, id);
     write_texture_state(widgets, id, names, |frame| {
         frame.texture_file_data_id = None;
+        frame.color_texture = None;
         frame.texture_source_dimensions = None;
-        frame.tex_coords = Some(tex_coords);
         frame.atlas_tex_coords = Some(tex_coords);
-        // The quad of a rotating status bar holds the rotation, not SetTexCoord.
-        if !rotating_bar {
+        if layout.reset_tex_coords {
+            frame.tex_coords = None;
             frame.tex_coords_quad = None;
         }
         store_atlas_sampling(frame, atlas_name, layout, info);
         replace_tile_and_slice_state(frame, info);
     });
+    // Simulator choice: the next frame update of a bar crops the new picture of its fill.
+    widgets.mark_statusbar_of_fill(id);
     if layout.use_atlas_size {
         resize_to_atlas(widgets, id, lookup);
     }
@@ -371,45 +372,6 @@ fn write_button_slot(
     if replace_name(texture, new_texture) || *tex_coords != new_coords {
         *tex_coords = new_coords;
         widgets.mark_visual_dirty(button_id);
-    }
-}
-
-fn button_texture_should_show(
-    widgets: &crate::widget::WidgetRegistry,
-    button_id: u64,
-    parent_key: &str,
-) -> bool {
-    let (enabled, checked, button_state) = widgets
-        .get(button_id)
-        .map(|frame| {
-            let enabled = frame
-                .attributes
-                .get("__enabled")
-                .and_then(|value| match value {
-                    crate::widget::AttributeValue::Boolean(flag) => Some(*flag),
-                    _ => None,
-                })
-                .unwrap_or(true);
-            let checked = frame
-                .attributes
-                .get("__checked")
-                .and_then(|value| match value {
-                    crate::widget::AttributeValue::Boolean(flag) => Some(*flag),
-                    _ => None,
-                })
-                .unwrap_or(false);
-            (enabled, checked, frame.button_state)
-        })
-        .unwrap_or((true, false, 0));
-
-    match parent_key {
-        "NormalTexture" => enabled && button_state == 0,
-        "PushedTexture" => enabled && button_state == 1,
-        "DisabledTexture" => !enabled,
-        "HighlightTexture" => false,
-        "CheckedTexture" => enabled && checked,
-        "DisabledCheckedTexture" => !enabled && checked,
-        _ => true,
     }
 }
 
@@ -496,6 +458,31 @@ fn check_texture_assignment(
     Ok(texture_source_resolves(path, file_data_id, &sim))
 }
 
+/// The file step of `SetTexture` without wrap modes and a filter, for the setters of a button slot
+/// and a thumb.
+pub(in crate::lua_api::frame::methods) fn store_texture_file(
+    sim: &mut crate::lua_api::state::SimState,
+    id: u64,
+    path: Option<String>,
+    file_data_id: Option<i64>,
+) {
+    let assignment = TextureAssignment {
+        path,
+        file_data_id,
+        secret: false,
+        wrap_modes: Default::default(),
+        texture_filter: TextureFilter::default(),
+    };
+    store_texture(sim, id, assignment);
+}
+
+/// The atlas that an asset string names. The atlas table has an entry with an empty name.
+pub(in crate::lua_api::frame::methods) fn asset_atlas(
+    name: &str,
+) -> Option<crate::atlas::AtlasLookup> {
+    crate::atlas::get_render_atlas_info(name).filter(|_| !name.trim().is_empty())
+}
+
 fn store_texture(
     sim: &mut crate::lua_api::state::SimState,
     id: u64,
@@ -506,22 +493,13 @@ fn store_texture(
         return;
     };
     let old_dimensions = frame.texture_source_dimensions;
-    let had_render_source = texture_has_render_source(frame);
-    let has_render_source = assignment.path.is_some() || assignment.file_data_id.is_some();
     // Re-applying the current texture leaves the region as drawn.
     if !assign_texture(frame, assignment, dimensions) {
         return;
     }
-    let order_changed = !had_render_source && has_render_source;
-    if order_changed {
-        frame.region_order = crate::widget::next_region_order();
-    }
     sim.widgets.mark_visual_dirty(id);
     if old_dimensions != dimensions {
         sim.widgets.mark_rect_dirty(id);
-    }
-    if order_changed {
-        sim.invalidate_strata_buckets();
     }
 }
 
@@ -541,7 +519,7 @@ fn assign_texture(
     frame.wrap_modes = assignment.wrap_modes;
     frame.texture_filter = assignment.texture_filter;
     frame.color_texture = None;
-    clear_atlas_owned_tex_coords(frame);
+    drop_atlas_tiling(frame);
     frame.atlas = None;
     frame.atlas_tex_coords = None;
     changed
@@ -599,7 +577,7 @@ fn load_texture_dimensions_from_source(
     dimensions
 }
 
-fn texture_source_resolves(
+pub(super) fn texture_source_resolves(
     path: Option<&str>,
     file_data_id: Option<i64>,
     sim: &crate::lua_api::state::SimState,
@@ -617,22 +595,13 @@ fn texture_source_resolves(
     let Some(path) = path.or(fdid_path.as_deref()) else {
         return false;
     };
-    if crate::limited_listfile::lookup_texture_path(path).is_some() {
+    let path = crate::texture::normalize_wow_path(path);
+    if crate::limited_listfile::lookup_texture_path(&path).is_some() {
         return true;
     }
     let texture_manager = sim.texture_manager();
     let textures = texture_manager.borrow();
-    textures
-        .resolve_path(&crate::texture::normalize_wow_path(path))
-        .is_some()
-}
-
-fn texture_has_render_source(frame: &crate::widget::Frame) -> bool {
-    frame.texture.is_some()
-        || frame.texture_file_data_id.is_some()
-        || frame.color_texture.is_some()
-        || frame.atlas.is_some()
-        || frame.atlas_tex_coords.is_some()
+    textures.resolve_path(&path).is_some()
 }
 
 fn texture_assignment_changed(
@@ -677,15 +646,6 @@ fn wrap_mode_arg(state: &LuaState, index: i32) -> Option<WrapMode> {
             let mode = val_to_string(state, value).and_then(|name| WrapMode::from_wow_str(&name));
             Some(mode.unwrap_or_default())
         }
-    }
-}
-
-fn clear_atlas_owned_tex_coords(frame: &mut crate::widget::Frame) {
-    if frame.atlas.is_none() {
-        return;
-    }
-    if frame.tex_coords == frame.atlas_tex_coords {
-        frame.tex_coords = None;
     }
 }
 

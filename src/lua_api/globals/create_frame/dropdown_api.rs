@@ -305,10 +305,11 @@ fn get_info_text_string(state: &mut LuaState, info: Val) -> Option<String> {
 }
 
 fn set_button_text_on_widget(sim: &mut crate::lua_api::SimState, btn_id: u64, text_string: &str) {
-    let stripped = crate::render::strip_wow_markup(text_string);
+    let text_string = crate::render::choose_plural_words(text_string);
+    let stripped = crate::render::strip_wow_markup(&text_string);
     if let Some(f) = sim.widgets.get_mut_visual(btn_id) {
         f.text_stripped = Some(stripped.clone());
-        f.text = Some(text_string.to_owned());
+        f.text = Some(text_string.clone().into_owned());
     }
     let text_child = sim.widgets.get(btn_id).and_then(|f| {
         BUTTON_TEXT_CHILD_KEYS
@@ -318,7 +319,7 @@ fn set_button_text_on_widget(sim: &mut crate::lua_api::SimState, btn_id: u64, te
     if let Some(tc_id) = text_child {
         if let Some(tc) = sim.widgets.get_mut_visual(tc_id) {
             tc.text_stripped = Some(stripped);
-            tc.text = Some(text_string.to_owned());
+            tc.text = Some(text_string.into_owned());
             tc.clear_string_height();
         }
     }
@@ -362,7 +363,7 @@ pub fn ui_dropdown_menu_set_text(state: &mut LuaState) -> LuaResult<u32> {
     if let Some(id) = extract_frame_id(state, frame) {
         let mut sim = borrow_state_mut(state)?;
         if let Some(f) = sim.widgets.get_mut_visual(id) {
-            f.text = text;
+            f.text = text.map(crate::render::with_plural_words);
             f.clear_string_height();
         }
     }
@@ -518,10 +519,7 @@ pub fn ui_dropdown_menu_set_frame_strata(state: &mut LuaState) -> LuaResult<u32>
     if let Some(id) = extract_frame_id(state, frame)
         && let Some(strata) = parse_frame_strata(&strata)
     {
-        let mut sim = borrow_state_mut(state)?;
-        if let Some(f) = sim.widgets.get_mut_visual(id) {
-            f.frame_strata = strata;
-        }
+        borrow_state_mut(state)?.set_frame_strata(id, strata);
     }
     Ok(0)
 }

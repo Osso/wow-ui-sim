@@ -26,8 +26,6 @@ const BANK_TYPE_IDS: [i32; 3] = [0, 1, 2];
 /// the empty simulator world, not an inferred native account or character.
 #[derive(Debug, Default)]
 pub struct StartupInputs {
-    /// PTR/Forever observation; absence does not imply a native false value.
-    pub ammo_required: Option<bool>,
     pub cursor_visible: bool,
     pub ping_enabled: bool,
     pub purchasable_bank_types: HashSet<i32>,
@@ -57,10 +55,6 @@ impl StartupInputs {
     /// Best guesses for the stock simulator scenario, not native observations.
     pub(crate) fn stock() -> Self {
         let mut inputs = Self::default();
-        if matches!(ACTIVE, ClientProfile::Ptr | ClientProfile::WowForever) {
-            // PTR false is a user-decided scenario default, not native evidence.
-            inputs.ammo_required = Some(false);
-        }
         if ACTIVE == ClientProfile::WowForever {
             // Idle stock scenario: no targeting spell. The pinned declaration
             // (SpellDocumentation.lua:631) returns a non-nilable number; zero is
@@ -104,7 +98,12 @@ fn register_common_startup(state: &mut LuaState) -> LuaResult<()> {
     if matches!(ACTIVE, ClientProfile::Ptr | ClientProfile::WowForever) {
         // Both pins declare PaperDollInfoDocumentation.lua:11–18 (no-argument bool).
         let paper_doll = ensure_namespace(state, "C_PaperDollInfo")?;
-        table_set_rust_fn_static(state, paper_doll, "AmmoNeeded", ammo_needed)?;
+        table_set_rust_fn_static(
+            state,
+            paper_doll,
+            "AmmoNeeded",
+            super::ammo_slot::ammo_needed,
+        )?;
         let spell = ensure_namespace(state, "C_Spell")?;
         table_set_rust_fn_static(state, spell, "GetTargetSpellID", target_spell_id)?;
     }
@@ -665,15 +664,6 @@ pub(crate) fn accepts_event(name: &str) -> bool {
 
 fn ptr_social_supported(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Bool(true));
-    Ok(1)
-}
-
-fn ammo_needed(state: &mut LuaState) -> LuaResult<u32> {
-    let required = borrow_state(state)?.forever_startup.ammo_required;
-    let required = required.ok_or_else(|| {
-        rilua::runtime_error("C_PaperDollInfo.AmmoNeeded: ammo requirement has not been supplied")
-    })?;
-    state.push(Val::Bool(required));
     Ok(1)
 }
 

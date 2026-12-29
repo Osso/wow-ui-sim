@@ -211,12 +211,70 @@ fn a_line_limit_keeps_the_rect_after_a_query_of_the_unresolved_parent() {
     );
 }
 
-// Answer 372 (b): a move of the parent does not reach a text that is anchored to
-// UIParent.
+// Answer 372 (b): a move or a new size of the parent does not reach a text that is
+// anchored to UIParent.
 #[test]
 fn a_line_limit_keeps_the_rect_after_a_parent_move() {
     check_limit_after_resolve(
         "CheckLimitAfterResolve(ResolvedParent(), function(parent) parent:SetPoint('CENTER', 50, 20) end)",
+    );
+}
+
+#[test]
+fn a_line_limit_keeps_the_rect_after_a_parent_resize() {
+    check_limit_after_resolve(
+        "CheckLimitAfterResolve(ResolvedParent(), function(parent) parent:SetWidth(80) end)",
+    );
+}
+
+const LIMIT_BEFORE_RESOLVE: &str = r#"
+function CheckLimitBeforeResolve(change, anchor_to_parent)
+    local parent = CreateFrame('Frame', nil, UIParent)
+    parent:SetPoint('CENTER')
+    parent:SetSize(200, 100)
+    assert(parent:GetRect())
+    local fs = parent:CreateFontString()
+    fs:SetPoint('TOP', anchor_to_parent and parent or UIParent)
+    fs:SetFont('Fonts\\FRIZQT__.TTF', 12)
+    fs:SetWidth(200)
+    fs:SetText('a\na\na\na\na')
+    assert(math.abs(fs:GetHeight() - 60) < .001, fs:GetHeight())
+    change(parent)
+    fs:SetMaxLines(1)
+    assert(math.abs(fs:GetHeight() - 12) < .001, fs:GetHeight())
+end
+"#;
+
+/// The change makes the rectangle of the text invalid (answer 372 b), so the next
+/// resolve measures with the new limit (INFERRED from answer 286 a).
+fn check_limit_before_resolve(case: &str) {
+    env_at(768.0)
+        .exec(&format!("{LIMIT_BEFORE_RESOLVE}{case}"))
+        .unwrap();
+}
+
+#[test]
+fn a_line_limit_counts_after_a_move_of_the_anchor_parent() {
+    check_limit_before_resolve(
+        "CheckLimitBeforeResolve(function(parent) parent:SetPoint('CENTER', 50, 20) end, true)",
+    );
+}
+
+#[test]
+fn a_line_limit_counts_after_a_resize_of_the_anchor_parent() {
+    check_limit_before_resolve(
+        "CheckLimitBeforeResolve(function(parent) parent:SetWidth(80) end, true)",
+    );
+}
+
+#[test]
+fn a_line_limit_counts_after_a_scale_change_of_the_parent() {
+    check_limit_before_resolve(
+        r#"
+        for _, anchor_to_parent in ipairs({ true, false }) do
+            CheckLimitBeforeResolve(function(parent) parent:SetScale(.5) end, anchor_to_parent)
+        end
+    "#,
     );
 }
 

@@ -25,9 +25,6 @@ mod achievement_telemetry;
 #[path = "../addon_api.rs"]
 mod addon_api;
 
-#[path = "../addon_require.rs"]
-mod addon_require;
-
 #[path = "../animation_group_state.rs"]
 mod animation_group_state;
 
@@ -315,6 +312,9 @@ mod cf2_housing_plot;
 #[path = "../cf2_tts.rs"]
 mod cf2_tts;
 
+#[path = "../character_creation_modern_glue.rs"]
+mod character_creation_modern_glue;
+
 #[path = "../chat_display_channel_rows.rs"]
 mod chat_display_channel_rows;
 
@@ -383,6 +383,9 @@ mod cvar_info;
 
 #[path = "../debug_api.rs"]
 mod debug_api;
+
+#[path = "../draw_order_flips.rs"]
+mod draw_order_flips;
 
 #[path = "../dropped_script_errors.rs"]
 mod dropped_script_errors;
@@ -848,6 +851,9 @@ mod r88e5_world_service_consumers;
 #[path = "../raid_roster_unknown_name.rs"]
 mod raid_roster_unknown_name;
 
+#[path = "../raised_value.rs"]
+mod raised_value;
+
 #[path = "../recent_allies_supported_consumer.rs"]
 mod recent_allies_supported_consumer;
 
@@ -898,6 +904,12 @@ mod secret_aura_spell_rejection;
 
 #[path = "../secret_spell_presentation.rs"]
 mod secret_spell_presentation;
+
+#[path = "../secure_capsule.rs"]
+mod secure_capsule;
+
+#[path = "../secure_hook_forbidden.rs"]
+mod secure_hook_forbidden;
 
 #[path = "../secure_types_owner_preservation.rs"]
 mod secure_types_owner_preservation;
@@ -1175,6 +1187,9 @@ mod xml_duplicate_frame_identity;
 
 #[path = "../xml_parsing_widgets.rs"]
 mod xml_parsing_widgets;
+
+#[path = "../xml_render_groups.rs"]
+mod xml_render_groups;
 
 #[path = "../xml_self_relative_key.rs"]
 mod xml_self_relative_key;

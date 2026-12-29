@@ -114,7 +114,7 @@ const WORLD_HOVER: &str = r#"
         assert(reset == (index == 1 and 172800 or 86400), 'boss reset '..tostring(reset))
         assert(button.name:GetText() == name, 'button name')
         assert(button.difficulty:GetText() == RAID_INFO_WORLD_BOSS, 'boss label')
-        assert(button.reset:GetText() == SecondsToTime(reset, true, nil, 3), 'button reset')
+        assert(button.reset:GetText() == (index == 1 and '2 Days' or '1 Day'), 'button reset')
         button:GetScript('OnEnter')(button)
         assert(GameTooltip:IsShown() and GameTooltip:GetOwner() == button, 'owner/show')
         assert(GameTooltip:GetLeftLine(1):GetText() == name, 'tooltip name')

@@ -224,12 +224,7 @@ fn test_clear_all_points_invalidates_resolved_rect() {
     "#,
     );
     t.assert_lua_true("return VALID_BEFORE", "geometry getter caches a valid rect");
-    let profile = crate::client_profile::ACTIVE;
-    if profile == crate::client_profile::ClientProfile::Retail {
-        assert!(!t.env.eval::<bool>("return VALID_CACHED").unwrap());
-    } else if !profile.uses_wowless_pass_geometry() {
-        assert!(t.env.eval::<bool>("return VALID_CACHED").unwrap());
-    }
+    assert!(!t.env.eval::<bool>("return VALID_CACHED").unwrap());
     assert!(!t.env.eval::<bool>("return VALID_AFTER_QUERY").unwrap());
 }
 
@@ -409,7 +404,7 @@ fn test_anchor_cycle_detection_chain() {
 }
 
 #[test]
-fn test_set_point_preserves_cached_validity_until_position_query() {
+fn test_set_point_with_other_values_invalidates_until_position_query() {
     let (t, _) = load_test_lua(
         "layout-dirty-sp",
         r#"
@@ -419,13 +414,16 @@ fn test_set_point_preserves_cached_validity_until_position_query() {
         f:GetLeft()
         VALID_BEFORE = f:IsRectValid()
         f:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 5, -5)
-        VALID_CACHED = f:IsRectValid()
+        VALID_AFTER_CHANGE = f:IsRectValid()
         LEFT_AFTER = f:GetLeft()
         VALID_AFTER_QUERY = f:IsRectValid()
+        f:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 5, -5)
+        VALID_AFTER_EQUAL = f:IsRectValid()
     "#,
     );
     t.assert_lua_true("return VALID_BEFORE", "valid after geometry resolution");
-    t.assert_lua_true("return VALID_CACHED", "IsRectValid does not resolve layout");
+    t.assert_lua_true("return not VALID_AFTER_CHANGE", "other values invalidate");
     assert_eq!(t.env.eval::<f64>("return LEFT_AFTER").unwrap(), 5.0);
     t.assert_lua_true("return VALID_AFTER_QUERY", "position query caches validity");
+    t.assert_lua_true("return VALID_AFTER_EQUAL", "equal values change nothing");
 }

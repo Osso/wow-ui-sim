@@ -4,10 +4,10 @@ fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
 
-// The vendor files of Mists, Era and Anniversary call the function (Pools.lua:548).
-#[cfg(not(classic_client_api))]
+/// No stock file of Wrath uses the name.
+#[cfg(feature = "client-wrath")]
 #[test]
-fn test_retail_create_forbidden_frame_is_absent() {
+fn test_wrath_create_forbidden_frame_is_absent() {
     let env = env();
     let constructor_type: String = env
         .eval("return type(CreateForbiddenFrame)")

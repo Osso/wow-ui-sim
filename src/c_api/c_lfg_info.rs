@@ -129,11 +129,17 @@ impl Default for PremadeGroupFinderStyle {
 /// `Enum.GameRule.PremadeGroupFinderStyle`.
 const STYLE_GAME_RULE: i32 = 93;
 
-/// VERIFIED (Mists 5.5.4, clean room request 90): the style is game rule 93,
-/// Disabled when the rule is absent. The other profiles keep the style field.
-fn current_style(state: &LuaState) -> LuaResult<i64> {
+/// VERIFIED on Mists 5.5.4 (clean room request 90): the style is game rule 93, Disabled when
+/// the rule is absent. INFERRED on Forever, where a live realm sends the rule with 2. The other
+/// profiles keep the style field.
+const STYLE_IS_A_GAME_RULE: bool = matches!(
+    crate::client_profile::ACTIVE,
+    crate::client_profile::ClientProfile::Mists | crate::client_profile::ClientProfile::WowForever
+);
+
+pub(crate) fn current_style(state: &LuaState) -> LuaResult<i64> {
     let sim = borrow_state(state)?;
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Mists {
+    if !STYLE_IS_A_GAME_RULE {
         return Ok(sim.premade_group_finder_style as i64);
     }
     let rule = sim.game_rules.rules.get(&GameRuleKey::Id(STYLE_GAME_RULE));
@@ -167,7 +173,7 @@ pub(crate) fn admin_set_premade_group_finder_style(state: &mut LuaState) -> LuaR
     };
     let mut sim = borrow_state_mut(state)?;
     sim.premade_group_finder_style = style;
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Mists {
+    if STYLE_IS_A_GAME_RULE {
         let rule = GameRuleValue::from_number(f64::from(style as u8));
         let key = GameRuleKey::Id(STYLE_GAME_RULE);
         sim.game_rules.set_rule(key, Some(rule));

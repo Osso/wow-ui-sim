@@ -435,8 +435,7 @@ fn mount_matches(
     if !f.collected(collected) || (unusable && !f.collected(3)) {
         return false;
     }
-    let source = crate::c_api::mount_filters::MountFilters::source_index(mount.source_type);
-    f.source(source) && f.mount_type(mount.filter_type)
+    f.shows_source(mount.source_type) && f.mount_type(mount.filter_type)
 }
 
 fn register_collected_filter_stubs(tb: TableBuilder) -> LuaResult<TableBuilder> {

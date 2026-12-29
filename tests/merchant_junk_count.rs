@@ -74,15 +74,7 @@ fn merchant_junk_count_excludes_flagged_bags_banks_and_invalid_slots() {
     let poor = poor_item();
     assert_eq!(junk_stack_quantity((0, 1), 3, Some(&poor), true), 0);
     assert_eq!(junk_stack_quantity((4, 16), 3, Some(&poor), true), 0);
-    for location in [
-        (-4, 1),
-        (-1, 1),
-        (6, 1),
-        (0, 0),
-        (0, -1),
-        (0, 17),
-        (4, 17),
-    ] {
+    for location in [(-4, 1), (-1, 1), (6, 1), (0, 0), (0, -1), (0, 17), (4, 17)] {
         assert_eq!(
             junk_stack_quantity(location, 3, Some(&poor), false),
             0,
@@ -94,9 +86,18 @@ fn merchant_junk_count_excludes_flagged_bags_banks_and_invalid_slots() {
 #[test]
 fn merchant_junk_count_respects_captured_reagent_capacity_and_absent_bag() {
     let poor = poor_item();
-    assert_eq!(modeled_junk_stack_quantity((5, 36), 3, Some(&poor), false, 36), 3);
-    assert_eq!(modeled_junk_stack_quantity((5, 37), 3, Some(&poor), false, 36), 0);
-    assert_eq!(modeled_junk_stack_quantity((3, 1), 3, Some(&poor), false, 0), 0);
+    assert_eq!(
+        modeled_junk_stack_quantity((5, 36), 3, Some(&poor), false, 36),
+        3
+    );
+    assert_eq!(
+        modeled_junk_stack_quantity((5, 37), 3, Some(&poor), false, 36),
+        0
+    );
+    assert_eq!(
+        modeled_junk_stack_quantity((3, 1), 3, Some(&poor), false, 0),
+        0
+    );
 }
 
 #[test]
@@ -105,7 +106,13 @@ fn original_sell_all_confirmation_sells_distinct_stacks() {
     let mut sim = env.state().borrow_mut();
     sim.merchant_sell_all_junk_feature_enabled = true;
     sim.item_overrides.insert(2840, poor_item());
-    sim.item_overrides.insert(2835, ItemInfo { sell_price: 11, ..poor_item() });
+    sim.item_overrides.insert(
+        2835,
+        ItemInfo {
+            sell_price: 11,
+            ..poor_item()
+        },
+    );
     drop(sim);
     env.exec(SELL_JUNK).unwrap();
 }
@@ -154,7 +161,6 @@ fn merchant_junk_count_live_catalog_api_and_bootstrap() {
     "#,
     )
     .unwrap();
-    env.loader_env().restore_post_cleanup_globals().unwrap();
     env.exec(EMPTY_READS).unwrap();
     assert_eq!(env.state().borrow().bag_items[&(0, 1)].stack_count, 3);
     let other = WowLuaEnv::new().unwrap();

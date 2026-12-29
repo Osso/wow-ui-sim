@@ -7,6 +7,15 @@ use super::super::*;
 #[test]
 fn test_patch_12_0_0_item_creation_context_additions() {
     let env = WowLuaEnv::new().unwrap();
+    // The wowless captures of 12.1.5 and 12.1.7: bonus roll contexts, then those of 12.1.7.
+    let last = if cfg!(feature = "client-ptr") {
+        196
+    } else if cfg!(feature = "retail-12-1-5") {
+        191
+    } else {
+        186
+    };
+    env.exec(&format!("EXPECTED_LAST = {last}")).unwrap();
     let result: String = env
         .eval(
             r#"
@@ -31,8 +40,8 @@ fn test_patch_12_0_0_item_creation_context_additions() {
                     or type(meta.MaxValue) ~= "number"
                     or type(meta.NumValues) ~= "number"
                     or meta.MinValue ~= 0
-                    or meta.MaxValue ~= 186
-                    or meta.NumValues ~= 187 then
+                    or meta.MaxValue ~= EXPECTED_LAST
+                    or meta.NumValues ~= EXPECTED_LAST + 1 then
                     return "metadata mismatch"
                 end
 

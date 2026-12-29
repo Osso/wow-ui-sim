@@ -66,6 +66,7 @@ fn the_attributes_and_flags_of_the_element_come_after_its_templates() {
   <Frame name="OrderTemplate" mixin="OrderMixin" virtual="true">
     <Attributes><Attribute name="base" type="number" value="1"/></Attributes>
     <Frames><Frame><Scripts><OnLoad function="OrderLook"/></Scripts></Frame></Frames>
+    <Scripts><OnAttributeChanged method="OnAttributeChanged"/></Scripts>
   </Frame>
   <Frame name="OrderDirect" parent="UIParent" inherits="OrderTemplate" movable="true"/>
   <Frame name="OrderChunk" parent="UIParent" inherits="OrderTemplate" movable="true">

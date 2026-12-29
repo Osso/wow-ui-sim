@@ -2,16 +2,17 @@
 //!
 //! `GetActiveCategories`, `GetActiveGroupType`, `IsPartyFull`, and
 //! `IsGUIDInGroup` read the existing party roster model. `LeaveParty` and
-//! `UninviteUnit` mutate the same roster paths as their legacy globals. Static
-//! loot availability remains seeded, while Retail 12.0.5 loot getter/setter
+//! `UninviteUnit` mutate the same roster paths as their legacy globals. Loot
+//! availability follows game rule 157 on Forever and is seeded elsewhere, while Retail 12.0.5 loot getter/setter
 //! share the legacy model. Instance abandon uses supplied vote observations.
 // C_PartyInfo.IsChallengeModeActive: PartyInfoDocumentation.lua:369.
 
 use crate::c_api::helpers::{ensure_namespace, set_table_array};
+use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::lua_api::SimState;
 use crate::lua_api::globals::group_queries::active_party_count;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_api::globals::group_verbs::{convert_to_party, convert_to_raid};
-#[cfg(any(not(feature = "retail-12-0-7"), feature = "retail-12-1-5"))]
 use crate::lua_api::methods::borrow_state;
 #[cfg(not(feature = "retail-12-0-7"))]
 use crate::lua_api::methods::borrow_state_mut;
@@ -48,7 +49,27 @@ pub(crate) mod roles_1207;
 #[cfg(feature = "retail-12-0-7")]
 pub(crate) mod solo_1207;
 
-const AVAILABLE_LOOT_METHODS: [i32; 5] = [0, 1, 2, 3, 4];
+/// `Enum.LootMethod.Personal`; the methods before it name a looter or a roll.
+const PERSONAL_LOOT: i32 = 5;
+
+/// `Enum.LootMethodStyles`, game rule 157: Mainline (0) without the rule.
+fn loot_method_style(sim: &SimState) -> i64 {
+    sim.game_rules.fixed_rule_value(157, "LootMethodStyle")
+}
+
+/// VERIFIED on Forever (clean room 403): Vanilla allows methods 0 to 4, Mainline allows Personal,
+/// and another style allows none. The other clients keep the seeded set 0 to 4.
+fn is_loot_method_available(sim: &SimState, method: i32) -> bool {
+    let style = match ACTIVE {
+        ClientProfile::WowForever => loot_method_style(sim),
+        _ => 1,
+    };
+    match style {
+        0 => method == PERSONAL_LOOT,
+        1 => (0..PERSONAL_LOOT).contains(&method),
+        _ => false,
+    }
+}
 
 /// Retail/Forever PartyInfoDocumentation.lua:196-201, 219-227, 230-245,
 /// 338-344, 378-384, 550-562.
@@ -623,14 +644,7 @@ fn register_loot_method_probes(state: &mut LuaState, table_ref: GcRef<Table>) ->
 // Forever 70707 PartyInfoDocumentation.lua:297; LootConstantsDocumentation.lua:22.
 #[cfg(not(feature = "client-wrath"))]
 fn get_loot_method_style(state: &mut LuaState) -> LuaResult<u32> {
-    const LOOT_METHOD_STYLE_RULE: &str = "LootMethodStyle";
-    const DEFAULT_LOOT_METHOD_STYLE: i64 = 0;
-    let key = crate::c_api::c_game_rules::key_from_name(state, LOOT_METHOD_STYLE_RULE);
-    let style = crate::lua_api::methods::borrow_state(state)?
-        .game_rules
-        .rules
-        .get(&key)
-        .map_or(DEFAULT_LOOT_METHOD_STYLE, |rule| rule.as_int);
+    let style = loot_method_style(&*borrow_state(state)?);
     state.push(Val::Num(style as f64));
     Ok(1)
 }
@@ -896,9 +910,14 @@ fn read_ready_check_response(state: &LuaState) -> LuaResult<bool> {
 }
 
 fn c_party_info_get_available_loot_methods(state: &mut LuaState) -> LuaResult<u32> {
+    let mut methods: Vec<i32> = (0..=PERSONAL_LOOT).collect();
+    {
+        let sim = borrow_state(state)?;
+        methods.retain(|method| is_loot_method_available(&sim, *method));
+    }
     let array = create_table(state);
-    for (index, method) in AVAILABLE_LOOT_METHODS.iter().enumerate() {
-        set_table_array(state, array, index as i64 + 1, Val::Num(*method as f64));
+    for (index, method) in methods.into_iter().enumerate() {
+        set_table_array(state, array, index as i64 + 1, Val::Num(f64::from(method)));
     }
     state.push(array);
     Ok(1)
@@ -906,7 +925,7 @@ fn c_party_info_get_available_loot_methods(state: &mut LuaState) -> LuaResult<u3
 
 fn c_party_info_is_loot_method_available(state: &mut LuaState) -> LuaResult<u32> {
     let method = i32::from_stack(state, 1)?;
-    let available = matches!(method, 0..=4);
+    let available = is_loot_method_available(&*borrow_state(state)?, method);
     state.push(Val::Bool(available));
     Ok(1)
 }

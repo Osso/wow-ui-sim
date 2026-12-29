@@ -81,6 +81,7 @@ pub(super) fn set_orientation(state: &mut LuaState) -> LuaResult<u32> {
     if let Some(f) = sim.widgets.get_mut_visual(id) {
         f.slider_orientation = orientation;
     }
+    sim.widgets.mark_statusbar_fill(id);
     if sim
         .widgets
         .get(id)
@@ -228,36 +229,46 @@ pub fn set_slider_value_from_drag(state: &mut LuaState, id: u64, value: f64) -> 
 /// the first value of a bar is always new. VERIFIED on Mists (clean room answer 343, part 3b),
 /// INFERRED on the other clients.
 fn apply_statusbar_value(sim: &mut crate::lua_api::SimState, id: u64, value: f64) -> Option<f64> {
-    let f = sim.widgets.get(id)?;
-    let clamped = value.clamp(f.statusbar_min, f.statusbar_max);
-    if f.statusbar_has_value && clamped == f.statusbar_value {
-        return None;
-    }
+    let clamped = new_statusbar_value(sim, id, value)?;
     if let Some(f) = sim.widgets.get_mut_visual(id) {
         f.statusbar_has_value = true;
         f.statusbar_value = clamped;
         f.statusbar_interpolated_value = clamped;
         f.statusbar_interpolation_target = None;
     }
+    sim.widgets.mark_statusbar_fill(id);
     Some(clamped)
 }
 
+/// The value limited to the range, if the bar takes it. A bar without a range, or with a timer,
+/// takes no value (clean room answer 448, parts 5, 6 and 9).
+fn new_statusbar_value(sim: &crate::lua_api::SimState, id: u64, value: f64) -> Option<f64> {
+    let bar = sim.widgets.get(id)?;
+    if !bar.statusbar_has_range || bar.statusbar_timer_direction.is_some() {
+        return None;
+    }
+    let limited = value.clamp(bar.statusbar_min, bar.statusbar_max);
+    (!bar.statusbar_has_value || limited != bar.statusbar_value).then_some(limited)
+}
+
 fn apply_statusbar_interpolated_value(sim: &mut crate::lua_api::SimState, id: u64, value: f64) {
-    let Some(f) = sim.widgets.get(id) else {
+    let Some(clamped) = new_statusbar_value(sim, id, value) else {
         return;
     };
-    let clamped = value.clamp(f.statusbar_min, f.statusbar_max);
     if let Some(f) = sim.widgets.get_mut_visual(id) {
         f.statusbar_has_value = true;
         f.statusbar_value = clamped;
         f.statusbar_interpolation_target = Some(clamped);
     }
+    sim.widgets.mark_statusbar_fill(id);
 }
+
+/// `Enum.StatusBarInterpolation.ExponentialEaseOut`.
+const EXPONENTIAL_EASE_OUT: f64 = 1.0;
 
 pub(super) fn shared_set_value(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let value = val_to_f64(stack_val(state, 2));
-    let interpolation_mode = opt_string(state, 3);
     let wtype = borrow_state(state)?.widgets.get(id).map(|f| f.widget_type);
     match wtype {
         Some(WidgetType::Slider) => {
@@ -277,7 +288,8 @@ pub(super) fn shared_set_value(state: &mut LuaState) -> LuaResult<u32> {
             }
         }
         Some(WidgetType::StatusBar) => {
-            set_statusbar_value(state, id, value, interpolation_mode.is_some())?;
+            let eases_out = stack_val(state, 3) == Val::Num(EXPONENTIAL_EASE_OUT);
+            set_statusbar_value(state, id, value, eases_out)?;
         }
         _ => {}
     }
@@ -424,6 +436,12 @@ fn commit_widget_range(
     };
     let min = checked_range_minimum(frame.widget_type, min, max)?;
     let is_slider = frame.widget_type == WidgetType::Slider;
+    if !is_slider {
+        start_statusbar_range(&mut sim, id);
+    }
+    let Some(frame) = sim.widgets.get(id) else {
+        return Ok(None);
+    };
     let old = range_and_value(frame).filter(|(range, _)| *range != (min, max));
     let Some((_, old_value)) = old else {
         return Ok(None);
@@ -433,12 +451,32 @@ fn commit_widget_range(
     }
     if is_slider {
         sim.widgets.mark_rect_dirty(id);
+    } else {
+        sim.widgets.mark_statusbar_fill(id);
     }
     Ok(Some(RangeChange {
         is_slider,
         min,
         old_value,
     }))
+}
+
+/// A range replaces a timer. The bar then has no value until the next `SetValue`.
+fn start_statusbar_range(sim: &mut crate::lua_api::SimState, id: u64) {
+    let starts = sim.widgets.get(id).is_some_and(|bar| {
+        bar.widget_type == WidgetType::StatusBar
+            && (!bar.statusbar_has_range || bar.statusbar_timer_direction.is_some())
+    });
+    if !starts {
+        return;
+    }
+    if let Some(bar) = sim.widgets.get_mut(id) {
+        bar.statusbar_has_range = true;
+        if bar.statusbar_timer_direction.take().is_some() {
+            bar.statusbar_has_value = false;
+            bar.statusbar_interpolation_target = None;
+        }
+    }
 }
 
 fn fire_range_changed(state: &mut LuaState, id: u64, min: f64, max: f64) -> LuaResult<()> {

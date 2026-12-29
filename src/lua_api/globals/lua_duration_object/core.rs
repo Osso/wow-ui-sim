@@ -188,6 +188,16 @@ fn read_timing(state: &LuaState, object: Val) -> LuaResult<Timing> {
     })
 }
 
+/// The elapsed `RealTime` fraction, 0 to 1, for a Rust widget sink, never for return to Lua.
+pub(super) fn read_widget_elapsed_fraction(state: &mut LuaState, object: Val) -> LuaResult<f64> {
+    let now = clock_time(state, object)?;
+    let [start, duration, _] = read_widget_timing(state, object)?;
+    if duration <= 0.0 {
+        return Ok(if ZERO_SPAN_IS_ELAPSED { 1.0 } else { 0.0 });
+    }
+    Ok(((now - start) / duration).clamp(0.0, 1.0))
+}
+
 /// Read `RealTime` timing into a Rust widget sink, never for return to Lua. The start of an
 /// end-set object has no limit here: the widget applies its own and keeps the end (answer 222 A3).
 pub(super) fn read_widget_timing(state: &LuaState, object: Val) -> LuaResult<[f64; 3]> {

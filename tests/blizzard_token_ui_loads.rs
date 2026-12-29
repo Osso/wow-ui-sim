@@ -1094,7 +1094,6 @@ fn forever_transmogrifier_custom_set_button_uses_actor_preview() {
 
 #[cfg(feature = "client-wowforever")]
 const TRANSMOG_PREVIEW_SCENARIO: &str = r#"
-    A_Admin.SetTransmogAvailability(true)
     A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW', Enum.PlayerInteractionType.Transmogrifier)
     assert(TransmogFrame:IsVisible())
     assert(TransmogFrame.CharacterPreview:IsEventRegistered('VIEWED_TRANSMOG_OUTFIT_SLOT_OPTION_CHANGED'))
