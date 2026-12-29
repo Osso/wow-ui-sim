@@ -25,6 +25,7 @@ The simulated server answers at once.
 - Posting splits the sell stack into the requested auctions and takes a deposit.
 - A bid takes money and lists the auction on the Bids tab. INFERRED: the next bid is 5% higher.
 - A buyout takes money, ends the listing and mails the item. Cancelling an own auction mails the item back.
+- The leading bidder needs and pays only the price minus the present bid, for a raise and for a buyout. VERIFIED on Mists for the wallet test (clean-room answer 474); INFERRED for the charge and for Wrath, Era and Anniversary.
 - Too little money changes nothing and raises `UI_ERROR_MESSAGE` with `ERR_NOT_ENOUGH_MONEY`.
 - `ClickAuctionSellItemButton` swaps the cursor item and the sell slot.
 - With an empty sell slot, `GetAuctionSellItemInfo` gives nil for name, texture and usability, quality -1 and 0 for the numbers. VERIFIED consumers: Wrath indexes `ITEM_QUALITY_COLORS[quality]`; the other clients compare `count` and multiply `price` (`Classic/Blizzard_AuctionUI.lua:1958,1970`). INFERRED: the exact values.
