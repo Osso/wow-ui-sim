@@ -8,8 +8,10 @@ use crate::perf_widget_registry;
 use perf_game_ui::load_timed_game_ui;
 use perf_widget_registry::snapshot_widget_registry;
 
-const WIDGET_REGISTRY_FRAME_COUNT_BUDGET: usize = 52_000;
-const WIDGET_REGISTRY_STORAGE_BUDGET_BYTES: usize = 230_000_000;
+/// The stock gamepad action bars and input legend, which only Forever has, are 13,199 frames.
+const FOREVER: bool = cfg!(feature = "client-wowforever");
+const WIDGET_REGISTRY_FRAME_COUNT_BUDGET: usize = if FOREVER { 66_000 } else { 52_000 };
+const WIDGET_REGISTRY_STORAGE_BUDGET_BYTES: usize = if FOREVER { 263_000_000 } else { 230_000_000 };
 
 #[test]
 fn settled_game_ui_widget_registry_stays_within_size_budget() {
