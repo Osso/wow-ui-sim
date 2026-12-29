@@ -8,7 +8,6 @@ use rilua::{LuaApiMut, LuaResult};
 /// The function and the system that is missing.
 const REQUESTS: &[(&str, &str)] = &[
     ("OfferPetition", "a petition shown to another player"),
-    ("TurnInGuildCharter", "guild creation from a signed charter"),
     #[cfg(not(feature = "retail-12-1-5"))]
     ("SignPetition", "petitions"),
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
@@ -41,7 +40,8 @@ fn request_nothing(_state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// Mists refuses an addon, Era and Anniversary do not (wowless lists). Wrath is UNKNOWN.
+/// Mists refuses an addon (VERIFIED, clean-room answer 458); Era and Anniversary do not (wowless
+/// lists). Wrath is UNKNOWN.
 fn aim_vehicle(state: &mut LuaState) -> LuaResult<u32> {
     if cfg!(feature = "client-mists") {
         crate::lua_api::globals::real::protected_globals::refuse_tainted_caller(state)?;
