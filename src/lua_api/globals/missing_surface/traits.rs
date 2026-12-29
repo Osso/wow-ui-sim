@@ -390,12 +390,17 @@ fn starter_build_purchase_for_state(state: &crate::lua_api::SimState) -> Option<
         .map(|(_, _, _, node_id, entry_id)| (node_id, entry_id))
 }
 
+/// The nodes of the class tree that can be bought now, from top to bottom.
 fn sorted_starter_build_candidates(
     state: &crate::lua_api::SimState,
 ) -> Vec<(u8, i32, i32, u32, u32)> {
     let active_hero_subtree = state.talents.active_hero_subtree();
-    let mut candidate_nodes = TRAIT_NODE_DB
-        .values()
+    let tree = current_spec_id_from_sim(state).and_then(class_talent_tree_for_spec);
+    let nodes = tree.and_then(|id| TRAIT_TREE_DB.get(&id));
+    let mut candidate_nodes = nodes
+        .into_iter()
+        .flat_map(|tree| tree.node_ids)
+        .filter_map(|id| TRAIT_NODE_DB.get(id))
         .filter(|node| check_spec_conditions_met(node, state))
         .filter_map(|node| starter_build_candidate(state, node, active_hero_subtree))
         .collect::<Vec<_>>();
