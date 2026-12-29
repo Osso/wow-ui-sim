@@ -143,7 +143,7 @@ fn optional_stream_id_arg(state: &mut LuaState, index: i32) -> LuaResult<Option<
     if matches!(stack_val(state, index), Val::Nil) {
         Ok(None)
     } else {
-        f64::from_stack(state, index).map(|stream_id| Some(stream_id.to_string()))
+        super::c_voice_chat_channels::stream_id_arg(state, index).map(Some)
     }
 }
 

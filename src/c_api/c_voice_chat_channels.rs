@@ -74,7 +74,7 @@ fn by_type(state: &mut LuaState) -> LuaResult<u32> {
 
 fn by_stream(state: &mut LuaState) -> LuaResult<u32> {
     let club = String::from_stack(state, 1)?;
-    let stream = stream_id_arg(state)?;
+    let stream = stream_id_arg(state, 2)?;
     let channel = borrow_state(state)?
         .voice_channels
         .iter()
@@ -86,10 +86,10 @@ fn by_stream(state: &mut LuaState) -> LuaResult<u32> {
 /// `ClubStreamId` (VoiceChatDocumentation.lua:177) is an opaque string id.
 /// String ids and integral numbers (1e7f03286e) both select it; a number is
 /// compared as its decimal text, as Lua string coercion would produce.
-fn stream_id_arg(state: &LuaState) -> LuaResult<String> {
-    match Val::from_stack(state, 2)? {
+pub(super) fn stream_id_arg(state: &LuaState, index: i32) -> LuaResult<String> {
+    match Val::from_stack(state, index)? {
         Val::Num(n) if n.fract() == 0.0 => Ok(format!("{n:.0}")),
-        _ => String::from_stack(state, 2),
+        _ => String::from_stack(state, index),
     }
 }
 

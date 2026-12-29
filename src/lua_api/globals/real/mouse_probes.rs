@@ -177,7 +177,10 @@ fn is_mouse_button_down(state: &mut LuaState) -> LuaResult<u32> {
 fn get_mouse_button_name(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::globals::security::mouse_button_name;
     use crate::lua_api::methods::create_string;
-    let button = String::from_stack(state, 1)?;
+    let button = match stack_val(state, 1) {
+        Val::Num(number) => number.to_string(),
+        _ => String::from_stack(state, 1)?,
+    };
     let name = match button.parse::<u8>() {
         Ok(number) => Some(mouse_button_name(number)),
         Err(_) => (1..=31)
