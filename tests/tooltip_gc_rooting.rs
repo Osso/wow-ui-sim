@@ -205,11 +205,12 @@ fn markup_segments_and_shapeshift_parent_survive_color_collection() {
         markup_form(32223, "Plain |cff00ff00Green|r End"),
     ]);
     let modern = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr);
-    // Forever: one more color for the empty entry of the costs and the range (answer 401).
-    let colors = if ACTIVE == ClientProfile::WowForever {
-        4
-    } else {
-        3
+    // The name has one color, or one for each segment. Retail, PTR and Forever: one more color
+    // for the empty entry of the costs and the range (answer 401).
+    let colors = match ACTIVE {
+        ClientProfile::Retail | ClientProfile::Ptr => 2,
+        ClientProfile::WowForever => 4,
+        _ => 3,
     };
     env.exec(&format!(
         "local modern, colors = {modern}, {colors}\n{SHAPESHIFT_GC_PROBE}"
@@ -243,7 +244,7 @@ const SHAPESHIFT_GC_PROBE: &str = r#"
         if modern then
             assert(line.leftText == 'Plain |c' .. case[3] .. case[2] .. '|r End', 'retained markup')
             assert(segments == nil and line.leftColor.a == nil, 'modern color representation')
-            assert(calls == 1, 'collection at the side color factory')
+            assert(calls == colors, 'collection at the side color factory')
         else
             assert(line.leftText == 'Plain ' .. case[2] .. ' End', 'stripped markup')
             assert(#segments == 3 and calls == colors, 'collection for each markup segment')
