@@ -1434,6 +1434,7 @@ fn set_player_name(state: &mut LuaState) -> LuaResult<u32> {
 
 fn set_player_class(state: &mut LuaState) -> LuaResult<u32> {
     let class_index = i32::from_stack(state, 1)?;
+    let previous_config = borrow_state(state)?.talents.active_config_id;
     let (changed, bars) =
         change_and_compare_bars(state, |sim| sim.select_player_class(class_index))?;
     if cfg!(feature = "client-wowforever") && changed {
@@ -1445,6 +1446,13 @@ fn set_player_class(state: &mut LuaState) -> LuaResult<u32> {
         )?;
     }
     publish_class_change(state, changed, &bars)?;
+    // Simulator policy: the game has no class change. An open talent window follows it.
+    if cfg!(any(
+        feature = "retail-12-0-5",
+        feature = "client-wowforever"
+    )) {
+        super::admin_spec::publish_active_config(state, previous_config)?;
+    }
     Ok(0)
 }
 

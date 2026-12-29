@@ -32,6 +32,10 @@ const REQUEST_NEW_CONFIG: &str = r##"
     A_Admin.AdvanceTime(0.5)
     assert(createdCount >= 1 and createdInfo ~= nil)
     assert(createdInfo.name == "Gaps33 Alpha")
+    for specID = 1482, 1493 do
+        local seeded = C_ClassTalents.GetConfigIDsBySpecID(specID)
+        assert(specID == 1486 or not tContains(seeded, createdInfo.ID), specID)
+    end
     assert(C_ClassTalents.IsConfigPopulated(createdInfo.ID) == true)
     assert(C_ClassTalents.IsConfigPopulated(999999) == false)
 

@@ -5,6 +5,7 @@
 //! C API boundary contains only `C_*` namespace surfaces.
 
 use crate::lua_api::game_data::CLASS_LABELS;
+use crate::lua_api::globals::admin_spec::complete_specialization_change;
 use crate::lua_api::globals::combat_verbs::targeting_cursor;
 use crate::lua_api::globals::real::specialization_helpers::push_specialization_identity;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
@@ -299,10 +300,7 @@ fn activate_specialization_now(state: &mut LuaState, target_index: i32) -> LuaRe
     }
     // INFERRED: a cast that waits for a unit ends as the running one does.
     targeting_cursor::cancel(state)?;
-    crate::lua_api::globals::admin::change_specialization(state, target_index)?;
-
-    let player = create_string(state, "player");
-    fire_named_event_state(state, "PLAYER_SPECIALIZATION_CHANGED", &[player]);
+    complete_specialization_change(state, target_index)?;
     fire_named_event_state(state, "PLAYER_TALENT_UPDATE", &[]);
     fire_named_event_state(state, "ACTIVE_TALENT_GROUP_CHANGED", &[]);
     Ok(())

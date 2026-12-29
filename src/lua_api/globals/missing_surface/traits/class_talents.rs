@@ -1,10 +1,7 @@
 use super::*;
 
 fn config_ids_for_spec_id(spec_id: u32) -> Vec<i32> {
-    talent_state::seeded_class_talent_configs(spec_id)
-        .iter()
-        .map(|config| config.id)
-        .collect()
+    talent_state::seeded_config_ids(spec_id).collect()
 }
 
 #[cfg(not(feature = "retail-12-0-5"))]
@@ -166,31 +163,21 @@ pub(super) fn register_c_class_talents(state: &mut LuaState) -> LuaResult<()> {
     crate::c_api::class_talent_configs::register_forever(state, table_ref)?;
     Ok(())
 }
-fn hero_specs_for_spec(spec_id: u32) -> &'static [u32] {
-    match spec_id {
-        65 => &[49, 50],
-        66 => &[48, 49],
-        70 => &[48, 50],
-        _ => &[],
-    }
-}
 
 fn c_class_talents_get_hero_talent_specs_for_class_spec(state: &mut LuaState) -> LuaResult<u32> {
-    // Forever ClassTalentsDocumentation.lua:116–130 returns nothing if
-    // no subtrees are available. None are present in the 70707 trait catalog.
-    if cfg!(feature = "client-wowforever") {
-        return Ok(0);
-    }
     let spec_id = match (stack_val(state, 1), stack_val(state, 2)) {
         (_, Val::Num(value)) => value as u32,
-        (Val::Num(value), Val::Nil) => config_spec_id(value as i32)
+        (Val::Num(value), Val::Nil) => talent_state::seeded_config_spec_id(value as i32)
             .or_else(|| current_spec_id(state))
             .unwrap_or(0),
         _ => current_spec_id(state).unwrap_or(0),
     };
-    let hero_specs = push_u32_array(state, hero_specs_for_spec(spec_id).iter().copied());
+    let Some((hero_trees, level)) = hero_talents::hero_trees_for_spec(spec_id) else {
+        return Ok(0);
+    };
+    let hero_specs = push_u32_array(state, hero_trees);
     state.push(hero_specs);
-    state.push(Val::Num(71.0));
+    state.push(Val::Num(level.into()));
     Ok(2)
 }
 
@@ -309,13 +296,11 @@ fn c_class_talents_switch_to_loadout_by_index(state: &mut LuaState) -> LuaResult
 fn c_class_talents_switch_to_specialization_by_name(state: &mut LuaState) -> LuaResult<u32> {
     let spec_name = String::from_stack(state, 1)?;
     let class_id = borrow_state(state)?.player.class_index as u32;
-    let Some((index, spec)) = specializations::specs_for_class(class_id)
-        .enumerate()
-        .find(|(_, spec)| spec.name == spec_name)
+    let Some(index) =
+        specializations::specs_for_class(class_id).position(|spec| spec.name == spec_name)
     else {
         return Ok(0);
     };
-    borrow_state_mut(state)?.talents.switch_to_spec(spec.id);
     crate::lua_api::globals::admin::change_specialization(state, index as i32 + 1)?;
     Ok(0)
 }
@@ -324,10 +309,9 @@ fn c_class_talents_switch_to_specialization_by_name(state: &mut LuaState) -> Lua
 fn c_class_talents_switch_to_specialization_by_index(state: &mut LuaState) -> LuaResult<u32> {
     let spec_index = i32::from_stack(state, 1)?.max(1) as usize - 1;
     let class_id = borrow_state(state)?.player.class_index as u32;
-    let Some(spec) = specializations::specs_for_class(class_id).nth(spec_index) else {
+    if spec_index >= specializations::specs_for_class(class_id).count() {
         return Ok(0);
-    };
-    borrow_state_mut(state)?.talents.switch_to_spec(spec.id);
+    }
     crate::lua_api::globals::admin::change_specialization(state, spec_index as i32 + 1)?;
     Ok(0)
 }
@@ -350,14 +334,19 @@ fn c_class_talents_load_config(state: &mut LuaState) -> LuaResult<u32> {
     Ok(3)
 }
 
+const RESULT_NO_CHANGES: f64 = 1.0;
+
 fn load_talent_config(state: &mut LuaState, config_id: i32) -> LuaResult<f64> {
     const RESULT_ERROR: f64 = 0.0;
-    const RESULT_NO_CHANGES: f64 = 1.0;
     const RESULT_READY: f64 = 3.0;
+    let active = borrow_state(state)?.talents.active_config_id;
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    if active == config_id {
+        return reload_active_loadout(state);
+    }
     let mut sim = borrow_state_mut(state)?;
     let talents = &mut sim.talents;
-    let active = talents.active_config_id;
-    let spec_id = config_spec_id(config_id);
+    let spec_id = talent_state::seeded_config_spec_id(config_id);
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let spec_id = spec_id.or_else(|| talents.saved_loadouts.spec_for_id(config_id));
     let Some(spec_id) = spec_id else {
@@ -381,6 +370,27 @@ fn load_talent_config(state: &mut LuaState, config_id: i32) -> LuaResult<f64> {
     } else {
         RESULT_READY
     })
+}
+
+/// Here a loadout is itself the active config. In the client it is another config, and a load
+/// without a difference drops the staged changes (VERIFIED, clean-room answer 473).
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+fn reload_active_loadout(state: &mut LuaState) -> LuaResult<f64> {
+    let auto_apply = Option::<bool>::from_stack(state, 2)?.unwrap_or(false);
+    // Simulator policy: our active config is a loadout, and the stock window calls
+    // `LoadConfig(active, false)` at its first show. Remove with `lane/loadout-config-473`.
+    if auto_apply && borrow_state_mut(state)?.talents.drop_staged_changes() {
+        let spec_id = borrow_state(state)?.talents.active_spec_id;
+        if let Some(tree) = class_talent_tree_for_spec(spec_id) {
+            let tree = Val::Num(tree.into());
+            crate::lua_api::globals::state_backed_queries::dispatch_event_now(
+                state,
+                "TRAIT_TREE_CHANGED",
+                &[tree],
+            )?;
+        }
+    }
+    Ok(RESULT_NO_CHANGES)
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -469,7 +479,7 @@ fn c_class_talents_has_unspent_hero_talent_points(state: &mut LuaState) -> LuaRe
             let currency_id = sim
                 .talents
                 .active_hero_subtree()
-                .and_then(c_traits::subtree_trait_currency_id)?;
+                .and_then(hero_talents::hero_tree_currency)?;
             let max_points = HERO_TALENT_POINT_BUDGET;
             let spent = sim.talents.spent_for_currency(currency_id);
             Some((spent < max_points, max_points.saturating_sub(spent)))

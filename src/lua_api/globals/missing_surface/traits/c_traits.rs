@@ -4,9 +4,6 @@ use crate::lua_api::state::SimState;
 use crate::spell_description_resolver::{TalentRank, resolve_trait_description};
 mod registration;
 
-static SUBTREE_CURRENCY_IDS: std::sync::LazyLock<std::collections::HashMap<u32, u32>> =
-    std::sync::LazyLock::new(build_subtree_currency_ids);
-
 const CONFIG_INFO_HASH_FIELDS: usize = 4;
 const ENTRY_INFO_HASH_FIELDS: usize = 8;
 const DEFINITION_INFO_HASH_FIELDS: usize = 6;
@@ -18,7 +15,7 @@ pub(super) fn register_c_traits(state: &mut LuaState) -> LuaResult<()> {
 
 fn c_traits_generate_import_string(state: &mut LuaState) -> LuaResult<u32> {
     let config_id = i32::from_stack(state, 1)?;
-    let import = create_string(state, &format!("RILUA:PALADIN:{config_id}"));
+    let import = create_string(state, &format!("RILUA:{config_id}"));
     state.push(import);
     Ok(1)
 }
@@ -70,7 +67,7 @@ fn push_legacy_config_info(state: &mut LuaState, config_id: i32) {
     } else {
         push_u32_array(
             state,
-            config_spec_id(config_id).and_then(class_talent_tree_for_spec),
+            talent_state::seeded_config_spec_id(config_id).and_then(class_talent_tree_for_spec),
         )
     };
     table_set(state, info, "treeIDs", tree_ids);
@@ -324,7 +321,7 @@ fn optional_trait_u32(value: u32) -> Val {
 fn c_traits_initialize_view_loadout(state: &mut LuaState) -> LuaResult<u32> {
     let config_id = i32::from_stack(state, 1)?;
     let _tree_id = i32::from_stack(state, 2)?;
-    if let Some(spec_id) = config_spec_id(config_id) {
+    if let Some(spec_id) = talent_state::seeded_config_spec_id(config_id) {
         borrow_state_mut(state)?
             .talents
             .initialize_view_loadout(spec_id);
@@ -333,49 +330,11 @@ fn c_traits_initialize_view_loadout(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-pub(super) fn subtree_trait_currency_id(subtree_id: u32) -> Option<u32> {
-    SUBTREE_CURRENCY_IDS.get(&subtree_id).copied()
-}
-
-fn build_subtree_currency_ids() -> std::collections::HashMap<u32, u32> {
-    let mut by_tree: std::collections::HashMap<u32, Vec<u32>> = std::collections::HashMap::new();
-    for subtree in TRAIT_SUBTREE_DB.values() {
-        by_tree.entry(subtree.tree_id).or_default().push(subtree.id);
-    }
-
-    let mut map = std::collections::HashMap::new();
-    for (tree_id, mut subtree_ids) in by_tree {
-        subtree_ids.sort_unstable();
-        let Some(tree) = TRAIT_TREE_DB.get(&tree_id) else {
-            continue;
-        };
-        let Some(currency_ids) = hero_currency_ids(tree.currency_ids, subtree_ids.len()) else {
-            continue;
-        };
-        for (subtree_id, currency_id) in subtree_ids.into_iter().zip(currency_ids.iter().copied()) {
-            map.insert(subtree_id, currency_id);
-        }
-    }
-    map
-}
-
-fn hero_currency_ids(currency_ids: &'static [u32], subtree_count: usize) -> Option<&'static [u32]> {
-    if subtree_count == 0 || currency_ids.len() < subtree_count {
-        return None;
-    }
-    let start = if currency_ids.len() >= subtree_count + 2 {
-        2
-    } else {
-        currency_ids.len() - subtree_count
-    };
-    currency_ids.get(start..start + subtree_count)
-}
-
 fn active_hero_currency_id(state: &LuaState, config: i32) -> Option<u32> {
     borrow_state(state)
         .ok()
         .and_then(|sim| config_hero_subtree(&sim, config))
-        .and_then(subtree_trait_currency_id)
+        .and_then(hero_talents::hero_tree_currency)
 }
 
 fn tree_currency_budget(
@@ -511,111 +470,45 @@ fn c_traits_get_tree_hash(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn tree_info_args(state: &mut LuaState) -> LuaResult<(i32, u32)> {
-    let config_id = match stack_val(state, 1) {
-        Val::Num(value) => value as i32,
-        _ => 0,
-    };
-    let tree_id = match stack_val(state, 2) {
-        Val::Num(value) => value as u32,
-        _ => u32::from_stack(state, 1)?,
-    };
-    Ok((config_id, tree_id))
+fn tree_info_tree_id(state: &mut LuaState) -> LuaResult<u32> {
+    match stack_val(state, 2) {
+        Val::Num(value) => Ok(value as u32),
+        _ => u32::from_stack(state, 1),
+    }
 }
 
-fn push_tree_info_table(state: &mut LuaState, config_id: i32, tree: &crate::traits::TraitTreeInfo) {
+/// The keys that the client sets. The zoom limits and the button size are defaults of the stock
+/// wrapper in `Blizzard_SharedTalentUtil.lua`. `uiTextureKit` and `titleText` are not in our data.
+fn push_tree_info_table(state: &mut LuaState, tree: &crate::traits::TraitTreeInfo) {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    const CANNOT_REFUND: u32 = 1;
+    const HIDE_SINGLE_RANK_NUMBERS: u32 = 2;
     let info = create_table(state);
     table_set(state, info, "ID", Val::Num(tree.id as f64));
-    table_set(state, info, "configID", Val::Num(config_id as f64));
     let gates = create_table(state);
     table_set(state, info, "gates", gates);
-    table_set(state, info, "hideSinglePurchaseNodes", Val::Bool(false));
-    let max_zoom = class_tree_max_zoom(state, config_id, tree);
-    table_set(state, info, "minZoom", Val::Num(0.75_f64.min(max_zoom)));
-    table_set(state, info, "maxZoom", Val::Num(max_zoom));
-    table_set(state, info, "buttonSize", Val::Num(40.0));
-    table_set(state, info, "isLinkedToActiveConfigID", Val::Bool(true));
+    let hides_numbers = tree.flags & HIDE_SINGLE_RANK_NUMBERS != 0;
     table_set(
         state,
         info,
-        "rootNodeID",
-        optional_u32_number(tree.first_node_id),
+        "hideSingleRankNumbers",
+        Val::Bool(hides_numbers),
     );
-    let currency_ids = push_u32_array(state, tree.currency_ids.iter().copied());
-    table_set(state, info, "currencyIDs", currency_ids);
+    if matches!(ACTIVE, ClientProfile::Ptr | ClientProfile::WowForever) {
+        let cannot_refund = tree.flags & CANNOT_REFUND != 0;
+        table_set(state, info, "cannotRefund", Val::Bool(cannot_refund));
+    }
+    let root_node = optional_u32_number(tree.first_node_id);
+    table_set(state, info, "rootNodeID", root_node);
     state.push(info);
 }
 
-// INFERRED (R88h95): Camelot's smaller original class-talent viewport
-// must fit the selected modeled tree. Camelot/Blizzard_PlayerSpellsFrame.xml:45
-// gives 1212x681; Camelot/ClassTalents/Blizzard_ClassTalentsFrame.xml:161–164
-// gives 40 bottom padding and 49/24 pan offsets. Camelot's ClassTalentUtil.lua:2–10
-// subtracts class visual offsets 60/31 from those defaults. The consumer uses /10.
-fn class_tree_max_zoom(
-    state: &LuaState,
-    config_id: i32,
-    tree: &crate::traits::TraitTreeInfo,
-) -> f64 {
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever {
-        return 1.2;
-    }
-    let spec = borrow_state(state)
-        .ok()
-        .and_then(|sim| spec_id_for_config_query(config_id, &sim));
-    if spec.and_then(class_talent_tree_for_spec) != Some(tree.id) {
-        return 1.2;
-    }
-    let (width, height) = visible_class_tree_extents(tree, spec);
-    (1212.0 / width).min((681.0 - 40.0) / height).min(1.2)
-}
-
-fn visible_class_tree_extents(
-    tree: &crate::traits::TraitTreeInfo,
-    spec: Option<u32>,
-) -> (f64, f64) {
-    tree.node_ids
-        .iter()
-        .filter_map(|id| TRAIT_NODE_DB.get(id))
-        .filter(|node| {
-            // ClassTalentsFrame.lua:706–726 routes hero and subtree-selection
-            // nodes outside ButtonsParent. They are not part of this viewport.
-            node.sub_tree_id == 0
-                && node.node_type != 3
-                && trait_node_is_visible_for_spec(node.id, spec)
-                && check_spec_conditions_met_for_spec(node, spec)
-        })
-        .fold((1.0_f64, 1.0_f64), |(width, height), node| {
-            let radius = class_node_radius(node);
-            (
-                width.max(node.pos_x as f64 / 10.0 - (49.0 - 60.0) + radius),
-                height.max(node.pos_y as f64 / 10.0 - (24.0 - 31.0) + radius),
-            )
-        })
-}
-
-fn class_node_radius(node: &crate::traits::TraitNodeInfo) -> f64 {
-    // TraitConstantsDocumentation.lua:233–234: SpendCapstoneCircle/Square.
-    // TalentButtonArt.xml:247–263: 1.6 * the normal 40-pixel button size.
-    if node
-        .entry_ids
-        .iter()
-        .filter_map(|id| TRAIT_ENTRY_DB.get(id))
-        .any(|entry| matches!(entry.entry_type, 13 | 14))
-    {
-        32.0
-    } else {
-        20.0
-    }
-}
-
 fn c_traits_get_tree_info(state: &mut LuaState) -> LuaResult<u32> {
-    let (config_id, tree_id) = tree_info_args(state)?;
+    let tree_id = tree_info_tree_id(state)?;
     let Some(tree) = TRAIT_TREE_DB.get(&tree_id) else {
-        state.push(Val::Nil);
-        return Ok(1);
+        return Ok(0);
     };
-
-    push_tree_info_table(state, config_id, tree);
+    push_tree_info_table(state, tree);
     Ok(1)
 }
 
@@ -640,13 +533,9 @@ fn c_traits_get_tree_nodes(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn c_traits_get_all_tree_ids(state: &mut LuaState) -> LuaResult<u32> {
-    let tree_ids = if cfg!(feature = "client-wowforever") {
-        let mut ids = TRAIT_TREE_DB.keys().copied().collect::<Vec<_>>();
-        ids.sort_unstable();
-        push_u32_array(state, ids)
-    } else {
-        push_u32_array(state, [1, 790, 994])
-    };
+    let mut ids = TRAIT_TREE_DB.keys().copied().collect::<Vec<_>>();
+    ids.sort_unstable();
+    let tree_ids = push_u32_array(state, ids);
     state.push(tree_ids);
     Ok(1)
 }
@@ -786,7 +675,7 @@ fn push_subtree_hero_fields(state: &mut LuaState, info: Val, config: i32, subtre
         .and_then(|sim| config_hero_subtree(&sim, config))
         == Some(subtree_id);
     table_set(state, info, "isActive", Val::Bool(is_active));
-    if let Some(currency_id) = subtree_trait_currency_id(subtree_id) {
+    if let Some(currency_id) = hero_talents::hero_tree_currency(subtree_id) {
         table_set(state, info, "traitCurrencyID", Val::Num(currency_id as f64));
     }
 }
