@@ -629,9 +629,8 @@ pub(super) fn apply_template_node_layout(
     frame_id: u64,
     node: &crate::xml::FrameXml,
     name_parent: &str,
-    positions_frame: bool,
 ) -> LuaResult<()> {
-    let apply_anchors = positions_frame && !state_rc.borrow().defer_xml_frame_anchors;
+    let apply_anchors = !state_rc.borrow().defer_xml_frame_anchors;
     apply_layout_properties(
         state,
         state_rc,
@@ -692,9 +691,10 @@ fn apply_layout_properties(
     } else {
         ""
     };
-    direct::apply_xml_set_all_points(state_rc, frame_id, frame, point_templates);
     if apply_anchors {
-        direct::apply_xml_anchors(state_rc, frame_id, frame, point_templates, name_parent);
+        direct::apply_xml_points(state_rc, frame_id, frame, point_templates, name_parent);
+    } else {
+        direct::apply_node_set_all_points(&mut state_rc.borrow_mut(), frame_id, frame);
     }
     apply_xml_node_visibility(state, state_rc, frame_id, frame, inherits)?;
     direct::apply_xml_alpha(state_rc, frame_id, frame, inherits);

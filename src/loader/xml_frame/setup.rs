@@ -417,8 +417,7 @@ fn apply_xml_geometry_and_visibility(
     use crate::lua_api::globals::template::direct;
     let state = env.state();
     direct::apply_xml_size(state, frame_id, frame, inherits);
-    direct::apply_xml_set_all_points(state, frame_id, frame, inherits);
-    direct::apply_xml_anchors(state, frame_id, frame, inherits, name_parent);
+    direct::apply_xml_points(state, frame_id, frame, inherits, name_parent);
     for warning in &frame.dynamic_intrinsic_warnings {
         state
             .borrow_mut()

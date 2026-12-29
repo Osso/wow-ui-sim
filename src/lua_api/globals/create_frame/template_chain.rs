@@ -256,10 +256,6 @@ fn apply_template_nodes(
     inherits: &Rc<str>,
     chain: &Arc<Vec<Arc<crate::xml::TemplateEntry>>>,
 ) -> LuaResult<()> {
-    // Only the last node with anchors positions the frame.
-    let anchor_node = chain
-        .iter()
-        .rposition(|entry| entry.frame.anchors().is_some());
     // One ButtonText region, made with the first entry that declares one, so
     // that the regions of later entries can anchor to it.
     let text_entry = chain
@@ -267,17 +263,8 @@ fn apply_template_nodes(
         .position(|entry| entry.frame.button_text().is_some());
     for (index, entry) in chain.iter().enumerate() {
         with_template_in_use(state, inherits, chain, index, |state| {
-            let positions_frame = anchor_node == Some(index);
             let text_inherits = (text_entry == Some(index)).then_some(&**inherits);
-            apply_template_node(
-                state,
-                state_rc,
-                frame_id,
-                names,
-                entry,
-                positions_frame,
-                text_inherits,
-            )
+            apply_template_node(state, state_rc, frame_id, names, entry, text_inherits)
         })?;
     }
     Ok(())
@@ -291,18 +278,10 @@ fn apply_template_node(
     frame_id: u64,
     (frame_name, name_parent): (&str, &str),
     entry: &crate::xml::TemplateEntry,
-    positions_frame: bool,
     text_inherits: Option<&str>,
 ) -> LuaResult<()> {
     let node = &entry.frame;
-    runtime::apply_template_node_layout(
-        state,
-        state_rc,
-        frame_id,
-        node,
-        name_parent,
-        positions_frame,
-    )?;
+    runtime::apply_template_node_layout(state, state_rc, frame_id, node, name_parent)?;
     let source = template_source(state, entry)?;
     let source = source.as_deref();
     with_source(state, source, |state| {

@@ -850,3 +850,100 @@ fn test_layer_region_anchored_to_child_frame_defined_after_layers() {
         )
         .unwrap();
 }
+
+#[test]
+fn template_child_has_the_same_points_under_xml_and_createframe() {
+    let t = load_test_xml(
+        "template-child-points",
+        r#"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Frame name="PointsBaseTemplate" virtual="true">
+                <Anchors><Anchor point="TOP" y="-90"/></Anchors>
+            </Frame>
+            <Frame name="PointsDerivedTemplate" inherits="PointsBaseTemplate" virtual="true">
+                <Anchors><Anchor point="LEFT" x="60"/></Anchors>
+            </Frame>
+            <Frame name="PointsHostTemplate" virtual="true">
+                <Size x="284" y="362"/>
+                <Frames>
+                    <Frame parentKey="Nodes" inherits="PointsDerivedTemplate">
+                        <Anchors><Anchor point="BOTTOMRIGHT" x="-60" y="60"/></Anchors>
+                    </Frame>
+                </Frames>
+            </Frame>
+            <Frame name="PointsXmlHost" parent="UIParent" inherits="PointsHostTemplate"/>
+        </Ui>
+        "#,
+    );
+
+    let points: (String, String) = t
+        .env
+        .eval(
+            r#"
+            local function points(host)
+                local list = {}
+                for i = 1, host.Nodes:GetNumPoints() do
+                    list[i] = (host.Nodes:GetPoint(i))
+                end
+                table.sort(list)
+                return table.concat(list, ",")
+            end
+            local lua = CreateFrame("Frame", nil, UIParent, "PointsHostTemplate")
+            return points(PointsXmlHost), points(lua)
+        "#,
+        )
+        .unwrap();
+    let expected = "BOTTOMRIGHT,LEFT,TOP".to_owned();
+    assert_eq!(points, (expected.clone(), expected));
+}
+
+#[test]
+fn set_all_points_removes_earlier_points_and_yields_to_anchors_of_its_node() {
+    let t = load_test_xml(
+        "set-all-points-of-later-node",
+        r#"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Frame name="FillAnchoredTemplate" virtual="true">
+                <Anchors><Anchor point="TOP" y="-90"/></Anchors>
+            </Frame>
+            <Frame name="FillDerivedTemplate" inherits="FillAnchoredTemplate" setAllPoints="true" virtual="true"/>
+            <Frame name="FillHostTemplate" virtual="true">
+                <Size x="284" y="362"/>
+                <Frames>
+                    <Frame parentKey="Filled" inherits="FillDerivedTemplate"/>
+                    <Frame parentKey="Extended" inherits="FillDerivedTemplate">
+                        <Anchors><Anchor point="LEFT" x="60"/></Anchors>
+                    </Frame>
+                    <Frame parentKey="Both" setAllPoints="true">
+                        <Anchors><Anchor point="LEFT" x="60"/></Anchors>
+                    </Frame>
+                </Frames>
+            </Frame>
+            <Frame name="FillXmlHost" parent="UIParent" inherits="FillHostTemplate"/>
+            <Frame name="FillXmlRoot" parent="UIParent" inherits="FillAnchoredTemplate" setAllPoints="true"/>
+        </Ui>
+        "#,
+    );
+
+    t.env
+        .exec(
+            r#"
+            local function points(frame)
+                local list = {}
+                for i = 1, frame:GetNumPoints() do
+                    list[i] = (frame:GetPoint(i))
+                end
+                table.sort(list)
+                return table.concat(list, ",")
+            end
+            local lua = CreateFrame("Frame", nil, UIParent, "FillHostTemplate")
+            for name, host in pairs({ xml = FillXmlHost, lua = lua }) do
+                assert(points(host.Filled) == "BOTTOMRIGHT,TOPLEFT", name .. points(host.Filled))
+                assert(points(host.Extended) == "BOTTOMRIGHT,LEFT,TOPLEFT", name .. points(host.Extended))
+                assert(points(host.Both) == "LEFT", name .. points(host.Both))
+            end
+            assert(points(FillXmlRoot) == "BOTTOMRIGHT,TOPLEFT", points(FillXmlRoot))
+        "#,
+        )
+        .unwrap();
+}
