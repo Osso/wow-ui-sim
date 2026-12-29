@@ -6,7 +6,7 @@ use crate::render::font::{TextFace, WowFontSystem, line_height};
 use crate::render::indented_wrap::{drawn_line_count, wrap_limit};
 use crate::render::inline_markup::{InlineIcon, InlinePiece, split_inline_markup_with_colors};
 use cosmic_text::Wrap;
-use sim_render::wow_markup::{InlineColorChange, QualityOverrides};
+use sim_render::wow_markup::{InlineColorChange, QualityOverrides, color_bytes};
 
 /// Text in one color, escapes included.
 pub struct InlineTextRun<'a> {
@@ -41,7 +41,7 @@ pub(crate) enum InlineItem {
     Icon(InlineIcon),
 }
 
-/// Escape-free text of a line: the color of its run, and the `|c`/`|r`
+/// Escape-free text of a line: the color of the first run, and the color
 /// changes inside it, counted in characters from its start.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct InlineText {
@@ -132,34 +132,72 @@ pub(crate) fn layout_inline_runs(
     mut measure: impl FnMut((&str, Option<char>)) -> f32,
 ) -> Vec<InlineLine> {
     let mut lines = vec![InlineLine::default()];
-    let split = |run: &InlineTextRun<'_>| split_inline_markup_with_colors(run.text, overrides);
-    let runs: Vec<_> = spec.runs.iter().map(split).collect();
-    let mut following = runs.iter().flat_map(|(pieces, _)| pieces).skip(1);
-    let mut run_start = 0;
-    for (run, (pieces, colors)) in spec.runs.iter().zip(&runs) {
-        let mut position = 0;
-        for piece in pieces {
-            let after = following.next().and_then(first_letter);
-            match piece {
-                InlinePiece::Text(text) => {
-                    let piece = RunPiece {
-                        text,
-                        after,
-                        position,
-                        run_start,
-                        color: run.color,
-                        colors,
-                    };
-                    place_text(&mut lines, spec, piece, &mut measure);
-                    position += text.chars().count();
-                }
-                InlinePiece::Icon(icon) => place_icon(&mut lines, spec, icon.clone()),
+    let color = spec.runs.first().map_or([1.0; 4], |run| run.color);
+    let (pieces, colors) = joined_runs(spec.runs, overrides);
+    let mut following = pieces.iter().skip(1);
+    let mut position = 0;
+    for piece in &pieces {
+        let after = following.next().and_then(first_letter);
+        match piece {
+            InlinePiece::Text(text) => {
+                let piece = TextPiece {
+                    text,
+                    after,
+                    position,
+                    color,
+                    colors: &colors,
+                };
+                place_text(&mut lines, spec, piece, &mut measure);
+                position += text.chars().count();
             }
+            InlinePiece::Icon(icon) => place_icon(&mut lines, spec, icon.clone()),
         }
-        run_start += position;
     }
     drop_end_spaces(&mut lines, spec, &mut measure);
     lines
+}
+
+/// All runs as the pieces of one text with color changes, because a color change does not split
+/// a word. The color of the first run is that of a text without a change.
+fn joined_runs(
+    runs: &[InlineTextRun<'_>],
+    overrides: &QualityOverrides,
+) -> (Vec<InlinePiece>, Vec<InlineColorChange>) {
+    let mut joined = Vec::new();
+    let mut changes = Vec::new();
+    let mut length = 0;
+    for (index, run) in runs.iter().enumerate() {
+        let (pieces, colors) = split_inline_markup_with_colors(run.text, overrides);
+        let own = (run.color != runs[0].color).then(|| color_bytes(run.color));
+        if index > 0 {
+            changes.push(InlineColorChange {
+                scalar_position: length,
+                rgb: own,
+            });
+        }
+        changes.extend(colors.into_iter().map(|change| InlineColorChange {
+            scalar_position: length + change.scalar_position,
+            rgb: change.rgb.or(own),
+        }));
+        for piece in pieces {
+            length += append_piece(&mut joined, piece);
+        }
+    }
+    (joined, changes)
+}
+
+/// Add `piece`, a text to the text before it. Gives the number of its letters.
+fn append_piece(joined: &mut Vec<InlinePiece>, piece: InlinePiece) -> usize {
+    let InlinePiece::Text(text) = piece else {
+        joined.push(piece);
+        return 0;
+    };
+    let letters = text.chars().count();
+    match joined.last_mut() {
+        Some(InlinePiece::Text(before)) => before.push_str(&text),
+        _ => joined.push(InlinePiece::Text(text)),
+    }
+    letters
 }
 
 /// The letter `piece` puts next to the text before it: none for an icon and for
@@ -171,27 +209,25 @@ fn first_letter(piece: &InlinePiece) -> Option<char> {
     }
 }
 
-/// A text piece of a run: `position` is its first character in the run's
-/// visible text, which the run's color changes count in.
-struct RunPiece<'a> {
+/// A text piece: `position` is its first character in the visible text of all
+/// runs, which the color changes count in.
+struct TextPiece<'a> {
     text: &'a str,
     /// The letter after the piece on its last line.
     after: Option<char>,
     position: usize,
-    /// Visible characters of the runs before this one.
-    run_start: usize,
     color: [f32; 4],
     colors: &'a [InlineColorChange],
 }
 
-impl RunPiece<'_> {
-    /// The item of `text`, which starts at `position` in the visible text of the run.
+impl TextPiece<'_> {
+    /// The item of `text`, which starts at `position` in the visible text.
     fn item(&self, text: &str, position: usize) -> InlineItem {
         InlineItem::Text(InlineText {
             text: text.to_string(),
             color: self.color,
             colors: span_colors(self.colors, position, text.chars().count()),
-            position: self.run_start + position,
+            position,
         })
     }
 }
@@ -199,7 +235,7 @@ impl RunPiece<'_> {
 fn place_text(
     lines: &mut Vec<InlineLine>,
     spec: &InlineLayoutSpec<'_>,
-    piece: RunPiece<'_>,
+    piece: TextPiece<'_>,
     measure: &mut impl FnMut((&str, Option<char>)) -> f32,
 ) {
     let mut position = piece.position;

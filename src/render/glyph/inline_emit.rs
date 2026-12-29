@@ -743,6 +743,34 @@ mod tests {
     }
 
     #[test]
+    fn a_word_with_two_run_colors_does_not_break_at_the_color() {
+        let runs = [
+            InlineTextRun {
+                text: "|A:x:5:5|a |cffff0000ab|rc",
+                color: WHITE,
+            },
+            InlineTextRun {
+                text: "d|cffff0000e|rf",
+                color: GREEN,
+            },
+        ];
+        // The icon, the space and "abc" fit in the width; the whole word does not.
+        let spec = request(&runs, 32.0, true);
+        let lines = layout_inline_runs(&spec.layout_spec(), &Default::default(), measure);
+        let shown: Vec<String> = summary(&lines)
+            .iter()
+            .map(|line| line.iter().map(|(label, ..)| label.as_str()).collect())
+            .collect();
+        assert_eq!(shown, ["<icon> ", "abcdef"]);
+        let green = [0, 255, 0, 255];
+        let red = [255, 0, 0, 255];
+        assert_eq!(
+            drawn_colors(&runs, 500.0, true),
+            [red, red, [255; 4], green, red, green]
+        );
+    }
+
+    #[test]
     fn line_breaks_and_colored_runs_keep_their_order() {
         let runs = [
             InlineTextRun {

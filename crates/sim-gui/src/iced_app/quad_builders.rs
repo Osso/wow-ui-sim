@@ -283,10 +283,6 @@ pub(super) fn segment_color_changes<'a>(
         .collect()
 }
 
-fn color_bytes([r, g, b, _]: [f32; 4]) -> [u8; 3] {
-    [r, g, b].map(|value| (value * f32::from(u8::MAX)).round() as u8)
-}
-
 /// Text without icons as drawing and hit tests lay it out.
 fn plain_text_request<'a>(
     frame: &'a wow_ui_sim::widget::Frame,
