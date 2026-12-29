@@ -20,6 +20,7 @@ use crate::widget::{Anchor, AnchorPoint, WidgetRegistry, WidgetType};
 use layout_line::resolve_line_frame_rect;
 pub use layout_line::{line_anchor_targets, line_endpoint};
 pub use layout_render_eligibility::frame_has_layout_anchor;
+use layout_render_eligibility::is_root_screen_frame;
 pub(crate) use layout_slider_thumb::has_sized_slider_thumb_binding;
 pub use layout_slider_thumb::resolved_slider_thumb_rect;
 
@@ -807,10 +808,6 @@ fn has_texture_content(frame: &crate::widget::Frame) -> bool {
         || frame.texture_file_data_id.is_some()
         || frame.atlas.is_some()
         || frame.color_texture.is_some()
-}
-
-fn is_root_screen_frame(frame: &crate::widget::Frame, id: u64) -> bool {
-    (frame.parent_id.is_none() && id == 1) || frame.name.as_deref() == Some("UIParent")
 }
 
 fn full_screen_rect(screen_width: f32, screen_height: f32) -> LayoutRect {

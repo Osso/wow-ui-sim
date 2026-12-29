@@ -5,9 +5,7 @@
 //! Frames from loaded addons are created by the XML loader and should NOT
 //! be duplicated here — doing so creates orphan ghosts in the widget registry.
 
-use crate::widget::{
-    Anchor, AnchorPoint, AttributeValue, Frame, FrameStrata, WidgetRegistry, WidgetType,
-};
+use crate::widget::{AttributeValue, Frame, FrameStrata, WidgetRegistry, WidgetType};
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -158,7 +156,7 @@ fn create_world_frame(
     screen_height: f32,
     owner: u16,
 ) {
-    let world_frame = register_builtin_frame(
+    register_builtin_frame(
         widgets,
         WidgetType::WorldFrame,
         "WorldFrame",
@@ -168,18 +166,6 @@ fn create_world_frame(
         true,
         Some(FrameStrata::World),
     );
-    // It fills the screen before an add-on places it, as `setAllPoints` in the classic WorldFrame.xml.
-    if let Some(frame) = widgets.get_mut(world_frame) {
-        for corner in [AnchorPoint::TopLeft, AnchorPoint::BottomRight] {
-            frame.anchors.push(Anchor {
-                point: corner,
-                relative_to_id: None,
-                relative_point: corner,
-                x_offset: 0.0,
-                y_offset: 0.0,
-            });
-        }
-    }
 }
 
 fn create_navigation_frame(widgets: &mut WidgetRegistry, owner: u16) {
