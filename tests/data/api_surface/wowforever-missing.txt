@@ -1,7 +1,35 @@
-# Documented WoW Forever API functions without a runtime function after full
-# Blizzard UI startup. Contract: docs/specs/api-surface-audit.md.
+# WoW Forever API functions, documented or in the wowless 71427 table, without a
+# runtime function after full Blizzard UI startup. Contract: docs/specs/api-surface-audit.md.
+# 85 rows are names that stock EnvironmentCleanup.lua sets to nil in _G. The audit reads _G
+# for them, so such a row is no proof that the function is missing.
 # Format: <name> # <intentionally-unsupported|not-yet>[: reason]
+AcceptQuest # not-yet: wowless 71427 only
+AcceptSpellConfirmationPrompt # not-yet: wowless 71427 only
+AcknowledgeAutoAcceptQuest # not-yet: wowless 71427 only
+AcknowledgeSurvey # not-yet: wowless 71427 only
+ArchaeologyGetIconInfo # not-yet: wowless 71427 only
+ArchaeologyMapUpdateAll # not-yet: wowless 71427 only
+ArcheologyGetVisibleBlobID # not-yet: wowless 71427 only
+AutoChooseCurrentGraphicsSetting # not-yet: wowless 71427 only
+BNCheckBattleTagInviteToGuildMember # not-yet: wowless 71427 only
+BNCheckBattleTagInviteToUnit # not-yet: wowless 71427 only
+BNGetFOFInfo # not-yet: wowless 71427 only
+BNGetFriendIndex # not-yet: wowless 71427 only
+BNGetNumFOF # not-yet: wowless 71427 only
+BNGetSelectedFriend # not-yet: wowless 71427 only
+BNRequestFOFInfo # not-yet: wowless 71427 only
+BNSendFriendInvite # not-yet: wowless 71427 only
+BNSendFriendInviteByID # not-yet: wowless 71427 only
+BNTokenFindName # not-yet: wowless 71427 only
+BattlefieldMgrEntryInviteResponse # not-yet: wowless 71427 only
+BattlefieldMgrExitRequest # not-yet: wowless 71427 only
+BattlefieldMgrQueueInviteResponse # not-yet: wowless 71427 only
+BattlefieldMgrQueueRequest # not-yet: wowless 71427 only
+C_AccountServices.GetPreferredPlaySettings # not-yet: wowless 71427 only
+C_AccountServices.RequestPreferredPlaySettings # not-yet: wowless 71427 only
+C_AccountServices.SetPreferredPlaySettings # not-yet: wowless 71427 only
 C_ActionBar.FindAssistedCombatActionButtons # not-yet
+C_ActionBar.IsHighestSpellRank # not-yet: wowless 71427 only
 C_AddOnProfiler.AddMeasuredCallEvent # not-yet
 C_AddOnProfiler.MeasureCall # not-yet
 C_AddOns.ResetDisabledAddOns # not-yet
@@ -12,9 +40,16 @@ C_ArtifactUI.SetForgeCamera # intentionally-unsupported: 3D camera/model
 C_AuctionHouse.ReplicateItems # not-yet
 C_AuctionHouse.SearchForItemKeys # not-yet
 C_AuraContainerUtil.ProcessCustomAuraButtonCasterNameOptions # not-yet
+C_AuthChallenge.Cancel # not-yet: wowless 71427 only
+C_AuthChallenge.DidChallengeSucceed # not-yet: wowless 71427 only
+C_AuthChallenge.OnTabPressed # not-yet: wowless 71427 only
+C_AuthChallenge.SetFrame # not-yet: wowless 71427 only
+C_AuthChallenge.Submit # not-yet: wowless 71427 only
 C_AzeriteItem.IsAzeriteItemByID # not-yet
 C_BarberShopInternal.SetQAMode # not-yet
 C_BattleNet.BNCheckBattleTagInviteToRecentAlly # not-yet
+C_BattleNet.GetDefaultTitleWhisperTarget # not-yet: wowless 71427 only
+C_BattleNet.IsGameAccountOnSameRealm # not-yet: wowless 71427 only
 C_BlizzCon2026.SetExperience # not-yet
 C_CatalogShop.BulkPurchaseProducts # not-yet
 C_CatalogShop.BulkRefundDecors # not-yet
@@ -28,6 +63,23 @@ C_ChallengeMode.GetKeystoneLevelRarityColor # not-yet
 C_ChallengeMode.GetSpecificDungeonOverallScoreRarityColor # not-yet
 C_ChallengeMode.GetSpecificDungeonScoreRarityColor # not-yet
 C_ChallengeMode.StartChallengeMode # not-yet
+C_CharacterServices.ArePaidCharacterTransfersBetweenBnetAccountsEnabled # not-yet: wowless 71427 only
+C_CharacterServices.AssignFCMDistribution # not-yet: wowless 71427 only
+C_CharacterServices.AssignHCTDistribution # not-yet: wowless 71427 only
+C_CharacterServices.AssignNameChangeDistribution # not-yet: wowless 71427 only
+C_CharacterServices.AssignPCTDistribution # not-yet: temporary Lua workaround; wowless 71427 only
+C_CharacterServices.AssignRaceOrFactionChangeDistribution # not-yet: wowless 71427 only
+C_CharacterServices.AssignUpgradeDistribution # not-yet: temporary Lua workaround; wowless 71427 only
+C_CharacterServices.CapitalizeCharName # not-yet: wowless 71427 only
+C_CharacterServices.GetCharacterServiceDisplayData # not-yet: temporary Lua workaround; wowless 71427 only
+C_CharacterServices.GetCharacterServiceDisplayDataByVASType # not-yet: wowless 71427 only
+C_CharacterServices.GetCharacterServiceDisplayInfo # not-yet: temporary Lua workaround; wowless 71427 only
+C_CharacterServices.GetHardcoreTransferSuperDistrictDestinations # not-yet: wowless 71427 only
+C_CharacterServices.GetPaidCharacterTransferSuperDistrictDestinations # not-yet: wowless 71427 only
+C_CharacterServices.GetVASDistributions # not-yet: temporary Lua workaround; wowless 71427 only
+C_CharacterServices.HasRequiredBoostForClassTrial # not-yet: temporary Lua workaround; wowless 71427 only
+C_CharacterServices.HasRequiredBoostForUnrevoke # not-yet: wowless 71427 only
+C_CharacterServices.IsRealmlessRealmSelectionEnabled # not-yet: wowless 71427 only
 C_ChatInfo.RequestCanLocalWhisperTarget # not-yet
 C_ClassTalents.DeleteConfig # not-yet
 C_ClassTalents.ImportLoadout # not-yet
@@ -168,34 +220,222 @@ C_Commentator.ZoomOut_Position # intentionally-unsupported: 3D camera/model
 C_ConsoleScriptCollection.GetScriptData # not-yet
 C_CovenantPreview.GetCovenantInfoForPlayerChoiceResponseID # not-yet
 C_CurveUtil.EvaluateGameCurve # not-yet
+C_Debug.DashboardIsEnabled # not-yet: wowless 71427 only
+C_Debug.FrameXMLDebug # not-yet: wowless 71427 only
+C_Debug.GetAllPortLocsForMap # not-yet: wowless 71427 only
+C_Debug.GetMapDebugObjects # not-yet: wowless 71427 only
+C_Debug.TeleportToMapDebugObject # not-yet: wowless 71427 only
+C_Debug.TeleportToMapLocation # not-yet: wowless 71427 only
+C_Debug.ToggleDebugCharInfo # not-yet: wowless 71427 only
+C_Debug.ToggleWindDebugMenu # not-yet: wowless 71427 only
 C_EncounterJournal.GetEncounterJournalLink # not-yet
 C_EncounterJournal.SetPreviewMythicPlusLevel # not-yet
 C_EncounterJournal.SetPreviewPvpTier # not-yet
+C_FunctionContainers.CreateCallback # not-yet: temporary Lua workaround; wowless 71427 only
 C_GamePad.AddSDLMapping # not-yet
 C_Garrison.AddFollowerToMission # not-yet
+C_Garrison.AllowMissionStartAboveSoftCap # not-yet: wowless 71427 only
+C_Garrison.AreMissionFollowerRequirementsMet # not-yet: wowless 71427 only
+C_Garrison.AssignFollowerToBuilding # not-yet: wowless 71427 only
+C_Garrison.CanGenerateRecruits # not-yet: wowless 71427 only
+C_Garrison.CanOpenMissionChest # not-yet: wowless 71427 only
+C_Garrison.CanSetRecruitmentPreference # not-yet: wowless 71427 only
+C_Garrison.CanSpellTargetFollowerIDWithAddAbility # not-yet: wowless 71427 only
+C_Garrison.CanUpgradeGarrison # not-yet: wowless 71427 only
+C_Garrison.CancelConstruction # not-yet: wowless 71427 only
+C_Garrison.CastItemSpellOnFollowerAbility # not-yet: wowless 71427 only
+C_Garrison.CastSpellOnFollower # not-yet: wowless 71427 only
+C_Garrison.CastSpellOnFollowerAbility # not-yet: wowless 71427 only
+C_Garrison.CastSpellOnMission # not-yet: wowless 71427 only
+C_Garrison.ClearCompleteTalent # not-yet: wowless 71427 only
+C_Garrison.CloseArchitect # not-yet: wowless 71427 only
+C_Garrison.CloseMissionNPC # not-yet: wowless 71427 only
+C_Garrison.CloseRecruitmentNPC # not-yet: wowless 71427 only
+C_Garrison.CloseTalentNPC # not-yet: wowless 71427 only
+C_Garrison.CloseTradeskillCrafter # not-yet: wowless 71427 only
+C_Garrison.GenerateRecruits # not-yet: wowless 71427 only
+C_Garrison.GetAllBonusAbilityEffects # not-yet: wowless 71427 only
 C_Garrison.GetAutoMissionBoardState # not-yet
 C_Garrison.GetAutoMissionEnvironmentEffect # not-yet
 C_Garrison.GetAutoMissionTargetingInfo # not-yet
 C_Garrison.GetAutoMissionTargetingInfoForSpell # not-yet
 C_Garrison.GetAutoTroops # not-yet
+C_Garrison.GetAvailableRecruits # not-yet: wowless 71427 only
+C_Garrison.GetBasicMissionInfo # not-yet: wowless 71427 only
+C_Garrison.GetBuffedFollowersForMission # not-yet: wowless 71427 only
+C_Garrison.GetBuildingInfo # not-yet: wowless 71427 only
+C_Garrison.GetBuildingLockInfo # not-yet: wowless 71427 only
+C_Garrison.GetBuildingSpecInfo # not-yet: wowless 71427 only
+C_Garrison.GetBuildingTimeRemaining # not-yet: wowless 71427 only
+C_Garrison.GetBuildingTooltip # not-yet: wowless 71427 only
+C_Garrison.GetBuildingUpgradeInfo # not-yet: wowless 71427 only
+C_Garrison.GetBuildings # not-yet: wowless 71427 only
+C_Garrison.GetBuildingsForPlot # not-yet: wowless 71427 only
+C_Garrison.GetBuildingsForSize # not-yet: wowless 71427 only
+C_Garrison.GetClassSpecCategoryInfo # not-yet: wowless 71427 only
 C_Garrison.GetCombatLogSpellInfo # not-yet
+C_Garrison.GetCompleteTalent # not-yet: wowless 71427 only
 C_Garrison.GetCurrentCypherEquipmentLevel # not-yet
 C_Garrison.GetCyphersToNextEquipmentLevel # not-yet
+C_Garrison.GetFollowerAbilities # not-yet: wowless 71427 only
+C_Garrison.GetFollowerAbilityAtIndex # not-yet: wowless 71427 only
+C_Garrison.GetFollowerAbilityAtIndexByID # not-yet: wowless 71427 only
+C_Garrison.GetFollowerAbilityCounterMechanicInfo # not-yet: wowless 71427 only
+C_Garrison.GetFollowerAbilityCountersForMechanicTypes # not-yet: wowless 71427 only
+C_Garrison.GetFollowerAbilityDescription # not-yet: wowless 71427 only
+C_Garrison.GetFollowerAbilityIcon # not-yet: wowless 71427 only
+C_Garrison.GetFollowerAbilityInfo # not-yet: wowless 71427 only
+C_Garrison.GetFollowerAbilityIsTrait # not-yet: wowless 71427 only
+C_Garrison.GetFollowerAbilityLink # not-yet: wowless 71427 only
+C_Garrison.GetFollowerAbilityName # not-yet: wowless 71427 only
+C_Garrison.GetFollowerActivationCost # not-yet: wowless 71427 only
 C_Garrison.GetFollowerAutoCombatSpells # not-yet
 C_Garrison.GetFollowerAutoCombatStats # not-yet
+C_Garrison.GetFollowerBiasForMission # not-yet: wowless 71427 only
+C_Garrison.GetFollowerClassSpec # not-yet: wowless 71427 only
+C_Garrison.GetFollowerClassSpecAtlas # not-yet: wowless 71427 only
+C_Garrison.GetFollowerClassSpecByID # not-yet: wowless 71427 only
+C_Garrison.GetFollowerClassSpecName # not-yet: wowless 71427 only
+C_Garrison.GetFollowerDisplayID # not-yet: wowless 71427 only
+C_Garrison.GetFollowerInfo # not-yet: wowless 71427 only
+C_Garrison.GetFollowerInfoForBuilding # not-yet: wowless 71427 only
+C_Garrison.GetFollowerIsTroop # not-yet: wowless 71427 only
+C_Garrison.GetFollowerItemLevelAverage # not-yet: wowless 71427 only
+C_Garrison.GetFollowerItems # not-yet: wowless 71427 only
+C_Garrison.GetFollowerLevel # not-yet: wowless 71427 only
+C_Garrison.GetFollowerLevelXP # not-yet: wowless 71427 only
+C_Garrison.GetFollowerLink # not-yet: wowless 71427 only
+C_Garrison.GetFollowerLinkByID # not-yet: wowless 71427 only
 C_Garrison.GetFollowerMissionCompleteInfo # not-yet
+C_Garrison.GetFollowerMissionTimeLeft # not-yet: wowless 71427 only
+C_Garrison.GetFollowerMissionTimeLeftSeconds # not-yet: wowless 71427 only
+C_Garrison.GetFollowerModelItems # not-yet: wowless 71427 only
+C_Garrison.GetFollowerName # not-yet: wowless 71427 only
+C_Garrison.GetFollowerNameByID # not-yet: wowless 71427 only
+C_Garrison.GetFollowerPortraitIconID # not-yet: wowless 71427 only
+C_Garrison.GetFollowerPortraitIconIDByID # not-yet: wowless 71427 only
+C_Garrison.GetFollowerQuality # not-yet: wowless 71427 only
+C_Garrison.GetFollowerRecentlyGainedAbilityIDs # not-yet: wowless 71427 only
+C_Garrison.GetFollowerRecentlyGainedTraitIDs # not-yet: wowless 71427 only
+C_Garrison.GetFollowerShipments # not-yet: wowless 71427 only
+C_Garrison.GetFollowerSoftCap # not-yet: wowless 71427 only
+C_Garrison.GetFollowerSourceTextByID # not-yet: wowless 71427 only
+C_Garrison.GetFollowerSpecializationAtIndex # not-yet: wowless 71427 only
+C_Garrison.GetFollowerStatus # not-yet: wowless 71427 only
+C_Garrison.GetFollowerTraitAtIndex # not-yet: wowless 71427 only
+C_Garrison.GetFollowerTraitAtIndexByID # not-yet: wowless 71427 only
+C_Garrison.GetFollowerTypeByID # not-yet: wowless 71427 only
+C_Garrison.GetFollowerTypeByMissionID # not-yet: wowless 71427 only
+C_Garrison.GetFollowerUnderBiasReason # not-yet: wowless 71427 only
+C_Garrison.GetFollowerXP # not-yet: wowless 71427 only
+C_Garrison.GetFollowerXPTable # not-yet: wowless 71427 only
+C_Garrison.GetFollowerZoneSupportAbilities # not-yet: wowless 71427 only
+C_Garrison.GetFollowers # not-yet: wowless 71427 only
+C_Garrison.GetFollowersSpellsForMission # not-yet: wowless 71427 only
+C_Garrison.GetFollowersTraitsForMission # not-yet: wowless 71427 only
+C_Garrison.GetGarrisonInfo # not-yet: wowless 71427 only
+C_Garrison.GetGarrisonUpgradeCost # not-yet: wowless 71427 only
+C_Garrison.GetLandingPageItems # not-yet: wowless 71427 only
+C_Garrison.GetLandingPageShipmentCount # not-yet: wowless 71427 only
+C_Garrison.GetLandingPageShipmentInfo # not-yet: wowless 71427 only
+C_Garrison.GetLandingPageShipmentInfoByContainerID # not-yet: wowless 71427 only
+C_Garrison.GetLooseShipments # not-yet: wowless 71427 only
 C_Garrison.GetMaxCypherEquipmentLevel # not-yet
+C_Garrison.GetMissionBonusAbilityEffects # not-yet: wowless 71427 only
 C_Garrison.GetMissionCompleteEncounters # not-yet
+C_Garrison.GetMissionCost # not-yet: wowless 71427 only
 C_Garrison.GetMissionDeploymentInfo # not-yet
+C_Garrison.GetMissionDisplayIDs # not-yet: wowless 71427 only
+C_Garrison.GetMissionLink # not-yet: wowless 71427 only
+C_Garrison.GetMissionMaxFollowers # not-yet: wowless 71427 only
+C_Garrison.GetMissionName # not-yet: wowless 71427 only
+C_Garrison.GetMissionRewardInfo # not-yet: wowless 71427 only
+C_Garrison.GetMissionSuccessChance # not-yet: wowless 71427 only
+C_Garrison.GetMissionTexture # not-yet: wowless 71427 only
+C_Garrison.GetMissionTimes # not-yet: wowless 71427 only
+C_Garrison.GetMissionUncounteredMechanics # not-yet: wowless 71427 only
+C_Garrison.GetNumActiveFollowers # not-yet: wowless 71427 only
+C_Garrison.GetNumFollowerActivationsRemaining # not-yet: wowless 71427 only
+C_Garrison.GetNumFollowerDailyActivations # not-yet: wowless 71427 only
+C_Garrison.GetNumFollowers # not-yet: wowless 71427 only
+C_Garrison.GetNumFollowersForMechanic # not-yet: wowless 71427 only
+C_Garrison.GetNumFollowersOnMission # not-yet: wowless 71427 only
+C_Garrison.GetNumPendingShipments # not-yet: wowless 71427 only
+C_Garrison.GetNumShipmentCurrencies # not-yet: wowless 71427 only
+C_Garrison.GetNumShipmentReagents # not-yet: wowless 71427 only
+C_Garrison.GetOwnedBuildingInfo # not-yet: wowless 71427 only
+C_Garrison.GetOwnedBuildingInfoAbbrev # not-yet: wowless 71427 only
+C_Garrison.GetPartyBuffs # not-yet: wowless 71427 only
+C_Garrison.GetPartyMentorLevels # not-yet: wowless 71427 only
+C_Garrison.GetPartyMissionInfo # not-yet: wowless 71427 only
+C_Garrison.GetPendingShipmentInfo # not-yet: wowless 71427 only
+C_Garrison.GetPlots # not-yet: wowless 71427 only
+C_Garrison.GetPlotsForBuilding # not-yet: wowless 71427 only
+C_Garrison.GetPossibleFollowersForBuilding # not-yet: wowless 71427 only
+C_Garrison.GetRecruitAbilities # not-yet: wowless 71427 only
+C_Garrison.GetRecruiterAbilityList # not-yet: wowless 71427 only
+C_Garrison.GetRecruitmentPreferences # not-yet: wowless 71427 only
+C_Garrison.GetShipDeathAnimInfo # not-yet: wowless 71427 only
+C_Garrison.GetShipmentContainerInfo # not-yet: wowless 71427 only
+C_Garrison.GetShipmentItemInfo # not-yet: wowless 71427 only
+C_Garrison.GetShipmentReagentCurrencyInfo # not-yet: wowless 71427 only
+C_Garrison.GetShipmentReagentInfo # not-yet: wowless 71427 only
+C_Garrison.GetShipmentReagentItemLink # not-yet: wowless 71427 only
+C_Garrison.GetSpecChangeCost # not-yet: wowless 71427 only
+C_Garrison.GetTabForPlot # not-yet: wowless 71427 only
 C_Garrison.HasAdventures # not-yet
+C_Garrison.HasGarrison # not-yet: wowless 71427 only
+C_Garrison.HasShipyard # not-yet: wowless 71427 only
+C_Garrison.IsAboveFollowerSoftCap # not-yet: wowless 71427 only
 C_Garrison.IsEnvironmentCountered # not-yet
+C_Garrison.IsFollowerCollected # not-yet: wowless 71427 only
 C_Garrison.IsFollowerOnCompletedMission # not-yet
+C_Garrison.IsInvasionAvailable # not-yet: wowless 71427 only
+C_Garrison.IsMechanicFullyCountered # not-yet: wowless 71427 only
+C_Garrison.IsOnGarrisonMap # not-yet: wowless 71427 only
+C_Garrison.IsOnShipmentQuestForNPC # not-yet: wowless 71427 only
+C_Garrison.IsOnShipyardMap # not-yet: wowless 71427 only
+C_Garrison.IsPlayerInGarrison # not-yet: wowless 71427 only
+C_Garrison.IsUsingPartyGarrison # not-yet: wowless 71427 only
+C_Garrison.IsVisitGarrisonAvailable # not-yet: wowless 71427 only
+C_Garrison.MarkMissionComplete # not-yet: wowless 71427 only
+C_Garrison.MissionBonusRoll # not-yet: wowless 71427 only
+C_Garrison.PlaceBuilding # not-yet: wowless 71427 only
+C_Garrison.RecruitFollower # not-yet: wowless 71427 only
 C_Garrison.RegenerateCombatLog # not-yet
+C_Garrison.RemoveFollower # not-yet: wowless 71427 only
+C_Garrison.RemoveFollowerFromBuilding # not-yet: wowless 71427 only
 C_Garrison.RemoveFollowerFromMission # not-yet
+C_Garrison.RenameFollower # not-yet: wowless 71427 only
+C_Garrison.RequestClassSpecCategoryInfo # not-yet: wowless 71427 only
+C_Garrison.RequestGarrisonUpgradeable # not-yet: wowless 71427 only
+C_Garrison.RequestLandingPageShipmentInfo # not-yet: wowless 71427 only
+C_Garrison.RequestShipmentCreation # not-yet: wowless 71427 only
+C_Garrison.RequestShipmentInfo # not-yet: wowless 71427 only
+C_Garrison.ResearchTalent # not-yet: wowless 71427 only
 C_Garrison.RushHealAllFollowers # not-yet
 C_Garrison.RushHealFollower # not-yet
+C_Garrison.SearchForFollower # not-yet: wowless 71427 only
 C_Garrison.SetAutoCombatSpellFastForward # not-yet
+C_Garrison.SetBuildingActive # not-yet: wowless 71427 only
+C_Garrison.SetBuildingSpecialization # not-yet: wowless 71427 only
+C_Garrison.SetFollowerFavorite # not-yet: wowless 71427 only
+C_Garrison.SetFollowerInactive # not-yet: wowless 71427 only
+C_Garrison.SetRecruitmentPreferences # not-yet: wowless 71427 only
+C_Garrison.SetUsingPartyGarrison # not-yet: wowless 71427 only
+C_Garrison.ShouldShowMapTab # not-yet: wowless 71427 only
+C_Garrison.ShowFollowerNameInErrorMessage # not-yet: wowless 71427 only
+C_Garrison.StartMission # not-yet: wowless 71427 only
+C_Garrison.SwapBuildings # not-yet: wowless 71427 only
+C_Garrison.TargetSpellHasFollowerItemLevelUpgrade # not-yet: wowless 71427 only
+C_Garrison.TargetSpellHasFollowerReroll # not-yet: wowless 71427 only
+C_Garrison.TargetSpellHasFollowerTemporaryAbility # not-yet: wowless 71427 only
+C_Garrison.UpgradeBuilding # not-yet: wowless 71427 only
+C_Garrison.UpgradeGarrison # not-yet: wowless 71427 only
 C_HouseExterior.GetCoreFixtureOptionsInfo # not-yet: temporary Lua workaround
+C_HouseExterior.GetFixtureDebugInfoForGUID # not-yet: wowless 71427 only
+C_HouseExterior.GetHoveredFixtureDebugInfo # not-yet: temporary Lua workaround; wowless 71427 only
+C_HouseExterior.GetSelectedFixtureDebugInfo # not-yet: wowless 71427 only
 C_HouseExterior.HasHoveredFixture # not-yet: temporary Lua workaround
 C_HouseExterior.IsAnyDecorAttachedToCoreFixture # not-yet: temporary Lua workaround
 C_HouseExterior.IsAnyDecorAttachedToDoor # not-yet: temporary Lua workaround
@@ -236,6 +476,7 @@ C_HousingBasicMode.RotateDecor # not-yet
 C_HousingBasicMode.RotateHouseExterior # not-yet
 C_HousingCatalog.GetAllFilterTagGroups # not-yet: temporary Lua workaround
 C_HousingCatalog.GetCartSizeLimit # not-yet: temporary Lua workaround
+C_HousingCatalog.GetCatalogEntryDebugInfoForID # not-yet: wowless 71427 only
 C_HousingCatalog.GetCatalogEntryRefundTimeStampByRecordID # not-yet: temporary Lua workaround
 C_HousingCatalog.GetFeaturedSmallProducts # not-yet: temporary Lua workaround
 C_HousingCatalog.GetMarketInfoForDecor # not-yet: temporary Lua workaround
@@ -264,7 +505,10 @@ C_HousingCustomizeMode.IsRoomComponentSelected # not-yet: temporary Lua workarou
 C_HousingCustomizeMode.RoomComponentSupportsVariant # not-yet: temporary Lua workaround
 C_HousingDecor.EnterPreviewState # not-yet: temporary Lua workaround
 C_HousingDecor.ExitPreviewState # not-yet: temporary Lua workaround
+C_HousingDecor.GetDecorDebugInfoForGUID # not-yet: wowless 71427 only
+C_HousingDecor.GetHoveredDecorDebugInfo # not-yet: temporary Lua workaround; wowless 71427 only
 C_HousingDecor.GetNumPreviewDecor # not-yet: temporary Lua workaround
+C_HousingDecor.GetSelectedDecorDebugInfo # not-yet: wowless 71427 only
 C_HousingDecor.HasMaxPlacementBudget # not-yet: temporary Lua workaround
 C_HousingDecor.IsHouseExteriorHovered # not-yet: temporary Lua workaround
 C_HousingDecor.IsModeDisabledForPreviewState # not-yet: temporary Lua workaround
@@ -301,15 +545,33 @@ C_KeyBindings.UpdateTurnStrafeBindingsForCharacter # not-yet
 C_LFGInfo.AreCrossFactionGroupQueuesAllowed # not-yet
 C_LFGInfo.DoesActivePartyMeetPremadeLaunchCount # not-yet
 C_LFGInfo.DoesCrossFactionQueueRequireFullPremade # not-yet
+C_LFGList.AcceptInvite # not-yet: wowless 71427 only
 C_LFGList.ConfirmCensoredActiveEntry # not-yet
 C_LFGList.CreateScenarioListing # not-yet
+C_LFGList.DeclineApplicant # not-yet: wowless 71427 only
+C_LFGList.DeclineInvite # not-yet: wowless 71427 only
 C_LFGList.DoesCensoredTextMatch # not-yet
 C_LFGList.DoesEntryTitleMatchPrebuiltTitle # not-yet
+C_LFGList.GetActivityIDForQuestID # not-yet: wowless 71427 only
+C_LFGList.GetActivityInfoExpensive # not-yet: wowless 71427 only
+C_LFGList.GetApplicantMemberInfo # not-yet: wowless 71427 only
+C_LFGList.GetApplicantMemberStats # not-yet: wowless 71427 only
+C_LFGList.GetApplicants # not-yet: wowless 71427 only
 C_LFGList.GetKeystoneForActivity # not-yet
+C_LFGList.GetNumInvitedApplicantMembers # not-yet: wowless 71427 only
+C_LFGList.GetNumPendingApplicantMembers # not-yet: wowless 71427 only
 C_LFGList.GetOwnedKeystoneActivityAndGroupAndLevel # not-yet
+C_LFGList.GetRoleCheckInfo # not-yet: wowless 71427 only
+C_LFGList.GetSearchResultFriends # not-yet: wowless 71427 only
+C_LFGList.InviteApplicant # not-yet: wowless 71427 only
 C_LFGList.IsCensoredActiveEntryUnresolved # not-yet
+C_LFGList.IsCurrentlyApplying # not-yet: wowless 71427 only
+C_LFGList.RefreshApplicants # not-yet: wowless 71427 only
+C_LFGList.RemoveApplicant # not-yet: wowless 71427 only
 C_LFGList.RevealCensoredActiveEntry # not-yet
 C_LFGList.RevealCensoredSearchResult # not-yet
+C_LFGList.SaveLanguageSearchFilter # not-yet: wowless 71427 only
+C_LFGList.SetApplicantMemberRole # not-yet: wowless 71427 only
 C_LFGList.SetEntryTitle # not-yet
 C_LFGList.SetSearchToScenarioID # not-yet
 C_LegendaryCrafting.CraftRuneforgeLegendary # not-yet
@@ -325,6 +587,7 @@ C_LevelSquish.ConvertPlayerLevel # not-yet
 C_Log.LogMessageWithPriority # not-yet
 C_Log.LogWarningMessage # not-yet
 C_Macro.SetMacroExecuteLineCallback # not-yet: consumed once by MacroExecutionManager at startup; nil thereafter
+C_Mail.IsCODEnabled # not-yet: wowless 71427 only
 C_MountJournal.ApplyMountEquipment # not-yet
 C_MountJournal.GetDisplayedMountAllCreatureDisplayInfo # not-yet
 C_MountJournal.GetDisplayedMountInfoExtra # not-yet
@@ -335,6 +598,20 @@ C_PerksProgram.GetPerksProgramItemDisplayInfo # not-yet
 C_PerksProgram.IsFrozenPerksVendorItem # not-yet
 C_PerksProgram.PickupPerksVendorItem # not-yet
 C_PerksProgram.ResetHeldItemDragAndDrop # not-yet
+C_PetBattles.CancelPVPDuel # not-yet: wowless 71427 only
+C_PetBattles.DeclineQueuedPVPMatch # not-yet: wowless 71427 only
+C_PetBattles.GetAbilityEffectInfo # not-yet: wowless 71427 only
+C_PetBattles.GetAbilityStateModification # not-yet: wowless 71427 only
+C_PetBattles.StopPVPMatchmaking # not-yet: wowless 71427 only
+C_PetJournal.GetOwnedBattlePetString # not-yet: wowless 71427 only
+C_PetJournal.GetPetInfoByItemID # not-yet: wowless 71427 only
+C_PetJournal.GetPetTeamAverageLevel # not-yet: wowless 71427 only
+C_PetJournal.GetSummonRandomFavoritePetGUID # not-yet: wowless 71427 only
+C_PetJournal.IsJournalReadOnly # not-yet: wowless 71427 only
+C_PetJournal.PetCanBeReleased # not-yet: wowless 71427 only
+C_PetJournal.PetIsCapturable # not-yet: wowless 71427 only
+C_PetJournal.PetIsUsable # not-yet: wowless 71427 only
+C_PetJournal.SetPetLoadOutInfo # not-yet: wowless 71427 only
 C_PhotoSharing.BeginAuthorizationFlow # not-yet
 C_PhotoSharing.CompleteAuthorizationFlow # not-yet
 C_PhotoSharing.GetCropRatio # not-yet
@@ -342,6 +619,10 @@ C_PhotoSharing.GetPhotoSharingAuthURL # not-yet
 C_PhotoSharing.SetScreenshotPreviewTexture # not-yet
 C_PhotoSharing.TakePhoto # not-yet
 C_PhotoSharing.UploadPhotoToService # not-yet
+C_PingSecure.ClearPendingPingInfo # not-yet: wowless 71427 only
+C_PingSecure.GetTargetWorldPing # not-yet: wowless 71427 only
+C_PingSecure.GetTargetWorldPingAndSend # not-yet: wowless 71427 only
+C_PingSecure.SendPing # not-yet: wowless 71427 only
 C_PlayerInfo.GetPlayerCharacterData # not-yet
 C_PlayerInteractionManager.ReopenInteraction # not-yet
 C_PvP.GetArenaOpponentSpec # not-yet
@@ -349,7 +630,6 @@ C_PvP.GetGlobalPvpScalingInfoForSpecID # not-yet
 C_PvP.GetMatchPVPStatColumn # not-yet
 C_PvP.GetPersonalRatedBGBlitzSpecStats # not-yet
 C_PvP.GetPersonalRatedSoloShuffleSpecStats # not-yet
-C_PvP.JoinBrawl # not-yet
 C_PvP.JoinRatedBGBlitz # not-yet
 C_PvP.StartSoloRBGWarGameByName # not-yet
 C_PvP.StartSpectatorSoloRBGWarGame # not-yet
@@ -389,6 +669,7 @@ C_SecureTransfer.CompleteHousingVCPurchase # not-yet
 C_SecureTransfer.GetHousingPurchaseCost # not-yet
 C_SecureTransfer.GetHousingPurchaseQuantity # not-yet
 C_SecureTransfer.GetHousingVCPurchaseProductID # not-yet
+C_SecureTransfer.GetMailInfo # not-yet: wowless 71427 only
 C_SecureTransfer.GetMailReceiveInfo # not-yet
 C_SecureTransfer.GetMailSendInfo # not-yet
 C_SecureTransfer.GetTradePartner # not-yet
@@ -396,6 +677,7 @@ C_SecureTransfer.SendMail # not-yet
 C_SecureTransfer.ShouldShowTradeOfferWarning # not-yet
 C_SecureTransfer.ShouldShowTradeRMTWarning # not-yet
 C_SecureTransfer.TakeMailMoney # not-yet
+C_SharedCharacterServices.GetUpgradeDistributions # not-yet: temporary Lua workaround; wowless 71427 only
 C_SocialRestrictions.CanSendChat # not-yet
 C_Soulbinds.CanResetConduitsInSoulbind # not-yet
 C_Soulbinds.GetTree # not-yet
@@ -403,15 +685,81 @@ C_SpecializationInfo.SetPetSpecialization # not-yet
 C_Spell.GetAuraStatChanges # not-yet
 C_Spell.IsSpellDisabled # not-yet
 C_Spell.PlaceTargetingSpellAtCursor # not-yet
+C_StoreSecure.AckFailure # not-yet: wowless 71427 only
+C_StoreSecure.ClearPreGeneratedExternalTransactionID # not-yet: wowless 71427 only
+C_StoreSecure.GetBnetTransferInfo # not-yet: wowless 71427 only
+C_StoreSecure.GetCharacterInfoByGUID # not-yet: wowless 71427 only
+C_StoreSecure.GetCharactersForRealm # not-yet: wowless 71427 only
+C_StoreSecure.GetConfirmationInfo # not-yet: wowless 71427 only
+C_StoreSecure.GetCurrencyID # not-yet: wowless 71427 only
+C_StoreSecure.GetCurrencyInfo # not-yet: wowless 71427 only
+C_StoreSecure.GetEligibleRacesForVASService # not-yet: wowless 71427 only
+C_StoreSecure.GetEntryInfo # not-yet: wowless 71427 only
+C_StoreSecure.GetFailureInfo # not-yet: wowless 71427 only
+C_StoreSecure.GetLastProductListResponseError # not-yet: wowless 71427 only
+C_StoreSecure.GetProductGroupInfo # not-yet: wowless 71427 only
+C_StoreSecure.GetProductGroups # not-yet: wowless 71427 only
+C_StoreSecure.GetProductInfo # not-yet: wowless 71427 only
+C_StoreSecure.GetProductList # not-yet: wowless 71427 only
+C_StoreSecure.GetProducts # not-yet: wowless 71427 only
+C_StoreSecure.GetPurchaseList # not-yet: wowless 71427 only
+C_StoreSecure.GetRealmList # not-yet: wowless 71427 only
+C_StoreSecure.GetUnrevokedBoostInfo # not-yet: wowless 71427 only
+C_StoreSecure.GetVASCompletionInfo # not-yet: wowless 71427 only
+C_StoreSecure.GetVASErrors # not-yet: wowless 71427 only
+C_StoreSecure.GetVASGuildFollowInfoForCharacterByGUID # not-yet: wowless 71427 only
+C_StoreSecure.GetVASGuildMasterInfoForCharacterByGUID # not-yet: wowless 71427 only
+C_StoreSecure.GetVASRealmList # not-yet: wowless 71427 only
+C_StoreSecure.GetWoWAccountGUIDFromName # not-yet: wowless 71427 only
+C_StoreSecure.HasDistributionList # not-yet: wowless 71427 only
+C_StoreSecure.HasDynamicPriceData # not-yet: wowless 71427 only
+C_StoreSecure.HasProductList # not-yet: wowless 71427 only
+C_StoreSecure.HasProductType # not-yet: wowless 71427 only
+C_StoreSecure.HasPurchaseInProgress # not-yet: wowless 71427 only
+C_StoreSecure.HasPurchaseList # not-yet: wowless 71427 only
+C_StoreSecure.IsAvailable # not-yet: wowless 71427 only
+C_StoreSecure.IsDynamicBundle # not-yet: wowless 71427 only
+C_StoreSecure.IsRegionLocked # not-yet: wowless 71427 only
+C_StoreSecure.IsVASEligibleCharacterGUID # not-yet: wowless 71427 only
+C_StoreSecure.OpenNydusLink # not-yet: wowless 71427 only
+C_StoreSecure.PurchaseProduct # not-yet: wowless 71427 only
+C_StoreSecure.PurchaseProductConfirm # not-yet: wowless 71427 only
+C_StoreSecure.PurchaseVASProduct # not-yet: wowless 71427 only
+C_StoreSecure.RequestAllDynamicPriceInfo # not-yet: wowless 71427 only
+C_StoreSecure.RequestCharacterGuildFollowInfo # not-yet: wowless 71427 only
+C_StoreSecure.RequestRealmGuildMasterInfo # not-yet: wowless 71427 only
+C_StoreSecure.SetDisconnectOnLogout # not-yet: wowless 71427 only
+C_StoreSecure.SetVASProductReady # not-yet: wowless 71427 only
+C_StoreSecure.ValidateBnetTransfer # not-yet: wowless 71427 only
 C_SystemVisibilityManager.IsSystemVisible # not-yet
+C_TalkingHead.GetConversationsDeferred # not-yet: wowless 71427 only
+C_TalkingHead.GetCurrentLineAnimationInfo # not-yet: wowless 71427 only
+C_TalkingHead.GetCurrentLineInfo # not-yet: wowless 71427 only
+C_TalkingHead.IgnoreCurrentTalkingHead # not-yet: wowless 71427 only
+C_TalkingHead.IsCurrentTalkingHeadIgnored # not-yet: wowless 71427 only
+C_TalkingHead.SetConversationsDeferred # not-yet: wowless 71427 only
 C_Texture.ClearTitleIconTexture # not-yet
 C_Texture.GetAtlasElementID # not-yet
 C_Texture.GetAtlasElements # not-yet
 C_Texture.GetAtlasID # not-yet
 C_Texture.SetURLTexture # not-yet
+C_TradeSkillUI.CanObliterateCursorItem # not-yet: wowless 71427 only
+C_TradeSkillUI.ClearPendingObliterateItem # not-yet: wowless 71427 only
+C_TradeSkillUI.CloseObliterumForge # not-yet: wowless 71427 only
+C_TradeSkillUI.DropPendingObliterateItemFromCursor # not-yet: wowless 71427 only
+C_TradeSkillUI.GetObliterateSpellID # not-yet: wowless 71427 only
+C_TradeSkillUI.GetPendingObliterateItemID # not-yet: wowless 71427 only
+C_TradeSkillUI.GetPendingObliterateItemLink # not-yet: wowless 71427 only
 C_TradeSkillUI.GetProfessionForCursorItem # not-yet
 C_TradeSkillUI.GetRecipeInfoForSkillLineAbility # not-yet
+C_TradeSkillUI.GetRecipeItemLevelFilter # not-yet: wowless 71427 only
+C_TradeSkillUI.GetSubCategories # not-yet: wowless 71427 only
+C_TradeSkillUI.HasNoReagentCost # not-yet: wowless 71427 only
 C_TradeSkillUI.IsEnchantTargetValid # not-yet
+C_TradeSkillUI.IsRecipeRepeating # not-yet: wowless 71427 only
+C_TradeSkillUI.IsRecipeSearchInProgress # not-yet: wowless 71427 only
+C_TradeSkillUI.ObliterateItem # not-yet: wowless 71427 only
+C_TradeSkillUI.StopRecipeRepeat # not-yet: wowless 71427 only
 C_Traits.CanRefundRank # not-yet
 C_Traits.ClearCascadeRepurchaseHistory # not-yet
 C_Traits.CloseTraitSystemInteraction # not-yet
@@ -425,6 +773,16 @@ C_TransmogCollection.GetAppearanceCameraIDBySource # intentionally-unsupported: 
 C_TransmogCollection.GetInspectItemTransmogInfoList # not-yet
 C_TransmogCollection.IsCategoryValidForItem # not-yet
 C_TransmogCollection.UpdateUsableAppearances # not-yet
+C_Trophy.MonumentChangeAppearanceToTrophyID # not-yet: wowless 71427 only
+C_Trophy.MonumentCloseMonumentUI # not-yet: wowless 71427 only
+C_Trophy.MonumentGetCount # not-yet: wowless 71427 only
+C_Trophy.MonumentGetSelectedTrophyID # not-yet: wowless 71427 only
+C_Trophy.MonumentGetTrophyInfoByIndex # not-yet: wowless 71427 only
+C_Trophy.MonumentLoadList # not-yet: wowless 71427 only
+C_Trophy.MonumentLoadSelectedTrophyID # not-yet: wowless 71427 only
+C_Trophy.MonumentRevertAppearanceToSaved # not-yet: wowless 71427 only
+C_Trophy.MonumentSaveSelection # not-yet: wowless 71427 only
+C_UnitAurasPrivate.SetShowDispelTypeCallback # not-yet: temporary Lua workaround; wowless 71427 only
 C_UserFeedback.SubmitBug # not-yet
 C_UserFeedback.SubmitSuggestion # not-yet
 C_VoiceChat.ActivateChannelTranscription # not-yet
@@ -443,37 +801,394 @@ C_VoiceChat.SetMemberMuted # not-yet
 C_VoiceChat.SetPortraitTexture # not-yet
 C_VoiceChat.SpeakRemoteTextSample # not-yet
 C_WorldSafeLocsUIInternal.GetWorldSafeLocs # not-yet
+C_WowTokenSecure.CanRedeemForBalance # not-yet: wowless 71427 only
+C_WowTokenSecure.CancelRedeem # not-yet: wowless 71427 only
+C_WowTokenSecure.ConfirmBuyToken # not-yet: wowless 71427 only
+C_WowTokenSecure.ConfirmSellToken # not-yet: wowless 71427 only
+C_WowTokenSecure.GetBalanceRedeemAmount # not-yet: wowless 71427 only
+C_WowTokenSecure.GetBalanceRedemptionInfo # not-yet: wowless 71427 only
+C_WowTokenSecure.GetGameTimeRedemptionInfo # not-yet: wowless 71427 only
+C_WowTokenSecure.GetPriceLockDuration # not-yet: wowless 71427 only
+C_WowTokenSecure.GetRemainingGameTime # not-yet: wowless 71427 only
+C_WowTokenSecure.GetTokenCount # not-yet: wowless 71427 only
+C_WowTokenSecure.GetValidRedemptionTypes # not-yet: wowless 71427 only
+C_WowTokenSecure.IsRedemptionStillValid # not-yet: wowless 71427 only
+C_WowTokenSecure.RedeemToken # not-yet: wowless 71427 only
+C_WowTokenSecure.RedeemTokenConfirm # not-yet: wowless 71427 only
+C_WowTokenSecure.SetBalanceAmountString # not-yet: wowless 71427 only
+C_WowTokenSecure.WillKickFromWorld # not-yet: wowless 71427 only
 C_WowTokenUI.StartTokenSell # not-yet
 C_XMLUtil.GetTemplates # not-yet
+CanCancelScene # not-yet: wowless 71427 only
+CanEditGuildEvent # not-yet: wowless 71427 only
+CanGamePadControlCursor # not-yet: wowless 71427 only
+CanInitiateWarGame # not-yet: wowless 71427 only
+CanItemBeSocketedToArtifact # not-yet: wowless 71427 only
+CanJoinBattlefieldAsGroup # not-yet: wowless 71427 only
+CanSignPetition # not-yet: wowless 71427 only
+CanSwitchVehicleSeats # not-yet: wowless 71427 only
+CancelDuel # not-yet: wowless 71427 only
+CancelMasterLootRoll # not-yet: wowless 71427 only
+CancelScene # not-yet: wowless 71427 only
 CaseAccentInsensitiveParse # not-yet
+CenterCamera # not-yet: wowless 71427 only
+ChannelSetAllSilent # not-yet: wowless 71427 only
+ChannelSetPartyMemberSilent # not-yet: wowless 71427 only
+ClearAchievementSearchString # not-yet: wowless 71427 only
+ClearAutoAcceptQuestSound # not-yet: wowless 71427 only
+ClearFailedPVPTalentIDs # not-yet: wowless 71427 only
+ClearFailedTalentIDs # not-yet: wowless 71427 only
 ClearOutage # not-yet
+ClearTutorials # not-yet: wowless 71427 only
+ClickWorldMapActionButton # not-yet: wowless 71427 only
+CloseGuildRoster # not-yet: wowless 71427 only
+ClosePetition # not-yet: wowless 71427 only
+CollapseGuildTradeSkillHeader # not-yet: wowless 71427 only
+CollapseWarGameHeader # not-yet: wowless 71427 only
+CompleteLFGReadyCheck # not-yet: wowless 71427 only
+CompleteLFGRoleCheck # not-yet: wowless 71427 only
+ConfirmBNRequestInviteFriend # not-yet: wowless 71427 only
+ConfirmLootSlot # not-yet: wowless 71427 only
 ConsoleEcho # not-yet
+CreateForbiddenFrame # not-yet: wowless 71427 only
+CreateNewRaidProfile # not-yet: wowless 71427 only
+DeclineChannelInvite # not-yet: wowless 71427 only
 DeclineName # not-yet
+DeclineSpellConfirmationPrompt # not-yet: wowless 71427 only
+DeleteGMTicket # not-yet: wowless 71427 only
+DeleteRaidProfile # not-yet: wowless 71427 only
+DetectWowMouse # not-yet: wowless 71427 only
+DoMasterLootRoll # not-yet: wowless 71427 only
 DoesCurrentLocaleSellExpansionLevels # not-yet
+EJ_GetInstanceForMap # not-yet: wowless 71427 only
+EJ_GetMapEncounter # not-yet: wowless 71427 only
+ExpandGuildTradeSkillHeader # not-yet: wowless 71427 only
+ExpandWarGameHeader # not-yet: wowless 71427 only
+FlipCameraYaw # not-yet: wowless 71427 only
+FlyoutHasSpell # not-yet: wowless 71427 only
+ForfeitDuel # not-yet: wowless 71427 only
+GMEuropaBugsEnabled # not-yet: wowless 71427 only
+GMEuropaComplaintsEnabled # not-yet: wowless 71427 only
+GMEuropaSuggestionsEnabled # not-yet: wowless 71427 only
+GMEuropaTicketsEnabled # not-yet: wowless 71427 only
+GMItemRestorationButtonEnabled # not-yet: wowless 71427 only
+GMQuickTicketSystemEnabled # not-yet: wowless 71427 only
+GMQuickTicketSystemThrottled # not-yet: wowless 71427 only
+GMReportLag # not-yet: wowless 71427 only
+GMRequestPlayerInfo # not-yet: wowless 71427 only
+GMResponseResolve # not-yet: wowless 71427 only
+GMSurveyAnswer # not-yet: wowless 71427 only
+GMSurveyAnswerSubmit # not-yet: wowless 71427 only
+GMSurveyCommentSubmit # not-yet: wowless 71427 only
+GMSurveyNumAnswers # not-yet: wowless 71427 only
+GMSurveyQuestion # not-yet: wowless 71427 only
+GMSurveySubmit # not-yet: wowless 71427 only
+GetActiveArtifactByRace # not-yet: wowless 71427 only
+GetActiveLevel # not-yet: wowless 71427 only
+GetArchaeologyRaceInfoByID # not-yet: wowless 71427 only
+GetAvailableLevel # not-yet: wowless 71427 only
+GetBattlefieldMapIconScale # not-yet: wowless 71427 only
+GetBattlefieldTeamInfo # not-yet: wowless 71427 only
+GetBattlegroundPoints # not-yet: wowless 71427 only
+GetBestFlexRaidChoice # not-yet: wowless 71427 only
 GetCurrentEventID # not-yet
+GetCurrentGraphicsSetting # not-yet: wowless 71427 only
+GetCurrentLevelFeatures # not-yet: wowless 71427 only
+GetCurrentScaledResolution # not-yet: wowless 71427 only
+GetDailyQuestsCompleted # not-yet: wowless 71427 only
 GetDefaultAbbreviationBreakpoints # not-yet
+GetDemotionRank # not-yet: wowless 71427 only
+GetDungeonForRandomSlot # not-yet: wowless 71427 only
+GetEquipmentNameFromSpell # not-yet: wowless 71427 only
 GetEventTime # not-yet
+GetFailedPVPTalentIDs # not-yet: wowless 71427 only
+GetFailedTalentIDs # not-yet: wowless 71427 only
+GetFlexRaidDungeonInfo # not-yet: wowless 71427 only
+GetFlyoutID # not-yet: wowless 71427 only
+GetFollowerTypeIDFromSpell # not-yet: wowless 71427 only
+GetGMTicket # not-yet: wowless 71427 only
+GetGraphicsAPIs # not-yet: temporary Lua workaround; wowless 71427 only
+GetGuildBankBonusDepositMoney # not-yet: wowless 71427 only
+GetGuildBankTabPermissions # not-yet: wowless 71427 only
+GetGuildMemberRecipes # not-yet: wowless 71427 only
+GetGuildNewsMemberName # not-yet: wowless 71427 only
+GetGuildNewsSort # not-yet: wowless 71427 only
+GetGuildRecipeInfoPostQuery # not-yet: wowless 71427 only
+GetGuildRecipeMember # not-yet: wowless 71427 only
+GetGuildRosterLargestAchievementPoints # not-yet: wowless 71427 only
+GetGuildRosterLastOnline # not-yet: wowless 71427 only
+GetGuildRosterSelection # not-yet: wowless 71427 only
+GetGuildTradeSkillInfo # not-yet: wowless 71427 only
+GetHomePartyInfo # not-yet: wowless 71427 only
+GetInspectArenaData # not-yet: wowless 71427 only
+GetInspectTalent # not-yet: wowless 71427 only
+GetItemLevelColor # not-yet: wowless 71427 only
+GetJournalInfoForSpellConfirmation # not-yet: wowless 71427 only
+GetLFDRoleRestrictions # not-yet: wowless 71427 only
+GetLFGBootProposal # not-yet: wowless 71427 only
+GetLFGCompletionReward # not-yet: wowless 71427 only
+GetLFGCompletionRewardItem # not-yet: wowless 71427 only
+GetLFGCompletionRewardItemLink # not-yet: wowless 71427 only
+GetLFGDeserterExpiration # not-yet: wowless 71427 only
+GetLFGDungeonRewardCapBarInfo # not-yet: wowless 71427 only
+GetLFGDungeonRewardInfo # not-yet: wowless 71427 only
+GetLFGDungeonRewardLink # not-yet: wowless 71427 only
+GetLFGDungeonShortageRewardInfo # not-yet: wowless 71427 only
+GetLFGDungeonShortageRewardLink # not-yet: wowless 71427 only
+GetLFGInviteRoleAvailability # not-yet: wowless 71427 only
+GetLFGInviteRoleRestrictions # not-yet: wowless 71427 only
+GetLFGRoleShortageRewards # not-yet: wowless 71427 only
+GetLFGRoleUpdateBattlegroundInfo # not-yet: wowless 71427 only
+GetLFGRoleUpdateMember # not-yet: wowless 71427 only
+GetLFGRoleUpdateSlot # not-yet: wowless 71427 only
+GetLFGSuspendedPlayers # not-yet: wowless 71427 only
+GetLFRChoiceOrder # not-yet: wowless 71427 only
+GetLatestCompletedComparisonAchievements # not-yet: wowless 71427 only
+GetLatestUpdatedComparisonStats # not-yet: wowless 71427 only
+GetLatestUpdatedStats # not-yet: wowless 71427 only
+GetLootInfo # not-yet: wowless 71427 only
+GetLootSourceInfo # not-yet: wowless 71427 only
+GetMacroItem # not-yet: wowless 71427 only
+GetMacroSpell # not-yet: wowless 71427 only
+GetMasterLootCandidate # not-yet: wowless 71427 only
+GetMaxNumCUFProfiles # not-yet: wowless 71427 only
+GetMaxRewardCurrencies # not-yet: wowless 71427 only
+GetMaxTalentTier # not-yet: wowless 71427 only
+GetModifiedClickAction # not-yet: wowless 71427 only
+GetMonitorAspectRatio # not-yet: wowless 71427 only
 GetMouseButtonName # not-yet
+GetNumBattlefieldVehicles # not-yet: wowless 71427 only
+GetNumComparisonCompletedAchievements # not-yet: wowless 71427 only
 GetNumDeclensionSets # not-yet
+GetNumDungeonForRandomSlot # not-yet: wowless 71427 only
+GetNumFlexRaidDungeons # not-yet: wowless 71427 only
+GetNumFlyouts # not-yet: wowless 71427 only
+GetNumGuildTradeSkill # not-yet: wowless 71427 only
+GetNumModifiedClickActions # not-yet: wowless 71427 only
+GetNumPetitionNames # not-yet: wowless 71427 only
+GetNumQuestLogRewardFactions # not-yet: wowless 71427 only
+GetNumQuestLogTasks # not-yet: wowless 71427 only
+GetNumRaidProfiles # not-yet: wowless 71427 only
+GetNumScenarios # not-yet: wowless 71427 only
+GetNumTreasurePickerItems # not-yet: wowless 71427 only
+GetNumUnspentPvpTalents # not-yet: wowless 71427 only
+GetNumUnspentTalents # not-yet: wowless 71427 only
+GetNumWarGameTypes # not-yet: wowless 71427 only
+GetPartyLFGBackfillInfo # not-yet: wowless 71427 only
+GetPendingInviteConfirmations # not-yet: wowless 71427 only
+GetPetActionsUsable # not-yet: wowless 71427 only
+GetPetTimeRemaining # not-yet: wowless 71427 only
+GetPetitionInfo # not-yet: wowless 71427 only
+GetPetitionNameInfo # not-yet: wowless 71427 only
+GetPlayerTradeCurrency # not-yet: wowless 71427 only
+GetPreviousArenaSeason # not-yet: wowless 71427 only
+GetPrimarySpecialization # not-yet: wowless 71427 only
+GetPromotionRank # not-yet: wowless 71427 only
+GetPvpTalentInfoBySpecialization # not-yet: wowless 71427 only
+GetPvpTalentLink # not-yet: wowless 71427 only
+GetQuestCurrencyID # not-yet: wowless 71427 only
+GetQuestExpansion # not-yet: wowless 71427 only
+GetQuestLogPortraitTurnIn # not-yet: wowless 71427 only
+GetQuestLogRewardFactionInfo # not-yet: wowless 71427 only
+GetQuestPOILeaderBoard # not-yet: wowless 71427 only
+GetQuestReward # not-yet: wowless 71427 only
+GetRaidProfileFlattenedOptions # not-yet: wowless 71427 only
+GetRaidProfileName # not-yet: wowless 71427 only
+GetRaidProfileOption # not-yet: wowless 71427 only
+GetRaidProfileSavedPosition # not-yet: wowless 71427 only
+GetRatedBattleGroundInfo # not-yet: wowless 71427 only
+GetRewardNumSkillUps # not-yet: wowless 71427 only
+GetRewardPackArtifactPower # not-yet: wowless 71427 only
+GetRewardPackCurrencies # not-yet: wowless 71427 only
+GetRewardPackItems # not-yet: wowless 71427 only
+GetRewardPackMoney # not-yet: wowless 71427 only
+GetRewardPackTitle # not-yet: wowless 71427 only
+GetRewardPackTitleName # not-yet: wowless 71427 only
+GetRewardSkillLineID # not-yet: wowless 71427 only
+GetRunningMacro # not-yet: wowless 71427 only
+GetRunningMacroButton # not-yet: wowless 71427 only
 GetScriptBucketThrottleLimits # not-yet
+GetSelectedWarGameType # not-yet: wowless 71427 only
+GetSoundEntryCount # not-yet: wowless 71427 only
+GetSpecializationSpells # not-yet: wowless 71427 only
+GetSpecsForSpell # not-yet: wowless 71427 only
+GetSpellsForCharacterUpgradeTier # not-yet: wowless 71427 only
+GetTabardInfo # not-yet: wowless 71427 only
+GetTalentInfoByID # not-yet: wowless 71427 only
+GetTalentInfoBySpecialization # not-yet: temporary Lua workaround; wowless 71427 only
+GetTalentLink # not-yet: wowless 71427 only
+GetTalentTierInfo # not-yet: wowless 71427 only
+GetTargetTradeCurrency # not-yet: wowless 71427 only
+GetTaskPOIs # not-yet: wowless 71427 only
+GetTrainerGreetingText # not-yet: wowless 71427 only
+GetTrainerServiceItemLink # not-yet: wowless 71427 only
+GetTreasurePickerItemInfo # not-yet: wowless 71427 only
 GetUnitEmpowerMinHoldTime # not-yet
+GetVideoCaps # not-yet: wowless 71427 only
+GetWarGameQueueStatus # not-yet: wowless 71427 only
+GetWarGameTypeInfo # not-yet: wowless 71427 only
+GiveMasterLoot # not-yet: wowless 71427 only
+GuildControlGetRank # not-yet: wowless 71427 only
+GuildMasterAbsent # not-yet: wowless 71427 only
+HandleAtlasMemberCommand # not-yet: wowless 71427 only
+HasLoadedCUFProfiles # not-yet: wowless 71427 only
+HasWandEquipped # not-yet: wowless 71427 only
+HearthAndResurrectFromArea # not-yet: wowless 71427 only
 Is64BitClient # not-yet
+IsAllowedToUserTeleport # not-yet: wowless 71427 only
+IsArenaSkirmish # not-yet: wowless 71427 only
+IsAvailableQuestTrivial # not-yet: wowless 71427 only
+IsBNLogin # not-yet: wowless 71427 only
+IsBreadcrumbQuest # not-yet: wowless 71427 only
+IsCastingGlyph # not-yet: wowless 71427 only
 IsDemonHunterAvailable # not-yet
+IsGamePadFreelookEnabled # not-yet: wowless 71427 only
+IsInAuthenticatedRank # not-yet: wowless 71427 only
+IsInScenarioGroup # not-yet: wowless 71427 only
 IsJailersTowerLayerTimeLocked # not-yet
+IsLFGComplete # not-yet: wowless 71427 only
+IsMasterLooter # not-yet: wowless 71427 only
+IsMouselooking # not-yet: wowless 71427 only
 IsMovieReadable # not-yet
+IsOutlineModeSupported # not-yet: wowless 71427 only
+IsPetActive # not-yet: wowless 71427 only
+IsPetAttackActive # not-yet: wowless 71427 only
+IsPlayerNeutral # not-yet: wowless 71427 only
+IsQuestIDValidSpellTarget # not-yet: wowless 71427 only
+IsQuestLogSpecialItemInRange # not-yet: wowless 71427 only
+IsSelectedSpellBookItem # not-yet: temporary Lua workaround; wowless 71427 only
+IsServerControlledBackfill # not-yet: wowless 71427 only
+IsSpecializationActivateSpell # not-yet: wowless 71427 only
+IsSpellClassOrSpec # not-yet: wowless 71427 only
+IsStoryQuest # not-yet: wowless 71427 only
 IsUsingFixedTimeStep # not-yet
 IsUsingMouse # not-yet
+IsUsingVehicleControls # not-yet: wowless 71427 only
+IsVehicleAimAngleAdjustable # not-yet: wowless 71427 only
+IsVehicleAimPowerAdjustable # not-yet: wowless 71427 only
+IsWargame # not-yet: wowless 71427 only
+ItemCanTargetGarrisonFollowerAbility # not-yet: wowless 71427 only
+JoinArena # not-yet: wowless 71427 only
+JoinRatedBattlefield # not-yet: wowless 71427 only
+JoinRatedSoloShuffle # not-yet: wowless 71427 only
+JoinSingleLFG # not-yet: wowless 71427 only
+JoinSkirmish # not-yet: wowless 71427 only
+LFGTeleport # not-yet: wowless 71427 only
+LearnPvpTalent # not-yet: wowless 71427 only
+LearnPvpTalents # not-yet: wowless 71427 only
+LearnTalent # not-yet: wowless 71427 only
+LearnTalents # not-yet: wowless 71427 only
+LeaveSingleLFG # not-yet: wowless 71427 only
+LootMoneyNotify # not-yet: wowless 71427 only
 MouseOverrideCinematicDisable # not-yet
+MouselookStart # not-yet: wowless 71427 only
+MouselookStop # not-yet: wowless 71427 only
+MoveAndSteerStart # not-yet: wowless 71427 only
+MoveAndSteerStop # not-yet: wowless 71427 only
+MuteSoundFile # not-yet: temporary Lua workaround; wowless 71427 only
+NeutralPlayerSelectFaction # not-yet: wowless 71427 only
+NextView # not-yet: wowless 71427 only
+OfferPetition # not-yet: wowless 71427 only
+OpenTrainer # not-yet: wowless 71427 only
 OpeningCinematic # not-yet
 OutageDetected # not-yet
+PartyLFGStartBackfill # not-yet: wowless 71427 only
+PetStopAttack # not-yet: wowless 71427 only
+PickupPetSpell # not-yet: wowless 71427 only
+PitchDownStart # not-yet: wowless 71427 only
+PitchDownStop # not-yet: wowless 71427 only
+PitchUpStart # not-yet: wowless 71427 only
+PitchUpStop # not-yet: wowless 71427 only
+PlayAutoAcceptQuestSound # not-yet: wowless 71427 only
+PrevView # not-yet: wowless 71427 only
+ProcessExceptionClient # not-yet: wowless 71427 only
+QuestChooseRewardError # not-yet: wowless 71427 only
+QuestFlagsPVP # not-yet: wowless 71427 only
+QuestGetAutoLaunched # not-yet: wowless 71427 only
+QuestIsDaily # not-yet: wowless 71427 only
+QuestIsWeekly # not-yet: wowless 71427 only
+QuestLogRewardHasTreasurePicker # not-yet: wowless 71427 only
+RaidProfileExists # not-yet: wowless 71427 only
+RaidProfileHasUnsavedChanges # not-yet: wowless 71427 only
+RefreshLFGList # not-yet: wowless 71427 only
+ReleaseAction # not-yet: wowless 71427 only
+RemovePvpTalent # not-yet: wowless 71427 only
+RemoveTalent # not-yet: wowless 71427 only
+RenamePetition # not-yet: wowless 71427 only
+ReplaceGuildMaster # not-yet: wowless 71427 only
 ReportBug # not-yet
 ReportSuggestion # not-yet
+RequestBottomLeftActionBar # not-yet: wowless 71427 only
+RequeueSkirmish # not-yet: wowless 71427 only
+ResetView # not-yet: wowless 71427 only
 RestartGx # not-yet
+RestoreRaidProfileFromCopy # not-yet: wowless 71427 only
+SaveRaidProfileCopy # not-yet: wowless 71427 only
+SaveView # not-yet: wowless 71427 only
+SearchLFGGetEncounterResults # not-yet: wowless 71427 only
+SearchLFGGetJoinedID # not-yet: wowless 71427 only
+SearchLFGGetNumResults # not-yet: wowless 71427 only
+SearchLFGGetPartyResults # not-yet: wowless 71427 only
+SearchLFGGetResults # not-yet: wowless 71427 only
+SearchLFGJoin # not-yet: wowless 71427 only
+SearchLFGLeave # not-yet: wowless 71427 only
+SearchLFGSort # not-yet: wowless 71427 only
 SendSubscriptionInterstitialResponse # not-yet
+SetChatColorNameByClass # not-yet: wowless 71427 only
 SetConsoleKey # not-yet
+SetCurrentGraphicsSetting # not-yet: wowless 71427 only
 SetCursorByMode # not-yet
 SetCursorVirtualItem # not-yet
+SetGamePadFreeLook # not-yet: wowless 71427 only
+SetGuildBankTabItemWithdraw # not-yet: wowless 71427 only
+SetGuildBankTabPermissions # not-yet: wowless 71427 only
+SetGuildMemberRank # not-yet: wowless 71427 only
+SetGuildRosterSelection # not-yet: wowless 71427 only
+SetGuildRosterShowOffline # not-yet: wowless 71427 only
+SetGuildTradeSkillCategoryFilter # not-yet: wowless 71427 only
+SetGuildTradeSkillItemNameFilter # not-yet: wowless 71427 only
+SetLFGBootVote # not-yet: wowless 71427 only
+SetLFGComment # not-yet: wowless 71427 only
+SetLFGHeaderCollapsed # not-yet: wowless 71427 only
+SetLootPortrait # not-yet: wowless 71427 only
+SetMacroItem # not-yet: wowless 71427 only
+SetMacroSpell # not-yet: wowless 71427 only
+SetMouselookOverrideBinding # not-yet: wowless 71427 only
+SetMoveEnabled # not-yet: wowless 71427 only
+SetMultiCastSpell # not-yet: wowless 71427 only
+SetPOIIconOverlapDistance # not-yet: wowless 71427 only
+SetPOIIconOverlapPushDistance # not-yet: wowless 71427 only
+SetRaidProfileOption # not-yet: wowless 71427 only
+SetRaidProfileSavedPosition # not-yet: wowless 71427 only
+SetSelectedScreenResolutionIndex # not-yet: wowless 71427 only
+SetSelectedWarGameType # not-yet: wowless 71427 only
+SetSpellbookPetAction # not-yet: wowless 71427 only
+SetTurnEnabled # not-yet: wowless 71427 only
+SetupFullscreenScale # not-yet: wowless 71427 only
+ShowQuestComplete # not-yet: wowless 71427 only
+ShowQuestOffer # not-yet: wowless 71427 only
+SignPetition # not-yet: wowless 71427 only
+SortBGList # not-yet: wowless 71427 only
+SortGuildRoster # not-yet: wowless 71427 only
+SortGuildTradeSkill # not-yet: wowless 71427 only
+Sound_GameSystem_RestartSoundSystem # not-yet: temporary Lua workaround; wowless 71427 only
+SpellCanTargetGarrisonFollower # not-yet: wowless 71427 only
+SpellCanTargetGarrisonFollowerAbility # not-yet: wowless 71427 only
+SpellCanTargetGarrisonMission # not-yet: wowless 71427 only
+SpellCanTargetUnit # not-yet: wowless 71427 only
+SpellTargetItem # not-yet: wowless 71427 only
+StartAutoRun # not-yet: wowless 71427 only
+StartSoloShuffleWarGameByName # not-yet: wowless 71427 only
+StartSpectatorSoloShuffleWarGame # not-yet: wowless 71427 only
+StartSpectatorWarGame # not-yet: wowless 71427 only
+StartWarGame # not-yet: wowless 71427 only
+StartWarGameByName # not-yet: wowless 71427 only
+StopAutoRun # not-yet: wowless 71427 only
+StoreSecureReference # not-yet: temporary Lua workaround; wowless 71427 only
 Stuck # not-yet
+SubmitRequiredGuildRename # not-yet: wowless 71427 only
+SummonRandomCritter # not-yet: wowless 71427 only
+SurrenderArena # not-yet: wowless 71427 only
 TargetDirectionEnemy # not-yet
 TargetDirectionFinished # not-yet
 TargetDirectionFriend # not-yet
@@ -481,15 +1196,46 @@ TargetNearest # not-yet
 TargetToggle # not-yet
 TargetTotem # not-yet
 ToggleAnimKitDisplay # not-yet
+ToggleAutoRun # not-yet: wowless 71427 only
 ToggleCollision # not-yet
 ToggleCollisionDisplay # not-yet
 ToggleDebugAIDisplay # not-yet
 ToggleGravity # not-yet
 TogglePlayerBounds # not-yet
 TogglePortals # not-yet
+ToggleRun # not-yet: wowless 71427 only
 ToggleTris # not-yet
+ToggleWindowed # not-yet: wowless 71427 only
+TurnInGuildCharter # not-yet: wowless 71427 only
+TurnOrActionStart # not-yet: wowless 71427 only
+TurnOrActionStop # not-yet: wowless 71427 only
 UnitHasMouseoverHighlight # not-yet
 UnitOwnerGUID # not-yet
 UnitPartialPower # not-yet
 UnitSelectionType # not-yet
+UnlearnSpecialization # not-yet: wowless 71427 only
+UnmuteSoundFile # not-yet: temporary Lua workaround; wowless 71427 only
+UpdateInventoryAlertStatus # not-yet: wowless 71427 only
+UpdateWarGamesList # not-yet: wowless 71427 only
+UseQuestLogSpecialItem # not-yet: wowless 71427 only
+UseWorldMapActionButtonSpellOnQuest # not-yet: wowless 71427 only
+VehicleAimDecrement # not-yet: wowless 71427 only
+VehicleAimDownStart # not-yet: wowless 71427 only
+VehicleAimDownStop # not-yet: wowless 71427 only
+VehicleAimGetNormPower # not-yet: wowless 71427 only
+VehicleAimIncrement # not-yet: wowless 71427 only
+VehicleAimRequestAngle # not-yet: wowless 71427 only
+VehicleAimSetNormPower # not-yet: wowless 71427 only
+VehicleAimUpStart # not-yet: wowless 71427 only
+VehicleAimUpStop # not-yet: wowless 71427 only
+VehicleNextSeat # not-yet: wowless 71427 only
+VehiclePrevSeat # not-yet: wowless 71427 only
+ViewGuildRecipes # not-yet: wowless 71427 only
+WarGameRespond # not-yet: wowless 71427 only
+debugstack # not-yet: temporary Lua workaround; wowless 71427 only
+loadstring_untainted # not-yet: wowless 71427 only
+pcallwithenv # not-yet: wowless 71427 only
 secretunwrap # not-yet
+setsecurehookforbidden # not-yet: wowless 71427 only
+string.concat # not-yet: wowless 71427 only
+string.split # not-yet: temporary Lua workaround; wowless 71427 only

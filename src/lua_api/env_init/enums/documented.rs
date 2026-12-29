@@ -8,6 +8,9 @@ use rilua::{LuaApiMut, LuaResult, Val};
 use sim_data_profile::Constant;
 use sim_data_profile::documented_globals::{CLIENT_ENUMS, CONSTANTS, SHARED_ENUMS};
 
+/// 64-bit flag enums: the members and the `Meta` values are hexadecimal text.
+const TEXT_FLAG_ENUMS: [&str; 2] = ["AccountStateLoadedFlags", "CreateAllAccountData"];
+
 /// The undocumented members of the documented enums. When the cleanup restore starts they are
 /// members of client Lua (`CooldownViewerCategory.HiddenActive`).
 pub(super) fn client_members(lua: &mut rilua::Lua) -> Vec<(&'static str, String)> {
@@ -40,6 +43,30 @@ pub(super) fn publish_enums(
             }
         }
         set_changed_members(state, table, members)?;
+    }
+    if !CLIENT_ENUMS.is_empty() {
+        for name in TEXT_FLAG_ENUMS {
+            publish_text_meta(state, enums, name)?;
+        }
+    }
+    Ok(())
+}
+
+fn publish_text_meta(state: &mut LuaState, enums: Val, name: &str) -> LuaResult<()> {
+    let table = ensure_table_field(state, enums, name);
+    let mut flags = Vec::new();
+    for member in member_names(state, table) {
+        let flag = table_get(state, table, &member);
+        flags.extend(val_to_string(state, flag));
+    }
+    let count = format!("0x{:016x}", flags.len());
+    let (Some(min), Some(max)) = (flags.iter().min(), flags.iter().max()) else {
+        return Ok(());
+    };
+    let meta = ensure_table_field(state, enums, &format!("{name}Meta"));
+    for (member, text) in [("MinValue", min), ("MaxValue", max), ("NumValues", &count)] {
+        let text = Val::Str(state.gc.intern_string(text.as_bytes()));
+        crate::c_api::set_namespace_member(state, meta, member, text)?;
     }
     Ok(())
 }

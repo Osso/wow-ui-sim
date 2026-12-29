@@ -315,7 +315,7 @@ const RECENTLY_MOVED_BOOTSTRAP_FALLBACKS: &[BootstrapFallbackOwner] = &[
     ("function UnitAura", "Rust aura owner"),
     ("function UnitPosition", "Rust movement/map-position owner"),
     ("function UnitIsPossessed", "Rust unit relationship owner"),
-    ("LE_REALM_RELATION_SAME", "Rust unit relationship owner"),
+    ("LE_REALM_RELATION_SAME", "enum missing-constants surface"),
     (
         "function UnitRealmRelationship",
         "Rust unit relationship owner",

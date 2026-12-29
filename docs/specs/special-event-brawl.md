@@ -5,6 +5,7 @@
 - [x] Retail and Forever `C_PvP.GetSpecialEventBrawlInfo()` returns one value: nil when no special-event brawl record is supplied, otherwise an independent `PvpBrawlInfo` snapshot.
 - [x] The supplied special-event record is independent of `GetActiveBrawlInfo`. It includes the documented brawl identity, level, queue, description, map and reward-display fields; it has no invented active flag. Minimum item level and optional time remaining are integer-typed inputs.
 - [x] The original PvP honor frame uses the record to show or hide its special-event brawl button and display its supplied name.
+- [ ] Retail, PTR and Forever `C_PvP.JoinBrawl(isSpecialBrawl = false)` puts the player in the battlefield queue under the name of the supplied brawl: the special-event record for `true`, else the unexpired [available brawl](pvp-reward-brawl-caches.md). INFERRED: without a record that can queue, nothing happens. The caller is `HonorFrame_Queue` (`Blizzard_PVPUI.lua:849,851`); Forever does not load that add-on.
 
 ## Best-guess basis
 

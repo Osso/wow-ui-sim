@@ -10,6 +10,8 @@ mod classic_requests;
     classic_client_api
 ))]
 mod friend_of_friend;
+#[cfg(any(modern_retail_api, classic_client_api))]
+mod group_requests;
 #[cfg(any(feature = "client-wrath", classic_client_api))]
 mod requests;
 #[cfg(feature = "client-wrath")]
@@ -28,7 +30,6 @@ use crate::c_api::c_friend_list::bnet_friend_display_index;
 use crate::c_api::c_friend_list::{bnet_friend_at, bnet_friends_in_display_order};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state::SimState;
-#[cfg(any(feature = "client-wrath", classic_client_api))]
 use crate::lua_api::state_types::{BnetFriend, BnetGameAccount};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
@@ -55,6 +56,8 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
         classic_client_api
     ))]
     register_friend_requests(state)?;
+    #[cfg(any(modern_retail_api, classic_client_api))]
+    group_requests::register(state)?;
     register_friend_list(state)
 }
 
@@ -118,7 +121,6 @@ fn register_wrath(lua: &mut rilua::Lua) -> LuaResult<()> {
     wrath_conversations::register(lua.state_mut())
 }
 
-#[cfg(any(feature = "client-wrath", classic_client_api))]
 fn online_accounts(friend: &BnetFriend) -> impl Iterator<Item = &BnetGameAccount> {
     friend
         .game_accounts
@@ -127,7 +129,6 @@ fn online_accounts(friend: &BnetFriend) -> impl Iterator<Item = &BnetGameAccount
 }
 
 /// INFERRED: the focused online account, else the first online one.
-#[cfg(any(feature = "client-wrath", classic_client_api))]
 fn primary_account(friend: &BnetFriend) -> Option<&BnetGameAccount> {
     online_accounts(friend)
         .find(|account| account.has_focus)
@@ -135,7 +136,6 @@ fn primary_account(friend: &BnetFriend) -> Option<&BnetGameAccount> {
 }
 
 /// The friend at a one-based list index.
-#[cfg(any(feature = "client-wrath", classic_client_api))]
 fn friend_at(state: &LuaState, index: i32) -> LuaResult<Option<BnetFriend>> {
     Ok(bnet_friend_at(&*borrow_state(state)?, index).cloned())
 }
