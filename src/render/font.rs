@@ -757,7 +757,8 @@ impl WowFontSystem {
 
     /// The widest line and the line count of `text` broken by letters at `width`, as
     /// the client measures text without word wrap: a line ends before the first letter
-    /// that does not fit and keeps the spaces there (answer 471).
+    /// that does not fit and keeps the spaces there (answer 471). INFERRED there: a
+    /// region narrower than the first letter breaks nothing.
     pub(crate) fn letter_extent(
         &mut self,
         text: &str,
@@ -768,13 +769,15 @@ impl WowFontSystem {
             return (0.0, 0);
         };
         let limit = wrap_limit(width, face);
+        let first = buffer.layout_runs().find_map(|run| run.glyphs.first());
+        let breaks = first.is_some_and(|letter| letter.w <= limit);
         let (mut widest, mut count) = (0.0_f32, 0);
         for run in buffer.layout_runs() {
             count += 1;
             let mut line = 0.0;
             for glyph in run.glyphs {
                 let is_space = &run.text[glyph.start..glyph.end] == " ";
-                if line > 0.0 && !is_space && line + glyph.w > limit {
+                if breaks && line > 0.0 && !is_space && line + glyph.w > limit {
                     count += 1;
                     line = 0.0;
                 }
