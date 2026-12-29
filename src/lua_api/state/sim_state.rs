@@ -1150,6 +1150,7 @@ pub struct SimState {
     pub indexed_urls: HashMap<(u32, Option<i32>), String>,
     pub highlighted_map_scene_character_guid: Option<String>,
     pub rot_damage_level: usize,
+    /// Frames per second for `GetFramerate`. One frame is one `OnUpdate` tick.
     pub fps: f32,
     pub start_time: Instant,
     pub casting: Option<CastingState>,

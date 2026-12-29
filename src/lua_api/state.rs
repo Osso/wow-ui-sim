@@ -1977,7 +1977,7 @@ macro_rules! build_empty_runtime_state {
             last_account_store_refund_request: None,
             account_store_refund_succeeds: true,
             last_account_store_storefront_info_request: None,
-            fps: 0.0,
+            fps: 60.0,
             rot_damage_level: 0,
             start_time: $start_time,
         }
