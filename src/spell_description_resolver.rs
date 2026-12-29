@@ -339,13 +339,16 @@ fn named_variable_value(sim: &Reader, spell_id: u32, name: &str) -> Option<f64> 
         .iter()
         .find_map(|(candidate, expression)| (*candidate == name).then_some(*expression))
         .and_then(|expression| {
-            let numeric = replace_expression_variables(sim, spell_id, expression);
+            let numeric = replace_expression_variables(sim, spell_id, expression)?;
             evaluate_number_expression(&numeric)
         })
 }
 
-fn replace_expression_variables(sim: &Reader, spell_id: u32, expression: &str) -> String {
+/// The expression with a number for each variable. None: one of them has no value, so the expression fails
+/// (answer 442, f3). Each variable without a value is reported.
+fn replace_expression_variables(sim: &Reader, spell_id: u32, expression: &str) -> Option<String> {
     let mut out = String::with_capacity(expression.len());
+    let mut is_complete = true;
     let mut chars = expression.char_indices().peekable();
     while let Some((index, ch)) = chars.next() {
         if ch != '$' {
@@ -357,27 +360,33 @@ fn replace_expression_variables(sim: &Reader, spell_id: u32, expression: &str) -
         if ExpressionFunction::at_start(tail).is_some() {
             continue;
         }
-        let value = parse_angle_value_token(sim, spell_id, tail)
-            .or_else(|| parse_value_token(sim, spell_id, tail))
-            .map(|(value, consumed)| {
-                (value.to_string(), consumed + ignored_length(tail, consumed))
-            });
-        if let Some((value, consumed)) = value.or_else(|| references::read(sim, spell_id, tail)) {
+        if let Some((value, consumed)) = expression_variable(sim, spell_id, tail) {
             out.push_str(&value);
             while chars.peek().is_some_and(|(i, _)| *i < index + 1 + consumed) {
                 chars.next();
             }
         } else {
             unread_tokens::report(sim, tail);
-            out.push('0');
+            is_complete = false;
         }
     }
-    out
+    is_complete.then_some(out)
+}
+
+/// The value of the variable at the start of `token`, and the length of its text.
+fn expression_variable(sim: &Reader, spell_id: u32, token: &str) -> Option<(String, usize)> {
+    parse_angle_value_token(sim, spell_id, token)
+        .or_else(|| parse_value_token(sim, spell_id, token))
+        .map(|(value, length)| (value.to_string(), length + ignored_length(token, length)))
+        .filter(|(_, length)| {
+            !token[*length..].starts_with(|next: char| next.is_ascii_alphabetic())
+        })
+        .or_else(|| references::read(sim, spell_id, token))
 }
 
 /// The characters behind a value in `${...}` that have no effect: up to the end of the part, as in `${$u1+1}`, `${$w1~}`
 /// and `${$m2$*2}` (VERIFIED on Retail, PTR, Forever and Mists, answer 397). Gap: a letter there can be a longer name
-/// that the resolver does not know, so it stays.
+/// that the resolver does not know, so the variable has no value.
 fn ignored_length(token: &str, length: usize) -> usize {
     const ENDS: &[char] = &[
         ' ', ',', '(', ')', '[', ']', '^', '*', '/', '%', '+', '-', '#',
@@ -1100,9 +1109,14 @@ mod tests {
         };
         let sim = SimState::default();
         let seconds = |text| replace_expression_variables(&Reader::new(&sim), spell, text);
-        assert_eq!(seconds("$d"), own);
-        assert_eq!(seconds(other.0), other.1);
-        assert_eq!(seconds("$d~1*$d$/2-$d<0"), format!("{own}*{own}/2-{own}"));
+        assert_eq!(seconds("$d").as_deref(), Some(own));
+        assert_eq!(seconds(other.0).as_deref(), Some(other.1));
+        assert_eq!(
+            seconds("$d~1*$d$/2-$d<0"),
+            Some(format!("{own}*{own}/2-{own}"))
+        );
+        // A longer name that the resolver does not know.
+        assert_eq!(seconds("$dname/2"), None);
         assert_eq!(crate::spell_amounts::duration(1), None);
         let shown = |text| resolve_text(&sim, spell, text);
         assert_eq!(
@@ -1110,6 +1124,26 @@ mod tests {
             format!("{own} sec, {own} sec, {own} sec")
         );
         assert_eq!(shown("$d0, $d12"), format!("{own} sec0, {own} sec2"));
+    }
+
+    /// Clean room answer 442, f3. A variable without a value is not 0.
+    #[test]
+    fn a_variable_without_a_value_fails_the_whole_expression() {
+        let sim = SimState::default();
+        let shown = |text| resolve_text(&sim, 1, text);
+        for (expression, raw) in [("$noname/5*18", "noname/5*18"), ("2+$noname", "2+noname")] {
+            let kept = if cfg!(feature = "client-wowforever") {
+                "Once every sec.".to_owned()
+            } else {
+                format!("Once every {raw} sec.")
+            };
+            assert_eq!(
+                shown(&format!("Once every ${{{expression}}} sec.")),
+                kept,
+                "{expression}"
+            );
+        }
+        assert_eq!(shown("Once every ${2*3)} sec."), "Once every 6 sec.");
     }
 
     /// Clean room answer 366, d.
@@ -1229,6 +1263,10 @@ mod tests {
         assert_eq!(
             resolve_text(&sim, 79, "Restores ${$m2/5*18} mana over $d."),
             "Restores mana over ."
+        );
+        assert_eq!(
+            resolve_text(&sim, 20177, "once every ${$proccooldown}.1 sec."),
+            "once every sec."
         );
         for (text, want) in [
             ("$s1 damage", "damage"),

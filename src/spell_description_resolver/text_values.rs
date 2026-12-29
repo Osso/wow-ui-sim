@@ -2,7 +2,7 @@
 
 use super::level_amounts::{marker_limits, parse_marker};
 #[cfg(feature = "client-wowforever")]
-use super::{ExpressionFunction, parse_angle_value_token, parse_effect_index};
+use super::parse_effect_index;
 use super::{
     Reader, amount_text, average, duration_text, effect_amount, effect_limits,
     evaluate_number_expression, format_tooltip_value, is_amount, named_variable_value,
@@ -96,7 +96,7 @@ fn expression_text(
         return Some((amount_text::points_text(sim, low, high), Some(number)));
     }
     let numeric = replace_expression_variables(sim, spell_id, expression);
-    let part = match evaluate_number_expression(&numeric) {
+    let part = match numeric.as_deref().and_then(evaluate_number_expression) {
         Some(value) => (
             amount_text::expression_text(sim, value, decimals),
             Some(value.abs().round()),
@@ -104,7 +104,7 @@ fn expression_text(
         // Forever: an unevaluable amount drops (audit-60 precedent);
         // Retail keeps its established cleanup text unchanged.
         #[cfg(feature = "client-wowforever")]
-        None if !expression_vars_resolved(sim, spell_id, expression) => return None,
+        None if numeric.is_none() => return None,
         None => {
             unread_tokens::report(sim, expression);
             (expression.replace('$', ""), None)
@@ -117,26 +117,6 @@ fn expression_text(
 fn spread_limits(expression: &str) -> Option<(f64, f64)> {
     let (low, high) = expression.split_once(':')?;
     Some((low.parse().ok()?, high.parse().ok()?))
-}
-
-/// True when every `$` operand in the expression resolves to a value.
-#[cfg(feature = "client-wowforever")]
-fn expression_vars_resolved(sim: &Reader, spell_id: u32, expression: &str) -> bool {
-    let mut rest = expression;
-    while let Some(at) = rest.find('$') {
-        let tail = &rest[at + 1..];
-        if let Some((_, length)) = ExpressionFunction::at_start(tail) {
-            rest = &tail[length..];
-            continue;
-        }
-        if parse_angle_value_token(sim, spell_id, tail).is_none()
-            && parse_value_token(sim, spell_id, tail).is_none()
-        {
-            return false;
-        }
-        rest = &tail[1..];
-    }
-    true
 }
 
 /// `$<name>`. INFERRED: it has the form of a `${...}`, because its text is one. `body` is the text behind `<`.
