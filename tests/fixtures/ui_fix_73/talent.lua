@@ -3,6 +3,23 @@ local popup=StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED')
 if popup then popup:GetButton2():Click() end
 local function tick() A_Admin.AdvanceTime(.4) end
 A_Admin.SetPlayerClass(2); A_Admin.SetSpec(2); tick()
+-- Both talents are below the first tier line, which opens with 8 points in the class half.
+local config,classPoints=C_ClassTalents.GetActiveConfigID(),2800
+local function spent()
+    for _,currency in ipairs(C_Traits.GetTreeCurrencyInfo(config,790,false)) do
+        if currency.traitCurrencyID==classPoints then return currency.spent end
+    end
+end
+local function buy()
+    for _,id in ipairs(C_Traits.GetTreeNodes(790)) do
+        local cost,info=C_Traits.GetNodeCost(config,id)[1],C_Traits.GetNodeInfo(config,id)
+        if cost and cost.ID==classPoints and info.canPurchaseRank then
+            if info.type==Enum.TraitNodeType.Selection then return C_Traits.SetSelection(config,id,info.entryIDs[1]) end
+            return C_Traits.PurchaseRank(config,id)
+        end
+    end
+end
+while spent()<8 do assert(buy(),'no talent to buy') end
 A_Admin.SetTalentRank(prerequisite,1); A_Admin.SetTalentRank(node,1)
 PlayerSpellsUtil.ToggleClassTalentFrame(); tick()
 local function find()
