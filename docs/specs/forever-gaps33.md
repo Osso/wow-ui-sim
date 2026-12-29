@@ -99,8 +99,6 @@ runtime-selected when the panel loads, as in
 - [ ] UNKNOWN: native `RequestNewConfig` pending-reply window, name limits
   (blank/whitespace/length), and the 40-config cap (answer:47-51,63-69);
   the simulator's blank/cap/pending refusals are labeled guesses above.
-  `SaveConfig` semantics were **not** implemented in this lane (no Forever
-  consumer-backed model change was needed, and its relationship to `CommitConfig` is unconfirmed).
 - [ ] UNKNOWN: native coordinate space and distance definition for
   `ClosestGameObjectPosition`; secret-return enforcement.
 - [ ] UNKNOWN: native nil-vs-no-values result for `UnitBattlePetSpeciesID`
@@ -109,7 +107,7 @@ runtime-selected when the panel loads, as in
 ## Out of scope
 
 - Retail publication of any of the five names.
-- `C_ClassTalents.SaveConfig`, `ImportLoadout`, `ViewLoadout`,
+- `C_ClassTalents.ImportLoadout`, `ViewLoadout`,
   `DeleteConfig`, `RenameConfig`, `SetUsesSharedActionBars` on Forever
   (still allowlisted `not-yet`).
 - Native server settlement for talent configs, macro execution, or pet

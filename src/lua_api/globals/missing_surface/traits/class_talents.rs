@@ -153,6 +153,8 @@ pub(super) fn register_c_class_talents(state: &mut LuaState) -> LuaResult<()> {
     register_c_class_talents_action_fns(state, table_ref)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     crate::c_api::class_talent_commit::register(state, table_ref)?;
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    crate::c_api::class_talent_save::register(state, table_ref)?;
     #[cfg(feature = "retail-12-1-5")]
     crate::c_api::class_talent_configs::register(state, table_ref)?;
     #[cfg(feature = "client-wowforever")]

@@ -128,6 +128,8 @@ fn begin_tick(state: &mut LuaState, elapsed: f64) -> crate::Result<()> {
     crate::c_api::class_talent_load::publish_applied_load(state)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     crate::c_api::class_talent_configs::publish_created_loadout(state)?;
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    crate::c_api::class_talent_save::publish_saved_loadout(state)?;
     #[cfg(feature = "retail-12-1-5")]
     super::globals::real::essence::tick(state, elapsed)?;
     #[cfg(feature = "vehicle-seats")]

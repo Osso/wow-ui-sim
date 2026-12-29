@@ -596,6 +596,79 @@ fn a_loadout_is_copied_into_the_active_config() {
     .unwrap();
 }
 
+/// Clean-room answer 497: the staged ranks go into the loadout at the next tick and stay staged in
+/// the active config.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_save_stores_the_active_ranks_in_the_loadout() {
+    let env = env();
+    env.exec(LOADOUT_HELPERS).unwrap();
+    env.exec(
+        r#"
+        local listener = CreateFrame("Frame")
+        listener:RegisterEvent("PLAYER_TALENT_UPDATE")
+        listener:SetScript("OnEvent", function(_, event) table.insert(SENT, event) end)
+        NAME = C_Traits.GetConfigInfo(202).name
+        A_Admin.SetTalentRank(NODE, 1)
+        takeSent()
+        assert(C_ClassTalents.SaveConfig(202) == true)
+        assert(takeSent() == "", "the call sends no event")
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(0.1).unwrap();
+    let last = if cfg!(feature = "client-ptr") {
+        ",PLAYER_TALENT_UPDATE"
+    } else {
+        ""
+    };
+    env.exec(&format!(
+        r#"
+        local sent = takeSent()
+        assert(sent == "TRAIT_NODE_CHANGED:" .. NODE .. ",TRAIT_TREE_CURRENCY_INFO_UPDATED:" .. TREE
+            .. ",TRAIT_CONFIG_UPDATED:202{last}", sent)
+        assert(ranks(NODE) == 1 and C_Traits.ConfigHasStagedChanges(CONFIG))
+        assert(C_Traits.GetConfigInfo(202).name == NAME)
+        assert(C_ClassTalents.GetLastSelectedSavedConfigID(66) == nil)
+
+        assert(C_Traits.RollbackConfig(CONFIG) and ranks(NODE) == 0)
+        local result, _, learned = C_ClassTalents.LoadConfig(202, false)
+        assert(result == Enum.LoadConfigResult.Ready, result)
+        assert(#learned == 1 and learned[1] == NODE and ranks(NODE) == 1)
+        "#
+    ))
+    .unwrap();
+}
+
+/// Clean-room answer 497: no difference, or no loadout. The refusal of the active config and of a
+/// loadout of another specialization is a policy of the simulator.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_refused_save_changes_nothing() {
+    let env = env();
+    env.exec(LOADOUT_HELPERS).unwrap();
+    env.exec(
+        r#"
+        assert(C_ClassTalents.SaveConfig(202) == false, "the ranks are equal")
+        A_Admin.SetTalentRank(NODE, 1)
+        takeSent()
+        for _, id in ipairs({987654, CONFIG, 101}) do
+            assert(C_ClassTalents.SaveConfig(id) == false, id)
+        end
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(0.1).unwrap();
+    env.exec(
+        r#"
+        local sent = takeSent()
+        assert(sent == "", sent)
+        assert(ranks(NODE) == 1 and C_Traits.ConfigHasStagedChanges(CONFIG))
+        "#,
+    )
+    .unwrap();
+}
+
 /// Clean-room answer 494.
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]

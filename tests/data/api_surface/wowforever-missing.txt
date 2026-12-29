@@ -32,7 +32,6 @@ C_ChatInfo.RequestCanLocalWhisperTarget # not-yet
 C_ClassTalents.DeleteConfig # not-yet
 C_ClassTalents.ImportLoadout # not-yet
 C_ClassTalents.RenameConfig # not-yet
-C_ClassTalents.SaveConfig # not-yet
 C_ClassTalents.SetUsesSharedActionBars # not-yet
 C_ClassTalents.ViewLoadout # not-yet
 C_Club.CanResolvePlayerLocationFromClubMessageData # not-yet

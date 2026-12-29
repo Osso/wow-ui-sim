@@ -62,6 +62,13 @@ fn load_loadout(
 
 /// INFERRED: a load during the commit of another load is refused like one during combat.
 fn can_load(talents: &TalentState, loadout_id: i32) -> bool {
+    is_own_loadout(talents, loadout_id)
+        && talents.can_change_talents
+        && talents.pending_load_reply.is_none()
+}
+
+/// A saved loadout of the present specialization. The active config is none.
+pub(crate) fn is_own_loadout(talents: &TalentState, loadout_id: i32) -> bool {
     let spec_id = talents.active_spec_id;
     let is_loadout = seeded_loadout_ids(spec_id).any(|id| id == loadout_id);
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -70,7 +77,7 @@ fn can_load(talents: &TalentState, loadout_id: i32) -> bool {
             .saved_loadouts
             .ids_for_spec(spec_id)
             .any(|id| id == loadout_id);
-    is_loadout && talents.can_change_talents && talents.pending_load_reply.is_none()
+    is_loadout
 }
 
 /// The stock window marks its commit as started after `LoadConfig` returns and waits for this
@@ -84,7 +91,7 @@ pub(crate) fn publish_applied_load(state: &mut LuaState) -> LuaResult<()> {
 }
 
 /// The rollback step of `LoadConfig` and of `C_Traits.RollbackConfig` for the active config
-/// (VERIFIED, 473). INFERRED: false without staged changes.
+/// (VERIFIED, 473). False without staged changes (VERIFIED, 497).
 pub(crate) fn roll_back(state: &mut LuaState) -> LuaResult<bool> {
     let dropped = borrow_state_mut(state)?.talents.drop_staged_changes();
     if dropped {
@@ -116,7 +123,11 @@ fn send_rollback(state: &mut LuaState, tree_id: Option<u32>) -> LuaResult<()> {
     send_for_tree(state, "TRAIT_TREE_CURRENCY_INFO_UPDATED", tree_id)
 }
 
-fn send_for_tree(state: &mut LuaState, event: &str, tree_id: Option<u32>) -> LuaResult<()> {
+pub(crate) fn send_for_tree(
+    state: &mut LuaState,
+    event: &str,
+    tree_id: Option<u32>,
+) -> LuaResult<()> {
     match tree_id {
         Some(id) => dispatch_event_now(state, event, &[Val::Num(id.into())]),
         None => Ok(()),

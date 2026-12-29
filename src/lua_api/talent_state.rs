@@ -193,6 +193,8 @@ pub struct TalentState {
     pub last_selected_config_id_by_spec_id: HashMap<u32, i32>,
     /// The active config that `LoadConfig` committed; its event follows at the next tick.
     pub(crate) pending_load_reply: Option<i32>,
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    pub(crate) pending_save: Option<crate::c_api::class_talent_save::PendingSave>,
     /// Whether the player can currently change talents. Drives
     /// `C_ClassTalents.CanChangeTalents`. Seeded true (out of combat,
     /// not in arena preparation). Flip off before firing combat enter
@@ -255,6 +257,8 @@ impl TalentState {
             active_config_id: active_config_of_spec(active_spec_id).unwrap_or(1),
             last_selected_config_id_by_spec_id: HashMap::new(),
             pending_load_reply: None,
+            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            pending_save: None,
             can_change_talents: true,
             has_starter_build: false,
             is_starter_build_active: false,
@@ -265,7 +269,7 @@ impl TalentState {
         }
     }
 
-    fn active_loadout_state(&self) -> TalentLoadoutState {
+    pub(crate) fn active_loadout_state(&self) -> TalentLoadoutState {
         TalentLoadoutState {
             node_ranks: self.node_ranks.clone(),
             node_selections: self.node_selections.clone(),
@@ -547,6 +551,24 @@ impl TalentState {
         self.commit_active_config();
         self.last_selected_config_id_by_spec_id
             .insert(spec_id, loadout_id);
+    }
+
+    /// The class nodes whose rank or entry differs between `ranks` and the stored loadout.
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    pub(crate) fn nodes_to_save(&self, ranks: &TalentLoadoutState, loadout_id: i32) -> Vec<u32> {
+        let Some(stored) = self.committed_loadout_state(loadout_id) else {
+            return Vec::new();
+        };
+        let rank = |state: &TalentLoadoutState, node| state.node_ranks.get(&node).copied();
+        rank_change_ids(ranks, stored)
+            .union(&selection_change_ids(ranks, stored))
+            .copied()
+            .filter(|&node| !is_legacy_node(node))
+            .filter(|&node| {
+                rank(ranks, node).unwrap_or(0) != rank(stored, node).unwrap_or(0)
+                    || ranks.node_selections.get(&node) != stored.node_selections.get(&node)
+            })
+            .collect()
     }
 
     pub(crate) fn commit_active_config(&mut self) {
