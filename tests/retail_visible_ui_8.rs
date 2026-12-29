@@ -294,8 +294,8 @@ const OPEN_INSPECT_TALENTS: &str = r#"
     assert(C_Traits.GetNodeInfo(localConfig, 93010).currentRank == 0, 'local purchase must not change')
     HideUIPanel(PlayerSpellsFrame)
     local priest = open('party2', 256, '{}')
-    assert(priest:GetTalentTreeID() == 720, 'missing inspected Priest tree')
-    button = assert(priest:GetTalentButtonByNodeID(109862), 'missing Priest node')
+    assert(priest:GetTalentTreeID() == 795, 'missing inspected Priest tree')
+    button = assert(priest:GetTalentButtonByNodeID(82556), 'missing Priest node')
     assert(button:IsVisible() and button:GetNodeInfo().currentRank == 0, 'unsupplied Priest purchase')
     assert(not priest:GetTalentButtonByNodeID(93010), 'previous tree must not remain')
 "#;

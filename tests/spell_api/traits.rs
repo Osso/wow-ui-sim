@@ -269,12 +269,15 @@ fn test_traits_get_tree_nodes_empty() {
 
 #[test]
 #[cfg(not(modern_retail_api))]
-fn test_traits_get_all_tree_ids_empty() {
+fn all_tree_ids_have_the_trees_of_two_classes() {
     let env = env();
-    let is_table: bool = env
-        .eval("return type(C_Traits.GetAllTreeIDs()) == 'table'")
+    let found: bool = env
+        .eval(
+            "local all = {} for _, id in ipairs(C_Traits.GetAllTreeIDs()) do all[id] = true end \
+             return all[790] and all[850]",
+        )
         .unwrap();
-    assert!(is_table);
+    assert!(found);
 }
 
 #[test]
