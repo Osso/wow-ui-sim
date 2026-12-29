@@ -154,7 +154,12 @@ fn test_error_handler_receives_event_dispatch_traceback() {
 
     env.fire_event("PLAYER_LOGIN").ok();
 
-    let msg: String = env.eval("return TracebackErrors[1] or ''").unwrap();
+    let handled: String = env.eval("return TracebackErrors[1] or ''").unwrap();
+    assert!(
+        handled.ends_with(": traceback boom"),
+        "handler got: {handled}"
+    );
+    let msg = env.state().borrow().lua_errors.join("\n");
     assert!(msg.contains("traceback boom"), "error message was: {msg}");
     assert!(
         msg.contains("stack traceback:"),
@@ -187,7 +192,12 @@ fn test_event_dispatch_errors_include_handler_context() {
 
     env.fire_event("PLAYER_LOGIN").ok();
 
-    let msg: String = env.eval("return ContextErrors[1] or ''").unwrap();
+    let handled: String = env.eval("return ContextErrors[1] or ''").unwrap();
+    assert!(
+        !handled.contains("ContextErrorFrame"),
+        "handler got: {handled}"
+    );
+    let msg = env.state().borrow().lua_errors.join("\n");
     assert!(
         msg.contains("[OnEvent] frame=ContextErrorFrame addon=__BuiltIn"),
         "error should include event handler context, got: {msg}"

@@ -2,11 +2,18 @@
 
 use crate::lua_api::WowLuaEnv;
 
+/// 12.1.7 (PTR) names the last placeholder.
+const SIXTH_ENTRANCE: &str = if cfg!(feature = "client-ptr") {
+    "Tale"
+} else {
+    "Placeholder_6"
+};
+
 fn assert_publication(env: &WowLuaEnv, ptr: bool) {
     env.exec(&format!(
         r#"
         local expected = {{ Invalid=0, Delve=1, Sites=2, WorldTier=3, Lairs=4 }}
-        if {ptr} then expected.Placeholder_5=5; expected.Placeholder_6=6 end
+        if {ptr} then expected.Placeholder_5=5; expected.{SIXTH_ENTRANCE}=6 end
         local actual = Enum.TieredEntranceType
         for name, value in pairs(expected) do
             assert(actual[name] == value, name .. ": expected " .. value .. ", got " .. tostring(actual[name]))

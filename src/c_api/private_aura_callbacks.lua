@@ -40,7 +40,7 @@ function A_Admin.TriggerPrivateAuraUpdate(unitToken, _privateSource, updateInfo)
     return fired
 end
 
-if modern then
+if known then
     function C_UnitAurasPrivate.RemovePrivateAuraUpdateCallback(unitToken, callback)
         local key = tostring(unitToken or "")
         local callbacks = callbacksByUnit[key]

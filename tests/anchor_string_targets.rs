@@ -215,3 +215,42 @@ fn a_line_endpoint_takes_a_global_name() {
         )
         .unwrap();
 }
+
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn set_point_without_arguments_raises_the_usage_text() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local usage = ':SetPoint(): Usage: ("point" [, region or nil] [, "relativePoint"] [, offsetX, offsetY]'
+        for label, region in pairs({
+            Frame = CreateFrame("Frame"),
+            UsageButton = CreateFrame("Button", "UsageButton"),
+        }) do
+            local ok, message = pcall(region.SetPoint, region)
+            local expected = label .. usage
+            assert(not ok and message:sub(-#expected) == expected, tostring(message))
+            assert(region:GetNumPoints() == 0)
+        end
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn set_point_names_a_wrong_point_and_a_wrong_relative_point() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local frame = CreateFrame("Frame", nil, UIParent)
+        local function fails(expected, ...)
+            local ok, message = pcall(frame.SetPoint, frame, ...)
+            assert(not ok and message:sub(-#expected) == expected, tostring(message))
+            assert(frame:GetNumPoints() == 0)
+        end
+        fails("Frame:SetPoint(): Invalid region point nonsense", "nonsense")
+        fails("Frame:SetPoint(): Unknown region point nonsense", "TOPLEFT", UIParent, "nonsense")
+        "#,
+    )
+    .unwrap();
+}

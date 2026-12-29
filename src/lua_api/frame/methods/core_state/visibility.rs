@@ -8,8 +8,8 @@ use crate::lua_api::frame::methods::secret_origin::{require_shown_readable, unwr
 use crate::lua_api::frame::methods::widgets::release_invisible_focus;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, frame_ref};
 use crate::lua_api::script_helpers::{
-    call_error_handler_state, for_each_dispatch_script, get_scripts_for_dispatch,
-    protected_lua_pcall_state, report_failed_handler_if_marked, run_script_entry,
+    ScriptRun, for_each_dispatch_script, get_scripts_for_dispatch, report_failed_handler_if_marked,
+    run_script_entry_reporting,
 };
 use crate::lua_bridge::stack_val;
 use crate::widget::WidgetType;
@@ -414,10 +414,7 @@ fn run_visibility_handlers(
     }
     let frame = frame_ref(state, frame_id)?;
     for_each_dispatch_script(state, &handlers, &[frame], |state, handler| {
-        let result = run_script_entry(state, handler, &[frame], protected_lua_pcall_state);
-        if let Err(error_msg) = result {
-            call_error_handler_state(state, &error_msg);
-        }
+        let _ = run_script_entry_reporting(state, ScriptRun::STORED, handler, &[frame]);
         Ok(())
     })
 }

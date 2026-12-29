@@ -175,3 +175,69 @@ fn xml_skips_an_unsupported_script_with_a_warning() {
     .map(|line| format!("{prefix}{line}"));
     assert_eq!(warnings, expected.join("\n"));
 }
+
+/// Each owner has its scripts in a form of its own: installed at once, by a generated chunk (the
+/// inline body), from a template, and on an animation group.
+const NAMED_HANDLERS: &str = r#"<Ui>
+  <Script>
+    function KnownHandler() end
+    KnownMixin = { KnownMethod = function() end }
+  </Script>
+  <Frame name="NamedTemplate" virtual="true">
+    <Scripts><OnShow method="NoTemplateMethod"/></Scripts>
+  </Frame>
+  <Frame name="NamedDirect" mixin="KnownMixin">
+    <Scripts>
+      <OnShow method="KnownMethod"/>
+      <OnHide method="NoMethod"/>
+      <OnEvent function="KnownHandler"/>
+      <OnEnter function="NoFunction"/>
+    </Scripts>
+  </Frame>
+  <Frame name="NamedChunk" mixin="KnownMixin">
+    <Scripts>
+      <OnLoad>local total = 0; for i = 1, 3 do total = total + i end; self.total = total</OnLoad>
+      <OnShow method="KnownMethod"/>
+      <OnHide method="NoMethod"/>
+      <OnEvent function="KnownHandler"/>
+      <OnEnter function="NoFunction"/>
+    </Scripts>
+    <Animations>
+      <AnimationGroup parentKey="Fade"><Scripts><OnFinished function="NoFunction"/></Scripts></AnimationGroup>
+    </Animations>
+  </Frame>
+  <Frame name="NamedChild" inherits="NamedTemplate"/>
+</Ui>"#;
+
+/// VERIFIED text on Retail, Forever and Mists, INFERRED on PTR, Era and Anniversary (clean-room
+/// answers 38 and 446).
+#[test]
+fn a_missing_named_handler_warns() {
+    let env = probe_env();
+    let root = tempfile::tempdir().expect("addon root");
+    let toc = write_addon(
+        root.path(),
+        "NamedHandlers",
+        "",
+        &[("Frames.xml", NAMED_HANDLERS)],
+    );
+    env.exec(&COLLECT_WARNINGS.replace(
+        r#"message:find("Unknown script element", 1, true)"#,
+        r#"message:find("Unknown %a+ %a+ in element")"#,
+    ))
+    .unwrap();
+    wow_ui_sim::loader::load_addon(&env.loader_env(), &toc).expect("load fixture");
+    env.fire_on_update(0.016).expect("drain warnings");
+    let warnings: String = env
+        .eval("table.sort(ScriptWarnings); return table.concat(ScriptWarnings, '\\n')")
+        .unwrap();
+    let expected = [
+        "Frame AnimationGroup: Unknown function NoFunction in element OnFinished",
+        "Frame NamedChild: Unknown method NoTemplateMethod in element OnShow",
+        "Frame NamedChunk: Unknown function NoFunction in element OnEnter",
+        "Frame NamedChunk: Unknown method NoMethod in element OnHide",
+        "Frame NamedDirect: Unknown function NoFunction in element OnEnter",
+        "Frame NamedDirect: Unknown method NoMethod in element OnHide",
+    ];
+    assert_eq!(warnings, expected.join("\n"));
+}

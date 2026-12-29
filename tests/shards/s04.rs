@@ -382,8 +382,14 @@ mod cvar_bitfields;
 #[path = "../death_release_dialog.rs"]
 mod death_release_dialog;
 
+#[path = "../debug_locals.rs"]
+mod debug_locals;
+
 #[path = "../discord_forever_publication.rs"]
 mod discord_forever_publication;
+
+#[path = "../documented_globals.rs"]
+mod documented_globals;
 
 #[path = "../editbox_text_defaults.rs"]
 mod editbox_text_defaults;
@@ -1174,3 +1180,6 @@ mod xml_handler_argument_names;
 
 #[path = "../xml_parse_tolerance.rs"]
 mod xml_parse_tolerance;
+
+#[path = "../xml_script_binding.rs"]
+mod xml_script_binding;

@@ -243,7 +243,11 @@ pub(crate) enum FastHandlerRef<'a> {
         field: &'a str,
         value: FastLiteralValue<'a>,
     },
-    Function(&'a str),
+    /// The `method` or `function` attribute, looked up once at the installation.
+    Named {
+        kind: &'static str,
+        name: &'a str,
+    },
     FunctionWithSelfArg(&'a str),
     FunctionNoArgs(&'a str),
     FunctionWithSelfIdArg(&'a str),

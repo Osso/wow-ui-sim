@@ -8,7 +8,7 @@ VERIFIED: the argument list, the `false` defaults and the single `count` return 
 
 - [ ] Without flags it counts worn items, equipped bags, the backpack and the contents of the carried bags, with the reagent bag. VERIFIED for Retail (clean-room 99), INFERRED for the others. The keyring of Forever and the classic clients also counts (INFERRED); Retail has none.
 - [ ] `includeBank` adds the character bank: bank tabs on Retail, PTR and Forever; the bank slots, the bank bags and the bags in the bank bag slots on the classic clients.
-- [ ] `includeAccountBank` adds the account bank tabs (Retail 12 to 16). An unavailable account bank adds nothing.
+- [ ] `includeAccountBank` adds the account bank tabs of `Enum.BagIndex` (Retail 12 to 16; PTR and Forever 15 to 23). An unavailable account bank adds nothing.
 - [ ] `includeReagentBank` adds nothing, because no supported client has a reagent bank. VERIFIED for Retail and PTR, INFERRED for the others.
 - [ ] `includeUses` gives the sum of the [charges that are left](item-use.md#stack) only if the count is above zero, the item does not stack and its last charge destroys it (negative `ItemEffect.Charges`). All other items keep their count. VERIFIED for Retail and PTR, INFERRED for the others.
 - [ ] INFERRED: the charge sum reads carried items only. Such an item only in the bank gives 0 with `includeBank` and `includeUses`.

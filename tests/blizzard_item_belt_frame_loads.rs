@@ -188,6 +188,8 @@ fn blizzard_item_belt_loads_without_addon_specific_lua_errors(env: &WowLuaEnv) {
         .borrow()
         .lua_errors
         .iter()
+        // The mainline client does not have the Plunderstorm events of this add-on.
+        .filter(|message| !message.contains("unknown event \"WOW_LABS_BACKPACK_SIZE_CHANGED\""))
         .filter(|message| {
             message.contains("Blizzard_ItemBeltFrame")
                 || message.contains("ItemBeltFrameMixin")

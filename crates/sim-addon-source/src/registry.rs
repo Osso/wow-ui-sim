@@ -121,7 +121,8 @@ fn register_prototypes(
     }
 }
 
-fn import_error(state: &LuaState, error: ImportError) -> LuaError {
+/// `error` with the file and line of the immediate Lua caller in front.
+pub fn import_error(state: &LuaState, error: ImportError) -> LuaError {
     let location = Caller::immediate(state).and_then(|caller| caller.location());
     runtime_error(format!("{}{error}", location.unwrap_or_default()))
 }

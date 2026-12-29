@@ -1,14 +1,10 @@
 //! Temporary Dispatcher callback global defaults.
 //!
-//! Global event callbacks are modeled from retail 12.0.0. Earlier profiles
-//! retain legacy global/unit defaults. DevTools handlers remain inert until
+//! Global event callbacks are modeled on every client except Wrath, which
+//! retains the inert global/unit defaults. DevTools handlers remain inert until
 //! their independent registration and dispatch system is modeled.
 
-#[cfg(not(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-)))]
+#[cfg(feature = "client-wrath")]
 const LEGACY_EVENT_CALLBACK_DEFAULTS_LUA: &str = r#"
 if RegisterEventCallback == nil then
     function RegisterEventCallback(_event, _callback)
@@ -41,11 +37,7 @@ end
 "#;
 
 pub(crate) fn apply_bootstrap(_lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(not(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever"
-    )))]
+    #[cfg(feature = "client-wrath")]
     _lua.exec(LEGACY_EVENT_CALLBACK_DEFAULTS_LUA)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     _lua.exec(DISPATCHER_CALLBACK_DEFAULTS_LUA)?;
@@ -73,11 +65,7 @@ mod tests {
         assert_eq!(result, "ok");
     }
 
-    #[cfg(not(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever"
-    )))]
+    #[cfg(feature = "client-wrath")]
     #[test]
     fn installs_legacy_event_callback_defaults() {
         let env = WowLuaEnv::new().expect("lua env should initialize");

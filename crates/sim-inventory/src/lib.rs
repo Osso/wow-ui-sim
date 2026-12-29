@@ -8,10 +8,16 @@ pub const ACCOUNT_BANK_TYPE: i32 = 2;
 pub const LAST_PROFESSION_SLOT_ID: i32 = 30;
 
 const BANK_TAB_CAPACITY: i32 = 98;
-const CHARACTER_BANK_TAB_IDS: std::ops::RangeInclusive<i32> = 6..=11;
-const RETAIL_ACCOUNT_TABS: std::ops::RangeInclusive<i32> = 12..=16;
-const FOREVER_CHARACTER_TABS: std::ops::RangeInclusive<i32> = 6..=14;
-const FOREVER_ACCOUNT_TABS: std::ops::RangeInclusive<i32> = 15..=23;
+/// PTR and Forever have nine tabs in each bank; Retail has six and five.
+const NINE_BANK_TABS: bool = cfg!(any(feature = "client-ptr", feature = "client-wowforever"));
+/// `CharacterBankTab_*` of the client's `Enum.BagIndex`.
+const CHARACTER_BANK_TABS: std::ops::RangeInclusive<i32> =
+    if NINE_BANK_TABS { 6..=14 } else { 6..=11 };
+/// `AccountBankTab_*` of the client's `Enum.BagIndex`.
+const ACCOUNT_BANK_TABS: std::ops::RangeInclusive<i32> =
+    if NINE_BANK_TABS { 15..=23 } else { 12..=16 };
+/// The last bank tab container of the modern clients.
+pub const LAST_BANK_TAB_ID: i32 = *ACCOUNT_BANK_TABS.end();
 /// `CONTAINER_BAG_OFFSET` of each client's vendor constants: bag `n` is inventory
 /// slot offset + n. All bag slot numbers come from here.
 const CONTAINER_BAG_OFFSET: i32 = if cfg!(feature = "client-wrath") {
@@ -58,15 +64,12 @@ pub const fn carried_bag_inventory_slot(bag: i32) -> Option<i32> {
 
 /// Bank of a tab container of the modern clients, bought or not.
 pub fn modern_bank_type(bag: i32) -> Option<i32> {
-    let (character, account) = if cfg!(feature = "client-wowforever") {
-        (FOREVER_CHARACTER_TABS, FOREVER_ACCOUNT_TABS)
-    } else {
-        (CHARACTER_BANK_TAB_IDS, RETAIL_ACCOUNT_TABS)
-    };
-    if character.contains(&bag) {
+    if CHARACTER_BANK_TABS.contains(&bag) {
         return Some(CHARACTER_BANK_TYPE);
     }
-    account.contains(&bag).then_some(ACCOUNT_BANK_TYPE)
+    ACCOUNT_BANK_TABS
+        .contains(&bag)
+        .then_some(ACCOUNT_BANK_TYPE)
 }
 
 pub fn is_named_bag_slot(slot: i32) -> bool {
@@ -208,11 +211,8 @@ impl<'a, I: Iterator<Item = (i32, u32)> + Clone> InventoryView<'a, I> {
     }
 
     fn fixed_bank_type(&self, bag: i32) -> Option<i32> {
-        if cfg!(feature = "profile-retail") && CHARACTER_BANK_TAB_IDS.contains(&bag) {
-            return Some(CHARACTER_BANK_TYPE);
-        }
-        if cfg!(feature = "profile-retail") && RETAIL_ACCOUNT_TABS.contains(&bag) {
-            return Some(ACCOUNT_BANK_TYPE);
+        if cfg!(feature = "profile-retail") {
+            return modern_bank_type(bag);
         }
         if cfg!(feature = "client-wowforever") {
             return self.forever_fixed_bank_type(bag);
@@ -221,12 +221,8 @@ impl<'a, I: Iterator<Item = (i32, u32)> + Clone> InventoryView<'a, I> {
     }
 
     pub fn forever_fixed_bank_type(&self, bag: i32) -> Option<i32> {
-        if FOREVER_CHARACTER_TABS.contains(&bag) && !self.player_bags_in_bank {
-            return Some(CHARACTER_BANK_TYPE);
-        }
-        FOREVER_ACCOUNT_TABS
-            .contains(&bag)
-            .then_some(ACCOUNT_BANK_TYPE)
+        modern_bank_type(bag)
+            .filter(|bank| *bank != CHARACTER_BANK_TYPE || !self.player_bags_in_bank)
     }
 
     pub fn bag_free_slots(&self, bag: i32) -> i32 {

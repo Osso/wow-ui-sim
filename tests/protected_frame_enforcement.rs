@@ -651,3 +651,41 @@ fn test_insecure_combat_blocks_protected_strata_level_and_toplevel_mutations() {
         "ProtectedStrataLevelFrame:SetFrameStrata()|ProtectedStrataLevelFrame:SetFrameLevel()|ProtectedStrataLevelFrame:SetFixedFrameLevel()|ProtectedStrataLevelFrame:SetFixedFrameStrata()|ProtectedStrataLevelFrame:SetToplevel()"
     );
 }
+
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn test_combat_refusal_comes_between_the_argument_and_the_loop_check() {
+    let env = env();
+    let blocked: String = env
+        .eval(
+            r#"
+            local blocked = {}
+            local listener = CreateFrame("Frame")
+            listener:RegisterEvent("ADDON_ACTION_BLOCKED")
+            listener:SetScript("OnEvent", function(_, _, _, func)
+                blocked[#blocked + 1] = func
+            end)
+            local locked = CreateFrame("ScrollFrame", "LockedScroll", UIParent)
+            local open = CreateFrame("ScrollFrame", "OpenScroll", UIParent)
+            local child = CreateFrame("Frame", "LockedChild", UIParent)
+            A_Admin.SetFrameProtected("LockedScroll", true)
+            A_Admin.SetFrameProtected("LockedChild", true)
+            A_Admin.SetInCombat(true)
+            forceinsecure()
+
+            assert(not pcall(locked.SetScrollChild, locked, nil), "the argument check is first")
+            assert(#blocked == 0)
+            locked:SetScrollChild(locked)
+            open:SetScrollChild(child)
+            locked:SetPoint()
+            locked:SetPoint("nonsense")
+            assert(locked:GetScrollChild() == nil and open:GetScrollChild() == nil)
+            return table.concat(blocked, "|")
+            "#,
+        )
+        .unwrap();
+    assert_eq!(
+        blocked,
+        "LockedScroll:SetScrollChild()|LockedChild:SetScrollChild()|LockedScroll:SetPoint()|LockedScroll:SetPoint()"
+    );
+}
