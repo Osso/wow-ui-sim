@@ -605,6 +605,24 @@ fn c_trade_skill_ui_get_recipe_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// VERIFIED (clean-room 508-A): the ability ID is looked up in the client data. INFERRED: an unknown
+/// ID gives nil, and no open profession window is needed.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+fn recipe_info_for_ability(state: &mut LuaState) -> LuaResult<u32> {
+    let ability = i32::from_stack(state, 1)?;
+    let recipe = {
+        let sim = borrow_state(state)?;
+        let recipe_id = sim.crafting.reagents.order_recipes.get(&ability).copied();
+        recipe_id.and_then(profession_data::get_recipe)
+    };
+    let info = match recipe {
+        Some(recipe) => recipe_info_table(state, Some(recipe)),
+        None => Val::Nil,
+    };
+    state.push(info);
+    Ok(1)
+}
+
 fn c_trade_skill_ui_get_recipe_description(state: &mut LuaState) -> LuaResult<u32> {
     let recipe_id = i32::from_stack(state, 1)?;
     let description = match u32::try_from(recipe_id) {

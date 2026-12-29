@@ -278,3 +278,30 @@ fn the_teleport_out_needs_a_completed_delve() {
     "#,
     );
 }
+
+#[test]
+fn requests_that_the_simulated_server_never_refuses_or_answers() {
+    let env = WowLuaEnv::new().expect("create environment");
+    run(
+        &env,
+        r#"
+        assert(C_Spell.IsSpellDisabled(133) == false)
+        assert(C_PvP.StartSoloRBGWarGameByName("Somebody") == 0)
+        assert(C_PvP.StartSpectatorSoloRBGWarGame(1, 2, "", false) == 0)
+        assert(select('#', C_VoiceChat.SpeakRemoteTextSample("Sample")) == 0)
+    "#,
+    );
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn a_skill_line_ability_names_its_recipe() {
+    let env = WowLuaEnv::new().expect("create environment");
+    run(
+        &env,
+        r#"
+        assert(C_TradeSkillUI.GetRecipeInfoForSkillLineAbility(46625).recipeID == 365729)
+        assert(C_TradeSkillUI.GetRecipeInfoForSkillLineAbility(-1) == nil)
+    "#,
+    );
+}

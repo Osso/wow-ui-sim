@@ -38,8 +38,39 @@ pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
         table_set_rust_fn_static(state, namespace, "JoinBrawl", join_brawl)?;
         // PvpInfoDocumentation.lua; stock caller Blizzard_PVPUI.lua (ConquestFrame).
         table_set_rust_fn_static(state, namespace, "JoinRatedBGBlitz", join_rated_bg_blitz)?;
+        // Stock callers: the slash commands of SlashCommandsOverrides.lua:246 and :282.
+        table_set_rust_fn_static(
+            state,
+            namespace,
+            "StartSoloRBGWarGameByName",
+            start_solo_war_game,
+        )?;
+        table_set_rust_fn_static(
+            state,
+            namespace,
+            "StartSpectatorSoloRBGWarGame",
+            start_spectator_war_game,
+        )?;
     }
     Ok(())
+}
+
+/// VERIFIED (clean-room 508-A): the local result number is 0 after the request and also on refusals.
+/// The simulated server has no other player who accepts a war game.
+fn start_solo_war_game(state: &mut LuaState) -> LuaResult<u32> {
+    String::from_stack(state, 1)?;
+    state.push(Val::Num(0.0));
+    Ok(1)
+}
+
+/// See [`start_solo_war_game`].
+fn start_spectator_war_game(state: &mut LuaState) -> LuaResult<u32> {
+    f64::from_stack(state, 1)?;
+    f64::from_stack(state, 2)?;
+    String::from_stack(state, 3)?;
+    bool::from_stack(state, 4)?;
+    state.push(Val::Num(0.0));
+    Ok(1)
 }
 
 fn get_active_brawl_info(state: &mut LuaState) -> LuaResult<u32> {

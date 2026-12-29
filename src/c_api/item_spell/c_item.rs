@@ -426,6 +426,8 @@ fn register_c_item_inventory_queries(
         super::item_confirmations::register(state, table_ref)?;
         super::limited_currency::register(state, table_ref)?;
         register_c_item_shared_inventory_queries(state, table_ref)?;
+        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+        super::item_rules::register(state, table_ref)?;
     } else if ACTIVE != ClientProfile::Wrath {
         register_use_confirmations(state, table_ref)?;
     }
@@ -510,7 +512,6 @@ fn register_c_item_retail_inventory_queries(
 ) -> LuaResult<()> {
     register_c_item_retail_inventory_query_group_one(state, table_ref)?;
     register_owned_item_queries(state, table_ref)?;
-    register_c_item_retail_inventory_query_group_three(state, table_ref)?;
     register_item_use_and_drop(state, table_ref)
 }
 
@@ -574,19 +575,6 @@ fn register_owned_item_queries(state: &mut LuaState, table_ref: GcRef<Table>) ->
             ("GetItemSetInfo", super::item_set::get_item_set_info),
         ],
     )
-}
-
-fn register_c_item_retail_inventory_query_group_three(
-    state: &mut LuaState,
-    table_ref: GcRef<Table>,
-) -> LuaResult<()> {
-    table_set_rust_fn_static(
-        state,
-        table_ref,
-        "GetItemUniqueness",
-        super::item_uniqueness::get_item_uniqueness,
-    )?;
-    Ok(())
 }
 
 /// Mists, Era and Anniversary ItemDocumentation.lua:48, :52 and :56; their dialogs

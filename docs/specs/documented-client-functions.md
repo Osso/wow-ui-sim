@@ -23,6 +23,9 @@ Functions of the Retail, PTR and Forever API documentation that need only the st
 - [ ] VERIFIED: `ClearOutage()`, `MouseOverrideCinematicDisable(override)` and `SendSubscriptionInterstitialResponse(response)` change nothing without an outage, a cinematic that disables the mouse, or an offer that waits. The simulator has none of them (`src/lua_api/workarounds/permanent/absent_client_services.rs`).
 - [ ] VERIFIED: Retail and PTR also have `C_GameRules.GetGameModePromoGlobalString` and `AutoConnectToGameModeRealm` ([Forever](forever-startup-inputs.md)); INFERRED: on each screen, as the API documentation says `Environment = "All"`.
 - [ ] VERIFIED: `C_VoiceChat.SpeakRemoteTextSample(text)` speaks nothing without a voice context, and the simulator has none.
+- [ ] VERIFIED (clean-room 508-A): `C_TradeSkillUI.GetRecipeInfoForSkillLineAbility(id)` gives the recipe info of the ability. INFERRED: nil for an unknown ability, and the same fields as `GetRecipeInfo` with the window closed.
+- [ ] INFERRED: `C_Spell.IsSpellDisabled(spell)` is false, for the simulated server disables no spell.
+- [ ] VERIFIED (508-A): `C_PvP.StartSoloRBGWarGameByName` and `StartSpectatorSoloRBGWarGame` give the local result number, which is 0 after the request and also on refusals. No simulated player answers a war game.
 
 ## Known gaps
 

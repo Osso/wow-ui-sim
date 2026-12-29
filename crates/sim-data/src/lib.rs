@@ -55,9 +55,6 @@ pub mod item_sets;
 #[path = "../data/item_spec_inputs.rs"]
 pub mod item_spec_inputs;
 #[rustfmt::skip]
-#[path = "../data/item_uniqueness.rs"]
-pub mod item_uniqueness;
-#[rustfmt::skip]
 #[path = "../data/items.rs"]
 pub mod items;
 #[path = "../data/manifest_interface_data.rs"]
