@@ -6,7 +6,7 @@ VERIFIED: the simulator resolves a purchase summary and its cost detail through 
 
 ## Forever account-tab restoration
 
-VERIFIED: the generic enum restoration ran after initial Forever publication and rewrote `AccountBankTab_1` from 15 to 12. With an accessible account bank, a supplied tab at 12 had zero account capacity and neither reagent moved; with the same tab at 15, both moved. The Forever bag-index publication now runs in the profile phase of enum initialization, after generic publication in both initial and post-cleanup passes.
+VERIFIED: the generic enum restoration ran after initial Forever publication and rewrote `AccountBankTab_1` from 15 to 12. With an accessible account bank, a supplied tab at 12 had zero account capacity and neither reagent moved; with the same tab at 15, both moved. The Forever bag-index publication now runs in the profile phase of enum initialization, after the generic publication.
 
 ## Sources
 
