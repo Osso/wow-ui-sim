@@ -71,7 +71,7 @@ fn levels_are_squished_with_the_client_table() {
 fn a_hidden_ui_system_is_not_visible_until_it_is_shown_again() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
-        r#"
+        r##"
         local navigation = Enum.UISystemType.InGameNavigation
         local isVisible = C_SystemVisibilityManager.IsSystemVisible
         local events, atEvent = 0, nil
@@ -87,7 +87,7 @@ fn a_hidden_ui_system_is_not_visible_until_it_is_shown_again() {
         A_Admin.SetSystemVisible(navigation, true)
         assert(isVisible(navigation) == true and events == 2 and atEvent == true)
         assert(not pcall(isVisible) and not pcall(isVisible, 1))
-    "#,
+    "##,
     )
     .unwrap();
 }
