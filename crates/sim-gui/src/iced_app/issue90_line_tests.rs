@@ -110,7 +110,11 @@ pub(super) fn window(env: &WowLuaEnv) -> impl FnMut() -> Vec<QuadBatch> + '_ {
             },
         );
         first_frame = false;
-        batches.iter().flatten().cloned().collect()
+        batches
+            .iter()
+            .flatten()
+            .map(|batch| QuadBatch::clone(batch))
+            .collect()
     }
 }
 
