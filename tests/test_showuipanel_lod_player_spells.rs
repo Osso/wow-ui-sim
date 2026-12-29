@@ -442,9 +442,9 @@ fn player_spells_export_disabled_callback_tracks_unspent_hero_points() {
         let hero_currency_id = {
             let mut state = env.state().borrow_mut();
             let hero_currency_id = match state.talents.active_hero_subtree() {
-                Some(48) => 2986,
+                Some(48) => 2988,
                 Some(49) => 2987,
-                Some(50) => 2988,
+                Some(50) => 2986,
                 other => panic!("unexpected active hero subtree: {other:?}"),
             };
             let class_currency_ids = TRAIT_TREE_DB

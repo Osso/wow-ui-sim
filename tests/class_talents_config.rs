@@ -170,7 +170,7 @@ fn get_node_info_uses_config_spec_visibility_over_stale_view_spec() {
 
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
-fn non_paladin_view_loadouts_have_consistent_subtree_visibility_and_currency() {
+fn view_loadouts_of_all_classes_have_consistent_subtree_visibility_and_currency() {
     let env = env();
     let result: String = env
         .eval(
@@ -187,6 +187,7 @@ fn non_paladin_view_loadouts_have_consistent_subtree_visibility_and_currency() {
                     end
 
                     C_ClassTalents.InitializeViewLoadout(specID, 80)
+                    local shown = {}
                     local nodes = C_Traits.GetTreeNodes(treeID)
                     for _, nodeID in ipairs(nodes) do
                         local nodeInfo = C_Traits.GetNodeInfo(configID, nodeID)
@@ -195,21 +196,186 @@ fn non_paladin_view_loadouts_have_consistent_subtree_visibility_and_currency() {
                             if not (subtreeInfo and subtreeInfo.traitCurrencyID) then
                                 return "missing_currency:" .. tostring(classID) .. ":" .. tostring(specID) .. ":" .. tostring(nodeInfo.subTreeID)
                             end
+                            shown[nodeInfo.subTreeID] = true
+                        end
+                    end
+                    local heroTrees = C_ClassTalents.GetHeroTalentSpecsForClassSpec(classID, specID)
+                    if #heroTrees ~= 2 then
+                        return "hero_trees:" .. specID .. ":" .. #heroTrees
+                    end
+                    for _, heroTree in ipairs(heroTrees) do
+                        if not shown[heroTree] then
+                            return "hero_tree_not_shown:" .. specID .. ":" .. heroTree
                         end
                     end
                 end
                 return "ok"
             end
 
-            return checkClass(6)
+            for classID = 1, 13 do
+                local classResult = checkClass(classID)
+                if classResult ~= "ok" then return classResult end
+            end
+            return "ok"
             "#,
         )
         .unwrap();
 
     assert_eq!(
         result, "ok",
-        "Death Knight cache warmup should not expose visible subtree nodes without currencies"
+        "each specialization should show its hero trees, and each hero tree needs a currency"
     );
+}
+
+/// (class, talent tree) from `SkillLineXTraitTree` and `SkillRaceClassInfo` of 12.1.5.70783.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+const CLASS_TREES: &str = "{850, 790, 774, 852, 795, 750, 786, 658, 720, 1000, 793, 854, 872}";
+
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn the_active_config_has_the_tree_of_each_class_and_specialization() {
+    let env = env();
+    env.exec(&format!(
+        r#"
+        local specs, configs = 0, {{}}
+        for classID, treeID in ipairs({CLASS_TREES}) do
+            A_Admin.SetPlayerClass(classID)
+            for index = 1, C_SpecializationInfo.GetNumSpecializationsForClassID(classID) do
+                A_Admin.SetSpec(index)
+                local specID = GetSpecializationInfoForClassID(classID, index)
+                local configID = C_ClassTalents.GetActiveConfigID()
+                local text = classID .. ":" .. specID .. ":" .. configID
+                assert(C_Traits.GetConfigInfo(configID).treeIDs[1] == treeID, text)
+                assert(C_ClassTalents.GetTraitTreeForSpec(specID) == treeID, text)
+                assert(C_Traits.GetConfigIDByTreeID(treeID) == configID, text)
+                assert(C_ClassTalents.GetConfigIDsBySpecID(specID)[1] == configID, text)
+                assert(tContains(C_ClassTalents.GetHeroTalentSpecsForClassSpec(classID, specID),
+                    C_ClassTalents.GetActiveHeroTalentSpec()), text)
+                assert(not configs[configID], text)
+                configs[configID] = true
+                specs = specs + 1
+            end
+        end
+        assert(specs == 40, specs)
+        "#
+    ))
+    .unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_specialization_offers_its_own_hero_talents() {
+    let env = env();
+    env.exec(
+        r#"
+        local expected = {
+            {1, 71, "Colossus, Slayer"}, {1, 72, "Mountain Thane, Slayer"},
+            {1, 73, "Colossus, Mountain Thane"},
+            {3, 253, "Dark Ranger, Pack Leader"}, {3, 254, "Dark Ranger, Sentinel"},
+            {3, 255, "Pack Leader, Sentinel"},
+            {12, 577, "Aldrachi Reaver, Fel-Scarred"}, {12, 581, "Aldrachi Reaver, Annihilator"},
+            {12, 1480, "Annihilator, Void-Scarred"},
+        }
+        for _, row in ipairs(expected) do
+            local names = {}
+            for _, id in ipairs(C_ClassTalents.GetHeroTalentSpecsForClassSpec(row[1], row[2])) do
+                table.insert(names, C_Traits.GetSubTreeInfo(0, id).name)
+            end
+            table.sort(names)
+            local text = table.concat(names, ", ")
+            assert(text == row[3], row[2] .. ": " .. text)
+        end
+        "#,
+    )
+    .unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn spent_points_stay_in_the_config_of_their_specialization() {
+    let env = env();
+    env.exec(
+        r#"
+        local function ranks(configID, nodeID)
+            return C_Traits.GetNodeInfo(configID, nodeID).ranksPurchased
+        end
+        local function buyFirst(configID)
+            local treeID = C_Traits.GetConfigInfo(configID).treeIDs[1]
+            for _, nodeID in ipairs(C_Traits.GetTreeNodes(treeID)) do
+                local node = C_Traits.GetNodeInfo(configID, nodeID)
+                if node.canPurchaseRank and not node.subTreeID and #node.entryIDs == 1 then
+                    assert(C_Traits.PurchaseRank(configID, nodeID))
+                    return nodeID
+                end
+            end
+            error("no talent can be bought")
+        end
+        local paladin = C_ClassTalents.GetActiveConfigID()
+        local paladinNode = buyFirst(paladin)
+        assert(ranks(paladin, paladinNode) == 1)
+
+        A_Admin.SetPlayerClass(1)
+        local warrior = C_ClassTalents.GetActiveConfigID()
+        assert(warrior ~= paladin)
+        local warriorNode = buyFirst(warrior)
+        assert(warriorNode ~= paladinNode)
+
+        A_Admin.SetPlayerClass(2)
+        assert(C_ClassTalents.GetActiveConfigID() == paladin)
+        assert(ranks(paladin, paladinNode) == 1)
+        A_Admin.SetPlayerClass(1)
+        assert(C_ClassTalents.GetActiveConfigID() == warrior)
+        assert(ranks(warrior, warriorNode) == 1)
+        "#,
+    )
+    .unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn an_unknown_config_shows_no_talents_of_the_present_specialization() {
+    let env = env();
+    env.exec(
+        r#"
+        local protectionNode = 99838
+        assert(C_Traits.GetNodeInfo(201, protectionNode).isVisible)
+        assert(not C_Traits.GetNodeInfo(987654, protectionNode).isVisible)
+        "#,
+    )
+    .unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_new_loadout_takes_no_number_of_another_config() {
+    let env = env();
+    env.exec(
+        r#"
+        CREATED_CONFIG = nil
+        local listener = CreateFrame("Frame")
+        listener:RegisterEvent("TRAIT_CONFIG_CREATED")
+        listener:SetScript("OnEvent", function(_, _, info) CREATED_CONFIG = info.ID end)
+        assert(C_ClassTalents.RequestNewConfig("Own loadout"))
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(0.1).unwrap();
+    env.exec(&format!(
+        r#"
+        assert(CREATED_CONFIG, "the new loadout has no number")
+        for classID in ipairs({CLASS_TREES}) do
+            for index = 1, C_SpecializationInfo.GetNumSpecializationsForClassID(classID) do
+                local specID = GetSpecializationInfoForClassID(classID, index)
+                for _, configID in ipairs(C_ClassTalents.GetConfigIDsBySpecID(specID)) do
+                    -- 1 and 9201 are the configs of the other trait systems.
+                    assert(configID ~= 1 and configID ~= 9201)
+                    assert(configID ~= CREATED_CONFIG or specID == 66, specID)
+                end
+            end
+        end
+        "#
+    ))
+    .unwrap();
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
