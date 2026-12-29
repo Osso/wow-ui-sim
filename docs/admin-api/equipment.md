@@ -12,6 +12,10 @@ Forever-only host inputs for the Camelot Defense-category rows. Each setter stor
 - `A_Admin.SetPlayerParryChance(percent)` — final parry chance in percentage points; must be finite and nonnegative. With no supplied value, `GetParryChance()` keeps the seeded `5.0`.
 - `A_Admin.SetPlayerDefenseModifier(points)` — defense-skill modifier in skill points; must be finite and may be negative. `UnitDefenseSkill('player')` returns `(base, modifier)` with this value; other units keep zero, and with no supplied value the modifier stays the explicit zero default.
 
+## Ammo
+
+`A_Admin.EquipItem(0, itemID)` sets the ammo item, and `A_Admin.UnequipItem(0)` removes it. On PTR and Forever, ammo is a choice of an item: the pieces stay in the bags, and the item queries read slot 0 with game rule 177 ([ammo slot](../specs/ammo-slot.md)). This model is for PTR and Forever only. The other clients store the item with the worn items, and their item queries do not read slot 0.
+
 ## Equipped item durability
 
 `A_Admin.SetEquippedItemDurability(slot, current, maximum)` supplies durability for an equipped item. `slot` must be an equipment slot from 1 through 28 that has an equipped item. `current` and `maximum` are unsigned integers; `maximum` must be greater than zero, and `current` must not exceed `maximum`. Invalid values raise an error. Replacing or removing the equipped item clears its supplied durability.

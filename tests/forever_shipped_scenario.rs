@@ -149,7 +149,6 @@ const ORIGINAL_SHEATHE_DROPDOWN_READS_DISTINCT_APPEARANCE_CHOICES: &str = r#"
                 choices[id] = {name = name, selected = selected, select = select}
             end})
         end
-        A_Admin.SetTransmogAvailability(true)
         local function stage(id)
             api.SetPendingTransmog(location:GetSlot(), location:GetType(), option, id, Enum.TransmogOutfitDisplayType.Assigned)
             items:RefreshWeaponSheatheDropdown()
@@ -190,7 +189,6 @@ const ORIGINAL_CUSTOM_SET_CARD_MATCHES_PRIMARY_AND_SECONDARY_SHOULDERS: &str = r
         -- separately, leaving the original UpdateSet and actual FX regions intact.
         local modelInputs = {}
         card.SetItemTransmogInfo = function(_, info, slotID) modelInputs[slotID] = info end
-        A_Admin.SetTransmogAvailability(true)
         local function stage(slot, id)
             api.SetPendingTransmog(slot, Enum.TransmogType.Appearance, Enum.TransmogOutfitSlotOption.None, id, Enum.TransmogOutfitDisplayType.Assigned)
         end
@@ -216,7 +214,6 @@ fn original_illusion_selection_uses_hidden_visual_state() {
         .hidden_spell_item_enchantments
         .insert(91);
     env.exec(r#"
-        A_Admin.SetTransmogAvailability(true)
         local location = CreateFromMixins(TransmogLocationMixin)
         location:Set({slot=Enum.TransmogOutfitSlot.WeaponMainHand, slotID=GetInventorySlotInfo('MAINHANDSLOT'), transmogType=Enum.TransmogType.Illusion, isSecondary=false})
         local option = Enum.TransmogOutfitSlotOption.TwoHandedWeapon

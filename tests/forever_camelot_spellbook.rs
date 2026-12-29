@@ -7,8 +7,12 @@ use crate::common::blizzard_addon_harness::{
 use wow_ui_sim::c_api::{c_input_interface_style::InputInterfaceStyle, outfit_entry::OutfitEntry};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-const AVAILABILITY_UNSET: &str =
-    "C_TransmogOutfitInfo.IsTransmogEnabled: transmog availability has not been supplied";
+/// `C_TransmogOutfitInfo.IsTransmogEnabled` reads game rule 109.
+fn set_transmog_rule(env: &WowLuaEnv, enabled: bool) {
+    env.exec(&format!("A_Admin.SetGameRule('TransmogEnabled', {enabled})"))
+        .unwrap();
+}
+
 fn entries(ids: &[i64]) -> Vec<OutfitEntry> {
     ids.iter()
         .map(|&id| OutfitEntry {
@@ -66,14 +70,14 @@ fn load_original_with_admin_outfits(enabled: bool) -> WowLuaEnv {
 }
 
 fn load_original_with_setup(enabled: bool, prepare: impl FnOnce(&WowLuaEnv)) -> WowLuaEnv {
-    load_original_with_observation(Some(enabled), prepare)
+    load_original_with_rule(Some(enabled), prepare)
 }
 
-fn load_original_with_observation(enabled: Option<bool>, prepare: impl FnOnce(&WowLuaEnv)) -> WowLuaEnv {
+fn load_original_with_rule(enabled: Option<bool>, prepare: impl FnOnce(&WowLuaEnv)) -> WowLuaEnv {
     let ui = blizzard_ui_dir();
     let env = new_blizzard_addon_env(&ui);
     if let Some(enabled) = enabled {
-        env.state().borrow_mut().transmog_availability.enabled = Some(enabled);
+        set_transmog_rule(&env, enabled);
     }
     prepare(&env);
     crate::common::panel_fixtures::load_panel_addons(&env);
@@ -137,14 +141,11 @@ fn exercise_availability(initial: bool) {
 
 fn exercise_availability_changes(first: &WowLuaEnv, second: &WowLuaEnv, initial: bool) {
     for enabled in [initial, !initial, initial] {
-        first.state().borrow_mut().transmog_availability.enabled = Some(enabled);
+        set_transmog_rule(first, enabled);
         observe(first, enabled);
         observe(second, !initial);
     }
-    first.state().borrow_mut().transmog_availability.enabled = None;
-    let error = first.exec("Category:IsAvailable()").unwrap_err();
-    assert!(error.to_string().contains(AVAILABILITY_UNSET), "{error}");
-    first.state().borrow_mut().transmog_availability.enabled = Some(true);
+    set_transmog_rule(first, true);
 }
 
 fn exercise_outfit_availability(first: &WowLuaEnv, second: &WowLuaEnv, initial: bool) {
@@ -323,17 +324,38 @@ fn assert_empty_and_unset_outfit_states(env: &WowLuaEnv) {
     assert_groups(env, &[81, 23]);
 }
 
+/// Clean room 403: the rule and the CVar must both be on.
+#[test]
+fn transmog_needs_rule_109_and_its_cvar() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local enabled = C_TransmogOutfitInfo.IsTransmogEnabled
+        assert(enabled() == true, 'the start rules have rule 109')
+        A_Admin.SetGameRule('TransmogEnabled', nil)
+        assert(enabled() == false, 'without the rule')
+        C_CVar.RegisterCVar('transmogEnableSystem', '1')
+        assert(enabled() == false, 'the CVar does not replace the rule')
+        A_Admin.SetGameRule('TransmogEnabled', true)
+        assert(enabled() == true)
+        C_CVar.SetCVar('transmogEnableSystem', '0')
+        assert(enabled() == false, 'the CVar turns transmog off')
+        "#,
+    )
+    .unwrap();
+}
+
 #[test]
 fn default_availability_opens_spellbook_and_refreshes_outfit_tab() {
-    let env = load_original_with_observation(None, |env| supply(env, Some(&[23, 81])));
+    let env = load_original_with_rule(None, |env| supply(env, Some(&[23, 81])));
     load_blizzard_addon_closure_into_env(&env, &blizzard_ui_dir(), &["Blizzard_ClickBindingUI"], &[]);
     crate::common::panel_fixtures::clear_recorded_lua_errors(&env);
     env.exec("PlayerSpellsUtil.ToggleSpellBookFrame(); assert(Book:IsVisible()); Category = Book.categoryMixins[#Book.categoryMixins]").unwrap();
     env.state().borrow_mut().set_input_interface_style(InputInterfaceStyle::Gamepad);
     observe(&env, true);
-    env.exec("A_Admin.SetTransmogAvailability(false)").unwrap();
+    set_transmog_rule(&env, false);
     observe(&env, false);
-    env.exec("A_Admin.SetTransmogAvailability(true)").unwrap();
+    set_transmog_rule(&env, true);
     observe(&env, true);
     assert!(env.state().borrow().lua_errors.is_empty(), "{:?}", env.state().borrow().lua_errors);
 }

@@ -621,9 +621,10 @@ pub(super) fn c_tooltip_get_inventory_item(state: &mut LuaState) -> LuaResult<u3
     let slot = i32::from_stack(state, 2)?;
     // Use the same unit/slot lookup as GetInventoryItemID. A missing item
     // leaves the original consumer responsible for the empty-slot tooltip.
-    let Some(item_id) =
+    let ammo = crate::c_api::ammo_slot::shown_item(&*borrow_state(state)?, &unit, slot);
+    let Some(item_id) = ammo.or_else(|| {
         crate::lua_api::globals::inventory_probes::player_equipped_item_id(state, &unit, slot)
-    else {
+    }) else {
         return Ok(0);
     };
     let tooltip = tooltip_for_equipped_item(state, slot, item_id);

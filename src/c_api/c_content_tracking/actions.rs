@@ -1,5 +1,6 @@
 //! Local tracking membership and documented tracking limits.
 use super::ContentTrackingState;
+use crate::lua_api::SimState;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
@@ -26,7 +27,14 @@ fn start(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn start_key(state: &mut LuaState, key: (u32, i32)) -> LuaResult<u32> {
-    let error = insert_tracking(&mut borrow_state_mut(state)?.content_tracking, key);
+    let error = {
+        let mut sim = borrow_state_mut(state)?;
+        if is_disabled(&sim, key.0) {
+            Some(UNTRACKABLE)
+        } else {
+            insert_tracking(&mut sim.content_tracking, key)
+        }
+    };
     if let Some(error) = error {
         state.push(Val::Num(f64::from(error)));
         return Ok(1);
@@ -34,6 +42,16 @@ fn start_key(state: &mut LuaState, key: (u32, i32)) -> LuaResult<u32> {
     dispatch_change(state, key, true);
     state.push(Val::Nil);
     Ok(1)
+}
+
+/// VERIFIED on Forever (clean room 403): with game rule 228, `StartTracking` of an achievement
+/// gives error 0 and `StopTracking` does nothing.
+fn is_disabled(sim: &SimState, kind: u32) -> bool {
+    kind == ACHIEVEMENT
+        && sim
+            .game_rules
+            .fixed_rule_value(228, "TrackAchievementsDisabled")
+            != 0
 }
 
 fn insert_tracking(model: &mut ContentTrackingState, (kind, id): (u32, i32)) -> Option<i32> {
@@ -80,6 +98,9 @@ fn stop(state: &mut LuaState) -> LuaResult<u32> {
 fn stop_key(state: &mut LuaState, (kind, id): (u32, i32)) -> LuaResult<()> {
     let changed = {
         let mut host = borrow_state_mut(state)?;
+        if is_disabled(&host, kind) {
+            return Ok(());
+        }
         host.content_tracking
             .tracked_ids_by_type
             .get_mut(&kind)

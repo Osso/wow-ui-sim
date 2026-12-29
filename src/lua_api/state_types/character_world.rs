@@ -406,7 +406,7 @@ pub struct PlayerState {
     /// None returns no values, a simulator guess for unavailable effective AP.
     #[cfg(feature = "explicit-stat-inputs")]
     pub effective_attack_power: Option<EffectiveAttackPower>,
-    /// Wrath/Forever target owning the last combo input; unused on player-pool profiles.
+    /// Target of the last combo input. Clients without target-bound points do not read it.
     pub combo_points_target_guid: Option<String>,
     pub in_combat: bool,
     pub afk_message: Option<String>,
@@ -416,6 +416,8 @@ pub struct PlayerState {
     pub item_level: f32,
     pub minimum_item_level: i32,
     pub equipped_items: HashMap<i32, EquippedItem>,
+    /// The item that the player uses as ammo. It stays in the bags and is not worn.
+    pub ammo_item_id: Option<u32>,
     pub stats: CharacterStats,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub glancing_inputs: super::super::globals::real::glancing::GlancingInputs,

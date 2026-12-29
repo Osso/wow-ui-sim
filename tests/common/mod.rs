@@ -458,13 +458,13 @@ pub fn restricted_addon_env() -> WowLuaEnv {
 
 /// Explicit Forever scenario: the player has no outfits. Camelot's spellbook
 /// creates a transmog category (Camelot/SpellBook/Blizzard_SpellBookFrame.lua:138+).
-/// Transmog is unavailable in this scenario, explicitly supplied as required by
-/// transmog-availability.md and Blizzard_SpellBookCategory.lua:506+.
+/// Transmog is not available in this scenario (Blizzard_SpellBookCategory.lua:506+).
 #[cfg(feature = "client-wowforever")]
 pub fn supply_empty_forever_spellbook_outfits(env: &WowLuaEnv) {
+    env.exec("A_Admin.SetGameRule('TransmogEnabled', nil)")
+        .expect("remove the transmog rule");
     let mut state = env.state().borrow_mut();
     state.transmog_outfit_catalog.entries.clear();
-    state.transmog_availability.enabled = Some(false);
 }
 
 #[cfg(not(feature = "client-wowforever"))]

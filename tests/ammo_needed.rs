@@ -1,4 +1,4 @@
-//! Supplied ammo requirement through the selected original XML-bound slot.
+//! Game rule 177 (`EnableAmmoSystem`) through the selected original XML-bound slot.
 #![cfg(any(feature = "client-ptr", feature = "client-wowforever"))]
 
 use crate::common::blizzard_addon_harness::{
@@ -7,10 +7,11 @@ use crate::common::blizzard_addon_harness::{
 use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-const UNSUPPLIED: &str = "C_PaperDollInfo.AmmoNeeded: ammo requirement has not been supplied";
-
-fn supply(env: &WowLuaEnv, required: Option<bool>) {
-    env.state().borrow_mut().forever_startup.ammo_required = required;
+/// `None` removes the rule.
+fn supply(env: &WowLuaEnv, rule: Option<bool>) {
+    let value = rule.map_or("nil".to_owned(), |on| on.to_string());
+    env.exec(&format!("A_Admin.SetGameRule('EnableAmmoSystem', {value})"))
+        .unwrap();
 }
 
 fn load_original_slot() -> WowLuaEnv {
@@ -51,8 +52,9 @@ fn load_original_slot() -> WowLuaEnv {
     env
 }
 
-fn observe_slot(env: &WowLuaEnv, required: bool) {
-    supply(env, Some(required));
+fn observe_slot(env: &WowLuaEnv, rule: Option<bool>) {
+    let required = rule == Some(true);
+    supply(env, rule);
     env.exec("InvokeOriginalAmmoSlot()")
         .expect("original XML-bound slot must accept supplied requirement");
     let shown: bool = env.eval("return AmmoProbe:IsShown()").unwrap();
@@ -108,27 +110,26 @@ fn stock_ammo_default_reaches_original_slot() {
         assert(CharacterAmmoSlot, 'original XML slot')
         local info = debug.getinfo(PaperDollItemSlotButton_OnLoad, 'S')
         assert(info.source:match('Blizzard_UIPanels_Game/Camelot/PaperDollFrame.lua$'))
+        CharacterAmmoSlot:Show()
         local ok, trace = xpcall(function()
             PaperDollItemSlotButton_OnLoad(CharacterAmmoSlot)
         end, debug.traceback)
         assert(ok, trace)
-        assert(not CharacterAmmoSlot:IsShown())
+        assert(CharacterAmmoSlot:IsShown(), 'Forever starts with rule 177')
+        assert(C_PaperDollInfo.AmmoNeeded() == true)
     "#,
     )
     .expect("stock ammo must reach original slot consumer");
-    assert!(
-        !env.eval::<bool>("return C_PaperDollInfo.AmmoNeeded()")
-            .unwrap()
-    );
 }
 
 #[test]
 fn original_xml_slot_supplied_transitions_isolation_and_unset() {
     let first = load_original_slot();
     let second = load_original_slot();
-    for required in [false, true, false] {
-        observe_slot(&first, required);
-        observe_slot(&second, !required);
+    for rule in [Some(false), Some(true), None, Some(true), Some(false)] {
+        let required = rule == Some(true);
+        observe_slot(&first, rule);
+        observe_slot(&second, Some(!required));
         assert_eq!(
             first
                 .eval::<bool>("return C_PaperDollInfo.AmmoNeeded()")
@@ -137,40 +138,4 @@ fn original_xml_slot_supplied_transitions_isolation_and_unset() {
             "second environment must not change first observation"
         );
     }
-    supply(&first, None);
-    let (ok, message, traceback): (bool, String, String) = first
-        .eval(
-            r#"
-            local message = ''
-            local ok, traceback = xpcall(InvokeOriginalAmmoSlot, function(reason)
-                message = tostring(reason)
-                return debug.traceback(reason)
-            end)
-            return ok, message, tostring(traceback)
-            "#,
-        )
-        .expect("asserted-failure probe must return its observation");
-    assert!(
-        !ok,
-        "unset input must fail through the original XML-bound slot"
-    );
-    assert_eq!(message, UNSUPPLIED);
-    let line = match ACTIVE {
-        ClientProfile::Ptr => "PaperDollFrame.lua:1702",
-        ClientProfile::WowForever => "PaperDollFrame.lua:1952",
-        _ => unreachable!(),
-    };
-    assert!(
-        traceback.contains(line),
-        "original consumer boundary: {traceback}"
-    );
-    if ACTIVE == ClientProfile::WowForever {
-        assert!(
-            traceback.contains("PaperDollFrame.lua:3671"),
-            "original XML delegate: {traceback}"
-        );
-    }
-    observe_slot(&second, true);
-    observe_slot(&first, true);
-    observe_slot(&first, false);
 }

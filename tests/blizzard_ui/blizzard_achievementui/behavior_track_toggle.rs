@@ -240,6 +240,15 @@ const TRACKED_UPVALUE_HELPER: &str = r#"
     end
 "#;
 
+/// Forever starts with game rule 228, and with it the stock toggle returns at once
+/// (`Mainline/Blizzard_AchievementUI.lua:1705`).
+fn permit_tracking(env: &wow_ui_sim::lua_api::WowLuaEnv) {
+    if cfg!(feature = "client-wowforever") {
+        env.exec("A_Admin.SetGameRule('TrackAchievementsDisabled', nil)")
+            .unwrap();
+    }
+}
+
 #[test]
 fn toggle_tracking_stop_branch_uses_c_content_tracking_stop_tracking_with_manual_stop_type_and_calls_set_as_tracked_false()
  {
@@ -258,6 +267,7 @@ fn toggle_tracking_stop_branch_uses_c_content_tracking_stop_tracking_with_manual
         return;
     }
     with_blizzard_addon_smoke_shape(&[ROOT], &[], |env, _loaded| {
+        permit_tracking(env);
         let observations: StopProbe = env
             .eval(&format!(
                 r#"
@@ -382,6 +392,7 @@ fn toggle_tracking_start_branch_calls_c_content_tracking_start_tracking_returns_
         return;
     }
     with_blizzard_addon_smoke_shape(&[ROOT], &[], |env, _loaded| {
+        permit_tracking(env);
         let observations: StartProbe = env
             .eval(&format!(
                 r#"
