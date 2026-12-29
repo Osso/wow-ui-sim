@@ -41,6 +41,7 @@ Forever regression cases: `tests/fixtures/forever_ui_50/mail.lua` via `patch-tes
 
 An attach of an item with refund time left asks the player first. Evidence: clean room 281. The rules are VERIFIED for Retail and Mists, and INFERRED for Wrath, Era and Anniversary; Forever and PTR show no difference in the request logic.
 
+- [ ] A purchase writes the refund record with the current clock, the price and the extended cost of one item. Retail, PTR and Forever: for an offer with `C_MerchantFrame.IsMerchantItemRefundable`, which the host supplies. INFERRED for Mists, Era, Anniversary and Wrath (patch notes 3.1): for an item that does not stack and has an extended cost. UNKNOWN: when the server sends the record.
 - [ ] One flag serves the whole letter. It does not hold a slot.
 - [ ] The test uses the refund record and the time of `C_Container.GetContainerItemPurchaseInfo`: `expiration - clock + 7200 > 0`. Trade time does not count.
 - [ ] The slot is filled and the bag item is locked when `MAIL_LOCK_SEND_ITEMS(slot, itemLink)` comes, and the cursor still holds the item. Then follow `MAIL_SEND_INFO_UPDATE`, the cursor clear and `MAIL_SEND_INFO_UPDATE`.
@@ -53,7 +54,7 @@ An attach of an item with refund time left asks the player first. Evidence: clea
 ## Out of scope
 
 - An item that is not from a bag slot cannot be attached; it stays on the cursor.
-- No simulator code writes a refund record, so the refund request opens only for a record that a test or a host supplies.
+- The refund of an extended cost gives nothing back: `ContainerRefundItemPurchase` settles only a money price.
 - The use of a bag item with the mailbox open does not attach it (the client does; INFERRED, clean room 281).
 - UNKNOWN and not sent: `ACTION_USABLE_CHANGED`, `IMMERSIVE_INTERACTION_END`. The unlabeled clients follow Retail and Mists (INFERRED).
 

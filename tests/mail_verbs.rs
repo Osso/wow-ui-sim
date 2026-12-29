@@ -806,7 +806,7 @@ fn a_worn_item_is_not_attached_and_stays_on_the_cursor() {
 // ── RespondMailLockSendItem ───────────────────────────────────────────────────
 //
 // Clean room 281: VERIFIED for Retail and Mists, mostly also for Forever and PTR; INFERRED for the
-// other clients. No simulator code writes a refund record, so these tests supply it.
+// other clients. Most of these tests supply the refund record.
 
 /// Gives the item in the backpack slot a refund record of the full two hours.
 fn supply_refund_record(env: &WowLuaEnv, slot: i32) {
@@ -917,6 +917,50 @@ fn an_attach_without_refund_time_does_not_ask() {
         );
         env.exec("assert(HasSendMailItem(2))").unwrap();
     }
+}
+
+/// Buys the item for the cost and puts it into an empty letter. The client asks for a refundable
+/// item. The host of the modern clients supplies that fact for the offer.
+fn assert_bought_item_asks(item_id: u32, cost: &str, refundable: bool) {
+    let env = env();
+    #[cfg(modern_retail_api)]
+    env.state()
+        .borrow_mut()
+        .merchant_item_refundable
+        .insert(0, refundable);
+    env.exec(&format!(
+        r#"
+        A_Admin.ClearBags()
+        A_Admin.AddBagItem(0, 1, 2840, 5)
+        A_Admin.SetMoney(1000)
+        A_Admin.SetMerchantItems({{ {item_id} }})
+        A_Admin.SetMerchantOfferCost(1, 10, {cost})
+        A_Admin.OpenMerchant()
+        BuyMerchantItem(1)
+        local item = C_Container.GetContainerItemInfo(0, 2)
+        assert(GetMoney() == 990 and item and item.itemID == {item_id}, "purchase")
+        CloseMerchant()
+        A_Admin.OpenMailbox()
+        C_Container.PickupContainerItem(0, 2)
+        "#
+    ))
+    .unwrap();
+    event_log::install(&env);
+    env.exec("ClickSendMailItemButton(1); assert(HasSendMailItem(1))")
+        .unwrap();
+    let events = event_log::take(&env);
+    assert_eq!(
+        has_request_event(&events),
+        refundable,
+        "{item_id} {cost}: {events:?}"
+    );
+}
+
+#[test]
+fn a_bought_item_with_an_extended_cost_asks_before_it_goes_into_a_letter() {
+    assert_bought_item_asks(6948, "{ { 2840, 2 } }", true);
+    assert_bought_item_asks(6948, "{}", false);
+    assert_bought_item_asks(117, "{ { 2840, 2 } }", false);
 }
 
 #[test]
