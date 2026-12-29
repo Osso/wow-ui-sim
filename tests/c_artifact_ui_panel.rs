@@ -60,7 +60,8 @@ fn artifact_art_survives_collection_in_each_color_callback() {
         state.viewed_artifact.art_info.texture_kit = "audit-kit".into();
         state.viewed_artifact.art_info.title_name = "Audit Artifact".into();
     }
-    env.exec(r#"
+    env.exec(
+        r#"
         local original = CreateColor
         local calls = 0
         CreateColor = function(...)
@@ -75,7 +76,9 @@ fn artifact_art_survives_collection_in_each_color_callback() {
             assert(type(color.GetRGBA) == 'function')
             assert(select('#', color:GetRGBA()) == 4)
         end
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
@@ -464,6 +467,11 @@ fn is_power_known_reflects_known_set() {
     assert!(after);
 }
 
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 #[test]
 fn appearance_sets_count_and_info_round_trip() {
     let env = WowLuaEnv::new().expect("env");

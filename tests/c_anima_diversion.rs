@@ -192,6 +192,11 @@ fn get_anima_diversion_nodes_returns_full_node_shape() {
     );
 }
 
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 #[test]
 fn open_anima_diversion_ui_fires_anima_diversion_open_with_frame_info() {
     let env = env();
