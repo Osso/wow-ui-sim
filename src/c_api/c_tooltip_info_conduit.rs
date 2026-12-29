@@ -48,13 +48,15 @@ const LINE_TYPE_PLAIN: f64 = 0.0;
 /// WM94 §5: a missing rank-properties row uses default quality 4.
 const DEFAULT_RANK_QUALITY: u8 = 4;
 
+const USAGE: &str = "Usage: local data = C_TooltipInfo.GetConduit(conduitID, conduitRank)";
+
 pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "GetConduit", get_conduit)
 }
 
 fn get_conduit(state: &mut LuaState) -> LuaResult<u32> {
-    let conduit_id = signed(state, 1)?;
-    let rank = signed(state, 2)?.max(1);
+    let conduit_id = signed(state, 1, USAGE)?;
+    let rank = signed(state, 2, USAGE)?.max(1);
     let Some(conduit_type) = conduit_type(conduit_id) else {
         return crate::c_api::tooltip_data::unknown_getter_failure();
     };

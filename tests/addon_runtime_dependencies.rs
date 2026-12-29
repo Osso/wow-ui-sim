@@ -1001,3 +1001,35 @@ fn required_dependency_names_split_only_on_ascii_space_and_comma() {
     assert!(tree.ran("GameTabDependencyParentRan"));
     assert!(tree.ran("TabSeparatedProbeRan"));
 }
+
+/// The file order of two addons that need each other, when `requested` is loaded.
+fn dependency_cycle_order(requested: &str) -> String {
+    let tree = AddonTree::new(ScreenKind::Game);
+    tree.env.exec("cycleOrder = {}").unwrap();
+    tree.add(
+        "CycleOwner",
+        "## LoadOnDemand: 1\n## OptionalDeps: CycleUser",
+        "table.insert(cycleOrder, 'owner')",
+    );
+    tree.add(
+        "CycleUser",
+        "## LoadOnDemand: 1\n## RequiredDeps: CycleOwner",
+        "table.insert(cycleOrder, 'user')",
+    );
+
+    assert_eq!(tree.load(requested), (true, None));
+    tree.env
+        .exec(
+            "assert(C_AddOns.IsAddOnLoaded('CycleOwner') and C_AddOns.IsAddOnLoaded('CycleUser'))",
+        )
+        .unwrap();
+    tree.env
+        .eval("return table.concat(cycleOrder, ',')")
+        .unwrap()
+}
+
+#[test]
+fn addons_that_need_each_other_both_load_and_the_requested_one_runs_last() {
+    assert_eq!(dependency_cycle_order("CycleOwner"), "user,owner");
+    assert_eq!(dependency_cycle_order("CycleUser"), "owner,user");
+}

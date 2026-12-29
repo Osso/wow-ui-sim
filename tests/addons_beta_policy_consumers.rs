@@ -19,7 +19,7 @@ const RETAIL_AND_FOREVER_CASE: &str = r#"
     assert(betaPolicyRunExecuted == nil, "dangerous script warning blocks /run")
     local warning = StaticPopup_FindVisible("DANGEROUS_SCRIPTS_WARNING")
     assert(warning and warning:IsShown(), "original /run path shows warning")
-    warning.button1:Click()
+    warning:GetButton1():Click()
     assert(AreDangerousScriptsAllowed(), "original warning acceptance enables scripts")
     ChatFrame1EditBox:SetText("/run betaPolicyRunExecuted = true")
     ChatEdit_SendText(ChatFrame1EditBox, false)

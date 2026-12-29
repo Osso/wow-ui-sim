@@ -13,7 +13,6 @@ use crate::render::font::same_font_file;
 use crate::widget::FontProperties;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
-use std::collections::HashSet;
 
 use super::super::text_attribute_event::refresh_text_measurements;
 use super::shared::{bind_named_region_global, opt_string};
@@ -249,10 +248,9 @@ pub(super) fn create_font_string(state: &mut LuaState) -> LuaResult<u32> {
         None
     };
     // Clean-room 230 (VERIFIED): a Font object hides a font string template with
-    // its name, so the template gives no mixin and no point.
+    // its name, so the content of the template does not load.
     let xml_template = font_template.filter(|name| !has_named_font_global(state, name));
     let child_id = create_font_string_for_parent(state, parent_id, font_template.into_iter())?;
-    apply_font_string_template_mixins(state, child_id, xml_template)?;
     push_font_string(state, child_id)?;
     crate::lua_api::globals::create_frame::apply_runtime_template_chain(
         state,
@@ -260,7 +258,11 @@ pub(super) fn create_font_string(state: &mut LuaState) -> LuaResult<u32> {
         frame_template,
         true,
     )?;
-    apply_font_template_default_point(state, child_id, parent_id, xml_template)?;
+    if let Some(name) = xml_template {
+        crate::loader::region_template::apply_font_string_template(
+            state, parent_id, child_id, name,
+        )?;
+    }
     Ok(1)
 }
 
@@ -277,53 +279,6 @@ fn refuse_forbidden_parent(state: &mut LuaState, parent_id: u64) -> LuaResult<()
     Ok(())
 }
 
-/// Clean-room 229 (VERIFIED): a found font string template without anchors gives
-/// one point on the parent, by the justification of the region.
-fn apply_font_template_default_point(
-    state: &mut LuaState,
-    region_id: u64,
-    parent_id: u64,
-    inherits: Option<&str>,
-) -> LuaResult<()> {
-    let Some(name) = inherits else { return Ok(()) };
-    if crate::xml::get_font_string_template(name).is_none()
-        // The runtime path does not apply template points: add no wrong ones.
-        || font_string_template_declares_points(name, &mut HashSet::new())
-    {
-        return Ok(());
-    }
-    let mut sim = borrow_state_mut(state)?;
-    let region = sim.widgets.get(region_id);
-    let Some(region) = region.filter(|region| region.anchors.is_empty()) else {
-        return Ok(());
-    };
-    let point = justified_anchor_point(region.justify_h);
-    super::anchors::apply_parent_point(&mut sim, region_id, parent_id, point)
-}
-
-fn justified_anchor_point(justify_h: crate::widget::TextJustify) -> crate::widget::AnchorPoint {
-    use crate::widget::{AnchorPoint, TextJustify};
-    match justify_h {
-        TextJustify::Left => AnchorPoint::Left,
-        TextJustify::Right => AnchorPoint::Right,
-        TextJustify::Center => AnchorPoint::Center,
-    }
-}
-
-/// Whether `name` or a template it inherits declares anchors or `setAllPoints`.
-fn font_string_template_declares_points(name: &str, visited: &mut HashSet<String>) -> bool {
-    if !visited.insert(name.to_string()) {
-        return false;
-    }
-    let Some(template) = crate::xml::get_font_string_template(name) else {
-        return false;
-    };
-    template.anchors.is_some()
-        || template.set_all_points == Some(true)
-        || crate::xml::xml_template_names(template.inherits.as_deref())
-            .any(|parent| font_string_template_declares_points(parent, visited))
-}
-
 fn resolve_font_string_frame_template<'a>(
     state: &mut LuaState,
     name: Option<&'a str>,
@@ -338,8 +293,7 @@ pub(crate) fn create_font_string_for_xml(state: &mut LuaState) -> LuaResult<u32>
     let parent_id = frame_id_from_stack_unrestricted(state, 1)?;
     let inherits = opt_string(state, 4);
     let names = crate::xml::xml_template_names(inherits.as_deref());
-    let id = create_font_string_for_parent(state, parent_id, names.clone())?;
-    apply_font_string_template_mixins(state, id, names)?;
+    let id = create_font_string_for_parent(state, parent_id, names)?;
     push_font_string(state, id)?;
     Ok(1)
 }
@@ -366,7 +320,7 @@ fn create_font_string_for_parent<'a>(
         fontstring.draw_layer = draw_layer;
     }
     let inherited_font_object =
-        apply_font_inherit_names(state, &mut fontstring, names, &mut HashSet::new());
+        apply_font_inherit_names(state, &mut fontstring, names, &mut Vec::new());
     let child_id = fontstring.id;
     register_font_string(state, parent_id, fontstring)?;
     if let Some(name) = &name {
@@ -412,24 +366,46 @@ fn apply_font_inherit_names<'a>(
     state: &mut LuaState,
     fontstring: &mut crate::widget::Frame,
     names: impl IntoIterator<Item = &'a str>,
-    visited: &mut HashSet<String>,
+    path: &mut Vec<String>,
 ) -> Option<Val> {
     let mut inherited_font_object = None;
+    let mut list_has_font = false;
     for name in names {
-        if name.is_empty() || !visited.insert(name.to_string()) {
+        if name.is_empty() {
+            continue;
+        }
+        // Clean-room 477 (VERIFIED): only the first Font object of a list counts.
+        if list_has_font && has_named_font_global(state, name) {
             continue;
         }
         if let Some(font_object) = apply_font_object_by_name(state, fontstring, name) {
+            list_has_font = true;
             inherited_font_object.get_or_insert(font_object);
             continue;
         }
-        if let Some(template) = crate::xml::get_font_string_template(name) {
-            let template_font_object =
-                apply_font_string_template(state, fontstring, &template, visited);
-            inherited_font_object = inherited_font_object.or(template_font_object);
-        }
+        let template_font_object = apply_named_font_string_template(state, fontstring, name, path);
+        inherited_font_object = inherited_font_object.or(template_font_object);
     }
     inherited_font_object
+}
+
+/// Two names of a list can share a base; it applies for each (clean-room answer 478, Q1). Only a
+/// name in `path` is a cycle.
+fn apply_named_font_string_template(
+    state: &mut LuaState,
+    fontstring: &mut crate::widget::Frame,
+    name: &str,
+    path: &mut Vec<String>,
+) -> Option<Val> {
+    let key = name.to_ascii_lowercase();
+    if path.contains(&key) {
+        return None;
+    }
+    let template = crate::xml::get_font_string_template(name)?;
+    path.push(key);
+    let font_object = apply_font_string_template(state, fontstring, &template, path);
+    path.pop();
+    font_object
 }
 
 fn apply_font_object_by_name(
@@ -450,16 +426,16 @@ fn apply_font_string_template(
     state: &mut LuaState,
     fontstring: &mut crate::widget::Frame,
     template: &crate::xml::FontStringXml,
-    visited: &mut HashSet<String>,
+    path: &mut Vec<String>,
 ) -> Option<Val> {
     let mut inherited_font_object = None;
     if let Some(inherits) = template.inherits.as_deref() {
         let names = crate::xml::xml_template_names(Some(inherits));
-        inherited_font_object = apply_font_inherit_names(state, fontstring, names, visited);
+        inherited_font_object = apply_font_inherit_names(state, fontstring, names, path);
     }
     if let Some(font) = template.font.as_deref() {
         let names = crate::xml::xml_template_names(Some(font));
-        let font_object = apply_font_inherit_names(state, fontstring, names, visited);
+        let font_object = apply_font_inherit_names(state, fontstring, names, path);
         inherited_font_object = inherited_font_object.or(font_object);
     }
     apply_font_string_template_fields(state, fontstring, template);
@@ -710,27 +686,6 @@ fn named_color(state: &mut LuaState, name: &str) -> Option<crate::widget::Color>
     Some(crate::widget::Color::new(
         r as f32, g as f32, b as f32, a as f32,
     ))
-}
-
-fn apply_font_string_template_mixins<'a>(
-    state: &mut LuaState,
-    child_id: u64,
-    names: impl IntoIterator<Item = &'a str>,
-) -> LuaResult<()> {
-    let mixins = crate::xml::collect_font_string_mixins_for_names(names, None);
-    if mixins.is_empty() {
-        return Ok(());
-    }
-
-    // A template's mixin does not take the caller's source; a tagged field of
-    // the mixin still spreads its tag.
-    crate::loader::stack_taint::with_source(state, None, |state| {
-        crate::lua_api::globals::create_frame::apply_frame_mixins(
-            state,
-            child_id,
-            Some(&mixins.join(",")),
-        )
-    })
 }
 
 pub(crate) fn apply_font_object_fields(

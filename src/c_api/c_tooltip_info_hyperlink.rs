@@ -4,6 +4,7 @@ pub(crate) mod catalog;
 pub mod inputs;
 pub mod parse;
 
+use crate::c_api::tooltip_getter_args::{optional_bool, optional_signed};
 use crate::lua_api::globals::missing_surface::tooltip_info::{
     append_line, compose_tooltip, tooltip_for_currency, tooltip_for_item_context_with_sell_price,
     tooltip_for_item_hyperlink, tooltip_for_link_spell,
@@ -38,11 +39,13 @@ pub(crate) fn get_hyperlink(state: &mut LuaState) -> LuaResult<u32> {
     }
 }
 
+const HYPERLINK_USAGE: &str = "Usage: local data = C_TooltipInfo.GetHyperlink(hyperlink [, optionalArg1, optionalArg2, hideVendorPrice])";
+
 fn parse_hyperlink_request(state: &mut LuaState) -> LuaResult<Option<HyperlinkRequest>> {
     let text = String::from_stack(state, 1)?;
-    let first = Option::<i32>::from_stack(state, 2)?;
-    let second = Option::<i32>::from_stack(state, 3)?;
-    let hide_price = Option::<bool>::from_stack(state, 4)?.unwrap_or(false);
+    let first = optional_signed(state, 2, HYPERLINK_USAGE)?;
+    let second = optional_signed(state, 3, HYPERLINK_USAGE)?;
+    let hide_price = optional_bool(state, 4, HYPERLINK_USAGE)?;
     // The initializer's pre-existing second field is zero in our request model.
     Ok(parse::parse(&text, first, second, hide_price, 0))
 }

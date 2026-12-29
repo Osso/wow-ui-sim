@@ -53,7 +53,6 @@ fn rounded(count: f32, decimals: usize) -> String {
 mod tests {
     use super::*;
     use crate::client_profile::ACTIVE;
-    use crate::render::strip_wow_markup;
 
     #[test]
     fn the_forms_of_the_client() {
@@ -80,7 +79,7 @@ mod tests {
     fn the_font_string_selects_each_form() {
         let text = "1 |4hour:hrs;, 1.5 |4hour:hrs; and 2 |4day:days; of 1.50 |4day:days;";
         assert_eq!(
-            strip_wow_markup(text),
+            crate::render::choose_plural_words(text),
             "1 hour, 1.5 hrs and 2 days of 1.50 days"
         );
     }

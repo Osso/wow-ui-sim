@@ -3,7 +3,7 @@
 
 use std::cmp::Ordering;
 
-/// Two tables of `ID<TAB>flag<TAB>text`, sorted by ID. A line without a tab belongs to the text before it.
+/// Three tables of `ID<TAB>flag<TAB>text`, sorted by ID. A line without a tab belongs to the text before it.
 macro_rules! tables {
     ($client:literal) => {
         const SPELLS: &str = include_str!(concat!(
@@ -13,6 +13,9 @@ macro_rules! tables {
         ));
         const LEARN: &str =
             include_str!(concat!("../data/item_effect_texts/", $client, "-learn.tsv"));
+        /// The aura texts of the client with their variables. Same columns, the flag is empty.
+        const AURAS: &str =
+            include_str!(concat!("../data/item_effect_texts/", $client, "-auras.tsv"));
         pub(crate) const AMOUNTS: &str = include_str!(concat!(
             "../data/item_effect_texts/",
             $client,
@@ -55,6 +58,11 @@ pub(crate) const TALENT_POINTS: &str = if cfg!(feature = "client-retail") {
 /// not resolved.
 pub fn spell_description(spell_id: u32) -> Option<&'static str> {
     row(SPELLS, spell_id).map(|(_, text)| text)
+}
+
+/// The raw `AuraDescription_lang` of the spell. None: it is empty, or the aura is not in the table.
+pub(crate) fn aura_description(spell_id: u32) -> Option<&'static str> {
+    row(AURAS, spell_id).map(|(_, text)| text)
 }
 
 /// Whether the spell hides its total cooldown (attribute 6 bit 0).

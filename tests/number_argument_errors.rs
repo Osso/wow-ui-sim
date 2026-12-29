@@ -98,3 +98,71 @@ fn an_import_entry_names_its_bad_field() {
         fails("2 to 'ImportLoadout' (", 7)
     "#);
 }
+
+/// Calls each getter with one bad first argument. `reader` is the documented type of that argument.
+fn run_getters(script: &str) {
+    run(&format!(
+        r#"
+        local int32 = "outside of expected range -2147483648 to 2147483647 - "
+        local index = "outside of expected range 0 to 4294967295 - "
+        local getters = {{
+            {{"GetAchievementByID", "achievementID", int32}},
+            {{"GetToyByItemID", "itemID", int32}},
+            {{"GetOwnedItemByID", "itemID", int32}},
+            {{"GetEquipmentSet", "setID", int32}},
+            {{"GetAction", "actionID", index}},
+            {{"GetMerchantItem", "slot", index}},
+            {{"GetShapeshift", "slot", index}},
+            {{"GetTrainerService", "serviceIndex", index}},
+            {{"GetSocketedRelic", "slotIndex", index}},
+        }}
+        for _, getter in ipairs(getters) do
+            local name, argument, range = unpack(getter)
+            local usage = "Usage: local data = C_TooltipInfo." .. name .. "(" .. argument .. ")"
+            local function rejects(value, detail)
+                local ok, message = pcall(C_TooltipInfo[name], value)
+                assert(not ok and message == "bad argument #1 to '" .. name .. "' (" .. detail .. ")",
+                    name .. " " .. tostring(value) .. ": " .. tostring(message))
+            end
+            {script}
+        end"#
+    ));
+}
+
+/// Clean room answer 492, part 2.
+#[test]
+fn a_tooltip_getter_gives_the_range_before_the_usage() {
+    run_getters(
+        r#"
+        for _, value in ipairs({"abc", true, false, {}, 4294967296, 0/0}) do
+            rejects(value, range .. usage)
+        end
+        rejects(nil, usage)
+        "#,
+    );
+}
+
+/// Clean room answer 492, part 3: only the reader of an index has no negative numbers.
+#[test]
+fn a_negative_number_is_an_error_for_an_index_only() {
+    run_getters(
+        r#"
+        if range == index then
+            rejects(-1, range .. usage)
+        else
+            assert(pcall(C_TooltipInfo[name], -1), name)
+        end
+        "#,
+    );
+}
+
+/// Clean room answer 492, parts 1 and 3.
+#[test]
+fn a_tooltip_getter_reads_a_numeric_text_and_cuts_the_fraction() {
+    run(r#"
+        A_Admin.AddBagItem(0, 1, 19168, 1)
+        for _, slot in ipairs({1, 1.9, "1", " +1 ", "1.9", "0x1", "1e0"}) do
+            assert(C_TooltipInfo.GetBagItem(0, slot).id == 19168, tostring(slot))
+        end
+    "#);
+}

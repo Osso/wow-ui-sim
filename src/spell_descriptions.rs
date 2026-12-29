@@ -52,10 +52,10 @@ fn forever_text(id: u32) -> Option<&'static str> {
 #[cfg(all(test, any(feature = "client-mists", feature = "client-wowforever")))]
 mod tests {
     use crate::lua_api::SimState;
-    use crate::spell_description_resolver::resolve_spell_description_or_empty;
+    use crate::spell_description_resolver::resolve_spell_description;
 
     fn shown(spell_id: u32) -> String {
-        resolve_spell_description_or_empty(&SimState::default(), spell_id)
+        resolve_spell_description(&SimState::default(), spell_id)
     }
 
     #[cfg(feature = "client-mists")]

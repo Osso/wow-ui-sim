@@ -35,7 +35,10 @@ fn eval_text(env: &WowLuaEnv, code: &str) -> String {
 fn several_costs_have_one_text_with_the_melee_range_beside_it() {
     let env = env();
     let combo_points = if ACTIVE.shares_retail_12_api() {
-        eval_text(&env, r#""\n" .. COMBO_POINTS_COST:format("1 to 5")"#)
+        eval_text(
+            &env,
+            r#""\n" .. COMBO_POINTS_COST:format("1 to 5"):gsub("|4Point:Points;", "Points")"#,
+        )
     } else {
         String::new()
     };
@@ -53,7 +56,10 @@ fn several_costs_have_one_text_with_the_melee_range_beside_it() {
 fn army_of_the_dead_costs_runes() {
     let env = env();
     let expected = if ACTIVE.uses_retail_model() {
-        eval_text(&env, r#"RUNE_COST:format("1")"#)
+        eval_text(
+            &env,
+            r#"(RUNE_COST:format("1"):gsub("|4Rune:Runes;", "Rune"))"#,
+        )
     } else {
         "1 Blood\n1 Frost\n1 Unholy".to_owned()
     };

@@ -98,7 +98,7 @@ fn dependencies_accessor_returns_shared_xml_via_dependencies_key() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn allow_load_both_lowercase_resolves_correctly() {
     let toc = TocFile::from_file(&social_toast_toc()).expect("TOC parses");
@@ -249,7 +249,7 @@ fn body_lists_lua_before_xml() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn appears_in_eager_discovery_on_all_four_screens() {
     let ui = blizzard_ui_dir();
@@ -420,6 +420,9 @@ fn social_toast_template_materializes_with_close_button_child_and_low_strata(env
                  if not f then return 'frame nil' end \
                  local missing = {} \
                  if type(f.CloseButton) ~= 'table' then table.insert(missing, 'CloseButton:'..type(f.CloseButton)) end \
+                 if type(f.glow) ~= 'table' then table.insert(missing, 'glow:'..type(f.glow)) \
+                 elseif type(f.glow.animIn) ~= 'table' then table.insert(missing, 'glow.animIn:'..type(f.glow.animIn)) end \
+                 for _, key in ipairs({'animIn', 'waitAndAnimOut'}) do if type(f[key]) ~= 'table' then table.insert(missing, key) end end \
                  if f:GetFrameStrata() ~= 'LOW' then table.insert(missing, 'strata:'..f:GetFrameStrata()) end \
                  if #missing == 0 then return 'OK' else return table.concat(missing, ',') end";
     let report: String = env.eval(probe).expect("SocialToastTemplate materialize");
@@ -429,22 +432,9 @@ fn social_toast_template_materializes_with_close_button_child_and_low_strata(env
          CloseButton parentKey (Button child via the <Frames> block, \
          inherits=\"SocialToastCloseButtonTemplate\" which carries \
          parentKey=\"CloseButton\") and frameStrata=LOW (toasts float \
-         above world but below modals). \
-         \
-         Known simulator gap: anonymous animation / texture inheritance \
-         (`<AnimationGroup inherits=\"SocialToastAnimInTemplate\"/>` and \
-         `<Texture inherits=\"SocialToastGlowTemplate\">`) does not \
-         propagate parentKey from the inherited template at \
-         src/loader/helpers_anim.rs:18-22 and src/loader/xml_texture.rs \
-         — the codegen only emits the parent assignment when the \
-         inheriting element itself has parentKey set, not the inherited \
-         template. So `f.animIn` / `f.waitAndAnimOut` / `f.glow` resolve \
-         to nil even though the underlying AnimationGroup / Texture \
-         objects are constructed. The toast frame still functions \
-         visually because the alert-frame queue drives playback via \
-         FrameXML's AlertFrame_PlayInAnimation / PlayOutAnimation \
-         helpers which traverse the animation list rather than the \
-         parentKey shortcut"
+         above world but below modals). The glow texture has parentKey \
+         `glow` and the group `animIn` from SocialToastGlowTemplate. The \
+         groups of the frame take `animIn` and `waitAndAnimOut` from their templates"
     );
 }
 }

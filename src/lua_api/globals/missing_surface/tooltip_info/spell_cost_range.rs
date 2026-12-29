@@ -18,7 +18,7 @@ pub(crate) struct CostRangeRow {
     pub right: Option<String>,
 }
 
-pub(crate) fn cost_range_rows(state: &mut LuaState, spell_id: u32) -> LuaResult<Vec<CostRangeRow>> {
+pub(super) fn cost_range_rows(state: &mut LuaState, spell_id: u32) -> LuaResult<Vec<CostRangeRow>> {
     let cost = cost_text(state, spell_id)?;
     let ranges = range_texts(state, spell_id)?;
     Ok(arrange_rows(cost, ranges))

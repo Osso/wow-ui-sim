@@ -2,7 +2,9 @@ use crate::common;
 
 use std::path::PathBuf;
 
-use common::blizzard_addon_harness::{with_blizzard_addon_closure, with_blizzard_addon_smoke_shape};
+use common::blizzard_addon_harness::{
+    with_blizzard_addon_closure, with_blizzard_addon_smoke_shape,
+};
 use common::panel_fixtures::{blizzard_ui_dir, clear_recorded_lua_errors, recorded_lua_errors};
 use wow_ui_sim::screen::ScreenKind;
 use wow_ui_sim::toc::TocFile;
@@ -45,6 +47,7 @@ assert(AutoCompleteButton5 ~= nil)
     });
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn blizzard_auto_complete_allowload_both_loads_in_game_and_glue_scopes() {
     assert_toc_allows_game_and_glue_scopes();

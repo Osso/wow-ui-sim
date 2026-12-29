@@ -51,8 +51,8 @@ pub(crate) fn register_slot(state: &mut LuaState, namespace: GcRef<Table>) -> Lu
 }
 
 fn produce_azerite_essence_tooltip(state: &mut LuaState) -> LuaResult<u32> {
-    let essence_id = tooltip_getter_args::round7_signed(state, 1, ESSENCE_USAGE)?;
-    let requested_rank = tooltip_getter_args::round7_optional_unsigned(state, 2, ESSENCE_USAGE)?;
+    let essence_id = tooltip_getter_args::signed(state, 1, ESSENCE_USAGE)?;
+    let requested_rank = tooltip_getter_args::optional_unsigned(state, 2, ESSENCE_USAGE)?;
     // INFERRED for Forever: reuse Retail's supplied essence catalog and state model.
     if !ACTIVE.shares_retail_12_api() || essence_id < 0 {
         return no_values();

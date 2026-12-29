@@ -131,7 +131,7 @@ fn toc_raw_bytes_pin_four_metadata_directives() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn body_resolves_to_twelve_entries_in_canonical_order() {
     let toc = TocFile::from_file(&soulbinds_toc()).expect("TOC parses");
@@ -174,7 +174,7 @@ fn body_resolves_to_twelve_entries_in_canonical_order() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn bootstrap_loads_before_util_to_publish_soulbinds_namespace_before_consumers() {
     let toc = TocFile::from_file(&soulbinds_toc()).expect("TOC parses");
@@ -201,7 +201,7 @@ fn bootstrap_loads_before_util_to_publish_soulbinds_namespace_before_consumers()
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn templates_xml_loads_before_node_xml_for_select_button_template_inheritance() {
     let toc = TocFile::from_file(&soulbinds_toc()).expect("TOC parses");
@@ -256,7 +256,7 @@ fn templates_xml_loads_before_node_xml_for_select_button_template_inheritance() 
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn soulbinds_xml_is_last_so_register_ui_panel_runs_after_viewer_exists() {
     let toc = TocFile::from_file(&soulbinds_toc()).expect("TOC parses");

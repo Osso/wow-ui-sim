@@ -34,6 +34,12 @@ pub struct AnimationGroupXml {
     pub looping: Option<String>,
     #[serde(rename = "$value", default)]
     pub elements: Vec<AnimationElement>,
+    /// After resolution: the links of all nodes, bases first.
+    #[serde(skip)]
+    pub parent_links: Vec<super::types_elements::ParentLink>,
+    /// After resolution: inherited names without a group template.
+    #[serde(skip)]
+    pub missing_templates: Vec<String>,
 }
 
 /// Elements that can appear inside an AnimationGroup.

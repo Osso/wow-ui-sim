@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use crate::c_api::tooltip_getter_args::one_based_index;
+use crate::c_api::tooltip_getter_args::{one_based_index, optional_signed};
 use crate::lua_api::global_colors::client_color_argb;
 use crate::lua_api::globals::missing_surface::tooltip_info::{
     append_line, compose_tooltip, global_text, item_quality_color, named_color,
@@ -366,8 +366,7 @@ pub(crate) fn get_quest_log_currency(state: &mut LuaState) -> LuaResult<u32> {
     let selector =
         String::from_stack(state, 1).map_err(|_| runtime_error(QUEST_LOG_CURRENCY_USAGE))?;
     let source_index = one_based_index(state, 2, QUEST_LOG_CURRENCY_USAGE)?;
-    let requested_quest =
-        Option::<i32>::from_stack(state, 3).map_err(|_| runtime_error(QUEST_LOG_CURRENCY_USAGE))?;
+    let requested_quest = optional_signed(state, 3, QUEST_LOG_CURRENCY_USAGE)?;
     let selector = selector.to_ascii_lowercase();
     if !matches!(selector.as_str(), "reward" | "required" | "choice") {
         return crate::c_api::tooltip_data::unknown_getter_failure();

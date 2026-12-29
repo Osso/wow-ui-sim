@@ -109,8 +109,10 @@ pub(crate) mod base_mana;
     feature = "client-wowforever"
 ))]
 pub(crate) mod class_spellbook;
+mod mount_capabilities;
 pub mod peaceful_spells;
 pub mod player_power;
+mod priority_auras;
 pub mod spell_amounts;
 pub mod spell_auto_place;
 pub mod spell_cast_rows;

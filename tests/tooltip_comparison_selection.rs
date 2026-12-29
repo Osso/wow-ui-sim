@@ -68,6 +68,34 @@ fn armor_and_jewelry_compare_with_the_worn_items_of_their_slots() {
         .unwrap();
 }
 
+/// The slots of the two professions are 20-22 and 23-25. WoW Forever has no such item types.
+#[cfg(not(feature = "client-wowforever"))]
+#[test]
+fn a_profession_item_compares_with_the_worn_items_of_its_profession() {
+    env()
+        .exec(
+            r#"
+            local HAMMER, OTHER_HAMMER, PICK = 5956, 136350, 778
+            local TOOLBOX, OTHER_TOOLBOX, HELMET = 191230, 191235, 198243
+            for slot = 20, 30 do A_Admin.UnequipItem(slot) end
+            ExpectNothing(OTHER_HAMMER)
+            A_Admin.EquipItem(23, PICK)
+            A_Admin.EquipItem(24, HELMET)
+            ExpectNothing(OTHER_HAMMER)
+            ExpectNothing(TOOLBOX)
+
+            A_Admin.EquipItem(20, HAMMER)
+            Expect(OTHER_HAMMER, SINGLE, HAMMER)
+            ExpectNothing(TOOLBOX)
+            A_Admin.EquipItem(21, TOOLBOX)
+            Expect(OTHER_TOOLBOX, SINGLE, TOOLBOX)
+            A_Admin.EquipItem(22, OTHER_TOOLBOX)
+            Expect(TOOLBOX, SINGLE, OTHER_TOOLBOX, TOOLBOX)
+            "#,
+        )
+        .unwrap();
+}
+
 #[test]
 fn a_hand_item_compares_with_the_hands_that_can_hold_it() {
     env()

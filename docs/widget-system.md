@@ -75,7 +75,6 @@ The `Frame` struct is the fundamental data structure representing any widget in 
 - **`atlas: Option<String>`** -- Atlas name if set via SetAtlas
 - **`horiz_tile: bool`** / **`vert_tile: bool`** -- Tiling flags
 - **`blend_mode: BlendMode`** (default: Alpha)
-- **`nine_slice_layout`** / **`nine_slice_atlas`** -- Nine-slice rendering
 - **`is_mask: bool`** (default: false) -- Don't render (mask textures)
 
 ### Backdrop

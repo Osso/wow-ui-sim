@@ -297,50 +297,27 @@ fn fontstring_onload_function_fires_after_parent_key_assignment() {
     );
 }
 
+/// The method exists at the load: the client looks it up when it installs the script (answer 446).
 #[test]
 fn test_xml_scripts_method_attribute() {
-    let env = WowLuaEnv::new().unwrap();
-    let temp_dir = std::env::temp_dir().join("wow-sim-test-method");
-    std::fs::create_dir_all(&temp_dir).unwrap();
-    let xml_path = temp_dir.join("test_method.xml");
-    std::fs::write(
-        &xml_path,
-        r#"<Ui>
-        <Frame name="MethodTestFrame" parent="UIParent">
-            <Scripts><OnShow method="OnShowHandler"/></Scripts>
-        </Frame>
-    </Ui>"#,
-    )
-    .unwrap();
-
-    let addon_table = env.create_addon_table().unwrap();
-    let ctx =
-        AddonContext::new(env.lua(), "TestAddon", addon_table, &temp_dir, false, false).unwrap();
-    load_xml_file(
-        &env.loader_env(),
-        &xml_path,
-        &ctx,
-        &mut LoadTiming::default(),
-        &mut Vec::new(),
-    )
-    .unwrap();
-
-    env.exec(
+    let t = load_test_xml(
+        "script-method",
         r#"
-        METHOD_CALLED = false
-        function MethodTestFrame:OnShowHandler() METHOD_CALLED = true end
-    "#,
-    )
-    .unwrap();
-    env.exec("MethodTestFrame:GetScript('OnShow')(MethodTestFrame)")
-        .unwrap();
-
-    let method_called: bool = env.eval("return METHOD_CALLED").unwrap();
-    assert!(
-        method_called,
-        "OnShow should have called OnShowHandler method"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Script>MethodTestMixin = { Handler = function(self) self.called = true end }</Script>
+            <Frame name="MethodTestFrame" parent="UIParent" mixin="MethodTestMixin">
+                <Scripts><OnEnter method="Handler"/></Scripts>
+            </Frame>
+        </Ui>
+        "#,
     );
-    std::fs::remove_file(&xml_path).ok();
+    t.env
+        .exec("MethodTestFrame:GetScript('OnEnter')(MethodTestFrame)")
+        .unwrap();
+    t.assert_lua_true(
+        "return MethodTestFrame.called",
+        "OnEnter should call the method of the mixin",
+    );
 }
 
 #[test]
@@ -841,5 +818,258 @@ fn assert_nested_parent_relationships(t: &TestCtx) {
     t.assert_lua_str(
         "return GrandchildButton:GetParent():GetName() or 'nil'",
         "ChildFrame",
+    );
+}
+
+#[test]
+fn text_set_by_the_onload_of_a_layer_fontstring_stays() {
+    let t = load_test_xml(
+        "fontstring-onload-text",
+        r#"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Script>
+                function SetReadyText(fontString)
+                    TextAtLoad = fontString:GetText()
+                    fontString:SetText("Ready")
+                end
+            </Script>
+            <Frame name="FontStringTextOwner" parent="UIParent">
+                <Layers>
+                    <Layer level="ARTWORK">
+                        <FontString parentKey="Label" text="Initial Label">
+                            <Scripts><OnLoad function="SetReadyText"/></Scripts>
+                        </FontString>
+                        <FontString parentKey="Plain" text="2 |4item:items;"/>
+                    </Layer>
+                </Layers>
+            </Frame>
+        </Ui>
+        "#,
+    );
+
+    let texts: (String, String, String) = t
+        .env
+        .eval("return TextAtLoad, FontStringTextOwner.Label:GetText(), FontStringTextOwner.Plain:GetText()")
+        .unwrap();
+    assert_eq!(
+        texts,
+        (
+            "Initial Label".to_owned(),
+            "Ready".to_owned(),
+            "2 items".to_owned()
+        )
+    );
+}
+
+#[test]
+fn first_parent_of_the_templates_from_left_to_right_wins() {
+    let ctx = load_test_xml(
+        "template-parent-order",
+        r#"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Frame name="ParentOfBase" parent="UIParent"/>
+            <Frame name="ParentOfDerived" parent="UIParent"/>
+            <Frame name="ParentOfSecond" parent="UIParent"/>
+            <Frame name="ParentBaseTemplate" parent="ParentOfBase" virtual="true"/>
+            <Frame name="ParentDerivedTemplate" parent="ParentOfDerived"
+                inherits="ParentBaseTemplate" virtual="true"/>
+            <Frame name="ParentPlainTemplate" inherits="ParentBaseTemplate" virtual="true"/>
+            <Frame name="ParentSecondTemplate" parent="ParentOfSecond" virtual="true"/>
+            <Frame name="$parentDerivedChild" inherits="ParentDerivedTemplate"/>
+            <Frame name="$parentListChild" inherits="ParentPlainTemplate, ParentSecondTemplate"/>
+            <Frame name="$parentOwnChild" parent="ParentOfSecond" inherits="ParentDerivedTemplate"/>
+        </Ui>
+        "#,
+    );
+
+    ctx.assert_lua_true(
+        "return ParentOfDerivedDerivedChild:GetParent() == ParentOfDerived",
+        "the derived template wins over its base",
+    );
+    ctx.assert_lua_true(
+        "return ParentOfBaseListChild:GetParent() == ParentOfBase",
+        "the base of the first template wins over the second template",
+    );
+    ctx.assert_lua_true(
+        "return ParentOfSecondOwnChild:GetParent() == ParentOfSecond",
+        "the attribute of the frame wins",
+    );
+}
+
+#[test]
+fn set_parent_with_the_same_parent_changes_nothing() {
+    let ctx = load_test_xml(
+        "same-parent-points",
+        r#"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Frame name="SamePointsParent" parent="UIParent">
+                <Frames>
+                    <Frame parentKey="Child" setAllPoints="true"/>
+                    <Frame parentKey="Last"/>
+                </Frames>
+            </Frame>
+        </Ui>
+        "#,
+    );
+
+    ctx.env
+        .exec(
+            r#"
+            local parent = SamePointsParent
+            local child = parent.Child
+            child:ClearAllPoints()
+            child:SetPoint("LEFT", parent, "LEFT", 5, 0)
+            child:SetFrameStrata("HIGH")
+            child:SetFrameLevel(40)
+            child:SetParent(parent)
+            assert(child:GetNumPoints() == 1, "points: " .. child:GetNumPoints())
+            assert(child:GetPoint(1) == "LEFT" and select(4, child:GetPoint(1)) == 5)
+            assert(child:GetFrameStrata() == "HIGH" and child:GetFrameLevel() == 40)
+            assert(parent:GetChildren() == child, "the child order")
+        "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn set_all_points_of_xml_stays_on_the_old_parent() {
+    let ctx = load_test_xml(
+        "old-parent-points",
+        r#"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Frame name="OldPointsParent" parent="UIParent">
+                <Size x="200" y="100"/>
+                <Anchors><Anchor point="CENTER"/></Anchors>
+                <Frames><Frame parentKey="Child" setAllPoints="true"/></Frames>
+            </Frame>
+        </Ui>
+        "#,
+    );
+
+    ctx.env
+        .exec(
+            r#"
+            local child = OldPointsParent.Child
+            child:SetParent(CreateFrame("Frame", nil, UIParent))
+            assert(select(2, child:GetPoint(1)) == OldPointsParent)
+            assert(select(2, child:GetPoint(2)) == OldPointsParent)
+            assert(math.abs(child:GetWidth() - 200) < 0.01, "width: " .. child:GetWidth())
+            OldPointsParent:SetWidth(300)
+            assert(math.abs(child:GetWidth() - 300) < 0.01, "new width: " .. child:GetWidth())
+        "#,
+        )
+        .unwrap();
+}
+
+/// Clean-room answer 475, Q4.
+#[test]
+fn parent_attribute_replaces_the_enclosing_frame_of_a_child() {
+    let ctx = load_test_xml(
+        "child-parent-attribute",
+        r#"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Frame name="OtherParent" parent="UIParent"/>
+            <Frame name="OtherParentTemplate" parent="OtherParent" virtual="true"/>
+            <Frame name="EnclosingTemplate" virtual="true">
+                <Frames>
+                    <Frame name="$parentOwn" parent="OtherParent"/>
+                    <Frame name="$parentInherited" inherits="OtherParentTemplate"/>
+                    <Frame name="$parentPlain"/>
+                </Frames>
+            </Frame>
+            <Frame name="EnclosingFrame" parent="UIParent">
+                <Frames><Frame name="$parentLoaded" inherits="OtherParentTemplate"/></Frames>
+            </Frame>
+        </Ui>
+        "#,
+    );
+    ctx.assert_lua_true(
+        r#"(function()
+            assert(OtherParentLoaded:GetParent() == OtherParent, "loaded child")
+            local made = CreateFrame("Frame", "MadeFrame", UIParent, "EnclosingTemplate")
+            assert(OtherParentOwn:GetParent() == OtherParent, "own attribute")
+            assert(OtherParentInherited:GetParent() == OtherParent, "template attribute")
+            return MadeFramePlain:GetParent() == made and made:GetNumChildren() == 1
+        end)()"#,
+        "the parent attribute should win over the enclosing frame",
+    );
+}
+
+/// Clean-room answer 475, Q4.
+#[test]
+fn unknown_parent_name_gives_an_error_and_no_parent() {
+    let ctx = load_test_xml(
+        "unknown-parent",
+        r#"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Frame name="LostTemplate" parent="NoSuchParent" virtual="true"/>
+            <Frame name="LostHostTemplate" virtual="true">
+                <Frames><Frame name="LostMade" inherits="LostTemplate"/></Frames>
+            </Frame>
+            <Frame name="LostHost" parent="UIParent">
+                <Frames><Frame name="LostLoaded" inherits="LostTemplate"/></Frames>
+            </Frame>
+        </Ui>
+        "#,
+    );
+    ctx.assert_lua_true(
+        r#"(function()
+            CreateFrame("Frame", nil, UIParent, "LostHostTemplate")
+            return LostHost ~= nil and LostLoaded:GetParent() == nil and LostMade:GetParent() == nil
+        end)()"#,
+        "the frames should exist without a parent",
+    );
+    let errors = ctx.env.state().borrow().lua_errors.join("\n");
+    assert!(
+        errors.contains("Couldn't find frame parent: NoSuchParent"),
+        "{errors}"
+    );
+}
+
+/// Clean-room answer 477, Q1.
+#[test]
+fn parent_key_and_array_go_on_the_real_parent_only() {
+    let ctx = load_test_xml(
+        "real-parent-keys",
+        r#"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Frame name="KeyOther" parent="UIParent"/>
+            <Frame name="KeyTemplate" parentKey="FromTemplate" parentArray="TemplateList" virtual="true"/>
+            <Frame name="KeyHostTemplate" virtual="true">
+                <Frames>
+                    <Frame parent="KeyOther" parentKey="Own" parentArray="List" inherits="KeyTemplate"/>
+                    <Frame name="KeyLost" parent="NoSuchParent" parentKey="Lost" parentArray="LostList"/>
+                </Frames>
+            </Frame>
+            <Frame name="KeyHost" parent="UIParent">
+                <Frames>
+                    <Frame parent="KeyOther" parentKey="Own" parentArray="List" inherits="KeyTemplate"/>
+                    <Frame name="KeyLost" parent="NoSuchParent" parentKey="Lost" parentArray="LostList"/>
+                </Frames>
+            </Frame>
+            <Frame name="KeyTop" parentKey="TopOwn" parentArray="TopList" inherits="KeyTemplate"/>
+        </Ui>
+        "#,
+    );
+    ctx.assert_lua_true(
+        r#"(function()
+            local keys = {"Own", "List", "FromTemplate", "TemplateList", "Lost", "LostList", "TopOwn", "TopList"}
+            local function none(frame, label)
+                for _, key in ipairs(keys) do assert(frame[key] == nil, label .. " has " .. key) end
+            end
+            local function onOther(count)
+                assert(KeyOther.Own and KeyOther.Own == KeyOther.FromTemplate, "keys " .. count)
+                assert(KeyOther.Own:GetParent() == KeyOther, "parent " .. count)
+                assert(#KeyOther.List == count and #KeyOther.TemplateList == count, "arrays " .. count)
+                assert(KeyOther.List[count] == KeyOther.Own, "entry " .. count)
+            end
+            onOther(1)
+            none(KeyHost, "loaded host")
+            none(CreateFrame("Frame", nil, UIParent, "KeyHostTemplate"), "made host")
+            onOther(2)
+            none(UIParent, "UIParent")
+            return KeyLost:GetParent() == nil and KeyTop:GetParent() == nil
+        end)()"#,
+        "keys and arrays should be on the real parent only",
     );
 }

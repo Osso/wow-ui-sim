@@ -1565,7 +1565,8 @@ fn private_aura_frame_id(env: &WowLuaEnv, parent: &str) -> u64 {
 }
 
 #[cfg(modern_retail_api)]
-fn assert_private_aura_tooltip(env: &WowLuaEnv, parent: &str, name: &str, duration: &str) {
+/// The tooltip of the aura: its name, its time and a description, which comes back.
+fn private_aura_description(env: &WowLuaEnv, parent: &str, name: &str, duration: &str) -> String {
     let aura_id = private_aura_frame_id(env, parent);
     env.fire_script_handler(aura_id, "OnEnter", Vec::new())
         .expect("selected Blizzard private-aura OnEnter handler should run");
@@ -1580,12 +1581,12 @@ fn assert_private_aura_tooltip(env: &WowLuaEnv, parent: &str, name: &str, durati
     assert_eq!(actual.0.as_deref(), Some("GetUnitPrivateAura"));
     assert_eq!(actual.1.as_deref(), Some(name));
     assert_eq!(actual.2.as_deref(), Some(duration));
-    assert!(
-        actual.3.as_deref().is_some_and(|text| !text.is_empty()),
-        "selected Blizzard consumer should include the aura description"
-    );
     env.fire_script_handler(aura_id, "OnLeave", Vec::new())
         .expect("selected Blizzard private-aura OnLeave handler should run");
+    actual
+        .3
+        .filter(|text| !text.is_empty())
+        .expect("selected Blizzard consumer should include the aura description")
 }
 
 #[cfg(modern_retail_api)]
@@ -1614,13 +1615,23 @@ fn private_aura_tooltip_uses_the_selected_instance_data() {
             .entry(302)
             .or_default()
             .remaining_text = Some("59 sec".into());
+        // Spells with an aura text: Devotion Aura and Arcane Intellect.
+        let private = &mut state.private_aura_data;
+        let listed = private.private_auras_by_unit.values_mut().flatten();
+        let by_instance = private.aura_data_by_unit.values_mut();
+        for entry in listed.chain(by_instance.flat_map(|auras| auras.values_mut())) {
+            let is_first = entry.aura.aura_instance_id == 301;
+            entry.aura.spell_id = if is_first { 465 } else { 1459 };
+        }
     }
     env.exec_rilua_secure(PRIVATE_AURA_ANCHOR_PLACEMENT_PROBE)
         .expect("private aura anchors should initialize in the secure UI");
     wow_ui_sim::startup::process_pending_timers(&env);
     wow_ui_sim::startup::fire_one_on_update_tick(&env);
-    assert_private_aura_tooltip(&env, "PrivateAuraAnchorParent1", "Private 301", "29 sec");
-    assert_private_aura_tooltip(&env, "PrivateAuraAnchorParent2", "Private 302", "59 sec");
+    let first = private_aura_description(&env, "PrivateAuraAnchorParent1", "Private 301", "29 sec");
+    let second =
+        private_aura_description(&env, "PrivateAuraAnchorParent2", "Private 302", "59 sec");
+    assert_ne!(first, second, "each instance has the text of its own spell");
 }
 
 /// A getter that registers past the link of the two tables is only in the public one.

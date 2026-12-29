@@ -61,6 +61,7 @@
 439		Restores ${70:90} health.
 440		Restores ${140:180} health.
 441		Restores ${280:360} health.
+453		Soothes the target, reducing the range at which it will attack you by 10 yards.  Only affects Humanoid targets level 40 or lower.  Lasts 15 sec.
 458		Summons and dismisses a rideable brown horse.
 459		Summons and dismisses a rideable gray wolf.
 465		Gives 55 additional armor to party members within 30 yards.  Players may only have one Aura on them per Paladin at any one time.
@@ -429,6 +430,7 @@ Each strike has a 30% chance of poisoning the enemy for 36 Nature damage over 12
 2830		Increase sharp weapon damage by 4 for 30 minutes.
 2831		Permanently increase the Stamina value by 1 and the Armor value by 8 of an item worn on the chest, legs, hands or feet.
 2832		Permanently increase the Stamina value by 2 and the armor value by 16 of an item worn on the chest, legs, hands or feet.
+2833		Permanently increase the Stamina value by $ec2 and armor value by $ec1 of an item worn on the chest, legs, hands or feet. Only usable on items level $ecim and above.
 2836		Greatly increased chance to detect traps.
 2860		Hurls a lightning bolt at the enemy, dealing $#134s Nature damage and then jumping to additional nearby enemies.  Each jump reduces the damage by $#?a415096[20%][30%].  Affects 3 total targets.
 2870		Cures 1 disease on the target.
@@ -857,6 +859,7 @@ Each strike has a chance of poisoning the enemy which instantly inflicts 10-30 d
 7745		Permanently enchant a Two-Handed Melee Weapon to do 4 additional points of damage.
 7748		Permanently enchant a piece of chest armor so that it increases the Stamina of the wearer by 3.
 7766		Permanently enchant bracers so they increase the wearer's Spirit by 3.
+7771		Permanently enchant a cloak to increase armor by $ec1.
 7776		Permanently enchant a piece of chest armor so that it increases the Intellect of the wearer by 3.
 7779		Permanently enchant bracers so they increase the wearer's Agility by 3.
 7782		Permanently enchant bracers so they increase the wearer's Strength by 3.
@@ -949,6 +952,7 @@ Each strike has a chance of poisoning the enemy which instantly inflicts 10-30 d
 8184		Summons a Fire Resistance Totem with 5 health at the feet of the caster for 5 min that increases the fire resistance of party or raid members within 30 yards by 30.
 8190		Summons a Magma Totem with 5 health at the feet of the caster for 20 sec that causes $#261s Fire damage to creatures within 8 yards every 2 seconds.
 8191		A burst of energy fills the caster, increasing $ghis:her; damage by 10 and armor by 150 for 15 sec.
+8192		Soothes the target, reducing the range at which it will attack you by 10 yards.  Only affects Humanoid targets level 55 or lower.  Lasts 15 sec.
 8198		Blasts nearby enemies with thunder increasing, the time between their attacks by 20% for 14 sec and doing 23 damage to them. Will affect up to 4 targets.
 8199		Teaches Stoneskin Totem (Rank 1).
 8200		Teaches Searing Totem (Rank 1).
@@ -1342,6 +1346,7 @@ Conjured items disappear if logged out for more than 15 minutes.
 10329		Heals a friendly target for $#404s.
 10332		An instant strike that causes 46% weapon damage plus an additional $#405s as Holy damage.
 10333		An instant strike that causes 50% weapon damage plus an additional $#406s as Holy damage.
+10344		Permanently increase the Stamina value by $ec2 and armor value by $ec1 of an item worn on the chest, legs, hands or feet. Only usable on items level $ecim and above.
 10351		Defense +48 for 5 sec.
 10370		Leave lacerations on the target, increasing physical damage taken by 1 for 1 min. Stacks up to 5 times.
 10373		Delivers a fatal wound for ${259:363} Physical damage. Deals 50% increased damage to targets below 25% health.
@@ -1447,6 +1452,7 @@ Conjured items disappear if logged out for more than 15 minutes.
 10947		Blasts the target for $#463s Shadow damage, but causes a high amount of threat.
 10951		A burst of Holy energy fills the caster, increasing armor by ${1170}.  Each melee or ranged damage hit against the priest will remove one charge.  Lasts 10 min or until 20 charges are used.
 10952		A burst of Holy energy fills the caster, increasing armor by ${1395}.  Each melee or ranged damage hit against the priest will remove one charge.  Lasts 10 min or until 20 charges are used.
+10953		Soothes the target, reducing the range at which it will attack you by 10 yards.  Only affects Humanoid targets level 70 or lower.  Lasts 15 sec.
 10955		Shackles the target undead enemy for up to 50 sec.  The shackled unit is unable to move, attack or cast spells.  Any damage caused will release the target.  Only one target can be shackled at a time.
 10957		Increases the target's resistance to Shadow spells by 45 for 10 min.
 10958		Increases the target's resistance to Shadow spells by 60 for 10 min.
@@ -1744,6 +1750,7 @@ Each strike has a 30% chance of poisoning the enemy, reducing all healing effect
 13380		Permanently enchant a Two-Handed Melee Weapon to add 5 to Spirit.
 13399		Consume two Un'Goro Soil samples and a Packet of Tharlendris seeds to make an Evergreen Herb Casing.
 13419		Permanently enchant a cloak to grant +3 Agility.
+13421		Permanently enchant a cloak to increase armor by $ec1.
 13424		Decrease the armor of the target by 50 for 30 sec.  While affected, the target cannot stealth or turn invisible.
 13438		Hurls a fiery ball that causes 51 Fire damage and an additional 12 damage over 6 sec.
 13439		Launches a bolt of frost at the enemy causing ${40:60} Frost damage and slowing movement speed by 50% for 5 sec.
@@ -1796,11 +1803,13 @@ Each strike has a 30% chance of poisoning the enemy, reducing all healing effect
 13612		Permanently enchant gloves to grant +2 mining skill.
 13617		Permanently enchant gloves to grant +2 herbalism skill.
 13620		Permanently enchant gloves to grant +2 fishing skill.
+13622		Permanently enchant a bracer so it increases the wearer's Intellect by $ec1.
 13626		Permanently enchant a piece of chest armor to grant +2 to all stats.
 13630		Scrape a sample of the hive wall from an area near a Gorishi hatchery.
 13631		Permanently enchant a shield to give 5 Stamina.
 13632		Turn three lesser mystic essences into a greater one.
 13633		Turn a greater mystic essence into three lesser ones.
+13635		Permanently enchant a cloak to give $ec1 additional armor.
 13637		Permanently enchant boots to give +4 Agility.
 13640		Permanently enchant a piece of chest armor to give +6 Stamina.
 13642		Permanently enchant bracers to give +5 Spirit.
@@ -1823,6 +1832,7 @@ Each strike has a 30% chance of poisoning the enemy, reducing all healing effect
 13739		Turn three lesser nether essences into a greater one.
 13740		Turn a greater nether essence into three lesser ones.
 13744		Increases Fire resistance by 33 and absorbs 465 Fire damage.  Lasts 15 sec.
+13746		Permanently enchant a cloak to give $ec1 additional armor.
 13750		Increases your Energy regeneration rate by 100% for 15 sec.
 13752		Decrease the armor of the target by 100 for 30 sec.  While affected, the target cannot stealth or turn invisible.
 13794		Permanently enchant a cloak to give 3 to all resistances.
@@ -2285,6 +2295,7 @@ Conjured items disappear if logged out for more than 15 minutes.
 18974		Apply near a Moonkin Stone to bring forth the stone's defender, Lunaclaw.
 18987		Place in the Darrowshire Town Square.
 19029		Combine 7 pieces of Living Rot inside the mortar and grind away with the pestle. Leave standing to allow coagulation.
+19057		Permanently increase the Stamina value by $ec2 and armor value by $ec1 of an item worn on the chest, legs, hands or feet. Only usable on items level $ecim and above.
 19069		Plant in bright beams of light.
 19138		Apply near a Moonkin Stone to bring forth the stone's defender, Lunaclaw.
 19199		Restores ${1050:1750} health and mana.
@@ -2421,6 +2432,7 @@ Conjured items disappear if logged out for more than 15 minutes.
 20012		Permanently enchant gloves to grant +10 Agility.
 20013		Permanently enchant gloves to grant +10 Strength.
 20014		Permanently enchant a cloak to give 5 to all resistances.
+20015		Permanently enchant a cloak to give $ec1 additional armor.
 20016		Permanently enchant a shield to give +9 Spirit.
 20017		Permanently enchant a shield to give +9 Stamina.
 20020		Permanently enchant boots to give +7 Stamina.
@@ -2779,6 +2791,7 @@ Unleashing this Seal's energy will judge an enemy for 40 sec, increasing Holy da
 22641		Charge an enemy, knocking it silly for 30 seconds. Also knocks you down, stunning you for a short period of time. Any damage caused will revive the target.
 22683		Protects the wearer from being fully engulfed by Shadow Flame.
 22700		Unfolds into a Field Repair Bot that can repair damaged items and purchase unwanted goods.  After 10 minutes its internal motor fails.
+22725		Permanently increase the defense value of an item worn on the chest, legs, hands or feet by $ec1. Only usable on items level $ecim and above.
 22729		Restores ${1440:1760} mana and health.
 22734		Restores ${4038} mana over 30 sec.  Must remain seated while drinking.
 22736		Disguise yourself as one of the Gordok ogres, and maybe even fool a particular captain in the process!  The suit will only hold together for 10 min.
@@ -5469,6 +5482,7 @@ The symptoms of this effect can manifest as either a 6 sec poison or a 12 sec di
 1248640		Permanently enchant gloves to increase Strength by 15.
 1248645		Permanently enchant gloves to increase Nature damage by up to 20.
 1248661		Permanently enchant bracers to give +9 Intellect.
+1248665		Permanently enchant bracers to give +$ec1 defense skill.
 1248682		Break the seals, releasing their energy.
 1248687		Restores 234 health over 21 sec.  Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 15% movement speed while in Westfall for 15 min. 
 1248751		Increases Spirit by 5%.
@@ -5582,8 +5596,14 @@ Venomous Blood deals 325 Nature damage per dose when it expires.
 1254740		Permanently increase the Attack Power value by 4 and the armor value by 16 of an item worn on the chest, legs, hands, or feet.
 1254742		Permanently increase the Spell Power value by 2 and the armor value by 16 of an item worn on the chest, legs, hands, or feet.
 1254747		Permanently increase the Stamina value by 3 and armor value by 24 of an item worn on the chest, legs, hands, or feet. Only usable on items level 15 and above.
+1254748		Permanently increase the Attack Power value by $ec2 and armor value by $ec1 of an item worn on the chest, legs, hands, or feet. Only usable on items level $ecim and above.
+1254750		Permanently increase the Spell Power value by $ec2 and armor value by $ec1 of an item worn on the chest, legs, hands, or feet. Only usable on items level $ecim and above.
 1254766		Permanently increase the Stamina value by 4 and armor value by 32 of an item worn on the chest, legs, hands, or feet. Only usable on items level 25 and above.
+1254767		Permanently increase the Spell Power value by $ec2 and armor value by $ec1 of an item worn on the chest, legs, hands, or feet. Only usable on items level $ecim and above.
+1254768		Permanently increase the Attack Power value by $ec2 and armor value by $ec1 of an item worn on the chest, legs, hands, or feet. Only usable on items level $ecim and above.
+1254770		Permanently increase the Spell Power value by $ec2 and armor value by $ec1 of an item worn on the chest, legs, hands, or feet. Only usable on items level $ecim and above.
 1254771		Permanently increase the Stamina value by 5 and armor value by 40 of an item worn on the chest, legs, hands, or feet. Only usable on items level 35 and above.
+1254772		Permanently increase the Attack Power value by $ec2 and armor value by $ec1 of an item worn on the chest, legs, hands, or feet. Only usable on items level $ecim and above.
 1255415		Restores ${2065} health over 30 sec.  Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 20 Stamina for 15 min. 
 1255924		Emits a short blast of sound that can only be heard by animals, beasts, and non-speaking beings.
 1255935		Makes the air around the target uncomfortable, regardless of ambient temperature or weather.
@@ -5892,6 +5912,10 @@ Lasts for 2 |4hour:hrs;. You can only have the effect of one flask at a time. Th
 1293790		Launches a bolt of frost at the enemy causing ${34:50} Frost damage and slowing movement speed by 50% for 5 sec.
 1293800		Empty the contents of the leather-bound flask into the shallows of the pool of water inside Deadwood Den.
 1293805		Call upon newly awakened power to increase the limit of Artisan's Tier items you can equip to 2.
+1293806		Permanently enchant a head slot item to give $ec1 Attack Power.
+1293807		Permanently enchant a head slot item to give $ec1 Spell Power.
+1293808		Permanently enchant a head slot item to give $ec1 Stamina.
+1293809		Permanently enchant a head slot item to give $ec1 Healing Power and $ec2 Spell Damage.
 1293819		Reduces the duration of all movement impairing effects on you by 7%.
 1293820		Increases your chance to Dodge by 3% for 20 sec. This effect is doubled in Strongholds and Cities.
 1293881		Each swing alternates your attack speed between 100% faster and 50% slower.
@@ -6039,6 +6063,7 @@ Attacking or taking damage will cancel this effect.
 1302293		Use on Blade of Silverlaine to create a powerful weapon.
 1302294		Use on Witchblade to create a powerful weapon.
 1302297		Magically open a lock of difficulty 125 or lower.
+1302301		Increases damage the target Elemental takes from your spells by 15% for 20 sec. Only affects enemies level 50 and below.
 1302303		Summon a faithful cat familiar for 1 |4hour:hrs;. Its presence increases your Intellect by 12.
 1302304		Imbue a staff with magic for 1 hour, increasing damage done with Fire spells and effects by up to 12.
 1302305		Imbue a staff with magic for 1 hour, reducing your spell targets' Frost resistance by 3.
@@ -6110,6 +6135,7 @@ Attacking or taking damage will cancel this effect.
 1306786		Judgement casts against Beasts reduce the remaining cooldown on Holy Strike by 1.0 sec.
 1306900		Improves your chance to get a critical strike or heal by 6.0% against targets below 25% Health.
 1306905		Increases healing done by up to 18 and damage done by up to 6 for all magical spells and effects while in Snowy areas.
+1306907		Permanently increase the Defense Skill by $ec1 and the Stamina value by $ec2 of an item worn on the chest, legs, hands, or feet. Only usable on items level $ecim and above.
 1306908		Movement speed increased by 3% in Snowy areas.
 1306933		Blasts a target for 84 Frost damage. In Snowy areas, also deals an additional ${1:167} Fire damage.
 1307014		Increases your effective stealth detection level by 4 for 5 sec.

@@ -199,7 +199,7 @@ fn apply_placement(state: &mut LuaState, id: u64, request: &WarningRequest) -> L
         sim.widgets.is_ancestor_visible(id)
     };
     if was_visible != is_visible {
-        dispatch_parent_visibility_change(state, id, Some(request.parent), is_visible)?;
+        dispatch_parent_visibility_change(state, id, is_visible)?;
     }
     Ok(())
 }

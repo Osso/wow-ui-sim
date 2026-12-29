@@ -287,8 +287,8 @@ fn apply_xml_declaration(
             create_font_family_object(env, family)?;
         }
         XmlElement::Actor(actor) => register_virtual_actor(env, actor),
-        XmlElement::Texture(texture) => register_virtual_texture(texture),
-        XmlElement::FontString(text) => register_virtual_font_string(text),
+        XmlElement::Texture(texture) => register_virtual_texture(env, texture),
+        XmlElement::FontString(text) => register_virtual_font_string(env, text),
         XmlElement::AnimationGroup(group) => register_virtual_anim_group(group),
         XmlElement::Binding(binding) => apply_xml_binding(env, binding, ctx)?,
         XmlElement::ModifiedClick(_) => (),
@@ -1041,23 +1041,30 @@ fn register_virtual_actor(env: &LoaderEnv<'_>, actor: &crate::xml::ActorXml) {
     }
 }
 
-/// Register a top-level virtual Texture template (e.g. TextStatusBarSparkTemplate).
-fn register_virtual_texture(texture: &crate::xml::TextureXml) {
+/// Register a virtual Texture template (e.g. TextStatusBarSparkTemplate).
+pub(super) fn register_virtual_texture(env: &LoaderEnv<'_>, texture: &crate::xml::TextureXml) {
     if texture.is_virtual == Some(true)
         && let Some(ref name) = texture.name
     {
-        crate::xml::register_texture_template(name, texture.clone());
+        let mut registered = texture.clone();
+        registered.declaration_taint = super::xml_frame::current_loading_template_taint(env);
+        crate::xml::register_texture_template(name, registered);
     }
 }
 
-/// Register a top-level virtual FontString template (e.g.
+/// Register a virtual FontString template (e.g.
 /// `UserScaledFontStringTemplate`). FontString templates live in their
 /// own registry — see `src/xml/template.rs::register_font_string_template`.
-fn register_virtual_font_string(fontstring: &crate::xml::FontStringXml) {
+pub(super) fn register_virtual_font_string(
+    env: &LoaderEnv<'_>,
+    fontstring: &crate::xml::FontStringXml,
+) {
     if fontstring.is_virtual == Some(true)
         && let Some(ref name) = fontstring.name
     {
-        crate::xml::register_font_string_template(name, fontstring.clone());
+        let mut registered = fontstring.clone();
+        registered.declaration_taint = super::xml_frame::current_loading_template_taint(env);
+        crate::xml::register_font_string_template(name, registered);
     }
 }
 
