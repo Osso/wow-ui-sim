@@ -56,8 +56,9 @@ fn install_close_event_probe(env: &WowLuaEnv) {
         ManagerCloseEvents = {}
         ManagerHideType = nil
         local listener = CreateFrame("Frame", "PlayerInteractionCloseListener")
-        listener:RegisterEvent("ALLIED_RACE_CLOSE")
-        listener:RegisterEvent("PLAYER_INTERACTION_MANAGER_FRAME_HIDE")
+        for _, event in ipairs({ "ALLIED_RACE_CLOSE", "PLAYER_INTERACTION_MANAGER_FRAME_HIDE" }) do
+            if C_EventUtils.IsEventValid(event) then listener:RegisterEvent(event) end
+        end
         listener:SetScript("OnEvent", function(_, event, interactionType)
             table.insert(ManagerCloseEvents, event)
             if event == "PLAYER_INTERACTION_MANAGER_FRAME_HIDE" then
@@ -81,7 +82,7 @@ fn assert_no_manager_close_events(env: &WowLuaEnv) {
     env.exec("assert(#ManagerCloseEvents == 0)").unwrap();
 }
 
-#[cfg(not(feature = "client-wrath"))]
+#[cfg(modern_retail_api)]
 #[test]
 fn clear_interaction_fires_allied_race_close_before_hide_when_active() {
     let env = WowLuaEnv::new().expect("env");
