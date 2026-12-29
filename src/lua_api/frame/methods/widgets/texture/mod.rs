@@ -5,7 +5,7 @@ mod blocking_loads;
 mod color;
 mod coords;
 mod draw_shadow;
-#[cfg(feature = "retail-12-1-0")]
+#[cfg(modern_retail_api)]
 mod radial;
 mod rotation_mask;
 
@@ -69,67 +69,67 @@ const TEXTURE_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
     // Mask
     ("SetMask", rotation_mask::set_mask),
     // Radial progress bar
-    #[cfg(feature = "retail-12-1-0")]
+    #[cfg(modern_retail_api)]
     ("ClearRadialProgressBar", radial::clear_radial_progress_bar),
-    #[cfg(feature = "retail-12-1-0")]
+    #[cfg(modern_retail_api)]
     (
         "SetRadialProgressBarPercent",
         radial::set_radial_progress_bar_percent,
     ),
-    #[cfg(feature = "retail-12-1-0")]
+    #[cfg(modern_retail_api)]
     (
         "GetRadialProgressBarPercent",
         radial::get_radial_progress_bar_percent,
     ),
-    #[cfg(feature = "retail-12-1-0")]
+    #[cfg(modern_retail_api)]
     (
         "SetRadialProgressBarStartOffset",
         radial::set_radial_progress_bar_start_offset,
     ),
-    #[cfg(feature = "retail-12-1-0")]
+    #[cfg(modern_retail_api)]
     (
         "GetRadialProgressBarStartOffset",
         radial::get_radial_progress_bar_start_offset,
     ),
-    #[cfg(feature = "retail-12-1-0")]
+    #[cfg(modern_retail_api)]
     (
         "SetRadialProgressBarEndOffset",
         radial::set_radial_progress_bar_end_offset,
     ),
-    #[cfg(feature = "retail-12-1-0")]
+    #[cfg(modern_retail_api)]
     (
         "GetRadialProgressBarEndOffset",
         radial::get_radial_progress_bar_end_offset,
     ),
-    #[cfg(feature = "retail-12-1-0")]
+    #[cfg(modern_retail_api)]
     (
         "SetRadialProgressBarFeather",
         radial::set_radial_progress_bar_feather,
     ),
-    #[cfg(feature = "retail-12-1-0")]
+    #[cfg(modern_retail_api)]
     (
         "GetRadialProgressBarFeather",
         radial::get_radial_progress_bar_feather,
     ),
-    #[cfg(feature = "retail-12-1-0")]
+    #[cfg(modern_retail_api)]
     (
         "SetRadialProgressBarReverse",
         radial::set_radial_progress_bar_reverse,
     ),
-    #[cfg(feature = "retail-12-1-0")]
+    #[cfg(modern_retail_api)]
     (
         "GetRadialProgressBarReverse",
         radial::get_radial_progress_bar_reverse,
     ),
     // VectorGraphics compatibility methods. The simulator stores SVG metadata
     // on the Texture-backed object; rendering SVG paths is not modeled yet.
-    #[cfg(feature = "retail-12-1-0")]
+    #[cfg(modern_retail_api)]
     ("ClearSVG", radial::clear_svg),
-    #[cfg(feature = "retail-12-1-0")]
+    #[cfg(modern_retail_api)]
     ("GetSVGFileID", radial::get_svg_file_id),
-    #[cfg(feature = "retail-12-1-0")]
+    #[cfg(modern_retail_api)]
     ("HasSVG", radial::has_svg),
-    #[cfg(feature = "retail-12-1-0")]
+    #[cfg(modern_retail_api)]
     ("SetSVG", radial::set_svg),
     // Tex coords + thickness
     ("SetTexCoord", coords::set_tex_coord),

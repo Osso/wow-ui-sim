@@ -567,12 +567,12 @@ fn register_animation_config(state: &mut LuaState, table: GcRef<Table>) -> LuaRe
         table_set_rust_fn_static(state, table, name, func)?;
     }
     table_set_rust_fn_static(state, table, "SetScale", animations::set_scale_dispatch)?;
-    #[cfg(feature = "retail-12-1-0")]
+    #[cfg(modern_retail_api)]
     register_methods(state, table, RADIAL_PROGRESS_METHODS)?;
     Ok(())
 }
 
-#[cfg(feature = "retail-12-1-0")]
+#[cfg(modern_retail_api)]
 const RADIAL_PROGRESS_METHODS: &[MethodBinding] = &[
     MethodBinding {
         name: "SetFromPercent",

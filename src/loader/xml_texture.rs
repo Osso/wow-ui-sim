@@ -89,7 +89,7 @@ fn emit_tex_coords_code(texture: &crate::xml::TextureXml) -> String {
 
 fn emit_radial_progress_code(texture: &crate::xml::TextureXml) -> String {
     let bar = texture.radial_progress_bar.as_ref();
-    let Some(bar) = bar.filter(|_| cfg!(feature = "retail-12-1-0")) else {
+    let Some(bar) = bar.filter(|_| cfg!(modern_retail_api)) else {
         return String::new();
     };
     // Each attribute applies alone; the element without one changes nothing.

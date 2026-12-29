@@ -131,6 +131,6 @@ fn keep_sector(batch: &mut QuadBatch, triangle: &[u32], [first, second]: &[HalfP
     }
 }
 
-#[cfg(all(test, feature = "retail-12-1-0"))]
+#[cfg(all(test, modern_retail_api))]
 #[path = "quad_builders_radial_tests.rs"]
 mod tests;

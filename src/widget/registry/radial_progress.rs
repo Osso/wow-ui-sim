@@ -56,7 +56,7 @@ impl WidgetRegistry {
         }
     }
 
-    #[cfg(feature = "retail-12-1-0")]
+    #[cfg(modern_retail_api)]
     pub(crate) fn clear_radial_progress(&mut self, id: u64) {
         if self.radial_progress_bars.textures.remove(&id).is_some() {
             self.mark_visual_dirty(id);
@@ -68,7 +68,7 @@ impl WidgetRegistry {
     }
 
     /// Set the render mode of a status bar and tell whether it changed.
-    #[cfg(feature = "retail-12-1-0")]
+    #[cfg(modern_retail_api)]
     pub(crate) fn set_radial_statusbar(&mut self, id: u64, radial: bool) -> bool {
         if radial {
             self.radial_progress_bars.status_bars.insert(id)

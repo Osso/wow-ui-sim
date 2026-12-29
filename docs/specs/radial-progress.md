@@ -6,6 +6,7 @@ VERIFIED means the generated API documentation of the client, or the clean-room 
 
 ## What it must do
 
+- [ ] The methods, the XML element and the animation work on Retail, PTR and Forever; the client tables of the three have the same methods (VERIFIED). The other clients have none of them.
 - [ ] The setters keep the percent, the offsets, the feather and the direction for their getters. The defaults are percent 1, start 0, end 0, feather 0, not reversed (VERIFIED, answer 499).
 - [ ] Each setter turns the radial drawing on. Each attribute of the XML element `<RadialProgressBar>` applies alone, and the element without one changes nothing. There is no method `SetVisualRadialProgressBarMode` (VERIFIED, answer 499). `ClearRadialProgressBar` turns it off, draws the whole texture and restores the defaults.
 - [ ] Offset 0 is at the bottom. The bar fills clockwise, and counterclockwise with `reverse` (VERIFIED). The start offset counts clockwise for both directions (INFERRED).

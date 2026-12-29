@@ -155,7 +155,7 @@ fn test_patch_12_1_frame_texture_statusbar_method_surface() {
     assert_eq!(masks, ("number".to_string(), "number".to_string(), true));
 }
 
-#[cfg(feature = "retail-12-1-0")]
+#[cfg(modern_retail_api)]
 #[test]
 fn test_patch_12_1_texture_radial_progress_surface_and_state() {
     let env = WowLuaEnv::new().unwrap();
@@ -215,7 +215,7 @@ fn test_patch_12_1_texture_radial_progress_surface_and_state() {
     assert_eq!(result, "ok");
 }
 
-#[cfg(feature = "retail-12-1-0")]
+#[cfg(modern_retail_api)]
 #[test]
 fn xml_sets_the_radial_progress_of_a_texture_and_its_animation() {
     let t = load_test_xml(

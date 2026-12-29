@@ -457,10 +457,10 @@ pub(super) fn get_status_bar_desaturated(state: &mut LuaState) -> LuaResult<u32>
 // ---------------------------------------------------------------------------
 
 /// `Enum.StatusBarRenderMode.Radial`.
-#[cfg(feature = "retail-12-1-0")]
+#[cfg(modern_retail_api)]
 const RENDER_MODE_RADIAL: f64 = 1.0;
 
-#[cfg(feature = "retail-12-1-0")]
+#[cfg(modern_retail_api)]
 fn set_render_mode(state: &mut LuaState) -> LuaResult<u32> {
     let id = crate::lua_api::methods::frame_id_from_stack(state, 1)?;
     let radial = is_radial_mode_argument(state)?;
@@ -478,7 +478,7 @@ fn set_render_mode(state: &mut LuaState) -> LuaResult<u32> {
 
 /// VERIFIED (answer 499): a string counts as its number, or as 0 without one. Only the low
 /// byte of the integer is checked and used.
-#[cfg(feature = "retail-12-1-0")]
+#[cfg(modern_retail_api)]
 fn is_radial_mode_argument(state: &LuaState) -> LuaResult<bool> {
     use crate::lua_api::globals::real::stdlib_arguments::{coerce_number, usage_error};
 
@@ -496,7 +496,7 @@ fn is_radial_mode_argument(state: &LuaState) -> LuaResult<bool> {
     }
 }
 
-#[cfg(feature = "retail-12-1-0")]
+#[cfg(modern_retail_api)]
 fn get_render_mode(state: &mut LuaState) -> LuaResult<u32> {
     let id = crate::lua_api::methods::frame_id_from_stack(state, 1)?;
     let radial = borrow_state(state)?.widgets.is_radial_statusbar(id);
@@ -523,9 +523,9 @@ pub(super) const STATUSBAR_METHODS: &[(&str, rilua::vm::closure::RustFn)] = &[
     ("SetTimerDuration", set_timer_duration),
     ("GetTimerDuration", get_timer_duration),
     // Render mode
-    #[cfg(feature = "retail-12-1-0")]
+    #[cfg(modern_retail_api)]
     ("SetRenderMode", set_render_mode),
-    #[cfg(feature = "retail-12-1-0")]
+    #[cfg(modern_retail_api)]
     ("GetRenderMode", get_render_mode),
     // Desaturation
     ("SetStatusBarDesaturated", set_desaturated),
