@@ -677,6 +677,14 @@ class RowTest(unittest.TestCase):
 
 
 class CommittedTextTest(unittest.TestCase):
+    def test_enchant_tiers_and_argument_spells(self):
+        for client in ("retail", "ptr"):
+            rows = dict(row.split("\t", 1) for row in (OUTPUT / f"{client}-amounts.tsv").read_text().splitlines())
+            # Rank IDs 1 and 13 both have tier 1. Enchant 6617 names 390116 in slot 2.
+            self.assertEqual(rows["389417.0"], "counts\tec=4,0,0,5,390116,0,0,60,0")
+            self.assertEqual(rows["390116.1"], "level\tlow=3 high=3")
+            self.assertEqual(rows["1236057.0"], "counts\tec=15,186,0,63,7,0,0,80,0")
+
     def test_word_of_glory_has_the_second_low_level_factor(self):
         """The row of 130551 in the text of 85673: clean room answer 323, A3."""
         texts = {key: text for key, _, text in read_rows(OUTPUT / "mists-spells.tsv")}

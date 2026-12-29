@@ -15,6 +15,26 @@ fn player(level: i32) -> SimState {
 
 #[cfg(feature = "retail-12-1-5")]
 #[test]
+fn enchant_tokens_read_the_enchant_and_its_argument_spell() {
+    for level in [10, 80] {
+        let sim = player(level);
+        let reader = Reader::new(&sim);
+        for (id, text, want) in [
+            (389301, "$ec1 or $ecs1 or $EC", "8 or 8 or 8"),
+            (389417, "$ec1 and $ec2s1%", "4 and 3%"),
+            (389417, "${$ec2s1*2}", "6"),
+            (389417, "$389301ec1, $ecx", "8, 60"),
+            (391812, "$ecd or ${$ecd} sec", "20 min or 1200 sec"),
+        ] {
+            assert_eq!(resolve_text(&reader, id, text), want, "{id}: {text}");
+        }
+        let illusion = resolve_spell_description(&sim, 391812);
+        assert!(illusion.ends_with("for 20 min."), "{illusion}");
+    }
+}
+
+#[cfg(feature = "retail-12-1-5")]
+#[test]
 fn spell_level_limits_use_the_expansion_of_the_player() {
     let mut sim = player(10);
     for (expansion, levels) in [(11, "80-90"), (10, "70-80")] {

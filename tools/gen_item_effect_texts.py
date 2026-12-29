@@ -36,6 +36,7 @@ from spell_amounts import EXTRA_TICK, MODERN_CLIENTS, SpellAmounts
 from spell_areas import SpellAreas
 from spell_conditions import MARK, UNDEFINED, Variables, branch_end, last_branches, mark_conditions, variants
 from spell_durations import has, single
+from spell_enchants import keep_enchants
 from talent_points import CLIENTS as TALENT_CLIENTS, changeable_effects, changes, point_rows
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -343,6 +344,8 @@ class EffectText(SpellText):
     def keep_raw_amounts(self, texts):
         """The rows for the effects that `texts` name. An effect without a known amount has no row."""
         self.level_amounts.effect_rows.update(self.named_spell_rows(texts))
+        if self.tables.client in MODERN_CLIENTS:
+            texts = [*texts, *keep_enchants(self, texts)]
         for (spell, index), codes in self.named_effects(texts).items():
             with contextlib.suppress(LookupError):
                 self.keep_raw_amount(spell, index, codes)

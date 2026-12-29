@@ -273,6 +273,12 @@ pub(crate) fn proc_cooldown(spell_id: u32) -> Option<f64> {
     Some(f64::from(fields.number("proccooldown")))
 }
 
+/// The three amounts, three argument spells, level limits and seconds of a spell's enchant.
+pub(crate) fn enchant(spell_id: u32) -> Option<[i32; 9]> {
+    let (_, fields) = AmountKey::Effect(spell_id, 0).row()?;
+    fields.list("ec")
+}
+
 /// The factor of `$mas` from a mastery spell. None: the data has no row for the spell.
 pub(crate) fn mastery_factor(mastery_spell: u32) -> Option<f64> {
     let (_, fields) = AmountKey::Effect(mastery_spell, 0).row()?;

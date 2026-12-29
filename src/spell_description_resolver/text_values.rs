@@ -313,6 +313,9 @@ fn writes_number(letter: char) -> bool {
 /// The letter of a variable of a spell; none for a value of the player.
 pub(super) fn variable_letter(sim: &Reader, token: &str) -> Option<char> {
     let (_, digits) = parse_number_prefix(token);
+    if token[digits..].starts_with("ecd") || token[digits..].starts_with("ECD") {
+        return Some('d');
+    }
     parse_special_value_token(sim, token)
         .is_none()
         .then(|| split_letter(&token[digits..]))
