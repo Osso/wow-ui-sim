@@ -232,7 +232,8 @@ prefork_full_ui_case! {
 fn explicit_load_emits_no_addon_specific_lua_errors(env: &WowLuaEnv) {
     load_spectate_frame(env);
 
-    let cross_addon_gaps = ["EndOfMatchFrame"];
+    // The mainline client does not have the Plunderstorm event either.
+    let cross_addon_gaps = ["EndOfMatchFrame", "unknown event \"SPECTATE_BEGIN\""];
 
     let load_errors: Vec<String> = env
         .state()
