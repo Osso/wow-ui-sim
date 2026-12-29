@@ -285,7 +285,7 @@ fn get_log_index_for_quest_id(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// The limit of the client's `Constants.QuestLogConsts`; 25 on the classic clients.
+/// The limit of `Constants.QuestLogConsts` on PTR and Forever; 25 on the clients without it.
 fn get_max_num_quests_can_accept(state: &mut LuaState) -> LuaResult<u32> {
     let limit =
         sim_data_profile::constant_number("QuestLogConsts", "MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT");

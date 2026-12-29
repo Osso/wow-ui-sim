@@ -48,10 +48,11 @@ fn get_max_num_quests_can_accept_returns_the_limit_of_the_client() {
     let max_quests: i32 = env
         .eval("return C_QuestLog.GetMaxNumQuestsCanAccept()")
         .unwrap();
-    // `QuestLogConsts.MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT` of the modern clients.
+    // `QuestLogConsts.MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT` of Forever and PTR. The other clients
+    // do not have it; `MAX_QUESTS` in the stock `Constants.lua` of Retail is 25.
     let limit = if cfg!(feature = "client-wowforever") {
         40
-    } else if cfg!(feature = "retail-12-1-5") {
+    } else if cfg!(feature = "client-ptr") {
         35
     } else {
         25
