@@ -63,12 +63,8 @@ pub fn build_frame_quads(
 ) {
     emit_fog_of_war_quads(batch, bounds, f, alpha);
 
-    // Nine-slice frames render their pieces through the child Texture pass
-    // (see `quad_builders_textures.rs` → `emit_nine_slice_atlas`), so the
-    // parent Frame must not add an extra border here. The previous 2 px gold
-    // fallback used to paint a visible box behind any frame that had a
-    // nine-slice layout registered — it's the "offset border box behind the
-    // tooltip" artifact reported in PLAN.md #53.
+    // The slices of a nine-slice panel are child textures: `quad_builders_textures.rs` draws them.
+    // An extra border here would show as an offset box behind the frame.
 }
 
 const FOG_OPACITY: f32 = 0.6;

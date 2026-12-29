@@ -601,7 +601,6 @@ fn clear_child_texture(child: &mut crate::widget::Frame) {
     child.tex_coords_quad = None;
     child.atlas_tex_coords = None;
     child.atlas = None;
-    child.three_slice_h = None;
 }
 
 /// Clear the button field and child texture for a given parent_key.

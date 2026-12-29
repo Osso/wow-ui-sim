@@ -8,8 +8,8 @@ use wow_ui_sim::widget::{
 };
 
 use super::super::slice_render::{
-    StretchSliceRender, TextureUvs, TexturedSlice, ThreeSliceRender, TileSliceRender,
-    emit_stretch_slice_atlas, emit_three_slice_h_atlas, emit_tile_slice_atlas,
+    StretchSliceRender, TextureUvs, TexturedSlice, TileSliceRender, emit_stretch_slice_atlas,
+    emit_tile_slice_atlas,
 };
 use super::super::tiling::{emit_tiled_texture, has_uv_repeat};
 use super::clipping::{uv_outside_unit, wrap_texture_uvs};
@@ -125,11 +125,6 @@ fn emit_texture_geometry(
     f: &wow_ui_sim::widget::Frame,
     alpha: f32,
 ) {
-    if let Some(ref ns) = f.nine_slice_atlas {
-        super::super::nine_slice::emit_nine_slice_atlas(batch, bounds, ns, alpha);
-        return;
-    }
-
     let tint = resolve_tint(f, alpha);
 
     if let Some(color) = f.color_texture {
@@ -641,11 +636,6 @@ fn emit_specialized_textured_fill(
         return true;
     }
 
-    if let Some(render) = three_slice_render(f, fill_bounds, texture) {
-        emit_three_slice_h_atlas(batch, render);
-        return true;
-    }
-
     false
 }
 
@@ -708,25 +698,6 @@ fn tile_slice_render<'a>(
         // Texel counts: an atlas size with a fraction is cut.
         atlas_width_px: atlas_info.width().trunc(),
         atlas_height_px: atlas_info.height().trunc(),
-    })
-}
-
-fn three_slice_render<'a>(
-    f: &wow_ui_sim::widget::Frame,
-    bounds: Rectangle,
-    texture: TexturedSlice<'a>,
-) -> Option<ThreeSliceRender<'a>> {
-    let (left_cap_px, right_cap_px, atlas_width_px) = f.three_slice_h?;
-    if bounds.width <= left_cap_px + right_cap_px {
-        return None;
-    }
-
-    Some(ThreeSliceRender {
-        bounds,
-        texture,
-        left_cap_px,
-        right_cap_px,
-        atlas_width_px,
     })
 }
 

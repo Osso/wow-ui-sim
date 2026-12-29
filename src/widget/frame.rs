@@ -3,7 +3,6 @@
 pub use super::frame_types::*;
 use super::{Anchor, AnchorPoint, WidgetType, next_region_order, next_widget_id};
 use crate::BlendMode;
-use crate::atlas::NineSliceAtlasInfo;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::OnceLock;
 
@@ -329,13 +328,6 @@ pub struct FrameCold {
     pub atlas_tex_coords: Option<(f32, f32, f32, f32)>,
     /// Atlas name (if set via SetAtlas).
     pub atlas: Option<String>,
-    /// NineSlice layout type (e.g., "PortraitFrameTemplate", "ButtonFrameTemplateNoPortrait").
-    pub nine_slice_layout: Option<String>,
-    /// Nine-slice atlas kit (detected from SetAtlas when name is a kit prefix).
-    pub nine_slice_atlas: Option<NineSliceAtlasInfo>,
-    /// Horizontal three-slice caps for stretched atlas textures.
-    /// (left_cap_px, right_cap_px, atlas_entry_width_px)
-    pub three_slice_h: Option<(f32, f32, f32)>,
     /// Raw WoW blend mode string from SetBlendMode/XML (e.g. "ADD", "MOD").
     pub alpha_mode: Option<String>,
     /// Blend mode for texture rendering (Alpha or Additive).

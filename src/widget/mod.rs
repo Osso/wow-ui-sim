@@ -23,7 +23,6 @@ mod text_limits;
 mod texture_filter;
 mod vertex_color;
 
-pub use crate::atlas::NineSliceAtlasInfo;
 pub use affine::{Affine2, Quad, RAW_ORIGIN_UNIT};
 pub use anchor::{Anchor, AnchorPoint};
 pub use clamp_geometry::{ClampGeometryAuxWord, ClampInsetAccessInput};
