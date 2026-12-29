@@ -119,6 +119,7 @@ pub(crate) fn read_untainted_signed32_argument(
 }
 
 /// Return only the detail so Lua callers can resolve the call site on failure.
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) fn read_untainted_signed32(
     state: &LuaState,
     index: i32,
