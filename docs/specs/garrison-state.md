@@ -9,7 +9,7 @@
 
 ## Follower catalogue
 
-- [ ] `tools/gen_garrison_followers.py` writes `crates/sim-data/data/garrison_followers.tsv`; its help lists the columns. `sim_data::garrison_followers::CATALOGUE` reads it once, on first use.
+- [ ] `tools/gen_garrison_followers.py` writes `crates/sim-data/data/garrison_followers.tsv`; its help lists the columns. `tools/garrison_rows.py` and `crates/sim-data/src/garrison_rows.rs` are the writer and the reader of all garrison catalogues. `sim_data::garrison_followers::CATALOGUE` reads it once, on first use.
 - [ ] A follower has a side for the Horde and one for the Alliance: creature, name, race, class, icon, source text and abilities. Faction index 0 is the Horde. VERIFIED: follower 159 is an Elemental Shaman with Hex for index 0 and a Marksmanship Hunter with Counter Shot for index 1.
 - [ ] The name of a follower is the name of its creature in the table `Creature`. INFERRED: `GarrFollower` has no name column.
 

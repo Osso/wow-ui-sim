@@ -27,6 +27,7 @@ pub mod garrison_currency;
 #[path = "../data/garrison_follower_xp.rs"]
 pub mod garrison_follower_xp;
 pub mod garrison_followers;
+mod garrison_rows;
 #[rustfmt::skip]
 #[path = "../data/gem_items.rs"]
 pub mod gem_items;
