@@ -82,6 +82,17 @@ class PlacesTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "places.json"):
                 places.place_files("build")
 
+    def test_sealed_run_uses_the_place_of_a_measurement_but_not_a_build(self):
+        self.set(build=1, run=1)
+        code = '''
+import places
+with places.sealed_run_place():
+    assert places.lock_free_file(places.place_files("run")) is None
+'''
+        for kind in ("build", "run"):
+            subprocess.run([sys.executable, str(SCRIPT), kind, "--", sys.executable, "-B", "-c", code],
+                           cwd=SCRIPT.parent, timeout=10, check=True)
+
     def test_command_result_is_the_exit_code(self):
         run = subprocess.run([sys.executable, str(SCRIPT), "run", "--", "sh", "-c", "exit 7"])
         self.assertEqual(run.returncode, 7)

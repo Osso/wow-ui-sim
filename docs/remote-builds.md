@@ -79,13 +79,21 @@ and reservation holds, but not `SHED`, the disk floor, task limit or live-run
 window. Do not claim on `HOLD`.
 
 A build takes a build place while it runs and waits when all are taken or when
-`MemAvailable` is below 6 GiB; see `python3 scripts/places.py --help`. The default is one
-build place, `/tmp/wow-ui-sim-compile.lock`. `~/.config/wow-ui-sim/places.json` sets other
-numbers for the machine. Do not hold that lock around a call of the launcher: the build
-then waits for its own caller. Tests and pictures take a run place:
-`python3 scripts/places.py run -- COMMAND`.
+`MemAvailable` is below 6 GiB; see `python3 scripts/places.py --help`. The number of build
+places is a setting of the machine, `~/.config/wow-ui-sim/places.json`. The default of one
+place, `/tmp/wow-ui-sim-compile.lock`, is the present operating rule because of memory; two
+places are for a host where the proof run of two builds in 32 GB passed. Do not lock that
+file around a call of the launcher: the build then waits for its own caller.
 
-The launcher refuses a launch while `MemAvailable` is below 6 GiB. Before admission, it sets three Cargo jobs for ordinary builds and honors lower job counts for
+Tests and pictures share four run places. `runall-prefork.py` takes one per test process,
+not one for the whole group. `sealed-run.py` takes one per program. For a measurement that
+runs sealed programs one at a time under the exclusive test workload lock, use
+`python3 scripts/places.py run -- COMMAND` around the measurement. It takes the place before
+the workload lock, and the sealed program uses that place. The reverse order can deadlock
+when all places are held by tests waiting for the workload lock.
+
+The launcher refuses a launch while `MemAvailable` is below 6 GiB. Before
+admission, it sets three Cargo jobs for ordinary builds and honors lower job counts for
 `optional-tests`. To avoid concurrent Retail links that once hit the former 9 GiB unit limit,
 the launcher forces `-j 1` for `cargo test` with `optional-tests` (including
 `--all-features`) unless `--no-default-features` is present or the command

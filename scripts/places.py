@@ -5,9 +5,11 @@ A place is a locked file. The lock ends with the process that took it, so nothin
 Work without a place waits. A place is given only while the machine has 6 GiB of memory available.
 The setting ~/.config/wow-ui-sim/places.json changes the numbers, for example {"build": 2, "run": 4}.
 Default: 1 build place and 4 run places.
+A measurement that runs one sealed program at a time takes its run place before the workload lock.
+Do not wrap an asynchronous build: the launcher worker takes its own place.
 """
 import argparse
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 import fcntl
 import json
 import os
@@ -63,6 +65,9 @@ def lock_free_file(files):
     return None
 
 
+RUN_PLACE = "WOW_UI_SIM_HAS_RUN_PLACE"
+
+
 @contextmanager
 def place(kind):
     """Wait for a place of this kind and hold it for the time of the block."""
@@ -78,6 +83,11 @@ def place(kind):
         yield Path(stream.name)
 
 
+def sealed_run_place():
+    """A sequential measurement already holds a place while it takes the workload lock."""
+    return nullcontext() if RUN_PLACE in os.environ else place("run")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -85,7 +95,10 @@ def main(argv=None):
     parser.add_argument("command", nargs="+", metavar="-- COMMAND")
     args = parser.parse_args(argv)
     with place(args.kind):
-        return subprocess.call(args.command)
+        env = dict(os.environ)
+        if args.kind == "run":
+            env[RUN_PLACE] = "1"
+        return subprocess.call(args.command, env=env)
 
 
 if __name__ == "__main__":
