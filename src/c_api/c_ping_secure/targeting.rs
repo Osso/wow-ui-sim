@@ -130,8 +130,8 @@ fn accepts_pings(frame: &Frame) -> bool {
 fn has_attribute(frame: &Frame, name: &str) -> bool {
     frame
         .attributes
-        .iter()
-        .any(|(key, value)| key.eq_ignore_ascii_case(name) && !matches!(value, AttributeValue::Nil))
+        .get(name)
+        .is_some_and(|value| !matches!(value, AttributeValue::Nil))
 }
 
 /// The simulator's hit rectangle: the rendered rect minus scaled insets. A frame
