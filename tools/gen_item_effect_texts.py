@@ -139,7 +139,7 @@ class EffectText(SpellText):
     """SpellText for item effects. `doubts` has the reasons why the last text is not certain."""
 
     TOKEN = re.compile(
-        r"\$(?:([*/])(\d+);)?(\d*)(proccooldown|procrppm|maxcast|rad|RAD|[smoatdhnuxbqeirfSDMAOTUFHNI]|[vV](?![A-Za-z]))" + SpellText.INDEX
+        r"\$(?:([*/])(\d+);)?(\d*)(proccooldown|procrppm|maxcast|rad|RAD|[smoatdhnuxbqeirfSDMAOTUFHNIR]|[vV](?![A-Za-z]))" + SpellText.INDEX
     )
     REFERENCE = re.compile(r"\$@spell(desc|aura)(\d+)")
     GARRISON_ABILITY = re.compile(r"\$@garrabdesc(\d+)")
@@ -219,16 +219,18 @@ class EffectText(SpellText):
 
     def value(self, spell, code, index):
         if code == "r":
-            return self.largest_range(spell)
+            return self.hostile_range(spell)
         return super().value(spell, code, index)
 
-    def largest_range(self, spell):
-        """`$r`"""
-        misc = self.misc.get(spell)
-        if misc is None:
+    def hostile_range(self, spell):
+        """`$r` and `$R`. VERIFIED on Retail, PTR, Forever and Mists (answer 501, 2), INFERRED on the other clients:
+        the maximum for a hostile target without its fraction, and 0 without a row. Gap: the range modifiers of the
+        player."""
+        if spell not in self.spells:
             return None
-        row = self.ranges.get(int(misc["RangeIndex"]))
-        return self._plain(float(row["RangeMax_0"])) if row and float(row["RangeMax_0"]) else None
+        misc = self.misc.get(spell)
+        row = self.ranges.get(int(misc["RangeIndex"])) if misc else None
+        return self._plain(int(float(row["RangeMax_0"]))) if row else self._plain(0)
 
     def radius(self, spell, code, index):
         """The number of `$a`, `$A`, `$rad` or `$RAD`, or none for a spell without data. VERIFIED (answer
@@ -319,9 +321,10 @@ class EffectText(SpellText):
         return single(float(self.tables.by_id("SpellProcsPerMinute")[rate]["BaseProcRate"]))
 
     def highest_level(self, spell):
-        """`$maxcast`. INFERRED from the texts, as "Ineffective above level $maxcast"."""
+        """`$maxcast`. VERIFIED on Retail, PTR, Forever and Mists (answer 501, 1), INFERRED on the other clients: the
+        second field of the row, and 0 without a row. The name of the field is INFERRED."""
         row = own_rows(self.tables, "SpellLevels").get(spell)
-        return int(row["MaxLevel"]) if row and int(row["MaxLevel"]) else None
+        return int(row["MaxLevel"]) if row else 0
 
     def ability_text(self, ability):
         """`$@garrabdesc12`: the text of a garrison ability, which has its own tokens. VERIFIED (answer 376): nothing

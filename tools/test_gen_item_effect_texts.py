@@ -58,6 +58,7 @@ CSV_FILES = {
 33,"Pulses every $t2 sec within $a2 or $A2 yards."
 34,"Lasts $d."
 74,"Lasts $34ds, not $34description."
+75,"Up to $R yards."
 35,"Within $a1, $A1, $rad1 and $RAD1 yards, or $a2, $a3 and $a4, every $t1 or $t2 sec."
 36,"Adds $s1%, or ${$m1/100}."
 37,"$s1 $lhit:hits; in $1s2 sec, $d $lhit:hits; ${$s1*2} $lhit:hits; $36s1 $lhit : hits;"
@@ -97,7 +98,7 @@ CSV_FILES = {
     "AreaTriggerCreateProperties": "ID,ShapeType,StartShapeID\n70,4,71\n80,0,81\n",
     "AreaTriggerCylinder": "ID,Radius\n71,3\n",
     "AreaTriggerSphere": "ID,MaxRadius\n81,4\n",
-    "SpellRange": "ID,RangeMax_0\n4,30\n",
+    "SpellRange": "ID,RangeMax_0\n4,30\n5,1.5\n",
     "SpellTargetRestrictions": "SpellID,DifficultyID,MaxTargets,MaxTargetLevel\n20,0,3,40\n",
     "SpellXDescriptionVariables": "SpellID,SpellDescriptionVariablesID\n21,1\n24,1\n30,2\n31,2\n",
     "SpellDescriptionVariables": """ID,Variables
@@ -138,6 +139,7 @@ $half=$?s7[${1/2}.1][${1}]"
 18,0,0,0,4{",0" * 17}
 19,0,0,0,1{",0" * 17}
 20,0,4,0,1{",0" * 17}
+75,0,5,0,1{",0" * 17}
 34,0,0,21,1{",0" * 17}
 37,0,0,9,1{",0" * 17}
 39,0,0,9,1{",0" * 17}
@@ -350,10 +352,18 @@ class TokenTest(unittest.TestCase):
         """Clean room answer 460."""
         with tempfile.TemporaryDirectory() as cache:
             text = effect_text(cache)
-            self.assertEqual(text.certain_text(71), ("", "$m"))
+            self.assertEqual(text.certain_text(71), ("1, 1.21 or 0.0, not above level 0 or 25.", ""))
             self.assertEqual(text.resolve(71, "$procrppm, ${$procrppm}.2 or ${$12procrppm}.1"), "1, 1.21 or 0.0")
             self.assertEqual(text.certain_text(72), ("", "${expression}"))
             self.assertEqual(text.certain_text(73), ("Not above level 25.", ""))
+
+    def test_a_level_or_a_range_without_a_row_is_zero(self):
+        """Clean room answer 501."""
+        with tempfile.TemporaryDirectory() as cache:
+            text = effect_text(cache)
+            self.assertEqual(text.resolve(71, "$maxcast or $17maxcast"), "0 or 25")
+            self.assertEqual(text.resolve(20, "$r and $R, not $71r; ${$R*2}"), "30 and 30, not 0; 60")
+            self.assertEqual(text.resolve(20, "$75R and ${$75r*2}"), "1 and 2")
 
     def test_an_s_behind_a_duration_is_text(self):
         with tempfile.TemporaryDirectory() as cache:
