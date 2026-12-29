@@ -188,8 +188,10 @@ const OPEN_TALENTS: &str = r#"
 prefork_full_ui_case! {
 fn an_open_talent_window_follows_a_host_specialization_change(env: &WowLuaEnv) {
     // (class, index of the first specialization, index and ID of the second)
+    replay(env, "");
     for (class, from, to, spec) in [(3, 1, 3, 255), (2, 2, 3, 70)] {
-        replay(env, &format!("A_Admin.SetPlayerClass({class}); A_Admin.SetSpec({from}); {OPEN_TALENTS}"));
+        env.exec(&format!("A_Admin.SetPlayerClass({class}); A_Admin.SetSpec({from}); {OPEN_TALENTS}"))
+            .unwrap();
         env.exec(&format!("A_Admin.SetSpec({to}); checkNewSpec({spec}); HideUIPanel(PlayerSpellsFrame)"))
             .unwrap();
     }
@@ -285,8 +287,10 @@ fn an_open_talent_window_follows_a_class_change(env: &WowLuaEnv) {
 
 prefork_full_ui_case! {
 fn an_open_talent_window_follows_the_specialization_cast(env: &WowLuaEnv) {
+    replay(env, "");
     for (class, from, to, spec) in [(3, 1, 3, 255), (2, 2, 3, 70)] {
-        replay(env, &format!("A_Admin.SetPlayerClass({class}); A_Admin.SetSpec({from}); {OPEN_TALENTS}"));
+        env.exec(&format!("A_Admin.SetPlayerClass({class}); A_Admin.SetSpec({from}); {OPEN_TALENTS}"))
+            .unwrap();
         env.exec(&format!(
             "assert(C_SpecializationInfo.SetSpecialization({to})); A_Admin.AdvanceTime(30)
              assert(C_SpecializationInfo.GetSpecialization() == {from})"
