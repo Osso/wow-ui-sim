@@ -104,7 +104,11 @@ fn collect_direct_child_key_repairs(
         .filter_map(|child_id| {
             let child = widgets.get(*child_id)?;
             let key = direct_child_key(parent, name, child)?;
-            if !seen.insert(key.clone()) || parent.children_keys.get(&key) == Some(child_id) {
+            let present = parent.children_keys.get(&key);
+            if !seen.insert(key.clone())
+                || present == Some(child_id)
+                || present.is_some_and(|&child| is_thumb(widgets, &key, child))
+            {
                 return None;
             }
             Some((key, *child_id))
@@ -112,6 +116,14 @@ fn collect_direct_child_key_repairs(
         .collect();
     repairs.reverse();
     repairs
+}
+
+/// The thumb of a slider keeps its slot from an earlier thumb with the same written key.
+fn is_thumb(widgets: &crate::widget::WidgetRegistry, key: &str, child_id: u64) -> bool {
+    key == "ThumbTexture"
+        && widgets
+            .get(child_id)
+            .is_some_and(|child| child.is_slot_texture)
 }
 
 fn direct_child_key(

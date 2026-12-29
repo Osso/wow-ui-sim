@@ -261,6 +261,7 @@ pub(crate) fn apply_thumb_texture(
 }
 
 /// `SetThumbTexture` shows the texture and clears its points: `hidden` and anchors have no effect.
+/// `rawset`: the field `ThumbTexture` is no parent key, and a written `parentKey` goes before it.
 fn create_thumb_texture(
     env: &LoaderEnv<'_>,
     thumb: &crate::xml::TextureXml,
@@ -281,13 +282,14 @@ fn create_thumb_texture(
     append_texture_size_property(&mut code, "thumb", &thumb);
     append_texture_tex_coords_property(&mut code, "thumb", &thumb);
     append_texture_color_property(&mut code, "thumb", &thumb);
-    code.push_str(&format!(
-        "    {set}(parent, thumb)\n    parent.ThumbTexture = thumb\n"
-    ));
+    code.push_str(&format!("    {set}(parent, thumb)\n"));
     if let Some(parent_key) = thumb.parent_key.as_deref() {
         let field = lua_table_field_ref("parent", parent_key);
         code.push_str(&format!("    {field} = thumb\n"));
     }
+    code.push_str(
+        "    if rawget(parent, \"ThumbTexture\") == nil then rawset(parent, \"ThumbTexture\", thumb) end\n",
+    );
     code.push_str("end\n");
     env.exec_with_args(&code, &args.values)
         .map_err(|e| LoadError::Lua(format!("Failed to create thumb texture on {name}: {e}")))

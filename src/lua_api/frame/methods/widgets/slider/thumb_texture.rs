@@ -100,8 +100,6 @@ fn replace_thumb(sim: &mut SimState, id: u64, new_thumb: u64) {
         sim.widgets.set_visible(old_thumb, false);
         if let Some(texture) = sim.widgets.get_mut(old_thumb) {
             texture.is_slot_texture = false;
-            // With the key it would take the slot back when the loader repairs the child keys.
-            texture.parent_key.take_if(|key| key == THUMB);
         }
     }
     put_thumb_on_slider(sim, id, new_thumb);
