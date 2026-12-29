@@ -8767,6 +8767,11 @@ Xuen will also taunt the target, forcing it to attack him.
 132579		Gently open the cocoon.
 132586		Increases your PvP Power by $#1853s (Unique).
 132610		Summons an image of what imps fear most.
+132612		Damage dealt by Malefic Grasp, Drain Soul, Haunt and Fel Flame increased by 20%.
+132613		Damage dealt by Shadow Bolt, Soul Fire, Hand of Gul'dan, Metamorphosis Melee, Wild Imps and Fel Flame increased by 25%.
+132614		Damage dealt by Incinerate, Conflagrate, Shadowburn and Fel Flame increased by 15%.
+Spells modified by Fire and Brimstone are unaffected. 
+Chaos Bolt deals 15% additional damage over 3 sec.
 132621		Teleports the caster to Vale of Eternal Blossoms.
 132627		Teleports the caster to Vale of Eternal Blossoms.
 132690		Throw the Rotten Fruit at someone in the Arena.

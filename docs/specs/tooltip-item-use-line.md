@@ -81,6 +81,7 @@ Clean room answers 355, 360 and 361. VERIFIED on Retail, PTR, Forever and Mists,
 - [ ] Forever: the part of a low rank gets smaller (VERIFIED, answer 360, e). A spell with bit 0x10 of the attribute word 16 and a last level (`SpellLevels.MaxLevel`, `rank=` in the row) has the whole part up to 12 levels above that level, a tenth from 30 levels above, and a straight line between them. Flash of Light 19750 (last level 25) with the spell power 100: 42.9 at level 25 and 37, 36.5 at 40, 4.3 at 60. PTR has the bit but no curve, so no change.
 - [ ] Retail and PTR: `$m` and `$M` have a second variance after the part (`wider=`): `low * Variance / 2` below the low limit and above the high limit (VERIFIED, answer 355, 2c). `$s` and the average do not change. PTR: not with bit 0x2000 of the attribute word 15. Only for the effects that can have a part of the power, with or without a coefficient; not without the modifiers of the player (a link, the aura of another unit) if a limit is not 0 (VERIFIED, answer 362, a). So 85857 is "by 150, up to 225". Not on Mists (VERIFIED) and not on Forever, where the rows have the bit.
 - [ ] A spell link has no part, except for the effects without a base amount and the spells with bit 0x4 of the attribute word 14. Mists has no exception.
+- [ ] An aura tooltip shows `Spell.AuraDescription_lang`, never the description of the spell; an empty text gives no line (VERIFIED in the client tables, INFERRED for the missing line). `<client>-auras.tsv` has the raw texts of the book spells, the spells of items, the spells that these trigger, and the auras that the simulator applies itself. Gap: another aura of a host has no text, and the speeds of mounts (`$j1g`) are not known.
 - [ ] An aura tooltip has the part only for an aura of the player (VERIFIED on Forever, INFERRED on Retail and PTR); on Mists never.
 - Gap: with the override "attack power from spell power" the client ignores the hand. The simulator has no such override.
 - Gap: INFERRED: the variables of weapon damage use the main hand. The simulator does not resolve them.
@@ -191,6 +192,7 @@ Wrath, Era and Anniversary: INFERRED, each rule of this file is the one of Mists
 
 ## Tests asserting this spec
 
+- `tests/tooltip_item_spell/aura_lines.rs`: the text of an aura.
 - `tests/item_effect_lines.rs`: labels, colour, types, both cooldown texts and their times, the hidden total, charges, recipe, glyph, mount equipment, sockets.
 - `tests/ui_fix_84_item_use.rs`: bag, by-ID and toy routes, and `$z`, on Retail.
 - `tests/tooltip_measured_row_heights.rs`: the row heights of item 6948.

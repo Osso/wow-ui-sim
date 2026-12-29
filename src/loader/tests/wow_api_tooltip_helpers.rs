@@ -1,9 +1,9 @@
 use crate::lua_api::WowLuaEnv;
 
-pub(super) fn flash_of_light_aura() -> crate::lua_api::game_data::AuraInfo {
+pub(super) fn fortitude_aura() -> crate::lua_api::game_data::AuraInfo {
     crate::lua_api::game_data::AuraInfo {
-        name: "Flash of Light".to_string(),
-        spell_id: 19750,
+        name: "Power Word: Fortitude".to_string(),
+        spell_id: 21562,
         icon: crate::lua_api::game_data::AuraIcon::FileId(135987),
         duration: 3600.0,
         expiration_time: 3600.0,
@@ -46,7 +46,7 @@ pub(super) fn lady_liadrin_target() -> sim_input::TargetInfo {
 pub(super) fn seed_c_tooltip_info_test_state(env: &WowLuaEnv) {
     {
         let mut state = env.state().borrow_mut();
-        state.player.buffs = vec![flash_of_light_aura()];
+        state.player.buffs = vec![fortitude_aura()];
         state.current_target = Some(lady_liadrin_target());
     }
     env.supply_world_loot_object(

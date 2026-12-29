@@ -1,5 +1,6 @@
 {
   "era": {
+    "auras": 1978,
     "book spells left out": {
       "10953": "$v",
       "16339": "factor of an amount that depends on a level",
@@ -32,7 +33,7 @@
       "8192": "$v"
     },
     "build": "1.15.9.70003",
-    "effects of raw texts": 10,
+    "effects of raw texts": 1626,
     "game tables": {},
     "learn items": 351,
     "sha256": {
@@ -60,13 +61,14 @@
     }
   },
   "mists": {
+    "auras": 3708,
     "book spells left out": {
       "114192": "$R",
       "114203": "$R",
       "8024": "factor of an amount that depends on a level"
     },
     "build": "5.5.4.70268",
-    "effects of raw texts": 74,
+    "effects of raw texts": 2611,
     "game tables": {
       "SpellScaling": {
         "FileDataID": 1391660,
@@ -93,7 +95,7 @@
       "SpellXDescriptionVariables": "cbff1cb592f38eac01ba96105c6278036e928154852c9edb76e5fb5ad2cce2e1"
     },
     "source": "https://wago.tools/db2",
-    "spells": 7832,
+    "spells": 7835,
     "spells left out": {
       "$R": 3,
       "$d": 4,
@@ -105,13 +107,14 @@
     }
   },
   "ptr": {
+    "auras": 8247,
     "book spells left out": {
       "137026": "empty",
       "1804": "value of the player",
       "190427": "empty"
     },
     "build": "12.1.7.70493",
-    "effects of raw texts": 11357,
+    "effects of raw texts": 16328,
     "game tables": {
       "CombatRatingsMultByILvl": {
         "FileDataID": 1391670,
@@ -162,7 +165,7 @@
       "TraitDefinitionEffectPoints": "2c2deb97f3688ee7a93f9919cade1bdfa77ef3f62e7af6e2a05fa8550df30466"
     },
     "source": "https://wago.tools/db2",
-    "spells": 27024,
+    "spells": 27186,
     "spells left out": {
       "$R": 8,
       "$V": 2,
@@ -175,7 +178,7 @@
       "$w": 7,
       "${expression}": 136,
       "amount without a scaling class": 3,
-      "empty": 1982,
+      "empty": 1983,
       "no spell row": 826,
       "other": 1,
       "reference to another text": 226,
@@ -184,13 +187,14 @@
     "talent points": 1449
   },
   "retail": {
+    "auras": 8233,
     "book spells left out": {
       "137026": "empty",
       "1804": "value of the player",
       "190427": "empty"
     },
     "build": "12.1.5.70575",
-    "effects of raw texts": 11360,
+    "effects of raw texts": 16318,
     "game tables": {
       "CombatRatingsMultByILvl": {
         "FileDataID": 1391670,
@@ -241,7 +245,7 @@
       "TraitDefinitionEffectPoints": "545d85b75455abe188ec5075865592ef88f3dc2ae4a9c2a7ecc269abd8b3527c"
     },
     "source": "https://wago.tools/db2",
-    "spells": 26807,
+    "spells": 26967,
     "spells left out": {
       "$R": 8,
       "$V": 2,
@@ -263,6 +267,7 @@
     "talent points": 1399
   },
   "wowforever": {
+    "auras": 2319,
     "book spells left out": {
       "1075": "$w",
       "10953": "$v",
@@ -275,7 +280,7 @@
       "9910": "$w"
     },
     "build": "1.60.1.70532",
-    "effects of raw texts": 1090,
+    "effects of raw texts": 2843,
     "game tables": {},
     "learn items": 2904,
     "sha256": {
@@ -316,6 +321,7 @@
     "talent points": 644
   },
   "wrath": {
+    "auras": 2987,
     "book spells left out": {
       "11572": "damage or delay of a weapon",
       "11573": "damage or delay of a weapon",
@@ -355,7 +361,7 @@
       "8030": "factor of an amount that depends on a level"
     },
     "build": "3.4.3.54261",
-    "effects of raw texts": 18,
+    "effects of raw texts": 2304,
     "game tables": {},
     "learn items": 3417,
     "sha256": {

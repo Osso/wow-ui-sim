@@ -714,6 +714,15 @@ class RowTest(unittest.TestCase):
 
 
 class CommittedTextTest(unittest.TestCase):
+    def test_the_aura_texts_have_the_book_and_the_seeded_auras(self):
+        """1130 is only a debuff of the Forever target. 19750 has no aura text."""
+        parts = {"retail": "Intellect increased by $w1%.", "wowforever": "Increases Intellect by $s1."}
+        for client, expected in parts.items():
+            texts = {key: text for key, _, text in read_rows(OUTPUT / f"{client}-auras.tsv")}
+            self.assertEqual(texts["1459"], expected)
+            self.assertNotIn("19750", texts)
+        self.assertIn("1130", texts)
+
     def test_default_enchants_and_argument_spells(self):
         for client in ("retail", "ptr"):
             rows = dict(row.split("\t", 1) for row in (OUTPUT / f"{client}-amounts.tsv").read_text().splitlines())

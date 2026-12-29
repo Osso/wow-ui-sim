@@ -267,7 +267,7 @@ fn spell_description(reader: &Reader, spell_id: u32) -> Option<String> {
     Some(resolve_text(reader, spell_id, &selected))
 }
 
-/// Active-aura text is distinct from the cast description where catalogued. Only an aura of the player has
+/// The aura text of the spell; empty for an aura without one, never the text of the spell. Only an aura of the player has
 /// the power of the player in its amounts: VERIFIED on Forever, INFERRED on Retail and PTR (answer 355,
 /// 4e). Mists never adds it (VERIFIED, answer 360, d3).
 pub fn resolve_aura_description(sim: &SimState, aura: ShownAura) -> String {
@@ -276,29 +276,13 @@ pub fn resolve_aura_description(sim: &SimState, aura: ShownAura) -> String {
         aura: Some(aura),
         ..Reader::new(sim)
     };
-    aura_text(reader, aura.spell_id).unwrap_or_else(|| described(reader, aura.spell_id))
+    aura_text(reader, aura.spell_id).unwrap_or_default()
 }
 
 /// The `AuraDescription_lang` of the spell. None: the simulator has none.
 fn aura_text(reader: &Reader, spell_id: u32) -> Option<String> {
-    let raw = raw_aura_text(spell_id)?;
+    let raw = crate::item_effect_texts::aura_description(spell_id)?;
     Some(resolve_text(reader, spell_id, raw))
-}
-
-#[cfg(feature = "retail-12-1-5")]
-fn raw_aura_text(spell_id: u32) -> Option<&'static str> {
-    retail_effects::aura_description(spell_id)
-}
-
-/// Forever (R88h276 corrected): `$s`/`$w` letters are authored per field.
-#[cfg(feature = "client-wowforever")]
-fn raw_aura_text(spell_id: u32) -> Option<&'static str> {
-    crate::forever_spell_runtime::aura_description(spell_id).filter(|raw| !raw.trim().is_empty())
-}
-
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-fn raw_aura_text(_spell_id: u32) -> Option<&'static str> {
-    None
 }
 
 /// VERIFIED (answer 378, c): the line breaks and the spaces of the text stay, also at its ends.
@@ -1804,15 +1788,17 @@ mod tests {
         sim.player.stats.intellect = 100.0;
         assert!(link_text(&sim, 133).contains("14 to 22 Fire damage"));
         assert!(resolve_spell_description(&sim, 133).contains("56 to 65 Fire damage"));
-        // 5 or 25 in each of 6 ticks. The aura of 589 has no text of its own here.
+        // 5 or 25 in each of 6 ticks.
         assert!(link_text(&sim, 589).contains("causes 30 Shadow"));
         assert!(resolve_spell_description(&sim, 589).contains("causes 150 Shadow"));
         let foreign = ShownAura {
             caster: "target",
             ..own_aura(589)
         };
-        assert!(resolve_aura_description(&sim, foreign).contains("causes 30 Shadow"));
-        assert!(resolve_aura_description(&sim, own_aura(589)).contains("causes 150 Shadow"));
+        assert!(resolve_aura_description(&sim, foreign).starts_with("5 Shadow damage every 3"));
+        assert!(
+            resolve_aura_description(&sim, own_aura(589)).starts_with("25 Shadow damage every 3")
+        );
     }
 
     /// VERIFIED (answer 360, d1): the bonus of these rows is in every text on Retail and PTR.

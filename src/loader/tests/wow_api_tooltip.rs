@@ -551,7 +551,7 @@ fn test_c_tooltip_info_get_unit_buff_returns_aura_tooltip_lines() {
 
             return nameLine
                 and nameLine.type == Enum.TooltipDataLineType.SpellName
-                and nameLine.leftText == "Flash of Light"
+                and nameLine.leftText == "Power Word: Fortitude"
                 and durationLine
                 and durationLine.leftText == "1 hr"
                 and descriptionLine
@@ -561,7 +561,7 @@ fn test_c_tooltip_info_get_unit_buff_returns_aura_tooltip_lines() {
                 and descriptionLine.wrapText == true
                 and auraTooltip.type == Enum.TooltipDataType.UnitAura
                 and auraNameLine
-                and auraNameLine.leftText == "Flash of Light"
+                and auraNameLine.leftText == "Power Word: Fortitude"
                 and auraDurationLine
                 and auraDurationLine.leftText == "1 hr"
                 and auraDescriptionLine
@@ -630,14 +630,14 @@ fn test_c_tooltip_info_get_unit_aura_instance_getters_return_expected_tooltips()
                 and buffTooltip.type == Enum.TooltipDataType.UnitAura
                 and buffNameLine
                 and buffNameLine.type == Enum.TooltipDataLineType.SpellName
-                and buffNameLine.leftText == "Flash of Light"
+                and buffNameLine.leftText == "Power Word: Fortitude"
                 and buffDurationLine
                 and buffDurationLine.leftText == "1 hr"
                 and auraTooltip
                 and auraTooltip.type == Enum.TooltipDataType.UnitAura
                 and auraNameLine
                 and auraNameLine.type == Enum.TooltipDataLineType.SpellName
-                and auraNameLine.leftText == "Flash of Light"
+                and auraNameLine.leftText == "Power Word: Fortitude"
                 and auraDurationLine
                 and auraDurationLine.leftText == "1 hr"
                 and debuffIsEmpty
@@ -679,7 +679,7 @@ fn test_c_tooltip_info_get_unit_aura_returns_helpful_and_harmful_tooltips() {
                 and helpfulTooltip.type == Enum.TooltipDataType.UnitAura
                 and helpfulNameLine
                 and helpfulNameLine.type == Enum.TooltipDataLineType.SpellName
-                and helpfulNameLine.leftText == "Flash of Light"
+                and helpfulNameLine.leftText == "Power Word: Fortitude"
                 and helpfulDurationLine
                 and helpfulDurationLine.leftText == "1 hr"
                 and harmfulIsEmpty

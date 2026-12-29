@@ -569,8 +569,11 @@ fn push_aura_description_line(
         .unwrap_or_default();
     let description = match borrow_state(state) {
         Ok(sim) => shown_aura_description(&sim, aura, &caster_name),
-        Err(_) => "No description available.".to_string(),
+        Err(_) => String::new(),
     };
+    if description.is_empty() {
+        return;
+    }
     push_tooltip_line(
         state,
         lines,

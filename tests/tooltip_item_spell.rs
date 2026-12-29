@@ -794,6 +794,9 @@ fn test_set_spell_by_id_replaces_armor_placeholder_for_shield_of_the_righteous()
     );
 }
 
+#[path = "tooltip_item_spell/aura_lines.rs"]
+mod aura_lines;
+
 #[path = "tooltip_item_spell/spell_lines.rs"]
 mod spell_lines;
 

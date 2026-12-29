@@ -6522,6 +6522,7 @@ Increases swim speed by an additional 150% for 5 sec.
 133024		Increases haste by $#1534s for 25 sec.
 133036		"Plant" the Unstable Portal Shard.
 133371		Summon a Stackable Stag at the target location.  If there is another Stackable Stag nearby, your Stackable Stag will stack on top of it.
+133377		Shoot flames in a cone in front of you.  Deals increased damage to targets hit by Tar Spray.
 133406		Destroy these Supplies!
 133476		Summon an excavationbot to fight by your side.  Can only be summoned in Krasarang Wilds.
 133505		Throw a bottle of flaming, repurposed swill at a Skyfire Gyrocopter X2.
@@ -10669,9 +10670,13 @@ This effect is only active in the Broken Isles and is unique with other Brewhous
 This effect is only active in the Broken Isles and is unique with other Brewhouse Brews.
 221585		Push off the ground and catch a gust of wind. Can only be used in Broken Isles.
 221595		$@speldesc212421
+221640		Increases movement speed by 30%.
 221671		$@speldesc218891
 221672		$@speldesc218815
 221673		$@speldesc213147
+221674		Increases damage dealt by 10% while under the sky.
+221679		Increases health by 15%.
+221689		Periodically emit bubbles, which cause you and nearby party members to absorb $#1973s damage.
 221695		Increases your maximum health by $#1974s, and your Armor by $#1975s. Lasts 30 sec.
 221748		Your healing spells have a chance to grant you $#1976s Haste and $#1977s Intellect for 12 sec.
 221767		Your critical autoattacks have a chance to cause your target to bleed for $#1978o Physical damage over 8 sec.
@@ -10689,6 +10694,8 @@ When the book is completed, it can be sold to any vendor, or traded for Sightles
 222032		Activate an Unpowered Greater Legion Portal to summon its demon master.
 222040		Your pet enrages when fighting creatures of the same family, increasing its damage by 60% for 10 sec. May only occur once every 2.5 min.
 222046		Gain 10 charges of Maddening Whispers. Your damaging spells transfer one Maddening Whisper to the target for 30 sec. This may only occur once every 0.5 sec. When all Whispers have been applied, each deals $#1988s Shadow damage.
+222105		Allows you to breathe underwater for 1 |4hour:hrs;.
+222106		Allows you to walk on water for 1 |4hour:hrs;.
 222167		Your melee attacks have a chance to generate extra appendages for 12 sec that attack nearby enemies for $#1989s Physical damage every 0.75 sec.
 222187		Your ranged attacks and spells have a chance to summon a Volatile Ichor, which creeps towards the target and explodes on contact, dealing $#1990s Nature damage within 8 yards.
 222206		Set yourself on fire! For reasons!
@@ -10707,15 +10714,18 @@ When the book is completed, it can be sold to any vendor, or traded for Sightles
 222334		Gain 10 Ancient Mana.
 222335		Gain 20 Ancient Mana.
 222336		Gain 100 Ancient Mana.
+222364		Reduces your fall speed for 1 |4hour:hrs;.
 222367		Set out a Clothes Chest for your raid or party to try on.
 Cooldown reduced during Feast of Winter Veil.
 222478		When you fall below 50% health a Shadow Reflection manifests from the Emerald Nightmare, absorbing 50% of damage taken for 20 sec. Prevents up to $#1998s total damage. This may only occur once every 2 min.
 222512		Your melee attacks have a chance to grant you a blessing of one of the Allies of Nature for 10 sec. 
 222578		Target one of your Champions to grant them increased success chance for one mission.
+222625		Roll has infinite charges.
 222630		Blow into the Stormforged Vrykul Horn, taking on the appearance of a Stormforged Vrykul for 10 min.
 222634		Become an unstoppable storm of destructive force, striking all targets within 8 yards $#?s23881[with both weapons for ${7*($#1999m+$#1999m)} Physical damage][for ${7*$#1999m} Physical damage] over 6 sec.
 
 You are immune to movement impairing and loss of control effects, but can use defensive abilities and can avoid attacks.
+222664		Periodically charm critters that you pass  by.
 222667		Deals $#2000s Fire damage to enemies within 30 yd.
 
 This item can only be used in the Broken Isles.
@@ -10921,6 +10931,7 @@ Only usable on the Broken Isles and in the Sanctum of Light.
 226322		Increases your maximum health by 25%.
 
 This effect is only active in the Broken Isles.
+226323		Increases your maximum health by 25%.
 226325		Increases Haste by 25%.
 
 This effect is only active in the Broken Isles.
@@ -10933,6 +10944,10 @@ This effect is only active in the Broken Isles.
 226329		Your damaging spells and abilities will periodically deal $#2040s Shadowflame damage to an enemy target.
 
 This effect is only active in the Broken Isles.
+226333		Increases Haste by 25%.
+226334		Increases the damage dealt by Eye Beam by 50% and reduces the cooldown of Eye Beam by 50%.
+226335		Increases healing received by 50%.
+226336		Your damaging spells and abilities will periodically deal $#2040s Shadowflame damage to an enemy target.
 226748		Shoots a flare into the sky, alerting your location to all allies within Ashran.
 226803		Restores you to full health and mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain Mastery for 1 |4hour:hrs;.
 226806		Restores you to full health and mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain Versatility for 1 |4hour:hrs;.
@@ -11027,6 +11042,11 @@ This effect is only active in the Broken Isles.
 228487		Increases your health regeneration by 100%.
 
 This effect is only active in the Broken Isles.
+228489		Increases Fire damage by 25%.
+228490		Increases Shadow damage by 25%.
+228491		Increases the damage your pets deal by 25%.
+228492		Increases your haste by 25%.
+228493		Increases your health regeneration by 100%.
 228539		Toss the mark back into the water in Margoss' Retreat.
 228602		$@seplldesc228603
 228613		Grants ${1500} reputation with the Court of Farondis, up to Exalted reputation.
@@ -14984,6 +15004,7 @@ Each stack of Devout Spirit consumed increases the critical strike chance of you
 298339		When Lucid Dreams $#?!a137020[refunds ][]$#?a137019[part of a charge of Fire Blast][$#?a137020[generates an Icicle][$#?a137033[Insanity][$#?(a137032|a137031|a137021|a137020|a137019|a137012|a137029|a137024|a137041|a137039)[Mana][$#?a137027|a137028[Holy Power][$#?(a137050|a137049|a137048|a137010)[Rage][$#?(a137017|a137015|a137016)[Focus][$#?(a137011|a137025|a137023|a137037|a137036|a137035)[Energy][$#?a212613[Pain][$#?a212612[Fury][$#?(a137046|a137044|a137043)[Soul Shard][$#?(a137008|a137007|a137006)[Runes][$#?a137040[Maelstrom][$#?a137013[Astral Power][]]]]]]]]]]]]]], gain $#2925s Versatility for 8 sec.
 298357		Clear your mind and attune yourself with the Heart of Azeroth, $#?a137020[causing Frostbolt and Flurry to generate an additional Icicle][$#?a137019[increasing your Fire Blast recharge rate by 100%][increasing your $#?a137033[Insanity][$#?(a137032|a137031|a137021|a137020|a137019|a137012|a137029|a137024|a137041|a137039)[Mana][$#?a137027|a137028[Holy Power][$#?(a137050|a137049|a137048|a137010)[Rage][$#?(a137017|a137015|a137016)[Focus][$#?(a137011|a137025|a137023|a137037|a137036|a137035)[Energy][$#?a212613[Pain][$#?a212612[Fury][$#?(a137046|a137044|a137043)[Soul Shard][$#?(a137008|a137007|a137006)[Rune][$#?a137040[Maelstrom][$#?a137013[Astral Power][]]]]]]]]]]]] generation rate by 100%]]$#?a298377[ and ][]$#?a137020&a298377[increases ][]$#?a298377[your Leech by $#2926s][] for 12 sec.
 298358		Bathes the area surrounding you in Bioluminescent Light, allowing you to see traces of Azerite residue. 
+298373		$#?a137033[Insanity][$#?(a137032|a137031|a137021|a137020|a137019|a137012|a137029|a137024|a137041|a137039)[Mana][$#?a137027|a137028[Holy Power][$#?(a137050|a137049|a137048|a137010)[Rage][$#?(a137017|a137015|a137016)[Focus][$#?(a137011|a137025|a137023|a137037|a137036|a137035)[Energy][$#?a212613[Pain][$#?a212612[Fury][$#?(a137046|a137044|a137043)[Soul Shard][$#?(a137008|a137007|a137006)[Runes][$#?a137040[Maelstrom][$#?a137013[Astral Power][]]]]]]]]]]]]
 298378		Add the Reaping affix to a Mythic Keystone.
 298412		Infuse your Heart of Azeroth with Touch of the Everlasting.
 298414		Infuse your Heart of Azeroth with Touch of the Everlasting.
@@ -15517,6 +15538,7 @@ Only usable on Island Expeditions.
 304620		Place the lamp.
 304621		Dig through the bag, revealing a secret. Only usable in Nazjatar.
 304628		Taking damage in Nazjatar or the Eternal Palace has a chance to increase your Dodge rating by $#3020s and heal you for $#3021s every 2 sec. for 10 sec.
+304633		$#?a137033[Insanity][$#?(a137032|a137031|a137021|a137020|a137019|a137012|a137029|a137024|a137041|a137039)[Mana][$#?a137027|a137028[Holy Power][$#?(a137050|a137049|a137048|a137010)[Rage][$#?(a137017|a137015|a137016)[Focus][$#?(a137011|a137025|a137023|a137037|a137036|a137035)[Energy][$#?a212613[Pain][$#?a212612[Fury][$#?(a137046|a137044|a137043)[Soul Shard][$#?(a137008|a137007|a137006)[Rune][$#?a137040[Maelstrom][$#?a137013[Astral Power][]]]]]]]]]]]]
 304637		Increases the damage you deal with Critical Strikes by 3% while in Nazjatar and the Eternal Palace.
 304640		While in Nazjatar or the Eternal Palace, your spells and abilities have a chance to deal $#3022s Frost damage to your target, slowing them for 6 sec.
 304641		Allow the elevator outside the Jailer's tower to take you directly to the 5th floor.
@@ -16591,6 +16613,7 @@ When reapplied to a target, all remaining damage is added to the new effect.
 335567		Rampage has a 30% chance to apply the Siegebreaker effect to your target for 6 sec.
 335582		Rampage strikes have 20% chance to reduce the remaining cooldown of your Recklessness and Enraged Regeneration by 1 sec.
 335594		When Recklessness expires, your Critical Strike is increased by 7% for 12 sec. Your Raging Blow will refresh the duration of this effect.
+335602		Pin this charm on your Soulbind, causing them to regenerate 1% health every 5 seconds during their next Path of Ascension encounter.
 335623		Learn how to create Charms of Buff 5.
 335624		Pin this charm on your Soulbind, causing Buff 5 during their next Path of Ascension encounter.
 335629		Shield Wall gains 1 additional charge, and grants 50% of its effect to all party members.
@@ -17037,6 +17060,7 @@ New adventures await within Stormwind!
 
 Can only be used by those pledged to the Necrolords.
 341181		Call The Professor, in case he is missing or dead.
+341212		Shoots a stream a shots over 3 sec at your target.
 341228		Allows the wearer to see particular scents.
 341259		You will be removed from Timewalking Campaigns once you use this scroll.
 
@@ -17471,6 +17495,9 @@ Damage is increased per enemy struck, up to 5 enemies. (1 min Cooldown)
 350233		Removes the runes protecting an enemy, inflicting $#3302s Nature damage to enemies within 7 yards, reducing health by 30%, and reducing all damage dealt by 30% for 2 min.
 
 Removed runes will be tossed to the ground for collection.
+350237		Removes the runes protecting an enemy, inflicting $#3302s Nature damage to enemies within 7 yards, reducing health by 30%, and reducing all damage dealt by 30% for 2 min.
+
+Removed runes will be tossed to the ground for collection.
 350266		On Pickup: Recover your Phantasma from the Phantasmic Amalgamation.
 350274		Summon and mount your Feral Shadehound.
 350532		Call for the Maldraxxi troops to assist you in battle.
@@ -17479,6 +17506,7 @@ Removed runes will be tossed to the ground for collection.
 350944		Returns you to $z.
 351138		Recite the words of the codex to invigorate ally forces.
 351170		Inflicts $#3303s Holy damage to enemies within 2 yards, reducing its health by 30%, and reducing all damage dealt by 30% for 1 min.
+351188		Inflicts $#3303s Holy damage to enemies within 2 yards, reducing its health by 30%, and reducing all damage dealt by 30% for 1 min.
 351205		Activate the Fatescribe's Implement to dispel the illusion the Fatescribe has cast.
 351211		Become enraged after being disarmed, increasing your size by 10% and auto attack damage by 100%.
 351306		Launches you a short distance into the air and deploys magical wings. Can only be used outside in the Shadowlands. 
@@ -17606,6 +17634,7 @@ Usable with Shadowlands recipes for Rare (blue) armor and accessories.
 354232		Reforge the ancient ring at a Soulsteel Forge in Zovaal's Cauldron in the Maw.
 354282		Free a soul that follows and heals you for 2 min.
 354294		Your Fireball, Frostbolt, and Arcane Blast have a chance to grant Deathborne for 8 sec. While in the form of a skeletal mage the spell damage granted is increased by 1% for each enemy hit by Fireball, Frostbolt, and Arcane Blast.
+354303		Creates a copy of you nearby for 2 min, which casts unpredictable spells and attacks your enemies.
 354305		Creates a copy of you nearby for 2 min, which casts unpredictable spells and attacks your enemies.
 354333		Consuming $#?c1[Clearcast][$#?c2[a Fire Blast charge][Brain Freeze]] reduces Mirrors of Torment's cooldown by 4 sec. If Mirrors of Torment is dispelled the cooldown is reduced by 45 sec.
 354336		Releases a brood of mawrats that attack when commanded.
@@ -20308,6 +20337,7 @@ $@394779spelldesc
 394927		Focus the light of the Dracthyr legacy upon your current target, dealing ${$#3684s*(3.0/0.5)*(1+$@versadmg)} Arcane damage over 3 sec. This benefits from Mastery: Giantkiller.
 394928		Auto-attacking an enemy grants you 10% increased auto-attack damage, stacking 5 times. This bonus resets upon auto-attacking a different target.
 394995		Gain $#3685s Secondaries for 10 sec seconds.
+395020		$#?a388114[Chaos][Fire]
 395025		$@sppelldesc395024
 395117		A sturdy sword and shield.
 395152		Increase all damage dealing allies' primary stat by 8.0% of your own and increase your own damage by 20% for 10 sec.
@@ -21941,6 +21971,9 @@ Can only be used outside.
 427993		Inflicts $#3927s Holy damage to enemies within 10 yards of the impact. This may reveal hidden items as well.
 
 
+428011		Inflicts $#3927s Holy damage to enemies within 10 yards of the impact. This may reveal hidden items as well.
+
+
 428022		Weave this thread into your |CFFE6CC80Cloak of Infinite Potential|R permanently increasing your $pri by 1.
 428045		Unlocks the Boreal Dreamtalon form customization option in the barbershop.
 428050		Unlocks the Auroral Dreamtalon form customization option in the barbershop.
@@ -23071,6 +23104,7 @@ Shields an ally for 15 sec, absorbing $#3983s damage.]
 440854		Increases movement and mount speed by 30% for all allies within 40 yards for 1 min.
 440855		Grants 80% cooldown reduction on Cogwheel abilities and immunity to movement impairing and loss of control effects for 3 min.
 440905	h	Drop the fish in the water.
+440940		Protects the caster from all attacks and spells for 8 sec.
 440944		Collect the appearances of this armor set.
 
 Appearances only usable by a Paladin.
@@ -23153,6 +23187,9 @@ Appearances only usable by a Shaman.
 
 Reach Accomplice reputation with each of the Severed Threads' pacts to secrete more pheromones.
 441033		Retrieving an item.
+441046		Fully restores your health, vigor, and class resources.
+441048		Vanish from sight, entering stealth. Your next attack is guaranteed to be a critical strike.
+441050		Inflicts $#3985s Physical damage to enemies within 8 yards and stuns them for 3 sec.
 441076		Increases Haste by 15% for all party and raid members. Lasts 40 sec.
 
 Allies receiving this effect will become Exhausted and be unable to benefit from Bloodlust, Heroism, or similar effects again for 10 min.
@@ -23160,7 +23197,7 @@ Allies receiving this effect will become Exhausted and be unable to benefit from
 
 Reduces movement speed by 50%.
 441093		10% of your damage is collected as Vindication. Every 3 sec, Vindication is consumed to heal up to 3 allies within 50 yards for the amount consumed.
-441108		Restores $#3985s mana and increases $pri by 3% for 30 min.
+441108		Restores $#3986s mana and increases $pri by 3% for 30 min.
 441109		Restores $#475s health and increases Stamina by 3% for 30 min.
 441110		Healing taken is increased by 10%. 75% of overhealing taken is collected as Warmth. Every 5 sec, Warmth is consumed to heal an injured ally within 50 yards for the amount consumed.
 441117		Fully restores Skyriding Charges and grants a burst of flying speed. Only usable while dragonriding.
@@ -23168,7 +23205,7 @@ Reduces movement speed by 50%.
 
 $@spellicon441141 $@spellname441141:
 Causes an enemy to take 5% increased damage for 30 sec. Damaging the enemy has a chance to apply more Welts.
-441148		Deals $#3986s Physical damage to enemies within 3 yards.
+441148		Deals $#3987s Physical damage to enemies within 3 yards.
 441151		Healing an ally beneath 35% health will grant them a shield absorbing 50% of the amount healed.
 441153		Dispels all harmful curse, magic, poison, and disease effects from the target ally.
 441154		Returns you to a nearby Infinite Bazaar.
@@ -23221,14 +23258,14 @@ Removes all movement impairing effects and increases your movement speed by 60% 
 441583		Your auto-attacks have a chance to make your next $#?a137010[Maul][Ferocious Bite] become Ravage.
 
 $#?a137010[$@spellicon441605|cFFFFFFFF$@spellname441605|r
-Slash through your target in a wide arc, dealing $#3987s Physical damage to your target and $#3988s to all other enemies in front of you.][$@spellicon441591|cFFFFFFFF$@spellname441591|r
+Slash through your target in a wide arc, dealing $#3988s Physical damage to your target and $#3989s to all other enemies in front of you.][$@spellicon441591|cFFFFFFFF$@spellname441591|r
 Finishing move that slashes through your target in a wide arc, dealing Physical damage per combo point to your target and consuming up to $#?a102543[19][25] additional Energy to increase that damage by up to 100%. Hits all other enemies in front of you for reduced damage per combo point spent. 
 
-1 point: ${$#3989m*1/5} damage, ${$#3990m*1/5} in an arc
-2 points: ${$#3989m*2/5} damage, ${$#3990m*2/5} in an arc
-3 points: ${$#3989m*3/5} damage, ${$#3990m*3/5} in an arc
-4 points: ${$#3989m*4/5} damage, ${$#3990m*4/5} in an arc
-5 points: ${$#3989m*5/5} damage, ${$#3990m*5/5} in an arc]
+1 point: ${$#3990m*1/5} damage, ${$#3991m*1/5} in an arc
+2 points: ${$#3990m*2/5} damage, ${$#3991m*2/5} in an arc
+3 points: ${$#3990m*3/5} damage, ${$#3991m*3/5} in an arc
+4 points: ${$#3990m*4/5} damage, ${$#3991m*4/5} in an arc
+5 points: ${$#3990m*5/5} damage, ${$#3991m*5/5} in an arc]
 441620		Learn the following spell.
 
 $@spellicon441617 $@spellname441617
@@ -23242,7 +23279,7 @@ Sacrifices 20% of your current health to shield you for 200% of the sacrificed h
 
 $@spellicon441749 $@spellname441749
 For 10 sec, your movement speed is increased by 35%, you cannot be slowed below 100% of normal speed, and you are immune to forced movement effects and knockbacks.
-441756		Throw a Frog Trap on the ground that will do $#3991s physical damage when an enemy walks on it, and stuns them for 6 sec.
+441756		Throw a Frog Trap on the ground that will do $#3992s physical damage when an enemy walks on it, and stuns them for 6 sec.
 
 Usable at Stillstone Pond and nearby areas.
 441764		Learn the following spell.
@@ -23260,15 +23297,15 @@ While this light persists you are unable to enter stealth.
 With this light you can locate hidden items in Stillstone Pond and the nearby keyflame areas.
 442171		Siphon elemental energy from Elementals for unique powers.
 442201		Brings a dead ally back to life with 35% health and mana.  Cannot be cast when in combat.
-442205		Your melee attacks and abilities have a chance to befoul the blood of your enemy dealing ${$#?a137048|a137028|a137023|a137010|a212613|a137008|a137039|a137031|a137032|a137029|a137024|a137024|a356810|a137012[(0.66)][(1)]*($#3992s*(10.0/2.0))} Nature damage over 10 sec. Additional injections overlap.
+442205		Your melee attacks and abilities have a chance to befoul the blood of your enemy dealing ${$#?a137048|a137028|a137023|a137010|a212613|a137008|a137039|a137031|a137032|a137029|a137024|a137024|a356810|a137012[(0.66)][(1)]*($#3993s*(10.0/2.0))} Nature damage over 10 sec. Additional injections overlap.
 
-If a target dies while afflicted with your Befouled Blood, siphon the remaining poison back into the blade granting your next melee abilities ${$#?a137048|a137028|a137023|a137010|a212613|a137008|a137039|a137031|a137032|a137029|a137024|a137024|a356810|a137012[(0.66)][(1)]*$#3993s} additional Nature damage.
-442208		Taking magic damage has a chance for the webbing to react and adapt, spinning Warding Threads around you for 30 sec. While active, Warding Threads absorb all damage you would take from that source's spell school, up to $#3994s. (2 min Cooldown)
+If a target dies while afflicted with your Befouled Blood, siphon the remaining poison back into the blade granting your next melee abilities ${$#?a137048|a137028|a137023|a137010|a212613|a137008|a137039|a137031|a137032|a137029|a137024|a137024|a356810|a137012[(0.66)][(1)]*$#3994s} additional Nature damage.
+442208		Taking magic damage has a chance for the webbing to react and adapt, spinning Warding Threads around you for 30 sec. While active, Warding Threads absorb all damage you would take from that source's spell school, up to $#3995s. (2 min Cooldown)
 442240		Plant a banner representing your successes against the Draconic.
 442290		Consuming $#?a212612[6][20] Soul Fragments or casting $#?a212612[The Hunt][Sigil of Spite] converts your next Throw Glaive into Reaver's Glaive.
 
 $@spellicon442294 $@spellname442294: 
-Throw a glaive enhanced with the essence of consumed souls at your target, dealing $#3995s Physical damage and ricocheting to 2 additional enemies.
+Throw a glaive enhanced with the essence of consumed souls at your target, dealing $#3996s Physical damage and ricocheting to 2 additional enemies.
  
 Begins a well-practiced pattern of glaivework, enhancing your next $#?a212612[Chaos Strike][$#?s263642[Fracture][Shear]] and $#?a212612[Blade Dance][Soul Cleave].
 
@@ -23276,7 +23313,7 @@ The enhanced ability you cast first deals 15% increased damage, and the second d
 
 |CFFffffffGenerates 0 Fury.|R][]
 442401		Teaches you how to create Enchanted Awakened Crests.
-442429		Your melee attacks have a chance to set the target ablaze, dealing ${$#3996s*(11.0/1.0)} Fire damage over 11 sec.
+442429		Your melee attacks have a chance to set the target ablaze, dealing ${$#3997s*(11.0/1.0)} Fire damage over 11 sec.
 
 Triggering this effect while the target is already burning refreshes the duration while also spreading to a nearby enemy.
 442444		Place a box full of puntable creatures!
@@ -23286,7 +23323,7 @@ Triggering this effect while the target is already burning refreshes the duratio
 The cooldown of Elusive Creature Bait is lowered by skinning creatures in Khaz Algar.
 
 Only usable outdoors in Khaz Algar.
-442701		Your ranged attacks have a chance to send a vengeful flame towards your target, dealing ${$#?a137048|a137028|a137023|a137010|a212613|a137008|a137039|a137031|a137032|a137029|a137024|a137024|a356810|a137012[(0.66)][(1)]*$#3997s} Fire damage when it reaches them.
+442701		Your ranged attacks have a chance to send a vengeful flame towards your target, dealing ${$#?a137048|a137028|a137023|a137010|a212613|a137008|a137039|a137031|a137032|a137029|a137024|a137024|a356810|a137012[(0.66)][(1)]*$#3998s} Fire damage when it reaches them.
 
 The spirit grows as it travels towards the target, dealing up to 100% additional Fire damage.
 442753		Collect the appearances of the Ensemble: Cardinal Educator's Knowledge set.
@@ -23324,7 +23361,7 @@ The spirit grows as it travels towards the target, dealing up to 100% additional
 442785		Collect the appearances of the Ensemble: Crimson Cartographer's Orientation set.
 442786		Collect the appearances of the Ensemble: Deep Cartographer's Orientation set.
 442787		Collect the appearances of the Ensemble: Mossy Cartographer's Orientation set.
-442792		Your spells and abilities have a chance to embolden those around you, granting $#3998s Versatility split between you and nearby allies.
+442792		Your spells and abilities have a chance to embolden those around you, granting $#3999s Versatility split between you and nearby allies.
 
 Versatility is increased for each ally affected, up to 5 allies.
 442807		Open the bottle, letting out a scent that immediately lures all unoccupied, skinnable beasts within 60 yards to you.
@@ -23359,7 +23396,7 @@ Usable in Light's Blooming and the nearby keyflame areas.
 
 While this Light persists you are unable to enter stealth.
 443104		Set your thread count to the expected amount for your level.
-443124		Take what is rightfully yours, gorging on your target's essence to deal ${$#?a137048|a137028|a137023|a137010|a212613|a137008|a137039|a137031|a137032|a137029|a137024|a137024|a356810|a137012[(0.66)][(1)]*$#3999s} Shadow damage and healing you for $#4000s over 2 sec. Damage and healing increased based on the target's missing health.
+443124		Take what is rightfully yours, gorging on your target's essence to deal ${$#?a137048|a137028|a137023|a137010|a212613|a137008|a137039|a137031|a137032|a137029|a137024|a137024|a356810|a137012[(0.66)][(1)]*$#4000s} Shadow damage and healing you for $#4001s over 2 sec. Damage and healing increased based on the target's missing health.
 
 Cooldown reduced by 60 sec if this effect kills the target.
 443153		Allows you to summon Rotten Helpers using the Box of Puntables toy.
@@ -23401,18 +23438,18 @@ $#?q81619[|cnRED_FONT_COLOR:Already known|r][]
 443242		Throw the potion at an unwitting guard to test its efficacy.
 443243		Throw the potion at an unwitting guard to test its efficacy.
 443378		Your abilities have a chance to call an earthen ally to your aid, supporting you in combat.
-443380		Your spells have a chance to destabilize the void energy, releasing a corrupted fragment. Retrieving a fragment briefly infuses you with its power, increasing your Intellect by $#4001s for 15 sec.
-443384		Your harmful and helpful spells have a chance to weave a Thread of Fate between you and your target for 5 sec. Tethered allies gain $#4002s bonus primary while the Thread holds and enemies take ${$#?a137048|a137028|a137023|a137010|a212613|a137008|a137039|a137031|a137032|a137029|a137024|a137024|a356810|a137012[(0.66)][(1)]*$#4003s} Cosmic Damage when the Thread breaks.
-443393		Your spells have a chance to charge the device and request a Backfill Barrel near your target's location. Damaging the barrel causes it to explode, inflicting ${$#?a137048|a137028|a137023|a137010|a212613|a137008|a137039|a137031|a137032|a137029|a137024|a137024|a356810|a137012[(0.66)][(1)]*$#4004s} Fire damage split between nearby enemies.
-443407		Grasp the shard tightly to enrich yourself with crystalline energy, increasing your Mastery by $#4005s for 15 sec.
-443409		The shard draws in remnant energy from defeated enemies, increasing your Mastery by $#4006s for 15 sec, up to 5 times.
-443411		Launch the superheated gear-a-rang,  inflicting ${$#?a137048|a137028|a137023|a137010|a212613|a137008|a137039|a137031|a137032|a137029|a137024|a137024|a356810|a137012[(0.66)][(1)]*$#4007s} Flamestrike damage to enemies, losing heat as it cuts through them.
-443414		Your healing abilities have a chance to call the nearby metal to form a shield around an ally, absorbing $#4008s damage.
+443380		Your spells have a chance to destabilize the void energy, releasing a corrupted fragment. Retrieving a fragment briefly infuses you with its power, increasing your Intellect by $#4002s for 15 sec.
+443384		Your harmful and helpful spells have a chance to weave a Thread of Fate between you and your target for 5 sec. Tethered allies gain $#4003s bonus primary while the Thread holds and enemies take ${$#?a137048|a137028|a137023|a137010|a212613|a137008|a137039|a137031|a137032|a137029|a137024|a137024|a356810|a137012[(0.66)][(1)]*$#4004s} Cosmic Damage when the Thread breaks.
+443393		Your spells have a chance to charge the device and request a Backfill Barrel near your target's location. Damaging the barrel causes it to explode, inflicting ${$#?a137048|a137028|a137023|a137010|a212613|a137008|a137039|a137031|a137032|a137029|a137024|a137024|a356810|a137012[(0.66)][(1)]*$#4005s} Fire damage split between nearby enemies.
+443407		Grasp the shard tightly to enrich yourself with crystalline energy, increasing your Mastery by $#4006s for 15 sec.
+443409		The shard draws in remnant energy from defeated enemies, increasing your Mastery by $#4007s for 15 sec, up to 5 times.
+443411		Launch the superheated gear-a-rang,  inflicting ${$#?a137048|a137028|a137023|a137010|a212613|a137008|a137039|a137031|a137032|a137029|a137024|a137024|a356810|a137012[(0.66)][(1)]*$#4008s} Flamestrike damage to enemies, losing heat as it cuts through them.
+443414		Your healing abilities have a chance to call the nearby metal to form a shield around an ally, absorbing $#4009s damage.
 
-The shield reacts explosively to fire, inflicting $#4009s Fire damage to nearby enemies when struck.
-443415		Charge the crystal to summon a rift that draws power from nearby enemies, inflicting ${$#?a137048|a137028|a137023|a137010|a212613|a137008|a137039|a137031|a137032|a137029|a137024|a137024|a356810|a137012[(0.66)][(1)]*$#4010s*6.0} Shadow damage over 6 sec.
+The shield reacts explosively to fire, inflicting $#4010s Fire damage to nearby enemies when struck.
+443415		Charge the crystal to summon a rift that draws power from nearby enemies, inflicting ${$#?a137048|a137028|a137023|a137010|a212613|a137008|a137039|a137031|a137032|a137029|a137024|a137024|a356810|a137012[(0.66)][(1)]*$#4011s*6.0} Shadow damage over 6 sec.
 
-When the rift collapses, its drawn energy returns to you to increase your Intellect by $#4011s for 20 sec, further increased for each enemy struck.
+When the rift collapses, its drawn energy returns to you to increase your Intellect by $#4012s for 20 sec, further increased for each enemy struck.
 443426		Learn the following spell.
 
 $@spellicon443389 $@spellname443389
@@ -23422,11 +23459,11 @@ Channel arcane power for 4 sec. Every 0.40 sec, infuse yourself and 2 allies wit
 $@spellicon444490 |cFFFFFFFF$@spellname444490|r
 Surrounds your target in a protective water bubble for 15 sec.
 
-The shield absorbs the next $#?a443449[${$#4012s*(1+25.0/100)}][$#4012s] incoming damage, but the absorb amount decays fully over its duration.]
+The shield absorbs the next $#?a443449[${$#4013s*(1+25.0/100)}][$#4013s] incoming damage, but the absorb amount decays fully over its duration.]
 443455		The next time you are hit, release $@spellname441050.
 
 $@spellicon441050$@spellname441050:
-Inflicts $#4013s Physical damage to enemies within 8 yards and stuns them for 3 sec.
+Inflicts $#3985s Physical damage to enemies within 8 yards and stuns them for 3 sec.
 443456		While out of combat, gain $@spellname441048.
 
 $@spellicon441048$@spellname441048:
@@ -23454,7 +23491,7 @@ Protects the caster from all attacks and spells for 8 sec.
 443530		Your abilities have a chance to call the Darkness to you, increasing your $pri by $#4018s, up to ${$#4018s*5.0}.
 
 Upon reaching full power, the Darkness is unleashed, inflicting ${$#?a137048|a137028|a137023|a137010|a212613|a137008|a137039|a137031|a137032|a137029|a137024|a137024|a356810|a137012[(0.66)][(1)]*$#4019s*15.0/3.0} Shadow damage split between nearby enemies over 15 sec before fading back into the remnant.
-443531		Raise your signet to the Light, increasing your highest secondary stat by $#4005s for 20 sec. Your act inspires nearby signetbearers within your party, granting them $#4020s of the same stat for 20 sec.
+443531		Raise your signet to the Light, increasing your highest secondary stat by $#4006s for 20 sec. Your act inspires nearby signetbearers within your party, granting them $#4020s of the same stat for 20 sec.
 443533		$#?a443534[Advance to the 50 Verses of Inner Radiance, reading as you are attacked.
 Inner Radiance increases your Critical Strike by $#4021s and grants your attacks a chance to inflict an additional $#4022s Radiant damage.][Advance to the 50 Verses of Inner Resilience, reading as you are attacked.
 Inner Resilience increases your armor by $#4023s and grants your attacks a chance to invoke a ward which absorbs $#4024s Magic damage.] When finished, sift through the passages to another chapter.$#?(a137048|a137028|a137023|a137010|a212613|a137008)[][
@@ -25895,12 +25932,24 @@ When you exit combat, gain a burst of speed for 10 sec if your score is a Hole-i
 1215311		Acquire the Gorgrond Cragstalker's Hunting Gear. 
 1215314		Acquire the Shadowmoon Anchorite's Guardplate. 
 1215319		Your healing spells have a chance to apply |cFFFFFFFFInsurance!|r to their targets that heals them for $#4303o over 15 sec. |cFFFFFFFFInsurance!|r is consumed if an ally drops below 40% health to heal them for $#4304s.
+1215339		$@spellname421382 now houses 1 mechasaurs that taunt enemies for 4 sec while within the egg.
+
+Mechasaurs will periodically stomp in addition to their usual abilities, dealing moderate Fire damage split between nearby enemies. Affected enemies explode after 5 sec, taking moderate Fire damage.
+
+$@spellicon421382$@spellname421382
+Brann summons a devilsaur egg. Hopefully it hatches.
 1215340		Acquire the Invasion Stalker's Guise. 
 1215342		Acquire the Broken Shore Battlemender's Gear. 
 1215343		Acquire the Drake Hunter's Kit. 
 1215344		Acquire the Drekirjar Warrior's Battlegear. 
 1215362		Deploy a device that will temporarily goblinate anyone you convince to step onto it.
 1215364		Place a rack of assorted Kaja'Cola flavors to share with your friends.
+1215365		$@spellname421382 now houses 2 mechasaurs that taunt enemies for 6 sec while within the egg.
+
+Mechasaurs will periodically stomp in addition to their usual abilities, dealing moderate Fire damage split between nearby enemies. Affected enemies explode after 5 sec, taking moderate Fire damage.
+
+$@spellicon421382$@spellname421382
+Brann summons a devilsaur egg. Hopefully it hatches.
 1215366		$@spellname421382 now houses 2 mechasaurs that taunt enemies for 6 sec while within the egg.
 
 Mechasaurs will periodically stomp in addition to their usual abilities, dealing moderate Fire damage split between nearby enemies. Affected enemies explode after 5 sec, taking moderate Fire damage.
@@ -25908,6 +25957,18 @@ Mechasaurs will periodically stomp in addition to their usual abilities, dealing
 $@spellicon421382$@spellname421382
 Brann summons a devilsaur egg. Hopefully it hatches.
 1215367		$@spellname421382 now houses 3 mechasaurs that taunt enemies for 8 sec while within the egg.
+
+Mechasaurs will periodically stomp in addition to their usual abilities, dealing moderate Fire damage split between nearby enemies. Affected enemies explode after 5 sec, taking moderate Fire damage.
+
+$@spellicon421382$@spellname421382
+Brann summons a devilsaur egg. Hopefully it hatches.
+1215368		$@spellname421382 now houses 3 mechasaurs that taunt enemies for 8 sec while within the egg.
+
+Mechasaurs will periodically stomp in addition to their usual abilities, dealing moderate Fire damage split between nearby enemies. Affected enemies explode after 5 sec, taking moderate Fire damage.
+
+$@spellicon421382$@spellname421382
+Brann summons a devilsaur egg. Hopefully it hatches.
+1215369		$@spellname421382 now houses 4 mechasaurs that taunt enemies for 10 sec while within the egg.
 
 Mechasaurs will periodically stomp in addition to their usual abilities, dealing moderate Fire damage split between nearby enemies. Affected enemies explode after 5 sec, taking moderate Fire damage.
 
@@ -26030,10 +26091,12 @@ If used in Undermine, your Strength becomes 8% more impressive.
 1216185		Roll 2d6 and hope for the best!
 
 If rolled in Undermine, your Agility will be increased by X%, where X is the total of your roll. A roll of Snake Eyes may result in a terrible fate.
+1216210		Brann's spells and abilities have a chance to commission the Pocket Factory to build 2 turrets to assist for 20 sec.
 1216235		Nerubian knickknacks to be sold to the highest bidder... until you came along.
 1216285		Drops a floatmingo on the ground to confuse and distract your foes. Lasts for 15 sec or until it pops.
 
 Can only be used in Undermine.
+1216351		Brann's spells and abilities have a chance to commission the Pocket Factory to build 2 turrets to assist for 10 sec.
 1216352		Brann's spells and abilities have the chance to commission the pocket factory to build 3 turrets to assist for 20 sec.
 1216398		The Bashful Book may read an excerpt from an Unpublished Steamy Romance Novel to the target of your spells, dealing ${$#?a137048|a137028|a137023|a137010|a212613|a137008|a137039|a137031|a137032|a137029|a137024|a137024|a356810|a137012[(0.66)][(1)]*$#4316s} Arcane damage or $#4317s healing every 2 sec for 20 sec.
 
@@ -26042,6 +26105,7 @@ If the target dies before the story is finished, the ending will be spoiled for 
 1216517		Apply a Charged Armor Kit to your leg armor, causing it to permanently gain $ec2 to all Primary stats and $ec1 Stamina.
 1216518		Apply a Charged Armor Kit to your leg armor, causing it to permanently gain $ec2 to all Primary stats and $ec1 Stamina.
 1216519		Apply a Charged Armor Kit to your leg armor, causing it to permanently gain $ec2 to all Primary stats and $ec1 Stamina.
+1216547		Brann's spells and abilities have a chance to commission the Pocket Factory to build 1 turret to assist for 10 sec.
 1216548		Brann's spells and abilities have a chance to commission the Pocket Factory to build 2 turrets to assist for 10 sec.
 1216549		Brann's spells and abilities have a chance to commission the Pocket Factory to build 2 turrets to assist for 20 sec.
 1216550		Brann's spells and abilities have the chance to commission the pocket factory to build 3 turrets to assist for 20 sec.
@@ -26633,6 +26697,7 @@ May walk while casting.
 1221443		Acquire the Slickest in Town cosmetic set. 
 1221444		Acquire the Craftiest in Town cosmetic set. 
 1221445		Acquire the Toughest in Town cosmetic set. 
+1221705		Inflicts $#4341s Holy damage to enemies within 2 yards, reducing their health by 20%, and reducing all damage dealt by the targets 20% for 1 min.
 1221728		Stand still to take pictures of nearby proto-dragons.
 1221748		Inflicts $#4341s Holy damage to enemies within 2 yards, reducing their health by 20%, and reducing all damage dealt by the targets 20% for 1 min.
 1222040		Collect the appearances of the Attire of the Woodland Raccoon armor set.
@@ -27735,6 +27800,13 @@ Warning: Mystical disturbances interfere with scanning equipment, limiting scan 
 1236662		Collect the appearances of the Wailing Banshee's Collection armor set.
 1236663		Collect the appearances of the Banshee's Sickly Collection armor set.
 1236676		Collect the appearances of this armor set.
+1236720		Increases the movement speed of the caster by 20% for 2 min.
+
+Reduce damage taken 20%  for 2 min.
+
+The unstable properties only function in Stormarion Citadel and Watch.
+
+1236723		Raise your artifact and open a rift in your timeline, causing your cooldowns to recover ${1000}% faster for 3 sec.
 1236763		Drink to increase your Perception by $#4419s and your Deftness by $#4420s.
 
 Lasts 30 min and through death. Consuming an identical phial will add another 30 min.
@@ -29519,6 +29591,38 @@ Nearby enemies' souls are also shattered.
 Nearby enemies' souls are also shattered.
 1248898		When any party member interrupts or crowd-controls an Elite enemy, the Dreamcatcher shatters their soul, causing them to take 15% increased damage for 15 sec, stacking up to 1 times.
 1248899		When any party member interrupts or crowd-controls an Elite enemy, the Dreamcatcher shatters their soul, causing them to take 15% increased damage for 10 sec, stacking up to 1 times.
+1248903		When any player's health falls below 50%, the curse awakens, Horrifying nearby enemies for 6 sec while granting them 20% increased primary and 50% increased Leech, Avoidance, and Speed for 20 sec. This effect can only occur once every 2 min.
+1248907		When any party member's health falls below 40% during combat, the mantle grants them an absorb shield equal to 35% of their maximum health.
+
+Enemies near the shielded ally and active companion are knocked up and take 10% more damage for 6 sec.
+
+Can only occur every 1.5 min.
+1248911		Your companion has a chance to gain Sanctum's Blessings through combat, as well as by slaying foes. Elite enemies grant 5, while normal foes yield 1.
+
+Each blessing grants 1% increased healing and damage. Upon reaching 15, your companion converts 30% of their current health into an absorb shield that increases blessing bonuses while active.
+1248915		Your companion has a chance during combat to afflict an enemy with Nether Entropy, causing them to take moderate Void damage over 30 sec.
+
+Each time Nether Entropy deals damage it has a 15% chance to propagate to 1 nearby enemies, stacking up to 5 times.
+1248919		Your companion has a chance during combat to impale the highest-health nearby targets with a Corrosive Bilespear, dealing tremendous Nature damage.
+1248923		Standing still during combat gain stacks of Cosmic Momentum every 4 sec up to 10. Each stack increases your movement speed by 1%.
+
+Jumping while at 10 stacks consumes them to grant you 1% Haste per stack for 20 sec and knocks up surrounding enemies.
+
+Can only occur every 20 sec.
+1248927		When your delve companion casts $@spellname1251603, a Sacred Mandate is bestowed upon party members granting their harmful spells and abilities a 5.0% chance to deal 1% of the target's maximum health as additional Holy damage per Mandate.
+
+Can only occur once per target every 2 sec.
+
+$@spellicon1251603 $@spellname1251603
+Valeera uses her gathering tools to help players find additional gold, ore, herbs, fish, leathers, and treasures.
+1248931		Opening a Mislaid Curiosity summons a Subjugated Burden that worships you during combat, increasing your $pri by 1%.
+
+You may have up to 6 Subjugated Burdens at a time.
+After gathering at least 6 worshipers the amount of granted $pri per Burden is increased.
+1248935		While in combat, 1 Mislaid Spirit may appear near you. Walking over a Mislaid Curiosity or Mislaid Spirit triggers a volley, firing 3 Volatile Sprites at random nearby enemies, each dealing moderate damage.
+
+Mislaid Curiosity contents are looted upon activation.
+1248939		When any party member interrupts or crowd-controls an Elite enemy, the Dreamcatcher shatters their soul, causing them to take 15% increased damage for 10 sec, stacking up to 1 times.
 1248973		Summon a phantasm of the Voidwalker that feeds upon freshly slain creatures within 15 yards.
 1248993		Collect the appearances of the Well-Worn Twilight Cultist's Attire armor set.
 1248999		Shrinks the target to an adorable size and hopefully improves their temperament.
@@ -30726,7 +30830,11 @@ When Malefic Grasp deals damage, it causes all of your other periodic Affliction
 1261767		Add this Decor to your House Chest.
 1261768		Add this Decor to your House Chest.
 1261784		Study to increase your Midnight Tailoring Knowledge by 10.
+1261803		Your companion's spells and abilities have a chance to weaken enemies, increasing the chance to critically strike affected targets by 5% for 9 sec.
 1261807		Your companion's spells and abilities have a chance to weaken enemies, increasing the chance to critically strike affected targets by 5% for 9 sec.
+1261822		Your companion's spells and abilities have a chance to weaken enemies, increasing the chance to critically strike affected targets by 10% for 9 sec.
+1261823		Your companion's spells and abilities have a chance to weaken enemies, increasing the chance to critically strike affected targets by 15% for 9 sec.
+1261824		Your companion's spells and abilities have a chance to weaken enemies, increasing the chance to critically strike affected targets by 20% for 9 sec.
 1261826		Your companion's spells and abilities have a chance to weaken enemies, increasing the chance to critically strike affected targets by 20% for 9 sec.
 1261827		Your companion's spells and abilities have a chance to weaken enemies, increasing the chance to critically strike affected targets by 15% for 9 sec.
 1261828		Your companion's spells and abilities have a chance to weaken enemies, increasing the chance to critically strike affected targets by 10% for 9 sec.
@@ -30767,12 +30875,16 @@ Damage reduced beyond 8 targets.
 1262057		Replace your traditional ammunition with a special toxin that causes your auto-attacks to also apply a poison to the target which deals $#4609s Nature damage every 2 sec.
 
 Lasts 60 min.
+1262076		Your companion has a chance during combat to toss a grenade at an enemy target dealing moderate Holy damage with a 25% chance to stun for 1.5 sec. This has a 35% chance to bounce to a new target.
+
+The grenade can safely bounce on party members.
 1262077		Your companion has a chance during combat to toss a grenade at an enemy target dealing moderate Holy damage with a 25% chance to stun for 1.5 sec. This has a 35% chance to bounce to a new target.
 
 The grenade can safely bounce on party members.
 1262110		Replace your traditional ammunition with a special toxin that causes your auto-attacks to also apply a poison to the target which deals $#4610s Nature damage every 2 sec.
 
 Lasts 60 min.
+1262112		Your companion has a chance during combat to create a sanctified area at a party members' location, warping the flow of time and combat for all inside. Allies within gain 5% increased movement speed, cooldown recharge rate, and cast speed while enemies suffer the opposite effects. Lasts 12 sec.
 1262119		Combine 20 Handfuls of Sand with Empty Pouch to fill a Sack of Fragrant Sands.
 1262121		Add a supply of Boomshots to your arsenal. Your attacks have a chance to fire one of these Boomshots which explodes on impact to deal $#4611s Fire damage in a small radius around the target.
 
@@ -30793,17 +30905,67 @@ Lasts 60 min.
 1262136		Add this Decor to your House Chest.
 1262137		Add this Decor to your House Chest.
 1262220		Your companion has a chance during combat to create a sanctified area at a party members' location, warping the flow of time and combat for all inside. Allies within gain 5% increased movement speed, cooldown recharge rate, and cast speed while enemies suffer the opposite effects. Lasts 12 sec.
+1262278		After 25 sec of combat, party members and Valeera deal 6% more damage and healing for 20 sec. (35 sec cooldown)
 1262279		After 25 sec of combat, party members and Valeera deal 6% more damage and healing for 20 sec. (35 sec cooldown)
 1262297		Permanently enchants a ranged weapon to sometimes increase Mastery by $#4613s.
 1262300		Permanently enchants a ranged weapon to sometimes increase Mastery by $#4614s.
 1262341		Permanently enchants a ranged weapon to sometimes increase Critical Strike by $#4613s.
 1262344		Permanently enchants a ranged weapon to sometimes increase Critical Strike by $#4614s.
+1262359		When your delve companion casts $@spellname1251603, a Sacred Mandate is bestowed upon party members granting their harmful spells and abilities a 8.0% chance to deal 2% of the target's maximum health as additional Holy damage per Mandate.
+
+Can only occur once per target every 2 sec.
+
+Mandate of Sacred Death has a very small chance to execute non-boss enemies.
+
+$@spellicon1251603 $@spellname1251603
+Valeera uses her gathering tools to help players find additional gold, ore, herbs, fish, leathers, and treasures.
+1262364		When your delve companion casts $@spellname1251603, a Sacred Mandate is bestowed upon party members granting their harmful spells and abilities a 7.0% chance to deal 2% of the target's maximum health as additional Holy damage per Mandate.
+
+Can only occur once per target every 2 sec.
+
+Mandate of Sacred Death has a very small chance to execute non-boss enemies.
+
+$@spellicon1251603 $@spellname1251603
+Valeera uses her gathering tools to help players find additional gold, ore, herbs, fish, leathers, and treasures.
+1262365		When your delve companion casts $@spellname1251603, a Sacred Mandate is bestowed upon party members granting their harmful spells and abilities a 6.0% chance to deal 1% of the target's maximum health as additional Holy damage per Mandate.
+
+Can only occur once per target every 2 sec.
+
+$@spellicon1251603 $@spellname1251603
+Valeera uses her gathering tools to help players find additional gold, ore, herbs, fish, leathers, and treasures.
+1262376		Opening a Mislaid Curiosity summons a Subjugated Burden that worships you during combat, increasing your $pri by 2%.
+
+You may have up to 8 Subjugated Burdens at a time.
+After gathering at least 6 worshipers the amount of granted $pri per Burden is increased.
+1262377		Opening a Mislaid Curiosity summons a Subjugated Burden that worships you during combat, increasing your $pri by 2%.
+
+You may have up to 10 Subjugated Burdens at a time.
+After gathering at least 6 worshipers the amount of granted $pri per Burden is increased.
+1262378		Opening a Mislaid Curiosity summons a Subjugated Burden that worships you during combat, increasing your $pri by 2%.
+
+You may have up to 12 Subjugated Burdens at a time.
+After gathering at least 6 worshipers the amount of granted $pri per Burden is increased.
+1262380		Your companion has a chance during combat to create a sanctified area at a party members' location, warping the flow of time and combat for all inside. Allies within gain 20% increased movement speed, cooldown recharge rate, and cast speed while enemies suffer the opposite effects. Lasts 12 sec.
+1262381		Your companion has a chance during combat to create a sanctified area at a party members' location, warping the flow of time and combat for all inside. Allies within gain 15% increased movement speed, cooldown recharge rate, and cast speed while enemies suffer the opposite effects. Lasts 12 sec.
+1262382		Your companion has a chance during combat to create a sanctified area at a party members' location, warping the flow of time and combat for all inside. Allies within gain 10% increased movement speed, cooldown recharge rate, and cast speed while enemies suffer the opposite effects. Lasts 12 sec.
 1262383		Your companion has a chance during combat to create a sanctified area at a party members' location, warping the flow of time and combat for all inside. Allies within gain 20% increased movement speed, cooldown recharge rate, and cast speed while enemies suffer the opposite effects. Lasts 12 sec.
 1262385		Your companion has a chance during combat to create a sanctified area at a party members' location, warping the flow of time and combat for all inside. Allies within gain 15% increased movement speed, cooldown recharge rate, and cast speed while enemies suffer the opposite effects. Lasts 12 sec.
 1262386		Your companion has a chance during combat to create a sanctified area at a party members' location, warping the flow of time and combat for all inside. Allies within gain 10% increased movement speed, cooldown recharge rate, and cast speed while enemies suffer the opposite effects. Lasts 12 sec.
+1262387		After 25 sec of combat, party members and Valeera deal 18% more damage and healing for 35 sec. (35 sec cooldown)
+1262388		After 25 sec of combat, party members and Valeera deal 14% more damage and healing for 30 sec. (35 sec cooldown)
+1262389		After 25 sec of combat, party members and Valeera deal 10% more damage and healing for 25 sec. (35 sec cooldown)
 1262392		After 25 sec of combat, party members and Valeera deal 10% more damage and healing for 25 sec. (35 sec cooldown)
 1262393		After 25 sec of combat, party members and Valeera deal 14% more damage and healing for 30 sec. (35 sec cooldown)
 1262394		After 25 sec of combat, party members and Valeera deal 18% more damage and healing for 35 sec. (35 sec cooldown)
+1262396		Your companion has a chance during combat to toss a grenade at an enemy target dealing moderate Holy damage with a 100% chance to stun for 1.5 sec. This has a 50% chance to bounce to a new target.
+
+The grenade can safely bounce on party members.
+1262397		Your companion has a chance during combat to toss a grenade at an enemy target dealing moderate Holy damage with a 75% chance to stun for 1.5 sec. This has a 45% chance to bounce to a new target.
+
+The grenade can safely bounce on party members.
+1262398		Your companion has a chance during combat to toss a grenade at an enemy target dealing moderate Holy damage with a 50% chance to stun for 1.5 sec. This has a 40% chance to bounce to a new target.
+
+The grenade can safely bounce on party members.
 1262400		Your companion has a chance during combat to toss a grenade at an enemy target dealing moderate Holy damage with a 100% chance to stun for 1.5 sec. This has a 50% chance to bounce to a new target.
 
 The grenade can safely bounce on party members.
@@ -31256,7 +31418,21 @@ Exhale a bolt of concentrated power from your mouth at the target for $#4634s Sp
 
 $@spellicon1265872 $@spellname1265872
 Concentrate azure energy into your tail and sweep to release pure magic upon an enemy and nearby targets for $#3367s Spellfrost damage. Damage reduced beyond 8 targets.
+1265915		Your companion has a chance to gain Sanctum's Blessings through combat, as well as by slaying foes. Elite enemies grant 5, while normal foes yield 1.
+
+Each blessing grants 1% increased healing and damage. Upon reaching 20, your companion converts 40% of their current health into an absorb shield that increases blessing bonuses while active.
+1265916		Your companion has a chance to gain Sanctum's Blessings through combat, as well as by slaying foes. Elite enemies grant 5, while normal foes yield 2.
+
+Each blessing grants 1% increased healing and damage. Upon reaching 25, your companion converts 50% of their current health into an absorb shield that increases blessing bonuses while active.
+1265919		Your companion has a chance to gain Sanctum's Blessings through combat, as well as by slaying foes. Elite enemies grant 10, while normal foes yield 2.
+
+Each blessing grants 1% increased healing and damage. Upon reaching 30, your companion converts 60% of their current health into an absorb shield that increases blessing bonuses while active.
 1266040		Place the core nearby. Can only be used inside Murder Row.
+1266072		Your companion has a chance during combat to afflict an enemy with Nether Entropy, causing them to take moderate Void damage over 30 sec.
+
+Each time Nether Entropy deals damage it has a 25% chance to propagate to 2 nearby enemies, stacking up to 40 times.
+
+Death also causes Nether Entropy to propagate.
 1266073		Valeera marks a random enemy for death for 1 min. Killing that enemy rewards Valeera and her allies with $@spellname1248126.
 
 $@spellicon1248126|CFFFFFFFFPaid in Blood|R
@@ -31269,6 +31445,14 @@ Increases the Primary stats of Valeera and all her allies for 20 sec.
 
 $@spellicon1248126|CFFFFFFFFPaid in Blood|R
 Increases the Primary stats of Valeera and all her allies for 20 sec.
+1266077		Your companion has a chance during combat to afflict an enemy with Nether Entropy, causing them to take moderate Void damage over 30 sec.
+
+Each time Nether Entropy deals damage it has a 18% chance to propagate to 1 nearby enemies, stacking up to 10 times.
+1266078		Your companion has a chance during combat to afflict an enemy with Nether Entropy, causing them to take moderate Void damage over 30 sec.
+
+Each time Nether Entropy deals damage it has a 22% chance to propagate to 2 nearby enemies, stacking up to 20 times.
+
+Death also causes Nether Entropy to propagate.
 1266209		Add this Decor to your House Chest.
 1266234		Channel the Arcane magic of the staff to summon an image of its original owner.
 1266257		Dealing damage has a high chance to unleash a Heaven's Glaive, dealing ${$#4635s*$#?a137048|a137028|a137023|a137010|a212613|a137008|a137039|a137031|a137032|a137029|a137024|a137024|a356810|a137012[(0.66)][(1)]} Cosmic damage split between nearby enemies. Damage increased by 30% per additional enemy, up to 150%.
@@ -31283,6 +31467,36 @@ Increases the Primary stats of Valeera and all her allies for 20 sec.
 1266442		Add this Decor to your House Chest.
 1266443		Add this Decor to your House Chest.
 1266505		Taking Shadow damage greater than 15% of your maximum health grants you a barrier absorbing up to $#4636s damage and increasing your Avoidance by $#4637s while it holds. This effect may occur every 30 sec.
+1266529		When any party member's health falls below 40% during combat, the mantle grants them an absorb shield equal to 40% of their maximum health.
+
+Enemies near the shielded ally and active companion are knocked up and take 15% more damage for 8 sec.
+
+Can only occur every 1.5 min.
+1266530		When any party member's health falls below 40% during combat, the mantle grants them an absorb shield equal to 45% of their maximum health.
+
+Enemies near the shielded ally and active companion are knocked up and take 20% more damage for 10 sec.
+
+Can only occur every 1.5 min.
+1266531		When any party member's health falls below 40% during combat, the mantle grants them an absorb shield equal to 50% of their maximum health.
+
+Enemies near the shielded ally and active companion are knocked up and take 25% more damage for 12 sec.
+
+Can only occur every 1.5 min.
+1266533		Standing still during combat gain stacks of Cosmic Momentum every 2 sec up to 20. Each stack increases your movement speed by 3%.
+
+Jumping while at 20 stacks consumes them to grant you 2% Haste per stack for 30 sec and knocks up surrounding enemies.
+
+Can only occur every 20 sec.
+1266534		Standing still during combat gain stacks of Cosmic Momentum every 3 sec up to 20. Each stack increases your movement speed by 2%.
+
+Jumping while at 20 stacks consumes them to grant you 2% Haste per stack for 30 sec and knocks up surrounding enemies.
+
+Can only occur every 20 sec.
+1266535		Standing still during combat gain stacks of Cosmic Momentum every 3 sec up to 15. Each stack increases your movement speed by 2%.
+
+Jumping while at 15 stacks consumes them to grant you 1% Haste per stack for 20 sec and knocks up surrounding enemies.
+
+Can only occur every 20 sec.
 1266536		Imbue the target with oddsight for 3 |4hour:hrs;.
 1266581		Add this Decor to your House Chest.
 1266582		Add this Decor to your House Chest.
@@ -31938,10 +32152,200 @@ Engage the Protocol of Predation to increase the intensity of Voidlust episodes.
 1273137		Add this Decor to your House Chest.
 1273138		Add this Decor to your House Chest.
 1273139		Add this Decor to your House Chest.
+1273301		|CFF1eff00|cnGREEN_FONT_COLOR:$@spellicon1246869 Akil'zon, Loa of Victory
+$@spellicon1246934 Kulzi, Loa of Medicine|r|r
+
+The Loas of Victory and Health increase your movement speed by 20% while your health is full.
+
+Only active while in Zul'Aman.
+1273319		|cnGREEN_FONT_COLOR:$@spellicon1246931 Halazzi, Loa of the Hunt
+$@spellicon1246934 Kulzi, Loa of Medicine|r
+
+Through the loas of the Hunt and of Medicine, you regain 5% health every time an enemy is slain.
+
+Only active while in Zul'Aman.
+1273322		|cnGREEN_FONT_COLOR:$@spellicon1246932 Jan'alai, Loa of Fire
+$@spellicon1246934 Kulzi, Loa of Medicine|r
+
+The loas of Fire and Medicine increase your Spell Power by 20% while your health is above 90%.
+
+Only active while in Zul'Aman.
+1273332		|cnGREEN_FONT_COLOR:$@spellicon1246933 Nalorakk, Loa of War
+$@spellicon1246934 Kulzi, Loa of Medicine|r
+
+Through the loas of War and of Medicine, you are healed 50% whenever your health is brought below 15%.
+
+Cannot occur more than once every 10 min.
+
+Only active while in Zul'Aman.
+1273337		|cnGREEN_FONT_COLOR:$@spellicon1246869 Akil'zon, Loa of Victory
+$@spellicon1246935 Filo, Loa of Children|r
+
+The loas of Victory and Children bestow 50% additional movement speed while in a hub.
+
+Only active while in Zul'Aman.
+1273339		|cnGREEN_FONT_COLOR:$@spellicon1246931 Halazzi, Loa of the Hunt
+$@spellicon1246935 Filo, Loa of Children|r
+
+5% chance on hit to receive:
+
+$@spellicon1273340$@spellname1273340:
+The loas of the Hunt and Children increase your Spell, Attack, Ranged, and Healing Power by 100% for 3 sec.
+
+Only active while in Zul'Aman.
+1273347		|cnGREEN_FONT_COLOR:$@spellicon1246933 Nalorakk, Loa of War
+$@spellicon1246935 Filo, Loa of Children|r
+
+When Health is below 50%, the loas of War and Children summon a Grand Kapara Guard to fight with you for 2 min.
+
+Only usable in Zul'Aman.
+
+1273348		|cnGREEN_FONT_COLOR:$@spellicon1246869 Akil'zon, Loa of Victory
+$@spellicon1246936 Pahk, Loa of the Depths|r
+
+The loas of Victory and the Depths grant you 100% swim speed in water.
+
+Only usable in Zul'Aman.
+1273353		|cnGREEN_FONT_COLOR:$@spellicon1246932 Jan'alai, Loa of Fire
+$@spellicon1246936 Pahk, Loa of the Depths|r
+
+The loas of Fire and the Depths bless you with Waterwalking.
+
+Only active while in Zul'Aman.
+
+1273354		|cnGREEN_FONT_COLOR:$@spellicon1246933 Nalorakk, Loa of War
+$@spellicon1246936 Pahk, Loa of the Depths|r
+
+The loas of War and the Depths grant you the ability to walk upon any body of water's floor.
+
+Only usable in Zul'Aman.
 1273357		Infuse your armor with a faint echo of the Sunwell, unlocking additional visual effects for certain Midnight Season 1 class set appearances.
 
 This effect is Warband-wide.
+1273359		|cnGREEN_FONT_COLOR:$@spellicon1246869 Akil'zon, Loa of Victory
+$@spellicon1253437 Wila'ma, Loa of Travelers|r
+
+The loas of Victory and Travelers have stationed Packpeddlers throughout the land for your use.
+
+Only active while in Zul'Aman.
+1273360		|cnGREEN_FONT_COLOR:$@spellicon1246931 Halazzi, Loa of the Hunt
+$@spellicon1253437 Wila'ma, Loa of Travelers|r
+
+The loas of the Hunt and Travelers have stationed Packpeddlers throughout the land for your use.
+
+Only active while in Zul'Aman.
+1273361		|cnGREEN_FONT_COLOR:$@spellicon1246932 Jan'alai, Loa of Fire
+$@spellicon1253437 Wila'ma, Loa of Travelers|r
+
+The loas of Fire and Travelers have stationed Packpeddlers throughout the land for your use.
+
+Only active while in Zul'Aman.
+1273362		|cnGREEN_FONT_COLOR:$@spellicon1246933 Nalorakk, Loa of War
+$@spellicon1253437 Wila'ma, Loa of Travelers|r
+
+The loas of War and Travelers have stationed Packpeddlers throughout the land for your use.
+
+Only active while in Zul'Aman.
+1273371		|cnGREEN_FONT_COLOR:$@spellicon1246869 Akil'zon, Loa of Victory
+$@spellicon1253438 Shadra, Loa of Subterfuge|r
+
+While in combat, the loas of Victory and Subterfuge increase your Haste by 1% every 1 second up to 15%. Decreases while out of combat.
+
+Only active while in Zul'Aman.
+1273391		|cnGREEN_FONT_COLOR:$@spellicon1246931 Halazzi, Loa of the Hunt
+$@spellicon1253438 Shadra, Loa of Subterfuge|r
+
+While in combat, the loas of the Hunt and Subterfuge increase your critical strike chance by 1% every 1 second up to 15%. Decreases while out of combat.
+
+Only active while in Zul'Aman.
+1273394		|cnGREEN_FONT_COLOR:$@spellicon1246932 Jan'alai, Loa of Fire
+$@spellicon1253438 Shadra, Loa of Subterfuge|r
+
+While in combat, the loas of Fire and Subterfuge increase your Spell Power by 1% every 1 second up to 25%. Decreases while out of combat.
+
+Only active while in Zul'Aman.
+1273399		|cnGREEN_FONT_COLOR:$@spellicon1246933 Nalorakk, Loa of War
+$@spellicon1253438 Shadra, Loa of Subterfuge|r
+
+While in combat, the loas of War and Subterfuge increase your Health by 1% and Armor by 2% every 1 second (Maximum of 25 stacks). Decreases while out of combat.
+
+Only active while in Zul'Aman.
+
 1273401		Returns you to $z. Speak to an Innkeeper in a different place to change your home location.
+1273402		|cnGREEN_FONT_COLOR:$@spellicon1246869 Akil'zon, Loa of Victory
+$@spellicon1253439 Dundun, Loa of Abundance|r
+
+The loas of Victory and Abundance vastly increase your Profession Gathering and Crafting speed by granting you +15 Deftness and +50 Crafting Speed.
+
+Only active while in Zul'Aman.
+1273404		|cnGREEN_FONT_COLOR:$@spellicon1246931 Halazzi, Loa of the Hunt
+$@spellicon1253439 Dundun, Loa of Abundance|r
+
+The loas of the Hunt and Abundance bless your Professions Gathering with a 15% chance to summon a Visage of Dundun every time you successfully harvest using Mining, Herbalism, Skinning, or Fishing.
+1273418		|cnGREEN_FONT_COLOR:$@spellicon1246932 Jan'alai, Loa of Fire
+$@spellicon1253439 Dundun, Loa of Abundance|r
+
+The loas of the Hunt and Abundance increase your Movement Speed by 100% for 5 sec whenever you gather reagents via Mining, Herbalism, Skinning, or Fishing.
+
+Only active while in Zul'Aman.
+1273535		|cnGREEN_FONT_COLOR:$@spellicon1246933 Nalorakk, Loa of War
+$@spellicon1253439 Dundun, Loa of Abundance|r
+
+Whenever you gather reagents via Mining, Herbalism, Skinning, or Fishing, the Loas of War and Abundance heal you by 15% and reduce damage taken by 50% until you're damaged next.
+
+Only active while in Zul'Aman.
+1273696		|cnGREEN_FONT_COLOR:$@spellicon1246932 Jan'alai, Loa of Fire
+$@spellicon1253440 Puul, Loa of Peril|r
+
+Through the loas of Victory and Peril, you gain 100% Spell Power
+
+But you will also receive 100% more damage from all sources.
+
+Only active while in Zul'Aman.
+
+1273699		|cnGREEN_FONT_COLOR:$@spellicon1246869 Akil'zon, Loa of Victory
+$@spellicon1253440 Puul, Loa of Peril|r
+
+Through the loas of Victory and Peril, you gain 100% Movement Speed for 3 sec whenever you slay an enemy.
+
+But you also take 100% more Damage from the next source.
+
+Only active while in Zul'Aman.
+1274138		|cnGREEN_FONT_COLOR:$@spellicon1246933 Nalorakk, Loa of War
+$@spellicon1253440 Puul, Loa of Peril|r
+
+Through the loas of War and Peril, you gain 25% Leech.
+
+But you also take 25% more damage from all sources.
+
+Only active while in Zul'Aman.
+
+1274177		|cnGREEN_FONT_COLOR:$@spellicon1246869 Akil'zon, Loa of Victory
+$@spellicon1253441 Oe, Loa of Growth|r
+
+Through the loas of Victory and Forests, you gain 25% Weapon Attack Speed.
+
+Only active while in Zul'Aman.
+1274308		|cnGREEN_FONT_COLOR:$@spellicon1246931 Halazzi, Loa of the Hunt
+$@spellicon1253441 Oe, Loa of Growth|r
+
+Through the loas of the Hunt and Forests, you gain a 5% chance for your attack to deal 500% damage.
+
+Only active while in Zul'Aman.
+1274391		|cnGREEN_FONT_COLOR:$@spellicon1246932 Jan'alai, Loa of Fire
+$@spellicon1253441 Oe, Loa of Growth|r
+
+Through the loas of Fire and Growth, you gain a 15% increase to Intelligence.
+
+Only active while in Zul'Aman.
+
+1274452		|cnGREEN_FONT_COLOR:$@spellicon1246933 Nalorakk, Loa of War
+$@spellicon1253441 Oe, Loa of Growth|r
+
+Through the loas of War and Growth, you gain 10% more Strength and Stamina.
+
+Only active while in Zul'Aman.
+
 1274824		Add this Decor to your House Chest.
 1275561		Add this Decor to your House Chest.
 1275562		Add this Decor to your House Chest.
@@ -31957,6 +32361,41 @@ This effect is Warband-wide.
 1275894		Collect the appearances of this armor set.
 1275896		Collect the appearances of this armor set.
 1276072		Throw an ingredient into the pot!
+1276083		|cnGREEN_FONT_COLOR:$@spellicon1246869 Akil'zon, Loa of Victory
+$@spellicon1246944 Mot'amra, Loa of Pestilence|r
+
+The loas of Victory and Pestilence bless you with a 15% chance to Stun your enemy for 3 sec.
+
+Does not work on players.
+Only active while in Zul'Aman.
+1276094		|cnGREEN_FONT_COLOR:$@spellicon1246931 Halazzi, Loa of the Hunt
+$@spellicon1246944 Mot'amra, Loa of Pestilence|r
+
+The loas of Victory and Pestilence bless you with a 15% chance to poison your enemy, inflicting $#4462s Nature damage every 1 sec for 4 sec.
+
+Only active while in Zul'Aman.
+1276099		|cnGREEN_FONT_COLOR:$@spellicon1246932 Jan'alai, Loa of Fire
+$@spellicon1246944 Mot'amra, Loa of Pestilence|r
+
+The loas of Fire and Pestilence bless you with a 5% chance to Charm your enemy for 5 sec, forcing them to fight other hostile foes on your behalf.
+
+Only active while in Zul'Aman.
+1276106		|cnGREEN_FONT_COLOR:$@spellicon1246933 Nalorakk, Loa of War
+$@spellicon1246944 Mot'amra, Loa of Pestilence|r
+
+The loas of War and Pestilence bless you with a 15% chance to pierce a target's armor, increasing Physical damage taken by 30% for 10 sec. This effect stacks up to 5 charges.
+
+Only active while in Zul'Aman.
+
+
+1276107		|cnGREEN_FONT_COLOR:$@spellicon1246933 Nalorakk, Loa of War
+$@spellicon1246944 Mot'amra, Loa of Pestilence|r
+
+The loas of War and Pestilence bless you with a 15% chance to pierce a target's armor, increasing Physical damage taken by 30% for 10 sec. This effect stacks up to 5 charges.
+
+Only active while in Zul'Aman.
+
+
 1276120		Add this Decor to your House Chest.
 1276124		Add this Decor to your House Chest.
 1276140		Add this Decor to your House Chest.
@@ -32047,6 +32486,18 @@ Sends a volley of malefic bolts at 5 enemies within 40 yds, inflicting $#4654s S
 1277701		Toss the can for its intended purpose.
 1277702		Take a closer look at the rock.
 1277705		This is your treasure, show it off!
+1277707		|cnGREEN_FONT_COLOR:$@spellicon1246932 Jan'alai, Loa of Fire
+$@spellicon1246935 Filo, Loa of Children|r
+
+The loas of Fire and Childhood bless you with a 2% increase to Intelligence with every successful spell cast for 10 sec. Stacks up to 10 times.
+
+Only active while in Zul'Aman.
+1277714		|cnGREEN_FONT_COLOR:$@spellicon1246931 Halazzi, Loa of the Hunt
+$@spellicon1246936 Pahk, Loa of the Depths|r
+
+The loas of the Hunt and of the Depths grants your lungs 300% more breath when underwater.
+
+Only active while in Zul'Aman.
 1277734		Increases your Intellect by 5% while wearing only Leather armor.
 1277736		Your tattoos reduce magic damage taken by 10%.
 1277750		Add this Decor to your House Chest.
@@ -32239,6 +32690,14 @@ $@spellicon394243$@spellname394243
 Fires a Chaos Bolt, dealing $#3633s Chaos damage. This Chaos Bolt always critically strikes and your critical strike chance increases its damage.
 
 |cFFFFFFFFGenerates 10 Soul Shard Fragments.|r
+1280904		|cnGREEN_FONT_COLOR:$@spellicon1246931 Halazzi, Loa of the Hunt
+$@spellicon1253440 Puul, Loa of Peril|r
+
+Through the loas of the Hunt and Peril, you have a 25% chance on hit to deal 100% more damage.
+
+...But you also have a 25% chance on hit to deal -50% less damage.
+
+Only active while in Zul'Aman.
 1280916		Add this Decor to your House Chest.
 1280917		Add this Decor to your House Chest.
 1280923		Consume on Pick-Up: Increase your Maximum Health by 6% and Movement Speed by 10%.
@@ -32649,15 +33108,20 @@ Your Core Rune (Void-Touched Orbs) now favors targets that are unaffected by you
 1288766		Upgrade Fishing Bait to Tier 3, allowing Rare fish to be caught from Abyss Bubbles while on a dive.
 1288768		Upgrade Fishing Bait to Tier 4, allowing Epic fish to be caught from Abyss Bubbles while on a dive.
 1288771		Grants you the ability to identify and collect Ancient Treasures during Abyss Anglers dives.
+1288781		Upon entering combat, party members become Poisoned, suffering 1% of their current health as Nature damage every 1 min, while gaining 1% movement speed and 1% haste for every 5% of their health missing. This effect is reversed for the first 6 sec of combat.
 1288782		Upon entering combat, party members become Poisoned, suffering 1% of their current health as Nature damage every 1 min, while gaining 1% movement speed and 1% haste for every 5% of their health missing. This effect is reversed for the first 6 sec of combat.
 1288783		Upon entering combat, party members become Poisoned, suffering 1% of their current health as Nature damage every 1 min, while gaining 2% movement speed and 2% haste for every 5% of their health missing. This effect is reversed for the first 8 sec of combat.
 1288785		Upon entering combat, party members become Poisoned, suffering 1% of their current health as Nature damage every 1 min, while gaining 3% movement speed and 3% haste for every 5% of their health missing. This effect is reversed for the first 10 sec of combat.
 1288786		Upon entering combat, party members become Poisoned, suffering 1% of their current health as Nature damage every 1 min, while gaining 4% movement speed and 4% haste for every 5% of their health missing. This effect is reversed for the first 12 sec of combat.
+1288787		While in combat, your companion has a chance to place down 1 Essence Trap. When an enemy comes within 3 yards, the trap activates, slowing targets inside by 20% for 5 sec before detonating, dealing moderate Nature damage and stunning all enemies inside for 5 sec.
 1288788		While in combat, your companion has a chance to place down 1 Essence Trap. When an enemy comes within 3 yards, the trap activates, slowing targets inside by 20% for 5 sec before detonating, dealing moderate Nature damage and stunning all enemies inside for 5 sec.
 1288789		While in combat, your companion has a chance to place down 2 Essence Traps. When an enemy comes within 3 yards, the trap activates, slowing targets inside by 35% for 5 sec before detonating, dealing moderate Nature damage and stunning all enemies inside for 6 sec.
 1288790		While in combat, your companion has a chance to place down 2 Essence Traps. When an enemy comes within 3 yards, the trap activates, slowing targets inside by 50% for 5 sec before detonating, dealing moderate Nature damage and stunning all enemies inside for 7 sec.
 1288791		While in combat, your companion has a chance to place down 3 Essence Traps. When an enemy comes within 3 yards, the trap activates, slowing targets inside by 50% for 5 sec before detonating, dealing moderate Nature damage and stunning all enemies inside for 8 sec.
 1288794		Your spells and abilities have a chance to turn you into a furious vortex of venom, inflicting moderate Nature damage to all nearby enemies every 0.5 sec.
+
+Venom coils wildly around you and hardens, reducing damage taken by 10%.
+1288795		Your spells and abilities have a chance to turn you into a furious vortex of venom, inflicting moderate Nature damage to all nearby enemies every 0.5 sec.
 
 Venom coils wildly around you and hardens, reducing damage taken by 10%.
 1288796		Your spells and abilities have a chance to turn you into a furious vortex of venom, inflicting significant Nature damage to all nearby enemies every 0.5 sec.
@@ -32674,6 +33138,13 @@ Venom coils wildly around you and hardens, reducing damage taken by 40%.
 
 The venomous trail you leave behind later explodes, inflicting additional significant Nature damage.
 1288801		Upon entering combat, and every 60 sec, gain either $@spellname1314933 or $@spellname1314938 for 30 sec.
+
+$@spellicon1314933$@spellname1314933
+Dust-covered claw sigils awaken beneath your touch, increasing your maximum health by 5% and $pri by 3%.
+
+$@spellicon1314938$@spellname1314938
+Dust-covered feather sigils awaken beneath your touch, increasing your Speed by 5% and Haste by 3%.
+1288802		Upon entering combat, and every 60 sec, gain either $@spellname1314933 or $@spellname1314938 for 30 sec.
 
 $@spellicon1314933$@spellname1314933
 Dust-covered claw sigils awaken beneath your touch, increasing your maximum health by 5% and $pri by 3%.
@@ -33476,6 +33947,44 @@ Speak to Seasage Polo to invoke a ritual and turn your Venom into Coiled Filamen
 1305414		Add this Decor to your House Chest.
 1305431		Add this Decor to your House Chest.
 1305436		Add this Decor to your House Chest.
+1305627		When any player's health falls below 50%, the curse awakens, Horrifying nearby enemies for 6 sec while granting them 25% increased primary and 75% increased Leech, Avoidance, and Speed for 20 sec. This effect can only occur once every 2 min.
+
+Killing Poisoned enemies reduces this effect's cooldown by 6 sec.
+1305628		When any player's health falls below 50%, the curse awakens, Horrifying nearby enemies for 8 sec while granting them 25% increased primary and 100% increased Leech, Avoidance, and Speed for 20 sec. This effect can only occur once every 2 min.
+
+Killing Poisoned enemies reduces this effect's cooldown by 8 sec.
+1305629		When any player's health falls below 50%, the curse awakens, Horrifying nearby enemies for 8 sec while granting them 30% increased primary and 150% increased Leech, Avoidance, and Speed for 20 sec. This effect can only occur once every 2 min.
+
+Killing Poisoned enemies reduces this effect's cooldown by 12 sec.
+1305642		Your companion has a chance during combat to impale the highest and lowest-health nearby targets with a Corrosive Bilespear, dealing tremendous Nature damage.
+1305643		Your companion has a chance during combat to impale the highest and lowest-health nearby targets with a Corrosive Bilespear, dealing tremendous Nature damage.
+
+Corrosive Bilespear damage is increased against Poisoned enemies.
+1305644		Your companion has a chance during combat to impale the 2 highest and lowest-health nearby targets with a Corrosive Bilespear, dealing tremendous Nature damage.
+
+Corrosive Bilespear damage is increased against Poisoned enemies.
+1305664		While in combat, your companion has a chance to place down 3 Essence Traps. When an enemy comes within 3 yards, the trap activates, slowing targets inside by 50% for 5 sec before detonating, dealing moderate Nature damage and stunning all enemies inside for 8 sec.
+1305665		While in combat, your companion has a chance to place down 2 Essence Traps. When an enemy comes within 3 yards, the trap activates, slowing targets inside by 50% for 5 sec before detonating, dealing moderate Nature damage and stunning all enemies inside for 7 sec.
+1305666		While in combat, your companion has a chance to place down 2 Essence Traps. When an enemy comes within 3 yards, the trap activates, slowing targets inside by 35% for 5 sec before detonating, dealing moderate Nature damage and stunning all enemies inside for 6 sec.
+1305673		While in combat, 2 Mislaid Spirits may appear near you. Walking over a Mislaid Curiosity or Mislaid Spirit triggers a volley, firing 6 Volatile Sprites at random nearby enemies, each dealing moderate damage.
+
+Mislaid Curiosity contents are looted upon activation.
+1305674		While in combat, 2 Mislaid Spirits may appear near you. Walking over a Mislaid Curiosity or Mislaid Spirit triggers a volley, firing 5 Volatile Sprites at random nearby enemies, each dealing moderate damage.
+
+Mislaid Curiosity contents are looted upon activation.
+1305675		While in combat, 1 Mislaid Spirit may appear near you. Walking over a Mislaid Curiosity or Mislaid Spirit triggers a volley, firing 4 Volatile Sprites at random nearby enemies, each dealing moderate damage.
+
+Mislaid Curiosity contents are looted upon activation.
+1305682		When any party member interrupts or crowd-controls an Elite enemy, the Dreamcatcher shatters their soul, causing them to take 20% increased damage for 25 sec, stacking up to 1 times.
+
+Nearby enemies' souls are also shattered.
+1305683		When any party member interrupts or crowd-controls an Elite enemy, the Dreamcatcher shatters their soul, causing them to take 15% increased damage for 15 sec, stacking up to 1 times.
+1305684		When any party member interrupts or crowd-controls an Elite enemy, the Dreamcatcher shatters their soul, causing them to take 20% increased damage for 20 sec, stacking up to 1 times.
+
+Nearby enemies' souls are also shattered.
+1305687		Upon entering combat, party members become Poisoned, suffering 1% of their current health as Nature damage every 1 min, while gaining 4% movement speed and 4% haste for every 5% of their health missing. This effect is reversed for the first 12 sec of combat.
+1305688		Upon entering combat, party members become Poisoned, suffering 1% of their current health as Nature damage every 1 min, while gaining 3% movement speed and 3% haste for every 5% of their health missing. This effect is reversed for the first 10 sec of combat.
+1305689		Upon entering combat, party members become Poisoned, suffering 1% of their current health as Nature damage every 1 min, while gaining 2% movement speed and 2% haste for every 5% of their health missing. This effect is reversed for the first 8 sec of combat.
 1305708		Collect the various appearances of these masks.
 1305719		Collect the various appearances of these masks.
 1305740		Collect the various appearances of these masks.
@@ -33853,6 +34362,26 @@ Cannot be applied to items higher than level $ecix.
 1314502		Add this Decor to your House Chest.
 1314504		Add this Decor to your House Chest.
 1314506		Add this Decor to your House Chest.
+1314566		Your spells and abilities have a chance to turn you into a furious vortex of venom, inflicting significant Nature damage to all nearby enemies every 0.5 sec.
+
+Venom coils wildly around you and hardens, reducing damage taken by 60%.
+1314567		Your spells and abilities have a chance to turn you into a furious vortex of venom, inflicting significant Nature damage to all nearby enemies every 0.5 sec.
+
+Venom coils wildly around you and hardens, reducing damage taken by 30%.
+
+The venomous trail you leave behind later explodes, inflicting additional moderate Nature damage.
+1314568		Your spells and abilities have a chance to turn you into a furious vortex of venom, inflicting significant Nature damage to all nearby enemies every 0.5 sec.
+
+Venom coils wildly around you and hardens, reducing damage taken by 40%.
+
+The venomous trail you leave behind later explodes, inflicting additional significant Nature damage.
+1314569		Your spells and abilities have a chance to turn you into a furious vortex of venom, inflicting significant Nature damage to all nearby enemies every 0.5 sec.
+
+Venom coils wildly around you and hardens, reducing damage taken by 50%.
+
+The venomous trail you leave behind later explodes, inflicting additional significant Nature damage.
+
+Pull enemies further than 8 yds from you every 0.5 sec. The same enemy can only be pulled once every 4 sec.
 1314570		Your spells and abilities have a chance to turn you into a furious vortex of venom, inflicting significant Nature damage to all nearby enemies every 0.5 sec.
 
 Venom coils wildly around you and hardens, reducing damage taken by 50%.
@@ -33920,6 +34449,34 @@ Once per account.
 1314839		Collect the appearances of this armor set.
 1314840		Collect the appearances of this armor set.
 1314841		Collect the appearances of this armor set.
+1314971		Upon entering combat, and every 60 sec, gain either $@spellname1314933 or $@spellname1314938 for 30 sec.
+
+$@spellicon1314933$@spellname1314933
+Dust-covered claw sigils awaken beneath your touch, increasing your maximum health by 10% and $pri by 6%.
+
+$@spellicon1314938$@spellname1314938
+Dust-covered feather sigils awaken beneath your touch, increasing your Speed by 10% and Haste by 6%.
+1314972		Upon entering combat, and every 60 sec, gain either $@spellname1314933 or $@spellname1314938 for 30 sec.
+
+$@spellicon1314933$@spellname1314933
+Dust-covered claw sigils awaken beneath your touch, increasing your maximum health by 15% and $pri by 9%.
+
+$@spellicon1314938$@spellname1314938
+Dust-covered feather sigils awaken beneath your touch, increasing your Speed by 15% and Haste by 9%.
+1314973		Upon entering combat, and every 60 sec, gain either $@spellname1314933 or $@spellname1314938 for 30 sec.
+
+$@spellicon1314933$@spellname1314933
+Dust-covered claw sigils awaken beneath your touch, increasing your maximum health by 20% and $pri by 12%.
+
+$@spellicon1314938$@spellname1314938
+Dust-covered feather sigils awaken beneath your touch, increasing your Speed by 20% and Haste by 12%.
+1314974		Upon entering combat, and every 60 sec, gain either $@spellname1314933 or $@spellname1314938 for 30 sec.
+
+$@spellicon1314933$@spellname1314933
+Dust-covered claw sigils awaken beneath your touch, increasing your maximum health by 25% and $pri by 15%.
+
+$@spellicon1314938$@spellname1314938
+Dust-covered feather sigils awaken beneath your touch, increasing your Speed by 25% and Haste by 15%.
 1314978		Upon entering combat, and every 60 sec, gain either $@spellname1314933 or $@spellname1314938 for 30 sec.
 
 $@spellicon1314933$@spellname1314933
@@ -33968,6 +34525,20 @@ Cannot be applied to items higher than level $ecix.
 1315151		Add this Decor to your House Chest.
 1315153		Add this Decor to your House Chest.
 1315155		Add this Decor to your House Chest.
+1315159		When any player's health falls below 50%, the curse awakens, Horrifying nearby enemies for 12 sec while granting them 50% increased primary stat and 200% increased Leech, Avoidance, and Speed for 20 sec. This effect can only occur once every 2 min.
+
+Killing Poisoned enemies reduces the remaining cooldown on this effect by 20 sec.
+1315162		Your companion has a chance during combat to impale the 2 highest and lowest-health nearby targets with a Corrosive Bilespear, dealing tremendous Nature damage.
+
+Corrosive Bilespear damage is increased against Poisoned enemies.
+1315170		While in combat, your companion has a chance to place down 5 Essence Traps. When an enemy comes within 3 yds, the trap activates, slowing targets inside by 75% for 5 sec before detonating, dealing moderate Nature damage and stunning all enemies inside for 10 sec.
+1315183		While in combat, 2 Mislaid Spirits may appear near you. Walking over a Mislaid Curiosity or Mislaid Spirit triggers a volley, firing 8 Volatile Sprites at random nearby enemies, each dealing moderate damage.
+
+Mislaid Curiosity contents are looted upon activation.
+1315185		When any party member interrupts or crowd-controls an Elite enemy, the Dreamcatcher shatters their soul, causing them to take 25% increased damage for 60 sec, stacking up to 2 times.
+
+Nearby enemies' souls are also shattered.
+1315187		Upon entering combat, party members become Poisoned, suffering 1% of their current health as Nature damage every 1 min, while gaining 5% movement speed and 5% haste for every 5% of their health missing. This effect is reversed for the first 20 sec of combat.
 1315208		Take a page from the libram, granting you a Glyph of the Matriarch's Wings.
 1315209		Your Avenging Wrath echoes the power of Lady Liadrin.
 1315312		Unlocks this passenger option for the Fungal Strider mount.

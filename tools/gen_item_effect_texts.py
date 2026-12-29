@@ -30,7 +30,7 @@ from pathlib import Path
 from classic_db2 import FUNCTIONS, SpellText, Tables, arithmetic, number, own_rows, without_extra_bracket
 from gen_item_use import CLIENTS, effect_build
 from raw_spell_texts import (
-    book_spells, client_names, raw_texts, replaced_texts, shared_spells, spells_of_trait_texts, unread_texts
+    OTHER_TEXT, aura_texts, book_spells, client_names, raw_texts, replaced_texts, shared_spells, spells_of_trait_texts, unread_texts
 )
 from spell_amounts import EXTRA_TICK, MODERN_CLIENTS, SpellAmounts
 from spell_areas import SpellAreas
@@ -695,6 +695,9 @@ def write_client(client, cache):
     spells |= book - shared_spells()
     found = changes(tables) if client in TALENT_CLIENTS else {}
     text.changeable = changeable_effects(tables, found)
+    auras = aura_texts(tables, spells | book)
+    named = {int(spell) for aura in auras.values() for kind, spell in OTHER_TEXT.findall(aura) if kind == "desc"}
+    spells |= named - shared_spells()
     texts = list(spell_rows(text, spells, replaced, left_out))
     while added := text.outside - spells - shared_spells():
         spells |= added
@@ -703,9 +706,10 @@ def write_client(client, cache):
     learned = list(learn_rows(tables, taught))
     write_rows(OUTPUT / f"{client}-spells.tsv", texts)
     write_rows(OUTPUT / f"{client}-learn.tsv", learned)
+    write_rows(OUTPUT / f"{client}-auras.tsv", ((spell, "", aura) for spell, aura in auras.items()))
     # With a weapon in the slot such a spell has its raw text.
     generated = {spell for spell, _, shown in texts if not WEAPON_TOKEN.search(shown)}
-    raw = list(raw_texts(tables, generated))
+    raw = [*raw_texts(tables, generated), *auras.items()]
     raw += [(spell, " ".join(KEPT_TOKEN.findall(shown))) for spell, _, shown in texts]
     text.keep_raw_amounts(raw)
     if client in MODERN_CLIENTS:
@@ -719,6 +723,7 @@ def write_client(client, cache):
         "source": "https://wago.tools/db2",
         "spells": len(texts),
         "learn items": len(learned),
+        "auras": len(auras),
         "effects of raw texts": len(text.level_amounts.effect_rows),
         "spells left out": dict(reasons.most_common()),
         "book spells left out": {str(spell): left_out[spell] for spell in book & left_out.keys()},
