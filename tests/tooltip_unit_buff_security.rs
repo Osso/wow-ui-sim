@@ -24,7 +24,8 @@ const SECRET_NAMES: [&str; 9] = [
 fn aura(id: i32, name: &str, helpful: bool, player_source: bool) -> AuraInfo {
     AuraInfo {
         name: name.into(),
-        spell_id: 19750,
+        // Devotion Aura: a spell with an aura text, for the description line.
+        spell_id: 465,
         icon: wow_ui_sim::lua_api::state::AuraIcon::FileId(135987),
         duration: 3600.0,
         expiration_time: 3600.0,
