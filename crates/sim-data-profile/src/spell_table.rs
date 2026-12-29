@@ -50,6 +50,8 @@ pub enum SpellFlag {
     FriendlyAction = 8192,
     /// `IsHarmfulAction` reads the spell in each kind of slot, also in a macro.
     AttackAction = 16384,
+    /// `Attributes_2` value 32: the client repeats the cast, as Auto Shot and Shoot.
+    AutoRepeat = 32768,
 }
 
 /// Icon 0: the client has none for the spell. The name can be empty. The other values are 0 or
@@ -174,7 +176,7 @@ mod tests {
         let rows = [
             (4, "No Misc Row", 0, "", [0, 0], 8, 0),
             (7, "Fireball", 135812, "Rank 1", [4, 6], ENEMY, 2),
-            (20, "", 136243, "", [2, 0], 4 + 16 + 32 + 16384, 0),
+            (20, "", 136243, "", [2, 0], 4 + 16 + 32 + 16384 + 32768, 0),
             (300, "Fireball", 11, "Rank 1", [16, 0], 1 + ANY_FRIEND, 0),
             (44511, "No Icon", 0, "", [0, 121], 7 + FRIEND, 1),
             (70000, "Épée", 135812, "Rang 1", [1, 25], LAST_ROW_FLAGS, 3),
@@ -210,6 +212,7 @@ mod tests {
         assert!(has(7, SpellFlag::HarmfulAction) && !has(300, SpellFlag::HarmfulAction));
         assert!(has(300, SpellFlag::FriendlyAction) && !has(7, SpellFlag::FriendlyAction));
         assert!(has(20, SpellFlag::AttackAction) && !has(7, SpellFlag::AttackAction));
+        assert!(has(20, SpellFlag::AutoRepeat) && !has(7, SpellFlag::AutoRepeat));
     }
 
     #[test]
@@ -278,7 +281,7 @@ mod tests {
             let rows = ids.iter().map(|&id| client_table().row(id).unwrap());
             let (mut without_name, mut without_icon) = (0, 0);
             let (mut with_subtext, mut passive) = (0, 0);
-            let (mut harmful, mut helpful) = (0, 0);
+            let (mut harmful, mut helpful, mut auto_repeat) = (0, 0, 0);
             for row in rows {
                 without_name += usize::from(row.name.is_empty());
                 without_icon += usize::from(row.icon == 0);
@@ -286,6 +289,7 @@ mod tests {
                 passive += usize::from(row.has(SpellFlag::Passive));
                 harmful += usize::from(row.has(SpellFlag::Harmful));
                 helpful += usize::from(row.has(SpellFlag::Helpful));
+                auto_repeat += usize::from(row.has(SpellFlag::AutoRepeat));
             }
             assert_eq!(without_name, provenance_number("without_name"));
             assert_eq!(without_icon, provenance_number("without_icon"));
@@ -293,6 +297,7 @@ mod tests {
             assert_eq!(passive, provenance_number("passive"));
             assert_eq!(harmful, provenance_number("harmful"));
             assert_eq!(helpful, provenance_number("helpful"));
+            assert_eq!(auto_repeat, provenance_number("auto_repeat"));
         }
     }
 }

@@ -21,7 +21,7 @@ use super::indented_wrap::{
 use super::inline_layout::InlineBlock;
 use super::letter_steps::ShapeLimits;
 use super::shader::{BlendMode, QuadBatch};
-use crate::widget::{TextJustify, TextOutline};
+use crate::widget::TextJustify;
 
 mod inline_emit;
 mod line_cache;
@@ -32,9 +32,12 @@ pub use super::inline_layout::InlineTextRun;
 pub use inline_emit::{InlineTextRequest, emit_inline_markup_quads, inline_markup_height};
 pub use span_rects::{SpanRect, inline_text_span_rects, styled_text_span_rects};
 pub use text_emit::{
+    LetterLook, StyledTextRequest, TextLayoutCacheRequest, TextStyle, emit_colored_text_quads,
+    emit_text_quads,
+};
+pub use text_emit::{
     PreparedBufferTextRequest, emit_prepared_buffer_text_quads, emit_styled_text_quads,
 };
-pub use text_emit::{StyledTextRequest, TextLayoutCacheRequest, TextStyle, emit_text_quads};
 
 use pixel_grid::PixelGrid;
 
@@ -826,7 +829,7 @@ fn cached_glyph_uv(entry: GlyphEntry) -> Rectangle {
 pub fn measure_text_height(
     font_system: &mut WowFontSystem,
     glyph_atlas: &mut GlyphAtlas,
-    (request, outline): (TextLayoutCacheRequest<'_>, TextOutline),
+    (request, look): (TextLayoutCacheRequest<'_>, LetterLook),
 ) -> f32 {
     let stripped = crate::render::strip_wow_markup(request.text);
     if stripped.is_empty() {
@@ -836,7 +839,7 @@ pub fn measure_text_height(
         text: &stripped,
         bounds_height: 10000.0,
         max_lines: 0,
-        ..request.shape(outline)
+        ..request.shape(look)
     };
     let key = shape_cache_hash(&shape);
     if let Some(entry) = glyph_atlas.shape_cache.get_mut(&key) {

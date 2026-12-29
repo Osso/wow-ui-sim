@@ -11,13 +11,17 @@ Rules are **VERIFIED** for Mists and Retail (clean-room answers 214, 288, 289, 2
 - [ ] A changed `SetTextHeight` value keeps the loaded face and its `P`; an equal value does nothing (answer 288). `SetFont`, `SetFontObject` and (**INFERRED**) `SetFontHeight` load a face again, also at the height that the text already has.
 - [ ] Text in a size that is not the face size (after `SetTextHeight` or with smooth scaling) has the step `K * drawn size / P`. Drawing rounds each step to the nearest pixel; measuring multiplies the whole sum, with the outline and the end width, by `drawn size / P` once.
 - [ ] The last letter of a line takes `bitmap width + ceil(left bearing)`, and 2 pixels more with `OUTLINE`, 4 with `THICKOUTLINE`. The same 2 or 4 pixels stand before the first letter of a measured text. The bitmap and the bearing come from the outline in 1/64 pixel, scaled as FreeType does it: a 16.16 scale and one rounding (`W` of Morpheus at 45 pixels is 50 wide, not 51).
+- [ ] The shadow takes room before a line (answer 444, **VERIFIED** Retail, Forever, Mists): `ceil(x)` face pixels for a positive `x` of `SetShadowOffset`, else 0. `y`, the color and the alpha do not matter. It stands beside the outline room: in a measured text only before the first explicit line, in a wrapped or shortened text before every line. The letters are drawn where they were.
+- [ ] `SetShadowOffset` with a changed value measures the text again; the same value does nothing.
+- [ ] `GetWrappedWidth` measures each wrapped line alone and gives the widest (answer 444). A line has the spaces at its end, and its last letter has the step to the next line, so the result can be wider than the region (answer 471, **VERIFIED** Retail, Forever, Mists by static reading). This holds for plain text, also before a word that is itself broken, and for text with icons; a tooltip row that wraps takes the same width on Retail, PTR and Forever. Text on one line gives exactly `GetStringWidth`. Drawing, alignment and the caret use the drawn width, without these spaces. Without a font system it is the smaller of the text width and the region width.
 - [ ] `GetStringWidth` is the width of the widest explicit line. Each later line also has the step from the last letter before it to its first letter, and only the first line has the room of the outline before it. Drawing and wrapping do not add this step. **INFERRED**: an empty line keeps the letter before it, and no step crosses an icon.
-- [ ] A line wraps only when it is wider than its region. The region is rounded up to a whole pixel of the face. The space at the break does not count.
+- [ ] A line wraps only when it is wider than its region. The region is rounded up to a whole pixel of the face. The space at the break does not count for this test, also before a word that is itself broken, and in text with icons. A tooltip row with colors breaks at the same places, also when Lua gives it to another parent: its colors are color changes in one text.
 - [ ] A letter before an inline icon has the width of a last letter, and no pair crosses the icon. Drawing starts the text after an icon on a whole pixel; measuring and wrapping do not round it. A color code changes nothing.
 - [ ] A change of the effective scale or of the screen size measures the text again, because the steps are whole screen pixels. In a fixed width the number of lines can change, so an automatic height follows, and the anchors on it.
 - [ ] A white space without a picture ends a line with `floor((P + 3) / 4)` as its bitmap width. It is not trimmed: `n` spaces are `n - 1` steps and one end width, and an empty text is 0. Its advance comes from the font.
-- [ ] The letter before the caret has its step if a letter follows, else its end width.
+- [ ] The letter before the caret has its step if a letter follows, else its end width. The outline room and the shadow room move the caret after one or more letters, not at the start of a line (answer 444).
 - [ ] A font that an addon brings after texts were measured is used by the next measurement.
+- [ ] Each CR LF, CR and `|n` is one line break, so a CR has no glyph and no width (VERIFIED, answer 378, c). `crates/sim-render/src/wow_markup.rs` makes the breaks when it removes the escapes.
 - [ ] INFERRED: a wrapped line that is not the last one is as wide as the sum of its steps.
 - [ ] INFERRED: centre and right justification use the same line width.
 - [ ] Glyphs are drawn without hinting (answer 213) and without ligatures (**INFERRED**: one glyph for each letter).
@@ -34,17 +38,26 @@ In the 17 cached UI fonts (Retail install, 2026-12-26) the glyphs of U+0020, U+0
 
 ## Tests asserting this spec
 
-- `src/render/letter_steps_tests.rs`, with the font `tests/fixtures/overhang_font/kern.ttf`: steps, pairs, end widths, outlines, line breaks, wrap limit, letter starts, the caret and a font registered later. One test reads two game fonts; it returns early only without a WoW install.
-- `tests/fontstring_natural_width.rs`: the width that Lua reads, also after `SetTextHeight` and of two lines.
+- `src/render/letter_steps_tests.rs`, with the font `tests/fixtures/overhang_font/kern.ttf`: steps, pairs, end widths, outlines, line breaks, wrap limit, letter starts, shadows, the caret and a font registered later. Two tests read game fonts; they return early only without a WoW install.
+- `tests/fontstring_natural_width.rs`: the width that Lua reads, also after `SetTextHeight`, of two lines, with a shadow and wrapped.
+- `tooltip_tests::a_colored_row_is_drawn_in_the_lines_that_were_measured` in `crates/sim-gui`: a tooltip row with color codes, at widths 200 to 300; `a_colored_row_with_a_shadow_…` the same with a shadow.
 - `tests/wrap_display_change.rs`: the automatic height of fixed-width text after a change of the parent scale and of the window.
 - `tests/inline_icon_width.rs`: icons in measured text, and a wide icon wraps it.
 - `crates/sim-gui/src/iced_app/issue89_render_tests.rs`: the overhanging pixels stay visible.
 
 ## Known gaps
 
+- After a Font object gets another shadow `x`, native keeps the stored `GetStringWidth` until the text is measured again. The simulator stores no string width, so the new `x` shows at once.
+- Mists: a Font object that removes the shadow leaves the old `x` in measuring and wrapping (answer 444). The simulator removes it.
+- The selection of an EditBox is not drawn. Native makes it wider by the outline room and the shadow room (answer 444).
+- Plain text breaks by the Unicode line rules, not by those of the client. The client breaks at each space, after `-` (not before `,` or `-`), after `;` and after `/` (**VERIFIED** on Mists, answer 291). So we miss a break at the space in `" (` and before `/word`, and one between `/` and a digit in an address (**INFERRED**: 291 names no exception). Text with icons breaks only at white space and at icons.
+- A word in text with icons is never broken, so it can be wider than its region. The client breaks it as in plain text (**INFERRED** from answer 471: one line breaker).
+- `GetWrappedWidth` with word wrap off gives `GetStringWidth`. The client breaks the full text by letters at the region width and gives the widest piece (answer 471, **INFERRED** result). With a width from anchors the simulator does not wrap the measured text; the client does.
+- `GetStringWidth` always measures the full text. The client measures the "..." copy when `SetWidth` and also `SetHeight` or max lines are set and the text does not fit (answer 471).
+- Tooltip rows are drawn without their shadow. Their line breaks keep its room.
 - INFERRED: a letter without a picture that is no white space keeps its step at the end.
 - A letter that the font file does not have keeps the advance of the font that draws it.
 - Fixed-width text is not modelled, nor the `FILTER` flag: there the end width takes `left bearing * k` without rounding (answer 304).
-- A justified line with inline icons counts the space at its break.
+- A word wider than its region stays whole in text with inline icons, so there `GetWrappedWidth` can be wider than the region.
 - After a changed `SetTextHeight` native draws the bitmaps of the old face at the new size; the simulator draws the outlines at the new size. The steps are the native ones; the letters are sharper.
 - UNKNOWN: whether the client cuts glyph ink at the FontString rect. The simulator cuts it.

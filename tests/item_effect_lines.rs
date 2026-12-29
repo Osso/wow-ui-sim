@@ -319,6 +319,39 @@ fn mount_equipment_has_no_use_label() {
     );
 }
 
+/// VERIFIED on Retail and PTR (answer 378, b): the contract (92049) adds the tooltip of Arcane Brilliance (133533) behind
+/// one row with a space. VERIFIED on Mists: it adds none.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-mists"
+))]
+#[test]
+fn an_item_adds_the_tooltip_that_its_spell_asks_for() {
+    let script = r#"
+        local data = C_TooltipInfo.GetItemByID(92049)
+        local line, place = find(data, "Use: Hire a mage")
+        assert(line, "no line of the effect")
+        assert(not line.leftText:find("$", 1, true), line.leftText)
+        local blank, name = data.lines[place + 1], data.lines[place + 2]
+        check(blank and blank.leftText, BLANK)
+        check(name and name.leftText, NAME)
+        check(#data.lines > place + 2, HAS_DETAILS)
+    "#;
+    let (blank, name, has_details) = if cfg!(feature = "client-mists") {
+        ("nil", "nil", "false")
+    } else {
+        ("\" \"", "C_Spell.GetSpellName(133533)", "true")
+    };
+    run(
+        &env(),
+        &script
+            .replace("BLANK", blank)
+            .replace("NAME", name)
+            .replace("HAS_DETAILS", has_details),
+    );
+}
+
 /// VERIFIED on Mists (answer 310, A): the text of a glyph (40896) comes from the client strings.
 #[cfg(feature = "client-mists")]
 #[test]
@@ -393,21 +426,38 @@ fn an_item_line_has_the_scaled_amount_of_its_spell() {
 
 /// VERIFIED on Forever (answer 322, C): the amount per level (1.5) counts from level 12
 /// to 17, and spell 16629 has
-/// the attribute that keeps the amount of its row.
+/// the attribute that keeps the amount of its row. The spell power 100 adds 71.4 to 547 (answer 355), and at
+/// level 60 a tenth of it, because the rank stops at level 17 (answer 360, e).
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn a_spell_text_has_the_amount_for_the_level_of_the_player() {
-    check_description(1, 547, "Heals a friendly target for 119 to 143.");
-    check_description(60, 547, "Heals a friendly target for 126 to 151.");
+    check_description(1, 547, "Heals a friendly target for 190 to 215.");
+    check_description(60, 547, "Heals a friendly target for 133 to 158.");
     check_description(60, 16629, "525 to 675 arcane damage");
 }
 
-/// VERIFIED rules and rows of Mists (answer 323, A); the numbers are calculated from them.
+/// VERIFIED (answer 355, 1c): the text and `GetSpellBonusDamage` use the same spell power.
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn a_spell_text_uses_the_spell_power_of_the_lua_function() {
+    run(
+        &env(),
+        r#"
+        A_Admin.SetPlayerLevel(1)
+        local bonus = GetSpellBonusDamage(3) * 0.429
+        local expected = ("%d to %d Fire damage"):format(14 + bonus, math.ceil(22 + bonus))
+        assert(bonus > 0 and C_Spell.GetSpellDescription(133):find(expected, 1, true), expected)
+        "#,
+    );
+}
+
+/// VERIFIED rules and rows of Mists (answer 323, A); the numbers are calculated from them. The spell
+/// power 100 adds 150 to Fireball.
 #[cfg(feature = "client-mists")]
 #[test]
 fn a_spell_text_has_the_amount_for_the_level_of_the_player() {
-    check_description(1, 133, "10 to 12 Fire damage");
-    check_description(90, 133, "1,374 to 1,748 Fire damage");
+    check_description(1, 133, "160 to 162 Fire damage");
+    check_description(90, 133, "1,524 to 1,898 Fire damage");
     // 200 * 0.25 in `${.../5*18}`.
     check_description(90, 430, "Restores 180 mana over 18 sec.");
 }

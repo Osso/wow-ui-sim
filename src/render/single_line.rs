@@ -3,6 +3,7 @@
 
 use crate::font::{LineMetrics, TextFace, WowFontSystem, line_metrics};
 use crate::render::indented_wrap::{SIZE_TOLERANCE, Wrap, line_room};
+use crate::render::inline_layout::InlineLine;
 use crate::render::inline_markup::has_inline_icons;
 use crate::render::wow_markup::{ColorToken, read_color_escape};
 use crate::widget::{AttributeValue, Frame, WidgetType};
@@ -124,30 +125,42 @@ pub fn widest_line_width(
     let Some(markup) = markup else {
         return fonts.widest_line_width(text, face, wrap_width);
     };
-    markup_extent(fonts, markup, face, Wrap::from(wrap_width)).0
+    markup_extent(fonts, markup, face, Wrap::from(wrap_width), |line| {
+        line.width
+    })
+    .0
 }
 
-/// The widest line of text with icons, wrapped at `width` where drawing wraps it.
-pub(crate) fn fitted_markup_width(
+/// The widest line, measured as `GetWrappedWidth` does, and the line count of
+/// `text`, or of `markup` when the text holds icons, wrapped at `width` where
+/// drawing wraps it. Nothing without a text or a width.
+pub(crate) fn fitted_extent(
     fonts: &mut WowFontSystem,
-    markup: &str,
+    (text, markup): (&str, Option<&str>),
     face: &TextFace<'_>,
     width: f32,
-) -> f32 {
-    markup_extent(fonts, markup, face, Wrap::from(Some(width))).0
+) -> (f32, usize) {
+    match markup {
+        Some(markup) => markup_extent(fonts, markup, face, Wrap::from(Some(width)), |line| {
+            line.measured
+        }),
+        None if text.is_empty() || width <= 0.0 => (0.0, 0),
+        None => fonts.measured_extent(text, face, width),
+    }
 }
 
-/// The widest line and the line count of text with icons.
+/// The widest line by `line_width` and the line count of text with icons.
 fn markup_extent(
     fonts: &mut WowFontSystem,
     markup: &str,
     face: &TextFace<'_>,
     wrap: Wrap,
+    line_width: impl Fn(&InlineLine) -> f32,
 ) -> (f32, usize) {
     let block = fonts.lay_out_markup(markup, face, wrap);
     block.map_or((0.0, 0), |block| {
-        let widths = block.lines.iter().map(|line| line.width);
-        let widest = widths.fold(0.0, f32::max) + face.outline_start();
+        let widths = block.lines.iter().map(line_width);
+        let widest = widths.fold(0.0, f32::max) + face.line_start();
         (widest, block.lines.len())
     })
 }
@@ -241,7 +254,7 @@ fn extent(fonts: &mut WowFontSystem, line: &Line<'_>, text: &str) -> (f32, usize
     };
     if has_inline_icons(text) {
         let markup = text.strip_suffix('\n').unwrap_or(text);
-        return markup_extent(fonts, markup, &line.face, wrap);
+        return markup_extent(fonts, markup, &line.face, wrap, |line| line.width);
     }
     let visible = crate::render::strip_wow_markup(text);
     let visible = visible.strip_suffix('\n').unwrap_or(&visible);

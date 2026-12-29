@@ -318,6 +318,7 @@ fn table_wipe_checks_type_and_returns_the_cleared_input() {
     "#).unwrap();
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_table_create_reports_invalid_hints_by_position() {
     let env = env();
@@ -347,6 +348,7 @@ fn test_table_create_reports_invalid_hints_by_position() {
     .unwrap();
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_table_create_accepts_in_range_hints_in_either_position() {
     use rilua::{LuaApi, Val};
@@ -376,6 +378,7 @@ fn test_table_create_accepts_in_range_hints_in_either_position() {
     }
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_table_create_returns_empty_mutable_tables_for_capacity_variants() {
     let env = env();

@@ -252,8 +252,8 @@ fn actual_registered_ui_frame_does_not_create_a_spell_assignment() {
 #[test]
 fn public_move_then_host_clear_and_replace_are_live() {
     let env = seeded_env();
-    env.exec("CheckActionSlots(7001, {3, 101}); assert(C_ActionBar.PutActionInSlot(101, 12)); assert(GetActionInfo(101) == nil); assert(select(2, GetActionInfo(12)) == 7001); CheckActionSlots(7001, {3, 12})")
-        .expect("actual source,target order");
+    env.exec("CheckActionSlots(7001, {3, 101}); PickupAction(101); PlaceAction(12); assert(GetActionInfo(101) == nil); assert(select(2, GetActionInfo(12)) == 7001); CheckActionSlots(7001, {3, 12})")
+        .expect("cursor move between slots");
     env.state().borrow_mut().action_bars.remove(&3);
     env.exec("CheckActionSlots(7001, {12})").unwrap();
     env.state().borrow_mut().action_bars.insert(12, 7002);

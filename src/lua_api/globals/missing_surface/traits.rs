@@ -12,6 +12,7 @@ use crate::lua_api::script_helpers::{
 use crate::lua_api::talent_state;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use crate::specializations;
+use crate::spell_description_resolver::TalentRank;
 use crate::traits::{
     TRAIT_COND_DB, TRAIT_CURRENCY_DB, TRAIT_DEFINITION_DB, TRAIT_ENTRY_DB, TRAIT_NODE_DB,
     TRAIT_SUBTREE_DB, TRAIT_TREE_DB,
@@ -136,34 +137,74 @@ fn config_spec_id(config_id: i32) -> Option<u32> {
     }
 }
 
-/// The spells that the committed ranks of the active class talents give. A staged rank gives no
-/// spell before the commit. The model has no ranks that the client grants without a purchase.
+/// The spells that the committed ranks of the active class talents give.
 #[cfg(feature = "retail-12-1-5")]
 pub(crate) fn committed_talent_spells(sim: &crate::lua_api::SimState) -> impl Iterator<Item = u32> {
-    let talents = &sim.talents;
-    let loadout = talents.committed_loadout_state(talents.active_config_id);
-    loadout.into_iter().flat_map(move |loadout| {
-        let ranked = loadout.node_ranks.iter().filter(|&(_, &rank)| rank > 0);
-        ranked
-            .filter_map(|(id, _)| TRAIT_NODE_DB.get(id))
-            .filter(move |node| belongs_to_active_talents(node, sim))
-            .filter_map(move |node| ranked_node_spell(node, loadout))
+    committed_talents(sim).map(|talent| talent.definition.spell_id)
+}
+
+/// The rank of the committed talent whose definition has the spell. VERIFIED (answer 440, c and d): the visible spell
+/// does not count, and the first of two definitions with one spell wins. CHOSEN: that is the one with the lowest node.
+pub(crate) fn learned_talent(sim: &crate::lua_api::SimState, spell_id: u32) -> Option<TalentRank> {
+    let talent = committed_talents(sim)
+        .filter(|talent| talent.definition.spell_id == spell_id)
+        .min_by_key(|talent| talent.node_id)?;
+    Some(TalentRank {
+        definition: talent.definition.id,
+        rank: talent.rank,
     })
 }
 
-#[cfg(feature = "retail-12-1-5")]
-fn ranked_node_spell(
+struct CommittedTalent {
+    node_id: u32,
+    definition: &'static crate::traits::TraitDefInfo,
+    rank: u32,
+}
+
+/// The committed ranks of the active class talents. A staged rank does not count before the commit.
+/// The model has no ranks that the client grants without a purchase.
+fn committed_talents(sim: &crate::lua_api::SimState) -> impl Iterator<Item = CommittedTalent> {
+    let talents = &sim.talents;
+    let loadout = talents.committed_loadout_state(talents.active_config_id);
+    loadout.into_iter().flat_map(move |loadout| {
+        loadout
+            .node_ranks
+            .iter()
+            .filter_map(|(id, &rank)| Some((TRAIT_NODE_DB.get(id)?, rank)))
+            .filter(move |(node, _)| belongs_to_active_talents(node, sim))
+            .flat_map(move |(node, rank)| {
+                let selected = loadout.node_selections.get(&node.id);
+                node_talents(node, selected, rank)
+            })
+    })
+}
+
+/// The selected entry, else the entries of the node in their order, each up to its highest rank.
+fn node_talents(
     node: &crate::traits::TraitNodeInfo,
-    loadout: &talent_state::TalentLoadoutState,
-) -> Option<u32> {
-    let selected = loadout.node_selections.get(&node.id);
-    let entry = TRAIT_ENTRY_DB.get(selected.or_else(|| node.entry_ids.first())?)?;
-    let definition = TRAIT_DEFINITION_DB.get(&entry.definition_id)?;
-    Some(definition.spell_id)
+    selected: Option<&u32>,
+    rank: u32,
+) -> Vec<CommittedTalent> {
+    let entries = selected.map_or(node.entry_ids, std::slice::from_ref);
+    let mut left = rank;
+    let ranks = entries.iter().filter_map(|id| {
+        let entry = TRAIT_ENTRY_DB.get(id)?;
+        let rank = left.min(entry.max_ranks);
+        left -= rank;
+        (rank > 0).then_some((entry.definition_id, rank))
+    });
+    ranks
+        .filter_map(|(definition, rank)| {
+            Some(CommittedTalent {
+                node_id: node.id,
+                definition: TRAIT_DEFINITION_DB.get(&definition)?,
+                rank,
+            })
+        })
+        .collect()
 }
 
 /// The host can change the class or the specialization without the talent config.
-#[cfg(feature = "retail-12-1-5")]
 fn belongs_to_active_talents(
     node: &crate::traits::TraitNodeInfo,
     sim: &crate::lua_api::SimState,

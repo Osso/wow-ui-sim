@@ -61,6 +61,7 @@ const LINE_TYPE_ITEM_BINDING: f64 = 20.0;
 const LINE_TYPE_EQUIP_SLOT: f64 = 21.0;
 const LINE_TYPE_ITEM_NAME: f64 = 22.0;
 const LINE_TYPE_ITEM_LEVEL: f64 = 31.0;
+const LINE_TYPE_SPELL_PASSIVE: f64 = 33.0;
 const LINE_TYPE_SPELL_DESCRIPTION: f64 = 34.0;
 
 pub(crate) fn register_secure_environment_base_globals(lua: &mut rilua::Lua) -> LuaResult<()> {

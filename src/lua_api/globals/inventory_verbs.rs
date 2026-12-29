@@ -50,17 +50,24 @@ fn stack_u32(state: &mut LuaState, index: i32) -> Option<u32> {
     stack_i32(state, index).and_then(|n| u32::try_from(n).ok())
 }
 
-/// PTR ActionBar slots are limited to 1–360 (R29); other profiles keep their prior range.
+/// The slots of `PlaceAction`. VERIFIED on Retail, PTR, Forever and Mists (clean room 353), INFERRED
+/// on Era and Anniversary and for `PickupAction` outside PTR (R29). Wrath: UNKNOWN, no upper limit.
 fn action_slot_valid(slot: u32) -> bool {
-    ACTIVE != ClientProfile::Ptr || (1..=360).contains(&slot)
+    let last = match ACTIVE {
+        ClientProfile::Ptr | ClientProfile::WowForever => 360,
+        ClientProfile::Wrath => u32::MAX,
+        _ => 180,
+    };
+    (1..=last).contains(&slot)
 }
 
-/// PTR reports the changed slot; other profiles keep the legacy broadcast value 0.
+/// The changed slot. VERIFIED for a place on Retail, PTR, Forever and Mists (clean room 353),
+/// INFERRED for a pickup, Era and Anniversary. Wrath: UNKNOWN, so it keeps the value 0 for all slots.
 fn fire_actionbar_slot_changed(state: &mut LuaState, slot: u32) {
-    let event_slot = if ACTIVE == ClientProfile::Ptr {
-        slot
-    } else {
+    let event_slot = if ACTIVE == ClientProfile::Wrath {
         0
+    } else {
+        slot
     };
     fire_named_event_state(
         state,
@@ -128,6 +135,11 @@ fn pickup_action(state: &mut LuaState) -> LuaResult<u32> {
     {
         return Ok(0);
     }
+    // A held action goes into the slot. VERIFIED on Retail, the same call on PTR and Forever;
+    // Mists UNKNOWN, Era and Anniversary INFERRED (clean room 353). Wrath: UNKNOWN, no change.
+    if ACTIVE != ClientProfile::Wrath && place_cursor_action(state, slot)? {
+        return Ok(0);
+    }
     let ignore_removal = matches!(stack_val(state, 2), Val::Bool(true));
     pickup_action_slot(state, slot, ignore_removal)
 }
@@ -146,16 +158,14 @@ fn pickup_action_slot(state: &mut LuaState, slot: u32, ignore_removal: bool) -> 
         crate::c_api::action_macros::clear_slot(&mut st, slot);
     }
     drop(st);
-    cursor_model::place_action_bar(state, cursor)?;
+    cursor_model::place(state, cursor)?;
     if !ignore_removal {
         fire_actionbar_slot_changed(state, slot);
         if ACTIVE == ClientProfile::Ptr {
             queue_actionbar_update_cooldown(state)?;
         }
     }
-    if !cursor_model::retail_and_ptr_transitions_modeled() {
-        cursor_model::legacy_changed(state);
-    }
+    cursor_model::legacy_changed(state);
     Ok(0)
 }
 
@@ -593,7 +603,7 @@ pub(crate) fn action_cursor(sim: &SimState, slot: u32) -> Option<CursorInfo> {
     }
 }
 
-fn assign_action_to_slot(sim: &mut SimState, slot: u32, cursor: &CursorInfo) -> LuaResult<bool> {
+fn assign_action_to_slot(sim: &mut SimState, slot: u32, cursor: &CursorInfo) -> LuaResult<()> {
     match cursor {
         CursorInfo::Macro { macro_index } => {
             crate::c_api::action_macros::assign_macro(sim, slot, *macro_index)?;
@@ -615,28 +625,24 @@ fn assign_action_to_slot(sim: &mut SimState, slot: u32, cursor: &CursorInfo) -> 
                 sim.equipped_gear_outfit_action_slots.insert(slot);
             }
         }
-        _ => return assign_collection_action(sim, slot, cursor),
+        _ => {
+            if let Some(action) = collection_action(sim, cursor) {
+                crate::c_api::action_macros::clear_slot(sim, slot);
+                sim.action_collections.insert(slot, action);
+            }
+        }
     }
-    Ok(true)
+    Ok(())
 }
 
-fn assign_collection_action(sim: &mut SimState, slot: u32, cursor: &CursorInfo) -> LuaResult<bool> {
+fn collection_action(sim: &SimState, cursor: &CursorInfo) -> Option<CollectionAction> {
     let holds_item = matches!(
         cursor,
         CursorInfo::Item { .. } | CursorInfo::ActionBar { .. }
     );
     if !holds_item && !ACTIVE.shares_retail_12_api() {
-        return Ok(false);
+        return None;
     }
-    let Some(action) = collection_action(sim, cursor) else {
-        return Ok(false);
-    };
-    crate::c_api::action_macros::clear_slot(sim, slot);
-    sim.action_collections.insert(slot, action);
-    Ok(true)
-}
-
-fn collection_action(sim: &SimState, cursor: &CursorInfo) -> Option<CollectionAction> {
     match cursor {
         CursorInfo::Mount { mount_id, spell_id } => Some(CollectionAction::Mount {
             mount_id: *mount_id,
@@ -685,73 +691,116 @@ fn cursor_spell_id(cursor: &CursorInfo) -> Option<u32> {
     }
 }
 
-fn place_ptr_action(state: &mut LuaState, slot: u32, cursor: CursorInfo) -> LuaResult<()> {
-    let displaced = action_cursor_at_slot(state, slot);
-    if displaced
-        .as_ref()
-        .and_then(cursor_spell_id)
-        .zip(cursor_spell_id(&cursor))
-        .is_some_and(|(target, incoming)| target == incoming)
-    {
-        cursor_model::clear_action_bar(state)?;
-        return Ok(());
-    }
-    let assigned = {
-        let mut sim = borrow_state_mut(state)?;
-        !is_detached_item(&sim, &cursor) && assign_action_to_slot(&mut sim, slot, &cursor)?
+/// The held payload when an action slot can take it. An item that is in no slot stays on the
+/// cursor; an action would lose it.
+fn placeable_cursor(sim: &SimState) -> Option<CursorInfo> {
+    let cursor = sim.cursor_item.clone()?;
+    let placeable = match cursor {
+        CursorInfo::Macro { .. }
+        | CursorInfo::Action { .. }
+        | CursorInfo::Spell { .. }
+        | CursorInfo::Talent { .. }
+        | CursorInfo::TransmogOutfit { .. } => true,
+        // VERIFIED: Mists has no pet ability branch (clean room 353). INFERRED: Era, Anniversary.
+        CursorInfo::PetAction { .. } => {
+            ACTIVE.shares_retail_12_api() || ACTIVE == ClientProfile::Wrath
+        }
+        _ => !is_detached_item(sim, &cursor) && collection_action(sim, &cursor).is_some(),
     };
-    if !assigned {
-        return Ok(());
-    }
-    if let Some(displaced) = displaced {
-        cursor_model::replace_action_bar_cursor(state, displaced)?;
-    } else {
-        cursor_model::clear_action_bar(state)?;
-    }
-    fire_actionbar_slot_changed(state, slot);
-    queue_actionbar_update_cooldown(state)
+    placeable.then_some(cursor)
 }
 
-/// `PlaceAction(slot)` — place a held action on an action-bar slot.
-/// PTR swaps an occupied target onto the cursor (R29).
-fn place_action(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(slot) = stack_u32(state, 1) else {
-        return Ok(0);
+/// The same kind and ID. The slot of an item is not compared (clean room 353, 4).
+fn is_same_action(sim: &SimState, old: &CursorInfo, new: &CursorInfo) -> bool {
+    if let (Some(old), Some(new)) = (cursor_spell_id(old), cursor_spell_id(new)) {
+        return old == new;
+    }
+    match (old, new) {
+        (CursorInfo::Macro { macro_index: old }, CursorInfo::Macro { macro_index: new }) => {
+            old == new
+        }
+        (
+            CursorInfo::TransmogOutfit { outfit_id: old },
+            CursorInfo::TransmogOutfit { outfit_id: new },
+        ) => old == new,
+        _ => {
+            collection_action(sim, old).is_some_and(|old| collection_action(sim, new) == Some(old))
+        }
+    }
+}
+
+/// The cursor payload of the action in `slot`. A deleted macro or equipment set gives none.
+fn replaced_action(sim: &SimState, slot: u32) -> Option<CursorInfo> {
+    action_cursor(sim, slot).filter(|action| match action {
+        CursorInfo::Macro { .. } => {
+            crate::c_api::action_macros::macro_at_action_slot(sim, slot).is_some()
+        }
+        CursorInfo::EquipmentSet { set_id } => equipment_set_action(sim, *set_id).is_some(),
+        _ => true,
+    })
+}
+
+/// Put the held action into `slot`. `false`: the cursor holds nothing that an action slot takes.
+///
+/// The cursor changes first: it is cleared and takes the replaced action, while the slot still has
+/// it. Then the slot is written and announced. The same action only clears the cursor. VERIFIED on
+/// Retail, PTR, Forever and Mists (clean room 353), INFERRED on Era and Anniversary. Wrath: UNKNOWN,
+/// so its replaced action is lost as before.
+fn place_cursor_action(state: &mut LuaState, slot: u32) -> LuaResult<bool> {
+    let (cursor, replaced, same) = {
+        let sim = borrow_state(state)?;
+        let Some(cursor) = placeable_cursor(&sim) else {
+            return Ok(false);
+        };
+        let replaced = replaced_action(&sim, slot).filter(|_| ACTIVE != ClientProfile::Wrath);
+        let same = replaced
+            .as_ref()
+            .is_some_and(|old| is_same_action(&sim, old, &cursor));
+        (cursor, replaced, same)
     };
-    if !action_slot_valid(slot) {
-        return Ok(0);
+    if same {
+        cursor_model::clear_and_announce(state)?;
+        return Ok(true);
     }
-    if refuse_place_action(state)? {
-        return Ok(0);
+    match replaced {
+        Some(replaced) => cursor_model::place(state, replaced)?,
+        None => cursor_model::clear(state)?,
     }
-    let cursor = match borrow_state(state) {
-        Ok(sim) => sim.cursor_item.clone(),
-        Err(_) => None,
-    };
-    let Some(cursor) = cursor else {
-        return Ok(0);
-    };
-    if ACTIVE == ClientProfile::Ptr {
-        place_ptr_action(state, slot, cursor)?;
-        return Ok(0);
-    }
-    if !assign_legacy_action(state, slot, &cursor)? {
-        return Ok(0);
-    }
-    cursor_model::clear(state)?;
+    assign_action_to_slot(&mut *borrow_state_mut(state)?, slot, &cursor)?;
     fire_actionbar_slot_changed(state, slot);
+    queue_actionbar_update_cooldown(state)?;
     cursor_model::legacy_changed(state);
+    Ok(true)
+}
+
+/// `PlaceAction(slot)` — place the held action on an action-bar slot.
+fn place_action(state: &mut LuaState) -> LuaResult<u32> {
+    place_at_requested_slot(state, "PlaceAction")
+}
+
+/// `C_ActionBar.PutActionInSlot(slotID)` — the same native place function as `PlaceAction`
+/// (VERIFIED on Retail, PTR and Forever, clean room 353). The other clients do not have it.
+#[cfg(modern_retail_api)]
+pub(crate) fn put_action_in_slot(state: &mut LuaState) -> LuaResult<u32> {
+    place_at_requested_slot(state, "PutActionInSlot")
+}
+
+fn place_at_requested_slot(state: &mut LuaState, function: &str) -> LuaResult<u32> {
+    let Some(slot) = stack_u32(state, 1).filter(|slot| action_slot_valid(*slot)) else {
+        return Ok(0);
+    };
+    if !refuse_place_action(state, function)? {
+        place_cursor_action(state, slot)?;
+    }
     Ok(0)
 }
 
 /// A refused call also clears the cursor, as `ClearCursor` does. VERIFIED on Retail and Mists (clean
 /// room answer 315, A), INFERRED on Forever, Era and Anniversary. Wrath: UNKNOWN, so it has no check.
-fn refuse_place_action(state: &mut LuaState) -> LuaResult<bool> {
+fn refuse_place_action(state: &mut LuaState, function: &str) -> LuaResult<bool> {
     let refused = ACTIVE != ClientProfile::Wrath
         && crate::lua_api::globals::real::protected_globals::protected_call_refused(
-            state,
-            "PlaceAction",
-            true,
+            state, function, true,
         )?;
     if refused {
         cancel_cursor_payload(state)?;
@@ -759,19 +808,8 @@ fn refuse_place_action(state: &mut LuaState) -> LuaResult<bool> {
     Ok(refused)
 }
 
-/// An item that is in no slot stays on the cursor; an action would lose it.
 fn is_detached_item(sim: &SimState, cursor: &CursorInfo) -> bool {
     matches!(cursor, CursorInfo::Item { .. }) && sim.cursor_storage.bag_details.is_some()
-}
-
-fn assign_legacy_action(state: &mut LuaState, slot: u32, cursor: &CursorInfo) -> LuaResult<bool> {
-    let Ok(mut sim) = borrow_state_mut(state) else {
-        return Ok(false);
-    };
-    if is_detached_item(&sim, cursor) {
-        return Ok(false);
-    }
-    assign_action_to_slot(&mut sim, slot, cursor)
 }
 
 /// `PickupPlayerMoney(amount)` — move `amount` copper from `player.money`

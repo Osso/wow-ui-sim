@@ -74,7 +74,6 @@ pub struct SimState {
     /// INFERRED (R88fd; native evidence pending): host-supplied kiosk session.
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) kiosk_session: crate::c_api::kiosk::KioskSession,
-    #[cfg(modern_retail_api)]
     pub ranged_slot: crate::c_api::ranged_slot::RangedSlotState,
     pub(crate) reincarnation: crate::c_api::reincarnation::ReincarnationState,
     /// Explicit empty-default R88q host inputs; no automatic server records.
@@ -829,7 +828,6 @@ pub struct SimState {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub spellbook_override_observations: HashMap<i32, i32>,
     pub spell_tooltip_inputs: HashMap<u32, crate::c_api::spell_tooltip::SpellTooltipInput>,
-    pub trait_rank_descriptions: HashMap<(u32, u32), String>,
     pub recipe_rank_tooltip_cache: crate::c_api::recipe_rank_tooltip::RecipeRankTooltipCache,
     pub aura_tooltip_inputs: HashMap<i32, crate::c_api::spell_tooltip::AuraTooltipInput>,
     pub spell_tooltip_cost_contexts:
@@ -1163,8 +1161,8 @@ pub struct SimState {
     pub spell_cooldowns: HashMap<u32, SpellCooldownState>,
     /// Charges that casts spent or the host supplied. Read them with `read_charge_state`.
     pub spell_charges: HashMap<u32, crate::c_api::charge_state::SpellChargeState>,
-    /// The spell that is cast when its cooldown is over, and its unit if the caller named one.
-    pub queued_cast: Option<crate::lua_api::game_data::CastRequest>,
+    /// The spell that is cast when its cooldown and the running cast are over.
+    pub queued_cast: Option<crate::lua_api::game_data::QueuedCast>,
     /// Explicit ranged identifier input; zero is the pre-runtime image value, not a login claim.
     pub ranged_auto_attack_spell_id: u32,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

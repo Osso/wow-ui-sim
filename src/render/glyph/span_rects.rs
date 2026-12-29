@@ -36,7 +36,7 @@ pub fn styled_text_span_rects(
         return Vec::new();
     };
     let style = request.style;
-    let shape = (shape, style.outline);
+    let shape = (shape, style.look());
     let Some((layout, _)) =
         laid_out_styled_text(glyph_atlas, font_system, shape, request.pre_stripped)
     else {

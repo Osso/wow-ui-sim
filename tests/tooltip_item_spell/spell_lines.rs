@@ -13,6 +13,20 @@ fn packed_tooltip_color(color: (f32, f32, f32)) -> (f32, f32, f32) {
     (pack(color.0), pack(color.1), pack(color.2))
 }
 
+/// A part of the text of Shield of the Righteous (53600).
+#[cfg(not(any(
+    feature = "client-era",
+    feature = "client-anniversary",
+    feature = "client-wowforever"
+)))]
+const SHIELD_TEXT: &str = if cfg!(feature = "client-mists") {
+    "physical damage you take by 30%"
+} else if cfg!(feature = "client-wrath") {
+    "your block value plus an additional 390"
+} else {
+    "Armor by"
+};
+
 /// The color of a piece of the left text; without its own color it has that of the row.
 fn segment_rgb(
     line: &wow_ui_sim::lua_api::tooltip::TooltipLine,
@@ -21,6 +35,19 @@ fn segment_rgb(
     let own = segment.color.map(|color| (color.r, color.g, color.b));
     own.unwrap_or(line.left_color)
 }
+
+/// A spell with numbers and without a color code in the text of the client, and a part of its text.
+/// On Mists the text of Shield of the Righteous has a white title of the client.
+#[cfg(not(any(
+    feature = "client-era",
+    feature = "client-anniversary",
+    feature = "client-wowforever"
+)))]
+const UNCOLORED_SPELL: (u32, &str) = if cfg!(feature = "client-mists") {
+    (85256, "deal 275% weapon damage plus")
+} else {
+    (53600, SHIELD_TEXT)
+};
 
 /// Shield of the Righteous (53600) came with Wrath of the Lich King.
 #[cfg(not(any(
@@ -41,8 +68,8 @@ fn test_set_spell_by_id_get_left_line_uses_tooltip_line_color() {
         let description_index = td
             .lines
             .iter()
-            .position(|line| line.left_text.contains("Armor by"))
-            .expect("Shield of the Righteous tooltip should include armor description")
+            .position(|line| line.left_text.contains(SHIELD_TEXT))
+            .expect("Shield of the Righteous tooltip should include its description")
             + 1;
         (
             description_index,
@@ -78,7 +105,9 @@ fn test_set_spell_by_id_get_left_line_uses_tooltip_line_color() {
 fn test_set_spell_by_id_get_left_line_does_not_invent_value_color_segments() {
     let env = env_with_owned_tooltip();
 
-    env.exec("GameTooltip:SetSpellByID(53600)").unwrap();
+    let (spell, text) = UNCOLORED_SPELL;
+    env.exec(&format!("GameTooltip:SetSpellByID({spell})"))
+        .unwrap();
 
     let line_index = {
         let state = env.state().borrow();
@@ -87,8 +116,8 @@ fn test_set_spell_by_id_get_left_line_does_not_invent_value_color_segments() {
         let line_index = td
             .lines
             .iter()
-            .position(|line| line.left_text.contains("Armor by"))
-            .expect("Shield of the Righteous tooltip should include armor description");
+            .position(|line| line.left_text.contains(text))
+            .expect("the spell tooltip should include its description");
         line_index + 1
     };
     env.exec(&format!("GameTooltip:GetLeftLine({line_index})"))
@@ -114,9 +143,11 @@ fn test_add_line_does_not_invent_processing_info_value_color_segments() {
     let env = WowLuaEnv::new().unwrap();
     crate::common::load_color_globals(&env);
 
+    let (spell, text) = UNCOLORED_SPELL;
+    env.exec(&format!("A_Admin.SetActionSlot(5, {spell})"))
+        .unwrap();
     env.exec(
         r#"
-        A_Admin.SetActionSlot(5, 53600)
         local info = { tooltipData = C_TooltipInfo.GetAction(5) }
         GameTooltip.processingInfo = info
         GameTooltip:ClearLines()
@@ -136,8 +167,8 @@ fn test_add_line_does_not_invent_processing_info_value_color_segments() {
     let description_line = td
         .lines
         .iter()
-        .find(|line| line.left_text.contains("Armor by"))
-        .expect("action tooltip should include Shield of the Righteous description");
+        .find(|line| line.left_text.contains(text))
+        .expect("action tooltip should include the description of the spell");
     assert!(
         description_line.left_segments.is_empty(),
         "data-handler tooltip should not invent color segments for resolved numeric values"
@@ -209,12 +240,32 @@ fn test_add_line_preserves_processing_info_inline_colors() {
 fn test_set_spell_by_id_applies_full_line_inline_color_markup() {
     let env = env_with_owned_tooltip();
     crate::common::load_color_globals(&env);
-    env.exec("GameTooltip:SetSpellByID(5143)").unwrap();
-    let description: String = env
-        .eval("return C_Spell.GetSpellDescription(5143)")
+    // Only Retail and PTR have a color in the text of 5143. The quality 1 is white.
+    let (spell_id, code, white) = if cfg!(feature = "client-mists") {
+        (35395, "|cFFFFFFFF", "Weakened Blows")
+    } else if cfg!(feature = "client-wowforever") {
+        (1247427, "|cnIQ1:", "\r\n- 20 Copper Ore\r\n- 20 Tin Ore")
+    } else {
+        (5143, "|cFFFFFFFF", "Requires Clearcasting")
+    };
+    // No text of Era has a color, and no text of Wrath a white one: the host gives the text.
+    if cfg!(any(
+        feature = "client-wrath",
+        feature = "client-era",
+        feature = "client-anniversary"
+    )) {
+        let text = format!("Launches Arcane Missiles.\r\n\r\n{code}{white}|r");
+        let mut state = env.state().borrow_mut();
+        let input = state.spell_tooltip_inputs.entry(spell_id).or_default();
+        input.description = Some(text);
+    }
+    env.exec(&format!("GameTooltip:SetSpellByID({spell_id})"))
         .unwrap();
-    assert!(description.starts_with("|cFFFFFFFFRequires Clearcasting|r"));
-    let expected = description.replace("|cFFFFFFFF", "").replace("|r", "");
+    let description: String = env
+        .eval(&format!("return C_Spell.GetSpellDescription({spell_id})"))
+        .unwrap();
+    assert!(description.contains(&format!("{code}{white}|r")));
+    let expected = description.replace(code, "").replace("|r", "");
     let base: (f32, f32, f32) = env.eval("return NORMAL_FONT_COLOR:GetRGB()").unwrap();
     let state = env.state().borrow();
     let td = state
@@ -224,13 +275,14 @@ fn test_set_spell_by_id_applies_full_line_inline_color_markup() {
     let line = td
         .lines
         .iter()
-        .find(|line| line.left_text.contains("Requires Clearcasting"))
+        .find(|line| line.left_text.contains(white))
         .unwrap();
     if d56_tooltip_data() {
         assert_eq!(line.left_text, description);
         assert_eq!(
             wow_ui_sim::render::strip_wow_markup(&line.left_text),
-            expected
+            expected.replace("\r\n", "\n"),
+            "one drawn break for CR LF"
         );
         assert_eq!(line.left_color, packed_tooltip_color(base));
     } else {
@@ -240,7 +292,7 @@ fn test_set_spell_by_id_applies_full_line_inline_color_markup() {
     let segment = line
         .left_segments
         .iter()
-        .find(|segment| segment.text == "Requires Clearcasting")
+        .find(|segment| segment.text == white)
         .expect("white inline segment");
     let color = segment_rgb(line, segment);
     assert!(
@@ -263,7 +315,8 @@ fn test_set_spell_by_id_applies_named_inline_color_markup() {
     let expected_text = description
         .replace("|cnGREEN_FONT_COLOR:", "")
         .replace("|cnWHITE_FONT_COLOR:", "")
-        .replace("|r", "");
+        .replace("|r", "")
+        .replace("\r\n", "\n");
     let expected: (f32, f32, f32) = env.eval("return GREEN_FONT_COLOR:GetRGB()").unwrap();
     let state = env.state().borrow();
     let td = state

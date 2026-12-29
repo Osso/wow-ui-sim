@@ -96,11 +96,6 @@ pub(crate) fn modeled() -> bool {
     ACTIVE.uses_retail_model()
 }
 
-/// Whether this profile uses native cursor transitions for modeled producers.
-pub(crate) fn retail_and_ptr_transitions_modeled() -> bool {
-    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr)
-}
-
 /// Whether this payload uses a native `GetCursorInfo` projection on this profile.
 pub(crate) fn native_projection_supported(cursor: &CursorInfo) -> bool {
     modeled()
@@ -188,7 +183,7 @@ pub(crate) fn current_mode(state: &LuaState) -> LuaResult<u8> {
 /// Shared clear: HIDEGRID when flagged, then CURSOR_CHANGED(true, 0, oldMode,
 /// S before the clear) for a nonempty cursor. A held item unlocks first.
 pub(crate) fn clear(state: &mut LuaState) -> LuaResult<()> {
-    clear_with_restoration(state, true, modeled())
+    clear_with_restoration(state, true)
 }
 
 /// The model part of `clear`, without events.
@@ -228,14 +223,9 @@ pub(crate) fn clear_and_announce(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
-/// Clear an ActionBar cursor using the PTR R29 transition model.
-pub(crate) fn clear_action_bar(state: &mut LuaState) -> LuaResult<()> {
-    clear_with_restoration(state, true, ACTIVE == ClientProfile::Ptr)
-}
-
 /// An equip request keeps reason 1 when it clears the staged cursor (WM57).
 pub(crate) fn clear_retaining_equip_lock(state: &mut LuaState) -> LuaResult<()> {
-    clear_with_restoration(state, false, modeled())
+    clear_with_restoration(state, false)
 }
 
 /// Empty the cursor and end the lock of its item. Without `restore`, an equip request keeps
@@ -257,12 +247,8 @@ fn take_cursor(sim: &mut SimState, restore: bool) -> (Option<CursorInfo>, Option
     (cursor, unlocked)
 }
 
-fn clear_with_restoration(
-    state: &mut LuaState,
-    restore: bool,
-    native_model: bool,
-) -> LuaResult<()> {
-    if !native_model {
+fn clear_with_restoration(state: &mut LuaState, restore: bool) -> LuaResult<()> {
+    if !modeled() {
         return clear_legacy_cursor(state, restore);
     }
     let cleared = take_payload(&mut *borrow_state_mut(state)?, restore);
@@ -303,9 +289,7 @@ fn clear_legacy_cursor(state: &mut LuaState, restore: bool) -> LuaResult<()> {
 /// A held item or held copper returns first; without a free source the pickup is
 /// refused. A detached item differs: its caller took it from a place outside the inventory.
 pub(crate) fn place(state: &mut LuaState, cursor: CursorInfo) -> LuaResult<()> {
-    cursor_return::return_then(state, |state| {
-        place_with_staged(state, cursor, None, modeled(), None)
-    })?;
+    cursor_return::return_then(state, |state| place_with_staged(state, cursor, None, None))?;
     Ok(())
 }
 
@@ -324,17 +308,8 @@ pub(crate) fn place_detached_item(
     };
     let details = BagCursorDetails::new(origin, &item);
     cursor_return::return_copper_then(state, |state| {
-        place_with_staged(state, cursor, None, modeled(), Some(details))
+        place_with_staged(state, cursor, None, Some(details))
     })
-}
-
-/// Place a cursor payload through the ActionBar native transition path.
-pub(crate) fn place_action_bar(state: &mut LuaState, cursor: CursorInfo) -> LuaResult<()> {
-    let native_model = retail_and_ptr_transitions_modeled();
-    cursor_return::return_then(state, |state| {
-        place_with_staged(state, cursor, None, native_model, None)
-    })?;
-    Ok(())
 }
 
 /// Install an owned item that is still in its slot, after the caller cleared the cursor.
@@ -351,16 +326,15 @@ fn place_with_staged(
     state: &mut LuaState,
     cursor: CursorInfo,
     staged: Option<crate::c_api::item_spell::item_equip::StagedEquip>,
-    native_model: bool,
     details: Option<BagCursorDetails>,
 ) -> LuaResult<()> {
-    if !native_model {
+    if !modeled() {
         clear_legacy_cursor(state, true)?;
         store_cursor(state, cursor, staged, details, false)?;
         return Ok(());
     }
     let pre_clear_mode = current_mode(state)?;
-    clear_with_restoration(state, true, native_model)?;
+    clear_with_restoration(state, true)?;
     install_cursor(state, cursor, staged, pre_clear_mode, details)
 }
 
@@ -411,36 +385,6 @@ fn store_cursor(
         sim.item_equip.staged = staged;
     }
     Ok(previous)
-}
-
-/// Replace a held action with an occupied slot's action without clearing first.
-/// Same-mode swaps suppress `CURSOR_CHANGED` (PTR R29).
-pub(crate) fn replace_action_bar_cursor(state: &mut LuaState, cursor: CursorInfo) -> LuaResult<()> {
-    let previous_mode = current_mode(state)?;
-    let previous_id = borrow_state(state)?.cursor_storage.stored_item_id;
-    let mode = native_mode(&cursor);
-    let grid = mode.is_some_and(|mode| shows_grid(&cursor, mode));
-    let new_stored_id = stored_item_id(&cursor);
-    let unlocked = {
-        let mut sim = borrow_state_mut(state)?;
-        let (_, unlocked) = take_cursor(&mut sim, true);
-        if let Some(item_id) = new_stored_id {
-            sim.cursor_storage.stored_item_id = item_id;
-        }
-        sim.cursor_item = Some(cursor);
-        unlocked
-    };
-    if let Some(slot) = unlocked {
-        crate::c_api::item_spell::item_equip::dispatch_lock_transition(state, slot, false)?;
-    }
-    if grid {
-        dispatch_event_now(state, "ACTIONBAR_SHOWGRID", &[])?;
-        borrow_state_mut(state)?.cursor_storage.grid_shown = true;
-    }
-    if mode.is_some_and(|mode| mode != previous_mode) {
-        notify(state, previous_mode, previous_id)?;
-    }
-    Ok(())
 }
 
 /// CURSOR_CHANGED with its first two arguments read from the cursor at

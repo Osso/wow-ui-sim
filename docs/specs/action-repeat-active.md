@@ -1,8 +1,8 @@
-# Supplied action repeat-active state (G2)
+# Repeat-active state of an action slot (G2)
 
 Integration checkpoint (2026-10-16): Retail/Wrath behavioral RED → GREEN and preservation observed; see [bounded proof](../baselines/approved-batch-2026-10-16.md). No native-parity claim.
 
-Explicit repeat-active slot input drives the existing `C_ActionBar.IsAutoRepeatAction`
+The active auto repeat of the player ([contract](spell-targeting-cursor.md#auto-repeat)) and the explicit repeat-active slot input drive the existing `C_ActionBar.IsAutoRepeatAction`
 query, and the Wrath/Mists legacy projection. This is a simulator contract,
 not native parity. Source: `src/c_api/action_repeat.rs`; consumer mechanics remain
 in unchanged cached Blizzard Lua. See [event system](../event-system.md).
@@ -11,7 +11,7 @@ in unchanged cached Blizzard Lua. See [event system](../event-system.md).
 
 - [ ] R/P/W/M/F: default false, per-environment repeat-active slot state is independent of casting/current-action, attack classification, spell identity and pet autocast.
 - [ ] `A_Admin.SetActionRepeatActive(slot, active)` supplies a positive slot and literal boolean, returns no values and emits no events. Repeated input is idempotent. Invalid input fails before mutation.
-- [ ] Query supplied membership from `C_ActionBar.IsAutoRepeatAction`; Wrath/Mists `IsAutoRepeatAction` reads the same state. No repeat inference from cast/combat/spell state.
+- [ ] `C_ActionBar.IsAutoRepeatAction` is true for a supplied slot, and for a slot whose spell, item or macro result is the active auto repeat (INFERRED for an item and a macro). Wrath/Mists `IsAutoRepeatAction` reads the same state. No repeat inference from a cast or from combat.
 - [ ] Original cached ActionButton UpdateState consumes current=false/repeat=true/non-pet as checked. An unrelated slot holding the same spell stays unchecked.
 - [ ] After explicit START_AUTOREPEAT_SPELL, original StartFlash sets flashing; deterministic original OnUpdate calls toggle the real Flash texture. After clearing input and explicit STOP_AUTOREPEAT_SPELL, checked/flashing/texture return to inactive.
 - [ ] Explicit ACTIONBAR_UPDATE_STATE refreshes checked state without inventing start/stop transitions. The setter never changes checked state directly.

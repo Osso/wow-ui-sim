@@ -10,7 +10,7 @@ use crate::items::ItemInfo;
 use crate::lua_api::globals::missing_surface::traits::player_spec_id;
 use crate::lua_api::state::SimState;
 use crate::spell_amounts::ItemKind;
-use crate::spell_description_resolver::resolve_item_spell_description;
+use crate::spell_description_resolver::{SpellText, resolve_item_spell_description};
 use crate::spell_recovery::base_cooldown_ms;
 use sim_data_profile::item_effects::ITEM_EFFECT_METADATA;
 
@@ -22,6 +22,8 @@ pub(crate) struct ShownEffect {
     pub trigger: i32,
     /// The description of the spell, or of the item that teaches it. Empty: the effect has no line.
     pub description: String,
+    /// The spells whose tooltips the description adds to the tooltip of the item.
+    pub added_spells: Vec<u32>,
     /// The item teaches a spell that creates an item.
     pub teaches_recipe: bool,
     /// 0: the line has no cooldown.
@@ -69,14 +71,19 @@ fn shown_effect(
     let spell_id = spell as u32;
     let (description, teaches_recipe) = if trigger == LEARN_TRIGGER {
         let (text, teaches_recipe) = learn_description(item_id).unwrap_or_default();
-        (text.to_owned(), teaches_recipe)
+        let description = SpellText {
+            text: text.to_owned(),
+            ..Default::default()
+        };
+        (description, teaches_recipe)
     } else {
         (resolve_item_spell_description(sim, spell_id, item), false)
     };
     ShownEffect {
         spell_id,
         trigger,
-        description,
+        description: description.text,
+        added_spells: description.added_spells,
         teaches_recipe,
         total_cooldown_ms: total_cooldown_ms(effect),
         charges: shown_charges(effect, charges_left),

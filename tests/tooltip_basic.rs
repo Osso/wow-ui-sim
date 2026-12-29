@@ -78,7 +78,12 @@ fn assert_form_tooltip(env: &WowLuaEnv, slot: i32, id: i32, name: &str) {
                 GameTooltip:SetShapeshift({slot})
                 local name, spellID =
                     (GameTooltip.GetSpell or TooltipUtil.GetDisplayedSpell)(GameTooltip)
-                return name, spellID, data.id, #data.lines, GameTooltip:NumLines()
+                local withText = 0
+                for _, line in ipairs(data.lines) do
+                    local hasText = line.leftText ~= '' or (line.rightText or '') ~= ''
+                    withText = withText + (hasText and 1 or 0)
+                end
+                return name, spellID, data.id, withText, GameTooltip:NumLines()
             "#
             ))
             .unwrap();
@@ -88,6 +93,16 @@ fn assert_form_tooltip(env: &WowLuaEnv, slot: i32, id: i32, name: &str) {
             feature = "retail-12-1-5",
             feature = "client-wowforever"
         ));
+        if modern && !enhanced {
+            env.exec(&format!(
+                r#"
+                local lines = C_TooltipInfo.GetShapeshift({slot}).lines
+                assert(#lines == 2 and lines[1].type == Enum.TooltipDataLineType.SpellName)
+                assert(lines[2].type == 0 and lines[2].leftText == '' and lines[2].rightText == '')
+                "#
+            ))
+            .unwrap();
+        }
         if enhanced && modern {
             assert!(lines > 1, "enhanced aura {id}");
         } else {
