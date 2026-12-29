@@ -1,75 +1,69 @@
-#![cfg(feature = "client-wowforever")]
-
+use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-#[test]
-fn classic_expansion_comparison_preserves_distinct_current_level() {
-    let env = WowLuaEnv::new().unwrap();
-    env.exec(
-        r#"
-        assert(GetClassicExpansionLevel() == 0)
-        assert(GetExpansionLevel() == 0)
-        assert(LE_EXPANSION_LEVEL_CURRENT == 0)
-        assert(ClassicExpansionAtLeast(0) == true)
-        assert(ClassicExpansionAtMost(0) == true)
-        for _, level in ipairs({0.5, 1, 4, 10.5, 11}) do
-            assert(ClassicExpansionAtMost(level) == true)
-            assert(ClassicExpansionAtLeast(level) == false)
-        end
-        assert(ClassicExpansionAtMost(-1) == false)
-        assert(select('#', ClassicExpansionAtMost(8)) == 1)
-        assert(type(ClassicExpansionAtMost(8)) == 'boolean')
-    "#,
-    )
-    .unwrap();
+fn check(body: &str) {
+    WowLuaEnv::new().unwrap().exec(body).unwrap();
 }
 
 #[test]
-fn classic_expansion_predicate_matches_bigwigs_forever_branch() {
-    let env = WowLuaEnv::new().unwrap();
-    env.exec(
+fn only_the_classic_clients_compare_the_level() {
+    let compares = !matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
+    );
+    check(&format!(
         r#"
-        local isSpecBased = ClassicExpansionAtLeast(LE_EXPANSION_MISTS_OF_PANDARIA)
-        assert(isSpecBased == false)
-        local version = select(4, GetBuildInfo())
-        if version > 16000 and version < 20000 then
-            isSpecBased = false
+        local compares, current = {compares}, GetClassicExpansionLevel()
+        for _, level in ipairs({{ 0, 1, 2, 3, 4, 5, 11, 4294967295 }}) do
+            local atLeast, atMost = true, false
+            if compares then atLeast, atMost = current >= level, current <= level end
+            assert(ClassicExpansionAtLeast(level) == atLeast, "at least " .. level)
+            assert(ClassicExpansionAtMost(level) == atMost, "at most " .. level)
+            local text, fraction = tostring(level), level + 0.5
+            assert(ClassicExpansionAtLeast(text) == atLeast, "text")
+            if level < 4294967295 then
+                assert(ClassicExpansionAtMost(fraction) == atMost, "the fraction is cut off")
+            end
         end
-        assert(isSpecBased == false)
-        assert(ClassicExpansionAtMost(LE_EXPANSION_SHADOWLANDS) == true)
-        assert(ClassicExpansionAtMost(LE_EXPANSION_CATACLYSM) == true)
-        local branch = ClassicExpansionAtMost(LE_EXPANSION_CATACLYSM) and 'pre-cata' or 'forever'
-        assert(branch == 'pre-cata')
-    "#,
-    )
-    .unwrap();
+        assert(select("#", ClassicExpansionAtMost(8)) == 1)
+        "#
+    ));
 }
 
 #[test]
-fn classic_expansion_at_most_retains_existing_bootstrap_and_rejects_bad_arguments() {
-    let env = WowLuaEnv::new().unwrap();
-    env.exec(
+fn a_bad_level_gives_the_error_of_the_client() {
+    check(
         r#"
-        assert(not pcall(ClassicExpansionAtMost))
-        assert(not pcall(ClassicExpansionAtMost, nil))
-        for _, value in ipairs({'8', true, {}, function() end}) do
-            assert(not pcall(ClassicExpansionAtMost, value))
+        for name, result in pairs({ ClassicExpansionAtLeast = "isAtLeast", ClassicExpansionAtMost = "isAtMost" }) do
+            local call = _G[name]
+            local usage = "Usage: local " .. result .. " = " .. name .. "(expansionLevel)"
+            local function assertError(expected, ...)
+                local ok, message = pcall(call, ...)
+                assert(not ok and message:find("bad argument #1", 1, true), message)
+                assert(message:find("(" .. expected .. ")", 1, true), message)
+            end
+            assertError(usage)
+            assertError(usage, nil)
+            for _, value in ipairs({ -1, 2 ^ 32, 0 / 0, {}, "x" }) do
+                assertError("outside of expected range 0 to 4294967295 - " .. usage, value)
+            end
         end
-        assert(ClassicExpansionAtMost(secretwrap(10.5)) == true)
-        assert(not pcall(ClassicExpansionAtMost, secretwrap('8')))
-        local secretEight = secretwrap(8)
-        local function taintedCaller()
-            local ok, err = pcall(ClassicExpansionAtMost, secretEight)
-            assert(not ok and err:find('untainted caller', 1, true))
-            assert(ClassicExpansionAtMost(10) == true)
+        "#,
+    );
+}
+
+#[test]
+fn a_secret_level_needs_an_untainted_caller() {
+    check(
+        r#"
+        local secret = secretwrap(8)
+        assert(type(ClassicExpansionAtMost(secret)) == "boolean")
+        local function tainted()
+            assert(not pcall(ClassicExpansionAtMost, secret))
+            assert(type(ClassicExpansionAtMost(8)) == "boolean")
         end
-        debug.setobjecttaint(taintedCaller, 'ClassicExpansionProbe')
-        taintedCaller()
-    "#,
-    )
-    .unwrap();
-    env.exec(
-        "assert(GetClassicExpansionLevel() == 0 and ClassicExpansionAtLeast(0) and ClassicExpansionAtMost(10))",
-    )
-    .unwrap();
+        debug.setobjecttaint(tainted, "ClassicExpansionProbe")
+        tainted()
+        "#,
+    );
 }

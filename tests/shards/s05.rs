@@ -904,8 +904,6 @@ mod reputation_api;
 #[path = "../retail_12_0_5_addon_table_freeze.rs"]
 mod retail_12_0_5_addon_table_freeze;
 
-#[path = "../retail_classic_expansion_at_most.rs"]
-mod retail_classic_expansion_at_most;
 
 #[path = "../retail_secure_token_consumers.rs"]
 mod retail_secure_token_consumers;
