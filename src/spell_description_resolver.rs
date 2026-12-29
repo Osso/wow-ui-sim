@@ -498,12 +498,8 @@ fn enchant_token(spell_id: u32, rest: &str, prefix: usize) -> Option<EffectToken
         kind: ENCHANT,
         length: prefix + length,
     };
-    match rest.as_bytes().first() {
-        Some(b'i' | b'I') => return None, // Item level squish is not known.
-        Some(b'm' | b'M') => return Some(field(6, 1)),
-        Some(b'x' | b'X') => return Some(field(7, 1)),
-        Some(b'd' | b'D') => return Some(field(ENCHANT_DURATION, 1)),
-        _ => {}
+    if let Some((index, length)) = enchant_limit(rest) {
+        return Some(field(index, length));
     }
     let alias = usize::from(rest.starts_with(['s', 'S']));
     let (slot, digits) = parse_number_prefix(&rest[alias..]);
@@ -519,6 +515,19 @@ fn enchant_token(spell_id: u32, rest: &str, prefix: usize) -> Option<EffectToken
         ));
     }
     Some(field(index, length))
+}
+
+/// The place in the row and the length of the name behind `$ec`. `$ecim` and `$ecix` are the stored item levels
+/// (VERIFIED, answer 485).
+fn enchant_limit(name: &str) -> Option<(u32, usize)> {
+    match name.as_bytes() {
+        [b'i' | b'I', b'm' | b'M', ..] => Some((9, 2)),
+        [b'i' | b'I', b'x' | b'X', ..] => Some((10, 2)),
+        [b'm' | b'M', ..] => Some((6, 1)),
+        [b'x' | b'X', ..] => Some((7, 1)),
+        [b'd' | b'D', ..] => Some((ENCHANT_DURATION, 1)),
+        _ => None,
+    }
 }
 
 fn argument_amount(spell_id: u32, tail: &str, prefix: usize) -> EffectToken {

@@ -750,6 +750,7 @@
 1752.2	level	low=1 high=1
 2791.0	lasts	d=3600
 2791.1	level	low=42 high=42
+2833.0	counts	ec=24,3,0,0,7,0,0,0,0,15,0
 5176.1	level	low=14 high=16 per=0.20000000298 max=5 base=1 sp=0.42899999 schools=8
 5232.0	lasts	d=3600
 5232.1	level	low=88 high=88
@@ -777,7 +778,7 @@
 6756.1	level	low=142 high=142
 6756.2	level	low=5 high=5
 7294.1	level	low=5 high=5 a=30.0
-7771.0	counts	ec=10,0,0,0,0,0,0,0,0
+7771.0	counts	ec=10,0,0,0,0,0,0,0,0,0,0
 8907.0	lasts	d=3600
 8907.1	level	low=263 high=263
 8907.2	level	low=11 high=11
@@ -813,6 +814,7 @@
 10299.1	level	low=12 high=12 a=30.0
 10300.1	level	low=16 high=16 a=30.0
 10301.1	level	low=20 high=20 a=30.0
+10344.0	counts	ec=32,4,0,0,7,0,0,0,0,25,0
 10937.0	lasts	d=3600
 10937.1	level	low=56 high=56
 10938.0	lasts	d=3600
@@ -938,9 +940,9 @@
 12966.0	counts	n=3
 12976.0	lasts	d=20
 12976.1	level	low=30 high=30
-13421.0	counts	ec=20,0,0,0,0,0,0,0,0
-13622.0	counts	ec=3,0,0,5,0,0,0,0,0
-13635.0	counts	ec=30,0,0,0,0,0,0,0,0
+13421.0	counts	ec=20,0,0,0,0,0,0,0,0,0,0
+13622.0	counts	ec=3,0,0,5,0,0,0,0,0,0,0
+13635.0	counts	ec=30,0,0,0,0,0,0,0,0,0,0
 13705.1	level	low=1 high=1
 13709.1	level	low=15 high=15
 13712.1	level	low=5 high=5
@@ -950,7 +952,7 @@
 13741.1	level	low=1500 high=1500
 13742.1	level	low=-60 high=-60
 13743.1	level	low=100 high=100
-13746.0	counts	ec=60,0,0,0,0,0,0,0,0
+13746.0	counts	ec=60,0,0,0,0,0,0,0,0,0,0
 13750.0	lasts	d=15
 13750.1	level	low=100 high=100
 13754.1	level	low=100 high=100
@@ -1236,6 +1238,7 @@
 18792.1	level	low=2 high=2 t=4
 18814.1	level	low=30 high=30
 18827.1	level	low=2 high=2
+19057.0	counts	ec=40,5,0,0,7,0,0,0,0,35,0
 19159.1	level	low=20 high=20
 19168.1	level	low=15 high=15
 19184.1	level	low=5000 high=5000
@@ -1323,7 +1326,7 @@
 19979.0	lasts	d=3600
 19979.1	level	low=400 high=400
 19979.2	level	low=115 high=115
-20015.0	counts	ec=70,0,0,0,0,0,0,0,0
+20015.0	counts	ec=70,0,0,0,0,0,0,0,0,0,0
 20049.1	level	low=5 high=5
 20050.0	lasts	d=30 u=3
 20060.1	level	low=1 high=1
@@ -1382,6 +1385,7 @@
 21850.1	level	low=385 high=385
 21850.2	level	low=16 high=16
 21850.3	level	low=27 high=27
+22725.0	counts	ec=3,0,0,12,0,0,0,0,0,45,0
 22959.0	lasts	d=30 u=5
 22959.1	level	low=3 high=3
 23028.0	lasts	d=3600
@@ -1670,7 +1674,13 @@
 1242688.0	lasts	d=30
 1242688.1	level	low=50 high=50
 1242853.0	lasts	d=10
-1248665.0	counts	ec=9,6,0,12,0,0,0,0,0
+1248665.0	counts	ec=9,6,0,12,0,0,0,0,0,0,0
+1254748.0	counts	ec=24,6,0,0,38,0,0,0,0,15,0
+1254750.0	counts	ec=24,4,0,0,45,0,0,0,0,15,0
+1254767.0	counts	ec=32,5,0,0,45,0,0,0,0,25,0
+1254768.0	counts	ec=32,8,0,0,38,0,0,0,0,25,0
+1254770.0	counts	ec=40,6,0,0,45,0,0,0,0,35,0
+1254772.0	counts	ec=40,10,0,0,38,0,0,0,0,35,0
 1261483.0	lasts	d=10
 1261698.1	level	low=20 high=20
 1261707.0	lasts	d=300
@@ -1687,15 +1697,16 @@
 1293695.1	level	low=-50 high=-50
 1293695.2	level	low=3 high=3
 1293696.0	lasts	d=10
-1293806.0	counts	ec=60,0,0,38,0,0,0,60,0
-1293807.0	counts	ec=35,0,0,45,0,0,0,60,0
-1293808.0	counts	ec=30,0,0,7,0,0,0,60,0
-1293809.0	counts	ec=66,22,0,41,42,0,0,60,0
+1293806.0	counts	ec=60,0,0,38,0,0,0,60,0,0,0
+1293807.0	counts	ec=35,0,0,45,0,0,0,60,0,0,0
+1293808.0	counts	ec=30,0,0,7,0,0,0,60,0,0,0
+1293809.0	counts	ec=66,22,0,41,42,0,0,60,0,0,0
 1293816.0	lasts	d=20
 1293817.1	level	low=84 high=106 per=0.89999997616 max=30 base=25 sp=0.42899999 schools=4
 1299346.1	level	low=30 high=30 a=45.0
 1299448.0	lasts	d=12
 1299448.1	level	low=30 high=30
+1306907.0	counts	ec=4,10,0,12,7,0,0,0,0,45,0
 1309631.1	level	low=15 high=15
 1309950.1	level	low=-50 high=-50
 1309950.2	level	low=10 high=10

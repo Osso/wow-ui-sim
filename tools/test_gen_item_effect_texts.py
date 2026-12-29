@@ -13,6 +13,7 @@ from gen_item_effect_texts import MARKED, OUTPUT, RAW_AMOUNT, TALENT_TOKEN, Effe
 from raw_spell_texts import book_spells, shared_spells
 from spell_amounts import can_have_power
 from spell_conditions import mark_conditions
+from spell_enchants import item_levels
 
 CLIENTS = {"era", "wrath", "mists", "retail", "ptr", "wowforever"}
 CSV_FILES = {
@@ -662,21 +663,26 @@ class TalentAmountTest(unittest.TestCase):
             self.assertEqual(text.outside, {1})
 
     def test_a_text_keeps_the_tokens_of_its_enchant(self):
-        shown = "Adds $ec1, $5ecs2 and $ec2s1% for $ecd."
+        shown = "Adds $ec1, $5ecs2 and $ec2s1% for $ecd, from $ecim to $5ecix."
         self.assertEqual(self.read(3, shown)[1], (shown, ""))
-        for token in ("$ecix", "$ecim", "$5ecix"):
-            self.assertEqual(self.read(3, f"Adds $ec1 up to {token}.")[1], ("", "$e"), token)
+
+    def test_an_item_level_of_an_older_era_is_an_error(self):
+        row = {"ID": "7", "ItemLevelMin": "10", "ItemLevelMax": "344"}
+        for client, era in (("retail", "0"), ("ptr", "2"), ("wowforever", "1")):
+            self.assertEqual(item_levels(client, row | {"ItemSquishEraID": era}), ("10", "344"), client)
+        with self.assertRaises(ValueError):
+            item_levels("retail", row | {"ItemSquishEraID": "1"})
 
     def test_a_text_with_an_enchant_stays_outside_the_text_that_contains_it(self):
         with tempfile.TemporaryDirectory() as cache:
             text = effect_text(cache)
             text.spells[1]["Description_lang"] = "Adds $ec1."
-            text.spells[5]["Description_lang"] = "Adds $ec1 up to $ecix."
+            text.spells[5]["Description_lang"] = "Adds $ec1 for $pri."
             text.spells[3]["Description_lang"] = "Now: $@spelldesc1"
             self.assertEqual(text.certain_text(3), ("Now: $@spelldesc1", ""))
             self.assertEqual(text.outside, {1})
             text.spells[3]["Description_lang"] = "Now: $@spelldesc5"
-            self.assertEqual(text.certain_text(3), ("", "$e"))
+            self.assertEqual(text.certain_text(3), ("", "value of the player"))
 
     def test_a_digit_behind_such_an_amount_is_an_error(self):
         self.assertEqual(self.read(1, "Deals $s2$s1.")[1], ("", "digit behind an amount of a talent"))
@@ -698,12 +704,15 @@ class CommittedTextTest(unittest.TestCase):
         for client in ("retail", "ptr"):
             rows = dict(row.split("\t", 1) for row in (OUTPUT / f"{client}-amounts.tsv").read_text().splitlines())
             # Enchant 6617 names 390116 in slot 2.
-            self.assertEqual(rows["389417.0"], "counts\tec=4,0,0,5,390116,0,0,60,0")
+            self.assertEqual(rows["389417.0"], "counts\tec=4,0,0,5,390116,0,0,60,0,10,120")
             self.assertEqual(rows["390116.1"], "level\tlow=3 high=3")
             # Ranks 13 and 14 only: the first row, enchant 7962.
-            self.assertEqual(rows["1236057.0"], "counts\tec=15,186,0,63,7,0,0,80,0")
+            self.assertEqual(rows["1236057.0"], "counts\tec=15,186,0,63,7,0,0,80,0,120,0")
             # Flag 0x20 and MaxLevel 1: the amount of level 1, not of level 25.
-            self.assertEqual(rows["389519.0"], "counts\tec=23,0,0,82,0,0,1,1,0")
+            self.assertEqual(rows["389519.0"], "counts\tec=23,0,0,82,0,0,1,1,0,50,80")
+            # Clean room answer 485: the stored item levels.
+            self.assertTrue(rows["1233394.0"].endswith(",350,0"))
+            self.assertTrue(rows["1315084.0"].endswith(",266,344"))
 
     def test_the_enchant_of_an_item_has_its_text_and_its_amounts(self):
         """The spells of the items 244642 (Retail, PTR) and 273483 (Forever)."""
@@ -713,7 +722,6 @@ class CommittedTextTest(unittest.TestCase):
             self.assertIn(part, texts[spell])
             amounts = dict(row.split("\t", 1) for row in (OUTPUT / f"{client}-amounts.tsv").read_text().splitlines())
             for key, text in texts.items():
-                self.assertNotRegex(text, r"(?i)\$\d*eci[mx]")
                 if re.search(r"(?i)\$ec", text):
                     self.assertIn("ec=", amounts[f"{key}.0"], (client, key))
 

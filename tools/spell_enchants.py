@@ -8,8 +8,10 @@ from spell_durations import single
 # With this bit in SpellItemEnchantment.Flags the level can be below 25.
 LOW_LEVEL = 0x20
 ENCHANT = re.compile(r"\$(\d*)ec(\d?)(?:s(\d{0,2}))?", re.I)
-# A token that the resolver reads. `$ecim` and `$ecix` need the item level squish, which is UNKNOWN.
-READ_ENCHANT = r"\$\d*(?:ec|EC)(?![iI])(?:[mxdMXD]|[sS]?\d?(?:[sS]\d{0,2})?)"
+# A token that the resolver reads.
+READ_ENCHANT = r"\$\d*(?:ec|EC)(?:[iI]?[mxMX]|[dD]|[sS]?\d?(?:[sS]\d{0,2})?)"
+# The current row of ItemSquishEra; the table of Forever is empty (VERIFIED, answer 485).
+CURRENT_ERA = {"retail": 2, "ptr": 2}
 
 
 def default_enchants(tables):
@@ -55,6 +57,14 @@ def amounts(levels, row):
     return [math.floor(single(point * scale) + 0.5) for point in points]
 
 
+def item_levels(client, row):
+    """The limits of `$ecim` and `$ecix`. The client prints the stored numbers if the era of the row is 0 or not
+    before the current one, and converts the others (VERIFIED, answer 485). The data has no such row."""
+    if 0 < int(row["ItemSquishEraID"]) < CURRENT_ERA.get(client, 0):
+        raise ValueError(f"{client}: the item levels of enchant {row['ID']} need the conversion of answer 485")
+    return row["ItemLevelMin"], row["ItemLevelMax"]
+
+
 def keep_enchants(text, raw):
     """Store the enchant on effect 0. Add `$ec2s1` as `$s1` of the second argument spell."""
     tokens = [(int(m[1] or spell), m) for spell, value in raw for m in ENCHANT.finditer(value)]
@@ -71,6 +81,7 @@ def keep_enchants(text, raw):
         values = amounts(text.level_amounts, row)
         values.extend(row[f"EffectArg_{i}"] for i in range(3))
         values.extend(row[key] for key in ("MinLevel", "MaxLevel", "Duration"))
+        values.extend(item_levels(text.tables.client, row))
         previous = rows.get((spell, 0), "counts\t")
         rows[spell, 0] = f"{previous} ec={','.join(map(str, values))}".replace("\t ", "\t")
     return references
