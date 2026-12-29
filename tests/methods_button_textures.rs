@@ -551,6 +551,41 @@ fn a_state_change_sets_the_shown_flags_of_the_state_textures() {
         .unwrap();
 }
 
+/// Clean-room answer 470, 3.5 to 3.7.
+#[test]
+fn a_disabled_check_button_without_a_texture_for_it_shows_the_checked_texture() {
+    WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+        local FILE = "Interface\\Buttons\\WHITE8X8"
+        local button = CreateFrame("CheckButton")
+        button:SetCheckedTexture(FILE)
+        local checked = button:GetCheckedTexture()
+        assert(not checked:IsShown(), "not checked")
+        button:Disable()
+        button:SetChecked(true)
+        assert(checked:IsShown(), "disabled, no texture for it")
+        button:SetDisabledCheckedTexture(FILE)
+        local disabled = button:GetDisabledCheckedTexture()
+        assert(disabled:IsShown(), "a new texture in the slot of the state")
+        button:SetChecked(false)
+        assert(not checked:IsShown() and not disabled:IsShown())
+        button:SetChecked(true)
+        assert(not checked:IsShown() and disabled:IsShown())
+        button:Enable()
+        assert(checked:IsShown() and not disabled:IsShown())
+
+        checked:Hide()
+        button:SetChecked(true)
+        assert(not checked:IsShown(), "the present value does nothing")
+        button:SetEnabled(true)
+        assert(checked:IsShown(), "SetEnabled applies the rule again")
+    "#,
+        )
+        .unwrap();
+}
+
 /// A key alone does not put a texture in the slot.
 #[test]
 fn a_child_with_the_key_of_a_slot_enters_it_through_the_setter() {

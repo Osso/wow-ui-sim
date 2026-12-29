@@ -1,7 +1,7 @@
 //! The state of a button and the shown flags of its texture slots.
 
 use super::SimState;
-use crate::widget::{AttributeValue, ButtonState, frame_is_button};
+use crate::widget::{AttributeValue, ButtonState, Frame, WidgetType, frame_is_button};
 
 impl SimState {
     /// Change the state of a button. The texture of the old state is hidden only if the new state
@@ -38,8 +38,31 @@ impl SimState {
         }
     }
 
-    /// Show or hide the checked textures as the checked value and the enabled state want it.
+    /// Set the checked value of a CheckButton. The present value changes nothing (answer 470, 3.6).
+    pub fn set_button_checked(&mut self, id: u64, checked: bool) {
+        if self.is_button_checked(id) == checked {
+            return;
+        }
+        if let Some(button) = self.widgets.get_mut_visual(id) {
+            let checked = AttributeValue::Boolean(checked);
+            button.attributes.insert("__checked".to_string(), checked);
+        }
+        self.apply_checked_textures(id);
+    }
+
+    pub fn is_button_checked(&self, id: u64) -> bool {
+        self.widgets.get(id).is_some_and(Frame::is_checked)
+    }
+
+    /// Show the texture of the checked value and hide the other one (answer 470, 3.5).
     pub(crate) fn apply_checked_textures(&mut self, id: u64) {
+        if !self
+            .widgets
+            .get(id)
+            .is_some_and(|button| button.widget_type == WidgetType::CheckButton)
+        {
+            return;
+        }
         for key in ["CheckedTexture", "DisabledCheckedTexture"] {
             if let Some(texture) = self.widgets.button_slot(id, key) {
                 let shown = self.widgets.new_slot_texture_is_shown(id, key);

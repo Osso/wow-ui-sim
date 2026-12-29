@@ -323,19 +323,3 @@ pub(super) fn is_toggleable_checkbutton(
         .iter()
         .any(|(id, _)| *id == frame_id)
 }
-
-/// Read the `__checked` attribute from a frame (defaults to false).
-pub(super) fn get_checked_attribute(state: &wow_ui_sim::lua_api::SimState, frame_id: u64) -> bool {
-    state
-        .widgets
-        .get(frame_id)
-        .and_then(|f| f.attributes.get("__checked"))
-        .and_then(|v| {
-            if let wow_ui_sim::widget::AttributeValue::Boolean(b) = v {
-                Some(*b)
-            } else {
-                None
-            }
-        })
-        .unwrap_or(false)
-}

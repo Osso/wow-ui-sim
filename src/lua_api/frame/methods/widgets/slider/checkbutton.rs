@@ -1,6 +1,5 @@
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, frame_id_from_stack};
 use crate::lua_bridge::{IntoStack, stack_val, table_set_rust_fn_static};
-use crate::widget::AttributeValue;
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
@@ -16,8 +15,7 @@ fn checkbutton_set_checked(state: &mut LuaState) -> LuaResult<u32> {
         Val::Str(text) => wrath_string_flag(state, text),
         _ => false,
     };
-    let mut sim = borrow_state_mut(state)?;
-    apply_checkbutton_checked(&mut sim, id, checked);
+    borrow_state_mut(state)?.set_button_checked(id, checked);
     Ok(0)
 }
 
@@ -41,8 +39,8 @@ pub(in crate::lua_api::frame::methods) fn toggle_checkbutton_for_click(
         return Ok(());
     }
 
-    let checked = !checkbutton_checked(&sim, id);
-    apply_checkbutton_checked(&mut sim, id, checked);
+    let checked = !sim.is_button_checked(id);
+    sim.set_button_checked(id, checked);
     Ok(())
 }
 
@@ -53,45 +51,10 @@ fn is_checkbutton(sim: &crate::lua_api::SimState, id: u64) -> bool {
         .unwrap_or(false)
 }
 
-fn apply_checkbutton_checked(sim: &mut crate::lua_api::SimState, id: u64, checked: bool) {
-    if checkbutton_already_checked(sim, id, checked) {
-        return;
-    }
-
-    set_checkbutton_checked(sim, id, checked);
-    sim.apply_checked_textures(id);
-}
-
-fn checkbutton_already_checked(sim: &crate::lua_api::SimState, id: u64, checked: bool) -> bool {
-    checkbutton_checked(sim, id) == checked
-}
-
-fn checkbutton_checked(sim: &crate::lua_api::SimState, id: u64) -> bool {
-    sim.widgets
-        .get(id)
-        .and_then(|f| f.attributes.get("__checked"))
-        .map(|v| matches!(v, AttributeValue::Boolean(true)))
-        .unwrap_or(false)
-}
-
-fn set_checkbutton_checked(sim: &mut crate::lua_api::SimState, id: u64, checked: bool) {
-    if let Some(f) = sim.widgets.get_mut_visual(id) {
-        f.attributes
-            .insert("__checked".to_string(), AttributeValue::Boolean(checked));
-    }
-}
-
 fn checkbutton_get_checked(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let sim = borrow_state(state)?;
-    let v = sim
-        .widgets
-        .get(id)
-        .and_then(|f| f.attributes.get("__checked"))
-        .map(|v| matches!(v, AttributeValue::Boolean(true)))
-        .unwrap_or(false);
-    drop(sim);
-    v.into_stack(state)
+    let checked = borrow_state(state)?.is_button_checked(id);
+    checked.into_stack(state)
 }
 
 pub(in crate::lua_api::frame::methods::widgets) fn register_checkbutton(

@@ -25,6 +25,8 @@ fn set_button_enabled_value(state: &mut LuaState, id: u64, enabled: bool) -> Lua
     let mut sim = borrow_state_mut(state)?;
     let old_enabled = sim.widgets.get(id).is_none_or(Frame::is_enabled);
     if old_enabled == enabled {
+        // SetEnabled applies the checked rule in each case (clean-room answer 470, 3.7).
+        sim.apply_checked_textures(id);
         return Ok(());
     }
     let new = if enabled {
