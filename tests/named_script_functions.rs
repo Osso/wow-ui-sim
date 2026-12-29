@@ -40,6 +40,7 @@ fn the_client_functions_that_stock_xml_names_exist() {
 /// Logs the events that a conversion can give. `Convert` is the function of the client.
 const LOG_CONVERSION: &str = r#"
     Convert = ConvertToRaid or C_PartyInfo.ConvertToRaid
+    ConvertBack = ConvertToParty or C_PartyInfo and C_PartyInfo.ConvertToParty
     Log = {}
     LogFrame = CreateFrame("Frame")
     for _, event in ipairs({"CHAT_MSG_SYSTEM", "RAID_TARGET_UPDATE", "GROUP_ROSTER_UPDATE",
@@ -50,8 +51,8 @@ const LOG_CONVERSION: &str = r#"
     LogFrame:SetScript("OnEvent", function(_, event, text)
         Log[#Log + 1] = event == "CHAT_MSG_SYSTEM" and text or event
     end)
-    function Expect(expected)
-        assert(select('#', Convert()) == 0)
+    function Expect(expected, convert)
+        assert(select('#', (convert or Convert)()) == 0)
         local found = table.concat(Log, " ")
         assert(found == expected, "events: " .. found)
         wipe(Log)
@@ -74,7 +75,7 @@ fn conversion_env(party_size: u32) -> WowLuaEnv {
     env
 }
 
-/// Clean-room answer 458, item 1. The messages of Wrath are UNKNOWN, except its roster event.
+/// Clean-room answers 458, item 1, and 459. The messages of Wrath are UNKNOWN, except its roster event.
 #[test]
 fn convert_to_raid_reports_the_new_group_in_the_order_of_the_client() {
     let env = conversion_env(2);
@@ -82,7 +83,7 @@ fn convert_to_raid_reports_the_new_group_in_the_order_of_the_client() {
         "'RAID_ROSTER_UPDATE'"
     } else {
         "ERR_PARTY_CONVERTED_TO_RAID .. \
-         ' RAID_TARGET_UPDATE GROUP_ROSTER_UPDATE PLAYER_ROLES_ASSIGNED'"
+         ' GROUP_ROSTER_UPDATE PLAYER_ROLES_ASSIGNED'"
     };
     env.exec(&format!("Expect({report})")).unwrap();
     assert_eq!(env.state().borrow().party_is_raid, Some(true));
@@ -107,11 +108,35 @@ fn a_converted_party_of_five_is_a_raid_for_the_group_queries() {
             check(false)
             Convert()
             check(true)
-            assert(select('#', (ConvertToParty or C_PartyInfo.ConvertToParty)()) == 0)
+            ConvertBack()
             check(false)
             "#,
         )
         .unwrap();
+}
+
+/// Clean-room answer 459, items 1 and 2.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn convert_to_party_reports_the_new_group_and_refuses_in_silence() {
+    let env = conversion_env(2);
+    env.exec("Expect('', ConvertBack)").expect("no raid");
+    env.exec(
+        "Convert(); wipe(Log)
+         Expect(ERR_RAID_CONVERTED_TO_PARTY .. ' GROUP_ROSTER_UPDATE PLAYER_ROLES_ASSIGNED', ConvertBack)",
+    )
+    .unwrap();
+    assert_eq!(env.state().borrow().party_is_raid, Some(false));
+
+    env.exec("Convert(); wipe(Log)").unwrap();
+    env.state().borrow_mut().party_leader_index = Some(0);
+    env.exec("Expect('', ConvertBack)")
+        .expect("another member leads");
+    assert_eq!(env.state().borrow().party_is_raid, Some(true));
+
+    let six = conversion_env(5);
+    six.exec("Convert(); wipe(Log); Expect('', ConvertBack); assert(IsInRaid())")
+        .expect("too many members for a party");
 }
 
 #[test]
@@ -132,6 +157,11 @@ fn a_conversion_needs_the_level_and_no_addon_in_combat() {
     env.state().borrow_mut().player.in_combat = true;
     env.exec("Expect('ADDON_ACTION_BLOCKED')").unwrap();
     assert_ne!(env.state().borrow().party_is_raid, Some(true));
+    env.state().borrow_mut().party_is_raid = Some(true);
+    env.exec("Expect('ADDON_ACTION_BLOCKED', ConvertBack)")
+        .unwrap();
+    assert_eq!(env.state().borrow().party_is_raid, Some(true));
+    env.state().borrow_mut().party_is_raid = None;
     env.state().borrow_mut().player.in_combat = false;
     env.state().borrow_mut().player.level = 9;
     env.exec("Convert()").unwrap();

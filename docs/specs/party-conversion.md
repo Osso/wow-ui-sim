@@ -10,10 +10,12 @@
 - [ ] Retail, PTR and Forever refuse a tainted call in combat lockdown with `ADDON_ACTION_BLOCKED`. The other clients have no such check.
 - [ ] Mists, Era, Anniversary and Wrath have the global `ConvertToRaid()` in place of the namespace member. All clients share one function.
 - [ ] Mists, Era and Anniversary have the global `ConvertToParty()`, which the stock `Classic/UnitPopupButtons_Shared.lua` calls. It shares the function of `C_PartyInfo.ConvertToParty()`. No stock file of Wrath names it.
-- [ ] Return no Lua values. A conversion gives, in this order: the system chat line `ERR_PARTY_CONVERTED_TO_RAID`, `RAID_TARGET_UPDATE`, `GROUP_ROSTER_UPDATE`, `PLAYER_ROLES_ASSIGNED`. It gives no `PARTY_LEADER_CHANGED`, `GROUP_JOINED` or `RAID_ROSTER_UPDATE`.
+- [ ] `ConvertToParty` converts only a raid that the player leads. Retail, PTR and Forever need 2 to 5 members and refuse a tainted call in combat lockdown with `ADDON_ACTION_BLOCKED`. A failed group check is silent.
+- [ ] `ConvertToParty` returns no Lua values and gives, in this order: the system chat line `ERR_RAID_CONVERTED_TO_PARTY`, `GROUP_ROSTER_UPDATE`, `PLAYER_ROLES_ASSIGNED`.
+- [ ] Return no Lua values. A conversion gives, in this order: the system chat line `ERR_PARTY_CONVERTED_TO_RAID`, `GROUP_ROSTER_UPDATE`, `PLAYER_ROLES_ASSIGNED`. It keeps the raid marks and gives no `RAID_TARGET_UPDATE`, `PARTY_LEADER_CHANGED`, `GROUP_JOINED` or `RAID_ROSTER_UPDATE`.
 - [ ] Wrath gives only its roster event; the other messages of 3.3.5 are UNKNOWN.
 
-Evidence: clean-room answer 458, item 1 (Mists 70631, Retail 70688, Forever 70707), VERIFIED for the conditions, the chat line and the order. INFERRED: combat lockdown as the refusal state, the check of `ConfirmConvertToRaid` (from `HasRestrictions` in the documentation), the absent `GROUP_JOINED` and `RAID_ROSTER_UPDATE`, and PTR as Retail. ASSUMPTION: Era and Anniversary as Mists. The simulator is also the server, so the group changes at the call.
+Evidence: clean-room answers 458, item 1, and 459 (Mists 70631, Retail 70688, Forever 70707), VERIFIED for the conditions, the chat lines and the order. Answer 459 corrects 458: no conversion fires `RAID_TARGET_UPDATE`. INFERRED: combat lockdown as the refusal state, the check of `ConfirmConvertToRaid` (from `HasRestrictions` in the documentation), the absent `GROUP_JOINED` and `RAID_ROSTER_UPDATE`, and PTR as Retail. ASSUMPTION: Era and Anniversary as Mists. The simulator is also the server, so the group changes at the call. ASSUMPTION: the server sends the new party without subgroups; the client itself clears none.
 
 ## How it works
 
@@ -30,12 +32,13 @@ Evidence: clean-room answer 458, item 1 (Mists 70631, Retail 70688, Forever 7070
 ## Tests asserting this spec
 
 - `tests/party_convert_to_raid.rs` — selected Retail and Forever `Blizzard_UnitPopup` consumers, exact source path, return count and observable group-reader changes.
-- `tests/named_script_functions.rs` — all clients: order of the messages, leader, level, the refusal in combat, and the group queries of a converted party of five.
+- `tests/named_script_functions.rs` — all clients: order of the messages of both directions, leader, level, member count, the refusal in combat, and the group queries of a converted party of five.
 
 ## Known gaps (current cycle)
 
 - [ ] Retail and Forever send `CONVERT_TO_RAID_CONFIRMATION` in place of the request when a player flag is set, and do nothing when one more group flag is set. The meaning of both flags is UNKNOWN; neither is modeled.
-- [ ] `ConvertToParty` (global and namespace member) does not check that the player is the leader, and sends no chat line and no event. The native rules are UNKNOWN.
+- [ ] After `ConvertToParty`, Retail and Forever also show the chat line `ERR_DUNGEON_DIFFICULTY_CHANGED_S`; after `ConvertToRaid` they can show raid difficulty lines. Neither is modeled.
+- [ ] Mists sends the `ConvertToParty` request for a raid of more than five too. The answer of the server is UNKNOWN; the raid stays.
 
 ## Out of scope
 

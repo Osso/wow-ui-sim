@@ -9,6 +9,8 @@
 
 use crate::c_api::helpers::{ensure_namespace, set_table_array};
 use crate::lua_api::globals::group_queries::active_party_count;
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+use crate::lua_api::globals::group_verbs::{convert_to_party, convert_to_raid};
 #[cfg(any(not(feature = "retail-12-0-7"), feature = "retail-12-1-5"))]
 use crate::lua_api::methods::borrow_state;
 #[cfg(not(feature = "retail-12-0-7"))]
@@ -237,7 +239,7 @@ fn register_modern_party_commands(state: &mut LuaState, table_ref: GcRef<Table>)
     register_instance_abandon_vote_surface(state, table_ref)?;
     register_party_policy(state, table_ref)?;
     table_set_rust_fn_static(state, table_ref, "ConvertToRaid", |state| {
-        convert_to_raid_outside_lockdown(state, "C_PartyInfo.ConvertToRaid")
+        convert_outside_lockdown(state, "C_PartyInfo.ConvertToRaid", convert_to_raid)
     })?;
     register_conversion_confirmations(state, table_ref)
 }
@@ -922,39 +924,27 @@ fn c_party_info_get_loot_method(state: &mut LuaState) -> LuaResult<u32> {
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn register_conversion_confirmations(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, ns, "ConfirmConvertToRaid", |state| {
-        convert_to_raid_outside_lockdown(state, "C_PartyInfo.ConfirmConvertToRaid")
+        convert_outside_lockdown(state, "C_PartyInfo.ConfirmConvertToRaid", convert_to_raid)
     })?;
     table_set_rust_fn_static(state, ns, "ConfirmLeaveParty", c_party_info_leave_party)?;
-    table_set_rust_fn_static(state, ns, "ConvertToParty", convert_to_party)
+    table_set_rust_fn_static(state, ns, "ConvertToParty", |state| {
+        convert_outside_lockdown(state, "C_PartyInfo.ConvertToParty", convert_to_party)
+    })
 }
 
-/// `PartyInfoDocumentation.lua` marks both functions with `HasRestrictions`. The check of
-/// `ConfirmConvertToRaid` is INFERRED from that; clean-room answer 458 has only `ConvertToRaid`.
+/// `PartyInfoDocumentation.lua` marks the functions with `HasRestrictions`. The check of
+/// `ConfirmConvertToRaid` is INFERRED from that; the clean-room answers have the other two.
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-fn convert_to_raid_outside_lockdown(state: &mut LuaState, name: &str) -> LuaResult<u32> {
+fn convert_outside_lockdown(
+    state: &mut LuaState,
+    name: &str,
+    convert: rilua::RustFn,
+) -> LuaResult<u32> {
     use crate::lua_api::globals::real::protected_globals::protected_call_refused;
     if protected_call_refused(state, name, true)? {
         return Ok(0);
     }
-    crate::lua_api::globals::group_verbs::convert_to_raid(state)
-}
-
-/// `C_PartyInfo.ConvertToParty`, and the global of Mists, Era and Anniversary.
-#[cfg(any(
-    feature = "retail-12-1-5",
-    feature = "client-wowforever",
-    classic_client_api
-))]
-pub(crate) fn convert_to_party(state: &mut LuaState) -> LuaResult<u32> {
-    let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
-    if sim.party_group_active && sim.party_members.len() < 5 {
-        sim.party_is_raid = Some(false);
-        sim.player_raid_subgroup = None;
-        for member in &mut sim.party_members {
-            member.raid_subgroup = None;
-        }
-    }
-    Ok(0)
+    convert(state)
 }
 
 // PartyInfoDocumentation.lua:307. INFERRED: only the active group contributes;
