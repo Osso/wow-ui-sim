@@ -571,6 +571,41 @@ fn a_running_bling_redraws_on_each_tick_and_an_ended_one_does_not() {
 }
 
 #[test]
+fn a_screenshot_draws_a_cooldown_at_the_time_of_the_clock() {
+    let app = build_test_app(ScreenKind::Game);
+    let run = |code: &str| app.env.borrow().exec(code).unwrap();
+    let edge_corners = || {
+        let (batch, _) = app.build_screenshot_batch(1024, 768, None);
+        let request = batch
+            .texture_requests
+            .iter()
+            .find(|request| request.path.to_lowercase().contains("screenshotedge"))
+            .expect("the edge is drawn");
+        let start = request.vertex_start as usize;
+        batch.vertices[start..start + 3]
+            .iter()
+            .map(|vertex| vertex.position)
+            .collect::<Vec<_>>()
+    };
+    run(r#"
+        A_Admin.SetManualClock(100)
+        ScreenshotCooldown = CreateFrame("Cooldown", "ScreenshotCooldown", UIParent)
+        ScreenshotCooldown:SetSize(100, 100)
+        ScreenshotCooldown:SetPoint("CENTER")
+        ScreenshotCooldown:SetDrawEdge(true)
+        ScreenshotCooldown:SetEdgeTexture("Interface\\ScreenshotEdge")
+        ScreenshotCooldown:SetCooldown(GetTime(), 10)
+    "#);
+    let at_start = edge_corners();
+    run("A_Admin.AdvanceTime(2.5)");
+    assert_ne!(
+        edge_corners(),
+        at_start,
+        "a quarter of the time turns the edge"
+    );
+}
+
+#[test]
 fn registry_tracks_cooldown_ids_across_reregistration() {
     use wow_ui_sim::widget::{Frame, WidgetRegistry, WidgetType};
     let mut registry = WidgetRegistry::new();
