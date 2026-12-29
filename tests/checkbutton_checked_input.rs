@@ -16,10 +16,10 @@ fn checked_input_preserves_booleans_nil_and_strings_and_reads_numeric_flags() {
         button:SetChecked(true)
         button:SetChecked()
         assert(not button:GetChecked())
-        for _, value in ipairs({'true', 'false', '1', '0', ''}) do
+        for _, value in ipairs({'false', '0', ''}) do
             button:SetChecked(true)
             button:SetChecked(value)
-            assert(not button:GetChecked(), 'existing string behavior stays unchecked')
+            assert(not button:GetChecked(), 'these strings clear checked')
         end
         button:SetChecked(true)
         button:SetChecked(0)
@@ -34,6 +34,25 @@ fn checked_input_preserves_booleans_nil_and_strings_and_reads_numeric_flags() {
         "#,
     )
     .unwrap();
+}
+
+/// Stock Wrath passes "1" (InterfaceOptionsPanels.xml:589) and "true"
+/// (SpellBookFrame.lua:405-412) to check a button.
+#[test]
+fn the_strings_1_and_true_check_a_button_only_on_wrath() {
+    let env = WowLuaEnv::new().unwrap();
+    for text in ["1", "true"] {
+        let checked: bool = env
+            .eval(&format!(
+                "local button = CreateFrame('CheckButton')
+                button:SetChecked(not {wrath})
+                button:SetChecked('{text}')
+                return button:GetChecked() and true or false",
+                wrath = cfg!(feature = "client-wrath"),
+            ))
+            .unwrap();
+        assert_eq!(checked, cfg!(feature = "client-wrath"), "{text}");
+    }
 }
 
 #[cfg(feature = "client-wrath")]

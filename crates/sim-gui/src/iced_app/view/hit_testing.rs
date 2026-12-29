@@ -279,13 +279,22 @@ mod tests {
         }
     }
 
+    /// The first frame of a process can have ID 1, and the layout gives a frame without a parent
+    /// and with that ID the rectangle of the screen. So the frame of a test is never the first.
+    fn registry_with_root() -> (WidgetRegistry, u64) {
+        let mut registry = WidgetRegistry::new();
+        let screen = rect(0.0, 0.0, 1024.0, 768.0);
+        let root = register_frame(&mut registry, WidgetType::Frame, None, screen);
+        (registry, root)
+    }
+
     #[test]
     fn scroll_child_descendant_outside_scroll_frame_is_not_visually_hittable() {
-        let mut registry = WidgetRegistry::new();
+        let (mut registry, root) = registry_with_root();
         let scroll_frame = register_frame(
             &mut registry,
             WidgetType::ScrollFrame,
-            None,
+            Some(root),
             rect(0.0, 0.0, 100.0, 100.0),
         );
         let scroll_child = register_frame(
@@ -319,11 +328,11 @@ mod tests {
 
     #[test]
     fn scroll_child_descendant_inside_scroll_frame_stays_visually_hittable() {
-        let mut registry = WidgetRegistry::new();
+        let (mut registry, root) = registry_with_root();
         let scroll_frame = register_frame(
             &mut registry,
             WidgetType::ScrollFrame,
-            None,
+            Some(root),
             rect(0.0, 0.0, 100.0, 100.0),
         );
         let scroll_child = register_frame(
