@@ -40,6 +40,9 @@ struct Reader<'a> {
     has_modifiers: bool,
     /// The aura whose text is read.
     aura: Option<ShownAura<'a>>,
+    /// The amount of effect 1 of the buff that is shown: the capability of a mount. INFERRED: a text of
+    /// `$@spellaura` has it too, because the flying mounts of Retail take their text from a spell without an aura.
+    mount_capability: Option<f64>,
     /// The spell of the text.
     text_spell: u32,
     talents: Talents,
@@ -95,6 +98,7 @@ impl<'a> Reader<'a> {
             item: None,
             has_modifiers: true,
             aura: None,
+            mount_capability: None,
             text_spell: 0,
             talents: Talents::None,
             depth: 0,
@@ -102,6 +106,12 @@ impl<'a> Reader<'a> {
             added_tooltips: None,
             failures: None,
         }
+    }
+
+    /// The speed behind `$j1g`, `$j1f` or `$j1s`. VERIFIED (answer 498): a text without a live buff has none.
+    fn mount_speed(&self, letter: char) -> i32 {
+        let capability = self.mount_capability.unwrap_or_default();
+        crate::mount_capabilities::speed(capability as u32, letter)
     }
 
     fn amount(&self, key: AmountKey, letter: char) -> Option<(f32, f32)> {
@@ -267,6 +277,7 @@ pub fn resolve_aura_description(sim: &SimState, aura: ShownAura) -> String {
     let reader = &Reader {
         has_modifiers: aura.caster == "player" && !ACTIVE.is_classic(),
         aura: Some(aura),
+        mount_capability: aura.points.and_then(|points| points.first().copied()),
         ..Reader::new(sim)
     };
     aura_text(reader, aura.spell_id).unwrap_or_default()

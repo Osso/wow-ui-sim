@@ -63,6 +63,7 @@ fn read_part(sim: &Reader, spell_id: u32, token: &str, last: f64) -> Option<Part
         .or_else(|| bind_location_part(sim, token))
         .or_else(|| primary_stat_part(sim, token))
         .or_else(|| level_part(sim, token))
+        .or_else(|| mount_speed_part(sim, token))
         .or_else(|| amount_part(sim, spell_id, token))
         .or_else(|| value_part(sim, spell_id, token))
 }
@@ -156,6 +157,20 @@ fn sex_part(sim: &Reader, token: &str) -> Option<Part> {
         text: form.to_owned(),
         number: None,
         length: 1 + forms.len() + 1,
+    })
+}
+
+/// `$j1g`, `$j1f` or `$j1s`. VERIFIED (answer 498): a whole number without a percent sign.
+fn mount_speed_part(sim: &Reader, token: &str) -> Option<Part> {
+    let letter = token.strip_prefix("j1")?.chars().next()?;
+    if !matches!(letter, 'g' | 'f' | 's') {
+        return None;
+    }
+    let speed = sim.mount_speed(letter);
+    Some(Part {
+        text: speed.to_string(),
+        number: Some(f64::from(speed)),
+        length: 3,
     })
 }
 

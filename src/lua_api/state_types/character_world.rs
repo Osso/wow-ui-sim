@@ -295,6 +295,8 @@ pub struct MovementState {
     pub flying: bool,
     pub falling: bool,
     pub swimming: bool,
+    /// The riding skill (75 to 375), for the speed of a mount. `None`: enough for each mount.
+    pub riding_skill: Option<u32>,
 }
 
 impl MovementState {

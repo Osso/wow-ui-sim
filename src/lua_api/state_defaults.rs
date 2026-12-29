@@ -242,6 +242,14 @@ fn client_mount(seed: &'static MountSeed) -> &'static MountSeed {
     &older.expect("a mount for the older clients").1
 }
 
+/// The flying mounts of the seeds have the type 424 on Retail and PTR, and 248 in the older tables.
+fn client_mount_type(mount_type: u32) -> u32 {
+    match mount_type {
+        424 if cfg!(feature = "client-mists") => 248,
+        other => other,
+    }
+}
+
 pub(super) fn default_mounts() -> Vec<MountData> {
     if cfg!(any(feature = "client-wowforever", vanilla_client_api)) {
         return forever_seeds::mounts();
@@ -256,7 +264,7 @@ pub(super) fn default_mounts() -> Vec<MountData> {
             icon: seed.icon,
             is_collected: seed.collected,
             is_usable: seed.collected,
-            mount_type: seed.mount_type,
+            mount_type: client_mount_type(seed.mount_type),
             filter_type: seed.filter_type,
             source_type: seed.source_type,
             source_text: seed.source_text.to_owned(),

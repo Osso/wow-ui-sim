@@ -111,6 +111,7 @@ pub(crate) mod base_mana;
 pub(crate) mod class_spellbook;
 pub mod peaceful_spells;
 pub mod player_power;
+mod mount_capabilities;
 mod priority_auras;
 pub mod spell_amounts;
 pub mod spell_auto_place;
