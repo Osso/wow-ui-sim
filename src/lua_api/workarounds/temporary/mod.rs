@@ -24,8 +24,6 @@ pub(crate) mod achievement_search_preview;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod achievement_ui_access_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-pub(crate) mod addon_compartment_defaults;
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod addons_beta_policy_defaults;
 pub(crate) mod adventure_journal_fallbacks;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
