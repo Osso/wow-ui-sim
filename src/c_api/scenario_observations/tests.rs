@@ -660,9 +660,9 @@ fn merchant_buyback_ids_read_existing_slots() {
     run_scenario(
         r##"
         assert(select('#', C_MerchantFrame.GetBuybackItemID(1)) == 0)
-        A_Admin.AddBuybackItem(35230, 5, 300, true, false)
+        A_Admin.AddBuybackItem(2840, 5, 300, true, false)
         A_Admin.AddBuybackItem(6948, 1, 900, true, true)
-        assert(C_MerchantFrame.GetBuybackItemID(1) == 35230)
+        assert(C_MerchantFrame.GetBuybackItemID(1) == 2840)
         assert(C_MerchantFrame.GetBuybackItemID(2) == 6948)
         assert(select('#', C_MerchantFrame.GetBuybackItemID(3)) == 0)
     "##,

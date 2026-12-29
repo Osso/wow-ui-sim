@@ -13,8 +13,8 @@ use wow_ui_sim::c_api::container_purchase::PurchaseRecord;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::render::font::WowFontSystem;
 
-/// The send tab of an open mailbox. No simulator code writes a refund record, so the test
-/// supplies the one of the item in backpack slot 1.
+/// The send tab of an open mailbox. The test supplies the refund record of the
+/// item in backpack slot 1.
 fn env_with_refundable_item() -> WowLuaEnv {
     let env = selected_game_ui::load_selected_game_ui("", &[]);
     // `wow-sim` always has fonts. The letter body needs them for its cursor event.

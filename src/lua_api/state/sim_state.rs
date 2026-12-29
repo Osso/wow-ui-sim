@@ -1268,7 +1268,7 @@ pub struct SimState {
     pub(crate) xml_intrinsics: HashMap<String, crate::xml::XmlIntrinsic>,
     pub(crate) toc_file_locations: HashMap<String, usize>,
     pub runtime_addon_diagnostics: LoadDiagnostics,
-    pub global_show_hide_depth: u32,
+    pub(crate) visibility_queue: super::visibility_queue::VisibilityQueue,
     pub(crate) attribute_permissions: super::attribute_permissions::AttributePermissions,
     pub anim_sync_times: HashMap<String, std::time::Duration>,
 
@@ -1535,7 +1535,6 @@ pub struct SimState {
     /// INFERRED R88dx host input; false is the sell-all-junk feature default.
     pub merchant_sell_all_junk_feature_enabled: bool,
     pub tabard_frame_open: bool,
-    #[cfg(not(feature = "client-wrath"))]
     pub(crate) tabard_vendor: crate::lua_api::globals::real::tabard_vendor::TabardVendorState,
     pub trainer_frame_open: bool,
     pub socket_frame_open: bool,

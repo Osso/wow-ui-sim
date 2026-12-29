@@ -11,12 +11,10 @@ use wow_ui_sim::render::shader::primitive::{
 };
 use wow_ui_sim::render::texture::UI_SCALE;
 use wow_ui_sim::render::{GpuBcTextureData, GpuTextureData, QuadBatch};
-use wow_ui_sim::widget::{Frame, FrameStrata, WidgetRegistry, WidgetType};
+use wow_ui_sim::widget::{Frame, FrameStrata};
 
 use super::super::app::App;
-use super::super::quad_builders::{
-    animate_region_quads, build_texture_quads, emit_button_highlight, texture_render_alpha,
-};
+use super::super::strata_emit::append_hover_highlight;
 
 #[derive(Debug, Default, Clone, Copy)]
 pub(crate) struct TextureLoadBatchTelemetry {
@@ -370,26 +368,7 @@ impl App {
         };
         let env = self.env.borrow();
         let state = env.state().borrow();
-        let registry = &state.widgets;
-        let Some(f) = registry.get(hovered_id) else {
-            return;
-        };
-        if !super::super::button_vis::should_append_hover_highlight(registry, f) {
-            return;
-        }
-
-        let Some(bounds) = hovered_button_bounds(f) else {
-            return;
-        };
-
-        let has_highlight_child = f.children_keys.contains_key("HighlightTexture");
-        if !has_highlight_child {
-            let before = quads.vertices.len();
-            emit_button_highlight(quads, bounds, f, f.alpha);
-            animate_region_quads(quads, registry, hovered_id, bounds, before);
-        }
-
-        append_hover_child_highlight(quads, registry, f);
+        append_hover_highlight(quads, &state.widgets, hovered_id);
     }
 
     /// Render the spell icon attached to the cursor when dragging.
@@ -484,45 +463,6 @@ fn debug_overlay_frame(
         Size::new(rect.width * UI_SCALE, rect.height * UI_SCALE),
     );
     Some((frame, rect, bounds))
-}
-
-fn hovered_button_bounds(frame: &Frame) -> Option<Rectangle> {
-    if !matches!(
-        frame.widget_type,
-        WidgetType::Button | WidgetType::CheckButton
-    ) {
-        return None;
-    }
-
-    frame.placed_rect().and_then(layout_rect_bounds)
-}
-
-fn layout_rect_bounds(rect: wow_ui_sim::LayoutRect) -> Option<Rectangle> {
-    if rect.width <= 0.0 || rect.height <= 0.0 {
-        return None;
-    }
-
-    Some(Rectangle::new(
-        Point::new(rect.x * UI_SCALE, rect.y * UI_SCALE),
-        Size::new(rect.width * UI_SCALE, rect.height * UI_SCALE),
-    ))
-}
-
-fn append_hover_child_highlight(quads: &mut QuadBatch, registry: &WidgetRegistry, frame: &Frame) {
-    let Some(&highlight_id) = frame.children_keys.get("HighlightTexture") else {
-        return;
-    };
-    let Some(highlight) = registry.get(highlight_id).filter(|region| region.visible) else {
-        return;
-    };
-    let Some(bounds) = highlight.placed_rect().and_then(layout_rect_bounds) else {
-        return;
-    };
-
-    let alpha = texture_render_alpha(highlight, registry, highlight.alpha);
-    let before = quads.vertices.len();
-    build_texture_quads(quads, bounds, highlight, alpha);
-    animate_region_quads(quads, registry, highlight_id, bounds, before);
 }
 
 fn append_anchor_markers(overlay: &mut QuadBatch, frame: &Frame, rect: wow_ui_sim::LayoutRect) {

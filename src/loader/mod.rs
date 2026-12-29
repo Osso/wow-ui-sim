@@ -17,6 +17,7 @@ mod load_addon_trace;
 pub(crate) mod lua_file;
 pub(crate) mod own_text;
 pub(crate) mod precompiled;
+pub(crate) mod region_template;
 pub(crate) mod stack_taint;
 mod startup_addons;
 pub(crate) mod xml_color;

@@ -37,3 +37,22 @@ fn test_set_point_5arg_with_fixed_override() {
         "5-arg SetPoint through fixed override preserves offsets"
     );
 }
+
+#[test]
+fn set_parent_keeps_all_points_on_the_old_parent() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local parent = CreateFrame("Frame", nil, UIParent)
+        parent:SetSize(200, 100)
+        parent:SetPoint("CENTER")
+        local other = CreateFrame("Frame", nil, UIParent)
+        local child = CreateFrame("Frame", nil, parent)
+        child:SetAllPoints()
+        child:SetParent(other)
+        assert(select(2, child:GetPoint(1)) == parent, "the first point keeps its target")
+        assert(select(2, child:GetPoint(2)) == parent, "the second point keeps its target")
+        "#,
+    )
+    .unwrap();
+}

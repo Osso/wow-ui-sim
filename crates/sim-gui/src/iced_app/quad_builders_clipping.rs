@@ -18,12 +18,7 @@ pub(in crate::iced_app) fn clip_deformed_texture_to_cells(
     start: usize,
     cells: &[Rectangle],
 ) {
-    // The new indices are at the end. Search from there: a map draws thousands
-    // of clipped lines, and a forward search per line is quadratic.
-    let index_start = batch.indices.iter().rposition(|&i| (i as usize) < start);
-    let indices = batch
-        .indices
-        .split_off(index_start.map_or(0, |last| last + 1));
+    let indices = take_new_indices(batch, start);
     for triangle in indices.chunks_exact(3) {
         for cell in cells {
             let edges = [
@@ -35,6 +30,16 @@ pub(in crate::iced_app) fn clip_deformed_texture_to_cells(
             clip_triangle(batch, triangle, &edges);
         }
     }
+}
+
+/// Take the indices of the vertices from `start` out of the batch.
+pub(super) fn take_new_indices(batch: &mut QuadBatch, start: usize) -> Vec<u32> {
+    // The new indices are at the end. Search from there: a map draws thousands
+    // of clipped lines, and a forward search per line is quadratic.
+    let index_start = batch.indices.iter().rposition(|&i| (i as usize) < start);
+    batch
+        .indices
+        .split_off(index_start.map_or(0, |last| last + 1))
 }
 
 fn clip_triangle(batch: &mut QuadBatch, triangle: &[u32], edges: &[(usize, f32, bool)]) {
@@ -76,19 +81,35 @@ fn inside(v: &QuadVertex, (axis, limit, greater): (usize, f32, bool)) -> bool {
 }
 
 pub(super) fn clip_polygon(points: &[QuadVertex], edge: (usize, f32, bool)) -> Vec<QuadVertex> {
+    let (axis, limit, _) = edge;
+    clip_polygon_by(
+        points,
+        |vertex| inside(vertex, edge),
+        |from, to| {
+            let start = coordinate(from, axis);
+            (limit - start) / (coordinate(to, axis) - start)
+        },
+    )
+}
+
+/// Keep the part of a polygon that is `inside` a line. `crossing` gives the part of the
+/// way between two corners at which the line cuts their side.
+pub(super) fn clip_polygon_by(
+    points: &[QuadVertex],
+    inside: impl Fn(&QuadVertex) -> bool,
+    crossing: impl Fn(&QuadVertex, &QuadVertex) -> f32,
+) -> Vec<QuadVertex> {
     let mut result = Vec::new();
     let Some(&last) = points.last() else {
         return result;
     };
     let mut previous = last;
     for &current in points {
-        if inside(&previous, edge) != inside(&current, edge) {
-            let (axis, limit, _) = edge;
-            let start = coordinate(&previous, axis);
-            let fraction = (limit - start) / (coordinate(&current, axis) - start);
+        if inside(&previous) != inside(&current) {
+            let fraction = crossing(&previous, &current);
             result.push(interpolate_vertex(previous, current, fraction));
         }
-        if inside(&current, edge) {
+        if inside(&current) {
             result.push(current);
         }
         previous = current;

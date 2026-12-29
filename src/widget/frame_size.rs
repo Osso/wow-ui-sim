@@ -50,7 +50,6 @@ impl Frame {
             + option_string_bytes(&self.font)
             + option_string_bytes(&self.parent_key)
             + option_string_bytes(&self.atlas)
-            + option_string_bytes(&self.nine_slice_layout)
             + option_string_bytes(&self.alpha_mode)
     }
 

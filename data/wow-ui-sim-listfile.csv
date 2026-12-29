@@ -30988,6 +30988,8 @@
 4187257;interface/characterframe/uiframecharacterpartyvertical.blp
 5216552;interface/characterselection/characterselectionassets.blp
 3061439;interface/characterselection/characterselectionhordeallianceicon.blp
+8201009;Interface/CharacterSelection/Kiosk-Mode-End-background-c60.blp
+8201010;Interface/CharacterSelection/Kiosk-Mode-Welcome-background-c60.blp
 5755614;interface/characterselection/timerunningfx.blp
 5772713;interface/characterselection/timerunningfxactiveeventmask.blp
 5755628;interface/characterselection/timerunningfxbuttonmask.blp
@@ -37726,6 +37728,7 @@
 340849;interface/glues/charactercreate/ui-charactercreate-iconglow.blp
 131150;interface/glues/charactercreate/ui-charactercreate-iconshadow.blp
 340850;interface/glues/charactercreate/ui-charactercreate-infobox.blp
+6647045;Interface/Glues/CharacterCreate/UI-CharacterCreate-OuterBorder-Classic.blp
 131151;interface/glues/charactercreate/ui-charactercreate-outerborder.blp
 131152;interface/glues/charactercreate/ui-charactercreate-races.blp
 131153;interface/glues/charactercreate/ui-charactercreate-races2.blp
@@ -37748,6 +37751,7 @@
 131158;interface/glues/characterselect/glues-addon-icons.blp
 131159;interface/glues/characterselect/glues-characterselect-highlight.blp
 131160;interface/glues/characterselect/glues-characterselect-inactivetab.blp
+6647055;Interface/Glues/CharacterSelect/Glues-CharacterSelect-Logo-BG.blp
 131161;interface/glues/characterselect/glues-characterselect-tab.blp
 131162;interface/glues/characterselect/glues-infopanel-botleft.blp
 131163;interface/glues/characterselect/glues-infopanel-botright.blp
@@ -37821,6 +37825,7 @@
 538639;interface/glues/common/glues-wow-classiclogo.blp
 4547767;interface/glues/common/glues-wow-dragonflightlogo.blp
 4547768;interface/glues/common/glues-wow-dragonflightlogo_tw.blp
+8480349;Interface/Glues/Common/Glues-WoW-ForeverLogo-FreeTrial.blp
 3754772;interface/glues/common/glues-wow-freetrial.blp
 1725879;interface/glues/common/glues-wow-legionlogo.blp
 131197;interface/glues/common/glues-wow-logo.blp
@@ -50445,6 +50450,7 @@
 7433387;interface/icons/inv_12fn_fungarian_crafting_tool03.blp
 7433383;interface/icons/inv_12fn_fungarian_defense_shield01.blp
 7433384;interface/icons/inv_12fn_fungarian_defense_spear01.blp
+8262637;Interface/Icons/INV_12PH_ArtisanalRooms.blp
 7508702;interface/icons/inv_12ph_bloodelf_ibe01_partition_pillar_icon.blp
 7508703;interface/icons/inv_12ph_bloodelf_ibe01_partition_w_l_arch_icon.blp
 7508704;interface/icons/inv_12ph_bloodelf_ibe01_partition_w_l_icon.blp
@@ -72225,10 +72231,17 @@
 2001829;interface/icons/inv_shoulders_plate_warfrontsalliance_c_01.blp
 2001892;interface/icons/inv_shoulders_plate_warfrontsalliance_d_01.blp
 1672321;interface/icons/inv_shoulders_plate_zandalarquest_b_01.blp
+8197077;Interface/Icons/INV_SideTab_Bank_c60.blp
 8197078;Interface/Icons/INV_SideTab_Currency_c60.blp
+8197095;Interface/Icons/INV_SideTab_GroupBrowsing_c60.blp
+8197096;Interface/Icons/INV_SideTab_GroupFinder_c60.blp
 8197097;Interface/Icons/INV_SideTab_Honor_Alliance_c60.blp
+8197098;Interface/Icons/INV_SideTab_Honor_Horde_c60.blp
+8197101;Interface/Icons/INV_SideTab_Professions_c60.blp
 8197103;Interface/Icons/INV_SideTab_Reputation2_c60.blp
 8197104;Interface/Icons/INV_SideTab_Stats_c60.blp
+8197120;Interface/Icons/INV_SideTab_ToyBox_c60.blp
+8197123;Interface/Icons/INV_SideTab_WhoList_c60.blp
 254882;interface/icons/inv_sigil_freya.blp
 254883;interface/icons/inv_sigil_hodir.blp
 254884;interface/icons/inv_sigil_mimiron.blp
@@ -76438,6 +76451,7 @@
 4696085;interface/icons/tradingpostcurrency.blp
 6656429;interface/icons/ui-engineering-90-remote-close-icon.blp
 7349174;Interface/Icons/ui-hud-actionbar-bag.blp
+7349175;Interface/Icons/ui-hud-actionbar-keyring.blp
 6656430;interface/icons/ui-vehicles-button-exit-down-icon.blp
 7413593;interface/icons/ui_abundance_aura01.blp
 7413594;interface/icons/ui_abundance_aura02.blp
@@ -76580,6 +76594,7 @@
 7467228;interface/icons/ui_resourcelumberwarlords.blp
 7467229;interface/icons/ui_resourcelumberwarwithin.blp
 7467230;interface/icons/ui_resourcelumberwrath.blp
+5588107;Interface/Icons/UI_SelfFound.blp
 7455463;interface/icons/ui_shop.blp
 2238294;interface/icons/ui_shop_bcv.blp
 3257748;interface/icons/ui_sigil_kyrian.blp
@@ -78777,6 +78792,16 @@
 1713171;interface/pvpframe/icons/prestige-icon-8-2.blp
 1713172;interface/pvpframe/icons/prestige-icon-8-3.blp
 1713173;interface/pvpframe/icons/prestige-icon-8-4.blp
+4543241;Interface/PVPFrame/Icons/PVP-Banner-Classic-1.blp
+4543242;Interface/PVPFrame/Icons/PVP-Banner-Classic-10.blp
+4543243;Interface/PVPFrame/Icons/PVP-Banner-Classic-2.blp
+4543244;Interface/PVPFrame/Icons/PVP-Banner-Classic-3.blp
+4543245;Interface/PVPFrame/Icons/PVP-Banner-Classic-4.blp
+4543246;Interface/PVPFrame/Icons/PVP-Banner-Classic-5.blp
+4543247;Interface/PVPFrame/Icons/PVP-Banner-Classic-6.blp
+4543248;Interface/PVPFrame/Icons/PVP-Banner-Classic-7.blp
+4543249;Interface/PVPFrame/Icons/PVP-Banner-Classic-8.blp
+4543250;Interface/PVPFrame/Icons/PVP-Banner-Classic-9.blp
 136627;interface/pvpframe/icons/pvp-banner-emblem-1.blp
 136628;interface/pvpframe/icons/pvp-banner-emblem-10.blp
 136629;interface/pvpframe/icons/pvp-banner-emblem-100.blp

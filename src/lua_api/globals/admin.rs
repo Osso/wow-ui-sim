@@ -203,7 +203,6 @@ fn register_admin_character_tail(builder: TableBuilder) -> LuaResult<TableBuilde
     let builder = super::real::lfg_role_check::register_admin(builder)?;
     let builder = crate::c_api::c_instance_leaver::register_admin(builder)?;
     let builder = crate::c_api::c_recruit_a_friend::register_activity_admin(builder)?;
-    #[cfg(not(feature = "client-wrath"))]
     let builder = super::real::tabard_vendor::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = crate::c_api::c_islands_queue::register_admin(builder)?;

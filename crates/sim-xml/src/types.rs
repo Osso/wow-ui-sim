@@ -128,6 +128,7 @@ pub enum XmlElement {
     FlipBook(AnimationXml),
     VertexColor(AnimationXml),
     TextureCoordTranslation(AnimationXml),
+    RadialProgress(AnimationXml),
     AnimationGroup(AnimationGroupXml),
     // ModelScene elements
     Actor(ActorXml),

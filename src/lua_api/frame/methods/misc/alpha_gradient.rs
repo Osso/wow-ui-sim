@@ -25,16 +25,19 @@ pub fn clear_alpha_gradient(state: &mut LuaState) -> LuaResult<u32> {
     if let Some(frame) = sim.widgets.get_mut(id) {
         frame.alpha_gradient = None;
     }
+    sim.widgets.clear_edge_fade(id);
     Ok(0)
 }
 
 pub fn has_alpha_gradient(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let val = borrow_state(state)?
+    let sim = borrow_state(state)?;
+    let reveals_text = sim
         .widgets
         .get(id)
-        .map(|f| f.alpha_gradient.is_some())
-        .unwrap_or(false);
+        .is_some_and(|frame| frame.alpha_gradient.is_some());
+    let val = reveals_text || sim.widgets.has_edge_fade(id);
+    drop(sim);
     state.push(Val::Bool(val));
     Ok(1)
 }
@@ -54,17 +57,51 @@ fn get_alpha_gradient(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
+/// A FontString reveals its text; a frame fades at its edges.
 pub fn set_alpha_gradient(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
+    let is_text = borrow_state(state)?
+        .widgets
+        .get(id)
+        .is_some_and(|frame| frame.widget_type == crate::widget::WidgetType::FontString);
+    if is_text {
+        set_text_gradient(state, id)
+    } else {
+        set_edge_gradient(state, id)
+    }
+}
+
+fn set_edge_gradient(state: &mut LuaState, id: u64) -> LuaResult<u32> {
+    let index = match stack_val(state, 2) {
+        Val::Num(index) => index,
+        _ => 0.0,
+    };
+    let vector = stack_val(state, 3);
+    let vector = ["x", "y"].map(|axis| vector_component(state, vector, axis));
+    borrow_state_mut(state)?
+        .widgets
+        .set_edge_fade(id, index, vector);
+    Ok(0)
+}
+
+fn vector_component(state: &mut LuaState, vector: Val, axis: &str) -> f32 {
+    let Val::Table(_) = vector else {
+        return 0.0;
+    };
+    match table_get(state, vector, axis) {
+        Val::Num(value) => value as f32,
+        _ => 0.0,
+    }
+}
+
+fn set_text_gradient(state: &mut LuaState, id: u64) -> LuaResult<u32> {
     let start = read_gradient_start(state);
     let length = read_gradient_length(state);
     let mut sim = borrow_state_mut(state)?;
     let mut continuing = true;
     if let Some(frame) = sim.widgets.get_mut(id) {
-        if frame.widget_type == crate::widget::WidgetType::FontString {
-            let text = crate::render::strip_wow_markup(frame.text.as_deref().unwrap_or(""));
-            continuing = start < text.chars().count() as f32;
-        }
+        let text = crate::render::strip_wow_markup(frame.text.as_deref().unwrap_or(""));
+        continuing = start < text.chars().count() as f32;
         frame.alpha_gradient = Some(Box::new(crate::widget::AlphaGradient {
             start,
             length: length.max(0.0),

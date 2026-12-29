@@ -289,6 +289,12 @@ backslash paths with direct Jenkins96 ordering; control paths resolved to
 FDIDs 134400 and 2447783. This identifies names, not extraction availability:
 the first three content keys were locally indexed, while Stats was not.
 
+The generator does not scan the stock Lua and XML for texture paths. A path that only
+stock files name needs an override. On 2026-12-29 the 25 such paths of all clients that
+the pinned community listfile knows were added, among them the other seven
+`INV_SideTab_*_c60` icons (names from the community listfile, not checked against the
+CASC root).
+
 Forever's bag buttons and container frame request
 `Interface/Icons/ui-hud-actionbar-bag` by path. The reference is in the
 Blizzard UI cache, outside the limited generator's literal scan, so the

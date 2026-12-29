@@ -536,7 +536,7 @@ pub(super) fn get_highlight_color(state: &mut LuaState) -> LuaResult<u32> {
         .widgets
         .get(id)
         .map(|f| f.editbox_highlight_color)
-        .unwrap_or(crate::widget::Color::new(1.0, 1.0, 1.0, 1.0));
+        .unwrap_or(crate::widget::EDITBOX_HIGHLIGHT_COLOR);
     drop(sim);
     (
         color.r as f64,

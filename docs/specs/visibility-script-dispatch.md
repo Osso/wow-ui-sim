@@ -7,15 +7,18 @@ Runtime `Show`, `Hide`, and `SetShown` transitions in `src/lua_api/frame/methods
 - [x] Direct Frame `SetShown(true)` and `SetShown(false)` update local shown state.
 - [x] Deliver intrinsic precall, normal, and intrinsic postcall bindings for each affected frame, in that order.
 - [x] Preserve children-first traversal and exclude children whose own shown state is false. Ancestor hiding must not change a shown child's own shown state.
-- [x] Preserve existing parent transitions, unchanged-state no-ops, reentrant show/hide draining, and depth/cycle limits. A handler-selected opposite state is processed after the current frame's binding sequence completes.
+- [ ] A visibility change (`Show`, `Hide`, `SetShown`, an XML node, `SetParent`) first walks its frames: the shown children, then the raise of a toplevel frame that shows, then the frame. Each frame that has a function of this kind at that time gets an entry in one queue. The entries run after the walk, in order, without a test of the present state, and read the function when they run. A change made by a queued handler adds to the next batch. VERIFIED on Retail, Forever and Mists; on PTR VERIFIED for the queue and the late lookup, INFERRED for the rest (clean-room answers 475, Q7, and 476). ASSUMPTION on Era, Anniversary and Wrath: as Mists.
+- [ ] One run of the queue has at most 12 batches. The entries that wait after it are lost without an error or a message; the shown states stay changed. The next run counts from the start. VERIFIED on Retail, PTR, Forever and Mists (answer 476, Q2).
+- [ ] Simulator rule: an EditBox with auto-focus gets an OnShow entry also without a function, because it takes the focus after its OnShow.
+- [ ] A handler error does not lose the rest of the queue. A simulator placeholder that a new frame replaces loses its waiting handlers.
 - [x] Report handler errors through the existing error handler and continue remaining bindings and parent delivery.
-- [x] Public `SetParent` dispatches child-first `OnHide`/`OnShow` when a shown frame's effective visibility changes with its parent, after the new parent and visibility are observable; locally hidden descendants receive nothing. It preserves each frame's local shown state, ignores unchanged effective visibility (including alpha-zero parents), and bounds handler-driven reparenting without delivering stale callbacks after a redirect. Handler errors report through the existing path while parent delivery continues. Animation reparenting is unchanged.
+- [x] Public `SetParent` dispatches child-first `OnHide`/`OnShow` when a shown frame's effective visibility changes with its parent, after the new parent and visibility are observable; locally hidden descendants receive nothing. It preserves each frame's local shown state, ignores unchanged effective visibility (including alpha-zero parents), and bounds handler-driven reparenting. A handler that already waits runs also after a redirect (VERIFIED on Retail, PTR, Forever and Mists, answer 476, Q1). Handler errors report through the existing path while parent delivery continues. Animation reparenting is unchanged.
 - [ ] While a frame is created, a node (template or instance) that changes `hidden` sends OnShow or OnHide to the visible children of the earlier nodes, before the frame's OnLoad. The frame gets nothing at that point; if it is visible, it gets its own OnShow after OnLoad. A hidden ancestor delays OnShow until it is shown. VERIFIED on Mists and Retail (clean-room item 75). On Forever and PTR the steps for each node are VERIFIED and the sequences INFERRED. INFERRED on Era, Anniversary and Wrath, which have no native image. "Exactly once" and the case of a base template are VERIFIED on Retail and INFERRED on Mists: a child of a shown base under a hidden template gets OnShow, OnHide, and OnShow again if the instance is shown.
 - [ ] `hidden="true"` over a shown template: the child gets OnLoad, OnShow and OnHide before the frame's OnLoad.
 - [ ] INFERRED: a top-level XML frame without a parent is created without one. A hidden UIParent does not delay the OnShow of its children, and the frame gets no OnShow before its OnLoad.
 - [ ] A child that the instance declares runs OnLoad and OnShow before the next child is created.
 - [ ] `Hide()` and `Show()` in OnLoad send the normal transitions. The frame then gets its OnShow after OnLoad only if it is visible at that time (VERIFIED on Retail, INFERRED on Mists). UNKNOWN: the order of siblings in one transition.
-- [ ] Not implemented: if a queued OnShow or OnHide batch creates the frame, the client holds its scripts until the batch ends, so the child OnShow can come after the frame's OnLoad (mechanism VERIFIED on Retail, order INFERRED).
+- [ ] A frame that a queued handler creates runs its first OnShow at once after its OnLoad, inside `CreateFrame` and before the next entry. VERIFIED on Retail, Forever and Mists for the finish step, INFERRED for its use by `CreateFrame` (answer 476, Q4).
 - [x] A native Forever AuraContainer configured under a hidden parent must register `UNIT_AURA` when that parent is shown, unregister when hidden, and consume repeated post-construction aura add/remove cycles across repeated parent visibility transitions.
 
 - [ ] Every frame runs its visibility scripts under their [stored source](script-taint-source.md), not under the setter's taint. The existing combat write gate remains before dispatch.
@@ -29,7 +32,8 @@ These are engine script/lifecycle requirements, not guessed aura data. The visib
 
 ## Implementation inventory
 
-- `src/lua_api/frame/methods/core_state/visibility.rs` — recursive transition delivery through existing ordered script binding lookup; public reparenting uses the same binding delivery and global reentry bound without altering shown state.
+- `src/lua_api/frame/methods/core_state/visibility.rs` — the walk and the runner, for every path.
+- `src/lua_api/state/visibility_queue.rs` — the queue and its batch limit.
 - `src/lua_api/frame/methods/button_anchor_hierarchy/hierarchy.rs` — public `SetParent` compares effective visibility across the validated hierarchy mutation before dispatch.
 - `src/lua_api/script_helpers.rs` — existing precall/normal/postcall collection, reused unchanged.
 

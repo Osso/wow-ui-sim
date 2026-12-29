@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fetch pinned-build ChrRaces/FactionGroup/FactionTemplate DB2 CSVs.
+"""Fetch pinned-build race, faction and create screen icon DB2 CSVs.
 
 VERIFIED source: https://wago.tools/db2/<Table>/csv?build=<pinned build>,
 the same source recorded in data/character-creation/*-races.json
@@ -8,8 +8,8 @@ Writes byte-exact CSVs plus character-create-race-inputs-provenance.json
 into data/db2/<profile-build>/, matching the existing data/db2 convention.
 Also projects data/character-creation/<profile>-<build>-race-inputs.json
 from columns already in the committed CSVs (Flags, UiDisplayOrder, FactionID,
-FactionTemplate.FactionGroup, FactionGroup rows), preserving DB2 export
-row order for ChrRaces and FactionGroup.
+FactionTemplate.FactionGroup, FactionGroup rows, ChrRacesCreateScreenIcon
+rows), preserving DB2 export row order.
 
 Regenerate with: python3 tools/gen_character_creation_race_inputs.py
 --profile <retail|wowforever>. With --from-csv it reuses the committed
@@ -29,7 +29,7 @@ PROFILES = {
     "ptr": ("12.1.7.70493", "data/db2/ptr-12.1.7.70493"),
     "wowforever": ("1.60.1.70707", "data/db2/wowforever-1.60.1.70707"),
 }
-TABLES = ("ChrRaces", "FactionGroup", "FactionTemplate")
+TABLES = ("ChrRaces", "FactionGroup", "FactionTemplate", "ChrRacesCreateScreenIcon")
 
 
 def fetch(build, table):
@@ -43,7 +43,20 @@ def read_rows(data):
     return list(csv.DictReader(io.StringIO(data.decode("utf-8"))))
 
 
-def project_inputs(chr_races, faction_templates, faction_groups):
+def project_icons(icon_rows):
+    # Retail 70688 has no RaceIconSD column.
+    return [
+        {
+            "race_id": int(row["ChrRacesID"]),
+            "sex": int(row["Sex"]),
+            "icon": int(row["RaceIcon"]),
+            "icon_sd": int(row.get("RaceIconSD", 0)),
+        }
+        for row in icon_rows
+    ]
+
+
+def project_inputs(chr_races, faction_templates, faction_groups, icon_rows):
     template_mask = {int(row["ID"]): int(row["FactionGroup"]) for row in faction_templates}
     groups = [
         {
@@ -63,7 +76,11 @@ def project_inputs(chr_races, faction_templates, faction_groups):
         }
         for row in chr_races
     ]
-    return {"rows": rows, "faction_groups": groups}
+    return {
+        "rows": rows,
+        "faction_groups": groups,
+        "create_screen_icons": project_icons(icon_rows),
+    }
 
 
 def fetch_tables(build, dest):
@@ -92,6 +109,7 @@ def write_projection(root, profile, build, fetched):
         read_rows(fetched["ChrRaces"]),
         read_rows(fetched["FactionTemplate"]),
         read_rows(fetched["FactionGroup"]),
+        read_rows(fetched["ChrRacesCreateScreenIcon"]),
     )
     model = {
         "source": {
@@ -102,7 +120,8 @@ def write_projection(root, profile, build, fetched):
                 "(retire-workarounds-95c/95d). flags is ChrRaces.Flags "
                 "(bit19 = isAlliedRace, Q35 FINAL). faction_mask is "
                 "FactionTemplate.FactionGroup for ChrRaces.FactionID, "
-                "null when no template row exists. StartingLevel is in "
+                "null when no template row exists. create_screen_icons holds "
+                "UiTextureAtlasElement IDs. StartingLevel is in "
                 "the source CSV but intentionally not projected. "
                 "Regenerate: python3 tools/gen_character_creation_"
                 f"race_inputs.py --profile {profile}"

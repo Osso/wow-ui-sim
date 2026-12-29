@@ -168,7 +168,7 @@ fn resolved_macro_icon(icon: &str) -> Option<u32> {
 }
 
 fn get_num_item_icons(state: &mut LuaState) -> LuaResult<u32> {
-    let count = borrow_state(state)?.macro_icons.items.len();
+    let count = borrow_state(state)?.macro_icons.item_icons().len();
     state.push(Val::Num(count as f64));
     Ok(1)
 }
@@ -180,7 +180,7 @@ fn get_item_icon_info(state: &mut LuaState) -> LuaResult<u32> {
     };
     let icon = {
         let sim = borrow_state(state)?;
-        index.and_then(|index| sim.macro_icons.items.get(index).copied())
+        index.and_then(|index| sim.macro_icons.item_icons().get(index).copied())
     };
     match icon {
         Some(icon) => push_texture(state, icon as u32),

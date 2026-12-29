@@ -106,6 +106,7 @@ fn apply_group_tick_outcome(
 ) {
     apply_animation_group_outcome(sim, result);
     super::vertex_color::write_group_vertex_color_sample(sim, group_id);
+    super::apply_group_radial_progress(sim, group_id);
     super::apply_group_motion_state(sim, group_id);
     sync_action_bar_busy_for_group(sim, group_id);
     super::refresh_active_animation_group(sim, group_id);

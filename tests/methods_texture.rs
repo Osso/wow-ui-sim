@@ -691,10 +691,6 @@ fn test_set_atlas_tile_slice_uses_direct_atlas_entry() {
         widget.atlas_tex_coords.is_some(),
         "questlog-frame should set atlas_tex_coords"
     );
-    assert!(
-        widget.nine_slice_atlas.is_none(),
-        "questlog-frame should stay a direct atlas slice, not a nine-slice kit"
-    );
 }
 
 #[test]
@@ -860,4 +856,35 @@ fn test_texel_snapping_bias() {
         .eval(&format!("return {tex}:GetTexelSnappingBias()"))
         .unwrap();
     assert_eq!(bias, 0.5);
+}
+
+/// Stock classic code calls `SetDesaturated(1)` and `SetNumeric(1)`.
+#[test]
+fn widget_flags_follow_lua_truth() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local texture, box = UIParent:CreateTexture(), CreateFrame("EditBox")
+        local bar, slider = CreateFrame("StatusBar"), CreateFrame("Slider")
+        local cases = {
+            {texture, "SetDesaturated", "IsDesaturated"},
+            {texture, "SetHorizTile", "GetHorizTile"},
+            {box, "SetNumeric", "IsNumeric"},
+            {bar, "SetReverseFill", "GetReverseFill"},
+            {slider, "SetObeyStepOnDrag", "GetObeyStepOnDrag"},
+        }
+        for _, case in ipairs(cases) do
+            local object, set, get = unpack(case)
+            for _, value in ipairs({1, 0, "", true}) do
+                object[set](object, false)
+                assert(not object[get](object), set .. " false")
+                object[set](object, value)
+                assert(object[get](object), set .. " " .. tostring(value))
+            end
+            object[set](object, nil)
+            assert(not object[get](object), set .. " nil")
+        end
+        "#,
+    )
+    .unwrap();
 }

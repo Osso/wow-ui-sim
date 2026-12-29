@@ -116,6 +116,7 @@ fn collect_direct_child_key_repairs(
             if !seen.insert(key.clone())
                 || present == Some(child_id)
                 || present.is_some_and(|&child| is_thumb(widgets, &key, child))
+                || present.is_some_and(|&child| is_later_child(parent, *child_id, child))
             {
                 return None;
             }
@@ -124,6 +125,17 @@ fn collect_direct_child_key_repairs(
         .collect();
     repairs.reverse();
     repairs
+}
+
+/// A region also sets the parentKeys of its templates, so a later child can hold the key of an
+/// earlier one.
+fn is_later_child(parent: &crate::widget::Frame, child_id: u64, other: u64) -> bool {
+    let mut later = parent
+        .children
+        .iter()
+        .rev()
+        .take_while(|&&id| id != child_id);
+    later.any(|&id| id == other)
 }
 
 /// The thumb of a slider keeps its slot from an earlier thumb with the same written key.
@@ -144,164 +156,6 @@ fn direct_child_key(
         infer_parent_key_from_child_name(name, child.name.as_deref(), child.widget_type)
             .filter(|key| parent.name.is_some() || !parent.children_keys.contains_key(key))
     })
-}
-
-pub fn repair_transparent_wrapper_parent_key_aliases(
-    state: &mut LuaState,
-    wrapper_id: u64,
-) -> LuaResult<()> {
-    let aliases = collect_transparent_wrapper_aliases(state, wrapper_id)?;
-
-    for (target_parent_id, key, child_id) in aliases {
-        sync_child_to_rilua(state, target_parent_id, &key, child_id)?;
-    }
-
-    Ok(())
-}
-
-fn collect_transparent_wrapper_aliases(
-    state: &mut LuaState,
-    wrapper_id: u64,
-) -> LuaResult<Vec<(u64, String, u64)>> {
-    let sim = crate::lua_api::methods::borrow_state(state)?;
-    let Some(wrapper) = sim.widgets.get(wrapper_id) else {
-        return Ok(Vec::new());
-    };
-    if !is_transparent_wrapper(wrapper) {
-        return Ok(Vec::new());
-    }
-    let Some(target_parent_id) = wrapper.parent_id else {
-        return Ok(Vec::new());
-    };
-
-    let target_parent_name = sim
-        .widgets
-        .get(target_parent_id)
-        .and_then(|parent| parent.name.as_deref());
-    let aliases = wrapper
-        .children
-        .iter()
-        .flat_map(|child_id| {
-            let Some(child) = sim.widgets.get(*child_id) else {
-                return Vec::new();
-            };
-            let key = child.parent_key.clone().or_else(|| {
-                infer_parent_key_from_child_name(
-                    target_parent_name,
-                    child.name.as_deref(),
-                    child.widget_type,
-                )
-                .map(lowercase_first)
-            });
-            key.into_iter()
-                .map(|key| (target_parent_id, key, *child_id))
-                .collect::<Vec<_>>()
-        })
-        .collect();
-
-    Ok(aliases)
-}
-
-fn is_transparent_wrapper(frame: &crate::widget::Frame) -> bool {
-    if crate::loader::helpers::private_xml_children() {
-        return frame.name.is_none() && frame.parent_key.is_none();
-    }
-    let has_xml_name = frame
-        .name
-        .as_deref()
-        .is_some_and(|name| !name.starts_with("__tpl_"));
-    !has_xml_name && frame.parent_key.is_none()
-}
-
-pub fn repair_descendant_name_aliases(state: &mut LuaState, parent_id: u64) -> LuaResult<()> {
-    let aliases = {
-        let sim = crate::lua_api::methods::borrow_state(state)?;
-        let Some(parent) = sim.widgets.get(parent_id) else {
-            return Ok(());
-        };
-        if parent.name.is_none() {
-            return Ok(());
-        }
-        let mut aliases = Vec::new();
-        let mut stack = parent.children.clone();
-        while let Some(child_id) = stack.pop() {
-            let Some(child) = sim.widgets.get(child_id) else {
-                continue;
-            };
-            stack.extend(child.children.iter().copied());
-            if child.parent_id == Some(parent_id) {
-                continue;
-            }
-            if let Some(key) = infer_parent_key_from_child_name(
-                parent.name.as_deref(),
-                child.name.as_deref(),
-                child.widget_type,
-            ) {
-                aliases.push((parent_id, lowercase_first(key), child_id));
-            }
-        }
-        aliases
-    };
-
-    for (parent_id, key, child_id) in aliases {
-        sync_child_to_rilua(state, parent_id, &key, child_id)?;
-    }
-
-    Ok(())
-}
-
-pub(crate) fn is_template_wrapper(frame: &crate::widget::Frame) -> bool {
-    let anonymous = if crate::loader::helpers::private_xml_children() {
-        frame.anonymous_template_child
-    } else {
-        frame
-            .name
-            .as_deref()
-            .is_some_and(|name| name.starts_with("__tpl_"))
-    };
-    anonymous && frame.parent_key.is_none()
-}
-
-fn collect_descendant_keys(sim: &crate::lua_api::SimState, parent_id: u64) -> Vec<(String, u64)> {
-    let Some(parent) = sim.widgets.get(parent_id) else {
-        return Vec::new();
-    };
-    let mut aliases = Vec::new();
-    let mut stack = parent.children.clone();
-    while let Some(frame_id) = stack.pop() {
-        let Some(frame) = sim.widgets.get(frame_id) else {
-            continue;
-        };
-        stack.extend(frame.children.iter().copied());
-        if is_template_wrapper(frame) {
-            aliases.extend(frame.children.iter().filter_map(|&id| {
-                let key = sim.widgets.get(id)?.parent_key.clone()?;
-                Some((key, id))
-            }));
-        }
-    }
-    aliases
-}
-
-pub fn repair_transparent_descendant_parent_key_aliases(
-    state: &mut LuaState,
-    parent_id: u64,
-) -> LuaResult<()> {
-    let aliases =
-        collect_descendant_keys(&*crate::lua_api::methods::borrow_state(state)?, parent_id);
-    for (key, child_id) in aliases {
-        sync_child_to_rilua(state, parent_id, &key, child_id)?;
-    }
-
-    Ok(())
-}
-
-fn lowercase_first(value: String) -> String {
-    let mut chars = value.chars();
-    let Some(first) = chars.next() else {
-        return value;
-    };
-    first.to_lowercase().chain(chars).collect()
 }
 
 fn infer_parent_key_from_child_name(

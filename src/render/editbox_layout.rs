@@ -1,11 +1,15 @@
-//! Content-relative EditBox caret geometry from the renderer's shaping inputs.
+//! Content-relative EditBox caret and selection geometry from the renderer's shaping inputs.
+
+use std::ops::Range;
 
 use cosmic_text::{Buffer, Cursor, Edit, Editor, LayoutRun};
 
 use super::font::{TextFace, WowFontSystem, line_height, spaced_text_height};
 use super::indented_wrap::wrap_limit;
+use super::inline_markup::WindowShape;
 use super::letter_steps::{ShapeLimits, line_width};
-use crate::widget::TextJustify;
+use crate::widget::editbox::EditBoxLayoutInput;
+use crate::widget::{EditBoxPresentation, TextJustify};
 
 pub(crate) struct EditBoxLayoutRequest<'a> {
     /// Raw logical text, before WoW markup processing.
@@ -26,6 +30,114 @@ pub(crate) struct PreparedEditBoxLayout {
     /// Content-relative x/top/height pixels, before viewport clipping.
     pub cursor: Option<(f32, f32, f32)>,
     pub scroll_text_height: Option<f32>,
+}
+
+/// A selected part of one line in content-relative pixels, before viewport clipping.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct SelectionRect {
+    pub x: f32,
+    pub y: f32,
+    pub width: f32,
+    pub height: f32,
+}
+
+pub(crate) fn layout_request(input: &EditBoxLayoutInput) -> EditBoxLayoutRequest<'_> {
+    let settings = input.settings;
+    let (_, _, width, height) = settings.content_bounds();
+    EditBoxLayoutRequest {
+        text: input.text.as_deref().unwrap_or_default(),
+        face: TextFace {
+            path: input.font.as_deref(),
+            size: settings.font_size,
+            outline: settings.outline,
+            shadow_room: settings.shadow_room,
+            rule: settings.rule,
+            window: WindowShape::STANDARD,
+        },
+        content_width: width,
+        content_height: height,
+        word_wrap: settings.word_wrap,
+        line_spacing: settings.spacing,
+        justify_h: settings.justify_h,
+        justify_v: settings.justify_v,
+        cursor_scalar: input.cursor,
+    }
+}
+
+/// The rectangles behind the letters `selected` of the drawn text, one for each line.
+pub fn editbox_selection_rects(
+    fonts: &mut WowFontSystem,
+    presentation: &EditBoxPresentation,
+    selected: Range<usize>,
+) -> Vec<SelectionRect> {
+    let (Some(input), Some(buffer)) = (&presentation.input, &presentation.shaped_text) else {
+        return Vec::new();
+    };
+    selection_rects(fonts, &layout_request(input), buffer, selected).unwrap_or_default()
+}
+
+/// Left is the measured width before the selected part, width its own measured width, and
+/// height the step between lines (answers 289, 444 and 495).
+pub(crate) fn selection_rects(
+    fonts: &mut WowFontSystem,
+    request: &EditBoxLayoutRequest<'_>,
+    buffer: &Buffer,
+    selected: Range<usize>,
+) -> Option<Vec<SelectionRect>> {
+    let line_height = valid_line_height(fonts, request)?;
+    let visible = super::strip_wow_markup(request.text);
+    let cursor =
+        |scalar| cursor_at_visible_byte(buffer, visible_prefix_bytes(request, &visible, scalar)?);
+    let selected = cursor(selected.start)?..cursor(selected.end)?;
+    let space = fonts.measure_text_width(" ", &request.face);
+    let runs: Vec<_> = buffer.layout_runs().collect();
+    let total_height = glyph_total_height(&runs, line_height, request.line_spacing)?;
+    let top = justify_offset(request.justify_v, request.content_height - total_height);
+    let line_start = request.face.line_start();
+    let line_rect = |(index, run): (usize, &LayoutRun<'_>)| {
+        let (x, width) = match selected_part(run, &selected)? {
+            SelectedPart::Letters { x, width } => (x, width + line_start),
+            SelectedPart::LineEnd => (run.line_w, space),
+        };
+        let shift = if x > 0.0 { line_start } else { 0.0 };
+        Some(SelectionRect {
+            x: horizontal_offset(request, line_width(run, buffer)) + shift + x,
+            y: top + run.line_top + index as f32 * request.line_spacing,
+            width,
+            height: run.line_height + request.line_spacing,
+        })
+    };
+    Some(runs.iter().enumerate().filter_map(line_rect).collect())
+}
+
+enum SelectedPart {
+    Letters {
+        x: f32,
+        width: f32,
+    },
+    /// Only the newline after the line; it is as wide as one space.
+    LineEnd,
+}
+
+fn selected_part(run: &LayoutRun<'_>, selected: &Range<Cursor>) -> Option<SelectedPart> {
+    if !(selected.start.line..=selected.end.line).contains(&run.line_i) {
+        return None;
+    }
+    let from = if run.line_i == selected.start.line {
+        selected.start.index
+    } else {
+        0
+    };
+    let newline_selected = run.line_i < selected.end.line;
+    let is_selected = |start| start >= from && (newline_selected || start < selected.end.index);
+    let mut letters = run.glyphs.iter().filter(|glyph| is_selected(glyph.start));
+    if let Some(first) = letters.next() {
+        let last = letters.last().unwrap_or(first);
+        let width = last.x + last.w - first.x;
+        return Some(SelectedPart::Letters { x: first.x, width });
+    }
+    let ends_paragraph = run.glyphs.last().map_or(0, |glyph| glyph.end) == run.text.len();
+    (newline_selected && ends_paragraph).then_some(SelectedPart::LineEnd)
 }
 
 /// Prepare one authoritative full-content layout for caret and glyph consumers.
@@ -60,7 +172,7 @@ fn read_cursor_geometry(
     visible: &str,
     line_height: f32,
 ) -> Option<(f32, f32, f32)> {
-    let prefix_bytes = visible_cursor_prefix_bytes(request, visible)?;
+    let prefix_bytes = visible_prefix_bytes(request, visible, request.cursor_scalar)?;
     let cursor = cursor_at_visible_byte(buffer, prefix_bytes)?;
     let mut editor = Editor::new(buffer);
     editor.set_cursor(cursor);
@@ -85,11 +197,16 @@ fn valid_line_height(fonts: &WowFontSystem, request: &EditBoxLayoutRequest<'_>) 
     Some(line_height)
 }
 
-fn visible_cursor_prefix_bytes(request: &EditBoxLayoutRequest<'_>, visible: &str) -> Option<usize> {
+/// The bytes of `visible` before the letter `scalar` of the raw text.
+fn visible_prefix_bytes(
+    request: &EditBoxLayoutRequest<'_>,
+    visible: &str,
+    scalar: usize,
+) -> Option<usize> {
     let raw_boundary = request
         .text
         .char_indices()
-        .nth(request.cursor_scalar)
+        .nth(scalar)
         .map_or(request.text.len(), |(byte, _)| byte);
     let prefix = super::strip_wow_markup(&request.text[..raw_boundary]);
     visible.starts_with(&prefix).then_some(prefix.len())

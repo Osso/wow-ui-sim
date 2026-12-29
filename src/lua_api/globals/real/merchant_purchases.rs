@@ -16,14 +16,16 @@
 use super::cursor_model;
 use super::merchant_filter::visible_merchant_item;
 use crate::c_api::bag_placement::{plan_placement, plan_placement_in_bag};
+use crate::c_api::container_purchase::PurchaseRecord;
 use crate::c_api::cursor_hold;
 use crate::c_api::item_count::is_carried_container;
 use crate::c_api::item_location::ItemSlot;
 use crate::c_api::item_spell::cursor_slot_compatibility::empty_slot_accepts;
+use crate::c_api::item_spell::item_equip::ensure_identity;
 use crate::c_api::item_spell::{ChangedSlots, publish_changes};
 use crate::lua_api::globals::state_backed_queries::{dispatch_event_now, dispatch_inventory_full};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
-use crate::lua_api::state::{MerchantCostRecord, SimState};
+use crate::lua_api::state::{MerchantCostRecord, MerchantNpcIdentity, SimState};
 use crate::lua_bridge::{FromStack, TableBuilder};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
@@ -245,19 +247,19 @@ fn store_purchase(
     destination: Destination,
     item_id: u32,
     quantity: i32,
-) -> Option<ChangedSlots> {
+) -> Option<Vec<ItemSlot>> {
     let placement = match destination {
         Destination::Equipment(slot) => {
             let item =
                 crate::c_api::item_spell::equipped_from_bag_item(&new_stack(item_id, quantity));
             sim.player.equipped_items.insert(slot, item);
-            return Some(ItemSlot::Equipment(slot).into());
+            return Some(vec![ItemSlot::Equipment(slot)]);
         }
         Destination::BagSlot(bag, slot) => {
             let slot = empty_purchase_slot(sim, (bag, slot))?;
             let stack = new_stack(item_id, quantity);
             sim.inventory_mut().insert_new_bag_item(slot, stack);
-            return Some(ItemSlot::Bag(slot.0, slot.1).into());
+            return Some(vec![ItemSlot::Bag(slot.0, slot.1)]);
         }
         Destination::AnyBag => plan_placement(sim, CARRIED_BAG_IDS, item_id, quantity),
         Destination::Bag(bag) if GENERAL_BAGS.contains(&bag) => {
@@ -265,11 +267,46 @@ fn store_purchase(
         }
         Destination::Bag(_) => None,
     }?;
-    let slots = placement.store(sim);
-    Some(ChangedSlots {
-        bags: slots.into_iter().map(|(bag, _)| bag).collect(),
+    let slots = placement.store(sim).into_iter();
+    Some(slots.map(|(bag, slot)| ItemSlot::Bag(bag, slot)).collect())
+}
+
+fn changed_slots(slots: &[ItemSlot]) -> ChangedSlots {
+    let mut changed = ChangedSlots::default();
+    for slot in slots {
+        match *slot {
+            ItemSlot::Bag(bag, _) => changed.bags.insert(bag),
+            ItemSlot::Equipment(slot) => changed.equipment.insert(slot),
+        };
+    }
+    changed
+}
+
+/// Retail, PTR and Forever have the answer of `C_MerchantFrame.IsMerchantItemRefundable`. INFERRED
+/// for the other clients (patch notes 3.1): an item with an extended cost that does not stack.
+fn is_refundable_offer(sim: &SimState, slot: u32, item_id: u32, costs: &[Cost]) -> bool {
+    if cfg!(modern_retail_api) {
+        return sim.merchant_item_refundable.get(&slot) == Some(&true);
+    }
+    let stackable = sim.item_info(item_id).map(|item| item.stackable);
+    !costs.is_empty() && stackable == Some(1)
+}
+
+/// Gives each bought item the two hours of refund time.
+fn record_refund(sim: &mut SimState, slots: &[ItemSlot], cost: &MerchantCostRecord) {
+    let record = PurchaseRecord {
+        money: cost.price,
+        expiration: sim.purchase_inputs.refund_clock,
+        item_quantities: cost.item_cost_counts.map(i64::from),
+        currency_quantities: cost.currency_cost_amounts.map(i64::from),
         ..Default::default()
-    })
+    };
+    for slot in slots {
+        if let Some(identity) = ensure_identity(sim, *slot) {
+            let records = &mut sim.purchase_inputs.records;
+            records.insert(identity, record.clone());
+        }
+    }
 }
 
 fn new_stack(item_id: u32, stack_count: i32) -> BagItem {
@@ -308,14 +345,18 @@ fn purchase(
     quantity: u32,
     destination: Destination,
 ) -> Result<(ChangedSlots, bool), Refusal> {
-    let (_, item_id, record) = offer(sim, index).ok_or(Refusal::NoSale)?;
+    let (offer_slot, item_id, record) = offer(sim, index).ok_or(Refusal::NoSale)?;
     let costs = costs(&record);
     if quantity == 0 || !affordable(sim, record.price, &costs, u64::from(quantity)) {
         return Err(Refusal::NoSale);
     }
     let count = i32::try_from(quantity).map_err(|_| Refusal::NoSale)?;
     // Without room for the item, nothing is paid.
-    let mut changed = store_purchase(sim, destination, item_id, count).ok_or(Refusal::NoRoom)?;
+    let slots = store_purchase(sim, destination, item_id, count).ok_or(Refusal::NoRoom)?;
+    if is_refundable_offer(sim, offer_slot, item_id, &costs) {
+        record_refund(sim, &slots, &record);
+    }
+    let mut changed = changed_slots(&slots);
     sim.player.money -= (record.price * u64::from(quantity)) as i64;
     changed.bags.extend(pay_costs(sim, &costs, quantity));
     let currency = costs.iter().any(|cost| matches!(cost, Cost::Currency(..)));
@@ -549,7 +590,8 @@ fn buyback_item(state: &mut LuaState) -> LuaResult<u32> {
 
 /// Opens the merchant interaction the original `MerchantFrame` registers with
 /// the player-interaction manager (`Enum.PlayerInteractionType.Merchant`).
-/// `canRepair` makes it a repair merchant (`CanMerchantRepair`).
+/// `canRepair` makes it a repair merchant (`CanMerchantRepair`). `name` and `creatureID` are the
+/// `npc` unit, whose name is the title of the window; without a name the last NPC stays.
 fn open_merchant(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::globals::enum_data::PLAYER_INTERACTION_TYPE;
     let merchant = PLAYER_INTERACTION_TYPE
@@ -559,8 +601,17 @@ fn open_merchant(state: &mut LuaState) -> LuaResult<u32> {
         .ok_or_else(|| runtime_error("Enum.PlayerInteractionType.Merchant is not defined"))?
         as i32;
     let can_repair = Option::<bool>::from_stack(state, 1)?.unwrap_or(false);
+    let name = Option::<String>::from_stack(state, 2)?;
+    let creature_id = Option::<u32>::from_stack(state, 3)?.unwrap_or(0);
     {
         let mut sim = borrow_state_mut(state)?;
+        if let Some(name) = name {
+            sim.merchant_npc = Some(MerchantNpcIdentity {
+                name,
+                creature_id,
+                display_id: 0,
+            });
+        }
         sim.merchant_frame_open = true;
         sim.merchant_repair_capable = can_repair;
         sim.active_player_interactions.insert(merchant);

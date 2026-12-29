@@ -25,6 +25,12 @@ pub struct AnimationGroupXml {
     pub looping: Option<String>,
     #[serde(rename = "$value", default)]
     pub elements: Vec<AnimationElement>,
+    /// After resolution: the links of all nodes, bases first.
+    #[serde(skip)]
+    pub parent_links: Vec<super::types_elements::ParentLink>,
+    /// After resolution: inherited names without a group template.
+    #[serde(skip)]
+    pub missing_templates: Vec<String>,
 }
 
 /// Elements that can appear inside an AnimationGroup.
@@ -42,6 +48,7 @@ pub enum AnimationElement {
     FlipBook(AnimationXml),
     VertexColor(AnimationXml),
     TextureCoordTranslation(AnimationXml),
+    RadialProgress(AnimationXml),
     Scripts(Box<ScriptsXml>),
     KeyValues(KeyValuesXml),
     #[serde(other)]
@@ -121,6 +128,11 @@ pub struct AnimationXml {
     pub flip_book_columns: Option<u32>,
     #[serde(rename = "@flipBookFrames")]
     pub flip_book_frames: Option<u32>,
+    // RadialProgress
+    #[serde(rename = "@fromPercent")]
+    pub from_percent: Option<f32>,
+    #[serde(rename = "@toPercent")]
+    pub to_percent: Option<f32>,
     // TextureCoordTranslation
     #[serde(rename = "@offsetU")]
     pub offset_u: Option<f32>,

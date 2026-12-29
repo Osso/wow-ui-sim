@@ -6,7 +6,7 @@
 
 - [x] Return the art ID from the generated map-art record for a known map with art data.
 - [x] Return layer dimensions and tile IDs from the same generated map-art record.
-- [x] Return `0` for a known map without generated art data, and no values for an unknown map.
+- [x] Return `0` for a known map without generated art data, and no values for an unknown map. A map is known if `SimState.maps` or the generated `UiMap` table has it, as for `MapHasArt`.
 - [ ] Era and Anniversary: 54 maps from build 1.15.9.70003; no art, and `MapHasArt` false, for a map that is not in the export.
 - [ ] Mists: 536 maps from build 5.5.4.70268, with the shared art.
 - [ ] `C_Map.GetMapInfo` returns nothing for 0 and for an ID without a map record (INFERRED).

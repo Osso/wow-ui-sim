@@ -640,7 +640,9 @@ fn show_windows_error_message(message: &str) {
     }
 }
 
-use wow_ui_sim::startup::{apply_delay_with_tick, run_extra_update_ticks, settle_headless_startup};
+use wow_ui_sim::startup::{
+    apply_delay_with_tick, process_pending_timers, run_extra_update_ticks, settle_headless_startup,
+};
 
 struct CommandDispatch {
     command: Option<Commands>,
@@ -763,6 +765,8 @@ fn run_self_test(dispatch: &CommandDispatch, max_ticks: u32, categories: Option<
 
 fn run_addon_tests(dispatch: &CommandDispatch, addon_name: &str) {
     settle_headless_startup(&dispatch.env);
+    // Nothing is drawn here: the tests also see the timers of the last update.
+    process_pending_timers(&dispatch.env);
     wow_ui_sim::addon_tests::run_addon_tests(
         &dispatch.env,
         addon_name,

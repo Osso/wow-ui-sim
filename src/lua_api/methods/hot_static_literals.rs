@@ -1,3 +1,4 @@
+/// Sorted by bytes, because [`get`] uses a binary search.
 const HOT_STATIC_LITERALS: &[&str] = &[
     "",
     "(string)",
@@ -14,13 +15,13 @@ const HOT_STATIC_LITERALS: &[&str] = &[
     "GameFontHighlightSmall",
     "GameFontNormal",
     "HighlightTexture",
-    "IconBorder",
     "ID",
+    "IconBorder",
     "LOOT",
     "Lua",
     "Middle",
-    "Name",
     "NONE",
+    "Name",
     "None",
     "NormalTexture",
     "NumberFontNormal",
@@ -56,7 +57,20 @@ const HOT_STATIC_LITERALS: &[&str] = &[
 
 pub(super) fn get(value: &str) -> Option<&'static str> {
     HOT_STATIC_LITERALS
-        .iter()
-        .copied()
-        .find(|candidate| *candidate == value)
+        .binary_search(&value)
+        .ok()
+        .map(|index| HOT_STATIC_LITERALS[index])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{HOT_STATIC_LITERALS, get};
+
+    #[test]
+    fn hot_static_literals_are_all_found() {
+        for literal in HOT_STATIC_LITERALS {
+            assert_eq!(get(literal), Some(*literal));
+        }
+        assert_eq!(get("NotAHotLiteral"), None);
+    }
 }

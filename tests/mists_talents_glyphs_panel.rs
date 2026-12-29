@@ -260,10 +260,10 @@ fn mists_specialization_learn_button_activates_spec_for_talents() {
 
             learnButton:Click()
             local dialog = StaticPopup_FindVisible and StaticPopup_FindVisible("CONFIRM_LEARN_SPEC")
-            if not dialog or not dialog.button1 then
+            if not dialog or not dialog:IsShown() then
                 error("specialization Learn confirmation did not open")
             end
-            dialog.button1:Click()
+            dialog:GetButton1():Click()
 
             if C_SpecializationInfo.GetSpecialization() ~= 2 or GetSpecialization() ~= 2 then
                 error("specialization Learn did not activate the previewed spec")

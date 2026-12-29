@@ -72,9 +72,8 @@ fn an_inner_script_error_is_reported_before_the_error_of_the_outer_script() {
     env_with_reports()
         .exec(
             r#"
-            local inner = CreateFrame("Frame", nil, UIParent)
-            inner:Hide()
-            inner:SetScript("OnShow", function()
+            local inner = CreateFrame("Button", nil, UIParent)
+            inner:SetScript("OnClick", function()
                 local function inner_step() error("inner failed") end
                 inner_step()
             end)
@@ -82,7 +81,7 @@ fn an_inner_script_error_is_reported_before_the_error_of_the_outer_script() {
             outer:Hide()
             outer:SetScript("OnShow", function()
                 local function outer_step()
-                    inner:Show()
+                    inner:Click()
                     error("outer failed")
                 end
                 outer_step()

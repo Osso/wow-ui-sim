@@ -1,6 +1,6 @@
 //! Tooltip ownership, anchoring, and frame-stack methods.
 
-use super::super::shared::{opt_bool, opt_f32, opt_string};
+use super::super::shared::{bool_arg, opt_f32, opt_string};
 use super::content::{fire_tooltip_script, fire_tooltip_script_with_args};
 use super::line_frames::tooltip_line_frame;
 #[cfg(feature = "forbidden-aspects")]
@@ -570,8 +570,8 @@ pub(super) fn copy_tooltip(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(super) fn set_frame_stack(state: &mut LuaState) -> LuaResult<u32> {
     let tooltip_id = frame_id_from_stack(state, 1)?;
-    let _show_hidden = opt_bool(state, 2).unwrap_or(false);
-    let _show_regions = opt_bool(state, 3).unwrap_or(false);
+    let _show_hidden = bool_arg(state, 2);
+    let _show_regions = bool_arg(state, 3);
     let frame_stack_index = opt_f32(state, 4).unwrap_or(0.0).max(0.0) as usize;
     let highlight_id = hovered_frame_id(state)?;
     let Some(highlight_id) = highlight_id else {
