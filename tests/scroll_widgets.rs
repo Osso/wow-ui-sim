@@ -976,7 +976,8 @@ mod hybrid_fixture {
         // Should have track textures
         let has_thumb: bool = env
             .eval(
-                "return TestHybridScrollBar.thumbTexture == TestHybridScrollBar:GetThumbTexture()",
+                "local thumb = TestHybridScrollBar:GetThumbTexture()
+                return thumb ~= nil and TestHybridScrollBar.thumbTexture == thumb",
             )
             .unwrap();
         let has_global_thumb: bool = env
