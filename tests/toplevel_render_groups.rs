@@ -40,7 +40,12 @@ fn create_controls() -> WowLuaEnv {
                 -- WM106 (Retail 12.1.5.70688): an owned tooltip with no rows and
                 -- allow-empty off ends Show hidden. Opt this layering control into
                 -- the native empty Show so the TOOLTIP-strata control is visible.
-                red:SetAllowShowWithNoLines(true)
+                -- The Classic tooltip has no such method; a line shows it there.
+                if red.SetAllowShowWithNoLines then
+                    red:SetAllowShowWithNoLines(true)
+                else
+                    red:AddLine(" ")
+                end
                 red:Show()
                 assert(red:GetParent() == UIParent)
             end

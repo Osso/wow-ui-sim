@@ -137,22 +137,39 @@ pub(super) fn load_blizzard_addon_closure(app: &App, addon: &str) {
     }
 }
 
+fn is_addon_loaded(env: &WowLuaEnv, name: &str) -> bool {
+    env.state().borrow().addons.iter().any(|addon| {
+        addon.folder_name == name && addon.is_loaded_in_environment(addon.use_secure_env)
+    })
+}
+
 /// Load the whole game UI of the client and settle its startup.
 pub(super) fn load_blizzard_game_ui_for_mouse_test(app: &App) {
-    use wow_ui_sim::loader::{discover_blizzard_addons_for_screen, load_addon};
+    use wow_ui_sim::loader::{
+        discover_all_blizzard_addons, discover_blizzard_addons_for_screen, load_addon,
+        load_startup_addon_without_event, register_load_with_addons,
+    };
 
     let env = app.env.borrow();
     env.set_screen_mode(ScreenKind::Game);
+    let addons_dir = wow_ui_sim::client_profile::blizzard_ui_addons_dir();
+    // Classic `Blizzard_UIParentPanelManager` is only a `LoadWith` follower of UIParent.
+    register_load_with_addons(
+        &env.loader_env(),
+        &discover_all_blizzard_addons(&addons_dir),
+    );
 
     if let Some(framexml_toc) = wow_ui_sim::client_profile::blizzard_ui_framexml_toc() {
         load_addon(&env.loader_env(), &framexml_toc).expect("FrameXML should load");
     }
 
-    let addons_dir = wow_ui_sim::client_profile::blizzard_ui_addons_dir();
     env.state().borrow_mut().addon_base_paths = vec![addons_dir.clone()];
     let addons = discover_blizzard_addons_for_screen(&addons_dir, ScreenKind::Game);
     for (name, toc_path) in addons {
-        load_addon(&env.loader_env(), &toc_path)
+        if is_addon_loaded(&env, &name) {
+            continue;
+        }
+        load_startup_addon_without_event(&env.loader_env(), &toc_path)
             .unwrap_or_else(|err| panic!("{name} should load: {err}"));
         if name == "Blizzard_EnvironmentCleanup" {
             env.restore_post_cleanup_globals();
