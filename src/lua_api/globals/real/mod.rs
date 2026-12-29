@@ -253,7 +253,6 @@ pub mod lfg_role_check;
 pub mod locale_info;
 pub mod loot_method;
 pub mod loot_specialization;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod lua_time;
 pub(crate) mod macro_getters;
 pub(crate) mod macro_mutations;
