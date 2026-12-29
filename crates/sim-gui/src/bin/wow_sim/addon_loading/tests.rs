@@ -943,3 +943,38 @@ fn run_tests_loads_its_out_of_date_target_addon_only() {
     let untargeted = load_with_test_target(&roots, false, None);
     assert_eq!(untargeted.eval::<(i64, i64)>(loaded).unwrap(), (0, 0));
 }
+
+#[test]
+fn explicit_load_runs_the_copy_that_discovery_registered() {
+    let first = tempfile::tempdir().unwrap();
+    let second = tempfile::tempdir().unwrap();
+    let outdated = write_addon_with_toc(
+        first.path(),
+        "TwoCopies",
+        "## Interface: 999999\n## Title: Outdated\n## LoadOnDemand: 1\nmain.lua\n",
+    );
+    std::fs::write(
+        outdated.with_file_name("main.lua"),
+        "LoadedCopy = 'outdated'",
+    )
+    .unwrap();
+    write_addon_with_lua(
+        second.path(),
+        "TwoCopies",
+        "## Title: Current\n## LoadOnDemand: 1\n",
+        "LoadedCopy = 'current'",
+    );
+    let roots = vec![first.path().to_path_buf(), second.path().to_path_buf()];
+    let addons = scan_addon_paths(&TocCache::default(), &roots, &[], ScreenKind::Game);
+    let env = WowLuaEnv::new().unwrap();
+    env.state().borrow_mut().addon_base_paths = roots;
+    load_discovered_addons(&env, &addons, &mut None, None, &mut LoadStats::default());
+    env.exec(
+        r#"
+        assert(select(2, C_AddOns.GetAddOnInfo('TwoCopies')) == 'Current')
+        assert(C_AddOns.LoadAddOn('TwoCopies'))
+        assert(LoadedCopy == 'current', LoadedCopy)
+        "#,
+    )
+    .unwrap();
+}
