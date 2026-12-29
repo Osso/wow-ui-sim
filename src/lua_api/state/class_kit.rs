@@ -3,12 +3,14 @@
 
 use super::SimState;
 use crate::c_api::c_spell::{clear_ranged_auto_attack_spell, record_ranged_auto_attack_spell};
+use crate::lua_api::globals::missing_surface::traits::player_spec_id;
 use crate::lua_api::globals::spellbook_data::{known_player_spells, player_knows_spell};
 use std::collections::HashMap;
 
 impl SimState {
     /// Call after a change of class, race, level or specialization.
     pub fn refresh_class_kit(&mut self) {
+        self.follow_player_spec();
         source::learn_class_spells(self);
         self.select_ranged_auto_attack();
         self.refresh_shapeshift_forms();
@@ -16,6 +18,19 @@ impl SimState {
         // The pages of the bar decide if the start stance is entered.
         self.enter_start_stance();
         self.usability_watch.mark_dirty();
+    }
+
+    /// The talents of the player's specialization, before the spells that they give.
+    fn follow_player_spec(&mut self) {
+        let spec_id = player_spec_id(self).filter(|&id| id != self.talents.active_spec_id);
+        let Some(spec_id) = spec_id else {
+            return;
+        };
+        if cfg!(feature = "client-wowforever") {
+            self.talents.switch_camelot_class(spec_id);
+        } else {
+            self.talents.switch_to_spec(spec_id);
+        }
     }
 
     /// A trainer and `A_Admin.LearnSpell` add one spell here. It takes the slots of the spells

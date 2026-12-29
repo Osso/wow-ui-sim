@@ -144,6 +144,83 @@ fn place_bid_appends_bid_record_deducts_money_and_fires_events() {
     assert_eq!(state.player.money, STARTING_MONEY - 200);
 }
 
+const REPLY_LISTENER: &str = r#"
+    AUCTION_REPLIES = {}
+    local listener = CreateFrame("Frame")
+    listener:RegisterEvent("AUCTION_HOUSE_SHOW_ERROR")
+    listener:RegisterEvent("AUCTION_HOUSE_SHOW_NOTIFICATION")
+    listener:SetScript("OnEvent", function(_, event, code)
+        table.insert(AUCTION_REPLIES, event:match("[^_]+$") .. code)
+    end)
+"#;
+
+/// The wallet holds `money`; the listing has a bid of 300 and a buyout of 1000.
+/// Returns the answer of `PlaceBid`, the money after it and the published replies.
+fn bid_on_a_led_listing(player_leads: bool, money: i64, price: i64) -> (bool, i64, String) {
+    let env = env_with_money();
+    seed_searchable_auction(&env, 555, 100, 1000);
+    if player_leads {
+        env.exec("assert(C_AuctionHouse.PlaceBid(555, 300))")
+            .unwrap();
+    } else {
+        let mut state = env.state().borrow_mut();
+        let listing = &mut state
+            .auction_item_searches
+            .values_mut()
+            .next()
+            .unwrap()
+            .entries[0];
+        listing.bid_amount = Some(300);
+        listing.bidder = Some("Player-1-00000002".to_string());
+    }
+    env.state().borrow_mut().player.money = money;
+    env.exec(REPLY_LISTENER).unwrap();
+    let accepted = env
+        .eval(&format!("return C_AuctionHouse.PlaceBid(555, {price})"))
+        .unwrap();
+    env.process_timers().unwrap();
+    let replies = env
+        .eval("return table.concat(AUCTION_REPLIES, ',')")
+        .unwrap();
+    let money = env.state().borrow().player.money;
+    (accepted, money, replies)
+}
+
+#[test]
+fn leading_bidder_pays_only_the_difference() {
+    let refused = |money| (false, money, "ERROR0".to_string());
+    assert_eq!(bid_on_a_led_listing(true, 699, 1000), refused(699));
+    assert_eq!(
+        bid_on_a_led_listing(true, 700, 1000),
+        (true, 0, String::new())
+    );
+    // A price above the buyout is reduced to the buyout before the test.
+    assert_eq!(
+        bid_on_a_led_listing(true, 700, 1500),
+        (true, 0, String::new())
+    );
+    assert_eq!(bid_on_a_led_listing(true, 99, 400), refused(99));
+    assert_eq!(
+        bid_on_a_led_listing(true, 100, 400),
+        (true, 0, "NOTIFICATION0".to_string())
+    );
+}
+
+#[test]
+fn bid_of_another_player_does_not_reduce_the_price() {
+    let refused = |money| (false, money, "ERROR0".to_string());
+    assert_eq!(bid_on_a_led_listing(false, 999, 1000), refused(999));
+    assert_eq!(
+        bid_on_a_led_listing(false, 1000, 1000),
+        (true, 0, String::new())
+    );
+    assert_eq!(bid_on_a_led_listing(false, 399, 400), refused(399));
+    assert_eq!(
+        bid_on_a_led_listing(false, 400, 400),
+        (true, 0, "NOTIFICATION0".to_string())
+    );
+}
+
 #[test]
 fn place_bid_returns_false_for_unknown_auction_id() {
     let env = env_with_money();

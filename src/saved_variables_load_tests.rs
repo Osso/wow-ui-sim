@@ -122,15 +122,8 @@ fn unregistered_and_undeclared_failed_imports_do_not_block_declared_saves() {
     );
     fixture.init(&mut lua, false).unwrap();
     lua.exec("DB = 23").unwrap();
-    fixture
-        .manager
-        .retry_failed_inputs(lua.state_mut())
-        .unwrap();
+    assert!(fixture.manager.failed_inputs().is_empty());
     fixture.manager.save_all(lua.state_mut()).unwrap();
-    fixture
-        .manager
-        .save_addon(lua.state_mut(), "Addon")
-        .unwrap();
     assert_eq!(
         fs::read(&optional).unwrap(),
         b"ServerSnapshotDB = { invalid"
@@ -152,107 +145,135 @@ fn unregistered_and_undeclared_failed_imports_do_not_block_declared_saves() {
 }
 
 #[test]
-fn both_save_apis_protect_failed_declared_inputs_while_healthy_addons_can_save() {
-    let mut fixture = Fixture::new();
-    Fixture::write(&fixture.account_path(), b"DB = { invalid");
-    let mut lua = Lua::new().unwrap();
-    assert!(fixture.init(&mut lua, false).is_err());
-    fixture
-        .manager
-        .init_for_addon(lua.state_mut(), "Healthy", &["HealthyDB".into()], &[])
-        .unwrap();
-    lua.exec("DB = 'unsafe default'; HealthyDB = 'healthy edit'")
-        .unwrap();
-    assert!(
-        fixture
-            .manager
-            .save_addon(lua.state_mut(), "Addon")
-            .is_err()
-    );
-    assert!(fixture.manager.save_all(lua.state_mut()).is_err());
-    assert!(!fixture.manager.storage_dir.join("Addon.lua").exists());
-    assert!(!fixture.manager.storage_dir.join("Healthy.lua").exists());
-    fixture
-        .manager
-        .retry_failed_inputs_excluding(
-            lua.state_mut(),
-            &std::collections::HashSet::from(["Addon".to_string()]),
-        )
-        .unwrap();
-    fixture
-        .manager
-        .save_addon(lua.state_mut(), "Healthy")
-        .unwrap();
-    let output = fs::read_to_string(fixture.manager.storage_dir.join("Healthy.lua")).unwrap();
-    assert!(output.contains("healthy edit"));
-    assert_eq!(fs::read(fixture.account_path()).unwrap(), b"DB = { invalid");
-}
-
-#[test]
-fn explicit_failed_input_retry_reads_repaired_source_and_keeps_healthy_edits() {
+fn saving_writes_each_healthy_scope_and_never_a_failed_one() {
     let mut fixture = Fixture::new();
     Fixture::write(&fixture.account_path(), b"DB = { invalid");
     Fixture::write(&fixture.character_path(), b"CharacterDB = 42\n");
     let mut lua = Lua::new().unwrap();
     assert!(fixture.init(&mut lua, true).is_err());
-    lua.exec("DB = 'unsafe default'; CharacterDB = 99").unwrap();
-    Fixture::write(&fixture.account_path(), b"DB = 'repaired input'\n");
-    assert!(fixture.init(&mut lua, true).is_err());
     fixture
         .manager
-        .retry_failed_inputs(lua.state_mut())
+        .init_for_addon(lua.state_mut(), "Healthy", &["HealthyDB".into()], &[])
         .unwrap();
-    lua.exec("assert(DB == 'repaired input' and CharacterDB == 99)")
+    lua.exec("DB = 'unsafe default'; CharacterDB = 99; HealthyDB = 'healthy edit'")
         .unwrap();
+    // The repair of the file does not permit a write from this environment.
+    Fixture::write(&fixture.account_path(), b"DB = 'repaired input'\n");
     fixture.manager.save_all(lua.state_mut()).unwrap();
+
+    let storage = &fixture.manager.storage_dir;
+    assert!(!storage.join("Addon.lua").exists());
     let mut restored = Lua::new().unwrap();
+    for file in ["Healthy.lua", "Realm/Hero/Addon.lua"] {
+        restored
+            .exec(&fs::read_to_string(storage.join(file)).unwrap())
+            .unwrap();
+    }
     restored
-        .exec(&fs::read_to_string(fixture.manager.storage_dir.join("Addon.lua")).unwrap())
+        .exec("assert(HealthyDB == 'healthy edit' and CharacterDB == 99)")
         .unwrap();
-    restored
-        .exec(
-            &fs::read_to_string(fixture.manager.storage_dir.join("Realm/Hero/Addon.lua")).unwrap(),
-        )
+    assert_eq!(
+        fs::read(fixture.account_path()).unwrap(),
+        b"DB = 'repaired input'\n"
+    );
+}
+
+#[test]
+fn a_failed_write_does_not_stop_the_other_addons() {
+    let mut fixture = Fixture::new();
+    let mut lua = Lua::new().unwrap();
+    fixture.init(&mut lua, true).unwrap();
+    for (addon, variable) in [("Broken", "BrokenDB"), ("Healthy", "HealthyDB")] {
+        fixture
+            .manager
+            .init_for_addon(lua.state_mut(), addon, &[variable.into()], &[])
+            .unwrap();
+    }
+    lua.exec("DB = 1; CharacterDB = 2; BrokenDB = 3; HealthyDB = 4")
         .unwrap();
+    let storage = fixture.manager.storage_dir.clone();
+    fs::create_dir_all(storage.join("Addon.lua")).unwrap();
+    fs::create_dir_all(storage.join("Broken.lua")).unwrap();
+
+    let error = fixture.manager.save_all(lua.state_mut()).unwrap_err();
+
+    let error = error.to_string();
+    assert!(
+        error.contains("Addon: ") && error.contains("Broken: "),
+        "{error}"
+    );
+    assert!(!error.contains("Healthy"), "{error}");
+    let mut restored = Lua::new().unwrap();
+    for file in ["Healthy.lua", "Realm/Hero/Addon.lua"] {
+        restored
+            .exec(&fs::read_to_string(storage.join(file)).unwrap())
+            .unwrap();
+    }
     restored
-        .exec("assert(DB == 'repaired input' and CharacterDB == 99)")
+        .exec("assert(HealthyDB == 4 and CharacterDB == 2)")
         .unwrap();
 }
 
 #[test]
-fn explicit_failed_input_retry_rejects_disappearance_and_keeps_the_import_cap() {
+fn a_fresh_environment_reads_the_recorded_source_and_keeps_the_import_cap() {
     let mut fixture = Fixture::new();
     Fixture::write(&fixture.account_path(), b"DB = { invalid");
     Fixture::write(&fixture.manager.storage_dir.join("Addon.lua"), b"DB = 37\n");
     fixture.manager.set_max_load_bytes(Some(8));
-    let mut lua = Lua::new().unwrap();
-    assert!(fixture.init(&mut lua, false).is_err());
-    lua.exec("DB = 'unsafe default'").unwrap();
-    fs::remove_file(fixture.account_path()).unwrap();
-    let missing = fixture
-        .manager
-        .retry_failed_inputs(lua.state_mut())
-        .unwrap_err()
-        .to_string();
-    assert!(missing.contains("input is missing"), "{missing}");
-    lua.exec("assert(DB == 'unsafe default')").unwrap();
+    let mut first = Lua::new().unwrap();
+    assert!(fixture.init(&mut first, false).is_err());
+
     Fixture::write(&fixture.account_path(), b"DB = 'still too large'\n");
-    let oversized = fixture
-        .manager
-        .retry_failed_inputs(lua.state_mut())
-        .unwrap_err()
-        .to_string();
+    fixture.manager.discard_lua_environment();
+    let mut second = Lua::new().unwrap();
+    let oversized = fixture.init(&mut second, false).unwrap_err().to_string();
     assert!(oversized.contains("byte limit"), "{oversized}");
+
     Fixture::write(&fixture.account_path(), b"DB = 7\n");
-    fixture
+    fixture.manager.discard_lua_environment();
+    let mut third = Lua::new().unwrap();
+    fixture.init(&mut third, false).unwrap();
+    third.exec("assert(DB == 7)").unwrap();
+}
+
+#[test]
+fn a_file_for_the_vm_starts_without_the_globals_of_the_fast_parser() {
+    let mut fixture = Fixture::new();
+    Fixture::write(&fixture.account_path(), b"DB = 1 + (DB or 0)\n");
+    let mut lua = Lua::new().unwrap();
+    fixture.init(&mut lua, false).unwrap();
+    lua.exec("assert(DB == 1)").unwrap();
+}
+
+#[test]
+fn a_file_with_a_wrong_separator_is_a_failed_input() {
+    for source in ["DB = { level = 3 progress = 8 }\n", "DB = 3, Other = 8\n"] {
+        let mut fixture = Fixture::new();
+        Fixture::write(&fixture.account_path(), source.as_bytes());
+        let mut lua = Lua::new().unwrap();
+        assert!(fixture.init(&mut lua, false).is_err(), "{source}");
+        lua.exec("assert(DB == nil); DB = { level = 1 }").unwrap();
+        fixture.manager.save_all(lua.state_mut()).unwrap();
+        assert!(!fixture.manager.storage_dir.join("Addon.lua").exists());
+    }
+}
+
+#[test]
+fn a_failed_table_size_write_does_not_fail_the_loaded_input() {
+    let mut fixture = Fixture::new();
+    Fixture::write(&fixture.account_path(), b"DB = { value = 1 }\n");
+    let sizes = fixture
         .manager
-        .retry_failed_inputs(lua.state_mut())
-        .unwrap();
-    lua.exec("assert(DB == 7)").unwrap();
-    assert_eq!(
-        fs::read(fixture.manager.storage_dir.join("Addon.lua")).unwrap(),
-        b"DB = 37\n"
-    );
+        .storage_dir
+        .join(".saved-variable-table-sizes");
+    Fixture::write(&sizes, b"not a directory");
+    let mut lua = Lua::new().unwrap();
+    fixture.init(&mut lua, false).unwrap();
+    lua.exec("assert(DB.value == 1); DB.value = 2").unwrap();
+    fixture.manager.save_all(lua.state_mut()).unwrap();
+    let output = fs::read_to_string(fixture.manager.storage_dir.join("Addon.lua")).unwrap();
+    lua.exec(&output).unwrap();
+    lua.exec("assert(DB.value == 2)").unwrap();
 }
 
 #[test]
@@ -264,7 +285,7 @@ fn recovery_retirement_does_not_claim_unsaved_defaults_as_reload_storage() {
     first.exec("DB = 'unsafe default'").unwrap();
     fixture
         .manager
-        .retire_lua_environment_excluding(&std::collections::HashSet::from(["Addon".to_string()]));
+        .retire_lua_environment_excluding(|addon| addon == "Addon");
     let mut second = Lua::new().unwrap();
     fixture.init(&mut second, false).unwrap();
     second.exec("assert(DB == 'original input')").unwrap();
@@ -535,11 +556,10 @@ fn missing_reload_output_is_an_error_instead_of_reimporting_wtf() {
         &fixture.manager.storage_dir.join("Addon.lua"),
         b"DB = { value = 'repaired simulator output exceeds the external import cap' }\n",
     );
-    fixture
-        .manager
-        .retry_failed_inputs(reloaded.state_mut())
-        .unwrap();
-    reloaded
+    fixture.manager.discard_lua_environment();
+    let mut repaired = Lua::new().unwrap();
+    fixture.init(&mut repaired, false).unwrap();
+    repaired
         .exec("assert(DB.value == 'repaired simulator output exceeds the external import cap')")
         .unwrap();
     assert_eq!(
