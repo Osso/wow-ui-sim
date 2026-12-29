@@ -595,6 +595,7 @@ impl SavedVariablesManager {
                     failure.path.display()
                 );
                 failure.retry_in_fresh_environment = false;
+                log_input_failure(addon, &failure.message);
                 let error = crate::Error::Other(failure.message.clone());
                 self.load_results.insert(
                     (addon.to_owned(), per_character),
@@ -795,6 +796,9 @@ impl SavedVariablesManager {
                 retry_in_fresh_environment: false,
             }),
         };
+        if let LoadResult::Failed(failure) = &result {
+            log_input_failure(addon_name, &failure.message);
+        }
         self.load_results
             .insert((addon_name.to_owned(), per_character), result);
         if wtf_input && matches!(loaded, Ok(true)) {
@@ -949,6 +953,12 @@ fn get_global(state: &mut LuaState, name: &str) -> Val {
         .get(state.global)
         .map(|globals| globals.get_str(key, &state.gc.string_arena))
         .unwrap_or(Val::Nil)
+}
+
+fn log_input_failure(addon: &str, message: &str) {
+    crate::logging::eprintln_elapsed(&format!(
+        "Warning: Failed to load SavedVariables for {addon}: {message}"
+    ));
 }
 
 fn set_global(state: &mut LuaState, name: &str, value: Val) {

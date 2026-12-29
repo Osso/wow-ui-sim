@@ -64,7 +64,7 @@ byte preservation; native-client parity remains separate.
 [SavedVariablesManager](../../src/saved_variables.rs) tracks account and character
 input attempts within each Lua environment. Repeated initialization preserves
 loaded values and returns recorded failures instead of silently retrying failed
-input. A failed input is a log line, not a failure of its addon. Only a new
+input. A failed input is one log line, not a failure of its addon. Only a new
 environment reads a failed declared scope again, at its exact recorded source. A
 previously failed source that disappears remains an error. Optional imports without declared output do not block
 unrelated saves. Missing files are verified as absent, including checking ancestors

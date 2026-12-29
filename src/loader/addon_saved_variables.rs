@@ -63,37 +63,26 @@ fn init_saved_variables(
 ) {
     let saved_vars = toc.saved_variables();
     let saved_vars_per_char = toc.saved_variables_per_character();
+    // The manager logs and records each failed input.
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
-        let loaded = env.with_state(|state| {
+        let _logged = env.with_state(|state| {
             mgr.load_after_addon_code(state, folder_name, &saved_vars, &saved_vars_per_char)
         });
-        log_input_failure(folder_name, loaded.err());
         return;
     }
-    match env.with_state(|state| mgr.load_wtf_for_addon(state, folder_name)) {
-        Ok(0) => {}
-        Ok(count) => {
-            tracing::debug!(
-                "Loaded {} WTF SavedVariables file(s) for {}",
-                count,
-                toc.name
-            );
-        }
-        Err(error) => log_input_failure(folder_name, Some(error)),
+    if let Ok(count) = env.with_state(|state| mgr.load_wtf_for_addon(state, folder_name))
+        && count > 0
+    {
+        tracing::debug!(
+            "Loaded {} WTF SavedVariables file(s) for {}",
+            count,
+            toc.name
+        );
     }
     if !saved_vars.is_empty() || !saved_vars_per_char.is_empty() {
-        let loaded = env.with_state(|state| {
+        let _logged = env.with_state(|state| {
             mgr.init_for_addon(state, folder_name, &saved_vars, &saved_vars_per_char)
         });
-        log_input_failure(folder_name, loaded.err());
-    }
-}
-
-fn log_input_failure(folder_name: &str, error: Option<crate::Error>) {
-    if let Some(error) = error {
-        crate::logging::eprintln_elapsed(&format!(
-            "Warning: Failed to load SavedVariables for {folder_name}: {error}"
-        ));
     }
 }
 
