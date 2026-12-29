@@ -12,10 +12,13 @@ use std::sync::LazyLock;
 const TABLE: &str = include_str!("../data/mount_capabilities.tsv");
 static CAPABILITIES: LazyLock<Capabilities> = LazyLock::new(read_table);
 
-/// INFERRED: the meaning of the bits of `MountCapability.Flags`, from public server code.
+/// The bits of `MountCapability.Flags`. VERIFIED on Retail, PTR, Forever and Mists (clean room answer 501, 3).
+/// The bit 8, under water, is not read: the simulator does not know a depth.
 const ON_GROUND: i32 = 1;
 const IN_FLIGHT: i32 = 2;
 const ON_WATER: i32 = 4;
+/// The permission of the area does not count.
+const IN_ANY_AREA: i32 = 32;
 
 #[derive(Default)]
 struct Capabilities {
@@ -37,8 +40,8 @@ struct Capability {
     swim: i32,
 }
 
-/// The first capability of the type that the player can use. VERIFIED: the check of the client stops at the first
-/// one that passes. INFERRED: the order is `OrderIndex`. Gaps: a `PlayerConditionID` counts as met, and a
+/// The first capability of the type that the player can use. VERIFIED (clean room answer 501, 3): the check of the
+/// client goes up in `OrderIndex` and stops at the first one that passes. Gaps: a `PlayerConditionID` counts as met, and a
 /// capability for one area as not usable, because the simulator has neither.
 pub(crate) fn usable_capability(sim: &SimState, mount_type: u32) -> Option<u32> {
     let mut places = CAPABILITIES.by_type.get(&mount_type)?.iter().copied();
@@ -54,7 +57,7 @@ fn is_usable(sim: &SimState, capability: &Capability) -> bool {
         ON_GROUND
     };
     has_flag(place)
-        && (!has_flag(IN_FLIGHT) || sim.world.flyable_area)
+        && (!has_flag(IN_FLIGHT) || has_flag(IN_ANY_AREA) || sim.world.flyable_area)
         && movement
             .riding_skill
             .is_none_or(|skill| skill >= capability.riding_skill)
@@ -124,5 +127,18 @@ fn read_capability(cells: &[i32]) -> Capability {
         ground,
         flight,
         swim,
+    }
+}
+
+#[cfg(all(test, any(feature = "client-retail", feature = "client-ptr")))]
+mod tests {
+    use super::*;
+
+    /// The first capability of type 413 flies in each area (flags 127).
+    #[test]
+    fn a_capability_for_any_area_needs_no_flyable_area() {
+        let mut sim = SimState::default();
+        sim.world.flyable_area = false;
+        assert_eq!(usable_capability(&sim, 413), Some(486));
     }
 }
