@@ -1,7 +1,8 @@
 //! Patched copy of unicode-linebreak 0.1.5: [`linebreaks`] breaks as the WoW client does.
 //! cosmic-text takes its break points from this function, so text is measured and drawn with
 //! one rule (docs/specs/fontstring-letter-steps.md). Changed: `linebreaks`, tested in
-//! `src/render/letter_steps_tests.rs`. `tables.rs` and `shared.rs` are the original files.
+//! `src/render/letter_steps_tests.rs`. `shared.rs` is the original file, `tables.rs` is only
+//! formatted again.
 //!
 //! Implementation of the Line Breaking Algorithm described in [Unicode Standard Annex #14][UAX14].
 //!
