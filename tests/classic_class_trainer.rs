@@ -87,6 +87,33 @@ fn trainer_lists_the_class_spells_under_skill_line_headers() {
     assert_no_lua_errors(&env);
 }
 
+/// The amounts depend on the level of the character. Wrath has no `breakUpLargeNumbers`.
+#[test]
+fn the_description_has_the_amounts_and_the_digit_groups_of_the_spell_text() {
+    let env = open_trainer(0);
+    let digits = if cfg!(feature = "client-wrath") {
+        "%d%d%d%d"
+    } else {
+        env.exec("SetCVar('breakUpLargeNumbers', '1')").unwrap();
+        "%d,%d%d%d"
+    };
+    env.exec(&format!("AMOUNTS = '{digits} to {digits}%.$'"))
+        .unwrap();
+    run(
+        &env,
+        r#"
+        selectService("Holy Light", "Rank 8")
+        local index = GetTrainerSelectionIndex()
+        local text = GetTrainerServiceDescription(index)
+        assert(text:find("^Heals a friendly target for " .. AMOUNTS), text)
+        assert(ClassTrainerSkillDescription:GetText() == text)
+        GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
+        GameTooltip:SetTrainerService(index)
+        assert(GameTooltipTextLeft2:GetText() == text, GameTooltipTextLeft2:GetText())
+    "#,
+    );
+}
+
 /// The spell tables hold helper spells with the name and rank of a class spell.
 #[test]
 fn trainer_lists_each_spell_rank_once() {

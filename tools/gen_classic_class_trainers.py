@@ -5,8 +5,8 @@ Usage: python3 tools/gen_classic_class_trainers.py CACHE_DIR
 
 One row is one spell that a class trainer teaches: class ID, spell ID, required
 level, required spell (0 for none), `talent` when that spell is a talent, race
-mask, skill line name and description. Prices are not in the client tables; the
-name, icon and rank are in the spell table of the client.
+mask and skill line name. Prices are not in the client tables. The name, icon and
+rank are in the spell table of the client, and the description in its spell texts.
 """
 
 import re
@@ -49,12 +49,6 @@ def class_abilities(tables):
             if mask & (1 << (class_id - 1)):
                 abilities[class_id, spell] = (row, name)
     return abilities
-
-
-def without_stats(text):
-    """Values that scale with character stats or server variables are unknown."""
-    text = re.sub(r"\$\{[^}]*\}(?:\.\d)?", "?", text)
-    return re.sub(r"\$<\w+>|\$\??\w+", "?", text)
 
 
 def rank_of(subtext):
@@ -133,7 +127,7 @@ class Catalog:
         if not talent and self.level(previous) <= 1:
             previous = 0  # a starting spell
         fields = [class_id, spell, self.level(spell), previous, "talent" if talent else "",
-                  race_mask(ability), line, without_stats(self.text.description(spell))]
+                  race_mask(ability), line]
         return "\t".join(map(str, fields))
 
 

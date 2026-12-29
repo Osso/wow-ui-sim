@@ -1,7 +1,7 @@
 //! Class trainer of Vanilla, TBC and Wrath, and the spells it teaches.
 //!
-//! Spells, levels and texts come from the client tables
-//! (`tools/gen_classic_class_trainers.py`), names, icons and ranks from the spell table.
+//! Spells and levels come from the client tables (`tools/gen_classic_class_trainers.py`), names,
+//! icons and ranks from the spell table.
 //! Prices and the selection of trainer spells are inferred. See `docs/specs/classic-trainers.md`.
 
 use crate::c_api::classic_professions::list::{List, Row};
@@ -35,7 +35,6 @@ pub struct ClassSpell {
     pub icon: u32,
     pub name: &'static str,
     pub rank: &'static str,
-    pub description: String,
 }
 
 pub(super) static SPELLS: LazyLock<Vec<ClassSpell>> = LazyLock::new(|| {
@@ -63,7 +62,6 @@ fn parse_row(row: &'static str) -> ClassSpell {
         icon: record.icon_file_data_id,
         name: record.name,
         rank: record.subtext,
-        description: next().replace("\\n", "\n"),
     }
 }
 
