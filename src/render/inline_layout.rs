@@ -5,6 +5,7 @@
 use crate::render::font::{TextFace, WowFontSystem, line_height};
 use crate::render::indented_wrap::{drawn_line_count, wrap_limit};
 use crate::render::inline_markup::{InlineIcon, InlinePiece, split_inline_markup_with_colors};
+use cosmic_text::Wrap;
 use sim_render::wow_markup::{InlineColorChange, QualityOverrides};
 
 /// Text in one color, escapes included.
@@ -17,9 +18,11 @@ pub struct InlineTextRun<'a> {
 pub(crate) struct InlineLayoutSpec<'a> {
     pub(crate) runs: &'a [InlineTextRun<'a>],
     pub(crate) face: TextFace<'a>,
-    /// Width that word wrap breaks at, in the units of the font size.
+    /// Width that the lines break at, in the units of the font size.
     pub(crate) wrap_width: f32,
-    pub(crate) word_wrap: bool,
+    /// Where a line that is too wide ends. Drawing breaks between words, and between
+    /// the letters of a word that is wider than a whole line.
+    pub(crate) breaks: Wrap,
     pub(crate) max_lines: u32,
     /// Indented-wrap offset in the units of the font size, or zero.
     pub(crate) indent: f32,
@@ -65,7 +68,7 @@ pub(crate) struct InlineLine {
     pub(crate) width: f32,
     /// Its width with the spaces at its end, as `GetWrappedWidth` counts it (answer 471).
     pub(crate) measured: f32,
-    /// Whether word wrap ended the line.
+    /// Whether the line ended because the next item did not fit.
     wrapped: bool,
 }
 
@@ -118,8 +121,8 @@ pub(crate) fn line_box_heights(lines: &[InlineLine], line_height: f32) -> Vec<f3
         .collect()
 }
 
-/// Break the runs into lines. A line ends at a line break and, with word
-/// wrap, before a word or icon that would cross the right edge of the
+/// Break the runs into lines. A line ends at a line break and, unless `breaks`
+/// is none, before a word, letter or icon that would cross the right edge of the
 /// bounds. R88e.6 verifies that accepted icon width enters the wrap check.
 /// `measure` gives the width of escape-free text up to the letter that follows
 /// it on the line, if any.
@@ -181,6 +184,18 @@ struct RunPiece<'a> {
     colors: &'a [InlineColorChange],
 }
 
+impl RunPiece<'_> {
+    /// The item of `text`, which starts at `position` in the visible text of the run.
+    fn item(&self, text: &str, position: usize) -> InlineItem {
+        InlineItem::Text(InlineText {
+            text: text.to_string(),
+            color: self.color,
+            colors: span_colors(self.colors, position, text.chars().count()),
+            position: self.run_start + position,
+        })
+    }
+}
+
 fn place_text(
     lines: &mut Vec<InlineLine>,
     spec: &InlineLayoutSpec<'_>,
@@ -192,32 +207,70 @@ fn place_text(
     while let Some(paragraph) = paragraphs.next() {
         let paragraph_after = piece.after.filter(|_| paragraphs.peek().is_none());
         let mut rest = paragraph;
-        for chunk in text_chunks(paragraph, spec.word_wrap) {
-            rest = &rest[chunk.len()..];
-            let length = chunk.chars().count();
-            let item = InlineItem::Text(InlineText {
-                text: chunk.to_string(),
-                color: piece.color,
-                colors: span_colors(piece.colors, position, length),
-                position: piece.run_start + position,
-            });
-            let width = measure((chunk, rest.chars().next().or(paragraph_after)));
-            let word = chunk.trim_end();
-            // The space at a break takes no room (answer 291).
-            let blank = chunk[word.len()..].chars().next();
-            let needed = match blank {
-                Some(_) if word.is_empty() => None,
-                Some(_) if crosses(lines, spec, width) => Some(measure((word, blank))),
-                _ => Some(width),
-            };
-            place(lines, spec, needed, item, (width, 0.0));
-            position += length;
+        for word in text_chunks(paragraph, spec.breaks) {
+            let word_after = rest[word.len()..].chars().next().or(paragraph_after);
+            for chunk in split_wide_word(lines, spec, (word, word_after), measure) {
+                rest = &rest[chunk.len()..];
+                let item = piece.item(chunk, position);
+                position += chunk.chars().count();
+                let chunk = (chunk, rest.chars().next().or(paragraph_after));
+                place_chunk(lines, spec, chunk, item, measure);
+            }
         }
         if paragraphs.peek().is_some() {
             lines.push(InlineLine::default());
             position += 1;
         }
     }
+}
+
+/// Place text that stays on one line, given with the letter after it.
+fn place_chunk(
+    lines: &mut Vec<InlineLine>,
+    spec: &InlineLayoutSpec<'_>,
+    (chunk, after): (&str, Option<char>),
+    item: InlineItem,
+    measure: &mut impl FnMut((&str, Option<char>)) -> f32,
+) {
+    let width = measure((chunk, after));
+    let word = chunk.trim_end();
+    // The space at a break takes no room (answer 291).
+    let blank = chunk[word.len()..].chars().next();
+    let needed = match blank {
+        Some(_) if word.is_empty() => None,
+        Some(_) if crosses(lines, spec, width) => Some(measure((word, blank))),
+        _ => Some(width),
+    };
+    place(lines, spec, needed, item, (width, 0.0));
+}
+
+/// The letters of a word that is wider than a whole line, which then starts on a line
+/// of its own, or the whole word (answers 203 and 471). `after` is the letter after it.
+fn split_wide_word<'a>(
+    lines: &mut Vec<InlineLine>,
+    spec: &InlineLayoutSpec<'_>,
+    (text, after): (&'a str, Option<char>),
+    measure: &mut impl FnMut((&str, Option<char>)) -> f32,
+) -> Vec<&'a str> {
+    let word = text.trim_end();
+    if spec.breaks != Wrap::WordOrGlyph || word.is_empty() {
+        return vec![text];
+    }
+    let started = lines.last().is_some_and(|line| line.width > 0.0);
+    let own_line = lines.len() - usize::from(!started);
+    let word_after = text[word.len()..].chars().next().or(after);
+    if measure((word, word_after)) <= line_limit(spec, own_line) {
+        return vec![text];
+    }
+    if started {
+        wrap_line(lines);
+    }
+    letters(text).collect()
+}
+
+fn letters(text: &str) -> impl Iterator<Item = &str> {
+    text.char_indices()
+        .map(|(start, letter)| &text[start..start + letter.len_utf8()])
 }
 
 /// The changes that paint `length` characters from `start`, counted from
@@ -249,14 +302,21 @@ fn place_icon(lines: &mut Vec<InlineLine>, spec: &InlineLayoutSpec<'_>, icon: In
     place(lines, spec, Some(width), item, (width, height));
 }
 
-fn text_chunks(text: &str, word_wrap: bool) -> Vec<&str> {
+/// The parts of `text` between the places where `breaks` can end a line, those of
+/// plain text.
+fn text_chunks(text: &str, breaks: Wrap) -> Vec<&str> {
     if text.is_empty() {
-        Vec::new()
-    } else if word_wrap {
-        text.split_inclusive(char::is_whitespace).collect()
-    } else {
-        vec![text]
+        return Vec::new();
     }
+    match breaks {
+        Wrap::None => return vec![text],
+        Wrap::Glyph => return letters(text).collect(),
+        Wrap::Word | Wrap::WordOrGlyph => {}
+    }
+    let mut start = 0;
+    let ends = unicode_linebreak::linebreaks(text).map(|(end, _)| end);
+    ends.map(|end| &text[std::mem::replace(&mut start, end)..end])
+        .collect()
 }
 
 /// Take the spaces at a break out of the drawn width of the line, and those that end
@@ -268,7 +328,7 @@ fn drop_end_spaces(
 ) {
     for (index, line) in lines.iter_mut().enumerate() {
         line.measured = line.width;
-        if spec.word_wrap && (line.wrapped || line.width > line_limit(spec, index)) {
+        if spec.breaks != Wrap::None && (line.wrapped || line.width > line_limit(spec, index)) {
             line.width = width_without_end_spaces(line, measure);
         }
     }
@@ -300,7 +360,14 @@ fn line_limit(spec: &InlineLayoutSpec<'_>, index: usize) -> f32 {
 /// Whether an item that needs `width` crosses the end of the last line.
 fn crosses(lines: &[InlineLine], spec: &InlineLayoutSpec<'_>, width: f32) -> bool {
     let line = lines.last().expect("layout keeps one line");
-    spec.word_wrap && line.width > 0.0 && line.width + width > line_limit(spec, lines.len() - 1)
+    spec.breaks != Wrap::None
+        && line.width > 0.0
+        && line.width + width > line_limit(spec, lines.len() - 1)
+}
+
+fn wrap_line(lines: &mut Vec<InlineLine>) {
+    lines.last_mut().expect("layout keeps one line").wrapped = true;
+    lines.push(InlineLine::default());
 }
 
 /// Add an item to the last line, or to a new one when the width it needs to
@@ -313,8 +380,7 @@ fn place(
     (width, height): (f32, f32),
 ) {
     if needed.is_some_and(|needed| crosses(lines, spec, needed)) {
-        lines.last_mut().expect("layout keeps one line").wrapped = true;
-        lines.push(InlineLine::default());
+        wrap_line(lines);
     }
     let line = lines.last_mut().expect("layout keeps one line");
     line.items.push(PlacedItem {

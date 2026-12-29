@@ -1,7 +1,7 @@
 //! Retail/PTR tooltip row heights are the row FontString's own measured height.
 //!
-//! Item 6948 has four rows including its `Use:` line and header. Heights follow each row's own
-//! FontString measurement on both profiles.
+//! Item 6948 has four rows including its `Use:` line and header; the PTR feedback addon adds two.
+//! Heights follow each row's own FontString measurement on both profiles.
 //!
 //! Native contract: WM63 L23 section 3 (lines 42-44). Height adds attachment
 //! overflow around the left FontString's measured height; layout uses
@@ -63,6 +63,17 @@ const HELPERS: &str = r#"
             label .. " rows sum to the measured height (" .. table.concat(rowDetails, ", ") .. ")")
         return heights
     end
+
+    -- PTR: `PTR_IssueReporter.HookIntoTooltip` (`Blizzard_PTRFeedback_Frames.lua`) adds an empty
+    -- row and its report row to an item with a name and a link.
+    function MTReportRows(tip, itemRows)
+        if not PTR_IssueReporter then return 0 end
+        assert(tip:GetLeftLine(itemRows + 1):GetText() == " ", "an empty row before the report row")
+        local report = tip:GetLeftLine(itemRows + 2):GetText()
+        assert(report:find(PTR_IssueReporter.BugTooltipPartialString, 1, true),
+            "the report row: " .. tostring(report))
+        return 2
+    end
 "#;
 
 fn measured_env() -> wow_ui_sim::lua_api::WowLuaEnv {
@@ -79,8 +90,9 @@ const ITEM_ROWS: &str = r#"
         assert(GameTooltip:SetItemByID(6948), "item data must reach the tooltip")
         GameTooltip:Show()
         local expectedRows = 4
-        assert(GameTooltip:NumLines() == expectedRows,
-            "item 6948 lines on this profile: expected " .. tostring(expectedRows) ..
+        local reportRows = MTReportRows(GameTooltip, expectedRows)
+        assert(GameTooltip:NumLines() == expectedRows + reportRows,
+            "item 6948 lines on this profile: expected " .. tostring(expectedRows + reportRows) ..
             ", got " .. tostring(GameTooltip:NumLines()))
 
         local heights = MTNearMeasuredHeight(GameTooltip, "GameTooltip")

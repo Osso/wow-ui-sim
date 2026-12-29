@@ -370,6 +370,12 @@ impl Family {
     }
 }
 
+/// A slot without a valid stat, or with a stat of zero percent (clean-room answer 481). The client
+/// also asks for a socket percentage of zero: no Retail or PTR item has one without a percent.
+fn is_free_slot((stat_id, percent): &(i16, u16)) -> bool {
+    !(0..=141).contains(stat_id) || *percent == 0
+}
+
 /// WM97b Type 2: stat ID 0..=141, percentage accumulates with 32-bit wrap.
 fn apply_stat(row: &BonusRow, accumulator: &mut Accumulator) -> Result<(), String> {
     let stat_id = row.values[0];
@@ -380,7 +386,7 @@ fn apply_stat(row: &BonusRow, accumulator: &mut Accumulator) -> Result<(), Strin
         .stats
         .iter()
         .position(|(id, _)| i32::from(*id) == stat_id)
-        .or_else(|| accumulator.stats.iter().position(|(id, _)| *id < 0))
+        .or_else(|| accumulator.stats.iter().position(is_free_slot))
         .ok_or_else(|| {
             unknown(format!(
                 "bonus row {} Type 2 finds no free stat slot (native fatal status)",
@@ -473,4 +479,24 @@ fn apply_config(accumulator: &mut Accumulator) -> Result<(), String> {
     }
     accumulator.family.era = config.squish_era_id;
     Ok(())
+}
+
+#[cfg(all(test, any(feature = "client-retail", feature = "client-ptr")))]
+mod tests {
+    use super::*;
+
+    /// Hellscream's Reach Tabard: stat 0 with zero percent in all ten slots.
+    const TABARD: u32 = 63378;
+
+    #[test]
+    fn a_stat_takes_the_first_slot_with_only_zero_values() {
+        // Made link (UNKNOWN in the game): lists 509 and 503 have stat 7 with 79 and stat 5 with 53.
+        let item = crate::items::get_item(TABARD).unwrap();
+        assert_eq!(item.stat_modifier_bonus_stat, [0; 10]);
+        let mut accumulator = Accumulator::new(item);
+        for list in [509, 503, 509] {
+            apply_list(list, &mut accumulator, 0).unwrap();
+        }
+        assert_eq!(accumulator.stats[..3], [(7, 158), (5, 53), (0, 0)]);
+    }
 }

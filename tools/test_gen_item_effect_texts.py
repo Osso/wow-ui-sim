@@ -6,6 +6,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from classic_db2 import Tables
@@ -13,6 +14,7 @@ from gen_item_effect_texts import MARKED, OUTPUT, RAW_AMOUNT, TALENT_TOKEN, Effe
 from raw_spell_texts import book_spells, shared_spells
 from spell_amounts import can_have_power
 from spell_conditions import mark_conditions
+from spell_enchants import amounts, item_levels
 
 CLIENTS = {"era", "wrath", "mists", "retail", "ptr", "wowforever"}
 CSV_FILES = {
@@ -661,6 +663,41 @@ class TalentAmountTest(unittest.TestCase):
             self.assertEqual(text.certain_text(3)[0], "$@spelldesc1 Deals 4.")
             self.assertEqual(text.outside, {1})
 
+    def test_a_text_keeps_the_tokens_of_its_enchant(self):
+        shown = "Adds $ec1, $5ecs2 and $ec2s1% for $ecd, from $ecim to $5ecix."
+        self.assertEqual(self.read(3, shown)[1], (shown, ""))
+
+    def test_an_amount_of_an_enchant_is_rounded_away_from_zero(self):
+        """Clean room answer 486: no lowest amount, and no stored amount for points of 0."""
+        levels = SimpleNamespace(scale_curve=lambda *_: "Gem2", curves={"Gem2": {35: "2.5"}})
+        row = {"ScalingClass": "-4", "Flags": "32", "MaxLevel": "35"}
+        row |= {f"EffectPointsMin_{i}": "7" for i in range(3)}
+        for points, shown in ((("0.18", "0", "0.2"), [0, 0, 1]), (("-0.2", "-0.18", "1"), [-1, 0, 3])):
+            self.assertEqual(amounts(levels, row | {f"EffectScalingPoints_{i}": p for i, p in enumerate(points)}), shown)
+
+    def test_a_text_keeps_the_tokens_of_the_player_and_calculations_with_an_enchant(self):
+        for shown in ("Adds $ec1 $pri up to $ctrmax2067.", "Less by ${$ec2s1/-60000} min."):
+            self.assertEqual(self.read(3, shown)[1], (shown, ""))
+        self.assertEqual(self.read(3, "Up to $ctrmax807.")[1], ("", "$c"))
+
+    def test_an_item_level_of_an_older_era_is_an_error(self):
+        row = {"ID": "7", "ItemLevelMin": "10", "ItemLevelMax": "344"}
+        for client, era in (("retail", "0"), ("ptr", "2"), ("wowforever", "1")):
+            self.assertEqual(item_levels(client, row | {"ItemSquishEraID": era}), ("10", "344"), client)
+        with self.assertRaises(ValueError):
+            item_levels("retail", row | {"ItemSquishEraID": "1"})
+
+    def test_a_text_with_an_enchant_stays_outside_the_text_that_contains_it(self):
+        with tempfile.TemporaryDirectory() as cache:
+            text = effect_text(cache)
+            text.spells[1]["Description_lang"] = "Adds $ec1."
+            text.spells[5]["Description_lang"] = "Adds $ec1 for $ctrmax807."
+            text.spells[3]["Description_lang"] = "Now: $@spelldesc1"
+            self.assertEqual(text.certain_text(3), ("Now: $@spelldesc1", ""))
+            self.assertEqual(text.outside, {1})
+            text.spells[3]["Description_lang"] = "Now: $@spelldesc5"
+            self.assertEqual(text.certain_text(3), ("", "$c"))
+
     def test_a_digit_behind_such_an_amount_is_an_error(self):
         self.assertEqual(self.read(1, "Deals $s2$s1.")[1], ("", "digit behind an amount of a talent"))
 
@@ -677,6 +714,31 @@ class RowTest(unittest.TestCase):
 
 
 class CommittedTextTest(unittest.TestCase):
+    def test_default_enchants_and_argument_spells(self):
+        for client in ("retail", "ptr"):
+            rows = dict(row.split("\t", 1) for row in (OUTPUT / f"{client}-amounts.tsv").read_text().splitlines())
+            # Enchant 6617 names 390116 in slot 2.
+            self.assertEqual(rows["389417.0"], "counts\tec=4,0,0,5,390116,0,0,60,0,10,120")
+            self.assertEqual(rows["390116.1"], "level\tlow=3 high=3")
+            # Ranks 13 and 14 only: the first row, enchant 7962.
+            self.assertEqual(rows["1236057.0"], "counts\tec=15,186,0,63,7,0,0,80,0,120,0")
+            # Flag 0x20 and MaxLevel 1: the amount of level 1, not of level 25.
+            self.assertEqual(rows["389519.0"], "counts\tec=23,0,0,82,0,0,1,1,0,50,80")
+            # Clean room answer 485: the stored item levels.
+            self.assertTrue(rows["1233394.0"].endswith(",350,0"))
+            self.assertTrue(rows["1315084.0"].endswith(",266,344"))
+
+    def test_the_enchant_of_an_item_has_its_text_and_its_amounts(self):
+        """The spells of the items 244642 (Retail, PTR) and 273483 (Forever)."""
+        for client, spell, part in (("retail", "1243979", "$ec1"), ("ptr", "1243979", "$ec1"),
+                                    ("wowforever", "13421", "increase armor by $ec1.")):
+            texts = {key: text for key, _, text in read_rows(OUTPUT / f"{client}-spells.tsv")}
+            self.assertIn(part, texts[spell])
+            amounts = dict(row.split("\t", 1) for row in (OUTPUT / f"{client}-amounts.tsv").read_text().splitlines())
+            for key, text in texts.items():
+                if re.search(r"(?i)\$ec", text):
+                    self.assertIn("ec=", amounts[f"{key}.0"], (client, key))
+
     def test_word_of_glory_has_the_second_low_level_factor(self):
         """The row of 130551 in the text of 85673: clean room answer 323, A3."""
         texts = {key: text for key, _, text in read_rows(OUTPUT / "mists-spells.tsv")}

@@ -4,7 +4,7 @@
 
 use super::*;
 use crate::render::editbox_layout::{EditBoxLayoutRequest, prepare_editbox_layout};
-use crate::render::single_line::fitted_extent;
+use crate::render::single_line::{fitted_extent, widest_line_width};
 use crate::widget::TextJustify;
 
 const PIXEL: LineRule = LineRule::Pixel { px_per_unit: 1.0 };
@@ -230,13 +230,25 @@ fn a_measured_line_has_the_space_at_its_break() {
         ("AA AAAA", 17.0, 20.0, 3),
         ("AA ", 17.0, 19.0, 1),
         ("|T133784:5|tA A", 24.0, 17.0, 2),
+        ("|T133784:5|tAAAA", 20.0, 16.0, 3),
+        ("A|T133784:5|t AAAA A", 20.0, 20.0, 4),
     ] {
         let markup = text.contains('|').then_some(text);
-        let found = fitted_extent(&mut fonts, (text, markup), &face, region);
+        let wrap = (region, Wrap::WordOrGlyph);
+        let found = fitted_extent(&mut fonts, (text, markup), &face, wrap);
         let context = format!("{text:?} in {region}");
         assert_near(found.0, width, &context);
         assert_eq!(found.1, lines, "{context}");
     }
+}
+
+/// `IsTruncated` finds a word that leaves the region, so its measure keeps the word whole.
+#[test]
+fn the_widest_line_keeps_a_wide_word_beside_an_icon_whole() {
+    let markup = Some("|T133784:5|tAAAA A");
+    let face = plain(10.0, PIXEL);
+    let widest = widest_line_width(&mut fonts(), ("", markup), &face, Some(20.0));
+    assert_near(widest, 32.0, "AAAA");
 }
 
 /// A newline ends its line with the end width; the next line starts again.
@@ -470,7 +482,59 @@ fn a_wrapped_head_in_a_game_font_has_the_native_width() {
         (Some("|T133784:12|tCurrent Rating"), 12.0 + 52.0),
     ] {
         let text = ("Current Rating", markup);
-        let found = fitted_extent(&mut fonts, text, &face, 85.0);
+        let found = fitted_extent(&mut fonts, text, &face, (85.0, Wrap::WordOrGlyph));
         assert_eq!(found, (width, 2), "{markup:?}");
+    }
+}
+
+fn parts(text: &str) -> Vec<&str> {
+    let mut start = 0;
+    let ends = unicode_linebreak::linebreaks(text).map(|(end, _)| end);
+    ends.map(|end| &text[std::mem::replace(&mut start, end)..end])
+        .collect()
+}
+
+/// After a space, `-`, `;` and `/`, but not between `-` and `,` or `-` (answer 291).
+#[test]
+fn plain_text_breaks_where_the_client_breaks_it() {
+    for (text, expected) in [
+        ("Say \"Hi\" (now)", &["Say ", "\"Hi\" ", "(now)"][..]),
+        ("Type /dance  now", &["Type ", "/", "dance  ", "now"]),
+        ("1/2 a/b;c", &["1/", "2 ", "a/", "b;", "c"]),
+        ("well-known -5", &["well-", "known ", "-", "5"]),
+        ("a--b -, c-", &["a--", "b ", "-, ", "c-"]),
+        ("no\u{a0}break", &["no\u{a0}break"]),
+        ("why?no a\u{2014}b", &["why?no ", "a\u{2014}b"]),
+        // East Asian text keeps the Unicode rules: no line starts with a full stop.
+        (
+            "\u{4f60}\u{597d}\u{3002}",
+            &["\u{4f60}", "\u{597d}\u{3002}"],
+        ),
+    ] {
+        assert_eq!(parts(text), expected, "{text}");
+    }
+}
+
+/// The region holds the first part and one letter more, so only a break at the end
+/// of that part gives this second line.
+#[test]
+fn plain_text_and_text_with_icons_break_at_the_same_letter() {
+    let mut fonts = fonts();
+    let face = plain(10.0, PIXEL);
+    for (first, second) in [
+        ("AA/", "AAA"),
+        ("AA-", "AAA"),
+        ("AA;", "AAA"),
+        ("A\" ", "(AA"),
+    ] {
+        let text = format!("{first}{second}");
+        let more = &second[..1];
+        let region = fonts.measure_text_advance((&format!("{first}{more}"), Some('A')), &face);
+        let starts = fonts.measure_wrap_starts(&text, &face, region);
+        assert_eq!(starts, [0, first.len()], "{text}");
+        let markup = format!("{text}|T133784:1|t");
+        let wrap = (region, Wrap::WordOrGlyph);
+        let lines = fitted_extent(&mut fonts, ("", Some(&markup)), &face, wrap).1;
+        assert_eq!(lines, 2, "{markup}");
     }
 }

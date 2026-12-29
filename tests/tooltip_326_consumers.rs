@@ -91,9 +91,9 @@ fn assert_achievement_hover(env: &WowLuaEnv, id: i32, title: &str, desc: &str) {
     .unwrap();
 }
 
-fn assert_string_id_policy(env: &WowLuaEnv, is_retail: bool) {
-    // Retail only: digit-string resolves; Forever/PTR declare number.
-    if is_retail {
+fn assert_string_id_policy(env: &WowLuaEnv, takes_digit_strings: bool) {
+    // The Shared Pet Journal of Retail and PTR stores digit strings; Forever does not load it.
+    if takes_digit_strings {
         env.exec(&format!(
             "local d = C_TooltipInfo.GetAchievementByID('{ACH_ONE}'); \
              assert(d and d.id == {ACH_ONE}, 'digit-string id must resolve')"
@@ -102,7 +102,7 @@ fn assert_string_id_policy(env: &WowLuaEnv, is_retail: bool) {
     } else {
         env.exec(&format!(
             "local ok = pcall(C_TooltipInfo.GetAchievementByID, '{ACH_ONE}'); \
-             assert(not ok, 'digit-string id must error off Retail')"
+             assert(not ok, 'digit-string id must error on Forever')"
         ))
         .unwrap();
     }
@@ -119,9 +119,7 @@ fn achievement_by_id_publishes_achievement_payload_on_all_declaring_profiles() {
     seed_achievements(&env);
     assert_achievement_hover(&env, ACH_ONE, "Alpha Pup", "Raise the alpha pup.");
     assert_achievement_hover(&env, ACH_TWO, "Beta Pup", "Raise the beta pup.");
-    let is_retail =
-        wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::Retail;
-    assert_string_id_policy(&env, is_retail);
+    assert_string_id_policy(&env, wow_ui_sim::client_profile::ACTIVE.uses_retail_model());
     env.exec("assert(C_TooltipInfo.GetAchievementByID(999999) == nil)")
         .unwrap();
 }

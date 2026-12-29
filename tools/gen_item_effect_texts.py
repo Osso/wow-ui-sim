@@ -36,6 +36,7 @@ from spell_amounts import EXTRA_TICK, MODERN_CLIENTS, SpellAmounts
 from spell_areas import SpellAreas
 from spell_conditions import MARK, UNDEFINED, Variables, branch_end, last_branches, mark_conditions, variants
 from spell_durations import has, single
+from spell_enchants import READ_ENCHANT, keep_enchants
 from talent_points import CLIENTS as TALENT_CLIENTS, changeable_effects, changes, point_rows
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -74,6 +75,8 @@ OTHER_SPELL = re.compile(r"\$((?:[*/]\d+;)?)(\d+)(?=[A-Za-z])")
 # An amount that the rank of a talent changes, `$#=378285s2;`. The written text has the token `$378285s2`.
 TALENT_AMOUNT = r"\$#=(\d+[smoSMO]\d+);"
 TALENT_TOKEN = re.compile(r"\$\d+[smoSMO]\d+")
+# The tokens of a written text whose values need a row.
+KEPT_TOKEN = re.compile(rf"{TALENT_TOKEN.pattern}|{READ_ENCHANT}")
 # An amount that depends on the player or on the item: see spell_amounts.py.
 LEVEL_AMOUNT = rf"(?:\$#\d+[smoSMO]|{TALENT_AMOUNT.replace('(', '(?:')})"
 # The damage or the delay of a weapon: `weapon_values.rs` has the value.
@@ -101,11 +104,13 @@ MAX_DEPTH = 50
 TESTED = r"\$#\?[\w&|!()<>=.,]+"
 # `$ghis:her;`: the resolver knows the sex of the player.
 SEX = r"\$[gG][^:;$(]*:[^;$]*;"
+# The primary stat, and the level limits for the expansion of the player. The resolver knows no other ContentTuning ID.
+PLAYER_TOKEN = r"\$\d*(?:pri|ctrm(?:in|ax)(?:2066|2067|3322|3615))(?![A-Za-z0-9])"
 MARKED = re.compile(
-    rf"\$z|{WEAPON_TOKEN.pattern}|\$l[^:;$]*:[^;$]*;|{SEX}|{TESTED}|{NAME}|\$@spelldesc\d+|{FAILED.pattern}|{LEVEL_AMOUNT}|\$\{{\d+:\d+\}}"
-    rf"|\$\{{(?:[-+*/%^(),.\s\d\[\]]|{FUNCTION}|{LEVEL_AMOUNT}|{POWER}|{TESTED})+\}}(?:\.\d)?"
+    rf"\$z|{WEAPON_TOKEN.pattern}|\$l[^:;$]*:[^;$]*;|{SEX}|{TESTED}|{NAME}|\$@spelldesc\d+|{FAILED.pattern}|{READ_ENCHANT}|{PLAYER_TOKEN}|{LEVEL_AMOUNT}|\$\{{\d+:\d+\}}"
+    rf"|\$\{{(?:[-+*/%^(),.\s\d\[\]]|{FUNCTION}|{LEVEL_AMOUNT}|{POWER}|{READ_ENCHANT}|{TESTED})+\}}(?:\.\d)?"
 )
-LATER = re.compile(rf"{LEVEL_AMOUNT}|{POWER}")
+LATER = re.compile(rf"{LEVEL_AMOUNT}|{POWER}|{READ_ENCHANT}")
 RAW_PARTS = (
     ("reference to another text", r"\$@"),
     ("$<variable>", r"\$<"),
@@ -343,6 +348,8 @@ class EffectText(SpellText):
     def keep_raw_amounts(self, texts):
         """The rows for the effects that `texts` name. An effect without a known amount has no row."""
         self.level_amounts.effect_rows.update(self.named_spell_rows(texts))
+        if self.tables.client in MODERN_CLIENTS:
+            texts = [*texts, *keep_enchants(self, texts)]
         for (spell, index), codes in self.named_effects(texts).items():
             with contextlib.suppress(LookupError):
                 self.keep_raw_amount(spell, index, codes)
@@ -424,7 +431,8 @@ class EffectText(SpellText):
             text = self.resolve(spell, AURA_AMOUNT.sub(r"$\1s", self.spells[spell]["AuraDescription_lang"]))
         else:
             text = self.description(spell)
-        if re.search(TALENT_AMOUNT, text):
+        has_enchant = re.search(READ_ENCHANT, text) and "$" not in MARKED.sub("", text)
+        if has_enchant or re.search(TALENT_AMOUNT, text):
             # The amounts depend on the spell of the text (VERIFIED, answer 440, c), which the resolver knows.
             self.outside.add(spell)
         elif not FAILED.search(text):
@@ -696,7 +704,7 @@ def write_client(client, cache):
     # With a weapon in the slot such a spell has its raw text.
     generated = {spell for spell, _, shown in texts if not WEAPON_TOKEN.search(shown)}
     raw = list(raw_texts(tables, generated))
-    raw += [(spell, " ".join(TALENT_TOKEN.findall(shown))) for spell, _, shown in texts]
+    raw += [(spell, " ".join(KEPT_TOKEN.findall(shown))) for spell, _, shown in texts]
     text.keep_raw_amounts(raw)
     if client in MODERN_CLIENTS:
         text.keep_mastery_factors()

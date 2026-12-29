@@ -470,6 +470,12 @@ fn parse_effect_token(current_spell_id: u32, token: &str) -> Option<EffectToken>
     let (referenced_id, digits) = parse_number_prefix(token);
     let spell_id = token_spell(current_spell_id, referenced_id);
     let suffix = &token[digits..];
+    if let Some(rest) = suffix
+        .strip_prefix("ec")
+        .or_else(|| suffix.strip_prefix("EC"))
+    {
+        return enchant_token(spell_id, rest, digits + 2);
+    }
     let (kind, letters) = split_letter(suffix)?;
     let (named_index, effect_digits) = parse_effect_index(kind, &suffix[letters..]);
     Some(EffectToken {
@@ -478,6 +484,60 @@ fn parse_effect_token(current_spell_id: u32, token: &str) -> Option<EffectToken>
         kind,
         length: digits + letters + effect_digits,
     })
+}
+
+/// An index in the enchant row, not in SpellEffect.
+const ENCHANT: char = '⚒';
+const ENCHANT_DURATION: u32 = 8;
+
+/// `$ec1s2` reads `$s2` of argument 1. `$ecs1` reads the first amount (answer 461).
+fn enchant_token(spell_id: u32, rest: &str, prefix: usize) -> Option<EffectToken> {
+    let field = |index, length| EffectToken {
+        spell_id,
+        index,
+        kind: ENCHANT,
+        length: prefix + length,
+    };
+    if let Some((index, length)) = enchant_limit(rest) {
+        return Some(field(index, length));
+    }
+    let alias = usize::from(rest.starts_with(['s', 'S']));
+    let (slot, digits) = parse_number_prefix(&rest[alias..]);
+    let index = slot.unwrap_or(1).checked_sub(1).filter(|slot| *slot < 3)?;
+    let length = alias + digits;
+    let tail = &rest[length..];
+    if alias == 0 && tail.starts_with(['s', 'S']) {
+        let argument = crate::spell_amounts::enchant(spell_id)?[3 + index as usize];
+        return Some(argument_amount(
+            u32::try_from(argument).ok()?,
+            &tail[1..],
+            prefix + length + 1,
+        ));
+    }
+    Some(field(index, length))
+}
+
+/// The place in the row and the length of the name behind `$ec`. `$ecim` and `$ecix` are the stored item levels
+/// (VERIFIED, answer 485).
+fn enchant_limit(name: &str) -> Option<(u32, usize)> {
+    match name.as_bytes() {
+        [b'i' | b'I', b'm' | b'M', ..] => Some((9, 2)),
+        [b'i' | b'I', b'x' | b'X', ..] => Some((10, 2)),
+        [b'm' | b'M', ..] => Some((6, 1)),
+        [b'x' | b'X', ..] => Some((7, 1)),
+        [b'd' | b'D', ..] => Some((ENCHANT_DURATION, 1)),
+        _ => None,
+    }
+}
+
+fn argument_amount(spell_id: u32, tail: &str, prefix: usize) -> EffectToken {
+    let (effect, count) = parse_effect_index('s', tail);
+    EffectToken {
+        spell_id,
+        index: existing_effect_index('s', spell_id, effect),
+        kind: 's',
+        length: prefix + count,
+    }
 }
 
 fn effect_value(sim: &Reader, spell_id: u32, index: u32, kind: char) -> Option<f64> {
@@ -491,6 +551,7 @@ fn effect_value(sim: &Reader, spell_id: u32, index: u32, kind: char) -> Option<f
         'w' => server_amount(sim, spell_id, index)?.abs().round(),
         SIGNED_AURA_AMOUNT => server_amount(sim, spell_id, index)?.round(),
         'W' => server_amount(sim, spell_id, index)?,
+        ENCHANT => f64::from(crate::spell_amounts::enchant(spell_id)?[index as usize]),
         PROC_COOLDOWN => crate::spell_amounts::proc_cooldown(spell_id)?,
         'h' | 'H' | 'n' | 'N' | 'u' | 'U' | 'i' | 'I' => {
             crate::spell_amounts::count(spell_id, kind.to_ascii_lowercase())?
