@@ -401,6 +401,7 @@ fn spent_points_stay_in_the_config_of_their_specialization() {
 }
 
 /// The host change, the end of the activation cast and the instant `SetSpecialization`.
+/// The error of a listener stops neither the later events nor the caller.
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn a_specialization_change_sends_each_event_once() {
@@ -425,6 +426,9 @@ fn a_specialization_change_sends_each_event_once() {
             assert(sent == wanted, sent)
             SENT = {}
         end
+        local failing = CreateFrame("Frame")
+        failing:RegisterEvent("PLAYER_SPECIALIZATION_CHANGED")
+        failing:SetScript("OnEvent", function() FAILED = (FAILED or 0) + 1; error("addon error") end)
         A_Admin.SetManualClock(100)
         A_Admin.SetSpec(3)
         checkSent(301)
@@ -440,7 +444,7 @@ fn a_specialization_change_sends_each_event_once() {
     )
     .unwrap();
     wow_ui_sim::lua_api::cast_completion::tick_casting(&env);
-    env.exec("checkSent(201)").unwrap();
+    env.exec("checkSent(201); assert(FAILED == 3)").unwrap();
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
