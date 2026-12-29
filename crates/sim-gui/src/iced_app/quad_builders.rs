@@ -16,7 +16,7 @@ use wow_ui_sim::render::single_line::{
 };
 use wow_ui_sim::render::wow_markup::InlineColorChange;
 use wow_ui_sim::render::{BlendMode, QuadBatch, strip_wow_markup};
-use wow_ui_sim::widget::{Affine2, MASK_TEXTURE_LIMIT, TextJustify, WidgetType};
+use wow_ui_sim::widget::{Affine2, CooldownPart, MASK_TEXTURE_LIMIT, TextJustify, WidgetType};
 
 use super::masking::{
     apply_mask_texture, apply_mask_to_deformed_texture, hide_region_quads, mask_transform,
@@ -484,7 +484,8 @@ pub fn emit_frame_quads(
         transform_vertices(&mut batch.vertices[vert_before..], map);
     }
     let cut = apply_region_masks(batch, &frame, map.as_ref(), vert_before);
-    let triangles = cut || draws_deformed(frame.widget, map.as_ref());
+    let triangles =
+        cut || draws_cooldown_edge(&frame) || draws_deformed(frame.widget, map.as_ref());
     clip_region_quads(batch, &frame, triangles, vert_before);
     radial::cut_radial_progress(batch, &frame, map.as_ref(), vert_before);
 
@@ -499,6 +500,11 @@ pub fn emit_frame_quads(
 /// Whether the drawn quads of the region are not upright rects.
 pub(super) fn draws_deformed(widget: &wow_ui_sim::widget::Frame, map: Option<&Affine2>) -> bool {
     needs_triangle_clip(widget) || map.is_some_and(|map| !map.keeps_upright())
+}
+
+fn draws_cooldown_edge(frame: &FrameQuadEmit<'_>) -> bool {
+    let part = frame.registry.cooldown_part(frame.widget);
+    matches!(part, Some((_, CooldownPart::Edge)))
 }
 
 /// `triangles` says that the region is not drawn as upright quads.
