@@ -22,8 +22,15 @@ fn get_active_config_id_returns_protection_default() {
     let active: i32 = env
         .eval("return C_ClassTalents.GetActiveConfigID()")
         .unwrap();
-    let expected = if cfg!(feature = "client-wowforever") { 1486 } else { 201 };
-    assert_eq!(active, expected, "seeded class starts on the profile config");
+    let expected = if cfg!(feature = "client-wowforever") {
+        1486
+    } else {
+        201
+    };
+    assert_eq!(
+        active, expected,
+        "seeded class starts on the profile config"
+    );
 }
 
 #[cfg(not(feature = "client-wowforever"))]
@@ -98,8 +105,16 @@ fn get_hero_talent_specs_for_class_spec_returns_array_and_level() {
 #[test]
 fn get_trait_tree_for_spec_returns_tree_id() {
     let env = env();
-    let (spec, expected) = if cfg!(feature = "client-wowforever") { (1486, 1100) } else { (66, 790) };
-    let tree_id: i32 = env.eval(&format!("return C_ClassTalents.GetTraitTreeForSpec({spec})")).unwrap();
+    let (spec, expected) = if cfg!(feature = "client-wowforever") {
+        (1486, 1100)
+    } else {
+        (66, 790)
+    };
+    let tree_id: i32 = env
+        .eval(&format!(
+            "return C_ClassTalents.GetTraitTreeForSpec({spec})"
+        ))
+        .unwrap();
     assert_eq!(tree_id, expected, "Paladin class talent tree");
 }
 
@@ -143,8 +158,14 @@ fn initialize_view_loadout_drives_trait_node_spec_visibility() {
         "viewing another spec must not replace the active loadout"
     );
     assert!(holy_visible, "Holy hero selection node should be visible");
-    assert!(prot_visible, "Protection hero selection node should be visible");
-    assert!(ret_visible, "Retribution hero selection node should be visible");
+    assert!(
+        prot_visible,
+        "Protection hero selection node should be visible"
+    );
+    assert!(
+        ret_visible,
+        "Retribution hero selection node should be visible"
+    );
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
@@ -342,6 +363,38 @@ fn an_unknown_config_shows_no_talents_of_the_present_specialization() {
         assert(not C_Traits.GetNodeInfo(987654, protectionNode).isVisible)
         "#,
     )
+    .unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_level_change_keeps_the_viewed_specialization() {
+    let env = env();
+    env.exec(
+        r#"
+        local view, holyNode = Constants.TraitConsts.VIEW_TRAIT_CONFIG_ID, 99839
+        C_ClassTalents.InitializeViewLoadout(65, 80)
+        assert(C_Traits.GetNodeInfo(view, holyNode).isVisible)
+        A_Admin.SetPlayerLevel(75)
+        assert(C_Traits.GetNodeInfo(view, holyNode).isVisible)
+        "#,
+    )
+    .unwrap();
+}
+
+/// The trees are those of all classes, not only of the player's class.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn all_tree_ids_have_the_tree_of_each_class() {
+    let env = env();
+    env.exec(&format!(
+        r#"
+        local all = C_Traits.GetAllTreeIDs()
+        for _, treeID in ipairs({CLASS_TREES}) do
+            assert(tContains(all, treeID), treeID)
+        end
+        "#
+    ))
     .unwrap();
 }
 

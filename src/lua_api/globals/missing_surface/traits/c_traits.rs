@@ -15,7 +15,7 @@ pub(super) fn register_c_traits(state: &mut LuaState) -> LuaResult<()> {
 
 fn c_traits_generate_import_string(state: &mut LuaState) -> LuaResult<u32> {
     let config_id = i32::from_stack(state, 1)?;
-    let import = create_string(state, &format!("RILUA:PALADIN:{config_id}"));
+    let import = create_string(state, &format!("RILUA:{config_id}"));
     state.push(import);
     Ok(1)
 }
@@ -599,13 +599,9 @@ fn c_traits_get_tree_nodes(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn c_traits_get_all_tree_ids(state: &mut LuaState) -> LuaResult<u32> {
-    let tree_ids = if cfg!(feature = "client-wowforever") {
-        let mut ids = TRAIT_TREE_DB.keys().copied().collect::<Vec<_>>();
-        ids.sort_unstable();
-        push_u32_array(state, ids)
-    } else {
-        push_u32_array(state, [1, 790, 994])
-    };
+    let mut ids = TRAIT_TREE_DB.keys().copied().collect::<Vec<_>>();
+    ids.sort_unstable();
+    let tree_ids = push_u32_array(state, ids);
     state.push(tree_ids);
     Ok(1)
 }
