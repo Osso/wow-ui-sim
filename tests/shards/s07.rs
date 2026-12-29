@@ -28,6 +28,9 @@ mod action_bar_membership;
 #[path = "../actor_set_model_by_creature_display_id.rs"]
 mod actor_set_model_by_creature_display_id;
 
+#[path = "../addon_import.rs"]
+mod addon_import;
+
 #[cfg(feature = "optional-tests")]
 #[path = "../addon_loading_perf.rs"]
 mod addon_loading_perf;
@@ -360,6 +363,9 @@ mod challenge_run_profile_surface;
 
 #[path = "../character_create_retire_workarounds_95.rs"]
 mod character_create_retire_workarounds_95;
+
+#[path = "../character_creation_customization_rules.rs"]
+mod character_creation_customization_rules;
 
 #[path = "../character_creation_publisher.rs"]
 mod character_creation_publisher;
@@ -807,6 +813,9 @@ mod patch_9_2_5_publication_fixes;
 #[path = "../patch_9_2_7_publication_sweep.rs"]
 mod patch_9_2_7_publication_sweep;
 
+#[path = "../pcall_with_env.rs"]
+mod pcall_with_env;
+
 #[cfg(feature = "gui")]
 #[path = "../perf/addon_loading.rs"]
 pub(crate) mod perf_addon_loading;
@@ -908,6 +917,9 @@ mod secrets_publication_queries;
 
 #[path = "../secure_helpers_surface.rs"]
 mod secure_helpers_surface;
+
+#[path = "../secure_print.rs"]
+mod secure_print;
 
 #[path = "../settings_loaded_notification.rs"]
 mod settings_loaded_notification;
