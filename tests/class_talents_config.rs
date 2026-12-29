@@ -804,3 +804,49 @@ fn supplied_trait_metadata_is_keyed_by_config_node_and_unit() {
         assert(not C_Traits.IsReadyForCommit())
     "#).unwrap();
 }
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn the_combat_configs_hold_the_active_config_and_the_loadouts() {
+    let env = env();
+    env.exec(
+        r#"
+        local configs = C_Traits.GetConfigsByType(Enum.TraitConfigType.Combat)
+        local loadouts = C_ClassTalents.GetConfigIDsBySpecID()
+        assert(configs[1] == C_ClassTalents.GetActiveConfigID())
+        assert(#configs == #loadouts + 1, #configs)
+        for index, loadout in ipairs(loadouts) do assert(configs[index + 1] == loadout) end
+        assert(#C_Traits.GetConfigsByType(Enum.TraitConfigType.Invalid) == 0)
+        "#,
+    )
+    .expect("combat configs");
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn can_refund_rank_agrees_with_the_node_info() {
+    let env = env();
+    env.exec(
+        r#"
+        local config = C_ClassTalents.GetActiveConfigID()
+        local tree = C_Traits.GetConfigInfo(config).treeIDs[1]
+        local refundable = 0
+        for _, node in ipairs(C_Traits.GetTreeNodes(tree)) do
+            local canRefund = C_Traits.CanRefundRank(config, node)
+            assert(canRefund == C_Traits.GetNodeInfo(config, node).canRefundRank, node)
+            if canRefund then refundable = refundable + 1 end
+        end
+        assert(refundable > 0)
+        assert(C_Traits.CanRefundRank(config, 0) == false)
+        "#,
+    )
+    .expect("refundable nodes");
+}

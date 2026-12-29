@@ -561,6 +561,64 @@ fn c_traits_can_purchase_rank(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// The value of `canRefundRank` in the node info; false for a config that is not active.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+fn c_traits_can_refund_rank(state: &mut LuaState) -> LuaResult<u32> {
+    let config_id = i32::from_stack(state, 1)?;
+    let node_id = u32::from_stack(state, 2)?;
+    let can_refund = {
+        let sim = borrow_state(state)?;
+        sim.talents.is_active_config(config_id)
+            && TRAIT_NODE_DB
+                .get(&node_id)
+                .is_some_and(|node| ConfigRanks::active(&sim).can_refund(node))
+    };
+    state.push(Val::Bool(can_refund));
+    Ok(1)
+}
+
+/// `Enum.TraitConfigType`. INFERRED: the combat configs are those of the current specialization.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+fn c_traits_get_configs_by_type(state: &mut LuaState) -> LuaResult<u32> {
+    const COMBAT: i32 = 1;
+    const PROFESSION: i32 = 2;
+    const GENERIC: i32 = 3;
+    let configs = match i32::from_stack(state, 1)? {
+        COMBAT => combat_config_ids(&*borrow_state(state)?),
+        PROFESSION => profession_config_ids(&*borrow_state(state)?),
+        GENERIC => [GENERIC_CONFIG_ID, DELVES_COMPANION_CONFIG_ID]
+            .into_iter()
+            .filter(|&config| {
+                trait_tree_id_for_config(state, config)
+                    .is_some_and(|tree| TRAIT_TREE_DB.contains_key(&tree))
+            })
+            .collect(),
+        _ => Vec::new(),
+    };
+    let configs = push_i32_array(state, configs);
+    state.push(configs);
+    Ok(1)
+}
+
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+fn combat_config_ids(sim: &crate::lua_api::SimState) -> Vec<i32> {
+    let talents = &sim.talents;
+    let spec = talents.active_spec_id;
+    std::iter::once(talents.active_config_id)
+        .chain(talent_state::seeded_loadout_ids(spec))
+        .chain(talents.saved_loadouts.ids_for_spec(spec))
+        .collect()
+}
+
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+fn profession_config_ids(sim: &crate::lua_api::SimState) -> Vec<i32> {
+    let skill_lines = sim.profession_spec_inputs.skill_lines.iter();
+    skill_lines
+        .map(|line| line.config_id)
+        .filter(|&config| config != 0)
+        .collect()
+}
+
 fn c_traits_get_loadout_serialization_version(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(2.0));
     Ok(1)
