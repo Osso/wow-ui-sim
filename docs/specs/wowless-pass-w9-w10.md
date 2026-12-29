@@ -33,24 +33,25 @@ baseline entry intact. PTR and legacy profiles are unchanged.
 - `src/c_api/registration.rs`, `src/c_api/mod.rs` — profile gates
   (Retail/Forever only).
 
+## Level squish, quest item use, system visibility, art files and feedback
+
+Retail, PTR and Forever (clean-room answer 516; VERIFIED on Retail unless marked).
+
+- [ ] `C_LevelSquish.ConvertPlayerLevel(level)` reads a constant table of 121 levels and clamps the level to 0..120.
+- [ ] `ConvertFollowerLevel(level, maxFollowerLevel)`, with `m` the maximum clamped to 1..120, gives `table[m] + max(level, m - 10) - m`. A level above `m` is not capped.
+- [ ] `C_SystemVisibilityManager.IsSystemVisible(system)` is true while the bit of the system is clear, as at the start. Each write of the bit sends `SYSTEM_VISIBILITY_CHANGED`. Only `A_Admin.SetSystemVisible` writes it. INFERRED: another system value is an argument error.
+- [ ] `C_QuestItemUse.CanUseQuestItemOnObject(item, unit [, checkRange])` is an argument error for an empty slot (text INFERRED). A valid item gives false: the simulator tracks no quest item uses.
+- [ ] `C_InterfaceFileManifest.GetInterfaceArtFiles()` gives no value (INFERRED for an ordinary session).
+- [ ] `C_UserFeedback.SubmitBug` and `SubmitSuggestion` give false and send no message. INFERRED: no server is a disabled feature. The restricted-caller report is not modeled.
+
+Code: `src/c_api/{c_level_squish,c_system_visibility_manager,c_unavailable_services}.rs`.
+
 ## Tests asserting this spec
 
 - `tests/wowless_namespaces.rs` — event table publication, unavailable match details, token request kind and survey/trial calls.
 
 ## Known gaps (unmodeled, baseline entries kept)
 
-- [ ] `C_LevelSquish.ConvertPlayerLevel` / `ConvertFollowerLevel`: clamps
-  VERIFIED (0 outside 0..121; follower clamp at 121) but the conversion
-  table is UNKNOWN.
-- [ ] `C_InterfaceFileManifest.GetInterfaceArtFiles`: 1 table VERIFIED;
-  unavailable value UNKNOWN.
-- [ ] `C_QuestItemUse.CanUseQuestItemOnObject`: 1 bool VERIFIED;
-  unavailable value UNKNOWN.
-- [ ] `C_SystemVisibilityManager.IsSystemVisible`: 1 bool (bit test)
-  VERIFIED; visibility bits UNKNOWN — no default chosen.
-- [ ] `C_UserFeedback.SubmitBug` / `SubmitSuggestion`: 1 bool and restricted
-  error VERIFIED; success value and restriction-gate input UNKNOWN — no
-  default chosen.
 - [ ] W10 restricted branches (survey/trial/feedback) and `StartTokenSell`
   success effect/returns: gate inputs UNKNOWN in the simulator; left
   explicitly unmodeled. General taint is not the restricted gate.

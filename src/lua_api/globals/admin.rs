@@ -190,6 +190,8 @@ fn register_admin_character_services(builder: TableBuilder) -> LuaResult<TableBu
     let builder = register_pvp_match_admin(builder)?;
     #[cfg(modern_retail_api)]
     let builder = crate::c_api::c_spec::forever_groups::register_admin(builder)?;
+    #[cfg(modern_retail_api)]
+    let builder = crate::c_api::c_system_visibility_manager::register_admin(builder)?;
     register_admin_character_tail(builder)
 }
 

@@ -431,7 +431,6 @@ C_HousingLayout.MoveDraggedRoom # not-yet
 C_HousingLayout.MoveLayoutCamera # intentionally-unsupported: 3D camera/model
 C_HousingLayout.RotateFocusedRoom # not-yet
 C_HousingLayout.ZoomLayoutCamera # intentionally-unsupported: 3D camera/model
-C_InterfaceFileManifest.GetInterfaceArtFiles # not-yet
 C_Item.EndRefund # not-yet
 C_Item.GetBaseItemTransmogInfo # not-yet
 C_Item.GetCurrentItemTransmogInfo # not-yet
@@ -448,8 +447,6 @@ C_LegendaryCrafting.GetRuneforgeModifierInfo # not-yet
 C_LegendaryCrafting.GetRuneforgePowers # not-yet
 C_LegendaryCrafting.MakeRuneforgeCraftDescription # not-yet
 C_LegendaryCrafting.UpgradeRuneforgeLegendary # not-yet
-C_LevelSquish.ConvertFollowerLevel # not-yet
-C_LevelSquish.ConvertPlayerLevel # not-yet
 C_LiveEvent.OnLiveEventBannerClicked # not-yet: Glue click notification has no modeled dispatcher
 C_LiveEvent.OnLiveEventPopupClicked # not-yet: Glue click notification has no modeled dispatcher
 C_Log.LogMessageWithPriority # not-yet
@@ -485,7 +482,6 @@ C_PvP.GetMatchPVPStatColumn # not-yet
 C_PvP.JoinRatedBGBlitz # not-yet
 C_PvP.StartSoloRBGWarGameByName # not-yet
 C_PvP.StartSpectatorSoloRBGWarGame # not-yet
-C_QuestItemUse.CanUseQuestItemOnObject # not-yet
 C_QuestSession.SetQuestIsSuperTracked # not-yet
 C_ReportSystem.CanReportPlayerForLanguage # not-yet
 C_ReportSystem.ReportServerLag # not-yet
@@ -502,7 +498,6 @@ C_SpectatingUI.StartSpectating # not-yet
 C_Spell.GetAuraStatChanges # not-yet
 C_Spell.IsSpellDisabled # not-yet
 C_StoreSecure.GetCurrencyRegion # not-yet
-C_SystemVisibilityManager.IsSystemVisible # not-yet
 C_Texture.ClearTitleIconTexture # not-yet
 C_Texture.GetAtlasElementID # not-yet
 C_Texture.GetAtlasElements # not-yet
@@ -543,8 +538,6 @@ C_UnitAurasPrivate.SetPrivateAuraAnchorAddedCallback # not-yet
 C_UnitAurasPrivate.SetPrivateAuraAnchorRemovedCallback # not-yet
 C_UnitAurasPrivate.SetPrivateRaidBossMessageCallback # not-yet
 C_UnitAurasPrivate.SetPrivateWarningTextFrame # not-yet
-C_UserFeedback.SubmitBug # not-yet
-C_UserFeedback.SubmitSuggestion # not-yet
 C_VoiceChat.ActivateChannelTranscription # not-yet
 C_VoiceChat.CreateChannel # not-yet
 C_VoiceChat.DeactivateChannelTranscription # not-yet
