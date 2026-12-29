@@ -657,3 +657,45 @@ fn test_xml_animation_parent_keys_attach_group_and_child_animation() {
         )
         .unwrap();
 }
+
+#[test]
+fn parent_links_of_every_template_and_of_the_element_stay() {
+    let t = load_test_xml(
+        "parent-links-of-every-node",
+        r#"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Frame name="LinkBaseTemplate" virtual="true" parentKey="BaseChild" parentArray="Bases"/>
+            <Frame name="LinkDerivedTemplate" virtual="true" inherits="LinkBaseTemplate"
+                parentKey="DerivedChild" parentArray="Deriveds"/>
+            <Frame name="LinkHostTemplate" virtual="true">
+                <Frames>
+                    <Frame inherits="LinkDerivedTemplate" parentKey="Chosen" parentArray="Chosens"/>
+                </Frames>
+            </Frame>
+            <Frame name="LinkTemplateHost" inherits="LinkHostTemplate"/>
+            <Frame name="LinkXmlHost">
+                <Frames>
+                    <Frame inherits="LinkDerivedTemplate" parentKey="Chosen" parentArray="Chosens"/>
+                </Frames>
+            </Frame>
+        </Ui>
+        "#,
+    );
+
+    t.env
+        .exec(
+            r#"
+            for _, host in ipairs({ LinkTemplateHost, LinkXmlHost }) do
+                local child = host.Chosen
+                assert(child, "the key of the element")
+                assert(host.BaseChild == child, "the key of the base template")
+                assert(host.DerivedChild == child, "the key of the derived template")
+                assert(child:GetParentKey() == "Chosen", tostring(child:GetParentKey()))
+                for _, name in ipairs({ "Bases", "Deriveds", "Chosens" }) do
+                    assert(host[name] and #host[name] == 1 and host[name][1] == child, name)
+                end
+            end
+        "#,
+        )
+        .unwrap();
+}

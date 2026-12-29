@@ -142,7 +142,6 @@ fn create_template_child_frame(
     let child_name = super::template_child_name(frame.name.as_deref(), subst_parent);
     let child_id =
         instantiate_template_child(state, parent_id, frame, widget_type_name, &child_name)?;
-    assign_child_parent_refs(state, parent_id, child_id, frame);
     apply_child_template_properties(state, child_id, frame, intrinsic, subst_parent)?;
     finalize_runtime_template_child(
         state,
@@ -393,32 +392,6 @@ fn register_template_identity(
         .ok_or_else(|| rilua::runtime_error("missing template child"))?;
     child.anonymous_template_child = anonymous;
     Ok(id)
-}
-
-fn assign_child_parent_refs(
-    state: &mut LuaState,
-    parent_id: u64,
-    child_id: u64,
-    frame: &crate::xml::FrameXml,
-) {
-    if let Some(parent_key) = super::resolve_inherited_string(frame, |t| t.parent_key.as_ref()) {
-        let _ = crate::lua_api::globals::template::declare_parent_key(
-            state,
-            parent_id,
-            &parent_key,
-            child_id,
-        );
-    }
-    // Template-inherited parentArray is applied by the runtime template chain.
-    // Register only the child frame's direct parentArray here to avoid duplicates.
-    if let Some(parent_array) = frame.parent_array.as_ref() {
-        crate::lua_api::globals::create_frame::append_parent_array_entry(
-            state,
-            parent_id,
-            parent_array,
-            child_id,
-        );
-    }
 }
 
 fn apply_child_template_properties(
