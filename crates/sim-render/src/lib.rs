@@ -1,10 +1,12 @@
 //! Reusable markup and GPU/canvas primitives, below runtime composition.
 pub use sim_texture::{self as texture_data, logging};
+mod clipboard_markup;
 pub mod font;
 pub mod inline_markup;
 mod plural_words;
 pub mod wow_markup;
 pub use crate as render;
+pub use clipboard_markup::strip_clipboard_markup;
 pub use plural_words::{PluralWords, choose_plural_words, with_plural_words};
 #[cfg(feature = "gui")]
 pub use shader::{QuadBatch, QuadVertex, TextureRequest};

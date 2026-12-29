@@ -12,12 +12,12 @@ fn env() -> WowLuaEnv {
 }
 
 #[test]
-fn copy_to_clipboard_records_plain_text_and_returns_true() {
+fn copy_to_clipboard_records_plain_text_and_returns_its_bytes() {
     let env = env();
-    let returned: bool = env
+    let length: usize = env
         .eval(r#"return CopyToClipboard("GetTime() — returns elapsedSeconds: number")"#)
         .unwrap();
-    assert!(returned, "CopyToClipboard must return true on success");
+    assert_eq!(length, "GetTime() — returns elapsedSeconds: number".len());
     let sim = env.state().borrow();
     assert_eq!(
         sim.clipboard.last_text.as_deref(),
@@ -85,14 +85,138 @@ fn copy_to_clipboard_keeps_markup_when_flag_false() {
     );
 }
 
+/// Clean-room 429.
 #[test]
-fn copy_to_clipboard_records_empty_string_for_nil_arg() {
+fn copy_to_clipboard_returns_the_bytes_of_the_copied_text() {
+    env()
+        .exec(
+            r##"
+            local function check(expected, text, flag)
+                assert(select("#", CopyToClipboard(text, flag)) == 1)
+                local length = CopyToClipboard(text, flag)
+                assert(length == expected, string.format("%q gives %s", text, tostring(length)))
+            end
+            check(0, "")
+            check(0, "", true)
+            check(3, "abc", true)
+            check(7, "h\195\169\240\159\152\128", true)
+            check(3, "|cffff0000h\195\169|r", true)
+            check(3, "a||b", true)
+            check(4, "a||b")
+            check(4, "a||b", false)
+            check(3, "a||b", 0)
+            check(3, "x\r\ny", true)
+            check(4, "x\r\ny")
+            check(3, "x\ry", true)
+            check(3, "x|ny", true)
+            check(2, "ab\0cd")
+            check(2, 42)
+            "##,
+        )
+        .unwrap();
+}
+
+/// Clean-room 429. The refusal comes before the argument check.
+#[test]
+fn copy_to_clipboard_refuses_a_tainted_caller() {
     let env = env();
-    let returned: bool = env.eval("return CopyToClipboard()").unwrap();
-    assert!(returned, "nil-arg call still returns true");
+    env.exec(
+        r##"
+        ClipboardReports = {}
+        local listener = CreateFrame("Frame")
+        listener:RegisterEvent("ADDON_ACTION_FORBIDDEN")
+        listener:RegisterEvent("ADDON_ACTION_BLOCKED")
+        listener:SetScript("OnEvent", function(_, event, addon, name)
+            table.insert(ClipboardReports, event .. "|" .. addon .. "|" .. name)
+        end)
+        CopyToClipboard("secure")
+        assert(#ClipboardReports == 0, "a secure call has no report")
+
+        local results = {}
+        local function count(...) results[#results + 1] = select("#", ...) end
+        local function addon()
+            count(CopyToClipboard("addon"))
+            count(CopyToClipboard())
+            count(securecall(CopyToClipboard, "addon"))
+        end
+        debug.setobjecttaint(addon, "ClipboardProbe")
+        addon()
+        assert(table.concat(results, ",") == "0,0,0", table.concat(results, ","))
+        assert(#ClipboardReports == 3, table.concat(ClipboardReports, ";"))
+        for _, report in ipairs(ClipboardReports) do
+            assert(report:find("|ClipboardProbe|CopyToClipboard()", 1, true), report)
+        end
+        "##,
+    )
+    .unwrap();
+    // The event of the Classic clients is not known for this function.
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    ))]
+    env.exec(
+        r##"
+        for _, report in ipairs(ClipboardReports) do
+            assert(report:find("ADDON_ACTION_FORBIDDEN|", 1, true) == 1, report)
+        end
+        "##,
+    )
+    .unwrap();
     assert_eq!(
         env.state().borrow().clipboard.last_text.as_deref(),
-        Some(""),
-        "missing first arg coerces to an empty string capture, matching val_to_string",
+        Some("secure")
     );
+}
+
+#[test]
+fn copy_to_clipboard_refuses_a_text_of_another_type() {
+    let env = env();
+    env.exec(
+        r##"
+        CopyToClipboard("before")
+        local usage = "Usage: local length = CopyToClipboard(text [, removeMarkup])"
+        assert(not pcall(CopyToClipboard), "missing")
+        for _, text in ipairs({ true, false, {} }) do
+            local ok, message = pcall(CopyToClipboard, text)
+            assert(not ok and message:find(usage, 1, true), tostring(message))
+        end
+        local ok, message = pcall(CopyToClipboard, nil, true)
+        assert(not ok and message:find(usage, 1, true), tostring(message))
+        "##,
+    )
+    .unwrap();
+    assert_eq!(
+        env.state().borrow().clipboard.last_text.as_deref(),
+        Some("before")
+    );
+}
+
+#[test]
+fn copy_to_clipboard_removes_only_the_markup_of_the_client() {
+    let env = env();
+    // Clean-room 426. `|A`, `|K`, `|W`, `|4`, unknown and incomplete codes stay.
+    let cases = [
+        ("2 |4day:days;", "2 |4day:days;"),
+        ("a|A:atlas:16:16|ab", "a|A:atlas:16:16|ab"),
+        (r"a|TInterface\X:16|tb", "ab"),
+        ("|Hitem:1|h[Name]|h", "[Name]"),
+        ("|cnRED_FONT_COLOR:red|r |cff00ff00green|r", "red green"),
+        ("a|Kq1|kb |Wwrap|w", "a|Kq1|kb |Wwrap|w"),
+        ("a|nb\nc\rd\r\ne", "a\nb\nc\nd\ne"),
+        ("a||b ||cff00ff00", "a|b |cff00ff00"),
+        ("a|TInterface b", "a|TInterface b"),
+        ("a|Hitem:1 b", "a|Hitem:1 b"),
+        ("a|cff00 b|x", "a|cff00 b|x"),
+    ];
+    for (text, copied) in cases {
+        // Rust and Lua write these escapes in the same way.
+        env.exec(&format!("CopyToClipboard({text:?}, true)"))
+            .unwrap();
+        assert_eq!(
+            env.state().borrow().clipboard.last_text.as_deref(),
+            Some(copied),
+            "{text:?}"
+        );
+    }
 }
