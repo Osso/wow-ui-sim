@@ -3,7 +3,9 @@
 //! both letters is 8 and 7 px (answers 214, 289 and 291).
 
 use super::*;
-use crate::render::editbox_layout::{EditBoxLayoutRequest, prepare_editbox_layout};
+use crate::render::editbox_layout::{
+    EditBoxLayoutRequest, SelectionRect, prepare_editbox_layout, selection_rects,
+};
 use crate::render::single_line::fitted_extent;
 use crate::widget::TextJustify;
 
@@ -339,6 +341,76 @@ fn caret_x(
     };
     let layout = prepare_editbox_layout(&mut fonts(), request, false).unwrap();
     layout.cursor.unwrap().0
+}
+
+/// `x` and width of each rectangle behind `selected` in a box 101 px wide.
+fn selection_spans(
+    face: TextFace<'_>,
+    text: &str,
+    selected: std::ops::Range<usize>,
+    justify_h: TextJustify,
+) -> Vec<(f32, f32)> {
+    let mut fonts = fonts();
+    let line_spacing = 2.0;
+    let request = || EditBoxLayoutRequest {
+        text,
+        face,
+        content_width: 101.0,
+        content_height: 60.0,
+        word_wrap: false,
+        line_spacing,
+        justify_h,
+        justify_v: TextJustify::Left,
+        cursor_scalar: 0,
+    };
+    let layout = prepare_editbox_layout(&mut fonts, request(), false).unwrap();
+    let step = layout.cursor.unwrap().2 + line_spacing;
+    let rects: Vec<SelectionRect> =
+        selection_rects(&mut fonts, &request(), &layout.buffer, selected).unwrap();
+    for (rect, next) in rects.iter().zip(rects.iter().skip(1)) {
+        assert_near(
+            next.y - rect.y,
+            step,
+            "the lines have no space between them",
+        );
+    }
+    for rect in &rects {
+        assert_near(rect.height, step, "height");
+    }
+    rects.iter().map(|rect| (rect.x, rect.width)).collect()
+}
+
+/// One rectangle for each line; a line of which only the newline is selected has the
+/// width of a space (answers 289 and 495).
+#[test]
+fn a_selection_has_the_measured_place_and_width_on_each_line() {
+    let spans = |selected| {
+        let face = plain(10.0, PIXEL);
+        selection_spans(face, "AV\n\nAV", selected, TextJustify::Left)
+    };
+    assert_eq!(spans(0..2), [(0.0, 15.0)]);
+    assert_eq!(spans(1..2), [(8.0, 7.0)]);
+    assert_eq!(spans(1..5), [(8.0, 7.0), (0.0, 3.0), (0.0, 8.0)]);
+    assert_eq!(spans(2..3), [(15.0, 3.0)]);
+    assert_eq!(spans(3..4), [(0.0, 3.0)]);
+    let right = selection_spans(plain(10.0, PIXEL), "AV", 1..2, TextJustify::Right);
+    assert_eq!(right, [(94.0, 7.0)]);
+}
+
+/// The room of the outline is in the text before the selection and in the selected
+/// part, because each is measured alone (answer 444).
+#[test]
+fn an_outline_widens_the_selection_and_moves_it_after_a_letter() {
+    let face = face(10.0, PIXEL, TextOutline::Outline);
+    let spans = |selected| selection_spans(face, "AV", selected, TextJustify::Left);
+    let [(start, all)] = spans(0..2)[..] else {
+        panic!("one line");
+    };
+    let [(left, part)] = spans(1..2)[..] else {
+        panic!("one line");
+    };
+    assert_near(start, 0.0, "at the start of the line");
+    assert_near(left + part, all + face.line_start(), "end of the line");
 }
 
 /// The letter before the caret has its step if a letter follows, else its end width

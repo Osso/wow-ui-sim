@@ -3,6 +3,7 @@
 //! Provides both canvas-based (CPU) and shader-based (GPU) rendering.
 
 pub(crate) mod editbox_layout;
+pub use editbox_layout::editbox_selection_rects;
 pub mod indented_wrap;
 pub mod inline_layout;
 pub(crate) mod known_faces;

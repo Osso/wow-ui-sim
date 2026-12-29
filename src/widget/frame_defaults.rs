@@ -275,7 +275,7 @@ macro_rules! frame_defaults {
                 editbox_visible_text_byte_limit: 0,
                 editbox_input_language: "ROMAN".to_string(),
                 editbox_highlight_range: None,
-                editbox_highlight_color: Color::new(1.0, 1.0, 1.0, 1.0),
+                editbox_highlight_color: super::EDITBOX_HIGHLIGHT_COLOR,
                 editbox_focused: false,
 
                 // ScrollFrame

@@ -535,6 +535,50 @@ fn a_leading_color_escape_paints_only_its_own_letters() {
     }
 }
 
+/// The selection is a gray rectangle behind the letters, also without the focus
+/// (answer 495).
+#[test]
+fn a_selection_is_drawn_behind_the_letters_of_an_edit_box() {
+    let env = WowLuaEnv::new().unwrap();
+    env.set_screen_size(200.0, 60.0);
+    let fonts = Rc::new(RefCell::new(WowFontSystem::new_without_casc()));
+    env.set_font_system(Rc::clone(&fonts));
+    env.exec(
+        r#"
+        local root = CreateFrame("Frame", "SelectionRoot", UIParent)
+        root:SetAllPoints(UIParent)
+        SelectionBox = CreateFrame("EditBox", nil, root)
+        SelectionBox:SetAutoFocus(false)
+        SelectionBox:SetPoint("TOPLEFT")
+        SelectionBox:SetSize(200, 40)
+        SelectionBox:SetFont("Fonts\\FRIZQT__.TTF", 24, "")
+        SelectionBox:SetTextColor(1, 1, 1)
+        SelectionBox:SetText("HHHH")
+        "#,
+    )
+    .unwrap();
+    let count = |script: &str, wanted: [u8; 3]| {
+        env.exec(script).unwrap();
+        env.fire_on_update(0.016).unwrap();
+        let mut textures = TextureManager::new();
+        let image = render_registry(&env, &fonts, "SelectionRoot", 200, 60, &mut textures);
+        image
+            .pixels()
+            .filter(|pixel| pixel.0[..3] == wanted)
+            .count()
+    };
+    let (white, gray, red) = ([255; 3], [96; 3], [255, 0, 0]);
+    let letters = count("", white);
+    assert!(letters > 0);
+    assert_eq!(count("", gray), 0);
+    let half = count("SelectionBox:HighlightText(0, 2)", gray);
+    let whole = count("SelectionBox:HighlightText()", gray);
+    assert!(0 < half && half < whole, "{half} {whole}");
+    assert_eq!(count("", white), letters, "the letters keep their color");
+    assert!(count("SelectionBox:SetHighlightColor(1, 0, 0)", red) > 0);
+    assert_eq!(count("SelectionBox:ClearHighlightText()", red), 0);
+}
+
 struct RowFixture {
     env: WowLuaEnv,
     fonts: Rc<RefCell<WowFontSystem>>,
