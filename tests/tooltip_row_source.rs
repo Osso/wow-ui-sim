@@ -296,31 +296,18 @@ fn a_wrapped_row_and_a_minimum_width_have_the_native_width() {
 ))]
 #[test]
 fn a_wrapped_row_with_an_icon_has_the_width_of_its_widest_line_and_space() {
-    let (tooltip, line): (f64, f64) = env_with(
-        r#"
-        local first, word = "|T133784:16|ta wrapped row with", "wwwwwwwwwwww"
-        local function add(tip, index, text, wraps)
-            tip:AddLine(text, 1, 1, 1, wraps)
-            local row = _G[tip:GetName() .. "TextLeft" .. index]
-            row:SetShadowOffset(0, 0)
-            return row
-        end
-        RowSource:AddLine("title")
-        local row = add(RowSource, 2, first .. " " .. word, true)
-        RowSource:Show()
-        assert(row:GetNumLines() == 2, row:GetNumLines())
-        RowTarget:AddLine("title")
-        local whole = add(RowTarget, 2, first .. " " .. word)
-        local last = add(RowTarget, 3, word)
-        RowTarget:Show()
-        TooltipWidth = RowSource:GetWidth()
-        LineWidth = whole:GetStringWidth() - last:GetStringWidth()
-        "#,
-    )
-    .eval("return TooltipWidth, LineWidth")
-    .unwrap();
-    let content = tooltip - padding();
-    assert!((content - line).abs() < 0.05, "{content} {line}");
+    let width = |text: &str, wrap: bool| {
+        content_width(&format!(
+            "tip:AddLine('{text}', 1, 1, 1, {wrap}) RowSourceTextLeft2:SetShadowOffset(0, 0)"
+        ))
+    };
+    let word = "wwwwwwwwwwww";
+    let text = format!("|T133784:16|ta wrapped row with {word}");
+    let whole = width(&text, false);
+    assert!(whole > WRAP_LIMIT, "{whole}");
+    let line = whole - width(word, false);
+    let row = width(&text, true);
+    assert!((row - line).abs() < 0.05, "{row} {line}");
 }
 
 /// Clean room answer 336: the offset belongs to the left text.
