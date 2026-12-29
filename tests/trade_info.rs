@@ -1,3 +1,4 @@
+#[cfg(not(feature = "client-wrath"))]
 use crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -23,6 +24,7 @@ const WARNING_CONSUMER_CASE: &str = r#"
 // removal, and the cursor limit is exclusive.
 // INFERRED: The test supplies host restriction and cursor state.
 // UNKNOWN: Packet, hook, flag, and full success/error outcomes are not modeled.
+#[cfg(not(feature = "client-wrath"))]
 const MONEY_TRUNCATION_CASE: &str = r#"
     local pickup = GetMoneyTypeInfoField('PLAYER_TRADE', 'PickupFunc')
     pickup({}, 25.9)
@@ -30,6 +32,7 @@ const MONEY_TRUNCATION_CASE: &str = r#"
     return GetPlayerTradeMoney(), kind, copper
 "#;
 
+#[cfg(not(feature = "client-wrath"))]
 const MONEY_OVER_OFFER_CASE: &str = r#"
     ClearCursor()
     PickupPlayerMoney(7)
@@ -39,6 +42,7 @@ const MONEY_OVER_OFFER_CASE: &str = r#"
     return GetPlayerTradeMoney(), kind, copper
 "#;
 
+#[cfg(not(feature = "client-wrath"))]
 const MONEY_CURSOR_LIMIT_CASE: &str = r#"
     ClearCursor()
     local pickup = GetMoneyTypeInfoField('PLAYER_TRADE', 'PickupFunc')
@@ -47,18 +51,21 @@ const MONEY_CURSOR_LIMIT_CASE: &str = r#"
 "#;
 
 const MONEY_RESTRICTION_CASE: &str = r##"
+    -- Wrath has the global function only.
+    local pickup = (C_TradeInfo and C_TradeInfo.PickupTradeMoney) or PickupTradeMoney
     A_Admin.SetTradeMoneyPickupRestricted(true)
     local restrictedCall = pcall(function()
-        return C_TradeInfo.PickupTradeMoney(nil)
+        return pickup(nil)
     end)
-    local restrictedReturns = select('#', C_TradeInfo.PickupTradeMoney(nil))
+    local restrictedReturns = select('#', pickup(nil))
     A_Admin.SetTradeMoneyPickupRestricted(false)
     local ordinaryNilAccepted = pcall(function()
-        C_TradeInfo.PickupTradeMoney(nil)
+        pickup(nil)
     end)
     return restrictedCall, restrictedReturns, ordinaryNilAccepted
 "##;
 
+#[cfg(not(feature = "client-wrath"))]
 fn supply_trade_offer(env: &WowLuaEnv, copper: u64) {
     let mut sim = env.state().borrow_mut();
     sim.active_trade = Some(Default::default());
@@ -68,6 +75,7 @@ fn supply_trade_offer(env: &WowLuaEnv, copper: u64) {
         .player_money = copper;
 }
 
+#[cfg(not(feature = "client-wrath"))]
 fn assert_trade_money_pickup(env: &WowLuaEnv, script: &str, expected: (f64, String, f64)) {
     let actual: (f64, String, f64) = env
         .eval(script)
@@ -117,6 +125,8 @@ fn r88e5_trade_offer_warning_consumer_reads_shared_host_value() {
     });
 }
 
+// Wrath has no Blizzard_UIPanels_Game.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn r88e5_trade_money_consumer_uses_supplied_offer_and_cursor_state() {
     with_blizzard_addon_startup_shape(&["Blizzard_UIPanels_Game"], &[], |env, loaded| {
