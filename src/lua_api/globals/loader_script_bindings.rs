@@ -32,9 +32,12 @@ const XML_MIXIN_REGISTRY_KEY: &str = "__wow_uisim_xml_mixin";
 const XML_MISSING_TEMPLATE_REGISTRY_KEY: &str = "__wow_uisim_xml_missing_template";
 const XML_ANIMATION_GROUP_REGISTRY_KEY: &str = "__wow_uisim_xml_animation_group";
 
+/// The own argument of a generated chunk, then the helpers.
+pub(crate) type XmlChunkArguments = [Val; 9];
+
 /// The arguments of a generated chunk: its own argument, then the helpers in the order of
 /// `loader::helpers::XML_HELPER_LOCALS`. No addon sees them.
-pub(crate) fn xml_chunk_arguments(state: &LuaState, own: Val) -> LuaResult<[Val; 9]> {
+pub(crate) fn xml_chunk_arguments(state: &LuaState, own: Val) -> LuaResult<XmlChunkArguments> {
     let [evaluate, accept, bind, global, store, mixin, missing, group] = state
         .app_data::<WowLuaAppData>()
         .and_then(|app| app.xml_helpers)
