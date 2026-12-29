@@ -27,7 +27,7 @@ const MISSPELLED: u32 = 66109;
 /// is progress: write it here. A larger one is a new gap.
 const GAPS: usize = match ACTIVE {
     ClientProfile::Retail | ClientProfile::Ptr => 74,
-    ClientProfile::WowForever => 3,
+    ClientProfile::WowForever => 2,
     ClientProfile::Mists
     | ClientProfile::Wrath
     | ClientProfile::Era
