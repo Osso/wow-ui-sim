@@ -1,4 +1,5 @@
-//! R88k.2 conditional normal-return contract. Record writers remain UNKNOWN.
+//! R88k.2 conditional normal-return contract. A purchase writes the records
+//! (`merchant_purchases::record_refund`); when the server sends them is UNKNOWN.
 use crate::c_api::item_location::ItemSlot;
 use crate::c_api::item_spell::item_equip::{ensure_identity, identity_at};
 use crate::lua_api::methods::borrow_state;
