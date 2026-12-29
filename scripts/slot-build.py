@@ -968,43 +968,52 @@ def source_identity(worktree):
     return {"head": head, "dirty_sha256": digest.hexdigest()}, sorted(dirty)
 
 
-def full_source_inputs(worktree):
-    tracked = {os.fsdecode(p) for p in git(worktree, "ls-files", "-z").split(b"\0") if p}
-    result = subprocess.run(
-        ["cargo", "metadata", "--no-deps", "--format-version", "1", "--offline"],
-        cwd=worktree, capture_output=True, check=False)
-    if result.returncode:
-        return tracked
-    metadata = json.loads(result.stdout)
-    roots = set()
-    for package in metadata["packages"]:
-        roots.add(Path(package["manifest_path"]).parent)
-        roots.update(Path(dep["path"]) for dep in package["dependencies"] if dep.get("path"))
-    # The root package covers build.rs's build/, installer/, native/intl/ and
-    # Cargo.lock, plus test-harness/build.rs's tests reads, without a whitelist.
-    inputs = {"build.rs", "Cargo.toml", "Cargo.lock"} & tracked
-    inputs.update(name for name in tracked
-                  if any((worktree / name).is_relative_to(root) for root in roots))
-    return inputs
+def source_files(worktree):
+    """Tracked files and new files that Git does not ignore, relative to the worktree."""
+    return {os.fsdecode(p) for p in git(
+        worktree, "ls-files", "--cached", "--others", "--exclude-standard", "-z").split(b"\0") if p}
 
 
-def read_content_changes(worktree, identity, dirty, previous):
-    if previous and identity == previous.get("identity"):
-        return set()
-    try:
-        if not previous:
-            raise ValueError("no previous source")
-        paths = git(worktree, "diff", "--name-only", "--no-renames", "-z",
-                    previous["identity"]["head"], identity["head"], "--")
-        changed = {os.fsdecode(p) for p in paths.split(b"\0") if p}
-        changed.update(previous["dirty_paths"])
-    except (subprocess.CalledProcessError, KeyError, ValueError):
-        changed = full_source_inputs(worktree)
-    candidates = changed.union(dirty)
-    recorded = (previous or {}).get("source_hashes", {})
-    hashes = read_input_hashes(worktree, candidates)
-    return {name for name in candidates
-            if name not in recorded or hashes[name] != recorded[name]}
+def date_sources(worktree, recorded):
+    """{name: [content hash, time]}: the recorded time for recorded content, else the present time.
+
+    The time tells when this content came into the slot, so every older output is stale for Cargo.
+    Folders end with "/": a build script that watches one sees a removed file only by its time.
+    """
+    files = source_files(worktree)
+    folders = {f"{parent}/" for name in files for parent in Path(name).parents if parent != Path(".")}
+    hashes = read_input_hashes(worktree, files | folders)
+    now = time.time_ns()
+    dated = {}
+    for name, digest in hashes.items():
+        known, moment = recorded.get(name, (None, now))
+        if digest is not None:
+            dated[name] = [digest, min(moment, now) if known == digest else now]
+    return dated
+
+
+def set_source_times(worktree, dated):
+    for name, (_, moment) in dated.items():
+        path = worktree / name
+        stat = path.lstat()
+        if stat.st_mtime_ns != moment and not path.is_symlink():
+            os.utime(path, ns=(stat.st_atime_ns, moment))
+
+
+def sources_unchanged_since(worktree, dated, moment):
+    """Without the entries of files that changed while Cargo ran: which content it read is unknown."""
+    def unchanged(name):
+        try:
+            return (worktree / name).lstat().st_ctime_ns <= moment
+        except (FileNotFoundError, NotADirectoryError):
+            return False
+    return {name: entry for name, entry in dated.items() if unchanged(name)}
+
+
+def changed_files(dated, recorded):
+    """Files with other content than recorded, and recorded files that are gone."""
+    return sorted(name for name in dated.keys() | recorded.keys() if not name.endswith("/")
+                  and dated.get(name, [None])[0] != recorded.get(name, [None])[0])
 
 
 def unchanged_retry_outputs(slot, attempt):
@@ -1045,28 +1054,30 @@ def can_retry_dylib(request, previous, attempt, roots):
     return snapshot_source_hashes(attempt, read_dep_info_snapshot(slot, tree)) == previous["source_hashes"]
 
 
+def usable_record(state):
+    """A killed build leaves "building", and a stale output must be compiled again: use neither."""
+    return bool(state) and state.get("result", "success") in {"success", "failed"}
+
+
 def prepare_source(worktree, previous, attempted=None):
     identity, dirty = source_identity(worktree)
-    content_changed = read_content_changes(worktree, identity, dirty, previous)
-    changed = set(content_changed)
-    last_attempt = attempted if attempted is not None else previous
-    retry = bool(last_attempt and last_attempt.get("result", "success") != "success")
-    switched = bool(previous) and os.path.realpath(
-        previous.get("worktree", "")) != os.path.realpath(worktree)
-    # A switched worktree's checkout mtimes can hide stale slot artifacts.
-    # Retries also need a broad refresh because the last attempt was not verified.
-    if retry or switched:
-        changed.update(full_source_inputs(worktree))
-        changed.update(dirty)
-    if changed:
-        now = time.time_ns()
-        for name in sorted(changed):
-            path = worktree / name
-            if path.is_file() and not path.is_symlink():
-                os.utime(path, ns=(path.stat().st_atime_ns, now))
+    last = attempted if attempted is not None else previous
+    recorded = last.get("source_times", {}) if usable_record(last) else {}
+    dated = date_sources(worktree, recorded)
+    set_source_times(worktree, dated)
     return {"worktree": str(worktree), "identity": identity, "dirty_paths": dirty,
-            "changed_paths": sorted(changed),
-            "content_changed_paths": sorted(content_changed)}
+            "source_times": dated, "sources_dated_ns": time.time_ns(),
+            "changed_paths": changed_files(dated, recorded),
+            "content_changed_paths": changed_files(dated, (previous or {}).get("source_times", {}))}
+
+
+def read_slot_state(path):
+    """None without a readable record; then all source files get the present time."""
+    try:
+        state = json.loads(path.read_text())
+    except (FileNotFoundError, ValueError):
+        return None
+    return state if isinstance(state, dict) else None
 
 
 def write_json(path, value):
@@ -1153,6 +1164,7 @@ def dylib_artifact_hashes(slot, records, artifacts):
 def summarize_receipt(current):
     """Receipts keep a certificate count and digest; slot identity files keep the full map."""
     summary = dict(current)
+    summary.pop("source_times", None)
     certificates = summary.pop("artifact_certificates", {})
     summary["artifact_certificate_count"] = len(certificates)
     summary["artifact_certificates_sha256"] = hashlib.sha256(
@@ -1393,8 +1405,7 @@ def read_input_hashes(worktree, names):
 
 def snapshot_source_hashes(current, snapshot):
     worktree = Path(current["worktree"])
-    names = {os.fsdecode(p) for p in git(
-        worktree, "ls-files", "--cached", "--others", "--exclude-standard", "-z").split(b"\0") if p}
+    names = source_files(worktree)
     paths = {name for info in snapshot["files"].values() for name in info.get("inputs", [])}
     roots = {root for roots in current["package_roots"].values() for root in roots}
     roots.add(str(worktree))
@@ -1461,6 +1472,13 @@ def lock_closure_digest(lock_bytes, package_id):
     return hashlib.sha256(json.dumps(sorted(content), separators=(",", ":")).encode()).hexdigest()
 
 
+def feature_certificate_name(name, record):
+    """Every client links its unit to the same unhashed output: keep one certificate per feature set."""
+    if re.search(r"[-/][0-9a-f]{16}", name) or not record.get("features"):
+        return name
+    return f"{name}@{','.join(record['features'])}"
+
+
 def certify_record(current, record, previous, source_before, artifacts, snapshot, digest):
     path = artifact_path(record)
     compiler_inputs = target_dep_inputs(record, snapshot)
@@ -1503,7 +1521,8 @@ def certify_record(current, record, previous, source_before, artifacts, snapshot
             certificate["lock_closure"] = digest(lock_path.read_bytes(), package_id)
         except (OSError, ValueError, KeyError) as error:
             raise LockClosureRejected(f"unverifiable lock closure for {output}: {error}") from error
-        old = previous.get(name)
+        feature_name = feature_certificate_name(name, record)
+        old = previous.get(feature_name) or previous.get(name)
         if record.get("fresh") is not False:
             comparable = dict(old) if old else {}
             if "lock_closure" in certificate and old:
@@ -1521,7 +1540,7 @@ def certify_record(current, record, previous, source_before, artifacts, snapshot
                 comparable["inputs"] = dict(comparable["inputs"], **{"Cargo.lock": hashes.get("Cargo.lock")})
             if comparable != certificate:
                 raise UncertifiedFreshArtifact(f"uncertified fresh artifact {output}; rebuild required")
-        certificates[name] = certificate
+        certificates[name] = certificates[feature_name] = certificate
     return certificates
 
 
@@ -1984,13 +2003,16 @@ def prepare_request(request):
     slot = Path(request["slot"])
     state = slot / ".source-identity.json"
     verified = slot / ".verified-source-identity.json"
-    previous = json.loads(verified.read_text()) if verified.exists() else None
-    attempted = json.loads(state.read_text()) if state.exists() else None
+    previous = read_slot_state(verified)
+    attempted = read_slot_state(state)
     worktree = Path(request["worktree"])
     roots = read_package_roots(worktree)
     if can_retry_dylib(request, previous, attempted, roots):
         attempted = previous
-    current = prepare_source(worktree, previous, attempted)
+    current = prepare_source(worktree, previous, attempted or {})
+    if attempted and attempted.get("result") == "failed":
+        # A failed build also compiled crates that the next build finds fresh.
+        previous = dict(previous or {}, artifact_certificates=attempted.get("artifact_certificates", {}))
     del attempted  # Do not retain a second certificate map while Cargo runs.
     current.update(unit=request["unit"], owner=request["owner"], cargo=request["cargo"],
                    worktree=str(worktree), slot=str(slot), package_roots=roots)
@@ -2041,6 +2063,8 @@ def run_verified_build(slot, worktree, receipt, current, previous, request):
     current["cargo_stdout_file"] = str(stdout_file)
     current["cargo_stderr_file"] = str(stderr_file)
     returncode, records = run_build_command(request["cargo"], stdout_file, stderr_file)
+    current["source_times"] = sources_unchanged_since(
+        worktree, current["source_times"], current["sources_dated_ns"])
     guard_cpu = time.process_time()
     current["build_script_out_dirs"] = [record["out_dir"] for record in records
                                         if record.get("reason") == "build-script-executed"]

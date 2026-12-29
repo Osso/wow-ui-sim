@@ -326,42 +326,35 @@ guard accepts. The separate `slot-N/.source-identity.json` records attempts,
 including building, failed, and rejected runs; it never supplies the content or
 artifact baseline. Existing attempt-only slots have no verified baseline and
 receive the conservative unknown-source checks.
-Before Cargo starts, a normal build in the same verified worktree refreshes
-mtimes only for content changes, without changing bytes. Content change
-candidates come from the HEAD-to-HEAD diff and both trees' dirty/untracked paths.
-A candidate counts only if its content digest differs from the previous verified
-receipt's `source_hashes`, or that receipt has no digest for the path.
-The hashes are the pre-build source snapshot already used by certification;
-old receipts without these hashes remain conservative. Thus editing one file in
-a primed dirty tree does not classify every unchanged dirty file as new content.
-An exact retry skips the full timestamp refresh only if Cargo reported every
+Before Cargo starts, every source file gets the time when its present content came
+into the slot. `.source-identity.json` keeps the content hash and this time per file
+and folder (`source_times`). Equal content gets the recorded time, also in another
+worktree; other content and new files get the present time. So every output that is
+older than the content is stale for Cargo, and unchanged crates stay compiled when a
+slot changes worktree. File bytes do not change. Rules:
+
+- Folders have times too: a build script that watches a folder sees a deleted file
+  only by the time of the folder.
+- A file that changes while Cargo runs loses its entry and gets a new time next.
+- All files get a new time without a usable record: missing or unreadable, a killed
+  build (`building`), or a rejected build (`stale-artifacts`).
+- A failed build keeps its times and the certificates of the crates it compiled.
+- Files that a build script writes are in the slot, not in the source: Cargo runs the
+  script again when a file that it watches is newer.
+
+Clients link their units to the same unhashed outputs, such as `debug/wow-sim`. The
+certificates keep one entry per feature set for these names.
+
+An exact retry after a rejected build keeps the recorded times only if Cargo reported every
 artifact fresh and the sole failure was an uncertified promoted dylib. The
 launcher must have removed the promotion, unique unit output and fingerprint.
 All three must remain absent. The verified baseline, clean worktree, input
 hashes, package roots, remaining Cargo outputs and command must still match.
 The retry runs the normal certification checks against the last successful
-build. Mixed builds and incomplete evidence require the full refresh.
-
-Otherwise, an unknown baseline or unsuccessful previous attempt derives input roots from
-offline `cargo metadata --no-deps`:
-package manifest directories and path dependency directories, plus root
-`build.rs`, `Cargo.toml`, and `Cargo.lock`. All tracked files under those roots
-are refreshed, as are current dirty and untracked paths. This repository's root
-package also covers build-script inputs in `build/`, `installer/`, `native/intl/`,
-and `tests/`. If metadata fails, all tracked files are refreshed. A root package
-therefore also refreshes its docs; this conservative full refresh is needed when
-prior source is unknown or the previous build did not succeed. When the verified
-worktree path differs from this build's worktree, tracked package inputs and
-current dirty and untracked paths are also refreshed once, even when HEAD and
-dirty content match. Each worktree has its own file mtimes, so a path crate
-that matches the previous tree can still be older than an artifact in this slot
-that an earlier worktree built from different content. Cargo would report that
-artifact `fresh=true` and reuse the wrong bytes. The refresh forces one
-re-fingerprint of the workspace and path crates; registry dependencies stay
-cached.
+build. Mixed builds and incomplete evidence give all files a new time.
 
 Each unit writes `slot-N/receipts/UNIT.json` with its source identity, changed
-paths (`changed_paths`, the mtime refresh set), content changes
+paths (`changed_paths`: files whose content differs from the last build), content changes
 (`content_changed_paths`), command, result and artifact SHA256 values. Receipts
 also record `dylib_sha256`, a map from slot-relative dylib path to the bytes this
 build produced. Cargo writes one unhashed dylib name per profile, so a later build
@@ -429,7 +422,7 @@ under metadata-derived package roots as informational `unread_package_paths`.
 This includes unread Rust source paths and does not reject the build.
 
 Content changes are computed from the last successfully verified source identity,
-not the latest attempt or the mtime refresh set. Failed and rejected builds never
+not the latest attempt or `changed_paths`. Failed and rejected builds never
 advance that baseline, so retrying cannot erase a pending content diff. When the content diff intersects a
 record's own inputs, Cargo must report `fresh=false`. If that record is an
 executable, its SHA256 must also differ from the previous hash at the same path,
@@ -448,14 +441,14 @@ hashes. A changed library or
 `.rmeta` cannot certify an executable whose own inputs changed. Unreported artifacts and records with
 disjoint inputs are not judged for freshness. A test-only edit therefore does not
 reject an unaffected fresh bin, even within the same package. Records affected
-only by mtime refresh require `fresh=false`; executables also require a current
+only by `changed_paths` require `fresh=false`; executables also require a current
 hash, but identical rebuilt bytes are accepted.
 For a fresh artifact, a root `Cargo.lock` change does not reject reuse when its
 package and transitive dependency closure is unchanged. The closure digest covers
 each reachable package's name, version, source, checksum, and sorted dependency
-list. The lockfile exception does not change other input checks or source refresh.
+list. The lockfile exception does not change other input checks or source times.
 
-The slot-wide identity is only a source-refresh baseline, not proof that every
+The slot-wide identity is only the baseline for content changes, not proof that every
 cached profile or metadata hash was built from that tree. Each reported repo-owned
 output also needs an `artifact_certificates` entry keyed by its exact slot-relative
 output path. The certificate contains the output SHA256 and content SHA256 values
@@ -500,7 +493,7 @@ Symlinks follow filesystem resolution, including symlink-sensitive `..` traversa
 missing targets and directory cycles fail closed. Directory digest values use a
 `tree-sha256:` prefix to distinguish trees from files, including inside nested
 trees. Existing file digest values are unchanged. A changed descendant also
-matches the directory input in mtime-refresh checks, content-change checks and
+matches the directory input in `changed_paths` checks, content-change checks and
 unread-input reporting. Thus nested edits retain the changed-output-SHA
 requirement for rebuilt executables, not only certificate checks for fresh reuse.
 
