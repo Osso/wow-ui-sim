@@ -644,7 +644,6 @@ fn apply_mists_post_load(env: &crate::lua_api::WowLuaEnv) {
 
 pub fn apply_post_event(env: &crate::lua_api::WowLuaEnv) {
     apply_post_event_bootstrap(env);
-    patch_post_event_frame_layout(env);
     refresh_post_event_surfaces(env);
 }
 
@@ -658,10 +657,6 @@ fn apply_post_event_bootstrap(env: &crate::lua_api::WowLuaEnv) {
     if screen != crate::screen::ScreenKind::CharacterSelect && !is_modeled_login {
         crate::lua_api::chat_init::show_chat_frame(env);
     }
-}
-
-fn patch_post_event_frame_layout(env: &crate::lua_api::WowLuaEnv) {
-    temporary::post_event_frame_layout::patch(env);
 }
 
 fn refresh_post_event_surfaces(env: &crate::lua_api::WowLuaEnv) {
