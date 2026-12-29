@@ -24,7 +24,6 @@ The shared `on-update-modes` capability exposes the numeric frame update-mode co
 - `src/lua_api/frame/methods/text_attribute_event/mod.rs` — frame method registration and storage.
 - `src/lua_api/script_helpers/event_dispatch.rs` — visibility and pre-callback one-shot reset.
 - `src/loader/xml_frame/setup.rs` — XML-name conversion.
-- `src/ptr/compat_bootstrap.rs` — restoration uses the shared producer rather than Lua string defaults.
 
 ## Tests asserting this spec
 

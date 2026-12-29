@@ -240,6 +240,12 @@ pub(crate) fn init_enum_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
+/// Some `C_*` modules write enum members when they register, after `init_enum_globals`.
+/// Only the documented ones may stay.
+pub(super) fn drop_undocumented_members(lua: &mut rilua::Lua) -> crate::Result<()> {
+    documented::publish_enums(lua, &[])
+}
+
 /// Mists, Era and Anniversary take `Enum` from generated data; the other clients
 /// from the shared tables.
 fn register_client_enums(lua: &mut rilua::Lua) -> crate::Result<()> {

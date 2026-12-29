@@ -104,3 +104,53 @@ fn member_names(state: &LuaState, table: Val) -> Vec<String> {
         .filter_map(|(key, _)| val_to_string(state, *key))
         .collect()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::lua_api::WowLuaEnv;
+
+    /// The differences between the documented enums and the `Enum` table of one environment.
+    fn differences(state: &mut LuaState, enums: Val) -> Vec<String> {
+        let mut found = Vec::new();
+        for &(name, members) in SHARED_ENUMS.iter().chain(CLIENT_ENUMS) {
+            let table = table_get(state, enums, name);
+            let others = other_members(state, table, members);
+            found.extend(others.iter().map(|member| format!("extra {name}.{member}")));
+            for &(member, value) in members {
+                if table_get(state, table, member) != Val::Num(value as f64) {
+                    found.push(format!("{name}.{member} is not {value}"));
+                }
+            }
+        }
+        found
+    }
+
+    fn assert_only_documented_members(env: &WowLuaEnv, step: &str) {
+        for path in [
+            "return Enum",
+            "return __secureenv and __secureenv.Enum or Enum",
+        ] {
+            let mut lua = env.rilua_mut();
+            let enums = lua
+                .load(path)
+                .and_then(|chunk| lua.call_function(&chunk, &[]));
+            let enums = enums.expect("Enum")[0];
+            assert_eq!(
+                differences(lua.state_mut(), enums),
+                [""; 0],
+                "{step}: {path}"
+            );
+        }
+    }
+
+    #[test]
+    fn every_documented_enum_has_only_documented_members() {
+        let env = WowLuaEnv::new().unwrap();
+        assert_only_documented_members(&env, "start");
+        env.restore_post_cleanup_globals();
+        #[cfg(feature = "retail-12-1-0")]
+        crate::ptr::compat_bootstrap::apply_post_load(&env);
+        assert_only_documented_members(&env, "cleanup restore");
+    }
+}
