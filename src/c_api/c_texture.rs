@@ -28,7 +28,15 @@ pub fn register_c_texture(state: &mut LuaState) -> LuaResult<()> {
         register_title_icon_queries(state, c_texture_ref)?;
         register_atlas_elements(state, c_texture_ref)?;
         #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-        table_set_rust_fn_static(state, c_texture_ref, "SetURLTexture", set_url_texture)?;
+        {
+            table_set_rust_fn_static(state, c_texture_ref, "SetURLTexture", set_url_texture)?;
+            table_set_rust_fn_static(
+                state,
+                c_texture_ref,
+                "ClearTitleIconTexture",
+                clear_title_icon_texture,
+            )?;
+        }
     }
     set_global_val(state, "C_Texture", c_texture);
     Ok(())
@@ -228,6 +236,22 @@ fn set_title_icon_texture(state: &mut LuaState) -> LuaResult<u32> {
     } else {
         ("SetTexture", Val::Nil)
     };
+    call_texture_method(state, texture, method, value)
+}
+
+/// INFERRED: the opposite of `SetTitleIconTexture`; the texture then shows nothing.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+fn clear_title_icon_texture(state: &mut LuaState) -> LuaResult<u32> {
+    let texture = stack_val(state, 1);
+    call_texture_method(state, texture, "SetTexture", Val::Nil)
+}
+
+fn call_texture_method(
+    state: &mut LuaState,
+    texture: Val,
+    method: &str,
+    value: Val,
+) -> LuaResult<u32> {
     let key = state.gc.intern_string(method.as_bytes());
     let setter = state.gettable(texture, Val::Str(key))?;
     call_function_state(state, setter, &[texture, value])?;

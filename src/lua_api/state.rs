@@ -178,6 +178,8 @@ macro_rules! build_empty_sim_state {
                 crate::c_api::c_edit_mode_cache::PROFILE,
             ),
             edit_mode_store: None,
+            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            last_mouse_input_timestamp: None,
             #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
             last_gamepad_input_timestamp: None,
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -2178,7 +2180,16 @@ impl SimState {
         let Some((mx, my)) = pos else {
             return;
         };
+        self.note_mouse_input();
         cursor_tooltips::reanchor_visible_cursor_tooltips(self, mx, my);
+    }
+
+    /// `IsUsingMouse` of Retail, PTR and Forever reads the time of the last mouse input.
+    fn note_mouse_input(&mut self) {
+        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+        {
+            self.last_mouse_input_timestamp = Some(self.cached_clock_ms());
+        }
     }
 
     pub fn set_active_drag_frame(&mut self, frame_id: Option<u64>) {
@@ -2190,6 +2201,7 @@ impl SimState {
     }
 
     pub fn set_mouse_button_down(&mut self, button: &str, down: bool) -> bool {
+        self.note_mouse_input();
         self.mouse_buttons.set_down(button, down)
     }
 

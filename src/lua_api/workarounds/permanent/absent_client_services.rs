@@ -1,10 +1,10 @@
 //! Documented client functions that act on a service that the simulator does not have.
 //!
-//! Evidence: clean-room answer 508-A. Each function changes nothing without its service.
+//! Evidence: clean-room answers 508-A and 512. Each function changes nothing without its service.
 
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult};
+use rilua::{LuaApiMut, LuaResult, Val};
 
 pub(crate) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "ClearOutage", clear_outage)?;
@@ -18,7 +18,15 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
         "SendSubscriptionInterstitialResponse",
         answer_subscription_offer,
     )?;
+    LuaApiMut::register_function(lua, "IsUsingFixedTimeStep", is_using_fixed_time_step)?;
     Ok(())
+}
+
+/// VERIFIED (answer 512): tests a client setting for more than zero. The simulator has no such
+/// setting: its frames always use the measured time.
+fn is_using_fixed_time_step(state: &mut LuaState) -> LuaResult<u32> {
+    state.push(Val::Bool(false));
+    Ok(1)
 }
 
 /// No Battle.net connection, so no outage notice exists.

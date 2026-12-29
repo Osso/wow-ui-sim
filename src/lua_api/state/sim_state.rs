@@ -125,6 +125,9 @@ pub struct SimState {
     pub(crate) edit_mode_cache: sim_edit_mode::EditModeCacheState,
     /// Set only in a session that saves Edit Mode changes.
     pub(crate) edit_mode_store: Option<crate::edit_mode_store::EditModeStore>,
+    /// `cached_clock_ms` of the last mouse move or button; None before the first one.
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    pub last_mouse_input_timestamp: Option<u32>,
     /// VERIFIED-neutral host seam for the last gamepad input timestamp; None maps to native zero.
     #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
     pub last_gamepad_input_timestamp: Option<u32>,

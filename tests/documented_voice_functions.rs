@@ -164,6 +164,24 @@ fn a_member_portrait_is_the_portrait_of_the_unit() {
     .expect("member portrait");
 }
 
+#[test]
+fn a_member_is_muted_to_the_asked_state() {
+    let env = env_that_records("'VOICE_CHAT_CHANNEL_MEMBER_MUTE_FOR_ME_CHANGED'");
+    supply_active_channel(&env);
+    env.exec(
+        r#"
+        local location = PlayerLocation:CreateFromGUID("Player-1-00000003")
+        C_VoiceChat.SetMemberMuted(location, true)
+        C_VoiceChat.SetMemberMuted(location, true)
+        assert(C_VoiceChat.IsMemberMuted(location) == true)
+        assert(C_VoiceChat.IsMemberMutedForAll(3, 7) == false)
+        assert(C_VoiceChat.IsMemberMutedForAll(99, 7) == nil)
+    "#,
+    )
+    .expect("mute the member");
+    assert_eq!(seen(&env), "3 7 true");
+}
+
 /// Channel 7 of type 2 with the player as member 3.
 fn supply_active_channel(env: &WowLuaEnv) {
     let player = VoiceMember {

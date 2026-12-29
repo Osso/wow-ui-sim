@@ -32,6 +32,18 @@ Functions of the Retail, PTR and Forever API documentation that need only the st
 - [ ] `C_Texture.GetAtlasElementID(atlas)` and `GetAtlasElements()` (all clients with API documentation) read the client table `UiTextureAtlasElement`. VERIFIED: IDs and names, in lower case. INFERRED: 0 for an unknown atlas, and the order of the IDs. UNKNOWN: which table `GetAtlasID` reads, so it is absent.
 - [ ] INFERRED: `C_Log.LogWarningMessage(message)` and `LogMessageWithPriority(priority, message)` (all clients with API documentation) write to the console like `LogMessage`.
 
+Functions without a stock caller (clean-room answer 512; what it does not say is INFERRED from the documentation and the state that related functions read):
+
+- [ ] INFERRED: `IsDemonHunterAvailable()` is true.
+- [ ] VERIFIED: `IsUsingFixedTimeStep()` tests a client setting for more than zero. The simulator has no such setting, so it is false.
+- [ ] VERIFIED: `IsUsingMouse()` is false until the mouse was used, and compares the time since then with a timeout. INFERRED: the timeout is `GamePadOverlapMouseMs`.
+- [ ] INFERRED: `C_SocialRestrictions.CanSendChat()` is false for a muted, silenced or squelched account and with chat disabled.
+- [ ] `C_PvP.GetMatchPVPStatColumn(pvpStatID)` gives that row of `GetMatchPVPStatColumns()`, or nil.
+- [ ] INFERRED: `C_TradeSkillUI.IsEnchantTargetValid(recipeID, itemGUID, reagents)` is true for the items of `GetEnchantItems`.
+- [ ] INFERRED: `C_Texture.ClearTitleIconTexture(texture)` leaves the texture empty.
+- [ ] INFERRED: `SetCursorByMode(mode)` shows the cursor of that `Cursormode` and gives true; a number outside of the enumeration is an error.
+- [ ] INFERRED: `GetUnitEmpowerMinHoldTime(unit)` is the part `EmpowerMinHoldStagePercent` of the first stage, in milliseconds, and gives nothing without an empowered cast.
+
 ## Known gaps
 
 - The byte counts of a measured call are the net change of the collector's total, not two independent counters.

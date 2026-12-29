@@ -305,3 +305,111 @@ fn a_skill_line_ability_names_its_recipe() {
     "#,
     );
 }
+
+#[test]
+fn a_restriction_of_the_own_messages_stops_the_chat() {
+    let env = WowLuaEnv::new().expect("create environment");
+    run(
+        &env,
+        r#"
+        assert(C_SocialRestrictions.CanSendChat() == true)
+        A_Admin.SetSocialSilenced(true)
+        assert(C_SocialRestrictions.CanSendChat() == false)
+        A_Admin.SetSocialSilenced(false)
+        A_Admin.SetSocialSquelched(true)
+        assert(C_SocialRestrictions.CanSendChat() == false)
+    "#,
+    );
+}
+
+#[test]
+fn a_match_column_is_found_by_its_statistic() {
+    let env = WowLuaEnv::new().expect("create environment");
+    run(
+        &env,
+        r#"
+        A_Admin.SetBattlefieldScoreboard('{"statColumns":[{"pvpStatID":123,"name":"Flags"},{"pvpStatID":7,"name":"Bases"}]}')
+        assert(C_PvP.GetMatchPVPStatColumn(7).name == "Bases")
+        assert(C_PvP.GetMatchPVPStatColumn(8) == nil)
+    "#,
+    );
+}
+
+#[test]
+fn only_a_listed_item_is_an_enchant_target() {
+    let env = WowLuaEnv::new().expect("create environment");
+    run(
+        &env,
+        r#"
+        A_Admin.SetEnchantEligibleItems(450224, {}, { "Item-1" })
+        assert(C_TradeSkillUI.IsEnchantTargetValid(450224, "Item-1", {}) == true)
+        assert(C_TradeSkillUI.IsEnchantTargetValid(450224, "Item-2", {}) == false)
+        assert(C_TradeSkillUI.IsEnchantTargetValid(450221, "Item-1", {}) == false)
+    "#,
+    );
+}
+
+#[test]
+fn a_cleared_title_icon_shows_nothing() {
+    let env = WowLuaEnv::new().expect("create environment");
+    run(
+        &env,
+        r#"
+        local texture = UIParent:CreateTexture()
+        texture:SetTexture("Interface\\Buttons\\UI-Panel-Button-Up")
+        assert(texture:GetTexture() ~= nil)
+        C_Texture.ClearTitleIconTexture(texture)
+        assert(texture:GetTexture() == nil)
+    "#,
+    );
+}
+
+#[test]
+fn a_cursor_mode_outside_of_the_enumeration_is_refused() {
+    let env = WowLuaEnv::new().expect("create environment");
+    run(
+        &env,
+        r#"
+        assert(SetCursorByMode(17) == true)
+        assert(SetCursorByMode(91) == true)
+        assert(not pcall(SetCursorByMode, 92))
+        assert(not pcall(SetCursorByMode, -1))
+        assert(IsDemonHunterAvailable() == true)
+    "#,
+    );
+}
+
+#[test]
+fn the_minimum_hold_is_a_part_of_the_first_stage() {
+    let env = WowLuaEnv::new().expect("create environment");
+    run(
+        &env,
+        r#"
+        assert(select('#', GetUnitEmpowerMinHoldTime('player')) == 0)
+        A_Admin.StartEmpower(357208, 'Empowered', '', { 2, 1 }, 3)
+        SetCVar('EmpowerMinHoldStagePercent', '0.5')
+        assert(GetUnitEmpowerMinHoldTime('player') == 1000)
+        assert(select('#', GetUnitEmpowerMinHoldTime('target')) == 0)
+    "#,
+    );
+}
+
+#[test]
+fn the_mouse_is_in_use_for_a_short_time_after_its_input() {
+    let env = WowLuaEnv::new().expect("create environment");
+    run(
+        &env,
+        "assert(IsUsingMouse() == false and IsUsingFixedTimeStep() == false)",
+    );
+    env.state()
+        .borrow_mut()
+        .set_mouse_position(Some((5.0, 5.0)));
+    run(
+        &env,
+        "SetCVar('GamePadOverlapMouseMs', '60000') assert(IsUsingMouse() == true)",
+    );
+    run(
+        &env,
+        "SetCVar('GamePadOverlapMouseMs', '0') assert(IsUsingMouse() == false)",
+    );
+}
