@@ -1078,6 +1078,8 @@ impl App {
                 .as_ref()
                 .is_some_and(|manager| !manager.registered_addons().is_empty())
         {
+            // The Edit Mode state does not depend on the addon startup.
+            self.env.borrow().save_edit_mode_changes();
             self.record_completion(Err(
                 "UI closed before startup initialization completed".into()
             ));

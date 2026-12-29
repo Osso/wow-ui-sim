@@ -153,6 +153,49 @@ mod tests {
         assert_eq!(level_delta_list(2).unwrap(), Some(1473));
     }
 
+    fn effect(kind: u8, arg: i32, points_min: i32) -> tables::EnchantEffect {
+        tables::EnchantEffect {
+            kind,
+            arg,
+            points_min,
+        }
+    }
+
+    #[test]
+    fn an_enchantment_has_kind_argument_and_points_of_each_effect() {
+        let enchantment = tables::spell_enchantment(5452).unwrap();
+        let expected = [effect(10, 5, 1), effect(11, 644, 0), effect(10, 6, 2)];
+        assert_eq!(enchantment.effects, expected);
+    }
+
+    #[test]
+    fn a_relic_applies_the_list_of_its_second_effect() {
+        // GemProperties 2603, Life: effect 9 comes before effect 11 with list 708, two levels.
+        let gem = tables::gem_properties(2603).unwrap();
+        let enchantment = tables::spell_enchantment(gem.enchant_id).unwrap();
+        let mut accumulator = bonus::contribution_accumulator();
+        apply_enchantment_effects(enchantment, 50, &mut accumulator).unwrap();
+        assert_eq!(accumulator.level_delta(), 2);
+    }
+
+    #[test]
+    fn a_list_with_a_stat_finds_a_free_slot() {
+        // GemProperties 4073, Ephemeral Fractured Emerald: its list has a row of Type 2.
+        let gem = tables::gem_properties(4073).unwrap();
+        let enchantment = tables::spell_enchantment(gem.enchant_id).unwrap();
+        let mut accumulator = bonus::contribution_accumulator();
+        apply_enchantment_effects(enchantment, 1, &mut accumulator).unwrap();
+        assert_eq!(bonus::contribution_selected_level(&accumulator), 0);
+    }
+
+    #[test]
+    fn the_socket_effect_of_an_enchantment_can_be_the_second_one() {
+        let enchantment = tables::spell_enchantment(7886).unwrap();
+        assert_eq!(enchantment.effects[1], effect(8, 1, 0));
+        // The client adds the points of the effect, not its argument (WM104).
+        assert_eq!(instance_socket_extra(0, 7886), 0);
+    }
+
     #[test]
     fn type_values_map_exactly_and_unrecognized_values_have_no_token() {
         assert_eq!(relic_slot_type(64).unwrap().label, "Iron");

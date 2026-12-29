@@ -33,7 +33,21 @@ pub(super) fn load_table_size_cache(
     cache
 }
 
-pub(super) fn save_table_size_cache(
+/// The sizes only speed up a later load, so a failed write does not fail the loaded input.
+pub(super) fn save_table_sizes_or_warn(
+    storage_dir: &Path,
+    source_path: &Path,
+    cache: &SavedVariablesTableSizeCache,
+) {
+    if let Err(error) = save_table_size_cache(storage_dir, source_path, cache) {
+        crate::logging::eprintln_elapsed(&format!(
+            "Warning: table sizes of {} not saved: {error}",
+            source_path.display()
+        ));
+    }
+}
+
+fn save_table_size_cache(
     storage_dir: &Path,
     source_path: &Path,
     cache: &SavedVariablesTableSizeCache,

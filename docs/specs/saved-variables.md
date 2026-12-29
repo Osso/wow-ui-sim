@@ -4,9 +4,9 @@
 
 GUI close, Ctrl-Q and Lua Quit use the same fallible
 [session finalizer](session-finalization.md). Applicable synchronous logout
-callbacks finish before persistence. Current failed declared inputs and
-uninitialized registered owners remain protected. Failed attempts in an intact
-environment can be retried after repair; a partial rebuilt VM cannot save. The
+callbacks finish before persistence. The [save rule](session-finalization.md#save-rule)
+protects failed declared inputs and failed owners, and saves the others. A partial
+rebuilt VM cannot save. The
 result reaches the process caller. Dropping the GUI does not save or retry.
 [ReloadUI](reload-ui.md) reuses saving and reconstruction without completing the
 session. Native Wrath shutdown facts do not establish other-profile behavior.
@@ -54,7 +54,9 @@ source as recovery. ReloadUI prefers the files just written by the simulator.
 
 The fast parser preserves Lua control escapes (`\a`, `\b`, `\f`, `\v`) and
 normalizes escaped physical LF/CR/CRLF/LFCR to one LF, checked against the rilua
-VM. Raw non-UTF-8 input falls back to the VM. These checks establish simulator
+VM. The parser publishes the globals only when it accepts the whole file; the VM
+executes other input from its start. As in Lua, table fields
+need a separator, and only `;` can separate assignments. Raw non-UTF-8 input falls back to the VM. These checks establish simulator
 byte preservation; native-client parity remains separate.
 
 ## Load errors
@@ -62,14 +64,15 @@ byte preservation; native-client parity remains separate.
 [SavedVariablesManager](../../src/saved_variables.rs) tracks account and character
 input attempts within each Lua environment. Repeated initialization preserves
 loaded values and returns recorded failures instead of silently retrying failed
-input. Explicit lifecycle recovery retries failed declared scopes at their exact
-recorded source, without changing healthy edits. A previously failed source that
-disappears remains an error. Optional imports without declared output do not block
+input. A failed input is one log line, not a failure of its addon. Only a new
+environment reads a failed declared scope again, at its exact recorded source. A
+previously failed source that disappears remains an error. Optional imports without declared output do not block
 unrelated saves. Missing files are verified as absent, including checking ancestors
 so a regular file in a directory component is reported as an error.
 
 Links to regular files are read; dangling links and links to non-files fail.
-Unreadable, non-file, oversized or invalid Lua input returns an error. Failure in
+Unreadable, non-file, oversized or invalid Lua input returns an error. A failed write
+of the table-size cache is a log line and does not fail the loaded input. Failure in
 one scope does not prevent the other scope from being attempted. ReloadUI clears
 the environment's successful input-attempt state before reading simulator-owned
 files; failed declared-source information survives partial-VM recovery.
