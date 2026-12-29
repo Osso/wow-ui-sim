@@ -467,7 +467,11 @@ fn state_texture_elements_apply_alpha() {
     t.env
         .exec(
             r#"
-        for button, alpha in pairs({[FromXml] = 0.5, [MadeByLua] = 0.5, [Changed] = 0}) do
+        local plain = UIParent:CreateTexture()
+        plain:SetAlpha(0.5)
+        local half = plain:GetAlpha() -- a texture stores its alpha as one byte
+        assert(half > 0 and half < 1)
+        for button, alpha in pairs({[FromXml] = half, [MadeByLua] = half, [Changed] = 0}) do
             for _, slot in ipairs({"Normal", "Pushed", "Disabled", "Highlight", "Checked", "DisabledChecked"}) do
                 local texture = button["Get" .. slot .. "Texture"](button)
                 assert(texture:GetAlpha() == alpha, slot)
@@ -476,10 +480,10 @@ fn state_texture_elements_apply_alpha() {
         end
         local highlight = FromXml:GetHighlightTexture()
         FromXml:SetHighlightTexture("Interface\\Buttons\\UI-Panel-Button-Up")
-        assert(FromXml:GetHighlightTexture() == highlight and highlight:GetAlpha() == 0.5, "new file")
+        assert(FromXml:GetHighlightTexture() == highlight and highlight:GetAlpha() == half, "new file")
         if FromXml.SetHighlightAtlas then
             FromXml:SetHighlightAtlas("common-button-square-gray-up")
-            assert(FromXml:GetHighlightTexture() == highlight and highlight:GetAlpha() == 0.5, "new atlas")
+            assert(FromXml:GetHighlightTexture() == highlight and highlight:GetAlpha() == half, "new atlas")
         end
     "#,
         )
