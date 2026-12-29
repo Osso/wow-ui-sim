@@ -240,7 +240,9 @@ fn allow_load_environment_annotations_set_global_pass_filters() {
     let toc = TocFile::from_file(&ui_parent_panel_manager_toc()).expect("TOC parses");
 
     assert_eq!(toc.file_use_secure_env(0), None);
-    for index in 1..5 {
+    // The Classic TOC has no `UIPanelLayoutFrame.lua`.
+    let last = if toc_layout::classic_cache() { 3 } else { 4 };
+    for index in 1..=last {
         assert_eq!(
             toc.file_use_secure_env(index),
             None,
