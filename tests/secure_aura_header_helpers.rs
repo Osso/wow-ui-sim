@@ -23,13 +23,7 @@ fn load_game_ui(include_aura_header: bool, spec_index: i32) -> WowLuaEnv {
         state.addon_base_paths = vec![retail_cache()];
         state.player.class_index = 2;
         state.player.active_spec_index = spec_index;
-        let spec_id = match spec_index {
-            1 => 65,
-            2 => 66,
-            3 => 70,
-            _ => panic!("invalid Paladin fixture specialization"),
-        };
-        state.talents.switch_to_spec(spec_id);
+        state.refresh_class_kit();
     }
     wow_ui_sim::xml::register_intrinsic_templates();
     for (name, toc) in discover_blizzard_addons_for_screen(&retail_cache(), ScreenKind::Game) {

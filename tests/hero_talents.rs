@@ -28,7 +28,7 @@ fn env_with_protection_ui() -> WowLuaEnv {
         let mut state = env.state().borrow_mut();
         state.player.class_index = 2;
         state.player.active_spec_index = 2;
-        state.talents.switch_to_spec(66);
+        state.refresh_class_kit();
     }
     load_full_ui(env)
 }
@@ -83,13 +83,13 @@ const FIT_CLASS_TALENT_CANVAS: &str = r#"
 "#;
 
 #[cfg(feature = "client-wowforever")]
-fn open_forever_talent_canvas(spec_index: i32, spec_id: u32) -> (i32, f64) {
+fn open_forever_talent_canvas(spec_index: i32) -> (i32, f64) {
     let env = env();
     {
         let mut sim = env.state().borrow_mut();
         sim.player.class_index = 2;
         sim.player.active_spec_index = spec_index;
-        sim.talents.switch_to_spec(spec_id);
+        sim.refresh_class_kit();
     }
     env.set_screen_size(1600.0, 1200.0);
     crate::common::load_game_startup_inventory(&env);
@@ -102,8 +102,8 @@ fn open_forever_talent_canvas(spec_index: i32, spec_id: u32) -> (i32, f64) {
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn class_talent_canvases_fit_two_selected_specs() {
-    let holy = open_forever_talent_canvas(1, 65);
-    let protection = open_forever_talent_canvas(2, 66);
+    let holy = open_forever_talent_canvas(1);
+    let protection = open_forever_talent_canvas(2);
     assert_ne!(holy.0, protection.0);
     assert_ne!(
         holy.1, protection.1,
