@@ -136,7 +136,7 @@ fn accept_quest(state: &mut LuaState) -> LuaResult<u32> {
             return Ok(0);
         };
         let id = offer.quest_id as u32;
-        if sim.quest_log_entries.entries.len() >= 25 {
+        if sim.quest_log_entries.entries.len() >= crate::c_api::c_quest_log::MAX_QUESTS_CAN_ACCEPT {
             None
         } else {
             append_quest_log_entry(&mut sim.quest_log, id);
