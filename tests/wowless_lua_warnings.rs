@@ -209,7 +209,7 @@ fn vector_graphics_gets_the_region_content_of_every_template_level() {
             assert(#owner.Marks == marks, 'parentArray of each level: ' .. #owner.Marks)
             assert(region:GetObjectType() == 'VectorGraphics')
             assert(region.Answer() == 'mixed' and region.fromBase == 'kept')
-            assert(region:GetScale() == 0.5 and region:GetWidth() == 30 and region:GetHeight() == 20)
+            assert(region:GetScale() == 1 and region:GetWidth() == 30 and region:GetHeight() == 20)
             local point, target, _, x = region:GetPoint(1)
             assert(region:GetNumPoints() == 1 and point == 'LEFT' and target == owner and x == 4)
             assert(region.Pulse:GetObjectType() == 'AnimationGroup')
@@ -220,6 +220,10 @@ fn vector_graphics_gets_the_region_content_of_every_template_level() {
         VectorLog = {}
         local host = CreateFrame('Frame', nil, UIParent)
         check(host, host:CreateVectorGraphics(nil, 'ARTWORK', 'VectorChainMiddle'), 2)
+        local names = 'VectorChainBase, VectorChainMiddle'
+        local ok, reason = pcall(host.CreateVectorGraphics, host, nil, 'ARTWORK', names)
+        assert(not ok and reason:find([[Couldn't find inherited node "]] .. names .. '"', 1, true), reason)
+        assert(host:GetNumRegions() == 1 and #host.Marks == 2, 'a bad name makes no region')
         "#,
     )
     .expect("check VectorGraphics template content");
@@ -353,7 +357,8 @@ fn vector_graphics_xml_missing_template_uses_previous_cursor() {
     }
 }
 
-/// Clean-room answer 477, Q2: `inherits` of a texture is one name, also with a comma.
+/// Clean-room answers 477 (Q2) and 484: `inherits` of a texture or a VectorGraphics is one name,
+/// also with a comma.
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn texture_inherits_with_a_comma_is_one_missing_name() {
@@ -363,15 +368,18 @@ fn texture_inherits_with_a_comma_is_one_missing_name() {
   <Frame name="CommaTextureOwner">
     <Layers><Layer>
       <Texture parentKey="List" inherits="CommaTextureA, CommaTextureB"/>
+      <VectorGraphics parentKey="Vector" inherits="CommaTextureA, CommaTextureB"/>
     </Layer></Layers>
   </Frame>
 </Ui>"#;
     let warnings = load_source_location_warnings("CommaTextureProbe", &[("probe.xml", xml)]);
-    assert_eq!(warnings.len(), 1, "{warnings:?}");
-    assert!(
-        warnings[0].ends_with("Couldn't find inherited node: CommaTextureA, CommaTextureB"),
-        "{warnings:?}"
-    );
+    assert_eq!(warnings.len(), 2, "{warnings:?}");
+    for warning in &warnings {
+        assert!(
+            warning.ends_with("Couldn't find inherited node: CommaTextureA, CommaTextureB"),
+            "{warnings:?}"
+        );
+    }
 }
 
 /// Clean-room answer 477, Q2: the templates of a region load their own templates the same way.

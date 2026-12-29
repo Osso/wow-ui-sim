@@ -47,15 +47,13 @@ pub(super) fn vector_graphics_content(
 }
 
 /// The resolved parts that a texture gives to a VectorGraphics: those that each region has.
-/// `alpha` and `hidden` do not apply (clean-room answer 46, part a); that the image and the color
-/// of a texture template do not apply is INFERRED.
+/// The image, the color, `alpha`, `hidden` and `scale` do not apply (clean-room answer 484).
 pub(super) fn region_content(texture: &TextureXml) -> TextureXml {
     let resolved = resolve_texture_inheritance(texture);
     TextureXml {
         inherits: resolved.inherits,
         mixin: resolved.mixin,
         key_values: resolved.key_values,
-        scale: resolved.scale,
         size: resolved.size,
         parent_links: resolved.parent_links,
         set_all_points: resolved.set_all_points,

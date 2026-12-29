@@ -47,7 +47,7 @@ enum RuntimeTemplateOverrides<'a> {
 // ---------------------------------------------------------------------------
 
 pub(crate) fn unknown_child_template(name: &str) -> rilua::LuaError {
-    rilua::runtime_error(format!("unknown template {name}"))
+    rilua::runtime_error(format!("Couldn't find inherited node \"{name}\""))
 }
 
 pub(crate) fn validate_optional_child_template<'a>(
