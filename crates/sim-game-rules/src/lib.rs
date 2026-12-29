@@ -60,6 +60,10 @@ pub struct GameRulesState {
     pub self_found_allowed: bool,
     pub sd_hd_toggle_enabled: bool,
     pub account_has_sd_enabled: bool,
+    /// Splash screen values of the server, PTR only (answer 465). `None` when it sent none.
+    pub splash_game_mode: Option<i32>,
+    pub splash_game_mode_record: Option<i32>,
+    pub show_game_mode_splash: bool,
     /// Last supplied SD/HD selection origin, with no native telemetry policy.
     pub sd_toggle_usage_location: Option<i32>,
     /// `Enum.EventRealmQueues` flags; `0 = None` outside event realms.
@@ -90,6 +94,9 @@ impl Default for GameRulesState {
             self_found_allowed: false,
             sd_hd_toggle_enabled: false,
             account_has_sd_enabled: false,
+            splash_game_mode: None,
+            splash_game_mode_record: None,
+            show_game_mode_splash: false,
             sd_toggle_usage_location: None,
             event_realm_queues: 0,
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

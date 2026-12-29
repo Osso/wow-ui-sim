@@ -8,6 +8,7 @@
 - [x] A supplied Plunderstorm mode returns `Enum.GameMode.Plunderstorm` and makes `C_GameRules.IsPlunderstorm()` true.
 - [x] A supplied Standard mode returns `Enum.GameMode.Standard` and makes `C_GameRules.IsPlunderstorm()` false.
 - [ ] On the six documented profiles, `C_GameRules.IsStandard()` returns one boolean that is true exactly when the supplied mode is Standard.
+- [ ] **VERIFIED (PTR 12.1.7.70668, answer 465):** on PTR only, in glue and in game, `C_GameRules.GetActiveGameModeForSplashScreen()` and `GetActiveGameModeRecIdForSplashScreen()` return one value, the last one of the server or `nil`. `ShouldShowGameModeSplashScreen()` returns the last flag of the server; its start value `false` is INFERRED. **UNKNOWN:** what the server sends for the Standard mode, and its conditions for the flag.
 
 ## Best-guess basis
 
