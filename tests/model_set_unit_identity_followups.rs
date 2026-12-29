@@ -120,6 +120,7 @@ fn tooltip_set_unit_keeps_content_binding() {
     let env = crate::common::env_with_tooltip_data();
     env.exec(
         r#"
+        GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
         assert(GameTooltip:SetUnit('player') == true)
         assert(GameTooltip:NumLines() >= 2 and GameTooltip:IsVisible())
         local name, unit = (GameTooltip.GetUnit or TooltipUtil.GetDisplayedUnit)(GameTooltip)

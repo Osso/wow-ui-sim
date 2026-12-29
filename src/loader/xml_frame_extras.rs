@@ -3,14 +3,12 @@
 use crate::lua_api::LoaderEnv;
 
 use super::error::LoadError;
-use super::helpers::{
-    escape_lua_string, lua_frame_ref_by_id, lua_global_ref, lua_table_field_ref, rand_id,
-};
+use super::helpers::{escape_lua_string, lua_table_field_ref, rand_id};
 use super::helpers_anim::generate_animation_group_code;
 use super::stack_taint::{with_loader_source, with_slot_source};
 use super::xml_color::lua_channels;
 use super::xml_lua_args::XmlLuaArgs;
-use super::xml_texture::texture_color_method;
+use super::xml_texture::{texture_color_method, wrap_mode_suffix};
 
 /// Apply animation groups from the frame and its inherited templates.
 pub(crate) fn apply_animation_groups(
@@ -39,11 +37,12 @@ fn exec_animation_groups(env: &LoaderEnv<'_>, frame: &crate::xml::FrameXml, fram
     if groups.peek().is_none() {
         return;
     }
+    let mut args = XmlLuaArgs::default();
     let mut anim_code = format!(
         r#"
             local frame = {}
             "#,
-        lua_frame_ref_by_id(frame_id)
+        args.bind_frame_id(frame_id)
     );
     for anim_group_xml in groups {
         if anim_group_xml.is_virtual == Some(true) {
@@ -54,7 +53,7 @@ fn exec_animation_groups(env: &LoaderEnv<'_>, frame: &crate::xml::FrameXml, fram
         }
         anim_code.push_str(&generate_animation_group_code(anim_group_xml, "frame"));
     }
-    if let Err(e) = env.exec_with_args(&anim_code, &[]) {
+    if let Err(e) = env.exec_with_args(&anim_code, &args.values) {
         eprintln!("[AnimSetup] error: {}", e);
     }
 }
@@ -83,9 +82,9 @@ fn create_bar_texture(
         return Ok(());
     };
     let bar_name = resolved_texture_name(&bar, name, "__bar_");
-    let parent_ref = lua_frame_ref_by_id(id);
     let mut args = XmlLuaArgs::default();
-    let name_arg = texture_name_argument(&bar, &bar_name);
+    let parent_ref = args.bind_frame_id(id);
+    let name_arg = texture_name_argument(&bar, &bar_name, &mut args);
     let mut code = build_bar_texture_header(&parent_ref, &name_arg, &mut args);
     append_bar_texture_properties(&mut code, &bar);
     let set_bar = args.bind_special_texture_method("SetStatusBarTexture");
@@ -120,7 +119,7 @@ fn apply_bar_color(
     let mut args = XmlLuaArgs::default();
     let set_color = args.bind_special_texture_method("SetStatusBarColor");
     let channels = lua_channels(&color, 1.0).join(", ");
-    let parent_ref = lua_frame_ref_by_id(id);
+    let parent_ref = args.bind_frame_id(id);
     let code = format!("local bar = {parent_ref}\nif bar then {set_color}(bar, {channels}) end\n");
     env.exec_with_args(&code, &args.values)
         .map_err(|e| LoadError::Lua(format!("Failed to apply BarColor: {e}")))
@@ -203,9 +202,9 @@ pub(crate) fn apply_thumb_texture(
     };
     let resolved = crate::xml::resolve_texture_inheritance(&thumb);
     let thumb_name = resolved_texture_name(&resolved, name, "__thumb_");
-    let parent_ref = lua_frame_ref_by_id(id);
     let mut args = XmlLuaArgs::default();
-    let name_arg = texture_name_argument(&resolved, &thumb_name);
+    let parent_ref = args.bind_frame_id(id);
+    let name_arg = texture_name_argument(&resolved, &thumb_name, &mut args);
     let mut code = build_thumb_texture_header(&parent_ref, &name_arg, &mut args);
     append_texture_common_properties(&mut code, &resolved, name, &mut args);
     append_thumb_texture_binding(&mut code, &resolved, &thumb_name, &mut args);
@@ -309,10 +308,10 @@ fn build_colorselect_texture_code(
     let create = args.bind_texture_creator(false, false);
     let get = args.bind_special_texture_method(&format!("Get{role}"));
     let set = args.bind_special_texture_method(&format!("Set{role}"));
-    let parent_ref = lua_frame_ref_by_id(id);
+    let parent_ref = args.bind_frame_id(id);
+    let name_arg = texture_name_argument(texture, texture_name, args);
     let mut code = format!(
-        "local parent = {parent_ref}\nif parent then\n    local thumb = {get}(parent)\n    if not thumb then\n        thumb = {create}(parent, {}, \"ARTWORK\")\n    end\n",
-        texture_name_argument(texture, texture_name)
+        "local parent = {parent_ref}\nif parent then\n    local thumb = {get}(parent)\n    if not thumb then\n        thumb = {create}(parent, {name_arg}, \"ARTWORK\")\n    end\n"
     );
     append_texture_common_properties(&mut code, texture, name, args);
     code.push_str(&format!("    {set}(parent, thumb)\n"));
@@ -370,9 +369,13 @@ fn resolved_texture_name(
         .unwrap_or_else(|| format!("{}{}", anonymous_prefix, rand_id()))
 }
 
-fn texture_name_argument(texture: &crate::xml::TextureXml, name: &str) -> String {
+fn texture_name_argument(
+    texture: &crate::xml::TextureXml,
+    name: &str,
+    args: &mut XmlLuaArgs,
+) -> String {
     let named = texture.name.is_some() || !super::helpers::private_xml_children();
-    super::helpers::lua_name_argument(named.then_some(name))
+    args.bind_region_name(named.then_some(name))
 }
 
 fn build_bar_texture_header(parent_ref: &str, name_arg: &str, args: &mut XmlLuaArgs) -> String {
@@ -463,15 +466,17 @@ fn append_texture_source_properties(
 ) {
     if let Some(file) = &texture.file {
         code.push_str(&format!(
-            "            {var_name}:SetTexture(\"{}\")\n",
-            escape_lua_string(file)
+            "            {var_name}:SetTexture(\"{}\"{})\n",
+            escape_lua_string(file),
+            wrap_mode_suffix(texture, "")
         ));
     }
     if let Some(atlas) = &texture.atlas {
         let use_atlas_size = texture.use_atlas_size.unwrap_or(default_atlas_size);
         code.push_str(&format!(
-            "            {var_name}:SetAtlas(\"{}\", {use_atlas_size})\n",
-            escape_lua_string(atlas)
+            "            {var_name}:SetAtlas(\"{}\", {use_atlas_size}{})\n",
+            escape_lua_string(atlas),
+            wrap_mode_suffix(texture, "nil, nil, ")
         ));
     }
     if let Some(scale) = texture.scale {
@@ -558,18 +563,21 @@ pub(crate) fn init_action_bar_tables(
     frame: &crate::xml::FrameXml,
     name: &str,
 ) {
-    let has_num_buttons = frame
-        .all_key_values()
-        .any(|kv| kv.values.iter().any(|v| v.key == "numButtons"));
+    let has_num_buttons = frame.all_key_values().any(|kv| {
+        kv.values
+            .iter()
+            .any(|v| v.key.as_deref() == Some("numButtons"))
+    });
     if !has_num_buttons {
         return;
     }
+    let mut args = XmlLuaArgs::default();
     let code = format!(
         r#"do local f = {}
         if f and not f.actionButtons then
             f.actionButtons = {{}}
         end end"#,
-        lua_global_ref(name)
+        args.bind_frame_ref(name)
     );
-    let _ = env.exec(&code);
+    let _ = env.exec_with_args(&code, &args.values);
 }

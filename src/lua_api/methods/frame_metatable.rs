@@ -3,6 +3,7 @@ mod wrath_filter;
 use super::{
     FRAME_MT_CACHE_KEY, create_table, registry_table_or_create, table_get_static, table_set_static,
 };
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::animation::AnimationType;
 use crate::lua_api::frame::methods::button_anchor_hierarchy::{
     CONTROL_POINT_METHODS, own_animation_methods,
@@ -42,7 +43,7 @@ impl MethodVariant {
         let Some(name) = frame.object_type_name.as_deref() else {
             return Self::Standard;
         };
-        let is_wrath = crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath;
+        let is_wrath = ACTIVE == ClientProfile::Wrath;
         #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
         if name == "TabardModel" {
             return Self::TabardModel;
@@ -56,7 +57,7 @@ impl MethodVariant {
             WidgetType::Frame if name.eq_ignore_ascii_case("Checkout") => Self::Checkout,
             WidgetType::Frame if name == "ControlPoint" => Self::ControlPoint,
             WidgetType::Frame
-                if crate::client_profile::ACTIVE.shares_retail_12_api()
+                if (ACTIVE.shares_retail_12_api() || ACTIVE == ClientProfile::Mists)
                     && name.eq_ignore_ascii_case("ScenarioPOIFrame") =>
             {
                 Self::ScenarioPoiFrame
@@ -221,7 +222,7 @@ fn client_native_widget(
     widget_type: WidgetType,
     object_type: Option<&str>,
 ) -> LuaResult<Option<&'static NativeWidget>> {
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
+    if ACTIVE == ClientProfile::Wrath {
         return Ok(None);
     }
     native_widget(widget_type, object_type).map(Some)

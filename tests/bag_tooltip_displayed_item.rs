@@ -1,6 +1,6 @@
 #![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 //! Bag-item tooltip data carries the item GUID as top-level `guid`.
-//! INFERRED R88g9 (native evidence pending) for the field. Original consumer:
+//! VERIFIED (clean room answer 392, a) for the field. Original consumer:
 //! `TooltipUtil.GetDisplayedItem` (Blizzard_SharedXMLGame/Tooltip/TooltipUtil.lua:9-19)
 //! resolves the hovered bag item through `C_Item.GetItemLinkByGUID(tooltipData.guid)`.
 

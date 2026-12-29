@@ -11,7 +11,7 @@ use super::state::SimState;
 use crate::render::editbox_layout::{
     EditBoxLayoutRequest, PreparedEditBoxLayout, prepare_editbox_layout,
 };
-use crate::render::font::WowFontSystem;
+use crate::render::font::{TextFace, WowFontSystem};
 use crate::widget::editbox::EditBoxLayoutInput;
 
 /// VERIFIED (Wrath 12340, `docs/wowdecomp-audit/cataclysm-15595.md`, C10; Retail, PTR,
@@ -71,11 +71,18 @@ pub(crate) fn flush_state_at_host_boundary(state: &mut LuaState) -> crate::Resul
     flush_state_at_host_boundary_with_mode(state, false)
 }
 
+/// True outside Lua, and in a host function that the outermost script calls directly: a tick or a
+/// file load there is a boundary too. A handler, a hook or `pcall` in between is not one. Do not
+/// use `call_depth`: it counts the outermost script itself.
+fn is_host_boundary(state: &LuaState) -> bool {
+    state.n_ccalls == 0
+}
+
 fn flush_state_at_host_boundary_with_mode(
     state: &mut LuaState,
     defer_user_input: bool,
 ) -> crate::Result<()> {
-    if !FLUSHES_TEXT_AT_HOST_BOUNDARY || state.call_depth != 0 {
+    if !FLUSHES_TEXT_AT_HOST_BOUNDARY || !is_host_boundary(state) {
         return Ok(());
     }
     let (sim, fonts) = flush_inputs(state)?;
@@ -304,13 +311,17 @@ fn layout_request(input: &EditBoxLayoutInput) -> EditBoxLayoutRequest<'_> {
     let (_, _, width, height) = settings.content_bounds();
     EditBoxLayoutRequest {
         text: input.text.as_deref().unwrap_or_default(),
-        font_path: input.font.as_deref(),
-        font_size: settings.font_size,
+        face: TextFace {
+            path: input.font.as_deref(),
+            size: settings.font_size,
+            outline: settings.outline,
+            shadow_room: settings.shadow_room,
+            rule: settings.rule,
+        },
         content_width: width,
         content_height: height,
         word_wrap: settings.word_wrap,
         line_spacing: settings.spacing,
-        rule: settings.rule,
         justify_h: settings.justify_h,
         justify_v: settings.justify_v,
         cursor_scalar: input.cursor,

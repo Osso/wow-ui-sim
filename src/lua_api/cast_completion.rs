@@ -78,7 +78,7 @@ fn apply_spell_effect(
 ) {
     match crate::lua_api::game_data::apply_spell_to_state(state, spell_id, recipient) {
         Some(crate::lua_api::game_data::SpellEffectResult::UnitHealthChanged(unit_id)) => {
-            let _ = env.fire_event_with_args("UNIT_HEALTH", &[env.lua_string(&unit_id)]);
+            let _ = env.announce_unit_health(&unit_id);
         }
         #[cfg(not(modern_retail_api))]
         Some(crate::lua_api::game_data::SpellEffectResult::TrackingChanged) => {

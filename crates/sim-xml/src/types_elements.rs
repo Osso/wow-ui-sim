@@ -173,20 +173,53 @@ impl TextureXml {
     }
 
     pub fn wants_horiz_tile(&self) -> bool {
-        self.horiz_tile == Some(true)
-            || self
-                .h_wrap_mode
-                .as_deref()
-                .is_some_and(|mode| mode.eq_ignore_ascii_case("REPEAT"))
+        let stored = self.xml_wrap_modes()[0];
+        wants_tile(self.horiz_tile, self.h_wrap_mode.as_deref(), stored)
     }
 
     pub fn wants_vert_tile(&self) -> bool {
-        self.vert_tile == Some(true)
-            || self
-                .v_wrap_mode
-                .as_deref()
-                .is_some_and(|mode| mode.eq_ignore_ascii_case("REPEAT"))
+        let stored = self.xml_wrap_modes()[1];
+        wants_tile(self.vert_tile, self.v_wrap_mode.as_deref(), stored)
     }
+
+    /// The wrap mode that the XML states per axis. TexCoords outside 0..1 select
+    /// REPEAT over `hWrapMode`/`vWrapMode`, which win over the tile attribute.
+    pub fn xml_wrap_modes(&self) -> [Option<&str>; 2] {
+        let coords = self.tex_coords.as_ref();
+        [
+            axis_wrap_mode(
+                coords.is_some_and(|c| leaves_unit_range([c.left, c.right])),
+                self.h_wrap_mode.as_deref(),
+                self.horiz_tile,
+            ),
+            axis_wrap_mode(
+                coords.is_some_and(|c| leaves_unit_range([c.top, c.bottom])),
+                self.v_wrap_mode.as_deref(),
+                self.vert_tile,
+            ),
+        ]
+    }
+}
+
+/// The tile flag draws repeats, so it needs REPEAT as the wrap mode of its
+/// axis: `hWrapMode="CLAMP"` also stops `horizTile`.
+fn wants_tile(tile: Option<bool>, wrap: Option<&str>, stored: Option<&str>) -> bool {
+    let repeat = |mode: Option<&str>| mode.is_some_and(|mode| mode.eq_ignore_ascii_case("REPEAT"));
+    (tile == Some(true) || repeat(wrap)) && repeat(stored)
+}
+
+fn leaves_unit_range(coords: [Option<f32>; 2]) -> bool {
+    coords
+        .into_iter()
+        .flatten()
+        .any(|value| !(0.0..=1.0).contains(&value))
+}
+
+fn axis_wrap_mode(beyond: bool, wrap: Option<&str>, tile: Option<bool>) -> Option<&str> {
+    if beyond {
+        return Some("REPEAT");
+    }
+    wrap.or((tile == Some(true)).then_some("REPEAT"))
 }
 
 /// TexCoords element with left/right/top/bottom UV coordinates.
@@ -296,6 +329,9 @@ pub struct FontStringXml {
     pub alpha: Option<f32>,
     #[serde(rename = "@text")]
     pub text: Option<String>,
+    /// The size of the text buffer, with its end byte.
+    #[serde(rename = "@bytes")]
+    pub bytes: Option<u32>,
     #[serde(rename = "@justifyH", alias = "@justifyh")]
     pub justify_h: Option<String>,
     #[serde(rename = "@justifyV", alias = "@justifyv")]
@@ -389,39 +425,66 @@ pub struct AbsValueXml {
     pub val: Option<f32>,
 }
 
-/// Shadow element for FontStrings - contains offset and color.
+/// `<Shadow>` of a font, font string or text element.
 #[derive(Debug, Deserialize, Clone, Default)]
 pub struct ShadowXml {
+    #[serde(rename = "@x")]
+    pub x: Option<f32>,
+    #[serde(rename = "@y")]
+    pub y: Option<f32>,
     #[serde(rename = "Offset")]
     pub offset: Option<ShadowOffsetXml>,
     #[serde(rename = "Color")]
     pub color: Option<ColorXml>,
 }
 
-/// Shadow offset - can have direct x/y attributes or nested AbsDimension.
-#[derive(Debug, Deserialize, Clone)]
+#[derive(Debug, Deserialize, Clone, Default)]
 pub struct ShadowOffsetXml {
     #[serde(rename = "@x")]
     pub x: Option<f32>,
     #[serde(rename = "@y")]
     pub y: Option<f32>,
-    #[serde(rename = "AbsDimension")]
-    pub abs_dimension: Option<AbsDimensionXml>,
+    #[serde(rename = "$value", default)]
+    pub children: Vec<ShadowDimensionXml>,
+}
+
+#[derive(Debug, Deserialize, Clone)]
+pub enum ShadowDimensionXml {
+    AbsDimension(AbsDimensionXml),
+    RelDimension(AbsDimensionXml),
+    #[serde(other)]
+    Other,
+}
+
+impl ShadowXml {
+    /// The client multiplies `x` and `y` written directly on `<Offset>` by
+    /// `1 / (768 * sqrt(1 + aspect^2))` and never converts them back. This is
+    /// the value for 4:3, with which the client starts. UNKNOWN: whether it uses
+    /// the real screen before the stock fonts load. The drawn pixels are the same.
+    const DIRECT_OFFSET_SCALE: f32 = 0.000_781_25;
+
+    /// The numbers of `GetShadowOffset` (clean-room answer 290). An `<Offset>`
+    /// wins over `x` and `y` of `<Shadow>`, and its first dimension over its own.
+    pub fn stored_offset(&self) -> (f32, f32) {
+        let pair = |x: Option<f32>, y: Option<f32>| (x.unwrap_or(0.0), y.unwrap_or(0.0));
+        let Some(offset) = &self.offset else {
+            return pair(self.x, self.y);
+        };
+        if let Some(dimension) = offset.first_dimension() {
+            return pair(dimension.x, dimension.y);
+        }
+        let (x, y) = pair(offset.x, offset.y);
+        (x * Self::DIRECT_OFFSET_SCALE, y * Self::DIRECT_OFFSET_SCALE)
+    }
 }
 
 impl ShadowOffsetXml {
-    /// Get the x offset, preferring direct attribute over nested AbsDimension.
-    pub fn x(&self) -> f32 {
-        self.x
-            .or_else(|| self.abs_dimension.as_ref().and_then(|d| d.x))
-            .unwrap_or(0.0)
-    }
-
-    /// Get the y offset, preferring direct attribute over nested AbsDimension.
-    pub fn y(&self) -> f32 {
-        self.y
-            .or_else(|| self.abs_dimension.as_ref().and_then(|d| d.y))
-            .unwrap_or(0.0)
+    fn first_dimension(&self) -> Option<&AbsDimensionXml> {
+        self.children.iter().find_map(|child| match child {
+            ShadowDimensionXml::AbsDimension(dimension)
+            | ShadowDimensionXml::RelDimension(dimension) => Some(dimension),
+            ShadowDimensionXml::Other => None,
+        })
     }
 }
 

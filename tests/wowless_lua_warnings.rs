@@ -82,6 +82,10 @@ fn drain_and_capture(env: &WowLuaEnv) -> Vec<String> {
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 const VECTOR_GRAPHICS_XML: &str = r#"<Ui>
   <Texture name="VectorRegionDefaults" virtual="true"><Size x="21" y="13"/></Texture>
+  <Texture name="VectorRegionAnchored" virtual="true">
+    <Size x="21" y="13"/>
+    <Anchors><Anchor point="LEFT" x="3"/></Anchors>
+  </Texture>
   <Frame name="VectorRegionTemplate" virtual="true">
     <Layers>
       <Layer level="OVERLAY">
@@ -97,6 +101,14 @@ const VECTOR_GRAPHICS_XML: &str = r#"<Ui>
         <VectorGraphics parentKey="Inherited" inherits="VectorRegionDefaults">
           <Anchors><Anchor point="CENTER"/></Anchors>
         </VectorGraphics>
+        <VectorGraphics parentKey="Filled" inherits="VectorRegionDefaults"/>
+        <VectorGraphics parentKey="Anchored" inherits="VectorRegionAnchored"/>
+        <Texture parentKey="InheritedTexture" inherits="VectorRegionDefaults">
+          <Anchors><Anchor point="CENTER"/></Anchors>
+        </Texture>
+        <MaskTexture parentKey="InheritedMask" inherits="VectorRegionDefaults">
+          <Anchors><Anchor point="CENTER"/></Anchors>
+        </MaskTexture>
       </Layer>
     </Layers>
   </Frame>
@@ -130,6 +142,13 @@ const VECTOR_GRAPHICS_ASSERTIONS: &str = r#"
             assert(fill:GetNumPoints() == 2 and #parent.Marks == 2)
             assert(parent.Marks[1] == logo and parent.Marks[2] == fill)
             assert(parent.Inherited:GetWidth() == 21 and parent.Inherited:GetHeight() == 13)
+            for _, key in ipairs({'Inherited', 'InheritedTexture', 'InheritedMask'}) do
+                assert(parent[key]:GetNumPoints() == 1, key .. ' has an own anchor')
+                assert(parent[key]:GetPoint() == 'CENTER', key)
+            end
+            assert(parent.Filled:GetNumPoints() == 2, 'no anchor at all: default corners')
+            assert(parent.Anchored:GetNumPoints() == 1, 'the template has the anchor')
+            assert(parent.Anchored:GetPoint() == 'LEFT')
         end
     "#;
 

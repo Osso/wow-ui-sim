@@ -39,10 +39,11 @@ impl Color {
     }
 }
 
+/// A piece of a text. Without a color of its own it has the color of the text.
 #[derive(Debug, Clone, PartialEq)]
 pub struct TextSegment {
     pub text: String,
-    pub color: Color,
+    pub color: Option<Color>,
 }
 
 /// Convert a Texture alpha scalar to the native byte representation.
@@ -323,7 +324,7 @@ impl TextJustify {
 }
 
 /// Text outline style for FontStrings.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 pub enum TextOutline {
     #[default]
     None,

@@ -211,15 +211,19 @@ fn presentation_miss_and_invalid_numeric_secret_controls() {
             if canaccessvalue(fractionalInfo.spellID) then
                 assert(secretunwrap(fractionalInfo.spellID) == 19750, 'resolved identity, not original fractional payload')
             end
-            assert(not pcall(C_Spell.GetSpellName, Fraction), 'typed name rejects fractional selector')
+            assert(C_Spell.GetSpellName(Fraction) == 'Flash of Light')
+            for _, value in ipairs({Negative, Infinite, Nan, Overflow}) do
+                assert(select('#', C_Spell.GetSpellName(value)) == 0)
+            end
             for _, value in ipairs({Negative, Infinite, Nan, Overflow, SecretString, SecretBool}) do
                 assert(select('#', C_Spell.GetSpellInfo(value)) == 0)
                 assert(select('#', C_Spell.GetSpellTexture(value)) == 0)
-                assert(not pcall(C_Spell.GetSpellName, value), 'invalid typed name selector')
                 assert(issecretvalue(value), 'invalid wrapper unchanged')
             end
             assert(select('#', C_Spell.GetSpellTexture({})) == 0)
-            assert(not pcall(C_Spell.GetSpellName, {}))
+            for _, value in ipairs({SecretString, SecretBool, {}}) do
+                assert(not pcall(C_Spell.GetSpellName, value), 'invalid typed name selector')
+            end
         "#,
             tainted,
         );
@@ -279,7 +283,11 @@ fn original_contribution_tooltip_numeric_secret_description() {
             &env,
             r#"
             assert(select('#', C_Spell.GetSpellDescription(Missing)) == 0)
-            for _, invalid in ipairs({Fraction,Negative,Overflow,Nan,Infinite,SecretString,SecretBool}) do
+            assert(C_Spell.GetSpellDescription(Fraction) == ExpectedDescription)
+            for _, value in ipairs({Negative,Overflow,Nan,Infinite}) do
+                assert(select('#', C_Spell.GetSpellDescription(value)) == 0)
+            end
+            for _, invalid in ipairs({SecretString,SecretBool}) do
                 assert(not pcall(C_Spell.GetSpellDescription, invalid))
             end
         "#,

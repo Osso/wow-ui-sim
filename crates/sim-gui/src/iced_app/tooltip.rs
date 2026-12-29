@@ -4,19 +4,22 @@ use std::collections::HashMap;
 
 use iced::{Point, Rectangle, Size};
 
+use super::quad_builders::{color_with_alpha, segment_color_changes};
 use wow_ui_sim::lua_api::SimState;
+use wow_ui_sim::lua_api::tooltip::{TooltipRow, rows_have_geometry};
 use wow_ui_sim::render::QuadBatch;
 use wow_ui_sim::render::font::{LineRule, WowFontSystem, line_height};
 use wow_ui_sim::render::glyph::{
-    GlyphAtlas, InlineTextRequest, InlineTextRun, emit_inline_markup_quads, emit_text_quads,
+    GlyphAtlas, InlineTextRequest, InlineTextRun, StyledTextRequest, TextLayoutCacheRequest,
+    TextStyle, emit_colored_text_quads, emit_inline_markup_quads,
 };
 use wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX;
 use wow_ui_sim::widget::{TextJustify, TextOutline};
 
 use wow_ui_sim::tooltip_measure::{
-    TOOLTIP_LINE_SPACING, legacy_line_height, measure_tooltip, measure_tooltip_text_width,
-    scaled_tooltip_text_insets, tooltip_column_gap, tooltip_line_font_size, tooltip_line_rule,
-    tooltip_nine_slice,
+    TOOLTIP_LINE_SPACING, lay_out_tooltip, legacy_line_height, row_shadow_offset,
+    scaled_tooltip_text_insets, shadowed_tooltip_face, tooltip_column_gap, tooltip_face,
+    tooltip_line_font_size, tooltip_line_rule, tooltip_nine_slice,
 };
 
 /// Pre-collected tooltip render data for a single tooltip frame.
@@ -40,9 +43,24 @@ pub struct TooltipLineRender {
     pub wrap: bool,
     /// Measured height for this line (accounts for word-wrap).
     pub measured_height: f32,
-    /// Retail/PTR assigned width of a wrapped left FontString, which excludes
+    /// The assigned width of a wrapped left FontString, which excludes
     /// the row inset and attachment reservation (WM63 L23).
     pub left_width: Option<f32>,
+    /// The shadow offsets of the left and the right text. The shadow is not
+    /// drawn, but the line breaks keep its room.
+    pub shadow_offsets: [(f32, f32); 2],
+}
+
+impl TooltipLineRender {
+    /// The painted space between the columns, as the layout reserves it.
+    fn column_gap(&self, effective_scale: f32) -> f32 {
+        let left = if self.left_hidden {
+            ""
+        } else {
+            &self.left_text
+        };
+        tooltip_column_gap(left, self.right_text.as_deref(), effective_scale)
+    }
 }
 
 pub struct TooltipTextSegmentRender {
@@ -50,21 +68,22 @@ pub struct TooltipTextSegmentRender {
     pub color: [f32; 4],
 }
 
-/// Resolve layout geometry, preserving legacy-profile tooltip measurement.
+/// Resolve layout geometry. Retail and PTR size a tooltip only at its native triggers; the other
+/// clients also do it here, because `AddLine` only estimates the size.
 pub fn prepare_tooltip_layout(state: &mut SimState, font_system: &mut WowFontSystem) -> Vec<u64> {
     if !matches!(
         wow_ui_sim::client_profile::ACTIVE,
         wow_ui_sim::client_profile::ClientProfile::Retail
             | wow_ui_sim::client_profile::ClientProfile::Ptr
     ) {
-        measure_legacy_tooltip_sizes(state, font_system);
+        lay_out_shown_tooltips(state, font_system);
     }
     let roots = state.widgets.pending_layout_roots();
     state.ensure_layout_rects();
     roots
 }
 
-fn measure_legacy_tooltip_sizes(state: &mut SimState, font_system: &mut WowFontSystem) {
+fn lay_out_shown_tooltips(state: &mut SimState, font_system: &mut WowFontSystem) {
     let tooltip_ids: Vec<u64> = state.tooltips.keys().copied().collect();
     for id in tooltip_ids {
         let (has_render_content, visible) = {
@@ -78,18 +97,7 @@ fn measure_legacy_tooltip_sizes(state: &mut SimState, font_system: &mut WowFontS
         if !has_render_content || !visible {
             continue;
         }
-        let (width, height) = measure_tooltip(state, id, font_system);
-        let changed = if let Some(frame) = state.widgets.get_mut_visual(id) {
-            let changed = frame.width != width || frame.height != height;
-            frame.width = width;
-            frame.height = height;
-            changed
-        } else {
-            false
-        };
-        if changed {
-            state.widgets.mark_rect_dirty(id);
-        }
+        lay_out_tooltip(state, id, font_system);
     }
 }
 
@@ -128,9 +136,6 @@ fn left_text_anchor_offset(
 ) -> Option<[f32; 2]> {
     use wow_ui_sim::widget::AnchorPoint;
 
-    if td.anchored_left_lines <= index {
-        return None;
-    }
     let id = *td.left_line_ids.get(index)?;
     let frame = state.widgets.get(id)?;
     let (previous, relative_point) = if index == 0 {
@@ -138,6 +143,16 @@ fn left_text_anchor_offset(
     } else {
         (*td.left_line_ids.get(index - 1)?, AnchorPoint::Bottom)
     };
+    // Mists, Era and Anniversary: `AddTexture` puts the row beside the text of the row above.
+    if let Some(beside) = frame.anchors.iter().find(|anchor| {
+        index > 0
+            && anchor.point == AnchorPoint::TopLeft
+            && anchor.relative_point == AnchorPoint::BottomLeft
+            && anchor.relative_to_id == Some(previous as usize)
+    }) {
+        let above = left_text_anchor_offset(state, tooltip_id, td, index - 1)?;
+        return Some([above[0] + beside.x_offset, -beside.y_offset]);
+    }
     let top = frame.anchors.iter().find(|anchor| {
         anchor.point == AnchorPoint::Top
             && anchor.relative_point == relative_point
@@ -203,19 +218,26 @@ fn collect_tooltip_lines(
         .iter()
         .enumerate()
         .map(|(i, line)| {
-            let native = matches!(
-                wow_ui_sim::client_profile::ACTIVE,
-                wow_ui_sim::client_profile::ClientProfile::Retail
-                    | wow_ui_sim::client_profile::ClientProfile::Ptr
-            );
+            // Wrath does not use the rule of a forced minimum width.
+            let wrap = if rows_have_geometry() {
+                td.row_wraps(i)
+            } else {
+                line.wrap
+            };
             let mut render = tooltip_line_render(
                 (i, rule),
-                line,
+                wrap,
                 alpha,
-                native && td.left_line_is_hidden(widgets, i),
-                native && td.right_line_is_hidden(widgets, i),
+                td.row(widgets, i, false),
+                td.row(widgets, i, true),
             );
-            if native {
+            render.shadow_offsets =
+                [false, true].map(|right| row_shadow_offset(td, widgets, i, right));
+            render.left_hidden = td.left_line_is_hidden(widgets, i);
+            if td.right_line_is_hidden(widgets, i) {
+                render.right_text = None;
+            }
+            if rows_have_geometry() {
                 apply_native_row_geometry(td, widgets, i, &mut render);
             }
             render
@@ -229,7 +251,6 @@ fn apply_native_row_geometry(
     index: usize,
     render: &mut TooltipLineRender,
 ) {
-    render.wrap |= td.force_min_width;
     if let Some(frame) = td.left_line_ids.get(index).and_then(|id| widgets.get(*id)) {
         render.font_size = frame.font_size * frame.text_scale as f32;
         render.measured_height = frame.height;
@@ -246,65 +267,51 @@ fn apply_native_row_geometry(
 
 fn tooltip_line_render(
     (index, rule): (usize, LineRule),
-    line: &wow_ui_sim::lua_api::tooltip::TooltipLine,
+    wrap: bool,
     alpha: f32,
-    left_hidden: bool,
-    right_hidden: bool,
+    left: TooltipRow<'_>,
+    right: TooltipRow<'_>,
 ) -> TooltipLineRender {
-    let left_color = [
-        line.left_color.0,
-        line.left_color.1,
-        line.left_color.2,
-        alpha,
-    ];
-    let right_color = [
-        line.right_color.0,
-        line.right_color.1,
-        line.right_color.2,
-        alpha,
-    ];
     TooltipLineRender {
-        left_text: line.left_text.clone(),
-        left_hidden,
-        left_color,
-        left_segments: tooltip_text_segment_renders(&line.left_segments, alpha),
-        right_text: if right_hidden {
-            None
-        } else {
-            line.right_text.clone()
-        },
-        right_color,
-        right_segments: tooltip_text_segment_renders(&line.right_segments, alpha),
+        left_text: left.text.unwrap_or_default().to_owned(),
+        left_hidden: false,
+        left_color: color_with_alpha(&left.color, alpha),
+        left_segments: tooltip_text_segment_renders(&left, alpha),
+        right_text: right.text.map(str::to_owned),
+        right_color: color_with_alpha(&right.color, alpha),
+        right_segments: tooltip_text_segment_renders(&right, alpha),
         font_size: tooltip_line_font_size(index),
-        wrap: line.wrap,
+        wrap,
         measured_height: line_height(tooltip_line_font_size(index), rule).unwrap_or(0.0),
         left_width: None,
+        shadow_offsets: [(0.0, 0.0); 2],
     }
 }
 
-fn tooltip_text_segment_renders(
-    segments: &[wow_ui_sim::lua_api::tooltip::TooltipTextSegment],
-    alpha: f32,
-) -> Vec<TooltipTextSegmentRender> {
-    segments
+/// The alpha of the row color applies also to the letters in an escape.
+fn tooltip_text_segment_renders(row: &TooltipRow<'_>, alpha: f32) -> Vec<TooltipTextSegmentRender> {
+    row.segments
         .iter()
         .map(|segment| TooltipTextSegmentRender {
             text: segment.text.clone(),
-            color: [segment.color.0, segment.color.1, segment.color.2, alpha],
+            color: {
+                let color = segment.color.as_ref().unwrap_or(&row.color);
+                [color.r, color.g, color.b, row.color.a * alpha]
+            },
         })
         .collect()
 }
 
 /// Emit quads for a GameTooltip frame: background, border, and text lines.
 pub fn build_tooltip_quads(
-    mut tooltip: TooltipRender<'_>,
+    tooltip: TooltipRender<'_>,
     text_ctx: &mut Option<(&mut WowFontSystem, &mut GlyphAtlas)>,
 ) {
     let data = tooltip.tooltip_data.and_then(|map| map.get(&tooltip.id));
     let Some(data) = data else { return };
 
-    if !tooltip.has_backdrop {
-        emit_default_background(&mut tooltip);
+    if tooltip.draw_background && !tooltip.has_backdrop {
+        emit_tooltip_background(tooltip.batch, tooltip.bounds, tooltip.eff_alpha);
     }
 
     let Some((font_sys, glyph_atlas)) = text_ctx else {
@@ -318,14 +325,6 @@ pub fn build_tooltip_quads(
     emit_tooltip_lines(&mut text_renderer, data, tooltip.bounds, tooltip.eff_scale);
 }
 
-fn emit_default_background(tooltip: &mut TooltipRender<'_>) {
-    if tooltip.draw_background {
-        emit_tooltip_background(tooltip.batch, tooltip.bounds, tooltip.eff_alpha);
-    } else {
-        emit_tooltip_center_fill(tooltip.batch, tooltip.bounds, tooltip.eff_alpha);
-    }
-}
-
 /// Render tooltip background: nine-slice border with black fill, or solid fallback.
 fn emit_tooltip_background(batch: &mut QuadBatch, bounds: Rectangle, alpha: f32) {
     if let Some(ns) = tooltip_nine_slice() {
@@ -334,25 +333,6 @@ fn emit_tooltip_background(batch: &mut QuadBatch, bounds: Rectangle, alpha: f32)
     } else {
         batch.push_solid(bounds, [0.0, 0.0, 0.0, alpha]);
         batch.push_border(bounds, 1.0, [0.6, 0.5, 0.15, alpha]);
-    }
-}
-
-fn emit_tooltip_center_fill(batch: &mut QuadBatch, bounds: Rectangle, alpha: f32) {
-    let center_color = [0.0, 0.0, 0.0, alpha];
-    let Some(ns) = tooltip_nine_slice() else {
-        batch.push_solid(bounds, center_color);
-        return;
-    };
-
-    let x = bounds.x + ns.corner_tl.width;
-    let y = bounds.y + ns.corner_tl.height;
-    let width = bounds.width - ns.corner_tl.width - ns.corner_tr.width;
-    let height = bounds.height - ns.corner_tl.height - ns.corner_bl.height;
-    if width > 0.0 && height > 0.0 {
-        batch.push_solid(
-            Rectangle::new(Point::new(x, y), Size::new(width, height)),
-            center_color,
-        );
     }
 }
 
@@ -371,36 +351,27 @@ fn emit_tooltip_lines(
 
     for (index, line) in data.lines.iter().enumerate() {
         let font_size = scaled_tooltip_font_size(line.font_size, eff_scale);
-        let line_height = if matches!(
-            wow_ui_sim::client_profile::ACTIVE,
-            wow_ui_sim::client_profile::ClientProfile::Retail
-                | wow_ui_sim::client_profile::ClientProfile::Ptr
-        ) {
+        let line_height = if rows_have_geometry() {
             line.measured_height * eff_scale
         } else if line.wrap && !line.left_text.is_empty() {
+            let rule = text_renderer.glyph_atlas.pixel_rule();
+            let face = shadowed_tooltip_face(font_size, rule, line.shadow_offsets[0]);
             text_renderer.font_sys.measure_text_height(
                 &line.left_text,
-                None,
-                font_size,
+                &face,
                 Some(content_width),
                 0.0,
-                text_renderer.glyph_atlas.pixel_rule(),
             )
         } else {
             let px_per_unit = text_renderer.glyph_atlas.line_px_per_unit() * eff_scale;
             legacy_line_height(
                 text_renderer.font_sys,
                 (&line.left_text, line.right_text.as_deref()),
-                line.font_size,
-                LineRule::Pixel { px_per_unit },
+                &tooltip_face(line.font_size, LineRule::Pixel { px_per_unit }),
             ) * eff_scale
         };
 
-        let left_origin = if matches!(
-            wow_ui_sim::client_profile::ACTIVE,
-            wow_ui_sim::client_profile::ClientProfile::Retail
-                | wow_ui_sim::client_profile::ClientProfile::Ptr
-        ) {
+        let left_origin = if rows_have_geometry() {
             left_bottom
                 .zip(data.left_text_offsets.get(index).copied().flatten())
                 .map(|(previous_bottom, offset)| {
@@ -431,7 +402,9 @@ fn emit_tooltip_lines(
                 .map(|offset| offset * eff_scale),
         );
 
-        y += line_height + data.line_spacing * eff_scale;
+        if !(line.left_hidden && rows_have_geometry()) {
+            y += line_height + data.line_spacing * eff_scale;
+        }
     }
 }
 
@@ -457,28 +430,6 @@ struct TooltipTextRenderer<'a> {
     glyph_atlas: &'a mut GlyphAtlas,
 }
 
-impl TooltipTextRenderer<'_> {
-    fn emit(
-        &mut self,
-        text: &str,
-        bounds: Rectangle,
-        justify: TextJustify,
-        font_size: f32,
-        color: [f32; 4],
-        wrap: bool,
-    ) {
-        let run = TooltipTextRun {
-            text,
-            bounds,
-            justify,
-            font_size,
-            color,
-            wrap,
-        };
-        emit_tooltip_text_run(self.batch, self.font_sys, self.glyph_atlas, run);
-    }
-}
-
 /// Emit quads for a single tooltip line (left text, optional right text).
 fn emit_tooltip_line(
     tr: &mut TooltipTextRenderer<'_>,
@@ -489,14 +440,18 @@ fn emit_tooltip_line(
     right_offset: Option<f32>,
 ) {
     let font_size = scaled_tooltip_font_size(line.font_size, eff_scale);
+    let rule = tr.glyph_atlas.pixel_rule();
+    let face = shadowed_tooltip_face(font_size, rule, line.shadow_offsets[1]);
     let right_width = line
         .right_text
         .as_ref()
-        .map(|t| measure_tooltip_text_width(tr.font_sys, t, font_size));
+        .map(|t| tr.font_sys.measure_markup_width(t, &face));
 
-    let gap = tooltip_column_gap(&line.left_text, line.right_text.as_deref(), eff_scale);
+    let gap = line.column_gap(eff_scale);
     let left_width = match (line.left_width, right_width) {
         (Some(assigned), _) => assigned * eff_scale,
+        // A wrapped row has its right text (of a forced minimum width) over the full width.
+        _ if line.wrap => placement.width,
         (None, Some(rw)) if rw > 0.0 => (placement.width - rw - gap).max(0.0),
         _ => placement.width,
     };
@@ -523,7 +478,8 @@ fn emit_tooltip_line(
             };
             emit_right_tooltip_text(tr, line, right_placement, 0.0, right_text, font_size);
         } else {
-            emit_right_tooltip_text(tr, line, placement, left_width, right_text, font_size);
+            let right_start = if line.wrap { 0.0 } else { left_width };
+            emit_right_tooltip_text(tr, line, placement, right_start, right_text, font_size);
         }
     }
 }
@@ -546,6 +502,7 @@ fn emit_left_tooltip_text(
             font_size,
             color: line.left_color,
             wrap: line.wrap,
+            shadow_offset: line.shadow_offsets[0],
             icon_scale: font_size / line.font_size,
         },
     );
@@ -560,7 +517,7 @@ fn emit_right_tooltip_text(
     font_size: f32,
 ) {
     let effective_scale = font_size / line.font_size;
-    let gap = tooltip_column_gap(&line.left_text, line.right_text.as_deref(), effective_scale);
+    let gap = line.column_gap(effective_scale);
     let right_x = placement.x + left_width + gap;
     let right_w = (placement.width - left_width - gap).max(0.0);
     let right_bounds = tooltip_line_bounds(right_x, placement.y, right_w, placement.height);
@@ -574,6 +531,7 @@ fn emit_right_tooltip_text(
             font_size,
             color: line.right_color,
             wrap: false,
+            shadow_offset: line.shadow_offsets[1],
             icon_scale: effective_scale,
         },
     );
@@ -588,17 +546,13 @@ struct TooltipTextSegments<'a> {
     font_size: f32,
     color: [f32; 4],
     wrap: bool,
+    shadow_offset: (f32, f32),
     /// Screen pixels per UI unit, for inline icon sizes.
     icon_scale: f32,
 }
 
-struct TooltipSegmentFlow {
-    x: f32,
-    y: f32,
-    line_height: f32,
-    right: f32,
-}
-
+/// Draw a text of a line. Its color segments are colors in one text, so the lines break where the
+/// measured text breaks.
 fn emit_tooltip_text_segments(
     tr: &mut TooltipTextRenderer<'_>,
     segment_run: TooltipTextSegments<'_>,
@@ -607,14 +561,38 @@ fn emit_tooltip_text_segments(
         emit_inline_tooltip_text(tr, segment_run);
         return;
     }
-    if segment_run.segments.is_empty() {
-        emit_unsegmented_tooltip_text(tr, segment_run);
-        return;
-    }
+    let segments = segment_run.segments.iter();
+    let segments = segments.map(|segment| (segment.text.as_str(), segment.color));
+    let colors = segment_color_changes(segments, segment_run.color);
+    let rule = tr.glyph_atlas.pixel_rule();
+    emit_colored_text_quads(
+        tr.batch,
+        tr.font_sys,
+        tr.glyph_atlas,
+        StyledTextRequest {
+            shape: tooltip_text_shape(&segment_run, rule),
+            style: tooltip_run_style(&segment_run),
+            pre_stripped: None,
+        },
+        GLYPH_ATLAS_TEX_INDEX,
+        &colors,
+    );
+}
 
-    let mut flow = tooltip_segment_flow(tr, segment_run);
-    for segment in segment_run.segments {
-        emit_tooltip_segment_chunks(tr, segment_run, segment, &mut flow);
+fn tooltip_text_shape<'a>(
+    run: &TooltipTextSegments<'a>,
+    rule: LineRule,
+) -> TextLayoutCacheRequest<'a> {
+    TextLayoutCacheRequest {
+        text: run.text,
+        bounds: run.bounds,
+        font_path: None,
+        font_size: run.font_size,
+        word_wrap: run.wrap,
+        max_lines: 0,
+        spacing: 0.0,
+        rule,
+        indent: 0.0,
     }
 }
 
@@ -689,137 +667,11 @@ fn inline_tooltip_request<'a>(
         rule,
         glyph_tex_index: GLYPH_ATLAS_TEX_INDEX,
         shadow_color: None,
-        shadow_offset: (0.0, 0.0),
+        shadow_offset: segment_run.shadow_offset,
         outline: TextOutline::None,
         alpha: segment_run.color[3],
         indent: 0.0,
     }
-}
-
-fn emit_unsegmented_tooltip_text(
-    tr: &mut TooltipTextRenderer<'_>,
-    segment_run: TooltipTextSegments<'_>,
-) {
-    tr.emit(
-        segment_run.text,
-        segment_run.bounds,
-        segment_run.justify,
-        segment_run.font_size,
-        segment_run.color,
-        segment_run.wrap,
-    );
-}
-
-fn tooltip_segment_flow(
-    tr: &mut TooltipTextRenderer<'_>,
-    segment_run: TooltipTextSegments<'_>,
-) -> TooltipSegmentFlow {
-    let rule = tr.glyph_atlas.pixel_rule();
-    let line_height = line_height(segment_run.font_size, rule).unwrap_or(0.0);
-    let total_width =
-        measure_tooltip_segments_width(tr, segment_run.segments, segment_run.font_size);
-    let x = tooltip_segment_start_x(
-        segment_run.bounds,
-        segment_run.justify,
-        total_width,
-        segment_run.wrap,
-    );
-    let right = segment_run.bounds.x + segment_run.bounds.width;
-
-    TooltipSegmentFlow {
-        x,
-        y: segment_run.bounds.y,
-        line_height,
-        right,
-    }
-}
-
-fn emit_tooltip_segment_chunks(
-    tr: &mut TooltipTextRenderer<'_>,
-    segment_run: TooltipTextSegments<'_>,
-    segment: &TooltipTextSegmentRender,
-    flow: &mut TooltipSegmentFlow,
-) {
-    for chunk in tooltip_segment_chunks(&segment.text, segment_run.wrap) {
-        let chunk_width = tr
-            .font_sys
-            .measure_text_advance(chunk, None, segment_run.font_size);
-        if starts_wrapped_tooltip_segment_line(
-            segment_run.wrap,
-            chunk,
-            flow.x,
-            chunk_width,
-            segment_run.bounds.x,
-            flow.right,
-        ) {
-            flow.x = segment_run.bounds.x;
-            flow.y += flow.line_height;
-        }
-        let chunk_bounds = tooltip_line_bounds(
-            flow.x,
-            flow.y,
-            chunk_width.max(1.0),
-            flow.line_height.min(segment_run.bounds.height),
-        );
-        tr.emit(
-            chunk,
-            chunk_bounds,
-            TextJustify::Left,
-            segment_run.font_size,
-            segment.color,
-            false,
-        );
-        flow.x += chunk_width;
-    }
-}
-
-fn measure_tooltip_segments_width(
-    tr: &mut TooltipTextRenderer<'_>,
-    segments: &[TooltipTextSegmentRender],
-    font_size: f32,
-) -> f32 {
-    segments
-        .iter()
-        .map(|segment| {
-            tr.font_sys
-                .measure_markup_width(&segment.text, None, font_size)
-        })
-        .sum()
-}
-
-fn tooltip_segment_start_x(
-    bounds: Rectangle,
-    justify: TextJustify,
-    total_width: f32,
-    wrap: bool,
-) -> f32 {
-    if wrap {
-        return bounds.x;
-    }
-    match justify {
-        TextJustify::Center => bounds.x + ((bounds.width - total_width) / 2.0).max(0.0),
-        TextJustify::Right => bounds.x + (bounds.width - total_width).max(0.0),
-        _ => bounds.x,
-    }
-}
-
-fn tooltip_segment_chunks(text: &str, wrap: bool) -> Box<dyn Iterator<Item = &str> + '_> {
-    if wrap {
-        Box::new(text.split_inclusive(char::is_whitespace))
-    } else {
-        Box::new(std::iter::once(text))
-    }
-}
-
-fn starts_wrapped_tooltip_segment_line(
-    wrap: bool,
-    chunk: &str,
-    x: f32,
-    chunk_width: f32,
-    left: f32,
-    right: f32,
-) -> bool {
-    wrap && x > left && x + chunk_width > right && !chunk.trim().is_empty()
 }
 
 #[derive(Clone, Copy)]
@@ -830,59 +682,17 @@ struct TooltipLinePlacement {
     height: f32,
 }
 
-struct TooltipTextRun<'a> {
-    text: &'a str,
-    bounds: Rectangle,
-    justify: TextJustify,
-    font_size: f32,
-    color: [f32; 4],
-    wrap: bool,
-}
-
 fn tooltip_line_bounds(x: f32, y: f32, width: f32, height: f32) -> Rectangle {
     Rectangle::new(Point::new(x, y), Size::new(width, height))
 }
 
-fn emit_tooltip_text_run(
-    batch: &mut QuadBatch,
-    font_sys: &mut WowFontSystem,
-    glyph_atlas: &mut GlyphAtlas,
-    run: TooltipTextRun<'_>,
-) {
-    let rule = glyph_atlas.pixel_rule();
-    emit_text_quads(
-        batch,
-        font_sys,
-        glyph_atlas,
-        wow_ui_sim::render::glyph::StyledTextRequest {
-            shape: wow_ui_sim::render::glyph::TextLayoutCacheRequest {
-                text: run.text,
-                bounds: run.bounds,
-                font_path: None,
-                font_size: run.font_size,
-                word_wrap: run.wrap,
-                max_lines: 0,
-                spacing: 0.0,
-                rule,
-                indent: 0.0,
-            },
-            style: tooltip_run_style(run.color, run.justify),
-            pre_stripped: None,
-        },
-        GLYPH_ATLAS_TEX_INDEX,
-    );
-}
-
-fn tooltip_run_style(
-    color: [f32; 4],
-    justify: TextJustify,
-) -> wow_ui_sim::render::glyph::TextStyle {
-    wow_ui_sim::render::glyph::TextStyle {
-        color,
-        justify_h: justify,
+fn tooltip_run_style(run: &TooltipTextSegments<'_>) -> TextStyle {
+    TextStyle {
+        color: run.color,
+        justify_h: run.justify,
         justify_v: TextJustify::Center,
         shadow: None,
-        shadow_offset: (0.0, 0.0),
+        shadow_offset: run.shadow_offset,
         outline: TextOutline::None,
         alpha_gradient: None,
     }

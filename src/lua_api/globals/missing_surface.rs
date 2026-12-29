@@ -13,6 +13,7 @@ mod encounter_events;
 mod encounter_journal;
 mod encounter_warnings;
 pub(crate) mod friend_list;
+#[cfg(modern_retail_api)]
 mod garrison;
 mod gossip_info;
 mod heirloom;
@@ -60,6 +61,7 @@ const LINE_TYPE_ITEM_BINDING: f64 = 20.0;
 const LINE_TYPE_EQUIP_SLOT: f64 = 21.0;
 const LINE_TYPE_ITEM_NAME: f64 = 22.0;
 const LINE_TYPE_ITEM_LEVEL: f64 = 31.0;
+const LINE_TYPE_SPELL_PASSIVE: f64 = 33.0;
 const LINE_TYPE_SPELL_DESCRIPTION: f64 = 34.0;
 
 pub(crate) fn register_secure_environment_base_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
@@ -295,6 +297,7 @@ fn register_world_activity_surfaces(state: &mut LuaState) -> LuaResult<()> {
     c_api::ui_widget_manager::queries::register(state)?;
     c_api::ui_widget_manager::button_header::register(state)?;
     anima_diversion::register_anima_diversion_surface(state)?;
+    #[cfg(modern_retail_api)]
     garrison::register_garrison_talent_surface(state)?;
     Ok(())
 }

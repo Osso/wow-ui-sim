@@ -346,7 +346,7 @@ mod wrath_getters {
             assert_world_scroll()
             for _, kind in ipairs({
                 'Frame', 'Button', 'EditBox', 'ScrollFrame', 'Slider', 'CheckButton',
-                'StatusBar', 'Cooldown', 'Model', 'ModelScene', 'PlayerModel',
+                'StatusBar', 'Cooldown', 'Model', 'PlayerModel',
                 'ColorSelect', 'MessageFrame', 'SimpleHTML', 'GameTooltip', 'Minimap',
             }) do
                 assert_absent(CreateFrame(kind), kind)

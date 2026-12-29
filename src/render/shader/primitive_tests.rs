@@ -484,6 +484,7 @@ fn resolved_bc_entries_remap_quad_uvs_into_bc_slot() {
         uv_y: 0.5,
         uv_width: 0.125,
         uv_height: 0.25,
+        max_level: 0,
     };
     let mut vertices = [
         QuadVertex {
@@ -522,6 +523,7 @@ fn resolved_bc_entries_remap_mask_uvs_into_bc_slot() {
         uv_y: 0.5,
         uv_width: 0.125,
         uv_height: 0.25,
+        max_level: 0,
     };
     let mut vertices = [
         QuadVertex {
@@ -563,6 +565,7 @@ fn a_mask_request_resolves_only_its_slot() {
         uv_y: 0.5,
         uv_width: 0.125,
         uv_height: 0.25,
+        max_level: 0,
     };
     let mut vertices = [QuadVertex {
         mask_tex_index: -2,

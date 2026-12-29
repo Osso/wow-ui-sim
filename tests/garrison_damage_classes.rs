@@ -1,4 +1,5 @@
 //! Simulator-defined enUS school-mask labels, not a native catalog/order baseline.
+
 #[cfg(feature = "client-retail")]
 use crate::common;
 
@@ -34,6 +35,7 @@ fn adventures_combat_log_colors_bootstrap_with_mists_row_rgb_palette() {
     .expect("fresh bootstrap exposes combat-log colors with the simulator Mists row RGB palette");
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn garrison_damage_classes_returns_one_table_with_en_us_pure_school_masks() {
     let env = WowLuaEnv::new().expect("create damage-class query environment");
@@ -67,6 +69,7 @@ fn garrison_damage_classes_returns_one_table_with_en_us_pure_school_masks() {
     .expect("damage-class query exposes readable pure-school mask labels");
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn garrison_damage_classes_returns_fresh_tables_and_rows_without_mutation_leaks() {
     let env = WowLuaEnv::new().expect("create damage-class isolation environment");

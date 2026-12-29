@@ -48,12 +48,14 @@ fn apply_font_role(
 ) -> Result<(), LoadError> {
     use crate::loader::helpers::escape_lua_string;
     if let Some(inherits) = &font.inherits {
-        env.exec(&format!(
+        let mut args = super::xml_lua_args::XmlLuaArgs::default();
+        let code = format!(
             "{}:SetFontObject('{role}', \"{}\")",
-            super::helpers::lua_frame_ref_by_id(id),
+            args.bind_frame_id(id),
             escape_lua_string(inherits)
-        ))
-        .map_err(|error| LoadError::Lua(error.to_string()))?;
+        );
+        env.exec_with_args(&code, &args.values)
+            .map_err(|error| LoadError::Lua(error.to_string()))?;
     }
     apply_role_style(env, id, role, font)
 }

@@ -7,9 +7,10 @@ use crate::lua_api::methods::{
     call_function as call_rilua_function, create_string, frame_ref, val_to_string,
 };
 use crate::lua_api::script_helpers::{
-    ScriptBinding, ScriptDispatchHandler, call_error_handler_state, event_matches_unit_filter,
-    for_each_dispatch_script, get_event_listeners, get_script, get_scripts_for_dispatch,
-    report_failed_handler_if_marked, root_dispatch_values, run_script_entry,
+    ScriptBinding, ScriptDispatchHandler, ScriptRun, error_with_traceback,
+    event_matches_unit_filter, for_each_dispatch_script, get_event_listeners, get_script,
+    get_scripts_for_dispatch, handler_message, report_failed_handler_if_marked,
+    report_handler_error, root_dispatch_values, run_script_entry_with_report,
 };
 use rilua::{LuaApi, LuaApiMut, Val};
 use std::cell::RefCell;
@@ -298,6 +299,15 @@ impl WowLuaEnv {
         self.fire_event_with_args("UNIT_AURA", &[unit, info])
     }
 
+    /// The health of `unit` changed: the tooltips that show it, then `UNIT_HEALTH`.
+    pub fn announce_unit_health(&self, unit: &str) -> Result<()> {
+        super::frame::methods::widgets::update_health_bars(
+            self.lua.borrow_mut().state_mut(),
+            unit,
+        )?;
+        self.fire_event_with_args("UNIT_HEALTH", &[self.lua_string(unit)])
+    }
+
     /// Fire an event with arguments to all registered frames.
     pub fn fire_event_with_args(&self, event: &str, args: &[Val]) -> Result<()> {
         let saved_top = {
@@ -320,6 +330,7 @@ impl WowLuaEnv {
     fn fire_rooted_event(&self, event: &str, args: &[Val]) -> Result<()> {
         self.apply_rooted_event_producers(event, args)?;
         self.dispatch_rooted_event_listeners(event, args)?;
+        super::event_callback_lists::dispatch(self.lua.borrow_mut().state_mut(), event, args);
         self.finish_rooted_event(event);
         #[cfg(feature = "client-wrath")]
         for follower in super::globals::real::wrath_globals::roster_events::followers(event) {
@@ -347,12 +358,6 @@ impl WowLuaEnv {
         )?;
         #[cfg(feature = "retail-12-0-5")]
         crate::c_api::aura_entry::apply_entry_event(self.lua.borrow_mut().state_mut(), event)?;
-        #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
-        super::globals::real::event_callbacks::dispatch_event_callbacks(
-            self.lua.borrow_mut().state_mut(),
-            event,
-            args,
-        )?;
         Ok(())
     }
 
@@ -805,26 +810,32 @@ fn call_widget_handler_state(
 ) -> Val {
     let start = Instant::now();
     sim.borrow_mut().executing_addon_index = addon_idx;
-    let call_result = run_script_entry(state, handler, call_args, |state, handler, call_args| {
-        call_budgeted_widget_handler(state, widget_id, handler_name, handler, call_args)
-    });
-    let first_result = call_result
-        .as_ref()
-        .ok()
-        .and_then(|results| results.first());
-    let returned = first_result.copied().unwrap_or(Val::Nil);
-    if let Err(error) = call_result {
+    let event = (handler_name == "OnEvent")
+        .then(|| {
+            call_args
+                .get(1)
+                .and_then(|value| val_to_string(state, *value))
+        })
+        .flatten();
+    let run = ScriptRun::limited(widget_id, event.as_deref());
+    let results = run_script_entry_with_report(state, run, handler, call_args, |state, error| {
+        let raw = handler_message(state, error);
+        let text = error_with_traceback(state, error);
         let source = widget_handler_source_label(state, handler.handler);
-        let error = widget_handler_error_message(
+        let message = widget_handler_error_message(
             sim,
             widget_id,
             addon_idx,
             handler_name,
             source.as_deref(),
-            &error,
+            &text,
         );
-        call_error_handler_state(state, &error);
-    }
+        report_handler_error(state, &message, &raw);
+    });
+    let returned = results
+        .ok()
+        .and_then(|results| results.first().copied())
+        .unwrap_or(Val::Nil);
     sim.borrow_mut().executing_addon_index = None;
     let elapsed = start.elapsed();
     record_addon_time(sim, addon_idx, &start);
@@ -838,27 +849,6 @@ fn call_widget_handler_state(
         source.as_deref(),
     );
     returned
-}
-
-fn call_budgeted_widget_handler(
-    state: &mut rilua::vm::state::LuaState,
-    widget_id: u64,
-    handler_name: &str,
-    handler: Val,
-    args: &[Val],
-) -> std::result::Result<Vec<Val>, String> {
-    let event = if handler_name == "OnEvent" {
-        args.get(1).and_then(|value| val_to_string(state, *value))
-    } else {
-        None
-    };
-    super::script_helpers::call_frame_handler_state(
-        state,
-        widget_id,
-        handler,
-        args,
-        event.as_deref(),
-    )
 }
 
 #[cfg(test)]

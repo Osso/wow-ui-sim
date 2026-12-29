@@ -17,22 +17,22 @@ pub use animation_templates::{
 };
 pub use parse::{XmlLoadError, parse_xml, parse_xml_file, parse_xml_file_with_source};
 pub use template::{
-    TemplateEntry, TemplateInfo, TemplateKeyValueInfo, TemplatePolicy, clear_templates,
-    collect_anim_group_mixins, collect_font_string_mixins, collect_font_string_mixins_for_names,
-    collect_texture_key_values, collect_texture_mixins, get_actor_template,
-    get_anim_group_template, get_font_string_template, get_template, get_template_chain,
-    get_template_info, get_template_lifecycle_flags, get_texture_template,
-    get_texture_template_size, has_child_object_template, has_texture_template,
-    register_actor_template, register_anim_group_template, register_font_string_template,
-    register_intrinsic_templates, register_template, register_template_with_local_source,
-    register_texture_template, resolve_texture_inheritance, xml_template_names,
+    TemplateEntry, TemplateInfo, TemplatePolicy, clear_templates, collect_anim_group_mixins,
+    collect_font_string_mixins, collect_font_string_mixins_for_names, collect_texture_key_values,
+    collect_texture_mixins, get_actor_template, get_anim_group_template, get_font_string_template,
+    get_template, get_template_chain, get_template_info, get_template_lifecycle_flags,
+    get_texture_template, get_texture_template_size, has_child_object_template,
+    has_texture_template, register_actor_template, register_anim_group_template,
+    register_font_string_template, register_intrinsic_templates, register_template,
+    register_template_with_local_source, register_texture_template, resolve_texture_inheritance,
+    xml_template_names,
 };
 pub use types::{FrameChildElement, FrameXml, ScopedModifierXml, UiXml, XmlElement};
 pub use types_animation::{AnimationElement, AnimationGroupXml, AnimationXml};
 pub use types_elements::{
     ActorXml, ActorsXml, FontStringXml, FrameElement, FramesXml, IncludeXml, LayerElement,
-    LayerXml, LayersXml, ScriptXml, ShadowOffsetXml, ShadowXml, TextureXml, VectorGraphicsXml,
-    native_type_spelling, widget_type_for_tag,
+    LayerXml, LayersXml, ScriptXml, ShadowDimensionXml, ShadowOffsetXml, ShadowXml, TextureXml,
+    VectorGraphicsXml, native_type_spelling, widget_type_for_tag,
 };
 pub use types_fonts::{FontFamilyMemberXml, FontFamilyXml, FontXml};
 pub use types_support::{
@@ -167,12 +167,14 @@ mod tests {
         };
 
         assert_eq!(
-            text.key_values.as_ref().unwrap().values[0].key,
-            "anchorSpacing"
+            text.key_values.as_ref().unwrap().values[0].key.as_deref(),
+            Some("anchorSpacing")
         );
         assert_eq!(
-            texture.key_values.as_ref().unwrap().values[0].key,
-            "layoutIndex"
+            texture.key_values.as_ref().unwrap().values[0]
+                .key
+                .as_deref(),
+            Some("layoutIndex")
         );
     }
 

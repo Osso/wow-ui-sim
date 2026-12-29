@@ -143,6 +143,7 @@ fn register_admin_login_services(builder: TableBuilder) -> LuaResult<TableBuilde
     let builder = super::real::region::register_admin(builder)?;
     let builder = super::real::web_ticket::register_admin(builder)?;
     let builder = crate::c_api::c_character_services::register_admin(builder)?;
+    let builder = crate::c_api::c_auth_challenge::register_admin(builder)?;
     #[cfg(feature = "retail-12-1-5")]
     let builder = crate::c_api::c_character_creation::register_allied_requirements_admin(builder)?;
     #[cfg(feature = "retail-12-1-5")]
@@ -293,6 +294,8 @@ fn register_admin_modeled_services(builder: TableBuilder) -> LuaResult<TableBuil
     let builder = crate::c_api::c_addons::register_admin(builder)?;
     let builder = crate::c_api::c_azerite_empowered_item::catalog::register_admin(builder)?;
     let builder = crate::c_api::video_capabilities::register_admin(builder)?;
+    #[cfg(ptr_forever_api)]
+    let builder = crate::c_api::c_skill_info::register_admin(builder)?;
     crate::c_api::kiosk::register_admin(builder)
 }
 
@@ -320,7 +323,6 @@ fn register_forever_supplied_queries(builder: TableBuilder) -> LuaResult<TableBu
     )?;
     let builder =
         crate::c_api::c_player_interaction_manager::shard_transfer::register_admin(builder)?;
-    let builder = crate::c_api::c_skill_info::register_admin(builder)?;
     let builder = crate::c_api::trainer_service::register_admin(builder)?;
     let builder = super::social_probes::register_titles_admin(builder)?;
     crate::c_api::c_spell_book::intro::register_admin(builder)
@@ -1041,7 +1043,7 @@ fn register_services(b: TableBuilder) -> LuaResult<TableBuilder> {
     };
     #[cfg(feature = "retail-12-1-5")]
     let b = crate::c_api::journal_collected::register_dragonriding_admin(b)?;
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(lfg_completion_api)]
     let b = super::real::lfg_completion::register_admin(b)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let b = crate::c_api::c_client_scene::register_admin(b)?;
@@ -2044,6 +2046,7 @@ pub(super) fn dispatch_health_events(
     unit: &str,
     max_changed: bool,
 ) -> LuaResult<()> {
+    crate::lua_api::frame::methods::widgets::update_health_bars(state, unit)?;
     let unit = crate::lua_api::methods::create_string(state, unit);
     let events = ["UNIT_HEALTH", "UNIT_MAXHEALTH"];
     dispatch_events_with(state, &events[..1 + usize::from(max_changed)], &[unit])

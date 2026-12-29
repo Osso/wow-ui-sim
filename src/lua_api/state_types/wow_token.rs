@@ -39,6 +39,8 @@ pub struct SecureTokenState {
     pub subscribed: bool,
     pub game_time_minutes: u32,
     pub redemption_logs_out: bool,
+    /// Mask of the server: bit 1 game time, bit 2 Battle.net balance. No message yet: 0.
+    pub redemption_types: u8,
     pub pending_redemption: Option<i32>,
     pub submitted_redemption: Option<i32>,
 }

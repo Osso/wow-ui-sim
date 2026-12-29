@@ -41,7 +41,7 @@ fn the_longest_name_counts_and_an_unknown_one_stays() {
             ("a $@classy b", "a Paladiny b"),
             ("a $@auradesc12 b", "a $@auradesc12 b"),
             ("a $@Class b", "a $@Class b"),
-            ("a $@versadmgred b", "a $@versadmgred b"),
+            ("a $@versadmgred b", "a b"),
             ("a $@null b", "a  b"),
             ("a$@traitentryrank12 $@cdataelem3", "a0 0"),
         ],

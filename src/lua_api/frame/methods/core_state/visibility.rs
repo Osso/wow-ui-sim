@@ -8,8 +8,8 @@ use crate::lua_api::frame::methods::secret_origin::{require_shown_readable, unwr
 use crate::lua_api::frame::methods::widgets::release_invisible_focus;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, frame_ref};
 use crate::lua_api::script_helpers::{
-    call_error_handler_state, for_each_dispatch_script, get_scripts_for_dispatch,
-    protected_lua_pcall_state, report_failed_handler_if_marked, run_script_entry,
+    ScriptRun, for_each_dispatch_script, get_scripts_for_dispatch, report_failed_handler_if_marked,
+    run_script_entry_reporting,
 };
 use crate::lua_bridge::stack_val;
 use crate::widget::WidgetType;
@@ -100,7 +100,9 @@ fn dispatch_visibility_transition(state: &mut LuaState, id: u64, shown: bool) ->
 fn update_tooltip_visibility(state: &mut LuaState, id: u64, shown: bool) -> LuaResult<()> {
     use crate::client_profile::{ACTIVE, ClientProfile};
     if !shown {
-        let clear_tooltip = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr)
+        // VERIFIED on Retail (WM106), Mists and Forever (clean room answer 343, part 1d),
+        // INFERRED on PTR, Era and Anniversary.
+        let clear_tooltip = ACTIVE != ClientProfile::Wrath
             && borrow_state(state)?
                 .widgets
                 .get(id)
@@ -139,11 +141,12 @@ fn tooltip_sizes_on_show(state: &LuaState, id: u64) -> LuaResult<bool> {
     Ok(owned_tooltip && (!needs_rows || has_rows()))
 }
 
+/// `Show` needs an owner, and rows unless `SetAllowShowWithNoLines(true)` is active. VERIFIED on
+/// Retail (WM63 L4), Mists and Forever (clean room answer 343, part 1), INFERRED on PTR, Era and
+/// Anniversary. Wrath shows such a tooltip.
 fn tooltip_show_is_rejected(state: &LuaState, id: u64) -> LuaResult<bool> {
-    if !matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail | crate::client_profile::ClientProfile::Ptr
-    ) {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if ACTIVE == ClientProfile::Wrath {
         return Ok(false);
     }
     let sim = borrow_state(state)?;
@@ -172,7 +175,7 @@ fn release_tooltip_owner(state: &mut LuaState, id: u64) -> LuaResult<()> {
         }
         if let Some(tooltip) = sim.tooltips.get_mut(&id) {
             tooltip.owner_id = None;
-            tooltip.item_link = None;
+            tooltip.shown_item = None;
         }
     }
     Ok(())
@@ -411,10 +414,7 @@ fn run_visibility_handlers(
     }
     let frame = frame_ref(state, frame_id)?;
     for_each_dispatch_script(state, &handlers, &[frame], |state, handler| {
-        let result = run_script_entry(state, handler, &[frame], protected_lua_pcall_state);
-        if let Err(error_msg) = result {
-            call_error_handler_state(state, &error_msg);
-        }
+        let _ = run_script_entry_reporting(state, ScriptRun::STORED, handler, &[frame]);
         Ok(())
     })
 }

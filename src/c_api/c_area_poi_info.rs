@@ -11,13 +11,14 @@
 //!   permanent POIs / unknown ids.
 
 use crate::c_api::helpers::ensure_namespace;
+use crate::c_api::number_argument::{NumberKind, read_usage_number};
 use crate::lua_api::methods::{
     borrow_state, create_string, create_table, table_get, table_set, table_set_num,
     table_set_static,
 };
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val, runtime_error};
+use rilua::{LuaResult, Val};
 
 #[cfg(not(feature = "client-wowforever"))]
 #[path = "area_poi_timed_data.rs"]
@@ -86,14 +87,9 @@ pub(crate) fn register_area_poi_surface(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn is_area_poi_timed(state: &mut LuaState) -> LuaResult<u32> {
-    let value = match stack_val(state, 1) {
-        Val::Num(number) => Some(number),
-        Val::Str(_) => String::from_stack(state, 1)?.trim().parse::<f64>().ok(),
-        _ => None,
-    };
-    let number = value.filter(|n| n.is_finite() && *n >= i32::MIN as f64 && *n <= i32::MAX as f64)
-        .ok_or_else(|| runtime_error("bad argument #1 to 'IsAreaPOITimed' (outside of expected range -2147483648 to 2147483647); Usage: local isTimed, hideTimerInTooltip = C_AreaPoiInfo.IsAreaPOITimed(areaPoiID)"))?;
-    let poi_id = number as i32;
+    const USAGE: &str =
+        "Usage: local isTimed, hideTimerInTooltip = C_AreaPoiInfo.IsAreaPOITimed(areaPoiID)";
+    let poi_id = read_usage_number(state, 1, NumberKind::Int32, USAGE)?.trunc() as i32;
     let hidden = timer_metadata(state, poi_id)?;
     state.push(Val::Bool(hidden.is_some()));
     state.push(hidden.map_or(Val::Nil, Val::Bool));

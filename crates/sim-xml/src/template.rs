@@ -1,6 +1,7 @@
 //! Template registry for virtual frames.
 
 use super::types::{FrameChildElement, FrameXml};
+use super::types_support::KeyValueXml;
 use rilua::Val;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
@@ -194,19 +195,12 @@ fn get_template_arc(name: &str) -> Option<Arc<TemplateEntry>> {
 
 /// Template info for C_XMLUtil.GetTemplateInfo.
 #[derive(Debug, Clone)]
-pub struct TemplateKeyValueInfo {
-    pub key: String,
-    pub value: String,
-    pub value_type: Option<String>,
-}
-
-#[derive(Debug, Clone)]
 pub struct TemplateInfo {
     pub frame_type: String,
     pub template_name: String,
     pub width: f32,
     pub height: f32,
-    pub key_values: Vec<TemplateKeyValueInfo>,
+    pub key_values: Vec<KeyValueXml>,
 }
 
 /// Get template info (type, width, height) by resolving inheritance chain.
@@ -253,16 +247,11 @@ fn resolve_frame_type(chain: &[Arc<TemplateEntry>]) -> String {
 }
 
 /// Collect key-value pairs from all entries in the inheritance chain.
-fn collect_key_values(chain: &[Arc<TemplateEntry>]) -> Vec<TemplateKeyValueInfo> {
+fn collect_key_values(chain: &[Arc<TemplateEntry>]) -> Vec<KeyValueXml> {
     chain
         .iter()
         .flat_map(|entry| entry.frame.all_key_values())
-        .flat_map(|key_values| key_values.values.iter())
-        .map(|key_value| TemplateKeyValueInfo {
-            key: key_value.key.clone(),
-            value: key_value.value.clone(),
-            value_type: key_value.value_type.clone(),
-        })
+        .flat_map(|key_values| key_values.values.iter().cloned())
         .collect()
 }
 
@@ -600,12 +589,7 @@ fn get_texture_template_info(name: &str) -> Option<TemplateInfo> {
     let key_values = texture
         .key_values
         .iter()
-        .flat_map(|values| &values.values)
-        .map(|value| TemplateKeyValueInfo {
-            key: value.key.clone(),
-            value: value.value.clone(),
-            value_type: value.value_type.clone(),
-        })
+        .flat_map(|values| values.values.iter().cloned())
         .collect();
     Some(TemplateInfo {
         frame_type: "Texture".to_string(),
@@ -736,7 +720,7 @@ pub fn collect_texture_mixins(texture: &TextureXml) -> Vec<String> {
 }
 
 /// Collect all key-value pairs for a texture by resolving its `inherits` chain.
-pub fn collect_texture_key_values(texture: &TextureXml) -> Vec<TemplateKeyValueInfo> {
+pub fn collect_texture_key_values(texture: &TextureXml) -> Vec<KeyValueXml> {
     with_texture_template_registry(|registry| {
         let mut values = Vec::new();
         let mut visited = HashSet::new();
@@ -755,7 +739,7 @@ fn collect_texture_key_values_from_inherits(
     registry: &HashMap<String, TextureXml>,
     inherits: Option<&str>,
     visited: &mut HashSet<String>,
-    values: &mut Vec<TemplateKeyValueInfo>,
+    values: &mut Vec<KeyValueXml>,
 ) {
     let Some(inherits) = inherits else { return };
     for name in inherits.split(',').map(|s| s.trim()) {
@@ -776,20 +760,10 @@ fn collect_texture_key_values_from_inherits(
     }
 }
 
-fn append_texture_key_values(texture: &TextureXml, values: &mut Vec<TemplateKeyValueInfo>) {
-    let Some(key_values) = &texture.key_values else {
-        return;
-    };
-    values.extend(
-        key_values
-            .values
-            .iter()
-            .map(|key_value| TemplateKeyValueInfo {
-                key: key_value.key.clone(),
-                value: key_value.value.clone(),
-                value_type: key_value.value_type.clone(),
-            }),
-    );
+fn append_texture_key_values(texture: &TextureXml, values: &mut Vec<KeyValueXml>) {
+    if let Some(key_values) = &texture.key_values {
+        values.extend(key_values.values.iter().cloned());
+    }
 }
 
 // ---------------------------------------------------------------------------

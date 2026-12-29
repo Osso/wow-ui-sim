@@ -1,6 +1,8 @@
 //! Local registrar quote and receipt of a named, owned charter.
-use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
-use crate::lua_api::methods::{borrow_state_mut, val_to_string};
+use crate::lua_api::globals::state_backed_queries::{
+    dispatch_event_now, dispatch_named_game_error,
+};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, val_to_string};
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
@@ -17,6 +19,19 @@ const CHARTER_ITEM_ID: u32 = 5863;
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, state.global, "GetGuildCharterCost", quote)?;
     table_set_rust_fn_static(state, state.global, "BuyGuildCharter", purchase)
+}
+
+/// VERIFIED (clean-room answer 458): the client looks for a charter in the bags and needs no open
+/// registrar. The request for a charter that it finds has no answer: guild creation is not modeled.
+pub(crate) fn turn_in(state: &mut LuaState) -> LuaResult<u32> {
+    if !carries_charter(&*borrow_state(state)?) {
+        dispatch_named_game_error(
+            state,
+            "LE_GAME_ERR_NO_GUILD_CHARTER",
+            "ERR_NO_GUILD_CHARTER",
+        )?;
+    }
+    Ok(0)
 }
 
 fn quote(state: &mut LuaState) -> LuaResult<u32> {
@@ -56,6 +71,13 @@ fn receive_charter(sim: &mut SimState, name: String, label: String) -> Option<i3
     sim.player.money -= CHARTER_COST_COPPER;
     sim.world.guild_charter_name = Some(name);
     Some(bag)
+}
+
+/// In the backpack or an equipped bag.
+fn carries_charter(sim: &SimState) -> bool {
+    sim.bag_items
+        .iter()
+        .any(|((bag, _), item)| (0..=4).contains(bag) && item.item_id == CHARTER_ITEM_ID)
 }
 
 fn owns_charter(sim: &SimState) -> bool {

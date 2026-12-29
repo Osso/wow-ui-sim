@@ -3,7 +3,7 @@
 
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 use super::content::set_item_tooltip;
-use super::content::{apply_tooltip_lines, fire_tooltip_script};
+use super::content::{apply_tooltip_lines, run_script_then_show};
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 use crate::c_api::classic_class_trainer as class_trainer;
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
@@ -131,9 +131,8 @@ fn show_spell(
     if !description.is_empty() {
         lines.push(line(description, DESCRIPTION_COLOR, true));
     }
-    apply_tooltip_lines(state, tooltip_id, lines, None, Some(spell), true)?;
-    fire_tooltip_script(state, tooltip_id, "OnTooltipSetSpell");
-    Ok(())
+    apply_tooltip_lines(state, tooltip_id, lines, Some(spell), true)?;
+    run_script_then_show(state, tooltip_id, Some("OnTooltipSetSpell"))
 }
 
 fn line(text: &str, color: (f32, f32, f32), wrap: bool) -> TooltipLine {
@@ -145,7 +144,7 @@ fn line(text: &str, color: (f32, f32, f32), wrap: bool) -> TooltipLine {
         right_color: color,
         right_segments: Vec::new(),
         wrap,
-        texture: None,
+        attachments: Vec::new(),
         inset: 0.0,
     }
 }

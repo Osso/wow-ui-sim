@@ -1,5 +1,6 @@
 //! Argument conversions for the client extensions to the Lua standard libraries.
 
+use crate::c_api::number_argument::{NumberKind, checked_number};
 use crate::lua_bridge::stack_val;
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
@@ -51,15 +52,6 @@ pub(super) fn optional_int32(
     if value.is_nil() {
         return Ok(default);
     }
-    let range = f64::from(i32::MIN)..=f64::from(i32::MAX);
-    coerce_number(state, value)
-        .filter(|number| range.contains(number))
-        .ok_or_else(|| {
-            detailed_usage_error(
-                state,
-                index,
-                "outside of expected range -2147483648 to 2147483647",
-                usage,
-            )
-        })
+    checked_number(state, value, NumberKind::Int32, usage)
+        .map_err(|reason| usage_error(state, index, &reason))
 }

@@ -6,6 +6,8 @@ pub(crate) mod medals;
 mod scenario;
 pub(crate) mod timers;
 
+pub(crate) use scenario::step_failed;
+
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, create_table};
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};

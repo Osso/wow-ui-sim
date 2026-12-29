@@ -747,7 +747,7 @@ impl MapInfoSource {
     }
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(scenario_api)]
 pub(super) fn has_known_map(maps: &std::collections::HashMap<i32, MapData>, map_id: i32) -> bool {
     maps.contains_key(&map_id) || ui_map_table_entry(map_id).is_some()
 }

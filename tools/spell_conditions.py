@@ -20,7 +20,7 @@ VARIABLE = re.compile(r"\$<([^>]*)>")
 # fail in the client (VERIFIED, answers 383 and 389).
 UNDEFINED = r"\$#(?:<[^>]*>|\{[^}]*\})"
 EXPRESSION = re.compile(r"\$\{([^}]*)\}")
-DEFINED_VALUE = re.compile(EXPRESSION.pattern + r"(?:\.\d)?")
+DEFINED_VALUE = re.compile(EXPRESSION.pattern + r"(\.[1-9])?")
 EXPRESSION_OR_VARIABLE = re.compile(rf"{EXPRESSION.pattern}|{VARIABLE.pattern}")
 PAIR = re.compile(r"([^\[]*)\[([^\]]*)\]")
 INNER_CONDITION = re.compile(re.escape(MARK) + r"[^\[]*\[([^\[\]]*)\]\[([^\[\]]*)\]")
@@ -90,6 +90,24 @@ def variants(text):
     ]
 
 
+def map_branches(change, text):
+    """A text that is one mark, with `change` for both branches. What is behind the brackets is dropped."""
+    first = text.index("[")
+    second = branch_end(text, first)
+    yes, no = text[first + 1 : second - 1], text[second + 1 : branch_end(text, second) - 1]
+    return f"{text[:first]}[{change(yes)}][{change(no)}]"
+
+
+def defined_value(text):
+    """The part of a definition that the client reads. VERIFIED on Retail, PTR, Forever and Mists (answer 442, e and f4),
+    ASSUMPTION on the other clients: up to the first `}` and its decimals. What is behind it, as `%` or `--2H, DW`, and
+    a `{` in front of it have no effect."""
+    if text.startswith(MARK):
+        return map_branches(defined_value, text)
+    found = DEFINED_VALUE.search(text)
+    return found[0] if found else text
+
+
 class Variables:
     """The variables `$<name>` of the spells of one client."""
 
@@ -105,7 +123,7 @@ class Variables:
         if "$<" not in text:
             return text
         known = {
-            name[:NAME_SIZE]: read_conditions(value.strip())
+            name[:NAME_SIZE]: defined_value(read_conditions(value.strip()))
             for name, value in DEFINITION.findall(self.texts.get(spell, ""))
         }
         return EXPRESSION_OR_VARIABLE.sub(lambda found: self.expanded(known, found), text)
@@ -114,9 +132,17 @@ class Variables:
         """A `${...}` or a `$<name>` with its definitions, or with a mark if it fails."""
         expression, name = found.groups()
         if name is not None:
-            return "${" + self.inline(known, found[0]) + "}" if name[:NAME_SIZE] in known else f"$#<{name}>"
+            return self.stored(known, known[name[:NAME_SIZE]]) if name[:NAME_SIZE] in known else f"$#<{name}>"
         text = self.inline(known, expression)
         return f"$#{{{expression}}}" if VARIABLE.search(text) else f"${{{text}}}"
+
+    def stored(self, known, value):
+        """The text of `$<name>`: with the decimals of its definition (VERIFIED, answer 442, e3)."""
+        has_decimals = any(decimals for _, decimals in DEFINED_VALUE.findall(value))
+        if has_decimals and value.startswith(MARK):
+            return map_branches(lambda branch: self.stored(known, branch), value)
+        found = DEFINED_VALUE.fullmatch(value)
+        return "${" + self.inline(known, value) + "}" + (found and found[2] or "")
 
     def has_undefined(self, spell, text):
         """Whether `text` has a variable that the spell does not define."""
@@ -124,7 +150,7 @@ class Variables:
 
     def inline(self, known, text, depth=0):
         """`text` for `${...}`, with the definitions in the place of the names. The decimals of a
-        definition, `${...}.1`, are only for its own text (INFERRED)."""
+        definition, `${...}.1`, are only for its own text (VERIFIED, answer 442, e5)."""
         text = DEFINED_VALUE.sub(r"(\1)", text)
         if depth > 12:
             return text

@@ -178,10 +178,14 @@ fn test_heirloom_get_class_and_spec_filters() {
 #[test]
 fn test_heirloom_source_filter_surface() {
     let env = env();
+    let valid: bool = env
+        .eval("return C_HeirloomInfo.IsHeirloomSourceValid(1)")
+        .unwrap();
+    // Only the Mists item data has a source here.
+    assert_eq!(valid, cfg!(feature = "client-mists"));
     let result: String = env
         .eval(
             r#"
-            if C_HeirloomInfo.IsHeirloomSourceValid(1) then return "source valid" end
             if not C_Heirloom.GetHeirloomSourceFilter(1) then return "source unchecked" end
             C_Heirloom.SetHeirloomSourceFilter(1, false)
             C_HeirloomInfo.SetAllSourceFilters(true)

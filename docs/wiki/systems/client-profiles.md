@@ -57,13 +57,13 @@ retail-12-1-0 = ["retail-12-0-7"]
 retail-12-1-5 = ["retail-12-1-0"]
 
 profile-retail = []
-client-retail = ["profile-retail", "retail-12-1-5", "prefork-full-ui"]
+client-retail = ["profile-retail", "retail-12-1-5"]
 client-ptr = ["retail-12-1-5"]
 ```
 
 Rules:
 
-- `profile-retail` and the other profile markers select runtime profile: cache subdir, CASC product, install flavor, and TOC profile. `client-retail` is the public Retail 12.1.5 bundle; it enables `profile-retail`, `retail-12-1-5` and the existing prefork capability. `client-ptr` remains a separate PTR profile/cache and selects the same `retail-12-1-5` API epoch.
+- `profile-retail` and the other profile markers select runtime profile: cache subdir, CASC product, install flavor, and TOC profile. `client-retail` is the public Retail 12.1.5 bundle; it enables `profile-retail` and `retail-12-1-5`. `client-ptr` remains a separate PTR profile/cache and selects the same `retail-12-1-5` API epoch.
 - `retail-*` features select mainline API epoch: C_* additions, globals/removals, events, CVars, XML elements, frame methods, and patch-note compatibility bootstraps. `RetailApiEpoch` / `ACTIVE_RETAIL_API_EPOCH` select the highest enabled cumulative epoch.
 - Historical retail 12.0.0 audit tests use `cargo test --no-default-features --features profile-retail,retail-12-0-0`; profile-specific runtime behavior must gate on `profile-retail`, not `client-retail`.
 - Patch features are cumulative. Gate additions with the smallest applicable epoch, for example `#[cfg(feature = "retail-12-1-5")]`; gate removals/lifetimes with the corresponding lower/upper epoch boundary.
@@ -73,7 +73,7 @@ VERIFIED (source only): TOC rules in `src/toc/mod.rs` enable regional file expan
 
 ## Enum tables
 
-Mists, Era and Anniversary take `Enum` from generated client data; the other profiles use the shared tables in `src/lua_api/globals/enum_data/`. See [Classic enums](../../specs/classic-enums.md).
+Mists, Era and Anniversary take `Enum` from generated client data; the other profiles use the shared tables in `src/lua_api/globals/enum_data/`. On Retail 12.1.5, PTR and Forever the client documentation then replaces each documented enum. See [Classic enums](../../specs/classic-enums.md) and [Documented enums and constants](../../specs/documented-globals.md).
 
 ## Runtime Cache
 

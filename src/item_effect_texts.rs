@@ -18,20 +18,12 @@ macro_rules! tables {
             $client,
             "-amounts.tsv"
         ));
-    };
-}
-
-/// The curves of the amounts that depend on a level, see `spell_amounts`.
-macro_rules! curves {
-    ($client:literal) => {
+        /// The curves of the amounts that depend on a level, see `spell_amounts`.
         pub(crate) const CURVES: &str = include_str!(concat!(
             "../data/item_effect_texts/",
             $client,
             "-curves.tsv"
         ));
-    };
-    () => {
-        pub(crate) const CURVES: &str = "";
     };
 }
 
@@ -48,20 +40,16 @@ tables!("wrath");
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 tables!("era");
 
-#[cfg(feature = "client-retail")]
-curves!("retail");
-#[cfg(feature = "client-ptr")]
-curves!("ptr");
-#[cfg(feature = "client-wowforever")]
-curves!("wowforever");
-#[cfg(feature = "client-mists")]
-curves!("mists");
-#[cfg(any(
-    feature = "client-wrath",
-    feature = "client-era",
-    feature = "client-anniversary"
-))]
-curves!();
+/// The amounts of a talent by rank, see `spell_amounts::talent_points`. The other clients have none.
+pub(crate) const TALENT_POINTS: &str = if cfg!(feature = "client-retail") {
+    include_str!("../data/item_effect_texts/retail-talent-points.tsv")
+} else if cfg!(feature = "client-ptr") {
+    include_str!("../data/item_effect_texts/ptr-talent-points.tsv")
+} else if cfg!(feature = "client-wowforever") {
+    include_str!("../data/item_effect_texts/wowforever-talent-points.tsv")
+} else {
+    ""
+};
 
 /// The description of a spell of an item effect. `$z` and the amounts that depend on a level are
 /// not resolved.
@@ -136,6 +124,12 @@ fn starts_row(table: &str, at: usize) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(any(
+        feature = "client-wrath",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ))]
+    use crate::spell_description_resolver::resolve_spell_description;
 
     /// The rows of a table, by the rule of the search.
     fn rows(table: &'static str) -> impl Iterator<Item = &'static str> {
@@ -170,6 +164,68 @@ mod tests {
         assert_eq!(row("", 2), None);
     }
 
+    /// The raw tokens that stay in the client too: the spell does not define their variable.
+    #[cfg(feature = "client-wrath")]
+    const FAILURES: &[(u32, &[&str])] =
+        &[(66109, &["$<funny>", "$<maybe>", "$<storm>${$<storm>}.2"])];
+    #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+    const FAILURES: &[(u32, &[&str])] = &[
+        (974, &["$<heal>"]),
+        (1329, &["$<percent>"]),
+        (
+            469059,
+            &[
+                "$<power>*$m1/100${$<power>*$m1/100}",
+                "$<power>*$M1/100${$<power>*$M1/100}",
+            ],
+        ),
+    ];
+
+    /// The text without the tokens of `FAILURES`, which must be in it.
+    #[cfg(any(
+        feature = "client-wrath",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ))]
+    fn without_failures(id: u32, text: String) -> String {
+        let failure = FAILURES.iter().find(|(spell, _)| *spell == id);
+        let tokens = failure.map_or(&[][..], |(_, tokens)| tokens);
+        tokens.iter().fold(text, |text, token| {
+            assert!(text.contains(token), "{id} without {token}: {text}");
+            text.replacen(token, "", 1)
+        })
+    }
+
+    /// The generator leaves out each text of these clients with a value that the simulator does not have.
+    #[cfg(any(
+        feature = "client-wrath",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ))]
+    #[test]
+    fn no_text_shows_a_raw_variable() {
+        const NAMES: [&str; 8] = ["AP", "RAP", "SP", "SPH", "MW", "MWB", "MWS", "mw"];
+        let mut sim = crate::lua_api::state::SimState::default();
+        for has_items in [true, false] {
+            if !has_items {
+                sim.player.equipped_items.clear();
+            }
+            for (id, _) in FAILURES {
+                assert!(row(SPELLS, *id).is_some(), "{id}");
+            }
+            let raw: Vec<_> = rows(SPELLS)
+                .map(|row| row.split_once('\t').unwrap().0.parse().unwrap())
+                .map(|id| (id, resolve_spell_description(&sim, id)))
+                .map(|(id, text)| (id, without_failures(id, text)))
+                .filter(|(_, text)| {
+                    let mut words = text.split(|letter: char| !letter.is_ascii_alphanumeric());
+                    text.contains(['$', '{', '}']) || words.any(|word| NAMES.contains(&word))
+                })
+                .collect();
+            assert!(raw.is_empty(), "items {has_items}: {raw:#?}");
+        }
+    }
+
     #[test]
     fn the_curves_of_this_client_are_sorted_by_name() {
         let names: Vec<_> = CURVES.lines().map(|line| line.split('\t').next()).collect();
@@ -177,10 +233,11 @@ mod tests {
         assert!(CURVES.is_empty() || CURVES.ends_with('\n'));
     }
 
-    /// The search needs sorted rows with three fields.
+    /// The search needs sorted rows with three fields. The spell texts keep the variables of the client, and
+    /// `the_number_of_the_gaps_does_not_grow` reads them; the texts of the items have none.
     #[test]
     fn the_files_of_this_client_are_sorted_and_have_no_raw_part() {
-        for table in [SPELLS, LEARN] {
+        for (table, has_variables) in [(SPELLS, true), (LEARN, false)] {
             assert!(table.ends_with('\n'));
             let mut last = 0;
             for line in rows(table) {
@@ -189,9 +246,10 @@ mod tests {
                 assert!(fields.len() == 3 && id > last, "{line}");
                 let is_marked = |place| fields[2][place + 1..].starts_with(['z', '{', '#']);
                 assert!(
-                    fields[2]
-                        .match_indices('$')
-                        .all(|(place, _)| is_marked(place)),
+                    has_variables
+                        || fields[2]
+                            .match_indices('$')
+                            .all(|(place, _)| is_marked(place)),
                     "{line}"
                 );
                 last = id;

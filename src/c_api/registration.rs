@@ -134,7 +134,7 @@ pub(crate) fn register_character_progression_tables(state: &mut LuaState) -> Lua
     super::c_pet_forever::register(state)?;
     super::c_prof_specs_reminders::register(state)?;
     super::c_prof_specs_skill_lines::register(state)?;
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(ptr_forever_api)]
     super::c_skill_info::register(state)?;
     super::c_prof_specs_tab_state::register(state)?;
     #[cfg(feature = "profession-spec-paths")]
@@ -167,6 +167,7 @@ pub(crate) fn register_interaction_tables(state: &mut LuaState) -> LuaResult<()>
 
 fn register_interaction_store_voice(state: &mut LuaState) -> LuaResult<()> {
     super::c_account_info::register(state)?;
+    super::c_auth_challenge::register(state)?;
     super::c_dungeon_score_rarity::register(state)?;
     super::c_quest_offer::register(state)?;
     super::c_store_secure::register(state)?;
@@ -310,10 +311,8 @@ fn register_interaction_social_log(state: &mut LuaState) -> LuaResult<()> {
     ) {
         super::c_log::register_error_sink(state)?;
     }
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+    #[cfg(scenario_api)]
     super::c_scenario_info::register(state)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    super::c_scenario_bonus::register(state)?;
     Ok(())
 }
 

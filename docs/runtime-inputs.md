@@ -14,8 +14,8 @@ to a separate writable simulator WTF directory.
 | `--session-wtf-path DIR` | Writable directory for simulator session state |
 | `WOW_SIM_ADDONS_TXT` | Optional local addon-enable file, overriding session `AddOns.txt` for reads and saves |
 | `WOW_SIM_WTF_PATH` | Read-only real WoW WTF import directory; startup stops with the path when it is not a directory |
-| `WOW_SIM_WTF_ACCOUNT` | Selected account |
-| `WOW_SIM_WTF_REALM` | Selected realm |
+| `WOW_SIM_WTF_ACCOUNT` | Selected account folder; without it the first in name order |
+| `WOW_SIM_WTF_REALM` | Selected realm folder; without it the first in name order |
 | `WOW_SIM_WTF_CHARACTER` | Exact imported character; enables addon-visible identity seeding |
 | `WOW_INSTALL_PATH` | Installation used for game content |
 | `WOW_PRODUCT` | CASC product, subject to the compiled client profile |
@@ -30,7 +30,8 @@ A nonempty character selection supplies name and realm before addons load and is
 reapplied during ReloadUI. Forever separates `First-Surname`; other profiles keep
 the character component intact. Missing explicit root/account/realm/character
 directories fail startup instead of selecting another identity. Omitted
-account/realm values retain discovery. `--no-saved-vars` disables persistence while
+account/realm values retain discovery. Set all three variables if the WTF folder has
+several characters; without them the first folder in name order is imported. `--no-saved-vars` disables persistence while
 still allowing identity from the read-only source. See the
 [identity contract](specs/character-identity.md) for query behavior and test limits.
 

@@ -61,7 +61,6 @@ fn tooltip_totem_original_accessor_uses_stored_name_and_two_lines() {
     .unwrap();
 }
 
-
 fn assert_remaining(
     env: &wow_ui_sim::lua_api::WowLuaEnv,
     start: f64,
@@ -118,10 +117,27 @@ fn tooltip_totem_original_accessor_preserves_rounding_units_expiry_and_clock_wra
     }
     let wrapped = tooltip_full_env_helpers::load_full_env_without_post_load();
     wrapped.exec("A_Admin.SetManualClock(0.1)").unwrap();
-    assert_remaining(&wrapped, 4294966.796, 1.0, 1.0, "SPELL_TIME_REMAINING_SEC", 1);
+    assert_remaining(
+        &wrapped,
+        4294966.796,
+        1.0,
+        1.0,
+        "SPELL_TIME_REMAINING_SEC",
+        1,
+    );
     // The occupied timer's wrapping end is zero, so native composition retains a zero line.
-    assert_remaining(&wrapped, 4294966.296, 1.0, 1.0, "SPELL_TIME_REMAINING_SEC", 0);
-    wrapped.state().borrow_mut().totem_slots[0].as_mut().unwrap().mod_rate = 0.0;
+    assert_remaining(
+        &wrapped,
+        4294966.296,
+        1.0,
+        1.0,
+        "SPELL_TIME_REMAINING_SEC",
+        0,
+    );
+    wrapped.state().borrow_mut().totem_slots[0]
+        .as_mut()
+        .unwrap()
+        .mod_rate = 0.0;
     assert!(wrapped.exec("C_TooltipInfo.GetTotem(1)").is_err());
     assert!(wrapped.exec("C_TooltipInfo.GetTotem(-1)").is_err());
 }
@@ -174,6 +190,9 @@ fn tooltip_totem_slot_reader_truncates_after_subtracting_one() {
         assert(not pcall(C_TooltipInfo.GetTotem, -1))
         assert(not pcall(C_TooltipInfo.GetTotem, 4294967296))
         assert(not pcall(C_TooltipInfo.GetTotem, 0 / 0))
+        local _, message = pcall(C_TooltipInfo.GetTotem, 'searing')
+        assert(message == "bad argument #1 to 'GetTotem' (outside of expected range 0 to 4294967295"
+            .. " - Usage: local data = C_TooltipInfo.GetTotem(slot))", message)
         "#,
     )
     .unwrap();

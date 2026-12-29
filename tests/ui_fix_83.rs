@@ -104,12 +104,19 @@ fn ui_fix_83_world_loot_resolves_selected_spell_a() {
     env.exec(&lua).unwrap();
 }
 
+/// Holy Light. Forever has no name for the Retail spell.
+const HOLY_LIGHT: u32 = if cfg!(feature = "client-wowforever") {
+    635
+} else {
+    82326
+};
+
 #[test]
 fn ui_fix_83_world_loot_resolves_selected_spell_b() {
     let env = tooltip_full_env_helpers::setup_full_env();
-    supply_loot(&env, "GameObject-ui-fix-83", Some(82326), None, true);
+    supply_loot(&env, "GameObject-ui-fix-83", Some(HOLY_LIGHT), None, true);
     let lua = WORLD_SPELL
-        .replace("SPELL_ID", "82326")
+        .replace("SPELL_ID", &HOLY_LIGHT.to_string())
         .replace("SPELL_NAME", "'Holy Light'");
     env.exec(&lua).unwrap();
 }
@@ -350,6 +357,7 @@ fn ui_fix_83_artifact_power_preserves_rank_rows_without_generic_text() {
     .unwrap();
 }
 
+#[cfg(not(feature = "client-wowforever"))]
 const ARTIFACT_MODELLED: &str = r#"
     GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
     GameTooltip:SetArtifactPowerByID(41)
@@ -415,6 +423,23 @@ fn seed_modelled_artifact(env: &WowLuaEnv) {
         },
     );
 }
+
+/// Forever has a name and a description for no spell of the artifact powers, so only
+/// the rank row and the spacer stay.
+#[cfg(feature = "client-wowforever")]
+const ARTIFACT_MODELLED: &str = r#"
+    GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
+    GameTooltip:SetArtifactPowerByID(41)
+    local info = GameTooltip:GetPrimaryTooltipInfo()
+    local data = GameTooltip:GetPrimaryTooltipData()
+    assert(info and info.getterName == 'GetArtifactPowerByID', 'accessor missing')
+    assert(data and #data.lines == 2, 'only the rank row and the spacer')
+    assert(data.lines[1].type == 0
+        and data.lines[1].leftText == TOOLTIP_TALENT_RANK:format(2, 4),
+        'modelled rank row')
+    assert(data.lines[2].type == 1 and data.lines[2].leftText == ' ',
+        'modelled blank spacer')
+"#;
 
 #[test]
 fn ui_fix_83_artifact_power_modelled_rows_keep_description() {

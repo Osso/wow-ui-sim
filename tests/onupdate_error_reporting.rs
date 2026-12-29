@@ -27,9 +27,15 @@ fn anonymous_onupdate_errors_include_frame_owner_and_source() {
     env.fire_on_update(0.016)
         .expect("OnUpdate dispatch should report handler failures without failing the tick");
 
-    let message: String = env
+    let handled: String = env
         .eval("return table.concat(_G.__onupdate_errors, '\\n')")
         .expect("captured error should be readable");
+    assert!(
+        handled.ends_with(": onupdate boom"),
+        "handler got: {handled}"
+    );
+    assert!(!handled.contains("[OnUpdate]"), "handler got: {handled}");
+    let message = env.state().borrow().lua_errors.join("\n");
 
     assert!(
         message.contains("[OnUpdate] frame=#"),

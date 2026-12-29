@@ -17,6 +17,8 @@ mod frame_size;
 use sim_widget::widget::frame_types;
 mod registry;
 mod string_height;
+mod text_limits;
+mod texture_filter;
 mod vertex_color;
 
 pub use crate::atlas::NineSliceAtlasInfo;
@@ -43,7 +45,9 @@ pub use registry::{
     AnchorCyclePath, PivotChange, PivotTransform, RegionTransform, RenderDirtyBatch,
     RenderDirtySource, WidgetRegistry,
 };
+pub(crate) use registry::{is_drawn_region, is_region_object};
 pub use string_height::{StoredStringHeight, TextScreen};
+pub use texture_filter::TextureFilter;
 pub use vertex_color::VertexColor;
 pub(crate) use vertex_color::decode_vertex_color_byte;
 pub use wrap_mode::WrapMode;

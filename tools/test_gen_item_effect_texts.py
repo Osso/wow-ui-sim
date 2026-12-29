@@ -1,5 +1,6 @@
 """Tests of data/item_effect_texts and its generator: python3 -m unittest tools/test_gen_item_effect_texts.py"""
 
+import json
 import re
 import sys
 import tempfile
@@ -8,7 +9,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from classic_db2 import Tables
-from gen_item_effect_texts import MARKED, OUTPUT, EffectText, read_rows, write_rows
+from gen_item_effect_texts import MARKED, OUTPUT, RAW_AMOUNT, TALENT_TOKEN, EffectText, read_rows, write_rows
+from raw_spell_texts import book_spells, shared_spells
 from spell_amounts import can_have_power
 from spell_conditions import mark_conditions
 
@@ -39,11 +41,15 @@ CSV_FILES = {
 22,"Freezes for ${$m1+$SPN*0.5}, ${$clamp($m1,1,2)}."
 23,"Freezes for ${$m1+$SPN*0.5}."
 24,"Burns for ${$m1*$<half>}."
-25,"Burns for ${$m1*$?s1[$mhp][2]}."
-26,"Burns for ${$m1*$AP)}."
+25,"Burns for ${$m1*$?s1[$nohp][2]}."
+26,"Burns for ${$m1*($AP}."
 27,"Burns for ${$foo($m1,1)}."
 28,"Burns for ${$CLAMP($m1*-1,-5,30)} and ${$cond($gt($m1,7),$min(2,$m1),$floor(2.5))}."
 29,"Burns for ${$max($AP-2*$AGI,$STA*2)} at ${$floor($pl/2)}."
+90,"Gives ${$MHP*$rap+$sta-$INT-$STR}."
+91,"Gives ${10+$SPI}."
+92,"Gives ${$gte(2,2)+$lte(3,2)+$EQ(1,1.00005)}."
+93,"Gives ${$sw1+$61sw1}, $sw1, ${$ap+$oap+$OAP+$RAP+$mhp*$pctH} and ${($m1+2))*3} more."
 30,"Burns for ${$max($m1,1)*$<mastery>}$?a1[ and ${$max($m1,1)}][]."
 31,"Burns for $?a1[${$max($m1,1)*$<mastery>}][$m1]."
 32,"Calls $32s1 $32lImp:Imps;. $s1 $Ltarget:targets; $Lis:are; hit."
@@ -68,6 +74,7 @@ CSV_FILES = {
 49,"b$@spelldesc48"
 41,"Deals ${$mwb/$MWS*$m1} or $mw to $MW, ${$m1/0+1}."
 62,"$5u1 of $5h%, $12h.1%, $12N, $20I, $u and $h."
+63,"Every $proccooldown, $12proccooldown, $5proccooldown sec or ${$12proccooldown}.1 and ${$12proccooldown*4}."
 61,"Deals ${$m1~*2}, ${$m1$*2+$m1<0} or ${$34d1*$/10;34d}."
 60,"Rips for $o1, or ${$o1*6/6} over $d."
 39,"Deals $999s1 for $999d, $/2;999s1 and ${$999m1*3}."
@@ -93,10 +100,10 @@ $burn=${$AP*2}
 $half=$?s7[${1/2}.1][${1}]"
 2,$mastery=${1+$m9/100}
 """,
-    "SpellAuraOptions": """SpellID,DifficultyID,ProcChance,CumulativeAura,ProcCharges
-5,0,101,3,0
-5,2,50,9,9
-12,0,0,0,2
+    "SpellAuraOptions": """SpellID,DifficultyID,ProcChance,CumulativeAura,ProcCharges,ProcCategoryRecovery
+5,0,101,3,0,0
+5,2,50,9,9,9000
+12,0,0,0,2,1500
 """,
     "SpellScaling": "SpellID\n",
     "SpellLevels": "SpellID,MaxLevel\n17,25\n",
@@ -122,6 +129,7 @@ $half=$?s7[${1/2}.1][${1}]"
 36,0,0,0,1{",0" * 8},{1 << 29}{",0" * 8}
 """,
     "SpellEffect": """SpellID,DifficultyID,EffectIndex,Effect,EffectAura,EffectBasePointsF,Variance,Coefficient,EffectRealPointsPerLevel,EffectMiscValue_0,EffectBonusCoefficient,BonusCoefficientFromAP,EffectAuraPeriod,EffectRadiusIndex_0,EffectRadiusIndex_1,EffectChainAmplitude
+93,0,0,3,0,7,0,0,0,0,0,0,0,0,0,0
 61,0,0,3,0,4,0,0,0,0,0,0,0,0,0
 60,0,0,6,70,5,0,0,0,0,0,0,2000,0,0
 1,0,0,3,0,2,0,0,0,0,0,0,0,0,0
@@ -342,6 +350,44 @@ class TokenTest(unittest.TestCase):
                 text.certain_text(29)[0], "Burns for ${max($AP-2*$AGI,$STA*2)} at ${floor($pl/2)}."
             )
 
+    def test_the_values_and_the_functions_of_answer_366_are_known(self):
+        with tempfile.TemporaryDirectory() as cache:
+            text = effect_text(cache)
+            self.assertEqual(text.certain_text(90)[0], "Gives ${$MHP*$rap+$sta-$INT-$STR}.")
+            self.assertEqual(text.certain_text(92)[0], "Gives 2.")
+
+    def test_the_tokens_and_the_extra_bracket_of_answer_442_are_known(self):
+        """`$sw1` is `$s1`, and the text behind the `)` that closes nothing has no effect."""
+        with tempfile.TemporaryDirectory() as cache:
+            self.assertEqual(
+                effect_text(cache).certain_text(93)[0],
+                "Gives 11, 7, ${$ap+$oap+$OAP+$RAP+$mhp*$pctH} and 9 more.",
+            )
+
+    def test_a_definition_ends_at_its_first_bracket(self):
+        """Answer 442, e: `%` and `--2H, DW` have no effect. The decimals are in the text of `$<name>`, not in the
+        number in another `${...}`."""
+        with tempfile.TemporaryDirectory() as cache:
+            variables = effect_text(cache).variables
+        variables.texts[1] = (
+            "$CAP=$?s1[${$AP*0.98}][${$OAP*2}]--2H, DW\n$chance=${$m1/3}.1%\n$imp=$?s2[${100}][{${0}]\n"
+            "$one=$?s3[${1.5}.1][${2}]"
+        )
+        for text, expanded in (
+            ("$<CAP>", "${$#?s1[($AP*0.98)][($OAP*2)]}"),
+            ("$<chance>%", "${($m1/3)}.1%"),
+            ("${$<chance>*2}", "${($m1/3)*2}"),
+            ("$<imp>", "${$#?s2[(100)][(0)]}"),
+            ("$<one>", "$#?s3[${(1.5)}.1][${(2)}]"),
+        ):
+            self.assertEqual(variables.expand(1, text, mark_conditions), expanded)
+
+    def test_the_spirit_is_known_on_forever_only(self):
+        for client, result in (("retail", ("", "spirit of the player")),
+                               ("wowforever", ("Gives ${10+$SPI}.", ""))):
+            with tempfile.TemporaryDirectory() as cache:
+                self.assertEqual(effect_text(cache, client).certain_text(91), result)
+
     def test_a_mastery_spell_has_a_row_with_its_coefficient(self):
         """Clean room answer 366, e."""
         with tempfile.TemporaryDirectory() as cache:
@@ -349,6 +395,28 @@ class TokenTest(unittest.TestCase):
             self.assertEqual(text.certain_text(36)[0], "Adds $#1s%, or ${$#1m/100}.")
             text.keep_raw_amounts([(1, "$36s1")])
             self.assertEqual(text.level_amounts.effect_rows[(36, 1)], "level\tmastery=1.5")
+
+    def test_a_raw_amount_with_a_factor_has_its_row(self):
+        found = [m.groups()[:2] for m in RAW_AMOUNT.finditer("$/1000;s1 $/10;36s1 $*2;m1")]
+        self.assertEqual(found, [("", "s"), ("36", "s"), ("", "m")])
+
+    def test_the_factor_changes_the_chain_amplitude(self):
+        """Clean room answers 323, D and 366, a: as Execute (5308)."""
+        with tempfile.TemporaryDirectory() as cache:
+            text = effect_text(cache)
+            text.chain_amplitude = lambda spell, index: 0.3
+            self.assertEqual(text.TOKEN.sub(lambda m: text.token(1, m, False), "$*10;F1"), "3")
+
+    def test_the_factor_of_mas_is_the_first_coefficient_of_the_mastery_spell(self):
+        """Clean room answer 461, 2: 36 has 1.5, 1 has none, and 0 is no spell."""
+        with tempfile.TemporaryDirectory() as cache:
+            (Path(cache) / "retail-ChrSpecialization.csv").write_text("ID,MasterySpellID_0\n5,36\n6,1\n7,0\n")
+            text = effect_text(cache)
+            text.keep_raw_amounts([(1, "$1u")])
+            text.keep_mastery_factors()
+            rows = text.level_amounts.effect_rows
+            self.assertEqual((rows[(36, 0)], rows[(1, 0)]), ("counts\tmas=1.5", "counts\tu=0 mas=1"))
+            self.assertNotIn((0, 0), rows)
 
     def test_a_variable_with_a_function_has_its_value_in_each_branch(self):
         with tempfile.TemporaryDirectory() as cache:
@@ -530,18 +598,71 @@ class TokenTest(unittest.TestCase):
             },
         )
 
-    def test_the_fields_of_an_effect_without_an_amount(self):
+    def test_the_proc_cooldown_is_cut_in_the_text_and_exact_in_an_expression(self):
+        """Clean room answer 460."""
         with tempfile.TemporaryDirectory() as cache:
-            text = effect_text(cache, "era")
-            rows = text.effect_field_rows([(12, "$t1 $s1 $5s1")])
-        self.assertEqual(rows, {(12, 1): "fields\tt=5"})
+            text = effect_text(cache)
+            shown = text.certain_text(63)[0]
+            rows = text.named_spell_rows([(12, "$proccooldown $5proccooldown $62proccooldown $h")])
+        self.assertEqual(shown, "Every 0, 1, 0 sec or 1.5 and 6.")
+        self.assertEqual(
+            rows,
+            {
+                (12, 0): "counts\th=0 proccooldown=1.5",
+                (5, 0): "counts\tproccooldown=0",
+                (62, 0): "counts\tproccooldown=0",
+            },
+        )
 
-    def test_a_client_without_a_table_leaves_out_an_amount_of_power_only(self):
+    def test_wrath_and_era_have_the_rules_of_mists(self):
+        """Without the table SpellScaling. The coefficient of the spell power stays in the row."""
+        for client in ("wrath", "era"):
+            with tempfile.TemporaryDirectory() as cache:
+                for table, rows in CSV_FILES.items():
+                    if table not in ("SpellScaling", "ExpectedStatMod"):
+                        (Path(cache) / f"{client}-{table}.csv").write_text(rows)
+                text = EffectText(Tables(client, cache, "1"))
+                self.assertEqual(text.certain_text(8)[0], "Burns for $#1s damage.")
+                rows = text.level_amounts.effect_rows
+                self.assertNotIn("always", str(rows))
+                self.assertIn("sp=0.5", str(rows) + str(text.level_amounts.__dict__))
+
+    def test_the_sex_of_the_player_stays_for_the_resolver(self):
         with tempfile.TemporaryDirectory() as cache:
-            self.assertEqual(
-                effect_text(cache, "era").certain_text(8),
-                ("", "amount from the power of the player only"),
-            )
+            text = effect_text(cache)
+            text.spells[1]["Description_lang"] = "Heals $Ghis:her; friend $gt(1,2)."
+            self.assertEqual(text.certain_text(1)[0], "")
+            text.spells[1]["Description_lang"] = "Heals $Ghis:her; friend."
+            self.assertEqual(text.certain_text(1)[0], "Heals $Ghis:her; friend.")
+
+
+class TalentAmountTest(unittest.TestCase):
+    """Only effect 2 of spell 1 changes with the rank of a talent."""
+
+    def read(self, spell, description):
+        with tempfile.TemporaryDirectory() as cache:
+            text = effect_text(cache)
+            text.changeable = frozenset({(1, 1)})
+            text.spells[spell]["Description_lang"] = description
+            return text, text.certain_text(spell)
+
+    def test_only_the_amount_that_changes_keeps_its_token(self):
+        text, found = self.read(1, "Deals $s1 and $s2, ${$s2*2} in all.")
+        self.assertEqual(found, ("Deals 2 and $1s2, ${$1s2*2} in all.", ""))
+        self.assertEqual(self.read(3, "Takes $1s2 and $1s1.")[1], ("Takes $1s2 and 2.", ""))
+
+    def test_a_text_with_such_an_amount_stays_outside_the_text_that_contains_it(self):
+        with tempfile.TemporaryDirectory() as cache:
+            text = effect_text(cache)
+            text.changeable = frozenset({(1, 1)})
+            text.spells[1]["Description_lang"] = "Deals $s2."
+            text.spells[5]["Description_lang"] = "Deals $s1."
+            text.spells[3]["Description_lang"] = "$@spelldesc1 $@spelldesc5"
+            self.assertEqual(text.certain_text(3)[0], "$@spelldesc1 Deals 4.")
+            self.assertEqual(text.outside, {1})
+
+    def test_a_digit_behind_such_an_amount_is_an_error(self):
+        self.assertEqual(self.read(1, "Deals $s2$s1.")[1], ("", "digit behind an amount of a talent"))
 
 
 class RowTest(unittest.TestCase):
@@ -584,6 +705,51 @@ class CommittedTextTest(unittest.TestCase):
             texts = {key: text for key, _, text in read_rows(OUTPUT / f"{client}-spells.tsv")}
             self.assertIn(start, texts.get(spell, ""), spell)
 
+    def test_a_retail_text_with_other_words_is_replaced(self):
+        """5502 has other words, and 2008 only other spaces. 475 of Mists is the same text and has no row."""
+        for client, spell, part in (("mists", "99", "disorienting all enemies within 10 yards for 3 sec."),
+                                    ("mists", "2008", "health and mana.  Cannot be cast"),
+                                    ("ptr", "1319011", "additional $#"),
+                                    ("wowforever", "5502", "Only one type of tracking"),
+                                    ("wrath", "853", "interrupts non-player spellcasting for 3 sec."),
+                                    ("era", "26573", "beneath Paladin, doing $#o Holy damage over 8 sec")):
+            texts = {key: text for key, _, text in read_rows(OUTPUT / f"{client}-spells.tsv")}
+            self.assertIn(part, re.sub(r"\$#\d+", "$#", texts.get(spell, "")), spell)
+            if client == "mists":
+                self.assertNotIn("475", texts)
+
+    def test_each_spell_of_a_spellbook_has_a_text_or_a_reason(self):
+        """107 is Block. The default player is a Paladin, so his book does not show 1953 (Blink) and 100 (Charge)."""
+        provenance = json.loads((OUTPUT / "provenance.json").read_text())
+        for client in CLIENTS:
+            book = book_spells(client)
+            self.assertTrue({"era": {107, 1953, 100}, "retail": {1953, 100}}.get(client, {1953}) <= book, client)
+            texts = {int(key) for key, _, _ in read_rows(OUTPUT / f"{client}-spells.tsv")}
+            left_out = set(map(int, provenance[client]["book spells left out"]))
+            self.assertEqual(book - texts - shared_spells() - left_out, set(), client)
+
+    def test_wrath_and_era_have_only_the_raw_variables_of_the_client(self):
+        """66109 of Wrath and 974, 1329 and 469059 of Era name a variable that they do not define. 772 of Wrath has the
+        damage of the weapon itself; 22570 has the damage of the player."""
+        failures = {"wrath": ["66109"], "era": ["974", "1329", "469059"]}
+        for client, spells in failures.items():
+            texts = {key: text for key, _, text in read_rows(OUTPUT / f"{client}-spells.tsv")}
+            self.assertEqual([key for key, text in texts.items() if re.search(r"\$#[<{]", text)], spells)
+            self.assertEqual([key for key, text in texts.items() if re.search(r"(?i:\$[mor]w[bs])", text)], [])
+            if client == "wrath":
+                self.assertNotIn("772", texts)
+                self.assertIn("$mw", texts["22570"])
+            else:
+                self.assertIn("shielded target for $#<heal>.  This", texts["974"])
+                self.assertIn("  6 charges.  Lasts 10 min.  ", texts["974"])
+
+    def test_a_spell_without_a_text_in_the_client_has_an_empty_row(self):
+        empty = {"mists": {"33757", "52172", "115869", "127850"}, "wowforever": {"6603", "16191"},
+                 "wrath": {"33757", "52172"}, "era": {"6603", "16191"}}
+        for client in ("retail", "ptr", "mists", "wowforever", "wrath", "era"):
+            found = {key for key, _, text in read_rows(OUTPUT / f"{client}-spells.tsv") if not text.strip()}
+            self.assertEqual(found, empty.get(client, set()), client)
+
     def test_a_retail_text_with_an_unreadable_variable_is_replaced(self):
         """14161 has `$b1`. The resolver has the variables of 31935, so its text stays."""
         for client in ("retail", "ptr", "mists"):
@@ -591,10 +757,30 @@ class CommittedTextTest(unittest.TestCase):
             self.assertIn("20% chance per combo point", texts.get("14161", ""), client)
             self.assertEqual("31935" in texts, client == "mists", client)
 
+    def test_the_spells_in_the_own_text_of_a_talent_have_texts(self):
+        """Holy Armaments contains the texts of 432496 and 432502, which no other source has."""
+        for client in ("retail", "ptr"):
+            texts = {key: text for key, _, text in read_rows(OUTPUT / f"{client}-spells.tsv")}
+            self.assertIn("gain an absorb shield for 15.0% of your max health", texts.get("432496", ""), client)
+            self.assertIn("reduced above 5. Lasts 20 sec.", texts.get("432502", ""), client)
+
     def test_a_text_in_a_constant_has_rows(self):
         """Devotion Aura 465 of Forever."""
         rows = (OUTPUT / "wowforever-amounts.tsv").read_text().splitlines()
         self.assertIn("465.1\tlevel\tlow=55 high=55 a=30.0", rows)
+
+    def test_the_amounts_of_a_talent_have_tokens_and_rows(self):
+        """268501 contains the text of 259491, whose amount the talent of 268501 does not change by itself."""
+        parts = {"retail": {"378285": "(1+($378285s2/100))", "268501": "$@spelldesc259491", "259491": "$259491s1"},
+                 "ptr": {"268501": "$@spelldesc259491"}, "wowforever": {}, "mists": {}, "wrath": {}, "era": {}}
+        for client, expected in parts.items():
+            texts = {key: text for key, _, text in read_rows(OUTPUT / f"{client}-spells.tsv")}
+            for spell, part in expected.items():
+                self.assertIn(part, texts.get(spell, ""), f"{client} {spell}")
+            keys = {row.split("\t")[0] for row in (OUTPUT / f"{client}-amounts.tsv").read_text().splitlines()}
+            tokens = {token for text in texts.values() for token in TALENT_TOKEN.findall(text)}
+            self.assertEqual(bool(tokens), client in ("retail", "ptr", "wowforever"), client)
+            self.assertEqual({re.sub(r"\$(\d+)[a-zA-Z]", r"\1.", token) for token in tokens} - keys, set(), client)
 
     def test_no_text_has_a_raw_token(self):
         """A mark with a digit behind it is an amount whose index was lost."""
@@ -606,7 +792,7 @@ class CommittedTextTest(unittest.TestCase):
             self.assertEqual("".join("\t".join(row) + "\n" for row in rows), path.read_bytes().decode())
             for row in rows:
                 text = row[2]
-                self.assertNotIn("$", MARKED.sub("", text), f"{path.name} {row}")
+                self.assertNotIn("$", MARKED.sub("", TALENT_TOKEN.sub("", text)), f"{path.name} {row}")
                 self.assertIsNone(lost_index.search(text), f"{path.name} {row}")
 
 

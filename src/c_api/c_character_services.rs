@@ -4,6 +4,7 @@
 //! Static display/assignment defaults for unmodeled service flows stay in
 //! `lua_api::workarounds::temporary::character_services_defaults`.
 
+use crate::c_api::c_login::character_roster::needs_control_popup;
 use crate::c_api::helpers::ensure_namespace;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, table_set};
@@ -31,8 +32,6 @@ pub struct CharacterServicesState {
     pub automatic_boost_type: Option<i32>,
     /// Independent optional GUID; ordinary valid GUID strings are retained.
     pub automatic_boost_character_guid: Option<String>,
-    /// Host-supplied boost tutorial control-popup eligibility.
-    pub control_popup_eligible: bool,
     /// Host-provided trial-boost availability for Retail.
     pub trial_boost_enabled: bool,
     /// Host-supplied live-region character-copy eligibility.
@@ -70,8 +69,6 @@ pub(crate) fn register_c_character_services_surface(state: &mut LuaState) -> Lua
         "GetActiveClassTrialBoostType",
         get_active_class_trial_boost_type,
     )?;
-    #[cfg(feature = "retail-12-1-5")]
-    table_set_rust_fn_static(state, table_ref, "IsTrialBoostEnabled", query_trial_boost)?;
     #[cfg(feature = "retail-12-1-5")]
     display_queries::register(state, table_ref)?;
     register_automatic_boost_surface(state, table_ref)?;
@@ -144,18 +141,26 @@ fn live_key_bindings_copy_enabled(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn register_public_surface(state: &mut LuaState) -> LuaResult<()> {
-    if ACTIVE.shares_retail_12_api() {
-        let namespace = ensure_namespace(state, "C_CharacterServicesPublic")?;
-        table_set_rust_fn_static(state, namespace, "ShouldSeeControlPopup", control_popup)?;
+    if ACTIVE == ClientProfile::Wrath {
+        return Ok(());
     }
-    Ok(())
+    let namespace = ensure_namespace(state, "C_CharacterServicesPublic")?;
+    table_set_rust_fn_static(state, namespace, "ShouldSeeControlPopup", control_popup)
 }
 
+/// VERIFIED (answer 345, part 7a): Mists always stores false. INFERRED on Era and Anniversary.
+
 fn control_popup(state: &mut LuaState) -> LuaResult<u32> {
-    let eligible = borrow_state(state)?
-        .character_services
-        .control_popup_eligible;
-    state.push(Val::Bool(eligible));
+    let limit = match ACTIVE {
+        ClientProfile::Retail | ClientProfile::Ptr => Some(80),
+        ClientProfile::WowForever => Some(60),
+        _ => None,
+    };
+    let shown = {
+        let sim = borrow_state(state)?;
+        limit.is_some_and(|limit| needs_control_popup(&sim, limit))
+    };
+    state.push(Val::Bool(shown));
     Ok(1)
 }
 
@@ -163,12 +168,10 @@ pub(crate) fn register_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
     if ACTIVE.shares_retail_12_api() {
-        builder
-            .set_function("SetBoostControlPopupEligible", supply_control_popup)?
-            .set_function(
-                "SetLiveRegionCharacterListEnabled",
-                supply_live_character_list,
-            )
+        builder.set_function(
+            "SetLiveRegionCharacterListEnabled",
+            supply_live_character_list,
+        )
     } else {
         Ok(builder)
     }
@@ -203,14 +206,6 @@ fn supply_live_character_list(state: &mut LuaState) -> LuaResult<u32> {
     borrow_state_mut(state)?
         .character_services
         .live_character_list_enabled = enabled;
-    Ok(0)
-}
-
-fn supply_control_popup(state: &mut LuaState) -> LuaResult<u32> {
-    let eligible = bool::from_stack(state, 1)?;
-    borrow_state_mut(state)?
-        .character_services
-        .control_popup_eligible = eligible;
     Ok(0)
 }
 
@@ -265,25 +260,18 @@ pub(crate) fn update_queued_upgrade_registration(
         table_set(state, Val::Table(namespace), "HasQueuedUpgrade", Val::Nil);
     }
 
-    if ACTIVE == ClientProfile::WowForever {
-        update_trial_boost_registration(state, namespace, screen_kind.is_glue())?;
-    }
-
-    Ok(())
+    update_trial_boost_registration(state, namespace, screen_kind.is_glue())
 }
 
+/// `IsTrialBoostEnabled` exists in the glue environment only (clean room answer 377).
+/// No stock Wrath file calls it.
 fn update_trial_boost_registration(
     state: &mut LuaState,
     namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
     is_glue: bool,
 ) -> LuaResult<()> {
-    if is_glue {
-        table_set_rust_fn_static(
-            state,
-            namespace,
-            "IsTrialBoostEnabled",
-            is_trial_boost_enabled,
-        )
+    if is_glue && ACTIVE != ClientProfile::Wrath {
+        table_set_rust_fn_static(state, namespace, "IsTrialBoostEnabled", query_trial_boost)
     } else {
         table_set(
             state,
@@ -295,7 +283,8 @@ fn update_trial_boost_registration(
     }
 }
 
-fn is_trial_boost_enabled(state: &mut LuaState) -> LuaResult<u32> {
+#[cfg(not(feature = "retail-12-1-5"))]
+fn query_trial_boost(state: &mut LuaState) -> LuaResult<u32> {
     // The nonzero path also needs service-table data that the simulator does not model.
     let status_byte = borrow_state(state)?.name_reservation_feature_status;
     if status_byte != 0 {

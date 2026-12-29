@@ -30,10 +30,22 @@ use std::time::Instant;
 
 pub(crate) use sim_texture::read_texture_dimensions;
 pub use sim_texture::{
-    BcLoadTelemetry, BcTextureFormat, BcTextureResult, RgbaLoadTelemetry, TextureData,
-    fix_1bit_alpha, normalize_wow_path,
+    BcLoadTelemetry, BcTextureFormat, BcTextureResult, LEVELS_SUFFIX, RgbaLoadTelemetry,
+    TextureData, fix_1bit_alpha, normalize_wow_path,
 };
 use sim_texture::{is_blp_file, load_bc_texture_from_blp, load_texture_file};
+
+/// Cache key of a request path. A request for all mip levels keeps its suffix.
+fn texture_key(wow_path: &str) -> String {
+    let (file, all_levels) = split_levels_suffix(wow_path);
+    let suffix = if all_levels { LEVELS_SUFFIX } else { "" };
+    normalize_wow_path(file) + suffix
+}
+
+fn split_levels_suffix(path: &str) -> (&str, bool) {
+    path.strip_suffix(LEVELS_SUFFIX)
+        .map_or((path, false), |file| (file, true))
+}
 
 /// Texture manager that loads and caches textures.
 #[derive(Debug)]
@@ -115,7 +127,7 @@ impl TextureManager {
         wow_path: &str,
     ) -> (Option<&TextureData>, RgbaLoadTelemetry) {
         let start = Instant::now();
-        let normalized = normalize_wow_path(wow_path);
+        let normalized = texture_key(wow_path);
         let mut telemetry = RgbaLoadTelemetry::default();
 
         if self.cache.contains_key(&normalized) {
@@ -162,7 +174,8 @@ impl TextureManager {
         telemetry: &mut RgbaLoadTelemetry,
     ) -> bool {
         let resolve_start = Instant::now();
-        let Some(file_path) = self.resolve_path(normalized) else {
+        let (file, all_levels) = split_levels_suffix(normalized);
+        let Some(file_path) = self.resolve_path(file) else {
             telemetry.resolve_elapsed = resolve_start.elapsed();
             self.rgba_unavailable.insert(
                 normalized.to_string(),
@@ -180,7 +193,7 @@ impl TextureManager {
             return false;
         }
 
-        let (loaded, load_telemetry) = self.load_texture_with_telemetry(&file_path);
+        let (loaded, load_telemetry) = self.load_texture_with_telemetry(&file_path, all_levels);
         telemetry.decode_elapsed = load_telemetry.decode_elapsed;
         let Some(data) = loaded else {
             return false;
@@ -198,23 +211,24 @@ impl TextureManager {
 
     /// Get a cached texture without loading.
     pub fn get(&self, wow_path: &str) -> Option<&TextureData> {
-        let normalized = normalize_wow_path(wow_path);
+        let normalized = texture_key(wow_path);
         self.cache.get(&normalized)
     }
 
     /// Check if a texture is already in the CPU cache (no disk I/O needed).
     pub fn is_cached(&self, wow_path: &str) -> bool {
-        let normalized = normalize_wow_path(wow_path);
+        let normalized = texture_key(wow_path);
         self.cache.contains_key(&normalized) || self.bc_cache.contains_key(&normalized)
     }
 
     fn load_texture_with_telemetry(
         &self,
         file_path: &Path,
+        all_levels: bool,
     ) -> (Option<TextureData>, RgbaLoadTelemetry) {
         let mut telemetry = RgbaLoadTelemetry::default();
         let decode_start = Instant::now();
-        match load_texture_file(file_path) {
+        match load_texture_file(file_path, all_levels) {
             Ok(data) => {
                 telemetry.decode_elapsed = decode_start.elapsed();
                 (Some(data), telemetry)
@@ -253,7 +267,7 @@ impl TextureManager {
         wow_path: &str,
     ) -> (Option<&BcTextureResult>, BcLoadTelemetry) {
         let start = Instant::now();
-        let normalized = normalize_wow_path(wow_path);
+        let normalized = texture_key(wow_path);
         if self.bc_cache.contains_key(&normalized) {
             return self.cached_bc_load_result(&normalized, start);
         }
@@ -298,7 +312,8 @@ impl TextureManager {
         telemetry: &mut BcLoadTelemetry,
     ) -> bool {
         let resolve_start = Instant::now();
-        let Some(file_path) = self.resolve_path(normalized) else {
+        let (file, all_levels) = split_levels_suffix(normalized);
+        let Some(file_path) = self.resolve_path(file) else {
             telemetry.resolve_elapsed = resolve_start.elapsed();
             self.mark_bc_unavailable(normalized);
             return false;
@@ -311,7 +326,7 @@ impl TextureManager {
         }
         telemetry.resolved_blp = true;
 
-        let Some(bc_texture) = load_bc_texture_from_blp(&file_path, telemetry) else {
+        let Some(bc_texture) = load_bc_texture_from_blp(&file_path, all_levels, telemetry) else {
             self.mark_bc_unavailable(normalized);
             return false;
         };

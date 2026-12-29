@@ -106,10 +106,12 @@ fn forever_spellbook_pet_bank_publish_no_player_spell() {
 /// `C_TooltipInfo.GetSpellBookItem` lines prove the exact spell.
 /// Slots 1 and 2 must publish distinct spells (Auto Attack vs
 /// Hearthstone), so a constant producer fails.
+/// The stock handler sets the owner before each call (line 222); without an owner the
+/// tooltip hides and drops its rows (clean room answer 345).
 #[cfg(feature = "client-mists")]
 fn mists_hover(env: &WowLuaEnv, call: &str) -> (bool, i64) {
     env.exec(&format!(
-        "GameTooltip:Hide(); GameTooltip:ClearLines(); \
+        "GameTooltip:Hide(); GameTooltip:SetOwner(UIParent, 'ANCHOR_RIGHT'); \
          __mists_hover_ret = ({call}); __mists_hover_lines = GameTooltip:NumLines()"
     ))
     .unwrap();

@@ -3,7 +3,11 @@ use crate::lua_api::WowLuaEnv;
 #[test]
 fn table_freeze_profile_returns_and_reads() {
     let env = WowLuaEnv::new().unwrap();
-    let returns = if cfg!(feature = "retail-12-1-5") {
+    let returns = if cfg!(any(
+        feature = "retail-12-1-5",
+        feature = "client-wowforever",
+        classic_client_api
+    )) {
         1
     } else {
         0
@@ -100,7 +104,9 @@ fn table_freeze_only_marks_root_not_children_keys_or_metatables() {
 #[test]
 fn table_freeze_rejects_non_table_arguments() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(
+    env.exec(&format!(
+        "local classic = {}\n{}",
+        cfg!(classic_client_api),
         r#"
         assert(type(rawget(table, "freeze")) == "function")
         assert(type(rawget(table, "isfrozen")) == "function")
@@ -109,12 +115,15 @@ fn table_freeze_rejects_non_table_arguments() {
             local usage = "Usage: local frozen = table." .. name .. "(table)"
             for _, value in ipairs({false, 1, "text", function() end, newproxy(true)}) do
                 local ok, err = pcall(call, value)
-                assert(not ok and tostring(err):find(usage, 1, true), tostring(err))
+                local reason = classic and "table expected, got " .. type(value) or usage
+                assert(not ok and tostring(err):find(reason, 1, true), tostring(err))
             end
-            assert(not pcall(call))
-            assert(not pcall(call, nil))
+            local ok, err = pcall(call)
+            assert(not ok and err:find(classic and "got no value" or usage, 1, true), err)
+            ok, err = pcall(call, nil)
+            assert(not ok and err:find(classic and "got nil" or usage, 1, true), err)
         end
         "#,
-    )
+    ))
     .unwrap();
 }

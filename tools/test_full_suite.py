@@ -230,6 +230,37 @@ class IntegrationShardingTests(unittest.TestCase):
         self.assertEqual(self.runner.take_batch(families, costs), ['beta::a'])
         self.assertEqual(len(families), 0)
 
+    def test_integration_binaries_share_one_step_and_no_batch(self):
+        import io
+        binaries = []
+        for index, names in enumerate((['alpha::a', 'alpha::b'], ['beta::a'])):
+            binary = self.root / f'integration_{index:02}'
+            write_executable(binary, selection_script(names,
+                "with (root / 'ran').open('a') as log:\n"
+                "    log.write(pathlib.Path(__file__).name + ' ' + name + '\\n')"))
+            binaries.append(str(binary))
+        command = [str(self.launcher), '--unit=fixture', '-p', 'MemoryMax=9G', '--', *binaries]
+        step, _, _ = self.runner.run_dynamic_suite(
+            command, self.root, io.StringIO(), dict(os.environ), {},
+            self.runner.TestBudget(2, 24), (), self.memory_costs)
+        self.assertEqual((step['exit'], step['tests'], step['targets']),
+                         (0, 3, {'integration_00': 2, 'integration_01': 1}))
+        self.assertEqual(sorted((self.root / 'ran').read_text().splitlines()),
+                         ['integration_00 alpha::a', 'integration_00 alpha::b',
+                          'integration_01 beta::a'])
+
+        with self.assertRaisesRegex(ValueError, 'alpha::a is in two binaries'):
+            self.runner.run_dynamic_suite(
+                [*command, binaries[0]], self.root, io.StringIO(), dict(os.environ), {},
+                self.runner.TestBudget(2, 24), (), self.memory_costs)
+
+    def test_empty_prefork_run_fails(self):
+        for total, exit_code in ((82, 0), (0, 1)):
+            step = {'exit': 0}
+            self.runner.require_prefork_cases(
+                'prefork', step, f'test result: ok. {total} passed; 0 failed; {total} total\n')
+            self.assertEqual(step['exit'], exit_code)
+
     def test_family_batches_never_mix_case_prefixes(self):
         costs = {f'fam{index}::{name}': 1 for index in range(3) for name in ('a', 'b')}
         families = self.runner.family_queues(list(costs), costs,
@@ -618,6 +649,9 @@ class CertifiedSuiteTests(unittest.TestCase):
         gui = self.repo / 'crates/sim-gui'
         gui.mkdir(parents=True)
         (gui / 'Cargo.toml').write_text('[package]\nname = "sim-gui"\n[lib]\nname = "sim_gui"\n')
+        shards = self.repo / 'tests/shards'
+        shards.mkdir(parents=True)
+        (shards / 's00.rs').write_text('')
         git('add', '-A')
         git('commit', '-qm', 'fixture')
         self.sha = git('rev-parse', 'HEAD')
@@ -666,11 +700,29 @@ class CertifiedSuiteTests(unittest.TestCase):
             return {'executable': executable, 'profile': {'test': test},
                     'target': {'name': name, 'kind': [kind], 'test': target_test}}
         receipt = {'reported_artifacts': [
-            artifact('integration', 'test', '/integration'),
+            artifact('integration_00', 'test', '/integration'),
             artifact('wow_ui_sim', 'lib', '/facade', target_test=False)]}
         with self.assertRaisesRegex(ValueError, 'certified test artifact missing or ambiguous'):
             runner.test_artifact(receipt, library, 'lib')
         self.assertEqual(runner.additional_test_targets(receipt, simulator_names), [])
+
+    def test_integration_targets_must_match_the_shard_files(self):
+        runner = self.load_runner()
+        def receipt(*names):
+            return {'reported_artifacts': [
+                {'executable': f'/{name}', 'profile': {'test': True}, 'target': {'name': name, 'kind': ['test']}}
+                for name in names]}
+        shards = self.repo / 'tests/shards'
+        (shards / 's01.rs').write_text('')
+        both = receipt('integration_01', 'integration_00', 'enum_diff_coverage')
+        self.assertEqual(runner.require_integration_targets(both, self.repo), ['integration_00', 'integration_01'])
+        for names in (['integration_00'], ['integration_00', 'integration_01', 'integration_02'], []):
+            with self.assertRaisesRegex(ValueError, 'differ from tests/shards'):
+                runner.require_integration_targets(receipt(*names), self.repo)
+        for shard in shards.iterdir():
+            shard.unlink()
+        with self.assertRaisesRegex(ValueError, 'differ from tests/shards'):
+            runner.require_integration_targets(receipt(), self.repo)
 
     def test_optional_suite_includes_other_certified_test_targets(self):
         runner = self.load_runner()
@@ -678,7 +730,7 @@ class CertifiedSuiteTests(unittest.TestCase):
         def artifact(name, kind, executable='/binary', test=True, target_test=True):
             return {'executable': executable, 'profile': {'test': test},
                     'target': {'name': name, 'kind': [kind], 'test': target_test}}
-        receipt = {'reported_artifacts': [artifact('integration', 'test', '/integration'),
+        receipt = {'reported_artifacts': [artifact('integration_00', 'test', '/integration'),
                    artifact('wow_ui_sim_core', 'lib', '/core'),
                    artifact('wow_ui_sim', 'lib', '/facade', target_test=False),
                    artifact('sim_gui', 'lib', '/gui'),
@@ -727,6 +779,14 @@ class CertifiedSuiteTests(unittest.TestCase):
         self.assertIn('sound,gui,casc,client-ptr', argv)
         self.assertIn('optional-tests', argv)
         self.assertEqual(argv[argv.index('optional-tests') - 1], '--features')
+
+    def test_prefork_feature_reaches_only_the_builds_with_that_target(self):
+        for profile, expected in (('retail', True), ('mists', True), ('ptr', False)):
+            subprocess.run([sys.executable, str(RUNNER), 'run', self.sha, '--profile', profile,
+                            '--target-dir', str(self.slot)],
+                           env=self.env, capture_output=True, text=True, timeout=10)
+            argv = json.loads((self.home / 'slot-argv.json').read_text())
+            self.assertEqual('prefork-full-ui' in argv, expected, profile)
 
     def status_output(self, ref=None):
         command = [sys.executable, str(RUNNER), 'status']
@@ -814,7 +874,7 @@ class CertifiedSuiteTests(unittest.TestCase):
                          "unit = sys.argv[sys.argv.index('--unit') + 1]\n"
                          "p = root / '.cache/wow-ui-sim-targets/slot-3/receipts' / (unit + '.json')\n"
                          "p.parent.mkdir(exist_ok=True)\n"
-                         "p.write_text(json.dumps({'result': 'success', 'returncode': 0, 'reported_artifacts': [{'executable': '/unused', 'profile': {'test': True}, 'target': {'name': 'integration', 'kind': ['test']}}, {'filenames': ['/lib/libwow_ui_sim_dylib.so'], 'target': {'name': 'wow_ui_sim_dylib', 'kind': ['dylib']}}]}))\n")
+                         "p.write_text(json.dumps({'result': 'success', 'returncode': 0, 'reported_artifacts': [{'executable': '/unused', 'profile': {'test': True}, 'target': {'name': 'integration_00', 'kind': ['test']}}, {'filenames': ['/lib/libwow_ui_sim_dylib.so'], 'target': {'name': 'wow_ui_sim_dylib', 'kind': ['dylib']}}]}))\n")
         write_executable(self.bin / 'systemd-run', "import sys\nsys.exit(1)\n")
         write_executable(self.bin / 'systemctl',
                          "import sys\n"
@@ -984,7 +1044,7 @@ sys.exit(runner.run(sys.argv[2], 1, sys.argv[3], "ptr"))
 spec = importlib.util.spec_from_file_location("runner", sys.argv[1])
 runner = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(runner)
-runner.build = lambda *args: {"reported_artifacts": [{"executable": "/unused", "profile": {"test": True}, "target": {"name": name, "kind": [kind]}} for name, kind in [("integration", "test"), ("wow_ui_sim_core", "lib")]] + [{"filenames": ["/lib/libwow_ui_sim_dylib.so"], "target": {"name": "wow_ui_sim_dylib", "kind": ["dylib"]}}]}
+runner.build = lambda *args: {"reported_artifacts": [{"executable": "/unused", "profile": {"test": True}, "target": {"name": name, "kind": [kind]}} for name, kind in [("integration_00", "test"), ("wow_ui_sim_core", "lib")]] + [{"filenames": ["/lib/libwow_ui_sim_dylib.so"], "target": {"name": "wow_ui_sim_dylib", "kind": ["dylib"]}}]}
 runner.run_step = lambda *args: ({"exit": 0}, "")
 runner.confirm_terminated = lambda *args: None
 original = runner.Path.replace
@@ -1047,7 +1107,7 @@ sys.exit(runner.run("master", 1, sys.argv[3], "ptr"))
 spec = importlib.util.spec_from_file_location("runner", sys.argv[1])
 runner = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(runner)
-runner.build = lambda *args: {"reported_artifacts": [{"executable": "/unused", "profile": {"test": True}, "target": {"name": name, "kind": [kind]}} for name, kind in [("integration", "test"), ("wow_ui_sim_core", "lib")]] + [{"filenames": ["/lib/libwow_ui_sim_dylib.so"], "target": {"name": "wow_ui_sim_dylib", "kind": ["dylib"]}}]}
+runner.build = lambda *args: {"reported_artifacts": [{"executable": "/unused", "profile": {"test": True}, "target": {"name": name, "kind": [kind]}} for name, kind in [("integration_00", "test"), ("wow_ui_sim_core", "lib")]] + [{"filenames": ["/lib/libwow_ui_sim_dylib.so"], "target": {"name": "wow_ui_sim_dylib", "kind": ["dylib"]}}]}
 runner.run_step = lambda *args: ({"exit": 0}, "")
 runner.confirm_terminated = lambda *args: None
 def fail(*args): raise OSError("injected release failure")
@@ -1130,7 +1190,7 @@ sys.exit(runner.run(sys.argv[2], 1, sys.argv[3], "ptr"))
                          "unit = sys.argv[sys.argv.index('--unit') + 1]\n"
                          "p = root / '.cache/wow-ui-sim-targets/slot-3/receipts' / (unit + '.json')\n"
                          "p.parent.mkdir(exist_ok=True)\n"
-                         "p.write_text(json.dumps({'result': 'success', 'returncode': 0, 'reported_artifacts': [{'executable': '/unused', 'profile': {'test': True}, 'target': {'name': 'integration', 'kind': ['test']}}, {'filenames': ['/lib/libwow_ui_sim_dylib.so'], 'target': {'name': 'wow_ui_sim_dylib', 'kind': ['dylib']}}]}))\n")
+                         "p.write_text(json.dumps({'result': 'success', 'returncode': 0, 'reported_artifacts': [{'executable': '/unused', 'profile': {'test': True}, 'target': {'name': 'integration_00', 'kind': ['test']}}, {'filenames': ['/lib/libwow_ui_sim_dylib.so'], 'target': {'name': 'wow_ui_sim_dylib', 'kind': ['dylib']}}]}))\n")
         write_executable(self.bin / 'systemd-run', "import sys\nsys.exit(1)\n")
         write_executable(self.bin / 'systemctl',
                          "import sys\nsys.exit(1) if 'full-suite-test-' in ' '.join(sys.argv) else print('ActiveState=inactive\\nResult=success')\n")
@@ -1225,7 +1285,7 @@ sys.exit(runner.run(sys.argv[2], 1, sys.argv[3], "ptr"))
             "receipt = slot / 'receipts' / (unit + '.json')\n"
             "receipt.parent.mkdir(exist_ok=True)\n"
             "records = [{'executable': str(slot / 'budget-test'), 'profile': {'test': True}, "
-            "'target': {'name': name, 'kind': [kind]}} for name, kind in [('integration', 'test'), ('wow_ui_sim_core', 'lib')]]\n"
+            "'target': {'name': name, 'kind': [kind]}} for name, kind in [('integration_00', 'test'), ('wow_ui_sim_core', 'lib')]]\n"
             "records.append({'filenames': [str(slot / 'libwow_ui_sim_dylib.so')], 'target': {'name': 'wow_ui_sim_dylib', 'kind': ['dylib']}})\n"
             "receipt.write_text(json.dumps({'result': 'success', 'returncode': 0, 'reported_artifacts': records}))\n")
         write_executable(self.bin / 'systemctl',
@@ -1270,7 +1330,7 @@ sys.exit(runner.run(sys.argv[2], 1, sys.argv[3], "ptr"))
             "receipt.parent.mkdir(exist_ok=True)\n"
             "records = [{'executable': str(slot / binary), 'profile': {'test': True}, "
             "'target': {'name': name, 'kind': [kind]}} for name, kind, binary in "
-            "[('integration', 'test', 'integration-tests'), ('wow_ui_sim_core', 'lib', 'lib-tests'), ('wow-sim', 'bin', 'wow-sim-tests')]]\n"
+            "[('integration_00', 'test', 'integration-tests'), ('wow_ui_sim_core', 'lib', 'lib-tests'), ('wow-sim', 'bin', 'wow-sim-tests')]]\n"
             "records.append({'filenames': [str(slot / 'libwow_ui_sim_dylib.so')], 'target': {'name': 'wow_ui_sim_dylib', 'kind': ['dylib']}})\n"
             "receipt.write_text(json.dumps({'result': 'success', 'returncode': 0, 'reported_artifacts': records}))\n")
         write_executable(self.bin / 'systemctl', "print('ActiveState=inactive\\nResult=success')\n")
@@ -1309,7 +1369,7 @@ sys.exit(runner.run(sys.argv[2], 1, sys.argv[3], "ptr"))
                          "receipt.parent.mkdir(exist_ok=True)\n"
                          "records = [{'executable': str(slot / 'integration-test'), "
                          "'target': {'name': n, 'kind': [k]}, 'profile': {'test': True}} "
-                         "for n, k in [('integration', 'test'), ('wow_ui_sim_core', 'lib'), ('enum_diff_coverage', 'test')]]\n"
+                         "for n, k in [('integration_00', 'test'), ('wow_ui_sim_core', 'lib'), ('enum_diff_coverage', 'test')]]\n"
                          "records.append({'filenames': [str(slot / 'debug/libwow_ui_sim_dylib.so')], "
                          "'target': {'name': 'wow_ui_sim_dylib', 'kind': ['dylib']}, 'profile': {'test': False}})\n"
                          "receipt.write_text(json.dumps({'result': 'success', 'returncode': 0, "
@@ -1380,7 +1440,7 @@ sys.exit(runner.run(sys.argv[2], 1, sys.argv[3], "ptr"))
                          "receipt.parent.mkdir(exist_ok=True)\n"
                          "records = [{'executable': str(slot / 'test-binary'), 'profile': {'test': True}, "
                          "'target': {'name': n, 'kind': [k]}} for n, k in "
-                         "[('integration', 'test'), ('wow_ui_sim_core', 'lib')]]\n"
+                         "[('integration_00', 'test'), ('wow_ui_sim_core', 'lib')]]\n"
                          "records.append({'filenames': [str(slot / 'libwow_ui_sim_dylib.so')], 'target': {'name': 'wow_ui_sim_dylib', 'kind': ['dylib']}})\n"
                          "receipt.write_text(json.dumps({'result': 'success', 'returncode': 0, 'reported_artifacts': records}))\n")
         write_executable(self.bin / 'systemctl', "print('ActiveState=inactive\\nSubState=exited\\nResult=success')\n")

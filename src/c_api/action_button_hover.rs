@@ -5,11 +5,12 @@
 
 pub(crate) mod unknown_policy;
 
+use super::number_argument::{NumberKind, number_or_reason};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::borrow_state_mut;
-use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
+use crate::lua_bridge::table_set_rust_fn_static;
+use rilua::LuaResult;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val};
 use std::collections::HashMap;
 
 /// A supplied action record and its optional successful visualization lookup.
@@ -72,30 +73,11 @@ fn read_slot(state: &LuaState, function: &str) -> LuaResult<Option<u32>> {
 }
 
 pub(crate) fn read_converted_slot(state: &LuaState, function: &str, usage: &str) -> LuaResult<i32> {
-    if matches!(stack_val(state, 1), Val::Nil) {
-        return Err(argument_error(1, function, usage));
-    }
-    let value = unknown_policy::read_accessible_argument(state, 1, usage)?;
-    let number = match value {
-        Val::Num(number) => Some(number),
-        Val::Str(reference) => state
-            .gc
-            .string_arena
-            .get(reference)
-            .and_then(|string| super::helpers::parse_numeric_string(string.data())),
-        _ => None,
-    };
-    let number = number
-        .filter(|n| n.is_finite() && (0.0..=f64::from(u32::MAX)).contains(n))
-        .ok_or_else(|| {
-            argument_error(
-                1,
-                function,
-                &format!("outside of expected range 0 to 4294967295 - {usage}"),
-            )
-        })?;
-    let converted = (number - 1.0).trunc();
-    Ok(unknown_policy::narrow_converted_slot(converted))
+    let number = number_or_reason(state, 1, NumberKind::Uint32, usage)
+        .map_err(|reason| argument_error(1, function, &reason))?;
+    Ok(unknown_policy::narrow_converted_slot(
+        (number - 1.0).trunc(),
+    ))
 }
 
 fn select_visualization(

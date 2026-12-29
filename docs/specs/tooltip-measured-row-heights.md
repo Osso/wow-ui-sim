@@ -1,10 +1,10 @@
 # Tooltip measured row heights
 
-Retail/PTR tooltip row heights come from the row's own left FontString, not from a
+On all clients but Wrath, tooltip row heights come from the row's own left FontString, not from a
 fixed font-size pair or a universal line-height multiplier. Source:
-`src/iced_app/tooltip.rs` (`measure_native_tooltip`, `native_line_font`) and
+`src/tooltip_measure.rs` (`measure_native_tooltip`, `native_line_font`) and
 `src/lua_api/frame/methods/widgets/tooltip/line_frames.rs` (row FontString
-creation and declared row fonts). Native evidence: WM63-L23 section 3, Retail
+creation and row fonts). Native evidence: WM63-L23 section 3, Retail
 12.1.5.70688.
 
 ## What it must do
@@ -23,8 +23,9 @@ creation and declared row fonts). Native evidence: WM63-L23 section 3, Retail
       a body row measured in different fonts have different heights.
 - [x] The measured row height is published on the row FontString, so the
       rendered rows and the tooltip frame height use the same number.
-- [x] A row after the two declared font slots measures the tooltip's declared
-      body font (`textLeft2Font`/`textRight2Font`) rather than the frame default.
+- [ ] A new row FontString takes the Font object of the last row on its side, as a
+      script left it, but not a local `SetFont`. Clean room answer 391: **VERIFIED**
+      on Retail, Forever and Mists, **INFERRED** on the other clients, Wrath included.
 
 ## How it works
 
@@ -32,9 +33,9 @@ creation and declared row fonts). Native evidence: WM63-L23 section 3, Retail
   (`textLeft1Font`/`textRight1Font`) and row 2 (`textLeft2Font`/`textRight2Font`),
   in `Blizzard_SharedXML/SharedTooltipTemplates.xml` lines 12-15, and
   `SharedTooltip_OnLoad` (`SharedTooltipTemplates.lua` lines 16-19) applies them
-  to the two XML FontStrings. Later rows have no declared font of their own, so
-  the simulator applies the declared body font to the FontString it synthesizes
-  for them.
+  to the two XML FontStrings. Each later row copies the row before it. The
+  Classic templates declare more rows: `ShoppingTooltip1` has four small ones, so
+  its row 5 is small too.
 - Measurement: `measure_native_tooltip` reads each row FontString's font state,
   measures the stripped text with `WowFontSystem::measure_text_height`, stores
   the result on the row FontString and sums the visible rows.
@@ -53,8 +54,8 @@ creation and declared row fonts). Native evidence: WM63-L23 section 3, Retail
   height, FontString height publication) and `native_line_font` (per-row font
   state).
 - `src/lua_api/frame/methods/widgets/tooltip/line_frames.rs` —
-  `apply_body_font_to_synthesized_line`, which gives a row after the two declared
-  font slots the tooltip's declared body font.
+  `copy_font_object_of_last_row`, which gives a new row the Font object of the last
+  row on its side.
 - `src/lua_api/frame/methods/widgets/tooltip/sizing.rs` — glyph measurement when
   the client sizes the tooltip, with and without the `gui` feature; the estimator
   sets the size on content changes before that.
@@ -71,6 +72,8 @@ creation and declared row fonts). Native evidence: WM63-L23 section 3, Retail
   The frame must still equal the measured sum plus spacing and padding.
 - `tests/tooltip_geometry_lane.rs` — the tooltip height follows a row's
   `SetFont` size.
+- `tests/tooltip_added_row_font.rs` — the Font object of a new row, and row 5 of the Mists
+  `ShoppingTooltip1`.
 - `tests/tooltip_texture_rows.rs` — a row height adds its attachment overflow.
 
 ## Known gaps (current cycle)
@@ -82,9 +85,8 @@ creation and declared row fonts). Native evidence: WM63-L23 section 3, Retail
 - [ ] Builds without glyph measurement use the estimated glyph height in
       `sizing.rs`, not FontString measurement.
   Classification: (c) outside this Retail/Forever GUI runtime lane. `sizing.rs` contains the estimator, but this lane's test targets use glyph-enabled builds; the no-GUI integration target also fails to compile because unrelated existing GUI-only tests lack guards. No behavior change is made here.
-- [ ] WM63 L23 is Retail-only evidence; Wrath, Mists, Era, Anniversary and
-      WowForever keep their legacy sizing path.
-  Classification: (c) preservation only; this lane does not change other-profile sizing.
+- [ ] WM63 L23 is Retail-only evidence. Forever, Mists, Era and Anniversary follow it
+      (**INFERRED**); Wrath keeps its own row heights.
 
 See [tooltip item use line](tooltip-item-use-line.md) for the Retail `Use:`
 row that UI-fix-84 adds to the ordinary item producer.

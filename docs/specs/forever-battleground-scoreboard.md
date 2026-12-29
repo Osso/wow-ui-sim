@@ -5,7 +5,7 @@ The Camelot scoreboard shows the supplied battleground snapshot, not a fabricate
 ## What it must do
 
 - [ ] `A_Admin.SetBattlefieldScoreboard` supplies stage, two team records in Horde/Alliance order, score rows in display order, optional stat columns, and optional column policies. `C_PvP.GetTeamInfo` and `C_PvP.GetScoreInfo` project the records.
-- [ ] INFERRED (R88h145): `RequestBattlefieldScoreData` emits `UPDATE_BATTLEFIELD_SCORE` once for each newly supplied snapshot. `GetNumBattlefieldScores` and `C_PvP.GetScoreInfo` share the faction filter used by the original tabs.
+- [ ] `RequestBattlefieldScoreData` emits `UPDATE_BATTLEFIELD_SCORE` at most every five seconds ([score request](named-script-functions.md)), so the board shows a new snapshot after that time. `GetNumBattlefieldScores` and `C_PvP.GetScoreInfo` share the faction filter used by the original tabs.
 
 ## How it works
 

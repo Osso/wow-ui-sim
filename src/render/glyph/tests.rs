@@ -3,10 +3,17 @@ use super::{
     build_glyph_entry, emit_prepared_buffer_text_quads, emit_text_quads, glyph_atlas_pixel_offset,
     shape_text_to_runs, subpixel_mask_alpha, write_glyph_pixels,
 };
-use crate::font::{LineRule, WowFontSystem};
+use crate::font::{LineRule, TextFace, WowFontSystem};
 use crate::render::shader::QuadBatch;
 use crate::widget::{TextJustify, TextOutline};
 use iced::{Point, Rectangle, Size};
+
+/// Nothing but the steps of the letters follows whole pixels.
+const SMOOTH: LineRule = LineRule::Smooth {
+    px_per_unit: 1.0,
+    face_ratio: 1.0,
+    drawn: true,
+};
 
 #[test]
 fn subpixel_mask_alpha_averages_rgb_channels() {
@@ -85,7 +92,7 @@ fn zero_font_size_emits_no_text_quads() {
                 word_wrap: false,
                 max_lines: 0,
                 spacing: 0.0,
-                rule: LineRule::Exact,
+                rule: SMOOTH,
                 indent: 0.0,
             },
             style: crate::render::glyph::TextStyle {
@@ -108,24 +115,29 @@ fn zero_font_size_emits_no_text_quads() {
 #[test]
 fn glyph_raster_scale_uses_native_texels_without_resizing_layout() {
     let mut fonts = WowFontSystem::new();
+    let rule = LineRule::Pixel { px_per_unit: 1.0 };
     let bounds = Rectangle::new(Point::new(10.25, 20.25), Size::new(120.0, 40.0));
     let (shaped, expected_height) = shape_text_to_runs(
         &mut fonts,
         TextShapeRequest {
             text: "M",
-            font_path: None,
-            font_size: 16.0,
+            face: TextFace {
+                path: None,
+                size: 16.0,
+                outline: TextOutline::None,
+                shadow_room: 0,
+                rule,
+            },
             bounds_width: bounds.width,
             bounds_height: bounds.height,
             word_wrap: false,
             max_lines: 0,
             spacing: 0.0,
-            rule: LineRule::Exact,
             indent: 0.0,
         },
     );
     let logical_run = shaped.head.layout_runs().next().unwrap();
-    let baseline = fonts.line_baseline(&shaped.head, LineRule::Exact).unwrap();
+    let baseline = fonts.line_baseline(&shaped.head, rule).unwrap();
     let line_y = logical_run.line_top + baseline;
 
     let [base_span, native_span] = [1.0, 2.75].map(|scale| {
@@ -144,7 +156,7 @@ fn glyph_raster_scale_uses_native_texels_without_resizing_layout() {
                     word_wrap: false,
                     max_lines: 0,
                     spacing: 0.0,
-                    rule: LineRule::Exact,
+                    rule,
                     indent: 0.0,
                 },
                 style: crate::render::glyph::TextStyle {
@@ -177,13 +189,8 @@ fn glyph_raster_scale_uses_native_texels_without_resizing_layout() {
             assert_eq!(uv_span * GLYPH_ATLAS_SIZE as f32, texels);
             let layout_span = bottom_right.position[axis] - top_left.position[axis];
             assert!((layout_span * scale - texels).abs() < 0.001);
-            if scale != 1.0 {
-                let start = top_left.position[axis] * scale;
-                assert!((start - start.round()).abs() < 0.001);
-            }
-        }
-        if scale == 1.0 {
-            assert_eq!(top_left.position[0].fract(), 0.25);
+            let start = top_left.position[axis] * scale;
+            assert!((start - start.round()).abs() < 0.001);
         }
 
         let mut prepared = QuadBatch::new();
@@ -193,9 +200,10 @@ fn glyph_raster_scale_uses_native_texels_without_resizing_layout() {
             &mut glyphs,
             PreparedBufferTextRequest {
                 buffer: &shaped.head,
+                marked_text: "",
                 bounds,
                 spacing: 0.0,
-                rule: LineRule::Exact,
+                rule,
                 justify_h: TextJustify::Left,
                 justify_v: TextJustify::Left,
                 color: [1.0; 4],
@@ -261,7 +269,7 @@ fn emitted_text(
                 word_wrap: true,
                 max_lines: 0,
                 spacing: 0.0,
-                rule: LineRule::Exact,
+                rule: SMOOTH,
                 indent,
             },
             style: crate::render::glyph::TextStyle {
@@ -324,6 +332,21 @@ fn indented_wrap_moves_the_wrapped_line_by_justification() {
         assert_second_line_shift(text, TextJustify::Left, 15.0);
         assert_second_line_shift(text, TextJustify::Right, -15.0);
         assert_second_line_shift(text, TextJustify::Center, 0.0);
+    }
+}
+
+/// The place of the first line is the one it has before a newline, within the pixel
+/// that an end width differs from a step; the space at the break does not move it
+/// (answer 291), also before a word that is itself broken.
+#[test]
+fn a_space_at_a_break_does_not_move_a_drawn_line() {
+    for justify_h in [TextJustify::Center, TextJustify::Right] {
+        let alone = line_edges("MMMM\nMMMM", justify_h, 0.0)[0];
+        for text in ["MMMM MMMM", "MMMM MMMMMMMMMMMM"] {
+            let first = line_edges(text, justify_h, 0.0)[0];
+            let moved = (first.0 - alone.0).abs();
+            assert!(moved <= 1.0, "{text}, {justify_h:?}: {first:?} {alone:?}");
+        }
     }
 }
 

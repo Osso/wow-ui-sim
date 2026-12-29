@@ -49,7 +49,7 @@
 
 ## R88aq cinematic behavior
 
-**VERIFIED (Mists Classic 5.5.4.70631, R88aq):** `CinematicStarted` requires numeric or numeric-string type and movie ID values, truncates toward zero, accepts type 0–3 and signed-int32 IDs, treats only Boolean false as `canCancel=false`, ignores extra arguments, and returns no values. ID 0 skips record updates. An active same-type record is finished before its replacement starts. (`pr46-49-decomp-answers.md` (untracked decomp handoff) §R88aq aq1–aq4)
+**VERIFIED (Mists Classic 5.5.4.70631, R88aq):** `CinematicStarted` requires a numeric or numeric-string movie ID, reads a type that is no number as 0 (**INFERRED** on Mists, answer 350), truncates toward zero, accepts type 0–3 and signed-int32 IDs, treats only Boolean false as `canCancel=false`, ignores extra arguments, and returns no values. ID 0 skips record updates. An active same-type record is finished before its replacement starts. (`pr46-49-decomp-answers.md` (untracked decomp handoff) §R88aq aq1–aq4)
 
 **VERIFIED (R88aq-b):** cinematic types are GlueMovie=0, GameMovie=1, GameClientScene=2, and GameCinematicSequence=3. `CinematicFinished` updates the record and shared state before its type-1 follow-up, then clears the manager movie ID. The follow-up requires a separate game-movie flag. **UNKNOWN:** the flag writer and observer/listener effects. The simulator keeps that flag unset and does not model unknown observer effects. (`pr46-49-decomp-answers.md` (untracked decomp handoff) §R88aq-b aqb1–aqb3)
 

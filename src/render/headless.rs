@@ -423,9 +423,11 @@ pub fn render_scene_to_image(
     glyph_atlas_data: Option<(&[u8], u32)>,
     scene_size: Option<iced::Size>,
 ) -> Result<RgbaImage, String> {
+    // The context finds out whether the device takes BC data, which the texture
+    // loader reads.
+    let mut context = HeadlessRenderContext::new(width, height)?;
     let mut primitive = build_headless_primitive(batch, tex_mgr, glyph_atlas_data);
     primitive.scene_size = scene_size;
-    let mut context = HeadlessRenderContext::new(width, height)?;
     context.render(&mut primitive)
 }
 
@@ -790,6 +792,10 @@ mod colour_tests;
 #[cfg(test)]
 #[path = "headless_sampler_tests.rs"]
 mod sampler_tests;
+
+#[cfg(test)]
+#[path = "headless_mip_level_tests.rs"]
+mod mip_level_tests;
 
 #[cfg(test)]
 #[path = "headless_atlas_edge_tests.rs"]

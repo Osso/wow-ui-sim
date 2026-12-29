@@ -7,26 +7,23 @@ under `target/mists-release-proof/`.
 
 `target/` artifacts are retained local outputs, not committed binary baselines.
 If the directory is missing after a clean build, regenerate it with the command
-above. GitHub Actions uploads the same tree from the `Mists release proof` job
-as the `mists-release-proof` artifact.
+above.
 
 ## Visual Evidence Scope
 
-Treat local asset-backed captures and CI signal-only captures as different
-evidence classes. Local runs on a machine with WoW CASC data are the authority
+Treat asset-backed captures and signal-only captures
+(`MISTS_PANEL_SIGNAL_ONLY=1`) as different evidence classes. Local runs on a machine with WoW CASC data are the authority
 for visual parity questions such as Blizzard textures, font faces, action bar
 art, unit frame art, and bottom-tab text rendering. Recent local triage outputs
 live under `target/mists-local-visual-audit/`, including the idle HUD screenshot
 and CharacterFrame reputation dump used to verify Mists font and tab text
 rendering after the known-font CASC fallback fix.
 
-GitHub-hosted release-proof runs currently exercise panel roots, Lua errors,
-render-batch signal, screenshot non-blankness, frame dumps, interaction audit
-coverage, and artifact completeness. They do not prove texture/font visual
-parity while they run without a WoW CASC install and with signal-only panel
-visual checks. A green CI signal-only run is therefore evidence that panels load,
-produce render output, and stay free of `lua-errors`; it is not evidence that
-the rendered art matches local asset-backed Mists captures.
+A signal-only run exercises panel roots, Lua errors, render-batch signal,
+screenshot non-blankness, frame dumps, interaction audit coverage, and artifact
+completeness. It is evidence that panels load, produce render output, and stay
+free of `lua-errors`; it is not evidence that the rendered art matches
+asset-backed Mists captures. The release proof is not a signal-only run.
 
 Latest local asset-backed HUD recapture: 2026-05-14 on
 the Mists rollout branch, retained under `target/mists-local-visual-audit/`.
@@ -299,76 +296,24 @@ that the simulator finds on this machine.
 Latest full-run result: `passed: 9`, `failed: 0` for startup, installed-addon
 panel parity, and installed-addon panel parity with SavedVariables.
 
-## CI Upload
+## When to Run
 
-The `Test` workflow includes `Mists release proof` as a normal PR/master
-validation job. The job uses `scripts/ci-mists-release-proof.sh --skip-clone`
-and uploads `target/mists-release-proof/`, including logs, base `lua-errors`
-JSON, panel screenshots, and frame dumps.
+The proof is a required step before a release. Run it by hand on a machine with
+a WoW install; it is not part of CI, and `scripts/release.py` does not start it:
 
-## GitHub Actions Brief
+```bash
+scripts/ci-mists-release-proof.sh --skip-clone
+```
 
-The GitHub Actions `Mists release proof` job is the CI version of the local
-release-profile proof command. It builds release `wow-sim`, `wow-cli`, and
-`panel-visual-metrics` for `client-mists`, then runs the `lua-errors`
-baseline, installed-addon startup matrix, panel parity with visual comparison,
-connected-GUI micro-menu smoke, and interaction audit.
+It builds release `wow-sim`, `wow-cli`, and `panel-visual-metrics` for
+`client-mists`, then runs the lanes under `Lane Logs`. It passes only when it
+ends with `Mists release proof passed`.
 
-It runs on pull requests, pushes to `master`, and manual `workflow_dispatch`
-runs alongside the normal retail and client-profile jobs. This makes the full
-Mists parity proof part of the required CI surface instead of a separate
-opt-in lane.
-
-The current GitHub-hosted proof job sets `MISTS_PANEL_SIGNAL_ONLY=1` because
-the runner does not have a WoW CASC install for texture/font extraction. In
-that mode the panel runner still rejects missing roots, Lua errors, empty
-render batches, background-only screenshots, and too-small foreground bounding
-boxes, but it skips comparison against the asset-rich local
-`docs/baselines/mists-panel-visuals.tsv` hashes. Remove that env var once CI has
-CASC data available.
-
-If the job fails, inspect the uploaded `mists-release-proof` artifact first.
-Start with `logs/<lane>.log`, then open the matching panel or addon directory
-for `lua-errors.json`, `dump-tree.txt`, and `screenshot.webp`. Treat the first
-failing lane as the next fix target; do not refresh baselines just to hide a
-new CI-only `lua-errors`, missing root frame, blank render, or visual-regression
-failure.
-
-CI proof dispatch attempts:
-`https://github.com/Osso/wow-ui-sim/actions/runs/25824999285`. The target
-`Mists release proof` job reached the base panel parity lane, uploaded
-`mists-release-proof`, and failed on the first screenshot because the GitHub
-runner lacked a headless GPU adapter. Follow-up run
-`https://github.com/Osso/wow-ui-sim/actions/runs/25827656815` still failed in
-the same screenshot path with `active_backends: 0` under generic Xvfb. The
-workflow now installs the Mesa GL/OSMesa runtime packages, enables software
-rendering, runs the release-proof script under `xvfb-run`, and forces wgpu to
-the GL backend for screenshot capture.
-
-Follow-up dispatch:
-`https://github.com/Osso/wow-ui-sim/actions/runs/25832259479`. It used commit
-`1dde4bb4` and reached `panel-parity-and-visual-comparison`, then failed on the
-first `character` screenshot with `luminance contrast fell from 19063 to 7030`.
-The uploaded artifact showed no Lua errors, but the runner had no CASC install
-and logged missing character frame textures/icons, so the asset-rich local
-visual baseline was not comparable in CI. The workflow now runs the release
-proof with signal-only panel visuals until CASC data is available in CI.
-
-Follow-up dispatch:
-`https://github.com/Osso/wow-ui-sim/actions/runs/25832774071`. It used commit
-`c801aebe`, cleared the signal-only panel visual gate, and was canceled after
-the installed-addon panel matrix kept running past the previous failure point.
-The uploaded artifact showed the matrix was still progressing through addon
-panel rows, so the release proof now adds explicit deadlines to the later
-connected-GUI smoke and interaction-audit lanes instead of allowing those lanes
-to hang without a lane log.
-
-Passing dispatch:
-`https://github.com/Osso/wow-ui-sim/actions/runs/25834559363`. It used commit
-`5de67dca`, passed the `Mists release proof` job, and uploaded
-`mists-release-proof` at
-`https://github.com/Osso/wow-ui-sim/actions/runs/25834559363/artifacts/6985920313`.
-The proof ran from `2026-05-14T00:35:20Z` to `2026-05-14T02:29:12Z`.
+If a lane fails, start with `logs/<lane>.log`, then open the matching panel or
+addon directory for `lua-errors.json`, `dump-tree.txt`, and `screenshot.webp`.
+Treat the first failing lane as the next fix target; do not refresh baselines
+just to hide a new `lua-errors` entry, missing root frame, blank render, or
+visual regression.
 
 ## Remaining Gaps
 - The latest audited Mists panel workflows have no `Missing` rows in

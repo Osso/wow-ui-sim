@@ -6,8 +6,8 @@ use std::time::Instant;
 
 use crate::loader::LoadTiming;
 use crate::loader::error::LoadError;
-use crate::loader::helpers::lua_frame_ref_by_id;
 use crate::loader::xml_frame_codegen::build_frame_lua_code;
+use crate::loader::xml_lua_args::XmlLuaArgs;
 use crate::lua_api::LoaderEnv;
 use crate::lua_api::frame::methods::forbidden_aspects;
 use crate::lua_api::methods::{frame_ref, table_get, table_set};
@@ -139,24 +139,28 @@ fn parent_array_contains_child(
         .unwrap_or(false))
 }
 
-fn build_slow_creation_chunk(setup: &SetupFrame<'_>, timing: &mut LoadTiming) -> Option<String> {
+fn build_slow_creation_chunk(
+    setup: &SetupFrame<'_>,
+    timing: &mut LoadTiming,
+) -> Option<(String, XmlLuaArgs)> {
     if can_fast_create_frame(setup) {
         return None;
     }
     let started = Instant::now();
-    let parent_ref_expr = lua_frame_ref_by_id(setup.parent_id);
+    let mut args = XmlLuaArgs::default();
+    let parent_ref_expr = args.bind_frame_id(setup.parent_id);
     let mut source = build_frame_lua_code(
         setup.widget_type,
         setup.name,
         setup.explicit_parent,
         setup.inherits,
         setup.frame,
-        setup.parent,
         &parent_ref_expr,
+        &mut args,
     );
     source.push_str("\nreturn frame");
     timing.frame_code_build_time += started.elapsed();
-    Some(source)
+    Some((source, args))
 }
 
 /// Scope creation flags to the XML-owned instance, not its callbacks.
@@ -167,8 +171,8 @@ fn exec_create_frame(
 ) -> Result<u64, LoadError> {
     let slow_source = build_slow_creation_chunk(setup, timing);
     let previous = install_xml_creation_flags(env, slow_source.is_some());
-    let exec_result = match slow_source.as_deref() {
-        Some(source) => execute_frame_creation_lua(env, setup.name, source),
+    let exec_result = match &slow_source {
+        Some((source, args)) => execute_frame_creation_lua(env, setup.name, source, args),
         None => fast_create_frame(env, setup),
     };
     let mut state = env.state().borrow_mut();
@@ -266,9 +270,10 @@ fn execute_frame_creation_lua(
     env: &LoaderEnv<'_>,
     name: &str,
     source: &str,
+    args: &XmlLuaArgs,
 ) -> Result<u64, LoadError> {
     let results = env
-        .exec_with_result(source)
+        .exec_generated(source, &args.values)
         .map_err(|error| LoadError::Lua(format!("Failed to create frame {name}: {error}")))?;
     let Some(frame) = results.into_iter().next() else {
         return Err(LoadError::Lua(format!(
@@ -292,7 +297,7 @@ fn fast_create_frame(env: &LoaderEnv<'_>, setup: &SetupFrame<'_>) -> Result<u64,
 
         apply_fast_frame_templates(state, setup, frame_id)?;
         attach_fast_frame_to_parent(state, setup, parent_id, frame_id)?;
-        apply_fast_frame_mixins_and_scripts(state, setup, frame_id)?;
+        apply_fast_frame_scripts(state, setup, frame_id)?;
 
         Ok::<u64, crate::Error>(frame_id)
     })
@@ -362,29 +367,11 @@ fn attach_fast_frame_to_parent(
     Ok(())
 }
 
-fn apply_fast_frame_mixins_and_scripts(
+fn apply_fast_frame_scripts(
     state: &mut rilua::vm::state::LuaState,
     setup: &SetupFrame<'_>,
     frame_id: u64,
 ) -> Result<(), crate::Error> {
-    crate::lua_api::globals::create_frame::apply_frame_mixins(
-        state,
-        frame_id,
-        setup.frame.combined_mixin().as_deref(),
-    )
-    .map_err(|error| crate::Error::Other(error.to_string()))?;
-    if let Some(mixins) = setup.frame.mixins() {
-        for mixin in &mixins.entries {
-            crate::lua_api::globals::create_frame::apply_frame_mixin(
-                state,
-                frame_id,
-                &mixin.key,
-                mixin.source.as_deref(),
-            )
-            .map_err(|error| crate::Error::Other(error.to_string()))?;
-        }
-    }
-
     if let Some(scripts) = setup.frame.scripts_merged() {
         crate::lua_api::globals::create_frame::apply_template_scripts(state, frame_id, &scripts)
             .map_err(|error| crate::Error::Other(error.to_string()))?;

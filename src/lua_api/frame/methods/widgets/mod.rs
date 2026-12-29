@@ -34,8 +34,9 @@ pub(super) mod texture;
 pub(crate) use texture::texture_file_size;
 pub(crate) mod tooltip;
 pub(crate) use tooltip::{
-    clear_tooltip_for_hide, release_tooltip_attachments, size_tooltip_on_native_trigger,
-    size_wrath_tooltip_on_show,
+    anchor_tooltip_lines, clear_tooltip_for_hide, find_health_bar, hide_health_bar,
+    release_tooltip_attachments, size_tooltip_on_native_trigger, size_wrath_tooltip_on_show,
+    update_health_bars,
 };
 
 use crate::lua_api::methods::{borrow_state, frame_id_from_stack};

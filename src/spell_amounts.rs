@@ -2,7 +2,7 @@
 //! 32 bits, in the order of the client: clean room answer 322 (VERIFIED on Retail and Forever,
 //! INFERRED on PTR) and 323 A (VERIFIED on Mists); the part of the spell power and the attack power:
 //! answers 355 and 360. See `docs/specs/tooltip-item-use-line.md`;
-//! `tools/spell_amounts.py` writes the rows and the curves. The other clients have no rows.
+//! `tools/spell_amounts.py` writes the rows and the curves. INFERRED: Wrath, Era and Anniversary have the rules of Mists.
 
 use crate::client_profile::{ACTIVE, ClientProfile};
 #[cfg(feature = "client-mists")]
@@ -10,6 +10,9 @@ use crate::item_effect_texts::row;
 use crate::item_effect_texts::{AMOUNTS, CURVES, find_line};
 use crate::lua_api::state::PlayerState;
 use crate::player_power::{Hand, best_spell_power, effective_attack_power, healing_power};
+use talent_points::Change;
+
+pub(crate) mod talent_points;
 
 /// The column of a multiplier by item level. INFERRED: which slots have which column.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -40,11 +43,11 @@ pub struct Levels {
 
 impl Levels {
     /// VERIFIED on Retail and Forever (answer 322, B1): a level of the caller from 1 to 123 replaces
-    /// the level of the player. INFERRED: Mists uses the level of the player.
+    /// the level of the player. INFERRED: the classic clients use the level of the player.
     fn start(self) -> u32 {
         self.item
             .map(|(level, _)| level)
-            .filter(|level| (1..=123).contains(level) && ACTIVE != ClientProfile::Mists)
+            .filter(|level| (1..=123).contains(level) && !ACTIVE.is_classic())
             .unwrap_or(self.player)
     }
 
@@ -125,30 +128,26 @@ pub(crate) struct Power<'a> {
 }
 
 /// The limits of `$s`, `$m`, `$M`, `$S`, `$o` or `$O`. None: the client has no row for the key, or the
-/// row has no ticks for `$o`.
+/// row has no ticks for `$o`. VERIFIED (answer 440, a and c): a talent sets or multiplies the amount before the ticks.
+/// INFERRED: the part of the power is in the amount that it multiplies.
 pub(crate) fn amount(
     key: AmountKey,
     letter: char,
     levels: Levels,
     power: Power,
+    change: Option<Change>,
 ) -> Option<(f32, f32)> {
     let (kind, fields) = key.row()?;
-    let (low, high) = match kind {
-        "expected" => expected_amount(fields, levels.start()),
-        "scaled" => scaled_amount(fields, levels),
-        "mists" => mists_amount(fields, levels),
-        "level" => amount_per_level(fields, levels.start()),
-        // Wrath, Era and Anniversary: the row has no amount.
-        "fields" => return None,
-        _ => panic!("unknown kind of amount: {kind}"),
+    let ticks = ticks(fields, letter)?;
+    let factor = match change {
+        Some(Change::Set(value)) => return Some((value * ticks, value * ticks)),
+        Some(Change::Multiply(factor)) => factor,
+        None => 1.0,
     };
+    let (low, high) = limits_by_level(kind, fields, levels);
     let bonus = power_bonus(fields, power) + mastery_bonus(fields, power);
-    let ticks = if matches!(letter, 'o' | 'O') {
-        fields.text("ticks").map(|_| fields.number("ticks"))?
-    } else {
-        1.0
-    };
-    let (low, high) = ((low + bonus) * ticks, (high + bonus) * ticks);
+    let changed = |limit: f32| (limit + bonus) * factor * ticks;
+    let (low, high) = (changed(low), changed(high));
     // Answer 355, 2c: the second variance changes both limits but not their average.
     let wider = if modifiers_apply(fields, power) {
         low * fields.number("wider") * 0.5
@@ -162,15 +161,39 @@ pub(crate) fn amount(
     })
 }
 
+/// The factor of `$o`; 1 for another letter.
+fn ticks(fields: Fields, letter: char) -> Option<f32> {
+    if matches!(letter, 'o' | 'O') {
+        fields.text("ticks").map(|_| fields.number("ticks"))
+    } else {
+        Some(1.0)
+    }
+}
+
+fn limits_by_level(kind: &str, fields: Fields, levels: Levels) -> (f32, f32) {
+    match kind {
+        "expected" => expected_amount(fields, levels.start()),
+        "scaled" => scaled_amount(fields, levels),
+        "mists" => mists_amount(fields, levels),
+        "level" => amount_per_level(fields, levels.start()),
+        _ => panic!("unknown kind of amount: {kind}"),
+    }
+}
+
 /// Without the modifiers of the player, only an amount of 0 gets the part of the power (answer 355, 4d) and
 /// the second variance (VERIFIED on Retail and PTR, answer 362, a3).
 fn modifiers_apply(fields: Fields, power: Power) -> bool {
     power.has_modifiers || fields.text("always").is_some()
 }
 
+/// Answer 355, 1e: Mists adds the part only from the client expansion level 3. INFERRED: Wrath, Era and Anniversary
+/// have none, although their rows have coefficients. Against it for Era: Forever has the part (VERIFIED).
+const HAS_POWER_BONUS: bool =
+    !(matches!(ACTIVE, ClientProfile::Wrath) || ACTIVE.is_vanilla_client());
+
 /// Answer 355, 1: both limits get the same part, after they are rounded.
 fn power_bonus(fields: Fields, power: Power) -> f32 {
-    if !modifiers_apply(fields, power) {
+    if !HAS_POWER_BONUS || !modifiers_apply(fields, power) {
         return 0.0;
     }
     let spell_power = if fields.text("heal").is_some() {
@@ -240,6 +263,21 @@ pub(crate) fn duration(spell_id: u32) -> Option<f64> {
         "endless" | "lasts" => Some(f64::from(fields.number("d"))),
         _ => None,
     }
+}
+
+/// The seconds of `$proccooldown` of a spell that a raw text names. 0 for a spell that has none (VERIFIED, answer 460, 3);
+/// none for a spell without a row.
+pub(crate) fn proc_cooldown(spell_id: u32) -> Option<f64> {
+    let (_, fields) = AmountKey::Effect(spell_id, 0).row()?;
+    fields.text("proccooldown")?;
+    Some(f64::from(fields.number("proccooldown")))
+}
+
+/// The factor of `$mas` from a mastery spell. None: the data has no row for the spell.
+pub(crate) fn mastery_factor(mastery_spell: u32) -> Option<f64> {
+    let (_, fields) = AmountKey::Effect(mastery_spell, 0).row()?;
+    fields.text("mas")?;
+    Some(f64::from(fields.number("mas")))
 }
 
 /// The number of `$h`, `$n`, `$u` or `$i` of a spell that a raw text names. None: the data has no number.
@@ -392,7 +430,7 @@ fn curve_value(name: &str, level: u32) -> Option<f32> {
     values.split(' ').nth(level as usize)?.parse().ok()
 }
 
-// The other clients have no rows.
+// The table of Wrath, Era and Anniversary is tested by the texts, in `spell_description_resolver`.
 #[cfg(all(
     test,
     not(any(

@@ -6,9 +6,9 @@
 
 use rustc_hash::FxHashSet;
 
-use super::helpers::{
-    escape_lua_string, generate_frame_scripts_code, lua_global_ref, lua_table_field_ref,
-};
+use super::helpers::{escape_lua_string, generate_frame_scripts_code, lua_table_field_ref};
+use super::xml_lua_args::XmlLuaArgs;
+use crate::xml::values::{self, XmlValue};
 
 /// Build the complete Lua code string for creating a frame from XML.
 pub(super) fn build_frame_lua_code(
@@ -17,11 +17,9 @@ pub(super) fn build_frame_lua_code(
     explicit_parent: Option<&str>,
     inherits: &str,
     frame: &crate::xml::FrameXml,
-    parent: &str,
     parent_ref_expr: &str,
+    args: &mut XmlLuaArgs,
 ) -> String {
-    let key_values_initialized_during_create =
-        !is_engine_root_frame(name) && frame.key_values().is_some();
     let mut lua_code = build_create_frame_code(
         widget_type,
         name,
@@ -29,11 +27,11 @@ pub(super) fn build_frame_lua_code(
         inherits,
         frame,
         parent_ref_expr,
+        args,
     );
-    append_parent_key_code(&mut lua_code, frame, inherits, parent, parent_ref_expr);
-    append_mixins_code(&mut lua_code, frame, inherits);
-    if !key_values_initialized_during_create {
-        append_key_values_code(&mut lua_code, frame, inherits);
+    append_parent_key_code(&mut lua_code, frame, inherits, parent_ref_expr);
+    if is_engine_root_frame(name) {
+        append_own_data_code(&mut lua_code, frame);
     }
     append_xml_attributes_code(&mut lua_code, frame, "SetAttributeNoHandler");
     append_id_and_strata_code(&mut lua_code, frame);
@@ -67,11 +65,15 @@ fn build_create_frame_code(
     inherits: &str,
     frame: &crate::xml::FrameXml,
     parent_ref_expr: &str,
+    args: &mut XmlLuaArgs,
 ) -> String {
     if is_engine_root_frame(name) {
-        return format!("\n        local frame = {}\n        ", lua_global_ref(name));
+        return format!(
+            "\n        local frame = {}\n        ",
+            args.bind_frame_ref(name)
+        );
     }
-    let name = super::helpers::lua_name_argument(super::helpers::xml_frame_name(frame, name));
+    let name = args.bind_region_name(super::helpers::xml_frame_name(frame, name));
     let inherits_arg =
         super::helpers::lua_name_argument((!inherits.is_empty()).then_some(inherits));
     let parent_arg = match parent {
@@ -79,7 +81,7 @@ fn build_create_frame_code(
         None if keeps_implicit_parent(frame, inherits) => "UIParent".to_owned(),
         None => "nil".to_owned(),
     };
-    let template_initializer_arg = build_key_values_initializer(frame)
+    let template_initializer_arg = build_own_data_initializer(frame)
         .map(|initializer| format!(", nil, {initializer}"))
         .unwrap_or_default();
     format!(
@@ -109,9 +111,10 @@ fn is_engine_root_frame(name: &str) -> bool {
     matches!(name, "UIParent" | "WorldFrame")
 }
 
-fn build_key_values_initializer(frame: &crate::xml::FrameXml) -> Option<String> {
+/// The function that `CreateFrame` runs after the data of the templates and before their scripts.
+fn build_own_data_initializer(frame: &crate::xml::FrameXml) -> Option<String> {
     let mut body = String::new();
-    append_key_values_code(&mut body, frame, "");
+    append_own_data_code(&mut body, frame);
     (!body.is_empty()).then(|| format!("function(frame){body}\n        end"))
 }
 
@@ -122,14 +125,13 @@ fn append_parent_key_code(
     lua_code: &mut String,
     frame: &crate::xml::FrameXml,
     inherits: &str,
-    parent: &str,
     parent_ref_expr: &str,
 ) {
     if let Some(parent_key) = resolve_inherited_string(frame, inherits, |f| f.parent_key.as_ref()) {
         let parent_field = lua_table_field_ref(parent_ref_expr, &parent_key);
         lua_code.push_str(&format!("\n        {parent_field} = frame\n        "));
     }
-    append_parent_array_code(lua_code, frame, inherits, parent, parent_ref_expr);
+    append_parent_array_code(lua_code, frame, parent_ref_expr);
 }
 
 /// Append parentArray insertion when the attribute is directly on this frame.
@@ -139,8 +141,6 @@ fn append_parent_key_code(
 fn append_parent_array_code(
     lua_code: &mut String,
     frame: &crate::xml::FrameXml,
-    _inherits: &str,
-    _parent: &str,
     parent_ref_expr: &str,
 ) {
     if let Some(parent_array) = frame.parent_array.as_ref() {
@@ -168,15 +168,13 @@ fn resolve_inherited_string(
     })
 }
 
-/// Append Mixin() calls for the frame's own (direct) mixins only.
-///
-/// Template-inherited mixins are already applied inside CreateFrame by
-/// `apply_templates_from_registry` → `apply_single_template` → `apply_mixin`,
-/// so we only need the frame's own mixin attribute here.
-fn append_mixins_code(lua_code: &mut String, frame: &crate::xml::FrameXml, _inherits: &str) {
-    // Only direct mixins — template mixins are applied during CreateFrame.
+/// Append the mixins and then the key values of the element itself.
+fn append_own_data_code(lua_code: &mut String, frame: &crate::xml::FrameXml) {
     for mixin in collect_frame_mixins(frame) {
         append_single_mixin_code(lua_code, &mixin);
+    }
+    for key_values in frame.all_key_values() {
+        append_key_values(lua_code, key_values, "__wow_xml_set_key_value", "frame");
     }
 }
 
@@ -276,88 +274,31 @@ fn collect_mixins_from_attr(mixin_attr: Option<&str>) -> Vec<String> {
     mixins
 }
 
-/// Append KeyValue assignments from the frame's own XML only.
-///
-/// Template-inherited key values are already applied inside CreateFrame by
-/// `apply_templates_from_registry` → `apply_single_template` → `apply_key_values`.
-fn append_key_values_code(lua_code: &mut String, frame: &crate::xml::FrameXml, _inherits: &str) {
-    for kv in frame.all_key_values() {
-        append_key_values_from_xml(lua_code, Some(kv));
-    }
-}
-
-/// Append `frame.key = value` assignments for a KeyValues block.
-fn append_key_values_from_xml(
-    lua_code: &mut String,
-    key_values: Option<&crate::xml::KeyValuesXml>,
-) {
-    if let Some(key_values) = key_values {
-        for kv in &key_values.values {
-            let value = format_key_value_lua(
-                &kv.key,
-                &kv.value,
-                kv.value_type.as_deref(),
-                kv.source.as_deref(),
-            );
-            let key = escape_lua_string(&kv.key);
-            lua_code.push_str(&format!(
-                r#"
-        __wow_xml_set_key_value(frame, "{key}", {value})
-        "#
-            ));
-        }
-    }
-}
-
-/// Generate `var.key = value` assignments for a KeyValues block.
+/// Generate the raw stores of the KeyValues block of a region or an animation object.
 pub(super) fn generate_key_values_code(
     key_values: Option<&crate::xml::KeyValuesXml>,
     var_name: &str,
 ) -> String {
-    let Some(key_values) = key_values else {
-        return String::new();
-    };
     let mut code = String::new();
-    for kv in &key_values.values {
-        let value = format_key_value_lua(
-            &kv.key,
-            &kv.value,
-            kv.value_type.as_deref(),
-            kv.source.as_deref(),
-        );
-        let field_ref = lua_table_field_ref(var_name, &kv.key);
-        code.push_str(&format!("\n        {field_ref} = {value}\n        "));
+    if let Some(key_values) = key_values {
+        append_key_values(&mut code, key_values, "__wow_xml_store", var_name);
     }
     code
 }
 
-/// Format a KeyValue's value as a Lua expression based on its type.
-fn format_key_value_lua(
-    key: &str,
-    value: &str,
-    value_type: Option<&str>,
-    source: Option<&str>,
-) -> String {
-    match (value_type, source) {
-        (Some("number"), _) => value
-            .parse::<f64>()
-            .map(|number| number.to_string())
-            .unwrap_or_else(|_| "0".to_string()),
-        (Some("boolean"), _) => {
-            let truthy = value.eq_ignore_ascii_case("true")
-                || value.parse::<f64>().is_ok_and(|number| number != 0.0);
-            truthy.to_string()
-        }
-        (Some("global"), _) if !value.is_empty() => value.to_string(),
-        (Some("global"), _) => "nil".to_string(),
-        (Some("local"), _) | (_, Some("local")) => {
-            let local_key = if value.is_empty() { key } else { value };
-            format!(
-                "__wow_xml_lookup_local(\"{}\")",
-                escape_lua_string(local_key)
-            )
-        }
-        _ => format!("\"{}\"", escape_lua_string(value)),
+/// Append one call of `store` for each entry that the client keeps.
+fn append_key_values(
+    code: &mut String,
+    key_values: &crate::xml::KeyValuesXml,
+    store: &str,
+    object: &str,
+) {
+    for (key, value) in key_values.values.iter().filter_map(values::key_value) {
+        code.push_str(&format!(
+            "\n        {store}({object}, {}, {})\n        ",
+            lua_expression(&key),
+            lua_expression(&value)
+        ));
     }
 }
 
@@ -367,23 +308,29 @@ pub(crate) fn append_xml_attributes_code(
     frame: &crate::xml::FrameXml,
     method: &str,
 ) {
-    if let Some(attrs) = frame.xml_attributes() {
-        for attr in &attrs.entries {
-            let value = match attr.attr_type.as_deref() {
-                Some("number") => attr.value.as_deref().unwrap_or("0").to_string(),
-                Some("boolean") => attr.value.as_deref().unwrap_or("false").to_lowercase(),
-                Some("nil") => "nil".to_string(),
-                _ => format!(
-                    "\"{}\"",
-                    escape_lua_string(attr.value.as_deref().unwrap_or(""))
-                ),
-            };
+    let Some(attributes) = frame.xml_attributes() else {
+        return;
+    };
+    for entry in &attributes.entries {
+        if let Some(value) = values::attribute(entry) {
             lua_code.push_str(&format!(
                 "\n        frame:{method}(\"{}\", {})",
-                escape_lua_string(&attr.name),
-                value
+                escape_lua_string(&entry.name),
+                lua_expression(&value)
             ));
         }
+    }
+}
+
+fn lua_expression(value: &XmlValue<'_>) -> String {
+    let quoted = |text: &str| format!("\"{}\"", escape_lua_string(text));
+    match value {
+        XmlValue::Nil => "nil".to_string(),
+        XmlValue::Number(number) => number.to_string(),
+        XmlValue::Boolean(boolean) => boolean.to_string(),
+        XmlValue::Text(text) => quoted(text),
+        XmlValue::Global(path) => format!("__wow_xml_global({})", quoted(path)),
+        XmlValue::Local(path) => format!("__wow_xml_lookup_local({})", quoted(path)),
     }
 }
 

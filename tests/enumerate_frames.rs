@@ -22,13 +22,16 @@ fn enumerate_frames_returns_only_frame_types() {
                 other(group:CreateAnimation(name))
             end
             other(other(group:CreateAnimation("Path")):CreateControlPoint())
-            local scene = CreateFrame("ModelScene")
-            if scene.CreateActor then other(scene:CreateActor()) end
+            if select(4, GetBuildInfo()) ~= 30300 then
+                local scene = CreateFrame("ModelScene")
+                other(scene:CreateActor())
+                frames[scene] = "ModelScene"
+            end
             for _, name in ipairs({"Frame", "Button", "CheckButton", "EditBox", "MessageFrame",
                 "Model", "ScrollFrame", "SimpleHTML", "Slider", "StatusBar", "GameTooltip"}) do
                 frames[CreateFrame(name)] = name
             end
-            frames[parent], frames[scene], frames[WorldFrame] = "parent", "ModelScene", "WorldFrame"
+            frames[parent], frames[WorldFrame] = "parent", "WorldFrame"
 
             local frame = EnumerateFrames()
             while frame do

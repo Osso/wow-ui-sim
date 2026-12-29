@@ -349,6 +349,7 @@ fn try_use_cached(
     };
     if frame_or_ancestor_is_dirty(id, dirty_ids, registry)
         || has_dirty_mask(id, dirty_ids, registry)
+        || has_dirty_tooltip_row(id, dirty_ids, registry)
     {
         return false;
     }
@@ -385,6 +386,18 @@ fn has_dirty_mask(
     registry.get(id).is_some_and(|frame| {
         let mut masks = frame.mask_textures.iter();
         masks.any(|&mask| frame_or_ancestor_is_dirty(mask, dirty_ids, registry))
+    })
+}
+
+/// A tooltip draws the text of its rows, so a change of a row changes the tooltip.
+fn has_dirty_tooltip_row(
+    id: u64,
+    dirty_ids: &FxHashSet<u64>,
+    registry: &wow_ui_sim::widget::WidgetRegistry,
+) -> bool {
+    registry.get(id).is_some_and(|frame| {
+        frame.widget_type == WidgetType::GameTooltip
+            && frame.children.iter().any(|child| dirty_ids.contains(child))
     })
 }
 
@@ -542,7 +555,7 @@ pub fn rebuild_dirty_strata_batches_for_registry(
 
 #[cfg(test)]
 mod tests {
-    use super::{frame_or_ancestor_is_dirty, prune_irrelevant_dirty_strata};
+    use super::{frame_or_ancestor_is_dirty, prune_irrelevant_dirty_strata, try_use_cached};
     use rustc_hash::FxHashSet;
     use std::collections::HashMap;
     use std::sync::Arc;
@@ -581,6 +594,32 @@ mod tests {
             frame_or_ancestor_is_dirty(child_id, &dirty_ids, &registry),
             "cached child snapshots must be discarded when the parent frame is dirty"
         );
+    }
+
+    #[test]
+    fn a_changed_row_draws_its_tooltip_again() {
+        let mut registry = WidgetRegistry::new();
+        let tooltip = Frame::new(WidgetType::GameTooltip, None, None);
+        let tooltip_id = tooltip.id;
+        registry.register(tooltip);
+        let row = Frame::new(WidgetType::FontString, None, Some(tooltip_id));
+        let row_id = row.id;
+        registry.register(row);
+        registry.add_child(tooltip_id, row_id);
+        let snapshots = HashMap::from_iter([(tooltip_id, FrameQuadSnapshot::default())]);
+        let uses_cache = |dirty_id| {
+            let dirty_ids = FxHashSet::from_iter([dirty_id]);
+            let mut batch = QuadBatch::new();
+            try_use_cached(
+                &mut batch,
+                &snapshots,
+                Some(&dirty_ids),
+                &registry,
+                tooltip_id,
+            )
+        };
+        assert!(!uses_cache(row_id), "the tooltip draws the text of the row");
+        assert!(uses_cache(row_id + 1), "a clean tooltip keeps its quads");
     }
 
     #[test]

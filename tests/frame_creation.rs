@@ -183,7 +183,6 @@ fn test_model_type_hierarchy_queries() {
         r#"
         local model = CreateFrame("Model", "TypeHierarchyModel", UIParent)
         local playerModel = CreateFrame("PlayerModel", "TypeHierarchyPlayerModel", UIParent)
-        local scene = CreateFrame("ModelScene", "TypeHierarchyScene", UIParent)
     "#,
     )
     .unwrap();
@@ -197,12 +196,6 @@ fn test_model_type_hierarchy_queries() {
     let player_model_is_player_model: bool = env
         .eval("return TypeHierarchyPlayerModel:IsObjectType('PlayerModel')")
         .unwrap();
-    let scene_is_frame: bool = env
-        .eval("return TypeHierarchyScene:IsObjectType('Frame')")
-        .unwrap();
-    let scene_is_model: bool = env
-        .eval("return TypeHierarchyScene:IsObjectType('Model')")
-        .unwrap();
 
     assert!(model_is_model, "Model should report Model type");
     assert!(
@@ -213,8 +206,45 @@ fn test_model_type_hierarchy_queries() {
         player_model_is_player_model,
         "PlayerModel should report PlayerModel type"
     );
-    assert!(scene_is_frame, "ModelScene should behave like a frame type");
-    assert!(!scene_is_model, "ModelScene should not behave like Model");
+}
+
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn a_model_scene_is_a_frame_but_no_model() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local scene = CreateFrame("ModelScene")
+        assert(scene:IsObjectType("Frame") and not scene:IsObjectType("Model"))
+        "#,
+    )
+    .unwrap();
+}
+
+/// INFERRED: the `UI.xsd` of 3.3.5a does not declare the type and no Wrath UI file names it.
+#[cfg(feature = "client-wrath")]
+#[test]
+fn wrath_has_no_model_scene() {
+    let env = WowLuaEnv::new().unwrap();
+    crate::xml_mask_child_path::load_xml(
+        &env,
+        r#"
+            <ModelScene name="WrathModelScene"/>
+            <Frame name="WrathModelSceneParent">
+                <Frames><ModelScene parentKey="Absent"/><Frame parentKey="Present"/></Frames>
+            </Frame>
+        "#,
+    );
+    env.exec(
+        r#"
+        local ok, message = pcall(CreateFrame, "ModelScene")
+        assert(not ok and message:find("Unknown frame type 'ModelScene'", 1, true), tostring(message))
+        assert(WrathModelScene == nil)
+        local parent = WrathModelSceneParent
+        assert(parent.Absent == nil and parent.Present and parent:GetNumChildren() == 1)
+        "#,
+    )
+    .unwrap();
 }
 
 #[test]
@@ -409,10 +439,7 @@ fn test_create_frame_default_parent() {
         results.1,
         "a parentless frame must remain visible when UIParent is hidden"
     );
-    assert!(
-        results.2,
-        "the two-argument form must still default to UIParent"
-    );
+    assert!(results.2, "the two-argument form has no parent either");
 }
 
 const DEFAULT_PARENT_VISIBILITY: &str = r#"
@@ -427,7 +454,7 @@ const DEFAULT_PARENT_VISIBILITY: &str = r#"
 
             return explicitNilParent:GetParent() == nil,
                    visibleWithoutParent,
-                   twoArgParent:GetParent() == UIParent
+                   twoArgParent:GetParent() == nil
         "#;
 
 // ============================================================================

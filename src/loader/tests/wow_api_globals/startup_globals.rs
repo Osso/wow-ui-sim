@@ -6,10 +6,7 @@ use super::super::*;
 #[test]
 fn test_startup_utility_globals_exist() {
     let env = WowLuaEnv::new().unwrap();
-    let modeled_error_height = cfg!(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever"
-    ));
+    let modeled_error_height = cfg!(not(feature = "client-wrath"));
     env.exec(&format!(
         "local modeledErrorHeight = {modeled_error_height}\n{UTILITY_GLOBALS}"
     ))
@@ -24,8 +21,8 @@ const UTILITY_GLOBALS: &str = r#"
     assert(type(minute) == 'number' and minute >= 0 and minute <= 59 and minute % 1 == 0)
     assert(type(GetFileStreamingStatus) == 'function' and GetFileStreamingStatus() == 0)
     assert(type(GetErrorCallstackHeight) == 'function')
-    -- FrameScriptDocumentation.lua:189-195 declares a nilable height; the
-    -- model leaves it unset until SetErrorCallstackHeight supplies one.
+    -- FrameScriptDocumentation.lua:189-195 declares a nilable height; it is
+    -- unset outside of an error until SetErrorCallstackHeight supplies one.
     if modeledErrorHeight then
         assert(GetErrorCallstackHeight() == nil)
         SetErrorCallstackHeight(4)

@@ -128,7 +128,7 @@ fn register_bootstrap_runtime_globals(lua: &mut rilua::Lua) -> crate::Result<()>
     super::real::run_binding::register_all(lua)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     register_difficulty_catalog(lua)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     super::real::debug_environment::register_all(lua)?;
     super::permanent_shims::register_all(lua.state_mut());
     super::action_bar_api::register_all(lua)?;
@@ -215,11 +215,7 @@ fn register_frame_foundation_globals(lua: &mut rilua::Lua) -> crate::Result<()> 
     super::font_strings_collection::register_all(lua)?;
     super::utility_system_spell::register_all(lua)?;
     super::real::frame_level_helpers::register_all(lua)?;
-    #[cfg(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever"
-    ))]
+    #[cfg(not(feature = "client-wrath"))]
     {
         LuaApiMut::register_function(
             lua,
@@ -249,8 +245,15 @@ fn register_frame_foundation_globals(lua: &mut rilua::Lua) -> crate::Result<()> 
     super::real::table_extensions::register_all(lua)?;
     // Forever 70707 publishes the Retail table/string extensions with the same signatures (see
     // the api-gaps-1 report).
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+    // The Classic clients document freeze and isfrozen in LuaTableUtilDocumentation.lua.
+    #[cfg(any(
+        feature = "retail-12-0-5",
+        feature = "client-wowforever",
+        classic_client_api
+    ))]
     super::real::table_freeze::register_all(lua)?;
+    #[cfg(not(feature = "client-wrath"))]
+    super::real::table_remove_multi::register_all(lua)?;
     #[cfg(modern_retail_api)]
     super::real::string_extensions::register_all(lua)?;
     #[cfg(not(feature = "client-wrath"))]

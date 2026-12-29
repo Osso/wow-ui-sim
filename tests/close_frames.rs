@@ -30,7 +30,8 @@ const CLOSE_BANK: &str = if cfg!(modern_retail_api) {
 };
 
 /// What `CLOSE_BANK` sends for an open bank. Mists, Era and Anniversary
-/// also end the banker interaction; 12340 has no event for that.
+/// also end the banker interaction; 12340 has no event for that. The modern clients
+/// end it two times (clean room answer 346, part 3).
 fn bank_close_events() -> &'static [&'static str] {
     if cfg!(any(
         feature = "client-mists",
@@ -40,6 +41,12 @@ fn bank_close_events() -> &'static [&'static str] {
         &[
             "BANKFRAME_CLOSED",
             "PLAYER_INTERACTION_MANAGER_FRAME_HIDE|8",
+        ]
+    } else if cfg!(modern_retail_api) {
+        &[
+            "BANKFRAME_CLOSED",
+            "PLAYER_INTERACTION_MANAGER_FRAME_HIDE|8",
+            "PLAYER_INTERACTION_MANAGER_FRAME_HIDE|0",
         ]
     } else {
         &["BANKFRAME_CLOSED"]
@@ -200,12 +207,12 @@ fn close_already_closed_bank_frame_sends_nothing() {
 
 #[cfg(modern_retail_api)]
 #[test]
-fn close_of_an_open_modern_bank_sends_bankframe_closed_once() {
+fn close_of_an_open_modern_bank_sends_its_three_events_once() {
     let env = env();
     env.exec("A_Admin.SetBankViewableTypes({Enum.BankType.Character})")
         .unwrap();
     let close = "C_Bank.CloseBankFrame() C_Bank.CloseBankFrame()";
-    assert_eq!(sent_by_next_pass(&env, close), ["BANKFRAME_CLOSED"]);
+    assert_eq!(sent_by_next_pass(&env, close), bank_close_events());
 }
 
 #[test]

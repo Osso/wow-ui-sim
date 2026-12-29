@@ -142,11 +142,12 @@ fn registered_env() -> WowLuaEnv {
     env.exec(
         r#"
         calls = 0
-        callback = function(...)
+        -- Only a container can be unregistered again (clean-room 411).
+        callback = C_FunctionContainers.CreateCallback(function(...)
             calls = calls + 1
             receivedCount = select('#', ...)
             receivedOwner, receivedIndex, receivedLabel, receivedFlag = ...
-        end
+        end)
         RegisterEventCallback('CLASS_TALENTS_SWITCH_TO_LOADOUT_BY_INDEX', callback)
         "#,
     )
@@ -330,7 +331,8 @@ fn global_event_callback_return_arities() {
         assert(UnregisterEventCallback(
             'CLASS_TALENTS_SWITCH_TO_LOADOUT_BY_INDEX', callback) == true,
             'unregister success must return true')
-        UnregisterEventCallback('CLASS_TALENTS_SWITCH_TO_LOADOUT_BY_INDEX', callback)
+        assert(UnregisterEventCallback('CLASS_TALENTS_SWITCH_TO_LOADOUT_BY_INDEX', callback) == true,
+            'true also when nothing matches (wowless)')
         "#,
     )
     .expect("global callback return contract");
@@ -396,17 +398,17 @@ fn global_event_callback_unknown_and_bad_arg_errors() {
 }
 
 #[test]
-fn global_event_callback_duplicate_registration_returns_false() {
+fn global_event_callback_duplicate_registration_returns_true() {
     let env = WowLuaEnv::new().expect("create callback environment");
     env.exec(
         r#"
         local callback = function() end
         assert(RegisterEventCallback('CLASS_TALENTS_SWITCH_TO_LOADOUT_BY_INDEX', callback) == true)
         assert(select('#', RegisterEventCallback('CLASS_TALENTS_SWITCH_TO_LOADOUT_BY_INDEX', callback)) == 1)
-        assert(RegisterEventCallback('CLASS_TALENTS_SWITCH_TO_LOADOUT_BY_INDEX', callback) == false)
+        assert(RegisterEventCallback('CLASS_TALENTS_SWITCH_TO_LOADOUT_BY_INDEX', callback) == true)
         "#,
     )
-    .expect("duplicate registration returns one false");
+    .expect("clean-room 411: each registration of a function is a new entry");
 }
 
 #[test]
@@ -561,4 +563,43 @@ fn global_event_callbacks_environments_are_isolated() {
     fire_from_rust(&second);
     assert_eq!(first.eval::<i64>("return calls").unwrap(), 1);
     assert_eq!(second.eval::<i64>("return calls").unwrap(), 2);
+}
+
+fn assert_callback_error_reaches_the_handler(fire: fn(&WowLuaEnv, &str)) {
+    let env = WowLuaEnv::new().expect("create environment");
+    env.exec(
+        r#"
+        errors, stacks, calls = {}, {}, {}
+        seterrorhandler(function(message)
+            errors[#errors + 1] = message
+            stacks[#stacks + 1] = debugstack(1)
+        end)
+        local function failingCallback() error('callback failed', 0) end
+        assert(RegisterEventCallback('MINIMAP_PING', failingCallback))
+        assert(RegisterEventCallback('MINIMAP_PING', function() calls[#calls + 1] = 'global' end))
+        assert(RegisterUnitEventCallback('MINIMAP_PING', function() calls[#calls + 1] = 'unit' end,
+            'player'))
+        "#,
+    )
+    .unwrap();
+    fire(&env, "player");
+    env.exec(
+        r#"
+        assert(#errors == 1 and errors[1] == 'callback failed', tostring(errors[1]))
+        assert(stacks[1]:find('failingCallback', 1, true) or stacks[1]:find("'error'", 1, true),
+            stacks[1])
+        assert(table.concat(calls, ',') == 'global,unit', table.concat(calls, ','))
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn callback_error_of_a_rust_event_reaches_the_handler_and_the_next_callback_runs() {
+    assert_callback_error_reaches_the_handler(fire_unit_from_rust);
+}
+
+#[test]
+fn callback_error_of_a_lua_event_reaches_the_handler_and_the_next_callback_runs() {
+    assert_callback_error_reaches_the_handler(fire_unit_from_lua);
 }

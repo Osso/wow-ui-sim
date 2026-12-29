@@ -1,6 +1,6 @@
 //! Local customer order listing and cancellation. No remote orders are invented.
 use super::*;
-use crate::lua_api::globals::real::event_callbacks::container_invoker;
+use crate::lua_api::event_callback_lists::container_invoker;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{table_get, val_to_string};
 use crate::lua_api::script_helpers::protected_call_state;

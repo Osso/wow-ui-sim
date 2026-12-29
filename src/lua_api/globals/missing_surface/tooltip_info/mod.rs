@@ -11,6 +11,7 @@ mod spell;
 mod spell_cast_row;
 mod spell_cooldown_lines;
 mod spell_cost_range;
+mod trait_entry;
 mod unit;
 
 use super::ensure_namespace;
@@ -23,7 +24,7 @@ pub(crate) use builders::OwnedPresentation;
 pub(crate) use builders::empty_untyped_tooltip;
 pub(crate) use builders::{
     build_item_interaction_cleansing_tooltip, build_quest_party_progress_tooltip,
-    build_unresolved_conversion_item_tooltip,
+    build_unresolved_conversion_item_tooltip, format_text, name_by_guid,
 };
 use builders::{
     ensure_pet_info_state, get_pet_tamers_for_map, get_spell_for_pet_action, is_pet_action_passive,
@@ -35,6 +36,7 @@ use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 pub(crate) use sources::tooltip_for_currency;
+pub(crate) use unit::unit_guid;
 
 pub(super) fn register_tooltip_surface(state: &mut LuaState) -> LuaResult<()> {
     register_pet_info_surface(state)?;

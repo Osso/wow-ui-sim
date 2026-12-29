@@ -2,30 +2,19 @@
 //! are read by [`read_color_escape`]; only the color of a name is found here.
 use crate::client_profile::ACTIVE;
 use crate::lua_api::global_colors::client_color_rgb;
+use crate::widget::{Color, TextSegment};
 use rilua::vm::state::LuaState;
 use sim_render::wow_markup::{ColorToken, NamedColor, read_color_escape, read_named_color};
 
-pub(super) fn presentation_segments(
-    state: &mut LuaState,
-    text: &str,
-    color: (f32, f32, f32),
-) -> Vec<crate::lua_api::tooltip::TooltipTextSegment> {
-    parse_tooltip_color_segments(
-        state,
-        text,
-        (f64::from(color.0), f64::from(color.1), f64::from(color.2)),
-    )
-    .1
-    .into_iter()
-    .map(|segment| crate::lua_api::tooltip::TooltipTextSegment {
-        text: segment.text,
-        color: (
-            segment.color.0 as f32,
-            segment.color.1 as f32,
-            segment.color.2 as f32,
-        ),
-    })
-    .collect()
+pub(crate) fn presentation_segments(state: &mut LuaState, text: &str) -> Vec<TextSegment> {
+    parse_tooltip_color_segments(state, text)
+        .1
+        .into_iter()
+        .map(|(text, color)| TextSegment {
+            text,
+            color: color.map(|(r, g, b)| Color::rgb(r as f32, g as f32, b as f32)),
+        })
+        .collect()
 }
 
 pub(crate) struct ParsedTooltipText {
@@ -48,7 +37,14 @@ pub(crate) fn tooltip_line_text_and_color(
     let base_color = color
         .or_else(|| client_color_rgb(state, "NORMAL_FONT_COLOR"))
         .unwrap_or((1.0, 0.82, 0.0));
-    let (text, segments) = parse_tooltip_color_segments(state, text, base_color);
+    let (text, segments) = parse_tooltip_color_segments(state, text);
+    let segments = segments
+        .into_iter()
+        .map(|(text, color)| TooltipColorSegment {
+            text,
+            color: color.unwrap_or(base_color),
+        })
+        .collect();
     ParsedTooltipText {
         text,
         color,
@@ -62,7 +58,7 @@ fn full_line_color_markup(state: &mut LuaState, text: &str) -> Option<(f64, f64,
         return None;
     }
     match token {
-        ColorToken::Literal(rgba) => rgba.map(rgb_from_rgba),
+        ColorToken::Literal(rgb) => rgb.map(rgb_from_bytes),
         ColorToken::Named(name) => named_color(state, &name),
         ColorToken::Reset => None,
     }
@@ -72,22 +68,25 @@ fn has_closing_color_reset(text: &str) -> bool {
     text.ends_with("|r") || text.ends_with("|R")
 }
 
-pub(crate) fn parse_tooltip_color_segments(
+/// The color of an escape; `None` is the color of the row.
+type EscapeColor = Option<(f64, f64, f64)>;
+
+/// The text without its color escapes, and its pieces when it has an escape.
+fn parse_tooltip_color_segments(
     state: &mut LuaState,
     text: &str,
-    base_color: (f64, f64, f64),
-) -> (String, Vec<TooltipColorSegment>) {
+) -> (String, Vec<(String, EscapeColor)>) {
     let mut stripped = String::with_capacity(text.len());
     let mut segments = Vec::new();
     let mut segment_text = String::new();
-    let mut current_color = base_color;
+    let mut current_color = None;
     let mut color_stack = Vec::new();
     let mut saw_markup = false;
     let mut index = 0;
 
     while index < text.len() {
         let rest = &text[index..];
-        if let Some(markup) = parse_color_markup(state, rest, base_color) {
+        if let Some(markup) = parse_color_markup(state, rest) {
             push_color_segment(&mut segments, &mut segment_text, current_color);
             match markup.action {
                 ColorMarkupAction::Push(color) => {
@@ -95,7 +94,7 @@ pub(crate) fn parse_tooltip_color_segments(
                     current_color = color;
                 }
                 ColorMarkupAction::Pop => {
-                    current_color = color_stack.pop().unwrap_or(base_color);
+                    current_color = color_stack.pop().flatten();
                 }
             }
             saw_markup = true;
@@ -123,41 +122,32 @@ struct ParsedColorMarkup {
 }
 
 enum ColorMarkupAction {
-    Push((f64, f64, f64)),
+    Push(EscapeColor),
     Pop,
 }
 
-fn parse_color_markup(
-    state: &mut LuaState,
-    text: &str,
-    base_color: (f64, f64, f64),
-) -> Option<ParsedColorMarkup> {
+fn parse_color_markup(state: &mut LuaState, text: &str) -> Option<ParsedColorMarkup> {
     let (len, token) = read_color_escape(text)?;
     let action = match token {
-        ColorToken::Literal(rgba) => {
-            ColorMarkupAction::Push(rgba.map_or(base_color, rgb_from_rgba))
-        }
-        ColorToken::Named(name) => ColorMarkupAction::Push(named_color(state, &name)?),
+        ColorToken::Literal(rgb) => ColorMarkupAction::Push(rgb.map(rgb_from_bytes)),
+        ColorToken::Named(name) => ColorMarkupAction::Push(Some(named_color(state, &name)?)),
         ColorToken::Reset => ColorMarkupAction::Pop,
     };
     Some(ParsedColorMarkup { len, action })
 }
 
 fn push_color_segment(
-    segments: &mut Vec<TooltipColorSegment>,
+    segments: &mut Vec<(String, EscapeColor)>,
     segment_text: &mut String,
-    color: (f64, f64, f64),
+    color: EscapeColor,
 ) {
     if segment_text.is_empty() {
         return;
     }
-    segments.push(TooltipColorSegment {
-        text: std::mem::take(segment_text),
-        color,
-    });
+    segments.push((std::mem::take(segment_text), color));
 }
 
-fn rgb_from_rgba([red, green, blue, _alpha]: [u8; 4]) -> (f64, f64, f64) {
+fn rgb_from_bytes([red, green, blue]: [u8; 3]) -> (f64, f64, f64) {
     (
         f64::from(red) / 255.0,
         f64::from(green) / 255.0,

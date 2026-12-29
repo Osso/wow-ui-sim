@@ -3,8 +3,8 @@ use crate::lua_api::methods::{
     borrow_lua, borrow_state, borrow_state_mut, frame_ref, state_handle,
 };
 use crate::lua_api::script_helpers::{
-    ScriptDispatchHandler, for_each_dispatch_script, get_scripts_for_dispatch,
-    protected_lua_pcall_state, run_script_entry,
+    ScriptDispatchHandler, ScriptRun, for_each_dispatch_script, get_scripts_for_dispatch,
+    protected_lua_pcall_state, run_script_entry, run_script_entry_reporting,
 };
 use crate::widget::WidgetType;
 use crate::xml::FrameChildElement;
@@ -423,42 +423,20 @@ fn apply_child_template_properties(
     name_parent: &str,
 ) -> LuaResult<()> {
     let inherited_chain = super::build_child_inherits(intrinsic, frame.inherits.as_deref());
-    if let Some(chain) = inherited_chain.as_deref() {
-        super::apply_child_template_chain(state, child_id, chain, name_parent)?;
-    }
+    let chain = inherited_chain.as_deref();
+    super::apply_child_template_chain(state, child_id, frame, chain, name_parent)?;
     if let Some(intrinsic) = intrinsic {
         crate::lua_api::globals::template::set_intrinsic(state, child_id, intrinsic)?;
     }
-    apply_child_node_data(state, child_id, frame)?;
-    if let Some(scripts) = frame.scripts_merged() {
-        super::apply_template_scripts(state, child_id, &scripts)?;
-    }
-    Ok(())
-}
-
-/// Apply the data of a template child's own node, before its scripts.
-fn apply_child_node_data(
-    state: &mut LuaState,
-    child_id: u64,
-    frame: &crate::xml::FrameXml,
-) -> LuaResult<()> {
-    crate::lua_api::frame::methods::forbidden_aspects::apply_xml_forbidden_aspects(
-        state, child_id, frame,
-    )?;
-    super::apply_template_partition_marker(state, child_id, frame);
-    crate::lua_api::globals::create_frame::apply_frame_mixins(
-        state,
-        child_id,
-        frame.combined_mixin().as_deref(),
-    )?;
-    super::apply_block_mixins(state, child_id, frame.mixins())?;
-    super::apply_template_key_values(state, child_id, frame.all_key_values());
     super::attributes::apply_xml_attributes(state, child_id, frame)?;
     crate::lua_api::globals::template::direct::apply_node_flags(
         &mut *borrow_state_mut(state)?,
         child_id,
         frame,
     );
+    if let Some(scripts) = frame.scripts_merged() {
+        super::apply_template_scripts(state, child_id, &scripts)?;
+    }
     Ok(())
 }
 
@@ -604,7 +582,7 @@ fn publish_runtime_button_texture_slots(
     name_parent: &str,
     slots: Vec<CreatedSlot<'_>>,
 ) -> LuaResult<()> {
-    use crate::lua_api::frame::methods::button_anchor_hierarchy::bind_named_region_global;
+    use crate::lua_api::frame::methods::button_anchor_hierarchy::name_slot_region;
     for slot in slots {
         if let Some(alias) = slot.alias {
             crate::lua_api::globals::template::declare_parent_key(
@@ -616,7 +594,7 @@ fn publish_runtime_button_texture_slots(
         }
         if let Some(name) = slot.name {
             let name = name.replace("$parent", name_parent);
-            bind_named_region_global(state, &name, slot.texture_id)?;
+            name_slot_region(state, &name, slot.texture_id)?;
         }
     }
     Ok(())
@@ -766,7 +744,7 @@ fn normalize_edit_mode_selection_layers(
         frame.has_fixed_frame_strata = false;
         frame.frame_strata = parent_strata;
         frame.has_fixed_frame_level = false;
-        frame.frame_level = parent_level + frame.frame_level_offset.unwrap_or(1);
+        frame.frame_level = frame.level_under(parent_level);
     }
     crate::lua_api::frame::methods::methods_hierarchy::recalculate_strata_level_pub(
         &mut sim.widgets,
@@ -789,9 +767,7 @@ pub(super) fn fire_frame_on_show(state: &mut LuaState, frame_id: u64) -> LuaResu
     let frame = frame_ref(state, frame_id)?;
     let handlers = get_scripts_for_dispatch(state, frame_id, "OnShow");
     for_each_dispatch_script(state, &handlers, &[frame], |state, handler| {
-        if let Err(error) = call_handler_with_frame(state, handler, frame) {
-            crate::lua_api::script_helpers::call_error_handler_state(state, &error.to_string());
-        }
+        let _ = run_script_entry_reporting(state, ScriptRun::STORED, handler, &[frame]);
         Ok(())
     })
 }
@@ -811,13 +787,11 @@ fn dispatch_frame_on_load(
     let frame = frame_ref(state, frame_id)?;
     let handlers = get_scripts_for_dispatch(state, frame_id, "OnLoad");
     for_each_dispatch_script(state, &handlers, &[frame], |state, handler| {
-        match call_handler_with_frame(state, handler, frame) {
-            Err(error) if report_errors_and_continue => {
-                crate::lua_api::script_helpers::call_error_handler_state(state, &error.to_string());
-                Ok(())
-            }
-            result => result,
+        if report_errors_and_continue {
+            let _ = run_script_entry_reporting(state, ScriptRun::STORED, handler, &[frame]);
+            return Ok(());
         }
+        call_handler_with_frame(state, handler, frame)
     })?;
     crate::lua_api::frame::methods::core_state::size::mark_nearest_layout_parent_dirty(
         state, frame_id,

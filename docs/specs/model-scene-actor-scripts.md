@@ -11,7 +11,7 @@ Scripts of an XML `<Actor>` template. Source: clean-room answer 249 (Retail 12.1
 ## Tests asserting this spec
 
 - `tests/wowless_lua_warnings.rs`: `actor_template_*`
-- `tests/widget_methods_model.rs`: `model_scene_actor_has_no_script_methods`
+- `tests/widget_methods_model_scene.rs`: `model_scene_actor_has_no_script_methods`
 
 ## Known gaps (current cycle)
 

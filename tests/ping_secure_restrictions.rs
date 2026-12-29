@@ -1,5 +1,5 @@
-#![cfg(all(feature = "client-retail", feature = "retail-12-1-5"))]
-//! Retail 12.1.5 C_PingSecure restrictions, callback slots and radial frame
+#![cfg(feature = "retail-12-1-5")]
+//! Retail and PTR 12.1.5 C_PingSecure restrictions, callback slots and radial frame
 //! creation (WM38, WM38F; PingManagerSecureDocumentation.lua).
 
 use rilua::LuaApiMut;
@@ -73,7 +73,9 @@ fn tainted_setters_are_refused_before_parsing_and_keep_their_slots() {
     .expect("tainted setters are refused with the live debug name");
 }
 
-/// API-level: secure callers must supply a function callback.
+/// API-level: secure callers must supply a function callback. The documentation file gives
+/// `cb` a `CallbackType` that is not nilable. INFERRED (WM38): a value of another type is an
+/// argument error.
 #[test]
 fn secure_setters_require_a_function_callback() {
     let env = WowLuaEnv::new().unwrap();
@@ -85,7 +87,9 @@ fn secure_setters_require_a_function_callback() {
             Ping[name](original)
             assert(not pcall(Ping[name]))
             assert(not pcall(Ping[name], nil))
-            assert(not pcall(Ping[name], 23))
+            for _, value in ipairs({{ 23, false, 'callback', {{}}, CreateFrame('Frame') }}) do
+                assert(not pcall(Ping[name], value), name .. ' accepted a ' .. type(value))
+            end
             assert(__wow_ping_secure_callbacks[key] == original)
             local replacement = function() end
             Ping[name](replacement)
@@ -209,9 +213,32 @@ fn display_error_dispatches_nonempty_text_only() {
     .expect("DisplayError dispatches PING_SYSTEM_ERROR for nonempty text");
 }
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(feature = "client-ptr")]
+#[path = "common/selected_game_ui.rs"]
+mod selected_game_ui;
+
+/// The prefork cases run on Retail only.
+#[cfg(feature = "client-ptr")]
+#[test]
+fn stock_ptr_consumers_get_the_radial_parent_and_the_error_text() {
+    let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_PingUI", "Blizzard_Game"]);
+    assert_radial_parent(&env);
+    assert_error_text(&env);
+}
+
 prefork_full_ui_case! {
 fn ping_frame_anchors_to_radial_parent_from_create_frame(env: &WowLuaEnv) {
+    assert_radial_parent(env);
+}
+}
+
+prefork_full_ui_case! {
+fn display_error_reaches_ui_errors_frame(env: &WowLuaEnv) {
+    assert_error_text(env);
+}
+}
+
+fn assert_radial_parent(env: &WowLuaEnv) {
     // Blizzard_PingUI.lua:24 installs the callback; :38-40 calls CreateFrame on
     // PLAYER_ENTERING_WORLD; :44-48 anchors PingFrame to the announced frame.
     env.exec(
@@ -231,11 +258,8 @@ fn ping_frame_anchors_to_radial_parent_from_create_frame(env: &WowLuaEnv) {
     )
     .expect("PingUI receives the singleton radial frame");
 }
-}
 
-#[cfg(feature = "retail-12-1-5")]
-prefork_full_ui_case! {
-fn display_error_reaches_ui_errors_frame(env: &WowLuaEnv) {
+fn assert_error_text(env: &WowLuaEnv) {
     // EventRouting.lua:73 routes PING_SYSTEM_ERROR to EventImplementation.lua:167-168.
     env.exec(
         r#"
@@ -249,7 +273,6 @@ fn display_error_reaches_ui_errors_frame(env: &WowLuaEnv) {
         "#,
     )
     .expect("PING_SYSTEM_ERROR reaches the original error frame consumer");
-}
 }
 
 #[test]

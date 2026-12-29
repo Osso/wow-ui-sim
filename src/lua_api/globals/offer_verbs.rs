@@ -55,6 +55,7 @@ fn revive(state: &mut LuaState) -> LuaResult<()> {
         st.player.health = st.player.health_max;
         (was_dead, leave_ghost_form(&mut st))
     };
+    crate::lua_api::frame::methods::widgets::update_health_bars(state, "player")?;
     if was_dead {
         crate::c_api::item_spell::item_equip::release_pickup_locks(state)?;
     }

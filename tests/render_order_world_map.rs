@@ -16,6 +16,8 @@ use std::collections::HashSet;
 use wow_ui_sim::render::headless::render_batches_to_images;
 #[cfg(not(feature = "client-wrath"))]
 use wow_ui_sim::screen::ScreenKind;
+#[cfg(feature = "client-wowforever")]
+use wow_ui_sim::texture::LEVELS_SUFFIX;
 
 #[cfg(feature = "client-wowforever")]
 const MAP_TILE_RECT: &str = r#"
@@ -62,7 +64,8 @@ fn assert_map_tile_paints_over_background(
     let tile = batch
         .texture_requests
         .iter()
-        .find(|request| request.path == file_id.to_string())
+        // The detail layer sets its tiles with TRILINEAR.
+        .find(|request| request.path == format!("{file_id}{LEVELS_SUFFIX}"))
         .expect("original map tile must emit a texture quad");
     assert_map_tile_quad_bounds(quad_bounds(batch, tile), rect);
     let background = batch
@@ -169,7 +172,7 @@ fn opening_world_map_does_not_darken_the_strip_above_the_panel() {
 
     let world_map_batch = build_screenshot_like_batch(&env, 1024, 768, None);
     // One device for both pictures: the first `render_to_image` of a process draws
-    // uncompressed textures, a later one compressed textures without mipmaps.
+    // uncompressed textures, a later one compressed textures.
     let renders = render_batches_to_images(
         &[&baseline_batch, &world_map_batch],
         &mut make_texture_manager(),

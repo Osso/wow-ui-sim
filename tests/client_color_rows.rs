@@ -26,7 +26,9 @@ fn changed_normal_font_global_does_not_change_the_default_tooltip_line() {
 fn changed_highlight_global_does_not_change_the_spell_name_line() {
     let env = crate::common::env_with_tooltip_data();
     env.exec(&format!(
-        "HIGHLIGHT_FONT_COLOR = {{r=0, g=0, b=1, a=1}}; GameTooltip:SetSpellByID({FLASH_OF_LIGHT})"
+        "HIGHLIGHT_FONT_COLOR = {{r=0, g=0, b=1, a=1}}
+        GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
+        GameTooltip:SetSpellByID({FLASH_OF_LIGHT})"
     ))
     .unwrap();
     assert_eq!(first_line_color(&env), (1.0, 1.0, 1.0));

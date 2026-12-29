@@ -5,9 +5,10 @@ Units per em 1000, ascender 800, descender -200.
 - overhang.ttf: ink wider or narrower than the advance.
 - ascii.ttf: ASCII and e acute. The dot and the space are half as wide as the letters, and the
   ink of `gjpqy,` ends below the descender.
+- kern.ttf: advances with a fraction at 10 px, and a `kern` table.
 """
 import struct
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 UPEM, ADVANCE = 1000, 500
@@ -18,6 +19,8 @@ class Face:
     family: str
     # Character: (advance, None or the ink box x0, y0, x1, y1).
     glyphs: dict
+    # (left, right): the pair value of the `kern` table; no table without pairs.
+    kerning: dict = field(default_factory=dict)
 
     def advances(self):
         return [ADVANCE, *(advance for advance, _ in self.glyphs.values())]
@@ -41,6 +44,12 @@ OVERHANG = Face("Issue89 Overhang", {
     "n": (ADVANCE, (50, 0, 450, 700)),
 })
 ASCII = Face("Test Ascii", {char: ascii_glyph(char) for char in [*map(chr, range(32, 127)), "\u00e9"]})
+
+KERN = Face("Test Kern", {
+    " ": (300, None),
+    "A": (740, (50, 0, 700, 700)),
+    "V": (700, (0, 0, 700, 700)),
+}, {("A", "A"): 90, ("A", "V"): -60, ("V", "A"): -120})
 
 
 def box(x0, y0, x1, y1):
@@ -74,6 +83,17 @@ def cmap(chars):
     return struct.pack(">HHHHL", 0, 1, 3, 1, 12) + table
 
 
+def kern(face):
+    indices = {char: index + 1 for index, char in enumerate(face.glyphs)}
+    pairs = sorted((indices[left], indices[right], value)
+                   for (left, right), value in face.kerning.items())
+    power = len(pairs).bit_length() - 1
+    search = 2**power * 6
+    body = struct.pack(">4H", len(pairs), search, power, len(pairs) * 6 - search)
+    body += b"".join(struct.pack(">HHh", *pair) for pair in pairs)
+    return struct.pack(">5H", 0, 1, 0, 6 + len(body), 1) + body
+
+
 def tables(face):
     advances, inks = face.advances(), face.inks()
     shapes = [box(*ink) if ink else b"" for ink in inks]
@@ -87,7 +107,7 @@ def tables(face):
     os2 += struct.pack(">4L", 1, 0, 0, 0) + b"TEST"
     os2 += struct.pack(">3H5H", 0x40, 32, max(map(ord, face.glyphs)), 800, 65336, 0, 800, 200)
     os2 += struct.pack(">2L2h3H", 1, 0, 500, 700, 0, 32, 1)
-    return {
+    parts = {
         b"OS/2": os2,
         b"cmap": cmap(face.glyphs),
         b"glyf": b"".join(shapes),
@@ -101,6 +121,9 @@ def tables(face):
         b"name": names(face.family),
         b"post": struct.pack(">LLhhLLLLL", 0x30000, 0, 0, 0, 0, 0, 0, 0, 0),
     }
+    if face.kerning:
+        parts[b"kern"] = kern(face)
+    return parts
 
 
 def checksum(data):
@@ -121,5 +144,5 @@ def font(face):
 
 
 if __name__ == "__main__":
-    for name, face in (("overhang.ttf", OVERHANG), ("ascii.ttf", ASCII)):
+    for name, face in (("overhang.ttf", OVERHANG), ("ascii.ttf", ASCII), ("kern.ttf", KERN)):
         Path(__file__).with_name(name).write_bytes(font(face))

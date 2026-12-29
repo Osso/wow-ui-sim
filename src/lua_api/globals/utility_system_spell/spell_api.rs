@@ -49,6 +49,14 @@ pub(super) fn lookup_unit_vitals(state: &LuaState, unit: &str) -> UnitVitals {
         .unwrap_or_else(absent_vitals)
 }
 
+/// Health and maximum health, as `UnitHealth` and `UnitHealthMax` give them, of a unit that exists.
+pub(crate) fn unit_health_values(state: &LuaState, unit: &str) -> Option<(f64, f64)> {
+    let vitals = lookup_unit_vitals(state, unit);
+    vitals
+        .present
+        .then(|| (f64::from(vitals.health), f64::from(vitals.health_max)))
+}
+
 fn player_vitals(player: &crate::lua_api::state::PlayerState) -> UnitVitals {
     UnitVitals {
         health: player.health,

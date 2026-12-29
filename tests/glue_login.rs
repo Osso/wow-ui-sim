@@ -759,7 +759,6 @@ fn mists_cinematic_started_rejects_invalid_arguments_and_ranges() {
                 function() CinematicStarted(1) end,
                 function() CinematicStarted(nil, 1) end,
                 function() CinematicStarted(1, nil) end,
-                function() CinematicStarted("bad", 1) end,
                 function() CinematicStarted(1, "bad") end,
                 function() CinematicStarted(-1, 1) end,
                 function() CinematicStarted(4, 1) end,
@@ -768,6 +767,8 @@ fn mists_cinematic_started_rejects_invalid_arguments_and_ranges() {
                 local ok, err = pcall(call)
                 assert(not ok and string.find(tostring(err), usage, 1, true))
             end
+            -- INFERRED (answer 350): a type that is no number is 0.
+            assert(pcall(CinematicStarted, "bad", 1) and pcall(CinematicStarted, {}, 1))
             local okId, errId = pcall(CinematicStarted, 1, 2147483648)
             assert(not okId and string.find(tostring(errId), "outside of expected range -2147483648 to 2147483647", 1, true))
             local okLowId, errLowId = pcall(CinematicStarted, 1, -2147483649)

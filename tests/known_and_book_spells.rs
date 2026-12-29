@@ -89,6 +89,38 @@ fn a_committed_talent_is_known_has_a_name_and_is_in_the_book() {
     "#);
 }
 
+/// Node 110418 of the Protection tree: three entries with 1, 2 and 1 ranks.
+#[cfg(feature = "retail-12-1-5")]
+#[test]
+fn the_ranks_of_a_node_give_the_spells_of_its_entries_in_order() {
+    run(r#"
+        local spells = { 1267203, 1267211, 1267215 }
+        for rank, count in ipairs({ 1, 2, 2, 3 }) do
+            A_Admin.SetTalentRank(110418, rank)
+            assert(C_Traits.CommitConfig(C_ClassTalents.GetActiveConfigID()))
+            for index, spell in ipairs(spells) do
+                local known = C_SpellBook.IsSpellKnown(spell)
+                assert(known == (index <= count), ("rank %d, spell %d"):format(rank, spell))
+            end
+        end
+    "#);
+}
+
+/// Node 81493 of the Protection tree: a choice of 102461 (spell 393071) and 102460 (spell 380188).
+#[cfg(feature = "retail-12-1-5")]
+#[test]
+fn a_choice_gives_only_the_spell_of_the_selected_entry() {
+    run(r#"
+        A_Admin.SetTalentRank(81493, 1)
+        for entry, spells in pairs({ [102460] = { 380188, 393071 }, [102461] = { 393071, 380188 } }) do
+            A_Admin.SetTalentSelection(81493, entry)
+            assert(C_Traits.CommitConfig(C_ClassTalents.GetActiveConfigID()))
+            assert(C_SpellBook.IsSpellKnown(spells[1]) == true, spells[1])
+            assert(C_SpellBook.IsSpellKnown(spells[2]) == false, spells[2])
+        end
+    "#);
+}
+
 /// Fireball overrides Flash of Light, and the player knows both.
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[test]

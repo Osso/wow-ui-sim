@@ -90,8 +90,7 @@ const ITEM_ROWS: &str = r#"
         assert(heights[1] > heights[2],
             "the header row must be taller than the body row it measures")
 
-        -- Rows after the two declared font slots have no font of their own, so
-        -- the synthesized rows measure the tooltip's declared body font.
+        -- Each later row has the font of the row before it.
         for row = 3, expectedRows do
             local later, laterSize = GameTooltip:GetLeftLine(row):GetFont()
             assert(later == body and laterSize == bodySize,

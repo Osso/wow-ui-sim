@@ -10,7 +10,7 @@ use rilua::{LuaResult, Val, runtime_error};
 #[derive(Clone, Debug, Default, serde::Deserialize)]
 #[serde(default, deny_unknown_fields, rename_all = "camelCase")]
 pub struct QuestOfferClassification {
-    quest_type: Option<i32>,
+    pub(crate) quest_type: Option<i32>,
     trivial: bool,
     ignores_account_completed_filtering: bool,
     contains_first_time_rep_bonus: bool,

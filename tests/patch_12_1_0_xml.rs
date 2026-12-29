@@ -26,7 +26,7 @@ fn patch_12_1_0_xml_preserves_private_identity_nested_mixins_and_addon_isolation
                     <Mixin key="Nested.First" source="local"/>
                     <Mixin key="Nested.Last" source="local"/>
                 </Mixins>
-                <KeyValues><KeyValue key="payload" type="local"/></KeyValues>
+                <KeyValues><KeyValue key="payload" value="payload" type="local"/></KeyValues>
             </Frame>
             <Frame name="{addon}Literal" inherits="{addon}Template"/>
         </Ui>"#)).unwrap();

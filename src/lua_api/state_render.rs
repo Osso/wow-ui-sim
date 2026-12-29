@@ -169,9 +169,18 @@ impl SimState {
 
         bucket.extend(regular_ids);
         for mut segment in segments {
-            anchor_toplevel_owner(&mut segment.ids, segment.owner_id);
+            if !self.draws_rows_above_its_background(segment.owner_id) {
+                anchor_toplevel_owner(&mut segment.ids, segment.owner_id);
+            }
             bucket.extend(segment.ids);
         }
+    }
+
+    /// A tooltip draws its row texts in its own slot, so its NineSlice and textures stay before it.
+    fn draws_rows_above_its_background(&self, owner_id: u64) -> bool {
+        self.widgets
+            .get(owner_id)
+            .is_some_and(|frame| frame.widget_type == crate::widget::WidgetType::GameTooltip)
     }
 
     fn partition_raised_toplevel_segments(
@@ -423,12 +432,17 @@ impl SimState {
         else {
             return;
         };
-        let previous_valid_rect = widgets
-            .get(id)
-            .filter(|frame| frame.rect_valid)
-            .and_then(|frame| frame.layout_rect);
+        let previous = widgets.get(id).and_then(|frame| {
+            let rect = frame.layout_rect?;
+            Some((rect, frame.rect_valid))
+        });
+        let previous_valid_rect = previous.filter(|(_, valid)| *valid).map(|(rect, _)| rect);
         if let Some(children) = widgets.store_resolved_layout(id, layout) {
             stack.extend(children.iter().rev().copied());
+        }
+        // A target without a valid rect marks no dependents, but they move with it.
+        if previous.is_some_and(|(rect, _)| rect != layout.rect) {
+            widgets.mark_moved(id);
         }
         Self::settle_rect_dirty_after_store(widgets, id, layout.rect, previous_valid_rect, cache);
     }
@@ -539,7 +553,7 @@ impl SimState {
             if profile.uses_wowless_pass_geometry() {
                 cache.heartbeat_demand = Some(demanded);
             }
-            roots
+            roots.into_iter().collect()
         } else {
             self.widgets.drain_rect_dirty()
         };
@@ -562,7 +576,7 @@ impl SimState {
         &mut self,
         cache: &mut crate::layout::LayoutCache,
         has_pending: bool,
-        dirty: &FxHashSet<u64>,
+        dirty: &[u64],
     ) {
         if dirty.is_empty() {
             return;
@@ -606,11 +620,7 @@ impl SimState {
         }
     }
 
-    fn resolve_dirty_layout(
-        &mut self,
-        dirty: &FxHashSet<u64>,
-        cache: &mut crate::layout::LayoutCache,
-    ) {
+    fn resolve_dirty_layout(&mut self, dirty: &[u64], cache: &mut crate::layout::LayoutCache) {
         let sw = self.screen_width;
         let sh = self.screen_height;
         for &id in dirty {
@@ -644,8 +654,10 @@ impl SimState {
         let changed =
             frame.layout_rect != Some(layout.rect) || frame.rect_valid != layout.rect_valid;
         if changed {
-            self.widgets.invalidate_rect_chain(id);
+            self.widgets.invalidate_queried_rect_chain(id);
             self.widgets.mark_anchor_dependents_rect_dirty(id);
+            // The next pass finds this rect in place and marks nothing.
+            self.widgets.mark_visual_dirty(id);
             self.queue_hit_grid_layout_changes(id);
         }
         self.widgets.store_resolved_layout(id, layout);

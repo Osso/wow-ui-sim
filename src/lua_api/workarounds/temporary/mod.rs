@@ -210,11 +210,7 @@ pub(crate) mod quest_objective_defaults;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod quest_progress_requirements;
 pub(crate) mod restricted_actions_protected;
-#[cfg(not(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-)))]
+#[cfg(not(scenario_api))]
 pub(crate) mod scenario_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod scripted_animation_effect_defaults;
@@ -298,5 +294,6 @@ pub(crate) mod world_service_defaults;
 pub(crate) mod wrath_arena_roster;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod wrath_trade_skill_filters;
+pub(crate) mod xml_script_requests;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod zone_story_default;

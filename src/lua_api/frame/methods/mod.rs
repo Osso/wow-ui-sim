@@ -12,6 +12,8 @@ pub(crate) mod text_attribute_event;
 pub(crate) mod widget_scroll;
 pub(crate) mod widgets;
 
+pub(crate) use widgets::texture::set_wrap_modes_for_xml;
+
 /// The function registered for a public special-texture method. XML binds it directly, so a
 /// Lua replacement of the public method is not called during XML loading (clean-room item 64b).
 pub(crate) fn special_texture_method(method: &str) -> (&'static str, rilua::vm::closure::RustFn) {

@@ -1,4 +1,4 @@
-//! Retail and Forever source-location exclusions and capture for `CreateTexture`.
+//! Retail and Forever source-location exclusions and capture for `CreateTexture` and `CreateFrame`.
 
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, registry_get};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_unpaired};
@@ -56,7 +56,7 @@ fn register_retail(lua: &mut rilua::Lua) -> LuaResult<()> {
     Ok(())
 }
 
-pub(crate) fn capture_texture_source_location(
+pub(crate) fn capture_source_location(
     state: &LuaState,
     object_type_name: Option<&str>,
 ) -> LuaResult<Option<String>> {
@@ -67,7 +67,10 @@ pub(crate) fn capture_texture_source_location(
     }
 
     let sim = borrow_state(state)?;
-    Ok(Some(select_texture_source_location(
+    if !sim.cvars.get_bool("enableSourceLocationLookup") {
+        return Ok(Some(format!("{UNKNOWN_SOURCE_FILE}:0")));
+    }
+    Ok(Some(select_source_location(
         state,
         &sim.source_location_exclusions,
     )))
@@ -126,8 +129,8 @@ fn exclusion_argument_error(reason: &str) -> rilua::LuaError {
     ))
 }
 
-/// Select the first non-excluded Lua file frame at a texture's creation site.
-pub(crate) fn select_texture_source_location(state: &LuaState, exclusions: &[Vec<u8>]) -> String {
+/// Select the first non-excluded Lua file frame at the creation site.
+pub(crate) fn select_source_location(state: &LuaState, exclusions: &[Vec<u8>]) -> String {
     let frame_count = state.call_stack.len().min(state.ci.saturating_add(1));
     for frame_index in (0..frame_count).rev() {
         let Some((source, line)) = file_source_for_frame(state, frame_index) else {

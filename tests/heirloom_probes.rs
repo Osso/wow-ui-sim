@@ -198,3 +198,68 @@ fn heirloom_filters_control_displayed_rows_and_reset() {
         dropdown.ResetButton:Click(); assert(C_HeirloomInfo.IsUsingDefaultFilters() and not dropdown.ResetButton:IsShown())
     "#).unwrap();
 }
+
+/// The full list has a fixed order and does not follow the filters.
+#[cfg(collections_api)]
+#[test]
+fn heirloom_ids_sort_by_class_subclass_and_name() {
+    env()
+        .exec(
+            r#"
+            local H = C_Heirloom
+            local ids = H.GetHeirloomItemIDs()
+            assert(#ids > 2 and #ids == H.GetNumHeirlooms(), #ids)
+            local function key(id)
+                local _, _, _, _, _, class, subclass = C_Item.GetItemInfoInstant(id)
+                if class == 4 then subclass = 12 - subclass end
+                return class * 100 + subclass, (H.GetHeirloomInfo(id))
+            end
+            for index = 2, #ids do
+                local kind, name = key(ids[index - 1])
+                local nextKind, nextName = key(ids[index])
+                assert(kind < nextKind or kind == nextKind and name <= nextName, nextName)
+            end
+            H.SetCollectedHeirloomFilter(false)
+            H.SetUncollectedHeirloomFilter(false)
+            assert(#H.GetHeirloomItemIDs() == #ids)
+            "#,
+        )
+        .unwrap();
+}
+
+#[cfg(feature = "client-mists")]
+#[test]
+fn mists_heirloom_order_and_sources_come_from_the_item_data() {
+    WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+            local H = C_Heirloom
+            -- Axe, staff, dagger; then plate, leather, cloth.
+            assert(table.concat(H.GetHeirloomItemIDs(), " ")
+                == "42943 42947 42944 48685 42949 42984 48691")
+            assert(H.IsHeirloomSourceValid(1) == true and H.IsHeirloomSourceValid("1") == true)
+            assert(H.IsHeirloomSourceValid(2) == false)
+            for _, source in ipairs({0, -1, "a", {}}) do
+                local ok, message = pcall(H.IsHeirloomSourceValid, source)
+                assert(not ok and message:find("Usage: IsHeirloomSourceValid(source)", 1, true))
+            end
+            "#,
+        )
+        .unwrap();
+}
+
+#[cfg(collections_api)]
+#[test]
+fn heirloom_help_shows_while_the_player_owns_a_listed_heirloom() {
+    let env = env();
+    let shows = || -> bool {
+        env.eval("return C_Heirloom.ShouldShowHeirloomHelp()")
+            .unwrap()
+    };
+    let listed = env.state().borrow().world.heirlooms[0].item_id;
+    env.state().borrow_mut().world.collected_heirlooms = [listed].into();
+    assert!(shows());
+    env.state().borrow_mut().world.collected_heirlooms = [listed + 1_000_000].into();
+    assert!(!shows());
+}

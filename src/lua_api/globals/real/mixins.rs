@@ -69,7 +69,7 @@ fn apply_mixins(
 
 /// The client's loop is `lua_next` plus `rawset` under the caller's source.
 /// Reading a tagged field taints this call, so the tag spreads to later fields.
-fn apply_mixin(state: &mut LuaState, object: Val, mixin: Val) -> LuaResult<()> {
+pub(crate) fn apply_mixin(state: &mut LuaState, object: Val, mixin: Val) -> LuaResult<()> {
     let object = mixin_target(state, object);
     let Val::Table(methods_ref) = resolve_mixin_methods(state, mixin) else {
         return Ok(());

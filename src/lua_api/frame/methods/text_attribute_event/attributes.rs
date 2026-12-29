@@ -4,14 +4,14 @@ use super::helpers::{attribute_to_val, store_simple_attribute, val_to_f32};
 use crate::lua_api::frame::methods::methods_helpers::{
     can_change_attribute_for, can_change_protected_state_for, lockdown_covers_frame,
 };
-use crate::lua_api::globals::real::protected_globals::refuse_tainted_set_forbidden;
+use crate::lua_api::globals::real::protected_globals::refuse_tainted_secure_call;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, frame_id_from_stack,
     frame_ref, val_to_string,
 };
 use crate::lua_api::script_helpers::{
-    ScriptBinding, ScriptDispatchHandler, call_error_handler_state, get_script_entry,
-    protected_lua_pcall_state, run_script_entry,
+    ScriptBinding, ScriptDispatchHandler, ScriptRun, call_function_reporting, get_script_entry,
+    protected_lua_pcall_state, run_script_entry_reporting,
 };
 use crate::lua_api::taint::runtime_error_with_taint;
 use crate::lua_bridge::stack_val;
@@ -124,26 +124,7 @@ pub(super) fn dispatch_attribute_changed(
     name: Val,
     value: Val,
 ) {
-    let Ok(dispatcher) = crate::lua_api::script_helpers::load_constant_factory(
-        state,
-        r#"
-        local handler, frame, name, value = ...
-        handler(frame, name, value)
-        "#,
-        "=(string)",
-    ) else {
-        return;
-    };
-    let call_result = run_script_entry(state, entry, &[frame, name, value], |state, handler, _| {
-        protected_lua_pcall_state(
-            state,
-            Val::Function(dispatcher.gc_ref()),
-            &[handler, frame, name, value],
-        )
-    });
-    if let Err(error) = call_result {
-        call_error_handler_state(state, &error);
-    }
+    let _ = run_script_entry_reporting(state, ScriptRun::STORED, entry, &[frame, name, value]);
 }
 
 fn dispatch_direct_attribute_changed(state: &mut LuaState, frame: Val, name: Val, value: Val) {
@@ -168,13 +149,8 @@ fn dispatch_direct_attribute_changed(state: &mut LuaState, frame: Val, name: Val
     ) else {
         return;
     };
-    if let Err(error) = protected_lua_pcall_state(
-        state,
-        Val::Function(dispatcher.gc_ref()),
-        &[frame, name, value],
-    ) {
-        call_error_handler_state(state, &error);
-    }
+    let dispatcher = Val::Function(dispatcher.gc_ref());
+    let _ = call_function_reporting(state, dispatcher, &[frame, name, value]);
 }
 
 pub(super) fn set_attribute_no_handler(state: &mut LuaState) -> LuaResult<u32> {
@@ -379,7 +355,7 @@ pub(super) fn get_frame_ref(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(super) fn set_forbidden(state: &mut LuaState) -> LuaResult<u32> {
     // The native gate runs before the self argument is read.
-    if refuse_tainted_set_forbidden(state)? {
+    if refuse_tainted_secure_call(state)? {
         return Ok(0);
     }
     let id = frame_id_from_stack(state, 1)?;

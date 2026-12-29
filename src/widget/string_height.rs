@@ -18,7 +18,7 @@ pub struct StoredStringHeight {
     height: f64,
     /// Screen pixels per frame unit.
     px_per_unit: f64,
-    /// The font size in whole pixels.
+    /// The size of the loaded font in whole pixels.
     face: f32,
     window: (f32, f32),
 }
@@ -26,7 +26,8 @@ pub struct StoredStringHeight {
 impl StoredStringHeight {
     fn new(frame: &Frame, screen: TextScreen, height: f64) -> Option<Self> {
         let px_per_unit = f64::from(screen.px_per_unit) * f64::from(frame.effective_scale);
-        let size = f64::from(frame.font_size) * frame.text_scale * px_per_unit;
+        let loaded = frame.loaded_font_size.unwrap_or(frame.font_size);
+        let size = f64::from(loaded) * frame.text_scale * px_per_unit;
         let rule = LineRule::Pixel { px_per_unit: 1.0 };
         Some(Self {
             height,

@@ -126,7 +126,8 @@ fn tooltip_buyback_item_argument_errors_carry_native_text() {
         assert(error_text(-1):find(range, 1, true), 'negative index must report the range')
         assert(error_text(4294967296):find(range, 1, true), 'above the domain must report the range')
         assert(error_text(0/0):find(range, 1, true), 'non-finite must report the range')
-        assert(error_text('1'):find(usage, 1, true), 'wrong type must report the usage text')
+        assert(error_text({}):find(range .. ' - ' .. usage, 1, true), 'answer 348: wrong type')
+        assert(pcall(getter, '1'), 'answer 348: a numeric text is a number')
         assert(error_text():find(usage, 1, true), 'missing argument must report the usage text')
         "#,
     )

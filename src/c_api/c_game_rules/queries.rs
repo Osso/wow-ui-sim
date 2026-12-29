@@ -1,10 +1,10 @@
 //! Lua argument and result handling for C_GameRules.
 
 use super::{read_rule_id, read_rule_key};
-use crate::c_api::helpers::bad_argument;
+use crate::c_api::number_argument::{NumberKind, read_number};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, create_string};
-use crate::lua_bridge::FromStack;
+use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use sim_game_rules::GameRuleKey;
@@ -52,17 +52,13 @@ pub(super) fn get_game_rule_as_float(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// VERIFIED on Retail and Forever (item 73, addendum): optional, truncated, and a value outside
-/// 0 to 4294967295 raises on argument 2. The text is INFERRED.
-fn read_decimal_places(state: &mut LuaState) -> LuaResult<u32> {
-    let places = Option::<f64>::from_stack(state, 2)?.unwrap_or(0.0);
-    if !(0.0..=f64::from(u32::MAX)).contains(&places) {
-        let reason = format!(
-            "outside of expected range 0 to {} - {FLOAT_USAGE}",
-            u32::MAX
-        );
-        return Err(bad_argument(2, FLOAT_FUNCTION, &reason));
+/// 0 to 4294967295 raises on argument 2.
+fn read_decimal_places(state: &LuaState) -> LuaResult<u32> {
+    if stack_val(state, 2).is_nil() {
+        return Ok(0);
     }
-    Ok(places as u32)
+    read_number(state, 2, FLOAT_FUNCTION, NumberKind::Uint32, FLOAT_USAGE)
+        .map(|places| places.trunc() as u32)
 }
 
 pub(super) fn get_game_rule_as_int(state: &mut LuaState) -> LuaResult<u32> {

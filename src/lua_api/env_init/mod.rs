@@ -40,7 +40,7 @@ pub(crate) use api_surface_wrapper::{declared_lua_callsite_frame, wraps_declared
 // Re-export the three functions reused by the EnvironmentCleanup restore workaround.
 pub(crate) use bootstrap::init_runtime_surface_bootstrap;
 pub(crate) use bootstrap::init_shared_bootstrap;
-pub(crate) use enums::init_enum_globals;
+pub(crate) use enums::restore_enum_globals;
 
 /// Opt-in direct global reads only: never invoke getters or inspect/mutate metatables.
 pub(crate) fn trace_debug_getter_values(lua: &mut rilua::Lua, phase: &str) {
@@ -78,7 +78,8 @@ pub(super) fn init_lua_state(
     register_temporary_bootstrap(lua, skip_chat_frame_placeholder)?;
     register_runtime_api_functions(lua)?;
     register_profile_bootstrap_with_progress_globals(lua)?;
-    // Before the secureenv snapshot, which copies `Enum`.
+    // Both before the secureenv snapshot, which copies `Enum`.
+    enums::publish_documented_enums(lua)?;
     enums::seal_generated_enums(lua)?;
     api_surface_wrapper::wrap_undeclared_c_functions(lua)?;
     copy_legacy_unit_globals_to_secureenv(lua)?;
@@ -112,8 +113,10 @@ fn initialize_bootstrap_registry_and_secure_base(
         crate::lua_api::workarounds::register_secure_environment_base(lua)?;
         // The secure environment snapshots `_G`, so install the native table first.
         super::globals::real::bit_library::register_all(lua)?;
-        super::globals::real::math_extensions::register_retail_fast_random_alias(lua)?;
         crate::c_api::prepare_verified_string_library_copy(lua.state_mut())?;
+    }
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
+        super::globals::real::math_extensions::register_fast_random_alias(lua)?;
     }
     Ok(())
 }
@@ -547,7 +550,7 @@ mod tests {
     use crate::lua_api::env::WowLuaAppData;
     use crate::lua_api::state::SimState;
     use rilua::{Lua, LuaApi, LuaApiMut};
-    use std::cell::{Cell, RefCell};
+    use std::cell::RefCell;
     use std::rc::Rc;
 
     #[test]
@@ -561,16 +564,10 @@ mod tests {
     #[test]
     fn install_global_slots_from_env_skips_when_disabled() {
         let mut lua = Lua::new().expect("fresh rilua VM");
-        lua.state_mut().set_app_data(WowLuaAppData {
-            sim_state: Rc::new(RefCell::new(SimState::default())),
-            lua: None,
-            font_system: None,
-            host_input_depth: Cell::new(0),
-            on_update_cache_dirty: true,
-            hot_literals: None,
-            global_slots: None,
-            addon_modules: None,
-        });
+        lua.state_mut()
+            .set_app_data(WowLuaAppData::new(Rc::new(RefCell::new(
+                SimState::default(),
+            ))));
 
         install_global_slots_from_env(&mut lua, Some("1"));
 

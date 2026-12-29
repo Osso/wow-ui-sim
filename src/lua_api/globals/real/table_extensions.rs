@@ -56,14 +56,14 @@ pub(super) fn table_library(state: &mut LuaState) -> LuaResult<GcRef<Table>> {
 }
 
 pub(super) fn argument_table(state: &LuaState, index: i32) -> LuaResult<GcRef<Table>> {
-    let value = stack_val(state, index);
-    let Val::Table(table) = value else {
-        return Err(runtime_error(format!(
-            "bad argument #{index} (table expected, got {})",
-            value.type_name()
-        )));
-    };
-    Ok(table)
+    match stack_val(state, index) {
+        Val::Table(table) => Ok(table),
+        _ => Err(rilua::stdlib::type_error(
+            state,
+            index as usize - 1,
+            "table",
+        )),
+    }
 }
 
 // Wowless wowf/apis.yaml has no usage rule for contains, removevalue, or keys.
@@ -75,7 +75,7 @@ fn table_argument_with_profile_usage(state: &LuaState, usage: &str) -> LuaResult
     }
 }
 
-fn table_len(state: &LuaState, table: GcRef<Table>) -> LuaResult<usize> {
+pub(super) fn table_len(state: &LuaState, table: GcRef<Table>) -> LuaResult<usize> {
     state
         .gc
         .tables
@@ -84,7 +84,7 @@ fn table_len(state: &LuaState, table: GcRef<Table>) -> LuaResult<usize> {
         .ok_or_else(|| runtime_error("table has been collected"))
 }
 
-fn table_value(state: &LuaState, table: GcRef<Table>, index: usize) -> LuaResult<Val> {
+pub(super) fn table_value(state: &LuaState, table: GcRef<Table>, index: usize) -> LuaResult<Val> {
     state
         .gc
         .tables
@@ -93,7 +93,7 @@ fn table_value(state: &LuaState, table: GcRef<Table>, index: usize) -> LuaResult
         .ok_or_else(|| runtime_error("table has been collected"))
 }
 
-fn set_table_value(
+pub(super) fn set_table_value(
     state: &mut LuaState,
     table: GcRef<Table>,
     key: Val,
@@ -273,8 +273,8 @@ fn values(state: &mut LuaState) -> LuaResult<u32> {
 #[cfg(all(test, modern_retail_api))]
 mod usage_tests;
 
-#[cfg(feature = "retail-12-1-5")]
-#[cfg(test)]
+/// The R88y publication flags are Retail measurements; PTR publishes ordinary functions only.
+#[cfg(all(test, feature = "client-retail", feature = "retail-12-1-5"))]
 mod tests {
     use crate::lua_api::WowLuaEnv;
 

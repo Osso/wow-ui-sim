@@ -1,6 +1,6 @@
 """Amounts of spell effects that depend on the level of the player or of the item.
 
-`gen_item_effect_texts.py` uses this module. For each client in CLIENTS it writes two files:
+`gen_item_effect_texts.py` uses this module. For each client it writes two files:
 
 - `<client>-amounts.tsv`: key, kind, `name=value` fields. The key is the number in the marker
   `$#<number><letter>` of a generated text, or `<spell>.<effect>` for an effect that a raw text names.
@@ -11,7 +11,7 @@ Mists also has `mists-cast-times.tsv`: spell, empty flag, `cast=minimum,maximum,
 whose cast time grows with the level of the player. The cost of the spell uses it too.
 
 The rules are those of clean room answers 322 (Retail, PTR, Forever), 323 A (Mists) and 355 (the part
-of the spell power and the attack power, all four). The function
+of the spell power and the attack power, all four). INFERRED: Wrath and Era have the rules of Mists. The function
 that calculates an amount is `amount` in `src/spell_amounts.rs`; the limits of the level, the mods of
 the content tuning and the curve are already in the row.
 """
@@ -24,12 +24,15 @@ import urllib.request
 
 from spell_durations import has, single
 
-CLIENTS = {"retail", "ptr", "wowforever", "mists"}
+MODERN_CLIENTS = {"retail", "ptr", "wowforever"}
+# The clients that have the table SpellScaling. Forever, Wrath and Era do not have it, and no effect of them has
+# a coefficient of that table.
+SCALING_CLIENTS = {"retail", "ptr", "mists"}
 # Game tables: FileDataID and the clients that have it with rows.
 GAME_TABLES = {
-    "SpellScaling": (1391660, CLIENTS),
-    "CombatRatingsMultByILvl": (1391670, CLIENTS - {"mists"}),
-    "StaminaMultByILvl": (1980632, CLIENTS - {"mists"}),
+    "SpellScaling": (1391660, SCALING_CLIENTS),
+    "CombatRatingsMultByILvl": (1391670, MODERN_CLIENTS),
+    "StaminaMultByILvl": (1980632, MODERN_CLIENTS),
 }
 GAME_TABLE_URL = "https://wago.tools/api/casc/{file}?version={build}"
 
@@ -102,7 +105,7 @@ MULTIPLIERS = {-7: "CombatRatingsMultByILvl", -6: "StaminaMultByILvl"}
 
 def can_have_power(client, effect):
     kind, aura = int(effect["Effect"]), int(effect["EffectAura"])
-    auras = POWER_AURAS - ABSORB_AURAS if client == "mists" else POWER_AURAS
+    auras = POWER_AURAS if client in MODERN_CLIENTS else POWER_AURAS - ABSORB_AURAS
     return kind in POWER_EFFECTS or kind in POWER_AURA_EFFECTS and aura in auras
 
 
@@ -121,17 +124,17 @@ def scaled_stat(effect, misc):
 class SpellAmounts:
     def __init__(self, text, tables, is_exact):
         self.text, self.tables, self.client = text, tables, tables.client
+        self.is_modern = self.client in MODERN_CLIENTS
         self.is_exact = is_exact
         self.rows = {}
         self.effect_rows = {}
         self.curves = {}
         self.game_tables = {}
         self.sources = {}
-        # Forever has no table SpellScaling, and no effect with a coefficient.
-        self.scaling = {} if self.client == "wowforever" else self.by_spell("SpellScaling")
+        self.scaling = self.by_spell("SpellScaling") if self.client in SCALING_CLIENTS else {}
         self.levels = self.by_spell("SpellLevels")
         self.categories = self.by_spell("SpellCategories")
-        if self.client != "mists":
+        if self.is_modern:
             self.tunings = tables.by_id("ContentTuning")
             self.mod_rows = tables.by_id("ExpectedStatMod")
 
@@ -188,7 +191,7 @@ class SpellAmounts:
         stops_damage = has(misc, NO_POWER) or has(misc, NO_SPELL_POWER)
         if kind == WEAPON_PERCENT or stops_damage and not heals:
             spell_power = 0
-        if attack_power < 0 or has(misc, NO_POWER) or heals and self.client == "mists":
+        if attack_power < 0 or has(misc, NO_POWER) or heals and not self.is_modern:
             attack_power = 0
         if not spell_power and not attack_power:
             return {}
@@ -214,9 +217,11 @@ class SpellAmounts:
         return int(self.categories[spell]["DefenseType"]) if spell in self.categories else None
 
     def has_power_without_modifiers(self, effect, misc):
-        """355, 4d: whether a link shows the part too. VERIFIED on Retail, PTR and Forever; never on Mists."""
+        """355, 4d: whether a link shows the part too. VERIFIED on Retail, PTR and Forever; never on the others."""
+        if not self.is_modern:
+            return False
         has_base = float(effect["EffectBasePointsF"]) or float(effect["Coefficient"] or 0)
-        return self.client != "mists" and (not has_base or has(misc, POWER_WITHOUT_MODIFIERS))
+        return not has_base or has(misc, POWER_WITHOUT_MODIFIERS)
 
     def by_coefficient(self, spell, effect, misc):
         scaling = self.scaling.get(spell)
@@ -294,7 +299,7 @@ class SpellAmounts:
 
     def by_expected_stat(self, effect, misc):
         points_text = effect.get("EffectBasePointsF")
-        skips = self.client == "mists" or self.client == "wowforever" and has(misc, FOREVER_NOT_SCALED)
+        skips = not self.is_modern or self.client == "wowforever" and has(misc, FOREVER_NOT_SCALED)
         stat = None if skips else scaled_stat(effect, misc)
         if stat and float(points_text):
             fields = {"points": points_text, "variance": effect["Variance"]}
