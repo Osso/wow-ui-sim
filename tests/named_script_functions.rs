@@ -291,5 +291,14 @@ fn the_login_names_no_unknown_function() {
             .filter(|name| !UNKNOWN_IN_THE_CLIENT.contains(name))
             .collect();
         assert!(new.is_empty(), "{new:?}");
+
+        // No frame of the login has such a name, so this one proves that the count sees them.
+        env.exec(
+            "CreateFrame('ContainedAlertFrame', nil, UIParent, 'AchievementAlertFrameTemplate')",
+        )
+        .unwrap();
+        env.fire_on_update(0.016).unwrap();
+        env.exec("assert(tContains(UnknownFunctions, 'AchievementShield_OnLoad'))")
+            .expect("the warning of a stock template");
     });
 }
