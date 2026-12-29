@@ -355,6 +355,10 @@ fn text_without_word_wrap_is_measured_in_pieces_of_letters() {
         ("AAAAA", 17, (3.0, 16.0)),
         ("AAA\\nAAAA", 24, (3.0, 24.0)),
         ("AAA", 24, (1.0, 24.0)),
+        // An icon of 5 px counts like a letter.
+        ("AA|T133784:5|tAAA", 30, (2.0, 29.0)),
+        ("AA|T133784:5|tA", 20, (2.0, 16.0)),
+        ("|T133784:5|tAA A", 24, (2.0, 25.0)),
     ] {
         let setup = format!("fs:SetWordWrap(false) fs:SetWidth({width})");
         assert_eq!(lines_and_width(&env, text, &setup), expected, "{text}");

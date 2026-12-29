@@ -650,7 +650,8 @@ impl WowFontSystem {
         spacing: f32,
     ) -> f32 {
         if crate::render::inline_markup::has_inline_icons(text) {
-            let lines = self.lay_out_markup(text, face, wrap);
+            let breaks = cosmic_text::Wrap::WordOrGlyph;
+            let lines = self.lay_out_markup(text, face, (wrap.into(), breaks));
             let spacing =
                 line_metrics(face.size, spacing, face.rule).map_or(0.0, |line| line.spacing);
             return lines.map_or(0.0, |block| block.total_height(spacing));
@@ -659,14 +660,14 @@ impl WowFontSystem {
         self.measure_text_height(&stripped, face, wrap, spacing)
     }
 
-    /// The lines of text with inline icons, broken where drawing breaks them.
+    /// The lines of text with inline icons. With a width they end where `breaks` permits;
+    /// drawing uses `WordOrGlyph`.
     pub(crate) fn lay_out_markup(
         &mut self,
         text: &str,
         face: &TextFace<'_>,
-        wrap: impl Into<Wrap>,
+        (wrap, breaks): (Wrap, cosmic_text::Wrap),
     ) -> Option<InlineBlock> {
-        let wrap = wrap.into();
         let width = wrap.width.filter(|width| *width > 0.0);
         let runs = [InlineTextRun {
             text,
@@ -677,7 +678,7 @@ impl WowFontSystem {
             face: *face,
             icon_scale: 1.0,
             wrap_width: width.unwrap_or(0.0),
-            word_wrap: width.is_some(),
+            breaks: width.map_or(cosmic_text::Wrap::None, |_| breaks),
             max_lines: wrap.max_lines,
             indent: wrap.indent,
         };
