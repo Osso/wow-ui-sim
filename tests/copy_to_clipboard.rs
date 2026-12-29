@@ -14,10 +14,13 @@ fn env() -> WowLuaEnv {
 #[test]
 fn copy_to_clipboard_records_plain_text_and_returns_its_bytes() {
     let env = env();
-    let length: usize = env
+    let length: i32 = env
         .eval(r#"return CopyToClipboard("GetTime() — returns elapsedSeconds: number")"#)
         .unwrap();
-    assert_eq!(length, "GetTime() — returns elapsedSeconds: number".len());
+    assert_eq!(
+        length,
+        "GetTime() — returns elapsedSeconds: number".len() as i32
+    );
     let sim = env.state().borrow();
     assert_eq!(
         sim.clipboard.last_text.as_deref(),
