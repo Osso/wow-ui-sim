@@ -23,7 +23,7 @@ use crate::c_api::item_spell::cursor_slot_compatibility::empty_slot_accepts;
 use crate::c_api::item_spell::{ChangedSlots, publish_changes};
 use crate::lua_api::globals::state_backed_queries::{dispatch_event_now, dispatch_inventory_full};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
-use crate::lua_api::state::{MerchantCostRecord, SimState};
+use crate::lua_api::state::{MerchantCostRecord, MerchantNpcIdentity, SimState};
 use crate::lua_bridge::{FromStack, TableBuilder};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
@@ -549,7 +549,8 @@ fn buyback_item(state: &mut LuaState) -> LuaResult<u32> {
 
 /// Opens the merchant interaction the original `MerchantFrame` registers with
 /// the player-interaction manager (`Enum.PlayerInteractionType.Merchant`).
-/// `canRepair` makes it a repair merchant (`CanMerchantRepair`).
+/// `canRepair` makes it a repair merchant (`CanMerchantRepair`). `name` and `creatureID` are the
+/// `npc` unit, whose name is the title of the window; without a name the last NPC stays.
 fn open_merchant(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::globals::enum_data::PLAYER_INTERACTION_TYPE;
     let merchant = PLAYER_INTERACTION_TYPE
@@ -559,8 +560,17 @@ fn open_merchant(state: &mut LuaState) -> LuaResult<u32> {
         .ok_or_else(|| runtime_error("Enum.PlayerInteractionType.Merchant is not defined"))?
         as i32;
     let can_repair = Option::<bool>::from_stack(state, 1)?.unwrap_or(false);
+    let name = Option::<String>::from_stack(state, 2)?;
+    let creature_id = Option::<u32>::from_stack(state, 3)?.unwrap_or(0);
     {
         let mut sim = borrow_state_mut(state)?;
+        if let Some(name) = name {
+            sim.merchant_npc = Some(MerchantNpcIdentity {
+                name,
+                creature_id,
+                display_id: 0,
+            });
+        }
         sim.merchant_frame_open = true;
         sim.merchant_repair_capable = can_repair;
         sim.active_player_interactions.insert(merchant);
