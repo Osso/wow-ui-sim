@@ -127,6 +127,9 @@ pub struct TextureXml {
     pub alpha: Option<f32>,
     #[serde(rename = "@desaturated")]
     pub desaturated: Option<bool>,
+    /// Degrees, counter-clockwise.
+    #[serde(rename = "@rotation")]
+    pub rotation: Option<f32>,
     #[serde(rename = "@scale")]
     pub scale: Option<f32>,
     #[serde(rename = "@alphaMode", alias = "@alphamode")]

@@ -37,7 +37,9 @@ mod sampling;
 
 #[path = "quad_builders_textures.rs"]
 mod textures;
-pub(super) use textures::{slice_source_size, texture_is_deformed, texture_render_alpha};
+pub(super) use textures::{
+    rotation_center, slice_source_size, texture_is_deformed, texture_render_alpha,
+};
 
 #[path = "quad_builders_cooldown.rs"]
 mod cooldown;
