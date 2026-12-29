@@ -210,6 +210,20 @@ fn a_file_for_the_vm_starts_without_the_globals_of_the_fast_parser() {
 }
 
 #[test]
+fn a_table_without_a_field_separator_is_a_failed_input() {
+    let mut fixture = Fixture::new();
+    Fixture::write(
+        &fixture.account_path(),
+        b"DB = { level = 3 progress = 8 }\n",
+    );
+    let mut lua = Lua::new().unwrap();
+    assert!(fixture.init(&mut lua, false).is_err());
+    lua.exec("assert(DB == nil); DB = { level = 1 }").unwrap();
+    fixture.manager.save_all(lua.state_mut()).unwrap();
+    assert!(!fixture.manager.storage_dir.join("Addon.lua").exists());
+}
+
+#[test]
 fn a_failed_table_size_write_does_not_fail_the_loaded_input() {
     let mut fixture = Fixture::new();
     Fixture::write(&fixture.account_path(), b"DB = { value = 1 }\n");

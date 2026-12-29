@@ -137,7 +137,10 @@ impl<'a, 's> Parser<'a, 's> {
                 array_count += 1;
             }
 
-            self.skip_field_separator();
+            if !self.skip_field_separator() {
+                self.expect_byte(b'}')?;
+                break;
+            }
         }
 
         self.record_table_size(table_path, array_count, hash_count);
@@ -427,9 +430,10 @@ impl<'a, 's> Parser<'a, 's> {
         }
     }
 
-    fn skip_field_separator(&mut self) {
+    /// Returns whether there was a separator.
+    fn skip_field_separator(&mut self) -> bool {
         self.skip_ws();
-        let _ = self.consume_byte(b',') || self.consume_byte(b';');
+        self.consume_byte(b',') || self.consume_byte(b';')
     }
 
     fn expect_byte(&mut self, expected: u8) -> Result<(), String> {
