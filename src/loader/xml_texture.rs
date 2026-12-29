@@ -330,8 +330,15 @@ fn emit_line_thickness(texture: &crate::xml::TextureXml, is_line: bool) -> Strin
     String::new()
 }
 
+/// The `desaturated` attribute of the texture in the Lua variable `var`.
+pub(super) fn emit_desaturated(var: &str, texture: &crate::xml::TextureXml) -> String {
+    texture.desaturated.map_or_else(String::new, |desaturated| {
+        format!("\n        {var}:SetDesaturated({desaturated})\n        ")
+    })
+}
+
 fn emit_texture_visibility(texture: &crate::xml::TextureXml) -> String {
-    let mut code = String::new();
+    let mut code = emit_desaturated("tex", texture);
     if texture.hidden == Some(true) {
         code.push_str("\n        tex:Hide()\n        ");
     }

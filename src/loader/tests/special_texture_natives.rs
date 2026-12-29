@@ -402,3 +402,59 @@ fn a_written_key_with_the_name_of_another_slot_leaves_the_slots() {
         )
         .unwrap();
 }
+
+const STATE_SLOTS: [&str; 6] = [
+    "Normal",
+    "Pushed",
+    "Disabled",
+    "Highlight",
+    "Checked",
+    "DisabledChecked",
+];
+
+/// Three buttons whose six state textures inherit `Art`: `FromXml`, `MadeByLua`, and `Changed`,
+/// whose own elements have the attributes `changed`.
+fn load_state_texture_buttons(test: &str, art: &str, changed: &str) -> TestCtx {
+    let elements = |attributes: &str| {
+        STATE_SLOTS
+            .map(|slot| format!(r#"<{slot}Texture inherits="Art" {attributes}/>"#))
+            .concat()
+    };
+    let (inherited, own) = (elements(""), elements(changed));
+    let xml = format!(
+        r#"<Ui>
+        <Texture name="Art" virtual="true" file="Interface\Buttons\WHITE8X8" {art}/>
+        <CheckButton name="StatesTemplate" virtual="true">{inherited}<Layers><Layer>
+            <Texture parentKey="Layer" inherits="Art"/>
+            <Texture parentKey="ChangedLayer" inherits="Art" {changed}/>
+        </Layer></Layers></CheckButton>
+        <CheckButton name="FromXml" parent="UIParent" inherits="StatesTemplate"/>
+        <CheckButton name="Changed" parent="UIParent" inherits="StatesTemplate">{own}</CheckButton>
+        <Script>MadeByLua = CreateFrame("CheckButton", nil, UIParent, "StatesTemplate")</Script>
+        </Ui>"#
+    );
+    load_test_xml(test, &xml)
+}
+
+/// Stock users: `UIWidgetBaseButtonTemplate` and the zoom buttons of the minimap.
+#[test]
+fn texture_elements_apply_desaturated() {
+    let t = load_state_texture_buttons(
+        "test-desaturated-textures",
+        r#"desaturated="true""#,
+        r#"desaturated="false""#,
+    );
+    t.env
+        .exec(
+            r#"
+        for button, gray in pairs({[FromXml] = true, [MadeByLua] = true, [Changed] = false}) do
+            for _, slot in ipairs({"Normal", "Pushed", "Disabled", "Highlight", "Checked", "DisabledChecked"}) do
+                local texture = button["Get" .. slot .. "Texture"](button)
+                assert(texture:IsDesaturated() == gray, slot)
+            end
+            assert(button.Layer:IsDesaturated() and not button.ChangedLayer:IsDesaturated())
+        end
+    "#,
+        )
+        .unwrap();
+}
