@@ -626,7 +626,8 @@ fn unit_name_unmodified(state: &mut LuaState) -> LuaResult<u32> {
 fn push_unit_name(state: &mut LuaState, name_rules: bool) -> LuaResult<u32> {
     let unit = super::unit_misc::read_unit_name_token(state)?;
     let forever = crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever;
-    if forever && unit != "none" && !unit_exists_in_state(&*borrow_state(state)?, &unit) {
+    // Two results on each client, both nil without a unit (the wowless `UnitName` test).
+    if unit != "none" && !unit_exists_in_state(&*borrow_state(state)?, &unit) {
         state.push(Val::Nil);
         state.push(Val::Nil);
         return Ok(2);
@@ -640,15 +641,12 @@ fn push_unit_name(state: &mut LuaState, name_rules: bool) -> LuaResult<u32> {
     };
     let value = identity_output(state, &name, secret);
     state.push(value);
-    if forever {
-        let surname = surname
-            .as_deref()
-            .map(|surname| identity_output(state, surname, secret))
-            .unwrap_or(Val::Nil);
-        state.push(surname);
-        return Ok(2);
-    }
-    Ok(1)
+    let second = surname
+        .as_deref()
+        .map(|surname| identity_output(state, surname, secret))
+        .unwrap_or(Val::Nil);
+    state.push(second);
+    Ok(2)
 }
 
 #[cfg(all(

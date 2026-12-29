@@ -259,17 +259,16 @@ fn unit_name_without_a_unit_is_a_usage_error() {
 
 #[test]
 fn test_unit_name_no_target() {
-    let env = env();
-    if cfg!(feature = "client-wowforever") {
-        // INFERRED: absent-target identity has no name or realm; this does not assert result count.
-        env.eval::<()>("local n, r = UnitName('target'); assert(n == nil and r == nil)")
-            .unwrap();
-    } else {
-        let name: String = env
-            .eval("local n, r = UnitName('target'); return n")
-            .unwrap();
-        assert_eq!(name, "Unknown");
-    }
+    env()
+        .exec(
+            r##"
+            for _, unit in ipairs({ "target", "completeandutternonsense" }) do
+                local name, server = UnitName(unit)
+                assert(name == nil and server == nil and select("#", UnitName(unit)) == 2, unit)
+            end
+            "##,
+        )
+        .unwrap();
 }
 
 #[test]
@@ -296,17 +295,16 @@ fn test_unit_name_unmodified_player() {
 
 #[test]
 fn test_unit_name_unmodified_no_target() {
-    let env = env();
-    if cfg!(feature = "client-wowforever") {
-        // INFERRED: absent-target identity has no name or realm; this does not assert result count.
-        env.eval::<()>("local n, r = UnitNameUnmodified('target'); assert(n == nil and r == nil)")
-            .unwrap();
-    } else {
-        let name: String = env
-            .eval("local n, r = UnitNameUnmodified('target'); return n")
-            .unwrap();
-        assert_eq!(name, "Unknown");
-    }
+    env()
+        .exec(
+            r##"
+            for _, unit in ipairs({ "target", "completeandutternonsense" }) do
+                local name, server = UnitNameUnmodified(unit)
+                assert(name == nil and server == nil and select("#", UnitNameUnmodified(unit)) == 2, unit)
+            end
+            "##,
+        )
+        .unwrap();
 }
 
 // ============================================================================
