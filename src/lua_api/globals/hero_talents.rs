@@ -1,105 +1,83 @@
 //! Minimal hero talent helpers used by the current talent-state bootstrap.
 
 use crate::lua_api::SimState;
-use crate::traits::{TRAIT_COND_DB, TRAIT_ENTRY_DB, TRAIT_NODE_DB, TRAIT_TREE_DB};
+use crate::traits::{
+    TRAIT_COND_DB, TRAIT_ENTRY_DB, TRAIT_NODE_DB, TRAIT_TREE_DB, TraitCondInfo, TraitNodeInfo,
+};
+use sim_data::class_talent_trees::{
+    CAMELOT_CLASS_TREES, CLASS_TREES, HERO_TREE_CURRENCIES, SPEC_SETS,
+};
 use std::collections::{HashMap, HashSet};
-use std::sync::LazyLock;
-
-static SPEC_SET_BY_SPEC_ID: LazyLock<HashMap<u32, u32>> = LazyLock::new(build_spec_set_map);
 
 pub(crate) fn spec_id_to_spec_set(spec_id: u32) -> u32 {
-    SPEC_SET_BY_SPEC_ID.get(&spec_id).copied().unwrap_or(0)
+    value_for_key(SPEC_SETS, spec_id).unwrap_or(0)
 }
 
 pub(crate) fn class_tree_for_spec(spec_id: u32) -> Option<u32> {
-    let class_id = crate::specializations::spec_by_id(spec_id)?.class_id;
-    class_tree_id_for_class(class_id)
+    class_tree_for_class(crate::specializations::spec_by_id(spec_id)?.class_id)
 }
 
-fn build_spec_set_map() -> HashMap<u32, u32> {
-    let mut spec_sets = HashMap::new();
-    for class_id in 1..=13 {
-        let specs = crate::specializations::specs_for_class(class_id).collect::<Vec<_>>();
-        let Some(tree_id) = class_tree_id_for_class(class_id) else {
-            continue;
-        };
-        let Some(tree) = TRAIT_TREE_DB.get(&tree_id) else {
-            continue;
-        };
-        for (spec, spec_set_id) in specs.into_iter().zip(tree_spec_sets(tree)) {
-            spec_sets.insert(spec.id, spec_set_id);
-        }
-    }
-    spec_sets
+pub(crate) fn class_tree_for_class(class_id: u32) -> Option<u32> {
+    let trees = if cfg!(feature = "client-wowforever") {
+        CAMELOT_CLASS_TREES
+    } else {
+        CLASS_TREES
+    };
+    value_for_key(trees, class_id)
 }
 
-fn class_tree_id_for_class(class_id: u32) -> Option<u32> {
-    if cfg!(feature = "client-wowforever") {
-        return camelot_class_tree(class_id);
-    }
-    match class_id {
-        1 => Some(1000), // Warrior
-        2 => Some(790),  // Paladin
-        3 => Some(795),  // Hunter
-        4 => Some(852),  // Rogue
-        5 => Some(720),  // Priest
-        6 => Some(850),  // Death Knight
-        7 => Some(872),  // Shaman
-        8 => Some(658),  // Mage
-        9 => Some(786),  // Warlock
-        10 => Some(774), // Monk
-        11 => Some(793), // Druid
-        12 => Some(701), // Demon Hunter
-        13 => Some(854), // Evoker
-        _ => None,
-    }
+pub(crate) fn hero_tree_currency(sub_tree_id: u32) -> Option<u32> {
+    value_for_key(HERO_TREE_CURRENCIES, sub_tree_id)
 }
 
-// SkillLineXTraitTree.csv (70707), joined to each classic class's skill line.
-fn camelot_class_tree(class_id: u32) -> Option<u32> {
-    match class_id {
-        1 => Some(1117),  // Arms
-        2 => Some(1100),  // Retribution
-        3 => Some(1091),  // Beast Mastery
-        4 => Some(1111),  // Combat
-        5 => Some(1114),  // Discipline
-        7 => Some(1082),  // Enhancement
-        8 => Some(1112),  // Arcane
-        9 => Some(1116),  // Demonology
-        11 => Some(1089), // Balance
-        _ => None,
-    }
+fn value_for_key(rows: &[(u32, u32)], key: u32) -> Option<u32> {
+    let index = rows.binary_search_by_key(&key, |row| row.0).ok()?;
+    Some(rows[index].1)
 }
 
-fn tree_spec_sets(tree: &crate::traits::TraitTreeInfo) -> Vec<u32> {
-    let mut spec_sets = HashSet::new();
-    for &node_id in tree.node_ids {
-        let Some(node) = TRAIT_NODE_DB.get(&node_id) else {
-            continue;
-        };
-        for &cond_id in node.cond_ids.iter().chain(node.group_cond_ids.iter()) {
-            let Some(cond) = TRAIT_COND_DB.get(&cond_id) else {
-                continue;
-            };
-            if cond.cond_type == 1 && cond.spec_set_id != 0 {
-                spec_sets.insert(cond.spec_set_id);
-            }
-        }
-    }
-    let mut spec_sets = spec_sets.into_iter().collect::<Vec<_>>();
-    spec_sets.sort_unstable();
-    spec_sets
+/// The node of the class tree in which this specialization selects its hero tree.
+fn hero_selection_node(spec_id: u32) -> Option<&'static TraitNodeInfo> {
+    let tree = TRAIT_TREE_DB.get(&class_tree_for_spec(spec_id)?)?;
+    let spec_set = value_for_key(SPEC_SETS, spec_id)?;
+    let nodes = tree.node_ids.iter().filter_map(|id| TRAIT_NODE_DB.get(id));
+    nodes
+        .filter(|node| node.node_type == 3)
+        .find(|node| node_is_for_spec_set(node, spec_set))
 }
 
-fn find_spec_set_condition(cond_ids: &[u32]) -> u32 {
-    for &cond_id in cond_ids {
-        if let Some(cond) = TRAIT_COND_DB.get(&cond_id)
-            && cond.cond_type == 1
-        {
-            return cond.spec_set_id;
-        }
-    }
-    0
+fn node_is_for_spec_set(node: &TraitNodeInfo, spec_set: u32) -> bool {
+    visible_conditions(node).any(|cond| cond.spec_set_id == spec_set)
+}
+
+/// The `Visible` conditions of the node, then those of its groups.
+fn visible_conditions(node: &TraitNodeInfo) -> impl Iterator<Item = &'static TraitCondInfo> {
+    let conditions = node.cond_ids.iter().chain(node.group_cond_ids);
+    conditions
+        .filter_map(|id| TRAIT_COND_DB.get(id))
+        .filter(|cond| cond.cond_type == 1)
+}
+
+/// The entries of a selection node with their hero trees.
+fn hero_tree_entries(node: &TraitNodeInfo) -> impl Iterator<Item = (u32, u32)> {
+    let entries = node
+        .entry_ids
+        .iter()
+        .filter_map(|id| TRAIT_ENTRY_DB.get(id));
+    entries
+        .filter(|entry| entry.sub_tree_id != 0)
+        .map(|entry| (entry.id, entry.sub_tree_id))
+}
+
+/// The hero trees that this specialization can select, in the order of the entries, and the level
+/// that unlocks them: the last condition of the selection node with a level gives it.
+pub(crate) fn hero_trees_for_spec(spec_id: u32) -> Option<(Vec<u32>, u32)> {
+    let node = hero_selection_node(spec_id)?;
+    let levels = visible_conditions(node).map(|cond| cond.required_level);
+    let level = levels.filter(|&level| level != 0).last()?;
+    Some((
+        hero_tree_entries(node).map(|(_, tree)| tree).collect(),
+        level,
+    ))
 }
 
 pub fn auto_select_hero_spec_for_spec(
@@ -107,34 +85,12 @@ pub fn auto_select_hero_spec_for_spec(
     node_ranks: &mut HashMap<u32, u32>,
     node_selections: &mut HashMap<u32, u32>,
 ) {
-    let spec_set = spec_id_to_spec_set(active_spec_id);
-    if spec_set == 0 {
-        return;
-    }
-
-    // The current in-tree talent data used here is for the paladin tree.
-    let Some(tree) = TRAIT_TREE_DB.get(&790) else {
+    let Some(node) = hero_selection_node(active_spec_id) else {
         return;
     };
-
-    for &node_id in tree.node_ids {
-        let Some(node) = TRAIT_NODE_DB.get(&node_id) else {
-            continue;
-        };
-        if node.node_type != 3 || find_spec_set_condition(node.cond_ids) != spec_set {
-            continue;
-        }
-
-        for &entry_id in node.entry_ids {
-            let Some(entry) = TRAIT_ENTRY_DB.get(&entry_id) else {
-                continue;
-            };
-            if entry.sub_tree_id != 0 {
-                node_selections.insert(node_id, entry_id);
-                node_ranks.insert(node_id, 1);
-                return;
-            }
-        }
+    if let Some((entry_id, _)) = hero_tree_entries(node).next() {
+        node_selections.insert(node.id, entry_id);
+        node_ranks.insert(node.id, 1);
     }
 }
 
@@ -184,29 +140,9 @@ pub fn get_active_hero_subtree(state: &SimState) -> Option<u32> {
         .nth((state.player.active_spec_index - 1).max(0) as usize)
         .map(|spec| spec.id)
         .unwrap_or(66);
-    let active_spec_set = spec_id_to_spec_set(active_spec_id);
-    if active_spec_set == 0 {
-        return None;
-    }
-
-    let tree = TRAIT_TREE_DB.get(&790)?;
-    for &node_id in tree.node_ids {
-        let Some(node) = TRAIT_NODE_DB.get(&node_id) else {
-            continue;
-        };
-        if node.node_type != 3 || find_spec_set_condition(node.cond_ids) != active_spec_set {
-            continue;
-        }
-        let Some(&entry_id) = state.talents.node_selections.get(&node_id) else {
-            continue;
-        };
-        let Some(entry) = TRAIT_ENTRY_DB.get(&entry_id) else {
-            continue;
-        };
-        if entry.sub_tree_id != 0 {
-            return Some(entry.sub_tree_id);
-        }
-    }
-
-    None
+    let node = hero_selection_node(active_spec_id)?;
+    let selected = state.talents.node_selections.get(&node.id)?;
+    hero_tree_entries(node)
+        .find(|(entry_id, _)| entry_id == selected)
+        .map(|(_, tree)| tree)
 }

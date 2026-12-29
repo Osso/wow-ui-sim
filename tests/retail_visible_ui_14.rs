@@ -136,6 +136,174 @@ fn original_inspect_preview_uses_two_guid_appearance_lists(env: &WowLuaEnv) {
 }
 
 prefork_full_ui_case! {
+fn class_talents_stay_at_zoom_1(env: &WowLuaEnv) {
+    replay(env, r#"
+        for _, class in ipairs({2, 4}) do
+            A_Admin.SetPlayerClass(class)
+            PlayerSpellsUtil.OpenToClassTalentsTab()
+            local frame = PlayerSpellsFrame.TalentsFrame
+            assert(frame:IsVisible() and frame:GetZoomLevel() == 1, 'class ' .. class)
+            for _, delta in ipairs({1, -1, -1}) do
+                frame.ButtonsParent:GetScript('OnMouseWheel')(frame.ButtonsParent, delta)
+                assert(frame:GetZoomLevel() == 1, 'the wheel changes the zoom of class ' .. class)
+            end
+        end
+    "#);
+}
+}
+
+/// Open the talents, then define `checkNewSpec`: the window shows the specialization `specID`.
+const OPEN_TALENTS: &str = r#"
+    PlayerSpellsUtil.OpenToClassTalentsTab()
+    local frame = PlayerSpellsFrame.TalentsFrame
+    local oldConfig = C_ClassTalents.GetActiveConfigID()
+    assert(frame:IsVisible() and frame:GetConfigID() == oldConfig)
+    function checkNewSpec(specID)
+        A_Admin.AdvanceTime(.3)
+        local config = C_ClassTalents.GetActiveConfigID()
+        assert(config ~= oldConfig, 'the active config is still ' .. config)
+        assert(PlayerUtil.GetCurrentSpecID() == specID and frame:GetSpecID() == specID)
+        assert(frame:GetConfigID() == config, frame:GetConfigID() .. ' instead of ' .. config)
+        local newNodes = 0
+        for _, nodeID in ipairs(C_Traits.GetTreeNodes(frame:GetTalentTreeID())) do
+            local info = C_Traits.GetNodeInfo(config, nodeID)
+            local isNew = info.isVisible
+            local wasOld = C_Traits.GetNodeInfo(oldConfig, nodeID).isVisible
+            if isNew ~= wasOld then
+                -- ClassTalentsFrame uses the hero container instead of a button for this type.
+                if info.type == Enum.TraitNodeType.SubTreeSelection then
+                    local hero = frame.HeroTalentsContainer.activeSubTreeSelectionNodeInfo
+                    assert((hero and hero.ID == nodeID or false) == isNew, 'hero node ' .. nodeID)
+                else
+                    local button = frame:GetTalentButtonByNodeID(nodeID)
+                    assert((button and button:IsVisible() or false) == isNew, 'node ' .. nodeID)
+                end
+                newNodes = newNodes + (isNew and 1 or 0)
+            end
+        end
+        assert(newNodes > 10, newNodes .. ' new nodes')
+    end
+"#;
+
+prefork_full_ui_case! {
+fn an_open_talent_window_follows_a_host_specialization_change(env: &WowLuaEnv) {
+    // (class, index of the first specialization, index and ID of the second)
+    replay(env, "");
+    for (class, from, to, spec) in [(3, 1, 3, 255), (2, 2, 3, 70)] {
+        env.exec(&format!("A_Admin.SetPlayerClass({class}); A_Admin.SetSpec({from}); {OPEN_TALENTS}"))
+            .unwrap();
+        env.exec(&format!("A_Admin.SetSpec({to}); checkNewSpec({spec}); HideUIPanel(PlayerSpellsFrame)"))
+            .unwrap();
+    }
+}
+}
+
+prefork_full_ui_case! {
+fn the_active_loadout_picked_again_drops_staged_talents(env: &WowLuaEnv) {
+    replay(env, r#"
+        PlayerSpellsUtil.OpenToClassTalentsTab()
+        A_Admin.AdvanceTime(.3)
+        local frame = PlayerSpellsFrame.TalentsFrame
+        local config, dropdown = frame:GetConfigID(), frame.LoadSystem:GetDropdown()
+        assert(frame.LoadSystem:GetSelectionID() == config, 'the active loadout is not selected')
+        local messages = 0
+        local function count() messages = messages + 1 end
+        hooksecurefunc(UIErrorsFrame, 'AddExternalErrorMessage', count)
+        hooksecurefunc('StaticPopup_ShowNotification', count)
+        local node, old
+        for button in frame:EnumerateAllTalentButtons() do
+            if button:IsVisible() and button:GetNodeInfo().type ~= Enum.TraitNodeType.Selection
+                and button:CanPurchaseRank() then
+                node, old = button:GetNodeID(), button:GetNodeInfo().ranksPurchased
+                button:Click('LeftButton')
+                break
+            end
+        end
+        A_Admin.AdvanceTime(.3)
+        local function shownRanks() return frame:GetTalentButtonByNodeID(node):GetNodeInfo().ranksPurchased end
+        assert(C_Traits.ConfigHasStagedChanges(config) and shownRanks() == old + 1)
+
+        local function menuRow(text)
+            local row = EnumerateFrames()
+            while row do
+                if row ~= dropdown and row:IsVisible() and row:IsObjectType('Button') then
+                    for _, region in ipairs({row:GetRegions()}) do
+                        if region:IsObjectType('FontString') and region:GetText() == text then return row end
+                    end
+                end
+                row = EnumerateFrames(row)
+            end
+        end
+        dropdown:OpenMenu()
+        A_Admin.AdvanceTime(.3)
+        assert(menuRow(C_Traits.GetConfigInfo(config).name), 'no row for the active loadout'):Click('LeftButton')
+        -- The stock window asks for the staged changes and then for the default loadout.
+        for question = 1, 2 do
+            local _, popup = StaticPopup_Visible('GENERIC_CONFIRMATION')
+            assert(popup, 'no question ' .. question)
+            popup:GetButton1():Click()
+            A_Admin.AdvanceTime(.3)
+        end
+        assert(not StaticPopup_Visible('GENERIC_CONFIRMATION'))
+        assert(not C_Traits.ConfigHasStagedChanges(config), 'staged changes stay')
+        assert(shownRanks() == old, 'the window shows ' .. shownRanks() .. ' ranks')
+        assert(frame.LoadSystem:GetSelectionID() == config, 'the selection is lost')
+        assert(messages == 0, messages .. ' messages')
+    "#);
+}
+}
+
+prefork_full_ui_case! {
+fn an_open_talent_window_follows_a_class_change(env: &WowLuaEnv) {
+    replay(env, r#"
+        A_Admin.SetPlayerClass(2)
+        PlayerSpellsUtil.OpenToClassTalentsTab()
+        A_Admin.AdvanceTime(.3)
+        local frame = PlayerSpellsFrame.TalentsFrame
+        local function shownNodes(tree)
+            local count = 0
+            for _, nodeID in ipairs(C_Traits.GetTreeNodes(tree)) do
+                local button = frame:GetTalentButtonByNodeID(nodeID)
+                count = count + (button and button:IsVisible() and 1 or 0)
+            end
+            return count
+        end
+        assert(frame:GetTalentTreeID() == 790 and shownNodes(790) > 40, shownNodes(790) .. ' Paladin nodes')
+        local configs = {}
+        local listener = CreateFrame('Frame')
+        listener:RegisterEvent('ACTIVE_COMBAT_CONFIG_CHANGED')
+        listener:SetScript('OnEvent', function(_, _, config) configs[#configs + 1] = config end)
+        A_Admin.SetPlayerClass(8)
+        A_Admin.SetPlayerClass(8)
+        A_Admin.AdvanceTime(.3)
+        local active = C_ClassTalents.GetActiveConfigID()
+        assert(#configs == 1 and configs[1] == active, #configs .. ' events')
+        assert(frame:GetConfigID() == active and frame:GetTalentTreeID() == 658)
+        assert(shownNodes(658) > 40, shownNodes(658) .. ' Mage nodes')
+        assert(shownNodes(790) == 0, shownNodes(790) .. ' Paladin nodes stay')
+    "#);
+}
+}
+
+prefork_full_ui_case! {
+fn an_open_talent_window_follows_the_specialization_cast(env: &WowLuaEnv) {
+    replay(env, "");
+    for (class, from, to, spec) in [(3, 1, 3, 255), (2, 2, 3, 70)] {
+        env.exec(&format!("A_Admin.SetPlayerClass({class}); A_Admin.SetSpec({from}); {OPEN_TALENTS}"))
+            .unwrap();
+        env.exec(&format!(
+            "assert(C_SpecializationInfo.SetSpecialization({to})); A_Admin.AdvanceTime(30)
+             assert(C_SpecializationInfo.GetSpecialization() == {from})"
+        ))
+        .unwrap();
+        wow_ui_sim::lua_api::cast_completion::tick_casting(env);
+        env.exec(&format!("checkNewSpec({spec}); HideUIPanel(PlayerSpellsFrame)"))
+            .unwrap();
+    }
+}
+}
+
+prefork_full_ui_case! {
 fn original_talent_import_dialog_creates_two_named_loadouts(env: &WowLuaEnv) {
     replay(env,r#"
         PlayerSpellsUtil.ToggleClassTalentFrame(); A_Admin.AdvanceTime(.3);

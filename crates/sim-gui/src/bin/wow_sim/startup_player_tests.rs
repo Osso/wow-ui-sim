@@ -36,7 +36,10 @@ fn load_initial_player_probe(env: &WowLuaEnv) -> (String, String) {
          INITIAL_PLAYER_CLASS = class; INITIAL_PLAYER_RACE = race; \
          if C_SpecializationInfo and C_SpecializationInfo.GetSpecialization then \
              INITIAL_PLAYER_SPEC = C_SpecializationInfo.GetSpecialization() \
-         end",
+         end \
+         local config = C_ClassTalents and C_ClassTalents.GetActiveConfigID(); \
+         local info = config and C_Traits.GetConfigInfo(config); \
+         INITIAL_TALENT_TREE = info and info.treeIDs[1]",
     )
     .unwrap();
     let loaded =
@@ -76,6 +79,55 @@ fn saved_and_default_class_and_race_reach_addon_initialization() {
         apply_initial_player_settings(&env, &config, None).unwrap();
         assert_eq!(load_initial_player_probe(&env), expected);
     }
+}
+
+/// The probe add-on reads the tree of the active config while it loads.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+fn talent_tree_at_addon_load(class: &str, spec: Option<&str>) -> u32 {
+    let env = WowLuaEnv::new().unwrap();
+    let selection = crate::class_spec::parse_selection(Some(class), spec, None).unwrap();
+    apply_initial_player_settings(&env, &SimConfig::default(), selection.as_ref()).unwrap();
+    load_initial_player_probe(&env);
+    env.eval("return INITIAL_TALENT_TREE").unwrap()
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn addons_load_with_the_talent_tree_of_the_cli_class() {
+    let trees = [
+        850, 790, 774, 852, 795, 750, 786, 658, 720, 1000, 793, 854, 872,
+    ];
+    for (index, tree) in trees.into_iter().enumerate() {
+        let class = (index + 1).to_string();
+        assert_eq!(talent_tree_at_addon_load(&class, None), tree, "{class}");
+    }
+    assert_eq!(talent_tree_at_addon_load("12", Some("Devourer")), 854);
+}
+
+/// The class is set before the add-ons load and again after the start.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn the_cli_class_sends_no_talent_config_event_after_the_start() {
+    let env = WowLuaEnv::new().unwrap();
+    let selection = crate::class_spec::parse_selection(Some("Mage"), None, None).unwrap();
+    apply_initial_player_settings(&env, &SimConfig::default(), selection.as_ref()).unwrap();
+    env.exec(
+        "config_events = 0; local frame = CreateFrame('Frame'); \
+         frame:RegisterEvent('ACTIVE_COMBAT_CONFIG_CHANGED'); \
+         frame:SetScript('OnEvent', function() config_events = config_events + 1 end)",
+    )
+    .unwrap();
+    env.fire_event("PLAYER_ENTERING_WORLD").unwrap();
+    crate::class_spec::schedule_selection(&env, selection.unwrap());
+    env.exec_maybe_secure("", false).unwrap();
+    assert_eq!(player_class_and_race(&env).0, "MAGE");
+    assert_eq!(env.eval::<i32>("return config_events").unwrap(), 0);
+    env.exec("A_Admin.SetPlayerClass(2)").unwrap();
+    assert_eq!(env.eval::<i32>("return config_events").unwrap(), 1);
 }
 
 #[test]
