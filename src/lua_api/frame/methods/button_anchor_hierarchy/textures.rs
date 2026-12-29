@@ -11,7 +11,7 @@ use crate::lua_api::methods::{
     sync_child_to_rilua, table_get, val_to_string,
 };
 use crate::lua_bridge::stack_val;
-use crate::widget::DrawLayer;
+use crate::widget::slot_draw_layer;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -201,7 +201,7 @@ fn attach_button_texture_widget(
         }
         tex.parent_key = Some(parent_key.to_string());
         tex.is_slot_texture = true;
-        tex.draw_layer = DrawLayer::Artwork;
+        tex.draw_layer = slot_draw_layer(parent_key);
         tex.draw_sub_layer = 0;
     }
     if let Some(btn) = widgets.get_mut_visual(button_id) {
@@ -216,7 +216,6 @@ fn apply_highlight_texture_defaults(widgets: &mut crate::widget::WidgetRegistry,
     let Some(tex) = widgets.get_mut_visual(tex_id) else {
         return;
     };
-    tex.draw_layer = DrawLayer::Highlight;
     tex.alpha_mode = Some("ADD".to_string());
     tex.blend_mode = crate::render::BlendMode::Additive;
 }
@@ -498,11 +497,7 @@ fn slot_keeps_atlas(sim: &SimState, button_id: u64, parent_key: &str, atlas_name
 }
 
 fn reset_slot_layer(sim: &mut SimState, tex_id: u64, parent_key: &str) {
-    let layer = if parent_key == "HighlightTexture" {
-        DrawLayer::Highlight
-    } else {
-        DrawLayer::Artwork
-    };
+    let layer = slot_draw_layer(parent_key);
     let Some(texture) = sim.widgets.get_mut(tex_id) else {
         return;
     };

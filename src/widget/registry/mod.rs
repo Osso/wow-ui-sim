@@ -20,6 +20,7 @@ use super::{Frame, WidgetType, next_region_order};
 use crate::lua_api::animation::AnimationType;
 pub use anchor::AnchorCyclePath;
 pub use button_slots::ButtonState;
+pub(crate) use button_slots::slot_draw_layer;
 pub use region_animation::{PivotChange, PivotTransform, RegionTransform};
 pub use render_groups::CooldownPart;
 pub(crate) use render_groups::{is_region, is_strata_root_boundary, starts_render_group};

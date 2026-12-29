@@ -1,7 +1,7 @@
 //! State texture slots of buttons, which share `children_keys` with the parent keys.
 
 use super::WidgetRegistry;
-use crate::widget::{Frame, WidgetType};
+use crate::widget::{DrawLayer, Frame, WidgetType};
 
 const BUTTON_SLOTS: [&str; 6] = [
     "NormalTexture",
@@ -11,6 +11,15 @@ const BUTTON_SLOTS: [&str; 6] = [
     "CheckedTexture",
     "DisabledCheckedTexture",
 ];
+
+/// The draw layer of a texture that enters a slot (clean-room answer 470, 1.3).
+pub(crate) fn slot_draw_layer(key: &str) -> DrawLayer {
+    match key {
+        "HighlightTexture" => DrawLayer::Highlight,
+        "CheckedTexture" | "DisabledCheckedTexture" => DrawLayer::Overlay,
+        _ => DrawLayer::Artwork,
+    }
+}
 
 /// The state of a button. Each state has a texture slot.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

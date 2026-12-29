@@ -300,8 +300,8 @@ fn apply_button_texture_defaults(
     button_id: u64,
     key: &str,
 ) {
+    texture.draw_layer = crate::widget::slot_draw_layer(key);
     if key == "HighlightTexture" {
-        texture.draw_layer = crate::widget::DrawLayer::Highlight;
         texture.alpha_mode = Some("ADD".to_string());
         texture.blend_mode = crate::render::BlendMode::Additive;
     }

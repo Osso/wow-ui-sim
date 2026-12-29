@@ -620,6 +620,26 @@ fn a_highlight_setter_sets_the_blend_mode_and_shows_the_texture() {
         .unwrap();
 }
 
+/// Clean-room answer 470, 1.3.
+#[test]
+fn a_checked_texture_is_in_the_overlay_layer() {
+    WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+        for _, slot in ipairs({"CheckedTexture", "DisabledCheckedTexture"}) do
+            for _, object in ipairs({false, true}) do
+                local button = CreateFrame("CheckButton")
+                button["Set" .. slot](button, object and button:CreateTexture() or 134400)
+                local layer, sublevel = button["Get" .. slot](button):GetDrawLayer()
+                assert(layer == "OVERLAY" and sublevel == 0, slot .. ": " .. layer)
+            end
+        end
+    "#,
+        )
+        .unwrap();
+}
+
 /// A key alone does not put a texture in the slot.
 #[test]
 fn a_child_with_the_key_of_a_slot_enters_it_through_the_setter() {
