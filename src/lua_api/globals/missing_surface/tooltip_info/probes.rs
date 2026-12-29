@@ -1,5 +1,3 @@
-#[cfg(not(feature = "retail-12-0-5"))]
-use super::super::TOOLTIP_TYPE_UNIT_AURA;
 use super::super::{
     LINE_TYPE_SPELL_NAME, TOOLTIP_TYPE_COMPANION_PET, TOOLTIP_TYPE_ITEM, TOOLTIP_TYPE_SPELL,
 };
@@ -16,10 +14,6 @@ use super::sources::{
     tooltip_for_send_mail_item, tooltip_for_trade_player_item, trade_skill_item_id,
     trade_slot_item_id,
 };
-#[cfg(not(feature = "retail-12-0-5"))]
-use super::spell::lookup_player_aura;
-#[cfg(not(feature = "retail-12-0-5"))]
-use super::spell::lookup_player_aura_by_instance_id;
 #[cfg(not(any(
     feature = "client-wrath",
     feature = "client-era",
@@ -735,92 +729,18 @@ pub(super) fn c_tooltip_get_spell_by_id(state: &mut LuaState) -> LuaResult<u32> 
     Ok(1)
 }
 
-#[cfg(not(feature = "retail-12-0-5"))]
-pub(super) fn c_tooltip_get_unit_buff(state: &mut LuaState) -> LuaResult<u32> {
-    let _unit = String::from_stack(state, 1)?;
-    let index = slot_number(state, 2, usage!("GetUnitBuff(unitToken, index [, filter])"))?;
-    let aura = lookup_player_aura(state, index);
-    let tooltip = tooltip_for_unit_aura(state, aura);
-    state.push(tooltip);
-    Ok(1)
-}
-
-#[cfg(not(feature = "retail-12-0-5"))]
-pub(super) fn c_tooltip_get_unit_buff_by_aura_instance_id(state: &mut LuaState) -> LuaResult<u32> {
-    let unit = String::from_stack(state, 1)?;
-    let aura_instance_id = signed(
-        state,
-        2,
-        usage!("GetUnitBuffByAuraInstanceID(unitToken, auraInstanceID [, filter])"),
-    )?;
-    let aura = if unit == "player" {
-        lookup_player_aura_by_instance_id(state, aura_instance_id)
-    } else {
-        None
-    };
-    let tooltip = tooltip_for_unit_aura(state, aura);
-    state.push(tooltip);
-    Ok(1)
-}
-
-#[cfg(not(feature = "retail-12-0-5"))]
-pub(super) fn c_tooltip_get_unit_debuff(state: &mut LuaState) -> LuaResult<u32> {
-    let _unit = String::from_stack(state, 1)?;
-    let _index = slot_number(
-        state,
-        2,
-        usage!("GetUnitDebuff(unitToken, index [, filter])"),
-    )?;
-    let tooltip = empty_tooltip(state, TOOLTIP_TYPE_UNIT_AURA);
-    state.push(tooltip);
-    Ok(1)
-}
-
-#[cfg(not(feature = "retail-12-0-5"))]
-pub(super) fn c_tooltip_get_unit_debuff_by_aura_instance_id(
-    state: &mut LuaState,
-) -> LuaResult<u32> {
-    let _unit = String::from_stack(state, 1)?;
-    let _aura_instance_id = signed(
-        state,
-        2,
-        usage!("GetUnitDebuffByAuraInstanceID(unitToken, auraInstanceID [, filter])"),
-    )?;
-    let tooltip = empty_tooltip(state, TOOLTIP_TYPE_UNIT_AURA);
-    state.push(tooltip);
-    Ok(1)
-}
-
 pub(super) fn c_tooltip_get_unit_aura(state: &mut LuaState) -> LuaResult<u32> {
     crate::c_api::unit_aura_access::require_unit_aura_access(state, "C_TooltipInfo.GetUnitAura")?;
-    use crate::lua_api::globals::auras::{collect_visible_unit_auras, filter_from_str};
+    use crate::lua_api::globals::auras::collect_filtered_unit_auras;
     let unit = String::from_stack(state, 1)?;
     let index = slot_number(state, 2, usage!("GetUnitAura(unitToken, index [, filter])"))?;
     let filter = String::from_stack(state, 3).unwrap_or_default();
     let aura = index.checked_sub(1).and_then(|offset| {
         let offset = usize::try_from(offset).ok()?;
-        collect_visible_unit_auras(state, &unit, filter_from_str(&filter))
+        collect_filtered_unit_auras(state, &unit, &filter)
             .into_iter()
             .nth(offset)
     });
-    let tooltip = tooltip_for_unit_aura(state, aura);
-    state.push(tooltip);
-    Ok(1)
-}
-
-#[cfg(not(feature = "retail-12-0-5"))]
-pub(super) fn c_tooltip_get_unit_aura_by_aura_instance_id(state: &mut LuaState) -> LuaResult<u32> {
-    let unit = String::from_stack(state, 1)?;
-    let aura_instance_id = signed(
-        state,
-        2,
-        usage!("GetUnitAuraByAuraInstanceID(unitToken, auraInstanceID [, filter])"),
-    )?;
-    let aura = if unit == "player" {
-        lookup_player_aura_by_instance_id(state, aura_instance_id)
-    } else {
-        None
-    };
     let tooltip = tooltip_for_unit_aura(state, aura);
     state.push(tooltip);
     Ok(1)

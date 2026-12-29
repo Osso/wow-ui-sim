@@ -437,10 +437,10 @@ fn blocked_filter_reindexes_and_same_instance_on_other_unit_remains_visible() {
 }
 
 #[test]
-fn missing_or_nonpositive_filtered_index_returns_current_empty_shape() {
+fn missing_or_zero_filtered_index_returns_current_empty_shape() {
     public_probe(
         r#"
-        for _, index in ipairs({0, -1, -37, 3, 999}) do
+        for _, index in ipairs({0, 3, 999}) do
             UBCheck(nil, 'player', index)
             UBCheck(nil, 'party1', index)
         end

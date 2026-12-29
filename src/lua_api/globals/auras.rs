@@ -22,7 +22,6 @@
 //! slots available", spinning forever (see
 //! docs/wiki/investigations/partyframe-tree.md).
 
-#[cfg(feature = "aura-instance-enumeration")]
 use crate::c_api::aura_filter::{
     AuraFilterContext, FilterTerm, FilterToken, aura_matches_terms, is_harmful_filter,
     parse_filter_terms,
@@ -249,7 +248,6 @@ pub(crate) fn filter_from_str(filter: &str) -> AuraFilter {
 }
 
 /// Collection polarity for parsed filter components, honoring negation.
-#[cfg(feature = "aura-instance-enumeration")]
 fn filter_from_terms(terms: &[FilterTerm]) -> AuraFilter {
     let has = |token: FilterToken| {
         terms
@@ -276,7 +274,6 @@ fn aura_matches_filter(aura: &AuraInfo, filter: AuraFilter) -> bool {
     }
 }
 
-#[cfg(any(feature = "retail-12-0-5", feature = "aura-containers"))]
 pub(crate) fn aura_matches_filter_string(
     aura: &AuraInfo,
     filter: &str,
@@ -464,7 +461,6 @@ pub(crate) fn collect_visible_unit_auras(
         .collect()
 }
 
-#[cfg(feature = "aura-instance-enumeration")]
 pub(crate) fn collect_filtered_unit_auras(
     state: &mut LuaState,
     unit: &str,

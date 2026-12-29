@@ -78,7 +78,8 @@ pub(crate) fn round7_guid(state: &LuaState, position: i32, usage: &str) -> LuaRe
     }
 }
 
-fn tooltip_api_name(usage: &str) -> &str {
+/// `C_TooltipInfo.GetItem` of `Usage: local data = C_TooltipInfo.GetItem(slot)`.
+pub(crate) fn tooltip_api_name(usage: &str) -> &str {
     usage
         .strip_prefix("Usage: local data = ")
         .and_then(|name| name.split_once('(').map(|(name, _)| name))

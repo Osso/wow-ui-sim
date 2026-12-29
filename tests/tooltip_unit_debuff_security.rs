@@ -437,24 +437,26 @@ fn blocked_visibility_precedes_index_and_is_unit_local() {
 }
 
 #[test]
-fn helpful_and_unknown_filters_do_not_select_harmful_or_helpful_sentinels() {
+fn a_helpful_filter_selects_nothing_and_an_unknown_one_restricts_nothing() {
     public_probe(
         r#"
-        for _, filter in ipairs({'HELPFUL', 'HELPFUL|PLAYER', 'UNKNOWN', 'UNKNOWN|PLAYER'}) do
+        for _, filter in ipairs({'HELPFUL', 'HELPFUL|PLAYER'}) do
             UDCheck(nil, 'player', 1, filter)
             UDCheck(nil, 'party1', 1, filter)
             UDCheck(nil, 'party2', 1, filter)
         end
+        UDCheck('Player outside source', 'player', 1, 'UNKNOWN')
+        UDCheck('Player own source', 'player', 1, 'PLAYER')
         UDRecovery()
     "#,
     );
 }
 
 #[test]
-fn unsupported_units_and_nonpositive_or_missing_rows_return_one_empty_dto() {
+fn unsupported_units_and_zero_or_missing_rows_return_one_empty_dto() {
     public_probe(
         r#"
-        for _, index in ipairs({0, -1, -37, 3, 999}) do
+        for _, index in ipairs({0, 3, 999, 2147483648}) do
             UDCheck(nil, 'player', index)
             UDCheck(nil, 'party1', index)
         end
@@ -613,7 +615,6 @@ fn secure_and_public_invalid_types_are_ordinary_errors_without_payload_leaks() {
             UDReject(false, 1, 1)
             UDReject(false, 'party1')
             UDReject(false, 'party1', nil)
-            UDReject(false, 'party1', '1')
             UDReject(false, 'party1', 1, 1)
         end)
         UDProperties()
@@ -622,13 +623,15 @@ fn secure_and_public_invalid_types_are_ordinary_errors_without_payload_leaks() {
 }
 
 #[test]
-fn fractional_nonfinite_and_out_of_i32_indexes_are_inferred_errors() {
+fn an_index_follows_the_lua_index_reader() {
     public_probe(
         r#"
-        for _, index in ipairs({1.5, -0.5, math.huge, -math.huge, 0/0, 2147483648, -2147483649}) do
+        for _, index in ipairs({-1, -0.5, math.huge, -math.huge, 0/0, 4294967296}) do
             UDReject(false, 'player', index)
             UDReject(false, 'missing', index)
         end
+        UDCheck('Player outside source', 'player', 1.9)
+        UDCheck('Player own source', 'player', '2')
     "#,
     );
 }
