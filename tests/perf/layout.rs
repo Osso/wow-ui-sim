@@ -258,7 +258,6 @@ fn dirty_strata_params<'a>(
         size: perf_screen_size(),
         strata_buckets,
         widgets: &state.widgets,
-        pressed_frame: None,
         hovered_frame: None,
         message_frames: &state.message_frames,
         tooltip_data,

@@ -8,11 +8,10 @@
 use sim_gui::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-/// Helper: build a quad batch for a named subtree with given button state.
+/// Helper: build a quad batch for a named subtree with the given hovered frame.
 fn build_batch_for_button(
     env: &wow_ui_sim::lua_api::WowLuaEnv,
     root: &str,
-    pressed: Option<u64>,
     hovered: Option<u64>,
 ) -> wow_ui_sim::render::QuadBatch {
     env.set_screen_size(1024.0, 768.0);
@@ -29,7 +28,6 @@ fn build_batch_for_button(
     build_quad_batch_for_registry(
         RegistryQuadBatchParams::new(&state.widgets, (1024.0, 768.0), &buckets)
             .root_name(Some(root))
-            .pressed_frame(pressed)
             .hovered_frame(hovered),
     )
 }
@@ -113,7 +111,7 @@ fn normal_vs_pressed_texture() {
     };
 
     // Normal state: NormalTexture renders, PushedTexture does not
-    let batch = build_batch_for_button(&env, "TestStateTex", None, None);
+    let batch = build_batch_for_button(&env, "TestStateTex", None);
     assert!(
         batch
             .texture_requests
@@ -130,7 +128,8 @@ fn normal_vs_pressed_texture() {
     );
 
     // Pressed state: PushedTexture renders, NormalTexture does not
-    let batch = build_batch_for_button(&env, "TestStateTex", Some(btn_id), None);
+    env.state().borrow_mut().press_button(btn_id);
+    let batch = build_batch_for_button(&env, "TestStateTex", None);
     assert!(
         !batch
             .texture_requests
@@ -162,7 +161,7 @@ fn state_texture_child_stays_hidden_when_button_is_hidden() {
     )
     .unwrap();
 
-    let batch = build_batch_for_button(&env, "TestHiddenStateTex", None, None);
+    let batch = build_batch_for_button(&env, "TestHiddenStateTex", None);
     assert!(
         !batch
             .texture_requests
@@ -195,7 +194,7 @@ fn highlight_texture_only_when_hovered() {
     };
 
     // Not hovered: no highlight texture
-    let batch = build_batch_for_button(&env, "TestHighlight", None, None);
+    let batch = build_batch_for_button(&env, "TestHighlight", None);
     assert!(
         !batch
             .texture_requests
@@ -205,7 +204,7 @@ fn highlight_texture_only_when_hovered() {
     );
 
     // Hovered: highlight texture appears
-    let batch = build_batch_for_button(&env, "TestHighlight", None, Some(btn_id));
+    let batch = build_batch_for_button(&env, "TestHighlight", Some(btn_id));
     assert!(
         batch
             .texture_requests
@@ -274,14 +273,8 @@ fn locked_button_highlight_renders_once_without_hover_and_unlock_restores_hover(
         .widgets
         .get_id_by_name("TestLockButton")
         .unwrap();
-    let count = |hovered| {
-        red_highlight_quads(&build_batch_for_button(
-            &env,
-            "TestLockParent",
-            None,
-            hovered,
-        ))
-    };
+    let count =
+        |hovered| red_highlight_quads(&build_batch_for_button(&env, "TestLockParent", hovered));
 
     assert_eq!(count(None), 0, "unlocked nonhover must not emit highlight");
     assert_eq!(count(Some(button_id)), 1, "ordinary hover emits once");
@@ -294,12 +287,9 @@ fn locked_button_highlight_renders_once_without_hover_and_unlock_restores_hover(
         "locked hover must not double-emit"
     );
 
-    let mouse_pressed = red_highlight_quads(&build_batch_for_button(
-        &env,
-        "TestLockParent",
-        Some(button_id),
-        Some(button_id),
-    ));
+    env.state().borrow_mut().press_button(button_id);
+    let mouse_pressed = count(Some(button_id));
+    env.state().borrow_mut().release_button(button_id);
     env.exec("TestLockButton:SetButtonState('PUSHED')").unwrap();
     let pushed = count(None);
     env.exec("TestLockButton:SetButtonState('NORMAL'); TestLockButton:Disable()")
@@ -383,14 +373,8 @@ fn explicitly_hidden_highlight_does_not_draw() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(RED_HIGHLIGHT_FIXTURE).unwrap();
     let button_id = env.state().borrow().widgets.get_id_by_name("TestShownFlag");
-    let count = |hovered| {
-        red_highlight_quads(&build_batch_for_button(
-            &env,
-            "TestShownFlag",
-            None,
-            hovered,
-        ))
-    };
+    let count =
+        |hovered| red_highlight_quads(&build_batch_for_button(&env, "TestShownFlag", hovered));
     env.exec("highlight:Hide()").unwrap();
     assert_eq!(count(button_id), 0, "hover does not show a hidden texture");
     env.exec("TestShownFlag:LockHighlight()").unwrap();
@@ -457,7 +441,7 @@ fn disabled_button_shows_disabled_texture() {
     };
 
     // Disabled + not interacted: DisabledTexture shows, NormalTexture hidden
-    let batch = build_batch_for_button(&env, "TestDisabled", None, None);
+    let batch = build_batch_for_button(&env, "TestDisabled", None);
     assert!(
         has_path(&batch, "button-disabled"),
         "Disabled state should render DisabledTexture"
@@ -476,7 +460,8 @@ fn disabled_button_shows_disabled_texture() {
     );
 
     // Disabled + pressed: still shows DisabledTexture (pressing disabled button is a no-op)
-    let batch = build_batch_for_button(&env, "TestDisabled", Some(btn_id), None);
+    env.state().borrow_mut().press_button(btn_id);
+    let batch = build_batch_for_button(&env, "TestDisabled", None);
     assert!(
         has_path(&batch, "button-disabled"),
         "Disabled+pressed should still show DisabledTexture"
@@ -488,7 +473,7 @@ fn disabled_button_shows_disabled_texture() {
 
     // Re-enable: NormalTexture returns, DisabledTexture hidden
     env.exec("TestDisabled:Enable()").unwrap();
-    let batch = build_batch_for_button(&env, "TestDisabled", None, None);
+    let batch = build_batch_for_button(&env, "TestDisabled", None);
     assert!(
         has_path(&batch, "button-up"),
         "Re-enabled should render NormalTexture"
@@ -616,7 +601,7 @@ fn clearing_button_texture_hides_rendered_child_texture() {
     )
     .unwrap();
 
-    let before = build_batch_for_button(&env, "TestClearNormalTextureRender", None, None);
+    let before = build_batch_for_button(&env, "TestClearNormalTextureRender", None);
     assert!(
         before
             .texture_requests
@@ -627,7 +612,7 @@ fn clearing_button_texture_hides_rendered_child_texture() {
 
     env.exec(r#"TestClearNormalTextureRender:ClearNormalTexture()"#)
         .unwrap();
-    let after = build_batch_for_button(&env, "TestClearNormalTextureRender", None, None);
+    let after = build_batch_for_button(&env, "TestClearNormalTextureRender", None);
     assert!(
         !after
             .texture_requests
