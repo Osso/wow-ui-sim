@@ -136,34 +136,31 @@ fn reload_factory_attribute_dispatch_preserves_arguments_returns_and_frame_isola
     let env = WowLuaEnv::new().unwrap();
     env.exec(
         r#"
-        for _, direct in ipairs({false, true}) do
-            local frames = {CreateFrame('Frame'), CreateFrame('Frame')}
-            local log = {}
-            for index, frame in ipairs(frames) do
-                local count = 0
-                local expected = frame
-                local function changed(self, ...)
-                    count = count + 1
-                    assert(self == expected and select('#', ...) == 2)
-                    local key, value = ...
-                    assert(key == 'probe')
-                    log[#log + 1] = {index, count, value, self:GetAttribute(key)}
-                    return 'discarded', nil, 41
-                end
-                if direct then frame.OnAttributeChanged = changed
-                else frame:SetScript('OnAttributeChanged', changed) end
+        local frames = {CreateFrame('Frame'), CreateFrame('Frame')}
+        local log = {}
+        for index, frame in ipairs(frames) do
+            local count = 0
+            local expected = frame
+            local function changed(self, ...)
+                count = count + 1
+                assert(self == expected and select('#', ...) == 2)
+                local key, value = ...
+                assert(key == 'probe')
+                log[#log + 1] = {index, count, value, self:GetAttribute(key)}
+                return 'discarded', nil, 41
             end
-            assert(select('#', frames[1]:SetAttribute('probe', 73)) == 0)
-            frames[2]:SetAttribute('probe', 'second')
-            frames[1]:SetAttribute('probe', false)
-            assert(frames[1]:GetAttribute('probe') == false)
-            frames[1]:SetAttribute('probe', nil)
-            assert(#log == 4)
-            assert(log[1][1] == 1 and log[1][2] == 1 and log[1][3] == 73 and log[1][4] == 73)
-            assert(log[2][1] == 2 and log[2][2] == 1 and log[2][3] == 'second')
-            assert(log[3][1] == 1 and log[3][2] == 2 and log[3][3] == false and log[3][4] == false)
-            assert(log[4][1] == 1 and log[4][2] == 3 and log[4][3] == nil and log[4][4] == nil)
+            frame:SetScript('OnAttributeChanged', changed)
         end
+        assert(select('#', frames[1]:SetAttribute('probe', 73)) == 0)
+        frames[2]:SetAttribute('probe', 'second')
+        frames[1]:SetAttribute('probe', false)
+        assert(frames[1]:GetAttribute('probe') == false)
+        frames[1]:SetAttribute('probe', nil)
+        assert(#log == 4)
+        assert(log[1][1] == 1 and log[1][2] == 1 and log[1][3] == 73 and log[1][4] == 73)
+        assert(log[2][1] == 2 and log[2][2] == 1 and log[2][3] == 'second')
+        assert(log[3][1] == 1 and log[3][2] == 2 and log[3][3] == false and log[3][4] == false)
+        assert(log[4][1] == 1 and log[4][2] == 3 and log[4][3] == nil and log[4][4] == nil)
         "#,
     )
     .unwrap();
@@ -178,24 +175,21 @@ fn reload_factory_attribute_errors_are_reported_without_escaping_set_attribute()
         seterrorhandler(function(message)
             AttributeFactoryErrors[#AttributeFactoryErrors + 1] = tostring(message)
         end)
-        for _, direct in ipairs({false, true}) do
-            local bad, good = CreateFrame('Frame'), CreateFrame('Frame')
-            local function fail(self, key, value)
-                assert(self == bad and key == 'probe' and value == 19)
-                error('factory attribute failure')
-            end
-            if direct then bad.OnAttributeChanged = fail
-            else bad:SetScript('OnAttributeChanged', fail) end
-            local ok = pcall(bad.SetAttribute, bad, 'probe', 19)
-            assert(ok and bad:GetAttribute('probe') == 19)
-            good:SetScript('OnAttributeChanged', function(self, key, value)
-                assert(self == good and key == 'probe' and value == 23)
-                self.observed = value
-            end)
-            good:SetAttribute('probe', 23)
-            assert(good.observed == 23)
+        local bad, good = CreateFrame('Frame'), CreateFrame('Frame')
+        local function fail(self, key, value)
+            assert(self == bad and key == 'probe' and value == 19)
+            error('factory attribute failure')
         end
-        assert(#AttributeFactoryErrors == 2)
+        bad:SetScript('OnAttributeChanged', fail)
+        local ok = pcall(bad.SetAttribute, bad, 'probe', 19)
+        assert(ok and bad:GetAttribute('probe') == 19)
+        good:SetScript('OnAttributeChanged', function(self, key, value)
+            assert(self == good and key == 'probe' and value == 23)
+            self.observed = value
+        end)
+        good:SetAttribute('probe', 23)
+        assert(good.observed == 23)
+        assert(#AttributeFactoryErrors == 1)
         for _, message in ipairs(AttributeFactoryErrors) do
             assert(message:find('factory attribute failure', 1, true))
         end
@@ -204,32 +198,64 @@ fn reload_factory_attribute_errors_are_reported_without_escaping_set_attribute()
     .unwrap();
 }
 
+/// In a script, level 2 is the C function that started it and level 3 its Lua caller
+/// (clean-room 472).
 #[test]
-fn reload_factory_attribute_caller_environments_are_fresh_for_every_dispatch() {
+fn a_script_sees_the_c_function_and_then_the_lua_caller() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
         r#"
-        for _, direct in ipairs({false, true}) do
-            local calls = 0
-            local function changed(self, key, value)
-                assert(key == 'probe' and value == 5)
-                -- A callback may inspect/change its Lua caller's environment.
-                -- That must not poison a subsequent dispatch on either frame.
-                assert(getfenv(2) == _G)
-                -- The caller of a script is SetAttribute, a C function.
-                if direct then setfenv(2, { poisoned = true }) end
-                calls = calls + 1
-            end
-            local first, second = CreateFrame('Frame'), CreateFrame('Frame')
-            for _, frame in ipairs({first, second}) do
-                if direct then frame.OnAttributeChanged = changed
-                else frame:SetScript('OnAttributeChanged', changed) end
-            end
-            first:SetAttribute('probe', 5)
-            second:SetAttribute('probe', 5)
-            first:SetAttribute('probe', 5)
-            assert(calls == 3)
+        local seen
+        local function look() seen = { getfenv(2), getfenv(3) } end
+        local callerEnvironment = setmetatable({}, { __index = _G })
+        local function check(call, level3)
+            seen = nil
+            setfenv(call, callerEnvironment)()
+            assert(seen[1] == _G, "level 2")
+            assert(seen[2] == level3, "level 3")
         end
+
+        local frame = CreateFrame("Frame")
+        frame:SetScript("OnAttributeChanged", look)
+        check(function() frame:SetAttribute("probe", 1) end, callerEnvironment)
+        check(function() pcall(frame.SetAttribute, frame, "probe", 1) end, _G)
+
+        local slider = CreateFrame("Slider")
+        slider:SetMinMaxValues(0, 10)
+        slider:SetValue(1)
+        slider:SetScript("OnValueChanged", look)
+        check(function() slider:SetValue(5) end, callerEnvironment)
+
+        local hidden = CreateFrame("Frame")
+        hidden:Hide()
+        hidden:SetScript("OnShow", look)
+        check(function() hidden:Show() end, callerEnvironment)
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn a_script_changes_the_environment_of_its_lua_caller_only() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local frame = CreateFrame("Frame")
+        local message
+        frame:SetScript("OnAttributeChanged", function()
+            local ok
+            ok, message = pcall(function() setfenv(4, {}) end)
+            assert(not ok)
+        end)
+        local function caller()
+            frame:SetAttribute("probe", 1)
+            return marker
+        end
+        assert(caller() == nil)
+        assert(message:find("'setfenv' cannot change environment of given object", 1, true), message)
+
+        frame:SetScript("OnAttributeChanged", function() setfenv(3, { marker = 7 }) end)
+        assert(caller() == 7)
         "#,
     )
     .unwrap();
@@ -253,9 +279,7 @@ const RELOAD_FACTORIES: &str = r#"
         frame:RegisterEvent('PLAYER_ENTERING_WORLD')
         frame:SetScript('OnEvent', record(frame, 'base'))
         frame:HookScript('OnEvent', record(frame, 'hook'))
-        local changed = record(frame, 'attribute')
-        if index == 1 then frame:SetScript('OnAttributeChanged', changed)
-        else frame.OnAttributeChanged = changed end
+        frame:SetScript('OnAttributeChanged', record(frame, 'attribute'))
         FactoryReloadFrames[index] = frame
     end
 "#;

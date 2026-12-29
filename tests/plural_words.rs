@@ -83,6 +83,8 @@ fn a_stored_message_keeps_the_code() {
     let env = run(r#"
         CreateFrame("MessageFrame", "PluralMessages", UIParent):AddMessage("2 |4day:days;")
     "#);
+    // Wrath shows a new message at the next update.
+    env.fire_on_update(0.0).unwrap();
     let sim = env.state().borrow();
     let id = sim.widgets.get_id_by_name("PluralMessages").unwrap();
     assert_eq!(sim.message_frames[&id].messages[0].text, "2 |4day:days;");

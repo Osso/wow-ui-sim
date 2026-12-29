@@ -11,8 +11,8 @@ use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, frame_id_from_stack, frame_ref, val_to_string,
 };
 use crate::lua_api::script_helpers::{
-    ScriptBinding, ScriptDispatchHandler, ScriptRun, call_function_reporting, get_script_entry,
-    protected_lua_pcall_state, run_script_entry_reporting,
+    ScriptBinding, ScriptDispatchHandler, ScriptRun, get_script_entry, protected_lua_pcall_state,
+    run_script_entry_reporting,
 };
 use crate::lua_api::taint::runtime_error_with_taint;
 use crate::lua_bridge::stack_val;
@@ -116,13 +116,11 @@ pub(super) fn set_attribute(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     };
     store_simple_attribute(state, id, &name, value)?;
-    let name = create_string(state, &attribute_key(&name));
-    let frame = frame_ref(state, id)?;
     let entry = get_script_entry(state, id, "OnAttributeChanged", ScriptBinding::Normal);
     if let Some(entry) = entry {
+        let name = create_string(state, &attribute_key(&name));
+        let frame = frame_ref(state, id)?;
         dispatch_attribute_changed(state, &entry, frame, name, value);
-    } else {
-        dispatch_direct_attribute_changed(state, frame, name, value);
     }
     Ok(0)
 }
@@ -135,32 +133,6 @@ pub(super) fn dispatch_attribute_changed(
     value: Val,
 ) {
     let _ = run_script_entry_reporting(state, ScriptRun::STORED, entry, &[frame, name, value]);
-}
-
-fn dispatch_direct_attribute_changed(state: &mut LuaState, frame: Val, name: Val, value: Val) {
-    let Ok(dispatcher) = crate::lua_api::script_helpers::load_constant_factory(
-        state,
-        r#"
-        local frame, name, value = ...
-        local env = debug.getfenv(frame)
-        local fields = env and env[1]
-        local handler = fields and rawget(fields, "OnAttributeChanged")
-        if type(handler) ~= "function" then
-            local ok, direct = pcall(rawget, frame, "OnAttributeChanged")
-            if ok then
-                handler = direct
-            end
-        end
-        if type(handler) == "function" then
-            handler(frame, name, value)
-        end
-        "#,
-        "=(string)",
-    ) else {
-        return;
-    };
-    let dispatcher = Val::Function(dispatcher.gc_ref());
-    let _ = call_function_reporting(state, dispatcher, &[frame, name, value]);
 }
 
 pub(super) fn set_attribute_no_handler(state: &mut LuaState) -> LuaResult<u32> {

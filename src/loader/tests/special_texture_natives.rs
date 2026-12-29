@@ -412,3 +412,145 @@ fn slot_textures_set_the_parent_links_of_every_template_level() {
         }
     }
 }
+
+/// Clean-room answer 449, 6.6 and 7C.2: a written key is a plain field. The stock pair is in
+/// `CommonSquareIconButtonTemplate`, `UIWidgetBaseButtonTemplate` and `TieredEntranceTraitsContainer`.
+#[test]
+fn a_written_key_with_the_name_of_another_slot_leaves_the_slots() {
+    const NORMAL: &str = r#"<NormalTexture file="Interface\Buttons\UI-Panel-Button-Up"/>"#;
+    const DISABLED: &str =
+        r#"<DisabledTexture parentKey="NormalTexture" file="Interface\Buttons\WHITE8X8"/>"#;
+    const LAYER: &str = r#"<Layers><Layer level="OVERLAY">
+        <Texture parentKey="NormalTexture" file="Interface\Buttons\WHITE8X8"/></Layer></Layers>"#;
+    let xml = [
+        ("NormalFirst", format!("{NORMAL}{DISABLED}")),
+        ("DisabledFirst", format!("{DISABLED}{NORMAL}")),
+        ("LayerKey", format!("{LAYER}{NORMAL}")),
+    ]
+    .map(|(name, elements)| {
+        format!(
+            r#"<Button name="{name}Template" virtual="true">{elements}</Button>
+            <Button name="{name}" parent="UIParent">{elements}</Button>"#
+        )
+    })
+    .concat();
+    let t = load_test_xml("test-written-slot-key", &format!("<Ui>{xml}</Ui>"));
+    t.env
+        .exec(
+            r#"
+        local function check(button, written)
+            local normal, field = button:GetNormalTexture(), button.NormalTexture
+            assert(normal and field and normal ~= field, "the slot and the field are two objects")
+            assert(normal:GetTexture() ~= field:GetTexture(), "each has its own image")
+            assert(button:GetDisabledTexture() == written(button), "disabled slot")
+            button:SetNormalTexture("Interface\\Buttons\\UI-Panel-Button-Down")
+            assert(button:GetNormalTexture() == normal and button.NormalTexture == field)
+            field:SetParentKey("NormalTexture")
+            button.NormalTexture = nil
+            assert(button:GetNormalTexture() == normal, "an empty field leaves the slot")
+            button.NormalTexture = field
+            assert(button:GetNormalTexture() == normal, "an assignment leaves the slot")
+            field:ClearParentKey()
+            assert(button:GetNormalTexture() == normal)
+            assert(button:GetDisabledTexture() == written(button), "a cleared key leaves the slot")
+        end
+        local function make(name) return CreateFrame("Button", nil, UIParent, name .. "Template") end
+        for _, name in ipairs({"NormalFirst", "DisabledFirst"}) do
+            for _, button in ipairs({_G[name], make(name)}) do
+                local field = button.NormalTexture
+                check(button, function() return field end)
+            end
+        end
+        for _, button in ipairs({LayerKey, make("LayerKey")}) do
+            check(button, function() return nil end)
+        end
+    "#,
+        )
+        .unwrap();
+}
+
+const STATE_SLOTS: [&str; 6] = [
+    "Normal",
+    "Pushed",
+    "Disabled",
+    "Highlight",
+    "Checked",
+    "DisabledChecked",
+];
+
+/// Three buttons whose six state textures inherit `Art`: `FromXml`, `MadeByLua`, and `Changed`,
+/// whose own elements have the attributes `changed`.
+fn load_state_texture_buttons(test: &str, art: &str, changed: &str) -> TestCtx {
+    let elements = |attributes: &str| {
+        STATE_SLOTS
+            .map(|slot| format!(r#"<{slot}Texture inherits="Art" {attributes}/>"#))
+            .concat()
+    };
+    let (inherited, own) = (elements(""), elements(changed));
+    let xml = format!(
+        r#"<Ui>
+        <Texture name="Art" virtual="true" file="Interface\Buttons\WHITE8X8" {art}/>
+        <CheckButton name="StatesTemplate" virtual="true">{inherited}<Layers><Layer>
+            <Texture parentKey="Layer" inherits="Art"/>
+            <Texture parentKey="ChangedLayer" inherits="Art" {changed}/>
+        </Layer></Layers></CheckButton>
+        <CheckButton name="FromXml" parent="UIParent" inherits="StatesTemplate"/>
+        <CheckButton name="Changed" parent="UIParent" inherits="StatesTemplate">{own}</CheckButton>
+        <Script>MadeByLua = CreateFrame("CheckButton", nil, UIParent, "StatesTemplate")</Script>
+        </Ui>"#
+    );
+    load_test_xml(test, &xml)
+}
+
+/// Stock users: `UIWidgetBaseButtonTemplate` and the zoom buttons of the minimap.
+#[test]
+fn texture_elements_apply_desaturated() {
+    let t = load_state_texture_buttons(
+        "test-desaturated-textures",
+        r#"desaturated="true""#,
+        r#"desaturated="false""#,
+    );
+    t.env
+        .exec(
+            r#"
+        for button, gray in pairs({[FromXml] = true, [MadeByLua] = true, [Changed] = false}) do
+            for _, slot in ipairs({"Normal", "Pushed", "Disabled", "Highlight", "Checked", "DisabledChecked"}) do
+                local texture = button["Get" .. slot .. "Texture"](button)
+                assert(texture:IsDesaturated() == gray, slot)
+            end
+            assert(button.Layer:IsDesaturated() and not button.ChangedLayer:IsDesaturated())
+        end
+    "#,
+        )
+        .unwrap();
+}
+
+/// Stock user: the highlight of `CommonSquareIconButtonTemplate`.
+#[test]
+fn state_texture_elements_apply_alpha() {
+    let t =
+        load_state_texture_buttons("test-state-texture-alpha", r#"alpha="0.5""#, r#"alpha="0""#);
+    t.env
+        .exec(
+            r#"
+        local plain = UIParent:CreateTexture()
+        plain:SetAlpha(0.5)
+        local half = plain:GetAlpha() -- a texture stores its alpha as one byte
+        assert(half > 0 and half < 1)
+        for button, alpha in pairs({[FromXml] = half, [MadeByLua] = half, [Changed] = 0}) do
+            for _, slot in ipairs({"Normal", "Pushed", "Disabled", "Highlight", "Checked", "DisabledChecked"}) do
+                local texture = button["Get" .. slot .. "Texture"](button)
+                assert(texture:GetAlpha() == alpha, slot)
+            end
+        end
+        local highlight = FromXml:GetHighlightTexture()
+        FromXml:SetHighlightTexture("Interface\\Buttons\\UI-Panel-Button-Up")
+        assert(FromXml:GetHighlightTexture() == highlight and highlight:GetAlpha() == half, "new file")
+        if FromXml.SetHighlightAtlas then
+            FromXml:SetHighlightAtlas("common-button-square-gray-up")
+            assert(FromXml:GetHighlightTexture() == highlight and highlight:GetAlpha() == half, "new atlas")
+        end
+    "#,
+        )
+        .unwrap();
+}

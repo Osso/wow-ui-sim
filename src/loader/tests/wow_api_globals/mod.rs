@@ -21,6 +21,7 @@ macro_rules! current_retail_ptr_test_modules {
 }
 
 current_retail_ptr_test_modules! {
+    mod patch_12_0_0_item_creation_context_additions;
     mod patch_12_1_5_intl_normalization;
     mod patch_12_1_5_weather_type_enums;
 }
@@ -189,7 +190,6 @@ mod patch_12_0_0_housing_favor_update_type_enums;
 mod patch_12_0_0_housing_recent_ally_error_constants;
 mod patch_12_0_0_housing_room_component_flags_enums;
 mod patch_12_0_0_initiative_flags_enums;
-mod patch_12_0_0_item_creation_context_additions;
 mod patch_12_0_0_item_creation_context_removals;
 mod patch_12_0_0_lfg_entry_general_playstyle_enums;
 mod patch_12_0_0_limited_input_type_enums;

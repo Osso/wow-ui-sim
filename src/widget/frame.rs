@@ -418,8 +418,10 @@ pub struct FrameCold {
     pub mouse_motion_enabled: bool,
     /// User-set frame ID (from XML `id` attribute or SetID()).
     pub user_id: i32,
-    /// Button state: 0=NORMAL, 1=PUSHED (set by SetButtonState from Lua).
+    /// Button state: 0=NORMAL, 1=PUSHED (set by SetButtonState and by the mouse).
     pub button_state: u8,
+    /// Second argument of SetButtonState: the mouse does not change the state.
+    pub button_state_locked: bool,
     /// Text offset applied while a button is visually pressed.
     pub pushed_text_offset: (f32, f32),
     // --- Slider fields ---
@@ -958,6 +960,14 @@ impl Frame {
         !matches!(
             self.attributes.get("__enabled"),
             Some(AttributeValue::Boolean(false))
+        )
+    }
+
+    /// The checked value of a CheckButton.
+    pub fn is_checked(&self) -> bool {
+        matches!(
+            self.attributes.get("__checked"),
+            Some(AttributeValue::Boolean(true))
         )
     }
 

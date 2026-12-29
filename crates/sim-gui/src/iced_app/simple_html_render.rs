@@ -185,7 +185,7 @@ fn paint_style(style: &BlockStyle, alpha: f32) -> TextStyle {
         justify_h: TextJustify::from_wow_str(&style.justify_h),
         justify_v: TextJustify::Left,
         shadow: None,
-        shadow_offset: (0.0, 0.0),
+        shadow_offset: style.shadow_offset,
         outline: text_outline(style.font_object.as_deref()),
         alpha_gradient: None,
     }

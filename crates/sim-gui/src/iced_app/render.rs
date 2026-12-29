@@ -500,7 +500,6 @@ impl App {
                 size,
                 strata_buckets,
                 widgets: &state.widgets,
-                pressed_frame: self.pressed_frame,
                 hovered_frame: self.hovered_frame,
                 message_frames: &state.message_frames,
                 tooltip_data: &tooltip_data,

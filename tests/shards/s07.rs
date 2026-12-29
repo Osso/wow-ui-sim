@@ -1046,6 +1046,9 @@ mod tooltip_round7;
 #[path = "../tooltip_shrink_to_fit_wrapped.rs"]
 mod tooltip_shrink_to_fit_wrapped;
 
+#[path = "../trait_entry_tooltip.rs"]
+mod trait_entry_tooltip;
+
 #[path = "../transmog_outfit_forever_publication.rs"]
 mod transmog_outfit_forever_publication;
 

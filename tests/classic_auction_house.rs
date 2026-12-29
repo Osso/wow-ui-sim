@@ -88,6 +88,32 @@ fn bid_shows_on_the_bids_tab() {
 }
 
 #[test]
+fn leading_bidder_pays_only_the_difference() {
+    run(r#"
+        local function buyout(bidder, money)
+            A_Admin.ClearAuctionBids()
+            A_Admin.AddAuctionBid(201, 159, 1, 20, 300, 1000, 4, 86400, bidder)
+            A_Admin.SetMoney(money)
+            PlaceAuctionBid("bidder", 1, 1000)
+            return GetMoney(), GetNumAuctionItems("bidder")
+        end
+        local function expect(bidder, before, after, rows)
+            local money, count = buyout(bidder, before)
+            assert(money == after and count == rows, before .. ": " .. money .. ", " .. count)
+        end
+        local player, other = UnitGUID("player"), "Player-1-00000002"
+        expect(player, 699, 699, 1)
+        expect(player, 700, 0, 0)
+        expect(other, 999, 999, 1)
+        expect(other, 1000, 0, 0)
+        A_Admin.AddAuctionBid(201, 159, 1, 20, 300, 1000, 4, 86400, player)
+        A_Admin.SetMoney(100)
+        PlaceAuctionBid("bidder", 1, 400)
+        assert(GetMoney() == 0, GetMoney())
+    "#);
+}
+
+#[test]
 fn buyout_button_pays_and_mails_the_item() {
     run(r#"
         BrowseSearchButton:Click()

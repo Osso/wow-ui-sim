@@ -90,7 +90,6 @@ impl App {
                     &buckets,
                 )
                 .root_name(filter)
-                .pressed_frame(self.pressed_frame)
                 .hovered_frame(self.hovered_frame)
                 .text_ctx(Some((&mut fs, &mut glyph_atlas)))
                 .message_frames(Some(&state.message_frames))

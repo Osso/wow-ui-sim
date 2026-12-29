@@ -34,7 +34,10 @@ fn panel_bootstrap(addon: &str, file: &str) -> WowLuaEnv {
         .iter()
         .find(|a| a.folder_name == addon)
         .unwrap();
-    assert!(entry.bootstrap_loaded, "original bootstrap not executed");
+    assert!(
+        !entry.started_bootstrap_files.is_empty(),
+        "original bootstrap not executed"
+    );
     assert!(
         !entry.loaded,
         "fixture preloaded full target addon, not LoD"

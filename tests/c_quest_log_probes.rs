@@ -42,13 +42,41 @@ fn get_num_quest_log_entries_reflects_state_mutation() {
     assert_eq!(total, 0);
 }
 
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 #[test]
-fn get_max_num_quests_can_accept_returns_classic_limit() {
+fn a_task_counts_as_a_quest_and_the_header_does_not() {
     let env = env();
-    let max_quests: i32 = env
-        .eval("return C_QuestLog.GetMaxNumQuestsCanAccept()")
+    {
+        let mut sim = env.state().borrow_mut();
+        let entries = &mut sim.quest_log_entries.entries;
+        let mut task = entries[0].clone();
+        task.quest_id = 990_480;
+        task.info_flags.is_task = true;
+        entries.push(task);
+    }
+    let counts: (i32, i32) = env
+        .eval("return C_QuestLog.GetNumQuestLogEntries()")
         .unwrap();
-    assert_eq!(max_quests, 25);
+    assert_eq!(counts, (6, 5));
+}
+
+/// Clean-room answer 480; Era, Anniversary and Wrath are INFERRED or UNKNOWN.
+#[test]
+fn the_quest_limits_are_the_numbers_of_the_client() {
+    let limits: (i32, i32) = env()
+        .eval("return C_QuestLog.GetMaxNumQuests(), C_QuestLog.GetMaxNumQuestsCanAccept()")
+        .unwrap();
+    let expected = match wow_ui_sim::client_profile::ACTIVE {
+        ClientProfile::Retail | ClientProfile::Ptr => (175, 35),
+        ClientProfile::WowForever => (175, 40),
+        ClientProfile::Era => (25, 20),
+        ClientProfile::Mists | ClientProfile::Anniversary | ClientProfile::Wrath => (25, 25),
+    };
+    assert_eq!(limits, expected);
 }
 
 // ── GetInfo ───────────────────────────────────────────────────────────────────
@@ -335,16 +363,6 @@ fn get_quests_on_map_returns_seeded_quest_pois() {
     assert_eq!(count, 2);
     assert_eq!(first_id, 80000);
     assert_eq!(first_objectives, 2);
-}
-
-#[test]
-fn get_max_num_quests_returns_numeric_capacity() {
-    let env = env();
-    let max_num_quests: i32 = env.eval("return C_QuestLog.GetMaxNumQuests()").unwrap();
-    assert!(
-        max_num_quests > 0,
-        "QuestDataProvider needs a numeric quest-log capacity"
-    );
 }
 
 #[test]

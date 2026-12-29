@@ -25,24 +25,7 @@ struct Catalog {
     spells: BTreeMap<u32, SpellInfo>,
     descriptions: BTreeMap<u32, &'static str>,
     aura_descriptions: BTreeMap<u32, &'static str>,
-    #[cfg(feature = "client-wowforever")]
-    effects: BTreeMap<u32, EffectRow>,
 }
-
-/// The default index-0 `SpellEffect` row `parse_spell` already selects,
-/// kept for the Forever description resolver. Only the fields the
-/// FF64/FF65 resolved clauses need are decoded.
-#[cfg(feature = "client-wowforever")]
-pub struct EffectRow {
-    pub duration_index: i64,
-    pub base: f64,
-    pub period_ms: i64,
-    pub points_per_level: f64,
-    pub coefficient: f64,
-    pub bonus_coefficient: f64,
-    pub bonus_coefficient_from_ap: f64,
-}
-
 fn data_path() -> Result<PathBuf, String> {
     let exe = std::env::current_exe().map_err(|e| format!("locate executable: {e}"))?;
     let bundled = exe
@@ -164,8 +147,6 @@ fn parse(data: FileData) -> Result<Catalog, String> {
         spells: BTreeMap::new(),
         descriptions: BTreeMap::new(),
         aura_descriptions: BTreeMap::new(),
-        #[cfg(feature = "client-wowforever")]
-        effects: BTreeMap::new(),
     };
     for id in selected {
         insert_spell(&mut catalog, &tables, id)?;
@@ -186,8 +167,6 @@ fn insert_spell(catalog: &mut Catalog, tables: &SpellTables<'_>, id: u32) -> Res
     catalog
         .aura_descriptions
         .insert(id, text(texts, "AuraDescription_lang")?);
-    #[cfg(feature = "client-wowforever")]
-    catalog.effects.insert(id, parse_effect_row(misc, effect)?);
     Ok(())
 }
 
@@ -225,24 +204,6 @@ fn parse_spell(
     })
 }
 
-#[cfg(feature = "client-wowforever")]
-fn parse_effect_row(misc: &SpellRow, row: &SpellRow) -> Result<EffectRow, String> {
-    let value = |key: &str| {
-        row.get(key)
-            .and_then(Value::as_f64)
-            .ok_or_else(|| format!("Forever spell row missing number {key}"))
-    };
-    Ok(EffectRow {
-        duration_index: number(misc, "DurationIndex")?,
-        base: value("EffectBasePointsF")?,
-        period_ms: number(row, "EffectAuraPeriod")?,
-        points_per_level: value("EffectRealPointsPerLevel")?,
-        coefficient: value("Coefficient")?,
-        bonus_coefficient: value("EffectBonusCoefficient")?,
-        bonus_coefficient_from_ap: value("BonusCoefficientFromAP")?,
-    })
-}
-
 fn catalog() -> Result<&'static Catalog, String> {
     CATALOG.get_or_init(load).as_ref().map_err(Clone::clone)
 }
@@ -267,14 +228,6 @@ pub fn aura_description(id: u32) -> Option<&'static str> {
         .get(&id)
         .copied()
 }
-/// The single default effect row for a selected spell (always present:
-/// the catalog rejects selected spells without one). `None` only for IDs
-/// outside the selected set.
-#[cfg(feature = "client-wowforever")]
-pub fn effect_row(id: u32) -> Option<&'static EffectRow> {
-    catalog().unwrap_or_else(|e| panic!("{e}")).effects.get(&id)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -280,6 +280,7 @@ fn install_secure_runtime_surface(
     // temporary: master's `_G` snapshot where native publication is UNKNOWN.
     // Master took it after protected-global wrapping, before color overrides.
     copy_globals_into_secureenv_without_publication_evidence(lua)?;
+    super::globals::security::log_secure_nil_reads(lua)?;
     if crate::lua_api::addon_modules::enabled() {
         crate::lua_api::addon_modules::install_secure_import(lua.state_mut())?;
     }

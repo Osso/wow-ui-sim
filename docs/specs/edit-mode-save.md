@@ -39,7 +39,8 @@ source. User decision (2026-12-22): the simulator copy wins over the WTF files.
 - [ ] `C_EditMode.OnEditModeExit` and the session end save (VERIFIED native save points, items 56e
   and 65). A window close, Ctrl-Q and an in-game exit all end the session. `SetActiveLayout` does
   not save (VERIFIED item 65). INFERRED: `/reload` does not save; it keeps the state in memory.
-- [ ] A session end after a failed `/reload` saves too, although the exit reports the failure.
+- [ ] A session end after a failed `/reload`, or before the startup is complete, saves too, although
+  the exit reports the failure.
 - [ ] A new world entry in the same process saves before it loads again. A session that starts at
   character select saves like any other. Its files keep the name of the configured WTF character,
   also when the user enters with another one, as SavedVariables do.
@@ -52,7 +53,8 @@ source. User decision (2026-12-22): the simulator copy wins over the WTF files.
   the reconcile step, because `GetLayouts` returns them and the manager sends them back.
 - [ ] With game rule 14 (`CharacterlessLogin`) active no part is saved (VERIFIED item 70b).
 - [ ] A write uses a temporary file and a rename. A part that cannot be saved is reported with its
-  path at the save point, and the exit continues.
+  path at the save point, and the exit continues. When a changed account part cannot be saved, a
+  changed character part is not saved either: its layout slots are indexes into the account list.
 
 ### Start
 

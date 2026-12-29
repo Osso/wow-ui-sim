@@ -244,7 +244,8 @@ fn message_height(
         };
         let layout = message_layout(text.atlas, f);
         let shape = message_shape(f, &shown, bounds, layout);
-        return measure_text_height(text.fonts, text.atlas, (shape, f.font_outline));
+        let look = (f.font_outline, f.shadow_offset);
+        return measure_text_height(text.fonts, text.atlas, (shape, look));
     }
     icon_message_height(text, f, (msg, &shown), width)
 }

@@ -196,7 +196,11 @@ fn refresh_child_key(state: &mut LuaState, parent_id: u64, key: &str) -> LuaResu
     let parent = frame_ref(state, parent_id)?;
     let field = table_get(state, parent, key);
     let child_id = extract_frame_id(state, field);
-    if let Some(parent) = borrow_state_mut(state)?.widgets.get_mut(parent_id) {
+    let mut sim = borrow_state_mut(state)?;
+    if sim.widgets.button_slot(parent_id, key).is_some() {
+        return Ok(child_id);
+    }
+    if let Some(parent) = sim.widgets.get_mut(parent_id) {
         match child_id {
             Some(child_id) => parent.children_keys.insert(key.to_string(), child_id),
             None => parent.children_keys.remove(key),

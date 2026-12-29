@@ -55,7 +55,7 @@ fn wowforever_table_does_not_leak_into_earlier_profiles() {
         assert(total == 3 and array == 2 and maximum == 2)
         "#
     } else {
-        "assert(table.count == nil, 'count')"
+        "assert(table.count == nil and table.create == nil, 'count and create')"
     };
     env.exec(count_contract).unwrap();
 }

@@ -15,7 +15,6 @@ pub(crate) mod food_catalog;
 pub mod forever;
 pub mod pet_info;
 pub mod pet_spec_infos;
-mod ptr_constants;
 
 use crate::c_api::helpers::ensure_namespace;
 use crate::event::Event;
@@ -25,7 +24,6 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 pub(crate) fn register_c_stable_info_surface(state: &mut LuaState) -> LuaResult<()> {
-    ptr_constants::register(state)?;
     // Retail 12 products publish the whole Forever-declared surface first. The modeled
     // Retail/PTR modules register afterwards and own every function they implement.
     #[cfg(modern_retail_api)]

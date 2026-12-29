@@ -26,8 +26,6 @@ fn register_profile_spell_tables(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(any(feature = "client-wowforever", feature = "client-ptr"))]
     super::c_edit_mode::register(state)?;
     register_edit_mode_cache(state)?;
-    #[cfg(any(feature = "client-wowforever", feature = "client-ptr"))]
-    super::gamepad_action_bar_constants::register(state);
     #[cfg(feature = "client-wowforever")]
     register_forever_profile_tables(state)?;
     super::reincarnation::register(state)?;

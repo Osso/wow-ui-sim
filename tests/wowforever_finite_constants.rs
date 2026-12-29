@@ -86,19 +86,21 @@ fn load(env: &WowLuaEnv, path: &str) {
 }
 
 #[test]
-fn forever_stable_slot_constants_preserve_common_pet_values() {
+fn forever_pet_constants_are_those_of_the_client() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
         r#"
         local pets = Constants.PetConsts
         assert(pets.MAX_STABLE_SLOTS == 2, "missing Forever stable capacity")
         assert(pets.NUM_PET_SLOTS_HUNTER == 3, "missing Forever hunter slot count")
-        assert(pets.MAX_SUMMONABLE_PETS == 25)
-        assert(pets.PETNUMBER_INVALIDPET == 0)
-        assert(pets.PETNUMBER_INVALIDSLOT == -1)
-        assert(pets.PETNUMBER_PENDINGPET == -1)
-        assert(Constants.PetConsts_PostCata.MAX_STABLE_SLOTS == 200)
-        assert(Constants.PetConsts_PostCata.NUM_PET_SLOTS_HUNTER == 205)
+        assert(pets.MAX_NUM_PET_SLOTS == 25)
+        assert(pets.DEFAULT_PET_PERSONALITY == 1)
+        assert(pets.EXTRA_PET_STABLE_SLOT == -1)
+        for _, name in ipairs({ "MAX_SUMMONABLE_PETS", "PETNUMBER_INVALIDPET", "PETNUMBER_INVALIDSLOT", "PETNUMBER_PENDINGPET" }) do
+            assert(pets[name] == nil, name)
+        end
+        assert(Constants.PetConsts_PostCata == nil)
+        assert(Constants.PetConsts_Camelot == nil)
         "#,
     )
     .unwrap();
@@ -389,16 +391,16 @@ fn forever_finite_constants_publish_legacy_and_level_values() {
         r#"
         local legacy = Constants.LegacyConsts
         assert(legacy, "missing LegacyConsts")
-        assert(legacy.LEGACY_REWARD_TRACK_FACTION_ID == 2802)
-        assert(legacy.LEGACY_POINTS_TRAIT_CURRENCY_ID == 4225)
-        assert(legacy.LEGACY_TREE_PROFESSIONS_ID == 1187)
-        assert(legacy.LEGACY_TREE_ADVENTURE_ID == 1188)
-        assert(legacy.LEGACY_TREE_PROGRESSION_ID == 1189)
-        assert(legacy.LEGACY_TREE_ADVENTURE_TALENTED_NODE_ID == 110298)
+        assert(legacy.LEGACY_REWARD_TRACK_FACTION_ID == 2802, "LEGACY_REWARD_TRACK_FACTION_ID")
+        assert(legacy.LEGACY_POINTS_TRAIT_CURRENCY_ID == 4225, "LEGACY_POINTS_TRAIT_CURRENCY_ID")
+        assert(legacy.LEGACY_TREE_PROFESSIONS_ID == 1187, "LEGACY_TREE_PROFESSIONS_ID")
+        assert(legacy.LEGACY_TREE_ADVENTURE_ID == 1188, "LEGACY_TREE_ADVENTURE_ID")
+        assert(legacy.LEGACY_TREE_PROGRESSION_ID == 1189, "LEGACY_TREE_PROGRESSION_ID")
+        assert(legacy.LEGACY_TREE_ADVENTURE_TALENTED_NODE_ID == 110298, "LEGACY_TREE_ADVENTURE_TALENTED_NODE_ID")
         local level = Constants.LevelConstsExposed
-        assert(level.MIN_RES_SICKNESS_LEVEL == 10)
-        assert(level.MIN_ACHIEVEMENT_LEVEL == 10)
-        assert(level.MIN_TALENT_LEVEL == 10)
+        assert(level.MIN_RES_SICKNESS_LEVEL == 11, "MIN_RES_SICKNESS_LEVEL")
+        assert(level.MIN_ACHIEVEMENT_LEVEL == 10, "MIN_ACHIEVEMENT_LEVEL")
+        assert(level.MIN_TALENT_LEVEL == 10, "MIN_TALENT_LEVEL")
     "#,
     )
     .unwrap();

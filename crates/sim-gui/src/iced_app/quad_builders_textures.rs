@@ -1002,7 +1002,6 @@ mod tests {
                 widget: state.widgets.get(id).unwrap(),
                 bounds: Rectangle::new(Point::new(10., 20.), Size::new(40., 30.)),
                 clip_bounds: Some(clip),
-                pressed_frame: None,
                 hovered_frame: None,
                 message_frames: None,
                 tooltip_data: None,

@@ -5,7 +5,7 @@ use iced::{Point, Rectangle, Size};
 use wow_ui_sim::render::glyph::{PreparedBufferTextRequest, emit_prepared_buffer_text_quads};
 use wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX;
 use wow_ui_sim::render::{BlendMode, QuadBatch, ThreeSlicePathParams};
-use wow_ui_sim::widget::{TextJustify, WidgetType};
+use wow_ui_sim::widget::{ButtonState, TextJustify, WidgetType};
 
 use super::textures::remap_atlas_crop;
 use super::{
@@ -314,13 +314,9 @@ pub(super) fn build_editbox_quads(
     batch.push_border(bounds, 1.0, [0.3, 0.25, 0.15, alpha]);
 }
 
-/// Check if a button is visually pressed (mouse or Lua SetButtonState).
-pub(super) fn is_button_pressed(
-    f: &wow_ui_sim::widget::Frame,
-    id: u64,
-    pressed_frame: Option<u64>,
-) -> bool {
-    pressed_frame == Some(id) || f.button_state == 1
+/// The pushed state comes from the mouse or from SetButtonState.
+fn is_button_pressed(button: &wow_ui_sim::widget::Frame) -> bool {
+    ButtonState::of(button) == ButtonState::Pushed
 }
 
 fn offset_bounds(bounds: Rectangle, offset: (f32, f32)) -> Rectangle {
@@ -333,8 +329,7 @@ fn offset_bounds(bounds: Rectangle, offset: (f32, f32)) -> Rectangle {
 pub(super) fn pressed_button_text_offset(frame: &FrameQuadEmit<'_>) -> Option<(f32, f32)> {
     match frame.widget.widget_type {
         WidgetType::Button | WidgetType::CheckButton => {
-            is_button_pressed(frame.widget, frame.id, frame.pressed_frame)
-                .then_some(frame.widget.pushed_text_offset)
+            is_button_pressed(frame.widget).then_some(frame.widget.pushed_text_offset)
         }
         WidgetType::FontString => {
             let parent_id = frame.widget.parent_id?;
@@ -346,7 +341,7 @@ pub(super) fn pressed_button_text_offset(frame: &FrameQuadEmit<'_>) -> Option<(f
                     WidgetType::Button | WidgetType::CheckButton
                 ))
             .then_some(parent)
-            .filter(|parent| is_button_pressed(parent, parent_id, frame.pressed_frame))
+            .filter(|parent| is_button_pressed(parent))
             .map(|parent| parent.pushed_text_offset)
         }
         _ => None,
@@ -383,7 +378,7 @@ pub(super) fn emit_button_quads_with_text(
         batch,
         frame.bounds,
         frame.widget,
-        is_button_pressed(frame.widget, frame.id, frame.pressed_frame),
+        is_button_pressed(frame.widget),
         frame.hovered_frame == Some(frame.id),
         frame.eff_alpha,
     );
@@ -425,7 +420,7 @@ pub(super) fn emit_checkbutton_quads(
         batch,
         frame.bounds,
         frame.widget,
-        is_button_pressed(frame.widget, frame.id, frame.pressed_frame),
+        is_button_pressed(frame.widget),
         frame.hovered_frame == Some(frame.id),
         frame.eff_alpha,
     );

@@ -4,7 +4,9 @@ use super::{
     SimpleHtmlData, TextStyle,
     document::{Block, parse_document},
 };
-use crate::render::font::{LineRule, TextFace, WowFontSystem, ceil_to_pixel, line_metrics};
+use crate::render::font::{
+    LineRule, TextFace, WowFontSystem, ceil_to_pixel, line_metrics, shadow_room,
+};
 #[cfg(feature = "gui")]
 use crate::render::glyph::InlineTextRequest;
 use crate::render::indented_wrap::wrap_limit;
@@ -155,6 +157,7 @@ fn block_face(style: &TextStyle, (scale, grid): (f32, LineGrid)) -> TextFace<'_>
         path: style.font.as_deref(),
         size: style.font_size * scale,
         outline: TextOutline::None,
+        shadow_room: shadow_room(style.shadow_offset),
         rule: grid.rule(),
         window: grid.window,
     }
@@ -203,7 +206,7 @@ pub fn block_inline_request<'a>(
         rule: spec.face.rule,
         glyph_tex_index: crate::render::shader::GLYPH_ATLAS_TEX_INDEX,
         shadow_color: None,
-        shadow_offset: (0.0, 0.0),
+        shadow_offset: style.shadow_offset,
         outline: spec.face.outline,
         alpha: 1.0,
         indent: spec.indent,

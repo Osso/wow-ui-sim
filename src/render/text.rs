@@ -155,6 +155,13 @@ mod tests {
         assert_eq!(strip_wow_markup("Hello World"), "Hello World");
     }
 
+    /// A CR that stays would show as a glyph and give a second break.
+    #[test]
+    fn each_kind_of_line_break_is_one_break() {
+        assert_eq!(strip_wow_markup("a\r\nb\rc\nd|ne"), "a\nb\nc\nd\ne");
+        assert_eq!(strip_wow_markup("a\r\n\r\nb\r"), "a\n\nb\n");
+    }
+
     #[test]
     fn strips_color_codes() {
         assert_eq!(strip_wow_markup("|cFF00FF00Green|r text"), "Green text");

@@ -33,18 +33,17 @@ fn read_blend_mode(state: &mut LuaState) -> LuaResult<Option<String>> {
         }
         return Ok(None);
     };
-    let mut normalized = mode_name.to_ascii_uppercase();
-    let recognized = matches!(
-        normalized.as_str(),
-        "DISABLE" | "BLEND" | "ALPHAKEY" | "ADD" | "MOD"
-    );
-    if wrath && !recognized {
+    let token = blend_token(&mode_name);
+    if wrath && token.is_none() {
         return Err(rilua::runtime_error("SetBlendMode: invalid blend token"));
     }
-    if !recognized {
-        normalized = "BLEND".to_string();
-    }
-    Ok(Some(normalized))
+    Ok(Some(token.unwrap_or("BLEND").to_string()))
+}
+
+pub(in crate::lua_api::frame::methods) fn blend_token(name: &str) -> Option<&'static str> {
+    ["DISABLE", "BLEND", "ALPHAKEY", "ADD", "MOD"]
+        .into_iter()
+        .find(|token| token.eq_ignore_ascii_case(name))
 }
 
 pub(super) fn get_blend_mode(state: &mut LuaState) -> LuaResult<u32> {

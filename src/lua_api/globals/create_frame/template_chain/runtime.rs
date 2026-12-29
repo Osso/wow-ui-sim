@@ -504,9 +504,6 @@ fn create_runtime_button_texture_slots<'a>(
                 region.region_order = region.region_order.min(slot_order);
             }
             let alias = texture.parent_key.as_deref().filter(|alias| *alias != key);
-            if let Some(alias) = alias {
-                add_runtime_button_texture_alias(&mut sim, frame_id, alias, texture_id);
-            }
             slots.push(CreatedSlot {
                 texture_id,
                 alias,
@@ -526,19 +523,6 @@ fn runtime_button_texture_slots(frame: &crate::xml::FrameXml) -> [RuntimeButtonT
         ("CheckedTexture", frame.checked_texture()),
         ("DisabledCheckedTexture", frame.disabled_checked_texture()),
     ]
-}
-
-fn add_runtime_button_texture_alias(
-    sim: &mut crate::lua_api::SimState,
-    frame_id: u64,
-    parent_key: &str,
-    texture_id: u64,
-) {
-    if let Some(button) = sim.widgets.get_mut_visual(frame_id) {
-        button
-            .children_keys
-            .insert(parent_key.to_string(), texture_id);
-    }
 }
 
 fn publish_runtime_button_texture_slots(

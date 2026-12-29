@@ -62,6 +62,7 @@ const LINE_TYPE_ITEM_BINDING: f64 = 20.0;
 const LINE_TYPE_EQUIP_SLOT: f64 = 21.0;
 const LINE_TYPE_ITEM_NAME: f64 = 22.0;
 const LINE_TYPE_ITEM_LEVEL: f64 = 31.0;
+const LINE_TYPE_SPELL_PASSIVE: f64 = 33.0;
 const LINE_TYPE_SPELL_DESCRIPTION: f64 = 34.0;
 
 pub(crate) fn register_secure_environment_base_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
@@ -355,8 +356,6 @@ fn register_group_activity_surfaces(state: &mut LuaState) -> LuaResult<()> {
     c_api::c_islands_queue::register(state)?;
     #[cfg(black_market_api)]
     c_api::c_black_market::register(state)?;
-    #[cfg(feature = "client-ptr")]
-    c_api::c_macro::register_ptr_constants(state)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     c_api::c_macro::register(state)?;
     #[cfg(classic_client_api)]

@@ -46,10 +46,10 @@ pub use hyperlinks::hyperlink_receiver;
 #[cfg(feature = "client-wrath")]
 pub(crate) use registry::has_queryable_rect;
 pub use registry::{
-    AnchorCyclePath, CooldownPart, ForbiddenCreation, PivotChange, PivotTransform, RegionTransform,
-    RenderDirtyBatch, RenderDirtySource, WidgetRegistry,
+    AnchorCyclePath, ButtonState, CooldownPart, ForbiddenCreation, PivotChange, PivotTransform,
+    RegionTransform, RenderDirtyBatch, RenderDirtySource, WidgetRegistry,
 };
-pub(crate) use registry::{is_drawn_region, is_region_object};
+pub(crate) use registry::{is_drawn_region, is_region_object, slot_draw_layer};
 pub(crate) use registry::{is_region, is_strata_root_boundary, starts_render_group};
 pub use string_height::{StoredStringHeight, TextScreen};
 pub use texture_filter::TextureFilter;

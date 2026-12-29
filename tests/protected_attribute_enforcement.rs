@@ -599,7 +599,8 @@ fn unchanged_scalar_attribute_refires_on_attribute_changed() {
     assert!(stored_false);
 }
 
-fn assert_attribute_handler_error_preserves_runtime(install_handler: &str) {
+#[test]
+fn attribute_handler_error_preserves_caller_and_subsequent_handlers() {
     let env = env();
     let source = r#"
         local frame = CreateFrame("Frame")
@@ -609,7 +610,7 @@ fn assert_attribute_handler_error_preserves_runtime(install_handler: &str) {
             if value == "boom" then error("nested attribute failure") end
             handled = handled + 1
         end
-        INSTALL_HANDLER
+        frame:SetScript('OnAttributeChanged', onAttributeChanged)
         other:SetScript("OnAttributeChanged", function()
             subsequent = subsequent + 1
         end)
@@ -632,10 +633,9 @@ fn assert_attribute_handler_error_preserves_runtime(install_handler: &str) {
         end
         local marker, label, firstStep, match, secondStep = caller()
         return marker, label, firstStep, match, secondStep, handled, subsequent
-    "#
-    .replace("INSTALL_HANDLER", install_handler);
+    "#;
     let actual: (String, String, i32, String, i32, i32, i32) = env
-        .eval(&source)
+        .eval(source)
         .expect("a failed attribute callback must not corrupt the active Lua caller");
     assert_eq!(
         actual,
@@ -661,41 +661,22 @@ fn assert_attribute_handler_error_preserves_runtime(install_handler: &str) {
     );
 }
 
+/// Only a script gets the change, not a field of that name (clean-room 472).
 #[test]
-fn attribute_handler_error_preserves_caller_and_subsequent_handlers() {
-    assert_attribute_handler_error_preserves_runtime(
-        "frame:SetScript('OnAttributeChanged', onAttributeChanged)",
-    );
-}
-
-#[test]
-fn attribute_handler_error_preserves_caller_and_subsequent_handlers_direct_method() {
-    assert_attribute_handler_error_preserves_runtime(
-        "frame.OnAttributeChanged = onAttributeChanged",
-    );
-}
-
-#[test]
-fn set_attribute_dispatches_direct_on_attribute_changed_method() {
-    let env = env();
-    let got: String = env
+fn set_attribute_does_not_call_a_plain_on_attribute_changed_field() {
+    let calls: i32 = env()
         .eval(
             r#"
-            local frame = CreateFrame("Frame", "DirectAttributeChangedMethod", UIParent)
-
-            function frame:OnAttributeChanged(name, value)
-                self.result = name .. "=" .. tostring(value)
-            end
-
+            local frame = CreateFrame("Frame")
+            local calls = 0
+            function frame:OnAttributeChanged() calls = calls + 1 end
             frame:SetAttribute("open-to-category", 7)
-
-            return frame.result or "missing"
+            assert(calls == 0, "field")
+            frame:SetScript("OnAttributeChanged", frame.OnAttributeChanged)
+            frame:SetAttribute("open-to-category", 7)
+            return calls
         "#,
         )
         .unwrap();
-
-    assert_eq!(
-        got, "open-to-category=7",
-        "SetAttribute should dispatch direct OnAttributeChanged methods"
-    );
+    assert_eq!(calls, 1);
 }

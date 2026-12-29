@@ -125,14 +125,14 @@ fn forever_marker_shared_consumer_uses_real_search_and_assignment() {
 }
 
 #[test]
-fn forever_raid_marker_constants_match_documented_values() {
+fn forever_raid_marker_constants_match_the_client() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
         r#"
         local c = Constants.RaidMarkerConsts
         assert(c.MAX_RAID_TARGETS_USER == 8)
         assert(c.MAX_RAID_TARGETS_RESTRICTED == 8)
-        assert(c.MAX_VALID_RAID_TARGETS == 0)
+        assert(c.MAX_VALID_RAID_TARGETS == 16)
         assert(c.MAX_RAID_MARKERS == 8)
         "#,
     )

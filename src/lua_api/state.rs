@@ -123,7 +123,6 @@ macro_rules! build_empty_sim_state {
             kiosk_session: Default::default(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             scripted_animation_effects: None,
-            #[cfg(modern_retail_api)]
             ranged_slot: crate::c_api::ranged_slot::RangedSlotState::default(),
             store_glue: Default::default(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -523,7 +522,6 @@ macro_rules! build_empty_sim_state {
             equipped_artifact: None,
             artifact_point_costs: HashMap::new(),
             allied_races: HashMap::new(),
-            model_scenes: HashMap::new(),
             active_player_interactions: HashSet::new(),
             last_confirmed_interaction: None,
             #[cfg(feature = "client-wowforever")]
@@ -705,7 +703,6 @@ macro_rules! build_empty_sim_state {
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             spellbook_override_observations: HashMap::new(),
             spell_tooltip_inputs: HashMap::new(),
-            trait_rank_descriptions: HashMap::new(),
             recipe_rank_tooltip_cache: Default::default(),
             aura_tooltip_inputs: HashMap::new(),
             spell_tooltip_cost_contexts: HashMap::new(),
@@ -1708,7 +1705,7 @@ pub use super::game_data::{
 };
 use super::game_data::{
     default_action_bars, default_allied_races, default_major_faction_renown_levels,
-    default_major_factions, default_model_scenes, default_party, default_player_buffs,
+    default_major_factions, default_party, default_player_buffs,
 };
 pub use super::state_types::{
     AchievementComparisonData, AchievementEligibilityCriterion, AchievementEligibilityInputs,
@@ -1760,6 +1757,7 @@ pub use super::frame_substates::{
     UnitPositionPlayerPingTexture, UnitPositionUnit,
 };
 mod attribute_permissions;
+mod button_state;
 mod class_kit;
 pub(crate) mod classic_bag_layout;
 mod cursor_tooltips;
@@ -2073,7 +2071,6 @@ impl SimState {
         self.party_members = default_party();
         self.party_group_active = false;
         self.allied_races = default_allied_races();
-        self.model_scenes = default_model_scenes();
         self.major_factions = default_major_factions();
         self.major_faction_renown_levels = default_major_faction_renown_levels();
         crate::c_api::c_major_factions::legacy_track::seed_catalog(self);

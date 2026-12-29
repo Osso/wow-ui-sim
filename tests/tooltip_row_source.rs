@@ -287,6 +287,29 @@ fn a_wrapped_row_and_a_minimum_width_have_the_native_width() {
     assert!(not_forced > forced + 100.0, "{not_forced} {forced}");
 }
 
+/// Clean room answer 471: the row is as wide as its first line with the space at the
+/// break. Only these clients fit a wrapped row (answer 337).
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn a_wrapped_row_with_an_icon_has_the_width_of_its_widest_line_and_space() {
+    let width = |text: &str, wrap: bool| {
+        content_width(&format!(
+            "tip:AddLine('{text}', 1, 1, 1, {wrap}) RowSourceTextLeft2:SetShadowOffset(0, 0)"
+        ))
+    };
+    let word = "wwwwwwwwwwww";
+    let text = format!("|T133784:16|ta wrapped row with {word}");
+    let whole = width(&text, false);
+    assert!(whole > WRAP_LIMIT, "{whole}");
+    let line = whole - width(word, false);
+    let row = width(&text, true);
+    assert!((row - line).abs() < 0.05, "{row} {line}");
+}
+
 /// Clean room answer 336: the offset belongs to the left text.
 #[cfg(not(feature = "client-wrath"))]
 #[test]
@@ -350,16 +373,17 @@ fn words(count: usize, wrap: bool) -> String {
     format!("tip:AddLine('{text}', 1, 1, 1, {wrap})")
 }
 
-/// The width of the most words that go on one line at the wrap limit. Before a break the last
-/// letter keeps its step to the space, and the space does not count (clean room answer 291,
-/// VERIFIED on Mists and Retail). A text that ends there has the end width instead.
+/// The width of the most words that go on one line at the wrap limit, with the space at the break.
+/// The last letter keeps its step to the space. The space does not count for the break (clean room
+/// answer 291), but it does for the width (answer 471, VERIFIED on Retail, Forever and Mists).
 #[cfg(not(feature = "client-wrath"))]
 fn longest_line() -> f64 {
     let of = |text: &str| content_width(&format!("tip:AddLine('{text}')"));
+    let space = of(" w") - of("w");
     let step_less_end = of("w w") - of(" w") - of("w");
     let lines = (1..=10).map(|count| content_width(&words(count, false)) + step_less_end);
     let longest = lines.take_while(|width| *width <= WRAP_LIMIT).last();
-    longest.expect("one word is shorter than the wrap limit")
+    longest.expect("one word is shorter than the wrap limit") + space
 }
 
 /// Clean room answer 337, Q3: the longest line of a wrapped text sets the width on Retail, PTR and
@@ -574,4 +598,51 @@ fn set_padding_adds_its_four_sides() {
         assert(right == 2 and bottom == 4 and left == 7 and top == 11, "omitted sides stay")
         "#,
     );
+}
+
+/// A row with right text does not wrap (clean room answer 336), and `|n` in its left text stays a
+/// break (answer 378, c). `AddDoubleLine` and the line table of a native setter have their own code.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn a_row_with_right_text_keeps_its_line_break_and_does_not_wrap() {
+    let assert_rows = r#"
+        local left, right = RowSourceTextLeft2, RowSourceTextRight2
+        assert(left:GetNumLines() == 2, "only its own break: " .. left:GetNumLines())
+        assert(right:GetText() == "right")
+        assert(RowSource:GetWidth() > left:GetStringWidth() + right:GetStringWidth(), "full width")
+    "#;
+    let text = r#"local text = string.rep("many words ", 40) .. "|nsecond line""#;
+    geometry_env(&format!(
+        r#"
+        {text}
+        RowTarget:AddLine("title")
+        RowTarget:AddLine(text, 1, 1, 1, true)
+        RowTarget:Show()
+        assert(RowTargetTextLeft2:GetNumLines() > 2, "without right text the row wraps")
+
+        RowSource:AddLine("title")
+        RowSource:AddDoubleLine(text, "right", 1, 1, 1, 1, 1, 1, true)
+        RowSource:Show()
+        {assert_rows}
+        "#
+    ));
+    if cfg!(any(
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    )) {
+        geometry_env(&format!(
+            r#"
+            {text}
+            C_TooltipInfo.GetSpellByID = function()
+                return {{ lines = {{
+                    {{ type = 0, leftText = "title" }},
+                    {{ type = 0, leftText = text, rightText = "right", wrapText = true }},
+                }} }}
+            end
+            RowSource:SetSpellByID(133)
+            {assert_rows}
+            "#
+        ));
+    }
 }

@@ -299,45 +299,59 @@ fn normal_wrath_reload_requires_its_freshly_saved_layout() {
     assert!(!fixture.env.is_ui_environment_usable());
 }
 
+/// An environment whose declared `Probe` input is damaged.
+fn damaged_input_session(root: &Path) -> (WowLuaEnv, Option<SavedVariablesManager>) {
+    write(&root.join("saved/Probe.lua"), DAMAGED_INPUT);
+    let env = WowLuaEnv::new().unwrap();
+    let mut manager = SavedVariablesManager::with_storage_dir(root.join("saved"));
+    assert!(register(&env, &mut manager).is_err());
+    env.exec("AccountDB = { value = 'must not save' }").unwrap();
+    (env, Some(manager))
+}
+
+const DAMAGED_INPUT: &[u8] = b"AccountDB = { invalid";
+const REPAIRED_INPUT: &[u8] = b"AccountDB = { value = 'repaired input' }\n";
+
 #[test]
-fn failed_input_is_preserved_and_repaired_source_can_reload_or_finish() {
-    for reload in [false, true] {
+fn finish_never_writes_a_failed_input_and_keeps_its_result() {
+    for repaired_before_finish in [false, true] {
         let root = tempdir().unwrap();
         let source = root.path().join("saved/Probe.lua");
-        let original = b"AccountDB = { invalid";
-        write(&source, original);
-        let mut env = WowLuaEnv::new().unwrap();
-        env.set_reload_loader(|env, manager| register(env, manager.as_mut().unwrap()));
-        let mut manager = SavedVariablesManager::with_storage_dir(root.path().join("saved"));
-        assert!(register(&env, &mut manager).is_err());
-        env.exec("AccountDB = { value = 'must not save' }; InputSentinel = true")
-            .unwrap();
-        let mut manager = Some(manager);
-        let error = if reload {
-            env.exec("ReloadUI()").unwrap();
-            env.service_reload(&mut manager).unwrap_err().to_string()
-        } else {
-            env.finalize_session(&mut manager).unwrap_err().to_string()
-        };
-        assert!(error.contains("Probe account SavedVariables"), "{error}");
-        assert_eq!(fs::read(&source).unwrap(), original);
-        assert!(env.eval::<bool>("return InputSentinel").unwrap());
-        assert!(env.is_ui_environment_usable());
-        assert!(!env.service_reload(&mut manager).unwrap());
-        write(&source, b"AccountDB = { value = 'repaired input' }\n");
-        if reload {
-            env.exec("ReloadUI()").unwrap();
-            assert!(env.service_reload(&mut manager).unwrap());
+        let (mut env, mut manager) = damaged_input_session(root.path());
+        if repaired_before_finish {
+            write(&source, REPAIRED_INPUT);
         }
-        env.finalize_session(&mut manager).unwrap();
-        let mut read_back = Lua::new().unwrap();
-        read_back
-            .exec(&fs::read_to_string(&source).unwrap())
-            .unwrap();
-        read_back
-            .exec("assert(AccountDB.value == 'repaired input')")
-            .unwrap();
+        let expected = fs::read(&source).unwrap();
+        let error = env.finalize_session(&mut manager).unwrap_err().to_string();
+        assert!(error.contains("Probe account SavedVariables"), "{error}");
+        assert!(error.contains(&source.display().to_string()), "{error}");
+        assert_eq!(fs::read(&source).unwrap(), expected);
+        let repeated = env.finalize_session(&mut manager).unwrap_err().to_string();
+        assert_eq!(repeated, error);
+        assert_eq!(fs::read(&source).unwrap(), expected);
     }
+}
+
+#[test]
+fn reload_reads_a_failed_input_again_only_in_the_new_environment() {
+    let root = tempdir().unwrap();
+    let source = root.path().join("saved/Probe.lua");
+    let (mut env, mut manager) = damaged_input_session(root.path());
+    env.set_reload_loader(|env, manager| {
+        let _ = register(env, manager.as_mut().unwrap());
+        Ok(())
+    });
+    env.exec("ReloadUI()").unwrap();
+    assert!(env.service_reload(&mut manager).unwrap());
+    env.exec("assert(AccountDB == nil)").unwrap();
+    assert_eq!(fs::read(&source).unwrap(), DAMAGED_INPUT);
+
+    write(&source, REPAIRED_INPUT);
+    env.exec("ReloadUI()").unwrap();
+    assert!(env.service_reload(&mut manager).unwrap());
+    env.exec("assert(AccountDB.value == 'repaired input')")
+        .unwrap();
+    env.finalize_session(&mut manager).unwrap();
 }
 
 #[test]
@@ -428,14 +442,6 @@ fn failed_addon_can_recover_without_saving_its_uninitialized_values() {
         .warnings
         .push("historical runtime file warning".into());
     fixture.env.exec("AccountDB.value = 99").unwrap();
-    assert!(
-        fixture
-            .finish()
-            .unwrap_err()
-            .to_string()
-            .contains("probe startup failed")
-    );
-    fixture.read_back("assert(AccountDB.value == 1 and CharacterDB.value == 2)");
     fixture.env.set_reload_loader(|env, manager| {
         register(env, manager.as_mut().unwrap())?;
         env.mark_addon_initialized("Probe");

@@ -46,7 +46,8 @@ pub(crate) use secure_env::{
     set_secure_env_key_state,
 };
 pub use secure_env::{
-    create_secure_environment, create_secure_replay_environment, mark_secure, mark_secure_state,
+    create_secure_environment, create_secure_replay_environment, log_secure_nil_reads, mark_secure,
+    mark_secure_state,
 };
 
 pub(crate) use secret_values::register_retail_secret_values;

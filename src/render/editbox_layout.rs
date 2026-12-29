@@ -4,7 +4,7 @@ use cosmic_text::{Buffer, Cursor, Edit, Editor, LayoutRun};
 
 use super::font::{TextFace, WowFontSystem, line_height, spaced_text_height};
 use super::indented_wrap::wrap_limit;
-use super::letter_steps::ShapeLimits;
+use super::letter_steps::{ShapeLimits, line_width};
 use crate::widget::TextJustify;
 
 pub(crate) struct EditBoxLayoutRequest<'a> {
@@ -132,9 +132,16 @@ fn positioned_caret(
         .enumerate()
         .find(|(_, run)| run.line_i == cursor.line && run.line_top as i32 == position.1)?;
     let total_height = glyph_total_height(&runs, line_height, request.line_spacing)?;
-    let horizontal = horizontal_offset(request, run.line_w);
+    let horizontal = horizontal_offset(request, line_width(run, buffer));
     let vertical = justify_offset(request.justify_v, request.content_height - total_height);
-    let x = position.0 as f32 + horizontal;
+    // The caret stands after the measured text before it, with the room of the
+    // outline and the shadow; at the start of a line there is none (answer 444).
+    let shift = if position.0 > 0 {
+        request.face.line_start()
+    } else {
+        0.0
+    };
+    let x = position.0 as f32 + shift + horizontal;
     let top = position.1 as f32 + run_index as f32 * request.line_spacing + vertical;
     let height = run.line_height;
     let geometry = [x, top, height];

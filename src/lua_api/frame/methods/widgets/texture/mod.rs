@@ -15,6 +15,7 @@ pub(in crate::lua_api::frame::methods) use atlas::{
 };
 pub(crate) use atlas::{set_wrap_modes_for_xml, texture_file_size};
 pub(in crate::lua_api::frame::methods) use color::store_texture_vertex_color_bytes;
+pub(in crate::lua_api::frame::methods) use coords::blend_token;
 pub(super) use coords::{apply_rect_tex_coords, store_tex_coords};
 
 use crate::lua_bridge::table_set_rust_fn;
@@ -24,13 +25,9 @@ use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 
 const TEXTURE_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
-    // Draw layer + shadow
+    // Draw layer
     ("SetDrawLayer", draw_shadow::set_draw_layer),
     ("GetDrawLayer", draw_shadow::get_draw_layer),
-    ("SetShadowOffset", draw_shadow::set_shadow_offset),
-    ("GetShadowOffset", draw_shadow::get_shadow_offset),
-    ("SetShadowColor", draw_shadow::set_shadow_color),
-    ("GetShadowColor", draw_shadow::get_shadow_color),
     // Nine-slice
     ("SetTextureSliceMargins", coords::set_texture_slice_margins),
     ("GetTextureSliceMargins", coords::get_texture_slice_margins),

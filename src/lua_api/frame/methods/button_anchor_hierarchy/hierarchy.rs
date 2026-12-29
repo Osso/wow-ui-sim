@@ -357,10 +357,10 @@ pub(super) fn clear_parent_key(state: &mut LuaState) -> LuaResult<u32> {
     let keys = parent_keys_for_child(&borrow_state(state)?.widgets, parent_id, child_id);
     {
         let mut sim = borrow_state_mut(state)?;
-        if let Some(parent) = sim.widgets.get_mut_visual(parent_id) {
-            parent.children_keys.retain(|_, id| *id != child_id);
-        }
-        if let Some(child) = sim.widgets.get_mut(child_id) {
+        remove_parent_keys(&mut sim.widgets, parent_id, &keys);
+        if !sim.widgets.is_button_slot_texture(child_id)
+            && let Some(child) = sim.widgets.get_mut(child_id)
+        {
             child.parent_key = None;
         }
     }
@@ -387,16 +387,30 @@ fn update_parent_key_state(
     let aliases_to_clear = clear_existing
         .then(|| parent_keys_for_child(&sim.widgets, parent_id, child_id))
         .unwrap_or_default();
+    remove_parent_keys(&mut sim.widgets, parent_id, &aliases_to_clear);
+    if sim.widgets.is_other_button_slot(parent_id, key, child_id) {
+        return Ok(aliases_to_clear);
+    }
     if let Some(parent) = sim.widgets.get_mut_visual(parent_id) {
-        for alias in &aliases_to_clear {
-            parent.children_keys.remove(alias);
-        }
         parent.children_keys.insert(key.to_string(), child_id);
     }
-    if let Some(child) = sim.widgets.get_mut(child_id) {
+    if !sim.widgets.is_button_slot_texture(child_id)
+        && let Some(child) = sim.widgets.get_mut(child_id)
+    {
         child.parent_key = Some(existing_key.unwrap_or_else(|| key.to_string()));
     }
     Ok(aliases_to_clear)
+}
+
+/// Remove the keys of a child. A texture stays in its button slot.
+fn remove_parent_keys(widgets: &mut WidgetRegistry, parent_id: u64, keys: &[String]) {
+    for key in keys {
+        if widgets.button_slot(parent_id, key).is_none()
+            && let Some(parent) = widgets.get_mut_visual(parent_id)
+        {
+            parent.children_keys.remove(key);
+        }
+    }
 }
 
 fn parent_keys_for_child(widgets: &WidgetRegistry, parent_id: u64, child_id: u64) -> Vec<String> {

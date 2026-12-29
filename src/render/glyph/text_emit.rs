@@ -8,7 +8,9 @@ use super::{
     TextShapeRequest, emit_glyphs_from_cache, extract_layout_runs, shape_cache_hash,
     shape_text_to_runs, shaped_text_total_height,
 };
-use crate::render::font::{LineRule, TextFace, WowFontSystem, line_height, line_metrics};
+use crate::render::font::{
+    LineRule, TextFace, WowFontSystem, line_height, line_metrics, shadow_room,
+};
 use crate::render::inline_markup::WindowShape;
 use crate::render::shader::QuadBatch;
 use crate::widget::{TextJustify, TextOutline};
@@ -36,7 +38,7 @@ pub fn emit_text_quads(
 
 /// [`emit_text_quads`] for text whose color escapes the caller has already
 /// read into `colors`.
-pub(super) fn emit_colored_text_quads(
+pub fn emit_colored_text_quads(
     batch: &mut QuadBatch,
     font_system: &mut WowFontSystem,
     glyph_atlas: &mut GlyphAtlas,
@@ -53,7 +55,8 @@ pub(super) fn emit_colored_text_quads(
         text: &stripped,
         ..request.shape
     };
-    let layout = cached_text_layout(glyph_atlas, font_system, (shape, request.style.outline));
+    let look = request.style.look();
+    let layout = cached_text_layout(glyph_atlas, font_system, (shape, look));
     let pass = TextPassContext {
         glyph_tex_index,
         ..styled_text_pass(bounds, &layout, &request.style, grid)
@@ -85,6 +88,15 @@ pub struct TextStyle {
     pub alpha_gradient: Option<crate::widget::AlphaGradient>,
 }
 
+/// The outline and the numbers of `SetShadowOffset`: both take room in a line.
+pub type LetterLook = (TextOutline, (f32, f32));
+
+impl TextStyle {
+    pub(super) fn look(&self) -> LetterLook {
+        (self.outline, self.shadow_offset)
+    }
+}
+
 pub fn emit_styled_text_quads(
     batch: &mut QuadBatch,
     font_system: &mut WowFontSystem,
@@ -94,7 +106,7 @@ pub fn emit_styled_text_quads(
     let bounds = request.shape.bounds;
     let grid = glyph_atlas.pixel_grid(request.shape.rule);
     let (shape, style) = (request.shape, request.style);
-    let shape = (shape, style.outline);
+    let shape = (shape, style.look());
     let Some((layout, colors)) =
         laid_out_styled_text(glyph_atlas, font_system, shape, request.pre_stripped)
     else {
@@ -109,7 +121,7 @@ pub fn emit_styled_text_quads(
 pub(super) fn laid_out_styled_text(
     glyph_atlas: &mut GlyphAtlas,
     font_system: &mut WowFontSystem,
-    (shape, outline): (TextLayoutCacheRequest<'_>, TextOutline),
+    (shape, look): (TextLayoutCacheRequest<'_>, LetterLook),
     pre_stripped: Option<&str>,
 ) -> Option<(
     CachedTextLayout,
@@ -130,7 +142,7 @@ pub(super) fn laid_out_styled_text(
         text: &visible,
         ..shape
     };
-    let layout = cached_text_layout(glyph_atlas, font_system, (shape, outline));
+    let layout = cached_text_layout(glyph_atlas, font_system, (shape, look));
     Some((layout, colors))
 }
 
@@ -323,7 +335,7 @@ pub struct TextLayoutCacheRequest<'a> {
 }
 
 impl<'a> TextLayoutCacheRequest<'a> {
-    pub(super) fn shape(&self, outline: TextOutline) -> TextShapeRequest<'a> {
+    pub(super) fn shape(&self, (outline, shadow_offset): LetterLook) -> TextShapeRequest<'a> {
         let line = line_metrics(self.font_size, self.spacing, self.rule);
         TextShapeRequest {
             text: self.text,
@@ -331,6 +343,7 @@ impl<'a> TextLayoutCacheRequest<'a> {
                 path: self.font_path,
                 size: self.font_size,
                 outline,
+                shadow_room: shadow_room(shadow_offset),
                 rule: self.rule,
                 window: WindowShape::STANDARD,
             },
@@ -347,9 +360,9 @@ impl<'a> TextLayoutCacheRequest<'a> {
 fn cached_text_layout(
     glyph_atlas: &mut GlyphAtlas,
     font_system: &mut WowFontSystem,
-    (request, outline): (TextLayoutCacheRequest<'_>, TextOutline),
+    (request, look): (TextLayoutCacheRequest<'_>, LetterLook),
 ) -> CachedTextLayout {
-    let shape = request.shape(outline);
+    let shape = request.shape(look);
     let key = shape_cache_hash(&shape);
     populate_text_layout_cache(glyph_atlas, font_system, key, shape);
     let entry = glyph_atlas

@@ -28,29 +28,35 @@ const TALENT: &str = include_str!("fixtures/ui_fix_73/talent.lua");
 const DUNGEON: &str = include_str!("fixtures/ui_fix_73/dungeon.lua");
 const GUILD: &str = include_str!("fixtures/ui_fix_73/guild.lua");
 
-fn talent(env: &WowLuaEnv, node: u32, prerequisite: u32, entry: u32, first: &str, second: &str) {
-    {
-        let mut sim = env.state().borrow_mut();
-        sim.trait_rank_descriptions.insert((entry, 1), first.into());
-        sim.trait_rank_descriptions
-            .insert((entry, 2), second.into());
-    }
+/// `amounts` is Lua code that gets the texts of the two ranks as `first` and `second`.
+fn talent(env: &WowLuaEnv, node: u32, prerequisite: u32, entry: u32, amounts: &str) {
     replay(
         env,
-        &format!("local node,prerequisite,first,second={node},{prerequisite},{first:?},{second:?}"),
+        &format!(
+            "local node,prerequisite,entry={node},{prerequisite},{entry}
+            local function checkAmounts(first,second) {amounts} end"
+        ),
         TALENT,
     );
 }
 
 prefork_full_ui_case! {
 fn talent_tyrs_enforcer_rank_preview(env: &WowLuaEnv) {
-    talent(env, 81474, 81486, 102437, "Supplied Tyr rank one", "Supplied Tyr rank two");
+    // The second rank adds 100% to the damage. Each number is cut to a whole number.
+    talent(env, 81474, 81486, 102437, r#"
+        local function damage(text) return tonumber((text:match('deal ([%d,]+) Holy damage'):gsub(',',''))) end
+        local low,high=damage(first),damage(second)
+        assert(low>0 and math.abs(high-2*low)<=1,first..' / '..second)
+    "#);
 }
 }
 
 prefork_full_ui_case! {
 fn talent_consecration_rank_preview(env: &WowLuaEnv) {
-    talent(env, 81485, 101927, 102450, "Supplied Consecration rank one", "Supplied Consecration rank two");
+    talent(env, 81485, 101927, 102450, r#"
+        assert(first:find('its damage is increased by 15%',1,true),first)
+        assert(second:find('its damage is increased by 30%',1,true),second)
+    "#);
 }
 }
 

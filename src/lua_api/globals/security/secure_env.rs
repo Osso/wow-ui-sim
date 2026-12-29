@@ -60,6 +60,17 @@ const CREATE_SECURE_ENV_LUA: &str = r##"
     return secureenv, baseNameSet
 	"##;
 
+const LOG_SECURE_NIL_READS_LUA: &str = r##"
+    local logNilSymbolAccess = rawget(_G, "__wow_log_nil_symbol_access")
+    local isGlobalIndex = rawget(_G, "debug").isglobalindex
+    getmetatable(rawget(_G, "__secureenv")).__index = function(_, key)
+        if isGlobalIndex() then
+            logNilSymbolAccess("__secureenv", key)
+        end
+        return nil
+    end
+"##;
+
 // temporary: lt-635e. Keep the full snapshot private to secure-mode and replay chunks.
 const CREATE_SECURE_REPLAY_ENV_LUA: &str = r##"
     local genv = _G
@@ -267,6 +278,12 @@ pub fn create_secure_environment(lua: &mut rilua::Lua) -> LuaResult<()> {
     }
     LuaApiMut::set_global_val(lua, "__secureenv", secureenv)?;
     Ok(())
+}
+
+/// Give reads of absent secure globals to the report of missing names. The value stays nil.
+/// Runs after the runtime bootstrap, which defines the logger.
+pub fn log_secure_nil_reads(lua: &mut rilua::Lua) -> LuaResult<()> {
+    lua.exec(LOG_SECURE_NIL_READS_LUA)
 }
 
 /// Create the temporary full-snapshot proxy used by Retail 12.1.5 secure replays

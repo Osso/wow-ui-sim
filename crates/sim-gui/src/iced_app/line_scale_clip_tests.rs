@@ -194,7 +194,6 @@ fn incremental_rebuild_keeps_lines_clipped() {
                 size: iced::Size::new(SCREEN.0, SCREEN.1),
                 strata_buckets: &buckets,
                 widgets: &state.widgets,
-                pressed_frame: None,
                 hovered_frame: None,
                 message_frames: &HashMap::new(),
                 tooltip_data: &HashMap::new(),

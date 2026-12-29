@@ -465,6 +465,7 @@ pub mod external_event_url;
 #[cfg(feature = "client-wowforever")]
 mod forever_outfits;
 pub mod forever_startup;
+pub(crate) mod garrison_spell_targets;
 pub(crate) mod gem_socketing;
 pub mod generic_widget_display;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -863,8 +864,6 @@ pub(crate) mod forever_edit_mode_enums;
 pub(crate) mod forever_finite_constants;
 #[cfg(feature = "client-wowforever")]
 pub(crate) mod forever_tutorial_and_names;
-#[cfg(any(feature = "client-wowforever", feature = "client-ptr"))]
-mod gamepad_action_bar_constants;
 #[cfg(modern_retail_api)]
 pub(crate) mod gamepad_configuration;
 #[cfg(modern_retail_api)]
@@ -878,9 +877,11 @@ mod secure_publication;
 mod secure_publication_data;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) use helpers::bad_argument;
+pub(crate) use helpers::parse_numeric_string;
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) use helpers::read_untainted_signed32;
 #[cfg(any(feature = "client-retail", feature = "retail-12-0-5"))]
 pub(crate) use helpers::read_untainted_signed32_argument;
-pub(crate) use helpers::{parse_numeric_string, read_untainted_signed32};
 #[cfg(feature = "retail-12-1-5")]
 pub(crate) use helpers::{read_untainted_string_argument, read_untainted_truthy_argument};
 #[cfg(feature = "retail-12-0-0")]

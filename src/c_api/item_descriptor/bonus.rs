@@ -82,7 +82,8 @@ impl Accumulator {
             quality_applied: false,
             required_level: None,
             base_required_level: 0,
-            stats: [(0, 0); 10],
+            // A negative ID is a free slot, as in `ItemInfo`.
+            stats: [(-1, 0); 10],
             family: Family {
                 priority: DEFAULT_PRIORITY,
                 curve: 0,

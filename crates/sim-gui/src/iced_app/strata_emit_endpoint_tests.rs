@@ -189,7 +189,6 @@ fn assert_line_emits_quad(registry: &WidgetRegistry, line_id: u64) {
             bucket: &[line_id],
             registry,
             visible_ids: &visible_ids,
-            pressed_frame: None,
             hovered_frame: None,
             message_frames: None,
             tooltip_data: None,

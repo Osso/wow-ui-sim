@@ -36,7 +36,7 @@ Before the canonical producer change, a sealed normal binary failed the raw-name
 
 Forever `LegacyConstantsDocumentation.lua` publishes `Constants.LegacyConsts`: `LEGACY_REWARD_TRACK_FACTION_ID=2802`, `LEGACY_POINTS_TRAIT_CURRENCY_ID=4225`, `LEGACY_TREE_PROFESSIONS_ID=1187`, `LEGACY_TREE_ADVENTURE_ID=1188`, `LEGACY_TREE_PROGRESSION_ID=1189`, and `LEGACY_TREE_ADVENTURE_TALENTED_NODE_ID=110298`.
 
-Forever `LevelConstantsDocumentation.lua` publishes `Constants.LevelConstsExposed.MIN_RES_SICKNESS_LEVEL`, `MIN_ACHIEVEMENT_LEVEL`, and `MIN_TALENT_LEVEL`, each `10`.
+Forever `LevelConstantsDocumentation.lua` publishes `Constants.LevelConstsExposed.MIN_RES_SICKNESS_LEVEL`, `MIN_ACHIEVEMENT_LEVEL`, and `MIN_TALENT_LEVEL`: `11`, `10` and `10`. All `Constants` tables come from the [capture](documented-globals.md).
 
 The actual Camelot `PlayerSpellsMicroButtonMixin:GetTalentUnlockLevel()` returns `10` when adventure tree `1188` has no config. An unknown tree returning nil remains valid; this publication does not change the trait model or claim configured-tree behavior. Grouped tests assert all nine values and execute the unchanged Camelot override file against the real `C_Traits` API. The70374 whole-file fixture now supplies all four extended mixin tables, adding `ProfessionMicroButtonMixin` and `LFDMicroButtonMixin` after captured pre-change/current load failure at the first missing table. Only fixture inputs changed. At source40a the entire21-case finite group PASSes under proper `deps/` CVar isolation, including this corrected talent case and unchanged stance mapping; [current receipt](../baselines/README.md#current-watchtalent-execution--2026-10-15) retains the older19/2 failure and source/context boundaries.
 

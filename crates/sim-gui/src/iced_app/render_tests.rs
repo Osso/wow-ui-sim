@@ -301,6 +301,9 @@ mod tests {
         // Camelot 70707: Holy Power (134816) and Sanctified Light (134817).
         let definition_ids: &[u32] = if cfg!(feature = "client-wowforever") {
             &[134816, 134817]
+        } else if cfg!(feature = "client-mists") {
+            // Speed of Light, a talent ID and not a trait ID.
+            &[17565]
         } else {
             &[137759]
         };
@@ -652,29 +655,11 @@ mod tests {
                 PressedMicroButton:SetSize(32, 40)
                 PressedMicroButton:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 20, -20)
                 PressedMicroButton:EnableMouse(true)
-                PressedMicroButton:SetNormalAtlas("UI-HUD-MicroMenu-SpecTalents-Up")
-                PressedMicroButton:SetPushedAtlas("UI-HUD-MicroMenu-SpecTalents-Down")
+                PressedMicroButton:SetNormalTexture("Interface\\Buttons\\UI-Panel-Button-Up")
+                PressedMicroButton:SetPushedTexture("Interface\\Buttons\\UI-Panel-Button-Down")
             "#,
             )
             .expect("pressed micro button setup should succeed");
-
-        let (normal_id, pushed_id) = {
-            let env = app.env.borrow();
-            let state = env.state().borrow();
-            let button = state
-                .widgets
-                .get_by_name("PressedMicroButton")
-                .expect("pressed micro button should exist");
-            let normal_id = *button
-                .children_keys
-                .get("NormalTexture")
-                .expect("normal texture child should exist");
-            let pushed_id = *button
-                .children_keys
-                .get("PushedTexture")
-                .expect("pushed texture child should exist");
-            (normal_id, pushed_id)
-        };
 
         let size = Size::new(320.0, 240.0);
         app.screen_size.set(size);
@@ -686,24 +671,69 @@ mod tests {
         app.handle_mouse_down(click_pos);
         app.rebuild_dirty_strata(size, app.strata_dirty.get());
         assert!(
-            snapshot_texture_alphas(&app, normal_id).is_empty(),
-            "pressed button should remove the normal texture snapshot"
+            texture_request_alphas(&app, "UI-Panel-Button-Up").is_empty(),
+            "pressed button should remove the normal texture"
         );
         assert!(
-            snapshot_texture_alphas(&app, pushed_id).contains(&1.0),
-            "pressed button should emit the pushed texture snapshot"
+            texture_request_alphas(&app, "UI-Panel-Button-Down").contains(&1.0),
+            "pressed button should emit the pushed texture"
         );
 
         app.handle_mouse_up(click_pos);
         app.rebuild_dirty_strata(size, app.strata_dirty.get());
         assert!(
-            snapshot_texture_alphas(&app, normal_id).contains(&1.0),
-            "mouse up should dirty and re-emit the normal texture snapshot"
+            texture_request_alphas(&app, "UI-Panel-Button-Up").contains(&1.0),
+            "mouse up should dirty and re-emit the normal texture"
         );
         assert!(
-            snapshot_texture_alphas(&app, pushed_id).is_empty(),
-            "mouse up should remove the pushed texture snapshot"
+            texture_request_alphas(&app, "UI-Panel-Button-Down").is_empty(),
+            "mouse up should remove the pushed texture"
         );
+    }
+
+    /// The mouse sets the same state as SetButtonState; its second argument keeps the state.
+    #[test]
+    fn a_mouse_press_changes_the_button_state_unless_lua_locked_it() {
+        let mut app = build_test_app();
+        let run = |app: &App, code: &str| app.env.borrow().exec(code).expect(code);
+        run(
+            &app,
+            r#"
+            PressStateButton = CreateFrame("Button", "PressStateButton", UIParent)
+            PressStateButton:SetSize(32, 40)
+            PressStateButton:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 20, -20)
+            PressStateButton:SetNormalTexture("Interface\\Buttons\\WHITE8X8")
+            PressStateButton:SetPushedTexture("Interface\\Buttons\\WHITE8X8")
+            function ExpectState(state, normal, pushed)
+                local b = PressStateButton
+                assert(b:GetButtonState() == state, b:GetButtonState())
+                assert(b:GetNormalTexture():IsShown() == normal)
+                assert(b:GetPushedTexture():IsShown() == pushed)
+            end
+        "#,
+        );
+        let size = Size::new(320.0, 240.0);
+        app.screen_size.set(size);
+        app.mark_all_strata_dirty();
+        app.rebuild_dirty_strata(size, app.strata_dirty.get());
+        rebuild_hittable_cache(&app, size);
+
+        let click_pos = Point::new(30.0, 40.0);
+        app.handle_mouse_down(click_pos);
+        run(&app, "ExpectState('PUSHED', false, true)");
+        app.handle_mouse_up(click_pos);
+        run(&app, "ExpectState('NORMAL', true, false)");
+
+        run(&app, "PressStateButton:SetButtonState('PUSHED', true)");
+        app.handle_mouse_down(click_pos);
+        app.handle_mouse_up(click_pos);
+        run(&app, "ExpectState('PUSHED', false, true)");
+
+        run(&app, "PressStateButton:Disable() PressStateButton:Enable()");
+        app.handle_mouse_down(click_pos);
+        run(&app, "ExpectState('PUSHED', false, true)");
+        app.handle_mouse_up(click_pos);
+        run(&app, "ExpectState('NORMAL', true, false)");
     }
 
     #[test]

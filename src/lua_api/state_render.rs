@@ -74,7 +74,7 @@ impl SimState {
         path: &mut Vec<u64>,
     ) -> bool {
         let displayed = frame.is_displayed();
-        if !displayed && !hidden_region_can_render(frame) {
+        if !displayed {
             return false;
         }
         let Some(parent) = frame.parent_id else {
@@ -575,8 +575,8 @@ impl SimState {
 
     /// A shown subtree goes to the end of the mouse list and keeps its order.
     fn enter_mouse_list(&mut self, root_id: u64) {
-        let subtree = self.subtree_ids(root_id);
-        let mut entries: Vec<_> = subtree
+        let mut entries: Vec<_> = self
+            .subtree_ids(root_id)
             .into_iter()
             .filter_map(|id| Some((self.widgets.get(id)?.mouse_entry, id)))
             .collect();
@@ -590,11 +590,11 @@ impl SimState {
 
     /// Put the subtree at its places again. Show, hide, a new mouse entry and a
     /// raise change listed ids and keys under `root_id` only.
-    pub(super) fn refresh_subtree_in_buckets(&mut self, root_id: u64) {
+    pub(crate) fn refresh_subtree_in_buckets(&mut self, root_id: u64) {
         if self.strata_buckets.is_none() && self.mouse_buckets.is_none() {
             return;
         }
-        let subtree = self.subtree_ids(root_id);
+        let subtree: FxHashSet<u64> = self.subtree_ids(root_id).into_iter().collect();
         let listed = self.listed_ids(subtree.iter().copied());
         let orders = [
             (Order::Draw, &mut self.strata_buckets),
@@ -609,14 +609,14 @@ impl SimState {
         }
     }
 
-    fn subtree_ids(&self, root_id: u64) -> FxHashSet<u64> {
-        let mut subtree = FxHashSet::default();
-        let mut queue = vec![root_id];
-        while let Some(fid) = queue.pop() {
-            subtree.insert(fid);
-            if let Some(f) = self.widgets.get(fid) {
-                queue.extend(f.children.iter().copied());
+    fn subtree_ids(&self, root_id: u64) -> Vec<u64> {
+        let mut subtree = vec![root_id];
+        let mut next = 0;
+        while let Some(&id) = subtree.get(next) {
+            if let Some(frame) = self.widgets.get(id) {
+                subtree.extend_from_slice(&frame.children);
             }
+            next += 1;
         }
         subtree
     }
@@ -753,15 +753,6 @@ fn subtree_takes_mouse(widgets: &crate::widget::WidgetRegistry, id: u64) -> bool
                     && subtree_takes_mouse(widgets, child)
             })
     })
-}
-
-/// A hidden button state texture stays listed; the button chooses what to draw.
-fn hidden_region_can_render(frame: &crate::widget::Frame) -> bool {
-    frame.alpha > 0.0
-        && matches!(
-            frame.parent_key.as_deref(),
-            Some("NormalTexture" | "PushedTexture" | "HighlightTexture" | "DisabledTexture")
-        )
 }
 
 fn push_anchor_dependents(

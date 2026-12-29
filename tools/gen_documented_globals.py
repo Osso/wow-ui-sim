@@ -1,17 +1,15 @@
 #!/usr/bin/env python3
-"""Generate the documented `Enum` and `Constants` tables of Retail, PTR and Forever.
+"""Generate the `Enum` and `Constants` tables of Retail, PTR and Forever.
 
-Source: `Blizzard_APIDocumentationGenerated` of each client, from the Blizzard UI cache.
-A client gets only what its own documentation has.
+Enums: `Blizzard_APIDocumentationGenerated` of each client, from the Blizzard UI cache.
+A client gets only what its own documentation has. The enums in `CAPTURED_ENUMS` have no
+documentation and come from the wowless capture of the client.
 
-The documentation cannot express some constants: it writes 0 for a C++ value that is not
-a literal (the weapon masks) and names client-internal symbols (`NUM_BAG_SLOTS`). Those
-come from the wowless capture of the client. The tool prints every constant that the
-capture does not have either. The enums in `CAPTURED_ENUMS` have no documentation and come
-from the capture too.
+Constants: the wowless capture alone. The documentation writes 0 for a C++ value that is
+not a literal, shows signed masks unsigned and gives some tables a name that the client
+does not have (`PetConsts_Camelot`, `QuestInfoLuaConsts`).
 """
 import argparse
-import operator
 import re
 from pathlib import Path
 
@@ -20,8 +18,6 @@ from gen_classic_enums import build_label, computed_meta, documented, documented
 PRODUCTS = {"retail": "wow", "ptr": "wowt", "wowforever": "wowf"}
 OUTPUT = Path(__file__).resolve().parent.parent / "crates/sim-data-profile/data"
 
-CONSTANT_TABLE = re.compile(r'Name = "(\w+)",\s*Type = "Constants",\s*Values\s*=\s*\{(.*?)\n\s*\},\s*\n\s*\},', re.S)
-CONSTANT = re.compile(r'\{ Name = "(\w+)", Type = "(\w+)", Value = (.*?)(?:, Documentation = .*)? \},?$', re.M)
 CAPTURED_CONSTANT = re.compile(r"    ['\"]?(\w+)['\"]?: (.+)")
 CAPTURED_ENUMS = (
     "DeveloperLogAssertDomain",
@@ -32,25 +28,6 @@ CAPTURED_ENUMS = (
     "ItemCreationContext",
     "ItemModification",
 )
-STRING_TYPES = ("cstring", "string")
-OPERATORS = {"+": operator.add, "-": operator.sub, "*": operator.mul}
-
-
-def documented_constants(addons):
-    """Table name -> {constant name: (type, Lua expression)}."""
-    tables = {}
-    for path in documented_files(addons / "Blizzard_APIDocumentationGenerated"):
-        text = path.read_text(errors="replace")
-        found = CONSTANT_TABLE.findall(text)
-        if len(found) != text.count('Type = "Constants"'):
-            raise SystemExit(f"parse mismatch in {path}")
-        for name, body in found:
-            values = {key: (kind, value) for key, kind, value in CONSTANT.findall(body)}
-            if len(values) != body.count("Value = "):
-                raise SystemExit(f"parse mismatch in {path}: {name}")
-            if tables.setdefault(name, values) != values:
-                raise SystemExit(f"two definitions of {name}, one in {path}")
-    return tables
 
 
 def captured_value(text):
@@ -64,19 +41,19 @@ def captured_value(text):
 
 
 def captured_constants(path):
-    """`Table.Constant` -> value of the `Constants` section of a wowless globals.yaml."""
-    values, table = {}, None
+    """Table name -> {constant name: value} of the `Constants` section of a wowless globals.yaml."""
+    tables, table = {}, None
     section = path.read_text().split("Constants:\n", 1)[1]
     for line in section.splitlines():
         if not line.startswith(" "):
             break
         if match := re.fullmatch(r"  (\w+):", line):
-            table = match[1]
+            table = tables.setdefault(match[1], {})
         elif match := CAPTURED_CONSTANT.fullmatch(line):
-            values[f"{table}.{match[1]}"] = captured_value(match[2])
+            table[match[1]] = captured_value(match[2])
         else:
             raise SystemExit(f"unknown line in {path}: {line}")
-    return values
+    return tables
 
 
 def check_capture_version(capture, build):
@@ -84,70 +61,6 @@ def check_capture_version(capture, build):
     version = re.search(r"^version: (\S+)$", (capture / "build.yaml").read_text(), re.M)[1]
     if not build.split()[1].startswith(f"{version}."):
         raise SystemExit(f"{capture} is {version}, the documentation is {build}")
-
-
-class Resolver:
-    def __init__(self, constants, enums, captured):
-        self.constants, self.enums, self.captured = constants, enums, captured
-
-    def constant(self, table, name):
-        """The value, or None when neither the documentation nor the capture gives it."""
-        if name not in self.constants.get(table, {}):
-            return None
-        kind, text = self.constants[table][name]
-        value = self.quoted(kind, text.strip('"')) if text.startswith('"') else self.expression(text)
-        is_zero = value == 0 and not isinstance(value, bool)
-        if value is None or is_zero:
-            return self.captured.get(f"{table}.{name}")
-        return value
-
-    def quoted(self, kind, text):
-        """A string, or the member name of an enum."""
-        if kind in STRING_TYPES:
-            return text
-        values, _ = self.enums.get(kind, ({}, {}))
-        return values.get(text)
-
-    def expression(self, text):
-        first, *rest = text.split()
-        signs = rest[::2]
-        if "*" in signs and set(signs) != {"*"}:
-            raise SystemExit(f"operator precedence is not supported: {text}")
-        value = self.term(first)
-        for sign, term in zip(signs, rest[1::2], strict=True):
-            right = self.term(term)
-            if value is None or right is None:
-                return None
-            value = OPERATORS[sign](value, right)
-        return value
-
-    def term(self, text):
-        if text in ("true", "false"):
-            return text == "true"
-        if re.fullmatch(r"-?0x[0-9A-Fa-f]+|-?\d+", text):
-            return int(text, 0)
-        if re.fullmatch(r"-?\d*\.\d+", text):
-            return float(text)
-        if match := re.fullmatch(r"Constants\.(\w+)\.(\w+)", text):
-            return self.constant(*match.groups())
-        if match := re.fullmatch(r"Enum\.(\w+?)(Meta)?\.(\w+)", text):
-            values, meta = self.enums[match[1]]
-            return (meta if match[2] else values)[match[3]]
-        if re.fullmatch(r"[A-Z][A-Z_]+", text):
-            return None
-        raise SystemExit(f"unknown constant expression: {text}")
-
-
-def resolved_constants(constants, resolver):
-    resolved, omitted = {}, []
-    for table, names in sorted(constants.items()):
-        for name in names:
-            value = resolver.constant(table, name)
-            if value is None:
-                omitted.append(f"{table}.{name}")
-            else:
-                resolved.setdefault(table, {})[name] = value
-    return resolved, omitted
 
 
 def rust_constant(value):
@@ -215,9 +128,7 @@ def main():
         "];",
     ])
     for client, capture in captures.items():
-        constants = documented_constants(args.cache / client / "AddOns")
-        captured = captured_constants(capture / "globals.yaml")
-        resolved, omitted = resolved_constants(constants, Resolver(constants, enums[client], captured))
+        constants = captured_constants(capture / "globals.yaml")
         write(f"documented_globals_{client}.rs", [
             *header([builds[client]])[:-1],
             "use crate::Constant::{self, Bool, Num, Str};",
@@ -233,11 +144,10 @@ def main():
             "",
             "#[rustfmt::skip]",
             "pub static CONSTANTS: &[crate::EnumTable<Constant>] = &[",
-            *(constant_row(table, values) for table, values in resolved.items()),
+            *(constant_row(table, values) for table, values in sorted(constants.items())),
             "];",
         ])
-        print(f"{client}: {len(enums[client])} enums, {sum(map(len, resolved.values()))} constants")
-        print(f"  left out: {' '.join(omitted)}")
+        print(f"{client}: {len(enums[client])} enums, {sum(map(len, constants.values()))} constants")
 
 
 if __name__ == "__main__":

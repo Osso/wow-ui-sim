@@ -206,7 +206,9 @@ mod tests {
         assert!(matches!(choose_plural_words("2 days"), Cow::Borrowed(_)));
         let text = String::from("2 days");
         let place = text.as_ptr();
-        assert_eq!(with_plural_words(text).as_ptr(), place);
+        let shown = with_plural_words(text);
+        assert_eq!(shown, "2 days");
+        assert_eq!(shown.as_ptr(), place, "the text keeps its memory");
     }
 
     #[test]

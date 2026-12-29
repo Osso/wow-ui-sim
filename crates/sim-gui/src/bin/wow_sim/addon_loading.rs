@@ -308,7 +308,8 @@ pub fn load_third_party_addons(
     }
 
     let enable_overrides = merged_addon_enable_overrides(env, saved_vars);
-    let effective = dependency_aware_enable_overrides(&tocs, &addons, enable_overrides.as_ref());
+    let effective =
+        dependency_aware_enable_overrides(&tocs, &addons, enable_overrides.as_ref(), screen);
     let mut stats = LoadStats::default();
     let count = load_discovered_addons(env, &addons, saved_vars, effective.as_ref(), &mut stats);
     print_load_summary(count, &stats);
@@ -636,7 +637,6 @@ fn register_or_update_addon(env: &WowLuaEnv, name: &str, metadata: AddonMetadata
         enabled,
         loaded: false,
         load_on_demand: metadata.load_on_demand,
-        bootstrap_loaded: false,
         use_secure_env: metadata.use_secure_env,
         dependencies: metadata.dependencies,
         metadata: metadata.metadata,
@@ -656,7 +656,7 @@ fn load_registered_single_addon(
         return;
     }
 
-    if let Some(message) = missing_required_dependency_error(env, name) {
+    if let Some(message) = missing_required_dependency_error(env, name, toc_path) {
         record_addon_load_error(env, name, message);
         stats.load_failed_addons.insert(name.to_string());
         return;
@@ -733,23 +733,21 @@ fn should_load_registered_addon(env: &WowLuaEnv, name: &str) -> bool {
         .is_some_and(|addon| addon.enabled && !addon.is_loaded_in_environment(addon.use_secure_env))
 }
 
-fn missing_required_dependency_error(env: &WowLuaEnv, name: &str) -> Option<String> {
+/// Required dependencies of the active screen that no registered add-on provides.
+fn missing_required_dependency_error(
+    env: &WowLuaEnv,
+    name: &str,
+    toc_path: &Path,
+) -> Option<String> {
+    let toc = env.toc_cache().get(toc_path).ok()?;
     let state = env.state().borrow();
-    let addon = state
-        .addons
-        .iter()
-        .find(|addon| addon.folder_name == name)?;
-    let missing: Vec<_> = addon
-        .dependencies
-        .iter()
-        .filter(|dependency| {
-            !state
-                .addons
-                .iter()
-                .any(|addon| addon.folder_name == **dependency)
-        })
-        .cloned()
-        .collect();
+    let mut missing = toc.dependencies_for_screen(state.screen_kind);
+    missing.retain(|dependency| {
+        !state
+            .addons
+            .iter()
+            .any(|addon| addon.folder_name == *dependency)
+    });
 
     (!missing.is_empty()).then(|| {
         format!(

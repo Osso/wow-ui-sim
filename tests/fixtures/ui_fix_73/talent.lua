@@ -18,13 +18,24 @@ local function hover(f)
     A_Admin.SetMouseOverFrame(f); f:GetScript('OnEnter')(f); tick()
     assert(GameTooltip:IsVisible(), "talent tooltip visible")
     assert(GameTooltip:GetLeftLine(1):GetText()==C_Spell.GetSpellName(f:GetSpellID()), "talent tooltip title")
-    local text={}
+    local name=C_Spell.GetSpellName(f:GetSpellID())
+    local text,names={},0
     for i=1,GameTooltip:NumLines() do
         local row=GameTooltip:GetLeftLine(i)
         text[#text+1]=row and row:GetText() or ''
+        if text[#text]==name then names=names+1 end
     end
+    assert(names==1, 'the name is only in the title: '..table.concat(text,' / '))
     return table.concat(text,'\n')
 end
+local function rankText(rank)
+    local lines=C_TooltipInfo.GetTraitEntry(entry,rank).lines
+    assert(lines[#lines].type==Enum.TooltipDataLineType.SpellDescription,'the description is the last row')
+    return lines[#lines].leftText
+end
+local first,second=rankText(1),rankText(2)
+assert(first~=second,first)
+checkAmounts(first,second)
 local f=find(); local n=f.nodeInfo
 assert(n.canPurchaseRank and n.meetsEdgeRequirements and n.currentRank==1 and n.maxRanks==2, 'partial talent eligibility')
 local info=f:GetTooltipEntryInfo()

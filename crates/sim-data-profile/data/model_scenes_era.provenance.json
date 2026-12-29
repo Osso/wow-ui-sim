@@ -1,0 +1,17 @@
+{
+  "build": "1.15.9.70003",
+  "source": "https://wago.tools/db2",
+  "generator": "tools/gen_model_scenes.py",
+  "csv_sha256": {
+    "UiModelScene": "ad05fdeb403ca9f1182f1a8d1888f9f936eda88f57b5e7b486d5ee4c280c0b1c",
+    "UiModelSceneActor": "eeeb80472cc47b720a8b879a4f1b162865c547d13cfadaead9e68a823e485163",
+    "UiModelSceneActorDisplay": "b887432a499fb536a88ce8daaf64df855ac67552e52d441390614ddad066cbd0",
+    "UiModelSceneCamera": "1a0e8fb4dad4d49b5ca862abf5d6db8849b388d62b7284bdaa5eb0199309cc28"
+  },
+  "note": "Anniversary reads this table too: its profile is the 1.15.9 client, not the 2.5.6 product of wow_anniversary.",
+  "scenes": 3,
+  "actors": 1,
+  "actor_displays": 1,
+  "cameras": 2,
+  "sha256": "ad034961ce297884bd9d1955dd58aeb2a932b410896257a838b8690a1b40912d"
+}

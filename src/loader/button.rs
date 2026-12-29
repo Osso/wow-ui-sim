@@ -6,7 +6,7 @@ use super::error::LoadError;
 use super::helpers::{escape_lua_string, get_size_values};
 use super::stack_taint::with_slot_source;
 use super::xml_lua_args::XmlLuaArgs;
-use super::xml_texture::{wrap_mode_arguments, wrap_mode_suffix};
+use super::xml_texture::{emit_desaturated, wrap_mode_arguments, wrap_mode_suffix};
 
 /// One XML state texture of a button, with the Lua expressions its generated code uses.
 /// `get` and `set` are the native functions, not the public methods of the button.
@@ -172,9 +172,12 @@ fn generate_button_texture_code(slot: &ButtonTextureSlot<'_>, args: &mut XmlLuaA
 }
 
 fn generate_texture_presentation(slot: &ButtonTextureSlot<'_>) -> String {
-    let mut commands = String::new();
+    let mut commands = emit_desaturated("t", slot.texture);
     if let Some(scale) = slot.texture.scale {
         commands.push_str(&format!("t:SetScale({scale}); "));
+    }
+    if let Some(alpha) = slot.texture.alpha {
+        commands.push_str(&format!("t:SetAlpha({alpha}); "));
     }
     if let Some(blend) = slot.texture.effective_blend_mode() {
         let blend = escape_lua_string(blend);

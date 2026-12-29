@@ -4,8 +4,7 @@
 //! UNKNOWN: native secure publication for Mists, PTR, WoW Forever, Wrath, Era
 //! and Anniversary. Only Retail 12.1.5.70688 has the verified fixed 39-name Evidence: pr46-49-decomp-answers.md, sections R88g.1, R88y.y1.
 //! base plus the R88y publisher. Every other profile keeps master's behavior Evidence: pr46-49-decomp-answers.md, sections R88y.
-//! (copy the `_G` pairs after protected-global wrapping, shallow-copy `Enum`,
-//! log global nil reads), without the names of `ABSENT_FROM_SECUREENV`. Retire this
+//! (copy the `_G` pairs after protected-global wrapping, shallow-copy `Enum`), without the names of `ABSENT_FROM_SECUREENV`. Retire this
 //! module per profile once that profile has native publication evidence and its own
 //! publisher.
 
@@ -52,8 +51,6 @@ const COPY_GLOBALS_INTO_SECUREENV_LUA: &str = r##"
     if type(secureenv) ~= "table" then
         error("secure global snapshot requires initialized secureenv")
     end
-    local logNilSymbolAccess = rawget(genv, "__wow_log_nil_symbol_access")
-    local debugTable = rawget(genv, "debug")
     -- Only PTR has this table before the copy: c_tooltip_info_aura_instance::link_ptr_secure_table.
     local ownTooltipInfo = rawget(secureenv, "C_TooltipInfo")
 
@@ -78,16 +75,6 @@ const COPY_GLOBALS_INTO_SECUREENV_LUA: &str = r##"
         rawset(secureenv, "Enum", enumCopy)
     end
     rawset(secureenv, "_G", secureenv)
-
-    local metatable = getmetatable(secureenv)
-    metatable.__index = function(_, key)
-        local isGlobalIndex = debugTable and debugTable.isglobalindex
-        if type(isGlobalIndex) == "function" and isGlobalIndex()
-                and type(logNilSymbolAccess) == "function" then
-            logNilSymbolAccess("__secureenv", key)
-        end
-        return nil
-    end
 "##;
 
 const REFRESH_MISSING_GLOBALS_IN_SECUREENV_LUA: &str = r##"

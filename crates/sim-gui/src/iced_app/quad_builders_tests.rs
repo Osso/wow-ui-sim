@@ -1,4 +1,5 @@
 use super::*;
+use wow_ui_sim::render::font::LineRule;
 use wow_ui_sim::render::glyph::GlyphAtlas;
 use wow_ui_sim::widget::{Frame, TextOutline, TextSegment, WidgetRegistry, WidgetType};
 
@@ -41,7 +42,6 @@ fn button_highlight_frame_with<'a>(
         widget,
         bounds: Rectangle::new(iced::Point::ORIGIN, iced::Size::new(100.0, 20.0)),
         clip_bounds: None,
-        pressed_frame: None,
         hovered_frame: None,
         message_frames: None,
         tooltip_data: None,
@@ -352,6 +352,7 @@ fn segmented_fontstring_spacing_moves_colored_second_line() {
         path: None,
         size: 16.0,
         outline: TextOutline::None,
+        shadow_room: 0,
         rule: LineRule::Pixel { px_per_unit: 1.0 },
         window: wow_ui_sim::render::inline_markup::WindowShape::STANDARD,
     };
@@ -380,6 +381,63 @@ fn segmented_fontstring_spacing_moves_colored_second_line() {
     };
     assert_eq!(red_top(&zero), red_top(&spaced));
     assert!((green_top(&spaced) - green_top(&zero) - 6.0).abs() < 0.01);
+}
+
+fn red_segments_frame(segments: [&str; 2]) -> Frame {
+    let mut frame = Frame::new(WidgetType::FontString, None, None);
+    frame.font_size = 16.0;
+    frame.width_is_text_auto = false;
+    frame.text_segments = segments
+        .map(|text| TextSegment {
+            text: text.to_string(),
+            color: Some(wow_ui_sim::widget::Color::new(1.0, 0.0, 0.0, 1.0)),
+        })
+        .into();
+    frame
+}
+
+/// The lines of `line_height` that hold the middle of a drawn letter.
+fn drawn_line_count(batch: &QuadBatch, line_height: f32) -> usize {
+    let glyphs = batch.vertices.chunks_exact(4);
+    let lines: std::collections::BTreeSet<i32> = glyphs
+        .map(|glyph| {
+            let ys = glyph.iter().map(|vertex| vertex.position[1]);
+            (ys.sum::<f32>() / 4.0 / line_height).floor() as i32
+        })
+        .collect();
+    lines.len()
+}
+
+/// A tooltip row that Lua gives to another parent keeps its color segments and is drawn here.
+#[test]
+fn a_segmented_fontstring_is_drawn_in_the_lines_that_were_measured() {
+    let segments = ["Charlie Delta Echo ", "Golf Hotel India Juliet Kilo Lima"];
+    let text = segments.concat();
+    let mut frame = red_segments_frame(segments);
+    let mut font_sys = WowFontSystem::new_without_casc();
+    let mut glyph_atlas = GlyphAtlas::new();
+    let face = TextFace {
+        path: None,
+        size: 16.0,
+        outline: TextOutline::None,
+        shadow_room: 0,
+        rule: frame.drawn_line_rule(glyph_atlas.line_px_per_unit()),
+        window: glyph_atlas.window_shape(),
+    };
+    let line_height = line_height(16.0, face.rule).unwrap();
+    for width in 80..=200 {
+        let width = width as f32;
+        frame.width = width;
+        let height = font_sys.measure_text_height(&text, &face, Some(width), 0.0);
+        let batch =
+            render_fontstring_spacing_with(&frame, &text, width, &mut font_sys, &mut glyph_atlas);
+        let measured = (height / line_height).round() as usize;
+        assert_eq!(
+            drawn_line_count(&batch, line_height),
+            measured,
+            "width {width}"
+        );
+    }
 }
 
 /// `SetSmoothScaling` values and whether the measured line height is then
@@ -495,12 +553,9 @@ fn smooth_scaling_wrapped_render_and_cached_measurement_agree() {
             rule,
             indent: 0.0,
         };
-        let outline = TextOutline::None;
-        let cached_height = wow_ui_sim::render::glyph::measure_text_height(
-            &mut fonts,
-            &mut atlas,
-            (shape, outline),
-        );
+        let look = (TextOutline::None, (0.0, 0.0));
+        let cached_height =
+            wow_ui_sim::render::glyph::measure_text_height(&mut fonts, &mut atlas, (shape, look));
         assert!((cached_height - rendered_height).abs() < 0.01);
         if exact {
             let measured: f64 = env.eval("return fs:GetStringHeight()").unwrap();
@@ -576,7 +631,6 @@ fn tooltip_line_fontstrings_do_not_render_as_generic_fontstrings() {
         widget,
         bounds: Rectangle::new(iced::Point::ORIGIN, iced::Size::new(0.0, 0.0)),
         clip_bounds: None,
-        pressed_frame: None,
         hovered_frame: None,
         message_frames: None,
         tooltip_data: None,

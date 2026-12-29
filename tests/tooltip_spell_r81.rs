@@ -120,9 +120,11 @@ fn r81_spell_details_follow_verified_order_and_side_publication() {
     env.exec(
         r#"
         local t = C_TooltipInfo.GetSpellByID(19750)
-        assert(t.lines[2].leftText == 'range only' and t.lines[2].rightText == nil)
+        assert(t.lines[2].leftText == 'range only' and t.lines[2].rightText == '')
         assert(t.lines[3].leftText == format(SPELL_CAST_TIME_SEC, 1.5))
         assert(#t.lines == 4)
+        GameTooltip:SetSpellByID(19750)
+        assert(GameTooltipTextLeft2:GetText() == 'range only')
     "#,
     )
     .unwrap();
@@ -131,7 +133,8 @@ fn r81_spell_details_follow_verified_order_and_side_publication() {
 #[test]
 fn r81_spell_cast_uses_localized_threshold_and_instant() {
     let env = consumer_env();
-    // The empty texts hide the cost and the range of the client table.
+    // The empty texts hide the cost and the range of the client table. Their entry stays in the data and has no
+    // row (clean room answer 400).
     // R81 Q2 cast-time bullet: SEC below 60000; MIN at/above. Not a live cast formula.
     for (ms, token, value) in [
         (59999, "SPELL_CAST_TIME_SEC", 59.999),
@@ -148,7 +151,7 @@ fn r81_spell_cast_uses_localized_threshold_and_instant() {
                 ..Default::default()
             },
         );
-        env.exec(&format!("local t=C_TooltipInfo.GetSpellByID(19750); assert(t.lines[2].leftText == format({token}, {value}), 'R81 cast threshold'); GameTooltip:SetSpellByID(19750); assert(GameTooltipTextLeft2:GetText()==t.lines[2].leftText)")).unwrap();
+        env.exec(&format!("local t=C_TooltipInfo.GetSpellByID(19750); assert(t.lines[3].leftText == format({token}, {value}), 'R81 cast threshold'); GameTooltip:SetSpellByID(19750); assert(GameTooltipTextLeft2:GetText()==t.lines[3].leftText)")).unwrap();
     }
     // Clean room answer 314, A3. Without an input the client table gives the time.
     for (ms, text) in [
@@ -167,7 +170,7 @@ fn r81_spell_cast_uses_localized_threshold_and_instant() {
             },
         );
         env.exec(&format!(
-            "local t = C_TooltipInfo.GetSpellByID(19750); assert(#t.lines == 3 and t.lines[2].leftText == {text}, t.lines[2].leftText)"
+            "local t = C_TooltipInfo.GetSpellByID(19750); assert(#t.lines == 4 and t.lines[3].leftText == {text}, t.lines[3].leftText)"
         ))
         .unwrap();
     }
@@ -229,9 +232,9 @@ fn r81_spell_unknown_outputs_are_omitted_and_action_has_no_guessed_key() {
     env.exec(
         r#"
         local t=C_TooltipInfo.GetSpellByID(642)
-        assert(#t.lines == 3 + COST_ROWS, 'unseeded spell details omitted')
-        assert(COST_ROWS == 0 or t.lines[2].leftText == MANA_COST:format(75), t.lines[2].leftText)
-        local cast = t.lines[2 + COST_ROWS]
+        assert(#t.lines == 4, 'unseeded spell details omitted')
+        assert(t.lines[2].leftText == (COST_ROWS == 0 and '' or MANA_COST:format(75)), t.lines[2].leftText)
+        local cast = t.lines[3]
         assert(cast.leftText == SPELL_CAST_TIME_INSTANT_NO_MANA, cast.leftText)
         assert(cast.rightText == SPELL_RECAST_TIME_MIN:format(5), cast.rightText)
         for _,line in ipairs(C_TooltipInfo.GetAction(5).lines) do
@@ -249,5 +252,67 @@ fn r81_spell_unknown_outputs_are_omitted_and_action_has_no_guessed_key() {
         end
     "#,
     )
+    .unwrap();
+}
+
+/// Clean room answer 400: the entry of the costs and the range is in the data also without texts, and a
+/// tooltip has no row for an entry without a text.
+#[test]
+fn a_spell_without_a_cost_and_a_range_has_an_empty_entry_and_no_row_for_it() {
+    const ATTACK: u32 = 6603;
+    /// Passive: "Increases swim speed by 15%."
+    const SWIM_SPEED: u32 = 8747;
+    /// `8-25 yd range` without a cost.
+    const CHARGE: u32 = 100;
+    const FLASH_OF_LIGHT: u32 = 19750;
+    let env = consumer_env();
+    let only_a_cost = SpellTooltipInput {
+        cost: Some("host cost".into()),
+        ranges: vec![String::new()],
+        ..Default::default()
+    };
+    seed(&env, FLASH_OF_LIGHT, only_a_cost);
+    // PTR loads `Blizzard_PTRFeedback`, whose spell post-call adds two rows.
+    env.exec(
+        r#"
+        REPORT_ROWS = C_AddOns.IsAddOnLoaded('Blizzard_PTRFeedback') and 2 or 0
+        function IsWhite(color)
+            local r, g, b = color:GetRGB()
+            return r > 0.99 and g > 0.99 and b > 0.99
+        end
+        "#,
+    )
+    .unwrap();
+    for (spell_id, left) in [
+        (ATTACK, ""),
+        (SWIM_SPEED, ""),
+        (CHARGE, "8-25 yd range"),
+        (FLASH_OF_LIGHT, "host cost"),
+    ] {
+        env.exec(&format!(
+            r#"
+            local lines = C_TooltipInfo.GetSpellByID({spell_id}).lines
+            local entry = lines[2]
+            assert(entry.leftText == '{left}' and entry.rightText == '', '{spell_id}: ' .. entry.leftText)
+            assert(entry.type == 0 and not entry.wrapText)
+            assert(IsWhite(entry.leftColor) and IsWhite(entry.rightColor))
+            local empty = entry.leftText == '' and 1 or 0
+            GameTooltip:SetSpellByID({spell_id})
+            local rows = GameTooltip:NumLines() - REPORT_ROWS
+            assert(rows == #lines - empty, '{spell_id}: ' .. rows .. ' rows, ' .. #lines .. ' entries')
+            local second = lines[2 + empty]
+            assert(rows == 1 or GameTooltipTextLeft2:GetText() == second.leftText, '{spell_id}')
+            "#
+        ))
+        .unwrap();
+    }
+    let attack_rows = if cfg!(feature = "client-wowforever") {
+        1
+    } else {
+        2
+    };
+    env.exec(&format!(
+        "GameTooltip:SetSpellByID({ATTACK}) assert(GameTooltip:NumLines() - REPORT_ROWS == {attack_rows})"
+    ))
     .unwrap();
 }
