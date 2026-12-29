@@ -300,20 +300,12 @@ fn animation_target_for_frame(sim: &crate::lua_api::SimState, id: u64) -> Option
 }
 
 pub(super) fn set_animation_target(state: &mut LuaState) -> LuaResult<u32> {
-    if !uses_verified_animation_contract() {
-        return animation_config_noop(state);
-    }
     let target = read_animation_target(state)?;
     with_animation_state_mut(state, |animation| {
         animation.target = AnimationTarget::Object(target)
     })?;
     state.push(Val::Bool(true));
     Ok(1)
-}
-
-fn uses_verified_animation_contract() -> bool {
-    use crate::client_profile::ACTIVE;
-    ACTIVE.shares_retail_12_api()
 }
 
 fn read_animation_target(state: &LuaState) -> LuaResult<u64> {

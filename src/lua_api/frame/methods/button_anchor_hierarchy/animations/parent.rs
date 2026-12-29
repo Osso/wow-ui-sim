@@ -164,7 +164,7 @@ fn remove_animation(sim: &mut SimState, animation_id: u64) -> AnimState {
     let (group_id, index) = sim.anim_frame_to_anim[&animation_id];
     let group = sim.animation_groups.get_mut(&group_id).unwrap();
     let animations = &mut group.animations;
-    let last = if super::uses_verified_animation_contract() {
+    let last = if crate::client_profile::ACTIVE.shares_retail_12_api() {
         let order = animations[index].order;
         animations
             .iter()
