@@ -1157,6 +1157,16 @@ impl Default for MacroIconInputs {
     }
 }
 
+impl MacroIconInputs {
+    /// The item icons of `GetMacroItemIconInfo`.
+    pub(crate) fn item_icons(&self) -> &[i32] {
+        #[cfg(feature = "client-wrath")]
+        return crate::macro_icon_catalog::item_icons();
+        #[cfg(not(feature = "client-wrath"))]
+        &self.items
+    }
+}
+
 /// A single guild rank row. `name` is the display name; `flags` is a bag of
 /// arbitrary permission booleans — callers iterate and index by flag name
 /// (WoW's real API returns a dense numeric-keyed table of flag values).

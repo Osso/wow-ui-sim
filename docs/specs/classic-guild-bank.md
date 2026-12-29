@@ -9,7 +9,7 @@ Wrath and Mists publish the same guild bank globals as Retail, over the same sta
 - `PickupGuildBankItem` deposits a bag item into an empty slot. `AutoStoreGuildBankItem` withdraws.
 - INFERRED: Wrath `GetGuildTabardFileNames` returns the textures of `GetGuildTabardFiles`: a background and no emblem.
 - Wrath defines no `MAX_BUY_GUILDBANK_TABS`; the tab purchase stops at `MAX_GUILDBANK_TABS`.
-- Wrath tab icons are picked by index into the supplied macro item icons. The list is empty until it is supplied, and the tab then keeps its icon.
+- Wrath tab icons are picked by index into the [item icons](macro-getters.md) of the popup. Test: `the_wrath_tab_popup_saves_a_selected_item_icon`.
 
 ## Tab permissions
 
