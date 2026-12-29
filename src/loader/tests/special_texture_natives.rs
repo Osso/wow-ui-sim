@@ -458,3 +458,30 @@ fn texture_elements_apply_desaturated() {
         )
         .unwrap();
 }
+
+/// Stock user: the highlight of `CommonSquareIconButtonTemplate`.
+#[test]
+fn state_texture_elements_apply_alpha() {
+    let t =
+        load_state_texture_buttons("test-state-texture-alpha", r#"alpha="0.5""#, r#"alpha="0""#);
+    t.env
+        .exec(
+            r#"
+        for button, alpha in pairs({[FromXml] = 0.5, [MadeByLua] = 0.5, [Changed] = 0}) do
+            for _, slot in ipairs({"Normal", "Pushed", "Disabled", "Highlight", "Checked", "DisabledChecked"}) do
+                local texture = button["Get" .. slot .. "Texture"](button)
+                assert(texture:GetAlpha() == alpha, slot)
+                assert(select(4, texture:GetVertexColor()) == 1, "the vertex color keeps its own alpha")
+            end
+        end
+        local highlight = FromXml:GetHighlightTexture()
+        FromXml:SetHighlightTexture("Interface\\Buttons\\UI-Panel-Button-Up")
+        assert(FromXml:GetHighlightTexture() == highlight and highlight:GetAlpha() == 0.5, "new file")
+        if FromXml.SetHighlightAtlas then
+            FromXml:SetHighlightAtlas("common-button-square-gray-up")
+            assert(FromXml:GetHighlightTexture() == highlight and highlight:GetAlpha() == 0.5, "new atlas")
+        end
+    "#,
+        )
+        .unwrap();
+}

@@ -179,6 +179,9 @@ fn generate_texture_presentation(slot: &ButtonTextureSlot<'_>) -> String {
     if let Some(scale) = slot.texture.scale {
         commands.push_str(&format!("t:SetScale({scale}); "));
     }
+    if let Some(alpha) = slot.texture.alpha {
+        commands.push_str(&format!("t:SetAlpha({alpha}); "));
+    }
     if let Some(blend) = slot.texture.effective_blend_mode() {
         let blend = escape_lua_string(blend);
         commands.push_str(&format!("t:SetBlendMode(\"{blend}\"); "));

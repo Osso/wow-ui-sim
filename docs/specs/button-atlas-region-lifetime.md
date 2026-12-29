@@ -10,6 +10,7 @@ Button atlas setters create their texture region independently of atlas-pixel av
 - [ ] A button state setter with a file name, a file ID or an atlas name keeps the texture object and its relative coordinates. `nil` keeps the object and clears the image, or makes an empty texture (answer 449, 7B.5 and 7B.7; the slots other than NormalTexture: INFERRED).
 - [ ] The `parentKey` of a state texture or a layer texture is a plain Lua field. A key with the name of another slot never moves a texture into that slot, in any order of the elements, and an assignment, `SetParentKey` or `ClearParentKey` leaves the slots (answer 449, 6.6 VERIFIED for a status bar on Retail; 7C.2 INFERRED for a button).
 - [ ] `desaturated` on a state texture or a layer texture sets the desaturation, also through `inherits`; `false` overrides an inherited `true` (INFERRED from the stock XML).
+- [ ] `alpha` on a state texture sets the alpha of the texture object, not of its vertex color. A new file or atlas on the same object keeps it (INFERRED from the stock XML).
 - Era, Anniversary and Wrath: ASSUMPTION as Mists.
 - [x] Resolved atlas application, parent-slot fields and visibility behavior remain unchanged (10 atlas regressions and 19 texture tests).
 
