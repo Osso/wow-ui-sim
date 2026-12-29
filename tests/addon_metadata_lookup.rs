@@ -11,6 +11,9 @@ const FIXTURE_TOC: &str = "## Title: Metadata Fixture
 ## Notes: Fixture notes
 ## Notes-frFR: Notes de test
 ## Version: 1.2.3
+## X-Local: every locale
+## X-Local-enUS: English
+## X-Local-koKR: Korean
 ## X-Website: https://example.invalid/addon
 ## X-Dup: first
 ## X-Dup: second
@@ -35,6 +38,9 @@ const FIXTURE_FIELDS: &[&str] = &[
     "Version",
     "VERSION",
     "Group",
+    "X-Local",
+    "X-Local-enUS",
+    "X-Local-koKR",
     "X-Website",
     "x-website",
     "X-Dup",
@@ -63,6 +69,9 @@ const FIXTURE_EXPECTED: &[&str] = &[
     "1.2.3",
     "1.2.3",
     "MetadataFixture",
+    "English",
+    "<nil>",
+    "<nil>",
     "https://example.invalid/addon",
     "https://example.invalid/addon",
     "second",
