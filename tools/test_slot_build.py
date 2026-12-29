@@ -3245,6 +3245,8 @@ class SourceFreshnessTests(unittest.TestCase):
 class SharedSlotCargoTests(unittest.TestCase):
     """Real Cargo builds of worktrees that share one slot."""
 
+    CARGO = ["cargo", "build", "--offline", "--message-format=json"]
+
     def setUp(self):
         SlotBuildTests.setUp(self)
         self.first = self.slot / "first"
@@ -3286,21 +3288,28 @@ class SharedSlotCargoTests(unittest.TestCase):
             os.utime(path, (1, 1))
         return tree
 
-    def build(self, tree, *features, works=True):
-        """Build at one fixed path, as the launcher does; return the compiled crates and the text."""
+    def start(self, tree, slot, cargo):
+        """Start the launcher's worker with the tree at one fixed path, as the launcher does."""
         mount = self.slot / "mount"
         mount.mkdir(exist_ok=True)
-        (self.slot / ".owner").write_text("test-owner")
-        request, receipt = self.slot / "request.json", self.slot / "receipt.json"
+        slot.mkdir(exist_ok=True)
+        (slot / ".owner").write_text("test-owner")
+        request = slot / "request.json"
         request.write_text(json.dumps({
-            "slot": str(self.slot), "worktree": str(mount), "owner": "test-owner",
-            "unit": "step", "receipt": str(receipt),
-            "cargo": ["cargo", "build", "--offline", "--message-format=json", *features]}))
-        result = subprocess.run(
+            "slot": str(slot), "worktree": str(mount), "owner": "test-owner",
+            "unit": "step", "receipt": str(slot / "receipt.json"), "cargo": cargo}))
+        return subprocess.Popen(
             ["bwrap", "--dev-bind", "/", "/", "--bind", str(tree), str(mount), "--chdir", str(mount),
-             "--setenv", "CARGO_TARGET_DIR", str(self.slot), "--setenv", "RUSTC_WRAPPER", "",
-             sys.executable, "-B", str(SCRIPT), "--execute", str(request)], capture_output=True)
-        self.assertEqual(result.returncode == 0, works, result.stderr.decode())
+             "--setenv", "CARGO_TARGET_DIR", str(slot), "--setenv", "RUSTC_WRAPPER", "",
+             sys.executable, "-B", str(SCRIPT), "--execute", str(request)],
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+
+    def build(self, tree, *features, works=True):
+        """Return the compiled crates and the text of the program."""
+        receipt = self.slot / "receipt.json"
+        worker = self.start(tree, self.slot, [*self.CARGO, *features])
+        _, errors = worker.communicate()
+        self.assertEqual(worker.returncode == 0, works, errors.decode())
         compiled = {record["target"]["name"] for record in
                     json.loads(receipt.read_text())["reported_artifacts"] if not record["fresh"]}
         text = subprocess.check_output([self.slot / "debug/app"], text=True).split() if works else None
@@ -3332,6 +3341,25 @@ class SharedSlotCargoTests(unittest.TestCase):
         self.assertEqual(self.build(third)[1], ["same", "second", "2", "false"])
         self.assertEqual(self.build(third, "--features", "other"),
                          (set(), ["same", "second", "2", "true"]))
+
+    def test_two_slots_build_one_worktree_one_after_the_other(self):
+        text = self.first / "app/src/text.txt"
+        slots = [self.slot / "slot-a", self.slot / "slot-b"]
+        # Slot B records "second" before slot A compiles "first": its time is older than that output.
+        for slot, content in ((slots[1], "second"), (slots[0], "first")):
+            text.write_text(content)
+            _, errors = (worker := self.start(self.first, slot, self.CARGO)).communicate()
+            self.assertEqual(worker.returncode, 0, errors.decode())
+        text.write_text("second")
+        late = ["sh", "-c", 'touch "$CARGO_TARGET_DIR/started"; sleep 2; exec "$@"', "sh", *self.CARGO]
+        workers = [self.start(self.first, slots[0], late)]
+        while not (slots[0] / "started").exists():
+            time.sleep(0.02)
+        workers.append(self.start(self.first, slots[1], self.CARGO))
+        for slot, worker in zip(slots, workers):
+            _, errors = worker.communicate()
+            self.assertEqual(worker.returncode, 0, errors.decode())
+            self.assertEqual(subprocess.check_output([slot / "debug/app"], text=True).split()[1], "second")
 
     def test_crate_compiled_by_a_failed_build_stays_and_is_accepted(self):
         self.build(self.first)

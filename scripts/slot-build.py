@@ -2038,7 +2038,23 @@ def finish_request(request, prepared, begun, cap_gib, recent_hours):
         save_stat_cache(prepared["slot"] / ".stat-cache.json")
 
 
+@contextmanager
+def only_build_of(worktree):
+    """Wait for the build of another slot: each slot sets its own times on the files of the worktree."""
+    folder = os.open(worktree, os.O_RDONLY)
+    try:
+        fcntl.flock(folder, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(folder)
+
+
 def execute_request(request, cap_gib, recent_hours):
+    with only_build_of(request["worktree"]):
+        return execute_locked_request(request, cap_gib, recent_hours)
+
+
+def execute_locked_request(request, cap_gib, recent_hours):
     slot = Path(request["slot"])
     check_owner(slot, request["owner"])
     load_stat_cache(slot / ".stat-cache.json")

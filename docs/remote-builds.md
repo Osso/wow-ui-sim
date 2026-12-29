@@ -342,6 +342,9 @@ slot changes worktree. File bytes do not change. Rules:
 - Files that a build script writes are in the slot, not in the source: Cargo runs the
   script again when a file that it watches is newer.
 
+Each slot has its own times, so builds of one worktree in two slots run one after the
+other: the launcher locks the worktree folder until its build ends.
+
 While Cargo runs, the launcher keeps its records in an unnamed file in the slot, not in
 memory. The file ends with the process.
 
