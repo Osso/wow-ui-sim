@@ -83,7 +83,9 @@ const REGION_STEPS: &[&str] = &[
     "LineTarget:SetWidth(200)",
     "HighlightRegion:ClearAllPoints(); HighlightRegion:SetPoint('CENTER'); HighlightRegion:SetSize(40, 20)",
     "HighlightRegion:SetWidth(80)",
-    "BoundsBox:Hide(); BoundsChild:SetWidth(80); BoundsBox:ResizeToBoundsRect(); BoundsBox:Show()",
+    "BoundsBox:Hide(); BoundsChild:SetWidth(80); \
+     if BoundsBox.ResizeToBoundsRect then BoundsBox:ResizeToBoundsRect() else BoundsBox:SetWidth(80) end; \
+     BoundsBox:Show()",
 ];
 
 /// Three textures that overlap in one layer of one frame, and a mask.
@@ -199,7 +201,7 @@ const CLIP_OF_ANOTHER_STRATA: &str = r#"
 "#;
 
 const PANEL_STEPS: &[&str] = &[
-    "ToggleCharacter('PaperDollFrame')",
+    "ToggleCharacter('PaperDollFrame'); assert(CharacterFrame:IsVisible())",
     "GameMenuFrame:Show()",
     "GameMenuFrame:SetScale(0.7)",
     "CharacterFrame:SetScale(0.8)",

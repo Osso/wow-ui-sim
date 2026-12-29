@@ -4,6 +4,10 @@
 use wow_ui_sim::layout::{LayoutCache, compute_frame_rect_cached};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+#[cfg(classic_client_api)]
+#[path = "common/selected_game_ui.rs"]
+mod selected_game_ui;
+
 fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
@@ -248,6 +252,22 @@ prefork_full_ui_case! {
 fn shown_regions_of_the_game_ui_have_the_place_of_a_fresh_layout(env: &WowLuaEnv) {
     assert_stored_places(env);
 }
+}
+
+/// The whole game UI of a Classic client, where the prefork cases do not run.
+#[cfg(classic_client_api)]
+#[test]
+fn shown_regions_of_classic_panels_have_the_place_of_a_fresh_layout() {
+    let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_FrameXML"]);
+    assert_stored_places(&env);
+    for name in ["CharacterFrame", "FriendsFrame", "GameMenuFrame"] {
+        env.exec(&OPEN_PANEL.replace("PANEL", name)).expect(name);
+        let shown: bool = env.eval(&format!("return {name}:IsVisible()")).unwrap();
+        assert!(shown, "{name} opens");
+        assert_stored_places(&env);
+        env.exec(&CLOSE_PANEL.replace("PANEL", name)).expect(name);
+        assert_stored_places(&env);
+    }
 }
 
 /// Loads the add-ons of one part and names its panels: the new ones and a part of the others.

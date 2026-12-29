@@ -50,27 +50,22 @@ impl ButtonState {
 }
 
 impl WidgetRegistry {
-    /// The slot that a checked button shows: DisabledCheckedTexture when the button is disabled and
-    /// has one, else CheckedTexture (clean-room answer 470, 3.5).
-    fn checked_slot(&self, button: &Frame) -> &'static str {
-        let disabled = "DisabledCheckedTexture";
-        if !button.is_enabled() && self.button_slot(button.id, disabled).is_some() {
-            disabled
-        } else {
-            "CheckedTexture"
-        }
-    }
-
     /// Whether a new texture in the slot `key` starts shown (clean-room answer 449, 7B.4; the
-    /// slots other than NormalTexture are INFERRED).
+    /// slots other than NormalTexture are INFERRED). A checked button shows DisabledCheckedTexture
+    /// when it is disabled and has one, else CheckedTexture (clean-room answer 470, 3.5).
     pub(crate) fn new_slot_texture_is_shown(&self, button_id: u64, key: &str) -> bool {
         let Some(button) = self.get(button_id) else {
             return true;
         };
         match key {
             "HighlightTexture" => true,
-            "CheckedTexture" | "DisabledCheckedTexture" => {
-                button.is_checked() && self.checked_slot(button) == key
+            "DisabledCheckedTexture" => button.is_checked() && !button.is_enabled(),
+            "CheckedTexture" => {
+                let has_disabled = || {
+                    self.button_slot(button_id, "DisabledCheckedTexture")
+                        .is_some()
+                };
+                button.is_checked() && (button.is_enabled() || !has_disabled())
             }
             _ => ButtonState::of(button).slot() == key,
         }

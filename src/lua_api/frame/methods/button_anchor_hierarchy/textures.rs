@@ -426,26 +426,28 @@ pub(super) fn set_disabled_texture(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(super) fn set_checked_texture(state: &mut LuaState) -> LuaResult<u32> {
-    let id = frame_id_from_stack(state, 1)?;
-    let texture = stack_val(state, 2);
-    apply_texture_path_to_button(state, id, "CheckedTexture", texture, |f, path, _coords| {
+    set_check_slot(state, "CheckedTexture", |f, path, _coords| {
         f.checked_texture = path;
-    })?;
-    Ok(0)
+    })
 }
 
 pub(super) fn set_disabled_checked_texture(state: &mut LuaState) -> LuaResult<u32> {
+    set_check_slot(state, "DisabledCheckedTexture", |f, path, _coords| {
+        f.disabled_checked_texture = path;
+    })
+}
+
+/// Both setters end with the update of the two checked textures. Only the present texture object
+/// changes nothing (clean-room answer 479, part 3).
+fn set_check_slot(state: &mut LuaState, key: &str, set_field: SetButtonField) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let texture = stack_val(state, 2);
-    apply_texture_path_to_button(
-        state,
-        id,
-        "DisabledCheckedTexture",
-        texture,
-        |f, path, _coords| {
-            f.disabled_checked_texture = path;
-        },
-    )?;
+    let object = extract_frame_id(state, texture);
+    if object.is_some() && object == borrow_state(state)?.widgets.button_slot(id, key) {
+        return Ok(0);
+    }
+    apply_texture_path_to_button(state, id, key, texture, set_field)?;
+    borrow_state_mut(state)?.apply_checked_textures(id);
     Ok(0)
 }
 
