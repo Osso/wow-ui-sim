@@ -1056,3 +1056,38 @@ fn test_get_weapon_enchant_info_offhand() {
     assert_eq!(oh_charges, 0);
     assert_eq!(oh_id, 0);
 }
+
+// ============================================================================
+// UnitBattlePetSpeciesID
+// ============================================================================
+
+#[cfg(all(modern_retail_api, not(feature = "client-wowforever")))]
+#[test]
+fn battle_pet_species_comes_from_the_summoned_pet_and_from_the_creature() {
+    let env = env();
+    env.exec(
+        r#"
+        assert(UnitBattlePetSpeciesID('player') == nil)
+        assert(UnitBattlePetSpeciesID('pet') == nil)
+        local pet = C_PetJournal.GetOwnedPetIDs()[1]
+        C_PetJournal.SummonPetByGUID(pet)
+        assert(UnitBattlePetSpeciesID('pet') == (C_PetJournal.GetPetInfoByPetID(pet)))
+        "#,
+    )
+    .unwrap();
+    env.exec("A_Admin.SetTarget('Critter', 1, 1, true)")
+        .unwrap();
+    // `BattlePetSpecies` 1387 has the creature 77221; 448 is no pet.
+    for (creature, species) in [(77_221, Some(1387)), (448, None)] {
+        {
+            let mut sim = env.state().borrow_mut();
+            let target = sim
+                .current_target
+                .as_mut()
+                .expect("the target of the line above");
+            target.guid = format!("Creature-0-1-2-3-{creature}-000001");
+        }
+        let found: Option<i32> = env.eval("return UnitBattlePetSpeciesID('target')").unwrap();
+        assert_eq!(found, species, "creature {creature}");
+    }
+}
