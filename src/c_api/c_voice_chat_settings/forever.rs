@@ -23,7 +23,14 @@ pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
         ("GetPushToTalkBinding", get_binding as rilua::RustFn),
         ("SetPushToTalkBinding", set_binding),
         ("DeactivateChannel", deactivate),
+        ("LeaveChannel", leave),
+        ("GetPTTButtonPressedState", push_to_talk_pressed),
+        ("IsSpeakForMeAllowed", is_speak_for_me_allowed),
         ("RequestJoinChannelByChannelType", join_by_type),
+        (
+            "RequestJoinAndActivateCommunityStreamChannel",
+            join_community_stream,
+        ),
         ("Login", login),
         ("ShouldDiscoverChannels", should_discover),
         ("MarkChannelsDiscovered", mark_discovered),
@@ -48,6 +55,8 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     builder
         .set_function("SetVoiceChannel", supply_channel)?
         .set_function("SetVoiceDiscoveryPending", supply_discovery)?
+        .set_function("SetPushToTalkPressed", supply_push_to_talk)?
+        .set_function("SetSpeakForMeAllowed", supply_speak_for_me_permission)?
         .set_function("SetVoiceMuteRestrictions", supply_mute_restrictions)
 }
 
@@ -166,6 +175,69 @@ fn deactivate(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// INFERRED: a left channel is deactivated first, then removed.
+fn leave(state: &mut LuaState) -> LuaResult<u32> {
+    let channel = i32::from_stack(state, 1)?;
+    if borrow_state(state)?.voice_chat.active_channel_id == Some(channel) {
+        clear_active_channel(state)?;
+    }
+    let joined = {
+        let mut sim = borrow_state_mut(state)?;
+        let channels = &mut sim.voice_chat.channels;
+        let before = channels.len();
+        channels.retain(|row| row.channel_id != channel);
+        channels.len() != before
+    };
+    if joined {
+        dispatch_event_now(
+            state,
+            "VOICE_CHAT_CHANNEL_REMOVED",
+            &[Val::Num(f64::from(channel))],
+        )?;
+    }
+    Ok(0)
+}
+
+fn push_to_talk_pressed(state: &mut LuaState) -> LuaResult<u32> {
+    let pressed = borrow_state(state)?.voice_chat.push_to_talk_pressed;
+    state.push(pressed.map_or(Val::Nil, Val::Bool));
+    Ok(1)
+}
+
+fn supply_push_to_talk(state: &mut LuaState) -> LuaResult<u32> {
+    let pressed = bool::from_stack(state, 1)?;
+    let previous = borrow_state_mut(state)?
+        .voice_chat
+        .push_to_talk_pressed
+        .replace(pressed);
+    if previous != Some(pressed) {
+        dispatch_event_now(
+            state,
+            "VOICE_CHAT_PTT_BUTTON_PRESSED_STATE_CHANGED",
+            &[Val::Bool(pressed)],
+        )?;
+    }
+    Ok(0)
+}
+
+fn is_speak_for_me_allowed(state: &mut LuaState) -> LuaResult<u32> {
+    let allowed = borrow_state(state)?.voice_chat.is_speak_for_me_allowed;
+    state.push(Val::Bool(allowed));
+    Ok(1)
+}
+
+fn supply_speak_for_me_permission(state: &mut LuaState) -> LuaResult<u32> {
+    let allowed = bool::from_stack(state, 1)?;
+    let previous = {
+        let mut sim = borrow_state_mut(state)?;
+        std::mem::replace(&mut sim.voice_chat.is_speak_for_me_allowed, allowed)
+    };
+    if previous != allowed {
+        dispatch_event_now(state, "VOICE_CHAT_SPEAK_FOR_ME_FEATURE_STATUS_UPDATED", &[])?;
+    }
+    Ok(0)
+}
+
 fn clear_active_channel(state: &mut LuaState) -> LuaResult<()> {
     let old = {
         let mut sim = borrow_state_mut(state)?;
@@ -201,6 +273,19 @@ fn join_by_type(state: &mut LuaState) -> LuaResult<u32> {
             .pending_channel_joins
             .insert((kind, None, None));
     }
+    Ok(0)
+}
+
+/// The join stays pending: only a voice server can answer it.
+fn join_community_stream(state: &mut LuaState) -> LuaResult<u32> {
+    /// `Enum.ChatChannelType.Communities`.
+    const COMMUNITIES: i32 = 4;
+    let club = String::from_stack(state, 1)?;
+    let stream = String::from_stack(state, 2)?;
+    borrow_state_mut(state)?
+        .voice_chat
+        .pending_channel_joins
+        .insert((COMMUNITIES, Some(club), Some(stream)));
     Ok(0)
 }
 

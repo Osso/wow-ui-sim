@@ -493,6 +493,9 @@ mod currency_link_reagent;
 #[path = "../discord_guild_link_shapes.rs"]
 mod discord_guild_link_shapes;
 
+#[path = "../documented_voice_functions.rs"]
+mod documented_voice_functions;
+
 #[path = "../dropdown_mixin_bootstrap_boundaries.rs"]
 mod dropdown_mixin_bootstrap_boundaries;
 

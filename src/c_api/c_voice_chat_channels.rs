@@ -4,6 +4,8 @@
 
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 mod members;
+#[cfg(modern_retail_api)]
+mod transcription;
 
 use crate::lua_api::methods::{
     borrow_state, create_string, create_table, table_set, table_set_num,
@@ -49,6 +51,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "GetChannelForCommunityStream", by_stream)?;
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     members::register(state)?;
+    #[cfg(modern_retail_api)]
+    transcription::register(state, namespace)?;
     Ok(())
 }
 

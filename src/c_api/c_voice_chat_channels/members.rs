@@ -24,6 +24,12 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "GetMemberID", get_id)?;
     table_set_rust_fn_static(state, namespace, "GetMemberInfo", get_info)?;
     table_set_rust_fn_static(state, namespace, "GetMemberName", get_name)?;
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "GetLocalPlayerActiveChannelMemberInfo",
+        local_active_info,
+    )?;
     table_set_rust_fn_static(state, namespace, "GetLocalPlayerMemberID", local_id)?;
     table_set_rust_fn_static(state, namespace, "IsMemberLocalPlayer", is_local)?;
     table_set_rust_fn_static(state, namespace, "IsMemberSilenced", is_silenced)?;
@@ -124,7 +130,24 @@ fn is_silenced(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_info(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(member) = member(state)? else {
+    let member = member(state)?;
+    push_member(state, member)
+}
+
+/// The player in the active channel; nil without an active channel.
+fn local_active_info(state: &mut LuaState) -> LuaResult<u32> {
+    let member = {
+        let sim = borrow_state(state)?;
+        let active = sim.voice_channels.iter().find(|channel| channel.is_active);
+        active
+            .and_then(|channel| channel.members.iter().find(|row| row.is_local_player))
+            .cloned()
+    };
+    push_member(state, member)
+}
+
+fn push_member(state: &mut LuaState, member: Option<VoiceMember>) -> LuaResult<u32> {
+    let Some(member) = member else {
         state.push(Val::Nil);
         return Ok(1);
     };

@@ -459,6 +459,10 @@ pub struct VoiceChatState {
     /// Explicit Speak For Me activity; false default is simulator policy.
     /// Independent of transcription, permission and channel state.
     pub is_speak_for_me_active: bool,
+    /// Supplied permission of the service for Speak For Me; denied without a voice login.
+    pub is_speak_for_me_allowed: bool,
+    /// Supplied push-to-talk button; `None` while it does not matter (INFERRED).
+    pub push_to_talk_pressed: Option<bool>,
     /// Simulated channel list. Drives `GetChannels`, `GetChannel`, etc.
     pub channels: Vec<VoiceChannel>,
     /// ID of the currently active channel, or None. Drives `GetActiveChannelID`.
@@ -505,6 +509,8 @@ impl Default for VoiceChatState {
             talking: false,
             is_transcribing: false,
             is_speak_for_me_active: false,
+            is_speak_for_me_allowed: false,
+            push_to_talk_pressed: None,
             channels: seeded_voice_channels(),
             active_channel_id: None,
             connection_status: 2,
