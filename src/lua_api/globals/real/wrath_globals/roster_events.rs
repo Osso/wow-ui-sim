@@ -1,9 +1,6 @@
-//! Wrath consumers listen to the roster events from before Mists, not `GROUP_ROSTER_UPDATE`.
+//! Client 3.3.5a has the roster events from before Mists and no `GROUP_ROSTER_UPDATE`.
 
-/// Events that follow `event`. INFERRED: both roster events follow each group change.
-pub(crate) fn followers(event: &str) -> &'static [&'static str] {
-    match event {
-        "GROUP_ROSTER_UPDATE" => &["PARTY_MEMBERS_CHANGED", "RAID_ROSTER_UPDATE"],
-        _ => &[],
-    }
+/// The events that Wrath sends in place of `event`. INFERRED: both follow each group change.
+pub(crate) fn replacements(event: &str) -> Option<&'static [&'static str]> {
+    (event == "GROUP_ROSTER_UPDATE").then_some(&["PARTY_MEMBERS_CHANGED", "RAID_ROSTER_UPDATE"])
 }
