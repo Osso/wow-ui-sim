@@ -8,6 +8,12 @@ use std::path::{Path, PathBuf};
 mod metadata;
 pub use metadata::TocMetadata;
 
+/// The locale suffixes of metadata keys.
+const TEXT_LOCALES: &[&str] = &[
+    "deDE", "enGB", "enUS", "esES", "esMX", "frFR", "itIT", "koKR", "ptBR", "ptPT", "ruRU", "zhCN",
+    "zhTW",
+];
+
 /// Configured text locale and region for TOC file selection.
 #[derive(Clone, Debug)]
 pub struct TocLocale {
@@ -34,6 +40,16 @@ impl TocLocale {
             ("enUS", "EU") => "enGB",
             ("ptBR", "EU") => "ptPT",
             _ => &self.text_locale,
+        }
+    }
+
+    /// The key of a metadata line: `Title-deDE` is `Title` in that text locale and no key in another one.
+    fn metadata_key<'a>(&self, key: &'a str) -> Option<&'a str> {
+        match key.rsplit_once('-') {
+            Some((base, suffix)) if TEXT_LOCALES.contains(&suffix) => {
+                (suffix == self.text_locale).then_some(base)
+            }
+            _ => Some(key),
         }
     }
 
@@ -331,7 +347,9 @@ fn insert_metadata<P: Selection>(
     let Some((key, value)) = rest.split_once(':') else {
         return;
     };
-    let key = key.trim();
+    let Some(key) = locale.metadata_key(key.trim()) else {
+        return;
+    };
     let value = if is_game_type_metadata_header(key) {
         value.trim_start_matches(' ')
     } else {

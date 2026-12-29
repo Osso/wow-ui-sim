@@ -9,10 +9,6 @@ pub(super) fn patch_damage_meter_initial_scrollbox_extent(env: &crate::lua_api::
     temporary::damage_meter_scrollbox::patch(env);
 }
 
-pub(super) fn patch_housing_dashboard_preload(env: &crate::lua_api::LoaderEnv<'_>) {
-    temporary::housing_dashboard_preload::patch(env);
-}
-
 pub(super) fn patch_uiparent_onupdate_worklists(env: &crate::lua_api::WowLuaEnv) {
     temporary::uiparent_onupdate_worklists::patch(env);
 }

@@ -4,7 +4,7 @@ use super::types::UiXml;
 
 /// Parse a WoW UI XML file from a string.
 pub fn parse_xml(xml: &str) -> Result<UiXml, quick_xml::DeError> {
-    let annotated = annotate_script_lines(xml)?;
+    let annotated = annotate_source_lines(xml)?;
     let fixed = preprocess_xml(&annotated)?;
     quick_xml::de::from_str(&fixed)
 }
@@ -12,17 +12,17 @@ pub fn parse_xml(xml: &str) -> Result<UiXml, quick_xml::DeError> {
 static NEXT_SCRIPT_DECLARATION_ID: std::sync::atomic::AtomicU64 =
     std::sync::atomic::AtomicU64::new(1);
 
-struct ScanState {
+struct ScanState<'a> {
     line: usize,
-    scripts_depth: usize,
+    open_tags: Vec<&'a str>,
 }
 
-/// Add compiler-only line and declaration attributes to script handler tags.
-fn annotate_script_lines(xml: &str) -> Result<String, quick_xml::DeError> {
+/// Add the line to the tags of frames and script handlers, and a declaration ID to the handlers.
+fn annotate_source_lines(xml: &str) -> Result<String, quick_xml::DeError> {
     let mut out = String::with_capacity(xml.len() + 128);
     let mut state = ScanState {
         line: 1,
-        scripts_depth: 0,
+        open_tags: Vec::new(),
     };
     let mut index = 0usize;
     while index < xml.len() {
@@ -31,7 +31,12 @@ fn annotate_script_lines(xml: &str) -> Result<String, quick_xml::DeError> {
     Ok(out)
 }
 
-fn annotate_next(xml: &str, index: usize, state: &mut ScanState, out: &mut String) -> usize {
+fn annotate_next<'a>(
+    xml: &'a str,
+    index: usize,
+    state: &mut ScanState<'a>,
+    out: &mut String,
+) -> usize {
     if xml.as_bytes()[index] != b'<' {
         let ch = xml[index..].chars().next().expect("UTF-8 character");
         out.push(ch);
@@ -95,24 +100,32 @@ fn scan_tag_end(bytes: &[u8], start: usize) -> Option<usize> {
     None
 }
 
-fn annotate_tag(xml: &str, start: usize, end: usize, state: &mut ScanState, out: &mut String) {
-    let bytes = xml.as_bytes();
-    let closing = bytes.get(start + 1) == Some(&b'/');
-    let name = tag_name(xml, start + 1 + usize::from(closing));
+/// The parents of the frame elements.
+const FRAME_CONTAINERS: [&str; 4] = ["Ui", "Frames", "ScrollChild", "ScopedModifier"];
+
+fn annotate_tag<'a>(
+    xml: &'a str,
+    start: usize,
+    end: usize,
+    state: &mut ScanState<'a>,
+    out: &mut String,
+) {
     let segment = &xml[start..=end];
-    let self_closing = segment[..segment.len() - 1].trim_end().ends_with('/');
-    let is_scripts = name.eq_ignore_ascii_case("Scripts");
-    if is_scripts {
-        if closing {
-            state.scripts_depth = state.scripts_depth.saturating_sub(1);
-        } else if !self_closing {
-            state.scripts_depth += 1;
-        }
+    if segment.starts_with("</") {
+        state.open_tags.pop();
+        out.push_str(segment);
+        return;
     }
-    if !closing && state.scripts_depth > 0 && !is_scripts {
+    let parent = state.open_tags.last().copied().unwrap_or_default();
+    if parent.eq_ignore_ascii_case("Scripts") {
         append_script_tag(out, segment, state.line);
+    } else if FRAME_CONTAINERS.contains(&parent) {
+        append_attributes(out, segment, &format!(" wowline=\"{}\"", state.line));
     } else {
         out.push_str(segment);
+    }
+    if !segment[..segment.len() - 1].trim_end().ends_with('/') {
+        state.open_tags.push(tag_name(xml, start + 1));
     }
 }
 
@@ -128,18 +141,18 @@ fn tag_name(xml: &str, start: usize) -> &str {
     &xml[start..end]
 }
 
-fn append_script_tag(out: &mut String, slice: &str, line: usize) {
-    let close = slice.rfind('>').expect("scanned tag has closing bracket");
-    let before = &slice[..close];
-    let insert = if before.trim_end().ends_with('/') {
-        before.trim_end().len() - 1
-    } else {
-        close
-    };
+fn append_script_tag(out: &mut String, tag: &str, line: usize) {
     let declaration = NEXT_SCRIPT_DECLARATION_ID.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    out.push_str(&slice[..insert]);
-    out.push_str(&format!(" wowline=\"{line}\" wowdecl=\"{declaration}\""));
-    out.push_str(&slice[insert..]);
+    let attributes = format!(" wowline=\"{line}\" wowdecl=\"{declaration}\"");
+    append_attributes(out, tag, &attributes);
+}
+
+fn append_attributes(out: &mut String, tag: &str, attributes: &str) {
+    let before = tag[..tag.len() - 1].trim_end();
+    let insert = before.strip_suffix('/').unwrap_or(before).len();
+    out.push_str(&tag[..insert]);
+    out.push_str(attributes);
+    out.push_str(&tag[insert..]);
 }
 
 /// Parse a WoW UI XML file from disk.

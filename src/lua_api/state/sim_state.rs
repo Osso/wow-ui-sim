@@ -125,6 +125,9 @@ pub struct SimState {
     pub(crate) edit_mode_cache: sim_edit_mode::EditModeCacheState,
     /// Set only in a session that saves Edit Mode changes.
     pub(crate) edit_mode_store: Option<crate::edit_mode_store::EditModeStore>,
+    /// `cached_clock_ms` of the last mouse move or button; None before the first one.
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    pub last_mouse_input_timestamp: Option<u32>,
     /// VERIFIED-neutral host seam for the last gamepad input timestamp; None maps to native zero.
     #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
     pub last_gamepad_input_timestamp: Option<u32>,
@@ -232,11 +235,11 @@ pub struct SimState {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) pending_raid_info_replies: VecDeque<()>,
     /// Preserve every asynchronous GetPlayerOwnedHouses response until a timer tick.
-    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+    #[cfg(modern_retail_api)]
     pub(crate) pending_owned_house_replies:
         VecDeque<Vec<crate::c_api::c_housing::current_house::HouseInfo>>,
     /// Preserve House Finder list and plot responses until a later timer tick.
-    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+    #[cfg(modern_retail_api)]
     pub(crate) pending_house_finder_replies:
         VecDeque<crate::c_api::c_housing::house_finder::HouseFinderReply>,
     pub pet_journal_hover: crate::c_api::c_pet_journal_hover::PetJournalHoverState,
@@ -1093,7 +1096,7 @@ pub struct SimState {
         feature = "client-mists"
     ))]
     pub(crate) scoreboard: crate::c_api::pvp_match_type::Scoreboard,
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) pending_talent_wipe: Option<crate::lua_api::globals::real::talent_wipe::Offer>,
     /// Host vehicle seats and seat-indicator layouts (`A_Admin.EnterVehicle`).
     #[cfg(feature = "vehicle-seats")]
@@ -1225,6 +1228,9 @@ pub struct SimState {
     pub(crate) reforge: crate::c_api::c_reforge::ReforgeState,
     /// Explicit R88s inventory-bound evidence; missing values remain UNKNOWN.
     pub r88s_inventory_inputs: crate::c_api::item_location::R88sInventoryInputs,
+    /// One bit for each hidden `Enum.UISystemType`.
+    #[cfg(modern_retail_api)]
+    pub(crate) hidden_ui_systems: u32,
     pub loading_addon_index: Option<u16>,
     pub loading_addon_stack: Vec<u16>,
     /// Entries of `loading_addon_stack` whose files are done. Their `ADDON_LOADED` handlers and

@@ -31,6 +31,9 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     )?;
     LuaApiMut::register_function(lua, "IsMacClient", is_mac_client)?;
     LuaApiMut::register_function(lua, "IsWindowsClient", is_windows_client)?;
+    LuaApiMut::register_function(lua, "Is64BitClient", is_64_bit_client)?;
+    LuaApiMut::register_function(lua, "IsDemonHunterAvailable", is_demon_hunter_available)?;
+    crate::lua_api::workarounds::permanent::absent_client_services::register(lua)?;
     super::global_observations::register_all(lua)?;
     super::unit_observations::register_all(lua)?;
     super::portraits::register(lua)?;
@@ -183,6 +186,19 @@ fn is_mac_client(state: &mut LuaState) -> LuaResult<u32> {
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn is_windows_client(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Bool(cfg!(target_os = "windows")));
+    Ok(1)
+}
+
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+fn is_64_bit_client(state: &mut LuaState) -> LuaResult<u32> {
+    state.push(Val::Bool(cfg!(target_pointer_width = "64")));
+    Ok(1)
+}
+
+/// INFERRED (clean-room answer 512): a constant of the client.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+fn is_demon_hunter_available(state: &mut LuaState) -> LuaResult<u32> {
+    state.push(Val::Bool(true));
     Ok(1)
 }
 

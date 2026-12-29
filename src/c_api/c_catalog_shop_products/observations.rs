@@ -1,5 +1,6 @@
 //! INFERRED: local catalog read projections over explicit host snapshots.
 use super::*;
+use crate::event::{Event, EventArg};
 use crate::lua_api::methods::{borrow_state_mut, create_table_with_fields};
 use crate::lua_bridge::TableBuilder;
 use rilua::vm::{closure::RustFn, gc::arena::GcRef, table::Table};
@@ -61,6 +62,7 @@ struct RefundableDecor {
 }
 
 const METHODS: &[(&str, RustFn)] = &[
+    ("BulkRefundDecors", bulk_refund_decors),
     (
         "FindBestCurrencyProductForNeededAmount",
         best_currency_product,
@@ -73,7 +75,12 @@ const METHODS: &[(&str, RustFn)] = &[
     ("GetSpellVisualInfoForMount", mount_visual),
     ("GetVirtualCurrencyBalance", balance),
     ("IsProductIncludedInAnyBundle", included_in_bundle),
+    ("RefreshRefundableDecors", refresh_refundable_decors),
     ("ShouldShowHousingWarning", housing_warning),
+    (
+        "StartHousingVCPurchaseConfirmation",
+        start_housing_currency_purchase,
+    ),
 ];
 
 pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
@@ -195,6 +202,67 @@ fn refundable_decors(state: &mut LuaState) -> LuaResult<u32> {
     push_sequence(state, &rows, push_refundable_decor);
     state.push(Val::Num(min_seconds));
     Ok(2)
+}
+
+/// VERIFIED (clean-room 508-B): an empty list gives `BULK_REFUND_RESULT_RECEIVED` with
+/// `InvalidRequest` in the call. INFERRED for the reply of the shop: it refunds the rows of the
+/// host in full, and refuses a list with a decor that is not refundable.
+fn bulk_refund_decors(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::c_api::crafting_input::read_array;
+    use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+    use crate::lua_api::methods::val_to_string;
+    const EVENT: &str = "BULK_REFUND_RESULT_RECEIVED";
+    const RESULT_OK: f64 = 0.0;
+    const RESULT_INVALID_REQUEST: f64 = 2.0;
+    let guids: Vec<String> = read_array(state, Val::from_stack(state, 1)?)?
+        .into_iter()
+        .filter_map(|guid| val_to_string(state, guid))
+        .collect();
+    if guids.is_empty() {
+        dispatch_event_now(state, EVENT, &[Val::Num(RESULT_INVALID_REQUEST)])?;
+        return Ok(0);
+    }
+    let mut sim = borrow_state_mut(state)?;
+    let rows = &mut sim.catalog_shop_products.observations.refundable_decors;
+    let refundable = guids
+        .iter()
+        .all(|guid| rows.iter().any(|row| &row.decor_guid == guid));
+    let result = if refundable {
+        rows.retain(|row| !guids.contains(&row.decor_guid));
+        RESULT_OK
+    } else {
+        RESULT_INVALID_REQUEST
+    };
+    sim.events.push(Event {
+        name: EVENT.to_string(),
+        args: vec![EventArg::Number(result)],
+    });
+    Ok(0)
+}
+
+/// VERIFIED (508-B): the call asks the shop, and the update event has no arguments.
+fn refresh_refundable_decors(state: &mut LuaState) -> LuaResult<u32> {
+    borrow_state_mut(state)?.events.push(Event {
+        name: "CATALOG_SHOP_REFUNDABLE_DECORS_UPDATED".to_string(),
+        args: Vec::new(),
+    });
+    Ok(0)
+}
+
+/// VERIFIED (508-B): the call records the product and asks for the confirmation in the call; it
+/// does not examine the shop.
+fn start_housing_currency_purchase(state: &mut LuaState) -> LuaResult<u32> {
+    let product = read_public_id(state, 1)?;
+    borrow_state_mut(state)?
+        .secure_transfer
+        .get_or_insert_default()
+        .housing_vc_purchase_product_id = Some(f64::from(product));
+    crate::lua_api::globals::state_backed_queries::dispatch_event_now(
+        state,
+        "SECURE_TRANSFER_HOUSING_CURRENCY_PURCHASE_CONFIRMATION",
+        &[],
+    )?;
+    Ok(0)
 }
 
 fn push_refundable_decor(state: &mut LuaState, row: &RefundableDecor) -> Val {

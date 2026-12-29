@@ -3,8 +3,9 @@
 // C_AuctionHouse.GetNumReplicateItems: Retail AuctionHouseDocumentation.lua:536; Forever AuctionHouseDocumentation.lua:552.
 // C_AuctionHouse.GetOwnedAuctions: Retail AuctionHouseDocumentation.lua:575; Forever AuctionHouseDocumentation.lua:591.
 use super::{ensure_namespace, helpers::set_table_array};
+use crate::event::Event;
 use crate::lua_api::methods::{
-    borrow_state, create_string, create_table, create_table_with_fields,
+    borrow_state, borrow_state_mut, create_string, create_table, create_table_with_fields,
 };
 use crate::lua_api::state::{BidAuction, OwnedAuction};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
@@ -14,6 +15,7 @@ use rilua::{LuaResult, Val};
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let ns = ensure_namespace(state, "C_AuctionHouse")?;
     table_set_rust_fn_static(state, ns, "GetNumReplicateItems", replicate_count)?;
+    table_set_rust_fn_static(state, ns, "ReplicateItems", replicate_items)?;
     table_set_rust_fn_static(state, ns, "GetOwnedAuctions", owned_auctions)?;
     // Retail AuctionHouseDocumentation.lua:642,657; Forever:658,673.
     table_set_rust_fn_static(state, ns, "GetReplicateItemLink", replicate_link)?;
@@ -26,6 +28,19 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         replicate_battle_pet,
     )?;
     table_set_rust_fn_static(state, ns, "GetBids", bids)
+}
+
+/// VERIFIED (clean-room answer 512): a throttled call sends no request.
+/// INFERRED: the reply of the server is `REPLICATE_ITEM_LIST_UPDATE` after the call.
+fn replicate_items(state: &mut LuaState) -> LuaResult<u32> {
+    let mut sim = borrow_state_mut(state)?;
+    if sim.auction_throttle_ready {
+        sim.events.push(Event {
+            name: "REPLICATE_ITEM_LIST_UPDATE".into(),
+            args: Vec::new(),
+        });
+    }
+    Ok(0)
 }
 
 fn replicate_count(state: &mut LuaState) -> LuaResult<u32> {

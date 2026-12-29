@@ -697,7 +697,7 @@ fn inspect_node_runtime_fields(
     node: &crate::traits::TraitNodeInfo,
     loadout: &talent_state::TalentLoadoutState,
 ) -> NodeDbRuntimeFields {
-    let spec = inspect_talents::inspected_spec(sim);
+    let spec = spec_id_for_config_query(config, sim);
     NodeDbRuntimeFields {
         ranks_purchased: rank_at(&loadout.node_ranks, id),
         active_entry_id: id.and_then(|id| loadout.node_selections.get(&id).copied()),

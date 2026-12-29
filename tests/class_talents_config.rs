@@ -571,3 +571,97 @@ fn supplied_trait_metadata_is_keyed_by_config_node_and_unit() {
         assert(not C_Traits.IsReadyForCommit())
     "#).unwrap();
 }
+
+/// A visible node with one entry and no rank, and a listener for the number of a new loadout.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+const FREE_NODE: &str = r#"
+    function freeNode(config, tree)
+        for _, id in ipairs(C_Traits.GetTreeNodes(tree)) do
+            local info = C_Traits.GetNodeInfo(config, id)
+            if info.isVisible and info.type == Enum.TraitNodeType.Single and info.ranksPurchased == 0 then
+                return id, info.entryIDs[1]
+            end
+        end
+        error("no visible node without ranks")
+    end
+    local listener = CreateFrame("Frame")
+    listener:RegisterEvent("TRAIT_CONFIG_CREATED")
+    listener:SetScript("OnEvent", function(_, _, info) CREATED_CONFIG = info.ID end)
+"#;
+
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_viewed_loadout_shows_its_own_ranks() {
+    let env = env();
+    env.exec(FREE_NODE).unwrap();
+    env.exec(
+        r#"
+        local view, active = Constants.TraitConsts.VIEW_TRAIT_CONFIG_ID, C_ClassTalents.GetActiveConfigID()
+        assert(C_ClassTalents.ViewLoadout({}) == false, "no view specialization yet")
+        C_ClassTalents.InitializeViewLoadout(70, 80)
+        local tree = C_ClassTalents.GetTraitTreeForSpec(70)
+        assert(C_Traits.GetConfigInfo(view).treeIDs[1] == tree)
+        local node, entry = freeNode(view, tree)
+        local before = C_Traits.GetNodeInfo(active, node).ranksPurchased
+        local rows = {{nodeID = node, ranksGranted = 0, ranksPurchased = 1, selectionEntryID = entry}}
+        assert(C_ClassTalents.ViewLoadout(rows, "text") == true)
+        assert(C_Traits.GetNodeInfo(view, node).ranksPurchased == 1)
+        assert(C_Traits.GetNodeInfo(active, node).ranksPurchased == before)
+        assert(C_ClassTalents.GetActiveConfigID() == active)
+        C_ClassTalents.InitializeViewLoadout(70, 80)
+        assert(C_Traits.GetNodeInfo(view, node).ranksPurchased == 0)
+        local ok, text = pcall(C_ClassTalents.ViewLoadout, {{nodeID = node}})
+        assert(not ok and text:find("ViewLoadout", 1, true), text)
+        "#,
+    )
+    .unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn save_config_stores_the_committed_talents_in_the_loadout() {
+    let env = env();
+    env.exec(FREE_NODE).unwrap();
+    env.exec(r#"assert(C_ClassTalents.RequestNewConfig("Own loadout"))"#)
+        .unwrap();
+    env.fire_on_update(0.1).unwrap();
+    env.exec(
+        r#"
+        local active = C_ClassTalents.GetActiveConfigID()
+        local node = freeNode(active, C_Traits.GetConfigInfo(active).treeIDs[1])
+        A_Admin.SetTalentRank(node, 1)
+        assert(C_ClassTalents.CommitConfig())
+        assert(C_ClassTalents.SaveConfig(987654) == false)
+        assert(C_ClassTalents.SaveConfig(CREATED_CONFIG) == true)
+        -- A load of a loadout with the active talents changes nothing.
+        local result = C_ClassTalents.LoadConfig(CREATED_CONFIG, false)
+        assert(result == Enum.LoadConfigResult.NoChangesNecessary, result)
+        assert(C_ClassTalents.GetActiveConfigID() == active)
+        "#,
+    )
+    .unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_confirmed_talent_wipe_takes_the_price_once() {
+    let env = env();
+    env.exec(FREE_NODE).unwrap();
+    env.exec(
+        r#"
+        A_Admin.SetGlobalObservations('{"talentMasterInRange":true}')
+        A_Admin.SetMoney(100000)
+        local active = C_ClassTalents.GetActiveConfigID()
+        local node = freeNode(active, C_Traits.GetConfigInfo(active).treeIDs[1])
+        A_Admin.SetTalentRank(node, 1)
+        ConfirmTalentWipe()
+        assert(GetMoney() == 100000 and C_Traits.GetNodeInfo(active, node).ranksPurchased == 1)
+        A_Admin.FireEvent("CONFIRM_TALENT_WIPE", 5000, 1)
+        ConfirmTalentWipe()
+        ConfirmTalentWipe()
+        assert(GetMoney() == 95000)
+        assert(C_Traits.GetNodeInfo(active, node).ranksPurchased == 0)
+        "#,
+    )
+    .unwrap();
+}

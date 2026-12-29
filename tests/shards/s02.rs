@@ -483,6 +483,9 @@ mod frame_edit_mode_methods;
 #[path = "../frame_field_environment.rs"]
 mod frame_field_environment;
 
+#[path = "../garrison_adventures.rs"]
+mod garrison_adventures;
+
 #[path = "../garrison_client_scope.rs"]
 mod garrison_client_scope;
 
@@ -886,6 +889,9 @@ mod rilua_admin_split_smoke;
 
 #[path = "../runeforge_close_interaction.rs"]
 mod runeforge_close_interaction;
+
+#[path = "../runeforge_crafting.rs"]
+mod runeforge_crafting;
 
 #[path = "../screen_mode.rs"]
 mod screen_mode;

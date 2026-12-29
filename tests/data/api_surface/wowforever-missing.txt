@@ -523,7 +523,6 @@ C_HousingLayout.MoveLayoutCamera # intentionally-unsupported: 3D camera/model
 C_HousingLayout.RotateFocusedRoom # not-yet
 C_HousingLayout.ZoomLayoutCamera # intentionally-unsupported: 3D camera/model
 C_HousingNeighborhood.GetCurrentNeighborhoodTextureSuffix # not-yet: temporary Lua workaround
-C_InterfaceFileManifest.GetInterfaceArtFiles # not-yet
 C_IslandsQueue.QueueForIsland # not-yet
 C_Item.ConfirmDeleteItem # not-yet
 C_Item.EndRefund # not-yet
@@ -576,8 +575,6 @@ C_LegendaryCrafting.GetRuneforgeModifierInfo # not-yet
 C_LegendaryCrafting.GetRuneforgePowers # not-yet
 C_LegendaryCrafting.MakeRuneforgeCraftDescription # not-yet
 C_LegendaryCrafting.UpgradeRuneforgeLegendary # not-yet
-C_LevelSquish.ConvertFollowerLevel # not-yet
-C_LevelSquish.ConvertPlayerLevel # not-yet
 C_Log.LogMessageWithPriority # not-yet
 C_Log.LogWarningMessage # not-yet
 C_Macro.SetMacroExecuteLineCallback # not-yet: consumed once by MacroExecutionManager at startup; nil thereafter
@@ -627,7 +624,6 @@ C_PvP.GetPersonalRatedSoloShuffleSpecStats # not-yet
 C_PvP.JoinRatedBGBlitz # not-yet
 C_PvP.StartSoloRBGWarGameByName # not-yet
 C_PvP.StartSpectatorSoloRBGWarGame # not-yet
-C_QuestItemUse.CanUseQuestItemOnObject # not-yet
 C_QuestSession.SetQuestIsSuperTracked # not-yet
 C_ReportSystem.CanReportPlayerForLanguage # not-yet
 C_ReportSystem.ReportServerLag # not-yet
@@ -665,7 +661,6 @@ C_SpecializationInfo.SetPetSpecialization # not-yet
 C_Spell.GetAuraStatChanges # not-yet
 C_Spell.IsSpellDisabled # not-yet
 C_Spell.PlaceTargetingSpellAtCursor # not-yet
-C_SystemVisibilityManager.IsSystemVisible # not-yet
 C_TalkingHead.GetConversationsDeferred # not-yet: wowless 71427 only
 C_TalkingHead.GetCurrentLineAnimationInfo # not-yet: wowless 71427 only
 C_TalkingHead.GetCurrentLineInfo # not-yet: wowless 71427 only
@@ -717,8 +712,6 @@ C_Trophy.MonumentLoadSelectedTrophyID # not-yet: wowless 71427 only
 C_Trophy.MonumentRevertAppearanceToSaved # not-yet: wowless 71427 only
 C_Trophy.MonumentSaveSelection # not-yet: wowless 71427 only
 C_UnitAurasPrivate.SetShowDispelTypeCallback # not-yet: temporary Lua workaround; wowless 71427 only
-C_UserFeedback.SubmitBug # not-yet
-C_UserFeedback.SubmitSuggestion # not-yet
 C_VoiceChat.ActivateChannelTranscription # not-yet
 C_VoiceChat.CreateChannel # not-yet
 C_VoiceChat.DeactivateChannelTranscription # not-yet

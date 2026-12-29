@@ -129,7 +129,7 @@ fn create_frame_from_args_inner(state: &mut LuaState, mut args: CreateFrameArgs)
 }
 
 /// A frame made by Lua keeps the file and line of its caller (clean-room answer 29).
-/// The native record of XML frames and of template children is UNKNOWN.
+/// `record_element_line` is the record of XML frames and of template children.
 fn record_creation_site(state: &mut LuaState, frame_id: u64) -> LuaResult<()> {
     let location = super::real::source_location::capture_source_location(state, None)?;
     if location.is_some()

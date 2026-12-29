@@ -1504,3 +1504,30 @@ fn inverted_anchor_edges_give_size_zero() {
         "#,
     );
 }
+
+#[test]
+fn clear_point_keeps_the_rectangles_valid_while_an_anchor_is_left() {
+    env()
+        .exec(
+            r#"
+        local f = CreateFrame('Frame', nil, UIParent)
+        local g = CreateFrame('Frame', nil, f)
+        f:SetSize(40, 20)
+        f:SetPoint('TOPLEFT', UIParent, 'TOPLEFT', 0, 0)
+        f:SetPoint('BOTTOMRIGHT', UIParent, 'BOTTOMRIGHT', 0, 0)
+        g:SetAllPoints(f)
+        g:GetRect()
+        assert(f:IsRectValid() and g:IsRectValid(), 'setup')
+        f:ClearPoint('TOP')
+        assert(f:GetNumPoints() == 2, 'a point that is not set')
+        f:ClearPoint('TOPLEFT')
+        assert(f:GetNumPoints() == 1)
+        assert(f:IsRectValid() and g:IsRectValid(), 'one anchor is left')
+        local _, _, width, height = g:GetRect()
+        assert(width == 40 and height == 20, 'the next query uses the anchor that is left')
+        f:ClearPoint('BOTTOMRIGHT')
+        assert(not f:IsRectValid() and not g:IsRectValid(), 'no anchor is left')
+    "#,
+        )
+        .unwrap();
+}

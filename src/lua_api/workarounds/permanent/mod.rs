@@ -3,6 +3,8 @@
 //! These are not WoW API implementations. They are explicit simulator
 //! compromises kept out of the generic bootstrap/C API surface.
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+pub(crate) mod absent_client_services;
 mod achievement_display;
 mod commentator_camera;
 mod flash_client_icon;

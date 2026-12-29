@@ -127,6 +127,8 @@ pub(super) fn set_gradient(state: &mut LuaState) -> LuaResult<u32> {
             min_color,
             max_color,
         });
+        // The gradient takes the place of the vertex color (INFERRED: wowless `uiobjects.lua`).
+        frame.vertex_color = None;
     }
     Ok(0)
 }

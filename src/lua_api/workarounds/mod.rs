@@ -1,7 +1,7 @@
 //! Post-load workarounds that are still required on the live rilua path.
 
 mod logging;
-mod permanent;
+pub(crate) mod permanent;
 mod runtime_surfaces;
 mod temporary;
 pub(crate) use temporary::legacy_talent_skill_defaults::get_legacy_talent_info;
@@ -132,10 +132,6 @@ const POST_LOAD_WORKAROUNDS: &[WorkaroundStep] = &[
     WorkaroundStep {
         label: "patch_achievement_display_set_achievements",
         apply: patch_achievement_display_set_achievements,
-    },
-    WorkaroundStep {
-        label: "patch_housing_dashboard_preload",
-        apply: patch_housing_dashboard_preload_from_env,
     },
     WorkaroundStep {
         label: "patch_lfg_lock_list",
@@ -645,10 +641,6 @@ fn patch_settings_canvas_layout_visibility(env: &crate::lua_api::WowLuaEnv) {
     temporary::settings_canvas_visibility::patch(env);
 }
 
-fn patch_housing_dashboard_preload_from_env(env: &crate::lua_api::WowLuaEnv) {
-    patch_housing_dashboard_preload(&env.loader_env());
-}
-
 #[cfg(feature = "client-mists")]
 fn apply_mists_post_load(env: &crate::lua_api::WowLuaEnv) {
     crate::mists::post_load::apply(env);
@@ -783,12 +775,6 @@ fn patch_runtime_map_addon_surfaces(env: &crate::lua_api::LoaderEnv<'_>, addon_n
 pub fn apply_for_runtime_addon_preload(env: &crate::lua_api::LoaderEnv<'_>, addon_name: &str) {
     if addon_name == "Blizzard_Collections" {
         temporary::collections_journal_namespace::patch(env);
-    }
-    if matches!(
-        addon_name,
-        "Blizzard_HousingDashboard" | "Blizzard_HousingHouseFinder"
-    ) {
-        patch_housing_dashboard_preload(env);
     }
 }
 #[cfg(test)]

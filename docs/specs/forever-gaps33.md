@@ -47,6 +47,10 @@ only for `client-wowforever`.
   `ClosestUnitPosition`); an absent ID returns no values; a non-integer,
   negative, or non-numeric ID errors. Consumer:
   `Blizzard_TutorialRangeManager.lua:30,55–62` (non-LoD Game startup).
+- [ ] The owned-house and House Finder calls of `C_Housing` are native functions and use the
+  supplied scenario rows, as on Retail (`docs/admin-api/housing.md`). **VERIFIED**: Forever
+  documents them (`HousingUIDocumentation.lua`), and its dashboard, tutorial and House Finder
+  addons do not load (`AllowLoadGameType: standard`). Without rows the list is empty.
 - [ ] **VERIFIED** `UnitBattlePetSpeciesID(unit)` returns a nilable number
   (`UnitDocumentation.lua:715–728`). **INFERRED**: `"pet"` resolves through
   the supplied summoned battle-pet GUID to its owned pet record; other
@@ -55,7 +59,8 @@ only for `client-wowforever`.
   `data/db2/wowforever-1.60.1.70707/CompanionSpeciesNames.tsv`; no match
   returns one nil. Consumer:
   `Blizzard_UnitPopupShared/UnitPopupSharedButtonMixins.lua:1187` (Game
-  startup).
+  startup). Retail and PTR do the same with the `BattlePetSpecies` rows of
+  `data/db2/retail-12.1.5.70783/BattlePetSpecies-pet-icon-subset.csv`: only those creatures have a species.
 
 Consumer selection follows `src/toc/mod.rs`: Forever game types are
 `camelot` + `mainline`, `[Family]` is `Mainline`, `[Game]` is `Camelot`.
@@ -99,8 +104,7 @@ runtime-selected when the panel loads, as in
 - [ ] UNKNOWN: native `RequestNewConfig` pending-reply window, name limits
   (blank/whitespace/length), and the 40-config cap (answer:47-51,63-69);
   the simulator's blank/cap/pending refusals are labeled guesses above.
-  `SaveConfig` semantics were **not** implemented in this lane (no Forever
-  consumer-backed model change was needed, and its relationship to `CommitConfig` is unconfirmed).
+  `SaveConfig` is in [class talent loadouts](class-talent-loadouts.md).
 - [ ] UNKNOWN: native coordinate space and distance definition for
   `ClosestGameObjectPosition`; secret-return enforcement.
 - [ ] UNKNOWN: native nil-vs-no-values result for `UnitBattlePetSpeciesID`
@@ -109,7 +113,7 @@ runtime-selected when the panel loads, as in
 ## Out of scope
 
 - Retail publication of any of the five names.
-- `C_ClassTalents.SaveConfig`, `ImportLoadout`, `ViewLoadout`,
+- `C_ClassTalents.ImportLoadout`, `ViewLoadout`,
   `DeleteConfig`, `RenameConfig`, `SetUsesSharedActionBars` on Forever
   (still allowlisted `not-yet`).
 - Native server settlement for talent configs, macro execution, or pet

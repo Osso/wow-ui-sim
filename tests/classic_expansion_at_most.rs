@@ -12,7 +12,7 @@ fn only_the_classic_clients_compare_the_level() {
         ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
     );
     check(&format!(
-        r#"
+        r##"
         local compares, current = {compares}, GetClassicExpansionLevel()
         for _, level in ipairs({{ 0, 1, 2, 3, 4, 5, 11, 4294967295 }}) do
             local atLeast, atMost = true, false
@@ -26,7 +26,7 @@ fn only_the_classic_clients_compare_the_level() {
             end
         end
         assert(select("#", ClassicExpansionAtMost(8)) == 1)
-        "#
+        "##
     ));
 }
 

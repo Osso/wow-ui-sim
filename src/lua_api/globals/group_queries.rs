@@ -110,6 +110,9 @@ fn register_unit_queries(state: &mut LuaState) {
         unit_treat_as_player_for_display,
     );
     set_global(state, "UnitSelectionColor", unit_selection_color);
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+        set_global(state, "UnitSelectionType", unit_selection_type);
+    }
     set_global(state, "UnitFactionGroup", relationships::unit_faction_group);
     set_global(state, "UnitInRange", relationships::unit_in_range);
     set_global(
@@ -903,14 +906,38 @@ fn unit_can_assist(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// The numbers that `UnitSelectionType` gives. INFERRED from the unit frame libraries of
+/// players, whose colour tables use them as keys.
+#[derive(Clone, Copy)]
+enum SelectionType {
+    Hostile = 0,
+    Neutral = 2,
+    Friendly = 3,
+}
+
+fn selection_type(state: &mut LuaState, unit: &str) -> LuaResult<SelectionType> {
+    Ok(if is_attackable_unit(state, unit)? {
+        SelectionType::Hostile
+    } else if is_friendly_unit(state, unit)? {
+        SelectionType::Friendly
+    } else {
+        SelectionType::Neutral
+    })
+}
+
+fn unit_selection_type(state: &mut LuaState) -> LuaResult<u32> {
+    let unit = String::from_stack(state, 1)?;
+    let selection = selection_type(state, &unit)?;
+    state.push(Val::Num(f64::from(selection as u8)));
+    Ok(1)
+}
+
 fn unit_selection_color(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
-    let (r, g, b) = if is_attackable_unit(state, &unit)? {
-        (1.0, 0.0, 0.0)
-    } else if is_friendly_unit(state, &unit)? {
-        (0.0, 1.0, 0.0)
-    } else {
-        (1.0, 1.0, 0.0)
+    let (r, g, b) = match selection_type(state, &unit)? {
+        SelectionType::Hostile => (1.0, 0.0, 0.0),
+        SelectionType::Friendly => (0.0, 1.0, 0.0),
+        SelectionType::Neutral => (1.0, 1.0, 0.0),
     };
     state.push(Val::Num(r));
     state.push(Val::Num(g));

@@ -235,6 +235,21 @@ pub fn get_template_info(name: &str) -> Option<TemplateInfo> {
     })
 }
 
+/// The name and the object type of each frame and texture template, in name order.
+pub fn list_templates() -> Vec<(String, String)> {
+    let mut names: Vec<String> =
+        with_template_registry(|registry| registry.entries.keys().cloned().collect());
+    names.extend(with_texture_template_registry(|registry| {
+        registry.keys().cloned().collect::<Vec<_>>()
+    }));
+    names.sort_unstable();
+    names.dedup();
+    names
+        .into_iter()
+        .filter_map(|name| get_template_info(&name).map(|info| (name, info.frame_type)))
+        .collect()
+}
+
 /// Resolve the frame type from an inheritance chain.
 ///
 /// The most derived entry's widget_type wins. The chain is base-to-derived;

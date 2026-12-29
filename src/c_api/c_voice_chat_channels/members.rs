@@ -38,6 +38,8 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "GetMemberVolume", get_volume)?;
     table_set_rust_fn_static(state, namespace, "SetMemberVolume", set_volume)?;
     table_set_rust_fn_static(state, namespace, "IsMemberMuted", is_muted)?;
+    table_set_rust_fn_static(state, namespace, "IsMemberMutedForAll", is_muted_for_all)?;
+    table_set_rust_fn_static(state, namespace, "SetMemberMuted", set_mute)?;
     table_set_rust_fn_static(state, namespace, "ToggleMemberMuted", toggle_mute)
 }
 
@@ -253,12 +255,31 @@ fn update_members(
     Ok(changed)
 }
 
+/// `IsMemberMutedForAll(memberID, channelID)`: nil for an unknown member (documented nilable).
+fn is_muted_for_all(state: &mut LuaState) -> LuaResult<u32> {
+    let value = member(state)?.map_or(Val::Nil, |member| Val::Bool(member.is_muted_for_all));
+    state.push(value);
+    Ok(1)
+}
+
 fn toggle_mute(state: &mut LuaState) -> LuaResult<u32> {
     let Some(member) = by_location(state)? else {
         return Ok(0);
     };
-    let muted = !member.is_muted_for_me;
-    let changed = update_members(state, &member.guid, |member| {
+    mute_for_me(state, &member.guid, !member.is_muted_for_me)
+}
+
+/// `SetMemberMuted(playerLocation, muted)`. INFERRED: the same change and event as the toggle.
+fn set_mute(state: &mut LuaState) -> LuaResult<u32> {
+    let muted = bool::from_stack(state, 2)?;
+    let Some(member) = by_location(state)? else {
+        return Ok(0);
+    };
+    mute_for_me(state, &member.guid, muted)
+}
+
+fn mute_for_me(state: &mut LuaState, guid: &str, muted: bool) -> LuaResult<u32> {
+    let changed = update_members(state, guid, |member| {
         let old = std::mem::replace(&mut member.is_muted_for_me, muted);
         old != muted
     })?;

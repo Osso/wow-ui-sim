@@ -1,5 +1,6 @@
 //! Pure scroll-child helpers shared by loader and template code.
 
+use crate::lua_api::frame::methods::button_anchor_hierarchy::clear_frame_anchors;
 use crate::lua_api::frame::methods::methods_hierarchy::reparent_widget;
 use crate::widget::AnchorPoint;
 
@@ -22,6 +23,8 @@ pub(crate) fn assign_scroll_child(
     }
     if should_reparent {
         reparent_widget(&mut state.widgets, child_id, Some(parent_id));
+        // `SetScrollChild` replaces the anchors of the child (INFERRED: wowless `uiobjects.lua`).
+        clear_frame_anchors(state, child_id);
     }
     anchor_scroll_child_to_parent_if_needed(state, parent_id, child_id);
     state.visible_on_update_cache = None;

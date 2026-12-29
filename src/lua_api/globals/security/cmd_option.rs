@@ -217,7 +217,7 @@ fn button_condition_matches(argument: &str, sim: &crate::lua_api::SimState) -> b
     })
 }
 
-fn mouse_button_name(number: u8) -> String {
+pub(crate) fn mouse_button_name(number: u8) -> String {
     match number {
         1 => "LeftButton".to_owned(),
         2 => "RightButton".to_owned(),

@@ -7,7 +7,6 @@
   "wt-global-api-C_ClassTalents.SaveConfig-248",
   "wt-global-api-C_LegendaryCrafting.GetRuneforgeModifierInfo-581",
   "wt-global-api-C_PlayerInteractionManager.ReopenInteraction-322",
-  "wt-global-api-C_QuestItemUse.CanUseQuestItemOnObject-352",
   "wt-global-api-C_Traits.CanRefundRank-436",
   "wt-global-api-C_Traits.ClearCascadeRepurchaseHistory-438",
   "wt-global-api-C_Traits.CloseTraitSystemInteraction-439",

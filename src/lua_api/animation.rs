@@ -24,6 +24,19 @@ impl AnimationType {
         Self::of_name(s).unwrap_or(Self::Animation)
     }
 
+    /// The type for a name that Lua gives to `CreateAnimation`. The XML name
+    /// `TextureCoordTranslation`, which `GetObjectType` returns, makes a plain `Animation`
+    /// here (INFERRED: wowless `uiobjects.lua`).
+    pub fn from_lua_name(s: &str) -> Self {
+        if s.eq_ignore_ascii_case("TextureCoord") {
+            return Self::TextureCoordTranslation;
+        }
+        match Self::from_str(s) {
+            Self::TextureCoordTranslation => Self::Animation,
+            other => other,
+        }
+    }
+
     /// `None` for a name that is not an animation type of the client.
     pub fn of_name(s: &str) -> Option<Self> {
         Some(match s.to_ascii_uppercase().as_str() {
