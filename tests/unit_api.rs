@@ -132,9 +132,8 @@ fn test_get_class_info_death_knight() {
 #[test]
 fn test_get_class_info_unknown_index() {
     let env = env();
-    let (name, file): (String, String) = env.eval("return GetClassInfo(99)").unwrap();
-    assert_eq!(name, "Unknown");
-    assert_eq!(file, "UNKNOWN");
+    let unknown: bool = env.eval("return GetClassInfo(99) == nil").unwrap();
+    assert!(unknown);
 }
 
 #[cfg(not(any(modern_retail_api, feature = "client-mists")))]

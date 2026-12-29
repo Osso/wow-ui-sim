@@ -78,7 +78,7 @@ fn spent_cyphers_decide_the_equipment_level() {
 
         -- 160 + 260 + 220 Cyphers.
         A_Admin.SetGarrisonTalentProgress([[{"observedAt": 0, "talents": {
-            "1902": {"rank": 1}, "1907": {"rank": 1}, "1931": {"rank": 1}}}]])
+            "1902": {"rank": 1, "selected": true}, "1907": {"rank": 1, "selected": true}, "1931": {"rank": 1, "selected": true}}}]])
         assert(G.GetCurrentCypherEquipmentLevel() == 1)
         assert(G.GetCyphersToNextEquipmentLevel() == 100)
     "#,
@@ -88,7 +88,7 @@ fn spent_cyphers_decide_the_equipment_level() {
     let all_talents = r#"
         local talents = {}
         for _, talent in ipairs(C_Garrison.GetTalentTreeInfo(474).talents) do
-            talents[#talents + 1] = ('"%d": {"rank": %d}'):format(talent.id, talent.talentMaxRank)
+            talents[#talents + 1] = ('"%d": {"rank": %d, "selected": true}'):format(talent.id, talent.talentMaxRank)
         end
         A_Admin.SetGarrisonTalentProgress(
             '{"observedAt": 0, "talents": {' .. table.concat(talents, ',') .. '}}')
@@ -121,7 +121,7 @@ fn adventures_need_the_garrison_the_covenant_and_a_talent() {
             .unwrap()
     };
     env.exec(
-        r#"A_Admin.SetGarrisonTalentProgress([[{"observedAt": 0, "talents": {"1077": {"rank": 1}}}]])"#,
+        r#"A_Admin.SetGarrisonTalentProgress([[{"observedAt": 0, "talents": {"1077": {"rank": 1, "selected": true}}}]])"#,
     )
     .unwrap();
     assert!(!has_adventures());

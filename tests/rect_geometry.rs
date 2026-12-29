@@ -1312,6 +1312,9 @@ fn a_new_scroll_child_stays_invalid_with_its_anchor_target() {
         target:SetWidth(60)
         scroll:SetScrollChild(child)
         expect_invalid("new scroll child")
+        -- SetScrollChild replaced the anchors of the child.
+        child:ClearAllPoints()
+        child:SetPoint("TOPLEFT", target, "TOPRIGHT")
         target:SetWidth(70)
         expect_invalid("second change")
         resolve()

@@ -127,7 +127,7 @@ fn fixed_answers_of_the_english_client() {
         r#"
         assert(DoesCurrentLocaleSellExpansionLevels() == true)
         assert(C_LegendaryCrafting.GetRuneforgeLegendaryCraftSpellID() == 288097)
-        assert(IsMovieReadable(-1) == false)
+        assert(IsMovieReadable(1) == false)
     "#,
     );
 }
@@ -316,10 +316,11 @@ fn a_restriction_of_the_own_messages_stops_the_chat() {
         A_Admin.SetSocialSilenced(true)
         assert(C_SocialRestrictions.CanSendChat() == false)
         A_Admin.SetSocialSilenced(false)
-        A_Admin.SetSocialSquelched(true)
-        assert(C_SocialRestrictions.CanSendChat() == false)
+        assert(C_SocialRestrictions.CanSendChat() == true)
     "#,
     );
+    env.state().borrow_mut().social_restrictions.is_squelched = true;
+    run(&env, "assert(C_SocialRestrictions.CanSendChat() == false)");
 }
 
 #[test]
@@ -470,7 +471,7 @@ fn a_replicate_request_waits_for_the_throttle() {
 fn a_mount_lists_its_displays() {
     let env = WowLuaEnv::new().expect("create environment");
     let mount_id: u32 = env
-        .eval("return C_MountJournal.GetDisplayedMountID(1)")
+        .eval("C_MountJournal.SetDefaultFilters() return C_MountJournal.GetDisplayedMountID(1)")
         .expect("first mount");
     let rows = [14339, 0, 14338].map(|display_id| MountDisplayRow {
         display_id,
