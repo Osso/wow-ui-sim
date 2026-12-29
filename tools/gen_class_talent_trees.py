@@ -4,6 +4,7 @@ of each hero tree.
 
 Usage: tools/gen_class_talent_trees.py [--cache DIR] [--check]
 Writes crates/sim-data/data/class_talent_trees.rs. Retail and PTR must give the same rows.
+The tables come from wago.tools or from --cache; no installed client is needed, for --check too.
 """
 
 import argparse
