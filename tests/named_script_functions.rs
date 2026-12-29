@@ -37,36 +37,104 @@ fn the_client_functions_that_stock_xml_names_exist() {
     }
 }
 
-#[cfg(not(modern_retail_api))]
-#[test]
-fn convert_to_raid_changes_the_group_and_reports_it_once() {
-    let event = if cfg!(feature = "client-wrath") {
-        "RAID_ROSTER_UPDATE"
-    } else {
-        "GROUP_ROSTER_UPDATE"
-    };
+/// Logs the events that a conversion can give. `Convert` is the function of the client.
+const LOG_CONVERSION: &str = r#"
+    Convert = ConvertToRaid or C_PartyInfo.ConvertToRaid
+    Log = {}
+    LogFrame = CreateFrame("Frame")
+    for _, event in ipairs({"CHAT_MSG_SYSTEM", "RAID_TARGET_UPDATE", "GROUP_ROSTER_UPDATE",
+            "PLAYER_ROLES_ASSIGNED", "PARTY_LEADER_CHANGED", "GROUP_JOINED",
+            "RAID_ROSTER_UPDATE", "ADDON_ACTION_BLOCKED"}) do
+        pcall(LogFrame.RegisterEvent, LogFrame, event)
+    end
+    LogFrame:SetScript("OnEvent", function(_, event, text)
+        Log[#Log + 1] = event == "CHAT_MSG_SYSTEM" and text or event
+    end)
+    function Expect(expected)
+        assert(select('#', Convert()) == 0)
+        local found = table.concat(Log, " ")
+        assert(found == expected, "events: " .. found)
+        wipe(Log)
+    end
+"#;
+
+fn conversion_env(party_size: u32) -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(&format!(
-        r#"
-        Rosters = 0
-        local frame = CreateFrame("Frame")
-        frame:RegisterEvent("{event}")
-        frame:SetScript("OnEvent", function() Rosters = Rosters + 1 end)
-        assert(select('#', ConvertToRaid()) == 0)
-        assert(Rosters == 0, "no group to convert")
-        A_Admin.SetPartySize(2)
-        A_Admin.SetPartyMember(1, "Thrynn", 1, 20)
-        Rosters = 0
-        "#
-    ))
-    .unwrap();
-    assert_ne!(env.state().borrow().party_is_raid, Some(true));
-    env.exec("ConvertToRaid(); assert(Rosters == 1, 'one report: ' .. Rosters)")
+    env.state().borrow_mut().player.level = 60;
+    env.exec(LOG_CONVERSION).unwrap();
+    if cfg!(feature = "client-wrath") {
+        // 3.3.5 has no such event; the simulator uses the name for its own two.
+        env.exec("LogFrame:UnregisterEvent('GROUP_ROSTER_UPDATE')")
+            .unwrap();
+    }
+    env.exec(&format!("A_Admin.SetPartySize({party_size})"))
         .unwrap();
+    env.fire_on_update(0.0).unwrap();
+    env.exec("wipe(Log)").unwrap();
+    env
+}
+
+/// Clean-room answer 458, item 1. The messages of Wrath are UNKNOWN, except its roster event.
+#[test]
+fn convert_to_raid_reports_the_new_group_in_the_order_of_the_client() {
+    let env = conversion_env(2);
+    let report = if cfg!(feature = "client-wrath") {
+        "'RAID_ROSTER_UPDATE'"
+    } else {
+        "ERR_PARTY_CONVERTED_TO_RAID .. \
+         ' RAID_TARGET_UPDATE GROUP_ROSTER_UPDATE PLAYER_ROLES_ASSIGNED'"
+    };
+    env.exec(&format!("Expect({report})")).unwrap();
     assert_eq!(env.state().borrow().party_is_raid, Some(true));
-    assert_eq!(env.state().borrow().party_members.len(), 1);
-    env.exec("ConvertToRaid(); assert(Rosters == 1, 'it is a raid already')")
+    assert_eq!(env.state().borrow().party_members.len(), 2);
+    env.exec("Expect('')").expect("it is a raid already");
+}
+
+#[test]
+fn only_the_leader_of_a_group_converts_it() {
+    conversion_env(0).exec("Expect('')").expect("no group");
+    let env = conversion_env(2);
+    env.exec("A_Admin.SetPartyLeader(1); wipe(Log); Expect('')")
+        .expect("another member leads");
+    assert_ne!(env.state().borrow().party_is_raid, Some(true));
+}
+
+#[cfg(modern_retail_api)]
+#[test]
+fn a_conversion_needs_the_level_and_no_addon_in_combat() {
+    let env = conversion_env(2);
+    env.exec("debug.setobjecttaint(Expect, 'GroupAddon')")
         .unwrap();
+    env.state().borrow_mut().player.in_combat = true;
+    env.exec("Expect('ADDON_ACTION_BLOCKED')").unwrap();
+    assert_ne!(env.state().borrow().party_is_raid, Some(true));
+    env.state().borrow_mut().player.in_combat = false;
+    env.state().borrow_mut().player.level = 9;
+    env.exec("Convert()").unwrap();
+    let converted = env.state().borrow().party_is_raid == Some(true);
+    assert_eq!(converted, cfg!(feature = "client-wowforever"));
+}
+
+/// Clean-room answer 458, item 4: a charter in the bags gives a request without a message.
+#[test]
+fn a_charter_is_turned_in_only_from_the_bags() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local errors = {}
+        local frame = CreateFrame("Frame")
+        frame:RegisterEvent("UI_ERROR_MESSAGE")
+        frame:SetScript("OnEvent", function(_, _, ...)
+            errors[#errors + 1] = select(select('#', ...), ...)
+        end)
+        assert(select('#', TurnInGuildCharter()) == 0)
+        assert(#errors == 1 and errors[1] == ERR_NO_GUILD_CHARTER, tostring(errors[1]))
+        A_Admin.AddBagItem(0, 1, 5863)
+        TurnInGuildCharter()
+        assert(#errors == 1, "the charter is in the backpack")
+        "#,
+    )
+    .unwrap();
 }
 
 const COUNT_SCORES: &str = r#"
@@ -76,20 +144,35 @@ const COUNT_SCORES: &str = r#"
     frame:SetScript("OnEvent", function() Scores = Scores + 1 end)
 "#;
 
-/// The score window asks on every `OnUpdate`; only new scores are reported.
+/// The score window asks on every `OnUpdate`. Clean-room answer 458, item 2.
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
-fn a_score_request_reports_new_scores_once() {
+fn a_score_request_is_answered_every_five_seconds_until_the_match_is_finished() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(COUNT_SCORES).unwrap();
     env.exec(
         r#"
+        A_Admin.SetManualClock(100)
+        local function request(expected, reason)
+            Scores = 0
+            assert(select('#', RequestBattlefieldScoreData()) == 0)
+            assert(Scores == expected, reason .. ": " .. Scores)
+        end
+        request(0, "no match")
+        A_Admin.SetBattlefieldScoreboard([[{"stage":3,"teams":[{},{}]}]])
+        request(1, "first request")
+        A_Admin.AdvanceTime(4.9)
+        request(0, "too early")
+        A_Admin.AdvanceTime(0.1)
+        request(1, "the same scores after five seconds")
         A_Admin.SetBattlefieldScoreboard([[{"stage":5,"teams":[{},{}]}]])
-        Scores = 0
-        assert(select('#', RequestBattlefieldScoreData()) == 0)
-        assert(Scores == 1, "new scores: " .. Scores)
-        RequestBattlefieldScoreData()
-        assert(Scores == 1, "nothing new: " .. Scores)
+        request(0, "too early for the final scores")
+        A_Admin.AdvanceTime(5)
+        request(1, "final scores")
+        A_Admin.AdvanceTime(5)
+        request(0, "the match is finished")
+        LeaveBattlefield()
+        request(1, "after the player left")
         "#,
     )
     .unwrap();

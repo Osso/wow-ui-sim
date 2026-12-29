@@ -120,21 +120,44 @@ fn invite_member(sim: &mut crate::lua_api::state::SimState, name: String) -> boo
 }
 
 /// `C_PartyInfo.ConvertToRaid`, and the global of Wrath, Mists, Era and Anniversary.
-/// Native event order and leader rules are UNKNOWN. Retail, PTR and Forever send no event until
-/// there is evidence (docs/specs/party-conversion.md).
+/// The simulator is the server too: an accepted request changes the group at once and gives the
+/// chat line and the events of the group update (docs/specs/party-conversion.md).
 pub(crate) fn convert_to_raid(state: &mut LuaState) -> LuaResult<u32> {
-    let converts = {
+    {
         let mut sim = borrow_state_mut(state)?;
-        let converts = sim.party_group_active && sim.party_is_raid != Some(true);
-        if converts {
-            sim.party_is_raid = Some(true);
+        if !can_convert_to_raid(&sim) {
+            return Ok(0);
         }
-        converts
-    };
-    if converts && !cfg!(modern_retail_api) {
+        sim.party_is_raid = Some(true);
+    }
+    if cfg!(feature = "client-wrath") {
+        // The other messages of 3.3.5 are UNKNOWN.
         dispatch_event_now(state, "GROUP_ROSTER_UPDATE", &[])?;
+        return Ok(0);
+    }
+    super::channel_verbs::publish_system_line(state, "ERR_PARTY_CONVERTED_TO_RAID", None)?;
+    for event in [
+        "RAID_TARGET_UPDATE",
+        "GROUP_ROSTER_UPDATE",
+        "PLAYER_ROLES_ASSIGNED",
+    ] {
+        dispatch_event_now(state, event, &[])?;
     }
     Ok(0)
+}
+
+fn can_convert_to_raid(sim: &crate::lua_api::state::SimState) -> bool {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    let leads_party = sim.party_group_active
+        && sim.party_leader_index.is_none()
+        && !crate::lua_api::globals::unit_api::is_raid_group(sim);
+    // PTR has the level of Retail (INFERRED). Forever needs level 1, which each player has.
+    let minimum_level = match ACTIVE {
+        ClientProfile::Retail | ClientProfile::Ptr => 10,
+        _ => 1,
+    };
+    let has_company = !cfg!(modern_retail_api) || !sim.party_members.is_empty();
+    leads_party && has_company && sim.player.level >= minimum_level
 }
 
 /// `AcceptGroup()` — flag the group active. Keeps existing roster (if any).

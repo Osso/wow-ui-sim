@@ -5,10 +5,14 @@
 ## What it must do
 
 - [ ] Publish `C_PartyInfo.ConvertToRaid()` on Retail and Forever. The documented signature has no arguments or returns. Do not add the C API member on Mists or Wrath in this lane.
-- [ ] On an active group, convert the stored group type to raid without changing its roster. `IsInRaid()` and `UnitInRaid()` must read that group type.
+- [ ] The leader of a party converts the stored group type to raid without changing its roster. `IsInRaid()` and `UnitInRaid()` must read that group type.
+- [ ] Do nothing, without a message, when there is no group, when it is a raid already, or when the player is not the leader. Retail, PTR and Forever also need one more member and the level: 10 on Retail and PTR, 1 on Forever.
+- [ ] Retail, PTR and Forever refuse a tainted call in combat lockdown with `ADDON_ACTION_BLOCKED`. The other clients have no such check.
 - [ ] Mists, Era, Anniversary and Wrath have the global `ConvertToRaid()` in place of the namespace member. All clients share one function.
-- [ ] Return no Lua values. Retail, PTR and Forever emit no modeled event. The clients with the global send `GROUP_ROSTER_UPDATE` once when a party becomes a raid (INFERRED); a second call and a call without a group send nothing.
-- **INFERRED (simulator mapping; native state/event behavior UNKNOWN, R88bk pending):** the ordinary conversion updates the active group immediately. PartySync confirmation and event emission remain UNKNOWN and are not modeled.
+- [ ] Return no Lua values. A conversion gives, in this order: the system chat line `ERR_PARTY_CONVERTED_TO_RAID`, `RAID_TARGET_UPDATE`, `GROUP_ROSTER_UPDATE`, `PLAYER_ROLES_ASSIGNED`. It gives no `PARTY_LEADER_CHANGED`, `GROUP_JOINED` or `RAID_ROSTER_UPDATE`.
+- [ ] Wrath gives only its roster event; the other messages of 3.3.5 are UNKNOWN.
+
+Evidence: clean-room answer 458, item 1 (Mists 70631, Retail 70688, Forever 70707), VERIFIED for the conditions, the chat line and the order. INFERRED: combat lockdown as the refusal state, the check of `ConfirmConvertToRaid` (from `HasRestrictions` in the documentation), the absent `GROUP_JOINED` and `RAID_ROSTER_UPDATE`, and PTR as Retail. ASSUMPTION: Era and Anniversary as Mists. The simulator is also the server, so the group changes at the call.
 
 ## How it works
 
@@ -25,12 +29,13 @@
 ## Tests asserting this spec
 
 - `tests/party_convert_to_raid.rs` — selected Retail and Forever `Blizzard_UnitPopup` consumers, exact source path, return count and observable group-reader changes.
-- `tests/named_script_functions.rs` — the global: group change, one event, no change without a group.
+- `tests/named_script_functions.rs` — all clients: order of the messages, leader, level, and the refusal in combat.
 
 ## Known gaps (current cycle)
 
-- [ ] Native PartySync confirmation flow and event emission remain UNKNOWN pending R88bk evidence.
+- [ ] Retail and Forever send `CONVERT_TO_RAID_CONFIRMATION` in place of the request when a player flag is set, and do nothing when one more group flag is set. The meaning of both flags is UNKNOWN; neither is modeled.
+- [ ] `C_PartyInfo.ConvertToParty` does not check that the player is the leader. The native rule is UNKNOWN.
 
 ## Out of scope
 
-`C_PartyInfo.ConvertToRaid` on Mists, Era, Anniversary and Wrath; PartySync confirmation. Do not add events without native evidence.
+`C_PartyInfo.ConvertToRaid` on Mists, Era, Anniversary and Wrath; PartySync confirmation.
