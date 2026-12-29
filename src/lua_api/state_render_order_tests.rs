@@ -57,7 +57,7 @@ fn regions_of_frames_at_one_level_mix_by_draw_layer() {
     frame(&mut widgets, 4, None, 1);
     region(&mut widgets, 5, 4, DrawLayer::Artwork);
 
-    assert_eq!(medium(&widgets, &[2, 3, 4, 5]), [2, 4, 5, 3]);
+    assert_eq!(medium(&widgets, &[2, 3, 4, 5]), [4, 2, 5, 3]);
 }
 
 #[test]
@@ -155,7 +155,8 @@ fn cooldown_parts_mix_with_the_regions_of_a_frame_at_its_level() {
 
     let order = medium(&widgets, &[2, 3, 4, 5, 6, 7, 8, 9]);
 
-    assert_eq!(order, [2, 3, 4, 5, 6, 7, 9, 8]);
+    // The Cooldown entered the draw list after its parent: at one key its parts are below.
+    assert_eq!(order, [2, 3, 4, 5, 7, 6, 8, 9]);
 }
 
 #[test]
@@ -306,11 +307,19 @@ fn overlapping_regions() -> WowLuaEnv {
 
 /// Run `script` on the built draw list and return the three textures, bottom first.
 fn drawn_after(env: &WowLuaEnv, script: &str) -> Vec<&'static str> {
+    named_after(env, script, ["OrderLow", "OrderMiddle", "OrderHigh"])
+}
+
+/// Run `script` on the built draw list and return the textures `names`, bottom first.
+fn named_after<const N: usize>(
+    env: &WowLuaEnv,
+    script: &str,
+    names: [&'static str; N],
+) -> Vec<&'static str> {
     lists(env);
     env.exec(script).unwrap();
     let (draw, _) = lists(env);
     let state = env.state().borrow();
-    let names = ["OrderLow", "OrderMiddle", "OrderHigh"];
     let ids = names.map(|name| state.widgets.get_id_by_name(name).unwrap());
     draw.iter()
         .flatten()
@@ -433,4 +442,153 @@ fn a_texture_with_more_masks_is_above_the_others_of_its_layer() {
     assert_eq!(drawn_after(&env, show_other), above_later_show);
     let remove = "OrderOwner:Hide() OrderOwner:Show() OrderLow:RemoveMaskTexture(OrderMask)";
     assert_eq!(drawn_after(&env, remove), ATTACHED);
+}
+
+/// Two frames with one texture each, on the same draw key, created in the order A, B.
+fn frames_on_one_key() -> WowLuaEnv {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        TieParent = CreateFrame("Frame", nil, UIParent)
+        TieOther = CreateFrame("Frame", nil, UIParent)
+        for _, name in ipairs({ "A", "B" }) do
+            local frame = CreateFrame("Frame", "Tie" .. name, TieParent)
+            frame:CreateTexture("Tie" .. name .. "Texture", "ARTWORK"):SetAllPoints()
+            frame:CreateTexture("Tie" .. name .. "Second", "ARTWORK"):SetAllPoints()
+        end
+    "#,
+    )
+    .unwrap();
+    env
+}
+
+fn frames_after(env: &WowLuaEnv, script: &str) -> Vec<&'static str> {
+    named_after(env, script, ["TieATexture", "TieBTexture"])
+}
+
+const A_ON_TOP: [&str; 2] = ["TieBTexture", "TieATexture"];
+const B_ON_TOP: [&str; 2] = ["TieATexture", "TieBTexture"];
+
+#[test]
+fn the_frame_that_became_visible_last_is_below_at_a_full_tie() {
+    let env = frames_on_one_key();
+    assert_eq!(frames_after(&env, ""), A_ON_TOP);
+    assert_eq!(frames_after(&env, "TieA:Hide() TieA:Show()"), B_ON_TOP);
+    assert_eq!(frames_after(&env, "TieB:Hide() TieB:Show()"), A_ON_TOP);
+}
+
+#[test]
+fn a_show_of_the_parent_puts_the_earlier_child_on_top() {
+    let env = frames_on_one_key();
+    for owner in ["TieParent", "UIParent"] {
+        assert_eq!(frames_after(&env, "TieA:Hide() TieA:Show()"), B_ON_TOP);
+        let script = format!("{owner}:Hide() {owner}:Show()");
+        assert_eq!(frames_after(&env, &script), A_ON_TOP, "{script}");
+    }
+}
+
+#[test]
+fn a_show_of_the_parent_puts_it_above_its_children_at_a_full_tie() {
+    let env = frames_on_one_key();
+    let create = r#"
+        TieChild = CreateFrame("Frame", nil, TieA)
+        TieParent:CreateTexture("TieParentTexture", "ARTWORK"):SetAllPoints()
+        TieChild:CreateTexture("TieChildTexture", "ARTWORK"):SetAllPoints()
+        for _, frame in ipairs({ TieA, TieB, TieChild }) do
+            frame:SetFrameLevel(TieParent:GetFrameLevel())
+        end
+    "#;
+    let names = [
+        "TieParentTexture",
+        "TieATexture",
+        "TieBTexture",
+        "TieChildTexture",
+    ];
+    let [parent, a, b, child] = names;
+    assert_eq!(named_after(&env, create, names), [child, b, a, parent]);
+    let show = "TieParent:Hide() TieParent:Show()";
+    assert_eq!(named_after(&env, show, names), [b, child, a, parent]);
+}
+
+#[test]
+fn a_show_in_a_render_group_counts_when_the_group_ends() {
+    let env = frames_on_one_key();
+    let script = "TieParent:SetFlattensRenderLayers(true) TieA:Hide() TieA:Show() \
+                  TieParent:SetFlattensRenderLayers(false)";
+    assert_eq!(frames_after(&env, script), B_ON_TOP);
+}
+
+#[test]
+fn a_frame_that_stays_visible_keeps_its_place_among_the_frames() {
+    let env = frames_on_one_key();
+    frames_after(&env, "TieA:Hide() TieA:Show()");
+    for script in [
+        "TieA:Show() TieB:Show()",
+        "local level = TieB:GetFrameLevel() TieB:SetFrameLevel(level + 5) TieB:SetFrameLevel(level)",
+        "TieB:SetFrameStrata('HIGH') TieB:SetFrameStrata('MEDIUM')",
+        "TieB:SetParent(TieOther) TieB:SetParent(TieParent)",
+        "TieATexture:Hide() TieATexture:Show()",
+    ] {
+        assert_eq!(frames_after(&env, script), B_ON_TOP, "{script}");
+    }
+    let through_a_hidden_parent =
+        "TieOther:Hide() TieB:SetParent(TieOther) TieB:SetParent(TieParent)";
+    assert_eq!(frames_after(&env, through_a_hidden_parent), A_ON_TOP);
+}
+
+#[test]
+fn a_new_parent_keeps_the_region_list_of_a_visible_frame() {
+    let env = frames_on_one_key();
+    let names = ["TieATexture", "TieASecond"];
+    let second_below = ["TieASecond", "TieATexture"];
+    let show_first = "TieATexture:Hide() TieATexture:Show()";
+    assert_eq!(named_after(&env, show_first, names), second_below);
+    assert_eq!(
+        named_after(&env, "TieA:SetParent(TieOther)", names),
+        second_below
+    );
+}
+
+#[test]
+fn a_render_group_draws_its_frames_in_child_list_order() {
+    let env = frames_on_one_key();
+    let group = "TieParent:SetFlattensRenderLayers(true)";
+    assert_eq!(frames_after(&env, group), B_ON_TOP);
+    for script in ["TieA:Hide() TieA:Show()", "TieB:Hide() TieB:Show()"] {
+        assert_eq!(frames_after(&env, script), B_ON_TOP, "{script}");
+    }
+    let last_child = "TieA:SetParent(TieOther) TieA:SetParent(TieParent)";
+    assert_eq!(frames_after(&env, last_child), A_ON_TOP);
+}
+
+#[test]
+fn a_render_group_draws_a_frame_before_its_descendants() {
+    let mut widgets = WidgetRegistry::default();
+    frame(&mut widgets, 2, None, 1);
+    widgets.get_mut(2).unwrap().flattens_render_layers = true;
+    frame(&mut widgets, 3, Some(2), 1);
+    frame(&mut widgets, 4, Some(2), 1);
+    frame(&mut widgets, 5, Some(3), 1);
+    for (id, owner) in [(12, 2), (13, 3), (14, 4), (15, 5)] {
+        region(&mut widgets, id, owner, DrawLayer::Artwork);
+    }
+
+    assert_eq!(medium(&widgets, &[14, 15, 13, 12]), [12, 13, 15, 14]);
+}
+
+#[test]
+fn lists_match_a_full_build_after_each_change_of_the_frame_order() {
+    let env = frames_on_one_key();
+    for script in [
+        "TieA:Hide()",
+        "TieA:Show()",
+        "TieParent:Hide()",
+        "TieParent:Show()",
+        "TieParent:SetFlattensRenderLayers(true)",
+        "TieA:SetParent(TieOther)",
+        "TieB:Hide()",
+        "TieB:Show() TieA:SetParent(TieParent)",
+    ] {
+        assert_matches_full_build(&env, script);
+    }
 }

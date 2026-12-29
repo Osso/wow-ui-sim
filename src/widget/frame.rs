@@ -309,11 +309,12 @@ pub struct FrameCold {
     pub draw_layer: DrawLayer,
     /// Sub-layer within draw layer (for fine-grained ordering).
     pub draw_sub_layer: i32,
-    /// Place of a region in the attach list of its frame: creation, a new parent,
-    /// or the XML place of a button slot. See `docs/specs/region-draw-order.md`.
+    /// Place in the child list of the parent: creation, a new parent, or the XML
+    /// place of a button slot. See `docs/specs/region-draw-order.md`.
     pub region_order: u64,
-    /// When the widget last changed from hidden to shown, on the counter of `region_order`;
-    /// 0 if that did not happen since it was created or got its parent.
+    /// On the counter of `region_order`. A frame: when it last became visible, or its
+    /// creation. A region: when it last changed from hidden to shown, 0 if that did not
+    /// happen since it was created or got its parent.
     pub show_order: u64,
     /// Place in the mouse list: at a full tie the earlier entry takes input. Set
     /// at creation, when the frame is shown and when it enters the hit grid.
