@@ -125,6 +125,23 @@ fn wrath_spells_read_the_ranged_attack_power_and_the_stamina() {
     assert!(totem.contains("Stoneclaw Totem with 66"), "{totem}");
 }
 
+/// The first rank of Life Tap costs 1.5 health for each point of spirit, and gives no mana for it.
+#[cfg(feature = "client-wrath")]
+#[test]
+fn wrath_life_tap_reads_the_spirit() {
+    let mut sim = player(80);
+    let mut amounts = |spirit| {
+        sim.player.stats.spirit = spirit;
+        let text = resolve_spell_description(&sim, 1454);
+        text.split(' ')
+            .filter_map(|word| word.parse::<i32>().ok())
+            .collect::<Vec<_>>()
+    };
+    let without = amounts(0.0);
+    assert_eq!(without.len(), 2, "{without:?}");
+    assert_eq!(amounts(100.0), [without[0] + 150, without[1]]);
+}
+
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn forever_spells_read_the_spirit() {

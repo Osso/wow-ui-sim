@@ -384,9 +384,10 @@ class TokenTest(unittest.TestCase):
         ):
             self.assertEqual(variables.expand(1, text, mark_conditions), expanded)
 
-    def test_the_spirit_is_known_on_forever_only(self):
+    def test_the_spirit_is_known_on_forever_and_wrath(self):
         for client, result in (("retail", ("", "spirit of the player")),
-                               ("wowforever", ("Gives ${10+$SPI}.", ""))):
+                               ("wowforever", ("Gives ${10+$SPI}.", "")),
+                               ("wrath", ("Gives ${10+$SPI}.", ""))):
             with tempfile.TemporaryDirectory() as cache:
                 self.assertEqual(effect_text(cache, client).certain_text(91), result)
 

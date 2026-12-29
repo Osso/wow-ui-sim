@@ -309,22 +309,14 @@
       "11572": "damage or delay of a weapon",
       "11573": "damage or delay of a weapon",
       "11574": "damage or delay of a weapon",
-      "11687": "spirit of the player",
-      "11688": "spirit of the player",
-      "11689": "spirit of the player",
-      "1454": "spirit of the player",
-      "1455": "spirit of the player",
-      "1456": "spirit of the player",
       "21084": "damage or delay of a weapon",
       "21169": "empty",
       "25208": "damage or delay of a weapon",
       "26679": "damage or delay of a weapon",
-      "27222": "spirit of the player",
       "46845": "damage or delay of a weapon",
       "47465": "damage or delay of a weapon",
       "48673": "damage or delay of a weapon",
       "48674": "damage or delay of a weapon",
-      "57946": "spirit of the player",
       "6546": "damage or delay of a weapon",
       "6547": "damage or delay of a weapon",
       "6548": "damage or delay of a weapon",
@@ -350,13 +342,12 @@
       "SpellXDescriptionVariables": "c3e1a016b25bd0f72637f6f0156c84cadaa96bb373028e1afcf7a29eba5e53f5"
     },
     "source": "https://wago.tools/db2",
-    "spells": 7899,
+    "spells": 7907,
     "spells left out": {
       "$R": 1,
       "damage or delay of a weapon": 14,
       "empty": 194,
-      "no spell row": 363,
-      "spirit of the player": 8
+      "no spell row": 363
     }
   }
 }

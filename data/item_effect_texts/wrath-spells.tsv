@@ -242,6 +242,9 @@ The act of shapeshifting frees the caster of Polymorph and Movement Impairing ef
 1245		Power infuses the target, increasing their Stamina by 20 for 30 min.
 1430		Heals the target for ${$#84m*(5+$#?s57865[(1)][(0)])*($#?s57814[(1+0.01*5.0)][($#?s57813[(1+0.01*4.0)][($#?s57812[(1+0.01*3.0)][($#?s57811[(1+0.01*2.0)][($#?s57810[(1+0.01*1.0)][(1)])])])])])} over 15 sec.
 1449		Causes an explosion of arcane magic around the caster, causing $#85s Arcane damage to all targets within 10 yards.
+1454		Converts ${$#86m+$SPI*1.5} health into ${$#86m*($#?s18183[(20.0*0.01+1)][($#?s18182[(10.0*0.01+1)][(1)])])+$SPS*.5*($#?s18183[(20.0*0.01+1)][($#?s18182[(10.0*0.01+1)][(1)])])} mana.  Spell power increases the amount of mana returned.
+1455		Converts ${$#87m+$SPI*1.5} health into ${$#87m*($#?s18183[(20.0*0.01+1)][($#?s18182[(10.0*0.01+1)][(1)])])+$SPS*.5*($#?s18183[(20.0*0.01+1)][($#?s18182[(10.0*0.01+1)][(1)])])} mana.  Spell power increases the amount of mana returned.
+1456		Converts ${$#88m+$SPI*1.5} health into ${$#88m*($#?s18183[(20.0*0.01+1)][($#?s18182[(10.0*0.01+1)][(1)])])+$SPS*.5*($#?s18183[(20.0*0.01+1)][($#?s18182[(10.0*0.01+1)][(1)])])} mana.  Spell power increases the amount of mana returned.
 1459		Increases the target's Intellect by 2 for 30 min.
 1460		Increases the target's Intellect by 7 for 30 min.
 1461		Increases the target's Intellect by 15 for 30 min.
@@ -1546,6 +1549,9 @@ Each strike has a 30% chance of poisoning the enemy for ${$#455m*4+0.12*$AP} Nat
 11682		Ignites the area surrounding the caster, causing $#482s Fire damage to $ghimself:herself; and $#483s Fire damage to all nearby enemies every 1 sec.  Lasts 15 sec.
 11683		Ignites the area surrounding the caster, causing $#480s Fire damage to $ghimself:herself; and $#481s Fire damage to all nearby enemies every 1 sec.  Lasts 15 sec.
 11684		Ignites the area surrounding the caster, causing $#482s Fire damage to $ghimself:herself; and $#483s Fire damage to all nearby enemies every 1 sec.  Lasts 15 sec.
+11687		Converts ${$#484m+$SPI*1.5} health into ${$#484m*($#?s18183[(20.0*0.01+1)][($#?s18182[(10.0*0.01+1)][(1)])])+$SPS*.5*($#?s18183[(20.0*0.01+1)][($#?s18182[(10.0*0.01+1)][(1)])])} mana.  Spell power increases the amount of mana returned.
+11688		Converts ${$#485m+$SPI*1.5} health into ${$#485m*($#?s18183[(20.0*0.01+1)][($#?s18182[(10.0*0.01+1)][(1)])])+$SPS*.5*($#?s18183[(20.0*0.01+1)][($#?s18182[(10.0*0.01+1)][(1)])])} mana.  Spell power increases the amount of mana returned.
+11689		Converts ${$#486m+$SPI*1.5} health into ${$#486m*($#?s18183[(20.0*0.01+1)][($#?s18182[(10.0*0.01+1)][(1)])])+$SPS*.5*($#?s18183[(20.0*0.01+1)][($#?s18182[(10.0*0.01+1)][(1)])])} mana.  Spell power increases the amount of mana returned.
 11693		Gives $#487s health to the caster's pet every second for 10 sec as long as the caster channels.
 11694		Gives $#488s health to the caster's pet every second for 10 sec as long as the caster channels.
 11695		Gives $#489s health to the caster's pet every second for 10 sec as long as the caster channels.
@@ -3747,6 +3753,7 @@ Each strike has a chance of poisoning the enemy, causing ${$#782m+0.04*$AP} Natu
 27218		Curses the target with agony, causing $#791o Shadow damage over 24 sec.  This damage is dealt slowly at first, and builds up as the Curse reaches its full duration.  Only one Curse per Warlock can be active on any one target.
 27219		Transfers $#792s health every 1 sec from the target to the caster.  Lasts 5 sec.
 27220		Transfers $#793s health every 1 sec from the target to the caster.  Lasts 5 sec.
+27222		Converts ${$#794m+$SPI*1.5} health into ${$#794m*($#?s18183[(20.0*0.01+1)][($#?s18182[(10.0*0.01+1)][(1)])])+$SPS*.5*($#?s18183[(20.0*0.01+1)][($#?s18182[(10.0*0.01+1)][(1)])])} mana.  Spell power increases the amount of mana returned.
 27223		Causes the enemy target to run in horror for 3 sec and causes $#795s Shadow damage.  The caster gains 300% of the damage caused in health.
 27224		Target's melee attack power is reduced by 257 and armor is reduced by 5% for 2 min.  Only one Curse per Warlock can be active on any one target.
 27225		Increases your pet's armor by 10%.
@@ -7277,6 +7284,7 @@ Can only be used on the leatherworker's bracers, and doing so will cause them to
 57933		The current party or raid member becomes the target of your Tricks of the Trade.  The threat caused by your next attack and all actions taken for 6 sec afterwards will be transferred to the target.  In addition, all damage caused by the target is increased by 15% during this time.
 57934		The current party or raid member becomes the target of your Tricks of the Trade.  The threat caused by your next damaging attack and all actions taken for 6 sec afterwards will be transferred to the target.  In addition, all damage caused by the target is increased by 15% during this time.
 57939		Attempt to attune the Lorehammer to the time of a Taunka Artifact in Howling Hollow.
+57946		Converts ${$#1115m+$SPI*1.5} health into ${$#1115m*($#?s18183[(20.0*0.01+1)][($#?s18182[(10.0*0.01+1)][(1)])])+$SPS*.5*($#?s18183[(20.0*0.01+1)][($#?s18182[(10.0*0.01+1)][(1)])])} mana.  Spell power increases the amount of mana returned.
 57957		Place a Death's Gaze Orb on the Abomination Lab Orb Stand, the Flesh Giant Lab Orb Stand, or the Cauldron Area Orb Stand.
 57960		The caster is surrounded by 3 globes of water, granting 100 mana per 5 sec.  When a spell, melee or ranged attack hits the caster, $#1116s mana is restored to the caster. This expends one water globe.  Only one globe will activate every few seconds.  Lasts 10 min.  Only one Elemental Shield can be active on the Shaman at any one time.
 57967		Coats a weapon with poison that lasts for 1 hour.
