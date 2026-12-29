@@ -371,6 +371,8 @@ fn get_map_art_apis_share_generated_relation() {
         for _, entry in ipairs({
             { mapID = 947, artID = 970, width = 3840, height = 2560, tiles = 150 },
             { mapID = 2248, artID = 1833, width = 3840, height = 2560, tiles = 150 },
+            -- Only in the UiMap table, not in SimState.maps.
+            { mapID = 1813, artID = 1461, width = 3840, height = 2560, tiles = 150 },
         }) do
             assert(C_Map.GetMapArtID(entry.mapID) == entry.artID)
             local layer = C_Map.GetMapArtLayers(entry.mapID)[1]
