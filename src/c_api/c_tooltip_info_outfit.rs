@@ -43,7 +43,7 @@ fn outfit(state: &mut LuaState) -> LuaResult<u32> {
 
 #[cfg(feature = "client-wowforever")]
 fn read_outfit_id(state: &LuaState) -> LuaResult<f64> {
-    let id = crate::c_api::tooltip_getter_args::round7_optional_unsigned(state, 1, USAGE)?
+    let id = crate::c_api::tooltip_getter_args::optional_unsigned(state, 1, USAGE)?
         .ok_or_else(|| rilua::runtime_error(USAGE.to_string()))?;
     Ok(f64::from(id))
 }

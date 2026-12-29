@@ -111,14 +111,13 @@ fn achievement_by_id_getter_publishes_achievement_payload() {
         assert(d.lines[3].leftText == format(ACHIEVEMENT_TOOLTIP_IN_PROGRESS, UnitName('player')), '7433 in-progress row=' .. tostring(d.lines[3] and d.lines[3].leftText))
         local last = d.lines[#d.lines]
         assert(last and last.leftText == 'Raise a pet to level 3.' and last.wrapText, '7433 description row')
-        -- Pure ASCII-digit strings are accepted (Pet Journal stores ids
-        -- as digit strings); trim/sign forms keep the strict error.
+        -- The Pet Journal stores ids as digit strings. A numeric string is a number (answer 492).
         local byString = C_TooltipInfo.GetAchievementByID('7433')
         assert(byString ~= nil and byString.id == 7433, 'digit-string id rejected')
-        local okPadded = pcall(C_TooltipInfo.GetAchievementByID, ' +7 ')
-        assert(not okPadded, 'padded/signed string id must be rejected')
-        local okSigned = pcall(C_TooltipInfo.GetAchievementByID, '+7433')
-        assert(not okSigned, 'signed string id must be rejected')
+        for _, text in ipairs({' +7433 ', '7433.9', '0x1D09'}) do
+            local data = C_TooltipInfo.GetAchievementByID(text)
+            assert(data and data.id == 7433, text)
+        end
         local unknown = C_TooltipInfo.GetAchievementByID(999999)
         assert(unknown == nil, 'unknown achievement must stay nil')
         "#,

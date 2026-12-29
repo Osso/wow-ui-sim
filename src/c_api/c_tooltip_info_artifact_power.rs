@@ -59,6 +59,8 @@ const FLAG_BONUS_ADJUST: u32 = 0x10;
 const FLAG_TIER_SCALED_MAX: u32 = 0x20;
 /// WM108 §A1: the rank-limit helper substitutes 255.
 const RANK_LIMIT_UNCAPPED: i64 = 255;
+const USAGE: &str = "Usage: local data = C_TooltipInfo.GetArtifactPowerByID(powerID)";
+
 pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(
         state,
@@ -69,7 +71,7 @@ pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
 }
 
 fn get_artifact_power_by_id(state: &mut LuaState) -> LuaResult<u32> {
-    let power_id = signed(state, 1)?;
+    let power_id = signed(state, 1, USAGE)?;
     let Some(power) = power_record(power_id) else {
         return crate::c_api::tooltip_data::unknown_getter_failure();
     };

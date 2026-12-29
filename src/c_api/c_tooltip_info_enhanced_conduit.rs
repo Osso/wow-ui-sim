@@ -45,13 +45,15 @@ const HIGHLIGHT_TOKEN: &str = "|cffffffff";
 /// `|c` plus eight hex digits.
 const COLOR_TOKEN_LEN: usize = 10;
 
+const USAGE: &str = "Usage: local data = C_TooltipInfo.GetEnhancedConduit(conduitID, rank)";
+
 pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "GetEnhancedConduit", get_enhanced_conduit)
 }
 
 fn get_enhanced_conduit(state: &mut LuaState) -> LuaResult<u32> {
-    let conduit_id = signed(state, 1)?;
-    let original_rank = signed(state, 2)?.max(1);
+    let conduit_id = signed(state, 1, USAGE)?;
+    let original_rank = signed(state, 2, USAGE)?.max(1);
     let Some(conduit_type) = conduit_type(conduit_id) else {
         return crate::c_api::tooltip_data::unknown_getter_failure();
     };
