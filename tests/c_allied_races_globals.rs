@@ -44,12 +44,13 @@ fn race_info_survives_collection_in_color_callback() {
         assert(info.maleName == 'Lightforged Draenei')
         assert(info.femaleName == 'Lightforged Draenei')
         assert(info.raceFileString == 'lightforgeddraenei')
-        assert(info.crestAtlas == 'alliedraces-icon-lightforgeddraenei')
+        assert(info.crestAtlas == 'alliedrace-crest-lightforge')
         assert(type(info.description) == 'string' and #info.description > 0)
         assert(type(info.achievementIds) == 'table' and #info.achievementIds > 0)
         assert(type(info.bannerColor.GetRGB) == 'function')
         "#
-    )).unwrap();
+    ))
+    .unwrap();
 }
 
 #[test]
@@ -74,7 +75,7 @@ fn missing_arg_returns_nothing() {
 fn canonical_race_ids_are_seeded() {
     let env = WowLuaEnv::new().expect("env");
     let count = env.state().borrow().allied_races.len();
-    assert_eq!(count, 10, "expected 10 canonical allied races to be seeded");
+    assert_eq!(count, 11, "expected 11 canonical allied races to be seeded");
     for file_string in CANONICAL_RACE_FILE_STRINGS {
         let race_id = race_id_for(file_string);
         let resolved: bool = env
@@ -115,10 +116,10 @@ fn race_info_table_exposes_documented_fields() {
     assert_eq!(male_name, "Lightforged Draenei");
     assert_eq!(female_name, "Lightforged Draenei");
     assert_eq!(race_file_string, "lightforgeddraenei");
-    assert_eq!(crest_atlas, "alliedraces-icon-lightforgeddraenei");
+    assert_eq!(crest_atlas, "alliedrace-crest-lightforge");
     assert_eq!(
         model_background_atlas,
-        "alliedraces-background-lightforgeddraenei"
+        "alliedrace-unlockingframe-modelbackground-lightforge"
     );
     assert!(!description.is_empty());
     assert!(achievement_count >= 1.0);
@@ -142,9 +143,9 @@ fn banner_color_supports_color_mixin_get_rgb() {
     let b: f64 = env
         .eval("local _,_,b = info.bannerColor:GetRGB() return b")
         .unwrap();
-    assert!((r - 0.62).abs() < 1e-3);
-    assert!((g - 0.39).abs() < 1e-3);
-    assert!((b - 0.85).abs() < 1e-3);
+    assert!((r - 196.0 / 255.0).abs() < 1e-3);
+    assert!((g - 138.0 / 255.0).abs() < 1e-3);
+    assert!((b - 1.0).abs() < 1e-3);
 }
 
 #[test]
@@ -330,4 +331,26 @@ fn racial_abilities_data_path_runs_without_errors() {
         ok,
         "AlliedRacesFrameMixin:RacialAbilitiesData-style probe should succeed"
     );
+}
+
+#[test]
+fn each_race_has_its_client_id_and_existing_atlases() {
+    let env = WowLuaEnv::new().expect("env");
+    env.exec(
+        r#"
+        local races = {
+            [27] = 'nightborne', [28] = 'highmountaintauren', [29] = 'voidelf',
+            [30] = 'lightforgeddraenei', [31] = 'zandalaritroll', [34] = 'darkirondwarf',
+            [35] = 'vulpera', [36] = 'magharorc', [37] = 'mechagnome',
+            [84] = 'earthendwarf', [85] = 'earthendwarf',
+        }
+        for id, file in pairs(races) do
+            local info = C_AlliedRaces.GetRaceInfoByID(id)
+            assert(info.raceFileString == file, id .. ' ' .. info.raceFileString)
+            assert(C_Texture.GetAtlasInfo(info.crestAtlas), info.crestAtlas)
+            assert(C_Texture.GetAtlasInfo(info.modelBackgroundAtlas), info.modelBackgroundAtlas)
+        end
+        "#,
+    )
+    .unwrap();
 }
