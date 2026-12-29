@@ -640,7 +640,6 @@ fn register_or_update_addon(env: &WowLuaEnv, name: &str, metadata: AddonMetadata
         enabled,
         loaded: false,
         load_on_demand: metadata.load_on_demand,
-        bootstrap_loaded: false,
         use_secure_env: metadata.use_secure_env,
         dependencies: metadata.dependencies,
         metadata: metadata.metadata,

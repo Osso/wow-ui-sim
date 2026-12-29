@@ -98,7 +98,6 @@ impl LoadingAddonGuard {
             } else {
                 addon.loaded = true;
             }
-            addon.bootstrap_loaded = true;
         }
     }
 }
@@ -179,7 +178,9 @@ pub(super) fn load_addon_bootstrap_internal(
         .and_then(|name| name.to_str())
         .unwrap_or(&toc.name);
     let mut result = empty_load_result(toc);
-    if !toc.has_bootstrap_files() || bootstrap_has_loaded(env, folder_name) {
+    let loaded = addon_loaded_in_environment(env, folder_name, false)
+        || addon_loaded_in_environment(env, folder_name, true);
+    if !toc.has_bootstrap_files() || loaded {
         return Ok(result);
     }
     let guard = begin_addon_load(env, folder_name, toc)?;
@@ -193,27 +194,9 @@ pub(super) fn load_addon_bootstrap_internal(
         EnvironmentPass::Bootstrap,
         &mut result,
     );
-    finish_bootstrap_load(env, guard.addon_index(), &toc.name, start, &mut result);
+    append_nil_symbol_diagnostics(env, guard.addon_index(), &toc.name, start, &mut result);
+    append_pending_nested_addon_diagnostics(env, guard.addon_index(), &mut result);
     Ok(result)
-}
-
-fn finish_bootstrap_load(
-    env: &LoaderEnv<'_>,
-    addon_index: u16,
-    addon_name: &str,
-    access_start: usize,
-    result: &mut LoadResult,
-) {
-    append_nil_symbol_diagnostics(env, addon_index, addon_name, access_start, result);
-    append_pending_nested_addon_diagnostics(env, addon_index, result);
-    if let Some(addon) = env
-        .state()
-        .borrow_mut()
-        .addons
-        .get_mut(addon_index as usize)
-    {
-        addon.bootstrap_loaded = true;
-    }
 }
 
 fn empty_load_result(toc: &TocFile) -> LoadResult {
@@ -226,12 +209,6 @@ fn empty_load_result(toc: &TocFile) -> LoadResult {
         nil_symbol_observations: Vec::new(),
         missing_requirements: Vec::new(),
     }
-}
-
-fn bootstrap_has_loaded(env: &LoaderEnv<'_>, folder_name: &str) -> bool {
-    env.state().borrow().addons.iter().any(|addon| {
-        addon.folder_name == folder_name && (addon.bootstrap_loaded || addon.is_loaded())
-    })
 }
 
 /// Internal addon loading with optional saved variables.

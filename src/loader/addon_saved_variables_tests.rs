@@ -266,3 +266,27 @@ fn secure_bootstrap_file_does_not_run_again_in_the_full_load() {
     assert_eq!(load(StartupAddonLoadKind::BootstrapOnly).lua_files, 1);
     assert_eq!(load(StartupAddonLoadKind::Full).lua_files, 1);
 }
+
+#[test]
+fn bootstrap_file_runs_again_in_the_environment_of_a_reload() {
+    let root = tempfile::tempdir().unwrap();
+    let toc = bootstrap_addon(root.path(), "");
+    let code = "BootstrapRuns = (BootstrapRuns or 0) + 1";
+    fs::write(toc.with_file_name("Bootstrap.lua"), code).unwrap();
+    let mut env = WowLuaEnv::new().unwrap();
+    let load = move |env: &WowLuaEnv| {
+        let kind = StartupAddonLoadKind::BootstrapOnly;
+        load_startup_addon(&env.loader_env(), &toc, kind, None).unwrap();
+    };
+    load(&env);
+    env.exec("BeforeReload = true").unwrap();
+    env.set_reload_loader(move |env, _| {
+        load(env);
+        Ok(())
+    });
+
+    env.exec("ReloadUI()").unwrap();
+    assert!(env.service_reload(&mut None).unwrap());
+    env.exec("assert(BeforeReload == nil and BootstrapRuns == 1)")
+        .unwrap();
+}

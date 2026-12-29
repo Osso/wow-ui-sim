@@ -190,8 +190,6 @@ pub struct AddonInfo {
     pub load_on_demand: bool,
     /// Whether parsed addon XML contains named binding definitions.
     pub contains_bindings: bool,
-    /// Whether `[Bootstrap]` files have already executed for this addon.
-    pub bootstrap_loaded: bool,
     /// `[Bootstrap]` files that started: TOC file index and secure environment.
     pub started_bootstrap_files: HashSet<(usize, bool)>,
     /// Whether the addon loads Lua/XML chunks in the secure environment.
@@ -241,7 +239,6 @@ impl Default for AddonInfo {
             ordinary_xml_names: Default::default(),
             load_on_demand: false,
             contains_bindings: false,
-            bootstrap_loaded: false,
             started_bootstrap_files: HashSet::new(),
             use_secure_env: false,
             security: None,
