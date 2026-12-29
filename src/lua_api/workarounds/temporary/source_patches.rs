@@ -65,14 +65,6 @@ const LUA_SOURCE_PATCHES: &[LuaSourcePatch] = &[
             to: "function MapCanvasMixin:AddDataProvider(dataProvider)\n\tif type(dataProvider) == \"table\" and type(MapCanvasDataProviderMixin) == \"table\" then\n\t\tdataProvider.OnAdded = dataProvider.OnAdded or MapCanvasDataProviderMixin.OnAdded;\n\t\tdataProvider.OnRemoved = dataProvider.OnRemoved or MapCanvasDataProviderMixin.OnRemoved;\n\t\tdataProvider.RemoveAllData = dataProvider.RemoveAllData or MapCanvasDataProviderMixin.RemoveAllData;\n\t\tdataProvider.RefreshAllData = dataProvider.RefreshAllData or MapCanvasDataProviderMixin.RefreshAllData;\n\tend\n\tself.dataProviders[dataProvider] = true;\n\tdataProvider:OnAdded(self);\nend",
         }],
     },
-    #[cfg(feature = "client-mists")]
-    LuaSourcePatch {
-        suffix: "/Blizzard_SimpleCheckout.lua",
-        operations: &[LuaSourcePatchOp::ReplaceOnce {
-            from: "self:SetPoint(\"TOPLEFT\", UIParent, \"TOPLEFT\");",
-            to: "pcall(self.SetPoint, self, \"TOPLEFT\", UIParent, \"TOPLEFT\");",
-        }],
-    },
     LuaSourcePatch {
         suffix: "/Deprecated_ArenaUI.lua",
         operations: &[
@@ -131,16 +123,8 @@ const LUA_SOURCE_PATCHES: &[LuaSourcePatch] = &[
                 to: "if false and ( lastTalkedToGM ~= \"\" ) then",
             },
             LuaSourcePatchOp::ReplaceOnce {
-                from: "NPETutorial_AttemptToBegin(event);",
-                to: "if type(NPETutorial_AttemptToBegin) == \"function\" then NPETutorial_AttemptToBegin(event); end",
-            },
-            LuaSourcePatchOp::ReplaceOnce {
                 from: "UpdateMicroButtons();",
                 to: "pcall(UpdateMicroButtons);",
-            },
-            LuaSourcePatchOp::ReplaceOnce {
-                from: "CatalogShopInboundInterface.CheckForFree(event);",
-                to: "if CatalogShopInboundInterface and type(CatalogShopInboundInterface.CheckForFree) == \"function\" then CatalogShopInboundInterface.CheckForFree(event); end",
             },
             LuaSourcePatchOp::ReplaceOnce {
                 from: "StoreFrame_CheckForFree(event);",
