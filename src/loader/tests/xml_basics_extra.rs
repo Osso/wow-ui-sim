@@ -818,6 +818,42 @@ fn an_animation_with_an_unknown_template_does_not_stop_the_load() {
     assert_eq!(texts.filter(|text| text.as_str() == expected).count(), 3);
 }
 
+/// Clean-room answer 478, Q1: a template and its element that name the same array add the region
+/// twice.
+#[test]
+fn a_region_is_in_the_array_once_for_each_level_that_names_it() {
+    let t = load_test_xml(
+        "region-array-per-level",
+        r##"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Texture name="ArrayTexture" virtual="true" parentArray="Textures"/>
+            <FontString name="ArrayText" virtual="true" parentArray="Texts"/>
+            <Frame name="ArrayTemplate" virtual="true">
+                <Layers><Layer level="ARTWORK">
+                    <Texture parentKey="Tex" inherits="ArrayTexture" parentArray="Textures"/>
+                    <FontString parentKey="Text" inherits="ArrayText" parentArray="Texts"/>
+                </Layer></Layers>
+            </Frame>
+            <Frame name="ArrayHost" parent="UIParent" inherits="ArrayTemplate"/>
+        </Ui>
+        "##,
+    );
+    t.assert_lua_str(
+        r#"
+        local function describe(host)
+            local textures, texts = host.Textures, host.Texts
+            return table.concat({
+                #textures, tostring(textures[1] == host.Tex and textures[2] == host.Tex),
+                #texts, tostring(texts[1] == host.Text and texts[2] == host.Text),
+            }, " ")
+        end
+        local made = CreateFrame("Frame", nil, UIParent, "ArrayTemplate")
+        return describe(ArrayHost) .. " | " .. describe(made)
+        "#,
+        "2 true 2 true | 2 true 2 true",
+    );
+}
+
 /// Clean-room answer 478, Q1: each name of a list loads completely, so a base that two names
 /// share applies twice, and its second load wins over the first name.
 #[test]
