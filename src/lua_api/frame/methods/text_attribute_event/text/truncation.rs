@@ -5,7 +5,7 @@ use super::metrics::approximate_text_width;
 use super::style::read_wrap_attribute;
 use super::{
     FrameText, approximate_widest_line_width, constrained_text_width, frame_inline_icon_markup,
-    frame_text_measurement, frame_text_scale_value, frame_text_value, state_fonts,
+    frame_text_measurement, frame_text_scale_value, has_written_text, state_fonts,
     text_measurement_frame, wrapped_line_count,
 };
 use crate::lua_api::methods::{borrow_state, frame_id_from_stack};
@@ -38,8 +38,7 @@ pub(crate) fn is_truncated(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// None without a font, a text or room for it. The text counts with its escapes:
-/// the client lays out the written text, so an icon alone is text (INFERRED from
-/// answers 203 (a) and 417, point 5).
+/// [`has_written_text`].
 fn read_layout_limits(state: &LuaState, id: u64) -> LuaResult<Option<LayoutLimits>> {
     let sim = borrow_state(state)?;
     let Some(own) = sim.widgets.get(id) else {
@@ -47,8 +46,10 @@ fn read_layout_limits(state: &LuaState, id: u64) -> LuaResult<Option<LayoutLimit
     };
     let frame = text_measurement_frame(&sim, own);
     let width = constrained_text_width(&sim, frame);
-    let has_text = frame_text_value(&sim, frame, false).is_some_and(|text| !text.is_empty());
-    if frame.font.is_none() || !has_text || width.is_some_and(|width| width <= 0.0) {
+    if frame.font.is_none()
+        || !has_written_text(&sim, frame)
+        || width.is_some_and(|width| width <= 0.0)
+    {
         return Ok(None);
     }
     Ok(Some(LayoutLimits {

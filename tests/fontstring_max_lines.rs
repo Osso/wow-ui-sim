@@ -661,7 +661,7 @@ fn dots(text: &str, kept: usize) -> (String, Option<usize>) {
 }
 
 #[test]
-fn the_cut_falls_between_whole_characters_and_escapes() {
+fn the_cut_falls_between_whole_characters_color_codes_and_links() {
     assert_eq!(
         cut("|cffff0000Questing|r in Northrend", "Quest...", 0.0),
         dots("|cffff0000Quest...|r", 5)
@@ -682,9 +682,31 @@ fn the_cut_falls_between_whole_characters_and_escapes() {
     assert_eq!(cut("first\nsecond", "fir...", 0.0), dots("fir...", 3));
 }
 
+// Answers 206 (5a) and 419 (4): the client takes an icon escape apart from its
+// end, and its remaining characters are letters. The icon is 80 units wide.
+#[test]
+fn the_cut_goes_through_an_icon_escape() {
+    let icon = r"|TInterface\Icons\Temp:64|t";
+    assert_eq!(cut(icon, "...", 1.0), dots("...", 0));
+    assert_eq!(cut(icon, "|...", 1.0), dots("|...", 1));
+    assert_eq!(cut(icon, "|TInt...", 1.0), dots("|TInt...", 5));
+    assert_eq!(
+        cut(&format!("ok {icon} on"), "ok |T...", 1.0),
+        dots("ok |T...", 5)
+    );
+    assert_eq!(cut("|A:icon:64:64|a", "|A:i...", 1.0), dots("|A:i...", 4));
+    // The color and the link stay open up to the dots.
+    assert_eq!(
+        cut(&format!("|cffff0000|Hquest:1|h{icon}|h|r"), "|TIn...", 1.0),
+        dots("|cffff0000|Hquest:1|h|TIn...|h|r", 4)
+    );
+    // Without its end the escape is text from the start.
+    assert_eq!(cut("|TInterface", "|TInt...", 1.0), dots("|TInt...", 5));
+}
+
 // Answer 417 (points 2 and 4), for the arrow of a dropdown: in a 4:3 window an
 // icon of 16 is 14.29 units wide at font 10 and 17.14 at font 12, also as the
-// first item. Which text the cut leaves of an icon alone is UNKNOWN.
+// first item.
 #[test]
 fn an_icon_is_cut_only_when_its_scaled_width_leaves_the_box() {
     let is_cut = |size: f32| {
@@ -730,6 +752,52 @@ fn an_icon_alone_is_truncated_exactly_when_it_is_cut() {
                 assert(not is_truncated(12, wrap, ""), "no text")
                 assert(not is_truncated(12, wrap, "|cffff0000|r"), "only a color")
             end
+            "#,
+        )
+        .unwrap();
+    }
+}
+
+// Answer 419: the written text counts, so escapes alone are one line. An icon
+// that the cut removes does not raise it. With a font system and without one.
+#[test]
+fn text_of_only_escapes_has_one_line() {
+    let plain = WowLuaEnv::new().unwrap();
+    let shaped = WowLuaEnv::new().unwrap();
+    use_fonts(&shaped);
+    for env in [plain, shaped] {
+        env.set_screen_size(1024.0, 768.0);
+        env.exec(
+            r#"
+            local function check(font, text, lines, height, truncated)
+                local fs = UIParent:CreateFontString(nil, "ARTWORK")
+                fs:SetFont("Fonts\\FRIZQT__.TTF", font, "")
+                fs:SetPoint("CENTER")
+                fs:SetWidth(15)
+                fs:SetWordWrap(false)
+                fs:SetText(text)
+                local case = font .. " " .. text .. ": "
+                assert(fs:GetNumLines() == lines, case .. fs:GetNumLines())
+                local line = fs:GetLineHeight()
+                local expected = height == "line" and line or height
+                local actual = fs:GetStringHeight()
+                assert(math.abs(actual - expected) < 0.5, case .. actual)
+                assert(fs:IsTruncated() == truncated, case .. "truncated")
+                return line
+            end
+            local icon = "|TInterface\\Buttons\\Arrow:16:16|t"
+            check(12, "|cffff0000|r", 1, "line", false)
+            check(12, "", 0, 0, false)
+            local line = check(12, icon, 1, "line", true)
+            assert(line < 17, "the icon is higher than a line: " .. line)
+            check(10, icon, 1, 14.29, false)
+
+            local auto = UIParent:CreateFontString(nil, "ARTWORK")
+            auto:SetFont("Fonts\\FRIZQT__.TTF", 12, "")
+            auto:SetPoint("CENTER")
+            auto:SetText("|cffff0000|r")
+            assert(math.abs(auto:GetHeight() - auto:GetLineHeight()) < 0.5, auto:GetHeight())
+            assert(auto:GetStringWidth() == 0, auto:GetStringWidth())
             "#,
         )
         .unwrap();
