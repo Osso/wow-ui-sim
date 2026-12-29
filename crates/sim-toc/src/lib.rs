@@ -319,14 +319,19 @@ fn insert_metadata<P: Selection>(
     optional_dependency_lines: &mut Vec<DependencyLine>,
     allow_load_header_condition: &mut Option<String>,
     rest: &str,
+    locale: &TocLocale,
 ) {
+    let Some((key, _)) = rest.split_once(':') else {
+        return;
+    };
+    if should_skip_metadata::<P>(key.trim(), rest) {
+        return;
+    }
+    let rest = expand_variables::<P>(rest, locale);
     let Some((key, value)) = rest.split_once(':') else {
         return;
     };
     let key = key.trim();
-    if should_skip_metadata::<P>(key, rest) {
-        return;
-    }
     let value = if is_game_type_metadata_header(key) {
         value.trim_start_matches(' ')
     } else {
@@ -439,6 +444,7 @@ impl ParsedToc {
                 &mut self.optional_dependency_lines,
                 &mut self.allow_load_header_condition,
                 rest.trim_start(),
+                locale,
             );
         } else if !line.is_empty() && !line.starts_with('#') {
             self.file_entries
@@ -497,6 +503,15 @@ fn normalize_file_entry_line<P: Selection>(
     if !is_allowed_game_type::<P>(line) && !P::is_mists_game_menu_shared_file(addon_dir, line) {
         return None;
     }
+    Some(expand_variables::<P>(line, locale))
+}
+
+/// The client replaces the variables of a whole TOC line before it reads the key
+/// (clean-room answer 413, part 4: VERIFIED for Retail, INFERRED for the others).
+fn expand_variables<P: Selection>(line: &str, locale: &TocLocale) -> String {
+    if !line.contains('[') {
+        return line.to_owned();
+    }
     let line = if P::expands_regional_text_locale() {
         line.replace("[RegionalTextLocale]", locale.regional_text_locale())
     } else {
@@ -504,7 +519,7 @@ fn normalize_file_entry_line<P: Selection>(
     };
     let line = line.replace("[TextLocale]", &locale.text_locale);
     let line = line.replace("[Family]", P::family_subdir());
-    Some(line.replace("[Game]", P::game_subdir()))
+    line.replace("[Game]", P::game_subdir())
 }
 
 fn resolve_selected_file_path(line: &str, locale: &TocLocale) -> Option<String> {

@@ -7,8 +7,9 @@
 - [x] Match `field` against TOC keys ignoring ASCII case, for an addon given by folder name or by 1-based index. Both forms return the same value.
 - [x] An exact repeated key keeps the last TOC line; repeated dependency headers (`Dependencies`, `RequiredDeps`, `OptionalDeps` and aliases) keep every line, joined with commas.
 - [x] Keys that differ only in case (`X-Case`, `x-case`) resolve to the last such TOC line. Before the index, the result depended on random `HashMap` iteration order per parsed TOC (VERIFIED in the lt-45c1 overlay run of the unchanged parser: 16 parses of one TOC returned all four spelling combinations).
-- [x] Special fields keep their results: `Title` returns the addon title, `Notes` returns nil for empty notes, `Group` returns the folder name, and a missing `Version` returns `@project-version@`.
-- [x] A missing key returns nil. For an unknown addon only the exact field `Title` returns a value: the given name, or an empty string for an unknown index.
+- [ ] Only `Title`, `Notes`, `Author`, `Version`, `IconTexture`, `IconAtlas`, the three `AddonCompartmentFunc*` keys, `Category`, `Group` and all `X-` keys have a value. Another field (`Interface`, `Dependencies`, `SavedVariables`, a key with a locale suffix) gives nil (clean-room answer 413: VERIFIED for Retail, INFERRED for the others).
+- [ ] `Title` returns the addon title and `Notes` nil for empty notes. A missing field and an unknown addon give nil. `Group` returns the folder name: a simulator rule.
+- [ ] `[Family]`, `[Game]` and `[TextLocale]` are replaced in the whole metadata line before the key is read. PTR ignores a metadata line with a variable.
 - [x] Exact-key readers (`AllowLoad`, `AllowAddOnTableAccess`, dependency lists, `Interface`) stay case-sensitive.
 - [x] Each lookup costs O(field length), independent of the number of TOC keys. The index is built once when a TOC is parsed.
 
