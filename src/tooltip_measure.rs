@@ -158,7 +158,8 @@ fn fitted_line_width(
 ) -> f32 {
     let markup = has_inline_icons(text).then_some(text);
     let visible = tooltip_visible_text(text);
-    fitted_extent(fonts, (&visible, markup), &font.face(), width).0
+    let wrap = (width, cosmic_text::Wrap::WordOrGlyph);
+    fitted_extent(fonts, (&visible, markup), &font.face(), wrap).0
 }
 
 fn native_tooltip_width_rows(

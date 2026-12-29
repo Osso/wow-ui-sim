@@ -4,7 +4,7 @@
 
 use super::*;
 use crate::render::editbox_layout::{EditBoxLayoutRequest, prepare_editbox_layout};
-use crate::render::single_line::fitted_extent;
+use crate::render::single_line::{fitted_extent, widest_line_width};
 use crate::widget::TextJustify;
 
 const PIXEL: LineRule = LineRule::Pixel { px_per_unit: 1.0 };
@@ -229,13 +229,25 @@ fn a_measured_line_has_the_space_at_its_break() {
         ("AA AAAA", 17.0, 20.0, 3),
         ("AA ", 17.0, 19.0, 1),
         ("|T133784:5|tA A", 24.0, 17.0, 2),
+        ("|T133784:5|tAAAA", 20.0, 16.0, 3),
+        ("A|T133784:5|t AAAA A", 20.0, 20.0, 4),
     ] {
         let markup = text.contains('|').then_some(text);
-        let found = fitted_extent(&mut fonts, (text, markup), &face, region);
+        let wrap = (region, Wrap::WordOrGlyph);
+        let found = fitted_extent(&mut fonts, (text, markup), &face, wrap);
         let context = format!("{text:?} in {region}");
         assert_near(found.0, width, &context);
         assert_eq!(found.1, lines, "{context}");
     }
+}
+
+/// `IsTruncated` finds a word that leaves the region, so its measure keeps the word whole.
+#[test]
+fn the_widest_line_keeps_a_wide_word_beside_an_icon_whole() {
+    let markup = Some("|T133784:5|tAAAA A");
+    let face = plain(10.0, PIXEL);
+    let widest = widest_line_width(&mut fonts(), ("", markup), &face, Some(20.0));
+    assert_near(widest, 32.0, "AAAA");
 }
 
 /// A newline ends its line with the end width; the next line starts again.
@@ -469,7 +481,7 @@ fn a_wrapped_head_in_a_game_font_has_the_native_width() {
         (Some("|T133784:12|tCurrent Rating"), 12.0 + 52.0),
     ] {
         let text = ("Current Rating", markup);
-        let found = fitted_extent(&mut fonts, text, &face, 85.0);
+        let found = fitted_extent(&mut fonts, text, &face, (85.0, Wrap::WordOrGlyph));
         assert_eq!(found, (width, 2), "{markup:?}");
     }
 }
@@ -520,7 +532,8 @@ fn plain_text_and_text_with_icons_break_at_the_same_letter() {
         let starts = fonts.measure_wrap_starts(&text, &face, region);
         assert_eq!(starts, [0, first.len()], "{text}");
         let markup = format!("{text}|T133784:1|t");
-        let lines = fitted_extent(&mut fonts, ("", Some(&markup)), &face, region).1;
+        let wrap = (region, Wrap::WordOrGlyph);
+        let lines = fitted_extent(&mut fonts, ("", Some(&markup)), &face, wrap).1;
         assert_eq!(lines, 2, "{markup}");
     }
 }

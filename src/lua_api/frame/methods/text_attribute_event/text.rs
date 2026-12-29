@@ -82,8 +82,9 @@ struct AutoTextHeightState {
 struct LineCountProps {
     has_text: bool,
     wrap_width: Option<f32>,
-    /// Off, the text breaks between any two letters (answer 471).
-    word_wrap: bool,
+    /// `WordOrGlyph` as drawing wraps, or `Glyph` with word wrap off: then the text
+    /// breaks between any two letters (answer 471).
+    breaks: cosmic_text::Wrap,
 }
 
 pub(super) fn set_text(state: &mut LuaState) -> LuaResult<u32> {
@@ -979,10 +980,7 @@ fn measure_wrapped_width(state: &LuaState, id: u64, props: &LineCountProps) -> f
     let markup = frame_inline_icon_markup(state, id);
     let pair = (source.text.as_str(), markup.as_deref());
     let (mut fonts, face) = (fonts.borrow_mut(), source.face());
-    let (widest, lines) = match pair {
-        (text, None) if !props.word_wrap => fonts.letter_extent(text, &face, line_width),
-        _ => fitted_extent(&mut fonts, pair, &face, line_width),
-    };
+    let (widest, lines) = fitted_extent(&mut fonts, pair, &face, (line_width, props.breaks));
     drop(fonts);
     if lines > 1 {
         f64::from(widest) * text_scale
@@ -1377,14 +1375,13 @@ fn wrapped_line_count(state: &LuaState, id: u64, wrap_width: Option<f32>) -> usi
     };
     let props = LineCountProps {
         wrap_width,
-        word_wrap: true,
+        breaks: cosmic_text::Wrap::WordOrGlyph,
         ..props
     };
     count_lines(state, id, &props)
 }
 
-/// The lines the text of `id` wraps into. Text with inline icons breaks where
-/// drawing breaks it.
+/// The lines the text of `id` wraps into.
 fn count_lines(state: &LuaState, id: u64, props: &LineCountProps) -> usize {
     let source = frame_text_measurement(state, id);
     // The count holds the cut lines too.
@@ -1399,9 +1396,9 @@ fn count_lines(state: &LuaState, id: u64, props: &LineCountProps) -> usize {
     let (mut fonts, face) = (fonts.borrow_mut(), source.face());
     match (markup, wrap.width) {
         (Some(markup), _) => fonts
-            .lay_out_markup(&markup, &face, wrap)
+            .lay_out_markup(&markup, &face, (wrap, props.breaks))
             .map_or(0, |block| block.lines.len()),
-        (None, Some(width)) if !props.word_wrap => {
+        (None, Some(width)) if props.breaks == cosmic_text::Wrap::Glyph => {
             fonts.letter_extent(&source.text, &face, width).1
         }
         (None, _) => fonts.measure_text_layout(&source.text, &face, wrap, 0.0).1,
@@ -1421,7 +1418,11 @@ fn read_line_count_props(state: &LuaState, id: u64) -> LuaResult<Option<LineCoun
     Ok(Some(LineCountProps {
         has_text: frame_text_value(&sim, frame, true).is_some_and(|text| !text.is_empty()),
         wrap_width,
-        word_wrap: frame.word_wrap,
+        breaks: if frame.word_wrap {
+            cosmic_text::Wrap::WordOrGlyph
+        } else {
+            cosmic_text::Wrap::Glyph
+        },
     }))
 }
 
