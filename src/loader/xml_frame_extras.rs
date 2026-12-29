@@ -496,6 +496,7 @@ fn append_texture_source_properties(
     if let Some(scale) = texture.scale {
         code.push_str(&format!("            {var_name}:SetScale({scale})\n"));
     }
+    code.push_str(&super::xml_texture::pixel_grid_code(var_name, texture));
 }
 
 fn append_texture_color_property(

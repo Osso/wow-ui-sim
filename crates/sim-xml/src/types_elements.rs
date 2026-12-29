@@ -105,9 +105,9 @@ pub struct TextureXml {
     #[serde(rename = "@mixin")]
     pub mixin: Option<String>,
     #[serde(rename = "@texelSnappingBias")]
-    pub texel_snapping_bias: Option<String>,
+    pub texel_snapping_bias: Option<f32>,
     #[serde(rename = "@snapToPixelGrid")]
-    pub snap_to_pixel_grid: Option<String>,
+    pub snap_to_pixel_grid: Option<bool>,
     #[serde(rename = "@horizTile")]
     pub horiz_tile: Option<bool>,
     #[serde(rename = "@vertTile")]

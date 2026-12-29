@@ -625,6 +625,48 @@ fn an_xml_frame_makes_each_inherited_animation_group_once() {
         .unwrap();
 }
 
+#[test]
+fn a_texture_takes_the_pixel_grid_attributes_of_its_xml() {
+    let t = load_test_xml(
+        "pixel-grid-attributes",
+        r#"
+        <Ui>
+            <Texture name="GridTemplate" virtual="true" snapToPixelGrid="true" texelSnappingBias="0.25"/>
+            <Button name="GridButtonTemplate" virtual="true">
+                <Layers><Layer>
+                    <Texture parentKey="Own" snapToPixelGrid="true" texelSnappingBias="0.25"/>
+                    <Texture parentKey="Inherited" inherits="GridTemplate"/>
+                    <Texture parentKey="Other" inherits="GridTemplate" snapToPixelGrid="false" texelSnappingBias="0"/>
+                </Layer></Layers>
+                <NormalTexture parentKey="Normal" snapToPixelGrid="true" texelSnappingBias="0.25"/>
+            </Button>
+            <Button name="GridButton" inherits="GridButtonTemplate"/>
+            <StatusBar name="GridBar">
+                <BarTexture snapToPixelGrid="true" texelSnappingBias="0.25"/>
+            </StatusBar>
+        </Ui>
+    "#,
+    );
+    t.env
+        .exec(
+            r#"
+        local function check(texture, snap, bias, label)
+            assert(texture:IsSnappingToPixelGrid() == snap, label .. ": snap")
+            assert(texture:GetTexelSnappingBias() == bias, label .. ": bias")
+        end
+        local made = CreateFrame("Button", nil, UIParent, "GridButtonTemplate")
+        for label, button in pairs({loaded = GridButton, made = made}) do
+            check(button.Own, true, 0.25, label .. " own")
+            check(button.Inherited, true, 0.25, label .. " inherited")
+            check(button.Other, false, 0, label .. " other")
+            check(button:GetNormalTexture(), true, 0.25, label .. " state texture")
+        end
+        check(GridBar:GetStatusBarTexture(), true, 0.25, "bar")
+    "#,
+        )
+        .unwrap();
+}
+
 const TWO_LEVEL_GROUPS_XML: &str = r#"
     <Ui>
         <Script>GroupBaseMixin = {base = true}; GroupTopMixin = {top = true}</Script>

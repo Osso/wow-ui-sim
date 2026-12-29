@@ -97,6 +97,18 @@ fn emit_mask_code(texture: &crate::xml::TextureXml) -> String {
     )
 }
 
+/// Lua for `snapToPixelGrid` and `texelSnappingBias`; nothing without the attributes.
+pub(super) fn pixel_grid_code(object: &str, texture: &crate::xml::TextureXml) -> String {
+    let mut code = String::new();
+    if let Some(snap) = texture.snap_to_pixel_grid {
+        code.push_str(&format!("{object}:SetSnapToPixelGrid({snap})\n"));
+    }
+    if let Some(bias) = texture.texel_snapping_bias {
+        code.push_str(&format!("{object}:SetTexelSnappingBias({bias})\n"));
+    }
+    code
+}
+
 /// Generate Lua code for texture source (file or atlas) and size.
 ///
 /// `is_mask`: MaskTextures default to `useAtlasSize=true` when not explicit,
@@ -422,6 +434,7 @@ fn append_texture_properties(
     if let Some(scale) = texture.scale {
         code.push_str(&format!("tex:SetScale({scale})\n"));
     }
+    code.push_str(&pixel_grid_code("tex", texture));
     code.push_str(&generate_texture_visual_code(texture, is_line));
 }
 

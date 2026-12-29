@@ -185,6 +185,7 @@ fn generate_texture_presentation(slot: &ButtonTextureSlot<'_>) -> String {
         let blend = escape_lua_string(blend);
         commands.push_str(&format!("t:SetBlendMode(\"{blend}\"); "));
     }
+    commands.push_str(&super::xml_texture::pixel_grid_code("t", slot.texture));
     if commands.is_empty() {
         return commands;
     }
