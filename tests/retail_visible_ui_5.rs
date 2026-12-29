@@ -72,6 +72,23 @@ fn barber_offers_the_choices_of_the_player(env: &WowLuaEnv) {
 }
 
 prefork_full_ui_case! {
+fn anima_window_opens_on_the_map_of_a_covenant(env: &WowLuaEnv) {
+    crate::common::panel_fixtures::clear_recorded_lua_errors(env);
+    env.exec(r#"
+        C_AnimaDiversion.OpenAnimaDiversionUI()
+        assert(AnimaDiversionFrame:IsVisible())
+        assert(AnimaDiversionFrame:GetMapID() == 1813)
+        assert(AnimaDiversionFrame.covenantData.ID == 1)
+        local layer = C_Map.GetMapArtLayers(1813)[1]
+        local width, height = AnimaDiversionFrame:GetCanvas():GetSize()
+        assert(width == layer.layerWidth and height == layer.layerHeight, width .. 'x' .. height)
+        HideUIPanel(AnimaDiversionFrame)
+    "#).unwrap();
+    assert!(env.state().borrow().lua_errors.is_empty(), "{:?}", env.state().borrow().lua_errors);
+}
+}
+
+prefork_full_ui_case! {
 fn transmog_custom_set_button_reads_scene_290_preview(env: &WowLuaEnv) {
     env.exec("A_Admin.AddTransmogAppearance(99123, 1, 221125)").unwrap();
     env.state().borrow_mut().transmog_collectable_sources.insert(99123, true);
