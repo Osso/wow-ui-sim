@@ -203,8 +203,7 @@ fn apply_own_node_data(
     overrides: RuntimeTemplateOverrides<'_>,
 ) -> LuaResult<()> {
     match overrides {
-        RuntimeTemplateOverrides::None => Ok(()),
-        RuntimeTemplateOverrides::Options(flags) => flags.apply_forbidden(state, frame_id),
+        RuntimeTemplateOverrides::None | RuntimeTemplateOverrides::Options(_) => Ok(()),
         RuntimeTemplateOverrides::Frame(frame) | RuntimeTemplateOverrides::Child(frame, _) => {
             crate::lua_api::frame::methods::forbidden_aspects::apply_xml_forbidden_aspects(
                 state, frame_id, frame,
@@ -527,9 +526,6 @@ fn finalize_template_frame(
     fire_on_load: bool,
     overrides: RuntimeTemplateOverrides<'_>,
 ) -> LuaResult<()> {
-    if let RuntimeTemplateOverrides::Options(flags) = overrides {
-        flags.apply_forbidden(state, frame_id)?;
-    }
     repair_template_frame_aliases(state, frame_id)?;
     reindex_runtime_template_anchors(state, frame_id)?;
     find_health_bar(&mut *borrow_state_mut(state)?, frame_id);

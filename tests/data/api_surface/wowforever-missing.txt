@@ -656,7 +656,7 @@ C_Secrets.ShouldUnitSpellCastBeSecret # not-yet
 C_Secrets.ShouldUnitStatsBeSecret # not-yet
 C_Secrets.ShouldUnitThreatStateBeSecret # not-yet
 C_Secrets.ShouldUnitThreatValuesBeSecret # not-yet
-C_SecureTransfer.GetMailInfo # not-yet: wowless 71427 only
+C_SecureTransfer.GetMailInfo # intentionally-unsupported: not in the client (435); wowless 71427 only
 C_SharedCharacterServices.GetUpgradeDistributions # not-yet: temporary Lua workaround; wowless 71427 only
 C_SocialRestrictions.CanSendChat # not-yet
 C_Soulbinds.CanResetConduitsInSoulbind # not-yet
@@ -768,7 +768,6 @@ CompleteLFGRoleCheck # not-yet: wowless 71427 only
 ConfirmBNRequestInviteFriend # not-yet: wowless 71427 only
 ConfirmLootSlot # not-yet: wowless 71427 only
 ConsoleEcho # not-yet
-CreateForbiddenFrame # not-yet: wowless 71427 only
 CreateNewRaidProfile # not-yet: wowless 71427 only
 DeclineChannelInvite # not-yet: wowless 71427 only
 DeclineName # not-yet

@@ -328,6 +328,7 @@ macro_rules! frame_defaults {
 
                 default_parent: false,
                 forbidden: false,
+                forbids_child_frames: false,
                 full_lockdown: false,
                 access_allowed: true,
                 forbidden_aspects: 0,

@@ -68,6 +68,15 @@ pub(crate) fn is_region_object(frame: &Frame) -> bool {
     is_frame_type(frame) || is_drawn_region(frame)
 }
 
+/// What makes new objects forbidden now (clean-room answer 435).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ForbiddenCreation {
+    /// The XML inside `<ScopedModifier forbidden="true">` loads.
+    XmlScope,
+    /// Lua creates a forbidden frame, and its templates and handlers run.
+    LuaCall,
+}
+
 /// Registry of all widgets in the UI.
 #[derive(Debug, Default)]
 pub struct WidgetRegistry {
@@ -75,6 +84,8 @@ pub struct WidgetRegistry {
     /// `C_ColorOverrides` store for the glyph build.
     pub item_quality_overrides: [Option<u32>; 9],
     layout_pixel_scale: pixel_scale::LayoutPixelScale,
+    /// The native creation setting 0x1: while it is set, every new object is forbidden.
+    pub(crate) forbidden_creation: Option<ForbiddenCreation>,
     /// Widgets by ID.
     widgets: frame_storage::FrameStorage,
     /// Widget IDs by name.
@@ -241,9 +252,15 @@ impl WidgetRegistry {
     }
 
     fn inherit_creation_state(&self, widget: &mut Frame) {
+        widget.forbidden |= self.forbidden_creation.is_some();
         let Some(parent) = widget.parent_id.and_then(|id| self.widgets.get(&id)) else {
             return;
         };
+        if is_drawn_region(widget) {
+            widget.forbidden |= parent.forbidden;
+        } else if is_frame_type(widget) && parent.forbids_child_frames {
+            widget.set_forbidden(true);
+        }
         widget.full_lockdown |= parent.is_fully_locked_down();
         widget.access_allowed &= parent.access_allowed;
 
@@ -257,6 +274,17 @@ impl WidgetRegistry {
         widget.inheritable_forbidden_aspects_parent |= inherited;
         widget.inheritable_forbidden_aspects_layout |=
             inherited & parent.inheritable_forbidden_aspects_layout;
+    }
+
+    /// `SetParent` changes the child only below a parent of `SetForbidden`. INFERRED (answer 435).
+    pub(crate) fn copy_forbidden_to_moved_child(&mut self, id: u64) {
+        let parent_id = self.get(id).and_then(|child| child.parent_id);
+        let forbids = parent_id
+            .and_then(|parent_id| self.get(parent_id))
+            .is_some_and(|parent| parent.forbids_child_frames);
+        if forbids && let Some(child) = self.get_mut(id) {
+            child.set_forbidden(true);
+        }
     }
 
     pub fn register_preserving_existing_name(&mut self, widget: Frame) -> u64 {

@@ -49,7 +49,7 @@ pub use registry::{
     AnchorCyclePath, CooldownPart, PivotChange, PivotTransform, RegionTransform, RenderDirtyBatch,
     RenderDirtySource, WidgetRegistry,
 };
-pub(crate) use registry::{is_drawn_region, is_region_object};
+pub(crate) use registry::{ForbiddenCreation, is_drawn_region, is_region_object};
 pub(crate) use registry::{is_region, is_strata_root_boundary, starts_render_group};
 pub use string_height::{StoredStringHeight, TextScreen};
 pub use texture_filter::TextureFilter;

@@ -37,5 +37,4 @@ A template that is declared in `<ScopedModifier forbidden="true">` or `<ScopedMo
 
 - [ ] A template name that does not exist is ignored. So a tainted `"Unknown, Marked"` gets this refusal, but the client reports the unknown name first.
 - [ ] The client can remove `fullLockdown` from the marks with an add-on mask. The mask is zero outside an add-on load (INFERRED); which add-ons have it is UNKNOWN. It is not modelled.
-- [ ] A named frame is published before the template marks are set, so its global value is not the forbidden view that an XML frame of the scope gets.
-- UNKNOWN: the name in the text when `CreateForbiddenFrame` gets a marked template. The simulator uses `CreateForbiddenFrame()`.
+- [ ] While a marked frame is made, every new object is forbidden; see [`CreateForbiddenFrame`](set-forbidden-restriction.md).

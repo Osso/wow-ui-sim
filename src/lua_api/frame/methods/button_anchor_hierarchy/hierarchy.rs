@@ -134,6 +134,7 @@ pub(crate) fn apply_parent_change(
     if retarget_all_points {
         retarget_parent_fill_anchors(&mut sim.widgets, id, new_parent_id);
     }
+    sim.widgets.copy_forbidden_to_moved_child(id);
     if let Some(f) = sim.widgets.get_mut_visual(id) {
         f.default_parent = false;
     }

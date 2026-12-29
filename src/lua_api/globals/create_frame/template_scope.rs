@@ -3,8 +3,9 @@
 use super::CreateFrameArgs;
 use super::template_use::refuse_template_in_use;
 use crate::lua_api::globals::real::source_location::with_caller_position;
-use crate::lua_api::methods::borrow_state_mut;
+use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::taint::runtime_error_with_taint;
+use crate::widget::ForbiddenCreation;
 use crate::xml::{TemplateScope, get_template_scope};
 use rilua::vm::state::LuaState;
 use rilua::{LuaError, LuaResult, runtime_error};
@@ -62,17 +63,38 @@ pub(super) fn creation_error(state: &LuaState, message: String) -> LuaError {
     }
 }
 
-/// Mark the new frame before its templates run, so that their children inherit the marks. The
-/// default children of the widget type exist already and take the lockdown state here.
-pub(super) fn apply(state: &mut LuaState, frame_id: u64, scope: TemplateScope) -> LuaResult<()> {
+/// Create a frame and apply its templates. When it is `forbidden`, every object that is created
+/// until the end is forbidden too, also one that a handler creates with another parent.
+/// INFERRED (answer 435). ASSUMPTION: an XML scope of a template does not end the state.
+pub(super) fn with_forbidden_creation<T>(
+    state: &mut LuaState,
+    forbidden: bool,
+    create: impl FnOnce(&mut LuaState) -> LuaResult<T>,
+) -> LuaResult<T> {
+    let outer = borrow_state(state)?.widgets.forbidden_creation;
+    if !forbidden || outer.is_some() {
+        return create(state);
+    }
+    borrow_state_mut(state)?.widgets.forbidden_creation = Some(ForbiddenCreation::LuaCall);
+    let result = create(state);
+    borrow_state_mut(state)?.widgets.forbidden_creation = None;
+    result
+}
+
+/// Lock the new frame before its templates run, so that their children inherit the state. The
+/// default children of the widget type exist already and take it here.
+pub(super) fn apply_full_lockdown(
+    state: &mut LuaState,
+    frame_id: u64,
+    scope: TemplateScope,
+) -> LuaResult<()> {
+    if !scope.full_lockdown {
+        return Ok(());
+    }
     let mut sim = borrow_state_mut(state)?;
     let Some(frame) = sim.widgets.get_mut_visual(frame_id) else {
         return Ok(());
     };
-    frame.forbidden |= scope.forbidden;
-    if !scope.full_lockdown {
-        return Ok(());
-    }
     frame.full_lockdown = true;
     for child_id in frame.children.clone() {
         if let Some(child) = sim.widgets.get_mut_visual(child_id) {

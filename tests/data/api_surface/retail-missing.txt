@@ -589,7 +589,6 @@ ConfirmBNRequestInviteFriend # not-yet
 ConfirmLootSlot # not-yet
 ConfirmTalentWipe # not-yet
 ConsoleEcho # not-yet
-CreateForbiddenFrame # not-yet
 CreateNewRaidProfile # not-yet
 DeclineName # not-yet
 DeleteGMTicket # not-yet
