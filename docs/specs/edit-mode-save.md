@@ -53,7 +53,8 @@ source. User decision (2026-12-22): the simulator copy wins over the WTF files.
   the reconcile step, because `GetLayouts` returns them and the manager sends them back.
 - [ ] With game rule 14 (`CharacterlessLogin`) active no part is saved (VERIFIED item 70b).
 - [ ] A write uses a temporary file and a rename. A part that cannot be saved is reported with its
-  path at the save point, and the exit continues.
+  path at the save point, and the exit continues. When a changed account part cannot be saved, a
+  changed character part is not saved either: its layout slots are indexes into the account list.
 
 ### Start
 
