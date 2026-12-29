@@ -1,0 +1,146 @@
+//! The test of a `TraitCond` row (clean room answer 466).
+use super::spec_set_contains_spec;
+use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::lua_api::SimState;
+use crate::traits::{TRAIT_COND_DB, TRAIT_NODE_DB, TraitCondInfo, TraitNodeInfo};
+use std::collections::HashMap;
+
+/// `Enum.TraitConditionType`.
+const AVAILABLE: u32 = 0;
+pub(super) const VISIBLE: u32 = 1;
+const GRANTED: u32 = 2;
+const RANKS_ALLOWED: u32 = 5;
+/// `TraitCond.Flags`; only PTR reads it.
+const ALWAYS_MET: u32 = 2;
+const SUFFICIENT: u32 = 4;
+
+/// The character whose talents a config holds.
+#[derive(Clone, Copy)]
+pub(super) struct Character<'a> {
+    pub(super) sim: &'a SimState,
+    pub(super) spec: Option<u32>,
+    /// The purchased ranks of the config.
+    pub(super) ranks: &'a HashMap<u32, u32>,
+}
+
+impl Character<'_> {
+    /// Each field that the row has must be met.
+    pub(super) fn meets(self, cond: &TraitCondInfo) -> bool {
+        is_always_met(cond)
+            || (self.has_quest(cond.quest_id)
+                && self.has_achievement(cond.achievement_id)
+                && spec_set_contains_spec(cond.spec_set_id, self.spec)
+                && self.has_level(cond.required_level)
+                && self.has_spent(cond))
+    }
+
+    /// The test of the `Available` conditions (clean room answer 467, part 2).
+    pub(super) fn is_available(self, node: &TraitNodeInfo) -> bool {
+        pool_is_met(conditions(node, AVAILABLE), |cond| self.meets(cond))
+    }
+
+    /// The highest value of the met `RanksAllowed` conditions. Our rows hold no conditions of
+    /// entries.
+    pub(super) fn ranks_allowed(self, node: &TraitNodeInfo) -> Option<u32> {
+        conditions(node, RANKS_ALLOWED)
+            .filter(|cond| self.meets(cond))
+            .map(|cond| cond.granted_ranks)
+            .max()
+    }
+
+    /// The sum of the met `Granted` conditions. This is the rule of the client; the rule of the
+    /// server is UNKNOWN.
+    pub(super) fn granted_ranks(self, node: &TraitNodeInfo) -> u32 {
+        conditions(node, GRANTED)
+            .filter(|cond| self.is_granted(cond))
+            .map(|cond| cond.granted_ranks)
+            .sum()
+    }
+
+    /// Only the first field that the row has counts; a row without one grants nothing.
+    fn is_granted(self, cond: &TraitCondInfo) -> bool {
+        if is_always_met(cond) {
+            true
+        } else if cond.quest_id != 0 {
+            self.has_quest(cond.quest_id)
+        } else if cond.achievement_id != 0 {
+            self.has_achievement(cond.achievement_id)
+        } else if cond.spec_set_id != 0 {
+            spec_set_contains_spec(cond.spec_set_id, self.spec)
+        } else {
+            cond.required_level != 0 && self.has_level(cond.required_level)
+        }
+    }
+
+    fn has_quest(self, quest: u32) -> bool {
+        let completed = &self.sim.quest_log_entries.completed_quest_ids;
+        quest == 0 || completed.contains(&(quest as i32))
+    }
+
+    fn has_achievement(self, achievement: u32) -> bool {
+        let earned = &self.sim.world.earned_achievements;
+        achievement == 0 || earned.contains(&(achievement as i32))
+    }
+
+    fn has_level(self, level: u32) -> bool {
+        self.sim.player.level as u32 >= level
+    }
+
+    /// A row without a scope has no such test. The amount 0 means that nothing may be spent there
+    /// (clean room answer 468, part 2).
+    fn has_spent(self, cond: &TraitCondInfo) -> bool {
+        if [cond.currency_id, cond.group_id, cond.node_id, cond.entry_id] == [0; 4] {
+            return true;
+        }
+        let spent = self.spent_in_scope(cond);
+        match cond.spent_amount {
+            0 => spent == 0,
+            amount => spent >= amount,
+        }
+    }
+
+    /// The purchased ranks in the scope. INFERRED: a row with a currency and a group counts the
+    /// points of this currency in this group.
+    fn spent_in_scope(self, cond: &TraitCondInfo) -> u32 {
+        let currencies = &self.sim.talents.node_currency_map;
+        let is_in_scope = |node: &TraitNodeInfo| {
+            let currency = currencies.get(&node.id).copied();
+            (cond.currency_id == 0 || currency == Some(cond.currency_id))
+                && (cond.group_id == 0 || node.group_ids.contains(&cond.group_id))
+                && (cond.node_id == 0 || node.id == cond.node_id)
+                && (cond.entry_id == 0 || node.entry_ids.contains(&cond.entry_id))
+        };
+        let ranks = self.ranks.iter();
+        ranks
+            .filter(|(id, _)| TRAIT_NODE_DB.get(id).is_some_and(is_in_scope))
+            .map(|(_, &rank)| rank)
+            .sum()
+    }
+}
+
+fn is_always_met(cond: &TraitCondInfo) -> bool {
+    ACTIVE == ClientProfile::Ptr && cond.flags & ALWAYS_MET != 0
+}
+
+/// One met condition with the flag is enough; without one, all conditions without the flag must be
+/// met. An empty pool is met.
+pub(super) fn pool_is_met(
+    pool: impl Iterator<Item = &'static TraitCondInfo>,
+    is_met: impl Fn(&TraitCondInfo) -> bool,
+) -> bool {
+    let (sufficient, required): (Vec<_>, Vec<_>) =
+        pool.partition(|cond| cond.flags & SUFFICIENT != 0);
+    sufficient.iter().any(|cond| is_met(cond))
+        || (required.iter().all(|cond| is_met(cond))
+            && (sufficient.is_empty() || !required.is_empty()))
+}
+
+/// The own conditions of a node and those of its groups.
+pub(super) fn conditions(
+    node: &TraitNodeInfo,
+    kind: u32,
+) -> impl Iterator<Item = &'static TraitCondInfo> {
+    let ids = node.cond_ids.iter().chain(node.group_cond_ids);
+    ids.filter_map(|id| TRAIT_COND_DB.get(id))
+        .filter(move |cond| cond.cond_type == kind)
+}

@@ -270,9 +270,7 @@ fn test_active_hero_subtree_exposes_multiple_visible_nodes_and_edges() {
     let result: String = env
         .eval(
             r#"
-            -- Force a deterministic active hero subtree for Protection.
-            local ok = C_Traits.SetSelection(1, 99838, 123361) -- Lightsmith
-            assert(ok, "expected SetSelection for hero subtree to succeed")
+            -- Protection starts with Lightsmith.
             assert(C_ClassTalents.GetActiveHeroTalentSpec() == 49, "expected active subtree 49")
 
             local treeID = C_ClassTalents.GetTraitTreeForSpec(66)
@@ -321,8 +319,6 @@ fn test_non_selectable_hero_nodes_do_not_show_selectable_glow() {
     let result: String = env
         .eval(
             r#"
-            local ok = C_Traits.SetSelection(1, 99838, 123361) -- Lightsmith
-            assert(ok, "expected deterministic hero subtree selection")
             assert(C_ClassTalents.GetActiveHeroTalentSpec() == 49, "expected active subtree 49")
 
             assert(PlayerSpellsUtil and PlayerSpellsUtil.OpenToClassTalentsTab, "expected class talents UI helper")

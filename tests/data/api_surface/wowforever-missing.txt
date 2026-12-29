@@ -419,7 +419,6 @@ C_Traits.HasValidInspectData # not-yet
 C_Traits.PurchaseAllRanks # not-yet
 C_Traits.ResetTreeByCurrency # not-yet
 C_Traits.TalentTestUnlearnSpells # not-yet
-C_Traits.TryPurchaseAllRanks # not-yet
 C_TransmogCollection.GetAppearanceCameraIDBySource # intentionally-unsupported: 3D camera/model
 C_TransmogCollection.GetInspectItemTransmogInfoList # not-yet
 C_TransmogCollection.IsCategoryValidForItem # not-yet

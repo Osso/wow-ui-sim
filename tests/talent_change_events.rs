@@ -6,11 +6,12 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+/// Two talents without a prerequisite.
 fn talent_nodes() -> (u32, u32) {
     if cfg!(feature = "client-wowforever") {
         (105332, 105639)
     } else {
-        (81469, 81470)
+        (81502, 81555)
     }
 }
 
@@ -132,9 +133,9 @@ fn set_selection_fires_currency_update_event() {
     let env = env();
     env.exec(INSTALL_HOOKS).unwrap();
 
-    // Known hero talent selection node + entry from seeded paladin data.
+    // Protection starts with the other entry of this hero talent node.
     let ok: bool = env
-        .eval("return C_Traits.SetSelection(1, 99838, 123361)")
+        .eval("return C_Traits.SetSelection(1, 99838, 123358)")
         .unwrap();
     assert!(ok, "SetSelection should succeed for node 99838");
 
@@ -151,9 +152,6 @@ fn hero_purchase_increments_hero_currency_spent() {
             r#"
             local configID = 1
             local treeID = 790
-            local ok = C_Traits.SetSelection(configID, 99838, 123361) -- Lightsmith
-            assert(ok, "expected deterministic hero subtree selection")
-
             local activeSubTreeID = C_ClassTalents.GetActiveHeroTalentSpec()
             assert(activeSubTreeID ~= nil, "expected active hero subtree")
 

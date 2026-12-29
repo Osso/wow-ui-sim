@@ -7,8 +7,6 @@ fn test_class_talent_edges_render_below_visible_talent_buttons() {
     let result: String = env
         .eval(
             r#"
-            local ok = C_Traits.SetSelection(1, 99838, 123361) -- Lightsmith
-            assert(ok, "expected deterministic hero subtree selection")
             assert(C_ClassTalents.GetActiveHeroTalentSpec() == 49, "expected active subtree 49")
 
             assert(PlayerSpellsUtil and PlayerSpellsUtil.OpenToClassTalentsTab, "expected class talents UI helper")
@@ -151,6 +149,29 @@ fn test_class_talent_edges_render_below_visible_talent_buttons() {
 }
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_stock_edge_runs_from_the_parent_talent_to_the_talent_that_it_unlocks() {
+    let children: String = env_with_protection_ui()
+        .eval(
+            r#"
+            PlayerSpellsUtil.OpenToClassTalentsTab()
+            local frame = PlayerSpellsFrame.TalentsFrame
+            frame:OnUpdate()
+            local children = {}
+            for edge in frame.edgePool:EnumerateActive() do
+                if edge:GetStartButton():GetNodeID() == 81621 then
+                    children[#children + 1] = edge:GetEndButton():GetNodeID()
+                end
+            end
+            table.sort(children)
+            return table.concat(children, " ")
+            "#,
+        )
+        .unwrap();
+    assert_eq!(children, "93357 103861");
+}
+
 post_wrath_ui_fixture! {
 #[test]
 fn test_button_frame_level_change_relevels_connected_edges_on_update() {
@@ -158,8 +179,7 @@ fn test_button_frame_level_change_relevels_connected_edges_on_update() {
     let result: String = env
         .eval(
             r#"
-            local ok = C_Traits.SetSelection(1, 99838, 123361) -- Lightsmith
-            assert(ok, "expected deterministic hero subtree selection")
+            assert(C_ClassTalents.GetActiveHeroTalentSpec() == 49, "expected active subtree 49")
             PlayerSpellsUtil.OpenToClassTalentsTab()
 
             local frame = PlayerSpellsFrame and PlayerSpellsFrame.TalentsFrame

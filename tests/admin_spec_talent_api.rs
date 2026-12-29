@@ -311,7 +311,7 @@ fn test_can_purchase_rank_tracks_live_node_gating() {
 
             for _, nodeID in ipairs(C_Traits.GetTreeNodes(treeID)) do
                 local nodeInfo = C_Traits.GetNodeInfo(configID, nodeID)
-                if nodeInfo and nodeInfo.canPurchaseRank and nodeInfo.entryIDs and nodeInfo.entryIDs[1] then
+                if nodeInfo and nodeInfo.canPurchaseRank and nodeInfo.entryIDs and #nodeInfo.entryIDs == 1 then
                     local entryID = nodeInfo.entryIDs[1]
                     local canBefore = C_Traits.CanPurchaseRank(configID, nodeID, entryID)
                     for _ = 1, nodeInfo.totalMaxRanks do
@@ -336,6 +336,374 @@ fn test_can_purchase_rank_tracks_live_node_gating() {
     assert!(!can_after, "maxed node should stop reporting purchasable");
 }
 
+// Clean room answer 464: the rank limits of choice and tiered nodes. No class tree of Forever
+// has such a node.
+#[cfg(not(feature = "client-wowforever"))]
+const RANK_HELPERS: &str = r#"
+    local config = C_ClassTalents.GetActiveConfigID()
+    local function info(node) return C_Traits.GetNodeInfo(config, node) end
+    local function spent()
+        local sum = 0
+        for _, currency in ipairs(C_Traits.GetTreeCurrencyInfo(config, 790, false)) do
+            sum = sum + currency.spent
+        end
+        return sum
+    end
+    local function expect(label, node, ranks, max, entry)
+        local now = info(node)
+        assertEquals(ranks, now.ranksPurchased, label)
+        assertEquals(max, now.totalMaxRanks, label)
+        assertEquals(entry, now.activeEntry and now.activeEntry.entryID, label)
+    end
+"#;
+
+#[cfg(not(feature = "client-wowforever"))]
+fn assert_rank_script(script: &str) {
+    let equals = r#"local function assertEquals(want, got, label)
+        assert(want == got, label .. ": want " .. tostring(want) .. ", got " .. tostring(got))
+    end"#;
+    env()
+        .exec(&format!("{equals}\n{RANK_HELPERS}\n{script}"))
+        .unwrap();
+}
+
+#[cfg(not(feature = "client-wowforever"))]
+#[test]
+fn a_choice_node_gets_one_rank_of_one_entry() {
+    assert_rank_script(
+        r#"
+        local node, first, second = 81469, 102431, 102430
+        assert(C_Traits.PurchaseRank(config, 81502), "prerequisite")
+        local before = spent()
+
+        expect("no choice", node, 0, 1, nil)
+        assertEquals(1, info(node).maxRanks, "maxRanks without a choice")
+        assertEquals(false, C_Traits.PurchaseRank(config, node), "nothing to buy")
+        assertEquals(before, spent(), "currency without a choice")
+
+        assertEquals(true, C_Traits.SetSelection(config, node, first), "choose")
+        expect("chosen", node, 1, 1, first)
+        assertEquals(before + 1, spent(), "currency of the choice")
+        assertEquals(false, info(node).canPurchaseRank, "full node")
+        assertEquals(false, C_Traits.CanPurchaseRank(config, node, first), "chosen entry")
+        assertEquals(false, C_Traits.CanPurchaseRank(config, node, second), "other entry")
+        assertEquals(false, C_Traits.PurchaseRank(config, node), "second rank")
+        assertEquals(false, C_Traits.SetSelection(config, node, first), "same entry")
+        expect("unchanged", node, 1, 1, first)
+
+        assertEquals(true, C_Traits.SetSelection(config, node, second), "other entry")
+        expect("changed", node, 1, 1, second)
+        assertEquals(before + 1, spent(), "currency after the change")
+
+        assertEquals(true, C_Traits.SetSelection(config, node, nil), "clear")
+        expect("cleared", node, 0, 1, nil)
+        assertEquals(before, spent(), "currency after the refund")
+        "#,
+    );
+}
+
+#[cfg(not(feature = "client-wowforever"))]
+#[test]
+fn a_choice_without_its_prerequisite_buys_nothing() {
+    assert_rank_script(
+        r#"
+        local before = spent()
+        assertEquals(false, C_Traits.SetSelection(config, 81469, 102431), "locked node")
+        expect("locked", 81469, 0, 1, nil)
+        assertEquals(before, spent(), "currency")
+        "#,
+    );
+}
+
+/// Clean room answer 467, part 1: `RefundRank` of a class talent takes the talents that need it;
+/// `RefundAllRanks` refuses.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_refund_never_leaves_a_talent_without_its_prerequisite() {
+    assert_rank_script(
+        r#"
+        local start, node, entry = 81502, 81469, 102431
+        local before = spent()
+        assertEquals(true, C_Traits.RefundRank(config, start), "class talent without a rank")
+        assertEquals(true, C_Traits.RefundAllRanks(config, start), "no rank to refund")
+        assertEquals(before, spent(), "no change")
+
+        assert(C_Traits.PurchaseRank(config, start), "prerequisite")
+        assert(C_Traits.SetSelection(config, node, entry), "dependent")
+        assertEquals(before + 2, spent(), "two purchases")
+        assertEquals(false, C_Traits.RefundAllRanks(config, start), "a dependent is in the way")
+        assertEquals(before + 2, spent(), "refused")
+
+        assertEquals(true, C_Traits.RefundRank(config, start), "with the dependent")
+        expect("prerequisite", start, 0, 1, nil)
+        expect("dependent", node, 0, 1, nil)
+        assertEquals(before, spent(), "both are refunded")
+        "#,
+    );
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_refund_takes_one_rank() {
+    assert_rank_script(
+        r#"
+        for _, node in ipairs(C_Traits.GetTreeNodes(790)) do
+            local now = info(node)
+            if now.canPurchaseRank and now.maxRanks > 1 and now.ranksPurchased == 0 then
+                assert(C_Traits.TryPurchaseAllRanks(config, node))
+                assertEquals(true, C_Traits.RefundRank(config, node), "refund")
+                assertEquals(now.maxRanks - 1, info(node).ranksPurchased, "ranks of " .. node)
+                return
+            end
+        end
+        error("no talent with two ranks")
+        "#,
+    );
+}
+
+/// A hero talent has no cascade.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_hero_talent_without_a_rank_has_nothing_to_refund() {
+    assert_rank_script(
+        r#"
+        A_Admin.SetTalentRank(95234, 0)
+        assertEquals(false, C_Traits.RefundRank(config, 95234), "hero talent")
+        "#,
+    );
+}
+
+#[cfg(not(feature = "client-wowforever"))]
+#[test]
+fn a_change_of_the_choice_keeps_the_number_of_ranks() {
+    assert_rank_script(
+        r#"
+        local start, node, first, second = 107322, 107317, 132254, 132253
+        A_Admin.SetTalentRank(start, info(start).totalMaxRanks)
+        assertEquals(true, C_Traits.SetSelection(config, node, first), "choose")
+        assertEquals(true, C_Traits.PurchaseRank(config, node), "second rank")
+        expect("two ranks", node, 2, 5, first)
+        assertEquals(true, C_Traits.SetSelection(config, node, second), "change")
+        expect("changed", node, 2, 5, second)
+        assertEquals(true, C_Traits.TryPurchaseAllRanks(config, node), "all ranks")
+        expect("full", node, 5, 5, second)
+        "#,
+    );
+}
+
+#[cfg(not(feature = "client-wowforever"))]
+#[test]
+fn a_tiered_node_has_the_ranks_of_all_its_entries() {
+    assert_rank_script(
+        r#"
+        local node, entries = 110417, {137019, 137018, 137018, 137017}
+        assertEquals(4, info(node).totalMaxRanks, "sum of the entries")
+        local before = spent()
+        for rank, entry in ipairs(entries) do
+            assertEquals(true, C_Traits.CanPurchaseRank(config, node, entry), "entry " .. rank)
+            assertEquals(true, C_Traits.PurchaseRank(config, node), "rank " .. rank)
+        end
+        assertEquals(before + 4, spent(), "currency")
+        assertEquals(false, C_Traits.PurchaseRank(config, node), "fifth rank")
+        assertEquals(4, info(node).ranksPurchased, "ranks")
+        "#,
+    );
+}
+
+/// Clean room answer 466: the highest met `RanksAllowed` value of 1, 3 and 4 limits the node.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn the_level_limits_the_ranks_of_a_tiered_node() {
+    let env = env();
+    for (level, ranks) in [(80, 4), (81, 1), (83, 1), (84, 3), (89, 3), (90, 4)] {
+        env.state().borrow_mut().player.level = level;
+        env.exec(&format!(
+            r#"
+            local config, node = C_ClassTalents.GetActiveConfigID(), 110417
+            local info = C_Traits.GetNodeInfo(config, node)
+            assert(info.maxRanks == {ranks}, "level {level}: maxRanks " .. info.maxRanks)
+            assert(info.totalMaxRanks == 4, "level {level}: totalMaxRanks " .. info.totalMaxRanks)
+            assert(C_Traits.TryPurchaseAllRanks(config, node))
+            local bought = C_Traits.GetNodeInfo(config, node).ranksPurchased
+            assert(bought == {ranks}, "level {level}: bought " .. bought)
+            local limit = C_Traits.GetConditionInfo(config, 49366)
+            assert(limit.isMet == ({level} >= 84), "level {level}: condition for level 84")
+            C_Traits.RefundRank(config, node)
+            "#
+        ))
+        .unwrap();
+    }
+}
+
+/// Clean room answer 466: conditions 20149 and 20159 grant a rank of node 81597 to two
+/// specializations, condition 20156 grants one of node 81510 to the third.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_specialization_grants_ranks_without_a_purchase() {
+    env()
+        .exec(
+            r#"
+            local config, granted = C_ClassTalents.GetActiveConfigID(), 0
+            local function isMet(condition)
+                return C_Traits.GetConditionInfo(config, condition).isMet
+            end
+            for node, met in pairs({
+                [81597] = isMet(20149) or isMet(20159),
+                [81510] = isMet(20156),
+            }) do
+                C_Traits.RefundRank(config, node)
+                local info = C_Traits.GetNodeInfo(config, node)
+                local rank = met and 1 or 0
+                assert(info.ranksPurchased == 0 and info.ranksIncreased == 0)
+                assert(info.activeRank == rank and info.currentRank == rank, "ranks of " .. node)
+                assert(#info.entryIDsWithCommittedRanks == rank, "entries of " .. node)
+                assert(info.canRefundRank, "native reads no rank here")
+                if met then
+                    granted = granted + 1
+                    assert(info.activeEntry.rank == 1 and not info.canPurchaseRank)
+                    assert(not C_Traits.PurchaseRank(config, node))
+                end
+            end
+            assert(granted == 1, "granted nodes: " .. granted)
+            "#,
+        )
+        .unwrap();
+}
+
+/// The rows 20152 and 48134 of tree 790 open the two nodes with 8 and 20 points in the class half.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_tier_opens_with_the_points_spent_in_its_group() {
+    let env = env();
+    env.exec(
+        r#"
+        local config = C_ClassTalents.GetActiveConfigID()
+        local function spent()
+            for _, currency in ipairs(C_Traits.GetTreeCurrencyInfo(config, 790, false)) do
+                if currency.traitCurrencyID == 2800 then return currency.spent end
+            end
+        end
+        local function check(node, amount)
+            local info = C_Traits.GetNodeInfo(config, node)
+            assert(info.isVisible, node .. " is not visible")
+            assert(info.isAvailable == (spent() >= amount), node .. " at " .. spent())
+            assert(info.isAvailable or not info.canPurchaseRank, "purchase of " .. node)
+        end
+        local function buy()
+            for _, node in ipairs(C_Traits.GetTreeNodes(790)) do
+                local cost = C_Traits.GetNodeCost(config, node)[1]
+                if cost and cost.ID == 2800 and C_Traits.PurchaseRank(config, node) then return true end
+            end
+        end
+        assert(spent() < 8, "points at the start: " .. spent())
+        repeat
+            check(81470, 8)
+            check(81471, 20)
+        until spent() >= 21 or not buy()
+        assert(spent() >= 21, "points at the end: " .. spent())
+        "#,
+    )
+    .unwrap();
+}
+
+/// The first talent of a hero tree is free at level 71.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn level_71_grants_the_first_hero_talent() {
+    let env = env();
+    for (level, rank) in [(70, 0), (71, 1)] {
+        let mut state = env.state().borrow_mut();
+        state.player.level = level;
+        state.talents.set_node_rank(95234, 0);
+        drop(state);
+        let ranks: String = env
+            .eval(
+                r#"
+                local info = C_Traits.GetNodeInfo(C_ClassTalents.GetActiveConfigID(), 95234)
+                return info.ranksPurchased .. "," .. info.activeRank .. "," .. tostring(info.canRefundRank)
+                "#,
+            )
+            .unwrap();
+        assert_eq!(ranks, format!("0,{rank},false"), "level {level}");
+    }
+}
+
+/// Node 110417 has entries of 1, 2 and 1 ranks.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn the_committed_entries_of_a_tiered_node_are_the_entries_with_ranks() {
+    let env = env();
+    env.state().borrow_mut().player.level = 90;
+    for (ranks, entries) in [
+        (0, ""),
+        (1, "137019"),
+        (2, "137019,137018"),
+        (4, "137019,137018,137017"),
+    ] {
+        env.state()
+            .borrow_mut()
+            .talents
+            .set_node_rank(110417, ranks);
+        let committed: String = env
+            .eval(
+                r#"
+                local info = C_Traits.GetNodeInfo(C_ClassTalents.GetActiveConfigID(), 110417)
+                return table.concat(info.entryIDsWithCommittedRanks, ",")
+                "#,
+            )
+            .unwrap();
+        assert_eq!(committed, entries, "{ranks} ranks");
+    }
+}
+
+#[cfg(not(feature = "client-wowforever"))]
+#[test]
+fn try_purchase_all_ranks_takes_the_first_entry() {
+    assert_rank_script(
+        r#"
+        local node, first = 81469, 102431
+        assertEquals(true, C_Traits.TryPurchaseAllRanks(config, 81502), "single node")
+        assertEquals(1, info(81502).ranksPurchased, "single rank")
+        for _ = 1, 2 do
+            assertEquals(true, C_Traits.TryPurchaseAllRanks(config, node), "choice node")
+            expect("first entry", node, 1, 1, first)
+        end
+        assertEquals(false, C_Traits.TryPurchaseAllRanks(config, 99838), "hero talent choice")
+        assertEquals(false, C_Traits.TryPurchaseAllRanks(config, 1), "missing node")
+        assertEquals(false, C_Traits.TryPurchaseAllRanks(987654, node), "missing config")
+        "#,
+    );
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn the_starter_build_gives_only_steps_that_can_be_bought() {
+    let env = env();
+    {
+        let mut state = env.state().borrow_mut();
+        state.talents.has_starter_build = true;
+        state.talents.is_starter_build_active = true;
+    }
+    env.exec(
+        r#"
+        local config = C_ClassTalents.GetActiveConfigID()
+        local choices = 0
+        for step = 1, 30 do
+            local node, entry = C_ClassTalents.GetNextStarterBuildPurchase()
+            assert(node and C_Traits.CanPurchaseRank(config, node, entry), "step " .. step)
+            if C_Traits.GetNodeInfo(config, node).type == Enum.TraitNodeType.Selection then
+                choices = choices + 1
+                assert(C_Traits.SetSelection(config, node, entry), "choice " .. node)
+            else
+                assert(C_Traits.PurchaseRank(config, node), "rank " .. node)
+            end
+        end
+        assert(choices > 0, "no choice node in 30 steps")
+        "#,
+    )
+    .unwrap();
+}
+
 #[test]
 fn test_staged_changes_expose_purchases_and_costs() {
     let env = env();
@@ -348,7 +716,7 @@ fn test_staged_changes_expose_purchases_and_costs() {
             local purchaseNodeID = nil
             for _, nodeID in ipairs(C_Traits.GetTreeNodes(treeID)) do
                 local nodeInfo = C_Traits.GetNodeInfo(configID, nodeID)
-                if nodeInfo and nodeInfo.canPurchaseRank and nodeInfo.entryIDs and nodeInfo.entryIDs[1] then
+                if nodeInfo and nodeInfo.canPurchaseRank and nodeInfo.entryIDs and #nodeInfo.entryIDs == 1 then
                     purchaseNodeID = nodeID
                     break
                 end
@@ -396,7 +764,7 @@ fn test_staged_changes_expose_refunds() {
 
             for _, nodeID in ipairs(C_Traits.GetTreeNodes(treeID)) do
                 local nodeInfo = C_Traits.GetNodeInfo(configID, nodeID)
-                if nodeInfo and nodeInfo.canRefundRank then
+                if nodeInfo and nodeInfo.canRefundRank and nodeInfo.ranksPurchased > 0 then
                     assert(C_Traits.RefundRank(configID, nodeID))
                     assert(C_Traits.ConfigHasStagedChanges(configID), "staged refunds should become visible")
 
