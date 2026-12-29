@@ -4729,7 +4729,7 @@
 586.0	lasts	d=10
 589.0	lasts	d=16
 589.1	level	sp=0.167999998 schools=32 always=1 wider=0.0500000007
-589.2	level	sp=0.124600001 schools=32 always=1 ticks=8
+589.2	level	sp=0.124600001 schools=32 always=1 t=2 ticks=8
 589.3	level	low=300 high=300
 596.2	level	sp=5.7874198 heal=1 always=1 wider=0.0500000007 A=40.0
 596.3	level	low=5 high=5
@@ -4769,6 +4769,7 @@
 1126.1	level	low=3 high=3
 1127.1	scaled	coefficient=0.25 curve=SpellScaling.Consumable max=10
 1129.1	scaled	coefficient=0.25 curve=SuperiorF_0 level=item max=13
+1130.1	level	
 1131.1	scaled	coefficient=0.25 curve=SuperiorF_0 level=item max=17
 1133.2	scaled	coefficient=0.20000000298 curve=SuperiorF_0 level=item max=10
 1135.2	scaled	coefficient=0.15000000596 curve=SpellScaling.Consumable max=13

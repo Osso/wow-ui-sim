@@ -1851,6 +1851,7 @@ Movement speed increased by $40121s2% and allows you to fly.
 41043		Block value increased by $s1.
 41181		Poorly disguised as an arakkoa.
 41233		You are radiating an extremely unsophisticated smell.
+41252		$?j1g[Increases ground speed by $j1g%. ][]$?j1f[Increases flight speed by $j1f%. ][]$?j1s[Increases swim speed by $j1s%. ][]
 41261		Increases attack power by $s1.
 41263		Increases spell damage and healing by $s1.
 41273		Water breathing.
@@ -2501,6 +2502,7 @@ Healing spells reduced by $s2%.
 54584		The U.D.E.D. is extremely unstable. Make use of it quickly!
 54696		Your next 10 melee or ranged attacks will each grant $54697s1 crit rating until this effect expires.
 54739		Critical strike rating increased by $s1.
+54753		$?j1g[Increases ground speed by $j1g%. ][]$?j1f[Increases flight speed by $j1f%. ][]$?j1s[Increases swim speed by $j1s%. ][]
 54758		Haste rating increased by $s1.
 54784		Makes you Friendly with the Frost Vrykul
 54839		Spirit increased by $s1.
@@ -2668,6 +2670,7 @@ Maximum health increased by $s2%
 59545		Healing $s1 every $t1 seconds.
 59547		Healing $s1 every $t1 seconds.
 59548		Healing $s1 damage every $t1 seconds.
+59567		$?j1g[Increases ground speed by $j1g%. ][]$?j1f[Increases flight speed by $j1f%. ][]$?j1s[Increases swim speed by $j1s%. ][]
 59640		You sure about this?  This elixir only works in the City of Dalaran.
 59657		Spell power increased by $s2.
 59658		Attack power increased by $s1.
@@ -2677,6 +2680,7 @@ Maximum health increased by $s2%
 59787		Restores Mana, Rage, Energy, or Runic Power when you kill a target that grants honor or experience.
 59789		Mana, Energy, Rage, or Runic Power Restored.
 59821		Your critical strike rating is increased by $s1.
+60002		$?j1g[Increases ground speed by $j1g%. ][]$?j1f[Increases flight speed by $j1f%. ][]$?j1s[Increases swim speed by $j1s%. ][]
 60054		Increases dodge rating by $s1.
 60060		Spirit increased by $s1.
 60062		Increases spell haste rating by $s1.

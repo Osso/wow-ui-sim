@@ -59,8 +59,12 @@ fn vehicle_existence_tracks_player_occupancy_from_rust_state() {
 /// (name, spell ID) of the two seeded debuffs of a hostile target.
 const TARGET_DEBUFFS: [(&str, i32); 2] = if cfg!(feature = "client-wowforever") {
     [("Sunder Armor", 7386), ("Hunter's Mark", 1130)]
+} else if cfg!(any(feature = "client-wrath", vanilla_client_api)) {
+    [("Sunder Armor", 7386), ("Shadow Word: Pain", 589)]
+} else if cfg!(feature = "client-mists") {
+    [("Weakened Armor", 113746), ("Shadow Word: Pain", 589)]
 } else {
-    [("Weakened Armor", 113746), ("Expose Weakness", 53338)]
+    [("Mystic Touch", 113746), ("Shadow Word: Pain", 589)]
 };
 
 #[test]
@@ -142,7 +146,7 @@ fn missing_unit_aura_paths_preserve_results_errors_and_access_checks() {
     let blessing = {
         let mut sim = env.state().borrow_mut();
         sim.target_auras.retain(|aura| aura.aura_instance_id == 2);
-        assert_eq!(sim.target_auras[0].name, "Expose Weakness");
+        assert_eq!(sim.target_auras[0].name, "Shadow Word: Pain");
         let mut blessing = sim.target_auras[0].clone();
         blessing.name = "Fixture Blessing".into();
         blessing.spell_id = 990003;
@@ -153,7 +157,7 @@ fn missing_unit_aura_paths_preserve_results_errors_and_access_checks() {
         sim.party_members[0].debuffs = vec![sim.target_auras[0].clone()];
         sim.player.buffs.push(blessing.clone());
         sim.spell_aura_durations.insert(
-            53338,
+            589,
             SpellAuraDuration {
                 base_duration_seconds: 12.0,
                 max_carryover_seconds: 3.0,
@@ -182,7 +186,7 @@ fn missing_unit_aura_paths_preserve_results_errors_and_access_checks() {
         env.state().borrow_mut().restricted_actions[0] = 0;
         let sim = env.state().borrow();
         assert_eq!(sim.target_auras.len(), 2);
-        assert_eq!(sim.target_auras[0].name, "Expose Weakness");
+        assert_eq!(sim.target_auras[0].name, "Shadow Word: Pain");
         assert_eq!(sim.target_auras[1].name, blessing.name);
     }
 }
@@ -282,7 +286,7 @@ fn blizzard_aura_util_visits_only_selected_target_debuffs() {
     .unwrap();
     env.state().borrow_mut().current_target = Some(target());
     let names: String = env.eval("return TargetDebuffNames()").unwrap();
-    assert_eq!(names, "Weakened Armor,Expose Weakness");
+    assert_eq!(names, TARGET_DEBUFFS.map(|debuff| debuff.0).join(","));
     env.state().borrow_mut().current_target = None;
     let names: String = env.eval("return TargetDebuffNames()").unwrap();
     assert_eq!(names, "");
@@ -304,11 +308,12 @@ fn the_old_aura_functions_follow_the_target_and_the_party() {
     let name = env.state().borrow().party_members[0].buffs[0].name.clone();
     env.state().borrow_mut().current_target = Some(target());
     env.state().borrow_mut().party_group_active = true;
-    env.exec(
-        "assert(UnitAura('target', 1, 'HARMFUL') == 'Weakened Armor'); \
-         assert(UnitDebuff('target', 2) == 'Expose Weakness'); \
-         assert(UnitAura('target', 3, 'HARMFUL') == nil)",
-    )
+    let [(first, _), (second, _)] = TARGET_DEBUFFS;
+    env.exec(&format!(
+        "assert(UnitAura('target', 1, 'HARMFUL') == {first:?}); \
+         assert(UnitDebuff('target', 2) == {second:?}); \
+         assert(UnitAura('target', 3, 'HARMFUL') == nil)"
+    ))
     .unwrap();
     let buff: String = env.eval("return UnitAura('party1', 1, 'HELPFUL')").unwrap();
     assert_eq!(buff, name);

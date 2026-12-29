@@ -1,6 +1,6 @@
 {
   "era": {
-    "auras": 1978,
+    "auras": 1981,
     "book spells left out": {
       "10953": "$v",
       "16339": "factor of an amount that depends on a level",
@@ -33,7 +33,7 @@
       "8192": "$v"
     },
     "build": "1.15.9.70003",
-    "effects of raw texts": 1626,
+    "effects of raw texts": 1629,
     "game tables": {},
     "learn items": 351,
     "sha256": {
@@ -61,7 +61,7 @@
     }
   },
   "mists": {
-    "auras": 3708,
+    "auras": 3712,
     "book spells left out": {
       "114192": "$R",
       "114203": "$R",
@@ -107,14 +107,14 @@
     }
   },
   "ptr": {
-    "auras": 8247,
+    "auras": 8253,
     "book spells left out": {
       "137026": "empty",
       "1804": "value of the player",
       "190427": "empty"
     },
     "build": "12.1.7.70493",
-    "effects of raw texts": 16328,
+    "effects of raw texts": 16329,
     "game tables": {
       "CombatRatingsMultByILvl": {
         "FileDataID": 1391670,
@@ -187,14 +187,14 @@
     "talent points": 1449
   },
   "retail": {
-    "auras": 8233,
+    "auras": 8239,
     "book spells left out": {
       "137026": "empty",
       "1804": "value of the player",
       "190427": "empty"
     },
     "build": "12.1.5.70575",
-    "effects of raw texts": 16318,
+    "effects of raw texts": 16319,
     "game tables": {
       "CombatRatingsMultByILvl": {
         "FileDataID": 1391670,
@@ -321,7 +321,7 @@
     "talent points": 644
   },
   "wrath": {
-    "auras": 2987,
+    "auras": 2991,
     "book spells left out": {
       "11572": "damage or delay of a weapon",
       "11573": "damage or delay of a weapon",

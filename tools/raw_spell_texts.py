@@ -20,8 +20,7 @@ FOREVER_CACHE_IDS = "data/forever-spell-ids.txt"
 BOOK = "src/lua_api/globals/spellbook_data.rs"
 RETAIL_BOOK = "src/lua_api/globals/spellbook_data/retail.rs"
 # The auras that the simulator applies itself: the buffs and debuffs of the seeded units, and the seeded mounts.
-SEEDED_AURAS = ("src/lua_api/game_data.rs", "src/lua_api/globals/auras.rs")
-FOREVER_SEEDED_AURAS = "src/lua_api/game_data/forever_auras.rs"
+SEEDED_AURAS = "src/lua_api/game_data/seeded_auras.rs"
 SEEDED_MOUNTS = "src/lua_api/state_defaults.rs"
 FOREVER_MOUNTS = "data/db2/wowforever-1.60.1.70707/MountRows.tsv"
 
@@ -48,11 +47,10 @@ VARIABLE = re.compile(
 # A spell of a book in Rust, `passive(3127)`, and the lines of the professions, that each client has.
 BOOK_SPELL = re.compile(r"\b(?:spell|passive)\((\d+)\)")
 PROFESSIONS = re.compile(r"static (?:BLACKSMITHING|MINING)_SPELLS.*?\];", re.S)
-# `("Weakened Armor", 113746, 136127)`: name, spell and icon of an aura.
-SEEDED_AURA = re.compile(r'"[^"]+",\s*(\d+),\s*\d{6,7}\b')
-# `(19740, "player", true)` and `const SUNDER_ARMOR: i32 = 7386;`.
-FOREVER_SEEDED_AURA = re.compile(r'\((\d+), "\w+", (?:true|false)\)|^const \w+: i32 = (\d+);', re.M)
-SEEDED_MOUNT = re.compile(r"\bspell_id: (\d+)")
+# `(19740, "player", true)` and `(7386, 30.0, 1, None)`.
+SEEDED_AURA = re.compile(r"\((\d{3,}), ")
+# `spell_id: 458` and `older_mount((246, 59567, 236230)`.
+SEEDED_MOUNT = re.compile(r"\bspell_id: (\d+)|\bolder_mount\(\(\d+, (\d+)")
 # The text of another spell.
 OTHER_TEXT = re.compile(r"\$@spell(desc|aura)(\d+)")
 ESCAPES = {"n": "\n", "r": "\r", "t": "\t"}
@@ -99,13 +97,14 @@ def forever_texts(tables):
 
 
 def seeded_auras(client):
+    """The auras and the mounts that the simulator applies on some client."""
     read = lambda path: (ROOT / path).read_text()
-    if client != "wowforever":
-        found = [spell for path in SEEDED_AURAS for spell in SEEDED_AURA.findall(read(path))]
-        return set(map(int, found + SEEDED_MOUNT.findall(read(SEEDED_MOUNTS))))
-    buffs = [buff or debuff for buff, debuff in FOREVER_SEEDED_AURA.findall(read(FOREVER_SEEDED_AURAS))]
-    mounts = [row.split("\t")[1] for row in read(FOREVER_MOUNTS).splitlines() if row[:1].isdigit()]
-    return set(map(int, buffs + mounts + read(FOREVER_CACHE_IDS).split()))
+    auras = SEEDED_AURA.findall(read(SEEDED_AURAS))
+    mounts = [spell or older for spell, older in SEEDED_MOUNT.findall(read(SEEDED_MOUNTS))]
+    if client in ("era", "wowforever"):
+        mounts = [row.split("\t")[1] for row in read(FOREVER_MOUNTS).splitlines() if row[:1].isdigit()]
+    cached = read(FOREVER_CACHE_IDS).split() if client == "wowforever" else []
+    return set(map(int, auras + mounts + cached))
 
 
 def aura_texts(tables, spells):

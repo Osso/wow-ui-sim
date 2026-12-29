@@ -1344,6 +1344,7 @@
 15604.1	level	low=30 high=30 t=1
 15662.2	level	low=5 high=5 t=2
 15779.2	level	low=100 high=100
+15780.2	level	low=60 high=60
 16055.2	level	low=100 high=100
 16056.2	level	low=100 high=100
 16058.2	level	low=60 high=60
@@ -1827,6 +1828,7 @@
 25780.1	level	low=60 high=60
 25782.1	level	low=155 high=155
 25804.1	level	low=15 high=15
+25863.2	level	low=100 high=100
 25886.1	level	low=135 high=135
 25887.1	level	low=210 high=210
 25888.1	level	low=200 high=200
@@ -1873,6 +1875,7 @@
 26475.2	level	low=551 high=551
 26481.1	level	low=-200 high=-200
 26573.1	level	low=8 high=8 sp=0.0419999994 schools=2 t=1
+26655.2	level	low=100 high=100
 27205.1	level	low=3 high=3
 27648.1	level	low=-20 high=-20
 27652.1	level	low=15 high=15

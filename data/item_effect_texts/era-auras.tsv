@@ -859,6 +859,7 @@
 15752		Disarmed.
 15753		Stunned.
 15779		Increases speed by $s2%.
+15780		Increases speed by $s2%.
 15822		Dreamless Sleep.
 15852		You don't feel so well....
 16055		Increases speed by $s2%.
@@ -1425,6 +1426,7 @@ Healing spell mana cost reduced by $s2%.
 25782		Increases melee attack power by $s1.
 25804		Stamina increased by $s1.
 25851		You feel light as a feather...
+25863		Increases speed by $s2%.
 25886		Restores $/5;s1 health per second.
 25887		Restores $/5;s1 mana per second.
 25888		Restores $/5;s1 health per second.
@@ -1466,6 +1468,7 @@ Magical resistances of your spell targets reduced by $s2.
 26480		Grants Insight of the Qiraji on attacks.
 26481		Current target's armor is reduced by $s1.
 26573		$s1 damage every $t1 $lsecond:seconds;.
+26655		Increases speed by $s2%.
 26681		You smell great!
 26682		You smell divine!
 26899		You have cheered up a heartbroken player.

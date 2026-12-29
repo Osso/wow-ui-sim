@@ -23,7 +23,7 @@ local invalid_queries = {}
 local secret_queries = {}
 function CheckStoredTargetAuras(present)
     assert(UnitExists('target') == present)
-    for _, fixture in ipairs({{'HELPFUL', 'Fixture Blessing', 3}, {'HARMFUL', 'Expose Weakness', 2}}) do
+    for _, fixture in ipairs({{'HELPFUL', 'Fixture Blessing', 3}, {'HARMFUL', 'Shadow Word: Pain', 2}}) do
         local filter, name, id = unpack(fixture)
         local expected = present and name or nil
         local tooltip_name = filter == 'HELPFUL' and 'GetUnitBuff' or 'GetUnitDebuff'
@@ -41,7 +41,7 @@ function CheckStoredTargetAuras(present)
             {'GetAuraDataBySlot', {'target', id}},
             {'GetAuraDataByAuraInstanceID', {'target', id}},
             {'GetAuraDataBySpellName', {'target', name}},
-            {'GetUnitAuraBySpellID', {'target', id == 2 and 53338 or 990003}},
+            {'GetUnitAuraBySpellID', {'target', id == 2 and 589 or 990003}},
         }) do
             aura_matches(registered(query[1])(unpack(query[2])), present, name)
         end
