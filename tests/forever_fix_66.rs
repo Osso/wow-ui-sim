@@ -58,7 +58,7 @@ fn forever_fix66_prayer_cast_and_buff_tooltips() {
 fn forever_fix66_greater_might_shows_the_amount_of_its_row() {
     replay(
         r#"
-        local cast = 'Gives all members of the raid or group that share the same class with the target the Greater Blessing of Might, increasing melee attack power by %d for 1 |4hour:hrs;. Players may only have one Blessing on them per Paladin at any one time.'
+        local cast = 'Gives all members of the raid or group that share the same class with the target the Greater Blessing of Might, increasing melee attack power by %d for 1 |4hour:hrs;.  Players may only have one Blessing on them per Paladin at any one time.'
         for spell, amount in pairs({[25782] = 112, [25916] = 133}) do
             check(spell, cast:format(amount), 'Increases melee attack power by ' .. amount .. '.')
         end
