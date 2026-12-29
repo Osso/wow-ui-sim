@@ -66,6 +66,38 @@ fn an_item_shows_the_text_behind_an_empty_condition() {
     );
 }
 
+/// The item Blood Knight's Armor Kit, spell 1243979.
+#[cfg(feature = "retail-12-1-5")]
+const ENCHANT_ITEM: (u32, &str) = (
+    244642,
+    "Use: Apply a Blood Knight's Armor Kit to your leg armor, permanently increasing its Agility or Strength by 32. \
+     Additionally, the item also gains 16 armor.",
+);
+/// The item Enchant Cloak - Lesser Protection, spell 13421.
+#[cfg(feature = "client-wowforever")]
+const ENCHANT_ITEM: (u32, &str) = (
+    273483,
+    "Use: Permanently enchant a cloak to increase armor by 20.",
+);
+
+#[cfg(modern_retail_api)]
+#[test]
+fn an_item_shows_the_amounts_of_its_enchant() {
+    let (item, expected) = ENCHANT_ITEM;
+    let env = crate::common::env_with_tooltip_data();
+    let text: String = env
+        .eval(&format!(
+            r#"
+            for _, line in ipairs(C_TooltipInfo.GetItemByID({item}).lines) do
+                if line.leftText:find("Use:", 1, true) then return line.leftText end
+            end
+            return "no line"
+            "#
+        ))
+        .unwrap();
+    assert!(text.starts_with(expected), "{text}");
+}
+
 #[cfg(feature = "client-mists")]
 #[test]
 fn a_known_spell_selects_the_finishing_move() {

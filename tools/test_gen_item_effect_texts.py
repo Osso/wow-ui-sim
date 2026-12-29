@@ -661,6 +661,23 @@ class TalentAmountTest(unittest.TestCase):
             self.assertEqual(text.certain_text(3)[0], "$@spelldesc1 Deals 4.")
             self.assertEqual(text.outside, {1})
 
+    def test_a_text_keeps_the_tokens_of_its_enchant(self):
+        shown = "Adds $ec1, $5ecs2 and $ec2s1% for $ecd."
+        self.assertEqual(self.read(3, shown)[1], (shown, ""))
+        for token in ("$ecix", "$ecim", "$5ecix"):
+            self.assertEqual(self.read(3, f"Adds $ec1 up to {token}.")[1], ("", "$e"), token)
+
+    def test_a_text_with_an_enchant_stays_outside_the_text_that_contains_it(self):
+        with tempfile.TemporaryDirectory() as cache:
+            text = effect_text(cache)
+            text.spells[1]["Description_lang"] = "Adds $ec1."
+            text.spells[5]["Description_lang"] = "Adds $ec1 up to $ecix."
+            text.spells[3]["Description_lang"] = "Now: $@spelldesc1"
+            self.assertEqual(text.certain_text(3), ("Now: $@spelldesc1", ""))
+            self.assertEqual(text.outside, {1})
+            text.spells[3]["Description_lang"] = "Now: $@spelldesc5"
+            self.assertEqual(text.certain_text(3), ("", "$e"))
+
     def test_a_digit_behind_such_an_amount_is_an_error(self):
         self.assertEqual(self.read(1, "Deals $s2$s1.")[1], ("", "digit behind an amount of a talent"))
 
@@ -687,6 +704,18 @@ class CommittedTextTest(unittest.TestCase):
             self.assertEqual(rows["1236057.0"], "counts\tec=15,186,0,63,7,0,0,80,0")
             # Flag 0x20 and MaxLevel 1: the amount of level 1, not of level 25.
             self.assertEqual(rows["389519.0"], "counts\tec=23,0,0,82,0,0,1,1,0")
+
+    def test_the_enchant_of_an_item_has_its_text_and_its_amounts(self):
+        """The spells of the items 244642 (Retail, PTR) and 274378 (Forever)."""
+        for client, spell, part in (("retail", "1243979", "$ec1"), ("ptr", "1243979", "$ec1"),
+                                    ("wowforever", "1293809", "$ec1 Healing Power and $ec2 Spell Damage")):
+            texts = {key: text for key, _, text in read_rows(OUTPUT / f"{client}-spells.tsv")}
+            self.assertIn(part, texts[spell])
+            amounts = dict(row.split("\t", 1) for row in (OUTPUT / f"{client}-amounts.tsv").read_text().splitlines())
+            for key, text in texts.items():
+                self.assertNotRegex(text, r"(?i)\$\d*eci[mx]")
+                if re.search(r"(?i)\$ec", text):
+                    self.assertIn("ec=", amounts[f"{key}.0"], (client, key))
 
     def test_word_of_glory_has_the_second_low_level_factor(self):
         """The row of 130551 in the text of 85673: clean room answer 323, A3."""

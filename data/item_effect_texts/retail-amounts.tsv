@@ -4900,6 +4900,7 @@
 50464.1	level	sp=4.46000004 heal=1 always=1 wider=0.0500000007
 50464.2	level	low=200 high=200
 50769.1	level	low=35 high=35
+50913.0	counts	ec=7,5,0,32,38,0,0,30,0
 51052.0	lasts	d=6
 51128.2	level	low=4 high=4
 51271.0	lasts	d=12
@@ -5189,6 +5190,7 @@
 112942.1	level	low=10 high=10
 112965.1	level	low=15 high=15
 113043.1	level	low=4 high=4
+113044.0	counts	ec=4,1,0,40,32,0,0,35,0
 113344.0	lasts	d=6
 113344.1	level	ap=0.93629998 defense=2 always=1 ticks=2
 113656.0	lasts	d=4
@@ -8044,6 +8046,7 @@
 305394.1	level	low=30 high=30
 305485.0	lasts	d=5
 305485.1	level	sp=7.69999981 schools=8 always=1 ticks=5
+309532.0	counts	ec=1,0,0,3,348272,0,0,35,0
 310422.1	scaled	coefficient=9.92356681824 curve=DamageReplaceStatF level=item t=10
 310425.0	lasts	d=4
 310425.1	level	t=0.33
@@ -8234,6 +8237,10 @@
 322120.1	level	low=100 high=100
 322507.1	level	ap=68.0400009 heal=1 always=1
 322510.1	level	low=200 high=200
+322749.0	counts	ec=4,0,0,38,0,0,0,60,3600
+322761.0	counts	ec=4,0,0,38,0,0,0,60,3600
+322762.0	counts	ec=5,0,0,38,0,0,0,60,3600
+322763.0	counts	ec=5,0,0,38,0,0,0,60,3600
 322960.1	level	low=15 high=15
 323764.0	lasts	d=4
 323764.2	level	low=16 high=16
@@ -8888,6 +8895,12 @@
 371426.1	level	low=80 high=80
 371426.2	level	low=5 high=5
 371426.3	level	low=5 high=5
+371641.0	counts	ec=14,0,0,77,0,0,1,1,7200
+371676.0	counts	ec=6,0,0,38,0,0,0,70,7200
+371677.0	counts	ec=8,0,0,38,0,0,0,70,7200
+371678.0	counts	ec=9,0,0,38,0,0,0,70,7200
+371680.0	counts	ec=19,0,0,77,0,0,1,1,7200
+371681.0	counts	ec=24,0,0,77,0,0,1,1,7200
 371806.1	level	low=3 high=3
 371832.1	level	low=10 high=10
 371832.2	level	low=3 high=3
@@ -9063,6 +9076,15 @@
 376612.1	level	low=5 high=5
 376613.1	level	low=5 high=5
 376614.1	level	low=5 high=5
+376819.0	counts	ec=7,8,0,0,72,0,0,70,0
+376822.0	counts	ec=6,8,0,7,72,0,0,70,0
+376839.0	counts	ec=5,0,0,72,0,0,0,70,0
+376843.0	counts	ec=6,0,0,72,0,0,0,70,0
+376844.0	counts	ec=7,10,0,7,72,0,0,70,0
+376845.0	counts	ec=8,10,0,0,72,0,0,70,0
+376847.0	counts	ec=9,12,0,0,72,0,0,70,0
+376848.0	counts	ec=9,12,0,7,72,0,0,70,0
+376849.0	counts	ec=7,0,0,72,0,0,0,70,0
 376850.0	lasts	d=4
 376850.1	level	low=100 high=100
 376872.1	level	low=20 high=20
@@ -9736,6 +9758,9 @@
 385149.0	lasts	d=5
 385167.1	level	low=1 high=1
 385167.2	level	low=3 high=3
+385325.0	counts	ec=14,0,0,32,0,0,0,70,7200
+385326.0	counts	ec=18,0,0,32,0,0,0,70,7200
+385327.0	counts	ec=20,0,0,32,0,0,0,70,7200
 385352.1	level	ap=0.449999988 heal=1 defense=1 always=1
 385354.1	level	ap=0.300000012 defense=1 always=1
 385391.1	level	low=-20 high=-20
@@ -9764,6 +9789,9 @@
 385571.1	level	low=15 high=15
 385571.2	level	low=1 high=1
 385573.1	level	low=15 high=15
+385575.0	counts	ec=14,0,0,36,0,0,0,70,7200
+385576.0	counts	ec=18,0,0,36,0,0,0,70,7200
+385577.0	counts	ec=20,0,0,36,0,0,0,70,7200
 385627.0	lasts	d=14
 385627.2	level	ap=1.46899998 defense=2 always=1
 385627.4	level	ap=0.289999992 defense=2 always=1 ticks=7
@@ -9977,6 +10005,15 @@
 387276.1	level	low=100 high=100
 387279.2	level	low=5 high=5
 387283.0	lasts	d=10
+387284.0	counts	ec=5,0,0,5,0,0,0,70,0
+387285.0	counts	ec=6,0,0,5,0,0,0,70,0
+387286.0	counts	ec=7,0,0,5,0,0,0,70,0
+387291.0	counts	ec=8,6,0,5,7,0,0,70,0
+387293.0	counts	ec=10,7,0,5,7,0,0,70,0
+387294.0	counts	ec=12,9,0,5,7,0,0,70,0
+387295.0	counts	ec=8,0,0,5,387302,0,0,70,0
+387296.0	counts	ec=10,0,0,5,387303,0,0,70,0
+387298.0	counts	ec=12,0,0,5,387306,0,0,70,0
 387301.1	level	low=20 high=20
 387322.1	level	low=10 high=10
 387349.1	level	low=5 high=5
@@ -10346,6 +10383,7 @@
 390919.1	level	low=25 high=25
 390947.1	level	low=1 high=1
 390947.2	level	low=-3000 high=-3000
+390951.0	counts	ec=0,0,0,389782,0,0,0,0,1200
 390954.1	level	low=15 high=15
 390967.1	level	low=5 high=5
 390967.2	level	low=13 high=13
@@ -10448,6 +10486,9 @@
 391785.1	level	low=4 high=4
 391785.2	level	low=50 high=50
 391785.4	level	low=6 high=6
+391809.0	counts	ec=0,0,0,393410,0,0,0,0,1200
+391810.0	counts	ec=0,0,0,393415,0,0,0,0,1200
+391811.0	counts	ec=0,0,0,393422,0,0,0,0,1200
 391812.0	counts	ec=0,0,0,393440,0,0,0,0,1200
 391872.3	level	low=10 high=10
 391873.0	counts	n=3
@@ -10681,6 +10722,9 @@
 395446.1	level	low=1 high=1
 395519.1	level	ap=10.0799999 defense=2 always=1
 395521.1	level	ap=5.03999996 defense=2 always=1
+396155.0	counts	ec=6,0,0,38,0,0,0,70,7200
+396156.0	counts	ec=8,0,0,38,0,0,0,70,7200
+396157.0	counts	ec=9,0,0,38,0,0,0,70,7200
 396167.3	level	low=100 high=100
 396168.0	lasts	d=10
 396168.1	level	low=3 high=3
@@ -10820,6 +10864,7 @@
 405461.1	level	low=1 high=1
 405607.2	level	low=3 high=3
 405607.3	level	low=80 high=80
+405650.0	counts	ec=0,0,0,405658,0,0,0,0,1200
 405659.1	level	low=25 high=25
 405659.2	level	low=20 high=20
 405757.1	level	low=300 high=300
@@ -10842,6 +10887,9 @@
 406154.4	level	low=10 high=10
 406157.1	level	low=5 high=5
 406158.1	level	low=3 high=3
+406295.0	counts	ec=7,2,0,71,40,0,0,70,0
+406298.0	counts	ec=8,3,0,71,40,0,0,70,0
+406299.0	counts	ec=10,3,0,71,40,0,0,70,0
 406380.0	counts	mas=0.272000015
 406425.1	level	low=1 high=1
 406468.3	level	low=2 high=2
@@ -10900,6 +10948,9 @@
 409311.2	level	low=25 high=25
 409560.0	lasts	d=10
 409560.1	level	low=15 high=15
+409654.0	counts	ec=14,0,0,49,0,0,0,70,7200
+409659.0	counts	ec=18,0,0,49,0,0,0,70,7200
+409660.0	counts	ec=20,0,0,49,0,0,0,70,7200
 409676.1	level	low=100 high=100
 409676.2	level	low=30 high=30
 409895.0	lasts	d=8
@@ -10926,6 +10977,9 @@
 411165.1	level	low=15 high=15
 411212.3	level	low=-20 high=-20
 411288.2	level	low=-6 high=-6
+411897.0	counts	ec=7,0,0,7,0,0,0,70,0
+411898.0	counts	ec=6,0,0,7,0,0,0,70,0
+411899.0	counts	ec=5,0,0,7,0,0,0,70,0
 411932.1	level	low=-1000 high=-1000
 412710.0	lasts	d=3600
 412710.1	level	low=-30 high=-30
@@ -10961,6 +11015,7 @@
 414708.1	level	low=-2 high=-2
 414708.2	level	low=40 high=40
 414720.1	level	low=-40 high=-40
+414946.0	counts	ec=0,0,0,414947,0,0,0,0,1200
 414969.1	level	low=3 high=3
 414969.2	level	low=1 high=1
 414969.4	level	low=35 high=35
@@ -11855,12 +11910,16 @@
 445134.0	lasts	d=4
 445200.1	level	low=15 high=15
 445206.1	level	low=50 high=50
+445327.0	counts	ec=0,0,0,463679,0,0,0,0,1200
 445330.0	counts	ec=46,0,0,61,0,0,0,70,0
 445333.0	counts	ec=34,0,0,71,0,0,0,70,0
 445336.0	counts	ec=0,0,0,449018,0,0,0,70,0
+445337.0	counts	ec=0,0,0,463678,0,0,0,0,1200
+445360.0	counts	ec=0,0,0,463677,0,0,0,0,1200
 445378.0	counts	ec=69,0,0,82,0,0,1,1,0
 445388.0	counts	ec=0,0,0,448335,0,0,0,70,0
 445396.0	counts	ec=41,0,0,7,0,0,0,70,0
+445401.0	counts	ec=0,0,0,463680,0,0,0,0,1200
 445403.0	counts	ec=0,0,0,449213,0,0,0,70,0
 445468.1	level	sp=0.247969002 schools=36 always=1 wider=0.0500000007
 445468.2	level	low=50 high=50
@@ -12133,10 +12192,22 @@
 451760.2	level	low=50 high=50
 451767.1	level	ap=4.5 defense=2 always=1 wider=0.0500000007
 451777.0	lasts	d=45
+451821.0	counts	ec=6,6,0,7,72,0,0,70,0
 451823.1	level	low=30 high=30
+451824.0	counts	ec=7,7,0,7,72,0,0,70,0
+451825.0	counts	ec=8,8,0,7,72,0,0,70,0
+451826.0	counts	ec=8,6,0,0,72,0,0,70,0
+451827.0	counts	ec=9,7,0,0,72,0,0,70,0
+451828.0	counts	ec=10,8,0,0,72,0,0,70,0
+451829.0	counts	ec=4,0,0,72,0,0,0,70,0
+451830.0	counts	ec=5,0,0,72,0,0,0,70,0
+451831.0	counts	ec=6,0,0,72,0,0,0,70,0
 451839.1	level	ap=5.81256008 defense=2 always=1
 451840.2	level	low=1 high=1
 451840.3	level	low=5 high=5
+451869.0	counts	ec=5,5,0,32,36,0,0,70,7200
+451873.0	counts	ec=7,7,0,32,36,0,0,70,7200
+451874.0	counts	ec=9,9,0,32,36,0,0,70,7200
 451875.1	level	low=1 high=1
 451943.0	lasts	d=3
 451943.1	level	low=20 high=20
@@ -12435,6 +12506,15 @@
 457521.1	level	low=50 high=50
 457555.1	level	low=-80 high=-80
 457574.2	level	low=20000 high=20000
+457618.0	counts	ec=6,0,0,5,457615,0,0,80,0
+457619.0	counts	ec=7,0,0,5,457616,0,0,80,0
+457620.0	counts	ec=8,0,0,5,457617,0,0,80,0
+457621.0	counts	ec=6,6,0,5,7,0,0,80,0
+457622.0	counts	ec=7,7,0,5,7,0,0,80,0
+457623.0	counts	ec=8,8,0,5,7,0,0,80,0
+457624.0	counts	ec=4,0,0,5,0,0,0,80,0
+457625.0	counts	ec=5,0,0,5,0,0,0,80,0
+457626.0	counts	ec=6,0,0,5,0,0,0,80,0
 457676.0	lasts	d=20
 457729.1	level	low=15 high=15
 457729.2	level	low=15 high=15
@@ -12488,6 +12568,15 @@
 458918.1	level	low=30 high=30
 458923.1	level	low=50 high=50
 458927.1	level	low=70 high=70
+458929.0	counts	ec=43,0,0,77,0,0,1,1,7200
+458930.0	counts	ec=57,0,0,77,0,0,1,1,7200
+458931.0	counts	ec=72,0,0,77,0,0,1,1,7200
+458932.0	counts	ec=3,0,0,38,0,0,0,80,7200
+458933.0	counts	ec=4,0,0,38,0,0,0,80,7200
+458934.0	counts	ec=4,0,0,38,0,0,0,80,7200
+458935.0	counts	ec=3,0,0,38,0,0,0,70,7200
+458936.0	counts	ec=4,0,0,38,0,0,0,80,7200
+458937.0	counts	ec=4,0,0,38,0,0,0,80,7200
 458938.0	lasts	d=6
 458942.1	level	low=40 high=40
 458944.0	lasts	d=8
@@ -13127,6 +13216,9 @@
 1216177.1	level	low=4 high=4
 1216314.0	counts	u=3
 1216314.2	level	low=25 high=25
+1216517.0	counts	ec=6,5,0,7,71,0,0,70,0
+1216518.0	counts	ec=7,6,0,7,71,0,0,70,0
+1216519.0	counts	ec=8,7,0,7,71,0,0,70,0
 1216666.0	lasts	d=20 u=15
 1216666.1	level	low=2 high=2
 1216666.2	level	low=2 high=2
@@ -13186,6 +13278,12 @@
 1223798.1	level	low=25 high=25
 1223800.1	level	low=2 high=2
 1223918.1	level	low=200 high=200
+1224328.0	counts	ec=15,0,0,38,0,0,0,90,7200
+1224331.0	counts	ec=10,0,0,38,0,0,0,90,7200
+1224332.0	counts	ec=10,0,0,38,0,0,0,90,7200
+1224333.0	counts	ec=15,0,0,38,0,0,0,90,7200
+1224334.0	counts	ec=43,0,0,77,0,0,1,1,7200
+1224335.0	counts	ec=57,0,0,77,0,0,1,1,7200
 1225827.1	level	sp=6.0156002 schools=106 always=1
 1226587.0	lasts	d=1
 1226587.1	level	ap=1.79999995 defense=1 always=1
@@ -13199,6 +13297,12 @@
 1227621.1	level	sp=0.687925994 schools=32 always=1 wider=0.0500000007
 1228516.1	level	low=15 high=15
 1228516.2	level	low=20 high=20
+1229437.0	counts	ec=32,70,0,5,7,0,0,80,0
+1229442.0	counts	ec=41,115,0,5,7,0,0,80,0
+1229453.0	counts	ec=32,0,0,5,1229450,0,0,80,0
+1229454.0	counts	ec=41,0,0,5,1229452,0,0,80,0
+1229456.0	counts	ec=16,0,0,5,0,0,0,80,0
+1229457.0	counts	ec=24,0,0,5,0,0,0,80,0
 1230153.2	level	low=25 high=25
 1230223.1	level	low=15 high=15
 1230223.2	level	low=2 high=2
@@ -13504,6 +13608,12 @@
 1243705.0	lasts	d=30
 1243807.1	level	low=5 high=5
 1243926.1	level	low=4 high=4
+1243975.0	counts	ec=70,32,0,7,72,0,0,80,0
+1243976.0	counts	ec=115,41,0,7,72,0,0,80,0
+1243977.0	counts	ec=16,0,0,72,0,0,0,80,0
+1243978.0	counts	ec=24,0,0,72,0,0,0,80,0
+1243979.0	counts	ec=16,32,0,0,72,0,0,80,0
+1243980.0	counts	ec=27,41,0,0,72,0,0,80,0
 1244001.1	level	low=2 high=2
 1244019.1	level	low=125 high=125
 1244019.2	level	low=300 high=300
