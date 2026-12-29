@@ -2165,6 +2165,77 @@ fn create_font_string_applies_all_template_levels() {
     );
 }
 
+const REGION_SHOW_XML: &str = r##"
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+    <Script>
+        RegionShowLog = {}
+        function RegionShowNote(name) table.insert(RegionShowLog, name) end
+    </Script>
+    <Texture name="RegionShowTexture" virtual="true">
+        <Scripts>
+            <OnLoad>RegionShowNote("load")</OnLoad>
+            <OnShow>RegionShowNote("show")</OnShow>
+        </Scripts>
+    </Texture>
+    <Texture name="RegionShowOnly" virtual="true">
+        <Scripts><OnShow>RegionShowNote("only")</OnShow></Scripts>
+    </Texture>
+    <Texture name="RegionShowHidden" virtual="true" inherits="RegionShowTexture" hidden="true"/>
+    <FontString name="RegionShowText" virtual="true">
+        <Scripts>
+            <OnLoad>RegionShowNote("textload")</OnLoad>
+            <OnShow>RegionShowNote("textshow")</OnShow>
+        </Scripts>
+    </FontString>
+    <Frame name="RegionShowHost" parent="UIParent">
+        <Layers><Layer level="ARTWORK">
+            <Texture inherits="RegionShowTexture"/>
+            <Texture inherits="RegionShowOnly"/>
+            <Texture inherits="RegionShowHidden"/>
+            <FontString inherits="RegionShowText"/>
+        </Layer></Layers>
+        <Scripts><OnLoad>RegionShowNote("host")</OnLoad></Scripts>
+    </Frame>
+    <Script>RegionShowNote("next")</Script>
+    <Frame name="RegionShowHiddenHost" parent="UIParent" hidden="true">
+        <Layers><Layer level="ARTWORK"><Texture inherits="RegionShowTexture"/></Layer></Layers>
+    </Frame>
+</Ui>
+"##;
+
+/// Clean-room answer 477, Q3: the load of a region ends with its `OnLoad`, then its `OnShow` if it
+/// is visible.
+#[test]
+fn a_visible_region_runs_on_show_after_its_on_load() {
+    let t = load_test_xml("region-on-show-at-load", REGION_SHOW_XML);
+    t.assert_lua_str(
+        r#"
+        local xml = table.concat(RegionShowLog, " ")
+        RegionShowLog = {}
+        RegionShowHiddenHost:Show()
+        local later = table.concat(RegionShowLog, " ")
+        return xml .. "|" .. later
+        "#,
+        "load show only load textload textshow host next load|show",
+    );
+    t.assert_lua_str(
+        r#"
+        RegionShowLog = {}
+        local host = CreateFrame("Frame", nil, UIParent)
+        for _, name in ipairs({ "RegionShowTexture", "RegionShowOnly", "RegionShowHidden" }) do
+            host:CreateTexture(nil, "ARTWORK", name)
+            RegionShowNote("/")
+        end
+        host:CreateFontString(nil, "ARTWORK", "RegionShowText")
+        host:Hide()
+        RegionShowNote("/")
+        host:CreateTexture(nil, "ARTWORK", "RegionShowTexture")
+        return table.concat(RegionShowLog, " ")
+        "#,
+        "load show / only / load / textload textshow / load",
+    );
+}
+
 /// Clean-room answer 477, Q3: the key values of all levels come directly after the mixins, before
 /// the attributes. The mixin replaces a setter to see them.
 #[test]

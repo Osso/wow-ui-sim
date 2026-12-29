@@ -2,8 +2,8 @@
 
 use super::error::LoadError;
 use super::helpers::{
-    emit_region_parent_refs, escape_lua_string, generate_scripts_code_for_target, get_size_values,
-    region_mixin_code, resolve_lua_escapes, resolve_region_name,
+    emit_region_parent_refs, escape_lua_string, get_size_values, region_mixin_code,
+    region_scripts_code, resolve_lua_escapes, resolve_region_name,
 };
 use super::helpers_anim::animation_groups_code;
 use super::xml_color::{lua_channels, lua_color_name};
@@ -13,7 +13,7 @@ use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::LoaderEnv;
 use crate::lua_api::globals::create_frame::has_named_font_global;
 use crate::lua_api::methods::val_to_string;
-use crate::xml::{FontStringXml, ParentLink, ResolvedFontString, ScriptsXml};
+use crate::xml::{FontStringXml, ParentLink, ResolvedFontString};
 use rilua::LuaApiMut;
 
 /// Resolve a text key through the global strings.
@@ -229,7 +229,7 @@ pub(super) fn fontstring_body_code(
     append_fontstring_alpha_visibility_code(&mut code, fontstring);
     let animations = fontstring.animations.iter().flat_map(|own| &own.animations);
     code.push_str(&animation_groups_code(animations, "fs"));
-    append_fontstring_scripts_code(&mut code, &resolved.scripts);
+    code.push_str(&region_scripts_code("fs", &resolved.scripts));
     code
 }
 
@@ -295,34 +295,6 @@ fn append_fontstring_key_values_code(code: &mut String, fontstring: &crate::xml:
         "fs",
     ));
 }
-
-/// Each node installs its own scripts, so `inherit` sees the handler of the earlier node.
-fn append_fontstring_scripts_code(code: &mut String, nodes: &[ScriptsXml]) {
-    for scripts in nodes {
-        code.push_str(&generate_scripts_code_for_target("fs", scripts));
-    }
-    if nodes.iter().any(|scripts| !scripts.on_load.is_empty()) {
-        code.push_str(IMMEDIATE_FONTSTRING_ONLOAD_LUA);
-    }
-}
-
-const IMMEDIATE_FONTSTRING_ONLOAD_LUA: &str = r#"
-        do
-            local __onload = fs:GetScript("OnLoad")
-            if __onload then
-                local __ok, __err = pcall(__onload, fs)
-                if not __ok then
-                    local __report = GetGlobalEnvironment().debug.getregistry()["__report_script_error"]
-                    if __report then
-                        local __name = fs.GetName and fs:GetName() or "?"
-                        __report("[OnLoad] " .. tostring(__name) .. ": " .. tostring(__err))
-                    else
-                        error(__err)
-                    end
-                end
-            end
-        end
-        "#;
 
 fn append_fontstring_alpha_visibility_code(
     code: &mut String,

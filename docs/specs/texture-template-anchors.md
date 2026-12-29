@@ -15,6 +15,7 @@ XML regions keep the points of their templates and add their own. The resolver l
 - [ ] Each name of an `inherits` list of a font string or animation group loads completely, from left to right. A base that two names share applies twice: its second load wins over the first name, and its `parentArray` gets the object twice. Only a cycle ends a chain; a mixin applies once (clean-room 478 Q1).
 - [ ] `CreateTexture`, `CreateMaskTexture`, `CreateLine` and `CreateFontString` load the content of every template level inside the call, in the order of the XML load; `OnLoad` runs before the call returns. The template argument is one literal name (**VERIFIED** on Retail, Forever and Mists for `CreateTexture` and `CreateFontString`, **INFERRED** for the others, clean-room 477 Q3). The content runs under the source of the addon that declares the template (**INFERRED** from frame templates).
 - [ ] The mixins of all levels come first, then their key values, then the attributes and points, then the animation groups, then the scripts and `OnLoad` (mixins and key values first: **VERIFIED** on Retail, **INFERRED** on Forever and Mists, clean-room 477; animation groups before scripts **INFERRED**).
+- [ ] The load of a region ends with its `OnLoad`, then its `OnShow` if the region is visible, directly and not queued. `CreateTexture` and `CreateFontString` do this inside the call (**VERIFIED** on Retail, Forever and Mists, clean-room 477 Q3); a region of an XML layer does the same (**INFERRED**).
 - [ ] A name that no template has gives `Couldn't find inherited node` at every template level, for layer textures and font strings on Retail and Forever.
 - [ ] A layer FontString without a point has one point on its parent, by its final `justifyH`, also from a template or a Font object (**VERIFIED**, clean-room 227).
 - [ ] A layer Texture or MaskTexture without a point after its XML load has `TOPLEFT` and `BOTTOMRIGHT` on its parent, also with `useAtlasSize`, `<Size>`, hidden or a parentKey (**VERIFIED**, clean-room 227).
@@ -43,11 +44,11 @@ XML regions keep the points of their templates and add their own. The resolver l
 - `tests/spellbook_layout.rs::spellbook_layout_stays_locked`: unchanged original Blizzard spellbook geometry consumer.
 - `src/loader/tests/xml_basics_extra.rs`: content, parent links and points of several nodes, default points, template creation and button slot atlas size.
 - `src/loader/tests/special_texture_natives.rs::slot_textures_set_the_parent_links_of_every_template_level`: keys and array of three levels on each slot kind.
+- `src/loader/tests/xml_basics_extra.rs::a_visible_region_runs_on_show_after_its_on_load`: order, hidden region and hidden parent, by XML and by both factories.
 - `tests/forever_lfg_vanilla_style_apis.rs::listing_category_buttons_fit_the_original_category_view`: the 418×67 category.
 
 ## Known gaps (current cycle)
 
-- [ ] `OnShow` of a region does not run at its load (native: after `OnLoad` if visible, clean-room 477 Q3).
 - [ ] A region with an edge, the center and a set size keeps its set size. Native takes the size from the two points (**INFERRED**, clean-room 229).
 - [ ] Complete merged-tree preservation proof. PTR and Retail original spellbook tests and the synthetic anchor regression pass. The synthetic case also passes on Forever; its Retail-geometry spellbook fixtures still fail and do not establish a resolver regression.
 

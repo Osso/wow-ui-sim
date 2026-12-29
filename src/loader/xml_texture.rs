@@ -467,32 +467,11 @@ fn append_texture_finalize(
     code.push_str(&emit_masked_textures(texture, is_mask, args));
     let animations = texture.animations.iter().flat_map(|own| &own.animations);
     code.push_str(&animation_groups_code(animations, "tex"));
-    if let Some(scripts) = &texture.scripts {
-        code.push_str(&super::helpers::generate_scripts_code_for_target(
-            "tex", scripts,
-        ));
-        if !scripts.on_load.is_empty() {
-            code.push_str(IMMEDIATE_TEXTURE_ONLOAD_LUA);
-        }
-    }
+    code.push_str(&super::helpers::region_scripts_code(
+        "tex",
+        texture.scripts.as_slice(),
+    ));
 }
-
-const IMMEDIATE_TEXTURE_ONLOAD_LUA: &str = r#"
-        do
-            local __onload = tex:GetScript("OnLoad")
-            if __onload then
-                local __ok, __err = pcall(__onload, tex)
-                if not __ok then
-                    local __report = GetGlobalEnvironment().debug.getregistry()["__report_script_error"]
-                    if __report then
-                        __report("[OnLoad] " .. tostring(tex.GetName and tex:GetName() or "?") .. ": " .. tostring(__err))
-                    else
-                        error(__err)
-                    end
-                end
-            end
-        end
-        "#;
 
 /// VERIFIED (clean-room 227): a layer Texture or MaskTexture without a point
 /// after its XML load fills its parent, with any size, atlas or parentKey.

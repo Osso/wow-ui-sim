@@ -279,6 +279,41 @@ pub(super) fn emit_region_parent_refs(region: &str, links: &[crate::xml::ParentL
     code
 }
 
+/// Install the scripts of each node of a region, so that `inherit` sees the handler of the earlier
+/// node. Then run `OnLoad`, and `OnShow` if the region is visible: the last step of the load of a
+/// region, inside the factory call (clean-room answer 477, Q3).
+pub(super) fn region_scripts_code(region: &str, nodes: &[crate::xml::ScriptsXml]) -> String {
+    let installs = nodes
+        .iter()
+        .map(|scripts| generate_scripts_code_for_target(region, scripts));
+    let mut code: String = installs.collect();
+    let runs = |scripts: &crate::xml::ScriptsXml| {
+        !scripts.on_load.is_empty() || !scripts.on_show.is_empty()
+    };
+    if nodes.iter().any(runs) {
+        code.push_str(&REGION_LOAD_SCRIPTS_LUA.replace("REGION", region));
+    }
+    code
+}
+
+const REGION_LOAD_SCRIPTS_LUA: &str = r#"
+        for _, __name in ipairs({"OnLoad", "OnShow"}) do
+            local __handler = (__name == "OnLoad" or REGION:IsVisible()) and REGION:GetScript(__name)
+            if __handler then
+                local __ok, __err = pcall(__handler, REGION)
+                if not __ok then
+                    local __report = GetGlobalEnvironment().debug.getregistry()["__report_script_error"]
+                    if __report then
+                        local __region = REGION.GetName and REGION:GetName() or "?"
+                        __report("[" .. __name .. "] " .. tostring(__region) .. ": " .. tostring(__err))
+                    else
+                        error(__err)
+                    end
+                end
+            end
+        end
+        "#;
+
 /// Copy of one mixin into a region, as `Mixin` does it. A mixin that a region template
 /// declares does not take the source of the code that instantiates it
 /// (INFERRED); a tagged field of the mixin still spreads its tag.
