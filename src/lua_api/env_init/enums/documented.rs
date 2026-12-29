@@ -78,14 +78,20 @@ fn other_members(state: &LuaState, table: Val, documented: &[(&str, i64)]) -> Ve
 }
 
 /// Most members have their value from the other tables already, and a write costs more than a read.
+/// Some of those tables write only the ordinary enum, so the secure one (Retail) is read too.
 fn set_changed_members(
     state: &mut LuaState,
     table: Val,
     documented: &[(&str, i64)],
 ) -> LuaResult<()> {
+    let Val::Table(ordinary) = table else {
+        unreachable!("an Enum member must be a table");
+    };
+    let secure = crate::lua_bridge::namespace_peer(state, ordinary)?.map(Val::Table);
     for &(member, value) in documented {
         let value = Val::Num(value as f64);
-        if table_get(state, table, member) != value {
+        let mut differs = |table| table_get(state, table, member) != value;
+        if differs(table) || secure.is_some_and(differs) {
             crate::c_api::set_namespace_member(state, table, member, value)?;
         }
     }

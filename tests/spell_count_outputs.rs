@@ -1227,6 +1227,19 @@ fn r88p_mask32_admits_bank_tabs_and_recursive_children_live() {
     cast_count(&env, "19750", 0, false);
 }
 
+/// PTR has nine account tabs, up to `Enum.BagIndex.AccountBankTab_9` = 23.
+#[cfg(feature = "client-ptr")]
+#[test]
+fn ptr_mask32_admits_the_last_account_tab_and_no_later_bag() {
+    let env = fixture(false);
+    copy_reagent_stack(&env, 19750, (23, 1), 4);
+    copy_reagent_stack(&env, 642, (24, 1), 5);
+    cast_count(&env, "19750", 7, false);
+    reagent_masks(&env, 32);
+    cast_count(&env, "19750", 11, false);
+    cast_count(&env, "642", 2, false);
+}
+
 #[cfg(feature = "retail-12-1-5")]
 #[test]
 fn r88p_mask2_without_properties_keeps_sum_then_divide() {
