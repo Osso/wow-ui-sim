@@ -616,7 +616,7 @@ fn a_block_with_an_icon_has_the_rounded_spacing() {
         r#"
         local f = CreateFrame("SimpleHTML", "TestHTMLIconSpacing", UIParent)
         f:SetSize(400, 300)
-        f:SetSpacing(2.5)
+        f:SetSpacing("p", 2.5)
         f:SetText("<html><body><p>|TInterface\\Icons\\Tall:40|ta<br/>b</p><p>c</p></body></html>")
     "#,
     )
