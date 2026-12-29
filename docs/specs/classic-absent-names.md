@@ -7,6 +7,7 @@ add-on that tests for one takes its Classic path:
 - `QuestCache`, `QuestUtil.CanCreateQuestGroup`, `QuestUtil.QuestShowsItemByIndex`, `GetTasksTable`
 - `PingSystemInitializer`, `ClearCachedActivitiesForPlayer`
 - `InterfaceOptions_AddCategory` (the stock `InterfaceOptionsFrame.lua` of Wrath defines it)
+- `GetMerchantFilter`, `SetMerchantFilter`
 - `GetPvpTalentSlotInfo`, `GetTalentInfoBySpecialization` and the PvP talent queries of `C_SpecializationInfo`
 
 No client sets `UI_SPECIAL_FRAMES` or `GAME_LOCALE`. Add-ons can set `GAME_LOCALE`
