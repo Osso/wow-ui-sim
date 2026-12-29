@@ -433,7 +433,7 @@ fn a_specialization_change_sends_each_event_once() {
         A_Admin.SetSpec(3)
         checkSent(301)
         A_Admin.SetSpec(3)
-        assert(C_ClassTalents.LoadConfig(301, true) == Enum.LoadConfigResult.Error)
+        assert(C_ClassTalents.LoadConfig(301, true) == Enum.LoadConfigResult.NoChangesNecessary)
         assert(#SENT == 0)
         assert(SetSpecialization(1))
         checkSent(101)
@@ -445,6 +445,47 @@ fn a_specialization_change_sends_each_event_once() {
     .unwrap();
     wow_ui_sim::lua_api::cast_completion::tick_casting(&env);
     env.exec("checkSent(201); assert(FAILED == 3)").unwrap();
+}
+
+/// The stock window loads the active config without `autoApply` at its first show.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn only_an_applied_load_of_the_active_config_drops_the_ranks_of_the_host() {
+    let env = env();
+    env.exec(
+        r#"
+        local config = C_ClassTalents.GetActiveConfigID()
+        local tree = C_Traits.GetConfigInfo(config).treeIDs[1]
+        local function ranks(node) return C_Traits.GetNodeInfo(config, node).ranksPurchased end
+        local node
+        for _, id in ipairs(C_Traits.GetTreeNodes(tree)) do
+            local info = C_Traits.GetNodeInfo(config, id)
+            if info.isVisible and info.type == Enum.TraitNodeType.Single and info.ranksPurchased == 0 then
+                node = id
+                break
+            end
+        end
+        assert(node, "no visible node without ranks")
+        local sent = {}
+        local listener = CreateFrame("Frame")
+        listener:RegisterEvent("TRAIT_TREE_CHANGED")
+        listener:RegisterEvent("ACTIVE_COMBAT_CONFIG_CHANGED")
+        listener:SetScript("OnEvent", function(_, event, value)
+            table.insert(sent, event .. ":" .. value .. ":" .. ranks(node))
+        end)
+        local unchanged = Enum.LoadConfigResult.NoChangesNecessary
+
+        A_Admin.SetTalentRank(node, 1)
+        assert(C_ClassTalents.LoadConfig(config, false) == unchanged)
+        assert(ranks(node) == 1 and #sent == 0)
+        assert(C_ClassTalents.LoadConfig(config, true) == unchanged)
+        assert(ranks(node) == 0 and not C_Traits.ConfigHasStagedChanges(config))
+        assert(C_ClassTalents.LoadConfig(config, true) == unchanged)
+        local events = table.concat(sent, ",")
+        assert(events == "TRAIT_TREE_CHANGED:" .. tree .. ":0", events)
+        "#,
+    )
+    .unwrap();
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]

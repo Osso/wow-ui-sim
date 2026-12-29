@@ -293,7 +293,7 @@ fn test_load_config_switches_loadout_and_returns_ready() {
 }
 
 #[test]
-fn test_load_config_returns_an_error_without_text_for_the_active_config() {
+fn test_load_config_returns_no_changes_necessary_for_active_loadout() {
     let env = env();
     let (load_result, before, after): (i32, i32, i32) = env
         .eval(
@@ -309,8 +309,8 @@ fn test_load_config_returns_an_error_without_text_for_the_active_config() {
         )
         .unwrap();
 
-    // Enum.LoadConfigResult.Error == 0
-    assert_eq!(load_result, 0);
+    // Enum.LoadConfigResult.NoChangesNecessary == 1
+    assert_eq!(load_result, 1);
     assert_eq!(after, before);
 }
 

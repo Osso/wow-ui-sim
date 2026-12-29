@@ -393,6 +393,21 @@ impl TalentState {
             || !self.staged_selection_swaps(config_id).is_empty()
     }
 
+    /// Go back to the committed ranks of the active config. False without staged changes.
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    pub(crate) fn drop_staged_changes(&mut self) -> bool {
+        let config_id = self.active_config_id;
+        if !self.has_staged_changes(config_id) {
+            return false;
+        }
+        let Some(committed) = self.committed_loadout_state(config_id).cloned() else {
+            return false;
+        };
+        self.apply_loadout_state(&committed);
+        self.persist_active_loadout_state();
+        true
+    }
+
     pub fn staged_purchases(&self, config_id: i32) -> Vec<u32> {
         self.staged_rank_changes(config_id, |working, committed| working > committed)
     }

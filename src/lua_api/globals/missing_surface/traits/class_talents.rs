@@ -334,17 +334,18 @@ fn c_class_talents_load_config(state: &mut LuaState) -> LuaResult<u32> {
     Ok(3)
 }
 
+const RESULT_NO_CHANGES: f64 = 1.0;
+
 fn load_talent_config(state: &mut LuaState, config_id: i32) -> LuaResult<f64> {
     const RESULT_ERROR: f64 = 0.0;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    const RESULT_NO_CHANGES: f64 = 1.0;
     const RESULT_READY: f64 = 3.0;
+    let active = borrow_state(state)?.talents.active_config_id;
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    if active == config_id {
+        return reload_active_loadout(state);
+    }
     let mut sim = borrow_state_mut(state)?;
     let talents = &mut sim.talents;
-    // VERIFIED (clean-room answer 473): an error without a text; staged changes stay.
-    if talents.active_config_id == config_id {
-        return Ok(RESULT_ERROR);
-    }
     let spec_id = talent_state::seeded_config_spec_id(config_id);
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let spec_id = spec_id.or_else(|| talents.saved_loadouts.spec_for_id(config_id));
@@ -364,7 +365,32 @@ fn load_talent_config(state: &mut LuaState, config_id: i32) -> LuaResult<f64> {
         "ACTIVE_COMBAT_CONFIG_CHANGED",
         Val::Num(config_id.into()),
     );
-    Ok(RESULT_READY)
+    Ok(if active == config_id {
+        RESULT_NO_CHANGES
+    } else {
+        RESULT_READY
+    })
+}
+
+/// Here a loadout is itself the active config. In the client it is another config, and a load
+/// without a difference drops the staged changes (VERIFIED, clean-room answer 473).
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+fn reload_active_loadout(state: &mut LuaState) -> LuaResult<f64> {
+    let auto_apply = Option::<bool>::from_stack(state, 2)?.unwrap_or(false);
+    // Simulator policy: our active config is a loadout, and the stock window calls
+    // `LoadConfig(active, false)` at its first show. Remove with `lane/loadout-config-473`.
+    if auto_apply && borrow_state_mut(state)?.talents.drop_staged_changes() {
+        let spec_id = borrow_state(state)?.talents.active_spec_id;
+        if let Some(tree) = class_talent_tree_for_spec(spec_id) {
+            let tree = Val::Num(tree.into());
+            crate::lua_api::globals::state_backed_queries::dispatch_event_now(
+                state,
+                "TRAIT_TREE_CHANGED",
+                &[tree],
+            )?;
+        }
+    }
+    Ok(RESULT_NO_CHANGES)
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
