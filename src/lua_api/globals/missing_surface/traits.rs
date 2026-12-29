@@ -27,7 +27,9 @@ mod class_talents;
 mod conditions;
 pub(crate) mod purchase;
 mod ranks;
+mod refund;
 
+pub(crate) use c_traits::c_traits_refund_all_ranks;
 use conditions::{VISIBLE, conditions, pool_is_met};
 use ranks::{ConfigRanks, entry_max_ranks};
 

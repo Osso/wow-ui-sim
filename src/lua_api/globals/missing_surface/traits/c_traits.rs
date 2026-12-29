@@ -705,10 +705,11 @@ fn c_traits_purchase_rank(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn c_traits_refund_rank(state: &mut LuaState) -> LuaResult<u32> {
-    change_trait_node(state, |sim, node_id| {
-        purchase::refund(sim, node_id);
-        true
-    })
+    change_trait_nodes(state, refund::refund_rank)
+}
+
+pub(crate) fn c_traits_refund_all_ranks(state: &mut LuaState) -> LuaResult<u32> {
+    change_trait_nodes(state, refund::refund_all_ranks)
 }
 
 fn c_traits_try_purchase_all_ranks(state: &mut LuaState) -> LuaResult<u32> {
@@ -725,20 +726,32 @@ fn change_trait_node(
     state: &mut LuaState,
     change: impl FnOnce(&mut crate::lua_api::SimState, u32) -> bool,
 ) -> LuaResult<u32> {
+    change_trait_nodes(state, |sim, node| {
+        let success = change(sim, node);
+        let nodes = success.then_some(node).into_iter().collect();
+        refund::RankChange { success, nodes }
+    })
+}
+
+/// Apply one change to the node of argument 2, report each changed node and return the success.
+fn change_trait_nodes(
+    state: &mut LuaState,
+    change: impl FnOnce(&mut crate::lua_api::SimState, u32) -> refund::RankChange,
+) -> LuaResult<u32> {
     let _config_id = i32::from_stack(state, 1)?;
     let node_id = u32::from_stack(state, 2)?;
-    let success = {
+    let change = {
         let mut sim = borrow_state_mut(state)?;
-        let success = change(&mut sim, node_id);
+        let change = change(&mut sim, node_id);
         #[cfg(feature = "client-wowforever")]
         crate::c_api::forever_talents::legacy_reset::sync_working(&mut sim.talents, _config_id);
-        success
+        change
     };
-    if success {
-        fire_trait_node_changed_with_dependents(state, node_id);
-        fire_trait_tree_currency_info_updated_for_node(state, node_id);
+    for node in change.nodes {
+        fire_trait_node_changed_with_dependents(state, node);
+        fire_trait_tree_currency_info_updated_for_node(state, node);
     }
-    state.push(Val::Bool(success));
+    state.push(Val::Bool(change.success));
     Ok(1)
 }
 

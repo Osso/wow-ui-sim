@@ -3,7 +3,9 @@ use super::{
     borrow_state, borrow_state_mut, create_string, create_table, project, read_input,
     register_methods, set_table_array,
 };
-use crate::lua_api::globals::missing_surface::traits::purchase::purchase_all;
+use crate::lua_api::globals::missing_surface::traits::{
+    c_traits_refund_all_ranks, purchase::purchase_all,
+};
 use crate::lua_api::{SimState, methods::table_set};
 use crate::lua_bridge::FromStack;
 use crate::traits::TRAIT_NODE_DB;
@@ -73,7 +75,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
             ("GetTraitSystemWidgetSetID", widget_set),
             ("GetIncreasedTraitData", increased_traits),
             ("GenerateInspectImportString", inspect_string),
-            ("RefundAllRanks", refund_all),
+            ("RefundAllRanks", c_traits_refund_all_ranks),
             ("CascadeRepurchaseRanks", repurchase),
             ("TryPurchaseToNode", purchase_path),
             ("TryRefundToNode", refund_path),
@@ -215,12 +217,6 @@ fn finish(state: &mut LuaState, ranks: Option<Vec<Rank>>) -> LuaResult<u32> {
 
 fn read_target(state: &LuaState) -> LuaResult<(i32, u32)> {
     Ok((i32::from_stack(state, 1)?, u32::from_stack(state, 2)?))
-}
-
-fn refund_all(state: &mut LuaState) -> LuaResult<u32> {
-    let (config, node) = read_target(state)?;
-    let ranks = refund_nodes(&mut *borrow_state_mut(state)?, config, node, &[node]);
-    finish(state, ranks)
 }
 
 fn refund_nodes(sim: &mut SimState, config: i32, target: u32, nodes: &[u32]) -> Option<Vec<Rank>> {

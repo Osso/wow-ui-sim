@@ -96,11 +96,15 @@ impl<'a> ConfigRanks<'a> {
     /// The value of `canRefundRank`. Native reads no rank for a class or specialization talent, so
     /// it is true for a node without ranks (clean room answer 466, part 2c).
     pub(super) fn can_refund(self, node: &TraitNodeInfo) -> bool {
+        self.is_class_talent(node) || self.purchased(node) > 0
+    }
+
+    /// A class or specialization talent: no hero talent and no choice of a hero tree.
+    pub(super) fn is_class_talent(self, node: &TraitNodeInfo) -> bool {
         let class_tree = self.character.spec.and_then(class_talent_tree_for_spec);
-        let is_class_talent = class_tree == Some(node.tree_id)
+        class_tree == Some(node.tree_id)
             && node.sub_tree_id == 0
-            && node.node_type != SUB_TREE_SELECTION;
-        is_class_talent || self.purchased(node) > 0
+            && node.node_type != SUB_TREE_SELECTION
     }
 
     /// The entry that gets the next rank: the chosen entry, or the first entry that is not full.

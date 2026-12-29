@@ -68,6 +68,9 @@ The Blizzard talents UI loaded from `Interface/BlizzardUI/Blizzard_PlayerSpells/
 - [ ] `SetSelection` on a node without ranks buys one rank with the checks of `PurchaseRank`. On a node with N ranks another entry gets N ranks without the currency check; the chosen entry returns false; no entry refunds the node and returns true.
 - UNKNOWN: whether native restores the old entry when one of the N purchases fails. Here the node keeps the ranks that were bought, and the old entry stays refunded.
 - UNKNOWN: `SetSelection` without an entry on a hero talent choice. Here it clears the choice.
+- [ ] `RefundRank` (clean room answer 467) takes one rank. For a class or specialization talent it also takes all ranks of the talents that lose a needed edge or tier, the lowest one first, and returns true, also without a rank. For any other node it returns false and changes nothing when a purchased talent needs the rank, when there is no rank, or with node flag 2.
+- [ ] `RefundAllRanks` uses the second rule for each node, rank by rank until the first refusal. Without a rank it returns true.
+- Known gaps: the refunded dependents are not remembered (`clearEdges`, `cascadeRepurchaseEntryID`; the stock UI has this turned off); trees that refund only staged ranks are not modeled; a start node with flag 16 keeps its dependents while one rank stays, but the client takes them (our data has no such node).
 - [ ] `TryPurchaseAllRanks` first takes the first entry of a choice node with more than one entry. It returns true also when it buys nothing, and false for a config that is not active, a missing node or a hero talent choice.
 - [ ] `GetNextStarterBuildPurchase` returns the first step that passes the check of `CanPurchaseRank`, else nil, nil. The steps are INFERRED from the tree position; our data has no starter build rows.
 

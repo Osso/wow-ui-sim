@@ -428,6 +428,64 @@ fn a_choice_without_its_prerequisite_buys_nothing() {
     );
 }
 
+/// Clean room answer 467, part 1: `RefundRank` of a class talent takes the talents that need it;
+/// `RefundAllRanks` refuses.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_refund_never_leaves_a_talent_without_its_prerequisite() {
+    assert_rank_script(
+        r#"
+        local start, node, entry = 81502, 81469, 102431
+        local before = spent()
+        assertEquals(true, C_Traits.RefundRank(config, start), "class talent without a rank")
+        assertEquals(true, C_Traits.RefundAllRanks(config, start), "no rank to refund")
+        assertEquals(before, spent(), "no change")
+
+        assert(C_Traits.PurchaseRank(config, start), "prerequisite")
+        assert(C_Traits.SetSelection(config, node, entry), "dependent")
+        assertEquals(before + 2, spent(), "two purchases")
+        assertEquals(false, C_Traits.RefundAllRanks(config, start), "a dependent is in the way")
+        assertEquals(before + 2, spent(), "refused")
+
+        assertEquals(true, C_Traits.RefundRank(config, start), "with the dependent")
+        expect("prerequisite", start, 0, 1, nil)
+        expect("dependent", node, 0, 1, nil)
+        assertEquals(before, spent(), "both are refunded")
+        "#,
+    );
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_refund_takes_one_rank() {
+    assert_rank_script(
+        r#"
+        for _, node in ipairs(C_Traits.GetTreeNodes(790)) do
+            local now = info(node)
+            if now.canPurchaseRank and now.maxRanks > 1 and now.ranksPurchased == 0 then
+                assert(C_Traits.TryPurchaseAllRanks(config, node))
+                assertEquals(true, C_Traits.RefundRank(config, node), "refund")
+                assertEquals(now.maxRanks - 1, info(node).ranksPurchased, "ranks of " .. node)
+                return
+            end
+        end
+        error("no talent with two ranks")
+        "#,
+    );
+}
+
+/// A hero talent has no cascade.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_hero_talent_without_a_rank_has_nothing_to_refund() {
+    assert_rank_script(
+        r#"
+        A_Admin.SetTalentRank(95234, 0)
+        assertEquals(false, C_Traits.RefundRank(config, 95234), "hero talent")
+        "#,
+    );
+}
+
 #[cfg(not(feature = "client-wowforever"))]
 #[test]
 fn a_change_of_the_choice_keeps_the_number_of_ranks() {

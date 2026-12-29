@@ -10,7 +10,8 @@ INFERRED: `A_Admin.SetTraitOperations(json)` supplies trait-service observations
 - [ ] Preserve supplied order for multiple contributions; absent inspect input returns an empty string.
 - [x] `TryPurchaseToNode` buys all ranks of each node on the configured path with the [rank limits](talents-panel.md#rank-limits-clean-room-answer-464).
 - [ ] It returns false for a missing path or an invalid tree, and when the first path node ends without purchased ranks. It can return true when a later node gets no rank.
-- [x] `RefundAllRanks` and `TryRefundToNode` remove working purchases for one node or the supplied refund path; `CascadeRepurchaseRanks` restores recorded refunded ranks.
+- [ ] `RefundAllRanks` follows the [refund rules](talents-panel.md) and needs no supplied path.
+- [x] `TryRefundToNode` removes the working purchases of the supplied refund path; `CascadeRepurchaseRanks` restores recorded refunded ranks.
 - [ ] Cascade repurchase restores selections only when still unpurchased.
 - [x] Retail `ResetTree` removes purchased ranks from the supplied configuration's tree. Forever retains its legacy reset implementation.
 - [ ] Reset must not change other trees or commit the working loadout.
