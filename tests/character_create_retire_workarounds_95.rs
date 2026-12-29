@@ -158,8 +158,8 @@ fn assert_race_rows(env: &WowLuaEnv) {
 }
 
 /// Full-catalog lookups (blocker 1): `GetRaceDataByID`, `GetNameForRace`
-/// and `GetFactionForRace` resolve catalog races outside the selectable
-/// roster, matching base a05aed0517. Arguments are (raceID, name,
+/// and `GetFactionForRace` resolve races of the whole catalog. `ROSTER_LUA`
+/// checks which of them the player can select. Arguments are (raceID, name,
 /// fileName) from the profile JSON catalog (VERIFIED exports).
 fn assert_catalog_race(env: &WowLuaEnv, race_id: i64, name: &str, file_name: &str) {
     env.exec(&format!(
@@ -182,11 +182,6 @@ fn assert_catalog_race(env: &WowLuaEnv, race_id: i64, name: &str, file_name: &st
         local _, finternal = api.GetFactionForRace({race_id})
         assert(finternal ~= nil and select("#", api.GetFactionForRace({race_id})) == 2,
             "GetFactionForRace must resolve catalog races from pinned data (Q14)")
-        local available = false
-        for _, row in ipairs(api.GetAvailableRaces()) do
-            if row.raceID == {race_id} then available = true end
-        end
-        assert(not available, "catalog race must stay out of the selectable list")
         "##
     ))
     .expect("full-catalog race lookups should resolve");
@@ -301,7 +296,7 @@ fn assert_catalog_95_values(env: &WowLuaEnv) {
 
 #[cfg(feature = "client-retail")]
 #[test]
-fn retail_catalog_race_84_resolves_outside_selectable_list() {
+fn retail_catalog_race_84_resolves_with_its_derived_values() {
     let env = env();
     assert_catalog_race(&env, 84, "Earthen", "EarthenDwarf");
     assert_catalog_84_values(&env);
@@ -309,7 +304,7 @@ fn retail_catalog_race_84_resolves_outside_selectable_list() {
 
 #[cfg(feature = "client-wowforever")]
 #[test]
-fn forever_catalog_race_95_resolves_outside_selectable_list() {
+fn forever_catalog_race_95_resolves_with_its_derived_values() {
     let env = env();
     assert_catalog_race(&env, 95, "High Order Skyborne", "Skyborne");
     assert_catalog_95_values(&env);

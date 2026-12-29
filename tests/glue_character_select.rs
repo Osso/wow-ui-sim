@@ -3154,7 +3154,9 @@ fn character_create_screen_populates_races_classes_and_customizations() {
             )
             .expect("character create data should be queryable");
 
-        assert!(race_count >= 20, "expected a full race list, got {race_count}");
+        // Forever offers ten races: the eight old ones and the two Skyborne.
+        let expected_races = if cfg!(feature = "client-wowforever") { 10 } else { 20 };
+        assert!(race_count >= expected_races, "expected a full race list, got {race_count}");
         // Forever 1.60.1.70707 ChrClasses has nine rows.
         let expected_classes = if cfg!(feature = "client-wowforever") { 9 } else { 13 };
         assert!(class_count >= expected_classes, "expected a full class list, got {class_count}");
