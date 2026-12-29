@@ -349,7 +349,8 @@ const CREATE_FRAME_USAGE: &str =
 /// parent, the empty type, the tainted caller, then the frame type.
 fn parse_create_frame_args(state: &mut LuaState, forbidden: bool) -> LuaResult<CreateFrameArgs> {
     let frame_type = match stack_val(state, 1) {
-        value @ (Val::Str(_) | Val::Num(_)) => val_to_string(state, value),
+        value @ Val::Str(_) => val_to_string(state, value),
+        value @ Val::Num(_) => Some(value.to_string()),
         _ => None,
     }
     .ok_or_else(|| caller_error(state, CREATE_FRAME_USAGE))?;
