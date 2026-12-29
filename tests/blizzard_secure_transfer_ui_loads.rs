@@ -393,7 +393,7 @@ fn xml_wraps_frames_in_scoped_modifier_with_forbidden_attribute() {
         "XML must wrap both the SecureTransferButtonTemplate and the \
          SecureTransferDialog frame in `<ScopedModifier forbidden=\"true\">` — \
          this directive (parsed by xml_file.rs:103-121 `process_scoped_modifier`) \
-         flips `loading_forbidden = true` for every child frame, applying the \
+         sets the forbidden scope for every child frame, applying the \
          `IsForbidden` flag at frame creation time. Forbidden frames cannot be \
          enumerated or interacted with by addon code via standard frame iteration \
          APIs, isolating the secure transfer dialog from addon-driven UI \

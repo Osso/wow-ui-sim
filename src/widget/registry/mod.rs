@@ -70,7 +70,7 @@ pub(crate) fn is_region_object(frame: &Frame) -> bool {
 
 /// What makes new objects forbidden now (clean-room answer 435).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum ForbiddenCreation {
+pub enum ForbiddenCreation {
     /// The XML inside `<ScopedModifier forbidden="true">` loads.
     XmlScope,
     /// Lua creates a forbidden frame, and its templates and handlers run.
@@ -85,7 +85,7 @@ pub struct WidgetRegistry {
     pub item_quality_overrides: [Option<u32>; 9],
     layout_pixel_scale: pixel_scale::LayoutPixelScale,
     /// The native creation setting 0x1: while it is set, every new object is forbidden.
-    pub(crate) forbidden_creation: Option<ForbiddenCreation>,
+    pub forbidden_creation: Option<ForbiddenCreation>,
     /// Widgets by ID.
     widgets: frame_storage::FrameStorage,
     /// Widget IDs by name.

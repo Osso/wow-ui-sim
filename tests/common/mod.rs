@@ -45,6 +45,12 @@ use std::path::{Path, PathBuf};
 use wow_ui_sim::loader::{find_toc_file, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+/// Start or end the state of the XML inside `<ScopedModifier forbidden="true">`.
+pub fn set_xml_forbidden_scope(env: &WowLuaEnv, active: bool) {
+    let scope = active.then_some(wow_ui_sim::widget::ForbiddenCreation::XmlScope);
+    env.state().borrow_mut().widgets.forbidden_creation = scope;
+}
+
 /// Declare bindings as a client's binding file does, for a test that does not
 /// load the Blizzard UI: load a `Bindings.xml` that holds `declarations`.
 pub fn declare_bindings(env: &WowLuaEnv, declarations: &str) {
