@@ -20,7 +20,10 @@ pub struct StoreVasState {
     /// Computed client-side eligibility snapshots; not a server-supplied allow-list.
     pub race_eligibility: Vec<StoreVasRaceEligibilityInput>,
     pub guild_master_info: Vec<StoreVasGuildMasterInfoInput>,
+    /// One entry for each GUID; the first message for a GUID stays.
     pub guild_follow_info: Vec<StoreVasGuildFollowInfoInput>,
+    /// The characters that the client holds as eligible for a VAS service.
+    pub eligible_character_guids: HashSet<String>,
     pub bnet_transfer_guid: Option<String>,
     pub bnet_game_accounts: Vec<Vec<u8>>,
     pub submitted_requests: Vec<StoreVasRequest>,

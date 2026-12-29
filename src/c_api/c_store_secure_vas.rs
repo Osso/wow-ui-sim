@@ -4,6 +4,7 @@ mod completion;
 mod lookups;
 mod purchase;
 mod requests;
+pub(super) mod shop_queries;
 
 use super::c_store_glue::{Member, publish_namespace};
 use crate::client_profile::ACTIVE;
@@ -39,10 +40,6 @@ const MEMBERS: &[Member] = &[
     (
         "RequestRealmGuildMasterInfo",
         requests::request_realm_guild_master_info,
-    ),
-    (
-        "RequestCharacterGuildFollowInfo",
-        requests::request_character_guild_follow_info,
     ),
     ("OpenNydusLink", purchase::open_nydus_link),
     ("GetConfirmationInfo", purchase::get_confirmation_info),
