@@ -124,7 +124,7 @@ fn prose_callback_event_mechanism_is_separate_from_script_registration() {
         local f=CreateFrame('Frame')
         local callback=function() end
         local ok = pcall(f.RegisterEventCallback,f,'COMBAT_LOG_EVENT',callback)
-        assert(ok and f:IsEventRegistered('COMBAT_LOG_EVENT'))
+        assert(ok and not f:IsEventRegistered('COMBAT_LOG_EVENT'))
     "#,
     )
     .unwrap();

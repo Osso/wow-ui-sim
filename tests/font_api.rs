@@ -628,6 +628,33 @@ fn editbox_keeps_an_owned_font_and_links_successive_sources() {
         .unwrap();
 }
 
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn message_frame_keeps_its_own_font_and_rejects_nil() {
+    env()
+        .exec(
+            r#"
+        local frame = CreateFrame('MessageFrame')
+        local owned = frame:GetFontObject()
+        local source = CreateFont('MessageFrameFontSource')
+        source:SetFont('Fonts/FRIZQT__.TTF', 23, '')
+        frame:SetFontObject(source)
+        assert(frame:GetFontObject() == owned and owned ~= source)
+        assert(owned:GetObjectType() == 'Font' and owned:GetFontObject() == source)
+        assert(select(2, frame:GetFont()) == 23)
+        local usage = 'Usage: self:SetFontObject(font)'
+        local ok, message = pcall(frame.SetFontObject, frame, nil)
+        assert(not ok and message:sub(-#usage) == usage, tostring(message))
+        assert(owned:GetFontObject() == source)
+    "#,
+        )
+        .unwrap();
+}
+
 #[test]
 fn test_set_font_object_nil_errors() {
     let env = env();

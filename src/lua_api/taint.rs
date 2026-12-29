@@ -43,10 +43,14 @@ pub(crate) fn current_stack_taint(state: &LuaState) -> Option<String> {
 }
 
 pub(crate) fn runtime_error_with_taint(state: &LuaState, message: &str) -> rilua::LuaError {
+    rilua::runtime_error(message_with_taint(state, message))
+}
+
+pub(crate) fn message_with_taint(state: &LuaState, message: &str) -> String {
     let taint = rilua::api::stack_taint_origin(state)
         .map(|origin| format!("Lua Taint: {origin}"))
         .unwrap_or_else(|| "No Lua Taint".to_owned());
-    rilua::runtime_error(format!("{message}\n{taint}"))
+    format!("{message}\n{taint}")
 }
 
 /// Append the taint line only when the caller is tainted.

@@ -20,8 +20,6 @@ pub(super) fn build_frame_lua_code(
     parent_ref_expr: &str,
     args: &mut XmlLuaArgs,
 ) -> String {
-    let key_values_initialized_during_create =
-        !is_engine_root_frame(name) && frame.key_values().is_some();
     let mut lua_code = build_create_frame_code(
         widget_type,
         name,
@@ -32,9 +30,8 @@ pub(super) fn build_frame_lua_code(
         args,
     );
     append_parent_key_code(&mut lua_code, frame, inherits, parent_ref_expr);
-    append_mixins_code(&mut lua_code, frame, inherits);
-    if !key_values_initialized_during_create {
-        append_key_values_code(&mut lua_code, frame, inherits);
+    if is_engine_root_frame(name) {
+        append_own_data_code(&mut lua_code, frame);
     }
     append_xml_attributes_code(&mut lua_code, frame, "SetAttributeNoHandler");
     append_id_and_strata_code(&mut lua_code, frame);
@@ -84,7 +81,7 @@ fn build_create_frame_code(
         None if keeps_implicit_parent(frame, inherits) => "UIParent".to_owned(),
         None => "nil".to_owned(),
     };
-    let template_initializer_arg = build_key_values_initializer(frame)
+    let template_initializer_arg = build_own_data_initializer(frame)
         .map(|initializer| format!(", nil, {initializer}"))
         .unwrap_or_default();
     format!(
@@ -114,9 +111,10 @@ fn is_engine_root_frame(name: &str) -> bool {
     matches!(name, "UIParent" | "WorldFrame")
 }
 
-fn build_key_values_initializer(frame: &crate::xml::FrameXml) -> Option<String> {
+/// The function that `CreateFrame` runs after the data of the templates and before their scripts.
+fn build_own_data_initializer(frame: &crate::xml::FrameXml) -> Option<String> {
     let mut body = String::new();
-    append_key_values_code(&mut body, frame, "");
+    append_own_data_code(&mut body, frame);
     (!body.is_empty()).then(|| format!("function(frame){body}\n        end"))
 }
 
@@ -170,15 +168,13 @@ fn resolve_inherited_string(
     })
 }
 
-/// Append Mixin() calls for the frame's own (direct) mixins only.
-///
-/// Template-inherited mixins are already applied inside CreateFrame by
-/// `apply_templates_from_registry` → `apply_single_template` → `apply_mixin`,
-/// so we only need the frame's own mixin attribute here.
-fn append_mixins_code(lua_code: &mut String, frame: &crate::xml::FrameXml, _inherits: &str) {
-    // Only direct mixins — template mixins are applied during CreateFrame.
+/// Append the mixins and then the key values of the element itself.
+fn append_own_data_code(lua_code: &mut String, frame: &crate::xml::FrameXml) {
     for mixin in collect_frame_mixins(frame) {
         append_single_mixin_code(lua_code, &mixin);
+    }
+    for key_values in frame.all_key_values() {
+        append_key_values(lua_code, key_values, "__wow_xml_set_key_value", "frame");
     }
 }
 
@@ -276,16 +272,6 @@ fn collect_mixins_from_attr(mixin_attr: Option<&str>) -> Vec<String> {
         }
     }
     mixins
-}
-
-/// Append KeyValue assignments from the frame's own XML only.
-///
-/// Template-inherited key values are already applied inside CreateFrame by
-/// `apply_templates_from_registry` → `apply_single_template` → `apply_key_values`.
-fn append_key_values_code(lua_code: &mut String, frame: &crate::xml::FrameXml, _inherits: &str) {
-    for key_values in frame.all_key_values() {
-        append_key_values(lua_code, key_values, "__wow_xml_set_key_value", "frame");
-    }
 }
 
 /// Generate the raw stores of the KeyValues block of a region or an animation object.

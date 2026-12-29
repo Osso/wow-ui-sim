@@ -93,11 +93,10 @@ fn supply_pitch(env: &WowLuaEnv, flags: u32, radians: f64, held: Option<&str>) {
          radians={radians}, radiansPerSecond=0.4}}); wipe(Gap81PitchEvents)"
     ))
     .unwrap();
-    if let Some(held) = held
-        && let Some(pitch) = env.state().borrow_mut().vehicle_seats.pitch.as_mut()
-    {
-        pitch.up_held = held == "up";
-        pitch.down_held = held == "down";
+    if let Some(held) = held {
+        let mut sim = env.state().borrow_mut();
+        sim.vehicle_seats.aim_up_held = held == "up";
+        sim.vehicle_seats.aim_down_held = held == "down";
     }
 }
 
@@ -193,6 +192,23 @@ fn releasing_vehicle_aim_up_stops_only_upward_pitch(env: &WowLuaEnv) {
 prefork_full_ui_case! {
 fn releasing_vehicle_aim_down_stops_only_downward_pitch(env: &WowLuaEnv) {
     stop_pitch(env, "VEHICLEAIMDOWN", "down", "up");
+}
+}
+
+prefork_full_ui_case! {
+fn aim_inputs_count_before_the_vehicle_and_do_not_clear_each_other(env: &WowLuaEnv) {
+    init_pitch(env);
+    env.exec("VehicleAimUpStart()").unwrap();
+    supply_pitch(env, ROW_PITCH_LIMITS, 0.2, None);
+    advance(env, 0.5);
+    assert_row_pitch(env, 0.6);
+    env.exec("wipe(Gap81PitchEvents); VehicleAimDownStart()").unwrap();
+    advance(env, 0.5);
+    let events: i32 = env.eval("return #Gap81PitchEvents").unwrap();
+    assert_eq!(events, 0, "both directions are held");
+    env.exec("VehicleAimDownStop()").unwrap();
+    advance(env, 0.25);
+    assert_row_pitch(env, 0.65);
 }
 }
 

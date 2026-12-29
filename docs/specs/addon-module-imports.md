@@ -17,6 +17,8 @@ World of Warcraft: Forever 1.60.1 Beta exposes `require(moduleName)` as an impor
 - [x] Resolve a leading-dot path from the caller file directory; each additional leading dot ascends one directory.
 - [x] Reject a relative path without a caller-file origin with `Invalid import: Can't perform a relative import from a non-module`.
 - [x] Reject a relative path that escapes its caller addon with `Invalid import: Relative imports may only be used within the same addon`.
+- [x] A name of dots only refers to the addon root (its `init` module); above or below the root it fails with `Invalid import: Relative imports may only be used within the same addon` or `Invalid import: Relative imports without a trailing identifier may only refer to the addon root`.
+- [x] A value that is not a string fails with `Usage: import(moduleName)`, an empty name with `Invalid import: Module name is empty`. Only the text before the first NUL counts, at most 0x30b bytes; other arguments are ignored.
 - [x] Reject empty logical components, path separators, and control characters with `Invalid import: No module with that name exists`.
 
 ### Dependencies and dynamic callers
@@ -31,7 +33,7 @@ World of Warcraft: Forever 1.60.1 Beta exposes `require(moduleName)` as an impor
 - [x] Expose global `import` on Forever before secure-environment copying, through the same direct Rust completed-module backend as `require`; preserve the existing `require` contract. Other-profile absence remains a separate gate below.
 - [x] Return the same completed table to insecure and secure addon consumers, preserving callable members and single file execution; reject unfinished/failed/missing/non-TOC modules and undeclared dependencies without autoload or host-package fallback.
 
-These executed Forever requirements reuse simulator policy justified by vendor `import('.Utility')` after the TOC-loaded `Utility.lua` returns a table. Native import/require semantics, identity, grammar and error parity remain UNKNOWN.
+These executed Forever requirements reuse simulator policy justified by vendor `import('.Utility')` after the TOC-loaded `Utility.lua` returns a table. Clean-room answer 37 gives the argument rules, dots-only names and error texts of native `import` (VERIFIED for Forever, INFERRED for PTR). Native `require` does not exist (answer 374).
 
 ### PTR original module consumers
 

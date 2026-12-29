@@ -1,6 +1,5 @@
 //! Documented numeric publication; no downstream domain behavior implied.
 
-use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::table_get;
 use rilua::Val;
 use rilua::vm::state::LuaState;
@@ -17,58 +16,6 @@ pub(crate) fn register(state: &mut LuaState) {
         set_enum_member(state, values, member, Val::Num(f64::from(value)));
         publish_metadata(state, enums, name, values);
     }
-    #[cfg(feature = "retail-12-1-5")]
-    publish_current_retail(state, enums);
-    if ACTIVE == ClientProfile::Ptr {
-        publish_ptr_loot_method_styles(state, enums);
-    }
-}
-
-#[cfg(feature = "retail-12-1-0")]
-pub(crate) fn refresh_metadata(state: &mut LuaState) {
-    let enums = super::ensure_enum_table(state);
-    for &(name, _, _) in ADDITIONS {
-        let values = table_get(state, enums, name);
-        publish_metadata(state, enums, name, values);
-    }
-    #[cfg(feature = "retail-12-1-5")]
-    for &(name, _) in CURRENT_RETAIL_VALUES {
-        let values = table_get(state, enums, name);
-        publish_metadata(state, enums, name, values);
-    }
-    if ACTIVE == ClientProfile::Ptr {
-        let values = table_get(state, enums, "LootMethodStyles");
-        publish_metadata(state, enums, "LootMethodStyles", values);
-    }
-}
-
-#[cfg(feature = "retail-12-1-5")]
-fn publish_current_retail(state: &mut LuaState, enums: Val) {
-    for &(name, member) in CURRENT_RETAIL_REMOVALS {
-        let values = table_get(state, enums, name);
-        set_enum_member(state, values, member, Val::Nil);
-    }
-    for &(name, members) in CURRENT_RETAIL_VALUES {
-        let values = table_get(state, enums, name);
-        for &(member, value) in members {
-            set_enum_member(state, values, member, Val::Num(f64::from(value)));
-        }
-        publish_metadata(state, enums, name, values);
-    }
-}
-
-fn publish_ptr_loot_method_styles(state: &mut LuaState, enums: Val) {
-    const MAINLINE_STYLE: i32 = 0;
-
-    let values = table_get(state, enums, "LootMethodStyles");
-    set_enum_member(state, values, "PersonalOnly", Val::Nil);
-    set_enum_member(
-        state,
-        values,
-        "Mainline",
-        Val::Num(f64::from(MAINLINE_STYLE)),
-    );
-    publish_metadata(state, enums, "LootMethodStyles", values);
 }
 
 fn publish_metadata(state: &mut LuaState, enums: Val, name: &str, values: Val) {
@@ -98,92 +45,4 @@ const ADDITIONS: &[(&str, &str, i32)] = &[
     ("CurrencyFlagsB", "CurrencyBNoBonusXP", 2048),
     ("TransmogIllusionFlags", "AllowedRangedShieldsHoldables", 4),
     ("HouseFinderSuggestionReason", "HomeOwner", 64),
-];
-
-// Complete cached enumerations omit these names. DebuffIconSize is IconSize's
-// current name.
-#[cfg(feature = "retail-12-1-5")]
-const CURRENT_RETAIL_REMOVALS: &[(&str, &str)] = &[
-    ("AbbreviationDataError", "InvalidAbbreviation"),
-    ("HousingItemToastType", "House"),
-    ("LootMethodStyles", "PersonalOnly"),
-    ("EditModeUnitFrameSetting", "IconSize"),
-];
-
-// Literal current-retail cache values, not inferred historical 12.0.5 positions.
-// Only affected members and required shifted values are corrected; unrelated
-// and later cumulative members remain.
-#[cfg(feature = "retail-12-1-5")]
-const CURRENT_RETAIL_VALUES: &[(&str, &[(&str, i32)])] = &[
-    // LocalizationSharedDocumentation.lua:6–17.
-    (
-        "AbbreviationDataError",
-        &[
-            ("InvalidBreakpoint", 1),
-            ("InvalidSignificandDivisor", 2),
-            ("InvalidFractionDivisor", 4),
-            ("NotMultipleOfTen", 8),
-        ],
-    ),
-    // RestrictedActionsConstantsDocumentation.lua:19–32.
-    ("AddOnRestrictionType", &[("Chat", 5)]),
-    // EditModeManagerConstantsDocumentation.lua:202–245, 610–621, 636–670, 684–714.
-    ("EditModeAccountSetting", &[("ShowTotemActionBar", 34)]),
-    ("EditModeStatusTrackingBarSetting", &[("Size", 3)]),
-    ("EditModeSystem", &[("TotemActionBar", 25)]),
-    (
-        "EditModeUnitFrameSetting",
-        &[
-            ("DebuffIconSize", 19),
-            ("BigDefensiveIconSize", 21),
-            ("BuffIconSize", 22),
-        ],
-    ),
-    // WowCSConstantsDocumentation.lua:6–90.
-    (
-        "FragmentID",
-        &[
-            ("FPathingDynamicLinks", 40),
-            ("TagHousingDecorProxyGameObject", 226),
-        ],
-    ),
-    // TutorialDocumentation.lua:83–140.
-    ("FrameTutorialAccount", &[("HousingEndeavorsTabSeen", 48)]),
-    // PlayerHousingConstantsDocumentation.lua:37–49, 260–379.
-    ("HouseExteriorWMODataFlags", &[("HiddenUnlessOwned", 8)]),
-    (
-        "HousingResult",
-        &[("BoundToStartingArea", 19), ("InvalidLightOverlap", 60)],
-    ),
-    // HousingDecorSharedDocumentation.lua:6–20.
-    (
-        "HousingDecorPlacementRestriction",
-        &[("InvalidLightOverlap", 64)],
-    ),
-    // HousingUIDocumentation.lua:945–957.
-    ("HousingItemToastType", &[("HouseType", 4)]),
-    // LootConstantsDocumentation.lua:22–31.
-    ("LootMethodStyles", &[("Mainline", 0)]),
-    // WowSurveyConstantsDocumentation.lua:18–31.
-    ("SurveyDeliveryMoment", &[("EncounterEnd", 5)]),
-    // TransmogOutfitConstantsDocumentation.lua:291–330, 361–379.
-    (
-        "TransmogSituation",
-        &[
-            ("AllWeather", 22),
-            ("WeatherClear", 23),
-            ("WeatherRain", 24),
-            ("WeatherSnow", 25),
-            ("WeatherSand", 26),
-            ("AllTime", 27),
-            ("TimeMorning", 28),
-            ("TimeDay", 29),
-            ("TimeEvening", 30),
-            ("TimeNight", 31),
-        ],
-    ),
-    (
-        "TransmogSituationTrigger",
-        &[("Weather", 9), ("TimeOfDay", 10)],
-    ),
 ];

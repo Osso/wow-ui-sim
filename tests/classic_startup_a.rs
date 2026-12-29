@@ -25,15 +25,16 @@ fn load_constants(env: &WowLuaEnv) {
 }
 
 /// Registers the unchanged slot background without the BankFrame of the same file.
-fn register_bank_slot_texture() {
-    const NAME: &str = "Bank-Slot-BG";
+fn register_bank_textures() {
     let source = read_cached("Blizzard_UIPanels_Game/Vanilla/BankFrame.xml");
     let ui = xml::parse_xml(&source).unwrap();
-    let texture = ui.elements.iter().find_map(|element| match element {
-        XmlElement::Texture(texture) if texture.name.as_deref() == Some(NAME) => Some(texture),
-        _ => None,
-    });
-    xml::register_texture_template(NAME, texture.expect(NAME).clone());
+    for name in ["Bank-Slot-BG", "Bank-Rivet"] {
+        let texture = ui.elements.iter().find_map(|element| match element {
+            XmlElement::Texture(texture) if texture.name.as_deref() == Some(name) => Some(texture),
+            _ => None,
+        });
+        xml::register_texture_template(name, texture.expect(name).clone());
+    }
 }
 
 #[test]
@@ -77,7 +78,7 @@ fn classic_a_r3_original_quality_bank_and_difficulty_cascades() {
         &env,
         "Blizzard_SharedXML/Classic/SharedUIPanelTemplates.lua",
     );
-    register_bank_slot_texture();
+    register_bank_textures();
     load_cached(&env, "Blizzard_UIPanels_Game/Vanilla/BankFrame.lua");
     env.exec(
         r#"

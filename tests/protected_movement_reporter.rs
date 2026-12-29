@@ -1,8 +1,13 @@
-#![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#![cfg(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    feature = "client-mists"
+))]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 // Clean-room 2026-12-20 item 14: the report is named at the Lua call site.
+#[cfg(not(feature = "client-mists"))]
 #[test]
 fn movement_reports_named_pcall_and_unnamed_invocations() {
     let env = WowLuaEnv::new().unwrap();
@@ -10,6 +15,7 @@ fn movement_reports_named_pcall_and_unnamed_invocations() {
     assert!(!env.state().borrow().player.movement.moving);
 }
 
+#[cfg(not(feature = "client-mists"))]
 const MOVEMENT_NAMES: &str = r#"
     local events = {}
     local frame = CreateFrame('Frame')
@@ -32,13 +38,11 @@ const MOVEMENT_NAMES: &str = r#"
     assert(#events == 0)
 "#;
 
-#[cfg(feature = "client-retail")]
 #[test]
 fn all_vehicle_aim_hold_verbs_report_the_lua_callsite() {
     WowLuaEnv::new().unwrap().exec(VEHICLE_NAMES).unwrap();
 }
 
-#[cfg(feature = "client-retail")]
 const VEHICLE_NAMES: &str = r#"
     local reported
     local frame = CreateFrame('Frame')

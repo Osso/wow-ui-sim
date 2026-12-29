@@ -149,21 +149,22 @@ pub fn get_name(state: &mut LuaState) -> LuaResult<u32> {
 
 pub fn get_debug_name(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id(state, 1)?;
-    let debug_name = {
-        let sim = borrow_state(state)?;
-        sim.widgets
-            .get(id)
-            .map(|frame| {
-                frame
-                    .name
-                    .clone()
-                    .unwrap_or_else(|| format!("{}:{id}", frame.widget_type.as_str()))
-            })
-            .unwrap_or_else(|| format!("Frame:{id}"))
-    };
-    let debug_name_val = create_string(state, &debug_name);
-    state.push(debug_name_val);
+    let name = debug_name(&*borrow_state(state)?, id);
+    let name_val = create_string(state, &name);
+    state.push(name_val);
     Ok(1)
+}
+
+pub(crate) fn debug_name(sim: &crate::lua_api::state::SimState, id: u64) -> String {
+    sim.widgets
+        .get(id)
+        .map(|frame| {
+            frame
+                .name
+                .clone()
+                .unwrap_or_else(|| format!("{}:{id}", frame.widget_type.as_str()))
+        })
+        .unwrap_or_else(|| format!("Frame:{id}"))
 }
 
 pub(crate) fn is_internal_generated_name(name: &str) -> bool {

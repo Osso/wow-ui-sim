@@ -47,7 +47,6 @@ fn decode_options(state: &mut LuaState, options: Val) -> LuaResult<CreateFrameAr
         widget_type,
         name,
         parent_val,
-        default_parent_allowed: false,
         inherits,
         id,
         template_initializer: Val::Nil,

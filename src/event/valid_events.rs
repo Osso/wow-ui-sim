@@ -41,7 +41,20 @@ pub fn is_callback_event(name: &str) -> bool {
             sim_event::is_callback_event,
         );
     }
-    sim_event::is_callback_event(name)
+    sim_event::is_callback_event(name) && !(CLASSIC_CALLBACKS && name.starts_with("CLASS_TALENTS_"))
+}
+
+/// VERIFIED on Mists (clean-room 406): its set has seven names, without the four `CLASS_TALENTS`
+/// names. INFERRED: the same on Era and Anniversary.
+const CLASSIC_CALLBACKS: bool = matches!(
+    ACTIVE,
+    ClientProfile::Mists | ClientProfile::Era | ClientProfile::Anniversary
+);
+
+/// Clean-room 406: a callback-only event reaches no `RegisterAllEvents` frame; INFERRED: the two
+/// combat log events do not either. Wrath has no event callbacks.
+pub(crate) fn reaches_all_events_frames(name: &str) -> bool {
+    ACTIVE == ClientProfile::Wrath || name == "ENCOUNTER_STATE_CHANGED" || !is_callback_event(name)
 }
 
 pub fn is_restricted_event(name: &str) -> bool {
@@ -148,10 +161,11 @@ const POLICY: ValidationPolicy = ValidationPolicy {
         }
     },
 };
-/// The PTR documents also list `MINIMAP_PING` and two other restricted events that only the
-/// callback forms know (clean-room item 59 (d); INFERRED on PTR, wowt events.yaml `noscript`).
+/// The PTR documents also list restricted events and events that only the callback forms know
+/// (clean-room 406).
 fn is_ptr_callback_only_event(name: &str) -> bool {
-    product_events::is_restricted(EventProduct::Ptr, name)
+    (product_events::is_restricted(EventProduct::Ptr, name)
+        || product_events::is_callback(EventProduct::Ptr, name))
         && !product_events::is_registerable(EventProduct::Ptr, name)
 }
 

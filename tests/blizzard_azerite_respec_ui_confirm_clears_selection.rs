@@ -60,11 +60,11 @@ fn blizzard_azerite_respec_ui_confirm_popup_confirms_item_and_clears_panel_slot(
                             _G.__azerite_respec_selection_location = location
                         end)
                         local originalOnEvent = AzeriteRespecFrame.OnEvent
-                        AzeriteRespecFrame.OnEvent = function(self, event, location)
+                        AzeriteRespecFrame:SetScript("OnEvent", function(self, event, location)
                             _G.__azerite_respec_panel_event = event
                             _G.__azerite_respec_panel_location = location
                             return originalOnEvent(self, event, location)
-                        end
+                        end)
                         local originalSetRespecItem = AzeriteRespecFrame.SetRespecItem
                         AzeriteRespecFrame.SetRespecItem = function(self, location)
                             _G.__azerite_respec_set_respec_item_called = true

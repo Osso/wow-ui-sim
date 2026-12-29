@@ -87,7 +87,6 @@ struct Entry {
     show_frame: bool,
     may_choose_exit: bool,
     has_pitch: bool,
-    #[cfg(feature = "retail-12-1-5")]
     pitch: Option<super::VehiclePitch>,
     hides_pet_frame: bool,
     has_combo_points: bool,
@@ -110,7 +109,6 @@ fn read_entry(state: &mut LuaState, table: Val) -> LuaResult<Entry> {
         show_frame: fields::boolean(state, table, ENTER_API, "showVehicleFrame")?,
         may_choose_exit: fields::boolean(state, table, ENTER_API, "mayChooseExit")?,
         has_pitch,
-        #[cfg(feature = "retail-12-1-5")]
         pitch: if has_pitch {
             super::pitch::read_pitch(state, table)?
         } else {
@@ -173,9 +171,6 @@ fn install_vehicle_state(state: &LuaState, entry: &mut Entry, controlling: bool)
     sim.vehicle_seats.player_seat = Some(entry.player_seat);
     sim.vehicle_seats.hides_pet_frame = entry.hides_pet_frame;
     sim.vehicle_seats.has_combo_points = entry.has_combo_points;
-    #[cfg(feature = "retail-12-1-5")]
-    {
-        sim.vehicle_seats.pitch = entry.pitch;
-    }
+    sim.vehicle_seats.pitch = entry.pitch;
     Ok(())
 }

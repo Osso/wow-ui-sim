@@ -21,8 +21,7 @@ use crate::lua_api::methods::{
     get_or_create_frame_fields, table_get, table_set,
 };
 use crate::lua_api::script_helpers::{
-    call_error_handler_state, for_each_dispatch_script, get_scripts_for_dispatch,
-    protected_lua_pcall_state, run_script_entry,
+    ScriptRun, for_each_dispatch_script, get_scripts_for_dispatch, run_script_entry_reporting,
 };
 use crate::lua_bridge::{IntoStack, stack_val};
 use crate::widget::WidgetType;
@@ -114,9 +113,7 @@ fn fire_focus_script(state: &mut LuaState, id: u64, handler_name: &str) -> LuaRe
     }
     let args = [frame_ref(state, id)?];
     for_each_dispatch_script(state, &handlers, &args, |state, handler| {
-        if let Err(error) = run_script_entry(state, handler, &args, protected_lua_pcall_state) {
-            call_error_handler_state(state, &error);
-        }
+        let _ = run_script_entry_reporting(state, ScriptRun::STORED, handler, &args);
         Ok(())
     })
 }

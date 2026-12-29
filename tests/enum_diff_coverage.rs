@@ -73,7 +73,10 @@ fn diff_enums_missing_matches_live_runtime_gaps() {
 #[test]
 fn representative_missing_enums_are_available_with_expected_values() {
     let env = WowLuaEnv::new().unwrap();
-    let breakpoint = if cfg!(feature = "retail-12-1-5") {
+    let breakpoint = if cfg!(any(
+        feature = "retail-12-1-5",
+        feature = "client-wowforever"
+    )) {
         1
     } else {
         0
@@ -114,6 +117,16 @@ fn representative_missing_enums_are_available_with_expected_values() {
 #[test]
 fn sparse_large_max_value_meta_enums_are_available_with_expected_values() {
     let env = WowLuaEnv::new().unwrap();
+    // BattleNetConstantsDocumentation: each client adds flags at the end.
+    let account_flag_max = if cfg!(any(feature = "client-ptr", feature = "client-wowforever")) {
+        2_097_152
+    } else if cfg!(feature = "retail-12-1-5") {
+        1_048_576
+    } else {
+        524_288
+    };
+    env.exec(&format!("EXPECTED_ACCOUNT_FLAG_MAX = {account_flag_max}"))
+        .unwrap();
     let result: String = env
         .eval(
             r#"
@@ -121,7 +134,7 @@ fn sparse_large_max_value_meta_enums_are_available_with_expected_values() {
                 { "AccountStateLoadedFlagsMeta", "MaxValue", -2147483648 },
                 { "BagFlagMeta", "MaxValue", 134217728 },
                 { "BattlePetSpeciesFlagsMeta", "MaxValue", 65536 },
-                { "BnetAccountFlagMeta", "MaxValue", 524288 },
+                { "BnetAccountFlagMeta", "MaxValue", EXPECTED_ACCOUNT_FLAG_MAX },
             }
 
             for _, check in ipairs(checks) do

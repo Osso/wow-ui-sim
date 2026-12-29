@@ -9,6 +9,13 @@ The `lua-errors` command in `src/lua_errors.rs` reports uncaught failures collec
 - [x] With `--screen login`, `character-select` or `character-create`, show the asked screen as `screenshot` and `dump-tree` do (the photosensitivity warning is closed), so that its `OnShow` code runs.
 - [x] Report an error when the frame of the asked screen is not visible after startup, or when the client has no such screen. An empty list thus proves that the screen was shown.
 - [x] Return exit status 0 and `[]` for clean startup; errors caught and handled with `pcall` must not be reported as uncaught failures.
+- [ ] The `seterrorhandler` function gets the error message alone, without our traceback and without the `[handler] frame=... addon=...` context (VERIFIED for script errors, clean-room answer 408: the client wrapper passes only the error). The records, stderr and the JSON keep both. A traceback that is already in the text of a Rust caller stays in the message.
+- [ ] VERIFIED (answer 410, Retail, PTR, Forever and Mists): the handler gets one string for each error value, on every path. A boolean, table or `nil` gives `UNKNOWN ERROR`. A number without a position gives `UNKNOWN ERROR` on Retail, PTR and Forever, and its text on Mists; INFERRED: the text also on Wrath, Era and Anniversary. The record names the type of a hidden value.
+- [ ] VERIFIED (answer 410): in a message with `*:`, the name of the object replaces the `*`. The object is the first local of the raising function, if the source name of this function starts with `*` or if it was called as a method.
+- KNOWN GAP: the client reports a compile error of a SavedVariables file to the handler as `Error loading NAME: message` (VERIFIED on Retail). Here it is only a load warning.
+- KNOWN GAP: Rust callers that report the text of `call_function_state` themselves give the engine text of a table, boolean or number error, and no object name. File load and inline XML scripts convert the value.
+- [ ] The error of an addon file or of an inline XML script is reported before the unwind, so the `debugstack` of the handler and the traceback of the record show the failing function. The headline of the record is the engine text of the error. The report of an addon file gets a new time limit, as for a frame script (INFERRED); the next file loads.
+- KNOWN GAP: Rust calls of Lua functions that use `call_function_state` are reported after the unwind, so the `debugstack` of the handler does not show the failing function.
 - [x] Collect an uncaught `--exec-lua` error through the normal error sink before printing JSON, including when the configured Lua error handler is a no-op.
 
 ### Attribute callback recovery

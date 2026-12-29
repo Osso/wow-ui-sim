@@ -101,3 +101,47 @@ fn script_hidden_events_are_unknown_to_register_event() {
         )
         .expect("RegisterEvent of callback-only events");
 }
+
+/// Clean-room 405: the check comes before the search for a registration, after the callbacks.
+#[test]
+fn tainted_caller_removes_callbacks_but_no_registration() {
+    environment()
+        .exec(
+            r#"
+            local event = 'COMBAT_LOG_EVENT'
+            AsAddon(function() assert(Subject:UnregisterEvent(event) == false) end)
+            assert(Refusals == 1, Refusals)
+
+            local calls = 0
+            Subject:RegisterEvent(event)
+            Subject:RegisterEventCallback(event, function() calls = calls + 1 end)
+            AsAddon(function()
+                assert(Subject:UnregisterEvent(event) == true)
+                assert(Subject:UnregisterEvent(event) == false)
+            end)
+            assert(Refusals == 3, Refusals)
+            assert(Subject:IsEventRegistered(event))
+            A_Admin.FireEvent(event)
+            assert(calls == 0, calls)
+            assert(Subject:UnregisterEvent(event) == true)
+            assert(Refusals == 3, Refusals)
+        "#,
+        )
+        .expect("tainted UnregisterEvent of a restricted event");
+}
+
+#[test]
+fn callback_only_events_do_not_reach_the_caller_check() {
+    environment()
+        .exec(
+            r#"
+            Subject:RegisterEventCallback('MINIMAP_PING', function() end)
+            AsAddon(function()
+                assert(Subject:UnregisterEvent('MINIMAP_PING') == true)
+                assert(Subject:UnregisterEvent('MINIMAP_PING') == false)
+            end)
+            assert(Refusals == 0, Refusals)
+        "#,
+        )
+        .expect("tainted UnregisterEvent of a callback-only event");
+}

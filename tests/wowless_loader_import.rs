@@ -63,6 +63,25 @@ fn wowless_loader_import_pcall_has_no_immediate_module_caller() {
 }
 
 #[test]
+fn wowless_loader_import_checks_its_argument_and_ignores_text_after_a_nul() {
+    import_fixture(
+        r#"
+        local function fails(message, ...)
+            local ok, err = pcall(import, ...)
+            assert(not ok and err == message, tostring(err))
+        end
+        fails('Usage: import(moduleName)')
+        fails('Usage: import(moduleName)', {})
+        fails('Usage: import(moduleName)', 5)
+        fails('Invalid import: Module name is empty', '')
+        fails('Invalid import: Module name is empty', '\0ImportLib')
+        assert(import('ImportLib\0.Ignored', 'extra argument') == 'optinit')
+        assert(import('.') == nil)
+        "#,
+    );
+}
+
+#[test]
 fn wowless_loader_import_errors_name_the_file_and_call_line() {
     import_fixture(
         r#"local function check(expected, ok, err)

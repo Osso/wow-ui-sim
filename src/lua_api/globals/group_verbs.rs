@@ -97,9 +97,12 @@ pub(crate) fn invite_unit(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// The members of a full party without the player.
+#[cfg(not(feature = "client-wrath"))]
+const PARTY_PEERS: usize = 4;
+
 #[cfg(not(feature = "client-wrath"))]
 fn invite_member(sim: &mut crate::lua_api::state::SimState, name: String) -> bool {
-    const PARTY_PEERS: usize = 4;
     const RAID_PEERS: usize = 39;
     if !sim.party_group_active {
         // The rows of an inactive group are supplied data, not members.
@@ -119,6 +122,84 @@ fn invite_member(sim: &mut crate::lua_api::state::SimState, name: String) -> boo
     sim.party_members.push(synthesize_party_member(name));
     sim.party_group_active = true;
     true
+}
+
+/// `C_PartyInfo.ConvertToRaid`, and the global of Wrath, Mists, Era and Anniversary.
+pub(crate) fn convert_to_raid(state: &mut LuaState) -> LuaResult<u32> {
+    let converts = can_convert_to_raid(&*borrow_state(state)?);
+    if converts {
+        convert_group(state, true)?;
+    }
+    Ok(0)
+}
+
+/// `C_PartyInfo.ConvertToParty`, and the global of Mists, Era and Anniversary.
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) fn convert_to_party(state: &mut LuaState) -> LuaResult<u32> {
+    let converts = can_convert_to_party(&*borrow_state(state)?);
+    if converts {
+        convert_group(state, false)?;
+    }
+    Ok(0)
+}
+
+/// The simulator is the server too: an accepted request changes the group at once and gives the
+/// chat line and the events of the group update (docs/specs/party-conversion.md).
+fn convert_group(state: &mut LuaState, to_raid: bool) -> LuaResult<()> {
+    set_group_kind(&mut *borrow_state_mut(state)?, to_raid);
+    if cfg!(feature = "client-wrath") {
+        // The other messages of 3.3.5 are UNKNOWN.
+        return dispatch_event_now(state, "GROUP_ROSTER_UPDATE", &[]);
+    }
+    let line = if to_raid {
+        "ERR_PARTY_CONVERTED_TO_RAID"
+    } else {
+        "ERR_RAID_CONVERTED_TO_PARTY"
+    };
+    super::channel_verbs::publish_system_line(state, line, None)?;
+    dispatch_event_now(state, "GROUP_ROSTER_UPDATE", &[])?;
+    dispatch_event_now(state, "PLAYER_ROLES_ASSIGNED", &[])
+}
+
+fn set_group_kind(sim: &mut crate::lua_api::state::SimState, raid: bool) {
+    sim.party_is_raid = Some(raid);
+    if !raid {
+        // ASSUMPTION: the server sends a party without subgroups. The client itself clears none.
+        sim.player_raid_subgroup = None;
+        for member in &mut sim.party_members {
+            member.raid_subgroup = None;
+        }
+    }
+}
+
+fn leads_group(sim: &crate::lua_api::state::SimState) -> bool {
+    sim.party_group_active && sim.party_leader_index.is_none()
+}
+
+fn can_convert_to_raid(sim: &crate::lua_api::state::SimState) -> bool {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    // PTR has the level of Retail (INFERRED). Forever needs level 1, which each player has.
+    let minimum_level = match ACTIVE {
+        ClientProfile::Retail | ClientProfile::Ptr => 10,
+        _ => 1,
+    };
+    let has_company = !cfg!(modern_retail_api) || !sim.party_members.is_empty();
+    leads_group(sim)
+        && !crate::lua_api::globals::unit_api::is_raid_group(sim)
+        && has_company
+        && sim.player.level >= minimum_level
+}
+
+/// Mists sends the request for each member count. What the server does with more than five members
+/// is UNKNOWN; the raid stays.
+#[cfg(not(feature = "client-wrath"))]
+fn can_convert_to_party(sim: &crate::lua_api::state::SimState) -> bool {
+    let peers = sim.party_members.len();
+    let has_company = !cfg!(modern_retail_api) || peers > 0;
+    leads_group(sim)
+        && crate::lua_api::globals::unit_api::is_raid_group(sim)
+        && has_company
+        && peers <= PARTY_PEERS
 }
 
 /// `AcceptGroup()` — flag the group active. Keeps existing roster (if any).
@@ -297,6 +378,10 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(not(feature = "retail-12-0-7"))]
     LuaApiMut::register_function(lua, "UninviteUnit", uninvite_unit)?;
     LuaApiMut::register_function(lua, "KickUnit", kick_unit)?;
+    #[cfg(classic_client_api)]
+    LuaApiMut::register_function(lua, "ConvertToRaid", convert_to_raid)?;
+    #[cfg(classic_client_api)]
+    LuaApiMut::register_function(lua, "ConvertToParty", convert_to_party)?;
     LuaApiMut::register_function(lua, "ReadyCheck", ready_check)?;
     LuaApiMut::register_function(lua, "GetReadyCheckStatus", get_ready_check_status)?;
     LuaApiMut::register_function(lua, "GetReadyCheckTimeLeft", get_ready_check_time_left)?;

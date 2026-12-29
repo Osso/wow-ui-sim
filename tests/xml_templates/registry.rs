@@ -536,23 +536,64 @@ fn addon_method_override_stays_tainted_under_trusted_template_script() {
         "OverrideOriginTemplate",
         "Frame",
     );
-    let (override_insecure, caller_insecure): (bool, bool) = env
+    let (script_kept, override_insecure, caller_insecure): (bool, bool, bool) = env
         .eval(
             r#"local function addon()
                 local frame = CreateFrame('Frame', nil, UIParent, 'OverrideOriginTemplate')
-                frame.OnShow = function(self) self.methodSecure = issecure() end
+                frame.OnShow = function(self) self.overrideSecure = issecure() end
                 frame:Show()
-                return frame.methodSecure == false, not issecure()
+                local scriptKept = frame.methodSecure ~= nil and frame.overrideSecure == nil
+                frame:OnShow()
+                return scriptKept, frame.overrideSecure == false, not issecure()
             end
             debug.setobjecttaint(addon, 'TemplateOverrideProbe')
             return addon()"#,
         )
         .unwrap();
     assert!(
+        script_kept,
+        "the script keeps the function of the installation"
+    );
+    assert!(
         override_insecure,
         "addon method override must not become trusted"
     );
     assert!(caller_insecure, "constructor must retain addon taint");
+}
+
+#[test]
+fn a_method_that_an_addon_replaced_before_the_installation_stays_tainted() {
+    clear_templates();
+    let env = WowLuaEnv::new().unwrap();
+    env.exec("EarlyOverrideMixin = { OnShow = function(self) self.methodSecure = issecure() end }")
+        .unwrap();
+    register_first_template(
+        r#"<Ui><Frame name="EarlyOverrideTemplate" virtual="true" hidden="true" mixin="EarlyOverrideMixin">
+            <Scripts><OnShow method="OnShow"/></Scripts>
+        </Frame></Ui>"#,
+        "EarlyOverrideTemplate",
+        "Frame",
+    );
+    env.exec(
+        r#"local function addon()
+            EarlyOverrideMixin.OnShow = function(self) self.overrideSecure = issecure() end
+        end
+        debug.setobjecttaint(addon, 'TemplateOverrideProbe')
+        addon()"#,
+    )
+    .unwrap();
+    let (method_ran, override_insecure): (bool, bool) = env
+        .eval(
+            r#"local frame = CreateFrame('Frame', nil, UIParent, 'EarlyOverrideTemplate')
+            frame:Show()
+            return frame.methodSecure ~= nil, frame.overrideSecure == false"#,
+        )
+        .unwrap();
+    assert!(
+        !method_ran,
+        "the script takes the method at the installation"
+    );
+    assert!(override_insecure, "the kept function carries its own taint");
 }
 
 // ============================================================================
