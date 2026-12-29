@@ -805,7 +805,13 @@ impl SavedVariablesManager {
             && parse_saved_variables_file_with_cache(state, source, Some(&mut table_size_cache))
                 .is_ok()
         {
-            save_table_size_cache(&self.storage_dir, path, &table_size_cache)?;
+            // The values are loaded; the sizes only speed up a later load.
+            if let Err(error) = save_table_size_cache(&self.storage_dir, path, &table_size_cache) {
+                crate::logging::eprintln_elapsed(&format!(
+                    "Warning: table sizes of {} not saved: {error}",
+                    path.display()
+                ));
+            }
             return Ok(());
         }
 

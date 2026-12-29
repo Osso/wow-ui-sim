@@ -201,6 +201,24 @@ fn a_fresh_environment_reads_the_recorded_source_and_keeps_the_import_cap() {
 }
 
 #[test]
+fn a_failed_table_size_write_does_not_fail_the_loaded_input() {
+    let mut fixture = Fixture::new();
+    Fixture::write(&fixture.account_path(), b"DB = { value = 1 }\n");
+    let sizes = fixture
+        .manager
+        .storage_dir
+        .join(".saved-variable-table-sizes");
+    Fixture::write(&sizes, b"not a directory");
+    let mut lua = Lua::new().unwrap();
+    fixture.init(&mut lua, false).unwrap();
+    lua.exec("assert(DB.value == 1); DB.value = 2").unwrap();
+    fixture.manager.save_all(lua.state_mut()).unwrap();
+    let output = fs::read_to_string(fixture.manager.storage_dir.join("Addon.lua")).unwrap();
+    lua.exec(&output).unwrap();
+    lua.exec("assert(DB.value == 2)").unwrap();
+}
+
+#[test]
 fn recovery_retirement_does_not_claim_unsaved_defaults_as_reload_storage() {
     let mut fixture = Fixture::new();
     Fixture::write(&fixture.account_path(), b"DB = 'original input'\n");

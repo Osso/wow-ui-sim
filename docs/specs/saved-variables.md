@@ -69,7 +69,8 @@ unrelated saves. Missing files are verified as absent, including checking ancest
 so a regular file in a directory component is reported as an error.
 
 Links to regular files are read; dangling links and links to non-files fail.
-Unreadable, non-file, oversized or invalid Lua input returns an error. Failure in
+Unreadable, non-file, oversized or invalid Lua input returns an error. A failed write
+of the table-size cache is a log line and does not fail the loaded input. Failure in
 one scope does not prevent the other scope from being attempted. ReloadUI clears
 the environment's successful input-attempt state before reading simulator-owned
 files; failed declared-source information survives partial-VM recovery.
