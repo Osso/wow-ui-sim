@@ -63,11 +63,6 @@ fn conversion_env(party_size: u32) -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
     env.state().borrow_mut().player.level = 60;
     env.exec(LOG_CONVERSION).unwrap();
-    if cfg!(feature = "client-wrath") {
-        // 3.3.5 has no such event; the simulator uses the name for its own two.
-        env.exec("LogFrame:UnregisterEvent('GROUP_ROSTER_UPDATE')")
-            .unwrap();
-    }
     env.exec(&format!("A_Admin.SetPartySize({party_size})"))
         .unwrap();
     env.fire_on_update(0.0).unwrap();
