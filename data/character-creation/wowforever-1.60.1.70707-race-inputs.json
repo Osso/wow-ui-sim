@@ -4,9 +4,10 @@
     "tables": [
       "ChrRaces",
       "FactionGroup",
-      "FactionTemplate"
+      "FactionTemplate",
+      "ChrRacesCreateScreenIcon"
     ],
-    "note": "VERIFIED pinned-build columns in DB2 export row order (retire-workarounds-95c/95d). flags is ChrRaces.Flags (bit19 = isAlliedRace, Q35 FINAL). faction_mask is FactionTemplate.FactionGroup for ChrRaces.FactionID, null when no template row exists. StartingLevel is in the source CSV but intentionally not projected. Regenerate: python3 tools/gen_character_creation_race_inputs.py --profile wowforever"
+    "note": "VERIFIED pinned-build columns in DB2 export row order (retire-workarounds-95c/95d). flags is ChrRaces.Flags (bit19 = isAlliedRace, Q35 FINAL). faction_mask is FactionTemplate.FactionGroup for ChrRaces.FactionID, null when no template row exists. create_screen_icons holds UiTextureAtlasElement IDs. StartingLevel is in the source CSV but intentionally not projected. Regenerate: python3 tools/gen_character_creation_race_inputs.py --profile wowforever"
   },
   "rows": [
     {
@@ -436,6 +437,140 @@
       "mask_id": 3,
       "internal_name": "Monster",
       "name": ""
+    }
+  ],
+  "create_screen_icons": [
+    {
+      "race_id": 1,
+      "sex": 0,
+      "icon": 12027,
+      "icon_sd": 37666
+    },
+    {
+      "race_id": 1,
+      "sex": 1,
+      "icon": 12026,
+      "icon_sd": 37665
+    },
+    {
+      "race_id": 2,
+      "sex": 0,
+      "icon": 12041,
+      "icon_sd": 37672
+    },
+    {
+      "race_id": 2,
+      "sex": 1,
+      "icon": 12040,
+      "icon_sd": 37670
+    },
+    {
+      "race_id": 3,
+      "sex": 0,
+      "icon": 12019,
+      "icon_sd": 37662
+    },
+    {
+      "race_id": 3,
+      "sex": 1,
+      "icon": 12018,
+      "icon_sd": 37661
+    },
+    {
+      "race_id": 4,
+      "sex": 0,
+      "icon": 12039,
+      "icon_sd": 37668
+    },
+    {
+      "race_id": 4,
+      "sex": 1,
+      "icon": 12038,
+      "icon_sd": 37667
+    },
+    {
+      "race_id": 5,
+      "sex": 0,
+      "icon": 12049,
+      "icon_sd": 37679
+    },
+    {
+      "race_id": 5,
+      "sex": 1,
+      "icon": 12048,
+      "icon_sd": 37678
+    },
+    {
+      "race_id": 6,
+      "sex": 0,
+      "icon": 12045,
+      "icon_sd": 37675
+    },
+    {
+      "race_id": 6,
+      "sex": 1,
+      "icon": 12044,
+      "icon_sd": 37674
+    },
+    {
+      "race_id": 7,
+      "sex": 0,
+      "icon": 12021,
+      "icon_sd": 37664
+    },
+    {
+      "race_id": 7,
+      "sex": 1,
+      "icon": 12020,
+      "icon_sd": 37663
+    },
+    {
+      "race_id": 8,
+      "sex": 0,
+      "icon": 12047,
+      "icon_sd": 37677
+    },
+    {
+      "race_id": 8,
+      "sex": 1,
+      "icon": 12046,
+      "icon_sd": 37676
+    },
+    {
+      "race_id": 9,
+      "sex": 0,
+      "icon": 12023,
+      "icon_sd": 12023
+    },
+    {
+      "race_id": 9,
+      "sex": 1,
+      "icon": 12022,
+      "icon_sd": 12022
+    },
+    {
+      "race_id": 95,
+      "sex": 0,
+      "icon": 35486,
+      "icon_sd": 35486
+    },
+    {
+      "race_id": 95,
+      "sex": 1,
+      "icon": 35485,
+      "icon_sd": 35485
+    },
+    {
+      "race_id": 96,
+      "sex": 0,
+      "icon": 35486,
+      "icon_sd": 35486
+    },
+    {
+      "race_id": 96,
+      "sex": 1,
+      "icon": 35485,
+      "icon_sd": 35485
     }
   ]
 }

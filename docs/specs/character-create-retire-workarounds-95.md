@@ -48,9 +48,18 @@ labels, and no offline roster row is disabled), `uiDisplayOrder`,
 and `factionInternalName` (both from the `GetFactionForRace` selection;
 only an unknown race yields no pair, so both fields are omitted),
 `racialAbilities` (fresh merged rows; VERIFIED always-table), and
-`createScreenIconAtlas`. Rows are fresh per call (VERIFIED); list order is
+`createScreenIconAtlas` (below). Rows are fresh per call (VERIFIED); list order is
 the offline roster order (VERIFIED native order is DB2 cursor order,
 UNKNOWN guarantee).
+
+`createScreenIconAtlas` is the name of the atlas element in the
+`ChrRacesCreateScreenIcon` row for the race and the selected sex (VERIFIED:
+column 3 of the row by race and sex; the table and its columns come from
+WoWDBDefs). `Sex` 3 serves both sexes (INFERRED from the rows). Forever
+uses `RaceIconSD` while the account has SD models on (VERIFIED: column 3 or 4
+by a global byte; INFERRED: the byte is this setting). Without a row the field
+is nil; on Forever this applies to the races it does not offer, such as
+Blood Elf.
 
 `isAlliedRace` / `isNeutralRace` (VERIFIED Q35 FINAL, identical maps
 on Retail 70688 and Forever 70707; Q34's transposed Retail map is
@@ -122,15 +131,11 @@ everything else under Horde only; `UpdateState` (`:1779-1783`) takes
 `selectedFaction` from the row's `factionInternalName` for
 non-neutral rows; the details list (`Templates:57-78`) prefers the
 row faction and falls back to the tracked faction only for
-non-Alliance/Horde values. With the Q35 computed fields, Forever
-Dracthyr (52) is non-neutral Alliance, so its only button is the
-Alliance one and the details agree — the 95c contradiction (roster
-`neutral=true` plus Alliance faction) came from simulator row data,
-not from the native-derived fields. Forever races with `FactionID` 0
-(10, 11, 22, 24, 27, 30, 35 on the roster) publish the two empty strings
-as their faction pair (see above; push count UNKNOWN);
-the shipped Lua then places them under Horde and a class-click
-refresh clears the tracked faction. Q36 confirms this is native
+non-Alliance/Horde values. Forever Dracthyr (52) is non-neutral Alliance
+by the Q35 computed fields. Forever races with `FactionID` 0 publish the
+two empty strings as their faction pair (see above; push count UNKNOWN).
+Neither has a button on Forever, because the list does not offer them;
+`GetRaceDataByID` still returns their rows. Q36 confirms the pair is native
 given the pinned data: the template lookup misses (Forever has no
 FactionTemplate row 0 or 1629, VERIFIED) and the two empty strings
 are published; runtime Forever `FactionID` for race 11 itself is
@@ -159,11 +164,14 @@ intentionally omits it and base `a05aed0517` did not publish the
 field, so the Rust publisher omits it to match base. No value is
 invented from the column.
 
-The default offline roster preserves the former temporary workaround's
-24 race IDs and roster fields (INFERRED: simulator offline scenario, not a
+On Forever `GetAvailableRaces` lists the `ChrRaces` rows whose `Flags`
+have no bit of `0x1000201` (VERIFIED native filter): 1–8, 95 and 96. Each
+has an icon and racial abilities. Retail and PTR do not apply the filter
+yet: they lack 70, 84, 85, 86 and 91. Their offline roster preserves the
+former temporary workaround's 24 race IDs (INFERRED: simulator offline scenario, not a
 native availability claim); `name`/`fileName`/`loreDescription` come from
 the profile JSON catalogs under `data/character-creation/` (VERIFIED
-exports). `GetAvailableRaces` publishes only the 24 selectable roster
+exports). `GetAvailableRaces` publishes only the roster
 rows. `GetRaceDataByID` and `GetNameForRace` use the full profile
 catalog (59 Retail / 58 WowForever IDs): VERIFIED (Q2) that
 `GetRaceDataByID` does not apply the list's eligibility filter.
@@ -171,8 +179,8 @@ Catalog races outside the roster publish `raceID`, `name`,
 `fileName`, `loreDescription`, the computed field map above
 (`isAlliedRace`, `isNeutralRace`, `hasHeritageArmor=false`,
 `enabled=true`, sourced `uiDisplayOrder`, faction pair when the
-selection yields one) and `racialAbilities`; only the roster-only
-`createScreenIconAtlas` stays absent. No faction fallback is
+selection yields one), `racialAbilities` and `createScreenIconAtlas`,
+as roster races do. No faction fallback is
 published. Miss arities (VERIFIED Q26, both builds — this RESOLVES
 the earlier 95c Q13c/Q12 conflict in favour of one pushed value):
 `GetRaceDataByID` miss returns exactly one nil; `GetNameForRace` miss
