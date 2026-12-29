@@ -10,6 +10,7 @@ use crate::widget::WidgetType;
 use crate::xml::FrameChildElement;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use std::borrow::Cow;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -132,6 +133,12 @@ fn create_template_child_frame(
     if crate::lua_api::globals::create_frame::log_uncreatable_xml_type(widget_type_name, screen) {
         return Ok(None);
     }
+    let own_list = super::build_child_inherits(intrinsic, frame.inherits.as_deref());
+    let mut frame = Cow::Borrowed(frame);
+    if let Some(list) = super::list_without_templates_in_use(state, own_list.as_deref())? {
+        frame.to_mut().inherits = Some(list);
+    }
+    let frame = &*frame;
     let inherited_chain = super::build_child_inherits(intrinsic, frame.inherits.as_deref());
     let child_name = super::template_child_name(frame.name.as_deref(), subst_parent);
     let child_id =
@@ -445,17 +452,16 @@ pub(super) fn create_chain_button_text(
     state: &mut LuaState,
     frame_id: u64,
     name_parent: &str,
-    chain: &[std::sync::Arc<crate::xml::TemplateEntry>],
+    inherits: &str,
 ) -> LuaResult<()> {
     let frame_name = super::frame_lookup_name(state, frame_id);
-    let inherits: Vec<&str> = chain.iter().map(|entry| entry.name.as_str()).collect();
     let loader_env = LoaderEnv::from_parts_active(borrow_lua(state)?, state_handle(state)?, state);
     super::runtime_loader_effects::create_chain_button_text(
         &loader_env,
         frame_id,
         &frame_name,
         name_parent,
-        &inherits.join(","),
+        inherits,
     )
 }
 

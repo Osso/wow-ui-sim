@@ -17,6 +17,7 @@ mod options;
 mod simple_window;
 mod template_chain;
 mod template_scope;
+mod template_use;
 
 pub(crate) use client_types::log_uncreatable_xml_type;
 pub(crate) use helpers::{append_parent_array_entry, apply_frame_mixins, resolve_xml_global};
@@ -24,6 +25,7 @@ pub(crate) use helpers_shared::{
     create_frame_instance, expand_parent_name, mark_frame_uses_forbidden_object_table,
     naming_parent, replace_parent_prefix,
 };
+pub(crate) use template_use::TemplateUse;
 
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, extract_frame_id, frame_ref, val_to_string,
@@ -106,6 +108,9 @@ fn create_frame_from_args_inner(state: &mut LuaState, mut args: CreateFrameArgs)
     #[cfg(feature = "forbidden-aspects")]
     let parent_val = args.parent_val;
     let runtime_inherits = build_runtime_inherits(&args.frame_type, args.inherits.as_deref());
+    let runtime_inherits =
+        template_use::list_without_templates_in_use(state, runtime_inherits.as_deref())?
+            .or(runtime_inherits);
     args.name = resolve_frame_name(state, args.name.take(), parent_id, parent_explicit)?;
     let frame_id = register_runtime_frame(state, &args, parent_id, parent_explicit)?;
     if fire_on_load {

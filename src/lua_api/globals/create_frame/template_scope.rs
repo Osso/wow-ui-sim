@@ -1,15 +1,17 @@
 //! `CreateFrame` with templates that a `ScopedModifier` marks `forbidden` or `fullLockdown`.
 //! See docs/specs/forbidden-template-scope.md.
 use super::CreateFrameArgs;
+use super::template_use::refuse_template_in_use;
 use crate::lua_api::globals::real::source_location::with_caller_position;
 use crate::lua_api::methods::borrow_state_mut;
-use crate::lua_api::taint::error_with_taint_if_tainted;
+use crate::lua_api::taint::runtime_error_with_taint;
 use crate::xml::{TemplateScope, get_template_scope};
 use rilua::vm::state::LuaState;
 use rilua::{LuaError, LuaResult, runtime_error};
 
-/// Combine the marks of the templates that a Lua call names, and refuse a tainted caller when
-/// there is one. VERIFIED (request 436): the templates that these inherit do not count.
+/// Combine the marks of the templates that a Lua call names. The first name that fails gives the
+/// error; for each name the order is: not found, recursive, tainted caller of a marked template.
+/// VERIFIED (request 436), also that the templates that these inherit do not count.
 /// An XML frame has the marks of its own scope only (request 85, INFERRED).
 pub(super) fn requested_scope(
     state: &LuaState,
@@ -21,16 +23,19 @@ pub(super) fn requested_scope(
         return Ok(combined);
     };
     let names = template_names(&inherits);
-    for scope in names.iter().copied().filter_map(get_template_scope) {
+    let secure = rilua::api::state_is_secure(state);
+    for name in &names {
+        // A name that is not registered is ignored here; the client refuses it first.
+        refuse_template_in_use(state, args.function, name)?;
+        let scope = get_template_scope(name).unwrap_or_default();
+        if !secure && (scope.forbidden || scope.full_lockdown) {
+            return Err(tainted_refusal(state, args.function));
+        }
         combined.forbidden |= scope.forbidden;
         combined.full_lockdown |= scope.full_lockdown;
     }
     // The template chain splits at commas only.
     args.inherits = Some(names.join(", "));
-    let marked = combined.forbidden || combined.full_lockdown;
-    if marked && !rilua::api::state_is_secure(state) {
-        return Err(tainted_refusal(state, args.function));
-    }
     Ok(combined)
 }
 
@@ -42,12 +47,16 @@ fn template_names(names: &str) -> Vec<&str> {
         .collect()
 }
 
-/// VERIFIED (request 436): Retail, PTR and Forever add the taint line, Mists adds the position
-/// of the Lua caller. ASSUMPTION: Wrath, Era and Anniversary use the Mists form.
 pub(super) fn tainted_refusal(state: &LuaState, function: &str) -> LuaError {
     let message = format!("{function}(): Cannot create a forbidden frame from a tainted context.");
+    creation_error(state, message)
+}
+
+/// VERIFIED (request 436): Retail, PTR and Forever add the taint line, Mists adds the position
+/// of the Lua caller. ASSUMPTION: Wrath, Era and Anniversary use the Mists form.
+pub(super) fn creation_error(state: &LuaState, message: String) -> LuaError {
     if crate::xml::runtime().create_frame_taint {
-        error_with_taint_if_tainted(state, &message)
+        runtime_error_with_taint(state, &message)
     } else {
         runtime_error(with_caller_position(state, message))
     }
