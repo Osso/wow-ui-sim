@@ -488,6 +488,22 @@ impl FrameXml {
         })
     }
 
+    /// Get the SwipeTexture element if present (Cooldown-specific).
+    pub fn swipe_texture(&self) -> Option<&TextureXml> {
+        self.children.iter().find_map(|c| match c {
+            FrameChildElement::SwipeTexture(t) => Some(t),
+            _ => None,
+        })
+    }
+
+    /// Get the EdgeTexture element if present (Cooldown-specific).
+    pub fn edge_texture(&self) -> Option<&TextureXml> {
+        self.children.iter().find_map(|c| match c {
+            FrameChildElement::EdgeTexture(t) => Some(t),
+            _ => None,
+        })
+    }
+
     /// Get the BlingTexture element if present (Cooldown-specific).
     pub fn bling_texture(&self) -> Option<&TextureXml> {
         self.children.iter().find_map(|c| match c {

@@ -14,6 +14,7 @@ Rows marked VERIFIED hold for Mists and Retail (clean-room read 202) and are INF
 - [ ] Same labels (221): a rate that is nil, 0, negative or below 2^-22 counts as 1, without an error. `GetCooldownTimes` and `GetCooldownDuration` give `round(stored × modRate)` ms: 10 s at rate 3 gives 9999.
 - [ ] Same labels except Wrath, which has no expiry (221, corrects 202): the widget stays shown for the bling, 1000 × `modRate` ms, only if it has a bling texture and `drawBling` is true. During it the getters give the finish time and 1000 × `modRate`.
 - [ ] A Cooldown takes XML `drawBling`, `drawSwipe`, `drawEdge`, `reverse`, `hideCountdownNumbers`, `minimumCountdownDuration`, `rotation` (degrees) and `<BlingTexture>` from its own element, else from the nearest template.
+- [ ] XML `<SwipeTexture>` and `<EdgeTexture>` give the file and the `<Color>`, each from the nearest element that has it. INFERRED: a file without `<Color>` is white; a `<Color>` without a file keeps the file of the template.
 - [ ] The swipe draws its texture. The open part starts at 12 o'clock and grows clockwise. `reverse` covers the elapsed part instead, also clockwise (stock consumer `Blizzard_UIWidgetTemplateBase.lua`, `SingleFillClockwise`). XML `rotation` and `SetRotation` move the start: 180 degrees starts at the bottom, as the profession perks stand (`ProfessionsSpecPerkMixin:SetPerk`). INFERRED (clean-room answer 517): a positive rotation moves the start clockwise. The swipe texture is fixed on the frame rectangle and only cut (VERIFIED for Retail).
 - [ ] `drawEdge` draws the edge texture at the moving side of the swipe while the cooldown runs. It turns about its center with the progress and the rotation, the same with and without `reverse` (517, VERIFIED for Retail and Forever). A plain edge shows the middle 14.6 to 85.4 % of the texture, `SetUseCircularEdge(true)` all of it; the frame rectangle cuts it. ASSUMPTION: `SetEdgeScale` enlarges both.
 - [ ] VERIFIED (clean-room read 207, Mists and Retail): `SetCooldownUNIX` truncates start and duration to whole seconds and rejects a value outside 0 to 4294967295. It stores the duration as `round(duration / modRate)`. Elapsed is `round((GetServerTime() - start) / modRate)`, 0 for a future start; the cooldown is over when elapsed reaches the duration. A truncated start of 0 does nothing; a stored duration of 0 finishes an active cooldown. `GetCooldownTimes` gives the Unix start and `round(stored × modRate)`, `GetCooldownDuration` the latter, in seconds. Every other setter and `Clear` leave this mode. INFERRED for PTR, Forever, Era and Anniversary.
@@ -24,7 +25,7 @@ Rows marked VERIFIED hold for Mists and Retail (clean-room read 202) and are INF
 ## Implementation inventory
 
 - `src/lua_api/frame/methods/widgets/cooldown.rs`, `cooldown/timing.rs`.
-- `src/loader/xml_frame_extras.rs`: XML `<BlingTexture>` and the Cooldown attributes.
+- `src/loader/xml_frame_extras.rs`: XML `<SwipeTexture>`, `<EdgeTexture>`, `<BlingTexture>` and the Cooldown attributes.
 
 ## Tests asserting this spec
 
@@ -43,5 +44,5 @@ Rows marked VERIFIED hold for Mists and Retail (clean-room read 202) and are INF
 - Unix mode, not copied from native: the bling lasts `modRate` seconds (native 1000 × `modRate` seconds) and the getters give milliseconds of the UI clock during it; countdown text shows the remaining seconds (native wrong, INFERRED).
 - Garrison talent data counts `timeRemaining` from the supplied `observedAt`, not from `GetServerTime()` (`src/c_api/c_garrison_talents/model.rs`). Supply real Unix times.
 - A shown widget that never got a cooldown stays shown.
-- The XML `<SwipeTexture>` and `<EdgeTexture>` of a Cooldown are not applied.
+- `atlas` and `<TexCoords>` of a `<SwipeTexture>` or `<EdgeTexture>` are not applied. No stock file of Retail, Forever, Mists or Era has them there.
 - The GUI idle window can delay a pending hide by up to one second.

@@ -142,12 +142,15 @@ fn new_part_region(
     id
 }
 
-fn ensure_edge_region(sim: &mut crate::lua_api::SimState, cooldown: u64) {
-    if sim
-        .widgets
-        .get(cooldown)
-        .is_none_or(|frame| frame.cooldown_edge_region_id.is_some())
-    {
+/// Create the region of an edge that draws. A Cooldown with only an edge texture, as
+/// `CooldownFrameTemplate` gives it, needs none.
+pub(crate) fn ensure_edge_region(sim: &mut crate::lua_api::SimState, cooldown: u64) {
+    let needs_region = sim.widgets.get(cooldown).is_some_and(|frame| {
+        frame.cooldown_draw_edge
+            && frame.cooldown_edge_texture.is_some()
+            && frame.cooldown_edge_region_id.is_none()
+    });
+    if !needs_region {
         return;
     }
     let region = new_part_region(sim, cooldown, crate::widget::WidgetType::Texture);
@@ -477,6 +480,7 @@ pub(super) fn set_draw_edge(state: &mut LuaState) -> LuaResult<u32> {
     if let Some(f) = sim.widgets.get_mut_visual(id) {
         f.cooldown_draw_edge = draw;
     }
+    ensure_edge_region(&mut sim, id);
     Ok(0)
 }
 
@@ -838,15 +842,13 @@ pub(super) fn set_edge_texture(state: &mut LuaState) -> LuaResult<u32> {
     let path = opt_string(state, 2);
     let tint = super::shared::rgba_from_stack(state, 3);
     let mut sim = borrow_state_mut(state)?;
-    if path.is_some() {
-        ensure_edge_region(&mut sim, id);
-    }
     if let Some(f) = sim.widgets.get_mut_visual(id) {
         f.cooldown_edge_texture = path;
         if let Some(tint) = tint {
             f.cooldown_edge_color = tint;
         }
     }
+    ensure_edge_region(&mut sim, id);
     Ok(0)
 }
 
@@ -858,12 +860,17 @@ pub(super) fn set_swipe_color(state: &mut LuaState) -> LuaResult<u32> {
     let a = val_to_f64(stack_val(state, 5)) as f32;
     let mut sim = borrow_state_mut(state)?;
     if let Some(f) = sim.widgets.get_mut_visual(id) {
-        f.attributes.insert(
-            "__swipe_color".to_string(),
-            crate::widget::AttributeValue::String(format!("{},{},{},{}", r, g, b, a)),
-        );
+        store_swipe_color(f, crate::widget::Color::new(r, g, b, a));
     }
     Ok(0)
+}
+
+pub(crate) fn store_swipe_color(cooldown: &mut crate::widget::Frame, color: crate::widget::Color) {
+    let crate::widget::Color { r, g, b, a } = color;
+    cooldown.attributes.insert(
+        "__swipe_color".to_string(),
+        crate::widget::AttributeValue::String(format!("{r},{g},{b},{a}")),
+    );
 }
 
 pub(super) fn set_edge_color(state: &mut LuaState) -> LuaResult<u32> {

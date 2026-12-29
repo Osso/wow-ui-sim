@@ -6,6 +6,7 @@
 use crate::common::blizzard_addon_harness::with_blizzard_addon_closure;
 use wow_ui_sim::loader::load_addon;
 use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::widget::AttributeValue;
 
 const SETUP: &str = r#"
     A_Admin.SetManualClock(100)
@@ -407,4 +408,98 @@ fn xml_cooldown_attributes_apply_and_no_draw_bling_hides_at_expiry() {
         )
         .unwrap();
     });
+}
+
+/// The forms of the stock files: a color alone, a file alone, both, and the same in an instance
+/// of a template (`Blizzard_CooldownViewer`, `Blizzard_GarrisonBuildingUI`).
+const TEXTURE_XML: &str = r#"<Ui>
+    <Cooldown name="CooldownTextureTemplate" virtual="true" drawEdge="true">
+        <SwipeTexture file="Interface\Swipe\Template"><Color r="1" g="0" b="0" a="0.5"/></SwipeTexture>
+        <EdgeTexture file="Interface\Edge\Template"/>
+    </Cooldown>
+    <Cooldown name="CooldownTextureInherited" inherits="CooldownTextureTemplate" parent="UIParent"/>
+    <Cooldown name="CooldownTextureColor" inherits="CooldownTextureTemplate" parent="UIParent">
+        <SwipeTexture><Color r="0" g="1" b="0" a="0.25"/></SwipeTexture>
+        <EdgeTexture><Color r="0" g="0" b="1" a="1"/></EdgeTexture>
+    </Cooldown>
+    <Cooldown name="CooldownTextureFile" inherits="CooldownTextureTemplate" parent="UIParent">
+        <SwipeTexture file="Interface\Swipe\Own"/>
+    </Cooldown>
+    <Cooldown name="CooldownTexturePlain" parent="UIParent">
+        <EdgeTexture file="Interface\Edge\Plain"/>
+    </Cooldown>
+</Ui>"#;
+
+fn load_texture_fixture(env: &WowLuaEnv) -> tempfile::TempDir {
+    let addon = tempfile::tempdir().unwrap();
+    let toc = addon.path().join("CooldownTextures.toc");
+    std::fs::write(&toc, "## Title: CooldownTextures\ncooldowns.xml\n").unwrap();
+    std::fs::write(addon.path().join("cooldowns.xml"), TEXTURE_XML).unwrap();
+    load_addon(&env.loader_env(), &toc).unwrap();
+    addon
+}
+
+/// Swipe file, swipe color, edge file, red of the edge, and whether a region draws the edge.
+fn cooldown_textures(env: &WowLuaEnv, name: &str) -> (String, String, String, f32, bool) {
+    let sim = env.state().borrow();
+    let cooldown = sim
+        .widgets
+        .get(sim.widgets.get_id_by_name(name).unwrap())
+        .unwrap();
+    let color = match cooldown.attributes.get("__swipe_color") {
+        Some(AttributeValue::String(color)) => color.clone(),
+        _ => String::new(),
+    };
+    (
+        cooldown.cooldown_swipe_texture.clone().unwrap_or_default(),
+        color,
+        cooldown.cooldown_edge_texture.clone().unwrap_or_default(),
+        cooldown.cooldown_edge_color.r,
+        cooldown.cooldown_edge_region_id.is_some(),
+    )
+}
+
+#[test]
+fn xml_swipe_and_edge_textures_come_from_the_nearest_element() {
+    let env = WowLuaEnv::new().unwrap();
+    let _addon = load_texture_fixture(&env);
+    env.exec(
+        "CreateFrame('Cooldown', 'CooldownTextureCreated', UIParent, 'CooldownTextureTemplate')",
+    )
+    .unwrap();
+    let swipe = |name: &str| format!("Interface\\Swipe\\{name}");
+    let edge = |name: &str| format!("Interface\\Edge\\{name}");
+    let template = (
+        swipe("Template"),
+        "1,0,0,0.5".to_string(),
+        edge("Template"),
+        1.0,
+        true,
+    );
+    for name in ["CooldownTextureInherited", "CooldownTextureCreated"] {
+        assert_eq!(cooldown_textures(&env, name), template, "{name}");
+    }
+    let color = (
+        swipe("Template"),
+        "0,1,0,0.25".to_string(),
+        edge("Template"),
+        0.0,
+        true,
+    );
+    assert_eq!(cooldown_textures(&env, "CooldownTextureColor"), color);
+    let file = (
+        swipe("Own"),
+        "1,1,1,1".to_string(),
+        edge("Template"),
+        1.0,
+        true,
+    );
+    assert_eq!(cooldown_textures(&env, "CooldownTextureFile"), file);
+    let plain = (String::new(), String::new(), edge("Plain"), 1.0, false);
+    assert_eq!(cooldown_textures(&env, "CooldownTexturePlain"), plain);
+    env.exec("CooldownTexturePlain:SetDrawEdge(true)").unwrap();
+    assert!(
+        cooldown_textures(&env, "CooldownTexturePlain").4,
+        "an edge that draws has a region"
+    );
 }
