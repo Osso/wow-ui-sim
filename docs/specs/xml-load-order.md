@@ -27,6 +27,7 @@ Evidence: file order is VERIFIED for Forever, INFERRED for Retail and UNKNOWN fo
 - The anchors of every node of the chain stay, base first and the element last; a later node replaces only the same point. `setAllPoints="true"` on a node first removes all earlier points, and a node that also has `<Anchors>` ignores it (clean-room answer 475 Q1: VERIFIED on Retail, Forever and Mists, INFERRED for the other clients and for `CreateFrame`).
 - The points of a template (`setAllPoints` and anchors) are applied once to each frame, thus an anchor without a target warns once. The template chain applies them; for a frame that the loader makes, and its template children, the step after the chain does.
 - The template chain makes the animation groups, button textures, thumb and color textures and cooldown values of the templates once. The step after the chain applies only those of the frame itself, so a change by the `OnLoad` of a child of the frame stays.
+- `parent` of a frame without an enclosing frame: its own attribute wins. Without one, its templates are searched from left to right, each before its own templates, and the first one found wins. It also gives the `$parent` text of the name (clean-room answer 475 Q4: VERIFIED on Retail; the name rule is INFERRED on Forever and Mists).
 - One text replaces `$parent` in the name of a frame and in the `relativeTo` of its anchors. The code that names the frame hands the text to the anchor code.
 - String targets of `SetPoint` calls from Lua have [their own rule](string-anchor-targets.md).
 

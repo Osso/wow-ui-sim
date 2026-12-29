@@ -203,16 +203,15 @@ fn resolve_subst_parent(
 /// itself has no explicit `parent` attribute (e.g. ClassPowerBarFrame defines
 /// `parent="PlayerFrame"` which propagates to PaladinPowerBarFrame).
 ///
-/// Returns `Some(parent_name)` from the template chain, or `None` if no
-/// template provides a parent.  The caller should prefer `parent_override`
+/// Returns the parent that the templates give, or `None` if no template
+/// provides a parent.  The caller should prefer `parent_override`
 /// and `frame.parent` first.
 fn resolve_parent(frame: &crate::xml::FrameXml, parent_override: Option<&str>) -> Option<String> {
     if parent_override.is_some() || frame.parent.is_some() {
         return None; // Already have an explicit parent, no need to search templates.
     }
-    frame.inherits.as_deref().and_then(|inherits| {
-        crate::xml::get_template_chain(inherits)
-            .iter()
-            .find_map(|entry| entry.frame.parent.clone())
-    })
+    frame
+        .inherits
+        .as_deref()
+        .and_then(crate::xml::get_inherited_parent)
 }

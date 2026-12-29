@@ -883,3 +883,38 @@ fn text_set_by_the_onload_of_a_layer_fontstring_stays() {
         )
     );
 }
+
+#[test]
+fn first_parent_of_the_templates_from_left_to_right_wins() {
+    let ctx = load_test_xml(
+        "template-parent-order",
+        r#"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Frame name="ParentOfBase" parent="UIParent"/>
+            <Frame name="ParentOfDerived" parent="UIParent"/>
+            <Frame name="ParentOfSecond" parent="UIParent"/>
+            <Frame name="ParentBaseTemplate" parent="ParentOfBase" virtual="true"/>
+            <Frame name="ParentDerivedTemplate" parent="ParentOfDerived"
+                inherits="ParentBaseTemplate" virtual="true"/>
+            <Frame name="ParentPlainTemplate" inherits="ParentBaseTemplate" virtual="true"/>
+            <Frame name="ParentSecondTemplate" parent="ParentOfSecond" virtual="true"/>
+            <Frame name="$parentDerivedChild" inherits="ParentDerivedTemplate"/>
+            <Frame name="$parentListChild" inherits="ParentPlainTemplate, ParentSecondTemplate"/>
+            <Frame name="$parentOwnChild" parent="ParentOfSecond" inherits="ParentDerivedTemplate"/>
+        </Ui>
+        "#,
+    );
+
+    ctx.assert_lua_true(
+        "return ParentOfDerivedDerivedChild:GetParent() == ParentOfDerived",
+        "the derived template wins over its base",
+    );
+    ctx.assert_lua_true(
+        "return ParentOfBaseListChild:GetParent() == ParentOfBase",
+        "the base of the first template wins over the second template",
+    );
+    ctx.assert_lua_true(
+        "return ParentOfSecondOwnChild:GetParent() == ParentOfSecond",
+        "the attribute of the frame wins",
+    );
+}

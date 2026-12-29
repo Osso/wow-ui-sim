@@ -318,6 +318,23 @@ pub fn get_template_chain(names: &str) -> Arc<Vec<Arc<TemplateEntry>>> {
     chain
 }
 
+/// The `parent` that the templates of a list give: from left to right, each before its own
+/// templates, and the first one found wins (clean-room answer 475 Q4).
+pub fn get_inherited_parent(names: &str) -> Option<String> {
+    find_inherited_parent(names, &mut HashSet::new())
+}
+
+fn find_inherited_parent(names: &str, visited: &mut HashSet<String>) -> Option<String> {
+    listed_templates(names).into_iter().find_map(|name| {
+        let entry = get_template_arc(name)?;
+        if !visited.insert(entry.name.clone()) {
+            return None;
+        }
+        let own = entry.frame.parent.clone();
+        own.or_else(|| find_inherited_parent(entry.frame.inherits.as_deref()?, visited))
+    })
+}
+
 /// Collect the templates of a list. A repeated name applies at its last position.
 fn collect_chain(names: &[&str]) -> Vec<Arc<TemplateEntry>> {
     let mut chain: Vec<Arc<TemplateEntry>> = Vec::new();
