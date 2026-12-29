@@ -403,63 +403,42 @@ pub(super) fn scene_project_3d_point_to_2d(state: &mut LuaState) -> LuaResult<u3
     let id = frame_id_from_stack(state, 1)?;
     let point = vector_from_stack(state, 2);
     let Some(scene) = read_scene_projection_state(state, id)? else {
-        state.push(Val::Nil);
-        return Ok(1);
+        return Ok(0);
     };
 
-    match project_scene_point(point, scene) {
-        Some(projected) => projected.into_stack(state),
-        None => {
-            state.push(Val::Nil);
-            Ok(1)
-        }
-    }
+    project_scene_point(point, scene).into_stack(state)
 }
 
 /// Lengths include the effective scale of the frame.
 #[derive(Clone, Copy)]
 struct SceneProjectionState {
-    /// Center of the view from the bottom left of the frame.
-    center: (f32, f32),
-    /// Width and height of the view.
+    /// Width and height of the frame.
     size: (f32, f32),
     camera: ModelSceneCameraState,
 }
 
-/// `None` without a valid rectangle.
+/// `None` without a valid rectangle. The view insets and the view translation do not change the
+/// projection (clean-room answer 491).
 fn read_scene_projection_state(
     state: &mut LuaState,
     id: u64,
 ) -> LuaResult<Option<SceneProjectionState>> {
-    let Some((rect, scale, _)) = resolve_queryable_rect(state, id)? else {
+    let Some((rect, _, _)) = resolve_queryable_rect(state, id)? else {
         return Ok(None);
     };
     let sim = borrow_state(state)?;
-    Ok(sim.widgets.get(id).map(|frame| {
-        let scene = &frame.model_state().model_scene_state;
-        // CHOSEN: the answers say nothing about the insets and the translation of the view.
-        let (left, right, top, bottom) = scene.view_insets;
-        let width = (rect.width - (left + right) * scale).max(0.0);
-        let height = (rect.height - (top + bottom) * scale).max(0.0);
-        SceneProjectionState {
-            center: (
-                (left + scene.view_translation.0 / 6.0) * scale + width * 0.5,
-                (top + scene.view_translation.1 * 6.0) * scale + height * 0.5,
-            ),
-            size: (width, height),
-            camera: scene.camera,
-        }
+    Ok(sim.widgets.get(id).map(|frame| SceneProjectionState {
+        size: (rect.width, rect.height),
+        camera: frame.model_state().model_scene_state.camera,
     }))
 }
 
-/// Clean-room answer 489: VERIFIED on Retail, Mists and Forever. A point behind the camera is
-/// reflected through the center. CHOSEN: `None` for a point at depth 0 and for an empty view.
-fn project_scene_point(point: Vector, scene: SceneProjectionState) -> Option<(f64, f64, f64)> {
+/// Place from the bottom left of the frame. Clean-room answers 489 and 491: VERIFIED on Retail,
+/// Mists and Forever. A point behind the camera is reflected through the center; a point at
+/// depth 0 is divided by 0 and gives infinity or NaN.
+fn project_scene_point(point: Vector, scene: SceneProjectionState) -> (f64, f64, f64) {
     let (camera, (width, height)) = (scene.camera, scene.size);
     let depth = distance_along(camera.forward, point, camera.position);
-    if depth == 0.0 || width <= 0.0 || height <= 0.0 {
-        return None;
-    }
     let vertical_angle = camera.field_of_view / 1.0_f32.hypot(width / height);
     // The horizontal tangent is the vertical one times width / height: one factor for both axes.
     let focal = height * 0.5 / (vertical_angle * 0.5).tan();
@@ -472,11 +451,11 @@ fn project_scene_point(point: Vector, scene: SceneProjectionState) -> Option<(f6
     } else {
         (camera.far_clip - depth) / clip_range
     };
-    Some((
-        f64::from(scene.center.0 + right * focal / depth),
-        f64::from(scene.center.1 + up * focal / depth),
+    (
+        f64::from(width * 0.5 + right * focal / depth),
+        f64::from(height * 0.5 + up * focal / depth),
         f64::from(depth_value),
-    ))
+    )
 }
 
 fn distance_along(axis: Vector, point: Vector, origin: Vector) -> f32 {

@@ -26,8 +26,9 @@ VERIFIED in this section means clean-room answer 489 for Retail, Mists and Forev
 - A new scene has its camera at (0, 0, 0), a field of view of 54 degrees, near 0.2 and far 100. VERIFIED. Its axes are X, Y and Z (INFERRED).
 - `Project3DPointTo2D` gives x and y from the bottom left of the scene, with its effective scale included. For a = width / height, the vertical angle is the field of view divided by sqrt(1 + a * a), and the horizontal tangent is a times the vertical one. VERIFIED.
 - The third value is (far - depth) / (far - near), without a clamp, and 0 for equal clip values. VERIFIED.
-- A point behind the camera is reflected through the center, and its third value uses the negative depth. VERIFIED. Depth 0 and a scene without a valid rectangle give nil (CHOSEN).
-- View insets and view translation move and shrink the projected view by a simulator rule (CHOSEN); the native effect is unknown.
+- A point behind the camera is reflected through the center, and its third value uses the negative depth. VERIFIED. A point at depth 0 is divided by 0: x and y are infinite, or NaN on the axis (INFERRED), the third value is far / (far - near). VERIFIED for the division.
+- A scene without a valid rectangle gives no values, also not nil. VERIFIED.
+- The projection uses the full frame. View insets and view translation do not change it; they are only stored for their getters. VERIFIED.
 - A change of the camera or of the light direction asks for no new picture, because nothing draws it.
 
 ## Known gaps

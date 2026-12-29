@@ -216,13 +216,13 @@ fn test_model_scene_overlap_flag_persists_state() {
     );
 }
 
-/// Clean-room answer 489. The view is 370 by 130 with its center at (197, 59).
+/// Clean-room answers 489 and 491. The scene is 400 by 200; insets and translation have no effect.
 #[test]
 fn test_model_scene_project_3d_point_uses_camera_projection() {
     WowLuaEnv::new()
         .unwrap()
         .exec(
-            r#"
+            r##"
             local scene = CreateFrame("ModelScene", nil, UIParent)
             scene:SetSize(400, 200)
             scene:SetPoint("CENTER")
@@ -230,7 +230,7 @@ fn test_model_scene_project_3d_point_uses_camera_projection() {
             scene:SetCameraFieldOfView(1)
             scene:SetViewInsets(10, 20, 30, 40)
             scene:SetViewTranslation(12, -6)
-            local OFFSET = 77.7151
+            local OFFSET = 87.9470
             local function check(name, point, ...)
                 local scale = scene:GetEffectiveScale()
                 local x, y, depth = scene:Project3DPointTo2D(unpack(point))
@@ -240,20 +240,24 @@ fn test_model_scene_project_3d_point_uses_camera_projection() {
                 end
             end
             local function check_all()
-                check("center", {11, 2, 3}, 197, 59, 90 / 99.8)
-                check("left and up", {11, 4, 5}, 197 - OFFSET, 59 + OFFSET, 90 / 99.8)
-                check("behind the camera", {-9, 4, 5}, 197 + OFFSET, 59 - OFFSET, 110 / 99.8)
-                check("after the far plane", {201, 2, 3}, 197, 59, -100 / 99.8)
+                check("center", {11, 2, 3}, 200, 100, 90 / 99.8)
+                check("left and up", {11, 4, 5}, 200 - OFFSET, 100 + OFFSET, 90 / 99.8)
+                check("behind the camera", {-9, 4, 5}, 200 + OFFSET, 100 - OFFSET, 110 / 99.8)
+                check("after the far plane", {201, 2, 3}, 200, 100, -100 / 99.8)
             end
             check_all()
             scene:SetScale(0.5)
             check_all()
-            assert(scene:Project3DPointTo2D(1, 4, 5) == nil, "depth 0")
+            local x, y, depth = scene:Project3DPointTo2D(1, 4, 5)
+            assert(x == -math.huge and y == math.huge, "depth 0")
+            assert(math.abs(depth - 100 / 99.8) < 0.001, "third value at depth 0")
+            x, y = scene:Project3DPointTo2D(1, 2, 3)
+            assert(x ~= x and y ~= y, "place of the camera")
             scene:SetCameraFarClip(scene:GetCameraNearClip())
-            check("equal clip planes", {11, 2, 3}, 197, 59, 0)
+            check("equal clip planes", {11, 2, 3}, 200, 100, 0)
             scene:ClearAllPoints()
-            assert(scene:Project3DPointTo2D(11, 2, 3) == nil, "no rectangle")
-            "#,
+            assert(select("#", scene:Project3DPointTo2D(11, 2, 3)) == 0, "no rectangle")
+            "##,
         )
         .unwrap();
 }
