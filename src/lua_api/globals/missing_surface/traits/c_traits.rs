@@ -540,7 +540,6 @@ fn visible_class_tree_extents(
             // nodes outside ButtonsParent. They are not part of this viewport.
             node.sub_tree_id == 0
                 && node.node_type != 3
-                && trait_node_is_visible_for_spec(node.id, spec)
                 && check_spec_conditions_met_for_spec(node, spec)
         })
         .fold((1.0_f64, 1.0_f64), |(width, height), node| {

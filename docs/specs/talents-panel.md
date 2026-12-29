@@ -27,6 +27,7 @@ The Blizzard talents UI loaded from `Interface/BlizzardUI/Blizzard_PlayerSpells/
 - [ ] Spent points stay in the config of their specialization after a change of class or specialization.
 - [ ] A config number that does not exist shows no talents of the present specialization.
 - [ ] Class trees, specialization sets and hero tree currencies come from the client tables (`tools/gen_class_talent_trees.py`).
+- [ ] A specialization shows the nodes of its own two hero trees and of no other: one met "sufficient" Visible condition is enough, otherwise all other Visible conditions must be met.
 - [ ] Talent flag queries used by the UI return without error (covered by `tests/class_talents_flags.rs`)
 - [ ] Spec change via admin API updates the active config (covered by `tests/admin_spec_talent_api.rs`)
 - [ ] Retail Apply commits the active working ranks and refreshes the original tree without leaving staged changes. The same combat commit is callable through `C_Traits.CommitConfig(activeConfigID)`; profession IDs keep their own commit path.

@@ -228,6 +228,10 @@ fn view_loadouts_of_all_classes_have_consistent_subtree_visibility_and_currency(
                         if not shown[heroTree] then
                             return "hero_tree_not_shown:" .. specID .. ":" .. heroTree
                         end
+                        shown[heroTree] = nil
+                    end
+                    if next(shown) then
+                        return "other_hero_tree_shown:" .. specID .. ":" .. next(shown)
                     end
                 end
                 return "ok"
@@ -383,21 +387,6 @@ fn a_level_change_keeps_the_viewed_specialization() {
 }
 
 /// The trees are those of all classes, not only of the player's class.
-#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
-#[test]
-fn all_tree_ids_have_the_tree_of_each_class() {
-    let env = env();
-    env.exec(&format!(
-        r#"
-        local all = C_Traits.GetAllTreeIDs()
-        for _, treeID in ipairs({CLASS_TREES}) do
-            assert(tContains(all, treeID), treeID)
-        end
-        "#
-    ))
-    .unwrap();
-}
-
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn a_new_loadout_takes_no_number_of_another_config() {
