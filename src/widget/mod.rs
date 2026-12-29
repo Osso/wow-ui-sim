@@ -43,7 +43,9 @@ pub use frame::{
 pub use frame_attributes::FrameAttributes;
 pub(crate) use frame_attributes::attribute_key;
 pub use frame_enums::{DrawLayer, FrameStrata};
-pub use frame_types::{TextSegment, texture_alpha_byte, texture_alpha_from_byte};
+pub use frame_types::{
+    ModelSceneCameraState, TextSegment, texture_alpha_byte, texture_alpha_from_byte,
+};
 pub use hyperlinks::hyperlink_receiver;
 #[cfg(feature = "client-wrath")]
 pub(crate) use registry::has_queryable_rect;
