@@ -104,11 +104,13 @@ MAX_DEPTH = 50
 TESTED = r"\$#\?[\w&|!()<>=.,]+"
 # `$ghis:her;`: the resolver knows the sex of the player.
 SEX = r"\$[gG][^:;$(]*:[^;$]*;"
+# The primary stat, and the level limits for the expansion of the player. The resolver knows no other ContentTuning ID.
+PLAYER_TOKEN = r"\$\d*(?:pri|ctrm(?:in|ax)(?:2066|2067|3322|3615))(?![A-Za-z0-9])"
 MARKED = re.compile(
-    rf"\$z|{WEAPON_TOKEN.pattern}|\$l[^:;$]*:[^;$]*;|{SEX}|{TESTED}|{NAME}|\$@spelldesc\d+|{FAILED.pattern}|{READ_ENCHANT}|{LEVEL_AMOUNT}|\$\{{\d+:\d+\}}"
-    rf"|\$\{{(?:[-+*/%^(),.\s\d\[\]]|{FUNCTION}|{LEVEL_AMOUNT}|{POWER}|{TESTED})+\}}(?:\.\d)?"
+    rf"\$z|{WEAPON_TOKEN.pattern}|\$l[^:;$]*:[^;$]*;|{SEX}|{TESTED}|{NAME}|\$@spelldesc\d+|{FAILED.pattern}|{READ_ENCHANT}|{PLAYER_TOKEN}|{LEVEL_AMOUNT}|\$\{{\d+:\d+\}}"
+    rf"|\$\{{(?:[-+*/%^(),.\s\d\[\]]|{FUNCTION}|{LEVEL_AMOUNT}|{POWER}|{READ_ENCHANT}|{TESTED})+\}}(?:\.\d)?"
 )
-LATER = re.compile(rf"{LEVEL_AMOUNT}|{POWER}")
+LATER = re.compile(rf"{LEVEL_AMOUNT}|{POWER}|{READ_ENCHANT}")
 RAW_PARTS = (
     ("reference to another text", r"\$@"),
     ("$<variable>", r"\$<"),
