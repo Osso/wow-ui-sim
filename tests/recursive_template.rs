@@ -98,7 +98,11 @@ fn recursive_env() -> WowLuaEnv {
     env.exec(HELPERS).unwrap();
     let directory = tempfile::tempdir().unwrap();
     let toc = directory.path().join("RecursiveFixture.toc");
-    std::fs::write(&toc, "## Title: RecursiveFixture\nfixture.xml\n").unwrap();
+    std::fs::write(
+        &toc,
+        "## Title: RecursiveFixture\n## AllowLoad: Both\nfixture.xml\n",
+    )
+    .unwrap();
     std::fs::write(directory.path().join("fixture.xml"), FIXTURE).unwrap();
     wow_ui_sim::loader::load_addon(&env.loader_env(), &toc).unwrap();
     env

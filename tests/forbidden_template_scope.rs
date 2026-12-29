@@ -47,7 +47,11 @@ fn load_fixture(env: &WowLuaEnv) {
     env.exec(HELPERS).unwrap();
     let directory = tempfile::tempdir().unwrap();
     let toc = directory.path().join("ScopeFixture.toc");
-    std::fs::write(&toc, "## Title: ScopeFixture\nfixture.xml\n").unwrap();
+    std::fs::write(
+        &toc,
+        "## Title: ScopeFixture\n## AllowLoad: Both\nfixture.xml\n",
+    )
+    .unwrap();
     std::fs::write(directory.path().join("fixture.xml"), FIXTURE).unwrap();
     let loaded = wow_ui_sim::loader::load_addon(&env.loader_env(), &toc).unwrap();
     assert!(loaded.warnings.is_empty(), "{:?}", loaded.warnings);
