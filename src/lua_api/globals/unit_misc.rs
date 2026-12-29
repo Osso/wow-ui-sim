@@ -215,6 +215,29 @@ fn unit_class_base(state: &mut LuaState) -> LuaResult<u32> {
     super::real::unit_secret_predicates::finish_identity_restricted(state, &[&unit], 1)
 }
 
+/// `UnitOwnerGUID(unit)`: the GUID of the player whose pet the unit is.
+/// INFERRED: nil for a unit without an owner.
+fn unit_owner_guid(state: &mut LuaState) -> LuaResult<u32> {
+    let unit = String::from_stack(state, 1)?;
+    let guid = pet_owner(&unit).and_then(|owner| {
+        let sim = borrow_state(state).ok()?;
+        existing_guid_for_unit(&sim, &unit)?;
+        existing_guid_for_unit(&sim, &owner)
+    });
+    let owner_guid = guid.map_or(Val::Nil, |guid| create_string(state, &guid));
+    state.push(owner_guid);
+    super::real::unit_secret_predicates::finish_identity_restricted(state, &[&unit], 1)
+}
+
+fn pet_owner(unit: &str) -> Option<String> {
+    if unit == "pet" {
+        return Some("player".to_owned());
+    }
+    let (group, index) = unit.split_once("pet")?;
+    (matches!(group, "party" | "raid") && index.parse::<u8>().is_ok())
+        .then(|| format!("{group}{index}"))
+}
+
 fn unit_guid(state: &mut LuaState) -> LuaResult<u32> {
     #[cfg(feature = "retail-12-0-7")]
     let unit = crate::lua_api::unsupported_unit_inputs::authenticate_unit_arguments(state)?;
@@ -666,6 +689,9 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "UnitFullName", unit_full_name)?;
     LuaApiMut::register_function(lua, "UnitClassBase", unit_class_base)?;
     LuaApiMut::register_function(lua, "UnitGUID", unit_guid)?;
+    if crate::client_profile::ACTIVE.ships_api_documentation() {
+        LuaApiMut::register_function(lua, "UnitOwnerGUID", unit_owner_guid)?;
+    }
     LuaApiMut::register_function(lua, "UnitCreatureID", unit_creature_id)?;
     #[cfg(modern_retail_api)]
     LuaApiMut::register_function(lua, "UnitBattlePetSpeciesID", unit_battle_pet_species_id)?;

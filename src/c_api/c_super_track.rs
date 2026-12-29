@@ -273,6 +273,25 @@ fn set_quest(state: &mut LuaState) -> LuaResult<u32> {
     } else {
         supplied_id(state, 1)?
     };
+    super_track_quest(state, id)
+}
+
+/// `C_QuestSession.SetQuestIsSuperTracked(questID, superTrack)`. INFERRED: the super-tracked
+/// quest of `SetSuperTrackedQuestID`; false clears only this quest.
+pub(super) fn set_quest_is_super_tracked(state: &mut LuaState) -> LuaResult<u32> {
+    let quest_id = i32::from_stack(state, 1)?;
+    if bool::from_stack(state, 2)? {
+        return super_track_quest(state, quest_id);
+    }
+    let is_tracked = borrow_state(state)?.super_track.quest_id == Some(quest_id);
+    if is_tracked {
+        super_track_quest(state, 0)
+    } else {
+        Ok(0)
+    }
+}
+
+fn super_track_quest(state: &mut LuaState, id: i32) -> LuaResult<u32> {
     {
         let mut sim = borrow_state_mut(state)?;
         let tracked = &mut sim.super_track;

@@ -413,3 +413,106 @@ fn the_mouse_is_in_use_for_a_short_time_after_its_input() {
         "SetCVar('GamePadOverlapMouseMs', '0') assert(IsUsingMouse() == false)",
     );
 }
+
+#[test]
+fn an_own_guild_message_can_be_edited() {
+    let env = WowLuaEnv::new().expect("create environment");
+    run(
+        &env,
+        r#"
+        local clubs = C_Club.GetSubscribedClubs()
+        local club = clubs[1].clubId
+        Seen = {}
+        local frame = CreateFrame("Frame")
+        frame:RegisterEvent("CLUB_MESSAGE_ADDED")
+        frame:RegisterEvent("CLUB_MESSAGE_UPDATED")
+        frame:RegisterEvent("CLUB_ERROR")
+        frame:SetScript("OnEvent", function(_, event, _, _, id)
+            Seen[#Seen + 1] = event
+            if event == "CLUB_MESSAGE_ADDED" then Sent = id end
+        end)
+        C_Club.SendMessage(club, 1, "First text")
+        C_Club.EditMessage(club, 1, Sent, "Second text")
+        assert(C_Club.GetMessageInfo(club, 1, Sent).content == "Second text")
+        C_Club.EditMessage(club, 1, { epoch = 1, position = 1 }, "No message")
+        assert(table.concat(Seen, " ") == "CLUB_MESSAGE_ADDED CLUB_MESSAGE_UPDATED CLUB_ERROR")
+        local range = C_Club.GetMessageRanges(club, 1)[1]
+        local all = C_Club.GetMessagesInRange(club, 1, range.oldestMessageId, range.newestMessageId)
+        assert(#all > 1 and all[#all].content == "Second text")
+        local last = C_Club.GetMessagesInRange(club, 1, Sent, Sent)
+        assert(#last == 1 and last[1].content == "Second text")
+    "#,
+    );
+}
+
+#[test]
+fn a_replicate_request_waits_for_the_throttle() {
+    let env = WowLuaEnv::new().expect("create environment");
+    run(
+        &env,
+        r#"
+        Replies = 0
+        local frame = CreateFrame("Frame")
+        frame:RegisterEvent("REPLICATE_ITEM_LIST_UPDATE")
+        frame:SetScript("OnEvent", function() Replies = Replies + 1 end)
+        A_Admin.SetAuctionThrottleReady(false)
+        C_AuctionHouse.ReplicateItems()
+        A_Admin.SetAuctionThrottleReady(true)
+        C_AuctionHouse.ReplicateItems()
+        assert(Replies == 0)
+    "#,
+    );
+    env.process_timers().expect("deliver the reply");
+    run(&env, "assert(Replies == 1)");
+}
+
+#[test]
+fn a_mount_lists_its_displays() {
+    let env = WowLuaEnv::new().expect("create environment");
+    run(
+        &env,
+        r#"
+        local mountID = C_MountJournal.GetDisplayedMountID(1)
+        local byIndex = C_MountJournal.GetDisplayedMountAllCreatureDisplayInfo(1)
+        local byID = C_MountJournal.GetMountAllCreatureDisplayInfoByID(mountID)
+        assert(#byIndex > 0 and #byIndex == #byID)
+        assert(byIndex[1].creatureDisplayID == byID[1].creatureDisplayID)
+        assert(byIndex[1].isVisible == true)
+        assert(select('#', C_MountJournal.GetDisplayedMountAllCreatureDisplayInfo(100000)) == 0)
+    "#,
+    );
+}
+
+#[test]
+fn a_session_quest_is_super_tracked_and_released() {
+    let env = WowLuaEnv::new().expect("create environment");
+    run(
+        &env,
+        r#"
+        local quest = C_QuestLog.GetQuestIDForLogIndex(2)
+        C_QuestSession.SetQuestIsSuperTracked(quest, true)
+        assert(C_SuperTrack.GetSuperTrackedQuestID() == quest)
+        C_QuestSession.SetQuestIsSuperTracked(quest + 1, false)
+        assert(C_SuperTrack.GetSuperTrackedQuestID() == quest)
+        C_QuestSession.SetQuestIsSuperTracked(quest, false)
+        assert(C_SuperTrack.GetSuperTrackedQuestID() == nil)
+    "#,
+    );
+}
+
+#[test]
+fn a_unit_gives_its_owner_and_selection_type() {
+    let env = WowLuaEnv::new().expect("create environment");
+    run(
+        &env,
+        r#"
+        assert(UnitOwnerGUID("player") == nil)
+        if UnitExists("pet") then
+            assert(UnitOwnerGUID("pet") == UnitGUID("player"))
+        end
+        assert(UnitSelectionType("player") == 3)
+        assert(C_AzeriteItem.IsAzeriteItemByID(158075) == true)
+        assert(C_AzeriteItem.IsAzeriteItemByID(6948) == false)
+    "#,
+    );
+}

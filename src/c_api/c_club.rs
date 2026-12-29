@@ -548,6 +548,10 @@ fn c_club_get_messages_before(state: &mut LuaState) -> LuaResult<u32> {
         .unwrap_or_else(|| all_messages.last().map(|m| m.id).unwrap_or_default());
     let count = i64::from_stack(state, 4)?.max(0) as usize;
     let messages = messages_before(&all_messages, newest, count);
+    push_messages(state, &messages)
+}
+
+fn push_messages(state: &mut LuaState, messages: &[ResolvedMessage]) -> LuaResult<u32> {
     let array = create_table(state);
     for (index, message) in messages.iter().enumerate() {
         let message_info = build_message_info_table(state, message)?;
@@ -661,7 +665,7 @@ struct ResolvedMessage {
     content: String,
 }
 
-#[derive(Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord)]
 struct MessageId {
     epoch: i64,
     position: i64,

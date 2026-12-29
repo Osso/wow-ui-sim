@@ -43,6 +43,14 @@ Functions without a stock caller (clean-room answer 512; what it does not say is
 - [ ] INFERRED: `C_Texture.ClearTitleIconTexture(texture)` leaves the texture empty.
 - [ ] INFERRED: `SetCursorByMode(mode)` shows the cursor of that `Cursormode` and gives true; a number outside of the enumeration is an error.
 - [ ] INFERRED: `GetUnitEmpowerMinHoldTime(unit)` is the part `EmpowerMinHoldStagePercent` of the first stage, in milliseconds, and gives nothing without an empowered cast.
+- [ ] `C_Club.EditMessage(clubId, streamId, messageId, message)` changes a sent message of the player. INFERRED: `CLUB_MESSAGE_UPDATED` follows, an unknown club or message gives `CLUB_ERROR` with the action 25, and the message of another member stays.
+- [ ] `C_Club.GetMessagesInRange(clubId, streamId, oldest, newest)` gives the messages between two IDs, both included.
+- [ ] `C_AuctionHouse.ReplicateItems()`: VERIFIED: a throttled call sends no request. INFERRED: the reply is `REPLICATE_ITEM_LIST_UPDATE` after the call.
+- [ ] `C_MountJournal.GetMountAllCreatureDisplayInfoByID(mountID)` and `GetDisplayedMountAllCreatureDisplayInfo(mountIndex)` give the display rows of the mount; before, the first one was always empty. INFERRED: `isVisible` is the test of the mount link display.
+- [ ] INFERRED: `C_QuestSession.SetQuestIsSuperTracked(questID, superTrack)` sets or clears the super-tracked quest.
+- [ ] INFERRED: `C_AzeriteItem.IsAzeriteItemByID(item)` is true for item 158075 only.
+- [ ] INFERRED: `UnitSelectionType(unit)` is 0 hostile, 2 neutral or 3 friendly, from the state of `UnitSelectionColor`. The simulator does not model the other types.
+- [ ] INFERRED: `UnitOwnerGUID(unit)` is the GUID of the owner of a pet, else nil.
 
 ## Known gaps
 

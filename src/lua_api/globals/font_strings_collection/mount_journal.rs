@@ -213,9 +213,14 @@ fn register_mount_stubs(tb: TableBuilder) -> LuaResult<TableBuilder> {
 
 fn register_mount_id_stubs(tb: TableBuilder) -> LuaResult<TableBuilder> {
     tb.set_function("GetMountIDs", mount_get_ids)?
-        .set_function("GetMountAllCreatureDisplayInfoByID", |state| {
-            create_table(state).into_stack(state)
-        })
+        .set_function(
+            "GetMountAllCreatureDisplayInfoByID",
+            crate::c_api::c_mount_spell_lookup::mount_all_displays,
+        )?
+        .set_function(
+            "GetDisplayedMountAllCreatureDisplayInfo",
+            crate::c_api::c_mount_spell_lookup::displayed_mount_all_displays,
+        )
 }
 
 fn mount_get_ids(state: &mut LuaState) -> LuaResult<u32> {
