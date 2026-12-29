@@ -70,7 +70,7 @@ fn fixture_env() -> WowLuaEnv {
             end
             return nil
         end
-        function TMEqual(left, right, path, expectedRow)
+        function TMEqual(left, right, path, linePosition)
             path = path or 'TooltipData'
             if path == 'TooltipData.dataInstanceID' then
                 -- D56: every builder publication draws a fresh dataInstanceID.
@@ -101,9 +101,9 @@ fn fixture_env() -> WowLuaEnv {
             end
             for key, value in pairs(right) do
                 local childPath = path .. '.' .. tostring(key)
-                if expectedRow and key == 'lineIndex' then
+                if linePosition and key == 'lineIndex' then
                     assert(not issecretvalue(value) and type(value) == 'number'
-                        and value == expectedRow, childPath .. ': actual row')
+                        and value == linePosition, childPath .. ': actual line position')
                 elseif left[key] == nil then
                     TMEqual(nil, value, childPath)
                 end
@@ -115,13 +115,9 @@ fn fixture_env() -> WowLuaEnv {
             TMPublic(processed)
             for key, value in pairs(queryData) do
                 if key == 'lines' then
-                    -- An entry without a text has no row, so the stock Lua gives it the row before it.
-                    local rows = 0
-                    for position, line in ipairs(value) do
-                        local hasText = (line.leftText or '') ~= '' or (line.rightText or '') ~= ''
-                        rows = rows + (hasText and 1 or 0)
+                    for position, line in pairs(value) do
                         TMEqual(line, processed.lines[position],
-                            'TooltipData.lines.' .. tostring(position), rows)
+                            'TooltipData.lines.' .. tostring(position), position)
                     end
                     for position, line in pairs(processed.lines) do
                         if value[position] == nil then
