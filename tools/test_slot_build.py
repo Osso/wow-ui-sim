@@ -265,6 +265,38 @@ class SlotBuildTests(unittest.TestCase):
                               "--slot-cap-gib", "40"])
         self.assertEqual(prune.call_args.args[2], 40 * 1024 ** 3)
 
+    def test_inventory_leaves_out_a_file_that_disappears_after_the_listing(self):
+        kept, gone = self.slot / "kept", self.slot / "gone"
+        kept.write_bytes(b"x")
+        gone.write_bytes(b"x")
+        real_walk = os.walk
+
+        def listed_then_removed(folder):
+            for row in real_walk(folder):
+                gone.unlink(missing_ok=True)
+                yield row
+
+        with patch.object(self.module.os, "walk", listed_then_removed):
+            entries = self.module.disk_inventory(self.slot)
+        self.assertEqual(list(entries), [kept])
+
+    def test_prune_goes_on_after_a_listed_file_disappears(self):
+        (self.slot / ".owner").write_text("owner")
+        deps = self.slot / "debug/deps"
+        deps.mkdir(parents=True)
+        gone, old = (deps / f"{name}-0123456789abcdef" for name in ("gone", "old"))
+        for path in (gone, old):
+            path.write_bytes(b"x" * 8192)
+            os.utime(path, (1, 1))
+
+        def removed_before_the_delete(_slot):
+            gone.unlink()
+            return set()
+
+        with patch.object(self.module, "live_artifact_paths", removed_before_the_delete):
+            self.module.prune_locked_slot(self.slot, "owner", 1, 2, False, None)
+        self.assertFalse(old.exists())
+
     def incremental_request(self, owner="owner", cap_bytes=64 * 1024 ** 3):
         tree = self.slot / "tree"
         tree.mkdir(exist_ok=True)

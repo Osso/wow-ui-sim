@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Launch an admitted Cargo build through a stable per-slot source mount."""
 import argparse
-from contextlib import contextmanager, ExitStack, redirect_stdout
+from contextlib import contextmanager, ExitStack, redirect_stdout, suppress
 import ctypes
 import fcntl
 import fnmatch
@@ -147,8 +147,9 @@ def disk_inventory(slot):
     for directory, children, files in os.walk(slot):
         for name in children + files:
             path = Path(directory) / name
-            stat = path.lstat()
-            entries[path] = stat
+            # A build or Git can remove a file during the listing.
+            with suppress(FileNotFoundError):
+                entries[path] = path.lstat()
     return entries
 
 
@@ -763,7 +764,7 @@ def prune_locked_slot(slot, owner, cap_bytes, recent_hours, dry_run, now):
                 if path.is_dir() and not path.is_symlink():
                     shutil.rmtree(path)
                 else:
-                    path.unlink()
+                    path.unlink(missing_ok=True)
         result["removed"].append(manifest)
         result["remaining_bytes"] -= freed
         print(json.dumps(dict(manifest, dry_run=dry_run)), flush=True)
