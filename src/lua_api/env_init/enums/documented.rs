@@ -101,6 +101,7 @@ fn member_names(state: &LuaState, table: Val) -> Vec<String> {
     entries
         .unwrap_or_default()
         .iter()
+        .filter(|(_, value)| !value.is_nil()) // the table keeps the key of a removed member
         .filter_map(|(key, _)| val_to_string(state, *key))
         .collect()
 }
