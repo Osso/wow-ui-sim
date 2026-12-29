@@ -1131,17 +1131,11 @@ mod tests {
     fn a_variable_without_a_value_fails_the_whole_expression() {
         let sim = SimState::default();
         let shown = |text| resolve_text(&sim, 1, text);
-        for (expression, raw) in [("$noname/5*18", "noname/5*18"), ("2+$noname", "2+noname")] {
-            let kept = if cfg!(feature = "client-wowforever") {
-                "Once every sec.".to_owned()
-            } else {
-                format!("Once every {raw} sec.")
-            };
-            assert_eq!(
-                shown(&format!("Once every ${{{expression}}} sec.")),
-                kept,
-                "{expression}"
-            );
+        for text in [
+            "Once every ${$noname/5*18} sec.",
+            "Once every ${2+$noname} sec.",
+        ] {
+            assert_eq!(shown(text), "Once every sec.", "{text}");
         }
         assert_eq!(shown("Once every ${2*3)} sec."), "Once every 6 sec.");
     }
@@ -1246,33 +1240,24 @@ mod tests {
         assert_eq!(resolve_text(&sim, 190319, text), "Cast.first active");
     }
 
-    // Forever (70707 VERIFIED rows, INFERRED rendering; revised R88h273):
-    // unmodelled tokens, radii and expressions drop; never `for 0`.
-    #[cfg(feature = "client-wowforever")]
+    /// A decision of this project: the letters of a token without data mean nothing to a player.
     #[test]
-    fn forever_unmodelled_tokens_and_radii_drop_without_for_zero() {
+    fn a_token_that_the_simulator_cannot_read_is_not_in_the_text() {
+        /// Not a spell of a client.
+        const UNKNOWN: u32 = 4_000_001;
         let sim = SimState::default();
-        assert_eq!(
-            resolve_text(&sim, 77, "Deals $s1 damage for $d."),
-            "Deals damage for ."
-        );
-        assert_eq!(
-            resolve_text(&sim, 79, "Blasts within $A2 yds for $s2."),
-            "Blasts within yds for ."
-        );
-        assert_eq!(
-            resolve_text(&sim, 79, "Restores ${$m2/5*18} mana over $d."),
-            "Restores mana over ."
-        );
-        assert_eq!(
-            resolve_text(&sim, 20177, "once every ${$proccooldown}.1 sec."),
-            "once every sec."
-        );
         for (text, want) in [
+            ("Deals $s1 damage for $d.", "Deals damage for ."),
+            ("Blasts within $A2 yds for $s2.", "Blasts within yds for ."),
+            ("Hits all within $a1 yards now.", "Hits all now."),
+            ("Restores ${$m2/5*18} mana over $d.", "Restores mana over ."),
+            ("once every ${$procrppm}.1 sec.", "once every sec."),
+            ("$203018procrppm times", "times"),
+            ("Heals $<none>% and $/1000;s1 sec.", "Heals % and sec."),
             ("$s1 damage", "damage"),
             ("Deals  $s1 damage by $s1", "Deals  damage by"),
         ] {
-            assert_eq!(resolve_text(&sim, 77, text), want, "{text}");
+            assert_eq!(resolve_text(&sim, UNKNOWN, text), want, "{text}");
         }
     }
 

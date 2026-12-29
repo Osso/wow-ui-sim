@@ -10,8 +10,8 @@ use super::{Reader, references};
 pub(super) enum Cause {
     /// The token fails in the client too.
     Client,
-    /// GAP (LATER): the client has a value, or it is not known that the token fails there. The text counts as
-    /// complete, because an addon has a text in the client. The tests have the number of these texts.
+    /// GAP (LATER): the client has a value, or it is not known that the token fails there. The text leaves the token
+    /// out and counts as complete, because an addon has a text in the client. The tests have the number of these texts.
     Simulator,
 }
 

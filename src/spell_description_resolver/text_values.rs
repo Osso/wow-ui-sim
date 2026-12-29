@@ -1,8 +1,6 @@
 //! The values of a text: `$s1`, `${...}`, `$<name>`, the markers `$#1s` of the generated texts and `$lone:many;`.
 
 use super::level_amounts::{marker_limits, parse_marker};
-#[cfg(feature = "client-wowforever")]
-use super::parse_effect_index;
 use super::{
     Reader, amount_text, average, duration_text, effect_amount, effect_limits,
     evaluate_number_expression, format_tooltip_value, is_amount, named_variable_value,
@@ -36,8 +34,7 @@ pub(super) fn replace_values(sim: &Reader, spell_id: u32, text: &str) -> String 
             }
             None => {
                 unread_tokens::report(sim, token);
-                write_raw_token(token, &mut out)
-                    .unwrap_or_else(|| skip_unknown_token(token, &mut out))
+                write_raw_token(token, &mut out).unwrap_or_else(|| drop_token(token, &mut out))
             }
         };
         rest = &token[length..];
@@ -95,22 +92,12 @@ fn expression_text(
         let number = amount_number((low + high) / 2.0);
         return Some((amount_text::points_text(sim, low, high), Some(number)));
     }
-    let numeric = replace_expression_variables(sim, spell_id, expression);
-    let part = match numeric.as_deref().and_then(evaluate_number_expression) {
-        Some(value) => (
-            amount_text::expression_text(sim, value, decimals),
-            Some(value.abs().round()),
-        ),
-        // Forever: an unevaluable amount drops (audit-60 precedent);
-        // Retail keeps its established cleanup text unchanged.
-        #[cfg(feature = "client-wowforever")]
-        None if numeric.is_none() => return None,
-        None => {
-            unread_tokens::report(sim, expression);
-            (expression.replace('$', ""), None)
-        }
-    };
-    Some(part)
+    let numeric = replace_expression_variables(sim, spell_id, expression)?;
+    let value = evaluate_number_expression(&numeric)?;
+    Some((
+        amount_text::expression_text(sim, value, decimals),
+        Some(value.abs().round()),
+    ))
 }
 
 /// `${280:360}` in the generated texts: the limits of an amount with a spread.
@@ -260,13 +247,15 @@ pub(super) fn variable_letter(sim: &Reader, token: &str) -> Option<char> {
         .map(|(letter, _)| letter)
 }
 
-/// VERIFIED (answers 366, b, 376 and 389): an unknown name and an undefined variable, here with the mark `#`, stay with
-/// their `$`. A `${...}` with such a variable shows its text without the braces, at most 255 bytes, and then all of it.
-/// Returns the length that is written.
+/// VERIFIED (answers 366, b, 376, 389 and 460): an unknown name and an undefined variable, here with the mark `#`, stay
+/// with their `$`. A `${...}` with such a variable shows its text without the braces, at most 255 bytes, and then all of
+/// it. Returns the length that is written. None: a token that the client does not fail.
 fn write_raw_token(token: &str, out: &mut String) -> Option<usize> {
-    if token.starts_with('@') {
-        out.push('$');
-        return Some(0);
+    if let Some(name) = token.strip_prefix('@') {
+        return references::fails_in_client(name).then(|| {
+            out.push('$');
+            0
+        });
     }
     let marked = token.strip_prefix('#')?;
     if marked.starts_with('<') {
@@ -279,21 +268,15 @@ fn write_raw_token(token: &str, out: &mut String) -> Option<usize> {
     Some(source.len() + 3)
 }
 
-/// The `$` does not show (LATER: the client shows it, answer 366, b), and the text goes on.
-#[cfg(not(feature = "client-wowforever"))]
-fn skip_unknown_token(_token: &str, _out: &mut String) -> usize {
-    0
-}
-
-/// Forever drops a token without a value whole (audit-60 precedent: never leak `s1`/`228597s1`), and the
-/// words ` within $aN yards` with a radius. A literal `within N yards` is never touched.
-#[cfg(feature = "client-wowforever")]
-fn skip_unknown_token(token: &str, out: &mut String) -> usize {
+/// The simulator has no value for a token of the client. The text leaves the token out, because its letters mean nothing
+/// to a player (a decision of this project), and the words ` within $aN yards` with a radius. Returns the length.
+fn drop_token(token: &str, out: &mut String) -> usize {
     const BEFORE: &str = " within ";
     const BEHIND: &str = " yards";
-    let Some(length) = unknown_token_length(token) else {
+    let length = token_length(token);
+    if length == 0 {
         return 0;
-    };
+    }
     let (_, digits) = parse_number_prefix(token);
     let has_radius_words = token[digits..].starts_with('a')
         && out.ends_with(BEFORE)
@@ -307,7 +290,6 @@ fn skip_unknown_token(token: &str, out: &mut String) -> usize {
 
 /// The dropped token is ours, not of the client, so one of the spaces around it goes away too. Returns the length
 /// of the space of `behind` that goes away.
-#[cfg(feature = "client-wowforever")]
 fn space_behind_dropped_token(behind: &str, out: &mut String) -> usize {
     if behind.is_empty() && out.ends_with(' ') {
         out.pop();
@@ -316,22 +298,37 @@ fn space_behind_dropped_token(behind: &str, out: &mut String) -> usize {
     usize::from(has_space_before && behind.starts_with(' '))
 }
 
-/// The length of a `[spell]kind[index]` token or of a `${...}`, if it is well-formed.
-#[cfg(feature = "client-wowforever")]
-fn unknown_token_length(token: &str) -> Option<usize> {
+/// The length of `${...}`, `$<name>`, `$@name`, or of a name with its factor, its spell and its index: `$/1000;s1`,
+/// `$203018proccooldown`. 0: another form.
+fn token_length(token: &str) -> usize {
     if let Some(body) = token.strip_prefix('{') {
-        let (expression, behind) = body.split_once('}')?;
-        let decimals = expression_decimals(behind).map_or(0, |_| 2);
-        return Some(expression.len() + 2 + decimals);
+        return body.split_once('}').map_or(0, |(expression, behind)| {
+            expression.len() + 2 + expression_decimals(behind).map_or(0, |_| 2)
+        });
     }
-    let (_, digits) = parse_number_prefix(token);
-    let suffix = &token[digits..];
-    let kind = suffix.chars().next()?;
-    if !kind.is_ascii_alphabetic() && kind != '%' {
-        return None;
+    if token.starts_with('<') {
+        return token.find('>').map_or(0, |end| end + 1);
     }
-    let (_, index_digits) = parse_effect_index(kind, &suffix[kind.len_utf8()..]);
-    Some(digits + kind.len_utf8() + index_digits)
+    if let Some(name) = token.strip_prefix('@') {
+        return 1 + letters(name);
+    }
+    let factor = token.strip_prefix(['*', '/']).map_or(0, |text| {
+        let (_, digits) = parse_number_prefix(text);
+        let is_factor = digits > 0 && text[digits..].starts_with(';');
+        if is_factor { digits + 2 } else { 0 }
+    });
+    let (_, digits) = parse_number_prefix(&token[factor..]);
+    let name = &token[factor + digits..];
+    let length = letters(name);
+    let Some(kind) = name[..length].chars().next() else {
+        return 0;
+    };
+    factor + digits + length + parse_effect_index(kind, &name[length..]).1
+}
+
+fn letters(text: &str) -> usize {
+    text.find(|next: char| !next.is_ascii_alphabetic())
+        .unwrap_or(text.len())
 }
 
 #[cfg(test)]

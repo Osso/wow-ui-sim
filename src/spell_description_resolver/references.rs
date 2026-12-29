@@ -38,7 +38,7 @@ enum Name {
     Nothing,
     /// The client has the name, but the token fails.
     Fails,
-    /// A value that the simulator does not have (LATER); the token stays.
+    /// A value that the simulator does not have (LATER); the text leaves the token out.
     Missing,
 }
 
@@ -97,7 +97,7 @@ pub(super) fn fails_in_client(text: &str) -> bool {
     !matches!(name_at_start(text), Some((Name::Missing, _)))
 }
 
-/// The text of `@name...`, the part behind a `$`, and its length. None: it stays as it is.
+/// The text of `@name...`, the part behind a `$`, and its length. None: the token has no text.
 pub(super) fn read(reader: &Reader, spell_id: u32, token: &str) -> Option<(String, usize)> {
     let text = token.strip_prefix('@')?;
     let (name, name_length) = name_at_start(text)?;
