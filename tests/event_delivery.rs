@@ -95,8 +95,12 @@ fn a_classic_client_does_not_receive_a_mainline_event() {
 #[test]
 fn advancing_the_manual_clock_delivers_queued_events() {
     let env = env();
-    env.exec("A_Admin.SetManualClock(0); C_FriendList.ShowFriends()")
+    // The first tick also sends the usability of the new player's actions.
+    env.exec("A_Admin.SetManualClock(0); A_Admin.AdvanceTime(1)")
         .unwrap();
+    event_log::take(&env);
+
+    env.exec("C_FriendList.ShowFriends()").unwrap();
     assert!(event_log::take(&env).is_empty());
 
     env.exec("A_Admin.AdvanceTime(1)").unwrap();
