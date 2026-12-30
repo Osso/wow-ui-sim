@@ -32,10 +32,11 @@ class ReleaseTests(unittest.TestCase):
         with patch.object(release, "checked_master", return_value="abc") as checked, \
              patch.object(release, "git") as git, \
              patch.object(release.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, "PASS\n", "")) as run:
-            release.release("1.2.3", "/slot", dry_run=True)
+            release.release("1.2.3", "/slot", dry_run=True, build_jobs=4)
         self.assertEqual(checked.call_count, 2)
         self.assertIn("--optional", run.call_args.args[0])
         self.assertIn("abc", run.call_args.args[0])
+        self.assertEqual(run.call_args.args[0][-2:], ["--build-jobs", "4"])
         git.assert_not_called()
 
     def test_failure_never_tags(self):

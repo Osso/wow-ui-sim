@@ -645,8 +645,8 @@ def enables_optional_tests(cargo_args):
                for value in features for name in re.split(r"[,\s]+", value))
 
 
-def with_lane_jobs(cargo):
-    """Set -j before `--` to the lane job count.
+def with_lane_jobs(cargo, own_jobs=None):
+    """Set -j before `--` to own_jobs (--jobs N of the launcher), else to the lane job count.
 
     A lower caller request is always kept. Managed builds share one project
     memory cap (user decision 2026-12-13) instead of a 9G cgroup per build,
@@ -671,7 +671,7 @@ def with_lane_jobs(cargo):
         targeted = any(arg.split("=", 1)[0] in ("--test", "--bin") for arg in kept)
         if "--lib" in kept or not targeted:
             requested = ["1"]
-    jobs = min([int(LANE_CARGO_JOBS), *(int(n) for n in requested if n.isdigit())])
+    jobs = own_jobs or min([int(LANE_CARGO_JOBS), *(int(n) for n in requested if n.isdigit())])
     return kept[:2] + ["-j", str(jobs)] + kept[2:] + cargo[end:]
 
 
@@ -2015,6 +2015,8 @@ def slot_parser():
     parser.add_argument("--unit")
     parser.add_argument("--owner")
     parser.add_argument("--capacity-id")
+    parser.add_argument("--jobs", type=int, choices=range(1, 65), metavar="N",
+                        help="exact number of Cargo jobs, instead of the lane limit and the limit for optional-tests")
     parser.add_argument("--release", action="store_true",
                         help="release --slot N for --owner and exit")
     parser.add_argument("--run", action="store_true",
@@ -2111,7 +2113,7 @@ def validate_launch(args, parser, cargo):
 
 def start_slot_worker(args, parser, cargo, selected_slot, target):
     worktree = args.worktree.resolve()
-    cargo = with_lane_jobs(cargo)
+    cargo = with_lane_jobs(cargo, args.jobs)
     check_host_memory()
     check_capacity(args.capacity_id)
     check_owner(target, args.owner)

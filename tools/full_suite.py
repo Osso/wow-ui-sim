@@ -221,7 +221,23 @@ def build(checkout, target, sha, profile, jobs, owner, log, optional=False):
     try:
         return build_unit(checkout, target, profile, jobs, owner, log, unit, slot, optional)
     finally:
-        confirm_terminated(unit, slot)
+        if (build_state(unit, slot) or {}).get("SubState") == "running":
+            raise SlotStateUnknown(f"slot {slot} retained: build unit {unit} still runs")
+
+
+def launcher_env():
+    return dict(os.environ, PATH=os.environ.get("PATH", "") + os.pathsep + str(REPO / "scripts"))
+
+
+def build_state(unit, slot):
+    """The launcher's own record of the build, or None when it never started. It is no systemd unit."""
+    status = subprocess.run(["slot-build.py", "--status", unit], env=launcher_env(), capture_output=True, text=True)
+    if status.returncode and status.stderr.strip() == f"unknown unit {unit}":
+        return None
+    fields = dict(line.split("=", 1) for line in status.stdout.splitlines() if "=" in line)
+    if status.returncode or fields.get("Result", "killed") == "killed":
+        raise SlotStateUnknown(f"slot {slot} retained: unit {unit} state unknown: {status.stderr.strip() or status.stdout.strip()}")
+    return fields
 
 
 def build_unit(checkout, target, profile, jobs, owner, log, unit, slot, optional=False):
@@ -231,28 +247,22 @@ def build_unit(checkout, target, profile, jobs, owner, log, unit, slot, optional
     if optional:
         features += ["--features", "optional-tests"]
     cmd = ["slot-build.py", "--worktree", str(checkout), "--slot", slot, "--unit", unit,
-           "--owner", owner, "--capacity-id", unit, "--retain-lease", "--stock", "--", "cargo", "test", "--no-run",
-           "--all-targets", "--locked", "--offline", "--message-format=json", f"-j{jobs}", *features]
-    env = dict(os.environ, PATH=os.environ.get("PATH", "") + os.pathsep + str(REPO / "scripts"))
-    proc = subprocess.run(cmd, env=env, capture_output=True, text=True)
+           "--owner", owner, "--capacity-id", unit, "--retain-lease", "--stock", "--jobs", str(jobs), "--", "cargo", "test", "--no-run",
+           "--all-targets", "--locked", "--offline", "--message-format=json", *features]
+    proc = subprocess.run(cmd, env=launcher_env(), capture_output=True, text=True)
     log.write(f"===== build: {' '.join(cmd)} (exit {proc.returncode})\n{proc.stdout}{proc.stderr}\n")
     log.flush()
     if proc.returncode:
         raise ValueError(f"slot-build guard rejected: {proc.stderr.strip() or proc.stdout.strip()}")
     receipt = target / "receipts" / f"{unit}.json"
-    while True:
-        fields = show_unit(unit, slot)
-        if fields.get("ActiveState") in ("inactive", "failed") or fields.get("LoadState") == "not-found":
-            if fields.get("Result") != "success":
-                detail = ""
-                if receipt.exists():
-                    failed_receipt = json.loads(receipt.read_text())
-                    detail = f": {failed_receipt.get('result')}: {failed_receipt.get('dep_info_errors')}"
-                raise ValueError(f"slot-build unit failed: {fields.get('Result')}{detail}")
-            break
-        if fields.get("SubState") == "exited":
-            confirm_terminated(unit, slot)
+    while (fields := build_state(unit, slot)) and fields["SubState"] == "running":
         time.sleep(1)
+    if fields and fields["Result"] != "success":
+        detail = ""
+        if receipt.exists():
+            failed_receipt = json.loads(receipt.read_text())
+            detail = f": {failed_receipt.get('result')}: {failed_receipt.get('dep_info_errors')}"
+        raise ValueError(f"slot-build unit failed: {fields['Result']}{detail}")
     if not receipt.exists():
         raise ValueError("slot-build certification receipt missing")
     data = json.loads(receipt.read_text())

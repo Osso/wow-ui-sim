@@ -208,6 +208,11 @@ class SlotBuildTests(unittest.TestCase):
                 result = self.module.with_lane_jobs(argv)
                 self.assertEqual(result[2:4], ["-j", jobs])
 
+    def test_own_jobs_replace_every_lane_limit(self):
+        self.assertEqual(
+            self.module.with_lane_jobs(["cargo", "test", "-j1", "--all-targets", "--features", "optional-tests"], 4),
+            ["cargo", "test", "-j", "4", "--all-targets", "--features", "optional-tests"])
+
     def test_retail_optional_jobs_respect_cargo_boundary(self):
         cases = [
             (["test", "-j3", "--lib", "--tests", "--features", "tools,optional-tests"], "1"),
