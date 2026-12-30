@@ -399,6 +399,9 @@ mod classic_gossip_window;
 #[path = "../classic_guild_commands.rs"]
 mod classic_guild_commands;
 
+#[path = "../classic_instance_dialogs.rs"]
+mod classic_instance_dialogs;
+
 #[path = "../classic_item_tooltips.rs"]
 mod classic_item_tooltips;
 

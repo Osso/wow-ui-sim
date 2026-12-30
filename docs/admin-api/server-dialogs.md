@@ -46,7 +46,7 @@ only; it does not start a trade or fire an event.
 The original `Blizzard_SecureTransferUI` test supplies distinct partners and
 warning values. This does not establish native defaults.
 
-## Instance countdowns (Retail and WoW Forever)
+## Instance countdowns (all clients)
 
 Countdowns run on the simulator clock (`A_Admin.SetManualClock` /
 `A_Admin.AdvanceTime`). An expired or absent countdown reads `0`.
@@ -66,4 +66,4 @@ lock), `false` fires `INSTANCE_LOCK_WARNING`. `nil` seconds clears the lock and
 fires `INSTANCE_LOCK_STOP`. Answers `GetInstanceLockTimeRemaining()`
 (`timeLeft, extending, #encounters, #killed`) and
 `GetInstanceLockTimeRemainingEncounter(index)` (`name, texture, killed,
-ineligible`; nothing outside the list).
+ineligible`; nothing outside the list). `RespondInstanceLock(accept)` ends the lock question.

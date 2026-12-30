@@ -232,10 +232,8 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
             "GetInstanceLockTimeRemainingEncounter",
             get_instance_lock_time_remaining_encounter,
         ),
+        ("RespondInstanceLock", respond_instance_lock),
     ];
-    if crate::client_profile::ACTIVE.shares_retail_12_api() {
-        LuaApiMut::register_function(lua, "RespondInstanceLock", respond_instance_lock)?;
-    }
     for (name, function) in functions {
         LuaApiMut::register_function(lua, name, *function)?;
     }
