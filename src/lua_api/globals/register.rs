@@ -113,8 +113,7 @@ fn register_bootstrap_client_globals(
     super::real::classic_difficulty::register_all(lua)?;
     #[cfg(classic_client_api)]
     super::real::unit_observations::register_all(lua)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    super::real::spell_confirmation_prompts::register_query(lua)?;
+    super::real::spell_confirmation_prompts::register_all(lua)?;
     super::real::chat_type_index::register_all(lua)?;
     Ok(())
 }
@@ -303,10 +302,7 @@ fn register_unit_context(lua: &mut rilua::Lua) -> crate::Result<()> {
         feature = "retail-12-0-5",
         any(feature = "profile-retail", feature = "client-ptr")
     ))]
-    {
-        super::real::unit_spell_target_name::register_all(lua)?;
-        super::real::spell_confirmation_prompts::register_all(lua)?;
-    }
+    super::real::unit_spell_target_name::register_all(lua)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::real::unit_speed::register_all(lua)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -486,7 +482,7 @@ fn register_action_and_item_verbs(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::combat_verbs::register_all(lua)?;
     super::inventory_verbs::register_all(lua)?;
     super::real::item_dialogs::register(lua)?;
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(any(feature = "retail-12-1-5", classic_client_api))]
     rilua::LuaApiMut::register_function(
         lua,
         "FlyoutHasSpell",

@@ -179,23 +179,6 @@ if GetAvailableBandwidth == nil then
 end
 "#;
 
-// Historical/nonmainline profiles retain only their prior inert query.
-#[cfg(not(any(
-    all(
-        feature = "retail-12-0-5",
-        any(feature = "profile-retail", feature = "client-ptr")
-    ),
-    feature = "client-retail",
-    feature = "client-wowforever"
-)))]
-const UNMODELED_SPELL_CONFIRMATION_QUERY_LUA: &str = r#"
-if GetSpellConfirmationPromptsInfo == nil then
-    function GetSpellConfirmationPromptsInfo()
-        return {}
-    end
-end
-"#;
-
 // Profiles without the modeled native registration keep the inert compatibility value.
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const SOCIAL_UI_DEFAULTS_LUA: &str = r#"
@@ -237,15 +220,6 @@ fn has_cinematic_summary() -> bool {
 }
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(not(any(
-        all(
-            feature = "retail-12-0-5",
-            any(feature = "profile-retail", feature = "client-ptr")
-        ),
-        feature = "client-retail",
-        feature = "client-wowforever"
-    )))]
-    lua.exec(UNMODELED_SPELL_CONFIRMATION_QUERY_LUA)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     lua.exec(UNMODELED_WORLD_PRESENCE_LUA)?;
     lua.exec(INERT_GLOBAL_DEFAULTS_LUA)?;
@@ -341,7 +315,6 @@ if Ambiguate("Alyth-Realm", "none") ~= "Alyth-Realm" then return "ambiguate_none
 if AreTalentsLocked() ~= false then return "talents_locked" end
 if GetGuildFactionGroup() ~= EXPECTED_GUILD_FACTION then return "guild_faction" end
 if WorldLootObjectExists("player") ~= false then return "world_loot_object" end
-if #GetSpellConfirmationPromptsInfo() ~= 0 then return "spell_prompts" end
 if #GetActiveLootRollIDs() ~= 0 then return "loot_rolls" end
 if GetNumArenaOpponents() ~= 0 then return "arena" end
 if GetNumArenaOpponentSpecs() ~= 0 then return "arena_specs" end

@@ -154,14 +154,6 @@ macro_rules! build_empty_sim_state {
             screenshot: Default::default(),
             private_aura_anchors: crate::c_api::private_aura_anchors::PrivateAuraAnchors::default(),
             private_aura_data: Default::default(),
-            #[cfg(any(
-                all(
-                    feature = "retail-12-0-5",
-                    any(feature = "profile-retail", feature = "client-ptr")
-                ),
-                feature = "client-retail",
-                feature = "client-wowforever"
-            ))]
             pending_spell_confirmation_prompts: HashMap::new(),
             #[cfg(feature = "nameplate-hit-test-insets")]
             nameplate_hit_test_insets:

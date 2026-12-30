@@ -253,3 +253,32 @@ fn channel_window_shows_the_members_and_makes_one_the_owner() {
     let owner = env.state().borrow().chat_channels[0].owner.clone();
     assert_eq!(owner.as_deref(), Some("Aster"));
 }
+
+/// The buttons of the spell confirmation answer the prompt.
+#[test]
+fn spell_confirmation_dialogs_answer_the_prompt() {
+    let env = env();
+    run(
+        &env,
+        r#"
+        local kind = Enum.ConfirmationPromptUIType
+        local function Queue(spellID, confirmType)
+            A_Admin.QueueSpellConfirmationPrompt({
+                spellID = spellID, confirmType = confirmType, text = "Leave the ship?",
+                duration = 30, currencyID = 0, currencyCost = 0, difficultyID = 0,
+                displayItemID = 0, itemContext = 0, treasureContextLevel = 0,
+            })
+            assert(#GetSpellConfirmationPromptsInfo() == 1)
+        end
+        Queue(401, kind.StaticText)
+        Dialog("SPELL_CONFIRMATION_PROMPT"):GetButton1():Click()
+        assert(#GetSpellConfirmationPromptsInfo() == 0, "accepted")
+        Queue(402, kind.StaticText)
+        Dialog("SPELL_CONFIRMATION_PROMPT"):GetButton2():Click()
+        assert(#GetSpellConfirmationPromptsInfo() == 0, "declined")
+        Queue(403, kind.SimpleWarning)
+        Dialog("SPELL_CONFIRMATION_WARNING"):GetButton1():Click()
+        assert(#GetSpellConfirmationPromptsInfo() == 0, "warning confirmed")
+        "#,
+    );
+}

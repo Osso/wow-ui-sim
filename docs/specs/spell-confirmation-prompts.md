@@ -1,6 +1,6 @@
 # Spell confirmation prompts
 
-Retail and Forever expose the state-backed `GetSpellConfirmationPromptsInfo()` query and the explicit simulator input `A_Admin.QueueSpellConfirmationPrompt(record)`. PTR uses the Mainline 12.0.5 query/input/action surface. Accept/decline actions are registered only with `retail-12-0-5` plus `profile-retail` or `client-ptr`. The Forever query and admin input are simulator behavior; native Forever parity is unverified. The admin input is not a native WoW API. Fixtures use actual registered APIs, never generic event injection or test-time replacements. [Audit context](../wiki/investigations/patch-12-0-5-api-audit.md).
+Every client except Wrath exposes the state-backed `GetSpellConfirmationPromptsInfo()` query, and every client the explicit simulator input `A_Admin.QueueSpellConfirmationPrompt(record)`. Accept/decline actions are registered on Retail, PTR, Mists, Era and Anniversary: both Classic captures have the names, and their `GameDialogDefs.lua` calls them from the buttons of `SPELL_CONFIRMATION_PROMPT` and `SPELL_CONFIRMATION_WARNING`. The Forever query and admin input are simulator behavior; native Forever parity is unverified. The admin input is not a native WoW API. Fixtures use actual registered APIs, never generic event injection or test-time replacements. [Audit context](../wiki/investigations/patch-12-0-5-api-audit.md).
 
 ## What it must do
 
@@ -8,7 +8,7 @@ Retail and Forever expose the state-backed `GetSpellConfirmationPromptsInfo()` q
 - [x] Accept a complete caller-supplied record through `A_Admin.QueueSpellConfirmationPrompt(record)` on Retail and Forever. All ten fields below are explicit and nonnil; do not fabricate spell, item, currency, difficulty or timing values.
 - [x] Retain the record before synchronously dispatching exactly ten `SPELL_CONFIRMATION_PROMPT` arguments. A real frame listener querying pending state during dispatch must see the new record before the admin call returns.
 - [x] Retain two different spell IDs independently, with all supplied values preserved. No native query ordering is asserted.
-- [x] On Retail/PTR, infer pending lifecycle only: accept/decline remove only the matching spell ID; absent IDs do nothing; repeated queue input for one spell ID replaces its entire record without adding a duplicate. Forever exposes no accept/decline action surface.
+- [x] On each client with the actions, infer pending lifecycle only: accept/decline remove only the matching spell ID; absent IDs do nothing; repeated queue input for one spell ID replaces its entire record without adding a duplicate. Forever exposes no accept/decline action surface.
 - [x] Return independent record/sequence snapshots and copy caller input; mutations cannot change retained data, earlier snapshots, subsequent queries or another environment's state.
 
 ### Source-grounded event/query mapping

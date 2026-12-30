@@ -355,14 +355,6 @@ pub mod specialization_helpers;
 pub mod specialization_legacy;
 #[cfg(feature = "retail-12-1-5")]
 pub(crate) mod specialization_system;
-#[cfg(any(
-    all(
-        feature = "retail-12-0-5",
-        any(feature = "profile-retail", feature = "client-ptr")
-    ),
-    feature = "client-retail",
-    feature = "client-wowforever"
-))]
 pub(crate) mod spell_confirmation_prompts;
 pub mod spell_flyout_legacy;
 pub(crate) mod spell_intro;
