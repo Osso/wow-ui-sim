@@ -176,17 +176,50 @@ fn tree_info_has_the_title_and_the_texture_kit_of_the_tree() {
         .unwrap();
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 #[test]
 fn the_system_of_a_tree_comes_from_the_table_of_the_client() {
-    let env = env();
-    env.exec("assert(C_Traits.GetSystemIDByTreeID(1262) == 61)")
+    // Skyriding, a tree that only PTR has, a Forever class tree, a Forever legacy tree.
+    let systems: String = env()
+        .eval(
+            r#"
+            local systems = {}
+            for _, tree in ipairs({672, 1160, 1100, 1188}) do
+                table.insert(systems, tostring((C_Traits.GetSystemIDByTreeID(tree))))
+            end
+            return table.concat(systems, ",")
+            "#,
+        )
         .unwrap();
-    let new_on_ptr: Option<i32> = env
-        .eval("return (C_Traits.GetSystemIDByTreeID(1160))")
+    let expected = if cfg!(feature = "client-wowforever") {
+        "nil,nil,10,45"
+    } else if cfg!(feature = "client-ptr") {
+        "1,39,nil,nil"
+    } else {
+        "1,nil,nil,nil"
+    };
+    assert_eq!(systems, expected);
+}
+
+/// Stock `DragonridingUtil.lua` and `SetConfigIDBySystemID` read a missing config as nil.
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_has_no_skyriding_config_and_finds_a_legacy_config_by_system() {
+    env()
+        .exec(
+            r#"
+            assert(C_Traits.GetConfigIDBySystemID(1) == nil)
+            assert(C_Traits.GetConfigIDByTreeID(672) == nil)
+            assert(C_Traits.GetConfigInfo(1) == nil)
+            assert(C_Traits.GetConfigIDBySystemID(45) == 1187)
+            assert(C_Traits.GetConfigIDBySystemID(10) == nil, "class trees have combat configs")
+            "#,
+        )
         .unwrap();
-    let expected = cfg!(feature = "client-ptr").then_some(39);
-    assert_eq!(new_on_ptr, expected);
 }
 
 #[test]
@@ -968,7 +1001,9 @@ const CONFIG_INFO: &str = r#"
         assert(tree == nil or #info.treeIDs == 1 and info.treeIDs[1] == tree, text)
     end
     check(C_ClassTalents.GetActiveConfigID(), COMBAT)
-    check(C_Traits.GetConfigIDByTreeID(672), GENERIC, 672)
+    local skyriding = C_Traits.GetConfigIDByTreeID(672)
+    assert((skyriding ~= nil) == HAS_SKYRIDING)
+    if skyriding then check(skyriding, GENERIC, 672) end
     check(C_Traits.GetConfigIDByTreeID(9201), GENERIC, 9201)
     for _, unknown in ipairs({-2, 987654}) do
         assert(select('#', C_Traits.GetConfigInfo(unknown)) == 0, unknown)
@@ -980,7 +1015,11 @@ const CONFIG_INFO: &str = r#"
 /// Clean room answer 514, parts 1 to 3.
 #[test]
 fn a_config_record_has_five_keys_and_an_unknown_config_has_no_record() {
-    env().exec(CONFIG_INFO).expect("config records");
+    let env = env();
+    let has_skyriding = !cfg!(feature = "client-wowforever");
+    env.exec(&format!("HAS_SKYRIDING = {has_skyriding}"))
+        .unwrap();
+    env.exec(CONFIG_INFO).expect("config records");
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]

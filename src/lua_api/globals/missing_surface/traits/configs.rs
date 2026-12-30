@@ -109,18 +109,22 @@ pub(super) fn is_loaded_combat_config(sim: &SimState, id: i32) -> bool {
     sim.talents.is_active_config(id) || groups.any(|row| row.is_combat && row.id == id)
 }
 
+/// The skyriding tree has no system on Forever, so its config does not exist there.
 /// INFERRED (R88h96): the config of a Forever legacy tree has the number of its tree.
 fn generic_config_ids() -> impl Iterator<Item = i32> {
     let legacy_trees = crate::c_api::forever_talents::LEGACY_TREES;
     let legacy = legacy_trees.into_iter().filter(|&tree| legacy_tree(tree));
-    [GENERIC_CONFIG_ID, DELVES_COMPANION_CONFIG_ID]
+    let skyriding = system_id(GENERIC_TRAIT_TREE_ID).map(|_| GENERIC_CONFIG_ID);
+    skyriding
         .into_iter()
+        .chain([DELVES_COMPANION_CONFIG_ID])
         .chain(legacy.map(|tree| tree as i32))
 }
 
-/// Native maps the tree to its system and takes the first Generic config of that system. Here no
-/// two Generic configs share a system, so the config of the tree itself is the same one. A class
-/// tree has no Generic config.
+/// Native maps the tree to its system and takes the first Generic config of that system. The three
+/// Forever legacy trees share system 45; each has its own config here, so this looks for the config
+/// of the tree itself. UNKNOWN: how many legacy configs a Forever player has. A class tree has no
+/// Generic config.
 fn config_id_for_tree_id(state: &LuaState, tree_id: u32) -> Option<i32> {
     generic_config_ids().find(|&id| trait_tree_id_for_config(state, id) == Some(tree_id))
 }
