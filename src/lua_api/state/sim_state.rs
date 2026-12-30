@@ -1570,7 +1570,6 @@ pub struct SimState {
     #[cfg(feature = "interaction-dialogs")]
     pub interaction_dialogs: crate::lua_api::globals::real::interaction_dialogs::DialogState,
     /// Trade request the player has open (`real/player_requests.rs`).
-    #[cfg(feature = "player-requests")]
     pub player_requests: crate::lua_api::globals::real::player_requests::PlayerRequests,
     /// `/chatlog` and `/combatlog` toggles (`real/session_logging.rs`).
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

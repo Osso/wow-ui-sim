@@ -139,10 +139,7 @@ pub(super) fn push_accept_update(
 
 /// `CancelTrade()` — close the trade window. Fires `TRADE_CLOSED`.
 fn cancel_trade(state: &mut LuaState) -> LuaResult<u32> {
-    #[cfg(feature = "player-requests")]
-    {
-        borrow_state_mut(state)?.player_requests.trade_request = None;
-    }
+    borrow_state_mut(state)?.player_requests.trade_request = None;
     let rollback = rollback_trade(&mut *borrow_state_mut(state)?);
     if let Some(bags) = rollback {
         crate::c_api::new_items::publish_bag_receipts(state, bags)?;
@@ -560,7 +557,6 @@ fn register_c_trade_info(state: &mut LuaState) -> LuaResult<()> {
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "InitiateTrade", initiate_trade)?;
     LuaApiMut::register_function(lua, "AcceptTrade", accept_trade)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     LuaApiMut::register_function(
         lua,
         "CancelTradeAccept",

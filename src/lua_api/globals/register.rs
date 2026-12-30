@@ -372,7 +372,6 @@ fn register_interaction_and_merchant_actions(lua: &mut rilua::Lua) -> crate::Res
     super::real::interaction_dialogs::register_all(lua)?;
     #[cfg(feature = "quest-giver-requests")]
     super::real::quest_giver_requests::register_all(lua)?;
-    #[cfg(feature = "player-requests")]
     super::real::player_requests::register_all(lua)?;
     super::real::merchant_purchases::register_all(lua)?;
     #[cfg(classic_client_api)]

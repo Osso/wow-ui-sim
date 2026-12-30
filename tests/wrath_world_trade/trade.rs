@@ -74,3 +74,24 @@ fn cancelled_trade_closes_and_returns_the_offer() {
     );
     assert_eq!(bag_count(&env, 159), 1, "returned offer");
 }
+
+#[test]
+fn accepting_the_trade_dialog_opens_the_window() {
+    let env = open_env();
+    run_with_replies(
+        &env,
+        r#"
+        A_Admin.RequestTrade("Jaina")
+        local dialog = assert(StaticPopup_FindVisible("TRADE"), "the trade dialog opens")
+        _G[dialog:GetName() .. "Button1"]:Click()
+        "#,
+    );
+    run(
+        &env,
+        r#"
+        assert(TradeFrame:IsVisible() and not StaticPopup_FindVisible("TRADE"))
+        assert(TradeFrameRecipientNameText:GetText() == "Jaina")
+        assert(InitiateRolePoll == nil, "3.3.5a does not have it")
+        "#,
+    );
+}

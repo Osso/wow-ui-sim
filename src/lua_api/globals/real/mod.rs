@@ -294,7 +294,6 @@ pub mod player_facing;
 pub mod player_identity;
 pub(crate) mod player_languages;
 pub mod player_probes;
-#[cfg(feature = "player-requests")]
 pub(crate) mod player_requests;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod portraits;

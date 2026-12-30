@@ -5,6 +5,7 @@ INFERRED simulator contract from the pinned original UI and R88h149; native sett
 ## What it must do
 
 - [x] A successful player item placement must publish TRADE_PLAYER_ITEM_CHANGED with the one-based slot after the model changes.
+- [ ] Every client has `BeginTrade()` (Accept of the stock `TRADE` dialog) and `CancelTradeAccept()`. Tests of the classic windows: `tests/classic_request_windows.rs`.
 - [x] VERIFIED (Forever, R88h203): `CancelTradeAccept()` clears local acceptance and dispatches `TRADE_ACCEPT_UPDATE(0, targetAccepted)`; it does not dispatch `TRADE_CLOSED`. INFERRED: the simulator retains the staged offer and wallet balance. The original Cancel while unaccepted still closes the window and returns the staged item.
 - VERIFIED (Forever 70707): `Blizzard_UIPanels_Game.toc:116–117` selects `Mainline/TradeFrame.xml:420–436` and `Mainline/TradeFrame.lua:211–241`. The original Cancel handler establishes the no-argument call; R88h203 verifies native registration.
 

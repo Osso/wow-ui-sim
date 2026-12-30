@@ -1,5 +1,5 @@
 //! Player-initiated requests from `PlayerScriptDocumentation.lua` and
-//! `UnitRoleDocumentation.lua` (byte-identical Retail/Forever declarations).
+//! `UnitRoleDocumentation.lua`. 3.3.5a has only `BeginTrade`.
 //!
 //! - `InitiateRolePoll()`: the raid manager role-poll button. A group leader or
 //!   assistant starts the poll: `ROLE_POLL_BEGIN(playerName)` opens
@@ -11,6 +11,7 @@
 
 use super::interaction_dialogs::{Arg, fire};
 use crate::c_api::c_lfg_info::{PremadeGroupFinderStyle, current_style};
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state::{SimState, TradeState};
 use crate::lua_bridge::{FromStack, TableBuilder};
@@ -102,12 +103,14 @@ fn begin_trade(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
-    LuaApiMut::register_function(
-        lua,
-        "AreClassRolesSoftSuggestions",
-        are_class_roles_soft_suggestions,
-    )?;
-    LuaApiMut::register_function(lua, "InitiateRolePoll", initiate_role_poll)?;
+    if ACTIVE != ClientProfile::Wrath {
+        LuaApiMut::register_function(
+            lua,
+            "AreClassRolesSoftSuggestions",
+            are_class_roles_soft_suggestions,
+        )?;
+        LuaApiMut::register_function(lua, "InitiateRolePoll", initiate_role_poll)?;
+    }
     LuaApiMut::register_function(lua, "BeginTrade", begin_trade)
 }
 

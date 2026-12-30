@@ -7,7 +7,7 @@ mod stable;
 mod world_map;
 
 use super::{Aliases, Functions};
-use crate::c_api::c_trade_info::{cancel_trade_accept, pickup_trade_money};
+use crate::c_api::c_trade_info::pickup_trade_money;
 use crate::c_api::merchant_repair::{quote_repair_all, repair_all};
 use crate::c_api::quest_objectives::{get_item_drop, get_item_drop_count};
 use crate::lua_api::globals::real::classic_pet_stable as pet_stable;
@@ -22,7 +22,6 @@ pub(super) const FUNCTIONS: Functions = &[
     ("AcceptTrade", accept_trade),
     ("BuyStableSlot", pet_stable::buy_stable_slot),
     ("CanMerchantRepair", merchant::can_merchant_repair),
-    ("CancelTradeAccept", cancel_trade_accept),
     ("ClickStablePet", pet_stable::click_stable_pet),
     ("GetCorpseMapPosition", world_map::get_corpse_map_position),
     ("GetCurrentMapAreaID", world_map::get_current_map_area_id),

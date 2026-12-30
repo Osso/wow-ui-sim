@@ -108,3 +108,61 @@ fn duel_row_of_the_party_menu_challenges_that_member() {
         );
     }
 }
+
+#[test]
+fn trade_dialog_opens_the_trade_window_or_refuses() {
+    let env = env();
+    run(
+        &env,
+        r#"
+        A_Admin.RequestTrade("Aster")
+        Dialog("TRADE"):GetButton2():Click()
+        BeginTrade()
+        assert(not TradeFrame:IsShown(), "the refused request is gone")
+        A_Admin.RequestTrade("Birch")
+        Dialog("TRADE"):GetButton1():Click()
+        A_Admin.AdvanceTime(.3)
+        assert(TradeFrame:IsShown() and not StaticPopup_FindVisible("TRADE"))
+        assert(TradeFrameRecipientNameText:GetText() == "Birch")
+        "#,
+    );
+}
+
+/// The first click on Cancel takes the acceptance back; the second one closes the trade.
+#[test]
+fn trade_cancel_button_takes_the_acceptance_back_first() {
+    let env = env();
+    run(
+        &env,
+        r#"
+        A_Admin.RequestTrade("Birch")
+        Dialog("TRADE"):GetButton1():Click()
+        A_Admin.AdvanceTime(.3)
+        TradeFrameTradeButton:Click()
+        A_Admin.AdvanceTime(.3)
+        assert(TradeHighlightPlayer:IsShown() and not TradeFrameTradeButton:IsEnabled())
+        TradeFrameCancelButton:Click()
+        A_Admin.AdvanceTime(.3)
+        assert(TradeFrame:IsShown() and not TradeHighlightPlayer:IsShown())
+        assert(TradeFrameTradeButton:IsEnabled())
+        TradeFrameCancelButton:Click()
+        A_Admin.AdvanceTime(.3)
+        assert(not TradeFrame:IsShown())
+        "#,
+    );
+}
+
+#[test]
+fn role_poll_of_the_leader_opens_the_poll_window() {
+    let env = env();
+    run(
+        &env,
+        r#"
+        A_Admin.SetPartySize(0)
+        assert(InitiateRolePoll() == false and not RolePollPopup:IsShown())
+        A_Admin.SetPartySize(2)
+        A_Admin.SetPartyLeader(0)
+        assert(InitiateRolePoll() == true and RolePollPopup:IsShown())
+        "#,
+    );
+}

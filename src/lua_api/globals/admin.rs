@@ -1371,7 +1371,6 @@ fn register_inventory_misc(b: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function("ToggleDebugAnchors", toggle_debug_anchors)?;
     #[cfg(feature = "interaction-dialogs")]
     let b = super::real::interaction_dialogs::register_admin(b)?;
-    #[cfg(feature = "player-requests")]
     let b = super::real::player_requests::register_admin(b)?;
     let b = super::real::merchant_offer_cost::register_admin(b)?;
     let b = super::real::merchant_purchases::register_admin(b)?;

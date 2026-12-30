@@ -1251,7 +1251,6 @@ macro_rules! build_empty_sim_state {
             stable_reads: crate::c_api::c_stable_info::forever::StableReadState::default(),
             #[cfg(feature = "interaction-dialogs")]
             interaction_dialogs: Default::default(),
-            #[cfg(feature = "player-requests")]
             player_requests: Default::default(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             session_logging: Default::default(),
