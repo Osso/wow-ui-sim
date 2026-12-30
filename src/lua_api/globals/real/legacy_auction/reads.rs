@@ -3,12 +3,12 @@
 use super::rows::{self, LegacyRow};
 use super::{number_arg, push_string, string_arg};
 use crate::c_api::item_spell::classic_item_catalog;
-use crate::c_api::item_spell::item_link_for_id;
+use crate::c_api::item_spell::{item_guid_for_bag_slot, item_link_for_id};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::items::ItemInfo;
 use crate::lua_api::SimState;
 use crate::lua_api::globals::real::texture_result::push_texture;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, RustFn, Val};
 
@@ -239,7 +239,14 @@ fn get_auction_sell_item_info(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Num(value));
     }
     state.push(Val::Num(f64::from(sell_item.item_id)));
-    Ok(10)
+    if ACTIVE == ClientProfile::Wrath {
+        return Ok(10);
+    }
+    // VERIFIED consumer: Classic/Blizzard_AuctionUI.lua:2303 reads the item GUID after the item ID.
+    // The item has no bag slot now, so its GUID names slot 0, which no bag has.
+    let guid = create_string(state, &item_guid_for_bag_slot(0, 0, sell_item.item_id));
+    state.push(guid);
+    Ok(11)
 }
 
 /// `NEW_AUCTION_UPDATE` reads these after the item leaves the slot: the Wrath
