@@ -142,10 +142,11 @@ fn expected_metadata() -> [String; 5] {
     } else {
         "[RegionalTextLocale]"
     };
-    // The Classic clients do not have GetAddOnOptionalDependencies.
-    let optional = match ACTIVE {
-        ClientProfile::Retail | ClientProfile::WowForever => format!("Phantom{region}"),
-        _ => "<no function>".to_owned(),
+    // UNKNOWN on Wrath: it has no documentation of the function, and the simulator does not have it there.
+    let optional = if ACTIVE == ClientProfile::Wrath {
+        "<no function>".to_owned()
+    } else {
+        format!("Phantom{region}")
     };
     [
         format!("bad{game}"),
@@ -161,13 +162,12 @@ fn assert_loaded_metadata(env: &WowLuaEnv) {
         .eval(
             r#"
         local name = "Blizzard_LoadLocale"
+        local optional = C_AddOns.GetAddOnOptionalDependencies
         return table.concat({
             C_AddOns.GetAddOnMetadata(name, "X-Probe"),
             C_AddOns.GetAddOnMetadata(name, "Title"),
             table.concat({ C_AddOns.GetAddOnDependencies(name) }, ","),
-            C_AddOns.GetAddOnOptionalDependencies
-                and table.concat({ C_AddOns.GetAddOnOptionalDependencies(name) }, ",")
-                or "<no function>",
+            optional and table.concat({ optional(name) }, ",") or "<no function>",
             C_AddOns.GetAddOnMetadata(name, "X-OnlyVariable") or "<nil>",
         }, "\n")
     "#,
