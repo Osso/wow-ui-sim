@@ -1625,9 +1625,6 @@ pub static ENUMS: &[crate::EnumTable<i64>] = &[
     ("CharacterCreateRaceMode", &[("Normal", 0), ("Allied", 1)]),
     // value source: earlier simulator table
     ("CharacterCreateType", &[("Normal", 0), ("Boost", 1), ("TrialBoost", 2)]),
-    // value source: Retail documentation
-    ("QuestWatchType", &[("Automatic", 0), ("Manual", 1)]),
-    ("QuestWatchTypeMeta", &[("MinValue", 0), ("MaxValue", 1), ("NumValues", 2)]),
     // value source: earlier simulator table
     ("ValueAddedServiceType", &[("PaidNameChange", 0), ("PaidRaceChange", 1), ("PaidFactionChange", 2), ("PaidCharacterTransfer", 3)]),
     // value source: earlier simulator table

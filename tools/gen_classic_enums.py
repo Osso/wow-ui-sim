@@ -30,13 +30,11 @@ def numbered(*names):
 
 # Native values of these enums are unknown. The source names where each value comes from.
 VENDOR_ONLY = {
-    "CharacterCreateRaceMode": ("earlier simulator table", numbered("Normal", "Allied"), False),
-    "CharacterCreateType": ("earlier simulator table", numbered("Normal", "Boost", "TrialBoost"), False),
-    "QuestWatchType": ("Retail documentation", numbered("Automatic", "Manual"), True),
+    "CharacterCreateRaceMode": ("earlier simulator table", numbered("Normal", "Allied")),
+    "CharacterCreateType": ("earlier simulator table", numbered("Normal", "Boost", "TrialBoost")),
     "ValueAddedServiceType": (
         "earlier simulator table",
         numbered("PaidNameChange", "PaidRaceChange", "PaidFactionChange", "PaidCharacterTransfer"),
-        False,
     ),
     "VasQueueStatus": (
         "earlier simulator table",
@@ -44,16 +42,18 @@ VENDOR_ONLY = {
             "UnderAnHour", "OneToThreeHours", "ThreeToSixHours", "SixToTwelveHours", "OverTwelveHours",
             *(f"Over_{days}_Days" for days in range(1, 8)),
         ),
-        False,
     ),
 }
 # No Classic capture has these. Only files that a Classic client does not load read them, or
 # code behind `C_ClickBindings` and the click-binding mode, which these clients do not have.
+# Exception: Mists loads a reader of `QuestWatchType` (`Wrath/QuestMapFrame.lua:208`). The Mists
+# program has no such name (clean room answer 528, INFERRED), so that line fails there too.
 NOT_PUBLISHED = {
     "ClickBindingType",
     "ConquestProgressBarDisplayType",
     "ItemRedundancySlot",
     "PvpMatchmakingType",
+    "QuestWatchType",
     "SpellBookSkillLineIndex",
 }
 # The three clients document these, but only the Mists capture has them. Era and Anniversary do
@@ -185,11 +185,9 @@ def enum_rows(tables, strings):
 
 def vendor_rows():
     lines = []
-    for name, (source, values, has_meta) in sorted(VENDOR_ONLY.items()):
+    for name, (source, values) in sorted(VENDOR_ONLY.items()):
         lines.append(f"    // value source: {source}")
         lines.append(row(name, values))
-        if has_meta:
-            lines.append(row(f"{name}Meta", computed_meta(values)))
     return lines
 
 

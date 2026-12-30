@@ -152,9 +152,8 @@ fn enum_has_client_read_values_and_no_retail_additions() {
         r#"
         -- Listed by wowless, or read by client code only.
         assert(Enum.AccountStateLoadedFlags.AchievementsLoaded == "0x0000000000000001")
-        assert(Enum.QuestWatchType.Manual == 1 and Enum.QuestWatchTypeMeta.NumValues == 2)
         -- Retail-only tables of the simulator.
-        for _, name in ipairs({ "SecondsFormatterRounding", "ReputationSortType", "PingMode", "ClickBindingType" }) do
+        for _, name in ipairs({ "SecondsFormatterRounding", "ReputationSortType", "PingMode", "ClickBindingType", "QuestWatchType" }) do
             assert(rawget(Enum, name) == nil, name)
         end
         -- The secure environment copies the final tables.
@@ -166,4 +165,30 @@ fn enum_has_client_read_values_and_no_retail_additions() {
     env.set_screen_mode(ScreenKind::Login);
     env.exec("assert(Enum.VasQueueStatus.Over_7_Days == 11)")
         .expect("client-read enum value of the character screens");
+}
+
+/// The Classic captures and clean room answer 528.
+#[test]
+fn the_quest_watch_constants_are_those_of_the_classic_clients() {
+    let env = WowLuaEnv::new().expect("create Lua environment");
+    let constants: String = env
+        .eval(
+            r#"
+            assert(rawget(Constants, "QuestWatchConsts") == nil)
+            local values = {}
+            for name, value in pairs(Constants.QuestWatchConsts_Classic) do
+                table.insert(values, name .. "=" .. value)
+            end
+            table.sort(values)
+            return table.concat(values, ",")
+            "#,
+        )
+        .expect("quest watch constants");
+    let world_quests = "MAX_WORLD_QUEST_HARD_WATCHES=5,MAX_WORLD_QUEST_WATCHES=1";
+    let expected = if cfg!(feature = "client-mists") {
+        format!("MAX_QUEST_WATCHES=25,{world_quests}")
+    } else {
+        world_quests.to_owned()
+    };
+    assert_eq!(constants, expected);
 }

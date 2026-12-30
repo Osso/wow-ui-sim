@@ -6,8 +6,10 @@
 
 - [ ] Every enum in the client's `Blizzard_APIDocumentationGenerated` files has exactly the documented members, values and `Meta`. Exception: `AuctionHouseFilterCategory` and `ItemCommodityStatus` are absent on Era and Anniversary, as in their captures.
 - [ ] Enums that no document lists come from wowless `enums.yaml` of the client.
-- [ ] Enums that only client code reads stay published. Each has a named value source in the generator (`VENDOR_ONLY`). Their native values are unknown. `QuestWatchType` is in no Classic capture, but Mists loads a reader (`Wrath/QuestMapFrame.lua`): unknown whether the client has it.
+- [ ] Enums that only client code reads stay published. Each has a named value source in the generator (`VENDOR_ONLY`). Their native values are unknown.
 - [ ] `ClickBindingType` is absent: no Classic capture has it, and its readers need `C_ClickBindings` or the click-binding mode.
+- [ ] `QuestWatchType` is absent: no Classic capture has it, and the Mists program does not have the name (answer 528). INFERRED for all three clients.
+- [ ] `Constants.QuestWatchConsts_Classic` has the members of the client: 1 world quest and 5 hard watches, on Mists also 25 quests. The Retail table `QuestWatchConsts` is absent.
 - [ ] No other enum of the simulator is in `Enum` when client code starts, in the ordinary or the secure environment.
 - [ ] The generator stops when a source differs between the three clients, or when client code reads an enum that has no source.
 

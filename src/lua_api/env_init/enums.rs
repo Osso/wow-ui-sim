@@ -183,6 +183,15 @@ end
 const MISSING_CONSTANTS_LUA: &str = include_str!("../globals/enum_data/missing_constants.lua");
 const CONSTANTS_VALUES_LUA: &str = include_str!("../globals/enum_data/constants_values.lua");
 const COMPAT_CONSTANTS_LUA: &str = include_str!("../globals/enum_data/compat_constants.lua");
+// `QuestConstantsDocumentation.lua:145-152` and the captures of the Classic clients. The Mists
+// table also has `MAX_QUEST_WATCHES`. `QuestWatchConsts` is the table of the other clients.
+const CLASSIC_QUEST_WATCH_CONSTANTS_LUA: &str = r#"
+Constants.QuestWatchConsts = nil
+Constants.QuestWatchConsts_Classic = {
+    MAX_WORLD_QUEST_WATCHES = 1,
+    MAX_WORLD_QUEST_HARD_WATCHES = 5,
+}
+"#;
 // Era and Anniversary `PetConstantsDocumentation.lua:172-190`: the file reads these
 // constants while it declares them.
 const PRE_WRATH_PET_CONSTANTS_LUA: &str = r#"
@@ -403,10 +412,10 @@ fn register_classic_constant_overrides(lua: &mut rilua::Lua) -> crate::Result<()
     lua.exec(
         "Constants.EditModeLayoutConsts.EditModeDefaultLayout = Enum.EditModePresetLayouts.Classic",
     )?;
-    if matches!(
-        crate::client_profile::ACTIVE,
-        ClientProfile::Era | ClientProfile::Anniversary
-    ) {
+    lua.exec(CLASSIC_QUEST_WATCH_CONSTANTS_LUA)?;
+    if crate::client_profile::ACTIVE == ClientProfile::Mists {
+        lua.exec("Constants.QuestWatchConsts_Classic.MAX_QUEST_WATCHES = 25")?;
+    } else {
         lua.exec(PRE_WRATH_PET_CONSTANTS_LUA)?;
     }
     register_classic_bank_constants(lua)
