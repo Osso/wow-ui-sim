@@ -138,8 +138,10 @@ fn bag_item() -> BagItem {
     }
 }
 
+/// The purchase of second 100, at second 200.
 fn purchase_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
+    env.exec("A_Admin.SetManualClock(200)").unwrap();
     {
         let mut sim = env.state().borrow_mut();
         sim.player.present = true;
@@ -150,13 +152,12 @@ fn purchase_env() -> WowLuaEnv {
             100,
             PurchaseRecord {
                 money: 12345,
-                expiration: 100,
+                purchased_at: 100,
                 items: vec![(2840, 7), (159, 9)],
                 currencies: vec![(1792, 3)],
                 modifications: [(4, false), (0, true), (5, true), (0, false)],
             },
         );
-        sim.purchase_inputs.refund_clock = 200;
     }
     env
 }
@@ -204,9 +205,14 @@ fn purchase_fields_counts_modifications_and_expiry() {
         .modifications = [(0, false); 4];
     env.exec("assert(C_Container.GetContainerItemPurchaseInfo(0,1,true).hasEnchants==false)")
         .unwrap();
-    env.state().borrow_mut().purchase_inputs.refund_clock = 7300;
-    env.exec("assert(select('#',C_Container.GetContainerItemPurchaseInfo(0,1,true))==0)")
-        .unwrap();
+    env.exec(
+        r#"
+        local f=C_Container.GetContainerItemPurchaseInfo
+        A_Admin.AdvanceTime(7099.5); assert(f(0,1,true).refundSeconds==1)
+        A_Admin.AdvanceTime(0.5); assert(select('#',f(0,1,true))==0)
+    "#,
+    )
+    .unwrap();
     env.state().borrow_mut().purchase_inputs.records.clear();
     env.exec("assert(select('#',C_Container.GetContainerItemPurchaseInfo(0,1,true))==0)")
         .unwrap();

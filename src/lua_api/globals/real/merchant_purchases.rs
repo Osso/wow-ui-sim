@@ -16,7 +16,7 @@
 use super::cursor_model;
 use super::merchant_filter::visible_merchant_item;
 use crate::c_api::bag_placement::{plan_placement, plan_placement_in_bag};
-use crate::c_api::container_purchase::PurchaseRecord;
+use crate::c_api::container_purchase::{PurchaseRecord, refund_clock};
 use crate::c_api::cursor_hold;
 use crate::c_api::item_count::is_carried_container;
 use crate::c_api::item_location::ItemSlot;
@@ -315,7 +315,7 @@ fn record_refund(sim: &mut SimState, slots: &[ItemSlot], price: u64, costs: &[Co
     }
     let record = PurchaseRecord {
         money: price,
-        expiration: sim.purchase_inputs.refund_clock,
+        purchased_at: refund_clock(sim),
         items,
         currencies,
         ..Default::default()

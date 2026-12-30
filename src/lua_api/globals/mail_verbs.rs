@@ -20,6 +20,7 @@
 //! Registered from `register_tail_globals` after `missing_surface` so the
 //! Rust impls overwrite any pre-existing stub_nil entries.
 
+use crate::c_api::container_purchase;
 use crate::c_api::item_location::ItemSlot;
 use crate::c_api::item_spell::item_equip::{
     dispatch_lock_transition, ensure_identity, find_identity_slot, set_lock_reason,
@@ -803,7 +804,7 @@ fn attach_cursor_item(state: &mut LuaState, slot: Option<usize>) -> LuaResult<()
 
 fn has_refund_time(sim: &SimState, draft: &MailDraftAttachment) -> bool {
     let identity = draft.item.owned_identity;
-    identity.is_some_and(|identity| sim.purchase_inputs.refundable(identity).is_some())
+    identity.is_some_and(|identity| container_purchase::refundable(sim, identity).is_some())
 }
 
 fn publish_refund_request(state: &mut LuaState, slot: usize) -> LuaResult<()> {

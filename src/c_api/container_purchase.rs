@@ -28,7 +28,6 @@ pub struct PurchaseInputs {
     /// By the identity of the owned item, not its template ID.
     pub records: HashMap<u64, PurchaseRecord>,
     pub excluded_identity: Option<u64>,
-    pub refund_clock: i64,
     /// Supplied classification of an owned item, not its template or bag slot.
     pub battle_pay: HashSet<u64>,
 }
@@ -36,7 +35,8 @@ pub struct PurchaseInputs {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct PurchaseRecord {
     pub money: u64,
-    pub expiration: i64,
+    /// Second of the simulator clock.
+    pub purchased_at: i64,
     /// Paid items: item ID and count, both above 0.
     pub items: Vec<(u32, u32)>,
     /// Paid currencies: currency ID and stored amount, both above 0.
@@ -46,24 +46,31 @@ pub struct PurchaseRecord {
     pub modifications: [(i64, bool); 4],
 }
 
-impl PurchaseInputs {
-    /// The record and the seconds of an item that can still be refunded.
-    pub(crate) fn refundable(&self, identity: u64) -> Option<(&PurchaseRecord, i128)> {
-        if self.excluded_identity == Some(identity) {
-            return None;
-        }
-        let record = self.records.get(&identity)?;
-        let seconds = i128::from(record.expiration) - i128::from(self.refund_clock) + 7200;
-        (seconds > 0).then_some((record, seconds))
-    }
+/// The refund clock counts whole seconds.
+pub(crate) fn refund_clock(sim: &SimState) -> i64 {
+    sim.clock_elapsed().as_secs() as i64
 }
 
-/// The purchase of the item in `slot`, while it can be refunded. R88k.2: the bank (-1), the
+/// The record and the seconds left of an item that can still be refunded.
+pub(crate) fn refundable(sim: &SimState, identity: u64) -> Option<(&PurchaseRecord, i64)> {
+    if sim.purchase_inputs.excluded_identity == Some(identity) {
+        return None;
+    }
+    let record = sim.purchase_inputs.records.get(&identity)?;
+    let seconds = record.purchased_at + 7200 - refund_clock(sim);
+    (seconds > 0).then_some((record, seconds))
+}
+
+/// The purchase of the item in `slot`, while it can be refunded.
+pub(crate) fn live_purchase(sim: &SimState, slot: ItemSlot) -> Option<(u64, &PurchaseRecord, i64)> {
+    let identity = recorded_purchase(sim, slot)?;
+    let (record, seconds) = refundable(sim, identity)?;
+    Some((identity, record, seconds))
+}
+
+/// The identity of the item in `slot` if it has a purchase record. R88k.2: the bank (-1), the
 /// containers above 16 and the inventory slots above 30 have none.
-pub(crate) fn live_purchase(
-    sim: &SimState,
-    slot: ItemSlot,
-) -> Option<(u64, &PurchaseRecord, i128)> {
+pub(crate) fn recorded_purchase(sim: &SimState, slot: ItemSlot) -> Option<u64> {
     let has_purchases = match slot {
         ItemSlot::Bag(bag, _) => bag != -1 && bag <= 16,
         ItemSlot::Equipment(slot) => (1..=30).contains(&slot),
@@ -71,9 +78,7 @@ pub(crate) fn live_purchase(
     if !sim.player.present || !has_purchases {
         return None;
     }
-    let identity = identity_at(sim, slot)?;
-    let (record, seconds) = sim.purchase_inputs.refundable(identity)?;
-    Some((identity, record, seconds))
+    identity_at(sim, slot).filter(|identity| sim.purchase_inputs.records.contains_key(identity))
 }
 
 #[cfg(not(feature = "client-wrath"))]
@@ -89,7 +94,7 @@ fn purchase_info(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 #[cfg(not(feature = "client-wrath"))]
-fn publish_record(state: &mut LuaState, record: &PurchaseRecord, seconds: i128) {
+fn publish_record(state: &mut LuaState, record: &PurchaseRecord, seconds: i64) {
     let table = create_table(state);
     table_set_static(state, table, "money", Val::Num(record.money as f64));
     table_set_static(

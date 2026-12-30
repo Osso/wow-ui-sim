@@ -810,13 +810,15 @@ fn a_worn_item_is_not_attached_and_stays_on_the_cursor() {
 
 /// Gives the item in the backpack slot a refund record of the full two hours.
 fn supply_refund_record(env: &WowLuaEnv, slot: i32) {
+    supply_purchase(env, slot, PurchaseRecord::default());
+}
+
+fn supply_purchase(env: &WowLuaEnv, slot: i32, record: PurchaseRecord) {
     let mut guard = env.state().borrow_mut();
     let sim = &mut *guard;
     let item = sim.bag_items.get_mut(&(0, slot)).expect("bag item");
     let identity = *item.owned_identity.get_or_insert(9_000_000 + slot as u64);
-    sim.purchase_inputs
-        .records
-        .insert(identity, PurchaseRecord::default());
+    sim.purchase_inputs.records.insert(identity, record);
 }
 
 /// The letter of `LETTER_WITH_ITEMS`, and a refundable item of backpack slot 2 in letter slot 2.
@@ -901,19 +903,23 @@ fn an_attach_of_a_refundable_item_asks_before_the_first_update() {
 
 #[test]
 fn an_attach_without_refund_time_does_not_ask() {
-    for refund_clock in [None, Some(7199), Some(7200)] {
+    for seconds_ago in [None, Some(7199), Some(7200)] {
         let env = env();
+        env.exec("A_Admin.SetManualClock(0)").unwrap();
         env.exec(LETTER_WITH_ITEMS).unwrap();
-        if let Some(clock) = refund_clock {
-            supply_refund_record(&env, 3);
-            env.state().borrow_mut().purchase_inputs.refund_clock = clock;
+        if let Some(seconds) = seconds_ago {
+            let record = PurchaseRecord {
+                purchased_at: -seconds,
+                ..Default::default()
+            };
+            supply_purchase(&env, 3, record);
         }
         event_log::install(&env);
         let events = attach_third_item(&env, 2);
         assert_eq!(
             has_request_event(&events),
-            refund_clock == Some(7199),
-            "{refund_clock:?}: {events:?}"
+            seconds_ago == Some(7199),
+            "{seconds_ago:?}: {events:?}"
         );
         env.exec("assert(HasSendMailItem(2))").unwrap();
     }

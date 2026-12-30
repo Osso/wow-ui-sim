@@ -6,7 +6,9 @@ VERIFIED: Forever 1.60.1.70707 and pinned Retail both declare `GetContainerItemP
 
 - [x] INFERRED: Return the live purchase summary and the paid items and currencies of the owned item in a bag or an inventory slot. A paid item shows its catalog icon and link, a currency its name. Index each type by its separate one-based ordinal. Return no values for an absent, expired or excluded record or an ordinal without a cost.
 - [x] INFERRED (patch notes 3.1): On every client, a bought item that does not stack keeps its price for two hours. Retail, PTR and Forever ask `C_MerchantFrame.IsMerchantItemRefundable`; the other clients need an extended cost.
-- [x] INFERRED: At an open merchant, `ContainerRefundItemPurchase` takes the item and gives back its money, items and currencies. Without room for the items, or with a locked item, nothing changes. An item that the cursor holds is refunded, and the cursor becomes empty.
+- [x] VERIFIED (Retail, Mists; clean-room answer 531): `refundSeconds` is the second of the purchase + 7200 - the present second, in whole seconds of the simulator clock. At 0 or less there is no summary.
+- [x] VERIFIED (same answer): `ContainerRefundItemPurchase` gives `ERR_INTERNAL_BAG_ERROR` without an item, without a purchase record or without an open merchant. The client checks nothing else.
+- [x] INFERRED (the server's part): At an open merchant, `ContainerRefundItemPurchase` takes the item and gives back its money, items and currencies. Without room for the items, with a locked item or after the refund time, nothing changes. An item that the cursor holds is refunded, and the cursor becomes empty.
 - [x] Wrath has the globals `GetContainerItemPurchaseInfo`, `GetContainerItemPurchaseItem` and `ContainerRefundItemPurchase`; honor and arena points are the currencies 1901 and 1900. `GetHonorCurrency` and `GetArenaCurrency` give the points and the limit (75,000 and 10,000, INFERRED), because the stock refund dialog compares them.
 - [x] VERIFIED (selected consumer): The original container refund popup reads the summary and displays the item and currency costs. It does not complete a refund on display.
 - [x] INFERRED: Bulk sale requires an open merchant and enabled junk-sale capability. Use the same known, positively priced poor-quality stack test as the count, including Forever's bag exclusion flag. Settle sales through the existing money and buyback path; notify changed bags. Native acceptance and event ordering are UNKNOWN (R88h168).
@@ -37,7 +39,6 @@ VERIFIED: Forever 1.60.1.70707 and pinned Retail both declare `GetContainerItemP
 
 ## Known gaps (current cycle)
 
-- [ ] The refund clock does not advance with the game time, so a refund time does not run out by itself.
 - [ ] UNKNOWN: Exact detail misses, native source of cost metadata, native junk exclusions, and native Hearthstone selection priority.
 
 ## Out of scope

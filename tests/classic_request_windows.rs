@@ -451,3 +451,50 @@ fn a_refund_without_room_changes_nothing() {
         "#,
     );
 }
+
+#[test]
+fn the_refund_time_runs_with_the_game_clock() {
+    let env = env();
+    run(&env, BUY_FOR_TOKENS);
+    run(
+        &env,
+        r#"
+        local function Seconds()
+            local info = C_Container.GetContainerItemPurchaseInfo(0, 2, false)
+            return info and info.refundSeconds
+        end
+        local first = Seconds()
+        assert(first > 7190 and first <= 7200, first)
+        A_Admin.AdvanceTime(60)
+        assert(Seconds() == first - 60, Seconds())
+        A_Admin.AdvanceTime(first - 60)
+        assert(Seconds() == nil)
+        C_Container.ContainerRefundItemPurchase(0, 2, false)
+        assert(GetMoney() == 900 and C_Item.GetItemCount(25) == 1, "the server refuses")
+        "#,
+    );
+}
+
+/// The client refuses a request without an item, without a purchase and without a merchant.
+#[test]
+fn a_refund_request_without_a_purchase_or_a_merchant_is_a_bag_error() {
+    let env = env();
+    run(&env, BUY_FOR_TOKENS);
+    run(
+        &env,
+        r#"
+        local errors = 0
+        local frame = CreateFrame("Frame")
+        frame:RegisterEvent("UI_ERROR_MESSAGE")
+        frame:SetScript("OnEvent", function(_, _, number, text)
+            assert(number == LE_GAME_ERR_INTERNAL_BAG_ERROR and text == ERR_INTERNAL_BAG_ERROR, text)
+            errors = errors + 1
+        end)
+        C_Container.ContainerRefundItemPurchase(0, 5, false) -- no item
+        C_Container.ContainerRefundItemPurchase(0, 1, false) -- not bought
+        HideUIPanel(MerchantFrame)
+        C_Container.ContainerRefundItemPurchase(0, 2, false)
+        assert(errors == 3 and GetMoney() == 900, errors)
+        "#,
+    );
+}
