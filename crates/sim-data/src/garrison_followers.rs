@@ -22,7 +22,7 @@ pub struct Catalogue {
     pub abilities: BTreeMap<u32, Ability>,
     pub categories: BTreeMap<u32, String>,
     pub mechanics: BTreeMap<u32, Mechanic>,
-    pub effects: Vec<MechanicEffect>,
+    pub effects: Vec<AbilityEffect>,
     pub set_items: Vec<SetItem>,
 }
 
@@ -39,6 +39,9 @@ garrison_rows! {
         pub flags: u32,
         pub gender: u32,
         pub covenant_id: u32,
+        /// The missions that a troop can go on; 0 for other followers.
+        pub vitality: u32,
+        pub flavor_text: String,
     }
 
     /// What depends on the faction of the player.
@@ -104,12 +107,17 @@ garrison_rows! {
         pub category: u32,
     }
 
-    /// An ability effect that names a mechanic.
-    pub struct MechanicEffect {
+    /// An effect that counters a mechanic or changes the chance, time or reward of a mission.
+    pub struct AbilityEffect {
         pub ability_id: u32,
         pub action: u32,
         pub target_type: u32,
+        /// 0 without a mechanic.
         pub mechanic_id: u32,
+        pub base_weight: f64,
+        pub max_weight: f64,
+        pub value: f64,
+        pub record_id: u32,
     }
 
     pub struct SetItem {
@@ -137,7 +145,7 @@ impl Catalogue {
             "A" => insert_row(&mut self.abilities, row),
             "G" => insert_row(&mut self.categories, row),
             "M" => insert_row(&mut self.mechanics, row),
-            "E" => self.effects.push(MechanicEffect::read(row)),
+            "E" => self.effects.push(AbilityEffect::read(row)),
             "I" => self.set_items.push(SetItem::read(row)),
             _ => panic!("unknown garrison row {tag:?}"),
         }
@@ -192,7 +200,8 @@ mod tests {
             );
         }
         for effect in &CATALOGUE.effects {
-            assert!(CATALOGUE.mechanics.contains_key(&effect.mechanic_id));
+            let mechanic = effect.mechanic_id;
+            assert!(mechanic == 0 || CATALOGUE.mechanics.contains_key(&mechanic));
         }
     }
 }

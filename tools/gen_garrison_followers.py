@@ -5,7 +5,7 @@ Usage: tools/gen_garrison_followers.py [--cache DIR]
 Writes crates/sim-data/data/garrison_followers.tsv (format: tools/garrison_rows.py).
 
   F  follower: ID, garrison type, follower type, title, quality, level, weapon and armor item
-     level, ChrClasses ID, flags, gender, covenant
+     level, ChrClasses ID, flags, gender, covenant, vitality, flavor text
   S  side of a follower: ID, faction (0 Horde, 1 Alliance, 2 both), creature, name, display,
      race, class spec, source text, source type, icon, item set, texture kit, abilities in order
   T  follower type: ID, garrison type, soft cap, building-type cap, item level cap, level bias,
@@ -15,22 +15,31 @@ Writes crates/sim-data/data/garrison_followers.tsv (format: tools/garrison_rows.
   A  ability: ID, name, description, category, follower type, icon, other faction's ability, flags
   G  ability category: ID, name
   M  mechanic type: ID, name, description, icon, category
-  E  ability effect with a mechanic: ability, action, target type, mechanic type
+  E  ability effect with a mechanic or one of PLAIN_ACTIONS: ability, action, target type, mechanic
+     type, weight at no and at full bias, value, record
   I  item of an item set: set, slot, minimum item level, item
 """
+
+import ast
+import operator
+import re
 
 from garrison_rows import atlas, id_list, line, link_text, pick, plain_rows, texture_kit, write_catalogue
 
 PLAIN_ROWS = (
     ("T", "GarrFollowerType", "ID GarrTypeID MaxFollowers MaxFollowerBuildingType MaxItemLevel LevelRangeBias ItemLevelRangeBias Flags"),
     ("Q", "GarrFollowerQuality", "GarrFollowerTypeID Quality ClassSpecID XpToNextQuality AbilityCount TraitCount"),
-    ("A", "GarrAbility", "ID Name_lang Description_lang GarrAbilityCategoryID GarrFollowerTypeID IconFileDataID FactionChangeGarrAbilityID Flags"),
     ("G", "GarrAbilityCategory", "ID Name_lang"),
     ("M", "GarrMechanicType", "ID Name_lang Description_lang IconFileDataID Category"),
     ("I", "GarrFollItemSetMember", "GarrFollItemSetID ItemSlot MinItemLevel ItemID"),
 )
-FOLLOWER = "ID GarrTypeID GarrFollowerTypeID TitleName_lang Quality FollowerLevel ItemLevelWeapon ItemLevelArmor ChrClassID Flags Gender CovenantID"
-EFFECT = "GarrAbilityID AbilityAction AbilityTargetType GarrMechanicTypeID"
+FOLLOWER = "ID GarrTypeID GarrFollowerTypeID TitleName_lang Quality FollowerLevel ItemLevelWeapon ItemLevelArmor ChrClassID Flags Gender CovenantID Vitality"
+ABILITY = "GarrAbilityCategoryID GarrFollowerTypeID IconFileDataID FactionChangeGarrAbilityID Flags"
+EFFECT = "GarrAbilityID AbilityAction AbilityTargetType GarrMechanicTypeID CombatWeightBase CombatWeightMax ActionValueFlat ActionRecordID"
+# Success chance, experience, currency reward, mission time.
+PLAIN_ACTIONS = ("2", "4", "8", "17")
+EFFECT_VALUES = {"a": "ActionValueFlat", "b": "CombatWeightBase", "m": "CombatWeightMax", "h": "ActionHours"}
+OPERATORS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv}
 BOTH_FACTIONS = 2
 
 
@@ -75,16 +84,47 @@ def class_spec_row(tables, row):
     return line("C", [*names, atlas(tables, row["UiTextureAtlasMemberID"]), *pick(row, "GarrFollItemSetID FollowerClassLimit Flags")])
 
 
+def calculate(node):
+    if isinstance(node, ast.BinOp):
+        return OPERATORS[type(node.op)](calculate(node.left), calculate(node.right))
+    if isinstance(node, ast.UnaryOp):
+        return -calculate(node.operand)
+    return node.value
+
+
+def described(tables, text):
+    """The text with the values of the effects: `$a507` is a column of effect 507, `${...}` a calculation."""
+    effects = tables.by_id("GarrAbilityEffect")
+
+    def value(link):
+        effect = effects.get(int(link[2]))  # some texts name an effect that has no row any more
+        return effect[EFFECT_VALUES[link[1]]] if effect else "0"
+
+    text = re.sub(r"\$([abmh])(\d+)", value, text)
+    return re.sub(r"\$\{([^}$]*)\$?\}", lambda sum_: f"{calculate(ast.parse(sum_[1], mode='eval').body):.4g}", text)
+
+
+def ability_row(tables, row):
+    return line("A", [row["ID"], row["Name_lang"], described(tables, row["Description_lang"]), *pick(row, ABILITY)])
+
+
+def is_used(effect):
+    return int(effect["GarrMechanicTypeID"]) or effect["AbilityAction"] in PLAIN_ACTIONS
+
+
 def catalogue(tables):
     links = ability_links(tables)
     for _, follower in sorted(tables.by_id("GarrFollower").items()):
-        yield line("F", pick(follower, FOLLOWER))
+        flavor = link_text(tables.by_id("GarrString"), follower["HordeFlavorGarrStringID"], "Text_lang")
+        yield line("F", [*pick(follower, FOLLOWER), flavor])
         yield from side_rows(tables, follower, links)
     for _, row in sorted(tables.by_id("GarrClassSpec").items()):
         yield class_spec_row(tables, row)
+    for _, row in sorted(tables.by_id("GarrAbility").items()):
+        yield ability_row(tables, row)
     yield from plain_rows(tables, PLAIN_ROWS)
     for _, row in sorted(tables.by_id("GarrAbilityEffect").items()):
-        if int(row["GarrMechanicTypeID"]):
+        if is_used(row):
             yield line("E", pick(row, EFFECT))
 
 
