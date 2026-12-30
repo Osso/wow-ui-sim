@@ -40,6 +40,14 @@ fn toggle_talent_frame_roundtrips() {
 }
 
 #[test]
+#[cfg(feature = "client-wrath")]
+fn wrath_has_no_toggle_quest_log() {
+    let kind: String = env().eval("return type(ToggleQuestLog)").unwrap();
+    assert_eq!(kind, "nil");
+}
+
+#[test]
+#[cfg(not(feature = "client-wrath"))]
 fn toggle_quest_log_roundtrips() {
     let env = env();
     env.exec("ToggleQuestLog()").unwrap();
@@ -108,12 +116,12 @@ fn multiple_panels_can_be_open_simultaneously() {
     let env = env();
     env.exec(
         "ToggleCharacter()
-              ToggleQuestLog()
+              ToggleMinimap()
               ToggleWorldMap()",
     )
     .unwrap();
     assert!(is_open(&env, "Character"));
-    assert!(is_open(&env, "QuestLog"));
+    assert!(is_open(&env, "Minimap"));
     assert!(is_open(&env, "WorldMap"));
     assert_eq!(env.state().borrow().open_panels.len(), 3);
 }
