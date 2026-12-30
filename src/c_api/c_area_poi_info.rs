@@ -75,6 +75,8 @@ pub(crate) fn register_area_poi_surface(state: &mut LuaState) -> LuaResult<()> {
         "GetAreaPOIForMap",
         c_area_poi_info_get_area_poi_for_map,
     )?;
+    #[cfg(classic_client_api)]
+    table_set_rust_fn_static(state, table_ref, "GetAreaPOITimeLeft", minutes_left)?;
     if matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Retail
@@ -157,6 +159,16 @@ fn c_area_poi_info_get_area_poi_info(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn c_area_poi_info_get_area_poi_seconds_left(state: &mut LuaState) -> LuaResult<u32> {
+    push_time_left(state, 1)
+}
+
+/// The older clients give full minutes. INFERRED: the documentation has only "the number of minutes".
+#[cfg(classic_client_api)]
+fn minutes_left(state: &mut LuaState) -> LuaResult<u32> {
+    push_time_left(state, 60)
+}
+
+fn push_time_left(state: &mut LuaState, unit_seconds: i32) -> LuaResult<u32> {
     let area_poi_id = i32::from_stack(state, 1)?;
     let seconds = borrow_state(state)?
         .area_pois
@@ -165,7 +177,7 @@ fn c_area_poi_info_get_area_poi_seconds_left(state: &mut LuaState) -> LuaResult<
     let Some(seconds) = seconds else {
         return Ok(0);
     };
-    state.push(Val::Num(seconds as f64));
+    state.push(Val::Num(f64::from(seconds / unit_seconds)));
     Ok(1)
 }
 
