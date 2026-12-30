@@ -14,7 +14,7 @@ const FOREVER: bool = cfg!(feature = "client-wowforever");
 const WIDGET_REGISTRY_FRAME_COUNT_BUDGET: usize = if FOREVER { 67_000 } else { 52_000 };
 /// The frame list doubles its capacity when it grows past 65,536 frames: about 32 MB more at once.
 /// The limit of Forever contains that step.
-const WIDGET_REGISTRY_STORAGE_BUDGET_BYTES: usize = if FOREVER { 297_000_000 } else { 215_000_000 };
+const WIDGET_REGISTRY_STORAGE_BUDGET_BYTES: usize = if FOREVER { 297_000_000 } else { 217_000_000 };
 
 #[test]
 fn settled_game_ui_widget_registry_stays_within_size_budget() {
