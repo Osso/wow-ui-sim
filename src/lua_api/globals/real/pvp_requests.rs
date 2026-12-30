@@ -83,8 +83,12 @@ fn request(
 }
 
 fn request_rated_info(state: &mut LuaState) -> LuaResult<u32> {
-    let burst = |bursts: &mut PvpRequestBursts| &mut bursts.rated_info;
-    request(state, burst, reply_rated_info, "PVP_RATED_STATS_UPDATE")
+    request(
+        state,
+        |bursts| &mut bursts.rated_info,
+        reply_rated_info,
+        "PVP_RATED_STATS_UPDATE",
+    )
 }
 
 fn reply_rated_info(state: &mut LuaState) -> LuaResult<u32> {
@@ -93,8 +97,12 @@ fn reply_rated_info(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn request_rewards(state: &mut LuaState) -> LuaResult<u32> {
-    let burst = |bursts: &mut PvpRequestBursts| &mut bursts.rewards;
-    request(state, burst, reply_rewards, "PVP_REWARDS_UPDATE")
+    request(
+        state,
+        |bursts| &mut bursts.rewards,
+        reply_rewards,
+        "PVP_REWARDS_UPDATE",
+    )
 }
 
 fn reply_rewards(state: &mut LuaState) -> LuaResult<u32> {
@@ -103,8 +111,12 @@ fn reply_rewards(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn request_options(state: &mut LuaState) -> LuaResult<u32> {
-    let burst = |bursts: &mut PvpRequestBursts| &mut bursts.options;
-    request(state, burst, reply_options, "PVP_TYPES_ENABLED")
+    request(
+        state,
+        |bursts| &mut bursts.options,
+        reply_options,
+        "PVP_TYPES_ENABLED",
+    )
 }
 
 /// War games, rated battlegrounds, rated arenas, Solo Shuffle and Battleground Blitz. INFERRED: the
@@ -125,10 +137,9 @@ fn reply_options(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn request_random_battleground(state: &mut LuaState) -> LuaResult<u32> {
-    let burst = |bursts: &mut PvpRequestBursts| &mut bursts.random_battleground;
     request(
         state,
-        burst,
+        |bursts| &mut bursts.random_battleground,
         reply_random_battleground,
         "PVPQUEUE_ANYWHERE_SHOW",
     )
