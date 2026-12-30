@@ -32837,7 +32837,7 @@
       "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Provenance-only: 12.0.0 added Enum.ChatMessagingLockdownReason. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "notes": "Provenance-only: no runtime behavior claimed. 12.0.0 added Enum.ChatMessagingLockdownReason. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
       "provenance_only": true
     },
     {
@@ -32860,7 +32860,7 @@
       "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Provenance-only: 12.0.0 added Enum.ChatMessagingLockdownReason. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "notes": "Provenance-only: no runtime behavior claimed. 12.0.0 added Enum.ChatMessagingLockdownReason. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
       "provenance_only": true
     },
     {
@@ -32883,7 +32883,7 @@
       "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Provenance-only: 12.0.0 added Enum.ChatMessagingLockdownReason. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "notes": "Provenance-only: no runtime behavior claimed. 12.0.0 added Enum.ChatMessagingLockdownReason. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
       "provenance_only": true
     },
     {
@@ -32906,7 +32906,7 @@
       "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Provenance-only: 12.0.0 added Enum.ChatMessagingLockdownReasonMeta. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "notes": "Provenance-only: no runtime behavior claimed. 12.0.0 added Enum.ChatMessagingLockdownReasonMeta. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
       "provenance_only": true
     },
     {
@@ -32929,7 +32929,7 @@
       "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Provenance-only: 12.0.0 added Enum.ChatMessagingLockdownReasonMeta. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "notes": "Provenance-only: no runtime behavior claimed. 12.0.0 added Enum.ChatMessagingLockdownReasonMeta. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
       "provenance_only": true
     },
     {
@@ -32952,7 +32952,7 @@
       "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Provenance-only: 12.0.0 added Enum.ChatMessagingLockdownReasonMeta. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "notes": "Provenance-only: no runtime behavior claimed. 12.0.0 added Enum.ChatMessagingLockdownReasonMeta. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
       "provenance_only": true
     },
     {
@@ -43600,7 +43600,7 @@
       "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Provenance-only: 12.0.0 added Enum.DungeonEncounterFlags. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "notes": "Provenance-only: no runtime behavior claimed. 12.0.0 added Enum.DungeonEncounterFlags. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
       "provenance_only": true
     },
     {
@@ -43623,7 +43623,7 @@
       "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Provenance-only: 12.0.0 added Enum.DungeonEncounterFlags. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "notes": "Provenance-only: no runtime behavior claimed. 12.0.0 added Enum.DungeonEncounterFlags. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
       "provenance_only": true
     },
     {
@@ -43646,7 +43646,7 @@
       "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Provenance-only: 12.0.0 added Enum.DungeonEncounterFlags. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "notes": "Provenance-only: no runtime behavior claimed. 12.0.0 added Enum.DungeonEncounterFlags. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
       "provenance_only": true
     },
     {
@@ -43669,7 +43669,7 @@
       "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Provenance-only: 12.0.0 added Enum.DungeonEncounterFlags. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "notes": "Provenance-only: no runtime behavior claimed. 12.0.0 added Enum.DungeonEncounterFlags. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
       "provenance_only": true
     },
     {
@@ -43692,7 +43692,7 @@
       "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Provenance-only: 12.0.0 added Enum.DungeonEncounterFlags. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "notes": "Provenance-only: no runtime behavior claimed. 12.0.0 added Enum.DungeonEncounterFlags. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
       "provenance_only": true
     },
     {
@@ -43715,7 +43715,7 @@
       "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Provenance-only: 12.0.0 added Enum.DungeonEncounterFlags. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "notes": "Provenance-only: no runtime behavior claimed. 12.0.0 added Enum.DungeonEncounterFlags. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
       "provenance_only": true
     },
     {
@@ -43738,7 +43738,7 @@
       "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Provenance-only: 12.0.0 added Enum.DungeonEncounterFlags. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "notes": "Provenance-only: no runtime behavior claimed. 12.0.0 added Enum.DungeonEncounterFlags. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
       "provenance_only": true
     },
     {
@@ -43761,7 +43761,7 @@
       "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Provenance-only: 12.0.0 added Enum.DungeonEncounterFlags. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "notes": "Provenance-only: no runtime behavior claimed. 12.0.0 added Enum.DungeonEncounterFlags. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
       "provenance_only": true
     },
     {
@@ -43784,7 +43784,7 @@
       "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Provenance-only: 12.0.0 added Enum.DungeonEncounterFlags. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "notes": "Provenance-only: no runtime behavior claimed. 12.0.0 added Enum.DungeonEncounterFlags. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
       "provenance_only": true
     },
     {
@@ -43807,7 +43807,7 @@
       "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Provenance-only: 12.0.0 added Enum.DungeonEncounterFlags. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "notes": "Provenance-only: no runtime behavior claimed. 12.0.0 added Enum.DungeonEncounterFlags. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
       "provenance_only": true
     },
     {
@@ -43830,7 +43830,7 @@
       "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Provenance-only: 12.0.0 added Enum.DungeonEncounterFlagsMeta. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "notes": "Provenance-only: no runtime behavior claimed. 12.0.0 added Enum.DungeonEncounterFlagsMeta. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
       "provenance_only": true
     },
     {
@@ -43853,7 +43853,7 @@
       "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Provenance-only: 12.0.0 added Enum.DungeonEncounterFlagsMeta. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "notes": "Provenance-only: no runtime behavior claimed. 12.0.0 added Enum.DungeonEncounterFlagsMeta. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
       "provenance_only": true
     },
     {
@@ -43876,7 +43876,7 @@
       "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Provenance-only: 12.0.0 added Enum.DungeonEncounterFlagsMeta. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "notes": "Provenance-only: no runtime behavior claimed. 12.0.0 added Enum.DungeonEncounterFlagsMeta. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
       "provenance_only": true
     },
     {
@@ -43899,7 +43899,7 @@
       "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Provenance-only: 12.0.0 added Enum.DungeonEncounterTriggerType. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "notes": "Provenance-only: no runtime behavior claimed. 12.0.0 added Enum.DungeonEncounterTriggerType. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
       "provenance_only": true
     },
     {
@@ -43922,7 +43922,7 @@
       "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Provenance-only: 12.0.0 added Enum.DungeonEncounterTriggerType. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "notes": "Provenance-only: no runtime behavior claimed. 12.0.0 added Enum.DungeonEncounterTriggerType. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
       "provenance_only": true
     },
     {
@@ -43945,7 +43945,7 @@
       "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Provenance-only: 12.0.0 added Enum.DungeonEncounterTriggerType. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "notes": "Provenance-only: no runtime behavior claimed. 12.0.0 added Enum.DungeonEncounterTriggerType. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
       "provenance_only": true
     },
     {
@@ -43968,7 +43968,7 @@
       "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Provenance-only: 12.0.0 added Enum.DungeonEncounterTriggerType. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "notes": "Provenance-only: no runtime behavior claimed. 12.0.0 added Enum.DungeonEncounterTriggerType. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
       "provenance_only": true
     },
     {
@@ -43991,7 +43991,7 @@
       "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Provenance-only: 12.0.0 added Enum.DungeonEncounterTriggerType. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "notes": "Provenance-only: no runtime behavior claimed. 12.0.0 added Enum.DungeonEncounterTriggerType. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
       "provenance_only": true
     },
     {
@@ -44014,7 +44014,7 @@
       "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Provenance-only: 12.0.0 added Enum.DungeonEncounterTriggerTypeMeta. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "notes": "Provenance-only: no runtime behavior claimed. 12.0.0 added Enum.DungeonEncounterTriggerTypeMeta. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
       "provenance_only": true
     },
     {
@@ -44037,7 +44037,7 @@
       "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Provenance-only: 12.0.0 added Enum.DungeonEncounterTriggerTypeMeta. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "notes": "Provenance-only: no runtime behavior claimed. 12.0.0 added Enum.DungeonEncounterTriggerTypeMeta. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
       "provenance_only": true
     },
     {
@@ -44060,7 +44060,7 @@
       "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Provenance-only: 12.0.0 added Enum.DungeonEncounterTriggerTypeMeta. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "notes": "Provenance-only: no runtime behavior claimed. 12.0.0 added Enum.DungeonEncounterTriggerTypeMeta. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
       "provenance_only": true
     },
     {
@@ -44083,7 +44083,7 @@
       "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Provenance-only: 12.0.0 added Enum.DungeonEncounterXCreatureFlags. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "notes": "Provenance-only: no runtime behavior claimed. 12.0.0 added Enum.DungeonEncounterXCreatureFlags. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
       "provenance_only": true
     },
     {
@@ -44106,7 +44106,7 @@
       "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Provenance-only: 12.0.0 added Enum.DungeonEncounterXCreatureFlags. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "notes": "Provenance-only: no runtime behavior claimed. 12.0.0 added Enum.DungeonEncounterXCreatureFlags. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
       "provenance_only": true
     },
     {
@@ -44129,7 +44129,7 @@
       "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Provenance-only: 12.0.0 added Enum.DungeonEncounterXCreatureFlags. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "notes": "Provenance-only: no runtime behavior claimed. 12.0.0 added Enum.DungeonEncounterXCreatureFlags. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
       "provenance_only": true
     },
     {
@@ -44152,7 +44152,7 @@
       "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Provenance-only: 12.0.0 added Enum.DungeonEncounterXCreatureFlagsMeta. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "notes": "Provenance-only: no runtime behavior claimed. 12.0.0 added Enum.DungeonEncounterXCreatureFlagsMeta. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
       "provenance_only": true
     },
     {
@@ -44175,7 +44175,7 @@
       "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Provenance-only: 12.0.0 added Enum.DungeonEncounterXCreatureFlagsMeta. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "notes": "Provenance-only: no runtime behavior claimed. 12.0.0 added Enum.DungeonEncounterXCreatureFlagsMeta. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
       "provenance_only": true
     },
     {
@@ -44198,7 +44198,7 @@
       "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Provenance-only: 12.0.0 added Enum.DungeonEncounterXCreatureFlagsMeta. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "notes": "Provenance-only: no runtime behavior claimed. 12.0.0 added Enum.DungeonEncounterXCreatureFlagsMeta. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
       "provenance_only": true
     },
     {
@@ -46805,7 +46805,7 @@
       "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Provenance-only: 12.0.0 added Enum.EncounterEventFlags. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "notes": "Provenance-only: no runtime behavior claimed. 12.0.0 added Enum.EncounterEventFlags. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
       "provenance_only": true
     },
     {
@@ -46828,7 +46828,7 @@
       "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Provenance-only: 12.0.0 added Enum.EncounterEventFlagsMeta. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "notes": "Provenance-only: no runtime behavior claimed. 12.0.0 added Enum.EncounterEventFlagsMeta. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
       "provenance_only": true
     },
     {
@@ -46851,7 +46851,7 @@
       "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Provenance-only: 12.0.0 added Enum.EncounterEventFlagsMeta. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "notes": "Provenance-only: no runtime behavior claimed. 12.0.0 added Enum.EncounterEventFlagsMeta. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
       "provenance_only": true
     },
     {
@@ -46874,7 +46874,7 @@
       "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Provenance-only: 12.0.0 added Enum.EncounterEventFlagsMeta. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "notes": "Provenance-only: no runtime behavior claimed. 12.0.0 added Enum.EncounterEventFlagsMeta. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
       "provenance_only": true
     },
     {
