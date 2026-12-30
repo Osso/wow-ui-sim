@@ -192,7 +192,13 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
     let state = lua.state_mut();
     let saved_top = state.top;
     state.push(Val::Function(function.gc_ref()));
-    let arguments = bootstrap_callbacks(state);
+    let mut arguments = bootstrap_callbacks(state).to_vec();
+    // The Classic clients have the whitespace enum and methods, but no `GetRounding`
+    // (wowless capture, `luaobjects.yaml`).
+    arguments.push(Val::Bool(cfg!(any(
+        feature = "retail-12-1-0",
+        feature = "client-wowforever"
+    ))));
     let result = lua.call_function(&function, &arguments);
     lua.state_mut().top = saved_top;
     retain_host_dispatch(lua.state_mut(), &result?)?;

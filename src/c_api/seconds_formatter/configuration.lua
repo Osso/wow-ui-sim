@@ -1,4 +1,4 @@
-local new_configuration, write_configuration, read_number, wrap_value, render_duration_units, render_numeric_text = ...
+local new_configuration, write_configuration, read_number, wrap_value, render_duration_units, render_numeric_text, has_get_rounding = ...
 local type, error, setmetatable, getmetatable, newproxy = type, error, setmetatable, getmetatable, newproxy
 local floor, huge, tostring = math.floor, math.huge, tostring
 local configurations = setmetatable({}, { __mode = "k" })
@@ -98,6 +98,9 @@ if Enum.SecondsFormatterIntervalWhitespace ~= nil then
     set_value(self, "stripIntervalWhitespace", mode)
   end
   function methods:GetStripIntervalWhitespace() return configuration(self).stripIntervalWhitespace end
+end
+
+if has_get_rounding then
   function methods:GetRounding() return configuration(self).rounding end
 end
 
