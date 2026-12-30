@@ -21,8 +21,8 @@ pub struct CharacterStats {
     pub agility: f64,
     pub stamina: f64,
     pub intellect: f64,
-    /// Forever-only unseeded spirit; zero is an explicit simulator default.
-    #[cfg(modern_retail_api)]
+    /// Unseeded spirit of Forever and Wrath; zero is an explicit simulator default.
+    #[cfg(any(modern_retail_api, feature = "client-wrath"))]
     pub spirit: f64,
     /// Forever-only explicit row modifiers; zero means no modeled source contributes.
     #[cfg(modern_retail_api)]
@@ -295,6 +295,8 @@ pub struct MovementState {
     pub flying: bool,
     pub falling: bool,
     pub swimming: bool,
+    /// The riding skill (75 to 375), for the speed of a mount. `None`: enough for each mount.
+    pub riding_skill: Option<u32>,
 }
 
 impl MovementState {

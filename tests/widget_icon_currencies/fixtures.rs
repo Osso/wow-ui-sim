@@ -51,7 +51,7 @@ pub(super) fn supplied() -> IconTextAndCurrenciesRecord {
         currencies: supplied_currencies(),
         tooltip_loc: 3,
         widget_size_setting: 180.5,
-        texture_kit: "iconcurrencies-fixture-731".into(),
+        texture_kit: "legionmission-icon-currency".into(),
         frame_texture_kit: "iconcurrencies-frame-731".into(),
         has_timer: false,
         order_index: 37.5,
@@ -126,7 +126,7 @@ pub(super) fn updated() -> IconTextAndCurrenciesRecord {
     record.description_enabled_state = 4;
     record.text = "Updated currencies 947".into();
     record.description = "Updated description 947".into();
-    record.texture_kit = "iconcurrencies-fixture-947".into();
+    record.texture_kit = "shipmission_currencyicon-oil".into();
     record.widget_tag = "updated-iconcurrencies-tag".into();
     record.order_index = -12.25;
     record.widget_scale = 0;

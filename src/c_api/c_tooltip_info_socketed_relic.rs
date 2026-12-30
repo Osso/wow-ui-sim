@@ -4,26 +4,27 @@
 //! Native evidence is Retail 12.1.5 (70688); catalog and relic data are 70391.
 
 use crate::c_api::item_descriptor::{self, ItemDescriptor};
+use crate::c_api::tooltip_getter_args::one_based_index;
 use crate::lua_api::globals::missing_surface::tooltip_info::tooltip_for_socketed_relic_context;
 use crate::lua_api::methods::borrow_state;
-use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
-use rilua::table_security::unwrap_secret;
+use crate::lua_bridge::table_set_rust_fn_static;
+use rilua::LuaResult;
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
-use rilua::{LuaResult, Val};
 
 const API_NAME: &str = "C_TooltipInfo.GetSocketedRelic";
+const USAGE: &str = "Usage: local data = C_TooltipInfo.GetSocketedRelic(slotIndex)";
 /// WM97 DQ4: the internal socket bound; the derived record supplies the rest.
-const MAX_INTERNAL_SLOT: i64 = 3;
+const MAX_INTERNAL_SLOT: usize = 3;
 
 pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "GetSocketedRelic", get_socketed_relic)
 }
 
 fn get_socketed_relic(state: &mut LuaState) -> LuaResult<u32> {
-    let slot = parse_slot_index(state)?;
-    let Some(descriptor) = select_socket(state, slot)? else {
+    let slot = one_based_index(state, 1, USAGE)?;
+    let Some(descriptor) = slot.map_or(Ok(None), |slot| select_socket(state, slot))? else {
         return emulated_missing_tooltip();
     };
     let player_level = player_level(state)?;
@@ -49,27 +50,9 @@ fn get_socketed_relic(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// WM63 G9: the shared index reader subtracts one before truncation and accepts
-/// 0 through 4294967295 before that subtraction.
-fn parse_slot_index(state: &LuaState) -> LuaResult<i64> {
-    let value = unwrap_secret(state, stack_val(state, 1))
-        .map_err(|error| rilua::runtime_error(format!("{API_NAME}: argument 1: {error}")))?;
-    let Val::Num(number) = value else {
-        return Err(rilua::runtime_error(format!(
-            "{API_NAME}: argument 1 requires a number"
-        )));
-    };
-    if !number.is_finite() || !(0.0..=4_294_967_295.0).contains(&number) {
-        return Err(rilua::runtime_error(format!(
-            "{API_NAME}: argument 1 requires a value from 0 through 4294967295"
-        )));
-    }
-    Ok((number - 1.0).trunc() as i64)
-}
-
 /// WM97 DQ4: artifact predicate, socket-marker bound and derived socket count,
 /// then the socket's stored descriptor. Empty or unresolvable sockets miss.
-fn select_socket(state: &LuaState, slot: i64) -> LuaResult<Option<ItemDescriptor>> {
+fn select_socket(state: &LuaState, slot: usize) -> LuaResult<Option<ItemDescriptor>> {
     let model = borrow_state(state)?;
     let Some(info) = model.viewed_artifact.info.as_ref() else {
         return Ok(None);
@@ -92,13 +75,10 @@ fn select_socket(state: &LuaState, slot: i64) -> LuaResult<Option<ItemDescriptor
         model.viewed_artifact.instance_flags,
         model.viewed_artifact.instance_enchantment_slot6,
     ));
-    if !(0..MAX_INTERNAL_SLOT).contains(&slot)
-        || slot as u32 >= markers
-        || slot as u32 >= socket_count
-    {
+    if slot >= MAX_INTERNAL_SLOT || slot as u32 >= markers || slot as u32 >= socket_count {
         return Ok(None);
     }
-    let Some(relic_slot) = model.viewed_artifact.relic_slots.get(slot as usize) else {
+    let Some(relic_slot) = model.viewed_artifact.relic_slots.get(slot) else {
         return Ok(None);
     };
     Ok(relic_slot.socket.clone())

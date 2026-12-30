@@ -22,7 +22,6 @@
 //! slots available", spinning forever (see
 //! docs/wiki/investigations/partyframe-tree.md).
 
-#[cfg(feature = "aura-instance-enumeration")]
 use crate::c_api::aura_filter::{
     AuraFilterContext, FilterTerm, FilterToken, aura_matches_terms, is_harmful_filter,
     parse_filter_terms,
@@ -249,7 +248,6 @@ pub(crate) fn filter_from_str(filter: &str) -> AuraFilter {
 }
 
 /// Collection polarity for parsed filter components, honoring negation.
-#[cfg(feature = "aura-instance-enumeration")]
 fn filter_from_terms(terms: &[FilterTerm]) -> AuraFilter {
     let has = |token: FilterToken| {
         terms
@@ -276,7 +274,6 @@ fn aura_matches_filter(aura: &AuraInfo, filter: AuraFilter) -> bool {
     }
 }
 
-#[cfg(any(feature = "retail-12-0-5", feature = "aura-containers"))]
 pub(crate) fn aura_matches_filter_string(
     aura: &AuraInfo,
     filter: &str,
@@ -286,21 +283,18 @@ pub(crate) fn aura_matches_filter_string(
 }
 
 pub(crate) fn target_fixture_auras() -> Vec<AuraInfo> {
-    use crate::client_profile::{ACTIVE, ClientProfile};
-    if ACTIVE == ClientProfile::WowForever {
-        return forever_target_auras();
-    }
-    vec![
-        target_fixture_aura("Weakened Armor", 113746, 136039, 15.0, 1, None, 1),
-        target_fixture_aura("Expose Weakness", 53338, 132090, 12.0, 2, Some("Magic"), 2),
-    ]
-}
-
-fn forever_target_auras() -> Vec<AuraInfo> {
-    let debuffs = crate::lua_api::game_data::forever_target_debuffs();
-    let aura = |(debuff, instance)| {
-        let (name, spell_id, icon, duration, dispel_type) = debuff;
-        target_fixture_aura(name, spell_id, icon, duration, 1, dispel_type, instance)
+    let debuffs = crate::lua_api::game_data::target_debuffs();
+    let aura = |((name, icon, debuff), instance)| {
+        let (spell_id, duration, applications, dispel_type) = debuff;
+        target_fixture_aura(
+            name,
+            spell_id,
+            icon,
+            duration,
+            applications,
+            dispel_type,
+            instance,
+        )
     };
     debuffs.into_iter().zip(1..).map(aura).collect()
 }
@@ -467,7 +461,6 @@ pub(crate) fn collect_visible_unit_auras(
         .collect()
 }
 
-#[cfg(feature = "aura-instance-enumeration")]
 pub(crate) fn collect_filtered_unit_auras(
     state: &mut LuaState,
     unit: &str,

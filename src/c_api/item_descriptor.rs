@@ -7,6 +7,8 @@ mod relic;
 mod scaling;
 mod tables;
 
+pub(crate) use scaling::spell_level_range;
+
 pub(crate) use link::{LinkCharacter, parse_bounded_item_link};
 pub use link::{ParsedItemLink, parse_item_link};
 pub use relic::{RelicMetadata, RelicSlotType, instance_socket_extra, relic_metadata};

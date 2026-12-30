@@ -15,7 +15,8 @@
 
 ### Retail compatibility
 
-- [x] Preserve the existing Retail catalog lookup, positive-integer parser, shared title builder, and zero-value miss.
+- [x] Preserve the existing Retail catalog lookup, shared title builder, and zero-value miss.
+- [ ] INFERRED: Retail and PTR read the ID as Forever does ([errors](number-argument-errors.md)).
 
 ### Placed outfit actions
 
@@ -33,13 +34,13 @@
 - `src/c_api/c_tooltip_info_outfit.rs` — reads Forever names from the shared `transmog_outfit_catalog`.
 - `src/c_api/mod.rs` — compiles the producer for Retail-family clients and Forever.
 - `src/lua_api/globals/missing_surface/tooltip_info/mod.rs` — registers the getter on Retail/PTR and Forever.
-- `src/c_api/tooltip_getter_args.rs` — Forever unsigned numeric conversion.
+- `src/c_api/number_argument.rs` — the uint32 reader of the ID.
 
 ## Tests asserting this spec
 
 - `tests/tooltip_outfit_forever.rs` — default Forever API test for zero, range validation, numeric-string truncation, and two distinct missing-name IDs.
 - `tests/tooltip_forever_four_getters.rs` — optional missing-name API case and original `SpellBookOutfitItemMixin:OnIconEnter` dispatch on the selected Forever PlayerSpells addon.
-- `tests/p1200_rest_outfit_tooltip.rs` — existing Retail catalog and miss behavior.
+- `tests/p1200_rest_outfit_tooltip.rs` — Retail catalog, miss and ID conversion.
 
 ## Known gaps (current cycle)
 

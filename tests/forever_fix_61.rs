@@ -101,7 +101,7 @@ for _, spellID in ipairs({19750, 139, 2050}) do
     assert(not text:find('20000', 1, true), 'invented 20000 for ' .. spellID .. ': ' .. text)
 end
 local fol = description(19750)
-assert(fol:find('Quickly heal a friendly target', 1, true), 'Flash of Light text changed: ' .. fol)
+assert(fol:find('^Heals a friendly target for %d+ to %d+%.$'), 'Flash of Light text changed: ' .. fol)
 GameTooltip:SetSpellByID(19750)
 assert(GameTooltipTextLeft2:GetText() == format(MANA_COST, 35), 'cost row')
 assert(GameTooltipTextLeft3:GetText() == format(SPELL_CAST_TIME_SEC, 1.5), 'cast time row')
