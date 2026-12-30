@@ -5,7 +5,11 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 #[test]
 fn objective_tracker_renders_two_watched_seed_quests() {
     crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape(
-        &["Blizzard_ObjectiveTracker", "Blizzard_SplashFrame"],
+        &[
+            "Blizzard_ObjectiveTracker",
+            "Blizzard_ContentTracking",
+            "Blizzard_SplashFrame",
+        ],
         &[],
         |env, loaded| {
             assert!(loaded.iter().any(|name| name == "Blizzard_SplashFrame"));
@@ -49,7 +53,11 @@ fn advance_tracker(env: &WowLuaEnv) {
 #[test]
 fn objective_tracker_renders_supplied_right_edge_buttons() {
     crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape(
-        &["Blizzard_ObjectiveTracker", "Blizzard_SplashFrame"],
+        &[
+            "Blizzard_ObjectiveTracker",
+            "Blizzard_ContentTracking",
+            "Blizzard_SplashFrame",
+        ],
         &[],
         |env, loaded| {
             assert!(loaded.iter().any(|name| name == "Blizzard_SplashFrame"));
@@ -61,7 +69,10 @@ fn objective_tracker_renders_supplied_right_edge_buttons() {
             update_item_cooldown(env);
             advance_tracker(env);
             let second = read_item_cooldown(env);
-            assert!(second.0 > first.0, "second item cooldown should start later");
+            assert!(
+                second.0 > first.0,
+                "second item cooldown should start later"
+            );
             assert_item_cooldown(second, 47_000.0);
         },
     );
@@ -160,21 +171,24 @@ fn assert_right_edge_buttons(env: &WowLuaEnv) {
     let actual: (bool, bool, bool, bool, i64, i64, i64, String) = env
         .eval(READ_TRACKER_BUTTONS)
         .expect("original tracker button state should be readable");
-    assert_eq!((actual.0, actual.1, actual.2, actual.3), (true, false, true, false));
+    assert_eq!(
+        (actual.0, actual.1, actual.2, actual.3),
+        (true, false, true, false)
+    );
     assert_eq!(actual.4, actual.5);
     assert_eq!(actual.6, 19001);
     assert_eq!(actual.7, "19001");
 }
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn assert_seeded_quest_blocks(env: &WowLuaEnv) {
-    let (
-        first_exists,
-        first_visible,
-        first_title,
-        second_exists,
-        second_visible,
-        second_title,
-    ): (bool, bool, String, bool, bool, String) = env
+    let (first_exists, first_visible, first_title, second_exists, second_visible, second_title): (
+        bool,
+        bool,
+        String,
+        bool,
+        bool,
+        String,
+    ) = env
         .eval(
             r#"
             local blocks = QuestObjectiveTracker.usedBlocks[QuestObjectiveTracker.blockTemplate]
@@ -200,6 +214,9 @@ fn assert_seeded_quest_blocks(env: &WowLuaEnv) {
     assert!(first_visible, "quest 80000 tracker block should be visible");
     assert_eq!(first_title, expected_titles.0);
     assert!(second_exists, "quest 80001 should have a tracker block");
-    assert!(second_visible, "quest 80001 tracker block should be visible");
+    assert!(
+        second_visible,
+        "quest 80001 tracker block should be visible"
+    );
     assert_eq!(second_title, expected_titles.1);
 }

@@ -183,6 +183,8 @@ fn original_transfer_editbox_notifies_for_changes_not_empty_or_equal_writes() {
     // R88h259: the constructor has a pending change even without SetText.
     assert_eq!((&initial.0[..], initial.1), ("0", Some(0)));
     assert!(initial.2.contains("changed:0:false"));
+    // The stock handler writes "0" in that callback. Its own change is sent in the next update.
+    env.fire_on_update(0.016).unwrap();
     env.exec("TransferEdits = {}; TransferProbe:SetText(TransferProbe:GetText())")
         .unwrap();
     env.fire_on_update(0.016).unwrap();
@@ -229,6 +231,7 @@ fn open_currency_transfer_input(env: &WowLuaEnv, currency: i32) {
 fn assert_currency_input_clamp(env: &WowLuaEnv, currency: i32, expected: i32) {
     for digit in ["9", "9", "9"] {
         env.send_key_press(digit, Some(digit)).unwrap();
+        env.fire_on_update(0.016).unwrap();
     }
     let (amount, enabled): (i32, bool) = env
         .eval(
@@ -472,6 +475,8 @@ fn currency_transfer_menu_clamps_to_account_source_quantity_and_cost() {
         .expect("the original source dropdown should open");
     env.exec("CurrencyTransferMenu.Content.AmountSelector.MaxQuantityButton:Click()")
         .expect("the original max button should request the first source maximum");
+    env.fire_on_update(0.016)
+        .expect("the first frame update should send OnTextChanged, which clamps the amount");
     let first_amount_and_cost: (f64, f64) = env
         .eval(
             "return CurrencyTransferMenu.Content.AmountSelector.InputBox:GetNumber(), \
@@ -491,6 +496,8 @@ fn currency_transfer_menu_clamps_to_account_source_quantity_and_cost() {
     .expect("the original source dropdown should select the second account source");
     env.exec("CurrencyTransferMenu.Content.AmountSelector.MaxQuantityButton:Click()")
         .expect("the original max button should request the second source maximum");
+    env.fire_on_update(0.016)
+        .expect("the second frame update should send OnTextChanged, which clamps the amount");
     let second_amount_and_cost: (f64, f64) = env
         .eval(
             "return CurrencyTransferMenu.Content.AmountSelector.InputBox:GetNumber(), \

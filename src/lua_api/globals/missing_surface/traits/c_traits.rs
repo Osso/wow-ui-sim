@@ -3,6 +3,7 @@ use super::gates::{Gate, gates_of_tree};
 use super::*;
 use crate::c_api::{c_trait_system, talent_spell::definition_of_entry};
 use crate::lua_api::state::SimState;
+use crate::lua_bridge::FromStack;
 use crate::spell_description_resolver::{TalentRank, resolve_trait_description};
 mod registration;
 

@@ -137,6 +137,7 @@ fn original_name_check_shows_the_delayed_availability_result() {
         ("lightbringer", "CHAR_CREATE_NAME_IN_USE"),
     ] {
         env.exec(&format!("{edit_box}:SetText('{name}')")).unwrap();
+        env.fire_on_update(0.016).unwrap();
         // The stock check delay, then the server result.
         wow_ui_sim::startup::process_pending_timers(&env);
         let (text, expected): (String, String) = env

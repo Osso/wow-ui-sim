@@ -164,7 +164,7 @@ fn party_power_atlas_tracks_changed_class() {
         r#"
         A_Admin.SetPartySize(4)
         local member = PartyFrame:GetPartyMemberFrame(3)
-        for _, input in ipairs({{8, 'Jaina', 'Mana'}, {3, 'Sylvanas', 'Focus'}}) do
+        for _, input in ipairs({{8, 'Jaina', 'Mana'}, {1, 'Varian', 'Rage'}}) do
             A_Admin.SetPartyMember(3, input[2], input[1], 20)
             assert(member:IsVisible())
             assert(member.ManaBar:GetStatusBarTexture():GetAtlas() ==
@@ -181,7 +181,7 @@ fn original_macro_popup_creates_two_named_records() {
     env.exec("ShowMacroFrame()").unwrap();
     for name in ["Audit Healing", "Audit Travel"] {
         env.exec(&format!("MacroNewButton:Click(); assert(MacroPopupFrame:IsVisible()); MacroPopupFrame.BorderBox.IconSelectorEditBox:SetText('{name}')")).unwrap();
-        // Text-change dispatch is deferred until the outer host call returns.
+        env.fire_on_update(0.016).unwrap(); // OnTextChanged enables the button
         env.exec(&format!(
             r#"
             local popup = MacroPopupFrame

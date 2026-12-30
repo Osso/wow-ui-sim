@@ -30,7 +30,7 @@ fn get_tracked_house_guid_is_nil_when_unset() {
 #[test]
 fn get_tracked_house_guid_reads_state() {
     let env = WowLuaEnv::new().expect("env");
-    env.state().borrow_mut().housing = sample_state();
+    *env.state().borrow_mut().housing = sample_state();
     let guid: String = env.eval("return C_Housing.GetTrackedHouseGuid()").unwrap();
     assert_eq!(guid, "house-guid-42");
 }
@@ -40,7 +40,7 @@ fn get_max_house_level_reads_state() {
     let env = WowLuaEnv::new().expect("env");
     let default_zero: f64 = env.eval("return C_Housing.GetMaxHouseLevel()").unwrap();
     assert!(default_zero.abs() < 1e-6);
-    env.state().borrow_mut().housing = sample_state();
+    *env.state().borrow_mut().housing = sample_state();
     let seeded: f64 = env.eval("return C_Housing.GetMaxHouseLevel()").unwrap();
     assert!((seeded - 10.0).abs() < 1e-6);
 }
@@ -48,7 +48,7 @@ fn get_max_house_level_reads_state() {
 #[test]
 fn get_current_house_level_favor_returns_zeros_when_guid_mismatch() {
     let env = WowLuaEnv::new().expect("env");
-    env.state().borrow_mut().housing = sample_state();
+    *env.state().borrow_mut().housing = sample_state();
     env.exec(
         r#"
         level, favor, threshold = C_Housing.GetCurrentHouseLevelFavor("not-the-tracked-house")
@@ -66,7 +66,7 @@ fn get_current_house_level_favor_returns_zeros_when_guid_mismatch() {
 #[test]
 fn get_current_house_level_favor_returns_state_when_guid_matches() {
     let env = WowLuaEnv::new().expect("env");
-    env.state().borrow_mut().housing = sample_state();
+    *env.state().borrow_mut().housing = sample_state();
     env.exec(
         r#"
         level, favor, threshold = C_Housing.GetCurrentHouseLevelFavor("house-guid-42")
@@ -84,7 +84,7 @@ fn get_current_house_level_favor_returns_state_when_guid_matches() {
 #[test]
 fn get_house_level_favor_for_level_indexes_threshold_table() {
     let env = WowLuaEnv::new().expect("env");
-    env.state().borrow_mut().housing = sample_state();
+    *env.state().borrow_mut().housing = sample_state();
     let level_one: f64 = env
         .eval("return C_Housing.GetHouseLevelFavorForLevel(1)")
         .unwrap();
@@ -102,7 +102,7 @@ fn get_house_level_favor_for_level_indexes_threshold_table() {
 #[test]
 fn get_house_level_favor_for_level_returns_zero_for_out_of_range() {
     let env = WowLuaEnv::new().expect("env");
-    env.state().borrow_mut().housing = sample_state();
+    *env.state().borrow_mut().housing = sample_state();
     let above: f64 = env
         .eval("return C_Housing.GetHouseLevelFavorForLevel(99)")
         .unwrap();
@@ -116,7 +116,7 @@ fn get_house_level_favor_for_level_returns_zero_for_out_of_range() {
 #[test]
 fn favor_bar_update_uses_state_thresholds() {
     let env = WowLuaEnv::new().expect("env");
-    env.state().borrow_mut().housing = sample_state();
+    *env.state().borrow_mut().housing = sample_state();
     env.exec(
         r#"
         local function houseFavorBarUpdate(houseFavor)

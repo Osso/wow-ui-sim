@@ -22,9 +22,10 @@ The Blizzard talents UI loaded from `Interface/BlizzardUI/Blizzard_PlayerSpells/
 
 ### C_ClassTalents API surface
 
+- [ ] Retail, PTR and Forever have `C_ClassTalents`. Mists, Wrath, Era and Anniversary do not: it is nil there, as in their documentation. `C_Traits` stays.
 - [x] `C_ClassTalents.GetActiveConfigID` returns the config of the player's class and specialization on Retail and PTR. The class can come from `--class`, before the add-ons load, or from a later change.
 - [ ] Each specialization has one active config. Its number never changes when the player loads a loadout; the numbers are the simulator's own choice.
-- [ ] `C_ClassTalents.GetConfigIDsBySpecID` returns the saved loadouts of a specialization, without the active config; without an argument it uses the player's specialization. The Paladin has two named loadouts for each specialization on all clients except Forever. Other specializations have none, and the window shows "Default Loadout".
+- [ ] `C_ClassTalents.GetConfigIDsBySpecID` returns the saved loadouts of a specialization, without the active config; without an argument it uses the player's specialization. The Paladin has two named loadouts for each specialization on Retail and PTR. Other specializations have none, and the window shows "Default Loadout".
 - [ ] `C_ClassTalents.GetLastSelectedSavedConfigID` returns one `nil` until the window stores a selection. A delete of the loadout does not clear it (494).
 - [x] Spent points stay in the config of their specialization after a change of class or specialization.
 - [x] A config number that does not exist shows no talents of the present specialization.

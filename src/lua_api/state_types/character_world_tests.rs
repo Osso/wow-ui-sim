@@ -89,8 +89,12 @@ fn assert_seeded_guild_event_log(world: &WorldState) {
 #[test]
 fn transmog_default_appearances_populated() {
     let world = seeded_world_state();
-    // 12 slots × 5 appearances each, plus 2 shirts and 1 tabard.
-    let authored = 63;
+    // 12 slots × 5 appearances each, plus 2 shirts and 1 tabard. Forever has catalog rows only.
+    let authored = if cfg!(feature = "client-wowforever") {
+        0
+    } else {
+        63
+    };
     #[cfg(modern_retail_api)]
     let expected = authored + sim_data_profile::wardrobe::SOURCES.len();
     #[cfg(not(modern_retail_api))]

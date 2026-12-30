@@ -620,17 +620,37 @@ fn world_map_hide_closes_only_the_map_interaction() {
         listener:SetScript('OnEvent', function(_, _, interaction) table.insert(mapHideEvents, interaction) end)
         WorldMapFrame:Show()
     "#).unwrap();
-    env.state().borrow_mut().active_player_interactions.insert(29);
+    env.state()
+        .borrow_mut()
+        .active_player_interactions
+        .insert(29);
     env.exec("WorldMapFrame:Hide()").unwrap();
-    assert!(!env.state().borrow().active_player_interactions.contains(&29));
-    env.exec(r#"
+    assert!(
+        !env.state()
+            .borrow()
+            .active_player_interactions
+            .contains(&29)
+    );
+    env.exec(
+        r#"
         assert(#mapHideEvents == 1 and mapHideEvents[1] == 29)
         assert(select('#', C_Map.CloseWorldMapInteraction()) == 0)
         assert(#mapHideEvents == 1)
-    "#).unwrap();
-    env.state().borrow_mut().active_player_interactions.insert(17);
-    env.exec("C_Map.CloseWorldMapInteraction(); assert(#mapHideEvents == 1)").unwrap();
-    assert!(env.state().borrow().active_player_interactions.contains(&17));
+    "#,
+    )
+    .unwrap();
+    env.state()
+        .borrow_mut()
+        .active_player_interactions
+        .insert(17);
+    env.exec("C_Map.CloseWorldMapInteraction(); assert(#mapHideEvents == 1)")
+        .unwrap();
+    assert!(
+        env.state()
+            .borrow()
+            .active_player_interactions
+            .contains(&17)
+    );
 }
 
 #[cfg(any(
@@ -752,9 +772,9 @@ fn forever_minimap_tracking_static_filters_use_real_mask() {
 #[cfg(feature = "client-wowforever")]
 fn forever_tracking_rows_respect_class_and_initial_cvar() {
     for (class, mask, expected_count, poison, ammo) in [
-        (1, "1", 23, false, false),
-        (2, "8", 24, false, true),
-        (5, "8", 25, true, true),
+        (1, "1", 24, false, true),
+        (2, "8", 23, false, false),
+        (4, "8", 25, true, true),
     ] {
         let env = WowLuaEnv::new().expect("Lua environment should initialize");
         {
@@ -777,7 +797,10 @@ fn forever_tracking_rows_respect_class_and_initial_cvar() {
                 "#,
             )
             .expect("tracking rows should reflect player class and CVar");
-        assert_eq!(result, (expected_count, poison, ammo, mask != "1", mask != "8"));
+        assert_eq!(
+            result,
+            (expected_count, poison, ammo, mask != "1", mask != "8")
+        );
     }
 }
 
@@ -785,9 +808,20 @@ fn forever_tracking_rows_respect_class_and_initial_cvar() {
 #[cfg(feature = "client-wowforever")]
 fn forever_tracking_wm77b_default_and_mutations() {
     let env = WowLuaEnv::new().expect("Lua environment should initialize");
-    assert_eq!(env.state().borrow().cvars.get_default("minimapTrackedInfov4").as_deref(), Some("2162728"));
-    env.state().borrow().cvars.set_imported("minimapTrackedInfov4", "8");
-    env.exec(r#"
+    assert_eq!(
+        env.state()
+            .borrow()
+            .cvars
+            .get_default("minimapTrackedInfov4")
+            .as_deref(),
+        Some("2162728")
+    );
+    env.state()
+        .borrow()
+        .cvars
+        .set_imported("minimapTrackedInfov4", "8");
+    env.exec(
+        r#"
         local index
         for i = 1, C_Minimap.GetNumTrackingTypes() do
             if C_Minimap.GetTrackingFilter(i).filterID == 1 then index = i end
@@ -799,7 +833,9 @@ fn forever_tracking_wm77b_default_and_mutations() {
         C_Minimap.ClearAllTracking()
         assert(C_Minimap.IsFilteredOut(1) and C_Minimap.IsFilteredOut(8))
         assert(GetCVar('minimapTrackedInfov4') == '8')
-    "#).expect("tracking changes should affect only the in-memory static mask");
+    "#,
+    )
+    .expect("tracking changes should affect only the in-memory static mask");
 }
 
 #[test]
@@ -815,7 +851,10 @@ fn forever_tracking_wm77b_clear_without_player_preserves_unrelated_bits() {
     }
     env.exec("C_Minimap.ClearAllTracking(); assert(GetCVar('minimapTrackedInfov4') == '8')")
         .expect("clear should not write the CVar");
-    assert_eq!(env.state().borrow().minimap_tracking_mask, Some(0x8200_0000));
+    assert_eq!(
+        env.state().borrow().minimap_tracking_mask,
+        Some(0x8200_0000)
+    );
 }
 
 #[test]

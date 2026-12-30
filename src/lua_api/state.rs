@@ -202,7 +202,7 @@ macro_rules! build_empty_sim_state {
             account_cvar_callback_pending: false,
             ui_reloaded: false,
             session_wtf_path: $session_wtf_path,
-            cvars,
+            cvars: Box::new(cvars),
             #[cfg(feature = "client-wrath")]
             legacy_gamma: 0.0,
             guild_roster_selection: 0,
@@ -265,7 +265,7 @@ macro_rules! build_empty_sim_state {
             console_colors: Default::default(),
             anima_deposit_actions: Vec::new(),
             passed_time_events: [121, 248].into_iter().collect(),
-            engraving: crate::c_api::engraving_inputs::EngravingInputs::default(),
+            engraving: Default::default(),
             timers: $collections.timers,
             rilua_timers: ::std::collections::VecDeque::new(),
             next_timer_id: 1,
@@ -327,7 +327,7 @@ macro_rules! build_empty_sim_state {
             pet_journal_search: Default::default(),
             anima_diversion: AnimaDiversionState::default(),
             #[cfg(modern_retail_api)]
-            garrison_talents: GarrisonTalentState::default(),
+            garrison_talents: Default::default(),
             monument: Default::default(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             garrison_mission_lists: Default::default(),
@@ -438,7 +438,6 @@ macro_rules! build_empty_sim_state {
             on_update_frames: $collections.on_update_frames,
             on_update_animations: $collections.on_update_animations,
             pending_scroll_range_updates: HashSet::new(),
-            visible_on_update_cache: $runtime.visible_on_update_cache,
             strata_buckets: $runtime.strata_buckets,
             mouse_buckets: None,
             raise_counter: 0,
@@ -560,7 +559,7 @@ macro_rules! build_empty_sim_state {
             item_overlay_flags: HashSet::new(),
             azerite_essence: AzeriteEssenceState::default(),
             azerite_empowered: AzeriteEmpoweredItemState::default(),
-            barber_shop: BarberShopState::default(),
+            barber_shop: Default::default(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             wow_survey_last_moment: None,
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -722,7 +721,7 @@ macro_rules! build_empty_sim_state {
             active_lair_is_lfg: false,
             title_friend_requests: Vec::new(),
             club_battle_tag_friend_requests: Vec::new(),
-            clubs: crate::c_api::club_model::ClubState::default(),
+            clubs: Default::default(),
             club_finder: crate::c_api::c_club_finder::ClubFinderState::default(),
             spell_cooldown_categories: HashMap::new(),
             spellbook_auto_cast: HashMap::new(),
@@ -893,7 +892,7 @@ macro_rules! build_empty_sim_state {
             recipe_quality_inputs: Default::default(),
             recipe_source_text: Default::default(),
             crafted_item_quality: Default::default(),
-            pvp_catalog: crate::c_api::c_pvp::catalog::PvpCatalog::shipped(),
+            pvp_catalog: Box::new(crate::c_api::c_pvp::catalog::PvpCatalog::shipped()),
             #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
             prey_inputs: Default::default(),
             button_header_inputs: Default::default(),
@@ -1031,7 +1030,7 @@ macro_rules! build_empty_sim_state {
             unit_health_knowledge: HashMap::new(),
             expansion_landing_page_unlocked: false,
             content_tracking: Default::default(),
-            player: PlayerState::seeded(),
+            player: Box::new(PlayerState::seeded()),
             #[cfg(not(feature = "client-wrath"))]
             remote_player_identity: HashMap::new(),
             war_mode: crate::c_api::c_pvp::war_mode::WarModeState::default(),
@@ -1045,7 +1044,7 @@ macro_rules! build_empty_sim_state {
             account_type: crate::lua_api::state_types::AccountTypeState::default(),
             bind_location: "Stormwind City".into(),
             pvp_honor: PvpHonorState::default(),
-            world: super::state_types::seeded_world_state(),
+            world: Box::new(super::state_types::seeded_world_state()),
             encounter_policy: Default::default(),
             bag_items: $collections.bag_items,
             new_bag_items: HashSet::new(),
@@ -1054,11 +1053,11 @@ macro_rules! build_empty_sim_state {
             #[cfg(feature = "retail-12-1-5")]
             bag_battle_pet_tooltip_snapshots: HashMap::new(),
             bag_item_repair_costs: HashMap::new(),
-            item_equip: crate::c_api::item_spell::item_equip::ItemEquipState::default(),
+            item_equip: Default::default(),
             container_item_quests: HashMap::new(),
             bag_info: super::state_defaults::default_bag_info(),
             tracked_recipes: $collections.tracked_recipes,
-            crafting: CraftingState::default(),
+            crafting: Default::default(),
             trainer: crate::c_api::trainer_service::TrainerState::default(),
             net_stats: NetStats::default(),
             game_clock: GameClock::default(),
@@ -1073,23 +1072,23 @@ macro_rules! build_empty_sim_state {
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             modified_clicks: crate::lua_api::globals::real::modifier_keys::stock_modified_clicks(),
             pressed_keys: HashSet::new(),
-            game_rules: GameRulesState::default(),
+            game_rules: Default::default(),
             credits: Default::default(),
             discord: DiscordState::default(),
-            forever_startup: crate::c_api::forever_startup::StartupInputs::stock(),
+            forever_startup: Box::new(crate::c_api::forever_startup::StartupInputs::stock()),
             #[cfg(feature = "client-wowforever")]
             tutorial_start_choices: Vec::new(),
             external_event_url: Default::default(),
             player_choice: PlayerChoiceState::default(),
             housing_service_enabled: true,
-            housing: HousingState::default(),
+            housing: Box::default(),
             catalog_shop_products: crate::c_api::c_catalog_shop_products::CatalogShopProducts::with_navigation_defaults(),
             #[cfg(feature = "client-ptr")]
             catalog_shop_interaction: Default::default(),
             store_public_eligibility: Default::default(),
             housing_bundles: Default::default(),
             pet_battles: PetBattleState::default(),
-            pet: PetState::default(),
+            pet: Default::default(),
             lfg_list_counts: LfgListCounts::default(),
             lfg_applicants: Vec::new(),
             lfg_active_entry: None,
@@ -1190,7 +1189,7 @@ macro_rules! build_empty_sim_state {
             artifact_relic_items: HashSet::new(),
             quest_log: Vec::new(),
             quest_watch_types: crate::c_api::seed_quest_watch_types(&quest_log_entries.entries),
-            quest_log_entries,
+            quest_log_entries: Box::new(quest_log_entries),
             super_track: Default::default(),
             navigation_frame_active: false,
             quest_war_mode_eligibility: HashSet::new(),
@@ -1294,7 +1293,7 @@ macro_rules! build_empty_sim_state {
             loot_history: LootHistoryState::default(),
             #[cfg(classic_client_api)]
             classic_loot_history: Default::default(),
-            gossip: GossipState::default(),
+            gossip: Default::default(),
             torghast: TorghastState::default(),
             titles: Vec::new(),
             title_display_formats: HashMap::new(),
@@ -1428,7 +1427,7 @@ macro_rules! build_empty_sim_state {
             auction_item_purchase_replies: Vec::new(),
             auction_throttle_ready: true,
             auction_should_auto_populate_price: true,
-            wow_token: WowTokenState::default(),
+            wow_token: Default::default(),
             mythic_plus: MythicPlusState::default(),
             player_expansion_level: crate::client_profile::ACTIVE.current_expansion_level(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -1667,7 +1666,7 @@ macro_rules! build_empty_sim_state {
             can_teleport: true,
             has_hearthstone: true,
             message_log: Vec::new(),
-            keybindings: Keybindings::default(),
+            keybindings: Default::default(),
             debug_borders: false,
             debug_anchors: false,
             simulator_exit_requested: false,
@@ -1762,6 +1761,7 @@ pub(crate) mod classic_bag_layout;
 mod cursor_tooltips;
 mod defaults;
 mod inventory;
+mod on_update_frames;
 mod shapeshift_forms;
 pub(crate) use shapeshift_forms::{FormChange, FormRefusal};
 mod shipped_scenario;
@@ -1831,7 +1831,7 @@ struct EmptyStateCollections {
     anim_sync_times: HashMap<String, std::time::Duration>,
     anim_frame_to_group: HashMap<u64, u64>,
     anim_frame_to_anim: HashMap<u64, (u64, usize)>,
-    on_update_frames: HashSet<u64>,
+    on_update_frames: on_update_frames::OnUpdateFrames,
     on_update_animations: HashSet<u64>,
     pending_hit_grid_changes: Vec<(u64, bool)>,
     pending_texture_preloads: BTreeSet<String>,
@@ -1861,7 +1861,6 @@ impl EmptyStateCollections {
 
 struct EmptyRuntimeState {
     focused_frame_id: Option<u64>,
-    visible_on_update_cache: Option<Vec<u64>>,
     strata_buckets: Option<Vec<Vec<u64>>>,
     suppress_runtime_on_load_depth: u32,
     defer_xml_frame_anchors: bool,
@@ -1928,7 +1927,6 @@ macro_rules! build_empty_runtime_state {
     ) => {
         EmptyRuntimeState {
             focused_frame_id: None,
-            visible_on_update_cache: None,
             strata_buckets: None,
             suppress_runtime_on_load_depth: 0,
             defer_xml_frame_anchors: false,
@@ -2087,7 +2085,7 @@ impl SimState {
         self.seed_titles();
         #[cfg(feature = "client-mists")]
         {
-            self.engraving =
+            *self.engraving =
                 crate::c_api::engraving_inputs::EngravingInputs::mists_native_defaults();
         }
         self.refresh_class_kit();

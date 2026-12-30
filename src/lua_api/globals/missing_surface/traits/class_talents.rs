@@ -1,4 +1,10 @@
 use super::*;
+use crate::lua_bridge::FromStack;
+
+fn current_spec_id(state: &LuaState) -> Option<u32> {
+    let sim = borrow_state(state).ok()?;
+    current_spec_id_from_sim(&sim)
+}
 
 fn register_c_class_talents_hero_fns(
     state: &mut LuaState,
@@ -154,30 +160,12 @@ fn c_class_talents_initialize_view_loadout(state: &mut LuaState) -> LuaResult<u3
     Ok(1)
 }
 
-/// The seeded and the saved loadouts of a specialization, without the active config.
-pub(super) fn loadout_ids(sim: &crate::lua_api::SimState, spec_id: u32) -> Vec<i32> {
-    talent_state::seeded_loadout_ids(spec_id)
-        .chain(saved_loadout_ids(sim, spec_id))
-        .collect()
-}
-
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-fn saved_loadout_ids(sim: &crate::lua_api::SimState, spec_id: u32) -> impl Iterator<Item = i32> {
-    sim.talents.saved_loadouts.ids_for_spec(spec_id)
-}
-
-/// The other clients have no saved loadouts here.
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-fn saved_loadout_ids(_sim: &crate::lua_api::SimState, _spec_id: u32) -> impl Iterator<Item = i32> {
-    std::iter::empty()
-}
-
 fn c_class_talents_get_config_ids_by_spec_id(state: &mut LuaState) -> LuaResult<u32> {
     let spec_id = match Option::<u32>::from_stack(state, 1)? {
         Some(spec_id) => spec_id,
         None => player_spec_id(&*borrow_state(state)?).unwrap_or(0),
     };
-    let ids = loadout_ids(&*borrow_state(state)?, spec_id);
+    let ids = configs::loadout_ids(&*borrow_state(state)?, spec_id);
     let config_ids = push_i32_array(state, ids);
     state.push(config_ids);
     Ok(1)
@@ -325,4 +313,67 @@ fn c_class_talents_has_unspent_hero_talent_points(state: &mut LuaState) -> LuaRe
 
 fn c_class_talents_trait_tree_for_spec(spec_id: u32) -> Option<u32> {
     class_talent_tree_for_spec(spec_id)
+}
+
+fn has_unspent_talent_points(state: &crate::lua_api::SimState) -> bool {
+    if cfg!(feature = "client-wowforever") {
+        let currency = crate::c_api::forever_talents::CLASS_CURRENCY;
+        return currency_budget(state, currency)
+            .is_some_and(|budget| state.talents.spent_for_currency(currency) < budget);
+    }
+    let tree = hero_talents::class_tree_for_class(state.player.class_index as u32);
+    let Some(tree) = tree.and_then(|id| TRAIT_TREE_DB.get(&id)) else {
+        return false;
+    };
+    tree.currency_ids.iter().any(|&currency_id| {
+        let max_points = max_points_for_currency(currency_id);
+        max_points > 0 && state.talents.spent_for_currency(currency_id) < max_points
+    })
+}
+
+fn starter_build_candidate(
+    state: &crate::lua_api::SimState,
+    node: &crate::traits::TraitNodeInfo,
+    active_hero_subtree: Option<u32>,
+) -> Option<(u8, i32, i32, u32, u32)> {
+    let next_entry = ConfigRanks::active(state).next_entry(node);
+    let entry_id = next_entry.or_else(|| node.entry_ids.first().copied())?;
+    if !purchase::can_purchase(state, node, entry_id) {
+        return None;
+    }
+
+    let subtree_priority = match (node.sub_tree_id, active_hero_subtree) {
+        (0, _) => 0,
+        (subtree_id, Some(active)) if subtree_id == active => 1,
+        _ => 2,
+    };
+
+    Some((subtree_priority, node.pos_y, node.pos_x, node.id, entry_id))
+}
+
+fn starter_build_purchase_for_state(state: &crate::lua_api::SimState) -> Option<(u32, u32)> {
+    sorted_starter_build_candidates(state)
+        .into_iter()
+        .next()
+        .map(|(_, _, _, node_id, entry_id)| (node_id, entry_id))
+}
+
+/// The nodes of the class tree that can be bought now, from top to bottom.
+fn sorted_starter_build_candidates(
+    state: &crate::lua_api::SimState,
+) -> Vec<(u8, i32, i32, u32, u32)> {
+    let active_hero_subtree = state.talents.active_hero_subtree();
+    let spec = current_spec_id_from_sim(state);
+    let tree = spec.and_then(class_talent_tree_for_spec);
+    let tree = tree.and_then(|id| TRAIT_TREE_DB.get(&id));
+    let mut candidate_nodes = tree
+        .into_iter()
+        .flat_map(|tree| tree.node_ids)
+        .filter_map(|id| TRAIT_NODE_DB.get(id))
+        .filter(|node| check_spec_conditions_met_for_spec(node, spec))
+        .filter_map(|node| starter_build_candidate(state, node, active_hero_subtree))
+        .collect::<Vec<_>>();
+
+    candidate_nodes.sort_unstable();
+    candidate_nodes
 }

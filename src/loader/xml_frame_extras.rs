@@ -195,14 +195,14 @@ fn set_cooldown_xml_values(
     nearest_first: &[&crate::xml::FrameXml],
 ) {
     type Flag = fn(&crate::xml::FrameXml) -> Option<bool>;
-    // One `DerefMut` call: the fields are then borrowed one by one.
-    let cold = &mut **widget;
+    // One `DerefMut` chain: the fields are then borrowed one by one.
+    let cooldown = &mut ***widget;
     let flags: [(&mut bool, Flag); 5] = [
-        (&mut cold.cooldown_draw_bling, |f| f.draw_bling),
-        (&mut cold.cooldown_draw_swipe, |f| f.draw_swipe),
-        (&mut cold.cooldown_draw_edge, |f| f.draw_edge),
-        (&mut cold.cooldown_reverse, |f| f.reverse),
-        (&mut cold.cooldown_hide_countdown, |f| {
+        (&mut cooldown.cooldown_draw_bling, |f| f.draw_bling),
+        (&mut cooldown.cooldown_draw_swipe, |f| f.draw_swipe),
+        (&mut cooldown.cooldown_draw_edge, |f| f.draw_edge),
+        (&mut cooldown.cooldown_reverse, |f| f.reverse),
+        (&mut cooldown.cooldown_hide_countdown, |f| {
             f.hide_countdown_numbers
         }),
     ];
@@ -225,14 +225,14 @@ fn set_cooldown_xml_values(
 
 /// The layer elements apply one after the other, templates first.
 fn set_cooldown_layers(
-    cold: &mut crate::widget::FrameCold,
+    cooldown: &mut crate::widget::CooldownState,
     nearest_first: &[&crate::xml::FrameXml],
 ) {
     for source in nearest_first.iter().rev() {
         for (layer, element) in [
-            (&mut cold.cooldown_swipe, source.swipe_texture()),
-            (&mut cold.cooldown_edge, source.edge_texture()),
-            (&mut cold.cooldown_bling, source.bling_texture()),
+            (&mut cooldown.cooldown_swipe, source.swipe_texture()),
+            (&mut cooldown.cooldown_edge, source.edge_texture()),
+            (&mut cooldown.cooldown_bling, source.bling_texture()),
         ] {
             if let Some(element) = element {
                 let color = element.color.as_ref();

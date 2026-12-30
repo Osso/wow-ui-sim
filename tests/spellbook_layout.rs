@@ -359,10 +359,10 @@ fn expected_spellbook_panel_rect(sw: f32, sh: f32) -> ExpectedRect {
         let scale = 1.0_f32.min(sw / (577.0 + 200.0)).min(sh / (720.0 + 140.0));
         let height = 720.0 * scale;
         // UIParentPanelManager.lua:244-258,656-681,1007-1020; UIPanelLayoutFrame.lua:1-9.
-        // The first center-slot panel changes its area to left during auto-minimize.
+        // The CVar spellBookMinimize (default 1) minimizes the book before it opens, so its area is left.
         let y = (116.0_f32 - 75.0).min(sh - 140.0 - height).max(10.0);
         return ExpectedRect {
-            x: 16.0 + 32.0,
+            x: 16.0,
             y,
             width: 577.0 * scale,
             height,

@@ -1,4 +1,4 @@
-use super::env;
+use super::{WowLuaEnv, env};
 
 const FOREVER: bool = cfg!(feature = "client-wowforever");
 const CONFIG: i32 = if FOREVER { 1486 } else { 100_066 };
@@ -35,12 +35,11 @@ fn test_traits_get_config_id_by_tree_id() {
     assert_eq!((id, class_values), (SKYRIDING_CONFIG, 0));
 }
 
-#[cfg(not(classic_client_api))]
 #[test]
 fn test_traits_get_config_info() {
-    let env = env();
+    let env = env_with_active_config();
     let is_table: bool = env
-        .eval("return type(C_Traits.GetConfigInfo(C_ClassTalents.GetActiveConfigID())) == 'table'")
+        .eval("return type(C_Traits.GetConfigInfo(ACTIVE_CONFIG)) == 'table'")
         .unwrap();
     assert!(is_table);
 }
@@ -178,7 +177,6 @@ fn test_traits_get_entry_info_nil() {
     assert!(is_nil);
 }
 
-#[cfg(not(classic_client_api))]
 #[test]
 fn test_traits_get_condition_info_exposes_condition_shape() {
     let env = env();
@@ -407,14 +405,21 @@ fn test_traits_get_trait_system_flags_for_class_config() {
     assert_eq!(flags, if FOREVER { 1 } else { 0 });
 }
 
-#[cfg(not(classic_client_api))]
+/// `ACTIVE_CONFIG` is the active talent config; the Classic clients have no `C_ClassTalents`.
+fn env_with_active_config() -> WowLuaEnv {
+    let env = env();
+    let config = env.state().borrow().talents.active_config_id;
+    env.exec(&format!("ACTIVE_CONFIG = {config}")).unwrap();
+    env
+}
+
 #[test]
 fn test_traits_can_purchase_rank() {
-    let env = env();
+    let env = env_with_active_config();
     let can: bool = env
         .eval(
             r#"
-            local configID = C_ClassTalents.GetActiveConfigID()
+            local configID = ACTIVE_CONFIG
             local treeID = C_Traits.GetConfigInfo(configID).treeIDs[1]
             for _, nodeID in ipairs(C_Traits.GetTreeNodes(treeID)) do
                 local nodeInfo = C_Traits.GetNodeInfo(configID, nodeID)
@@ -429,14 +434,13 @@ fn test_traits_can_purchase_rank() {
     assert!(can);
 }
 
-#[cfg(not(classic_client_api))]
 #[test]
 fn test_traits_can_purchase_rank_matches_node_info() {
-    let env = env();
+    let env = env_with_active_config();
     let result: String = env
         .eval(
             r#"
-            local configID = C_ClassTalents.GetActiveConfigID()
+            local configID = ACTIVE_CONFIG
             local treeID = C_Traits.GetConfigInfo(configID).treeIDs[1]
             for _, nodeID in ipairs(C_Traits.GetTreeNodes(treeID)) do
                 local nodeInfo = C_Traits.GetNodeInfo(configID, nodeID)
@@ -453,14 +457,13 @@ fn test_traits_can_purchase_rank_matches_node_info() {
     assert_eq!(result, "ok");
 }
 
-#[cfg(not(classic_client_api))]
 #[test]
 fn test_traits_staged_changes_are_visible_after_purchase() {
-    let env = env();
+    let env = env_with_active_config();
     let result: String = env
         .eval(
             r#"
-            local configID = C_ClassTalents.GetActiveConfigID()
+            local configID = ACTIVE_CONFIG
             local treeID = C_Traits.GetConfigInfo(configID).treeIDs[1]
             local nodeID = nil
             local entryID = nil

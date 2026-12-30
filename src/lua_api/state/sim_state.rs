@@ -10,6 +10,8 @@ pub(crate) struct RegisteredLoadWith {
     pub targets: Vec<String>,
 }
 
+/// A `Box` around a domain state keeps the layout of `SimState` when that state gets a new field.
+/// Without it, all code that uses `SimState` compiles again.
 pub struct SimState {
     pub encounter_events: crate::c_api::c_encounter_events::EncounterEvents,
     pub unit_portraits: HashMap<String, u32>,
@@ -23,7 +25,7 @@ pub struct SimState {
     #[cfg(collections_api)]
     pub(crate) collection_observation: crate::c_api::collection_observation::CollectionObservation,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    pub(crate) scenario_observations: crate::c_api::scenario_observations::Observations,
+    pub(crate) scenario_observations: Box<crate::c_api::scenario_observations::Observations>,
     #[cfg(modern_retail_api)]
     pub(crate) gamepad_configuration_ids: Vec<crate::c_api::gamepad_configuration::ConfigId>,
     #[cfg(modern_retail_api)]
@@ -37,7 +39,7 @@ pub struct SimState {
     pub(crate) guild_bank_logs: crate::lua_api::globals::real::guild_bank_logs::GuildBankLogs,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) global_observations:
-        crate::lua_api::globals::real::global_observations::GlobalObservations,
+        Box<crate::lua_api::globals::real::global_observations::GlobalObservations>,
     /// VERIFIED R88ap.1: zero initially and after CinematicFinished.
     #[cfg(feature = "cinematic-summary")]
     pub current_cinematic_id: u32,
@@ -78,14 +80,14 @@ pub struct SimState {
     pub ranged_slot: crate::c_api::ranged_slot::RangedSlotState,
     pub(crate) reincarnation: crate::c_api::reincarnation::ReincarnationState,
     /// Explicit empty-default R88q host inputs; no automatic server records.
-    pub store_glue: crate::c_api::store_glue_model::StoreGlueState,
+    pub store_glue: Box<crate::c_api::store_glue_model::StoreGlueState>,
     pub hyperlink_tooltip: crate::c_api::c_tooltip_info_hyperlink::inputs::HyperlinkTooltipInputs,
     /// INFERRED host input for the opaque crafting-UI helper; not player state.
     pub trade_skill_crafting_ui_inputs:
         crate::c_api::c_trade_skill_crafting_ui::TradeSkillCraftingUiInputs,
     /// Host-supplied Black Market listings; native semantics are pending R88em.
     #[cfg(black_market_api)]
-    pub(crate) black_market: crate::c_api::c_black_market::BlackMarketState,
+    pub(crate) black_market: Box<crate::c_api::c_black_market::BlackMarketState>,
     /// Host-supplied rows and selection for Retail/Forever class trainer consumers.
     pub trainer: crate::c_api::trainer_service::TrainerState,
     /// Selected loot specialization; zero follows the active specialization.
@@ -128,7 +130,7 @@ pub struct SimState {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub gx_adapter_info: Vec<crate::c_api::video_window::GxAdapterInfoDetails>,
     /// INFERRED host byte projection, independent of CVars and GPU detection.
-    pub video_capability_bytes: crate::c_api::video_capabilities::VideoCapabilityBytes,
+    pub video_capability_bytes: Box<crate::c_api::video_capabilities::VideoCapabilityBytes>,
     /// Stored `Get/SetCurrentGraphicsSetting` value (0 = normal, 1 = raid).
     #[cfg(feature = "retail-12-1-5")]
     pub(crate) current_graphics_setting: i32,
@@ -182,7 +184,7 @@ pub struct SimState {
     pub anima_deposit_actions: Vec<u32>,
     /// Best-guess default; native passed time-event snapshot producer is unknown.
     pub passed_time_events: HashSet<u32>,
-    pub engraving: crate::c_api::engraving_inputs::EngravingInputs,
+    pub engraving: Box<crate::c_api::engraving_inputs::EngravingInputs>,
     pub timers: VecDeque<PendingTimer>,
     pub rilua_timers: VecDeque<crate::lua_api::timer_layout::RiluaPendingTimer>,
     /// Next opaque timer id for this environment. Native WoW has one timer-id
@@ -238,7 +240,7 @@ pub struct SimState {
     pub(crate) pet_journal_search: crate::c_api::collection_name_search::CollectionNameSearch,
     pub anima_diversion: AnimaDiversionState,
     #[cfg(modern_retail_api)]
-    pub garrison_talents: GarrisonTalentState,
+    pub garrison_talents: Box<GarrisonTalentState>,
     pub monument: crate::c_api::c_trophy::MonumentState,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub garrison_mission_lists: crate::c_api::c_garrison_mission_lists::GarrisonMissionLists,
@@ -317,7 +319,7 @@ pub struct SimState {
     pub quest_portrait_state: Option<QuestPortraitState>,
     /// Writable session storage selected before any persisted state is loaded.
     pub session_wtf_path: PathBuf,
-    pub cvars: CVarStorage,
+    pub cvars: Box<CVarStorage>,
     /// INFERRED helper-result input for the Retail Midnight landing-page unlock; defaults locked.
     pub expansion_landing_page_unlocked: bool,
     /// Explicit host-supplied content-tracking lists; empty does not claim native initial state.
@@ -373,7 +375,7 @@ pub struct SimState {
         feature = "client-era",
         feature = "client-anniversary"
     ))]
-    pub wrath_legacy: crate::lua_api::globals::real::wrath_legacy_state::WrathLegacyState,
+    pub wrath_legacy: Box<crate::lua_api::globals::real::wrath_legacy_state::WrathLegacyState>,
     #[cfg(any(
         feature = "client-wrath",
         feature = "client-era",
@@ -386,7 +388,7 @@ pub struct SimState {
         feature = "client-era",
         feature = "client-anniversary"
     ))]
-    pub classic_professions: crate::c_api::classic_professions::ClassicProfessionState,
+    pub classic_professions: Box<crate::c_api::classic_professions::ClassicProfessionState>,
     #[cfg(ptr_forever_api)]
     pub skill_info: crate::c_api::c_skill_info::SkillInfoState,
     pub who_routing: crate::c_api::who_routing::WhoRouting,
@@ -468,13 +470,12 @@ pub struct SimState {
     pub afk_report_requests: Vec<String>,
     pub message_frames: HashMap<u64, MessageFrameData>,
     /// Frames with an `OnUpdate` or `OnPostUpdate` script.
-    pub on_update_frames: HashSet<u64>,
+    pub on_update_frames: super::on_update_frames::OnUpdateFrames,
     /// Animation groups and animations with an `OnUpdate` script. The step of
     /// the group calls it, not the frame dispatch.
     pub on_update_animations: HashSet<u64>,
     /// Explicit ScrollFrame range requests, drained after OnUpdate and animations.
     pub(crate) pending_scroll_range_updates: HashSet<u64>,
-    pub visible_on_update_cache: Option<Vec<u64>>,
     pub strata_buckets: Option<Vec<Vec<u64>>>,
     /// The mouse list, cached and invalidated like `strata_buckets`.
     pub(crate) mouse_buckets: Option<Vec<Vec<u64>>>,
@@ -503,10 +504,11 @@ pub struct SimState {
     pub(crate) display_scale_inputs: (f64, f64, f64),
     pub screen_kind: ScreenKind,
     pub in_character_create: bool,
-    pub glue_login: crate::c_api::c_login::LoginState,
+    pub glue_login: Box<crate::c_api::c_login::LoginState>,
     /// Race, class, look and pending events of the Classic character screens.
-    pub(crate) classic_creation: crate::c_api::c_character_creation::classic_glue::ClassicCreation,
-    pub glue_state: crate::lua_api::globals::real::glue_state::GlueHostState,
+    pub(crate) classic_creation:
+        Box<crate::c_api::c_character_creation::classic_glue::ClassicCreation>,
+    pub glue_state: Box<crate::lua_api::globals::real::glue_state::GlueHostState>,
     #[cfg(any(feature = "client-ptr", feature = "client-wowforever"))]
     pub(crate) glue_feature_status:
         crate::lua_api::globals::real::glue_feature_status::GlueFeatureStatus,
@@ -541,7 +543,7 @@ pub struct SimState {
     /// Explicit per-item supplied quality; independent of recipe inputs, initially empty.
     pub crafted_item_quality:
         HashMap<u32, crate::c_api::c_trade_skill_quality::CraftingQualityInfo>,
-    pub pvp_catalog: crate::c_api::c_pvp::catalog::PvpCatalog,
+    pub pvp_catalog: Box<crate::c_api::c_pvp::catalog::PvpCatalog>,
     #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     pub prey_inputs: crate::c_api::c_prey::PreyInputs,
     /// Explicit supplied ButtonHeader records; no generated catalog/default DTOs.
@@ -647,13 +649,13 @@ pub struct SimState {
     /// Equipped relic compatibility by (artifact item ID, relic item ID, slot), with unlock state.
     pub equipped_relic_slots: HashMap<(i32, i32, i32), bool>,
     pub battleground_enlistment: crate::c_api::c_pvp::BattlegroundEnlistmentInputs,
-    pub pvp_reward_caches: crate::c_api::c_pvp::reward_cache::PvpRewardCaches,
+    pub pvp_reward_caches: Box<crate::c_api::c_pvp::reward_cache::PvpRewardCaches>,
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     pub available_brawl: Option<crate::c_api::c_pvp::available_brawl::AvailableBrawlCache>,
     pub azerite_item: Option<AzeriteItemState>,
     pub azerite_essence: AzeriteEssenceState,
     pub azerite_empowered: AzeriteEmpoweredItemState,
-    pub barber_shop: BarberShopState,
+    pub barber_shop: Box<BarberShopState>,
     /// INFERRED (retail-ui86): `C_WowSurvey` receipts. Serve moments and
     /// opens are recorded as called; no `SURVEY_DELIVERED` dispatch is
     /// modeled (retained native text shows none). Native timing UNKNOWN.
@@ -707,7 +709,7 @@ pub struct SimState {
     pub recent_allies: crate::c_api::c_recent_allies::RecentAlliesInput,
     /// Most recent visual and category collected during this simulator session.
     pub latest_transmog_appearance: Option<(i32, i32)>,
-    pub reputation: crate::c_api::reputation_model::ReputationModel,
+    pub reputation: Box<crate::c_api::reputation_model::ReputationModel>,
     pub perks_activities: crate::c_api::perks_activities::PerksActivities,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) perks_program: crate::c_api::c_perks_program::PerksProgramState,
@@ -861,7 +863,7 @@ pub struct SimState {
     pub title_friend_requests: Vec<String>,
     /// Guild club member names sent a Battle.net friend request via `C_Club`.
     pub club_battle_tag_friend_requests: Vec<String>,
-    pub clubs: crate::c_api::club_model::ClubState,
+    pub clubs: Box<crate::c_api::club_model::ClubState>,
     pub(crate) club_finder: crate::c_api::c_club_finder::ClubFinderState,
     /// Host spell data: cooldown category of each spell that has one.
     pub spell_cooldown_categories: HashMap<u32, i32>,
@@ -941,8 +943,8 @@ pub struct SimState {
     pub base_spell_relationships: crate::c_api::spell_base::BaseSpellRelationships,
     pub spell_activation_overlays: HashSet<u32>,
     pub challenge_completion: crate::c_api::c_challenge_mode::ChallengeCompletionInfo,
-    pub keystone: crate::c_api::c_challenge_mode::KeystoneState,
-    pub(crate) challenge_run: crate::c_api::challenge_run::ChallengeState,
+    pub keystone: Box<crate::c_api::c_challenge_mode::KeystoneState>,
+    pub(crate) challenge_run: Box<crate::c_api::challenge_run::ChallengeState>,
     pub(crate) manual_clock: Option<crate::lua_api::manual_clock::ManualClock>,
     pub spell_loss_of_control: HashMap<u32, LossOfControlInfo>,
     pub(crate) player_has_full_control: bool,
@@ -979,7 +981,7 @@ pub struct SimState {
     pub hovered_frame: Option<u64>,
     /// Mouse frames were shown or hidden since the last hit test at `mouse_position`.
     pub pointer_focus_stale: bool,
-    pub(crate) mouseover: crate::lua_api::mouseover::MouseoverState,
+    pub(crate) mouseover: Box<crate::lua_api::mouseover::MouseoverState>,
     pub active_drag_frame: Option<u64>,
     pub active_slider_thumb_drag_frame: Option<u64>,
     pub next_report_token: i64,
@@ -1078,7 +1080,7 @@ pub struct SimState {
     /// Live 1-based totem slots the host marked as not dismissible.
     pub totem_cannot_dismiss: BTreeSet<usize>,
     /// Ghost form, resurrect-offer attributes, area spirit healer and cemetery inputs.
-    pub death_release: crate::lua_api::globals::real::death_release::DeathReleaseState,
+    pub death_release: Box<crate::lua_api::globals::real::death_release::DeathReleaseState>,
     /// Sheath, follow, low-level raid, out-of-bounds and unit-control inputs.
     pub player_actions: crate::lua_api::globals::real::player_actions::PlayerActionState,
     /// Guild invite awaiting AcceptGuild/DeclineGuild (`A_Admin.OfferGuildInvite`).
@@ -1091,12 +1093,12 @@ pub struct SimState {
     #[cfg(not(feature = "client-wrath"))]
     pub pvp_match: crate::c_api::pvp_match_type::PvpMatchFlags,
     #[cfg(not(feature = "client-wrath"))]
-    pub(crate) scoreboard: crate::c_api::pvp_match_type::Scoreboard,
+    pub(crate) scoreboard: Box<crate::c_api::pvp_match_type::Scoreboard>,
     #[cfg(feature = "client-mists")]
-    pub(crate) mists_talents: crate::c_api::mists_talents::LearnedTalents,
-    pub(crate) talent_wipe: crate::lua_api::globals::real::talent_wipe::TalentWipe,
+    pub(crate) mists_talents: Box<crate::c_api::mists_talents::LearnedTalents>,
+    pub(crate) talent_wipe: Box<crate::lua_api::globals::real::talent_wipe::TalentWipe>,
     /// Host vehicle seats and seat-indicator layouts (`A_Admin.EnterVehicle`).
-    pub vehicle_seats: crate::lua_api::globals::real::vehicle_seats::VehicleSeatState,
+    pub vehicle_seats: Box<crate::lua_api::globals::real::vehicle_seats::VehicleSeatState>,
     pub weapon_enchants: [Vec<crate::c_api::weapon_enchants::WeaponEnchant>; 3],
     pub sound_manager: Option<SoundManager>,
     /// Mists alert-settings loaded state (R88ai); off makes `IsEnabled` false
@@ -1219,7 +1221,7 @@ pub struct SimState {
     pub action_ui_buttons: Vec<(u64, u32)>,
     pub cursor_item: Option<CursorInfo>,
     /// Retail native cursor storage beside the payload (WM46).
-    pub cursor_storage: crate::lua_api::globals::real::cursor_model::CursorStorage,
+    pub cursor_storage: Box<crate::lua_api::globals::real::cursor_model::CursorStorage>,
     pub item_upgrade_eligibility: crate::c_api::item_upgrade_eligibility::ItemUpgradeEligibility,
     pub(crate) item_upgrade_previews: crate::c_api::item_upgrade_preview::ItemUpgradePreviews,
     pub(crate) reforge: crate::c_api::c_reforge::ReforgeState,
@@ -1277,7 +1279,7 @@ pub struct SimState {
     pub aura_entry_ids: crate::c_api::aura_entry_ids::AuraEntryIds,
     /// Explicit exact-health knowledge by unit token; absent entries are unknown.
     pub unit_health_knowledge: HashMap<String, bool>,
-    pub player: PlayerState,
+    pub player: Box<PlayerState>,
     #[cfg(not(feature = "client-wrath"))]
     pub remote_player_identity:
         HashMap<String, crate::c_api::c_player_info_guid::supplemental::RemotePlayerIdentity>,
@@ -1293,7 +1295,7 @@ pub struct SimState {
     pub account_type: crate::lua_api::state_types::AccountTypeState,
     pub bind_location: String,
     pub pvp_honor: PvpHonorState,
-    pub world: WorldState,
+    pub world: Box<WorldState>,
     pub encounter_policy: crate::c_api::c_instance_encounter::EncounterPolicy,
     pub bag_items: HashMap<(i32, i32), BagItem>,
     pub(crate) new_bag_items: HashSet<(i32, i32)>,
@@ -1308,13 +1310,13 @@ pub struct SimState {
     /// Empty by default; coordinates refer to the host-supplied bag snapshot.
     pub bag_item_repair_costs: HashMap<(i32, i32), i32>,
     /// Owned-item identity, local equip requests and lock inputs.
-    pub item_equip: crate::c_api::item_spell::item_equip::ItemEquipState,
+    pub item_equip: Box<crate::c_api::item_spell::item_equip::ItemEquipState>,
     /// Host-supplied metadata keyed by item ID, not bag coordinates.
     pub container_item_quests:
         HashMap<u32, crate::c_api::container_quest::ContainerItemQuestMetadata>,
     pub bag_info: HashMap<i32, sim_inventory::BagInfo>,
     pub tracked_recipes: TrackedRecipes,
-    pub crafting: CraftingState,
+    pub crafting: Box<CraftingState>,
     pub net_stats: NetStats,
     pub game_clock: GameClock,
     pub store_frame_shown: bool,
@@ -1337,12 +1339,12 @@ pub struct SimState {
     #[cfg(feature = "simulated-mouse-input")]
     pub simulated_mouse_inputs:
         VecDeque<crate::lua_api::globals::real::simulate_mouse::SimulatedMouseInput>,
-    pub game_rules: GameRulesState,
+    pub game_rules: Box<GameRulesState>,
     pub credits: crate::c_api::credits::CreditsState,
     pub discord: DiscordState,
     pub player_choice: PlayerChoiceState,
     pub housing_service_enabled: bool,
-    pub housing: HousingState,
+    pub housing: Box<HousingState>,
     /// Explicit catalog shop product/display records; empty until host-seeded.
     pub catalog_shop_products: crate::c_api::c_catalog_shop_products::CatalogShopProducts,
     /// R75 neutral host inputs; native mode/session writers remain unknown.
@@ -1351,7 +1353,7 @@ pub struct SimState {
     /// One bundle record store; preserves the existing simulator storefront seed.
     pub housing_bundles: crate::c_api::c_housing_bundles::HousingBundles,
     pub pet_battles: PetBattleState,
-    pub pet: PetState,
+    pub pet: Box<PetState>,
     pub lfg_list_counts: LfgListCounts,
     pub lfg_applicants: Vec<crate::c_api::c_lfg_list_applicants::Applicant>,
     pub lfg_active_entry: Option<crate::lua_api::state_types::LfgActiveEntry>,
@@ -1477,7 +1479,7 @@ pub struct SimState {
     pub viewed_artifact: ViewedArtifactState,
     pub artifact_relic_items: HashSet<i32>,
     pub quest_log: Vec<u32>,
-    pub quest_log_entries: QuestLogState,
+    pub quest_log_entries: Box<QuestLogState>,
     pub super_track: crate::c_api::c_super_track::SuperTrackState,
     /// Whether the supplied navigation frame is currently available to the UI.
     pub navigation_frame_active: bool,
@@ -1511,9 +1513,9 @@ pub struct SimState {
     #[cfg(feature = "client-wrath")]
     pub wrath_trainer_filters: [bool; 3],
     /// INFERRED R88cn: pending target-spell metadata supplied by the simulator host.
-    pub(crate) pending_target_spell: crate::c_api::target_spell::PendingTargetSpell,
+    pub(crate) pending_target_spell: Box<crate::c_api::target_spell::PendingTargetSpell>,
     /// Host inputs for Forever 70532; other profiles do not publish these probes.
-    pub forever_startup: crate::c_api::forever_startup::StartupInputs,
+    pub forever_startup: Box<crate::c_api::forever_startup::StartupInputs>,
     #[cfg(feature = "client-wowforever")]
     pub(crate) tutorial_start_choices: Vec<bool>,
     /// Host-supplied promotion state for the declared `C_ExternalEventURL` namespace.
@@ -1602,7 +1604,7 @@ pub struct SimState {
     pub loot_history: LootHistoryState,
     #[cfg(classic_client_api)]
     pub(crate) classic_loot_history: crate::c_api::classic_loot_history::ClassicLootHistory,
-    pub gossip: GossipState,
+    pub gossip: Box<GossipState>,
     pub torghast: TorghastState,
     pub titles: Vec<String>,
     pub title_display_formats: HashMap<i32, String>,
@@ -1701,7 +1703,7 @@ pub struct SimState {
     /// INFERRED — R88g2 (native evidence pending): account of the selected Battle.net friend.
     /// The getter gives its current 1-based index.
     pub bnet_selected_friend_id: Option<i32>,
-    pub legacy_bnet: crate::lua_api::state_types::LegacyBattleNet,
+    pub legacy_bnet: Box<crate::lua_api::state_types::LegacyBattleNet>,
     /// INFERRED local identity supplied to legacy `BNGetInfo` consumers.
     #[cfg(modern_retail_api)]
     pub player_bnet_info: crate::lua_api::state_types::PlayerBattleNetInfo,
@@ -1775,11 +1777,11 @@ pub struct SimState {
     pub(crate) auction_item_purchase_replies: Vec<(i64, ItemSearchKey)>,
     pub auction_throttle_ready: bool,
     pub auction_should_auto_populate_price: bool,
-    pub wow_token: WowTokenState,
+    pub wow_token: Box<WowTokenState>,
     pub mythic_plus: MythicPlusState,
     pub player_expansion_level: i32,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    pub character_creation: crate::c_api::c_character_creation_submit::CharacterCreationState,
+    pub character_creation: Box<crate::c_api::c_character_creation_submit::CharacterCreationState>,
     /// None preserves the temporary collector; Some publishes host records (R79).
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub character_customizations:
@@ -1789,7 +1791,7 @@ pub struct SimState {
     pub customization_selections:
         HashMap<(i64, i64), crate::c_api::c_character_creation_customizations::Selection>,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    pub customization_memory: crate::c_api::c_character_creation_customizations::ChoiceMemory,
+    pub customization_memory: Box<crate::c_api::c_character_creation_customizations::ChoiceMemory>,
     /// Byte copied from Forever's Glue feature-status update.
     pub name_reservation_feature_status: u8,
     /// Names that a client data list holds, which the text does not show.
@@ -1873,7 +1875,7 @@ pub struct SimState {
     pub scenario: ScenarioState,
     /// Host-supplied scenario presentation, independent of stage updates.
     pub scenario_presentation:
-        crate::lua_api::state_types::mythic_plus_scenario::ScenarioPresentation,
+        Box<crate::lua_api::state_types::mythic_plus_scenario::ScenarioPresentation>,
     pub death_recaps: Vec<DeathRecapEntry>,
     /// Host-supplied `C_DeathInfo.GetSelfResurrectOptions` records.
     pub self_resurrect_options: Vec<crate::c_api::c_death_info::SelfResurrectOption>,
@@ -2093,7 +2095,7 @@ pub struct SimState {
     pub can_teleport: bool,
     pub has_hearthstone: bool,
     pub message_log: Vec<MessageLogEntry>,
-    pub keybindings: Keybindings,
+    pub keybindings: Box<Keybindings>,
     pub debug_borders: bool,
     pub debug_anchors: bool,
     pub simulator_exit_requested: bool,

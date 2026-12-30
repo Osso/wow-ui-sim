@@ -27,12 +27,13 @@ def checked_master():
     return head
 
 
-def release(version, target_dir, dry_run=False):
+def release(version, target_dir, dry_run=False, build_jobs=1):
     if not re.fullmatch(r"(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)", version):
         raise ValueError("version must be X.Y.Z")
     head = checked_master()
     command = [sys.executable, str(ROOT / "tools/full_suite.py"), "run", head,
-               "--profile", "retail", "--target-dir", target_dir, "--optional"]
+               "--profile", "retail", "--target-dir", target_dir, "--optional",
+               "--build-jobs", str(build_jobs)]
     result = subprocess.run(command, cwd=ROOT, text=True, capture_output=True)
     print(result.stdout, end="")
     print(result.stderr, end="", file=sys.stderr)
@@ -53,9 +54,10 @@ def main():
     parser.add_argument("version")
     parser.add_argument("--target-dir", required=True)
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--build-jobs", type=int, default=1, help="Cargo jobs of the suite build (default 1)")
     args = parser.parse_args()
     try:
-        release(args.version, args.target_dir, args.dry_run)
+        release(args.version, args.target_dir, args.dry_run, args.build_jobs)
     except (ValueError, subprocess.CalledProcessError) as error:
         print(f"release failed: {error}", file=sys.stderr)
         return 1

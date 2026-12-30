@@ -105,70 +105,49 @@ fn test_set_resting_false() {
 // SetCasting
 // ============================================================================
 
-#[cfg(not(feature = "client-wrath"))]
+/// The 3.3.5 `UnitCastingInfo` has the rank before the text and no spell ID.
+const CAST_FIELDS: &str = if cfg!(feature = "client-wrath") {
+    "local name, _, _, icon, start_ms, end_ms = UnitCastingInfo('player')"
+} else {
+    "local name, _, icon, start_ms, end_ms, _, _, _, spell_id = UnitCastingInfo('player')"
+};
+
+/// `result` of a cast of Fireball, rank 1. Wrath shows no cast of a spell without a record.
+fn fireball_cast(result: &str) -> String {
+    format!(
+        r#"
+            A_Admin.SetCasting(133, "Fireball", "Interface\\Icons\\spell_fire_fireball", 2.5)
+            {CAST_FIELDS}
+            return {result}
+            "#
+    )
+}
+
 #[test]
 fn test_set_casting_shows_spell_name() {
-    let env = env();
-    let name: String = env
-        .eval(
-            r#"
-            A_Admin.SetCasting(12345, "Fireball", "Interface\\Icons\\spell_fire_fireball", 2.5)
-            local n = UnitCastingInfo("player")
-            return n
-            "#,
-        )
-        .unwrap();
+    let name: String = env().eval(&fireball_cast("name")).unwrap();
     assert_eq!(name, "Fireball");
 }
 
 #[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_set_casting_spell_id_in_ninth_return() {
-    let env = env();
-    let spell_id: i64 = env
-        .eval(
-            r#"
-            A_Admin.SetCasting(12345, "Fireball", "Interface\\Icons\\spell_fire_fireball", 2.5)
-            local n, t, i, s, e, ts, ci, ni, sid = UnitCastingInfo("player")
-            return sid
-            "#,
-        )
-        .unwrap();
-    assert_eq!(spell_id, 12345);
+    let spell_id: i64 = env().eval(&fireball_cast("spell_id")).unwrap();
+    assert_eq!(spell_id, 133);
 }
 
-#[cfg(not(feature = "client-wrath"))]
 #[test]
-fn test_set_casting_icon_path_in_third_return() {
-    let env = env();
-    let icon: String = env
-        .eval(
-            r#"
-            A_Admin.SetCasting(12345, "Fireball", "Interface\\Icons\\spell_fire_fireball", 2.5)
-            local n, t, i = UnitCastingInfo("player")
-            return i
-            "#,
-        )
-        .unwrap();
+fn test_set_casting_icon_path() {
+    let icon: String = env().eval(&fireball_cast("icon")).unwrap();
     assert_eq!(icon, "Interface\\Icons\\spell_fire_fireball");
 }
 
-#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_set_casting_times_in_milliseconds() {
-    let env = env();
-    let duration_ms: f64 = env
-        .eval(
-            r#"
-            A_Admin.SetCasting(9001, "Holy Light", "Interface\\Icons\\holy", 1.5)
-            local _, _, _, start_ms, end_ms = UnitCastingInfo("player")
-            return end_ms - start_ms
-            "#,
-        )
-        .unwrap();
+    let duration_ms: f64 = env().eval(&fireball_cast("end_ms - start_ms")).unwrap();
     assert!(
-        (duration_ms - 1500.0).abs() < 10.0,
-        "cast duration should be ~1500ms, got {duration_ms}"
+        (duration_ms - 2500.0).abs() < 10.0,
+        "cast duration should be ~2500ms, got {duration_ms}"
     );
 }
 
@@ -189,6 +168,38 @@ fn test_stop_casting_clears_info() {
         )
         .unwrap();
     assert!(is_nil);
+}
+
+#[test]
+fn the_admin_cast_sends_its_start_and_the_events_of_a_cancelled_cast() {
+    let expected = if cfg!(modern_retail_api) {
+        "START INTERRUPTED STOP"
+    } else {
+        "START FAILED_QUIET STOP"
+    };
+    let events: String = env()
+        .eval(
+            r#"
+            local prefix, seen = "UNIT_SPELLCAST_", {}
+            local frame = CreateFrame("Frame")
+            for _, name in ipairs({"START", "STOP", "SUCCEEDED", "FAILED", "FAILED_QUIET", "INTERRUPTED"}) do
+                frame:RegisterEvent(prefix .. name)
+            end
+            local first
+            frame:SetScript("OnEvent", function(_, event, unit, cast)
+                first = first or cast
+                assert(unit == "player" and cast ~= nil and cast == first, event)
+                assert((UnitCastingInfo("player") ~= nil) == (event == prefix .. "START"), event)
+                table.insert(seen, (event:gsub(prefix, "")))
+            end)
+            A_Admin.SetCasting(19750, "Fixture", "", 30)
+            A_Admin.StopCasting()
+            A_Admin.StopCasting()
+            return table.concat(seen, " ")
+            "#,
+        )
+        .unwrap();
+    assert_eq!(events, expected);
 }
 
 #[test]

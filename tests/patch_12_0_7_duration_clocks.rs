@@ -132,7 +132,9 @@ fn duration_clock_rebinding_reads_live_boundaries_and_roots_clock_identity() {
             assert(select('#', d:HasStarted()) == 1 and d:HasStarted() == started)
             assert(select('#', d:IsActive()) == 1 and d:IsActive() == active)
             assert(d:HasStarted(0) == started and d:HasStarted(1) == started)
-            assert(d:IsActive(nil) == active and d:IsActive(1) == active)
+            assert(d:IsActive(nil) == active)
+            -- BaseTime divides the duration by the rate: base span [10,12).
+            assert(d:IsActive(1) == (time >= 10 and time < 12))
             assert(d:GetElapsedDuration() == elapsed and d:GetRemainingDuration() == remaining)
             assert(d:GetStartTime() == 10 and d:GetEndTime() == 14 and d:GetModRate() == 2)
         end

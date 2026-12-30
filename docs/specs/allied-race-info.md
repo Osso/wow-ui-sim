@@ -6,5 +6,6 @@
 - [ ] INFERRED: `achievementIds` is the two unlock columns of the table without 0 and repeats.
 - [ ] VERIFIED (`ChrRaceRacialAbility`, equal in 12.1.5.70783 and 12.1.7.71238): names, descriptions, icons and order of the racial abilities. `tools/gen_allied_race_abilities.py` writes them to `data/allied-races/racial-abilities.json`.
 - [ ] INFERRED: `GetAllRacialAbilitiesFromID` gives the long description (`Description_lang`). `AlliedRaceRacialAbility`, the table of this window up to 8.0.1, has that text and no short one. Character creation uses the short one.
+- [ ] VERIFIED (`AchievementDisplayFrame.lua`): the Blizzard Lua makes the rows of "To unlock this race:" and the height of their area. The race text starts below it. No simulator code replaces `AchievementDisplayMixin`. Forever has no achievement 9, so its row has no text.
 
-Test: `tests/c_allied_races_globals.rs`.
+Tests: `tests/c_allied_races_globals.rs`, `tests/allied_race_window.rs`.

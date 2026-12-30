@@ -78,6 +78,8 @@ fn arrow_callout_manager_acknowledge_hides_and_marks() {
     assert!(acknowledged, "acknowledgement should be tracked");
 }
 
+/// The events exist only on Wrath among the clients of this file.
+#[cfg(feature = "client-wrath")]
 #[test]
 fn arrow_callout_manager_dispatches_show_hide_events() {
     let env = env();

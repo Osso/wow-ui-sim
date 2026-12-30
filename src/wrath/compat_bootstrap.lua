@@ -325,12 +325,6 @@ if GetMultisampleFormats == nil then
 end
 
 
-if GetPVPLifetimeStats == nil then
-  function GetPVPLifetimeStats()
-    return 0, 0, 0
-  end
-end
-
 if GetPVPSessionStats == nil then
   function GetPVPSessionStats()
     return 0, 0

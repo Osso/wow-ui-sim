@@ -101,6 +101,9 @@ fn replace_editbox_focus(state: &mut LuaState, id: u64) -> LuaResult<Option<u64>
     }
     if let Some(frame) = sim.widgets.get_mut_visual(id) {
         frame.editbox_focused = true;
+        if old != Some(id) {
+            frame.mark_editbox_cursor_changed();
+        }
     }
     sim.widgets.mark_visual_dirty(id);
     Ok(old)
@@ -191,7 +194,11 @@ pub(super) fn set_cursor_position(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     if let Some(f) = sim.widgets.get_mut_visual(id) {
         let text = f.text.as_deref().unwrap_or("");
-        f.editbox_cursor_pos = char_offset(text, pos) as i32;
+        let cursor = char_offset(text, pos) as i32;
+        if f.editbox_cursor_pos != cursor {
+            f.editbox_cursor_pos = cursor;
+            f.mark_editbox_cursor_changed();
+        }
     }
     Ok(0)
 }

@@ -226,26 +226,26 @@ fn expected_position(test: TestCase) -> TestCase {
         (ClientProfile::Ptr, "micro_menu_container") => {
             (name, frame, 1265.0, 1154.0, 329.0, 40.0, 1.0)
         }
-        (ClientProfile::WowForever, "minimap") => (name, frame, 1393.5, 44.0, 198.0, 198.0, 1.0),
+        (ClientProfile::WowForever, "minimap") => (name, frame, 1374.5, 57.5, 198.0, 198.0, 1.0),
         (ClientProfile::WowForever, "minimap_cluster") => {
-            (name, frame, 1365.0, 0.0, 235.0, 256.0, 1.0)
+            (name, frame, 1327.0, 0.0, 273.0, 283.0, 1.0)
         }
         // Camelot bag buttons/preset: source derivation in frame-position-baseline-drift.md.
-        (ClientProfile::WowForever, "bags_bar") => (name, frame, 1088.0, 1153.0, 315.0, 45.0, 1.0),
+        (ClientProfile::WowForever, "bags_bar") => (name, frame, 1074.5, 1153.0, 315.0, 45.0, 1.0),
         // The status-bar preset anchors child containers; the manager stays UIParent-bottom.
         (ClientProfile::WowForever, "status_tracking_bar") => {
             (name, frame, 204.0, 1183.0, 1192.0, 17.0, 1.0)
         }
         // Camelot's right managed container is sized from visible managed children.
         (ClientProfile::WowForever, "right_managed_container") => {
-            (name, frame, 1335.0, 260.0, 260.0, 844.0, 1.0)
+            (name, frame, 1335.0, 260.0, 260.0, 817.0, 1.0)
         }
         (ClientProfile::WowForever, "micro_menu")
         | (ClientProfile::WowForever, "micro_menu_container") => {
-            (name, frame, 752.0, 1154.0, 329.0, 40.0, 1.0)
+            (name, frame, 765.5, 1154.0, 302.0, 40.0, 1.0)
         }
         (ClientProfile::WowForever, "main_action_bar") => {
-            (name, frame, 185.5, 1153.0, 562.0, 45.0, 1.0)
+            (name, frame, 199.0, 1153.0, 562.0, 45.0, 1.0)
         }
         (ClientProfile::Era | ClientProfile::Anniversary, "micro_menu")
         | (ClientProfile::Era | ClientProfile::Anniversary, "micro_menu_container") => {
@@ -989,12 +989,13 @@ fn assert_layout_state(env: &WowLuaEnv, test: &str) {
         }
         (ClientProfile::WowForever, "micro_menu" | "micro_menu_container" | "main_action_bar") => {
             // Camelot/MicroMenuContainerOverrides.lua:2-20; Mainline/MainMenuBarMicroMenuTemplate.xml:9;
-            // MainMenuBarMicroButtons.xml:18 declares 32x40; 12 visible children => 12*32-11*5=329.
+            // MainMenuBarMicroButtons.xml:18 declares 32x40; 11 visible children => 11*32-10*5=302.
+            // MainMenuBarMicroButtons.lua:1932 hides the Help button.
             r#"
             assert(MicroMenu:GetParent() == MicroMenuContainer and MicroMenu:GetScale() == 1)
             assert(MicroMenu.isHorizontal and MicroMenu.childXPadding == -5)
             local buttons=MicroMenu:GetLayoutChildren()
-            assert(#buttons==12, 'Camelot layout button count')
+            assert(#buttons==11, 'Camelot layout button count')
             for _,button in ipairs(buttons) do
                 assert(button:GetWidth()==32 and button:GetHeight()==40)
             end
@@ -1040,9 +1041,9 @@ fn assert_layout_state(env: &WowLuaEnv, test: &str) {
             r#"
             assert(RightManagedFrameContainer:GetParent() == UIParent)
             assert(RightManagedFrameContainer:GetScale() == 1)
-            assert(MinimapCluster:GetHeight() == 256)
+            assert(MinimapCluster:GetHeight() == 283)
             assert(EditModeUtil:GetRightActionBarWidth() == 0)
-            assert(RightManagedFrameContainer.fixedHeight == UIParent:GetHeight() - 256 - 100)
+            assert(RightManagedFrameContainer.fixedHeight == UIParent:GetHeight() - 283 - 100)
             assert(ObjectiveTrackerFrame:GetParent() == RightManagedFrameContainer)
             assert(ObjectiveTrackerFrame:IsShown() and ObjectiveTrackerFrame:GetWidth() == 260)
             local includesTracker = false
@@ -1152,7 +1153,7 @@ fn run_tests(env: &WowLuaEnv) -> (usize, usize) {
     }
 
     let expected_action_button_x = match wow_ui_sim::client_profile::ACTIVE {
-        wow_ui_sim::client_profile::ClientProfile::WowForever => 172.0,
+        wow_ui_sim::client_profile::ClientProfile::WowForever => 199.0,
         // Wrath: ActionBarFrame.xml:41-48, BOTTOMLEFT (8,4) of the 1024 wide bar.
         wow_ui_sim::client_profile::ClientProfile::Wrath
         | wow_ui_sim::client_profile::ClientProfile::Mists

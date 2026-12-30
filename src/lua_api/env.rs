@@ -12,7 +12,7 @@ use crate::lua_api::methods::{
 use crate::xml::{clear_templates, register_intrinsic_templates};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApi, LuaApiMut, LuaResult, Val};
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 use std::rc::Rc;
 
 const EVAL_RESULTS_REGISTRY_KEY: &str = "__wow_eval_results";
@@ -31,7 +31,6 @@ pub(crate) struct WowLuaAppData {
     pub(crate) sim_state: Rc<RefCell<SimState>>,
     pub(crate) lua: Option<Rc<RefCell<rilua::Lua>>>,
     pub(crate) font_system: Option<Rc<RefCell<WowFontSystem>>>,
-    pub(crate) host_input_depth: Cell<usize>,
     /// Sticky dirty bit for rebuilding `SimState::on_update_frames` from
     /// registry handler caches when incremental sync could not borrow state.
     pub(crate) on_update_cache_dirty: bool,
@@ -55,7 +54,6 @@ impl WowLuaAppData {
             sim_state,
             lua: None,
             font_system: None,
-            host_input_depth: Cell::new(0),
             on_update_cache_dirty: true,
             hot_literals: None,
             global_slots: None,

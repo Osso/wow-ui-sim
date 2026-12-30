@@ -1,5 +1,10 @@
 //! Tests for SimpleHTML frame type implementation.
 
+#[cfg(feature = "client-wrath")]
+use crate::common::action_bar_fixture::wrath_env as stock_env;
+#[cfg(not(any(feature = "client-wrath", feature = "client-wowforever")))]
+use crate::common::panel_fixtures::started_panel_env as stock_env;
+use wow_ui_sim::loader::load_addon;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::simple_html::document::parse_document;
 
@@ -267,6 +272,56 @@ fn a_text_type_follows_its_font_object() {
     "#,
     )
     .unwrap();
+}
+
+/// Stock `ItemTextFrame` names `justifyH="LEFT"` in XML and links another font in Lua.
+#[test]
+fn a_justification_of_a_text_type_survives_another_font_object() {
+    let root = tempfile::tempdir().unwrap();
+    let toc = root.path().join("HtmlJustify.toc");
+    std::fs::write(&toc, "HtmlJustify.xml\n").unwrap();
+    std::fs::write(
+        root.path().join("HtmlJustify.xml"),
+        r#"<Ui><SimpleHTML name="TestHTMLJustify"><Size x="200" y="100"/>
+            <FontString inherits="GameFontNormal" justifyH="LEFT"/>
+        </SimpleHTML></Ui>"#,
+    )
+    .unwrap();
+    let env = WowLuaEnv::new().unwrap();
+    load_addon(&env.loader_env(), &toc).unwrap();
+    env.exec(
+        r#"
+        local font = CreateFont("TestHTMLJustifyFont")
+        font:SetFont("Fonts\\FRIZQT__.TTF", 20, "")
+        font:SetJustifyH("CENTER")
+        local f = TestHTMLJustify
+        f:SetJustifyH("h1", "RIGHT")
+        for _, kind in ipairs({"p", "h1", "h2"}) do f:SetFontObject(kind, font) end
+        assert(f:GetJustifyH("p") == "LEFT", "XML value: " .. f:GetJustifyH("p"))
+        assert(f:GetJustifyH("h1") == "RIGHT", "setter value: " .. f:GetJustifyH("h1"))
+        assert(f:GetJustifyH("h2") == "CENTER", "font value: " .. f:GetJustifyH("h2"))
+        assert(select(2, f:GetFont("p")) == 20, "the new font supplies the size")
+        font:SetJustifyH("RIGHT")
+        assert(f:GetJustifyH("p") == "LEFT" and f:GetJustifyH("h2") == "RIGHT")
+    "#,
+    )
+    .unwrap();
+}
+
+/// Forever has no `A_Admin.OpenItemText`.
+#[cfg(not(feature = "client-wowforever"))]
+#[test]
+fn a_page_of_a_plain_letter_is_left_aligned() {
+    stock_env()
+        .exec(
+            r#"
+            A_Admin.OpenItemText("Worn Letter", nil, "Mother", {"Dear child,\n\nThe harvest is in."}, false)
+            assert(ItemTextFrame:IsShown())
+            local block = ItemTextPageText:GetTextData()[1]
+            assert(block.align == "LEFT", tostring(block.align))
+        "#,
+        )
+        .unwrap();
 }
 
 /// Clean-room answer 251, B4. Wrath stock code leaves the text type out.

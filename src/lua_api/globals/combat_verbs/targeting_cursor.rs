@@ -104,7 +104,7 @@ pub(super) fn start(state: &mut LuaState, request: &CastRequest) -> LuaResult<()
         ..request.clone()
     };
     let cast_id = reserve_cast_id(state)?;
-    borrow_state_mut(state)?.pending_target_spell = PendingTargetSpell::of_cast(cast_id, waiting);
+    *borrow_state_mut(state)?.pending_target_spell = PendingTargetSpell::of_cast(cast_id, waiting);
     cursor_presentation::show_targeting(state)?;
     fire_current_cast_changed(state, false)
 }

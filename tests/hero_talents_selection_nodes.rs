@@ -1,4 +1,3 @@
-#![cfg(not(classic_client_api))]
 //! Focused tests for hero talent selection-node helpers.
 
 use wow_ui_sim::lua_api::WowLuaEnv;

@@ -49,7 +49,7 @@ fn each_bank_knows_its_own_spells() {
         "#,
     )
     .expect("bank membership");
-    env.state().borrow_mut().pet = PetState::default();
+    *env.state().borrow_mut().pet = PetState::default();
     env.exec(
         r#"
         assert(C_SpellBook.IsSpellKnown(2649, Enum.SpellBookSpellBank.Pet) == false)
@@ -208,7 +208,7 @@ fn a_spell_on_the_pet_bar_only_is_in_the_pet_book() {
         "#,
     )
     .expect("pet bar membership");
-    env.state().borrow_mut().pet = PetState::default();
+    *env.state().borrow_mut().pet = PetState::default();
     env.exec("assert(C_SpellBook.IsSpellInSpellBook(17253, Enum.SpellBookSpellBank.Pet) == false)")
         .expect("no pet, no pet bar");
 }

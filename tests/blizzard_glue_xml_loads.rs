@@ -383,9 +383,9 @@ fn character_select_social_contract_follows_account_acceptance() {
     let env = load_character_select_screen();
     let shown_after_query = |env: &WowLuaEnv| -> bool {
         env.eval(
-            "CharacterSelect.showSocialContract = nil; \
+            "SocialContractFrame:Hide(); \
              C_SocialContractGlue.GetShouldShowSocialContract(); \
-             return CharacterSelect.showSocialContract == true",
+             return SocialContractFrame:IsShown()",
         )
         .expect("social contract query should succeed")
     };
@@ -400,14 +400,15 @@ fn character_select_social_contract_follows_account_acceptance() {
         "an account without acceptance must be shown the contract"
     );
     env.exec(
-        "SocialContractFrame:Show(); \
-         SocialContractFrame.ScrollBox:ScrollToEnd(); \
+        "SocialContractFrame.ScrollBox:ScrollToEnd(); \
          SocialContractFrame:Update(); \
          assert(SocialContractFrame.AcceptButton:IsEnabled(), 'accept enables once read'); \
          SocialContractFrame.AcceptButton:Click()",
     )
     .expect("reading and accepting the contract should succeed");
-    let hidden: bool = env.eval("return not SocialContractFrame:IsShown()").unwrap();
+    let hidden: bool = env
+        .eval("return not SocialContractFrame:IsShown()")
+        .unwrap();
     assert!(hidden, "accepting closes the contract frame");
     assert!(env.state().borrow().social_contract_accepted);
     assert!(!shown_after_query(&env), "acceptance must persist");

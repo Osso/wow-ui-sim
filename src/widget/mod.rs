@@ -5,6 +5,7 @@ mod affine;
 pub mod clamp_geometry;
 mod click_registration;
 mod cooldown_layer;
+mod cooldown_state;
 pub(crate) mod editbox;
 mod editbox_history;
 mod font_properties;
@@ -31,6 +32,7 @@ pub use click_registration::{
     frame_click_registration_matches, frame_is_button, frame_key_click_registration_matches,
 };
 pub use cooldown_layer::{CooldownLayer, CooldownSource};
+pub use cooldown_state::CooldownState;
 pub use editbox::{
     EDITBOX_HIGHLIGHT_COLOR, EditBoxLayoutInput, EditBoxLayoutSettings, EditBoxPresentation,
 };

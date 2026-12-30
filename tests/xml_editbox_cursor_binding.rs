@@ -139,12 +139,9 @@ fn assert_named_cursor_record(env: &WowLuaEnv, count: i32, y: i32, byte: i32, sc
 fn ordinary_xml_cursor_names_shadow_globals_during_real_layout() {
     let env = named_cursor_env(false);
     if ACTIVE == ClientProfile::Wrath {
-        env.exec("assert(#CursorArgs == 1, 'Wrath XML completion presents once')")
+        env.exec("assert(#CursorArgs == 1, 'Wrath XML completion presents once'); CursorArgs = {}")
             .unwrap();
     }
-    // Not native: the simulator already sends the cursor when the load returns to the host. The
-    // client sends it only in a frame update or before input (clean-room answer 332).
-    env.exec("CursorArgs = {}").unwrap();
     assert_named_cursor_layout(&env, "NamedCursorFixture");
 }
 

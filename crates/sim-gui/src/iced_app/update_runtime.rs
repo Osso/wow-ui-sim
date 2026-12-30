@@ -574,6 +574,9 @@ fn set_editbox_visual_focus(
     };
     if let Some(frame) = state.widgets.get_mut_visual(frame_id) {
         frame.editbox_focused = focused;
+        if focused {
+            frame.mark_editbox_cursor_changed();
+        }
     }
     state.widgets.mark_visual_dirty(frame_id);
 }

@@ -54,6 +54,72 @@ fn a_leading_color_escape_leaves_the_color_of_a_button_text_and_an_edit_box() {
     .unwrap();
 }
 
+/// VERIFIED (clean room answer 529) for Retail, Mists and Forever: `SetTextColor` and
+/// `SetVertexColor` write one color, and both getters read it.
+#[test]
+fn text_color_and_vertex_color_of_a_font_string_are_one_color() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local text = UIParent:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+        local function check(step, ...)
+            for _, getter in ipairs({ "GetTextColor", "GetVertexColor" }) do
+                local color = { text[getter](text) }
+                for index, value in ipairs({ ... }) do
+                    assert(math.abs(color[index] - value) < 0.001,
+                        step .. ": " .. getter .. " " .. index .. " = " .. color[index])
+                end
+            end
+        end
+        text:SetTextColor(0.2, 0.4, 0.6, 0.8)
+        check("text color", 0.2, 0.4, 0.6, 0.8)
+        text:SetVertexColor(0.5, 0.25, 0.75)
+        check("vertex color last, alpha kept", 0.5, 0.25, 0.75, 0.8)
+        text:SetVertexColor(1, 1, 1, 0)
+        check("vertex color with alpha 0", 1, 1, 1, 0)
+        text:SetTextColor(0.1, 0.3, 0.5, 0.4)
+        check("text color last", 0.1, 0.3, 0.5, 0.4)
+        text:SetTextColor(1, 0, 0, 0)
+        check("text color with alpha 0", 1, 0, 0, 0)
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn a_font_string_without_a_color_is_white() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        for _, getter in ipairs({ "GetTextColor", "GetVertexColor" }) do
+            local text = UIParent:CreateFontString()
+            local r, g, b, a = text[getter](text)
+            assert(r == 1 and g == 1 and b == 1 and a == 1, getter .. ": not white")
+            text:SetVertexColor(0, 0, 1)
+            assert(select(4, text[getter](text)) == 1, getter .. ": the first color has alpha 1")
+        end
+        "#,
+    )
+    .unwrap();
+}
+
+/// On Wrath a missing alpha is 1 (docs/specs/wrath-region-text-contracts.md, T8).
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn set_text_color_without_alpha_keeps_the_alpha_of_a_font_string() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(HAS_BASE_COLOR).unwrap();
+    env.exec(
+        r#"
+        local text = UIParent:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+        text:SetTextColor(1, 1, 1, 0.8)
+        text:SetTextColor(0.2, 0.4, 0.6)
+        AssertBaseColor(text, "without alpha")
+        "#,
+    )
+    .unwrap();
+}
+
 /// The pieces of a row; a piece without an escape has no color of its own.
 type Segments = Vec<(String, Option<[u8; 3]>)>;
 

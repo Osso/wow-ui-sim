@@ -111,8 +111,8 @@ Starts a simulated cast bar on the player.
 - **iconPath** `string` -- Texture path for the cast bar icon
 - **duration** `number` -- Cast time in seconds
 - **Affects:** `UnitCastingInfo("player")`
-- **Fires:** no ordinary cast-start event; this is the existing state-only initializer.
-- **Note:** On retail 12.1+, replacing a channel emits its cancellation event. The existing timed-cast completion path can consume this state at its deadline. `StopCasting()` clears it without cast events; use `SpellStopCasting()` for modeled self-cancel notifications.
+- **Fires:** `UNIT_SPELLCAST_START`; at the deadline the end events of a completed cast (`UNIT_SPELLCAST_STOP` and `UNIT_SPELLCAST_SUCCEEDED`). The stock cast bar follows them. On Wrath the events carry no cast number for a spell ID without a name, so the stock bar then ends only by its own time.
+- **Note:** On retail 12.1+, replacing a channel emits its cancellation event.
 - **Example:**
 ```lua
 A_Admin.SetCasting(19750, "Flash of Light", "Interface\\Icons\\Spell_Holy_FlashHeal", 1.5)
@@ -128,14 +128,14 @@ Extend the current timed cast by finite, nonnegative seconds. Returns `true` and
 
 Fail the current timed cast. Returns `true`, clears the old cast before callbacks, and emits `UNIT_SPELLCAST_FAILED` (or `UNIT_SPELLCAST_FAILED_QUIET`), then `UNIT_SPELLCAST_STOP`, with the old identity. Returns `false` when inactive. A callback-created replacement survives. A failed specialization cast discards its pending specialization before callbacks.
 
-These are explicit simulator inputs, not native failure detection. Failure order and quiet behavior are model policies; GCD/cooldown state is unchanged. See [delay/failure contract](../specs/cast-delay-failure-inputs.md).
+These are explicit simulator inputs, not native failure detection. Failure order and quiet behavior are model policies; the global cooldown is released, other cooldowns are unchanged. See [delay/failure contract](../specs/cast-delay-failure-inputs.md).
 
 ### A_Admin.StopCasting()
 
 Cancels the current simulated cast.
 
 - **Affects:** `UnitCastingInfo("player")` returns `nil`
-- **Fires:** none; this existing state-only API clears ordinary casting only. Use `StopChannel()` for channel/empower state.
+- **Fires:** the events of a cast that the player cancels: `UNIT_SPELLCAST_INTERRUPTED`, then `UNIT_SPELLCAST_STOP` on Retail, PTR and Forever; `UNIT_SPELLCAST_FAILED_QUIET`, then `UNIT_SPELLCAST_STOP` on the Classic clients. It releases the global cooldown. Nothing without a cast. Use `FailCasting` for a failure. Use `StopChannel()` for channel/empower state.
 - **Example:**
 ```lua
 A_Admin.SetCasting(19750, "Flash of Light", "", 1.5)

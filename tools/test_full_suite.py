@@ -2,6 +2,7 @@
 
 import fcntl
 import importlib.util
+import io
 import json
 import os
 from pathlib import Path
@@ -659,12 +660,17 @@ class CertifiedSuiteTests(unittest.TestCase):
         write_executable(self.bin / 'cargo',
                          "import sys\nsys.exit('unexpected cargo invocation')\n")
         write_executable(self.bin / 'systemctl', "print('LoadState=not-found')\n")
-        write_executable(self.bin / 'slot-build.py',
-                         "import json, os, pathlib, sys\n"
+        self.write_launcher("import json, os, pathlib, sys\n"
                          "root = pathlib.Path(os.environ['HOME'])\n"
                          "(root / 'slot-argv.json').write_text(json.dumps(sys.argv[1:]))\n"
                          "print('guard rejected: owner mismatch', file=sys.stderr)\n"
-                         "sys.exit(1)\n")
+                         "sys.exit(1)\n",
+                         status="sys.exit('unknown unit ' + sys.argv[-1])")
+
+    def write_launcher(self, body, status="print('SubState=exited\\nResult=success')"):
+        """A slot-build.py that runs body to launch a build and answers --status with status."""
+        write_executable(self.bin / 'slot-build.py',
+                         f"import sys\nif '--status' in sys.argv:\n    {status}\n    sys.exit()\n{body}")
 
     def load_runner(self):
         spec = importlib.util.spec_from_file_location('full_suite', RUNNER)
@@ -855,7 +861,9 @@ class CertifiedSuiteTests(unittest.TestCase):
         return max(results.glob(f"{self.sha}-ptr-attempt-*.json"), key=lambda p: p.stat().st_mtime_ns)
 
     def test_failed_launcher_with_unknown_unit_retains_owner(self):
-        write_executable(self.bin / 'systemctl', "import sys\nsys.exit(1)\n")
+        self.write_launcher("import json, os, pathlib, sys\n"
+                            "(pathlib.Path(os.environ['HOME']) / 'slot-argv.json').write_text(json.dumps(sys.argv[1:]))\n"
+                            "sys.exit(1)\n", status="sys.exit('unreadable state')")
         process = subprocess.run([sys.executable, str(RUNNER), 'run', self.sha,
                                   '--profile', 'ptr', '--target-dir', str(self.slot)],
                                  env=self.env, capture_output=True, text=True, timeout=10)
@@ -868,8 +876,7 @@ class CertifiedSuiteTests(unittest.TestCase):
         self.assertIn(f'slot 3 retained: unit {unit}', record['error'])
 
     def test_failed_test_launcher_with_unknown_unit_retains_owner(self):
-        write_executable(self.bin / 'slot-build.py',
-                         "import json, os, pathlib, sys\n"
+        self.write_launcher("import json, os, pathlib, sys\n"
                          "root = pathlib.Path(os.environ['HOME'])\n"
                          "unit = sys.argv[sys.argv.index('--unit') + 1]\n"
                          "p = root / '.cache/wow-ui-sim-targets/slot-3/receipts' / (unit + '.json')\n"
@@ -888,18 +895,44 @@ class CertifiedSuiteTests(unittest.TestCase):
         self.assertEqual(record['status'], 'FAILED')
         self.assertIn('slot 3 retained: unit full-suite-test-', record['error'])
 
-    def test_failed_launcher_stops_active_unit_before_releasing_owner(self):
-        write_executable(self.bin / 'systemctl',
-                         "import os, pathlib, sys\n"
-                         "p = pathlib.Path(os.environ['HOME']) / 'stopped'\n"
-                         "if 'stop' in sys.argv: p.touch()\n"
-                         "elif p.exists(): print('ActiveState=inactive')\n"
-                         "else: print('ActiveState=active')\n")
+    def test_failed_launcher_with_running_build_retains_owner(self):
+        self.write_launcher("import sys\nsys.exit(1)\n", status="print('SubState=running\\nResult=success')")
         process = subprocess.run([sys.executable, str(RUNNER), 'run', self.sha,
                                   '--profile', 'ptr', '--target-dir', str(self.slot)],
                                  env=self.env, capture_output=True, text=True, timeout=10)
         self.assertNotEqual(process.returncode, 0, process.stderr)
-        self.assertTrue((self.home / 'stopped').exists())
+        self.assertIn('still runs', json.loads(self.latest_attempt().read_text())['error'])
+        self.assertTrue((self.slot / '.owner').exists())
+
+    def run_with_real_launcher(self, worker):
+        """The real launcher functions start worker, which gets the path of its receipt, and report its state."""
+        launcher = RUNNER.parent.parent / 'scripts/slot-build.py'
+        write_executable(self.bin / 'slot-build.py',
+                         "import importlib.util, sys\n"
+                         f"sys.path.insert(0, {str(launcher.parent)!r})\n"
+                         f"spec = importlib.util.spec_from_file_location('slot_build', {str(launcher)!r})\n"
+                         "module = importlib.util.module_from_spec(spec)\n"
+                         "spec.loader.exec_module(module)\n"
+                         "if '--status' in sys.argv: sys.exit(module.main(sys.argv[1:]))\n"
+                         "unit = sys.argv[sys.argv.index('--unit') + 1]\n"
+                         "slot = module.TARGET_ROOT / 'slot-3'\n"
+                         f"module.launch_unit(slot, unit, [sys.executable, '-c', {worker!r}, str(slot / 'receipts' / (unit + '.json'))])\n")
+        process = subprocess.run([sys.executable, str(RUNNER), 'run', self.sha,
+                                  '--profile', 'ptr', '--target-dir', str(self.slot)],
+                                 env=self.env, capture_output=True, text=True, timeout=20)
+        self.assertNotEqual(process.returncode, 0)
+        return json.loads(self.latest_attempt().read_text())
+
+    def test_build_that_ends_after_the_launcher_is_awaited(self):
+        record = self.run_with_real_launcher(
+            "import json, pathlib, sys, time\ntime.sleep(2)\n"
+            "pathlib.Path(sys.argv[1]).write_text(json.dumps({'result': 'late-receipt', 'returncode': 0}))")
+        self.assertIn('late-receipt', record['error'])
+
+    def test_build_that_fails_after_the_launcher_is_reported(self):
+        record = self.run_with_real_launcher("import sys, time\ntime.sleep(2)\nsys.exit(3)")
+        self.assertIn('slot-build unit failed: exit-code', record['error'])
+        self.assertEqual(record['steps']['integration']['status'], 'not_run')
         self.assertFalse((self.slot / '.owner').exists())
 
     def test_guard_failure_receipt_contains_all_phase_records(self):
@@ -946,16 +979,9 @@ class CertifiedSuiteTests(unittest.TestCase):
         self.assertEqual(json.loads(attempts[0].read_text())['status'], 'FAILED')
 
     def test_build_log_io_failure_checks_unit_before_releasing_owner(self):
-        write_executable(self.bin / 'slot-build.py', "print('launched')\n")
-        write_executable(self.bin / 'systemctl',
-                         "import os, pathlib, sys\n"
-                         "root = pathlib.Path(os.environ['HOME'])\n"
-                         "if os.environ.get('UNKNOWN_UNIT'): sys.exit(1)\n"
-                         "if 'stop' in sys.argv:\n"
-                         "    (root / 'owner-at-stop').write_text(str((root / '.cache/wow-ui-sim-targets/slot-3/.owner').exists()))\n"
-                         "    (root / 'stopped').touch()\n"
-                         "elif (root / 'stopped').exists(): print('ActiveState=inactive')\n"
-                         "else: print('ActiveState=active')\n")
+        self.write_launcher("print('launched')\n",
+                            status="import os; sys.exit('unreadable state') if os.environ.get('UNKNOWN_UNIT') "
+                                   "else print('SubState=exited\\nResult=success')")
         script = self.home / 'inject.py'
         script.write_text('''import builtins, importlib.util, sys
 spec = importlib.util.spec_from_file_location("runner", sys.argv[1])
@@ -984,13 +1010,9 @@ sys.exit(runner.run(sys.argv[2], 1, sys.argv[3], "ptr"))
 ''')
         for failure in ('write', 'flush'):
             with self.subTest(failure=failure):
-                for name in ('stopped', 'owner-at-stop'):
-                    (self.home / name).unlink(missing_ok=True)
                 process = subprocess.run([sys.executable, str(script), str(RUNNER), self.sha, str(self.slot), failure],
                                          env=self.env, capture_output=True, text=True, timeout=10)
                 self.assertNotEqual(process.returncode, 0, process.stderr)
-                self.assertTrue((self.home / 'owner-at-stop').exists(), 'unit was not stopped before release')
-                self.assertEqual((self.home / 'owner-at-stop').read_text(), 'True')
                 self.assertFalse((self.slot / '.owner').exists())
         process = subprocess.run([sys.executable, str(script), str(RUNNER), self.sha, str(self.slot), 'write'],
                                  env=dict(self.env, UNKNOWN_UNIT='1'), capture_output=True, text=True, timeout=10)
@@ -1184,8 +1206,7 @@ sys.exit(runner.run(sys.argv[2], 1, sys.argv[3], "ptr"))
         self.assertFalse((self.slot / '.owner').exists())
 
     def test_cvar_log_failure_does_not_mask_unknown_unit(self):
-        write_executable(self.bin / 'slot-build.py',
-                         "import json, os, pathlib, sys\n"
+        self.write_launcher("import json, os, pathlib, sys\n"
                          "root = pathlib.Path(os.environ['HOME'])\n"
                          "unit = sys.argv[sys.argv.index('--unit') + 1]\n"
                          "p = root / '.cache/wow-ui-sim-targets/slot-3/receipts' / (unit + '.json')\n"
@@ -1278,8 +1299,7 @@ sys.exit(runner.run(sys.argv[2], 1, sys.argv[3], "ptr"))
             "    sys.exit(0)\n"
             "if os.environ.get('WOW_SIM_TIMEOUT_CHILD_SLOTS') != '2': sys.exit('incorrect configured permit count')\n"
             "print('test budget::case ... ok')\n")
-        write_executable(self.bin / 'slot-build.py',
-            "import json, os, pathlib, sys\n"
+        self.write_launcher("import json, os, pathlib, sys\n"
             "slot = pathlib.Path(os.environ['HOME']) / '.cache/wow-ui-sim-targets/slot-3'\n"
             "unit = sys.argv[sys.argv.index('--unit') + 1]\n"
             "receipt = slot / 'receipts' / (unit + '.json')\n"
@@ -1322,8 +1342,7 @@ sys.exit(runner.run(sys.argv[2], 1, sys.argv[3], "ptr"))
                 "(pathlib.Path(os.environ['HOME']) / (name + '-threads')).write_text(str(threads))\n"
                 "if name == 'wow-sim-tests' and threads > 3: sys.exit('full-UI bin tests exceed the 9G budget')\n"
                 "print('test sample::case ... ok')\n")
-        write_executable(self.bin / 'slot-build.py',
-            "import json, os, pathlib, sys\n"
+        self.write_launcher("import json, os, pathlib, sys\n"
             "slot = pathlib.Path(os.environ['HOME']) / '.cache/wow-ui-sim-targets/slot-3'\n"
             "unit = sys.argv[sys.argv.index('--unit') + 1]\n"
             "receipt = slot / 'receipts' / (unit + '.json')\n"
@@ -1356,8 +1375,7 @@ sys.exit(runner.run(sys.argv[2], 1, sys.argv[3], "ptr"))
                          "with (root / 'test-thread-counts').open('a') as log: log.write(os.environ['RUST_TEST_THREADS'] + '\\n')\n"
                          "while not (root / 'test-release').exists(): time.sleep(.01)\n"
                          "print('test sample::case ... ok')\n")
-        write_executable(self.bin / 'slot-build.py',
-                         "import json, os, pathlib, sys, time\n"
+        self.write_launcher("import json, os, pathlib, sys, time\n"
                          "root = pathlib.Path(os.environ['HOME'])\n"
                          "argv = sys.argv[1:]\n"
                          "(root / 'slot-argv.json').write_text(json.dumps(argv))\n"
@@ -1431,8 +1449,7 @@ sys.exit(runner.run(sys.argv[2], 1, sys.argv[3], "ptr"))
                          "    sys.exit(0)\n"
                          "print('test sample::fails ... FAILED')\n"
                          "sys.exit(7)\n")
-        write_executable(self.bin / 'slot-build.py',
-                         "import json, os, pathlib, sys\n"
+        self.write_launcher("import json, os, pathlib, sys\n"
                          "root = pathlib.Path(os.environ['HOME'])\n"
                          "slot = root / '.cache/wow-ui-sim-targets/slot-3'\n"
                          "unit = sys.argv[sys.argv.index('--unit') + 1]\n"
@@ -1474,17 +1491,13 @@ sys.exit(runner.run(sys.argv[2], 1, sys.argv[3], "ptr"))
         self.assertEqual(json.loads(self.latest_attempt().read_text())['steps']['integration']['exit'], 7)
 
     def test_failed_certification_never_runs_test_binaries(self):
-        write_executable(self.bin / 'slot-build.py',
-                         "import json, os, pathlib, sys\n"
+        self.write_launcher("import json, os, pathlib, sys\n"
                          "root = pathlib.Path(os.environ['HOME'])\n"
                          "unit = sys.argv[sys.argv.index('--unit') + 1]\n"
                          "receipt = root / '.cache/wow-ui-sim-targets/slot-3/receipts' / (unit + '.json')\n"
                          "receipt.parent.mkdir(exist_ok=True)\n"
-                         "receipt.write_text(json.dumps({'result': 'stale-artifacts', 'returncode': 0, 'dep_info_errors': ['bad input']}))\n")
-        write_executable(self.bin / 'systemctl',
-                         "print('ActiveState=inactive\\nSubState=exited\\nResult=success')\n")
-        write_executable(self.bin / 'systemctl',
-                         "print('ActiveState=failed\\nSubState=failed\\nResult=exit-code')\n")
+                         "receipt.write_text(json.dumps({'result': 'stale-artifacts', 'returncode': 0, 'dep_info_errors': ['bad input']}))\n",
+                         status="print('SubState=exited\\nResult=exit-code')")
         result = subprocess.run([sys.executable, str(RUNNER), 'run', self.sha,
                                  '--profile', 'ptr', '--target-dir', str(self.slot)],
                                 env=self.env, capture_output=True, text=True, timeout=10)
@@ -1497,19 +1510,13 @@ sys.exit(runner.run(sys.argv[2], 1, sys.argv[3], "ptr"))
         self.assertFalse((self.slot / '.owner').exists())
 
     def test_unknown_build_unit_state_retains_slot_and_fails(self):
-        write_executable(self.bin / 'slot-build.py',
-                         "import json, os, pathlib, sys\n"
-                         "(pathlib.Path(os.environ['HOME']) / 'slot-argv.json').write_text(json.dumps(sys.argv[1:]))\n")
-        write_executable(self.bin / 'systemctl',
-                         "import os, pathlib, sys\n"
-                         "p = pathlib.Path(os.environ['HOME']) / 'systemctl-calls'\n"
-                         "with p.open('a') as f: f.write('call\\n')\n"
-                         "sys.exit(1)\n")
+        self.write_launcher("import json, os, pathlib, sys\n"
+                         "(pathlib.Path(os.environ['HOME']) / 'slot-argv.json').write_text(json.dumps(sys.argv[1:]))\n",
+                         status="sys.exit('unreadable state')")
         process = subprocess.run([sys.executable, str(RUNNER), 'run', self.sha,
                                   '--profile', 'ptr', '--target-dir', str(self.slot)],
                                  env=self.env, capture_output=True, text=True, timeout=10)
         self.assertNotEqual(process.returncode, 0)
-        self.assertTrue((self.home / 'systemctl-calls').exists())
         self.assertEqual((self.slot / '.owner').read_text(), f'full-suite {self.sha[:12]} ptr')
         argv = json.loads((self.home / 'slot-argv.json').read_text())
         unit = argv[argv.index('--unit') + 1]
@@ -1526,6 +1533,33 @@ sys.exit(runner.run(sys.argv[2], 1, sys.argv[3], "ptr"))
         self.assertEqual(owner.read_text(), 'another owner')
         self.assertFalse((self.home / 'slot-argv.json').exists())
         self.assertIn('owner', (result.stdout + result.stderr).lower())
+
+    def test_capacity_refusal_after_the_build_is_asked_again_until_the_limit(self):
+        for refusals, granted in ((2, True), (1000, False)):
+            with self.subTest(refusals=refusals):
+                runner = self.load_runner()
+                clock, calls = [0], []
+
+                def require(*_):
+                    calls.append(1)
+                    if len(calls) <= refusals:
+                        raise ValueError('capacity refused: busy')
+
+                def sleep(seconds):
+                    clock[0] += seconds
+
+                log = io.StringIO()
+                with patch.object(runner, 'require_capacity', require), \
+                     patch.object(runner.time, 'monotonic', lambda: clock[0]), \
+                     patch.object(runner.time, 'sleep', sleep):
+                    if granted:
+                        runner.wait_for_capacity(self.sha, 'ptr', log)
+                        self.assertEqual(len(calls), 3)
+                    else:
+                        with self.assertRaisesRegex(ValueError, 'capacity refused'):
+                            runner.wait_for_capacity(self.sha, 'ptr', log)
+                        self.assertEqual(clock[0], 30 * 60)
+                self.assertIn('waiting: capacity refused: busy', log.getvalue())
 
     def test_capacity_refusal_does_not_claim_slot(self):
         write_executable(self.home / '.worktrees/logs/capacity.sh',

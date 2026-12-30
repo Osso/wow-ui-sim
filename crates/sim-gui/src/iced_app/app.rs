@@ -800,7 +800,7 @@ impl App {
     /// Determine how often the timer subscription should tick.
     ///
     /// Returns `Some(interval)` when periodic work is needed (animations,
-    /// casting, pending C_Timers, rot damage), or `None` when fully idle
+    /// casting, pending C_Timers, edit box events, rot damage), or `None` when fully idle
     /// (only user input triggers redraws).
     ///
     /// OnUpdate handlers cause a 1-second tick when any frames have them
@@ -831,6 +831,7 @@ impl App {
         if has_animations
             || has_casting
             || has_cooldowns
+            || state.widgets.has_editbox_event()
             || self.strata_dirty.get() != 0
             || self.textures_pending.get()
         {

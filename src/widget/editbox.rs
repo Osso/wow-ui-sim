@@ -120,6 +120,9 @@ pub struct EditBoxPresentation {
     pub(crate) scroll_content_height: Option<f32>,
     /// Frame-local x/y/width/height; y is negative below the frame's top edge.
     pub cursor_geometry: Option<(f32, f32, f32, f32)>,
+    /// A changed cursor, a changed text or a new focus: the next pass sends `OnCursorChanged`,
+    /// also at the same place.
+    pub(crate) cursor_pending: bool,
 }
 
 impl EditBoxPresentation {
@@ -186,22 +189,27 @@ impl Frame {
     pub(crate) fn mark_editbox_text_changed(&mut self, user_input: Option<bool>) {
         // Real edits need cursor presentation even when hidden. The initial
         // constructor notification does not imply a text edit (R88h259).
-        self.editbox_presentation_mut();
+        self.mark_editbox_cursor_changed();
         let origin = user_input
             .or(self.editbox_pending_text_change)
             .unwrap_or(false);
         self.editbox_pending_text_change = Some(origin);
     }
 
-    pub(crate) fn has_editbox_text_change(&self, defer_user_input: bool) -> bool {
-        self.editbox_pending_text_change
-            .is_some_and(|user_input| !(defer_user_input && user_input))
+    pub fn mark_editbox_cursor_changed(&mut self) {
+        self.editbox_presentation_mut().cursor_pending = true;
     }
 
-    pub(crate) fn take_editbox_text_change(&mut self, defer_user_input: bool) -> Option<bool> {
-        if !self.has_editbox_text_change(defer_user_input) {
-            return None;
-        }
+    /// True when a pass of this box, if it is visible, has an event to send.
+    pub(crate) fn has_editbox_event(&self) -> bool {
+        let cursor_pending = self
+            .editbox_presentation
+            .as_ref()
+            .is_some_and(|presentation| presentation.cursor_pending);
+        self.editbox_pending_text_change.is_some() || cursor_pending && self.layout_rect.is_some()
+    }
+
+    pub(crate) fn take_editbox_text_change(&mut self) -> Option<bool> {
         self.editbox_pending_text_change.take()
     }
 }

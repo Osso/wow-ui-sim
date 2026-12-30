@@ -742,16 +742,17 @@ fn native_game_type_masks_filter_headers_and_files() {
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Retail
     );
-    let camelot_known = matches!(
+    let is_ptr = matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Ptr
-            | crate::client_profile::ClientProfile::WowForever
     );
+    let camelot_known = is_ptr || is_forever;
     for (value, allowed) in [
         ("unknown, nonsense", true),
         ("MaInLiNe,classic", true),
         ("classic, plunderstorm", false),
-        ("classic [Game]", false),
+        // PTR keeps the variable, the others replace it with their own game type.
+        ("classic [Game]", !is_ptr),
         ("forever", !camelot_known || is_forever),
         (
             "camelot [AllowLoadGameType standard]",

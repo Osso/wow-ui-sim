@@ -6,9 +6,17 @@ use crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape;
 fn legacy_challenges_search_selects_matching_categories() {
     with_blizzard_addon_startup_shape(&["Blizzard_LegacySystem"], &[], |env, _| {
         env.exec(OPEN_CHALLENGES).unwrap();
-        for (query, shown, hidden) in [("Novice Paladin", 15580, 15588), ("Journeyman Blacksmith", 15588, 15580)] {
-            env.exec(&format!("LegacySystemFrame.ChallengesPage.CategoryList.SearchBox:SetText({query:?})")).unwrap();
-            env.exec(&format!("AssertMatchingChallenges({shown}, {hidden})")).unwrap();
+        for (query, shown, hidden) in [
+            ("Novice Paladin", 15580, 15588),
+            ("Journeyman Blacksmith", 15588, 15580),
+        ] {
+            env.exec(&format!(
+                "LegacySystemFrame.ChallengesPage.CategoryList.SearchBox:SetText({query:?})"
+            ))
+            .unwrap();
+            env.fire_on_update(0.016).unwrap(); // OnTextChanged filters the list
+            env.exec(&format!("AssertMatchingChallenges({shown}, {hidden})"))
+                .unwrap();
         }
     });
 }

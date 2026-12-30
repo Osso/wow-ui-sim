@@ -1253,9 +1253,11 @@ pub(crate) fn can_stop_casting(cast: &CastingState) -> bool {
 
 /// `SpellStopCasting()` — cancel the active cast or channel.
 fn spell_stop_casting(state: &mut LuaState) -> LuaResult<u32> {
-    let cast = borrow_state_mut(state)?
-        .casting
-        .take_if(|cast| can_stop_casting(cast));
+    let cast = {
+        let mut sim = borrow_state_mut(state)?;
+        crate::lua_api::spellcast_events::clear_replaced_specialization(&mut sim);
+        sim.casting.take_if(|cast| can_stop_casting(cast))
+    };
     if let Some(cast) = &cast {
         crate::lua_api::spellcast_events::fire_player_cast_canceled(
             state,

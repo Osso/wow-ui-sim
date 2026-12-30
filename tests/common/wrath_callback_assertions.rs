@@ -269,6 +269,10 @@ pub fn casting_delay_failure() {
         assert(A_Admin.FailCasting(true))
         assert(not bar.casting and UnitCastingInfo("player") == nil)
         assert(CastingBarFrameText:GetText() == "Flash of Light", "quiet STOP must not invent native interruption")
+        A_Admin.SetCasting(19750, "Fixture", "", 30)
+        assert(bar.casting and bar:IsShown(), "admin cast did not start")
+        A_Admin.StopCasting()
+        assert(not bar.casting and UnitCastingInfo("player") == nil, "admin stop did not end the bar")
     "#,
     )
     .unwrap();

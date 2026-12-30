@@ -325,9 +325,7 @@ impl WowLuaEnv {
         // Individual calls unroot their arguments before invoking error handlers.
         let result = self.fire_rooted_event(event, args);
         self.lua.borrow_mut().state_mut().top = saved_top;
-        let flush = super::editbox_update::flush_at_host_boundary(self);
-        result?;
-        flush
+        result
     }
 
     fn fire_rooted_event(&self, event: &str, args: &[Val]) -> Result<()> {
@@ -592,12 +590,8 @@ impl WowLuaEnv {
         handler_name: &str,
         extra_args: Vec<Val>,
     ) -> Result<()> {
-        let result = self
-            .dispatch_script_handler(widget_id, handler_name, extra_args)
-            .map(|_| ());
-        let flush = super::editbox_update::flush_at_host_boundary(self);
-        result?;
-        flush
+        self.dispatch_script_handler(widget_id, handler_name, extra_args)
+            .map(|_| ())
     }
 
     pub fn dispatch_script_handler(
@@ -618,11 +612,8 @@ impl WowLuaEnv {
         handler_name: &str,
         extra_args: Vec<Val>,
     ) -> Result<bool> {
-        let returned = self.run_script_bindings(widget_id, handler_name, extra_args);
-        let flush = super::editbox_update::flush_at_host_boundary(self);
-        let returned_true = matches!(returned?, Some(Val::Bool(true)));
-        flush?;
-        Ok(returned_true)
+        let returned = self.run_script_bindings(widget_id, handler_name, extra_args)?;
+        Ok(matches!(returned, Some(Val::Bool(true))))
     }
 
     /// Run every binding of the script. `None` without one, else the first
@@ -707,7 +698,13 @@ impl WowLuaEnv {
 
         if let Some(editbox_id) = editbox_target {
             if old_focus != Some(editbox_id) {
-                self.state.borrow_mut().focused_frame_id = Some(editbox_id);
+                {
+                    let mut state = self.state.borrow_mut();
+                    state.focused_frame_id = Some(editbox_id);
+                    if let Some(frame) = state.widgets.get_mut_visual(editbox_id) {
+                        frame.mark_editbox_cursor_changed();
+                    }
+                }
                 if let Some(old_id) = old_focus {
                     self.fire_script_handler(old_id, "OnEditFocusLost", vec![])?;
                 }
@@ -720,7 +717,7 @@ impl WowLuaEnv {
 
         let button_val = self.lua_string_static("LeftButton");
         self.state.borrow_mut().raise_frame(frame_id);
-        self.fire_script_handler(frame_id, "OnMouseDown", vec![button_val])?;
+        self.fire_mouse_down(frame_id, button_val)?;
         self.fire_script_handler(frame_id, "OnClick", vec![button_val, Val::Bool(false)])?;
         self.fire_script_handler(frame_id, "OnMouseUp", vec![button_val, Val::Bool(true)])?;
         Ok(())

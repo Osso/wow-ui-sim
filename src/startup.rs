@@ -107,20 +107,25 @@ fn log_with_timestamp(env: &WowLuaEnv, message: &str) {
 /// Process any C_Timer callbacks that became ready during startup.
 pub fn process_pending_timers(env: &WowLuaEnv) {
     for _ in 0..10 {
-        if let Err(e) =
-            crate::lua_api::warnings::drain_pending_warnings_state(env.rilua_mut().state_mut())
-        {
-            log_with_timestamp(env, &format!("[Warnings] error: {e}"));
-        }
-        match env.process_timers() {
-            Ok(0) => break,
-            Ok(_) => {}
-            Err(e) => {
-                log_with_timestamp(env, &format!("[Timers] error: {e}"));
-                break;
-            }
+        if process_frame_timers(env) == 0 {
+            break;
         }
     }
+}
+
+/// The timer part of one frame: a zero-delay timer that a callback starts waits for the next
+/// frame. The frame calls it before `OnUpdate` (VERIFIED: clean-room answer 503). Returns the
+/// number of callbacks.
+pub fn process_frame_timers(env: &WowLuaEnv) -> usize {
+    if let Err(e) =
+        crate::lua_api::warnings::drain_pending_warnings_state(env.rilua_mut().state_mut())
+    {
+        log_with_timestamp(env, &format!("[Warnings] error: {e}"));
+    }
+    env.process_timers().unwrap_or_else(|e| {
+        log_with_timestamp(env, &format!("[Timers] error: {e}"));
+        0
+    })
 }
 
 /// Sleep for the given number of milliseconds (if specified).
@@ -144,7 +149,7 @@ pub fn apply_delay_with_tick(env: &WowLuaEnv, delay: Option<u64>) {
         let remaining = duration.saturating_sub(previous.duration_since(start));
         std::thread::sleep(frame_sleep(remaining, tick_interval, previous.elapsed()));
         let now = std::time::Instant::now();
-        process_pending_timers(env);
+        process_frame_timers(env);
         if env.state().borrow().simulator_exit_requested {
             break;
         }
@@ -933,6 +938,52 @@ mod seed_buff_duration_tests {
             elapsed >= 0.08,
             "OnUpdate must see the slept time, got {elapsed}"
         );
+    }
+
+    /// Each zero-delay timer of the chain gets a frame of its own, before `OnUpdate`. The steps
+    /// are those of the wowless test 'OnUpdate invocation order'; the order is that of clean-room
+    /// answer 513.
+    #[test]
+    fn delay_frames_run_one_timer_pass_and_then_on_update() {
+        let env = WowLuaEnv::new().unwrap();
+        env.exec(
+            r#"
+            ORDER_LOG = {}
+            local frames = {}
+            local function log(i) return function() table.insert(ORDER_LOG, i) end end
+            local steps = {
+                function()
+                    for i = 1, 4 do
+                        frames[i] = CreateFrame("Frame")
+                        frames[i]:SetScript("OnUpdate", log(i))
+                    end
+                end,
+                function()
+                    frames[2]:SetScript("OnUpdate", nil)
+                    frames[2]:SetScript("OnUpdate", log(2))
+                end,
+                function() frames[2]:SetScript("OnUpdate", nil) end,
+                function() frames[2]:SetScript("OnUpdate", log(2)) end,
+                function() for i = 1, 4 do frames[i]:Hide() end end,
+            }
+            local function run(index)
+                steps[index]()
+                if steps[index + 1] then C_Timer.After(0, function() run(index + 1) end) end
+            end
+            C_Timer.After(0, function() run(1) end)
+            "#,
+        )
+        .unwrap();
+
+        apply_delay_with_tick(&env, Some(240));
+
+        let order: String = env.eval("return table.concat(ORDER_LOG, ',')").unwrap();
+        let expected = if crate::client_profile::ACTIVE.shares_retail_12_api() {
+            "1,2,3,4,1,2,3,4,1,3,4,1,3,4,2"
+        } else {
+            "4,3,2,1,4,3,2,1,4,3,1,2,4,3,1"
+        };
+        assert_eq!(order, expected);
     }
 
     #[test]

@@ -117,10 +117,6 @@ const POST_LOAD_WORKAROUNDS: &[WorkaroundStep] = &[
         apply: patch_container_frame_token_tracker,
     },
     WorkaroundStep {
-        label: "patch_achievement_display_set_achievements",
-        apply: patch_achievement_display_set_achievements,
-    },
-    WorkaroundStep {
         label: "patch_lfg_lock_list",
         apply: patch_lfg_lock_list,
     },

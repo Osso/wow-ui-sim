@@ -244,7 +244,8 @@ fn assert_alpha_differs(actual: f64, endpoint: f64, name: &str) {
 fn assert_playing_header_alphas(surface: &HeaderSurface) {
     assert_alpha_differs(surface.background_alpha, 1.0, "Background");
     assert_alpha_differs(surface.minimize_alpha, 1.0, "MinimizeButton");
-    assert_alpha_differs(surface.shine_alpha, 0.0, "Shine");
+    // An Alpha animation writes nothing in its start delay (0.2 s for Shine).
+    assert_alpha(surface.shine_alpha, 0.0, "Shine");
     assert_alpha_differs(surface.glow_alpha, 0.0, "Glow");
 }
 
