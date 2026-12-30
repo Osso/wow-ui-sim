@@ -1,4 +1,4 @@
-//! Retail `C_ChatInfo` queries and the chat lockdown producer guard.
+//! `C_ChatInfo` queries and the chat lockdown producer guard.
 // C_ChatInfo.IsLoggingChat: ChatInfoDocumentation.lua:363.
 
 use super::helpers::set_table_array;
@@ -14,8 +14,11 @@ mod emotes;
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_ChatInfo")?;
-    table_set_rust_fn_static(state, namespace, "GetColorForChatType", chat_type_color)?;
-    register_channel_queries(state, namespace)?;
+    register_chat_channel_roster(state, namespace)?;
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+        table_set_rust_fn_static(state, namespace, "GetColorForChatType", chat_type_color)?;
+        table_set_rust_fn_static(state, namespace, "GetClubStreamIDs", community_stream_ids)?;
+    }
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     register_modern_chat_members(state, namespace)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -25,18 +28,6 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     // Forever 70707 ChatInfoDocumentation.lua:485 declares the same expression arguments.
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     super::chat_expressions::register(state)?;
-    Ok(())
-}
-
-fn register_channel_queries(
-    state: &mut LuaState,
-    namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
-) -> LuaResult<()> {
-    #[cfg(not(feature = "client-wrath"))]
-    register_chat_channel_roster(state, namespace)?;
-    if super::club_changes::supports_profile() {
-        table_set_rust_fn_static(state, namespace, "GetClubStreamIDs", community_stream_ids)?;
-    }
     Ok(())
 }
 
@@ -100,7 +91,6 @@ fn outgoing_addon_chat_restricted(state: &mut LuaState) -> LuaResult<u32> {
 
 // INFERRED: the existing channel model includes the local player followed
 // by sorted invited members; only return GUIDs supplied by known identity state.
-#[cfg(not(feature = "client-wrath"))]
 fn register_chat_channel_roster(
     state: &mut LuaState,
     namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
@@ -187,7 +177,6 @@ fn get_cautionary_response(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
-#[cfg(not(feature = "client-wrath"))]
 fn channel_roster_info(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::methods::create_string;
     use crate::lua_bridge::FromStack;
@@ -207,7 +196,6 @@ fn channel_roster_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(4)
 }
 
-#[cfg(not(feature = "client-wrath"))]
 fn channel_roster_row(
     sim: &crate::lua_api::SimState,
     channel: u32,

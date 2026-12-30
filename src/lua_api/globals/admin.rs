@@ -236,7 +236,7 @@ fn register_admin_player_services(builder: TableBuilder) -> LuaResult<TableBuild
     let builder = crate::c_api::chat_lines::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = crate::c_api::c_player_info_travelers_log::register_admin(builder)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     let builder = crate::c_api::c_player_info_guid::supplemental::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = register_admin_modeled_services(builder)?;

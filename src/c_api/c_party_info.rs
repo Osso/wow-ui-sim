@@ -204,6 +204,15 @@ pub(crate) fn register_c_party_info_surface(state: &mut LuaState) -> LuaResult<(
         "IsChallengeModeActive",
         super::challenge_run::is_active,
     )?;
+    // INFERRED: party restrictions follow the active run. PartyInfoDocumentation.lua:54 of Retail and
+    // Forever and both Classic captures have the query.
+    #[cfg(not(feature = "client-wrath"))]
+    table_set_rust_fn_static(
+        state,
+        table_ref,
+        "ChallengeModeRestrictionsActive",
+        super::challenge_run::is_active,
+    )?;
     register_group_membership_probes(state, table_ref)?;
     #[cfg(modern_retail_api)]
     register_party_raid_list(state, table_ref)?;
@@ -250,13 +259,6 @@ fn register_min_level_query(state: &mut LuaState, table_ref: GcRef<Table>) -> Lu
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn register_modern_party_commands(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
-    // INFERRED: party restrictions follow the active run; PartyInfoDocumentation.lua:54 on both profiles.
-    table_set_rust_fn_static(
-        state,
-        table_ref,
-        "ChallengeModeRestrictionsActive",
-        super::challenge_run::is_active,
-    )?;
     register_instance_abandon_vote_surface(state, table_ref)?;
     register_party_policy(state, table_ref)?;
     table_set_rust_fn_static(state, table_ref, "ConvertToRaid", |state| {

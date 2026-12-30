@@ -3,7 +3,7 @@
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) mod player_location;
 mod same_server;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod supplemental;
 
 use crate::c_api::helpers::{ensure_namespace, read_untainted_signed32_argument};
@@ -23,21 +23,15 @@ const FOREVER_SECRET_ACCESS_ERROR: &str =
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     same_server::register(state)?;
-    if !matches!(
-        ACTIVE,
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-    ) {
+    if ACTIVE == ClientProfile::Wrath {
         return Ok(());
     }
 
     let namespace = ensure_namespace(state, "C_PlayerInfo")?;
     table_set_rust_fn_static(state, namespace, "GUIDIsPlayer", guid_is_player)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     supplemental::register(state, namespace)?;
-    if matches!(
-        ACTIVE,
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-    ) {
+    if ACTIVE.shares_retail_12_api() {
         // Forever 70707 PlayerInfoDocumentation.lua:232.
         // PTR 70493 PlayerInfoDocumentation.lua:233–245 declares this query.
         // Reuse its existing supplied Midnight unlock state (INFERRED).

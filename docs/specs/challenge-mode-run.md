@@ -98,7 +98,7 @@ The stock tracker gives its own setter the global `show` instead of its local `s
 
 ## Party restrictions
 
-INFERRED: Retail and Forever `C_PartyInfo.ChallengeModeRestrictionsActive` returns whether a supplied challenge run is active, including the reset/completion transitions. This is a party-menu policy, not an addon communication restriction override. `PartyInfoDocumentation.lua:54` declares the Boolean on both profiles.
+INFERRED: Retail and Forever `C_PartyInfo.ChallengeModeRestrictionsActive` returns whether a supplied challenge run is active, including the reset/completion transitions. This is a party-menu policy, not an addon communication restriction override. `PartyInfoDocumentation.lua:54` declares the Boolean on both profiles; Mists, Era and Anniversary have it too (captures), and the stock party menu calls it for "Uninvite".
 
 ### Reset request
 

@@ -1281,7 +1281,7 @@ pub struct SimState {
     /// Explicit exact-health knowledge by unit token; absent entries are unknown.
     pub unit_health_knowledge: HashMap<String, bool>,
     pub player: PlayerState,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub remote_player_identity:
         HashMap<String, crate::c_api::c_player_info_guid::supplemental::RemotePlayerIdentity>,
     pub war_mode: crate::c_api::c_pvp::war_mode::WarModeState,
