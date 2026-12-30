@@ -61,7 +61,7 @@ A binary has one table, 4 bytes for each icon (Retail 121 kB, Era 23 kB). It is 
 
 - [ ] Native `C_Macro` index and missing-row results remain unverified; the one-based adapter serves the pinned MacroFrame consumer and is labeled INFERRED (R88l.24).
 - [ ] Native macro persistence remains outside this model.
-- [ ] Wrath has no item icon table, and its macro window lists only the icons of the spellbook model. The 12340 source is **UNKNOWN**.
+- [ ] Wrath: `GetNumMacroItemIcons` and `GetMacroItemIconInfo` list the question mark, then each icon of the client's item table, in path order (**INFERRED**). The macro window lists only the icons of the spellbook model. The 12340 source of both lists is **UNKNOWN**.
 
 - [ ] On Mists, Era and Anniversary, the events after a macro change are **UNKNOWN**; only Retail `DeleteMacro` sends them.
 

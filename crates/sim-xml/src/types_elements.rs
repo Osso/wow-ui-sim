@@ -84,6 +84,13 @@ pub struct VectorGraphicsXml {
     pub inherited_node_prefix: Option<String>,
 }
 
+/// The `parentKey` and `parentArray` of one node of a region.
+#[derive(Debug, Default, Clone)]
+pub struct ParentLink {
+    pub key: Option<String>,
+    pub array: Option<String>,
+}
+
 #[derive(Debug, Deserialize, Default, Clone)]
 pub struct TextureXml {
     #[serde(rename = "@name")]
@@ -92,6 +99,9 @@ pub struct TextureXml {
     pub inherits: Option<String>,
     #[serde(skip)]
     pub inherited_node_prefix: Option<String>,
+    /// The addon that declares this template.
+    #[serde(skip)]
+    pub declaration_taint: Option<String>,
     #[serde(rename = "@parentKey", alias = "@parentkey")]
     pub parent_key: Option<String>,
     #[serde(rename = "@file")]
@@ -105,9 +115,9 @@ pub struct TextureXml {
     #[serde(rename = "@mixin")]
     pub mixin: Option<String>,
     #[serde(rename = "@texelSnappingBias")]
-    pub texel_snapping_bias: Option<String>,
+    pub texel_snapping_bias: Option<f32>,
     #[serde(rename = "@snapToPixelGrid")]
-    pub snap_to_pixel_grid: Option<String>,
+    pub snap_to_pixel_grid: Option<bool>,
     #[serde(rename = "@horizTile")]
     pub horiz_tile: Option<bool>,
     #[serde(rename = "@vertTile")]
@@ -127,6 +137,9 @@ pub struct TextureXml {
     pub alpha: Option<f32>,
     #[serde(rename = "@desaturated")]
     pub desaturated: Option<bool>,
+    /// Degrees, counter-clockwise.
+    #[serde(rename = "@rotation")]
+    pub rotation: Option<f32>,
     #[serde(rename = "@scale")]
     pub scale: Option<f32>,
     #[serde(rename = "@alphaMode", alias = "@alphamode")]
@@ -159,12 +172,24 @@ pub struct TextureXml {
     /// Texture coordinates (left, right, top, bottom) for UV mapping.
     #[serde(rename = "TexCoords")]
     pub tex_coords: Option<TexCoordsXml>,
+    #[serde(rename = "RadialProgressBar")]
+    pub radial_progress_bar: Option<RadialProgressBarXml>,
     /// MaskedTextures — declares which sibling textures this mask applies to.
     #[serde(rename = "MaskedTextures")]
     pub masked_textures: Option<MaskedTexturesXml>,
+    /// The links of all nodes, bases first. Only a resolved texture has them.
+    #[serde(skip)]
+    pub parent_links: Vec<ParentLink>,
 }
 
 impl TextureXml {
+    pub(crate) fn parent_link(&self) -> ParentLink {
+        ParentLink {
+            key: self.parent_key.clone(),
+            array: self.parent_array.clone(),
+        }
+    }
+
     /// Effective blend mode from either WoW XML spelling.
     pub fn effective_blend_mode(&self) -> Option<&str> {
         let mode = self.blend_mode.as_deref().or(self.alpha_mode.as_deref())?;
@@ -225,6 +250,21 @@ fn axis_wrap_mode(beyond: bool, wrap: Option<&str>, tile: Option<bool>) -> Optio
         return Some("REPEAT");
     }
     wrap.or((tile == Some(true)).then_some("REPEAT"))
+}
+
+/// `<RadialProgressBar>`: the part of a full turn that a texture draws (12.1).
+#[derive(Debug, Deserialize, Default, Clone)]
+pub struct RadialProgressBarXml {
+    #[serde(rename = "@barFillPercent")]
+    pub bar_fill_percent: Option<f32>,
+    #[serde(rename = "@startOffset")]
+    pub start_offset: Option<f32>,
+    #[serde(rename = "@endOffset")]
+    pub end_offset: Option<f32>,
+    #[serde(rename = "@reverse")]
+    pub reverse: Option<bool>,
+    #[serde(rename = "@feather")]
+    pub feather: Option<f32>,
 }
 
 /// TexCoords element with left/right/top/bottom UV coordinates.
@@ -375,9 +415,21 @@ pub struct FontStringXml {
     pub outline: Option<String>,
     #[serde(rename = "@monochrome")]
     pub monochrome: Option<bool>,
+    #[serde(skip)]
+    pub inherited_node_prefix: Option<String>,
+    /// The addon that declares this template.
+    #[serde(skip)]
+    pub declaration_taint: Option<String>,
 }
 
 impl FontStringXml {
+    pub(crate) fn parent_link(&self) -> ParentLink {
+        ParentLink {
+            key: self.parent_key.clone(),
+            array: self.parent_array.clone(),
+        }
+    }
+
     /// `SetFont` flags that this element names.
     pub fn xml_font_flags(&self) -> Option<String> {
         crate::types_fonts::xml_font_flags(self.outline.as_deref(), self.monochrome)

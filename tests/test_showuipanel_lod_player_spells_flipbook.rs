@@ -26,7 +26,6 @@ local flipbook = assert(
         and PlayerSpellsFrame.SpellBookFrame.BookCornerFlipbook,
     "BookCornerFlipbook should exist"
 )
-local atlas = assert(C_Texture.GetAtlasInfo("spellbook-corner-flipbook-evergreen"), "missing atlas info")
 local tlx, tly, blx, bly, trx, try, brx, bry = flipbook:GetTexCoord()
 local left = math.min(tlx, blx, trx, brx)
 local right = math.max(tlx, blx, trx, brx)
@@ -34,8 +33,9 @@ local top = math.min(tly, bly, try, bry)
 local bottom = math.max(tly, bly, try, bry)
 local rows = 2
 local cols = 4
-local cell_width = (atlas.rightTexCoord - atlas.leftTexCoord) / cols
-local cell_height = (atlas.bottomTexCoord - atlas.topTexCoord) / rows
+-- The coordinates are relative to the atlas entry.
+local cell_width = 1 / cols
+local cell_height = 1 / rows
 local epsilon = 0.0001
 
 local function close(a, b)
@@ -45,9 +45,9 @@ end
 for index = 0, 7 do
     local col = index % cols
     local row = math.floor(index / cols)
-    local expected_left = atlas.leftTexCoord + col * cell_width
+    local expected_left = col * cell_width
     local expected_right = expected_left + cell_width
-    local expected_top = atlas.topTexCoord + row * cell_height
+    local expected_top = row * cell_height
     local expected_bottom = expected_top + cell_height
 
     if close(left, expected_left)

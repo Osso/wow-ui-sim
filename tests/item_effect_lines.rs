@@ -29,6 +29,7 @@ const PROBE: &str = r#"
 
 fn env() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("create env");
+    env.publish_tooltip_getters_for_tests();
     run(&env, PROBE);
     env
 }

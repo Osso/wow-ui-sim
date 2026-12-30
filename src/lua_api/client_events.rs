@@ -12,7 +12,7 @@ use crate::lua_api::methods::{borrow_state_mut, create_string};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
-/// Queued or signalled events that no Classic client documents or registers.
+/// Queued or signalled events that Wrath does not have; it has no event list that refuses them.
 const MAINLINE_ONLY: &[&str] = &[
     "ANIMA_DIVERSION_CLOSE",
     "ANIMA_DIVERSION_OPEN",
@@ -24,7 +24,7 @@ const MAINLINE_ONLY: &[&str] = &[
 
 /// Wrath 3.3.5a does not name the event on the left. Its UI listens for the event
 /// on the right, which carries no payload. INFERRED: the choice. The roster events
-/// follow `GROUP_ROSTER_UPDATE` in `wrath_globals/roster_events.rs`.
+/// replace `GROUP_ROSTER_UPDATE` in `wrath_globals/roster_events.rs`.
 const WRATH_REPLACEMENTS: &[(&str, &[&str])] = &[("INSPECT_READY", &["INSPECT_TALENT_READY"])];
 
 /// Signal `name` now. A client that does not know the event receives nothing.
@@ -70,11 +70,8 @@ fn wrath_replacements(name: &str) -> Option<&'static [&'static str]> {
 }
 
 fn client_knows_event(name: &str) -> bool {
-    let mainline = matches!(
-        ACTIVE,
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-    );
-    crate::event::is_valid_event(name) && (mainline || !MAINLINE_ONLY.contains(&name))
+    crate::event::is_valid_event(name)
+        && (ACTIVE != ClientProfile::Wrath || !MAINLINE_ONLY.contains(&name))
 }
 
 /// Keep each value on the stack so that a collection during dispatch keeps it.

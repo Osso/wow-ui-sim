@@ -1,9 +1,8 @@
 //! Frame widget - the base container for UI elements.
 
 pub use super::frame_types::*;
-use super::{Anchor, AnchorPoint, WidgetType, next_region_order, next_widget_id};
+use super::{Anchor, AnchorPoint, CooldownLayer, WidgetType, next_region_order, next_widget_id};
 use crate::BlendMode;
-use crate::atlas::NineSliceAtlasInfo;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::OnceLock;
 
@@ -90,8 +89,7 @@ pub struct Frame {
     pub clamped_to_screen: bool,
     /// R88n.5r dedicated geometry bit; not equivalent to moving/user placement.
     pub screen_clamp_suppressed: bool,
-    pub show_hide_depth: u16, // reentry depth for Show/Hide mutual recursion limit
-    pub click_depth: u16,     // reentry depth for programmatic Button:Click recursion limit
+    pub click_depth: u16, // reentry depth for programmatic Button:Click recursion limit
     pub collapses_layout: bool,
     /// SimpleHTML styles shared by measurement, rendering and pointer dispatch.
     pub simple_html: Option<Box<crate::lua_api::simple_html::SimpleHtmlData>>,
@@ -107,13 +105,6 @@ pub struct Frame {
     pub children: Vec<u64>,
     /// Anchors defining position.
     pub anchors: Vec<Anchor>,
-    /// XML template declared `setAllPoints="true"`.
-    ///
-    /// Some Blizzard object pools clear anchors immediately after creating a
-    /// frame, then reparent the pooled frame to its live owner. Keeping the XML
-    /// intent lets the hierarchy path restore parent-fill anchors for those
-    /// pooled template instances.
-    pub xml_set_all_points: bool,
     /// Roleset tags from `AddRoleset`/`SetRolesets`/XML `roleset`, in add order.
     pub rolesets: Vec<String>,
     /// Derived only from authenticated secret inputs, not declared secret aspects.
@@ -228,8 +219,6 @@ pub struct FrameCold {
     pub children_keys: HashMap<String, u64>,
     /// Key under which this frame is stored on its parent (e.g., "NormalTexture").
     pub parent_key: Option<String>,
-    /// Only anonymous children declared by a runtime template forward descendant keys.
-    pub anonymous_template_child: bool,
     pub movable: bool,
     pub resizable: bool,
     pub resize_bounds_min: (f32, f32),
@@ -309,11 +298,12 @@ pub struct FrameCold {
     pub draw_layer: DrawLayer,
     /// Sub-layer within draw layer (for fine-grained ordering).
     pub draw_sub_layer: i32,
-    /// Place of a region in the attach list of its frame: creation, a new parent,
-    /// or the XML place of a button slot. See `docs/specs/region-draw-order.md`.
+    /// Place in the child list of the parent: creation, a new parent, or the XML
+    /// place of a button slot. See `docs/specs/region-draw-order.md`.
     pub region_order: u64,
-    /// When the widget last changed from hidden to shown, on the counter of `region_order`;
-    /// 0 if that did not happen since it was created or got its parent.
+    /// On the counter of `region_order`. A frame: when it last became visible, or its
+    /// creation. A region: when it last changed from hidden to shown, 0 if that did not
+    /// happen since it was created or got its parent.
     pub show_order: u64,
     /// Place in the mouse list: at a full tie the earlier entry takes input. Set
     /// at creation, when the frame is shown and when it enters the hit grid.
@@ -339,13 +329,6 @@ pub struct FrameCold {
     pub atlas_tex_coords: Option<(f32, f32, f32, f32)>,
     /// Atlas name (if set via SetAtlas).
     pub atlas: Option<String>,
-    /// NineSlice layout type (e.g., "PortraitFrameTemplate", "ButtonFrameTemplateNoPortrait").
-    pub nine_slice_layout: Option<String>,
-    /// Nine-slice atlas kit (detected from SetAtlas when name is a kit prefix).
-    pub nine_slice_atlas: Option<NineSliceAtlasInfo>,
-    /// Horizontal three-slice caps for stretched atlas textures.
-    /// (left_cap_px, right_cap_px, atlas_entry_width_px)
-    pub three_slice_h: Option<(f32, f32, f32)>,
     /// Raw WoW blend mode string from SetBlendMode/XML (e.g. "ADD", "MOD").
     pub alpha_mode: Option<String>,
     /// Blend mode for texture rendering (Alpha or Additive).
@@ -573,12 +556,9 @@ pub struct FrameCold {
     pub cooldown_draw_bling: bool,
     /// Whether to hide countdown numbers.
     pub cooldown_hide_countdown: bool,
-    /// Optional swipe fill texture path.
-    pub cooldown_swipe_texture: Option<String>,
-    /// Optional edge overlay texture path.
-    pub cooldown_edge_texture: Option<String>,
-    /// Optional bling overlay texture path.
-    pub cooldown_bling_texture: Option<String>,
+    pub cooldown_swipe: CooldownLayer,
+    pub cooldown_edge: CooldownLayer,
+    pub cooldown_bling: CooldownLayer,
     /// End of the bling after a finished cooldown, in seconds of the UI clock.
     pub cooldown_bling_end: Option<f64>,
     /// Countdown display duration in milliseconds, unaffected by modRate.
@@ -597,8 +577,6 @@ pub struct FrameCold {
     pub cooldown_min_countdown_duration_ms: f64,
     /// Whether countdown text should use aura-style display rules.
     pub cooldown_use_aura_display_time: bool,
-    /// Edge highlight color.
-    pub cooldown_edge_color: Color,
     /// UV range for cooldown swipe atlases: (low_x, low_y, high_x, high_y).
     pub cooldown_tex_coord_range: Option<(f32, f32, f32, f32)>,
     /// Countdown font string child used by GetCountdownFontString.

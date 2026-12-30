@@ -22,6 +22,7 @@ pub fn would_create_parent_cycle(
 pub fn reparent_widget(widgets: &mut WidgetRegistry, child_id: u64, new_parent_id: Option<u64>) {
     let old_parent_id = widgets.get(child_id).and_then(|frame| frame.parent_id);
     let same_parent = old_parent_id.is_some() && old_parent_id == new_parent_id;
+    let was_visible = widgets.is_ancestor_visible(child_id);
 
     if !same_parent {
         // Before the move: the strata that lose the subtree rebuild too.
@@ -44,7 +45,7 @@ pub fn reparent_widget(widgets: &mut WidgetRegistry, child_id: u64, new_parent_i
 
     if !same_parent {
         attach_to_new_parent(widgets, child_id, new_parent_id);
-        widgets.note_attached(child_id);
+        widgets.note_attached(child_id, was_visible);
         widgets.wake_deferred_roots_in_subtree(child_id);
         // The mask of SetMask belongs to its texture: scrolling and layout of the old parent must
         // not act on it.

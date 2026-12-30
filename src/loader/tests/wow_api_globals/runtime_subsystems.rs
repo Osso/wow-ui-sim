@@ -281,7 +281,7 @@ fn test_animation_script_handler_matrix_matches_retail_probe() {
 }
 
 #[test]
-fn hiding_parent_stops_active_child_animation_group() {
+fn hiding_parent_keeps_the_child_animation_group_playing() {
     let env = WowLuaEnv::new().unwrap();
     let (playing, paused, done): (bool, bool, bool) = env
         .eval(
@@ -298,12 +298,9 @@ fn hiding_parent_stops_active_child_animation_group() {
         )
         .unwrap();
 
-    assert!(
-        !playing,
-        "hiding a parent should stop playing child animations"
-    );
-    assert!(!paused, "stopped child animations should not remain paused");
-    assert!(done, "stopped child animations should be marked done");
+    assert!(playing, "hiding a parent should not stop child animations");
+    assert!(!paused, "hiding a parent should not pause child animations");
+    assert!(!done, "a playing child animation is not done");
 }
 
 #[test]

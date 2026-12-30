@@ -268,6 +268,31 @@ fn test_runtime_template_parent_array_registers_instance_on_parent() {
         .unwrap();
 }
 
+/// The key values make the loader create the frame with a generated chunk.
+#[test]
+fn an_xml_frame_with_key_values_is_once_in_the_array_of_its_template() {
+    let t = load_test_xml(
+        "xml-template-parent-array",
+        r#"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Frame name="XmlArrayTabTemplate" virtual="true" parentArray="Tabs"/>
+            <Frame name="XmlArrayHost" parent="UIParent">
+                <Frames>
+                    <Frame parentKey="First" inherits="XmlArrayTabTemplate">
+                        <KeyValues><KeyValue key="mode" value="1" type="number"/></KeyValues>
+                    </Frame>
+                    <Frame parentKey="Second" inherits="XmlArrayTabTemplate"/>
+                </Frames>
+            </Frame>
+        </Ui>
+        "#,
+    );
+    t.assert_lua_true(
+        "#XmlArrayHost.Tabs == 2 and XmlArrayHost.Tabs[1] == XmlArrayHost.First and XmlArrayHost.Tabs[2] == XmlArrayHost.Second",
+        "each tab should be in the array once, in file order",
+    );
+}
+
 #[test]
 fn test_anonymous_runtime_template_parent_array_registers_instance_on_parent() {
     let t = load_test_xml(
@@ -370,12 +395,12 @@ fn test_runtime_nested_wrapper_onload_can_publish_texture_to_named_ancestor() {
                     <Frame>
                         <Layers>
                             <Layer>
-                                <Texture name="$parentCreature" parentKey="creature"/>
+                                <Texture name="$parentBossPortrait" parentKey="creature"/>
                             </Layer>
                         </Layers>
                         <Scripts>
                             <OnLoad>
-                                self:GetParent().wrapperLoaded = true
+                                self:GetParent().wrapperLoaded = self:GetParent().creature == nil
                                 self:GetParent().creature = self.creature
                             </OnLoad>
                         </Scripts>
@@ -390,7 +415,7 @@ fn test_runtime_nested_wrapper_onload_can_publish_texture_to_named_ancestor() {
         .exec(
             r#"
             local button = CreateFrame("Button", "RuntimeBossButton", UIParent, "RuntimeBossButtonTemplate")
-            assert(button.wrapperLoaded == true, "nested wrapper OnLoad should run")
+            assert(button.wrapperLoaded == true, "only the wrapper OnLoad should publish creature")
             assert(button.creature ~= nil, "nested wrapper OnLoad should publish creature texture onto button")
             assert(button.creature:GetParent():GetParent() == button, "published texture should stay under wrapper child")
         "#,
@@ -653,6 +678,48 @@ fn test_xml_animation_parent_keys_attach_group_and_child_animation() {
             assert(type(AnimParentKeyFrame.pulseAnim.AlphaAnim) == "table", "child animation parentKey should attach on the animation group")
             assert(type(AnimParentKeyFrame.pulseAnim.Play) == "function", "animation group should keep methods")
             assert(type(AnimParentKeyFrame.pulseAnim.AlphaAnim.SetFromAlpha) == "function", "child animation should keep methods")
+        "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn parent_links_of_every_template_and_of_the_element_stay() {
+    let t = load_test_xml(
+        "parent-links-of-every-node",
+        r#"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Frame name="LinkBaseTemplate" virtual="true" parentKey="BaseChild" parentArray="Bases"/>
+            <Frame name="LinkDerivedTemplate" virtual="true" inherits="LinkBaseTemplate"
+                parentKey="DerivedChild" parentArray="Deriveds"/>
+            <Frame name="LinkHostTemplate" virtual="true">
+                <Frames>
+                    <Frame inherits="LinkDerivedTemplate" parentKey="Chosen" parentArray="Chosens"/>
+                </Frames>
+            </Frame>
+            <Frame name="LinkTemplateHost" inherits="LinkHostTemplate"/>
+            <Frame name="LinkXmlHost">
+                <Frames>
+                    <Frame inherits="LinkDerivedTemplate" parentKey="Chosen" parentArray="Chosens"/>
+                </Frames>
+            </Frame>
+        </Ui>
+        "#,
+    );
+
+    t.env
+        .exec(
+            r#"
+            for _, host in ipairs({ LinkTemplateHost, LinkXmlHost }) do
+                local child = host.Chosen
+                assert(child, "the key of the element")
+                assert(host.BaseChild == child, "the key of the base template")
+                assert(host.DerivedChild == child, "the key of the derived template")
+                assert(child:GetParentKey() == "Chosen", tostring(child:GetParentKey()))
+                for _, name in ipairs({ "Bases", "Deriveds", "Chosens" }) do
+                    assert(host[name] and #host[name] == 1 and host[name][1] == child, name)
+                end
+            end
         "#,
         )
         .unwrap();

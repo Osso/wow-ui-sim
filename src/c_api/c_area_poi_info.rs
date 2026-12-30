@@ -21,7 +21,12 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 #[cfg(not(feature = "client-wowforever"))]
-#[path = "area_poi_timed_data.rs"]
+#[cfg_attr(feature = "client-mists", path = "area_poi_timed_data_mists.rs")]
+#[cfg_attr(vanilla_client_api, path = "area_poi_timed_data_era.rs")]
+#[cfg_attr(
+    not(any(feature = "client-mists", vanilla_client_api)),
+    path = "area_poi_timed_data.rs"
+)]
 mod timed_data;
 
 /// Minimal area-POI metadata keyed by area poi id in
@@ -75,23 +80,27 @@ pub(crate) fn register_area_poi_surface(state: &mut LuaState) -> LuaResult<()> {
         "GetAreaPOIForMap",
         c_area_poi_info_get_area_poi_for_map,
     )?;
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::Ptr
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    #[cfg(classic_client_api)]
+    table_set_rust_fn_static(state, table_ref, "GetAreaPOITimeLeft", minutes_left)?;
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
         table_set_rust_fn_static(state, table_ref, "IsAreaPOITimed", is_area_poi_timed)?;
     }
     Ok(())
 }
 
 fn is_area_poi_timed(state: &mut LuaState) -> LuaResult<u32> {
-    const USAGE: &str =
-        "Usage: local isTimed, hideTimerInTooltip = C_AreaPoiInfo.IsAreaPOITimed(areaPoiID)";
+    const USAGE: &str = if cfg!(classic_client_api) {
+        "Usage: local isTimed = C_AreaPoiInfo.IsAreaPOITimed(areaPoiID)"
+    } else {
+        "Usage: local isTimed, hideTimerInTooltip = C_AreaPoiInfo.IsAreaPOITimed(areaPoiID)"
+    };
     let poi_id = read_usage_number(state, 1, NumberKind::Int32, USAGE)?.trunc() as i32;
     let hidden = timer_metadata(state, poi_id)?;
     state.push(Val::Bool(hidden.is_some()));
+    // The API documentation of the older clients has one result.
+    if cfg!(classic_client_api) {
+        return Ok(1);
+    }
     state.push(hidden.map_or(Val::Nil, Val::Bool));
     Ok(2)
 }
@@ -157,6 +166,16 @@ fn c_area_poi_info_get_area_poi_info(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn c_area_poi_info_get_area_poi_seconds_left(state: &mut LuaState) -> LuaResult<u32> {
+    push_time_left(state, 1)
+}
+
+/// The older clients give full minutes. INFERRED: the documentation has only "the number of minutes".
+#[cfg(classic_client_api)]
+fn minutes_left(state: &mut LuaState) -> LuaResult<u32> {
+    push_time_left(state, 60)
+}
+
+fn push_time_left(state: &mut LuaState, unit_seconds: i32) -> LuaResult<u32> {
     let area_poi_id = i32::from_stack(state, 1)?;
     let seconds = borrow_state(state)?
         .area_pois
@@ -165,7 +184,7 @@ fn c_area_poi_info_get_area_poi_seconds_left(state: &mut LuaState) -> LuaResult<
     let Some(seconds) = seconds else {
         return Ok(0);
     };
-    state.push(Val::Num(seconds as f64));
+    state.push(Val::Num(f64::from(seconds / unit_seconds)));
     Ok(1)
 }
 

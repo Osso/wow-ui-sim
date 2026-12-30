@@ -638,6 +638,47 @@ fn instance_hidden_over_shown_template_shows_and_hides_the_child() {
     assert!(!shown);
 }
 
+/// Clean-room answer 475, Q7: the raise belongs to the walk, before every handler.
+#[test]
+fn child_sees_the_raise_of_a_node_that_shows_the_frame() {
+    let t = load_show_transition_xml(
+        "show-transition-raise",
+        r#"
+        <Frame name="RaisedNodeTemplate" virtual="true" toplevel="true" hidden="true">
+            <Frames><Frame><Scripts><OnShow>
+                local raised = self:GetParent():GetRaisedFrameLevel() ~= 0
+                RecordShowOrder(raised and "raised" or "not raised")
+            </OnShow></Scripts></Frame></Frames>
+        </Frame>
+        <Frame name="RaisedNode" parent="UIParent" hidden="false" inherits="RaisedNodeTemplate"/>
+        "#,
+    );
+    assert_eq!(show_order(&t), "raised");
+}
+
+/// Clean-room answer 476, Q4: the first OnShow does not wait for the queue.
+#[test]
+fn frame_created_in_a_queued_handler_shows_inside_create_frame() {
+    let t = load_show_transition_xml("show-transition-in-handler", "");
+    t.env
+        .exec(
+            r#"
+            local owner = CreateFrame("Frame", nil, UIParent)
+            owner:Hide()
+            owner:SetScript("OnShow", function()
+                CreateFrame("Frame", nil, UIParent, "PlainNodeTemplate")
+                RecordShowOrder("owner end")
+            end)
+            owner:Show()
+            "#,
+        )
+        .unwrap();
+    assert_eq!(
+        show_order(&t),
+        "plain child load, plain child show, plain parent load, plain parent show, owner end"
+    );
+}
+
 const HIDES_BASE_TEMPLATE: &str = r#"<Frame name="HidesBaseTemplate" virtual="true" hidden="true" inherits="PlainNodeTemplate"/>"#;
 
 /// VERIFIED on Retail, INFERRED on Mists (item 75.3).
@@ -785,6 +826,35 @@ fn create_frame_id_argument_wins_over_set_id_in_on_load() {
         .unwrap();
 }
 
+/// The form of ArenaEnemyMatchFrame1 and its pet frame. The KeyValues make the loader create
+/// the instance with generated Lua code.
+#[test]
+fn template_child_on_load_reads_the_xml_id_of_its_parent() {
+    let t = load_test_xml(
+        "xml-id-before-template-children",
+        r#"<Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Frame name="ParentIDTemplate" virtual="true">
+                <Frames><Frame parentKey="child"><Scripts>
+                    <OnLoad>self.parentID = self:GetParent():GetID()</OnLoad>
+                </Scripts></Frame></Frames>
+            </Frame>
+            <Frame name="ParentIDHolder"><Frames>
+                <Frame name="ParentIDInstance" inherits="ParentIDTemplate" id="3">
+                    <KeyValues><KeyValue key="layoutIndex" value="5" type="number"/></KeyValues>
+                </Frame>
+            </Frames></Frame>
+        </Ui>"#,
+    );
+    t.env
+        .exec(
+            r#"
+            assert(ParentIDInstance.child.parentID == 3, ParentIDInstance.child.parentID)
+            assert(ParentIDInstance:GetID() == 3 and ParentIDInstance.layoutIndex == 5)
+            "#,
+        )
+        .unwrap();
+}
+
 /// The form of BarberShopFrame. The frame has no parent from the start, so its children see no
 /// hidden ancestor and its own scripts wait for OnLoad.
 #[test]
@@ -838,4 +908,27 @@ fn child_on_show_error_does_not_stop_the_shown_instance() {
         .filter(|error| error.contains("first child failed"))
         .collect();
     assert_eq!(errors.len(), 1, "{errors:?}");
+}
+
+#[test]
+fn named_descendant_does_not_create_a_suffix_field_on_the_ancestor() {
+    let t = load_test_xml(
+        "descendant-name",
+        r#"<Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Frame name="SuffixTemplate" virtual="true"><Frames>
+                <Frame parentKey="Group"><Frames>
+                    <Frame name="$parentDetail" parentKey="Entry"/>
+                </Frames></Frame>
+            </Frames></Frame>
+        </Ui>"#,
+    );
+    t.env
+        .exec(
+            r#"
+        local outer = CreateFrame("Frame", "SuffixOwner", UIParent, "SuffixTemplate")
+        assert(outer.Group.Entry == SuffixOwnerDetail and SuffixOwnerDetail ~= nil)
+        assert(outer.detail == nil)
+    "#,
+        )
+        .unwrap();
 }

@@ -380,20 +380,6 @@ do
 
     rawset(Settings, "__wow_settings_surface_panel", settingsPanel)
 end
-
--- Retail, PTR and Forever do not have this global.
-if not modelProfile and rawget(_G, "InterfaceOptions_AddCategory") == nil then
-    function InterfaceOptions_AddCategory(frame, addonName, position)
-        if Settings and type(Settings.RegisterCanvasLayoutCategory) == "function" then
-            local category = Settings.RegisterCanvasLayoutCategory(frame, addonName, position)
-            if type(Settings.RegisterAddOnCategory) == "function" then
-                Settings.RegisterAddOnCategory(category)
-            end
-            return category
-        end
-        return frame
-    end
-end
 "#;
 
 fn profile_source() -> std::borrow::Cow<'static, str> {
@@ -465,15 +451,6 @@ mod tests {
             minimal_settings_probe(&env),
             expected_minimal_settings(model)
         );
-        let options_type: String = env
-            .eval(r#"return type(InterfaceOptions_AddCategory)"#)
-            .expect("InterfaceOptions probe should run");
-        let expected = if cfg!(modern_retail_api) {
-            "nil"
-        } else {
-            "function"
-        };
-        assert_eq!(options_type, expected);
     }
 
     #[test]

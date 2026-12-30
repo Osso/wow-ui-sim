@@ -46,7 +46,7 @@ fn spellbook_texture_templates_preserve_half_page_anchors() {
             assert(lh == 549 and rh == 549, "inherited top inset must survive")
             assert(ll == l and rl == ll + lw and lb == b and rb == b, "book halves must meet without a gap")
             local _, _, ow, oh = book.Override:GetRect()
-            assert(ow == 1000 and oh == 600, "instance anchors must override template anchors")
+            assert(ow == 1000 and oh == 600, "an instance anchor must replace the same template point")
         end
     "#).unwrap();
 }

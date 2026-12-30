@@ -244,8 +244,9 @@ fn editbox_stub_family_methods_persist_runtime_state() {
                 return "count_invisible_letters_should_default_false"
             end
             local r, g, b, a = eb:GetHighlightColor()
-            if r ~= 1 or g ~= 1 or b ~= 1 or a ~= 1 then
-                return "highlight_color_should_default_white"
+            local gray = 96 / 255
+            if math.abs(r - gray) > 0.0001 or g ~= r or b ~= r or a ~= 1 then
+                return "highlight_color_should_default_gray"
             end
 
             eb:SetAltArrowKeyMode(true)

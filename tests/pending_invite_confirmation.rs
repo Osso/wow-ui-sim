@@ -65,7 +65,7 @@ fn accept_first_invite(env: &WowLuaEnv) {
         local text = dialog.Text:GetText()
         assert(text:find("Aster", 1, true), text)
         assert(text:find("North Battleground", 1, true), text)
-        dialog.button1:Click()
+        dialog:GetButton1():Click()
         assert(GetNextPendingInviteConfirmation() == "invite-b", "answering A should remove it")
         "#,
     )
@@ -80,7 +80,7 @@ fn decline_second_invite(env: &WowLuaEnv) {
         local text = dialog.Text:GetText()
         assert(text:find("Bramble", 1, true), text)
         assert(text:find("South Battleground", 1, true), text)
-        dialog.button2:Click()
+        dialog:GetButton2():Click()
         assert(StaticPopup_FindVisible("GROUP_INVITE_CONFIRMATION") == nil)
         "#,
     )

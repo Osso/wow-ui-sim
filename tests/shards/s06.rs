@@ -13,6 +13,9 @@ pub mod common;
 #[path = "../common/quest_scenario.rs"]
 mod quest_scenario;
 
+#[path = "../absent_namespaces.rs"]
+mod absent_namespaces;
+
 #[path = "../achievement_ui_access_bootstrap_boundaries.rs"]
 mod achievement_ui_access_bootstrap_boundaries;
 
@@ -42,6 +45,12 @@ mod admin_set_spec_event;
 
 #[path = "../animation_anim.rs"]
 mod animation_anim;
+
+#[path = "../animation_on_update.rs"]
+mod animation_on_update;
+
+#[path = "../animation_order_changes.rs"]
+mod animation_order_changes;
 
 #[path = "../animation_transforms.rs"]
 mod animation_transforms;
@@ -932,6 +941,9 @@ mod tooltip_set_owner;
 
 #[path = "../tooltip_socketed_relic.rs"]
 mod tooltip_socketed_relic;
+
+#[path = "../tooltip_unit_aura_units.rs"]
+mod tooltip_unit_aura_units;
 
 #[path = "../tooltip_world_cursor.rs"]
 mod tooltip_world_cursor;

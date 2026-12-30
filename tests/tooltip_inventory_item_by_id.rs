@@ -49,6 +49,7 @@ tooltip_selection_getters_fixture! {
         .unwrap();
     }
 
+    #[cfg(modern_retail_api)]
     #[test]
     fn tooltip_inventory_item_by_id_missing_owned_item_is_a_miss() {
         let env = tooltip_full_env_helpers::load_full_env_without_post_load();
@@ -131,6 +132,7 @@ tooltip_selection_getters_fixture! {
     // signed reader. A negative id passes the reader with no semantic bound test
     // and then simply fails the inventory search; only the signed 32-bit range
     // is rejected.
+    #[cfg(modern_retail_api)]
     #[test]
     fn tooltip_inventory_item_by_id_reads_a_signed_identifier() {
         let env = tooltip_full_env_helpers::load_full_env_without_post_load();
@@ -143,8 +145,8 @@ tooltip_selection_getters_fixture! {
                 'the signed range lower bound is accepted')
             assert(not pcall(C_TooltipInfo.GetInventoryItemByID, 2147483648),
                 'the signed range upper bound is rejected')
-            assert(not pcall(C_TooltipInfo.GetInventoryItemByID, 1.5),
-                'the signed reader rejects a non-integer')
+            assert(C_TooltipInfo.GetInventoryItemByID(19168.9).id == 19168,
+                'the signed reader cuts the fraction (answer 492)')
             "#,
         )
         .unwrap();

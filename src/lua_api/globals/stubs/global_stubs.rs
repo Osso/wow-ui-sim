@@ -201,8 +201,6 @@ static GLOBAL_ZERO_STUBS: &[&str] = &[
     // GetNumTitles is SimState-backed in social_probes.rs, not a stub.
     // GetPetExperience / GetPetHappiness / GetPetLoyalty /
     // GetPetTimeInCombat are SimState-backed in real/pet_stats.rs, not stubs.
-    // GetPvpTalentSlotInfo lives in workarounds::temporary, not a
-    // generated nil/default stub.
     // GetQuestLogTimeLeft / QuestMapUpdateAllQuests are SimState-backed in
     // quest_surface.rs, not stubs.
     // GetRaidRosterInfo is SimState-backed in group_queries.rs, not a stub.

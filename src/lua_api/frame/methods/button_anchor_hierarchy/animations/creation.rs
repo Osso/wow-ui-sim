@@ -26,9 +26,7 @@ pub(in crate::lua_api::frame::methods::button_anchor_hierarchy) fn set_scale_dis
 // ── Creation ──────────────────────────────────────────────────────────────────
 
 /// CreateAnimationGroup([name [, inherits]]) -> animationGroup
-pub(in crate::lua_api::frame::methods::button_anchor_hierarchy) fn create_animation_group(
-    state: &mut LuaState,
-) -> LuaResult<u32> {
+pub(crate) fn create_animation_group(state: &mut LuaState) -> LuaResult<u32> {
     let parent_id = frame_id_from_stack(state, 1)?;
     let name_raw = Option::<String>::from_stack(state, 2)?;
     let template_name = Option::<String>::from_stack(state, 3)?;
@@ -112,7 +110,7 @@ fn build_animation_child(
     let mut child = Frame::new(WidgetType::Frame, name.clone(), Some(group_frame_id));
     child.object_type_name = Some(anim_type.as_str().to_string());
     let child_id = child.id;
-    let mut anim = AnimState::new(anim_type);
+    let mut anim = AnimState::new(child_id, anim_type);
     anim.name = name;
 
     let mut sim = borrow_state_mut(state)?;

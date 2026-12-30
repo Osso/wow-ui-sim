@@ -8,6 +8,7 @@ const NO_COST_AND_RANGE: &str = "|";
 
 /// All rows of `C_TooltipInfo.GetSpellByID` as `left|right`.
 fn rows(env: &WowLuaEnv, spell_id: u32) -> Vec<String> {
+    env.publish_tooltip_getters_for_tests();
     let text: String = env
         .eval(&format!(
             r#"
@@ -64,6 +65,85 @@ fn an_item_shows_the_text_behind_an_empty_condition() {
         amount.is_some_and(|amount| amount.parse::<u32>().is_ok()),
         "{text}"
     );
+}
+
+/// The item Blood Knight's Armor Kit, spell 1243979.
+#[cfg(feature = "retail-12-1-5")]
+const ENCHANT_ITEM: (u32, &str) = (
+    244642,
+    "Use: Apply a Blood Knight's Armor Kit to your leg armor, permanently increasing its Agility or Strength by 32. \
+     Additionally, the item also gains 16 armor.",
+);
+/// The item Enchant Cloak - Lesser Protection, spell 13421.
+#[cfg(feature = "client-wowforever")]
+const ENCHANT_ITEM: (u32, &str) = (
+    273483,
+    "Use: Permanently enchant a cloak to increase armor by 20.",
+);
+
+#[cfg(modern_retail_api)]
+#[test]
+fn an_item_shows_the_amounts_of_its_enchant() {
+    let (item, expected) = ENCHANT_ITEM;
+    let env = crate::common::env_with_tooltip_data();
+    let text: String = env
+        .eval(&format!(
+            r#"
+            for _, line in ipairs(C_TooltipInfo.GetItemByID({item}).lines) do
+                if line.leftText:find("Use:", 1, true) then return line.leftText end
+            end
+            return "no line"
+            "#
+        ))
+        .unwrap();
+    assert!(text.starts_with(expected), "{text}");
+}
+
+/// The text of spell 1315084 on its item: the stored maximum item level of the enchant.
+#[cfg(feature = "retail-12-1-5")]
+#[test]
+fn an_item_shows_the_item_level_limit_of_its_enchant() {
+    let env = crate::common::env_with_tooltip_data();
+    let text: String = env
+        .eval(
+            r#"
+            local lines = {}
+            for index, line in ipairs(C_TooltipInfo.GetItemByID(283998).lines) do
+                lines[index] = line.leftText
+            end
+            return table.concat(lines, "\n")
+            "#,
+        )
+        .unwrap();
+    let limit = "Cannot be applied to items higher than level 344.";
+    assert!(text.contains(limit), "{text}");
+}
+
+/// The spells 44582 (`$pri`), 9783 (`$ctrmax2067`) and 389405 (`${$ec2s1/-60000}`) on their items.
+#[cfg(feature = "retail-12-1-5")]
+#[test]
+fn an_item_shows_the_player_values_and_the_calculations_of_its_enchant() {
+    let env = crate::common::env_with_tooltip_data();
+    for (item, expected) in [
+        (38973, " by 6. Cannot be applied"),
+        (7969, "Must be level "),
+        (
+            199948,
+            "Hearthstone by 3 minutes while in the Dragon Isles.",
+        ),
+    ] {
+        let text: String = env
+            .eval(&format!(
+                r#"
+                for _, line in ipairs(C_TooltipInfo.GetItemByID({item}).lines) do
+                    if line.leftText:find("Use:", 1, true) then return line.leftText end
+                end
+                return "no line"
+                "#
+            ))
+            .unwrap();
+        assert!(text.contains(expected) && !text.contains('$'), "{text}");
+    }
 }
 
 #[cfg(feature = "client-mists")]

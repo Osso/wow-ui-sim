@@ -33,6 +33,13 @@ const RACE_ROWS_LUA: &str = r#"
     assert(race.startingLevel == nil, "startingLevel must stay absent (UNKNOWN, base parity)")
     assert(type(race.racialAbilities) == "table" and race.alternateFormRaceData == nil)
     assert(race.hasHeritageArmor == false, "roster rows keep the base-supplied heritage value")
+    local first, second = C_CharacterCreation.GetAvailableRaces(), C_CharacterCreation.GetAvailableRaces()
+    assert(first ~= second and first[1] ~= second[1])
+"#;
+
+#[cfg(not(feature = "client-wowforever"))]
+const ROSTER_LUA: &str = r#"
+    local race = C_CharacterCreation.GetRaceDataByID(1)
     local found = {}
     for _, row in ipairs(C_CharacterCreation.GetAvailableRaces()) do found[row.raceID] = row end
     assert(found[27].isAlliedRace and not found[52].isNeutralRace and not found[52].isAlliedRace,
@@ -44,9 +51,33 @@ const RACE_ROWS_LUA: &str = r#"
     assert(found[27].uiDisplayOrder == 1, "allied row publishes the pinned order column")
     assert(found[10].uiDisplayOrder == 9)
     assert(found[27].hasHeritageArmor == false, "roster allied row keeps the base-supplied heritage value")
-    assert(#C_CharacterCreation.GetAvailableRaces() == 24, "selectable list stays the 24-row roster")
-    local first, second = C_CharacterCreation.GetAvailableRaces(), C_CharacterCreation.GetAvailableRaces()
-    assert(first ~= second and first[1] ~= second[1])
+    local ids = {}
+    for index, row in ipairs(C_CharacterCreation.GetAvailableRaces()) do
+        ids[index] = row.raceID
+        assert(row.createScreenIconAtlas, "no icon for race " .. row.raceID)
+    end
+    ids = table.concat(ids, ",")
+    assert(ids == "1,2,3,4,5,6,7,8,9,10,11,22,24,27,28,29,30,31,32,34,35,36,37,52,70,84,85,86,91", ids)
+    -- Races with one name and a row for each faction.
+    for _, pair in ipairs({ { 52, 70, "Dracthyr" }, { 85, 84, "Earthen" }, { 86, 91, "Haranir" } }) do
+        local alliance, horde, name = found[pair[1]], found[pair[2]], pair[3]
+        assert(alliance.name == name and horde.name == name)
+        assert(alliance.factionInternalName == "Alliance" and horde.factionInternalName == "Horde")
+        assert(not alliance.isNeutralRace and not horde.isNeutralRace)
+    end
+    assert(found[84].isAlliedRace and found[91].isAlliedRace and not found[70].isAlliedRace)
+"#;
+
+/// The `ChrRaces` rows whose flags have no bit of 0x1000201; each has an icon.
+#[cfg(feature = "client-wowforever")]
+const ROSTER_LUA: &str = r#"
+    local ids = {}
+    for index, row in ipairs(C_CharacterCreation.GetAvailableRaces()) do
+        ids[index] = row.raceID
+        assert(row.createScreenIconAtlas, "no icon for race " .. row.raceID)
+        assert(row.disabledReason == C_CharacterCreation.GetRaceDataByID(row.raceID).disabledReason)
+    end
+    assert(table.concat(ids, ",") == "1,2,3,4,5,6,7,8,95,96", table.concat(ids, ","))
 "#;
 
 // VERIFIED (pinned ChrRaces UiDisplayOrder, Q13a): non-zero column wins,
@@ -122,11 +153,13 @@ fn assert_race_rows(env: &WowLuaEnv) {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     env.exec(ORDER_CASES_LUA)
         .expect("uiDisplayOrder must match the pinned ChrRaces column");
+    env.exec(ROSTER_LUA)
+        .expect("the list has the offered races");
 }
 
 /// Full-catalog lookups (blocker 1): `GetRaceDataByID`, `GetNameForRace`
-/// and `GetFactionForRace` resolve catalog races outside the selectable
-/// roster, matching base a05aed0517. Arguments are (raceID, name,
+/// and `GetFactionForRace` resolve races of the whole catalog. `ROSTER_LUA`
+/// checks which of them the player can select. Arguments are (raceID, name,
 /// fileName) from the profile JSON catalog (VERIFIED exports).
 fn assert_catalog_race(env: &WowLuaEnv, race_id: i64, name: &str, file_name: &str) {
     env.exec(&format!(
@@ -149,11 +182,6 @@ fn assert_catalog_race(env: &WowLuaEnv, race_id: i64, name: &str, file_name: &st
         local _, finternal = api.GetFactionForRace({race_id})
         assert(finternal ~= nil and select("#", api.GetFactionForRace({race_id})) == 2,
             "GetFactionForRace must resolve catalog races from pinned data (Q14)")
-        local available = false
-        for _, row in ipairs(api.GetAvailableRaces()) do
-            if row.raceID == {race_id} then available = true end
-        end
-        assert(not available, "catalog race must stay out of the selectable list")
         "##
     ))
     .expect("full-catalog race lookups should resolve");
@@ -268,7 +296,7 @@ fn assert_catalog_95_values(env: &WowLuaEnv) {
 
 #[cfg(feature = "client-retail")]
 #[test]
-fn retail_catalog_race_84_resolves_outside_selectable_list() {
+fn retail_catalog_race_84_resolves_with_its_derived_values() {
     let env = env();
     assert_catalog_race(&env, 84, "Earthen", "EarthenDwarf");
     assert_catalog_84_values(&env);
@@ -276,7 +304,7 @@ fn retail_catalog_race_84_resolves_outside_selectable_list() {
 
 #[cfg(feature = "client-wowforever")]
 #[test]
-fn forever_catalog_race_95_resolves_outside_selectable_list() {
+fn forever_catalog_race_95_resolves_with_its_derived_values() {
     let env = env();
     assert_catalog_race(&env, 95, "High Order Skyborne", "Skyborne");
     assert_catalog_95_values(&env);
@@ -469,6 +497,91 @@ const HERITAGE_STEP_ADVANCES_LUA: &str = r##"
     assert(not shown, "heritage warning must not show on the disabled path")
 "##;
 
+/// Every icon name comes from `ChrRacesCreateScreenIcon` by race and sex.
+#[test]
+fn race_rows_carry_the_create_screen_icon_of_the_selected_sex() {
+    env()
+        .exec(
+            r#"
+        local api = C_CharacterCreation
+        local function icon(raceID) return api.GetRaceDataByID(raceID).createScreenIconAtlas end
+        api.SetSelectedSex(0)
+        assert(icon(1) == "raceicon128-human-male", icon(1))
+        assert(icon(5) == "raceicon128-undead-male", icon(5))
+        api.SetSelectedSex(1)
+        assert(icon(1) == "raceicon128-human-female", icon(1))
+        assert(api.GetAvailableRaces()[2].createScreenIconAtlas == "raceicon128-orc-female")
+        "#,
+        )
+        .expect("race rows carry the icon of the race and sex");
+}
+
+#[test]
+fn every_offered_race_can_be_selected() {
+    env()
+        .exec(
+            r#"
+        local api = C_CharacterCreation
+        for _, race in ipairs(api.GetAvailableRaces()) do
+            api.SetSelectedRace(race.raceID)
+            assert(api.GetSelectedRace() == race.raceID, "not selected: " .. race.raceID)
+        end
+        api.SetSelectedRace(2)
+        api.SetSelectedRace(12)
+        assert(api.GetSelectedRace() == 1, "a race that is not offered selects the first one")
+        "#,
+        )
+        .expect("each race of the list can be selected");
+}
+
+/// A race row for both sexes (3), here outside the selectable list.
+#[cfg(not(feature = "client-wowforever"))]
+#[test]
+fn an_icon_row_for_both_sexes_serves_each_sex() {
+    env()
+        .exec(
+            r#"
+        local api = C_CharacterCreation
+        for sex = 0, 1 do
+            api.SetSelectedSex(sex)
+            assert(api.GetRaceDataByID(71).createScreenIconAtlas == "dragonriding-barbershop-icon-drake")
+        end
+        "#,
+        )
+        .expect("an icon row for both sexes serves each sex");
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_race_icons_follow_the_sd_setting() {
+    env()
+        .exec(
+            r#"
+        local api = C_CharacterCreation
+        api.SetSelectedSex(0)
+        C_GameRules.SetSDHDToggleValue(true, Enum.SdToggleUsageLocationUI.OptionsMenu)
+        assert(api.GetRaceDataByID(1).createScreenIconAtlas == "raceicon-sd-human-male")
+        C_GameRules.SetSDHDToggleValue(false, Enum.SdToggleUsageLocationUI.OptionsMenu)
+        assert(api.GetRaceDataByID(1).createScreenIconAtlas == "raceicon128-human-male")
+        assert(api.GetRaceDataByID(10).createScreenIconAtlas == nil, "no icon row, no name")
+        "#,
+        )
+        .expect("the SD setting selects the second icon column");
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const RACE_BUTTON_ICON_LUA: &str = r#"
+    local frame = CharacterCreateFrame.RaceAndClassFrame
+    for button in frame.buttonPool:EnumerateActiveByTemplate("CharacterCreateAllianceButtonTemplate") do
+        if button.raceData and button.raceData.raceID == 3 then
+            local atlas = button:GetNormalTexture():GetAtlas()
+            assert(atlas == button.raceData.createScreenIconAtlas and atlas:find("^raceicon128%-dwarf%-"), atlas)
+            return
+        end
+    end
+    error("no Dwarf button")
+"#;
+
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn original_consumers_read_rust_race_rows() {
@@ -482,6 +595,8 @@ fn original_consumers_read_rust_race_rows() {
         "#,
     )
     .expect("original consumers should read Rust race rows after full startup");
+    env.exec(RACE_BUTTON_ICON_LUA)
+        .expect("the stock race button draws the icon of its race");
     #[cfg(feature = "client-retail")]
     env.exec(RETAIL_SET_RACE_LUA)
         .expect("original Retail SetRace should display the Rust race row");
@@ -510,54 +625,15 @@ const FOREVER_UI_CLICKS_LUA: &str = r##"
         end
         return nil, nil
     end
-    -- Q35 FINAL + Q36: Dracthyr (52) mask 3 -> non-neutral Alliance, so
-    -- exactly one (Alliance) button exists; clicking it selects
-    -- Alliance and the faction details agree (no contradiction).
-    local dracthyr, dracthyrFaction = findButton(52)
-    assert(dracthyr ~= nil, "Dracthyr button must exist")
-    assert(dracthyrFaction == "Alliance",
-        "Q35: 52 derives non-neutral Alliance (single Alliance button)")
-    assert(dracthyr.faction == "Alliance", "button faction must be Alliance")
-    local hordeDracthyr
-    for button in frame.buttonPool:EnumerateActiveByTemplate("CharacterCreateHordeButtonTemplate") do
-        if button.raceData ~= nil and button.raceData.raceID == 52 then hordeDracthyr = button end
+    for raceID, faction in pairs({ [95] = "Alliance", [96] = "Horde" }) do
+        local button, side = findButton(raceID)
+        assert(button and side == faction and button.faction == faction, "one button on the race's side")
+        button:Click()
+        assert(frame.selectedRaceID == raceID and frame.selectedFaction == faction)
+        -- The click acquires the pool buttons again.
+        assert(findButton(raceID):GetChecked(), "checked after the click refresh")
     end
-    assert(hordeDracthyr == nil,
-        "Q35: non-neutral 52 must not also appear under Horde (base roster neutral=true did)")
-    dracthyr:Click()
-    assert(frame.selectedRaceID == 52 and frame.selectedFaction == "Alliance",
-        "clicking Dracthyr must select Alliance consistently")
-    assert(frame.selectedRaceData.factionInternalName == "Alliance")
-    -- The click refresh re-acquires pool buttons; re-find before
-    -- asserting the checked state (stale references are not assumed).
-    local dracthyrChecked, _ = findButton(52)
-    assert(dracthyrChecked:GetChecked(),
-        "Dracthyr must be checked after the click refresh")
-    -- Q36 native consequence: Draenei (11) has FactionID 0 on Forever,
-    -- so its faction strings are "" and the shipped Lua places it
-    -- under Horde; a class click refreshes via UpdateState() with no
-    -- faction argument, which re-derives selectedFaction = "" and
-    -- unchecks it. Native given pinned data; do not patch around it.
-    local draenei, draeneiFaction = findButton(11)
-    assert(draenei ~= nil, "Draenei button must exist")
-    assert(draeneiFaction == "Horde",
-        "Q36: empty factionInternalName takes the shipped else->Horde branch")
-    draenei:Click()
-    assert(frame.selectedRaceID == 11, "clicking Draenei must select race 11")
-    assert(frame.selectedRaceData.factionInternalName == "",
-        "Q36: Draenei publishes the empty-strings pair natively")
-    local draeneiChecked, _ = findButton(11)
-    assert(draeneiChecked:GetChecked(),
-        "Draenei must be checked after the click, before the class refresh")
-    local warrior
-    for button in frame.buttonPool:EnumerateActiveByTemplate("CharacterCreateClassButtonTemplate") do
-        if button.classData ~= nil and button.classData.enabled then warrior = button break end
-    end
-    assert(warrior ~= nil, "an enabled class button must exist")
-    warrior:Click()
-    local draeneiAfter, _ = findButton(11)
-    assert(draeneiAfter ~= nil and not draeneiAfter:GetChecked(),
-        "Q36 native: class refresh clears selectedFaction to \"\" and unchecks Draenei")
+    assert(findButton(52) == nil and findButton(11) == nil, "races that Forever does not offer")
 "##;
 
 #[cfg(feature = "client-wowforever")]

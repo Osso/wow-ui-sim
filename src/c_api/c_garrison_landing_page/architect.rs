@@ -1,11 +1,13 @@
 //! WoD architect catalogue and supplied garrison observations.
 //!
-//! VERIFIED source rows: exact Retail 70783 GarrPlot/GarrPlotBuilding/GarrBuilding/
-//! UiTextureKit exports in data/db2/retail-12.1.5.70783. INFERRED R88h120:
-//! category IDs are plot record IDs; no player plan/ownership is supplied by the DB2 catalogue.
+//! The rows come from `sim_data::garrison_buildings`. INFERRED R88h120: category IDs are plot
+//! record IDs; the rows name no plans or buildings of the player.
 
-use std::sync::LazyLock;
-
+use crate::c_api::c_garrison_followers::identity::player_is_horde;
+use crate::c_api::garrison_catalogue;
+use crate::c_api::garrison_values::{
+    duration_text, nonzero, push_number, push_optional_number, push_optional_text,
+};
 use crate::c_api::helpers::set_table_array;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set_static,
@@ -15,42 +17,38 @@ use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaResult, Val, runtime_error};
+use sim_data::garrison_buildings::Building as BuildingRow;
 
 const WOD_GARRISON: u32 = 2;
 const WOD_FOLLOWER: u32 = 1;
-#[cfg(not(feature = "client-ptr"))]
-const ARCHITECT_JSON: &str =
-    include_str!("../../../data/db2/retail-12.1.5.70783/garrison-architect-catalog.json");
-#[cfg(feature = "client-ptr")]
-const ARCHITECT_JSON: &str =
-    include_str!("../../../data/db2/ptr-12.1.7.70493/garrison-architect-catalog.json");
-
-static STOCK_CATALOG: LazyLock<ArchitectCatalog> = LazyLock::new(|| {
-    serde_json::from_str(ARCHITECT_JSON).expect("exact-build garrison catalogue must be valid")
-});
+/// `GarrPlot` rows of the small, medium and large plots: the tabs of the architect.
+const TAB_PLOTS: std::ops::RangeInclusive<u32> = 12..=14;
 
 #[derive(Clone, Debug, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct ArchitectSnapshot {
-    level: u32,
-    map_texture_kit: String,
-    town_hall_x: f64,
-    town_hall_y: f64,
+    pub(super) level: u32,
+    pub(super) map_texture_kit: String,
+    pub(super) town_hall_x: f64,
+    pub(super) town_hall_y: f64,
     #[serde(flatten)]
-    catalog: ArchitectCatalog,
-    material_upgrade_cost: u32,
-    gold_upgrade_cost: u32,
-    can_upgrade: bool,
-    spec_change_currency: Option<u32>,
-    spec_change_cost: Option<u32>,
+    pub(super) catalog: ArchitectCatalog,
+    pub(super) material_upgrade_cost: u32,
+    pub(super) gold_upgrade_cost: u32,
+    pub(super) can_upgrade: bool,
+    pub(super) spec_change_currency: Option<u32>,
+    pub(super) spec_change_cost: Option<u32>,
     #[serde(default)]
-    owned_buildings: Vec<OwnedBuilding>,
+    pub(super) owned_buildings: Vec<OwnedBuilding>,
     #[serde(default)]
-    plots: Vec<Plot>,
+    pub(super) plots: Vec<Plot>,
+    /// Buildings whose plans the player has.
+    #[serde(default)]
+    pub(super) known_plans: Vec<u32>,
 }
 
-#[derive(Clone, Debug, serde::Deserialize)]
-struct ArchitectCatalog {
+#[derive(Clone, Debug, Default, serde::Deserialize)]
+pub(super) struct ArchitectCatalog {
     sizes: Vec<BuildingSize>,
     buildings: Vec<Building>,
 }
@@ -63,45 +61,71 @@ struct BuildingSize {
 
 #[derive(Clone, Debug, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct Building {
+pub(super) struct Building {
     #[serde(rename = "buildingID")]
-    building_id: u32,
+    pub(super) building_id: u32,
     #[serde(rename = "sizeID")]
-    size_id: u32,
-    name: String,
-    horde_name: Option<String>,
-    icon: u32,
-    description: String,
-    rank: u32,
+    pub(super) size_id: u32,
+    pub(super) name: String,
+    pub(super) horde_name: Option<String>,
+    pub(super) icon: u32,
+    pub(super) description: String,
+    pub(super) rank: u32,
     #[serde(rename = "currencyID")]
-    currency_id: u32,
-    currency_qty: u32,
-    gold_qty: u32,
-    build_time: String,
-    needs_plan: bool,
-    texture_kit: Option<String>,
-    horde_texture_kit: Option<String>,
+    pub(super) currency_id: u32,
+    pub(super) currency_qty: u32,
+    pub(super) gold_qty: u32,
+    pub(super) build_time: String,
+    pub(super) needs_plan: bool,
+    pub(super) texture_kit: Option<String>,
+    pub(super) horde_texture_kit: Option<String>,
 }
 
 #[derive(Clone, Debug, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct OwnedBuilding {
+pub(super) struct OwnedBuilding {
     #[serde(rename = "buildingID")]
-    building_id: u32,
-    ui_tab: u32,
+    pub(super) building_id: u32,
+    pub(super) ui_tab: u32,
     #[serde(rename = "plotID")]
-    plot_id: u32,
+    pub(super) plot_id: u32,
+    /// Server time at which the construction began.
+    #[serde(default)]
+    pub(super) start_time: i64,
+    /// The player has activated the finished building.
+    #[serde(default = "already_active")]
+    pub(super) active: bool,
+}
+
+fn already_active() -> bool {
+    true
 }
 
 #[derive(Clone, Debug, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct Plot {
-    id: u32,
-    size: u32,
+pub(super) struct Plot {
+    pub(super) id: u32,
+    pub(super) size: u32,
     #[serde(rename = "categoryID")]
-    category_id: u32,
-    x: f64,
-    y: f64,
+    pub(super) category_id: u32,
+    pub(super) x: f64,
+    pub(super) y: f64,
+}
+
+impl super::GarrisonLandingPage {
+    pub(in crate::c_api) fn owned_building_ids(&self) -> impl Iterator<Item = u32> {
+        let owned = self.architect.iter();
+        owned
+            .flat_map(|snapshot| &snapshot.owned_buildings)
+            .map(|building| building.building_id)
+    }
+
+    pub(in crate::c_api) fn building_on_plot(&self, plot: u32) -> Option<u32> {
+        let snapshot = self.architect.as_ref()?;
+        let mut owned = snapshot.owned_buildings.iter();
+        let building = owned.find(|building| building.plot_id == plot)?;
+        Some(building.building_id)
+    }
 }
 
 pub(super) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
@@ -134,8 +158,6 @@ pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
         ("GetBuildings", owned_buildings),
         ("GetPlots", plots),
         ("GetPlotsForBuilding", plots_for_building),
-        ("GetBuildingInfo", building_info),
-        ("GetOwnedBuildingInfoAbbrev", owned_abbrev),
         ("RequestGarrisonUpgradeable", request_upgradeable),
         ("CanUpgradeGarrison", can_upgrade),
         ("GetGarrisonUpgradeCost", upgrade_cost),
@@ -146,25 +168,57 @@ pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
     Ok(())
 }
 
-fn supplied_snapshot(state: &LuaState) -> LuaResult<Option<ArchitectSnapshot>> {
+pub(super) fn supplied_snapshot(state: &LuaState) -> LuaResult<Option<ArchitectSnapshot>> {
     Ok(borrow_state(state)?.garrison_landing_page.architect.clone())
 }
 
 fn catalog(state: &LuaState) -> LuaResult<ArchitectCatalog> {
-    Ok(
-        supplied_snapshot(state)?
-            .map_or_else(|| STOCK_CATALOG.clone(), |snapshot| snapshot.catalog),
-    )
+    Ok(supplied_snapshot(state)?.map_or_else(stock_catalog, |snapshot| snapshot.catalog))
 }
 
-fn player_is_horde(state: &LuaState) -> LuaResult<bool> {
-    let race = borrow_state(state)?.player.race_index;
-    Ok(crate::lua_api::game_data::RACE_DATA
-        .get(race)
-        .is_some_and(|(_, _, faction)| *faction == "Horde"))
+/// What the architect offers without a supplied catalogue: every building of level 1.
+fn stock_catalog() -> ArchitectCatalog {
+    let Some(rows) = garrison_catalogue::buildings() else {
+        return ArchitectCatalog::default();
+    };
+    let sizes = rows.plots.range(TAB_PLOTS).map(|(id, plot)| BuildingSize {
+        id: *id,
+        name: plot.name.clone(),
+    });
+    let buildings = rows.buildings.iter().filter(|(_, row)| row.level == 1);
+    let buildings = buildings
+        .filter_map(|(id, row)| Building::of_row(*id, row, &[]))
+        .filter(|building| TAB_PLOTS.contains(&building.size_id));
+    ArchitectCatalog {
+        sizes: sizes.collect(),
+        buildings: buildings.collect(),
+    }
 }
 
 impl Building {
+    /// INFERRED: a building needs its plan as long as the player does not know it.
+    fn of_row(id: u32, row: &BuildingRow, known_plans: &[u32]) -> Option<Self> {
+        let mut plots = garrison_catalogue::buildings()?.plot_buildings.iter();
+        let size_id = plots.find(|link| link.building_id == id)?.plot_id;
+        let kit = |name: &String| (!name.is_empty()).then(|| name.clone());
+        Some(Self {
+            building_id: id,
+            size_id,
+            name: row.alliance_name.clone(),
+            horde_name: Some(row.horde_name.clone()),
+            icon: row.icon,
+            description: row.description.clone(),
+            rank: row.level,
+            currency_id: row.currency_id,
+            currency_qty: row.currency_cost,
+            gold_qty: row.gold_cost,
+            build_time: duration_text(i64::from(row.build_seconds)),
+            needs_plan: !known_plans.contains(&id),
+            texture_kit: kit(&row.alliance_texture_kit),
+            horde_texture_kit: kit(&row.horde_texture_kit),
+        })
+    }
+
     fn name(&self, horde: bool) -> &str {
         if horde {
             self.horde_name.as_deref().unwrap_or(&self.name)
@@ -184,15 +238,6 @@ impl Building {
     }
 }
 
-fn push_number(state: &mut LuaState, value: u32) {
-    state.push(Val::Num(f64::from(value)));
-}
-
-fn push_text(state: &mut LuaState, value: &str) {
-    let value = create_string(state, value);
-    state.push(value);
-}
-
 fn set_text(state: &mut LuaState, row: Val, field: &'static str, value: &str) {
     let value = create_string(state, value);
     table_set_static(state, row, field, value);
@@ -210,7 +255,7 @@ fn garrison_info(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     };
     push_number(state, snapshot.level);
-    push_text(state, &snapshot.map_texture_kit);
+    push_optional_text(state, Some(&snapshot.map_texture_kit));
     state.push(Val::Num(snapshot.town_hall_x));
     state.push(Val::Num(snapshot.town_hall_y));
     Ok(4)
@@ -261,12 +306,17 @@ fn owned_buildings(state: &mut LuaState) -> LuaResult<u32> {
         .filter(|_| kind == WOD_GARRISON)
         .map(|snapshot| snapshot.owned_buildings)
         .unwrap_or_default();
+    let horde = player_is_horde(state)?;
     let result = create_table(state);
     for (index, building) in records.iter().enumerate() {
         let row = create_table(state);
         set_number(state, row, "buildingID", building.building_id);
         set_number(state, row, "plotID", building.plot_id);
         set_number(state, row, "uiTab", building.ui_tab);
+        let kit = find_building(state, building.building_id)?;
+        if let Some(kit) = kit.as_ref().and_then(|found| found.kit(horde)) {
+            set_text(state, row, "textureKit", kit);
+        }
         set_table_array(state, result, index as i64 + 1, row);
     }
     state.push(result);
@@ -292,11 +342,17 @@ fn plots(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn find_building(state: &LuaState, id: u32) -> LuaResult<Option<Building>> {
-    Ok(catalog(state)?
-        .buildings
-        .into_iter()
-        .find(|building| building.building_id == id))
+pub(super) fn find_building(state: &LuaState, id: u32) -> LuaResult<Option<Building>> {
+    let snapshot = supplied_snapshot(state)?;
+    let supplied = snapshot.as_ref().and_then(|snapshot| {
+        let mut buildings = snapshot.catalog.buildings.iter();
+        buildings.find(|building| building.building_id == id)
+    });
+    if let Some(building) = supplied {
+        return Ok(Some(building.clone()));
+    }
+    let plans = snapshot.as_ref().map_or(&[][..], |x| &x.known_plans);
+    Ok(garrison_catalogue::building(id).and_then(|row| Building::of_row(id, row, plans)))
 }
 
 fn plots_for_building(state: &mut LuaState) -> LuaResult<u32> {
@@ -322,59 +378,25 @@ fn plots_for_building(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn push_building_identity(state: &mut LuaState, building: &Building, horde: bool) {
+pub(super) fn push_building_identity(state: &mut LuaState, building: &Building, horde: bool) {
     push_number(state, building.building_id);
-    push_text(state, building.name(horde));
-    if let Some(kit) = building.kit(horde) {
-        push_text(state, kit);
-    } else {
-        state.push(Val::Nil);
-    }
-    push_number(state, building.icon);
+    push_optional_text(state, Some(building.name(horde)));
+    push_optional_text(state, building.kit(horde));
+    push_optional_number(state, nonzero(building.icon));
 }
 
-fn building_info(state: &mut LuaState) -> LuaResult<u32> {
-    let id = u32::from_stack(state, 1)?;
-    let Some(building) = find_building(state, id)? else {
-        return Ok(0);
-    };
+/// Results 1 to 11 of the building details.
+pub(super) fn push_building_details(state: &mut LuaState, building: &Building) -> LuaResult<()> {
     let horde = player_is_horde(state)?;
-    push_building_identity(state, &building, horde);
-    push_text(state, &building.description);
+    push_building_identity(state, building, horde);
+    push_optional_text(state, Some(&building.description));
     push_number(state, building.rank);
     push_number(state, building.currency_id);
     push_number(state, building.currency_qty);
     push_number(state, building.gold_qty);
-    push_text(state, &building.build_time);
+    push_optional_text(state, Some(&building.build_time));
     state.push(Val::Bool(building.needs_plan));
-    // No prebuilt/specification/upgrade/follower-slot observations from this catalogue.
-    for _ in 0..6 {
-        state.push(Val::Nil);
-    }
-    Ok(17)
-}
-
-fn owned_abbrev(state: &mut LuaState) -> LuaResult<u32> {
-    let plot = u32::from_stack(state, 1)?;
-    let owned = supplied_snapshot(state)?.and_then(|snapshot| {
-        snapshot
-            .owned_buildings
-            .into_iter()
-            .find(|building| building.plot_id == plot)
-    });
-    let Some(owned) = owned else {
-        return Ok(0);
-    };
-    let Some(building) = find_building(state, owned.building_id)? else {
-        return Ok(0);
-    };
-    let horde = player_is_horde(state)?;
-    push_building_identity(state, &building, horde);
-    push_number(state, building.rank);
-    for _ in 0..6 {
-        state.push(Val::Nil);
-    }
-    Ok(11)
+    Ok(())
 }
 
 fn request_upgradeable(state: &mut LuaState) -> LuaResult<u32> {

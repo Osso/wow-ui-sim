@@ -31,7 +31,6 @@ pub struct SimState {
         crate::lua_api::globals::real::unit_observations::UnitObservations,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) unit_power_bars: crate::lua_api::globals::real::unit_power_bars::PowerBars,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) legacy_sound_drivers: crate::lua_api::globals::real::sound_drivers::SoundDrivers,
     pub(crate) guild_bank_logs: crate::lua_api::globals::real::guild_bank_logs::GuildBankLogs,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -178,7 +177,6 @@ pub struct SimState {
     pub(crate) source_location_exclusions: Vec<Vec<u8>>,
     #[cfg(feature = "weather-state")]
     pub(crate) weather: crate::c_api::c_weather::WeatherState,
-    #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
     pub(crate) encounter_timeline: crate::c_api::c_encounter_timeline::Timeline,
     pub events: EventQueue,
     pub(crate) screenshot: crate::lua_api::globals::real::screenshot::ScreenshotState,
@@ -254,6 +252,10 @@ pub struct SimState {
     pub garrison_trees: crate::c_api::c_garrison_trees::GarrisonTrees,
     #[cfg(feature = "garrison-host-inputs")]
     pub garrison_landing_page: crate::c_api::c_garrison_landing_page::GarrisonLandingPage,
+    #[cfg(feature = "garrison-host-inputs")]
+    pub garrison_followers: crate::c_api::c_garrison_followers::GarrisonFollowers,
+    #[cfg(feature = "garrison-host-inputs")]
+    pub garrison_shipments: crate::c_api::c_garrison_shipments::GarrisonShipments,
     pub clipboard: ClipboardState,
     pub chat_edit_open_state: Option<ChatEditOpenState>,
     /// INFERRED explicit host ingress; empty per environment.
@@ -463,7 +465,11 @@ pub struct SimState {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub afk_report_requests: Vec<String>,
     pub message_frames: HashMap<u64, MessageFrameData>,
+    /// Frames with an `OnUpdate` or `OnPostUpdate` script.
     pub on_update_frames: super::on_update_frames::OnUpdateFrames,
+    /// Animation groups and animations with an `OnUpdate` script. The step of
+    /// the group calls it, not the frame dispatch.
+    pub on_update_animations: HashSet<u64>,
     /// Explicit ScrollFrame range requests, drained after OnUpdate and animations.
     pub(crate) pending_scroll_range_updates: HashSet<u64>,
     pub strata_buckets: Option<Vec<Vec<u64>>>,
@@ -827,7 +833,7 @@ pub struct SimState {
     /// Host-supplied passive masks (R88i.14), before the attribute of the client table.
     pub spell_passive_attribute_masks: HashMap<u32, u32>,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    pub spell_ui_flags: HashMap<u32, crate::c_api::c_spell::SpellUiFlags>,
+    pub press_hold_release_spells: HashMap<u32, bool>,
     #[cfg(modern_retail_api)]
     pub(crate) spell_presentation: crate::c_api::c_spell::presentation::SpellPresentation,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -1159,6 +1165,7 @@ pub struct SimState {
     pub indexed_urls: HashMap<(u32, Option<i32>), String>,
     pub highlighted_map_scene_character_guid: Option<String>,
     pub rot_damage_level: usize,
+    /// Frames per second for `GetFramerate`. One frame is one `OnUpdate` tick.
     pub fps: f32,
     pub start_time: Instant,
     pub casting: Option<CastingState>,
@@ -1267,7 +1274,7 @@ pub struct SimState {
     pub(crate) xml_intrinsics: HashMap<String, crate::xml::XmlIntrinsic>,
     pub(crate) toc_file_locations: HashMap<String, usize>,
     pub runtime_addon_diagnostics: LoadDiagnostics,
-    pub global_show_hide_depth: u32,
+    pub(crate) visibility_queue: super::visibility_queue::VisibilityQueue,
     pub(crate) attribute_permissions: super::attribute_permissions::AttributePermissions,
     pub anim_sync_times: HashMap<String, std::time::Duration>,
 
@@ -1534,7 +1541,6 @@ pub struct SimState {
     /// INFERRED R88dx host input; false is the sell-all-junk feature default.
     pub merchant_sell_all_junk_feature_enabled: bool,
     pub tabard_frame_open: bool,
-    #[cfg(not(feature = "client-wrath"))]
     pub(crate) tabard_vendor: crate::lua_api::globals::real::tabard_vendor::TabardVendorState,
     pub trainer_frame_open: bool,
     pub socket_frame_open: bool,

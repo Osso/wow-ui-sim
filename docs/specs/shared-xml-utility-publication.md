@@ -18,9 +18,7 @@ addon loads.
 `Blizzard_SharedXMLBase` as a dependency. The simulator's PlayerSpells
 readiness check reads `CreateAnchor` when a panel is requested, not at
 bootstrap. No simulator Lua/Rust startup caller requires the retired
-helpers before their publisher. The unrelated `PingSystemInitializer`
-fallback remains for the later Settings provider
-(`Blizzard_SettingsDefinitions_Frame/PingSystem.lua:143`).
+helpers before their publisher.
 
 The Forever closure test uses the original `AnchorUtil.CreateAnchor`
 (`AnchorUtil.lua:112`) to anchor a frame and checks its point, parent,

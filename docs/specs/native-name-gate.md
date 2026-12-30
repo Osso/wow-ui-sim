@@ -1,11 +1,17 @@
 # Native name gate
 
-An add-on asks `if SomeFunction then` to find the client version. A function that the real client does not have gives a wrong answer and hides an error. Retail, PTR and Forever publish only native names. Classic clients do not have the gate yet.
+An add-on asks `if SomeFunction then` to find the client version. A function that the real client does not have gives a wrong answer and hides an error. Retail, PTR and Forever publish only native names. The older clients do not have the gate; a list of namespaces goes away there.
 
 ## What it must do
 
 - [ ] Before the first stock Lua file, `_G`, `math`, `string`, `table` and each `C_*` table have only these functions: a name of the wowless list (`api_profile_<client>.rs`), a name of the keep list (`native_keep_<client>.rs`), or an internal name that starts with `__`. This applies to the login and character screens too.
 - [ ] A `C_*` table that is not in the wowless list and has no member left is removed.
+- [ ] Mists, Era, Anniversary and Wrath have no `C_TooltipInfo`, in `_G` or in the secure environment. VERIFIED for Mists (answer 492), INFERRED for the others. The `GameTooltip:Set...` methods work without it.
+- [ ] Mists, Era and Anniversary do not have the 40 namespaces of `LATER_NAMESPACES` (`src/c_api/absent_namespaces.rs`), for example `C_Covenants` and `C_ClickBindings`. INFERRED: they are not in the readable registrations of Mists or the name strings of Era (answer 505), not in the wowless lists, and stock files use them only behind a nil test. Test: `tests/absent_namespaces.rs`.
+- [ ] Mists also has no `C_ArtifactUI`: nil, not `false`. INFERRED: it is not in the readable registrations of Mists (answer 505). Its stock readers have no nil test, but they run only for an artifact event or an artifact reward. Test: `tests/absent_namespaces.rs`.
+- [ ] Mists, Era and Anniversary have `C_AreaPoiInfo.GetAreaPOITimeLeft(areaPoiID)`, which their API documentation and the stock area POI pin have: the minutes left, or no value for a permanent area POI. INFERRED: full minutes. Test: `tests/patch_8_1_5_publication_fixes.rs`.
+- [ ] Mists, Era and Anniversary have `C_AreaPoiInfo.IsAreaPOITimed(areaPoiID)` with one result, as their API documentation says. See [timed area POI](area-poi-timed.md#classic-clients).
+- [ ] Thirteen more namespaces have the same evidence, but a selected stock file uses them without a nil test, so they stay: `C_AdventureJournal`, `C_Bank`, `C_ContentTracking`, `C_ContributionCollector`, `C_DelvesUI`, `C_HeirloomInfo`, `C_MajorFactions`, `C_ProfSpecs`, `C_QuestLine`, `C_SocialQueue`, `C_SuperTrack`, `C_VignetteInfo`, `C_WowLabsDataManager`.
 - [ ] A name that a stock or add-on file defines later stays. The gate runs once for each Lua environment, before the first stock file, so it removes only simulator registrations. Stock `Blizzard_Deprecated*` files define some removed names again if the CVar `loadDeprecationFallbacks` is on (default): `GetSpecialization` on Retail and PTR, `GuildInvite` and five other guild functions on all three clients, and the two old weapon option functions of `C_TransmogOutfitInfo` on PTR. Test: `a_stock_file_defines_a_removed_name_again`.
 - [ ] PTR and Forever publish `C_TransmogOutfitInfo.GetOptionsForSlot` and `SetViewedOptionForSlot`, with the row field `type` and the event `VIEWED_TRANSMOG_OUTFIT_SLOT_OPTION_CHANGED`. Retail has the older weapon option names.
 - [ ] No simulator code publishes another name later, also not after `Blizzard_EnvironmentCleanup`. Such code is corrected at its source; there is no second gate.

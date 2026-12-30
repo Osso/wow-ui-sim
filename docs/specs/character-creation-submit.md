@@ -389,7 +389,7 @@ Rules of the list, **VERIFIED (Forever, Retail; answer 351)** unless a line says
 - Categories are in `OrderIndex` order, options in `SecondaryOrderIndex` order, choices in `UiOrderIndex` order. `orderIndex` is the position, from 1.
 - The first selection of a race and sex is random for each option, from the choices that pass and do not have Flags 8. It is kept for that race and sex. When the list is read, a choice that is no longer valid is replaced by a random valid one.
 - `isNew`: this client patch added the choice, or its achievement or quest is now done; and the player has not seen it. `hasNewChoices` follows from the listed choices. The pinned exports have no choice of their own patch, and Forever has no unlock choice, so there it is always false.
-- The barber uses the same list for the player when `current_character` is set, and returns no values without it.
+- The barber uses the same list for the player when `current_character` is set, and returns no values without it. `BARBER_SHOP_OPEN` from the host sets it to the race, sex and icon of the player before the listeners run; `BARBER_SHOP_CLOSE` clears it after them (INFERRED simulator rule: the server seats the player). A character that the host supplied stays. Known gap: the other form of a Worgen or Dracthyr is not given.
 
 The catalog does not have all rows of the exports. The generator leaves out a choice whose requirement has `ReqType` bit 0 clear when the choice does not have Flags 0x40, and an option whose requirement has `ReqType` bit 0 clear: no player can ever see them. This is not a data fault. The generator stops when a used requirement has a region or an item appearance, because the reader has no rule for them. Retail and PTR have separate files because their exports of `ChrRaces` and `UiTextureAtlasElement` differ.
 
@@ -404,7 +404,7 @@ Tests: `tests/character_creation_customization_rules.rs`, `customize_step_of_*` 
 - IDs are required int32 values; a numeric string is accepted and a fraction is cut. An unknown option or choice writes nothing and gives no error. That a choice of another option also writes nothing is INFERRED.
 - `SetCustomizationChoice` writes the choice, then goes once through the other options in ascending ID. A choice that is no longer valid is replaced by the first of these that is valid: the remembered checkbox state, the last choice of the player, the newest of the 6 recent choices, the choice at the same position when the number of valid choices is equal, a random choice.
 - With option Flags 0x40, a choice that fails only because of a required choice first selects a random valid required choice.
-- `PreviewCustomizationChoice` changes the live selection with the same rules and keeps one snapshot. A second preview restores the snapshot first. The exception for linked previews is not modeled.
+- `PreviewCustomizationChoice` changes the live selection with the same rules and keeps one snapshot. A second preview restores the snapshot first, except when a choice of the snapshot in another option directly requires choices of the new option and the new choice is not one of them. Then the snapshot stays and the new preview is applied to the live look (answer 518, VERIFIED for Retail, PTR and Forever). The requirement of the new choice and the live choices do not count. UNKNOWN: whether the barber shop has this rule.
 - `ClearPreviewChoices(clearSavedChoices)` restores the snapshot. A true argument also forgets the last, recent and checkbox choices. `SetCustomizationChoice` drops the snapshot without a restore, so a preview of another option stays.
 - **INFERRED:** the snapshot belongs to the race and sex of the preview. After a race or sex change it restores only that look. Answer 356 does not cover this case.
 - `RandomizeCharCustomization` rolls all options from their valid choices without Flags 8, forgets the checkbox states and keeps the snapshot.
@@ -426,8 +426,9 @@ Tests: `tests/character_creation_customization_rules.rs`, `customize_step_of_*` 
 - The random function is `RandomizeCustomizationChoices`. It sends `BARBER_SHOP_FORCE_CUSTOMIZATIONS_UPDATE`.
 - `ClearPreviewChoices(true)` forgets the choice memory. It does not remove the choices made in the chair.
 - Clients without a catalog, and a chair without a character, store each choice without a test.
+- `ApplyCustomizationChoices` keeps the choices. `Cancel`, `ResetCustomizationChoices` and `BARBER_SHOP_CLOSE` go back to the choices of the last Apply (INFERRED).
 
-Tests: `tests/c_barber_shop.rs`.
+Tests: `tests/c_barber_shop.rs`, `barber_shows_the_body_types_and_categories_of_the_player` in `tests/retail_visible_ui_5.rs`.
 
 #### Random names
 

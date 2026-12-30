@@ -120,17 +120,17 @@
       "evidence": [
         {
           "kind": "test",
-          "reference": "tests/protected_frame_enforcement.rs::test_retail_create_forbidden_frame_is_absent",
-          "summary": "Retail exposes no CreateForbiddenFrame constructor, so the probe's creation and enumeration branch is unreachable."
+          "reference": "tests/create_forbidden_frame.rs::a_tainted_caller_is_refused_and_no_frame_is_made",
+          "summary": "The constructor exists, but it refuses a tainted caller and makes no frame, so the probe cannot enter its creation branch from addon code."
         }
       ],
       "tests": [
-        "tests/protected_frame_enforcement.rs::test_retail_create_forbidden_frame_is_absent"
+        "tests/create_forbidden_frame.rs::a_tainted_caller_is_refused_and_no_frame_is_made"
       ],
       "assertions": [],
-      "commit": "8505fc5d0",
+      "commit": "e8ecff4fb",
       "approval_id": null,
-      "notes": "The retained retail constructor-absence result is directly regression-tested; no EnumerateFrames claim is made because the probe exits before that branch."
+      "notes": "The probe result nil is of retail 12.0.5. The constructor and its refusal follow clean-room answer 435; no EnumerateFrames claim is made."
     },
     {
       "id": "changed:CoreBehaviorProbe.UnitEventFilter",
@@ -785,7 +785,7 @@
       ],
       "tests": [
         "tests/xml_frame_strata.rs::test_xml_frame_level_uses_parent_relative_offset",
-        "tests/xml_frame_strata.rs::test_xml_fixed_frame_level_shifts_when_parent_level_changes"
+        "tests/xml_frame_strata.rs::test_xml_fixed_frame_level_stays_when_parent_level_changes"
       ],
       "assertions": [],
       "commit": "11543bc5c",
@@ -834,7 +834,7 @@
       ],
       "tests": [
         "tests/xml_frame_strata.rs::test_xml_frame_level_uses_parent_relative_offset",
-        "tests/xml_frame_strata.rs::test_xml_fixed_frame_level_shifts_when_parent_level_changes",
+        "tests/xml_frame_strata.rs::test_xml_fixed_frame_level_stays_when_parent_level_changes",
         "tests/xml_frame_strata.rs::test_xml_use_parent_level_overrides_inherited_frame_level"
       ],
       "assertions": [],

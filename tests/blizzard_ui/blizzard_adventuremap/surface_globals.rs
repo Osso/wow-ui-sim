@@ -5,6 +5,7 @@ use crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape;
 const ROOT: &str = "Blizzard_AdventureMap";
 
 post_wrath_ui_fixture! {
+#[cfg(not(classic_client_api))]
 #[cfg(feature = "optional-tests")]
 #[test]
 fn adventure_map_registers_uipanel_window_entry() {
@@ -83,6 +84,7 @@ const ADVENTURE_MAP_UTILITY_HELPERS: &[&str] = &[
     "AdventureMap_IsPositionBlockedByZoneChoice",
 ];
 
+#[cfg(not(classic_client_api))]
 fn assert_uipanel_window_surface(surface: UIPanelWindowSurface) {
     let (
         entry_type,

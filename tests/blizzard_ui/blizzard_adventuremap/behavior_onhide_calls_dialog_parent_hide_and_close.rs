@@ -1,3 +1,4 @@
+#![cfg(not(classic_client_api))]
 //! `AdventureMapMixin:OnHide` dialog-abort and close behavior.
 
 use crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape;
@@ -9,7 +10,7 @@ const EXPECTED_CALL_ORDER: &str = "parent_hide,close";
 post_wrath_ui_fixture! {
 #[test]
 fn adventure_map_onhide_aborts_dialog_then_closes_adventure_map() {
-    with_blizzard_addon_startup_shape(&[ROOT], &[], |env, _loaded| {
+    with_blizzard_addon_startup_shape(&[ROOT, "Blizzard_GarrisonUI"], &[], |env, _loaded| {
         env.state().borrow_mut().adventure_map.last_closed = None;
 
         let surface: OnHideSurface = env
@@ -25,12 +26,12 @@ fn adventure_map_onhide_aborts_dialog_then_closes_adventure_map() {
                 local parentMatches = false
 
                 MapCanvasMixin.OnHide = function() end
-                AdventureMapQuestChoiceDialog:SetParent(AdventureMapFrame)
+                AdventureMapQuestChoiceDialog:SetParent(OrderHallMissionFrame.MapTab)
                 AdventureMapQuestChoiceDialog.result = nil
 
                 AdventureMapQuestChoiceDialog.OnParentHide = function(self, parent)
                     parentHideCount = parentHideCount + 1
-                    parentMatches = parent == AdventureMapFrame
+                    parentMatches = parent == OrderHallMissionFrame.MapTab
                     table.insert(calls, "parent_hide")
                     return originalOnParentHide(self, parent)
                 end
@@ -41,7 +42,7 @@ fn adventure_map_onhide_aborts_dialog_then_closes_adventure_map() {
                     return originalClose()
                 end
 
-                AdventureMapMixin.OnHide(AdventureMapFrame)
+                AdventureMapMixin.OnHide(OrderHallMissionFrame.MapTab)
 
                 MapCanvasMixin.OnHide = originalMapCanvasOnHide
                 AdventureMapQuestChoiceDialog.OnParentHide = originalOnParentHide

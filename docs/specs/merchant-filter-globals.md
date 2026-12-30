@@ -1,8 +1,7 @@
 # Merchant filter globals
 
 Status: implemented simulator model; Rust filter on Retail, PTR
-and Forever. Every other profile keeps base
-publication and behavior.
+and Forever. The other clients do not have the filter.
 
 Authority: runtime-selected `MerchantFrame` consumers in the
 Retail and Forever Blizzard UI caches (see Consumer evidence).
@@ -22,9 +21,8 @@ No decomp answer covers the native initial value.
       PTR and Forever. Mists, Era and Anniversary get only
       `GetMerchantItemID`; see
       [classic merchant](classic-merchant.md).
-- [x] Mists, Wrath, Era and Anniversary keep the Lua-local
-      `Get`/`Set` pair only (`merchant_filter_state.rs`); no reset
-      global. Wrath has no `GetMerchantItemID`.
+- [x] Mists, Wrath, Era and Anniversary have none of the three
+      globals. Wrath has no `GetMerchantItemID`.
 - [x] On Retail, PTR and Forever, `GetMerchantNumItems()`, the merchant
       item ID, affordability (`CanAffordMerchantItem`), the merchant
       cost tooltip (`C_TooltipInfo.GetMerchantCostItem`), and the
@@ -40,15 +38,13 @@ No decomp answer covers the native initial value.
   `SetMerchantFilter(filter)`, `GetMerchantFilter()`, and
   `GetMerchantItemID(index)`; `GameTooltip:SetMerchantItem` hovers
   the same index.
-- VERIFIED (Mists/Wrath/Era/Anniversary): no Rust trio in base; the
-  Lua-local pair is the base surface.
+- VERIFIED (Mists): the client does not have the names (clean-room answer
+  509). INFERRED (Wrath/Era/Anniversary): no stock file names them.
 
 ## Evidence labels
 
 - Retail/Forever Rust trio: VERIFIED (pre-existing model). PTR uses
   the same model: INFERRED.
-- Native initial value off Retail/PTR/Forever: UNKNOWN; 0 matches the
-  base Lua fallback and the Rust default.
 - Retail/Forever visible-row mapping for affordability, cost
   tooltip, and merchant-item tooltip: INFERRED from the
   list/item-ID/tooltip identity contract; locked by the
@@ -59,7 +55,7 @@ No decomp answer covers the native initial value.
 `tests/keep_models_88.rs`:
 `merchant_filter_round_trips_distinct_values_and_reset_restores_class`
 (Retail/PTR/Forever),
-`merchant_filter_lua_local_pair_on_classic_profiles`
+`merchant_item_id_is_absent_only_on_wrath`
 (Mists/Wrath/Era/Anniversary),
 `merchant_filter_getter_is_rust_producer` (Retail/PTR/Forever),
 `merchant_filtered_index_agrees_for_extended_cost` (Retail/PTR/Forever).

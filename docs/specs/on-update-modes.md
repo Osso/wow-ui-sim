@@ -14,6 +14,7 @@ The shared `on-update-modes` capability exposes the numeric frame update-mode co
 - [ ] INFERRED: a mode that changes during the walk counts from the next one, also `Disabled`. Frames that one Show of a parent brings in enter in the order of creation.
 - [ ] Translate authored XML `onUpdateMode` names into the same numeric state.
 - [ ] Actual ManagedAuraContainer dirty scheduling reaches its inherited `ProcessDirtyFlags` through the normal dispatcher, once when visible, then remains disabled until dirtied again.
+- [x] The simulator sets no `OnUpdate` script on `UIParent` and wraps no stock update function. Retail, PTR and Forever have no such script; the `EventRegistry` frame runs `FCF_OnUpdate` once per frame. Classic runs the script of the stock XML. Test: `tests/uiparent_onupdate_worklists.rs::stock_update_functions_run_once_per_frame`.
 
 ## How it works
 

@@ -1,5 +1,5 @@
 use super::{
-    TextureLoadBatchTelemetry, append_hover_child_highlight, process_budgeted_texture_request,
+    TextureLoadBatchTelemetry, append_hover_highlight, process_budgeted_texture_request,
     should_pause_texture_loading_state, texture_request_base_path,
     unresolved_texture_request_paths,
 };
@@ -10,6 +10,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 use tokio::sync::mpsc;
 use wow_ui_sim::render::shader::primitive::TextureRequestTracker;
+use wow_ui_sim::render::texture::UI_SCALE;
 use wow_ui_sim::render::{GlyphAtlas, GpuTextureData, QuadBatch, TextureRequest, WowFontSystem};
 use wow_ui_sim::screen::ScreenKind;
 use wow_ui_sim::texture::TextureManager;
@@ -38,9 +39,40 @@ fn hover_gradient_uses_parent_alpha_for_both_endpoints() {
     let registry = &state.widgets;
     let button = registry.get_id_by_name("GradientHoverProbe").unwrap();
     let mut batch = QuadBatch::new();
-    append_hover_child_highlight(&mut batch, registry, registry.get(button).unwrap());
+    append_hover_highlight(&mut batch, registry, button);
     let alphas: Vec<_> = batch.vertices.iter().map(|v| v.color[3]).collect();
     assert_eq!(alphas, [25, 102, 102, 25].map(texture_alpha_from_byte));
+}
+
+/// The row is drawn 30 up by the scroll offset, and the viewport cuts its upper half.
+#[test]
+fn hover_highlight_in_a_scroll_list_is_scrolled_and_clipped() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local view = CreateFrame('ScrollFrame', nil, UIParent)
+        view:SetSize(100, 100)
+        view:SetPoint('TOPLEFT', UIParent, 'TOPLEFT', 20, -40)
+        local child = CreateFrame('Frame', nil, view)
+        child:SetSize(100, 200)
+        child:SetPoint('TOPLEFT', view, 'TOPLEFT')
+        view:SetScrollChild(child)
+        local b = CreateFrame('Button', 'ScrolledHoverProbe', child)
+        b:SetSize(100, 20)
+        b:SetPoint('TOPLEFT', child, 'TOPLEFT', 0, -20)
+        b:SetHighlightTexture('Interface\\Buttons\\WHITE8X8')
+        view:SetVerticalScroll(30)
+        "#,
+    )
+    .unwrap();
+    let mut state = env.state().borrow_mut();
+    state.ensure_layout_rects();
+    let button = state.widgets.get_id_by_name("ScrolledHoverProbe").unwrap();
+    let mut batch = QuadBatch::new();
+    append_hover_highlight(&mut batch, &state.widgets, button);
+    let ys = || batch.vertices.iter().map(|v| v.position[1] / UI_SCALE);
+    assert_eq!(ys().fold(f32::INFINITY, f32::min), 40.0);
+    assert_eq!(ys().fold(0.0, f32::max), 50.0);
 }
 
 fn request(path: &str) -> TextureRequest {

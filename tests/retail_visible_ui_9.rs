@@ -47,6 +47,38 @@ const APPLY_TALENTS: &str = r#"
     end
 "#;
 
+prefork_full_ui_case! {
+fn the_undo_button_drops_a_staged_rank(env: &WowLuaEnv) {
+    env.exec(&format!("{TALENTS}{UNDO_TALENT}")).unwrap();
+}
+}
+
+const UNDO_TALENT: &str = r#"
+    local config = frame:GetConfigID()
+    local talent
+    for button in frame:EnumerateAllTalentButtons() do
+        if button:IsVisible() and button:GetNodeInfo().type ~= Enum.TraitNodeType.Selection
+            and button:CanPurchaseRank() then
+            talent = button
+            break
+        end
+    end
+    local node = assert(talent, 'no purchase-ready node'):GetNodeID()
+    local old = talent:GetNodeInfo().ranksPurchased
+    talent:Click('LeftButton')
+    A_Admin.AdvanceTime(.3)
+    assert(C_Traits.GetNodeInfo(config, node).ranksPurchased == old + 1)
+    assert(frame.UndoButton:IsVisible() and frame.ApplyButton:IsEnabled())
+
+    frame.UndoButton:Click()
+    A_Admin.AdvanceTime(.3)
+    assert(C_Traits.GetNodeInfo(config, node).ranksPurchased == old, 'the rank is still there')
+    assert(not C_Traits.ConfigHasStagedChanges(config))
+    assert(not frame.UndoButton:IsShown() and not frame.ApplyButton:IsEnabled())
+    local shown = assert(frame:GetTalentButtonByNodeID(node))
+    assert(shown:GetNodeInfo().ranksPurchased == old, 'the window shows the old rank')
+"#;
+
 const ORIGINAL_MENU: &str = r#"
     local function menuRow(text)
         local frame = EnumerateFrames()

@@ -97,15 +97,29 @@ fn value_to_string(state: &mut LuaState, index: i32) -> String {
     }
 }
 
-/// `SetCVar(name, value)` — write `value` (stringified) to
+/// `SetCVar(name, value [, scriptCVar])` — write `value` (stringified) to
 /// `SimState.cvars[name]`. Returns true on success and nothing for a refused name.
 fn set_cvar(state: &mut LuaState) -> LuaResult<u32> {
     let Some(name) = cvar_name(state, SET_CVAR_USAGE)? else {
         return Ok(push_write_result(state, false));
     };
     let value = value_to_string(state, 2);
+    let script_cvar = script_cvar_argument(state);
     let accepted = write_user_cvar(state, &name, &value)?;
+    if let Some(script_cvar) = script_cvar.filter(|_| accepted) {
+        dispatch_cvar_update(state, &script_cvar, &value)?;
+    }
     Ok(push_write_result(state, accepted))
+}
+
+/// The name for a second `CVAR_UPDATE`, also sent when the value stays the same. VERIFIED on Mists
+/// (clean-room answer 515). INFERRED on Era and Anniversary: the same stock wrapper passes it.
+fn script_cvar_argument(state: &mut LuaState) -> Option<String> {
+    use crate::client_profile::ACTIVE;
+    if !ACTIVE.ships_api_documentation() || ACTIVE.shares_retail_12_api() {
+        return None;
+    }
+    Option::<String>::from_stack(state, 3).ok().flatten()
 }
 
 fn write_cvar(state: &mut LuaState, name: &str, value: &str) -> LuaResult<bool> {
@@ -118,7 +132,7 @@ fn write_cvar(state: &mut LuaState, name: &str, value: &str) -> LuaResult<bool> 
     if accepted {
         run_cvar_callbacks(state, name)?;
         if changed {
-            dispatch_cvar_update(state, name, value)?;
+            dispatch_cvar_change(state, name, value)?;
         }
         #[cfg(modern_retail_api)]
         dispatch_combined_bags_change(state, name, old_bag_mode)?;
@@ -169,7 +183,7 @@ pub(crate) fn set_admin_cvar(state: &mut LuaState, name: &str, value: &str) -> L
     let old_bag_mode = borrow_state(state)?.cvars.get_bool("combinedBags");
     borrow_state_mut(state)?.cvars.set_temporary(name, value);
     run_cvar_callbacks(state, name)?;
-    dispatch_cvar_update(state, name, value)?;
+    dispatch_cvar_change(state, name, value)?;
     dispatch_combined_bags_change(state, name, old_bag_mode)?;
     Ok(0)
 }
@@ -179,7 +193,13 @@ fn run_cvar_callbacks(state: &mut LuaState, name: &str) -> LuaResult<()> {
     crate::c_api::restricted_actions::update_forced_cvar(state, name)
 }
 
-/// Sent only when the text of the value differs (clean-room answer 413, part 7).
+/// Sent only when the text of the value differs (clean-room answer 413, part 7), with the
+/// registered name (answer 515: VERIFIED on Mists, INFERRED on the other clients).
+fn dispatch_cvar_change(state: &mut LuaState, name: &str, value: &str) -> LuaResult<()> {
+    let registered = borrow_state(state)?.cvars.registered_name(name);
+    dispatch_cvar_update(state, registered.as_deref().unwrap_or(name), value)
+}
+
 fn dispatch_cvar_update(state: &mut LuaState, name: &str, value: &str) -> LuaResult<()> {
     let name_arg = create_string(state, name);
     let value_arg = create_string(state, value);
@@ -528,10 +548,8 @@ pub(crate) fn set_native_cvar(state: &mut LuaState, name: &str, value: &str) -> 
 }
 
 fn dispatch_native_cvar_events(state: &mut LuaState, name: &str, value: &str) -> LuaResult<()> {
-    let name_arg = create_string(state, name);
-    let value_arg = create_string(state, value);
     crate::c_api::restricted_actions::update_forced_cvar(state, name)?;
-    dispatch_event_now(state, "CVAR_UPDATE", &[name_arg, value_arg])?;
+    dispatch_cvar_change(state, name, value)?;
     if is_native_only_social_ui_cvar(name) {
         crate::c_api::c_social_ui::cvar_set_callback(state)?;
     }

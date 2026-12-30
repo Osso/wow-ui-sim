@@ -1,6 +1,7 @@
-//! Retail, PTR and Forever aura-instance tooltip input boundaries.
-//! Forever lookup semantics are inferred; restricted aura output remains unmodeled.
+//! Aura-instance tooltips of each client. The lookup is INFERRED outside Retail; restricted aura
+//! output is not modelled.
 
+use super::tooltip_getter_args::{signed, tooltip_api_name};
 use crate::lua_api::globals::missing_surface::tooltip_info::{
     tooltip_for_aura_instance, tooltip_for_selected_indexed_aura,
 };
@@ -58,14 +59,14 @@ pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
 // INFERRED (R88cd pending): the selected private-aura consumer supplies a unit
 // token and aura instance ID; reuse the Retail unit-aura tooltip line producer.
 fn get_private_aura(state: &mut LuaState) -> LuaResult<u32> {
-    let api_name = "C_TooltipInfo.GetUnitPrivateAura";
+    let usage = "Usage: local data = C_TooltipInfo.GetUnitPrivateAura(unitToken, auraInstanceID)";
+    let api_name = tooltip_api_name(usage);
     super::unit_aura_access::require_unit_aura_access(state, api_name)?;
     let unit_value = unwrap_secret(state, stack_val(state, 1))?;
-    let instance_value = unwrap_secret(state, stack_val(state, 2))?;
     let unit = val_to_string(state, unit_value).ok_or_else(|| {
         rilua::runtime_error(format!("{api_name}: argument 1 requires a UTF-8 string"))
     })?;
-    let instance_id = parse_instance_id(instance_value, api_name)?;
+    let instance_id = signed(state, 2, usage)?;
     let aura = borrow_state(state)?
         .private_aura_data
         .aura_data_by_unit
@@ -78,32 +79,28 @@ fn get_private_aura(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_aura(state: &mut LuaState) -> LuaResult<u32> {
-    push_tooltip(state, "C_TooltipInfo.GetUnitAuraByAuraInstanceID", None)
+    let usage = "Usage: local data = C_TooltipInfo.GetUnitAuraByAuraInstanceID(unitToken, auraInstanceID [, filter])";
+    push_tooltip(state, usage, None)
 }
 
 fn get_buff(state: &mut LuaState) -> LuaResult<u32> {
-    push_tooltip(
-        state,
-        "C_TooltipInfo.GetUnitBuffByAuraInstanceID",
-        Some(true),
-    )
+    let usage = "Usage: local data = C_TooltipInfo.GetUnitBuffByAuraInstanceID(unitToken, auraInstanceID [, filter])";
+    push_tooltip(state, usage, Some(true))
 }
 
 fn get_debuff(state: &mut LuaState) -> LuaResult<u32> {
-    push_tooltip(
-        state,
-        "C_TooltipInfo.GetUnitDebuffByAuraInstanceID",
-        Some(false),
-    )
+    let usage = "Usage: local data = C_TooltipInfo.GetUnitDebuffByAuraInstanceID(unitToken, auraInstanceID [, filter])";
+    push_tooltip(state, usage, Some(false))
 }
 
-fn push_tooltip(state: &mut LuaState, api_name: &str, helpful: Option<bool>) -> LuaResult<u32> {
+fn push_tooltip(state: &mut LuaState, usage: &str, helpful: Option<bool>) -> LuaResult<u32> {
+    let api_name = tooltip_api_name(usage);
     super::unit_aura_access::require_unit_aura_access(state, api_name)?;
     let arguments = authenticate_arguments(state, api_name)?;
     let unit = val_to_string(state, arguments[0]).ok_or_else(|| {
         rilua::runtime_error(format!("{api_name}: argument 1 requires a UTF-8 string"))
     })?;
-    let instance_id = parse_instance_id(arguments[1], api_name)?;
+    let instance_id = signed(state, 2, usage)?;
     // VERIFIED (private-tooltipQ24-20261212/answer.md:17): arg3 is read into
     // arguments.filter and passed to the native builder. Forward the
     // authenticated filter to the builder; mismatch effect stays UNKNOWN
@@ -131,19 +128,4 @@ fn authenticate_arguments(state: &LuaState, api_name: &str) -> LuaResult<[Val; 3
         })?;
     }
     Ok(arguments)
-}
-
-fn parse_instance_id(value: Val, api_name: &str) -> LuaResult<i32> {
-    if let Val::Num(number) = value {
-        if is_exact_i32(number) {
-            return Ok(number as i32);
-        }
-    }
-    Err(rilua::runtime_error(format!(
-        "{api_name}: argument 2 requires a finite integral i32 number"
-    )))
-}
-
-fn is_exact_i32(number: f64) -> bool {
-    number.is_finite() && f64::from(number as i32) == number
 }

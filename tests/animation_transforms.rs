@@ -263,8 +263,8 @@ fn a1_translation_xml_out_moves_only_declared_child() {
     let owner = frame_rect(&env, "A1GlowOwner");
     env.exec("A1GlowOwner.Motion:Play()").unwrap();
     env.fire_on_update(0.375).unwrap();
-    // Existing VertexColor OUT policy gives 0.75 progress at half time.
-    assert_shift(&env, "A1Glow", glow, -262.5, 0.0);
+    // VERIFIED (clean-room 257): OUT is sin(progress * pi / 2).
+    assert_shift(&env, "A1Glow", glow, -247.487_37, 0.0);
     assert_shift(&env, "A1GlowOwner", owner, 0.0, 0.0);
     env.fire_on_update(0.375).unwrap();
     env.exec("assert(A1GlowOwner.Motion:IsDone())").unwrap();
@@ -272,7 +272,7 @@ fn a1_translation_xml_out_moves_only_declared_child() {
 }
 
 #[test]
-fn a1_translation_owner_and_hidden_stop() {
+fn a1_translation_goes_on_when_the_owner_is_hidden() {
     let env = new_env();
     env.exec(
         r#"
@@ -288,9 +288,10 @@ fn a1_translation_owner_and_hidden_stop() {
     env.exec("group:Play()").unwrap();
     env.fire_on_update(1.0).unwrap();
     assert_shift(&env, "A1Owner", owner, 12.0, -8.0);
-    env.exec("owner:Hide(); assert(not group:IsPlaying())")
-        .unwrap();
-    assert_shift(&env, "A1Owner", owner, 0.0, 0.0);
+    env.exec("owner:Hide(); assert(group:IsPlaying())").unwrap();
+    assert_shift(&env, "A1Owner", owner, 12.0, -8.0);
+    env.fire_on_update(0.5).unwrap();
+    assert_shift(&env, "A1Owner", owner, 18.0, -12.0);
 }
 
 /// VERIFIED (clean-room 132): positive y moves up, at the effective scale of the
@@ -536,6 +537,7 @@ fn drawn_factors(env: &WowLuaEnv, key: &str) -> [f32; 2] {
 
 /// VERIFIED (clean-room 140): factors of successive orders multiply on a
 /// texture; a FontString takes the current X factor only.
+/// Clean-room 257: an order that starts without time left makes no step yet.
 #[test]
 fn scale_factors_of_successive_orders_multiply() {
     let env = new_env();
@@ -555,7 +557,7 @@ fn scale_factors_of_successive_orders_multiply() {
         "#,
     )
     .unwrap();
-    for (tick, icon, label) in [(1.0, [1.5, 3.0], 1.0), (0.5, [1.25025, 7.5], 0.8335)] {
+    for (tick, icon, label) in [(1.0, [1.5, 3.0], 1.5), (0.5, [1.25025, 7.5], 0.8335)] {
         env.fire_on_update(tick).unwrap();
         for (key, expected) in [("Icon", icon), ("Label", [label; 2])] {
             let actual = drawn_factors(&env, key);
@@ -638,6 +640,7 @@ fn reverse_alpha_of_a_lower_order_does_not_apply() {
 
 /// VERIFIED (clean-room 157): the last sampled cell stays after a stop during the
 /// FlipBook order, after its end and while an earlier order plays again.
+/// VERIFIED (clean-room 257): an order samples its end before the next cycle.
 #[test]
 fn flipbook_cell_of_a_later_order_stays_until_its_next_sample() {
     let env = new_env();
@@ -681,7 +684,8 @@ fn flipbook_cell_of_a_later_order_stays_until_its_next_sample() {
     env.fire_on_update(1.6).unwrap();
     env.exec("cell(0, 0.5)").unwrap();
     env.fire_on_update(0.7).unwrap();
-    env.exec("assert(group:IsPlaying()); cell(0, 0.5)").unwrap();
+    env.exec("assert(group:IsPlaying()); cell(0.5, 0.5)")
+        .unwrap();
     env.fire_on_update(1.0).unwrap();
     env.exec("cell(0.5, 0)").unwrap();
 }
@@ -736,6 +740,7 @@ fn repeat_sets_all_orders_back_and_keeps_drawing() {
         owner.Line:SetEndPoint('TOPRIGHT', owner)
         local grow = group:CreateAnimation('LineScale')
         grow:SetChildKey('Line')
+        grow:SetOrder(1)
         grow:SetDuration(1)
         grow:SetScaleFrom(1, 1)
         grow:SetScaleTo(3, 1)

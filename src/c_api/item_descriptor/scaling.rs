@@ -148,6 +148,15 @@ fn tuning_bounds(tuning_id: u32, expansion: i32) -> Result<Option<(i32, i32)>, S
     )))
 }
 
+/// Spell text uses the raw levels, not the allowed offsets or the item level clamp (answer 461).
+pub(crate) fn spell_level_range(id: u32, expansion: i32) -> Option<(i32, i32)> {
+    let row = tables::content_tuning(id).ok()?;
+    Some((
+        expansion_level(row.min_level, row.min_mode, expansion),
+        expansion_level(row.max_level, row.max_mode, expansion),
+    ))
+}
+
 fn expansion_level(base: i32, mode: u8, expansion: i32) -> i32 {
     match mode {
         1 => base.wrapping_add(1),

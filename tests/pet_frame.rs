@@ -100,6 +100,43 @@ fn the_pet_action_bar_follows_the_pet() {
     );
 }
 
+/// The attack order in a slot counts with a pet, also while the pet does not attack.
+#[test]
+fn an_attack_slot_is_an_attack_action_only_with_a_pet() {
+    let env = game_ui();
+    run(
+        &env,
+        r#"
+        A_Admin.SetPetActionSlot(1, "PET_ACTION_ATTACK", "PET_ATTACK_TEXTURE", nil, nil, true)
+        assert(GetPetActionInfo(1) == "PET_ACTION_ATTACK" and not IsPetAttackAction(1))
+        "#,
+    );
+    run(&env, GIVE_PET);
+    run(
+        &env,
+        "assert(IsPetAttackAction(1) and not IsPetAttackAction(2) and not IsPetAttackAction(0))",
+    );
+}
+
+#[test]
+fn a_click_on_the_pet_bar_gives_the_order_or_the_stance() {
+    let env = game_ui();
+    run(&env, GIVE_PET);
+    run(
+        &env,
+        r#"
+        local buttons = PetActionBar.actionButtons
+        A_Admin.SetTarget("Creature", 20, 1, true)
+        CastPetAction(1)
+        assert(buttons[1]:GetChecked() and not buttons[2]:GetChecked(), "attack")
+        CastPetAction(3)
+        assert(buttons[3]:GetChecked() and not buttons[1]:GetChecked(), "stay")
+        CastPetAction(10)
+        assert(buttons[10]:GetChecked() and not buttons[9]:GetChecked(), "passive")
+        "#,
+    );
+}
+
 /// Clean-room answer 161: `PET_UI_CLOSE` only for a new hunter pet, `PET_UI_UPDATE` only with a pet.
 #[test]
 fn a_pet_change_sends_the_events_of_the_new_pet() {

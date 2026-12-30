@@ -698,9 +698,7 @@ fn apply_blizzard_post_load_patches(
 
     match folder_name {
         "Blizzard_SharedXML" => patch_shared_xml_anim_mixins(env, result),
-        "Blizzard_UIParent" => patch_uiparent_managed_frame_mixin(env, result),
         "Blizzard_GlueParent" => patch_glueparent_uiparent_attributes(env, result),
-        "Blizzard_SharedMapDataProviders" => patch_unit_position_frame_mixin(env, result),
         "Blizzard_FrameXMLUtil" => {
             crate::lua_api::workarounds::patch_quest_objective_defaults_for_addon_load(env);
         }
@@ -739,34 +737,12 @@ fn patch_shared_xml_anim_mixins(env: &LoaderEnv<'_>, result: &mut LoadResult) {
     }
 }
 
-fn patch_uiparent_managed_frame_mixin(env: &LoaderEnv<'_>, result: &mut LoadResult) {
-    if let Err(e) = crate::lua_api::workarounds::patch_uiparent_managed_frame_mixin(env) {
-        push_patch_warning(
-            result,
-            "Blizzard_UIParent",
-            "patch UIParentManagedFrameMixin",
-            &e,
-        );
-    }
-}
-
 fn patch_glueparent_uiparent_attributes(env: &LoaderEnv<'_>, result: &mut LoadResult) {
     if let Err(e) = crate::lua_api::workarounds::patch_glueparent_uiparent_attributes(env) {
         push_patch_warning(
             result,
             "Blizzard_GlueParent",
             "restore UIParent attributes after GlueParent alias",
-            &e,
-        );
-    }
-}
-
-fn patch_unit_position_frame_mixin(env: &LoaderEnv<'_>, result: &mut LoadResult) {
-    if let Err(e) = crate::lua_api::workarounds::patch_unit_position_frame_mixin(env) {
-        push_patch_warning(
-            result,
-            "Blizzard_SharedMapDataProviders",
-            "patch UnitPositionFrameMixin",
             &e,
         );
     }

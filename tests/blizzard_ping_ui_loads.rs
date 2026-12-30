@@ -27,6 +27,7 @@ const PING_UI_TOC_FILES: &[&str] = &[
     "Blizzard_PingUtil.lua",
 ];
 
+#[cfg(not(classic_client_api))]
 const REQUIRED_DEPS: &[&str] = &["Blizzard_SharedXML", "Blizzard_FrameXMLUtil"];
 
 const SECURE_ENV_MIXINS: &[&str] = &[

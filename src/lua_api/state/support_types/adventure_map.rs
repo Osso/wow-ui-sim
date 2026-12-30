@@ -286,8 +286,7 @@ pub struct AnimaDiversionNodeInfo {
 /// Anima-diversion frame state — backs the `C_AnimaDiversion`
 /// namespace consumed by `Blizzard_AnimaDiversionUI`. `texture_kit` is
 /// the asset prefix `AnimaDiversionFrameMixin:SetupTextureKits` reads
-/// (default empty string so the kit-specific code path is taken only
-/// when a scenario seeds one). `map_id` is the UI map id the bolster
+/// `map_id` is the UI map id the bolster
 /// progress bar / reinforce frame anchor against. `title` is the
 /// dialog title `TryShow` displays. `origin_position` is the player's
 /// position on the canvas, returned as a `Vector2DMixin`-shaped
@@ -298,7 +297,7 @@ pub struct AnimaDiversionNodeInfo {
 /// `last_selected_temporary` record the most recent
 /// `SelectAnimaNode(talentID, temporary)` request so tests can assert
 /// the round-trip.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug)]
 pub struct AnimaDiversionState {
     pub texture_kit: String,
     pub title: String,
@@ -308,6 +307,23 @@ pub struct AnimaDiversionState {
     pub nodes: Vec<AnimaDiversionNodeInfo>,
     pub last_selected_talent_id: Option<i64>,
     pub last_selected_temporary: Option<bool>,
+}
+
+impl Default for AnimaDiversionState {
+    /// The server names the map of the covenant. INFERRED: the conductor of the Kyrian uses
+    /// `UiMap` 1813, the only Bastion map of the Adventure system with art.
+    fn default() -> Self {
+        Self {
+            texture_kit: "Kyrian".into(),
+            title: String::new(),
+            map_id: 1813,
+            origin_position: None,
+            reinforce_progress: 0.0,
+            nodes: Vec::new(),
+            last_selected_talent_id: None,
+            last_selected_temporary: None,
+        }
+    }
 }
 
 /// Garrison-talent state backing `C_Garrison.GetTalentInfo` and

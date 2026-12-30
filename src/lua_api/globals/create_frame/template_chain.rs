@@ -47,7 +47,7 @@ enum RuntimeTemplateOverrides<'a> {
 // ---------------------------------------------------------------------------
 
 pub(crate) fn unknown_child_template(name: &str) -> rilua::LuaError {
-    rilua::runtime_error(format!("unknown template {name}"))
+    rilua::runtime_error(format!("Couldn't find inherited node \"{name}\""))
 }
 
 pub(crate) fn validate_optional_child_template<'a>(
@@ -113,21 +113,6 @@ fn apply_child_template_chain(
     apply_runtime_template_chain_impl(state, child_id, inherits, false, overrides)
 }
 
-pub(crate) fn replay_runtime_template_parent_links(
-    state: &mut LuaState,
-    frame_id: u64,
-    inherits: Option<&str>,
-) -> LuaResult<()> {
-    let Some(inherits) = inherits.filter(|value| !value.trim().is_empty()) else {
-        return Ok(());
-    };
-    let chain = crate::xml::get_template_chain(inherits);
-    if chain.is_empty() {
-        return Ok(());
-    }
-    apply_template_parent_links(state, frame_id, &chain)
-}
-
 pub(crate) fn fire_template_on_load(state: &mut LuaState, frame_id: u64) -> LuaResult<()> {
     runtime::fire_frame_on_load(state, frame_id)
 }
@@ -170,6 +155,11 @@ fn apply_runtime_template_chain_impl(
 ) -> LuaResult<()> {
     let inherits = inherits.unwrap_or("");
     let chain = crate::xml::get_template_chain(inherits);
+    let own = match overrides {
+        RuntimeTemplateOverrides::Child(node, _) => Some(node),
+        _ => None,
+    };
+    apply_template_parent_links(state, frame_id, &chain, own)?;
     if chain.is_empty() {
         apply_own_node_data(state, frame_id, overrides)?;
         find_health_bar(&mut *borrow_state_mut(state)?, frame_id);
@@ -178,7 +168,6 @@ fn apply_runtime_template_chain_impl(
     let list: Rc<str> = Rc::from(inherits);
     let state_rc = sim_state_rc(state)?;
     let frame_name = template_substitution_name(state, frame_id)?;
-    apply_template_parent_links(state, frame_id, &chain)?;
     // As in the client (answer 446): the data of all nodes, the element last, then the scripts,
     // so that a script `method` of a template finds the last mixin.
     apply_chain_data(state, frame_id, &chain)?;
@@ -256,10 +245,6 @@ fn apply_template_nodes(
     inherits: &Rc<str>,
     chain: &Arc<Vec<Arc<crate::xml::TemplateEntry>>>,
 ) -> LuaResult<()> {
-    // Only the last node with anchors positions the frame.
-    let anchor_node = chain
-        .iter()
-        .rposition(|entry| entry.frame.anchors().is_some());
     // One ButtonText region, made with the first entry that declares one, so
     // that the regions of later entries can anchor to it.
     let text_entry = chain
@@ -267,17 +252,8 @@ fn apply_template_nodes(
         .position(|entry| entry.frame.button_text().is_some());
     for (index, entry) in chain.iter().enumerate() {
         with_template_in_use(state, inherits, chain, index, |state| {
-            let positions_frame = anchor_node == Some(index);
             let text_inherits = (text_entry == Some(index)).then_some(&**inherits);
-            apply_template_node(
-                state,
-                state_rc,
-                frame_id,
-                names,
-                entry,
-                positions_frame,
-                text_inherits,
-            )
+            apply_template_node(state, state_rc, frame_id, names, entry, text_inherits)
         })?;
     }
     Ok(())
@@ -291,18 +267,10 @@ fn apply_template_node(
     frame_id: u64,
     (frame_name, name_parent): (&str, &str),
     entry: &crate::xml::TemplateEntry,
-    positions_frame: bool,
     text_inherits: Option<&str>,
 ) -> LuaResult<()> {
     let node = &entry.frame;
-    runtime::apply_template_node_layout(
-        state,
-        state_rc,
-        frame_id,
-        node,
-        name_parent,
-        positions_frame,
-    )?;
+    runtime::apply_template_node_layout(state, state_rc, frame_id, node, name_parent)?;
     let source = template_source(state, entry)?;
     let source = source.as_deref();
     with_source(state, source, |state| {
@@ -391,47 +359,55 @@ fn apply_runtime_template_loader_effects(
 // Chain application
 // ---------------------------------------------------------------------------
 
-/// The innermost template with a parentKey declares it under its own source.
-fn declare_template_parent_key(
-    state: &mut LuaState,
-    parent_id: u64,
-    frame_id: u64,
-    chain: &[Arc<crate::xml::TemplateEntry>],
-) -> LuaResult<()> {
-    let declared = chain.iter().rev().find_map(|entry| {
-        let parent_key = entry.frame.parent_key.as_deref()?;
-        Some((entry, parent_key))
-    });
-    let Some((entry, parent_key)) = declared else {
-        return Ok(());
-    };
-    with_template_source(state, entry, |state| {
-        crate::lua_api::globals::template::declare_parent_key(
-            state, parent_id, parent_key, frame_id,
-        )
-    })
-}
-
+/// Link the frame to its parent for each template, then for the node of a template child. Every
+/// parentKey and parentArray stays; the last key is the one of the frame.
 fn apply_template_parent_links(
     state: &mut LuaState,
     frame_id: u64,
     chain: &[Arc<crate::xml::TemplateEntry>],
+    own: Option<&crate::xml::FrameXml>,
 ) -> LuaResult<()> {
-    let template_parent_array = chain
-        .iter()
-        .rev()
-        .find_map(|entry| entry.frame.parent_array.as_deref());
-    let parent_id = borrow_state(state)
-        .ok()
-        .and_then(|sim| sim.widgets.get(frame_id).and_then(|frame| frame.parent_id));
+    let parent_id = borrow_state(state)?
+        .widgets
+        .get(frame_id)
+        .and_then(|frame| frame.parent_id);
     let Some(parent_id) = parent_id else {
         return Ok(());
     };
-    declare_template_parent_key(state, parent_id, frame_id, chain)?;
-    if let Some(parent_array) = template_parent_array {
-        append_parent_array_entry(state, parent_id, parent_array, frame_id);
+    for entry in chain {
+        with_template_source(state, entry, |state| {
+            declare_node_parent_key(state, parent_id, frame_id, &entry.frame)
+        })?;
+        append_node_parent_array(state, parent_id, frame_id, &entry.frame);
+    }
+    if let Some(node) = own {
+        declare_node_parent_key(state, parent_id, frame_id, node)?;
+        append_node_parent_array(state, parent_id, frame_id, node);
     }
     Ok(())
+}
+
+fn declare_node_parent_key(
+    state: &mut LuaState,
+    parent_id: u64,
+    frame_id: u64,
+    node: &crate::xml::FrameXml,
+) -> LuaResult<()> {
+    let Some(key) = node.parent_key.as_deref() else {
+        return Ok(());
+    };
+    crate::lua_api::globals::template::declare_parent_key(state, parent_id, key, frame_id)
+}
+
+fn append_node_parent_array(
+    state: &mut LuaState,
+    parent_id: u64,
+    frame_id: u64,
+    node: &crate::xml::FrameXml,
+) {
+    if let Some(array) = node.parent_array.as_deref() {
+        append_parent_array_entry(state, parent_id, array, frame_id);
+    }
 }
 
 fn apply_chain_data(
@@ -526,7 +502,8 @@ fn finalize_template_frame(
     fire_on_load: bool,
     overrides: RuntimeTemplateOverrides<'_>,
 ) -> LuaResult<()> {
-    repair_template_frame_aliases(state, frame_id)?;
+    crate::lua_api::globals::template::repair_direct_child_parent_keys(state, frame_id)?;
+
     reindex_runtime_template_anchors(state, frame_id)?;
     find_health_bar(&mut *borrow_state_mut(state)?, frame_id);
     if fire_on_load {
@@ -539,14 +516,6 @@ fn finalize_template_frame(
     // `OnLoad` handlers can change anchors.
     reindex_runtime_template_anchors(state, frame_id)?;
     Ok(())
-}
-
-fn repair_template_frame_aliases(state: &mut LuaState, frame_id: u64) -> LuaResult<()> {
-    crate::lua_api::globals::template::repair_direct_child_parent_keys(state, frame_id)?;
-    crate::lua_api::globals::template::repair_transparent_descendant_parent_key_aliases(
-        state, frame_id,
-    )?;
-    crate::lua_api::globals::template::repair_descendant_name_aliases(state, frame_id)
 }
 
 fn dispatches_initial_show_separately(overrides: RuntimeTemplateOverrides<'_>) -> bool {
@@ -964,10 +933,7 @@ pub(crate) fn is_actor_script_handler(handler: &str) -> bool {
 }
 
 /// The key and the value of an entry as Lua values, or `None` if the client skips the entry.
-pub(crate) fn key_value_to_val(
-    state: &mut LuaState,
-    entry: &crate::xml::KeyValueXml,
-) -> Option<(Val, Val)> {
+fn key_value_to_val(state: &mut LuaState, entry: &crate::xml::KeyValueXml) -> Option<(Val, Val)> {
     let (key, value) = crate::xml::values::key_value(entry)?;
     Some((xml_value_to_val(state, key), xml_value_to_val(state, value)))
 }
@@ -1058,17 +1024,4 @@ pub(super) fn sim_state_rc(state: &LuaState) -> LuaResult<Rc<RefCell<crate::lua_
         .app_data::<crate::lua_api::env::WowLuaAppData>()
         .map(|app| app.sim_state.clone())
         .ok_or_else(|| rilua::runtime_error("missing WowLuaAppData"))
-}
-
-fn resolve_inherited_string(
-    frame: &crate::xml::FrameXml,
-    project: impl Fn(&crate::xml::FrameXml) -> Option<&String>,
-) -> Option<String> {
-    if let Some(value) = project(frame) {
-        return Some(value.clone());
-    }
-    let inherits = frame.inherits.as_deref()?;
-    crate::xml::get_template_chain(inherits)
-        .iter()
-        .find_map(|entry| project(&entry.frame).cloned())
 }

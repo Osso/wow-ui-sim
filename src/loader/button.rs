@@ -6,7 +6,7 @@ use super::error::LoadError;
 use super::helpers::{escape_lua_string, get_size_values};
 use super::stack_taint::with_slot_source;
 use super::xml_lua_args::XmlLuaArgs;
-use super::xml_texture::{emit_desaturated, wrap_mode_arguments, wrap_mode_suffix};
+use super::xml_texture::{emit_desaturation_and_rotation, wrap_mode_arguments, wrap_mode_suffix};
 
 /// One XML state texture of a button, with the Lua expressions its generated code uses.
 /// `get` and `set` are the native functions, not the public methods of the button.
@@ -89,11 +89,13 @@ fn generate_texture_layout_snippet(slot: &ButtonTextureSlot<'_>, args: &mut XmlL
         }
     }
 
-    if let Some(anchors) = &texture.anchors {
-        code.push_str("        tex:ClearAllPoints()\n");
-        code.push_str(&args.anchor_code(anchors, "tex", slot.button_name));
-    } else if texture.set_all_points == Some(true) {
+    if texture.set_all_points == Some(true) {
         code.push_str("        tex:SetAllPoints(true)\n");
+    } else if texture.anchors.is_some() {
+        code.push_str("        tex:ClearAllPoints()\n");
+    }
+    if let Some(anchors) = &texture.anchors {
+        code.push_str(&args.anchor_code(anchors, "tex", slot.button_name));
     }
 
     code.push_str(&generate_texture_tex_coords_snippet(texture));
@@ -144,21 +146,16 @@ fn generate_texture_tex_coords_snippet(texture: &crate::xml::TextureXml) -> Stri
     format!("        tex:SetTexCoord({left}, {right}, {top}, {bottom})\n")
 }
 
-/// Generate the per-button field assignment for a button texture parentKey.
-///
-/// WoW exposes custom parentKeys on button texture slots as fields on the button
-/// itself (for example `<NormalTexture parentKey="texture">` gives
-/// `button.texture`). The normal button slot (`NormalTexture`, `HighlightTexture`,
-/// etc.) still exists via the getter/setter methods; this only mirrors the extra
-/// Lua field expected by Blizzard code.
-fn generate_texture_parent_key_snippet(slot: &ButtonTextureSlot<'_>) -> String {
-    let Some(parent_key) = slot.texture.parent_key.as_deref() else {
-        return String::new();
-    };
+/// Set each `parentKey` and `parentArray` of a button texture on the button, as for a layer
+/// texture. The slot itself stays reachable through its getter.
+fn generate_texture_parent_links_snippet(slot: &ButtonTextureSlot<'_>) -> String {
+    let links = super::helpers::emit_region_parent_refs("tex", &slot.texture.parent_links);
+    if links.is_empty() {
+        return links;
+    }
     let ButtonTextureSlot { button, get, .. } = slot;
-    let parent_key = escape_lua_string(parent_key);
     format!(
-        "do local b = {button} local t = b and {get}(b) if b and t then b[\"{parent_key}\"] = t end end\n"
+        "do\n    local parent = {button}\n    local tex = {get}(parent)\n    if tex then{links}end\nend\n"
     )
 }
 
@@ -169,13 +166,13 @@ fn generate_button_texture_code(slot: &ButtonTextureSlot<'_>, args: &mut XmlLuaA
     code.push_str(&generate_texture_file_wrap_snippet(slot, args));
     code.push_str(&generate_texture_layout_snippet(slot, args));
     code.push_str(&generate_texture_presentation(slot));
-    code.push_str(&generate_texture_parent_key_snippet(slot));
+    code.push_str(&generate_texture_parent_links_snippet(slot));
     code.push_str(&generate_texture_global_snippet(slot, args));
     code
 }
 
 fn generate_texture_presentation(slot: &ButtonTextureSlot<'_>) -> String {
-    let mut commands = emit_desaturated("t", slot.texture);
+    let mut commands = emit_desaturation_and_rotation("t", slot.texture);
     if let Some(scale) = slot.texture.scale {
         commands.push_str(&format!("t:SetScale({scale}); "));
     }
@@ -186,6 +183,7 @@ fn generate_texture_presentation(slot: &ButtonTextureSlot<'_>) -> String {
         let blend = escape_lua_string(blend);
         commands.push_str(&format!("t:SetBlendMode(\"{blend}\"); "));
     }
+    commands.push_str(&super::xml_texture::pixel_grid_code("t", slot.texture));
     if commands.is_empty() {
         return commands;
     }

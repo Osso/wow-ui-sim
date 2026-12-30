@@ -104,7 +104,6 @@ runtime-selected when the panel loads, as in
 - [ ] UNKNOWN: native `RequestNewConfig` pending-reply window, name limits
   (blank/whitespace/length), and the 40-config cap (answer:47-51,63-69);
   the simulator's blank/cap/pending refusals are labeled guesses above.
-  `SaveConfig` is in [class talent loadouts](class-talent-loadouts.md).
 - [ ] UNKNOWN: native coordinate space and distance definition for
   `ClosestGameObjectPosition`; secret-return enforcement.
 - [ ] UNKNOWN: native nil-vs-no-values result for `UnitBattlePetSpeciesID`

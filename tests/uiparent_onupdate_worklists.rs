@@ -25,64 +25,78 @@ fn load_settled_game_ui() -> WowLuaEnv {
     env
 }
 
+/// The functions that the stock UI must run once in each frame.
+const ONCE_PER_FRAME: &[&str] = if cfg!(modern_retail_api) {
+    &["FCF_OnUpdate"]
+} else if cfg!(feature = "client-wrath") {
+    &[
+        "FCF_OnUpdate",
+        "ButtonPulse_OnUpdate",
+        "UnitPopup_OnUpdate",
+        "RequestBattlefieldPositions",
+        "AnimatedShine_OnUpdate",
+        "AutoCastShine_OnUpdate",
+        "LFRBrowseFrame_OnUpdateAlways",
+        "BNToastFrame_OnUpdate",
+    ]
+} else if cfg!(feature = "client-mists") {
+    &[
+        "FCF_OnUpdate",
+        "ButtonPulse_OnUpdate",
+        "AnimatedShine_OnUpdate",
+    ]
+} else {
+    &[
+        "FCF_OnUpdate",
+        "ButtonPulse_OnUpdate",
+        "AnimatedShine_OnUpdate",
+        "BattlefieldFrame_OnUpdate",
+    ]
+};
+
 #[test]
-fn uiparent_onupdate_skips_empty_worklists() {
+fn stock_update_functions_run_once_per_frame() {
     test_timeout! {
         let env = load_settled_game_ui();
+        env.exec("UpdateCounts = {}").unwrap();
+        for name in ONCE_PER_FRAME {
+            env.exec(&format!(
+                r#"
+                UpdateCounts.{name} = 0
+                hooksecurefunc("{name}", function() UpdateCounts.{name} = UpdateCounts.{name} + 1 end)
+                "#
+            ))
+            .unwrap();
+        }
 
-        let (chat_pairs, pulse_pairs, shine_pairs): (i32, i32, i32) = env
+        env.fire_on_update(0.016).unwrap();
+
+        for name in ONCE_PER_FRAME {
+            let count: i32 = env.eval(&format!("return UpdateCounts.{name}")).unwrap();
+            assert_eq!(count, 1, "{name}");
+        }
+        let has_script: bool = env.eval("return UIParent:GetScript('OnUpdate') ~= nil").unwrap();
+        assert_eq!(has_script, !cfg!(modern_retail_api));
+    }
+}
+
+/// The stock startup code, `UIParent.lua` on the Classic clients, starts the callbacks that wait
+/// for the saved variables.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn startup_runs_the_variables_loaded_callbacks() {
+    test_timeout! {
+        let env = load_settled_game_ui();
+        let ran: bool = env
             .eval(
                 r#"
-                local counts = { chat = 0, pulse = 0, shine = 0 }
-                local emptyChatFrames = {}
-                local emptyPulseButtons = {}
-                local emptyShines = {}
-
-                local originalPairs = pairs
-                pairs = function(t)
-                    if t == emptyChatFrames then
-                        counts.chat = counts.chat + 1
-                    elseif t == emptyPulseButtons then
-                        counts.pulse = counts.pulse + 1
-                    elseif t == emptyShines then
-                        counts.shine = counts.shine + 1
-                    end
-                    return originalPairs(t)
-                end
-
-                local originalChatFrames = CHAT_FRAMES
-                local originalPulseButtons = PULSEBUTTONS
-                local originalShines = SHINES_TO_ANIMATE
-
-                CHAT_FRAMES = emptyChatFrames
-                PULSEBUTTONS = emptyPulseButtons
-                SHINES_TO_ANIMATE = emptyShines
-
-                local script = assert(UIParent:GetScript("OnUpdate"), "missing UIParent OnUpdate")
-                script(UIParent, 0.016)
-
-                CHAT_FRAMES = originalChatFrames
-                PULSEBUTTONS = originalPulseButtons
-                SHINES_TO_ANIMATE = originalShines
-                pairs = originalPairs
-
-                return counts.chat, counts.pulse, counts.shine
+                local ran = false
+                EventUtil.ContinueOnVariablesLoaded(function() ran = true end)
+                return ran
                 "#,
             )
             .unwrap();
-
-        assert_eq!(
-            chat_pairs, 0,
-            "UIParent OnUpdate should skip FCF_OnUpdate when CHAT_FRAMES is empty"
-        );
-        assert_eq!(
-            pulse_pairs, 0,
-            "UIParent OnUpdate should skip ButtonPulse_OnUpdate when PULSEBUTTONS is empty"
-        );
-        assert_eq!(
-            shine_pairs, 0,
-            "UIParent OnUpdate should skip AnimatedShine_OnUpdate when SHINES_TO_ANIMATE is empty"
-        );
+        assert!(ran);
     }
 }
 

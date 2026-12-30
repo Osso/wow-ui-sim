@@ -174,11 +174,6 @@ fn find_or_create_dropdown_button(
         Some(index),
     )?;
     super::apply_runtime_template_chain(state, btn_id, Some("UIDropDownMenuButtonTemplate"), true)?;
-    super::replay_runtime_template_parent_links(
-        state,
-        btn_id,
-        Some("UIDropDownMenuButtonTemplate"),
-    )?;
     super::dropdown_children::ensure_dropdown_button_children(state, btn_id, btn_name)?;
     set_global_num(state, "UIDROPDOWNMENU_MAXBUTTONS", index as f64);
     Ok(btn_id)

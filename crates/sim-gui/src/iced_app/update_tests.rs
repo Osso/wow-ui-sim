@@ -1175,6 +1175,19 @@ fn stale_timer_ticks_cannot_starve_processing_indefinitely() {
     assert_eq!(app.dropped_stale_timer_ticks.get(), 1);
 }
 
+#[test]
+fn get_framerate_returns_the_measured_tick_rate() {
+    let mut app = build_test_app(ScreenKind::Game);
+    app.tick_count.set(60);
+    app.frame_count.set(2);
+    app.fps_last_time = std::time::Instant::now() - std::time::Duration::from_secs(2);
+
+    app.update_fps_counter();
+
+    let fps: f64 = app.env.borrow().eval("return GetFramerate()").unwrap();
+    assert!((29.0..=30.0).contains(&fps), "60 ticks in 2 s: {fps}");
+}
+
 #[cfg(unix)]
 #[test]
 fn main_thread_cpu_time_advances_with_busy_work() {

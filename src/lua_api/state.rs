@@ -195,7 +195,6 @@ macro_rules! build_empty_sim_state {
             gamepad_allow_hover_events_with_free_look: false,
             #[cfg(feature = "weather-state")]
             weather: crate::c_api::c_weather::WeatherState::default(),
-            #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
             encounter_timeline: crate::c_api::c_encounter_timeline::Timeline::default(),
             scripts: ScriptRegistry::default(),
             ui_reload_requested: false,
@@ -299,7 +298,6 @@ macro_rules! build_empty_sim_state {
             unit_observations: Default::default(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             unit_power_bars: Default::default(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             legacy_sound_drivers: Default::default(),
             guild_bank_logs: Default::default(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -347,6 +345,10 @@ macro_rules! build_empty_sim_state {
             #[cfg(feature = "garrison-host-inputs")]
             garrison_landing_page:
                 crate::c_api::c_garrison_landing_page::GarrisonLandingPage::default(),
+            #[cfg(feature = "garrison-host-inputs")]
+            garrison_followers: Default::default(),
+            #[cfg(feature = "garrison-host-inputs")]
+            garrison_shipments: Default::default(),
             clipboard: ClipboardState::default(),
             chat_edit_open_state: None,
             #[cfg(feature = "retail-12-0-7")]
@@ -433,6 +435,7 @@ macro_rules! build_empty_sim_state {
             afk_report_requests: Vec::new(),
             message_frames: $collections.message_frames,
             on_update_frames: $collections.on_update_frames,
+            on_update_animations: $collections.on_update_animations,
             pending_scroll_range_updates: HashSet::new(),
             strata_buckets: $runtime.strata_buckets,
             mouse_buckets: None,
@@ -699,7 +702,7 @@ macro_rules! build_empty_sim_state {
             spell_id_aliases: HashMap::new(),
             spell_passive_attribute_masks: HashMap::new(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-            spell_ui_flags: HashMap::new(),
+            press_hold_release_spells: HashMap::new(),
             #[cfg(modern_retail_api)]
             spell_presentation: Default::default(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -1017,7 +1020,7 @@ macro_rules! build_empty_sim_state {
             xml_intrinsics: HashMap::new(),
             toc_file_locations: HashMap::new(),
             runtime_addon_diagnostics: LoadDiagnostics::default(),
-            global_show_hide_depth: 0,
+            visibility_queue: Default::default(),
             attribute_permissions: Default::default(),
             anim_sync_times: $collections.anim_sync_times,
             #[cfg(feature = "retail-12-0-5")]
@@ -1226,7 +1229,6 @@ macro_rules! build_empty_sim_state {
             merchant_repair_discount: None,
             merchant_sell_all_junk_feature_enabled: false,
             tabard_frame_open: false,
-            #[cfg(not(feature = "client-wrath"))]
             tabard_vendor: Default::default(),
             trainer_frame_open: false,
             socket_frame_open: false,
@@ -1771,11 +1773,12 @@ mod defaults;
 mod inventory;
 mod on_update_frames;
 mod shapeshift_forms;
-pub(crate) use shapeshift_forms::FormChange;
+pub(crate) use shapeshift_forms::{FormChange, FormRefusal};
 mod shipped_scenario;
 mod sim_state;
 mod support_types;
 mod ui_reload;
+pub(crate) mod visibility_queue;
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub use super::state_types::CraftingOrderMail;
@@ -1839,6 +1842,7 @@ struct EmptyStateCollections {
     anim_frame_to_group: HashMap<u64, u64>,
     anim_frame_to_anim: HashMap<u64, (u64, usize)>,
     on_update_frames: on_update_frames::OnUpdateFrames,
+    on_update_animations: HashSet<u64>,
     pending_hit_grid_changes: Vec<(u64, bool)>,
     pending_texture_preloads: BTreeSet<String>,
     action_bars: HashMap<u32, u32>,
@@ -1983,7 +1987,7 @@ macro_rules! build_empty_runtime_state {
             last_account_store_refund_request: None,
             account_store_refund_succeeds: true,
             last_account_store_storefront_info_request: None,
-            fps: 0.0,
+            fps: 60.0,
             rot_damage_level: 0,
             start_time: $start_time,
         }

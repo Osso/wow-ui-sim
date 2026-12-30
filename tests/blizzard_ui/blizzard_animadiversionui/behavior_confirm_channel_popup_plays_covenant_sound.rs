@@ -1,3 +1,4 @@
+#![cfg(not(classic_client_api))]
 //! `ANIMA_DIVERSION_CONFIRM_CHANNEL` popup accept behavior probes.
 
 use crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape;

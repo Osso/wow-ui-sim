@@ -9,19 +9,13 @@ use rilua::Val;
 
 mod documented;
 mod generated;
+mod screens;
 pub(super) use generated::seal as seal_generated_enums;
+pub(crate) use screens::publish_enums_for_screen;
 
 const MISSING_ENUMS_LUA: &str = include_str!("../globals/enum_data/missing_enums.lua");
 const COMPAT_ENUMS_LUA: &str = include_str!("../globals/enum_data/compat_enums.lua");
 const RETAIL_12_0_0_ENUM_OVERRIDES_LUA: &str = r#"
-Enum.EncounterEventFlags = {
-    Disabled = 1,
-}
-Enum.EncounterEventFlagsMeta = {
-    MaxValue = 1,
-    MinValue = 1,
-    NumValues = 1,
-}
 Enum.CooldownViewerAlertEventType.OnAuraApplied = nil
 Enum.CooldownViewerAlertEventType.OnAuraRemoved = nil
 Enum.CooldownViewerAlertEventTypeMeta = {
@@ -189,6 +183,15 @@ end
 const MISSING_CONSTANTS_LUA: &str = include_str!("../globals/enum_data/missing_constants.lua");
 const CONSTANTS_VALUES_LUA: &str = include_str!("../globals/enum_data/constants_values.lua");
 const COMPAT_CONSTANTS_LUA: &str = include_str!("../globals/enum_data/compat_constants.lua");
+// `QuestConstantsDocumentation.lua:145-152` and the captures of the Classic clients. The Mists
+// table also has `MAX_QUEST_WATCHES`. `QuestWatchConsts` is the table of the other clients.
+const CLASSIC_QUEST_WATCH_CONSTANTS_LUA: &str = r#"
+Constants.QuestWatchConsts = nil
+Constants.QuestWatchConsts_Classic = {
+    MAX_WORLD_QUEST_WATCHES = 1,
+    MAX_WORLD_QUEST_HARD_WATCHES = 5,
+}
+"#;
 // Era and Anniversary `PetConstantsDocumentation.lua:172-190`: the file reads these
 // constants while it declares them.
 const PRE_WRATH_PET_CONSTANTS_LUA: &str = r#"
@@ -217,11 +220,6 @@ if type(roles) ~= "table" then
 end
 roles.LFG_ROLE_ANY = 3
 roles.LFG_ROLE_NO_ROLE = -1
-"#;
-const RETAIL_12_0_0_POST_COMPAT_CONSTANT_OVERRIDES_LUA: &str = r#"
-LE_WORLD_ELAPSED_TIMER_TYPE_CHALLENGE_MODE = nil
-LE_WORLD_ELAPSED_TIMER_TYPE_NONE = nil
-LE_WORLD_ELAPSED_TIMER_TYPE_PROVING_GROUND = nil
 "#;
 
 pub(super) fn init_enum_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
@@ -412,10 +410,10 @@ fn register_classic_constant_overrides(lua: &mut rilua::Lua) -> crate::Result<()
     lua.exec(
         "Constants.EditModeLayoutConsts.EditModeDefaultLayout = Enum.EditModePresetLayouts.Classic",
     )?;
-    if matches!(
-        crate::client_profile::ACTIVE,
-        ClientProfile::Era | ClientProfile::Anniversary
-    ) {
+    lua.exec(CLASSIC_QUEST_WATCH_CONSTANTS_LUA)?;
+    if crate::client_profile::ACTIVE == ClientProfile::Mists {
+        lua.exec("Constants.QuestWatchConsts_Classic.MAX_QUEST_WATCHES = 25")?;
+    } else {
         lua.exec(PRE_WRATH_PET_CONSTANTS_LUA)?;
     }
     register_classic_bank_constants(lua)
@@ -440,9 +438,6 @@ fn register_compat_constant_values(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
     lua.exec("Constants.TalentConsts.NumTalentColumns = 4")?;
     lua.exec(COMPAT_CONSTANTS_LUA)?;
-    if ACTIVE_RETAIL_API_EPOCH == RetailApiEpoch::Retail12_0_0 {
-        lua.exec(RETAIL_12_0_0_POST_COMPAT_CONSTANT_OVERRIDES_LUA)?;
-    }
     Ok(())
 }
 

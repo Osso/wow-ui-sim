@@ -8,7 +8,7 @@ use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 
 use crate::c_api::{global_val, set_global_val};
-use sim_data_profile::model_scene::{self, Actor};
+use sim_data_profile::model_scene::{self, Actor, Camera};
 
 pub fn register_c_model_info(state: &mut LuaState) -> LuaResult<()> {
     let t = create_table(state);
@@ -75,8 +75,8 @@ fn c_model_info_get_model_scene_info_by_id(state: &mut LuaState) -> LuaResult<u3
 fn scene_member_tables(state: &mut LuaState, scene_id: i64) -> (Val, Val) {
     let camera_ids = create_table(state);
     let actor_ids = create_table(state);
-    for (index, id) in model_scene::scene_cameras(scene_id).enumerate() {
-        set_array_number(state, camera_ids, index + 1, id as f64);
+    for (index, camera) in model_scene::scene_cameras(scene_id).enumerate() {
+        set_array_number(state, camera_ids, index + 1, camera.id as f64);
     }
     for (index, actor) in model_scene::scene_actors(scene_id).enumerate() {
         set_array_number(state, actor_ids, index + 1, actor.id as f64);
@@ -92,13 +92,24 @@ fn c_model_info_get_model_scene_actor_info_by_id(state: &mut LuaState) -> LuaRes
 
     let info = create_table(state);
     state.push(info); // Rooted while CreateVector3D runs Lua.
-    let factory = global_val(state, "CreateVector3D");
-    let position = call_function_state(state, factory, &actor.position.map(number))?;
-    table_set_static(state, info, "position", position);
+    set_vector(state, info, "position", actor.position)?;
     let tag = create_string(state, actor.tag);
     table_set_static(state, info, "scriptTag", tag);
     set_actor_fields(state, info, actor);
     Ok(1)
+}
+
+/// `info` must be on the stack: `CreateVector3D` is a Lua function.
+fn set_vector(
+    state: &mut LuaState,
+    info: Val,
+    name: &'static str,
+    value: [f32; 3],
+) -> LuaResult<()> {
+    let factory = global_val(state, "CreateVector3D");
+    let vector = call_function_state(state, factory, &value.map(number))?;
+    table_set_static(state, info, name, vector);
+    Ok(())
 }
 
 /// `UIModelSceneActorFlag` (`UIModelInfoSharedDocumentation.lua`) names the origin bits.
@@ -156,8 +167,51 @@ fn optional_id(id: i64) -> Val {
 }
 
 fn c_model_info_get_model_scene_camera_info_by_id(state: &mut LuaState) -> LuaResult<u32> {
-    let _camera_id = i64::from_stack(state, 1)?;
-    Ok(0)
+    let camera_id = i64::from_stack(state, 1)?;
+    let Some(camera) = model_scene::camera(camera_id) else {
+        return Ok(0);
+    };
+
+    let info = create_table(state);
+    state.push(info); // Rooted while CreateVector3D runs Lua.
+    set_vector(state, info, "target", camera.target)?;
+    set_vector(
+        state,
+        info,
+        "zoomedTargetOffset",
+        camera.zoomed_target_offset,
+    )?;
+    let tag = create_string(state, camera.tag);
+    table_set_static(state, info, "scriptTag", tag);
+    let camera_type = create_string(state, CAMERA_TYPE);
+    table_set_static(state, info, "cameraType", camera_type);
+    set_camera_numbers(state, info, camera);
+    Ok(1)
+}
+
+/// The name of table value 0, the only one in the tables (clean-room answer 489: VERIFIED on
+/// Retail, Mists and Forever).
+const CAMERA_TYPE: &str = "OrbitCamera";
+
+fn set_camera_numbers(state: &mut LuaState, info: Val, camera: &Camera) {
+    let [yaw, pitch, roll] = camera.yaw_pitch_roll;
+    let [zoomed_yaw, zoomed_pitch, zoomed_roll] = camera.zoomed_yaw_pitch_roll;
+    let [min_zoom, max_zoom] = camera.zoom_range;
+    for (name, value) in [
+        ("modelSceneCameraID", Val::Num(camera.id as f64)),
+        ("yaw", number(yaw)),
+        ("pitch", number(pitch)),
+        ("roll", number(roll)),
+        ("zoomDistance", number(camera.zoom)),
+        ("minZoomDistance", number(min_zoom)),
+        ("maxZoomDistance", number(max_zoom)),
+        ("zoomedYawOffset", number(zoomed_yaw)),
+        ("zoomedPitchOffset", number(zoomed_pitch)),
+        ("zoomedRollOffset", number(zoomed_roll)),
+        ("flags", Val::Num(camera.flags.into())),
+    ] {
+        table_set_static(state, info, name, value);
+    }
 }
 
 fn set_array_number(state: &mut LuaState, table: Val, index: usize, value: f64) {

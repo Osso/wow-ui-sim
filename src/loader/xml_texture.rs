@@ -1,12 +1,11 @@
 //! Texture creation from XML definitions.
 
-use crate::lua_api::LoaderEnv;
 use crate::xml::collect_texture_mixins;
 
 use super::helpers::{
     emit_region_parent_refs, emit_region_size, escape_lua_string, resolve_masked_texture_key,
 };
-use super::helpers_anim::generate_animation_group_code;
+use super::helpers_anim::animation_groups_code;
 use super::xml_color::{lua_channels, lua_color_name};
 use super::xml_lua_args::XmlLuaArgs;
 use std::borrow::Cow;
@@ -87,6 +86,33 @@ fn emit_tex_coords_code(texture: &crate::xml::TextureXml) -> String {
     String::new()
 }
 
+fn emit_radial_progress_code(texture: &crate::xml::TextureXml) -> String {
+    let bar = texture.radial_progress_bar.as_ref();
+    let Some(bar) = bar.filter(|_| cfg!(modern_retail_api)) else {
+        return String::new();
+    };
+    // Each attribute applies alone; the element without one changes nothing.
+    let mut code = String::from("\n");
+    for (method, value) in [
+        ("Percent", bar.bar_fill_percent),
+        ("StartOffset", bar.start_offset),
+        ("EndOffset", bar.end_offset),
+        ("Feather", bar.feather),
+    ] {
+        if let Some(value) = value {
+            code.push_str(&format!(
+                "        tex:SetRadialProgressBar{method}({value})\n"
+            ));
+        }
+    }
+    if let Some(reverse) = bar.reverse {
+        code.push_str(&format!(
+            "        tex:SetRadialProgressBarReverse({reverse})\n"
+        ));
+    }
+    code
+}
+
 fn emit_mask_code(texture: &crate::xml::TextureXml) -> String {
     let Some(mask) = &texture.mask else {
         return String::new();
@@ -95,6 +121,18 @@ fn emit_mask_code(texture: &crate::xml::TextureXml) -> String {
         "\n        tex:SetMask(\"{}\")\n        ",
         escape_lua_string(mask)
     )
+}
+
+/// Lua for `snapToPixelGrid` and `texelSnappingBias`; nothing without the attributes.
+pub(super) fn pixel_grid_code(object: &str, texture: &crate::xml::TextureXml) -> String {
+    let mut code = String::new();
+    if let Some(snap) = texture.snap_to_pixel_grid {
+        code.push_str(&format!("{object}:SetSnapToPixelGrid({snap})\n"));
+    }
+    if let Some(bias) = texture.texel_snapping_bias {
+        code.push_str(&format!("{object}:SetTexelSnappingBias({bias})\n"));
+    }
+    code
 }
 
 /// Generate Lua code for texture source (file or atlas) and size.
@@ -108,6 +146,7 @@ fn generate_texture_source_code(texture: &crate::xml::TextureXml, is_mask: bool)
     code.push_str(&emit_file_code(texture));
     code.push_str(&emit_atlas_code(texture, is_mask));
     code.push_str(&emit_tex_coords_code(texture));
+    code.push_str(&emit_radial_progress_code(texture));
     // After the coordinates: SetTexCoord refuses a texture with an own mask.
     code.push_str(&emit_mask_code(texture));
     code.push_str(&emit_region_size("tex", texture.size.as_ref()));
@@ -265,11 +304,7 @@ fn generate_texture_visual_code(texture: &crate::xml::TextureXml, is_line: bool)
     code.push_str(&emit_color_code(texture));
     code.push_str(&emit_gradient_code(texture));
     code.push_str(&emit_tiling_flags_code(texture, is_line));
-    code.push_str(&emit_region_parent_refs(
-        "tex",
-        texture.parent_key.as_deref(),
-        texture.parent_array.as_deref(),
-    ));
+    code.push_str(&emit_region_parent_refs("tex", &texture.parent_links));
     code
 }
 
@@ -330,15 +365,26 @@ fn emit_line_thickness(texture: &crate::xml::TextureXml, is_line: bool) -> Strin
     String::new()
 }
 
-/// The `desaturated` attribute of the texture in the Lua variable `var`.
-pub(super) fn emit_desaturated(var: &str, texture: &crate::xml::TextureXml) -> String {
-    texture.desaturated.map_or_else(String::new, |desaturated| {
-        format!("\n        {var}:SetDesaturated({desaturated})\n        ")
-    })
+/// The `desaturated` and `rotation` attributes of the texture in the Lua variable `var`.
+pub(super) fn emit_desaturation_and_rotation(
+    var: &str,
+    texture: &crate::xml::TextureXml,
+) -> String {
+    let mut code = String::new();
+    if let Some(desaturated) = texture.desaturated {
+        code.push_str(&format!(
+            "\n        {var}:SetDesaturated({desaturated})\n        "
+        ));
+    }
+    if let Some(degrees) = texture.rotation {
+        let radians = degrees.to_radians();
+        code.push_str(&format!("\n        {var}:SetRotation({radians})\n        "));
+    }
+    code
 }
 
 fn emit_texture_visibility(texture: &crate::xml::TextureXml) -> String {
-    let mut code = emit_desaturated("tex", texture);
+    let mut code = emit_desaturation_and_rotation("tex", texture);
     if texture.hidden == Some(true) {
         code.push_str("\n        tex:Hide()\n        ");
     }
@@ -406,6 +452,26 @@ pub(super) fn build_texture_lua(
         sub_level,
         args,
     );
+    code.push_str(&texture_body_code(
+        texture,
+        subst_parent_name,
+        is_mask,
+        is_line,
+        args,
+    ));
+    code
+}
+
+/// The content of a texture after its creation, in the order of the client (clean-room answer
+/// 477). The chunk must hold the region in `tex` and its parent in `parent`.
+pub(super) fn texture_body_code(
+    texture: &crate::xml::TextureXml,
+    subst_parent_name: &str,
+    is_mask: bool,
+    is_line: bool,
+    args: &mut XmlLuaArgs,
+) -> String {
+    let mut code = String::new();
     append_texture_properties(&mut code, texture, is_mask, is_line);
     code.push_str(&emit_sourceless_wrap_code(texture, args));
     if is_line {
@@ -424,11 +490,16 @@ fn append_texture_properties(
     is_line: bool,
 ) {
     code.push_str(&generate_mixin_code(texture));
+    code.push_str(&super::xml_frame_codegen::generate_key_values_code(
+        texture.key_values.as_ref(),
+        "tex",
+    ));
     code.push_str(&emit_line_thickness(texture, is_line));
     code.push_str(&generate_texture_source_code(texture, is_mask));
     if let Some(scale) = texture.scale {
         code.push_str(&format!("tex:SetScale({scale})\n"));
     }
+    code.push_str(&pixel_grid_code("tex", texture));
     code.push_str(&generate_texture_visual_code(texture, is_line));
 }
 
@@ -440,36 +511,13 @@ fn append_texture_finalize(
 ) {
     code.push_str(&emit_texture_visibility(texture));
     code.push_str(&emit_masked_textures(texture, is_mask, args));
-    code.push_str(&super::xml_frame_codegen::generate_key_values_code(
-        texture.key_values.as_ref(),
+    let animations = texture.animations.iter().flat_map(|own| &own.animations);
+    code.push_str(&animation_groups_code(animations, "tex"));
+    code.push_str(&super::helpers::region_scripts_code(
         "tex",
+        texture.scripts.as_slice(),
     ));
-    if let Some(scripts) = &texture.scripts {
-        code.push_str(&super::helpers::generate_scripts_code_for_target(
-            "tex", scripts,
-        ));
-        if !scripts.on_load.is_empty() {
-            code.push_str(IMMEDIATE_TEXTURE_ONLOAD_LUA);
-        }
-    }
 }
-
-const IMMEDIATE_TEXTURE_ONLOAD_LUA: &str = r#"
-        do
-            local __onload = tex:GetScript("OnLoad")
-            if __onload then
-                local __ok, __err = pcall(__onload, tex)
-                if not __ok then
-                    local __report = GetGlobalEnvironment().debug.getregistry()["__report_script_error"]
-                    if __report then
-                        __report("[OnLoad] " .. tostring(tex.GetName and tex:GetName() or "?") .. ": " .. tostring(__err))
-                    else
-                        error(__err)
-                    end
-                end
-            end
-        end
-        "#;
 
 /// VERIFIED (clean-room 227): a layer Texture or MaskTexture without a point
 /// after its XML load fills its parent, with any size, atlas or parentKey.
@@ -488,8 +536,7 @@ fn append_texture_anchors(
     }
 }
 
-/// VERIFIED (clean-room 157): `<Anchors>`, or `setAllPoints="true"` without
-/// them, anchor the main layout of a `<Line>`. Neither sets an end, and no
+/// VERIFIED (clean-room 157): `<Anchors>` and `setAllPoints="true"` anchor the main layout of a `<Line>`. Neither sets an end, and no
 /// anchor is implied. The ends come from `<StartAnchor>` and `<EndAnchor>`.
 fn append_line_anchors(
     code: &mut String,
@@ -497,12 +544,13 @@ fn append_line_anchors(
     parent_name: &str,
     args: &mut XmlLuaArgs,
 ) {
+    if texture.set_all_points == Some(true) {
+        let set_all_points = args.bind_line_all_points();
+        code.push_str(&format!("\n        {set_all_points}(tex, true)\n        "));
+    }
     if let Some(anchors) = &texture.anchors {
         let anchors = normalize_published_texture_self_key(texture, anchors);
         code.push_str(&args.line_anchor_code(&anchors, "tex", parent_name));
-    } else if texture.set_all_points == Some(true) {
-        let set_all_points = args.bind_line_all_points();
-        code.push_str(&format!("\n        {set_all_points}(tex, true)\n        "));
     }
     for (is_start, end) in [(true, &texture.start_anchor), (false, &texture.end_anchor)] {
         code.push_str(&line_end_code(is_start, end.as_ref(), parent_name, args));
@@ -535,21 +583,21 @@ fn line_end_code(
     )
 }
 
-/// Own parentKey is published immediately before these anchors are emitted.
-/// Only that direct self-key becomes parent-relative; sibling/missing keys stay unchanged.
+/// The parentKeys of the region are published immediately before these anchors are emitted.
+/// Only such a direct self-key becomes parent-relative; sibling/missing keys stay unchanged.
 fn normalize_published_texture_self_key<'a>(
     texture: &crate::xml::TextureXml,
     anchors: &'a crate::xml::AnchorsXml,
 ) -> Cow<'a, crate::xml::AnchorsXml> {
-    let Some(parent_key) = texture.parent_key.as_deref() else {
-        return Cow::Borrowed(anchors);
+    let is_self_key = |anchor: &crate::xml::AnchorXml| {
+        let relative_key = anchor.relative_key.as_deref();
+        relative_key
+            .and_then(|key| key.strip_prefix("$parent."))
+            .is_some_and(|own| {
+                let mut links = texture.parent_links.iter();
+                !own.contains('.') && links.any(|link| link.key.as_deref() == Some(own))
+            })
     };
-    if parent_key.contains('.') {
-        return Cow::Borrowed(anchors);
-    }
-    let self_key = format!("$parent.{parent_key}");
-    let is_self_key =
-        |anchor: &crate::xml::AnchorXml| anchor.relative_key.as_deref() == Some(self_key.as_str());
     if !anchors.anchors.iter().any(is_self_key) {
         return Cow::Borrowed(anchors);
     }
@@ -561,29 +609,4 @@ fn normalize_published_texture_self_key<'a>(
         }
     }
     Cow::Owned(normalized)
-}
-
-/// Process animation groups on a texture created from XML.
-pub(super) fn apply_texture_animations_xml(
-    env: &LoaderEnv<'_>,
-    texture: &crate::xml::TextureXml,
-    id: u64,
-) {
-    let Some(anims) = &texture.animations else {
-        return;
-    };
-    let mut args = XmlLuaArgs::default();
-    let mut anim_code = format!("local frame = {}\n", args.bind_frame_id(id));
-    for anim_group_xml in &anims.animations {
-        if anim_group_xml.is_virtual == Some(true) {
-            if let Some(ref name) = anim_group_xml.name {
-                crate::xml::register_anim_group_template(name, anim_group_xml.clone());
-            }
-            continue;
-        }
-        anim_code.push_str(&generate_animation_group_code(anim_group_xml, "frame"));
-    }
-    if let Err(error) = env.exec_with_args(&anim_code, &args.values) {
-        eprintln!("[AnimSetup] texture {id}: {error}");
-    }
 }

@@ -12,7 +12,7 @@ VERIFIED consumer: GameDialogDefs.lua:2976–2989 accepts the original queue sta
 
 ## Talent reset
 
-VERIFIED: SharedTraitsDocumentation.lua:640 declares ResetTreeByCurrency(configID, treeID, traitCurrencyID); Blizzard_ClassTalentsFrame.lua:820–834 calls it twice for All, excluding Hero Talents. INFERRED: refund purchased ranks of the currency in the active tree and clear their selections in staged state, with existing node and currency notifications. UNKNOWN: native dependency and error ordering.
+VERIFIED: SharedTraitsDocumentation.lua:640 declares ResetTreeByCurrency(configID, treeID, traitCurrencyID); Blizzard_ClassTalentsFrame.lua:820–834 calls it twice for All, excluding Hero Talents. INFERRED: refund purchased ranks of the currency in the active tree and clear their selections in staged state, with the events of [the talents panel](talents-panel.md). UNKNOWN: native error ordering.
 
 ## Stable and collection drag
 

@@ -361,6 +361,8 @@ pub struct RegistryQuadBatchParams<'a, 'font> {
     pub tooltip_data: Option<&'a TooltipDataMap>,
     pub quest_blobs: Option<&'a QuestBlobMap>,
     pub strata_buckets: &'a [Vec<u64>],
+    /// The UI clock of the picture, in seconds: cooldowns and fading messages use it.
+    pub elapsed_secs: f64,
 }
 
 impl<'a, 'font> RegistryQuadBatchParams<'a, 'font> {
@@ -379,7 +381,13 @@ impl<'a, 'font> RegistryQuadBatchParams<'a, 'font> {
             tooltip_data: None,
             quest_blobs: None,
             strata_buckets,
+            elapsed_secs: 0.0,
         }
+    }
+
+    pub fn elapsed_secs(mut self, elapsed_secs: f64) -> Self {
+        self.elapsed_secs = elapsed_secs;
+        self
     }
 
     pub fn root_name(mut self, root_name: Option<&'a str>) -> Self {
@@ -429,7 +437,12 @@ pub fn build_quad_batch_for_registry_with_quest_blobs(
         .root_name
         .map(|name| collect_subtree_ids(params.registry, name));
     emit_cached_strata(&mut batch, &mut params, &visible_ids);
-    append_hover_highlight(&mut batch, &params, &visible_ids);
+    let hovered_id = params
+        .hovered_frame
+        .filter(|id| visible_ids.as_ref().is_none_or(|ids| ids.contains(id)));
+    if let Some(hovered_id) = hovered_id {
+        append_hover_highlight(&mut batch, params.registry, hovered_id);
+    }
     batch
 }
 
@@ -480,21 +493,19 @@ fn emit_cached_strata(
                 message_frames: params.message_frames,
                 tooltip_data: params.tooltip_data,
                 quest_blobs: params.quest_blobs,
-                elapsed_secs: 0.0,
+                elapsed_secs: params.elapsed_secs,
             },
         );
     }
 }
 
-fn append_hover_highlight(
+/// Append the highlight of the hovered button, for screenshots and the live overlay.
+pub(super) fn append_hover_highlight(
     batch: &mut QuadBatch,
-    params: &RegistryQuadBatchParams<'_, '_>,
-    visible_ids: &Option<FxHashSet<u64>>,
+    registry: &WidgetRegistry,
+    hovered_id: u64,
 ) {
-    let hovered_id = params
-        .hovered_frame
-        .filter(|id| visible_ids.as_ref().is_none_or(|ids| ids.contains(id)));
-    let Some(frame) = hovered_id.and_then(|id| params.registry.get(id)) else {
+    let Some(frame) = registry.get(hovered_id) else {
         return;
     };
     if !matches!(
@@ -503,11 +514,11 @@ fn append_hover_highlight(
     ) {
         return;
     }
-    if !super::button_vis::should_append_hover_highlight(params.registry, frame) {
+    if !super::button_vis::should_append_hover_highlight(registry, frame) {
         return;
     }
 
-    append_hover_highlight_from_frame(batch, params.registry, frame);
+    append_hover_highlight_from_frame(batch, registry, frame);
 }
 
 fn append_hover_highlight_from_frame(

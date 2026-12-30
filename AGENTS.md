@@ -271,7 +271,7 @@ When `#[cfg(any(feature = "client-X", feature = "client-Y"))]` (or the equivalen
 
 The current shared modules:
 
-- **`src/wrath/`** — compiled under `client-wrath` + `client-mists` + `client-era` + `client-anniversary` (gated in `src/lib.rs`). Provides `frame_methods::register_all` (no-op stubs for backdrop / depth / player-texture methods every non-retail profile needs) and `is_registerable_event` (permissive — accepts any non-empty event name, since the mainline `events.yaml` strict list doesn't cover pre-Cata content).
+- **`src/wrath/`** — compiled under `client-wrath` + `client-mists` + `client-era` + `client-anniversary` (gated in `src/lib.rs`). Provides `frame_methods::register_all` (no-op stubs for backdrop / depth / player-texture methods every non-retail profile needs).
 - **`src/era/`** — compiled under `client-era` + `client-anniversary` (vanilla content; the underlying API gaps are near-identical).
 - **`src/mists/`** — compiled only under `client-mists` (no profile shares it).
 
@@ -301,7 +301,7 @@ Uses **Lua 5.1 semantics** on the `rilua` runtime.
 
 ### Running the Simulator
 
-- Sealed/standalone test executables, except the `wow_ui_sim_core` unit tests, outside Cargo's `deps/` or `build/<pkg>/<hash>/out/` do not receive automatic CVar isolation (`src/cvars.rs::default_storage_path`). Use a fresh child-only `XDG_DATA_HOME` containing a byte-exact copy of the **current** persisted `wow-sim/cvars.json`. Record the original's stat/hash before and after, including launcher exceptions; never reset or restore it.
+- Sealed/standalone test executables, except the `wow_ui_sim_core` unit tests, outside Cargo's `deps/` or `build/<pkg>/<hash>/out/` do not receive automatic CVar isolation (`src/paths.rs::default_constructor_session_wtf_path`). A `wow-sim` that a test starts is no test executable: start it through `tests/common/bounded_process.rs`, which gives it a private data folder. Otherwise use a fresh child-only `XDG_DATA_HOME` containing a byte-exact copy of the **current** persisted `wow-sim/cvars.json`. Record the original's stat/hash before and after, including launcher exceptions; never reset or restore it.
 
 **CRITICAL: Always compile separately from running.** Never use `cargo run` directly with a timeout — compilation alone can take 30s+ and the timeout kills the build mid-compile, wasting all progress. Always build first, then run:
 ```bash

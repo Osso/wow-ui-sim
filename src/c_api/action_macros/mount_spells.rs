@@ -22,6 +22,11 @@ pub(crate) fn known_mount_spells(sim: &SimState) -> impl Iterator<Item = u32> {
     collected.into_iter().flatten()
 }
 
+/// INFERRED: a collected mount is usable on every client, also where it is not a known spell.
+pub(crate) fn is_collected_mount_spell(sim: &SimState, spell_id: u32) -> bool {
+    collected_mount_spells(sim).any(|spell| spell == spell_id)
+}
+
 /// Whether the spell summons a mount, collected or not.
 pub(crate) fn is_mount_spell(sim: &SimState, spell_id: u32) -> bool {
     let mut mounts = sim.world.mounts.iter();

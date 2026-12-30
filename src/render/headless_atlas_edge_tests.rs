@@ -60,3 +60,36 @@ fn adjacent_full_atlas_slots_preserve_edges_for_opaque_and_translucent_texels() 
         }
     }
 }
+
+/// The covered quarters of a textured swipe, clockwise from the upper right one.
+fn covered_quarters(sweep: [f32; 2]) -> [bool; 4] {
+    let mut batch = QuadBatch::default();
+    let bounds = Rectangle::new(Point::ORIGIN, Size::new(128.0, 128.0));
+    batch.push_cooldown_swipe_path(bounds, sweep, "swipe", [1.0; 4], None);
+    let texture = GpuTextureData {
+        path: "swipe".into(),
+        width: 64,
+        height: 64,
+        rgba: [255u8, 0, 0, 255].repeat(64 * 64).into(),
+    };
+    let mut primitive =
+        WowUiPrimitive::new_merged_with_textures(Arc::new(batch), vec![texture], Vec::new());
+    let image = HeadlessRenderContext::new(128, 128)
+        .expect("headless GPU")
+        .render(&mut primitive)
+        .expect("read back");
+    [(96, 32), (96, 96), (32, 96), (32, 32)].map(|(x, y)| image.get_pixel(x, y).0[0] > 200)
+}
+
+#[test]
+fn a_textured_swipe_covers_the_part_after_its_sweep() {
+    for (sweep, covered) in [
+        ([0.0, 0.0], [true, true, true, true]),
+        ([0.25, 0.0], [false, true, true, true]),
+        ([0.75, 0.25], [true, false, false, false]),
+        ([0.75, -0.25], [false, false, true, false]),
+        ([1.0, 0.0], [false, false, false, false]),
+    ] {
+        assert_eq!(covered_quarters(sweep), covered, "{sweep:?}");
+    }
+}

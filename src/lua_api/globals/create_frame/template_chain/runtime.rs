@@ -1,4 +1,5 @@
 use crate::lua_api::LoaderEnv;
+use crate::lua_api::globals::create_frame::log_uncreatable_xml_type;
 use crate::lua_api::globals::real::source_location::record_element_line;
 use crate::lua_api::methods::{
     borrow_lua, borrow_state, borrow_state_mut, frame_ref, state_handle,
@@ -42,7 +43,6 @@ pub(super) fn create_template_node_content(
             FrameChildElement::Layers(layers) => super::runtime_loader_effects::apply_node_layers(
                 state,
                 node_frame,
-                node,
                 layers,
                 layer_source,
             )?,
@@ -124,51 +124,63 @@ fn create_template_child_frame(
     child_tag: &'static str,
     deferred_on_loads: &mut Vec<u64>,
 ) -> LuaResult<Option<u64>> {
+    let screen = borrow_state(state)?.screen_kind;
     let Some((frame, widget_type_name, intrinsic)) =
         crate::loader::frame_element_to_type(child_frame, child_tag)
+            .filter(|(_, name, _)| !log_uncreatable_xml_type(name, screen))
     else {
         return Ok(None);
     };
-    let screen = borrow_state(state)?.screen_kind;
-    if crate::lua_api::globals::create_frame::log_uncreatable_xml_type(widget_type_name, screen) {
-        return Ok(None);
-    }
     let own_list = super::build_child_inherits(intrinsic, frame.inherits.as_deref());
     let mut frame = Cow::Borrowed(frame);
     if let Some(list) = super::list_without_templates_in_use(state, own_list.as_deref())? {
         frame.to_mut().inherits = Some(list);
     }
     let frame = &*frame;
-    let inherited_chain = super::build_child_inherits(intrinsic, frame.inherits.as_deref());
+    let named_parent = crate::xml::resolve_frame_parent(frame);
+    let subst_parent = named_parent.as_deref().unwrap_or(subst_parent);
+    let creation_parent = find_child_parent(state, named_parent.as_deref(), parent_id)?;
     let child_name = super::template_child_name(frame.name.as_deref(), subst_parent);
     let child_id =
-        instantiate_template_child(state, parent_id, frame, widget_type_name, &child_name)?;
+        instantiate_template_child(state, creation_parent, frame, widget_type_name, &child_name)?;
     record_element_line(&mut *borrow_state_mut(state)?, child_id, frame);
-    assign_child_parent_refs(state, parent_id, child_id, frame);
     apply_child_template_properties(state, child_id, frame, intrinsic, subst_parent)?;
     finalize_runtime_template_child(
         state,
         state_rc,
-        parent_id,
         child_id,
         &child_name,
         subst_parent,
         frame,
-        inherited_chain.as_deref(),
         deferred_on_loads,
     )?;
     Ok(Some(child_id))
 }
 
+/// A `parent` replaces the enclosing frame. One that names no frame gives an error and no parent
+/// (answer 475 Q4).
+fn find_child_parent(
+    state: &LuaState,
+    named_parent: Option<&str>,
+    enclosing_id: u64,
+) -> LuaResult<Option<u64>> {
+    let Some(name) = named_parent else {
+        return Ok(Some(enclosing_id));
+    };
+    let id = borrow_state(state)?.widgets.get_id_by_name(name);
+    if id.is_none() {
+        crate::loader::helpers::report_missing_parent(state, name);
+    }
+    Ok(id)
+}
+
 fn finalize_runtime_template_child(
     state: &mut LuaState,
     state_rc: &Rc<RefCell<crate::lua_api::SimState>>,
-    parent_id: u64,
     child_id: u64,
     child_name: &str,
     subst_parent: &str,
     frame: &crate::xml::FrameXml,
-    _inherited_chain: Option<&str>,
     deferred_on_loads: &mut Vec<u64>,
 ) -> LuaResult<()> {
     let child_subst = child_runtime_subst(frame, child_name, subst_parent);
@@ -184,7 +196,7 @@ fn finalize_runtime_template_child(
     ensure_runtime_button_texture_slots(state, child_id, child_subst, frame, slot_order)?;
     finish_direct_child(state, child_id, &child_ref, child_subst, frame)?;
     deferred_on_loads.push(child_id);
-    publish_anonymous_wrapper_layer_keys_to_parent(state, parent_id, frame, child_subst)
+    Ok(())
 }
 
 /// Extras of the child node, then the parentKey repairs and late anchors.
@@ -199,33 +211,7 @@ fn finish_direct_child(
     apply_runtime_template_loader_effects(state, child_id, child_ref, child_subst, frame, None)?;
     repair_runtime_direct_layer_parent_keys(state, child_id, child_subst, frame)?;
     crate::lua_api::globals::template::repair_direct_child_parent_keys(state, child_id)?;
-    crate::lua_api::globals::template::repair_transparent_wrapper_parent_key_aliases(
-        state, child_id,
-    )?;
     super::reindex_runtime_template_anchors(state, child_id)
-}
-
-fn publish_anonymous_wrapper_layer_keys_to_parent(
-    state: &mut LuaState,
-    parent_id: u64,
-    frame: &crate::xml::FrameXml,
-    name_parent: &str,
-) -> LuaResult<()> {
-    if frame.name.is_some() || frame.parent_key.is_some() {
-        return Ok(());
-    }
-
-    let repairs =
-        collect_runtime_direct_layer_parent_key_repairs(state, parent_id, name_parent, frame)?;
-    for (parent_key, child_id) in repairs {
-        crate::lua_api::globals::template::assign_parent_key(
-            state,
-            parent_id,
-            &parent_key,
-            child_id,
-        )?;
-    }
-    Ok(())
 }
 
 fn repair_runtime_direct_layer_parent_keys(
@@ -260,12 +246,12 @@ pub(super) fn repair_runtime_template_chain_layer_parent_keys(
 }
 
 fn collect_runtime_direct_layer_parent_key_repairs(
-    state: &LuaState,
+    state: &mut LuaState,
     frame_id: u64,
     name_parent: &str,
     frame: &crate::xml::FrameXml,
 ) -> LuaResult<Vec<(String, u64)>> {
-    let desired = direct_layer_parent_key_children(frame, name_parent);
+    let desired = direct_layer_parent_key_children(state, frame, name_parent);
     if desired.is_empty() {
         return Ok(Vec::new());
     }
@@ -290,6 +276,7 @@ fn collect_runtime_direct_layer_parent_key_repairs(
 }
 
 fn direct_layer_parent_key_children(
+    state: &mut LuaState,
     frame: &crate::xml::FrameXml,
     name_parent: &str,
 ) -> Vec<(String, String)> {
@@ -297,46 +284,43 @@ fn direct_layer_parent_key_children(
     for layers in frame.layers() {
         for layer in &layers.layers {
             for element in &layer.elements {
-                if let Some((parent_key, child_name)) =
-                    direct_layer_parent_key_child(element, name_parent)
-                {
-                    children.push((parent_key, child_name));
-                }
+                children.extend(direct_layer_parent_key_child(state, element, name_parent));
             }
         }
     }
     children
 }
 
+/// Each parentKey of a layer region, with the name of the region.
 fn direct_layer_parent_key_child(
+    state: &mut LuaState,
     element: &crate::xml::LayerElement,
     name_parent: &str,
-) -> Option<(String, String)> {
-    match element {
+) -> Vec<(String, String)> {
+    let (name, links, prefix) = match element {
         crate::xml::LayerElement::Texture(texture)
         | crate::xml::LayerElement::Line(texture)
         | crate::xml::LayerElement::MaskTexture(texture) => {
             let resolved = crate::xml::resolve_texture_inheritance(texture);
-            let parent_key = resolved.parent_key.clone()?;
-            let child_name = crate::loader::helpers::resolve_child_name(
-                resolved.name.as_deref(),
-                name_parent,
-                "__tex_",
-            );
-            Some((parent_key, child_name))
+            (&texture.name, resolved.parent_links, "__tex_")
         }
         crate::xml::LayerElement::FontString(font_string) => {
-            let parent_key = font_string.parent_key.clone()?;
-            let child_name = crate::loader::helpers::resolve_child_name(
-                font_string.name.as_deref(),
-                name_parent,
-                "__fs_",
-            );
-            Some((parent_key, child_name))
+            let resolved = crate::xml::resolve_font_string_inheritance(font_string, &mut |name| {
+                super::has_named_font_global(state, name)
+            });
+            (&font_string.name, resolved.parent_links, "__fs_")
         }
         // The layer batch publishes VectorGraphics keys; never repair them with a Texture.
-        crate::xml::LayerElement::VectorGraphics(_) => None,
+        crate::xml::LayerElement::VectorGraphics(_) => return Vec::new(),
+    };
+    let keys: Vec<_> = links.into_iter().filter_map(|link| link.key).collect();
+    if keys.is_empty() {
+        return Vec::new();
     }
+    let child_name =
+        crate::loader::helpers::resolve_child_name(name.as_deref(), name_parent, prefix);
+    let named = keys.into_iter().map(|key| (key, child_name.clone()));
+    named.collect()
 }
 
 fn sole_direct_texture_child(sim: &crate::lua_api::SimState, frame_id: u64) -> Option<u64> {
@@ -364,63 +348,22 @@ fn child_runtime_subst<'a>(
 
 fn instantiate_template_child(
     state: &mut LuaState,
-    parent_id: u64,
+    parent_id: Option<u64>,
     frame: &crate::xml::FrameXml,
     widget_type_name: &str,
     child_name: &str,
 ) -> LuaResult<u64> {
     let widget_type = WidgetType::from_str(widget_type_name)
         .ok_or_else(|| rilua::runtime_error(format!("unknown widget type '{widget_type_name}'")))?;
-    let id = crate::lua_api::globals::create_frame::create_frame_instance(
+    crate::lua_api::globals::create_frame::create_frame_instance(
         state,
         widget_type,
         widget_type_name,
         crate::loader::helpers::xml_frame_name(frame, child_name).map(str::to_owned),
-        Some(parent_id),
+        parent_id,
         true,
         frame.xml_id,
-    )?;
-    let mut sim = borrow_state_mut(state)?;
-    register_template_identity(&mut sim, id, frame.name.is_none())
-}
-
-fn register_template_identity(
-    sim: &mut crate::lua_api::SimState,
-    id: u64,
-    anonymous: bool,
-) -> LuaResult<u64> {
-    let child = sim
-        .widgets
-        .get_mut(id)
-        .ok_or_else(|| rilua::runtime_error("missing template child"))?;
-    child.anonymous_template_child = anonymous;
-    Ok(id)
-}
-
-fn assign_child_parent_refs(
-    state: &mut LuaState,
-    parent_id: u64,
-    child_id: u64,
-    frame: &crate::xml::FrameXml,
-) {
-    if let Some(parent_key) = super::resolve_inherited_string(frame, |t| t.parent_key.as_ref()) {
-        let _ = crate::lua_api::globals::template::declare_parent_key(
-            state,
-            parent_id,
-            &parent_key,
-            child_id,
-        );
-    }
-    // Template-inherited parentArray is applied by the runtime template chain.
-    // Register only the child frame's direct parentArray here to avoid duplicates.
-    if let Some(parent_array) = frame.parent_array.as_ref() {
-        crate::lua_api::globals::create_frame::append_parent_array_entry(
-            state,
-            parent_id,
-            parent_array,
-            child_id,
-        );
-    }
+    )
 }
 
 fn apply_child_template_properties(
@@ -615,9 +558,8 @@ pub(super) fn apply_template_node_layout(
     frame_id: u64,
     node: &crate::xml::FrameXml,
     name_parent: &str,
-    positions_frame: bool,
 ) -> LuaResult<()> {
-    let apply_anchors = positions_frame && !state_rc.borrow().defer_xml_frame_anchors;
+    let apply_anchors = !state_rc.borrow().defer_xml_frame_anchors;
     apply_layout_properties(
         state,
         state_rc,
@@ -678,9 +620,10 @@ fn apply_layout_properties(
     } else {
         ""
     };
-    direct::apply_xml_set_all_points(state_rc, frame_id, frame, point_templates);
     if apply_anchors {
-        direct::apply_xml_anchors(state_rc, frame_id, frame, point_templates, name_parent);
+        direct::apply_xml_points(state_rc, frame_id, frame, point_templates, name_parent);
+    } else {
+        direct::apply_node_set_all_points(&mut state_rc.borrow_mut(), frame_id, frame);
     }
     apply_xml_node_visibility(state, state_rc, frame_id, frame, inherits)?;
     direct::apply_xml_alpha(state_rc, frame_id, frame, inherits);

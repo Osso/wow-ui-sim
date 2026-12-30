@@ -2,12 +2,13 @@
 
 `gen_item_effect_texts.py` uses this module: each effect that such a text names needs a row in
 `data/item_effect_texts/<client>-amounts.tsv`. The texts are in Rust sources, except the ones that
-Forever reads from its spell cache and the aura texts of Retail.
+Forever reads from its spell cache and the aura texts.
 """
 
-import json
 import re
 from pathlib import Path
+
+from talent_points import CLIENTS as TALENT_CLIENTS
 
 ROOT = Path(__file__).resolve().parent.parent
 SHARED = "crates/sim-data/data/spell_descriptions.rs"
@@ -20,7 +21,10 @@ FOREVER = (
 FOREVER_CACHE_IDS = "data/forever-spell-ids.txt"
 BOOK = "src/lua_api/globals/spellbook_data.rs"
 RETAIL_BOOK = "src/lua_api/globals/spellbook_data/retail.rs"
-RETAIL_AURAS = "data/spell-catalog/retail-aura-description-comparison.json"
+# The auras that the simulator applies itself: the buffs and debuffs of the seeded units, and the seeded mounts.
+SEEDED_AURAS = "src/lua_api/game_data/seeded_auras.rs"
+SEEDED_MOUNTS = "src/lua_api/state_defaults.rs"
+FOREVER_MOUNTS = "data/db2/wowforever-1.60.1.70707/MountRows.tsv"
 
 RUST_TEXT = r'(?:r(?P<hashes>#*)"(?P<raw>.*?)"(?P=hashes)|"(?P<text>(?:[^"\\]|\\.)*)")'
 SHARED_ENTRY = re.compile(r"\(\s*(\d+),\s*" + RUST_TEXT, re.S)
@@ -35,9 +39,9 @@ CLIENT_NAME = re.compile(r'\("(\w+)", Name::')
 VARIABLES_ARM = re.compile(r"\b(\d+) => &\[(.*?)\]", re.S)
 VARIABLES_CONST = re.compile(r"_VARIABLES: .*?&\[(.*?)\];", re.S)
 # The values that come from the rows of a spell: amounts, periods, radii, chain amplitudes, durations, counts.
-AMOUNT = re.compile(r"\$(?:[*/]\d+;)?(?:\d*(?:proccooldown|[smoSMO]|[taAdfFxhnuiHNUI](?![A-Za-z]))\d*|<\w+>)")
+AMOUNT = re.compile(r"\$(?:[*/]\d+;)?(?:\d*(?:proccooldown|[smoSMO]|[taAdfFxhnuivHNUIV](?![A-Za-z]))\d*|<\w+>)")
 # The variables without a value in the resolver: `$<name>`, and the letters and names of the other ones.
-UNREAD = re.compile(r"<\w+>|\$(?:[*/]\d+;)?\d*(?:[beErRT](?![A-Za-z])|ec|procrppm|ctrmax|sw)")
+UNREAD = re.compile(r"<\w+>|\$(?:[*/]\d+;)?\d*(?:[beErRT](?![A-Za-z])|ec|procrppm|maxcast|ctrmax|sw)")
 # A variable or an expression of a text. Two texts that differ only here can show the same.
 VARIABLE = re.compile(
     r"\$\{[^}]*\}(?:\.\d)?|\$\?[^\[]*|\$@\w+|\$<\w+>|\$[lg][^;]*;|\$(?:[*/]\d+;)?\d*[A-Za-z]\d*"
@@ -45,6 +49,10 @@ VARIABLE = re.compile(
 # A spell of a book in Rust, `passive(3127)`, and the lines of the professions, that each client has.
 BOOK_SPELL = re.compile(r"\b(?:spell|passive)\((\d+)\)")
 PROFESSIONS = re.compile(r"static (?:BLACKSMITHING|MINING)_SPELLS.*?\];", re.S)
+# `(19740, "player", true)` and `(7386, 30.0, 1, None)`.
+SEEDED_AURA = re.compile(r"\((\d{3,}), ")
+# `spell_id: 458` and `older_mount((246, 59567, 236230)`.
+SEEDED_MOUNT = re.compile(r"\bspell_id: (\d+)|\bolder_mount\(\(\d+, (\d+)")
 # The text of another spell.
 OTHER_TEXT = re.compile(r"\$@spell(desc|aura)(\d+)")
 ESCAPES = {"n": "\n", "r": "\r", "t": "\t"}
@@ -88,12 +96,33 @@ def forever_texts(tables):
     rows = tables.by_id("Spell")
     for spell in map(int, (ROOT / FOREVER_CACHE_IDS).read_text().split()):
         yield spell, rows[spell]["Description_lang"]
-        yield spell, rows[spell]["AuraDescription_lang"]
 
 
-def retail_aura_texts():
-    for spell, row in json.loads((ROOT / RETAIL_AURAS).read_text())["spells"].items():
-        yield int(spell), row["aura_description"] or ""
+def seeded_auras(client):
+    """The auras and the mounts that the simulator applies on some client."""
+    read = lambda path: (ROOT / path).read_text()
+    auras = SEEDED_AURA.findall(read(SEEDED_AURAS))
+    mounts = [spell or older for spell, older in SEEDED_MOUNT.findall(read(SEEDED_MOUNTS))]
+    if client in ("era", "wowforever"):
+        mounts = [row.split("\t")[1] for row in read(FOREVER_MOUNTS).splitlines() if row[:1].isdigit()]
+    cached = read(FOREVER_CACHE_IDS).split() if client == "wowforever" else []
+    return set(map(int, auras + mounts + cached))
+
+
+def aura_texts(tables, spells):
+    """`{spell: text}` of the auras of `spells`, of the spells that these trigger, and of the seeded auras. Also the
+    auras that such a text names."""
+    known = tables.by_id("Spell")
+    triggered = {
+        int(row["EffectTriggerSpell"]) for row in tables.rows("SpellEffect") if int(row["SpellID"]) in spells
+    }
+    wanted = spells | triggered | seeded_auras(tables.client)
+    texts = {}
+    while wanted := {spell for spell in wanted if spell in known} - texts.keys():
+        texts |= {spell: known[spell]["AuraDescription_lang"] or "" for spell in wanted}
+        named = [text for spell in wanted for text in (texts[spell], known[spell]["Description_lang"] or "")]
+        wanted = {int(spell) for text in named for kind, spell in OTHER_TEXT.findall(text) if kind == "aura"}
+    return {spell: text for spell, text in sorted(texts.items()) if text.strip()}
 
 
 def shared_spells():
@@ -141,10 +170,26 @@ def book_spells(client):
     return set(map(int, re.findall(r"^S\t(\d+)\t", rows, re.M) + BOOK_SPELL.findall(professions)))
 
 
+def trainer_spells(client):
+    """The spells of the class trainers. Only the clients with such trainers have a list."""
+    path = ROOT / f"data/class_trainers/{client}.tsv"
+    if not path.exists():
+        return set()
+    return {int(row.split("\t")[1]) for row in path.read_text().splitlines() if not row.startswith("#")}
+
+
+def talent_spells(tables):
+    """The spells of the talents, as Agony. The Retail and PTR lists of the spellbook do not have them."""
+    if tables.client not in TALENT_CLIENTS:
+        return set()
+    columns = ("SpellID", "OverridesSpellID", "VisibleSpellID")
+    return {int(row[column]) for row in tables.rows("TraitDefinition") for column in columns} - {0}
+
+
 def spells_of_trait_texts(tables):
     """The spells whose text is in the own text of a talent, as `$@spelldesc432496` in the one of Holy Armaments, and
     that the shared Retail extract does not have."""
-    if tables.client not in ("retail", "ptr", "wowforever"):
+    if tables.client not in TALENT_CLIENTS:
         return
     shared = dict(entries(SHARED, SHARED_ENTRY))
     for row in tables.rows("TraitDefinition"):
@@ -159,8 +204,6 @@ def raw_texts(tables, generated):
     yield from variables()
     if tables.client == "wowforever":
         yield from forever_texts(tables)
-    if tables.client in ("retail", "ptr"):
-        yield from retail_aura_texts()
     known = tables.by_id("Spell")
     for spell, text in entries(SHARED, SHARED_ENTRY):
         if spell in known and spell not in generated:

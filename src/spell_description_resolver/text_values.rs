@@ -2,10 +2,11 @@
 
 use super::level_amounts::{marker_limits, parse_marker};
 use super::{
-    PROC_COOLDOWN, Reader, amount_text, average, duration_text, effect_amount, effect_limits,
-    evaluate_number_expression, format_tooltip_value, is_amount, named_variable_value,
-    parse_effect_index, parse_effect_token, parse_number_prefix, parse_special_value_token,
-    parse_value_token, references, replace_expression_variables, split_letter, unread_tokens,
+    POWER_COST, PROC_COOLDOWN, Reader, amount_text, average, duration_text, effect_amount,
+    effect_limits, evaluate_number_expression, format_tooltip_value, is_amount,
+    named_variable_value, parse_effect_index, parse_effect_token, parse_number_prefix,
+    parse_special_value_token, parse_value_token, references, replace_expression_variables,
+    split_letter, unread_tokens,
 };
 use crate::spell_amounts::{AmountKey, shown_limits};
 
@@ -60,6 +61,9 @@ fn read_part(sim: &Reader, spell_id: u32, token: &str, last: f64) -> Option<Part
     plural_part(sim, spell_id, token, last)
         .or_else(|| sex_part(sim, token))
         .or_else(|| bind_location_part(sim, token))
+        .or_else(|| primary_stat_part(sim, token))
+        .or_else(|| level_part(sim, token))
+        .or_else(|| mount_speed_part(sim, token))
         .or_else(|| amount_part(sim, spell_id, token))
         .or_else(|| value_part(sim, spell_id, token))
 }
@@ -156,6 +160,75 @@ fn sex_part(sim: &Reader, token: &str) -> Option<Part> {
     })
 }
 
+/// `$j1g`, `$j1f` or `$j1s`. VERIFIED (answer 498): a whole number without a percent sign.
+fn mount_speed_part(sim: &Reader, token: &str) -> Option<Part> {
+    let letter = token.strip_prefix("j1")?.chars().next()?;
+    if !matches!(letter, 'g' | 'f' | 's') {
+        return None;
+    }
+    let speed = sim.mount_speed(letter);
+    Some(Part {
+        text: speed.to_string(),
+        number: Some(f64::from(speed)),
+        length: 3,
+    })
+}
+
+/// The levels of a ContentTuning row are text only (answer 461). No factor or spell ID applies.
+fn level_part(sim: &Reader, token: &str) -> Option<Part> {
+    let (_, digits) = parse_number_prefix(token);
+    let suffix = &token[digits..];
+    let maximum = match suffix.get(..6)? {
+        "ctrmin" => false,
+        "ctrmax" => true,
+        _ => return None,
+    };
+    let (id, length) = parse_number_prefix(&suffix[6..]);
+    // Gap: `ConditionalContentTuning` replaces the row in Chromie Time and in seasons with own rules. No other
+    // profile has these tokens in its spell texts.
+    let id = id?;
+    if !cfg!(feature = "retail-12-1-5") {
+        return None;
+    }
+    let expansion = sim
+        .player_expansion_level
+        .min(super::ACTIVE.current_expansion_level());
+    let (low, high) =
+        crate::c_api::item_descriptor::spell_level_range(id, expansion).unwrap_or_default();
+    Some(Part {
+        text: (if maximum { high } else { low }).to_string(),
+        number: None,
+        length: digits + 6 + length,
+    })
+}
+
+/// `$pri` names the primary stat, not its amount (answer 461). A spell ID before it has no effect.
+fn primary_stat_part(sim: &Reader, token: &str) -> Option<Part> {
+    let (_, digits) = parse_number_prefix(token);
+    if super::ACTIVE.is_classic() || !token[digits..].starts_with("pri") {
+        return None;
+    }
+    let stat = match super::conditions::active_specialization(sim) {
+        Some(spec) => spec.primary_stat,
+        // ChrClasses.PrimaryStatPriority on Retail and PTR, converted to LE_UNIT_STAT.
+        None => match sim.player.class_index {
+            1 | 2 | 6 | 14 | 15 => 1,
+            3 | 4 | 10 | 12 => 2,
+            _ => 4,
+        },
+    };
+    let name = match stat {
+        1 => "PRIMARY_STAT1_TOOLTIP_NAME",
+        2 => "PRIMARY_STAT2_TOOLTIP_NAME",
+        _ => "PRIMARY_STAT4_TOOLTIP_NAME",
+    };
+    Some(Part {
+        text: amount_text::client_string(name).into(),
+        number: None,
+        length: digits + 3,
+    })
+}
+
 /// INFERRED (R88h212): `$z` is the live bind location, the value of GetBindLocation.
 fn bind_location_part(sim: &Reader, token: &str) -> Option<Part> {
     let rest = token.strip_prefix('z')?;
@@ -234,6 +307,7 @@ fn value_part(sim: &Reader, spell_id: u32, token: &str) -> Option<Part> {
         Some('a' | 'A') => value.trunc().to_string(),
         Some('W' | 'f') => format!("{value:.1}"),
         Some('F') => format!("{value:.0}"),
+        Some(POWER_COST) => amount_text::plain_integer_text(sim, value as i32),
         // A value of the player and the seconds of `$proccooldown`: cut (VERIFIED on Retail, Forever and Mists, answers
         // 442, a8 and 460, 2).
         None | Some(PROC_COOLDOWN) => value.trunc().to_string(),
@@ -257,6 +331,9 @@ fn writes_number(letter: char) -> bool {
 /// The letter of a variable of a spell; none for a value of the player.
 pub(super) fn variable_letter(sim: &Reader, token: &str) -> Option<char> {
     let (_, digits) = parse_number_prefix(token);
+    if token[digits..].starts_with("ecd") || token[digits..].starts_with("ECD") {
+        return Some('d');
+    }
     parse_special_value_token(sim, token)
         .is_none()
         .then(|| split_letter(&token[digits..]))

@@ -52,7 +52,9 @@ use super::number_argument::{NumberKind, checked_number};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, val_to_string};
-use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
+#[cfg(modern_retail_api)]
+use crate::lua_bridge::FromStack;
+use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::closure::RustFn;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -278,6 +280,7 @@ fn set_quest(state: &mut LuaState) -> LuaResult<u32> {
 
 /// `C_QuestSession.SetQuestIsSuperTracked(questID, superTrack)`. INFERRED: the super-tracked
 /// quest of `SetSuperTrackedQuestID`; false clears only this quest.
+#[cfg(modern_retail_api)]
 pub(super) fn set_quest_is_super_tracked(state: &mut LuaState) -> LuaResult<u32> {
     let quest_id = i32::from_stack(state, 1)?;
     if bool::from_stack(state, 2)? {

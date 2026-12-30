@@ -13,7 +13,7 @@ pub(super) const EXPECTED: &str = r#"{
     shownState = 1,
     text = "Background text 731",
     widgetSizeSetting = 180.5,
-    textureKit = "iconbackground-fixture-731",
+    textureKit = "scoreboard-footer-horde",
     frameTextureKit = "iconbackground-frame-731",
     hasTimer = false,
     orderIndex = 37.5,
@@ -45,7 +45,7 @@ pub(super) const UPDATED_EXPECTED: &str = r#"{
     shownState = 1,
     text = "Updated background 947",
     widgetSizeSetting = 180.5,
-    textureKit = "iconbackground-fixture-947",
+    textureKit = "scoreboard-footer-alliance",
     frameTextureKit = "iconbackground-frame-731",
     hasTimer = false,
     orderIndex = -12.25,
@@ -63,7 +63,7 @@ pub(super) fn supplied() -> IconTextAndBackgroundRecord {
         shown_state: 1,
         text: "Background text 731".into(),
         widget_size_setting: 180.5,
-        texture_kit: "iconbackground-fixture-731".into(),
+        texture_kit: "scoreboard-footer-horde".into(),
         frame_texture_kit: "iconbackground-frame-731".into(),
         has_timer: false,
         order_index: 37.5,
@@ -100,7 +100,7 @@ pub(super) fn replacement() -> IconTextAndBackgroundRecord {
 pub(super) fn updated() -> IconTextAndBackgroundRecord {
     let mut record = supplied();
     record.text = "Updated background 947".into();
-    record.texture_kit = "iconbackground-fixture-947".into();
+    record.texture_kit = "scoreboard-footer-alliance".into();
     record.order_index = -12.25;
     record.widget_scale = 0;
     record.widget_tag = "updated-iconbackground-tag".into();

@@ -109,6 +109,30 @@ fn the_tab_popup_saves_a_selected_item_icon() {
     "#);
 }
 
+/// The popup of Wrath saves the index of the icon. Only the guild master opens it.
+#[cfg(feature = "client-wrath")]
+#[test]
+fn the_wrath_tab_popup_saves_a_selected_item_icon() {
+    run(r#"
+        A_Admin.SetGuildInfo('Vault Keepers', 'Guild Leader', 1)
+        A_Admin.SetGuildRoster(string.format([[ [
+            {"name":"%s","guid":"%s","rankIndex":1,"online":true}
+        ] ]], UnitName('player'), UnitGUID('player')))
+        assert(GetNumMacroItemIcons() > 1000, GetNumMacroItemIcons())
+        assert(GetMacroItemIconInfo(1) == "Interface\\Icons\\INV_Misc_QuestionMark")
+        assert(GetMacroItemIconInfo(GetNumMacroItemIcons() + 1) == nil)
+        local icon = GetMacroItemIconInfo(2)
+        assert(type(icon) == "string" and icon ~= GetMacroItemIconInfo(3))
+        GuildBankTab1Button:Click("RightButton")
+        assert(GuildBankPopupFrame:IsVisible() and GuildBankPopupButton2:IsVisible())
+        assert(GuildBankPopupButton2Icon:GetTexture() == icon)
+        GuildBankPopupButton2:Click()
+        GuildBankPopupOkayButton:Click()
+        assert(select(2, GetGuildBankTabInfo(1)) == icon)
+        assert(GuildBankTab1ButtonIconTexture:GetTexture() == icon)
+    "#);
+}
+
 #[test]
 fn hovering_a_vault_slot_shows_its_item() {
     run(r#"

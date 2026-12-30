@@ -104,7 +104,6 @@ FontString:SetSmoothScaling
 FontString:SetVertexColorFromBoolean
 Frame:ClearScripts
 GameTooltip:ClearScripts
-GameTooltip:IsUnit
 GameTooltip:SetBagItemChild
 GameTooltip:SetCraftItem
 GameTooltip:SetCraftSpell
@@ -130,7 +129,6 @@ Model:GetModelDrawLayer
 Model:GetViewTranslation
 ModelScene:ClearScripts
 ModelScene:GetViewTranslation
-ModelScene:SetCameraOrientationByYawPitchRoll
 MovieFrame:ClearScripts
 MovieFrame:StartMovieByName
 OffScreenFrame:ApplySnapshot
@@ -158,7 +156,6 @@ QuestPOIFrame:SetNumSplinePoints
 Rotation:SetSmoothProgress
 Scale:SetSmoothProgress
 ScenarioPOIFrame:ClearScripts
-ScenarioPOIFrame:DrawAll
 ScenarioPOIFrame:EnableMerging
 ScenarioPOIFrame:EnableSmoothing
 ScenarioPOIFrame:GetScenarioTooltipText
@@ -168,7 +165,6 @@ ScrollFrame:ClearScripts
 SimpleHTML:ClearScripts
 Slider:ClearScripts
 StatusBar:ClearScripts
-TabardModel:CanSaveTabardNow
 TabardModel:ClearScripts
 TabardModel:GetLowerBackgroundFileName
 TabardModel:GetLowerBorderFile
@@ -178,8 +174,6 @@ TabardModel:GetUpperBackgroundFileName
 TabardModel:GetUpperBorderFile
 TabardModel:GetUpperEmblemFileName
 TabardModel:GetViewTranslation
-TabardModel:InitializeTabardColors
-TabardModel:IsGuildTabard
 TabardModel:Save
 TabardModel:SetBarberShopAlternateForm
 TabardModel:ZeroCachedCenterXY

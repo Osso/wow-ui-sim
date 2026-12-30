@@ -1,9 +1,10 @@
 //! The customization functions of `C_CharacterCreation` (clean-room answer 356). None of them
 //! returns a value or fires an event.
 
+use super::rules::Character;
 use super::{catalog, creation_character, mark_seen, selection, validation};
 use crate::c_api::helpers::read_untainted_signed32_argument;
-use crate::lua_api::methods::borrow_state_mut;
+use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::stack_val;
 use rilua::{LuaResult, RustFn, Val, vm::state::LuaState};
 
@@ -53,13 +54,37 @@ fn preview_choice(state: &mut LuaState) -> LuaResult<u32> {
     let Some(character) = creation_character(state)? else {
         return Ok(0);
     };
-    restore_preview_start(state)?;
+    let keeps_snapshot = keeps_preview_start(state, character, target)?;
+    if !keeps_snapshot {
+        restore_preview_start(state)?;
+    }
     let start = selection::stored(state, character)?;
     let selection = validation::apply_choice(state, character, &start, target)?;
     selection::store(state, character, selection)?;
-    let key = (character.race, character.sex);
-    borrow_state_mut(state)?.customization_memory.preview_start = Some((key, start));
+    if !keeps_snapshot {
+        let key = (character.race, character.sex);
+        borrow_state_mut(state)?.customization_memory.preview_start = Some((key, start));
+    }
     Ok(0)
+}
+
+/// Clean-room answer 518: a new preview goes on from the preview before it if a choice of the
+/// snapshot requires another choice of the option that the new preview changes.
+fn keeps_preview_start(
+    state: &mut LuaState,
+    character: Character,
+    target: (u32, u32),
+) -> LuaResult<bool> {
+    let sim = borrow_state(state)?;
+    let Some((key, snapshot)) = &sim.customization_memory.preview_start else {
+        return Ok(false);
+    };
+    let mut saved = snapshot.iter().filter(|(option, _)| **option != target.0);
+    let same_look = *key == (character.race, character.sex);
+    Ok(same_look
+        && saved.any(|(&option, &choice)| {
+            catalog::requires_other_choice(character, (option, choice), target)
+        }))
 }
 
 fn clear_preview(state: &mut LuaState) -> LuaResult<u32> {

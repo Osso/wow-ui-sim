@@ -13,7 +13,7 @@ use crate::loader::xml_frame_extras::{
     apply_animation_groups, apply_bar_texture, apply_colorselect_textures, apply_cooldown_xml,
     apply_thumb_texture, init_action_bar_tables,
 };
-use crate::loader::xml_layer_batch::{LayerOwner, create_layer_children_batched_with_name_parent};
+use crate::loader::xml_layer_batch::create_layer_children_batched_with_name_parent;
 use crate::loader::xml_lifecycle::{LifecycleScripts, fire_lifecycle_scripts};
 use crate::lua_api::LoaderEnv;
 use crate::xml::FrameChildElement;
@@ -156,6 +156,14 @@ fn lifecycle_scripts_for_frame(frame: &crate::xml::FrameXml) -> LifecycleScripts
     }
 }
 
+/// The array that a child element fills on its enclosing frame; a `parent` replaces that frame.
+fn enclosing_parent_array(child: &crate::xml::FrameXml) -> Option<String> {
+    let array = child.parent_array.as_ref()?;
+    crate::xml::resolve_frame_parent(child)
+        .is_none()
+        .then(|| array.clone())
+}
+
 fn seed_child_parent_arrays(
     env: &LoaderEnv<'_>,
     frame: &crate::xml::FrameXml,
@@ -164,9 +172,7 @@ fn seed_child_parent_arrays(
     let mut keys: BTreeSet<String> = BTreeSet::new();
     frame
         .try_for_each_frame_element(|child_frame, _child_tag| {
-            if let Some(parent_array) = child_frame.parent_array.as_ref() {
-                keys.insert(parent_array.clone());
-            }
+            keys.extend(enclosing_parent_array(child_frame));
             Ok::<(), crate::Error>(())
         })
         .map_err(|error| LoadError::Lua(error.to_string()))?;
@@ -175,9 +181,7 @@ fn seed_child_parent_arrays(
             let Some((child_frame, _child_tag)) = child.as_frame_data() else {
                 continue;
             };
-            if let Some(parent_array) = child_frame.parent_array.as_ref() {
-                keys.insert(parent_array.clone());
-            }
+            keys.extend(enclosing_parent_array(child_frame));
         }
     }
     if keys.is_empty() {
@@ -215,7 +219,7 @@ fn create_node_content(
     for section in &frame.children {
         match section {
             FrameChildElement::Layers(layers) => {
-                create_node_layers(env, frame, layers, frame_id, name, subst_parent, timing)?
+                create_node_layers(env, layers, frame_id, name, subst_parent, timing)?
             }
             FrameChildElement::ScrollChild(scroll_child) => create_scroll_child_elements(
                 env,
@@ -235,7 +239,6 @@ fn create_node_content(
 
 fn create_node_layers(
     env: &LoaderEnv<'_>,
-    frame: &crate::xml::FrameXml,
     layers: &crate::xml::LayersXml,
     frame_id: u64,
     name: &str,
@@ -243,13 +246,11 @@ fn create_node_layers(
     timing: &mut LoadTiming,
 ) -> Result<(), LoadError> {
     let layer_start = Instant::now();
-    let owner = LayerOwner::DirectXml(frame_id);
     create_layer_children_batched_with_name_parent(
         env,
-        frame,
         layers,
         name,
-        owner,
+        frame_id,
         subst_parent,
         timing,
     )?;
@@ -330,16 +331,10 @@ fn create_scroll_child_element(
         intrinsic,
         timing,
     )?;
-    let Some((child_id, _child_name)) = child else {
-        return Ok(None);
-    };
-    if let Some(parent_key) = &child_frame.parent_key {
-        assign_parent_key(env, parent_id, parent_key, child_id);
-    }
-    Ok(Some(child_id))
+    Ok(child.map(|(child_id, _child_name)| child_id))
 }
 
-/// Create a single child frame from a FrameElement and assign parentKey.
+/// Create a single child frame from a FrameElement.
 fn create_single_child_frame(
     env: &LoaderEnv<'_>,
     child_frame: &crate::xml::FrameXml,
@@ -353,7 +348,7 @@ fn create_single_child_frame(
     else {
         return Ok(());
     };
-    let child = create_frame_from_xml_with_parent_id(
+    create_frame_from_xml_with_parent_id(
         env,
         child_frame,
         child_type,
@@ -363,19 +358,7 @@ fn create_single_child_frame(
         intrinsic,
         timing,
     )?;
-    if let (Some((child_id, _child_name)), Some(parent_key)) = (child, &child_frame.parent_key) {
-        assign_parent_key(env, parent_id, parent_key, child_id);
-    }
     Ok(())
-}
-
-fn assign_parent_key(env: &LoaderEnv<'_>, parent_id: u64, parent_key: &str, child_id: u64) {
-    let _ = env.with_state(|state| {
-        let _ = crate::lua_api::globals::template::declare_parent_key(
-            state, parent_id, parent_key, child_id,
-        );
-        Ok::<(), crate::Error>(())
-    });
 }
 
 fn register_scroll_child(env: &LoaderEnv<'_>, parent_id: u64, child_id: u64) {

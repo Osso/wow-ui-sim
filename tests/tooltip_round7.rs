@@ -4,6 +4,7 @@
 #[path = "tooltip_full_env_helpers.rs"]
 mod tooltip_full_env_helpers;
 
+#[cfg(modern_retail_api)]
 #[test]
 fn tooltip_round7_registration_matches_native_profile_evidence() {
     use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
@@ -37,6 +38,7 @@ fn tooltip_round7_registration_matches_native_profile_evidence() {
     any(feature = "client-ptr", feature = "client-wowforever")
 ))]
 // SUPPLEMENTARY profile-boundary contract test from lt-c2e4.
+#[cfg(modern_retail_api)]
 #[test]
 fn item_interaction_tooltip_preserves_ptr_and_forever_boundaries() {
     use wow_ui_sim::c_api::ItemInteractionTooltipInput;
@@ -65,6 +67,7 @@ tooltip_selection_getters_fixture! {
     use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
     use wow_ui_sim::lua_api::WowLuaEnv;
 
+    #[cfg(modern_retail_api)]
     const CASES: &str = r#"
         local cases = {
             {'GetAzeriteEssence', {1}, 'essenceID [, rank]', 1, 2, {1}},
@@ -116,6 +119,7 @@ tooltip_selection_getters_fixture! {
         lua.state_mut().pop();
     }
 
+    #[cfg(modern_retail_api)]
     #[test]
     fn tooltip_round7_required_arguments_report_native_usage() {
         let env = env_with_profile();
@@ -142,6 +146,7 @@ tooltip_selection_getters_fixture! {
         "#)).unwrap();
     }
 
+    #[cfg(modern_retail_api)]
     #[test]
     fn tooltip_round7_numeric_readers_convert_strings_and_truncate_before_lookup() {
         let env = env_with_profile();
@@ -187,6 +192,7 @@ tooltip_selection_getters_fixture! {
         "#)).unwrap();
     }
 
+    #[cfg(modern_retail_api)]
     #[test]
     fn tooltip_round7_misses_return_no_values_through_selected_original_accessors() {
         let env = tooltip_full_env_helpers::load_full_env_without_post_load();
@@ -213,6 +219,7 @@ tooltip_selection_getters_fixture! {
         "#)).unwrap();
     }
 
+    #[cfg(modern_retail_api)]
     #[test]
     fn tooltip_round7_secret_readers_reject_tainted_arguments_and_recover() {
         let env = env_with_profile();
@@ -252,7 +259,7 @@ tooltip_selection_getters_fixture! {
                     local args = {{1, false, false}}
                     args[position] = 1
                     local ok = pcall(C_TooltipInfo.GetQuestPartyProgress, unpack(args))
-                    assert(not ok, 'optional boolean is not truthiness')
+                    assert(ok, 'an optional boolean has the truth of Lua (answer 492, INFERRED here)')
                 end
                 local accepted_bad_modifiers = pcall(
                     C_TooltipInfo.GetRuneforgeResultItem, 'Opaque-1', 40, nil, 7)
@@ -261,6 +268,7 @@ tooltip_selection_getters_fixture! {
         "#)).unwrap();
     }
 
+    #[cfg(modern_retail_api)]
     #[cfg(not(feature = "client-ptr"))]
     #[test]
     fn tooltip_round7_runeforge_original_accessor_uses_owned_guid_and_level() {

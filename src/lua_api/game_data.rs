@@ -5,15 +5,15 @@
 
 mod allied_races;
 mod empower;
-mod forever_auras;
+mod seeded_auras;
 
 pub use allied_races::default_allied_races;
 pub use empower::EmpowerTiming;
-pub(crate) use forever_auras::target_debuffs as forever_target_debuffs;
+pub(crate) use seeded_auras::target_debuffs;
 
 use crate::c_api::c_major_factions::FactionFontColor;
 use crate::c_api::c_spell::{SpellTargeting, spell_targeting};
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::state::{MajorFactionData, RenownLevelInfo};
 use sim_data_profile::spell_table::{self, SpellFlag};
 use std::collections::{HashMap, HashSet};
@@ -568,8 +568,14 @@ pub const RACE_DATA: &[(&'static str, &str, &str)] = &[
     ("Goblin", "Goblin", "Horde"),
     ("Pandaren", "Pandaren", "Neutral"),
     ("Dracthyr", "Dracthyr", "Neutral"),
-    ("Earthen", "Earthen", "Neutral"),
+    ("Earthen", "EarthenDwarf", "Neutral"),
 ];
+
+pub(crate) fn is_horde_race(race_index: usize) -> bool {
+    RACE_DATA
+        .get(race_index)
+        .is_some_and(|(_, _, faction)| *faction == "Horde")
+}
 
 /// Rot damage intensity levels: (label, percentage of max HP per tick).
 pub const ROT_DAMAGE_LEVELS: &[(&'static str, f64)] = &[
@@ -722,13 +728,7 @@ fn make_default_party_member(
 /// - 2 (party3): buff + debuff
 /// - 3+ (party4): neither
 fn default_party_auras(i: usize) -> (Vec<AuraInfo>, Vec<AuraInfo>) {
-    let [buff, debuff] = match ACTIVE {
-        ClientProfile::WowForever => forever_auras::party_auras(),
-        _ => [
-            ("Power Word: Fortitude", 21562, 135987),
-            ("Weakened Armor", 113746, 136127),
-        ],
-    };
+    let [buff, debuff] = seeded_auras::party_auras();
     let buff = make_party_buff(buff.0, buff.1, buff.2, "player", 1);
     let debuff = make_party_debuff(debuff.0, debuff.1, debuff.2, "target", 2);
     match i {
@@ -791,36 +791,6 @@ pub fn tick_party_health(
 /// (name, spell_id, icon_file_id, duration_secs, source_unit, can_apply_aura)
 type PoolBuff = (&'static str, i32, i32, f64, &'static str, bool);
 
-const BUFF_POOL: &[PoolBuff] = &[
-    (
-        "Power Word: Fortitude",
-        21562,
-        135987,
-        3600.0,
-        "player",
-        true,
-    ),
-    ("Arcane Intellect", 1459, 135932, 3600.0, "party2", true),
-    ("Mark of the Wild", 1126, 136078, 3600.0, "party3", true),
-    ("Battle Shout", 6673, 132333, 3600.0, "party1", true),
-    (
-        "Blessing of the Bronze",
-        381748,
-        4622449,
-        3600.0,
-        "party4",
-        true,
-    ),
-    ("Well Fed", 104280, 136000, 3600.0, "player", false),
-];
-
-fn buff_pool() -> Vec<PoolBuff> {
-    match ACTIVE {
-        ClientProfile::WowForever => forever_auras::buff_pool(),
-        _ => BUFF_POOL.to_vec(),
-    }
-}
-
 /// Pick random buffs from the pool (disabled by WOW_SIM_NO_BUFFS=1).
 pub fn default_player_buffs() -> Vec<AuraInfo> {
     if std::env::var("WOW_SIM_NO_BUFFS").is_ok() {
@@ -831,7 +801,7 @@ pub fn default_player_buffs() -> Vec<AuraInfo> {
         .map(|d| d.subsec_nanos() as usize)
         .unwrap_or(0);
     let count = 4 + (nanos % 3); // 4, 5, or 6 buffs
-    let pool = buff_pool();
+    let pool = seeded_auras::buff_pool();
     let mut indices: Vec<usize> = (0..pool.len()).collect();
     // Simple shuffle using nanos
     for i in (1..indices.len()).rev() {

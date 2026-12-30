@@ -90,7 +90,6 @@ pub(crate) fn register_spell_and_widget_tables(state: &mut LuaState) -> LuaResul
     #[cfg(classic_client_api)]
     super::mists_r88ah::register_spell_visibility(state)?;
     // Forever 70707 MountJournalDocumentation.lua:234,249. INFERRED shared identity lookup.
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     super::c_mount_spell_lookup::register(state)?;
     #[cfg(not(feature = "client-wrath"))]
     super::c_mount_item::register(state)?;

@@ -143,6 +143,36 @@ fn set_cvar_fires_cvar_update_after_storing_value() {
     assert_eq!(result, "CVAR_UPDATE:runtimeEventProbe:new:new");
 }
 
+/// Clean-room answer 515: `SetCVar(name, value, scriptCVar)` of Mists, Era and Anniversary.
+#[test]
+fn the_script_name_gets_its_own_event_on_the_classic_clients() {
+    let active = wow_ui_sim::client_profile::ACTIVE;
+    let has_script_name = active.ships_api_documentation() && !active.shares_retail_12_api();
+    let updates: String = env()
+        .eval(
+            r#"
+            RegisterCVar("scriptNameProbe", "0")
+            local updates = {}
+            local frame = CreateFrame("Frame")
+            frame:RegisterEvent("CVAR_UPDATE")
+            frame:SetScript("OnEvent", function(_, _, name, value)
+                table.insert(updates, name .. "=" .. value)
+            end)
+            C_CVar.SetCVar("SCRIPTNAMEPROBE", "1", "SCRIPT_PROBE")
+            C_CVar.SetCVar("scriptNameProbe", "1", "SCRIPT_PROBE")
+            C_CVar.SetCVar("scriptNameProbe", "1")
+            return table.concat(updates, " ")
+            "#,
+        )
+        .unwrap();
+    let expected = if has_script_name {
+        "scriptNameProbe=1 SCRIPT_PROBE=1 SCRIPT_PROBE=1"
+    } else {
+        "scriptNameProbe=1"
+    };
+    assert_eq!(updates, expected);
+}
+
 /// Clean room 287 for the C_CVar functions of Retail and Mists. The Wrath client is UNKNOWN.
 #[cfg(not(feature = "client-wrath"))]
 #[test]

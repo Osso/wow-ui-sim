@@ -254,12 +254,6 @@ if IsPartyLeader == nil then
   end
 end
 
-if IsPetAttackAction == nil then
-  function IsPetAttackAction()
-    return false
-  end
-end
-
 if IsStereoVideoAvailable == nil then
   function IsStereoVideoAvailable()
     return false
@@ -439,12 +433,6 @@ end
 
 if rawget(_G, "GetArenaCurrency") == nil then
   function GetArenaCurrency()
-    return 0
-  end
-end
-
-if rawget(_G, "GetTabardCreationCost") == nil then
-  function GetTabardCreationCost()
     return 0
   end
 end

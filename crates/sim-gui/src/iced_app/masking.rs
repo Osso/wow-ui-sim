@@ -2,7 +2,9 @@
 
 use iced::Rectangle;
 
-use super::quad_builders::{clip_deformed_texture_to_cells, region_transform, slice_source_size};
+use super::quad_builders::{
+    clip_deformed_texture_to_cells, region_transform, rotation_center, slice_source_size,
+};
 use wow_ui_sim::render::texture::UI_SCALE;
 use wow_ui_sim::render::{QuadBatch, TextureRequest};
 use wow_ui_sim::widget::Affine2;
@@ -151,14 +153,37 @@ fn layout_mask_bounds(
     Some(mask_to_screen_rect(rect))
 }
 
-/// What animations apply to the mask that cuts a region.
+/// What `SetRotation` and animations apply to the mask that cuts a region.
+///
+/// INFERRED: a mask turns as a texture does; stock XML turns the half mask of a talent
+/// choice (`Icon2Mask`).
 pub(super) fn mask_transform(
     registry: &wow_ui_sim::widget::WidgetRegistry,
     mask_id: u64,
 ) -> Option<Affine2> {
     let mask = registry.get(mask_id)?;
     let bounds = layout_mask_bounds(registry, mask)?;
-    region_transform(registry, mask.id, bounds)
+    with_static_rotation(mask, bounds, region_transform(registry, mask.id, bounds))
+}
+
+/// The map of the animations after the turn of `SetRotation`.
+pub(super) fn with_static_rotation(
+    frame: &wow_ui_sim::widget::Frame,
+    bounds: Rectangle,
+    animated: Option<Affine2>,
+) -> Option<Affine2> {
+    if frame.rotation == 0.0 {
+        return animated;
+    }
+    let turned = static_rotation(frame, bounds);
+    Some(animated.map_or(turned, |map| turned.then(map)))
+}
+
+/// The turn of `quad_builders_textures::rotate_texture` as a map in layout units.
+fn static_rotation(frame: &wow_ui_sim::widget::Frame, bounds: Rectangle) -> Affine2 {
+    let (sin, cos) = frame.rotation.sin_cos();
+    let center = rotation_center(bounds, frame).map(|axis| axis / UI_SCALE);
+    Affine2::about(center, [[cos, sin], [-sin, cos]])
 }
 
 /// Draw nothing of the region that was emitted since `vert_before`.

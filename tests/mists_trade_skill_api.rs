@@ -13,6 +13,7 @@ fn trade_skill_window_lists_the_current_tier_under_headers() {
         r#"
         CastSpellByID(2018)
         assert(TradeSkillFrame:IsVisible(), "trade skill window opens")
+        assert(not (CraftFrame and CraftFrame:IsVisible()), "no craft window")
         local line, rank, maxRank = GetTradeSkillLine()
         assert(line == "Blacksmithing" and rank == 80 and maxRank == 150, line)
         assert(GetNumTradeSkills() == 27, GetNumTradeSkills())

@@ -3,7 +3,7 @@ use crate::lua_api::globals::profession_data;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
-use crate::spell_description_resolver::resolve_spell_description_or_empty;
+use crate::spell_description_resolver::resolve_spell_description;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -93,8 +93,10 @@ fn get_craft_name(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// Name of the global string on the create button. VERIFIED (answer 499): `USE` without an
+/// active craft. Mists never opens the craft window for a profession here.
 fn get_craft_button_token(state: &mut LuaState) -> LuaResult<u32> {
-    let token = create_string(state, "CREATE");
+    let token = create_string(state, "USE");
     state.push(token);
     Ok(1)
 }
@@ -155,7 +157,7 @@ fn get_craft_description(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id =
         legacy_craft_recipe(craft_index).and_then(|recipe| u32::try_from(recipe.recipe_id).ok());
     let description = match spell_id {
-        Some(spell_id) => resolve_spell_description_or_empty(&*borrow_state(state)?, spell_id),
+        Some(spell_id) => resolve_spell_description(&*borrow_state(state)?, spell_id),
         None => String::new(),
     };
 

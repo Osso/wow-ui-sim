@@ -1,112 +1,90 @@
-//! Playback state is committed before dispatching reentrant OnPlay handlers.
-use super::runtime::sync_animation_elapsed;
+//! Start and resume of a group. Playback state is committed before `OnPlay`,
+//! which can change the group.
+use super::runtime::rewind;
+use super::step::{fire_group_script, group_frame_id, start_playback};
 use super::{
-    apply_group_flipbook_state, apply_group_vertex_color_state, cache_path_targets,
-    refresh_active_animation_group, refresh_target_paths, resolve_animation_group_id,
+    cache_path_targets, playable_group, refresh_active_animation_group, refresh_target_paths,
     sync_action_bar_busy_for_group,
 };
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, frame_id_from_stack, frame_ref};
-use crate::lua_api::script_helpers::{
-    call_void_function_state, for_each_dispatch_script, get_scripts_for_dispatch, run_script_entry,
-};
-use crate::lua_bridge::stack_val;
+use crate::lua_api::SimState;
+use crate::lua_api::animation::{AnimGroupState, LoopType};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut};
+use rilua::LuaResult;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val};
 
-pub(crate) fn animation_group_play(state: &mut LuaState) -> LuaResult<u32> {
-    let caller_id = frame_id_from_stack(state, 1)?;
-    let reverse = match stack_val(state, 2) {
-        Val::Nil => None,
-        value => Some(!matches!(value, Val::Bool(false))),
-    };
-    let offset = match stack_val(state, 3) {
-        Val::Num(value) => value,
-        _ => 0.0,
-    };
-    if !is_playing(&*borrow_state(state)?, caller_id) {
-        refresh_target_paths(state, caller_id)?;
-    }
-    let notification = start_group(state, caller_id, reverse, offset)?;
-    if let Some(frame_id) = notification {
-        let frame = frame_ref(state, frame_id)?;
-        let handlers = get_scripts_for_dispatch(state, frame_id, "OnPlay");
-        for_each_dispatch_script(state, &handlers, &[frame], |state, handler| {
-            run_script_entry(state, handler, &[frame], call_void_function_state)
-                .map_err(rilua::runtime_error)
-        })?;
-    }
-    Ok(0)
-}
-
-/// A `Play` on a playing group does not resolve its targets again.
-fn is_playing(sim: &crate::lua_api::SimState, caller_id: u64) -> bool {
-    let group_id = resolve_animation_group_id(sim, caller_id);
-    group_id
-        .and_then(|id| sim.animation_groups.get(&id))
-        .is_some_and(|group| group.playing && !group.paused)
-}
-
-fn start_group(
-    state: &LuaState,
-    caller_id: u64,
-    reverse: Option<bool>,
+/// The offset is the time of the step that `Play` makes. A group that plays
+/// already makes no step and calls no script.
+///
+/// VERIFIED (clean-room 258): in the same direction such a `Play` does nothing.
+pub(super) fn play_group(
+    state: &mut LuaState,
+    group_id: u64,
+    reverse: bool,
     offset: f64,
-) -> LuaResult<Option<u64>> {
-    let mut sim = borrow_state_mut(state)?;
-    let Some(group_id) = resolve_animation_group_id(&sim, caller_id) else {
-        return Ok(None);
-    };
-    if !is_playing(&sim, caller_id) {
-        cache_path_targets(&mut sim, group_id);
+) -> crate::Result<()> {
+    if turn_playing_group(&mut *borrow_state_mut(state)?, group_id, reverse) {
+        return Ok(());
     }
-    let notification = sim
-        .animation_groups
-        .get_mut(&group_id)
-        .map(|group| update_group_playback(group, reverse, offset))
-        .unwrap_or(None);
-    refresh_active_animation_group(&mut sim, group_id);
-    apply_group_flipbook_state(&mut sim, group_id);
-    apply_group_vertex_color_state(&mut sim, group_id);
-    super::apply_group_motion_state(&mut sim, group_id);
-    sync_action_bar_busy_for_group(&mut sim, group_id);
-    Ok(notification)
+    if !can_start(&*borrow_state(state)?, group_id) {
+        return Ok(());
+    }
+    refresh_group_target_paths(state, group_id)?;
+    commit_start(&mut *borrow_state_mut(state)?, group_id, reverse);
+    fire_group_script(state, group_id, "OnPlay", Vec::new())?;
+    start_playback(state, group_id, offset)
 }
 
-fn update_group_playback(
-    group: &mut crate::lua_api::animation::AnimGroupState,
-    requested_reverse: Option<bool>,
-    offset: f64,
-) -> Option<u64> {
-    let started = !group.playing;
-    let resuming = group.paused;
-    let reverse = requested_reverse.unwrap_or(resuming && group.reverse);
-    if started && !resuming {
-        // INFERRED (R88g7): offset is elapsed timeline time; reverse mirrors it.
-        group.elapsed = animation_group_start_elapsed(group, offset, reverse);
-        // VERIFIED (clean-room 136): reverse play starts with every animation at
-        // progress 1.
-        sync_animation_elapsed(group);
+/// Give a playing group the direction of the call. Returns whether it plays.
+///
+/// VERIFIED (clean-room 526): only the direction changes; the running order, the
+/// times and the states of the animations stay. A group that loops keeps its
+/// direction.
+fn turn_playing_group(sim: &mut SimState, group_id: u64, reverse: bool) -> bool {
+    let playing = sim.animation_groups.get_mut(&group_id);
+    let Some(group) = playing.filter(|group| group.playing) else {
+        return false;
+    };
+    if group.looping == LoopType::None {
+        group.reverse = reverse;
+    }
+    true
+}
+
+fn can_start(sim: &SimState, group_id: u64) -> bool {
+    let group = sim.animation_groups.get(&group_id);
+    group.is_some_and(|group| !group.animations.is_empty())
+}
+
+fn refresh_group_target_paths(state: &mut LuaState, group_id: u64) -> LuaResult<()> {
+    let frame_id = group_frame_id(&*borrow_state(state)?, group_id);
+    match frame_id {
+        Some(frame_id) => refresh_target_paths(state, frame_id),
+        None => Ok(()),
+    }
+}
+
+fn commit_start(sim: &mut SimState, group_id: u64, reverse: bool) {
+    cache_path_targets(sim, group_id);
+    if let Some(group) = playable_group(sim, group_id) {
+        update_group_playback(group, reverse);
+    }
+    refresh_active_animation_group(sim, group_id);
+    sync_action_bar_busy_for_group(sim, group_id);
+}
+
+/// VERIFIED (clean-room 136 and 263): playback begins at the first order, in
+/// reverse at the last.
+/// VERIFIED (clean-room 263): a paused group goes on where it is, and the
+/// direction argument has no effect on it.
+fn update_group_playback(group: &mut AnimGroupState, reverse: bool) {
+    if !group.paused {
+        group.reverse = reverse;
+        group.stop_requested = false;
+        group.pending_finish = false;
+        rewind(group);
     }
     group.playing = true;
     group.paused = false;
     group.done = false;
-    group.pending_finish = false;
-    group.reverse = reverse;
-    if started { group.frame_id } else { None }
-}
-
-fn animation_group_start_elapsed(
-    group: &crate::lua_api::animation::AnimGroupState,
-    offset: f64,
-    reverse: bool,
-) -> f64 {
-    let duration = group.total_duration().max(0.0);
-    if duration == 0.0 {
-        return 0.0;
-    }
-    let elapsed = match group.looping {
-        crate::lua_api::animation::LoopType::None => offset.clamp(0.0, duration),
-        _ => offset.rem_euclid(duration),
-    };
-    if reverse { duration - elapsed } else { elapsed }
+    group.starting = true;
 }

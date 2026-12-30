@@ -17,7 +17,7 @@ mod sheathed;
 
 pub(crate) use map_scene::MAP_SCENE_METHODS;
 
-use super::shared::{opt_bool, val_to_f64};
+use super::shared::{bool_arg, val_to_f64};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, frame_id_from_stack, table_get_static,
 };
@@ -163,7 +163,7 @@ pub(super) fn set_display_info(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn set_model_by_creature_display_id(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let display_id = val_to_f64(stack_val(state, 2)) as i32;
-    let use_cached = opt_bool(state, 3).unwrap_or(false);
+    let use_cached = bool_arg(state, 3);
     let mut sim = borrow_state_mut(state)?;
     if let Some(frame) = sim.widgets.get_mut_visual(id) {
         let model = frame.model_state_mut();
@@ -261,7 +261,7 @@ pub(super) fn set_model_alpha(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(super) fn set_do_blend(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let enabled = opt_bool(state, 2).unwrap_or(false);
+    let enabled = bool_arg(state, 2);
     let mut sim = borrow_state_mut(state)?;
     if let Some(f) = sim.widgets.get_mut_visual(id) {
         f.update_model_state(enabled, |model| {
@@ -294,7 +294,7 @@ pub(super) fn get_do_blend(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(super) fn set_keep_model_on_hide(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let keep = opt_bool(state, 2).unwrap_or(false);
+    let keep = bool_arg(state, 2);
     let mut sim = borrow_state_mut(state)?;
     if let Some(f) = sim.widgets.get_mut_visual(id) {
         f.update_model_state(keep, |model| {
@@ -534,7 +534,7 @@ pub(super) fn get_shadow_effect(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(super) fn set_particles_enabled(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let enabled = opt_bool(state, 2).unwrap_or(false);
+    let enabled = bool_arg(state, 2);
     let mut sim = borrow_state_mut(state)?;
     if let Some(f) = sim.widgets.get_mut_visual(id) {
         f.model_state_mut().model_rendering.particles_enabled = enabled;
@@ -544,7 +544,7 @@ pub(super) fn set_particles_enabled(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(super) fn set_use_gbuffer(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let enabled = opt_bool(state, 2).unwrap_or(false);
+    let enabled = bool_arg(state, 2);
     let mut sim = borrow_state_mut(state)?;
     if let Some(f) = sim.widgets.get_mut_visual(id) {
         f.model_state_mut().model_rendering.use_gbuffer = enabled;
@@ -880,6 +880,10 @@ const MODEL_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
         "SetCameraOrientationByAxisVectors",
         scene_set_camera_orientation_by_axis_vectors,
     ),
+    (
+        "SetCameraOrientationByYawPitchRoll",
+        scene_set_camera_orientation_by_yaw_pitch_roll,
+    ),
     ("GetCameraForward", scene_get_camera_forward),
     ("GetCameraRight", scene_get_camera_right),
     ("GetCameraUp", scene_get_camera_up),
@@ -962,30 +966,34 @@ fn check_light(state: &mut LuaState, usage: &str) -> LuaResult<u32> {
     Err(rilua::runtime_error(usage))
 }
 
-/// Permanent 3D non-goal: accept CinematicModel camera inputs without rendering.
+/// Permanent 3D non-goal: accept the documented CinematicModel inputs without rendering.
+/// `FrameAPICinematicModelDocumentation.lua` of each client but Wrath.
+const CINEMATIC_METHODS: &[(&str, rilua::RustFn)] = &[
+    ("InitializeCamera", cinematic_initialize_camera),
+    ("InitializePanCamera", cinematic_initialize_camera),
+    ("SetFacingLeft", cinematic_set_facing_left),
+    ("SetHeightFactor", cinematic_numbers::<1>),
+    ("SetTargetDistance", cinematic_numbers::<1>),
+    ("SetPanDistance", cinematic_numbers::<1>),
+    ("SetAnimOffset", cinematic_numbers::<1>),
+    ("SetCreatureData", cinematic_numbers::<1>),
+    ("SetSpellVisualKit", cinematic_numbers::<1>),
+    ("SetFadeTimes", cinematic_numbers::<2>),
+    ("SetJumpInfo", cinematic_numbers::<2>),
+    ("StartPan", cinematic_numbers::<2>),
+    ("StopPan", SKIP_3D_RENDERING),
+    ("EquipItem", cinematic_numbers::<1>),
+    ("UnequipItems", SKIP_3D_RENDERING),
+];
+
 pub(crate) fn register_cinematic_methods(
     state: &mut LuaState,
     index: GcRef<Table>,
 ) -> LuaResult<()> {
-    table_set_rust_fn(
-        state,
-        index,
-        "InitializeCamera",
-        cinematic_initialize_camera,
-    )?;
-    table_set_rust_fn(state, index, "SetFacingLeft", cinematic_set_facing_left)?;
-    table_set_rust_fn(
-        state,
-        index,
-        "SetHeightFactor",
-        cinematic_set_numeric_camera_input,
-    )?;
-    table_set_rust_fn(
-        state,
-        index,
-        "SetTargetDistance",
-        cinematic_set_numeric_camera_input,
-    )
+    for (name, function) in CINEMATIC_METHODS {
+        table_set_rust_fn(state, index, name, *function)?;
+    }
+    Ok(())
 }
 
 /// Permanent 3D non-goal: accept documented actor blend operations without rendering.
@@ -1050,9 +1058,12 @@ fn cinematic_set_facing_left(state: &mut LuaState) -> LuaResult<u32> {
     }
 }
 
-fn cinematic_set_numeric_camera_input(state: &mut LuaState) -> LuaResult<u32> {
+/// The first `COUNT` arguments are required numbers.
+fn cinematic_numbers<const COUNT: i32>(state: &mut LuaState) -> LuaResult<u32> {
     frame_id_from_stack(state, 1)?;
-    f64::from_stack(state, 2)?;
+    for index in 0..COUNT {
+        f64::from_stack(state, index + 2)?;
+    }
     Ok(0)
 }
 

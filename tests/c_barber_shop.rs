@@ -212,6 +212,30 @@ fn apply_customization_choices_keeps_the_preview_and_fires_events() {
 }
 
 #[test]
+fn cancel_and_reset_go_back_to_the_applied_choices() {
+    let env = WowLuaEnv::new().expect("env");
+    env.exec("C_BarberShop.SetCustomizationChoice(31, 1) C_BarberShop.ApplyCustomizationChoices()")
+        .unwrap();
+    for leave in ["Cancel()", "ResetCustomizationChoices()"] {
+        env.exec(&format!(
+            r#"
+            C_BarberShop.SetCustomizationChoice(31, 2)
+            C_BarberShop.SetCustomizationChoice(32, 3)
+            C_BarberShop.PreviewCustomizationChoice(33, 4)
+            assert(C_BarberShop.HasAnyChanges())
+            C_BarberShop.{leave}
+            assert(not C_BarberShop.HasAnyChanges())
+            "#
+        ))
+        .unwrap();
+        let sim = env.state().borrow();
+        let kept: Vec<_> = sim.barber_shop.choices.iter().collect();
+        assert_eq!(kept, [(&31, &1)], "{leave}");
+        assert!(sim.barber_shop.preview.is_none(), "{leave}");
+    }
+}
+
+#[test]
 fn has_any_changes_reads_state() {
     let env = WowLuaEnv::new().expect("env");
     let initial: bool = env.eval("return C_BarberShop.HasAnyChanges()").unwrap();
@@ -541,6 +565,49 @@ mod client_catalog {
         }
         env.exec(HELPERS).unwrap();
         env
+    }
+
+    /// The host only sends the event; nobody supplies a character.
+    #[test]
+    fn the_open_event_seats_the_player() {
+        let env = WowLuaEnv::new().expect("env");
+        {
+            let mut sim = env.state().borrow_mut();
+            sim.player.race_index = 1;
+            sim.player.sex = 3;
+        }
+        env.exec(
+            r#"
+            local seen
+            local frame = CreateFrame("Frame")
+            frame:RegisterEvent("BARBER_SHOP_OPEN")
+            frame:SetScript("OnEvent", function()
+                seen = C_BarberShop.GetCurrentCharacterData()
+            end)
+            A_Admin.FireEvent("BARBER_SHOP_OPEN")
+            assert(seen.name == "Orc" and seen.fileName == "Orc" and seen.sex == 1)
+            assert(seen.createScreenIconAtlas == "raceicon128-orc-female")
+            assert(#C_BarberShop.GetAvailableCustomizations() > 0)
+            A_Admin.FireEvent("BARBER_SHOP_CLOSE")
+            assert(C_BarberShop.GetCurrentCharacterData() == nil)
+            "#,
+        )
+        .unwrap();
+    }
+
+    #[test]
+    #[cfg(not(feature = "client-wowforever"))]
+    fn an_earthen_player_has_a_chair() {
+        let env = WowLuaEnv::new().expect("env");
+        env.exec(
+            r#"
+            A_Admin.SetPlayerRace(14)
+            A_Admin.FireEvent("BARBER_SHOP_OPEN")
+            assert(C_BarberShop.GetCurrentCharacterData().fileName == "EarthenDwarf")
+            assert(#C_BarberShop.GetAvailableCustomizations() > 0)
+            "#,
+        )
+        .unwrap();
     }
 
     fn has_changes(env: &WowLuaEnv) -> bool {

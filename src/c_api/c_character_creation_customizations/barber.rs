@@ -3,9 +3,10 @@
 
 use super::rules::{Character, Rules, Selection};
 use super::{catalog, catalog_records, mark_seen, push_categories, selection, validation};
-use crate::c_api::c_character_creation::race_id_of_file_name;
+use crate::c_api::c_character_creation::{race_id_of_file_name, race_identity};
 use crate::lua_api::game_data::RACE_DATA;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
+use crate::lua_api::state::{BarberShopCharacterData, SimState};
 use rilua::{LuaResult, vm::state::LuaState};
 
 struct Chair {
@@ -40,13 +41,58 @@ fn seated_character(state: &LuaState) -> LuaResult<Option<Character>> {
     if sim.barber_shop.available_customizations.is_some() {
         return Ok(None);
     }
-    let race = RACE_DATA.get(sim.player.race_index);
-    let race = race.and_then(|race| race_id_of_file_name(race.1));
+    let race = player_race(&sim);
     let sitting = sim.barber_shop.current_character.as_ref();
     Ok(sitting.zip(race).map(|(sitting, race)| Character {
         race,
         sex: i64::from(sitting.sex),
         class: i64::from(sim.player.class_index),
+    }))
+}
+
+fn player_race(sim: &SimState) -> Option<i64> {
+    let race = RACE_DATA.get(sim.player.race_index)?;
+    race_id_of_file_name(race.1)
+}
+
+/// The chair follows the events that the host sends: the player sits down before the listeners
+/// of the open event run and stands up after those of the close event.
+/// A character that the host supplied keeps its place.
+pub(crate) fn before_host_event(state: &mut LuaState, event: &str) -> LuaResult<()> {
+    if event != "BARBER_SHOP_OPEN" || borrow_state(state)?.barber_shop.current_character.is_some() {
+        return Ok(());
+    }
+    let player = player_character(state)?;
+    borrow_state_mut(state)?.barber_shop.current_character = player;
+    Ok(())
+}
+
+pub(crate) fn after_host_event(state: &mut LuaState, event: &str) -> LuaResult<()> {
+    if event == "BARBER_SHOP_CLOSE" {
+        let mut sim = borrow_state_mut(state)?;
+        sim.barber_shop.discard();
+        sim.barber_shop.current_character = None;
+    }
+    Ok(())
+}
+
+/// Known gap: the other form of a Worgen or Dracthyr is not given.
+fn player_character(state: &LuaState) -> LuaResult<Option<BarberShopCharacterData>> {
+    let (race, sex) = {
+        let sim = borrow_state(state)?;
+        // `UnitSex` is `Enum.UnitSex` plus two.
+        (player_race(&sim), sim.player.sex - 2)
+    };
+    let Some(race) = race else {
+        return Ok(None);
+    };
+    let identity = race_identity(state, race, sex == 1)?;
+    Ok(identity.map(|identity| BarberShopCharacterData {
+        name: identity.name.into(),
+        file_name: identity.file_name.into(),
+        alternate_form_race: None,
+        create_screen_icon_atlas: identity.icon_atlas.unwrap_or_default().into(),
+        sex,
     }))
 }
 

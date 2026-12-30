@@ -15,6 +15,7 @@ use wow_api_tooltip_helpers::{
 #[test]
 fn test_c_tooltip_info_exists() {
     let env = WowLuaEnv::new().unwrap();
+    env.publish_tooltip_getters_for_tests();
     let ty: String = env.eval("return type(C_TooltipInfo)").unwrap();
     assert_eq!(ty, "table");
 }
@@ -22,6 +23,7 @@ fn test_c_tooltip_info_exists() {
 #[test]
 fn test_c_tooltip_info_shapes_match_tooltip_data_handler_expectations() {
     let env = WowLuaEnv::new().unwrap();
+    env.publish_tooltip_getters_for_tests();
     seed_c_tooltip_info_test_state(&env);
     let all_shapes_match = tooltip_shape_checks_match_handler(&env);
     assert!(
@@ -33,6 +35,7 @@ fn test_c_tooltip_info_shapes_match_tooltip_data_handler_expectations() {
 #[test]
 fn test_c_tooltip_info_get_item_by_id_exposes_colored_name_and_binding_line() {
     let env = WowLuaEnv::new().unwrap();
+    env.publish_tooltip_getters_for_tests();
     super::load_color_globals(&env);
     let has_full_item_tooltip_colors: bool = env
         .eval(
@@ -72,7 +75,7 @@ fn test_c_tooltip_info_get_item_by_id_exposes_colored_name_and_binding_line() {
                 return false
             end
 
-            local bindingLine = tooltip.lines[4]
+            local bindingLine = tooltip.lines[3]
             if not bindingLine
                 or bindingLine.type ~= Enum.TooltipDataLineType.ItemBinding
                 or bindingLine.leftText ~= ITEM_BIND_ON_PICKUP
@@ -97,6 +100,7 @@ fn test_c_tooltip_info_get_item_by_id_exposes_colored_name_and_binding_line() {
 #[test]
 fn test_c_tooltip_info_get_item_by_id_returns_item_tooltip_lines() {
     let env = WowLuaEnv::new().unwrap();
+    env.publish_tooltip_getters_for_tests();
     assert_item_tooltip_has_name_level_and_slot(
         &env,
         "C_TooltipInfo.GetItemByID(2852)",
@@ -108,6 +112,7 @@ fn test_c_tooltip_info_get_item_by_id_returns_item_tooltip_lines() {
 #[test]
 fn test_c_tooltip_info_get_item_by_id_includes_stat_lines_for_gear() {
     let env = WowLuaEnv::new().unwrap();
+    env.publish_tooltip_getters_for_tests();
     // R80 Q2: ordinary stat amounts are supplied, not derived from ItemSparse percentages.
     use crate::c_api::item_tooltip::{ItemTooltipInput, ItemTooltipStat};
     let item_level = crate::items::get_item(2852).unwrap().item_level;
@@ -167,6 +172,7 @@ fn test_c_tooltip_info_get_item_by_id_includes_stat_lines_for_gear() {
 #[test]
 fn test_c_tooltip_info_get_item_by_guid_returns_bag_item_tooltip_and_guid() {
     let env = WowLuaEnv::new().unwrap();
+    env.publish_tooltip_getters_for_tests();
     let has_real_tooltip: bool = env
         .eval(
             r#"
@@ -202,6 +208,7 @@ fn test_c_tooltip_info_get_item_by_guid_returns_bag_item_tooltip_and_guid() {
 #[test]
 fn test_c_tooltip_info_get_owned_item_by_id_returns_owned_bag_item_tooltip() {
     let env = WowLuaEnv::new().unwrap();
+    env.publish_tooltip_getters_for_tests();
     let has_real_tooltip: bool = env
         .eval(
             r#"
@@ -238,6 +245,7 @@ fn test_c_tooltip_info_get_owned_item_by_id_returns_owned_bag_item_tooltip() {
 #[test]
 fn test_c_tooltip_info_get_recipe_result_item_returns_output_item_tooltip() {
     let env = WowLuaEnv::new().unwrap();
+    env.publish_tooltip_getters_for_tests();
     let has_real_tooltip: bool = env
         .eval(
             r#"
@@ -274,6 +282,7 @@ fn test_c_tooltip_info_get_recipe_result_item_returns_output_item_tooltip() {
 #[test]
 fn test_c_tooltip_info_get_minimap_mouseover_returns_zone_and_subzone_lines() {
     let env = WowLuaEnv::new().unwrap();
+    env.publish_tooltip_getters_for_tests();
     let has_real_tooltip: bool = env
         .eval(
             r#"
@@ -300,6 +309,7 @@ fn test_c_tooltip_info_get_minimap_mouseover_returns_zone_and_subzone_lines() {
 #[test]
 fn test_c_tooltip_info_get_upgrade_item_returns_selected_upgrade_item_tooltip() {
     let env = WowLuaEnv::new().unwrap();
+    env.publish_tooltip_getters_for_tests();
     let has_real_tooltip: bool = env
         .eval(
             r#"
@@ -335,6 +345,7 @@ fn test_c_tooltip_info_get_upgrade_item_returns_selected_upgrade_item_tooltip() 
 #[test]
 fn test_c_tooltip_info_get_inventory_item_returns_equipped_item_tooltip() {
     let env = WowLuaEnv::new().unwrap();
+    env.publish_tooltip_getters_for_tests();
     let (slot, item) = match ACTIVE {
         ClientProfile::Retail | ClientProfile::Ptr => {
             (1, (211993, "Entombed Seraph's Casque", "Head"))
@@ -356,6 +367,7 @@ fn test_c_tooltip_info_get_inventory_item_returns_equipped_item_tooltip() {
 #[test]
 fn test_c_tooltip_info_get_hyperlink_returns_item_and_spell_tooltips() {
     let env = WowLuaEnv::new().unwrap();
+    env.publish_tooltip_getters_for_tests();
     // R81 Q2: these are supplied final helper outputs, not catalog formulas.
     {
         let mut sim = env.state().borrow_mut();
@@ -409,6 +421,7 @@ fn test_c_tooltip_info_get_hyperlink_returns_item_and_spell_tooltips() {
 #[test]
 fn test_c_tooltip_info_get_spell_by_id_returns_spell_tooltip_lines() {
     let env = WowLuaEnv::new().unwrap();
+    env.publish_tooltip_getters_for_tests();
     // R81 Q2: these are supplied final helper outputs, not catalog formulas.
     {
         let mut sim = env.state().borrow_mut();
@@ -453,6 +466,7 @@ fn test_c_tooltip_info_get_spell_by_id_returns_spell_tooltip_lines() {
 #[test]
 fn test_c_tooltip_info_get_spell_by_id_resolves_hammer_of_justice_duration() {
     let env = WowLuaEnv::new().unwrap();
+    env.publish_tooltip_getters_for_tests();
     // The cost is in the second row, and the cast time with the cooldown in the third.
     let description: String = env
         .eval(
@@ -479,6 +493,7 @@ fn test_c_tooltip_info_get_spell_book_item_returns_spell_tooltip_lines() {
     use crate::spell_cast_rows::{CastRowRule, cast_row_rules};
 
     let env = WowLuaEnv::new().unwrap();
+    env.publish_tooltip_getters_for_tests();
     // R81 Q2: supply the actual book selector's final helper outputs.
     // Attack, a passive spell and a trade skill have no cast row.
     let slot = {
@@ -524,6 +539,7 @@ fn test_c_tooltip_info_get_spell_book_item_returns_spell_tooltip_lines() {
 #[test]
 fn test_c_tooltip_info_get_unit_buff_returns_aura_tooltip_lines() {
     let env = WowLuaEnv::new().unwrap();
+    env.publish_tooltip_getters_for_tests();
     // R81 Q4: preserve aura positions with already-formatted host text.
     env.state()
         .borrow_mut()
@@ -551,7 +567,7 @@ fn test_c_tooltip_info_get_unit_buff_returns_aura_tooltip_lines() {
 
             return nameLine
                 and nameLine.type == Enum.TooltipDataLineType.SpellName
-                and nameLine.leftText == "Flash of Light"
+                and nameLine.leftText == "Power Word: Fortitude"
                 and durationLine
                 and durationLine.leftText == "1 hr"
                 and descriptionLine
@@ -561,7 +577,7 @@ fn test_c_tooltip_info_get_unit_buff_returns_aura_tooltip_lines() {
                 and descriptionLine.wrapText == true
                 and auraTooltip.type == Enum.TooltipDataType.UnitAura
                 and auraNameLine
-                and auraNameLine.leftText == "Flash of Light"
+                and auraNameLine.leftText == "Power Word: Fortitude"
                 and auraDurationLine
                 and auraDurationLine.leftText == "1 hr"
                 and auraDescriptionLine
@@ -581,6 +597,7 @@ fn test_c_tooltip_info_get_unit_buff_returns_aura_tooltip_lines() {
 #[test]
 fn test_c_tooltip_info_get_unit_debuff_returns_empty_without_simulated_debuffs() {
     let env = WowLuaEnv::new().unwrap();
+    env.publish_tooltip_getters_for_tests();
     let is_empty_tooltip: bool = env
         .eval(
             r#"
@@ -601,6 +618,7 @@ fn test_c_tooltip_info_get_unit_debuff_returns_empty_without_simulated_debuffs()
 #[test]
 fn test_c_tooltip_info_get_unit_aura_instance_getters_return_expected_tooltips() {
     let env = WowLuaEnv::new().unwrap();
+    env.publish_tooltip_getters_for_tests();
     // R81 Q4: preserve aura positions with already-formatted host text.
     env.state()
         .borrow_mut()
@@ -630,14 +648,14 @@ fn test_c_tooltip_info_get_unit_aura_instance_getters_return_expected_tooltips()
                 and buffTooltip.type == Enum.TooltipDataType.UnitAura
                 and buffNameLine
                 and buffNameLine.type == Enum.TooltipDataLineType.SpellName
-                and buffNameLine.leftText == "Flash of Light"
+                and buffNameLine.leftText == "Power Word: Fortitude"
                 and buffDurationLine
                 and buffDurationLine.leftText == "1 hr"
                 and auraTooltip
                 and auraTooltip.type == Enum.TooltipDataType.UnitAura
                 and auraNameLine
                 and auraNameLine.type == Enum.TooltipDataLineType.SpellName
-                and auraNameLine.leftText == "Flash of Light"
+                and auraNameLine.leftText == "Power Word: Fortitude"
                 and auraDurationLine
                 and auraDurationLine.leftText == "1 hr"
                 and debuffIsEmpty
@@ -653,6 +671,7 @@ fn test_c_tooltip_info_get_unit_aura_instance_getters_return_expected_tooltips()
 #[test]
 fn test_c_tooltip_info_get_unit_aura_returns_helpful_and_harmful_tooltips() {
     let env = WowLuaEnv::new().unwrap();
+    env.publish_tooltip_getters_for_tests();
     // R81 Q4: preserve aura positions with already-formatted host text.
     env.state()
         .borrow_mut()
@@ -679,7 +698,7 @@ fn test_c_tooltip_info_get_unit_aura_returns_helpful_and_harmful_tooltips() {
                 and helpfulTooltip.type == Enum.TooltipDataType.UnitAura
                 and helpfulNameLine
                 and helpfulNameLine.type == Enum.TooltipDataLineType.SpellName
-                and helpfulNameLine.leftText == "Flash of Light"
+                and helpfulNameLine.leftText == "Power Word: Fortitude"
                 and helpfulDurationLine
                 and helpfulDurationLine.leftText == "1 hr"
                 and harmfulIsEmpty

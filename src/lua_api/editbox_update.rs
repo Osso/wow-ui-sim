@@ -9,10 +9,9 @@ use rilua::{LuaApiMut, Val};
 use super::env::{WowLuaAppData, WowLuaEnv};
 use super::state::SimState;
 use crate::render::editbox_layout::{
-    EditBoxLayoutRequest, PreparedEditBoxLayout, prepare_editbox_layout,
+    PreparedEditBoxLayout, layout_request, prepare_editbox_layout,
 };
-use crate::render::font::{TextFace, WowFontSystem};
-use crate::render::inline_markup::WindowShape;
+use crate::render::font::WowFontSystem;
 use crate::widget::editbox::EditBoxLayoutInput;
 
 /// VERIFIED (Wrath 12340, `docs/wowdecomp-audit/cataclysm-15595.md`, C10; Retail, PTR,
@@ -304,29 +303,6 @@ fn update_scroll_content_height(
     sim.invalidate_layout(id);
     if let Some(scroll) = scroll {
         sim.pending_scroll_range_updates.insert(scroll);
-    }
-}
-
-fn layout_request(input: &EditBoxLayoutInput) -> EditBoxLayoutRequest<'_> {
-    let settings = input.settings;
-    let (_, _, width, height) = settings.content_bounds();
-    EditBoxLayoutRequest {
-        text: input.text.as_deref().unwrap_or_default(),
-        face: TextFace {
-            path: input.font.as_deref(),
-            size: settings.font_size,
-            outline: settings.outline,
-            shadow_room: settings.shadow_room,
-            rule: settings.rule,
-            window: WindowShape::STANDARD,
-        },
-        content_width: width,
-        content_height: height,
-        word_wrap: settings.word_wrap,
-        line_spacing: settings.spacing,
-        justify_h: settings.justify_h,
-        justify_v: settings.justify_v,
-        cursor_scalar: input.cursor,
     }
 }
 

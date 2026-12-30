@@ -3,7 +3,12 @@ use std::collections::HashSet;
 use rilua::Val;
 use rilua::vm::state::LuaState;
 
-use super::{ON_POST_UPDATE_SCRIPTS_KEY, ON_UPDATE_SCRIPTS_KEY, registry_table};
+use crate::lua_api::SimState;
+
+use super::{
+    ON_POST_UPDATE_SCRIPTS_KEY, ON_UPDATE_SCRIPTS_KEY, any_script_binding_present_ref,
+    registry_table, script_handler_key_ref,
+};
 
 pub(super) fn sync_on_update_runtime_cache(state: &mut LuaState, widget_id: u64) {
     use crate::lua_api::env::WowLuaAppData;
@@ -20,14 +25,51 @@ pub(super) fn sync_on_update_runtime_cache(state: &mut LuaState, widget_id: u64)
         return;
     };
 
-    if should_track {
+    if is_animation_object(&sim, widget_id) {
+        if should_track {
+            sim.on_update_animations.insert(widget_id);
+        } else {
+            sim.on_update_animations.remove(&widget_id);
+        }
+    } else if should_track {
         sim.on_update_frames.insert(widget_id);
     } else {
         sim.on_update_frames.remove(widget_id);
     }
 }
 
-/// Rebuild `SimState::on_update_frames` from registry handler caches if
+/// Store whether an animation has the scripts that a group wakes for.
+pub(super) fn sync_animation_script_flags(state: &mut LuaState, widget_id: u64) {
+    use crate::lua_api::env::WowLuaAppData;
+
+    let mut has_script = |name| {
+        let handler_key = script_handler_key_ref(state, name);
+        any_script_binding_present_ref(state, widget_id, handler_key)
+    };
+    let (has_on_play, has_on_finished) = (has_script("OnPlay"), has_script("OnFinished"));
+    let Some(app) = state.app_data_mut::<WowLuaAppData>() else {
+        return;
+    };
+    let Ok(mut sim) = app.sim_state.try_borrow_mut() else {
+        app.on_update_cache_dirty = true;
+        return;
+    };
+    let Some(&(group_id, index)) = sim.anim_frame_to_anim.get(&widget_id) else {
+        return;
+    };
+    let group = sim.animation_groups.get_mut(&group_id);
+    if let Some(animation) = group.and_then(|group| group.animations.get_mut(index)) {
+        animation.has_on_play = has_on_play;
+        animation.has_on_finished = has_on_finished;
+    }
+}
+
+fn is_animation_object(sim: &SimState, widget_id: u64) -> bool {
+    sim.anim_frame_to_group.contains_key(&widget_id)
+        || sim.anim_frame_to_anim.contains_key(&widget_id)
+}
+
+/// Rebuild the lists of `OnUpdate` objects from registry handler caches if
 /// incremental sync previously missed updates due borrow contention.
 pub fn reconcile_on_update_runtime_cache_if_dirty(state: &mut LuaState) {
     use crate::lua_api::env::WowLuaAppData;
@@ -50,7 +92,16 @@ pub fn reconcile_on_update_runtime_cache_if_dirty(state: &mut LuaState) {
     };
     app.on_update_cache_dirty = false;
 
-    sim.on_update_frames.synchronize(&tracked);
+    let all_animations: Vec<u64> = sim.anim_frame_to_anim.keys().copied().collect();
+    let (animations, frames): (HashSet<u64>, HashSet<u64>) = tracked
+        .into_iter()
+        .partition(|&id| is_animation_object(&sim, id));
+    sim.on_update_animations = animations;
+    sim.on_update_frames.synchronize(&frames);
+    drop(sim);
+    for animation_id in all_animations {
+        sync_animation_script_flags(state, animation_id);
+    }
 }
 
 fn collect_on_update_handler_ids(state: &mut LuaState) -> HashSet<u64> {

@@ -16,7 +16,7 @@ mod unit;
 
 use super::ensure_namespace;
 use crate::lua_api::methods::{
-    call_function_state, create_string, table_get, table_set, val_to_string,
+    call_function_state, create_string, registry_set, table_get, table_set, val_to_string,
 };
 use crate::lua_bridge::table_set_rust_fn_static;
 pub(crate) use builders::OwnedPresentation;
@@ -68,8 +68,13 @@ pub(super) fn register_pet_info_surface(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
+/// The registry name of the `C_TooltipInfo` table: the `GameTooltip` methods of clients without
+/// that global use it too.
+pub(crate) const TOOLTIP_GETTERS: &str = "__wow_tooltip_getters";
+
 fn register_c_tooltip_info(state: &mut LuaState) -> LuaResult<()> {
     let table_ref = ensure_namespace(state, "C_TooltipInfo")?;
+    registry_set(state, TOOLTIP_GETTERS, Val::Table(table_ref));
     #[cfg(feature = "client-ptr")]
     crate::c_api::c_tooltip_info_aura_instance::link_ptr_secure_table(state, table_ref)?;
     register_mainline_tooltip_info(state, table_ref)?;
@@ -81,8 +86,10 @@ fn register_c_tooltip_info(state: &mut LuaState) -> LuaResult<()> {
     register_retail_merchant_tooltip_info(state, table_ref)?;
     register_item_spell_aura_methods(state, table_ref)?;
     register_spell_aura_unit_methods(state, table_ref)?;
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
-    register_spell_mount_tooltip_info(state, table_ref)?;
+    #[cfg(feature = "retail-12-0-5")]
+    crate::c_api::c_tooltip_info_spell_mount::register(state, table_ref)?;
+    crate::c_api::c_tooltip_info_aura_instance::register(state, table_ref)?;
+    crate::c_api::c_tooltip_info_indexed_aura::register(state, table_ref)?;
     #[cfg(feature = "retail-12-1-5")]
     register_retail_pvp_talent_tooltip_info(state, table_ref)?;
     #[cfg(feature = "client-wowforever")]
@@ -198,19 +205,6 @@ fn register_retail_merchant_tooltip_info(
     Ok(())
 }
 
-// INFERRED for Forever: its docs declare the aura getter shapes; reuse Retail's state lookup.
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
-fn register_spell_mount_tooltip_info(
-    state: &mut LuaState,
-    table_ref: GcRef<Table>,
-) -> LuaResult<()> {
-    #[cfg(feature = "retail-12-0-5")]
-    crate::c_api::c_tooltip_info_spell_mount::register(state, table_ref)?;
-    crate::c_api::c_tooltip_info_aura_instance::register(state, table_ref)?;
-    crate::c_api::c_tooltip_info_indexed_aura::register(state, table_ref)?;
-    Ok(())
-}
-
 #[cfg(feature = "retail-12-1-5")]
 fn register_retail_pvp_talent_tooltip_info(
     state: &mut LuaState,
@@ -312,8 +306,7 @@ pub(crate) fn tooltip_for_link_spell(state: &mut LuaState, id: u32) -> Val {
 }
 
 pub(crate) use probes::trade_skill_item_tooltip;
-pub(crate) use spell::{cast_time_text, tooltip_for_button_spell, tooltip_for_mount_link};
-pub(crate) use spell_cost_range::cost_range_rows;
+pub(crate) use spell::{tooltip_for_button_spell, tooltip_for_mount_link};
 
 pub(crate) fn uses_stance_spell_content() -> bool {
     use crate::client_profile::ACTIVE;
@@ -419,7 +412,6 @@ pub(crate) fn tooltip_for_spell_identifier_options(
 /// generic getter to keep both-polarity results. The forwarded filter
 /// is therefore received but does not restrict polarity selection;
 /// `helpful` alone selects. No behavior change.
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) fn tooltip_for_aura_instance(
     state: &mut LuaState,
     unit: &str,
@@ -445,7 +437,6 @@ pub(crate) fn tooltip_for_aura_instance(
 }
 
 /// Dispatch the selected clone through the unchanged aura payload builder.
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) fn tooltip_for_selected_indexed_aura(
     state: &mut LuaState,
     aura: Option<crate::lua_api::state::AuraInfo>,
@@ -757,26 +748,7 @@ fn register_spell_aura_unit_methods(
             ("GetSpellBookItem", c_tooltip_get_spell_book_item),
             #[cfg(not(feature = "retail-12-0-5"))]
             ("GetSpellByID", c_tooltip_get_spell_by_id),
-            #[cfg(not(feature = "retail-12-0-5"))]
-            ("GetUnitBuff", c_tooltip_get_unit_buff),
-            #[cfg(not(feature = "retail-12-0-5"))]
-            (
-                "GetUnitBuffByAuraInstanceID",
-                c_tooltip_get_unit_buff_by_aura_instance_id,
-            ),
-            #[cfg(not(feature = "retail-12-0-5"))]
-            ("GetUnitDebuff", c_tooltip_get_unit_debuff),
-            #[cfg(not(feature = "retail-12-0-5"))]
-            (
-                "GetUnitDebuffByAuraInstanceID",
-                c_tooltip_get_unit_debuff_by_aura_instance_id,
-            ),
             ("GetUnitAura", c_tooltip_get_unit_aura),
-            #[cfg(not(feature = "retail-12-0-5"))]
-            (
-                "GetUnitAuraByAuraInstanceID",
-                c_tooltip_get_unit_aura_by_aura_instance_id,
-            ),
             ("GetHyperlink", c_tooltip_get_hyperlink),
             ("GetInboxItem", c_tooltip_get_inbox_item),
             ("GetSendMailItem", c_tooltip_get_send_mail_item),

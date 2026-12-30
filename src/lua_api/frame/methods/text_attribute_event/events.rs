@@ -65,8 +65,8 @@ fn refuses_listener(state: &mut LuaState, event: &str) -> LuaResult<bool> {
         && crate::event::is_restricted_event(event)
         && refuse_tainted_caller(state)?)
 }
-/// The Classic events.yaml files restrict nothing, so there is no data to change their result:
-/// false for a restricted name of the base list, although the listener is stored.
+/// Only Wrath: it has no event list, so the restricted names of the base list keep their result, false,
+/// although the listener is stored. The lists of Mists, Era and Anniversary restrict nothing.
 fn classic_reports_false(event: &str) -> bool {
     use crate::event::valid_events::STRICT_CALLBACKS;
     !STRICT_CALLBACKS && crate::event::is_restricted_event(event)

@@ -54,6 +54,8 @@ const LANE_ADDONS: &[&str] = &[
     "Blizzard_LandingSoulbinds",
 ];
 
+// The Classic clients ship only `Blizzard_TalentUI` and, after Wrath, `Blizzard_SharedTalentUI` of this
+// lane: the tests that need the others are not built there.
 const STARTUP_LANE_ADDONS: &[&str] = &["Blizzard_SharedTalentUI"];
 
 const SMOKE_LANE_ADDONS: &[&str] = &[
@@ -90,6 +92,7 @@ fn fresh_lane_env() -> WowLuaEnv {
     env
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn each_lane_addon_directory_exists_on_disk() {
     if toc_layout::unified_toc_tree() {
@@ -120,6 +123,7 @@ fn each_lane_addon_directory_exists_on_disk() {
     }
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn shared_talent_ui_is_the_only_eager_load_in_the_lane() {
     let shared = parse_lane_toc("Blizzard_SharedTalentUI");
@@ -211,6 +215,7 @@ fn talent_ui_ships_only_a_mists_toc_variant_unresolvable_by_find_toc_file() {
     );
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn lane_dep_edges_classify_each_addons_load_floor() {
     let shared = parse_lane_toc("Blizzard_SharedTalentUI");
@@ -313,6 +318,8 @@ fn smoke_lane_addons_do_not_appear_in_eager_game_discovery() {
     );
 }
 
+/// Wrath ships no `Blizzard_SharedTalentUI`.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn shared_talent_ui_appears_in_eager_game_discovery_as_the_lane_startup_anchor() {
     let ui = blizzard_ui_dir();
@@ -594,7 +601,7 @@ const TRAIT_PATH_FIXTURE: &str = r#"
     local nodes = {}
     for _, node in ipairs(C_Traits.GetTreeNodes(tree)) do
         local info = C_Traits.GetNodeInfo(cfg,node)
-        if #info.entryIDs == 1 and info.ranksPurchased == 0 and info.maxRanks > 0 then
+        if #info.entryIDs == 1 and info.ranksPurchased == 0 and info.canPurchaseRank then
             table.insert(nodes,node)
         end
         if #nodes == 2 then break end

@@ -6,6 +6,7 @@ fn env() -> WowLuaEnv {
     env
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn c_tooltip_info_toy_by_item_id_uses_seeded_toy_state() {
     let env = env();
@@ -65,6 +66,7 @@ fn game_tooltip_set_toy_by_item_id_populates_item_lines() {
     assert_eq!(tooltip.lines[0].left_text, "World Enlarger");
 }
 
+#[cfg(modern_retail_api)]
 const TOY_CATALOG_NAMES: &str = r#"
     local function lines(id)
         local tip = C_TooltipInfo.GetToyByItemID(id)
@@ -87,12 +89,34 @@ const TOY_CATALOG_NAMES: &str = r#"
     end
 "#;
 
+#[cfg(modern_retail_api)]
 #[test]
 fn c_tooltip_info_toy_route_publishes_catalog_names() {
     let env = env();
     env.exec(TOY_CATALOG_NAMES).unwrap();
 }
 
+/// The use spell of the Divining Scroll, 6310, has no text on any client. INFERRED: the client shows no empty line.
+#[cfg(modern_retail_api)]
+#[test]
+fn a_collected_toy_without_an_effect_text_has_no_effect_line() {
+    let env = env();
+    env.state().borrow_mut().world.toys[0].item_id = 5456;
+    env.exec(
+        r#"
+        local function effect(id)
+            for _, line in ipairs(C_TooltipInfo.GetToyByItemID(id).lines) do
+                if line.type == Enum.TooltipDataLineType.ToyEffect then return line.leftText end
+            end
+        end
+        assert(effect(5456) == nil, effect(5456))
+        assert(effect(18639):find("^Reflects Shadow spells"), effect(18639))
+        "#,
+    )
+    .unwrap();
+}
+
+#[cfg(modern_retail_api)]
 #[test]
 fn game_tooltip_set_toy_catalog_names_without_generic_line() {
     let env = env();

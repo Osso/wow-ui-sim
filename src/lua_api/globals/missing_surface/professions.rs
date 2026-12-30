@@ -17,7 +17,7 @@ use crate::lua_api::methods::{
 use crate::lua_api::script_helpers::{fire_named_event_state, protected_lua_pcall_state};
 use crate::lua_api::state_types::crafting::CraftingState;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
-use crate::spell_description_resolver::resolve_spell_description_or_empty;
+use crate::spell_description_resolver::resolve_spell_description;
 #[cfg(feature = "client-mists")]
 use professions_legacy_craft::register_legacy_craft_globals;
 use professions_registration::{register_crafting_order_namespace, register_trade_skill_namespace};
@@ -626,7 +626,7 @@ fn recipe_info_for_ability(state: &mut LuaState) -> LuaResult<u32> {
 fn c_trade_skill_ui_get_recipe_description(state: &mut LuaState) -> LuaResult<u32> {
     let recipe_id = i32::from_stack(state, 1)?;
     let description = match u32::try_from(recipe_id) {
-        Ok(spell_id) => resolve_spell_description_or_empty(&*borrow_state(state)?, spell_id),
+        Ok(spell_id) => resolve_spell_description(&*borrow_state(state)?, spell_id),
         Err(_) => String::new(),
     };
     let description = create_string(state, &description);

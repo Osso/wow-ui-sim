@@ -81,6 +81,7 @@ fn the_record_divides_the_maxima_and_the_total_but_not_the_earned_week() {
 #[test]
 fn the_tooltip_shows_the_divided_amount_and_maximum() {
     let env = WowLuaEnv::new().unwrap();
+    env.publish_tooltip_getters_for_tests();
     assert_eq!(
         tooltip_lines(&env, JUSTICE),
         ["Justice Points", "Total Maximum: 1250/4000"]
@@ -104,6 +105,7 @@ fn the_tooltip_shows_the_divided_amount_and_maximum() {
 #[test]
 fn a_maximum_on_earned_points_has_a_total_line_and_no_season_line() {
     let env = WowLuaEnv::new().unwrap();
+    env.publish_tooltip_getters_for_tests();
     update(&env, CONQUEST, |info| {
         info.discovered = true;
         info.use_total_earned_for_max_qty = true;
@@ -128,6 +130,7 @@ fn a_maximum_on_earned_points_has_a_total_line_and_no_season_line() {
 #[test]
 fn a_currency_without_an_entry_has_no_amount_lines() {
     let env = WowLuaEnv::new().unwrap();
+    env.publish_tooltip_getters_for_tests();
     update(&env, JUSTICE, |info| info.discovered = false);
     assert_eq!(tooltip_lines(&env, JUSTICE), ["Justice Points"]);
 }
@@ -148,6 +151,7 @@ fn total_cap_amounts(env: &WowLuaEnv) -> (String, String) {
 #[test]
 fn the_total_cap_line_is_highlight_below_the_maximum_and_error_at_it() {
     let env = WowLuaEnv::new().unwrap();
+    env.publish_tooltip_getters_for_tests();
     assert_eq!(
         total_cap_amounts(&env),
         ("1250/4000".into(), "ffffffff".into())

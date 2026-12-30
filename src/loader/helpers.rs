@@ -17,7 +17,7 @@ const NAMED_HANDLER_LOCAL: &str = "__wow_named_handler";
 const SET_SCRIPT_BINDING_LOCAL: &str = "__wow_set_script_binding";
 /// The locals of each generated XML chunk, after the argument of the chunk. The values come from
 /// `loader_script_bindings::xml_chunk_arguments`.
-pub(crate) const XML_HELPER_LOCALS: &str = "__wow_evaluate_xml_wrapper, __wow_accept_xml_script, __wow_set_script_binding, __wow_xml_global, __wow_xml_store, __wow_xml_mixin";
+pub(crate) const XML_HELPER_LOCALS: &str = "__wow_evaluate_xml_wrapper, __wow_accept_xml_script, __wow_set_script_binding, __wow_xml_global, __wow_xml_store, __wow_xml_mixin, __wow_xml_missing_template, __wow_xml_animation_group";
 
 /// Normalize Windows-style paths (backslashes) to Unix-style (forward slashes).
 pub fn normalize_path(path: &str) -> String {
@@ -262,24 +262,57 @@ pub(super) fn emit_region_size(region: &str, size: Option<&crate::xml::SizeXml>)
     }
 }
 
-pub(super) fn emit_region_parent_refs(
-    region: &str,
-    parent_key: Option<&str>,
-    parent_array: Option<&str>,
-) -> String {
+pub(super) fn emit_region_parent_refs(region: &str, links: &[crate::xml::ParentLink]) -> String {
     let mut code = String::new();
-    if let Some(key) = parent_key {
-        let parent_field = lua_table_field_ref("parent", key);
-        code.push_str(&format!("\n        {parent_field} = {region}\n        "));
-    }
-    if let Some(key) = parent_array {
-        let array_ref = lua_table_field_ref("parent", key);
-        code.push_str(&format!(
-            "\n        {array_ref} = {array_ref} or {{}}\n        table.insert({array_ref}, {region})\n        "
-        ));
+    for link in links {
+        if let Some(key) = &link.key {
+            let parent_field = lua_table_field_ref("parent", key);
+            code.push_str(&format!("\n        {parent_field} = {region}\n        "));
+        }
+        if let Some(key) = &link.array {
+            let array_ref = lua_table_field_ref("parent", key);
+            code.push_str(&format!(
+                "\n        {array_ref} = {array_ref} or {{}}\n        table.insert({array_ref}, {region})\n        "
+            ));
+        }
     }
     code
 }
+
+/// Install the scripts of each node of a region, so that `inherit` sees the handler of the earlier
+/// node. Then run `OnLoad`, and `OnShow` if the region is visible: the last step of the load of a
+/// region, inside the factory call (clean-room answer 477, Q3).
+pub(super) fn region_scripts_code(region: &str, nodes: &[crate::xml::ScriptsXml]) -> String {
+    let installs = nodes
+        .iter()
+        .map(|scripts| generate_scripts_code_for_target(region, scripts));
+    let mut code: String = installs.collect();
+    let runs = |scripts: &crate::xml::ScriptsXml| {
+        !scripts.on_load.is_empty() || !scripts.on_show.is_empty()
+    };
+    if nodes.iter().any(runs) {
+        code.push_str(&REGION_LOAD_SCRIPTS_LUA.replace("REGION", region));
+    }
+    code
+}
+
+const REGION_LOAD_SCRIPTS_LUA: &str = r#"
+        for _, __name in ipairs({"OnLoad", "OnShow"}) do
+            local __handler = (__name == "OnLoad" or REGION:IsVisible()) and REGION:GetScript(__name)
+            if __handler then
+                local __ok, __err = pcall(__handler, REGION)
+                if not __ok then
+                    local __report = GetGlobalEnvironment().debug.getregistry()["__report_script_error"]
+                    if __report then
+                        local __region = REGION.GetName and REGION:GetName() or "?"
+                        __report("[" .. __name .. "] " .. tostring(__region) .. ": " .. tostring(__err))
+                    else
+                        error(__err)
+                    end
+                end
+            end
+        end
+        "#;
 
 /// Copy of one mixin into a region, as `Mixin` does it. A mixin that a region template
 /// declares does not take the source of the code that instantiates it
@@ -298,6 +331,11 @@ pub fn region_mixin_code(target: &str, mixin: &str, from_template: bool) -> Stri
 pub(crate) fn private_xml_children() -> bool {
     use crate::client_profile::ACTIVE;
     ACTIVE.shares_retail_12_api()
+}
+
+pub(crate) fn report_missing_parent(state: &rilua::vm::state::LuaState, name: &str) {
+    let message = format!("Couldn't find frame parent: {name}");
+    crate::lua_api::script_helpers::collect_lua_error(state, &message);
 }
 
 pub(crate) fn xml_frame_name<'a>(

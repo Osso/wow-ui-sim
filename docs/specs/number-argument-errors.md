@@ -10,7 +10,10 @@ VERIFIED on Retail, PTR, Forever and Mists (clean room answers 348 and 350). INF
 - [ ] The limits are -2147483648 to 2147483647 (int32), 0 to 4294967295 (uint32) -3.402823e+38 to 3.402823e+38 (float; the digits are INFERRED) and 0 to 9007199254740991 (an amount of money; answer 507, the text is INFERRED).
 - [ ] NaN and infinity give the range text in an integer reader and `must be a finite number - <usage>` in a float reader.
 - [ ] A table, a boolean, a function and a text that is no number give the range text.
-- [ ] A numeric text is a number (INFERRED).
+- [ ] A numeric text is a number, as in Lua: `"7433"`, `" +7 "`, `"7433.9"`, hexadecimal, `"1e3"` (answer 492, VERIFIED for int32, INFERRED for the other types). An integer reader tests the range and then cuts the fraction toward zero.
+- [ ] A `luaIndex` has the uint32 range. The reader subtracts 1 and then cuts the fraction (answer 492).
+- [ ] A boolean has the truth of Lua: 0, `""` and a table are true. nil is an error for a required one and false for an optional one (answer 492; INFERRED for the optional ones of `GetQuestPartyProgress`, `GetQuestItem`, `GetQuestLogItem` and `GetHyperlink`).
+- [ ] Each documented number of a `C_TooltipInfo` getter has the reader of its documented type (`GetOutfit`: uint32). VERIFIED for `GetAchievementByID`, INFERRED for the others. A classic `GameTooltip:Set...` method uses the same getter, so a negative index is an error there too (INFERRED).
 - [ ] nil and a missing argument give the usage alone.
 - [ ] A secret value that the caller must not use gives `<usage>. <secret reason>`. This test comes before the number test.
 - [ ] A number that is no value of an enum gives the usage alone on Retail, PTR and Forever. Mists gives no error unless an answer for that function says so.
@@ -27,4 +30,4 @@ VERIFIED on Retail, PTR, Forever and Mists (clean room answers 348 and 350). INF
 
 ## Tests asserting this spec
 
-- `tests/number_argument_errors.rs`, `tests/number_ids.rs`, `tests/resistance_percent.rs`, `tests/cooldown_widget.rs`, `tests/cinematic_summary.rs`, `tests/forever_trait_group_currency.rs`, `tests/tooltip_azerite_essence.rs`
+- `tests/number_argument_errors.rs`, `tests/number_ids.rs`, `tests/resistance_percent.rs`, `tests/cooldown_widget.rs`, `tests/cinematic_summary.rs`, `tests/forever_trait_group_currency.rs`, `tests/tooltip_azerite_essence.rs`, `tests/tooltip_320_pet_journal.rs`, `tests/tooltip_326_consumers.rs`

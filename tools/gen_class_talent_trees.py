@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Generate the talent tree of each class, the set of each specialization and the currency
-of each hero tree.
+"""Generate the talent tree of each class, the set of each specialization, the currency of each
+hero tree and the node prices that are not 1.
 
 Usage: tools/gen_class_talent_trees.py [--cache DIR] [--check]
 Writes crates/sim-data/data/class_talent_trees.rs. Retail and PTR must give the same rows.
@@ -58,6 +58,34 @@ def hero_currencies(tables):
     return one_value_per_key(pairs)
 
 
+def node_prices(tables):
+    """(node, price of a rank) for the nodes whose price is not 1, in the currencies that a
+    condition with a spent amount counts."""
+    counted = {
+        int(row["TraitCurrencyID"]) for row in tables.rows("TraitCond") if int(row["SpentAmountRequired"])
+    } - {0}
+    prices = {
+        int(row["ID"]): (int(row["TraitCurrencyID"]), int(row["Amount"]))
+        for row in tables.rows("TraitCost")
+        if int(row["TraitCurrencyID"]) in counted
+    }
+    members = defaultdict(set)
+    for row in tables.rows("TraitNodeGroupXTraitNode"):
+        members[int(row["TraitNodeGroupID"])].add(int(row["TraitNodeID"]))
+    rows = {
+        (node, *prices[int(row["TraitCostID"])])
+        for row in tables.rows("TraitNodeGroupXTraitCost")
+        if int(row["TraitCostID"]) in prices
+        for node in members[int(row["TraitNodeGroupID"])]
+    }
+    rows |= {
+        (int(row["TraitNodeID"]), *prices[int(row["TraitCostID"])])
+        for row in tables.rows("TraitNodeXTraitCost")
+        if int(row["TraitCostID"]) in prices
+    }
+    return one_value_per_key({(node, price) for node, _, price in rows if price != 1})
+
+
 def one_value_per_key(pairs):
     if len(dict(pairs)) != len(pairs):
         raise ValueError(f"a key has two values: {sorted(pairs)}")
@@ -74,6 +102,11 @@ def mainline_lines(tables):
         *static_lines("CLASS_TREES", "(class, talent tree) of Retail and PTR.", class_trees(tables)),
         *static_lines("SPEC_SETS", "(specialization, its own set) of Retail and PTR.", spec_sets(tables)),
         *static_lines("HERO_TREE_CURRENCIES", "(hero tree, currency) of Retail and PTR.", hero_currencies(tables)),
+        *static_lines(
+            "NODE_PRICES",
+            "(node, price of a rank) of Retail and PTR, where a condition counts the price and it is not 1.",
+            node_prices(tables),
+        ),
     ]
 
 

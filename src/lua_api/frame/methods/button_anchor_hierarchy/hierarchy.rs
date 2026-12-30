@@ -8,20 +8,19 @@ use crate::lua_api::frame::methods::methods_helpers::{
 use crate::lua_api::frame::methods::text_attribute_event::{
     refresh_text_after_scale_change, refresh_text_wrap_after_parent_change,
 };
-use crate::lua_api::frame::methods::widgets::release_invisible_focus;
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, call_function_state, clear_child_from_rilua_parent_key,
-    extract_frame_id, frame_id_from_stack, frame_ref, table_get, val_to_string,
+    borrow_state, borrow_state_mut, clear_child_from_rilua_parent_key, extract_frame_id,
+    frame_id_from_stack, frame_ref, val_to_string,
 };
 use crate::lua_bridge::{FromStack, IntoStack, stack_val};
-use crate::widget::{AnchorPoint, Frame, MASK_TEXTURE_LIMIT, WidgetRegistry};
+use crate::widget::{MASK_TEXTURE_LIMIT, WidgetRegistry};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
 use super::font_strings::resolve_child_name;
 use super::shared::{bind_named_region_global, opt_string, resolve_region_frame_template};
 use crate::lua_api::globals::create_frame::helpers_shared::register_region;
-use crate::lua_api::globals::create_frame::{key_value_to_val, validate_optional_child_template};
+use crate::lua_api::globals::create_frame::validate_optional_child_template;
 
 // ── Hierarchy methods ─────────────────────────────────────────────────────────
 
@@ -90,11 +89,22 @@ fn read_effective_scale(state: &LuaState, id: u64) -> LuaResult<Option<f32>> {
     Ok(sim.widgets.get(id).map(|frame| frame.effective_scale))
 }
 
+/// `SetParent` with the present parent does nothing (clean-room answer 475 Q6). The default
+/// `UIParent` of a frame made without a parent does not count.
+fn is_public_parent(state: &LuaState, id: u64, parent_id: Option<u64>) -> LuaResult<bool> {
+    let sim = borrow_state(state)?;
+    let frame = sim.widgets.get(id);
+    Ok(frame.is_some_and(|frame| frame.parent_id == parent_id && !frame.default_parent))
+}
+
 fn reparent_frame_and_notify(
     state: &mut LuaState,
     id: u64,
     new_parent_id: Option<u64>,
 ) -> LuaResult<u32> {
+    if is_public_parent(state, id, new_parent_id)? {
+        return Ok(0);
+    }
     let was_visible = borrow_state(state)?.widgets.is_ancestor_visible(id);
     let old_scale = read_effective_scale(state, id)?;
     {
@@ -107,13 +117,9 @@ fn reparent_frame_and_notify(
         refresh_text_after_scale_change(state, id);
     }
     let is_visible = borrow_state(state)?.widgets.is_ancestor_visible(id);
-    release_invisible_focus(state)?;
     if was_visible != is_visible {
         super::super::core_state::visibility::dispatch_parent_visibility_change(
-            state,
-            id,
-            new_parent_id,
-            is_visible,
+            state, id, is_visible,
         )?;
     }
     Ok(0)
@@ -125,14 +131,10 @@ pub(crate) fn apply_parent_change(
     new_parent_id: Option<u64>,
 ) {
     let old_parent_id = sim.widgets.get(id).and_then(|frame| frame.parent_id);
-    let retarget_all_points = should_retarget_parent_fill_anchors(&sim.widgets, id, old_parent_id);
     super::super::methods_hierarchy::reparent_widget(&mut sim.widgets, id, new_parent_id);
     if old_parent_id != new_parent_id {
         sim.invalidate_strata_buckets();
         sim.queue_hit_grid_eligibility_change(id);
-    }
-    if retarget_all_points {
-        retarget_parent_fill_anchors(&mut sim.widgets, id, new_parent_id);
     }
     sim.widgets.copy_forbidden_to_moved_child(id);
     if let Some(f) = sim.widgets.get_mut_visual(id) {
@@ -140,64 +142,6 @@ pub(crate) fn apply_parent_change(
     }
     sim.on_update_frames.request(id);
     sim.widgets.mark_rect_dirty(id);
-}
-
-fn should_retarget_parent_fill_anchors(
-    widgets: &WidgetRegistry,
-    frame_id: u64,
-    parent_id: Option<u64>,
-) -> bool {
-    let Some(parent_id) = parent_id else {
-        return false;
-    };
-    let Some(frame) = widgets.get(frame_id) else {
-        return false;
-    };
-    frame.xml_set_all_points || frame_fills_parent(frame, parent_id)
-}
-
-fn frame_fills_parent(frame: &Frame, parent_id: u64) -> bool {
-    frame.anchors.len() == 2
-        && has_parent_fill_anchor(frame, AnchorPoint::TopLeft, parent_id)
-        && has_parent_fill_anchor(frame, AnchorPoint::BottomRight, parent_id)
-}
-
-fn has_parent_fill_anchor(frame: &Frame, point: AnchorPoint, parent_id: u64) -> bool {
-    frame.anchors.iter().any(|anchor| {
-        anchor.point == point
-            && anchor.relative_point == point
-            && anchor.relative_to_id == Some(parent_id as usize)
-            && anchor.x_offset == 0.0
-            && anchor.y_offset == 0.0
-    })
-}
-
-fn retarget_parent_fill_anchors(
-    widgets: &mut WidgetRegistry,
-    frame_id: u64,
-    new_parent_id: Option<u64>,
-) {
-    widgets.remove_all_anchor_dependents_for(frame_id);
-    if let Some(frame) = widgets.get_mut_visual(frame_id) {
-        frame.clear_all_points();
-        frame.set_point(
-            AnchorPoint::TopLeft,
-            new_parent_id.map(|id| id as usize),
-            AnchorPoint::TopLeft,
-            0.0,
-            0.0,
-        );
-        frame.set_point(
-            AnchorPoint::BottomRight,
-            new_parent_id.map(|id| id as usize),
-            AnchorPoint::BottomRight,
-            0.0,
-            0.0,
-        );
-    }
-    if let Some(parent_id) = new_parent_id {
-        widgets.add_anchor_dependent(parent_id, frame_id);
-    }
 }
 
 pub(super) fn get_num_children(state: &mut LuaState) -> LuaResult<u32> {
@@ -533,15 +477,11 @@ fn register_child_with_strata(
 }
 
 pub(crate) fn create_texture(state: &mut LuaState) -> LuaResult<u32> {
-    create_texture_like(state, None)
+    create_texture_region(state, None)?;
+    Ok(1)
 }
 
 pub(crate) fn create_vector_graphics(state: &mut LuaState) -> LuaResult<u32> {
-    create_texture_like(state, Some("VectorGraphics"))
-}
-
-/// The XML loader sets the points of the template and the element itself, as for a Texture.
-pub(crate) fn create_vector_graphics_for_xml(state: &mut LuaState) -> LuaResult<u32> {
     create_texture_region(state, Some("VectorGraphics"))?;
     Ok(1)
 }
@@ -556,25 +496,11 @@ struct TextureCreationOptions {
     source_location: Option<String>,
 }
 
-fn create_texture_like(
-    state: &mut LuaState,
-    object_type_name: Option<&'static str>,
-) -> LuaResult<u32> {
-    let (region_id, options) = create_texture_region(state, object_type_name)?;
-    apply_template_default_points(
-        state,
-        region_id,
-        options.parent_id,
-        options.inherits.as_deref(),
-    )?;
-    Ok(1)
-}
-
-/// Pushes a new region with the effects of its template, but without default points.
+/// Pushes a new region with the content of its template.
 fn create_texture_region(
     state: &mut LuaState,
     object_type_name: Option<&'static str>,
-) -> LuaResult<(u64, TextureCreationOptions)> {
+) -> LuaResult<()> {
     let options = read_texture_creation_options(state, object_type_name)?;
     let inherits = options.inherits.as_deref();
     let frame_template = if object_type_name == Some("VectorGraphics") {
@@ -584,8 +510,7 @@ fn create_texture_region(
         resolve_texture_frame_template(inherits)?
     };
     let texture = build_texture_frame(&options);
-    let region_id = register_texture_child(state, &options, texture, frame_template)?;
-    Ok((region_id, options))
+    register_texture_child(state, &options, texture, frame_template)
 }
 
 fn resolve_texture_frame_template(name: Option<&str>) -> LuaResult<Option<&str>> {
@@ -635,11 +560,6 @@ fn build_texture_frame(options: &TextureCreationOptions) -> crate::widget::Frame
         texture.object_type_name = Some(object_type_name.to_string());
     }
     apply_draw_layer(&mut texture, options.layer.clone());
-    if let Some(inherits) = options.inherits.as_deref()
-        && let Some((width, height)) = crate::xml::get_texture_template_size(inherits)
-    {
-        texture.set_size(width, height);
-    }
     if let Some(sub_level) = options.sub_level {
         texture.draw_sub_layer = sub_level;
     }
@@ -651,7 +571,7 @@ fn register_texture_child(
     options: &TextureCreationOptions,
     texture: crate::widget::Frame,
     frame_template: Option<&str>,
-) -> LuaResult<u64> {
+) -> LuaResult<()> {
     let child_id = texture.id;
     register_child_with_strata(state, options.parent_id, child_id, texture)?;
     if let Some(name) = options.name.as_deref() {
@@ -659,44 +579,8 @@ fn register_texture_child(
     }
     let texture_ref = frame_ref(state, child_id)?;
     state.push(texture_ref);
-    apply_region_template(
-        state,
-        child_id,
-        texture_ref,
-        options.inherits.as_deref(),
-        frame_template,
-    )?;
-    Ok(child_id)
-}
-
-/// Clean-room 229 (VERIFIED for Mists; Retail and Forever have one INFERRED link):
-/// a region that its texture template leaves without a point fills its parent.
-/// A plain `CreateTexture()` gets none.
-fn apply_template_default_points(
-    state: &mut LuaState,
-    region_id: u64,
-    parent_id: u64,
-    inherits: Option<&str>,
-) -> LuaResult<()> {
-    let Some(template) = inherits.and_then(crate::xml::get_texture_template) else {
-        return Ok(());
-    };
-    // The runtime path does not apply template anchors: add no wrong ones.
-    if crate::xml::resolve_texture_inheritance(&template)
-        .anchors
-        .is_some()
-    {
-        return Ok(());
-    }
-    let mut sim = borrow_state_mut(state)?;
-    let unanchored = sim
-        .widgets
-        .get(region_id)
-        .is_some_and(|region| region.anchors.is_empty());
-    if unanchored {
-        super::anchors::apply_set_all_points(&mut sim, region_id, Some(parent_id as usize));
-    }
-    Ok(())
+    let inherits = options.inherits.as_deref();
+    apply_region_template(state, options.parent_id, child_id, inherits, frame_template)
 }
 
 fn register_child_widget(
@@ -713,7 +597,8 @@ fn register_child_widget(
 }
 
 pub(crate) fn create_mask_texture(state: &mut LuaState) -> LuaResult<u32> {
-    create_texture_like(state, Some("MaskTexture"))
+    create_texture_region(state, Some("MaskTexture"))?;
+    Ok(1)
 }
 
 /// Whether the native type test "is a Texture" accepts this object: a Texture,
@@ -870,14 +755,20 @@ pub(crate) fn create_line(state: &mut LuaState) -> LuaResult<u32> {
     }
     let val = frame_ref(state, child_id)?;
     state.push(val);
-    apply_region_template(state, child_id, val, inherits.as_deref(), frame_template)?;
+    apply_region_template(
+        state,
+        parent_id,
+        child_id,
+        inherits.as_deref(),
+        frame_template,
+    )?;
     Ok(1)
 }
 
 fn apply_region_template(
     state: &mut LuaState,
+    parent_id: u64,
     child_id: u64,
-    region: Val,
     inherits: Option<&str>,
     frame_template: Option<&str>,
 ) -> LuaResult<()> {
@@ -889,48 +780,8 @@ fn apply_region_template(
             true,
         );
     }
-    apply_texture_template_effects(state, child_id, region, inherits)
-}
-
-fn apply_texture_template_effects(
-    state: &mut LuaState,
-    child_id: u64,
-    widget: Val,
-    inherits: Option<&str>,
-) -> LuaResult<()> {
-    let Some(texture) = inherits.and_then(crate::xml::get_texture_template) else {
-        return Ok(());
-    };
-    crate::lua_api::globals::create_frame::apply_frame_mixins(
-        state,
-        child_id,
-        texture.mixin.as_deref(),
-    )?;
-    if let Some(scale) = texture.scale {
-        let setter = table_get(state, widget, "SetScale");
-        call_function_state(state, setter, &[widget, Val::Num(f64::from(scale))])?;
-    }
-    apply_texture_template_key_values(state, widget, &texture);
-    Ok(())
-}
-
-fn apply_texture_template_key_values(
-    state: &mut LuaState,
-    widget: Val,
-    texture: &crate::xml::TextureXml,
-) {
-    let Val::Table(table_ref) = widget else {
-        return;
-    };
-    for key_value in crate::xml::collect_texture_key_values(texture) {
-        let Some((key, value)) = key_value_to_val(state, &key_value) else {
-            continue;
-        };
-        if let Some(table) = state.gc.tables.get_mut(table_ref) {
-            let _ = table.raw_set(key, value, &state.gc.string_arena);
-        }
-        state.gc.barrier_back(table_ref);
-    }
+    let Some(name) = inherits else { return Ok(()) };
+    crate::loader::region_template::apply_texture_template(state, parent_id, child_id, name)
 }
 
 pub(super) fn attach_texture(state: &mut LuaState) -> LuaResult<u32> {

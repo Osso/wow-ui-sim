@@ -8,10 +8,12 @@
 //! Real WoW resolves the surface to seven probes documented in
 //! `vendor/wow-ui-source/Interface/AddOns/Blizzard_APIDocumentationGenerated/AnimaDiversionUIDocumentation.lua`;
 //! the simulator backs them with `SimState.anima_diversion`.
+#![cfg(modern_retail_api)]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::{AnimaDiversionCostInfo, AnimaDiversionNodeInfo};
 
+#[cfg(modern_retail_api)]
 use crate::common::event_log;
 
 fn env() -> WowLuaEnv {
@@ -192,6 +194,7 @@ fn get_anima_diversion_nodes_returns_full_node_shape() {
     );
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn open_anima_diversion_ui_fires_anima_diversion_open_with_frame_info() {
     let env = env();
@@ -215,6 +218,7 @@ fn open_anima_diversion_ui_fires_anima_diversion_open_with_frame_info() {
     assert_eq!(opened, "kyrian|Forge of Bolstering|1543");
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn close_ui_fires_anima_diversion_close_event() {
     let env = env();
@@ -225,6 +229,7 @@ fn close_ui_fires_anima_diversion_close_event() {
     assert_eq!(event_log::take(&env), ["ANIMA_DIVERSION_CLOSE"]);
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn select_anima_node_records_request_and_fires_talent_updated() {
     let env = env();

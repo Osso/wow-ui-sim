@@ -10,6 +10,17 @@
 - [x] INFERRED: active research reports the supplied start and duration and uses elapsed simulator time since the observation to reduce time remaining. Expiry clears `isBeingResearched`, `startTime`, and `timeRemaining` without awarding a rank.
 - [x] VERIFIED (original UI): the Sanctum reads the same data for the travel tile, list and intro. The unactivated tree shows its first row; an activated tree shows all rows in tier order and identifies the researching row and cooldown.
 
+### Research
+
+Code: `src/c_api/c_garrison_talents/research.rs`.
+
+- [ ] VERIFIED (answer 523-E): `ResearchTalent(talentID, rank [, flag])` has no results. UNKNOWN: the meaning of the flag.
+- [ ] INFERRED: the simulated server starts the research when the talent NPC (35) or the Sanctum (51) is open, the rank is the next one, the supplied availability is absent or 0, the tree has no other research, and the player can pay. The gold cost of a rank is in gold, because the original UI shows it with the gold icon.
+- [ ] INFERRED: a rank without a research time comes at once with `GARRISON_TALENT_UPDATE(garrisonType)`. Other research sends `GARRISON_TALENT_RESEARCH_STARTED(garrisonType, treeID, talentID)` and gives its rank when its time is over. Supplied research keeps the rule above: its end gives no rank.
+- [ ] The simulator sends no `GARRISON_TALENT_COMPLETE` at the end of the research.
+
+Test: `tests/garrison_recruiter.rs`.
+
 ### Tree currency and Order Hall layout
 
 - [x] INFERRED (R88h155): `GetGarrisonTalentTreeCurrencyTypes(treeID)` publishes one number from `GarrTalentTree.CurrencyID`, or one nil when the tree is absent or has currency zero. The original Retail panel then uses the garrison type's currency only when the tree has none.

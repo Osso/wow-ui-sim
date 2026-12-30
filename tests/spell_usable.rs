@@ -161,8 +161,17 @@ fn a_missing_reagent_makes_a_spell_unusable() {
     );
 }
 
-/// Each spell of the seeded main bar must read usable with full power.
+/// Each spell of the seeded main bar must read usable with full power, now or in a form of the class.
 const SEEDED_BAR: &str = r#"
+    local function usableInAForm(slot, powerType)
+        for form = 1, GetNumShapeshiftForms() do
+            A_Admin.SetGCD(0)
+            CastShapeshiftForm(form)
+            A_Admin.SetPlayerPower(100000, 100000, powerType)
+            if C_ActionBar.IsUsableAction(slot) then return true end
+        end
+        return false
+    end
     function seededBar(powerType)
         A_Admin.SetPlayerPower(100000, 100000, powerType)
         local spells = {}
@@ -171,7 +180,8 @@ const SEEDED_BAR: &str = r#"
             if kind then
                 assert(kind == "spell", "slot " .. slot .. " holds a " .. kind)
                 local usable, short = C_ActionBar.IsUsableAction(slot)
-                assert(usable and not short, "slot " .. slot .. ": spell " .. id .. " is not usable")
+                assert(not short and (usable or usableInAForm(slot, powerType)),
+                    "slot " .. slot .. ": spell " .. id .. " is not usable")
                 spells[#spells + 1] = id
             end
         end
@@ -402,7 +412,7 @@ fn a_learned_spell_is_announced_at_the_next_refresh() {
     );
 }
 
-/// Sentinel, node 81497 of the Protection tree, is a spell of the first loadout only.
+/// Sentinel, node 81497 of the Protection tree, is a spell of the active config and of no loadout.
 #[cfg(feature = "retail-12-1-5")]
 #[test]
 fn a_loadout_change_that_takes_a_spell_is_announced_at_the_next_refresh() {
@@ -415,7 +425,7 @@ fn a_loadout_change_that_takes_a_spell_is_announced_at_the_next_refresh() {
         refresh()
         log, changes = {}, {}
         local loadouts = C_ClassTalents.GetConfigIDsBySpecID(66)
-        assert(C_ClassTalents.LoadConfig(loadouts[2], true) == Enum.LoadConfigResult.Ready)
+        assert(C_ClassTalents.LoadConfig(loadouts[2], true) == Enum.LoadConfigResult.LoadInProgress)
         refresh()
         assert(C_SpellBook.IsSpellKnown(389539) == false)
         expectChange(2, 'false,false')

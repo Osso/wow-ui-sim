@@ -87,6 +87,7 @@ impl SimState {
         #[cfg(feature = "timed-signal-maps")]
         self.timed_signal_maps.clear();
         self.on_update_frames.clear();
+        self.on_update_animations.clear();
         self.pending_scroll_range_updates.clear();
         self.animation_groups.clear();
         self.active_animation_groups.clear();
@@ -94,7 +95,7 @@ impl SimState {
         self.anim_frame_to_group.clear();
         self.anim_frame_to_anim.clear();
         self.anim_sync_times.clear();
-        self.global_show_hide_depth = 0;
+        self.visibility_queue = Default::default();
     }
 
     fn discard_addon_runtime(&mut self) {

@@ -91,6 +91,25 @@ fn retail_garrison_architect_displays_supplied_building_categories(env: &WowLuaE
 }
 }
 
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn the_original_recruiter_window_shows_the_offered_follower(env: &WowLuaEnv) {
+    let before = env.state().borrow().lua_error_records.len();
+    env.exec(
+        r#"
+        A_Admin.OpenGarrisonRecruiter([[{"recruits":[{"garrFollowerID":90,"abilityIDs":[172, 4]}]}]])
+        assert(GarrisonRecruitSelectFrame:IsVisible())
+        local selection = GarrisonRecruitSelectFrame.FollowerSelection
+        assert(selection.Recruit1.Name:GetText() == C_Garrison.GetAvailableRecruits()[1].name)
+        assert(selection.Recruit1:IsShown() and not selection.Recruit2:IsShown())"#,
+    )
+    .expect("original recruiter window");
+    let state = env.state().borrow();
+    let errors = &state.lua_error_records[before..];
+    assert!(errors.is_empty(), "{} errors in the recruiter window", errors.len());
+}
+}
+
 // The real embedded mission-item tooltip has an initial XML size but its parent
 // is hidden until a shipyard mission is actually presented.
 #[cfg(feature = "client-retail")]

@@ -4,6 +4,7 @@ fn env() -> WowLuaEnv {
     crate::common::env_with_tooltip_data()
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn c_tooltip_info_mail_getters_reuse_item_tooltips() {
     let env = env();

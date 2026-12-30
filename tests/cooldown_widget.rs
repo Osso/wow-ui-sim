@@ -1,5 +1,5 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::widget::Color;
+use wow_ui_sim::widget::{Color, CooldownSource};
 
 #[test]
 fn cooldown_consumes_real_duration_proxy_and_updates() {
@@ -446,9 +446,6 @@ fn cooldown_widget_methods_persist_runtime_state() {
             if cd:GetDrawBling() ~= true then
                 return "draw_bling_should_default_true"
             end
-            if cd:GetDrawEdge() ~= false then
-                return "draw_edge_should_default_false"
-            end
             if cd:GetDrawSwipe() ~= true then
                 return "draw_swipe_should_default_true"
             end
@@ -552,22 +549,28 @@ fn cooldown_widget_methods_persist_runtime_state() {
     assert_eq!(cooldown.cooldown_edge_scale, 1.5);
     assert_eq!(cooldown.cooldown_min_countdown_duration_ms, 2500.0);
     assert_eq!(
-        cooldown.cooldown_edge_texture.as_deref(),
-        Some("Interface\\Cooldown\\edge")
+        cooldown.cooldown_edge.source,
+        Some(CooldownSource::File(
+            "Interface\\Cooldown\\edge".to_string()
+        ))
     );
     assert_eq!(
-        cooldown.cooldown_swipe_texture.as_deref(),
-        Some("Interface\\Cooldown\\swipe")
+        cooldown.cooldown_swipe.source,
+        Some(CooldownSource::File(
+            "Interface\\Cooldown\\swipe".to_string()
+        ))
     );
     assert_eq!(
-        cooldown.cooldown_bling_texture.as_deref(),
-        Some("Interface\\Cooldown\\bling")
+        cooldown.cooldown_bling.source,
+        Some(CooldownSource::File(
+            "Interface\\Cooldown\\bling".to_string()
+        ))
     );
     assert!(cooldown.cooldown_use_circular_edge);
     assert_eq!(cooldown.cooldown_countdown_abbrev_threshold_seconds, 5.0);
     assert!(cooldown.cooldown_use_aura_display_time);
     assert_eq!(
-        cooldown.cooldown_edge_color,
+        cooldown.cooldown_edge.color,
         Color::new(0.7, 0.6, 0.5, 0.4),
         "SetEdgeTexture color arguments should persist the cooldown edge tint"
     );

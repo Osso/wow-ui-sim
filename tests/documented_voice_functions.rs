@@ -47,7 +47,7 @@ fn a_left_channel_is_deactivated_and_removed() {
         C_VoiceChat.LeaveChannel(99)
         C_VoiceChat.LeaveChannel(5)
         assert(C_VoiceChat.GetActiveChannelID() == nil)
-        assert(#C_VoiceChat.GetChannels() == 0)
+        assert(C_VoiceChat.GetChannel(5) == nil)
         C_VoiceChat.LeaveChannel(5)
     "#,
     )
@@ -141,7 +141,7 @@ fn a_channel_needs_a_voice_login() {
     "#,
     )
     .expect("create a channel");
-    assert_eq!(seen(&env), "0 18");
+    assert_eq!(seen(&env), "VOICE_CHAT_ERROR 0 18");
 }
 
 #[test]
@@ -170,7 +170,7 @@ fn a_member_is_muted_to_the_asked_state() {
     supply_active_channel(&env);
     env.exec(
         r#"
-        local location = PlayerLocation:CreateFromGUID("Player-1-00000003")
+        local location = { guid = "Player-1-00000003" }
         C_VoiceChat.SetMemberMuted(location, true)
         C_VoiceChat.SetMemberMuted(location, true)
         assert(C_VoiceChat.IsMemberMuted(location) == true)
@@ -179,7 +179,10 @@ fn a_member_is_muted_to_the_asked_state() {
     "#,
     )
     .expect("mute the member");
-    assert_eq!(seen(&env), "3 7 true");
+    assert_eq!(
+        seen(&env),
+        "VOICE_CHAT_CHANNEL_MEMBER_MUTE_FOR_ME_CHANGED 3 7 true"
+    );
 }
 
 /// Channel 7 of type 2 with the player as member 3.

@@ -32,6 +32,7 @@ const LOADSTRING_TAINT_MARKER: &str = "*** ForceTaint_Strong ***";
 const DISABLE_GLOBAL_SLOTS_ENV: &str = "WOW_SIM_DISABLE_GLOBAL_SLOTS";
 
 // Re-export public-within-crate symbols that env.rs and globals/ import.
+pub(crate) use enums::publish_enums_for_screen;
 pub(crate) use frames::init_builtin_frames;
 pub(crate) use runtime::{record_addon_span, record_addon_time, update_threshold_counters};
 
@@ -74,10 +75,12 @@ pub(super) fn init_lua_state(
     register_temporary_bootstrap(lua, skip_chat_frame_placeholder)?;
     register_runtime_api_functions(lua)?;
     register_profile_bootstrap_with_progress_globals(lua)?;
-    // Both before the secureenv snapshot, which copies `Enum`.
+    // All before the secureenv snapshot, which copies `Enum`.
     enums::publish_documented_enums(lua)?;
     enums::seal_generated_enums(lua)?;
+    enums::publish_enums_for_screen(lua.state_mut(), bootstrap_screen);
     api_surface_wrapper::wrap_undeclared_c_functions(lua)?;
+    crate::c_api::absent_namespaces::remove(lua.state_mut())?;
     copy_legacy_unit_globals_to_secureenv(lua)?;
     let screen_kind = state.borrow().screen_kind;
     install_secure_runtime_surface(lua, screen_kind)?;
@@ -207,12 +210,13 @@ fn register_runtime_client_services(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::globals::real::dangerous_scripts::register(lua)?;
     super::globals::real::battle_net_account::register(lua)?;
     super::globals::real::bnet_friend_actions::register(lua)?;
-    super::globals::real::performance_metrics::register(lua.state_mut())?;
     super::globals::real::performance_observations::register(lua.state_mut())?;
     Ok(())
 }
 
 fn register_runtime_game_services(lua: &mut rilua::Lua) -> crate::Result<()> {
+    super::globals::real::performance_metrics::register(lua.state_mut())?;
+    super::globals::real::sound_drivers::register_all(lua)?;
     super::globals::real::console_presentation::register(lua)?;
     super::globals::real::heal_prediction::register(lua)?;
     #[cfg(any(
@@ -221,7 +225,6 @@ fn register_runtime_game_services(lua: &mut rilua::Lua) -> crate::Result<()> {
         feature = "client-wowforever"
     ))]
     super::globals::real::taxi_map::register(lua)?;
-    #[cfg(not(feature = "client-wrath"))]
     super::globals::real::tabard_vendor::register(lua)?;
     super::globals::real::region::register(lua)?;
     super::globals::real::web_ticket::register(lua)?;

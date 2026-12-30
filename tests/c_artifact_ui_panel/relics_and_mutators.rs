@@ -212,6 +212,7 @@ fn should_suppress_forge_rotation_reads_state() {
     assert!(suppress);
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn add_power_marks_known_and_fires_artifact_update() {
     let env = WowLuaEnv::new().expect("env");
@@ -245,6 +246,7 @@ fn add_power_marks_known_and_fires_artifact_update() {
     );
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn clear_resets_state_and_fires_artifact_close_when_present() {
     let env = WowLuaEnv::new().expect("env");
@@ -266,6 +268,7 @@ fn clear_resets_state_and_fires_artifact_close_when_present() {
     assert!(env.state().borrow().viewed_artifact.info.is_none());
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn clear_is_silent_when_no_artifact_present() {
     let env = WowLuaEnv::new().expect("env");

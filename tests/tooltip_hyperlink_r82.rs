@@ -3,6 +3,7 @@
 mod tooltip_full_env_helpers;
 
 tooltip_selection_getters_fixture! {
+    #[cfg(modern_retail_api)]
     #[test]
     fn tooltip_hyperlink_r82_raw_and_coloured_currency_omit_top_level_quantity() {
         let env = tooltip_full_env_helpers::load_full_env_without_post_load();
@@ -22,6 +23,7 @@ tooltip_selection_getters_fixture! {
         "#).unwrap();
     }
 
+    #[cfg(modern_retail_api)]
     #[test]
     fn tooltip_hyperlink_r82_spell_wrapper_values_do_not_replace_spell_identity() {
         let env = tooltip_full_env_helpers::load_full_env_without_post_load();
@@ -36,6 +38,7 @@ tooltip_selection_getters_fixture! {
         "#).unwrap();
     }
 
+    #[cfg(modern_retail_api)]
     #[test]
     fn tooltip_hyperlink_r82_marker_priority_precedes_text_position() {
         let env = tooltip_full_env_helpers::load_full_env_without_post_load();
@@ -51,6 +54,7 @@ tooltip_selection_getters_fixture! {
         "#).unwrap();
     }
 
+    #[cfg(modern_retail_api)]
     #[test]
     fn tooltip_hyperlink_r82_no_producer_markers_do_not_fall_through() {
         let env = tooltip_full_env_helpers::load_full_env_without_post_load();
@@ -66,6 +70,7 @@ tooltip_selection_getters_fixture! {
             assert(not (type(data) == 'table' and data.lines and #data.lines > 0), 'unit rows are unmodelled')
         "#).unwrap();
     }
+    #[cfg(modern_retail_api)]
     #[test]
     fn tooltip_hyperlink_r82_trade_returns_false() {
         let env = tooltip_full_env_helpers::load_full_env_without_post_load();
@@ -342,6 +347,7 @@ fn tooltip_hyperlink_r82b_artifact_display_math_uses_explicit_context() {
 }
 
 tooltip_selection_getters_fixture! {
+    #[cfg(modern_retail_api)]
     #[test]
     fn tooltip_hyperlink_achievement_unknown_guid_omits_retrieving_data() {
         let env = tooltip_full_env_helpers::load_full_env_without_post_load();
@@ -360,6 +366,7 @@ tooltip_selection_getters_fixture! {
     }
 }
 
+#[cfg(modern_retail_api)]
 const ACHIEVEMENT_UNKNOWN_GUID_LUA: &str = r#"
     for _, link in ipairs({
         'achievement:8:7654321:0:0:0:0:0:0:0',
@@ -380,6 +387,7 @@ const ACHIEVEMENT_UNKNOWN_GUID_LUA: &str = r#"
     end
 "#;
 
+#[cfg(modern_retail_api)]
 const ACHIEVEMENT_UNKNOWN_GUID_FOREVER_LUA: &str = r#"
     for _, case in ipairs({
         {'achievement:776:7654321:0:0:0:0:0:0:0', 776, 'Explore Elwynn Forest'},

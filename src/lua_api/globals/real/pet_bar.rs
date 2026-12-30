@@ -14,8 +14,9 @@
 //! - `GetPetActionCooldown(index)` → `(start, duration, enable)` from
 //!   `slot.cooldown`. Missing entries report `(0, 0, 1)`.
 //! - `GetPetActionSlotUsable(index)` → true for bound pet action slots.
-//! - `CastPetAction(index, target?)` → toggles `is_active` on the indexed
-//!   slot, fires `PET_BAR_UPDATE`. Out-of-range / passive slots no-op.
+//! - `CastPetAction(index, target?)` → gives the command of an order or stance
+//!   slot; toggles `is_active` on another slot. Both fire `PET_BAR_UPDATE`.
+//!   Out-of-range / passive slots no-op.
 //! - `TogglePetAutocast(index)` → flips `auto_cast_enabled` on the indexed
 //!   slot if `auto_cast_allowed`; fires `PET_BAR_UPDATE`.
 //! - `CancelPetPossess()` → clears the active flag on every slot, fires
@@ -34,7 +35,7 @@ mod commands;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, val_to_string};
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_api::state::PetActionSlot;
-use crate::lua_bridge::stack_val;
+use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
@@ -251,11 +252,22 @@ where
     Ok(0)
 }
 
-/// `CastPetAction(index, target?)` — toggles `is_active` on the indexed
-/// slot and fires `PET_BAR_UPDATE`. Out-of-range / empty / passive slots
-/// are silent no-ops.
+/// `CastPetAction(index, target?)` — an order or stance slot gives its command; another slot
+/// toggles `is_active` and fires `PET_BAR_UPDATE`. Out-of-range / empty / passive slots are
+/// silent no-ops.
 fn cast_pet_action(state: &mut LuaState) -> LuaResult<u32> {
-    mutate_slot_and_fire(state, activate_action)
+    let slot = stack_i32(state, 1).and_then(slot_index_to_zero_based);
+    let command = {
+        let sim = borrow_state(state)?;
+        slot.and_then(|index| sim.pet_actions.get(index))
+            .filter(|action| action.has_action && action.is_token && !action.passive)
+            .and_then(|action| action.name.clone())
+    };
+    let Some(token) = command else {
+        return mutate_slot_and_fire(state, activate_action);
+    };
+    let unit = Option::<String>::from_stack(state, 2)?.unwrap_or_default();
+    commands::run_bar_command(state, &token, &unit)
 }
 
 /// `CastPetAction` for a zero-based slot.
@@ -353,12 +365,13 @@ fn camera_or_select_or_move_stop(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// Whether the slot holds the attack order, not whether the pet attacks. It needs a pet.
 fn is_pet_attack_action(state: &mut LuaState) -> LuaResult<u32> {
     let slot = stack_i32(state, 1).and_then(slot_index_to_zero_based);
     let attack = {
         let sim = borrow_state(state)?;
         slot.and_then(|i| sim.pet_actions.get(i))
-            .is_some_and(|a| a.has_action && a.is_attack)
+            .is_some_and(|a| sim.pet.is_present() && a.has_action && a.is_attack)
     };
     state.push(Val::Bool(attack));
     Ok(1)
@@ -374,8 +387,8 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "PetHasActionBar", pet_has_action_bar)?;
     LuaApiMut::register_function(lua, "GetPetIcon", get_pet_icon)?;
     LuaApiMut::register_function(lua, "HasPetUI", has_pet_ui)?;
+    LuaApiMut::register_function(lua, "IsPetAttackAction", is_pet_attack_action)?;
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
-        LuaApiMut::register_function(lua, "IsPetAttackAction", is_pet_attack_action)?;
         commands::register(lua)?;
     }
     if crate::client_profile::ACTIVE.is_classic() {
@@ -394,19 +407,17 @@ fn register_move_to(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
-/// The stock bindings of these clients call them. The Wrath cache has no caller.
+/// The stock binding `CAMERAORSELECTORMOVE` of every client calls them.
 fn register_world_click(lua: &mut rilua::Lua) -> crate::Result<()> {
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
-        LuaApiMut::register_function(
-            lua,
-            "CameraOrSelectOrMoveStart",
-            camera_or_select_or_move_start,
-        )?;
-        LuaApiMut::register_function(
-            lua,
-            "CameraOrSelectOrMoveStop",
-            camera_or_select_or_move_stop,
-        )?;
-    }
+    LuaApiMut::register_function(
+        lua,
+        "CameraOrSelectOrMoveStart",
+        camera_or_select_or_move_start,
+    )?;
+    LuaApiMut::register_function(
+        lua,
+        "CameraOrSelectOrMoveStop",
+        camera_or_select_or_move_stop,
+    )?;
     Ok(())
 }

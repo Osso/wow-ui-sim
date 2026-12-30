@@ -70,7 +70,7 @@ fn the_character_data_is_the_race_of_the_player() {
         r#"
         local data = C_PlayerInfo.GetPlayerCharacterData()
         assert(data.name == "Human" and data.fileName == "Human", data.name)
-        assert(data.createScreenIconAtlas == "charactercreate-humans" and data.sex == 1)
+        assert(data.createScreenIconAtlas == "raceicon128-human-female" and data.sex == 1)
         assert(data.alternateFormRaceData == nil)
     "#,
     );
@@ -82,7 +82,7 @@ fn the_character_data_is_the_race_of_the_player() {
         assert(data.fileName == "Worgen" and data.sex == 0)
         local form = data.alternateFormRaceData
         assert(form.raceID == 23 and form.fileName == "Human", form.raceID)
-        assert(form.createScreenIconAtlas == "charactercreate-humans")
+        assert(form.createScreenIconAtlas == "raceicon128-human-male")
     "#,
     );
 }
@@ -127,7 +127,7 @@ fn fixed_answers_of_the_english_client() {
         r#"
         assert(DoesCurrentLocaleSellExpansionLevels() == true)
         assert(C_LegendaryCrafting.GetRuneforgeLegendaryCraftSpellID() == 288097)
-        assert(IsMovieReadable(-1) == false)
+        assert(IsMovieReadable(1) == false)
     "#,
     );
 }
@@ -316,10 +316,11 @@ fn a_restriction_of_the_own_messages_stops_the_chat() {
         A_Admin.SetSocialSilenced(true)
         assert(C_SocialRestrictions.CanSendChat() == false)
         A_Admin.SetSocialSilenced(false)
-        A_Admin.SetSocialSquelched(true)
-        assert(C_SocialRestrictions.CanSendChat() == false)
+        assert(C_SocialRestrictions.CanSendChat() == true)
     "#,
     );
+    env.state().borrow_mut().social_restrictions.is_squelched = true;
+    run(&env, "assert(C_SocialRestrictions.CanSendChat() == false)");
 }
 
 #[test]
@@ -469,6 +470,7 @@ fn a_replicate_request_waits_for_the_throttle() {
 #[test]
 fn a_mount_lists_its_displays() {
     let env = WowLuaEnv::new().expect("create environment");
+    run(&env, "C_MountJournal.SetDefaultFilters()");
     let mount_id: u32 = env
         .eval("return C_MountJournal.GetDisplayedMountID(1)")
         .expect("first mount");

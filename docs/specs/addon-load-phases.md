@@ -54,6 +54,7 @@ Known gaps of the limits:
 - [ ] VERIFIED — Retail 12.1.5.70688 R88y.y3: on successful `SwapToGlobalEnvironment`, change the caller function environment to ordinary `_G` and return zero values. Preserve the conditional XML `addToSecureEnv` named-frame route. Do not add blanket global copying; `securecopy` behavior and frame-callback access remain UNKNOWN. Evidence: pr46-49-decomp-answers.md, sections R88y.y3.
 - [x] `C_AddOns.LoadAddOn` must attempt optional dependencies before required dependencies.
 - [x] An optional dependency failure must not stop the requested addon from loading.
+- [ ] An addon that is still loading counts as a satisfied dependency. With A `OptionalDeps` B and B `RequiredDeps` A both load, and the requested one runs its files last (clean-room answer 475 Q5: VERIFIED on Retail, Forever and Mists).
 
 ### R88t secure dependency and named publication routes Evidence: pr46-49-decomp-answers.md, sections R88t.
 

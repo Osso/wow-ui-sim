@@ -6,6 +6,7 @@
 use crate::common::blizzard_addon_harness::with_blizzard_addon_closure;
 use wow_ui_sim::loader::load_addon;
 use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::widget::{Color, CooldownLayer, CooldownSource};
 
 const SETUP: &str = r#"
     A_Admin.SetManualClock(100)
@@ -126,7 +127,8 @@ fn unix_cooldowns_round_by_mod_rate_and_reject_values_out_of_range() {
 }
 
 /// The values are not stored: VERIFIED for Retail, PTR, Forever and Mists,
-/// answer 221. The error is INFERRED.
+/// answer 221. The error is INFERRED. Start and duration of `SetCooldown` take a
+/// finite number of any size (answer 350).
 #[test]
 fn numbers_that_are_not_finite_raise_and_keep_the_running_cooldown() {
     run(r#"
@@ -137,7 +139,11 @@ fn numbers_that_are_not_finite_raise_and_keep_the_running_cooldown() {
         }
         for name, good in pairs(setters) do
             for position = 1, #good do
-                for _, bad in ipairs({ 0 / 0, math.huge, -math.huge, 1e300, -1e300 }) do
+                local values = { 0 / 0, math.huge, -math.huge }
+                if name ~= "SetCooldown" or position == 3 then
+                    values[4], values[5] = 1e300, -1e300
+                end
+                for _, bad in ipairs(values) do
                     local case = name .. " argument " .. position .. ": " .. tostring(bad)
                     local cooldown = hidden_cooldown()
                     cooldown:SetCooldown(98, 7)
@@ -153,6 +159,18 @@ fn numbers_that_are_not_finite_raise_and_keep_the_running_cooldown() {
                 end
             end
         end
+    "#);
+}
+
+/// VERIFIED for Retail, INFERRED for the other clients: answer 350.
+#[test]
+fn set_cooldown_keeps_the_low_32_bits_of_the_milliseconds() {
+    run(r#"
+        local cooldown = hidden_cooldown()
+        cooldown:SetCooldown(4295067, 10)
+        assert(times(cooldown) == "99704 10000", times(cooldown))
+        cooldown:SetCooldown(100, 4294977)
+        assert(times(cooldown) == "100000 9704", times(cooldown))
     "#);
 }
 
@@ -342,7 +360,7 @@ const ATTRIBUTE_XML: &str = r#"<Ui>
             <Cooldown parentKey="plain" inherits="CooldownFrameTemplate"/>
             <Cooldown parentKey="charge" inherits="CooldownFrameTemplate" drawSwipe="false"
                 drawEdge="true" reverse="true" hideCountdownNumbers="true"
-                minimumCountdownDuration="0"/>
+                minimumCountdownDuration="0" rotation="180"/>
         </Frames>
     </Button>
     <Button name="CooldownAttributeButton" inherits="CooldownAttributeButtonTemplate"
@@ -369,12 +387,14 @@ fn xml_cooldown_attributes_apply_and_no_draw_bling_hides_at_expiry() {
             for _, button in ipairs({CooldownAttributeButton, created}) do
                 local silent, plain, charge = button.cooldown, button.plain, button.charge
                 assert(silent:GetDrawBling() == false and plain:GetDrawBling() == true)
-                assert(plain:GetDrawSwipe() and not plain:GetDrawEdge())
+                assert(plain:GetDrawSwipe() and plain:GetDrawEdge())
                 assert(not plain:GetReverse() and not plain:GetHideCountdownNumbers())
                 assert(not charge:GetDrawSwipe() and charge:GetDrawEdge())
                 assert(charge:GetReverse() and charge:GetHideCountdownNumbers())
                 assert(plain:GetMinimumCountdownDuration() == 2000)
                 assert(charge:GetMinimumCountdownDuration() == 0)
+                assert(plain:GetRotation() == 0)
+                assert(math.abs(charge:GetRotation() - math.pi) < 0.001)
             end
             local silent, plain = created.cooldown, created.plain
             silent:SetCooldown(GetTime(), 1.5)
@@ -388,4 +408,144 @@ fn xml_cooldown_attributes_apply_and_no_draw_bling_hides_at_expiry() {
         )
         .unwrap();
     });
+}
+
+/// The forms of the stock files: a color alone, a file alone, both, and the same in an instance
+/// of a template (`Blizzard_CooldownViewer`, `Blizzard_GarrisonBuildingUI`).
+const TEXTURE_XML: &str = r#"<Ui>
+    <Cooldown name="CooldownTextureTemplate" virtual="true" drawEdge="true">
+        <SwipeTexture file="Interface\Swipe\Template"><Color r="1" g="0" b="0" a="0.5"/></SwipeTexture>
+        <EdgeTexture file="Interface\Edge\Template"/>
+    </Cooldown>
+    <Cooldown name="CooldownTextureInherited" inherits="CooldownTextureTemplate" parent="UIParent"/>
+    <Cooldown name="CooldownTextureColor" inherits="CooldownTextureTemplate" parent="UIParent">
+        <SwipeTexture><Color r="0" g="1" b="0" a="0.25"/></SwipeTexture>
+        <EdgeTexture><Color r="0" g="0" b="1" a="1"/></EdgeTexture>
+    </Cooldown>
+    <Cooldown name="CooldownTextureFile" inherits="CooldownTextureTemplate" parent="UIParent">
+        <SwipeTexture file="Interface\Swipe\Own"/>
+    </Cooldown>
+    <Cooldown name="CooldownTexturePlain" parent="UIParent">
+        <EdgeTexture file="Interface\Edge\Plain"/>
+    </Cooldown>
+    <Cooldown name="CooldownTextureEmpty" inherits="CooldownTextureTemplate" parent="UIParent">
+        <BlingTexture/>
+    </Cooldown>
+</Ui>"#;
+
+fn load_texture_fixture(env: &WowLuaEnv) -> tempfile::TempDir {
+    let addon = tempfile::tempdir().unwrap();
+    let toc = addon.path().join("CooldownTextures.toc");
+    std::fs::write(&toc, "## Title: CooldownTextures\ncooldowns.xml\n").unwrap();
+    std::fs::write(addon.path().join("cooldowns.xml"), TEXTURE_XML).unwrap();
+    load_addon(&env.loader_env(), &toc).unwrap();
+    addon
+}
+
+const WHITE: [f32; 4] = [1.0, 1.0, 1.0, 1.0];
+const MODERN: bool = cfg!(modern_retail_api);
+
+fn layer(source: Option<CooldownSource>, [r, g, b, a]: [f32; 4]) -> CooldownLayer {
+    let color = Color::new(r, g, b, a);
+    CooldownLayer { source, color }
+}
+
+fn file(path: &str) -> Option<CooldownSource> {
+    Some(CooldownSource::File(format!("Interface\\{path}")))
+}
+
+/// Swipe, edge and bling of a Cooldown.
+fn layers(env: &WowLuaEnv, name: &str) -> [CooldownLayer; 3] {
+    let sim = env.state().borrow();
+    let id = sim.widgets.get_id_by_name(name).unwrap();
+    let cooldown = sim.widgets.get(id).unwrap();
+    [
+        cooldown.cooldown_swipe.clone(),
+        cooldown.cooldown_edge.clone(),
+        cooldown.cooldown_bling.clone(),
+    ]
+}
+
+/// The layer of a new Cooldown: no source, white on the modern clients, else transparent.
+fn new_layer() -> CooldownLayer {
+    layer(None, if MODERN { WHITE } else { [0.0; 4] })
+}
+
+/// Clean-room answer 519.
+#[test]
+fn xml_layer_elements_apply_from_the_template_to_the_instance() {
+    let env = WowLuaEnv::new().unwrap();
+    let _addon = load_texture_fixture(&env);
+    env.exec(
+        "CreateFrame('Cooldown', 'CooldownTextureCreated', UIParent, 'CooldownTextureTemplate')",
+    )
+    .unwrap();
+    let swipe = layer(file("Swipe\\Template"), [1.0, 0.0, 0.0, 0.5]);
+    let edge = layer(file("Edge\\Template"), WHITE);
+    for name in ["CooldownTextureInherited", "CooldownTextureCreated"] {
+        let expected = [swipe.clone(), edge.clone(), new_layer()];
+        assert_eq!(layers(&env, name), expected, "{name}");
+    }
+    let solid = |color| layer(Some(CooldownSource::Color), color);
+    let colors = [
+        solid([0.0, 1.0, 0.0, 0.25]),
+        solid([0.0, 0.0, 1.0, 1.0]),
+        new_layer(),
+    ];
+    assert_eq!(layers(&env, "CooldownTextureColor"), colors);
+    let kept = if MODERN { [1.0, 0.0, 0.0, 0.5] } else { WHITE };
+    let own = layer(file("Swipe\\Own"), kept);
+    assert_eq!(
+        layers(&env, "CooldownTextureFile"),
+        [own, edge.clone(), new_layer()]
+    );
+    let green = solid([0.0, 1.0, 0.0, 1.0]);
+    let empty = if MODERN { new_layer() } else { green };
+    assert_eq!(layers(&env, "CooldownTextureEmpty"), [swipe, edge, empty]);
+}
+
+#[test]
+fn a_new_cooldown_has_no_layer_source_and_a_lua_file_keeps_the_color() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        "local cooldown = CreateFrame('Cooldown', 'CooldownLayerNew', UIParent)
+        assert(cooldown:GetDrawSwipe() and cooldown:GetDrawEdge())",
+    )
+    .unwrap();
+    let new = [new_layer(), new_layer(), new_layer()];
+    assert_eq!(layers(&env, "CooldownLayerNew"), new);
+    env.exec(
+        r"CooldownLayerNew:SetSwipeColor(0, 1, 0, 0.5)
+        CooldownLayerNew:SetSwipeTexture('Interface\\Swipe\\Lua')
+        CooldownLayerNew:SetEdgeTexture('Interface\\Edge\\Lua', 1, 0, 0, 0.5)",
+    )
+    .unwrap();
+    let swipe = layer(file("Swipe\\Lua"), [0.0, 1.0, 0.0, 0.5]);
+    let edge = layer(file("Edge\\Lua"), [1.0, 0.0, 0.0, 0.5]);
+    assert_eq!(layers(&env, "CooldownLayerNew"), [swipe, edge, new_layer()]);
+}
+
+#[test]
+fn only_a_running_cooldown_with_an_edge_has_an_edge_region() {
+    let env = WowLuaEnv::new().unwrap();
+    let _addon = load_texture_fixture(&env);
+    let has_region = |name: &str| {
+        let sim = env.state().borrow();
+        let id = sim.widgets.get_id_by_name(name).unwrap();
+        sim.widgets
+            .get(id)
+            .unwrap()
+            .cooldown_edge_region_id
+            .is_some()
+    };
+    assert!(!has_region("CooldownTexturePlain"));
+    env.exec(
+        "A_Admin.SetManualClock(100)
+        CooldownTexturePlain:SetCooldown(GetTime(), 10)
+        CooldownTextureFile:SetDrawEdge(false)
+        CooldownTextureFile:SetCooldown(GetTime(), 10)",
+    )
+    .unwrap();
+    assert!(has_region("CooldownTexturePlain"));
+    assert!(!has_region("CooldownTextureFile"));
 }

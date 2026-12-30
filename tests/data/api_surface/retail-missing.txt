@@ -14,50 +14,30 @@ BattlefieldMgrEntryInviteResponse # not-yet
 BattlefieldMgrExitRequest # not-yet
 BattlefieldMgrQueueInviteResponse # not-yet
 BattlefieldMgrQueueRequest # not-yet
-C_AddOnProfiler.AddMeasuredCallEvent # not-yet
-C_AddOnProfiler.MeasureCall # not-yet
 C_AddOns.ResetDisabledAddOns # not-yet
 C_ArtifactUI.ClearForgeCamera # intentionally-unsupported: 3D camera/model
 C_ArtifactUI.GetRespecArtifactArtInfo # not-yet
 C_ArtifactUI.GetRespecArtifactInfo # not-yet
 C_ArtifactUI.SetForgeCamera # intentionally-unsupported: 3D camera/model
-C_AuctionHouse.ReplicateItems # not-yet
 C_AuctionHouse.SearchForItemKeys # not-yet
-C_AzeriteItem.IsAzeriteItemByID # not-yet
 C_BarberShopInternal.SetQAMode # not-yet
 C_BattleNet.BNCheckBattleTagInviteToRecentAlly # not-yet
 C_CatalogShop.BulkPurchaseProducts # not-yet
-C_CatalogShop.BulkRefundDecors # not-yet
 C_CatalogShop.GetAvailableTransmogRaceInfos # not-yet
 C_CatalogShop.OpenCatalogShopInteractionFromHouse # not-yet: temporary Lua workaround
 C_CatalogShop.OpenCatalogShopInteractionFromShop # not-yet: temporary Lua workaround
-C_CatalogShop.RefreshRefundableDecors # not-yet
-C_CatalogShop.StartHousingVCPurchaseConfirmation # not-yet
 C_ChallengeMode.GetGuildLeaders # not-yet
 C_CharacterServices.ArePaidCharacterTransfersBetweenBnetAccountsEnabled # not-yet
 C_CharacterServices.AssignFCMDistribution # not-yet
 C_CharacterServices.AssignNameChangeDistribution # not-yet
-C_CharacterServices.AssignPCTDistribution # not-yet: temporary Lua workaround
 C_CharacterServices.AssignRaceOrFactionChangeDistribution # not-yet
-C_CharacterServices.AssignUpgradeDistribution # not-yet: temporary Lua workaround
 C_CharacterServices.CapitalizeCharName # not-yet
 C_CharacterServices.HasRequiredBoostForUnrevoke # not-yet
-C_ChatInfo.RequestCanLocalWhisperTarget # not-yet
-C_ClassTalents.SaveConfig # not-yet
-C_ClassTalents.ViewLoadout # not-yet
-C_Club.CanResolvePlayerLocationFromClubMessageData # not-yet
-C_Club.DestroyMessage # not-yet
-C_Club.EditMessage # not-yet
-C_Club.GetInfoFromLastCommunityChatLine # not-yet
-C_Club.GetMessagesInRange # not-yet
-C_Club.SendCharacterInvitation # not-yet
 C_Club.SetCommunityID # not-yet
-C_Club.UnfocusMembers # not-yet
 C_ClubFinder.CheckAllPlayerApplicantSettings # not-yet
 C_ClubFinder.ClearAllFinderCache # not-yet
 C_ClubFinder.ClearClubApplicantsCache # not-yet
 C_ClubFinder.ClearClubFinderPostingsCache # not-yet
-C_ClubFinder.GetRecruitingClubInfoFromFinderGUID # not-yet
 C_CombatLogInternal.GetCurrentEventInfo # intentionally-unsupported: absent in the client, only documented
 C_CombatLogSecure.AddEventFilter # not-yet: native secure environment only
 C_CombatLogSecure.ClearEventFilters # not-yet: native secure environment only
@@ -67,118 +47,6 @@ C_CombatLogSecure.GetCurrentEventInfo # not-yet: independent current-event state
 C_CombatLogSecure.SeekToNewestEntry # not-yet: native secure environment only
 C_CombatLogSecure.SeekToPreviousEntry # not-yet: native secure environment only
 C_CombatLogSecure.ShouldShowCurrentEntry # not-yet: native secure environment only
-C_Commentator.AddPlayerOverrideName # not-yet
-C_Commentator.AddTrackedDefensiveAuras # not-yet
-C_Commentator.AddTrackedOffensiveAuras # not-yet
-C_Commentator.AreTeamsSwapped # not-yet
-C_Commentator.AssignPlayerToTeam # not-yet
-C_Commentator.AssignPlayersToTeam # not-yet
-C_Commentator.AssignPlayersToTeamInCurrentInstance # not-yet
-C_Commentator.CanUseCommentatorCheats # not-yet
-C_Commentator.ClearCameraTarget # intentionally-unsupported: 3D camera/model
-C_Commentator.ClearFollowTarget # not-yet
-C_Commentator.ClearLookAtTarget # not-yet
-C_Commentator.EnterInstance # not-yet
-C_Commentator.ExitInstance # not-yet
-C_Commentator.FindSpectatedUnit # not-yet
-C_Commentator.FindTeamNameInDirectory # not-yet
-C_Commentator.FlushCommentatorHistory # not-yet
-C_Commentator.FollowPlayer # not-yet
-C_Commentator.FollowUnit # not-yet
-C_Commentator.ForceFollowTransition # not-yet
-C_Commentator.GetAdditionalCameraWeight # intentionally-unsupported: 3D camera/model
-C_Commentator.GetAdditionalCameraWeightByToken # intentionally-unsupported: 3D camera/model
-C_Commentator.GetAllPlayerOverrideNames # not-yet
-C_Commentator.GetCamera # intentionally-unsupported: 3D camera/model
-C_Commentator.GetCameraCollision # intentionally-unsupported: 3D camera/model
-C_Commentator.GetCameraPosition # intentionally-unsupported: 3D camera/model
-C_Commentator.GetCombatEventInfo # not-yet
-C_Commentator.GetCommentatorMatchDataState # not-yet
-C_Commentator.GetCurrentMapID # not-yet
-C_Commentator.GetIndirectSpellID # not-yet
-C_Commentator.GetInstanceInfo # not-yet
-C_Commentator.GetMapInfo # not-yet
-C_Commentator.GetMatchDuration # not-yet
-C_Commentator.GetNumPlayers # not-yet
-C_Commentator.GetPlayerAuraInfo # not-yet
-C_Commentator.GetPlayerAuraInfoByUnit # not-yet
-C_Commentator.GetPlayerCooldownInfo # not-yet
-C_Commentator.GetPlayerCooldownInfoByUnit # not-yet
-C_Commentator.GetPlayerCrowdControlInfo # not-yet
-C_Commentator.GetPlayerData # not-yet
-C_Commentator.GetPlayerFlagInfo # not-yet
-C_Commentator.GetPlayerFlagInfoByUnit # not-yet
-C_Commentator.GetPlayerItemCooldownInfo # not-yet
-C_Commentator.GetPlayerItemCooldownInfoByUnit # not-yet
-C_Commentator.GetPlayerSpellCharges # not-yet
-C_Commentator.GetPlayerSpellChargesByUnit # not-yet
-C_Commentator.GetSmoothFollowTransitioning # not-yet
-C_Commentator.GetStartLocation # not-yet
-C_Commentator.GetTeamColor # not-yet
-C_Commentator.GetTimeLeftInMatch # not-yet
-C_Commentator.GetTrackedSpellID # not-yet
-C_Commentator.GetTrackedSpells # not-yet
-C_Commentator.GetTrackedSpellsByUnit # not-yet
-C_Commentator.GetUnitData # not-yet
-C_Commentator.GetWargameInfo # not-yet
-C_Commentator.HasTrackedAuras # not-yet
-C_Commentator.IsSmartCameraLocked # intentionally-unsupported: 3D camera/model
-C_Commentator.IsTrackedDefensiveAura # not-yet
-C_Commentator.IsTrackedOffensiveAura # not-yet
-C_Commentator.IsTrackedSpell # not-yet
-C_Commentator.IsTrackedSpellByUnit # not-yet
-C_Commentator.IsUsingSmartCamera # intentionally-unsupported: 3D camera/model
-C_Commentator.LookAtPlayer # not-yet
-C_Commentator.RemoveAllOverrideNames # not-yet
-C_Commentator.RemovePlayerOverrideName # not-yet
-C_Commentator.RequestPlayerCooldownInfo # not-yet
-C_Commentator.ResetFoVTarget # not-yet
-C_Commentator.ResetSettings # not-yet
-C_Commentator.ResetTrackedAuras # not-yet
-C_Commentator.SetAdditionalCameraWeight # intentionally-unsupported: 3D camera/model
-C_Commentator.SetAdditionalCameraWeightByToken # intentionally-unsupported: 3D camera/model
-C_Commentator.SetBlocklistedAuras # not-yet
-C_Commentator.SetBlocklistedCooldowns # not-yet
-C_Commentator.SetBlocklistedItemCooldowns # not-yet
-C_Commentator.SetCamera # intentionally-unsupported: 3D camera/model
-C_Commentator.SetCameraCollision # intentionally-unsupported: 3D camera/model
-C_Commentator.SetCameraPosition # intentionally-unsupported: 3D camera/model
-C_Commentator.SetCheatsEnabled # not-yet
-C_Commentator.SetDistanceBeforeForcedHorizontalConvergence # not-yet
-C_Commentator.SetDurationToForceHorizontalConvergence # not-yet
-C_Commentator.SetExcludeDistance # not-yet
-C_Commentator.SetHardlockWeight # not-yet
-C_Commentator.SetHorizontalAngleThresholdToSmooth # not-yet
-C_Commentator.SetLookAtLerpAmount # not-yet
-C_Commentator.SetMapAndInstanceIndex # not-yet
-C_Commentator.SetMoveSpeed # not-yet
-C_Commentator.SetMsToHoldForHorizontalMovement # not-yet
-C_Commentator.SetMsToHoldForVerticalMovement # not-yet
-C_Commentator.SetMsToSmoothHorizontalChange # not-yet
-C_Commentator.SetMsToSmoothVerticalChange # not-yet
-C_Commentator.SetPositionLerpAmount # not-yet
-C_Commentator.SetRequestedDebuffCooldowns # not-yet
-C_Commentator.SetRequestedDefensiveCooldowns # not-yet
-C_Commentator.SetRequestedItemCooldowns # not-yet
-C_Commentator.SetRequestedOffensiveCooldowns # not-yet
-C_Commentator.SetSeriesScores # not-yet
-C_Commentator.SetSmartCameraLocked # intentionally-unsupported: 3D camera/model
-C_Commentator.SetSmoothFollowTransitioning # not-yet
-C_Commentator.SetSoftlockWeight # not-yet
-C_Commentator.SetSpeedFactor # not-yet
-C_Commentator.SetTargetHeightOffset # not-yet
-C_Commentator.SetUseSmartCamera # intentionally-unsupported: 3D camera/model
-C_Commentator.SnapCameraLookAtPoint # intentionally-unsupported: 3D camera/model
-C_Commentator.SpellUsesItemCharges # not-yet
-C_Commentator.StartWargame # not-yet
-C_Commentator.SwapTeamSides # not-yet
-C_Commentator.ToggleCheats # not-yet
-C_Commentator.UpdateMapInfo # not-yet
-C_Commentator.UpdatePlayerInfo # not-yet
-C_Commentator.ZoomIn # intentionally-unsupported: 3D camera/model
-C_Commentator.ZoomIn_Position # intentionally-unsupported: 3D camera/model
-C_Commentator.ZoomOut # intentionally-unsupported: 3D camera/model
-C_Commentator.ZoomOut_Position # intentionally-unsupported: 3D camera/model
 C_ConsoleScriptCollection.GetScriptData # not-yet
 C_CovenantPreview.GetCovenantInfoForPlayerChoiceResponseID # not-yet
 C_CurveUtil.EvaluateGameCurve # not-yet
@@ -195,208 +63,9 @@ C_EncounterJournal.SetPreviewMythicPlusLevel # not-yet
 C_EncounterJournal.SetPreviewPvpTier # not-yet
 C_GamePad.AddSDLMapping # not-yet
 C_GamePad.StickIndexToConfigName # not-yet
-C_GameRules.AutoConnectToGameModeRealm # not-yet
-C_GameRules.GetGameModePromoGlobalString # not-yet
-C_Garrison.AddFollowerToMission # not-yet
-C_Garrison.AllowMissionStartAboveSoftCap # not-yet
-C_Garrison.AreMissionFollowerRequirementsMet # not-yet
-C_Garrison.AssignFollowerToBuilding # not-yet
-C_Garrison.CanGenerateRecruits # not-yet
-C_Garrison.CanOpenMissionChest # not-yet
-C_Garrison.CanSetRecruitmentPreference # not-yet
-C_Garrison.CanSpellTargetFollowerIDWithAddAbility # not-yet
-C_Garrison.CancelConstruction # not-yet
-C_Garrison.CastItemSpellOnFollowerAbility # not-yet
-C_Garrison.CastSpellOnFollower # not-yet
-C_Garrison.CastSpellOnFollowerAbility # not-yet
-C_Garrison.CastSpellOnMission # not-yet
-C_Garrison.CloseArchitect # not-yet
-C_Garrison.CloseRecruitmentNPC # not-yet
-C_Garrison.CloseTalentNPC # not-yet
-C_Garrison.CloseTradeskillCrafter # not-yet
-C_Garrison.GenerateRecruits # not-yet
-C_Garrison.GetAllBonusAbilityEffects # not-yet
-C_Garrison.GetAutoMissionBoardState # not-yet
-C_Garrison.GetAutoMissionEnvironmentEffect # not-yet
-C_Garrison.GetAutoMissionTargetingInfo # not-yet
-C_Garrison.GetAutoMissionTargetingInfoForSpell # not-yet
-C_Garrison.GetAutoTroops # not-yet
-C_Garrison.GetAvailableRecruits # not-yet
-C_Garrison.GetBasicMissionInfo # not-yet
-C_Garrison.GetBuffedFollowersForMission # not-yet
-C_Garrison.GetBuildingLockInfo # not-yet
-C_Garrison.GetBuildingSpecInfo # not-yet
-C_Garrison.GetBuildingTimeRemaining # not-yet
-C_Garrison.GetBuildingTooltip # not-yet
-C_Garrison.GetBuildingUpgradeInfo # not-yet
-C_Garrison.GetBuildingsForPlot # not-yet
-C_Garrison.GetClassSpecCategoryInfo # not-yet
-C_Garrison.GetCurrentCypherEquipmentLevel # not-yet
-C_Garrison.GetCyphersToNextEquipmentLevel # not-yet
-C_Garrison.GetFollowerAbilities # not-yet
-C_Garrison.GetFollowerAbilityAtIndex # not-yet
-C_Garrison.GetFollowerAbilityAtIndexByID # not-yet
-C_Garrison.GetFollowerAbilityCounterMechanicInfo # not-yet
-C_Garrison.GetFollowerAbilityDescription # not-yet
-C_Garrison.GetFollowerAbilityIcon # not-yet
-C_Garrison.GetFollowerAbilityInfo # not-yet
-C_Garrison.GetFollowerAbilityIsTrait # not-yet
-C_Garrison.GetFollowerAbilityLink # not-yet
-C_Garrison.GetFollowerAbilityName # not-yet
-C_Garrison.GetFollowerActivationCost # not-yet
-C_Garrison.GetFollowerAutoCombatSpells # not-yet
-C_Garrison.GetFollowerAutoCombatStats # not-yet
-C_Garrison.GetFollowerBiasForMission # not-yet
-C_Garrison.GetFollowerClassSpec # not-yet
-C_Garrison.GetFollowerClassSpecAtlas # not-yet
-C_Garrison.GetFollowerClassSpecByID # not-yet
-C_Garrison.GetFollowerClassSpecName # not-yet
-C_Garrison.GetFollowerDisplayID # not-yet
-C_Garrison.GetFollowerInfo # not-yet
-C_Garrison.GetFollowerInfoForBuilding # not-yet
-C_Garrison.GetFollowerIsTroop # not-yet
-C_Garrison.GetFollowerItemLevelAverage # not-yet
-C_Garrison.GetFollowerItems # not-yet
-C_Garrison.GetFollowerLevel # not-yet
-C_Garrison.GetFollowerLevelXP # not-yet
-C_Garrison.GetFollowerLink # not-yet
-C_Garrison.GetFollowerLinkByID # not-yet
-C_Garrison.GetFollowerMissionCompleteInfo # not-yet
-C_Garrison.GetFollowerMissionTimeLeft # not-yet
-C_Garrison.GetFollowerMissionTimeLeftSeconds # not-yet
-C_Garrison.GetFollowerModelItems # not-yet
-C_Garrison.GetFollowerName # not-yet
-C_Garrison.GetFollowerNameByID # not-yet
-C_Garrison.GetFollowerPortraitIconID # not-yet
-C_Garrison.GetFollowerPortraitIconIDByID # not-yet
-C_Garrison.GetFollowerQuality # not-yet
-C_Garrison.GetFollowerRecentlyGainedAbilityIDs # not-yet
-C_Garrison.GetFollowerRecentlyGainedTraitIDs # not-yet
-C_Garrison.GetFollowerShipments # not-yet
-C_Garrison.GetFollowerSoftCap # not-yet
-C_Garrison.GetFollowerSourceTextByID # not-yet
-C_Garrison.GetFollowerSpecializationAtIndex # not-yet
-C_Garrison.GetFollowerStatus # not-yet
-C_Garrison.GetFollowerTraitAtIndex # not-yet
-C_Garrison.GetFollowerTraitAtIndexByID # not-yet
-C_Garrison.GetFollowerTypeByID # not-yet
-C_Garrison.GetFollowerUnderBiasReason # not-yet
-C_Garrison.GetFollowerXP # not-yet
-C_Garrison.GetFollowerZoneSupportAbilities # not-yet
-C_Garrison.GetFollowersSpellsForMission # not-yet
-C_Garrison.GetFollowersTraitsForMission # not-yet
-C_Garrison.GetLandingPageShipmentCount # not-yet
-C_Garrison.GetLandingPageShipmentInfo # not-yet
-C_Garrison.GetLandingPageShipmentInfoByContainerID # not-yet
-C_Garrison.GetLooseShipments # not-yet
-C_Garrison.GetMaxCypherEquipmentLevel # not-yet
-C_Garrison.GetMissionCompleteEncounters # not-yet
-C_Garrison.GetMissionCost # not-yet
-C_Garrison.GetMissionDisplayIDs # not-yet
-C_Garrison.GetMissionLink # not-yet
-C_Garrison.GetMissionSuccessChance # not-yet
-C_Garrison.GetMissionTexture # not-yet
-C_Garrison.GetMissionTimes # not-yet
-C_Garrison.GetMissionUncounteredMechanics # not-yet
-C_Garrison.GetNumActiveFollowers # not-yet
-C_Garrison.GetNumFollowerActivationsRemaining # not-yet
-C_Garrison.GetNumFollowerDailyActivations # not-yet
-C_Garrison.GetNumFollowersForMechanic # not-yet
-C_Garrison.GetNumFollowersOnMission # not-yet
-C_Garrison.GetNumPendingShipments # not-yet
-C_Garrison.GetNumShipmentCurrencies # not-yet
-C_Garrison.GetNumShipmentReagents # not-yet
-C_Garrison.GetOwnedBuildingInfo # not-yet
-C_Garrison.GetPartyBuffs # not-yet
-C_Garrison.GetPartyMentorLevels # not-yet
-C_Garrison.GetPartyMissionInfo # not-yet
-C_Garrison.GetPendingShipmentInfo # not-yet
-C_Garrison.GetPossibleFollowersForBuilding # not-yet
-C_Garrison.GetRecruitAbilities # not-yet
-C_Garrison.GetRecruiterAbilityList # not-yet
-C_Garrison.GetRecruitmentPreferences # not-yet
-C_Garrison.GetShipDeathAnimInfo # not-yet
-C_Garrison.GetShipmentContainerInfo # not-yet
-C_Garrison.GetShipmentItemInfo # not-yet
-C_Garrison.GetShipmentReagentCurrencyInfo # not-yet
-C_Garrison.GetShipmentReagentInfo # not-yet
-C_Garrison.GetShipmentReagentItemLink # not-yet
-C_Garrison.GetTabForPlot # not-yet
-C_Garrison.HasAdventures # not-yet
-C_Garrison.HasGarrison # not-yet
-C_Garrison.IsAboveFollowerSoftCap # not-yet
-C_Garrison.IsEnvironmentCountered # not-yet
-C_Garrison.IsFollowerCollected # not-yet
-C_Garrison.IsFollowerOnCompletedMission # not-yet
-C_Garrison.IsMechanicFullyCountered # not-yet
-C_Garrison.IsOnGarrisonMap # not-yet
-C_Garrison.IsOnShipmentQuestForNPC # not-yet
-C_Garrison.IsOnShipyardMap # not-yet
-C_Garrison.MarkMissionComplete # not-yet
-C_Garrison.MissionBonusRoll # not-yet
-C_Garrison.PlaceBuilding # not-yet
-C_Garrison.RecruitFollower # not-yet
-C_Garrison.RegenerateCombatLog # not-yet
-C_Garrison.RemoveFollower # not-yet
-C_Garrison.RemoveFollowerFromBuilding # not-yet
-C_Garrison.RemoveFollowerFromMission # not-yet
-C_Garrison.RenameFollower # not-yet
-C_Garrison.RequestClassSpecCategoryInfo # not-yet
-C_Garrison.RequestShipmentCreation # not-yet
-C_Garrison.RequestShipmentInfo # not-yet
-C_Garrison.ResearchTalent # not-yet
-C_Garrison.RushHealAllFollowers # not-yet
-C_Garrison.RushHealFollower # not-yet
-C_Garrison.SearchForFollower # not-yet
-C_Garrison.SetAutoCombatSpellFastForward # not-yet
-C_Garrison.SetBuildingActive # not-yet
-C_Garrison.SetBuildingSpecialization # not-yet
-C_Garrison.SetFollowerFavorite # not-yet
-C_Garrison.SetFollowerInactive # not-yet
-C_Garrison.SetRecruitmentPreferences # not-yet
-C_Garrison.SetUsingPartyGarrison # not-yet
-C_Garrison.ShowFollowerNameInErrorMessage # not-yet
-C_Garrison.StartMission # not-yet
-C_Garrison.SwapBuildings # not-yet
-C_Garrison.TargetSpellHasFollowerItemLevelUpgrade # not-yet
-C_Garrison.TargetSpellHasFollowerReroll # not-yet
-C_Garrison.TargetSpellHasFollowerTemporaryAbility # not-yet
-C_Garrison.UpgradeBuilding # not-yet
-C_Garrison.UpgradeGarrison # not-yet
 C_HouseExterior.GetHoveredFixtureDebugInfo # not-yet: temporary Lua workaround
-C_Housing.AcceptNeighborhoodOwnership # not-yet
-C_Housing.CanTakeReportScreenshot # not-yet
-C_Housing.CreateGuildNeighborhood # not-yet
-C_Housing.CreateNeighborhoodCharter # not-yet
-C_Housing.DeclineNeighborhoodOwnership # not-yet
-C_Housing.EditNeighborhoodCharter # not-yet
-C_Housing.GetCurrentHouseRefundAmount # not-yet
-C_Housing.GetHouseLevelRewardsForLevel # not-yet
-C_Housing.GetOthersOwnedHouses # not-yet
-C_Housing.HouseFinderDeclineNeighborhoodInvitation # not-yet
-C_Housing.LeaveHouse # not-yet
-C_Housing.OnCharterConfirmationAccepted # not-yet
-C_Housing.OnCharterConfirmationClosed # not-yet
-C_Housing.OnCreateCharterNeighborhoodClosed # not-yet
-C_Housing.OnCreateGuildNeighborhoodClosed # not-yet
-C_Housing.OnRequestSignatureClicked # not-yet
-C_Housing.OnSignCharterClicked # not-yet
-C_Housing.RelinquishHouse # not-yet
-C_Housing.RequestCurrentHouseInfo # not-yet
-C_Housing.RequestPlayerCharacterList # not-yet
-C_Housing.ReturnAfterVisitingHouse # not-yet
-C_Housing.SearchBNetFriendNeighborhoods # not-yet
-C_Housing.SearchBNetFriendNeighborhoodsByID # not-yet
-C_Housing.TeleportHome # not-yet
-C_Housing.TryRenameNeighborhood # not-yet
-C_Housing.ValidateCreateGuildNeighborhoodSize # not-yet
-C_Housing.ValidateNeighborhoodName # not-yet
-C_Housing.VisitHouse # not-yet
 C_HousingBasicMode.GetSelectedDecorInfo # not-yet: temporary Lua workaround
 C_HousingBasicMode.IsDecorSelected # not-yet: temporary Lua workaround
-C_HousingBasicMode.RemoveSelectedDecor # not-yet
-C_HousingBasicMode.RotateDecor # not-yet
-C_HousingBasicMode.RotateHouseExterior # not-yet
 C_HousingCatalog.GetCatalogEntryDebugInfoForID # not-yet
 C_HousingCatalog.GetFeaturedSmallProducts # not-yet: temporary Lua workaround
 C_HousingCatalog.GetMarketInfoForDecor # not-yet: temporary Lua workaround
@@ -405,9 +74,6 @@ C_HousingCatalog.HousingMarketActionClearCart # not-yet: temporary Lua workaroun
 C_HousingCatalog.HousingMarketActionRemoveFromCart # not-yet: temporary Lua workaround
 C_HousingCatalog.HousingMarketActionViewInStore # not-yet: temporary Lua workaround
 C_HousingCatalog.PromotePreviewDecor # not-yet: temporary Lua workaround
-C_HousingCleanupMode.RemoveSelectedDecor # not-yet
-C_HousingCustomizeMode.ApplyDyeToSelectedDecor # not-yet
-C_HousingCustomizeMode.ClearDyesForSelectedDecor # not-yet
 C_HousingCustomizeMode.CommitDyesForSelectedDecor # not-yet: temporary Lua workaround
 C_HousingCustomizeMode.GetRecentlyUsedThemeSets # not-yet: temporary Lua workaround
 C_HousingCustomizeMode.GetRecentlyUsedWallpapers # not-yet: temporary Lua workaround
@@ -416,43 +82,14 @@ C_HousingCustomizeMode.IsDecorSelected # not-yet: temporary Lua workaround
 C_HousingDecor.GetDecorDebugInfoForGUID # not-yet
 C_HousingDecor.GetHoveredDecorDebugInfo # not-yet: temporary Lua workaround
 C_HousingDecor.GetSelectedDecorDebugInfo # not-yet
-C_HousingExpertMode.CommitDecorMovement # not-yet
-C_HousingExpertMode.CommitHouseExteriorPosition # not-yet
 C_HousingExpertMode.GetSelectedDecorInfo # not-yet: temporary Lua workaround
 C_HousingExpertMode.IsDecorSelected # not-yet: temporary Lua workaround
 C_HousingExpertMode.IsHouseExteriorSelected # not-yet: temporary Lua workaround
-C_HousingExpertMode.RemoveSelectedDecor # not-yet
-C_HousingExpertMode.SelectNextRotationAxis # not-yet
-C_HousingExpertMode.SetPrecisionIncrementingActive # not-yet
-C_HousingLayout.ConfirmStairChoice # not-yet
-C_HousingLayout.DeselectRoomOrDoor # not-yet
 C_HousingLayout.IsBaseRoom # not-yet: temporary Lua workaround
-C_HousingLayout.MoveDraggedRoom # not-yet
-C_HousingLayout.MoveLayoutCamera # intentionally-unsupported: 3D camera/model
-C_HousingLayout.RotateFocusedRoom # not-yet
-C_HousingLayout.ZoomLayoutCamera # intentionally-unsupported: 3D camera/model
 C_Item.EndRefund # not-yet
-C_Item.GetBaseItemTransmogInfo # not-yet
-C_Item.GetCurrentItemTransmogInfo # not-yet
-C_Item.GetDelvePreviewItemLink # not-yet
-C_Item.GetFirstTriggeredSpellForItem # not-yet
-C_Item.GetItemLearnTransmogSet # not-yet
-C_Item.GetItemUniquenessByID # not-yet
 C_Item.GetItemUpgradeInfo # not-yet
-C_LegendaryCrafting.CraftRuneforgeLegendary # not-yet
-C_LegendaryCrafting.GetRuneforgeItemPreviewInfo # not-yet
-C_LegendaryCrafting.GetRuneforgeLegendaryComponentInfo # not-yet
-C_LegendaryCrafting.GetRuneforgeLegendaryCraftSpellID # not-yet
-C_LegendaryCrafting.GetRuneforgeModifierInfo # not-yet
-C_LegendaryCrafting.GetRuneforgePowers # not-yet
-C_LegendaryCrafting.MakeRuneforgeCraftDescription # not-yet
-C_LegendaryCrafting.UpgradeRuneforgeLegendary # not-yet
 C_LiveEvent.OnLiveEventBannerClicked # not-yet: Glue click notification has no modeled dispatcher
 C_LiveEvent.OnLiveEventPopupClicked # not-yet: Glue click notification has no modeled dispatcher
-C_Log.LogMessageWithPriority # not-yet
-C_Log.LogWarningMessage # not-yet
-C_MountJournal.GetDisplayedMountAllCreatureDisplayInfo # not-yet
-C_PartyInfo.DelveTeleportOut # not-yet
 C_PetJournal.IsJournalReadOnly # not-yet
 C_PetJournal.PetIsCapturable # not-yet
 C_PetJournal.PetIsUsable # not-yet
@@ -472,57 +109,33 @@ C_PingSecure.SetPingPinFrameScreenClampStateUpdatedCallback # not-yet: native se
 C_PingSecure.SetPingRadialWheelCreatedCallback # not-yet: native secure environment only
 C_PingSecure.SetSendMacroPingCallback # not-yet: native secure environment only
 C_PingSecure.SetTogglePingListenerCallback # not-yet: native secure environment only
-C_PlayerInfo.GetPlayerCharacterData # not-yet
-C_PlayerInteractionManager.ReopenInteraction # not-yet
 C_PrototypeDialog.EnsureRemoved # not-yet: temporary Lua workaround
 C_PrototypeDialog.SelectOption # not-yet: temporary Lua workaround
 C_PvP.GetArenaOpponentSpec # not-yet
 C_PvP.GetGlobalPvpScalingInfoForSpecID # not-yet
-C_PvP.GetMatchPVPStatColumn # not-yet
-C_PvP.JoinRatedBGBlitz # not-yet
-C_PvP.StartSoloRBGWarGameByName # not-yet
-C_PvP.StartSpectatorSoloRBGWarGame # not-yet
-C_QuestSession.SetQuestIsSuperTracked # not-yet
 C_ReportSystem.CanReportPlayerForLanguage # not-yet
 C_ReportSystem.ReportServerLag # not-yet
 C_ReportSystem.ReportStuckInCombat # not-yet
-C_ReportSystem.SetScreenshotPreviewTexture # not-yet
-C_ReportSystem.TakeReportScreenshot # not-yet
-C_SocialRestrictions.CanSendChat # not-yet
-C_Soulbinds.CanResetConduitsInSoulbind # not-yet
 C_SpectatingUI.GetSpectateTargetInfo # not-yet
 C_SpectatingUI.GetSpectatingPlayerSpellItemQuality # not-yet
 C_SpectatingUI.LeaveSpectateMode # not-yet
 C_SpectatingUI.SpectateChange # not-yet
 C_SpectatingUI.StartSpectating # not-yet
 C_Spell.GetAuraStatChanges # not-yet
-C_Spell.IsSpellDisabled # not-yet
 C_StoreSecure.GetCurrencyRegion # not-yet
-C_Texture.ClearTitleIconTexture # not-yet
-C_Texture.GetAtlasElementID # not-yet
-C_Texture.GetAtlasElements # not-yet
 C_Texture.GetAtlasID # not-yet
-C_Texture.SetURLTexture # not-yet
 C_TooltipInfo.GetUnitPrivateAura # not-yet
 C_TradeSkillUI.CanObliterateCursorItem # not-yet
 C_TradeSkillUI.DropPendingObliterateItemFromCursor # not-yet
 C_TradeSkillUI.GetObliterateSpellID # not-yet
-C_TradeSkillUI.GetProfessionForCursorItem # not-yet
-C_TradeSkillUI.GetRecipeInfoForSkillLineAbility # not-yet
 C_TradeSkillUI.GetRecipeItemLevelFilter # not-yet
 C_TradeSkillUI.GetSubCategories # not-yet
-C_TradeSkillUI.IsEnchantTargetValid # not-yet
 C_TradeSkillUI.IsRecipeRepeating # not-yet
 C_TradeSkillUI.IsRecipeSearchInProgress # not-yet
 C_TradeSkillUI.ObliterateItem # not-yet
 C_TradeSkillUI.StopRecipeRepeat # not-yet
-C_Traits.CanRefundRank # not-yet
-C_Traits.ClearCascadeRepurchaseHistory # not-yet
 C_Traits.CloseTraitSystemInteraction # not-yet
-C_Traits.GetConfigsByType # not-yet
-C_Traits.PurchaseAllRanks # not-yet
 C_Traits.TalentTestUnlearnSpells # not-yet
-C_Traits.TryPurchaseAllRanks # not-yet
 C_TransmogCollection.IsCategoryValidForItem # not-yet
 C_Trophy.MonumentCloseMonumentUI # not-yet
 C_UnitAurasPrivate.AddPrivateAuraUpdateCallback # not-yet
@@ -538,22 +151,9 @@ C_UnitAurasPrivate.SetPrivateAuraAnchorAddedCallback # not-yet
 C_UnitAurasPrivate.SetPrivateAuraAnchorRemovedCallback # not-yet
 C_UnitAurasPrivate.SetPrivateRaidBossMessageCallback # not-yet
 C_UnitAurasPrivate.SetPrivateWarningTextFrame # not-yet
-C_VoiceChat.ActivateChannelTranscription # not-yet
-C_VoiceChat.CreateChannel # not-yet
-C_VoiceChat.DeactivateChannelTranscription # not-yet
-C_VoiceChat.GetLocalPlayerActiveChannelMemberInfo # not-yet
-C_VoiceChat.GetPTTButtonPressedState # not-yet
 C_VoiceChat.GetProcesses # not-yet
-C_VoiceChat.IsMemberMutedForAll # not-yet
-C_VoiceChat.IsSpeakForMeAllowed # not-yet
-C_VoiceChat.LeaveChannel # not-yet
 C_VoiceChat.Logout # not-yet
-C_VoiceChat.RequestJoinAndActivateCommunityStreamChannel # not-yet
-C_VoiceChat.SetMemberMuted # not-yet
-C_VoiceChat.SetPortraitTexture # not-yet
-C_VoiceChat.SpeakRemoteTextSample # not-yet
 C_WorldSafeLocsUIInternal.GetWorldSafeLocs # not-yet
-C_XMLUtil.GetTemplates # not-yet
 CanCancelScene # not-yet
 CanGamePadControlCursor # not-yet
 CanInitiateWarGame # not-yet
@@ -570,7 +170,6 @@ ClearAchievementSearchString # not-yet
 ClearAutoAcceptQuestSound # not-yet
 ClearFailedPVPTalentIDs # not-yet
 ClearFailedTalentIDs # not-yet
-ClearOutage # not-yet
 ClearTutorials # not-yet
 ClickWorldMapActionButton # not-yet
 CloseGuildRoster # not-yet
@@ -578,15 +177,12 @@ CollapseGuildTradeSkillHeader # not-yet
 CollapseWarGameHeader # not-yet
 ConfirmBNRequestInviteFriend # not-yet
 ConfirmLootSlot # not-yet
-ConfirmTalentWipe # not-yet
-ConsoleEcho # not-yet
 CreateNewRaidProfile # not-yet
 DeclineName # not-yet
 DeleteGMTicket # not-yet
 DeleteRaidProfile # not-yet
 DetectWowMouse # not-yet
 DoMasterLootRoll # not-yet
-DoesCurrentLocaleSellExpansionLevels # not-yet
 EJ_GetInstanceForMap # not-yet
 EJ_GetMapEncounter # not-yet
 ExpandGuildTradeSkillHeader # not-yet
@@ -660,7 +256,6 @@ GetMaxTalentTier # not-yet
 GetMaximumExpansionLevel # not-yet
 GetModifiedClickAction # not-yet
 GetMonitorAspectRatio # not-yet
-GetMouseButtonName # not-yet
 GetNumBattlefieldVehicles # not-yet
 GetNumComparisonCompletedAchievements # not-yet
 GetNumDeclensionSets # not-yet
@@ -714,7 +309,6 @@ GetTaskPOIs # not-yet
 GetTrainerGreetingText # not-yet
 GetTrainerServiceItemLink # not-yet
 GetTreasurePickerItemInfo # not-yet
-GetUnitEmpowerMinHoldTime # not-yet
 GetVideoCaps # not-yet
 GetWarGameQueueStatus # not-yet
 GetWarGameTypeInfo # not-yet
@@ -726,18 +320,14 @@ HasKey # not-yet
 HasLoadedCUFProfiles # not-yet
 HasWandEquipped # not-yet
 HearthAndResurrectFromArea # not-yet
-Is64BitClient # not-yet
 IsAvailableQuestTrivial # not-yet
 IsBNLogin # not-yet
 IsBreadcrumbQuest # not-yet
-IsDemonHunterAvailable # not-yet
 IsGamePadFreelookEnabled # not-yet
 IsInAuthenticatedRank # not-yet
 IsInScenarioGroup # not-yet
-IsJailersTowerLayerTimeLocked # not-yet
 IsMasterLooter # not-yet
 IsMouselooking # intentionally-unsupported: 3D camera/model
-IsMovieReadable # not-yet
 IsOutlineModeSupported # not-yet
 IsPetActive # not-yet
 IsPetAttackActive # not-yet
@@ -745,8 +335,6 @@ IsPlayerNeutral # not-yet
 IsQuestIDValidSpellTarget # not-yet
 IsSpellClassOrSpec # not-yet
 IsStoryQuest # not-yet
-IsUsingFixedTimeStep # not-yet
-IsUsingMouse # not-yet
 IsUsingVehicleControls # not-yet
 IsVehicleAimAngleAdjustable # not-yet
 IsVehicleAimPowerAdjustable # not-yet
@@ -758,7 +346,6 @@ LearnPvpTalents # not-yet
 LearnTalent # not-yet
 LearnTalents # not-yet
 LootMoneyNotify # not-yet
-MouseOverrideCinematicDisable # not-yet
 MouselookStart # intentionally-unsupported: 3D camera/model
 MouselookStop # intentionally-unsupported: 3D camera/model
 MuteSoundFile # not-yet: temporary Lua workaround
@@ -792,7 +379,6 @@ ReportSuggestion # not-yet
 RequestBottomLeftActionBar # not-yet
 RequeueSkirmish # not-yet
 ResetView # intentionally-unsupported: 3D camera/model
-RestartGx # not-yet
 RestoreRaidProfileFromCopy # not-yet
 SaveRaidProfileCopy # not-yet
 SaveView # intentionally-unsupported: 3D camera/model
@@ -804,10 +390,7 @@ SearchLFGGetResults # not-yet
 SearchLFGJoin # not-yet
 SearchLFGLeave # not-yet
 SearchLFGSort # not-yet
-SendSubscriptionInterstitialResponse # not-yet
 SetConsoleKey # not-yet
-SetCursorByMode # not-yet
-SetCursorVirtualItem # not-yet
 SetGamePadFreeLook # not-yet
 SetGuildMemberRank # not-yet
 SetGuildRosterSelection # not-yet
@@ -860,9 +443,6 @@ TogglePortals # not-yet
 ToggleTris # not-yet
 TurnOrActionStart # not-yet
 TurnOrActionStop # not-yet
-UnitBattlePetSpeciesID # not-yet
-UnitOwnerGUID # not-yet
-UnitSelectionType # not-yet
 UnlearnSpecialization # not-yet
 UnmuteSoundFile # not-yet: temporary Lua workaround
 UpdateInventoryAlertStatus # not-yet

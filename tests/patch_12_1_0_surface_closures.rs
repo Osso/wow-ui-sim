@@ -38,9 +38,9 @@ fn removed_auction_cvars_have_no_value_or_default() {
 }
 
 #[test]
-fn added_display_cvars_default_off_and_round_trip() {
+fn added_display_cvars_have_the_client_defaults_and_round_trip() {
     storage::run_isolated(
-        "patch_12_1_0_surface_closures::added_display_cvars_default_off_and_round_trip",
+        "patch_12_1_0_surface_closures::added_display_cvars_have_the_client_defaults_and_round_trip",
         || {
             let observed: String = env()
                 .eval(
@@ -48,13 +48,13 @@ fn added_display_cvars_default_off_and_round_trip() {
             for _, name in ipairs({"tooltipShowAuraSpellIDs", "worldMapShowCursorCoords",
                                    "worldMapShowPlayerCoords"}) do
                 local before = C_CVar.GetCVar(name) .. "/" .. C_CVar.GetCVarDefault(name)
-                C_CVar.SetCVar(name, "1")
-                out[#out + 1] = before .. "->" .. tostring(GetCVarBool(name))
+                C_CVar.SetCVar(name, GetCVarBool(name) and "0" or "1")
+                out[#out + 1] = before .. "->" .. C_CVar.GetCVar(name)
             end
             return table.concat(out, ",")"#,
                 )
                 .unwrap();
-            assert_eq!(observed, "0/0->true,0/0->true,0/0->true");
+            assert_eq!(observed, "0/0->1,1/1->0,1/1->0");
         },
     );
 }

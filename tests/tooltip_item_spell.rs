@@ -456,6 +456,7 @@ const PARTY_RACE_LINES_LUA: &str = r#"
 #[test]
 fn test_party_unit_tooltips_print_member_race() {
     let env = env_with_owned_tooltip();
+    env.publish_tooltip_getters_for_tests();
     env.exec("A_Admin.SetPartySize(4)").unwrap();
     env.exec(PARTY_RACE_LINES_LUA).unwrap();
 }
@@ -610,6 +611,7 @@ fn test_set_spell_by_id_colors_cooldown_line() {
 #[test]
 fn test_get_action_omits_unsupported_binding_line() {
     let env = WowLuaEnv::new().unwrap();
+    env.publish_tooltip_getters_for_tests();
     env.state().borrow_mut().action_bars.insert(5, 19750);
     // R81 Q3: fixed slot-to-key mapping has no native evidence; no replacement seam.
     env.exec(
@@ -793,6 +795,9 @@ fn test_set_spell_by_id_replaces_armor_placeholder_for_shield_of_the_righteous()
         "resolved numeric values should not invent inline color segments"
     );
 }
+
+#[path = "tooltip_item_spell/aura_lines.rs"]
+mod aura_lines;
 
 #[path = "tooltip_item_spell/spell_lines.rs"]
 mod spell_lines;

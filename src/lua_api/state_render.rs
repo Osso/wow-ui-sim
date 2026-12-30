@@ -509,8 +509,8 @@ impl SimState {
             return;
         }
         frame.roleset_filtered = filtered;
-        if !was_displayed && self.is_frame_displayed(id) {
-            self.widgets.note_shown(id);
+        if !was_displayed && self.widgets.is_ancestor_visible(id) {
+            self.widgets.note_frames_visible(id);
         }
         self.widgets.mark_visual_dirty(id);
         self.apply_display_change(id, was_displayed, true);
@@ -535,10 +535,6 @@ impl SimState {
         if visible {
             self.on_update_frames.request(id);
             self.enter_mouse_list(id);
-        } else {
-            crate::lua_api::frame::methods::button_anchor_hierarchy::stop_animation_groups_for_hidden_subtree(
-                self, id,
-            );
         }
         self.propagate_alpha_from_parent(id);
         self.refresh_subtree_in_buckets(id);
@@ -670,8 +666,9 @@ impl SimState {
         let idx = self.addons.iter().position(|a| a.folder_name == addon_name);
         let addon_idx = idx.map(|i| i as u16);
         let before = self.on_update_frames.iter().count();
-        self.on_update_frames
-            .retain(|id| self.widgets.get(id).and_then(|f| f.owner_addon) == addon_idx);
+        let is_kept = |id| self.widgets.get(id).and_then(|f| f.owner_addon) == addon_idx;
+        self.on_update_frames.retain(is_kept);
+        self.on_update_animations.retain(|&id| is_kept(id));
         let after = self.on_update_frames.iter().count();
         eprintln!("[self-test] stripped OnUpdate: {before} → {after} (keeping {addon_name})");
     }

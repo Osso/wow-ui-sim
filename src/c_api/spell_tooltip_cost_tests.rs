@@ -26,6 +26,7 @@ fn has_cost(env: &WowLuaEnv, spell_id: u32) -> (bool, bool) {
 #[test]
 fn spell_cost_eligibility_matches_wm98() {
     let env = WowLuaEnv::new().unwrap();
+    env.publish_tooltip_getters_for_tests();
     env.state()
         .borrow_mut()
         .spell_tooltip_inputs
@@ -67,6 +68,7 @@ fn check_eligibility(env: &WowLuaEnv, spell_id: u32) {
 #[test]
 fn an_empty_host_text_hides_the_cost_of_the_table() {
     let env = WowLuaEnv::new().unwrap();
+    env.publish_tooltip_getters_for_tests();
     assert_eq!(has_cost(&env, FROSTBOLT), (true, true));
     env.state()
         .borrow_mut()

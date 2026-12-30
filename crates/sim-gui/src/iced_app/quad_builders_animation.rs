@@ -38,7 +38,7 @@ pub(in crate::iced_app) fn transform_vertices(vertices: &mut [QuadVertex], map: 
     }
 }
 
-fn transform_point(map: &Affine2, [x, y]: [f32; 2]) -> [f32; 2] {
+pub(super) fn transform_point(map: &Affine2, [x, y]: [f32; 2]) -> [f32; 2] {
     let [x, y] = map.apply([x / UI_SCALE, y / UI_SCALE]);
     [x * UI_SCALE, y * UI_SCALE]
 }

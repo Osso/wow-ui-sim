@@ -75,7 +75,6 @@ LineTranslation:SetSmoothProgress
 Model:GetModelDrawLayer
 Model:GetViewTranslation
 ModelScene:GetViewTranslation
-ModelScene:SetCameraOrientationByYawPitchRoll
 MovieFrame:StartMovie
 MovieFrame:StartMovieByName
 MovieFrame:StopMovie

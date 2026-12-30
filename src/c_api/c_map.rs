@@ -471,7 +471,7 @@ fn push_map_group_member_info(state: &mut LuaState, map: &MapData) -> Val {
 
 fn c_map_get_map_art_id(state: &mut LuaState) -> LuaResult<u32> {
     let ui_map_id = read_scalar_map_id(state)?;
-    if !borrow_state(state)?.maps.contains_key(&ui_map_id) {
+    if map_info_source(&borrow_state(state)?.maps, ui_map_id).is_none() {
         return Ok(0);
     }
 

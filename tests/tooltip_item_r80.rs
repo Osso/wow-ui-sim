@@ -1,3 +1,4 @@
+#![cfg(modern_retail_api)]
 //! R80 Q2: ordinary item-mod amounts remain UNKNOWN; do not emit estimated stats.
 #[path = "tooltip_full_env_helpers.rs"]
 mod tooltip_full_env_helpers;
@@ -44,7 +45,14 @@ fn item_r80_original_consumers_use_final_host_amounts_and_metadata() {
     use wow_ui_sim::c_api::item_tooltip::{ItemTooltipInput, ItemTooltipStat};
     let env = tooltip_full_env_helpers::load_full_env_without_post_load();
     let level = wow_ui_sim::items::get_item(17193).unwrap().item_level;
-    for amount in [37, -9] {
+    // Era and Anniversary have `breakUpLargeNumbers` off; Wrath has no such setting.
+    let plain_digits = cfg!(any(
+        feature = "client-wrath",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ));
+    let large = if plain_digits { "+1234" } else { "+1,234" };
+    for (amount, shown) in [(1_234, large), (-9, "-9")] {
         env.state().borrow_mut().item_tooltip_inputs.insert(
             (17193, level),
             ItemTooltipInput {
@@ -61,7 +69,7 @@ fn item_r80_original_consumers_use_final_host_amounts_and_metadata() {
             },
         );
         env.exec(&format!(r#"
-            local expected = '{amount:+} Strength'
+            local expected = '{shown} Strength'
             local function check(data)
                 assert(data.id == 17193)
                 assert(data.guid == 'Item-1-00000080' and data.hyperlink == 'item:17193')

@@ -212,8 +212,12 @@ fn unit_target_query_uses_actual_builtin_harmful_fixture_not_invented_state() {
     env.exec("TargetUnit('enemy1')").unwrap();
     let locals = if cfg!(feature = "client-wowforever") {
         "local SPELL, NAME, ICON, DURATION = 7386, 'Sunder Armor', 132363, 30\n"
+    } else if cfg!(any(feature = "client-wrath", vanilla_client_api)) {
+        "local SPELL, NAME, ICON, DURATION = 7386, 'Sunder Armor', 132363, 15\n"
+    } else if cfg!(feature = "client-mists") {
+        "local SPELL, NAME, ICON, DURATION = 113746, 'Weakened Armor', 132363, 15\n"
     } else {
-        "local SPELL, NAME, ICON, DURATION = 113746, 'Weakened Armor', 136039, 15\n"
+        "local SPELL, NAME, ICON, DURATION = 113746, 'Mystic Touch', 615342, 15\n"
     };
     env.exec(
         &(locals.to_owned()

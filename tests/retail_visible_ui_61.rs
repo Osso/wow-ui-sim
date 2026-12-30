@@ -7,8 +7,10 @@
 //! Rank 5: bank offer canAfford is player money >= tab cost (R88h267 VERIFIED).
 //! Rank 6: premade panel hides NoResultsFound when the total is two (preservation).
 
+use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+#[cfg(modern_retail_api)]
 const FIREBALL_NO_INVENTED: &str = r#"
 local ok, info = pcall(C_TooltipInfo.GetSpellByID, 133)
 assert(ok, info)
@@ -20,16 +22,17 @@ assert(text and text:find("Fire damage", 1, true), "Fireball description line mi
 assert(not text:find("10000", 1, true), "invented 10000 must not appear: " .. text)
 "#;
 
-const DIVINE_SHIELD_DURATIONS: &str = r#"
-local ok, info = pcall(C_TooltipInfo.GetSpellByID, 642)
-assert(ok, info)
-local text = nil
-for _, line in ipairs(info.lines or {}) do
-    if line.type == Enum.TooltipDataLineType.SpellDescription then text = line.leftText end
-end
-assert(text and text:find("30", 1, true), "Forbearance 30s duration missing: " .. tostring(text))
-assert(not text:find("10000", 1, true), "invented 10000 must not appear: " .. text)
-"#;
+/// The durations in the text of Divine Shield in the client tables.
+#[cfg(modern_retail_api)]
+fn divine_shield_durations() -> &'static [&'static str] {
+    match ACTIVE {
+        ClientProfile::Retail | ClientProfile::Ptr => &["for 8 sec", "Forbearance for 30 sec"],
+        ClientProfile::WowForever => &["for 10 sec", "Forbearance for 1 min"],
+        ClientProfile::Mists => &["for 8 sec", "Forbearance for 1 min"],
+        ClientProfile::Wrath => &["for 12 sec", "again for 2 min"],
+        ClientProfile::Era | ClientProfile::Anniversary => &["for 10 sec", "again for 1 min"],
+    }
+}
 
 const LOC_CONSTANT_AND_RANGE: &str = r#"
 assert(Constants.LossOfControlConsts.LOSS_OF_CONTROL_ACTIVE_INDEX == 1)
@@ -108,6 +111,7 @@ assert(not panel.ScrollBox.NoResultsFound:IsVisible(),
 assert(panel.ScrollBox:GetDataProvider():GetSize() == 2, "two rows must be presented")
 "#;
 
+#[cfg(modern_retail_api)]
 fn tooltip_text(env: &WowLuaEnv, spell_id: u32) -> String {
     let chunk = format!(
         "local info = C_TooltipInfo.GetSpellByID({spell_id})\n\
@@ -119,21 +123,24 @@ fn tooltip_text(env: &WowLuaEnv, spell_id: u32) -> String {
     env.eval::<String>(&chunk).unwrap()
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn fireball_description_has_no_invented_10000() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(FIREBALL_NO_INVENTED).unwrap();
     let text = tooltip_text(&env, 133);
     assert!(!text.contains("10000"), "Fireball text: {text}");
-    let shield = tooltip_text(&env, 642);
-    assert!(shield.contains("30"), "Divine Shield text: {shield}");
-    assert!(!shield.contains("10000"), "Divine Shield text: {shield}");
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn divine_shield_uses_separate_durations() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(DIVINE_SHIELD_DURATIONS).unwrap();
+    let shield = tooltip_text(&env, 642);
+    for duration in divine_shield_durations() {
+        assert!(shield.contains(duration), "Divine Shield text: {shield}");
+    }
+    assert!(!shield.contains("10000"), "Divine Shield text: {shield}");
 }
 
 #[test]

@@ -30,12 +30,14 @@ from pathlib import Path
 from classic_db2 import FUNCTIONS, SpellText, Tables, arithmetic, number, own_rows, without_extra_bracket
 from gen_item_use import CLIENTS, effect_build
 from raw_spell_texts import (
-    book_spells, client_names, raw_texts, replaced_texts, shared_spells, spells_of_trait_texts, unread_texts
+    OTHER_TEXT, aura_texts, book_spells, client_names, raw_texts, replaced_texts, shared_spells, spells_of_trait_texts,
+    talent_spells, trainer_spells, unread_texts
 )
 from spell_amounts import EXTRA_TICK, MODERN_CLIENTS, SpellAmounts
 from spell_areas import SpellAreas
 from spell_conditions import MARK, UNDEFINED, Variables, branch_end, last_branches, mark_conditions, variants
 from spell_durations import has, single
+from spell_enchants import READ_ENCHANT, keep_enchants
 from talent_points import CLIENTS as TALENT_CLIENTS, changeable_effects, changes, point_rows
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -52,6 +54,8 @@ DEFAULT_PERIODS = {True: 5200, False: 5000}
 AVERAGE_CLIENTS = {"retail"}
 # VERIFIED on Retail (answer 320): the types whose limits stay exact.
 EXACT_EFFECTS, EXACT_AURAS = {"915"}, {"2342"}
+# VERIFIED (answer 376): the clients with a text for `$@garrabdesc`.
+GARRISON_CLIENTS = {"retail", "ptr", "wowforever"}
 AMOUNTS = set("smoSMO")
 # VERIFIED (answer 366, f): the tokens, also in upper case, whose number selects the form of `$l`.
 NUMBERS = set("mosrxhnbuviq")
@@ -60,9 +64,9 @@ LATER_NUMBER = None
 RADII = {"a", "A", "rad", "RAD"}
 # A token of a raw text that needs the row of an effect: an amount, an amount of an aura, a period, a radius or a number
 # of targets.
-RAW_AMOUNT = re.compile(r"\$(?:[*/]\d+;)?(\d*)(signw|rad|RAD|[smSMwW]|o(?!w)|O(?!W)|[taAfFx](?![A-Za-z]))(\d{0,2})")
+RAW_AMOUNT = re.compile(r"\$(?:[*/]\d+;)?(\d*)(signw|rad|RAD|[smSMwW]|o(?!w)|O(?!W)|bc|[taAfFx](?![A-Za-z]))(\d{0,2})")
 # `$h`, `$n`, `$u` and `$i`: a value of the spell, without an effect index.
-RAW_COUNT = re.compile(r"\$(?:[*/]\d+;)?(\d*)(proccooldown|[hnuiHNUI])(?![A-Za-z])")
+RAW_COUNT = re.compile(r"\$(?:[*/]\d+;)?(\d*)(proccooldown|[hnuivHNUIV])(?![A-Za-z])")
 RAW_DURATION = re.compile(r"\$(?:[*/]\d+;)?(\d*)[dD](?![A-Za-z0])")
 # VERIFIED (answer 394, 5): `$h.1` has one decimal.
 DECIMALS = re.compile(r"\.(\d)")
@@ -74,8 +78,10 @@ OTHER_SPELL = re.compile(r"\$((?:[*/]\d+;)?)(\d+)(?=[A-Za-z])")
 # An amount that the rank of a talent changes, `$#=378285s2;`. The written text has the token `$378285s2`.
 TALENT_AMOUNT = r"\$#=(\d+[smoSMO]\d+);"
 TALENT_TOKEN = re.compile(r"\$\d+[smoSMO]\d+")
+# The tokens of a written text whose values need a row.
+KEPT_TOKEN = re.compile(rf"{TALENT_TOKEN.pattern}|{READ_ENCHANT}")
 # An amount that depends on the player or on the item: see spell_amounts.py.
-LEVEL_AMOUNT = rf"(?:\$#\d+[smoSMO]|{TALENT_AMOUNT.replace('(', '(?:')})"
+LEVEL_AMOUNT = rf"(?:\$(?:[*/]\d+;)?#\d+[smoSMO]|{TALENT_AMOUNT.replace('(', '(?:')})"
 # The damage or the delay of a weapon: `weapon_values.rs` has the value.
 WEAPON = r"(?:[mor]w[bs]?|[MOR]W[BS]?)"
 WEAPON_TOKEN = re.compile(rf"\${WEAPON}(?![A-Za-z0-9])")
@@ -86,7 +92,7 @@ ITEM_TOKEN = re.compile(r"\$(?:[mor]w[bs]|[MOR]W[BS])(?![A-Za-z0-9])")
 POWER = rf"\$(?:@versadmg(?!red)|@(?:[ac]dataelem|traitentryrank)\d+|[RO]?AP|[ro]?ap|SP(?:FR|FI|[HNSA])?|sp|AGI|agi|STA|sta|STR|str|INT|int|SPI|spi|MHP|mhp|pctH|mas|mastery|pl|PL|{WEAPON})(?![A-Za-z0-9])"
 # The simulator has the spirit of the player on these clients only.
 SPIRIT = re.compile(r"\$(?:SPI|spi)(?![A-Za-z0-9])")
-SPIRIT_CLIENTS = {"wowforever"}
+SPIRIT_CLIENTS = {"wowforever", "wrath"}
 # A function in `${...}`, in a text of the client with a `$` and also in upper case.
 FUNCTION = rf"(?:{'|'.join(FUNCTIONS)})(?=\()"
 CLIENT_FUNCTION = re.compile(rf"\$({FUNCTION})", re.I)
@@ -101,11 +107,13 @@ MAX_DEPTH = 50
 TESTED = r"\$#\?[\w&|!()<>=.,]+"
 # `$ghis:her;`: the resolver knows the sex of the player.
 SEX = r"\$[gG][^:;$(]*:[^;$]*;"
+# The primary stat, and the level limits for the expansion of the player.
+PLAYER_TOKEN = r"\$\d*(?:pri|ctrm(?:in|ax)\d+)(?![A-Za-z0-9])"
 MARKED = re.compile(
-    rf"\$z|{WEAPON_TOKEN.pattern}|\$l[^:;$]*:[^;$]*;|{SEX}|{TESTED}|{NAME}|\$@spelldesc\d+|{FAILED.pattern}|{LEVEL_AMOUNT}|\$\{{\d+:\d+\}}"
-    rf"|\$\{{(?:[-+*/%^(),.\s\d\[\]]|{FUNCTION}|{LEVEL_AMOUNT}|{POWER}|{TESTED})+\}}(?:\.\d)?"
+    rf"\$z|{WEAPON_TOKEN.pattern}|\$l[^:;$]*:[^;$]*;|{SEX}|{TESTED}|{NAME}|\$@spelldesc\d+|{FAILED.pattern}|{READ_ENCHANT}|{PLAYER_TOKEN}|{LEVEL_AMOUNT}|\$\{{\d+:\d+\}}"
+    rf"|\$\{{(?:[-+*/%^(),.\s\d\[\]]|{FUNCTION}|{LEVEL_AMOUNT}|{POWER}|{READ_ENCHANT}|{TESTED})+\}}(?:\.\d)?"
 )
-LATER = re.compile(rf"{LEVEL_AMOUNT}|{POWER}")
+LATER = re.compile(rf"{LEVEL_AMOUNT}|{POWER}|{READ_ENCHANT}")
 RAW_PARTS = (
     ("reference to another text", r"\$@"),
     ("$<variable>", r"\$<"),
@@ -132,9 +140,10 @@ class EffectText(SpellText):
     """SpellText for item effects. `doubts` has the reasons why the last text is not certain."""
 
     TOKEN = re.compile(
-        r"\$(?:([*/])(\d+);)?(\d*)(proccooldown|rad|RAD|[smoatdhnuxbqeirfSDMAOTUFHNI])" + SpellText.INDEX
+        r"\$(?:([*/])(\d+);)?(\d*)(proccooldown|procrppm|maxcast|rad|RAD|[smoatdhnuxbqeirfSDMAOTUFHNIR]|[vV](?![A-Za-z]))" + SpellText.INDEX
     )
     REFERENCE = re.compile(r"\$@spell(desc|aura)(\d+)")
+    GARRISON_ABILITY = re.compile(r"\$@garrabdesc(\d+)")
     # VERIFIED (answer 366, f): the client ignores the spell in `$104316lWild Imp:Wild Imps;`.
     PLURAL_TOKEN = re.compile(r"\$\d*[lL]([^:;]*):([^;]*);")
 
@@ -152,7 +161,10 @@ class EffectText(SpellText):
         # The spells whose texts stay outside the texts that contain them.
         self.outside = set()
         self.has_conditions = True
-        self.counts["i"] = (own_rows(tables, "SpellTargetRestrictions"), "MaxTargets", 0)
+        restrictions = own_rows(tables, "SpellTargetRestrictions")
+        self.counts["i"] = (restrictions, "MaxTargets", 0)
+        # VERIFIED on Retail, PTR, Forever and Mists (answer 500, 1), INFERRED on the other clients.
+        self.counts["v"] = (restrictions, "MaxTargetLevel", 0)
         self.variables = Variables(tables)
         self.ranges = tables.by_id("SpellRange")
 
@@ -208,16 +220,18 @@ class EffectText(SpellText):
 
     def value(self, spell, code, index):
         if code == "r":
-            return self.largest_range(spell)
+            return self.hostile_range(spell)
         return super().value(spell, code, index)
 
-    def largest_range(self, spell):
-        """`$r`"""
-        misc = self.misc.get(spell)
-        if misc is None:
+    def hostile_range(self, spell):
+        """`$r` and `$R`. VERIFIED on Retail, PTR, Forever and Mists (answer 501, 2), INFERRED on the other clients:
+        the maximum for a hostile target without its fraction, and 0 without a row. Gap: the range modifiers of the
+        player."""
+        if spell not in self.spells:
             return None
-        row = self.ranges.get(int(misc["RangeIndex"]))
-        return self._plain(float(row["RangeMax_0"])) if row and float(row["RangeMax_0"]) else None
+        misc = self.misc.get(spell)
+        row = self.ranges.get(int(misc["RangeIndex"])) if misc else None
+        return self._plain(int(float(row["RangeMax_0"]))) if row else self._plain(0)
 
     def radius(self, spell, code, index):
         """The number of `$a`, `$A`, `$rad` or `$RAD`, or none for a spell without data. VERIFIED (answer
@@ -259,6 +273,9 @@ class EffectText(SpellText):
         if code in "fF":
             chain = self.chain_amplitude(int(other or spell), index) * factor_scale(sign, factor)
             return str(chain) if numeric else f"{chain:.{1 if code == 'f' else 0}f}"
+        if code in ("procrppm", "maxcast"):
+            value = (self.proc_rate if code == "procrppm" else self.highest_level)(int(other or spell))
+            return match[0] if value is None else str(value if numeric else int(value))
         if code in "oO" and self.has_no_end(int(other or spell)):
             return "0"
         if code not in AMOUNTS:
@@ -268,10 +285,7 @@ class EffectText(SpellText):
         if (source, place) in self.changeable and self.amount(source, code, place) is not None:
             return self.talent_amount(source, code, place, factor)
         if number := self.level_amount(source, code, place):
-            if factor:
-                # No client has such a text, so the simulator has no mark for it.
-                self.doubts.add("factor of an amount that depends on a level")
-            return f"$#{number}{code}"
+            return f"${sign}{factor};#{number}{code}" if factor else f"$#{number}{code}"
         limits = self.amount(source, code, place)
         if limits is None:
             return match[0]
@@ -295,6 +309,35 @@ class EffectText(SpellText):
         """VERIFIED (answer 366, a): the chain amplitude of the effect, 1 without the effect."""
         effect = self.effects.get((spell, self.amount_place(spell, index)))
         return single(float(effect["EffectChainAmplitude"])) if effect else 1.0
+
+    def proc_rate(self, spell):
+        """`$procrppm`, or none for a rate that depends on the player: haste, class, item level and others change it.
+        VERIFIED on Retail, Forever and Mists (answer 460): the row of the spell, and 0 without one."""
+        options = own_rows(self.tables, "SpellAuraOptions").get(spell)
+        rate = int(options["SpellProcsPerMinuteID"]) if options else 0
+        if not rate:
+            return 0.0
+        if any(int(row["SpellProcsPerMinuteID"]) == rate for row in self.tables.rows("SpellProcsPerMinuteMod")):
+            return None
+        return single(float(self.tables.by_id("SpellProcsPerMinute")[rate]["BaseProcRate"]))
+
+    def highest_level(self, spell):
+        """`$maxcast`. VERIFIED on Retail, PTR, Forever and Mists (answer 501, 1), INFERRED on the other clients: the
+        second field of the row, and 0 without a row. The name of the field is INFERRED."""
+        row = own_rows(self.tables, "SpellLevels").get(spell)
+        return int(row["MaxLevel"]) if row else 0
+
+    def ability_text(self, ability):
+        """`$@garrabdesc12`: the text of a garrison ability, which has its own tokens. VERIFIED (answer 376): nothing
+        without a row or with a token that fails. INFERRED from the texts: `$a12` is the value of the effect 12, and
+        `$h12` its hours."""
+        row = self.tables.by_id("GarrAbility").get(ability)
+        effects = self.tables.by_id("GarrAbilityEffect")
+        columns = {"a": "ActionValueFlat", "h": "ActionHours"}
+        value = lambda m: effects[int(m[2])][columns[m[1]]] if int(m[2]) in effects else m[0]
+        text = re.sub(r"\$([ah])(\d+)", value, row["Description_lang"] if row else "")
+        text = self.EXPRESSION.sub(lambda m: self.expression(0, m), text)
+        return "" if "$" in MARKED.sub("", text) else text
 
     def level_amount(self, spell, code, index):
         """The number of the row of an amount that depends on a level."""
@@ -343,6 +386,8 @@ class EffectText(SpellText):
     def keep_raw_amounts(self, texts):
         """The rows for the effects that `texts` name. An effect without a known amount has no row."""
         self.level_amounts.effect_rows.update(self.named_spell_rows(texts))
+        if self.tables.client in MODERN_CLIENTS:
+            texts = [*texts, *keep_enchants(self, texts)]
         for (spell, index), codes in self.named_effects(texts).items():
             with contextlib.suppress(LookupError):
                 self.keep_raw_amount(spell, index, codes)
@@ -365,7 +410,7 @@ class EffectText(SpellText):
             text = self.with_known_spells(text)
             for other, code, index in RAW_AMOUNT.findall(text):
                 source = int(other or spell)
-                place = int(index or 1) - 1 if code in "tx" else self.amount_place(source, index)
+                place = int(index or 1) - 1 if code in ("t", "x", "bc") else self.amount_place(source, index)
                 letters[(source, place)].add(code)
         return letters
 
@@ -379,6 +424,8 @@ class EffectText(SpellText):
         if "x" in codes and (spell, index) in self.effects:
             # `row_text` leaves a "0" out.
             added["x"] = f"{float(self.effects[(spell, index)]['EffectChainTargets']):.1f}"
+        if "bc" in codes and (spell, index) in self.effects:
+            added["bc"] = str(single(float(self.effects[(spell, index)]["EffectBonusCoefficient"] or 0)))
         return added
 
     def keep_raw_amount(self, spell, index, codes):
@@ -411,6 +458,8 @@ class EffectText(SpellText):
         self.depth += 1
         text = self.REFERENCE.sub(lambda m: self.other_text(spell, int(m[2]), m[1] == "aura"), text)
         self.depth -= 1
+        if self.tables.client in GARRISON_CLIENTS:
+            text = self.GARRISON_ABILITY.sub(lambda m: self.ability_text(int(m[1])), text)
         return self.read(spell, text, 0)[0]
 
     def other_text(self, current, spell, is_aura):
@@ -424,7 +473,8 @@ class EffectText(SpellText):
             text = self.resolve(spell, AURA_AMOUNT.sub(r"$\1s", self.spells[spell]["AuraDescription_lang"]))
         else:
             text = self.description(spell)
-        if re.search(TALENT_AMOUNT, text):
+        has_enchant = re.search(READ_ENCHANT, text) and "$" not in MARKED.sub("", text)
+        if has_enchant or re.search(TALENT_AMOUNT, text):
             # The amounts depend on the spell of the text (VERIFIED, answer 440, c), which the resolver knows.
             self.outside.add(spell)
         elif not FAILED.search(text):
@@ -681,10 +731,13 @@ def write_client(client, cache):
     text = EffectText(tables)
     replaced = set(replaced_texts(tables))
     spells.update(replaced, text.failing_spells(), unread_texts(), spells_of_trait_texts(tables))
-    book = book_spells(client)
+    book = book_spells(client) | trainer_spells(client)
     spells |= book - shared_spells()
     found = changes(tables) if client in TALENT_CLIENTS else {}
     text.changeable = changeable_effects(tables, found)
+    auras = aura_texts(tables, spells | book | talent_spells(tables))
+    named = {int(spell) for aura in auras.values() for kind, spell in OTHER_TEXT.findall(aura) if kind == "desc"}
+    spells |= named - shared_spells()
     texts = list(spell_rows(text, spells, replaced, left_out))
     while added := text.outside - spells - shared_spells():
         spells |= added
@@ -693,10 +746,11 @@ def write_client(client, cache):
     learned = list(learn_rows(tables, taught))
     write_rows(OUTPUT / f"{client}-spells.tsv", texts)
     write_rows(OUTPUT / f"{client}-learn.tsv", learned)
+    write_rows(OUTPUT / f"{client}-auras.tsv", ((spell, "", aura) for spell, aura in auras.items()))
     # With a weapon in the slot such a spell has its raw text.
     generated = {spell for spell, _, shown in texts if not WEAPON_TOKEN.search(shown)}
-    raw = list(raw_texts(tables, generated))
-    raw += [(spell, " ".join(TALENT_TOKEN.findall(shown))) for spell, _, shown in texts]
+    raw = [*raw_texts(tables, generated), *auras.items()]
+    raw += [(spell, " ".join(KEPT_TOKEN.findall(shown))) for spell, _, shown in texts]
     text.keep_raw_amounts(raw)
     if client in MODERN_CLIENTS:
         text.keep_mastery_factors()
@@ -709,6 +763,7 @@ def write_client(client, cache):
         "source": "https://wago.tools/db2",
         "spells": len(texts),
         "learn items": len(learned),
+        "auras": len(auras),
         "effects of raw texts": len(text.level_amounts.effect_rows),
         "spells left out": dict(reasons.most_common()),
         "book spells left out": {str(spell): left_out[spell] for spell in book & left_out.keys()},
