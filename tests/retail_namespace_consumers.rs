@@ -722,10 +722,12 @@ fn original_quest_session_invite_confirmations(env: &WowLuaEnv) {
 prefork_full_ui_case! {
 fn original_quest_session_begin_response(env: &WowLuaEnv) {
     env.exec(r#"
+        A_Admin.SetPartySize(1)
+        A_Admin.SetPartyMember(1, 'Other player', 1, 80)
         local dialog = QuestSessionManager.StartDialog
         for _, accept in ipairs({true, false}) do
             A_Admin.SetQuestSession('waiting')
-            A_Admin.SetQuestSessionBeginDetails('Other player', 'Player-1-00001234')
+            A_Admin.SetQuestSessionBeginDetails('Other player', UnitGUID('party1'))
             dialog:SetButtonsEnabled(true)
             dialog:SendSessionResponse(accept)
             assert(A_Admin.GetQuestSessionBeginResponse() == accept)
