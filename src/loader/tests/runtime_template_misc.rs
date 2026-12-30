@@ -629,3 +629,55 @@ fn test_xml_method_script_binds_before_sibling_onload_mutation() {
         "load,hide1",
     );
 }
+
+fn assert_hide_log(tags: &str, expected: &str) {
+    let xml = format!(
+        r#"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Script>
+                TwoTagLog = {{}}
+                TwoTagMixin = {{}}
+                function TwoTagMixin:First() table.insert(TwoTagLog, "first") end
+                function TwoTagMixin:Second() table.insert(TwoTagLog, "second") end
+                function TwoTagSecond() table.insert(TwoTagLog, "second") end
+            </Script>
+            <Frame name="TwoTagTemplate" virtual="true" mixin="TwoTagMixin">
+                <Scripts>{tags}</Scripts>
+            </Frame>
+            <Frame name="TwoTagFrame" parent="UIParent" mixin="TwoTagMixin">
+                <Scripts>{tags}</Scripts>
+            </Frame>
+        </Ui>
+        "#
+    );
+    let t = load_test_xml("two-tags-of-one-handler", &xml);
+    for frame in [
+        "TwoTagFrame",
+        "CreateFrame('Frame', nil, UIParent, 'TwoTagTemplate')",
+    ] {
+        t.assert_lua_str(
+            &format!("TwoTagLog = {{}}; {frame}:Hide(); return table.concat(TwoTagLog, ',')"),
+            expected,
+        );
+    }
+}
+
+/// VERIFIED (clean-room 527).
+#[test]
+fn two_tags_of_one_handler_install_in_the_order_of_the_file() {
+    let first = r#"<OnHide method="First"/>"#;
+    for second in [
+        r#"<OnHide method="Second" inherit="prepend"/>"#,
+        r#"<OnHide function="TwoTagSecond" inherit="prepend"/>"#,
+        r#"<OnHide inherit="prepend">table.insert(TwoTagLog, "second")</OnHide>"#,
+    ] {
+        assert_hide_log(&format!("{first}{second}"), "first,second");
+    }
+    assert_hide_log(
+        &format!(r#"{first}<OnHide method="Second" inherit="append"/>"#),
+        "second,first",
+    );
+    assert_hide_log(&format!(r#"{first}<OnHide method="Second"/>"#), "second");
+    // A missing method takes the old handler away.
+    assert_hide_log(&format!(r#"{first}<OnHide method="Missing"/>"#), "");
+}
