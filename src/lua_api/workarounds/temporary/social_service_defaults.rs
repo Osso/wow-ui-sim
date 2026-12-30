@@ -54,9 +54,6 @@ end
 "#;
 
 const LEGACY_RESTRICTIONS: &str = r#"
-if rawget(C_LFGList, "IsPlayerAuthenticatedForLFG") == nil then
-    function C_LFGList.IsPlayerAuthenticatedForLFG(activityCategoryID) return false end
-end
 if rawget(C_SocialRestrictions, "IsSilenced") == nil then
     function C_SocialRestrictions.IsSilenced() return false end
 end

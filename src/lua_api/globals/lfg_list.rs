@@ -745,7 +745,7 @@ fn register_capability_methods(state: &mut LuaState, table_ref: GcRef<Table>) ->
 }
 
 fn register_activity_methods(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
-    if cfg!(feature = "retail-12-1-5") {
+    if cfg!(group_finder_api) {
         crate::c_api::c_lfg_list_creation::register_editor_methods(state)?;
     }
     register_lfg_list_methods(
@@ -793,7 +793,10 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     register_activity_methods(state, table_ref)?;
     register_filter_methods(state, table_ref)?;
     if cfg!(feature = "retail-12-1-5") {
-        register_scenario_and_invite_methods(state, table_ref)?;
+        register_scenario_methods(state, table_ref)?;
+    }
+    if cfg!(group_finder_api) {
+        register_invite_methods(state, table_ref)?;
     }
     // Retail, and every client that ships the Vanilla-style listing frame.
     if crate::client_profile::ACTIVE.uses_retail_model()
@@ -801,10 +804,8 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     {
         register_creation_methods(state, table_ref)?;
     }
-    #[cfg(modern_retail_api)]
-    if crate::client_profile::ACTIVE.shares_retail_12_api() {
-        register_forever_methods(state, table_ref)?;
-    }
+    #[cfg(any(modern_retail_api, classic_client_api))]
+    register_member_methods(state, table_ref)?;
     crate::c_api::c_lfg_list_applicants::register(state)
 }
 
@@ -815,14 +816,14 @@ fn register_quest_and_report_methods(
     state: &mut LuaState,
     table_ref: GcRef<Table>,
 ) -> LuaResult<()> {
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(group_finder_api)]
     table_set_rust_fn_static(
         state,
         table_ref,
         "GetActivityIDForQuestID",
         crate::c_api::c_lfg_list_search::activity_for_quest,
     )?;
-    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
         table_set_rust_fn_static(
             state,
             table_ref,
@@ -856,8 +857,8 @@ fn register_creation_methods(state: &mut LuaState, table_ref: GcRef<Table>) -> L
     )
 }
 
-#[cfg(modern_retail_api)]
-fn register_forever_methods(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
+#[cfg(any(modern_retail_api, classic_client_api))]
+fn register_member_methods(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
     use crate::c_api::c_lfg_list_members as members;
     register_lfg_list_methods(
         state,
@@ -892,10 +893,7 @@ fn dispatch_availability_update(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn register_scenario_and_invite_methods(
-    state: &mut LuaState,
-    table_ref: GcRef<Table>,
-) -> LuaResult<()> {
+fn register_scenario_methods(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
     use crate::c_api::c_lfg_list_search as search;
     register_lfg_list_methods(
         state,
@@ -906,6 +904,16 @@ fn register_scenario_and_invite_methods(
                 active_entry::create_scenario_listing,
             ),
             ("SetSearchToScenarioID", search::set_search_to_scenario),
+        ],
+    )
+}
+
+fn register_invite_methods(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
+    use crate::c_api::c_lfg_list_search as search;
+    register_lfg_list_methods(
+        state,
+        table_ref,
+        &[
             ("GetSearchResultFriends", search::search_result_friends),
             ("AcceptInvite", search::accept_invite),
             ("DeclineInvite", search::decline_invite),

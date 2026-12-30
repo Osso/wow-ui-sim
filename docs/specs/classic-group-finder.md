@@ -6,17 +6,24 @@
 - [ ] Mists: `C_LFGList.GetPremadeGroupFinderStyle` returns game rule 93, and Disabled (0) without the rule. VERIFIED (Mists 5.5.4).
 - [ ] `Blizzard_GroupFinder_VanillaStyle` loads and switches between its two tabs without a Lua error.
 - [ ] Era and Anniversary: after the addon loads, `TOGGLEGROUPFINDER` runs `ToggleLFGParentFrame()` and opens and closes `LFGParentFrame`. VERIFIED: `Blizzard_GroupFinder_VanillaStyle/Bindings.xml`.
+- [ ] The three clients register the role check, ready check, vote to remove, single queue, completion reward, teleport, backfill, applicant, invite and listing-policy functions of the modern clients, with the same host inputs. VERIFIED: both classic captures have the names, and the stock files read the same return lists.
+- [ ] `C_LFGInfo.GetLevelUpInstances(level, isRaid)` returns the finder rows whose first level is `level`, without the random queues. VERIFIED consumer: `LevelUpDisplay.lua:361-377`; the choice of the rows is INFERRED.
+- [ ] `C_ChallengeMode.IsChallengeModeResettable` and `Reset` follow `A_Admin.SetChallengeModeResettable`; `C_RaidLocks.GetRedirectedDifficultyID` follows `A_Admin.SetRaidDifficultyRedirects`.
+- [ ] `IsCrossFactionGroup`, `CreateScenarioListing`, `SetSearchToScenarioID` and `GetApplicantBestDungeonScore` stay nil. VERIFIED: neither classic capture has them.
 
 ## Implementation inventory
 
 - `src/c_api/c_lfg_list_roles.rs`, `src/lua_api/globals/lfg_list.rs`, `src/loader/addon.rs`
+- `build/modern_retail_api.rs` (`group_finder_api`), `src/c_api/{c_lfg_info,c_lfg_list_applicants,c_lfg_list_policy,challenge_run,c_raid_locks}.rs`, `src/lua_api/globals/battlefield_lfg_probes.rs`
 
 ## Tests asserting this spec
 
 - `tests/classic_group_finder_panel.rs`
+- `tests/classic_group_finder_requests.rs`
 - `tests/test_keybindings_panels.rs`
 
 ## Known gaps
 
 - [ ] `ToggleLFGParentFrame` does not show the panel at the default style (Disabled); `A_Admin.SetPremadeGroupFinderStyle` supplies one. UNKNOWN: the value that a real realm sends; Era and Anniversary source of the value.
-- [ ] `GetSearchResultLeaderInfo` and `GetSearchResultPlayerInfo` are not registered; the simulator supplies no search results.
+- [ ] The simulator supplies no search results on these clients.
+- [ ] `C_ChallengeMode.GetSpecificDungeonOverallScoreRarityColor` is nil: there is no classic score data.

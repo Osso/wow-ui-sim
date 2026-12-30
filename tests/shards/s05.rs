@@ -399,6 +399,9 @@ mod classic_friends_who;
 #[path = "../classic_gossip_window.rs"]
 mod classic_gossip_window;
 
+#[path = "../classic_group_finder_requests.rs"]
+mod classic_group_finder_requests;
+
 #[path = "../classic_guild_commands.rs"]
 mod classic_guild_commands;
 

@@ -27,8 +27,9 @@ pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
     ] {
         table_set_rust_fn_static(state, namespace, name, method)?;
     }
-    if crate::client_profile::is_active_retail_12_1_5() {
-        // Retail 70783 LFGList.lua:2704–2724 is the consumer; no generated declaration.
+    if ACTIVE == ClientProfile::Retail || cfg!(classic_client_api) {
+        // Retail 70783 LFGList.lua:2704–2724 and Classic/LFGList.lua:2046 are the consumers; no
+        // generated declaration.
         super::register_namespace_function_from_r88y(
             state,
             "C_LFGList",

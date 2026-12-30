@@ -10,8 +10,8 @@ use rilua::{LuaResult, Val};
 pub(crate) fn stock_lfr_availability() -> Option<bool> {
     match ACTIVE {
         ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::Mists => Some(true),
-        ClientProfile::WowForever => Some(false),
-        _ => None,
+        ClientProfile::WowForever | ClientProfile::Era | ClientProfile::Anniversary => Some(false),
+        ClientProfile::Wrath => None,
     }
 }
 
@@ -27,7 +27,7 @@ pub(super) fn supply(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
-    // LFGInfoDocumentation.lua:261 (Retail/Forever), :179 (Mists).
+    // LFGInfoDocumentation.lua:261 (Retail/Forever), :179 (the classic clients).
     table_set_rust_fn_static(state, namespace, "IsLFREnabled", is_lfr_enabled)
 }
 

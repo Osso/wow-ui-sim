@@ -1028,19 +1028,11 @@ fn register_services(b: TableBuilder) -> LuaResult<TableBuilder> {
     let b = crate::c_api::c_tts_settings::register_admin(b)?;
     #[cfg(feature = "client-wowforever")]
     let b = crate::c_api::forever_tutorial_and_names::register_admin(b)?;
-    let b = if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::Ptr
-            | crate::client_profile::ClientProfile::Mists
-    ) {
-        super::real::lfd_role_shortage::register_admin(b)?
-    } else {
-        b
-    };
+    #[cfg(group_finder_api)]
+    let b = super::real::lfd_role_shortage::register_admin(b)?;
     #[cfg(feature = "retail-12-1-5")]
     let b = crate::c_api::journal_collected::register_dragonriding_admin(b)?;
-    #[cfg(lfg_completion_api)]
+    #[cfg(group_finder_api)]
     let b = super::real::lfg_completion::register_admin(b)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let b = crate::c_api::c_client_scene::register_admin(b)?;
@@ -1091,7 +1083,7 @@ fn register_housing_and_pet_battles(b: TableBuilder) -> LuaResult<TableBuilder> 
 }
 
 fn register_lfg_services(b: TableBuilder) -> LuaResult<TableBuilder> {
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(group_finder_api)]
     let b = b
         .set_function(
             "SetLFDDungeonHeader",

@@ -16,7 +16,7 @@ pub fn emit() {
     emit_chat_lockdown_api();
     emit_collections_api();
     emit_scenario_api();
-    emit_lfg_completion_api();
+    emit_group_finder_api();
     emit_black_market_api();
     emit_client_map_tables();
     emit_trade_skill_ui_api();
@@ -65,14 +65,19 @@ fn emit_collections_api() {
     }
 }
 
-/// Clients that take a received dungeon completion and a vote to remove a player.
-fn emit_lfg_completion_api() {
-    println!("cargo:rustc-check-cfg=cfg(lfg_completion_api)");
-    for feature in ["RETAIL_12_1_5", "CLIENT_MISTS"] {
+/// Clients with the complete group finder: Forever has the modern names without the queue, 3.3.5a the old ones.
+fn emit_group_finder_api() {
+    println!("cargo:rustc-check-cfg=cfg(group_finder_api)");
+    for feature in [
+        "RETAIL_12_1_5",
+        "CLIENT_MISTS",
+        "CLIENT_ERA",
+        "CLIENT_ANNIVERSARY",
+    ] {
         let variable = format!("CARGO_FEATURE_{feature}");
         println!("cargo:rerun-if-env-changed={variable}");
         if std::env::var_os(variable).is_some() {
-            println!("cargo:rustc-cfg=lfg_completion_api");
+            println!("cargo:rustc-cfg=group_finder_api");
         }
     }
 }

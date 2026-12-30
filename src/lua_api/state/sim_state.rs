@@ -1444,9 +1444,9 @@ pub struct SimState {
     /// Host-supplied LFG tooltip reward cache; empty and not ready by default.
     pub lfg_tooltip_rewards_ready: bool,
     pub lfg_tooltip_reward_groups: Vec<LfgTooltipRewardGroup>,
-    #[cfg(lfg_completion_api)]
+    #[cfg(group_finder_api)]
     pub lfg_boot_proposal: Option<LfgBootProposal>,
-    #[cfg(lfg_completion_api)]
+    #[cfg(group_finder_api)]
     pub(crate) lfg_completion: Option<crate::lua_api::globals::real::lfg_completion::Completion>,
     pub(crate) lfd_shortage_offers:
         HashMap<(i32, u8), crate::lua_api::globals::real::lfd_role_shortage::Offer>,
@@ -1942,9 +1942,9 @@ pub struct SimState {
     pub is_party_lfg: bool,
     /// Host-supplied LFG party slot and its category, independent of current instance.
     pub party_lfg_slot: Option<(i32, i32)>,
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(group_finder_api)]
     pub lfg_backfill_dungeon_rows: HashMap<i32, crate::c_api::c_lfg_info::BackfillDungeonRow>,
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(group_finder_api)]
     pub party_lfg_observations: crate::c_api::c_lfg_info::LfgPartyObservations,
     pub everyone_assistant: bool,
     /// INFERRED explicit per-member roles; empty by default, names match roster identity.

@@ -1152,9 +1152,9 @@ macro_rules! build_empty_sim_state {
             lfd_shortage_offers: HashMap::new(),
             lfd_role_restrictions: Default::default(),
             lfg_tooltip_reward_groups: Vec::new(),
-            #[cfg(lfg_completion_api)]
+            #[cfg(group_finder_api)]
             lfg_completion: None,
-            #[cfg(lfg_completion_api)]
+            #[cfg(group_finder_api)]
             lfg_boot_proposal: None,
             lfd_enabled_dungeons: ::std::collections::HashMap::new(),
             lfd_collapsed_headers: Default::default(),
@@ -1557,9 +1557,9 @@ macro_rules! build_empty_sim_state {
             open_panels: ::std::collections::HashSet::new(),
             is_party_lfg: false,
             party_lfg_slot: None,
-            #[cfg(feature = "retail-12-1-5")]
+            #[cfg(group_finder_api)]
             lfg_backfill_dungeon_rows: Default::default(),
-            #[cfg(feature = "retail-12-1-5")]
+            #[cfg(group_finder_api)]
             party_lfg_observations: Default::default(),
             everyone_assistant: false,
             #[cfg(any(feature = "retail-12-0-7", feature = "client-wrath"))]
