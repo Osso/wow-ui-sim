@@ -168,6 +168,11 @@ fn get_pvp_lifetime_stats(state: &mut LuaState) -> LuaResult<u32> {
         )
     };
     state.push(Val::Num(honorable_kills as f64));
+    // INFERRED from the stock 3.3.5 `HonorFrame.lua`: `hk, highestRank = GetPVPLifetimeStats()`.
+    if ACTIVE == ClientProfile::Wrath {
+        state.push(Val::Num(highest_rank as f64));
+        return Ok(2);
+    }
     state.push(Val::Num(dishonorable_kills as f64));
     state.push(Val::Num(highest_rank as f64));
     Ok(3)
@@ -424,8 +429,10 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(feature = "retail-12-1-5")]
     super::real::reward_packs::register(lua.state_mut())?;
     register_battleground_globals(lua)?;
-    if ACTIVE.shares_retail_12_api() {
+    if ACTIVE.shares_retail_12_api() || ACTIVE == ClientProfile::Wrath {
         LuaApiMut::register_function(lua, "GetPVPLifetimeStats", get_pvp_lifetime_stats)?;
+    }
+    if ACTIVE.shares_retail_12_api() {
         // Retail PlayerScriptDocumentation.lua:597,616; Forever:718,737.
         LuaApiMut::register_function(lua, "GetPVPSessionStats", get_pvp_session_stats)?;
         LuaApiMut::register_function(lua, "GetPVPYesterdayStats", get_pvp_yesterday_stats)?;
