@@ -155,7 +155,7 @@ fn an_order_takes_its_reagents_and_waits_for_the_one_before_it() {
     assert_eq!(left, "2 1 14400");
     env.exec("C_Garrison.CloseTradeskillCrafter()").unwrap();
     let closed: String = env
-        .eval("return take_seen() .. tostring(C_Garrison.GetNumPendingShipments())")
+        .eval("return take_seen() .. select('#', C_Garrison.GetNumPendingShipments())")
         .unwrap();
-    assert_eq!(closed, "SHIPMENT_CRAFTER_CLOSEDnil");
+    assert_eq!(closed, "SHIPMENT_CRAFTER_CLOSED0");
 }

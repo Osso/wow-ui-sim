@@ -486,6 +486,9 @@ mod frame_field_environment;
 #[path = "../garrison_adventures.rs"]
 mod garrison_adventures;
 
+#[path = "../garrison_buildings.rs"]
+mod garrison_buildings;
+
 #[path = "../garrison_client_scope.rs"]
 mod garrison_client_scope;
 
@@ -495,17 +498,15 @@ mod garrison_damage_classes;
 #[path = "../garrison_followers.rs"]
 mod garrison_followers;
 
+#[path = "../garrison_mission_tooltip.rs"]
+mod garrison_mission_tooltip;
+
 #[path = "../garrison_missions.rs"]
 mod garrison_missions;
 
 #[path = "../garrison_recruiter.rs"]
 mod garrison_recruiter;
 
-#[path = "../garrison_mission_tooltip.rs"]
-mod garrison_mission_tooltip;
-
-#[path = "../garrison_buildings.rs"]
-mod garrison_buildings;
 #[path = "../garrison_shipments.rs"]
 mod garrison_shipments;
 

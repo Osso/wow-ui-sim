@@ -4,6 +4,12 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 const PRELUDE: &str = r##"
+    -- Stock Lua brings `tostringall`; this environment has none.
+    function words(...)
+        local parts = {}
+        for i = 1, select("#", ...) do parts[i] = tostring((select(i, ...))) end
+        return table.concat(parts, " ")
+    end
     seen = {}
     local listener = CreateFrame("Frame")
     for _, event in ipairs({"GARRISON_BUILDING_PLACED", "GARRISON_BUILDING_REMOVED",
@@ -11,9 +17,7 @@ const PRELUDE: &str = r##"
         listener:RegisterEvent(event)
     end
     listener:SetScript("OnEvent", function(_, event, ...)
-        local parts = {(event:gsub("^GARRISON_", ""))}
-        for i = 1, select("#", ...) do parts[i + 1] = tostring((select(i, ...))) end
-        seen[#seen + 1] = table.concat(parts, " ")
+        seen[#seen + 1] = words((event:gsub("^GARRISON_", "")), ...)
     end)
     function take_seen()
         local text = table.concat(seen, ", ")
@@ -63,8 +67,8 @@ fn building_details_come_from_the_catalogue() {
         r##"
         local id, name, _, _, _, rank, currency, cost, gold, time, needsPlan, prebuilt, specs,
             levels, canUpgrade, isMax = C_Garrison.GetBuildingInfo(60)
-        return strjoin(" ", tostringall(name, rank, currency, cost, gold, time, needsPlan,
-            prebuilt, #specs, table.concat(levels, "/"), canUpgrade, isMax))"##,
+        return words(name, rank, currency, cost, gold, time, needsPlan,
+            prebuilt, #specs, table.concat(levels, "/"), canUpgrade, isMax)"##,
     );
     assert_eq!(
         details,
@@ -74,17 +78,19 @@ fn building_details_come_from_the_catalogue() {
         &env,
         r##"
         local id, name, _, _, rank, currency, cost, gold, time = C_Garrison.GetBuildingUpgradeInfo(117)
-        return strjoin(" ", tostringall(id, name, rank, currency, cost, gold, time,
+        return words(id, name, rank, currency, cost, gold, time,
             select("#", C_Garrison.GetBuildingUpgradeInfo(117)),
-            select("#", C_Garrison.GetBuildingUpgradeInfo(118))))"##,
+            select("#", C_Garrison.GetBuildingUpgradeInfo(118)))"##,
     );
     assert_eq!(upgrade, "118 The Forge 3 824 300 500 1 hr 10 0");
     let plots = text(
         &env,
-        r##"return strjoin(" ", tostringall(tContains(C_Garrison.GetBuildingsForPlot(18), 60),
+        r##"local fits = {}
+        for _, id in ipairs(C_Garrison.GetBuildingsForPlot(18)) do fits[id] = true end
+        return words(fits[60],
             C_Garrison.GetTabForPlot(18), select("#", C_Garrison.GetTabForPlot(-1)),
             select("#", C_Garrison.GetOwnedBuildingInfo(18)),
-            select("#", C_Garrison.GetOwnedBuildingInfo(23))))"##,
+            select("#", C_Garrison.GetOwnedBuildingInfo(23)))"##,
     );
     assert_eq!(plots, "true 12 0 25 0");
 }
@@ -98,7 +104,7 @@ fn a_placed_building_is_built_then_activated() {
     let construction = r##"
         local seconds, shown = C_Garrison.GetBuildingTimeRemaining(18)
         local isBuilding, _, duration, _, canActivate = select(21, C_Garrison.GetOwnedBuildingInfo(18))
-        return strjoin(" ", tostringall(seconds > 3590 and seconds <= 3600, isBuilding, duration, canActivate))"##;
+        return words(seconds > 3590 and seconds <= 3600, isBuilding, duration, canActivate)"##;
     assert_eq!(text(&env, construction), "true true 3600 false");
     env.exec("C_Garrison.SetBuildingActive(18)").unwrap();
     assert_eq!(text(&env, "return take_seen()"), "");
@@ -147,8 +153,8 @@ fn the_garrison_reaches_the_next_level_of_its_site() {
         r##"
         local level, kit = C_Garrison.GetGarrisonInfo(2)
         local cost, gold = C_Garrison.GetGarrisonUpgradeCost(1)
-        return strjoin(" ", tostringall(level, kit, #C_Garrison.GetPlots(1), cost, gold,
-            C_Garrison.CanUpgradeGarrison(1), take_seen()))"##,
+        return words(level, kit, #C_Garrison.GetPlots(1), cost, gold,
+            C_Garrison.CanUpgradeGarrison(1), take_seen())"##,
     );
     assert_eq!(after, "2 Garr_Map_Frostfire2_H 7 2000 5000 false UPDATE");
     assert_eq!(resources(&env), (800, 10_000_000));
@@ -157,8 +163,8 @@ fn the_garrison_reaches_the_next_level_of_its_site() {
 #[test]
 fn places_and_the_architect_window() {
     let env = garrison("");
-    let where_am_i = "return strjoin(' ', tostringall(C_Garrison.HasGarrison(2), \
-        C_Garrison.HasGarrison(3), C_Garrison.IsOnGarrisonMap(), C_Garrison.IsOnShipyardMap()))";
+    let where_am_i = "return words(C_Garrison.HasGarrison(2), \
+        C_Garrison.HasGarrison(3), C_Garrison.IsOnGarrisonMap(), C_Garrison.IsOnShipyardMap())";
     assert_eq!(text(&env, where_am_i), "true false false false");
     {
         let mut sim = env.state().borrow_mut();

@@ -15,7 +15,9 @@ const PRELUDE: &str = r##"
         listener:RegisterEvent(event)
     end
     listener:SetScript("OnEvent", function(_, event, ...)
-        seen[#seen + 1] = strjoin(" ", event, tostringall(...))
+        local parts = {event}
+        for i = 1, select("#", ...) do parts[i + 1] = tostring((select(i, ...))) end
+        seen[#seen + 1] = table.concat(parts, " ")
     end)
     function take_seen()
         local text = table.concat(seen, "\n")
@@ -87,7 +89,8 @@ fn the_recruiter_lists_and_keeps_the_preferences() {
         assert(list[8].name == "Deadly Minions" and list[8].category == nil)
         local traits = G.GetRecruiterAbilityList(true)
         assert(traits[1].name == "Orcslayer" and traits[1].category == "Slayer")
-        for _, entry in ipairs(traits) do assert(entry.name ~= "Fast Learner") end
+        -- No follower gets the trait Mentor by chance.
+        for _, entry in ipairs(traits) do assert(entry.name ~= "Mentor") end
         assert(G.GetRecruiterAbilityCategories()[1] == "Slayer")
         assert(not pcall(G.GetRecruiterAbilityList) and not pcall(G.SetRecruitmentPreferences, 1))
 
