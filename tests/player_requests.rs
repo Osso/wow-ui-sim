@@ -18,8 +18,7 @@ const ROLE_POLL_CASES: &str = r#"
 A_Admin.SetPartySize(2)
 A_Admin.SetPartyMember(1, "Thrynn", 2, 80)
 A_Admin.SetPartyMember(2, "Kazzara", 1, 80)
-assert(not pcall(A_Admin.SetPlayerRoleOptions, true, false, 1), "booleans required")
-A_Admin.SetPlayerRoleOptions(false, false, true)
+A_Admin.SetPlayerClass(8) -- a mage only deals damage
 A_Admin.SetPremadeGroupFinderStyle(Enum.PremadeGroupFinderStyle.Mainline)
 assert(not AreClassRolesSoftSuggestions())
 A_Admin.SetPartyLeader(1)
@@ -28,7 +27,7 @@ A_Admin.SetPartyLeader(0)
 assert(InitiateRolePoll() == true and RolePollPopup:IsShown(), "ROLE_POLL_BEGIN opens the poll")
 assert(not RolePollPopupRoleButtonTank:IsEnabled() and RolePollPopupRoleButtonDPS:IsEnabled(), "strict availability")
 StaticPopupSpecial_Hide(RolePollPopup)
-A_Admin.SetPlayerRoleOptions(false, true, true)
+A_Admin.SetPlayerClass(5) -- a priest also heals
 A_Admin.SetPremadeGroupFinderStyle(Enum.PremadeGroupFinderStyle.Vanilla)
 assert(AreClassRolesSoftSuggestions())
 assert(InitiateRolePoll() and RolePollPopup:IsShown())

@@ -1,10 +1,14 @@
 //! Role writes of every client but Wrath, with changed-only synchronous notification.
 
 use super::unit_roles::{represented_identity, require_string};
+use crate::c_api::c_lfg_info::{PremadeGroupFinderStyle, style_of};
 use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::lua_api::game_data::class_roles;
 use crate::lua_api::globals::group_queries::relationships::{is_group_assistant, is_group_leader};
+use crate::lua_api::globals::group_queries::unit_class_index;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::script_helpers::fire_named_event_state;
+use crate::lua_api::state::SimState;
 use crate::lua_bridge::stack_val;
 use rilua::table_security::unwrap_secret;
 use rilua::vm::state::LuaState;
@@ -108,6 +112,14 @@ fn assign_role(
     Ok(1)
 }
 
+/// VERIFIED on Forever (clean room 403): the class must have the role, except with value 2 of game
+/// rule 93. The other clients are not checked.
+fn is_refused_role(sim: &SimState, unit: &str, role: UnitRole) -> bool {
+    ACTIVE == ClientProfile::WowForever
+        && style_of(sim) != PremadeGroupFinderStyle::Vanilla as i64
+        && !class_roles(unit_class_index(sim, unit))[role.number() as usize]
+}
+
 fn commit_role(
     state: &LuaState,
     unit: &str,
@@ -121,6 +133,9 @@ fn commit_role(
         && !is_group_leader(&sim, "player")
         && !is_group_assistant(&sim, "player")
     {
+        return Ok((false, None));
+    }
+    if role.is_some_and(|role| is_refused_role(&sim, unit, role)) {
         return Ok((false, None));
     }
     let old_role = sim.unit_roles.get(&guid).copied().flatten();

@@ -182,3 +182,58 @@ fn each_guild_party_answer_sends_the_state() {
     )
     .unwrap();
 }
+
+/// Bits 1 to 3 of `ChrClasses.RolesMask`. No value for a unit that does not exist.
+#[test]
+fn a_unit_has_the_roles_of_its_class() {
+    let env = env();
+    for table in [
+        include_str!("../data/db2/era-1.15.9.70003/ChrClasses.csv"),
+        include_str!("../data/db2/mists-5.5.4.70268/ChrClasses.csv"),
+        include_str!("../data/db2/wowforever-1.60.1.70707/ChrClasses.csv"),
+        include_str!("../data/db2/retail-12.1.5.70783/ChrClasses.csv"),
+    ] {
+        let mut rows = table.lines().map(|row| row.split(',').collect::<Vec<_>>());
+        let header = rows.next().unwrap();
+        let column = |name: &str| header.iter().position(|field| *field == name).unwrap();
+        for row in rows {
+            // The text columns with a comma are in front of the ID, so count from the end.
+            let number = |name| {
+                row[row.len() - header.len() + column(name)]
+                    .parse::<i32>()
+                    .unwrap()
+            };
+            let (class, mask) = (number("ID"), number("RolesMask"));
+            let expected = [2, 4, 8].map(|bit| mask & bit != 0);
+            assert_eq!(
+                wow_ui_sim::lua_api::game_data::class_roles(class),
+                expected,
+                "class {class}"
+            );
+        }
+    }
+    env.exec(
+        "A_Admin.SetPlayerClass(8)
+         local tank, healer, damage = UnitGetAvailableRoles('player')
+         assert(tank == false and healer == false and damage == true)
+         assert(select('#', UnitGetAvailableRoles('party9')) == 0)",
+    )
+    .unwrap();
+}
+
+/// With rule 93 on another value than 2, a mage cannot be the healer of the group.
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn a_role_that_the_class_does_not_have_is_refused() {
+    let env = env();
+    env.exec(
+        "A_Admin.SetPlayerClass(8)
+         assert(UnitSetRole('player', 'HEALER') == true)
+         A_Admin.SetGameRule('PremadeGroupFinderStyle', 1)
+         assert(UnitSetRole('player', 'TANK') == false)
+         assert(UnitGroupRolesAssigned('player') == 'HEALER')
+         assert(UnitSetRole('player', 'DAMAGER') == true)
+         assert(UnitSetRole('player', 'NONE') == true)",
+    )
+    .unwrap();
+}

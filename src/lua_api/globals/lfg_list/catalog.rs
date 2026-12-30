@@ -354,11 +354,12 @@ pub(super) fn has_activity_list(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// `GetAvailableRoles()` -> (tank, healer, dps). Always true.
+/// `GetAvailableRoles()`: INFERRED the roles of the class of the player.
 pub(super) fn get_available_roles(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Bool(true));
-    state.push(Val::Bool(true));
-    state.push(Val::Bool(true));
+    let class_index = borrow_state(state)?.player.class_index;
+    for role in crate::lua_api::game_data::class_roles(class_index) {
+        state.push(Val::Bool(role));
+    }
     Ok(3)
 }
 

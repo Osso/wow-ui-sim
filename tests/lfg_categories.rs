@@ -176,15 +176,17 @@ fn get_active_entry_info_returns_nil() {
 }
 
 #[test]
-fn get_available_roles_returns_true_true_true() {
+fn the_group_finder_offers_the_roles_of_the_class() {
     let env = env();
     let result: String = env
         .eval(
             r#"
-            local tank, healer, dps = C_LFGList.GetAvailableRoles()
-            if tank ~= true then return "tank=" .. tostring(tank) end
-            if healer ~= true then return "healer=" .. tostring(healer) end
-            if dps ~= true then return "dps=" .. tostring(dps) end
+            for class, roles in pairs({ [1] = "true false true", [5] = "false true true", [8] = "false false true" }) do
+                A_Admin.SetPlayerClass(class)
+                local tank, healer, damage = C_LFGList.GetAvailableRoles()
+                local actual = strjoin(" ", tostringall(tank, healer, damage))
+                if actual ~= roles then return class .. ": " .. actual end
+            end
             return "ok"
             "#,
         )

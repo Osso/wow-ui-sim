@@ -18,7 +18,7 @@ use crate::lua_api::methods::table_get;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set,
 };
-use crate::lua_api::state::{GameRuleKey, GameRuleValue};
+use crate::lua_api::state::{GameRuleKey, GameRuleValue, SimState};
 use crate::lua_api::state_types::LfgCategoryInfo;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
@@ -61,7 +61,7 @@ pub(crate) fn select_single_queue(state: &LuaState) -> LuaResult<bool> {
 /// Other categories need a supplied category entry; no native mapping was recovered.
 #[cfg(group_finder_api)]
 fn single_queue_category_matches(
-    sim: &crate::lua_api::SimState,
+    sim: &SimState,
     category: i32,
     dungeon: &crate::lua_api::state_types::LfdDungeonInfo,
 ) -> bool {
@@ -138,12 +138,15 @@ const STYLE_IS_A_GAME_RULE: bool = matches!(
 );
 
 pub(crate) fn current_style(state: &LuaState) -> LuaResult<i64> {
-    let sim = borrow_state(state)?;
+    Ok(style_of(&*borrow_state(state)?))
+}
+
+pub(crate) fn style_of(sim: &SimState) -> i64 {
     if !STYLE_IS_A_GAME_RULE {
-        return Ok(sim.premade_group_finder_style as i64);
+        return sim.premade_group_finder_style as i64;
     }
     let rule = sim.game_rules.rules.get(&GameRuleKey::Id(STYLE_GAME_RULE));
-    Ok(rule.map_or(PremadeGroupFinderStyle::Disabled as i64, |rule| rule.as_int))
+    rule.map_or(PremadeGroupFinderStyle::Disabled as i64, |rule| rule.as_int)
 }
 
 // Forever LFGListInfoDocumentation.lua:385–392.

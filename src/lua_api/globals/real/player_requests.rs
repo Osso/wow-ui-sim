@@ -22,14 +22,6 @@ use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 #[derive(Clone, Debug, Default)]
 pub struct PlayerRequests {
     pub trade_request: Option<String>,
-    /// Explicit host role policy; unsupplied keeps the previous all-eligible model.
-    pub roles: Option<RoleOptions>,
-}
-
-/// The roles that the player can take: tank, healer, damage.
-#[derive(Clone, Debug)]
-pub struct RoleOptions {
-    pub available: [bool; 3],
 }
 
 /// VERIFIED on Forever (clean room 403): only the Vanilla group finder style, game rule 93 with
@@ -38,18 +30,6 @@ fn are_class_roles_soft_suggestions(state: &mut LuaState) -> LuaResult<u32> {
     let soft = current_style(state)? == PremadeGroupFinderStyle::Vanilla as i64;
     state.push(Val::Bool(soft));
     Ok(1)
-}
-
-fn set_role_options(state: &mut LuaState) -> LuaResult<u32> {
-    use crate::lua_api::globals::real::admin_fields::boolean_arg;
-    const API: &str = "A_Admin.SetPlayerRoleOptions";
-    let available = [
-        boolean_arg(state, 1, API)?,
-        boolean_arg(state, 2, API)?,
-        boolean_arg(state, 3, API)?,
-    ];
-    borrow_state_mut(state)?.player_requests.roles = Some(RoleOptions { available });
-    Ok(0)
 }
 
 fn may_poll_roles(sim: &SimState) -> bool {
@@ -115,6 +95,5 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
 }
 
 pub(crate) fn register_admin(b: TableBuilder) -> LuaResult<TableBuilder> {
-    b.set_function("RequestTrade", request_trade)?
-        .set_function("SetPlayerRoleOptions", set_role_options)
+    b.set_function("RequestTrade", request_trade)
 }

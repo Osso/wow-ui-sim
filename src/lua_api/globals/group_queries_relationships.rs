@@ -5,6 +5,7 @@ use super::super::unit_api::{
     active_group_member_index, canonical_unit, is_raid_group, raid_roster_index,
 };
 use super::{is_friendly_unit, visible_party_member};
+use crate::lua_api::game_data::class_roles;
 use crate::lua_api::methods::{borrow_state, create_string, val_to_string};
 use crate::lua_api::state::{SimState, SubgroupOwnerRoster};
 use crate::lua_bridge::{FromStack, stack_val};
@@ -463,20 +464,14 @@ pub(crate) fn is_group_assistant(st: &crate::lua_api::state::SimState, unit: &st
             || visible_party_member(st, unit).is_some())
 }
 
-/// `UnitGetAvailableRoles(unit)` — the player reads supplied role eligibility.
-/// Other unsupplied queries preserve the existing all-eligible simulator model.
+/// `UnitGetAvailableRoles(unit)`: the roles of the class. VERIFIED on Retail (clean room, batch 96):
+/// no values for a unit that does not exist.
 pub(super) fn unit_get_available_roles(state: &mut LuaState) -> LuaResult<u32> {
-    let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
-    let available = if unit == "player" {
-        borrow_state(state)?
-            .player_requests
-            .roles
-            .as_ref()
-            .map_or([true; 3], |r| r.available)
-    } else {
-        [true; 3]
+    let Some(unit) = crate::lua_api::globals::unit_misc::read_existing_unit(state)? else {
+        return Ok(0);
     };
-    for role in available {
+    let class_index = super::unit_class_index(&*borrow_state(state)?, &unit);
+    for role in class_roles(class_index) {
         state.push(Val::Bool(role));
     }
     finish_identity_restricted(state, &[&unit], 3)

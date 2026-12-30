@@ -535,6 +535,18 @@ pub fn class_info_by_index(class_index: i32) -> (&'static str, &'static str, i32
     }
 }
 
+/// Tank, healer and damage: bits 1 to 3 of `ChrClasses.RolesMask`. The builds of Retail, Forever, Mists
+/// and Era have the same value for a class that they share.
+pub fn class_roles(class_index: i32) -> [bool; 3] {
+    match class_index {
+        1 | 6 | 12 => [true, false, true],
+        5 | 7 | 13 => [false, true, true],
+        3 | 4 | 8 | 9 => [false, false, true],
+        2 | 10 | 11 | 15 => [true; 3],
+        _ => [false; 3],
+    }
+}
+
 /// Race data: (display_name, file_name, faction).
 pub const RACE_DATA: &[(&'static str, &str, &str)] = &[
     ("Human", "Human", "Alliance"),
