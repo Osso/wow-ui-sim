@@ -9,7 +9,8 @@
 - [x] Keep normal defaults free of invented bounty memberships; a test's supplied relation is not production/native catalog data.
 - [x] Reflect owned-input updates/removal in subsequent queries while preserving previous snapshots and caller mutation isolation.
 - [x] Validate required numeric inputs without wrong-type coercion or lossy identity aliasing; apply documented secret authentication before validation/lookup and preserve wrappers/caller taint.
-- [x] Register the modeled query for current Retail/PTR channels. No inferred earlier-profile backport or revival of retired `GetBountySetIDForMap`.
+- [x] Register the modeled query for current Retail/PTR channels. No revival of the retired `GetBountySetIDForMap` there.
+- [x] `C_Map.GetBountySetIDForMap` gives 0 on Mists, Era and Anniversary: both captures have it, the Classic `MapUtil.GetRelatedBountyZoneMaps` compares the result with 0, and INFERRED no Classic map has a bounty set.
 
 ## How it works
 

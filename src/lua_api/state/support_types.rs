@@ -462,10 +462,10 @@ pub struct HousingState {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub settings: crate::c_api::c_housing::house_settings::HouseSettingsState,
     /// Host-supplied owned-house records for asynchronous list requests.
-    #[cfg(modern_retail_api)]
+    #[cfg(not(feature = "client-wrath"))]
     pub owned_houses: Vec<crate::c_api::c_housing::current_house::HouseInfo>,
     /// Host-supplied House Finder neighborhoods and their map records.
-    #[cfg(modern_retail_api)]
+    #[cfg(not(feature = "client-wrath"))]
     pub house_finder: crate::c_api::c_housing::house_finder::HouseFinderState,
     /// No housing area is supplied in an empty world; ownership is separate.
     pub current_housing_area: Option<crate::c_api::c_housing::HousingArea>,

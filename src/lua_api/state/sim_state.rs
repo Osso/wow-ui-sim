@@ -227,11 +227,11 @@ pub struct SimState {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) pending_raid_info_replies: VecDeque<()>,
     /// Preserve every asynchronous GetPlayerOwnedHouses response until a timer tick.
-    #[cfg(modern_retail_api)]
+    #[cfg(not(feature = "client-wrath"))]
     pub(crate) pending_owned_house_replies:
         VecDeque<Vec<crate::c_api::c_housing::current_house::HouseInfo>>,
     /// Preserve House Finder list and plot responses until a later timer tick.
-    #[cfg(modern_retail_api)]
+    #[cfg(not(feature = "client-wrath"))]
     pub(crate) pending_house_finder_replies:
         VecDeque<crate::c_api::c_housing::house_finder::HouseFinderReply>,
     pub pet_journal_hover: crate::c_api::c_pet_journal_hover::PetJournalHoverState,

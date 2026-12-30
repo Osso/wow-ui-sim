@@ -181,7 +181,11 @@ fn request_plots(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// Without effect on Classic, which has no house finder add-on.
 fn start_tutorial(state: &mut LuaState) -> LuaResult<u32> {
+    if cfg!(not(modern_retail_api)) {
+        return Ok(0);
+    }
     let autocomplete = global_value(state, "AUTOCOMPLETE_LIST");
     if matches!(table_get(state, autocomplete, "HOUSE_FINDER"), Val::Nil) {
         load_addon(state, "Blizzard_AutoComplete")?;

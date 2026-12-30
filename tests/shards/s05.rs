@@ -378,6 +378,9 @@ mod classic_chat_settings;
 #[path = "../classic_class_names.rs"]
 mod classic_class_names;
 
+#[path = "../classic_client_services.rs"]
+mod classic_client_services;
+
 #[path = "../classic_combatlog_mists_panel.rs"]
 mod classic_combatlog_mists_panel;
 

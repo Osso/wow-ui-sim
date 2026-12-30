@@ -319,9 +319,9 @@ macro_rules! build_empty_sim_state {
             forever_difficulty_info: HashMap::new(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             pending_raid_info_replies: VecDeque::new(),
-            #[cfg(modern_retail_api)]
+            #[cfg(not(feature = "client-wrath"))]
             pending_owned_house_replies: VecDeque::new(),
-            #[cfg(modern_retail_api)]
+            #[cfg(not(feature = "client-wrath"))]
             pending_house_finder_replies: VecDeque::new(),
             pet_journal_hover: crate::c_api::c_pet_journal_hover::PetJournalHoverState::default(),
             pet_journal_search: Default::default(),

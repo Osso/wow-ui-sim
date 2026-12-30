@@ -9,6 +9,11 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
+    #[cfg(classic_client_api)]
+    {
+        let namespace = ensure_namespace(state, "C_Map")?;
+        table_set_rust_fn_static(state, namespace, "GetBountySetIDForMap", no_bounty_set)?;
+    }
     if !matches!(
         ACTIVE,
         ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
@@ -18,6 +23,14 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_Map")?;
     // Forever 70707 MapDocumentation.lua:64.
     table_set_rust_fn_static(state, namespace, "GetBountySetMaps", query_bounty_set_maps)
+}
+
+/// `MapUtil.GetRelatedBountyZoneMaps` adds the zones of a set above 0. Bounties came with
+/// Legion, so no map of a Classic client has a set.
+#[cfg(classic_client_api)]
+fn no_bounty_set(state: &mut LuaState) -> LuaResult<u32> {
+    state.push(Val::Num(0.0));
+    Ok(1)
 }
 
 pub(super) fn register_quest_queries(state: &mut LuaState) -> LuaResult<()> {

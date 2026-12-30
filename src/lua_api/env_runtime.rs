@@ -22,9 +22,9 @@ const RECENT_FRAME_WINDOW_SIZE: usize = 60;
 struct TimerReplySnapshot {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     raid_info_replies: usize,
-    #[cfg(modern_retail_api)]
+    #[cfg(not(feature = "client-wrath"))]
     owned_house_replies: VecDeque<Vec<crate::c_api::c_housing::current_house::HouseInfo>>,
-    #[cfg(modern_retail_api)]
+    #[cfg(not(feature = "client-wrath"))]
     house_finder_replies: VecDeque<crate::c_api::c_housing::house_finder::HouseFinderReply>,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pending_completions: usize,
@@ -407,10 +407,10 @@ impl WowLuaEnv {
         #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
         let raid_info_replies =
             std::mem::take(&mut self.state.borrow_mut().pending_raid_info_replies).len();
-        #[cfg(modern_retail_api)]
+        #[cfg(not(feature = "client-wrath"))]
         let owned_house_replies =
             std::mem::take(&mut self.state.borrow_mut().pending_owned_house_replies);
-        #[cfg(modern_retail_api)]
+        #[cfg(not(feature = "client-wrath"))]
         let house_finder_replies =
             std::mem::take(&mut self.state.borrow_mut().pending_house_finder_replies);
         #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -418,9 +418,9 @@ impl WowLuaEnv {
         TimerReplySnapshot {
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             raid_info_replies,
-            #[cfg(modern_retail_api)]
+            #[cfg(not(feature = "client-wrath"))]
             owned_house_replies,
-            #[cfg(modern_retail_api)]
+            #[cfg(not(feature = "client-wrath"))]
             house_finder_replies,
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             pending_completions,
@@ -432,16 +432,16 @@ impl WowLuaEnv {
         timer_fired: usize,
         replies: TimerReplySnapshot,
     ) -> Result<usize> {
-        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-        return self.dispatch_profile_timer_replies(timer_fired, replies);
-        #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+        #[cfg(feature = "client-wrath")]
         {
             let _ = replies;
             Ok(timer_fired)
         }
+        #[cfg(not(feature = "client-wrath"))]
+        self.dispatch_profile_timer_replies(timer_fired, replies)
     }
 
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     fn dispatch_profile_timer_replies(
         &self,
         timer_fired: usize,
@@ -449,8 +449,13 @@ impl WowLuaEnv {
     ) -> Result<usize> {
         let housing_replies = self.fire_owned_house_replies(replies.owned_house_replies)?
             + self.fire_house_finder_replies(replies.house_finder_replies)?;
-        self.fire_raid_info_replies(replies.raid_info_replies)?;
-        let completions = self.dispatch_combat_audio_completions(replies.pending_completions)?;
+        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+        let completions = {
+            self.fire_raid_info_replies(replies.raid_info_replies)?;
+            self.dispatch_combat_audio_completions(replies.pending_completions)?
+        };
+        #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+        let completions = 0;
         Ok(timer_fired + housing_replies + completions)
     }
 
@@ -507,7 +512,7 @@ impl WowLuaEnv {
         }
     }
 
-    #[cfg(modern_retail_api)]
+    #[cfg(not(feature = "client-wrath"))]
     fn fire_house_finder_replies(
         &self,
         mut replies: std::collections::VecDeque<
@@ -526,7 +531,7 @@ impl WowLuaEnv {
         Ok(count)
     }
 
-    #[cfg(modern_retail_api)]
+    #[cfg(not(feature = "client-wrath"))]
     fn dispatch_house_finder_reply(
         &self,
         reply: crate::c_api::c_housing::house_finder::HouseFinderReply,
@@ -556,7 +561,7 @@ impl WowLuaEnv {
         }
     }
 
-    #[cfg(modern_retail_api)]
+    #[cfg(not(feature = "client-wrath"))]
     fn fire_owned_house_replies(
         &self,
         mut replies: std::collections::VecDeque<
