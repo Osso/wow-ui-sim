@@ -437,7 +437,8 @@ fn build_screenshot_batch(
                 .text_ctx(Some((&mut fs, &mut glyph_atlas)))
                 .message_frames(Some(&state.message_frames))
                 .tooltip_data(Some(&tooltip_data))
-                .quest_blobs(Some(&state.quest_blobs)),
+                .quest_blobs(Some(&state.quest_blobs))
+                .elapsed_secs(state.clock_elapsed().as_secs_f64()),
         )
     };
     (batch, glyph_atlas)

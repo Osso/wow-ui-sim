@@ -238,6 +238,7 @@ fn animation_pause_uses_group_pause_state() {
         local f = CreateFrame("Frame", "TestAnimPauseAlias", UIParent)
         local ag = f:CreateAnimationGroup()
         local anim = ag:CreateAnimation("Alpha")
+        anim:SetDuration(1) -- without a duration the group ends inside Play
         ag:Play()
         anim:Pause()
         assert(ag:IsPaused() == true, "animation Pause should pause the owning group")

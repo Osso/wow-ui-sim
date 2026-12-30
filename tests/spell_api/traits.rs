@@ -1,7 +1,7 @@
 use super::env;
 
 const FOREVER: bool = cfg!(feature = "client-wowforever");
-const CONFIG: i32 = if FOREVER { 1486 } else { 201 };
+const CONFIG: i32 = if FOREVER { 1486 } else { 100_066 };
 const TREE: i32 = if FOREVER { 1100 } else { 790 };
 const CURRENCY: i32 = if FOREVER { 3820 } else { 2801 };
 
@@ -84,6 +84,85 @@ fn test_traits_get_node_info_exposes_position_fields() {
     assert_eq!(result, "ok");
 }
 
+/// A parent talent and the two talents that it unlocks.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+/// A node, its maximum rank, and its rows for the unlocked nodes.
+const PARENT: (u32, u32, &str) = if FOREVER {
+    (105701, 3, "105693")
+} else {
+    (81621, 2, "93357 103861")
+};
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+fn node_edges(env: &wow_ui_sim::lua_api::WowLuaEnv, node: u32, active_only: bool) -> String {
+    env.eval(&format!(
+        r#"
+        local rows = {{}}
+        for _, edge in ipairs(C_Traits.GetNodeInfo({CONFIG}, {node}).visibleEdges) do
+            if edge.isActive or not {active_only} then rows[#rows + 1] = edge.targetNode end
+        end
+        return table.concat(rows, " ")
+        "#
+    ))
+    .unwrap()
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn visible_edges_name_the_unlocked_talents_and_are_active_at_full_rank() {
+    let env = env();
+    let (parent, max_rank, children) = PARENT;
+    let first = children.split(' ').next().unwrap();
+    env.state().borrow_mut().talents.node_ranks.clear();
+    for rank in 0..=max_rank {
+        let mut state = env.state().borrow_mut();
+        state.talents.node_ranks.insert(parent, rank);
+        drop(state);
+        let full = rank == max_rank;
+        assert_eq!(node_edges(&env, parent, false), children);
+        let active = if full { children } else { "" };
+        assert_eq!(node_edges(&env, parent, true), active, "rank {rank}");
+        let meets: bool = env
+            .eval(&format!(
+                "return C_Traits.GetNodeInfo({CONFIG}, {first}).meetsEdgeRequirements"
+            ))
+            .unwrap();
+        assert_eq!(meets, full, "child at parent rank {rank}");
+    }
+    assert_eq!(node_edges(&env, first.parse().unwrap(), false), "");
+}
+
+/// 81508 and 103852 belong to Holy; the config is for Protection.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn hidden_talents_give_and_get_no_visible_edges() {
+    let env = env();
+    let targets = node_edges(&env, 81597, false);
+    let has = |node: &str| targets.split(' ').any(|target| target == node);
+    assert!(has("81507") && !has("81508"), "{targets}");
+
+    assert_eq!(node_edges(&env, 103852, false), "");
+    let status: String = env
+        .eval(&format!(
+            "local info = C_Traits.GetNodeInfo({CONFIG}, 103852)
+             return tostring(info.isVisible) .. ' ' .. tostring(info.meetsEdgeRequirements)"
+        ))
+        .unwrap();
+    assert_eq!(status, "false false");
+}
+
 #[test]
 fn test_traits_get_entry_info_nil() {
     let env = env();
@@ -104,7 +183,7 @@ fn test_traits_get_condition_info_exposes_condition_shape() {
             assert(tContains(node.groupIDs, 11486))
             local info = C_Traits.GetConditionInfo(configID, 43327)
             assert(type(info) == 'table' and info.condID == 43327)
-            assert(type(info.ranksGranted) == 'number')
+            assert(info.ranksGranted == nil or info.ranksGranted > 0)
             assert(type(info.isMet) == 'boolean' and type(info.isSufficient) == 'boolean')
             assert(type(info.type) == 'number')
         "#,
@@ -127,8 +206,8 @@ fn test_traits_get_condition_info_exposes_condition_shape() {
                     if info.condID ~= conditionID then
                         return "bad_id"
                     end
-                    if type(info.ranksGranted) ~= "number" then
-                        return "missing_ranks"
+                    if info.ranksGranted ~= nil and info.ranksGranted <= 0 then
+                        return "bad_ranks"
                     end
                     if type(info.isMet) ~= "boolean" or type(info.isSufficient) ~= "boolean" then
                         return "missing_state"
@@ -144,6 +223,28 @@ fn test_traits_get_condition_info_exposes_condition_shape() {
         )
         .unwrap();
     assert_eq!(result, "ok");
+}
+
+/// Rows of tree 790: a tier with flag 1, a specialization with flag 4, a level without a flag.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_condition_shows_its_flags() {
+    env()
+        .exec(
+            r#"
+            for id, want in pairs({
+                [48134] = "true false false",
+                [20144] = "false false true",
+                [49368] = "false false false",
+            }) do
+                local info = C_Traits.GetConditionInfo(C_ClassTalents.GetActiveConfigID(), id)
+                local got = tostring(info.isGate) .. " " .. tostring(info.isAlwaysMet)
+                    .. " " .. tostring(info.isSufficient)
+                assert(got == want, id .. ": " .. got)
+            end
+            "#,
+        )
+        .unwrap();
 }
 
 #[test]

@@ -5,8 +5,8 @@ Path/ControlPoint configuration, XML loading and actual computed layout must agr
 ## What it must do
 
 - [ ] Preserve supplied `CreateControlPoint(nil, nil, order)`, `SetOffset(x,y)` and subsequent `SetOrder`; public order and two-value offset getters report current input.
-- [ ] **Simulator policy:** `GetControlPoints` returns multiple point values in ascending distinct positive order, not creation order; maximum query returns greatest order, not count.
-- [ ] Normal addon TOC/XML loading preserves Path `curve="NONE"`, point names and offsets. **Simulator policy:** declaration position assigns orders 1/2; no XML order attribute invented.
+- [ ] **Simulator policy:** `GetControlPoints` returns multiple point values in ascending distinct order, not creation order; maximum query returns greatest order, not count.
+- [ ] Normal addon TOC/XML loading preserves Path `curve="NONE"`, point names and offsets. VERIFIED (clean-room 268; the template part on Retail, INFERRED for Mists): the points get the orders 0, 1, 2 in the order of the document, those of an inherited Path first. `ControlPoint` has no order attribute.
 - [ ] **Simulator policy:** curve token NONE is a round-tripping string. With smoothing/looping NONE and duration2, playback immediately starts at first point, interpolates each adjacent ordered pair over equal time regardless of distance/order gaps, and has no implicit origin point.
 - [x] Accept and round-trip SMOOTH without aborting XML point configuration. Reject unknown curve tokens explicitly.
 - [ ] **Simulator policy, not native parity:** SMOOTH uses uniform Catmull–Rom interpolation through ordered supplied points, duplicating endpoints for missing neighbors. Adjacent segments receive equal time; no implicit origin. Existing smoothing/looping NONE requirements remain.
@@ -49,7 +49,7 @@ The added `path_unknown_curve_token_is_rejected_without_changing_curve` establis
 - [x] Implement NONE movement/restoration after genuine API-boundary RED.
 - [x] Recover individual SMOOTH API/XML/layout-output PASS from the saved `4fc115b93` run; no duplicate execution.
 - [ ] Complete applicable fresh startup/profile checks; historical per-test proof is not full-parent acceptance.
-- [x] Bounded Retail execution of `path_hiding_owner_subtree_stops_playback_and_restores_existing_offset`: test source `4b0ebcde3` against separately sealed normal Retail library `a2d2d2792`, **1 PASS / 7 filtered, exit0**. From a nonzero pre-play offset, playback advances, then normal Hide stops playback and restores computed geometry **before explicit Stop**. Subsequent Stop preserves hidden state and restored geometry. Receipt: `/home/osso/.local/state/wow-ui-sim/verification/wrath-source-current/path-hidden-subtree-first-20261016T122350615968Z`; independent seals/source/runtime/readability PASS: `/home/osso/.local/state/wow-ui-sim/verification/path-hidden-subtree-next/report.md`. This covers the natural Hide hook, not playback surviving Hide, exclusive explicit-Stop causality, native parity, startup, all-profile or whole-integration acceptance.
+- [ ] Hiding the owner does not stop the path; an explicit `Stop` removes the offset (VERIFIED for the hide path of Frame, clean-room 258). Consumer: `path_goes_on_when_the_owner_is_hidden_and_stop_clears_the_offset`.
 
 ## Out of scope
 

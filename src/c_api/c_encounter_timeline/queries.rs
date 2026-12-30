@@ -170,8 +170,8 @@ fn is_blocked(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn feature_enabled(state: &mut LuaState) -> LuaResult<u32> {
-    let available =
-        crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever;
+    // VERIFIED for Mists; INFERRED for the other clients without the Retail encounters.
+    let available = crate::client_profile::ACTIVE.uses_retail_model();
     state.push(Val::Bool(available));
     Ok(1)
 }

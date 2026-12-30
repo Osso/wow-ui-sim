@@ -31,7 +31,6 @@ pub struct SimState {
         crate::lua_api::globals::real::unit_observations::UnitObservations,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) unit_power_bars: crate::lua_api::globals::real::unit_power_bars::PowerBars,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) legacy_sound_drivers: crate::lua_api::globals::real::sound_drivers::SoundDrivers,
     pub(crate) guild_bank_logs: crate::lua_api::globals::real::guild_bank_logs::GuildBankLogs,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -173,7 +172,6 @@ pub struct SimState {
     pub(crate) source_location_exclusions: Vec<Vec<u8>>,
     #[cfg(feature = "weather-state")]
     pub(crate) weather: crate::c_api::c_weather::WeatherState,
-    #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
     pub(crate) encounter_timeline: crate::c_api::c_encounter_timeline::Timeline,
     pub events: EventQueue,
     pub(crate) screenshot: crate::lua_api::globals::real::screenshot::ScreenshotState,
@@ -455,7 +453,11 @@ pub struct SimState {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub afk_report_requests: Vec<String>,
     pub message_frames: HashMap<u64, MessageFrameData>,
+    /// Frames with an `OnUpdate` or `OnPostUpdate` script.
     pub on_update_frames: HashSet<u64>,
+    /// Animation groups and animations with an `OnUpdate` script. The step of
+    /// the group calls it, not the frame dispatch.
+    pub on_update_animations: HashSet<u64>,
     /// Explicit ScrollFrame range requests, drained after OnUpdate and animations.
     pub(crate) pending_scroll_range_updates: HashSet<u64>,
     pub visible_on_update_cache: Option<Vec<u64>>,
@@ -1152,6 +1154,7 @@ pub struct SimState {
     pub indexed_urls: HashMap<(u32, Option<i32>), String>,
     pub highlighted_map_scene_character_guid: Option<String>,
     pub rot_damage_level: usize,
+    /// Frames per second for `GetFramerate`. One frame is one `OnUpdate` tick.
     pub fps: f32,
     pub start_time: Instant,
     pub casting: Option<CastingState>,

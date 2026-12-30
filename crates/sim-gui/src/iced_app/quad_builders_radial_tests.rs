@@ -82,6 +82,14 @@ fn half_circles_fill_upwards_on_their_own_side() {
     }
 }
 
+/// The ring of the stock gamepad key icon starts at the top.
+#[test]
+fn the_bar_turns_with_its_texture() {
+    let env = env_with(DIAL);
+    let lua = "Turn(0.25, 0, 0, false) Dial:SetRotation(math.pi)";
+    assert_eq!(quarters_after(&env, lua), [false, true, false, false]);
+}
+
 #[test]
 fn clear_draws_the_whole_texture_again() {
     let env = env_with(DIAL);
@@ -118,6 +126,30 @@ fn an_animation_moves_the_bar() {
     assert_eq!(quarters(&env), [false, true, true, false]);
     env.fire_on_update(0.6).unwrap();
     assert_eq!(quarters(&env), [true; 4]);
+}
+
+#[test]
+fn a_start_delay_leaves_the_bar_as_it_is() {
+    let env = env_with(DIAL);
+    env.exec(
+        r#"
+        DialGroup = Dial:CreateAnimationGroup()
+        local turn = DialGroup:CreateAnimation("RadialProgress")
+        turn:SetFromPercent(0)
+        turn:SetToPercent(0.5)
+        turn:SetStartDelay(1)
+        turn:SetDuration(1)
+        Dial:SetRadialProgressBarPercent(0.75)
+        DialGroup:Play()
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(0.5).unwrap();
+    env.exec("assert(Dial:GetRadialProgressBarPercent() == 0.75)")
+        .unwrap();
+    env.fire_on_update(1.0).unwrap();
+    env.exec("assert(Dial:GetRadialProgressBarPercent() == 0.25)")
+        .unwrap();
 }
 
 #[test]

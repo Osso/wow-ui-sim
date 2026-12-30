@@ -413,6 +413,7 @@ mod directory_io {
         os::fd::{AsRawFd, FromRawFd},
         os::unix::ffi::OsStrExt,
     };
+    use wow_ui_sim::render::load_texture_or_crop;
 
     // Observe actual directory opens through the kernel, not resolver internals.
     struct DirectoryObserver(fs::File);
@@ -468,10 +469,12 @@ mod directory_io {
         let mut manager = TextureManager::new().with_addons_path(root.path());
         let mut observer = DirectoryObserver::new(&leaf);
         let request = "interface/addons/f1/media/late";
+        let part = format!("{request}@crop:0.0,0.5,0.0,1.0");
         let mut opens = 0;
         for _frame in 0..64 {
             assert!(manager.load_bc(request).is_none());
             assert!(manager.load(request).is_none());
+            assert!(load_texture_or_crop(&mut manager, &part).is_none());
             opens += observer.opens();
         }
         png(root.path(), "F1/Media/Late.png", [16, 32, 48, 255]);
@@ -480,10 +483,11 @@ mod directory_io {
             .expect("new file must invalidate the cheap negative");
         assert_eq!((texture.width, texture.height), (2, 1));
         assert_eq!(&texture.pixels[..4], &[16, 32, 48, 255]);
+        assert!(load_texture_or_crop(&mut manager, &part).is_some());
         eprintln!("F1_FRAME_MISSES frames=64 leaf_opens={opens}");
         assert!(
             opens <= 2,
-            "unchanged BC/RGBA misses opened directory {opens} times, budget 2"
+            "unchanged BC/RGBA/part misses opened directory {opens} times, budget 2"
         );
     }
 

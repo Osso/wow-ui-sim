@@ -14,29 +14,29 @@ const EXPANDED_ZOOMING_OUT_SCALE: f64 = 2.5;
 const EXPANDED_STABLE_SCALE: f64 = 2.0;
 const COLLAPSED_ZOOMING_OUT_SCALE: f64 = 4.0;
 const INSET_SCALE_PROBE: &str = r#"
-local canvas = AdventureMapFrame:GetCanvas()
+local canvas = OrderHallMissionFrame.MapTab:GetCanvas()
 canvas:SetSize(800, 600)
 
-AdventureMapFrame.GetScaleForMaxZoom = function()
+OrderHallMissionFrame.MapTab.GetScaleForMaxZoom = function()
     return 2
 end
-AdventureMapFrame.IsZoomingOut = function(self)
+OrderHallMissionFrame.MapTab.IsZoomingOut = function(self)
     return self.zoomingOut == true
 end
-AdventureMapFrame.GetCanvasScale = function(self)
+OrderHallMissionFrame.MapTab.GetCanvasScale = function(self)
     return self.canvasScale
 end
-AdventureMapFrame.OnMapInsetSizeChanged = function(self, mapID, insetIndex, expanded)
+OrderHallMissionFrame.MapTab.OnMapInsetSizeChanged = function(self, mapID, insetIndex, expanded)
     self.sizeChangeCount = (self.sizeChangeCount or 0) + 1
     self.lastExpanded = expanded
 end
 
 local function exercise(collapsed, zoomingOut, canvasScale)
-    local inset = AdventureMapFrame:GetMapInsetPool():Acquire()
+    local inset = OrderHallMissionFrame.MapTab:GetMapInsetPool():Acquire()
     inset.BuildDetailTiles = function() end
 
     inset:Initialize(
-        AdventureMapFrame,
+        OrderHallMissionFrame.MapTab,
         collapsed,
         __insetCanvasScaleInsetIndex,
         __insetCanvasScaleMapID,
@@ -48,17 +48,17 @@ local function exercise(collapsed, zoomingOut, canvasScale)
         __insetCanvasScaleNormalizedY
     )
 
-    AdventureMapFrame.sizeChangeCount = 0
-    AdventureMapFrame.lastExpanded = nil
-    AdventureMapFrame.zoomingOut = zoomingOut
-    AdventureMapFrame.canvasScale = canvasScale
+    OrderHallMissionFrame.MapTab.sizeChangeCount = 0
+    OrderHallMissionFrame.MapTab.lastExpanded = nil
+    OrderHallMissionFrame.MapTab.zoomingOut = zoomingOut
+    OrderHallMissionFrame.MapTab.canvasScale = canvasScale
 
     inset:OnCanvasScaleChanged()
 
     return inset.collapsed,
            inset.CollapsedFrame:GetScale(),
-           AdventureMapFrame.sizeChangeCount,
-           AdventureMapFrame.lastExpanded == false
+           OrderHallMissionFrame.MapTab.sizeChangeCount,
+           OrderHallMissionFrame.MapTab.lastExpanded == false
 end
 
 local expandedZoomingOutCollapsed,
@@ -88,7 +88,7 @@ return expandedZoomingOutCollapsed,
 post_wrath_ui_fixture! {
 #[test]
 fn adventure_map_inset_canvas_scale_change_collapses_only_when_zooming_out() {
-    with_blizzard_addon_startup_shape(&[ROOT], &[], |env, _loaded| {
+    with_blizzard_addon_startup_shape(&[ROOT, "Blizzard_GarrisonUI"], &[], |env, _loaded| {
         let surface = inset_scale_surface(env);
         assert_inset_scale_surface(surface);
     });

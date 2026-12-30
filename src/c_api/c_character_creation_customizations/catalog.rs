@@ -125,6 +125,17 @@ pub(super) fn find(
     Some((option, choice))
 }
 
+/// Whether the choice `saved` directly requires choices of the option of `new`, but not `new`.
+pub(super) fn requires_other_choice(
+    character: Character,
+    saved: (u32, u32),
+    new: (u32, u32),
+) -> bool {
+    let row = find(character, saved).and_then(|(_, choice)| requirement(choice.req));
+    let mut required = row.into_iter().flat_map(|row| &row.choices);
+    required.any(|(option, choices)| *option == new.0 && !choices.contains(&new.1))
+}
+
 /// The option and choice IDs of all models that count as new.
 pub(super) fn new_choices(sim: &SimState) -> Vec<(i32, i32)> {
     let options = CATALOG.options.values().flatten();

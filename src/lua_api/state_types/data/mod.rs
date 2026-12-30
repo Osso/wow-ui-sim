@@ -5,7 +5,6 @@ pub mod action_count_info;
 pub mod aura_entry_ids;
 pub mod calendar_day_event_record;
 pub mod collection_name_search;
-#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 pub mod encounter_timeline_model;
 pub mod engraving_inputs;
 pub mod loot_history_model;

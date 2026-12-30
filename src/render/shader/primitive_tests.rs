@@ -19,6 +19,64 @@ fn decode_crop_request_rejects_malformed_coords() {
     assert!(decode_crop_request(&mut mgr, "foo@crop:0.1,0.2,0.3").is_none());
 }
 
+/// Draws parts and whole files: two of them absent, one present.
+fn load_missing_and_found_art(root: &std::path::Path) {
+    image::RgbaImage::from_pixel(8, 8, image::Rgba([1, 2, 3, 255]))
+        .save(root.join("found.png"))
+        .unwrap();
+    let mut mgr = crate::texture::TextureManager::new().with_addons_path(root);
+    let mut is_drawn = |file: &str| {
+        load_texture_prefer_bc(&mut mgr, &format!(r"Interface\AddOns\{file}")).is_some()
+    };
+    for _frame in 0..2 {
+        assert!(!is_drawn("one-part@crop:0.0,0.5,0.0,0.5"));
+        assert!(!is_drawn("parts@crop:0.0,0.5,0.0,0.5"));
+        assert!(!is_drawn("parts@crop:0.5,1.0,0.0,0.5"));
+        assert!(!is_drawn("parts"));
+        assert!(!is_drawn("parts@levels"));
+        assert!(is_drawn("found@crop:0.0,0.5,0.0,0.5"));
+        assert!(is_drawn("found"));
+    }
+    // A question for the size draws nothing.
+    let size = mgr.get_or_load_texture_size(r"Interface\AddOns\size-only");
+    assert_eq!(size, None);
+}
+
+/// Runs in a new process to read its log.
+#[test]
+fn a_missing_file_is_logged_once_for_all_its_parts() {
+    const CHILD: &str = "WOW_SIM_MISSING_ART_TEST_ROOT";
+    if let Some(root) = std::env::var_os(CHILD) {
+        load_missing_and_found_art(root.as_ref());
+        return;
+    }
+    let root = tempfile::tempdir().unwrap();
+    let (_, module) = module_path!().split_once("::").unwrap();
+    let test = format!("{module}::a_missing_file_is_logged_once_for_all_its_parts");
+    let output = std::process::Command::new(std::env::current_exe().unwrap())
+        .args(["--exact", &test, "--nocapture"])
+        .env(CHILD, root.path())
+        .env("XDG_CACHE_HOME", root.path().join("cache"))
+        .env("WOW_SIM_CASC", "0")
+        .output()
+        .unwrap();
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let log = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        output.status.success() && stdout.contains("1 passed"),
+        "{stdout}{log}"
+    );
+    let missing: Vec<_> = log
+        .lines()
+        .filter_map(|line| line.split_once("[TexMgr] Not found: "))
+        .map(|(_, path)| path)
+        .collect();
+    assert_eq!(
+        missing,
+        [r"Interface\AddOns\one-part", r"Interface\AddOns\parts"]
+    );
+}
+
 #[test]
 fn decode_crop_request_uses_cached_texture_dimensions() {
     let mut mgr = crate::texture::TextureManager::new();

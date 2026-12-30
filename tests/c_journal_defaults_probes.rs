@@ -13,7 +13,6 @@ fn loot_journal_and_specialization_defaults_are_empty() {
             r#"
             if #C_LootJournal.GetItemSets(1, 1) ~= 0 then return "sets" end
             if #C_LootJournal.GetItemSetItems(1) ~= 0 then return "items" end
-            if C_SpecializationInfo.GetInspectSelectedPvpTalent() ~= nil then return "pvp-talent" end
             return "ok"
             "#,
         )

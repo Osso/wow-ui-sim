@@ -65,13 +65,14 @@ Tracing the Blizzard side showed that:
 That means the empty-worklist case still paid for Lua dispatch plus a `pairs()`
 walk setup every tick, even though there was nothing to update.
 
-The simulator fix was a post-load Lua patch in `workarounds.rs` that wraps
-those three globals and returns early only when their backing table exists and
-`next(worklist) == nil`.
+The first fix was a post-load Lua patch that wrapped these globals and replaced
+the `UIParent` `OnUpdate` script. It was removed on 2026-12-29 because it changed
+stock behavior:
 
-The important limit: this only removes the empty-list case. In real settled game
-UI, `CHAT_FRAMES` is still non-empty, so the remaining `FCF_OnUpdate` hover
-polling cost still needs a later pass if it stays hot after re-profiling.
+- Retail, PTR and Forever have no `UIParent` `OnUpdate` script. The `EventRegistry`
+  frame calls `FCF_OnUpdate`, so the patch ran it twice in each frame.
+- On Era and Anniversary the patch dropped `BattlefieldFrame_OnUpdate`; on Wrath it
+  dropped five calls, for example `UnitPopup_OnUpdate` and `BNToastFrame_OnUpdate`.
 
 ## 2026-04-14 90s world-map recapture
 
@@ -134,8 +135,7 @@ Updated expectations from this recapture:
 - [mod.rs](../../../src/loader/tests/mod.rs) — regression test for immutable-borrow-safe clean hover queries
 - [FloatingChatFrame.lua](../../../Interface/BlizzardUI/Blizzard_ChatFrameBase/Mainline/FloatingChatFrame.lua) — `FCF_OnUpdate` hover polling
 - [UIParent.xml](../../../Interface/BlizzardUI/Blizzard_UIParent/Mainline/UIParent.xml) — mainline `UIParent` `OnUpdate` fan-out
-- [workarounds.rs](../../../src/lua_api/workarounds.rs) — empty-worklist wrappers for `FCF_OnUpdate`, `ButtonPulse_OnUpdate`, and `AnimatedShine_OnUpdate`
-- [uiparent_onupdate_worklists.rs](../../../tests/uiparent_onupdate_worklists.rs) — focused regression coverage for empty and active worklists
+- [uiparent_onupdate_worklists.rs](../../../tests/uiparent_onupdate_worklists.rs) — the stock update functions run once per frame
 - [world_map_onupdate_inventory.rs](../../../tests/world_map_onupdate_inventory.rs) — initial-open visible-handler ceiling for the world-map `OnUpdate` set
 - [on-update-dirty-handlers.md](../../on-update-dirty-handlers.md) — earlier OnUpdate investigation context
 

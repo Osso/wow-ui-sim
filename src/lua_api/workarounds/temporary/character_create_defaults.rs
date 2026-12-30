@@ -841,8 +841,14 @@ mod tests {
             )
             .expect("character-create namespace defaults should be readable");
 
+        // Forever 1.60.1.70707: eight races and two Skyborne.
+        let expected_races = if cfg!(feature = "client-wowforever") {
+            10
+        } else {
+            20
+        };
         assert!(
-            race_count >= 20,
+            race_count >= expected_races,
             "expected many race defaults, got {race_count}"
         );
         // Forever 1.60.1.70707 ChrClasses has nine rows.

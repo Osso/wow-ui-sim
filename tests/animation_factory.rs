@@ -25,7 +25,7 @@ fn create_animation_optional_arguments_return_one_owned_object() {
         for _, animation in ipairs({omitted, nils, named}) do
             assert(animation:GetParent() == group)
             assert(animation:GetRegionParent() == owner)
-            assert(animation:GetOrder() == 1)
+            assert(animation:GetOrder() == 0)
             assert(animation:GetDuration() == 0)
         end
         local first, second, third = group:GetAnimations()

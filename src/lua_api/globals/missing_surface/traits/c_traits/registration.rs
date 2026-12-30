@@ -129,6 +129,16 @@ fn register_c_traits_system_action_fns(
         "CanPurchaseRank",
         c_traits_can_purchase_rank,
     )?;
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    {
+        table_set_rust_fn_static(state, table_ref, "CanRefundRank", c_traits_can_refund_rank)?;
+        table_set_rust_fn_static(
+            state,
+            table_ref,
+            "GetConfigsByType",
+            c_traits_get_configs_by_type,
+        )?;
+    }
     table_set_rust_fn_static(
         state,
         table_ref,
@@ -177,6 +187,12 @@ fn register_c_traits_rank_action_fns(
     table_set_rust_fn_static(state, table_ref, "SetSelection", c_traits_set_selection)?;
     table_set_rust_fn_static(state, table_ref, "PurchaseRank", c_traits_purchase_rank)?;
     table_set_rust_fn_static(state, table_ref, "RefundRank", c_traits_refund_rank)?;
+    table_set_rust_fn_static(
+        state,
+        table_ref,
+        "TryPurchaseAllRanks",
+        c_traits_try_purchase_all_ranks,
+    )?;
     #[cfg(feature = "retail-12-1-5")]
     table_set_rust_fn_static(
         state,

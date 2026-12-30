@@ -1,13 +1,15 @@
-//! Ordinary OnPlay transition policy; native repeated-call/security behavior is unverified.
+//! What a group does when its `OnPlay` script changes it.
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+/// VERIFIED (clean-room 263): the stop only leaves a request, which also blocks
+/// later calls. INFERRED: the group plays on.
 #[test]
-fn animation_on_play_observes_committed_group_and_preserves_reentrant_stop() {
+fn a_stop_inside_on_play_does_not_stop_the_group() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
         r#"
         local owner = CreateFrame("Frame")
-        local group = owner:CreateAnimationGroup()
+        group = owner:CreateAnimationGroup()
         local animation = group:CreateAnimation("Alpha")
         animation:SetDuration(1)
         local calls = 0
@@ -19,18 +21,21 @@ fn animation_on_play_observes_committed_group_and_preserves_reentrant_stop() {
             self:Play(true)
             assert(calls == 1, "already-playing calls must not redispatch")
             self:Stop()
-            assert(not self:IsPlaying())
+            assert(self:IsPlaying())
         end)
-        animation:Play(true)
-        assert(calls == 1, "OnPlay must target the resolved group")
-        assert(not group:IsPlaying() and group:IsDone(), "callback state must survive Play return")
-        finished = 0
+        stopped, finished = 0, 0
+        group:SetScript("OnStop", function() stopped = stopped + 1 end)
+        group:Play(true)
+        assert(calls == 1 and group:IsPlaying())
+        group:Stop()
+        assert(stopped == 0 and group:IsPlaying(), "the request blocks later calls")
         group:SetScript("OnFinished", function() finished = finished + 1 end)
     "#,
     )
     .unwrap();
     env.fire_on_update(2.0).unwrap();
-    env.exec("assert(finished == 0)").unwrap();
+    env.exec("assert(finished == 1 and stopped == 0 and group:IsDone())")
+        .unwrap();
 }
 
 #[test]
@@ -46,7 +51,7 @@ fn animation_on_play_routes_set_playing_and_play() {
             calls = calls + 1
         end)
         group:SetPlaying(true)
-        assert(calls == 1)
+        assert(calls == 1 and not group:IsReverse(), "the argument is not the direction")
         group:SetPlaying(true)
         assert(calls == 1)
         group:Pause()

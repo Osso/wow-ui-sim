@@ -361,6 +361,8 @@ pub struct RegistryQuadBatchParams<'a, 'font> {
     pub tooltip_data: Option<&'a TooltipDataMap>,
     pub quest_blobs: Option<&'a QuestBlobMap>,
     pub strata_buckets: &'a [Vec<u64>],
+    /// The UI clock of the picture, in seconds: cooldowns and fading messages use it.
+    pub elapsed_secs: f64,
 }
 
 impl<'a, 'font> RegistryQuadBatchParams<'a, 'font> {
@@ -379,7 +381,13 @@ impl<'a, 'font> RegistryQuadBatchParams<'a, 'font> {
             tooltip_data: None,
             quest_blobs: None,
             strata_buckets,
+            elapsed_secs: 0.0,
         }
+    }
+
+    pub fn elapsed_secs(mut self, elapsed_secs: f64) -> Self {
+        self.elapsed_secs = elapsed_secs;
+        self
     }
 
     pub fn root_name(mut self, root_name: Option<&'a str>) -> Self {
@@ -485,7 +493,7 @@ fn emit_cached_strata(
                 message_frames: params.message_frames,
                 tooltip_data: params.tooltip_data,
                 quest_blobs: params.quest_blobs,
-                elapsed_secs: 0.0,
+                elapsed_secs: params.elapsed_secs,
             },
         );
     }

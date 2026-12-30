@@ -85,7 +85,7 @@ fn a_talent_listener_reports_its_error() {
     let node = if cfg!(feature = "client-wowforever") {
         105332
     } else {
-        81469
+        81502
     };
     let env = env();
     env.exec(

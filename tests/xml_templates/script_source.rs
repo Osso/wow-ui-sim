@@ -10,6 +10,7 @@ const SOURCE_TEMPLATE: &str = r#"<Ui><Frame name="ScriptSourceTemplate" virtual=
     </Frame></Frames>
     <Animations><AnimationGroup parentKey="Fade">
         <Scripts><OnPlay>self.playSource = debug.getstacktaint() or 'secure'</OnPlay></Scripts>
+        <Alpha duration="1" fromAlpha="1" toAlpha="0"/>
     </AnimationGroup></Animations>
 </Frame></Ui>"#;
 

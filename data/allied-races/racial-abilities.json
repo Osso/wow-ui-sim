@@ -1,0 +1,390 @@
+{
+  "source": {
+    "build": "12.1.5.70783",
+    "csv_url_template": "https://wago.tools/db2/{table}/csv?build=12.1.5.70783",
+    "sha256": {
+      "AlliedRace": "64218c7fd82b308b19223fc00610d6d36efaed3c06a119f785ff4ed73724e70f",
+      "ChrRaceRacialAbility": "af6f1eb2e3c6411bcc409591a900be7073618f84204e2451fe25d29ace96010d"
+    }
+  },
+  "abilities": {
+    "27": [
+      {
+        "name": "Arcane Pulse",
+        "description": "Damage and snare nearby enemies.",
+        "icon": 1851463
+      },
+      {
+        "name": "Cantrips",
+        "description": "Summon a flying book that acts as a mailbox.",
+        "icon": 1723988
+      },
+      {
+        "name": "Magical Affinity",
+        "description": "Increases magical damage.",
+        "icon": 1723986
+      },
+      {
+        "name": "Arcane Resistance",
+        "description": "Resistant to Arcane damage.",
+        "icon": 1723997
+      },
+      {
+        "name": "Ancient History",
+        "description": "Increases Inscription skill.",
+        "icon": 1723985
+      }
+    ],
+    "28": [
+      {
+        "name": "Bull Rush",
+        "description": "Charge forward, knocking down your enemies.",
+        "icon": 1723987
+      },
+      {
+        "name": "Rugged Tenacity",
+        "description": "Reduces damage from incoming attacks.",
+        "icon": 1724003
+      },
+      {
+        "name": "Mountaineer",
+        "description": "Increases Versatility.",
+        "icon": 1723999
+      },
+      {
+        "name": "Waste Not, Want Not",
+        "description": "Chance to gather additional meat and fish.",
+        "icon": 1724005
+      },
+      {
+        "name": "Pride of Ironhorn",
+        "description": "Increases mining skill and speed.",
+        "icon": 1724002
+      }
+    ],
+    "29": [
+      {
+        "name": "Spatial Rift",
+        "description": "Tear a rift in space and teleport to a destination.",
+        "icon": 1724004
+      },
+      {
+        "name": "Entropic Embrace",
+        "description": "Your abilities have a chance to empower you with the essence of the Void.",
+        "icon": 1723992
+      },
+      {
+        "name": "Preternatural Calm",
+        "description": "Your spell casts are not delayed by taking damage.",
+        "icon": 1724001
+      },
+      {
+        "name": "Ethereal Connection",
+        "description": "Reduces the cost of Transmogrification.",
+        "icon": 1723993
+      },
+      {
+        "name": "Chill of Night",
+        "description": "Resistant to Shadow damage.",
+        "icon": 1723989
+      }
+    ],
+    "30": [
+      {
+        "name": "Light's Judgment",
+        "description": "Deal mighty holy damage to an area.",
+        "icon": 1724000
+      },
+      {
+        "name": "Light's Reckoning",
+        "description": "Erupt upon death, dealing Holy damage to nearby enemies and healing nearby allies.",
+        "icon": 1723994
+      },
+      {
+        "name": "Holy Resistance",
+        "description": "Reduces Holy damage taken.",
+        "icon": 1723996
+      },
+      {
+        "name": "Forge of Light",
+        "description": "Increases Blacksmithing skill and allows you to summon an anvil.",
+        "icon": 1723995
+      },
+      {
+        "name": "Demonbane",
+        "description": "Increased experience gained from killing demons.",
+        "icon": 1723990
+      }
+    ],
+    "31": [
+      {
+        "name": "Regeneratin'",
+        "description": "Concentrate to heal yourself rapidly over a short time.",
+        "icon": 1850550
+      },
+      {
+        "name": "Embrace of the Loa",
+        "description": "Beseech a Loa, obtaining one of six powerful boons.",
+        "icon": 1850548
+      },
+      {
+        "name": "City of Gold",
+        "description": "Discover more gold from creatures.",
+        "icon": 1850547
+      },
+      {
+        "name": "Pterrordax Swoop",
+        "description": "Summons a Pterrordax to reduce your falling speed.",
+        "icon": 1850549
+      }
+    ],
+    "32": [
+      {
+        "name": "Haymaker",
+        "description": "Smash your opponent, stunning and knocking them back.",
+        "icon": 2447782
+      },
+      {
+        "name": "Jack of All Trades",
+        "description": "All tradeskill skills increased.",
+        "icon": 2447783
+      },
+      {
+        "name": "Rime of the Ancient Mariner",
+        "description": "Resistant to Frost and Nature damage.",
+        "icon": 2447784
+      },
+      {
+        "name": "Child of the Sea",
+        "description": "Swim faster and hold your breath longer underwater.",
+        "icon": 2447781
+      },
+      {
+        "name": "Brush It Off",
+        "description": "Increases Versatility and heals a portion of the damage you take.",
+        "icon": 2447780
+      }
+    ],
+    "34": [
+      {
+        "name": "Fireblood",
+        "description": "Removes harmful effects and empowers you.",
+        "icon": 1786406
+      },
+      {
+        "name": "Dungeon Delver",
+        "description": "Move faster while indoors.",
+        "icon": 1786405
+      },
+      {
+        "name": "Mass Production",
+        "description": "Blacksmithing skill increased, and blacksmithing crafts faster.",
+        "icon": 1786408
+      },
+      {
+        "name": "Mole Machine",
+        "description": "When outdoors, summon a mole machine that tunnels through the earth.",
+        "icon": 1786409
+      },
+      {
+        "name": "Forged in Flames",
+        "description": "Reduces physical damage taken.",
+        "icon": 1786407
+      }
+    ],
+    "35": [
+      {
+        "name": "Bag of Tricks / Rummage Your Bag",
+        "description": "Use a trick to harm an enemy or heal an ally. Collect different kinds of tricks in the world.",
+        "icon": 3193416
+      },
+      {
+        "name": "Make Camp / Return to Camp",
+        "description": "Place a friendly campsite in the world, with the option to return to it later.",
+        "icon": 3193418
+      },
+      {
+        "name": "Nose For Trouble",
+        "description": "Take less damage the first time an enemy hits you.",
+        "icon": 3193419
+      },
+      {
+        "name": "Alpaca Saddlebags",
+        "description": "Your backpack has 8 additional slots.",
+        "icon": 3193421
+      },
+      {
+        "name": "Fire Resistance",
+        "description": "Reduces Fire damage taken.",
+        "icon": 3193417
+      }
+    ],
+    "36": [
+      {
+        "name": "Ancestral Call",
+        "description": "Invokes the power of your ancestors, granting you their power.",
+        "icon": 2021574
+      },
+      {
+        "name": "Open Skies",
+        "description": "Faster mount speed while outdoors.",
+        "icon": 2021575
+      },
+      {
+        "name": "Sympathetic Vigor",
+        "description": "Pet health increased.",
+        "icon": 2021577
+      },
+      {
+        "name": "Savage Blood",
+        "description": "Reduces the duration on all Poisons, Diseases, and Curse effects on you.",
+        "icon": 2021576
+      }
+    ],
+    "37": [
+      {
+        "name": "Hyper Organic Light Originator",
+        "description": "Summon duplicates to distract your enemies.",
+        "icon": 3192686
+      },
+      {
+        "name": "Combat Analysis",
+        "description": "Gradually gain power as you analyze an enemy in combat.",
+        "icon": 3192685
+      },
+      {
+        "name": "Mastercraft",
+        "description": "You act as a personal crafting station.",
+        "icon": 3192687
+      },
+      {
+        "name": "Skeleton Pinkie",
+        "description": "Able to pick locks.",
+        "icon": 3192689
+      },
+      {
+        "name": "Emergency Failsafe",
+        "description": "Automatically heal when you are badly injured.",
+        "icon": 3192688
+      }
+    ],
+    "84": [
+      {
+        "name": "Azerite Surge",
+        "description": "Deal Fire damage to enemies and heal your allies.",
+        "icon": 5788297
+      },
+      {
+        "name": "Ingest Minerals",
+        "description": "Eat gems to be Well Fed indefinitely.",
+        "icon": 5788301
+      },
+      {
+        "name": "Hyper Productive",
+        "description": "Finesse increased, granting a chance to gather additional materials.",
+        "icon": 5788298
+      },
+      {
+        "name": "Titan-Wrought Frame",
+        "description": "Increases armor.",
+        "icon": 5788302
+      },
+      {
+        "name": "Wide-Eyed Wonder",
+        "description": "Grants increased exploration experience.",
+        "icon": 5788303
+      },
+      {
+        "name": "Quiet Contemplation",
+        "description": "Activate to restore health and mana while out of combat.",
+        "icon": 1499566
+      }
+    ],
+    "85": [
+      {
+        "name": "Azerite Surge",
+        "description": "Deal Fire damage to enemies and heal your allies.",
+        "icon": 5788297
+      },
+      {
+        "name": "Ingest Minerals",
+        "description": "Eat gems to be Well Fed indefinitely.",
+        "icon": 5788301
+      },
+      {
+        "name": "Hyper Productive",
+        "description": "Finesse increased, granting a chance to gather additional materials.",
+        "icon": 5788298
+      },
+      {
+        "name": "Titan-Wrought Frame",
+        "description": "Increases armor.",
+        "icon": 5788302
+      },
+      {
+        "name": "Wide-Eyed Wonder",
+        "description": "Grants increased exploration experience.",
+        "icon": 5788303
+      },
+      {
+        "name": "Quiet Contemplation",
+        "description": "Activate to restore health and mana while out of combat.",
+        "icon": 1499566
+      }
+    ],
+    "86": [
+      {
+        "name": "Thorn Bloom",
+        "description": "Deal Nature damage to enemies and heal allies.",
+        "icon": 415052
+      },
+      {
+        "name": "Lash Out",
+        "description": "Increases the damage and healing of your critical strikes.",
+        "icon": 1320372
+      },
+      {
+        "name": "One With Nature",
+        "description": "Increases Herbalism skill and Finesse. Finesse increases the chance to obtain extra materials.",
+        "icon": 461117
+      },
+      {
+        "name": "Subterranean Predator",
+        "description": "Gain more experience and deal extra damage when fighting beasts, elementals, or aberrations.",
+        "icon": 409595
+      },
+      {
+        "name": "Rootwalking",
+        "description": "Teleport to Harandar or world trees throughout the world.",
+        "icon": 236160
+      }
+    ],
+    "91": [
+      {
+        "name": "Thorn Bloom",
+        "description": "Deal Nature damage to enemies and heal allies.",
+        "icon": 415052
+      },
+      {
+        "name": "Lash Out",
+        "description": "Increases the damage and healing of your critical strikes.",
+        "icon": 1320372
+      },
+      {
+        "name": "One With Nature",
+        "description": "Increases Herbalism skill and Finesse. Finesse increases the chance to obtain extra materials.",
+        "icon": 461117
+      },
+      {
+        "name": "Subterranean Predator",
+        "description": "Gain more experience and deal extra damage when fighting beasts, elementals, or aberrations.",
+        "icon": 409595
+      },
+      {
+        "name": "Rootwalking",
+        "description": "Teleport to Harandar or world trees throughout the world.",
+        "icon": 236160
+      }
+    ]
+  }
+}

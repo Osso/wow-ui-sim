@@ -5,6 +5,7 @@ use iced::Rectangle;
 use super::FrameQuadEmit;
 use super::animation::transform_point;
 use super::clipping::{append_clipped_triangle, clip_polygon_by, take_new_indices};
+use crate::iced_app::masking::with_static_rotation;
 use wow_ui_sim::render::{QuadBatch, QuadVertex};
 use wow_ui_sim::widget::{Affine2, RadialProgress};
 
@@ -63,7 +64,9 @@ impl HalfPlane {
     }
 }
 
-/// Cut what the region drew since `start` to the sector of its radial progress.
+/// Cut what the region drew since `start` to the sector of its radial progress. The sector
+/// turns with the texture (INFERRED): the stock key icon turns its ring by 180 degrees, so that
+/// the ring starts at its tip at the top.
 pub(super) fn cut_radial_progress(
     batch: &mut QuadBatch,
     frame: &FrameQuadEmit<'_>,
@@ -81,9 +84,11 @@ pub(super) fn cut_radial_progress(
     if sweep <= 0.0 {
         return;
     }
+    let map = with_static_rotation(frame.widget, frame.bounds, map.copied());
     let sectors = sectors(&progress, sweep, |direction| {
         let point = point_of(frame.bounds, direction);
-        map.map_or(point, |map| transform_point(map, point))
+        map.as_ref()
+            .map_or(point, |map| transform_point(map, point))
     });
     for triangle in indices.chunks_exact(3) {
         for sector in &sectors {

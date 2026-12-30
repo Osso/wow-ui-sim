@@ -30,7 +30,8 @@ pub(crate) use error_message::{error_with_traceback, handler_message, message_te
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) use event_dispatch::registered_frame_ids;
 pub(crate) use event_dispatch::{
-    dispatch_named_event_handlers, dispatch_script_state, event_matches_unit_filter,
+    dispatch_animation_on_update, dispatch_named_event_handlers, dispatch_script_state,
+    event_matches_unit_filter,
 };
 pub use event_dispatch::{dispatch_on_update, fire_named_event_state, get_event_listeners};
 pub use on_update_cache::{frames_with_on_post_update, reconcile_on_update_runtime_cache_if_dirty};
@@ -559,6 +560,7 @@ pub fn remove_all_scripts(state: &mut LuaState, widget_id: u64) {
     }
     sync_on_update_cache(state, widget_id, "OnUpdate");
     sync_on_update_cache(state, widget_id, "OnPostUpdate");
+    on_update_cache::sync_animation_script_flags(state, widget_id);
 }
 
 pub fn remove_script_binding(
@@ -808,6 +810,10 @@ fn sync_on_update_cache(state: &mut LuaState, widget_id: u64, handler_name: &str
     let cache_key = match handler_name {
         "OnUpdate" => ON_UPDATE_SCRIPTS_KEY,
         "OnPostUpdate" => ON_POST_UPDATE_SCRIPTS_KEY,
+        "OnPlay" | "OnFinished" => {
+            on_update_cache::sync_animation_script_flags(state, widget_id);
+            return;
+        }
         _ => return,
     };
     let handler_key = script_handler_key_ref(state, handler_name);

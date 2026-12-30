@@ -83,7 +83,6 @@ fn run_tick_body(
     #[cfg(feature = "retail-12-0-5")]
     super::frame::methods::widgets::tick_countdown_formatters(state)?;
     super::frame::methods::widgets::tick_cooldowns(state)?;
-    #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
     crate::c_api::c_encounter_timeline::end_tick(state)?;
     crate::c_api::action_usability::refresh_usability(state)?;
     let started = Instant::now();
@@ -125,14 +124,16 @@ fn begin_tick(state: &mut LuaState, elapsed: f64) -> crate::Result<()> {
     super::globals::real::quest_giver::answer_decline(state)?;
     #[cfg(not(feature = "client-wrath"))]
     check_ranges(state)?;
+    crate::c_api::class_talent_load::publish_applied_load(state)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     crate::c_api::class_talent_configs::publish_created_loadout(state)?;
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    crate::c_api::class_talent_save::publish_saved_loadout(state)?;
     #[cfg(feature = "retail-12-1-5")]
     super::globals::real::essence::tick(state, elapsed)?;
     #[cfg(feature = "vehicle-seats")]
     super::globals::real::vehicle_seats::pitch::tick(state, elapsed)?;
     super::channeling::tick(state)?;
-    #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
     crate::c_api::c_encounter_timeline::begin_tick(state, elapsed)?;
     {
         let mut sim = borrow_state_mut(state)?;

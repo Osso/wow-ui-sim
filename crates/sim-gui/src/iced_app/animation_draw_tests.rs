@@ -2,10 +2,10 @@
 #![cfg(feature = "gui")]
 
 use super::issue90_line_tests::{
-    assert_close, bounds, build_batch_of, drawn, env_with, layout_rect,
+    assert_close, bounds, build_batch_of, drawn, env_with, layout_rect, window,
 };
 use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::render::QuadVertex;
+use wow_ui_sim::render::{QuadBatch, QuadVertex};
 
 /// A frame at (200, 200), 100x100, under a root that fills the screen.
 const SCENE: &str = r#"
@@ -226,4 +226,69 @@ fn a_frame_rotation_turns_each_region_about_itself() {
     ));
     assert_close(&bounds(&square(&env, 0.25)), &[220.0, 200.0, 240.0, 240.0]);
     assert_close(&bounds(&square(&env, 0.5)), &[270.0, 250.0, 290.0, 290.0]);
+}
+
+/// A hidden region is not marked for a redraw by its animations; `Show` marks it.
+#[test]
+fn the_first_picture_after_show_has_the_present_cell_and_alpha() {
+    let env = env_with(SCENE);
+    env.exec(
+        r#"
+        local picture = Owner:CreateTexture()
+        picture:SetTexture("Interface/AddOns/AnimTest/cells")
+        picture:SetAllPoints()
+        local function add(kind)
+            local animation = Group:CreateAnimation(kind)
+            animation:SetTarget(picture)
+            animation:SetDuration(1)
+            return animation
+        end
+        local fade = add("Alpha")
+        fade:SetFromAlpha(1)
+        fade:SetToAlpha(0)
+        local book = add("FlipBook")
+        book:SetFlipBookRows(1)
+        book:SetFlipBookColumns(4)
+        book:SetFlipBookFrames(4)
+        Group:Play()
+        "#,
+    )
+    .unwrap();
+    let mut window = window(&env);
+    assert_cell(&window(), [0.0, 0.25], 1.0);
+    env.exec("Owner:Hide()").unwrap();
+    assert!(cells_of(&window()).is_empty());
+    env.fire_on_update(0.6).unwrap();
+    assert!(cells_of(&window()).is_empty());
+    env.exec("Owner:Show()").unwrap();
+    assert_cell(&window(), [0.5, 0.75], 0.4);
+}
+
+/// The vertices of the test texture; the picture also has the backdrop of the window.
+fn cells_of(picture: &[QuadBatch]) -> Vec<QuadVertex> {
+    let of_batch = |batch: &QuadBatch| {
+        let requests = batch.texture_requests.iter();
+        let own = requests.filter(|request| request.path.ends_with("AnimTest/cells"));
+        own.flat_map(|request| {
+            let start = request.vertex_start as usize;
+            batch.vertices[start..start + request.vertex_count as usize].to_vec()
+        })
+        .collect::<Vec<_>>()
+    };
+    picture.iter().flat_map(of_batch).collect()
+}
+
+/// The left and right edge of the drawn part of the file, and the alpha.
+fn assert_cell(picture: &[QuadBatch], [left, right]: [f32; 2], alpha: f32) {
+    let vertices = cells_of(picture);
+    let across = || vertices.iter().map(|vertex| vertex.tex_coords[0]);
+    let drawn = [
+        across().fold(f32::MAX, f32::min),
+        across().fold(f32::MIN, f32::max),
+    ];
+    assert_close(&drawn, &[left, right]);
+    for vertex in vertices {
+        let drawn_alpha = vertex.color[3];
+        assert!((drawn_alpha - alpha).abs() < 0.003, "alpha {drawn_alpha}");
+    }
 }

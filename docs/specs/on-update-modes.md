@@ -10,6 +10,7 @@ The shared `on-update-modes` capability exposes the numeric frame update-mode co
 - [ ] Reset one-shot mode to `Disabled` before callbacks. Rearming inside a handler survives the dispatch and executes on the next eligible tick, including across script hooks.
 - [ ] Translate authored XML `onUpdateMode` names into the same numeric state.
 - [ ] Actual ManagedAuraContainer dirty scheduling reaches its inherited `ProcessDirtyFlags` through the normal dispatcher, once when visible, then remains disabled until dirtied again.
+- [x] The simulator sets no `OnUpdate` script on `UIParent` and wraps no stock update function. Retail, PTR and Forever have no such script; the `EventRegistry` frame runs `FCF_OnUpdate` once per frame. Classic runs the script of the stock XML. Test: `tests/uiparent_onupdate_worklists.rs::stock_update_functions_run_once_per_frame`.
 
 ## How it works
 

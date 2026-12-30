@@ -9,7 +9,6 @@ StaticPopupDialogs = StaticPopupDialogs or {}
 SOUNDKIT = SOUNDKIT or {}
 
 UISpecialFrames = UISpecialFrames or {}
-UI_SPECIAL_FRAMES = UISpecialFrames
 "#;
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
@@ -25,13 +24,13 @@ mod tests {
     fn installs_global_placeholder_tables() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
 
-        let result: (String, String, String, bool) = env
+        let result: (String, String, String, String) = env
             .eval(
                 r#"
                 return type(StaticPopupDialogs),
                        type(UIPanelWindows),
                        type(SOUNDKIT),
-                       UI_SPECIAL_FRAMES == UISpecialFrames
+                       type(UISpecialFrames)
                 "#,
             )
             .expect("global placeholder table probe should run");
@@ -42,7 +41,7 @@ mod tests {
                 "table".to_string(),
                 "nil".to_string(),
                 "table".to_string(),
-                true
+                "table".to_string()
             )
         );
     }

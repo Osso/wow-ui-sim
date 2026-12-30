@@ -43,6 +43,12 @@ mod admin_set_spec_event;
 #[path = "../animation_anim.rs"]
 mod animation_anim;
 
+#[path = "../animation_on_update.rs"]
+mod animation_on_update;
+
+#[path = "../animation_order_changes.rs"]
+mod animation_order_changes;
+
 #[path = "../animation_transforms.rs"]
 mod animation_transforms;
 

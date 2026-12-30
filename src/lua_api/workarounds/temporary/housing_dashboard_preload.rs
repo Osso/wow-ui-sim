@@ -30,10 +30,6 @@ if type(C_Housing) == "table" then
         return false
     end)
 
-    if type(ClearCachedActivitiesForPlayer) ~= "function" then
-        function ClearCachedActivitiesForPlayer() end
-    end
-
 end
 "#;
 

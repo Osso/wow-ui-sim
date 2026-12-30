@@ -145,7 +145,8 @@ const ARTIFACT_QUALITY_PROBE: &str = r#"
                 return table.concat(failures, "\n")
                 "#;
 
-#[cfg(feature = "optional-tests")]
+// The Wrath client has no `Blizzard_SharedXMLBase`, which the panel fixture loads.
+#[cfg(all(feature = "optional-tests", not(feature = "client-wrath")))]
 #[test]
 fn artifact_appearance_tutorial_bitfield_constant_is_numeric() {
     with_blizzard_addon_smoke_shape(&[], &[], |env, _loaded| {

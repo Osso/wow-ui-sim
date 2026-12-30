@@ -17,13 +17,12 @@ Root causes:
 - Loading the real Mists `Blizzard_UIParentPanelManager` still reintroduces the `bottomEdgeExtent` layout failure, so WorldMap cannot depend on fully enabling that addon yet.
 - Cata WorldMap calls panel-position globals (`UpdateUIPanelPositions`, `MaximizeUIPanel`, `RestoreUIPanelArea`) and expects `WorldMapLevelDropDown.header`.
 - Mists shared map providers reference `FogOfWarFrameMixin`, but the Mists source tree does not ship a matching `FogOfWarFrameTemplates` implementation.
-- `Blizzard_MapCanvas.lua` is copied into XML templates before post-load wrappers can affect it, so provider default callback backfills must happen in a source patch on `MapCanvasMixin:AddDataProvider()`.
+- 2026-12-29: `Blizzard_MapCanvas.lua` runs unchanged. The former source patch of `MapCanvasMixin:AddDataProvider()` is deleted: a live run without it opens the map with no new error.
 
 Implementation notes:
 
 - Cache membership is guarded in `src/blizzard_ui_sync/profile_cache.rs` so stale retail files do not satisfy the Mists profile.
 - `src/mists/post_load.lua` owns Mists-only panel-position, FogOfWar, and WorldMap dropdown header compatibility.
-- `src/lua_api/workarounds/temporary/source_patches.rs` owns the Mists `Blizzard_MapCanvas.lua` source patch that backfills provider callbacks before `OnAdded`.
 - The final startup baseline after this fix kept only the unrelated Syndicator `tradeskill` and Baganator `TokenFramePopup` errors.
 
 ## Mists 5.5.4 lua-errors cleanup
@@ -52,7 +51,6 @@ Verification after these fixes:
 - [helpers.rs](../../../src/loader/helpers.rs) — XML script path resolution for escaped `Interface/AddOns` paths.
 - [compat_bootstrap.lua](../../../src/mists/compat_bootstrap.lua) — Mists-only startup compatibility surfaces, including proving-grounds world-state handlers.
 - [post_load.lua](../../../src/mists/post_load.lua) — Mists-only post-load compatibility surfaces.
-- [source_patches.rs](../../../src/lua_api/workarounds/temporary/source_patches.rs) — MapCanvas provider callback source patch.
 
 ## See Also
 

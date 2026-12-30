@@ -9,7 +9,7 @@ const ROOT: &str = "Blizzard_AdventureMap";
 post_wrath_ui_fixture! {
 #[test]
 fn adventure_map_refresh_insets_filters_by_area_table_id() {
-    with_blizzard_addon_startup_shape(&[ROOT], &[], |env, _loaded| {
+    with_blizzard_addon_startup_shape(&[ROOT, "Blizzard_GarrisonUI"], &[], |env, _loaded| {
         env.state().borrow_mut().adventure_map.insets = Some(vec![
             test_inset(1, 1001),
             test_inset(2, 1002),
@@ -21,7 +21,7 @@ fn adventure_map_refresh_insets_filters_by_area_table_id() {
                 r#"
                 local originalMapCanvasRefreshInsets = MapCanvasMixin.RefreshInsets
                 local originalGetMapInsetInfo = C_AdventureMap.GetMapInsetInfo
-                local originalAddInset = AdventureMapFrame.AddInset
+                local originalAddInset = OrderHallMissionFrame.MapTab.AddInset
 
                 local getInfoCount = 0
                 local addedIndexes = {}
@@ -32,19 +32,19 @@ fn adventure_map_refresh_insets_filters_by_area_table_id() {
                     getInfoCount = getInfoCount + 1
                     return originalGetMapInsetInfo(...)
                 end
-                AdventureMapFrame.AddInset = function(self, insetIndex, mapID)
+                OrderHallMissionFrame.MapTab.AddInset = function(self, insetIndex, mapID)
                     table.insert(addedIndexes, insetIndex)
                     table.insert(addedMapIDs, mapID)
                 end
 
-                AdventureMapFrame:ClearAreaTableIDAvailableForInsets()
-                AdventureMapFrame:SetAreaTableIDAvailableForInsets(1001)
-                AdventureMapFrame:SetAreaTableIDAvailableForInsets(1003)
-                AdventureMapMixin.RefreshInsets(AdventureMapFrame)
+                OrderHallMissionFrame.MapTab:ClearAreaTableIDAvailableForInsets()
+                OrderHallMissionFrame.MapTab:SetAreaTableIDAvailableForInsets(1001)
+                OrderHallMissionFrame.MapTab:SetAreaTableIDAvailableForInsets(1003)
+                AdventureMapMixin.RefreshInsets(OrderHallMissionFrame.MapTab)
 
                 MapCanvasMixin.RefreshInsets = originalMapCanvasRefreshInsets
                 C_AdventureMap.GetMapInsetInfo = originalGetMapInsetInfo
-                AdventureMapFrame.AddInset = originalAddInset
+                OrderHallMissionFrame.MapTab.AddInset = originalAddInset
 
                 return getInfoCount,
                        table.concat(addedIndexes, ","),
@@ -96,7 +96,7 @@ fn assert_refresh_inset_filter_surface(surface: RefreshInsetFilterSurface) {
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn adventure_map_original_tile_builder_uses_fixed_twelve_tiles() {
-    with_blizzard_addon_startup_shape(&[ROOT], &[], |env, _loaded| {
+    with_blizzard_addon_startup_shape(&[ROOT, "Blizzard_GarrisonUI"], &[], |env, _loaded| {
         let mut first = test_inset(1, 1001);
         first.unnamed_result = -71;
         first.detail_tiles = vec![11, 22, 0, 4_294_967_295];
@@ -113,7 +113,7 @@ fn adventure_map_original_tile_builder_uses_fixed_twelve_tiles() {
 const INSET_FIXED_TILES: &str = r#"
     for index, expected in ipairs({-71,45}) do
         local mapID, title, desc, icon, area, tiles, x, y = C_AdventureMap.GetMapInsetInfo(index)
-        local inset = AdventureMapFrame:GetMapInsetPool():Acquire()
+        local inset = OrderHallMissionFrame.MapTab:GetMapInsetPool():Acquire()
         inset:BuildDetailTiles(index, tiles)
         assert(inset.detailTilePool:GetNumActive()==12, 'fixed twelve detail tiles')
         local found = {}

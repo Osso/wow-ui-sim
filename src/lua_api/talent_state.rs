@@ -1,7 +1,6 @@
 //! Talent tree interactive state (ranks purchased, selections, currency mappings).
 
 use std::collections::{BTreeSet, HashMap};
-use std::sync::LazyLock;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct TalentLoadoutState {
@@ -9,9 +8,9 @@ pub struct TalentLoadoutState {
     pub node_selections: HashMap<u32, u32>,
 }
 
-/// (config, specialization) of the named loadouts of the default character. Forever has
+/// (loadout, specialization) of the saved loadouts of the default character. Forever has
 /// its own specializations and no named loadouts.
-const NAMED_CONFIGS: &[(i32, u32)] = if cfg!(feature = "client-wowforever") {
+const NAMED_LOADOUTS: &[(i32, u32)] = if cfg!(feature = "client-wowforever") {
     &[]
 } else {
     &[
@@ -24,54 +23,57 @@ const NAMED_CONFIGS: &[(i32, u32)] = if cfg!(feature = "client-wowforever") {
     ]
 };
 
-/// The number of the one config of each other specialization starts here. The number is the
-/// simulator's own choice. Forever's specializations are far from all other config numbers.
-const FIRST_DEFAULT_CONFIG: i32 = if cfg!(feature = "client-wowforever") {
+/// The active config of a specialization has the number of the specialization plus this. The
+/// number is the simulator's own choice. Forever's specializations are far from all other
+/// config numbers.
+const FIRST_ACTIVE_CONFIG: i32 = if cfg!(feature = "client-wowforever") {
     0
 } else {
     100_000
 };
 
-/// (config, specialization) of the configs that exist without an action of the player.
-static SEEDED_CONFIGS: LazyLock<Vec<(i32, u32)>> = LazyLock::new(|| {
-    let has_named = |spec_id| NAMED_CONFIGS.iter().any(|&(_, named)| named == spec_id);
-    let specs = crate::specializations::SPECS.iter().map(|spec| spec.id);
-    let defaults = specs
-        .filter(|&spec_id| !has_named(spec_id))
-        .map(|spec_id| (FIRST_DEFAULT_CONFIG + spec_id as i32, spec_id));
-    NAMED_CONFIGS.iter().copied().chain(defaults).collect()
-});
+/// The one config that is active while the player has this specialization. A loadout is
+/// another config: `LoadConfig` copies it into this one (VERIFIED, clean-room answer 473).
+pub(crate) fn active_config_of_spec(spec_id: u32) -> Option<i32> {
+    let mut specs = crate::specializations::SPECS.iter();
+    specs
+        .any(|spec| spec.id == spec_id)
+        .then_some(FIRST_ACTIVE_CONFIG + spec_id as i32)
+}
 
-pub(crate) fn seeded_config_ids(spec_id: u32) -> impl Iterator<Item = i32> {
-    let rows = SEEDED_CONFIGS.iter();
+pub(crate) fn seeded_loadout_ids(spec_id: u32) -> impl Iterator<Item = i32> {
+    let rows = NAMED_LOADOUTS.iter();
     rows.filter_map(move |&(config_id, spec)| (spec == spec_id).then_some(config_id))
+}
+
+/// The active config and the seeded loadouts of a specialization.
+fn seeded_config_ids(spec_id: u32) -> impl Iterator<Item = i32> {
+    active_config_of_spec(spec_id)
+        .into_iter()
+        .chain(seeded_loadout_ids(spec_id))
 }
 
 /// The specialization of a seeded config. `None` for each other number.
 pub(crate) fn seeded_config_spec_id(config_id: i32) -> Option<u32> {
-    let mut rows = SEEDED_CONFIGS.iter();
-    rows.find(|row| row.0 == config_id).map(|row| row.1)
+    let named = NAMED_LOADOUTS.iter().find(|row| row.0 == config_id);
+    named.map(|row| row.1).or_else(|| {
+        let spec_id = u32::try_from(config_id.checked_sub(FIRST_ACTIVE_CONFIG)?).ok()?;
+        active_config_of_spec(spec_id).map(|_| spec_id)
+    })
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn highest_seeded_config_id() -> i32 {
-    SEEDED_CONFIGS.iter().map(|row| row.0).fold(0, i32::max)
-}
-
-pub fn default_class_talent_config_id(spec_id: u32) -> Option<i32> {
-    seeded_config_ids(spec_id).next()
+    let specs = crate::specializations::SPECS.iter();
+    let active = specs.map(|spec| FIRST_ACTIVE_CONFIG + spec.id as i32);
+    let named = NAMED_LOADOUTS.iter().map(|row| row.0);
+    active.chain(named).fold(0, i32::max)
 }
 
 fn build_currency_maps() -> (HashMap<u32, u32>, HashMap<u32, u32>) {
     let groups = build_group_currency_map();
     let nodes = build_node_currency_map(&groups);
     (groups, nodes)
-}
-
-fn initial_config_selection(active_spec_id: u32) -> (HashMap<u32, i32>, i32) {
-    let selected = default_last_selected_config_ids();
-    let active = selected.get(&active_spec_id).copied().unwrap_or(1);
-    (selected, active)
 }
 
 fn build_group_currency_map() -> HashMap<u32, u32> {
@@ -145,14 +147,6 @@ pub(crate) fn detect_active_hero_subtree(node_selections: &HashMap<u32, u32>) ->
     })
 }
 
-fn default_last_selected_config_ids() -> HashMap<u32, i32> {
-    let mut selected = HashMap::new();
-    for &(config_id, spec_id) in SEEDED_CONFIGS.iter() {
-        selected.entry(spec_id).or_insert(config_id);
-    }
-    selected
-}
-
 fn default_loadout_state_for_spec(active_spec_id: u32) -> TalentLoadoutState {
     let (node_ranks, node_selections) = seed_hero_spec_nodes(active_spec_id);
     TalentLoadoutState {
@@ -193,10 +187,15 @@ pub struct TalentState {
     pub currency_spent: HashMap<u32, u32>,
     /// Cached currently selected hero subtree, if any.
     pub active_hero_subtree_id: Option<u32>,
-    /// Currently active seeded config for the active specialization.
+    /// The active config of the specialization or, on Forever, of the talent group.
     pub active_config_id: i32,
-    /// Last selected seeded config per specialization.
+    /// The loadout that the talent window stored per specialization. A delete does not clear it
+    /// (VERIFIED, clean-room answer 494).
     pub last_selected_config_id_by_spec_id: HashMap<u32, i32>,
+    /// The active config that `LoadConfig` committed; its event follows at the next tick.
+    pub(crate) pending_load_reply: Option<i32>,
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    pub(crate) pending_save: Option<crate::c_api::class_talent_save::PendingSave>,
     /// Whether the player can currently change talents. Drives
     /// `C_ClassTalents.CanChangeTalents`. Seeded true (out of combat,
     /// not in arena preparation). Flip off before firing combat enter
@@ -243,8 +242,6 @@ impl TalentState {
     }
 
     fn empty_for_spec(active_spec_id: u32) -> Self {
-        let (last_selected_config_id_by_spec_id, active_config_id) =
-            initial_config_selection(active_spec_id);
         let config_states = default_loadout_states_for_spec(active_spec_id);
         Self {
             forever: crate::c_api::forever_talents::ForeverTalentState::default(),
@@ -258,8 +255,11 @@ impl TalentState {
             node_currency_map: HashMap::new(),
             currency_spent: HashMap::new(),
             active_hero_subtree_id: None,
-            active_config_id,
-            last_selected_config_id_by_spec_id,
+            active_config_id: active_config_of_spec(active_spec_id).unwrap_or(1),
+            last_selected_config_id_by_spec_id: HashMap::new(),
+            pending_load_reply: None,
+            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            pending_save: None,
             can_change_talents: true,
             has_starter_build: false,
             is_starter_build_active: false,
@@ -270,7 +270,7 @@ impl TalentState {
         }
     }
 
-    fn active_loadout_state(&self) -> TalentLoadoutState {
+    pub(crate) fn active_loadout_state(&self) -> TalentLoadoutState {
         TalentLoadoutState {
             node_ranks: self.node_ranks.clone(),
             node_selections: self.node_selections.clone(),
@@ -395,7 +395,6 @@ impl TalentState {
     }
 
     /// Go back to the committed ranks of the active config. False without staged changes.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) fn drop_staged_changes(&mut self) -> bool {
         let config_id = self.active_config_id;
         if !self.has_staged_changes(config_id) {
@@ -479,11 +478,7 @@ impl TalentState {
         let legacy_ranks: Vec<_> = self
             .node_ranks
             .iter()
-            .filter(|(id, _)| {
-                crate::traits::TRAIT_NODE_DB
-                    .get(id)
-                    .is_some_and(|node| crate::c_api::forever_talents::legacy_tree(node.tree_id))
-            })
+            .filter(|(id, _)| is_legacy_node(**id))
             .map(|(&id, &rank)| (id, rank))
             .collect();
         self.switch_to_spec(spec_id);
@@ -498,12 +493,7 @@ impl TalentState {
     /// The ranks of the old specialization stay in its config. Call through
     /// `SimState::refresh_class_kit`, which knows the player's specialization.
     pub(crate) fn switch_to_spec(&mut self, spec_id: u32) {
-        let config_id = self
-            .last_selected_config_id_by_spec_id
-            .get(&spec_id)
-            .copied()
-            .or_else(|| default_class_talent_config_id(spec_id));
-        let Some(config_id) = config_id else {
+        let Some(config_id) = active_config_of_spec(spec_id) else {
             return;
         };
         self.active_spec_id = spec_id;
@@ -512,22 +502,79 @@ impl TalentState {
         for seeded in seeded_config_ids(spec_id) {
             self.ensure_config_state(seeded);
         }
-        self.switch_to_loadout(spec_id, config_id);
+        self.activate_config(config_id);
     }
 
     pub fn initialize_view_loadout(&mut self, spec_id: u32) {
         self.view_spec_id = Some(spec_id);
     }
 
-    pub fn switch_to_loadout(&mut self, spec_id: u32, config_id: i32) {
+    /// Change to the config of another specialization or talent group. This selects no loadout.
+    pub(crate) fn activate_config(&mut self, config_id: i32) {
         self.persist_active_loadout_state();
         self.active_config_id = config_id;
-        self.last_selected_config_id_by_spec_id
-            .insert(spec_id, config_id);
         self.ensure_config_state(config_id);
         if let Some(state) = self.config_states.get(&config_id).cloned() {
             self.apply_loadout_state(&state);
         }
+    }
+
+    /// Copy a loadout into the active config as staged changes. Returns the nodes with a higher
+    /// rank, or `None` without a difference. Call `drop_staged_changes` first.
+    pub(crate) fn stage_loadout(&mut self, loadout_id: i32) -> Option<Vec<u32>> {
+        let mut loaded = self.committed_loadout_state(loadout_id)?.clone();
+        let current = self.active_loadout_state();
+        // A loadout has class talents only. The other trees stay as they are.
+        loaded.node_ranks.retain(|&node, _| !is_legacy_node(node));
+        loaded
+            .node_selections
+            .retain(|&node, _| !is_legacy_node(node));
+        let legacy = |row: &(&u32, &u32)| is_legacy_node(*row.0);
+        loaded
+            .node_ranks
+            .extend(current.node_ranks.iter().filter(legacy));
+        loaded
+            .node_selections
+            .extend(current.node_selections.iter().filter(legacy));
+        if loaded == current {
+            return None;
+        }
+        self.apply_loadout_state(&loaded);
+        self.persist_active_loadout_state();
+        Some(raised_nodes(&loaded, &current))
+    }
+
+    /// The switch commands of the clients without a load result: load, commit and select at once.
+    #[cfg(not(feature = "retail-12-0-5"))]
+    pub(crate) fn apply_loadout(&mut self, spec_id: u32, loadout_id: i32) {
+        self.drop_staged_changes();
+        self.stage_loadout(loadout_id);
+        self.commit_active_config();
+        self.last_selected_config_id_by_spec_id
+            .insert(spec_id, loadout_id);
+    }
+
+    /// The class nodes whose rank or entry differs between `ranks` and the stored loadout.
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    pub(crate) fn nodes_to_save(&self, ranks: &TalentLoadoutState, loadout_id: i32) -> Vec<u32> {
+        let Some(stored) = self.committed_loadout_state(loadout_id) else {
+            return Vec::new();
+        };
+        let rank = |state: &TalentLoadoutState, node| state.node_ranks.get(&node).copied();
+        rank_change_ids(ranks, stored)
+            .union(&selection_change_ids(ranks, stored))
+            .copied()
+            .filter(|&node| !is_legacy_node(node))
+            .filter(|&node| {
+                rank(ranks, node).unwrap_or(0) != rank(stored, node).unwrap_or(0)
+                    || ranks.node_selections.get(&node) != stored.node_selections.get(&node)
+            })
+            .collect()
+    }
+
+    pub(crate) fn commit_active_config(&mut self) {
+        self.committed_config_states
+            .insert(self.active_config_id, self.active_loadout_state());
     }
 
     pub fn update_active_loadout_state(&mut self) {
@@ -563,6 +610,37 @@ impl TalentState {
             })
             .collect()
     }
+}
+
+fn is_legacy_node(node_id: u32) -> bool {
+    crate::traits::TRAIT_NODE_DB
+        .get(&node_id)
+        .is_some_and(|node| crate::c_api::forever_talents::legacy_tree(node.tree_id))
+}
+
+/// The nodes whose loaded entry gets a higher rank. The client keeps the order of the saved
+/// entries (VERIFIED, 494). Our loadouts have no order, so this is the order of the node numbers.
+fn raised_nodes(loaded: &TalentLoadoutState, current: &TalentLoadoutState) -> Vec<u32> {
+    rank_change_ids(loaded, current)
+        .union(&selection_change_ids(loaded, current))
+        .copied()
+        .filter(|&node| {
+            let entry = loaded.node_selections.get(&node);
+            let same_entry = entry == current.node_selections.get(&node);
+            let old_rank = if same_entry {
+                entry_rank(current, node)
+            } else {
+                0
+            };
+            entry_rank(loaded, node) > old_rank
+        })
+        .collect()
+}
+
+/// A selected entry of a node without ranks counts as one rank.
+fn entry_rank(state: &TalentLoadoutState, node: u32) -> u32 {
+    let ranks = state.node_ranks.get(&node).copied().unwrap_or(0);
+    ranks.max(state.node_selections.contains_key(&node).into())
 }
 
 fn rank_change_ids(working: &TalentLoadoutState, committed: &TalentLoadoutState) -> BTreeSet<u32> {

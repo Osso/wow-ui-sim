@@ -14,6 +14,7 @@ Retail 12.1.5 publishes the two legacy network getters used by the original Perf
 
 ### Simulator inputs and profile scope
 
+- [x] `GetFramerate()` returns the `OnUpdate` rate that the GUI measured in the last second. Without a GUI it returns 60. `A_Admin.SetFramerate` replaces both.
 - [x] **INFERRED (simulator mapping):** the optional typed `SimState` pair supplies the protocol codes; absent input publishes `(0, 0)`. Its type limits codes to `0`, `1`, and `2`.
 - [x] **VERIFIED (simulator source and Retail test):** `GetAvailableBandwidth()` returns `0` even when `GetNetStats()` has nonzero bandwidth values.
 - [x] **VERIFIED (PTR and Mists tests):** those profiles retain the previous fallback values.

@@ -63,17 +63,6 @@ pub(in crate::lua_api::frame::methods::button_anchor_hierarchy) fn animation_get
     push_group_num(state, value)
 }
 
-pub(in crate::lua_api::frame::methods::button_anchor_hierarchy) fn animation_set_order(
-    state: &mut LuaState,
-) -> LuaResult<u32> {
-    let order = match stack_val(state, 2) {
-        Val::Num(value) if value >= 0.0 => value as u32,
-        _ => 0,
-    };
-    with_animation_state_mut(state, |a| a.order = order)?;
-    Ok(0)
-}
-
 pub(in crate::lua_api::frame::methods::button_anchor_hierarchy) fn animation_set_start_delay(
     state: &mut LuaState,
 ) -> LuaResult<u32> {
