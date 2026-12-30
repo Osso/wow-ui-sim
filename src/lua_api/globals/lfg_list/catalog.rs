@@ -354,8 +354,9 @@ pub(super) fn has_activity_list(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// `GetAvailableRoles()`: INFERRED the roles of the class of the player.
-pub(super) fn get_available_roles(state: &mut LuaState) -> LuaResult<u32> {
+/// `C_LFGList.GetAvailableRoles()`, on Wrath the global `GetAvailableRoles()`: INFERRED the roles of the
+/// class of the player.
+pub(crate) fn get_available_roles(state: &mut LuaState) -> LuaResult<u32> {
     let class_index = borrow_state(state)?.player.class_index;
     for role in crate::lua_api::game_data::class_roles(class_index) {
         state.push(Val::Bool(role));

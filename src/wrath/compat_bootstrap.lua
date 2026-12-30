@@ -128,12 +128,6 @@ if GetArenaTeam == nil then
   end
 end
 
-if GetAvailableRoles == nil then
-  function GetAvailableRoles()
-    return false, false, false
-  end
-end
-
 if GetCurrentMultisampleFormat == nil then
   function GetCurrentMultisampleFormat()
     return 0

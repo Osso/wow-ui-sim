@@ -4,7 +4,7 @@
 
 Every client but Wrath has both setters. The Accept button of the role poll window of Mists, Era and Anniversary calls `UnitSetRoleEnum` (`Classic/RolePoll.lua:80`). A change fires `ROLE_CHANGED_INFORM` and then `PLAYER_ROLES_ASSIGNED` (INFERRED: the server sends the group again), and the last value of `GetRaidRosterInfo` is the role. Test: `tests/classic_request_windows.rs`.
 
-`UnitGetAvailableRoles(unit)` gives tank, healer and damage from bits 1 to 3 of `ChrClasses.RolesMask` for the class of the unit, and no values for a unit that does not exist (VERIFIED on Retail). `C_LFGList.GetAvailableRoles()` gives the same for the player (INFERRED). On Forever the setters return false for a role that the class does not have, except with value 2 of game rule 93, the start value (VERIFIED, clean room 403); the other clients are not checked. Tests: `tests/window_requests.rs`, `tests/lfg_categories.rs`.
+`UnitGetAvailableRoles(unit)` gives tank, healer and damage from bits 1 to 3 of `ChrClasses.RolesMask` for the class of the unit, and no values for a unit that does not exist (VERIFIED on Retail). `C_LFGList.GetAvailableRoles()`, on Wrath the global `GetAvailableRoles()`, gives the same for the player (INFERRED). The specialization and the level do not count. On Forever the setters return false for a role that the class does not have, except with value 2 of game rule 93, the start value (VERIFIED, clean room 403); the other clients are not checked. Tests: `tests/window_requests.rs`, `tests/lfg_categories.rs`.
 
 ## What it must do
 

@@ -117,6 +117,11 @@ fn set_lfg_comment(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
+    LuaApiMut::register_function(
+        lua,
+        "GetAvailableRoles",
+        crate::lua_api::globals::lfg_list::catalog::get_available_roles,
+    )?;
     LuaApiMut::register_function(lua, "GetLFDChoiceInfo", get_lfd_choice_info)?;
     LuaApiMut::register_function(
         lua,

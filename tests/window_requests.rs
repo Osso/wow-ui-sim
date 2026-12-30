@@ -238,6 +238,25 @@ fn a_hybrid_without_a_specialization_has_all_roles_of_its_class() {
     }
 }
 
+/// The stock dungeon finder enables the role buttons of the class.
+#[cfg(feature = "client-wrath")]
+#[test]
+fn the_dungeon_finder_of_wrath_lets_a_priest_heal() {
+    let env = crate::common::panel_fixtures::setup_env();
+    env.exec(
+        r#"
+        A_Admin.SetPlayerClass(5)
+        ShowUIPanel(LFDParentFrame)
+        LFG_UpdateRolesChangeable()
+        assert(not LFDQueueFrameRoleButtonTank:IsEnabled() or LFDQueueFrameRoleButtonTank:IsEnabled() == 0)
+        LFDQueueFrameRoleButtonHealer.checkButton:Click()
+        local _, _, healer = GetLFGRoles()
+        assert(healer)
+        "#,
+    )
+    .unwrap();
+}
+
 /// With rule 93 on another value than 2, a mage cannot be the healer of the group.
 #[cfg(feature = "client-wowforever")]
 #[test]
