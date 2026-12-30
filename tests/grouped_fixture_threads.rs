@@ -123,6 +123,8 @@ fn grouped_family(filter: &str, report: &std::path::Path) -> Command {
         .env("WOW_SIM_GROUPED_FIXTURE_FAMILIES", FAMILY)
         .env("WOW_SIM_GROUPED_FIXTURE_REPORT", report)
         .env_remove("WOW_SIM_GROUPED_FIXTURE")
+        // The drivers read the report on stdout, which holds a failure text only with capture.
+        .env_remove("RUST_TEST_NOCAPTURE")
         .env_remove(FAIL_ENV);
     command
 }
