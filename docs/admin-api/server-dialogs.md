@@ -5,7 +5,7 @@ documented client requests answer them, change the modeled dialog and fire the
 event the original Blizzard consumer listens to. Implementation:
 `src/lua_api/globals/real/interaction_dialogs/` (feature `interaction-dialogs`).
 
-### A_Admin.OpenItemText(item, material, creator, pages, isFullPage) (Retail)
+### A_Admin.OpenItemText(item, material, creator, pages, isFullPage) (Retail, Wrath)
 
 Opens readable item text and fires `ITEM_TEXT_BEGIN` then `ITEM_TEXT_READY`.
 `item` is a nonempty string. `material` and `creator` are strings or nil
@@ -15,7 +15,7 @@ strings. Answers: `ItemTextGetItem`, `ItemTextGetMaterial`, `ItemTextGetCreator`
 `ItemTextNextPage` / `ItemTextPrevPage` move one page and fire `ITEM_TEXT_READY`.
 `CloseItemText` ends the session and fires `ITEM_TEXT_CLOSED`.
 
-### A_Admin.OpenPetition(petitionType, title, bodyText, minSignatures, maxSignatures, originator, isOriginator, canSign, signatures[, petitionGUID]) (Retail)
+### A_Admin.OpenPetition(petitionType, title, bodyText, minSignatures, maxSignatures, originator, isOriginator, canSign, signatures[, petitionGUID]) (Retail, Wrath)
 
 Supply the petition GUID for a rename request. Without it, `RenamePetition` submits no query.
 

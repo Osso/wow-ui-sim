@@ -211,20 +211,23 @@ fn close_item_text(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(super) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
-    let functions: [(&str, rilua::RustFn); 10] = [
+    let functions: [(&str, rilua::RustFn); 9] = [
         ("ItemTextGetItem", item_text_get_item),
         ("ItemTextGetMaterial", item_text_get_material),
         ("ItemTextGetCreator", item_text_get_creator),
         ("ItemTextGetText", item_text_get_text),
         ("ItemTextGetPage", item_text_get_page),
         ("ItemTextHasNextPage", item_text_has_next_page),
-        ("ItemTextIsFullPage", item_text_is_full_page),
         ("ItemTextNextPage", item_text_next_page),
         ("ItemTextPrevPage", item_text_prev_page),
         ("CloseItemText", close_item_text),
     ];
     for (name, function) in functions {
         LuaApiMut::register_function(lua, name, function)?;
+    }
+    // Client 3.3.5a has no full pages.
+    if !super::IS_WRATH {
+        LuaApiMut::register_function(lua, "ItemTextIsFullPage", item_text_is_full_page)?;
     }
     Ok(())
 }

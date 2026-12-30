@@ -10,7 +10,7 @@ mod item_text;
 mod petition;
 mod session_timers;
 
-use crate::client_profile::ACTIVE;
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::create_string;
 use crate::lua_bridge::TableBuilder;
@@ -66,13 +66,20 @@ pub(crate) fn push_optional_string(state: &mut LuaState, text: Option<&str>) {
 
 /// Petitions and `CancelDuel` use the Retail secure publication rows.
 const RETAIL_ONLY: bool = ACTIVE.uses_retail_model();
+/// The stock item text and petition frames of 3.3.5a call the same functions.
+const IS_WRATH: bool = matches!(ACTIVE, ClientProfile::Wrath);
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
-    if ACTIVE.shares_retail_12_api() {
+    if ACTIVE.shares_retail_12_api() || IS_WRATH {
         item_text::register_all(lua)?;
     }
-    if RETAIL_ONLY {
+    if RETAIL_ONLY || IS_WRATH {
         petition::register_all(lua)?;
+    }
+    if IS_WRATH {
+        return Ok(());
+    }
+    if RETAIL_ONLY {
         duel::register_all(lua)?;
     }
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -81,9 +88,16 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
 }
 
 pub(crate) fn register_admin(b: TableBuilder) -> LuaResult<TableBuilder> {
-    let b = if RETAIL_ONLY {
+    let b = if RETAIL_ONLY || IS_WRATH {
         let b = item_text::register_admin(b)?;
-        let b = petition::register_admin(b)?;
+        petition::register_admin(b)?
+    } else {
+        b
+    };
+    if IS_WRATH {
+        return Ok(b);
+    }
+    let b = if RETAIL_ONLY {
         duel::register_admin(b)?
     } else {
         b
