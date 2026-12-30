@@ -130,7 +130,9 @@ fn project_frame_node(frame: &FrameXml) -> AnimationXml {
     AnimationXml {
         inherits: frame.inherits.clone(),
         mixin: frame.combined_mixin(),
-        scripts: frame.scripts_merged().map(Box::new),
+        scripts: frame
+            .scripts_merged()
+            .map(|scripts| Box::new(scripts.into_owned())),
         key_values: Some(KeyValuesXml { values }),
         ..AnimationXml::default()
     }
