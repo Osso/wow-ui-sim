@@ -43,6 +43,18 @@ fingerprints still depend on it. The host directory is only a bind destination.
 After admission and lease validation, the launcher removes dangling top-level
 links from the selected slot's destination before binding the current worktree.
 
+Slot builds use the Rust Fastbuild compiler (`rustc 1.102.0-beta.2`) by default
+since 2026-12-29 (user decision). The launcher sets `RUSTC` to
+`~/.cache/wow-ui-sim-compilers/fastbuild-67c89af5/bin/sim-rustc`. To go back to the
+installed compiler, pass `--stock`. CI, Docker, release builds, bare Cargo and
+`full-suite` use the stock compiler. Unpack the package once per machine:
+
+```bash
+cd ~/.cache/wow-ui-sim-compilers
+echo "67c89af517a0714c0ce2b9e6e587b83c9d322fd6396f4f6d1a500b802ffa7429  $HOME/handoff/fastbuild.tar.zst" | sha256sum -c &&
+  mkdir fastbuild-67c89af5 && tar --zstd --no-same-owner -xf ~/handoff/fastbuild.tar.zst -C fastbuild-67c89af5
+```
+
 The launcher owns the slot lease. `--slot auto`, or omitting `--slot`, picks the
 first available slot in `SLOTS` by exclusive `O_EXCL` creation of `slot-N/.owner`
 (mode `0600`, exact `--owner` string, no newline). Auto claims skip a slot if its
@@ -380,7 +392,9 @@ build produced. Cargo writes one unhashed dylib name per profile, so a later bui
 with another feature set replaces the library a finished test binary loads. A
 runner must check each slot-relative path in `dylib_sha256` before it starts a
 unit and refuse on a hash mismatch. Put the verified library directory first in
-`LD_LIBRARY_PATH`, followed by the output of `rustc --print target-libdir`.
+`LD_LIBRARY_PATH`, followed by the output of `rustc --print target-libdir` of the
+compiler that built the program. For Rust Fastbuild this is
+`~/.cache/wow-ui-sim-compilers/fastbuild-67c89af5/lib/rustlib/x86_64-unknown-linux-gnu/lib`.
 If Cargo reports `debug/libwow_ui_sim_dylib.so`, a same-named file in
 `debug/deps` can belong to another build or Rust toolchain. Each unit also writes
 `slot-N/receipts/UNIT.cargo.jsonl` (the complete Cargo stdout) and
