@@ -601,7 +601,7 @@ fn settled_child_retirement_updates_external_sibling_dependent() {
     assert_eq!(after.y, 73.0);
     // Repeat pass reaches fixpoint: no residual dirty work remains.
     state.ensure_layout_rects();
-    assert_eq!(state.widgets.layout_work_count(), 0);
+    assert!(!state.widgets.has_pending_layout_work());
     assert_eq!(state.widgets.get(4).unwrap().layout_rect.unwrap().x, 217.0);
 }
 
@@ -760,7 +760,7 @@ fn a_query_that_changes_nothing_marks_nothing() {
     assert!(!state.widgets.has_dirty_frames());
     assert!(state.widgets.drain_hit_grid_dirty().is_empty());
     assert!(state.pending_hit_grid_changes.is_empty());
-    assert_eq!(state.widgets.layout_work_count(), 0);
+    assert!(!state.widgets.has_pending_layout_work());
 }
 
 #[test]

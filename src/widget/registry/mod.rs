@@ -1019,10 +1019,6 @@ impl WidgetRegistry {
         !self.pending_layout_ids.is_empty() || !self.rect_dirty_ids.is_empty()
     }
 
-    pub(crate) fn layout_work_count(&self) -> usize {
-        self.pending_layout_ids.len() + self.rect_dirty_ids.len()
-    }
-
     /// Snapshot pending layout roots before a layout pass drains them.
     pub fn pending_layout_roots(&self) -> Vec<u64> {
         let mut roots: FxHashSet<u64> = self.pending_layout_ids.clone();
