@@ -31,7 +31,7 @@ fn world_map_open_visible_onupdate_handlers_stay_within_initial_inventory_ceilin
         env.fire_on_update(0.016).unwrap();
         let before_count = {
             let state = env.state().borrow();
-            state.visible_on_update_cache.clone().unwrap_or_default().len()
+            state.on_update_frames.entries().len()
         };
         env.exec("ToggleWorldMap()").unwrap();
 
@@ -41,7 +41,7 @@ fn world_map_open_visible_onupdate_handlers_stay_within_initial_inventory_ceilin
 
         let (visible_count, visible_names): (usize, Vec<String>) = {
             let state = env.state().borrow();
-            let visible_ids = state.visible_on_update_cache.clone().unwrap_or_default();
+            let visible_ids = state.on_update_frames.entries();
             let names = visible_ids
                 .iter()
                 .map(|id| {

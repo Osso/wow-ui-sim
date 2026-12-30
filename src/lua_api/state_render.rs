@@ -532,8 +532,8 @@ impl SimState {
         if raise && visible && self.widgets.is_ancestor_visible(id) {
             self.raise_shown_toplevel(id);
         }
-        self.update_on_update_cache(id, visible);
         if visible {
+            self.on_update_frames.request(id);
             self.enter_mouse_list(id);
         }
         self.propagate_alpha_from_parent(id);
@@ -661,58 +661,15 @@ impl SimState {
         .filter(|frame| frame.toplevel)
     }
 
-    fn update_on_update_cache(&mut self, id: u64, visible: bool) {
-        let Some(mut cache) = self.visible_on_update_cache.take() else {
-            return;
-        };
-        if visible {
-            self.add_on_update_descendants(id, &mut cache);
-        } else {
-            self.remove_on_update_descendants(id, &mut cache);
-        }
-        self.visible_on_update_cache = Some(cache);
-    }
-
-    /// Add `id` and its descendants to cache if they have OnUpdate and are ancestor-visible.
-    fn add_on_update_descendants(&self, id: u64, cache: &mut Vec<u64>) {
-        let should_cache_id =
-            self.on_update_frames.contains(&id) && self.widgets.is_ancestor_visible(id);
-        let already_cached = cache.iter().any(|&cached_id| cached_id == id);
-        cache.extend((should_cache_id && !already_cached).then_some(id));
-        let children: Vec<u64> = self
-            .widgets
-            .get(id)
-            .map(|f| f.children.clone())
-            .unwrap_or_default();
-        for child_id in children {
-            if self.widgets.get(child_id).is_some_and(|f| f.visible) {
-                self.add_on_update_descendants(child_id, cache);
-            }
-        }
-    }
-    /// Remove `id` and all its descendants from cache (hidden ancestor = all hidden).
-    fn remove_on_update_descendants(&self, id: u64, cache: &mut Vec<u64>) {
-        cache.retain(|&cached_id| cached_id != id);
-        let children: Vec<u64> = self
-            .widgets
-            .get(id)
-            .map(|f| f.children.clone())
-            .unwrap_or_default();
-        for child_id in children {
-            self.remove_on_update_descendants(child_id, cache);
-        }
-    }
-
-    /// Keep only OnUpdate handlers owned by the named addon. Invalidates cache.
+    /// Keep only OnUpdate handlers owned by the named addon.
     pub fn retain_on_update_for_addon(&mut self, addon_name: &str) {
         let idx = self.addons.iter().position(|a| a.folder_name == addon_name);
         let addon_idx = idx.map(|i| i as u16);
-        let before = self.on_update_frames.len();
-        let is_kept = |id: &u64| self.widgets.get(*id).and_then(|f| f.owner_addon) == addon_idx;
+        let before = self.on_update_frames.iter().count();
+        let is_kept = |id| self.widgets.get(id).and_then(|f| f.owner_addon) == addon_idx;
         self.on_update_frames.retain(is_kept);
-        self.on_update_animations.retain(is_kept);
-        self.visible_on_update_cache = None;
-        let after = self.on_update_frames.len();
+        self.on_update_animations.retain(|&id| is_kept(id));
+        let after = self.on_update_frames.iter().count();
         eprintln!("[self-test] stripped OnUpdate: {before} → {after} (keeping {addon_name})");
     }
 }

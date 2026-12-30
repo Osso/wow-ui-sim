@@ -27,7 +27,7 @@ pub(crate) fn assign_scroll_child(
         clear_frame_anchors(state, child_id);
     }
     anchor_scroll_child_to_parent_if_needed(state, parent_id, child_id);
-    state.visible_on_update_cache = None;
+    state.on_update_frames.request(child_id);
     state.invalidate_layout(child_id);
     invalidate_scroll_presentation(state, parent_id);
 }
@@ -44,7 +44,7 @@ pub(crate) fn clear_scroll_child(state: &mut crate::lua_api::SimState, parent_id
         state.invalidate_strata_buckets();
         reparent_widget(&mut state.widgets, child_id, None);
         state.invalidate_layout(child_id);
-        state.visible_on_update_cache = None;
+        state.on_update_frames.request(child_id);
     }
 }
 

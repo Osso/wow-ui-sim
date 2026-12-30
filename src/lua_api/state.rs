@@ -438,7 +438,6 @@ macro_rules! build_empty_sim_state {
             on_update_frames: $collections.on_update_frames,
             on_update_animations: $collections.on_update_animations,
             pending_scroll_range_updates: HashSet::new(),
-            visible_on_update_cache: $runtime.visible_on_update_cache,
             strata_buckets: $runtime.strata_buckets,
             mouse_buckets: None,
             raise_counter: 0,
@@ -1773,6 +1772,7 @@ pub(crate) mod classic_bag_layout;
 mod cursor_tooltips;
 mod defaults;
 mod inventory;
+mod on_update_frames;
 mod shapeshift_forms;
 pub(crate) use shapeshift_forms::{FormChange, FormRefusal};
 mod shipped_scenario;
@@ -1842,7 +1842,7 @@ struct EmptyStateCollections {
     anim_sync_times: HashMap<String, std::time::Duration>,
     anim_frame_to_group: HashMap<u64, u64>,
     anim_frame_to_anim: HashMap<u64, (u64, usize)>,
-    on_update_frames: HashSet<u64>,
+    on_update_frames: on_update_frames::OnUpdateFrames,
     on_update_animations: HashSet<u64>,
     pending_hit_grid_changes: Vec<(u64, bool)>,
     pending_texture_preloads: BTreeSet<String>,
@@ -1872,7 +1872,6 @@ impl EmptyStateCollections {
 
 struct EmptyRuntimeState {
     focused_frame_id: Option<u64>,
-    visible_on_update_cache: Option<Vec<u64>>,
     strata_buckets: Option<Vec<Vec<u64>>>,
     suppress_runtime_on_load_depth: u32,
     defer_xml_frame_anchors: bool,
@@ -1939,7 +1938,6 @@ macro_rules! build_empty_runtime_state {
     ) => {
         EmptyRuntimeState {
             focused_frame_id: None,
-            visible_on_update_cache: None,
             strata_buckets: None,
             suppress_runtime_on_load_depth: 0,
             defer_xml_frame_anchors: false,

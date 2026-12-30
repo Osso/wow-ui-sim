@@ -25,16 +25,17 @@ pub(super) fn sync_on_update_runtime_cache(state: &mut LuaState, widget_id: u64)
         return;
     };
 
-    let tracked = match is_animation_object(&sim, widget_id) {
-        true => &mut sim.on_update_animations,
-        false => &mut sim.on_update_frames,
-    };
-    if should_track {
-        tracked.insert(widget_id);
+    if is_animation_object(&sim, widget_id) {
+        if should_track {
+            sim.on_update_animations.insert(widget_id);
+        } else {
+            sim.on_update_animations.remove(&widget_id);
+        }
+    } else if should_track {
+        sim.on_update_frames.insert(widget_id);
     } else {
-        tracked.remove(&widget_id);
+        sim.on_update_frames.remove(widget_id);
     }
-    sim.visible_on_update_cache = None;
 }
 
 /// Store whether an animation has the scripts that a group wakes for.
@@ -92,14 +93,11 @@ pub fn reconcile_on_update_runtime_cache_if_dirty(state: &mut LuaState) {
     app.on_update_cache_dirty = false;
 
     let all_animations: Vec<u64> = sim.anim_frame_to_anim.keys().copied().collect();
-    let (animations, frames) = tracked
+    let (animations, frames): (HashSet<u64>, HashSet<u64>) = tracked
         .into_iter()
         .partition(|&id| is_animation_object(&sim, id));
     sim.on_update_animations = animations;
-    if sim.on_update_frames != frames {
-        sim.on_update_frames = frames;
-        sim.visible_on_update_cache = None;
-    }
+    sim.on_update_frames.synchronize(&frames);
     drop(sim);
     for animation_id in all_animations {
         sync_animation_script_flags(state, animation_id);
