@@ -167,6 +167,7 @@ fn push_u32_array(state: &mut LuaState, values: impl IntoIterator<Item = u32>) -
     table
 }
 
+#[cfg(modern_retail_api)]
 fn push_i32_array(state: &mut LuaState, values: impl IntoIterator<Item = i32>) -> Val {
     let table = create_table(state);
     for (index, value) in values.into_iter().enumerate() {
