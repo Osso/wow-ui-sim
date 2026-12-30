@@ -13,7 +13,10 @@ fn load_consumers(root_name: &str, screen: ScreenKind, hardcore: bool) -> WowLua
         ScreenKind::Game => crate::common::blizzard_addon_harness::new_blizzard_addon_env(&root),
         _ => crate::common::blizzard_addon_harness::new_blizzard_addon_glue_env(&root),
     };
-    env.state().borrow_mut().game_rules.hardcore_active = hardcore;
+    if hardcore {
+        env.exec("A_Admin.SetGameRule(Enum.GameRule.HardcoreRuleset, 1)")
+            .unwrap();
+    }
     let selected =
         discover_blizzard_addon_closure_for_screen_with_overrides(&root, screen, &[root_name], &[]);
     assert!(selected.iter().any(|(name, _)| name == root_name));
@@ -155,7 +158,11 @@ fn character_create_consumes_self_found_capability() {
         false,
     );
     for allowed in [true, false, true] {
-        env.state().borrow_mut().game_rules.self_found_allowed = allowed;
+        env.exec(&format!(
+            "A_Admin.SetGameRule(Enum.GameRule.SelfFoundAllowed, {})",
+            i32::from(allowed)
+        ))
+        .unwrap();
         env.exec("CharacterCreateSelfFoundButtonMixin.CheckSelfFoundButton(CharacterCreateSelfFoundButton)").unwrap();
         assert_boolean_query_shape(&env, "IsSelfFoundAllowed");
         assert_eq!(
