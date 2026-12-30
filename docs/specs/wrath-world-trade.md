@@ -16,6 +16,7 @@ The original Wrath FrameXML windows over simulator state. The rules of [wrath-gl
 - [ ] The window lists item rows and a money row. `LootSlot` moves the item to the bags or the money to the player.
 - [ ] The last taken slot closes the window with `LOOT_CLOSED`.
 - [ ] The money row lists each coin on its own line. INFERRED.
+- [ ] When the player is the master looter, a click on an item from the loot threshold on opens the list of the group members (`GetMasterLootCandidate`). `GiveMasterLoot` gives the item to the player or removes it for another member. INFERRED; VERIFIED consumer: `LootFrame.lua:244-308`.
 
 ### Mail
 - [ ] `GetInboxHeaderInfo`, `GetInboxItem` and `GetInboxText` use the Wrath return order. VERIFIED consumer: `MailFrame.lua`.
@@ -54,13 +55,13 @@ The original Wrath FrameXML windows over simulator state. The rules of [wrath-gl
 
 ## Not modeled
 
-- Master loot (`GiveMasterLoot`), map overlays, dungeon floors, landmark clicks, party positions, quest POI leader boards.
+- Map overlays, dungeon floors, landmark clicks, party positions, quest POI leader boards.
 - A pet moved into slot 0 does not change the summoned pet.
 
 ## Implementation inventory
 
 - `src/lua_api/globals/real/wrath_globals/world_trade.rs`: registration and aliases
-- `world_trade/{merchant,loot,mail,stable,world_map}.rs`, `world_map/{zones,quests}.rs`
+- `world_trade/{merchant,loot,master_loot,mail,stable,world_map}.rs`, `world_map/{zones,quests}.rs`
 - `src/lua_api/globals/real/wrath_trade.rs`: acceptance, settlement, partner side
 
 ## Tests asserting this spec

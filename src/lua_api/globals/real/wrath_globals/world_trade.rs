@@ -2,6 +2,7 @@
 
 mod loot;
 mod mail;
+mod master_loot;
 mod merchant;
 mod stable;
 mod world_map;
@@ -42,6 +43,10 @@ pub(super) const FUNCTIONS: Functions = &[
         "GetMerchantItemCostItem",
         merchant::get_merchant_item_cost_item,
     ),
+    (
+        "GetMasterLootCandidate",
+        master_loot::get_master_loot_candidate,
+    ),
     ("GetMerchantItemInfo", merchant::get_merchant_item_info),
     (
         "GetNextStableSlotCost",
@@ -61,6 +66,7 @@ pub(super) const FUNCTIONS: Functions = &[
         pet_stable::get_stable_pet_food_types,
     ),
     ("GetStablePetInfo", pet_stable::get_stable_pet_info),
+    ("GiveMasterLoot", master_loot::give_master_loot),
     ("HideRepairCursor", hide_repair_cursor),
     ("InRepairMode", in_repair_mode),
     ("IsAtStableMaster", stable::is_at_stable_master),

@@ -3,6 +3,7 @@
 //! Consumer: Wrath `LootFrame.lua`.
 
 use super::super::flag;
+use super::master_loot;
 use crate::lua_api::globals::real::texture_result::push_texture;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, create_string};
@@ -67,15 +68,32 @@ fn push_slot(
     Ok(5)
 }
 
-/// Takes the slot. The last slot closes the window.
+/// Takes the slot, or opens the candidate list of the master looter. The last slot closes the
+/// window.
 pub(super) fn loot_slot(state: &mut LuaState) -> LuaResult<u32> {
     let Ok(index) = usize::try_from(i64::from_stack(state, 1)? - 1) else {
         return Ok(0);
     };
-    if borrow_state(state)?.loot_slot_at(index).is_none() {
+    let distributes = {
+        let sim = borrow_state(state)?;
+        let Some(slot) = sim.loot_slot_at(index) else {
+            return Ok(0);
+        };
+        master_loot::player_distributes(&sim, slot)
+    };
+    if distributes {
+        dispatch_event_now(state, "OPEN_MASTER_LOOT_LIST", &[])?;
         return Ok(0);
     }
+    take_slot(state, index)
+}
+
+pub(super) fn take_slot(state: &mut LuaState, index: usize) -> LuaResult<u32> {
     crate::c_api::c_loot::claim_slot(state, index)?;
+    close_empty_window(state)
+}
+
+pub(super) fn close_empty_window(state: &mut LuaState) -> LuaResult<u32> {
     if !borrow_state(state)?.loot_frame_open {
         dispatch_event_now(state, "LOOT_CLOSED", &[])?;
     }
