@@ -329,6 +329,21 @@ impl<'a> FaceLetters<'a> {
 }
 
 impl WowFontSystem {
+    /// Shape a render request with the same word/glyph breaks as text measurement.
+    pub fn shape_wrapped_text(
+        &mut self,
+        text: &str,
+        face: &TextFace<'_>,
+        width: Option<f32>,
+        height: f32,
+    ) -> Option<Rc<Buffer>> {
+        let limits = ShapeLimits {
+            height: Some(height),
+            ..ShapeLimits::wrapped(width)
+        };
+        self.shape_text((text, None), face, limits)
+    }
+
     /// Shape `text` with the native steps. `after` is the letter that follows
     /// it on its last line; without one that line ends with the width of its
     /// last letter. None without a positive size. The same arguments give the

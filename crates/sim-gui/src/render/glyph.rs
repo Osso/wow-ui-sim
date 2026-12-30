@@ -20,7 +20,6 @@ use super::indented_wrap::{
 };
 use super::inline_layout::InlineBlock;
 use super::inline_markup::WindowShape;
-use super::letter_steps::ShapeLimits;
 use super::shader::{BlendMode, QuadBatch};
 use sim_render::font::spaced_text_height;
 use wow_ui_sim::widget::TextJustify;
@@ -524,12 +523,13 @@ fn shape_text_to_runs(
 ) -> (ShapedText, f32) {
     let line_height = line_height(shape.face.size, shape.face.rule)
         .expect("shape_text_to_runs requires a positive font size");
-    let limits = ShapeLimits {
-        height: Some(shape.bounds_height),
-        ..ShapeLimits::wrapped(text_shape_width(&shape))
-    };
     let buffer = font_system
-        .shape_text((shape.text, None), &shape.face, limits)
+        .shape_wrapped_text(
+            shape.text,
+            &shape.face,
+            text_shape_width(&shape),
+            shape.bounds_height,
+        )
         .expect("a font with a line height has a size");
     let tail = shape_tail(font_system, &buffer, shape.text, &shape.face, shape.indent);
     let total_height = shaped_text_total_height(
