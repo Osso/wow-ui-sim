@@ -2,7 +2,8 @@
 //!
 //! Drives the Lua-visible API and checks both the SimState side-effect and
 //! the `TRACKED_RECIPE_UPDATE` event payload.
-#![cfg(trade_skill_ui_api)]
+// The capture of Mists has neither `C_TradeSkillUI.SetRecipeTracked` nor the event.
+#![cfg(all(trade_skill_ui_api, not(feature = "client-mists")))]
 
 use crate::common;
 
@@ -40,8 +41,6 @@ fn set_recipe_tracked_mutates_sim_state() {
     );
 }
 
-// The capture of Mists has no `TRACKED_RECIPE_UPDATE`.
-#[cfg(not(feature = "client-mists"))]
 #[test]
 fn set_recipe_tracked_fires_update_event_only_on_real_change() {
     let env = WowLuaEnv::new().expect("Lua env");
@@ -131,8 +130,6 @@ fn set_recipe_tracked_keeps_normal_and_recrafting_independent() {
     );
 }
 
-// The capture of Mists has no `TRACKED_RECIPE_UPDATE`.
-#[cfg(not(feature = "client-mists"))]
 #[test]
 fn tracked_recipes_roundtrip_through_admin_saved_variables() {
     let dir = tempdir().expect("tempdir");
