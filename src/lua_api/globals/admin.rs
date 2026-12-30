@@ -16,6 +16,7 @@ mod cast_inputs;
 use std::collections::BTreeSet;
 
 use crate::lua_api::game_data::{AuraIcon, AuraInfo, CastingState, SpellCooldownState};
+use crate::lua_api::globals::unit_api::tokens_of_unit;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::script_helpers::root_dispatch_values;
 use crate::lua_api::state::{DEFAULT_LFG_QUEUE_POP_DELAY_SECONDS, FormChange, SimState};
@@ -82,7 +83,7 @@ use super::admin_party_target_helpers::{
     clear_focus, clear_target, kill_party_member, res_party_member, set_focus, set_focus_health,
     set_focus_power, set_focus_type, set_party_leader, set_party_member,
     set_party_member_connected, set_party_member_health, set_party_size, set_rot_damage,
-    set_target, set_target_interactable, set_target_power, set_target_type,
+    set_target, set_target_health, set_target_interactable, set_target_power, set_target_type,
 };
 #[cfg(feature = "retail-12-1-5")]
 use super::admin_party_target_helpers::{set_party_member_faction, set_party_member_pvp};
@@ -2051,12 +2052,15 @@ pub(super) fn dispatch_health_events(
     max_changed: bool,
 ) -> LuaResult<()> {
     crate::lua_api::frame::methods::widgets::update_health_bars(state, unit)?;
-    let unit = crate::lua_api::methods::create_string(state, unit);
-    let events = ["UNIT_HEALTH", "UNIT_MAXHEALTH"];
-    dispatch_events_with(state, &events[..1 + usize::from(max_changed)], &[unit])
+    let events = &["UNIT_HEALTH", "UNIT_MAXHEALTH"][..1 + usize::from(max_changed)];
+    let tokens = tokens_of_unit(&*borrow_state(state)?, unit);
+    tokens.iter().try_for_each(|token| {
+        let unit = crate::lua_api::methods::create_string(state, token);
+        dispatch_events_with(state, events, &[unit])
+    })
 }
 
-fn set_player_power(state: &mut LuaState) -> LuaResult<u32> {
+pub(super) fn set_player_power(state: &mut LuaState) -> LuaResult<u32> {
     let cur = i32::from_stack(state, 1)?;
     let max = i32::from_stack(state, 2)?;
     let power_type = Option::<i32>::from_stack(state, 3)?;
@@ -2095,9 +2099,6 @@ fn announce_player_power(state: &mut LuaState, change: &PowerChange) -> LuaResul
     if ACTIVE == ClientProfile::Wrath {
         return Ok(());
     }
-    let Some(args) = power_event_args(state, "player", change.power_type) else {
-        return Ok(());
-    };
     let mut events = Vec::new();
     if ACTIVE == ClientProfile::WowForever && change.max {
         events.push("UNIT_MAXPOWER");
@@ -2105,7 +2106,22 @@ fn announce_player_power(state: &mut LuaState, change: &PowerChange) -> LuaResul
     if change.current {
         events.extend(["UNIT_POWER_UPDATE", "UNIT_POWER_FREQUENT"]);
     }
-    dispatch_events_with(state, &events, &args)
+    dispatch_power_events_with(state, "player", change.power_type, &events)
+}
+
+fn dispatch_power_events_with(
+    state: &mut LuaState,
+    unit: &str,
+    power_type: i32,
+    events: &[&str],
+) -> LuaResult<()> {
+    let tokens = tokens_of_unit(&*borrow_state(state)?, unit);
+    for token in tokens {
+        if let Some(args) = power_event_args(state, &token, power_type) {
+            dispatch_events_with(state, events, &args)?;
+        }
+    }
+    Ok(())
 }
 
 /// Send the events with the same arguments. A listener can collect garbage: the Lua stack
@@ -2198,11 +2214,8 @@ pub(super) fn dispatch_power_events(
     }
     // INFERRED: mirror supplied Essence's max-before-update policy. Forever's
     // UnitDocumentation declares both payloads; native emission order is unknown.
-    let Some(args) = power_event_args(state, unit, power_type) else {
-        return Ok(());
-    };
-    let events = ["UNIT_MAXPOWER", "UNIT_POWER_UPDATE"];
-    dispatch_events_with(state, &events[usize::from(!max_changed)..], &args)
+    let events = &["UNIT_MAXPOWER", "UNIT_POWER_UPDATE"][usize::from(!max_changed)..];
+    dispatch_power_events_with(state, unit, power_type, events)
 }
 
 /// The unit and power token arguments of the power events; nothing for a type without a token.
@@ -2219,24 +2232,6 @@ fn is_secondary_player_power_type(power_type: i32) -> bool {
         power_type,
         4 | 5 | 6 | 7 | 8 | 9 | 11 | 12 | 13 | 16 | 17 | 18
     )
-}
-
-fn set_target_health(state: &mut LuaState) -> LuaResult<u32> {
-    let cur = i32::from_stack(state, 1)?;
-    let max = i32::from_stack(state, 2)?;
-    let changed = {
-        let mut st = borrow_state_mut(state)?;
-        st.current_target.as_mut().map(|t| {
-            let changed = t.health_max != max;
-            t.health = cur;
-            t.health_max = max;
-            changed
-        })
-    };
-    if let Some(changed) = changed {
-        dispatch_health_events(state, "target", changed)?;
-    }
-    Ok(0)
 }
 
 // ── Internal helpers ──────────────────────────────────────────────────────────

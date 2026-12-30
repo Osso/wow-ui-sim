@@ -1,5 +1,6 @@
 use crate::c_api::helpers::ensure_namespace;
 use crate::lua_api::globals::inventory_slot;
+use crate::lua_api::globals::targeting_verbs::unit_record;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
@@ -252,10 +253,8 @@ fn get_armor_effectiveness(state: &mut LuaState) -> LuaResult<u32> {
 
 fn get_armor_effectiveness_against_target(state: &mut LuaState) -> LuaResult<u32> {
     let armor = f64::from_stack(state, 1)?;
-    let target_level = borrow_state(state)?
-        .current_target
-        .as_ref()
-        .map(|target| target.level as f64);
+    let target_level =
+        unit_record(&*borrow_state(state)?, "target").map(|target| target.level as f64);
     let Some(target_level) = target_level else {
         return Ok(0);
     };

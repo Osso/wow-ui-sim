@@ -22,6 +22,7 @@
 use crate::class_power::class_pool;
 use crate::lua_api::game_data::{PARTY_MANA, PartyMember};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+use crate::lua_api::globals::targeting_verbs::keep_selected_members;
 use crate::lua_api::globals::unit_api::active_group_member_index;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_bridge::FromStack;
@@ -217,6 +218,7 @@ fn decline_group(_state: &mut LuaState) -> LuaResult<u32> {
 /// Clear roster and group metadata when the player leaves the group.
 pub(crate) fn clear_party_roster(state: &mut LuaState) -> LuaResult<()> {
     let mut st = borrow_state_mut(state)?;
+    keep_selected_members(&mut st);
     st.party_members.clear();
     st.raid_assignments.clear();
     st.player_raid_subgroup = None;
@@ -237,6 +239,34 @@ pub(crate) fn clear_party_roster(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
+/// Take one member out of the group. INFERRED: the local player leads after the leader left.
+fn remove_member(sim: &mut crate::lua_api::state::SimState, index: usize) {
+    keep_selected_members(sim);
+    let member = sim.party_members.remove(index);
+    #[cfg(any(feature = "retail-12-0-7", feature = "client-wrath"))]
+    sim.party_assistants.remove(&member.name);
+    #[cfg(feature = "retail-12-0-7")]
+    sim.party_assistant_exclusions.remove(&member.name);
+    sim.raid_assignments
+        .retain(|(_, name)| *name != member.name);
+    sim.party_leader_index = match sim.party_leader_index {
+        Some(leader) if leader == index => None,
+        Some(leader) if leader > index => Some(leader - 1),
+        leader => leader,
+    };
+}
+
+pub(crate) fn remove_member_named(sim: &mut crate::lua_api::state::SimState, name: &str) -> bool {
+    let index = sim
+        .party_members
+        .iter()
+        .position(|member| member.name == name);
+    if let Some(index) = index {
+        remove_member(sim, index);
+    }
+    index.is_some()
+}
+
 /// `LeaveParty()` — clear members + active flag.
 fn leave_party(state: &mut LuaState) -> LuaResult<u32> {
     clear_party_roster(state)?;
@@ -250,13 +280,7 @@ fn remove_from_party(state: &mut LuaState) -> LuaResult<u32> {
     let Some(name) = required_string(state, 1) else {
         return Ok(0);
     };
-    let removed = {
-        let mut st = borrow_state_mut(state)?;
-        let before = st.party_members.len();
-        st.party_members.retain(|m| m.name != name);
-        before != st.party_members.len()
-    };
-    if removed {
+    if remove_member_named(&mut *borrow_state_mut(state)?, &name) {
         push_event(state, "GROUP_ROSTER_UPDATE")?;
     }
     Ok(0)
@@ -271,12 +295,10 @@ pub(crate) fn uninvite_unit(state: &mut LuaState) -> LuaResult<u32> {
     let removed = {
         let mut st = borrow_state_mut(state)?;
         if let Some(index) = active_group_member_index(&st, &token) {
-            st.party_members.remove(index);
+            remove_member(&mut st, index);
             true
         } else {
-            let before = st.party_members.len();
-            st.party_members.retain(|m| m.name != token);
-            before != st.party_members.len()
+            remove_member_named(&mut st, &token)
         }
     };
     if removed {

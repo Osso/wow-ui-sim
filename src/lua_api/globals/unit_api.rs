@@ -1,6 +1,9 @@
 //! Minimal unit helpers still referenced outside the deleted mlua module.
 
-use crate::lua_api::state::SimState;
+use super::unit_misc::{existing_guid_for_unit, party_index_for_guid};
+use crate::lua_api::state::{SEEDED_LOCAL_CHARACTER_GUID, SimState};
+use sim_input::TargetInfo;
+use std::sync::LazyLock;
 
 pub fn parse_party_index(unit: &str) -> Option<usize> {
     parse_group_index(unit, "party")
@@ -39,6 +42,7 @@ pub(crate) fn active_group_member_index(sim: &SimState, unit: &str) -> Option<us
     if !sim.party_group_active {
         return None;
     }
+    let unit = canonical_unit(sim, unit);
     let index = match parse_party_index(unit) {
         Some(index) => index,
         // INFERRED roster order: the player is row 1; modeled peers follow.
@@ -55,14 +59,56 @@ pub(crate) fn pet_name(sim: &SimState) -> String {
 
 /// The token that the simulator state describes. `mouseover` names the unit of the unit frame
 /// under the pointer. The `raidN` of the local player names `player`, in the roster order of
-/// GetRaidRosterInfo. A named unit gets its lowercase spelling.
+/// GetRaidRosterInfo. `target` and `focus` name `player` or `partyN` while the selected unit is
+/// the player or a group member. A named unit gets its lowercase spelling.
 pub(crate) fn canonical_unit<'a>(sim: &'a SimState, unit: &'a str) -> &'a str {
     let unit = resolve_mouseover(sim, unit);
     if is_raid_group(sim) && parse_raid_index(unit) == Some(0) {
-        "player"
-    } else {
-        named_unit(unit).unwrap_or(unit)
+        return "player";
     }
+    let unit = named_unit(unit).unwrap_or(unit);
+    selected_unit(sim, unit)
+        .and_then(|selected| own_token(sim, &selected.guid))
+        .unwrap_or(unit)
+}
+
+/// The stored record of the unit that `target` or `focus` selects. Its values are the current ones
+/// only for a unit outside the group.
+fn selected_unit<'a>(sim: &'a SimState, token: &str) -> Option<&'a TargetInfo> {
+    match token {
+        "target" => sim.current_target.as_ref(),
+        "focus" => sim.current_focus.as_ref(),
+        _ => None,
+    }
+}
+
+/// `player` or `partyN` for a GUID of the active group.
+fn own_token(sim: &SimState, guid: &str) -> Option<&'static str> {
+    static PARTY_TOKENS: LazyLock<[String; 40]> =
+        LazyLock::new(|| std::array::from_fn(|index| format!("party{}", index + 1)));
+    if guid == SEEDED_LOCAL_CHARACTER_GUID {
+        return Some("player");
+    }
+    if !sim.party_group_active {
+        return None;
+    }
+    let index = party_index_for_guid(sim, guid)?;
+    PARTY_TOKENS.get(index).map(String::as_str)
+}
+
+/// Each token that names the unit now: its own one, then `target` and `focus`. A change of the unit
+/// is an event for each of them.
+pub(crate) fn tokens_of_unit(sim: &SimState, unit: &str) -> Vec<String> {
+    let own = canonical_unit(sim, unit);
+    let guid = existing_guid_for_unit(sim, own);
+    let selections = ["target", "focus"].into_iter().filter(|token| {
+        let selected = selected_unit(sim, token);
+        *token != own && selected.is_some_and(|selected| Some(&selected.guid) == guid.as_ref())
+    });
+    std::iter::once(own)
+        .chain(selections)
+        .map(str::to_owned)
+        .collect()
 }
 
 pub(crate) fn raid_roster_index(sim: &SimState, unit: &str) -> Option<usize> {

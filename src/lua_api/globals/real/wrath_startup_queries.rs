@@ -224,29 +224,7 @@ fn unit_is_party_leader(state: &mut LuaState) -> LuaResult<u32> {
     let unit = String::from_stack(state, 1)?;
     let leader = {
         let sim = borrow_state(state)?;
-        let alias_guid = match unit.as_str() {
-            "target" => sim
-                .current_target
-                .as_ref()
-                .map(|target| target.guid.as_str()),
-            "focus" => sim
-                .current_focus
-                .as_ref()
-                .map(|target| target.guid.as_str()),
-            _ => None,
-        };
-        if let Some(guid) = alias_guid {
-            let leader_token = sim.party_leader_index.map_or_else(
-                || "player".to_string(),
-                |index| format!("party{}", index + 1),
-            );
-            is_group_leader(&sim, &leader_token)
-                && guid == super::super::unit_misc::guid_for_unit(&sim, &leader_token)
-        } else if matches!(unit.as_str(), "pet" | "vehicle") {
-            false
-        } else {
-            is_group_leader(&sim, &unit)
-        }
+        !matches!(unit.as_str(), "pet" | "vehicle") && is_group_leader(&sim, &unit)
     };
     state.push(if leader { Val::Num(1.0) } else { Val::Nil });
     Ok(1)

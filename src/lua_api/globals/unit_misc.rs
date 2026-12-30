@@ -559,8 +559,10 @@ fn unit_is_unit(state: &mut LuaState) -> LuaResult<u32> {
 
 fn unit_affecting_combat(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
-    let in_combat = matches!(unit.as_str(), "player" | "pet" | "vehicle")
-        && borrow_state(state)?.player.in_combat;
+    let in_combat = {
+        let sim = borrow_state(state)?;
+        matches!(canonical_unit(&sim, &unit), "player" | "pet" | "vehicle") && sim.player.in_combat
+    };
     state.push(Val::Bool(in_combat));
     Ok(1)
 }
@@ -574,12 +576,12 @@ fn player_is_in_combat(state: &mut LuaState) -> LuaResult<u32> {
 
 fn unit_is_feign_death(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
-    let feigning = unit == "player"
-        && borrow_state(state)?
-            .world
-            .mirror_timers
-            .iter()
-            .any(|timer| timer.name.eq_ignore_ascii_case("FEIGNDEATH"));
+    let feigning = {
+        let sim = borrow_state(state)?;
+        let mut timers = sim.world.mirror_timers.iter();
+        canonical_unit(&sim, &unit) == "player"
+            && timers.any(|timer| timer.name.eq_ignore_ascii_case("FEIGNDEATH"))
+    };
     state.push(Val::Bool(feigning));
     Ok(1)
 }

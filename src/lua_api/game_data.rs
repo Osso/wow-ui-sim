@@ -382,10 +382,7 @@ fn damage_explicit_unit(
 fn heal_explicit_unit(sim: &mut super::state::SimState, guid: &str, amount: i32) -> Option<String> {
     use super::globals::unit_misc::{guid_for_unit, party_index_for_guid};
     if guid == guid_for_unit(sim, "player") {
-        let token = heal_player(sim, amount)?;
-        let health = sim.player.health;
-        sync_target_health(sim, guid, health);
-        return Some(token);
+        return heal_player(sim, amount);
     }
     let index = party_index_for_guid(sim, guid);
     let Some(index) = index.filter(|_| sim.party_group_active) else {
@@ -396,8 +393,6 @@ fn heal_explicit_unit(sim: &mut super::state::SimState, guid: &str, amount: i32)
         return None;
     }
     unit.health = (unit.health + amount).min(unit.health_max);
-    let health = unit.health;
-    sync_target_health(sim, guid, health);
     Some(format!("party{}", index + 1))
 }
 
@@ -419,6 +414,7 @@ fn heal_friendly_target(
     Some(token)
 }
 
+/// The target and the focus can be the same unit outside the group.
 fn sync_target_health(sim: &mut super::state::SimState, guid: &str, health: i32) {
     for unit in [&mut sim.current_target, &mut sim.current_focus]
         .into_iter()
@@ -480,26 +476,11 @@ fn apply_heal_to_target(
     state: &std::rc::Rc<std::cell::RefCell<super::state::SimState>>,
     amount: i32,
 ) -> Option<String> {
-    let mut s = state.borrow_mut();
-    if let Some(ref mut t) = s.current_target {
-        if !t.is_enemy {
-            if t.health <= 0 {
-                return None;
-            }
-            t.health = (t.health + amount).min(t.health_max);
-            let healed = t.health;
-            let unit_id = t.unit_id.clone();
-            if let Some(idx) = super::globals::unit_api::parse_party_index(&unit_id) {
-                if let Some(m) = s.party_members.get_mut(idx) {
-                    m.health = healed;
-                }
-            }
-            Some(unit_id)
-        } else {
-            heal_player(&mut s, amount)
-        }
-    } else {
-        heal_player(&mut s, amount)
+    let mut sim = state.borrow_mut();
+    let friend = sim.current_target.as_ref().filter(|unit| !unit.is_enemy);
+    match friend.map(|unit| unit.guid.clone()) {
+        Some(guid) => heal_explicit_unit(&mut sim, &guid, amount),
+        None => heal_player(&mut sim, amount),
     }
 }
 

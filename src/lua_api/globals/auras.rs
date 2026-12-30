@@ -354,8 +354,8 @@ fn collect_existing_unit_auras(
     if let Some(index) = super::unit_api::active_group_member_index(sim, unit) {
         return party_member_auras(sim, index, filter);
     }
-    if unit == "target" {
-        return target_unit_auras(sim, filter);
+    if unit == "target" && sim.current_target.is_some() {
+        return matching_auras(&sim.target_auras, filter);
     }
     Vec::new()
 }
@@ -382,23 +382,6 @@ fn party_member_auras(
         AuraFilter::Harmful => member.debuffs.clone(),
         AuraFilter::ExternalDefensive | AuraFilter::Maw => Vec::new(),
     }
-}
-
-/// The `target` token names the selected unit, so its auras follow that unit's
-/// own state: the player's lists when the player is targeted, a grouped
-/// member's stored lists for a member target, and the stored target aura state
-/// (the hostile-target projection) otherwise.
-fn target_unit_auras(sim: &crate::lua_api::state::SimState, filter: AuraFilter) -> Vec<AuraInfo> {
-    let Some(target) = sim.current_target.as_ref() else {
-        return Vec::new();
-    };
-    if target.guid == crate::lua_api::state::SEEDED_LOCAL_CHARACTER_GUID {
-        return matching_auras(&sim.player.buffs, filter);
-    }
-    if let Some(index) = super::unit_misc::party_index_for_guid(sim, &target.guid) {
-        return party_member_auras(sim, index, filter);
-    }
-    matching_auras(&sim.target_auras, filter)
 }
 
 /// INFERRED token identity and live ownership timing; never mutates stored AuraInfo.
@@ -1340,23 +1323,35 @@ mod tests {
         sim.player.buffs.push(named_aura("Player Debuff", false, 2));
         sim.target_auras = vec![named_aura("Target Debuff", false, 3)];
 
-        assert!(target_unit_auras(&sim, AuraFilter::Helpful).is_empty());
+        assert!(collect_existing_unit_auras(&sim, "target", AuraFilter::Helpful).is_empty());
 
         sim.current_target = Some(selected_target(
             crate::lua_api::state::SEEDED_LOCAL_CHARACTER_GUID,
         ));
         assert_eq!(
-            aura_names(target_unit_auras(&sim, AuraFilter::Helpful)),
+            aura_names(collect_existing_unit_auras(
+                &sim,
+                "target",
+                AuraFilter::Helpful
+            )),
             vec!["Player Buff"]
         );
         assert_eq!(
-            aura_names(target_unit_auras(&sim, AuraFilter::Harmful)),
+            aura_names(collect_existing_unit_auras(
+                &sim,
+                "target",
+                AuraFilter::Harmful
+            )),
             vec!["Player Debuff"]
         );
         sim.current_target = Some(selected_target("Creature-0-0-0-0-448-000001"));
-        assert!(target_unit_auras(&sim, AuraFilter::Helpful).is_empty());
+        assert!(collect_existing_unit_auras(&sim, "target", AuraFilter::Helpful).is_empty());
         assert_eq!(
-            aura_names(target_unit_auras(&sim, AuraFilter::Harmful)),
+            aura_names(collect_existing_unit_auras(
+                &sim,
+                "target",
+                AuraFilter::Harmful
+            )),
             vec!["Target Debuff"]
         );
     }

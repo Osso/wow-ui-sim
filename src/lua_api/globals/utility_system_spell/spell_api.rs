@@ -26,6 +26,11 @@ pub(super) struct UnitVitals {
     present: bool,
 }
 
+fn names_player(state: &LuaState, unit: &str) -> bool {
+    let sim = borrow_state(state).expect("sim state should exist");
+    crate::lua_api::globals::unit_api::canonical_unit(&sim, unit) == "player"
+}
+
 pub(super) fn lookup_unit_vitals(state: &LuaState, unit: &str) -> UnitVitals {
     let sim = borrow_state(state).expect("sim state should exist");
     let unit = crate::lua_api::globals::unit_api::canonical_unit(&sim, unit);
@@ -379,7 +384,7 @@ fn requested_power_values(
             max: vitals.power_max,
         };
     }
-    if unit == "player"
+    if names_player(state, unit)
         && is_secondary_power_type(Some(requested.into()))
         && let Some(power) = lookup_secondary_player_power(state, requested)
     {

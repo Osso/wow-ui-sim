@@ -285,17 +285,42 @@ pub(crate) fn target_snapshot_for_guid(sim: &SimState, guid: &str) -> Option<Tar
     if player.guid == guid {
         return Some(player);
     }
-    if let Some(unit) = sim
-        .current_target
+    if let Some(member) = group_member_record(sim, guid) {
+        return Some(member);
+    }
+    sim.current_target
         .iter()
         .chain(sim.current_focus.iter())
         .chain(sim.enemy_pool.iter())
         .find(|unit| unit.guid == guid)
-    {
-        return Some(unit.clone());
+        .cloned()
+}
+
+fn group_member_record(sim: &SimState, guid: &str) -> Option<TargetInfo> {
+    let index = super::unit_misc::party_index_for_guid(sim, guid)?;
+    resolve_party_token(sim, &format!("party{}", index + 1))
+}
+
+/// Before members leave the group: a selected one stays selected with its last values.
+/// UNKNOWN: whether the native client keeps the selection.
+pub(crate) fn keep_selected_members(sim: &mut SimState) {
+    let guids = [
+        &sim.current_target,
+        &sim.current_focus,
+        &sim.previous_target,
+    ]
+    .map(|unit| unit.as_ref().map(|unit| unit.guid.clone()));
+    let [target, focus, previous] =
+        guids.map(|guid| guid.and_then(|guid| group_member_record(sim, &guid)));
+    for (selection, member) in [
+        (&mut sim.current_target, target),
+        (&mut sim.current_focus, focus),
+        (&mut sim.previous_target, previous),
+    ] {
+        if member.is_some() {
+            *selection = member;
+        }
     }
-    super::unit_misc::party_index_for_guid(sim, guid)
-        .and_then(|index| resolve_party_token(sim, &format!("party{}", index + 1)))
 }
 
 fn assisted_target_for_unit(sim: &SimState, token: &str) -> Option<TargetInfo> {

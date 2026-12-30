@@ -716,6 +716,7 @@ pub fn resize_party_state(state: &mut crate::lua_api::SimState, size: usize) {
         };
         state.party_members.push(member);
     }
+    crate::lua_api::globals::targeting_verbs::keep_selected_members(state);
     state.party_members.truncate(clamped_size);
     state.party_group_active = !state.party_members.is_empty();
     state.party_leader_index = None;

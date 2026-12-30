@@ -305,7 +305,10 @@ impl WowLuaEnv {
             self.lua.borrow_mut().state_mut(),
             unit,
         )?;
-        self.fire_event_with_args("UNIT_HEALTH", &[self.lua_string(unit)])
+        let tokens = super::globals::unit_api::tokens_of_unit(&self.state().borrow(), unit);
+        tokens.iter().try_for_each(|token| {
+            self.fire_event_with_args("UNIT_HEALTH", &[self.lua_string(token)])
+        })
     }
 
     /// Fire an event with arguments to all registered frames.

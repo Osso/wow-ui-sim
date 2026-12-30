@@ -456,7 +456,7 @@ fn push_raid_roster_info(
     state.push(class_file);
     state.push(zone);
     state.push(Val::Bool(true));
-    state.push(Val::Bool(member.dead_since.is_some()));
+    state.push(Val::Bool(member.health <= 0));
     state.push(assignment);
     state.push(Val::Nil);
     state.push(assigned_role);
@@ -604,10 +604,10 @@ fn push_unit_name(state: &mut LuaState, name_rules: bool) -> LuaResult<u32> {
     }
     let name = unit_name_for(state, &unit)?;
     let secret = unit_identity_is_secret(state, &unit, &name, name_rules)?;
-    let surname = if forever && unit == "player" {
-        borrow_state(state)?.player.surname.clone()
-    } else {
-        None
+    let surname = {
+        let sim = borrow_state(state)?;
+        let is_player = forever && canonical_unit(&sim, &unit) == "player";
+        is_player.then(|| sim.player.surname.clone()).flatten()
     };
     let value = identity_output(state, &name, secret);
     state.push(value);

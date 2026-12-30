@@ -927,6 +927,9 @@ mod secure_helpers_surface;
 #[path = "../secure_print.rs"]
 mod secure_print;
 
+#[path = "../selected_unit_state.rs"]
+mod selected_unit_state;
+
 #[path = "../settings_loaded_notification.rs"]
 mod settings_loaded_notification;
 

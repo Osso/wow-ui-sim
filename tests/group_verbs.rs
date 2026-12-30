@@ -153,10 +153,11 @@ fn a_member_keeps_its_guid_when_another_member_leaves() {
         r#"
         A_Admin.SetPartySize(3)
         local name, guid = UnitName("party2"), UnitGUID("party2")
-        RemoveFromParty(UnitName("party1"))
+        local uninvite = UninviteUnit or C_PartyInfo.UninviteUnit
+        uninvite(UnitName("party1"))
         assert(UnitName("party1") == name and UnitGUID("party1") == guid)
         assert(UnitTokenFromGUID == nil or UnitTokenFromGUID(guid) == "party1")
-        InviteToGroup("Newcomer")
+        A_Admin.SetPartySize(3)
         assert(UnitGUID("party3") ~= UnitGUID("party1") and UnitGUID("party3") ~= UnitGUID("party2"))
         "#,
     )

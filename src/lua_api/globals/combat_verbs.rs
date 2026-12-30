@@ -48,6 +48,8 @@ use crate::lua_api::globals::spellbook_data;
 use crate::lua_api::globals::state_backed_queries::{
     dispatch_formatted_game_error, dispatch_named_game_error,
 };
+use crate::lua_api::globals::targeting_verbs::unit_record;
+use crate::lua_api::globals::unit_api::tokens_of_unit;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, extract_frame_id,
     table_get, val_to_string,
@@ -61,6 +63,7 @@ use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaApiMut, LuaResult, Val};
 use sim_input::TargetInfo;
+use std::borrow::Cow;
 
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) mod pet_cast;
@@ -433,13 +436,11 @@ fn selected_unit(state: &mut LuaState, spell_id: u32) -> LuaResult<Option<&'stat
     }
     let sim = borrow_state(state)?;
     // A friend that the spell does not accept keeps the cast, which then waits for another unit.
-    let keeps_target = sim
-        .current_target
-        .as_ref()
-        .is_some_and(|unit| !unit.is_enemy || game_data::spell_accepts(spell_id, unit));
+    let keeps_target = unit_record(&sim, "target")
+        .is_some_and(|unit| !unit.is_enemy || game_data::spell_accepts(spell_id, &unit));
     let to_player = !keeps_target
         && sim.cvars.get_bool("autoSelfCast")
-        && super::targeting_verbs::unit_record(&sim, "player")
+        && unit_record(&sim, "player")
             .is_some_and(|player| game_data::spell_accepts(spell_id, &player));
     Ok(Some(if to_player { "player" } else { "target" }))
 }
@@ -601,7 +602,7 @@ fn receive_sent_cast(state: &mut LuaState, cast_id: u32, request: CastRequest) -
 /// Keep a sent cast with the unit that it has now. INFERRED: one cast waits, the last one.
 fn queue_sent_cast(state: &mut LuaState, cast_id: u32, mut request: CastRequest) -> LuaResult<()> {
     drop_queued_cast(state)?;
-    let unit = target_of(&*borrow_state(state)?, &request).cloned();
+    let unit = target_of(&*borrow_state(state)?, &request).map(Cow::into_owned);
     request.recipient = unit;
     borrow_state_mut(state)?.queued_cast = Some(QueuedCast {
         request,
@@ -701,13 +702,14 @@ fn is_repeated_item_cast(sim: &SimState, request: &CastRequest) -> bool {
 }
 
 fn spell_is_ready(sim: &SimState, request: &CastRequest) -> bool {
-    refusal::cast_is_ready(sim, request, target_of(sim, request))
+    refusal::cast_is_ready(sim, request, target_of(sim, request).as_deref())
 }
 
-fn target_of<'a>(sim: &'a SimState, request: &'a CastRequest) -> Option<&'a TargetInfo> {
+fn target_of<'a>(sim: &'a SimState, request: &'a CastRequest) -> Option<Cow<'a, TargetInfo>> {
     let reads_target = request.without_recipient == WithoutRecipient::UsesTarget;
     let target = || current_target_for(sim, request.spell_id).filter(|_| reads_target);
-    request.recipient.as_ref().or_else(target)
+    let recipient = request.recipient.as_ref().map(Cow::Borrowed);
+    recipient.or_else(target)
 }
 
 /// Refuse a cast that the range, a cooldown or the power stops, and that the queue does not take.
@@ -717,7 +719,7 @@ fn refuse_unready(state: &mut LuaState, request: &CastRequest) -> LuaResult<bool
     let goes_on = {
         let sim = borrow_state(state)?;
         spell_is_ready(&sim, request)
-            || refusal::cast_can_wait(&sim, request, target_of(&sim, request))
+            || refusal::cast_can_wait(&sim, request, target_of(&sim, request).as_deref())
     };
     if !goes_on && !repeat_waits_quietly(&*borrow_state(state)?, request) {
         report_item_cooldown(state, request)?;
@@ -869,14 +871,13 @@ fn send_cast(state: &mut LuaState, cast_id: u32, request: &CastRequest) -> LuaRe
 
 /// The current target if it is a valid target of the spell. A cast on Wrath goes on with a dead friend
 /// (UNKNOWN there), so only the reaction counts.
-fn current_target_for(sim: &SimState, spell_id: u32) -> Option<&TargetInfo> {
+fn current_target_for(sim: &SimState, spell_id: u32) -> Option<Cow<'_, TargetInfo>> {
     let is_valid = if targeting_cursor::HAS_CURSOR {
         game_data::spell_can_have
     } else {
         game_data::spell_has_reaction
     };
-    let target = sim.current_target.as_ref();
-    target.filter(|unit| is_valid(spell_id, unit))
+    unit_record(sim, "target").filter(|unit| is_valid(spell_id, unit))
 }
 
 fn open_spell_profession(state: &mut LuaState, spell_id: u32, skill_line: i32) -> LuaResult<()> {
@@ -960,8 +961,11 @@ fn dispatch_instant_spell_effect(
     match game_data::apply_spell_to_state(&app_data.sim_state, spell_id, recipient) {
         Some(SpellEffectResult::UnitHealthChanged(unit_id)) => {
             update_health_bars(state, &unit_id)?;
-            let unit = create_string(state, &unit_id);
-            fire_named_event_state(state, "UNIT_HEALTH", &[unit]);
+            let tokens = tokens_of_unit(&*borrow_state(state)?, &unit_id);
+            for token in tokens {
+                let unit = create_string(state, &token);
+                fire_named_event_state(state, "UNIT_HEALTH", &[unit]);
+            }
         }
         #[cfg(not(modern_retail_api))]
         Some(SpellEffectResult::TrackingChanged) => {

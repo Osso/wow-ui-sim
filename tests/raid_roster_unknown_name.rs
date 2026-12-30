@@ -19,7 +19,7 @@ fn fixture_env() -> WowLuaEnv {
         member.class_index = 2;
         member.level = 67;
         member.connected = false;
-        member.dead_since = Some(std::time::Instant::now());
+        member.health = 0;
         state.party_members[1].name = "Unaffected".into();
     }
     env.exec(

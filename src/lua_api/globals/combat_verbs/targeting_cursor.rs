@@ -10,6 +10,7 @@ use crate::lua_api::SimState;
 use crate::lua_api::env::WowLuaEnv;
 use crate::lua_api::game_data::{self, CastRequest, SpellTargetType, WithoutRecipient};
 use crate::lua_api::globals::state_backed_queries::dispatch_named_game_error;
+use crate::lua_api::globals::targeting_verbs::unit_record;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_api::spellcast_events::fire_player_cast_event;
@@ -34,9 +35,9 @@ pub(super) enum TargetCheck {
 pub(super) fn check_target(sim: &SimState, request: &CastRequest) -> TargetCheck {
     let spell_id = request.spell_id;
     let reads_target = request.without_recipient == WithoutRecipient::UsesTarget;
-    let target = sim.current_target.as_ref();
+    let target = unit_record(sim, "target");
     let unit = request.recipient.as_ref();
-    let unit = unit.or(target.filter(|_| reads_target));
+    let unit = unit.or(target.as_deref().filter(|_| reads_target));
     let fits = !game_data::spell_names_unit(spell_id)
         || unit.is_some_and(|unit| game_data::spell_can_have(spell_id, unit));
     let needs_enemy = game_data::spell_target_type(spell_id) == SpellTargetType::Harmful;
@@ -47,7 +48,7 @@ pub(super) fn check_target(sim: &SimState, request: &CastRequest) -> TargetCheck
         TargetCheck::NoTarget
     } else if HAS_CURSOR && !needs_enemy {
         TargetCheck::NeedsCursor
-    } else if unit.or(target).is_none() {
+    } else if unit.is_none() && target.is_none() {
         TargetCheck::NoTarget
     } else {
         TargetCheck::BadTarget

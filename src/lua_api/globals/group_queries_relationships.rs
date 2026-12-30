@@ -138,7 +138,10 @@ pub(super) fn unit_is_owner_or_controller_of_unit(state: &mut LuaState) -> LuaRe
 /// `UnitIsPVP(unit)` reads the PvP flag of the player and, on Retail, the supplied roster.
 pub(super) fn unit_is_pvp(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
-    let is_pvp = unit == "player" && borrow_state(state)?.player.pvp_actual;
+    let is_pvp = {
+        let sim = borrow_state(state)?;
+        canonical_unit(&sim, &unit) == "player" && sim.player.pvp_actual
+    };
     #[cfg(feature = "retail-12-1-5")]
     let is_pvp = is_pvp
         || visible_party_member(&*borrow_state(state)?, &unit)
@@ -454,7 +457,7 @@ pub(crate) fn is_group_assistant(st: &crate::lua_api::state::SimState, unit: &st
 
 #[cfg(feature = "client-wrath")]
 pub(crate) fn is_group_assistant(st: &crate::lua_api::state::SimState, unit: &str) -> bool {
-    let name = if matches!(unit, "player" | "pet" | "vehicle") {
+    let name = if matches!(canonical_unit(st, unit), "player" | "pet" | "vehicle") {
         Some(st.player.name.as_str())
     } else {
         visible_party_member(st, unit).map(|member| member.name.as_str())
@@ -465,7 +468,7 @@ pub(crate) fn is_group_assistant(st: &crate::lua_api::state::SimState, unit: &st
 #[cfg(not(any(feature = "retail-12-0-7", feature = "client-wrath")))]
 pub(crate) fn is_group_assistant(st: &crate::lua_api::state::SimState, unit: &str) -> bool {
     st.everyone_assistant
-        && (matches!(unit, "player" | "pet" | "vehicle")
+        && (matches!(canonical_unit(st, unit), "player" | "pet" | "vehicle")
             || visible_party_member(st, unit).is_some())
 }
 
@@ -522,13 +525,18 @@ pub(super) fn unit_leads_any_group(state: &mut LuaState) -> LuaResult<u32> {
     finish_identity_restricted(state, &[&unit], 1)
 }
 
-fn is_unit_dead(st: &crate::lua_api::state::SimState, unit: &str) -> bool {
+pub(crate) fn is_unit_dead(st: &crate::lua_api::state::SimState, unit: &str) -> bool {
     match canonical_unit(st, unit) {
         "player" | "pet" | "vehicle" => st.player.health <= 0,
         "target" => st.current_target.as_ref().is_some_and(|t| t.health <= 0),
         "focus" => st.current_focus.as_ref().is_some_and(|t| t.health <= 0),
-        other => visible_party_member(st, other).is_some_and(|m| m.dead_since.is_some()),
+        other => visible_party_member(st, other).is_some_and(|m| m.health <= 0),
     }
+}
+
+/// Only the player has a released spirit in the model.
+fn is_ghost(st: &SimState, unit: &str) -> bool {
+    st.death_release.is_ghost && canonical_unit(st, unit) == "player"
 }
 
 /// `UnitIsDeadOrGhost(unit)` — true when the unit is dead or in ghost form.
@@ -548,16 +556,16 @@ pub(super) fn unit_is_dead(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
     let dead = {
         let st = borrow_state(state)?;
-        is_unit_dead(&st, &unit) && !(unit == "player" && st.death_release.is_ghost)
+        is_unit_dead(&st, &unit) && !is_ghost(&st, &unit)
     };
     state.push(Val::Bool(dead));
     Ok(1)
 }
 
-/// `UnitIsGhost(unit)` — only the player's released-spirit form is modeled.
+/// `UnitIsGhost(unit)`
 pub(super) fn unit_is_ghost(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
-    let ghost = unit == "player" && borrow_state(state)?.death_release.is_ghost;
+    let ghost = is_ghost(&*borrow_state(state)?, &unit);
     state.push(Val::Bool(ghost));
     Ok(1)
 }
@@ -621,7 +629,8 @@ pub(super) fn unit_has_incoming_resurrection(state: &mut LuaState) -> LuaResult<
     let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
     let incoming = {
         let st = borrow_state(state)?;
-        matches!(unit.as_str(), "player" | "pet" | "vehicle") && st.pending_resurrect.is_some()
+        matches!(canonical_unit(&st, &unit), "player" | "pet" | "vehicle")
+            && st.pending_resurrect.is_some()
     };
     state.push(Val::Bool(incoming));
     Ok(1)

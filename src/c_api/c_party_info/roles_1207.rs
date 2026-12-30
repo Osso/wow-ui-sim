@@ -4,7 +4,7 @@
 
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::globals::unit_api::{
-    active_group_member_index, parse_party_index, parse_raid_index,
+    active_group_member_index, canonical_unit, parse_party_index, parse_raid_index,
 };
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, val_to_string};
 use crate::lua_api::state::{SEEDED_LOCAL_CHARACTER_GUID, SimState};
@@ -79,6 +79,7 @@ fn resolve_member_name(sim: &SimState, name: &str, exact: bool) -> Option<String
     if !sim.party_group_active {
         return None;
     }
+    let name = canonical_unit(sim, name);
     if matches!(name, "player" | "pet" | "vehicle") || names_match(&sim.player.name, name, exact) {
         return Some(sim.player.name.clone());
     }
@@ -208,26 +209,6 @@ pub(super) fn is_guid_in_group(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn remove_member(sim: &mut SimState, name: &str) -> bool {
-    let Some(index) = sim
-        .party_members
-        .iter()
-        .position(|member| member.name == name)
-    else {
-        return false;
-    };
-    sim.party_members.remove(index);
-    sim.party_assistants.remove(name);
-    sim.party_assistant_exclusions.remove(name);
-    // INFERRED: removal of the leader returns leadership to the local player.
-    sim.party_leader_index = match sim.party_leader_index {
-        Some(leader) if leader == index => None,
-        Some(leader) if leader > index => Some(leader - 1),
-        leader => leader,
-    };
-    true
-}
-
 pub(super) fn uninvite_unit(state: &mut LuaState) -> LuaResult<u32> {
     let (name, exact) = read_name_arguments(state, 2)?;
     reject_restricted_operation(state)?;
@@ -240,7 +221,7 @@ pub(super) fn uninvite_unit(state: &mut LuaState) -> LuaResult<u32> {
         if name == sim.player.name {
             return Ok(0);
         }
-        remove_member(&mut sim, &name)
+        crate::lua_api::globals::group_verbs::remove_member_named(&mut sim, &name)
     };
     if removed {
         dispatch_event_now(state, "GROUP_ROSTER_UPDATE", &[])?;
