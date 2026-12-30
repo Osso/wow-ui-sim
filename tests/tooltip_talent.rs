@@ -1,12 +1,12 @@
-#[cfg(not(vanilla_client_api))]
+#[cfg(any(modern_retail_api, feature = "client-mists"))]
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-#[cfg(not(vanilla_client_api))]
+#[cfg(any(modern_retail_api, feature = "client-mists"))]
 fn env() -> WowLuaEnv {
     crate::common::env_with_tooltip_data()
 }
 
-#[cfg(not(vanilla_client_api))]
+#[cfg(any(modern_retail_api, feature = "client-mists"))]
 const TALENT_SPELL_PAIRS: &[(u32, u32)] = if cfg!(feature = "client-wowforever") {
     &[(134816, 5923), (134817, 1224553)]
 } else if cfg!(feature = "client-mists") {
@@ -39,8 +39,8 @@ fn c_tooltip_info_talent_reuses_spell_tooltips() {
     }
 }
 
-/// Era and Anniversary pass the talent ID of their own talent window.
-#[cfg(not(vanilla_client_api))]
+/// Era and Anniversary pass the talent ID of their own talent window, Wrath its tab and index.
+#[cfg(any(modern_retail_api, feature = "client-mists"))]
 #[test]
 fn game_tooltip_set_talent_populates_spell_lines() {
     let env = env();
@@ -64,12 +64,24 @@ fn game_tooltip_set_talent_populates_spell_lines() {
     }
 }
 
-/// BLIZZARD: Blizzard_TalentUI/Classic/Blizzard_TalentUI.lua, PlayerTalentFrameTalent_OnEnter.
+/// The name that the stock window of the client reads for a talent.
 #[cfg(vanilla_client_api)]
+const TALENT_NAME: &str = "local function talent_name(tab, index)
+    local query = { specializationIndex = tab, talentIndex = index }
+    return C_SpecializationInfo.GetTalentInfo(query).name
+end";
+#[cfg(feature = "client-wrath")]
+const TALENT_NAME: &str = "local function talent_name(tab, index)
+    return (GetTalentInfo(tab, index))
+end";
+
+/// BLIZZARD: Blizzard_TalentUI/Classic/Blizzard_TalentUI.lua, PlayerTalentFrameTalent_OnEnter.
+#[cfg(any(vanilla_client_api, feature = "client-wrath"))]
 #[test]
 fn a_talent_button_of_the_stock_window_shows_its_talent() {
     test_timeout! {
         let env = crate::common::panel_fixtures::started_panel_env();
-        env.exec(include_str!("tooltip_talent/vanilla_hover.lua")).unwrap();
+        env.exec(&format!("{TALENT_NAME}\n{}", include_str!("tooltip_talent/stock_hover.lua")))
+            .unwrap();
     }
 }

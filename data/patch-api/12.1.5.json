@@ -12706,8 +12706,8 @@
         },
         {
           "kind": "test",
-          "reference": "tests/animation_on_play.rs::animation_on_play_observes_committed_group_and_preserves_reentrant_stop",
-          "summary": "Focused regression test proves the modeled root OnPlay dispatch receives the resolved group after state commit and preserves reentrant stop state."
+          "reference": "tests/animation_on_play.rs::a_stop_inside_on_play_does_not_stop_the_group",
+          "summary": "Focused regression test proves the modeled root OnPlay dispatch receives the group after state commit, and that a Stop inside OnPlay does not stop the group."
         },
         {
           "kind": "test",
@@ -12719,7 +12719,7 @@
         "tests/encounter_warning_preview.rs::warning_preview_has_complete_independent_records",
         "tests/encounter_warning_preview.rs::warning_preview_real_blizzard_frame_expires_cancels_and_reuses",
         "tests/encounter_warning_preview.rs::warning_preview_preserves_earlier_retail_record",
-        "tests/animation_on_play.rs::animation_on_play_observes_committed_group_and_preserves_reentrant_stop",
+        "tests/animation_on_play.rs::a_stop_inside_on_play_does_not_stop_the_group",
         "tests/animation_on_play.rs::animation_on_play_routes_set_playing_and_play"
       ],
       "assertions": [],
@@ -12769,8 +12769,8 @@
         },
         {
           "kind": "test",
-          "reference": "tests/animation_on_play.rs::animation_on_play_observes_committed_group_and_preserves_reentrant_stop",
-          "summary": "Focused regression test proves the modeled root OnPlay dispatch receives the resolved group after state commit and preserves reentrant stop state."
+          "reference": "tests/animation_on_play.rs::a_stop_inside_on_play_does_not_stop_the_group",
+          "summary": "Focused regression test proves the modeled root OnPlay dispatch receives the group after state commit, and that a Stop inside OnPlay does not stop the group."
         },
         {
           "kind": "test",
@@ -12782,7 +12782,7 @@
         "tests/encounter_warning_preview.rs::warning_preview_has_complete_independent_records",
         "tests/encounter_warning_preview.rs::warning_preview_real_blizzard_frame_expires_cancels_and_reuses",
         "tests/encounter_warning_preview.rs::warning_preview_preserves_earlier_retail_record",
-        "tests/animation_on_play.rs::animation_on_play_observes_committed_group_and_preserves_reentrant_stop",
+        "tests/animation_on_play.rs::a_stop_inside_on_play_does_not_stop_the_group",
         "tests/animation_on_play.rs::animation_on_play_routes_set_playing_and_play"
       ],
       "assertions": [],

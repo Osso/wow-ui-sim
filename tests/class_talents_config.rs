@@ -25,11 +25,11 @@ fn get_active_config_id_returns_protection_default() {
     let expected = if cfg!(feature = "client-wowforever") {
         1486
     } else {
-        201
+        100_066
     };
     assert_eq!(
         active, expected,
-        "seeded class starts on the profile config"
+        "each specialization has one active config"
     );
 }
 
@@ -58,13 +58,17 @@ fn get_config_ids_by_spec_id_returns_two_configs_per_paladin_spec() {
 
 #[cfg(feature = "client-wowforever")]
 #[test]
-fn forever_config_ids_match_camelot_class_specializations() {
+fn a_new_forever_character_has_no_loadouts() {
     let env = env();
-    let (paladin, mage, retail): (Vec<i32>, Vec<i32>, Vec<i32>) = env.eval(
-        "return C_ClassTalents.GetConfigIDsBySpecID(1486), C_ClassTalents.GetConfigIDsBySpecID(1482), C_ClassTalents.GetConfigIDsBySpecID(66)").unwrap();
-    assert_eq!(paladin, vec![1486]);
-    assert_eq!(mage, vec![1482]);
-    assert!(retail.is_empty());
+    env.exec(
+        r#"
+        for _, specID in ipairs({1486, 1482, 66}) do
+            assert(#C_ClassTalents.GetConfigIDsBySpecID(specID) == 0, specID)
+        end
+        assert(#C_ClassTalents.GetConfigIDsBySpecID() == 0)
+        "#,
+    )
+    .unwrap();
 }
 
 #[test]
@@ -188,7 +192,7 @@ fn initialize_view_loadout_drives_trait_node_spec_visibility() {
         .unwrap();
 
     assert_eq!(
-        active_config, 201,
+        active_config, 100_066,
         "viewing another spec must not replace the active loadout"
     );
     assert!(holy_visible, "Holy hero selection node should be visible");
@@ -317,7 +321,7 @@ fn the_active_config_has_the_tree_of_each_class_and_specialization() {
                 assert(C_Traits.GetConfigInfo(configID).treeIDs[1] == treeID, text)
                 assert(C_ClassTalents.GetTraitTreeForSpec(specID) == treeID, text)
                 assert(C_Traits.GetConfigIDByTreeID(treeID) == configID, text)
-                assert(C_ClassTalents.GetConfigIDsBySpecID(specID)[1] == configID, text)
+                assert(not tContains(C_ClassTalents.GetConfigIDsBySpecID(specID), configID), text)
                 assert(tContains(C_ClassTalents.GetHeroTalentSpecsForClassSpec(classID, specID),
                     C_ClassTalents.GetActiveHeroTalentSpec()), text)
                 assert(not configs[configID], text)
@@ -433,12 +437,13 @@ fn a_specialization_change_sends_each_event_once() {
         function countFailures() return failures end
         A_Admin.SetManualClock(100)
         A_Admin.SetSpec(3)
-        checkSent(301)
+        checkSent(100070)
         A_Admin.SetSpec(3)
         assert(C_ClassTalents.LoadConfig(301, true) == Enum.LoadConfigResult.NoChangesNecessary)
+        assert(C_ClassTalents.GetActiveConfigID() == 100070)
         assert(#SENT == 0)
         A_Admin.SetSpec(1)
-        checkSent(101)
+        checkSent(100065)
         assert(C_SpecializationInfo.SetSpecialization(2))
         A_Admin.AdvanceTime(30)
         assert(#SENT == 0)
@@ -446,46 +451,344 @@ fn a_specialization_change_sends_each_event_once() {
     )
     .unwrap();
     wow_ui_sim::lua_api::cast_completion::tick_casting(&env);
-    env.exec("checkSent(201); assert(countFailures() == 3)")
+    env.exec("checkSent(100066); assert(countFailures() == 3)")
         .unwrap();
 }
 
-/// The stock window loads the active config without `autoApply` at its first show.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+const LOADOUT_HELPERS: &str = r#"
+    CONFIG = C_ClassTalents.GetActiveConfigID()
+    TREE = C_Traits.GetConfigInfo(CONFIG).treeIDs[1]
+    SENT = {}
+    local listener = CreateFrame("Frame")
+    for _, event in ipairs({"TRAIT_NODE_CHANGED", "TRAIT_SUB_TREE_CHANGED", "TRAIT_TREE_CHANGED",
+        "TRAIT_TREE_CURRENCY_INFO_UPDATED", "TRAIT_CONFIG_UPDATED", "ACTIVE_COMBAT_CONFIG_CHANGED",
+        "SELECTED_LOADOUT_CHANGED"}) do
+        listener:RegisterEvent(event)
+    end
+    listener:SetScript("OnEvent", function(_, event, value)
+        table.insert(SENT, event .. ":" .. tostring(value))
+    end)
+    function ranks(node) return C_Traits.GetNodeInfo(CONFIG, node).ranksPurchased end
+    function takeSent()
+        local sent = table.concat(SENT, ",")
+        SENT = {}
+        return sent
+    end
+    -- Each node of the tree has one notice, and the events have this order.
+    function checkWholeTree(want)
+        local phases, nodes = {}, 0
+        for _, entry in ipairs(SENT) do
+            local event = entry:match("^[^:]+")
+            if event == "TRAIT_NODE_CHANGED" then nodes = nodes + 1 end
+            if phases[#phases] ~= event then table.insert(phases, event) end
+        end
+        assert(nodes == #C_Traits.GetTreeNodes(TREE), nodes)
+        local order = table.concat(phases, ",")
+        assert(order == want, order)
+    end
+    -- The first visible single node without ranks.
+    for _, id in ipairs(C_Traits.GetTreeNodes(TREE)) do
+        local info = C_Traits.GetNodeInfo(CONFIG, id)
+        if info.isVisible and info.type == Enum.TraitNodeType.Single and info.ranksPurchased == 0 then
+            NODE = id
+            break
+        end
+    end
+    assert(NODE, "no visible node without ranks")
+"#;
+
+/// Clean-room answer 473: the active config, a config of another specialization and an unknown
+/// number are errors. They keep the staged ranks and send no event.
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
-fn only_an_applied_load_of_the_active_config_drops_the_ranks_of_the_host() {
+fn a_refused_load_keeps_the_staged_ranks() {
+    let env = env();
+    env.exec(LOADOUT_HELPERS).unwrap();
+    env.exec(
+        r#"
+        A_Admin.SetTalentRank(NODE, 1)
+        takeSent()
+        for _, id in ipairs({CONFIG, 101, 987654}) do
+            for _, apply in ipairs({false, true}) do
+                local result, message, learned = C_ClassTalents.LoadConfig(id, apply)
+                assert(result == Enum.LoadConfigResult.Error, id)
+                assert(message == nil and next(learned) == nil)
+            end
+        end
+        assert(ranks(NODE) == 1 and C_Traits.ConfigHasStagedChanges(CONFIG))
+        assert(takeSent() == "")
+        "#,
+    )
+    .unwrap();
+}
+
+/// Clean-room answer 494: the rollback events of the tree are before `TRAIT_TREE_CHANGED`, also
+/// when the loadout has the committed ranks.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_load_first_rolls_back_the_staged_ranks() {
+    let env = env();
+    env.exec(LOADOUT_HELPERS).unwrap();
+    env.exec(
+        r#"
+        A_Admin.SetTalentRank(NODE, 1)
+        takeSent()
+        local result, message, learned = C_ClassTalents.LoadConfig(202, false)
+        assert(result == Enum.LoadConfigResult.NoChangesNecessary, result)
+        assert(message == nil and next(learned) == nil)
+        assert(ranks(NODE) == 0 and not C_Traits.ConfigHasStagedChanges(CONFIG))
+
+        checkWholeTree("TRAIT_NODE_CHANGED,TRAIT_SUB_TREE_CHANGED,"
+            .. "TRAIT_TREE_CURRENCY_INFO_UPDATED,TRAIT_TREE_CHANGED")
+        SENT = {}
+
+        assert(C_ClassTalents.LoadConfig(202, false) == Enum.LoadConfigResult.NoChangesNecessary)
+        assert(takeSent() == "TRAIT_TREE_CHANGED:" .. TREE)
+        "#,
+    )
+    .unwrap();
+}
+
+/// Clean-room answer 506: the new hero tree comes before the old one, each with a notice and a
+/// record of its members that holds only `subTreeActive`.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_change_of_the_hero_tree_reports_the_members_of_both_trees() {
+    let env = env();
+    env.exec(LOADOUT_HELPERS).unwrap();
+    env.exec(
+        r#"
+        local function other(old)
+            for _, node in ipairs(C_Traits.GetSubTreeInfo(CONFIG, old).subTreeSelectionNodeIDs) do
+                if C_Traits.GetNodeInfo(CONFIG, node).isVisible then
+                    for _, entry in ipairs(C_Traits.GetNodeInfo(CONFIG, node).entryIDs) do
+                        local subTree = C_Traits.GetEntryInfo(CONFIG, entry).subTreeID
+                        if subTree ~= old then return node, entry, subTree end
+                    end
+                end
+            end
+        end
+        local old = C_ClassTalents.GetActiveHeroTalentSpec()
+        local node, entry, new = other(old)
+        assert(node, "no other hero tree")
+
+        local want, got = {}, {}
+        for _, subTree in ipairs({new, old}) do
+            table.insert(want, "tree " .. subTree)
+            for _, id in ipairs(C_Traits.GetTreeNodes(TREE)) do
+                if C_Traits.GetNodeInfo(CONFIG, id).subTreeID == subTree then
+                    table.insert(want, id .. " " .. tostring(subTree == new))
+                end
+            end
+        end
+        local listener = CreateFrame("Frame")
+        listener:RegisterEvent("TRAIT_SUB_TREE_CHANGED")
+        listener:RegisterEvent("TRAIT_NODE_CHANGED_PARTIAL")
+        listener:SetScript("OnEvent", function(_, event, id, partial)
+            if event == "TRAIT_SUB_TREE_CHANGED" then table.insert(got, "tree " .. id) return end
+            local key, value = next(partial)
+            assert(key == "subTreeActive" and next(partial, key) == nil)
+            table.insert(got, id .. " " .. tostring(value))
+        end)
+        assert(C_Traits.SetSelection(CONFIG, node, entry))
+        assert(C_ClassTalents.GetActiveHeroTalentSpec() == new)
+        assert(#want > 4 and table.concat(got, ",") == table.concat(want, ","), table.concat(got, ","))
+        "#,
+    )
+    .unwrap();
+}
+
+/// Clean-room answer 506: the currency limits the reset, not the notices.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_reset_of_one_currency_reports_the_whole_tree() {
+    let env = env();
+    env.exec(LOADOUT_HELPERS).unwrap();
+    env.exec(
+        r#"
+        A_Admin.SetTalentRank(NODE, 1)
+        takeSent()
+        assert(C_Traits.ResetTreeByCurrency(CONFIG, TREE, C_Traits.GetNodeCost(CONFIG, NODE)[1].ID))
+        assert(ranks(NODE) == 0)
+        checkWholeTree("TRAIT_NODE_CHANGED,TRAIT_SUB_TREE_CHANGED,TRAIT_TREE_CURRENCY_INFO_UPDATED")
+        "#,
+    )
+    .unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_loadout_is_copied_into_the_active_config() {
+    let env = env();
+    env.exec(LOADOUT_HELPERS).unwrap();
+    env.exec(
+        r#"
+        -- The new loadout has the committed ranks of the active config, with NODE.
+        A_Admin.SetTalentRank(NODE, 1)
+        assert(C_Traits.CommitConfig(CONFIG))
+        assert(C_ClassTalents.RequestNewConfig("With the node"))
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(0.1).unwrap();
+    env.exec(
+        r#"
+        local ids = C_ClassTalents.GetConfigIDsBySpecID()
+        WITH_NODE = ids[#ids]
+        assert(#ids == 3 and C_Traits.GetConfigInfo(WITH_NODE).name == "With the node")
+        takeSent()
+
+        local result, _, learned = C_ClassTalents.LoadConfig(202, false)
+        assert(result == Enum.LoadConfigResult.Ready, result)
+        assert(ranks(NODE) == 0 and C_Traits.ConfigHasStagedChanges(CONFIG))
+        assert(next(learned) == nil, "no rank rises")
+        assert(takeSent() == "TRAIT_TREE_CHANGED:" .. TREE)
+
+        assert(C_ClassTalents.LoadConfig(202, true) == Enum.LoadConfigResult.LoadInProgress)
+        assert(ranks(NODE) == 0 and not C_Traits.ConfigHasStagedChanges(CONFIG))
+        assert(not takeSent():find("TRAIT_CONFIG_UPDATED"))
+        assert(C_ClassTalents.LoadConfig(WITH_NODE, true) == Enum.LoadConfigResult.Error)
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(0.1).unwrap();
+    env.exec(
+        r#"
+        local sent = takeSent()
+        assert(sent == "TRAIT_CONFIG_UPDATED:" .. CONFIG, sent)
+        local result, _, learned = C_ClassTalents.LoadConfig(WITH_NODE, true)
+        assert(result == Enum.LoadConfigResult.LoadInProgress)
+        assert(#learned == 1 and learned[1] == NODE)
+        assert(ranks(NODE) == 1 and C_ClassTalents.GetActiveConfigID() == CONFIG)
+        assert(C_ClassTalents.GetLastSelectedSavedConfigID(66) == nil)
+        "#,
+    )
+    .unwrap();
+}
+
+/// Clean-room answer 497: the staged ranks go into the loadout at the next tick and stay staged in
+/// the active config.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_save_stores_the_active_ranks_in_the_loadout() {
+    let env = env();
+    env.exec(LOADOUT_HELPERS).unwrap();
+    env.exec(
+        r#"
+        local listener = CreateFrame("Frame")
+        listener:RegisterEvent("PLAYER_TALENT_UPDATE")
+        listener:SetScript("OnEvent", function(_, event) table.insert(SENT, event) end)
+        NAME = C_Traits.GetConfigInfo(202).name
+        A_Admin.SetTalentRank(NODE, 1)
+        takeSent()
+        assert(C_ClassTalents.SaveConfig(202) == true)
+        assert(takeSent() == "", "the call sends no event")
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(0.1).unwrap();
+    let last = if cfg!(feature = "client-ptr") {
+        ",PLAYER_TALENT_UPDATE"
+    } else {
+        ""
+    };
+    env.exec(&format!(
+        r#"
+        local sent = takeSent()
+        assert(sent == "TRAIT_NODE_CHANGED:" .. NODE .. ",TRAIT_TREE_CURRENCY_INFO_UPDATED:" .. TREE
+            .. ",TRAIT_CONFIG_UPDATED:202{last}", sent)
+        assert(ranks(NODE) == 1 and C_Traits.ConfigHasStagedChanges(CONFIG))
+        assert(C_Traits.GetConfigInfo(202).name == NAME)
+        assert(C_ClassTalents.GetLastSelectedSavedConfigID(66) == nil)
+
+        assert(C_Traits.RollbackConfig(CONFIG) and ranks(NODE) == 0)
+        local result, _, learned = C_ClassTalents.LoadConfig(202, false)
+        assert(result == Enum.LoadConfigResult.Ready, result)
+        assert(#learned == 1 and learned[1] == NODE and ranks(NODE) == 1)
+        "#
+    ))
+    .unwrap();
+}
+
+/// Clean-room answer 497: no difference, or no loadout. The refusal of the active config and of a
+/// loadout of another specialization is a policy of the simulator.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_refused_save_changes_nothing() {
+    let env = env();
+    env.exec(LOADOUT_HELPERS).unwrap();
+    env.exec(
+        r#"
+        assert(C_ClassTalents.SaveConfig(202) == false, "the ranks are equal")
+        A_Admin.SetTalentRank(NODE, 1)
+        takeSent()
+        for _, id in ipairs({987654, CONFIG, 101}) do
+            assert(C_ClassTalents.SaveConfig(id) == false, id)
+        end
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(0.1).unwrap();
+    env.exec(
+        r#"
+        local sent = takeSent()
+        assert(sent == "", sent)
+        assert(ranks(NODE) == 1 and C_Traits.ConfigHasStagedChanges(CONFIG))
+        "#,
+    )
+    .unwrap();
+}
+
+/// Clean-room answer 494.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn the_stored_selection_starts_empty_and_survives_a_delete() {
     let env = env();
     env.exec(
         r#"
-        local config = C_ClassTalents.GetActiveConfigID()
-        local tree = C_Traits.GetConfigInfo(config).treeIDs[1]
-        local function ranks(node) return C_Traits.GetNodeInfo(config, node).ranksPurchased end
-        local node
-        for _, id in ipairs(C_Traits.GetTreeNodes(tree)) do
-            local info = C_Traits.GetNodeInfo(config, id)
-            if info.isVisible and info.type == Enum.TraitNodeType.Single and info.ranksPurchased == 0 then
-                node = id
-                break
-            end
-        end
-        assert(node, "no visible node without ranks")
-        local sent = {}
-        local listener = CreateFrame("Frame")
-        listener:RegisterEvent("TRAIT_TREE_CHANGED")
-        listener:RegisterEvent("ACTIVE_COMBAT_CONFIG_CHANGED")
-        listener:SetScript("OnEvent", function(_, event, value)
-            table.insert(sent, event .. ":" .. value .. ":" .. ranks(node))
-        end)
-        local unchanged = Enum.LoadConfigResult.NoChangesNecessary
+        assert(select('#', C_ClassTalents.GetLastSelectedSavedConfigID(66)) == 1)
+        assert(C_ClassTalents.GetLastSelectedSavedConfigID(66) == nil)
+        assert(C_ClassTalents.RequestNewConfig("Own loadout"))
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(0.1).unwrap();
+    env.exec(
+        r#"
+        local ids = C_ClassTalents.GetConfigIDsBySpecID(66)
+        local own = ids[#ids]
+        C_ClassTalents.UpdateLastSelectedSavedConfigID(66, own)
+        assert(C_ClassTalents.DeleteConfig(own))
+        assert(#C_ClassTalents.GetConfigIDsBySpecID(66) == 2)
+        assert(C_ClassTalents.GetLastSelectedSavedConfigID(66) == own)
+        C_ClassTalents.UpdateLastSelectedSavedConfigID(66)
+        assert(C_ClassTalents.GetLastSelectedSavedConfigID(66) == nil)
+        "#,
+    )
+    .unwrap();
+}
 
-        A_Admin.SetTalentRank(node, 1)
-        assert(C_ClassTalents.LoadConfig(config, false) == unchanged)
-        assert(ranks(node) == 1 and #sent == 0)
-        assert(C_ClassTalents.LoadConfig(config, true) == unchanged)
-        assert(ranks(node) == 0 and not C_Traits.ConfigHasStagedChanges(config))
-        assert(C_ClassTalents.LoadConfig(config, true) == unchanged)
-        local events = table.concat(sent, ",")
-        assert(events == "TRAIT_TREE_CHANGED:" .. tree .. ":0", events)
+/// The second group has its own config. A class change goes to the config of the class, not to
+/// that of the second group.
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn the_first_talent_group_keeps_its_config() {
+    let env = env();
+    env.exec(
+        r#"
+        local first = C_ClassTalents.GetActiveConfigID()
+        A_Admin.SetSecondarySpecConfig(777)
+        C_SpecializationInfo.SetActiveSpecGroup(2)
+        assert(C_ClassTalents.GetActiveConfigID() == 777)
+        C_SpecializationInfo.SetActiveSpecGroup(1)
+        assert(C_ClassTalents.GetActiveConfigID() == first)
+        C_SpecializationInfo.SetActiveSpecGroup(2)
+        A_Admin.SetPlayerClass(8)
+        A_Admin.SetPlayerClass(2)
+        assert(C_ClassTalents.GetActiveConfigID() == first, C_ClassTalents.GetActiveConfigID())
+        assert(C_SpecializationInfo.GetActiveSpecGroup() == 1)
+        assert(C_SpecializationInfo.GetCombatConfigIDForSpecGroup(1) == first)
         "#,
     )
     .unwrap();
@@ -498,6 +801,7 @@ fn an_unknown_config_shows_no_talents_of_the_present_specialization() {
     env.exec(
         r#"
         local protectionNode = 99838
+        assert(C_Traits.GetNodeInfo(100066, protectionNode).isVisible)
         assert(C_Traits.GetNodeInfo(201, protectionNode).isVisible)
         assert(not C_Traits.GetNodeInfo(987654, protectionNode).isVisible)
         "#,
@@ -570,4 +874,50 @@ fn supplied_trait_metadata_is_keyed_by_config_node_and_unit() {
         A_Admin.SetTraitOperations('{}')
         assert(not C_Traits.IsReadyForCommit())
     "#).unwrap();
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn the_combat_configs_hold_the_active_config_and_the_loadouts() {
+    let env = env();
+    env.exec(
+        r#"
+        local configs = C_Traits.GetConfigsByType(Enum.TraitConfigType.Combat)
+        local loadouts = C_ClassTalents.GetConfigIDsBySpecID()
+        assert(configs[1] == C_ClassTalents.GetActiveConfigID())
+        assert(#configs == #loadouts + 1, #configs)
+        for index, loadout in ipairs(loadouts) do assert(configs[index + 1] == loadout) end
+        assert(#C_Traits.GetConfigsByType(Enum.TraitConfigType.Invalid) == 0)
+        "#,
+    )
+    .expect("combat configs");
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn can_refund_rank_agrees_with_the_node_info() {
+    let env = env();
+    env.exec(
+        r#"
+        local config = C_ClassTalents.GetActiveConfigID()
+        local tree = C_Traits.GetConfigInfo(config).treeIDs[1]
+        local refundable = 0
+        for _, node in ipairs(C_Traits.GetTreeNodes(tree)) do
+            local canRefund = C_Traits.CanRefundRank(config, node)
+            assert(canRefund == C_Traits.GetNodeInfo(config, node).canRefundRank, node)
+            if canRefund then refundable = refundable + 1 end
+        end
+        assert(refundable > 0)
+        assert(C_Traits.CanRefundRank(config, 0) == false)
+        "#,
+    )
+    .expect("refundable nodes");
 }

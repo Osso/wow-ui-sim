@@ -455,7 +455,11 @@ pub struct SimState {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub afk_report_requests: Vec<String>,
     pub message_frames: HashMap<u64, MessageFrameData>,
+    /// Frames with an `OnUpdate` or `OnPostUpdate` script.
     pub on_update_frames: HashSet<u64>,
+    /// Animation groups and animations with an `OnUpdate` script. The step of
+    /// the group calls it, not the frame dispatch.
+    pub on_update_animations: HashSet<u64>,
     /// Explicit ScrollFrame range requests, drained after OnUpdate and animations.
     pub(crate) pending_scroll_range_updates: HashSet<u64>,
     pub visible_on_update_cache: Option<Vec<u64>>,

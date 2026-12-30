@@ -632,6 +632,9 @@ pub(crate) mod class_talent_commands;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod class_talent_commit;
 pub(crate) mod class_talent_configs;
+pub(crate) mod class_talent_load;
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+pub(crate) mod class_talent_save;
 mod club_changes;
 mod club_chat_channels;
 mod club_inputs;

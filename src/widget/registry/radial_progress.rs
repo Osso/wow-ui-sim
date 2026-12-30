@@ -52,7 +52,7 @@ impl WidgetRegistry {
         change(&mut next);
         if previous != Some(next) {
             self.radial_progress_bars.textures.insert(id, next);
-            self.mark_visual_dirty(id);
+            self.mark_dirty_if_drawn(id);
         }
     }
 

@@ -2,6 +2,30 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+/// Picks a loadout in the open talent window; the stock window asks `questions` times.
+const PICK_LOADOUT: &str = r#"
+    local function pickLoadout(frame, loadout, questions)
+        local dropdown, name = frame.LoadSystem:GetDropdown(), C_Traits.GetConfigInfo(loadout).name
+        dropdown:OpenMenu(); A_Admin.AdvanceTime(.3)
+        local button, row = EnumerateFrames(), nil
+        while button do
+            if button ~= dropdown and button:IsVisible() and button:IsObjectType('Button') then
+                for _, region in ipairs({button:GetRegions()}) do
+                    if region:IsObjectType('FontString') and region:GetText() == name then row = button end
+                end
+            end
+            button = EnumerateFrames(button)
+        end
+        assert(row, 'no row for ' .. name):Click('LeftButton'); A_Admin.AdvanceTime(.3)
+        for question = 1, questions do
+            local _, popup = StaticPopup_Visible('GENERIC_CONFIRMATION')
+            assert(popup, 'no question ' .. question)
+            popup:GetButton1():Click(); A_Admin.AdvanceTime(.3)
+        end
+        assert(not StaticPopup_Visible('GENERIC_CONFIRMATION'), 'more than ' .. questions .. ' questions')
+    end
+"#;
+
 fn replay(env: &WowLuaEnv, script: &str) {
     env.set_screen_size(1600.0, 1200.0);
     env.exec("local p=StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED'); if p then p:GetButton2():Click() end; A_Admin.SetManualClock(100)").unwrap();
@@ -200,12 +224,14 @@ fn an_open_talent_window_follows_a_host_specialization_change(env: &WowLuaEnv) {
 
 prefork_full_ui_case! {
 fn the_active_loadout_picked_again_drops_staged_talents(env: &WowLuaEnv) {
-    replay(env, r#"
+    replay(env, &format!("{PICK_LOADOUT}{}", r#"
         PlayerSpellsUtil.OpenToClassTalentsTab()
         A_Admin.AdvanceTime(.3)
         local frame = PlayerSpellsFrame.TalentsFrame
-        local config, dropdown = frame:GetConfigID(), frame.LoadSystem:GetDropdown()
-        assert(frame.LoadSystem:GetSelectionID() == config, 'the active loadout is not selected')
+        local config = frame:GetConfigID()
+        local loadout = C_ClassTalents.GetConfigIDsBySpecID(PlayerUtil.GetCurrentSpecID())[2]
+        -- A character without a loadout loses its talents.
+        pickLoadout(frame, loadout, 1)
         local messages = 0
         local function count() messages = messages + 1 end
         hooksecurefunc(UIErrorsFrame, 'AddExternalErrorMessage', count)
@@ -223,33 +249,13 @@ fn the_active_loadout_picked_again_drops_staged_talents(env: &WowLuaEnv) {
         local function shownRanks() return frame:GetTalentButtonByNodeID(node):GetNodeInfo().ranksPurchased end
         assert(C_Traits.ConfigHasStagedChanges(config) and shownRanks() == old + 1)
 
-        local function menuRow(text)
-            local row = EnumerateFrames()
-            while row do
-                if row ~= dropdown and row:IsVisible() and row:IsObjectType('Button') then
-                    for _, region in ipairs({row:GetRegions()}) do
-                        if region:IsObjectType('FontString') and region:GetText() == text then return row end
-                    end
-                end
-                row = EnumerateFrames(row)
-            end
-        end
-        dropdown:OpenMenu()
-        A_Admin.AdvanceTime(.3)
-        assert(menuRow(C_Traits.GetConfigInfo(config).name), 'no row for the active loadout'):Click('LeftButton')
-        -- The stock window asks for the staged changes and then for the default loadout.
-        for question = 1, 2 do
-            local _, popup = StaticPopup_Visible('GENERIC_CONFIRMATION')
-            assert(popup, 'no question ' .. question)
-            popup:GetButton1():Click()
-            A_Admin.AdvanceTime(.3)
-        end
-        assert(not StaticPopup_Visible('GENERIC_CONFIRMATION'))
+        -- The staged talent is lost.
+        pickLoadout(frame, loadout, 1)
         assert(not C_Traits.ConfigHasStagedChanges(config), 'staged changes stay')
         assert(shownRanks() == old, 'the window shows ' .. shownRanks() .. ' ranks')
-        assert(frame.LoadSystem:GetSelectionID() == config, 'the selection is lost')
+        assert(frame.LoadSystem:GetSelectionID() == loadout, 'the selection is lost')
         assert(messages == 0, messages .. ' messages')
-    "#);
+    "#));
 }
 }
 
@@ -331,5 +337,35 @@ fn original_talent_import_dialog_creates_two_named_loadouts(env: &WowLuaEnv) {
             assert(C_Traits.GetConfigInfo(ids[#ids]).name==name);
         end
     "#);
+}
+}
+
+prefork_full_ui_case! {
+fn a_loadout_of_the_dropdown_is_applied_and_stays_selected(env: &WowLuaEnv) {
+    replay(env, &format!("{PICK_LOADOUT}{}", r#"
+        PlayerSpellsUtil.ToggleClassTalentFrame(); A_Admin.AdvanceTime(.3)
+        local frame = PlayerSpellsFrame.TalentsFrame
+        local active, spec = C_ClassTalents.GetActiveConfigID(), PlayerUtil.GetCurrentSpecID()
+        assert(frame:GetConfigID() == active and frame.LoadSystem:GetSelectionID() == nil)
+        local node
+        for _, id in ipairs(C_Traits.GetTreeNodes(C_Traits.GetConfigInfo(active).treeIDs[1])) do
+            local info = C_Traits.GetNodeInfo(active, id)
+            if info.isVisible and info.type == Enum.TraitNodeType.Single and info.canPurchaseRank then
+                node = id
+                break
+            end
+        end
+        assert(C_Traits.PurchaseRank(active, node))
+        assert(C_Traits.CommitConfig(active))
+        A_Admin.AdvanceTime(.3)
+
+        local loadout = C_ClassTalents.GetConfigIDsBySpecID(spec)[2]
+        pickLoadout(frame, loadout, 1)
+        assert(not frame:IsCommitInProgress() and not frame:HasAnyConfigChanges())
+        assert(C_Traits.GetNodeInfo(active, node).ranksPurchased == 0)
+        assert(C_ClassTalents.GetActiveConfigID() == active and frame:GetConfigID() == active)
+        assert(frame.LoadSystem:GetSelectionID() == loadout)
+        assert(C_ClassTalents.GetLastSelectedSavedConfigID(spec) == loadout)
+    "#));
 }
 }

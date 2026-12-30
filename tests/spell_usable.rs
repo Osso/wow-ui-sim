@@ -412,7 +412,7 @@ fn a_learned_spell_is_announced_at_the_next_refresh() {
     );
 }
 
-/// Sentinel, node 81497 of the Protection tree, is a spell of the first loadout only.
+/// Sentinel, node 81497 of the Protection tree, is a spell of the active config and of no loadout.
 #[cfg(feature = "retail-12-1-5")]
 #[test]
 fn a_loadout_change_that_takes_a_spell_is_announced_at_the_next_refresh() {
@@ -425,7 +425,7 @@ fn a_loadout_change_that_takes_a_spell_is_announced_at_the_next_refresh() {
         refresh()
         log, changes = {}, {}
         local loadouts = C_ClassTalents.GetConfigIDsBySpecID(66)
-        assert(C_ClassTalents.LoadConfig(loadouts[2], true) == Enum.LoadConfigResult.Ready)
+        assert(C_ClassTalents.LoadConfig(loadouts[2], true) == Enum.LoadConfigResult.LoadInProgress)
         refresh()
         assert(C_SpellBook.IsSpellKnown(389539) == false)
         expectChange(2, 'false,false')
