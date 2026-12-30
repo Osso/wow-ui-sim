@@ -1,0 +1,10 @@
+[package]
+name = "unicode-linebreak"
+version = "0.1.5"
+description = "unicode-linebreak 0.1.5 with the line break rule of the WoW client"
+license = "Apache-2.0"
+edition = "2021"
+publish = false
+
+[lib]
+doctest = false

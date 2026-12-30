@@ -194,12 +194,69 @@ const MOUNT_SEEDS: &[MountSeed] = &[
     },
 ];
 
+/// (mount ID of a seed, the mount for a client without the spell of the seed). The types are those
+/// of the `Mount` table of Wrath and Mists, which have no source text; the source type is a scenario value.
+static OLDER_MOUNTS: [(u32, MountSeed); 4] = [
+    (
+        407,
+        older_mount((246, 59567, 236230), "Azure Drake", 248, true),
+    ),
+    (
+        460,
+        older_mount((237, 54753, 236245), "White Polar Bear", 230, true),
+    ),
+    (
+        656,
+        older_mount((185, 41252, 132372), "Raven Lord", 230, true),
+    ),
+    (
+        1039,
+        older_mount((265, 60002, 236233), "Time-Lost Proto-Drake", 248, false),
+    ),
+];
+
+const fn older_mount(
+    (mount_id, spell_id, icon): (u32, u32, u32),
+    name: &'static str,
+    mount_type: u32,
+    collected: bool,
+) -> MountSeed {
+    MountSeed {
+        mount_id,
+        name,
+        spell_id,
+        icon,
+        mount_type,
+        filter_type: if mount_type == 248 { 2 } else { 1 },
+        source_type: 0,
+        source_text: "",
+        collected,
+    }
+}
+
+fn client_mount(seed: &'static MountSeed) -> &'static MountSeed {
+    if crate::spell_lookup::spell_exists(seed.spell_id) {
+        return seed;
+    }
+    let older = OLDER_MOUNTS.iter().find(|(id, _)| *id == seed.mount_id);
+    &older.expect("a mount for the older clients").1
+}
+
+/// The flying mounts of the seeds have the type 424 on Retail and PTR, and 248 in the older tables.
+fn client_mount_type(mount_type: u32) -> u32 {
+    match mount_type {
+        424 if cfg!(feature = "client-mists") => 248,
+        other => other,
+    }
+}
+
 pub(super) fn default_mounts() -> Vec<MountData> {
-    if is_forever() {
+    if cfg!(any(feature = "client-wowforever", vanilla_client_api)) {
         return forever_seeds::mounts();
     }
     MOUNT_SEEDS
         .iter()
+        .map(client_mount)
         .map(|seed| MountData {
             mount_id: seed.mount_id,
             name: seed.name.to_owned(),
@@ -207,7 +264,7 @@ pub(super) fn default_mounts() -> Vec<MountData> {
             icon: seed.icon,
             is_collected: seed.collected,
             is_usable: seed.collected,
-            mount_type: seed.mount_type,
+            mount_type: client_mount_type(seed.mount_type),
             filter_type: seed.filter_type,
             source_type: seed.source_type,
             source_text: seed.source_text.to_owned(),

@@ -19,6 +19,7 @@ use crate::lua_api::methods::{
     registry_table_or_create, table_get, table_set, val_to_string,
 };
 use crate::lua_bridge::stack_val;
+use crate::spell_description_resolver::amount_text::stat_amount_text;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -821,7 +822,7 @@ fn push_item_stat_lines(
     // R80 Q2: ordinary item-mod amounts are not proved by the admitted calculator.
     // Keep the existing position, but publish only final amounts supplied by the host.
     for stat in stats {
-        let line_text = format!("{:+} {}", stat.amount, stat.label);
+        let line_text = item_stat_text(state, stat);
         push_tooltip_line(
             state,
             lines,
@@ -833,6 +834,15 @@ fn push_item_stat_lines(
         );
         *next_index += 1;
     }
+}
+
+/// "+1,234 Stamina". A standalone Lua state has no setting for the groups of digits.
+fn item_stat_text(state: &LuaState, stat: &crate::c_api::item_tooltip::ItemTooltipStat) -> String {
+    let amount = borrow_state(state).map_or_else(
+        |_| format!("{:+}", stat.amount),
+        |sim| stat_amount_text(&sim, stat.amount),
+    );
+    format!("{amount} {}", stat.label)
 }
 
 /// The values that a host supplied for the item. A standalone Lua state has none.
@@ -1207,8 +1217,8 @@ fn populate_item_tooltip_lines(
     push_item_level_line(state, lines, item);
 
     let mut next_index = 3;
-    push_item_equip_slot_line(state, lines, item.inventory_type, &mut next_index);
     push_item_binding_line(state, lines, &mut next_index, item);
+    push_item_equip_slot_line(state, lines, item.inventory_type, &mut next_index);
     if let Some(input) = supplied_item_input(state, item_id, item) {
         publish_item_metadata(state, tooltip, &input);
         push_item_stat_lines(state, lines, &input.stats, &mut next_index);

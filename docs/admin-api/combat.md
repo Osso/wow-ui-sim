@@ -22,11 +22,11 @@ Retail and WoW Forever: provide the exact result for a `C_Spell.GetOverrideSpell
 
 VERIFIED shapes: Retail `SpellDocumentation.lua:165–181`; Forever `:206–222`. Both `Blizzard_SharedTalentUI.toc:5` select `Blizzard_SharedTalentUtil.lua:110–120`; its replacement-name utility reads the result via `GetSpellName`.
 
-### A_Admin.SetSpellUiFlags(spellID, pressHoldRelease, priorityAura)
+### A_Admin.SetPressHoldReleaseSpell(spellID, pressHoldRelease)
 
-Retail and WoW Forever: supply the two observed boolean flags for a positive integer spell ID (maximum `i32::MAX`). Both arguments must be booleans; invalid input raises an error before mutation. The empty model reports false. A call replaces that spell's row and emits no event. Supply rows before the original UI caches them, or send the normal action-slot update event after changing action assignments.
+Retail and WoW Forever: supply the result of `C_Spell.IsPressHoldReleaseSpell` for a positive integer spell ID (maximum `i32::MAX`). The second argument must be a boolean; invalid input raises an error before mutation. The empty model reports false. A call replaces that spell's row and emits no event. Supply rows before the original UI caches them, or send the normal action-slot update event after changing action assignments.
 
-VERIFIED declaration shapes: Retail `SpellDocumentation.lua:704-734` and Forever `SpellDocumentation.lua:773-803`. The selected `Blizzard_ActionBar/Shared/ActionButton.lua` stores the press-and-hold flag in its action-button attribute; the selected `Blizzard_FrameXMLUtil/AuraUtil.lua:449-455` caches aura-priority observations by spell ID. This is host-supplied classification, not native discovery of spell attribute masks.
+VERIFIED declaration shapes: Retail `SpellDocumentation.lua:704-734` and Forever `SpellDocumentation.lua:773-803`. The selected `Blizzard_ActionBar/Shared/ActionButton.lua` stores the flag in its action-button attribute. This is host-supplied classification, not native discovery of spell attribute masks.
 
 ### Pet-battle runtime inputs (Retail and WoW Forever)
 

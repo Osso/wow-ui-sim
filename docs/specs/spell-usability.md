@@ -9,6 +9,7 @@ The queries `IsUsableSpell`, `C_Spell.IsSpellUsable`, `C_SpellBook.IsSpellBookIt
 - [ ] Action slots and spell book items: a spell that the player does not know, without a known replacement, is `(false,false)`, before the power check. The membership gate of actions is VERIFIED on Retail and Mists, the result INFERRED. Known: learned, a pet spell, or, on Retail, PTR and Forever, in the class catalogue. Replacement: the supplied `C_Spell.GetOverrideSpell` observation (Retail 12.1.5 and Forever). The power check reads the spell of the slot.
 - [ ] Spell book: `C_SpellBook.IsSpellBookItemUsable` has no vendor caller. INFERRED: a catalogue spell above the level of the player (a future spell) is `(false,false)`, because the player cannot cast it from the book.
 - [ ] Power: a current pool holds less than the lowest price of an applicable cost. A power type without a pool (Holy Power) is never short.
+- [ ] Form: a spell that needs a [form](shapeshift-forms.md) is `(false,false)` while the player is in none of its forms (INFERRED). A change of the active form marks usability.
 - [ ] A running spell, category or global cooldown does not change the result. INFERRED on Retail and Mists; PTR and Forever follow Retail.
 - [ ] Era, Anniversary and Wrath use the same rule. Native behaviour is UNKNOWN; INFERRED from vendor code: `ActionButton.lua` draws the result as icon color and the cooldown as a separate sweep, and the Wrath spell book grays an icon only for a disabled cooldown record.
 - [ ] A [supplied classification](action-usability-supplied.md) replaces the rule.
@@ -28,7 +29,7 @@ Evidence: clean room answer 186.
 
 ## Seeded class spells and action bar
 
-A spell that the user places on the bar without knowing it is unusable (INFERRED).
+A spell that the user places on the bar without knowing it is unusable (INFERRED). The spell of a collected mount is usable on every client, also where a mount is not a known spell (INFERRED).
 
 - [ ] The player has three lists (clean room answers 287, 300, 303: VERIFIED on Retail and Mists, INFERRED on PTR and Forever). The known set is stored state: the spells of the class and specialization, committed talents, learned spells, collected mounts, professions and imported bar spells. `C_SpellBook.IsSpellKnown`, spell slots and usability read it. Tests: `tests/known_and_book_spells.rs`.
 - [ ] The name list is each known spell; Retail, PTR, Mists and Forever leave out recipes. `CastSpellByName`, macros and the name queries read it, on every client.
@@ -86,7 +87,7 @@ A spell that the user places on the bar without knowing it is unusable (INFERRED
 
 No simulator state per spell exists for these native conditions, so they do not change the result:
 
-- Stance and form, combat, target, death, silence and loss of control.
+- Combat, target, death, silence and loss of control.
 - Reagents on Mists, Wrath, Era and Anniversary (no reagent input).
 - Mists: a cooldown record with the disabled flag makes a spell unusable (VERIFIED). The simulator has no such flag.
 - `IsUsableSpell` accepts a spell ID only, not a name or a book slot. `C_Spell.IsSpellUsable` does not accept a name.

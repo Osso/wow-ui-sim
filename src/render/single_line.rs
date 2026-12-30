@@ -125,26 +125,27 @@ pub fn widest_line_width(
     let Some(markup) = markup else {
         return fonts.widest_line_width(text, face, wrap_width);
     };
-    markup_extent(fonts, markup, face, Wrap::from(wrap_width), |line| {
-        line.width
-    })
-    .0
+    let wrap = (Wrap::from(wrap_width), cosmic_text::Wrap::Word);
+    markup_extent(fonts, markup, face, wrap, |line| line.width).0
 }
 
 /// The widest line, measured as `GetWrappedWidth` does, and the line count of
-/// `text`, or of `markup` when the text holds icons, wrapped at `width` where
-/// drawing wraps it. Nothing without a text or a width.
+/// `text`, or of `markup` when the text holds icons, broken at `width`: by
+/// `WordOrGlyph` where drawing wraps it, by `Glyph` between any letters. Nothing
+/// without a text or a width.
 pub(crate) fn fitted_extent(
     fonts: &mut WowFontSystem,
     (text, markup): (&str, Option<&str>),
     face: &TextFace<'_>,
-    width: f32,
+    (width, breaks): (f32, cosmic_text::Wrap),
 ) -> (f32, usize) {
     match markup {
-        Some(markup) => markup_extent(fonts, markup, face, Wrap::from(Some(width)), |line| {
-            line.measured
-        }),
+        Some(markup) => {
+            let wrap = (Wrap::from(Some(width)), breaks);
+            markup_extent(fonts, markup, face, wrap, |line| line.measured)
+        }
         None if text.is_empty() || width <= 0.0 => (0.0, 0),
+        None if breaks == cosmic_text::Wrap::Glyph => fonts.letter_extent(text, face, width),
         None => fonts.measured_extent(text, face, width),
     }
 }
@@ -154,7 +155,7 @@ fn markup_extent(
     fonts: &mut WowFontSystem,
     markup: &str,
     face: &TextFace<'_>,
-    wrap: Wrap,
+    wrap: (Wrap, cosmic_text::Wrap),
     line_width: impl Fn(&InlineLine) -> f32,
 ) -> (f32, usize) {
     let block = fonts.lay_out_markup(markup, face, wrap);
@@ -208,13 +209,19 @@ pub fn leaves_limits(
         || !non_space_wrap && width.is_some_and(|width| widest() > width)
 }
 
-/// The one cut function, for word wrap on and off.
-pub fn drawn_line(fonts: &mut WowFontSystem, line: &Line<'_>) -> DrawnLine {
-    let (mut text, mut cut) = if can_cut(line) && !fits(fonts, line, line.text) {
+/// The whole text with "..." where it leaves the limits of `line`, also on a line
+/// that is not drawn: `GetStringWidth` measures this copy (answers 420 and 471).
+pub(crate) fn cut_copy(fonts: &mut WowFontSystem, line: &Line<'_>) -> (String, Option<Cut>) {
+    if can_cut(line) && !fits(fonts, line, line.text) {
         cut_text(fonts, line, line.text)
     } else {
         (line.text.to_string(), None)
-    };
+    }
+}
+
+/// The one cut function, for word wrap on and off.
+pub fn drawn_line(fonts: &mut WowFontSystem, line: &Line<'_>) -> DrawnLine {
+    let (mut text, mut cut) = cut_copy(fonts, line);
     let drawn = first_line(&text).len();
     if !line.word_wrap && drawn < text.len() {
         // The dots are on a line that is not drawn (answer 420, B 1).
@@ -255,7 +262,12 @@ fn extent(fonts: &mut WowFontSystem, line: &Line<'_>, text: &str) -> (f32, usize
     };
     if has_inline_icons(text) {
         let markup = text.strip_suffix('\n').unwrap_or(text);
-        return markup_extent(fonts, markup, &line.face, wrap, |line| line.width);
+        let breaks = if line.non_space_wrap {
+            cosmic_text::Wrap::WordOrGlyph
+        } else {
+            cosmic_text::Wrap::Word
+        };
+        return markup_extent(fonts, markup, &line.face, (wrap, breaks), |line| line.width);
     }
     let visible = crate::render::strip_wow_markup(text);
     let visible = visible.strip_suffix('\n').unwrap_or(&visible);

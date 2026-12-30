@@ -3,8 +3,7 @@
 //! Local spell names, icons, targeting, and cooldowns are backed elsewhere.
 //! VERIFIED (R88i.14): Retail IsSpellPassive checks mask 64 for an existing record.
 //! INFERRED: that is `Attributes_0` of `SpellMisc`; `C_Spell` reads it from the client table.
-//! VERIFIED: Retail IsPriorityAura is false for identifier zero or a missing record.
-//! Its positive-record flag, ranged-auto shared ID, and press-hold status remain UNKNOWN.
+//! Ranged-auto shared ID and press-hold status remain UNKNOWN.
 //! Cast and display counts retain numeric zero only on clients that do not declare them
 //! (`spell_display_api`).
 //! Forever uses inferred modeled counts; neither count compatibility default is installed.
@@ -23,8 +22,6 @@ local function returnFalse(_spellID)
 end
 
 installSpellDefault("IsPressHoldReleaseSpell", returnFalse)
-
-installSpellDefault("IsPriorityAura", returnFalse)
 "#;
 
 #[cfg(not(any(feature = "retail-12-0-0", spell_display_api)))]

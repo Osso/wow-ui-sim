@@ -22,6 +22,9 @@
 )]
 #![cfg_attr(docsrs, feature(doc_cfg))]
 #![allow(missing_docs)]
+// The `Send` check of the image worker follows wgpu's recursive types past the default limit of 128:
+// `BindGroup` -> `Global` -> `Hub` -> `Registry<CommandBuffer>`. Rust 1.102 warns (rust-lang/rust#159228).
+#![recursion_limit = "256"]
 pub mod layer;
 pub mod primitive;
 pub mod settings;

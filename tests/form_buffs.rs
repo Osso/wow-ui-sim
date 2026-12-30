@@ -486,6 +486,201 @@ fn prowl_needs_cat_form_where_the_spell_data_says_so() {
     );
 }
 
+/// Rejuvenation (774) needs no form, but the data of these clients does not let it be cast in Cat Form. With
+/// `autoUnshift` the cast leaves the form. Retail and PTR have no such attribute.
+#[cfg(not(any(feature = "client-retail", feature = "client-ptr")))]
+#[test]
+fn a_spell_that_does_not_fit_the_form_leaves_it() {
+    let env = druid();
+    run(
+        &env,
+        r#"
+        REJUVENATION = 774
+        A_Admin.LearnSpell(REJUVENATION)
+        assert(C_Spell.IsSpellUsable(REJUVENATION) == true, "without a form")
+        local errors = {}
+        local frame = CreateFrame("Frame")
+        frame:RegisterEvent("UI_ERROR_MESSAGE")
+        frame:SetScript("OnEvent", function(_, _, ...) table.insert(errors, (select(-1, ...))) end)
+        cast(CAT_FORM)
+        SetCVar("autoUnshift", "0")
+        local usable, needsPower = C_Spell.IsSpellUsable(REJUVENATION)
+        assert(not usable and not needsPower)
+        cast(REJUVENATION)
+        check_form(CAT_FORM, true)
+        assert(#errors == 1 and errors[1] == SPELL_FAILED_NOT_SHAPESHIFT, errors[1])
+        SetCVar("autoUnshift", "1")
+        cast(REJUVENATION)
+        check_form(CAT_FORM, false)
+        "#,
+    );
+}
+
+/// The form ends after the other checks of the cast (clean room answer 500, 3): a cast without power keeps it.
+#[cfg(not(any(feature = "client-retail", feature = "client-ptr")))]
+#[test]
+fn a_cast_without_power_keeps_the_form() {
+    let env = druid();
+    run(
+        &env,
+        r#"
+        REJUVENATION = 774
+        A_Admin.LearnSpell(REJUVENATION)
+        SetCVar("autoUnshift", "1")
+        cast(CAT_FORM)
+        "#,
+    );
+    let set_mana = |mana| {
+        let mut sim = env.state().borrow_mut();
+        let pools = &mut sim.player.secondary_powers;
+        pools.get_mut(&0).expect("the mana in Cat Form").current = mana;
+    };
+    set_mana(0);
+    run(
+        &env,
+        r#"
+        local usable, needsPower = C_Spell.IsSpellUsable(REJUVENATION)
+        assert(usable == false and needsPower == true, "only the power is missing")
+        cast(REJUVENATION)
+        check_form(CAT_FORM, true)
+        "#,
+    );
+    set_mana(10_000);
+    run(
+        &env,
+        r#"
+        local usable, needsPower = C_Spell.IsSpellUsable(REJUVENATION)
+        assert(usable == true and needsPower == false, "usable while the form is on")
+        check_form(CAT_FORM, true)
+        cast(REJUVENATION)
+        check_form(CAT_FORM, false)
+        "#,
+    );
+}
+
+/// Shred (5221) needs Cat Form. The client enters and leaves no form for it.
+#[test]
+fn a_spell_never_enters_its_needed_form() {
+    let env = druid();
+    run(
+        &env,
+        r#"
+        A_Admin.LearnSpell(5221)
+        A_Admin.LearnSpell(5487)
+        cast(5487)
+        local form = GetShapeshiftForm()
+        assert(form ~= 0)
+        cast(5221)
+        assert(GetShapeshiftForm() == form and not has_buff(CAT_FORM))
+        assert(not C_Spell.IsSpellUsable(5221))
+        "#,
+    );
+}
+
+/// The button of Prowl is not usable without Cat Form, where the spell data asks for it. The change
+/// of the form starts a refresh.
+#[test]
+fn a_spell_without_its_form_is_not_usable() {
+    let needs_cat_form = !cfg!(any(
+        feature = "client-mists",
+        feature = "client-retail",
+        feature = "client-ptr"
+    ));
+    let env = druid();
+    run(
+        &env,
+        &format!(
+            r#"
+            A_Admin.SetManualClock(1000)
+            A_Admin.SetActionSlot(1, PROWL)
+            local function check(usable)
+                local isUsable, noMana = C_Spell.IsSpellUsable(PROWL)
+                assert(isUsable == usable and noMana == false, tostring(isUsable))
+                assert(C_ActionBar.IsUsableAction(1) == usable, "the action")
+            end
+            check(not {needs_cat_form})
+            A_Admin.AdvanceTime(0)
+            local refreshes = 0
+            local watcher = CreateFrame("Frame")
+            watcher:RegisterEvent("ACTIONBAR_UPDATE_USABLE")
+            watcher:SetScript("OnEvent", function() refreshes = refreshes + 1 end)
+            cast(CAT_FORM)
+            check(true)
+            A_Admin.AdvanceTime(0)
+            assert(refreshes == 1 or not {needs_cat_form}, refreshes)
+            "#
+        ),
+    );
+}
+
+/// Overpower (7384) needs Battle Stance, Revenge (6572) Defensive Stance.
+#[cfg(any(
+    feature = "client-era",
+    feature = "client-anniversary",
+    feature = "client-wrath",
+    feature = "client-wowforever"
+))]
+#[test]
+fn an_attack_of_a_stance_is_usable_in_its_stance_only() {
+    run(
+        &player(1),
+        r#"
+        local OVERPOWER, REVENGE = 7384, 6572
+        A_Admin.LearnSpell(OVERPOWER)
+        A_Admin.LearnSpell(REVENGE)
+        local function check(overpower, revenge)
+            A_Admin.SetPlayerPower(100, 100, 1)
+            assert(C_Spell.IsSpellUsable(OVERPOWER) == overpower, "Overpower")
+            assert(C_Spell.IsSpellUsable(REVENGE) == revenge, "Revenge")
+        end
+        A_Admin.SetGCD(0)
+        CastShapeshiftForm(1)
+        check(true, false)
+        A_Admin.SetGCD(0)
+        CastShapeshiftForm(2)
+        check(false, true)
+        "#,
+    );
+}
+
+/// Shadow Dance frees Sap, and a rune effect of Era and Forever frees Ambush.
+#[test]
+fn an_aura_can_free_a_spell_from_its_form() {
+    let is_vanilla = cfg!(any(
+        feature = "client-era",
+        feature = "client-anniversary",
+        feature = "client-wowforever"
+    ));
+    let (aura, spell) = if is_vanilla {
+        (462707, 8676)
+    } else if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
+        (185313, 6770)
+    } else {
+        (51713, 6770)
+    };
+    let lua = format!(
+        r#"
+        A_Admin.SetManualClock(1000)
+        A_Admin.LearnSpell({spell})
+        A_Admin.SetPlayerPower(100, 100, 3)
+        A_Admin.SetActionSlot(1, {spell})
+        A_Admin.AdvanceTime(0)
+        local refreshes = 0
+        local watcher = CreateFrame("Frame")
+        watcher:RegisterEvent("ACTIONBAR_UPDATE_USABLE")
+        watcher:SetScript("OnEvent", function() refreshes = refreshes + 1 end)
+        assert(not C_Spell.IsSpellUsable({spell}), "without the aura")
+        A_Admin.AddBuff({aura}, "Free", "135932", 0, 0)
+        assert(C_Spell.IsSpellUsable({spell}), "with the aura")
+        A_Admin.AdvanceTime(0)
+        assert(refreshes == 1, refreshes)
+        A_Admin.RemoveBuff({aura})
+        assert(not C_Spell.IsSpellUsable({spell}), "after the aura")
+        "#
+    );
+    run(&player(4), &lua);
+}
+
 #[test]
 fn a_buff_without_a_form_keeps_the_power_of_the_host() {
     run(

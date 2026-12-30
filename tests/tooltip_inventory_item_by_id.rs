@@ -143,8 +143,8 @@ tooltip_selection_getters_fixture! {
                 'the signed range lower bound is accepted')
             assert(not pcall(C_TooltipInfo.GetInventoryItemByID, 2147483648),
                 'the signed range upper bound is rejected')
-            assert(not pcall(C_TooltipInfo.GetInventoryItemByID, 1.5),
-                'the signed reader rejects a non-integer')
+            assert(C_TooltipInfo.GetInventoryItemByID(19168.9).id == 19168,
+                'the signed reader cuts the fraction (answer 492)')
             "#,
         )
         .unwrap();

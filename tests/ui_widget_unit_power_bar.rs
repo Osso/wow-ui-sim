@@ -28,9 +28,17 @@ fn cached_unit_power_bar_setup_consumes_supplied_values() {
     env.exec(r#"
         assert(Enum.UIWidgetVisualizationType.UnitPowerBar == 23)
         local container = CreateFrame('Frame', nil, UIParent, 'UIWidgetContainerTemplate')
-        container:RegisterForWidgetSet(434)
+        -- Clean-room answer 525: only a StatusBar has GetStatusBarTexture. This widget is a plain Frame, so the
+        -- stock DisplayBarValue stops with this error after SetValue.
+        local ok, err = pcall(container.RegisterForWidgetSet, container, 434)
+        assert(not ok and err:match(':%d+: (.+)$') == "attempt to call method 'GetStatusBarTexture' (a nil value)", tostring(err))
         local widget = assert(container.widgetFrames[762623], 'power bar was not created')
+        assert(widget:GetObjectType() == 'Frame' and widget.GetStatusBarTexture == nil)
         assert(widget.barMin == 10 and widget.barMax == 100 and widget.lastBarValue == 60)
+        -- The atlas is 256 wide with an inset of 2: 2 + (60 - 10) / 90 * 252 = 142.
+        assert(widget.fillTotalWidth == 256 and math.abs(widget.Fill:GetWidth() - 142) < 0.01, widget.Fill:GetWidth())
+        local left, top, _, bottom, right = widget.Fill:GetTexCoord()
+        assert(left == 0 and top == 0 and bottom == 1 and math.abs(right - 142 / 256) < 0.0001, right)
         assert(widget.tooltip == 'Supplied power')
         assert(C_UIWidgetManager.GetUnitPowerBarWidgetVisualizationInfo(999999) == nil)
     "#).unwrap();

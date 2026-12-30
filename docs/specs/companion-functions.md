@@ -32,4 +32,3 @@ Unless a line says otherwise: VERIFIED on Retail and Mists (clean room answer 31
 
 - The "CRITTER" list is empty outside Wrath: the simulator has no data of the spells that summon a critter.
 - A flag of the Mount table can exclude a mount from the companions. The simulator does not have the flag, and which mounts have it is UNKNOWN.
-- Era and Anniversary: a mount spell in an action casts, but `IsUsableAction` is false, because no mount is a known spell there.

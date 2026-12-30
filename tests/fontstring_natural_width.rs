@@ -278,3 +278,133 @@ fn text_as_wide_as_its_wrapped_width_keeps_its_lines() {
         assert_eq!(before, after, "scale {scale}, shadow {shadow}");
     }
 }
+
+// 10 `A` in the width of `AA...`: only `SetWidth` with a height or a line limit gives the
+// width of the cut copy, a size from anchors does not (answer 471).
+#[test]
+fn text_cut_by_its_own_size_has_the_width_of_the_cut_copy() {
+    let env = env();
+    for (setup, is_cut) in [
+        ("fs:SetWordWrap(false) fs:SetWidth(cut)", false),
+        (
+            "fs:SetWordWrap(false) fs:SetWidth(cut) fs:SetHeight(10)",
+            true,
+        ),
+        (
+            "fs:SetWordWrap(false) fs:SetWidth(cut) fs:SetMaxLines(1)",
+            true,
+        ),
+        ("fs:SetWidth(cut) fs:SetMaxLines(1)", true),
+        ("fs:SetWidth(cut) fs:SetHeight(10)", true),
+        ("fs:SetWidth(cut)", false),
+        ("fs:SetWidth(full) fs:SetMaxLines(1)", false),
+        (
+            "fs:SetMaxLines(1) fs:SetPoint('RIGHT', UIParent, 'LEFT', cut, 0)",
+            false,
+        ),
+    ] {
+        let (cut, full, width): (f64, f64, f64) = env
+            .eval(&format!(
+                r#"
+                local function text_of(value)
+                    local fs = UIParent:CreateFontString()
+                    fs:SetFont("Fonts\\Kern.ttf", 10, "")
+                    fs:SetPoint("LEFT")
+                    fs:SetText(value)
+                    return fs
+                end
+                local cut = text_of("AA..."):GetStringWidth()
+                local fs = text_of("AAAAAAAAAA")
+                local full = fs:GetStringWidth()
+                {setup}
+                return cut, full, fs:GetStringWidth()
+                "#
+            ))
+            .unwrap();
+        assert_eq!(full, 80.0);
+        assert!(cut < full, "{cut}");
+        assert_eq!(width, if is_cut { cut } else { full }, "{setup}");
+    }
+}
+
+// Without word wrap the second line is not drawn, but its "..." is in the copy
+// (answers 420, B 1, and 471).
+#[test]
+fn the_cut_copy_has_the_lines_that_are_not_drawn() {
+    let (copy, full, width): (f64, f64, f64) = env()
+        .eval(
+            r#"
+            local function text_of(value)
+                local fs = UIParent:CreateFontString()
+                fs:SetFont("Fonts\\Kern.ttf", 10, "")
+                fs:SetPoint("LEFT")
+                fs:SetText(value)
+                return fs
+            end
+            local fs = text_of("A\nAAAAAAAAAA")
+            local full = fs:GetStringWidth()
+            fs:SetWordWrap(false)
+            fs:SetWidth(text_of("AA..."):GetStringWidth())
+            fs:SetMaxLines(2)
+            return text_of("A\nAA..."):GetStringWidth(), full, fs:GetStringWidth()
+            "#,
+        )
+        .unwrap();
+    assert!(copy < full, "{copy}, {full}");
+    assert_eq!(width, copy);
+}
+
+/// `GetNumLines` and `GetWrappedWidth` of `text` in `kern.ttf` of 10 px after `setup`.
+#[cfg(not(feature = "client-wrath"))]
+fn lines_and_width(env: &WowLuaEnv, text: &str, setup: &str) -> (f64, f64) {
+    env.eval(&format!(
+        r#"
+        local fs = UIParent:CreateFontString()
+        fs:SetFont("Fonts\\Kern.ttf", 10, "")
+        fs:SetPoint("LEFT")
+        {setup}
+        fs:SetText("{text}")
+        return fs:GetNumLines(), fs:GetWrappedWidth()
+        "#
+    ))
+    .unwrap()
+}
+
+// `A` takes 8 px and a space 4 (answer 471): without word wrap a line ends at the letter
+// that does not fit, and the spaces there stay on it.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn text_without_word_wrap_is_measured_in_pieces_of_letters() {
+    let env = env();
+    for (text, width, expected) in [
+        ("AA AAA", 30, (2.0, 28.0)),
+        ("AAA AA", 25, (2.0, 28.0)),
+        ("AAAAA", 17, (3.0, 16.0)),
+        ("AAA\\nAAAA", 24, (3.0, 24.0)),
+        ("AAA", 24, (1.0, 24.0)),
+        // Narrower than the first letter: the whole line.
+        ("AAAAA", 7, (1.0, 40.0)),
+        // An icon of 5 * 10 / 11.2 = 4.464 px counts like a letter (answer 417).
+        ("AA|T133784:5|tAAA", 30, (2.0, 28.464)),
+        ("AA|T133784:5|tA", 20, (2.0, 16.0)),
+        ("|T133784:5|tAA A", 24, (2.0, 24.464)),
+    ] {
+        let setup = format!("fs:SetWordWrap(false) fs:SetWidth({width})");
+        let (lines, wrapped) = lines_and_width(&env, text, &setup);
+        assert_eq!(lines, expected.0, "{text}");
+        assert!((wrapped - expected.1).abs() < 0.001, "{text}: {wrapped}");
+    }
+    // Words: `AA `, then `AAA`.
+    let words = lines_and_width(&env, "AA AAA", "fs:SetWidth(30)");
+    assert_eq!(words, (2.0, 24.0));
+}
+
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn the_wrapped_width_uses_a_width_from_anchors() {
+    let env = env();
+    let anchored = r#"fs:SetPoint("RIGHT", UIParent, "LEFT", 30, 0)"#;
+    assert_eq!(lines_and_width(&env, "AA AAA", anchored), (2.0, 24.0));
+    let letters = format!("{anchored} fs:SetWordWrap(false)");
+    assert_eq!(lines_and_width(&env, "AA AAA", &letters), (2.0, 28.0));
+}

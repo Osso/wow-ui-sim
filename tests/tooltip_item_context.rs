@@ -111,8 +111,8 @@ const ASSERTIONS: &str = r#"
             'headers plus supplied stat rows: id='..tostring(data.id)..', count='..#data.lines)
         assert(data.lines[1].type == 22 and data.lines[1].leftText == "Entombed Seraph's Sabatons")
         assert(data.lines[2].type == 31 and data.lines[2].leftText == 'Item Level '..level)
-        assert(data.lines[3].type == 21 and data.lines[3].leftText == 'Feet')
-        assert(data.lines[4].type == 20 and data.lines[4].leftText == ITEM_BIND_ON_PICKUP)
+        assert(data.lines[3].type == 20 and data.lines[3].leftText == ITEM_BIND_ON_PICKUP)
+        assert(data.lines[4].type == 21 and data.lines[4].leftText == 'Feet')
         local name = ITRGB(data.lines[1].leftColor)
         assert(name)
         -- D56 packed bytes 163/54/237 multiplied by float32 1/255.
@@ -459,7 +459,8 @@ fn context_without_final_stat_inputs_preserves_only_four_header_rows() {
             C_TooltipInfo.GetItemByID(211995,nil,1)}) do
             assert(#data.lines == 4)
             assert(data.lines[1].leftText == "Entombed Seraph's Sabatons")
-            assert(data.lines[4].leftText == ITEM_BIND_ON_PICKUP)
+            assert(data.lines[3].leftText == ITEM_BIND_ON_PICKUP)
+            assert(data.lines[4].leftText == 'Feet')
         end
     "#,
     )
