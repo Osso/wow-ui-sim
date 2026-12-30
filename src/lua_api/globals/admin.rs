@@ -2046,6 +2046,10 @@ fn set_player_health(state: &mut LuaState) -> LuaResult<u32> {
         changed
     };
     dispatch_health_events(state, "player", changed)?;
+    if cur == 0 {
+        // INFERRED (clean room answer 540, 3): the server removes the mount of a dead player.
+        crate::c_api::mount_summon::set_player_mount(state, None)?;
+    }
     Ok(0)
 }
 

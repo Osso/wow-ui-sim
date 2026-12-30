@@ -161,6 +161,24 @@ fn modified_click_queries_use_replacement_state() {
     assert_eq!(after, "ALT");
 }
 
+/// Clean room answer 540, 4.
+#[test]
+fn is_modified_click_needs_the_key_of_the_named_action() {
+    WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+            SetModifiedClick('SELFCAST', 'ALT')
+            A_Admin.SetShiftKeyDown(true)
+            assert(not IsModifiedClick('SELFCAST'), 'another key')
+            assert(IsModifiedClick(), 'any key without a name')
+            A_Admin.SetAltKeyDown(true)
+            assert(IsModifiedClick('SELFCAST'))
+            "#,
+        )
+        .unwrap();
+}
+
 #[test]
 fn is_modified_click_follows_any_non_meta_modifier() {
     let env = WowLuaEnv::new().unwrap();

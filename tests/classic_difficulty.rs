@@ -1,4 +1,4 @@
-//! Difficulty selection of Mists, Era and Anniversary: `docs/specs/classic-difficulty.md`.
+//! Difficulty selection of Mists, Era and Anniversary: `docs/specs/difficulty-selection.md`.
 #![cfg(any(
     feature = "client-mists",
     feature = "client-era",

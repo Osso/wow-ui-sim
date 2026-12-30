@@ -97,17 +97,12 @@ fn forever_raid_menu_selects_mythic_and_normal() {
             "UnitPopupRaidDifficulty{button}ButtonMixin:OnClick()"
         ))
         .unwrap();
-        assert_eq!(
-            env.state().borrow().world.pending_raid_difficulty,
-            Some((expected, false))
-        );
-        assert_eq!(env.eval::<i32>("return GetRaidDifficultyID()").unwrap(), 14);
+        let selected: i32 = env.eval("return GetRaidDifficultyID()").unwrap();
+        assert_eq!(selected, expected);
     }
     env.exec(NONLEADER_DIFFICULTY).unwrap();
-    assert_eq!(
-        env.state().borrow().world.pending_raid_difficulty,
-        Some((14, false))
-    );
+    let selected: i32 = env.eval("return GetRaidDifficultyID()").unwrap();
+    assert_eq!(selected, 14, "only the leader selects");
 }
 
 const NONLEADER_DIFFICULTY: &str = r#"
@@ -127,15 +122,8 @@ fn forever_legacy_raid_menu_selects_two_sizes() {
             "UnitPopupLegacyRaidDifficulty{button}ButtonMixin:OnClick()"
         ))
         .unwrap();
-        assert_eq!(
-            env.state().borrow().world.pending_legacy_raid_difficulty,
-            Some((expected, false))
-        );
-        assert_eq!(
-            env.eval::<i32>("return GetLegacyRaidDifficultyID()")
-                .unwrap(),
-            3
-        );
+        let selected: i32 = env.eval("return GetLegacyRaidDifficultyID()").unwrap();
+        assert_eq!(selected, expected);
     }
 }
 

@@ -16,7 +16,7 @@
 //!                                            (not on Retail, PTR and Forever)
 //! - `HasPetSpells()`                     — the pet spellbook
 
-use crate::c_api::action_spell_range::queried_range;
+use crate::c_api::action_spell_range::{default_unit, queried_range};
 use crate::c_api::item_spell::c_item_is_item_in_range;
 use crate::lua_api::SimState;
 use crate::lua_api::globals::combat_verbs::targeting_cursor::is_current_spell as is_current;
@@ -89,20 +89,27 @@ fn is_spell_known_or_overrides(state: &mut LuaState) -> LuaResult<u32> {
 /// Legacy range: 1/0/nil observed in WoW 3.3.5a; name and nil policy
 /// for these profiles is user-approved, not native evidence. Mists returns nothing for a name
 /// that names no known spell with a book slot (answer 276 E). Nil for a unit that the spell cannot have
-/// (answer 328, A2).
+/// (answer 328, A2). Without a unit it is the unit of a cast without one (answer 540, 5).
 fn is_spell_in_range(state: &mut LuaState) -> LuaResult<u32> {
     let book_form =
         matches!(stack_val(state, 1), Val::Num(_)) && matches!(stack_val(state, 3), Val::Str(_));
     let unit_index = if book_form { 3 } else { 2 };
-    let unit = Option::<String>::from_stack(state, unit_index)?.unwrap_or_default();
-    let st = borrow_state(state)?;
-    let id = range_spell_id(state, &st, book_form)?;
+    let unit = Option::<String>::from_stack(state, unit_index)?;
+    let id = range_spell_id(state, &*borrow_state(state)?, book_form)?;
     let by_name = matches!(stack_val(state, 1), Val::Str(_));
     if by_name && id.is_none() {
         return Ok(0);
     }
-    let result = id.and_then(|id| queried_range(&st, id, &unit));
-    drop(st);
+    let result = match id {
+        Some(id) => {
+            let unit = match unit {
+                Some(unit) => unit,
+                None => default_unit(state, id)?.to_owned(),
+            };
+            queried_range(&*borrow_state(state)?, id, &unit)
+        }
+        None => None,
+    };
     state.push(result.map_or(Val::Nil, |value| Val::Num(if value { 1.0 } else { 0.0 })));
     Ok(1)
 }

@@ -621,6 +621,9 @@ mod mists_trainer_api;
 #[path = "../mists_wardrobe_panel.rs"]
 mod mists_wardrobe_panel;
 
+#[path = "../modern_difficulty.rs"]
+mod modern_difficulty;
+
 #[path = "../modifier_keys.rs"]
 mod modifier_keys;
 

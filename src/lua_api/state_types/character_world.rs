@@ -832,10 +832,6 @@ pub struct WorldState {
     pub selected_dungeon_difficulty: Option<i32>,
     pub selected_raid_difficulty: Option<i32>,
     pub selected_legacy_raid_difficulty: Option<i32>,
-    #[cfg(feature = "client-wowforever")]
-    pub pending_raid_difficulty: Option<(i32, bool)>,
-    #[cfg(feature = "client-wowforever")]
-    pub pending_legacy_raid_difficulty: Option<(i32, bool)>,
     pub instance_reset_requests: u64,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub last_toy_use_request: Option<u32>,

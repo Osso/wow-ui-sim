@@ -158,6 +158,8 @@ fn convert_group(state: &mut LuaState, to_raid: bool) -> LuaResult<()> {
         "ERR_RAID_CONVERTED_TO_PARTY"
     };
     super::channel_verbs::publish_system_line(state, line, None)?;
+    #[cfg(modern_retail_api)]
+    super::real::difficulty_selection::announce_converted_group(state, to_raid)?;
     dispatch_event_now(state, "GROUP_ROSTER_UPDATE", &[])?;
     dispatch_event_now(state, "PLAYER_ROLES_ASSIGNED", &[])
 }

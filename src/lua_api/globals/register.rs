@@ -79,7 +79,9 @@ fn register_bootstrap_time_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     LuaApiMut::register_function(lua, "GetSessionTime", get_time)?;
     LuaApiMut::register_function(lua, "GetServerTime", get_server_time)?;
+    #[cfg(feature = "client-wrath")]
     LuaApiMut::register_function(lua, "GetRaidDifficultyID", get_raid_difficulty_id)?;
+    #[cfg(feature = "client-wrath")]
     LuaApiMut::register_function(
         lua,
         "GetLegacyRaidDifficultyID",
@@ -110,8 +112,8 @@ fn register_bootstrap_client_globals(
         feature = "client-wowforever"
     ))]
     super::real::instance_legacy::register_all(lua)?;
-    #[cfg(classic_client_api)]
-    super::real::classic_difficulty::register_all(lua)?;
+    #[cfg(not(feature = "client-wrath"))]
+    super::real::difficulty_selection::register_all(lua)?;
     #[cfg(classic_client_api)]
     super::real::unit_observations::register_all(lua)?;
     super::real::spell_confirmation_prompts::register_all(lua)?;
@@ -704,6 +706,7 @@ fn get_server_time(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<u
     Ok(1)
 }
 
+#[cfg(feature = "client-wrath")]
 fn get_raid_difficulty_id(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<u32> {
     let difficulty_id = {
         let sim = borrow_state(state)?;
@@ -717,6 +720,7 @@ fn get_raid_difficulty_id(state: &mut rilua::vm::state::LuaState) -> rilua::LuaR
     Ok(1)
 }
 
+#[cfg(feature = "client-wrath")]
 fn get_legacy_raid_difficulty_id(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<u32> {
     let id = borrow_state(state)?
         .world
