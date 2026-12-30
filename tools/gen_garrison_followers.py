@@ -36,8 +36,9 @@ PLAIN_ROWS = (
 FOLLOWER = "ID GarrTypeID GarrFollowerTypeID TitleName_lang Quality FollowerLevel ItemLevelWeapon ItemLevelArmor ChrClassID Flags Gender CovenantID Vitality"
 ABILITY = "GarrAbilityCategoryID GarrFollowerTypeID IconFileDataID FactionChangeGarrAbilityID Flags"
 EFFECT = "GarrAbilityID AbilityAction AbilityTargetType GarrMechanicTypeID CombatWeightBase CombatWeightMax ActionValueFlat ActionRecordID"
-# Success chance, experience, currency reward, mission time.
-PLAIN_ACTIONS = ("2", "4", "8", "17")
+# Success chance, experience, currency reward, mission time, mentor, troop deaths, bonus loot,
+# troop recovery, mission cost.
+PLAIN_ACTIONS = ("2", "4", "8", "17", "18", "27", "29", "35", "39")
 EFFECT_VALUES = {"a": "ActionValueFlat", "b": "CombatWeightBase", "m": "CombatWeightMax", "h": "ActionHours"}
 OPERATORS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv}
 BOTH_FACTIONS = 2
