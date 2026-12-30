@@ -7,6 +7,7 @@ Environment-owned source lookup reduces repeated filesystem enumeration in `SetT
 - [ ] Share one source resolver between an environment's setters and renderers; isolate environments and binary client profiles.
 - [ ] Preserve normalized request spelling, ordered addon roots, exact-before-case-insensitive extension precedence, file/directory distinctions and existing return values.
 - [ ] Discover file creation/deletion and root changes without retaining stale negative decisions; invalidate source listings and CPU negatives on root changes and UI reload. Unchanged repeated frame loads must not repeatedly enumerate missing-source directories.
+- [ ] Log one `[TexMgr] Not found: PATH` line for a missing file that is drawn, whole or in parts (nine-slice, three-slice, tiled atlas). More parts, frames or mip-level requests of the same file add no line until the sources change; a size query from Lua logs nothing.
 - [ ] Repeated assignments retain field, secret, atlas, color and tiling effects, including nil/empty clears.
 - [ ] Bound directory opens for repeated mixed-case requests, measured against a concrete filesystem fixture rather than internal calls.
 - [ ] Publish shared CASC extractions and persistent PNG crops only after the complete asset is written. Readers that opened the previous complete file keep its contents.
@@ -27,6 +28,7 @@ Environment-owned source lookup reduces repeated filesystem enumeration in `SetT
 ## Tests asserting this spec
 
 - `tests/texture_source_cache.rs` — live fixtures, root/environment isolation, setter effects, CPU miss recovery, calibrated Linux directory opens and a child-process CASC failure guard (first/warm/root/reload diagnostics).
+- `src/render/shader/primitive_tests.rs::a_missing_file_is_logged_once_for_all_its_parts` — the log of a child process.
 - `tests/texture_set_texture_result.rs`, `src/texture/tests.rs` — existing result and source-selection contracts.
 - `tests/wowforever_texture_metatable.rs`, `tests/aura_secret_display.rs`, `tests/texture_file_dimensions.rs` — profile and secret controls.
 - `tests/methods_texture.rs`, `tests/texture_atlas_regressions.rs`, `tests/methods_button_textures.rs` — atlas, tiling and dirty controls.
