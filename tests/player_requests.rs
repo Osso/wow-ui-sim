@@ -191,6 +191,7 @@ fn customer_orders_search_filters_original_recipe_rows() {
     }
 }
 
+#[cfg(feature = "client-retail")]
 fn customer_order_details(
     customer_name: &str,
 ) -> wow_ui_sim::c_api::crafting_reagents::CraftingOrderDetails {
@@ -244,6 +245,7 @@ fn customer_orders_original_list_refreshes_after_cancellation() {
     }
 }
 
+#[cfg(feature = "client-retail")]
 const ORDER_CONSUMER_CASES: &str = r#"
 ShowProfessionsCustomerOrdersFrame()
 local frame = ProfessionsCustomerOrdersFrame
@@ -294,13 +296,7 @@ A_Admin.SetCraftingOrderCrafterProfession('3', 1)
 A_Admin.SetCraftingOrderCrafterProfession('4', 1)
 assert(C_AddOns.LoadAddOn('Blizzard_Professions'))
 A_Admin.SetSelectedProfession(164)
-local page
-if forever then
-    -- Camelot's frame omits OrdersPage, but the unfiltered TOC loads the original template.
-    page = CreateFrame('Frame', nil, ProfessionsFrame, 'ProfessionsCraftingOrderPageTemplate')
-else
-    page = ProfessionsFrame.OrdersPage
-end
+local page = ProfessionsFrame.OrdersPage
 page.professionInfo = C_TradeSkillUI.GetChildProfessionInfo()
 page.orderType = Enum.CraftingOrderType.Public
 page:RequestOrders(nil, false, false)
@@ -335,6 +331,7 @@ page:RequestOrders(nil,false,false)
 assert(not next(externalRows()))
 "#;
 
+#[cfg(feature = "client-retail")]
 #[test]
 fn original_crafting_order_customer_and_crafter_lifecycle() {
     test_timeout! {
@@ -345,7 +342,7 @@ fn original_crafting_order_customer_and_crafter_lifecycle() {
             inputs.placement_results.extend(["One", "Two", "Three", "Four"].map(customer_order_details));
             (inputs.order_recipes[&52333], inputs.order_recipes[&52334])
         };
-        let lua = format!("local forever = {}\nlocal recipeA, recipeB = {recipe_a}, {recipe_b}\n{ORDER_CONSUMER_CASES}", cfg!(feature = "client-wowforever"));
+        let lua = format!("local recipeA, recipeB = {recipe_a}, {recipe_b}\n{ORDER_CONSUMER_CASES}");
         env.exec(&lua).expect("original crafting order customer and crafter lifecycle");
         let sim = env.state().borrow();
         let inputs = &sim.crafting.reagents;
@@ -523,7 +520,7 @@ fn original_island_queue_close_clears_only_its_interaction() {
     }
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(feature = "client-retail")]
 const RECRAFT_SOUND_SETUP: &str = r#"
     ShowProfessionsCustomerOrdersFrame()
     A_Admin.AddBagItem(0, 7, 117, 1)
@@ -556,7 +553,7 @@ const RECRAFT_SOUND_SETUP: &str = r#"
     end
 "#;
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(feature = "client-retail")]
 #[test]
 fn original_recraft_flyout_requests_item_specific_drop_sounds() {
     let env = load_game_ui();

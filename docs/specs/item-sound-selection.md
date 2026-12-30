@@ -18,7 +18,7 @@ The original Professions customer-order flyout requests an item drop sound befor
 
 ## Tests asserting this spec
 
-- `tests/player_requests.rs::original_recraft_flyout_requests_item_specific_drop_sounds` exercises the selected original Drop handler with two owned items.
+- `tests/player_requests.rs::original_recraft_flyout_requests_item_specific_drop_sounds` (Retail; Forever has no [crafting orders](crafting-order-lifecycle.md)) exercises the selected original Drop handler with two owned items.
 
 ## Known gaps (current cycle)
 
