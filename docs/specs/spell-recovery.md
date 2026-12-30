@@ -95,7 +95,9 @@ Item numbers are those of clean room answer 147.
 - [ ] The base mana comes from the table of the client by class and level. A class or level without a
   value has 0. `A_Admin.SetBaseMana(amount)` replaces it; without an argument the table applies again.
   INFERRED: the server of the client sends the values of these tables.
-- [ ] Era, Anniversary and Wrath have no known table: the maximum mana replaces the base mana (INFERRED).
+- [ ] Era, Anniversary and Wrath up to level 60 use the table of Forever, Wrath from 61 to 80 the values
+  of AzerothCore (INFERRED; evidence in `data/base_mana/provenance.json`). Above level 80 Wrath has no
+  value, and the maximum mana replaces the base mana.
 - [ ] On Retail and Forever `GetSpellPowerCost` leaves out a cost with a type below 0 or from 30 on, thus
   the health costs (VERIFIED, clean room answer 326; INFERRED on PTR). It has no class test: a Forever
   Warrior gets the combo points. INFERRED: a spell with only such costs (1454) gives nil. The other
@@ -114,7 +116,7 @@ Item numbers are those of clean room answer 147.
 - VERIFIED: `SpellCooldowns`, `SpellCategories` and `SpellPower`, difficulty 0, of the client build
   that each file in `data/spell_recovery/` and `data/spell_power/` names
   (`tools/gen_spell_recovery.py`).
-- The base mana: the game tables that `data/base_mana/provenance.json` names
+- The base mana: the tables that `data/base_mana/provenance.json` names
   (`tools/gen_base_mana.py`), read by `src/base_mana.rs`.
 - The generator compares the recovery table with the CSV files and stops if a spell with a cooldown,
   a category, charges or the global cooldown is absent. The table is binary; its layout is in the
@@ -130,7 +132,7 @@ Item numbers are those of clean room answer 147.
 - [ ] The charge functions raise no error for a negative or wrong-type argument. The native client does.
 - [ ] Mists multiplies the cost of a spell with a `SpellScaling` row by a factor of the cast time at a
   low level (VERIFIED, answer 323, A3). The simulator has no such factor.
-- [ ] The base mana of Era, Anniversary and Wrath is UNKNOWN.
+- [ ] The base mana of a Wrath Warlock at level 70 is 2615 in the source and 2871 in the wiki.
 - [ ] UNKNOWN: if `SPELL_UPDATE_USABLE` follows a change of the charges. The simulator does not send
   it; native it comes after `SPELL_UPDATE_COOLDOWN` in one drain.
 - [ ] `SPELL_UPDATE_COOLDOWN` never names a base spell. The direction of that value is UNKNOWN.

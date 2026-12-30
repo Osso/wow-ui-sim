@@ -22,9 +22,28 @@
   },
   "wowforever": {
     "FileDataID": 1391664,
+    "also_used_by": "era, anniversary; wrath for the levels 1 to 60",
+    "also_used_by_evidence": "The AzerothCore Wrath table is equal at every level from 11 to 60 for the 7 classes with mana. At the levels 1 to 10 it differs in 49 class levels; its values fall there for Mage and Warlock. At level 1 https://warcraft.wiki.gg/wiki/Base_mana agrees with this table for the 6 classes it lists: Druid, Mage, Paladin, Priest, Shaman, Warlock.",
+    "also_used_by_label": "INFERRED",
     "build": "1.60.1.70532",
     "sha256": "4c4af8b78ca19bfcb36a87c2aeef1c1861ef51da73c17d3db4cf461bbc0c3119",
     "table": "BaseMp",
     "url": "https://wago.tools/api/casc/1391664?version=1.60.1.70532"
+  },
+  "wrath": {
+    "check": "https://wowwiki-archive.fandom.com/wiki/Base_mana agrees at level 80 for all 7 classes and at level 70 for 6. The values rise evenly from level 60 on.",
+    "columns": [
+      "class",
+      "level",
+      "basemana"
+    ],
+    "commit": "68fcf0098b16388093989627f37be530fc91f07d",
+    "doubt": "Warlock at level 70: 2615 here, 2871 in the wiki.",
+    "file": "sql/base/player_classlevelstats.sql",
+    "label": "INFERRED",
+    "levels": "61 to 80",
+    "license": "AGPL-3.0",
+    "repository": "https://github.com/azerothcore/database-wotlk",
+    "sha256": "35a50e7896b229d07b2c1e51ae76c34f454d977c240cc4cdc84bc7fedb353aea"
   }
 }

@@ -7,28 +7,45 @@ use crate::lua_api::SimState;
 type ClassRows = &'static [(u8, &'static [i32])];
 
 #[cfg(feature = "client-retail")]
-static TABLE: Option<ClassRows> = Some(include!("../data/base_mana/retail.rs"));
+static TABLE: ClassRows = include!("../data/base_mana/retail.rs");
 #[cfg(feature = "client-ptr")]
-static TABLE: Option<ClassRows> = Some(include!("../data/base_mana/ptr.rs"));
-#[cfg(feature = "client-wowforever")]
-static TABLE: Option<ClassRows> = Some(include!("../data/base_mana/wowforever.rs"));
-#[cfg(feature = "client-mists")]
-static TABLE: Option<ClassRows> = Some(include!("../data/base_mana/mists.rs"));
-/// No known table (clean room answer 323, E3).
+static TABLE: ClassRows = include!("../data/base_mana/ptr.rs");
+/// INFERRED for Era, Anniversary and Wrath up to level 60: `data/base_mana/provenance.json` has the
+/// evidence.
 #[cfg(any(
+    feature = "client-wowforever",
     feature = "client-era",
     feature = "client-anniversary",
     feature = "client-wrath"
 ))]
-static TABLE: Option<ClassRows> = None;
+static TABLE: ClassRows = include!("../data/base_mana/wowforever.rs");
+#[cfg(feature = "client-mists")]
+static TABLE: ClassRows = include!("../data/base_mana/mists.rs");
+/// Level 61 to 80. INFERRED: the values are of AzerothCore (`THIRD-PARTY-NOTICES.md`).
+#[cfg(feature = "client-wrath")]
+static LEVELS_61_TO_80: ClassRows = include!("../data/base_mana/wrath_61_80.rs");
 
-/// The supplied value, else the value of the table for the class and the level. `None` only on a
-/// client without a table.
+/// The supplied value, else the value of the client for the class and the level. `None` only on
+/// Wrath above level 80.
 pub(crate) fn player_base_mana(sim: &SimState) -> Option<i32> {
     let player = &sim.player;
     player
         .supplied_base_mana
-        .or_else(|| TABLE.map(|rows| class_base_mana(rows, player.class_index, player.level)))
+        .or_else(|| client_base_mana(player.class_index, player.level))
+}
+
+#[cfg(not(feature = "client-wrath"))]
+fn client_base_mana(class_id: i32, level: i32) -> Option<i32> {
+    Some(class_base_mana(TABLE, class_id, level))
+}
+
+#[cfg(feature = "client-wrath")]
+fn client_base_mana(class_id: i32, level: i32) -> Option<i32> {
+    match level {
+        ..=60 => Some(class_base_mana(TABLE, class_id, level)),
+        61..=80 => Some(class_base_mana(LEVELS_61_TO_80, class_id, level - 60)),
+        _ => None,
+    }
 }
 
 /// 0 for a class or a level that the table does not have.
@@ -56,25 +73,21 @@ mod tests {
         }
     }
 
-    /// VERIFIED table rows: a paladin of level 60, and one of level 90.
-    #[cfg(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-mists",
-        feature = "client-wowforever"
-    ))]
+    /// A paladin. VERIFIED table rows on Retail, PTR, Forever and Mists.
     #[test]
     fn the_player_has_the_base_mana_of_the_client() {
-        let expected = if cfg!(feature = "client-mists") {
-            [(60, 880), (90, 60_000)]
-        } else if cfg!(feature = "client-wowforever") {
-            [(20, 412), (60, 1512)]
+        let expected: &[(i32, i32)] = if cfg!(feature = "client-mists") {
+            &[(60, 880), (90, 60_000)]
+        } else if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
+            &[(60, 20_000), (90, 250_000)]
+        } else if cfg!(feature = "client-wrath") {
+            &[(60, 1512), (61, 1656), (70, 2953), (80, 4394)]
         } else {
-            [(60, 20_000), (90, 250_000)]
+            &[(20, 412), (60, 1512)]
         };
         let mut sim = SimState::default();
         sim.player.class_index = 2;
-        for (level, base) in expected {
+        for &(level, base) in expected {
             sim.player.level = level;
             assert_eq!(player_base_mana(&sim), Some(base));
         }
