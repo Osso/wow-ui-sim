@@ -29,6 +29,43 @@
 - [ ] `tools/gen_garrison_shipments.py` writes `garrison_shipments.tsv`: containers and their orders. `sim_data::garrison_shipments::CATALOGUE` reads it on first use.
 - [ ] The cost of an order is the items and currencies that its spell takes (`SpellReagents`, `SpellReagentsCurrency`). INFERRED: the order rows have no cost columns.
 
+## Followers
+
+Evidence: answer 523-A. The rows are VERIFIED unless a line says INFERRED or UNKNOWN. Code: `src/c_api/c_garrison_followers/`; host input: `A_Admin.AddGarrisonFollower`.
+
+- [ ] Retail, PTR and Forever register the functions. Forever has no catalogue, so each read gives its absent result. The player has no follower until the host adds one.
+- [ ] A number names a `GarrFollower` row, a text an owned follower: `0x` and 16 hexadecimal digits. The client writes upper-case digits and reads either case; any other text names nobody. The getters of level, experience, quality, name and status raise an error without the owned follower.
+- [ ] The average item level is the sum of the weapon and armor levels, halved toward zero.
+- [ ] `SetFollowerFavorite` never changes a follower: it refuses each valid ID text and finds nobody for any other text.
+- [ ] INFERRED: the name is the title of the row, else the name of the creature. A class without a name for the gender uses its plain name.
+- [ ] INFERRED flags: a class with bit 0 is a troop. A covenant follower (type 123) without bit 0 of its row is an automatic troop, and one of quality 5 is a soulbind. An ability has bit 0 for a trait, bit 6 for a temporary one, bit 9 for a specialization and bit 10 for an empty equipment slot.
+- [ ] INFERRED: height and scale are 1. The records omit the slot sound and the health and role of covenant combat, which the rows do not have.
+- [ ] INFERRED: a follower is at its highest level when no experience row names the next one; from there the experience counts for the next quality.
+- [ ] INFERRED: an inactive follower and a troop do not count as active. Taking a follower back costs the activation price and the one use of the day; putting it aside is free. A follower that works or is on a mission can do neither, and one on a mission cannot be removed.
+- [ ] INFERRED: a building takes a follower that has the ability of the building and nothing else to do; it replaces the one that works there. `GARRISON_BUILDING_UPDATE(buildingID, plotInstanceID)` follows.
+- [ ] INFERRED: no published row names a zone-support ability, so `GetFollowerZoneSupportAbilities` gives nothing.
+- [ ] UNKNOWN: the rate limits of the requests and the bonus of the barracks to the follower limit; the simulator has none.
+
+## Missions
+
+Evidence: answer 523-B. The rows are VERIFIED unless a line says INFERRED or UNKNOWN. Code: `src/c_api/c_garrison_missions/`; host input: `A_Admin.SetGarrisonMissions`.
+
+- [ ] The host supplies the missions of the player. The mission row adds cost, type, position, environment and enemies. Supplied enemies win over the ones of the row. A read of a mission that the player does not have gives nothing, except `GetMissionSuccessChance`, which gives 0.
+- [ ] INFERRED: an encounter set gives its first member.
+- [ ] INFERRED chance: the base chance, plus the rest up to 100 in proportion to what the followers bring. Each follower counts 100 at the level of the mission, each counter its weight at the bias of the follower, and each mechanic asks for its factor. Traits add their effect. The chance at the start stays with the mission.
+- [ ] INFERRED: the bias is the level of the follower against the mission, divided by the level range of the follower type; at the highest level the item level counts too. The follower with the mentor ability lifts the others to its own level.
+- [ ] INFERRED effect actions, from the texts of the abilities: 0 counter, 2 success, 4 experience, 8 currency and gold, 17 duration, 18 mentor, 23 success against a mechanic, 27 troops die, 29 bonus loot, 35 troops recover, 39 cost. A threat without a counter applies the effects of its own ability.
+- [ ] INFERRED: the chance ends at 100, or at 200 for a follower type with flag bit 1.
+- [ ] INFERRED mission flags: 0x1 rare, 0x2 elite, 0x4 exhausting, 0x8 always fails, 0x10 combat ally or zone support.
+- [ ] INFERRED: a mission starts when it is offered, its cost is paid, its named followers are there and the party is full (follower types 1 and 2) or has one champion (other types). A refused start changes nothing and sends no event.
+- [ ] INFERRED: a follower joins when its type fits, a place is free, and it is not inactive, exhausted, at work or on a mission. It cannot leave a started mission.
+- [ ] INFERRED: the simulated server answers at once. `MarkMissionComplete` completes a mission whose time is over, and `MissionBonusRoll` gives the rewards and frees the followers. A mission succeeds at any chance above 0, so a run gives the same result each time. A reward that does not fit in the bags waits with the mission.
+- [ ] INFERRED: a combat ally comes back at any time, without a reward.
+- [ ] INFERRED: champions get the experience of a success. A troop with vitality loses 1 on each mission, or all of it by a lethal threat, and leaves at 0.
+- [ ] INFERRED: `GetMissionTimes` has no travel time, because the rows have none.
+- [ ] The simulated server starts no bonus area, so `GetAllBonusAbilityEffects` gives an empty list for a known type. `CastSpellOnMission` gives false, because no spell that waits for a target takes a mission.
+- [ ] UNKNOWN: the display of an enemy (0) and the rate limits of the requests (none).
+
 ## Buildings
 
 Evidence: answer 523-C. The rows are VERIFIED unless a line says INFERRED or UNKNOWN. Code: `src/c_api/c_garrison_landing_page/{architect,buildings}.rs`; host input: `A_Admin.SetGarrisonArchitectSnapshot`.
@@ -60,4 +97,4 @@ Evidence: answer 523-D. The rows are VERIFIED unless a line says INFERRED or UNK
 - [ ] INFERRED: `CloseTradeskillCrafter` closes the interaction `ShipmentCrafter` and sends `SHIPMENT_CRAFTER_CLOSED`, as `CloseArchitect` does for its own.
 - [ ] UNKNOWN: the number limits of the request counters (the simulator has none), result 6 of `GetPendingShipmentInfo` (0), the adjustment of currency costs (none), the rule of `IsOnShipmentQuestForNPC` (false), and flag bit 1 that stops the capacity bonus.
 
-Tests: `crates/sim-data/src/garrison_followers.rs`, `crates/sim-data/src/garrison_missions.rs`, `crates/sim-data/src/garrison_buildings.rs`, `crates/sim-data/src/garrison_shipments.rs`, `tests/garrison_shipments.rs`, `tests/garrison_buildings.rs`.
+Tests: `crates/sim-data/src/garrison_followers.rs`, `crates/sim-data/src/garrison_missions.rs`, `crates/sim-data/src/garrison_buildings.rs`, `crates/sim-data/src/garrison_shipments.rs`, `tests/garrison_followers.rs`, `tests/garrison_missions.rs`, `tests/garrison_shipments.rs`, `tests/garrison_buildings.rs`.

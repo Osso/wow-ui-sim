@@ -4,12 +4,15 @@ mod threats;
 
 use std::collections::HashMap;
 
+use crate::c_api::c_garrison_missions::details::add_details;
+use crate::c_api::garrison_values::duration_text;
 use crate::c_api::helpers::{ensure_namespace, set_table_array};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table_with_capacity, table_get,
     table_set_static, val_to_string,
 };
 use crate::lua_bridge::{TableBuilder, stack_val, table_set_rust_fn_static};
+use crate::server_time::server_time_seconds;
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
@@ -48,6 +51,51 @@ pub struct GarrisonMission {
     pub in_progress: bool,
     pub completed: bool,
     pub encounter_icon_info: Option<GarrisonMissionEncounterIconInfo>,
+    /// Server time of the start; without it the supplied texts and flags count.
+    pub started_at: Option<i64>,
+    /// The chance at the start.
+    pub success_chance: Option<u32>,
+}
+
+impl GarrisonMissionLists {
+    pub fn mission(&self, id: u32) -> Option<&GarrisonMission> {
+        self.missions
+            .iter()
+            .find(|mission| mission.mission_id == id)
+    }
+
+    pub fn mission_mut(&mut self, id: u32) -> Option<&mut GarrisonMission> {
+        let mut missions = self.missions.iter_mut();
+        missions.find(|mission| mission.mission_id == id)
+    }
+}
+
+impl GarrisonMission {
+    pub fn is_offered(&self) -> bool {
+        !self.in_progress && !self.completed
+    }
+
+    /// The whole time when no start is known; zero for a completed mission.
+    pub fn seconds_left(&self, now: i64) -> i64 {
+        let duration = self.duration_seconds as i64;
+        match self.started_at {
+            _ if self.completed => 0,
+            Some(start) => (start + duration - now).max(0),
+            None => duration,
+        }
+    }
+
+    /// Completed, or started with no time left.
+    pub fn is_over(&self, now: i64) -> bool {
+        self.completed || (self.in_progress && self.seconds_left(now) == 0)
+    }
+
+    fn time_left_text(&self, now: i64) -> String {
+        match self.started_at {
+            Some(_) => duration_text(self.seconds_left(now)),
+            None => self.time_left.clone(),
+        }
+    }
 }
 
 #[derive(Clone, Debug, Default)]
@@ -194,9 +242,7 @@ fn mission_by_argument(state: &LuaState) -> LuaResult<Option<GarrisonMission>> {
         read_u32(stack_val(state, 1)).ok_or_else(|| runtime_error("missionID must be a number"))?;
     Ok(borrow_state(state)?
         .garrison_mission_lists
-        .missions
-        .iter()
-        .find(|mission| mission.mission_id == mission_id)
+        .mission(mission_id)
         .cloned())
 }
 
@@ -372,17 +418,9 @@ fn get_combat_ally_mission(state: &mut LuaState) -> LuaResult<u32> {
     let follower_type_id = read_follower_type(stack_val(state, 1), 1)?;
     let mission = {
         let sim = borrow_state(state)?;
-        let mission_id = sim
-            .garrison_mission_lists
-            .combat_ally_missions
-            .get(&follower_type_id);
-        mission_id.and_then(|mission_id| {
-            sim.garrison_mission_lists
-                .missions
-                .iter()
-                .find(|mission| mission.mission_id == *mission_id)
-                .cloned()
-        })
+        let lists = &sim.garrison_mission_lists;
+        let mission_id = lists.combat_ally_missions.get(&follower_type_id);
+        mission_id.and_then(|id| lists.mission(*id).cloned())
     };
     let result = mission.map_or(Ok(Val::Nil), |mission| publish_mission(state, &mission))?;
     state.push(result);
@@ -439,9 +477,7 @@ fn get_mission_encounter_icon_info(state: &mut LuaState) -> LuaResult<u32> {
         .ok_or_else(|| runtime_error("bad argument #1 (missionID must be a number)"))?;
     let info = borrow_state(state)?
         .garrison_mission_lists
-        .missions
-        .iter()
-        .find(|mission| mission.mission_id == mission_id)
+        .mission(mission_id)
         .and_then(|mission| mission.encounter_icon_info.clone())
         .unwrap_or_default();
     let result = publish_encounter_icon_info(state, &info);
@@ -535,9 +571,9 @@ fn select_missions(
 
 fn matches_kind(mission: &GarrisonMission, kind: MissionListKind) -> bool {
     match kind {
-        MissionListKind::Available => !mission.in_progress && !mission.completed,
+        MissionListKind::Available => mission.is_offered(),
         MissionListKind::InProgress => mission.in_progress,
-        MissionListKind::Complete => mission.completed,
+        MissionListKind::Complete => mission.is_over(server_time_seconds() as i64),
     }
 }
 
@@ -585,11 +621,15 @@ fn publish_missions_into(
     Ok(())
 }
 
-fn publish_mission(state: &mut LuaState, mission: &GarrisonMission) -> LuaResult<Val> {
+pub(in crate::c_api) fn publish_mission(
+    state: &mut LuaState,
+    mission: &GarrisonMission,
+) -> LuaResult<Val> {
     let result = create_table_with_capacity(state, 12);
     let name = create_string(state, &mission.name);
     let duration = create_string(state, &mission.duration);
-    let time_left = create_string(state, &mission.time_left);
+    let time_left = mission.time_left_text(server_time_seconds() as i64);
+    let time_left = create_string(state, &time_left);
     table_set_static(
         state,
         result,
@@ -623,6 +663,8 @@ fn publish_mission(state: &mut LuaState, mission: &GarrisonMission) -> LuaResult
     table_set_static(state, result, "completed", Val::Bool(mission.completed));
     let rewards = publish_rewards(state, &mission.rewards)?;
     table_set_static(state, result, "rewards", rewards);
+    let has_bonus_effect = threats::has_bonus_effect(state, mission.mission_id)?;
+    add_details(state, result, mission, has_bonus_effect)?;
     Ok(result)
 }
 
@@ -724,6 +766,8 @@ fn parse_mission(state: &mut LuaState, value: Val) -> LuaResult<GarrisonMission>
         in_progress: read_field_bool(state, table, "inProgress")?,
         completed: read_field_bool(state, table, "completed")?,
         encounter_icon_info,
+        started_at: read_optional_u32(state, table, "startedAt")?.map(i64::from),
+        success_chance: read_optional_u32(state, table, "successChance")?,
     })
 }
 

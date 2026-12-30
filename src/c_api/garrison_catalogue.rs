@@ -1,7 +1,7 @@
 //! The garrison rows of this client. Retail and PTR have them; the table export of Forever has none.
 
 use crate::client_profile::ACTIVE;
-use sim_data::{garrison_buildings, garrison_followers, garrison_shipments};
+use sim_data::{garrison_buildings, garrison_followers, garrison_missions, garrison_shipments};
 
 pub(super) fn shipments() -> Option<&'static garrison_shipments::Catalogue> {
     ACTIVE
@@ -15,7 +15,13 @@ pub(super) fn buildings() -> Option<&'static garrison_buildings::Catalogue> {
         .then(|| &*garrison_buildings::CATALOGUE)
 }
 
-fn followers() -> Option<&'static garrison_followers::Catalogue> {
+pub(super) fn missions() -> Option<&'static garrison_missions::Catalogue> {
+    ACTIVE
+        .uses_retail_model()
+        .then(|| &*garrison_missions::CATALOGUE)
+}
+
+pub(super) fn followers() -> Option<&'static garrison_followers::Catalogue> {
     ACTIVE
         .uses_retail_model()
         .then(|| &*garrison_followers::CATALOGUE)

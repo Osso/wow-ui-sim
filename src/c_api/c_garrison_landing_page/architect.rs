@@ -3,6 +3,7 @@
 //! The rows come from `sim_data::garrison_buildings`. INFERRED R88h120: category IDs are plot
 //! record IDs; the rows name no plans or buildings of the player.
 
+use crate::c_api::c_garrison_followers::identity::player_is_horde;
 use crate::c_api::garrison_catalogue;
 use crate::c_api::garrison_values::{
     duration_text, nonzero, push_number, push_optional_number, push_optional_text,
@@ -118,6 +119,13 @@ impl super::GarrisonLandingPage {
             .flat_map(|snapshot| &snapshot.owned_buildings)
             .map(|building| building.building_id)
     }
+
+    pub(in crate::c_api) fn building_on_plot(&self, plot: u32) -> Option<u32> {
+        let snapshot = self.architect.as_ref()?;
+        let mut owned = snapshot.owned_buildings.iter();
+        let building = owned.find(|building| building.plot_id == plot)?;
+        Some(building.building_id)
+    }
 }
 
 pub(super) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
@@ -185,11 +193,6 @@ fn stock_catalog() -> ArchitectCatalog {
         sizes: sizes.collect(),
         buildings: buildings.collect(),
     }
-}
-
-pub(super) fn player_is_horde(state: &LuaState) -> LuaResult<bool> {
-    let race = borrow_state(state)?.player.race_index;
-    Ok(crate::lua_api::game_data::is_horde_race(race))
 }
 
 impl Building {

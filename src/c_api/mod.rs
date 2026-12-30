@@ -313,9 +313,13 @@ mod c_garrison_currency;
 pub(crate) mod c_garrison_damage_classes;
 mod c_garrison_follower_xp;
 #[cfg(feature = "garrison-host-inputs")]
+pub(crate) mod c_garrison_followers;
+#[cfg(feature = "garrison-host-inputs")]
 pub(crate) mod c_garrison_landing_page;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod c_garrison_mission_lists;
+#[cfg(feature = "garrison-host-inputs")]
+pub(crate) mod c_garrison_missions;
 #[cfg(feature = "garrison-host-inputs")]
 pub(crate) mod c_garrison_shipments;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -1081,6 +1085,8 @@ fn register_runtime_utility_tables(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(feature = "garrison-host-inputs")]
     {
         c_garrison_landing_page::register(state)?;
+        c_garrison_followers::register(state)?;
+        c_garrison_missions::register(state)?;
         c_garrison_shipments::register(state)?;
         c_garrison_trees::register(state)?;
     }

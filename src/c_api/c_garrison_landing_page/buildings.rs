@@ -4,9 +4,10 @@
 //! request at once and sends the events that the original architect listens to.
 
 use super::architect::{
-    ArchitectSnapshot, Building, OwnedBuilding, Plot, find_building, player_is_horde,
-    push_building_details, push_building_identity, supplied_snapshot,
+    ArchitectSnapshot, Building, OwnedBuilding, Plot, find_building, push_building_details,
+    push_building_identity, supplied_snapshot,
 };
+use crate::c_api::c_garrison_followers::identity::player_is_horde;
 use crate::c_api::c_player_interaction_manager::{
     ARCHITECT_INTERACTION, GARRISON_TALENT_INTERACTION, clear_interaction_type,
 };

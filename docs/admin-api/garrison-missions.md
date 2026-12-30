@@ -10,6 +10,13 @@ Selects the combat-ally mission returned by `C_Garrison.GetCombatAllyMission(fol
 
 The pinned Garrison API documentation does not declare `GetCombatAllyMission`. INFERRED (R88g9, native evidence pending): the API returns the supplied mission record or nil, based on the selected consumer at `Blizzard_GarrisonUI/Mainline/Blizzard_GarrisonMissionUI.lua:867`, which stores the result for the Order Hall mission UI.
 
+## Followers and missions
+
+- `A_Admin.AddGarrisonFollower(garrFollowerID [, json])` gives the player a follower, sends `GARRISON_FOLLOWER_ADDED` and returns its ID text. The JSON object changes the values of the row: `name`, `level`, `quality`, `xp`, `weaponItemLevel`, `armorItemLevel`, `abilityIDs`, `durability`, `recentlyGained` (pairs of ability ID and server time), `isFavorite`, `isExhausted`, `isInactive`. An unknown follower ID or key is an error.
+- A mission of `A_Admin.SetGarrisonMissions` may have `startedAt` (server time) and `successChance`. With `startedAt` the time left follows the clock; without it the supplied texts and flags count.
+
+Contract: `docs/specs/garrison-state.md`.
+
 ## Work orders
 
 - `A_Admin.OpenGarrisonShipments(orderID, plotInstanceID)` opens the NPC of an order (`CharShipment` ID) for a building plot and sends `SHIPMENT_CRAFTER_OPENED` and `SHIPMENT_CRAFTER_INFO`.

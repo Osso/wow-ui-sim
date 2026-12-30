@@ -348,6 +348,8 @@ macro_rules! build_empty_sim_state {
             garrison_landing_page:
                 crate::c_api::c_garrison_landing_page::GarrisonLandingPage::default(),
             #[cfg(feature = "garrison-host-inputs")]
+            garrison_followers: Default::default(),
+            #[cfg(feature = "garrison-host-inputs")]
             garrison_shipments: Default::default(),
             clipboard: ClipboardState::default(),
             chat_edit_open_state: None,

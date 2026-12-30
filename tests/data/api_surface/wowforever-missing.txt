@@ -228,31 +228,23 @@ C_EncounterJournal.SetPreviewPvpTier # not-yet
 C_FunctionContainers.CreateCallback # not-yet: temporary Lua workaround; wowless 71427 only
 C_GamePad.AddSDLMapping # not-yet
 C_Garrison.AddFollowerToMission # not-yet
-C_Garrison.AllowMissionStartAboveSoftCap # not-yet: wowless 71427 only
-C_Garrison.AreMissionFollowerRequirementsMet # not-yet: wowless 71427 only
-C_Garrison.AssignFollowerToBuilding # not-yet: wowless 71427 only
 C_Garrison.CanGenerateRecruits # not-yet: wowless 71427 only
-C_Garrison.CanOpenMissionChest # not-yet: wowless 71427 only
 C_Garrison.CanSetRecruitmentPreference # not-yet: wowless 71427 only
 C_Garrison.CanSpellTargetFollowerIDWithAddAbility # not-yet: wowless 71427 only
 C_Garrison.CanUpgradeGarrison # not-yet: wowless 71427 only
 C_Garrison.CastItemSpellOnFollowerAbility # not-yet: wowless 71427 only
 C_Garrison.CastSpellOnFollower # not-yet: wowless 71427 only
 C_Garrison.CastSpellOnFollowerAbility # not-yet: wowless 71427 only
-C_Garrison.CastSpellOnMission # not-yet: wowless 71427 only
 C_Garrison.ClearCompleteTalent # not-yet: wowless 71427 only
 C_Garrison.CloseMissionNPC # not-yet: wowless 71427 only
 C_Garrison.CloseRecruitmentNPC # not-yet: wowless 71427 only
 C_Garrison.GenerateRecruits # not-yet: wowless 71427 only
-C_Garrison.GetAllBonusAbilityEffects # not-yet: wowless 71427 only
 C_Garrison.GetAutoMissionBoardState # not-yet
 C_Garrison.GetAutoMissionEnvironmentEffect # not-yet
 C_Garrison.GetAutoMissionTargetingInfo # not-yet
 C_Garrison.GetAutoMissionTargetingInfoForSpell # not-yet
 C_Garrison.GetAutoTroops # not-yet
 C_Garrison.GetAvailableRecruits # not-yet: wowless 71427 only
-C_Garrison.GetBasicMissionInfo # not-yet: wowless 71427 only
-C_Garrison.GetBuffedFollowersForMission # not-yet: wowless 71427 only
 C_Garrison.GetBuildings # not-yet: wowless 71427 only
 C_Garrison.GetBuildingsForSize # not-yet: wowless 71427 only
 C_Garrison.GetClassSpecCategoryInfo # not-yet: wowless 71427 only
@@ -260,90 +252,26 @@ C_Garrison.GetCombatLogSpellInfo # not-yet
 C_Garrison.GetCompleteTalent # not-yet: wowless 71427 only
 C_Garrison.GetCurrentCypherEquipmentLevel # not-yet
 C_Garrison.GetCyphersToNextEquipmentLevel # not-yet
-C_Garrison.GetFollowerAbilities # not-yet: wowless 71427 only
-C_Garrison.GetFollowerAbilityAtIndex # not-yet: wowless 71427 only
-C_Garrison.GetFollowerAbilityAtIndexByID # not-yet: wowless 71427 only
-C_Garrison.GetFollowerAbilityCounterMechanicInfo # not-yet: wowless 71427 only
 C_Garrison.GetFollowerAbilityCountersForMechanicTypes # not-yet: wowless 71427 only
-C_Garrison.GetFollowerAbilityDescription # not-yet: wowless 71427 only
-C_Garrison.GetFollowerAbilityIcon # not-yet: wowless 71427 only
-C_Garrison.GetFollowerAbilityInfo # not-yet: wowless 71427 only
-C_Garrison.GetFollowerAbilityIsTrait # not-yet: wowless 71427 only
-C_Garrison.GetFollowerAbilityLink # not-yet: wowless 71427 only
-C_Garrison.GetFollowerAbilityName # not-yet: wowless 71427 only
-C_Garrison.GetFollowerActivationCost # not-yet: wowless 71427 only
 C_Garrison.GetFollowerAutoCombatSpells # not-yet
 C_Garrison.GetFollowerAutoCombatStats # not-yet
-C_Garrison.GetFollowerBiasForMission # not-yet: wowless 71427 only
-C_Garrison.GetFollowerClassSpec # not-yet: wowless 71427 only
-C_Garrison.GetFollowerClassSpecAtlas # not-yet: wowless 71427 only
-C_Garrison.GetFollowerClassSpecByID # not-yet: wowless 71427 only
-C_Garrison.GetFollowerClassSpecName # not-yet: wowless 71427 only
-C_Garrison.GetFollowerDisplayID # not-yet: wowless 71427 only
-C_Garrison.GetFollowerInfo # not-yet: wowless 71427 only
-C_Garrison.GetFollowerInfoForBuilding # not-yet: wowless 71427 only
-C_Garrison.GetFollowerIsTroop # not-yet: wowless 71427 only
-C_Garrison.GetFollowerItemLevelAverage # not-yet: wowless 71427 only
-C_Garrison.GetFollowerItems # not-yet: wowless 71427 only
-C_Garrison.GetFollowerLevel # not-yet: wowless 71427 only
-C_Garrison.GetFollowerLevelXP # not-yet: wowless 71427 only
-C_Garrison.GetFollowerLink # not-yet: wowless 71427 only
-C_Garrison.GetFollowerLinkByID # not-yet: wowless 71427 only
 C_Garrison.GetFollowerMissionCompleteInfo # not-yet
-C_Garrison.GetFollowerMissionTimeLeft # not-yet: wowless 71427 only
-C_Garrison.GetFollowerMissionTimeLeftSeconds # not-yet: wowless 71427 only
-C_Garrison.GetFollowerModelItems # not-yet: wowless 71427 only
-C_Garrison.GetFollowerName # not-yet: wowless 71427 only
-C_Garrison.GetFollowerNameByID # not-yet: wowless 71427 only
-C_Garrison.GetFollowerPortraitIconID # not-yet: wowless 71427 only
-C_Garrison.GetFollowerPortraitIconIDByID # not-yet: wowless 71427 only
-C_Garrison.GetFollowerQuality # not-yet: wowless 71427 only
-C_Garrison.GetFollowerRecentlyGainedAbilityIDs # not-yet: wowless 71427 only
-C_Garrison.GetFollowerRecentlyGainedTraitIDs # not-yet: wowless 71427 only
-C_Garrison.GetFollowerSoftCap # not-yet: wowless 71427 only
-C_Garrison.GetFollowerSourceTextByID # not-yet: wowless 71427 only
-C_Garrison.GetFollowerSpecializationAtIndex # not-yet: wowless 71427 only
-C_Garrison.GetFollowerStatus # not-yet: wowless 71427 only
-C_Garrison.GetFollowerTraitAtIndex # not-yet: wowless 71427 only
-C_Garrison.GetFollowerTraitAtIndexByID # not-yet: wowless 71427 only
-C_Garrison.GetFollowerTypeByID # not-yet: wowless 71427 only
 C_Garrison.GetFollowerTypeByMissionID # not-yet: wowless 71427 only
-C_Garrison.GetFollowerUnderBiasReason # not-yet: wowless 71427 only
-C_Garrison.GetFollowerXP # not-yet: wowless 71427 only
 C_Garrison.GetFollowerXPTable # not-yet: wowless 71427 only
-C_Garrison.GetFollowerZoneSupportAbilities # not-yet: wowless 71427 only
 C_Garrison.GetFollowers # not-yet: wowless 71427 only
-C_Garrison.GetFollowersSpellsForMission # not-yet: wowless 71427 only
-C_Garrison.GetFollowersTraitsForMission # not-yet: wowless 71427 only
 C_Garrison.GetGarrisonInfo # not-yet: wowless 71427 only
 C_Garrison.GetGarrisonUpgradeCost # not-yet: wowless 71427 only
 C_Garrison.GetLandingPageItems # not-yet: wowless 71427 only
 C_Garrison.GetMaxCypherEquipmentLevel # not-yet
 C_Garrison.GetMissionBonusAbilityEffects # not-yet: wowless 71427 only
 C_Garrison.GetMissionCompleteEncounters # not-yet
-C_Garrison.GetMissionCost # not-yet: wowless 71427 only
 C_Garrison.GetMissionDeploymentInfo # not-yet
-C_Garrison.GetMissionDisplayIDs # not-yet: wowless 71427 only
-C_Garrison.GetMissionLink # not-yet: wowless 71427 only
 C_Garrison.GetMissionMaxFollowers # not-yet: wowless 71427 only
 C_Garrison.GetMissionName # not-yet: wowless 71427 only
 C_Garrison.GetMissionRewardInfo # not-yet: wowless 71427 only
-C_Garrison.GetMissionSuccessChance # not-yet: wowless 71427 only
-C_Garrison.GetMissionTexture # not-yet: wowless 71427 only
-C_Garrison.GetMissionTimes # not-yet: wowless 71427 only
-C_Garrison.GetMissionUncounteredMechanics # not-yet: wowless 71427 only
-C_Garrison.GetNumActiveFollowers # not-yet: wowless 71427 only
-C_Garrison.GetNumFollowerActivationsRemaining # not-yet: wowless 71427 only
-C_Garrison.GetNumFollowerDailyActivations # not-yet: wowless 71427 only
 C_Garrison.GetNumFollowers # not-yet: wowless 71427 only
-C_Garrison.GetNumFollowersForMechanic # not-yet: wowless 71427 only
-C_Garrison.GetNumFollowersOnMission # not-yet: wowless 71427 only
-C_Garrison.GetPartyBuffs # not-yet: wowless 71427 only
-C_Garrison.GetPartyMentorLevels # not-yet: wowless 71427 only
-C_Garrison.GetPartyMissionInfo # not-yet: wowless 71427 only
 C_Garrison.GetPlots # not-yet: wowless 71427 only
 C_Garrison.GetPlotsForBuilding # not-yet: wowless 71427 only
-C_Garrison.GetPossibleFollowersForBuilding # not-yet: wowless 71427 only
 C_Garrison.GetRecruitAbilities # not-yet: wowless 71427 only
 C_Garrison.GetRecruiterAbilityList # not-yet: wowless 71427 only
 C_Garrison.GetRecruitmentPreferences # not-yet: wowless 71427 only
@@ -351,36 +279,23 @@ C_Garrison.GetShipDeathAnimInfo # not-yet: wowless 71427 only
 C_Garrison.GetSpecChangeCost # not-yet: wowless 71427 only
 C_Garrison.HasAdventures # not-yet
 C_Garrison.HasShipyard # not-yet: wowless 71427 only
-C_Garrison.IsAboveFollowerSoftCap # not-yet: wowless 71427 only
 C_Garrison.IsEnvironmentCountered # not-yet
-C_Garrison.IsFollowerCollected # not-yet: wowless 71427 only
-C_Garrison.IsFollowerOnCompletedMission # not-yet
 C_Garrison.IsInvasionAvailable # not-yet: wowless 71427 only
-C_Garrison.IsMechanicFullyCountered # not-yet: wowless 71427 only
 C_Garrison.IsPlayerInGarrison # not-yet: wowless 71427 only
 C_Garrison.IsUsingPartyGarrison # not-yet: wowless 71427 only
 C_Garrison.IsVisitGarrisonAvailable # not-yet: wowless 71427 only
-C_Garrison.MarkMissionComplete # not-yet: wowless 71427 only
-C_Garrison.MissionBonusRoll # not-yet: wowless 71427 only
 C_Garrison.RecruitFollower # not-yet: wowless 71427 only
 C_Garrison.RegenerateCombatLog # not-yet
-C_Garrison.RemoveFollower # not-yet: wowless 71427 only
-C_Garrison.RemoveFollowerFromBuilding # not-yet: wowless 71427 only
 C_Garrison.RemoveFollowerFromMission # not-yet
-C_Garrison.RenameFollower # not-yet: wowless 71427 only
 C_Garrison.RequestClassSpecCategoryInfo # not-yet: wowless 71427 only
 C_Garrison.RequestGarrisonUpgradeable # not-yet: wowless 71427 only
 C_Garrison.ResearchTalent # not-yet: wowless 71427 only
 C_Garrison.RushHealAllFollowers # not-yet
 C_Garrison.RushHealFollower # not-yet
-C_Garrison.SearchForFollower # not-yet: wowless 71427 only
 C_Garrison.SetAutoCombatSpellFastForward # not-yet
-C_Garrison.SetFollowerFavorite # not-yet: wowless 71427 only
-C_Garrison.SetFollowerInactive # not-yet: wowless 71427 only
 C_Garrison.SetRecruitmentPreferences # not-yet: wowless 71427 only
 C_Garrison.ShouldShowMapTab # not-yet: wowless 71427 only
 C_Garrison.ShowFollowerNameInErrorMessage # not-yet: wowless 71427 only
-C_Garrison.StartMission # not-yet: wowless 71427 only
 C_Garrison.TargetSpellHasFollowerItemLevelUpgrade # not-yet: wowless 71427 only
 C_Garrison.TargetSpellHasFollowerReroll # not-yet: wowless 71427 only
 C_Garrison.TargetSpellHasFollowerTemporaryAbility # not-yet: wowless 71427 only

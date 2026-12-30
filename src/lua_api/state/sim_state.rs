@@ -255,6 +255,8 @@ pub struct SimState {
     #[cfg(feature = "garrison-host-inputs")]
     pub garrison_landing_page: crate::c_api::c_garrison_landing_page::GarrisonLandingPage,
     #[cfg(feature = "garrison-host-inputs")]
+    pub garrison_followers: crate::c_api::c_garrison_followers::GarrisonFollowers,
+    #[cfg(feature = "garrison-host-inputs")]
     pub garrison_shipments: crate::c_api::c_garrison_shipments::GarrisonShipments,
     pub clipboard: ClipboardState,
     pub chat_edit_open_state: Option<ChatEditOpenState>,

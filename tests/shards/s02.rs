@@ -492,6 +492,12 @@ mod garrison_client_scope;
 #[path = "../garrison_damage_classes.rs"]
 mod garrison_damage_classes;
 
+#[path = "../garrison_followers.rs"]
+mod garrison_followers;
+
+#[path = "../garrison_missions.rs"]
+mod garrison_missions;
+
 #[path = "../garrison_mission_tooltip.rs"]
 mod garrison_mission_tooltip;
 
