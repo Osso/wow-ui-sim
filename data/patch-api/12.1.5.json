@@ -1913,13 +1913,14 @@
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_timed_signal_map.rs::timed_signal_map_factory_remains_absent_on_retail",
-          "summary": "Focused earlier-retail proof verifies raw and ordinary C_Timer.NewTimedSignalMap lookup remain nil before and after post-load bootstrap."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_1_5_timed_signal_map.rs::timed_signal_map_factory_remains_absent_on_retail",
+          "summary": "Focused earlier-retail proof verifies raw and ordinary C_Timer.NewTimedSignalMap lookup remain nil before and after post-load bootstrap.",
+          "source_hash": "34aeabed74dc3d4a1894529fbc3594e4405cb283be690f82e40db0e5d0c03c0e"
         }
       ],
       "tests": [
         "tests/timed_signal_map.rs::timed_signal_map_replaces_cancels_and_dispatches_due_key",
-        "src/loader/tests/wow_api_globals/patch_12_1_5_timed_signal_map.rs::timed_signal_map_factory_remains_absent_on_retail"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_1_5_timed_signal_map.rs::timed_signal_map_factory_remains_absent_on_retail"
       ],
       "assertions": [],
       "commit": "ad23581f2",
@@ -6257,13 +6258,14 @@
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_curio_rarity.rs::test_patch_12_1_5_curio_rarity_preserves_retail",
-          "summary": "Focused earlier-retail proof verifies the four-value base map, EpicTier2 absence, count 4, and CurioRarity metadata 1/4/4. Proof commit 867bcc8ea."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_1_5_curio_rarity.rs::test_patch_12_1_5_curio_rarity_preserves_retail",
+          "summary": "Focused earlier-retail proof verifies the four-value base map, EpicTier2 absence, count 4, and CurioRarity metadata 1/4/4. Proof commit 867bcc8ea.",
+          "source_hash": "a9f89db6553e3bf010395803dda0af3734ac5ba69744e9597724e33717d79b5d"
         }
       ],
       "tests": [
         "src/loader/tests/wow_api_globals/patch_12_1_service_payloads.rs::test_patch_12_1_5_curio_rarity_includes_epic_tier_2",
-        "src/loader/tests/wow_api_globals/patch_12_1_5_curio_rarity.rs::test_patch_12_1_5_curio_rarity_preserves_retail"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_1_5_curio_rarity.rs::test_patch_12_1_5_curio_rarity_preserves_retail"
       ],
       "assertions": [],
       "commit": "867bcc8ea",
@@ -10007,13 +10009,14 @@
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_round_layout.rs::round_layout_methods_remain_absent_on_retail",
-          "summary": "Focused earlier-retail proof verifies both methods remain absent on Frame, Texture, and FontString before and after post-load bootstrap while existing region methods still work. Proof commit fd2ab64d6."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_1_5_round_layout.rs::round_layout_methods_remain_absent_on_retail",
+          "summary": "Focused earlier-retail proof verifies both methods remain absent on Frame, Texture, and FontString before and after post-load bootstrap while existing region methods still work. Proof commit fd2ab64d6.",
+          "source_hash": "6361d590e0e5aada88714b9ae38dd207af2b910d2069742a451b1e8c460aed45"
         }
       ],
       "tests": [
         "tests/pixel_rounding_probe.rs::ptr_native_round_layout_matches_captured_fractional_geometry",
-        "src/loader/tests/wow_api_globals/patch_12_1_5_round_layout.rs::round_layout_methods_remain_absent_on_retail"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_1_5_round_layout.rs::round_layout_methods_remain_absent_on_retail"
       ],
       "assertions": [],
       "commit": "fd2ab64d6",
@@ -10048,13 +10051,14 @@
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_round_layout.rs::round_layout_methods_remain_absent_on_retail",
-          "summary": "Focused earlier-retail proof verifies both methods remain absent on Frame, Texture, and FontString before and after post-load bootstrap while existing region methods still work. Proof commit fd2ab64d6."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_1_5_round_layout.rs::round_layout_methods_remain_absent_on_retail",
+          "summary": "Focused earlier-retail proof verifies both methods remain absent on Frame, Texture, and FontString before and after post-load bootstrap while existing region methods still work. Proof commit fd2ab64d6.",
+          "source_hash": "6361d590e0e5aada88714b9ae38dd207af2b910d2069742a451b1e8c460aed45"
         }
       ],
       "tests": [
         "tests/pixel_rounding_probe.rs::ptr_native_round_layout_matches_captured_fractional_geometry",
-        "src/loader/tests/wow_api_globals/patch_12_1_5_round_layout.rs::round_layout_methods_remain_absent_on_retail"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_1_5_round_layout.rs::round_layout_methods_remain_absent_on_retail"
       ],
       "assertions": [],
       "commit": "fd2ab64d6",
@@ -10093,13 +10097,14 @@
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_timed_signal_map.rs::timed_signal_map_factory_remains_absent_on_retail",
-          "summary": "Focused earlier-retail proof verifies raw and ordinary C_Timer.NewTimedSignalMap lookup remain nil before and after post-load bootstrap."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_1_5_timed_signal_map.rs::timed_signal_map_factory_remains_absent_on_retail",
+          "summary": "Focused earlier-retail proof verifies raw and ordinary C_Timer.NewTimedSignalMap lookup remain nil before and after post-load bootstrap.",
+          "source_hash": "34aeabed74dc3d4a1894529fbc3594e4405cb283be690f82e40db0e5d0c03c0e"
         }
       ],
       "tests": [
         "tests/timed_signal_map.rs::timed_signal_map_replaces_cancels_and_dispatches_due_key",
-        "src/loader/tests/wow_api_globals/patch_12_1_5_timed_signal_map.rs::timed_signal_map_factory_remains_absent_on_retail"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_1_5_timed_signal_map.rs::timed_signal_map_factory_remains_absent_on_retail"
       ],
       "assertions": [],
       "commit": "ad23581f2",
@@ -12901,13 +12906,14 @@
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_curio_rarity.rs::test_patch_12_1_5_curio_rarity_preserves_retail",
-          "summary": "Focused earlier-retail proof verifies the four-value base map, EpicTier2 absence, count 4, and CurioRarity metadata 1/4/4. Proof commit 867bcc8ea."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_1_5_curio_rarity.rs::test_patch_12_1_5_curio_rarity_preserves_retail",
+          "summary": "Focused earlier-retail proof verifies the four-value base map, EpicTier2 absence, count 4, and CurioRarity metadata 1/4/4. Proof commit 867bcc8ea.",
+          "source_hash": "a9f89db6553e3bf010395803dda0af3734ac5ba69744e9597724e33717d79b5d"
         }
       ],
       "tests": [
         "src/loader/tests/wow_api_globals/patch_12_1_service_payloads.rs::test_patch_12_1_5_curio_rarity_includes_epic_tier_2",
-        "src/loader/tests/wow_api_globals/patch_12_1_5_curio_rarity.rs::test_patch_12_1_5_curio_rarity_preserves_retail"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_1_5_curio_rarity.rs::test_patch_12_1_5_curio_rarity_preserves_retail"
       ],
       "assertions": [],
       "commit": "867bcc8ea",
