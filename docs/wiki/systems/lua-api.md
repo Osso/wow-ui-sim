@@ -264,7 +264,7 @@ Animation transform attachment before template application stores independent Tr
 
 ### Remaining container default shapes
 
-At `269ed6f17`, `src/lua_api/workarounds/temporary/container_default_shapes.rs` retains only absent-member defaults for `GetContainerItemPurchaseInfo` (nil), `IsContainerFiltered` (false), and `IsBattlePayItem` (false). Purchase/refund, bag filtering and battle-pay systems are still missing; retire each default when its owning model supplies that query. Pickup, split, use and quest metadata no longer belong to this workaround. Its default-shape/callability tests are preservation controls, not proof of supplied-state behavior. The owning [split/use](../../specs/container-split-use.md), [quest metadata](../../specs/container-item-quest-metadata.md), and [cursor transfer](../../specs/cursor-item-transfer.md) contracts own their separate evidence.
+On Mists, Era, Anniversary and Wrath, `src/lua_api/workarounds/temporary/container_default_shapes.rs` retains only absent-member defaults for `IsContainerFiltered` (false) and `IsBattlePayItem` (false); retire each default when its owning model supplies that query. Pickup, split, use and quest metadata no longer belong to this workaround. Its default-shape/callability tests are preservation controls, not proof of supplied-state behavior. The owning [split/use](../../specs/container-split-use.md), [quest metadata](../../specs/container-item-quest-metadata.md), and [cursor transfer](../../specs/cursor-item-transfer.md) contracts own their separate evidence.
 
 ## Supplied query models and NONE Path — source only
 

@@ -2,35 +2,31 @@
 //! (`merchant_purchases::record_refund`); when the server sends them is UNKNOWN.
 use crate::c_api::item_location::ItemSlot;
 use crate::c_api::item_spell::item_equip::{ensure_identity, identity_at};
-use crate::lua_api::methods::borrow_state;
-use crate::lua_api::methods::borrow_state_mut;
+use crate::lua_api::methods::{borrow_state, borrow_state_mut};
+use crate::lua_api::state::SimState;
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use std::collections::{HashMap, HashSet};
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 use {
-    super::container_purchase_args::{self, PurchaseSlot},
+    super::container_purchase_args,
     crate::lua_api::methods::{create_table, table_set_static},
-    crate::lua_api::state::SimState,
     crate::lua_bridge::table_set_rust_fn_static,
     rilua::vm::{gc::arena::GcRef, table::Table},
 };
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
+mod parts;
+pub(crate) mod refund;
+
+#[cfg(not(feature = "client-wrath"))]
 pub(super) const USAGE: &str = "Usage: local info = C_Container.GetContainerItemPurchaseInfo(containerIndex, slotIndex, isEquipped)";
 
 #[derive(Debug, Clone, Default)]
 pub struct PurchaseInputs {
-    /// Native zero-based inventory slots and container identifiers; identity is
-    /// host-supplied, not item template ID. No guessed legacy bag conversion.
-    pub inventory: HashMap<i32, u64>,
-    pub containers: HashMap<(i32, i32), u64>,
-    pub inventory_count: i32,
-    pub carried_count: i32,
-    pub container_counts: HashMap<i32, i32>,
+    /// By the identity of the owned item, not its template ID.
     pub records: HashMap<u64, PurchaseRecord>,
-    pub details: HashMap<u64, PurchaseDetails>,
     pub excluded_identity: Option<u64>,
     pub refund_clock: i64,
     /// Supplied classification of an owned item, not its template or bag slot.
@@ -41,25 +37,13 @@ pub struct PurchaseInputs {
 pub struct PurchaseRecord {
     pub money: u64,
     pub expiration: i64,
-    pub item_quantities: [i64; 5],
-    pub currency_quantities: [i64; 5],
+    /// Paid items: item ID and count, both above 0.
+    pub items: Vec<(u32, u32)>,
+    /// Paid currencies: currency ID and stored amount, both above 0.
+    pub currencies: Vec<(u32, u32)>,
     /// Each pair is the native modification value and its supplied flags check.
     /// The unknown item-flags predicate/writer is not reconstructed.
     pub modifications: [(i64, bool); 4],
-}
-
-/// Supplied display fields at the same indices as the native quantity arrays.
-#[derive(Debug, Clone, Default)]
-pub struct PurchaseDetails {
-    pub items: [Option<PurchaseComponent>; 5],
-    pub currencies: [Option<PurchaseComponent>; 5],
-}
-
-#[derive(Debug, Clone)]
-pub struct PurchaseComponent {
-    pub icon_file_id: Option<u32>,
-    /// Item hyperlink or currency display name, depending on the component kind.
-    pub text: String,
 }
 
 impl PurchaseInputs {
@@ -74,56 +58,25 @@ impl PurchaseInputs {
     }
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-impl PurchaseInputs {
-    fn item(&self, container: i32, slot: i32, equipped: bool) -> Option<u64> {
-        if equipped {
-            return (0..30)
-                .contains(&slot)
-                .then(|| self.inventory.get(&slot).copied())
-                .flatten();
-        }
-        if (0..16).contains(&container) {
-            let count = self.container_counts.get(&container).copied().unwrap_or(0);
-            return (0..count)
-                .contains(&slot)
-                .then(|| self.containers.get(&(container, slot)).copied())
-                .flatten();
-        }
-        if container >= 16 || container == -2 {
-            return None;
-        }
-        let (offset, limit) = match container {
-            -1 => (35, self.carried_count),
-            -3 => (63, 6),
-            -4 => (100, 5),
-            _ => (0, self.inventory_count),
-        };
-        if !(0..limit).contains(&slot) {
-            return None;
-        }
-        let index = offset + slot;
-        (index < self.inventory_count)
-            .then(|| self.inventory.get(&index).copied())
-            .flatten()
-    }
-}
-
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-fn live_purchase(
+/// The purchase of the item in `slot`, while it can be refunded. R88k.2: the bank (-1), the
+/// containers above 16 and the inventory slots above 30 have none.
+pub(crate) fn live_purchase(
     sim: &SimState,
-    (container, slot, equipped): PurchaseSlot,
+    slot: ItemSlot,
 ) -> Option<(u64, &PurchaseRecord, i128)> {
-    if !sim.player.present {
+    let has_purchases = match slot {
+        ItemSlot::Bag(bag, _) => bag != -1 && bag <= 16,
+        ItemSlot::Equipment(slot) => (1..=30).contains(&slot),
+    };
+    if !sim.player.present || !has_purchases {
         return None;
     }
-    let input = &sim.purchase_inputs;
-    let identity = input.item(container, slot, equipped)?;
-    let (record, seconds) = input.refundable(identity)?;
+    let identity = identity_at(sim, slot)?;
+    let (record, seconds) = sim.purchase_inputs.refundable(identity)?;
     Some((identity, record, seconds))
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 fn purchase_info(state: &mut LuaState) -> LuaResult<u32> {
     let slot = container_purchase_args::read(state)?;
     let info = live_purchase(&*borrow_state(state)?, slot)
@@ -135,7 +88,7 @@ fn purchase_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 fn publish_record(state: &mut LuaState, record: &PurchaseRecord, seconds: i128) {
     let table = create_table(state);
     table_set_static(state, table, "money", Val::Num(record.money as f64));
@@ -143,20 +96,14 @@ fn publish_record(state: &mut LuaState, record: &PurchaseRecord, seconds: i128) 
         state,
         table,
         "itemCount",
-        Val::Num(record.item_quantities.iter().filter(|&&q| q > 0).count() as f64),
+        Val::Num(record.items.len() as f64),
     );
     table_set_static(state, table, "refundSeconds", Val::Num(seconds as f64));
     table_set_static(
         state,
         table,
         "currencyCount",
-        Val::Num(
-            record
-                .currency_quantities
-                .iter()
-                .filter(|&&q| q > 0)
-                .count() as f64,
-        ),
+        Val::Num(record.currencies.len() as f64),
     );
     table_set_static(
         state,
@@ -200,12 +147,7 @@ pub(crate) fn set_battle_pay_item(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-mod parts;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-mod refund;
-
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(
         state,
@@ -213,7 +155,6 @@ pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
         "GetContainerItemPurchaseInfo",
         purchase_info,
     )?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     table_set_rust_fn_static(
         state,
         namespace,

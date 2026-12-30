@@ -318,3 +318,94 @@ fn right_click_removes_a_weapon_enchant() {
         "#,
     );
 }
+
+/// Sells one Worn Shortsword (25) for 100 copper and two Refreshing Spring Waters (159), and buys
+/// it; the merchant window stays open.
+const BUY_FOR_TOKENS: &str = r#"
+    A_Admin.ClearBags()
+    A_Admin.SetMoney(1000)
+    A_Admin.AddBagItem(0, 1, 159, 5)
+    A_Admin.SetMerchantItems({25})
+    A_Admin.SetMerchantOfferCost(1, 100, {{159, 2}})
+    A_Admin.OpenMerchant()
+    BuyMerchantItem(1)
+    assert(GetMoney() == 900 and C_Item.GetItemCount(159) == 3 and C_Item.GetItemCount(25) == 1)
+    showBackpack()
+    SWORD = slotButton(0, 2)
+"#;
+
+/// A right click at the merchant asks before the refund; only Yes gives the price back.
+#[test]
+fn right_click_on_a_bought_item_refunds_it() {
+    let env = env();
+    run(&env, BUY_FOR_TOKENS);
+    run(
+        &env,
+        r#"
+        click(SWORD, "RightButton")
+        local dialog = Dialog("CONFIRM_REFUND_TOKEN_ITEM")
+        local text = dialog:GetTextFontString():GetText()
+        assert(text:find(GetMoneyString(100), 1, true), text)
+        assert(text:find((select(2, C_Item.GetItemInfo(159))), 1, true), text)
+        dialog:GetButton2():Click()
+        assert(GetMoney() == 900 and C_Item.GetItemCount(25) == 1, "No keeps the item")
+
+        click(SWORD, "RightButton")
+        Dialog("CONFIRM_REFUND_TOKEN_ITEM"):GetButton1():Click()
+        assert(GetMoney() == 1000, GetMoney())
+        assert(C_Item.GetItemCount(159) == 5 and C_Item.GetItemCount(25) == 0)
+        assert(not C_Container.GetContainerItemPurchaseInfo(0, 2, false))
+        "#,
+    );
+}
+
+/// The player drops the held item on the merchant window.
+#[test]
+fn a_bought_item_dropped_on_the_merchant_window_is_refunded() {
+    let env = env();
+    run(&env, BUY_FOR_TOKENS);
+    run(
+        &env,
+        r#"
+        click(SWORD)
+        assert(CursorHasItem())
+        MerchantFrame:GetScript("OnMouseUp")(MerchantFrame, "LeftButton")
+        Dialog("CONFIRM_REFUND_TOKEN_ITEM"):GetButton1():Click()
+        assert(not CursorHasItem() and GetMoney() == 1000)
+        assert(C_Item.GetItemCount(159) == 5 and C_Item.GetItemCount(25) == 0)
+        "#,
+    );
+}
+
+/// The paid tokens need more slots than the item leaves: nothing changes.
+#[test]
+fn a_refund_without_room_changes_nothing() {
+    let env = env();
+    run(
+        &env,
+        r#"
+        A_Admin.ClearBags()
+        A_Admin.AddBagItem(0, 1, 25, 1)
+        A_Admin.AddBagItem(0, 2, 25, 1)
+        A_Admin.SetMerchantItems({6948})
+        A_Admin.SetMerchantOfferCost(1, 0, {{25, 2}})
+        A_Admin.OpenMerchant()
+        BuyMerchantItem(1)
+        assert(C_Item.GetItemCount(25) == 0)
+        local stone
+        for bag = 0, 4 do
+            for slot = 1, C_Container.GetContainerNumSlots(bag) do
+                if C_Container.GetContainerItemID(bag, slot) then
+                    stone = {bag, slot}
+                else
+                    A_Admin.AddBagItem(bag, slot, 2092, 1)
+                end
+            end
+        end
+        C_Container.ContainerRefundItemPurchase(stone[1], stone[2], false)
+        assert(C_Container.GetContainerItemID(stone[1], stone[2]) == 6948)
+        assert(C_Item.GetItemCount(25) == 0, "no part of the price came back")
+        assert(C_Container.GetContainerItemPurchaseInfo(stone[1], stone[2], false).itemCount == 1)
+        "#,
+    );
+}

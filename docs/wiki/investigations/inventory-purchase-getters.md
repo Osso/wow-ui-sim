@@ -2,7 +2,7 @@
 
 R88k.1/.2 (Retail 12.1.5.70688, tracker lt-52e7 comments1088/1089)
 establish synchronous inventory candidate publication and the conditional
-normal-return refund query. Both APIs are now modeled for Retail only.
+normal-return refund query. The [refund](../../specs/bag-purchase-and-merchant-actions.md) works on every client.
 
 ## VERIFIED conditional behavior
 
@@ -29,8 +29,8 @@ unsigned slot conversion have different subtraction/truncation order; truthiness
 selects the equipped route. Required/range errors use the Usage reason and the
 VM's caller-aware argument-error formatter, including method adjustment.
 
-Native inventory/container bounds are checked before selecting a supplied item
-identity. Missing player/item/record, excluded identity, or nonpositive remaining
+Container and inventory slot bounds are checked before the owned item of the slot
+gives its identity. Missing player/item/record, excluded identity, or nonpositive remaining
 refund time returns zero values, never one nil. A valid record returns one table
 with exactly money, itemCount, refundSeconds, currencyCount, hasEnchants. Quantities
 count positive entries among five slots rather than summing. Refund seconds use

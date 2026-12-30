@@ -8,6 +8,7 @@ mod world_map;
 
 use super::{Aliases, Functions};
 use crate::c_api::c_trade_info::pickup_trade_money;
+use crate::c_api::container_purchase::refund;
 use crate::c_api::item_spell::item_confirmations;
 use crate::c_api::item_spell::item_use_confirm::{confirm_on_use, end_bound_tradeable};
 use crate::c_api::merchant_repair::{quote_repair_all, repair_all};
@@ -27,9 +28,20 @@ pub(super) const FUNCTIONS: Functions = &[
     ("CanMerchantRepair", merchant::can_merchant_repair),
     ("ClickStablePet", pet_stable::click_stable_pet),
     ("ConfirmBindOnUse", confirm_on_use),
+    ("ContainerRefundItemPurchase", refund::confirm),
     ("EndBoundTradeable", end_bound_tradeable),
+    (
+        "GetContainerItemPurchaseInfo",
+        merchant::get_container_item_purchase_info,
+    ),
+    (
+        "GetContainerItemPurchaseItem",
+        merchant::get_container_item_purchase_item,
+    ),
+    ("GetArenaCurrency", merchant::get_arena_currency),
     ("GetCorpseMapPosition", world_map::get_corpse_map_position),
     ("GetCurrentMapAreaID", world_map::get_current_map_area_id),
+    ("GetHonorCurrency", merchant::get_honor_currency),
     ("GetInboxHeaderInfo", mail::get_inbox_header_info),
     ("GetInboxItem", mail::get_inbox_item),
     ("GetInboxText", mail::get_inbox_text),

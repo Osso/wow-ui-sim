@@ -99,37 +99,47 @@ fn shown_cost(currency_id: u32, stored: u32) -> u32 {
     stored
 }
 
-fn push_cost(state: &mut LuaState, cost: Cost) -> LuaResult<u32> {
-    let (icon, value, link, currency_name) = match cost {
+/// What a price row shows of one cost.
+pub(crate) struct ShownCost {
+    pub(crate) icon: u32,
+    pub(crate) count: u32,
+    pub(crate) link: Option<String>,
+    pub(crate) currency_name: Option<String>,
+}
+
+pub(crate) fn describe_cost(state: &mut LuaState, cost: Cost) -> LuaResult<ShownCost> {
+    match cost {
         Cost::Item(item_id, count) => {
             let sim = borrow_state(state)?;
-            let icon = sim.item_icon(item_id).unwrap_or(0);
-            let link = crate::c_api::item_spell::item_link_for_id(&sim, item_id);
-            (icon, count, link, None)
+            Ok(ShownCost {
+                icon: sim.item_icon(item_id).unwrap_or(0),
+                count,
+                link: crate::c_api::item_spell::item_link_for_id(&sim, item_id),
+                currency_name: None,
+            })
         }
-        Cost::Currency(currency_id, amount) => {
-            let record = borrow_state(state)?
-                .currency_info
-                .get(&(currency_id as i32))
-                .cloned();
-            let link = crate::c_api::item_spell::build_currency_link(
-                state,
-                currency_id as i32,
-                amount as i32,
-            )?;
-            let name = record.as_ref().map(|record| record.name.clone());
-            (
-                record.map_or(0, |record| record.icon_file_id),
-                shown_cost(currency_id, amount),
-                Some(link),
-                name,
-            )
-        }
-    };
-    state.push(Val::Num(f64::from(icon)));
-    state.push(Val::Num(f64::from(value)));
-    push_optional_string(state, link);
-    push_optional_string(state, currency_name);
+        Cost::Currency(currency_id, amount) => describe_currency(state, currency_id, amount),
+    }
+}
+
+fn describe_currency(state: &mut LuaState, currency_id: u32, amount: u32) -> LuaResult<ShownCost> {
+    let id = currency_id as i32;
+    let record = borrow_state(state)?.currency_info.get(&id).cloned();
+    let link = crate::c_api::item_spell::build_currency_link(state, id, amount as i32)?;
+    Ok(ShownCost {
+        icon: record.as_ref().map_or(0, |record| record.icon_file_id),
+        count: shown_cost(currency_id, amount),
+        link: Some(link),
+        currency_name: record.map(|record| record.name),
+    })
+}
+
+fn push_cost(state: &mut LuaState, cost: Cost) -> LuaResult<u32> {
+    let shown = describe_cost(state, cost)?;
+    state.push(Val::Num(f64::from(shown.icon)));
+    state.push(Val::Num(f64::from(shown.count)));
+    push_optional_string(state, shown.link);
+    push_optional_string(state, shown.currency_name);
     Ok(4)
 }
 
@@ -174,7 +184,7 @@ pub(crate) fn bag_item_count(sim: &SimState, item_id: u32) -> u64 {
     stacks.map(|(_, item)| item.stack_count.max(0) as u64).sum()
 }
 
-fn currency_amount(sim: &SimState, currency_id: u32) -> u64 {
+pub(crate) fn currency_amount(sim: &SimState, currency_id: u32) -> u64 {
     let record = sim.currency_info.get(&(currency_id as i32));
     record.map_or(0, |record| record.quantity.max(0) as u64)
 }
@@ -242,7 +252,7 @@ pub(crate) enum Destination {
     Equipment(i32),
 }
 
-fn store_purchase(
+pub(crate) fn store_purchase(
     sim: &mut SimState,
     destination: Destination,
     item_id: u32,
@@ -271,7 +281,7 @@ fn store_purchase(
     Some(slots.map(|(bag, slot)| ItemSlot::Bag(bag, slot)).collect())
 }
 
-fn changed_slots(slots: &[ItemSlot]) -> ChangedSlots {
+pub(crate) fn changed_slots(slots: &[ItemSlot]) -> ChangedSlots {
     let mut changed = ChangedSlots::default();
     for slot in slots {
         match *slot {
@@ -282,23 +292,32 @@ fn changed_slots(slots: &[ItemSlot]) -> ChangedSlots {
     changed
 }
 
-/// Retail, PTR and Forever have the answer of `C_MerchantFrame.IsMerchantItemRefundable`. INFERRED
-/// for the other clients (patch notes 3.1): an item with an extended cost that does not stack.
+/// INFERRED (patch notes 3.1): an item that does not stack. Retail, PTR and Forever have the
+/// answer of `C_MerchantFrame.IsMerchantItemRefundable`; the others need an extended cost.
 fn is_refundable_offer(sim: &SimState, slot: u32, item_id: u32, costs: &[Cost]) -> bool {
-    if cfg!(modern_retail_api) {
-        return sim.merchant_item_refundable.get(&slot) == Some(&true);
-    }
-    let stackable = sim.item_info(item_id).map(|item| item.stackable);
-    !costs.is_empty() && stackable == Some(1)
+    let refundable = if cfg!(modern_retail_api) {
+        sim.merchant_item_refundable.get(&slot) == Some(&true)
+    } else {
+        !costs.is_empty()
+    };
+    refundable && sim.item_info(item_id).map(|item| item.stackable) == Some(1)
 }
 
 /// Gives each bought item the two hours of refund time.
-fn record_refund(sim: &mut SimState, slots: &[ItemSlot], cost: &MerchantCostRecord) {
+fn record_refund(sim: &mut SimState, slots: &[ItemSlot], price: u64, costs: &[Cost]) {
+    let (mut items, mut currencies) = (Vec::new(), Vec::new());
+    for cost in costs {
+        match *cost {
+            Cost::Item(id, count) if count > 0 => items.push((id, count)),
+            Cost::Currency(id, amount) if amount > 0 => currencies.push((id, amount)),
+            _ => {}
+        }
+    }
     let record = PurchaseRecord {
-        money: cost.price,
+        money: price,
         expiration: sim.purchase_inputs.refund_clock,
-        item_quantities: cost.item_cost_counts.map(i64::from),
-        currency_quantities: cost.currency_cost_amounts.map(i64::from),
+        items,
+        currencies,
         ..Default::default()
     };
     for slot in slots {
@@ -320,7 +339,11 @@ fn new_stack(item_id: u32, stack_count: i32) -> BagItem {
     }
 }
 
-fn fire_purchase(state: &mut LuaState, changed: ChangedSlots, currency: bool) -> LuaResult<()> {
+pub(crate) fn fire_purchase(
+    state: &mut LuaState,
+    changed: ChangedSlots,
+    currency: bool,
+) -> LuaResult<()> {
     dispatch_event_now(state, "PLAYER_MONEY", &[])?;
     if currency {
         dispatch_event_now(state, "CURRENCY_DISPLAY_UPDATE", &[])?;
@@ -330,7 +353,7 @@ fn fire_purchase(state: &mut LuaState, changed: ChangedSlots, currency: bool) ->
 }
 
 /// Why a merchant sells nothing.
-enum Refusal {
+pub(crate) enum Refusal {
     /// No such offer, or the player cannot pay.
     NoSale,
     /// The destination does not take the item.
@@ -354,7 +377,7 @@ fn purchase(
     // Without room for the item, nothing is paid.
     let slots = store_purchase(sim, destination, item_id, count).ok_or(Refusal::NoRoom)?;
     if is_refundable_offer(sim, offer_slot, item_id, &costs) {
-        record_refund(sim, &slots, &record);
+        record_refund(sim, &slots, record.price, &costs);
     }
     let mut changed = changed_slots(&slots);
     sim.player.money -= (record.price * u64::from(quantity)) as i64;

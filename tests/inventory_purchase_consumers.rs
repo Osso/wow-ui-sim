@@ -98,10 +98,6 @@ fn prepare_refund_consumer(env: &WowLuaEnv) {
                 applied_transmog: None,
             },
         );
-        let input = &mut sim.purchase_inputs;
-        input.inventory_count = 40;
-        input.carried_count = 1;
-        input.inventory.insert(35, 100);
     }
     env.exec(r#"
         assert(debug.getinfo(ContainerFrame_GetExtendedPriceString,'S').source:find('Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua',1,true))

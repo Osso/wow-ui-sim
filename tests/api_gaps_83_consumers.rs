@@ -294,8 +294,6 @@ fn lane84_merchant_refund_confirmation_credits_selected_purchase(env: &WowLuaEnv
         let identity = u64::from(id);
         let mut sim = env.state().borrow_mut();
         sim.bag_items.insert((1, slot), lane84_item(id, identity));
-        sim.purchase_inputs.containers.insert((0, slot - 1), identity);
-        sim.purchase_inputs.container_counts.insert(0, 2);
         sim.purchase_inputs.records.insert(identity, PurchaseRecord { money: price, ..Default::default() });
     }
     for (slot, price) in [(2, 618), (1, 273)] {

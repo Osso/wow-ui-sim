@@ -103,3 +103,32 @@ fn a_repair_merchant_takes_the_cost_of_the_durability_tables() {
         "#,
     );
 }
+
+/// `ContainerFrame.lua:627` asks for the refund and `StaticPopup.lua:138` sends it.
+#[test]
+fn right_click_on_a_bought_item_refunds_it() {
+    let env = open_env();
+    run(
+        &env,
+        r#"
+        A_Admin.ClearBags()
+        A_Admin.SetMoney(1000)
+        A_Admin.AddBagItem(0, 1, 159, 5)
+        A_Admin.SetMerchantItems({ 25 })
+        A_Admin.SetMerchantOfferCost(1, 100, {{159, 2}})
+        A_Admin.OpenMerchant()
+        BuyMerchantItem(1)
+        assert(GetMoney() == 900 and GetItemCount(159) == 3 and GetItemCount(25) == 1)
+        OpenBackpack()
+        for index = 1, ContainerFrame1.size do
+            local button = _G["ContainerFrame1Item"..index]
+            if button:GetID() == 2 then button:Click("RightButton") end
+        end
+        local name = assert(StaticPopup_Visible("CONFIRM_REFUND_TOKEN_ITEM"))
+        assert(MerchantFrame.price == 100)
+        assert(_G[name.."Text"]:GetText():find((select(2, GetItemInfo(159))), 1, true))
+        _G[name.."Button1"]:Click()
+        assert(GetMoney() == 1000 and GetItemCount(159) == 5 and GetItemCount(25) == 0)
+        "#,
+    );
+}
