@@ -24,4 +24,9 @@
 - [ ] `tools/gen_garrison_buildings.py` writes `garrison_buildings.tsv`: buildings, the plots that they fit on, specializations, and the plots and the map of each site level. `sim_data::garrison_buildings::CATALOGUE` reads it on first use.
 - [ ] A building has a name and a texture kit for each faction: building 8 is the War Mill of the Horde and the Dwarven Bunker of the Alliance.
 
-Tests: `crates/sim-data/src/garrison_followers.rs`, `crates/sim-data/src/garrison_missions.rs`, `crates/sim-data/src/garrison_buildings.rs`.
+## Work-order catalogue
+
+- [ ] `tools/gen_garrison_shipments.py` writes `garrison_shipments.tsv`: containers and their orders. `sim_data::garrison_shipments::CATALOGUE` reads it on first use.
+- [ ] The cost of an order is the items and currencies that its spell takes (`SpellReagents`, `SpellReagentsCurrency`). INFERRED: the order rows have no cost columns.
+
+Tests: `crates/sim-data/src/garrison_followers.rs`, `crates/sim-data/src/garrison_missions.rs`, `crates/sim-data/src/garrison_buildings.rs`, `crates/sim-data/src/garrison_shipments.rs`.

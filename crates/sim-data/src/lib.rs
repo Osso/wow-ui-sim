@@ -30,6 +30,7 @@ pub mod garrison_buildings;
 pub mod garrison_followers;
 pub mod garrison_missions;
 mod garrison_rows;
+pub mod garrison_shipments;
 #[rustfmt::skip]
 #[path = "../data/gem_items.rs"]
 pub mod gem_items;
