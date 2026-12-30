@@ -22,8 +22,9 @@ use crate::loader::stack_taint::with_source;
 use crate::lua_api::frame::methods::widgets::find_health_bar;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, frame_ref, table_get,
+    val_to_string,
 };
-use crate::xml::values::XmlValue;
+use crate::xml::values::{XmlValue, is_zero};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use rustc_hash::FxHashSet;
@@ -935,7 +936,20 @@ pub(crate) fn is_actor_script_handler(handler: &str) -> bool {
 /// The key and the value of an entry as Lua values, or `None` if the client skips the entry.
 fn key_value_to_val(state: &mut LuaState, entry: &crate::xml::KeyValueXml) -> Option<(Val, Val)> {
     let (key, value) = crate::xml::values::key_value(entry)?;
-    Some((xml_value_to_val(state, key), xml_value_to_val(state, value)))
+    let key = xml_value_to_val(state, key);
+    keeps_key(state, key).then(|| (key, xml_value_to_val(state, value)))
+}
+
+/// The client skips a looked-up key that is nil or a number that is 0 as an integer.
+fn keeps_key(state: &LuaState, key: Val) -> bool {
+    match key {
+        Val::Nil => false,
+        Val::Num(number) => !is_zero(&XmlValue::Number(number)),
+        Val::Str(_) => {
+            val_to_string(state, key).is_none_or(|text| !is_zero(&XmlValue::Text(&text)))
+        }
+        _ => true,
+    }
 }
 
 fn xml_value_to_val(state: &mut LuaState, value: XmlValue<'_>) -> Val {

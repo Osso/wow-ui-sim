@@ -1750,6 +1750,9 @@ const TYPED_XML_VALUES: &str = r#"
     <KeyValue key="named" keyType="boolean" value="false"/>
     <KeyValue key="title" keyType="Boolean" value="yes"/>
     <KeyValue key="nothing" keyType="nil" value="skipped"/>
+    <KeyValue key="NoSuchGlobal" keyType="global" value="skipped"/>
+    <KeyValue key="TypedZeroKey" keyType="global" value="skipped"/>
+    <KeyValue key="TypedNameKey" keyType="global" value="found"/>
     <KeyValue key="cleared" value="text" type="nil"/>
     <KeyValue key="private" value="Token" type="local"/>"#;
 
@@ -1758,6 +1761,7 @@ const TYPED_XML_VALUES: &str = r#"
 fn xml_key_values_convert_the_same_on_every_path() {
     let xml = format!(
         r#"<Ui>
+            <Script>TypedZeroKey = 0 TypedNameKey = "foundKey"</Script>
             <Frame name="TypedTemplate" virtual="true"><KeyValues>{TYPED_XML_VALUES}</KeyValues></Frame>
             <Texture name="TypedTexture" virtual="true"><KeyValues>{TYPED_XML_VALUES}</KeyValues></Texture>
             <Frame name="TypedFrame" parent="UIParent">
@@ -1807,6 +1811,9 @@ fn xml_key_values_convert_the_same_on_every_path() {
                 equal("title", nil)
                 equal(true, "yes")
                 equal("nothing", nil)
+                equal(0, nil)
+                equal("NoSuchGlobal", nil)
+                equal("foundKey", "found")
                 equal("cleared", nil)
                 equal("private", {private})
             end
