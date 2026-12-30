@@ -652,6 +652,9 @@ mod mists_scenario_minlevel;
 #[path = "../mists_store_commercial_panel.rs"]
 mod mists_store_commercial_panel;
 
+#[path = "../mists_windows.rs"]
+mod mists_windows;
+
 #[path = "../model_scene_set_reset_callback.rs"]
 mod model_scene_set_reset_callback;
 

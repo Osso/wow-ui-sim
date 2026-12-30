@@ -366,6 +366,9 @@ mod classic_bags_bank;
 #[path = "../classic_battle_net.rs"]
 mod classic_battle_net;
 
+#[path = "../classic_battlefield_score.rs"]
+mod classic_battlefield_score;
+
 #[path = "../classic_cast_times.rs"]
 mod classic_cast_times;
 
@@ -452,9 +455,6 @@ mod classic_relic_slot;
 
 #[path = "../classic_reputation_pane.rs"]
 mod classic_reputation_pane;
-
-#[path = "../classic_battlefield_score.rs"]
-mod classic_battlefield_score;
 
 #[path = "../classic_request_windows.rs"]
 mod classic_request_windows;

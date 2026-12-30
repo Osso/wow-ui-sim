@@ -267,6 +267,8 @@ pub mod merchant_repair;
 mod merchant_requirements;
 #[cfg(feature = "client-mists")]
 pub(crate) mod mists_inspect_pvp;
+#[cfg(feature = "client-mists")]
+pub(crate) mod mists_pet_specialization;
 pub(crate) mod mixins;
 pub mod modifier_keys;
 pub mod mouse_probes;

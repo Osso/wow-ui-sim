@@ -7,6 +7,8 @@
 use crate::lua_api::game_data::CLASS_LABELS;
 use crate::lua_api::globals::admin_spec::complete_specialization_change;
 use crate::lua_api::globals::combat_verbs::targeting_cursor;
+#[cfg(feature = "client-mists")]
+use crate::lua_api::globals::real::mists_pet_specialization;
 use crate::lua_api::globals::real::specialization_helpers::push_specialization_identity;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::script_helpers::fire_named_event_state;
@@ -136,6 +138,11 @@ fn get_num_spec_groups(state: &mut LuaState) -> LuaResult<u32> {
 fn get_num_specializations(state: &mut LuaState) -> LuaResult<u32> {
     if cfg!(any(feature = "client-era", feature = "client-anniversary")) {
         state.push(Val::Num(0.0));
+        return Ok(1);
+    }
+    #[cfg(feature = "client-mists")]
+    if mists_pet_specialization::is_pet_argument(state, 2) {
+        state.push(Val::Num(mists_pet_specialization::COUNT as f64));
         return Ok(1);
     }
     let class_id = borrow_state(state)?.player.class_index.max(1) as u32;
@@ -282,6 +289,10 @@ fn get_specialization_role_by_id(state: &mut LuaState) -> LuaResult<u32> {
 /// Legacy `SetSpecialization` switches the active spec instantly, unlike
 /// `C_SpecializationInfo.SetSpecialization` which starts an activation cast.
 fn set_specialization(state: &mut LuaState) -> LuaResult<u32> {
+    #[cfg(feature = "client-mists")]
+    if mists_pet_specialization::is_pet_argument(state, 2) {
+        return mists_pet_specialization::learn(state);
+    }
     let requested_index = match stack_val(state, 1) {
         Val::Num(n) => n as i32,
         _ => 0,
@@ -330,6 +341,10 @@ fn active_player_spec(state: &LuaState) -> Option<&'static specializations::Spec
 }
 
 fn requested_spec_role(state: &LuaState) -> Option<&'static str> {
+    #[cfg(feature = "client-mists")]
+    if mists_pet_specialization::is_pet_argument(state, 3) {
+        return mists_pet_specialization::requested(state).map(|spec| spec.role);
+    }
     let requested_index = match stack_val(state, 1) {
         Val::Num(n) => n as i32,
         _ => 1,

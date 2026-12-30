@@ -540,7 +540,6 @@ IsLFGComplete # not-yet: wowless 71427 only
 IsMasterLooter # not-yet: wowless 71427 only
 IsMouselooking # not-yet: wowless 71427 only
 IsOutlineModeSupported # not-yet: wowless 71427 only
-IsPetActive # not-yet: wowless 71427 only
 IsPetAttackActive # not-yet: wowless 71427 only
 IsPlayerNeutral # not-yet: wowless 71427 only
 IsQuestIDValidSpellTarget # not-yet: wowless 71427 only
@@ -578,7 +577,6 @@ OpeningCinematic # not-yet
 OutageDetected # not-yet
 PartyLFGStartBackfill # not-yet: wowless 71427 only
 PetStopAttack # not-yet: wowless 71427 only
-PickupPetSpell # not-yet: wowless 71427 only
 PitchDownStart # not-yet: wowless 71427 only
 PitchDownStop # not-yet: wowless 71427 only
 PitchUpStart # not-yet: wowless 71427 only

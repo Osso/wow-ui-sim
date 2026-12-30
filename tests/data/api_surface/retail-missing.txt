@@ -324,7 +324,6 @@ IsInScenarioGroup # not-yet
 IsMasterLooter # not-yet
 IsMouselooking # intentionally-unsupported: 3D camera/model
 IsOutlineModeSupported # not-yet
-IsPetActive # not-yet
 IsPetAttackActive # not-yet
 IsPlayerNeutral # not-yet
 IsQuestIDValidSpellTarget # not-yet
@@ -350,7 +349,6 @@ OpenTrainer # not-yet
 OpeningCinematic # not-yet
 OutageDetected # not-yet
 PetStopAttack # not-yet
-PickupPetSpell # not-yet
 PitchDownStart # intentionally-unsupported: 3D camera/model
 PitchDownStop # intentionally-unsupported: 3D camera/model
 PitchUpStart # intentionally-unsupported: 3D camera/model

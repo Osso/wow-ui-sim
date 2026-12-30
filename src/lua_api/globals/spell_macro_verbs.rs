@@ -424,6 +424,9 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "CreateMacro", create_macro)?;
     LuaApiMut::register_function(lua, "DeleteMacro", delete_macro)?;
     LuaApiMut::register_function(lua, "PickupSpell", pickup_spell)?;
+    // INFERRED: the cursor holds the same spell as after a drag from the pet book.
+    #[cfg(not(feature = "client-wrath"))]
+    LuaApiMut::register_function(lua, "PickupPetSpell", pickup_spell)?;
     LuaApiMut::register_function(lua, "PickupTalent", pickup_talent)?;
     LuaApiMut::register_function(lua, "PickupPvpTalent", pickup_pvp_talent)?;
     LuaApiMut::register_function(lua, "PickupPetAction", pickup_pet_action)?;

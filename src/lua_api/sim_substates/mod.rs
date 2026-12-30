@@ -324,6 +324,9 @@ pub struct PetState {
     pub can_abandon: bool,
     /// A pet can get a new name only once (Wrath `NEWBIE_TOOLTIP_UNIT_PET_RENAME`).
     pub can_rename: bool,
+    /// One-based index of the learned Mists specialization of this pet.
+    #[cfg(feature = "client-mists")]
+    pub specialization: Option<u32>,
     /// Name that the player gave. `None`: the unit "pet" shows the player name.
     pub name: Option<String>,
     pub dismissal_restricted: bool,

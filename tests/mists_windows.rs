@@ -1,0 +1,119 @@
+//! Buttons of the original Mists windows that call functions of the Classic clients only.
+#![cfg(feature = "client-mists")]
+
+use crate::common::panel_fixtures::{clear_recorded_lua_errors, recorded_lua_errors};
+use wow_ui_sim::lua_api::WowLuaEnv;
+
+#[path = "common/selected_game_ui.rs"]
+mod selected_game_ui;
+
+const HUNTER: i32 = 3;
+
+fn mists_env() -> WowLuaEnv {
+    let env = selected_game_ui::load_selected_game_ui("", &[]);
+    clear_recorded_lua_errors(&env);
+    env
+}
+
+fn run(env: &WowLuaEnv, script: &str) {
+    env.exec(script).unwrap();
+    env.process_timers().unwrap();
+    assert_eq!(recorded_lua_errors(env), Vec::<String>::new());
+}
+
+fn hunter_env() -> WowLuaEnv {
+    let env = mists_env();
+    env.state().borrow_mut().player.class_index = HUNTER;
+    env
+}
+
+const OPEN_PET_TAB: &str = "
+    ToggleTalentFrame()
+    PlayerTalentFrameTab4:Click()
+    PetTab = PlayerTalentFramePetSpecialization
+    assert(PetTab:IsVisible())
+";
+
+#[test]
+fn the_pet_tab_lists_the_three_pet_specializations() {
+    let env = hunter_env();
+    run(&env, OPEN_PET_TAB);
+    run(
+        &env,
+        r#"
+        local expected = {
+            { 'Ferocity', DAMAGER, 'Rabid' },
+            { 'Tenacity', TANK, 'Last Stand' },
+            { 'Cunning', DAMAGER, 'Roar of Sacrifice' },
+        }
+        for index, row in ipairs(expected) do
+            local button = PetTab['specButton' .. index]
+            assert(button.specName:GetText() == row[1], button.specName:GetText())
+            assert(button.roleName:GetText() == row[2], button.roleName:GetText())
+            button:Click()
+            local ability = PetTab.spellsScroll.child.abilityButton1
+            assert(ability.name:GetText() == row[3], tostring(ability.name:GetText()))
+        end
+        assert(not PetTab.specButton4:IsShown())
+        assert(not PetTab.learnButton:IsEnabled(), 'no pet, nothing to learn')
+        "#,
+    );
+}
+
+#[test]
+fn a_summoned_pet_learns_a_specialization() {
+    let env = hunter_env();
+    run(
+        &env,
+        "A_Admin.SetPet({ icon = 'icon', name = 'Wolf', level = 90, healthMax = 100 })",
+    );
+    run(&env, OPEN_PET_TAB);
+    run(
+        &env,
+        r#"
+        assert(IsPetActive())
+        assert(C_SpecializationInfo.GetSpecialization(nil, true, 1) == nil)
+        PlayerSpec = C_SpecializationInfo.GetSpecialization()
+        PetTab.specButton2:Click()
+        PetTab.learnButton:Click()
+        assert(StaticPopup1.which == 'CONFIRM_LEARN_SPEC')
+        StaticPopup1Button1:Click()
+        "#,
+    );
+    run(
+        &env,
+        r#"
+        assert(C_SpecializationInfo.GetSpecialization(nil, true, 1) == 2)
+        assert(PetTab.specButton2.learnedTex:IsShown(), 'the window marks the choice')
+        assert(not PetTab.learnButton:IsEnabled())
+        assert(C_SpecializationInfo.GetSpecialization() == PlayerSpec, 'the player keeps the choice')
+        "#,
+    );
+    run(
+        &env,
+        r#"
+        A_Admin.SetPet({ icon = 'icon', name = 'Bear', level = 90, healthMax = 100 })
+        assert(C_SpecializationInfo.GetSpecialization(nil, true, 1) == nil, 'a new pet has no choice')
+        "#,
+    );
+}
+
+#[test]
+fn a_dragged_pet_ability_is_on_the_cursor() {
+    let env = hunter_env();
+    run(
+        &env,
+        "A_Admin.SetPet({ icon = 'icon', name = 'Wolf', level = 90, healthMax = 100 })",
+    );
+    run(&env, OPEN_PET_TAB);
+    run(
+        &env,
+        r#"
+        local ability = PetTab.spellsScroll.child.abilityButton1
+        assert(not ability.disabled)
+        ability:GetScript('OnDragStart')(ability)
+        local kind, _, _, spellID = GetCursorInfo()
+        assert(kind == 'spell' and spellID == ability.spellID, tostring(kind) .. tostring(spellID))
+        "#,
+    );
+}
