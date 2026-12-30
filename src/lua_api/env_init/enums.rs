@@ -14,14 +14,6 @@ pub(super) use generated::seal as seal_generated_enums;
 const MISSING_ENUMS_LUA: &str = include_str!("../globals/enum_data/missing_enums.lua");
 const COMPAT_ENUMS_LUA: &str = include_str!("../globals/enum_data/compat_enums.lua");
 const RETAIL_12_0_0_ENUM_OVERRIDES_LUA: &str = r#"
-Enum.EncounterEventFlags = {
-    Disabled = 1,
-}
-Enum.EncounterEventFlagsMeta = {
-    MaxValue = 1,
-    MinValue = 1,
-    NumValues = 1,
-}
 Enum.CooldownViewerAlertEventType.OnAuraApplied = nil
 Enum.CooldownViewerAlertEventType.OnAuraRemoved = nil
 Enum.CooldownViewerAlertEventTypeMeta = {

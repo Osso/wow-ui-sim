@@ -41,18 +41,6 @@ current_retail_ptr_test_modules! {
     mod patch_12_1_5_weather_type_enums;
 }
 
-// `Enum` has these tables, but no captured client does. They go with the tables.
-#[cfg(all(feature = "retail-12-0-0", not(feature = "retail-12-0-5")))]
-mod patch_12_0_0_chat_combat_audio_enums;
-#[cfg(all(feature = "retail-12-0-0", not(feature = "retail-12-0-5")))]
-mod patch_12_0_0_dungeon_encounter_creature_flags_enums;
-#[cfg(all(feature = "retail-12-0-0", not(feature = "retail-12-0-5")))]
-mod patch_12_0_0_dungeon_encounter_flags_enums;
-#[cfg(all(feature = "retail-12-0-0", not(feature = "retail-12-0-5")))]
-mod patch_12_0_0_dungeon_encounter_trigger_type_enums;
-#[cfg(all(feature = "retail-12-0-0", not(feature = "retail-12-0-5")))]
-mod patch_12_0_0_housing_catalog_entry_subtype_enums;
-
 mod account_state_flags;
 #[cfg(feature = "retail-12-0-0")]
 mod caa_constants;

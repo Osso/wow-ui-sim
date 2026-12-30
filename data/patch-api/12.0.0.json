@@ -32778,17 +32778,19 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Runtime enum registration publishes Enum.ChatMessagingLockdownReason.ActiveEncounter with the checked-in 12.0.0 value."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
+          "summary": "Runtime enum registration publishes Enum.ChatMessagingLockdownReason.ActiveEncounter with the checked-in 12.0.0 value.",
+          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts the enum namespace/table, Lua numeric type, and exact value."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs",
+          "summary": "Focused retail 12.0.0 startup test asserts the enum namespace/table, Lua numeric type, and exact value.",
+          "source_hash": "5545c2c1917e0c085e5f55a619a3e9f8bb87abf57572b8d9c2e1d3fb07a9a878"
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs::test_patch_12_0_0_chat_and_combat_audio_enum_values"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs::test_patch_12_0_0_chat_and_combat_audio_enum_values"
       ],
       "assertions": [],
       "commit": "e439ebbe6c8d6f0244211c8ef1da83bbc7f6bf4d",
@@ -32812,17 +32814,19 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Runtime enum registration publishes Enum.ChatMessagingLockdownReason.ActiveMythicKeystoneOrChallengeMode with the checked-in 12.0.0 value."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
+          "summary": "Runtime enum registration publishes Enum.ChatMessagingLockdownReason.ActiveMythicKeystoneOrChallengeMode with the checked-in 12.0.0 value.",
+          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts the enum namespace/table, Lua numeric type, and exact value."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs",
+          "summary": "Focused retail 12.0.0 startup test asserts the enum namespace/table, Lua numeric type, and exact value.",
+          "source_hash": "5545c2c1917e0c085e5f55a619a3e9f8bb87abf57572b8d9c2e1d3fb07a9a878"
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs::test_patch_12_0_0_chat_and_combat_audio_enum_values"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs::test_patch_12_0_0_chat_and_combat_audio_enum_values"
       ],
       "assertions": [],
       "commit": "e439ebbe6c8d6f0244211c8ef1da83bbc7f6bf4d",
@@ -32846,17 +32850,19 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Runtime enum registration publishes Enum.ChatMessagingLockdownReason.ActivePvPMatch with the checked-in 12.0.0 value."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
+          "summary": "Runtime enum registration publishes Enum.ChatMessagingLockdownReason.ActivePvPMatch with the checked-in 12.0.0 value.",
+          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts the enum namespace/table, Lua numeric type, and exact value."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs",
+          "summary": "Focused retail 12.0.0 startup test asserts the enum namespace/table, Lua numeric type, and exact value.",
+          "source_hash": "5545c2c1917e0c085e5f55a619a3e9f8bb87abf57572b8d9c2e1d3fb07a9a878"
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs::test_patch_12_0_0_chat_and_combat_audio_enum_values"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs::test_patch_12_0_0_chat_and_combat_audio_enum_values"
       ],
       "assertions": [],
       "commit": "e439ebbe6c8d6f0244211c8ef1da83bbc7f6bf4d",
@@ -32880,17 +32886,19 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Runtime enum registration publishes Enum.ChatMessagingLockdownReasonMeta.MaxValue with the checked-in 12.0.0 value."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
+          "summary": "Runtime enum registration publishes Enum.ChatMessagingLockdownReasonMeta.MaxValue with the checked-in 12.0.0 value.",
+          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts the enum namespace/table, Lua numeric type, and exact value."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs",
+          "summary": "Focused retail 12.0.0 startup test asserts the enum namespace/table, Lua numeric type, and exact value.",
+          "source_hash": "5545c2c1917e0c085e5f55a619a3e9f8bb87abf57572b8d9c2e1d3fb07a9a878"
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs::test_patch_12_0_0_chat_and_combat_audio_enum_values"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs::test_patch_12_0_0_chat_and_combat_audio_enum_values"
       ],
       "assertions": [],
       "commit": "e439ebbe6c8d6f0244211c8ef1da83bbc7f6bf4d",
@@ -32914,17 +32922,19 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Runtime enum registration publishes Enum.ChatMessagingLockdownReasonMeta.MinValue with the checked-in 12.0.0 value."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
+          "summary": "Runtime enum registration publishes Enum.ChatMessagingLockdownReasonMeta.MinValue with the checked-in 12.0.0 value.",
+          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts the enum namespace/table, Lua numeric type, and exact value."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs",
+          "summary": "Focused retail 12.0.0 startup test asserts the enum namespace/table, Lua numeric type, and exact value.",
+          "source_hash": "5545c2c1917e0c085e5f55a619a3e9f8bb87abf57572b8d9c2e1d3fb07a9a878"
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs::test_patch_12_0_0_chat_and_combat_audio_enum_values"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs::test_patch_12_0_0_chat_and_combat_audio_enum_values"
       ],
       "assertions": [],
       "commit": "e439ebbe6c8d6f0244211c8ef1da83bbc7f6bf4d",
@@ -32948,17 +32958,19 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Runtime enum registration publishes Enum.ChatMessagingLockdownReasonMeta.NumValues with the checked-in 12.0.0 value."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
+          "summary": "Runtime enum registration publishes Enum.ChatMessagingLockdownReasonMeta.NumValues with the checked-in 12.0.0 value.",
+          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts the enum namespace/table, Lua numeric type, and exact value."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs",
+          "summary": "Focused retail 12.0.0 startup test asserts the enum namespace/table, Lua numeric type, and exact value.",
+          "source_hash": "5545c2c1917e0c085e5f55a619a3e9f8bb87abf57572b8d9c2e1d3fb07a9a878"
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs::test_patch_12_0_0_chat_and_combat_audio_enum_values"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs::test_patch_12_0_0_chat_and_combat_audio_enum_values"
       ],
       "assertions": [],
       "commit": "e439ebbe6c8d6f0244211c8ef1da83bbc7f6bf4d",
@@ -32987,12 +32999,13 @@
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts the enum namespace/table, Lua numeric type, and exact value."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs",
+          "summary": "Focused retail 12.0.0 startup test asserts the enum namespace/table, Lua numeric type, and exact value.",
+          "source_hash": "5545c2c1917e0c085e5f55a619a3e9f8bb87abf57572b8d9c2e1d3fb07a9a878"
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs::test_patch_12_0_0_chat_and_combat_audio_enum_values"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs::test_patch_12_0_0_chat_and_combat_audio_enum_values"
       ],
       "assertions": [],
       "commit": "e439ebbe6c8d6f0244211c8ef1da83bbc7f6bf4d",
@@ -33021,12 +33034,13 @@
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts the enum namespace/table, Lua numeric type, and exact value."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs",
+          "summary": "Focused retail 12.0.0 startup test asserts the enum namespace/table, Lua numeric type, and exact value.",
+          "source_hash": "5545c2c1917e0c085e5f55a619a3e9f8bb87abf57572b8d9c2e1d3fb07a9a878"
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs::test_patch_12_0_0_chat_and_combat_audio_enum_values"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs::test_patch_12_0_0_chat_and_combat_audio_enum_values"
       ],
       "assertions": [],
       "commit": "e439ebbe6c8d6f0244211c8ef1da83bbc7f6bf4d",
@@ -33055,12 +33069,13 @@
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts the enum namespace/table, Lua numeric type, and exact value."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs",
+          "summary": "Focused retail 12.0.0 startup test asserts the enum namespace/table, Lua numeric type, and exact value.",
+          "source_hash": "5545c2c1917e0c085e5f55a619a3e9f8bb87abf57572b8d9c2e1d3fb07a9a878"
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs::test_patch_12_0_0_chat_and_combat_audio_enum_values"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs::test_patch_12_0_0_chat_and_combat_audio_enum_values"
       ],
       "assertions": [],
       "commit": "e439ebbe6c8d6f0244211c8ef1da83bbc7f6bf4d",
@@ -33089,12 +33104,13 @@
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts the enum namespace/table, Lua numeric type, and exact value."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs",
+          "summary": "Focused retail 12.0.0 startup test asserts the enum namespace/table, Lua numeric type, and exact value.",
+          "source_hash": "5545c2c1917e0c085e5f55a619a3e9f8bb87abf57572b8d9c2e1d3fb07a9a878"
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs::test_patch_12_0_0_chat_and_combat_audio_enum_values"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs::test_patch_12_0_0_chat_and_combat_audio_enum_values"
       ],
       "assertions": [],
       "commit": "e439ebbe6c8d6f0244211c8ef1da83bbc7f6bf4d",
@@ -33123,12 +33139,13 @@
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts the enum namespace/table, Lua numeric type, and exact value."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs",
+          "summary": "Focused retail 12.0.0 startup test asserts the enum namespace/table, Lua numeric type, and exact value.",
+          "source_hash": "5545c2c1917e0c085e5f55a619a3e9f8bb87abf57572b8d9c2e1d3fb07a9a878"
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs::test_patch_12_0_0_chat_and_combat_audio_enum_values"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs::test_patch_12_0_0_chat_and_combat_audio_enum_values"
       ],
       "assertions": [],
       "commit": "e439ebbe6c8d6f0244211c8ef1da83bbc7f6bf4d",
@@ -33157,12 +33174,13 @@
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts the enum namespace/table, Lua numeric type, and exact value."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs",
+          "summary": "Focused retail 12.0.0 startup test asserts the enum namespace/table, Lua numeric type, and exact value.",
+          "source_hash": "5545c2c1917e0c085e5f55a619a3e9f8bb87abf57572b8d9c2e1d3fb07a9a878"
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs::test_patch_12_0_0_chat_and_combat_audio_enum_values"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs::test_patch_12_0_0_chat_and_combat_audio_enum_values"
       ],
       "assertions": [],
       "commit": "e439ebbe6c8d6f0244211c8ef1da83bbc7f6bf4d",
@@ -41294,17 +41312,19 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current startup enum data publishes Enum.CurrencySource.InitiativeReward with exact numeric value 67."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
+          "summary": "Current startup enum data publishes Enum.CurrencySource.InitiativeReward with exact numeric value 67.",
+          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_0_0_small_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts fifteen bounded enum families and their metadata namespaces, numeric Lua types, and exact source-register values for all 47 classified rows."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_small_enums.rs",
+          "summary": "Focused retail 12.0.0 startup test asserts fifteen bounded enum families and their metadata namespaces, numeric Lua types, and exact source-register values for all 47 classified rows.",
+          "source_hash": "c3290b0c2f3fcded73ee85ab341d32cfba1a501f35062f0fee36be8f6e30f543"
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_0_0_small_enums.rs::test_patch_12_0_0_small_enum_values"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_small_enums.rs::test_patch_12_0_0_small_enum_values"
       ],
       "assertions": [],
       "commit": "26df911318643d23516c5f720f40ea9b14886f6e",
@@ -43599,17 +43619,19 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current generated enum surface publishes Enum.DungeonEncounterFlags.AutoEnd with numeric value 8 when the namespace is absent."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
+          "summary": "Current generated enum surface publishes Enum.DungeonEncounterFlags.AutoEnd with numeric value 8 when the namespace is absent.",
+          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterFlags members and metadata are Lua numbers with exact values."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs",
+          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterFlags members and metadata are Lua numbers with exact values.",
+          "source_hash": "a08f9fed7f91fbab55992d69935d4b60cc90417600f6daed447c9648c571f273"
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_flags_enum_values"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_flags_enum_values"
       ],
       "assertions": [],
       "commit": "9084f476893fd4be8275e05ac1c5f38e185bdb44",
@@ -43633,17 +43655,19 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current generated enum surface publishes Enum.DungeonEncounterFlags.Cosmetic with numeric value 16 when the namespace is absent."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
+          "summary": "Current generated enum surface publishes Enum.DungeonEncounterFlags.Cosmetic with numeric value 16 when the namespace is absent.",
+          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterFlags members and metadata are Lua numbers with exact values."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs",
+          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterFlags members and metadata are Lua numbers with exact values.",
+          "source_hash": "a08f9fed7f91fbab55992d69935d4b60cc90417600f6daed447c9648c571f273"
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_flags_enum_values"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_flags_enum_values"
       ],
       "assertions": [],
       "commit": "9084f476893fd4be8275e05ac1c5f38e185bdb44",
@@ -43667,17 +43691,19 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current generated enum surface publishes Enum.DungeonEncounterFlags.DisableEncounterEvents with numeric value 512 when the namespace is absent."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
+          "summary": "Current generated enum surface publishes Enum.DungeonEncounterFlags.DisableEncounterEvents with numeric value 512 when the namespace is absent.",
+          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterFlags members and metadata are Lua numbers with exact values."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs",
+          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterFlags members and metadata are Lua numbers with exact values.",
+          "source_hash": "a08f9fed7f91fbab55992d69935d4b60cc90417600f6daed447c9648c571f273"
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_flags_enum_values"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_flags_enum_values"
       ],
       "assertions": [],
       "commit": "9084f476893fd4be8275e05ac1c5f38e185bdb44",
@@ -43701,17 +43727,19 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current generated enum surface publishes Enum.DungeonEncounterFlags.GuildNews with numeric value 2 when the namespace is absent."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
+          "summary": "Current generated enum surface publishes Enum.DungeonEncounterFlags.GuildNews with numeric value 2 when the namespace is absent.",
+          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterFlags members and metadata are Lua numbers with exact values."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs",
+          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterFlags members and metadata are Lua numbers with exact values.",
+          "source_hash": "a08f9fed7f91fbab55992d69935d4b60cc90417600f6daed447c9648c571f273"
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_flags_enum_values"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_flags_enum_values"
       ],
       "assertions": [],
       "commit": "9084f476893fd4be8275e05ac1c5f38e185bdb44",
@@ -43735,17 +43763,19 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current generated enum surface publishes Enum.DungeonEncounterFlags.HideUntilCompleted with numeric value 64 when the namespace is absent."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
+          "summary": "Current generated enum surface publishes Enum.DungeonEncounterFlags.HideUntilCompleted with numeric value 64 when the namespace is absent.",
+          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterFlags members and metadata are Lua numbers with exact values."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs",
+          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterFlags members and metadata are Lua numbers with exact values.",
+          "source_hash": "a08f9fed7f91fbab55992d69935d4b60cc90417600f6daed447c9648c571f273"
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_flags_enum_values"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_flags_enum_values"
       ],
       "assertions": [],
       "commit": "9084f476893fd4be8275e05ac1c5f38e185bdb44",
@@ -43769,17 +43799,19 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current generated enum surface publishes Enum.DungeonEncounterFlags.IgnoreSpawnLimit with numeric value 256 when the namespace is absent."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
+          "summary": "Current generated enum surface publishes Enum.DungeonEncounterFlags.IgnoreSpawnLimit with numeric value 256 when the namespace is absent.",
+          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterFlags members and metadata are Lua numbers with exact values."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs",
+          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterFlags members and metadata are Lua numbers with exact values.",
+          "source_hash": "a08f9fed7f91fbab55992d69935d4b60cc90417600f6daed447c9648c571f273"
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_flags_enum_values"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_flags_enum_values"
       ],
       "assertions": [],
       "commit": "9084f476893fd4be8275e05ac1c5f38e185bdb44",
@@ -43803,17 +43835,19 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current generated enum surface publishes Enum.DungeonEncounterFlags.NoAutoStart with numeric value 128 when the namespace is absent."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
+          "summary": "Current generated enum surface publishes Enum.DungeonEncounterFlags.NoAutoStart with numeric value 128 when the namespace is absent.",
+          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterFlags members and metadata are Lua numbers with exact values."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs",
+          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterFlags members and metadata are Lua numbers with exact values.",
+          "source_hash": "a08f9fed7f91fbab55992d69935d4b60cc90417600f6daed447c9648c571f273"
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_flags_enum_values"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_flags_enum_values"
       ],
       "assertions": [],
       "commit": "9084f476893fd4be8275e05ac1c5f38e185bdb44",
@@ -43837,17 +43871,19 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current generated enum surface publishes Enum.DungeonEncounterFlags.RaidLockPlayers with numeric value 4 when the namespace is absent."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
+          "summary": "Current generated enum surface publishes Enum.DungeonEncounterFlags.RaidLockPlayers with numeric value 4 when the namespace is absent.",
+          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterFlags members and metadata are Lua numbers with exact values."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs",
+          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterFlags members and metadata are Lua numbers with exact values.",
+          "source_hash": "a08f9fed7f91fbab55992d69935d4b60cc90417600f6daed447c9648c571f273"
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_flags_enum_values"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_flags_enum_values"
       ],
       "assertions": [],
       "commit": "9084f476893fd4be8275e05ac1c5f38e185bdb44",
@@ -43871,17 +43907,19 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current generated enum surface publishes Enum.DungeonEncounterFlags.StickyNews with numeric value 1 when the namespace is absent."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
+          "summary": "Current generated enum surface publishes Enum.DungeonEncounterFlags.StickyNews with numeric value 1 when the namespace is absent.",
+          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterFlags members and metadata are Lua numbers with exact values."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs",
+          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterFlags members and metadata are Lua numbers with exact values.",
+          "source_hash": "a08f9fed7f91fbab55992d69935d4b60cc90417600f6daed447c9648c571f273"
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_flags_enum_values"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_flags_enum_values"
       ],
       "assertions": [],
       "commit": "9084f476893fd4be8275e05ac1c5f38e185bdb44",
@@ -43905,17 +43943,19 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current generated enum surface publishes Enum.DungeonEncounterFlags.Unused with numeric value 32 when the namespace is absent."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
+          "summary": "Current generated enum surface publishes Enum.DungeonEncounterFlags.Unused with numeric value 32 when the namespace is absent.",
+          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterFlags members and metadata are Lua numbers with exact values."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs",
+          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterFlags members and metadata are Lua numbers with exact values.",
+          "source_hash": "a08f9fed7f91fbab55992d69935d4b60cc90417600f6daed447c9648c571f273"
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_flags_enum_values"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_flags_enum_values"
       ],
       "assertions": [],
       "commit": "9084f476893fd4be8275e05ac1c5f38e185bdb44",
@@ -43939,17 +43979,19 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current generated enum surface publishes Enum.DungeonEncounterFlagsMeta.MaxValue with numeric value 512 when the namespace is absent."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
+          "summary": "Current generated enum surface publishes Enum.DungeonEncounterFlagsMeta.MaxValue with numeric value 512 when the namespace is absent.",
+          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterFlags members and metadata are Lua numbers with exact values."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs",
+          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterFlags members and metadata are Lua numbers with exact values.",
+          "source_hash": "a08f9fed7f91fbab55992d69935d4b60cc90417600f6daed447c9648c571f273"
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_flags_enum_values"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_flags_enum_values"
       ],
       "assertions": [],
       "commit": "9084f476893fd4be8275e05ac1c5f38e185bdb44",
@@ -43973,17 +44015,19 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current generated enum surface publishes Enum.DungeonEncounterFlagsMeta.MinValue with numeric value 1 when the namespace is absent."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
+          "summary": "Current generated enum surface publishes Enum.DungeonEncounterFlagsMeta.MinValue with numeric value 1 when the namespace is absent.",
+          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterFlags members and metadata are Lua numbers with exact values."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs",
+          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterFlags members and metadata are Lua numbers with exact values.",
+          "source_hash": "a08f9fed7f91fbab55992d69935d4b60cc90417600f6daed447c9648c571f273"
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_flags_enum_values"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_flags_enum_values"
       ],
       "assertions": [],
       "commit": "9084f476893fd4be8275e05ac1c5f38e185bdb44",
@@ -44007,17 +44051,19 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current generated enum surface publishes Enum.DungeonEncounterFlagsMeta.NumValues with numeric value 10 when the namespace is absent."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
+          "summary": "Current generated enum surface publishes Enum.DungeonEncounterFlagsMeta.NumValues with numeric value 10 when the namespace is absent.",
+          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterFlags members and metadata are Lua numbers with exact values."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs",
+          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterFlags members and metadata are Lua numbers with exact values.",
+          "source_hash": "a08f9fed7f91fbab55992d69935d4b60cc90417600f6daed447c9648c571f273"
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_flags_enum_values"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_flags_enum_values"
       ],
       "assertions": [],
       "commit": "9084f476893fd4be8275e05ac1c5f38e185bdb44",
@@ -44041,17 +44087,19 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current generated enum surface publishes Enum.DungeonEncounterTriggerType.Invalid with numeric value 0 when the namespace is absent."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
+          "summary": "Current generated enum surface publishes Enum.DungeonEncounterTriggerType.Invalid with numeric value 0 when the namespace is absent.",
+          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_trigger_type_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterTriggerType members and metadata are Lua numbers with exact values."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_trigger_type_enums.rs",
+          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterTriggerType members and metadata are Lua numbers with exact values.",
+          "source_hash": "743f79e8d3fa5347ea8f9259bf3be93f769b20f5b9bd7e4bb298097cc96cc29f"
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_trigger_type_enums.rs::test_patch_12_0_0_dungeon_encounter_trigger_type_enum_values"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_trigger_type_enums.rs::test_patch_12_0_0_dungeon_encounter_trigger_type_enum_values"
       ],
       "assertions": [],
       "commit": "17cd655bc64490cb39b0377f669160d876ef8af8",
@@ -44075,17 +44123,19 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current generated enum surface publishes Enum.DungeonEncounterTriggerType.OnComplete with numeric value 2 when the namespace is absent."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
+          "summary": "Current generated enum surface publishes Enum.DungeonEncounterTriggerType.OnComplete with numeric value 2 when the namespace is absent.",
+          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_trigger_type_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterTriggerType members and metadata are Lua numbers with exact values."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_trigger_type_enums.rs",
+          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterTriggerType members and metadata are Lua numbers with exact values.",
+          "source_hash": "743f79e8d3fa5347ea8f9259bf3be93f769b20f5b9bd7e4bb298097cc96cc29f"
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_trigger_type_enums.rs::test_patch_12_0_0_dungeon_encounter_trigger_type_enum_values"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_trigger_type_enums.rs::test_patch_12_0_0_dungeon_encounter_trigger_type_enum_values"
       ],
       "assertions": [],
       "commit": "17cd655bc64490cb39b0377f669160d876ef8af8",
@@ -44109,17 +44159,19 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current generated enum surface publishes Enum.DungeonEncounterTriggerType.OnEnd with numeric value 3 when the namespace is absent."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
+          "summary": "Current generated enum surface publishes Enum.DungeonEncounterTriggerType.OnEnd with numeric value 3 when the namespace is absent.",
+          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_trigger_type_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterTriggerType members and metadata are Lua numbers with exact values."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_trigger_type_enums.rs",
+          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterTriggerType members and metadata are Lua numbers with exact values.",
+          "source_hash": "743f79e8d3fa5347ea8f9259bf3be93f769b20f5b9bd7e4bb298097cc96cc29f"
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_trigger_type_enums.rs::test_patch_12_0_0_dungeon_encounter_trigger_type_enum_values"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_trigger_type_enums.rs::test_patch_12_0_0_dungeon_encounter_trigger_type_enum_values"
       ],
       "assertions": [],
       "commit": "17cd655bc64490cb39b0377f669160d876ef8af8",
@@ -44143,17 +44195,19 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current generated enum surface publishes Enum.DungeonEncounterTriggerType.OnStart with numeric value 1 when the namespace is absent."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
+          "summary": "Current generated enum surface publishes Enum.DungeonEncounterTriggerType.OnStart with numeric value 1 when the namespace is absent.",
+          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_trigger_type_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterTriggerType members and metadata are Lua numbers with exact values."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_trigger_type_enums.rs",
+          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterTriggerType members and metadata are Lua numbers with exact values.",
+          "source_hash": "743f79e8d3fa5347ea8f9259bf3be93f769b20f5b9bd7e4bb298097cc96cc29f"
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_trigger_type_enums.rs::test_patch_12_0_0_dungeon_encounter_trigger_type_enum_values"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_trigger_type_enums.rs::test_patch_12_0_0_dungeon_encounter_trigger_type_enum_values"
       ],
       "assertions": [],
       "commit": "17cd655bc64490cb39b0377f669160d876ef8af8",
@@ -44177,17 +44231,19 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current generated enum surface publishes Enum.DungeonEncounterTriggerType.PreviouslyCompleted with numeric value 4 when the namespace is absent."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
+          "summary": "Current generated enum surface publishes Enum.DungeonEncounterTriggerType.PreviouslyCompleted with numeric value 4 when the namespace is absent.",
+          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_trigger_type_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterTriggerType members and metadata are Lua numbers with exact values."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_trigger_type_enums.rs",
+          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterTriggerType members and metadata are Lua numbers with exact values.",
+          "source_hash": "743f79e8d3fa5347ea8f9259bf3be93f769b20f5b9bd7e4bb298097cc96cc29f"
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_trigger_type_enums.rs::test_patch_12_0_0_dungeon_encounter_trigger_type_enum_values"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_trigger_type_enums.rs::test_patch_12_0_0_dungeon_encounter_trigger_type_enum_values"
       ],
       "assertions": [],
       "commit": "17cd655bc64490cb39b0377f669160d876ef8af8",
@@ -44211,17 +44267,19 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current generated enum surface publishes Enum.DungeonEncounterTriggerTypeMeta.MaxValue with numeric value 4 when the namespace is absent."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
+          "summary": "Current generated enum surface publishes Enum.DungeonEncounterTriggerTypeMeta.MaxValue with numeric value 4 when the namespace is absent.",
+          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_trigger_type_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterTriggerType members and metadata are Lua numbers with exact values."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_trigger_type_enums.rs",
+          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterTriggerType members and metadata are Lua numbers with exact values.",
+          "source_hash": "743f79e8d3fa5347ea8f9259bf3be93f769b20f5b9bd7e4bb298097cc96cc29f"
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_trigger_type_enums.rs::test_patch_12_0_0_dungeon_encounter_trigger_type_enum_values"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_trigger_type_enums.rs::test_patch_12_0_0_dungeon_encounter_trigger_type_enum_values"
       ],
       "assertions": [],
       "commit": "17cd655bc64490cb39b0377f669160d876ef8af8",
@@ -44245,17 +44303,19 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current generated enum surface publishes Enum.DungeonEncounterTriggerTypeMeta.MinValue with numeric value 0 when the namespace is absent."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
+          "summary": "Current generated enum surface publishes Enum.DungeonEncounterTriggerTypeMeta.MinValue with numeric value 0 when the namespace is absent.",
+          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_trigger_type_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterTriggerType members and metadata are Lua numbers with exact values."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_trigger_type_enums.rs",
+          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterTriggerType members and metadata are Lua numbers with exact values.",
+          "source_hash": "743f79e8d3fa5347ea8f9259bf3be93f769b20f5b9bd7e4bb298097cc96cc29f"
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_trigger_type_enums.rs::test_patch_12_0_0_dungeon_encounter_trigger_type_enum_values"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_trigger_type_enums.rs::test_patch_12_0_0_dungeon_encounter_trigger_type_enum_values"
       ],
       "assertions": [],
       "commit": "17cd655bc64490cb39b0377f669160d876ef8af8",
@@ -44279,17 +44339,19 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current generated enum surface publishes Enum.DungeonEncounterTriggerTypeMeta.NumValues with numeric value 5 when the namespace is absent."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
+          "summary": "Current generated enum surface publishes Enum.DungeonEncounterTriggerTypeMeta.NumValues with numeric value 5 when the namespace is absent.",
+          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_trigger_type_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterTriggerType members and metadata are Lua numbers with exact values."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_trigger_type_enums.rs",
+          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterTriggerType members and metadata are Lua numbers with exact values.",
+          "source_hash": "743f79e8d3fa5347ea8f9259bf3be93f769b20f5b9bd7e4bb298097cc96cc29f"
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_trigger_type_enums.rs::test_patch_12_0_0_dungeon_encounter_trigger_type_enum_values"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_trigger_type_enums.rs::test_patch_12_0_0_dungeon_encounter_trigger_type_enum_values"
       ],
       "assertions": [],
       "commit": "17cd655bc64490cb39b0377f669160d876ef8af8",
@@ -44313,17 +44375,19 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current generated enum surface publishes Enum.DungeonEncounterXCreatureFlags.BossCreature with numeric value 1 when the namespace is absent."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
+          "summary": "Current generated enum surface publishes Enum.DungeonEncounterXCreatureFlags.BossCreature with numeric value 1 when the namespace is absent.",
+          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_creature_flags_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterXCreatureFlags members and metadata are Lua numbers with exact values."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_creature_flags_enums.rs",
+          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterXCreatureFlags members and metadata are Lua numbers with exact values.",
+          "source_hash": "21436b78b8baa5196e0d83a218d48efef7417b1db9fc460b9186e7a1f9c43aaa"
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_creature_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_creature_flags_enum_values"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_creature_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_creature_flags_enum_values"
       ],
       "assertions": [],
       "commit": "8cb0dda90867aed71a06eb707b2c836dcc2d872c",
@@ -44347,17 +44411,19 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current generated enum surface publishes Enum.DungeonEncounterXCreatureFlags.DoNotDespawnOnSuccess with numeric value 4 when the namespace is absent."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
+          "summary": "Current generated enum surface publishes Enum.DungeonEncounterXCreatureFlags.DoNotDespawnOnSuccess with numeric value 4 when the namespace is absent.",
+          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_creature_flags_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterXCreatureFlags members and metadata are Lua numbers with exact values."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_creature_flags_enums.rs",
+          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterXCreatureFlags members and metadata are Lua numbers with exact values.",
+          "source_hash": "21436b78b8baa5196e0d83a218d48efef7417b1db9fc460b9186e7a1f9c43aaa"
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_creature_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_creature_flags_enum_values"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_creature_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_creature_flags_enum_values"
       ],
       "assertions": [],
       "commit": "8cb0dda90867aed71a06eb707b2c836dcc2d872c",
@@ -44381,17 +44447,19 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current generated enum surface publishes Enum.DungeonEncounterXCreatureFlags.DropLootImmediately with numeric value 2 when the namespace is absent."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
+          "summary": "Current generated enum surface publishes Enum.DungeonEncounterXCreatureFlags.DropLootImmediately with numeric value 2 when the namespace is absent.",
+          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_creature_flags_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterXCreatureFlags members and metadata are Lua numbers with exact values."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_creature_flags_enums.rs",
+          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterXCreatureFlags members and metadata are Lua numbers with exact values.",
+          "source_hash": "21436b78b8baa5196e0d83a218d48efef7417b1db9fc460b9186e7a1f9c43aaa"
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_creature_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_creature_flags_enum_values"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_creature_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_creature_flags_enum_values"
       ],
       "assertions": [],
       "commit": "8cb0dda90867aed71a06eb707b2c836dcc2d872c",
@@ -44415,17 +44483,19 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current generated enum surface publishes Enum.DungeonEncounterXCreatureFlagsMeta.MaxValue with numeric value 4 when the namespace is absent."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
+          "summary": "Current generated enum surface publishes Enum.DungeonEncounterXCreatureFlagsMeta.MaxValue with numeric value 4 when the namespace is absent.",
+          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_creature_flags_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterXCreatureFlags members and metadata are Lua numbers with exact values."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_creature_flags_enums.rs",
+          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterXCreatureFlags members and metadata are Lua numbers with exact values.",
+          "source_hash": "21436b78b8baa5196e0d83a218d48efef7417b1db9fc460b9186e7a1f9c43aaa"
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_creature_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_creature_flags_enum_values"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_creature_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_creature_flags_enum_values"
       ],
       "assertions": [],
       "commit": "8cb0dda90867aed71a06eb707b2c836dcc2d872c",
@@ -44449,17 +44519,19 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current generated enum surface publishes Enum.DungeonEncounterXCreatureFlagsMeta.MinValue with numeric value 1 when the namespace is absent."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
+          "summary": "Current generated enum surface publishes Enum.DungeonEncounterXCreatureFlagsMeta.MinValue with numeric value 1 when the namespace is absent.",
+          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_creature_flags_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterXCreatureFlags members and metadata are Lua numbers with exact values."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_creature_flags_enums.rs",
+          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterXCreatureFlags members and metadata are Lua numbers with exact values.",
+          "source_hash": "21436b78b8baa5196e0d83a218d48efef7417b1db9fc460b9186e7a1f9c43aaa"
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_creature_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_creature_flags_enum_values"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_creature_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_creature_flags_enum_values"
       ],
       "assertions": [],
       "commit": "8cb0dda90867aed71a06eb707b2c836dcc2d872c",
@@ -44483,17 +44555,19 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current generated enum surface publishes Enum.DungeonEncounterXCreatureFlagsMeta.NumValues with numeric value 3 when the namespace is absent."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
+          "summary": "Current generated enum surface publishes Enum.DungeonEncounterXCreatureFlagsMeta.NumValues with numeric value 3 when the namespace is absent.",
+          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_creature_flags_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterXCreatureFlags members and metadata are Lua numbers with exact values."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_creature_flags_enums.rs",
+          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterXCreatureFlags members and metadata are Lua numbers with exact values.",
+          "source_hash": "21436b78b8baa5196e0d83a218d48efef7417b1db9fc460b9186e7a1f9c43aaa"
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_creature_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_creature_flags_enum_values"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_creature_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_creature_flags_enum_values"
       ],
       "assertions": [],
       "commit": "8cb0dda90867aed71a06eb707b2c836dcc2d872c",
@@ -47101,18 +47175,20 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/env_init/enums.rs",
-          "summary": "Retail API epoch initialization overrides the newer current enum snapshot only for 12.0.0, publishing the one-value EncounterEventFlags table while preserving later epochs."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/env_init/enums.rs",
+          "summary": "Retail API epoch initialization overrides the newer current enum snapshot only for 12.0.0, publishing the one-value EncounterEventFlags table while preserving later epochs.",
+          "source_hash": "2a6546b0edfb54b8221fe99135acddeee788d81d6a0da17e551b45e8df80b1da"
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_0_0_small_enums.rs",
-          "summary": "Focused retail tests assert the exact one-value 12.0.0 EncounterEventFlags epoch, absence of later IgnoreCastConsume, exact metadata, and preservation of the later two-value table from 12.0.5 onward."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_small_enums.rs",
+          "summary": "Focused retail tests assert the exact one-value 12.0.0 EncounterEventFlags epoch, absence of later IgnoreCastConsume, exact metadata, and preservation of the later two-value table from 12.0.5 onward.",
+          "source_hash": "c3290b0c2f3fcded73ee85ab341d32cfba1a501f35062f0fee36be8f6e30f543"
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_0_0_small_enums.rs::test_patch_12_0_0_encounter_event_flags_values",
-        "src/loader/tests/wow_api_globals/patch_12_0_0_small_enums.rs::test_later_retail_encounter_event_flags_values"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_small_enums.rs::test_patch_12_0_0_encounter_event_flags_values",
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_small_enums.rs::test_later_retail_encounter_event_flags_values"
       ],
       "assertions": [],
       "commit": "9ca86a1723a3a51c84d05446e744ba4fc5d5bb50",
@@ -47136,18 +47212,20 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/env_init/enums.rs",
-          "summary": "Retail API epoch initialization overrides the newer current enum snapshot only for 12.0.0, publishing the one-value EncounterEventFlags table while preserving later epochs."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/env_init/enums.rs",
+          "summary": "Retail API epoch initialization overrides the newer current enum snapshot only for 12.0.0, publishing the one-value EncounterEventFlags table while preserving later epochs.",
+          "source_hash": "2a6546b0edfb54b8221fe99135acddeee788d81d6a0da17e551b45e8df80b1da"
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_0_0_small_enums.rs",
-          "summary": "Focused retail tests assert the exact one-value 12.0.0 EncounterEventFlags epoch, absence of later IgnoreCastConsume, exact metadata, and preservation of the later two-value table from 12.0.5 onward."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_small_enums.rs",
+          "summary": "Focused retail tests assert the exact one-value 12.0.0 EncounterEventFlags epoch, absence of later IgnoreCastConsume, exact metadata, and preservation of the later two-value table from 12.0.5 onward.",
+          "source_hash": "c3290b0c2f3fcded73ee85ab341d32cfba1a501f35062f0fee36be8f6e30f543"
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_0_0_small_enums.rs::test_patch_12_0_0_encounter_event_flags_values",
-        "src/loader/tests/wow_api_globals/patch_12_0_0_small_enums.rs::test_later_retail_encounter_event_flags_values"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_small_enums.rs::test_patch_12_0_0_encounter_event_flags_values",
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_small_enums.rs::test_later_retail_encounter_event_flags_values"
       ],
       "assertions": [],
       "commit": "9ca86a1723a3a51c84d05446e744ba4fc5d5bb50",
@@ -47171,18 +47249,20 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/env_init/enums.rs",
-          "summary": "Retail API epoch initialization overrides the newer current enum snapshot only for 12.0.0, publishing the one-value EncounterEventFlags table while preserving later epochs."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/env_init/enums.rs",
+          "summary": "Retail API epoch initialization overrides the newer current enum snapshot only for 12.0.0, publishing the one-value EncounterEventFlags table while preserving later epochs.",
+          "source_hash": "2a6546b0edfb54b8221fe99135acddeee788d81d6a0da17e551b45e8df80b1da"
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_0_0_small_enums.rs",
-          "summary": "Focused retail tests assert the exact one-value 12.0.0 EncounterEventFlags epoch, absence of later IgnoreCastConsume, exact metadata, and preservation of the later two-value table from 12.0.5 onward."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_small_enums.rs",
+          "summary": "Focused retail tests assert the exact one-value 12.0.0 EncounterEventFlags epoch, absence of later IgnoreCastConsume, exact metadata, and preservation of the later two-value table from 12.0.5 onward.",
+          "source_hash": "c3290b0c2f3fcded73ee85ab341d32cfba1a501f35062f0fee36be8f6e30f543"
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_0_0_small_enums.rs::test_patch_12_0_0_encounter_event_flags_values",
-        "src/loader/tests/wow_api_globals/patch_12_0_0_small_enums.rs::test_later_retail_encounter_event_flags_values"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_small_enums.rs::test_patch_12_0_0_encounter_event_flags_values",
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_small_enums.rs::test_later_retail_encounter_event_flags_values"
       ],
       "assertions": [],
       "commit": "9ca86a1723a3a51c84d05446e744ba4fc5d5bb50",
@@ -47206,18 +47286,20 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/env_init/enums.rs",
-          "summary": "Retail API epoch initialization overrides the newer current enum snapshot only for 12.0.0, publishing the one-value EncounterEventFlags table while preserving later epochs."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/env_init/enums.rs",
+          "summary": "Retail API epoch initialization overrides the newer current enum snapshot only for 12.0.0, publishing the one-value EncounterEventFlags table while preserving later epochs.",
+          "source_hash": "2a6546b0edfb54b8221fe99135acddeee788d81d6a0da17e551b45e8df80b1da"
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_0_0_small_enums.rs",
-          "summary": "Focused retail tests assert the exact one-value 12.0.0 EncounterEventFlags epoch, absence of later IgnoreCastConsume, exact metadata, and preservation of the later two-value table from 12.0.5 onward."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_small_enums.rs",
+          "summary": "Focused retail tests assert the exact one-value 12.0.0 EncounterEventFlags epoch, absence of later IgnoreCastConsume, exact metadata, and preservation of the later two-value table from 12.0.5 onward.",
+          "source_hash": "c3290b0c2f3fcded73ee85ab341d32cfba1a501f35062f0fee36be8f6e30f543"
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_0_0_small_enums.rs::test_patch_12_0_0_encounter_event_flags_values",
-        "src/loader/tests/wow_api_globals/patch_12_0_0_small_enums.rs::test_later_retail_encounter_event_flags_values"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_small_enums.rs::test_patch_12_0_0_encounter_event_flags_values",
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_small_enums.rs::test_later_retail_encounter_event_flags_values"
       ],
       "assertions": [],
       "commit": "9ca86a1723a3a51c84d05446e744ba4fc5d5bb50",
@@ -98018,17 +98100,19 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current startup enum data publishes Enum.CurrencySourceMeta.MaxValue with exact numeric value 67."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
+          "summary": "Current startup enum data publishes Enum.CurrencySourceMeta.MaxValue with exact numeric value 67.",
+          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_0_0_small_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts fifteen bounded enum families and their metadata namespaces, numeric Lua types, and exact source-register values for all 47 classified rows."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_small_enums.rs",
+          "summary": "Focused retail 12.0.0 startup test asserts fifteen bounded enum families and their metadata namespaces, numeric Lua types, and exact source-register values for all 47 classified rows.",
+          "source_hash": "c3290b0c2f3fcded73ee85ab341d32cfba1a501f35062f0fee36be8f6e30f543"
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_0_0_small_enums.rs::test_patch_12_0_0_small_enum_values"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_small_enums.rs::test_patch_12_0_0_small_enum_values"
       ],
       "assertions": [],
       "commit": "26df911318643d23516c5f720f40ea9b14886f6e",
@@ -98052,17 +98136,19 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current startup enum data publishes Enum.CurrencySourceMeta.NumValues with exact numeric value 68."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
+          "summary": "Current startup enum data publishes Enum.CurrencySourceMeta.NumValues with exact numeric value 68.",
+          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_0_0_small_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts fifteen bounded enum families and their metadata namespaces, numeric Lua types, and exact source-register values for all 47 classified rows."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_small_enums.rs",
+          "summary": "Focused retail 12.0.0 startup test asserts fifteen bounded enum families and their metadata namespaces, numeric Lua types, and exact source-register values for all 47 classified rows.",
+          "source_hash": "c3290b0c2f3fcded73ee85ab341d32cfba1a501f35062f0fee36be8f6e30f543"
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_0_0_small_enums.rs::test_patch_12_0_0_small_enum_values"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_small_enums.rs::test_patch_12_0_0_small_enum_values"
       ],
       "assertions": [],
       "commit": "26df911318643d23516c5f720f40ea9b14886f6e",
@@ -98812,13 +98898,15 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current retail startup publishes Enum.HousingCatalogEntrySubtype.OwnedModifiedStack with exact numeric value 2."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
+          "summary": "Current retail startup publishes Enum.HousingCatalogEntrySubtype.OwnedModifiedStack with exact numeric value 2.",
+          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_0_0_housing_catalog_entry_subtype_enums.rs::test_patch_12_0_0_housing_catalog_entry_subtype_enum_values",
-          "summary": "Focused retail 12.0.0 startup test asserts the complete enum family and matching metadata, including Enum.HousingCatalogEntrySubtype.OwnedModifiedStack=2."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_housing_catalog_entry_subtype_enums.rs",
+          "summary": "Focused retail 12.0.0 startup test asserts the complete enum family and matching metadata, including Enum.HousingCatalogEntrySubtype.OwnedModifiedStack=2.",
+          "source_hash": "a91ea2067e97fc3ea814413318d811f8bc9da47a9c535a98393b7bcd9bf4eaba"
         },
         {
           "kind": "source",
@@ -98827,7 +98915,7 @@
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_0_0_housing_catalog_entry_subtype_enums.rs::test_patch_12_0_0_housing_catalog_entry_subtype_enum_values"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_housing_catalog_entry_subtype_enums.rs::test_patch_12_0_0_housing_catalog_entry_subtype_enum_values"
       ],
       "assertions": [],
       "commit": "c400d31be514faddfabfca0ffe2f35bf73720804",
@@ -98852,13 +98940,15 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current retail startup publishes Enum.HousingCatalogEntrySubtype.OwnedUnmodifiedStack with exact numeric value 3."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
+          "summary": "Current retail startup publishes Enum.HousingCatalogEntrySubtype.OwnedUnmodifiedStack with exact numeric value 3.",
+          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_0_0_housing_catalog_entry_subtype_enums.rs::test_patch_12_0_0_housing_catalog_entry_subtype_enum_values",
-          "summary": "Focused retail 12.0.0 startup test asserts the complete enum family and matching metadata, including Enum.HousingCatalogEntrySubtype.OwnedUnmodifiedStack=3."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_housing_catalog_entry_subtype_enums.rs",
+          "summary": "Focused retail 12.0.0 startup test asserts the complete enum family and matching metadata, including Enum.HousingCatalogEntrySubtype.OwnedUnmodifiedStack=3.",
+          "source_hash": "a91ea2067e97fc3ea814413318d811f8bc9da47a9c535a98393b7bcd9bf4eaba"
         },
         {
           "kind": "source",
@@ -98867,7 +98957,7 @@
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_0_0_housing_catalog_entry_subtype_enums.rs::test_patch_12_0_0_housing_catalog_entry_subtype_enum_values"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_housing_catalog_entry_subtype_enums.rs::test_patch_12_0_0_housing_catalog_entry_subtype_enum_values"
       ],
       "assertions": [],
       "commit": "c400d31be514faddfabfca0ffe2f35bf73720804",
@@ -98892,13 +98982,15 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current retail startup publishes Enum.HousingCatalogEntrySubtypeMeta.MaxValue with exact numeric value 3."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
+          "summary": "Current retail startup publishes Enum.HousingCatalogEntrySubtypeMeta.MaxValue with exact numeric value 3.",
+          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_0_0_housing_catalog_entry_subtype_enums.rs::test_patch_12_0_0_housing_catalog_entry_subtype_enum_values",
-          "summary": "Focused retail 12.0.0 startup test asserts the complete enum family and matching metadata, including Enum.HousingCatalogEntrySubtypeMeta.MaxValue=3."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_housing_catalog_entry_subtype_enums.rs",
+          "summary": "Focused retail 12.0.0 startup test asserts the complete enum family and matching metadata, including Enum.HousingCatalogEntrySubtypeMeta.MaxValue=3.",
+          "source_hash": "a91ea2067e97fc3ea814413318d811f8bc9da47a9c535a98393b7bcd9bf4eaba"
         },
         {
           "kind": "source",
@@ -98907,7 +98999,7 @@
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_0_0_housing_catalog_entry_subtype_enums.rs::test_patch_12_0_0_housing_catalog_entry_subtype_enum_values"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_housing_catalog_entry_subtype_enums.rs::test_patch_12_0_0_housing_catalog_entry_subtype_enum_values"
       ],
       "assertions": [],
       "commit": "c400d31be514faddfabfca0ffe2f35bf73720804",
@@ -98932,13 +99024,15 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current retail startup publishes Enum.HousingCatalogEntrySubtypeMeta.NumValues with exact numeric value 4."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
+          "summary": "Current retail startup publishes Enum.HousingCatalogEntrySubtypeMeta.NumValues with exact numeric value 4.",
+          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_0_0_housing_catalog_entry_subtype_enums.rs::test_patch_12_0_0_housing_catalog_entry_subtype_enum_values",
-          "summary": "Focused retail 12.0.0 startup test asserts the complete enum family and matching metadata, including Enum.HousingCatalogEntrySubtypeMeta.NumValues=4."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_housing_catalog_entry_subtype_enums.rs",
+          "summary": "Focused retail 12.0.0 startup test asserts the complete enum family and matching metadata, including Enum.HousingCatalogEntrySubtypeMeta.NumValues=4.",
+          "source_hash": "a91ea2067e97fc3ea814413318d811f8bc9da47a9c535a98393b7bcd9bf4eaba"
         },
         {
           "kind": "source",
@@ -98947,7 +99041,7 @@
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_0_0_housing_catalog_entry_subtype_enums.rs::test_patch_12_0_0_housing_catalog_entry_subtype_enum_values"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_housing_catalog_entry_subtype_enums.rs::test_patch_12_0_0_housing_catalog_entry_subtype_enum_values"
       ],
       "assertions": [],
       "commit": "c400d31be514faddfabfca0ffe2f35bf73720804",
@@ -114211,18 +114305,21 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Guarded fallback publishes the current four-member family without MarketItem; it is authoritative at startup."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
+          "summary": "Guarded fallback publishes the current four-member family without MarketItem; it is authoritative at startup.",
+          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/env_init/enums.rs",
-          "summary": "Enum initialization loads the guarded fallback used for startup publication."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/env_init/enums.rs",
+          "summary": "Enum initialization loads the guarded fallback used for startup publication.",
+          "source_hash": "2a6546b0edfb54b8221fe99135acddeee788d81d6a0da17e551b45e8df80b1da"
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_0_0_housing_catalog_entry_subtype_enums.rs",
-          "summary": "Focused startup test asserts Invalid=0, Unowned=1, OwnedModifiedStack=2, OwnedUnmodifiedStack=3, metadata MinValue=0, MaxValue=3, NumValues=4, no extras, and MarketItem absence."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_housing_catalog_entry_subtype_enums.rs",
+          "summary": "Focused startup test asserts Invalid=0, Unowned=1, OwnedModifiedStack=2, OwnedUnmodifiedStack=3, metadata MinValue=0, MaxValue=3, NumValues=4, no extras, and MarketItem absence.",
+          "source_hash": "a91ea2067e97fc3ea814413318d811f8bc9da47a9c535a98393b7bcd9bf4eaba"
         },
         {
           "kind": "source",
@@ -114231,7 +114328,7 @@
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_0_0_housing_catalog_entry_subtype_enums.rs::test_patch_12_0_0_housing_catalog_entry_subtype_enum_values"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_housing_catalog_entry_subtype_enums.rs::test_patch_12_0_0_housing_catalog_entry_subtype_enum_values"
       ],
       "assertions": [],
       "commit": "c400d31be",
