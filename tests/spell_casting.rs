@@ -444,7 +444,7 @@ fn assert_cast_bar_shows(env: &WowLuaEnv) {
     assert!(shown, "PlayerCastingBarFrame should be visible during cast");
 }
 
-/// The bar of Wrath has another name; `wrath_callback_assertions.rs` has its case.
+// The bar of Wrath has another name; `wrath_callback_assertions.rs` has its case.
 #[cfg(not(feature = "client-wrath"))]
 prefork_full_ui_case! {
 fn the_admin_cast_opens_and_ends_the_stock_cast_bar(env: &WowLuaEnv) {

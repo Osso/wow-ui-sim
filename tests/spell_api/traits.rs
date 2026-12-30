@@ -1,4 +1,4 @@
-use super::env;
+use super::{WowLuaEnv, env};
 
 const FOREVER: bool = cfg!(feature = "client-wowforever");
 const CONFIG: i32 = if FOREVER { 1486 } else { 100_066 };
