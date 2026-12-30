@@ -224,7 +224,7 @@ fn replace_snapshot(sim: &mut SimState, mut scoreboard: Scoreboard) {
     {
         sim.pvp_catalog.match_completed = scoreboard.is_complete();
     }
-    sim.scoreboard = scoreboard;
+    *sim.scoreboard = scoreboard;
 }
 
 fn push_policy(state: &mut LuaState, predicate: fn(&SimState) -> bool) -> LuaResult<u32> {

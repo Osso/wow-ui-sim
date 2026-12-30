@@ -41,7 +41,7 @@ fn supplied_env() -> WowLuaEnv {
 fn bag_env(inputs: EngravingInputs) -> WowLuaEnv {
     let ui = blizzard_ui_dir();
     let env = new_blizzard_addon_env(&ui);
-    env.state().borrow_mut().engraving = inputs;
+    *env.state().borrow_mut().engraving = inputs;
     load_blizzard_addon_closure_into_env(
         &env,
         &ui,

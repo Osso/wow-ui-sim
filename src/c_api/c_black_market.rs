@@ -145,7 +145,7 @@ fn open_market(state: &mut LuaState, mut supplied: BlackMarketState) -> LuaResul
     supplied.interaction_open = true;
     {
         let mut sim = borrow_state_mut(state)?;
-        sim.black_market = supplied;
+        *sim.black_market = supplied;
         sim.active_player_interactions
             .insert(BLACK_MARKET_INTERACTION);
     }

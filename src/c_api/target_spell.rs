@@ -121,7 +121,7 @@ fn replace_pending(state: &mut LuaState, pending: PendingTargetSpell) -> LuaResu
     let changed = {
         let mut sim = borrow_state_mut(state)?;
         let changed = sim.pending_target_spell.can_target_quest() != pending.can_target_quest();
-        sim.pending_target_spell = pending;
+        *sim.pending_target_spell = pending;
         changed
     };
     if changed {
