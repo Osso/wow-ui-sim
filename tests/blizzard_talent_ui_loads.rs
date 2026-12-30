@@ -85,6 +85,7 @@ fn mists_toc_file_exists_at_expected_path() {
     );
 }
 
+post_wrath_ui_fixture! {
 #[test]
 fn flavor_subdirs_present_classic_subdir_absent() {
     if talent_ui_absent_from_active_cache() {
@@ -110,6 +111,7 @@ fn flavor_subdirs_present_classic_subdir_absent() {
          (not mirrored here). Confirms the addon is unrunnable in our \
          checkout regardless of TOC selection"
     );
+}
 }
 
 post_wrath_ui_fixture! {
