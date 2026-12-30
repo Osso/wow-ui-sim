@@ -13,4 +13,10 @@
 - [ ] A follower has a side for the Horde and one for the Alliance: creature, name, race, class, icon, source text and abilities. Faction index 0 is the Horde. VERIFIED: follower 159 is an Elemental Shaman with Hex for index 0 and a Marksmanship Hunter with Counter Shot for index 1.
 - [ ] The name of a follower is the name of its creature in the table `Creature`. INFERRED: `GarrFollower` has no name column.
 
-Tests: `crates/sim-data/src/garrison_followers.rs`.
+## Mission catalogue
+
+- [ ] `tools/gen_garrison_missions.py` writes `garrison_missions.tsv`: missions with their texts, costs, times and chances, their encounters, and the mechanics of the encounters. `sim_data::garrison_missions::CATALOGUE` reads it on first use.
+- [ ] An encounter of a mission is one encounter or an encounter set, never both (VERIFIED in the rows). Which member of a set a mission gets comes from the server (INFERRED).
+- [ ] Encounters that no mission uses are left out. The client tables have no reward rows: rewards come from the server (INFERRED).
+
+Tests: `crates/sim-data/src/garrison_followers.rs`, `crates/sim-data/src/garrison_missions.rs`.
