@@ -25,6 +25,7 @@ impl Frame {
                 .alpha_gradient
                 .as_deref()
                 .map_or(0, std::mem::size_of_val)
+            + self.cooldown.as_deref().map_or(0, std::mem::size_of_val)
             + vec_optional_string_bytes(&self.editbox_history)
             + self
                 .editbox_presentation
