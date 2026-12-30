@@ -2,7 +2,7 @@
 
 The event names that these three clients know. Wrath has no list: no capture of the 3.3.5a client exists, so it accepts every name.
 
-Data: the wowless captures `wow_classic` (build 71317), `wow_classic_era` (71313) and `wow_anniversary` (71321), plus `STOCK_REGISTRATIONS` in `tools/gen_event_profiles.py`. Lookup: `src/event/valid_events.rs`.
+Data: the wowless captures `wow_classic` (build 71317) and `wow_classic_era` (1.15.9, build 71313), plus `STOCK_REGISTRATIONS` in `tools/gen_event_profiles.py`. Lookup: `src/event/valid_events.rs`. Anniversary reads the Era list, because its profile is the 1.15.9 client; the capture `wow_anniversary` is version 2.5.6.
 
 ## What it must do
 
