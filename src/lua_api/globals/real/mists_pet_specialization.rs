@@ -73,7 +73,7 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
 }
 
 /// Does the caller ask for the pet and not for the player?
-pub(crate) fn is_pet_argument(state: &LuaState, position: usize) -> bool {
+pub(crate) fn is_pet_argument(state: &LuaState, position: i32) -> bool {
     !matches!(stack_val(state, position), Val::Nil | Val::Bool(false))
 }
 

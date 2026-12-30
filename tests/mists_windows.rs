@@ -143,3 +143,25 @@ fn the_challenges_tab_opens_at_the_maximum_level() {
         "#,
     );
 }
+
+#[test]
+fn the_banner_of_a_new_level_lists_the_new_spells() {
+    const PALADIN: i32 = 2;
+    let env = mists_env();
+    env.state().borrow_mut().player.class_index = PALADIN;
+    run(
+        &env,
+        r#"
+        A_Admin.FireEvent('PLAYER_LEVEL_UP', 72, 0, 0, 0, 0, 0, 0, 0, 0)
+        assert(LevelUpDisplay:IsShown())
+        local spells = {}
+        for _, unlock in ipairs(LevelUpDisplay.unlockList) do
+            if unlock.entryType == 'spell' then
+                table.insert(spells, unlock.text)
+            end
+        end
+        assert(#spells == 1 and spells[1] == 'Avenging Wrath', table.concat(spells, ', '))
+        assert(select('#', GetCurrentLevelSpells(73)) == 0)
+        "#,
+    );
+}
