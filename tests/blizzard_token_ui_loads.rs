@@ -229,6 +229,7 @@ fn open_currency_transfer_input(env: &WowLuaEnv, currency: i32) {
 fn assert_currency_input_clamp(env: &WowLuaEnv, currency: i32, expected: i32) {
     for digit in ["9", "9", "9"] {
         env.send_key_press(digit, Some(digit)).unwrap();
+        env.fire_on_update(0.016).unwrap();
     }
     let (amount, enabled): (i32, bool) = env
         .eval(

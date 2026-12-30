@@ -353,18 +353,11 @@ fn editbox_on_text_changed_fires_on_input() {
         env.state().borrow_mut().focused_frame_id = Some(id);
     }
 
-    // Build 12340 delivers a change at the next key or update, not at key return.
-    let undelivered = i64::from(cfg!(feature = "client-wrath"));
+    // The client delivers a change at the next key or update, not at key return.
     env.send_key_press("x", Some("x")).unwrap();
-    assert_eq!(
-        env.eval::<i64>("return _G.change_count").unwrap(),
-        1 - undelivered
-    );
+    assert_eq!(env.eval::<i64>("return _G.change_count").unwrap(), 0);
     env.send_key_press("y", Some("y")).unwrap();
-    assert_eq!(
-        env.eval::<i64>("return _G.change_count").unwrap(),
-        2 - undelivered
-    );
+    assert_eq!(env.eval::<i64>("return _G.change_count").unwrap(), 1);
 
     env.fire_on_update(0.016).unwrap();
     assert_eq!(env.eval::<i64>("return _G.change_count").unwrap(), 2);

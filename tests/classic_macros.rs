@@ -50,7 +50,8 @@ fn make_macro_in_the_window(env: &WowLuaEnv) {
         MacroFrameText:SetText("/cast Flash of Light")
         "#,
     );
-    // `OnTextChanged` marks the text as changed after the Lua call returns.
+    // `OnTextChanged` marks the text as changed in the next update.
+    env.fire_on_update(0.016).unwrap();
     run(env, "MacroSaveButton:Click()");
 }
 

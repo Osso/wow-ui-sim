@@ -189,6 +189,7 @@ fn setting_black_market_bid_enables_bid_button_after_selecting_listing() {
         "#,
     )
     .expect("selecting a listing should run the original Black Market handler");
+    env.fire_on_update(0.016).unwrap();
     let first_change: (f64, bool, bool) = env
         .eval(
             "return #BlackMarketTextChanges, BlackMarketTextChanges[1], BlackMarketFrame.BidButton:IsEnabled()",
@@ -198,6 +199,7 @@ fn setting_black_market_bid_enables_bid_button_after_selecting_listing() {
 
     env.exec("MoneyInputFrame_SetCopper(BlackMarketBidPrice, 40000)")
         .expect("setting a second bid amount should run Blizzard handlers");
+    env.fire_on_update(0.016).unwrap();
     let second_change: (f64, bool, bool) = env
         .eval(
             "return #BlackMarketTextChanges, BlackMarketTextChanges[2], BlackMarketFrame.BidButton:IsEnabled()",
@@ -207,6 +209,7 @@ fn setting_black_market_bid_enables_bid_button_after_selecting_listing() {
 
     env.exec("BlackMarketBidPrice.gold:SetNumber(4)")
         .expect("setting the current number again should remain valid");
+    env.fire_on_update(0.016).unwrap();
     let unchanged_change_count: f64 = env
         .eval("return #BlackMarketTextChanges")
         .expect("the unchanged number callback count should be readable");
@@ -214,7 +217,7 @@ fn setting_black_market_bid_enables_bid_button_after_selecting_listing() {
 }
 
 #[test]
-fn fresh_money_input_frame_set_copper_dispatches_after_return() {
+fn fresh_money_input_frame_set_copper_dispatches_in_the_next_update() {
     let env = WowLuaEnv::new().expect("simulator should initialize");
     env.set_screen_size(1024.0, 768.0);
     env.set_screen_mode(ScreenKind::Game);
@@ -235,11 +238,12 @@ fn fresh_money_input_frame_set_copper_dispatches_after_return() {
         "#,
     )
     .expect("SetCopper on a new MoneyInputFrame should return without an error");
+    env.fire_on_update(0.016).unwrap();
     let after_return: (f64, bool, bool) = env
         .eval(
             "return #FreshMoneyInputFrame.changes, FreshMoneyInputFrame.changes[1], FreshMoneyInputFrame.expectChanges == nil",
         )
-        .expect("the text handler should run after SetCopper returns");
+        .expect("the text handler should run in the next update");
     assert_eq!(after_return, (1.0, true, true));
     assert_eq!(env.state().borrow().lua_errors.len(), errors_before);
 }

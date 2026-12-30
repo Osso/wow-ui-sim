@@ -26,7 +26,11 @@ impl WowLuaEnv {
             if frame.editbox_multi_line {
                 let text = frame.text.as_deref().unwrap_or_default();
                 let cursor = frame.editbox_cursor_pos.max(0) as usize;
-                frame.editbox_cursor_pos = line_cursor_target(text, cursor, backward) as i32;
+                let target = line_cursor_target(text, cursor, backward);
+                if target != cursor {
+                    frame.editbox_cursor_pos = target as i32;
+                    frame.mark_editbox_cursor_changed();
+                }
                 None
             } else {
                 frame.recall_wrath_history(backward)

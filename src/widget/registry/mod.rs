@@ -653,6 +653,13 @@ impl WidgetRegistry {
         self.editbox_ids.iter().copied()
     }
 
+    /// True when the next frame update sends an event of an edit box.
+    pub fn has_editbox_event(&self) -> bool {
+        self.iter_editbox_ids().any(|id| {
+            self.get(id).is_some_and(Frame::has_editbox_event) && self.is_ancestor_visible(id)
+        })
+    }
+
     /// Invalidate font-dependent presentation caches without losing pending input events.
     pub(crate) fn invalidate_editbox_presentations(&mut self) {
         for id in &self.editbox_ids {

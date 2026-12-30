@@ -1,4 +1,7 @@
-//! EditBox presentation and text notifications at dirty flushes and at host boundaries.
+//! The pass of the edit boxes: it prepares the drawn text and sends `OnCursorChanged`, then
+//! `OnTextChanged`. VERIFIED (clean-room answer 332; Wrath 12340, `docs/wowdecomp-audit/
+//! cataclysm-15595.md`, C10): the client runs it in the frame update, before `OnKeyDown` and at a
+//! mouse down only. The end of a Lua call sends nothing. INFERRED for Era and Anniversary.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -14,11 +17,9 @@ use crate::render::editbox_layout::{
 use crate::render::font::WowFontSystem;
 use crate::widget::editbox::EditBoxLayoutInput;
 
-/// VERIFIED (Wrath 12340, `docs/wowdecomp-audit/cataclysm-15595.md`, C10; Retail, PTR,
-/// Forever and Mists, clean room answer 332): the client sends `OnCursorChanged`, then
-/// `OnTextChanged`, from its frame update only. INFERRED for Era and Anniversary.
-/// Known deviation: all clients but Wrath also send both when the outermost Lua call returns.
-const FLUSHES_TEXT_AT_HOST_BOUNDARY: bool = !matches!(
+/// Wrath only: its stock error window reads the cursor of a text that it wrote while hidden, in the
+/// same event. No client has a pass for a hidden box.
+const PREPARES_HIDDEN_BOXES: bool = matches!(
     crate::client_profile::ACTIVE,
     crate::client_profile::ClientProfile::Wrath
 );
@@ -37,15 +38,27 @@ struct EditBoxUpdate {
     text_changed: Option<bool>,
 }
 
+/// The pass of every box, outside Lua.
 pub(crate) fn flush(env: &WowLuaEnv) -> crate::Result<()> {
+    flush_boxes(env, editbox_ids(env.state()))
+}
+
+/// The pass of the focused box, before its `OnKeyDown`.
+pub(crate) fn flush_focused(env: &WowLuaEnv) -> crate::Result<()> {
+    let focused = env.state().borrow().focused_frame_id;
+    let mut ids = editbox_ids(env.state());
+    ids.retain(|&id| Some(id) == focused);
+    flush_boxes(env, ids)
+}
+
+fn flush_boxes(env: &WowLuaEnv, ids: Vec<u64>) -> crate::Result<()> {
     let fonts = {
         let mut lua = env.rilua_mut();
         lua.state_mut()
             .app_data::<WowLuaAppData>()
             .and_then(|data| data.font_system.clone())
     };
-    let ids = editbox_ids(env.state());
-    flush_updates(env.state(), fonts.as_ref(), ids, false, |id, name, args| {
+    flush_updates(env.state(), fonts.as_ref(), ids, |id, name, args| {
         if name == "OnCursorChanged" {
             publish_editor_scroll_range(env.rilua_mut().state_mut(), id)?;
         }
@@ -53,76 +66,25 @@ pub(crate) fn flush(env: &WowLuaEnv) -> crate::Result<()> {
     })
 }
 
-/// Simulator host boundary: defer user-input changes until keyboard dispatch completes.
-/// R88h233 verifies the native scheduled route, not this host boundary.
-pub(crate) fn flush_at_host_boundary(env: &WowLuaEnv) -> crate::Result<()> {
-    let mut lua = env.rilua_mut();
-    let state = lua.state_mut();
-    let defer_user_input = state
-        .app_data::<WowLuaAppData>()
-        .ok_or_else(|| crate::Error::Other("missing WowLuaAppData".to_string()))?
-        .host_input_depth
-        .get()
-        > 0;
-    flush_state_at_host_boundary_with_mode(state, defer_user_input)
-}
-
-pub(crate) fn flush_state_at_host_boundary(state: &mut LuaState) -> crate::Result<()> {
-    flush_state_at_host_boundary_with_mode(state, false)
-}
-
-/// True outside Lua, and in a host function that the outermost script calls directly: a tick or a
-/// file load there is a boundary too. A handler, a hook or `pcall` in between is not one. Do not
-/// use `call_depth`: it counts the outermost script itself.
-fn is_host_boundary(state: &LuaState) -> bool {
-    state.n_ccalls == 0
-}
-
-fn flush_state_at_host_boundary_with_mode(
-    state: &mut LuaState,
-    defer_user_input: bool,
-) -> crate::Result<()> {
-    if !FLUSHES_TEXT_AT_HOST_BOUNDARY || !is_host_boundary(state) {
-        return Ok(());
-    }
-    let (sim, fonts) = flush_inputs(state)?;
-    loop {
-        let ids = pending_text_ids(&sim.borrow(), defer_user_input);
-        if ids.is_empty() {
-            return Ok(());
+impl WowLuaEnv {
+    /// `OnMouseDown`, then the text change of an edit box. Its cursor waits for the next pass.
+    pub fn fire_mouse_down(&self, id: u64, button: Val) -> crate::Result<()> {
+        self.fire_script_handler(id, "OnMouseDown", vec![button])?;
+        let changed = take_visible_text_change(&mut self.state().borrow_mut(), id);
+        match changed {
+            Some(user_input) => {
+                self.fire_script_handler(id, "OnTextChanged", vec![Val::Bool(user_input)])
+            }
+            None => Ok(()),
         }
-        for &id in &ids {
-            super::rect_geometry::resolve_queryable_targets(state, id)?;
-        }
-        flush_updates(
-            &sim,
-            fonts.as_ref(),
-            ids,
-            defer_user_input,
-            |id, name, args| fire_update(state, id, name, args),
-        )?;
     }
-}
-
-/// The visible boxes with a text change to send. Host boundaries without one must not need a
-/// mutable state borrow, so callers may keep reading `SimState` across `eval`.
-fn pending_text_ids(sim: &SimState, defer_user_input: bool) -> Vec<u64> {
-    let is_pending = |&id: &u64| {
-        sim.widgets
-            .get(id)
-            .is_some_and(|frame| frame.has_editbox_text_change(defer_user_input))
-            && sim.widgets.is_ancestor_visible(id)
-    };
-    let mut ids: Vec<u64> = sim.widgets.iter_editbox_ids().filter(is_pending).collect();
-    ids.sort_unstable();
-    ids
 }
 
 /// The loader may already be executing inside Lua. Never borrow its owning cell.
 pub(crate) fn flush_state(state: &mut LuaState) -> crate::Result<()> {
     let (sim, fonts) = flush_inputs(state)?;
     let ids = editbox_ids(&sim);
-    flush_updates(&sim, fonts.as_ref(), ids, false, |id, name, args| {
+    flush_updates(&sim, fonts.as_ref(), ids, |id, name, args| {
         fire_update(state, id, name, args)
     })
 }
@@ -157,11 +119,10 @@ fn flush_updates(
     sim: &Rc<RefCell<SimState>>,
     fonts: Option<&FontSystem>,
     ids: Vec<u64>,
-    defer_user_input: bool,
     mut dispatch: impl FnMut(u64, &str, Vec<Val>) -> crate::Result<()>,
 ) -> crate::Result<()> {
     for id in ids {
-        let Some(update) = refresh_editbox(sim, id, fonts, defer_user_input) else {
+        let Some(update) = refresh_editbox(sim, id, fonts) else {
             continue;
         };
         // Preparation and commit have released every state/font borrow here.
@@ -200,7 +161,7 @@ fn read_layout_refresh(sim: &Rc<RefCell<SimState>>, id: u64) -> LayoutRefresh {
     let pristine = frame.editbox_presentation.is_none()
         && frame.text.as_deref().unwrap_or_default().is_empty()
         && frame.editbox_cursor_pos == 0;
-    if pristine && !sim.widgets.is_ancestor_visible(id) {
+    if (pristine || !PREPARES_HIDDEN_BOXES) && !sim.widgets.is_ancestor_visible(id) {
         return LayoutRefresh::Unavailable;
     }
     let Some(rect) = frame.layout_rect else {
@@ -227,17 +188,15 @@ fn refresh_editbox(
     sim: &Rc<RefCell<SimState>>,
     id: u64,
     fonts: Option<&FontSystem>,
-    defer_user_input: bool,
 ) -> Option<EditBoxUpdate> {
     match read_layout_refresh(sim, id) {
-        LayoutRefresh::Unavailable | LayoutRefresh::Unchanged => {
-            take_text_change(sim, id, defer_user_input)
-        }
+        LayoutRefresh::Unavailable => take_pending_events(sim, id, false),
+        LayoutRefresh::Unchanged => take_pending_events(sim, id, true),
         LayoutRefresh::Changed(mut input) => {
             let scroll = multiline_scroll_parent(&sim.borrow(), id);
             let layout = prepare_layout(fonts, &input, scroll.is_some());
             update_scroll_content_height(sim, id, scroll, &mut input, layout.as_ref());
-            commit_presentation(sim, id, input, layout, defer_user_input)
+            commit_presentation(sim, id, input, layout)
         }
     }
 }
@@ -325,7 +284,6 @@ fn commit_presentation(
     id: u64,
     input: EditBoxLayoutInput,
     layout: Option<PreparedEditBoxLayout>,
-    defer_user_input: bool,
 ) -> Option<EditBoxUpdate> {
     let cursor = layout
         .as_ref()
@@ -338,8 +296,9 @@ fn commit_presentation(
     presentation.input = Some(input);
     presentation.shaped_text = layout.map(|layout| layout.buffer);
     presentation.cursor_geometry = cursor;
+    presentation.cursor_pending = false;
     let text_changed = if visible {
-        frame.take_editbox_text_change(defer_user_input)
+        frame.take_editbox_text_change()
     } else {
         None
     };
@@ -350,28 +309,35 @@ fn commit_presentation(
     })
 }
 
-fn take_text_change(
+/// The pending events of a visible box whose layout did not change. Without a layout the cursor
+/// waits.
+fn take_pending_events(
     sim: &Rc<RefCell<SimState>>,
     id: u64,
-    defer_user_input: bool,
+    has_layout: bool,
 ) -> Option<EditBoxUpdate> {
-    let text_changed = {
-        let mut sim = sim.borrow_mut();
-        take_visible_text_change(&mut sim, id, defer_user_input)
+    let mut sim = sim.borrow_mut();
+    if !sim.widgets.is_ancestor_visible(id) {
+        return None;
+    }
+    let frame = sim.widgets.get_mut(id)?;
+    let cursor = match frame.editbox_presentation.as_mut() {
+        Some(presentation) if has_layout && presentation.cursor_pending => {
+            presentation.cursor_pending = false;
+            presentation.cursor_geometry
+        }
+        _ => None,
     };
     Some(EditBoxUpdate {
-        cursor: None,
-        text_changed,
+        cursor,
+        text_changed: frame.take_editbox_text_change(),
     })
 }
 
 /// VERIFIED (R88h233): the native default scheduled pass requires effective visibility.
-/// The simulator also uses this gate at host boundaries; other native routes are UNKNOWN.
-fn take_visible_text_change(sim: &mut SimState, id: u64, defer_user_input: bool) -> Option<bool> {
+fn take_visible_text_change(sim: &mut SimState, id: u64) -> Option<bool> {
     if !sim.widgets.is_ancestor_visible(id) {
         return None;
     }
-    sim.widgets
-        .get_mut(id)?
-        .take_editbox_text_change(defer_user_input)
+    sim.widgets.get_mut(id)?.take_editbox_text_change()
 }

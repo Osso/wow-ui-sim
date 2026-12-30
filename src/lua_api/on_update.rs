@@ -92,7 +92,6 @@ fn run_tick_body(
     let gc_budget = gc_budget_after_tick(state, gc_bytes_before_tick);
     LuaApiMut::gc_step(state, gc_budget)?;
     timings.gc_step = started.elapsed();
-    super::editbox_update::flush_state_at_host_boundary(state)?;
     timings.total = total_started.elapsed();
     Ok(timings)
 }
@@ -139,7 +138,6 @@ fn begin_tick(state: &mut LuaState, elapsed: f64) -> crate::Result<()> {
         let mut sim = borrow_state_mut(state)?;
         super::message_frame::update_wrath_message_frames(&mut sim, elapsed);
     }
-    super::editbox_update::flush_state(state)?;
     super::mouseover::tick(state)?;
     super::script_helpers::reconcile_on_update_runtime_cache_if_dirty(state);
     Ok(())
@@ -192,6 +190,7 @@ fn dispatch_tick_handlers(
     let mut timings = OnUpdateStageTimings::default();
     let started = Instant::now();
     super::script_helpers::dispatch_on_update(state, ids, elapsed)?;
+    super::editbox_update::flush_state(state)?;
     super::frame::methods::widgets::tick_statusbar_fills(state, elapsed)?;
     timings.dispatch_handlers = started.elapsed();
     crate::c_api::duration_text_binding::tick(state, elapsed)?;
