@@ -10,7 +10,8 @@
 use super::{NativeWidget, WIDGETS};
 
 fn has(widget: &str, method: &str) -> bool {
-    NativeWidget::find(widget).unwrap().has_method(method)
+    let widget = NativeWidget::find(widget).unwrap();
+    widget.all_methods().contains(method)
 }
 
 #[test]
@@ -20,13 +21,15 @@ fn lookup_finds_every_widget_parent_and_method() {
         for parent in widget.parents {
             assert!(NativeWidget::find(parent).is_some(), "{parent}");
         }
+        let all_methods = widget.all_methods();
         for method in widget.methods {
-            assert!(widget.has_method(method), "{}:{method}", widget.name);
+            assert!(all_methods.contains(method), "{}:{method}", widget.name);
         }
         for script in widget.scripts {
             assert_eq!(widget.script(script), Some(*script), "{}", widget.name);
             let upper = script.to_ascii_uppercase();
             assert_eq!(widget.script(&upper), Some(*script), "{}", widget.name);
+            assert_eq!(NativeWidget::any_script(script), Some(*script));
         }
     }
     assert_eq!(NativeWidget::find("NoSuchWidget"), None);
