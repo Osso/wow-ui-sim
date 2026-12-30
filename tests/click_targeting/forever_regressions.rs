@@ -82,7 +82,7 @@ fn combo_frame_follows_the_points_without_a_new_target() {
                 for _, name in ipairs({
                     'UNIT_MAXPOWER', 'UNIT_POWER_FREQUENT', 'UNIT_POWER_UPDATE', 'UNIT_COMBO_POINTS',
                 }) do
-                    listener:RegisterEvent(name)
+                    if C_EventUtils.IsEventValid(name) then listener:RegisterEvent(name) end
                 end
                 listener:SetScript('OnEvent', function(_, event, unit, power)
                     table.insert(events, event .. '|' .. unit .. '|' .. tostring(power))
