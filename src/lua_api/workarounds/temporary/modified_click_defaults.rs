@@ -36,9 +36,15 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
         lua.exec(
             r#"
             if type(rawget(_G, "__wow_modified_clicks")) ~= "table" then
+                -- The ModifiedClick rows of the stock FrameXML/Bindings.xml.
                 rawset(_G, "__wow_modified_clicks", {
-                    AUTOLOOTTOGGLE = "SHIFT", CHATLINK = "SHIFT", COMPAREITEMS = "SHIFT",
-                    DRESSUP = "CTRL", FOCUSCAST = "NONE", SELFCAST = "ALT",
+                    SELFCAST = "ALT", FOCUSCAST = "NONE", AUTOLOOTTOGGLE = "SHIFT",
+                    MAILAUTOLOOTTOGGLE = "SHIFT", STICKYCAMERA = "CTRL",
+                    CHATLINK = "SHIFT-BUTTON1", DRESSUP = "CTRL-BUTTON1",
+                    SOCKETITEM = "SHIFT-BUTTON2", SPLITSTACK = "SHIFT", PICKUPACTION = "SHIFT",
+                    COMPAREITEMS = "SHIFT", OPENALLBAGS = "SHIFT", QUESTWATCHTOGGLE = "SHIFT",
+                    TOKENWATCHTOGGLE = "SHIFT", SHOWITEMFLYOUT = "ALT",
+                    SHOWMULTICASTFLYOUT = "ALT",
                 })
             end
         "#,
