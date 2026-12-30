@@ -56,7 +56,18 @@ pub fn measure_incremental_anchor_change_layout_pass(env: &WowLuaEnv) -> Duratio
     started.elapsed()
 }
 
+/// The shortest of five rebuilds, so that other load on the machine does not decide.
+/// The first rebuild also completes the layout that start-up left; it is not counted.
 pub fn measure_strata_bucket_rebuild(env: &WowLuaEnv) -> Duration {
+    let first = time_strata_bucket_rebuild(env);
+    eprintln!("first strata bucket rebuild, with the pending layout: {first:.2?}");
+    (0..5)
+        .map(|_| time_strata_bucket_rebuild(env))
+        .min()
+        .expect("five rebuilds")
+}
+
+fn time_strata_bucket_rebuild(env: &WowLuaEnv) -> Duration {
     let started = Instant::now();
     {
         let mut state = env.state().borrow_mut();
