@@ -188,12 +188,6 @@ if GetNumWorldStateUI == nil then
   end
 end
 
-if GetPVPYesterdayStats == nil then
-  function GetPVPYesterdayStats()
-    return 0, 0
-  end
-end
-
 
 if GetRefreshRates == nil then
   -- Vararg of available refresh rate ints. Return one (60Hz).
@@ -336,12 +330,6 @@ if GetMultisampleFormats == nil then
   end
 end
 
-
-if GetPVPSessionStats == nil then
-  function GetPVPSessionStats()
-    return 0, 0
-  end
-end
 
 if GetVoiceCurrentSessionID == nil then
   function GetVoiceCurrentSessionID()

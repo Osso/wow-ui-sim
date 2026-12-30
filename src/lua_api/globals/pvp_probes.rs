@@ -109,6 +109,12 @@ fn honor_system_enabled(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_pvp_yesterday_stats(state: &mut LuaState) -> LuaResult<u32> {
+    // INFERRED from the stock 3.3.5 `PVPFrame.lua`: `hk, contribution = GetPVPYesterdayStats()`.
+    if ACTIVE == ClientProfile::Wrath {
+        return push_pvp_pair(state, |xp| {
+            (xp.yesterday_honorable_kills, xp.yesterday_contribution)
+        });
+    }
     let (kills, dishonorable, contribution) = {
         let sim = borrow_state(state)?;
         let honor = &sim.pvp_honor;
@@ -153,7 +159,13 @@ fn get_pvp_last_week_stats(state: &mut LuaState) -> LuaResult<u32> {
 
 fn get_pvp_session_stats(state: &mut LuaState) -> LuaResult<u32> {
     push_pvp_pair(state, |xp| {
-        (xp.session_honorable_kills, xp.session_dishonorable_kills)
+        // INFERRED from the stock 3.3.5 `PVPFrame.lua`: `hk, cp = GetPVPSessionStats()`.
+        let second = if ACTIVE == ClientProfile::Wrath {
+            xp.session_contribution
+        } else {
+            xp.session_dishonorable_kills
+        };
+        (xp.session_honorable_kills, second)
     })
 }
 
@@ -431,8 +443,6 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     register_battleground_globals(lua)?;
     if ACTIVE.shares_retail_12_api() || ACTIVE == ClientProfile::Wrath {
         LuaApiMut::register_function(lua, "GetPVPLifetimeStats", get_pvp_lifetime_stats)?;
-    }
-    if ACTIVE.shares_retail_12_api() {
         // Retail PlayerScriptDocumentation.lua:597,616; Forever:718,737.
         LuaApiMut::register_function(lua, "GetPVPSessionStats", get_pvp_session_stats)?;
         LuaApiMut::register_function(lua, "GetPVPYesterdayStats", get_pvp_yesterday_stats)?;
