@@ -392,7 +392,9 @@ fn named_recipient(
     let Some(mut target) = target else {
         return Ok(None);
     };
-    target.name = super::group_queries::unit_name_for(state, &token)?;
+    if let Some(name) = super::group_queries::unit_name_for(state, &token)? {
+        target.name = name;
+    }
     Ok(Some(target))
 }
 

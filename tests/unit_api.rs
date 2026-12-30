@@ -324,37 +324,34 @@ fn test_unit_full_name_player() {
     assert_eq!(realm, expected_realm);
 }
 
+/// INFERRED for each client from the native functions of Retail and Mists (clean room answer 532).
 #[test]
-fn test_unit_full_name_no_target() {
-    let env = env();
-    if cfg!(feature = "client-wowforever") {
-        // INFERRED: absent-target identity has no name or realm; this does not assert result count.
-        env.eval::<()>("local n, r = UnitFullName('target'); assert(n == nil and r == nil)")
-            .unwrap();
-    } else {
-        let (name, realm): (String, String) = env.eval("return UnitFullName('target')").unwrap();
-        assert_eq!(name, "Unknown");
-        assert_eq!(realm, "SimRealm");
-    }
-}
-
-// ============================================================================
-// GetUnitName
-// ============================================================================
-
-#[test]
-fn test_get_unit_name_player() {
-    let env = env();
-    let name: String = env.eval("return GetUnitName('player')").unwrap();
-    let player_name: String = env.eval("return UnitName('player')").unwrap();
-    assert_eq!(name, player_name);
-}
-
-#[test]
-fn test_get_unit_name_no_target() {
-    let env = env();
-    let name: String = env.eval("return GetUnitName('target', true)").unwrap();
-    assert_eq!(name, "Unknown");
+fn identity_queries_of_a_unit_that_does_not_exist() {
+    env()
+        .exec(
+            r#"
+            local function check(name, count, expected)
+                local query = _G[name]
+                for _, unit in ipairs({'target', 'focus', 'party1', 'pet', 'none', 'foo', ''}) do
+                    assert(not UnitExists(unit), unit)
+                    local label = name .. ' ' .. unit
+                    assert(select('#', query(unit)) == count, label .. ' count')
+                    assert(query(unit) == expected, label .. ' ' .. tostring(query(unit)))
+                    assert(select(2, query(unit)) == nil, label .. ' second result')
+                end
+            end
+            check('UnitName', 2, nil)
+            check('UnitNameUnmodified', 2, nil)
+            check('UnitFullName', 2, nil)
+            check('UnitPVPName', 1, '')
+            check('UnitClass', 0, nil)
+            check('UnitClassBase', 0, nil)
+            check('UnitRace', 0, nil)
+            check('UnitSex', 1, nil)
+            check('UnitLevel', 1, 0)
+            "#,
+        )
+        .expect("queries without a unit");
 }
 
 // ============================================================================

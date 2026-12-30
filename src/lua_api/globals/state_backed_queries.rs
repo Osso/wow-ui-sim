@@ -476,11 +476,12 @@ fn confirm_loot_roll(_state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn unit_race(state: &mut LuaState) -> LuaResult<u32> {
-    let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
+    let Some(unit) = super::unit_misc::read_existing_unit(state)? else {
+        return Ok(0);
+    };
     let race_index = {
         let sim = borrow_state(state)?;
-        let token = super::unit_api::resolve_mouseover(&sim, &unit);
-        let member_race = super::unit_api::active_group_member_index(&sim, token)
+        let member_race = super::unit_api::active_group_member_index(&sim, &unit)
             .and_then(|index| sim.party_members.get(index))
             .and_then(|member| member.race_index);
         member_race
@@ -499,7 +500,10 @@ fn unit_race(state: &mut LuaState) -> LuaResult<u32> {
 /// `UnitSex` / `UnitSexBase`. INFERRED: no unit has a modeled base sex
 /// distinct from its displayed sex.
 fn unit_sex(state: &mut LuaState) -> LuaResult<u32> {
-    let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
+    let Some(unit) = super::unit_misc::read_existing_unit(state)? else {
+        state.push(Val::Nil);
+        return Ok(1);
+    };
     let sex = borrow_state(state)?.player.sex;
     state.push(Val::Num(sex as f64));
     super::real::unit_secret_predicates::finish_identity_restricted(state, &[&unit], 1)

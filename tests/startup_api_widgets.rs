@@ -656,7 +656,7 @@ fn each_unit_function_answers_alike_for_the_party_and_the_raid_token() {
         assert(UnitIsUnit("party1", "raid2") and UnitIsUnit("player", "raid1"))
         local one = {
             "CanInspect", "GetGuildInfo", "GetRaidTargetIndex", "GetUnitMaxHealthModifier",
-            "GetUnitName", "GetUnitSpeed", "UnitAffectingCombat", "UnitArmor", "UnitAttackPower", "UnitAttackSpeed",
+            "GetUnitSpeed", "UnitAffectingCombat", "UnitArmor", "UnitAttackPower", "UnitAttackSpeed",
             "UnitClass", "UnitClassBase", "UnitClassification", "UnitCreatureType", "UnitDamage", "UnitDodge",
             "UnitEffectiveLevel", "UnitExists", "UnitFactionGroup", "UnitFullName", "UnitGroupRolesAssigned",
             "UnitGUID", "UnitHPPerStamina", "UnitHealth", "UnitHealthMax", "UnitInParty", "UnitInRaid", "UnitInRange",

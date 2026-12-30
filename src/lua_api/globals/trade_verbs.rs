@@ -92,11 +92,11 @@ fn resolve_trade_partner_name(
     token: &str,
     supplied: String,
 ) -> LuaResult<String> {
-    if token == "npc" || !super::group_queries::unit_exists_in_state(&*borrow_state(state)?, token)
-    {
+    if token == "npc" {
         return Ok(supplied);
     }
-    super::group_queries::unit_name_for(state, token)
+    let name = super::group_queries::unit_name_for(state, token)?;
+    Ok(name.unwrap_or(supplied))
 }
 
 /// `AcceptTrade()` — flag player-accepted. Fires `TRADE_ACCEPT_UPDATE`;

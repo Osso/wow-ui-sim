@@ -597,12 +597,11 @@ fn push_unit_name(state: &mut LuaState, name_rules: bool) -> LuaResult<u32> {
     let unit = super::unit_misc::read_unit_name_token(state)?;
     let forever = crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever;
     // Two results on each client, both nil without a unit (the wowless `UnitName` test).
-    if unit != "none" && !unit_exists_in_state(&*borrow_state(state)?, &unit) {
+    let Some(name) = unit_name_for(state, &unit)? else {
         state.push(Val::Nil);
         state.push(Val::Nil);
         return Ok(2);
-    }
-    let name = unit_name_for(state, &unit)?;
+    };
     let secret = unit_identity_is_secret(state, &unit, &name, name_rules)?;
     let surname = {
         let sim = borrow_state(state)?;
@@ -654,66 +653,46 @@ fn unit_identity_is_secret(
     )
 }
 
-pub(crate) fn unit_name_for(state: &mut LuaState, unit: &str) -> LuaResult<String> {
-    let name = {
-        let st = borrow_state(state)?;
-        match canonical_unit(&st, unit) {
-            "player" | "vehicle" => st.player.name.clone(),
-            "pet" => super::unit_api::pet_name(&st),
-            "npc" => st.merchant_npc_name(),
-            "questnpc" => {
-                if st.gossip.active {
-                    QUEST_NPC_NAME.to_string()
-                } else {
-                    "Unknown".to_string()
-                }
-            }
-            "target" => st
-                .current_target
-                .as_ref()
-                .map(|target| target.name.clone())
-                .unwrap_or_else(|| "Unknown".to_string()),
-            "focus" => st
-                .current_focus
-                .as_ref()
-                .map(|target| target.name.clone())
-                .unwrap_or_else(|| "Unknown".to_string()),
-            other => visible_party_member(&st, other)
-                .map(|member| member.name.clone())
-                .unwrap_or_else(|| "Unknown".to_string()),
-        }
+/// The name of a unit, or `None` if there is no such unit now. A unit without a known name is
+/// "Unknown".
+pub(crate) fn unit_name_for(state: &LuaState, unit: &str) -> LuaResult<Option<String>> {
+    let st = borrow_state(state)?;
+    if !unit_exists_in_state(&st, unit) {
+        return Ok(None);
+    }
+    let name = match canonical_unit(&st, unit) {
+        "player" | "vehicle" => Some(st.player.name.clone()),
+        "pet" => Some(super::unit_api::pet_name(&st)),
+        "npc" => Some(st.merchant_npc_name()),
+        "questnpc" => Some(QUEST_NPC_NAME.to_string()),
+        "target" => st.current_target.as_ref().map(|target| target.name.clone()),
+        "focus" => st.current_focus.as_ref().map(|target| target.name.clone()),
+        other => visible_party_member(&st, other).map(|member| member.name.clone()),
     };
-    Ok(name)
+    Ok(Some(name.unwrap_or_else(|| "Unknown".to_string())))
 }
 
 fn unit_level(state: &mut LuaState) -> LuaResult<u32> {
-    let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
-    let level = {
-        let st = borrow_state(state)?;
-        match canonical_unit(&st, &unit) {
-            "pet" => st
-                .pet
-                .vitals
-                .as_ref()
-                .map_or(st.player.level, |pet| pet.level),
-            "player" | "vehicle" => st.player.level,
-            "target" => st
-                .current_target
-                .as_ref()
-                .map(|target| target.level)
-                .unwrap_or(1),
-            "focus" => st
-                .current_focus
-                .as_ref()
-                .map(|target| target.level)
-                .unwrap_or(1),
-            other => visible_party_member(&st, other)
-                .map(|member| member.level)
-                .unwrap_or(1),
-        }
+    let level = match super::unit_misc::read_existing_unit(state)? {
+        Some(unit) => existing_unit_level(&*borrow_state(state)?, &unit),
+        None => 0,
     };
-    state.push(Val::Num(level as f64));
+    state.push(Val::Num(f64::from(level)));
     Ok(1)
+}
+
+fn existing_unit_level(st: &crate::lua_api::state::SimState, unit: &str) -> i32 {
+    let level = match canonical_unit(st, unit) {
+        "pet" => {
+            let pet = st.pet.vitals.as_ref();
+            Some(pet.map_or(st.player.level, |pet| pet.level))
+        }
+        "player" | "vehicle" => Some(st.player.level),
+        "target" => st.current_target.as_ref().map(|target| target.level),
+        "focus" => st.current_focus.as_ref().map(|target| target.level),
+        other => visible_party_member(st, other).map(|member| member.level),
+    };
+    level.unwrap_or(1)
 }
 
 fn unit_effective_level(state: &mut LuaState) -> LuaResult<u32> {
@@ -734,24 +713,10 @@ fn unit_effective_level(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn unit_class(state: &mut LuaState) -> LuaResult<u32> {
-    let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
-    let class_index = {
-        let st = borrow_state(state)?;
-        match canonical_unit(&st, &unit) {
-            "player" | "pet" | "vehicle" => st.player.class_index,
-            "target" => st
-                .current_target
-                .as_ref()
-                .map(|target| target.class_index)
-                .unwrap_or(2),
-            "focus" => st
-                .current_focus
-                .as_ref()
-                .map(|target| target.class_index)
-                .unwrap_or(2),
-            other => arena_or_group_class(&st, other),
-        }
+    let Some(unit) = super::unit_misc::read_existing_unit(state)? else {
+        return Ok(0);
     };
+    let class_index = unit_class_index(&*borrow_state(state)?, &unit);
     let (class_name, class_file, class_id) = class_info(class_index);
     let class_name_val = create_string_static(state, class_name);
     let class_file_val = create_string_static(state, class_file);
@@ -761,13 +726,18 @@ fn unit_class(state: &mut LuaState) -> LuaResult<u32> {
     super::real::unit_secret_predicates::finish_identity_restricted(state, &[&unit], 3)
 }
 
-fn arena_or_group_class(st: &crate::lua_api::state::SimState, unit: &str) -> i32 {
-    if let Some(opponent) = st.arena_opponents.get(unit) {
-        return opponent.class_index;
-    }
-    visible_party_member(st, unit)
-        .map(|member| member.class_index)
-        .unwrap_or(2)
+/// The class of a unit that exists. A unit without a known class is a paladin.
+pub(crate) fn unit_class_index(st: &crate::lua_api::state::SimState, unit: &str) -> i32 {
+    let class_index = match canonical_unit(st, unit) {
+        "player" | "pet" | "vehicle" => Some(st.player.class_index),
+        "target" => st.current_target.as_ref().map(|target| target.class_index),
+        "focus" => st.current_focus.as_ref().map(|target| target.class_index),
+        other => match st.arena_opponents.get(other) {
+            Some(opponent) => Some(opponent.class_index),
+            None => visible_party_member(st, other).map(|member| member.class_index),
+        },
+    };
+    class_index.unwrap_or(2)
 }
 
 pub(super) fn visible_party_member<'a>(

@@ -2,7 +2,6 @@
 #![cfg(any(feature = "client-retail", feature = "client-ptr"))]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::paths::default_blizzard_ui_addons_path;
 
 const FOLLOWER: i32 = 31001;
 const ORDINARY: i32 = 31002;
@@ -191,32 +190,10 @@ fn admin_in_instance_toggle_gates_but_does_not_clear_current_lfg_id() {
     assert!(query(&env), "preserve existing flag-only setter semantics");
 }
 
-fn load_cached_compact_name_caller(env: &WowLuaEnv) {
-    let path = default_blizzard_ui_addons_path()
-        .expect("active profile cache must already be synced")
-        .join("Blizzard_UnitFrame/Shared/CompactUnitFrame.lua");
-    let source = std::fs::read_to_string(&path)
-        .unwrap_or_else(|error| panic!("read unchanged caller {}: {error}", path.display()));
-    // Execute exact contiguous cached function definitions, not rewritten logic.
-    // These two functions have no captured file-local dependencies on this path.
-    for declaration in [
-        "function CompactUnitFrame_IsTapDenied(frame)",
-        "function CompactUnitFrame_UpdateName(frame)",
-    ] {
-        let start = source
-            .find(declaration)
-            .expect("cached function declaration");
-        let tail = &source[start..];
-        let end = tail.find("\nend").expect("top-level function terminator") + "\nend".len();
-        env.exec(&tail[..end])
-            .expect("load unchanged cached function");
-    }
-}
-
 #[test]
 fn cached_compact_name_caller_changes_prefix_with_live_follower_instance() {
     let env = fixture();
-    load_cached_compact_name_caller(&env);
+    crate::common::unit_name_consumer::load(&env);
     env.exec(
         r#"
         -- Fixture-only simulator probes: no vendor function is replaced.

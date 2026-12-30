@@ -73,22 +73,20 @@ pub(crate) fn normalize_unit_token(unit: &str) -> std::borrow::Cow<'_, str> {
     }
 }
 
-fn unit_name_string(state: &mut LuaState) -> LuaResult<u32> {
+/// The unit argument of an identity query, or `None` if there is no such unit now.
+pub(crate) fn read_existing_unit(state: &LuaState) -> LuaResult<Option<String>> {
     let unit = read_unit_name_token(state)?;
-    let name = super::group_queries::unit_name_for(state, &unit)?;
-    let secret = unit_identity_is_secret(state, &unit)?;
-    let name = identity_output(state, &name, secret);
-    state.push(name);
-    Ok(1)
-}
-
-fn get_unit_name(state: &mut LuaState) -> LuaResult<u32> {
-    unit_name_string(state)
+    let sim = borrow_state(state)?;
+    Ok(super::group_queries::unit_exists_in_state(&sim, &unit).then_some(unit))
 }
 
 fn unit_pvp_name(state: &mut LuaState) -> LuaResult<u32> {
     let unit = read_unit_name_token(state)?;
-    let mut name = super::group_queries::unit_name_for(state, &unit)?;
+    let Some(mut name) = super::group_queries::unit_name_for(state, &unit)? else {
+        let empty = create_string_static(state, "");
+        state.push(empty);
+        return Ok(1);
+    };
     if canonical_unit(&*borrow_state(state)?, &unit) == "player" {
         let sim = borrow_state(state)?;
         if let Some(format) = sim.title_display_formats.get(&sim.current_title) {
@@ -103,22 +101,13 @@ fn unit_pvp_name(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn unit_full_name(state: &mut LuaState) -> LuaResult<u32> {
-    let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
+    let unit = read_unit_name_token(state)?;
     let forever = crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever;
-    let unit = if forever {
-        unit.to_ascii_lowercase()
-    } else {
-        unit
-    };
-    if forever
-        && unit != "none"
-        && !super::group_queries::unit_exists_in_state(&*borrow_state(state)?, &unit)
-    {
+    let Some(name) = super::group_queries::unit_name_for(state, &unit)? else {
         state.push(Val::Nil);
         state.push(Val::Nil);
         return Ok(2);
-    }
-    let name = super::group_queries::unit_name_for(state, &unit)?;
+    };
     let is_player = canonical_unit(&*borrow_state(state)?, &unit) == "player";
     let second = if is_player {
         let sim = borrow_state(state)?;
@@ -153,28 +142,10 @@ fn unresolved_forever_non_player_full_name_second() -> Val {
 }
 
 fn unit_class_base(state: &mut LuaState) -> LuaResult<u32> {
-    let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
-    let class_index = {
-        let Ok(sim) = borrow_state(state) else {
-            state.push(Val::Nil);
-            return Ok(1);
-        };
-        match canonical_unit(&sim, &unit) {
-            "player" | "pet" | "vehicle" => sim.player.class_index,
-            "target" => sim
-                .current_target
-                .as_ref()
-                .map(|target| target.class_index)
-                .unwrap_or(0),
-            "focus" => sim
-                .current_focus
-                .as_ref()
-                .map(|target| target.class_index)
-                .unwrap_or(0),
-            other => super::group_queries::visible_party_member(&sim, other)
-                .map_or(0, |member| member.class_index),
-        }
+    let Some(unit) = read_existing_unit(state)? else {
+        return Ok(0);
     };
+    let class_index = super::group_queries::unit_class_index(&*borrow_state(state)?, &unit);
     let (_, class_file, _) = crate::lua_api::game_data::class_info_by_index(class_index);
     let class_file = create_string_static(state, class_file);
     state.push(class_file);
@@ -636,7 +607,6 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
         get_num_arena_opponent_specs,
     )?;
     LuaApiMut::register_function(lua, "GetArenaOpponentSpec", get_arena_opponent_spec)?;
-    LuaApiMut::register_function(lua, "GetUnitName", get_unit_name)?;
     LuaApiMut::register_function(lua, "UnitPVPName", unit_pvp_name)?;
     LuaApiMut::register_function(lua, "UnitFullName", unit_full_name)?;
     LuaApiMut::register_function(lua, "UnitClassBase", unit_class_base)?;

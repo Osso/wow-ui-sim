@@ -51,8 +51,13 @@ The directory name used for character SavedVariables remains intact.
 - Forever `UnitName("player")` and `UnitNameUnmodified("player")` return the first
   name and surname as two values. Unsupplied surname state projects nil as the
   second value.
-- On each client `UnitName` and `UnitNameUnmodified` return two values. Both are nil
-  for a unit that does not exist (INFERRED native: the wowless `UnitName` test).
+- On each client `UnitName`, `UnitNameUnmodified` and `UnitFullName` return two values.
+  Both are nil for a unit that does not exist.
+- For such a unit `UnitPVPName` returns an empty string, `UnitSex` one nil, `UnitLevel` 0,
+  and `UnitClass`, `UnitClassBase` and `UnitRace` return no values. INFERRED on Mists and
+  Retail, UNKNOWN for `UnitPVPName` and `UnitSex` on Retail and for Era, Anniversary and
+  Wrath, which follow the same rule. "Unknown" is only the name of an existing unit
+  without a known name.
 - Forever `UnitFullName("player")` also returns first name and supplied surname.
   Other profiles, and the existing unsurnamed simulator fixture, retain the
   modeled name and realm behavior.

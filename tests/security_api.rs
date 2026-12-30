@@ -1253,18 +1253,7 @@ const PARTY_NAME_CONSUMER_ASSERTIONS: &str = r#"
 #[test]
 fn forever_party_name_consumer_keeps_public_identity_accessible() {
     let env = env();
-    let path = wow_ui_sim::blizzard_ui_sync::default_cache_addons_path()
-        .unwrap()
-        .join("Blizzard_UnitFrame/Shared/CompactUnitFrame.lua");
-    let source = std::fs::read_to_string(path).unwrap();
-    for declaration in [
-        "function CompactUnitFrame_IsTapDenied(frame)",
-        "function CompactUnitFrame_UpdateName(frame)",
-    ] {
-        let tail = &source[source.find(declaration).unwrap()..];
-        let end = tail.find("\nend").unwrap() + "\nend".len();
-        env.exec(&tail[..end]).unwrap();
-    }
+    crate::common::unit_name_consumer::load(&env);
     env.exec(PARTY_NAME_CONSUMER_ASSERTIONS).unwrap();
 }
 
