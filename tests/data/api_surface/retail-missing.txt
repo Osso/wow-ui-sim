@@ -154,14 +154,12 @@ C_UnitAurasPrivate.SetPrivateWarningTextFrame # not-yet
 C_VoiceChat.GetProcesses # not-yet
 C_VoiceChat.Logout # not-yet
 C_WorldSafeLocsUIInternal.GetWorldSafeLocs # not-yet
-CanCancelScene # not-yet
 CanGamePadControlCursor # not-yet
 CanInitiateWarGame # not-yet
 CanItemBeSocketedToArtifact # not-yet
 CanJoinBattlefieldAsGroup # not-yet
 CanSwitchVehicleSeats # not-yet
 CancelMasterLootRoll # not-yet
-CancelScene # not-yet
 CaseAccentInsensitiveParse # not-yet
 CenterCamera # intentionally-unsupported: 3D camera/model
 ChannelSetAllSilent # not-yet
@@ -188,7 +186,6 @@ EJ_GetMapEncounter # not-yet
 ExpandGuildTradeSkillHeader # not-yet
 ExpandWarGameHeader # not-yet
 FlipCameraYaw # intentionally-unsupported: 3D camera/model
-ForfeitDuel # not-yet
 GMEuropaBugsEnabled # not-yet
 GMEuropaComplaintsEnabled # not-yet
 GMEuropaSuggestionsEnabled # not-yet

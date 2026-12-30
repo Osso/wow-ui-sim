@@ -322,7 +322,6 @@ C_VoiceChat.GetProcesses # not-yet
 C_VoiceChat.Logout # not-yet
 C_WorldSafeLocsUIInternal.GetWorldSafeLocs # not-yet
 C_WowTokenUI.StartTokenSell # not-yet
-CanCancelScene # not-yet: wowless 71427 only
 CanEditGuildEvent # not-yet: wowless 71427 only
 CanGamePadControlCursor # not-yet: wowless 71427 only
 CanInitiateWarGame # not-yet: wowless 71427 only
@@ -332,7 +331,6 @@ CanSignPetition # not-yet: wowless 71427 only
 CanSwitchVehicleSeats # not-yet: wowless 71427 only
 CancelDuel # not-yet: wowless 71427 only
 CancelMasterLootRoll # not-yet: wowless 71427 only
-CancelScene # not-yet: wowless 71427 only
 CaseAccentInsensitiveParse # not-yet
 CenterCamera # not-yet: wowless 71427 only
 ChannelSetAllSilent # not-yet: wowless 71427 only
@@ -365,7 +363,6 @@ ExpandGuildTradeSkillHeader # not-yet: wowless 71427 only
 ExpandWarGameHeader # not-yet: wowless 71427 only
 FlipCameraYaw # not-yet: wowless 71427 only
 FlyoutHasSpell # not-yet: wowless 71427 only
-ForfeitDuel # not-yet: wowless 71427 only
 GMEuropaBugsEnabled # not-yet: wowless 71427 only
 GMEuropaComplaintsEnabled # not-yet: wowless 71427 only
 GMEuropaSuggestionsEnabled # not-yet: wowless 71427 only

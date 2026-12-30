@@ -7,6 +7,8 @@ VERIFIED: Retail and Forever `Blizzard_ChatFrameBase/Shared/SlashCommands.lua:65
 - [x] VERIFIED (answer 530): The first argument is a unit token or, if that gives no other player, a player name. With a false second argument it may be the start of the name, with a true one it is the whole name; case does not count. Without a text the present target counts. Record an outgoing challenge against the GUID of that player.
 - [x] VERIFIED (answer 530): Without such a player nothing happens. In no case is there a return value, a chat line, a UI error or a Lua error.
 - [x] INFERRED: The visible players of the model are the target, the focus and the connected group members, in this order. The local player does not count.
+- [ ] INFERRED: `ForfeitDuel()` (`/yield`, `/forfeit`; each client but Wrath) ends the request that waits, with `DUEL_FINISHED`. The simulator has no fight of a duel.
+- [ ] Mists, Era and Anniversary: `GetDuelerInfo()` gives the GUID and the level of the player who asked (stock popup of the duel to the death). INFERRED: nothing for a player whom the client does not know.
 - [x] INFERRED: Do not raise an incoming offer for the local player as a side effect of submitting a request.
 
 ## How it works

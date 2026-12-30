@@ -36,7 +36,37 @@ fn cancel_duel(state: &mut LuaState) -> LuaResult<u32> {
 #[cfg(not(feature = "client-wrath"))]
 pub(super) fn register_outgoing(lua: &mut rilua::Lua) -> LuaResult<()> {
     // `/duel NAME` (SlashCommands.lua) and the unit menu, which passes a unit token.
-    LuaApiMut::register_function(lua, "StartDuel", start_duel)
+    LuaApiMut::register_function(lua, "StartDuel", start_duel)?;
+    #[cfg(classic_client_api)]
+    LuaApiMut::register_function(lua, "GetDuelerInfo", dueler_info)?;
+    // `/yield` and `/forfeit` (SlashCommands.lua). INFERRED: the simulator has no fight of a duel,
+    // so it ends the request.
+    LuaApiMut::register_function(lua, "ForfeitDuel", cancel_duel)
+}
+
+/// `guid, level` of the player who asked for the duel (Classic GameDialogDefs.lua, duel to the
+/// death). INFERRED: nothing when the client does not know this player.
+#[cfg(classic_client_api)]
+fn dueler_info(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_api::globals::targeting_verbs::resolve_unit_snapshot;
+    use crate::lua_api::methods::{borrow_state, create_string};
+    use rilua::Val;
+
+    let dueler = {
+        let sim = borrow_state(state)?;
+        sim.pending_duel.as_ref().and_then(|name| {
+            let token = find_player_by_name(&sim, name, true)?;
+            let level = resolve_unit_snapshot(&sim, &token)?.level;
+            Some((other_player_guid(&sim, &token)?, level))
+        })
+    };
+    let Some((guid, level)) = dueler else {
+        return Ok(0);
+    };
+    let guid = create_string(state, &guid);
+    state.push(guid);
+    state.push(Val::Num(f64::from(level)));
+    Ok(2)
 }
 
 /// `StartDuel([text [, wholeName]])`: a unit token, or a player name, or the present target
@@ -62,10 +92,13 @@ fn find_duel_opponent(sim: &SimState, text: &str, whole_name: bool) -> Option<St
     if text.is_empty() {
         return other_player_guid(sim, "target");
     }
-    other_player_guid(sim, text).or_else(|| find_player_by_name(sim, text, whole_name))
+    other_player_guid(sim, text).or_else(|| {
+        let token = find_player_by_name(sim, text, whole_name)?;
+        other_player_guid(sim, &token)
+    })
 }
 
-/// The target, the focus or a connected group member with this name, or with a name that starts
+/// The token of the target, the focus or a connected group member with this name, or with a name that starts
 /// with it.
 #[cfg(not(feature = "client-wrath"))]
 fn find_player_by_name(sim: &SimState, text: &str, whole_name: bool) -> Option<String> {
@@ -80,13 +113,14 @@ fn find_player_by_name(sim: &SimState, text: &str, whole_name: bool) -> Option<S
     ]
     .into_iter()
     .filter(|(_, unit)| unit.as_ref().is_some_and(|unit| fits(&unit.name)))
-    .find_map(|(token, _)| other_player_guid(sim, token));
+    .map(|(token, _)| token.to_string())
+    .find(|token| other_player_guid(sim, token).is_some());
     seen.or_else(|| {
         let index = sim
             .party_members
             .iter()
             .position(|member| member.connected && fits(&member.name))?;
-        other_player_guid(sim, &format!("party{}", index + 1))
+        Some(format!("party{}", index + 1))
     })
 }
 

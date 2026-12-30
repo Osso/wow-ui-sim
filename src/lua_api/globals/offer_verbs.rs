@@ -135,7 +135,7 @@ fn resurrect_get_offerer(state: &mut LuaState) -> LuaResult<u32> {
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "AcceptDuel", accept_duel)?;
     if crate::client_profile::ACTIVE.is_classic() {
-        // `/yield` and the Decline button of the duel popup. Retail: `interaction_dialogs::duel`.
+        // The Decline button of the duel popup. Retail: `interaction_dialogs::duel`.
         LuaApiMut::register_function(lua, "CancelDuel", cancel_duel)?;
     }
     LuaApiMut::register_function(lua, "AcceptResurrect", accept_resurrect)?;

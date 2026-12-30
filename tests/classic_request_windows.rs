@@ -113,6 +113,28 @@ fn duel_row_of_the_party_menu_challenges_that_member() {
     }
 }
 
+/// `/forfeit` ends the request, which names a player whom the client knows.
+#[test]
+fn a_forfeit_ends_the_request_of_a_known_player() {
+    let env = env();
+    run(
+        &env,
+        r#"
+        assert(select('#', GetDuelerInfo()) == 0)
+        A_Admin.SetPartySize(1)
+        A_Admin.SetPartyMember(1, "Thrynn", 1, 20)
+        A_Admin.RequestDuel("Thrynn")
+        local guid, level = GetDuelerInfo()
+        assert(guid == UnitGUID("party1") and level == 20)
+        Dialog("DUEL_REQUESTED")
+        ChatFrame1EditBox:SetText(SLASH_DUEL_CANCEL1)
+        ChatFrame1EditBox:SendText()
+        assert(not StaticPopup_FindVisible("DUEL_REQUESTED"))
+        assert(select('#', GetDuelerInfo()) == 0)
+        "#,
+    );
+}
+
 /// `/duel` passes only a text, which may be the start of a name; the unit menu asks for the unit.
 #[test]
 fn a_duel_names_a_player_by_token_or_name_or_takes_the_target() {
