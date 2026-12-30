@@ -1,8 +1,10 @@
+use crate::common::guild::supply_default_guild;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[test]
 fn club_opaque_ids_survive_roster_reordering() {
     let env = WowLuaEnv::new().unwrap();
+    supply_default_guild(&env);
     env.exec(
         r#"
         ids = C_Club.GetClubMembers('guild-0')
@@ -433,6 +435,7 @@ fn club_host_invalid_input_preserves_members_and_sends_no_event() {
 fn club_guild_host_presence_and_departure_preserve_message_author_identity() {
     use wow_ui_sim::c_api::{c_club, club_model::Member};
     let env = WowLuaEnv::new().unwrap();
+    supply_default_guild(&env);
     let member_id: String = env
         .eval("return C_Club.GetClubMembers('guild-0')[2]")
         .unwrap();
