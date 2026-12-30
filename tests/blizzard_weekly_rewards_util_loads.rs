@@ -181,7 +181,7 @@ fn toc_raw_bytes_pin_minimal_directives() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn directory_holds_two_entries() {
     let entries = std::fs::read_dir(weekly_rewards_util_dir())
@@ -196,7 +196,7 @@ fn directory_holds_two_entries() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn appears_in_game_eager_discovery() {
     let addons = discover_blizzard_addons_for_screen(&blizzard_ui_dir(), ScreenKind::Game);

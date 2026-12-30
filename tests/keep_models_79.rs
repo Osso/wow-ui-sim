@@ -139,6 +139,8 @@ fn tooltip_line_kind_classifies_error_disabled_and_explicit() {
 // subIcon) and gates on IsTitleIconTextureReady(client, Small, subIcon).
 // ============================================================================
 
+/// Wrath has no title icons.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn title_icon_lookup_uses_key_chain_and_accepts_consumer_call_shape() {
     let env = env();

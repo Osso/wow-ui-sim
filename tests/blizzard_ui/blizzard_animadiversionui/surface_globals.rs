@@ -1,4 +1,5 @@
-//! Global popup surface for `Blizzard_AnimaDiversionUI`.
+//! Global popup surface for `Blizzard_AnimaDiversionUI`, an add-on that no Classic client has.
+#![cfg(modern_retail_api)]
 
 use crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape;
 use wow_ui_sim::loader::BlizzardAddonOverride;
@@ -60,7 +61,6 @@ return channelIsTable,
        reinforceHideOnEscape,
        type(reinforce and reinforce.GetExpirationText)
 "#;
-#[cfg(not(classic_client_api))]
 const UTIL_SURFACE_PROBE: &str = r#"
 local state = Enum.AnimaDiversionNodeState
 local originalGetNodes = C_AnimaDiversion.GetAnimaDiversionNodes
@@ -123,7 +123,6 @@ fn anima_diversion_ui_registers_static_popup_globals() {
     });
 }
 
-#[cfg(not(classic_client_api))]
 #[cfg(feature = "optional-tests")]
 #[test]
 fn anima_diversion_util_predicates_match_node_state_semantics() {
@@ -265,7 +264,6 @@ fn assert_common_popup_fields(name: &str, fields: PopupFields) {
     );
 }
 
-#[cfg(not(classic_client_api))]
 fn assert_util_surface(surface: UtilSurface) {
     assert_eq!(
         surface.0, "function",
@@ -279,17 +277,14 @@ fn assert_util_surface(surface: UtilSurface) {
     assert_any_node_predicates(any_node_predicates(&surface));
 }
 
-#[cfg(not(classic_client_api))]
 fn node_state_predicates(surface: &UtilSurface) -> NodeStatePredicates {
     (surface.2, surface.3, surface.4, surface.5, surface.6)
 }
 
-#[cfg(not(classic_client_api))]
 fn any_node_predicates(surface: &UtilSurface) -> AnyNodePredicates {
     (surface.7, surface.8, surface.9, surface.10)
 }
 
-#[cfg(not(classic_client_api))]
 fn assert_node_state_predicates(predicates: NodeStatePredicates) {
     let (unavailable_active, available_active, temporary_active, permanent_active, cooldown_active) =
         predicates;
@@ -316,7 +311,6 @@ fn assert_node_state_predicates(predicates: NodeStatePredicates) {
     );
 }
 
-#[cfg(not(classic_client_api))]
 fn assert_any_node_predicates(predicates: AnyNodePredicates) {
     let (
         any_with_no_nodes,
