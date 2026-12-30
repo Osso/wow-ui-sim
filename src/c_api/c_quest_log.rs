@@ -1,16 +1,10 @@
 //! Quest queries projected from explicitly supplied simulator state.
 
-#[cfg(any(feature = "client-wowforever", feature = "client-wrath"))]
-use super::helpers::read_untainted_signed32_argument;
 #[cfg(feature = "client-wowforever")]
 use super::helpers::set_table_array;
 use super::helpers::{ensure_namespace, validate_supplied_relation_id};
 use crate::client_profile::{ACTIVE, ClientProfile};
-#[cfg(any(
-    feature = "retail-12-1-5",
-    feature = "client-wowforever",
-    feature = "client-wrath"
-))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_api::methods::borrow_state_mut;
 #[cfg(feature = "client-wowforever")]
 use crate::lua_api::methods::create_table_with_capacity;
@@ -18,23 +12,13 @@ use crate::lua_api::methods::{
     borrow_state, create_string, create_table, table_set, val_to_string,
 };
 use crate::lua_api::sim_substates::{QuestLogEntry, QuestLogState};
-#[cfg(any(
-    feature = "retail-12-1-5",
-    feature = "client-wowforever",
-    feature = "client-wrath"
-))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_bridge::TableBuilder;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
-#[cfg(any(
-    feature = "retail-12-1-5",
-    feature = "client-wowforever",
-    feature = "client-wrath"
-))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use rilua::runtime_error;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
-#[cfg(any(feature = "client-wowforever", feature = "client-wrath"))]
-use std::time::Duration;
 
 pub mod actions;
 #[cfg(feature = "retail-12-1-5")]
@@ -43,6 +27,12 @@ pub(crate) mod campaign_headers;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod offer_classification;
 pub mod portrait;
+#[cfg(any(
+    feature = "client-wowforever",
+    feature = "client-wrath",
+    classic_client_api
+))]
+pub(crate) mod quest_timer;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod share;
 
@@ -83,95 +73,9 @@ pub(crate) const QUEST_LOG_HEADER_TITLE: &str = match ACTIVE {
     ClientProfile::Era | ClientProfile::Anniversary | ClientProfile::Mists => "Elwynn Forest",
     _ => "Khaz Algar",
 };
-#[cfg(any(feature = "client-wowforever", feature = "client-wrath"))]
-const SET_QUEST_TIMER_ERROR: &str =
-    "A_Admin.SetQuestTimer: expected questID and nonnegative seconds or nil";
-
-/// One timer supplied for the Forever and Wrath quest-timer consumers.
-#[cfg(any(feature = "client-wowforever", feature = "client-wrath"))]
-#[derive(Debug, Clone)]
-pub struct QuestTimer {
-    pub quest_id: i32,
-    pub initial_seconds: f64,
-    pub supplied_at: Duration,
-}
-
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     share::register_admin(builder)
-}
-
-#[cfg(any(feature = "client-wowforever", feature = "client-wrath"))]
-pub(crate) fn register_timer_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    builder.set_function("SetQuestTimer", set_quest_timer)
-}
-
-#[cfg(any(feature = "client-wowforever", feature = "client-wrath"))]
-fn set_quest_timer(state: &mut LuaState) -> LuaResult<u32> {
-    let quest_id = read_untainted_signed32_argument(
-        state,
-        1,
-        "A_Admin.SetQuestTimer",
-        "questID must be a signed 32-bit number",
-    )?;
-    if quest_id <= 0 {
-        return Err(runtime_error(SET_QUEST_TIMER_ERROR));
-    }
-    let timer = read_supplied_timer(state)?;
-    let now = borrow_state(state)?.clock_elapsed();
-    store_quest_timer(state, quest_id, timer, now)?;
-    crate::lua_api::globals::state_backed_queries::dispatch_event_now(
-        state,
-        "QUEST_LOG_UPDATE",
-        &[],
-    )?;
-    Ok(0)
-}
-
-#[cfg(any(feature = "client-wowforever", feature = "client-wrath"))]
-fn store_quest_timer(
-    state: &LuaState,
-    quest_id: i32,
-    seconds: Option<f64>,
-    supplied_at: Duration,
-) -> LuaResult<()> {
-    let mut sim = borrow_state_mut(state)?;
-    let timers = &mut sim.quest_log_entries.timers;
-    if let Some(seconds) = seconds {
-        if let Some(existing) = timers.iter_mut().find(|timer| timer.quest_id == quest_id) {
-            existing.initial_seconds = seconds;
-            existing.supplied_at = supplied_at;
-        } else {
-            timers.push(QuestTimer {
-                quest_id,
-                initial_seconds: seconds,
-                supplied_at,
-            });
-        }
-    } else {
-        timers.retain(|timer| timer.quest_id != quest_id);
-    }
-    Ok(())
-}
-
-#[cfg(any(feature = "client-wowforever", feature = "client-wrath"))]
-fn read_supplied_timer(state: &mut LuaState) -> LuaResult<Option<f64>> {
-    let value = stack_val(state, 2);
-    if matches!(value, Val::Nil) {
-        return Ok(None);
-    }
-    read_timer_seconds(value).map(Some)
-}
-
-#[cfg(any(feature = "client-wowforever", feature = "client-wrath"))]
-fn read_timer_seconds(value: Val) -> LuaResult<f64> {
-    let Val::Num(seconds) = value else {
-        return Err(runtime_error(SET_QUEST_TIMER_ERROR));
-    };
-    if !seconds.is_finite() || seconds < 0.0 || Duration::try_from_secs_f64(seconds).is_err() {
-        return Err(runtime_error(SET_QUEST_TIMER_ERROR));
-    }
-    Ok(seconds)
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -225,7 +129,10 @@ pub(crate) fn register_info_queries(state: &mut LuaState) -> LuaResult<()> {
 
 // VERIFIED (R88h212; Forever 70707): retain exact zero only for positive stored timers.
 #[cfg(feature = "client-wowforever")]
-fn quest_timer_remaining(timer: &QuestTimer, now: Duration) -> Option<(i32, f64)> {
+fn quest_timer_remaining(
+    timer: &quest_timer::QuestTimer,
+    now: std::time::Duration,
+) -> Option<(i32, f64)> {
     let elapsed = now.saturating_sub(timer.supplied_at).as_secs_f64();
     let remaining = timer.initial_seconds - elapsed;
     (timer.initial_seconds > 0.0 && remaining >= 0.0).then_some((timer.quest_id, remaining))

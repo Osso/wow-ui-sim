@@ -688,8 +688,12 @@ fn register_admin_encounter_services(builder: TableBuilder) -> LuaResult<TableBu
     let builder = crate::c_api::specialization_system::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = crate::c_api::c_quest_log::register_admin(builder)?;
-    #[cfg(any(feature = "client-wowforever", feature = "client-wrath"))]
-    let builder = crate::c_api::c_quest_log::register_timer_admin(builder)?;
+    #[cfg(any(
+        feature = "client-wowforever",
+        feature = "client-wrath",
+        classic_client_api
+    ))]
+    let builder = crate::c_api::c_quest_log::quest_timer::register_admin(builder)?;
     let builder = crate::c_api::c_quest_log::portrait::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = crate::c_api::c_class_trial::register_admin(builder)?;

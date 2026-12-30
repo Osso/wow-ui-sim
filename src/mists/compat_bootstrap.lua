@@ -157,10 +157,6 @@ if rawget(_G, "GetQuestLogPushable") == nil then
   function GetQuestLogPushable() return false end
 end
 
-if rawget(_G, "GetQuestTimers") == nil then
-  function GetQuestTimers() end
-end
-
 -- Blizzard_FrameXML/Mists/WorldStateFrame.xml still declares the old
 -- proving-grounds world-state frame, but the matching Lua helpers are not
 -- shipped in the current Mists Classic UI source cache. Model the startup-safe

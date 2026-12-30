@@ -181,6 +181,7 @@ pub const GLOBAL_QUEST_FUNCTIONS: &[(&str, SurfaceFn)] = &[
     ("GetQuestLink", get_quest_link),
     ("GetQuestLogLeaderBoard", get_quest_log_leaderboard),
     ("GetQuestLogQuestText", get_quest_log_quest_text),
+    #[cfg(modern_retail_api)]
     ("GetQuestLogTimeLeft", get_quest_log_time_left),
     #[cfg(not(feature = "client-wowforever"))]
     ("GetQuestIndexForWatch", get_quest_index_for_watch),

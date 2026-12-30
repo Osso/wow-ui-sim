@@ -13,7 +13,7 @@ pub fn init(lua: &mut rilua::Lua) -> crate::Result<()> {
     crate::lua_api::globals::real::legacy_skills::register_all(lua)?;
     crate::lua_api::globals::real::legacy_talents::register_shared(lua)?;
     crate::lua_api::globals::real::unit_health_knowledge::register(lua)?;
-    crate::lua_api::workarounds::register_legacy_quest_timers(lua)?;
+    crate::lua_api::globals::real::legacy_quest_log::register_all(lua)?;
     lua.exec(ERA_COMPAT_BOOTSTRAP_LUA)?;
     Ok(())
 }

@@ -425,6 +425,8 @@ pub(crate) mod wand_equipped;
 pub(crate) mod web_ticket;
 pub(crate) mod window_mode;
 pub use window_mode::WindowMode;
+#[cfg(any(feature = "client-wrath", classic_client_api))]
+pub(crate) mod legacy_quest_log;
 pub(crate) mod spell_autocast;
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) mod spell_base_cooldown;

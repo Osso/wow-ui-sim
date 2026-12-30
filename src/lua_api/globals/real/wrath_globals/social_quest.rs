@@ -3,7 +3,6 @@
 use super::quest_actions as actions;
 use super::quest_log as log;
 use super::quest_rewards as rewards;
-use super::quest_timers as timers;
 use super::social;
 use super::social_guild as guild;
 use super::unit_menu as menu;
@@ -25,7 +24,6 @@ pub(super) const FUNCTIONS: Functions = &[
     ("GetNumQuestLogChoices", rewards::get_num_quest_log_choices),
     ("GetNumQuestLogEntries", log::get_num_quest_log_entries),
     ("GetPVPDesired", menu::get_pvp_desired),
-    ("GetQuestIndexForTimer", timers::get_quest_index_for_timer),
     ("GetQuestItemLink", rewards::get_quest_item_link),
     ("GetQuestLink", log::get_quest_link),
     ("GetQuestLogChoiceInfo", rewards::get_quest_log_choice_info),
@@ -33,10 +31,8 @@ pub(super) const FUNCTIONS: Functions = &[
     ("GetQuestLogItemLink", rewards::get_quest_log_item_link),
     ("GetQuestLogPushable", actions::get_quest_log_pushable),
     ("GetQuestLogSelection", log::get_quest_log_selection),
-    ("GetQuestLogTimeLeft", timers::get_quest_log_time_left),
     ("GetQuestLogTitle", log::get_quest_log_title),
     ("GetQuestSortIndex", log::get_quest_sort_index),
-    ("GetQuestTimers", timers::get_quest_timers),
     ("GetQuestWatchIndex", actions::get_quest_watch_index),
     (
         "GetQuestWorldMapAreaID",
@@ -68,7 +64,6 @@ pub(super) const FUNCTIONS: Functions = &[
     ("SetLootMethod", menu::set_loot_method),
     ("SetPVP", menu::set_pvp),
     ("SetRaidDifficulty", menu::set_raid_difficulty),
-    ("ShiftQuestWatches", actions::shift_quest_watches),
     ("SortWho", crate::c_api::who_routing::sort_who),
     ("StartDuel", menu::start_duel),
     ("TogglePVP", crate::c_api::c_pvp::pvp_flag::toggle_pvp),
