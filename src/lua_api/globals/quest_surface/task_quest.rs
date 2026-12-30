@@ -122,7 +122,7 @@ pub fn get_quest_log_time_left(state: &mut LuaState) -> LuaResult<u32> {
     }
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(any(modern_retail_api, classic_client_api))]
 pub fn get_quest_log_special_item_cooldown(state: &mut LuaState) -> LuaResult<u32> {
     let index = Option::<i32>::from_stack(state, 1)?.unwrap_or_default();
     let item_id = borrow_state(state)?
@@ -152,7 +152,14 @@ pub fn get_quest_log_special_item_info(state: &mut LuaState) -> LuaResult<u32> {
     let Some(&item_id) = inputs.special_item_ids_by_log_index.get(&index) else {
         return Ok(0);
     };
-    let charges = inputs.special_item_charges.get(&index).copied();
+    // INFERRED: an item without charges has 0 on the classic clients. The Mists tracker draws itself
+    // again each frame while this value is nil (`Wrath/WatchFrame.lua:1305`).
+    let no_charges = cfg!(classic_client_api).then_some(0);
+    let charges = inputs
+        .special_item_charges
+        .get(&index)
+        .copied()
+        .or(no_charges);
     let (link, icon) = quest_item_presentation(&sim, item_id);
     drop(sim);
     let link = link.map_or(Val::Nil, |link| create_string(state, &link));
@@ -166,7 +173,7 @@ pub fn get_quest_log_special_item_info(state: &mut LuaState) -> LuaResult<u32> {
 // R88h262: the stock tracker consumes a link and file texture. The exact
 // native owned-copy selection is UNKNOWN; use the first modeled carried copy.
 fn quest_item_presentation(sim: &crate::lua_api::SimState, item_id: u32) -> (Option<String>, u32) {
-    if !ACTIVE.uses_retail_model() {
+    if !ACTIVE.uses_retail_model() && !cfg!(classic_client_api) {
         return (None, item_id);
     }
     let owned = sim
@@ -190,7 +197,7 @@ fn quest_item_presentation(sim: &crate::lua_api::SimState, item_id: u32) -> (Opt
 }
 
 // INFERRED from Blizzard_ObjectiveTrackerShared.lua:53–67.
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(any(feature = "retail-12-1-5", classic_client_api))]
 pub fn is_quest_log_special_item_in_range(state: &mut LuaState) -> LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
     let sim = borrow_state(state)?;
@@ -205,6 +212,22 @@ pub fn is_quest_log_special_item_in_range(state: &mut LuaState) -> LuaResult<u32
         Val::Num(if in_range { 1.0 } else { 0.0 })
     }));
     Ok(1)
+}
+
+/// A classic client uses the carried item, as a click in the bag does.
+#[cfg(classic_client_api)]
+pub fn use_quest_log_special_item(state: &mut LuaState) -> LuaResult<u32> {
+    let index = i32::from_stack(state, 1)?;
+    let item = borrow_state(state)?
+        .quest_log_entries
+        .quest_special_item_inputs
+        .special_item_ids_by_log_index
+        .get(&index)
+        .copied();
+    if let Some(item_id) = item {
+        crate::c_api::item_spell::use_item_by_id(state, item_id, None)?;
+    }
+    Ok(0)
 }
 
 #[cfg(feature = "retail-12-1-5")]

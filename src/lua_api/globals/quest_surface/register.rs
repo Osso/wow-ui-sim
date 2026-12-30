@@ -259,14 +259,14 @@ pub const GLOBAL_QUEST_FUNCTIONS: &[(&str, SurfaceFn)] = &[
         "GetQuestLogSpecialItemInfo",
         get_quest_log_special_item_info,
     ),
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(any(feature = "retail-12-1-5", classic_client_api))]
     ("UseQuestLogSpecialItem", use_quest_log_special_item),
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(any(feature = "retail-12-1-5", classic_client_api))]
     (
         "IsQuestLogSpecialItemInRange",
         is_quest_log_special_item_in_range,
     ),
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(any(modern_retail_api, classic_client_api))]
     (
         "GetQuestLogSpecialItemCooldown",
         get_quest_log_special_item_cooldown,

@@ -7,6 +7,8 @@ VERIFIED: `Blizzard_ObjectiveTrackerShared.xml:4–23` selects the original ques
 - [ ] Clicking the original quest-item button submits the current quest ID and its associated item ID.
 - [ ] Headers and absent special items do not submit a request. Submission does not independently remove an item or complete the quest.
 
+- [ ] Mists, Era and Anniversary have `UseQuestLogSpecialItem`, `IsQuestLogSpecialItemInRange` and `GetQuestLogSpecialItemCooldown` (VERIFIED names: both classic captures). The click in the Mists tracker (`Blizzard_UIPanels_Game/Wrath/WatchFrame.lua:1342`) uses the first copy that the player carries, as `C_Item.UseItemByName` does (INFERRED). `GetQuestLogSpecialItemInfo` gives link and picture of that copy, and 0 charges when no charges are supplied (INFERRED).
+
 ## Implementation inventory
 
 - `src/c_api/quest_special_item.rs` holds outgoing requests separately from cache lookups.
@@ -14,6 +16,7 @@ VERIFIED: `Blizzard_ObjectiveTrackerShared.xml:4–23` selects the original ques
 
 ## Tests asserting this spec
 
+- `tests/classic_quest_buttons.rs`: the Mists tracker button uses the carried item.
 - `tests/retail_visible_ui_18.rs`: original tracker item buttons submit two different tracked quests and items.
 
 ## Out of scope

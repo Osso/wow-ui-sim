@@ -284,3 +284,29 @@ fn the_abandon_button_removes_the_quest_only_after_the_confirmation() {
     click_abandon(&env, 1);
     assert!(!listed(), "Yes removes the quest");
 }
+
+/// The Mists tracker shows the usable item of a watched quest; a click uses the carried item.
+#[cfg(feature = "client-mists")]
+#[test]
+fn the_tracker_button_uses_the_quest_item() {
+    let env = tracker_env();
+    run(
+        &env,
+        r#"
+        A_Admin.SetManualClock(100)
+        local HEARTHSTONE = 6948
+        assert(C_Item.GetItemCount(HEARTHSTONE) > 0)
+        local row = GetQuestIndexForWatch(1)
+        A_Admin.SetQuestLogSpecialItem(row, HEARTHSTONE)
+        drawTracker()
+        local button = WatchFrameItem1
+        assert(button:IsVisible() and button:GetID() == row)
+        assert(WatchFrameItem1IconTexture:GetTexture() == C_Item.GetItemIconByID(HEARTHSTONE))
+        A_Admin.AdvanceTime(.3)
+        assert(not WatchFrameItem1HotKey:IsShown(), 'no range is known')
+        assert(not UnitCastingInfo('player'))
+        button:Click('LeftButton')
+        assert(UnitCastingInfo('player') == C_Item.GetItemSpell(HEARTHSTONE), 'the item is used')
+        "#,
+    );
+}
