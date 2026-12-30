@@ -1936,10 +1936,9 @@ fn submit_real_character_creation(env: &WowLuaEnv) {
         assert(CharacterCreateFrame.NameChoiceFrame.EditBox:GetText() == "Newhero")
     "#,
     );
-    // R88et-c and R88h207 item 6 verify native dispatch entry, not completion
-    // of the installed Lua callback before the next statement. Give the
-    // simulator its host callback boundary before checking the actual button.
+    // The name reaches the button in OnTextChanged, which the next frame update sends.
     let submission = submission.and_then(|_| {
+        env.fire_on_update(0.016)?;
         env.exec(
             r#"
         local button = CharacterCreateFrame.ForwardButton

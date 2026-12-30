@@ -183,6 +183,8 @@ fn original_transfer_editbox_notifies_for_changes_not_empty_or_equal_writes() {
     // R88h259: the constructor has a pending change even without SetText.
     assert_eq!((&initial.0[..], initial.1), ("0", Some(0)));
     assert!(initial.2.contains("changed:0:false"));
+    // The stock handler writes "0" in that callback. Its own change is sent in the next update.
+    env.fire_on_update(0.016).unwrap();
     env.exec("TransferEdits = {}; TransferProbe:SetText(TransferProbe:GetText())")
         .unwrap();
     env.fire_on_update(0.016).unwrap();
