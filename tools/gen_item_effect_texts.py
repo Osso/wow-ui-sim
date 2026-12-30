@@ -85,8 +85,6 @@ LEVEL_AMOUNT = rf"(?:\$(?:[*/]\d+;)?#\d+[smoSMO]|{TALENT_AMOUNT.replace('(', '(?
 # The damage or the delay of a weapon: `weapon_values.rs` has the value.
 WEAPON = r"(?:[mor]w[bs]?|[MOR]W[BS]?)"
 WEAPON_TOKEN = re.compile(rf"\${WEAPON}(?![A-Za-z0-9])")
-# `$mwb` and `$mws`: the damage and the delay of the item itself. The simulator does not have them.
-ITEM_TOKEN = re.compile(r"\$(?:[mor]w[bs]|[MOR]W[BS])(?![A-Za-z0-9])")
 # The attack power, the spell power, the attributes, the maximum health, the level or a value of a weapon in `${...}`;
 # the resolver has the value.
 POWER = rf"\$(?:@versadmg(?!red)|@(?:[ac]dataelem|traitentryrank)\d+|[RO]?AP|[ro]?ap|SP(?:FR|FI|[HNSA])?|sp|AGI|agi|STA|sta|STR|str|INT|int|SPI|spi|MHP|mhp|pctH|mas|mastery|pl|PL|{WEAPON})(?![A-Za-z0-9])"
@@ -674,13 +672,6 @@ def read_rows(path):
     return re.findall(r"^(\d+)\t(.*)\t([^\t]*)\n(?=\d+\t|\Z)", path.read_bytes().decode(), re.M)
 
 
-def raw_reason(client, text):
-    """Why Wrath and Era do not get a text with a value that the simulator does not have."""
-    if client in ("wrath", "era") and ITEM_TOKEN.search(text):
-        return "damage or delay of a weapon"
-    return None
-
-
 def spell_rows(text, spells, replaced, left_out):
     """A spell in `replaced` without a text in the client has an empty row, so it does not show the Retail text."""
     for spell in sorted(spells):
@@ -688,7 +679,6 @@ def spell_rows(text, spells, replaced, left_out):
             left_out[spell] = "no spell row"
             continue
         description, reason = text.certain_text(spell)
-        reason = reason or raw_reason(text.tables.client, description)
         has_no_text = spell in replaced and not (text.spells[spell]["Description_lang"] or "").strip()
         if reason and not has_no_text:
             left_out[spell] = reason

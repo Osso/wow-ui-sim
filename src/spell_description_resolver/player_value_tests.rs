@@ -185,6 +185,27 @@ fn wrath_life_tap_reads_the_spirit() {
     assert_eq!(amounts(100.0), [without[0] + 150, without[1]]);
 }
 
+#[cfg(feature = "client-wrath")]
+#[test]
+fn wrath_rend_uses_the_weapon_damage_and_delay() {
+    let mut sim = player(8);
+    sim.player.equipped_items.clear();
+    // 280 attack power / 14, times 2 seconds unarmed.
+    let rend = |sim: &SimState, damage| {
+        assert_eq!(
+            resolve_spell_description(sim, 772),
+            format!(
+                "Wounds the target causing them to bleed for 25 damage plus an additional {damage} (based on weapon damage) over 15 sec."
+            )
+        );
+    };
+    rend(&sim, 40);
+    // The mace adds (20 + 38) / 2 and changes the delay to 2.6 seconds.
+    let mace = crate::lua_api::state::EquippedItem::new(2848);
+    sim.player.equipped_items.insert(16, mace);
+    rend(&sim, 81);
+}
+
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn forever_spells_read_the_spirit() {
