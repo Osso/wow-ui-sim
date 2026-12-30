@@ -215,3 +215,27 @@ fn the_battlemaster_window_lists_the_sorted_battlegrounds() {
     .unwrap();
     assert_no_lua_errors(&env);
 }
+
+/// Tab 3 is the arena page, tab 4 the war games.
+#[cfg(feature = "client-mists")]
+#[test]
+fn the_battlemaster_window_opens_its_arena_and_war_game_pages() {
+    let env = classic_env();
+    env.exec(
+        r#"
+        A_Admin.SetPlayerLevel(90)
+        A_Admin.SetCurrentArenaSeason(15)
+        A_Admin.FireEvent('BATTLEFIELDS_SHOW', false, 2)
+        PVPFrameTab3:Click()
+        assert(PVPTeamManagementFrame:IsVisible())
+        PVPTeam_OnEnter(PVPTeam1)
+        assert(not PVPTeam1Highlight:IsShown(), 'no arena team')
+        PVPTeam_OnLeave(PVPTeam1)
+        PVPFrameTab4:Click()
+        assert(WarGamesFrame:IsVisible())
+        assert(GetNumWarGameTypes() > 0)
+        "#,
+    )
+    .unwrap();
+    assert_no_lua_errors(&env);
+}
