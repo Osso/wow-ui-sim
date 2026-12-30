@@ -62,7 +62,7 @@ pub(super) fn get_config_info(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// UNKNOWN: the stored name of a config that is no combat config. It is empty here.
-pub(super) fn config_name(id: i32, kind: i32) -> &'static str {
+fn config_name(id: i32, kind: i32) -> &'static str {
     match id {
         101 => "Holy Mythic+",
         102 => "Holy Raid",
