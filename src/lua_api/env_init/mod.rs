@@ -316,6 +316,9 @@ fn publish_verified_members(lua: &mut rilua::Lua, screen_kind: ScreenKind) -> cr
             "R88y verified members have no simulator implementation"
         );
     }
+    // VERIFIED for Retail, PTR, Forever and Mists: only a secure environment can have this name.
+    // The captures of the other clients do not have it.
+    LuaApiMut::set_global_val(lua, "GetForbiddenObjectTable", Val::Nil)?;
     frames::init_frame_metatable(lua)
 }
 

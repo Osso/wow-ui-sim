@@ -400,6 +400,7 @@ GetFailedTalentIDs # not-yet: wowless 71427 only
 GetFlexRaidDungeonInfo # not-yet: wowless 71427 only
 GetFlyoutID # not-yet: wowless 71427 only
 GetFollowerTypeIDFromSpell # not-yet: wowless 71427 only
+GetForbiddenObjectTable # not-yet: native secure environment only
 GetGMTicket # not-yet: wowless 71427 only
 GetGraphicsAPIs # not-yet: temporary Lua workaround; wowless 71427 only
 GetGuildBankBonusDepositMoney # not-yet: wowless 71427 only
