@@ -288,7 +288,6 @@ pub mod c_edit_mode_cache;
 pub mod c_encounter_events;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod c_encounter_journal_map;
-#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 pub(crate) mod c_encounter_timeline;
 #[cfg(feature = "encounter-warning-settings")]
 pub(crate) mod c_encounter_warnings;
@@ -1063,7 +1062,6 @@ fn register_runtime_utility_tables(state: &mut LuaState) -> LuaResult<()> {
         c_garrison_trees::register(state)?;
     }
     c_damage_meter::register(state)?;
-    #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
     c_encounter_timeline::register(state)?;
     c_intl::register(state)?;
     #[cfg(feature = "aura-containers")]

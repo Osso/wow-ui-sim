@@ -52,6 +52,8 @@ fn user_defaults_batch2_quest_difficulty_untuned_bands() {
     }
 }
 
+/// Classic clients have no `GetQuestWatchType` and no `AddQuestWatch` in `C_QuestLog`.
+#[cfg(modern_retail_api)]
 #[test]
 fn user_defaults_batch2_quest_watch_membership() {
     let env = crate::common::panel_fixtures::started_panel_env();

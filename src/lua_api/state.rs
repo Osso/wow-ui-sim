@@ -193,7 +193,6 @@ macro_rules! build_empty_sim_state {
             gamepad_allow_hover_events_with_free_look: false,
             #[cfg(feature = "weather-state")]
             weather: crate::c_api::c_weather::WeatherState::default(),
-            #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
             encounter_timeline: crate::c_api::c_encounter_timeline::Timeline::default(),
             scripts: ScriptRegistry::default(),
             ui_reload_requested: false,
@@ -297,7 +296,6 @@ macro_rules! build_empty_sim_state {
             unit_observations: Default::default(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             unit_power_bars: Default::default(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             legacy_sound_drivers: Default::default(),
             guild_bank_logs: Default::default(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -1980,7 +1978,7 @@ macro_rules! build_empty_runtime_state {
             last_account_store_refund_request: None,
             account_store_refund_succeeds: true,
             last_account_store_storefront_info_request: None,
-            fps: 0.0,
+            fps: 60.0,
             rot_damage_level: 0,
             start_time: $start_time,
         }

@@ -826,6 +826,35 @@ fn create_frame_id_argument_wins_over_set_id_in_on_load() {
         .unwrap();
 }
 
+/// The form of ArenaEnemyMatchFrame1 and its pet frame. The KeyValues make the loader create
+/// the instance with generated Lua code.
+#[test]
+fn template_child_on_load_reads_the_xml_id_of_its_parent() {
+    let t = load_test_xml(
+        "xml-id-before-template-children",
+        r#"<Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Frame name="ParentIDTemplate" virtual="true">
+                <Frames><Frame parentKey="child"><Scripts>
+                    <OnLoad>self.parentID = self:GetParent():GetID()</OnLoad>
+                </Scripts></Frame></Frames>
+            </Frame>
+            <Frame name="ParentIDHolder"><Frames>
+                <Frame name="ParentIDInstance" inherits="ParentIDTemplate" id="3">
+                    <KeyValues><KeyValue key="layoutIndex" value="5" type="number"/></KeyValues>
+                </Frame>
+            </Frames></Frame>
+        </Ui>"#,
+    );
+    t.env
+        .exec(
+            r#"
+            assert(ParentIDInstance.child.parentID == 3, ParentIDInstance.child.parentID)
+            assert(ParentIDInstance:GetID() == 3 and ParentIDInstance.layoutIndex == 5)
+            "#,
+        )
+        .unwrap();
+}
+
 /// The form of BarberShopFrame. The frame has no parent from the start, so its children see no
 /// hidden ancestor and its own scripts wait for OnLoad.
 #[test]

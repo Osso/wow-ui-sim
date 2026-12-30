@@ -70,6 +70,7 @@ if rawget(_G, "GetTalentInfo") == nil then
 end
 "#;
 
+#[cfg(modern_retail_api)]
 const LEGACY_TALENT_SKILL_DEFAULTS_LUA: &str = r#"
 if rawget(_G, "GetTalentInfoBySpecialization") == nil then
     function GetTalentInfoBySpecialization(_specIndex, _tier, _column)
@@ -77,37 +78,6 @@ if rawget(_G, "GetTalentInfoBySpecialization") == nil then
     end
 end
 
-"#;
-
-#[cfg(not(modern_retail_api))]
-const LEGACY_PVP_TALENT_SLOT_INFO_DEFAULT_LUA: &str = r#"
-local function numberArgument(value)
-    if type(value) == "number" then
-        return value
-    end
-
-    return nil
-end
-
-local function isValidPvpTalentSlot(slotIndex)
-    return slotIndex == 1 or slotIndex == 2 or slotIndex == 3
-end
-
-if rawget(_G, "GetPvpTalentSlotInfo") == nil then
-    function GetPvpTalentSlotInfo(slotIndex)
-        slotIndex = numberArgument(slotIndex)
-        if slotIndex == nil or not isValidPvpTalentSlot(slotIndex) then
-            return nil
-        end
-
-        return {
-            enabled = true,
-            locked = false,
-            selectedTalentID = 0,
-            slotIndex = slotIndex,
-        }
-    end
-end
 "#;
 
 #[cfg(feature = "client-mists")]
@@ -132,6 +102,7 @@ end
 "#;
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
+    #[cfg(modern_retail_api)]
     lua.exec(LEGACY_TALENT_SKILL_DEFAULTS_LUA)?;
     #[cfg(not(modern_retail_api))]
     apply_classic_defaults(lua)?;
@@ -145,7 +116,6 @@ fn apply_classic_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
         lua.exec(LEGACY_TALENT_ROW_DEFAULTS_LUA)?;
         lua.exec(LEGACY_TALENT_INFO_DEFAULT_LUA)?;
     }
-    lua.exec(LEGACY_PVP_TALENT_SLOT_INFO_DEFAULT_LUA)?;
     #[cfg(feature = "client-mists")]
     lua.exec(LEGACY_SKILL_DEFAULTS_LUA)?;
     Ok(())

@@ -33,6 +33,11 @@ Not inherited:
 
 - [ ] A frame does not take `id` from a template.
 
+Order:
+
+- [ ] The own `id` of a frame applies before its templates, so OnLoad of a
+  template child reads it with `self:GetParent():GetID()`.
+
 ## How it works
 
 - [XML template system](../wiki/systems/xml-template-system.md)

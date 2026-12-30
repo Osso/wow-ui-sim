@@ -23,7 +23,7 @@
 - [ ] The specific list of the Retail PvP panel shows the rows that the player can enter: 13 at level 70, 15 at level 90.
 - [ ] Mists: `C_PvP.GetWorldPVPAreaInfo` takes the index of this list, as the vendor panel does. A row with such a zone returns 1 as the last value of `GetBattlegroundInfo` (INFERRED).
 - [ ] Only the classic clients have `GetWorldPVPAreaInfo`, `GetHolidayBGInfo`, `GetLocklistMap`, `GetLocklistMapName`, `SetLocklistMap` and `ClearLocklistMap` in `C_PvP`. No client has them as globals. VERIFIED in the wowless API dumps of Retail, PTR, Forever, Mists and Era; INFERRED for the others.
-- [ ] Only Wrath has the globals `JoinBattlefield` and `RequestBattlefieldPositions`. The other clients join with `C_PvP.JoinBattlefield`.
+- [ ] Only Wrath has the globals `JoinBattlefield` and `RequestBattlefieldPositions`. The other clients join with `C_PvP.JoinBattlefield`. `RequestBattlefieldPositions` fires no event (INFERRED: the stock UI asks on every frame).
 - [ ] The random Training Grounds queues are `C_PvP.JoinRandomTrainingGroundArena` and `C_PvP.JoinRandomTrainingGroundBG`; the button of `Blizzard_PVPUI.lua` calls both. The wins of the day are `HasRandomTrainingGroundArenaWinToday` and `HasRandomTrainingGroundBGWinToday`. VERIFIED names (wowless API dumps 12.1.7 and 1.60.1).
 - [ ] The short and long descriptions come from the table. The battlemaster window of Era shows the long one.
 - [ ] `isRandom` is true for row 32 (INFERRED).

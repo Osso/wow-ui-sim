@@ -81,6 +81,7 @@ fn specialization_talent_info_uses_distinct_queries() {
     assert_eq!(results, (None, None));
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn get_talent_info_by_specialization_returns_nil() {
     let env = env();
@@ -290,36 +291,6 @@ fn specialization_class_id_preserves_non_retail_player_selection() {
             65
         }
     );
-}
-
-// ── PvP talents ───────────────────────────────────────────────────────────────
-
-#[cfg(not(feature = "retail-12-1-5"))]
-#[test]
-#[cfg(not(modern_retail_api))]
-fn get_pvp_talent_slot_info_returns_table_for_valid_slots() {
-    let env = env();
-    let (slot_index, enabled, locked, selected): (i32, bool, bool, i32) = env
-        .eval(
-            r#"
-            local t = GetPvpTalentSlotInfo(2)
-            return t.slotIndex, t.enabled, t.locked, t.selectedTalentID
-            "#,
-        )
-        .unwrap();
-    assert_eq!(slot_index, 2);
-    assert!(enabled);
-    assert!(!locked);
-    assert_eq!(selected, 0);
-}
-
-#[cfg(not(feature = "retail-12-1-5"))]
-#[test]
-#[cfg(not(modern_retail_api))]
-fn get_pvp_talent_slot_info_nil_for_out_of_range_slot() {
-    let env = env();
-    let v: Option<String> = env.eval("return GetPvpTalentSlotInfo(4)").unwrap();
-    assert_eq!(v, None);
 }
 
 // ── Arena opponent spec ───────────────────────────────────────────────────────

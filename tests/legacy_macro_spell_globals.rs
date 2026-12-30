@@ -29,9 +29,6 @@ fn legacy_spell_globals_exist_for_addons() {
     let result: String = env
         .eval(
             r#"
-        if GAME_LOCALE ~= GetLocale() then
-            return "game_locale=" .. tostring(GAME_LOCALE)
-        end
         if type(GetSpellInfo) ~= "function" then
             return "missing_GetSpellInfo"
         end

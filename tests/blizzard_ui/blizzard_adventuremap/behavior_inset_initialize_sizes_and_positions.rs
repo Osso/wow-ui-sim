@@ -19,29 +19,29 @@ const EXPECTED_ANCHOR_Y: f64 = -(CANVAS_HEIGHT * NORMALIZED_Y);
 post_wrath_ui_fixture! {
 #[test]
 fn adventure_map_inset_initialize_sizes_textures_and_positions() {
-    with_blizzard_addon_startup_shape(&[ROOT], &[], |env, _loaded| {
+    with_blizzard_addon_startup_shape(&[ROOT, "Blizzard_GarrisonUI"], &[], |env, _loaded| {
         let surface: InsetInitializeSurface = env
             .eval(&format!(
                 r#"
-                local canvas = AdventureMapFrame:GetCanvas()
+                local canvas = OrderHallMissionFrame.MapTab:GetCanvas()
                 canvas:SetSize({CANVAS_WIDTH}, {CANVAS_HEIGHT})
 
-                local inset = AdventureMapFrame:GetMapInsetPool():Acquire()
+                local inset = OrderHallMissionFrame.MapTab:GetMapInsetPool():Acquire()
                 inset.BuildDetailTiles = function(self, insetIndex, numDetailTiles)
                     self.observedInsetIndex = insetIndex
                     self.observedNumDetailTiles = numDetailTiles
                 end
-                AdventureMapFrame.GetScaleForMaxZoom = function()
+                OrderHallMissionFrame.MapTab.GetScaleForMaxZoom = function()
                     return 2
                 end
-                AdventureMapFrame.OnMapInsetSizeChanged = function(self, mapID, insetIndex, expanded)
+                OrderHallMissionFrame.MapTab.OnMapInsetSizeChanged = function(self, mapID, insetIndex, expanded)
                     self.observedMapID = mapID
                     self.observedInsetIndex = insetIndex
                     self.observedInsetExpanded = expanded
                 end
 
                 inset:Initialize(
-                    AdventureMapFrame,
+                    OrderHallMissionFrame.MapTab,
                     true,
                     7,
                     619,
@@ -67,7 +67,7 @@ fn adventure_map_inset_initialize_sizes_textures_and_positions() {
                        xOfs,
                        yOfs,
                        inset.observedNumDetailTiles,
-                       AdventureMapFrame.observedInsetExpanded
+                       OrderHallMissionFrame.MapTab.observedInsetExpanded
                 "#
             ))
             .expect("AdventureMap inset Initialize probe must run cleanly");
