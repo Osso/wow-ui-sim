@@ -455,7 +455,8 @@ pub(super) struct DrawnAnimation<'a> {
 /// VERIFIED (clean-room 136): reverse play starts at the highest order, and a
 /// lower order applies nothing.
 /// VERIFIED (clean-room 263): a stopped animation of the running order applies
-/// nothing.
+/// nothing. VERIFIED (clean-room 258): a finished one applies the end value of
+/// the present direction.
 pub(super) fn drawn_animations(group: &AnimGroupState) -> Vec<DrawnAnimation<'_>> {
     let orders = playback_orders(group);
     let Some(running) = running_position(group, orders.len()) else {
@@ -486,12 +487,16 @@ fn draw_end(group: &AnimGroupState, index: usize) -> DrawnAnimation<'_> {
 
 fn draw_current(group: &AnimGroupState, index: usize) -> Option<DrawnAnimation<'_>> {
     let animation = &group.animations[index];
-    (animation.phase != AnimPhase::Stopped).then_some(DrawnAnimation {
-        animation,
-        index,
-        progress: animation.smooth_progress,
-        in_delay: animation.in_delay,
-    })
+    match animation.phase {
+        AnimPhase::Stopped => None,
+        AnimPhase::Finished => Some(draw_end(group, index)),
+        AnimPhase::Started | AnimPhase::Paused => Some(DrawnAnimation {
+            animation,
+            index,
+            progress: animation.smooth_progress,
+            in_delay: animation.in_delay,
+        }),
+    }
 }
 
 /// Set the group back to the start of its first order, which starts next.
