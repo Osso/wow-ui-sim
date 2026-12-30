@@ -222,6 +222,22 @@ fn a_unit_has_the_roles_of_its_class() {
     .unwrap();
 }
 
+/// The roles come from the class: a druid of level 5 without a specialization has all three.
+#[test]
+fn a_hybrid_without_a_specialization_has_all_roles_of_its_class() {
+    let env = env();
+    env.exec("A_Admin.SetPlayerClass(11) A_Admin.SetPlayerLevel(5)")
+        .unwrap();
+    env.state().borrow_mut().player.active_spec_index = 0;
+    for query in [
+        "UnitGetAvailableRoles('player')",
+        "C_LFGList.GetAvailableRoles()",
+    ] {
+        let roles: (bool, bool, bool) = env.eval(&format!("return {query}")).unwrap();
+        assert_eq!(roles, (true, true, true), "{query}");
+    }
+}
+
 /// With rule 93 on another value than 2, a mage cannot be the healer of the group.
 #[cfg(feature = "client-wowforever")]
 #[test]
