@@ -134,8 +134,6 @@ fn create_engine_frame_children(
     create_default_chat_frame(widgets, ui_parent_id, owner);
 }
 
-/// `UIParent` has the two points of `setAllPoints` from the start, as in the XML of the
-/// Classic clients. The start-up code sets `TOPLEFT` again without `ClearAllPoints`.
 fn create_ui_parent(
     widgets: &mut WidgetRegistry,
     screen_width: f32,
@@ -150,10 +148,16 @@ fn create_ui_parent(
         Some((screen_width, screen_height)),
         owner,
     );
+    fill_screen(widgets, id);
+    id
+}
+
+/// `UIParent` and `WorldFrame` have two points on the screen from the start (clean-room
+/// answer 538). The stock code moves `TOPLEFT` without `ClearAllPoints`.
+fn fill_screen(widgets: &mut WidgetRegistry, id: u64) {
     if let Some(frame) = widgets.get_mut(id) {
         frame.set_all_points(None);
     }
-    id
 }
 
 fn create_world_frame(
@@ -162,7 +166,7 @@ fn create_world_frame(
     screen_height: f32,
     owner: u16,
 ) {
-    register_builtin_frame(
+    let id = register_builtin_frame(
         widgets,
         WidgetType::WorldFrame,
         "WorldFrame",
@@ -172,6 +176,7 @@ fn create_world_frame(
         true,
         Some(FrameStrata::World),
     );
+    fill_screen(widgets, id);
 }
 
 fn create_navigation_frame(widgets: &mut WidgetRegistry, owner: u16) {

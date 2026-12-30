@@ -381,7 +381,7 @@ fn the_start_up_point_of_ui_parent_keeps_the_rects_valid() {
     env()
         .exec(&format!(
             r#"{QUERIED_PARENT}
-            assert(UIParent:GetNumPoints() == 2)
+            assert(UIParent:GetNumPoints() == 2 and WorldFrame:GetNumPoints() == 2)
             local frames = {{ anchored = Anchored(UIParent, UIParent) }}
             UIParent:GetRect() frames.anchored:GetRect()
             AssertValid(true, frames)
