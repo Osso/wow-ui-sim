@@ -17,6 +17,7 @@ pub fn emit() {
     emit_collections_api();
     emit_scenario_api();
     emit_group_finder_api();
+    emit_community_api();
     emit_black_market_api();
     emit_client_map_tables();
     emit_trade_skill_ui_api();
@@ -78,6 +79,24 @@ fn emit_group_finder_api() {
         println!("cargo:rerun-if-env-changed={variable}");
         if std::env::var_os(variable).is_some() {
             println!("cargo:rustc-cfg=group_finder_api");
+        }
+    }
+}
+
+/// Every client but 3.3.5a: they share the communities, the guild news and the guild requests.
+fn emit_community_api() {
+    println!("cargo:rustc-check-cfg=cfg(community_api)");
+    for feature in [
+        "RETAIL_12_1_5",
+        "CLIENT_WOWFOREVER",
+        "CLIENT_MISTS",
+        "CLIENT_ERA",
+        "CLIENT_ANNIVERSARY",
+    ] {
+        let variable = format!("CARGO_FEATURE_{feature}");
+        println!("cargo:rerun-if-env-changed={variable}");
+        if std::env::var_os(variable).is_some() {
+            println!("cargo:rustc-cfg=community_api");
         }
     }
 }

@@ -654,21 +654,13 @@ fn register_compat_and_admin(lua: &mut rilua::Lua) -> crate::Result<()> {
 
 fn register_bank_stable_and_auction_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::bank_storage_verbs::register_guild_tabard_files(lua)?;
-    #[cfg(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever",
-        feature = "client-wrath"
-    ))]
+    #[cfg(any(community_api, feature = "client-wrath"))]
     super::bank_storage_verbs::register_guild_bank_globals(lua)?;
-    #[cfg(classic_client_api)]
-    super::bank_storage_verbs::register_guild_bank_permission_globals(lua)?;
-    #[cfg(vanilla_client_api)]
-    super::bank_storage_verbs::register_guild_bank_gold_limit_globals(lua)?;
     #[cfg(classic_client_api)]
     super::real::classic_pet_stable::register(lua)?;
     super::real::legacy_auction::register_all(lua)?;
     #[cfg(feature = "client-mists")]
-    super::bank_storage_verbs::register_all(lua)?;
+    super::bank_storage_verbs::register_c_guild_bank(lua.state_mut())?;
     Ok(())
 }
 

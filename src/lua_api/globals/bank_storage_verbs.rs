@@ -1,6 +1,5 @@
 //! Shared guild-tabard and bank storage globals.
 
-use crate::c_api::ensure_namespace;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::real::texture_result::{push_texture, stored_path};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
@@ -8,8 +7,6 @@ use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, RustFn, Val};
 use sim_inventory::BagItem;
-
-const MAX_BANK_BAG_SLOTS: i32 = 7;
 
 pub fn register_guild_tabard_files(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetGuildTabardFiles", get_guild_tabard_files)?;
@@ -20,30 +17,7 @@ pub fn register_guild_tabard_files(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
-pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
-    register_bank_globals(lua)?;
-    register_guild_bank_globals(lua)?;
-    register_c_guild_bank(lua.state_mut())?;
-    Ok(())
-}
-
-fn register_bank_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
-    // The classic clients register theirs in `real::classic_bank`.
-    if crate::lua_api::state::classic_bag_layout::layout().is_some() {
-        return Ok(());
-    }
-    LuaApiMut::register_function(lua, "GetNumBankSlots", get_num_bank_slots)?;
-    LuaApiMut::register_function(lua, "GetBankSlotCost", get_bank_slot_cost)?;
-    LuaApiMut::register_function(lua, "PurchaseSlot", purchase_slot)?;
-    LuaApiMut::register_function(
-        lua,
-        "BankButtonIDToInvSlotID",
-        bank_button_id_to_inv_slot_id,
-    )?;
-    Ok(())
-}
-
-/// Legacy guild-bank globals of the Retail, Forever, Wrath and Mists
+/// Legacy guild-bank globals of the Retail, Forever and classic
 /// `Blizzard_GuildBankUI`. Every name in `GUILD_BANK_GLOBALS` is a `_G` row in
 /// `data/secure-publication/retail-12-1-5-70688.csv`. The pinned
 /// `Blizzard_APIDocumentationGenerated` trees document none of them.
@@ -67,8 +41,10 @@ fn register_guild_bank_action_globals(lua: &mut rilua::Lua) -> crate::Result<()>
         "SplitGuildBankItem",
         crate::lua_api::globals::real::guild_bank_withdrawal::split_guild_bank_item,
     )?;
+    #[cfg(any(feature = "retail-12-1-5", classic_client_api))]
+    register_guild_bank_permission_globals(lua)?;
     #[cfg(feature = "retail-12-1-5")]
-    register_retail_guild_bank_globals(lua)?;
+    crate::c_api::guild_bank_capability::register(lua.state_mut())?;
     LuaApiMut::register_function(lua, "BuyGuildBankTab", buy_guild_bank_tab)?;
     LuaApiMut::register_function(lua, "SetGuildBankTabInfo", set_guild_bank_tab_info)?;
     Ok(())
@@ -105,34 +81,12 @@ const GUILD_BANK_GLOBALS: &[(&str, RustFn)] = &[
     ("CanEditGuildBankTabInfo", can_edit_guild_bank_tab_info),
 ];
 
-#[cfg(feature = "retail-12-1-5")]
-fn register_retail_guild_bank_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
-    register_guild_bank_permission_globals(lua)?;
-    crate::c_api::guild_bank_capability::register(lua.state_mut())
-}
-
-/// Gold limit of the selected rank, for the guild control window of Era and
-/// Anniversary (`Classic/FriendsFrame.lua:2546,2683,2685`).
-#[cfg(vanilla_client_api)]
-pub fn register_guild_bank_gold_limit_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
-    LuaApiMut::register_function(
-        lua,
-        "GetGuildBankWithdrawGoldLimit",
-        get_guild_bank_withdraw_gold_limit,
-    )?;
-    LuaApiMut::register_function(
-        lua,
-        "SetGuildBankWithdrawGoldLimit",
-        set_guild_bank_withdraw_gold_limit,
-    )
-}
-
 /// Tab permissions of the selected rank, for the guild control panels
 /// (`Blizzard_GuildControlUI.lua:97,105,160` and, on Classic,
 /// `FriendsFrame.lua:2576,2794,2798`). Wrath has its own getter in
 /// `real::wrath_guild_bank`.
 #[cfg(any(feature = "retail-12-1-5", classic_client_api))]
-pub fn register_guild_bank_permission_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
+fn register_guild_bank_permission_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(
         lua,
         "GetGuildBankTabPermissions",
@@ -252,8 +206,9 @@ fn guild_bank_tab_permissions(state: &mut LuaState) -> LuaResult<u32> {
     Ok(4)
 }
 
-fn register_c_guild_bank(state: &mut LuaState) -> LuaResult<()> {
-    let table_ref = ensure_namespace(state, "C_GuildBank")?;
+#[cfg(feature = "client-mists")]
+pub fn register_c_guild_bank(state: &mut LuaState) -> LuaResult<()> {
+    let table_ref = crate::c_api::ensure_namespace(state, "C_GuildBank")?;
     table_set_rust_fn_static(
         state,
         table_ref,
@@ -262,42 +217,7 @@ fn register_c_guild_bank(state: &mut LuaState) -> LuaResult<()> {
     )
 }
 
-fn get_num_bank_slots(state: &mut LuaState) -> LuaResult<u32> {
-    let slots = borrow_state(state)?.bank_purchased_slots;
-    state.push(Val::Num(slots as f64));
-    state.push(Val::Bool(slots >= MAX_BANK_BAG_SLOTS));
-    Ok(2)
-}
-
-fn get_bank_slot_cost(state: &mut LuaState) -> LuaResult<u32> {
-    let purchased_slots = i32::from_stack(state, 1).unwrap_or(0);
-    let cost = 1_000 * i64::from(purchased_slots + 1);
-    state.push(Val::Num(cost as f64));
-    Ok(1)
-}
-
-fn purchase_slot(state: &mut LuaState) -> LuaResult<u32> {
-    let mut sim = borrow_state_mut(state)?;
-    sim.bank_purchased_slots = (sim.bank_purchased_slots + 1).min(MAX_BANK_BAG_SLOTS);
-    Ok(0)
-}
-
-fn bank_button_id_to_inv_slot_id(state: &mut LuaState) -> LuaResult<u32> {
-    let button_id = i32::from_stack(state, 1).unwrap_or(0);
-    let is_bag = bool::from_stack(state, 2).unwrap_or(false);
-    let inv_slot_id = if is_bag {
-        bank_bag_inventory_slot_id(button_id)
-    } else {
-        button_id
-    };
-    state.push(Val::Num(inv_slot_id as f64));
-    Ok(1)
-}
-
-fn bank_bag_inventory_slot_id(button_id: i32) -> i32 {
-    68 + button_id
-}
-
+#[cfg(feature = "client-mists")]
 fn c_guild_bank_is_enabled(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Bool(true));
     Ok(1)

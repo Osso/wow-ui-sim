@@ -158,7 +158,6 @@ static GLOBAL_ZERO_STUBS: &[&str] = &[
         feature = "client-mists"
     )))]
     "GetCurrentArenaSeason",
-    "GetCurrentGuildBankTab",
     // GetCursorPosition is SimState-backed in real/mouse_probes.rs, not a stub.
     // GetArenaOpponentSpec lives in workarounds::temporary, not a
     // generated zero stub.
@@ -168,9 +167,6 @@ static GLOBAL_ZERO_STUBS: &[&str] = &[
     // not stubs.
     // GetChannelName is SimState-backed in channel_verbs.rs, not a stub.
     "GetCameraZoom",
-    "GetGuildBankTabCost",
-    "GetGuildBankTabInfo",
-    "GetGuildBankText",
     // GetGuildFactionInfo (classic clients) is SimState-backed in faction_probes.rs, not a stub.
     // GetGuildRosterInfo / GetGuildRosterMOTD / GetGuildRosterSize are
     // SimState-backed in guild_probes.rs, not stubs.
@@ -190,7 +186,6 @@ static GLOBAL_ZERO_STUBS: &[&str] = &[
     // GetNumGroupMembers / GetNumPartyMembers / GetNumRaidMembers /
     // GetNumSubgroupMembers are SimState-backed in group_queries.rs,
     // not stubs.
-    "GetNumGuildBankTabs",
     // GetNumGuildMembers is SimState-backed in guild_probes.rs, not a stub.
     // GetNumLootItems is SimState-backed in inventory_counts.rs, not a stub.
     // GetNumQuestLogEntries is SimState-backed in quest_surface.rs, not a stub.
