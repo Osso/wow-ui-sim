@@ -278,8 +278,10 @@ Alternatives considered on the same evidence:
 The default remains `CARGO_INCREMENTAL=0`, and no incremental state is created
 without the flag. The opt-in context is the exact owner, resolved worktree and
 Cargo argv up to `--`, including the client profile and feature set. Arguments
-after `--` (test filters, `--test-threads`) do not change it. A context change,
-an interrupted build, or a failed build wipes the previous cache. The state is
+after `--` (test filters, `--test-threads`) do not change it. A context change or
+a killed build wipes the previous cache. A build that Cargo itself ends with an
+error, for example a compile error, keeps it: rustc publishes no session after an
+error and uses the last finished one. The state is
 in `slot-N/.incremental-state.json`.
 
 Before and after Cargo, the worker holds the slot owner lock and then every
@@ -320,8 +322,9 @@ Fastbuild is the default compiler, so no option is needed for it.
 scripts/slot-build.py --slot auto --incremental --retain-lease --worktree "$HOME/.worktrees/wow-ui-sim-lane" --unit lane-1 --owner lane-owner --capacity-id lane-capacity -- /usr/bin/cargo test --lib --test 'integration_*' --no-run --message-format=json
 scripts/slot-build.py --status lane-1
 
-# Run the changed tests. The program path is `executable` in slot-N/receipts/lane-1.cargo.jsonl.
-~/.local/state/wow-ui-sim/handoff/sealed-run.py PROGRAM OUT --tree "$HOME/.worktrees/wow-ui-sim-lane" --mount slot-N -- TEST_NAME
+# Run the changed tests from the worktree. PROGRAM is `executable` in slot-N/receipts/lane-1.cargo.jsonl.
+# In Cargo's deps folder it gets its own settings folder. LIBDIR: see "Source freshness and receipts".
+LD_LIBRARY_PATH="$HOME/.cache/wow-ui-sim-targets/slot-N/debug:LIBDIR" scripts/slot-build.py --run --retain-lease --slot N --owner lane-owner -- PROGRAM TEST_NAME
 
 # After an edit: the same call with `--slot N` and a new unit name (lane-2, lane-3, ...).
 
@@ -331,10 +334,10 @@ scripts/slot-build.py --release --slot N --owner lane-owner
 
 - Do not change the owner, the worktree or the Cargo arguments before `--`: each
   change wipes the cache. Another client profile is such a change.
-- A failed build also wipes the cache, and a compile error is a failed build.
-  Keep `--no-run`: without it, a failed test is a failed build too.
-- Pass `--retain-lease` on every build. Without it, the end of the build releases
-  the slot and wipes the cache. `--run` also needs it between builds.
+- A compile error keeps the cache: repair it and repeat the call. A killed build
+  wipes the cache.
+- Pass `--retain-lease` on every build and `--run`. Without it, the slot is
+  released at the end and the cache is wiped.
 - The default cap of 6 GiB is enough for Retail: Rust Fastbuild measured at most
   5,012,680,704 bytes (2026-12-30). Above the cap the oldest unit goes first, also
   if it is still in use. If `incremental_cleanup.after` in the receipt lists

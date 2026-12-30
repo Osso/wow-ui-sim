@@ -349,7 +349,8 @@ def prune_slot(slot, owner, cap_bytes, recent_hours=2, dry_run=False, now=None):
 def superseded_unit_sessions(crate):
     sessions = sorted((path for path in crate.iterdir()
                        if path.is_dir() and path.name.startswith("s-")),
-                      key=lambda path: (path.stat().st_mtime_ns, path.name))
+                      key=lambda path: (not path.name.endswith("-working"),
+                                        path.stat().st_mtime_ns, path.name))
     stale = []
     for session in sessions[:-1]:
         stale.append(session)
@@ -362,8 +363,8 @@ def superseded_unit_sessions(crate):
 def superseded_sessions(slot):
     """Incremental session dirs that rustc will never read again.
 
-    rustc loads only the newest session of each `incremental/<crate>-<hash>`
-    directory; older ones (left by interrupted or failed compiles) are dead
+    rustc loads only the newest finished session (not `-working`) of each
+    `incremental/<crate>-<hash>` directory; others (left by interrupted or failed compiles) are dead
     weight that reached ~70 GiB per slot on 2026-10-30.
     """
     return [path for crate in slot.glob("**/incremental/*") if crate.is_dir()
@@ -503,7 +504,7 @@ def clean_incremental_cache(slot, cap_bytes):
 def clean_existing_incremental(slot, context, cap_bytes, previous):
     matches = (previous.get("version") == 2
                and previous.get("context") == context
-               and previous.get("result") == "success")
+               and previous.get("result") == "finished")
     clean = clean_incremental_cache if matches else wipe_incremental_locked
     report = clean(slot, cap_bytes)
     write_incremental_state(slot, context, "building")
@@ -537,9 +538,10 @@ def complete_incremental(request, begun, receipt_path):
     receipt = json.loads(Path(receipt_path).read_text())
     cap_bytes = begun["cap_bytes"]
     with hold_pruning_locks(slot, request["owner"], False):
-        if receipt.get("result") == "success":
+        # After an error that Cargo reports (exit code > 0), rustc keeps its last good session.
+        if receipt.get("result") == "success" or receipt["returncode"] > 0:
             report = clean_incremental_cache(slot, cap_bytes)
-            write_incremental_state(slot, begun["context"], "success")
+            write_incremental_state(slot, begun["context"], "finished")
         else:
             report = wipe_incremental_locked(slot, cap_bytes)
     update_receipt(receipt_path, {"incremental_cleanup": {

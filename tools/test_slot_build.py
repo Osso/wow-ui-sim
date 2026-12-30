@@ -329,9 +329,11 @@ class SlotBuildTests(unittest.TestCase):
                     seen.add(identity)
         return total
 
-    def complete_fixture(self, request, begun, records=(), result="success"):
+    def complete_fixture(self, request, begun, records=(), returncode=0):
         receipt = self.slot / "receipt.json"
-        receipt.write_text(json.dumps({"result": result, "reported_artifacts": list(records)}))
+        receipt.write_text(json.dumps({
+            "result": "failed" if returncode else "success", "returncode": returncode,
+            "reported_artifacts": list(records)}))
         report = self.module.complete_incremental(request, begun, receipt)
         return report, json.loads(receipt.read_text())
 
@@ -431,38 +433,59 @@ class SlotBuildTests(unittest.TestCase):
         self.assertGreater(report["freed_bytes"], 0)
         self.assertEqual(receipt["incremental_cleanup"]["after"], report)
 
-    def test_incremental_build_without_change_keeps_all_units_of_one_crate_name(self):
-        request = self.incremental_request()
-        tree = Path(request["worktree"])
+    def write_demo_package(self, tree):
         (tree / "src").mkdir()
+        (tree / "tests").mkdir()
         (tree / "Cargo.toml").write_text('[package]\nname = "demo"\nversion = "0.1.0"\nedition = "2021"\n[workspace]\n')
         (tree / "src/lib.rs").write_text("pub fn two() -> i32 { 2 }\n#[test] fn unit() {}\n")
         (tree / "src/main.rs").write_text("fn main() { demo::two(); }\n#[test] fn unit() {}\n")
-        (tree / "tests").mkdir()
         (tree / "tests/other.rs").write_text("")  # Cargo builds the plain program only for a test file
+
+    def build_demo_package(self, request):
+        """Return Cargo's exit code, the finished rustc sessions after the clean-up and the removed paths."""
         env = dict(os.environ, CARGO_INCREMENTAL="1", CARGO_TARGET_DIR=str(self.slot))
+        begun = self.module.begin_incremental(request)
+        built = subprocess.run(["cargo", "test", "--no-run", "--offline", "--message-format=json"],
+                               cwd=request["worktree"], env=env, capture_output=True, text=True)
+        report, _ = self.complete_fixture(request, begun, returncode=built.returncode)
+        sessions = {path.relative_to(self.slot) for unit in self.module.incremental_units(self.slot)
+                    for path in unit.iterdir() if path.is_dir() and not path.name.endswith("-working")}
+        return built.returncode, sessions, begun["report"]["removed"] + report["removed"]
 
-        def build():
-            begun = self.module.begin_incremental(request)
-            output = subprocess.run(["cargo", "test", "--no-run", "--offline", "--message-format=json"],
-                                    cwd=tree, env=env, check=True, capture_output=True, text=True).stdout
-            built = self.module.incremental_units(self.slot)
-            rows = [json.loads(line) for line in output.splitlines()]
-            report, _ = self.complete_fixture(
-                request, begun, [row for row in rows if row["reason"] == "compiler-artifact"])
-            return built, report["removed"]
+    def test_incremental_build_without_change_keeps_all_units_of_one_crate_name(self):
+        request = self.incremental_request()
+        self.write_demo_package(Path(request["worktree"]))
+        code, sessions, removed = self.build_demo_package(request)
+        self.assertEqual((code, len(sessions), removed), (0, 5, []))  # library, program, their unit tests, other
+        self.assertEqual(self.build_demo_package(request), (0, sessions, []))
 
-        units, removed = build()
-        self.assertEqual((len(units), removed), (5, []))  # library, program, their unit tests, other
-        self.assertEqual(build(), (units, []))
-        self.assertEqual(self.module.incremental_units(self.slot), units)
+    def test_incremental_compile_error_keeps_the_last_good_sessions(self):
+        request = self.incremental_request()
+        library = Path(request["worktree"]) / "src/lib.rs"
+        self.write_demo_package(library.parents[1])
+        _, sessions, _ = self.build_demo_package(request)
+        good = library.read_text()
+        library.write_text(good.replace("{ 2 }", '{ "two" }'))
+        code, kept, _ = self.build_demo_package(request)
+        self.assertEqual((code, kept), (101, sessions))
+        library.write_text(good.replace("{ 2 }", "{ 3 }"))
+        code, repaired, _ = self.build_demo_package(request)
+        self.assertEqual((code, len(repaired)), (0, 5))
 
-    def test_incremental_failed_build_wipes_partial_cache(self):
+    def test_incremental_cleanup_keeps_the_finished_session_of_a_killed_rustc(self):
+        request = self.incremental_request()
+        unit, _, _ = self.prime_cache_fixture(request)
+        finished = {path.name for path in unit.iterdir()}
+        begun = self.module.begin_incremental(request)
+        self.write_cache_unit(unit.name, "s-new-working", time.time_ns())
+        self.complete_fixture(request, begun, returncode=101)
+        self.assertEqual({path.name for path in unit.iterdir()}, finished)
+
+    def test_incremental_killed_build_wipes_partial_cache(self):
         request = self.incremental_request()
         begun = self.module.begin_incremental(request)
         unit = self.write_cache_unit("demo-aaaaaaaaaaaaaaaa")
-        report, receipt = self.complete_fixture(request, begun,
-                                                result="failed")
+        report, receipt = self.complete_fixture(request, begun, returncode=-9)
         self.assertFalse(unit.parent.exists())
         self.assertFalse((self.slot / self.module.INCREMENTAL_STATE).exists())
         self.assertEqual(report["remaining_bytes"], 0)
