@@ -161,7 +161,7 @@ fn assert_addon_identity(env: &WowLuaEnv, profile: &str, class: &str, race: &str
                 selected_name().into(),
                 selected_surname().unwrap_or_else(|| REALM.into()),
                 "TestRealmOne".into(),
-                if selected_surname().is_some() { 2 } else { 1 },
+                2, // the second result is nil without a surname
             ),
             "{observation}"
         );
