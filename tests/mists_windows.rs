@@ -117,3 +117,29 @@ fn a_dragged_pet_ability_is_on_the_cursor() {
         "#,
     );
 }
+
+#[test]
+fn the_challenges_tab_opens_at_the_maximum_level() {
+    let env = mists_env();
+    run(
+        &env,
+        r#"
+        A_Admin.SetPlayerLevel(89)
+        PVEFrame_ToggleFrame('GroupFinderFrame')
+        assert(not PVEFrameTab3:IsShown(), 'below the maximum level')
+        PVEFrame_ToggleFrame()
+        A_Admin.SetPlayerLevel(90)
+        PVEFrame_ToggleFrame('GroupFinderFrame')
+        PVEFrameTab3:Click()
+        assert(ChallengesFrame:IsVisible())
+        ChallengesFrameDungeonButton9:Click()
+        "#,
+    );
+    run(
+        &env,
+        r#"
+        assert(ChallengesFrame.details.MapName:GetText() == ChallengesFrameDungeonButton9.text:GetText())
+        assert(ChallengesFrame.details.RecordTime:GetText() == CHALLENGES_NO_TIME)
+        "#,
+    );
+}

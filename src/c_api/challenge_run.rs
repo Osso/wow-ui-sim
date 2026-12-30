@@ -103,12 +103,22 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, ns, "GetActiveChallengeMapID", active_map)?;
     table_set_rust_fn_static(state, ns, "IsChallengeModeActive", is_active)?;
     register_reset(state, ns)?;
+    #[cfg(classic_client_api)]
+    table_set_rust_fn_static(state, ns, "IsChallengeModeEnabled", is_enabled)?;
     if supports_keystone() {
         table_set_rust_fn_static(state, ns, "GetActiveKeystoneInfo", active_keystone)?;
         table_set_rust_fn_static(state, ns, "GetDeathCount", death_count)?;
         super::c_challenge_mode::register(state)?;
     }
     scenario::register(state)
+}
+
+/// The third tab of the Mists group finder (`Blizzard_GroupFinder/Classic/PVEFrame.lua:12`).
+/// INFERRED: only Mists has challenge mode dungeons.
+#[cfg(classic_client_api)]
+fn is_enabled(state: &mut LuaState) -> LuaResult<u32> {
+    state.push(Val::Bool(ACTIVE == ClientProfile::Mists));
+    Ok(1)
 }
 
 #[cfg(feature = "retail-12-1-5")]

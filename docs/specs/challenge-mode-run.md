@@ -45,6 +45,7 @@ Clean-room answers 283 and 284 (Mists 5.5.4.70631), VERIFIED unless the line say
 - A nil argument gives the usage error. A value that is not a signed 32-bit number gives the range error with the usage. A numeric string is accepted and a fraction is cut.
 - `GetChallengeBestTime(mapID)` gives no values without a record.
 - `C_MythicPlus.GetSeasonTimesForMap(challengeID)` gives the fastest and the latest time in milliseconds, and the medal of the fastest run. The medal is supplied run data. INFERRED for a run without one: the highest of the five limits that is not less than the whole seconds of the run.
+- INFERRED: `C_ChallengeMode.IsChallengeModeEnabled()` is true on Mists and false on Era and Anniversary. The Mists group finder shows its challenges tab after a true result, at the maximum level. Test: `mists_windows::the_challenges_tab_opens_at_the_maximum_level`.
 
 ## Selected consumers
 
