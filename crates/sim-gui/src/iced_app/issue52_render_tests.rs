@@ -156,7 +156,7 @@ fn issue52_headless_colour_bytes_match_lua_inputs_and_image_tints() {
 }
 
 #[test]
-fn issue52_headless_image_gradient_multiplies_texture_and_vertex_colour() {
+fn issue52_headless_image_gradient_multiplies_texture_and_replaces_vertex_colour() {
     let mut fixture = Fixture::new();
     let mut batch = QuadBatch::new();
     for (index, orientation) in ["HORIZONTAL", "VERTICAL"].into_iter().enumerate() {
@@ -171,7 +171,7 @@ fn issue52_headless_image_gradient_multiplies_texture_and_vertex_colour() {
         (48, 7, 1.0 - 7.5 / 32.0),
         (48, 23, 1.0 - 23.5 / 32.0),
     ] {
-        let expected: [f32; 3] = [100.0 * fraction, 100.0 * fraction, 50.0 * fraction];
+        let expected: [f32; 3] = [200.0 * fraction, 100.0 * fraction, 50.0 * fraction];
         assert_pixel(
             &image,
             x,
