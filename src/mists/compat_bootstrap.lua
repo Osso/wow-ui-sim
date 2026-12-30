@@ -8,11 +8,6 @@
 -- aliases or the SetBackdrop frame proxies. The function stubs here address
 -- specifically the 46 unique missing globals in mists's lua-errors baseline.
 
-if rawget(_G, "C_ArtifactUI") ~= nil then
-  rawset(_G, "__wow_sim_mists_C_ArtifactUI", C_ArtifactUI)
-  rawset(_G, "C_ArtifactUI", false)
-end
-
 if LE_UNIT_STAT_SPIRIT == nil then
   LE_UNIT_STAT_SPIRIT = 5
 end

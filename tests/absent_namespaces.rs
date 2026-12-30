@@ -24,6 +24,13 @@ fn assert_absent(env: &WowLuaEnv) {
         .filter(|word| !word.starts_with("0x"))
         .collect();
     assert_eq!(kinds.join(" "), expected);
+    let artifact: String = env.eval("return type(C_ArtifactUI)").unwrap();
+    let expected = if ACTIVE == ClientProfile::Mists {
+        "nil"
+    } else {
+        "table"
+    };
+    assert_eq!(artifact, expected);
 }
 
 #[test]

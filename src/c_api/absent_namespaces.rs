@@ -58,6 +58,10 @@ const LATER_NAMESPACES: &[&str] = &[
     "C_ZoneAbility",
 ];
 
+/// Not in the readable registrations of Mists. The stock files read it only for an artifact event or an artifact
+/// reward. Era and Anniversary keep it: there is no evidence of the same strength for them.
+const ARTIFACT_UI: &str = "C_ArtifactUI";
+
 fn absent_names() -> &'static [&'static str] {
     match ACTIVE {
         ClientProfile::Mists | ClientProfile::Era | ClientProfile::Anniversary => LATER_NAMESPACES,
@@ -74,7 +78,8 @@ pub(crate) fn remove(state: &mut LuaState) -> LuaResult<()> {
     let marks = Val::Table(super::ensure_namespace(state, "__wow_absent_namespaces")?);
     let secure = Val::Table(secure_env_table(state)?);
     let globals = Val::Table(state.global);
-    for name in absent_names().iter().chain([&TOOLTIP_INFO]) {
+    let artifact = (ACTIVE == ClientProfile::Mists).then_some(&ARTIFACT_UI);
+    for name in absent_names().iter().chain([&TOOLTIP_INFO]).chain(artifact) {
         table_set(state, globals, name, Val::Nil);
         table_set(state, secure, name, Val::Nil);
         table_set(state, marks, name, Val::Bool(true));
