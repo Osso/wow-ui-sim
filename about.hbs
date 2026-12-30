@@ -1,0 +1,17 @@
+Licenses of the Rust crates in wow-ui-sim
+
+{{#each overview}}
+{{{name}}}: {{count}}
+{{/each}}
+{{#each licenses}}
+
+================================================================================
+{{{name}}} ({{{id}}})
+
+Used by:
+{{#each used_by}}
+- {{{crate.name}}} {{{crate.version}}} {{{crate.repository}}}
+{{/each}}
+
+{{{text}}}
+{{/each}}
