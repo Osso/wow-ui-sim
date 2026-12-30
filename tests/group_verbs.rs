@@ -152,10 +152,7 @@ fn remove_from_party_unknown_name_is_noop() {
 fn uninvite_unit_by_party_token_removes_indexed_member() {
     let env = env();
     let first_name = env.state().borrow().party_members[0].name.clone();
-    #[cfg(feature = "retail-12-0-7")]
-    {
-        env.state().borrow_mut().party_group_active = true;
-    }
+    env.state().borrow_mut().party_group_active = true;
     #[cfg(not(feature = "retail-12-0-7"))]
     env.exec(r#"UninviteUnit("party1")"#).unwrap();
     #[cfg(feature = "retail-12-0-7")]
@@ -174,10 +171,7 @@ fn uninvite_unit_by_party_token_removes_indexed_member() {
 fn uninvite_unit_by_name_removes_matching_member() {
     let env = env();
     let second_name = env.state().borrow().party_members[1].name.clone();
-    #[cfg(feature = "retail-12-0-7")]
-    {
-        env.state().borrow_mut().party_group_active = true;
-    }
+    env.state().borrow_mut().party_group_active = true;
     #[cfg(not(feature = "retail-12-0-7"))]
     env.exec(&format!(r#"UninviteUnit("{second_name}")"#))
         .unwrap();
@@ -200,6 +194,7 @@ fn uninvite_unit_by_name_removes_matching_member() {
 fn kick_unit_aliases_uninvite_unit() {
     let env = env();
     let name = env.state().borrow().party_members[0].name.clone();
+    env.state().borrow_mut().party_group_active = true;
     env.exec(r#"KickUnit("party1")"#).unwrap();
     assert!(
         env.state()

@@ -516,6 +516,7 @@ fn unit_is_human_player_matches_simulated_player_tokens() {
     let (player, party, target, pet): (bool, bool, bool, bool) = env
         .eval(
             r#"
+            A_Admin.SetPartySize(4)
             return UnitIsHumanPlayer("player"),
                    UnitIsHumanPlayer("party1"),
                    UnitIsHumanPlayer("target"),
@@ -612,6 +613,7 @@ fn unit_is_player_true_for_player_and_group_slots() {
     let (player, party, raid, target, nonstring, self_): (bool, bool, bool, bool, bool, bool) = env
         .eval(
             r#"
+            A_Admin.SetPartySize(4)
             return UnitIsPlayer("player"),
                    UnitIsPlayer("party2"),
                    UnitIsPlayer("raid12"),
@@ -653,7 +655,7 @@ fn each_unit_function_answers_alike_for_the_party_and_the_raid_token() {
         A_Admin.SetPartySize(8)
         assert(UnitIsUnit("party1", "raid2") and UnitIsUnit("player", "raid1"))
         local one = {
-            "CanInspect", "GetGuildInfo", "GetPartyAssignment", "GetRaidTargetIndex", "GetUnitMaxHealthModifier",
+            "CanInspect", "GetGuildInfo", "GetRaidTargetIndex", "GetUnitMaxHealthModifier",
             "GetUnitName", "GetUnitSpeed", "UnitAffectingCombat", "UnitArmor", "UnitAttackPower", "UnitAttackSpeed",
             "UnitClass", "UnitClassBase", "UnitClassification", "UnitCreatureType", "UnitDamage", "UnitDodge",
             "UnitEffectiveLevel", "UnitExists", "UnitFactionGroup", "UnitFullName", "UnitGroupRolesAssigned",
@@ -701,6 +703,9 @@ fn each_unit_function_answers_alike_for_the_party_and_the_raid_token() {
                 compare(name .. " second", function(unit) return query("player", unit) end)
             end
         end
+        SetPartyAssignment("MAINTANK", "raid2")
+        assert(GetPartyAssignment("MAINTANK", "raid2"))
+        compare("GetPartyAssignment", function(unit) return GetPartyAssignment("MAINTANK", unit) end)
         if UnitStat then
             for index = 1, 5 do
                 compare("UnitStat " .. index, function(unit) return UnitStat(unit, index) end)

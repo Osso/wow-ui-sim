@@ -18,8 +18,7 @@ fn housing_requests_answer_without_houses() {
     run(
         &env,
         r#"
-        A_Admin.SetManualClock(100)
-        local answers = {}
+        answers = {}
         local listener = CreateFrame("Frame")
         listener:RegisterEvent("PLAYER_HOUSE_LIST_UPDATED")
         listener:RegisterEvent("NEIGHBORHOOD_LIST_UPDATED")
@@ -27,7 +26,12 @@ fn housing_requests_answer_without_houses() {
         C_Housing.GetPlayerOwnedHouses()
         C_Housing.HouseFinderRequestNeighborhoods()
         assert(next(answers) == nil, "the server answers later")
-        A_Admin.AdvanceTime(.1)
+        "#,
+    );
+    env.process_timers().unwrap();
+    run(
+        &env,
+        r#"
         assert(#answers.PLAYER_HOUSE_LIST_UPDATED[1] == 0)
         local result, rows = unpack(answers.NEIGHBORHOOD_LIST_UPDATED)
         assert(result == Enum.HousingResult.NeighborhoodNotFound and #rows == 0)

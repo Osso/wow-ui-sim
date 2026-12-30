@@ -16,10 +16,10 @@ fn player_and_self_are_always_players() {
 }
 
 #[test]
-fn default_party_members_are_all_players() {
-    // SimState::default() seeds 4 party members. PartyMember records are
-    // player-characters by definition.
+fn party_members_are_all_players() {
+    // PartyMember records are player-characters by definition.
     let env = WowLuaEnv::new().unwrap();
+    env.exec("A_Admin.SetPartySize(4)").unwrap();
     assert!(is_player(&env, "party1"));
     assert!(is_player(&env, "party2"));
     assert!(is_player(&env, "party3"));
