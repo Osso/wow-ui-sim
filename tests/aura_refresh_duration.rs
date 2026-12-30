@@ -47,7 +47,6 @@ fn fixture_party(expiration: f64) -> PartyMember {
         power_max: 100,
         power_type: 0,
         power_type_name: "MANA".into(),
-        is_leader: false,
         dead_since: None,
         buffs: vec![fixture_aura(99002, 101, true, expiration)],
         debuffs: vec![fixture_aura(99001, 202, false, expiration)],

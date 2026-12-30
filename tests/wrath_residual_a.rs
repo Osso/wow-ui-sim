@@ -366,7 +366,6 @@ fn seed_group(env: &WowLuaEnv, count: usize, local_leader: bool) {
             power_max: 100,
             power_type: 0,
             power_type_name: "MANA".into(),
-            is_leader: !local_leader && index == 0,
             dead_since: None,
             buffs: vec![],
             debuffs: vec![],

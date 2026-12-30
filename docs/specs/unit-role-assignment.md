@@ -2,6 +2,8 @@
 
 `UnitSetRoleEnum` and `UnitSetRole` assign explicit display roles to represented player/party identities; `UnitGroupRolesAssignedEnum` and `UnitGroupRolesAssigned` read the same live role. Active Retail evidence inspected 2026-10-12: profile cache `Blizzard_APIDocumentationGenerated/UnitRoleDocumentation.lua:55–106` and `UnitDocumentation.lua:1290–1322`. See [Lua API](../lua-api.md) and [event dispatch](../event-system.md) for existing runtime architecture. This contract does not claim native behavioral proof for inferred policies.
 
+Every client but Wrath has both setters. The Accept button of the role poll window of Mists, Era and Anniversary calls `UnitSetRoleEnum` (`Classic/RolePoll.lua:80`). A change fires `ROLE_CHANGED_INFORM` and then `PLAYER_ROLES_ASSIGNED` (INFERRED: the server sends the group again), and the last value of `GetRaidRosterInfo` is the role. Test: `tests/classic_request_windows.rs`.
+
 ## What it must do
 
 ### Declared API and coherent state
@@ -45,7 +47,7 @@ Getter declarations specify `SecretWhenUnitIdentityRestricted` plus `AllowedWhen
 ## Implementation inventory
 
 - `src/lua_api/globals/group_queries.rs` — current getter registration.
-- `src/lua_api/globals/real/unit_roles.rs` — shared getter validation/secrecy and existing GUID comparison; profiles without assignment producers retain unset `NONE`/-1 reads.
+- `src/lua_api/globals/real/unit_roles.rs` — shared getter validation/secrecy and existing GUID comparison; Wrath has no setter and keeps the unset `NONE`/-1 reads.
 - `src/lua_api/globals/real/unit_roles_assignment.rs` — Retail/PTR-only three-value role representation, live read projection, strict authenticated setters and changed-only synchronous event; earlier profiles do not gain setters.
 - `src/lua_api/globals/group_queries_relationships.rs` — existing leader/assistant authority helpers and default eligibility; constant role getters removed.
 - `src/lua_api/globals/targeting_verbs.rs` and `unit_misc.rs` — existing represented snapshot/GUID resolution.

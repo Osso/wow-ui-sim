@@ -273,7 +273,6 @@ fn aura_party_fixture() -> wow_ui_sim::lua_api::state::PartyMember {
         power_max: 500,
         power_type: 0,
         power_type_name: "MANA".into(),
-        is_leader: false,
         dead_since: None,
         buffs: vec![aura(83, true)],
         debuffs: vec![aura(94, false)],

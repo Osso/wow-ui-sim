@@ -298,7 +298,6 @@ fn register_unit_context(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::unit_probes::register_all(lua)?;
     super::real::combo_points::register_all(lua)?;
     super::real::unit_interaction::register_all(lua)?;
-    #[cfg(feature = "unit-role-assignment")]
     super::real::unit_roles_assignment::register_all(lua)?;
     #[cfg(all(
         feature = "retail-12-0-5",

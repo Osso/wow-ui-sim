@@ -1,4 +1,7 @@
-#![cfg(all(feature = "retail-12-0-5", any(feature = "profile-retail", feature = "client-ptr")))]
+#![cfg(all(
+    feature = "retail-12-0-5",
+    any(feature = "profile-retail", feature = "client-ptr")
+))]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -9,13 +12,13 @@ fn roster_env() -> WowLuaEnv {
         assert!(sim.party_members.len() >= 2);
         sim.party_members.truncate(2);
         sim.party_group_active = true;
+        sim.party_leader_index = Some(0);
         sim.player.name = "RosterLocalIdentity".to_owned();
         let member = &mut sim.party_members[0];
         member.name = "RosterScopedIdentity".to_owned();
         member.name_cached = true;
         member.class_index = 2;
         member.level = 67;
-        member.is_leader = true;
         member.dead_since = None;
         sim.party_members[1].name = "RosterPeerIdentity".to_owned();
         sim.party_members[1].name_cached = true;

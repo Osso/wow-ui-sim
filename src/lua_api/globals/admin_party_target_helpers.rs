@@ -77,7 +77,6 @@ fn default_party_member(slot: usize) -> PartyMember {
         power_max: 100,
         power_type: 1,
         power_type_name: "RAGE".to_string(),
-        is_leader: false,
         dead_since: None,
         buffs: vec![],
         debuffs: vec![],
@@ -256,11 +255,6 @@ pub(super) fn set_party_size(state: &mut LuaState) -> LuaResult<u32> {
         }
         st.party_members.truncate(size);
         if size == 0 {
-            #[cfg(any(
-                feature = "retail-12-1-5",
-                feature = "client-wowforever",
-                feature = "client-wrath"
-            ))]
             st.raid_assignments.clear();
             st.party_is_raid = None;
             st.player_raid_subgroup = None;

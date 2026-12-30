@@ -166,3 +166,44 @@ fn role_poll_of_the_leader_opens_the_poll_window() {
         "#,
     );
 }
+
+#[test]
+fn role_poll_window_gives_the_player_the_chosen_role() {
+    let env = env();
+    run(
+        &env,
+        r#"
+        A_Admin.SetPartySize(2)
+        InitiateRolePoll()
+        assert(RolePollPopup:IsShown() and not RolePollPopup.acceptButton:IsEnabled())
+        RolePollPopupRoleButtonHealer.checkButton:Click()
+        RolePollPopup.acceptButton:Click()
+        assert(not RolePollPopup:IsShown(), "the window closes")
+        assert(UnitGroupRolesAssigned("player") == "HEALER")
+        assert(select(12, GetRaidRosterInfo(1)) == "HEALER")
+        assert(UnitGroupRolesAssigned("party1") == "NONE")
+        "#,
+    );
+}
+
+#[test]
+fn main_tank_and_main_assist_come_from_the_chat_and_end_in_the_raid_menu() {
+    let env = env();
+    for (command, assignment) in [("/maintank", "MAINTANK"), ("/mainassist", "MAINASSIST")] {
+        run(
+            &env,
+            &format!(
+                r#"
+                A_Admin.SetPartySize(8)
+                DEFAULT_CHAT_FRAME.editBox:SetText("{command} raid3")
+                DEFAULT_CHAT_FRAME.editBox:SendText()
+                assert(GetPartyAssignment("{assignment}", "raid3"))
+                assert(select(10, GetRaidRosterInfo(3)) == "{assignment}")
+                assert(select(10, GetRaidRosterInfo(2)) == nil)
+                MenuRow("RAID_PLAYER", "raid3", DEMOTE):Click()
+                assert(not GetPartyAssignment("{assignment}", "raid3"))
+                "#
+            ),
+        );
+    }
+}

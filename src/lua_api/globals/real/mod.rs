@@ -408,7 +408,6 @@ pub(crate) mod unit_power_display_mod;
 #[cfg(feature = "aura-containers")]
 pub mod unit_relationships;
 pub(crate) mod unit_roles;
-#[cfg(feature = "unit-role-assignment")]
 pub(crate) mod unit_roles_assignment;
 pub(crate) mod unit_secret_predicates;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

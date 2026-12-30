@@ -1981,15 +1981,9 @@ pub struct SimState {
     #[cfg(feature = "retail-12-0-7")]
     pub(crate) solo_group_last: Option<(i32, String)>,
     /// Explicit optional display role by existing player/party GUID; unset by default.
-    #[cfg(feature = "unit-role-assignment")]
     pub(crate) unit_roles:
         HashMap<String, Option<crate::lua_api::globals::real::unit_roles_assignment::UnitRole>>,
     /// INFERRED Forever raid assignments keyed by roster name and assignment token.
-    #[cfg(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever",
-        feature = "client-wrath"
-    ))]
     pub(crate) raid_assignments: std::collections::HashSet<(String, String)>,
     pub party_leader_index: Option<usize>,
     pub player_raid_subgroup: Option<u8>,

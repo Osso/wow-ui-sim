@@ -43,3 +43,7 @@ Evidence: clean-room answers 458, item 1, and 459 (Mists 70631, Retail 70688, Fo
 ## Out of scope
 
 `C_PartyInfo.ConvertToRaid` on Mists, Era, Anniversary and Wrath; PartySync confirmation.
+
+## Main tank and main assist
+
+On every client the leader of a raid gives and takes main tank and main assist with `SetPartyAssignment(assignment, unit)` and `ClearPartyAssignment(assignment, unit)`: the chat commands `/maintank` and `/mainassist`, and the Demote row of the raid menu, call them. `GetPartyAssignment` and the tenth value of `GetRaidRosterInfo` give the assignment; its second value is 2 for the leader and 1 for an assistant. A change fires `GROUP_ROSTER_UPDATE`. INFERRED from the stock callers. Tests: `tests/classic_request_windows.rs`, `tests/wrath_unit_menu_actions.rs`, `tests/raid_state_reset.rs`.

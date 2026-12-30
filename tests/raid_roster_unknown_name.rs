@@ -9,6 +9,7 @@ fn fixture_env() -> WowLuaEnv {
         assert!(state.party_members.len() >= 2, "two seeded members");
         state.party_members.truncate(2);
         state.party_group_active = true;
+        state.party_leader_index = Some(0);
         state.player.name = "RosterPlayer".into();
         for member in &mut state.party_members {
             member.name_cached = true;
@@ -17,7 +18,6 @@ fn fixture_env() -> WowLuaEnv {
         member.name = "CacheArrival".into();
         member.class_index = 2;
         member.level = 67;
-        member.is_leader = true;
         member.connected = false;
         member.dead_since = Some(std::time::Instant::now());
         state.party_members[1].name = "Unaffected".into();

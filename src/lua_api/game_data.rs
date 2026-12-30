@@ -48,7 +48,6 @@ pub struct PartyMember {
     /// 0=MANA, 1=RAGE, 2=FOCUS, 3=ENERGY.
     pub power_type: i32,
     pub power_type_name: String,
-    pub is_leader: bool,
     /// When the member died (for auto-rez after 30s).
     pub dead_since: Option<std::time::Instant>,
     /// Active buffs (helpful auras) on this party member.
@@ -706,7 +705,6 @@ fn make_default_party_member(
         power_max: pool.max,
         power_type: pool.power_type,
         power_type_name: pool.token.to_string(),
-        is_leader: false,
         dead_since: None,
         buffs,
         debuffs,

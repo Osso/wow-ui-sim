@@ -1,6 +1,7 @@
-//! Retail/PTR role writes with changed-only synchronous notification.
+//! Role writes of every client but Wrath, with changed-only synchronous notification.
 
 use super::unit_roles::{represented_identity, require_string};
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::group_queries::relationships::{is_group_assistant, is_group_leader};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::script_helpers::fire_named_event_state;
@@ -150,10 +151,16 @@ fn dispatch_role_changed(state: &mut LuaState, payload: &[String; 4]) {
         state.push(*argument);
     }
     fire_named_event_state(state, "ROLE_CHANGED_INFORM", &args);
+    // INFERRED: the server also sends the group again, and its update fires this event (clean room
+    // answer 459). The raid frames draw the role icons only then.
+    fire_named_event_state(state, "PLAYER_ROLES_ASSIGNED", &[]);
     state.top = saved_top;
 }
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
+    if ACTIVE == ClientProfile::Wrath {
+        return Ok(());
+    }
     LuaApiMut::register_function(lua, "UnitSetRoleEnum", unit_set_role_enum)?;
     LuaApiMut::register_function(lua, "UnitSetRole", unit_set_role)
 }

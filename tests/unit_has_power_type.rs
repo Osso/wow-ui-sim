@@ -109,7 +109,6 @@ mod retail {
             power_max: 0,
             power_type: 2,
             power_type_name: "FOCUS".into(),
-            is_leader: false,
             dead_since: None,
             buffs: vec![],
             debuffs: vec![],

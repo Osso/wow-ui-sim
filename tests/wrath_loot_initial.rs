@@ -399,7 +399,6 @@ fn loot_friend() -> wow_ui_sim::lua_api::state::PartyMember {
         power_max: 100,
         power_type: 0,
         power_type_name: "MANA".into(),
-        is_leader: false,
         dead_since: None,
         buffs: vec![],
         debuffs: vec![],

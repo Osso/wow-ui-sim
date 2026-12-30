@@ -1,9 +1,4 @@
 //! Leaving a group ends the raid and clears main tank and main assist.
-#![cfg(any(
-    feature = "client-retail",
-    feature = "client-wowforever",
-    feature = "client-wrath"
-))]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 

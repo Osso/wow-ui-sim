@@ -1589,10 +1589,7 @@ macro_rules! build_empty_sim_state {
             solo_group_guid: None,
             #[cfg(feature = "retail-12-0-7")]
             solo_group_last: None,
-            #[cfg(feature = "unit-role-assignment")]
             unit_roles: HashMap::new(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever",
-                feature = "client-wrath"))]
             raid_assignments: Default::default(),
             party_leader_index: None,
             player_raid_subgroup: None,

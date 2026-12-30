@@ -61,7 +61,6 @@ fn member(name: &str, buffs: Vec<AuraInfo>) -> PartyMember {
         power_max: 100,
         power_type: 0,
         power_type_name: "MANA".into(),
-        is_leader: false,
         dead_since: None,
         buffs,
         debuffs: vec![aura(901, "Party harmful sentinel", false, true)],

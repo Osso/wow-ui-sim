@@ -18,11 +18,6 @@
 #[path = "group_queries_relationships.rs"]
 pub(crate) mod relationships;
 
-#[cfg(any(
-    feature = "retail-12-1-5",
-    feature = "client-wowforever",
-    feature = "client-wrath"
-))]
 #[path = "real/raid_assignments.rs"]
 mod raid_assignments;
 
@@ -44,11 +39,6 @@ const LE_PARTY_CATEGORY_INSTANCE: i32 = 2;
 
 pub fn register_all(state: &mut LuaState) {
     register_group_status(state);
-    #[cfg(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever",
-        feature = "client-wrath"
-    ))]
     raid_assignments::register(state);
     register_unit_queries(state);
     register_unit_relationships(state);
@@ -87,12 +77,6 @@ fn register_group_status(state: &mut LuaState) {
     set_global(state, "IsEveryoneAssistant", is_everyone_assistant);
     set_global(state, "IsPartyWorldPVP", always_false);
     set_global(state, "GroupHasOfflineMember", group_has_offline_member);
-    #[cfg(not(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever",
-        feature = "client-wrath"
-    )))]
-    set_global(state, "GetPartyAssignment", get_party_assignment);
 }
 
 fn register_unit_queries(state: &mut LuaState) {
@@ -402,7 +386,6 @@ fn player_as_raid_member(st: &crate::lua_api::state::SimState) -> PartyMember {
         power_max: st.player.power_max,
         power_type: st.player.power_type,
         power_type_name: String::new(),
-        is_leader: true,
         dead_since: None,
         buffs: Vec::new(),
         debuffs: Vec::new(),
@@ -412,6 +395,14 @@ fn player_as_raid_member(st: &crate::lua_api::state::SimState) -> PartyMember {
 fn push_empty_raid_roster_info(state: &mut LuaState) {
     for _ in 0..12 {
         state.push(Val::Nil);
+    }
+}
+
+/// The roster puts the player first, then the party members.
+fn roster_unit(index: usize) -> String {
+    match index {
+        1 => "player".to_owned(),
+        _ => format!("party{}", index - 1),
     }
 }
 
@@ -429,15 +420,7 @@ fn read_raid_roster_name(
         feature = "retail-12-0-5",
         any(feature = "profile-retail", feature = "client-ptr")
     ))]
-    let secret = {
-        // The roster provider puts the player first, then the existing party identities.
-        let unit = if index == 1 {
-            "player".to_owned()
-        } else {
-            format!("party{}", index - 1)
-        };
-        super::unit_misc::unit_identity_is_secret(state, &unit)?
-    };
+    let secret = super::unit_misc::unit_identity_is_secret(state, &roster_unit(index))?;
     #[cfg(not(all(
         feature = "retail-12-0-5",
         any(feature = "profile-retail", feature = "client-ptr")
@@ -461,7 +444,8 @@ fn push_raid_roster_info(
     let class_name = create_string_static(state, class_name);
     let class_file = create_string_static(state, class_file);
     let zone = create_string_static(state, "");
-    let assigned_role = create_string_static(state, "NONE");
+    let (assigned_role, _) = super::real::unit_roles::read_role(state, &roster_unit(index))?;
+    let assigned_role = create_string_static(state, assigned_role);
 
     state.push(name);
     state.push(Val::Num(rank));
@@ -478,13 +462,7 @@ fn push_raid_roster_info(
     Ok(())
 }
 
-/// Raid rank and the Wrath main tank or main assist assignment of one roster row.
-#[cfg(not(feature = "client-wrath"))]
-fn raid_standing(_: &mut LuaState, _: usize, member: &PartyMember) -> LuaResult<(f64, Val)> {
-    Ok((if member.is_leader { 2.0 } else { 0.0 }, Val::Nil))
-}
-
-#[cfg(feature = "client-wrath")]
+/// Raid rank and the main tank or main assist assignment of one roster row.
 fn raid_standing(
     state: &mut LuaState,
     index: usize,
@@ -508,18 +486,6 @@ fn raid_standing(
     let assignment = assignment.map_or(Val::Nil, |token| create_string_static(state, token));
     Ok((rank, assignment))
 }
-#[cfg(not(any(
-    feature = "retail-12-1-5",
-    feature = "client-wowforever",
-    feature = "client-wrath"
-)))]
-fn get_party_assignment(state: &mut LuaState) -> LuaResult<u32> {
-    let _assignment = Option::<String>::from_stack(state, 1)?;
-    let _unit = Option::<String>::from_stack(state, 2)?;
-    state.push(Val::Bool(false));
-    Ok(1)
-}
-
 fn is_party_lfg(state: &mut LuaState) -> LuaResult<u32> {
     let lfg = borrow_state(state)?.is_party_lfg;
     state.push(Val::Bool(lfg));

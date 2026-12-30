@@ -63,7 +63,6 @@ fn synthesize_party_member(name: String) -> PartyMember {
         power_max: pool.max,
         power_type: pool.power_type,
         power_type_name: pool.token.to_string(),
-        is_leader: false,
         dead_since: None,
         buffs: vec![],
         debuffs: vec![],
@@ -218,11 +217,6 @@ fn decline_group(_state: &mut LuaState) -> LuaResult<u32> {
 pub(crate) fn clear_party_roster(state: &mut LuaState) -> LuaResult<()> {
     let mut st = borrow_state_mut(state)?;
     st.party_members.clear();
-    #[cfg(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever",
-        feature = "client-wrath"
-    ))]
     st.raid_assignments.clear();
     st.player_raid_subgroup = None;
     st.party_group_active = false;
