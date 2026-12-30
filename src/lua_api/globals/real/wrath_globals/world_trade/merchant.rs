@@ -10,15 +10,13 @@ use crate::lua_api::globals::real::merchant_purchases::{
     Cost, affordable, costs, currency_amount, describe_cost, offer,
 };
 use crate::lua_api::globals::real::texture_result::push_texture;
+use crate::lua_api::globals::real::wrath_currency::{ARENA_CURRENCY, HONOR_CURRENCY};
 use crate::lua_api::methods::{borrow_state, create_string};
 use crate::lua_api::state::{MerchantCostRecord, SimState};
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
-/// Wrath honor and arena points are currencies of the offer cost. INFERRED.
-const HONOR_CURRENCY: u32 = 1901;
-const ARENA_CURRENCY: u32 = 1900;
 /// The most points a character can have. INFERRED from Wrath 3.3; the refund dialog compares with it.
 const HONOR_LIMIT: u32 = 75_000;
 const ARENA_LIMIT: u32 = 10_000;

@@ -7,7 +7,9 @@ use super::skills::{header, skill};
 use super::*;
 use crate::lua_api::globals::real::legacy_skills::Skill;
 use crate::lua_api::globals::real::macro_getters::ACCOUNT_SLOTS;
-use crate::lua_api::globals::real::wrath_currency::{CurrencyCategory, CurrencyToken};
+use crate::lua_api::globals::real::wrath_currency::{
+    ARENA_CURRENCY, CurrencyCategory, CurrencyToken, HONOR_CURRENCY,
+};
 use crate::lua_api::globals::real::wrath_legacy_state::CompanionMetadata;
 
 const WEAPON_HELP: &str = "Higher weapon skill increases your chance to hit.";
@@ -66,8 +68,22 @@ impl SimState {
         self.wrath_legacy.skills = wrath_skills(self.player.level);
         self.factions = wrath_factions(self.player.is_horde());
         self.wrath_currency.categories = wrath_currencies();
+        self.seed_wrath_points();
         self.seed_wrath_companions();
         self.macros = wrath_macros();
+    }
+
+    /// The list rows of the points read these amounts.
+    fn seed_wrath_points(&mut self) {
+        for (currency_id, name, quantity) in [
+            (ARENA_CURRENCY as i32, "Arena Points", 250),
+            (HONOR_CURRENCY as i32, "Honor Points", 1840),
+        ] {
+            let record = self.currency_info.entry(currency_id).or_default();
+            record.currency_id = currency_id;
+            record.name = name.into();
+            record.quantity = quantity;
+        }
     }
 
     fn seed_wrath_companions(&mut self) {
@@ -221,8 +237,8 @@ fn wrath_currencies() -> Vec<CurrencyCategory> {
         category(
             "Player vs. Player",
             vec![
-                token(43307, "Arena Points", "Spell_Holy_ChampionsBond", 250, 1),
-                token(43308, "Honor Points", "Spell_Holy_ChampionsBond", 1840, 2),
+                token(43307, "Arena Points", "Spell_Holy_ChampionsBond", 0, 1),
+                token(43308, "Honor Points", "Spell_Holy_ChampionsBond", 0, 2),
                 token(
                     20560,
                     "Alterac Valley Mark of Honor",

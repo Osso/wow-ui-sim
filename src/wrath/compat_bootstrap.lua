@@ -176,12 +176,6 @@ if GetNumWorldStateUI == nil then
   end
 end
 
-if GetPVPYesterdayStats == nil then
-  function GetPVPYesterdayStats()
-    return 0, 0
-  end
-end
-
 
 if GetRefreshRates == nil then
   -- Vararg of available refresh rate ints. Return one (60Hz).
@@ -190,28 +184,9 @@ if GetRefreshRates == nil then
   end
 end
 
-if GetRuneType == nil then
-  function GetRuneType()
-    return 1
-  end
-end
-
-if GetScreenResolutions == nil then
-  -- Vararg of "WxH" strings.
-  function GetScreenResolutions()
-    return "1024x768"
-  end
-end
-
 if GetTextHeight == nil then
   function GetTextHeight()
     return 12
-  end
-end
-
-if GetZonePVPInfo == nil then
-  function GetZonePVPInfo()
-    return nil
   end
 end
 
@@ -325,12 +300,6 @@ if GetMultisampleFormats == nil then
 end
 
 
-if GetPVPSessionStats == nil then
-  function GetPVPSessionStats()
-    return 0, 0
-  end
-end
-
 if GetVoiceCurrentSessionID == nil then
   function GetVoiceCurrentSessionID()
     return nil
@@ -424,18 +393,6 @@ end
 if rawget(_G, "UnitPVPRank") == nil then
   function UnitPVPRank(unit)
     return 0
-  end
-end
-
-if rawget(_G, "GetActionText") == nil then
-  function GetActionText(slot)
-    return ""
-  end
-end
-
-if rawget(_G, "GetCurrentArenaSeason") == nil then
-  function GetCurrentArenaSeason()
-    return 8 -- UNVERIFIED fixture; 0 shows the off-season notice
   end
 end
 

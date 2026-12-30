@@ -1930,7 +1930,6 @@ pub struct SimState {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub death_release_positions: HashMap<i32, (f64, f64)>,
     pub active_trade: Option<TradeState>,
-    #[cfg(not(feature = "client-wrath"))]
     pub(crate) current_arena_season: u32,
     #[cfg(not(feature = "client-wrath"))]
     pub(crate) pvp_request_bursts: crate::lua_api::globals::real::pvp_requests::PvpRequestBursts,

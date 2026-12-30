@@ -97,7 +97,7 @@ fn guild_roster_sorts_hides_notes_and_demotes() {
         guid: None,
         rank_index,
         online,
-        offline_hours: 0,
+        offline_hours: if online { 0 } else { 400 * 24 + 5 },
     };
     env.state().borrow_mut().world.guild_members =
         vec![member("Zed", 2, false), member("Amy", 3, true)];
@@ -126,7 +126,7 @@ fn guild_roster_sorts_hides_notes_and_demotes() {
         SetGuildInfoText("Raid on Sunday")
         assert(GetGuildInfoText() == "Raid on Sunday")
         local years, months, days, hours = GetGuildRosterLastOnline(1)
-        assert(years == 0 and months == 0 and days == 0 and hours == 0)
+        assert(years == 1 and months == 1 and days == 5 and hours == 5)
     "#,
     )
     .unwrap();

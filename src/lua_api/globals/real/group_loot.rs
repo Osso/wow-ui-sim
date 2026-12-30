@@ -2,7 +2,7 @@
 //! the player, and the master looter gives an item to a candidate.
 
 use crate::c_api::c_loot::{claim_slot, give_slot_away};
-use crate::client_profile::ACTIVE;
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::SimState;
 use crate::lua_api::game_data::class_info_by_index;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
@@ -15,10 +15,13 @@ use rilua::{LuaApiMut, LuaResult, Val};
 const BIND_ON_PICKUP: u8 = 1;
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
-    LuaApiMut::register_function(lua, "ConfirmLootSlot", confirm_loot_slot)?;
-    LuaApiMut::register_function(lua, "GetMasterLootCandidate", get_master_loot_candidate)?;
-    LuaApiMut::register_function(lua, "GiveMasterLoot", give_master_loot)?;
     LuaApiMut::register_function(lua, "IsMasterLooter", is_master_looter)?;
+    // Wrath has its own form of these: `wrath_globals/world_trade/{loot,master_loot}.rs`.
+    if ACTIVE != ClientProfile::Wrath {
+        LuaApiMut::register_function(lua, "ConfirmLootSlot", confirm_loot_slot)?;
+        LuaApiMut::register_function(lua, "GetMasterLootCandidate", get_master_loot_candidate)?;
+        LuaApiMut::register_function(lua, "GiveMasterLoot", give_master_loot)?;
+    }
     Ok(())
 }
 

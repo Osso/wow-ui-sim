@@ -110,6 +110,12 @@ fn honor_system_enabled(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_pvp_yesterday_stats(state: &mut LuaState) -> LuaResult<u32> {
+    // INFERRED from the stock 3.3.5 `PVPFrame.lua`: `hk, contribution = GetPVPYesterdayStats()`.
+    if ACTIVE == ClientProfile::Wrath {
+        return push_pvp_pair(state, |xp| {
+            (xp.yesterday_honorable_kills, xp.yesterday_contribution)
+        });
+    }
     let (kills, dishonorable, contribution) = {
         let sim = borrow_state(state)?;
         let honor = &sim.pvp_honor;
@@ -154,7 +160,13 @@ fn get_pvp_last_week_stats(state: &mut LuaState) -> LuaResult<u32> {
 
 fn get_pvp_session_stats(state: &mut LuaState) -> LuaResult<u32> {
     push_pvp_pair(state, |xp| {
-        (xp.session_honorable_kills, xp.session_dishonorable_kills)
+        // INFERRED from the stock 3.3.5 `PVPFrame.lua`: `hk, cp = GetPVPSessionStats()`.
+        let second = if ACTIVE == ClientProfile::Wrath {
+            xp.session_contribution
+        } else {
+            xp.session_dishonorable_kills
+        };
+        (xp.session_honorable_kills, second)
     })
 }
 

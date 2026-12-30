@@ -89,7 +89,11 @@ use super::admin_party_target_helpers::{
 #[cfg(feature = "retail-12-1-5")]
 use super::admin_party_target_helpers::{set_party_member_faction, set_party_member_pvp};
 use super::admin_premade::{add_premade_listing, clear_premade_listings, update_premade_listing};
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "retail-12-1-5",
+    feature = "client-wowforever",
+    feature = "client-wrath"
+))]
 use super::admin_pvp_guild::set_pvp_recent_stats;
 use super::admin_pvp_guild::{
     join_guild, set_battlefield_arena, set_battlefield_max_id, set_battlefield_queue,
@@ -136,7 +140,6 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     let builder = super::real::mists_eclipse::register_admin(builder)?;
     #[cfg(feature = "client-mists")]
     let builder = super::real::mists_pvp_queues::register_admin(builder)?;
-    #[cfg(not(feature = "client-wrath"))]
     let builder = super::real::arena_season::register_admin(builder)?;
     let admin_val = builder.build();
 
@@ -1339,7 +1342,11 @@ const COLLECTIONS_PVP_FUNCTIONS: &[(&str, RustFn)] = &[
     ("SetPVPTimer", set_pvp_timer),
     ("SetHonorLevel", set_honor_level),
     ("SetPVPLifetimeStats", set_pvp_lifetime_stats),
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "retail-12-1-5",
+        feature = "client-wowforever",
+        feature = "client-wrath"
+    ))]
     ("SetPVPRecentStats", set_pvp_recent_stats),
     ("SetGuildInfo", set_guild_info),
     ("JoinGuild", join_guild),
