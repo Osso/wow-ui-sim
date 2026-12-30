@@ -1,6 +1,18 @@
 //! Which methods and scripts the native client gives to a widget type.
 
+use std::collections::HashSet;
+use std::sync::LazyLock;
+
 use crate::widget_methods::WIDGETS;
+
+/// The scripts of all widget types, in the spelling of the client.
+static SCRIPTS: LazyLock<HashSet<&str>> = LazyLock::new(|| {
+    WIDGETS
+        .iter()
+        .flat_map(|widget| widget.scripts)
+        .copied()
+        .collect()
+});
 
 /// One widget type. `methods` and `scripts` leave out those of the parents.
 #[derive(Debug, PartialEq, Eq)]
@@ -17,14 +29,11 @@ impl NativeWidget {
         index.ok().map(|index| &WIDGETS[index])
     }
 
-    /// Whether the type or one of its parents has the method.
-    pub fn has_method(&self, method: &str) -> bool {
-        self.methods.binary_search(&method).is_ok()
-            || self
-                .parents
-                .iter()
-                .filter_map(|parent| Self::find(parent))
-                .any(|parent| parent.has_method(method))
+    /// The methods of the type and of its parents.
+    pub fn all_methods(&self) -> HashSet<&'static str> {
+        let parents = self.parents.iter().filter_map(|parent| Self::find(parent));
+        let inherited = parents.flat_map(Self::all_methods);
+        self.methods.iter().copied().chain(inherited).collect()
     }
 
     /// The script of the type or of one of its parents that `name` names in any
@@ -47,12 +56,12 @@ impl NativeWidget {
 
     /// The script of any widget type of the client that `name` names in any case.
     pub fn any_script(name: &str) -> Option<&'static str> {
-        let find = |search: ScriptSearch| {
+        let exact = SCRIPTS.get(name).copied();
+        exact.or_else(|| {
             WIDGETS
                 .iter()
-                .find_map(|widget| search(widget.scripts, name))
-        };
-        find(exact_script).or_else(|| find(script_in_any_case))
+                .find_map(|widget| script_in_any_case(widget.scripts, name))
+        })
     }
 }
 

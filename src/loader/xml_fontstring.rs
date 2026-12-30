@@ -216,8 +216,10 @@ pub(super) fn fontstring_body_code(
     args: &mut XmlLuaArgs,
 ) -> String {
     let fontstring = &resolved.element;
-    let mut code = generate_fontstring_mixin_code(resolved);
-    append_fontstring_key_values_code(&mut code, fontstring);
+    let mut code = args.with_helpers(generate_fontstring_mixin_code(resolved));
+    let key_values = fontstring.key_values.as_ref();
+    let key_values = super::xml_frame_codegen::generate_key_values_code(key_values, "fs");
+    code.push_str(&args.with_helpers(key_values));
     append_fontstring_font_code(&mut code, fontstring);
     // Before the text: the first measurement uses the indent.
     generate_fontstring_line_style(&mut code, fontstring);
@@ -228,8 +230,8 @@ pub(super) fn fontstring_body_code(
     append_fontstring_anchor_code(&mut code, fontstring, parent_name, args);
     append_fontstring_alpha_visibility_code(&mut code, fontstring);
     let animations = fontstring.animations.iter().flat_map(|own| &own.animations);
-    code.push_str(&animation_groups_code(animations, "fs"));
-    code.push_str(&region_scripts_code("fs", &resolved.scripts));
+    code.push_str(&args.with_helpers(animation_groups_code(animations, "fs")));
+    code.push_str(&args.with_helpers(region_scripts_code("fs", &resolved.scripts)));
     code
 }
 
@@ -288,13 +290,6 @@ const DEFAULT_FONTSTRING_POINT_LUA: &str = r#"
             fs:SetPoint(__side, parent, __side, 0, 0)
         end
         "#;
-
-fn append_fontstring_key_values_code(code: &mut String, fontstring: &crate::xml::FontStringXml) {
-    code.push_str(&super::xml_frame_codegen::generate_key_values_code(
-        fontstring.key_values.as_ref(),
-        "fs",
-    ));
-}
 
 fn append_fontstring_alpha_visibility_code(
     code: &mut String,
@@ -372,7 +367,7 @@ fn create_fontstring_handle(
     parent: &str,
 ) -> Result<u64, LoadError> {
     let results = env
-        .exec_generated(code, &args.values)
+        .exec_generated(code, &args.values, args.helper_locals())
         .map_err(|error| LoadError::Lua(format!("fontstring on {parent}: {error}")))?;
     env.with_state(|state| {
         results

@@ -4,6 +4,7 @@ use super::env::WowLuaEnv;
 use super::globals::security::mark_secure_replay_state;
 use super::methods::create_string;
 use crate::Result;
+use crate::loader::helpers::XML_HELPER_LOCALS;
 use crate::lua_api::methods::{call_function_state_multi, create_table};
 use crate::lua_api::script_helpers::{
     ScriptRun, call_error_handler_state, for_each_dispatch_script, run_script_entry_reporting,
@@ -156,7 +157,7 @@ impl<'a> LoaderEnv<'a> {
 
     /// Generated XML chunks receive the argument table before the wrapper evaluator.
     pub(crate) fn exec_with_args(&self, code: &str, args: &[GeneratedChunkArg]) -> Result<()> {
-        self.exec_generated(code, args).map(drop)
+        self.exec_generated(code, args, XML_HELPER_LOCALS).map(drop)
     }
 
     fn exec_chunk(&self, code: &str, use_loading_environment: bool) -> Result<()> {
@@ -175,11 +176,20 @@ impl<'a> LoaderEnv<'a> {
         })
     }
 
+    /// `helper_locals` is `XML_HELPER_LOCALS`, or empty for a chunk that calls no helper.
     pub(crate) fn exec_generated(
         &self,
         code: &str,
         args: &[GeneratedChunkArg],
+        helper_locals: &str,
     ) -> Result<Vec<Val>> {
+        debug_assert!(
+            !helper_locals.is_empty()
+                || !XML_HELPER_LOCALS
+                    .split(", ")
+                    .any(|name| code.contains(name)),
+            "the chunk calls an XML helper that it does not declare: {code}"
+        );
         self.with_state(|state| {
             // Generated code reads its arguments through the `__args` local, so no
             // statement starts with `(`, which Lua 5.1 can reject as ambiguous.
@@ -188,10 +198,8 @@ impl<'a> LoaderEnv<'a> {
             } else {
                 ' '
             };
-            let source = format!(
-                "local __args, {} = ...{separator}{code}",
-                crate::loader::helpers::XML_HELPER_LOCALS
-            );
+            let comma = if helper_locals.is_empty() { "" } else { ", " };
+            let source = format!("local __args{comma}{helper_locals} = ...{separator}{code}");
             let func = Self::load_dynamic_chunk_without_slots(state, &source, "loader-exec")?;
             self.apply_generated_chunk_environment(state, &func)?;
             stamp_load_source(state, &func)?;

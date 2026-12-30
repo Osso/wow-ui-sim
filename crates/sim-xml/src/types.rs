@@ -1,5 +1,7 @@
 //! XML type definitions for WoW UI files.
 
+use std::borrow::Cow;
+
 use serde::Deserialize;
 
 use super::types_animation::{AnimationGroupXml, AnimationXml};
@@ -358,15 +360,15 @@ impl FrameXml {
         })
     }
 
-    /// Merge all `<Scripts>` blocks in source order.
-    pub fn scripts_merged(&self) -> Option<ScriptsXml> {
+    /// All `<Scripts>` blocks merged in source order. One block needs no copy.
+    pub fn scripts_merged(&self) -> Option<Cow<'_, ScriptsXml>> {
         let mut blocks = self.children.iter().filter_map(|c| match c {
             FrameChildElement::Scripts(s) => Some(s),
             _ => None,
         });
-        let mut merged = blocks.next()?.clone();
+        let mut merged = Cow::Borrowed(blocks.next()?);
         for block in blocks {
-            merged.merge_from(block);
+            merged.to_mut().merge_from(block);
         }
         Some(merged)
     }

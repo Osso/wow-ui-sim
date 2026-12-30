@@ -189,11 +189,15 @@ impl MethodSet {
         )
     }
 
-    fn has_method(self, name: &str) -> bool {
-        self.native.map_or_else(
-            || !wrath_filter::hides(self.widget_type, self.variant, name),
-            |native| native.has_method(name),
-        )
+    /// Whether the client gives a method of this name to the kind.
+    fn method_filter(self) -> impl Fn(&str) -> bool {
+        let native = self.native.map(NativeWidget::all_methods);
+        move |name| {
+            native.as_ref().map_or_else(
+                || !wrath_filter::hides(self.widget_type, self.variant, name),
+                |native| native.contains(name),
+            )
+        }
     }
 }
 
@@ -267,7 +271,7 @@ fn build_widget_metatable(
     let source_index = metatable_index_table(state, base_mt_ref)?;
     let all_methods = clone_index(state, source_index, |_| true)?;
     apply_own_methods(state, all_methods, methods.widget_type, methods.variant);
-    let index_clone = clone_index(state, all_methods, |name| methods.has_method(name))?;
+    let index_clone = clone_index(state, all_methods, methods.method_filter())?;
     for (name, method) in methods
         .unlisted
         .map_or(&[][..], |unlisted| unlisted.methods)
