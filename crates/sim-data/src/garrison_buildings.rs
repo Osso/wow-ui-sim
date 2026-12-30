@@ -111,6 +111,16 @@ garrison_rows! {
     }
 }
 
+impl Building {
+    pub fn name(&self, horde: bool) -> &str {
+        if horde {
+            &self.horde_name
+        } else {
+            &self.alliance_name
+        }
+    }
+}
+
 impl Catalogue {
     fn parse(rows: &str) -> Self {
         let mut catalogue = Self::default();

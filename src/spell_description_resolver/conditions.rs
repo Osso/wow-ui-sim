@@ -212,8 +212,8 @@ fn state_holds(sim: &Reader, name: &str, number: Option<u32>) -> Option<bool> {
         "diff" => is(&|id| sim.world.instance_difficulty == id as i32),
         "ml" => Some(sim.player_xp.is_max_level),
         "fac" => {
-            let race = crate::lua_api::game_data::RACE_DATA.get(sim.player.race_index);
-            Some(race.is_some_and(|(_, _, faction)| *faction == "Horde"))
+            let race = sim.player.race_index;
+            Some(crate::lua_api::game_data::is_horde_race(race))
         }
         "e" | "j" | "p" | "pc" | "ws" | "we" => Some(false),
         _ => None,

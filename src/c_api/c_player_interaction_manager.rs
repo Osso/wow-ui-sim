@@ -38,6 +38,9 @@ pub(crate) const TAXI_NODE_INTERACTION: i32 = 6;
 pub(crate) const QUEST_GIVER_INTERACTION: i32 = 4;
 /// `Enum.PlayerInteractionType.MailInfo`.
 pub(crate) const MAIL_INTERACTION: i32 = 17;
+/// `Enum.PlayerInteractionType.ShipmentCrafter`.
+#[cfg(feature = "garrison-host-inputs")]
+pub(crate) const SHIPMENT_CRAFTER_INTERACTION: i32 = 33;
 /// `Enum.PlayerInteractionType.None`.
 const NO_INTERACTION: i32 = 0;
 /// `Enum.PlayerInteractionType.BlackMarketAuctioneer`.
@@ -272,6 +275,8 @@ fn close_event_for_interaction(interaction_type: i32) -> Option<&'static str> {
         MAIL_INTERACTION if ACTIVE == ClientProfile::Wrath => Some("MAIL_CLOSED"),
         #[cfg(black_market_api)]
         BLACK_MARKET_INTERACTION => Some("BLACK_MARKET_CLOSE"),
+        #[cfg(feature = "garrison-host-inputs")]
+        SHIPMENT_CRAFTER_INTERACTION => Some("SHIPMENT_CRAFTER_CLOSED"),
         _ => None,
     }
 }

@@ -29,4 +29,18 @@
 - [ ] `tools/gen_garrison_shipments.py` writes `garrison_shipments.tsv`: containers and their orders. `sim_data::garrison_shipments::CATALOGUE` reads it on first use.
 - [ ] The cost of an order is the items and currencies that its spell takes (`SpellReagents`, `SpellReagentsCurrency`). INFERRED: the order rows have no cost columns.
 
-Tests: `crates/sim-data/src/garrison_followers.rs`, `crates/sim-data/src/garrison_missions.rs`, `crates/sim-data/src/garrison_buildings.rs`, `crates/sim-data/src/garrison_shipments.rs`.
+## Work orders
+
+Evidence: answer 523-D. The rows are VERIFIED unless a line says INFERRED or UNKNOWN. Code: `src/c_api/c_garrison_shipments.rs`; host inputs: `docs/admin-api/garrison-missions.md`.
+
+- [ ] Retail, PTR and Forever register the 17 functions, `RequestLandingPageShipmentInfo` and `CloseTradeskillCrafter`. Forever has no catalogue, so each read gives its absent result.
+- [ ] The landing page shows the copy of the last `RequestLandingPageShipmentInfo`: orders that are ready, all orders, start and duration of the running one. Only the text for the time left follows the clock. The answer to the request is `GARRISON_LANDINGPAGE_SHIPMENTS`.
+- [ ] A building row has name, picture and capacity without an order, and all 13 values with one. A follower or loose container without an order gives nothing.
+- [ ] INFERRED: a building uses the container of the player's faction with the same building type, else the one for both factions. Its capacity is the number in the text of the owned building ("up to 14 work orders"), or the capacity of the container when that is larger.
+- [ ] INFERRED: the orders of one container run one after the other; an order stays pending until the player collects it.
+- [ ] The NPC reads need an open work-order NPC. Without one `GetNumPendingShipments` gives nothing, and the reagent and currency counts are 0.
+- [ ] `RequestShipmentInfo` is answered with `SHIPMENT_CRAFTER_INFO(1, orders, limit, 0, plotInstanceID)`. `RequestShipmentCreation(count)` pays for all orders and sends `SHIPMENT_UPDATE(true, hasFollower)`, or changes nothing when the reagents or the free places are too few (INFERRED). The simulated server answers at once (INFERRED).
+- [ ] INFERRED: `CloseTradeskillCrafter` closes the interaction `ShipmentCrafter` and sends `SHIPMENT_CRAFTER_CLOSED`, as `CloseArchitect` does for its own.
+- [ ] UNKNOWN: the number limits of the request counters (the simulator has none), result 6 of `GetPendingShipmentInfo` (0), the adjustment of currency costs (none), the rule of `IsOnShipmentQuestForNPC` (false), and flag bit 1 that stops the capacity bonus.
+
+Tests: `crates/sim-data/src/garrison_followers.rs`, `crates/sim-data/src/garrison_missions.rs`, `crates/sim-data/src/garrison_buildings.rs`, `crates/sim-data/src/garrison_shipments.rs`, `tests/garrison_shipments.rs`.

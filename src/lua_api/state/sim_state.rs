@@ -254,6 +254,8 @@ pub struct SimState {
     pub garrison_trees: crate::c_api::c_garrison_trees::GarrisonTrees,
     #[cfg(feature = "garrison-host-inputs")]
     pub garrison_landing_page: crate::c_api::c_garrison_landing_page::GarrisonLandingPage,
+    #[cfg(feature = "garrison-host-inputs")]
+    pub garrison_shipments: crate::c_api::c_garrison_shipments::GarrisonShipments,
     pub clipboard: ClipboardState,
     pub chat_edit_open_state: Option<ChatEditOpenState>,
     /// INFERRED explicit host ingress; empty per environment.

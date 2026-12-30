@@ -24,7 +24,6 @@ pub struct GarrisonLandingPage {
     pub player_state_value: u32,
     /// Host-observed WoD report availability and ownership, not a level heuristic.
     pub has_shipyard: bool,
-    pub shipment_info_requested: bool,
     follower_counts: std::collections::HashMap<u32, u32>,
     invasion_available: bool,
     ability_counters: std::collections::HashMap<(u32, u32), FollowerAbilityCounter>,
@@ -42,7 +41,6 @@ impl Default for GarrisonLandingPage {
             // INFERRED: the neutral player-state input is zero.
             player_state_value: 0,
             has_shipyard: false,
-            shipment_info_requested: false,
             follower_counts: Default::default(),
             invasion_available: false,
             ability_counters: Default::default(),
@@ -72,8 +70,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
-// INFERRED, R88h120: the original report consumes ownership directly and
-// issues a shipment request without using a return value.
+// INFERRED, R88h120: the original report consumes ownership directly.
 fn register_wod_report(
     state: &mut LuaState,
     namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
@@ -83,7 +80,6 @@ fn register_wod_report(
             "HasShipyard",
             has_shipyard as fn(&mut LuaState) -> LuaResult<u32>,
         ),
-        ("RequestLandingPageShipmentInfo", request_shipment_info),
         ("GetNumFollowers", get_num_followers),
         ("IsInvasionAvailable", is_invasion_available),
         (
@@ -118,13 +114,6 @@ fn has_shipyard(state: &mut LuaState) -> LuaResult<u32> {
     let value = borrow_state(state)?.garrison_landing_page.has_shipyard;
     state.push(Val::Bool(value));
     Ok(1)
-}
-
-fn request_shipment_info(state: &mut LuaState) -> LuaResult<u32> {
-    borrow_state_mut(state)?
-        .garrison_landing_page
-        .shipment_info_requested = true;
-    Ok(0)
 }
 
 #[derive(Clone, Debug)]

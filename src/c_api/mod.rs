@@ -65,6 +65,8 @@ pub(crate) mod color_conversions;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod event_toasts;
 pub(crate) mod experience_preset;
+#[cfg(feature = "garrison-host-inputs")]
+mod garrison_catalogue;
 pub(crate) mod guild_charter;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod kiosk;
@@ -312,6 +314,8 @@ mod c_garrison_follower_xp;
 pub(crate) mod c_garrison_landing_page;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod c_garrison_mission_lists;
+#[cfg(feature = "garrison-host-inputs")]
+pub(crate) mod c_garrison_shipments;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod c_garrison_talents;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -1075,6 +1079,7 @@ fn register_runtime_utility_tables(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(feature = "garrison-host-inputs")]
     {
         c_garrison_landing_page::register(state)?;
+        c_garrison_shipments::register(state)?;
         c_garrison_trees::register(state)?;
     }
     c_damage_meter::register(state)?;

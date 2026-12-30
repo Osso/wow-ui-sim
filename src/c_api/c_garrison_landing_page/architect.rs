@@ -104,6 +104,15 @@ struct Plot {
     y: f64,
 }
 
+impl super::GarrisonLandingPage {
+    pub(in crate::c_api) fn owned_building_ids(&self) -> impl Iterator<Item = u32> {
+        let owned = self.architect.iter();
+        owned
+            .flat_map(|snapshot| &snapshot.owned_buildings)
+            .map(|building| building.building_id)
+    }
+}
+
 pub(super) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     builder.set_function("SetGarrisonArchitectSnapshot", set_snapshot)
 }
@@ -159,9 +168,7 @@ fn catalog(state: &LuaState) -> LuaResult<ArchitectCatalog> {
 
 fn player_is_horde(state: &LuaState) -> LuaResult<bool> {
     let race = borrow_state(state)?.player.race_index;
-    Ok(crate::lua_api::game_data::RACE_DATA
-        .get(race)
-        .is_some_and(|(_, _, faction)| *faction == "Horde"))
+    Ok(crate::lua_api::game_data::is_horde_race(race))
 }
 
 impl Building {

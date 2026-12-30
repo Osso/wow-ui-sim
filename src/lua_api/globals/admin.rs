@@ -471,6 +471,8 @@ fn register_admin_garrison_services(builder: TableBuilder) -> LuaResult<TableBui
     let builder = crate::c_api::c_garrison_mission_lists::register_admin(builder)?;
     #[cfg(feature = "garrison-host-inputs")]
     let builder = crate::c_api::c_garrison_landing_page::register_admin(builder)?;
+    #[cfg(feature = "garrison-host-inputs")]
+    let builder = crate::c_api::c_garrison_shipments::register_admin(builder)?;
     Ok(builder)
 }
 
