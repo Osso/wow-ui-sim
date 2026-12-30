@@ -21,7 +21,6 @@
   "wt-global-api-C_AzeriteEssence.GetNumUsableEssences-51",
   "wt-global-api-C_AzeriteItem.HasActiveAzeriteItem-62",
   "wt-global-api-C_AzeriteItem.IsAzeriteItem-66",
-  "wt-global-api-C_AzeriteItem.IsAzeriteItemByID-64",
   "wt-global-api-C_Calendar.ContextMenuEventComplain-76",
   "wt-global-api-C_GamePad.AddSDLMapping-162",
   "wt-global-api-C_ReportSystem.CanReportPlayerForLanguage-163",
