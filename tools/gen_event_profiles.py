@@ -10,12 +10,13 @@ PRODUCTS = (
     ("ptr", "wowt", "Ptr"),
     ("forever", "wowf", "Forever"),
     ("mists", "wow_classic", "Mists"),
+    # 1.15.9, build 71313. Anniversary reads this table too: its profile is the 1.15.9 client,
+    # not the 2.5.6 product of wow_anniversary.
     ("era", "wow_classic_era", "Era"),
-    ("anniversary", "wow_anniversary", "Anniversary"),
 )
 # Events that the stock UI of the Classic clients registers without a guard and that no capture tests: the
 # captures were made in the world. Key: the stock file under AddOns; it registers each name on these clients.
-CLASSIC = ("mists", "era", "anniversary")
+CLASSIC = ("mists", "era")
 STOCK_REGISTRATIONS = {
     ("Blizzard_AccountSaveUI/Blizzard_AccountSaveUI.lua", CLASSIC): (
         "ACCOUNT_LOCKED_POST_SAVE_UPDATE", "ACCOUNT_SAVE_ENABLED_UPDATE", "ACCOUNT_SAVE_RESULT",

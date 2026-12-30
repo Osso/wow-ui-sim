@@ -9,8 +9,7 @@ fn active_product() -> Option<EventProduct> {
         ClientProfile::WowForever => Some(EventProduct::Forever),
         ClientProfile::Retail if is_retail_profile() => Some(EventProduct::Retail),
         ClientProfile::Mists => Some(EventProduct::Mists),
-        ClientProfile::Era => Some(EventProduct::Era),
-        ClientProfile::Anniversary => Some(EventProduct::Anniversary),
+        ClientProfile::Era | ClientProfile::Anniversary => Some(EventProduct::Era),
         _ => None,
     }
 }

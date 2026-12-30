@@ -2,7 +2,7 @@
 
 The event names that these three clients know. Wrath has no list: no capture of the 3.3.5a client exists, so it accepts every name.
 
-Data: the wowless captures `wow_classic` (build 71317), `wow_classic_era` (71313) and `wow_anniversary` (71321), plus `STOCK_REGISTRATIONS` in `tools/gen_event_profiles.py`. Lookup: `src/event/valid_events.rs`.
+Data: the wowless captures `wow_classic` (build 71317) and `wow_classic_era` (1.15.9, build 71313), plus `STOCK_REGISTRATIONS` in `tools/gen_event_profiles.py`. Lookup: `src/event/valid_events.rs`. Anniversary reads the Era list, because its profile is the 1.15.9 client; the capture `wow_anniversary` is version 2.5.6.
 
 ## What it must do
 
@@ -10,7 +10,7 @@ Data: the wowless captures `wow_classic` (build 71317), `wow_classic_era` (71313
 - [ ] Names that only the callback functions know (`MINIMAP_PING`, `COMBAT_LOG_APPLY_FILTER_SETTINGS`, `COMBAT_LOG_REFILTER_ENTRIES`, `TOOLTIP_SHOW_ITEM_COMPARISON`) raise the same error. Same labels.
 - [ ] No event is restricted: `RegisterEvent("COMBAT_LOG_EVENT")` returns true for a new listener. The captures mark no event as restricted.
 - [ ] The simulator does not send a queued event that the client does not know.
-- [ ] Names that the stock UI registers without a guard and that no capture tests are in the list: 42 of the login and character screens (43 on Era, with `QUEUE_IS_FULL`) and four of the kiosk add-on. INFERRED: the captures were made in the world, and the stock code fails if the client refuses such a name.
+- [ ] Names that the stock UI registers without a guard and that no capture tests are in the list: 42 of the login and character screens (43 on Era and Anniversary, with `QUEUE_IS_FULL`) and four of the kiosk add-on. INFERRED: the captures were made in the world, and the stock code fails if the client refuses such a name.
 
 ## Stock names that stay outside the list
 
