@@ -143,6 +143,26 @@ fn set_cvar_fires_cvar_update_after_storing_value() {
     assert_eq!(result, "CVAR_UPDATE:runtimeEventProbe:new:new");
 }
 
+/// The captures know `farClip` only in lower case; stock callbacks compare the name exactly.
+#[test]
+fn the_event_does_not_carry_the_lower_case_key_of_a_capture() {
+    let updates: String = env()
+        .eval(
+            r#"
+            local updates = {}
+            local frame = CreateFrame("Frame")
+            frame:RegisterEvent("CVAR_UPDATE")
+            frame:SetScript("OnEvent", function(_, _, name, value)
+                table.insert(updates, name .. "=" .. value)
+            end)
+            C_CVar.SetCVar("farClip", "123")
+            return table.concat(updates, " ")
+            "#,
+        )
+        .unwrap();
+    assert_eq!(updates, "farClip=123");
+}
+
 /// Clean-room answer 515: `SetCVar(name, value, scriptCVar)` of Mists, Era and Anniversary.
 #[test]
 fn the_script_name_gets_its_own_event_on_the_classic_clients() {
