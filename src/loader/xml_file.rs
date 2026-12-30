@@ -349,12 +349,12 @@ fn install_binding_body(
         return Ok(());
     }
     let source = format!(
-        "{}{body}",
+        "{}local keystate = ...; {body}",
         "\n".repeat(binding.source_line.saturating_sub(1))
     );
     let chunk_name = format!("@{}", path.display());
-    // INFERRED: a body runs in the global environment, also for a secure addon. The body of PINGATTACK
-    // calls `PingUtil`, and Blizzard_PingUI loads that file with `[LoadIntoEnvironment global]`.
+    // VERIFIED (answer 536, Retail and Mists): a body is compiled at load in the global environment,
+    // also for a secure addon, and `keystate` is its only parameter.
     let body_ctx = AddonContext {
         name: ctx.name,
         table: ctx.table,

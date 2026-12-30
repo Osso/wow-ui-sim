@@ -17,7 +17,8 @@ A key bound to `SPELL <name>`, `ITEM <item>` or `MACRO <name or index>` runs tha
 Each client loads the body of every binding in its own file: `Bindings_Standard.xml` (Retail, PTR), `Bindings_Camelot.xml` (Forever), `Bindings_Mists.xml`, `Bindings_Vanilla.xml` (Era, Anniversary) and Wrath `Bindings.xml`. The `Bindings.xml` of an addon loads with the addon.
 
 - [ ] Every body runs on key down, and on key up with `runOnUp`, without a Lua error.
-- [ ] A body runs in the global environment, also for an addon with `UseSecureEnvironment` (INFERRED: the Retail `PINGATTACK` calls `PingUtil`, which its TOC loads with `[LoadIntoEnvironment global]`).
+- [ ] A body is compiled when its file loads, in the global environment, also for an addon with `UseSecureEnvironment`; a name of the secure environment is nil there. VERIFIED on Retail 70688 and Mists 70631 (answer 536).
+- [ ] `keystate` (`"down"` or `"up"`) is the only parameter of a body, not a global variable (VERIFIED, answer 536).
 - [ ] The movement and target commands act on the same state on every client. Pitch keys do not start a movement. `ToggleRun` changes between run and walk speed in `GetUnitSpeed`.
 - [ ] The camera commands (views, zoom, `CenterCamera`, `FlipCameraYaw`, `MoveView*`) do nothing: the simulator has no 3D world.
 

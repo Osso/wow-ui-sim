@@ -14,7 +14,7 @@ use crate::lua_api::frame::methods::button_anchor_hierarchy::{
 };
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, extract_frame_id,
-    frame_ref, pcall_function, table_get, table_set_static,
+    frame_ref, pcall_function, table_get,
 };
 use crate::lua_api::script_helpers::{
     call_error_handler_state, call_function_reporting, get_dispatch_script, run_script_entry,
@@ -422,18 +422,8 @@ pub(crate) fn execute_binding_body(
     body: &crate::lua_api::sim_substates::BindingBody,
     key_state: &str,
 ) {
-    let Val::Function(reference) = body.function else {
-        call_error_handler_state(state, "binding body is not a function");
-        return;
-    };
-    let Some(rilua::vm::closure::Closure::Lua(closure)) = state.gc.closures.get(reference) else {
-        call_error_handler_state(state, "binding body has no Lua environment");
-        return;
-    };
-    let environment = Val::Table(closure.env);
-    let value = create_string(state, key_state);
-    table_set_static(state, environment, "keystate", value);
-    let _ = call_function_reporting(state, body.function, &[]);
+    let key_state = create_string(state, key_state);
+    let _ = call_function_reporting(state, body.function, &[key_state]);
 }
 
 fn push_opt_string(state: &mut LuaState, val: Option<String>) {
