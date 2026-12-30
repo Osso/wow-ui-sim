@@ -140,8 +140,7 @@ pub(super) fn set_font_object(state: &mut LuaState, id: u64) -> LuaResult<u32> {
     link_font_object(state, id, text_type, source)?;
     let fields = read_font_object_fields(state, source);
     write_style(state, id, text_type, |style| {
-        style.explicit = FontProperties::default();
-        apply_font(style, &fields);
+        follow_font(style, &fields);
     });
     Ok(0)
 }
@@ -167,8 +166,7 @@ fn linked_text_types(state: &mut LuaState, id: u64, font: Val) -> Vec<&'static s
         .collect()
 }
 
-/// A change of a Font object reaches the styles that are linked to it, without
-/// the groups that a style has of its own.
+/// A change of a Font object reaches the styles that are linked to it.
 pub(in crate::lua_api::frame::methods) fn update_linked_styles(
     state: &mut LuaState,
     id: u64,
@@ -177,8 +175,7 @@ pub(in crate::lua_api::frame::methods) fn update_linked_styles(
 ) {
     for text_type in linked_text_types(state, id, font) {
         write_style(state, id, text_type, |style| {
-            let followed = fields.clone().only(style.explicit.complement());
-            apply_font(style, &followed);
+            follow_font(style, fields);
         });
     }
 }
@@ -199,6 +196,13 @@ fn font_object_store(state: &mut LuaState) -> Val {
 
 fn font_object_key(id: u64, text_type: &str) -> String {
     format!("{id}:{text_type}")
+}
+
+/// Take the groups that neither the XML nor a setter has set. Those survive
+/// `SetFontObject` as on a FontString; INFERRED for SimpleHTML.
+fn follow_font(style: &mut TextStyle, fields: &FontObjectFields) {
+    let followed = fields.clone().only(style.explicit.complement());
+    apply_font(style, &followed);
 }
 
 fn apply_font(style: &mut TextStyle, fields: &FontObjectFields) {
