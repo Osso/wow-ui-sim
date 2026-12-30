@@ -29,4 +29,4 @@
 ## Known gaps (current cycle)
 
 - Aura changes of a selected member send `UNIT_AURA` only for its own token.
-- `raidN` tokens get no events of their own.
+- `raidN` tokens get no events of their own, also when the player is in a raid. UNKNOWN whether the native client sends them.
