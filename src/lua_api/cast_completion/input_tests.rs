@@ -116,16 +116,24 @@ fn spellcast_input_failure_preserves_reentrant_cast_and_cancels_old_effects() {
 
 #[test]
 fn spellcast_input_failed_specialization_does_not_leak_into_next_completion() {
-    let env = WowLuaEnv::new().unwrap();
-    env.state().borrow_mut().player.active_spec_index = 1;
-    listen(&env);
-    env.exec("assert(C_SpecializationInfo.SetSpecialization(2)); assert(A_Admin.FailCasting())")
+    for end in [
+        "assert(A_Admin.FailCasting())",
+        "assert(SpellStopCasting())",
+        "A_Admin.StopCasting()",
+    ] {
+        let env = WowLuaEnv::new().unwrap();
+        env.state().borrow_mut().player.active_spec_index = 1;
+        listen(&env);
+        env.exec(&format!(
+            "assert(C_SpecializationInfo.SetSpecialization(2)); {end}"
+        ))
         .unwrap();
-    env.exec("CastSpellByID(19750)").unwrap();
-    env.state().borrow_mut().casting.as_mut().unwrap().duration = 0.0;
-    complete(&env);
-    assert_eq!(env.state().borrow().player.active_spec_index, 1);
-    assert_eq!(env.state().borrow().player.pending_spec_change, None);
+        env.exec("CastSpellByID(19750)").unwrap();
+        env.state().borrow_mut().casting.as_mut().unwrap().duration = 0.0;
+        complete(&env);
+        assert_eq!(env.state().borrow().player.active_spec_index, 1, "{end}");
+        assert_eq!(env.state().borrow().player.pending_spec_change, None);
+    }
 }
 
 #[test]

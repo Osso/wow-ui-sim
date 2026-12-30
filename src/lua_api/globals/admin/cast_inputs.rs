@@ -47,14 +47,8 @@ fn take_ended_cast(
     state: &mut LuaState,
 ) -> LuaResult<Option<crate::lua_api::game_data::CastingState>> {
     let mut sim = borrow_state_mut(state)?;
-    let cast = sim.casting.take();
-    if cast
-        .as_ref()
-        .is_some_and(|cast| cast.spell_id == sim.player.specialization_activation_spell_id)
-    {
-        sim.player.pending_spec_change = None;
-    }
-    Ok(cast)
+    crate::lua_api::spellcast_events::clear_replaced_specialization(&mut sim);
+    Ok(sim.casting.take())
 }
 
 pub(super) fn fail_casting(state: &mut LuaState) -> LuaResult<u32> {
