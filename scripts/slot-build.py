@@ -41,7 +41,6 @@ CARGO_STDOUT_SUFFIX = ".cargo.jsonl"
 CARGO_STDERR_SUFFIX = ".cargo.stderr"
 INCREMENTAL_STATE = ".incremental-state.json"
 DEFAULT_INCREMENTAL_CAP_GIB = 6.0
-INCREMENTAL_METADATA_TAIL = 1024 * 1024
 
 
 class SupervisorLost(ValueError):
@@ -411,36 +410,8 @@ def allocated_bytes(paths):
     return total
 
 
-def cache_metadata(path):
-    digest, seen = hashlib.sha256(), set()
-    newest, total = 0, 0
-    for item in cache_items(path):
-        info = item.lstat()
-        identity = (info.st_dev, info.st_ino)
-        record = [str(item.relative_to(path)), info.st_mtime_ns,
-                  info.st_ctime_ns, info.st_size]
-        digest.update(json.dumps(record).encode())
-        newest = max(newest, info.st_mtime_ns)
-        if identity not in seen:
-            total += info.st_blocks * 512
-            seen.add(identity)
-    return {"bytes": total, "mtime_ns": newest, "signature": digest.hexdigest()}
-
-
-def cache_crate(path):
-    # `<crate>-<id>`, since rustc 1.102 also `<crate>-<id>-main`; a crate name has no hyphen.
-    return path.name.partition("-")[0]
-
-
-def cache_entry(slot, path, key=None):
-    metadata = cache_metadata(path)
-    return {"path": str(path.relative_to(slot)), "crate": cache_crate(path),
-            "key": key, "signature": metadata["signature"],
-            "mtime_ns": metadata["mtime_ns"]}
-
-
-def state_entries(state):
-    return {entry["path"]: entry for entry in state.get("touched", [])}
+def newest_mtime_ns(path):
+    return max(item.lstat().st_mtime_ns for item in cache_items(path))
 
 
 def read_incremental_state(slot):
@@ -448,10 +419,8 @@ def read_incremental_state(slot):
     return json.loads(path.read_text()) if path.exists() else {}
 
 
-def write_incremental_state(slot, context, result, entries):
-    ordered = sorted(entries, key=lambda entry: entry["path"])
-    write_json(slot / INCREMENTAL_STATE, {"version": 2, "context": context,
-                                           "result": result, "touched": ordered})
+def write_incremental_state(slot, context, result):
+    write_json(slot / INCREMENTAL_STATE, {"version": 2, "context": context, "result": result})
 
 
 def new_incremental_report(cap_bytes):
@@ -460,7 +429,7 @@ def new_incremental_report(cap_bytes):
 
 
 def remove_cache_unit(slot, path, reason, report):
-    size = cache_metadata(path)["bytes"]
+    size = allocated_bytes([path])
     report["removed"].append({"path": str(path.relative_to(slot)),
                               "reason": reason, "size_bytes": size})
     if path.is_dir():
@@ -506,126 +475,12 @@ def enforce_incremental_cap(slot, cap_bytes, report):
     if allocated_bytes(incremental_roots(slot)) <= cap_bytes:
         return
     units = sorted(incremental_units(slot),
-                   key=lambda path: (cache_metadata(path)["mtime_ns"], str(path)))
+                   key=lambda path: (newest_mtime_ns(path), str(path)))
     for oldest in units:
         remove_cache_unit(slot, oldest, "cap", report)
         remove_empty_cache_root(oldest.parent)
         if allocated_bytes(incremental_roots(slot)) <= cap_bytes:
             break
-
-
-def artifact_key(record):
-    target = record.get("target", {})
-    profile = record.get("profile", {})
-    name = target.get("name", "").replace("-", "_")
-    kinds = ",".join(sorted(target.get("kind", [])))
-    profile_test = bool(profile.get("test", target.get("test", False)))
-    target_test = bool(target.get("test", False))
-    package = record.get("package_id", "")
-    return f"{name}\0{kinds}\0{profile_test}\0{target_test}\0{package}"
-
-
-def artifact_hashes(record):
-    paths = [record.get("executable"), *record.get("filenames", [])]
-    return {match.group() for path in paths if path
-            for match in re.finditer(r"(?<![0-9a-f])[0-9a-f]{16}(?![0-9a-f])", path)}
-
-
-def records_for_crate(records, crate):
-    named = [record for record in records
-             if record.get("target", {}).get("name", "").replace("-", "_") == crate]
-    packages = {record.get("package_id", "") for record in named}
-    return named if len(packages) == 1 else []
-
-
-def metadata_cache_key(path, records):
-    named = records_for_crate(records, cache_crate(path))
-    if not named:
-        return None
-    sessions = sorted((item for item in path.iterdir()
-                       if item.is_dir() and item.name.startswith("s-")),
-                      key=lambda item: (item.stat().st_mtime_ns, item.name))
-    if not sessions:
-        return None
-    metadata = sessions[-1] / "metadata.rmeta"
-    if not metadata.is_file():
-        return None
-    # Rustc writes the crate-root artifact hash near the metadata tail.
-    with metadata.open("rb") as stream:
-        stream.seek(max(0, metadata.stat().st_size - INCREMENTAL_METADATA_TAIL))
-        tail = stream.read()
-    keys = {artifact_key(record) for record in named
-            if any(value.encode() in tail for value in artifact_hashes(record))}
-    return keys.pop() if len(keys) == 1 else None
-
-
-def touched_cache_units(slot, previous, records):
-    fresh = {artifact_key(record) for record in records if record.get("fresh") is True}
-    previous = state_entries(previous)
-    kept, changed = set(), set()
-    for path in incremental_units(slot):
-        if not path.is_dir():
-            continue
-        old = previous.get(str(path.relative_to(slot)))
-        is_changed = old is None or old["signature"] != cache_metadata(path)["signature"]
-        key = old.get("key") if old else None
-        if is_changed:
-            changed.add(path)
-        if is_changed or key in fresh:
-            kept.add(path)
-    return kept, changed
-
-
-def direct_cache_assignments(paths, records, assignments):
-    candidates = {}
-    for path in paths - assignments.keys():
-        key = metadata_cache_key(path, records)
-        if key is not None and key not in assignments.values():
-            candidates.setdefault(key, []).append(path)
-    return {matches[0]: key for key, matches in candidates.items() if len(matches) == 1}
-
-
-def eliminate_cache_key(records, changed, assignments):
-    for crate in {cache_crate(path) for path in changed}:
-        named = records_for_crate(records, crate)
-        if not named:
-            continue
-        paths = {path for path in changed if cache_crate(path) == crate}
-        paths -= assignments.keys()
-        keys = {artifact_key(record) for record in named if record.get("fresh") is False}
-        keys -= set(assignments.values())
-        if len(paths) == 1 and len(keys) == 1:
-            assignments[next(iter(paths))] = next(iter(keys))
-            return True
-    return False
-
-
-def assign_unambiguous_cache_keys(records, changed, assignments):
-    while eliminate_cache_key(records, changed, assignments):
-        pass
-    assignments.update(direct_cache_assignments(changed, records, assignments))
-    while eliminate_cache_key(records, changed, assignments):
-        pass
-    return assignments
-
-
-def assign_cache_keys(slot, previous, records, kept, changed):
-    previous = state_entries(previous)
-    current = {artifact_key(record) for record in records}
-    fresh = {artifact_key(record) for record in records if record.get("fresh") is True}
-    assignments = {}
-    for path in kept:
-        old = previous.get(str(path.relative_to(slot)))
-        key = old.get("key") if old else None
-        if key in current and (path in changed or key in fresh):
-            assignments[path] = key
-    return assign_unambiguous_cache_keys(records, changed, assignments)
-
-
-def remove_stale_cache_units(slot, kept, report):
-    for path in incremental_units(slot):
-        if path not in kept:
-            remove_cache_unit(slot, path, "stale-hash", report)
 
 
 def incremental_context(request):
@@ -636,29 +491,23 @@ def incremental_context(request):
             "worktree": str(Path(request["worktree"]).resolve())}
 
 
-def clean_incremental_cache(slot, cap_bytes, keys):
+def clean_incremental_cache(slot, cap_bytes):
+    # No unit is removed as unused: Cargo reports no artifact name for rustc's own folders.
     before = allocated_bytes(incremental_roots(slot))
     report = new_incremental_report(cap_bytes)
-    remove_stale_cache_units(slot, keys, report)
     prune_cache_sessions(slot, report)
     enforce_incremental_cap(slot, cap_bytes, report)
-    entries = [cache_entry(slot, path, keys[path]) for path in incremental_units(slot)]
-    return entries, finish_incremental_report(slot, report, before)
+    return finish_incremental_report(slot, report, before)
 
 
 def clean_existing_incremental(slot, context, cap_bytes, previous):
     matches = (previous.get("version") == 2
                and previous.get("context") == context
                and previous.get("result") == "success")
-    if matches:
-        keys = {slot / path: entry.get("key") for path, entry in state_entries(previous).items()}
-        entries, report = clean_incremental_cache(slot, cap_bytes, keys)
-    else:
-        report = wipe_incremental_locked(slot, cap_bytes)
-        entries = []
-    write_incremental_state(slot, context, "building", entries)
-    return {"context": context, "cap_bytes": cap_bytes,
-            "touched": entries, "report": report}
+    clean = clean_incremental_cache if matches else wipe_incremental_locked
+    report = clean(slot, cap_bytes)
+    write_incremental_state(slot, context, "building")
+    return {"context": context, "cap_bytes": cap_bytes, "report": report}
 
 
 def begin_incremental(request):
@@ -689,12 +538,8 @@ def complete_incremental(request, begun, receipt_path):
     cap_bytes = begun["cap_bytes"]
     with hold_pruning_locks(slot, request["owner"], False):
         if receipt.get("result") == "success":
-            records = receipt.get("reported_artifacts", [])
-            kept, changed = touched_cache_units(slot, begun, records)
-            keys = assign_cache_keys(slot, begun, records, kept, changed)
-            entries, report = clean_incremental_cache(
-                slot, cap_bytes, {path: keys.get(path) for path in kept})
-            write_incremental_state(slot, begun["context"], "success", entries)
+            report = clean_incremental_cache(slot, cap_bytes)
+            write_incremental_state(slot, begun["context"], "success")
         else:
             report = wipe_incremental_locked(slot, cap_bytes)
     update_receipt(receipt_path, {"incremental_cleanup": {

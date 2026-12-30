@@ -286,17 +286,13 @@ Before and after Cargo, the worker holds the slot owner lock and then every
 existing profile `.cargo-lock` non-blockingly. The owner lock blocks new supported
 claims while lock paths are discovered; a held Cargo lock refuses cleanup rather
 than deleting active files. Cleanup keeps only the newest `s-*` session and its
-lock per crate/hash and removes crate hashes not touched by the last build. New
-or changed directories count as touched. Unchanged directories survive only
-when their recorded target name, kind, profile `test`, target `test` and package
-identity are fresh. The mapper joins a directory to Cargo's artifact identity
-through the crate-root hash in the ending 1 MiB of `metadata.rmeta`, then uses
-one-to-one elimination for the remaining lib/test pair. Mappings still ambiguous,
-or with multiple packages sharing a target name, are dropped on the next build
-rather than risking stale-hash retention.
+lock per crate/hash. It does not look for unused hashes: Cargo reports no name
+for the folders of rustc, so a library and a program with the same crate name
+cannot be told apart. After a change of dependencies or features the old hashes
+stay until the cap or the release removes them.
 
 `--incremental-cap-gib` sets a hard allocated-byte cap (default 6 GiB). After
-stale cleanup, whole crate/hash directories are evicted by oldest mtime, then
+that, whole crate/hash directories are evicted by oldest mtime, then
 path name, until the actual total is within the cap. Hard links are counted
 once. The cap applies before and after Cargo, not during it. The worst-case
 peak is the cap plus one build's new incremental data: about 11.5 GB at the
