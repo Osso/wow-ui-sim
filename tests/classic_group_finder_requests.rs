@@ -124,6 +124,7 @@ mod mists {
         run(
             &classic_env(),
             r#"
+            A_Admin.SetManualClock(100)
             A_Admin.SetPlayerLevel(90)
             A_Admin.SetLfrAvailability(true)
             local id = assert(GetRFDungeonInfo(1))
