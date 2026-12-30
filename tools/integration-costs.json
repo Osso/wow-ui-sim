@@ -6124,7 +6124,7 @@
   "font_api::test_xml_font_set_font_object_by_table": 0.226325,
   "font_api::text_region_reports_truncation_when_text_exceeds_width": 0.219615,
   "font_object_color::blizzard_gold_fonts_carry_their_colour_into_font_strings": 0.368087,
-  "fontstring_alpha_gradient::alpha_gradient_completion_uses_visible_unicode_scalars_and_can_restart": 0.191431,
+  "fontstring_alpha_gradient::alpha_gradient_completion_counts_visible_letters_and_can_restart": 0.191431,
   "fontstring_anchor_pinned_width::fontstring_get_num_lines_reports_wrapped_line_count": 0.179967,
   "fontstring_anchor_pinned_width::left_offset_anchor_subtracts_from_parent_width": 0.231641,
   "fontstring_anchor_pinned_width::single_anchor_fontstring_still_uses_auto_text_width": 0.15088,

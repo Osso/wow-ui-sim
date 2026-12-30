@@ -569,10 +569,25 @@ pub fn load_non_retail_game_startup_inventory(env: &WowLuaEnv) -> bool {
     true
 }
 
+/// The session starts with the saved gamepad style. Call this before the UI files load.
+#[cfg(feature = "client-wowforever")]
+pub fn start_in_gamepad_style(env: &WowLuaEnv) {
+    let mut state = env.state().borrow_mut();
+    state.cvars.set_imported("InputDeviceInterfaceStyle", "1");
+    state.apply_requested_interface_style();
+}
+
 /// Production game-screen startup (inventory, post-load workarounds, startup events).
 #[cfg(feature = "client-wowforever")]
 pub fn forever_game_env() -> WowLuaEnv {
+    forever_game_env_with(|_| {})
+}
+
+/// [`forever_game_env`] with a step before the UI files load.
+#[cfg(feature = "client-wowforever")]
+pub fn forever_game_env_with(prepare: impl FnOnce(&WowLuaEnv)) -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("create Forever Lua environment");
+    prepare(&env);
     load_game_startup_inventory(&env);
     env.sync_addon_names_to_lua();
     env.apply_post_load_workarounds();

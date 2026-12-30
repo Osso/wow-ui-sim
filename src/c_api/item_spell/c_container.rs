@@ -389,9 +389,9 @@ fn build_container_item_info(
     Ok(info)
 }
 
-/// Icon and quality of an item; an item without a catalog row has the question mark.
+/// Icon and quality of an item; an item without an icon has the question mark.
 pub(crate) fn container_item_look(sim: &SimState, item_id: u32) -> (u32, u8) {
-    let icon = sim.item_icon(item_id).unwrap_or(134400);
+    let icon = sim.shown_item_icon(item_id);
     let quality = sim.item_info(item_id).map_or(0, |item| item.quality);
     (icon, quality)
 }

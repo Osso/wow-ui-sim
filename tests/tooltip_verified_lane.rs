@@ -177,6 +177,8 @@ local function assertProjection(slot, expected)
     assert(#rows == #expected, 'socket row count ' .. #rows .. ' ~= ' .. #expected)
     for index, row in ipairs(rows) do
         assert(row.socketType == expected[index][1], 'socketType mismatch at row ' .. index)
+        local text = row.socketType and _G['EMPTY_SOCKET_' .. row.socketType:upper()] or ''
+        assert(row.leftText == text, 'text mismatch at row ' .. index)
         assert(row.gemIcon == expected[index][2], 'gemIcon mismatch at row ' .. index)
         assert(row.gemItemID == expected[index][3], 'gemItemID mismatch at row ' .. index)
     end
@@ -195,12 +197,12 @@ local function assertProjection(slot, expected)
 end
 
 assertProjection(1, {
-    {'Meta', 'Interface\\Icons\\INV_Misc_Gem_01', 6948},
-    {'Red', nil, 0},
+    {nil, 'Interface\\Icons\\INV_Misc_Gem_01', 6948},
+    {'Red', nil, nil},
 })
 A_Admin.RemoveBagItem(0, 1)
 assertProjection(2, {
-    {'Blue', 'Interface\\Icons\\INV_Misc_Gem_02', 127829},
+    {nil, 'Interface\\Icons\\INV_Misc_Gem_02', 127829},
 })
 "#;
 

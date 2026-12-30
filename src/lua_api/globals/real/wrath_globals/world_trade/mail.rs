@@ -3,8 +3,9 @@
 //! Consumer: Wrath `MailFrame.lua`.
 
 use super::super::flag;
-use crate::items::{ItemInfo, PLAIN_LETTER_ID};
-use crate::lua_api::globals::real::texture_result::texture_value;
+use crate::items::ItemInfo;
+use crate::lua_api::globals::mail_verbs::settle_letter_copy;
+use crate::lua_api::globals::real::texture_result::{file_path, texture_value};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::state::SimState;
@@ -12,10 +13,6 @@ use crate::lua_api::state_types::MailMessage;
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
-use sim_inventory::BagItem;
-
-/// INFERRED: the plain letter icon for mail without a supplied stationery.
-const DEFAULT_STATIONERY: &str = "Interface\\Icons\\INV_Letter_15";
 
 /// The zero-based inbox row of the 1-based index in the first argument.
 fn row_argument(state: &mut LuaState) -> LuaResult<Option<usize>> {
@@ -53,11 +50,13 @@ pub(super) fn get_inbox_header_info(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     };
     let package = mail
-        .items
-        .first()
-        .map_or(Val::Nil, |first| icon(state, first.item_id));
+        .package_item()
+        .map_or(Val::Nil, |item_id| icon(state, item_id));
     state.push(package);
-    push_stationery(state, mail.stationery_icon);
+    let stationery_icon = mail
+        .letter_stationery()
+        .map_or(Val::Nil, |row| icon(state, row.item_id));
+    state.push(stationery_icon);
     for text in [&mail.sender, &mail.subject] {
         let text = create_string(state, text);
         state.push(text);
@@ -67,14 +66,6 @@ pub(super) fn get_inbox_header_info(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(f64::from(mail.days_left)));
     push_header_flags(state, &mail);
     Ok(14)
-}
-
-fn push_stationery(state: &mut LuaState, stationery_icon: u32) {
-    let value = match stationery_icon {
-        0 => create_string(state, DEFAULT_STATIONERY),
-        file_id => texture_value(state, file_id),
-    };
-    state.push(value);
 }
 
 fn push_header_flags(state: &mut LuaState, mail: &MailMessage) {
@@ -88,8 +79,8 @@ fn push_header_flags(state: &mut LuaState, mail: &MailMessage) {
         mail.was_read,
         mail.was_returned,
         text_created(mail),
-        mail.can_reply,
-        mail.is_gm,
+        mail.accepts_reply(),
+        mail.is_gm(),
     ] {
         state.push(flag(value));
     }
@@ -118,6 +109,15 @@ pub(super) fn get_inbox_item(state: &mut LuaState) -> LuaResult<u32> {
     Ok(5)
 }
 
+/// The name of the background: `MailFrame.lua:465` puts `Interface\Stationery\` before it
+/// and the number of the side after it.
+fn background_name(mail: &MailMessage) -> Option<String> {
+    let [left, _] = mail.letter_stationery()?.images;
+    let path = file_path(left)?;
+    let (_, file) = path.rsplit_once('\\')?;
+    file.strip_suffix('1').map(str::to_string)
+}
+
 /// bodyText, stationery texture, isTakeable, isInvoice. Reading marks the mail read.
 pub(super) fn get_inbox_text(state: &mut LuaState) -> LuaResult<u32> {
     let row = row_argument(state)?;
@@ -130,8 +130,8 @@ pub(super) fn get_inbox_text(state: &mut LuaState) -> LuaResult<u32> {
     };
     let body = create_string(state, &mail.body);
     state.push(body);
-    // The stationery catalog has no background art names.
-    state.push(Val::Nil);
+    let art = background_name(&mail).map_or(Val::Nil, |name| create_string(state, &name));
+    state.push(art);
     state.push(flag(mail.can_copy_text()));
     state.push(flag(mail.buyer_invoice.is_some()));
     Ok(4)
@@ -152,28 +152,11 @@ pub(super) fn take_inbox_text_item(state: &mut LuaState) -> LuaResult<u32> {
     let row = row_argument(state)?;
     let bag = {
         let mut sim = borrow_state_mut(state)?;
-        row.and_then(|row| copy_text(&mut sim, row))
+        row.and_then(|row| settle_letter_copy(&mut sim, row))
     };
     if let Some(bag) = bag {
         crate::c_api::new_items::publish_bag_receipt(state, bag)?;
         dispatch_event_now(state, "MAIL_INBOX_UPDATE", &[])?;
     }
     Ok(0)
-}
-
-fn copy_text(sim: &mut SimState, row: usize) -> Option<i32> {
-    if !sim.player.inbox.get(row)?.can_copy_text() {
-        return None;
-    }
-    let letter = BagItem {
-        item_id: PLAIN_LETTER_ID,
-        stack_count: 1,
-        hyperlink: None,
-        durability: None,
-        applied_transmog: None,
-        owned_identity: None,
-    };
-    let bag = sim.inventory_mut().receive_bag_item(letter)?;
-    sim.player.inbox.get_mut(row)?.text_copied = true;
-    Some(bag)
 }

@@ -4,9 +4,12 @@ PTR 12.1.7.70493 declares `C_InputInterfaceStyle.GetCurrentStyle()` in generated
 
 ## What it must do
 
-- [x] PTR publishes `GetCurrentStyle()` with a non-nil `InputDeviceInterfaceType` result from the environment's existing supplied input style.
+- [x] PTR publishes `GetCurrentStyle()` with the non-nil `InputDeviceInterfaceType` result `Mkb`.
 - [x] PTR publishes the documented enum members `Mkb = 0` and `Gamepad = 1`.
-- [x] Original, runtime-selected `InputUtil` predicates and immediate setup/init callbacks distinguish explicit MKB, Gamepad, then MKB inputs in one selector.
+- [x] The style stays `Mkb` (VERIFIED, 12.1.7.70668: a build setting stops the client from reading the CVar into its style; INFERRED for 70493). No transition event is sent.
+- [x] `InputDeviceInterfaceStyle` is not registered, as in the wowless CVar list of 12.1.7.71238. The stock `InputUtil.IsGamepadUISupported()` thus gives false, and the UI has no gamepad checkbox.
+- [ ] 70668 still requests a UI reload when this CVar changes. With no registered CVar, `SetCVar` cannot reach that rule here.
+- [x] Original, runtime-selected `InputUtil` predicates and immediate setup/init callbacks run for the Mkb style only.
 - [x] Preserve existing Forever publication and leave Retail and Classic publication unchanged. The checked Retail manifest and generated input docs do not declare this namespace or enum.
 
 - [x] PTR accepts `INPUT_DEVICE_INTERFACE_TRANSITION` through the strict `all(client-ptr, retail-12-1-5)` epoch exception. Loading the original SharedXML closure must produce no Lua errors; its listener must report registration true and an unrelated event false. Retail and Forever event validity remain unchanged.
@@ -27,7 +30,7 @@ Decision key: `sharedxml_twice_default_20261025`.
 ## Implementation inventory
 
 - `crates/sim-input/src/lib.rs` — style values and transition result.
-- `src/c_api/c_input_interface_style.rs` — existing state-backed getter, enum publication and supplied-style transition input.
+- `src/c_api/c_input_interface_style.rs` — state-backed getter and enum publication.
 - `src/c_api/registration.rs` — profile publication boundary; GREEN selects PTR and existing Forever through `client_profile::ACTIVE`.
 - `src/lua_api/globals/real/input_interface.rs` — existing Forever legacy query over the same style field; unchanged.
 
@@ -35,7 +38,7 @@ Decision key: `sharedxml_twice_default_20261025`.
 
 ## Tests asserting this spec
 
-- `tests/ptr_input_interface_style.rs::ptr_input_util_observes_supplied_styles_and_initializes_matching_subscribers` — original SharedXML dependency closure through runtime TOC selection; both styles and the shared InputUtil top-level event registration in one selector. The final corrected selector passes on merged source `8798e6012`; detached producer-only RED `c779d1882` fails at the original rejected event with byte-identical tests. Each phase has one exact list and one exact run.
+- `tests/ptr_input_interface_style.rs` — original SharedXML dependency closure through runtime TOC selection, the Mkb style, the InputUtil event registration and the absent CVar.
 - `tests/wowforever_input_style.rs` — prior slot-2 preservation: three pass; case 1 fails on missing `C_GamePad.IsEnabled`. The 70532 API declaration exists, but no backing capability state is modeled. This is a report-only API gap, not a fixture repair; no Forever runtime rerun is claimed here.
 
 ## Known gaps (current cycle)

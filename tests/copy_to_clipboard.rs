@@ -146,8 +146,10 @@ fn copy_to_clipboard_refuses_a_tainted_caller() {
         addon()
         assert(table.concat(results, ",") == "0,0,0", table.concat(results, ","))
         assert(#ClipboardReports == 3, table.concat(ClipboardReports, ";"))
-        for _, report in ipairs(ClipboardReports) do
-            assert(report:find("|ClipboardProbe|CopyToClipboard()", 1, true), report)
+        -- securecall calls the function from native code: that call has no Lua name.
+        for index, name in ipairs({ "CopyToClipboard()", "CopyToClipboard()", "UNKNOWN()" }) do
+            local report = ClipboardReports[index]
+            assert(report:find("|ClipboardProbe|" .. name, 1, true), report)
         end
         "##,
     )

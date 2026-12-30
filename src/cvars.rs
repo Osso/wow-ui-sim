@@ -705,6 +705,9 @@ fn insert_wrath_legacy_cvars(
         // INFERRED for 12340 from the same list. WatchFrame.lua:1438-1441 does
         // arithmetic on the value, so nil is wrong; 7 shows all tracked entries.
         ("trackerFilter", "7"),
+        // INFERRED for 12340: FrameXML/AudioOptionsPanels.lua adds 1 to the value
+        // without a nil test.
+        ("voiceChatMode", "0"),
         // PaperDollFrame.lua:163-173 selects the columns for the class when the
         // value is empty.
         ("playerStatLeftDropdown", ""),
@@ -1426,6 +1429,7 @@ mod tests {
             ("watchFrameWidth", "0"),
             ("trackerSorting", "0"),
             ("trackerFilter", "7"),
+            ("voiceChatMode", "0"),
             ("playerStatLeftDropdown", ""),
             ("playerStatRightDropdown", ""),
         ] {

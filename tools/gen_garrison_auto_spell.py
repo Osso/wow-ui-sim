@@ -9,12 +9,12 @@ from pathlib import Path
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--input", type=Path, default=Path.home() / "Projects/wow/data/GarrAutoSpell.csv")
+    parser.add_argument("--input", type=Path, required=True, help="GarrAutoSpell.csv")
     parser.add_argument(
         "--output", type=Path,
         default=Path(__file__).resolve().parents[1] / "crates/sim-data/data/garrison_auto_spell.rs",
     )
-    parser.add_argument("--effects", type=Path, default=Path.home() / "Projects/wow/data/GarrAutoSpellEffect.csv")
+    parser.add_argument("--effects", type=Path, required=True, help="GarrAutoSpellEffect.csv")
     args = parser.parse_args()
     required = ("ID", "Name_lang", "Description_lang", "Cooldown", "Duration", "Flags", "SchoolMask", "IconFileDataID")
     with args.input.open(newline="", encoding="utf-8-sig") as source:

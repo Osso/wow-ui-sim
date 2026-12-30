@@ -1,0 +1,14 @@
+{
+  "builds": {
+    "wrath": "3.4.3.54261"
+  },
+  "source": "https://wago.tools/db2",
+  "generator": "tools/gen_item_sockets.py",
+  "csv_sha256": {
+    "wrath": {
+      "ItemSparse": "612e2dcca51c2d988145cdac77cb399264ef371417a7bcfa821bed0d66ece491"
+    }
+  },
+  "entries": 6009,
+  "sha256": "7e81775bcd69065732714ddb3aa82a67c61d75cf61257e28962fcf94e8f478d1"
+}

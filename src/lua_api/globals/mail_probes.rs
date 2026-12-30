@@ -5,16 +5,17 @@
 //!   still unread.
 
 use crate::client_profile::ACTIVE;
-use crate::lua_api::globals::real::texture_result::{push_texture, texture_value};
+use crate::lua_api::globals::real::stdlib_arguments::coerce_number;
+use crate::lua_api::globals::real::texture_result::texture_value;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_string_static, create_table,
 };
 use crate::lua_api::state_types::{BuyerInvoice, MailAttachment, MailMessage};
-use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
+use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
-use rilua::{LuaApiMut, LuaResult, Val};
+use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 
 fn get_num_stationeries(state: &mut LuaState) -> LuaResult<u32> {
     let count = borrow_state(state)?.player.stationery_catalog.len();
@@ -181,24 +182,37 @@ fn get_inbox_num_items(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
-const MAINLINE_INBOX_HEADER: bool = ACTIVE.shares_retail_12_api();
-
 fn get_inbox_header_info(state: &mut LuaState) -> LuaResult<u32> {
     let raw_index = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0);
     let Some(mail) = inbox_entry(state, raw_index) else {
-        return Ok(0);
+        return push_empty_inbox_header(state);
     };
     push_inbox_header(state, &mail);
-    if !MAINLINE_INBOX_HEADER {
-        return Ok(13);
-    }
     push_inbox_attachment_preview(state, mail.items.first());
     Ok(15)
 }
 
+/// Answer 447: an index without a mail gives 15 values too.
+fn push_empty_inbox_header(state: &mut LuaState) -> LuaResult<u32> {
+    let values = [Val::Nil; 4]
+        .into_iter()
+        .chain([Val::Num(0.0); 3])
+        .chain([Val::Nil; 8]);
+    for value in values {
+        state.push(value);
+    }
+    Ok(15)
+}
+
+/// The number of the first attachment and its link. The Classic `MailFrame.lua:174`
+/// names the last value `firstItemID`: INFERRED, an item ID there.
 fn push_inbox_attachment_preview(state: &mut LuaState, first: Option<&MailAttachment>) {
     let quantity = first.map_or(Val::Nil, |item| Val::Num(f64::from(item.count)));
     state.push(quantity);
+    if !ACTIVE.shares_retail_12_api() {
+        state.push(first.map_or(Val::Nil, |item| Val::Num(f64::from(item.item_id))));
+        return;
+    }
     let link = first.and_then(|item| {
         let sim = borrow_state(state).ok()?;
         item.link(&sim)
@@ -209,12 +223,13 @@ fn push_inbox_attachment_preview(state: &mut LuaState, first: Option<&MailAttach
 
 fn push_inbox_header(state: &mut LuaState, mail: &MailMessage) {
     let package_icon = mail
-        .items
-        .first()
-        .map(|attachment| icon_for_item(state, attachment.item_id))
-        .unwrap_or(Val::Nil);
+        .package_item()
+        .map_or(Val::Nil, |item_id| icon_for_item(state, item_id));
     state.push(package_icon);
-    push_texture(state, mail.stationery_icon);
+    let stationery_icon = mail
+        .letter_stationery()
+        .map_or(Val::Nil, |row| icon_for_item(state, row.item_id));
+    state.push(stationery_icon);
     let sender = create_string(state, &mail.sender);
     let subject = create_string(state, &mail.subject);
     state.push(sender);
@@ -222,8 +237,9 @@ fn push_inbox_header(state: &mut LuaState, mail: &MailMessage) {
     state.push(Val::Num(mail.money as f64));
     state.push(Val::Num(mail.cod_amount as f64));
     state.push(Val::Num(mail.days_left as f64));
-    // R88h198: native empty mail has an explicit nil count at position 8.
-    let item_count = if MAINLINE_INBOX_HEADER && mail.items.is_empty() {
+    // R88h198: native empty mail has an explicit nil count at position 8. INFERRED for the
+    // Classic clients: their `MailFrame.lua:384` tests `not itemCount`.
+    let item_count = if mail.items.is_empty() {
         Val::Nil
     } else {
         Val::Num(mail.items.len() as f64)
@@ -231,16 +247,9 @@ fn push_inbox_header(state: &mut LuaState, mail: &MailMessage) {
     state.push(item_count);
     state.push(Val::Bool(mail.was_read));
     state.push(Val::Bool(mail.was_returned));
-    state.push(Val::Bool(inbox_text_copied(mail)));
-    state.push(Val::Bool(mail.can_reply));
-    state.push(Val::Bool(mail.is_gm));
-}
-
-fn inbox_text_copied(mail: &MailMessage) -> bool {
-    if MAINLINE_INBOX_HEADER {
-        return mail.text_copied;
-    }
-    !mail.body.is_empty() || !mail.items.is_empty() || mail.money > 0
+    state.push(Val::Bool(mail.text_copied));
+    state.push(Val::Bool(mail.accepts_reply()));
+    state.push(Val::Bool(mail.is_gm()));
 }
 
 fn get_inbox_item(state: &mut LuaState) -> LuaResult<u32> {
@@ -273,9 +282,6 @@ fn get_inbox_item_link(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn read_inbox_body(state: &LuaState, raw_index: f64) -> Option<MailMessage> {
-    if !MAINLINE_INBOX_HEADER {
-        return inbox_entry(state, raw_index);
-    }
     let index = mailbox_index(raw_index)?;
     let mut sim = borrow_state_mut(state).ok()?;
     let mail = sim.player.inbox.get_mut(index)?;
@@ -287,18 +293,24 @@ fn read_inbox_body(state: &LuaState, raw_index: f64) -> Option<MailMessage> {
     Some(snapshot)
 }
 
+/// `stationeryID1` and `stationeryID2` of `MailFrame.lua`: the left and the right background.
+fn push_stationery_images(state: &mut LuaState, mail: &MailMessage) {
+    let row = mail.letter_stationery();
+    for side in 0..2 {
+        state.push(row.map_or(Val::Nil, |row| Val::Num(f64::from(row.images[side]))));
+    }
+}
+
 fn get_inbox_text(state: &mut LuaState) -> LuaResult<u32> {
-    let raw_index = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0);
+    let raw_index = coerce_number(state, stack_val(state, 1))
+        .ok_or_else(|| runtime_error("Usage: GetInboxText(index)"))?;
     let Some(mail) = read_inbox_body(state, raw_index) else {
         return Ok(0);
     };
     let body = create_string(state, &mail.body);
-    let empty_sender = create_string_static(state, "");
-    let empty_subject = create_string_static(state, "");
     state.push(body);
-    state.push(empty_sender);
-    state.push(empty_subject);
-    state.push(Val::Bool(!MAINLINE_INBOX_HEADER || mail.can_copy_text()));
+    push_stationery_images(state, &mail);
+    state.push(Val::Bool(mail.can_copy_text()));
     state.push(Val::Bool(mail.buyer_invoice.is_some()));
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let is_crafting_order = mail.crafting_order.is_some();

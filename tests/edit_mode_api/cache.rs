@@ -1453,9 +1453,7 @@ fn edit_mode_forever_first_saved_slot_checks_the_row_style() {
 /// Forever accepts rows with byte 1 only for the gamepad interface.
 fn select_gamepad_interface(_env: &WowLuaEnv) {
     #[cfg(feature = "client-wowforever")]
-    _env.state().borrow_mut().set_input_interface_style(
-        wow_ui_sim::c_api::c_input_interface_style::InputInterfaceStyle::Gamepad,
-    );
+    crate::common::start_in_gamepad_style(_env);
 }
 
 fn delete_equal_row(remove: i32) -> (i32, i32, i32) {

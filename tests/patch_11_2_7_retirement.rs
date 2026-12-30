@@ -41,10 +41,7 @@ fn patch_11_2_7_retirement_preserves_pvp_successor() {
             assert(JoinBattlefield == nil)
             assert(rawget(C_CharacterServices, 'RPEResetCharacter') == nil)
             assert(C_CharacterServices.RPEResetCharacter == nil)
-            for _, name in ipairs({'AcceptPrompt', 'DeclinePrompt'}) do
-                assert(rawget(C_ReturningPlayerUI, name) == nil)
-                assert(C_ReturningPlayerUI[name] == nil)
-            end
+            assert(C_ReturningPlayerUI == nil)
         end
         C_PvP.JoinBattlefield(3)
         local status, name = GetBattlefieldStatus(1)

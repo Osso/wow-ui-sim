@@ -117,17 +117,7 @@ fn set_using_gamepad_admin(state: &mut LuaState) -> LuaResult<u32> {
     } else {
         InputInterfaceStyle::Mkb
     };
-    let previous = borrow_state_mut(state)?
-        .input_interface_style
-        .transition_to(style);
-    if let Some(old) = previous {
-        // Forever 70707 InputDocumentation.lua:340–350 declares synchronous delivery.
-        super::super::state_backed_queries::dispatch_event_now(
-            state,
-            "INPUT_DEVICE_INTERFACE_TRANSITION",
-            &[Val::Num(style as u8 as f64), Val::Num(old as u8 as f64)],
-        )?;
-    }
+    crate::c_api::c_input_interface_style::request_style(state, style)?;
     Ok(0)
 }
 

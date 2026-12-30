@@ -396,4 +396,4 @@ The simulator loads a TOC only if its `## Interface` list contains the exact cli
 
 ## License
 
-GPL-3.0-only
+GPL-3.0-only. `THIRD-PARTY-NOTICES.md` names the data with another license.

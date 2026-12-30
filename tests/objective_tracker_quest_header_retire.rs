@@ -80,7 +80,7 @@ struct HeaderSurface {
     text_visible: bool,
     text: String,
     text_alpha: f64,
-    text_effective_alpha: f64,
+    header_effective_alpha: f64,
     text_r: f64,
     text_g: f64,
     text_b: f64,
@@ -131,7 +131,7 @@ fn surface_lua() -> &'static str {
             local visible_blocks = 0
             if m.usedBlocks then for _, blocks in pairs(m.usedBlocks) do if type(blocks) == "table" then for _, block in pairs(blocks) do if block.IsVisible and block:IsVisible() then visible_blocks = visible_blocks + 1 end end end end end
             local r, g, b, a = text_region:GetTextColor()
-            return attached, m:IsVisible(), h:IsVisible(), h:GetAlpha(), text_region:IsVisible(), text_region:GetText(), text_region:GetAlpha(), text_region:GetEffectiveAlpha(), r, g, b, a, h.Background:GetAlpha(), h.Shine:GetAlpha(), h.Glow:GetAlpha(), h.MinimizeButton:GetAlpha(), h.AddAnim:IsPlaying(), h.AddAnim:IsDone(), h.AddAnim:GetProgress(), visible_blocks
+            return attached, m:IsVisible(), h:IsVisible(), h:GetAlpha(), text_region:IsVisible(), text_region:GetText(), text_region:GetAlpha(), h:GetEffectiveAlpha(), r, g, b, a, h.Background:GetAlpha(), h.Shine:GetAlpha(), h.Glow:GetAlpha(), h.MinimizeButton:GetAlpha(), h.AddAnim:IsPlaying(), h.AddAnim:IsDone(), h.AddAnim:GetProgress(), visible_blocks
     "#
 }
 
@@ -148,7 +148,7 @@ fn surface_from_values(v: SurfaceValues) -> HeaderSurface {
         text_visible: v.4,
         text: v.5,
         text_alpha: v.6,
-        text_effective_alpha: v.7,
+        header_effective_alpha: v.7,
         text_r: v.8,
         text_g: v.9,
         text_b: v.10,
@@ -176,9 +176,9 @@ fn assert_header_visible(surface: &HeaderSurface) {
 
 fn assert_effective_alpha(surface: &HeaderSurface) {
     assert!(
-        surface.text_effective_alpha > 0.0,
-        "header text effective alpha must be readable (effective {}, header alpha {}, text alpha {})",
-        surface.text_effective_alpha,
+        surface.header_effective_alpha > 0.0,
+        "header effective alpha must be readable (effective {}, header alpha {}, text alpha {})",
+        surface.header_effective_alpha,
         surface.header_alpha,
         surface.text_alpha
     );
@@ -244,7 +244,8 @@ fn assert_alpha_differs(actual: f64, endpoint: f64, name: &str) {
 fn assert_playing_header_alphas(surface: &HeaderSurface) {
     assert_alpha_differs(surface.background_alpha, 1.0, "Background");
     assert_alpha_differs(surface.minimize_alpha, 1.0, "MinimizeButton");
-    assert_alpha_differs(surface.shine_alpha, 0.0, "Shine");
+    // An Alpha animation writes nothing in its start delay (0.2 s for Shine).
+    assert_alpha(surface.shine_alpha, 0.0, "Shine");
     assert_alpha_differs(surface.glow_alpha, 0.0, "Glow");
 }
 

@@ -1,6 +1,6 @@
 //! Generator for zones.rs from WoW AreaTable CSV export.
 //!
-//! Reads from ~/Projects/wow/data/:
+//! Reads from the folder in `WOW_SIM_CSV_DIR`:
 //!   - AreaTable.csv
 //!
 //! Generates: crates/sim-data/data/zones.rs
@@ -11,7 +11,7 @@ use std::io::{BufReader, Write};
 use std::path::Path;
 
 pub fn run() -> Result<(), Box<dyn std::error::Error>> {
-    let wow_data = wow_data_dir();
+    let wow_data = wow_data_dir()?;
     let csv_path = wow_data.join("AreaTable.csv");
     println!("Loading AreaTable from {}...", csv_path.display());
 

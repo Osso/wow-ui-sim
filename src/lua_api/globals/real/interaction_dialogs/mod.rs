@@ -10,7 +10,7 @@ mod item_text;
 mod petition;
 mod session_timers;
 
-use crate::client_profile::ACTIVE;
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::create_string;
 use crate::lua_bridge::TableBuilder;
@@ -66,13 +66,21 @@ pub(crate) fn push_optional_string(state: &mut LuaState, text: Option<&str>) {
 
 /// Petitions and `CancelDuel` use the Retail secure publication rows.
 const RETAIL_ONLY: bool = ACTIVE.uses_retail_model();
+/// The stock item text and petition frames of Wrath, Mists, Era and Anniversary
+/// call the same functions. Duels and session timers stay off there.
+const IS_CLASSIC: bool = !ACTIVE.shares_retail_12_api();
+/// Client 3.3.5a has no `ItemTextIsFullPage`.
+const HAS_FULL_PAGE: bool = !matches!(ACTIVE, ClientProfile::Wrath);
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
-    if ACTIVE.shares_retail_12_api() {
-        item_text::register_all(lua)?;
+    item_text::register_all(lua)?;
+    if RETAIL_ONLY || IS_CLASSIC {
+        petition::register_all(lua)?;
+    }
+    if IS_CLASSIC {
+        return Ok(());
     }
     if RETAIL_ONLY {
-        petition::register_all(lua)?;
         duel::register_all(lua)?;
     }
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -81,9 +89,16 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
 }
 
 pub(crate) fn register_admin(b: TableBuilder) -> LuaResult<TableBuilder> {
-    let b = if RETAIL_ONLY {
+    let b = if RETAIL_ONLY || IS_CLASSIC {
         let b = item_text::register_admin(b)?;
-        let b = petition::register_admin(b)?;
+        petition::register_admin(b)?
+    } else {
+        b
+    };
+    if IS_CLASSIC {
+        return Ok(b);
+    }
+    let b = if RETAIL_ONLY {
         duel::register_admin(b)?
     } else {
         b

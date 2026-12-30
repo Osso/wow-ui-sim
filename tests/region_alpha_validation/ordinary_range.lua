@@ -19,12 +19,13 @@ elseif alphaContractMode == "invalid" then
     local invalid = { -0.25, 1.25, -nearBoundary, 1 + nearBoundary, -math.huge, math.huge, 0 / 0 }
     for _, region in ipairs(regions) do
         region:SetAlpha(0.625)
-        local effectiveBefore = region:GetEffectiveAlpha()
+        -- Font strings have no GetEffectiveAlpha; their frame has it.
+        local effectiveBefore = frame:GetEffectiveAlpha()
         for _, alpha in ipairs(invalid) do
             local accepted = pcall(function() region:SetAlpha(alpha) end)
             assert(not accepted, "SetAlpha must reject out-of-range numeric alpha: " .. tostring(alpha))
             assert(region:GetAlpha() == 0.625, "rejection must preserve stored alpha")
-            assert(region:GetEffectiveAlpha() == effectiveBefore, "rejection must preserve inherited alpha")
+            assert(frame:GetEffectiveAlpha() == effectiveBefore, "rejection must preserve inherited alpha")
         end
     end
 else

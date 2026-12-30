@@ -9,7 +9,7 @@
 //!   wow-cli dump-tree                # Dump frame tree from running server
 //!   wow-cli dump-quads               # Dump cached live GUI quads from running server
 //!   wow-cli screenshot -o out.webp   # Render screenshot via running server
-//!   wow-cli extract-textures         # Extract textures to WebP (standalone)
+//!   wow-cli extract-textures --interface DIR   # Extract textures to WebP (standalone)
 //!   wow-cli convert-texture foo.BLP  # Convert single BLP to WebP (standalone)
 //!   wow-cli generate spells          # Regenerate the spell descriptions from CSVs
 //!   wow-cli generate global-colors   # Regenerate Retail GlobalColor DB2 rows
@@ -161,7 +161,7 @@ enum Commands {
         addons: PathBuf,
 
         /// Path to WoW Interface directory (for BLP textures)
-        #[arg(long, default_value_os_t = dirs::home_dir().unwrap_or_default().join("Projects/wow/Interface"))]
+        #[arg(long)]
         interface: PathBuf,
 
         /// Output directory for WebP textures
@@ -221,9 +221,9 @@ struct AuditApiArgs {
     /// Path to simulator src directory (for gap analysis)
     #[arg(long, default_value = "./src")]
     sim_path: PathBuf,
-    /// Path to wowless repo (for C_* namespace allowlist filtering)
-    #[arg(long, default_value_os_t = default_wowless_path())]
-    wowless_path: PathBuf,
+    /// Path to wowless repo: list only the C_* namespaces that it knows. Without it no filter
+    #[arg(long)]
+    wowless_path: Option<PathBuf>,
     /// Index direct and ambiguous publication patterns across an AddOns tree
     #[arg(
         long,
@@ -331,10 +331,6 @@ fn default_addons_path() -> PathBuf {
 
 fn default_blizzard_ui_path() -> PathBuf {
     wow_ui_sim::client_profile::blizzard_ui_addons_dir()
-}
-
-fn default_wowless_path() -> PathBuf {
-    dirs::home_dir().unwrap_or_default().join("Repos/wowless")
 }
 
 fn main() {
@@ -636,17 +632,13 @@ fn build_audit_config(
     ui_path: PathBuf,
     namespace: Option<String>,
     filter_startup: bool,
-    wowless_path: PathBuf,
+    wowless_path: Option<PathBuf>,
 ) -> audit_api::AuditConfig {
-    let wowless_opt = wowless_path
-        .join("data/products/wow/apis.yaml")
-        .exists()
-        .then_some(wowless_path);
     audit_api::AuditConfig {
         ui_path,
         namespace_filter: namespace,
         filter_startup,
-        wowless_path: wowless_opt,
+        wowless_path,
     }
 }
 

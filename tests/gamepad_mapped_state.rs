@@ -174,17 +174,12 @@ fn hover_transitions_publish_boolean_state_before_synchronous_events_and_return(
 
 #[test]
 fn hover_state_and_events_are_environment_local_and_independent_of_sticks_and_input_style() {
-    use wow_ui_sim::c_api::c_input_interface_style::InputInterfaceStyle;
-
     let first = WowLuaEnv::new().unwrap();
     let second = WowLuaEnv::new().unwrap();
     observe_hover_changes(&first);
     observe_hover_changes(&second);
     first.state().borrow_mut().gamepad_mapped_sticks = Some(snapshot(&[("Movement", 3.0, 4.0)]));
-    second
-        .state()
-        .borrow_mut()
-        .set_input_interface_style(InputInterfaceStyle::Gamepad);
+    crate::common::start_in_gamepad_style(&second);
     first
         .exec(
             r#"
@@ -213,10 +208,7 @@ fn hover_state_and_events_are_environment_local_and_independent_of_sticks_and_in
         )
         .unwrap();
     first.state().borrow_mut().gamepad_mapped_sticks = Some(snapshot(&[("Camera", 0.0, 0.75)]));
-    first
-        .state()
-        .borrow_mut()
-        .set_input_interface_style(InputInterfaceStyle::Gamepad);
+    crate::common::start_in_gamepad_style(&first);
     first
         .exec(
             r#"
@@ -437,14 +429,10 @@ fn queries_follow_replaced_snapshots_without_exposing_mutable_model_tables() {
 
 #[test]
 fn mapped_snapshots_are_environment_local_and_independent_of_input_style() {
-    use wow_ui_sim::c_api::c_input_interface_style::InputInterfaceStyle;
     let first = WowLuaEnv::new().unwrap();
     let second = WowLuaEnv::new().unwrap();
     first.state().borrow_mut().gamepad_mapped_sticks = Some(snapshot(&[("Movement", 1.0, 0.0)]));
-    second
-        .state()
-        .borrow_mut()
-        .set_input_interface_style(InputInterfaceStyle::Gamepad);
+    crate::common::start_in_gamepad_style(&second);
     first.exec("local f = CreateFrame('Frame'); f:EnableGamePadStick(true); f:EnableGamePadButton(true); assert(f:IsGamePadStickEnabled() and f:IsGamePadButtonEnabled()); assert(not IsUsingGamepad()); assert(C_GamePad.GetDeviceMappedState().sticks[1].len == 1)").unwrap();
     second.exec("assert(IsUsingGamepad()); assert(C_GamePad.GetDeviceMappedState() == nil); assert(C_GamePad.StickIndexToConfigName(0) == nil)").unwrap();
     second.state().borrow_mut().gamepad_mapped_sticks = Some(snapshot(&[("Camera", 0.0, 0.0)]));

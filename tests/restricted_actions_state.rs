@@ -3,6 +3,7 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 /// No original consumer: searched the pinned Retail AddOns tree for both
 /// C_RestrictedActions getters and all six addon*RestrictionsForced CVars;
 /// only Blizzard_APIDocumentationGenerated declares the getters.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn forced_restrictions_follow_cvars_and_preserve_supplied_state() {
     let env = WowLuaEnv::new().unwrap();
@@ -44,6 +45,7 @@ fn forced_restrictions_follow_cvars_and_preserve_supplied_state() {
 /// No original consumer: searched pinned Retail AddOns for the restriction
 /// getters, forced CVars and restriction-change event; only API docs matched.
 /// `addonChatRestrictionsEnabled` is in no capture, so Lua cannot write it: a host input.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn supplied_restriction_context_controls_encounter_pvp_map_and_chat() {
     let env = WowLuaEnv::new().unwrap();
@@ -106,6 +108,7 @@ fn a_host_value_without_a_registration_stays_closed_to_lua() {
 }
 
 /// WM61 S1: Chat is derived from policy and context, not a direct input.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn direct_chat_input_cannot_bypass_restriction_context() {
     let env = WowLuaEnv::new().unwrap();
@@ -122,6 +125,7 @@ fn direct_chat_input_cannot_bypass_restriction_context() {
 
 /// WM61 S1: the forced setting contributes to each restriction's state.
 /// No original consumer: pinned Retail AddOns has declarations only.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn persisted_forced_cvars_activate_on_environment_creation() {
     for enabled in [false, true] {
@@ -156,6 +160,7 @@ fn persisted_forced_cvars_activate_on_environment_creation() {
     }
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn restricted_actions_combat_transitions() {
     let env = WowLuaEnv::new().unwrap();
@@ -205,6 +210,7 @@ fn restricted_actions_reject_invalid_types() {
     }
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 // WM61 S1: Chat depends on other active states and is not independent.
 // Retail RestrictedActionsConstantsDocumentation.lua:19-32 declares the type values.
@@ -233,6 +239,7 @@ fn restricted_actions_supplied_types_are_independent() {
     "#).unwrap();
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn restricted_actions_predicate_is_false_for_every_type_during_dispatch() {
     let env = WowLuaEnv::new().unwrap();

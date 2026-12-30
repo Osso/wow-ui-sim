@@ -339,8 +339,9 @@ fn paper_doll_attribute_rows_show_whole_stats() {
         ToggleCharacter('PaperDollFrame')
         for row, stat in pairs({ [1] = LE_UNIT_STAT_STRENGTH, [3] = LE_UNIT_STAT_STAMINA }) do
             local text = _G['CharacterStatsPaneCategory2Stat' .. row .. 'StatText']:GetText()
-            assert(tonumber(text) == UnitStat('player', stat), text)
-            assert(text:match('^%d+$'), text)
+            local whole = UnitStat('player', stat)
+            assert(whole == math.floor(whole), whole)
+            assert(text == BreakUpLargeNumbers(whole), text)
         end
         "#,
     )

@@ -1,6 +1,8 @@
 //! The weapon values of a text (answer 366, a): `$mw`, `$MW` for the main hand, `$ow` for the off hand and
 //! `$rw` for the ranged weapon, with `b` for the damage and `s` for the delay of the item itself.
 
+use crate::c_api::item_upgrade_preview::owned_level_by_identity;
+use crate::item_values::item_values;
 use crate::lua_api::globals::unit_stats::player_damage;
 use crate::lua_api::state::SimState;
 
@@ -59,14 +61,38 @@ pub(super) fn weapon_value(sim: &SimState, token: &str) -> Option<(f64, usize)> 
     Some((value(sim, &weapon)?, weapon.length))
 }
 
-/// LATER: the simulator has no damage and no delay of an item, so they are known only for an empty slot.
+/// The damage and the delay of an item are known if the client has the item.
 fn value(sim: &SimState, weapon: &WeaponToken) -> Option<f64> {
     match weapon.kind {
         Kind::PlayerDamage => Some(damage_of_player(sim, weapon)),
-        _ if has_weapon(sim, weapon.slot) => None,
+        _ if has_weapon(sim, weapon.slot) => value_of_item(sim, weapon),
         Kind::ItemDelay if weapon.slot != RANGED => Some(DEFAULT_DELAY),
         Kind::ItemDamage | Kind::ItemDelay => Some(0.0),
     }
+}
+
+/// VERIFIED (answer 366, a): the damage and the delay of the item itself, without attack power and haste.
+fn value_of_item(sim: &SimState, weapon: &WeaponToken) -> Option<f64> {
+    let equipped = &sim.player.equipped_items;
+    // The slot of the main hand also holds a bow or a gun.
+    let owned = equipped
+        .get(&weapon.slot)
+        .or_else(|| equipped.get(&MAIN_HAND))?;
+    let item = sim.item_info(owned.item_id)?;
+    let level = owned_level_by_identity(sim, owned.owned_identity)
+        .and_then(|level| u16::try_from(level).ok())
+        .unwrap_or(item.item_level);
+    let values = item_values(owned.item_id, item, level);
+    if let Kind::ItemDelay = weapon.kind {
+        return Some(f64::from(values.delay_ms) / 1000.0);
+    }
+    let damage = values.damages.first()?;
+    let limit = if weapon.is_maximum {
+        damage.maximum
+    } else {
+        damage.minimum
+    };
+    Some(f64::from(limit))
 }
 
 /// VERIFIED: the limits of `UnitDamage`, the minimum rounded down and the maximum rounded up, at least 1.
@@ -109,6 +135,7 @@ pub(super) fn has_gap(sim: &SimState, text: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::client_profile::ClientProfile;
 
     #[test]
     fn a_weapon_value_without_a_weapon() {
@@ -133,11 +160,29 @@ mod tests {
     }
 
     #[test]
-    fn the_damage_of_a_weapon_is_a_gap() {
+    fn a_weapon_gives_its_damage_and_its_delay() {
         let mut sim = SimState::default();
         sim.player.equipped_items.clear();
         let mace = crate::lua_api::state::EquippedItem::new(2848);
         sim.player.equipped_items.insert(MAIN_HAND, mace);
+        let (low, high) = match crate::client_profile::ACTIVE {
+            ClientProfile::Retail | ClientProfile::Ptr => (4.0, 6.0),
+            ClientProfile::Era | ClientProfile::Anniversary => (18.0, 34.0),
+            _ => (20.0, 38.0),
+        };
+        assert_eq!(weapon_value(&sim, "mwb"), Some((low, 3)));
+        assert_eq!(weapon_value(&sim, "MWB"), Some((high, 3)));
+        assert_eq!(weapon_value(&sim, "mws"), Some((2.6, 3)));
+        assert_eq!(weapon_value(&sim, "owb"), Some((0.0, 3)));
+        assert!(!has_gap(&sim, "Deals ${$mwb/$mws}."));
+    }
+
+    #[test]
+    fn the_damage_of_an_unknown_item_is_a_gap() {
+        let mut sim = SimState::default();
+        sim.player.equipped_items.clear();
+        let unknown = crate::lua_api::state::EquippedItem::new(u32::MAX);
+        sim.player.equipped_items.insert(MAIN_HAND, unknown);
         assert_eq!(weapon_value(&sim, "mwb"), None);
         assert!(has_gap(&sim, "Deals ${$mwb/2}."));
         assert!(!has_gap(&sim, "Deals $mw to $MW and $m1."));

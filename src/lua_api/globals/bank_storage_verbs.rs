@@ -464,10 +464,7 @@ fn get_guild_bank_item_info(state: &mut LuaState) -> LuaResult<u32> {
         return push_empty_guild_bank_item(state);
     };
     let item_info = borrow_state(state)?.item_info(item.item_id);
-    let texture = item_info
-        .map(|info| info.icon_file_data_id)
-        .filter(|texture| *texture != 0)
-        .unwrap_or(134400);
+    let texture = borrow_state(state)?.shown_item_icon(item.item_id);
     let quality = item_info.map(|info| info.quality).unwrap_or(0);
     let is_filtered = crate::c_api::item_spell::is_filtered_by_search(
         &borrow_state(state)?.item_search_text,

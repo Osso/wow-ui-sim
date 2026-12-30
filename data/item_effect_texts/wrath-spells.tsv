@@ -148,6 +148,7 @@ Conjured items disappear if logged out for more than 15 minutes.
 The act of shapeshifting frees the caster of Polymorph and Movement Impairing effects.
 769		Swipe nearby enemies, inflicting $#51s damage.  Damage increased by attack power.
 770		Decrease the armor of the target by 5% for 5 min.  While affected, the target cannot stealth or turn invisible.
+772		Wounds the target causing them to bleed for 25 damage plus an additional ${0.2*5*(($MWB+$mwb)/2+$AP/14*$MWS)} (based on weapon damage) over 15 sec.
 774		Heals the target for ${$#52m*(5+$#?s57865[(1)][(0)])*($#?s57814[(1+0.01*5.0)][($#?s57813[(1+0.01*4.0)][($#?s57812[(1+0.01*3.0)][($#?s57811[(1+0.01*2.0)][($#?s57810[(1+0.01*1.0)][(1)])])])])])} over 15 sec.
 779		Swipe nearby enemies, inflicting $#53s damage.  Damage increased by attack power.
 780		Swipe nearby enemies, inflicting $#54s damage.  Damage increased by attack power.
@@ -656,6 +657,9 @@ health at the feet of the caster for 15 sec that taunts creatures within 8 yards
 6512		Grants detect lesser invisibility for 10 min.
 6527		Unlocks a worn chest.
 6544		Leap through the air and slam down on all enemies within 5 yards of the target area, causing 50% weapon damage and stunning them for 2 sec.  This ability will remove any Immobilzation effects when used.
+6546		Wounds the target causing them to bleed for 40 damage plus an additional ${0.2*5*(($MWB+$mwb)/2+$AP/14*$MWS)} (based on weapon damage) over 15 sec.
+6547		Wounds the target causing them to bleed for 50 damage plus an additional ${0.2*5*(($MWB+$mwb)/2+$AP/14*$MWS)} (based on weapon damage) over 15 sec.
+6548		Wounds the target causing them to bleed for 70 damage plus an additional ${0.2*5*(($MWB+$mwb)/2+$AP/14*$MWS)} (based on weapon damage) over 15 sec.
 6552		Pummel the target, interrupting spellcasting and preventing any spell in that school from being cast for 4 sec.
 6562		Increases chance to hit with all spells and attacks by 1% for you and all party members within 30 yards.
 6572		Instantly counterattack an enemy for ${$#190m+$AP*0.310} to ${$#190M+$AP*0.310} damage.   Revenge is only usable after the warrior blocks, dodges or parries an attack.
@@ -1520,6 +1524,9 @@ Each strike has a 30% chance of poisoning the enemy for ${$#455m*4+0.12*$AP} Nat
 11565		A strong attack that increases melee damage by $#465s and causes a high amount of threat.
 11566		A strong attack that increases melee damage by $#466s and causes a high amount of threat.
 11567		A strong attack that increases melee damage by $#467s and causes a high amount of threat.
+11572		Wounds the target causing them to bleed for 115 damage plus an additional ${0.2*5*(($MWB+$mwb)/2+$AP/14*$MWS)} (based on weapon damage) over 15 sec.
+11573		Wounds the target causing them to bleed for 150 damage plus an additional ${0.2*5*(($MWB+$mwb)/2+$AP/14*$MWS)} (based on weapon damage) over 15 sec.
+11574		Wounds the target causing them to bleed for 185 damage plus an additional ${0.2*5*(($MWB+$mwb)/2+$AP/14*$MWS)} (based on weapon damage) over 15 sec.
 11578		Charge an enemy, generate 15 rage, and stun it for 1.50 sec.  Cannot be used in combat.
 11580		Blasts nearby enemies increasing the time between their attacks by 10% for 26 sec and doing 123 damage to them.  Damage increased by attack power.  This ability causes additional threat.
 11581		Blasts nearby enemies increasing the time between their attacks by 10% for 30 sec and doing 154 damage to them.  Damage increased by attack power.  This ability causes additional threat.
@@ -2730,6 +2737,9 @@ Conjured items disappear if logged out for more than 15 minutes.
 21009		Reduces the chance enemies have to detect you while Shadowmelded or Stealthed.
 21014		Throw Anuniaq's Net at the nearest School of Tasty Reef Fish within 10 yards.
 21050		Use to lull the vermin infesting the Deeprun Tram into a state of raptured bliss.
+21084		Fills the Paladin with holy spirit for 30 min, granting each melee attack ${$MWS*(0.022*$AP+0.044*$SPH)} additional Holy damage.  Only one Seal can be active on the Paladin at any one time.
+
+Unleashing this Seal's energy will cause ${1+0.2*$AP+0.32*$SPH} Holy damage to an enemy.
 21140		Delivers a fatal wound for 240 damage.
 21142		Deals 5 Fire damage to anyone who strikes you with a melee attack.
 21149		Restores 61 health over 18 sec.  Must remain seated while eating.  If you spend at least 10 seconds eating you will become well fed and gain 2 Stamina and Spirit for 15 min.  Also packs quite a kick...
@@ -3336,6 +3346,7 @@ The act of shapeshifting frees the caster of Polymorph and Movement Impairing ef
 25202		Reduces the melee attack power of all enemies within 10 yards by $#653s for 30 sec.
 25203		Reduces the melee attack power of all enemies within 10 yards by $#654s for 30 sec.
 25207		Gives 10 additional spirit to nearby party members for 30 min.
+25208		Wounds the target causing them to bleed for 215 damage plus an additional ${0.2*5*(($MWB+$mwb)/2+$AP/14*$MWS)} (based on weapon damage) over 15 sec.
 25210		A slow casting spell that heals a single target for $#655s.
 25211		Gives 10 additional strength to nearby party members for 30 min.
 25213		A slow casting spell that heals a single target for $#656s.
@@ -3569,6 +3580,12 @@ health at the feet of the caster for 15 sec that taunts creatures within 8 yards
 26669		Increases the rogue's dodge chance by 50% and reduces the chance ranged attacks hit the rogue by 25%.  Lasts 15 sec.
 26677		Imbiber is cured of up to four poisons up to level 60.
 26678		Pick a piece of candy from the bag.
+26679		Finishing move that reduces the movement of the target by 50% for 6 sec and causes increased thrown weapon damage:
+   1 point  : ${59.0+(105.0*1)+$rwb} - ${75.0+(105.0*1)+$RWB} damage
+   2 points: ${59.0+(105.0*2)+$rwb} - ${75.0+(105.0*2)+$RWB} damage
+   3 points: ${59.0+(105.0*3)+$rwb} - ${75.0+(105.0*3)+$RWB} damage
+   4 points: ${59.0+(105.0*4)+$rwb} - ${75.0+(105.0*4)+$RWB} damage
+   5 points: ${59.0+(105.0*5)+$rwb} - ${75.0+(105.0*5)+$RWB} damage
 26681		Give yourself a pleasing scent.
 26682		Give yourself an alluring scent.
 26690		Increases spell power by 59.
@@ -5918,6 +5935,7 @@ Only active in Tempest Keep, Serpentshrine Cavern, Caverns of Time: Mount Hyjal,
 46839		Increases spell damage caused by Arcane, Holy and Nature spells by up to 80 for 1 |4hour:hrs;.  Counts as both a Battle and Guardian elixir.  This effect persists through death.
 
 Only active in Tempest Keep, Serpentshrine Cavern, Caverns of Time: Mount Hyjal, Black Temple and the Sunwell Plateau.
+46845		Wounds the target causing them to bleed for 315 damage plus an additional ${0.2*5*(($MWB+$mwb)/2+$AP/14*$MWS)} (based on weapon damage) over 15 sec.  If used while your target is above 75% health, Rend does 35% more damage.
 46849		Fires a flare that will summon Keristrasza to your location.
 46898		Restores ${1933} health over 27 sec.  Must remain seated while eating.  If you spend at least 10 seconds eating you will become well fed and gain 24 attack power for 15 min.
 46927		The coolest drink around.
@@ -5974,6 +5992,7 @@ Only active in Tempest Keep, Serpentshrine Cavern, Caverns of Time: Mount Hyjal,
 47449		A strong attack that increases melee damage by $#916s and causes a high amount of threat.  Causes ${0.35*$#916m} additional damage against Dazed targets.
 47450		A strong attack that increases melee damage by $#917s and causes a high amount of threat.  Causes ${0.35*$#917m} additional damage against Dazed targets.
 47455		Call forth a Tuskarr combatant while in Iskaal.
+47465		Wounds the target causing them to bleed for 380 damage plus an additional ${0.2*5*(($MWB+$mwb)/2+$AP/14*$MWS)} (based on weapon damage) over 15 sec.  If used while your target is above 75% health, Rend does 35% more damage.
 47469		Controls and reads information from a Ley Line Focus.
 47470		Attempt to finish off a wounded foe, causing ${1142.0+$AP*0.2} damage and converting each extra point of rage into 30 additional damage (up to a maximum cost of 30 rage).  Only usable on enemies that have less than 20% health.
 47471		Attempt to finish off a wounded foe, causing ${1456.0+$AP*0.2} damage and converting each extra point of rage into 38 additional damage (up to a maximum cost of 30 rage).  Only usable on enemies that have less than 20% health.
@@ -6305,6 +6324,18 @@ Conjured items disappear if logged out for more than 15 minutes.
    3 points: ${(127.0+18.0*3+0.03*$AP)*6} damage over ${$#?s56801[(6+6+5)][(6+6)]} secs
    4 points: ${(127.0+18.0*4+0.03428571*$AP)*7} damage over ${$#?s56801[(6+8+5)][(6+8)]} secs
    5 points: ${(127.0+18.0*5+0.0375*$AP)*8} damage over ${$#?s56801[(6+10+5)][(6+10)]} secs
+48673		Finishing move that reduces the movement of the target by 50% for 6 sec and causes increased thrown weapon damage:
+   1 point  : ${81.0+(142.0*1)+$rwb} - ${103.0+(142.0*1)+$RWB} damage
+   2 points: ${81.0+(142.0*2)+$rwb} - ${103.0+(142.0*2)+$RWB} damage
+   3 points: ${81.0+(142.0*3)+$rwb} - ${103.0+(142.0*3)+$RWB} damage
+   4 points: ${81.0+(142.0*4)+$rwb} - ${103.0+(142.0*4)+$RWB} damage
+   5 points: ${81.0+(142.0*5)+$rwb} - ${103.0+(142.0*5)+$RWB} damage
+48674		Finishing move that reduces the movement of the target by 50% for 6 sec and causes increased thrown weapon damage:
+   1 point  : ${126.0+(224.0*1)+$rwb} - ${162.0+(224.0*1)+$RWB} damage
+   2 points: ${126.0+(224.0*2)+$rwb} - ${162.0+(224.0*2)+$RWB} damage
+   3 points: ${126.0+(224.0*3)+$rwb} - ${162.0+(224.0*3)+$RWB} damage
+   4 points: ${126.0+(224.0*4)+$rwb} - ${162.0+(224.0*4)+$RWB} damage
+   5 points: ${126.0+(224.0*5)+$rwb} - ${162.0+(224.0*5)+$RWB} damage
 48675		Garrote the enemy, silencing them for 3 sec causing ${(110.0+$AP*0.07)*6} damage over 18 sec, increased by attack power.  Must be stealthed and behind the target.  Awards 1 combo point.
 48676		Garrote the enemy, silencing them for 3 sec causing ${(119.0+$AP*0.07)*6} damage over 18 sec, increased by attack power.  Must be stealthed and behind the target.  Awards 1 combo point.
 48679		Target an Onslaught raven priest and flash the mirror before them to steal their image.

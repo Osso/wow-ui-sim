@@ -1,6 +1,6 @@
 //! Generator for traits.rs from WoW CSV exports.
 //!
-//! Reads 21 Trait* CSV files from ~/Projects/wow/data/ and generates crates/sim-data/data/traits.rs
+//! Reads 21 Trait* CSV files from the folder in `WOW_SIM_CSV_DIR` and generates crates/sim-data/data/traits.rs
 //! with PHF maps for the talent tree system (Dragonflight+).
 //!
 //! Generates: crates/sim-data/data/traits.rs

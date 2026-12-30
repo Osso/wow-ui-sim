@@ -1,6 +1,8 @@
 //! Shared CSV utilities for code generators.
 
+use std::ffi::OsString;
 use std::io::{BufRead, BufReader, Read};
+use std::path::PathBuf;
 
 /// Read a CSV file as logical records, joining physical lines that contain
 /// unbalanced quotes (multi-line fields). Returns rows with the header row
@@ -74,17 +76,38 @@ pub fn escape_str(s: &str) -> String {
         .replace('\t', "\\t")
 }
 
-/// Return the default WoW data directory path.
-pub fn wow_data_dir() -> std::path::PathBuf {
-    dirs::home_dir()
-        .expect("No home dir")
-        .join("Projects/wow/data")
+/// The variable that names the folder with the CSV exports of the client tables.
+const CSV_DIR_VARIABLE: &str = "WOW_SIM_CSV_DIR";
+
+/// Return the folder with the CSV exports. It has no default.
+pub fn wow_data_dir() -> Result<PathBuf, String> {
+    csv_dir_from(std::env::var_os(CSV_DIR_VARIABLE))
+}
+
+fn csv_dir_from(value: Option<OsString>) -> Result<PathBuf, String> {
+    value
+        .filter(|value| !value.is_empty())
+        .map(PathBuf::from)
+        .ok_or_else(|| {
+            format!(
+                "set {CSV_DIR_VARIABLE} to the folder with the CSV exports of the client tables"
+            )
+        })
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{parse_csv_line, read_csv_records};
+    use super::{csv_dir_from, parse_csv_line, read_csv_records};
     use std::io::{BufReader, Cursor};
+
+    #[test]
+    fn a_missing_csv_folder_is_an_error_that_names_the_variable() {
+        for value in [None, Some("".into())] {
+            let error = csv_dir_from(value).unwrap_err();
+            assert!(error.contains("WOW_SIM_CSV_DIR"), "{error}");
+        }
+        assert_eq!(csv_dir_from(Some("exports".into())), Ok("exports".into()));
+    }
 
     #[test]
     fn csv_records_preserve_embedded_crlf_and_following_row() {

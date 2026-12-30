@@ -222,7 +222,7 @@ fn wrath_texture_slot_names(env: &WowLuaEnv) -> Vec<String> {
     let state = env.state().borrow();
     let gt_id = state.widgets.get_id_by_name("GameTooltip").unwrap();
     state.tooltips[&gt_id]
-        .wrath_texture_rows
+        .row_textures
         .iter()
         .filter_map(|&(_, id)| state.widgets.get(id).and_then(|frame| frame.name.clone()))
         .collect()

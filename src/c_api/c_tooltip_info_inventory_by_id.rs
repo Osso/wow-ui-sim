@@ -26,12 +26,11 @@
 //! Explicit host-supplied socket rows of the bag or worn instance are copied into the shared
 //! producer. Pinned TooltipInfoSharedDocumentation declares GemSocket as line
 //! type 3 and the original TooltipDataRules consumer renders `gemIcon` or
-//! `socketType`. Native row selection remains UNKNOWN. An equipped copy has the
+//! `socketType`. An equipped copy has the
 //! opaque GUID supplied through `A_Admin`, else the token of the simulator; the
 //! native text of a GUID is not modeled.
 
 use crate::c_api::item_location::ItemSlot;
-use crate::c_api::item_spell::item_equip::identity_at;
 use crate::c_api::item_spell::item_guid_at;
 use crate::c_api::tooltip_data::unknown_getter_failure;
 use crate::c_api::tooltip_getter_args::signed;
@@ -60,7 +59,7 @@ impl OwnedInstance {
     fn at(place: ItemSlot, item_id: u32, sim: &mut SimState) -> Self {
         Self {
             guid: item_guid_at(sim, place),
-            owned: OwnedPresentation::of_item(sim, item_id, identity_at(sim, place)),
+            owned: OwnedPresentation::at(sim, item_id, place),
         }
     }
 }

@@ -76,6 +76,7 @@ fn apply_payload_lines(
         spell_id,
         has_lines || allow_show_with_no_lines,
     )?;
+    super::row_textures::attach_socket_pictures(state, tooltip_id, tooltip)?;
     super::shown_item::record(state, tooltip_id, tooltip)?;
     Ok(has_lines)
 }
@@ -190,14 +191,18 @@ fn tooltip_lines_from_table(state: &mut LuaState, lines_table: Val) -> Vec<Toolt
             state.top = saved_top;
             return lines;
         }
-        // The stock Lua gives a line without a type of its own to `AddLine` or `AddDoubleLine`.
-        let is_plain = table_get(state, line, "type") == Val::Num(0.0);
-        let parsed = tooltip_line_from_table(state, line);
-        lines.extend(parsed.filter(|line| {
-            !is_plain || super::line_data::has_text(&line.left_text, line.right_text.as_deref())
-        }));
+        lines.extend(row_from_table(state, line));
         index += 1;
     }
+}
+
+/// The row of a payload line; a plain line without text has none.
+pub(super) fn row_from_table(state: &mut LuaState, line: Val) -> Option<TooltipLine> {
+    // The stock Lua gives a line without a type of its own to `AddLine` or `AddDoubleLine`.
+    let is_plain = table_get(state, line, "type") == Val::Num(0.0);
+    tooltip_line_from_table(state, line).filter(|line| {
+        !is_plain || super::line_data::has_text(&line.left_text, line.right_text.as_deref())
+    })
 }
 
 fn populate_tooltip_from_method(

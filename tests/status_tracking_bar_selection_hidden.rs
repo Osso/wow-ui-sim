@@ -5,6 +5,7 @@
 //! `isInEditMode` and `HighlightSystem()` on `SecondaryStatusTrackingBarContainer`,
 //! so every render showed light-blue brackets at both bars' ends and a blue
 //! tint over the reputation bar where the client shows the plain frame.
+#![cfg(not(feature = "client-wrath"))]
 
 use crate::common::blizzard_ui_dir;
 use wow_ui_sim::loader::{discover_blizzard_addons_for_screen, load_addon};

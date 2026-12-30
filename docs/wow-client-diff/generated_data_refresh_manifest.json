@@ -3,16 +3,16 @@
     {
       "path": "src/lua_api/globals/enum_data/missing_enums.lua",
       "source": "~/Repos/wowless/data/products/wow/globals.yaml",
-      "sha256": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e",
-      "bytes": 319878,
-      "lines": 16324
+      "sha256": "e85e735de6b35148c64797a0b778e7c9df1a2f93378f9dced5af333ef6b2164d",
+      "bytes": 300731,
+      "lines": 15326
     },
     {
       "path": "src/lua_api/globals/enum_data/missing_constants.lua",
       "source": "docs/wow-client-diff/diff_constants_missing.txt",
-      "sha256": "582f00dd1de73fc760954519faf47d93bbcbf0acd6124a84e6b4de6d4a7862ac",
-      "bytes": 18530,
-      "lines": 225
+      "sha256": "20d7479be8cf9bb5c190cdf1bd4dc402cab311b26ba7048868d83931dca0877f",
+      "bytes": 17537,
+      "lines": 214
     }
   ]
 }

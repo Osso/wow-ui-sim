@@ -25,10 +25,11 @@ fn assert_identity_outputs(env: &WowLuaEnv, token: &str, secret: bool) {
         local expected = {secret}
         assert(UnitExists(token))
         local getters = {{UnitName, UnitNameUnmodified, GetUnitName, UnitPVPName, UnitGUID}}
-        for _, getter in ipairs(getters) do
+        local counts = {{2, 2, 1, 1, 1}}
+        for index, getter in ipairs(getters) do
             local value = getter(token)
             assert(value ~= nil, 'fixture getter must resolve a value')
-            assert(select('#', getter(token)) == 1, 'existing single-return arity')
+            assert(select('#', getter(token)) == counts[index], 'return count')
             assert(issecretvalue(value) == expected, 'identity output classification')
         end
         local name, realm = UnitFullName(token)

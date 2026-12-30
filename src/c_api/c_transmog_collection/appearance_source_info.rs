@@ -26,9 +26,7 @@ pub(crate) fn read_source_info(sim: &SimState, id: i64) -> Option<AppearanceSour
         item_appearance_id: i64::from(source.visual_id),
         can_have_illusion: item
             .is_some_and(|item| matches!(item.inventory_type, 13 | 17 | 21 | 22)),
-        icon: item
-            .map(|item| i64::from(item.icon_file_data_id))
-            .unwrap_or(0),
+        icon: sim.item_icon(source.item_id as u32).map_or(0, i64::from),
         is_collected: source.is_collected,
         item_link: format!("item:{}", source.item_id),
         transmoglink: String::new(),

@@ -798,9 +798,10 @@ fn protected_lower_preserves_hit_order_in_combat() {
     let env = loaded_env();
     env.exec(
         r#"
-        local target = CreateFrame('Frame', 'ProtectedLowerTarget', UIParent)
+        -- At equal keys the frame that became visible first is on top (answers 204 and 488).
         local sibling = CreateFrame('Frame', 'ProtectedLowerSibling', UIParent)
-        for _, frame in ipairs({target, sibling}) do
+        local target = CreateFrame('Frame', 'ProtectedLowerTarget', UIParent)
+        for _, frame in ipairs({sibling, target}) do
             frame:SetSize(100, 100)
             frame:SetPoint('CENTER', UIParent, 'CENTER')
             frame:SetFrameStrata('DIALOG')

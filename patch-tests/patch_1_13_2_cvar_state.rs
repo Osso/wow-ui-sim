@@ -17,9 +17,9 @@ fn current_era_cvar_reads_follow_explicit_storage_transitions() {
     );
     let mut observations = Vec::new();
     for (name, value, boolean) in [
-        ("alwaysShowTargetNameplate", "0", false),
-        ("alwaysShowTargetNameplate", "1", true),
-        ("alwaysShowTargetNameplate", "0", false),
+        ("alwaysCompareItems", "0", false),
+        ("alwaysCompareItems", "1", true),
+        ("alwaysCompareItems", "0", false),
         ("instantQuestText", "1", true),
         ("instantQuestText", "0", false),
         ("instantQuestText", "1", true),

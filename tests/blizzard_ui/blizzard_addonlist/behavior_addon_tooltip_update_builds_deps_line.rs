@@ -59,7 +59,7 @@ fn addon_tooltip_update_builds_dependency_line() {
             "`AddonTooltip_Update` must populate title, version, notes, and dependency lines; got {line_count}"
         );
         assert_eq!(title_text, "Addon Tooltip Dependency Probe");
-        assert_eq!(version_text, "@project-version@");
+        assert_eq!(version_text, "1.2.3");
         assert_eq!(notes_text, "Probe addon notes");
         assert!(
             deps_matches_prefix,
@@ -74,6 +74,8 @@ fn addon_tooltip_update_builds_dependency_line() {
 }
 
 fn seed_tooltip_probe_addon(env: &wow_ui_sim::lua_api::WowLuaEnv) {
+    let mut metadata = wow_ui_sim::toc::TocMetadata::default();
+    metadata.insert("Version", "1.2.3".into());
     let mut state = env.state().borrow_mut();
     state.addons.push(AddonInfo {
         folder_name: TOOLTIP_DEP.into(),
@@ -89,6 +91,7 @@ fn seed_tooltip_probe_addon(env: &wow_ui_sim::lua_api::WowLuaEnv) {
         enabled: true,
         loaded: true,
         dependencies: vec![TOOLTIP_DEP.into()],
+        metadata,
         ..Default::default()
     });
 }

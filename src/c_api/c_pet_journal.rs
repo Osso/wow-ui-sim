@@ -277,6 +277,8 @@ fn owned_pet_ids_follow_collection_membership() {
     // Retail 70783 BattlePetSpecies-pet-icon-subset.csv: Pocopoc is 3247, not 2403.
     let species = if cfg!(feature = "retail-12-1-5") {
         3247
+    } else if cfg!(feature = "client-wowforever") {
+        757
     } else {
         2403
     };

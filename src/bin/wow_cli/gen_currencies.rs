@@ -1,6 +1,6 @@
 //! Generator for currencies.rs from WoW CurrencyTypes CSV export.
 //!
-//! Reads from ~/Projects/wow/data/:
+//! Reads from the folder in `WOW_SIM_CSV_DIR`:
 //!   - CurrencyTypes.csv
 //!
 //! Generates: crates/sim-data/data/currencies.rs
@@ -11,7 +11,7 @@ use std::io::{BufReader, Write};
 use std::path::Path;
 
 pub fn run() -> Result<(), Box<dyn std::error::Error>> {
-    let wow_data = wow_data_dir();
+    let wow_data = wow_data_dir()?;
     let csv_path = wow_data.join("CurrencyTypes.csv");
     println!("Loading CurrencyTypes from {}...", csv_path.display());
 

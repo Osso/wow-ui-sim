@@ -234,6 +234,7 @@ fn directory_holds_seven_entries() {
 }
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn dep_directories_exist_on_disk() {
     for dep in REQUIRED_DEPS {

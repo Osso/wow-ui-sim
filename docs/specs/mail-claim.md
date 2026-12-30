@@ -90,3 +90,24 @@ None identified by the first Forever exact test run; final profile proof is reco
 ## Out of scope
 
 UNKNOWN: Native sender remittance, multiple-attachment settlement, server validation, and exact event timing.
+
+## Letter stationery
+
+Source: clean-room answer 447 (static analysis of Retail, PTR, Mists and Forever). Era, Anniversary and Wrath follow it (ASSUMPTION) unless a line says otherwise.
+
+- [ ] Each mail keeps one stationery number. The `Stationery` table of the client gives its item and two images (`tools/gen_stationery.py`). For Wrath the table is that of 3.4.3: INFERRED for 3.3.5a.
+- [ ] `GetInboxText` gives the file IDs of the left and the right image of the row (VERIFIED). Wrath gives a name.
+- [ ] A letter with number 61 is that of a game master: `isGM` is true, `canReply` and `isTakeable` are false. The number decides, not a flag of the row (VERIFIED).
+- [ ] A normal letter has number 41, mail of the auction house 62. The numbers are those of AzerothCore's `MailStationery`; INFERRED for the native clients.
+- [ ] `A_Admin.AddMail` takes the number as its last argument and refuses one that the table of the client does not have.
+
+## Inbox reads
+
+Same source and labels. Wrath keeps its own return lists.
+
+- [ ] `packageIcon` is nil without an attachment, the icon of the only attachment, or the icon of item 6253 for two or more (VERIFIED). Wrath too.
+- [ ] `GetInboxHeaderInfo` gives 15 values on each client except Wrath. `textCreated` reports copied text (VERIFIED). The last value is a link on Retail, PTR and Forever, and an item ID on the Classic clients (INFERRED from the name `firstItemID` in their `MailFrame.lua:174`).
+- [ ] An index without a mail gives nil x4, 0, 0, 0, nil x8 (VERIFIED). `GetInboxText` gives no values there, and an error for an index that is no number.
+- [ ] `GetInboxText` marks the mail read. `isTakeable` is true for text that is not copied yet.
+- [ ] `TakeInboxTextItem` exists on each client: the letter button of each vendor `MailFrame.xml` calls it. It puts a Plain Letter (8383) in a free bag slot and sets `textCreated`. Gap: on the Classic clients and Wrath that letter cannot be read, because they have no item text model.
+- Tests: `tests/test_mail.rs`, `tests/wrath_world_trade/mail.rs`.

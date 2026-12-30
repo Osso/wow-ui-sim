@@ -123,6 +123,8 @@ fn buyout_button_pays_and_mails_the_item() {
         assert(GetMoney() == 99500, GetMoney())
         assert(GetNumAuctionItems("list") == 1)
         assert(GetInboxNumItems() == 1)
+        local _, art = GetInboxText(1)
+        assert(art == 136843 or art == "AuctionStationery", tostring(art))
     "#);
 }
 

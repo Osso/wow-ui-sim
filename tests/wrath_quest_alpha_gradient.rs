@@ -1,4 +1,4 @@
-//! T4 original Wrath callback coverage for approved simulator policy, not native parity.
+//! The original Wrath quest callbacks with the alpha gradient.
 #![cfg(feature = "client-wrath")]
 
 #[path = "common/quest_alpha_gradient.rs"]

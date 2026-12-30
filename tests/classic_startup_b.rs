@@ -74,15 +74,12 @@ fn classic_b_r2_original_quest_count_statements() {
         &env,
         "assert(QuestLogQuestCount:GetText() == 'Quests: |cffffffff3/20|r')",
     );
-    // Restore-missing must use the same selected dataset, without overwriting vendor writes.
-    env.exec("QUEST_LOG_COUNT_TEMPLATE = nil").unwrap();
-    // Public post-load lifecycle invokes the real missing-string restoration.
-    env.apply_post_load_workarounds();
     run(&env, &format!("local numQuests = 0; {body}"));
     run(
         &env,
         "assert(QuestLogQuestCount:GetText() == 'Quests: |cffffffff0/20|r'); QUEST_LOG_COUNT_TEMPLATE = 'owned %d/%d'",
     );
+    // The post-load step keeps the strings that the client Lua wrote.
     env.apply_post_load_workarounds();
     run(&env, "assert(QUEST_LOG_COUNT_TEMPLATE == 'owned %d/%d')");
 }

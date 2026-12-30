@@ -279,11 +279,8 @@ fn default_casc_data_path_for_root(install_root: Option<&PathBuf>) -> Option<Pat
 }
 
 fn default_interface_path_for_root(install_root: Option<&PathBuf>) -> PathBuf {
-    first_existing_path(interface_path_candidates(install_root)).unwrap_or_else(|| {
-        dirs::home_dir()
-            .unwrap_or_default()
-            .join("Projects/wow/Interface")
-    })
+    first_existing_path(interface_path_candidates(install_root))
+        .unwrap_or_else(|| PathBuf::from("./Interface"))
 }
 
 fn default_addons_path_for_root(install_root: Option<&PathBuf>) -> PathBuf {
@@ -309,10 +306,6 @@ fn blizzard_ui_cache_path_label() -> String {
 fn interface_path_candidates(install_root: Option<&PathBuf>) -> Vec<PathBuf> {
     let mut paths = Vec::new();
     push_env_path(&mut paths, "WOW_SIM_INTERFACE_PATH");
-
-    if let Some(home) = dirs::home_dir() {
-        paths.push(home.join("Projects/wow/Interface"));
-    }
 
     for root in install_roots_for_candidates(install_root) {
         paths.extend(interface_paths_for_install_root(&root));
@@ -473,18 +466,7 @@ fn wtf_path_candidates(install_root: Option<&PathBuf>) -> Vec<PathBuf> {
         paths.extend(wtf_paths_for_install_root(&root));
     }
 
-    if !cfg!(windows) && project_wtf_fallback_enabled() {
-        paths.push(PathBuf::from("/syncthing/Sync/Projects/wow/WTF"));
-        if let Some(home) = dirs::home_dir() {
-            paths.push(home.join("Projects/wow/WTF"));
-        }
-    }
-
     paths
-}
-
-fn project_wtf_fallback_enabled() -> bool {
-    crate::client_profile::ACTIVE.uses_retail_model()
 }
 
 fn wtf_paths_for_install_root(root: &Path) -> Vec<PathBuf> {
@@ -870,7 +852,6 @@ mod tests {
             blizzard_interface_art_root_for_install_root(root),
             Some(root.join("_classic_beta_/BlizzardInterfaceArt"))
         );
-        assert!(!project_wtf_fallback_enabled());
     }
 
     #[test]
@@ -888,29 +869,22 @@ mod tests {
     }
 
     #[test]
-    #[cfg(all(feature = "retail-12-1-5", not(windows)))]
-    fn wtf_candidates_prefer_install_root_before_project_mirror_on_linux() {
+    fn wtf_and_interface_folders_come_only_from_installations() {
         let install_root = PathBuf::from("/tmp/wow-install");
 
-        let candidates = wtf_path_candidates(Some(&install_root));
+        let mut candidates = wtf_path_candidates(Some(&install_root));
+        candidates.extend(interface_path_candidates(Some(&install_root)));
 
-        let profile_wtf = wtf_paths_for_install_root(&install_root)
-            .into_iter()
-            .next()
-            .expect("active profile should have a WTF candidate");
-        let project_mirror = PathBuf::from("/syncthing/Sync/Projects/wow/WTF");
-        let profile_index = candidates
-            .iter()
-            .position(|path| path == &profile_wtf)
-            .expect("profile WTF should be a candidate");
-        let project_index = candidates
-            .iter()
-            .position(|path| path == &project_mirror)
-            .expect("project mirror should remain a fallback");
-        assert!(
-            profile_index < project_index,
-            "live install WTF should win over stale project mirrors"
-        );
+        assert!(candidates[0].starts_with(&install_root));
+        for path in candidates {
+            assert!(
+                path.starts_with(&install_root)
+                    || path
+                        .components()
+                        .any(|part| part.as_os_str() == "World of Warcraft"),
+                "{path:?}"
+            );
+        }
     }
 
     #[test]
@@ -921,21 +895,6 @@ mod tests {
         let candidates = wtf_paths_for_install_root(&install_root);
 
         assert_eq!(candidates.as_slice(), &[install_root.join("_classic_/WTF")]);
-    }
-
-    #[test]
-    #[cfg(feature = "client-ptr")]
-    fn ptr_wtf_candidates_exclude_retail_project_mirror() {
-        let install_root = PathBuf::from("/tmp/wow-install");
-
-        let candidates = wtf_path_candidates(Some(&install_root));
-
-        assert!(
-            !candidates
-                .iter()
-                .any(|path| path.ends_with("Projects/wow/WTF")),
-            "PTR must not fall back to retail WTF mirrors: {candidates:#?}"
-        );
     }
 
     #[test]

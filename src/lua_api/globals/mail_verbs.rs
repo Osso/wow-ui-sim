@@ -367,7 +367,6 @@ fn publish_attachment_receipt(state: &mut LuaState, bag: i32, price: i64) -> Lua
     crate::c_api::new_items::publish_bag_receipt(state, bag)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn take_inbox_text_item(state: &mut LuaState) -> LuaResult<u32> {
     crate::c_api::c_mail::execute_retrieval(state, |state| {
         let Some(index) = stack_i32(state, 1).and_then(inbox_index) else {
@@ -382,6 +381,7 @@ fn take_inbox_text_item(state: &mut LuaState) -> LuaResult<u32> {
     })
 }
 
+/// Puts the text in a free bag slot as a Plain Letter. Full bags change nothing.
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn settle_letter_copy(sim: &mut SimState, index: usize) -> Option<i32> {
     let mail = sim.player.inbox.get(index)?;
@@ -397,6 +397,25 @@ fn settle_letter_copy(sim: &mut SimState, index: usize) -> Option<i32> {
         is_full_page: false,
     };
     let bag = super::real::interaction_dialogs::receive_letter(sim, text)?;
+    sim.player.inbox[index].text_copied = true;
+    Some(bag)
+}
+
+/// These clients have no `ItemText` model, so the letter in the bag has no text to read.
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+pub(super) fn settle_letter_copy(sim: &mut SimState, index: usize) -> Option<i32> {
+    if !sim.player.inbox.get(index)?.can_copy_text() {
+        return None;
+    }
+    let letter = BagItem {
+        item_id: crate::items::PLAIN_LETTER_ID,
+        stack_count: 1,
+        hyperlink: None,
+        durability: None,
+        applied_transmog: None,
+        owned_identity: None,
+    };
+    let bag = sim.inventory_mut().receive_bag_item(letter)?;
     sim.player.inbox[index].text_copied = true;
     Some(bag)
 }
@@ -855,8 +874,6 @@ fn register_inbox_verbs(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "ForwardMail", forward_mail)?;
     LuaApiMut::register_function(lua, "CheckInbox", check_inbox)?;
     LuaApiMut::register_function(lua, "TakeInboxItem", take_inbox_item)?;
-    // VERIFIED R88h214: Retail publishes the same legacy reader verb as Forever.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     LuaApiMut::register_function(lua, "TakeInboxTextItem", take_inbox_text_item)?;
     LuaApiMut::register_function(lua, "TakeInboxMoney", take_inbox_money)?;
     LuaApiMut::register_function(lua, "AutoLootMailItem", auto_loot_mail_item)?;

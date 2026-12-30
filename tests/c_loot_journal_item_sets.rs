@@ -159,7 +159,8 @@ const ALL_CLASSES_MENU: &str = r#"
         assert(item and item:IsVisible())
         A_Admin.SetMouseOverFrame(item)
         item:GetScript('OnEnter')(item, true)
-        assert(GameTooltip:IsVisible() and GameTooltip:NumLines()==4)
+        assert(GameTooltip:IsVisible() and GameTooltip:NumLines()==5)
+        assert(GameTooltipTextLeft5:GetText()=='321 Armor')
         assert(GameTooltipTextLeft1:GetText()=='Helm of the Righteous Crusade')
         item:GetScript('OnLeave')(item)
     end

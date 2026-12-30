@@ -9,7 +9,11 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 #[test]
 fn tracker_receives_supplied_completion() {
     crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape(
-        &["Blizzard_ObjectiveTracker", "Blizzard_SplashFrame"],
+        &[
+            "Blizzard_ContentTracking",
+            "Blizzard_ObjectiveTracker",
+            "Blizzard_SplashFrame",
+        ],
         &[],
         |env, loaded| {
             assert!(

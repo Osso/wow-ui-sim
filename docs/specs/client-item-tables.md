@@ -8,7 +8,7 @@ Each client reads the `Item` and `ItemSparse` rows of its own build. Era and Ann
 - The format is in `crates/sim-data-profile/src/item_table.rs`. The program contains only the table of the active client.
 - A full row has both DB2 rows: name, quality, levels, price, stack size, binding, expansion, icon, inventory type, class and subclass. An `Item`-only row has class, subclass, inventory type and icon.
 - The table decides which items exist and wins for each field that it has, on every client. Example: item 25 has level 1 on Retail and level 2 on Era.
-- The detailed rows (`crates/sim-data/data/items.rs`, `src/items.rs`) give only flags, stats, artifact, sockets and gem properties. A detailed row without a table row does not exist on that client. Example: 211993 on Era.
+- The detailed rows (`crates/sim-data/data/items.rs`, `src/items.rs`) give only flags, stats, artifact and gem properties. The sockets come from a list of their own ([item-num-sockets](item-num-sockets.md)). A detailed row without a table row does not exist on that client. Example: 211993 on Era.
 - An item that the host supplied (`SimState.item_overrides`) wins over both. `ItemOverrides::item_info` is the one lookup; `SimState::item_info` and all readers use it (item queries, tooltips, auctions, mail, merchants, sockets, character stats). Without a class of its own, the item keeps the listed class. A supplied row stays in memory.
 - `items::get_item` gives the listed row only. The default data and `missing_required_item_id` use it.
 - `items::get_item` returns `'static` rows. It makes one allocation per item ID that was read and keeps it, so the number of items limits the memory.
@@ -20,6 +20,7 @@ Each client reads the `Item` and `ItemSparse` rows of its own build. Era and Ann
 - VERIFIED on Retail and Mists (clean room answer 129), INFERRED elsewhere:
   - An `Item`-only ID gives no values from `GetItemInfo` and seven values from `GetItemInfoInstant`.
   - An ID without rows gives no values from both.
+- The icon is a value of the `Item` row. `SimState::item_icon` is the one lookup, so `GetItemIconByID`, `GetItemIcon`, `GetItemInfoInstant`, bags and recipes agree also for an `Item`-only ID. Without a row or with icon 0, `shown_item_icon` gives the question mark 134400. Rows with icon 0 (`ItemSparse` rows / `Item`-only rows): Retail and PTR 47 / 609, Forever 9 / 24, Mists 26 / 2, Wrath 3 / 0, Era and Anniversary 3 / 6.
   - `DoesItemExistByID` is true for each ID above 0.
 - INFERRED (answer 129: a name index of runtime item objects, then a toy index; not strictly the
   current possessions): a name finds an item that the player has, then a toy. ASCII case is ignored
@@ -62,7 +63,7 @@ Tests: `src/lua_api/state_defaults/client_items_tests.rs`, `tests/professions_ap
 
 ## Known gaps
 
-- The tables have no flags, stats or sockets.
+- The tables have no flags or stats.
 - Set names come from Retail data; set IDs come from the table.
 - `C_TradeSkillUI` does not list trainer recipes. Enchanting recipes have a category ID without a category row.
 - `C_TradeSkillUI.CraftRecipe` does not raise a rank. The Classic windows raise it.

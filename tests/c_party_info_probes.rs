@@ -215,8 +215,10 @@ fn leave_party_clears_roster_and_fires_event() {
         )
         .unwrap();
     assert_eq!(count, 0, "leaving party should clear group members");
-    assert!(
-        fired(&env, "GROUP_ROSTER_UPDATE"),
-        "leaving party should fire GROUP_ROSTER_UPDATE"
-    );
+    let event = if cfg!(feature = "client-wrath") {
+        "PARTY_MEMBERS_CHANGED"
+    } else {
+        "GROUP_ROSTER_UPDATE"
+    };
+    assert!(fired(&env, event), "leaving party should fire {event}");
 }

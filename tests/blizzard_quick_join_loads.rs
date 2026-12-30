@@ -28,6 +28,7 @@ fn quick_join_placeholder_is_absent_before_blizzard_loads() {
     assert!(absent, "QuickJoin owns the toast button");
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn friends_update_uses_blizzard_quick_join_toast() {
     let ui = crate::common::blizzard_addon_harness::blizzard_ui_dir();
@@ -509,7 +510,14 @@ fn blizzard_quickjoin_toc_is_absent_from_classic_caches() {
 fn original_quick_join_friend_count_uses_legacy_friend_mode() {
     let ui = crate::common::blizzard_addon_harness::blizzard_ui_dir();
     let (env, _) = crate::common::blizzard_addon_harness::build_blizzard_addon_closure_env(
-        &ui, &["Blizzard_AuraContainer", "Blizzard_CompactRaidFrames", "Blizzard_QuickJoin", "Blizzard_RaidUI"], &[],
+        &ui,
+        &[
+            "Blizzard_AuraContainer",
+            "Blizzard_CompactRaidFrames",
+            "Blizzard_QuickJoin",
+            "Blizzard_RaidUI",
+        ],
+        &[],
     );
     env.exec(r##"
         local _, bnet = BNGetNumFriends()

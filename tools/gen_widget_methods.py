@@ -100,8 +100,8 @@ def main():
     parser.add_argument(
         "--wowless",
         type=Path,
-        default=Path.home() / "Repos" / "wowless",
-        help="wowless clone (default: %(default)s)",
+        required=True,
+        help="wowless clone",
     )
     args = parser.parse_args()
     corrections = read_corrections()

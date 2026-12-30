@@ -163,7 +163,7 @@ fn assert_button_frame_image(env: &WowLuaEnv) {
         .eval(
             r#"
             local texture = ActionButton1NormalTexture
-            return texture:GetAtlas() == nil, tostring(texture:GetTexture())
+            return texture:GetAtlas() == nil, tostring(texture:GetTextureFilePath())
             "#,
         )
         .expect("eval the frame texture");

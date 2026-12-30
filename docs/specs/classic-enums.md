@@ -17,7 +17,7 @@ Wrath has no documentation. It keeps the shared tables; no Wrath source can prov
 
 ## Update
 
-Run `python3 tools/gen_classic_enums.py` after a change of a Classic Blizzard UI cache or of wowless.
+Run `python3 tools/gen_classic_enums.py --wowless <wowless clone>` after a change of a Classic Blizzard UI cache or of wowless.
 
 ## Implementation inventory
 

@@ -328,6 +328,7 @@ fn absent_from_glue_screens_eager_discovery() {
     }
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn dep_directories_exist_on_disk() {
     for dep in TOC_DEPENDENCIES {

@@ -5,10 +5,17 @@ use super::super::{
 use super::item_effect_lines::{
     push_item_effect_lines, push_remaining_cooldown_line, push_spell_tooltips_of_effects,
 };
+use super::socket_lines::append_socket_lines;
+use crate::c_api::item_descriptor::ParsedItemLink;
+use crate::c_api::item_location::ItemSlot;
+use crate::c_api::item_spell::equipped_from_bag_item;
 use crate::c_api::item_spell::item_cast::item_cooldown_left_ms;
 use crate::c_api::item_spell::item_charges::charges_left;
-use crate::c_api::item_spell::item_link_for_id;
+use crate::c_api::item_spell::item_equip::identity_at;
+use crate::c_api::item_spell::{item_link_for_id, item_link_for_parsed};
+use crate::c_api::socket_types::socket_rows;
 use crate::client_profile::ACTIVE;
+use crate::item_values::{ValueLine, damage_and_armor_lines, item_values, resistance_lines};
 use crate::items;
 use crate::lua_api::frame::methods::widgets::tooltip::text_markup::{
     TooltipColorSegment, tooltip_line_text_and_color,
@@ -18,13 +25,14 @@ use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, create_table,
     registry_table_or_create, table_get, table_set, val_to_string,
 };
+use crate::lua_api::state::{BagItem, EquippedItem, SimState};
 use crate::lua_bridge::stack_val;
 use crate::spell_description_resolver::amount_text::stat_amount_text;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use sim_inventory::ItemSocketProjectionRow;
 
 const LINE_TYPE_SELL_PRICE: f64 = 11.0;
-const LINE_TYPE_GEM_SOCKET: f64 = 3.0;
 const SELL_PRICE_REQUEST_MODE: u8 = 0;
 const SELL_PRICE_NO_INVENTORY_TYPE: u8 = 0;
 const SELL_PRICE_CALCULATED_ITEM_CLASS: u8 = 3;
@@ -920,7 +928,7 @@ fn set_tooltip_text(state: &mut LuaState, tooltip: Val, key: &str, text: &str) {
     state.top = saved_top;
 }
 
-fn item_row(state: &LuaState, item_id: u32) -> Option<&'static items::ItemInfo> {
+pub(super) fn item_row(state: &LuaState, item_id: u32) -> Option<&'static items::ItemInfo> {
     borrow_state(state).ok()?.item_info(item_id)
 }
 
@@ -944,23 +952,51 @@ pub(super) fn tooltip_for_item_id_with_request(
 
 /// What an owned item shows beyond the data of its type.
 pub(crate) struct OwnedPresentation {
-    pub sockets: Vec<sim_inventory::ItemSocketProjectionRow>,
+    /// Rows that the host supplied; they win over the sockets of the item.
+    supplied_sockets: Vec<ItemSocketProjectionRow>,
+    gems: [u32; 3],
     pub level: Option<u32>,
     pub charges_left: u32,
     pub cooldown_left_ms: Option<u64>,
 }
 
 impl OwnedPresentation {
-    pub(crate) fn of_item(
-        sim: &crate::lua_api::state::SimState,
-        item_id: u32,
-        identity: Option<u64>,
-    ) -> Self {
+    pub(crate) fn of_bag_item(sim: &SimState, item: &BagItem) -> Self {
+        let gems = equipped_from_bag_item(item).gem_ids();
+        Self::of_item(sim, item.item_id, item.owned_identity, gems)
+    }
+
+    pub(crate) fn at(sim: &SimState, item_id: u32, place: ItemSlot) -> Self {
+        let gems = match place {
+            ItemSlot::Bag(bag, slot) => sim
+                .bag_items
+                .get(&(bag, slot))
+                .map(|item| equipped_from_bag_item(item).gem_ids()),
+            ItemSlot::Equipment(slot) => sim
+                .player
+                .equipped_items
+                .get(&slot)
+                .map(EquippedItem::gem_ids),
+        };
+        let identity = identity_at(sim, place);
+        Self::of_item(sim, item_id, identity, gems.unwrap_or_default())
+    }
+
+    fn of_item(sim: &SimState, item_id: u32, identity: Option<u64>, gems: [u32; 3]) -> Self {
         Self {
-            sockets: sim.inventory().owned_socket_rows(identity).to_vec(),
+            supplied_sockets: sim.inventory().owned_socket_rows(identity).to_vec(),
+            gems,
             level: crate::c_api::item_upgrade_preview::owned_level_by_identity(sim, identity),
             charges_left: charges_left(sim, item_id, identity),
             cooldown_left_ms: item_cooldown_left_ms(sim, item_id),
+        }
+    }
+
+    fn sockets_of(&self, item: &items::ItemInfo) -> Vec<ItemSocketProjectionRow> {
+        if self.supplied_sockets.is_empty() {
+            socket_rows(item, self.gems)
+        } else {
+            self.supplied_sockets.clone()
         }
     }
 }
@@ -1025,13 +1061,13 @@ pub(super) fn tooltip_for_item_info_with_request(
     build_item_tooltip(state, item_id, item, Some(request), ItemSource::Catalog)
 }
 
-/// The tooltip of an item link. `link` is the new link that the client builds.
+/// The tooltip of an item link, with the gems of the link.
 pub(super) fn tooltip_for_linked_item(
     state: &mut LuaState,
     item_id: u32,
     item: &items::ItemInfo,
     request: Option<RetailSellPriceRequest>,
-    link: &str,
+    link: &ParsedItemLink,
 ) -> Val {
     build_item_tooltip(state, item_id, item, request, ItemSource::Link(link))
 }
@@ -1041,7 +1077,17 @@ pub(super) fn tooltip_for_linked_item(
 enum ItemSource<'a> {
     Catalog,
     Owned(&'a OwnedPresentation),
-    Link(&'a str),
+    Link(&'a ParsedItemLink),
+}
+
+impl ItemSource<'_> {
+    fn sockets(self, item: &items::ItemInfo) -> Vec<ItemSocketProjectionRow> {
+        match self {
+            ItemSource::Catalog => socket_rows(item, [0; 3]),
+            ItemSource::Owned(owned) => owned.sockets_of(item),
+            ItemSource::Link(link) => socket_rows(item, link.gem_ids()),
+        }
+    }
 }
 
 fn build_item_tooltip(
@@ -1054,47 +1100,15 @@ fn build_item_tooltip(
     let (owned, link) = match source {
         ItemSource::Catalog => (None, None),
         ItemSource::Owned(owned) => (Some(owned), None),
-        ItemSource::Link(link) => (None, Some(link)),
+        // The new link that the client builds.
+        ItemSource::Link(link) => (None, Some(item_link_for_parsed(item, link))),
     };
     let tooltip = create_identified_tooltip(state, TOOLTIP_TYPE_ITEM, item_id);
     stamp_data_instance(state, tooltip);
-    populate_item_tooltip_lines(state, tooltip, item_id, item, owned, request);
-    name_by_link(state, tooltip, item_id, link);
+    let sockets = source.sockets(item);
+    populate_item_tooltip_lines(state, tooltip, item_id, item, &sockets, owned, request);
+    name_by_link(state, tooltip, item_id, link.as_deref());
     tooltip
-}
-
-/// Pinned `TooltipInfoSharedDocumentation.lua:37` declares GemSocket as 3 and
-/// `TooltipDataRules.lua:18-33` consumes its metadata. Native row selection is
-/// not inferred: only explicit instance rows supplied by the host are appended.
-fn append_item_socket_projection(
-    state: &mut LuaState,
-    tooltip: Val,
-    projection: &[sim_inventory::ItemSocketProjectionRow],
-) {
-    let saved_top = state.top;
-    state.push(tooltip);
-    let lines = table_get(state, tooltip, "lines");
-    state.push(lines);
-    let mut index = super::spell::tooltip_line_count(state, lines) + 1;
-    for row in projection {
-        let line = create_table(state);
-        set_table_array(state, lines, index, line);
-        table_set(state, line, "type", Val::Num(LINE_TYPE_GEM_SOCKET));
-        publish_socket_field(state, line, "socketType", row.socket_type.as_deref());
-        publish_socket_field(state, line, "gemIcon", row.gem_icon.as_deref());
-        if let Some(item_id) = row.gem_item_id {
-            table_set(state, line, "gemItemID", Val::Num(f64::from(item_id)));
-        }
-        index += 1;
-    }
-    state.top = saved_top;
-}
-
-fn publish_socket_field(state: &mut LuaState, line: Val, key: &str, value: Option<&str>) {
-    if let Some(value) = value {
-        let value = create_string(state, value);
-        table_set(state, line, key, value);
-    }
 }
 
 /// WM97 DQ4: relic lines run inside the item producer, after the shared item
@@ -1207,6 +1221,7 @@ fn populate_item_tooltip_lines(
     tooltip: Val,
     item_id: u32,
     item: &items::ItemInfo,
+    sockets: &[ItemSocketProjectionRow],
     owned: Option<&OwnedPresentation>,
     sell_price_request: Option<RetailSellPriceRequest>,
 ) {
@@ -1219,17 +1234,59 @@ fn populate_item_tooltip_lines(
     let mut next_index = 3;
     push_item_binding_line(state, lines, &mut next_index, item);
     push_item_equip_slot_line(state, lines, item.inventory_type, &mut next_index);
-    if let Some(input) = supplied_item_input(state, item_id, item) {
-        publish_item_metadata(state, tooltip, &input);
-        push_item_stat_lines(state, lines, &input.stats, &mut next_index);
-    }
-    if let Some(owned) = owned {
-        append_item_socket_projection(state, tooltip, &owned.sockets);
-        next_index += owned.sockets.len() as i64;
-    }
+    let values = item_value_lines(state, item_id, item);
+    push_value_lines(state, tooltip, values, &mut next_index);
+    push_stats_and_resistances(state, tooltip, item_id, item, &mut next_index);
+    append_socket_lines(state, tooltip, sockets);
+    next_index = super::spell::tooltip_line_count(state, lines) + 1;
     push_effect_and_cooldown_lines(state, lines, item_id, item, owned, &mut next_index);
     push_retail_sell_price_line(state, lines, next_index, item_id, item, sell_price_request);
     state.top = saved_top;
+}
+
+fn push_stats_and_resistances(
+    state: &mut LuaState,
+    tooltip: Val,
+    item_id: u32,
+    item: &items::ItemInfo,
+    next_index: &mut i64,
+) {
+    if let Some(input) = supplied_item_input(state, item_id, item) {
+        publish_item_metadata(state, tooltip, &input);
+        let lines = table_get(state, tooltip, "lines");
+        push_item_stat_lines(state, lines, &input.stats, next_index);
+    }
+    push_value_lines(state, tooltip, resistance_lines(item_id), next_index);
+}
+
+/// Damage, speed, armor and block. A standalone Lua state has none.
+fn item_value_lines(state: &LuaState, item_id: u32, item: &items::ItemInfo) -> Vec<ValueLine> {
+    borrow_state(state).map_or_else(
+        |_| Vec::new(),
+        |sim| damage_and_armor_lines(&sim, &item_values(item_id, item, item.item_level)),
+    )
+}
+
+fn push_value_lines(
+    state: &mut LuaState,
+    tooltip: Val,
+    lines: Vec<ValueLine>,
+    next_index: &mut i64,
+) {
+    const LINE_TYPE_NONE: f64 = 0.0;
+    let detail = tooltip_detail_color(state);
+    let raised = client_color_or_fallback(state, b"FRIENDLY_STATUS_COLOR", (0.0, 1.0, 0.0));
+    for line in lines {
+        let ValueLine {
+            left,
+            right,
+            is_raised,
+        } = line;
+        let color = Some(if is_raised { raised } else { detail });
+        let right = right.as_deref();
+        super::append_line_with_right(state, tooltip, LINE_TYPE_NONE, &left, color, right, color);
+        *next_index += 1;
+    }
 }
 
 fn push_effect_and_cooldown_lines(

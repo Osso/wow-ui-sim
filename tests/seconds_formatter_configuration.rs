@@ -34,16 +34,17 @@ fn seconds_formatter_whitespace_modes_preserve_numeric_configuration() {
 
 #[cfg(not(any(feature = "retail-12-1-0", feature = "client-wowforever")))]
 #[test]
-fn seconds_formatter_older_profiles_keep_whitespace_publication_unchanged() {
+fn seconds_formatter_of_the_older_clients_has_no_get_rounding() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
         &r#"
-        assert(Enum.SecondsFormatterIntervalWhitespace == nil)
         local formatter = C_StringUtil.CreateSecondsFormatter()
-        assert(formatter.SetStripIntervalWhitespace == nil)
+        assert((Enum.SecondsFormatterIntervalWhitespace ~= nil) == HAS_WHITESPACE)
+        assert((formatter.SetStripIntervalWhitespace ~= nil) == HAS_WHITESPACE)
         assert(formatter.GetRounding == nil)
         assert(formatter:Format(90) == EXPECTED_FORMAT)
         "#
+        .replace("HAS_WHITESPACE", &cfg!(classic_client_api).to_string())
         .replace(
             "EXPECTED_FORMAT",
             if cfg!(feature = "native-duration-formatting") {

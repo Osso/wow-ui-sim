@@ -1,0 +1,38 @@
+{
+  "build": "12.1.5.70783",
+  "source": "https://wago.tools/db2",
+  "generator": "tools/gen_item_values.py",
+  "csv_sha256": {
+    "ArmorLocation": "41f3a467e9d57172892d52ba8fbfbf4cf7b5b748455a5e37ed755c506eaf5722",
+    "Item": "9dc76656a83fa67f036b7748b29c534949f08ca7cdd9d861ee3317378a5ab7b3",
+    "ItemArmorQuality": "ff9ee2fa7999e8cad7b868c3a1f0db0d36bdf4b2056669b0aff8e1bc3e997a82",
+    "ItemArmorShield": "54a689281d6883cbc64b7ebafd72da2b7f012b1d6a671fec66d8c610606a654d",
+    "ItemArmorTotal": "112709e523e0fbed81b2c38925160c08ee129deb27ca31fc96aa65fb3b6f42a5",
+    "ItemDamageOneHand": "1e58f8440dbe17a0b116a85919b533b817988bbc7c42c9a7d606a1df8daa14b4",
+    "ItemDamageOneHandCaster": "3545dfdd1109a9282ba216708aad8af271c7bccc842adb9823086be633597418",
+    "ItemDamageTwoHand": "9b0840064ec0d0e339781634192050132f158980f81b713a7c8252eda96bf8a6",
+    "ItemDamageTwoHandCaster": "684d002ba286100f9192e22c0ea1217510cfb383a09a0b741a30569d9bd3f4e1",
+    "ItemSparse": "f01d63a9a49686df5064042798ee768fdee67a9c42e5ce69299729d9ebbf6ab3"
+  },
+  "entries": {
+    "weapons": 17356,
+    "modifiers": 0,
+    "row_damages": 0,
+    "row_armor": 0,
+    "row_resistances": 0,
+    "ItemDamageOneHand": 1300,
+    "ItemDamageOneHandCaster": 1300,
+    "ItemDamageTwoHand": 1300,
+    "ItemDamageTwoHandCaster": 1300,
+    "ItemDamageRanged": 0,
+    "ItemDamageThrown": 0,
+    "ItemDamageWand": 0,
+    "ItemDamageAmmo": 0,
+    "ItemArmorTotal": 1300,
+    "ItemArmorQuality": 1300,
+    "ItemArmorShield": 1300,
+    "ArmorLocation": 23,
+    "block": 0
+  },
+  "sha256": "d58f4f12499ae8c5236e7af4284f472bab657726d012d70686eb10df3a3dffa2"
+}

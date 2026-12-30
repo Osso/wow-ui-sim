@@ -1,6 +1,6 @@
 //! Generator for ui_maps.rs from the WoW UiMap CSV export.
 //!
-//! Reads from ~/Projects/wow/data/:
+//! Reads from the folder in `WOW_SIM_CSV_DIR`:
 //!   - UiMap.csv (Name_lang, ID, ParentUiMapID, Flags, System, Type, ...)
 //!
 //! Generates: crates/sim-data/data/ui_maps.rs
@@ -48,7 +48,7 @@ struct AssignmentExport {
 }
 
 pub fn run() -> Result<(), Box<dyn std::error::Error>> {
-    let wow_data = wow_data_dir();
+    let wow_data = wow_data_dir()?;
     let csv_path = wow_data.join("UiMap.csv");
     println!("Loading UiMap from {}...", csv_path.display());
 

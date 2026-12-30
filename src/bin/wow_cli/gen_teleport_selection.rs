@@ -19,7 +19,7 @@
 //! spells ("... (DND)"), which is why spells are taken through items and
 //! class lines rather than by effect alone.
 //!
-//! Reads from ~/Projects/wow/data/. Every table is optional: a missing file
+//! Reads from the folder in `WOW_SIM_CSV_DIR`. Every table is optional: a missing file
 //! contributes nothing and is reported, so an older data directory still
 //! regenerates the tables it always did.
 

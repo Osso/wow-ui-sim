@@ -330,7 +330,7 @@ fn probe_dialog_child(
             local child = _G[{child_name:?}]
             return child and child:GetObjectType() or "nil",
                    child and child:GetParent() == AddonDialogBackground or false,
-                   child and child:GetID() or 0
+                   child and child.GetID and child:GetID() or 0
             "#
         ))
         .unwrap_or_else(|err| panic!("failed to probe `{child_name}`: {err}"));

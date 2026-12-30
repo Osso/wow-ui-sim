@@ -21,7 +21,18 @@ fn pet_battle_close_validates_stale_override_transition() {
                 ActionBarController,
                 "UPDATE_OVERRIDE_ACTIONBAR"
             )
+            "#,
+        )
+        .expect("UPDATE_OVERRIDE_ACTIONBAR dispatch must run cleanly");
+        // The bar slides in for 0.4 s, also when it is hidden. The stock code changes nothing until then.
+        env.fire_on_update(0.5).unwrap();
+        assert!(
+            !env.eval::<bool>("return ActionBarBusy()").unwrap(),
+            "test setup must end the slide of OverrideActionBar"
+        );
 
+        env.exec(
+            r#"
             local originalValidateActionBarTransition = ValidateActionBarTransition
             _G.petBattleCloseValidationCalls = 0
 

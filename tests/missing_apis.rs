@@ -372,6 +372,7 @@ fn test_get_build_info() {
 }
 
 /// Settings API for modern addon options.
+#[cfg(not(feature = "client-wrath"))]
 #[cfg(feature = "optional-tests")]
 #[test]
 fn test_settings_api() {

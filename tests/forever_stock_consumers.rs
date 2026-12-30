@@ -69,16 +69,18 @@ fn forever_original_pvp_indicators_load_with_the_camelot_style() {
 // but a constant {948} also passes without reading the tracked list.
 #[test]
 fn forever_original_achievement_ui_and_tracker_read_supplied_ids() {
-    let env = startup(&[
-        (
-            "Blizzard_AchievementUI",
-            "Mainline/Blizzard_AchievementUI.lua",
-        ),
-        (
-            "Blizzard_ObjectiveTracker",
-            "Blizzard_AchievementObjectiveTracker.lua",
-        ),
-    ]);
+    let env = startup(&[(
+        "Blizzard_ObjectiveTracker",
+        "Blizzard_AchievementObjectiveTracker.lua",
+    )]);
+    // The achievement window loads on demand, and Forever starts with achievement tracking off.
+    env.exec(
+        r#"
+        A_Admin.SetGameRule('TrackAchievementsDisabled', nil)
+        assert(C_AddOns.LoadAddOn('Blizzard_AchievementUI'))
+        "#,
+    )
+    .unwrap();
     let kind: i32 = env
         .eval("return Enum.ContentTrackingType.Achievement")
         .unwrap();

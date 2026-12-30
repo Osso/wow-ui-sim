@@ -59,11 +59,12 @@ fn the_log_shows_the_newest_event_first() {
 
 #[test]
 fn a_long_log_stops_before_the_field_size() {
+    // The stock loop counts the written text. `GetText` is shorter: its plural codes are resolved.
     open_log(400)
         .exec(
             r#"
             local text = GuildEventMessage:GetText() or ""
-            assert(#text <= GuildEventMessage:GetFieldSize() and #text > 8000, #text)
+            assert(#text <= GuildEventMessage:GetFieldSize() and #text > 6500, #text)
             assert(text:find("Player0400", 1, true) and not text:find("Player0001", 1, true))
             "#,
         )

@@ -22,7 +22,6 @@
 use crate::c_api::item_location::ItemSlot;
 use crate::c_api::{cursor_hold, ensure_namespace};
 use crate::event::{Event, EventArg};
-use crate::items;
 use crate::lua_api::globals::real::texture_result::push_texture;
 use crate::lua_api::globals::unit_misc::existing_guid_for_unit;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
@@ -402,11 +401,10 @@ fn push_empty_trade_item_info(state: &mut LuaState, owner: &TradeItemOwner) {
 }
 
 fn push_trade_item_info(state: &mut LuaState, item_id: u32, count: i32, owner: &TradeItemOwner) {
-    let item = borrow_state(state)
-        .ok()
-        .and_then(|sim| sim.item_info(item_id));
+    let (item, texture) = borrow_state(state).map_or((None, 134400), |sim| {
+        (sim.item_info(item_id), sim.shown_item_icon(item_id))
+    });
     let name = item.map(|item| item.name).unwrap_or("Unknown Item");
-    let texture = item_icon_file_id(item);
     let quality = item.map(|item| item.quality).unwrap_or(1);
 
     let name = create_string(state, name);
@@ -424,12 +422,6 @@ fn push_trade_item_info(state: &mut LuaState, item_id: u32, count: i32, owner: &
             state.push(Val::Nil);
         }
     }
-}
-
-fn item_icon_file_id(item: Option<&items::ItemInfo>) -> u32 {
-    item.map(|item| item.icon_file_data_id)
-        .filter(|texture| *texture != 0)
-        .unwrap_or(134400)
 }
 
 fn get_trade_player_item_link(state: &mut LuaState) -> LuaResult<u32> {

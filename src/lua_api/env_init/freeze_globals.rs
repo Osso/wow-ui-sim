@@ -30,6 +30,9 @@
 //! to `_G` AFTER freeze so the freeze walk does not follow them.
 
 use crate::lua_api::hot_literals::{hot_metatable_key, metatable_idx};
+use rilua::vm::gc::arena::{Flag, GcRef};
+use rilua::vm::gc::freeze::FreezeStats;
+use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaApiMut, Val};
 
@@ -89,7 +92,7 @@ fn freeze_root_with_shadow(
         FreezeTarget::Global => state.global,
         FreezeTarget::Secureenv(r) => r,
     };
-    let stats = state.gc.freeze_table(root);
+    let stats = freeze_table_without_registry(state, root);
     tracing::debug!(
         target = ?match target {
             FreezeTarget::Global => "_G",
@@ -105,6 +108,16 @@ fn freeze_root_with_shadow(
     attach_proxy_metatable(state, root, proxy_mt);
     stash_shadow_refs_in_registry(state, live_key, live, proxy_key, proxy_mt);
     Ok(())
+}
+
+/// API closures can hold the registry as an upvalue. It keeps simulator state,
+/// so it must stay writable. The walk does not enter a table that is marked already.
+fn freeze_table_without_registry(state: &mut LuaState, root: GcRef<Table>) -> FreezeStats {
+    let registry = state.registry;
+    state.gc.tables.set_flag(registry, Flag::Frozen);
+    let stats = state.gc.freeze_table(root);
+    state.gc.tables.clear_flag(registry, Flag::Frozen);
+    stats
 }
 
 fn build_proxy_metatable(
