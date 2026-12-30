@@ -39,11 +39,7 @@ fn animation_object_type_recognizes_registered_subtypes_and_preserves_exact_name
 
 /// The Classic clients do not have this animation type.
 #[test]
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-))]
+#[cfg(modern_retail_api)]
 fn radial_progress_is_an_animation_type_of_the_retail_clients() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
