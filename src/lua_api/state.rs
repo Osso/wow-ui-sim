@@ -215,10 +215,10 @@ macro_rules! build_empty_sim_state {
             #[cfg(modern_retail_api)]
             guild_preferred_play: Default::default(),
             guild_request_inputs: Default::default(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            #[cfg(community_api)]
             guild_rewards: Vec::new(),
             guild_rename_status: None,
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            #[cfg(community_api)]
             guild_rename_checked_name: None,
             pending_guild_rename_status: Default::default(),
             runeforge_interaction: Default::default(),
@@ -1485,8 +1485,9 @@ macro_rules! build_empty_sim_state {
             death_release: Default::default(),
             player_actions: Default::default(),
             pending_guild_invite: None,
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-            guild_achievements_enabled: true,
+            #[cfg(community_api)]
+            // Guild achievements came with 4.0; the vanilla clients have none.
+            guild_achievements_enabled: !cfg!(vanilla_client_api),
             #[cfg(any(
                 feature = "client-retail",
                 feature = "client-ptr",

@@ -180,9 +180,9 @@ fn register_admin_character_services(builder: TableBuilder) -> LuaResult<TableBu
     let builder = super::real::player_actions::register_admin(builder)?;
     let builder = super::real::guild_membership::register_admin(builder)?;
     let builder = super::real::talent_wipe::register_admin(builder)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(community_api)]
     let builder = super::real::guild_rewards::register_admin(builder)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(community_api)]
     let builder = crate::c_api::guild_achievements::register_admin(builder)?;
     #[cfg(any(
         feature = "client-retail",
@@ -965,14 +965,19 @@ fn register_guild_basics(b: TableBuilder) -> LuaResult<TableBuilder> {
         "SetEncounterGuildNewsEnabled",
         crate::c_api::c_guild_info::admin_set_encounter_news_enabled,
     )?;
+    #[cfg(community_api)]
+    let b = register_guild_services(b)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    let b = register_modern_guild_basics(b)?;
+    let b = b.set_function(
+        "SetGuildPreferredPlaySettingsFeatures",
+        crate::c_api::c_guild_info::admin_set_guild_preferred_play_settings_features,
+    )?;
     b.set_function("SetGuildRanks", set_guild_ranks)?
         .set_function("SetGuildRoster", set_guild_roster)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-fn register_modern_guild_basics(b: TableBuilder) -> LuaResult<TableBuilder> {
+#[cfg(community_api)]
+fn register_guild_services(b: TableBuilder) -> LuaResult<TableBuilder> {
     b.set_function(
         "SetGuildRenameStatus",
         crate::c_api::c_guild_info::admin_set_guild_rename_status,
@@ -984,10 +989,6 @@ fn register_modern_guild_basics(b: TableBuilder) -> LuaResult<TableBuilder> {
     .set_function(
         "SetGuildReputationEnabled",
         crate::c_api::c_guild_info::admin_set_guild_reputation_enabled,
-    )?
-    .set_function(
-        "SetGuildPreferredPlaySettingsFeatures",
-        crate::c_api::c_guild_info::admin_set_guild_preferred_play_settings_features,
     )
 }
 
@@ -1280,9 +1281,9 @@ fn register_vault_and_premade(b: TableBuilder) -> LuaResult<TableBuilder> {
 
 fn register_battlefield_arena_admin<'lua>(b: TableBuilder<'lua>) -> LuaResult<TableBuilder<'lua>> {
     let b = b.set_function("SetBattlefieldArena", set_battlefield_arena)?;
+    let b = b.set_function("SetGuildPerks", set_guild_perks)?;
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         return b
-            .set_function("SetGuildPerks", set_guild_perks)?
             .set_function("SetMaxBattlefieldID", set_battlefield_max_id)?
             .set_function("SetBattlefieldQueue", set_battlefield_queue);
     }

@@ -18,9 +18,10 @@ const GUILD_MASTER: i32 = 1;
 const SECOND_RANK: i32 = 2;
 
 pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
-    let methods: [(&'static str, RustFn); 4] = [
+    let methods: [(&'static str, RustFn); 5] = [
         ("Demote", demote),
         ("Disband", disband),
+        ("RemoveFromGuild", remove_from_guild),
         ("SetLeader", set_leader),
         ("SetNote", set_note),
     ];
@@ -89,6 +90,29 @@ fn disband(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     }
     guild_leave(state)
+}
+
+fn remove_from_guild(state: &mut LuaState) -> LuaResult<u32> {
+    let guid = String::from_stack(state, 1)?;
+    remove_member(&mut *borrow_state_mut(state)?, &guid);
+    Ok(0)
+}
+
+/// The member must be below the player.
+fn remove_member(sim: &mut SimState, guid: &str) {
+    let world = &mut sim.world;
+    let Some(own_rank) = player_rank(world) else {
+        return;
+    };
+    let mut members = world.guild_members.iter();
+    let Some(index) = members
+        .position(|member| member.guid.as_deref() == Some(guid) && member.rank_index > own_rank)
+    else {
+        return;
+    };
+    world.guild_members.remove(index);
+    world.guild_num_members = world.guild_num_members.saturating_sub(1);
+    queue_roster_update(sim);
 }
 
 fn set_note(state: &mut LuaState) -> LuaResult<u32> {

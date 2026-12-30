@@ -366,18 +366,19 @@ fn get_num_guild_perks(state: &mut LuaState) -> LuaResult<u32> {
 /// INFERRED R88g3 (native evidence pending): returns perk name, spell ID and icon.
 fn get_guild_perk_info(state: &mut LuaState) -> LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
-    let perk = borrow_state(state)?
-        .world
-        .guild_perks
-        .get(index.saturating_sub(1).max(0) as usize)
-        .copied();
-    let Some(perk) = perk.filter(|_| index > 0) else {
-        for _ in 0..3 {
-            state.push(Val::Nil);
-        }
-        return Ok(3);
+    let perk = match usize::try_from(i64::from(index) - 1) {
+        Ok(position) => borrow_state(state)?
+            .world
+            .guild_perks
+            .get(position)
+            .copied(),
+        Err(_) => None,
     };
-    let Some((name, _, icon)) = super::spellbook_data::spell_metadata(perk.spell_id) else {
+    let found = perk.and_then(|perk| {
+        let (name, _, icon) = super::spellbook_data::spell_metadata(perk.spell_id)?;
+        Some((perk, name, icon))
+    });
+    let Some((perk, name, icon)) = found else {
         for _ in 0..3 {
             state.push(Val::Nil);
         }
@@ -387,6 +388,11 @@ fn get_guild_perk_info(state: &mut LuaState) -> LuaResult<u32> {
     state.push(name);
     state.push(Val::Num(f64::from(perk.spell_id)));
     state.push(Val::Num(f64::from(icon)));
+    // Mists LevelUpDisplay.lua:450 reads the guild level that unlocks the perk.
+    if cfg!(feature = "client-mists") {
+        state.push(Val::Num(f64::from(perk.level)));
+        return Ok(4);
+    }
     Ok(3)
 }
 
@@ -524,7 +530,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(community_api)]
 fn display_guild_info(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::methods::{borrow_state, create_string};
     let (name, count, details) = {
@@ -550,7 +556,7 @@ fn display_guild_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(community_api)]
 fn publish_guild_info_line(state: &mut LuaState, template: &str, args: &[Val]) -> LuaResult<()> {
     use crate::lua_api::methods::{call_function_state, table_get};
     let formatter = table_get(state, Val::Table(state.global), "format");
@@ -563,13 +569,11 @@ fn publish_guild_info_line(state: &mut LuaState, template: &str, args: &[Val]) -
 
 fn register_guild_membership_queries(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "IsInGuild", is_in_guild)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(community_api)]
     LuaApiMut::register_function(lua, "GuildInfo", display_guild_info)?;
-    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
         LuaApiMut::register_function(lua, "GetNumGuildPerks", get_num_guild_perks)?;
         LuaApiMut::register_function(lua, "GetGuildPerkInfo", get_guild_perk_info)?;
-    }
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
         LuaApiMut::register_function(lua, "IsGuildMember", is_guild_member)?;
     }
     LuaApiMut::register_function(lua, "CanReplaceGuildMaster", can_replace_guild_master)?;
@@ -637,7 +641,7 @@ fn register_guild_roster_queries(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetGuildRosterSize", get_guild_roster_size)?;
     LuaApiMut::register_function(lua, "GetGuildRosterMOTD", get_guild_roster_motd)?;
     LuaApiMut::register_function(lua, "GetGuildRosterInfo", get_guild_roster_info)?;
-    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
         LuaApiMut::register_function(lua, "InGuildParty", in_guild_party)?;
         LuaApiMut::register_function(lua, "IsInGuildGroup", is_in_guild_group)?;
         LuaApiMut::register_function(lua, "GuildNewsSetSticky", guild_news_set_sticky)?;

@@ -135,3 +135,173 @@ fn only_the_guild_master_disbands_the_guild() {
     )
     .unwrap();
 }
+
+#[test]
+fn the_remove_dialog_takes_only_a_lower_member_out_of_the_guild() {
+    let env = guild_env();
+    env.exec(
+        r#"
+        local function remove(guid)
+            local dialog = StaticPopup_Show('REMOVE_GUILDMEMBER', nil, nil, { guid = guid, name = 'Name' })
+            dialog:GetButton1():Click()
+        end
+        remove(UnitGUID('player'))
+        assert(GetNumGuildMembers() == 3, 'the guild master stays')
+        remove('Player-1-000000B1')
+        assert(GetNumGuildMembers() == 2)
+        assert(C_GuildInfo.MemberExistsByName('Cedar') and not C_GuildInfo.MemberExistsByName('Birch'))
+        assert(C_GuildInfo.GetGuildRankOrder('Player-1-000000C1') == 3)
+        "#,
+    )
+    .unwrap();
+    assert_eq!(event_log::count_after_pass(&env, "GUILD_ROSTER_UPDATE"), 1);
+    assert_no_lua_errors(&env);
+}
+
+/// `GUILD_INVITE` of `UIParent.lua` on Era and Anniversary, `GuildInviteFrame` on Mists.
+#[test]
+fn the_invitation_window_accepts_and_declines() {
+    let env = classic_env();
+    env.exec(
+        r#"
+        local function answer(name, accept)
+            A_Admin.OfferGuildInvite({
+                inviter = 'Birch', guildName = name, guildAchievementPoints = 0,
+                oldGuildName = '', isNewGuild = false, rankName = 'Initiate', numMembers = 4,
+            })
+            if GuildInviteFrame then
+                assert(GuildInviteFrameGuildName:GetText() == name)
+                (accept and GuildInviteFrameJoinButton or GuildInviteFrameDeclineButton):Click()
+                assert(not GuildInviteFrame:IsShown())
+            else
+                local _, dialog = StaticPopup_Visible('GUILD_INVITE')
+                if accept then dialog:GetButton1():Click() else dialog:GetButton2():Click() end
+                assert(not dialog:IsShown())
+            end
+        end
+        A_Admin.LeaveGuild()
+        answer('Orchard', false)
+        assert(not IsInGuild())
+        answer('Workshop', true)
+        assert(IsInGuild() and GetGuildInfo('player') == 'Workshop')
+        "#,
+    )
+    .unwrap();
+    assert_no_lua_errors(&env);
+}
+
+#[test]
+fn the_guild_info_command_writes_the_name_and_the_numbers() {
+    let env = guild_env();
+    env.exec(
+        r#"
+        A_Admin.SetGuildInfo('Vault Keepers', 'Guild Leader', 3, 12, 30, 24, 2)
+        local lines = {}
+        local reader = CreateFrame('Frame')
+        reader:RegisterEvent('CHAT_MSG_SYSTEM')
+        reader:SetScript('OnEvent', function(_, _, text) table.insert(lines, text) end)
+        typeLine('/ginfo')
+        assert(#lines == 2, #lines)
+        assert(lines[1] == GUILD_NAME_TEMPLATE:format('Vault Keepers'))
+        assert(lines[2] == GUILD_INFO_TEMPLATE:format(12, 30, 24, 3, 2))
+        "#,
+    )
+    .unwrap();
+    assert_no_lua_errors(&env);
+}
+
+#[test]
+fn the_news_filter_boxes_store_their_choice() {
+    let env = guild_env();
+    env.exec(
+        r#"
+        assert(C_AddOns.LoadAddOn('Blizzard_Communities'))
+        local frame = CommunitiesGuildNewsFiltersFrame
+        frame:Show()
+        local box = frame.GuildNewsFilterButtons[4]
+        assert(box:GetChecked())
+        box:Click()
+        assert(select(box:GetID(), GetGuildNewsFilters()) == false)
+        frame:Hide()
+        frame:Show()
+        assert(not box:GetChecked())
+        assert(frame.GuildAchievement:IsShown() == C_AchievementInfo.AreGuildAchievementsEnabled())
+        "#,
+    )
+    .unwrap();
+    assert_eq!(event_log::count_after_pass(&env, "GUILD_NEWS_UPDATE"), 1);
+    assert_no_lua_errors(&env);
+}
+
+#[test]
+fn the_benefits_panel_lists_the_supplied_perks_and_rewards() {
+    let env = guild_env();
+    env.exec(
+        r#"
+        assert(C_AddOns.LoadAddOn('Blizzard_Communities'))
+        A_Admin.SetGuildPerks(430, 1, 1064, 2)
+        local perks = CreateFrame('Frame', nil, UIParent, 'CommunitiesGuildPerksFrameTemplate')
+        perks:SetSize(300, 200)
+        perks:SetPoint('CENTER')
+        CommunitiesGuildPerks_Update(perks)
+        assert(perks.ScrollBox:GetDataProviderSize() == 2)
+
+        A_Admin.SetGuildRewards('[{"itemID":6948,"reputationRank":3,"price":500}]')
+        assert(GetNumGuildRewards() == 1)
+        local achievement, item, name, icon, standing, price = GetGuildRewardInfo(1)
+        assert(achievement == 0 and item == 6948 and name == GetItemInfo(6948))
+        assert(icon and standing == 4 and price == 500)
+        "#,
+    )
+    .unwrap();
+    assert_no_lua_errors(&env);
+}
+
+#[test]
+fn the_registrar_window_sells_one_charter() {
+    let env = classic_env();
+    env.exec(
+        r#"
+        A_Admin.LeaveGuild()
+        A_Admin.SetMoney(5000)
+        ShowUIPanel(GuildRegistrarFrame)
+        GuildRegistrar_ShowPurchaseFrame()
+        GuildRegistrarFrameEditBox:SetText('Orchard')
+        GuildRegistrarFramePurchaseButton:Click()
+        assert(GetMoney() == 5000 - GetGuildCharterCost())
+        assert(GetItemCount(5863) == 1)
+        BuyGuildCharter('Workshop')
+        assert(GetItemCount(5863) == 1, 'one charter')
+        "#,
+    )
+    .unwrap();
+    assert_no_lua_errors(&env);
+}
+
+/// Era has these globals but no guild bank window.
+#[test]
+fn the_guild_bank_money_moves_within_the_allowance() {
+    let env = guild_env();
+    env.exec("A_Admin.SetMoney(5000)").unwrap();
+    {
+        let state = env.state();
+        let mut sim = state.borrow_mut();
+        sim.guild_bank_money = 1000;
+        sim.guild_bank_withdraw_money_remaining = 600;
+        sim.guild_bank_can_repair = true;
+    }
+    env.exec(
+        r#"
+        assert(CanGuildBankRepair() and GetGuildBankWithdrawMoney() == 600)
+        DepositGuildBankMoney(200)
+        assert(GetMoney() == 4800 and GetGuildBankMoney() == 1200)
+        WithdrawGuildBankMoney(700)
+        assert(GetGuildBankMoney() == 1200, 'more than the allowance')
+        WithdrawGuildBankMoney(500)
+        assert(GetMoney() == 5300 and GetGuildBankMoney() == 700)
+        assert(GetGuildBankWithdrawMoney() == 100)
+        "#,
+    )
+    .unwrap();
+    assert_no_lua_errors(&env);
+}

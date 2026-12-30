@@ -482,7 +482,7 @@ pub mod forever_startup;
 mod garrison_spell_targets;
 pub(crate) mod gem_socketing;
 pub mod generic_widget_display;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(community_api)]
 pub(crate) mod guild_achievements;
 #[cfg(feature = "retail-12-1-5")]
 pub(crate) mod guild_bank_capability;
@@ -1028,7 +1028,7 @@ fn register_observation_query_tables(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn register_world_utility_tables(state: &mut LuaState) -> LuaResult<()> {
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(community_api)]
     guild_achievements::register(state)?;
     #[cfg(any(
         feature = "client-retail",

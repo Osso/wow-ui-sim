@@ -332,10 +332,10 @@ pub struct SimState {
     #[cfg(modern_retail_api)]
     pub(crate) guild_preferred_play: crate::c_api::c_guild_info::preferred_play::PreferredPlay,
     pub guild_request_inputs: crate::c_api::c_guild_info::GuildRequestInputs,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(community_api)]
     pub guild_rewards: Vec<crate::lua_api::globals::real::guild_rewards::GuildReward>,
     pub guild_rename_status: Option<crate::c_api::c_guild_info::GuildRenameStatus>,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(community_api)]
     pub(crate) guild_rename_checked_name: Option<String>,
     pub pending_guild_rename_status:
         std::collections::VecDeque<crate::c_api::c_guild_info::GuildRenameStatus>,
@@ -1078,7 +1078,7 @@ pub struct SimState {
     pub pending_guild_invite:
         Option<crate::lua_api::globals::real::guild_membership::PendingGuildInvite>,
     /// `C_AchievementInfo.AreGuildAchievementsEnabled` input (INFERRED default true).
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(community_api)]
     pub guild_achievements_enabled: bool,
     /// Brawl / solo-shuffle / factional flags of the current PvP match.
     #[cfg(any(

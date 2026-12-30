@@ -6,11 +6,8 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
-        return register_forever(state);
-    }
     if !crate::client_profile::registers_retail_12_1_models() {
-        return Ok(());
+        return register_requests(state);
     }
     #[cfg(feature = "retail-12-1-5")]
     register_reply_globals(state)?;
@@ -30,8 +27,8 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     )
 }
 
-// Forever GuildInfoDocumentation.lua:261,272. INFERRED shared request model.
-fn register_forever(state: &mut LuaState) -> LuaResult<()> {
+// Forever GuildInfoDocumentation.lua:261,272; classic :215,226. INFERRED shared request model.
+fn register_requests(state: &mut LuaState) -> LuaResult<()> {
     use crate::lua_bridge::table_set_rust_fn_static;
     let table = crate::c_api::ensure_namespace(state, "C_GuildInfo")?;
     table_set_rust_fn_static(

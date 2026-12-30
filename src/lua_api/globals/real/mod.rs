@@ -175,7 +175,7 @@ pub(crate) mod guild_bank_withdrawal;
 pub mod guild_invites;
 pub mod guild_logo;
 pub mod guild_membership;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(community_api)]
 pub mod guild_rewards;
 pub(crate) mod heal_prediction;
 #[cfg(any(
