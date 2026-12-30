@@ -1163,6 +1163,7 @@ macro_rules! build_empty_sim_state {
             mythic_plus_leaver: false,
             lfd_dungeons: default_lfd_dungeons(),
             lfg_tooltip_rewards_ready: false,
+            #[cfg(group_finder_api)]
             lfd_shortage_offers: HashMap::new(),
             lfd_role_restrictions: Default::default(),
             lfg_tooltip_reward_groups: Vec::new(),

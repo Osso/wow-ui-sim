@@ -1452,6 +1452,7 @@ pub struct SimState {
     pub lfg_boot_proposal: Option<LfgBootProposal>,
     #[cfg(group_finder_api)]
     pub(crate) lfg_completion: Option<crate::lua_api::globals::real::lfg_completion::Completion>,
+    #[cfg(group_finder_api)]
     pub(crate) lfd_shortage_offers:
         HashMap<(i32, u8), crate::lua_api::globals::real::lfd_role_shortage::Offer>,
     pub(crate) lfd_role_restrictions: std::collections::BTreeMap<u32, [bool; 3]>,

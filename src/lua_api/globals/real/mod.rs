@@ -245,6 +245,7 @@ pub(crate) mod lfd_deserter;
 #[cfg(feature = "retail-12-1-5")]
 pub mod lfd_lock_requests;
 pub(crate) mod lfd_role_restrictions;
+#[cfg(group_finder_api)]
 pub(crate) mod lfd_role_shortage;
 #[cfg(group_finder_api)]
 pub(crate) mod lfg_completion;

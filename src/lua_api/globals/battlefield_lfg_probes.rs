@@ -937,6 +937,7 @@ fn reward_group(state: &LuaState, id: i32) -> Option<crate::lua_api::state::LfgT
         .cloned()
 }
 
+#[cfg(group_finder_api)]
 fn get_lfg_dungeon_reward_info(state: &mut LuaState) -> LuaResult<u32> {
     let id = i32::from_stack(state, 1)?;
     let index = i32::from_stack(state, 2)?;
@@ -949,6 +950,7 @@ fn get_lfg_dungeon_reward_info(state: &mut LuaState) -> LuaResult<u32> {
     push_reward_info(state, &reward)
 }
 
+#[cfg(group_finder_api)]
 fn push_reward_info(
     state: &mut LuaState,
     reward: &crate::lua_api::state::LfgTooltipReward,
@@ -968,8 +970,10 @@ fn push_reward_info(
     Ok(7)
 }
 
+#[cfg(group_finder_api)]
 type RewardDisplay = (&'static str, u32, i32, &'static str);
 
+#[cfg(group_finder_api)]
 fn reward_display(
     sim: &crate::lua_api::SimState,
     reward: &crate::lua_api::state::LfgTooltipReward,
