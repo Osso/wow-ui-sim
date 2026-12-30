@@ -83,7 +83,6 @@ fn run_tick_body(
     #[cfg(feature = "retail-12-0-5")]
     super::frame::methods::widgets::tick_countdown_formatters(state)?;
     super::frame::methods::widgets::tick_cooldowns(state)?;
-    #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
     crate::c_api::c_encounter_timeline::end_tick(state)?;
     crate::c_api::action_usability::refresh_usability(state)?;
     let started = Instant::now();
@@ -135,7 +134,6 @@ fn begin_tick(state: &mut LuaState, elapsed: f64) -> crate::Result<()> {
     #[cfg(feature = "vehicle-seats")]
     super::globals::real::vehicle_seats::pitch::tick(state, elapsed)?;
     super::channeling::tick(state)?;
-    #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
     crate::c_api::c_encounter_timeline::begin_tick(state, elapsed)?;
     {
         let mut sim = borrow_state_mut(state)?;

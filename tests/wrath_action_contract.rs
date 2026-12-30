@@ -86,6 +86,28 @@ fn pet_info_uses_native_seven_value_spell_and_token_shapes() {
     .unwrap();
 }
 
+/// `PetActionBarFrame.lua:120-133`: an active attack slot flashes until another order.
+#[test]
+fn the_attack_button_of_the_pet_bar_flashes_while_the_pet_attacks() {
+    let env = wrath_env();
+    env.exec(
+        r#"
+        A_Admin.SetPet({
+            icon = "Interface/Icons/Ability_Hunter_Pet_Wolf", name = "Rex",
+            level = 12, health = 300, healthMax = 400, power = 60, powerMax = 100, powerType = 2,
+        })
+        A_Admin.SetTarget("Creature", 20, 1, true)
+        assert(IsPetAttackAction(1) and not IsPetAttackAction(2))
+        assert(not PetActionButton_IsFlashing(PetActionButton1))
+        PetActionButton1:Click()
+        assert(PetActionButton_IsFlashing(PetActionButton1), "attack")
+        PetActionButton2:Click()
+        assert(not PetActionButton_IsFlashing(PetActionButton1), "follow")
+    "#,
+    )
+    .unwrap();
+}
+
 #[test]
 fn range_snapshots_do_not_publish_modern_wrath_queries() {
     let env = wrath_env();

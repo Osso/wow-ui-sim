@@ -2,7 +2,7 @@
 // Wrath, Era and Anniversary keep base publication and behavior.
 //
 // 1. Merchant filter — Rust trio + `GetMerchantItemID`; the Classic
-//    profiles keep the Lua-local pair and publish no `GetMerchantItemID`.
+//    profiles have no filter globals.
 // 2. Gossip POI — Rust getters and `A_Admin.SetGossipPoi`; the Classic
 //    profiles keep the base Lua nil default. `inBattleMap` is always a
 //    boolean: base fabricated `false` as the admin default (INFERRED); an
@@ -37,31 +37,13 @@ fn merchant_filter_round_trips_distinct_values_and_reset_restores_class() {
     .unwrap();
 }
 
-/// Mists/Wrath/Era/Anniversary keep the Lua-local pair only: get/set
-/// round-trip and no reset. Only Wrath has no `GetMerchantItemID`.
-#[cfg(any(
-    feature = "client-mists",
-    feature = "client-wrath",
-    feature = "client-era",
-    feature = "client-anniversary"
-))]
+/// The original MerchantFrame of Mists, Era and Anniversary reads the item ID; Wrath has no such global.
+#[cfg(not(modern_retail_api))]
 #[test]
-fn merchant_filter_lua_local_pair_on_classic_profiles() {
-    let env = env();
-    env.exec(
-        r#"
-        assert(GetMerchantFilter() == 0)
-        SetMerchantFilter(3)
-        assert(GetMerchantFilter() == 3)
-        SetMerchantFilter(nil)
-        assert(GetMerchantFilter() == 0)
-        assert(ResetSetMerchantFilter == nil)
-        "#,
-    )
-    .unwrap();
-    // The original MerchantFrame of the other three clients reads the item ID.
+fn merchant_item_id_is_absent_only_on_wrath() {
     let wrath = cfg!(feature = "client-wrath");
-    env.exec(&format!("assert((GetMerchantItemID == nil) == {wrath})"))
+    env()
+        .exec(&format!("assert((GetMerchantItemID == nil) == {wrath})"))
         .unwrap();
 }
 

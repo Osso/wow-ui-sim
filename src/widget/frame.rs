@@ -1,7 +1,7 @@
 //! Frame widget - the base container for UI elements.
 
 pub use super::frame_types::*;
-use super::{Anchor, AnchorPoint, WidgetType, next_region_order, next_widget_id};
+use super::{Anchor, AnchorPoint, CooldownLayer, WidgetType, next_region_order, next_widget_id};
 use crate::BlendMode;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::OnceLock;
@@ -556,12 +556,9 @@ pub struct FrameCold {
     pub cooldown_draw_bling: bool,
     /// Whether to hide countdown numbers.
     pub cooldown_hide_countdown: bool,
-    /// Optional swipe fill texture path.
-    pub cooldown_swipe_texture: Option<String>,
-    /// Optional edge overlay texture path.
-    pub cooldown_edge_texture: Option<String>,
-    /// Optional bling overlay texture path.
-    pub cooldown_bling_texture: Option<String>,
+    pub cooldown_swipe: CooldownLayer,
+    pub cooldown_edge: CooldownLayer,
+    pub cooldown_bling: CooldownLayer,
     /// End of the bling after a finished cooldown, in seconds of the UI clock.
     pub cooldown_bling_end: Option<f64>,
     /// Countdown display duration in milliseconds, unaffected by modRate.
@@ -580,8 +577,6 @@ pub struct FrameCold {
     pub cooldown_min_countdown_duration_ms: f64,
     /// Whether countdown text should use aura-style display rules.
     pub cooldown_use_aura_display_time: bool,
-    /// Edge highlight color.
-    pub cooldown_edge_color: Color,
     /// UV range for cooldown swipe atlases: (low_x, low_y, high_x, high_y).
     pub cooldown_tex_coord_range: Option<(f32, f32, f32, f32)>,
     /// Countdown font string child used by GetCountdownFontString.

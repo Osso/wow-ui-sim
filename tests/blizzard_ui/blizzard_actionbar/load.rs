@@ -88,7 +88,11 @@ const LANE_FILE_SCOPE_MIXINS: &[&str] = &[
     "ActionBarButtonMixin",
     "SmallActionButtonMixin",
 ];
-const LANE_FILE_SCOPE_TABLES: &[&str] = &["ActionButtonUtil", "AssistedCombatManager"];
+const LANE_FILE_SCOPE_TABLES: &[&str] = &[
+    "ActionButtonUtil",
+    #[cfg(modern_retail_api)]
+    "AssistedCombatManager",
+];
 
 #[cfg(feature = "optional-tests")]
 #[test]

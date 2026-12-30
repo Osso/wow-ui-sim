@@ -8,11 +8,11 @@ const ROOT: &str = "Blizzard_AdventureMap";
 post_wrath_ui_fixture! {
 #[test]
 fn adventure_map_onload_registers_inset_update_event_and_pool() {
-    with_blizzard_addon_startup_shape(&[ROOT], &[], |env, _loaded| {
+    with_blizzard_addon_startup_shape(&[ROOT, "Blizzard_GarrisonUI"], &[], |env, _loaded| {
         let surface: InsetPoolSurface = env
             .eval(
                 r#"
-                local pool = AdventureMapFrame:GetMapInsetPool()
+                local pool = OrderHallMissionFrame.MapTab:GetMapInsetPool()
                 local beforeAcquire = pool and pool:GetNumActive() or -1
                 local inset = pool and pool:Acquire() or nil
                 local afterAcquire = pool and pool:GetNumActive() or -1
@@ -26,7 +26,7 @@ fn adventure_map_onload_registers_inset_update_event_and_pool() {
                     pool:Release(inset)
                 end
 
-                return AdventureMapFrame:IsEventRegistered("ADVENTURE_MAP_UPDATE_INSETS"),
+                return OrderHallMissionFrame.MapTab:IsEventRegistered("ADVENTURE_MAP_UPDATE_INSETS"),
                        type(pool),
                        type(pool and pool.Acquire),
                        type(pool and pool.Release),
@@ -34,7 +34,7 @@ fn adventure_map_onload_registers_inset_update_event_and_pool() {
                        afterAcquire,
                        type(inset),
                        inset and (inset:GetObjectType() or "<nil>") or "<missing>",
-                       inset and inset:GetParent() == AdventureMapFrame:GetCanvas(),
+                       inset and inset:GetParent() == OrderHallMissionFrame.MapTab:GetCanvas(),
                        inset and inset.Initialize == AdventureMapInsetMixin.Initialize,
                        releaseCalled
                 "#,
@@ -149,7 +149,7 @@ fn assert_acquired_inset_surface(surface: AcquiredInsetSurface) {
     );
     assert!(
         parent_is_canvas,
-        "map inset pool must parent acquired frames to `AdventureMapFrame:GetCanvas()`"
+        "map inset pool must parent acquired frames to `OrderHallMissionFrame.MapTab:GetCanvas()`"
     );
     assert!(
         inset_uses_template_mixin,

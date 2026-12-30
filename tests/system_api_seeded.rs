@@ -1,4 +1,4 @@
-//! Tests for seeded data APIs: C_EncounterTimeline, sound drivers,
+//! Tests for seeded data APIs: sound drivers,
 //! Battle.net stubs, C_FriendList, C_LossOfControl, macros, and PlayerLocation.
 
 use wow_ui_sim::lua_api::WowLuaEnv;
@@ -7,77 +7,6 @@ use crate::common::event_log;
 
 fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
-}
-
-// Forever uses the Rust timeline model with the feature unavailable and an
-// empty default list (f5e8f23b6e, docs/specs/encounter-timeline-script-core.md);
-// tests/encounter_timeline_forever.rs covers it.
-#[cfg(not(any(feature = "retail-12-1-0", feature = "client-wowforever")))]
-#[test]
-fn test_c_encounter_timeline_returns_seeded_visible_event() {
-    let env = env();
-    let result: String = env
-        .eval(
-            r#"
-        if not C_EncounterTimeline.IsFeatureAvailable() then
-            return "feature_unavailable"
-        end
-        if not C_EncounterTimeline.IsFeatureEnabled() then
-            return "feature_disabled"
-        end
-
-        local eventIDs = C_EncounterTimeline.GetEventList()
-        if #eventIDs ~= 1 then
-            return "event_count=" .. tostring(#eventIDs)
-        end
-
-        local eventID = eventIDs[1]
-        local info = C_EncounterTimeline.GetEventInfo(eventID)
-        if not info then
-            return "missing_event_info"
-        end
-        if info.spellID ~= 19750 then
-            return "spell_id=" .. tostring(info.spellID)
-        end
-        if info.spellName ~= "Flash of Light" then
-            return "spell_name=" .. tostring(info.spellName)
-        end
-
-        local timer = C_EncounterTimeline.GetEventTimer(eventID)
-        if not timer then
-            return "missing_timer"
-        end
-        if timer:GetRemainingDuration() <= 0 then
-            return "remaining_duration=" .. tostring(timer:GetRemainingDuration())
-        end
-
-        local track, trackSortIndex = C_EncounterTimeline.GetEventTrack(eventID)
-        if track ~= Enum.EncounterTimelineTrack.Short then
-            return "track=" .. tostring(track)
-        end
-        if trackSortIndex ~= 1 then
-            return "track_sort_index=" .. tostring(trackSortIndex)
-        end
-
-        if not C_EncounterTimeline.HasActiveEvents() then
-            return "missing_active_events"
-        end
-        if not C_EncounterTimeline.HasVisibleEvents() then
-            return "missing_visible_events"
-        end
-        if C_EncounterTimeline.AddEditModeEvents() == nil then
-            return "missing_edit_mode_duration"
-        end
-        C_EncounterTimeline.CancelEditModeEvents()
-
-        return "ok"
-    "#,
-        )
-        .unwrap();
-    assert_eq!(
-        result, "ok",
-        "C_EncounterTimeline should expose a seeded visible event with timer data: {result}"
-    );
 }
 
 // DamageMeter coverage now uses explicit inputs in startup_targeted_regressions/damage_meter.rs.
@@ -129,6 +58,24 @@ fn test_sound_system_driver_functions_return_seeded_devices() {
         result, "ok",
         "Audio driver globals should expose seeded input/output devices for settings UI: {result}"
     );
+}
+
+#[test]
+fn sound_driver_and_frame_rate_inputs_reach_the_getters_on_every_client() {
+    let env = env();
+    let values: (f64, String, bool, f64) = env
+        .eval(
+            r#"
+            A_Admin.SetLegacySoundDrivers('{"gameOutput":["Speakers","USB"],"gameInput":[],"chatOutput":[],"chatInput":[]}')
+            A_Admin.SetFramerate(48.5)
+            return Sound_GameSystem_GetNumOutputDrivers(),
+                Sound_GameSystem_GetOutputDriverNameByIndex(1),
+                Sound_GameSystem_GetInputDriverNameByIndex(0) == nil,
+                GetFramerate()
+            "#,
+        )
+        .unwrap();
+    assert_eq!(values, (2.0, "USB".to_string(), true, 48.5));
 }
 
 // ============================================================================

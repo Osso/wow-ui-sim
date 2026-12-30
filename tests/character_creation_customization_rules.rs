@@ -213,6 +213,57 @@ fn previews_do_not_add_up_and_clear_restores_the_look() {
         .unwrap();
 }
 
+/// Skin 13 of a death knight requires face 20, 22 or 31 (answer 518).
+#[test]
+fn a_preview_of_a_required_option_goes_on_from_the_preview_before_it() {
+    let look = [(9, 13), (FACE, FACE_FOR_DEATH_KNIGHT_SKIN), (525, 5056)];
+    env_for(HUMAN, DEATH_KNIGHT, &look)
+        .exec(
+            r#"
+            local api = C_CharacterCreation
+            api.PreviewCustomizationChoice(525, 5057)
+            api.PreviewCustomizationChoice(10, 21)
+            assert(Selected(525) == 5057 and Selected(10) == 21, "face 21 is not on the list")
+            api.ClearPreviewChoices(false)
+            assert(Selected(525) == 5056 and Selected(10) == 20 and Selected(9) == 13)
+
+            api.PreviewCustomizationChoice(525, 5057)
+            api.PreviewCustomizationChoice(10, 22)
+            assert(Selected(525) == 5056 and Selected(10) == 22, "face 22 is on the list")
+            "#,
+        )
+        .unwrap();
+}
+
+/// Sideburns 9914 and 9929 require a beard; beard 80 is only on the list of 9914.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_linked_preview_reads_the_snapshot_and_not_the_new_or_the_live_choice() {
+    env_for(HUMAN, WARRIOR, &[(13, 78), (889, 9913), (525, 5056)])
+        .exec(
+            r#"
+            C_CharacterCreation.PreviewCustomizationChoice(525, 5057)
+            C_CharacterCreation.PreviewCustomizationChoice(889, 9914)
+            assert(Selected(525) == 5056, "the requirement of the new choice does not count")
+            "#,
+        )
+        .unwrap();
+    // A restore would select 9913 or 9914 by chance, so repeat it.
+    env_for(HUMAN, WARRIOR, &[(13, 76), (889, 9929)])
+        .exec(
+            r#"
+            for _ = 1, 20 do
+                C_CharacterCreation.PreviewCustomizationChoice(889, 9913)
+                C_CharacterCreation.PreviewCustomizationChoice(13, 80)
+                assert(Selected(889) == 9913 and Selected(13) == 80)
+                C_CharacterCreation.ClearPreviewChoices(false)
+                assert(Selected(889) == 9929 and Selected(13) == 76)
+            end
+            "#,
+        )
+        .unwrap();
+}
+
 #[test]
 fn a_set_choice_makes_the_preview_of_another_option_permanent() {
     preview_env()

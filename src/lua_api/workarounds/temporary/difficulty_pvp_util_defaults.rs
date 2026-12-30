@@ -1,10 +1,10 @@
-//! Temporary `DifficultyUtil` and `PVPUtil` defaults.
+//! Temporary `DifficultyUtil` defaults.
 //!
-//! These utility tables are normally supplied by Blizzard helper Lua. Keep the
+//! This utility table is normally supplied by Blizzard helper Lua. Keep the
 //! startup-safe fallback values isolated until the corresponding helper loading
 //! path is complete enough to provide them directly.
 
-const DIFFICULTY_PVP_UTIL_DEFAULTS_LUA: &str = r#"
+const DIFFICULTY_UTIL_DEFAULTS_LUA: &str = r#"
 if type(DifficultyUtil) ~= "table" then
     DifficultyUtil = {}
 end
@@ -35,10 +35,6 @@ for key, value in pairs(difficultyIDs) do
         DifficultyUtil.ID[key] = value
     end
 end
-if type(PVPUtil) ~= "table" then
-    PVPUtil = {}
-end
-
 "#;
 
 /// Retail registers the Rust `GetDifficultyInfo` (`globals/real/difficulty_info.rs`).
@@ -85,7 +81,7 @@ end
 "#;
 
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-const DIFFICULTY_PVP_METHOD_DEFAULTS_LUA: &str = r#"
+const DIFFICULTY_METHOD_DEFAULTS_LUA: &str = r#"
 if rawget(DifficultyUtil, "IsPrimaryRaid") == nil then
     local primaryRaids = {
         [DifficultyUtil.ID.PrimaryRaidLFR] = true,
@@ -105,31 +101,6 @@ if rawget(DifficultyUtil, "GetMaxPlayers") == nil then
 
     function DifficultyUtil.GetMaxPlayers(difficultyID)
         return maxPlayers[difficultyID]
-    end
-end
-if rawget(PVPUtil, "GetTierName") == nil then
-    function PVPUtil.GetTierName(_tierEnum)
-        return ""
-    end
-end
-if rawget(PVPUtil, "GetTierDescription") == nil then
-    function PVPUtil.GetTierDescription(_tierEnum)
-        return ""
-    end
-end
-if rawget(PVPUtil, "GetBracketName") == nil then
-    function PVPUtil.GetBracketName(_bracketIndex)
-        return ""
-    end
-end
-if rawget(PVPUtil, "IsInActiveBattlefield") == nil then
-    function PVPUtil.IsInActiveBattlefield()
-        return false
-    end
-end
-if rawget(PVPUtil, "GetCurrentSeasonNumber") == nil then
-    function PVPUtil.GetCurrentSeasonNumber()
-        return 0
     end
 end
 "#;
@@ -158,13 +129,13 @@ end
 "#;
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    lua.exec(DIFFICULTY_PVP_UTIL_DEFAULTS_LUA)?;
+    lua.exec(DIFFICULTY_UTIL_DEFAULTS_LUA)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     lua.exec(PVP_LIFETIME_STATS_DEFAULT_LUA)?;
     #[cfg(not(feature = "retail-12-1-5"))]
     lua.exec(DIFFICULTY_INFO_DEFAULT_LUA)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-    lua.exec(DIFFICULTY_PVP_METHOD_DEFAULTS_LUA)?;
+    lua.exec(DIFFICULTY_METHOD_DEFAULTS_LUA)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     lua.exec(RAID_DIFFICULTY_GLOBAL_DEFAULTS_LUA)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
@@ -183,9 +154,9 @@ mod tests {
 
     #[cfg(not(modern_retail_api))]
     #[test]
-    fn installs_difficulty_and_pvp_defaults() {
+    fn installs_difficulty_defaults() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
-        env.exec("DifficultyUtil = nil; PVPUtil = nil; GetDifficultyInfo = nil")
+        env.exec("DifficultyUtil = nil; GetDifficultyInfo = nil")
             .expect("fixture should clear utility defaults");
 
         {
@@ -224,11 +195,6 @@ mod tests {
                 end
                 if GetBaseDifficultyID and pcall(GetBaseDifficultyID, "15") then return "base_difficulty_type" end
 
-                if PVPUtil.GetTierName(1) ~= "" then return "tier_name" end
-                if PVPUtil.GetTierDescription(1) ~= "" then return "tier_description" end
-                if PVPUtil.GetBracketName(1) ~= "" then return "bracket" end
-                if PVPUtil.IsInActiveBattlefield() ~= false then return "battlefield" end
-                if PVPUtil.GetCurrentSeasonNumber() ~= 0 then return "season" end
                 local lifetimeHKs, lifetimeRank = GetPVPLifetimeStats()
                 if lifetimeHKs ~= 0 then return "lifetime_hks" end
                 if lifetimeRank ~= 0 then return "lifetime_rank" end
@@ -250,9 +216,6 @@ mod tests {
                 ID = { DungeonNormal = 99 },
                 GetDifficultyName = function() return "custom" end,
             }
-            PVPUtil = {
-                GetTierName = function() return "rank" end,
-            }
             GetPVPLifetimeStats = function() return 12, 3 end
             "#,
         )
@@ -269,8 +232,6 @@ mod tests {
                 if DifficultyUtil.ID.DungeonNormal ~= 99 then return "id" end
                 if DifficultyUtil.GetDifficultyName(99) ~= "custom" then return "name" end
                 if DifficultyUtil.IsPrimaryRaid(14) ~= true then return "difficulty_fill" end
-                if PVPUtil.GetTierName(1) ~= "rank" then return "pvp_existing" end
-                if PVPUtil.GetTierDescription(1) ~= "" then return "pvp_fill" end
                 local lifetimeHKs, lifetimeRank = GetPVPLifetimeStats()
                 if lifetimeHKs ~= 12 then return "lifetime_hks" end
                 if lifetimeRank ~= 3 then return "lifetime_rank" end

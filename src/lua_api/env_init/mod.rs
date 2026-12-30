@@ -209,12 +209,13 @@ fn register_runtime_client_services(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::globals::real::dangerous_scripts::register(lua)?;
     super::globals::real::battle_net_account::register(lua)?;
     super::globals::real::bnet_friend_actions::register(lua)?;
-    super::globals::real::performance_metrics::register(lua.state_mut())?;
     super::globals::real::performance_observations::register(lua.state_mut())?;
     Ok(())
 }
 
 fn register_runtime_game_services(lua: &mut rilua::Lua) -> crate::Result<()> {
+    super::globals::real::performance_metrics::register(lua.state_mut())?;
+    super::globals::real::sound_drivers::register_all(lua)?;
     super::globals::real::console_presentation::register(lua)?;
     super::globals::real::heal_prediction::register(lua)?;
     #[cfg(any(

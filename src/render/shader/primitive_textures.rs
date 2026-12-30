@@ -215,7 +215,7 @@ pub(crate) fn decode_crop_request<'a>(
         return None;
     }
     let (cl, cr, ct, cb) = (coords[0], coords[1], coords[2], coords[3]);
-    let (w, h) = tex_mgr.get_or_load_texture_size(base_path)?;
+    let (w, h) = tex_mgr.texture_size_for_drawing(base_path)?;
     let x0 = (cl * w as f32).round() as u32;
     let x1 = (cr * w as f32).round() as u32;
     let y0 = (ct * h as f32).round() as u32;

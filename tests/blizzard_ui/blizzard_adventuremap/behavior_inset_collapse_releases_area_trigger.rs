@@ -15,19 +15,19 @@ const NORMALIZED_Y: f64 = 0.5;
 post_wrath_ui_fixture! {
 #[test]
 fn adventure_map_inset_collapse_releases_area_trigger() {
-    with_blizzard_addon_startup_shape(&[ROOT], &[], |env, _loaded| {
+    with_blizzard_addon_startup_shape(&[ROOT, "Blizzard_GarrisonUI"], &[], |env, _loaded| {
         let surface: InsetCollapseSurface = env
             .eval(&format!(
                 r#"
-                local inset = AdventureMapFrame:GetMapInsetPool():Acquire()
+                local inset = OrderHallMissionFrame.MapTab:GetMapInsetPool():Acquire()
                 inset.BuildDetailTiles = function() end
-                AdventureMapFrame.GetScaleForMaxZoom = function()
+                OrderHallMissionFrame.MapTab.GetScaleForMaxZoom = function()
                     return 2
                 end
-                AdventureMapFrame.OnMapInsetSizeChanged = function() end
+                OrderHallMissionFrame.MapTab.OnMapInsetSizeChanged = function() end
 
                 inset:Initialize(
-                    AdventureMapFrame,
+                    OrderHallMissionFrame.MapTab,
                     true,
                     {INSET_INDEX},
                     {MAP_ID},
@@ -39,13 +39,13 @@ fn adventure_map_inset_collapse_releases_area_trigger() {
                     {NORMALIZED_Y}
                 )
 
-                AdventureMapFrame.PanAndZoomTo = function() end
-                AdventureMapFrame.NormalizeHorizontalSize = function(self, size) return size end
-                AdventureMapFrame.NormalizeVerticalSize = function(self, size) return size end
-                AdventureMapFrame.ScrollContainer.MarkAreaTriggersDirty = function() end
+                OrderHallMissionFrame.MapTab.PanAndZoomTo = function() end
+                OrderHallMissionFrame.MapTab.NormalizeHorizontalSize = function(self, size) return size end
+                OrderHallMissionFrame.MapTab.NormalizeVerticalSize = function(self, size) return size end
+                OrderHallMissionFrame.MapTab.ScrollContainer.MarkAreaTriggersDirty = function() end
 
-                local originalAcquireAreaTrigger = AdventureMapFrame.AcquireAreaTrigger
-                local originalReleaseAreaTrigger = AdventureMapFrame.ReleaseAreaTrigger
+                local originalAcquireAreaTrigger = OrderHallMissionFrame.MapTab.AcquireAreaTrigger
+                local originalReleaseAreaTrigger = OrderHallMissionFrame.MapTab.ReleaseAreaTrigger
                 local acquiredAreaTrigger = nil
                 local releaseCount = 0
                 local releasedNamespace = nil
@@ -55,17 +55,17 @@ fn adventure_map_inset_collapse_releases_area_trigger() {
                 local collapsedInsetIndex = nil
                 local collapsedExpandedValue = true
 
-                AdventureMapFrame.AcquireAreaTrigger = function(self, namespace)
+                OrderHallMissionFrame.MapTab.AcquireAreaTrigger = function(self, namespace)
                     acquiredAreaTrigger = originalAcquireAreaTrigger(self, namespace)
                     return acquiredAreaTrigger
                 end
-                AdventureMapFrame.ReleaseAreaTrigger = function(self, namespace, areaTrigger)
+                OrderHallMissionFrame.MapTab.ReleaseAreaTrigger = function(self, namespace, areaTrigger)
                     releaseCount = releaseCount + 1
                     releasedNamespace = namespace
                     releasedPreviouslyAcquiredTrigger = areaTrigger == acquiredAreaTrigger
                     return originalReleaseAreaTrigger(self, namespace, areaTrigger)
                 end
-                AdventureMapFrame.OnMapInsetSizeChanged = function(self, mapID, insetIndex, expanded)
+                OrderHallMissionFrame.MapTab.OnMapInsetSizeChanged = function(self, mapID, insetIndex, expanded)
                     if expanded == false then
                         collapsedSizeChangeCount = collapsedSizeChangeCount + 1
                         collapsedMapID = mapID
@@ -77,8 +77,8 @@ fn adventure_map_inset_collapse_releases_area_trigger() {
                 inset:Expand()
                 inset:Collapse()
 
-                AdventureMapFrame.AcquireAreaTrigger = originalAcquireAreaTrigger
-                AdventureMapFrame.ReleaseAreaTrigger = originalReleaseAreaTrigger
+                OrderHallMissionFrame.MapTab.AcquireAreaTrigger = originalAcquireAreaTrigger
+                OrderHallMissionFrame.MapTab.ReleaseAreaTrigger = originalReleaseAreaTrigger
 
                 return acquiredAreaTrigger ~= nil,
                        inset.areaTrigger == nil,
