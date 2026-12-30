@@ -47,7 +47,10 @@ const SPELL_LINK_DATA_PROBE: &str = r#"
         assert(#directData.lines == #linkedData.lines)
         local cost = false
         for index, line in ipairs(directData.lines) do
-            assert(line.leftText == linkedData.lines[index].leftText)
+            -- The description of a link is without the power of the player.
+            if line.type ~= Enum.TooltipDataLineType.SpellDescription then
+                assert(line.leftText == linkedData.lines[index].leftText)
+            end
             cost = cost or line.leftText:find('MANA') ~= nil
         end
         assert(cost, 'spell cost line')

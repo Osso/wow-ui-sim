@@ -636,8 +636,8 @@ fn c_addons_get_addon_dependencies(state: &mut LuaState) -> LuaResult<u32> {
     Ok(deps.len() as u32)
 }
 
-/// Retail and Forever AddOnsDocumentation.lua:211 (variadic dependencies).
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+/// `AddOnsDocumentation.lua` of each client except Wrath, which has no documentation (variadic dependencies).
+#[cfg(any(modern_retail_api, classic_client_api))]
 fn c_addons_get_optional_dependencies(state: &mut LuaState) -> LuaResult<u32> {
     let Some(directory) =
         with_addon(state, stack_val(state, 1), |addon| addon.addon_dir.clone()).flatten()
@@ -977,7 +977,7 @@ Core.lua
     }
 }
 
-#[cfg(all(test, any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(all(test, any(modern_retail_api, classic_client_api)))]
 #[test]
 fn addon_optional_dependencies_project_original_toc_entries() {
     use std::fs;
@@ -1001,7 +1001,7 @@ fn addon_optional_dependencies_project_original_toc_entries() {
     env.exec(OPTIONAL_DEPS_CASE).unwrap();
 }
 
-#[cfg(all(test, any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(all(test, any(modern_retail_api, classic_client_api)))]
 const OPTIONAL_DEPS_CASE: &str = r#"
         local a,b = C_AddOns.GetAddOnOptionalDependencies('OptionalOne')
         assert(a == 'LibFirst' and b == 'LibSecond')
