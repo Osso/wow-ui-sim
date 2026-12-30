@@ -470,7 +470,7 @@ fn raid_standing(
 ) -> LuaResult<(f64, Val)> {
     let (rank, assignment) = {
         let sim = borrow_state(state)?;
-        let assistant = sim.everyone_assistant || sim.party_assistants.contains(&member.name);
+        let assistant = relationships::is_group_assistant(&sim, &roster_unit(index));
         // Row 1 is the player; party member `n` is row `n + 2`.
         let rank = match sim.party_leader_index == index.checked_sub(2) {
             true => 2.0,
