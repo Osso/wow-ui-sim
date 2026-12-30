@@ -1,5 +1,5 @@
-//! Bounded retail scenario-unit criteria contract; native no-data policy is inferred.
-#![cfg(feature = "retail-12-0-5")]
+//! Scenario-unit criteria contract; native no-data policy is inferred. Wrath has no such query.
+#![cfg(not(feature = "client-wrath"))]
 
 use wow_ui_sim::c_api::c_scenario_info::UnitCriteriaProgress;
 use wow_ui_sim::lua_api::WowLuaEnv;
