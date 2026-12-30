@@ -92,6 +92,42 @@ fn movement_commands_of_the_client_run() {
 }
 
 #[test]
+fn a_vehicle_shows_its_seats_and_its_pitch() {
+    let env = common::panel_fixtures::setup_env();
+    env.exec(
+        r#"
+        A_Admin.SetVehicleUIIndicator(40, { background = 252256, seats = {
+            { seat = 1, x = 0.5, y = 0.25 }, { seat = 2, x = 0.3, y = 0.75 } } })
+        A_Admin.EnterVehicle({ indicatorID = 40, vehicleGUID = "0xF150008126000001",
+            playerSeat = 1, showVehicleFrame = true, mayChooseExit = true, hidesPetFrame = false,
+            hasComboPoints = false, hasPitch = true,
+            pitch = { flags = 64, radians = 0, minRadians = 0, maxRadians = 1, radiansPerSecond = 1 },
+            seats = {
+                { controlType = "Root", ejectable = false, canSwitch = true, nextSeat = 2 },
+                { controlType = "None", ejectable = false, canSwitch = true, previousSeat = 1 },
+            } })
+        assert(VehicleMenuBar:IsShown() and VehicleMenuBar.currPitchVisible, "vehicle bar")
+        assert(VehicleSeatIndicator.currSkin == 40, "indicator")
+        assert(VehicleSeatIndicatorButton1PlayerIcon:IsShown(), "first seat")
+
+        RunBinding("VEHICLENEXTSEAT", "down")
+        assert(VehicleSeatIndicatorButton2PlayerIcon:IsShown(), "second seat")
+
+        local function marker() return (select(5, VehicleMenuBarPitchSliderMarker:GetPoint(1))) end
+        VehicleAimRequestNormAngle(1)
+        local top = marker()
+        RunBinding("VEHICLEAIMDECREMENT", "down")
+        assert(marker() < top, "one step down")
+        "#,
+    )
+    .expect("vehicle");
+    assert_eq!(
+        common::panel_fixtures::recorded_lua_errors(&env),
+        Vec::<String>::new()
+    );
+}
+
+#[test]
 fn the_stock_binding_of_the_left_button_clicks_the_world() {
     let env = panel_env();
     env.exec(

@@ -10,14 +10,6 @@ const REQUESTS: &[(&str, &str)] = &[
     ("OfferPetition", "a petition shown to another player"),
     #[cfg(feature = "client-wrath")]
     ("RequestBattlefieldScoreData", "the battlefield score table"),
-    #[cfg(not(feature = "vehicle-seats"))]
-    ("VehicleAimUpStart", "vehicle pitch"),
-    #[cfg(not(feature = "vehicle-seats"))]
-    ("VehicleAimUpStop", "vehicle pitch"),
-    #[cfg(not(feature = "vehicle-seats"))]
-    ("VehicleAimDownStart", "vehicle pitch"),
-    #[cfg(not(feature = "vehicle-seats"))]
-    ("VehicleAimDownStop", "vehicle pitch"),
     #[cfg(feature = "client-wrath")]
     ("CancelSkillUps", "the purchase of skill ranks"),
 ];

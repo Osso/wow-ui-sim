@@ -427,7 +427,6 @@ pub(crate) mod unit_stagger;
 pub(crate) mod unit_threat;
 pub(crate) mod utf8_case;
 pub mod vehicle_possession;
-#[cfg(feature = "vehicle-seats")]
 pub mod vehicle_seats;
 pub mod voice_chat_probes;
 pub(crate) mod wand_equipped;

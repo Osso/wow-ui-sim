@@ -131,7 +131,6 @@ fn begin_tick(state: &mut LuaState, elapsed: f64) -> crate::Result<()> {
     crate::c_api::class_talent_save::publish_saved_loadout(state)?;
     #[cfg(feature = "retail-12-1-5")]
     super::globals::real::essence::tick(state, elapsed)?;
-    #[cfg(feature = "vehicle-seats")]
     super::globals::real::vehicle_seats::pitch::tick(state, elapsed)?;
     super::channeling::tick(state)?;
     crate::c_api::c_encounter_timeline::begin_tick(state, elapsed)?;

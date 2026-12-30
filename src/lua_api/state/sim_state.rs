@@ -1097,7 +1097,6 @@ pub struct SimState {
     pub(crate) mists_talents: crate::c_api::mists_talents::LearnedTalents,
     pub(crate) talent_wipe: crate::lua_api::globals::real::talent_wipe::TalentWipe,
     /// Host vehicle seats and seat-indicator layouts (`A_Admin.EnterVehicle`).
-    #[cfg(feature = "vehicle-seats")]
     pub vehicle_seats: crate::lua_api::globals::real::vehicle_seats::VehicleSeatState,
     pub weapon_enchants: [Vec<crate::c_api::weapon_enchants::WeaponEnchant>; 3],
     pub sound_manager: Option<SoundManager>,

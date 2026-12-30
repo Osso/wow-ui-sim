@@ -902,7 +902,6 @@ fn register_zone_and_economy(b: TableBuilder) -> LuaResult<TableBuilder> {
         "SetCinematicSummary",
         super::real::cinematic_summary::admin_set_cinematic_summary,
     )?;
-    #[cfg(feature = "vehicle-seats")]
     let b = b
         .set_function(
             "SetVehicleUIIndicator",

@@ -1508,7 +1508,6 @@ macro_rules! build_empty_sim_state {
             #[cfg(feature = "client-mists")]
             mists_talents: Default::default(),
             talent_wipe: Default::default(),
-            #[cfg(feature = "vehicle-seats")]
             vehicle_seats: Default::default(),
             chat_bubbles: Vec::new(),
             summon_request: SummonRequestState::default(),

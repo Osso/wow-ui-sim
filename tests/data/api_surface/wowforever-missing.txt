@@ -548,7 +548,6 @@ IsSpecializationActivateSpell # not-yet: wowless 71427 only
 IsSpellClassOrSpec # not-yet: wowless 71427 only
 IsStoryQuest # not-yet: wowless 71427 only
 IsUsingVehicleControls # not-yet: wowless 71427 only
-IsVehicleAimAngleAdjustable # not-yet: wowless 71427 only
 IsVehicleAimPowerAdjustable # not-yet: wowless 71427 only
 IsWargame # not-yet: wowless 71427 only
 JoinArena # not-yet: wowless 71427 only

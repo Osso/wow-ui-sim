@@ -1,6 +1,6 @@
 //! A_Admin vehicle inputs. EnterVehicle dispatches UNIT_ENTERED_VEHICLE with the
 //! VehicleDocumentation payload order: unit, showVehicleFrame, isControlSeat,
-//! vehicleUIIndicatorID, vehicleGUID, mayChooseExit, hasPitch.
+//! vehicleUIIndicatorID, vehicleGUID, mayChooseExit, hasPitch. Wrath has its own order.
 
 use super::{VehicleIndicator, VehicleSeat};
 use crate::lua_api::globals::real::admin_fields as fields;
@@ -147,19 +147,49 @@ pub(crate) fn admin_enter_vehicle(state: &mut LuaState) -> LuaResult<u32> {
     let mut entry = read_entry(state, table)?;
     let control = entry.seats[entry.player_seat - 1].control_type == "Root";
     install_vehicle_state(state, &mut entry, control)?;
-    let unit = create_string(state, "player");
-    let guid = create_string(state, &entry.guid);
-    let payload = [
-        unit,
+    let payload = entered_vehicle_payload(state, &entry, control)?;
+    dispatch_event_now(state, "UNIT_ENTERED_VEHICLE", &payload)?;
+    Ok(0)
+}
+
+#[cfg(not(feature = "client-wrath"))]
+fn entered_vehicle_payload(
+    state: &mut LuaState,
+    entry: &Entry,
+    control: bool,
+) -> LuaResult<[Val; 7]> {
+    Ok([
+        create_string(state, "player"),
         Val::Bool(entry.show_frame),
         Val::Bool(control),
         Val::Num(f64::from(entry.indicator)),
-        guid,
+        create_string(state, &entry.guid),
         Val::Bool(entry.may_choose_exit),
         Val::Bool(entry.has_pitch),
-    ];
-    dispatch_event_now(state, "UNIT_ENTERED_VEHICLE", &payload)?;
-    Ok(0)
+    ])
+}
+
+/// The stock Wrath handlers read the skin at 3 (PartyMemberFrame.lua:411) and the indicator at 6
+/// (VehicleMenuBar.lua:952). INFERRED: control and GUID at 4 and 5, which no stock code reads.
+#[cfg(feature = "client-wrath")]
+fn entered_vehicle_payload(
+    state: &mut LuaState,
+    entry: &Entry,
+    control: bool,
+) -> LuaResult<[Val; 6]> {
+    let skin = borrow_state_mut(state)?
+        .player
+        .vehicle_skin
+        .clone()
+        .unwrap_or_default();
+    Ok([
+        create_string(state, "player"),
+        Val::Bool(entry.show_frame),
+        create_string(state, &skin),
+        Val::Bool(control),
+        create_string(state, &entry.guid),
+        Val::Num(f64::from(entry.indicator)),
+    ])
 }
 
 fn install_vehicle_state(state: &LuaState, entry: &mut Entry, controlling: bool) -> LuaResult<()> {

@@ -39,6 +39,10 @@ pub(super) const FUNCTIONS: Functions = &[
         merchant::get_container_item_purchase_item,
     ),
     ("GetArenaCurrency", merchant::get_arena_currency),
+    (
+        "GetBattlefieldMapIconScale",
+        world_map::get_battlefield_map_icon_scale,
+    ),
     ("GetCorpseMapPosition", world_map::get_corpse_map_position),
     ("GetCurrentMapAreaID", world_map::get_current_map_area_id),
     ("GetHonorCurrency", merchant::get_honor_currency),

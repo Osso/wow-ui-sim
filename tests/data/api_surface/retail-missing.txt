@@ -328,7 +328,6 @@ IsQuestIDValidSpellTarget # not-yet
 IsSpellClassOrSpec # not-yet
 IsStoryQuest # not-yet
 IsUsingVehicleControls # not-yet
-IsVehicleAimAngleAdjustable # not-yet
 IsVehicleAimPowerAdjustable # not-yet
 IsWargame # not-yet
 JoinArena # not-yet

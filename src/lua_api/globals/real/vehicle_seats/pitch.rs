@@ -79,7 +79,35 @@ pub(super) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     for (name, handler) in bindings {
         LuaApiMut::register_function(lua, name, handler)?;
     }
+    #[cfg(not(vanilla_client_api))]
+    LuaApiMut::register_function(lua, "IsVehicleAimAngleAdjustable", is_aim_angle_adjustable)?;
+    #[cfg(feature = "client-wrath")]
+    LuaApiMut::register_function(lua, "VehicleAimRequestNormAngle", request_normalized_angle)?;
     Ok(())
+}
+
+/// The client captures have this name except on Era. The Wrath MainMenuBar.lua shows the pitch
+/// slider of the vehicle bar with it.
+#[cfg(not(vanilla_client_api))]
+fn is_aim_angle_adjustable(state: &mut LuaState) -> LuaResult<u32> {
+    let adjustable = borrow_state(state)?.vehicle_seats.pitch.is_some();
+    state.push(Val::Bool(adjustable));
+    Ok(1)
+}
+
+/// The pitch slider of the Wrath vehicle bar: 0 is the lowest angle and 1 the highest, as in the
+/// first value of `VEHICLE_ANGLE_UPDATE`.
+#[cfg(feature = "client-wrath")]
+fn request_normalized_angle(state: &mut LuaState) -> LuaResult<u32> {
+    let normalized = f64::from_stack(state, 1)?;
+    if !normalized.is_finite() {
+        return Err(runtime_error("vehicle pitch must be finite"));
+    }
+    update_angle(state, |pitch| {
+        let (minimum, maximum) = pitch.limits();
+        minimum + normalized * (maximum - minimum) - pitch.radians
+    })?;
+    Ok(0)
 }
 
 fn apply_step(state: &mut LuaState, sign: f64) -> LuaResult<u32> {
