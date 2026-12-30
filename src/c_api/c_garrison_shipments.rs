@@ -5,16 +5,17 @@
 
 use super::c_player_interaction_manager::{SHIPMENT_CRAFTER_INTERACTION, clear_interaction_type};
 use super::garrison_catalogue;
+use super::garrison_values::{
+    duration_text, nonzero, push_number, push_optional_number, push_optional_text, required_id,
+};
 use super::helpers::{ensure_namespace, set_table_array};
 use super::item_spell::{ChangedSlots, item_link_for_id, publish_changes};
-use super::number_argument::{NumberKind, read_usage_number};
-use crate::global_strings::get_global_string;
 use crate::lua_api::game_data::is_horde_race;
 use crate::lua_api::globals::real::merchant_purchases::{
     Cost, affordable, bag_item_count, pay_costs,
 };
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, create_table};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table};
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
 use crate::server_time::server_time_seconds;
@@ -151,10 +152,6 @@ fn now() -> i64 {
     server_time_seconds() as i64
 }
 
-fn required_id(state: &LuaState, usage: &str) -> LuaResult<u32> {
-    read_usage_number(state, 1, NumberKind::Int32, usage).map(|id| id as u32)
-}
-
 /// The entry that a one-based Lua index selects.
 fn at_index<T>(mut entries: impl Iterator<Item = T>, index: u32) -> Option<T> {
     entries.nth(index.checked_sub(1)? as usize)
@@ -230,10 +227,6 @@ struct Reward {
     follower_id: Option<u32>,
 }
 
-fn nonzero(value: u32) -> Option<u32> {
-    (value != 0).then_some(value)
-}
-
 fn reward(sim: &SimState, order: &Order) -> Reward {
     let ids = Reward {
         item_id: nonzero(order.shown_item_id),
@@ -251,19 +244,6 @@ fn reward(sim: &SimState, order: &Order) -> Reward {
     }
 }
 
-fn push_number(state: &mut LuaState, value: impl Into<f64>) {
-    state.push(Val::Num(value.into()));
-}
-
-fn push_optional_number(state: &mut LuaState, value: Option<u32>) {
-    state.push(value.map_or(Val::Nil, |value| Val::Num(f64::from(value))));
-}
-
-fn push_optional_text(state: &mut LuaState, text: Option<&str>) {
-    let value = text.map_or(Val::Nil, |text| create_string(state, text));
-    state.push(value);
-}
-
 fn push_reward(state: &mut LuaState, reward: &Reward) -> u32 {
     push_optional_text(state, reward.name.as_deref());
     push_optional_number(state, reward.icon);
@@ -271,23 +251,6 @@ fn push_reward(state: &mut LuaState, reward: &Reward) -> u32 {
     push_optional_number(state, reward.item_id);
     push_optional_number(state, reward.follower_id);
     5
-}
-
-/// A duration as the garrison shows it: at most two units, the smaller one only when it counts.
-fn duration_text(seconds: i64) -> String {
-    let (minutes, hours, days) = (seconds / 60, seconds / 3600, seconds / 86_400);
-    let (name, first, second) = match (days, hours % 24, minutes % 60) {
-        (0, 0, 0) => ("GARRISON_DURATION_SECONDS", seconds, 0),
-        (0, 0, minutes) => ("GARRISON_DURATION_MINUTES", minutes, 0),
-        (0, hours, 0) => ("GARRISON_DURATION_HOURS", hours, 0),
-        (0, hours, minutes) => ("GARRISON_DURATION_HOURS_MINUTES", hours, minutes),
-        (days, 0, _) => ("GARRISON_DURATION_DAYS", days, 0),
-        (days, hours, _) => ("GARRISON_DURATION_DAYS_HOURS", days, hours),
-    };
-    get_global_string(name)
-        .unwrap_or_default()
-        .replacen("%d", &first.to_string(), 1)
-        .replacen("%d", &second.to_string(), 1)
 }
 
 // The landing page.
@@ -687,18 +650,4 @@ fn collect_shipments(state: &mut LuaState) -> LuaResult<u32> {
         .retain(|order| order.container_id != container_id || order.end() > now);
     dispatch_event_now(state, "GARRISON_SHIPMENT_RECEIVED", &[])?;
     Ok(0)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::duration_text;
-
-    #[test]
-    fn a_duration_has_at_most_two_units() {
-        let texts = [59, 60, 3_600, 5_400, 86_400, 90_000].map(duration_text);
-        let day = "1 |4day:days;";
-        let expected = ["59 sec", "1 min", "1 hr", "1 hr 30 min", day];
-        assert_eq!(texts[..5], expected);
-        assert_eq!(texts[5], format!("{day} 1 hr"));
-    }
 }

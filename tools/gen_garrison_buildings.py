@@ -16,6 +16,7 @@ Writes crates/sim-data/data/garrison_buildings.tsv (format: tools/garrison_rows.
   I  plot of a site level: ID, site level, plot instance, marker x, y, marker size
   A  picture of a building on such a plot: building, plot of the site level, offset x, y, atlas
   T  garrison type: ID, expansion, flags, two maps
+  M  map of a garrison: ID, name
 """
 
 from garrison_rows import atlas, line, pick, plain_rows, texture_kit, write_catalogue
@@ -47,11 +48,21 @@ def picture_row(tables, row):
     return line("A", [*columns, atlas(tables, row["UiTextureAtlasMemberID"])])
 
 
+GARRISON_MAP = 1 << 26  # `Map.Flags_0`, clean-room answer 523-C
+
+
+def garrison_map_rows(tables):
+    for _, row in sorted(tables.by_id("Map").items()):
+        if int(row["Flags_0"]) & GARRISON_MAP:
+            yield line("M", pick(row, "ID MapName_lang"))
+
+
 def catalogue(tables):
     for tag_row, table in ((building_row, "GarrBuilding"), (site_level_row, "GarrSiteLevel"), (picture_row, "GarrBuildingPlotInst")):
         for _, row in sorted(tables.by_id(table).items()):
             yield tag_row(tables, row)
     yield from plain_rows(tables, PLAIN_ROWS)
+    yield from garrison_map_rows(tables)
 
 
 if __name__ == "__main__":

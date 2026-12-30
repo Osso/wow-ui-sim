@@ -38,6 +38,12 @@ pub(crate) const TAXI_NODE_INTERACTION: i32 = 6;
 pub(crate) const QUEST_GIVER_INTERACTION: i32 = 4;
 /// `Enum.PlayerInteractionType.MailInfo`.
 pub(crate) const MAIL_INTERACTION: i32 = 17;
+/// `Enum.PlayerInteractionType.GarrArchitect`.
+#[cfg(feature = "garrison-host-inputs")]
+pub(crate) const ARCHITECT_INTERACTION: i32 = 30;
+/// `Enum.PlayerInteractionType.GarrTalent`.
+#[cfg(feature = "garrison-host-inputs")]
+pub(crate) const GARRISON_TALENT_INTERACTION: i32 = 35;
 /// `Enum.PlayerInteractionType.ShipmentCrafter`.
 #[cfg(feature = "garrison-host-inputs")]
 pub(crate) const SHIPMENT_CRAFTER_INTERACTION: i32 = 33;
@@ -277,6 +283,11 @@ fn close_event_for_interaction(interaction_type: i32) -> Option<&'static str> {
         BLACK_MARKET_INTERACTION => Some("BLACK_MARKET_CLOSE"),
         #[cfg(feature = "garrison-host-inputs")]
         SHIPMENT_CRAFTER_INTERACTION => Some("SHIPMENT_CRAFTER_CLOSED"),
+        #[cfg(feature = "garrison-host-inputs")]
+        ARCHITECT_INTERACTION => Some("GARRISON_ARCHITECT_CLOSED"),
+        // INFERRED: the original talent panel listens to it.
+        #[cfg(feature = "garrison-host-inputs")]
+        GARRISON_TALENT_INTERACTION => Some("GARRISON_TALENT_NPC_CLOSED"),
         _ => None,
     }
 }

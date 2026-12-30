@@ -9,7 +9,7 @@ pub(super) fn shipments() -> Option<&'static garrison_shipments::Catalogue> {
         .then(|| &*garrison_shipments::CATALOGUE)
 }
 
-fn buildings() -> Option<&'static garrison_buildings::Catalogue> {
+pub(super) fn buildings() -> Option<&'static garrison_buildings::Catalogue> {
     ACTIVE
         .uses_retail_model()
         .then(|| &*garrison_buildings::CATALOGUE)
@@ -23,6 +23,29 @@ fn followers() -> Option<&'static garrison_followers::Catalogue> {
 
 pub(super) fn building(id: u32) -> Option<&'static garrison_buildings::Building> {
     buildings()?.buildings.get(&id)
+}
+
+/// The building of the next or an earlier level of the same kind.
+pub(super) fn building_of_level(
+    of: &garrison_buildings::Building,
+    level: u32,
+) -> Option<(u32, &'static garrison_buildings::Building)> {
+    let wanted = (of.garrison_type, of.building_type, level);
+    let mut rows = buildings()?.buildings.iter();
+    rows.find(|(_, row)| (row.garrison_type, row.building_type, row.level) == wanted)
+        .map(|(id, row)| (*id, row))
+}
+
+/// The buildings that fit on a plot of the garrison; `None` for an unknown plot.
+pub(super) fn buildings_for_plot(plot_instance_id: u32) -> Option<impl Iterator<Item = u32>> {
+    let rows = buildings()?;
+    let plot = rows.plot_instances.get(&plot_instance_id)?.plot_id;
+    let fitting = rows.plot_buildings.iter();
+    Some(
+        fitting
+            .filter(move |row| row.plot_id == plot)
+            .map(|row| row.building_id),
+    )
 }
 
 pub(super) fn is_garrison_type(id: u32) -> bool {

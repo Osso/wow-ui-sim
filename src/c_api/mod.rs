@@ -67,6 +67,8 @@ pub(crate) mod event_toasts;
 pub(crate) mod experience_preset;
 #[cfg(feature = "garrison-host-inputs")]
 mod garrison_catalogue;
+#[cfg(feature = "garrison-host-inputs")]
+mod garrison_values;
 pub(crate) mod guild_charter;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod kiosk;

@@ -9,6 +9,7 @@
 # GarrSiteLevelPlotInst sha256 2f7304e49c494096914258c046c90bbf11fc4e3b6b84c86a2f70e8f3f37d7dcc
 # GarrSpecialization sha256 2591553352e3ebfb159e0b9106a7f76de579565221c6f8781ab159c076088123
 # GarrType sha256 349f77cecf44091f360e4b8135db4a277388a4804c11ca168edac561a5ab5097
+# Map sha256 9039064c63905730a8112cbb9b805de2f43520040fc9c04cf36d1c548434b524
 # UiTextureAtlasMember sha256 7e63a711fb1b52013ca51f1727d6556207be60db17803d598b434f4547b91539
 # UiTextureKit sha256 2a04d0fed57c1638083bf740b9b2731e966df8df2ef9d2202e46552d1fbc67d2
 B	8	War Mill	Dwarven Bunker	This structure stores and maintains the garrison's armaments.	Doubles the chance for your quest rewards to get a rare or epic Bonus Upgrade, and increases the potency of the upgrade. Allows the collection of armor scraps from the orc clans of Draenor for armor transmogrification use.	2	10	1	3600	824	150	150	GarrBuilding_Armory_1_H	GarrBuilding_Armory_1_A	975736	0	0	0	1
@@ -883,3 +884,27 @@ T	2	5	0	1116	0
 T	3	6	3	1220	1669
 T	9	7	3	1643	1642
 T	111	8	3	2222	2162
+M	1152	FW Horde Garrison Level 1
+M	1153	FW Horde Garrison Level 3
+M	1154	FW Horde Garrison Level 4
+M	1158	SMV Alliance Garrison Level 1
+M	1159	SMV Alliance Garrison Level 3
+M	1160	SMV Alliance Garrison Level 4
+M	1188	GOR Alliance Garrison Level 2
+M	1189	GOR Alliance Garrison Level 3
+M	1232	GOR Horde Garrison Level 0
+M	1233	GOR Horde Garrison Level 3
+M	1234	TAL Alliance Garrison Level 0
+M	1235	TAL Alliance Garrison Level 3
+M	1236	TAL Horde Garrison Level 0
+M	1237	TAL Horde Garrison Level 3
+M	1238	SOA Alliance Garrison Level 0
+M	1239	SOA Alliance Garrison Level 3
+M	1240	SOA Horde Garrison Level 0
+M	1241	SOA Horde Garrison Level 3
+M	1242	NAG Alliance Garrison Level 0
+M	1243	NAG Alliance Garrison Level 3
+M	1244	NAG Horde Garrison Level 0
+M	1245	NAG Horde Garrison Level 3
+M	1330	FW Horde Garrison Level 2
+M	1331	SMV Alliance Garrison Level 2

@@ -70,25 +70,16 @@ C_Garrison.CanGenerateRecruits # not-yet
 C_Garrison.CanOpenMissionChest # not-yet
 C_Garrison.CanSetRecruitmentPreference # not-yet
 C_Garrison.CanSpellTargetFollowerIDWithAddAbility # not-yet
-C_Garrison.CancelConstruction # not-yet
 C_Garrison.CastItemSpellOnFollowerAbility # not-yet
 C_Garrison.CastSpellOnFollower # not-yet
 C_Garrison.CastSpellOnFollowerAbility # not-yet
 C_Garrison.CastSpellOnMission # not-yet
-C_Garrison.CloseArchitect # not-yet
 C_Garrison.CloseRecruitmentNPC # not-yet
-C_Garrison.CloseTalentNPC # not-yet
 C_Garrison.GenerateRecruits # not-yet
 C_Garrison.GetAllBonusAbilityEffects # not-yet
 C_Garrison.GetAvailableRecruits # not-yet
 C_Garrison.GetBasicMissionInfo # not-yet
 C_Garrison.GetBuffedFollowersForMission # not-yet
-C_Garrison.GetBuildingLockInfo # not-yet
-C_Garrison.GetBuildingSpecInfo # not-yet
-C_Garrison.GetBuildingTimeRemaining # not-yet
-C_Garrison.GetBuildingTooltip # not-yet
-C_Garrison.GetBuildingUpgradeInfo # not-yet
-C_Garrison.GetBuildingsForPlot # not-yet
 C_Garrison.GetClassSpecCategoryInfo # not-yet
 C_Garrison.GetFollowerAbilities # not-yet
 C_Garrison.GetFollowerAbilityAtIndex # not-yet
@@ -150,7 +141,6 @@ C_Garrison.GetNumFollowerActivationsRemaining # not-yet
 C_Garrison.GetNumFollowerDailyActivations # not-yet
 C_Garrison.GetNumFollowersForMechanic # not-yet
 C_Garrison.GetNumFollowersOnMission # not-yet
-C_Garrison.GetOwnedBuildingInfo # not-yet
 C_Garrison.GetPartyBuffs # not-yet
 C_Garrison.GetPartyMentorLevels # not-yet
 C_Garrison.GetPartyMissionInfo # not-yet
@@ -159,16 +149,11 @@ C_Garrison.GetRecruitAbilities # not-yet
 C_Garrison.GetRecruiterAbilityList # not-yet
 C_Garrison.GetRecruitmentPreferences # not-yet
 C_Garrison.GetShipDeathAnimInfo # not-yet
-C_Garrison.GetTabForPlot # not-yet
-C_Garrison.HasGarrison # not-yet
 C_Garrison.IsAboveFollowerSoftCap # not-yet
 C_Garrison.IsFollowerCollected # not-yet
 C_Garrison.IsMechanicFullyCountered # not-yet
-C_Garrison.IsOnGarrisonMap # not-yet
-C_Garrison.IsOnShipyardMap # not-yet
 C_Garrison.MarkMissionComplete # not-yet
 C_Garrison.MissionBonusRoll # not-yet
-C_Garrison.PlaceBuilding # not-yet
 C_Garrison.RecruitFollower # not-yet
 C_Garrison.RemoveFollower # not-yet
 C_Garrison.RemoveFollowerFromBuilding # not-yet
@@ -176,20 +161,14 @@ C_Garrison.RenameFollower # not-yet
 C_Garrison.RequestClassSpecCategoryInfo # not-yet
 C_Garrison.ResearchTalent # not-yet
 C_Garrison.SearchForFollower # not-yet
-C_Garrison.SetBuildingActive # not-yet
-C_Garrison.SetBuildingSpecialization # not-yet
 C_Garrison.SetFollowerFavorite # not-yet
 C_Garrison.SetFollowerInactive # not-yet
 C_Garrison.SetRecruitmentPreferences # not-yet
-C_Garrison.SetUsingPartyGarrison # not-yet
 C_Garrison.ShowFollowerNameInErrorMessage # not-yet
 C_Garrison.StartMission # not-yet
-C_Garrison.SwapBuildings # not-yet
 C_Garrison.TargetSpellHasFollowerItemLevelUpgrade # not-yet
 C_Garrison.TargetSpellHasFollowerReroll # not-yet
 C_Garrison.TargetSpellHasFollowerTemporaryAbility # not-yet
-C_Garrison.UpgradeBuilding # not-yet
-C_Garrison.UpgradeGarrison # not-yet
 C_HouseExterior.GetHoveredFixtureDebugInfo # not-yet: temporary Lua workaround
 C_HousingBasicMode.GetSelectedDecorInfo # not-yet: temporary Lua workaround
 C_HousingBasicMode.IsDecorSelected # not-yet: temporary Lua workaround

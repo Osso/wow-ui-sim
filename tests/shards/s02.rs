@@ -495,6 +495,8 @@ mod garrison_damage_classes;
 #[path = "../garrison_mission_tooltip.rs"]
 mod garrison_mission_tooltip;
 
+#[path = "../garrison_buildings.rs"]
+mod garrison_buildings;
 #[path = "../garrison_shipments.rs"]
 mod garrison_shipments;
 

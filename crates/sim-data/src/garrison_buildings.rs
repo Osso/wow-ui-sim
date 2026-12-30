@@ -20,6 +20,7 @@ pub struct Catalogue {
     pub site_plots: BTreeMap<u32, SitePlot>,
     pub building_pictures: Vec<BuildingPicture>,
     pub garrison_types: BTreeMap<u32, GarrisonType>,
+    pub garrison_maps: BTreeMap<u32, GarrisonMap>,
 }
 
 garrison_rows! {
@@ -103,6 +104,11 @@ garrison_rows! {
         pub atlas: String,
     }
 
+    /// A map with the flag "garrison".
+    pub struct GarrisonMap {
+        pub name: String,
+    }
+
     pub struct GarrisonType {
         pub expansion: u32,
         pub flags: u32,
@@ -139,6 +145,7 @@ impl Catalogue {
             "I" => insert_row(&mut self.site_plots, row),
             "A" => self.building_pictures.push(BuildingPicture::read(row)),
             "T" => insert_row(&mut self.garrison_types, row),
+            "M" => insert_row(&mut self.garrison_maps, row),
             _ => panic!("unknown garrison row {tag:?}"),
         }
     }

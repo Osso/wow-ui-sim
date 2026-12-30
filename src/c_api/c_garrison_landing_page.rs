@@ -1,6 +1,7 @@
 //! Garrison landing-page query backed by a neutral host input.
 
 mod architect;
+mod buildings;
 
 use super::helpers::{ensure_namespace, set_table_array};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table, table_set_static};
@@ -67,6 +68,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         register_wod_report(state, namespace)?;
         architect::register(state, namespace)?;
     }
+    buildings::register(state, namespace)?;
     Ok(())
 }
 
