@@ -292,7 +292,13 @@ fn failed_casc_extraction_stays_quiet_until_root_or_reload() {
 }
 
 #[cfg(feature = "casc")]
-fn assert_casc_failure_phase(stderr: &str, phase: &str, next: &str, validation: usize, not_found: usize) {
+fn assert_casc_failure_phase(
+    stderr: &str,
+    phase: &str,
+    next: &str,
+    validation: usize,
+    not_found: usize,
+) {
     let section = stderr
         .split_once(&format!("F1_CASC_PHASE {phase}\n"))
         .unwrap()
@@ -300,9 +306,15 @@ fn assert_casc_failure_phase(stderr: &str, phase: &str, next: &str, validation: 
         .split_once(&format!("F1_CASC_PHASE {next}\n"))
         .unwrap()
         .0;
-    let validation_count = section.matches("CASC texture content-key validation unavailable").count();
-    let missing_count = section.matches("[TexMgr] Not found: Interface/Icons/INV_Misc_QuestionMark").count();
-    let extraction_count = section.matches("asset-cache extraction failed: fdid 134400 ->").count();
+    let validation_count = section
+        .matches("CASC texture content-key validation unavailable")
+        .count();
+    let missing_count = section
+        .matches("[TexMgr] Not found: Interface/Icons/INV_Misc_QuestionMark")
+        .count();
+    let extraction_count = section
+        .matches("asset-cache extraction failed: fdid 134400 ->")
+        .count();
     assert_eq!(validation_count, validation, "phase {phase}: {stderr}");
     assert_eq!(missing_count, not_found, "phase {phase}: {stderr}");
     assert_eq!(extraction_count, 0, "phase {phase}: {stderr}");
@@ -366,9 +378,8 @@ fn preserve_forever_spell_input(cache: &Path) {
     let source = wow_ui_sim::blizzard_ui_sync::forever_spells::cache_path().unwrap();
     let destination = cache.join("wow-ui-sim/spells/wowforever/spells.json");
     fs::create_dir_all(destination.parent().unwrap()).unwrap();
-    fs::copy(&source, &destination).unwrap_or_else(|error| {
-        panic!("copy Forever spell input {}: {error}", source.display())
-    });
+    fs::copy(&source, &destination)
+        .unwrap_or_else(|error| panic!("copy Forever spell input {}: {error}", source.display()));
 }
 
 #[cfg(feature = "casc")]

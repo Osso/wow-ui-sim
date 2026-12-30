@@ -1,21 +1,23 @@
 //! Runtime debug queries backed by rilua call state.
 
 use crate::lua_api::methods::table_get;
-use crate::lua_api::methods::val_to_string;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
-use crate::lua_api::script_helpers::protected_call_state;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+use crate::lua_api::script_helpers::{display_text, protected_call_state};
+#[cfg(not(feature = "client-wrath"))]
 use crate::lua_bridge::FromStack;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaError, LuaResult, RuntimeError, Val};
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+/// Clean-room answer 408: the heights and `debuglocals` are VERIFIED on Retail, PTR, Forever and Mists, and
+/// INFERRED on Era and Anniversary.
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
-    LuaApiMut::register_function(lua, "GetCallstackHeight", get_callstack_height)?;
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     LuaApiMut::register_function(lua, "GetSourceLocation", get_source_location)?;
-    // Retail and Forever FrameScriptDocumentation.lua:189–195, 480–487.
+    LuaApiMut::register_function(lua, "debuglocals", super::debug_locals::debuglocals)?;
+    LuaApiMut::register_function(lua, "GetCallstackHeight", get_callstack_height)?;
     LuaApiMut::register_function(lua, "GetErrorCallstackHeight", read_error_callstack_height)?;
     LuaApiMut::register_function(lua, "SetErrorCallstackHeight", set_error_callstack_height)
 }
@@ -80,31 +82,21 @@ fn call_preserving_error(state: &mut LuaState, func: Val, args: &[Val]) -> LuaRe
 
 fn error_from_value(state: &mut LuaState, error_value: Val) -> LuaError {
     state.error_object = Some(error_value);
-    let message = error_message(state, error_value);
-    LuaError::Runtime(RuntimeError::new(message))
+    LuaError::Runtime(RuntimeError::new(display_text(state, error_value)))
 }
 
-fn error_message(state: &LuaState, error_value: Val) -> String {
-    if let Some(message) = val_to_string(state, error_value) {
-        return message;
-    }
-    match error_value {
-        Val::Nil => "nil".to_string(),
-        other => format!("{other}"),
-    }
-}
-
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 fn get_callstack_height(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(state.ci as f64));
+    // The base frame and this function do not count (clean-room answer 30).
+    state.push(Val::Num(state.ci.saturating_sub(1) as f64));
     Ok(1)
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_source_location(state: &mut LuaState) -> LuaResult<u32> {
-    // W7: inspect level two directly, without walking past native frames.
-    // FrameScriptDocumentation.lua declares that the result can be absent.
-    let Some(frame) = state.call_stack[..state.ci].iter().rev().nth(1) else {
+    // Native level two lies under a protected callback that is folded into this
+    // function: it is the direct caller (clean-room answer 28). No frame, no result.
+    let Some(frame) = state.call_stack[..state.ci].last() else {
         return Ok(0);
     };
     let Val::Function(function) = state.stack_get(frame.func) else {
@@ -115,10 +107,9 @@ fn get_source_location(state: &mut LuaState) -> LuaResult<u32> {
             let proto = &closure.proto;
             let line = proto.line_info.get(frame.saved_pc.saturating_sub(1));
             let line = line.map_or(-1, |&n| i64::from(n));
-            format!("{}:{line}", proto.short_source)
+            format!("{}:{line}", proto.source)
         }
-        // INFERRED W16: use the C frame's debug short source and line.
-        Some(_) => "[C]:-1".to_owned(),
+        Some(_) => "=[C]:-1".to_owned(),
         None => return Ok(0),
     };
     let result = state.gc.intern_string(location.as_bytes());
@@ -126,14 +117,14 @@ fn get_source_location(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 fn read_error_callstack_height(state: &mut LuaState) -> LuaResult<u32> {
     let height = borrow_state(state)?.error_callstack_height;
     state.push(height.map_or(Val::Nil, Val::Num));
     Ok(1)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 fn set_error_callstack_height(state: &mut LuaState) -> LuaResult<u32> {
     let height = Option::<f64>::from_stack(state, 1)?;
     borrow_state_mut(state)?.error_callstack_height = height;

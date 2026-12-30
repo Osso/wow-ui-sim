@@ -10,11 +10,27 @@ When the character variable is nonempty, startup requires a valid WTF root and
 the exact selected character directory. Explicit `WOW_SIM_WTF_PATH`,
 `WOW_SIM_WTF_ACCOUNT` and `WOW_SIM_WTF_REALM` values cannot fall back to another
 root, account or realm. Missing or non-directory components return an error with
-the failing component and path before addons load. Omitted account/realm values
-retain existing discovery. `WOW_SIM_WTF_PATH` alone must
+the failing component and path before addons load. With an omitted account or
+realm, startup takes the first account and realm folder in name order that holds
+the character, and stops when no folder does. `WOW_SIM_WTF_PATH` alone must
 also name a directory, with the same error; no other WTF folder replaces it.
 An absent or empty character variable retains
 optional discovery and the simulator's default identity.
+
+Discovery uses only `<WTF>/Account/<account>/<realm>/<character>` folders that
+exist; the source holds no account, realm or character name. `SavedVariables` is
+never a name.
+
+1. `WOW_SIM_WTF_ACCOUNT`, then `WOW_SIM_WTF_REALM`, each limit the choice to the
+   folders with that name. Each also works alone. Without a character variable, a
+   name that no folder has does not count.
+2. Of the folders that are left, the first in name order is used: by account, then
+   realm, then character. Names are compared by code point, so the choice is the
+   same at each start. A user with several characters sets the variables.
+3. Without a character folder the result is the same as without a WTF folder.
+
+The startup log states for each part if a variable or the name order selected it.
+It does not show the names.
 
 The persistence manager and identity initializer use the same resolved
 `WtfConfig`. With `--no-saved-vars`, the read-only EditMode-cache source still

@@ -115,17 +115,18 @@ mod published {
             .exec(
                 r#"
                 local usage = 'Usage: local result = ResistancePercent(resistance, casterLevel)'
-                local finite = usage .. ' - must be a finite number'
-                local outside = usage .. ' - outside of expected range '
+                local finite = 'must be a finite number - ' .. usage
+                local float = 'outside of expected range -3.402823e+38 to 3.402823e+38 - ' .. usage
+                local int32 = 'outside of expected range -2147483648 to 2147483647 - ' .. usage
                 checkError(usage)
                 checkError(usage, 100)
                 checkError(usage, nil, 60)
                 checkError(finite, 0/0, 60)
-                checkError(finite, 100, math.huge)
-                checkError(outside .. '-3.402823e+38', 'high', 60)
-                checkError(outside .. '-3.402823e+38', 1e39, 60)
-                checkError(outside .. '-2147483648', 100, {})
-                checkError(outside .. '-2147483648', 100, 3000000000)
+                checkError(int32, 100, math.huge)
+                checkError(float, 'high', 60)
+                checkError(float, 1e39, 60)
+                checkError(int32, 100, {})
+                checkError(int32, 100, 3000000000)
                 "#,
             )
             .unwrap();

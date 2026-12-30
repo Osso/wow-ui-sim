@@ -384,11 +384,8 @@ fn startup_wardrobe_class_dropdown_uses_localized_radio_rows(env: &WowLuaEnv) {
                     return "selected_uppercase:" .. selectedText
                 end
                 local paladinColor = GetClassColorObj("PALADIN")
-                local r, g, b = dropdown.Text:GetTextColor()
-                if math.abs(r - paladinColor.r) > 0.01
-                    or math.abs(g - paladinColor.g) > 0.01
-                    or math.abs(b - paladinColor.b) > 0.01 then
-                    return "selected_color=" .. tostring(r) .. "," .. tostring(g) .. "," .. tostring(b)
+                if selectedText ~= paladinColor:WrapTextInColorCode("Paladin") then
+                    return "selected_color:" .. selectedText
                 end
 
                 local firstButton

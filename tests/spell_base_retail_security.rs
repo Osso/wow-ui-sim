@@ -63,7 +63,7 @@ fn empty_env() -> WowLuaEnv {
         function BSRecovery()
             BSCheck(642, 19750)
             BSCheck(853, 19750, 70)
-            BSCheck(4294967295, 4294967295)
+            BSCheck(2147483647, 2147483647)
             BSState()
         end
         function BSReject(identifier, spec)
@@ -89,7 +89,7 @@ fn empty_env() -> WowLuaEnv {
         function BSRejectValid(spec)
             BSReject(19750, spec)
             BSReject('Flash of Light', spec)
-            BSReject(4294967295, spec)
+            BSReject(2147483647, spec)
         end
         "#,
     )
@@ -201,7 +201,7 @@ fn modeled_bases(env: &WowLuaEnv) -> [u32; 4] {
         model.resolve(66, 19750),
         model.resolve(70, 19750),
         model.resolve(65, 19750),
-        model.resolve(66, 4294967295),
+        model.resolve(66, 2147483647),
     ]
 }
 
@@ -249,7 +249,7 @@ fn secret_probe(script: &str) {
 #[test]
 fn empty_relationship_input_returns_public_identity_through_real_namespace() {
     empty_env()
-        .exec("BSContexts(function() BSCheck(19750, 19750); BSCheck(4294967295, 4294967295) end)")
+        .exec("BSContexts(function() BSCheck(19750, 19750); BSCheck(2147483647, 2147483647) end)")
         .expect("identity is model contract, not fallback compatibility");
 }
 

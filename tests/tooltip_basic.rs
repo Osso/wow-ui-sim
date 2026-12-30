@@ -74,10 +74,16 @@ fn assert_form_tooltip(env: &WowLuaEnv, slot: i32, id: i32, name: &str) {
                 r#"
                 SetCVar('UberTooltips', '{mode}')
                 local data = C_TooltipInfo.GetShapeshift({slot})
+                GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
                 GameTooltip:SetShapeshift({slot})
                 local name, spellID =
                     (GameTooltip.GetSpell or TooltipUtil.GetDisplayedSpell)(GameTooltip)
-                return name, spellID, data.id, #data.lines, GameTooltip:NumLines()
+                local withText = 0
+                for _, line in ipairs(data.lines) do
+                    local hasText = line.leftText ~= '' or (line.rightText or '') ~= ''
+                    withText = withText + (hasText and 1 or 0)
+                end
+                return name, spellID, data.id, withText, GameTooltip:NumLines()
             "#
             ))
             .unwrap();
@@ -87,6 +93,16 @@ fn assert_form_tooltip(env: &WowLuaEnv, slot: i32, id: i32, name: &str) {
             feature = "retail-12-1-5",
             feature = "client-wowforever"
         ));
+        if modern && !enhanced {
+            env.exec(&format!(
+                r#"
+                local lines = C_TooltipInfo.GetShapeshift({slot}).lines
+                assert(#lines == 2 and lines[1].type == Enum.TooltipDataLineType.SpellName)
+                assert(lines[2].type == 0 and lines[2].leftText == '' and lines[2].rightText == '')
+                "#
+            ))
+            .unwrap();
+        }
         if enhanced && modern {
             assert!(lines > 1, "enhanced aura {id}");
         } else {
@@ -213,7 +229,7 @@ fn test_setowner_and_isowned_and_getowner() {
 }
 
 #[test]
-fn tooltip_owner_hide_releases_owner_without_clearing_lines() {
+fn tooltip_owner_hide_releases_owner_and_clears_lines_except_on_wrath() {
     let env = WowLuaEnv::new().unwrap();
     let (shown, owner, owned, lines): (bool, bool, bool, i32) = env
         .eval(
@@ -231,16 +247,8 @@ fn tooltip_owner_hide_releases_owner_without_clearing_lines() {
     assert!(!shown);
     assert!(owner, "Hide must release tooltip ownership");
     assert!(!owned);
-    // WM63 O17:45: mainline Hide clears active lines.
-    let expected = if matches!(
-        wow_ui_sim::client_profile::ACTIVE,
-        wow_ui_sim::client_profile::ClientProfile::Retail
-            | wow_ui_sim::client_profile::ClientProfile::Ptr
-    ) {
-        0
-    } else {
-        1
-    };
+    // WM63 O17:45 (Retail) and clean room answer 343, part 1d (Mists, Forever): Hide clears.
+    let expected = i32::from(cfg!(feature = "client-wrath"));
     assert_eq!(lines, expected, "Hide line count");
     let sim = env.state().borrow();
     let id = sim.widgets.get_id_by_name("GameTooltip").unwrap();
@@ -361,17 +369,9 @@ fn test_on_tooltip_cleared_fires_on_setowner() {
     .unwrap();
 
     let count: i32 = env.eval("return _G.cleared_count").unwrap();
-    // WM63 O17:51: an empty clear does not dispatch the notification.
-    let expected = if matches!(
-        wow_ui_sim::client_profile::ACTIVE,
-        wow_ui_sim::client_profile::ClientProfile::Retail
-            | wow_ui_sim::client_profile::ClientProfile::Ptr
-            | wow_ui_sim::client_profile::ClientProfile::WowForever
-    ) {
-        0
-    } else {
-        1
-    };
+    // WM63 O17:51 (Retail) and clean room answers 339 and 343 (Mists, Forever): an empty clear
+    // does not run the script.
+    let expected = i32::from(cfg!(feature = "client-wrath"));
     assert_eq!(count, expected, "SetOwner clear notification count");
 }
 
@@ -770,6 +770,7 @@ fn test_copy_tooltip_copies_lines_and_spell_data_without_reowning() {
         r#"
         local owner = CreateFrame("Frame", "CopyTooltipOwner", UIParent)
         ShoppingTooltip1:SetOwner(owner, "ANCHOR_RIGHT")
+        GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
         GameTooltip:SetSpellByID(19750)
         ShoppingTooltip1:CopyTooltip(GameTooltip)
     "#,

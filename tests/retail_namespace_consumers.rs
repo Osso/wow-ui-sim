@@ -246,53 +246,48 @@ const PROFILE_SURFACE: &str = r#"
         assert(rawget(_G, 'C_KEY_TEXT') == nil)
 "#;
 
-// Consumer-inferred popup signature; no cached API declaration establishes native popup behavior.
-#[cfg(feature = "client-retail")]
-#[test]
-fn original_retail_boost_tutorial_initialization_tracks_popup_eligibility() {
-    crate::common::blizzard_addon_harness::with_blizzard_addon_smoke_shape(&[], &[], |env, _| {
-        env.exec(
-            r#"
-            A_Admin.SetBoostControlPopupEligible(false)
-            assert(C_AddOns.LoadAddOn('Blizzard_BoostTutorial'))
-            local popup = assert(NPE_TutorialKeyboardMouseFrame_Frame)
-            assert(MainMenuMicroButton_AreAlertsEnabled() == false)
-            assert(C_CharacterServicesPublic.ShouldSeeControlPopup() == false)
-            assert(not popup:IsShown())
-            assert(next(BoostTutorial.spellQueue) == nil)
-            A_Admin.SetBoostControlPopupEligible(true)
-            BoostTutorial:Init()
-            assert(popup:IsShown())
-            popup:Hide()
-            A_Admin.SetBoostControlPopupEligible(false)
-            BoostTutorial:Init()
-            assert(not popup:IsShown())
-        "#,
-        )
-        .unwrap();
-    });
+/// Gives every character of the account list this level.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn set_character_levels(env: &WowLuaEnv, level: i32) {
+    let mut sim = env.state().borrow_mut();
+    let accounts = sim
+        .bnet_friends
+        .iter_mut()
+        .flat_map(|friend| &mut friend.game_accounts);
+    for account in accounts {
+        account.character_level = level;
+    }
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
-fn original_forever_boost_tutorial_tracks_popup_eligibility() {
+fn original_boost_tutorial_shows_its_popup_without_two_characters_at_the_limit() {
+    let limit = if cfg!(feature = "client-retail") {
+        80
+    } else {
+        60
+    };
     crate::common::blizzard_addon_harness::with_blizzard_addon_smoke_shape(&[], &[], |env, _| {
-        env.exec(
-            r#"
-            A_Admin.SetBoostControlPopupEligible(false)
-            assert(C_AddOns.LoadAddOn('Blizzard_BoostTutorial'))
-            local popup = assert(NPE_TutorialKeyboardMouseFrame_Frame)
-            assert(not popup:IsShown())
-            A_Admin.SetBoostControlPopupEligible(true)
-            BoostTutorial:Init()
-            assert(popup:IsShown())
-            popup:Hide()
-            A_Admin.SetBoostControlPopupEligible(false)
-            BoostTutorial:Init()
-            assert(not popup:IsShown())
-        "#,
-        )
-        .unwrap();
+        let shows = |level: i32| -> bool {
+            set_character_levels(env, level);
+            env.eval(
+                r#"
+                assert(C_AddOns.LoadAddOn('Blizzard_BoostTutorial'))
+                local popup = assert(NPE_TutorialKeyboardMouseFrame_Frame)
+                popup:Hide()
+                BoostTutorial:Init()
+                assert(popup:IsShown() == C_CharacterServicesPublic.ShouldSeeControlPopup())
+                return popup:IsShown()
+                "#,
+            )
+            .unwrap()
+        };
+        // The default list has two characters.
+        assert!(!shows(limit));
+        assert!(shows(limit - 1));
+        assert!(!shows(limit + 1));
+        env.state().borrow_mut().bnet_friends.clear();
+        assert!(shows(limit), "an empty list");
     });
 }
 

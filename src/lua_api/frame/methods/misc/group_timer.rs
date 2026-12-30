@@ -174,14 +174,15 @@ pub fn force_update_timers(state: &mut LuaState) -> LuaResult<u32> {
     let timers: Vec<Val> = entries.into_iter().map(|(_, timer)| timer).collect();
     // A timer can remove a later one and collect garbage: the Lua stack keeps them all.
     let saved_top = root_dispatch_values(state, &[], &timers);
-    for timer in timers {
+    let updated = timers.into_iter().try_for_each(|timer| {
         let update_fn = table_get_static(state, timer, "OnUpdate");
         if matches!(update_fn, Val::Function(_)) {
-            let _ = call_function_state(state, update_fn, &[timer]);
+            call_function_state(state, update_fn, &[timer])?;
         }
-    }
+        LuaResult::Ok(())
+    });
     state.top = saved_top;
-    Ok(0)
+    updated.map(|()| 0)
 }
 
 // ── Frame/FontString registration ─────────────────────────────────────────────

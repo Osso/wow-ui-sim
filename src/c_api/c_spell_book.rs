@@ -5,7 +5,8 @@ mod supplemental;
 
 use crate::c_api::c_spell::{SpellTargeting, spell_targeting};
 use crate::c_api::ensure_namespace;
-use crate::c_api::helpers::{bad_argument, parse_numeric_string, read_untainted_signed32_argument};
+use crate::c_api::helpers::{bad_argument, read_untainted_signed32_argument};
+use crate::c_api::number_argument::{NumberKind, read_number};
 use crate::lua_api::globals::{combat_verbs, spellbook_data};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_string_static,
@@ -1196,46 +1197,15 @@ fn read_untainted_u32_argument(
     function: &str,
     usage: &str,
 ) -> LuaResult<u32> {
-    let original = stack_val(state, index);
-    if matches!(original, Val::Nil) {
-        return Err(bad_argument(index, function, usage));
-    }
-    let marked = rilua::table_security::is_secret_value(state, original);
-    let value = rilua::table_security::unwrap_secret(state, original).map_err(|_| {
-        bad_argument(
-            index,
-            function,
-            &format!(
-                "{usage}. Secret values are only allowed during untainted execution for this argument."
-            ),
-        )
-    })?;
-    let number = match value {
-        Val::Num(number) => Some(number),
-        Val::Str(reference) if !marked => state
-            .gc
-            .string_arena
-            .get(reference)
-            .and_then(|string| parse_numeric_string(string.data())),
-        _ => None,
-    };
-    number
-        .filter(|number| number.is_finite() && (0.0..=f64::from(u32::MAX)).contains(number))
+    read_number(state, index, function, NumberKind::Uint32, usage)
         .map(|number| number.trunc() as u32)
-        .ok_or_else(|| {
-            bad_argument(
-                index,
-                function,
-                &format!("outside of expected range 0 to {} - {usage}", u32::MAX),
-            )
-        })
 }
 
 fn c_spell_book_find_spell_override_by_id(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = read_untainted_signed32_argument(
         state,
         1,
-        "C_SpellBook.FindSpellOverrideByID",
+        "FindSpellOverrideByID",
         FIND_SPELL_OVERRIDE_USAGE,
     )?;
     // R88m.4: no override link preserves the parsed ID, then Spell membership
@@ -1259,7 +1229,7 @@ fn c_spell_book_find_flyout_slot_by_spell_id(state: &mut LuaState) -> LuaResult<
     let _spell_id = read_untainted_signed32_argument(
         state,
         1,
-        "C_SpellBook.FindFlyoutSlotBySpellID",
+        "FindFlyoutSlotBySpellID",
         FIND_FLYOUT_SLOT_USAGE,
     )?;
     // The simulator has no flyout-candidate list or flyout-kind book rows.
@@ -1269,12 +1239,8 @@ fn c_spell_book_find_flyout_slot_by_spell_id(state: &mut LuaState) -> LuaResult<
 }
 
 fn c_spell_book_find_base_spell_by_id(state: &mut LuaState) -> LuaResult<u32> {
-    let spell_id = read_untainted_signed32_argument(
-        state,
-        1,
-        "C_SpellBook.FindBaseSpellByID",
-        FIND_BASE_SPELL_USAGE,
-    )?;
+    let spell_id =
+        read_untainted_signed32_argument(state, 1, "FindBaseSpellByID", FIND_BASE_SPELL_USAGE)?;
     // R88m.4: the no-link path retains the input before the final record test. The separate
     // C_Spell BaseSpellRelationships fixture is not evidence for this resolver.
     let base = overridden_spell(&*borrow_state(state)?, spell_id as u32);

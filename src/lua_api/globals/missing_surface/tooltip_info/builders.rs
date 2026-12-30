@@ -6,12 +6,15 @@ use super::item_effect_lines::{
     push_item_effect_lines, push_remaining_cooldown_line, push_spell_tooltips_of_effects,
 };
 use super::socket_lines::append_socket_lines;
+use crate::c_api::item_descriptor::ParsedItemLink;
 use crate::c_api::item_location::ItemSlot;
 use crate::c_api::item_spell::equipped_from_bag_item;
 use crate::c_api::item_spell::item_cast::item_cooldown_left_ms;
 use crate::c_api::item_spell::item_charges::charges_left;
 use crate::c_api::item_spell::item_equip::identity_at;
+use crate::c_api::item_spell::{item_link_for_id, item_link_for_parsed};
 use crate::c_api::socket_types::socket_rows;
+use crate::client_profile::ACTIVE;
 use crate::item_values::{ValueLine, damage_and_armor_lines, item_values, resistance_lines};
 use crate::items;
 use crate::lua_api::frame::methods::widgets::tooltip::text_markup::{
@@ -185,9 +188,8 @@ fn color_segment_table(state: &mut LuaState, segments: Vec<TooltipColorSegment>)
     table
 }
 
-#[cfg(feature = "retail-12-1-5")]
-/// Fresh builder used when native ordinary spell content stops before identity.
-/// Its final miss-result shape remains EMULATED and is not a native parity claim.
+/// Data without a type and an ID: a trait without a spell, and a PvP talent whose spell content stops before its
+/// identity. The final shape of the second one is EMULATED and is not a native parity claim.
 pub(crate) fn empty_untyped_tooltip(state: &mut LuaState) -> Val {
     let tooltip = create_table(state);
     let lines = create_table(state);
@@ -883,6 +885,39 @@ fn publish_item_metadata(
     }
 }
 
+/// `C_TooltipInfo` names the item of data of the type Item by `guid` or by `hyperlink`, never by
+/// both. VERIFIED on Retail, PTR and Forever (clean room answer 392, a). `item_link` is a new
+/// link, not the text of the caller. An owned item gets its GUID later: see `name_by_guid`.
+fn name_by_link(state: &mut LuaState, tooltip: Val, item_id: u32, item_link: Option<&str>) {
+    let has_supplied_name = ["guid", "hyperlink"]
+        .into_iter()
+        .any(|key| !table_get(state, tooltip, key).is_nil());
+    if has_supplied_name || !ACTIVE.shares_retail_12_api() {
+        return;
+    }
+    let link = item_link.map(str::to_owned).or_else(|| {
+        let sim = borrow_state(state).ok()?;
+        item_link_for_id(&sim, item_id)
+    });
+    if let Some(link) = link {
+        set_tooltip_text(state, tooltip, "hyperlink", &link);
+    }
+}
+
+/// The tooltip shows the item that the player owns under `guid`.
+pub(crate) fn name_by_guid(state: &mut LuaState, tooltip: Val, guid: &str) {
+    table_set(state, tooltip, "hyperlink", Val::Nil);
+    set_tooltip_text(state, tooltip, "guid", guid);
+}
+
+fn set_tooltip_text(state: &mut LuaState, tooltip: Val, key: &str, text: &str) {
+    let saved_top = state.top;
+    state.push(tooltip);
+    let text = create_string(state, text);
+    table_set(state, tooltip, key, text);
+    state.top = saved_top;
+}
+
 pub(super) fn item_row(state: &LuaState, item_id: u32) -> Option<&'static items::ItemInfo> {
     borrow_state(state).ok()?.item_info(item_id)
 }
@@ -956,17 +991,6 @@ impl OwnedPresentation {
     }
 }
 
-/// The item of a link, with the gems of the link.
-pub(super) fn tooltip_for_linked_item(
-    state: &mut LuaState,
-    item_id: u32,
-    item: &items::ItemInfo,
-    gems: [u32; 3],
-    request: Option<RetailSellPriceRequest>,
-) -> Val {
-    build_item_tooltip(state, item_id, item, request, socket_rows(item, gems), None)
-}
-
 pub(super) fn tooltip_for_owned_item_id(
     state: &mut LuaState,
     item_id: u32,
@@ -977,14 +1001,7 @@ pub(super) fn tooltip_for_owned_item_id(
         return empty_tooltip(state, TOOLTIP_TYPE_ITEM);
     };
     let item = with_owned_item_level(item, owned.level);
-    build_item_tooltip(
-        state,
-        item_id,
-        &item,
-        request,
-        owned.sockets_of(&item),
-        Some(owned),
-    )
+    build_item_tooltip(state, item_id, &item, request, ItemSource::Owned(owned))
 }
 
 pub(super) fn tooltip_for_socket_description(
@@ -1012,7 +1029,7 @@ pub(super) fn tooltip_for_item_info(
     item_id: u32,
     item: &items::ItemInfo,
 ) -> Val {
-    build_item_tooltip(state, item_id, item, None, socket_rows(item, [0; 3]), None)
+    build_item_tooltip(state, item_id, item, None, ItemSource::Catalog)
 }
 
 /// The item keeps the level of `item`.
@@ -1022,14 +1039,7 @@ pub(super) fn tooltip_for_owned_item_info(
     item: &items::ItemInfo,
     owned: &OwnedPresentation,
 ) -> Val {
-    build_item_tooltip(
-        state,
-        item_id,
-        item,
-        None,
-        owned.sockets_of(item),
-        Some(owned),
-    )
+    build_item_tooltip(state, item_id, item, None, ItemSource::Owned(owned))
 }
 
 pub(super) fn tooltip_for_item_info_with_request(
@@ -1038,14 +1048,36 @@ pub(super) fn tooltip_for_item_info_with_request(
     item: &items::ItemInfo,
     request: RetailSellPriceRequest,
 ) -> Val {
-    build_item_tooltip(
-        state,
-        item_id,
-        item,
-        Some(request),
-        socket_rows(item, [0; 3]),
-        None,
-    )
+    build_item_tooltip(state, item_id, item, Some(request), ItemSource::Catalog)
+}
+
+/// The tooltip of an item link, with the gems of the link.
+pub(super) fn tooltip_for_linked_item(
+    state: &mut LuaState,
+    item_id: u32,
+    item: &items::ItemInfo,
+    request: Option<RetailSellPriceRequest>,
+    link: &ParsedItemLink,
+) -> Val {
+    build_item_tooltip(state, item_id, item, request, ItemSource::Link(link))
+}
+
+/// Where the shown item comes from.
+#[derive(Clone, Copy)]
+enum ItemSource<'a> {
+    Catalog,
+    Owned(&'a OwnedPresentation),
+    Link(&'a ParsedItemLink),
+}
+
+impl ItemSource<'_> {
+    fn sockets(self, item: &items::ItemInfo) -> Vec<ItemSocketProjectionRow> {
+        match self {
+            ItemSource::Catalog => socket_rows(item, [0; 3]),
+            ItemSource::Owned(owned) => owned.sockets_of(item),
+            ItemSource::Link(link) => socket_rows(item, link.gem_ids()),
+        }
+    }
 }
 
 fn build_item_tooltip(
@@ -1053,12 +1085,19 @@ fn build_item_tooltip(
     item_id: u32,
     item: &items::ItemInfo,
     request: Option<RetailSellPriceRequest>,
-    sockets: Vec<ItemSocketProjectionRow>,
-    owned: Option<&OwnedPresentation>,
+    source: ItemSource<'_>,
 ) -> Val {
+    let (owned, link) = match source {
+        ItemSource::Catalog => (None, None),
+        ItemSource::Owned(owned) => (Some(owned), None),
+        // The new link that the client builds.
+        ItemSource::Link(link) => (None, Some(item_link_for_parsed(item, link))),
+    };
     let tooltip = create_identified_tooltip(state, TOOLTIP_TYPE_ITEM, item_id);
     stamp_data_instance(state, tooltip);
+    let sockets = source.sockets(item);
     populate_item_tooltip_lines(state, tooltip, item_id, item, &sockets, owned, request);
+    name_by_link(state, tooltip, item_id, link.as_deref());
     tooltip
 }
 
@@ -1150,7 +1189,12 @@ fn format_global_string(
     args: &[Val],
 ) -> LuaResult<String> {
     let format = global_string_or_fallback(state, key, fallback);
-    let format_val = create_string(state, &format);
+    format_text(state, &format, args)
+}
+
+/// `string.format` of `format`, which can have positional specifiers.
+pub(crate) fn format_text(state: &mut LuaState, format: &str, args: &[Val]) -> LuaResult<String> {
+    let format_val = create_string(state, format);
     let globals = Val::Table(state.global);
     let string_table = table_get(state, globals, "string");
     let format_fn = table_get(state, string_table, "format");

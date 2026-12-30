@@ -1,6 +1,6 @@
 local projectForbiddenDelegateArguments, retiredPortraitGlobal,
   callPrivateProjectionFactory, retireGlueOwnerDefaults, retireGlueStateDefaults,
-  retireCreateAndInitFromMixinFallback = ...
+  retireCreateAndInitFromMixinFallback, storeFrameField = ...
 
 local function __wow_public_global_path(path)
   local first, rest = string.match(path, "^([^.]+)%.?(.*)$")
@@ -149,10 +149,6 @@ local function __wow_rawget_object(object, key)
     return rawget(fields, key)
   end
   return nil
-end
-
-local function __wow_public_set(object, key, value)
-  object[key] = value
 end
 
 local __wow_debug_getmetatable = debug and debug.getmetatable
@@ -323,7 +319,8 @@ function __wow_xml_set_key_value(object, key, value)
   if __wow_xml_object_uses_forbidden_table(object) then
     rawset(getForbiddenObjectTable(object), key, value)
   else
-    __wow_public_set(object, key, value)
+    -- A raw store, as in the client: no metamethod of an addon runs.
+    storeFrameField(object, key, value)
     -- The client's loader stores the value under the source of the load.
     local source = readStackTaint()
     if source then
@@ -346,7 +343,8 @@ local function __wow_resolve_forbidden_xml_method(object, methodName)
   return nil, nil
 end
 
-function __wow_bind_xml_method(object, methodName)
+-- With `install`, return nil for a method that does not exist now.
+function __wow_bind_xml_method(object, methodName, install)
   local bound = object and object[methodName]
   if type(bound) == "function" then
     return bound
@@ -358,6 +356,7 @@ function __wow_bind_xml_method(object, methodName)
       return forbiddenBound(forbidden, ...)
     end
   end
+  if install then return nil end
 
   return function(self, ...)
     local current = self and self[methodName]

@@ -66,14 +66,22 @@ pub(super) fn start_loot_roll(state: &mut LuaState) -> LuaResult<u32> {
         .world
         .loot_rolls
         .insert(roll_id, info);
+    #[cfg(classic_client_api)]
+    crate::c_api::classic_loot_history::publish_start(state, roll_id)?;
+    #[cfg(not(classic_client_api))]
+    dispatch_roll_start(state, roll_id, roll_time)?;
+    Ok(0)
+}
+
+#[cfg(not(classic_client_api))]
+fn dispatch_roll_start(state: &mut LuaState, roll_id: i32, roll_time: f64) -> LuaResult<()> {
     // VERIFIED (R88h270, 70688 serializer): three positions; the optional
     // lootHandle is explicit nil when absent (70783 dispatch INFERRED).
     dispatch_event_now(
         state,
         "START_LOOT_ROLL",
         &[Val::Num(roll_id as f64), Val::Num(roll_time), Val::Nil],
-    )?;
-    Ok(0)
+    )
 }
 
 fn build_loot_roll_info(
@@ -216,7 +224,14 @@ pub(super) fn end_loot_roll(state: &mut LuaState) -> LuaResult<u32> {
     if ACTIVE.shares_retail_12_api() && removed.is_some() {
         dispatch_roll_cancel(state, roll_id)?;
     }
+    #[cfg(classic_client_api)]
+    {
+        let results = crate::lua_bridge::stack_val(state, 2);
+        crate::c_api::classic_loot_history::publish_completion(state, roll_id, results)?;
+    }
     dispatch_event_now(state, "LOOT_ROLLS_COMPLETE", &[Val::Num(roll_id as f64)])?;
+    #[cfg(classic_client_api)]
+    crate::c_api::classic_loot_history::release_waiting(state)?;
     crate::c_api::c_loot_history::publish_supplied_reply(state)?;
     Ok(0)
 }

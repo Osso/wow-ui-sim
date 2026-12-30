@@ -131,8 +131,8 @@ OPERATORS = {
     ast.Mod: lambda left, right: math.fmod(left, right) if right else 0,
     ast.Pow: operator.pow,
 }
-# The functions of `${...}` that the texts use. VERIFIED (clean room answer 366, d): the client also has `gte`, `lte`,
-# `eq`, `basehp` and `basemp`.
+# The functions of `${...}`; `ExpressionFunction` of the resolver has the same list. VERIFIED (clean room answer 366, d):
+# the client also has `basehp` and `basemp`, which no text here uses.
 FUNCTIONS = {
     "abs": abs,
     "floor": math.floor,
@@ -142,8 +142,22 @@ FUNCTIONS = {
     "clamp": lambda value, low, high: min(max(value, low), high),
     "gt": lambda left, right: int(left > right),
     "lt": lambda left, right: int(left < right),
+    "gte": lambda left, right: int(left >= right),
+    "lte": lambda left, right: int(left <= right),
+    "eq": lambda left, right: int(abs(left - right) < 0.0001),
     "cond": lambda test, yes, no: yes if test else no,
 }
+
+
+def without_extra_bracket(expression):
+    """The text in front of a `)` that closes nothing. VERIFIED on Retail, PTR, Forever and Mists (answer 442, f1): the
+    client drops the rest without an error. ASSUMPTION on the other clients."""
+    depth = 0
+    for place, letter in enumerate(expression):
+        depth += {"(": 1, ")": -1}.get(letter, 0)
+        if depth < 0:
+            return expression[:place]
+    return expression
 
 
 def arithmetic(expression, precision=lambda value: value):
@@ -227,6 +241,7 @@ class SpellText:
             "h": (options, "ProcChance", 101),
             "n": (options, "ProcCharges", 0),
             "u": (options, "CumulativeAura", 0),
+            "proccooldown": (options, "ProcCategoryRecovery", 0),
         }
 
     def amount_place(self, spell, index):
@@ -260,9 +275,10 @@ class SpellText:
         return (base + min(die, 1), base + die)
 
     def count(self, spell, code):
-        """The number of `$h`, `$n`, `$u` or `$i`. A stored 0 stays 0."""
+        """The number of `$h`, `$n`, `$u` or `$i`, or the seconds of `$proccooldown`. A stored 0 stays 0."""
         rows, column, unset = self.counts[code]
-        return int(rows[spell][column]) if spell in rows else unset
+        stored = int(rows[spell][column]) if spell in rows else unset
+        return stored / 1000 if code == "proccooldown" else stored
 
     def value(self, spell, code, index):
         """One token value as (number for arithmetic, display text)."""
@@ -278,7 +294,11 @@ class SpellText:
                 return None
             return self.durations.milliseconds(spell) / 1000, self.durations.text(spell)
         if code in self.counts:
-            return self._plain(float(self.count(spell, code))) if spell in self.spells else None
+            if spell not in self.spells:
+                return None
+            # VERIFIED (answer 460, 2): only the text of `$proccooldown` is cut, not its value in `${...}`.
+            count = abs(self.count(spell, code))
+            return float(count), number(int(count))
         if code == "x":
             effect = self.effects.get((spell, index))
             return self._plain(float(effect["EffectChainTargets"])) if effect else None

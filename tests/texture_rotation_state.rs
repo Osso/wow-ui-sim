@@ -34,15 +34,21 @@ fn textures_lines_and_models_each_store_their_rotation() {
     env.exec(
         r#"
         local frame = CreateFrame("Frame", nil, UIParent)
-        local model = CreateFrame("PlayerModel", nil, frame)
+        local model = CreateFrame("PlayerModel", "RotatedModel", frame)
         local regions = { frame:CreateTexture(), frame:CreateLine(), model }
         for index, region in ipairs(regions) do
             region:SetRotation(index / 4, false)
         end
-        for index, region in ipairs(regions) do
-            assert(region:GetRotation() == index / 4, region:GetObjectType())
+        for index = 1, 2 do
+            assert(regions[index]:GetRotation() == index / 4, regions[index]:GetObjectType())
         end
         "#,
     )
     .unwrap();
+    // A model has no `GetRotation` on any client.
+    let state = env.state().borrow();
+    assert_eq!(
+        state.widgets.get_by_name("RotatedModel").unwrap().rotation,
+        0.75
+    );
 }

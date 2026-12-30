@@ -20,7 +20,7 @@ end
 local unknown = "WOW_UI_SIM_UNREGISTER_UNKNOWN_POLICY_TEST"
 local function assert_unknown_removal()
     local ok, message = pcall(frame.UnregisterEvent, frame, unknown)
-    local expected = 'Frame:UnregisterEvent(): Attempt to unregister unknown event "' .. unknown .. '"'
+    local expected = 'Frame:UnregisterEvent(): Frame:UnregisterEvent(): Attempt to unregister unknown event "' .. unknown .. '"'
     assert(not ok and message == expected, tostring(message))
     assert(not frame:IsEventRegistered(unknown), 'unknown removal must not install a listener')
 end

@@ -28,11 +28,12 @@ Audit the 2013 retail Warcraft Wiki [pinned page](../../data/patch-api/sources/5
 - `tools/test_patch_mists_register.py`: concrete inventory and extract fixtures.
 - `tests/patch_5_4_2_publication_sweep.rs`: prefork publication/absence discovery and accepted gaps.
 - `tests/patch_5_4_2_behavior.rs`: cached existing roster backing, numeric constants and existing absence.
+- `tests/fastrandom.rs`, `tests/combat_text_stagger.rs`: `fastrandom` arguments, and its use by the original combat text.
 
 ## Known gaps (current cycle)
 
 - [ ] Thirty-seven historical glue/auth/patcher events lack accepted catalogue entries and modeled lifecycle producers.
-- [ ] `fastrandom` lacks a modeled fast RNG and secure-environment publication boundary. Do not alias generic randomness as a shortcut.
+- [ ] `fastrandom` uses the base `math.random` handler on every client except Wrath (VERIFIED for Retail, INFERRED for the others). The slower secure generator behind `math.random` is not modeled.
 - [ ] Later removal of IsOnGlueScreen conflicts with a consumed current Blizzard boolean of that name. Preserve the consumer.
 - [ ] Secure RNG redirection/performance and guild automatic realm qualification lack the required backing data/policy.
 - [ ] Five historical enum values differ from current documented values; preserve current targets rather than claiming historical numeric parity.

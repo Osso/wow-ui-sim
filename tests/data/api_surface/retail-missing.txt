@@ -25,11 +25,6 @@ C_ArtifactUI.GetRespecArtifactInfo # not-yet
 C_ArtifactUI.SetForgeCamera # intentionally-unsupported: 3D camera/model
 C_AuctionHouse.ReplicateItems # not-yet
 C_AuctionHouse.SearchForItemKeys # not-yet
-C_AuthChallenge.Cancel # not-yet
-C_AuthChallenge.DidChallengeSucceed # not-yet
-C_AuthChallenge.OnTabPressed # not-yet
-C_AuthChallenge.SetFrame # not-yet
-C_AuthChallenge.Submit # not-yet
 C_AzeriteItem.IsAzeriteItemByID # not-yet
 C_BarberShopInternal.SetQAMode # not-yet
 C_BattleNet.BNCheckBattleTagInviteToRecentAlly # not-yet
@@ -370,7 +365,6 @@ C_Garrison.TargetSpellHasFollowerReroll # not-yet
 C_Garrison.TargetSpellHasFollowerTemporaryAbility # not-yet
 C_Garrison.UpgradeBuilding # not-yet
 C_Garrison.UpgradeGarrison # not-yet
-C_Heirloom.ShouldShowHeirloomHelp # not-yet
 C_HouseExterior.GetHoveredFixtureDebugInfo # not-yet: temporary Lua workaround
 C_Housing.AcceptNeighborhoodOwnership # not-yet
 C_Housing.CanTakeReportScreenshot # not-yet
@@ -506,8 +500,6 @@ C_SecureTransfer.CompleteHousingVCPurchase # not-yet
 C_SecureTransfer.GetHousingPurchaseCost # not-yet
 C_SecureTransfer.GetHousingPurchaseQuantity # not-yet
 C_SecureTransfer.GetHousingVCPurchaseProductID # not-yet
-C_SharedCharacterServices.IsPurchaseIDPendingUpgrade # not-yet
-C_SharedCharacterServices.QueryClassTrialBoostResult # not-yet
 C_SocialRestrictions.CanSendChat # not-yet
 C_Soulbinds.CanResetConduitsInSoulbind # not-yet
 C_SpectatingUI.GetSpectateTargetInfo # not-yet
@@ -622,9 +614,7 @@ C_VoiceChat.RequestJoinAndActivateCommunityStreamChannel # not-yet
 C_VoiceChat.SetMemberMuted # not-yet
 C_VoiceChat.SetPortraitTexture # not-yet
 C_VoiceChat.SpeakRemoteTextSample # not-yet
-C_Widget.IsRenderableWidget # not-yet
 C_WorldSafeLocsUIInternal.GetWorldSafeLocs # not-yet
-C_WowTokenPublic.IsConsumableWowToken # not-yet
 C_WowTokenSecure.CanRedeemForBalance # not-yet
 C_WowTokenSecure.GetBalanceRedeemAmount # not-yet
 C_WowTokenSecure.GetBalanceRedemptionInfo # not-yet
@@ -767,7 +757,6 @@ GetPvpTalentInfoBySpecialization # not-yet
 GetQuestCurrencyID # not-yet
 GetQuestExpansion # not-yet
 GetQuestLogPortraitTurnIn # not-yet
-GetQuestLogQuestType # not-yet
 GetQuestLogRewardFactionInfo # not-yet
 GetQuestPOILeaderBoard # not-yet
 GetRaidProfileFlattenedOptions # not-yet
@@ -844,7 +833,6 @@ MouselookStop # intentionally-unsupported: 3D camera/model
 MuteSoundFile # not-yet: temporary Lua workaround
 NeutralPlayerSelectFaction # not-yet
 NextView # intentionally-unsupported: 3D camera/model
-OfferPetition # not-yet
 OpenTrainer # not-yet
 OpeningCinematic # not-yet
 OutageDetected # not-yet
@@ -939,7 +927,6 @@ ToggleGravity # not-yet
 TogglePlayerBounds # not-yet
 TogglePortals # not-yet
 ToggleTris # not-yet
-TurnInGuildCharter # not-yet
 TurnOrActionStart # not-yet
 TurnOrActionStop # not-yet
 UnitBattlePetSpeciesID # not-yet
@@ -955,10 +942,8 @@ VehicleAimRequestAngle # not-yet
 VehicleAimSetNormPower # not-yet
 ViewGuildRecipes # not-yet
 WarGameRespond # not-yet
-debuglocals # not-yet: temporary Lua workaround
 debugstack # not-yet: temporary Lua workaround
 loadstring_untainted # not-yet
 pcallwithenv # not-yet
 secretunwrap # not-yet
 setsecurehookforbidden # not-yet
-table.removemulti # not-yet

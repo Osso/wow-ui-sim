@@ -6,6 +6,7 @@
 
 - [ ] Retail, PTR, and Forever expose the no-argument query in `C_SharedCharacterServices`; it returns exactly one boolean.
 - [ ] Mists, Era and Anniversary expose the query, the seen-popup query and its setter from the same supplied state as Retail. **INFERRED** from `StoreFrame_CheckForFree` in their `Blizzard_StoreUISecure.lua`.
+- [ ] The setter `SetPromotionalPopupSeen` needs a real boolean; all else is a usage error. **VERIFIED** on Mists, Forever and Retail (clean room answer 345, part 5).
 - [ ] Return `false` when the upgrade list is empty or no qualifying promotion is available.
 - [ ] Keep `C_StorePublic.HasFreePromotionalUpgrade` absent.
 - [ ] Forever exposes the query on both Game and Glue.
@@ -18,8 +19,7 @@ Native evidence: R22 (Retail 12.1.5 and PTR 12.1.7) and R27 (Forever 1.60.1). Th
 
 ## Implementation inventory
 
-- `src/lua_api/workarounds/temporary/shared_character_services_defaults.rs`: supplies the verified false result while upgrade inventory state is not modeled.
-- `src/lua_api/workarounds/mod.rs`: installs the temporary defaults.
+- `src/c_api/c_shared_character_services.rs`: the queries, the setter and the supplied state.
 
 ## Tests asserting this spec
 

@@ -470,6 +470,9 @@ fn apply_font_string_template(
     apply_font_string_template_fields(state, fontstring, template);
     apply_font_string_template_line_style(fontstring, template);
     apply_font_string_template_wrapping(fontstring, template);
+    if let Some(bytes) = template.bytes {
+        fontstring.set_text_byte_limit(bytes);
+    }
     inherited_font_object
 }
 
@@ -533,6 +536,12 @@ fn apply_font_fields_to_frame(
         refresh_after_measurement_input_change(state, id, change);
     }
     Ok(())
+}
+
+/// The Font object that a FontString is linked to, or nil.
+pub(crate) fn font_object_of_font_string(state: &mut LuaState, id: u64) -> Val {
+    let store = registry_table_or_create(state, FONT_OBJECTS_REGISTRY_KEY);
+    table_get(state, store, &id.to_string())
 }
 
 /// Link a frame to a Font object, or unlink it with nil. Returns whether the link changed.
@@ -624,7 +633,7 @@ fn apply_font_string_template_font(
         .as_ref()
         .and_then(|font_height| font_height.value())
     {
-        fontstring.font_size = height as f32;
+        fontstring.load_font_size(height as f32);
         fontstring.own_font_property(FontProperties::FONT);
     }
     if let Some(flags) = template.xml_font_flags() {
@@ -666,10 +675,10 @@ fn apply_font_string_template_shadow(
     fontstring: &mut crate::widget::Frame,
     shadow: &crate::xml::ShadowXml,
 ) {
-    if let Some(offset) = &shadow.offset {
-        fontstring.shadow_offset = (offset.x(), offset.y());
-    }
-    if let Some(color) = template_color(state, shadow.color.as_ref(), 0.0) {
+    fontstring.shadow_offset = shadow.stored_offset();
+    if shadow.color.is_none() {
+        fontstring.shadow_color = crate::widget::Color::new(0.0, 0.0, 0.0, 1.0);
+    } else if let Some(color) = template_color(state, shadow.color.as_ref(), 0.0) {
         fontstring.shadow_color = color;
     }
     fontstring.own_font_property(FontProperties::SHADOW);
@@ -831,7 +840,7 @@ pub(crate) fn apply_font_object_snapshot(
         fontstring.font = Some(path.clone());
     }
     if let Some(height) = fields.font_size {
-        fontstring.font_size = height;
+        fontstring.load_font_size(height);
     }
     if let Some(spacing) = fields.spacing {
         fontstring.text_line_spacing = fontstring.stored_line_spacing(spacing);
@@ -905,7 +914,9 @@ fn font_object_changes_resource(frame: &crate::widget::Frame, fields: &FontObjec
     fields.font.as_deref().is_some_and(|font| {
         let current = frame.font.as_deref();
         !current.is_some_and(|current| same_font_file(current, font))
-    }) || fields.font_size.is_some_and(|size| frame.font_size != size)
+    }) || fields
+        .font_size
+        .is_some_and(|size| frame.loads_font_size(size))
         || fields
             .font_flags
             .is_some_and(|flags| frame.font_flags != flags)

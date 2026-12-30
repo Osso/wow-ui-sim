@@ -45,37 +45,28 @@ pub(super) fn mark_bootstrap_frame_placeholders(state: &Rc<RefCell<SimState>>) {
 
 pub(super) fn init_frame_metatable(lua: &mut rilua::Lua) -> crate::Result<()> {
     let state = lua.state_mut();
-    let frame_mt = Val::Table(state.gc.alloc_table(rilua::vm::table::Table::new()));
-    table_set_static(state, frame_mt, "__index", frame_mt);
+    let frame_mt_ref = state.gc.alloc_table(rilua::vm::table::Table::new());
+    let frame_mt = Val::Table(frame_mt_ref);
     registry_set(state, "__rilua_frame_mt", frame_mt);
+    // The methods live only in `__index`, as in the client: the metatable itself has no method.
+    let frame_index = state.gc.alloc_table(rilua::vm::table::Table::new());
+    table_set_static(state, frame_mt, "__index", Val::Table(frame_index));
 
-    let Val::Table(frame_mt_ref) = frame_mt else {
-        unreachable!("frame metatable must be a table");
-    };
-    super::super::timer_layout::register_layout_fns_on_table(state, frame_mt_ref)?;
-    core_state::register_all(state, frame_mt_ref)?;
-    misc::register_all(state, frame_mt_ref)?;
-    map_frames::register_all(state, frame_mt_ref)?;
-    text_attribute_event::register_all(state, frame_mt_ref)?;
-    button_anchor_hierarchy::register_all(state, frame_mt_ref)?;
-    widgets::register_all(state, frame_mt_ref)?;
+    super::super::timer_layout::register_layout_fns_on_table(state, frame_index)?;
+    core_state::register_all(state, frame_index)?;
+    misc::register_all(state, frame_index)?;
+    map_frames::register_all(state, frame_index)?;
+    text_attribute_event::register_all(state, frame_index)?;
+    button_anchor_hierarchy::register_all(state, frame_index)?;
+    widgets::register_all(state, frame_index)?;
     #[cfg(any(
         feature = "client-wrath",
         feature = "client-mists",
         feature = "client-era",
         feature = "client-anniversary"
     ))]
-    crate::wrath::frame_methods::register_all(state, frame_mt_ref)?;
+    crate::wrath::frame_methods::register_all(state, frame_index)?;
 
-    // Replace the self-referencing `__index` with a shallow clone that omits
-    // metamethod keys. Blizzard's restricted code does
-    // `CopyTable(GetFrameMetatable().__index)` (RestrictedExecution.lua), which
-    // would infinitely recurse if `__index` pointed back at the metatable
-    // itself. The clone captures the methods registered above and stays
-    // stable for the lifetime of the VM (method registration only happens
-    // here at init).
-    let frame_index = build_frame_index_table(state, frame_mt_ref);
-    table_set_static(state, frame_mt, "__index", Val::Table(frame_index));
     table_set_rust_fn_static(state, frame_mt_ref, "__newindex", frame_newindex)?;
     table_set_rust_fn_static(
         state,
@@ -84,12 +75,23 @@ pub(super) fn init_frame_metatable(lua: &mut rilua::Lua) -> crate::Result<()> {
         get_frame_env_for_debug,
     )?;
 
-    // Pin the shared frame metatable + its __index clone for the lifetime
+    // Pin the shared frame metatable and its `__index` for the lifetime
     // of the VM. Method registration only happens here at init, so the
     // pair is effectively immutable — GC never needs to walk it.
     state.gc.pin_object(Val::Table(frame_mt_ref));
     state.gc.pin_object(Val::Table(frame_index));
     Ok(())
+}
+
+/// The store of `frame_newindex` as a function: it also mirrors the child keys, and it does not
+/// look at the metatable.
+pub(super) fn frame_field_store(state: &mut rilua::vm::state::LuaState) -> Val {
+    crate::lua_api::script_helpers::new_rust_script_closure(
+        state,
+        frame_newindex,
+        "StoreFrameField",
+        Vec::new(),
+    )
 }
 
 /// The client's frames have no `__newindex`: the store itself must behave as a
@@ -166,34 +168,4 @@ fn remove_child_key(
         parent.children_keys.remove(key);
     }
     Ok(())
-}
-
-/// Build a shallow, non-cyclic clone of the frame metatable's method entries.
-///
-/// Skips keys that start with `__` (metamethods) so the resulting table only
-/// exposes frame methods — matching what Blizzard's restricted loader expects
-/// from `GetFrameMetatable().__index`.
-fn build_frame_index_table(
-    state: &mut rilua::vm::state::LuaState,
-    frame_mt_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
-) -> rilua::vm::gc::arena::GcRef<rilua::vm::table::Table> {
-    let new_ref = state.gc.alloc_table(rilua::vm::table::Table::new());
-    let entries = state
-        .gc
-        .tables
-        .get(frame_mt_ref)
-        .map(|table| table.hash_entries())
-        .unwrap_or_default();
-    for (key, value) in entries {
-        if let Val::Str(str_ref) = key
-            && let Some(name) = state.gc.string_arena.get(str_ref)
-            && name.data().starts_with(b"__")
-        {
-            continue;
-        }
-        if let Some(t) = state.gc.tables.get_mut(new_ref) {
-            let _ = t.raw_set(key, value, &state.gc.string_arena);
-        }
-    }
-    new_ref
 }

@@ -1,6 +1,5 @@
-//! CPU-side linear-light premultiplied mipmap generation for GPU atlas cells.
-
-use std::sync::OnceLock;
+//! Mip levels of the atlas textures. An atlas has level 0 only until the first file
+//! with more levels arrives, which a TRILINEAR quad requests.
 
 /// Number of mip levels inside an atlas cell of `cell_size × cell_size` texels.
 ///
@@ -19,31 +18,52 @@ pub(super) fn mip_chain_bytes(base_size: u32, mip_level_count: u32) -> usize {
         .sum()
 }
 
-/// Upload a padded `cell_size × cell_size` cell and all its per-cell mip levels.
-pub(super) fn upload_cell_mip_chain(
+/// Replace a one-level atlas by one with `level_count` levels and the same level 0.
+pub(super) fn add_levels(
+    device: &wgpu::Device,
     queue: &wgpu::Queue,
-    texture: &wgpu::Texture,
-    origin: (u32, u32),
-    cell_size: u32,
-    mip_level_count: u32,
-    base_rgba: &[u8],
+    (texture, view): (&mut wgpu::Texture, &mut wgpu::TextureView),
+    level_count: u32,
 ) {
-    write_cell_mip(queue, texture, 0, origin, cell_size, base_rgba);
-    for (offset, (mip_dim, mip_rgba)) in generate_mip_levels(base_rgba, cell_size, mip_level_count)
-        .into_iter()
-        .enumerate()
-    {
-        let level = offset as u32 + 1;
-        let mip_origin = (origin.0 >> level, origin.1 >> level);
-        write_cell_mip(queue, texture, level, mip_origin, mip_dim, &mip_rgba);
+    if texture.mip_level_count() > 1 {
+        return;
     }
+    let size = texture.size();
+    let levels = device.create_texture(&wgpu::TextureDescriptor {
+        label: Some("WoW UI Atlas with mip levels"),
+        size,
+        mip_level_count: level_count,
+        sample_count: 1,
+        dimension: texture.dimension(),
+        format: texture.format(),
+        usage: texture.usage(),
+        view_formats: &[],
+    });
+    let mut encoder = device.create_command_encoder(&Default::default());
+    encoder.copy_texture_to_texture(texture.as_image_copy(), levels.as_image_copy(), size);
+    queue.submit([encoder.finish()]);
+    *view = levels.create_view(&Default::default());
+    *texture = levels;
 }
 
-fn write_cell_mip(
+/// Width, height and RGBA of the levels after level 0, as many as `chain` holds.
+pub(super) fn smaller_rgba_levels(width: u32, height: u32, chain: &[u8]) -> Vec<(u32, u32, &[u8])> {
+    let mut rest = chain.get((width * height * 4) as usize..).unwrap_or(&[]);
+    let levels = (1..sim_texture::level_count(width, height, false)).map_while(|level| {
+        let (width, height) = ((width >> level).max(1), (height >> level).max(1));
+        let (rgba, smaller) = rest.split_at_checked((width * height * 4) as usize)?;
+        rest = smaller;
+        Some((width, height, rgba))
+    });
+    levels.collect()
+}
+
+/// Write one level of a cell whose level 0 starts at `cell_origin`.
+pub(super) fn write_cell_level(
     queue: &wgpu::Queue,
     texture: &wgpu::Texture,
     mip_level: u32,
-    origin: (u32, u32),
+    cell_origin: (u32, u32),
     dim: u32,
     rgba: &[u8],
 ) {
@@ -52,8 +72,8 @@ fn write_cell_mip(
             texture,
             mip_level,
             origin: wgpu::Origin3d {
-                x: origin.0,
-                y: origin.1,
+                x: cell_origin.0 >> mip_level,
+                y: cell_origin.1 >> mip_level,
                 z: 0,
             },
             aspect: wgpu::TextureAspect::All,
@@ -72,116 +92,6 @@ fn write_cell_mip(
     );
 }
 
-fn srgb_to_linear_lut() -> &'static [f32; 256] {
-    static LUT: OnceLock<[f32; 256]> = OnceLock::new();
-    LUT.get_or_init(|| {
-        std::array::from_fn(|i| {
-            let c = i as f32 / 255.0;
-            if c <= 0.04045 {
-                c / 12.92
-            } else {
-                ((c + 0.055) / 1.055).powf(2.4)
-            }
-        })
-    })
-}
-
-fn linear_to_srgb_u8(linear: f32) -> u8 {
-    let c = linear.clamp(0.0, 1.0);
-    let encoded = if c <= 0.0031308 {
-        12.92 * c
-    } else {
-        1.055 * c.powf(1.0 / 2.4) - 0.055
-    };
-    (encoded * 255.0).round().clamp(0.0, 255.0) as u8
-}
-
-fn to_premultiplied_linear(base_rgba: &[u8], cell_size: u32) -> Vec<[f32; 4]> {
-    let lut = srgb_to_linear_lut();
-    let texels = (cell_size * cell_size) as usize;
-    let mut linear = Vec::with_capacity(texels);
-    for px in base_rgba.chunks_exact(4).take(texels) {
-        let a = f32::from(px[3]) / 255.0;
-        linear.push([
-            lut[usize::from(px[0])] * a,
-            lut[usize::from(px[1])] * a,
-            lut[usize::from(px[2])] * a,
-            a,
-        ]);
-    }
-    linear.resize(texels, [0.0; 4]);
-    linear
-}
-
-fn downsample_premultiplied_2x2(prev: &[[f32; 4]], prev_dim: u32) -> Vec<[f32; 4]> {
-    let next_dim = (prev_dim / 2).max(1) as usize;
-    let stride = prev_dim as usize;
-    let mut next = Vec::with_capacity(next_dim * next_dim);
-    for y in 0..next_dim {
-        let row0 = (y * 2) * stride;
-        let row1 = row0 + stride;
-        for x in 0..next_dim {
-            let col = x * 2;
-            let p00 = prev[row0 + col];
-            let p10 = prev[row0 + col + 1];
-            let p01 = prev[row1 + col];
-            let p11 = prev[row1 + col + 1];
-            next.push([
-                0.25 * (p00[0] + p10[0] + p01[0] + p11[0]),
-                0.25 * (p00[1] + p10[1] + p01[1] + p11[1]),
-                0.25 * (p00[2] + p10[2] + p01[2] + p11[2]),
-                0.25 * (p00[3] + p10[3] + p01[3] + p11[3]),
-            ]);
-        }
-    }
-    next
-}
-
-fn encode_srgb_premultiplied(linear: &[[f32; 4]]) -> Vec<u8> {
-    let mut encoded = Vec::with_capacity(linear.len() * 4);
-    for &[ra, ga, ba, a] in linear {
-        let alpha = (a * 255.0).round() as u8;
-        if alpha != 0 {
-            encoded.extend_from_slice(&[
-                linear_to_srgb_u8(ra),
-                linear_to_srgb_u8(ga),
-                linear_to_srgb_u8(ba),
-                alpha,
-            ]);
-        } else {
-            encoded.extend_from_slice(&[0, 0, 0, 0]);
-        }
-    }
-    encoded
-}
-
-/// Generate mip levels `1..mip_level_count` for a `cell_size × cell_size` sRGB RGBA buffer.
-///
-/// Keep RGB premultiplied in the generated levels so both box and GPU filtering
-/// weight colors by coverage. Level 0 retains the original straight-alpha upload.
-pub(super) fn generate_mip_levels(
-    base_rgba: &[u8],
-    cell_size: u32,
-    mip_level_count: u32,
-) -> Vec<(u32, Vec<u8>)> {
-    if mip_level_count <= 1 || cell_size < 2 {
-        return Vec::new();
-    }
-    let mut prev = to_premultiplied_linear(base_rgba, cell_size);
-    let mut prev_dim = cell_size;
-    let mut levels = Vec::with_capacity(mip_level_count as usize - 1);
-    for _ in 1..mip_level_count {
-        if prev_dim < 2 {
-            break;
-        }
-        let next = downsample_premultiplied_2x2(&prev, prev_dim);
-        prev_dim /= 2;
-        levels.push((prev_dim, encode_srgb_premultiplied(&next)));
-        prev = next;
-    }
-    levels
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -196,37 +106,14 @@ mod tests {
     }
 
     #[test]
-    fn mipmap_rgb_stays_premultiplied_for_gpu_filtering() {
-        let mut rgba = vec![0u8; 4 * 4 * 4];
-        rgba[0..4].copy_from_slice(&[255, 255, 255, 255]);
+    fn a_chain_gives_the_levels_that_it_holds() {
+        // 4x2, 2x1 and 1x1 texels.
+        let chain: Vec<u8> = (0..(8 + 2 + 1) * 4).collect();
 
-        let mips = generate_mip_levels(&rgba, 4, tier_mip_level_count(4));
-        assert_eq!(mips.len(), 2);
-        let (dim1, mip1) = &mips[0];
-        assert_eq!(*dim1, 2);
-        assert_eq!(&mip1[0..4], &[137, 137, 137, 64]);
-        assert_eq!(&mip1[4..8], &[0, 0, 0, 0]);
-    }
+        let levels = smaller_rgba_levels(4, 2, &chain);
 
-    #[test]
-    fn constant_srgb_colour_roundtrips_across_all_mips() {
-        let texel = [51u8, 102, 153, 255];
-        let rgba = texel.repeat(8 * 8);
-
-        let mips = generate_mip_levels(&rgba, 8, tier_mip_level_count(8));
-        assert_eq!(mips.len(), 3);
-        for (level_offset, (dim, data)) in mips.iter().enumerate() {
-            assert_eq!(*dim, 4 >> level_offset);
-            for chunk in data.chunks_exact(4) {
-                for ch in 0..4 {
-                    assert!(
-                        chunk[ch].abs_diff(texel[ch]) <= 1,
-                        "mip {}: channel {ch} drifted to {:?}",
-                        level_offset + 1,
-                        chunk
-                    );
-                }
-            }
-        }
+        assert_eq!(levels, [(2, 1, &chain[32..40]), (1, 1, &chain[40..44])]);
+        assert_eq!(smaller_rgba_levels(4, 2, &chain[..40]).len(), 1);
+        assert!(smaller_rgba_levels(4, 2, &chain[..32]).is_empty());
     }
 }

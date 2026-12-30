@@ -1088,6 +1088,13 @@ class StaleGuardDecisionTests(unittest.TestCase):
             self.current([wow_sim]), None, {}, {}, {"files": {}, "aliases": {}})
         self.assertEqual(errors, [])
 
+    def test_glob_selects_each_matching_test_target(self):
+        cargo = ["cargo", "test", "--test", "integration_*"]
+        requested = {name for name in ("integration_00", "integration_07", "run_tests_cli")
+                     if self.module.target_is_requested(
+                         cargo, self.artifact(self.integration, "test", name, True))}
+        self.assertEqual(requested, {"integration_00", "integration_07"})
+
     def test_selected_bin_target_is_still_guarded(self):
         wow_sim = self.artifact(self.wow_sim, "bin", "wow-sim", True)
         current = self.current(
@@ -2240,11 +2247,9 @@ class SourceFreshnessTests(unittest.TestCase):
         other = self.slot / "other-tree"
         self.git("worktree", "add", "--detach", str(other), "HEAD")
         self.tree = other
-        # A switched worktree must re-fingerprint its path inputs even when the
-        # content matches, then certify the identical rebuilt bytes.
-        result, receipt = self.run_library_step("retail", fresh=False)
+        result, receipt = self.run_library_step("retail", fresh=True)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("src/main.rs", receipt["changed_paths"])
+        self.assertEqual(receipt["changed_paths"], [])
         self.assertEqual(receipt["artifact_certificates_sha256"],
                          first["artifact_certificates_sha256"])
 
@@ -2307,23 +2312,87 @@ class SourceFreshnessTests(unittest.TestCase):
         self.assertEqual(current["changed_paths"], ["src/main.rs"])
         self.assertNotEqual(current["identity"], previous["identity"])
 
-    def test_unchanged_identity_does_not_touch_sources(self):
+    def test_unchanged_content_gets_the_time_when_it_came_into_the_slot(self):
         previous = self.prepare()
         source = self.tree / "src/main.rs"
-        os.utime(source, (1, 1))
-        self.prepare(previous)
-        self.assertEqual(source.stat().st_mtime_ns, 1_000_000_000)
+        came_in = source.stat().st_mtime_ns
+        for checkout_time in (1, time.time() + 3600):
+            os.utime(source, (checkout_time, checkout_time))
+            self.assertEqual(self.prepare(previous)["changed_paths"], [])
+            self.assertEqual(source.stat().st_mtime_ns, came_in)
 
-    def test_worktree_switch_refreshes_sources_at_same_identity(self):
-        previous = self.prepare()
+    def test_worktree_switch_dates_only_other_content_and_new_files(self):
+        (self.tree / "src/same.rs").write_text("same")
+        (self.tree / "src/gone.rs").write_text("only in the first tree")
+        self.git("add", ".")
+        self.git("commit", "-qm", "three files")
+        first = self.prepare()
         other = self.slot / "other-tree"
         self.git("worktree", "add", "-q", str(other), "HEAD")
-        source = other / "src/main.rs"
-        os.utime(source, (1, 1))
-        current = self.module.prepare_source(other, previous)
-        self.assertEqual(current["identity"], previous["identity"])
-        self.assertIn("src/main.rs", current["changed_paths"])
-        self.assertGreater(source.stat().st_mtime_ns, 1_000_000_000)
+        (other / "src/main.rs").write_text('fn main() { println!("B"); }')
+        (other / "src/new.rs").write_text("only in the second tree")
+        (other / "src/gone.rs").unlink()
+        for name in ("main.rs", "new.rs", "same.rs", ""):
+            os.utime(other / "src" / name, (1, 1))
+        came_in = lambda tree, name: (tree / "src" / name).stat().st_mtime_ns  # noqa: E731
+        before = time.time_ns()
+        second = self.module.prepare_source(other, first)
+        self.assertEqual(second["changed_paths"], ["src/gone.rs", "src/main.rs", "src/new.rs"])
+        self.assertEqual(came_in(other, "same.rs"), came_in(self.tree, "same.rs"))
+        for name in ("main.rs", "new.rs", ""):  # "" is the folder: a file is gone from it
+            self.assertTrue(before <= came_in(other, name) <= time.time_ns(), name)
+        before = time.time_ns()
+        back = self.prepare(second)
+        self.assertEqual(back["changed_paths"], ["src/gone.rs", "src/main.rs", "src/new.rs"])
+        for name in ("main.rs", "gone.rs", ""):
+            self.assertTrue(before <= came_in(self.tree, name) <= time.time_ns(), name)
+
+    def test_all_sources_get_a_new_time_without_a_usable_record(self):
+        good = self.prepare()
+        for bad in ({}, {"source_times": {}}, dict(good, result="building"),
+                    dict(good, result="stale-artifacts")):
+            before = time.time_ns()
+            current = self.module.prepare_source(self.tree, good, bad)
+            self.assertEqual(current["changed_paths"] == [], False)
+            self.assertGreaterEqual((self.tree / "src/main.rs").stat().st_mtime_ns, before)
+        state = self.slot / "state.json"
+        self.assertIsNone(self.module.read_slot_state(state))
+        for content in (b"", b'{"source_times": {', b"\xff\xfe", b"[]"):
+            state.write_bytes(content)
+            self.assertIsNone(self.module.read_slot_state(state))
+
+    def test_recorded_time_in_the_future_becomes_the_present_time(self):
+        previous = self.prepare()
+        for entry in previous["source_times"].values():
+            entry[1] = time.time_ns() + 3_600_000_000_000
+        self.prepare(previous)
+        self.assertLessEqual((self.tree / "src/main.rs").stat().st_mtime_ns, time.time_ns())
+
+    def test_launcher_gives_its_memory_back_while_cargo_runs(self):
+        self.run_library_step("retail")
+        state = full_identity(self.slot)
+        kept = {f"debug/deps/old-{n}": {"sha256": str(n), "inputs": {f"{n}-{k}": f"{n}{k}" for k in range(20)}}
+                for n in range(60_000)}
+        state["artifact_certificates"].update(kept)
+        for name in (".source-identity.json", ".verified-source-identity.json"):
+            self.module.write_json(self.slot / name, state)
+        seen = self.slot / "launcher-rss"
+        result, _ = self.run_library_step("retail", mutation=(
+            f"import os; Path({str(seen)!r}).write_text(Path(f'/proc/{{os.getppid()}}/statm').read_text())"))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertLess(int(seen.read_text().split()[1]) * os.sysconf("SC_PAGE_SIZE"), 80 << 20)
+        after = full_identity(self.slot)["artifact_certificates"]
+        self.assertEqual({name: after.get(name) for name in kept}, kept)
+
+    def test_file_changed_and_restored_during_the_build_gets_a_new_time(self):
+        source = self.tree / "src/main.rs"
+        (self.tree / "src/same.rs").write_text("same")
+        self.run_library_step("retail", mutation=(
+            f"p=Path({str(source)!r}); old=p.read_bytes(); p.write_text('other'); p.write_bytes(old)"))
+        record = full_identity(self.slot)
+        self.assertNotIn("src/main.rs", record["source_times"])
+        self.assertIn("src/same.rs", record["source_times"])
+        self.assertEqual(self.prepare(record)["changed_paths"], ["src/main.rs"])
 
     def test_two_worktrees_rebuild_stale_fresh_path_artifact(self):
         target = self.slot / "shared-target"
@@ -2426,44 +2495,6 @@ class SourceFreshnessTests(unittest.TestCase):
         self.assertIn("outside-input.bin", current["changed_paths"])
         self.assertGreater((self.tree / "outside-input.bin").stat().st_mtime_ns,
                            1_000_000_000)
-
-    def test_virtual_workspace_uses_metadata_member_and_dependency_roots(self):
-        (self.tree / "Cargo.toml").write_text(
-            '[workspace]\nmembers=["app"]\nexclude=["path-library"]\nresolver="2"\n')
-        for name, manifest in {
-            "app": '[package]\nname="app"\nversion="0.1.0"\n'
-                   '[dependencies]\npath-library={path="../path-library"}\n',
-            "path-library": '[package]\nname="path-library"\nversion="0.1.0"\n',
-        }.items():
-            root = self.tree / name
-            (root / "src").mkdir(parents=True)
-            (root / "src/lib.rs").write_text("pub fn input() {}")
-            (root / "Cargo.toml").write_text(manifest)
-        (self.tree / "README.md").write_text("docs")
-        self.git("add", ".")
-        self.git("commit", "-qm", "virtual workspace")
-        for name in ["app/src/lib.rs", "path-library/src/lib.rs", "README.md"]:
-            os.utime(self.tree / name, (1, 1))
-        current = self.prepare()
-        for name in ["app/src/lib.rs", "path-library/src/lib.rs"]:
-            self.assertIn(name, current["changed_paths"])
-            self.assertGreater((self.tree / name).stat().st_mtime_ns, 1_000_000_000)
-        self.assertEqual((self.tree / "README.md").stat().st_mtime_ns, 1_000_000_000)
-
-    def test_unknown_commit_refreshes_root_package_including_docs(self):
-        (self.tree / "data").mkdir()
-        (self.tree / "data/input.csv").write_text("input")
-        (self.tree / "README.md").write_text("docs")
-        self.git("add", ".")
-        self.git("commit", "-qm", "inputs")
-        previous = self.prepare()
-        previous["identity"]["head"] = "0" * 40
-        for name in ["src/main.rs", "data/input.csv", "README.md"]:
-            os.utime(self.tree / name, (1, 1))
-        current = self.prepare(previous)
-        self.assertIn("data/input.csv", current["changed_paths"])
-        self.assertGreater((self.tree / "src/main.rs").stat().st_mtime_ns, 1_000_000_000)
-        self.assertGreater((self.tree / "README.md").stat().st_mtime_ns, 1_000_000_000)
 
     def test_interrupted_build_invalidates_inputs_even_at_same_identity(self):
         previous = self.prepare()
@@ -3165,6 +3196,7 @@ class SourceFreshnessTests(unittest.TestCase):
         (self.slot / ".owner").write_text("test-owner")
         verified = dict(self.prepare(), result="success", artifacts={})
         self.module.write_json(self.slot / ".verified-source-identity.json", verified)
+        self.module.write_json(self.slot / ".source-identity.json", verified)
         request = self.slot / "request.json"
         request.write_text(json.dumps({
             "slot": str(self.slot), "worktree": str(self.tree), "owner": "test-owner",
@@ -3208,6 +3240,136 @@ class SourceFreshnessTests(unittest.TestCase):
         self.assertEqual(saved["artifacts"], {"debug/probe": "def"})
         self.assertEqual(saved["identity"], current["identity"])
 
+
+
+class SharedSlotCargoTests(unittest.TestCase):
+    """Real Cargo builds of worktrees that share one slot."""
+
+    CARGO = ["cargo", "build", "--offline", "--message-format=json"]
+
+    def setUp(self):
+        SlotBuildTests.setUp(self)
+        self.first = self.slot / "first"
+        self.write(self.first, {
+            "Cargo.toml": '[workspace]\nmembers=["same","app"]\nresolver="2"\n',
+            "same/Cargo.toml": '[package]\nname="same"\nversion="0.1.0"\nedition="2021"\n',
+            "same/src/lib.rs": 'pub const SAME: &str = "same";\n',
+            "app/Cargo.toml": '[package]\nname="app"\nversion="0.1.0"\nedition="2021"\n'
+                              '[features]\nother=[]\n[dependencies]\nsame={path="../same"}\n',
+            "app/build.rs": 'fn main() { println!("cargo:rerun-if-changed=lists");\n'
+                            'println!("cargo:rustc-env=COUNT={}", std::fs::read_dir("lists").unwrap().count()); }\n',
+            "app/lists/one": "1", "app/lists/two": "2",
+            "app/src/text.txt": "first",
+            "app/src/main.rs": 'fn main() { println!("{} {} {} {}", same::SAME, include_str!("text.txt"),\n'
+                               'env!("COUNT"), cfg!(feature = "other")); }\n'})
+        self.git(self.first, "init", "-q")
+        self.git(self.first, "config", "user.email", "test@example.com")
+        self.git(self.first, "config", "user.name", "Test")
+        subprocess.run(["cargo", "generate-lockfile", "--offline"], cwd=self.first,
+                       check=True, capture_output=True)
+        self.git(self.first, "add", ".")
+        self.git(self.first, "commit", "-qm", "first")
+
+    def write(self, tree, files):
+        for name, content in files.items():
+            (tree / name).parent.mkdir(parents=True, exist_ok=True)
+            (tree / name).write_text(content)
+
+    def git(self, tree, *args):
+        subprocess.run(["git", "-C", str(tree), *args], check=True, capture_output=True)
+
+    def worktree(self, name, files=(), gone=()):
+        tree = self.slot / name
+        self.git(self.first, "worktree", "add", "-q", "--detach", str(tree), "HEAD")
+        self.write(tree, dict(files))
+        for file in gone:
+            (tree / file).unlink()
+        for path in tree.rglob("*"):  # a checkout older than every output in the slot
+            os.utime(path, (1, 1))
+        return tree
+
+    def start(self, tree, slot, cargo):
+        """Start the launcher's worker with the tree at one fixed path, as the launcher does."""
+        mount = self.slot / "mount"
+        mount.mkdir(exist_ok=True)
+        slot.mkdir(exist_ok=True)
+        (slot / ".owner").write_text("test-owner")
+        request = slot / "request.json"
+        request.write_text(json.dumps({
+            "slot": str(slot), "worktree": str(mount), "owner": "test-owner",
+            "unit": "step", "receipt": str(slot / "receipt.json"), "cargo": cargo}))
+        return subprocess.Popen(
+            ["bwrap", "--dev-bind", "/", "/", "--bind", str(tree), str(mount), "--chdir", str(mount),
+             "--setenv", "CARGO_TARGET_DIR", str(slot), "--setenv", "RUSTC_WRAPPER", "",
+             sys.executable, "-B", str(SCRIPT), "--execute", str(request)],
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+
+    def build(self, tree, *features, works=True):
+        """Return the compiled crates and the text of the program."""
+        receipt = self.slot / "receipt.json"
+        worker = self.start(tree, self.slot, [*self.CARGO, *features])
+        _, errors = worker.communicate()
+        self.assertEqual(worker.returncode == 0, works, errors.decode())
+        compiled = {record["target"]["name"] for record in
+                    json.loads(receipt.read_text())["reported_artifacts"] if not record["fresh"]}
+        text = subprocess.check_output([self.slot / "debug/app"], text=True).split() if works else None
+        return compiled, text
+
+    def test_other_worktree_and_back_compile_only_what_differs(self):
+        compiled, text = self.build(self.first)
+        self.assertEqual((compiled, text), ({"same", "app", "build-script-build"},
+                                            ["same", "first", "2", "false"]))
+        second = self.worktree("second", {"app/src/text.txt": "second"})
+        self.assertEqual(self.build(second), ({"app"}, ["same", "second", "2", "false"]))
+        self.assertEqual(self.build(self.first), ({"app"}, ["same", "first", "2", "false"]))
+        self.assertEqual(self.build(self.first), (set(), ["same", "first", "2", "false"]))
+
+    def test_build_script_sees_new_and_deleted_files_of_the_other_worktree(self):
+        self.build(self.first)
+        fewer = self.worktree("fewer", gone=["app/lists/two"])
+        more = self.worktree("more", {"app/lists/three": "3"})
+        for tree, count in ((fewer, "1"), (self.first, "2"), (more, "3"), (self.first, "2")):
+            compiled, text = self.build(tree)
+            self.assertEqual(text[2], count)
+            self.assertNotIn("same", compiled)
+
+    def test_equal_content_is_newer_than_the_output_of_another_client(self):
+        self.build(self.first)
+        second = self.worktree("second", {"app/src/text.txt": "second"})
+        self.build(second, "--features", "other")
+        third = self.worktree("third", {"app/src/text.txt": "second"})
+        self.assertEqual(self.build(third)[1], ["same", "second", "2", "false"])
+        self.assertEqual(self.build(third, "--features", "other"),
+                         (set(), ["same", "second", "2", "true"]))
+
+    def test_two_slots_build_one_worktree_one_after_the_other(self):
+        text = self.first / "app/src/text.txt"
+        slots = [self.slot / "slot-a", self.slot / "slot-b"]
+        # Slot B records "second" before slot A compiles "first": its time is older than that output.
+        for slot, content in ((slots[1], "second"), (slots[0], "first")):
+            text.write_text(content)
+            _, errors = (worker := self.start(self.first, slot, self.CARGO)).communicate()
+            self.assertEqual(worker.returncode, 0, errors.decode())
+        text.write_text("second")
+        late = ["sh", "-c", 'touch "$CARGO_TARGET_DIR/started"; sleep 2; exec "$@"', "sh", *self.CARGO]
+        workers = [self.start(self.first, slots[0], late)]
+        while not (slots[0] / "started").exists():
+            time.sleep(0.02)
+        workers.append(self.start(self.first, slots[1], self.CARGO))
+        for slot, worker in zip(slots, workers):
+            _, errors = worker.communicate()
+            self.assertEqual(worker.returncode, 0, errors.decode())
+            self.assertEqual(subprocess.check_output([slot / "debug/app"], text=True).split()[1], "second")
+
+    def test_crate_compiled_by_a_failed_build_stays_and_is_accepted(self):
+        self.build(self.first)
+        broken = self.worktree("broken", {"same/src/lib.rs": 'pub const SAME: &str = "new";\n',
+                                          "app/src/main.rs": "fn main() { missing(); }\n"})
+        compiled, _ = self.build(broken, works=False)
+        self.assertIn("same", compiled)
+        self.write(broken, {"app/src/main.rs": 'fn main() { println!("{}", same::SAME); }\n'})
+        self.assertEqual(self.build(broken), ({"app"}, ["new"]))
+        self.assertEqual(self.build(self.first)[1], ["same", "first", "2", "false"])
 
 
 class LockClosureTransitionTests(unittest.TestCase):

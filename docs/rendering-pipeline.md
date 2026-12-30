@@ -110,7 +110,7 @@ produces `src + dst`.
 - tex_index 0-4: tiered RGBA atlas (64/128/256/512/2048 cells)
 - tex_index 5: glyph atlas
 - tex_index 6-7: BC1 and BC3 compressed atlases
-- Sampling: `textureSampleLevel(..., uv, 0.0)` (no mipmapping)
+- Sampling: level 0; with `TRILINEAR` a mix of two mip levels of the file ([spec](specs/bc-mip-levels.md)). `NEAREST` and border wrap modes: [spec](specs/texture-filter-wrap-modes.md)
 - UV clamping: `clamp(tex_coords, 0.0, 0.9999)` to avoid edge bleeding
 
 Mask requests use the same deferred resolution path: RGBA entries are checked first, then BC1/BC3 entries. The resolved binding and UV rectangle are written to `mask_tex_index` and `mask_tex_coords`; unresolved pending masks become `-1` and are skipped.
@@ -200,8 +200,9 @@ Headless rendering uses the same WGPU pipeline without a window or swapchain:
 1. Create a headless wgpu device + queue.
 2. Create an `Rgba8UnormSrgb` render target (`RENDER_ATTACHMENT | COPY_SRC`).
 3. Create `WowUiPipeline` (the same pipeline used by the GUI).
-4. Prepare batches: upload textures and resolve atlas indices.
-5. Clear, render, and read back pixels via `copy_texture_to_buffer()` and `map_async()`.
+4. Load the textures. This comes after step 3, which finds out whether the device takes BC data: so the first picture of a process has the texture formats of the window and of each later picture.
+5. Prepare batches: upload textures and resolve atlas indices.
+6. Clear, render, and read back pixels via `copy_texture_to_buffer()` and `map_async()`.
 
 `render_to_image()` renders one batch with a fresh headless context. Related before/after images should use `render_batches_to_images(&[&QuadBatch], ...)`: it preloads the union of primary, mask, and glyph textures, then renders every batch through one device, pipeline, render target, and GPU atlas. This models the live renderer's persistent atlas. Separate one-image calls can repack atlas slots independently; bilinear sampling and remapped UVs then produce packing-dependent edge differences outside the geometry change being tested.
 
@@ -280,7 +281,7 @@ This is bounded to FontString rendering and measurement. At `4ccf92ee0` and `2c0
 | 3 | 512x512 | 8x8 | 64 |
 | 4 | 2048x2048 | 2x2 | 4 |
 
-All RGBA tiers use 4096x4096 backing textures. Optional BC1 and BC3 compressed atlases are separate bindings used when compressed uploads are available; masks can resolve through those atlases too.
+All RGBA tiers use 4096x4096 backing textures. Optional BC1 and BC3 compressed atlases are separate bindings used when compressed uploads are available; masks can resolve through those atlases too. A BC atlas has seven levels and takes only files with all mip levels: [spec](specs/bc-mip-levels.md).
 
 **Tier Selection** (lines 209-220): Find smallest tier that fits. If larger or all tiers full, try largest tier with scaling.
 

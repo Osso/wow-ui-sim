@@ -44,7 +44,8 @@ return "ok"
 
 const EVENT_CALLBACKS_LUA: &str = r#"
 local observed = { first = 0, second = 0 }
-local function firstCallback(_, _, value) observed.first = value end
+-- Only a function container can be removed; a plain function stays registered.
+local firstCallback = C_FunctionContainers.CreateCallback(function(_, _, value) observed.first = value end)
 local function secondCallback(_, _, value) observed.second = value end
 local event = "CLASS_TALENTS_SWITCH_TO_LOADOUT_BY_INDEX"
 RegisterEventCallback(event, firstCallback)

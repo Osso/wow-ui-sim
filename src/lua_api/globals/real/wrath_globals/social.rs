@@ -1,10 +1,8 @@
 //! Wrath social frame: friend and ignore edits over the shared `social_friends` and
-//! `social_ignores`, and the raid button. An empty name does nothing. An accepted list change
-//! prints the client's system line.
+//! `social_ignores`. An empty name does nothing. An accepted list change prints the client's system line.
 
 use crate::c_api::c_friend_list_edit as edit;
 use crate::lua_api::globals::channel_verbs::publish_system_line;
-use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, val_to_string};
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
@@ -148,20 +146,4 @@ pub(super) fn get_selected_ignore(state: &mut LuaState) -> LuaResult<u32> {
     };
     state.push(Val::Num(index as f64));
     Ok(1)
-}
-
-/// The raid button converts a party. The XML script names this global.
-pub(super) fn convert_to_raid(state: &mut LuaState) -> LuaResult<u32> {
-    let converts = {
-        let mut sim = borrow_state_mut(state)?;
-        let converts = sim.party_group_active && sim.party_is_raid != Some(true);
-        if converts {
-            sim.party_is_raid = Some(true);
-        }
-        converts
-    };
-    if converts {
-        dispatch_event_now(state, "GROUP_ROSTER_UPDATE", &[])?;
-    }
-    Ok(0)
 }

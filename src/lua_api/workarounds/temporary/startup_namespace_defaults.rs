@@ -142,10 +142,6 @@ fn apply_modern_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
 fn apply_ptr_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     lua.exec(
             r#"
-            C_CharacterServicesPublic = C_CharacterServicesPublic or {}
-            if rawget(C_CharacterServicesPublic, "ShouldSeeControlPopup") == nil then
-                function C_CharacterServicesPublic.ShouldSeeControlPopup() return false end
-            end
             C_ClientScene.IsSceneTypeActive = C_ClientScene.IsSceneTypeActive or function() return false end
             if rawget(C_CovenantCallings, "AreCallingsUnlocked") == nil then
                 function C_CovenantCallings.AreCallingsUnlocked() return false end

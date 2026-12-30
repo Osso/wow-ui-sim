@@ -24,7 +24,7 @@ fn limits_of(key: AmountKey, letter: char, levels: Levels, player: &PlayerState)
         player,
         has_modifiers: false,
     };
-    amount(key, letter, levels, power).expect("amount")
+    amount(key, letter, levels, power, None).expect("amount")
 }
 
 fn player(level: u32) -> Levels {
@@ -66,7 +66,10 @@ mod retail {
             player: &unit,
             has_modifiers: true,
         };
-        assert_eq!(amount(key, 's', player(90), power), Some((15.0, 15.0)));
+        assert_eq!(
+            amount(key, 's', player(90), power, None),
+            Some((15.0, 15.0))
+        );
     }
 
     /// Clean room answer 322, F1. The average is not rounded.
@@ -101,7 +104,14 @@ mod retail {
                 player: &unit,
                 has_modifiers,
             };
-            amount(AmountKey::Effect(133651, 1), letter, player(90), power).expect("amount")
+            amount(
+                AmountKey::Effect(133651, 1),
+                letter,
+                player(90),
+                power,
+                None,
+            )
+            .expect("amount")
         };
         let (low, high) = of('s', true);
         let step = low * 0.05;
@@ -296,7 +306,7 @@ mod forever {
                     player: &unit,
                     has_modifiers,
                 };
-                amount(key, 's', levels, power).expect("amount").0
+                amount(key, 's', levels, power, None).expect("amount").0
             };
             assert_near(low(true) - low(false), bonus);
         }

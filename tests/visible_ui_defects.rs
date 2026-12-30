@@ -1961,30 +1961,13 @@ fn forever_backpack_hover_renders_socket_texture_rows() {
 
 #[cfg(all(feature = "client-wowforever", feature = "gui"))]
 fn rendered_socket_colors(env: &WowLuaEnv) -> Vec<String> {
-    use iced::{Point, Rectangle, Size};
-    use sim_gui::iced_app::tooltip::{self, TooltipRender};
-    use wow_ui_sim::render::{GlyphAtlas, QuadBatch, WowFontSystem};
-    let mut fonts = WowFontSystem::new();
-    let mut glyphs = GlyphAtlas::new();
+    use sim_gui::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
     let mut sim = env.state().borrow_mut();
-    tooltip::prepare_tooltip_layout(&mut sim, &mut fonts);
-    let id = sim.widgets.get_id_by_name("GameTooltip").unwrap();
-    let frame = sim.widgets.get(id).unwrap();
-    let bounds = Rectangle::new(Point::ORIGIN, Size::new(frame.width, frame.height));
-    let data = tooltip::collect_tooltip_data(&sim);
-    let mut batch = QuadBatch::new();
-    tooltip::build_tooltip_quads(
-        TooltipRender {
-            batch: &mut batch,
-            bounds,
-            tooltip_data: Some(&data),
-            id,
-            eff_alpha: frame.alpha,
-            eff_scale: frame.effective_scale,
-            draw_background: false,
-            has_backdrop: false,
-        },
-        &mut Some((&mut fonts, &mut glyphs)),
+    sim.ensure_layout_rects();
+    let buckets = sim.get_strata_buckets().expect("render buckets").clone();
+    let screen = (sim.screen_width, sim.screen_height);
+    let batch = build_quad_batch_for_registry(
+        RegistryQuadBatchParams::new(&sim.widgets, screen, &buckets).root_name(Some("GameTooltip")),
     );
     let mut colors: Vec<_> = batch
         .texture_requests
@@ -2053,6 +2036,7 @@ const BACKPACK_SOCKET_HOVER: &str = r#"
         local slot, id = index+4, items[index]
         local button = buttonFor(slot)
         GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
+        GameTooltip:SetPoint('CENTER') -- without a point the tooltip has no place and draws nothing
         GameTooltip:SetInventoryItemByID(id)
         assert(GameTooltip:IsVisible(), 'inventory socket tooltip hidden')
         assert(GameTooltip:GetPrimaryTooltipInfo().getterName == 'GetInventoryItemByID')

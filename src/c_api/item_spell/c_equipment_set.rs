@@ -26,11 +26,12 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use crate::c_api::ensure_namespace;
 use crate::lua_api::globals::real::cursor_model;
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, call_function_state, create_string, create_table, frame_ref,
-    table_set_num, val_to_string,
+    borrow_state, borrow_state_mut, create_string, create_table, frame_ref, table_set_num,
+    val_to_string,
 };
 use crate::lua_api::script_helpers::{
-    for_each_dispatch_script, get_event_listeners, get_scripts_for_dispatch, run_script_entry,
+    ScriptRun, for_each_dispatch_script, get_event_listeners, get_scripts_for_dispatch,
+    run_script_entry_reporting,
 };
 #[cfg(not(feature = "client-wowforever"))]
 use crate::lua_api::state_types::CharacterStats;
@@ -102,7 +103,7 @@ fn fire_event(state: &mut LuaState, event_name: &'static str, args: Vec<Val>) ->
         call_args.extend(args.iter().cloned());
         let handlers = get_scripts_for_dispatch(state, widget_id, "OnEvent");
         for_each_dispatch_script(state, &handlers, &call_args, |state, handler| {
-            let _ = run_script_entry(state, handler, &call_args, call_function_state);
+            let _ = run_script_entry_reporting(state, ScriptRun::STORED, handler, &call_args);
             Ok(())
         })?;
     }

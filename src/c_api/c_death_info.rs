@@ -158,6 +158,7 @@ fn use_option(state: &mut LuaState) -> LuaResult<u32> {
 fn apply_option(state: &mut LuaState, kind: i32, id: i32) -> LuaResult<u32> {
     let revived = revive_with_option(&mut *borrow_state_mut(state)?, kind, id);
     if revived {
+        crate::lua_api::frame::methods::widgets::update_health_bars(state, "player")?;
         crate::lua_api::globals::state_backed_queries::dispatch_event_now(
             state,
             "PLAYER_ALIVE",

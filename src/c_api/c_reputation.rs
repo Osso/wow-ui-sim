@@ -2,6 +2,7 @@
 
 use std::collections::HashSet;
 
+use super::number_argument::{NumberKind, read_usage_number};
 use crate::client_profile::ACTIVE;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, call_function_state};
 use crate::lua_bridge::stack_val;
@@ -30,7 +31,7 @@ fn read_allowed_argument(state: &LuaState, value: Val, usage: &str) -> LuaResult
     unwrap_secret(state, value)
 }
 
-pub(super) fn read_required_number(state: &mut LuaState, usage: &str) -> LuaResult<f64> {
+fn read_required_number(state: &mut LuaState, usage: &str) -> LuaResult<f64> {
     let value = read_allowed_argument(state, stack_val(state, 1), usage)?;
     if matches!(value, Val::Nil) {
         return Err(runtime_error(usage));
@@ -55,67 +56,22 @@ pub(super) fn read_required_number(state: &mut LuaState, usage: &str) -> LuaResu
 pub(crate) fn is_account_wide_reputation(state: &mut LuaState) -> LuaResult<u32> {
     const USAGE: &str =
         "Usage: local isAccountWide = C_Reputation.IsAccountWideReputation(factionID)";
-    let number = read_required_number(state, USAGE)?;
-    if number < f64::from(i32::MIN) || number > f64::from(i32::MAX) {
-        return Err(runtime_error(format!(
-            "outside of expected range {} to {}",
-            i32::MIN,
-            i32::MAX
-        )));
-    }
-    if !number.is_finite() {
-        return Err(runtime_error(USAGE));
-    }
+    let id = super::reputation_model::required_id(state, USAGE)?;
 
     // INFERRED: Era and Anniversary have no account-wide reputation; their model stays empty.
     let is_account_wide = borrow_state(state)?
         .reputation
-        .faction(number as i32)
+        .faction(id)
         .is_some_and(|row| row.is_account_wide);
     state.push(Val::Bool(is_account_wide));
     Ok(1)
 }
 
-// VERIFIED (R88f.A.80-A.81): the API index is one-based; native subtracts one
-// before signed-integer truncation.
-pub(super) fn read_faction_sort_index(state: &mut LuaState, usage: &str) -> LuaResult<Option<i32>> {
-    let index = read_required_number(state, usage)?;
-    if index < 0.0 || index > f64::from(u32::MAX) {
-        return Err(runtime_error(format!(
-            "outside of expected range 0 to {}",
-            u32::MAX
-        )));
-    }
-    if !index.is_finite() {
-        return Err(runtime_error(usage));
-    }
-
-    let internal_index = (index - 1.0).trunc();
-    if internal_index < 0.0 || internal_index > f64::from(i32::MAX) {
-        return Ok(None);
-    }
-    Ok(Some(internal_index as i32))
-}
-
-// VERIFIED (R, F) Q7 CORRECTED: Lua 0 is not rejected; the reader
-// subtracts 1 unconditionally, so 0 becomes an out-of-range sentinel
-// (None here). Writers map that to clear-selection, unwatch, or no-op.
-// Errors remain for absent, non-numeric, negative, >u32::MAX, non-finite,
-// and secret values. Getters keep the permissive reader above.
-pub(super) fn read_faction_sort_index_writer(
-    state: &mut LuaState,
-    usage: &str,
-) -> LuaResult<Option<i32>> {
-    let index = read_required_number(state, usage)?;
-    if index < 0.0 || index > f64::from(u32::MAX) {
-        return Err(runtime_error(format!(
-            "outside of expected range 0 to {}",
-            u32::MAX
-        )));
-    }
-    if !index.is_finite() {
-        return Err(runtime_error(usage));
-    }
+// VERIFIED (R88f.A.80-A.81; R, F Q7 CORRECTED): the API index is one-based. The reader subtracts
+// one before the truncation and does not reject 0: 0 is no row here. Writers map that to
+// clear-selection, unwatch, or no-op.
+pub(super) fn read_faction_sort_index(state: &LuaState, usage: &str) -> LuaResult<Option<i32>> {
+    let index = read_usage_number(state, 1, NumberKind::Uint32, usage)?;
     let internal_index = (index - 1.0).trunc();
     if internal_index < 0.0 || internal_index > f64::from(i32::MAX) {
         return Ok(None);

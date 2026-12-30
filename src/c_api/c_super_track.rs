@@ -48,6 +48,7 @@ pub struct SuperTrackState {
 use super::helpers::{
     bad_argument, ensure_namespace, parse_numeric_string, validate_supplied_relation_id,
 };
+use super::number_argument::{NumberKind, checked_number};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, val_to_string};
@@ -79,7 +80,6 @@ const METHODS: &[(&str, RustFn)] = &[
 const MAP_PIN_USAGE: &str = "Usage: C_SuperTrack.SetSuperTrackedMapPin(type, typeID)";
 const VIGNETTE_USAGE: &str = "Usage: C_SuperTrack.SetSuperTrackedVignette(vignetteGUID)";
 const QUEST_USAGE: &str = "Usage: C_SuperTrack.SetSuperTrackedQuestID(questID)";
-const SIGNED_ID_RANGE: &str = "outside of expected range -2147483648 to 2147483647";
 
 const USER_WAYPOINT_SET_FUNCTION: &str = "C_SuperTrack.SetSuperTrackedUserWaypoint";
 const USER_WAYPOINT_SET_USAGE: &str =
@@ -452,10 +452,9 @@ fn signed_range_contains(number: f64) -> bool {
 
 fn read_required_id(state: &LuaState, index: usize, usage: &str) -> LuaResult<i32> {
     let value = read_argument(state, index, usage)?;
-    numeric_argument(state, value)
-        .filter(|number| signed_range_contains(*number))
+    checked_number(state, value, NumberKind::Int32, usage)
         .map(|number| number.trunc() as i32)
-        .ok_or_else(|| setter_argument_error(state, index, &format!("{SIGNED_ID_RANGE} - {usage}")))
+        .map_err(|reason| setter_argument_error(state, index, &reason))
 }
 
 fn read_map_pin_kind(state: &LuaState) -> LuaResult<i32> {

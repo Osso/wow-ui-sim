@@ -75,7 +75,7 @@ impl DetailsWtfFixture {
 const DETAILS_ACCOUNT_SAVED_VARIABLES: &str = r#"
 _detalhes_global = {
     ["__profiles"] = {
-        ["Haky"] = {
+        ["Testhero"] = {
             ["instances"] = {
                 {
                     ["__pos"] = {
@@ -127,7 +127,7 @@ fn details_local_window_width(env: &WowLuaEnv) -> f64 {
 }
 
 fn details_profile_window_width(env: &WowLuaEnv) -> f64 {
-    env.eval("return _detalhes_global.__profiles.Haky.instances[1].__pos.normal.w")
+    env.eval("return _detalhes_global.__profiles.Testhero.instances[1].__pos.normal.w")
         .unwrap()
 }
 

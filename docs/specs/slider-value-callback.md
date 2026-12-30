@@ -38,7 +38,7 @@ The original Wrath Gamma consumer exposed remainder-subtraction drift: `(0-(-0.5
 
 Explicit shared simulator policy only, not a native-client claim. Saved Retail producer execution passes five cases; current-source/all-profile acceptance remains open. Existing validation remains owned by [widget range validation](widget-range-validation.md); C8 does not change it or StatusBar behavior.
 
-- [ ] Make Slider-only `OnMinMaxChanged` publicly discoverable through `HasScript`, bindable/readable through `SetScript`/`GetScript`, and clearable without removing type capability or dispatching on binding alone; StatusBar does not support it.
+- [ ] Make Slider-only `OnMinMaxChanged` publicly discoverable through `HasScript`, bindable/readable through `SetScript`/`GetScript`, and clearable without removing type capability or dispatching on binding alone; a StatusBar has its own [range rule](statusbar-value-callback.md).
 - [ ] After successful validation of changed bounds, commit both bounds, synchronously notify `OnMinMaxChanged(self,min,max)` while the old stored value remains readable, then reapply that value through ordinary Slider assignment. Hidden sliders follow the same lifecycle; equal bounds are included.
 - [ ] Reapply the value even without a range binding. Deliver `OnValueChanged(self,effectiveValue,false)` synchronously only when the effective value changes, with committed bounds/value readable in that callback.
 - [ ] Notify range once when changed bounds retain the effective value, without a value notification; identical bounds are silent.

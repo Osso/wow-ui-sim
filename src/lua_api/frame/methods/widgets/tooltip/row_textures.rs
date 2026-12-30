@@ -1,9 +1,14 @@
-//! The ten named textures of a tooltip (`<tooltip>Texture1` to `10`), each left of one row.
-//! Wrath: tooltip-addtexture-12340. Mists: clean room answer 388, D. Era and Anniversary are INFERRED.
+//! The pictures of socket lines, and the ten named textures of a Wrath tooltip
+//! (`<tooltip>Texture1` to `10`), each left of one row (tooltip-addtexture-12340).
+//! Mists: clean room answer 388, D. Era and Anniversary are INFERRED. These three clients use
+//! the textures of [`template_textures`].
 
 use super::super::texture::resolve_texture_value;
-use super::line_frames::{sync_tooltip_line_frame, table_array_get};
-use super::sizing::{refresh_tooltip_geometry, size_wrath_tooltip_on_show};
+use super::attachments::AttachmentSource;
+use super::content::row_from_table;
+use super::line_frames::{table_array_get, tooltip_line_frame};
+use super::sizing::size_wrath_tooltip_on_show;
+use super::template_textures;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, table_get, val_to_string,
@@ -37,33 +42,72 @@ fn client_draws_socket_pictures() -> bool {
     ACTIVE == ClientProfile::Wrath || ACTIVE.follows_mists_tooltip_rules()
 }
 
-/// Put the picture of each socket line on its row.
+/// Put the picture of each socket line of the payload on its row.
 pub(super) fn attach_socket_pictures(
     state: &mut LuaState,
     tooltip_id: u64,
-    lines: Val,
+    tooltip: Val,
 ) -> LuaResult<()> {
     if !client_draws_socket_pictures() {
         return Ok(());
     }
-    let mut attached = false;
+    let lines = table_get(state, tooltip, "lines");
+    let (payload_rows, pictures) = socket_pictures(state, lines);
+    if pictures.is_empty() {
+        return Ok(());
+    }
+    // A heading can stand above the rows of the payload.
+    let rows = borrow_state(state)?
+        .tooltips
+        .get(&tooltip_id)
+        .map_or(0, |td| td.lines.len());
+    let first = rows.saturating_sub(payload_rows);
+    for (row, picture) in pictures {
+        attach_picture(state, tooltip_id, first + row, picture)?;
+    }
+    if ACTIVE == ClientProfile::Wrath {
+        let mut sim = borrow_state_mut(state)?;
+        size_wrath_tooltip_on_show(&mut sim, tooltip_id);
+    }
+    Ok(())
+}
+
+/// The number of rows of the payload, and the picture of each socket row.
+fn socket_pictures(state: &mut LuaState, lines: Val) -> (usize, Vec<(usize, RowPicture)>) {
+    let mut rows = 0;
+    let mut pictures = Vec::new();
     for index in 1.. {
         let line = table_array_get(state, lines, index);
         if !matches!(line, Val::Table(_)) {
             break;
         }
-        if table_get(state, line, "type") != Val::Num(LINE_TYPE_GEM_SOCKET) {
+        if row_from_table(state, line).is_none() {
             continue;
         }
-        if let Some(picture) = socket_picture(state, line) {
-            attach_to_row(state, tooltip_id, index as usize - 1, picture)?;
-            attached = true;
+        if table_get(state, line, "type") == Val::Num(LINE_TYPE_GEM_SOCKET) {
+            pictures.extend(socket_picture(state, line).map(|picture| (rows, picture)));
         }
+        rows += 1;
     }
-    if attached {
-        resize(state, tooltip_id)?;
+    (rows, pictures)
+}
+
+fn attach_picture(
+    state: &mut LuaState,
+    tooltip_id: u64,
+    row: usize,
+    picture: RowPicture,
+) -> LuaResult<()> {
+    if ACTIVE == ClientProfile::Wrath {
+        return attach_to_row(state, tooltip_id, row, picture);
     }
-    Ok(())
+    let source = AttachmentSource::Texture {
+        path: picture.path,
+        file_data_id: picture.file_data_id,
+    };
+    let (left, right, top, bottom) = picture.uv;
+    let coords = [left, right, top, bottom];
+    template_textures::attach_to_row(state, tooltip_id, row, (&source, coords))
 }
 
 fn socket_picture(state: &mut LuaState, line: Val) -> Option<RowPicture> {
@@ -82,17 +126,7 @@ fn socket_picture(state: &mut LuaState, line: Val) -> Option<RowPicture> {
     })
 }
 
-fn resize(state: &mut LuaState, tooltip_id: u64) -> LuaResult<()> {
-    let mut sim = borrow_state_mut(state)?;
-    if ACTIVE == ClientProfile::Wrath {
-        size_wrath_tooltip_on_show(&mut sim, tooltip_id);
-    } else {
-        refresh_tooltip_geometry(&mut sim, tooltip_id);
-    }
-    Ok(())
-}
-
-/// Nothing happens in the first row, or when all ten textures are in use.
+/// Wrath. Nothing happens in the first row, or when all ten textures are in use.
 pub(super) fn attach_to_row(
     state: &mut LuaState,
     tooltip_id: u64,
@@ -102,7 +136,7 @@ pub(super) fn attach_to_row(
     let Some(slot) = find_slot(state, tooltip_id, row)? else {
         return Ok(());
     };
-    let Some(left_id) = sync_tooltip_line_frame(state, tooltip_id, false, row + 1)? else {
+    let Some(left_id) = tooltip_line_frame(state, tooltip_id, false, row + 1)? else {
         return Ok(());
     };
     let mut sim = borrow_state_mut(state)?;

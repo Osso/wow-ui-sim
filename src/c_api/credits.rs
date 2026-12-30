@@ -1,8 +1,9 @@
 //! R63 field publication; R112 empty host catalog/text-map simulator policy.
 //! Native fresh rows/order remain unknown; R65 specifies text input/publication.
+use super::number_argument::{NumberKind, read_usage_number};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, create_string, create_table, table_set};
-use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
+use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use std::collections::HashMap;
@@ -79,43 +80,12 @@ fn display(state: &mut LuaState) -> LuaResult<u32> {
 }
 fn text(state: &mut LuaState) -> LuaResult<u32> {
     const USAGE: &str = "Usage: local creditsText = GetCreditsTextByFileDataID(fileDataID)";
-    let argument = stack_val(state, 1);
-    if matches!(argument, Val::Nil) {
-        return Err(super::helpers::bad_argument(
-            1,
-            "GetCreditsTextByFileDataID",
-            USAGE,
-        ));
-    }
-    let range_error = || {
-        super::helpers::bad_argument(
-            1,
-            "GetCreditsTextByFileDataID",
-            &format!(
-                "outside of expected range {} to {} - {USAGE}",
-                i32::MIN,
-                i32::MAX
-            ),
-        )
-    };
-    let number = match argument {
-        Val::Num(number) => Some(number),
-        Val::Str(reference) => state
-            .gc
-            .string_arena
-            .get(reference)
-            .and_then(|value| super::helpers::parse_numeric_string(value.data())),
-        _ => None,
-    }
-    .ok_or_else(range_error)?;
-    if !number.is_finite() || number < f64::from(i32::MIN) || number > f64::from(i32::MAX) {
-        return Err(range_error());
-    }
+    let id = read_usage_number(state, 1, NumberKind::Int32, USAGE)?;
     // R65: direct FileDataID resolution, independent of the display catalog.
     let text = borrow_state(state)?
         .credits
         .texts
-        .get(&(number.trunc() as i32))
+        .get(&(id.trunc() as i32))
         .cloned();
     let value = match text {
         Some(text) => create_string(state, &text),

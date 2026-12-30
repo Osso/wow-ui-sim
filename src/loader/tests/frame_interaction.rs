@@ -187,7 +187,9 @@ fn test_get_bounds_rect_special_cases() {
         Box(unanchored, 30, 40)
         assert(Bounds(unanchored) == "30 40 10 10", Bounds(unanchored))
 
+        -- With one point a frame needs both sizes (answer 219); two points give height 0.
         local flat = Box(UIParent, 5, 5, 10, 0)
+        flat:SetPoint("TOPRIGHT", UIParent, "BOTTOMLEFT", 15, 5)
         assert(Bounds(flat) == "0 0 0 0", Bounds(flat))
         Box(flat, 20, 20)
         assert(Bounds(flat) == "5 5 25 25", Bounds(flat))

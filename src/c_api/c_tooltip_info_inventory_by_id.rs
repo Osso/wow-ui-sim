@@ -26,20 +26,18 @@
 //! Explicit host-supplied socket rows of the bag or worn instance are copied into the shared
 //! producer. Pinned TooltipInfoSharedDocumentation declares GemSocket as line
 //! type 3 and the original TooltipDataRules consumer renders `gemIcon` or
-//! `socketType`. An equipped copy can
-//! also publish an explicit opaque GUID supplied through `A_Admin`; the native
-//! equipped-GUID writer and format remain UNKNOWN.
+//! `socketType`. An equipped copy has the
+//! opaque GUID supplied through `A_Admin`, else the token of the simulator; the
+//! native text of a GUID is not modeled.
 
 use crate::c_api::item_location::ItemSlot;
-use crate::c_api::item_spell::item_guid_for_bag_slot;
+use crate::c_api::item_spell::item_guid_at;
 use crate::c_api::tooltip_data::unknown_getter_failure;
 use crate::c_api::tooltip_getter_args::signed;
 use crate::lua_api::globals::missing_surface::tooltip_info::{
-    OwnedPresentation, tooltip_for_owned_item_context,
+    OwnedPresentation, name_by_guid, tooltip_for_owned_item_context,
 };
-use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, create_string, table_get, table_set, val_to_string,
-};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, table_get, val_to_string};
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::{TableBuilder, stack_val, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
@@ -57,29 +55,10 @@ struct OwnedInstance {
     owned: OwnedPresentation,
 }
 
-/// Where the selected copy sits in the modelled player inventory.
-#[derive(Clone, Copy)]
-enum Location {
-    Bag { bag: i32, slot: i32 },
-    Equipment { slot: i32 },
-}
-
-impl Location {
-    /// Bag copies use the simulator's `C_Item.GetItemGUID` shape. Equipment
-    /// copies use the explicit opaque host GUID when one was supplied.
-    fn instance(self, item_id: u32, sim: &SimState) -> OwnedInstance {
-        let (guid, place) = match self {
-            Location::Bag { bag, slot } => (
-                Some(item_guid_for_bag_slot(bag, slot, item_id)),
-                ItemSlot::Bag(bag, slot),
-            ),
-            Location::Equipment { slot } => (
-                sim.equipped_item_tooltip_guids.get(&slot).cloned(),
-                ItemSlot::Equipment(slot),
-            ),
-        };
-        OwnedInstance {
-            guid,
+impl OwnedInstance {
+    fn at(place: ItemSlot, item_id: u32, sim: &mut SimState) -> Self {
+        Self {
+            guid: item_guid_at(sim, place),
             owned: OwnedPresentation::at(sim, item_id, place),
         }
     }
@@ -227,8 +206,7 @@ fn get_inventory_item_by_id(state: &mut LuaState) -> LuaResult<u32> {
     };
     let tooltip = tooltip_for_owned_item_context(state, item_id, Some(item), &instance.owned);
     if let Some(guid) = instance.guid {
-        let guid = create_string(state, &guid);
-        table_set(state, tooltip, "guid", guid);
+        name_by_guid(state, tooltip, &guid);
     }
     state.push(tooltip);
     Ok(1)
@@ -236,21 +214,18 @@ fn get_inventory_item_by_id(state: &mut LuaState) -> LuaResult<u32> {
 
 /// One forward pass, first acceptable candidate wins: backpack, then the
 /// equipment range, then the carried bags.
-fn find_instance(state: &LuaState, item_id: u32) -> Option<OwnedInstance> {
-    let sim = borrow_state(state).ok()?;
-    let location = container_slot(&sim, BACKPACK, item_id)
-        .map(|slot| Location::Bag {
-            bag: BACKPACK,
-            slot,
-        })
-        .or_else(|| equipment_slot(&sim, item_id).map(|slot| Location::Equipment { slot }))
+fn find_instance(state: &mut LuaState, item_id: u32) -> Option<OwnedInstance> {
+    let mut sim = borrow_state_mut(state).ok()?;
+    let place = container_slot(&sim, BACKPACK, item_id)
+        .map(|slot| ItemSlot::Bag(BACKPACK, slot))
+        .or_else(|| equipment_slot(&sim, item_id).map(ItemSlot::Equipment))
         .or_else(|| carried_bag_slot(&sim, item_id))?;
-    Some(location.instance(item_id, &sim))
+    Some(OwnedInstance::at(place, item_id, &mut sim))
 }
 
-fn carried_bag_slot(sim: &SimState, item_id: u32) -> Option<Location> {
+fn carried_bag_slot(sim: &SimState, item_id: u32) -> Option<ItemSlot> {
     (FIRST_CARRIED_BAG..=LAST_CARRIED_BAG)
-        .find_map(|bag| container_slot(sim, bag, item_id).map(|slot| Location::Bag { bag, slot }))
+        .find_map(|bag| container_slot(sim, bag, item_id).map(|slot| ItemSlot::Bag(bag, slot)))
 }
 
 /// Ascending slot order inside one container, which the native ranges visit

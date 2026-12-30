@@ -1,17 +1,23 @@
 //! Slider, CheckButton, shared value (Slider+StatusBar), and ScrollFrame methods.
 
 use super::shared::{opt_string, val_to_bool, val_to_f64};
+use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::lua_api::frame::methods::button_anchor_hierarchy::region_label;
 use crate::lua_api::frame::methods::methods_helpers::{
-    can_change_protected_state_for, emit_addon_action_blocked,
+    can_change_protected_state_for, emit_addon_action_blocked, object_error,
+    refuse_protected_change,
 };
+use crate::lua_api::frame::methods::methods_hierarchy::would_create_parent_cycle;
+use crate::lua_api::globals::real::stdlib_arguments::usage_error;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, extract_frame_id, frame_id_from_stack, frame_ref,
     sync_child_to_rilua,
 };
 use crate::lua_api::script_helpers::{
-    ScriptSource, call_error_handler_state, for_each_dispatch_script, get_scripts_for_dispatch,
-    protected_lua_pcall_state, run_script_entry, run_script_entry_from,
+    ScriptRun, ScriptSource, for_each_dispatch_script, get_scripts_for_dispatch,
+    run_script_entry_reporting,
 };
+use crate::lua_api::taint::message_with_taint;
 use crate::lua_bridge::{IntoStack, stack_val, table_set_rust_fn, table_set_rust_fn_static};
 use crate::widget::WidgetType;
 use rilua::vm::gc::arena::GcRef;
@@ -218,14 +224,17 @@ pub fn set_slider_value_from_drag(state: &mut LuaState, id: u64, value: f64) -> 
     Ok(())
 }
 
-/// Apply `value` to a StatusBar, clamping and updating interpolation state.
+/// Apply `value` to a StatusBar, clamping and updating interpolation state. Returns the new value;
+/// the first value of a bar is always new. VERIFIED on Mists (clean room answer 343, part 3b),
+/// INFERRED on the other clients.
 fn apply_statusbar_value(sim: &mut crate::lua_api::SimState, id: u64, value: f64) -> Option<f64> {
     let f = sim.widgets.get(id)?;
     let clamped = value.clamp(f.statusbar_min, f.statusbar_max);
-    if clamped == f.statusbar_value {
+    if f.statusbar_has_value && clamped == f.statusbar_value {
         return None;
     }
     if let Some(f) = sim.widgets.get_mut_visual(id) {
+        f.statusbar_has_value = true;
         f.statusbar_value = clamped;
         f.statusbar_interpolated_value = clamped;
         f.statusbar_interpolation_target = None;
@@ -239,6 +248,7 @@ fn apply_statusbar_interpolated_value(sim: &mut crate::lua_api::SimState, id: u6
     };
     let clamped = value.clamp(f.statusbar_min, f.statusbar_max);
     if let Some(f) = sim.widgets.get_mut_visual(id) {
+        f.statusbar_has_value = true;
         f.statusbar_value = clamped;
         f.statusbar_interpolation_target = Some(clamped);
     }
@@ -272,6 +282,17 @@ pub(super) fn shared_set_value(state: &mut LuaState) -> LuaResult<u32> {
         _ => {}
     }
     Ok(0)
+}
+
+/// Zero to `maximum`, then the value, as the client sets the health bar of a unit tooltip.
+pub(super) fn set_statusbar_health(
+    state: &mut LuaState,
+    id: u64,
+    health: f64,
+    maximum: f64,
+) -> LuaResult<()> {
+    set_widget_range(state, id, 0.0, maximum)?;
+    set_statusbar_value(state, id, health, false)
 }
 
 fn set_statusbar_value(
@@ -315,11 +336,7 @@ fn fire_value_changed(
     let arg_count = if treat_as_mouse_event.is_some() { 3 } else { 2 };
     let args = &args[..arg_count];
     for_each_dispatch_script(state, &handlers, args, |state, handler| {
-        if let Err(error_msg) =
-            run_script_entry_from(state, source, handler, args, protected_lua_pcall_state)
-        {
-            call_error_handler_state(state, &error_msg);
-        }
+        let _ = run_script_entry_reporting(state, ScriptRun::from_source(source), handler, args);
         Ok(())
     })
 }
@@ -345,49 +362,86 @@ pub(super) fn shared_set_min_max_values(state: &mut LuaState) -> LuaResult<u32> 
     let id = frame_id_from_stack(state, 1)?;
     let min = val_to_f64(stack_val(state, 2));
     let max = val_to_f64(stack_val(state, 3));
-    if let Some(value) = commit_widget_range(state, id, min, max)? {
-        fire_slider_range_changed(state, id, min, max)?;
-        let changed = {
-            let mut sim = borrow_state_mut(state)?;
-            apply_slider_value(&mut sim, id, value, true)
-        };
-        if let Some(value) = changed {
-            fire_value_changed(state, id, value, Some(false), ScriptSource::Stored)?;
-        }
-    }
+    set_widget_range(state, id, min, max)?;
     Ok(0)
 }
 
+/// A changed range runs `OnMinMaxChanged`, and then the old value applies again. A StatusBar:
+/// VERIFIED on Mists (clean room answer 343, part 3b), INFERRED on the other clients.
+fn set_widget_range(state: &mut LuaState, id: u64, min: f64, max: f64) -> LuaResult<()> {
+    let Some(change) = commit_widget_range(state, id, min, max)? else {
+        return Ok(());
+    };
+    fire_range_changed(state, id, change.min, max)?;
+    let Some(old_value) = change.old_value else {
+        return Ok(());
+    };
+    if !change.is_slider {
+        return set_statusbar_value(state, id, old_value, false);
+    }
+    let changed = {
+        let mut sim = borrow_state_mut(state)?;
+        apply_slider_value(&mut sim, id, old_value, true)
+    };
+    if let Some(value) = changed {
+        fire_value_changed(state, id, value, Some(false), ScriptSource::Stored)?;
+    }
+    Ok(())
+}
+
+struct RangeChange {
+    is_slider: bool,
+    min: f64,
+    /// None for a StatusBar that never got a value.
+    old_value: Option<f64>,
+}
+
+/// The range of a Slider or StatusBar, and its value if it ever got one.
+fn range_and_value(frame: &crate::widget::Frame) -> Option<((f64, f64), Option<f64>)> {
+    match frame.widget_type {
+        WidgetType::Slider => Some((
+            (frame.slider_min, frame.slider_max),
+            Some(frame.slider_value),
+        )),
+        WidgetType::StatusBar => Some((
+            (frame.statusbar_min, frame.statusbar_max),
+            frame.statusbar_has_value.then_some(frame.statusbar_value),
+        )),
+        _ => None,
+    }
+}
+
+/// Returns None when the range stays the same.
 fn commit_widget_range(
     state: &mut LuaState,
     id: u64,
     min: f64,
     max: f64,
-) -> LuaResult<Option<f64>> {
+) -> LuaResult<Option<RangeChange>> {
     let mut sim = borrow_state_mut(state)?;
     let Some(frame) = sim.widgets.get(id) else {
         return Ok(None);
     };
-    let widget_type = frame.widget_type;
-    let min = checked_range_minimum(widget_type, min, max)?;
-    let old_slider_value = if widget_type == WidgetType::Slider {
-        if frame.slider_min == min && frame.slider_max == max {
-            return Ok(None);
-        }
-        Some(frame.slider_value)
-    } else {
-        None
+    let min = checked_range_minimum(frame.widget_type, min, max)?;
+    let is_slider = frame.widget_type == WidgetType::Slider;
+    let old = range_and_value(frame).filter(|(range, _)| *range != (min, max));
+    let Some((_, old_value)) = old else {
+        return Ok(None);
     };
     if let Some(frame) = sim.widgets.get_mut_visual(id) {
         apply_widget_range(frame, min, max);
     }
-    if widget_type == WidgetType::Slider {
+    if is_slider {
         sim.widgets.mark_rect_dirty(id);
     }
-    Ok(old_slider_value)
+    Ok(Some(RangeChange {
+        is_slider,
+        min,
+        old_value,
+    }))
 }
 
-fn fire_slider_range_changed(state: &mut LuaState, id: u64, min: f64, max: f64) -> LuaResult<()> {
+fn fire_range_changed(state: &mut LuaState, id: u64, min: f64, max: f64) -> LuaResult<()> {
     let handlers = get_scripts_for_dispatch(state, id, "OnMinMaxChanged");
     if handlers.is_empty() {
         return Ok(());
@@ -395,9 +449,7 @@ fn fire_slider_range_changed(state: &mut LuaState, id: u64, min: f64, max: f64) 
     let frame = frame_ref(state, id)?;
     let args = [frame, Val::Num(min), Val::Num(max)];
     for_each_dispatch_script(state, &handlers, &args, |state, handler| {
-        if let Err(error_msg) = run_script_entry(state, handler, &args, protected_lua_pcall_state) {
-            call_error_handler_state(state, &error_msg);
-        }
+        let _ = run_script_entry_reporting(state, ScriptRun::STORED, handler, &args);
         Ok(())
     })
 }
@@ -428,7 +480,9 @@ fn apply_widget_range(frame: &mut crate::widget::Frame, min: f64, max: f64) {
         WidgetType::StatusBar => {
             frame.statusbar_min = min;
             frame.statusbar_max = max;
-            frame.statusbar_value = frame.statusbar_value.clamp(min, max);
+            if !frame.statusbar_has_value {
+                frame.statusbar_value = frame.statusbar_value.clamp(min, max);
+            }
             frame.statusbar_interpolated_value = frame.statusbar_interpolated_value.clamp(min, max);
             frame.statusbar_interpolation_target = frame
                 .statusbar_interpolation_target
@@ -530,10 +584,7 @@ fn fire_scroll_frame_event(
     call_args.push(frame_ref(state, frame_id)?);
     call_args.extend_from_slice(args);
     for_each_dispatch_script(state, &handlers, &call_args, |state, handler| {
-        let result = run_script_entry(state, handler, &call_args, protected_lua_pcall_state);
-        if let Err(error_msg) = result {
-            call_error_handler_state(state, &error_msg);
-        }
+        let _ = run_script_entry_reporting(state, ScriptRun::STORED, handler, &call_args);
         Ok(())
     })
 }
@@ -722,16 +773,26 @@ pub(super) fn get_scroll_child(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(super) fn set_scroll_child(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    if !can_change_protected_state_for(state, id) {
-        emit_addon_action_blocked(state, id, "SetScrollChild");
+    let child = scroll_child_id(state, stack_val(state, 2))?;
+    // The order of the checks is native (clean-room 407). The order on Wrath is UNKNOWN.
+    if child.is_none() && ACTIVE != ClientProfile::Wrath {
+        let usage = "Usage: self:SetScrollChild(scrollChild)";
+        return Err(usage_error(state, 2, usage));
+    }
+    if refuse_protected_change(state, id, "SetScrollChild") {
         return Ok(0);
     }
-    let child = stack_val(state, 2);
-    let Some(child_id) = extract_frame_id(state, child) else {
+    let Some(child_id) = child else {
         let mut sim = borrow_state_mut(state)?;
         crate::lua_api::frame::methods::widget_scroll::clear_scroll_child(&mut sim, id);
         return Ok(0);
     };
+    if refuse_protected_change(state, child_id, "SetScrollChild")
+        || is_attached_scroll_child(state, id, child_id)?
+    {
+        return Ok(0);
+    }
+    refuse_scroll_child_loop(state, id, child_id)?;
     {
         let mut sim = borrow_state_mut(state)?;
         crate::lua_api::frame::methods::widget_scroll::assign_scroll_child(
@@ -740,6 +801,45 @@ pub(super) fn set_scroll_child(state: &mut LuaState) -> LuaResult<u32> {
     }
     let _ = sync_child_to_rilua(state, id, "ScrollChild", child_id);
     Ok(0)
+}
+
+/// Only a frame can be a scroll child, not a region. The Wrath rule for a region is UNKNOWN:
+/// Wrath still takes it.
+fn scroll_child_id(state: &LuaState, child: Val) -> LuaResult<Option<u64>> {
+    let Some(id) = extract_frame_id(state, child) else {
+        return Ok(None);
+    };
+    let accepted =
+        ACTIVE == ClientProfile::Wrath || borrow_state(state)?.widgets.is_frame(id) == Some(true);
+    Ok(accepted.then_some(id))
+}
+
+/// The ScrollFrame itself and its ancestors cannot become its scroll child.
+fn refuse_scroll_child_loop(state: &LuaState, id: u64, child_id: u64) -> LuaResult<()> {
+    let sim = borrow_state(state)?;
+    if !would_create_parent_cycle(&sim.widgets, child_id, Some(id)) {
+        return Ok(());
+    }
+    // The native Wrath text is UNKNOWN: an error of our own, as in `SetParent`.
+    if ACTIVE == ClientProfile::Wrath {
+        return Err(rilua::runtime_error(
+            "SetScrollChild would create a parent cycle",
+        ));
+    }
+    let (scroll, child) = (region_label(&sim, id), region_label(&sim, child_id));
+    let message = format!("{scroll}:SetScrollChild(): Would create a loop adding child {child}");
+    Err(object_error(message_with_taint(state, &message)))
+}
+
+/// `SetParent` moves a scroll child away without ending its designation, so
+/// both must agree before a second assignment is a no-op.
+fn is_attached_scroll_child(state: &LuaState, id: u64, child_id: u64) -> LuaResult<bool> {
+    let sim = borrow_state(state)?;
+    let widgets = &sim.widgets;
+    Ok(
+        widgets.get(id).and_then(|frame| frame.scroll_child_id) == Some(child_id)
+            && widgets.get(child_id).and_then(|child| child.parent_id) == Some(id),
+    )
 }
 
 pub(super) fn update_scroll_child_rect(state: &mut LuaState) -> LuaResult<u32> {

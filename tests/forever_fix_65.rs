@@ -171,8 +171,8 @@ const SCRIPT3: &str = r#"
     local pairs = {
         {1075, 'Thorns', 'Causes 9 Nature damage to attackers.'},
         {8914, 'Thorns', 'Causes 12 Nature damage to attackers.'},
-        {6673, 'Battle Shout', 'Increases your melee attack power by 27.'},
-        {6192, 'Battle Shout', 'Increases your melee attack power by 51.'},
+        {6673, 'Battle Shout', 'Increases your melee attack power by 12.'},
+        {6192, 'Battle Shout', 'Increases your melee attack power by 36.'},
         {19852, 'Blessing of Wisdom',
             'Restores 24 mana every 5 seconds.'},
         {14819, 'Divine Spirit', 'Increases Spirit by 33.'},

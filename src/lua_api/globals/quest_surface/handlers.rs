@@ -1,10 +1,14 @@
 //! Quest surface handler functions registered into the Lua environment.
 
+#[cfg(not(feature = "client-wrath"))]
+use crate::lua_api::globals::real::stdlib_arguments::coerce_number;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_string_static, create_table, table_set,
 };
 use crate::lua_bridge::FromStack;
+#[cfg(not(feature = "client-wrath"))]
+use crate::lua_bridge::stack_val;
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
@@ -440,6 +444,33 @@ pub fn get_quest_log_is_auto_complete(state: &mut LuaState) -> LuaResult<u32> {
     };
     state.push(Val::Bool(auto_complete));
     Ok(1)
+}
+
+/// One number, the quest info ID (clean room answer 377). An argument that is no number reads the
+/// selected quest. A header, a bad index and a quest without a type give 0.
+#[cfg(not(feature = "client-wrath"))]
+pub fn get_quest_log_quest_type(state: &mut LuaState) -> LuaResult<u32> {
+    let index = coerce_number(state, stack_val(state, 1));
+    let quest_id = match index {
+        Some(index) => quest_id_at(state, index as i32)?.unwrap_or(0),
+        None => selected_quest_id(state)?,
+    };
+    let quest_type = quest_type_of(&borrow_state(state)?.quest_log_entries, quest_id);
+    state.push(Val::Num(f64::from(quest_type.unwrap_or(0))));
+    Ok(1)
+}
+
+/// The value of `C_QuestLog.GetQuestType`.
+#[cfg(modern_retail_api)]
+fn quest_type_of(log: &QuestLogState, quest_id: i32) -> Option<i32> {
+    log.offer_classifications.get(&quest_id)?.quest_type
+}
+
+/// The first result of `GetQuestTagInfo`; these clients have no `C_QuestLog.GetQuestType`.
+#[cfg(classic_client_api)]
+fn quest_type_of(log: &QuestLogState, quest_id: i32) -> Option<i32> {
+    let quest = log.entries.iter().find(|quest| quest.quest_id == quest_id);
+    quest?.tag_id
 }
 
 pub fn get_quest_log_pushable(state: &mut LuaState) -> LuaResult<u32> {

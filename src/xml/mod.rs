@@ -2,6 +2,7 @@
 pub use sim_xml::*;
 mod diagnostics;
 mod profile_templates;
+pub(crate) mod values;
 mod warning_schema;
 pub use diagnostics::{
     XmlDiagnosticContext, XmlIntrinsic, dynamic_intrinsics_by_top_level, top_level_element_tags,

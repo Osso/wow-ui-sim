@@ -1,6 +1,4 @@
-use super::{
-    button_text_child_id, frame_text_value, leading_wow_text_color, prepare_stripped_text,
-};
+use super::{button_text_child_id, frame_text_value, prepare_stripped_text};
 use crate::lua_api::methods::borrow_state_mut;
 use crate::widget::{Frame, WidgetType};
 use rilua::{LuaResult, vm::state::LuaState};
@@ -31,18 +29,11 @@ fn should_sync_button(frame: Option<&Frame>, changed: bool, has_text: bool) -> b
     })
 }
 
-fn store_text(
-    frame: &mut Frame,
-    text: &Option<String>,
-    stripped: &Option<String>,
-    color: Option<crate::widget::Color>,
-) {
+/// The color stays: a `|c` in the text colors glyphs only, also at the start of the text.
+fn store_text(frame: &mut Frame, text: &Option<String>, stripped: &Option<String>) {
     frame.text = text.clone();
     frame.text_stripped = stripped.clone();
     frame.text_segments.clear();
-    if let Some(color) = color {
-        frame.text_color = color;
-    }
 }
 
 pub(super) fn store_fontstring_text(
@@ -63,7 +54,7 @@ pub(super) fn store_fontstring_text(
     let next_text = drawn_text(text);
     let visible_change = drawn_text(&frame.text) != next_text;
     let stripped = prepare_stripped_text(WidgetType::FontString, text.clone());
-    store_text(frame, text, &stripped, leading_wow_text_color(text));
+    store_text(frame, text, &stripped);
     if !visible_change {
         return Ok(false);
     }
@@ -86,15 +77,13 @@ pub(super) fn update_text_frame(
     let editbox = frame.is_some_and(|f| f.widget_type == WidgetType::EditBox);
     let changed = tooltip || current != *text || plain != *stripped;
     let button = should_sync_button(frame, changed, text.is_some());
-    let color = leading_wow_text_color(text);
     // nil and "" have different storage but draw the same text.
     let visible_change = drawn_text(&current) != drawn_text(text);
-    let recolor = color.is_some_and(|c| frame.is_some_and(|f| f.text_color != c));
-    if tooltip || visible_change || drawn_text(&plain) != drawn_text(stripped) || recolor {
+    if tooltip || visible_change || drawn_text(&plain) != drawn_text(stripped) {
         sim.widgets.mark_visual_dirty(id);
     }
     if changed && let Some(frame) = sim.widgets.get_mut(id) {
-        store_text(frame, text, stripped, color);
+        store_text(frame, text, stripped);
         if editbox && current != *text {
             update_editbox(frame, visible_change);
         }

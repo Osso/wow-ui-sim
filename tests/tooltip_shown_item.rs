@@ -107,16 +107,44 @@ fn the_item_script_already_sees_the_new_item() {
         .unwrap();
 }
 
-/// Known gap: no worn item is found, so the stock compare function shows nothing more.
+#[cfg(classic_client_api)]
+#[test]
+fn only_the_worn_item_that_the_setter_named_is_equipped() {
+    env()
+        .exec(
+            r#"
+            assert(not Tip:IsEquippedItem())
+            Tip:SetInventoryItem("player", 1)
+            assert(Tip:IsEquippedItem() == true)
+            A_Admin.UnequipItem(1)
+            assert(Tip:IsEquippedItem() == false, "the item is not worn now")
+            A_Admin.EquipItem(1, 12640)
+            Tip:SetOwner(UIParent, "ANCHOR_NONE") -- the link of the shown item hides the tooltip
+            Tip:SetHyperlink(GetInventoryItemLink("player", 1))
+            assert(select(2, Tip:GetItem()) == GetInventoryItemLink("player", 1))
+            assert(Tip:IsEquippedItem() == false, "a link names no worn item")
+            Tip:SetBagItem(0, 1)
+            assert(Tip:IsEquippedItem() == false, "bag")
+            "#,
+        )
+        .unwrap();
+}
+
 #[cfg(feature = "client-wrath")]
 #[test]
-fn the_compare_method_is_on_tooltips_only_and_finds_no_item() {
+fn the_compare_method_is_on_tooltips_only_and_takes_two_indexes() {
     env()
         .exec(
             r#"
             Tip:SetInventoryItem("player", 1)
             local _, link = Tip:GetItem()
-            assert(Tip:SetHyperlinkCompareItem(link, 1, 1, Tip) == false)
+            local other = CreateFrame("GameTooltip", "CompareTip", UIParent)
+            other:SetOwner(UIParent, "ANCHOR_NONE")
+            assert(other:SetHyperlinkCompareItem(link, 1, 1, Tip) == true)
+            assert(other:GetItem() == GetItemInfo(12640))
+            assert(other:SetHyperlinkCompareItem(link, 2, 1, Tip) == false)
+            assert(other:SetHyperlinkCompareItem(link, 3, 1, Tip) == false)
+            assert(other:GetItem() == GetItemInfo(12640), "false keeps the content")
             AssertItem(12640, "after the compare call")
             assert(CreateFrame("Frame").SetHyperlinkCompareItem == nil)
             "#,

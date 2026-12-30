@@ -39,7 +39,8 @@ const SPELL_TOOLTIPS: &str = r#"
     local frost = C_Spell.GetSpellDescription(116)
     no_leaks(frost, 'Frostbolt')
     assert(frost:find('Frost damage', 1, true), 'Frostbolt damage clause: ' .. frost)
-    assert(frost:find('causing 59 to 62 Frost damage', 1, true), 'Frostbolt amount: ' .. frost)
+    -- 18 to 20, 0.2 for each of 4 levels, and 0.407 of the spell power, rounded. The client text has two spaces.
+    assert(frost:find('causing 60 to 62  Frost damage', 1, true), 'Frostbolt amount: ' .. frost)
     assert(frost:find('slowing movement speed by 40% for 5 sec', 1, true),
         'Frostbolt slow/duration: ' .. frost)
     local pain = C_Spell.GetSpellDescription(589)

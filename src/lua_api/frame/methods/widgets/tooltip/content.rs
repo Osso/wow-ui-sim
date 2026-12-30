@@ -1,34 +1,40 @@
 //! Tooltip content population methods.
 
 use super::super::shared::opt_string;
+use super::health_bar::{follow_unit_health, show_health_bar};
 use super::line_frames::{table_array_get, tooltip_line_from_table};
 use super::sizing::refresh_tooltip_geometry;
 use crate::c_api::action_macros::{
     MacroTarget, ResolvedAction, resolve_action, takes_attack_branch,
 };
 use crate::c_api::c_tooltip_info_equipment_set::equipment_set_tooltip;
+use crate::c_api::c_tooltip_info_hyperlink::parse::{HyperlinkRequest, parse};
 use crate::c_api::helpers::parse_numeric_string;
 use crate::c_api::merchant_repair::{bag_repair_quote, equipped_repair_quote};
 use crate::client_profile::ACTIVE;
+use crate::lua_api::frame::methods::core_state::show_or_hide;
 use crate::lua_api::globals::missing_surface::tooltip_info::{
-    cast_time_text, cost_range_rows, tooltip_for_button_spell, trade_skill_item_tooltip,
+    cast_time_text, cost_range_rows, tooltip_for_button_spell, trade_skill_item_tooltip, unit_guid,
 };
-use crate::lua_api::globals::real::wrath_spell_slots::{SpellSlot, spell_description};
+use crate::lua_api::globals::real::wrath_spell_slots::SpellSlot;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, call_function_state_multi, create_string,
     create_table, frame_id_from_stack, frame_ref, table_get, table_set, table_set_num,
     val_to_string,
 };
-use crate::lua_api::script_helpers::{
-    call_void_function_state, get_dispatch_script, run_script_entry,
-};
-use crate::lua_api::state::{SEEDED_LOCAL_CHARACTER_GUID, SimState};
+use crate::lua_api::script_helpers::{ScriptRun, get_dispatch_script, run_script_entry_reporting};
+use crate::lua_api::state::SimState;
 use crate::lua_api::tooltip::TooltipLine;
 use crate::lua_bridge::{FromStack, stack_val};
+use crate::spell_description_resolver::resolve_tooltip_description;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
-fn c_tooltip_info_method(state: &mut LuaState, method: &str, args: &[Val]) -> LuaResult<Val> {
+pub(super) fn c_tooltip_info_method(
+    state: &mut LuaState,
+    method: &str,
+    args: &[Val],
+) -> LuaResult<Val> {
     let globals = Val::Table(state.global);
     let namespace = table_get(state, globals, "C_TooltipInfo");
     let func = table_get(state, namespace, method);
@@ -43,10 +49,25 @@ fn apply_tooltip_table(
     tooltip: Val,
     spell_id: Option<u32>,
 ) -> LuaResult<bool> {
+    let lines = payload_lines(state, tooltip);
+    apply_payload_lines(state, tooltip_id, tooltip, lines, spell_id)
+}
+
+fn payload_lines(state: &mut LuaState, tooltip: Val) -> Vec<TooltipLine> {
     let lines_table = table_get(state, tooltip, "lines");
-    let word_wrap_min_width = tooltip_word_wrap_min_width(state, tooltip);
-    let lines = tooltip_lines_from_table(state, lines_table);
-    let allow_show_with_no_lines = tooltip_allows_showing_without_lines(state, tooltip_id)?;
+    tooltip_lines_from_table(state, lines_table)
+}
+
+fn apply_payload_lines(
+    state: &mut LuaState,
+    tooltip_id: u64,
+    tooltip: Val,
+    lines: Vec<TooltipLine>,
+    spell_id: Option<u32>,
+) -> LuaResult<bool> {
+    // The clear of the Mists rules ends this permission.
+    let allow_show_with_no_lines = !ACTIVE.follows_mists_tooltip_rules()
+        && tooltip_allows_showing_without_lines(state, tooltip_id)?;
     let has_lines = !lines.is_empty();
     set_primary_tooltip_data(state, tooltip_id, tooltip)?;
 
@@ -54,11 +75,10 @@ fn apply_tooltip_table(
         state,
         tooltip_id,
         lines,
-        word_wrap_min_width,
         spell_id,
         has_lines || allow_show_with_no_lines,
     )?;
-    super::row_textures::attach_socket_pictures(state, tooltip_id, lines_table)?;
+    super::row_textures::attach_socket_pictures(state, tooltip_id, tooltip)?;
     super::shown_item::record(state, tooltip_id, tooltip)?;
     Ok(has_lines)
 }
@@ -107,24 +127,34 @@ fn tooltip_allows_showing_without_lines(state: &LuaState, tooltip_id: u64) -> Lu
         .unwrap_or(false))
 }
 
+/// Replaces the rows. The clients with the Mists rules clear the tooltip first, and the caller
+/// ends with `run_script_then_show`. On these clients `visible` is false only for a payload
+/// without rows: the stock `PaperDollItemSlotButton_OnEnter` writes a text after an empty
+/// `SetInventoryItem`, so the tooltip hides but keeps its owner.
 pub(super) fn apply_tooltip_lines(
     state: &mut LuaState,
     tooltip_id: u64,
     lines: Vec<TooltipLine>,
-    word_wrap_min_width: Option<f32>,
     spell_id: Option<u32>,
     visible: bool,
 ) -> LuaResult<()> {
-    replace_tooltip_rows(state, tooltip_id, lines, word_wrap_min_width, spell_id)?;
+    let shown_by_caller = visible && ACTIVE.follows_mists_tooltip_rules();
+    if ACTIVE.follows_mists_tooltip_rules() {
+        super::line_data::clear_tooltip(state, tooltip_id)?;
+    }
+    replace_tooltip_rows(state, tooltip_id, lines, spell_id)?;
     super::rows::sync_replaced_rows(state, tooltip_id)?;
     let wrath = crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath;
     let mut sim = borrow_state_mut(state)?;
+    refresh_tooltip_geometry(&mut sim, tooltip_id);
     // 12340 content setters show the tooltip through `ShowThis`, which runs
     // `CalculateSize` synchronously (tooltip-addtexture-12340.md).
     if visible && wrath {
         super::sizing::size_wrath_tooltip_on_show(&mut sim, tooltip_id);
     }
-    sim.set_frame_visible(tooltip_id, visible);
+    if !shown_by_caller {
+        sim.set_frame_visible(tooltip_id, visible);
+    }
     Ok(())
 }
 
@@ -132,31 +162,21 @@ fn replace_tooltip_rows(
     state: &mut LuaState,
     tooltip_id: u64,
     lines: Vec<TooltipLine>,
-    word_wrap_min_width: Option<f32>,
     spell_id: Option<u32>,
 ) -> LuaResult<()> {
+    super::health_bar::hide_health_bar(state, tooltip_id)?;
     let mut sim = borrow_state_mut(state)?;
     let td = sim.tooltips.entry(tooltip_id).or_default();
     td.lines = lines;
+    td.anchored_left_lines = 0;
     super::attachments::release_tooltip_attachments(&mut sim, tooltip_id);
     let td = sim.tooltips.entry(tooltip_id).or_default();
-    if let Some(word_wrap_min_width) = word_wrap_min_width {
-        td.custom_word_wrap_min_width = Some(word_wrap_min_width);
-    }
     td.spell_id = spell_id;
-    td.item_link = None;
+    td.shown_item = None;
     td.unit_token = None;
     td.unit_name = None;
     td.unit_guid = None;
-    refresh_tooltip_geometry(&mut sim, tooltip_id);
     Ok(())
-}
-
-pub(super) fn tooltip_word_wrap_min_width(state: &mut LuaState, tooltip: Val) -> Option<f32> {
-    match table_get(state, tooltip, "wordWrapMinWidth") {
-        Val::Num(width) => Some(width as f32),
-        _ => None,
-    }
 }
 
 fn tooltip_lines_from_table(state: &mut LuaState, lines_table: Val) -> Vec<TooltipLine> {
@@ -172,14 +192,36 @@ fn tooltip_lines_from_table(state: &mut LuaState, lines_table: Val) -> Vec<Toolt
             state.top = saved_top;
             return lines;
         }
-        if let Some(parsed) = tooltip_line_from_table(state, line) {
-            lines.push(parsed);
-        }
+        lines.extend(row_from_table(state, line));
         index += 1;
     }
 }
 
+/// The row of a payload line; a plain line without text has none.
+pub(super) fn row_from_table(state: &mut LuaState, line: Val) -> Option<TooltipLine> {
+    // The stock Lua gives a line without a type of its own to `AddLine` or `AddDoubleLine`.
+    let is_plain = table_get(state, line, "type") == Val::Num(0.0);
+    tooltip_line_from_table(state, line).filter(|line| {
+        !is_plain || super::line_data::has_text(&line.left_text, line.right_text.as_deref())
+    })
+}
+
 fn populate_tooltip_from_method(
+    state: &mut LuaState,
+    tooltip_id: u64,
+    method: &str,
+    args: &[Val],
+    spell_id: Option<u32>,
+) -> LuaResult<bool> {
+    let has_lines = fill_from_method(state, tooltip_id, method, args, spell_id)?;
+    if has_lines {
+        run_script_then_show(state, tooltip_id, None)?;
+    }
+    Ok(has_lines)
+}
+
+/// Replaces the rows. The caller runs the script and shows the tooltip.
+fn fill_from_method(
     state: &mut LuaState,
     tooltip_id: u64,
     method: &str,
@@ -190,31 +232,41 @@ fn populate_tooltip_from_method(
     apply_tooltip_table(state, tooltip_id, tooltip, spell_id)
 }
 
-fn unit_guid_for_token(state: &LuaState, unit_token: &str) -> Option<String> {
-    let sim = borrow_state(state).ok()?;
-    match crate::lua_api::globals::unit_api::resolve_mouseover(&sim, unit_token) {
-        "player" => Some(SEEDED_LOCAL_CHARACTER_GUID.to_string()),
-        "target" => Some(
-            sim.current_target
-                .as_ref()
-                .map(|target| target.guid.clone())
-                .unwrap_or_else(|| "Creature-0000-00000000".to_string()),
-        ),
-        "focus" => Some(
-            sim.current_focus
-                .as_ref()
-                .map(|target| target.guid.clone())
-                .unwrap_or_else(|| "Creature-0000-00000000".to_string()),
-        ),
-        other => crate::lua_api::globals::unit_api::parse_party_index(other).and_then(|idx| {
-            (sim.party_group_active && idx < sim.party_members.len())
-                .then(|| format!("Player-0000-000000{:02}", idx + 2))
-        }),
+/// As `populate_tooltip_from_method`, with `script` on the new rows.
+fn populate_then_run(
+    state: &mut LuaState,
+    tooltip_id: u64,
+    method: &str,
+    args: &[Val],
+    spell_id: Option<u32>,
+    script: &str,
+) -> LuaResult<bool> {
+    let has_lines = fill_from_method(state, tooltip_id, method, args, spell_id)?;
+    if has_lines {
+        run_script_then_show(state, tooltip_id, Some(script))?;
     }
+    Ok(has_lines)
+}
+
+/// The end of a content setter: `script`, then the `Show` of Lua. It hides a tooltip without
+/// an owner, and `OnShow` runs only for a hidden one. VERIFIED on Mists (clean room answer 345,
+/// part 1), INFERRED on Era and Anniversary. On the other clients the rows are already shown.
+pub(super) fn run_script_then_show(
+    state: &mut LuaState,
+    tooltip_id: u64,
+    script: Option<&str>,
+) -> LuaResult<()> {
+    if let Some(script) = script {
+        fire_tooltip_script(state, tooltip_id, script);
+    }
+    if ACTIVE.follows_mists_tooltip_rules() {
+        show_or_hide(state, tooltip_id, true)?;
+    }
+    Ok(())
 }
 
 fn set_displayed_unit(state: &mut LuaState, tooltip_id: u64, unit_token: String) -> LuaResult<()> {
-    let unit_guid = unit_guid_for_token(state, &unit_token);
+    let unit_guid = unit_guid(state, &unit_token);
     let mut sim = borrow_state_mut(state)?;
     let Some(td) = sim.tooltips.get_mut(&tooltip_id) else {
         return Ok(());
@@ -232,7 +284,7 @@ pub(super) fn fire_tooltip_script(state: &mut LuaState, tooltip_id: u64, script_
     let Ok(self_ref) = frame_ref(state, tooltip_id) else {
         return;
     };
-    let _ = run_script_entry(state, &handler, &[self_ref], call_void_function_state);
+    let _ = run_script_entry_reporting(state, ScriptRun::STORED, &handler, &[self_ref]);
 }
 
 pub(super) fn fire_tooltip_script_with_args(
@@ -250,7 +302,7 @@ pub(super) fn fire_tooltip_script_with_args(
     let mut call_args = Vec::with_capacity(args.len() + 1);
     call_args.push(self_ref);
     call_args.extend_from_slice(args);
-    let _ = run_script_entry(state, &handler, &call_args, call_void_function_state);
+    let _ = run_script_entry_reporting(state, ScriptRun::STORED, &handler, &call_args);
 }
 
 pub(super) fn set_wrath_spell(state: &mut LuaState) -> LuaResult<u32> {
@@ -261,7 +313,7 @@ pub(super) fn set_wrath_spell(state: &mut LuaState) -> LuaResult<u32> {
     if let Some(record) = record {
         let spell_id = record.spell_id;
         let lines = wrath_spell_lines(state, record)?;
-        apply_tooltip_lines(state, tooltip_id, lines, None, Some(spell_id), true)?;
+        apply_tooltip_lines(state, tooltip_id, lines, Some(spell_id), true)?;
     }
     state.push(Val::Nil);
     Ok(1)
@@ -288,14 +340,15 @@ pub(super) fn set_wrath_equipment_set(state: &mut LuaState) -> LuaResult<u32> {
             .map(plain_tooltip_line)
             .collect()
     };
-    apply_tooltip_lines(state, tooltip_id, lines, None, None, true)?;
+    apply_tooltip_lines(state, tooltip_id, lines, None, true)?;
     Ok(0)
 }
 
 /// Name with the rank on the right, cost with the range on the right, cast time, description.
 fn wrath_spell_lines(state: &mut LuaState, record: SpellSlot) -> LuaResult<Vec<TooltipLine>> {
     let cast_ms = crate::spell_cast_times::cast_time_ms(record.spell_id);
-    let description = spell_description(record.spell_id);
+    let description =
+        resolve_tooltip_description(&*borrow_state(state)?, record.spell_id, false).text;
     let title = TooltipLine {
         right_text: Some(record.rank).filter(|rank| !rank.is_empty()),
         right_color: (0.5, 0.5, 0.5),
@@ -325,16 +378,22 @@ fn wrath_spell_lines(state: &mut LuaState, record: SpellSlot) -> LuaResult<Vec<T
 
 pub(super) fn set_spell_by_id(state: &mut LuaState) -> LuaResult<u32> {
     let tooltip_id = frame_id_from_stack(state, 1)?;
+    if ACTIVE.follows_mists_tooltip_rules() {
+        return super::native_setters::set_spell_by_id(state, tooltip_id);
+    }
     let spell_id = stack_val(state, 2);
     let spell_id_num = match spell_id {
         Val::Num(value) if value > 0.0 => Some(value as u32),
         _ => None,
     };
-    let has_lines =
-        populate_tooltip_from_method(state, tooltip_id, "GetSpellByID", &[spell_id], spell_id_num)?;
-    if has_lines {
-        fire_tooltip_script(state, tooltip_id, "OnTooltipSetSpell");
-    }
+    populate_then_run(
+        state,
+        tooltip_id,
+        "GetSpellByID",
+        &[spell_id],
+        spell_id_num,
+        "OnTooltipSetSpell",
+    )?;
     Ok(0)
 }
 
@@ -349,7 +408,7 @@ pub(super) fn set_shapeshift(state: &mut LuaState) -> LuaResult<u32> {
     };
 
     if crate::lua_api::globals::missing_surface::tooltip_info::uses_stance_spell_content() {
-        populate_tooltip_from_method(
+        fill_from_method(
             state,
             tooltip_id,
             "GetShapeshift",
@@ -361,7 +420,7 @@ pub(super) fn set_shapeshift(state: &mut LuaState) -> LuaResult<u32> {
         let tooltip_data = spell_tooltip_data(state, spell_id);
         set_primary_tooltip_data(state, tooltip_id, tooltip_data)?;
     }
-    fire_tooltip_script(state, tooltip_id, "OnTooltipSetSpell");
+    run_script_then_show(state, tooltip_id, Some("OnTooltipSetSpell"))?;
     Ok(0)
 }
 
@@ -381,51 +440,59 @@ pub(super) fn set_item_tooltip(
     item_id: u32,
 ) -> LuaResult<()> {
     let item = [Val::Num(f64::from(item_id))];
-    if populate_tooltip_from_method(state, tooltip_id, "GetItemByID", &item, None)? {
-        fire_tooltip_script(state, tooltip_id, "OnTooltipSetItem");
-    }
+    populate_then_run(
+        state,
+        tooltip_id,
+        "GetItemByID",
+        &item,
+        None,
+        "OnTooltipSetItem",
+    )?;
     Ok(())
 }
 
 pub(super) fn set_item_by_id(state: &mut LuaState) -> LuaResult<u32> {
     let tooltip_id = frame_id_from_stack(state, 1)?;
-    let item_id = stack_val(state, 2);
-    show_item_tooltip(state, tooltip_id, item_id)?;
-    Ok(0)
-}
-
-pub(super) fn show_item_tooltip(
-    state: &mut LuaState,
-    tooltip_id: u64,
-    item_id: Val,
-) -> LuaResult<()> {
-    let has_lines =
-        populate_tooltip_from_method(state, tooltip_id, "GetItemByID", &[item_id], None)?;
-    if has_lines {
-        fire_tooltip_script(state, tooltip_id, "OnTooltipSetItem");
+    if ACTIVE.follows_mists_tooltip_rules() {
+        return super::native_setters::set_item_by_id(state, tooltip_id);
     }
-    Ok(())
+    let item_id = stack_val(state, 2);
+    populate_then_run(
+        state,
+        tooltip_id,
+        "GetItemByID",
+        &[item_id],
+        None,
+        "OnTooltipSetItem",
+    )?;
+    Ok(0)
 }
 
 pub(super) fn set_toy_by_item_id(state: &mut LuaState) -> LuaResult<u32> {
     let tooltip_id = frame_id_from_stack(state, 1)?;
     let item_id = stack_val(state, 2);
-    let has_lines =
-        populate_tooltip_from_method(state, tooltip_id, "GetToyByItemID", &[item_id], None)?;
-    if has_lines {
-        fire_tooltip_script(state, tooltip_id, "OnTooltipSetItem");
-    }
+    populate_then_run(
+        state,
+        tooltip_id,
+        "GetToyByItemID",
+        &[item_id],
+        None,
+        "OnTooltipSetItem",
+    )?;
     Ok(0)
 }
 
 pub(super) fn set_heirloom_by_item_id(state: &mut LuaState) -> LuaResult<u32> {
     let tooltip_id = frame_id_from_stack(state, 1)?;
     let item_id = stack_val(state, 2);
-    let has_lines =
-        populate_tooltip_from_method(state, tooltip_id, "GetHeirloomByItemID", &[item_id], None)?;
-    if has_lines {
-        fire_tooltip_script(state, tooltip_id, "OnTooltipSetItem");
-    }
+    populate_then_run(
+        state,
+        tooltip_id,
+        "GetHeirloomByItemID",
+        &[item_id],
+        None,
+        "OnTooltipSetItem",
+    )?;
     Ok(0)
 }
 
@@ -436,10 +503,14 @@ pub(super) fn set_talent(state: &mut LuaState) -> LuaResult<u32> {
         stack_val(state, 3),
         stack_val(state, 4),
     ];
-    let has_lines = populate_tooltip_from_method(state, tooltip_id, "GetTalent", &args, None)?;
-    if has_lines {
-        fire_tooltip_script(state, tooltip_id, "OnTooltipSetSpell");
-    }
+    populate_then_run(
+        state,
+        tooltip_id,
+        "GetTalent",
+        &args,
+        None,
+        "OnTooltipSetSpell",
+    )?;
     Ok(0)
 }
 
@@ -450,7 +521,7 @@ pub(super) fn set_glyph(state: &mut LuaState) -> LuaResult<u32> {
     let info = glyph_socket_info(state, socket_id, talent_group)?;
     let label = glyph_tooltip_label(state, socket_id, info.glyph_id)?;
     set_tooltip_single_line(state, tooltip_id, label, info.spell_id)?;
-    fire_tooltip_script(state, tooltip_id, "OnTooltipSetSpell");
+    run_script_then_show(state, tooltip_id, Some("OnTooltipSetSpell"))?;
     Ok(0)
 }
 
@@ -517,6 +588,7 @@ fn value_as_u32(value: Option<Val>) -> Option<u32> {
     }
 }
 
+/// The caller ends with `run_script_then_show`.
 pub(super) fn set_tooltip_single_line(
     state: &mut LuaState,
     tooltip_id: u64,
@@ -524,7 +596,7 @@ pub(super) fn set_tooltip_single_line(
     spell_id: Option<u32>,
 ) -> LuaResult<()> {
     let line = plain_tooltip_line(label);
-    apply_tooltip_lines(state, tooltip_id, vec![line], None, spell_id, true)
+    apply_tooltip_lines(state, tooltip_id, vec![line], spell_id, true)
 }
 
 pub(super) fn plain_tooltip_line(text: String) -> TooltipLine {
@@ -536,7 +608,7 @@ pub(super) fn plain_tooltip_line(text: String) -> TooltipLine {
         right_color: (1.0, 1.0, 1.0),
         right_segments: Vec::new(),
         wrap: false,
-        texture: None,
+        attachments: Vec::new(),
         inset: 0.0,
     }
 }
@@ -557,11 +629,14 @@ pub(super) fn set_mount_by_spell_id(state: &mut LuaState) -> LuaResult<u32> {
         Val::Num(value) if value > 0.0 => Some(value as u32),
         _ => None,
     };
-    let has_lines =
-        populate_tooltip_from_method(state, tooltip_id, "GetMountBySpellID", &args, spell_id)?;
-    if has_lines {
-        fire_tooltip_script(state, tooltip_id, "OnTooltipSetSpell");
-    }
+    populate_then_run(
+        state,
+        tooltip_id,
+        "GetMountBySpellID",
+        &args,
+        spell_id,
+        "OnTooltipSetSpell",
+    )?;
     Ok(0)
 }
 
@@ -572,9 +647,20 @@ pub(super) fn set_companion_pet(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// The content script of a link; the other links have none.
+pub(super) fn link_script(request: &HyperlinkRequest) -> Option<&'static str> {
+    match request {
+        HyperlinkRequest::Item(_) => Some("OnTooltipSetItem"),
+        HyperlinkRequest::Spell(_) => Some("OnTooltipSetSpell"),
+        _ => None,
+    }
+}
+
 pub(super) fn set_hyperlink(state: &mut LuaState) -> LuaResult<u32> {
-    use crate::c_api::c_tooltip_info_hyperlink::parse::{HyperlinkRequest, parse};
     let tooltip_id = frame_id_from_stack(state, 1)?;
+    if ACTIVE.follows_mists_tooltip_rules() {
+        return super::native_setters::set_hyperlink(state, tooltip_id);
+    }
     let Some(link) = opt_string(state, 2) else {
         return Ok(0);
     };
@@ -591,16 +677,8 @@ pub(super) fn set_hyperlink(state: &mut LuaState) -> LuaResult<u32> {
     ];
     let has_lines =
         populate_tooltip_from_method(state, tooltip_id, "GetHyperlink", &args, spell_id)?;
-    if has_lines {
-        match request {
-            Some(HyperlinkRequest::Item(_)) => {
-                fire_tooltip_script(state, tooltip_id, "OnTooltipSetItem")
-            }
-            Some(HyperlinkRequest::Spell(_)) => {
-                fire_tooltip_script(state, tooltip_id, "OnTooltipSetSpell")
-            }
-            _ => {}
-        }
+    if has_lines && let Some(script) = request.as_ref().and_then(link_script) {
+        fire_tooltip_script(state, tooltip_id, script);
     }
     Ok(0)
 }
@@ -684,12 +762,30 @@ pub(super) fn set_unit(state: &mut LuaState) -> LuaResult<u32> {
     let tooltip_id = frame_id_from_stack(state, 1)?;
     let unit = stack_val(state, 2);
     let unit_token = val_to_string(state, unit.clone());
-    let has_lines = populate_tooltip_from_method(state, tooltip_id, "GetUnit", &[unit], None)?;
+    if ACTIVE.follows_mists_tooltip_rules() {
+        let known = super::native_setters::unit_has_guid(state, tooltip_id, &unit_token)?;
+        if !known {
+            state.push(Val::Bool(false));
+            return Ok(1);
+        }
+    }
+    let classic = ACTIVE.is_classic();
+    if classic {
+        super::line_data::clear_lines(state)?;
+        if let Some(unit_token) = &unit_token {
+            show_health_bar(state, tooltip_id, unit_token)?;
+        }
+    }
+    let has_lines = fill_from_method(state, tooltip_id, "GetUnit", &[unit], None)?;
     if has_lines {
         if let Some(unit_token) = unit_token {
+            follow_unit_health(state, tooltip_id, &unit_token)?;
             set_displayed_unit(state, tooltip_id, unit_token)?;
         }
         fire_tooltip_script(state, tooltip_id, "OnTooltipSetUnit");
+    }
+    if classic && (has_lines || ACTIVE.follows_mists_tooltip_rules()) {
+        show_or_hide(state, tooltip_id, has_lines)?;
     }
     state.push(Val::Bool(has_lines));
     Ok(1)
@@ -870,10 +966,25 @@ pub(super) fn replace_then_show(
     if !matches!(tooltip, Val::Table(_)) {
         return Ok(());
     }
-    match script {
-        Some(script) => apply_then_show(state, tooltip_id, tooltip, None, script)?,
-        None => apply_tooltip_table(state, tooltip_id, tooltip, None)?,
-    };
+    if let Some(script) = script {
+        apply_then_show(state, tooltip_id, tooltip, None, script)?;
+    } else {
+        show_payload(state, tooltip_id, tooltip, None, None)?;
+    }
+    Ok(())
+}
+
+/// The rows of a payload with the end of a content setter.
+pub(super) fn show_payload(
+    state: &mut LuaState,
+    tooltip_id: u64,
+    tooltip: Val,
+    spell_id: Option<u32>,
+    script: Option<&str>,
+) -> LuaResult<()> {
+    if apply_tooltip_table(state, tooltip_id, tooltip, spell_id)? {
+        run_script_then_show(state, tooltip_id, script)?;
+    }
     Ok(())
 }
 
@@ -886,11 +997,44 @@ fn apply_then_show(
     spell_id: Option<u32>,
     script: &str,
 ) -> LuaResult<bool> {
+    show_after_script(state, tooltip_id, script, |state| {
+        apply_tooltip_table(state, tooltip_id, tooltip, spell_id)
+    })
+}
+
+/// The rows of an item payload below `heading`, with `OnTooltipSetItem` before the tooltip
+/// shows.
+pub(super) fn apply_item_below_heading_then_show(
+    state: &mut LuaState,
+    tooltip_id: u64,
+    tooltip: Val,
+    heading: TooltipLine,
+) -> LuaResult<bool> {
+    show_after_script(state, tooltip_id, "OnTooltipSetItem", |state| {
+        let mut lines = vec![heading];
+        lines.extend(payload_lines(state, tooltip));
+        apply_payload_lines(state, tooltip_id, tooltip, lines, None)
+    })
+}
+
+fn show_after_script(
+    state: &mut LuaState,
+    tooltip_id: u64,
+    script: &str,
+    apply: impl FnOnce(&mut LuaState) -> LuaResult<bool>,
+) -> LuaResult<bool> {
+    if ACTIVE.follows_mists_tooltip_rules() {
+        let has_lines = apply(state)?;
+        if has_lines {
+            run_script_then_show(state, tooltip_id, Some(script))?;
+        }
+        return Ok(has_lines);
+    }
     let was_visible = borrow_state(state)?
         .widgets
         .get(tooltip_id)
         .is_some_and(|frame| frame.visible);
-    let has_lines = apply_tooltip_table(state, tooltip_id, tooltip, spell_id)?;
+    let has_lines = apply(state)?;
     if has_lines {
         borrow_state_mut(state)?.set_frame_visible(tooltip_id, was_visible);
         fire_tooltip_script(state, tooltip_id, script);
@@ -1042,43 +1186,56 @@ pub(super) fn set_existing_socket_gem(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn set_trade_player_item(state: &mut LuaState) -> LuaResult<u32> {
     let tooltip_id = frame_id_from_stack(state, 1)?;
     let slot = stack_val(state, 2);
-    let has_lines =
-        populate_tooltip_from_method(state, tooltip_id, "GetTradePlayerItem", &[slot], None)?;
-    if has_lines {
-        fire_tooltip_script(state, tooltip_id, "OnTooltipSetItem");
-    }
+    populate_then_run(
+        state,
+        tooltip_id,
+        "GetTradePlayerItem",
+        &[slot],
+        None,
+        "OnTooltipSetItem",
+    )?;
     Ok(0)
 }
 
 pub(super) fn set_trade_target_item(state: &mut LuaState) -> LuaResult<u32> {
     let tooltip_id = frame_id_from_stack(state, 1)?;
     let slot = stack_val(state, 2);
-    let has_lines =
-        populate_tooltip_from_method(state, tooltip_id, "GetTradeTargetItem", &[slot], None)?;
-    if has_lines {
-        fire_tooltip_script(state, tooltip_id, "OnTooltipSetItem");
-    }
+    populate_then_run(
+        state,
+        tooltip_id,
+        "GetTradeTargetItem",
+        &[slot],
+        None,
+        "OnTooltipSetItem",
+    )?;
     Ok(0)
 }
 
 pub(super) fn set_inbox_item(state: &mut LuaState) -> LuaResult<u32> {
     let tooltip_id = frame_id_from_stack(state, 1)?;
     let args = [stack_val(state, 2), stack_val(state, 3)];
-    let has_lines = populate_tooltip_from_method(state, tooltip_id, "GetInboxItem", &args, None)?;
-    if has_lines {
-        fire_tooltip_script(state, tooltip_id, "OnTooltipSetItem");
-    }
+    populate_then_run(
+        state,
+        tooltip_id,
+        "GetInboxItem",
+        &args,
+        None,
+        "OnTooltipSetItem",
+    )?;
     Ok(0)
 }
 
 pub(super) fn set_send_mail_item(state: &mut LuaState) -> LuaResult<u32> {
     let tooltip_id = frame_id_from_stack(state, 1)?;
     let args = [stack_val(state, 2)];
-    let has_lines =
-        populate_tooltip_from_method(state, tooltip_id, "GetSendMailItem", &args, None)?;
-    if has_lines {
-        fire_tooltip_script(state, tooltip_id, "OnTooltipSetItem");
-    }
+    populate_then_run(
+        state,
+        tooltip_id,
+        "GetSendMailItem",
+        &args,
+        None,
+        "OnTooltipSetItem",
+    )?;
     Ok(0)
 }
 
@@ -1091,17 +1248,13 @@ pub(super) fn set_trade_skill_item(state: &mut LuaState) -> LuaResult<u32> {
     super::shown_item::stamp_link(state, tooltip, "GetTradeSkillItem", &args)?;
     let has_lines = apply_tooltip_table(state, tooltip_id, tooltip, None)?;
     if has_lines {
-        fire_tooltip_script(state, tooltip_id, "OnTooltipSetItem");
+        run_script_then_show(state, tooltip_id, Some("OnTooltipSetItem"))?;
     }
     Ok(0)
 }
 
-pub(super) fn is_equipped_item(state: &mut LuaState) -> LuaResult<u32> {
-    let _tooltip_id = frame_id_from_stack(state, 1)?;
-    state.push(Val::Bool(false));
-    Ok(1)
-}
-
+/// This and `AdvanceSecondaryCompareItem` store an item that `SetCompareItem` does not read,
+/// so they have no visible effect (clean room answer 339: VERIFIED on Mists).
 pub(super) fn reset_secondary_compare_item(state: &mut LuaState) -> LuaResult<u32> {
     let _tooltip_id = frame_id_from_stack(state, 1)?;
     Ok(0)
@@ -1110,20 +1263,4 @@ pub(super) fn reset_secondary_compare_item(state: &mut LuaState) -> LuaResult<u3
 pub(super) fn advance_secondary_compare_item(state: &mut LuaState) -> LuaResult<u32> {
     let _tooltip_id = frame_id_from_stack(state, 1)?;
     Ok(0)
-}
-
-/// `SetHyperlinkCompareItem(link, index, shift, owner)` of Wrath. KNOWN GAP, not the
-/// native function: it never finds a worn item to compare, so the stock
-/// `GameTooltip_ShowCompareItem` shows no comparison tooltip.
-pub(super) fn set_hyperlink_compare_item(state: &mut LuaState) -> LuaResult<u32> {
-    let _tooltip_id = frame_id_from_stack(state, 1)?;
-    state.push(Val::Bool(false));
-    Ok(1)
-}
-
-pub(super) fn set_compare_item(state: &mut LuaState) -> LuaResult<u32> {
-    let _tooltip_id = frame_id_from_stack(state, 1)?;
-    state.push(Val::Bool(false));
-    state.push(Val::Bool(false));
-    Ok(2)
 }

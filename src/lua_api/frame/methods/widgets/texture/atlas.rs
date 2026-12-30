@@ -5,7 +5,7 @@ use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, frame_id_from_stack, val_to_string,
 };
 use crate::lua_bridge::stack_val;
-use crate::widget::WrapMode;
+use crate::widget::{TextureFilter, WrapMode};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
@@ -29,29 +29,46 @@ pub(super) fn set_atlas(state: &mut LuaState) -> LuaResult<u32> {
     let Some(atlas_name) = atlas_name else {
         return push_atlas_application_result(state, false);
     };
-    let use_atlas_size = opt_bool(state, 3).unwrap_or(false);
-    let wrap_modes = [6, 7].map(|index| wrap_mode_arg(state, index));
-    let applied = apply_atlas_name(state, id, atlas_name, use_atlas_size, wrap_modes, secret)?;
+    let request = read_atlas_request(state, atlas_name, secret);
+    let applied = apply_atlas_name(state, id, request)?;
     if input == Val::Nil {
         return Ok(0);
     }
     push_atlas_application_result(state, applied)
 }
 
-fn apply_atlas_name(
-    state: &LuaState,
-    id: u64,
-    atlas_name: String,
-    use_atlas_size: bool,
-    wrap_modes: [Option<WrapMode>; 2],
+struct AtlasRequest {
+    name: String,
+    layout: AtlasLayout,
     secret: bool,
-) -> LuaResult<bool> {
+}
+
+/// The arguments of `SetAtlas` after the atlas itself.
+fn read_atlas_request(state: &LuaState, name: String, secret: bool) -> AtlasRequest {
+    AtlasRequest {
+        name,
+        layout: AtlasLayout {
+            use_atlas_size: opt_bool(state, 3).unwrap_or(false),
+            texture_filter: Some(texture_filter_arg(state, 4)),
+            wrap_modes: [6, 7].map(|index| wrap_mode_arg(state, index)),
+        },
+        secret,
+    }
+}
+
+fn apply_atlas_name(state: &LuaState, id: u64, request: AtlasRequest) -> LuaResult<bool> {
+    let lookup = crate::atlas::get_render_atlas_info(&request.name);
+    let blank = request.name.trim().is_empty();
+    // An unresolved name changes nothing.
+    if lookup.is_none() && !blank {
+        return Ok(false);
+    }
     let mut sim = borrow_state_mut(state)?;
     let widgets = &mut sim.widgets;
     if let Some(frame) = widgets.get_mut(id)
-        && frame.secret_texture != secret
+        && frame.secret_texture != request.secret
     {
-        frame.secret_texture = secret;
+        frame.secret_texture = request.secret;
         widgets.mark_visual_dirty(id);
     }
     // Every atlas replaces the file size, which can be the layout size of a line.
@@ -61,32 +78,20 @@ fn apply_atlas_name(
     {
         widgets.mark_rect_dirty(id);
     }
-    if atlas_name.trim().is_empty() {
+    let Some(lookup) = lookup.filter(|_| !blank) else {
         clear_atlas_texture(widgets, id);
         return Ok(false);
-    }
-    let Some(lookup) = crate::atlas::get_render_atlas_info(&atlas_name) else {
-        write_texture_state(
-            widgets,
-            id,
-            [Some(atlas_name.as_str()), None],
-            clear_texture_source,
-        );
-        return Ok(false);
     };
-    let layout = AtlasLayout {
-        use_atlas_size,
-        wrap_modes,
-    };
-    apply_atlas(widgets, id, &atlas_name, &lookup, layout);
+    apply_atlas(widgets, id, &request.name, &lookup, request.layout);
     Ok(true)
 }
 
-/// The size and wrap arguments of `SetAtlas`.
+/// The size, wrap and filter arguments of `SetAtlas`; without a filter the present one stays.
 #[derive(Clone, Copy, Default)]
 pub(crate) struct AtlasLayout {
     use_atlas_size: bool,
     wrap_modes: [Option<WrapMode>; 2],
+    texture_filter: Option<TextureFilter>,
 }
 
 /// The drawn fields that `SetAtlas` writes on a texture, except names, secret flag and size.
@@ -98,6 +103,7 @@ struct TextureState {
     tex_coords_quad: Option<[f32; 8]>,
     tiles: [bool; 2],
     wrap_modes: [WrapMode; 2],
+    texture_filter: TextureFilter,
     slice: ((f32, f32, f32, f32), i32),
 }
 
@@ -110,9 +116,37 @@ impl TextureState {
             tex_coords_quad: frame.tex_coords_quad,
             tiles: [frame.horiz_tile, frame.vert_tile],
             wrap_modes: frame.wrap_modes,
+            texture_filter: frame.texture_filter,
             slice: (frame.texture_slice_margins, frame.texture_slice_mode),
         }
     }
+}
+
+/// Absent wrap modes stay, and an atlas that tiles repeats on that axis. The
+/// filter stays for the same atlas and wrap modes, where the native client
+/// returns early (INFERRED: the asset of `SetAtlas` is the atlas member).
+fn store_atlas_sampling(
+    frame: &mut crate::widget::Frame,
+    atlas_name: &str,
+    layout: AtlasLayout,
+    info: &crate::atlas::AtlasInfo,
+) {
+    let tiles = [info.tiles_horizontally, info.tiles_vertically];
+    let wrap_modes = std::array::from_fn(|axis| {
+        if tiles[axis] {
+            WrapMode::Repeat
+        } else {
+            layout.wrap_modes[axis].unwrap_or(frame.wrap_modes[axis])
+        }
+    });
+    let same_atlas = frame
+        .atlas
+        .as_deref()
+        .is_some_and(|atlas| atlas.eq_ignore_ascii_case(atlas_name));
+    if !same_atlas || frame.wrap_modes != wrap_modes {
+        frame.texture_filter = layout.texture_filter.unwrap_or(frame.texture_filter);
+    }
+    frame.wrap_modes = wrap_modes;
 }
 
 /// Write the atlas and texture names and the fields that `write` sets. The frame is drawn
@@ -260,9 +294,7 @@ pub(crate) fn apply_atlas_to_frame(
         if !rotating_bar {
             frame.tex_coords_quad = None;
         }
-        for (current, given) in frame.wrap_modes.iter_mut().zip(layout.wrap_modes) {
-            *current = given.unwrap_or(*current);
-        }
+        store_atlas_sampling(frame, atlas_name, layout, info);
         replace_tile_and_slice_state(frame, info);
     });
     if layout.use_atlas_size {
@@ -288,12 +320,6 @@ fn resize_to_atlas(
 fn replace_tile_and_slice_state(frame: &mut crate::widget::Frame, info: &crate::atlas::AtlasInfo) {
     frame.horiz_tile = info.tiles_horizontally;
     frame.vert_tile = info.tiles_vertically;
-    if info.tiles_horizontally {
-        frame.wrap_modes[0] = WrapMode::Repeat;
-    }
-    if info.tiles_vertically {
-        frame.wrap_modes[1] = WrapMode::Repeat;
-    }
     // A successful SetAtlas replaces the slice state. Slice metadata of the new
     // atlas is read from the atlas itself.
     frame.texture_slice_margins = (0.0, 0.0, 0.0, 0.0);
@@ -434,6 +460,7 @@ pub(super) fn set_texture(state: &mut LuaState) -> LuaResult<u32> {
         file_data_id,
         secret,
         wrap_modes,
+        texture_filter: texture_filter_arg(state, 5),
     };
     store_texture(&mut *borrow_state_mut(state)?, id, assignment);
     state.push(Val::Bool(success));
@@ -445,6 +472,7 @@ struct TextureAssignment {
     file_data_id: Option<i64>,
     secret: bool,
     wrap_modes: [WrapMode; 2],
+    texture_filter: TextureFilter,
 }
 
 /// Whether the source resolves. A secret source fails on an object that refuses secrets.
@@ -503,10 +531,7 @@ fn assign_texture(
     mut assignment: TextureAssignment,
     dimensions: Option<(u32, u32)>,
 ) -> bool {
-    // Clearing the texture keeps its wrap modes.
-    if assignment.path.is_none() && assignment.file_data_id.is_none() {
-        assignment.wrap_modes = frame.wrap_modes;
-    }
+    keep_sampling(frame, &mut assignment);
     let changed = texture_assignment_changed(frame, &assignment)
         || frame.texture_source_dimensions != dimensions;
     frame.texture = assignment.path;
@@ -514,11 +539,31 @@ fn assign_texture(
     frame.texture_file_data_id = assignment.file_data_id;
     frame.secret_texture = assignment.secret;
     frame.wrap_modes = assignment.wrap_modes;
+    frame.texture_filter = assignment.texture_filter;
     frame.color_texture = None;
     clear_atlas_owned_tex_coords(frame);
     frame.atlas = None;
     frame.atlas_tex_coords = None;
     changed
+}
+
+/// Clearing the texture keeps its wrap modes and filter. The native client
+/// returns early for the same asset and wrap modes, so the filter stays. A file
+/// that replaces an atlas member or a colour is a new asset (INFERRED for the
+/// atlas member).
+fn keep_sampling(frame: &crate::widget::Frame, assignment: &mut TextureAssignment) {
+    if assignment.path.is_none() && assignment.file_data_id.is_none() {
+        assignment.wrap_modes = frame.wrap_modes;
+        assignment.texture_filter = frame.texture_filter;
+        return;
+    }
+    let same_asset = frame.texture == assignment.path
+        && frame.texture_file_data_id == assignment.file_data_id
+        && frame.atlas.is_none()
+        && frame.color_texture.is_none();
+    if same_asset && frame.wrap_modes == assignment.wrap_modes {
+        assignment.texture_filter = frame.texture_filter;
+    }
 }
 
 pub(super) fn load_texture_source_dimensions(
@@ -598,9 +643,29 @@ fn texture_assignment_changed(
         || frame.texture_file_data_id != assignment.file_data_id
         || frame.secret_texture != assignment.secret
         || frame.wrap_modes != assignment.wrap_modes
+        || frame.texture_filter != assignment.texture_filter
         || frame.color_texture.is_some()
         || frame.atlas.is_some()
         || frame.atlas_tex_coords.is_some()
+}
+
+/// XML wrap attributes of a texture that no `SetTexture` or `SetAtlas` of its
+/// declaration takes. Only the stated axes change.
+pub(crate) fn set_wrap_modes_for_xml(state: &mut LuaState) -> LuaResult<u32> {
+    let id = frame_id_from_stack(state, 1)?;
+    let modes = [2, 3].map(|index| wrap_mode_arg(state, index));
+    if let Some(frame) = borrow_state_mut(state)?.widgets.get_mut_visual(id) {
+        for (current, given) in frame.wrap_modes.iter_mut().zip(modes) {
+            *current = given.unwrap_or(*current);
+        }
+    }
+    Ok(0)
+}
+
+fn texture_filter_arg(state: &LuaState, index: i32) -> TextureFilter {
+    val_to_string(state, stack_val(state, index)).map_or_else(TextureFilter::default, |name| {
+        TextureFilter::from_wow_str(&name)
+    })
 }
 
 /// `true` selects REPEAT and `false` CLAMP. INFERRED: an unknown name selects CLAMP.

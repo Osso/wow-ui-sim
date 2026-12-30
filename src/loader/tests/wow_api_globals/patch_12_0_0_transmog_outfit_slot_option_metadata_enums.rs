@@ -1,6 +1,7 @@
 //! Focused retail 12.0.0 transmog outfit slot-option metadata.
 
-#![cfg(feature = "retail-12-0-0")]
+// 12.1.7 (PTR) has more members.
+#![cfg(all(feature = "retail-12-0-0", not(feature = "client-ptr")))]
 
 use super::super::*;
 

@@ -58,6 +58,7 @@ fn create_frame_gives_each_type_its_input_defaults() {
         ("GameTooltip", NONE),
         ("Model", NONE),
         // Types outside the native table keep their input off.
+        #[cfg(not(feature = "client-wrath"))]
         ("ModelScene", NONE),
         ("PlayerModel", NONE),
         ("Minimap", NONE),

@@ -1,6 +1,6 @@
 use super::atlas::NUM_TIERS;
 
-pub(super) fn create_texture_sampler(device: &wgpu::Device) -> wgpu::Sampler {
+fn create_texture_sampler(device: &wgpu::Device) -> wgpu::Sampler {
     device.create_sampler(&wgpu::SamplerDescriptor {
         label: Some("WoW UI Texture Sampler"),
         address_mode_u: wgpu::AddressMode::ClampToEdge,
@@ -48,7 +48,7 @@ pub(super) fn create_glyph_atlas(
     (texture, view)
 }
 
-fn create_atlas_bind_group_layout(device: &wgpu::Device) -> wgpu::BindGroupLayout {
+pub(super) fn create_atlas_bind_group_layout(device: &wgpu::Device) -> wgpu::BindGroupLayout {
     device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
         label: Some("WoW UI Texture Bind Group Layout"),
         entries: &[
@@ -149,24 +149,23 @@ fn create_atlas_bind_group_entries<'a>(
     ]
 }
 
-pub(super) fn create_atlas_bind_groups(
+pub(super) fn create_atlas_bind_group(
     device: &wgpu::Device,
+    layout: &wgpu::BindGroupLayout,
     tier_views: [&wgpu::TextureView; NUM_TIERS],
     glyph_view: &wgpu::TextureView,
     bc1_view: &wgpu::TextureView,
     bc3_view: &wgpu::TextureView,
-    sampler: &wgpu::Sampler,
-) -> (wgpu::BindGroupLayout, wgpu::BindGroup) {
-    let layout = create_atlas_bind_group_layout(device);
+) -> wgpu::BindGroup {
     let views = atlas_bind_group_views(tier_views, glyph_view, bc1_view, bc3_view);
+    let sampler = create_texture_sampler(device);
     let glyph_sampler = create_glyph_sampler(device);
-    let entries = create_atlas_bind_group_entries(views, sampler, &glyph_sampler);
-    let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+    let entries = create_atlas_bind_group_entries(views, &sampler, &glyph_sampler);
+    device.create_bind_group(&wgpu::BindGroupDescriptor {
         label: Some("WoW UI Texture Bind Group"),
-        layout: &layout,
+        layout,
         entries: &entries,
-    });
-    (layout, bind_group)
+    })
 }
 
 #[cfg(test)]

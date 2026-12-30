@@ -5,7 +5,7 @@ See the [source investigation](../wiki/investigations/compile-bin-lockwatch.md).
 
 ## What it must do
 
-- [ ] `cargo test --test integration --no-run` without `tools` must retain `wow-sim` and omit the other five production binaries.
+- [ ] `cargo test --test 'integration_*' --no-run` without `tools` must retain `wow-sim` and omit the other five production binaries.
 - [ ] Existing integration and prefork cases, library tests, client profiles, and their runtime behavior must remain unchanged.
 - [ ] `--features tools` must enable explicit utility builds; existing GUI requirements remain in force.
 - [ ] Release aliases, native `--bin wow-cli` builds, and checked-in utility build scripts must enable `tools`, including release feature overrides.
@@ -18,26 +18,26 @@ See the [source investigation](../wiki/investigations/compile-bin-lockwatch.md).
 
 ## Folded test targets
 
-For folded libtest targets, use `--test integration -- --exact MODULE::CASE` in place of `--test TARGET -- --exact CASE`. `MODULE` has the old target name except for `classic_r20_health`, which maps to `classic_startup_b`. Preserve the original client feature gates. The two Forever modules from `patch-tests/` must be available without `optional-tests`. See the [target list and measurements](../wiki/investigations/compile-bin-lockwatch.md#aggregate-test-targets).
+For folded libtest targets, use `--test 'integration_*' -- --exact MODULE::CASE` in place of `--test TARGET -- --exact CASE`. `MODULE` has the old target name except for `classic_r20_health`, which maps to `classic_startup_b`. Preserve the original client feature gates. The two Forever modules from `patch-tests/` must be available without `optional-tests`. See the [target list and measurements](../wiki/investigations/compile-bin-lockwatch.md#aggregate-test-targets).
 
 ## Retail screen-clamp q3
 
 `autotests = false` disables Cargo's implicit test targets, not the
-`integration` target's module discovery. The test-harness build script discovers
-`tests/screen_clamp_q3.rs` once as an integration module. The optional-module
+module lists of the [integration targets](../remote-builds.md#integration-test-targets).
+One of them holds `tests/screen_clamp_q3.rs`. The optional-module
 list enables it only with `optional-tests`; the source also requires
-`client-retail`. Its eight ordinary tests run in the `integration` binary.
+`client-retail`. Its eight ordinary tests run in that integration binary.
 The `prefork_full_ui_case!` marker separately registers the single original
 GameTooltip case for `prefork_full_ui`; it is not a libtest case. Do not add
 a second standalone target for the same source file.
 
 On Linux, enable `client-retail` and `optional-tests` and check the lists
-before interpreting GREEN or RED. Expect eight matches under `integration`
+before interpreting GREEN or RED. Expect eight matches under the integration targets
 and one under `prefork_full_ui`:
 
 ```sh
-cargo test --no-default-features --features sound,gui,casc,client-retail,optional-tests --test integration -- screen_clamp_q3:: --list
-cargo test --no-default-features --features sound,gui,casc,client-retail,optional-tests --test prefork_full_ui -- --list screen_clamp_q3::
+cargo test --no-default-features --features sound,gui,casc,client-retail,optional-tests --test 'integration_*' -- screen_clamp_q3:: --list
+cargo test --no-default-features --features sound,gui,casc,client-retail,prefork-full-ui,optional-tests --test prefork_full_ui -- --list screen_clamp_q3::
 ```
 
 ## Implementation inventory

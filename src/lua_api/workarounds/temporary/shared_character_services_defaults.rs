@@ -18,23 +18,6 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
         return Ok(());
     }
     lua.exec(SHARED_CHARACTER_SERVICES_DEFAULTS_LUA)?;
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Ptr
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
-        // The promotional-upgrade inventory is not modeled yet. R22 verifies
-        // false without a qualifying promotion on Retail and PTR.
-        lua.exec(
-            r#"
-            if rawget(C_SharedCharacterServices, "HasFreePromotionalUpgrade") == nil then
-                function C_SharedCharacterServices.HasFreePromotionalUpgrade()
-                    return false
-                end
-            end
-        "#,
-        )?;
-    }
     Ok(())
 }
 

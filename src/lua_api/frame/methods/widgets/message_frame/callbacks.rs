@@ -6,7 +6,8 @@ use crate::lua_api::methods::{
     frame_ref, get_or_create_frame_fields, table_get, table_set,
 };
 use crate::lua_api::script_helpers::{
-    current_rust_args, new_rust_script_closure, root_dispatch_values, rust_closure_upvalues,
+    call_error_handler_state, current_rust_args, new_rust_script_closure, root_dispatch_values,
+    rust_closure_upvalues,
 };
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
@@ -205,7 +206,10 @@ pub(super) fn call_display_refreshed_callbacks(
             .map(|t| t.get_int(i as i64))
             .unwrap_or(Val::Nil);
         if matches!(cb, Val::Function(_)) {
-            let _ = call_function_state(state, cb, &[self_val]);
+            // The original loop is `secureexecuterange`: it reports an error and goes on.
+            if let Err(error) = call_function_state(state, cb, &[self_val]) {
+                call_error_handler_state(state, &error.to_string());
+            }
         }
     }
     state.top = saved_top;
@@ -223,7 +227,7 @@ pub(super) fn call_scroll_changed_callback(
         return Ok(());
     }
     let self_val = frame_ref(state, frame_id)?;
-    let _ = call_function_state(state, cb, &[self_val, Val::Num(offset as f64)]);
+    call_function_state(state, cb, &[self_val, Val::Num(offset as f64)])?;
     Ok(())
 }
 

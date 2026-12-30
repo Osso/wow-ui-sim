@@ -9,6 +9,41 @@ fn load_source(env: &WowLuaEnv, relative: &str) {
     env.exec(&std::fs::read_to_string(path).unwrap()).unwrap();
 }
 
+/// Clean room answer 393, b. INFERRED: the simulated server refuses a bow for slot 16.
+#[test]
+fn a_bow_goes_only_in_the_ranged_slot() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local SWORD, BOW = 25, 2504
+        local function worn(slot) return GetInventoryItemID("player", slot) end
+        A_Admin.ClearBags()
+        for slot = 1, 19 do A_Admin.UnequipItem(slot) end
+        A_Admin.EquipItem(16, SWORD)
+        A_Admin.AddBagItem(0, 1, BOW)
+
+        C_Container.PickupContainerItem(0, 1)
+        assert(C_PaperDollInfo.CursorCanGoInSlot(18), "ranged slot")
+        assert(not C_PaperDollInfo.CursorCanGoInSlot(16), "main hand")
+        assert(not C_PaperDollInfo.CursorCanGoInSlot(17), "off hand")
+        ClearCursor()
+
+        for _, slot in ipairs({ 0, 20 }) do
+            local ok, message = pcall(C_Item.EquipItemByName, BOW, slot)
+            assert(not ok and message:find("Invalid inventory dstSlot", 1, true), tostring(message))
+        end
+        C_Item.EquipItemByName(BOW, 16)
+        assert(worn(16) == SWORD and worn(18) == nil, "slot 16 refuses the bow")
+        assert(C_Container.GetContainerItemID(0, 1) == BOW, "the bow stays in the bag")
+
+        C_Item.EquipItemByName(BOW)
+        assert(worn(18) == BOW and worn(16) == SWORD, "the bow leaves the main hand as it is")
+        assert(C_Container.GetContainerItemID(0, 1) == nil, "the bow left the bag")
+        "#,
+    )
+    .unwrap();
+}
+
 #[test]
 fn forever_paper_doll_initializes_real_equipment_buttons() {
     let env = WowLuaEnv::new().unwrap();

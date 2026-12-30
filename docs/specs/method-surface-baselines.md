@@ -8,6 +8,7 @@ Each widget type exposes the methods of the same type in the native client, and 
 - [x] A type name without a list is an error (`no native method list for widget type '...'`). The exceptions are the XML intrinsics before their template is loaded and `SimpleWindow`; they use the list of their `WidgetType`.
 - [x] `ModelFFX`, `MapScene`, `UiCamera` and `TaxiRouteFrame` follow the section below.
 - [x] `CreateFrame` rejects a name that the client does not have. Era and Anniversary have no `ArchaeologyDigSiteFrame`, `QuestPOIFrame` and `ScenarioPOIFrame`; only Retail, PTR and Forever have `RadialProgress`.
+- [x] Wrath has no `ModelScene`: `CreateFrame` rejects it and an XML element makes no frame. **INFERRED**: the `UI.xsd` of 3.3.5a does not declare the type and no Wrath UI file names it.
 - [x] On Retail, PTR and Forever, `CreateFrame` knows the type `Checkout` and `GetObjectType()` of that object returns `BlizzardCheckout`. **VERIFIED** (clean room answer 238). **INFERRED:** `CreateFrame("BlizzardCheckout")` fails.
 - [x] `WorldFrame` has the methods of `Frame`.
 - [x] Wrath has no native list. It keeps the hand-written exclusions in `wrath_filter.rs`.
@@ -46,6 +47,7 @@ wowless does not list these two native types. The source of each label is clean 
 
 ## Tests asserting this spec
 
+- `tests/frame_creation.rs` (`wrath_has_no_model_scene`) — Wrath rejects `ModelScene`.
 - `tests/method_diff_coverage.rs` — extra, missing and creatable types on the six clients with a list.
 - `tests/widget_type_methods.rs` — method tests of stock code, unknown type names, native types that wowless does not list, and the types that Era does not have.
 - `src/lua_api/methods/frame_metatable.rs` (unit test) — a type name without a list is an error.

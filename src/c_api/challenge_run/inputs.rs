@@ -116,18 +116,22 @@ pub(crate) fn activate_run(state: &mut LuaState, run: ActiveRun) -> LuaResult<()
 }
 
 fn remove_run(state: &mut LuaState) -> LuaResult<Option<i32>> {
-    let (run, timers) = {
+    let (run, timers, left_scenario) = {
         let mut sim = borrow_state_mut(state)?;
         let run = sim.challenge_run.active.take();
         sim.challenge_run.resettable = false;
         let timers = std::mem::take(&mut sim.challenge_run.timers);
         sim.challenge_run.criteria.clear();
         sim.scenario.steps.clear();
-        sim.scenario.in_scenario = false;
-        (run, timers)
+        sim.scenario.scenario_id = 0;
+        let left_scenario = std::mem::take(&mut sim.scenario.in_scenario);
+        (run, timers, left_scenario)
     };
     for id in timers.keys() {
         dispatch_event_now(state, "WORLD_STATE_TIMER_STOP", &[Val::Num(f64::from(*id))])?;
+    }
+    if left_scenario {
+        dispatch_event_now(state, "SCENARIO_UPDATE", &[Val::Nil])?;
     }
     Ok(run.map(|run| run.event_map_id))
 }

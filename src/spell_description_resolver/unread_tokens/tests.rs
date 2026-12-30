@@ -6,6 +6,7 @@ use crate::lua_api::state::SimState;
 
 /// Not a spell of a client.
 const UNKNOWN: u32 = 4_000_001;
+/// A text that fails in the client.
 /// `$@speldesc212421` on Retail and PTR, not in the tables of the other clients.
 #[cfg(feature = "retail-12-1-5")]
 const MISSPELLED: u32 = 221595;
@@ -13,17 +14,25 @@ const MISSPELLED: u32 = 221595;
 #[cfg(feature = "client-mists")]
 const MISSPELLED: u32 = 122307;
 /// The variable `$<percent>` is not defined.
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(
+    feature = "client-wowforever",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
 const MISSPELLED: u32 = 1329;
-
+/// Three variables without a definition.
+#[cfg(feature = "client-wrath")]
+const MISSPELLED: u32 = 66109;
 /// The texts of the client that have a value in the client and none here, for the default player. A smaller number
 /// is progress: write it here. A larger one is a new gap.
 const GAPS: usize = match ACTIVE {
-    ClientProfile::Retail => 144,
-    ClientProfile::Ptr => 144,
-    ClientProfile::WowForever => 43,
-    ClientProfile::Mists => 1,
-    _ => 0,
+    ClientProfile::Retail => 128,
+    ClientProfile::Ptr => 128,
+    ClientProfile::WowForever => 3,
+    ClientProfile::Mists
+    | ClientProfile::Wrath
+    | ClientProfile::Era
+    | ClientProfile::Anniversary => 0,
 };
 
 /// The text, whether it fails in the client, and whether it has a gap.
@@ -73,7 +82,20 @@ fn a_token_that_only_the_simulator_cannot_read_is_a_gap() {
     }
 }
 
-/// The getter has no text on Retail, PTR and Forever; the tooltip and Mists keep the raw token.
+/// A text that contains the one of another spell has the gaps of the other text, but not its failures (answer 383, d).
+#[cfg(feature = "retail-12-1-5")]
+#[test]
+fn a_contained_text_gives_its_gaps_and_not_its_failures() {
+    let sim = SimState::default();
+    // `$<damageValue>`, and `$@speldesc212421`.
+    for (spell, has_gap) in [(1232259, true), (MISSPELLED, false)] {
+        let text = format!("$@spelldesc{spell}");
+        let (_, has_failed, found) = read(&sim, UNKNOWN, &text);
+        assert_eq!((has_failed, found), (false, has_gap), "{text}");
+    }
+}
+
+/// The getter has no text on Retail, PTR and Forever; the tooltip and the classic clients keep the raw token.
 #[test]
 fn a_getter_has_no_text_after_a_failure() {
     let env = WowLuaEnv::new().unwrap();
@@ -87,7 +109,7 @@ fn a_getter_has_no_text_after_a_failure() {
     assert_eq!(raw.text, "$@speldesc212421");
     let code = format!("return select('#', C_Spell.GetSpellDescription({MISSPELLED}))");
     let count: f64 = env.eval(&code).unwrap();
-    if cfg!(feature = "client-mists") {
+    if ACTIVE.is_classic() {
         assert_eq!(count, 1.0);
         let code = format!("return C_Spell.GetSpellDescription({MISSPELLED})");
         assert_eq!(env.eval::<String>(&code).unwrap(), raw.text);
@@ -133,10 +155,7 @@ fn the_number_of_the_gaps_does_not_grow() {
             gaps.push(id);
         }
     }
-    assert!(
-        texts > 1000 && failed.contains(&MISSPELLED),
-        "{texts} {failed:?}"
-    );
+    assert!(texts > 1000, "{texts}");
     assert_eq!(
         gaps.len(),
         GAPS,

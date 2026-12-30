@@ -481,8 +481,17 @@ fn missing_known_and_unknown_numeric_sources_return_zero_and_empty() {
         cast_count(&env, id, 0, false);
         display(&env, id, "", false);
     }
-    // UNKNOWN R88k.5 line 11623 / R88p.p2 (#1231): do not assert 4294967295
-    // conversion outcomes or the old maximum-style range error for identifiers.
+    // Clean room answer 347, part 3: a number outside int32 is no spell and no error.
+    for id in [
+        "4294967295",
+        "4294967296 + 19750",
+        "0/0",
+        "math.huge",
+        "'4294967295'",
+    ] {
+        cast_count(&env, id, 0, false);
+        display(&env, id, "", false);
+    }
 }
 
 #[test]
@@ -692,8 +701,6 @@ fn queries_are_read_only_and_environments_and_result_replacements_isolated() {
 #[cfg(feature = "retail-12-1-5")]
 #[test]
 fn retail_identifier_conversion_matches_the_signed32_subset() {
-    // R88k.5 line 11623 / R88p.p2: exceptional outcomes depend on UNKNOWN FP configuration.
-    // Keep only VERIFIED represented numbers and ordinary type errors.
     let env = fixture(false);
     cast_count(&env, "19750.5", 7, false);
     cast_count(&env, "642.5", 2, false);
@@ -1218,6 +1225,19 @@ fn r88p_mask32_admits_bank_tabs_and_recursive_children_live() {
     cast_count(&env, "19750", 7, false);
     clear_count(&env, 19750);
     cast_count(&env, "19750", 0, false);
+}
+
+/// PTR has nine account tabs, up to `Enum.BagIndex.AccountBankTab_9` = 23.
+#[cfg(feature = "client-ptr")]
+#[test]
+fn ptr_mask32_admits_the_last_account_tab_and_no_later_bag() {
+    let env = fixture(false);
+    copy_reagent_stack(&env, 19750, (23, 1), 4);
+    copy_reagent_stack(&env, 642, (24, 1), 5);
+    cast_count(&env, "19750", 7, false);
+    reagent_masks(&env, 32);
+    cast_count(&env, "19750", 11, false);
+    cast_count(&env, "642", 2, false);
 }
 
 #[cfg(feature = "retail-12-1-5")]

@@ -1,11 +1,11 @@
 use super::simple_html::{get_simple_html_font, is_simple_html_frame, set_simple_html_font};
 use super::{
     MeasurementInputChange, frame_text_value, get_string_width, measure_text_width,
-    refresh_after_measurement_input_change, set_text,
+    measure_wrapped_width, refresh_after_measurement_input_change, set_text,
 };
 use crate::lua_api::frame::methods::button_anchor_hierarchy::{
-    apply_font_source_to_frame, is_edit_box, is_font_string, read_font_object_fields,
-    relink_font_dependent, store_font_object_for_frame,
+    apply_font_source_to_frame, font_object_of_font_string, is_edit_box, is_font_string,
+    read_font_object_fields, relink_font_dependent, store_font_object_for_frame,
 };
 use crate::lua_api::frame::methods::core_state::size::store_width;
 use crate::lua_api::globals::font_strings_collection::fonts::{
@@ -18,7 +18,7 @@ use crate::lua_api::methods::{
 };
 use crate::lua_bridge::stack_val;
 use crate::render::font::same_font_file;
-use crate::widget::FontProperties;
+use crate::widget::{FontProperties, WidgetType};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
@@ -44,7 +44,7 @@ pub(crate) fn set_formatted_text(state: &mut LuaState) -> LuaResult<u32> {
     let formatted_text = if let Some(cached) = &cached {
         cached.result.clone()
     } else {
-        format_text_arg(state, formatter)?
+        limited_format_text(state, id, formatter)?
     };
 
     let cached_width_hint = cached.as_ref().and_then(|cached| cached.width_hint);
@@ -68,6 +68,14 @@ fn apply_formatted_text_update(
     replace_text_stack_arg(state, &formatted_text);
     set_text(state)?;
     ensure_intrinsic_formatted_text_width(state, id)
+}
+
+fn limited_format_text(state: &mut LuaState, id: u64, formatter: Val) -> LuaResult<String> {
+    let mut text = format_text_arg(state, formatter)?;
+    if let Some(frame) = borrow_state(state)?.widgets.get(id) {
+        frame.limit_formatted_text(&mut text);
+    }
+    Ok(text)
 }
 
 fn format_text_arg(state: &mut LuaState, formatter: Val) -> LuaResult<String> {
@@ -387,7 +395,7 @@ fn apply_font_args(
         let current = frame.font.as_deref();
         !current.is_some_and(|current| same_font_file(current, new))
     });
-    let size = size.filter(|&s| frame.font_size != s);
+    let size = size.filter(|&s| frame.loads_font_size(s));
     let parsed = flags.map(|f| crate::widget::FontFlags::from_wow_str(&f));
     let flags_changed = parsed.filter(|&p| p != frame.font_flags);
     let changed = file_changed || size.is_some() || flags_changed.is_some();
@@ -395,7 +403,7 @@ fn apply_font_args(
         frame.font = Some(f);
     }
     if let Some(s) = size {
-        frame.font_size = s;
+        frame.load_font_size(s);
     }
     if let Some(p) = flags_changed {
         frame.font_flags = p;
@@ -446,13 +454,13 @@ pub(crate) fn set_font_height(state: &mut LuaState) -> LuaResult<u32> {
     apply_font_height(state, false)
 }
 
-/// As `SetFontHeight`, and a changed height turns the pixel rounding of the
-/// line height off for good (answer 211).
+/// Scales the text to a changed height without a new font face (answer 288). It
+/// turns the pixel rounding of the line height off for good (answer 211).
 pub(crate) fn set_text_height(state: &mut LuaState) -> LuaResult<u32> {
     apply_font_height(state, true)
 }
 
-fn apply_font_height(state: &mut LuaState, exact_when_changed: bool) -> LuaResult<u32> {
+fn apply_font_height(state: &mut LuaState, keeps_face: bool) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let Val::Num(height) = stack_val(state, 2) else {
         return Ok(0);
@@ -462,11 +470,19 @@ fn apply_font_height(state: &mut LuaState, exact_when_changed: bool) -> LuaResul
     let Some(frame) = sim.widgets.get_mut(id) else {
         return Ok(0);
     };
-    if frame.font_size == height {
+    let changed = if keeps_face {
+        frame.font_size != height
+    } else {
+        frame.loads_font_size(height)
+    };
+    if !changed {
         return Ok(0);
     }
-    frame.font_size = height;
-    frame.font_string_exact_line_height |= exact_when_changed;
+    if keeps_face {
+        frame.scale_text_to_height(height);
+    } else {
+        frame.load_font_size(height);
+    }
     drop(sim);
     refresh_after_measurement_input_change(state, id, MeasurementInputChange::FontResource);
     Ok(0)
@@ -496,6 +512,9 @@ pub(crate) fn set_font_object(state: &mut LuaState) -> LuaResult<u32> {
         store_font_object_for_frame(state, id, Val::Nil)?;
         return Ok(0);
     }
+    if stack_val(state, 2) == Val::Nil && is_font_owning_message_frame(state, id)? {
+        return Err(runtime_error("Usage: self:SetFontObject(font)"));
+    }
     let font_object = resolve_font_object_arg(state, stack_val(state, 2))?;
     if !bind_frame_font_source(state, id, font_object)? {
         return Ok(0);
@@ -504,14 +523,35 @@ pub(crate) fn set_font_object(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// The native MessageFrame owns a Font (VERIFIED for Retail and Forever, clean-room answer 36).
+fn is_font_owning_message_frame(state: &LuaState, id: u64) -> LuaResult<bool> {
+    if !crate::client_profile::ACTIVE.shares_retail_12_api() {
+        return Ok(false);
+    }
+    Ok(borrow_state(state)?.widgets.get(id).is_some_and(|frame| {
+        frame.widget_type == WidgetType::MessageFrame
+            && frame
+                .object_type_name
+                .as_deref()
+                .is_none_or(|name| name == "MessageFrame")
+    }))
+}
+
 /// Link the frame to `source`. A new link of an EditBox ends its local
 /// overrides, and later changes of `source` reach it.
 fn bind_frame_font_source(state: &mut LuaState, id: u64, source: Val) -> LuaResult<bool> {
+    if is_font_owning_message_frame(state, id)? {
+        return link_owned_font(state, id, source).map(|previous| previous.is_some());
+    }
     if !is_edit_box(&*borrow_state(state)?, id) {
         return store_font_object_for_frame(state, id, source);
     }
     let changed = if crate::client_profile::ACTIVE.shares_retail_12_api() {
-        link_owned_edit_box_font(state, id, source)?
+        let previous = link_owned_font(state, id, source)?;
+        if let Some(previous) = previous {
+            relink_font_dependent(&mut *borrow_state_mut(state)?, id, previous, source);
+        }
+        previous.is_some()
     } else {
         store_font_object_for_frame(state, id, source)?
     };
@@ -521,16 +561,16 @@ fn bind_frame_font_source(state: &mut LuaState, id: u64, source: Val) -> LuaResu
     Ok(changed)
 }
 
-/// Retail 12 gives an EditBox a Font object of its own, which inherits `source`.
-fn link_owned_edit_box_font(state: &mut LuaState, id: u64, source: Val) -> LuaResult<bool> {
+/// Retail 12 gives an EditBox and a MessageFrame a Font object of its own, which inherits
+/// `source`. Returns the previous source if the link changed.
+fn link_owned_font(state: &mut LuaState, id: u64, source: Val) -> LuaResult<Option<Val>> {
     let font = get_or_create_frame_font(state, id);
     let previous = table_get_static(state, font, "__fontObject");
     if previous == source {
-        return Ok(false);
+        return Ok(None);
     }
     link_font_source(state, font, source)?;
-    relink_font_dependent(&mut *borrow_state_mut(state)?, id, previous, source);
-    Ok(true)
+    Ok(Some(previous))
 }
 
 fn set_simple_html_font_object(state: &mut LuaState, id: u64) -> LuaResult<u32> {
@@ -574,8 +614,7 @@ fn simple_html_font_flags(outline: crate::widget::TextOutline) -> String {
 pub(crate) fn get_font_object(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let font_object = if is_font_string(&*borrow_state(state)?, id) {
-        let store = get_or_create_font_object_store(state);
-        table_get(state, store, &id.to_string())
+        font_object_of_font_string(state, id)
     } else {
         get_or_create_frame_font(state, id)
     };
@@ -613,9 +652,10 @@ pub(crate) fn get_unbounded_string_width(state: &mut LuaState) -> LuaResult<u32>
 
 pub(crate) fn get_wrapped_width(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let string_width = measure_text_width(state, id);
-    let wrap_width = read_active_wrap_width(state, id);
-    let wrapped_width = wrap_width.map_or(string_width, |width| string_width.min(width));
+    let wrapped_width = match read_active_wrap_width(state, id) {
+        Some(width) => measure_wrapped_width(state, id, width),
+        None => measure_text_width(state, id),
+    };
     state.push(Val::Num(wrapped_width));
     Ok(1)
 }

@@ -46,15 +46,13 @@ use rilua::{LuaResult, Val};
 
 pub(super) fn c_tooltip_get_trait_entry(state: &mut LuaState) -> LuaResult<u32> {
     let entry_id = u32::from_stack(state, 1)?;
-    let rank = Option::<u32>::from_stack(state, 2)?;
-    let description = borrow_state(state)?
-        .trait_rank_descriptions
-        .get(&(entry_id, rank.unwrap_or(1)))
-        .cloned();
-    let spell_id = crate::c_api::talent_spell::spell_id_for_entry(entry_id);
-    let tooltip = spell_id.map_or(Val::Nil, |id| {
-        super::spell::tooltip_for_trait_rank(state, id, description.as_deref())
-    });
+    // VERIFIED (answer 440, b): no rank and the rank 0 are the rank 1. INFERRED: so is a negative one.
+    let rank = Option::<i32>::from_stack(state, 2)?.map_or(1, |rank| rank.max(1) as u32);
+    let Some(definition) = crate::c_api::talent_spell::definition_of_entry(entry_id) else {
+        state.push(Val::Nil);
+        return Ok(1);
+    };
+    let tooltip = super::trait_entry::tooltip_for_trait(state, definition, rank);
     state.push(tooltip);
     Ok(1)
 }
@@ -252,33 +250,24 @@ pub(super) fn c_tooltip_get_item_by_guid(state: &mut LuaState) -> LuaResult<u32>
     } else {
         empty_tooltip(state, TOOLTIP_TYPE_ITEM)
     };
-    let guid = create_string(state, &guid);
-    table_set(state, tooltip, "guid", guid);
+    super::builders::name_by_guid(state, tooltip, &guid);
     state.push(tooltip);
     Ok(1)
 }
 
 fn owned_guid_tooltip(state: &mut LuaState, guid: &str) -> Option<Val> {
-    #[cfg(feature = "retail-12-1-5")]
-    {
-        use crate::c_api::item_location::ItemSlot;
-        use crate::c_api::item_spell::item_equip::{find_identity_slot, parse_owned_tooltip_guid};
-        let identity = parse_owned_tooltip_guid(guid)?;
-        let (slot, id) = {
-            let sim = borrow_state(state).ok()?;
-            let slot = find_identity_slot(&sim, identity)?;
-            (slot, slot.item_id(&sim)?)
-        };
-        return Some(match slot {
-            ItemSlot::Bag(bag, index) => tooltip_for_bag_item(state, bag, index),
-            ItemSlot::Equipment(slot) => tooltip_for_equipped_item(state, slot, id),
-        });
-    }
-    #[cfg(not(feature = "retail-12-1-5"))]
-    {
-        let _ = (state, guid);
-        None
-    }
+    use crate::c_api::item_location::ItemSlot;
+    use crate::c_api::item_spell::item_equip::{find_identity_slot, parse_owned_tooltip_guid};
+    let identity = parse_owned_tooltip_guid(guid)?;
+    let (slot, id) = {
+        let sim = borrow_state(state).ok()?;
+        let slot = find_identity_slot(&sim, identity)?;
+        (slot, slot.item_id(&sim)?)
+    };
+    Some(match slot {
+        ItemSlot::Bag(bag, index) => tooltip_for_bag_item(state, bag, index),
+        ItemSlot::Equipment(slot) => tooltip_for_equipped_item(state, slot, id),
+    })
 }
 
 pub(super) fn c_tooltip_get_owned_item_by_id(state: &mut LuaState) -> LuaResult<u32> {

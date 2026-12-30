@@ -123,7 +123,7 @@ fn fontstring_gradient_continues_across_color_segments_and_paint_passes() {
         T4Styled:SetSize(200, 600)
         T4Styled:SetText('HHHH')
         T4Styled:SetShadowColor(0, 0, 0, 0.4)
-        T4Styled:SetShadowOffset(0, 0)
+        T4Styled:SetShadowOffset(1, -1)
         T4Styled:SetFont('Fonts/FRIZQT__.TTF', 12, 'OUTLINE')
         T4Styled:SetAlphaGradient(0, 4)
     "#,
@@ -136,11 +136,11 @@ fn fontstring_gradient_continues_across_color_segments_and_paint_passes() {
         state.widgets.get_mut(id).unwrap().text_segments = vec![
             wow_ui_sim::widget::TextSegment {
                 text: "HH".to_string(),
-                color: wow_ui_sim::widget::Color::new(1.0, 0.0, 0.0, 1.0),
+                color: Some(wow_ui_sim::widget::Color::new(1.0, 0.0, 0.0, 1.0)),
             },
             wow_ui_sim::widget::TextSegment {
                 text: "HH".to_string(),
-                color: wow_ui_sim::widget::Color::new(1.0, 1.0, 1.0, 1.0),
+                color: Some(wow_ui_sim::widget::Color::new(1.0, 1.0, 1.0, 1.0)),
             },
         ];
     }
@@ -154,16 +154,16 @@ fn fontstring_gradient_continues_across_color_segments_and_paint_passes() {
     let ordinary = render();
     assert!(!gradient.vertices.is_empty());
     assert_eq!(gradient.vertices.len(), ordinary.vertices.len());
-    // Each segment has two glyphs, repeated for outline/shadow/foreground passes.
-    let quads_per_segment = ordinary.vertices.len() / 4 / 2;
-    assert!(quads_per_segment > 2, "shadow/outline must actually emit");
+    // The outline, shadow and foreground passes each draw the four glyphs of both segments.
+    let quads = ordinary.vertices.len() / 4;
+    assert!(quads > 4, "shadow/outline must actually emit");
     for (index, (faded, plain)) in gradient
         .vertices
         .chunks_exact(4)
         .zip(ordinary.vertices.chunks_exact(4))
         .enumerate()
     {
-        let position = (index / quads_per_segment * 2 + index % 2) as f32;
+        let position = (index % 4) as f32;
         for (faded, plain) in faded.iter().zip(plain) {
             assert_eq!(faded.position, plain.position);
             assert_eq!(&faded.color[..3], &plain.color[..3]);

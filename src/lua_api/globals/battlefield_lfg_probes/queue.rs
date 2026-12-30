@@ -1,14 +1,12 @@
 use super::{stack_bool, stack_i32};
 use crate::lua_api::env::WowLuaAppData;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, create_table};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::state_types::{LfdDungeonInfo, PendingTimer};
 use crate::lua_api::{next_timer_id, timer_layout};
 use crate::lua_bridge::stack_val;
 use rilua::vm::closure::{Closure, RustClosure};
-use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
-use rilua::vm::table::Table as RiluaTable;
 use rilua::{LuaResult, Val, runtime_error};
 use std::time::Duration;
 
@@ -308,13 +306,7 @@ pub(super) fn get_lfg_queued_list(state: &mut LuaState) -> LuaResult<u32> {
         .get(&category)
         .map(|set| set.iter().copied().collect::<Vec<_>>())
         .unwrap_or_default();
-    let result = match stack_val(state, table_index) {
-        Val::Table(table_ref) => {
-            clear_table(state, table_ref)?;
-            Val::Table(table_ref)
-        }
-        _ => create_table(state),
-    };
+    let result = crate::c_api::helpers::argument_table(state, table_index)?;
     if let Val::Table(table_ref) = result {
         for id in ids {
             if let Some(table) = state.gc.tables.get_mut(table_ref) {
@@ -325,25 +317,6 @@ pub(super) fn get_lfg_queued_list(state: &mut LuaState) -> LuaResult<u32> {
     }
     state.push(result);
     Ok(1)
-}
-
-fn clear_table(state: &mut LuaState, table_ref: GcRef<RiluaTable>) -> LuaResult<()> {
-    let mut keys = Vec::new();
-    if let Some(table) = state.gc.tables.get(table_ref) {
-        let mut key = Val::Nil;
-        while let Some((next_key, _)) = table.next(key, &state.gc.string_arena)? {
-            keys.push(next_key);
-            key = next_key;
-        }
-    }
-
-    if let Some(table) = state.gc.tables.get_mut(table_ref) {
-        for key in keys {
-            let _ = table.raw_set(key, Val::Nil, &state.gc.string_arena);
-        }
-    }
-    state.gc.barrier_back(table_ref);
-    Ok(())
 }
 
 /// `GetLFGQueueStats(category[, queueID])` returns the queue-status display

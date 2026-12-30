@@ -17,13 +17,8 @@ and the pinned Retail 12.1.0 declaration in the same file, lines 71–88
 (`CooldownViewerCategory`: nine explicit values 0–8, metadata 0/8/9).
 The Retail cache copy is at
 `~/.cache/wow-ui-sim/blizzard-ui/retail/AddOns/Blizzard_APIDocumentationGenerated/CooldownViewerConstantsDocumentation.lua`.
-The shared publisher is
-[`src/c_api/patch_12_1_0_enums.rs`](../../src/c_api/patch_12_1_0_enums.rs)
-(`CooldownViewerCategory`, lines 49–60).
-[`env_init/mod.rs`](../../src/lua_api/env_init/mod.rs) calls
-[`ptr::compat_bootstrap::init`](../../src/ptr/compat_bootstrap.rs) under
-`retail-12-1-0`; `init` unconditionally calls the shared enum publisher.
-The `client-ptr` guards select bootstrap strings, not that publisher call.
+The publisher is [`env_init/enums/documented.rs`](../../src/lua_api/env_init/enums/documented.rs);
+see [documented enums](documented-globals.md).
 The vendor's negative HiddenActive/HiddenPassive pseudo-categories remain
 vendor-defined; they are not published native enum members.
 

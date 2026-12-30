@@ -312,7 +312,7 @@ fn test_runtime_template_local_mixin_and_key_value_apply() {
                     <Mixin key="Nested.LocalMixin" source="local"/>
                 </Mixins>
                 <KeyValues>
-                    <KeyValue key="localToken" type="local"/>
+                    <KeyValue key="localToken" value="localToken" type="local"/>
                 </KeyValues>
             </Frame>
         </Ui>
@@ -353,7 +353,13 @@ fn test_runtime_template_local_mixin_and_key_value_apply() {
             "#,
         )
         .unwrap();
-    assert_eq!(result, "from-local-keyvalue");
+    // Only the modern clients know the type "local"; elsewhere the text is the value (answer 386).
+    let expected = if cfg!(modern_retail_api) {
+        "from-local-keyvalue"
+    } else {
+        "localToken"
+    };
+    assert_eq!(result, expected);
 
     let _ = std::fs::remove_dir_all(&temp_dir);
 }

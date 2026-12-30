@@ -45,7 +45,10 @@ impl XmlLuaArgs {
     }
 
     pub fn bind_vector_graphics_creator(&mut self) -> String {
-        self.bind_native_function("__createVectorGraphics", regions::create_vector_graphics)
+        self.bind_native_function(
+            "__createVectorGraphics",
+            regions::create_vector_graphics_for_xml,
+        )
     }
 
     /// Bind the function behind a public special-texture getter or setter.
@@ -58,12 +61,27 @@ impl XmlLuaArgs {
         self.bind_native_function("__publishRegion", regions::publish_region_for_xml)
     }
 
+    pub fn bind_xml_wrap_modes(&mut self) -> String {
+        self.bind_native_function(
+            "__setXmlWrapModes",
+            crate::lua_api::frame::methods::set_wrap_modes_for_xml,
+        )
+    }
+
     /// The setter of XML `smoothScaling`, which has a Lua method only in some
     /// profiles.
     pub fn bind_smooth_scaling_setter(&mut self) -> String {
         self.bind_native_function(
             "__setSmoothScaling",
             crate::lua_api::frame::methods::text_attribute_event::set_smooth_scaling,
+        )
+    }
+
+    /// The setter of XML `bytes` on a FontString, which has no Lua method.
+    pub fn bind_text_byte_limit_setter(&mut self) -> String {
+        self.bind_native_function(
+            "__setTextByteLimit",
+            crate::lua_api::frame::methods::text_attribute_event::set_text_byte_limit,
         )
     }
 
@@ -99,12 +117,17 @@ impl XmlLuaArgs {
 
     pub fn bind_frame_ref(&mut self, name: &str) -> String {
         if let Some(id) = Self::frame_id(name) {
-            self.values.push(GeneratedChunkArg::Number(id as f64));
-            let index = self.positional_count();
-            return format!("debug.getregistry().__rilua_frame_refs[__args[{index}]]");
+            return self.bind_frame_id(id);
         }
         let argument = self.bind_string(name);
         format!("_G[{argument}]")
+    }
+
+    /// Lua expression for the frame `id`. Each use looks the frame up again.
+    pub fn bind_frame_id(&mut self, id: u64) -> String {
+        self.values.push(GeneratedChunkArg::Number(id as f64));
+        let index = self.positional_count();
+        format!("debug.getregistry().__rilua_frame_refs[__args[{index}]]")
     }
 
     /// `SetPoint` calls for the anchors of a region. The chunk must hold the

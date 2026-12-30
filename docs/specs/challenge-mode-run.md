@@ -4,7 +4,7 @@
 
 The environment owns at most one active challenge run. Admin input supplies its challenge-map ID, event map ID, key level, affix IDs, charged flag, deaths and time lost. The event map ID is explicit input; its identity is not inferred from the challenge-map ID or UI-map ID. No catalogue or difficulty policy is inferred. Starting stores the snapshot before `CHALLENGE_MODE_START(eventMapID)`. Clearing removes the active run and its timers before `WORLD_STATE_TIMER_STOP(timerID)` and `CHALLENGE_MODE_RESET(eventMapID)`. Completion first stores the supplied completion snapshot, removes the run/timers, then emits `CHALLENGE_MODE_COMPLETED`.
 
-Map metadata is an environment-local supplied catalogue. Existing metadata is not expanded with invented entries. A missing supplied map has no result on the modeled profiles. Ordered criteria belong to a supplied scenario step. Updates replace that step's ordered rows before one `SCENARIO_CRITERIA_UPDATE(criteriaID)` per changed supplied row. Returned records and affix arrays are detached copies. The modern namespace is used; retired `C_Scenario.GetCriteriaInfo*` members remain retired.
+Map metadata is an environment-local supplied catalogue. Existing metadata is not expanded with invented entries. A missing supplied map has no result on the modeled profiles. Ordered criteria belong to a supplied scenario step. Updates replace that step's ordered rows before one `SCENARIO_CRITERIA_UPDATE(criteriaID)` per supplied row. Returned records and affix arrays are detached copies. The modern namespace is used; retired `C_Scenario.GetCriteriaInfo*` members remain retired.
 
 World elapsed timer records belong to the active run and contain the supplied timer ID, display name, type and elapsed seconds. They are exposed before `WORLD_STATE_TIMER_START(timerID)`. Set/advance are explicit, nonnegative finite inputs; no wall clock is used. Missing timers have no result. Run reset/completion removes its timers.
 
@@ -83,35 +83,18 @@ Original modern ScenarioObjectiveTracker initialization calls `C_Scenario.Should
 
 Each original-consumer selector must contradict constant/no-op producers independently. Preserve byte-identical tests on a producer-subtracted RED sibling. Add external InTimeBL forecast acceptance without changing its sources. Final gates include all seven zero-warning checks, default-mode Retail/PTR stock with bound binary/revision/argv/receipt, individual added-key tracing, formatting and changed-code readability.
 
-## Scenario criteria visibility
+## Scenario state messages
 
-Native evidence for `C_Scenario.ShouldShowCriteria` comes from decompilation `623b7b8c` of Forever 1.60.1.70707 and Retail 12.1.5.70688 (VERIFIED):
+`C_Scenario` reads the supplied scenario; its results are in [scenario presentation](scenario-presentation.md). `A_Admin.SetScenarioCriteria` stands for one state message of the server: it stores the step with its criteria, makes it the current step and enters the scenario. Clearing or completing the run leaves the scenario.
 
-- `C_Scenario` is created at start-up with exactly nine members, the same nine in the same order in both builds: `GetInfo`, `GetStepInfo`, `IsInScenario`, `TreatScenarioAsDungeon`, `GetProvingGroundsInfo`, `GetBonusSteps`, `GetBonusStepRewardQuestID`, `GetSupersededObjectives`, `ShouldShowCriteria`. Nothing about them is version-scoped between the two builds.
-- `ShouldShowCriteria` loads one process-wide cached flag and pushes exactly one real boolean. It has one path, so it cannot return nothing or `nil`. It never reads the scenario, the step or the criteria table.
-- The flag lives in statically initialized data, its initializer is true in both builds, and no start-up code writes it. Nothing resets it when a scenario ends, so a call before any payload returns true with or without a running scenario.
-- Two writers maintain it. One mirrors a boolean carried by an internal client payload and notifies the observer the client pairs with `SCENARIO_CRITERIA_SHOW_STATE_UPDATE(bool)`. One forces the flag to true under a local condition. The payload identity, the origin of its boolean, whether it ever carries false in normal play, and the local condition are all UNKNOWN.
-- Pinned Forever FrameXML consumes the event but passes the global `show` instead of its local `shouldShow`, so its own setter receives `nil` after the event. That is a consumer quirk, not a native contract.
+VERIFIED on Retail, PTR, Forever and Mists (clean room answers 347, parts 1f and 1g, and 349, parts 4 and 5) unless marked:
 
-Simulator contract: one flag per environment, default true, held independently of scenario data. Supplying or replacing scenario criteria does not change it, and the getter always returns one boolean.
+- [ ] A state message stores all its state and then fires, in this order: `SCENARIO_CRITERIA_UPDATE(criteriaID)` for each criterion in message order, `SCENARIO_UPDATE(newStep)`, and `SCENARIO_CRITERIA_SHOW_STATE_UPDATE(true)` if a new scenario ID shows hidden criteria. `newStep` is true if the current step changed, else false. On leave it fires with nil.
+- [ ] The criteria event fires also for a criterion with the same data as before. Only the native message for one criterion compares the data; the simulator has no input for that message. `SCENARIO_BONUS_VISIBILITY_UPDATE` is not modeled.
+- [ ] `ShouldShowCriteria()` returns one stored boolean, true at the start. `A_Admin.SetScenarioCriteriaShown(shown)` stores it. A state message that changes the scenario ID sets it to true; a new step or a leave does not change it.
+- [ ] `SCENARIO_CRITERIA_SHOW_STATE_UPDATE(shown)` fires only on a change of the flag.
 
-- [x] `C_Scenario.ShouldShowCriteria()` (Retail, PTR, Forever) returns one boolean, true by default, unaffected by scenario presence.
-- [x] `A_Admin.SetScenarioCriteriaShown(shown)` stores the flag and fires `SCENARIO_CRITERIA_SHOW_STATE_UPDATE(shown)`.
-**VERIFIED (native registration):** The nine-member list above applies only to the inspected Retail and Forever builds. **VERIFIED (PTR 70493 simulator baseline):** The selected `Blizzard_ScenarioObjectiveTracker.lua` calls `GetInfo` and `GetStepInfo` at lines 183 and 202. The temporary readers stayed inactive after both supplied stage updates, even though `C_ScenarioInfo` reported the new state.
-
-**INFERRED (PTR 70493 reuse, not native PTR evidence):** `C_Scenario.GetInfo`, `GetStepInfo`, and `IsInScenario` share the Retail and Forever readers in [`src/c_api/c_scenario_info/tracker.rs`](../../src/c_api/c_scenario_info/tracker.rs). `A_Admin.SetScenarioCriteria` makes the supplied `stepID` current. `IsInScenario()` returns `true`; `GetInfo()` returns 13 values, including the supplied scenario name at result 1, the current stage at result 2, and the number of stored stages at result 3. `GetStepInfo()` returns 12 values for that stage, with its supplied title, description, and criteria count at results 1–3. The original tracker uses the scenario name and stage title for its header and stage label.
-
-**VERIFIED (PTR 70493 simulator baseline; preserved inactive contract):** `IsInScenario()` returns one `false`; `GetInfo()` returns exactly `(nil, 0, 0, 0, nil, nil, nil, 0, 0, 0, nil, "evergreen-scenario", 0)`; `GetStepInfo()` returns exactly `(nil, 0, 0, false, false, 0, 0, 0, 0, false, false)` (11 values). [`tests/challenge_mode_run.rs`](../../tests/challenge_mode_run.rs) covers both supplied tracker transitions in `original_scenario_tracker_reads_supplied_scenario_and_step` and the inactive tuples in `ptr_scenario_empty_outputs_are_preserved`.
-
-**INFERRED (Retail, PTR, Forever simulator contract):** During an active scenario, `C_Scenario.GetStepInfo()` and `C_Scenario.GetStepInfo(nil)` return the current step. An explicit `stepID` returns the stored step with that ID, including a bonus step, without changing the current step. If the requested step is not stored, the call returns the profile's empty tuple: 11 values on PTR as shown above, or 12 on Retail and Forever with nil at positions 2, 9 and 12. It does not return the current step instead or change which step is current.
-
-**VERIFIED (Blizzard Lua consumer, not native behavior):** The original `Blizzard_ObjectiveTracker/Blizzard_BonusObjectiveTracker.lua:100,245,272` passes `bonusStepIndex` to `C_Scenario.GetStepInfo`. Line 100 reads the criteria count; lines 245 and 272 also read the step text and flags. These calls support the inferred lookup contract but do not establish native semantics.
-
-Simulator test: [`tests/challenge_mode_run.rs`](../../tests/challenge_mode_run.rs), `scenario_get_step_info_returns_explicit_current_and_unknown_steps`, checks distinct stored steps, omitted and nil arguments, selected results for an unknown ID, and preservation of the current step.
-
-**VERIFIED (simulator publication):** `C_ScenarioInfo.GetScenarioIconInfo` remains Retail and Forever only.
-
-**VERIFIED (native registration):** `pr46-49-decomp-answers.md:341–353` records `C_Scenario.TreatScenarioAsDungeon`, `GetProvingGroundsInfo`, `GetBonusSteps`, `GetBonusStepRewardQuestID`, and `GetSupersededObjectives` in Forever 1.60.1.70707 and Retail 12.1.5.70688. The [scenario presentation contract](scenario-presentation.md#forever-160170707-reader-contract) specifies the Forever-only extension of these five existing Retail readers. **INFERRED (supplied behavior):** Forever uses the same supplied inputs as Retail, but returns `0` for no bonus-step reward because the selected bonus tracker checks for `0` before using the quest ID; Retail preserves `nil`. This extension does not add the five readers to PTR or provide full reward or alert support.
+The stock tracker gives its own setter the global `show` instead of its local `shouldShow` (`Blizzard_ScenarioObjectiveTracker.lua:119-121`), so it hides the criteria after each such event until its next `InitModule`. That is a fault of the consumer, not a native contract.
 
 ## Party restrictions
 

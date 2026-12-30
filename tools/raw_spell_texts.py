@@ -18,6 +18,8 @@ FOREVER = (
     "src/c_api/forever_talents/spell_catalog.rs",
 )
 FOREVER_CACHE_IDS = "data/forever-spell-ids.txt"
+BOOK = "src/lua_api/globals/spellbook_data.rs"
+RETAIL_BOOK = "src/lua_api/globals/spellbook_data/retail.rs"
 RETAIL_AURAS = "data/spell-catalog/retail-aura-description-comparison.json"
 
 RUST_TEXT = r'(?:r(?P<hashes>#*)"(?P<raw>.*?)"(?P=hashes)|"(?P<text>(?:[^"\\]|\\.)*)")'
@@ -33,9 +35,16 @@ CLIENT_NAME = re.compile(r'\("(\w+)", Name::')
 VARIABLES_ARM = re.compile(r"\b(\d+) => &\[(.*?)\]", re.S)
 VARIABLES_CONST = re.compile(r"_VARIABLES: .*?&\[(.*?)\];", re.S)
 # The values that come from the rows of a spell: amounts, periods, radii, chain amplitudes, durations, counts.
-AMOUNT = re.compile(r"\$(?:[*/]\d+;)?(?:\d*(?:[smoSMO]|[taAdfFxhnuiHNUI](?![A-Za-z]))\d*|<\w+>)")
+AMOUNT = re.compile(r"\$(?:[*/]\d+;)?(?:\d*(?:proccooldown|[smoSMO]|[taAdfFxhnuiHNUI](?![A-Za-z]))\d*|<\w+>)")
 # The variables without a value in the resolver: `$<name>`, and the letters and names of the other ones.
-UNREAD = re.compile(r"<\w+>|\$(?:[*/]\d+;)?\d*(?:[beErRT](?![A-Za-z])|ec|proc|ctrmax|sw)")
+UNREAD = re.compile(r"<\w+>|\$(?:[*/]\d+;)?\d*(?:[beErRT](?![A-Za-z])|ec|procrppm|ctrmax|sw)")
+# A variable or an expression of a text. Two texts that differ only here can show the same.
+VARIABLE = re.compile(
+    r"\$\{[^}]*\}(?:\.\d)?|\$\?[^\[]*|\$@\w+|\$<\w+>|\$[lg][^;]*;|\$(?:[*/]\d+;)?\d*[A-Za-z]\d*"
+)
+# A spell of a book in Rust, `passive(3127)`, and the lines of the professions, that each client has.
+BOOK_SPELL = re.compile(r"\b(?:spell|passive)\((\d+)\)")
+PROFESSIONS = re.compile(r"static (?:BLACKSMITHING|MINING)_SPELLS.*?\];", re.S)
 # The text of another spell.
 OTHER_TEXT = re.compile(r"\$@spell(desc|aura)(\d+)")
 ESCAPES = {"n": "\n", "r": "\r", "t": "\t"}
@@ -87,17 +96,25 @@ def retail_aura_texts():
         yield int(spell), row["aura_description"] or ""
 
 
+def shared_spells():
+    return {spell for spell, _ in entries(SHARED, SHARED_ENTRY)}
+
+
 def replaced_texts(tables):
-    """The spells of the shared Retail extract whose values are others in the text of the client. The
-    effects of such a Retail text do not fit the spell of the client. Also the spells whose text contains the text of
-    a spell that the extract does not have."""
+    """The spells of the shared Retail extract that need the text of the client: its words, numbers, colors, marks or
+    breaks are others, or its values. The effects of such a Retail text do not fit the spell of the client. Also the
+    spells whose text contains the text of a spell that the extract does not have. A spell without a text in the
+    client shows nothing."""
     rows = tables.by_id("Spell")
     shared = dict(entries(SHARED, SHARED_ENTRY))
     for spell, text in shared.items():
-        own = rows[spell]["Description_lang"] if spell in rows else ""
+        if spell not in rows:
+            continue
+        own = rows[spell]["Description_lang"] or ""
         others = OTHER_TEXT.findall(own)
-        if own and (
-            AMOUNT.findall(own) != AMOUNT.findall(text)
+        if (
+            VARIABLE.sub("$", own) != VARIABLE.sub("$", text)
+            or AMOUNT.findall(own) != AMOUNT.findall(text)
             or any(kind == "aura" or int(other) not in shared for kind, other in others)
         ):
             yield spell
@@ -110,6 +127,30 @@ def unread_texts():
     for spell, text in entries(SHARED, SHARED_ENTRY):
         if spell not in defined and UNREAD.search(text):
             yield spell
+
+
+def book_spells(client):
+    """The spells of the spellbooks of all classes and races, with all ranks: the lists that `spellbook_data` reads.
+    The host supplies the rows of the pet book, so it has no list."""
+    source = (ROOT / BOOK).read_text()
+    if client in ("retail", "ptr"):
+        source += (ROOT / RETAIL_BOOK).read_text()
+        return set(map(int, BOOK_SPELL.findall(source)))
+    rows = (ROOT / f"data/spellbook/{client}.tsv").read_text()
+    professions = "".join(PROFESSIONS.findall(source))
+    return set(map(int, re.findall(r"^S\t(\d+)\t", rows, re.M) + BOOK_SPELL.findall(professions)))
+
+
+def spells_of_trait_texts(tables):
+    """The spells whose text is in the own text of a talent, as `$@spelldesc432496` in the one of Holy Armaments, and
+    that the shared Retail extract does not have."""
+    if tables.client not in ("retail", "ptr", "wowforever"):
+        return
+    shared = dict(entries(SHARED, SHARED_ENTRY))
+    for row in tables.rows("TraitDefinition"):
+        for _, spell in OTHER_TEXT.findall(row["OverrideDescription_lang"] or ""):
+            if int(spell) not in shared:
+                yield int(spell)
 
 
 def raw_texts(tables, generated):

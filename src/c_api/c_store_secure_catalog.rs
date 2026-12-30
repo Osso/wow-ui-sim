@@ -1,6 +1,7 @@
 //! Retail C_StoreSecure catalog and list methods, backed by neutral host inputs.
 use super::c_store_glue::{Member, publish_namespace, read_argument_at, restricted_call};
-use super::helpers::{bad_argument, parse_numeric_string, set_table_array};
+use super::helpers::{bad_argument, set_table_array};
+use super::number_argument::{NumberKind, checked_number};
 use super::store_catalog_model::{StoreCurrencyInfo, StoreProductSharedData};
 use crate::client_profile::ACTIVE;
 use crate::lua_api::methods::{
@@ -665,45 +666,21 @@ fn get_purchase_list(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn read_signed_id(state: &LuaState, method: &str, usage: &str) -> LuaResult<i32> {
-    let value = read_numeric_argument(state, 1, method, usage)?;
-    let Some(value) =
-        value.filter(|value| (f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(value))
-    else {
-        let reason = format!(
-            "outside of expected range {} to {} - {usage}",
-            i32::MIN,
-            i32::MAX
-        );
-        return Err(bad_argument(1, method, &reason));
-    };
-    Ok(value.trunc() as i32)
+    read_number_argument(state, method, NumberKind::Int32, usage).map(|id| id.trunc() as i32)
 }
 
 fn read_unsigned_id(state: &LuaState, method: &str, usage: &str) -> LuaResult<u32> {
-    let value = read_numeric_argument(state, 1, method, usage)?;
-    let Some(value) = value.filter(|value| (0.0..=f64::from(u32::MAX)).contains(value)) else {
-        let reason = format!("outside of expected range 0 to {} - {usage}", u32::MAX);
-        return Err(bad_argument(1, method, &reason));
-    };
-    Ok(value.trunc() as u32)
+    read_number_argument(state, method, NumberKind::Uint32, usage).map(|id| id.trunc() as u32)
 }
 
-fn read_numeric_argument(
+fn read_number_argument(
     state: &LuaState,
-    index: i32,
     method: &str,
+    kind: NumberKind,
     usage: &str,
-) -> LuaResult<Option<f64>> {
-    let value = read_argument_at(state, index, method, usage, "C_StoreSecure")?;
-    Ok(match value {
-        Val::Num(number) => Some(number),
-        Val::Str(reference) => state
-            .gc
-            .string_arena
-            .get(reference)
-            .and_then(|value| parse_numeric_string(value.data())),
-        _ => None,
-    })
+) -> LuaResult<f64> {
+    let value = read_argument_at(state, 1, method, usage, "C_StoreSecure")?;
+    checked_number(state, value, kind, usage).map_err(|reason| bad_argument(1, method, &reason))
 }
 
 fn read_optional_truthy(

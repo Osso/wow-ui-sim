@@ -51,7 +51,7 @@ mod tests {
         let (result, call_count, selected_name, season_id): (String, i64, String, i64) = env
             .eval(
                 r#"
-                local result = CharacterSelect_SetSelectedCharacterName("Haky", 12)
+                local result = CharacterSelect_SetSelectedCharacterName("Testhero", 12)
                 return result, #calls, calls[1].name, calls[1].timerunningSeasonID
                 "#,
             )
@@ -59,7 +59,7 @@ mod tests {
 
         assert_eq!(result, "selected");
         assert_eq!(call_count, 1);
-        assert_eq!(selected_name, "Haky");
+        assert_eq!(selected_name, "Testhero");
         assert_eq!(season_id, 12);
     }
 
@@ -83,7 +83,7 @@ mod tests {
         let (result_is_nil, call_count): (bool, i64) = env
             .eval(
                 r#"
-                local result = CharacterSelect_SetSelectedCharacterName("Haky", 12)
+                local result = CharacterSelect_SetSelectedCharacterName("Testhero", 12)
                 return result == nil, calls
                 "#,
             )
@@ -113,7 +113,7 @@ mod tests {
         let call_count: i64 = env
             .eval(
                 r#"
-                CharacterSelect_SetSelectedCharacterName("Haky")
+                CharacterSelect_SetSelectedCharacterName("Testhero")
                 return calls
                 "#,
             )

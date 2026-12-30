@@ -99,6 +99,7 @@ macro_rules! frame_defaults {
                 shadow_offset: (0.0, 0.0),
                 font: None,
                 font_size: 14.0,
+                loaded_font_size: None,
                 font_outline: TextOutline::None,
                 font_flags: FontFlags::default(),
                 justify_h: TextJustify::Center,
@@ -136,6 +137,7 @@ macro_rules! frame_defaults {
                 sizing_point: crate::widget::AnchorPoint::BottomRight,
                 word_wrap: true,
                 max_lines: 0,
+                text_byte_limit: 0,
                 text_scale: 1.0,
                 font_string_scale_animation_mode: 0,
                 font_string_smooth_scaling: false,
@@ -161,6 +163,7 @@ macro_rules! frame_defaults {
                 disabled_draw_layers: BTreeSet::new(),
                 horiz_tile: false,
                 wrap_modes: Default::default(),
+                texture_filter: Default::default(),
                 vert_tile: false,
                 tex_coords: None,
                 tex_coords_quad: None,
@@ -226,6 +229,7 @@ macro_rules! frame_defaults {
 
                 // StatusBar
                 statusbar_value: 0.0,
+                statusbar_has_value: false,
                 statusbar_min: 0.0,
                 statusbar_max: 1.0,
                 statusbar_interpolated_value: 0.0,

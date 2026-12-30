@@ -1,10 +1,10 @@
 use super::inputs::{array, field};
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set_static,
 };
-use crate::lua_api::state::ScenarioStep;
+use crate::lua_api::state::{ScenarioStep, SimState};
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -20,15 +20,22 @@ const NUMBERS: [&str; 8] = [
     "elapsed",
 ];
 const CRITERIA_ID_INDEX: usize = 5;
+const FAILED_FLAG_INDEX: usize = 1;
 const FLAGS: [&str; 4] = ["completed", "failed", "isWeightedProgress", "isFormatted"];
 
 /// The pinned 14-field record; numeric/boolean defaults come from the declaration.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone)]
 pub(crate) struct Criterion {
     description: String,
     quantity_string: String,
     numbers: [f64; 8],
     flags: [bool; 4],
+}
+
+/// A step has failed when one of its criteria has (clean room answer 347, part 1b).
+pub(crate) fn step_failed(sim: &SimState, step_id: i32) -> bool {
+    let criteria = sim.challenge_run.criteria.get(&step_id);
+    criteria.is_some_and(|rows| rows.iter().any(|row| row.flags[FAILED_FLAG_INDEX]))
 }
 
 fn decode_criterion(state: &mut LuaState, row: Val) -> LuaResult<Criterion> {
@@ -59,19 +66,17 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let ns = crate::c_api::ensure_namespace(state, "C_ScenarioInfo")?;
     table_set_rust_fn_static(state, ns, "GetCriteriaInfo", current_criterion)?;
     table_set_rust_fn_static(state, ns, "GetCriteriaInfoByStep", step_criterion)?;
-    if matches!(
-        ACTIVE,
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-    ) {
+    // Era and Anniversary have no `C_Scenario`.
+    if !ACTIVE.is_vanilla_client() {
         let scenario = crate::c_api::ensure_namespace(state, "C_Scenario")?;
         table_set_rust_fn_static(state, scenario, "ShouldShowCriteria", should_show_criteria)?;
     }
     Ok(())
 }
 
-/// Native `C_Scenario.ShouldShowCriteria` (Forever 1.60.1, Retail 12.1.5): one
-/// process-wide cached flag, default true, never reset by scenario state. The
-/// simulator stores the same flag per environment; admin input supplies it.
+/// Native `C_Scenario.ShouldShowCriteria`: one process-wide cached flag, default true. A
+/// change of the scenario ID sets it to true again; leaving does not. The simulator stores
+/// the same flag per environment; admin input supplies it.
 fn should_show_criteria(state: &mut LuaState) -> LuaResult<u32> {
     let shown = !borrow_state(state)?.challenge_run.criteria_hidden;
     state.push(Val::Bool(shown));
@@ -80,15 +85,47 @@ fn should_show_criteria(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(super) fn set_criteria_shown(state: &mut LuaState) -> LuaResult<u32> {
     let shown = bool::from_stack(state, 1)?;
-    borrow_state_mut(state)?.challenge_run.criteria_hidden = !shown;
+    store_criteria_shown(state, shown)?;
+    Ok(0)
+}
+
+/// `SCENARIO_CRITERIA_SHOW_STATE_UPDATE` fires only on a change.
+fn store_criteria_shown(state: &mut LuaState, shown: bool) -> LuaResult<()> {
+    let was_shown = {
+        let run = &mut borrow_state_mut(state)?.challenge_run;
+        !std::mem::replace(&mut run.criteria_hidden, !shown)
+    };
+    if was_shown == shown {
+        return Ok(());
+    }
+    fire_criteria_shown(state, shown)
+}
+
+fn fire_criteria_shown(state: &mut LuaState, shown: bool) -> LuaResult<()> {
     dispatch_event_now(
         state,
         "SCENARIO_CRITERIA_SHOW_STATE_UPDATE",
         &[Val::Bool(shown)],
-    )?;
-    Ok(0)
+    )
 }
 
+/// A new scenario ID shows the criteria again. Returns true if they were hidden.
+fn show_criteria_of_new_scenario(state: &mut LuaState, old_scenario_id: i32) -> LuaResult<bool> {
+    let mut sim = borrow_state_mut(state)?;
+    if sim.scenario.scenario_id == old_scenario_id {
+        return Ok(false);
+    }
+    Ok(std::mem::take(&mut sim.challenge_run.criteria_hidden))
+}
+
+/// The step of the player: `None` outside a scenario.
+fn active_step(state: &LuaState) -> LuaResult<Option<i32>> {
+    let scenario = &borrow_state(state)?.scenario;
+    Ok(scenario.in_scenario.then_some(scenario.current_step))
+}
+
+/// Stands for one full state message of the server. All state is stored before the first event;
+/// then each criterion has its event, also without a change of its data (clean room answer 349).
 pub(super) fn set_criteria(state: &mut LuaState) -> LuaResult<u32> {
     let row = stack_val(state, 1);
     let rows = array(state, stack_val(state, 2))?;
@@ -105,12 +142,34 @@ pub(super) fn set_criteria(state: &mut LuaState) -> LuaResult<u32> {
         is_bonus_step: false,
         bonus_reward_quest_id: None,
     };
+    let old_step = active_step(state)?;
+    let old_scenario_id = borrow_state(state)?.scenario.scenario_id;
     update_scenario_metadata(state, row)?;
-    let changed_ids = store_criteria(state, step, criteria)?;
-    for id in changed_ids {
-        dispatch_event_now(state, "SCENARIO_CRITERIA_UPDATE", &[Val::Num(id)])?;
+    let criteria_ids = criteria_ids(&criteria);
+    store_criteria(state, step, criteria)?;
+    let criteria_reappear = show_criteria_of_new_scenario(state, old_scenario_id)?;
+    let step_changed = active_step(state)? != old_step;
+    fire_state_message(state, &criteria_ids, step_changed)?;
+    if criteria_reappear {
+        fire_criteria_shown(state, true)?;
     }
     Ok(0)
+}
+
+fn criteria_ids(criteria: &[Criterion]) -> Vec<f64> {
+    let ids = criteria.iter().map(|row| row.numbers[CRITERIA_ID_INDEX]);
+    ids.collect()
+}
+
+fn fire_state_message(
+    state: &mut LuaState,
+    criteria_ids: &[f64],
+    step_changed: bool,
+) -> LuaResult<()> {
+    for &id in criteria_ids {
+        dispatch_event_now(state, "SCENARIO_CRITERIA_UPDATE", &[Val::Num(id)])?;
+    }
+    dispatch_event_now(state, "SCENARIO_UPDATE", &[Val::Bool(step_changed)])
 }
 
 fn update_scenario_metadata(state: &mut LuaState, row: Val) -> LuaResult<()> {
@@ -147,26 +206,15 @@ fn update_scenario_metadata(state: &mut LuaState, row: Val) -> LuaResult<()> {
     Ok(())
 }
 
-fn store_criteria(
-    state: &LuaState,
-    step: ScenarioStep,
-    criteria: Vec<Criterion>,
-) -> LuaResult<Vec<f64>> {
+fn store_criteria(state: &LuaState, step: ScenarioStep, criteria: Vec<Criterion>) -> LuaResult<()> {
     let mut sim = borrow_state_mut(state)?;
-    let old = sim.challenge_run.criteria.get(&step.step_id);
-    let changed = criteria
-        .iter()
-        .enumerate()
-        .filter(|(i, row)| old.and_then(|rows| rows.get(*i)) != Some(*row))
-        .map(|(_, row)| row.numbers[CRITERIA_ID_INDEX])
-        .collect();
     sim.challenge_run.criteria.insert(step.step_id, criteria);
     sim.scenario.current_step = step.step_id;
     sim.scenario.in_scenario = true;
     sim.scenario.steps.retain(|old| old.step_id != step.step_id);
     sim.scenario.steps.push(step);
-    sim.scenario.num_steps = sim.scenario.steps.len() as i32;
-    Ok(changed)
+    sim.scenario.num_steps = sim.scenario.stage_ids().len() as i32;
+    Ok(())
 }
 
 fn current_criterion(state: &mut LuaState) -> LuaResult<u32> {

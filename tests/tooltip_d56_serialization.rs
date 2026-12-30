@@ -68,9 +68,8 @@ fn tooltip_d56_original_consumers_keep_markup_and_present_inline_colors() {
     assert_eq!(frame.text_stripped.as_deref(), Some("Plain Red End"));
     assert_eq!(frame.text_segments.len(), 3);
     assert_eq!(frame.text_segments[1].text, "Red");
-    assert_eq!(frame.text_segments[1].color.r, 1.0);
-    assert_eq!(frame.text_segments[1].color.g, 0.0);
-    assert_eq!(frame.text_segments[1].color.b, 0.0);
+    let red = wow_ui_sim::widget::Color::rgb(1.0, 0.0, 0.0);
+    assert_eq!(frame.text_segments[1].color, Some(red));
 }
 
 #[test]
@@ -98,6 +97,6 @@ fn tooltip_d56_original_handler_keeps_nested_metadata_and_right_only_rows() {
         .unwrap();
     let frame = state.widgets.get(id).unwrap();
     assert_eq!(frame.text_stripped.as_deref(), Some("Right"));
-    assert_eq!(frame.text_segments[0].color.g, 1.0);
-    assert_eq!(frame.text_segments[0].color.r, 0.0);
+    let green = wow_ui_sim::widget::Color::rgb(0.0, 1.0, 0.0);
+    assert_eq!(frame.text_segments[0].color, Some(green));
 }

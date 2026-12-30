@@ -142,6 +142,8 @@ fn wowless_loader_animation_template_whitespace_is_literal() {
         .unwrap();
 }
 
+/// Wrath has no `ModelScene`.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn wowless_loader_actor_templates_are_literal() {
     literal_template_fixture()

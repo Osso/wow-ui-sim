@@ -70,8 +70,19 @@ fn cinematic_id_lifecycle_and_summary_arity() {
             assert(GetCurrentCinematicSummary() == nil)
         end
         CinematicStarted(0, 102)
-        CinematicStarted(4, 101)
+        local function rejects(text, ...)
+            local ok, message = pcall(CinematicStarted, ...)
+            assert(not ok and message == text, message)
+        end
+        local usage = "Usage: CinematicStarted(movieType, movieID [, canCancel]))"
+        rejects("bad argument #1 to 'CinematicStarted' (" .. usage, 4, 101)
+        rejects("bad argument #1 to 'CinematicStarted' (" .. usage, nil, 101)
+        rejects("bad argument #2 to 'CinematicStarted' (" .. usage, 0)
+        rejects("bad argument #2 to 'CinematicStarted' (outside of expected range -2147483648 to "
+            .. "2147483647 - " .. usage, 0, "abc")
         assert(GetCurrentCinematicSummary() == "A different summary")
+        CinematicStarted({}, "101.9")
+        assert(GetCurrentCinematicSummary() == "The first cinematic summary", "a table is type 0")
     "#,
     )
     .unwrap();

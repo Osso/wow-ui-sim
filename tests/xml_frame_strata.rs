@@ -9,8 +9,11 @@ const XML_FIXED_FRAME_LEVEL_PROBE: &str = r#"
     <Frame name="XmlFixedParent" parent="UIParent" frameLevel="50">
         <Size x="10" y="10"/>
     </Frame>
-    <Frame name="XmlFixedChild" parent="XmlFixedParent" frameLevel="10" fixedFrameLevel="true">
+    <Frame name="XmlFixedChild" parent="XmlFixedParent" frameLevel="30" fixedFrameLevel="true">
         <Size x="10" y="10"/>
+        <Frames>
+            <Frame parentKey="Inner"/>
+        </Frames>
     </Frame>
 </Ui>
 "#;
@@ -501,13 +504,8 @@ fn test_set_frame_strata_overwrites_xml_literal_child_strata() {
         .unwrap();
     }
 
-    let (parent_before, fixed_before, parent_after, fixed_after): (
-        String,
-        String,
-        String,
-        String,
-    ) = env
-        .eval(
+    let (parent_before, fixed_before, parent_after, fixed_after): (String, String, String, String) =
+        env.eval(
             r#"
             local frame = OverwriteChildStrataParent
             local parentBefore = frame.ParentChild:GetFrameStrata()
@@ -708,8 +706,8 @@ fn test_xml_frame_level_uses_parent_relative_offset() {
     assert_eq!(updated_child_level, 260);
 }
 
-fn load_xml_fixed_frame_level_probe(env: &WowLuaEnv) {
-    let ui = parse_xml(XML_FIXED_FRAME_LEVEL_PROBE).unwrap();
+fn load_xml_text(env: &WowLuaEnv, xml: &str) {
+    let ui = parse_xml(xml).unwrap();
     for element in &ui.elements {
         if let XmlElement::Frame(frame) = element {
             create_frame_from_xml(
@@ -724,25 +722,61 @@ fn load_xml_fixed_frame_level_probe(env: &WowLuaEnv) {
             .unwrap();
         }
     }
-
 }
 
 #[test]
-fn test_xml_fixed_frame_level_shifts_when_parent_level_changes() {
+fn test_xml_fixed_frame_level_stays_when_parent_level_changes() {
     clear_templates();
     let env = WowLuaEnv::new().unwrap();
-    load_xml_fixed_frame_level_probe(&env);
+    load_xml_text(&env, XML_FIXED_FRAME_LEVEL_PROBE);
     let (parent, before, uses_parent): (i32, i32, bool) = env
         .eval("return XmlFixedParent:GetFrameLevel(), XmlFixedChild:GetFrameLevel(), XmlFixedChild:IsUsingParentLevel()")
         .unwrap();
     assert_eq!(parent, 50);
-    assert_eq!(before, 10);
+    assert_eq!(before, 30);
     assert!(!uses_parent);
-    let after: i32 = env
-        .eval("XmlFixedParent:SetFrameLevel(400); return XmlFixedChild:GetFrameLevel()")
+    let after: (i32, i32) = env
+        .eval(
+            "XmlFixedParent:SetFrameLevel(400)
+             return XmlFixedChild:GetFrameLevel(), XmlFixedChild.Inner:GetFrameLevel()",
+        )
         .unwrap();
-    // VERIFIED (R14 Q6, pr46-49-decomp-answers.md:2225-2239): fixed same-strata children shift by the parent's delta.
-    assert_eq!(after, 360);
+    // VERIFIED (clean room answer 393, a): the update stops at the fixed child.
+    assert_eq!(after, (30, 31));
+}
+
+const FIXED_LEVEL_ORDER: &str = r#"
+<Ui>
+    <Frame name="FixedLevelOrderTemplate" virtual="true" frameLevel="70" fixedFrameLevel="true"/>
+    <Frame name="FixedLevelOrderHost" parent="UIParent" frameLevel="40">
+        <Frames>
+            <Frame parentKey="Blocked" inherits="FixedLevelOrderTemplate" frameLevel="90"/>
+            <Frame parentKey="Cleared" inherits="FixedLevelOrderTemplate" fixedFrameLevel="false"/>
+            <Frame parentKey="FlagOnly" fixedFrameLevel="true"/>
+        </Frames>
+    </Frame>
+</Ui>
+"#;
+
+#[test]
+fn test_xml_fixed_frame_level_is_applied_after_frame_level() {
+    clear_templates();
+    let env = WowLuaEnv::new().unwrap();
+    load_xml_text(&env, FIXED_LEVEL_ORDER);
+    let result: String = env
+        .eval(
+            r#"
+            local host, out = FixedLevelOrderHost, {}
+            host:SetFrameLevel(50)
+            for i, key in ipairs({"Blocked", "Cleared", "FlagOnly"}) do
+                local frame = host[key]
+                out[i] = frame:GetFrameLevel() .. ":" .. tostring(frame:HasFixedFrameLevel())
+            end
+            return table.concat(out, " ")
+            "#,
+        )
+        .unwrap();
+    assert_eq!(result, "70:true 80:false 41:true");
 }
 
 #[test]
@@ -905,4 +939,45 @@ fn test_xml_use_parent_level_overrides_inherited_frame_level() {
         .unwrap();
     assert_eq!(host_after, 120);
     assert_eq!(border_after, host_after);
+}
+
+#[test]
+fn test_xml_use_parent_level_is_applied_before_frame_level() {
+    clear_templates();
+    let env = WowLuaEnv::new().unwrap();
+    let ui = parse_xml(
+        r#"
+        <Ui>
+            <Frame name="LevelOrderHost" parent="UIParent" frameLevel="40">
+                <Frames>
+                    <Frame parentKey="Using" useParentLevel="true" frameLevel="200"/>
+                    <Frame parentKey="Above" useParentLevel="false"/>
+                    <Frame parentKey="Explicit" useParentLevel="false" frameLevel="1000"/>
+                </Frames>
+            </Frame>
+        </Ui>
+    "#,
+    )
+    .unwrap();
+    let XmlElement::Frame(frame) = &ui.elements[0] else {
+        panic!("the document has one frame");
+    };
+    create_frame_from_xml(
+        &env.loader_env(),
+        frame,
+        "Frame",
+        None,
+        None,
+        None,
+        &mut LoadTiming::default(),
+    )
+    .unwrap();
+
+    let levels: (i32, i32, i32) = env
+        .eval(
+            "local h = LevelOrderHost
+             return h.Using:GetFrameLevel(), h.Above:GetFrameLevel(), h.Explicit:GetFrameLevel()",
+        )
+        .unwrap();
+    assert_eq!(levels, (40, 41, 1000));
 }

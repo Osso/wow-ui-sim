@@ -68,10 +68,12 @@ cargo test --lib --locked --no-default-features --features sound,gui,client-ptr 
 [`run_ptr_icu_tests.py`](../.github/scripts/run_ptr_icu_tests.py) selects the one
 test-enabled simulator library test binary (`wow_ui_sim` on pre-split checkouts,
 `wow_ui_sim_core` on split checkouts), ignoring the `test = false` root facade,
-from Cargo's artifact records, rejects an empty `intl_native::tests::`
-filter, and executes only those wrapper tests with a 90-second runtime limit.
-Compilation is separate from that limit. No WoW installation is required by
-these native-wrapper tests.
+from Cargo's artifact records, and runs two groups of its tests, each with a
+90-second runtime limit: `intl_native::tests::` and
+`loader::bytecode_cache::tests::`. The cache reads and replaces its pack file
+with code of its own for Windows. A group without tests is an error, and both
+groups run also when the first one is red. Compilation is separate from the
+limit. The tests need no WoW installation.
 
 The same script records `ldd` on Linux, `otool -L` on macOS, or MSVC
 `dumpbin /DEPENDENTS` on Windows. Unix checks require resolvable ICU imports;

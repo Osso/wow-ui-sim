@@ -9,9 +9,9 @@ python3 scripts/build-host.py --run
 python3 scripts/build-host.py --build-host local --run
 python3 scripts/build-host.py --bin wow-cli --features tools --run -- --no-addons --no-saved-vars lua-errors
 python3 scripts/build-host.py --check
-python3 scripts/build-host.py --test --test integration FILTER -- --nocapture
+python3 scripts/build-host.py --test --test 'integration_*' FILTER -- --nocapture
 python3 scripts/build-host.py --no-default-features --features sound,gui,casc,client-ptr --check
-python3 scripts/build-host.py --no-default-features --features sound,gui,casc,client-ptr --test --test integration FILTER -- --nocapture
+python3 scripts/build-host.py --no-default-features --features sound,gui,casc,client-ptr --test --test 'integration_*' FILTER -- --nocapture
 ```
 
 `--test` is the last helper option: everything after it goes to Cargo, including test filters and the test-executable separator. `--check` checks the selected binary; `--bin wow-cli` selects the CLI. Alternate profiles disable default features. `--release` selects release output; `--no-build --run` runs an existing selected-host binary without Cargo.
@@ -91,7 +91,7 @@ select a named target.
 The request records the effective job count. Arguments after `--` are unchanged.
 
 ```sh
-scripts/slot-build.py --slot auto --worktree "$HOME/.worktrees/wow-ui-sim-lane" --unit lane-build --owner lane-owner --capacity-id lane-capacity -- /usr/bin/cargo test --test integration --no-run --message-format=json
+scripts/slot-build.py --slot auto --worktree "$HOME/.worktrees/wow-ui-sim-lane" --unit lane-build --owner lane-owner --capacity-id lane-capacity -- /usr/bin/cargo test --test 'integration_*' --no-run --message-format=json
 scripts/slot-build.py --status lane-build
 scripts/slot-build.py --run --slot 3 --owner lane-owner -- path/to/test-binary
 scripts/slot-build.py --release --slot 3 --owner lane-owner
@@ -119,9 +119,27 @@ the file's last change are not stored, so a write in the same timestamp tick is
 re-read. Each build keeps only the entries it used. Output realpaths in dep-info
 are resolved on every build.
 
+### Integration test targets
+
+The modules of `tests/` compile into eight targets, `integration_00` to `integration_07`, so a test edit compiles one of them. `tests/shards/s00.rs` to `s07.rs` are the committed module lists, equal for all client profiles. Test names stay `module::test`.
+
+- `cargo xtask test-shards` writes the lists and the `[[test]]` entries. A module in the list keeps its target; a new one goes to the target with the fewest lines. Modules that use each other share a target.
+- `tests/test_shards.rs` fails when a module is in no target or a list names a removed module.
+- `cargo test --test 'integration_*' FILTER` compiles and runs all eight, one after the other. Quote the pattern. `--test integration_03 FILTER` compiles one; `rg 'mod NAME;' tests/shards` tells which.
+- Commands and measurements in older text name the former single target `integration`.
+
+`prefork_full_ui` runs on Retail and Mists only, and only with the feature `prefork-full-ui`, which no client feature enables. Cargo omits the target without a message when `--all-targets` or `--tests` runs without the feature. The full commands are:
+
+```sh
+cargo test --features prefork-full-ui --test prefork_full_ui
+cargo test --no-default-features --features sound,gui,casc,client-mists,prefork-full-ui --test prefork_full_ui
+```
+
+The full suite passes the feature on these two profiles and fails when the target is absent or runs no test.
+
 ### Linux test dylib and codegen units
 
-On Linux, `tests/integration.rs` links `crates/wow-ui-sim-dylib` (a `dylib` re-export of `wow-ui-sim`), so a library edit relinks one shared object, not the whole simulator into the test executable. Windows and release builds stay static: a Rust dylib of this size exceeds the 65,535-export DLL limit. `[profile.dev]` sets `lto = "off"` and `[profile.dev.package.wow-ui-sim-core]` sets `codegen-units = 256` (2026-12-20).
+On Linux, the integration test targets link `crates/wow-ui-sim-dylib` (a `dylib` re-export of `wow-ui-sim`), so a library edit relinks one shared object, not the whole simulator into each test executable. Windows and release builds stay static: a Rust dylib of this size exceeds the 65,535-export DLL limit. `[profile.dev]` sets `lto = "off"` and `[profile.dev.package.wow-ui-sim-core]` sets `codegen-units = 256` (2026-12-20).
 
 Measured 2026-10-29 on an incremental-primed slot (one-line library edit, `CPUUsageNSec` of the slot unit): static ~98 CPU-s; dylib only 78–95; dylib + 16 codegen units 58–75 (median 68). The first cold build with 16 codegen units cost ~488 CPU-s. The ≤60 CPU-s target is not yet met. Raw receipts and the Cargo timing report are kept in the private handoff (compile-edit-60).
 
@@ -308,42 +326,41 @@ guard accepts. The separate `slot-N/.source-identity.json` records attempts,
 including building, failed, and rejected runs; it never supplies the content or
 artifact baseline. Existing attempt-only slots have no verified baseline and
 receive the conservative unknown-source checks.
-Before Cargo starts, a normal build in the same verified worktree refreshes
-mtimes only for content changes, without changing bytes. Content change
-candidates come from the HEAD-to-HEAD diff and both trees' dirty/untracked paths.
-A candidate counts only if its content digest differs from the previous verified
-receipt's `source_hashes`, or that receipt has no digest for the path.
-The hashes are the pre-build source snapshot already used by certification;
-old receipts without these hashes remain conservative. Thus editing one file in
-a primed dirty tree does not classify every unchanged dirty file as new content.
-An exact retry skips the full timestamp refresh only if Cargo reported every
+Before Cargo starts, every source file gets the time when its present content came
+into the slot. `.source-identity.json` keeps the content hash and this time per file
+and folder (`source_times`). Equal content gets the recorded time, also in another
+worktree; other content and new files get the present time. So every output that is
+older than the content is stale for Cargo, and unchanged crates stay compiled when a
+slot changes worktree. File bytes do not change. Rules:
+
+- Folders have times too: a build script that watches a folder sees a deleted file
+  only by the time of the folder.
+- A file that changes while Cargo runs loses its entry and gets a new time next.
+- All files get a new time without a usable record: missing or unreadable, a killed
+  build (`building`), or a rejected build (`stale-artifacts`).
+- A failed build keeps its times and the certificates of the crates it compiled.
+- Files that a build script writes are in the slot, not in the source: Cargo runs the
+  script again when a file that it watches is newer.
+
+Each slot has its own times, so builds of one worktree in two slots run one after the
+other: the launcher locks the worktree folder until its build ends.
+
+While Cargo runs, the launcher keeps its records in an unnamed file in the slot, not in
+memory. The file ends with the process.
+
+Clients link their units to the same unhashed outputs, such as `debug/wow-sim`. The
+certificates keep one entry per feature set for these names.
+
+An exact retry after a rejected build keeps the recorded times only if Cargo reported every
 artifact fresh and the sole failure was an uncertified promoted dylib. The
 launcher must have removed the promotion, unique unit output and fingerprint.
 All three must remain absent. The verified baseline, clean worktree, input
 hashes, package roots, remaining Cargo outputs and command must still match.
 The retry runs the normal certification checks against the last successful
-build. Mixed builds and incomplete evidence require the full refresh.
-
-Otherwise, an unknown baseline or unsuccessful previous attempt derives input roots from
-offline `cargo metadata --no-deps`:
-package manifest directories and path dependency directories, plus root
-`build.rs`, `Cargo.toml`, and `Cargo.lock`. All tracked files under those roots
-are refreshed, as are current dirty and untracked paths. This repository's root
-package also covers build-script inputs in `build/`, `installer/`, `native/intl/`,
-and `tests/`. If metadata fails, all tracked files are refreshed. A root package
-therefore also refreshes its docs; this conservative full refresh is needed when
-prior source is unknown or the previous build did not succeed. When the verified
-worktree path differs from this build's worktree, tracked package inputs and
-current dirty and untracked paths are also refreshed once, even when HEAD and
-dirty content match. Each worktree has its own file mtimes, so a path crate
-that matches the previous tree can still be older than an artifact in this slot
-that an earlier worktree built from different content. Cargo would report that
-artifact `fresh=true` and reuse the wrong bytes. The refresh forces one
-re-fingerprint of the workspace and path crates; registry dependencies stay
-cached.
+build. Mixed builds and incomplete evidence give all files a new time.
 
 Each unit writes `slot-N/receipts/UNIT.json` with its source identity, changed
-paths (`changed_paths`, the mtime refresh set), content changes
+paths (`changed_paths`: files whose content differs from the last build), content changes
 (`content_changed_paths`), command, result and artifact SHA256 values. Receipts
 also record `dylib_sha256`, a map from slot-relative dylib path to the bytes this
 build produced. Cargo writes one unhashed dylib name per profile, so a later build
@@ -411,7 +428,7 @@ under metadata-derived package roots as informational `unread_package_paths`.
 This includes unread Rust source paths and does not reject the build.
 
 Content changes are computed from the last successfully verified source identity,
-not the latest attempt or the mtime refresh set. Failed and rejected builds never
+not the latest attempt or `changed_paths`. Failed and rejected builds never
 advance that baseline, so retrying cannot erase a pending content diff. When the content diff intersects a
 record's own inputs, Cargo must report `fresh=false`. If that record is an
 executable, its SHA256 must also differ from the previous hash at the same path,
@@ -430,14 +447,14 @@ hashes. A changed library or
 `.rmeta` cannot certify an executable whose own inputs changed. Unreported artifacts and records with
 disjoint inputs are not judged for freshness. A test-only edit therefore does not
 reject an unaffected fresh bin, even within the same package. Records affected
-only by mtime refresh require `fresh=false`; executables also require a current
+only by `changed_paths` require `fresh=false`; executables also require a current
 hash, but identical rebuilt bytes are accepted.
 For a fresh artifact, a root `Cargo.lock` change does not reject reuse when its
 package and transitive dependency closure is unchanged. The closure digest covers
 each reachable package's name, version, source, checksum, and sorted dependency
-list. The lockfile exception does not change other input checks or source refresh.
+list. The lockfile exception does not change other input checks or source times.
 
-The slot-wide identity is only a source-refresh baseline, not proof that every
+The slot-wide identity is only the baseline for content changes, not proof that every
 cached profile or metadata hash was built from that tree. Each reported repo-owned
 output also needs an `artifact_certificates` entry keyed by its exact slot-relative
 output path. The certificate contains the output SHA256 and content SHA256 values
@@ -482,7 +499,7 @@ Symlinks follow filesystem resolution, including symlink-sensitive `..` traversa
 missing targets and directory cycles fail closed. Directory digest values use a
 `tree-sha256:` prefix to distinguish trees from files, including inside nested
 trees. Existing file digest values are unchanged. A changed descendant also
-matches the directory input in mtime-refresh checks, content-change checks and
+matches the directory input in `changed_paths` checks, content-change checks and
 unread-input reporting. Thus nested edits retain the changed-output-SHA
 requirement for rebuilt executables, not only certificate checks for fresh reuse.
 
@@ -593,11 +610,11 @@ A separate local temporary-marker discovery/execution/cleanup control passes, an
 
 The suite flock serializes runs. Each SHA uses a detached worktree at `~/.worktrees/wow-ui-sim-fullsuite-<sha12>`. The worker rejects a mismatched or dirty worktree. It admits the explicitly selected slot through `capacity.sh`, then claims `.owner` exclusively. After the run, it moves the claim to `~/.local/state/wow-ui-sim/handoff/full-suite/<sha12>-<profile>/`. If the build unit's state remains unknown after three checks, it retains the claim, records a failure, and exits nonzero for reconciliation.
 
-The build uses `scripts/slot-build.py` and `cargo test --no-run --all-targets --locked --offline --message-format=json`, with the selected profile features. The slot guard supplies the stable source mount, admission, artifact certification, and receipt. Only a successful service and receipt admit test execution. The integration and library binaries run for every profile; `prefork_full_ui` runs for Retail and Mists. Other profiles record it as not applicable. Test services bind the same source mount and use isolated CVar data. Build services use `MemoryMax=9G` and `MemorySwapMax=0`. Each test attempt has a private `agents-fullsuite-<id>.slice` under capacity-accounted `agents.slice`. `--test-cpus` and `--test-mem-gib` request and enforce the aggregate CPU/RAM ceilings, defaulting to 16 CPUs and 24 GiB; only lower positive overrides are supported. Swap is disabled. Capacity must report ADD both before claiming the build slot and before starting the test slice. This gate is not an exclusive host-RAM reservation. Ordinary target services retain a 9 GiB ceiling, limited further by a smaller aggregate budget.
+The build uses `scripts/slot-build.py` and `cargo test --no-run --all-targets --locked --offline --message-format=json`, with the selected profile features, and `prefork-full-ui` for Retail and Mists. The slot guard supplies the stable source mount, admission, artifact certification, and receipt. Only a successful service and receipt admit test execution. The integration and library binaries run for every profile; `prefork_full_ui` runs for Retail and Mists. Other profiles record it as not applicable. Test services bind the same source mount and use isolated CVar data. Build services use `MemoryMax=9G` and `MemorySwapMax=0`. Each test attempt has a private `agents-fullsuite-<id>.slice` under capacity-accounted `agents.slice`. `--test-cpus` and `--test-mem-gib` request and enforce the aggregate CPU/RAM ceilings, defaulting to 16 CPUs and 24 GiB; only lower positive overrides are supported. Swap is disabled. Capacity must report ADD both before claiming the build slot and before starting the test slice. This gate is not an exclusive host-RAM reservation. Ordinary target services retain a 9 GiB ceiling, limited further by a smaller aggregate budget.
 
 `--build-jobs` defaults to 1; `FULL_SUITE_JOBS` defaults to 16 test threads. The `wow-sim` bin test target is capped at three threads (or a lower requested `FULL_SUITE_JOBS`): its full-UI cases reached the 9G cgroup limit at 16 threads in the measured warm run.
 
-Retail integration uses one shared work queue. Stable `--list --format=terse` discovery supplies exact test names; the timeout re-execution conformance module runs first and alone, because its capacity fixtures acquire the exclusive workload gate and competing shared holders caused measured waits of 180–296 seconds. Remaining names are ordered by `tools/integration-costs.json` from the frozen checkout, and new tests have unit weight. Each lane pulls a small cost-bounded batch (target 20 measured seconds, at most 25 names) until the queue is empty, instead of receiving a fixed partition. Lanes therefore reuse capacity freed by a fast batch; measured static partitions left six of sixteen workers idle for hundreds of seconds.
+Retail integration uses one shared work queue for the names of all `integration_NN` binaries: the lanes and the memory limit are the total for the eight, a batch uses one binary, and the result has one step `integration`. A test name in two binaries is an error. Stable `--list --format=terse` discovery supplies exact test names; the timeout re-execution conformance module runs first and alone, because its capacity fixtures acquire the exclusive workload gate and competing shared holders caused measured waits of 180–296 seconds. Remaining names are ordered by `tools/integration-costs.json` from the frozen checkout, and new tests have unit weight. Each lane pulls a small cost-bounded batch (target 20 measured seconds, at most 25 names) until the queue is empty, instead of receiving a fixed partition. Lanes therefore reuse capacity freed by a fast batch; measured static partitions left six of sixteen workers idle for hundreds of seconds.
 
 A batch is one `systemd-run` service that executes `tools/full_suite_worker.py`. By default the whole batch runs in one native process with `--test-threads=1 --format=pretty --color=never --exact NAME...` (stable libtest; no unstable flags), and each case's wall time comes from its own completed `test NAME ... ok` line. Per-name CPU is apportioned from the batch's wait4 CPU by wall share and labelled `batch_share`. One native process per case instead costs about 0.3 s of harness startup and linking per case: a measured attempt with 11,986 launches used 2,892 extra CPU-seconds (+33%) and took longer overall, so process isolation is reserved for cases where it pays. Cases whose saved cost is at least 5 seconds, or that have a reserved memory envelope, run alone and record their own wait4 CPU and kernel memory peak (`isolated`).
 

@@ -1,6 +1,7 @@
 use super::{
-    ScriptDispatchHandler, ScriptHandlerLookup, call_error_handler_state, get_scripts_for_dispatch,
-    registry_table, table_get_str,
+    ScriptDispatchHandler, ScriptHandlerLookup, ScriptRun, call_error_handler_state,
+    error_with_traceback, get_scripts_for_dispatch, handler_message, registry_table,
+    report_handler_error, run_script_entry_reporting, run_script_entry_with_report, table_get_str,
 };
 use crate::c_api::on_update_modes::OnUpdateMode;
 use crate::lua_api::handler_timing;
@@ -23,7 +24,9 @@ pub fn get_event_listeners(state: &mut LuaState, event: &str) -> Vec<u64> {
     let mut result = Vec::new();
     let mut seen = HashSet::new();
     collect_individual_listeners(state, event, &mut result, &mut seen);
-    collect_all_event_listeners(state, &mut result, &mut seen);
+    if crate::event::valid_events::reaches_all_events_frames(event) {
+        collect_all_event_listeners(state, &mut result, &mut seen);
+    }
     collect_widget_registry_listeners(state, event, &mut result, &mut seen);
     result
 }
@@ -99,12 +102,8 @@ pub(crate) fn dispatch_named_event_handlers(
     };
     let call_args = build_event_arguments(state, frame, event_name, args);
     super::for_each_dispatch_script(state, &handlers, &call_args, |state, handler| {
-        let result = super::run_script_entry(state, handler, &call_args, |state, handler, args| {
-            super::call_frame_handler_state(state, widget_id, handler, args, Some(event_name))
-        });
-        if let Err(error) = result {
-            call_error_handler_state(state, &error);
-        }
+        let run = ScriptRun::limited(widget_id, Some(event_name));
+        let _ = run_script_entry_reporting(state, run, handler, &call_args);
         Ok(())
     })
 }
@@ -220,12 +219,7 @@ fn dispatch_script_handler(
 ) {
     let owner_addon = handler_owner_addon(state, widget_id);
     let previous_addon = replace_executing_addon(state, owner_addon);
-    let result = super::run_script_entry(state, handler, args, |state, handler, args| {
-        super::call_frame_handler_state(state, widget_id, handler, args, None)
-    });
-    if let Err(error) = result {
-        super::call_error_handler_state(state, &error);
-    }
+    let _ = run_script_entry_reporting(state, ScriptRun::limited(widget_id, None), handler, args);
     replace_executing_addon(state, previous_addon);
 }
 
@@ -330,26 +324,26 @@ fn dispatch_on_update_handler(
     let start = Instant::now();
     let previous_addon = replace_executing_addon(&*lua, owner_addon);
     let args = [frame_val, elapsed_val];
-    let result = super::run_script_entry(lua, handler, &args, |lua, handler, args| {
-        super::call_frame_handler_state(lua, frame_id, handler, args, None)
-    });
-    if let Err(e) = result {
+    let run = ScriptRun::limited(frame_id, None);
+    let _ = run_script_entry_with_report(lua, run, handler, &args, |lua, error| {
         // Names and sources are only needed for the report, so they are
         // resolved here instead of for every handler call.
+        let raw = handler_message(lua, error);
+        let text = error_with_traceback(lua, error);
         let registered_source =
-            super::get_script_source_binding(&mut *lua, frame_id, "OnUpdate", handler.binding);
-        let source = registered_source.or_else(|| handler_error_source_label(&*lua, func_ref));
-        let (addon_name, frame_name) = handler_names(&*lua, frame_id, owner_addon);
-        let error = handler_error_message(
+            super::get_script_source_binding(lua, frame_id, "OnUpdate", handler.binding);
+        let source = registered_source.or_else(|| handler_error_source_label(lua, func_ref));
+        let (addon_name, frame_name) = handler_names(lua, frame_id, owner_addon);
+        let message = handler_error_message(
             "OnUpdate",
             frame_id,
             frame_name.as_deref(),
             addon_name.as_deref(),
             source.as_deref(),
-            &e.to_string(),
+            &text,
         );
-        super::call_error_handler_state(lua, &error);
-    }
+        report_handler_error(lua, &message, &raw);
+    });
     replace_executing_addon(&*lua, previous_addon);
     let elapsed = start.elapsed();
     record_frame_timing(&*lua, owner_addon, &start);

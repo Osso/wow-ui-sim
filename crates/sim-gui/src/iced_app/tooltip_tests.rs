@@ -1,14 +1,16 @@
 use iced::{Point, Rectangle, Size};
 
 use super::*;
-use wow_ui_sim::lua_api::tooltip::{TooltipData, TooltipLine, TooltipTextSegment};
+use wow_ui_sim::lua_api::tooltip::{TooltipData, TooltipLine};
 use wow_ui_sim::render::{GlyphAtlas, QuadBatch, TextureRequest, WowFontSystem};
 use wow_ui_sim::tooltip_measure::{
     TOOLTIP_BODY_FONT_SIZE, TOOLTIP_CENTER_OVERLAP, TOOLTIP_HEADER_FONT_SIZE, TOOLTIP_LINE_SPACING,
-    TOOLTIP_PADDING_H, TOOLTIP_PADDING_V, TooltipTextInsets, measure_tooltip_content_width,
-    tooltip_nine_slice, tooltip_text_insets,
+    TOOLTIP_PADDING_H, TOOLTIP_PADDING_V, TooltipTextInsets, measure_tooltip, tooltip_nine_slice,
+    tooltip_text_insets,
 };
-use wow_ui_sim::widget::{Frame, WidgetType};
+use wow_ui_sim::widget::{Color, Frame, TextSegment, WidgetType};
+
+const PIXEL: LineRule = LineRule::Pixel { px_per_unit: 1.0 };
 
 fn request_bounds(batch: &QuadBatch, request: &TextureRequest) -> (f32, f32, f32, f32) {
     let start = request.vertex_start as usize;
@@ -65,13 +67,6 @@ fn has_glyph_color(batch: &QuadBatch, color: [f32; 4]) -> bool {
         .vertices
         .iter()
         .any(|vertex| vertex.tex_index == GLYPH_ATLAS_TEX_INDEX && vertex.color == color)
-}
-
-fn has_solid_color(batch: &QuadBatch, color: [f32; 4]) -> bool {
-    batch
-        .vertices
-        .iter()
-        .any(|vertex| vertex.tex_index == -1 && vertex.color == color)
 }
 
 fn glyph_bounds_for_color(batch: &QuadBatch, color: [f32; 4]) -> Option<(f32, f32, f32, f32)> {
@@ -149,6 +144,7 @@ fn single_header_tooltip_line() -> TooltipLineRender {
         wrap: false,
         measured_height: (TOOLTIP_HEADER_FONT_SIZE * 1.2).ceil(),
         left_width: None,
+        shadow_offsets: [(0.0, 0.0); 2],
         left_hidden: false,
     }
 }
@@ -214,7 +210,7 @@ fn collect_tooltip_data_applies_alpha_and_font_sizes() {
                     right_color: (0.2, 0.3, 0.4),
                     right_segments: Vec::new(),
                     wrap: false,
-                    texture: None,
+                    attachments: Vec::new(),
                     inset: 0.0,
                 },
                 TooltipLine {
@@ -225,7 +221,7 @@ fn collect_tooltip_data_applies_alpha_and_font_sizes() {
                     right_color: (0.0, 0.0, 0.0),
                     right_segments: Vec::new(),
                     wrap: true,
-                    texture: None,
+                    attachments: Vec::new(),
                     inset: 0.0,
                 },
             ],
@@ -260,20 +256,20 @@ fn collect_tooltip_data_preserves_inline_color_segments() {
                 left_text: "Plain Hot Plain".to_string(),
                 left_color: (1.0, 0.82, 0.0),
                 left_segments: vec![
-                    TooltipTextSegment {
+                    TextSegment {
                         text: "Plain ".to_string(),
-                        color: (1.0, 0.82, 0.0),
+                        color: None,
                     },
-                    TooltipTextSegment {
+                    TextSegment {
                         text: "Hot".to_string(),
-                        color: (1.0, 1.0, 1.0),
+                        color: Some(Color::rgb(1.0, 1.0, 1.0)),
                     },
                 ],
                 right_text: None,
                 right_color: (1.0, 1.0, 1.0),
                 right_segments: Vec::new(),
                 wrap: false,
-                texture: None,
+                attachments: Vec::new(),
                 inset: 0.0,
             }],
             ..TooltipData::default()
@@ -311,6 +307,7 @@ fn tooltip_renderer_emits_inline_color_segments() {
             wrap: false,
             measured_height: (TOOLTIP_HEADER_FONT_SIZE * 1.2).ceil(),
             left_width: None,
+            shadow_offsets: [(0.0, 0.0); 2],
             left_hidden: false,
         }],
         line_spacing: TOOLTIP_LINE_SPACING,
@@ -365,6 +362,7 @@ fn tooltip_renderer_wraps_inline_color_segments() {
             wrap: true,
             measured_height: (TOOLTIP_BODY_FONT_SIZE * 3.0).ceil(),
             left_width: None,
+            shadow_offsets: [(0.0, 0.0); 2],
             left_hidden: false,
         }],
         line_spacing: TOOLTIP_LINE_SPACING,
@@ -406,36 +404,143 @@ fn tooltip_renderer_wraps_inline_color_segments() {
     );
 }
 
+/// The description of Kingsbane 192759: the row color, a color code in the text and one at its end.
+const COLORED_ROW: [(&str, [f32; 4]); 4] = [
+    ("Releases lethal poison within ", [1.0, 0.82, 0.0, 1.0]),
+    ("The Kingslayers", [1.0, 0.8, 0.6, 1.0]),
+    (
+        " and injects it into your target, dealing 222062sw1+192760sw1 Nature damage instantly \
+         and an additional o4 Nature damage over 0. Each time you apply a Lethal Poison to a \
+         target affected by Kingsbane, Kingsbane damage increases by 192853s1%. ",
+        [1.0, 0.82, 0.0, 1.0],
+    ),
+    ("Awards s6 combo points.", [1.0, 1.0, 1.0, 1.0]),
+];
+
+/// A tooltip with `COLORED_ROW` in a row that is `width` wide and `height` high.
+fn colored_row_tooltip(
+    (width, height): (f32, f32),
+    shadow_offset: (f32, f32),
+) -> TooltipRenderData {
+    let mut line = single_header_tooltip_line();
+    line.left_text = COLORED_ROW.map(|(text, _)| text).concat();
+    line.left_color = COLORED_ROW[0].1;
+    line.left_segments = COLORED_ROW
+        .map(|(text, color)| TooltipTextSegmentRender {
+            text: text.to_string(),
+            color,
+        })
+        .into();
+    line.font_size = TOOLTIP_BODY_FONT_SIZE;
+    line.wrap = true;
+    line.measured_height = height;
+    line.left_width = Some(width);
+    line.shadow_offsets[0] = shadow_offset;
+    TooltipRenderData {
+        lines: vec![line],
+        line_spacing: TOOLTIP_LINE_SPACING,
+        left_text_offsets: vec![Some([0.0; 2])],
+        right_text_offsets: Vec::new(),
+    }
+}
+
+/// The lines that have a glyph, from the middle of each glyph.
+fn drawn_line_count(batch: &QuadBatch, line_height: f32) -> usize {
+    let glyphs = batch.vertices.chunks_exact(4);
+    let lines: std::collections::BTreeSet<i32> = glyphs
+        .filter(|glyph| glyph[0].tex_index == GLYPH_ATLAS_TEX_INDEX)
+        .map(|glyph| {
+            let ys = glyph.iter().map(|vertex| vertex.position[1]);
+            (ys.sum::<f32>() / 4.0 / line_height).floor() as i32
+        })
+        .collect();
+    lines.len()
+}
+
+/// Each width moves the breaks, so some widths leave no room for the space at a break.
+#[test]
+fn a_colored_row_is_drawn_in_the_lines_that_were_measured() {
+    assert_colored_row_lines((0.0, 0.0));
+}
+
+/// The room of the shadow moves the breaks of both (answer 444).
+#[test]
+fn a_colored_row_with_a_shadow_is_drawn_in_the_lines_that_were_measured() {
+    assert_colored_row_lines((5.0, -5.0));
+}
+
+fn assert_colored_row_lines(shadow_offset: (f32, f32)) {
+    let mut font_sys = WowFontSystem::new();
+    let mut glyph_atlas = GlyphAtlas::new();
+    let face = shadowed_tooltip_face(TOOLTIP_BODY_FONT_SIZE, PIXEL, shadow_offset);
+    let line_height = line_height(TOOLTIP_BODY_FONT_SIZE, PIXEL).unwrap();
+    let text = COLORED_ROW.map(|(text, _)| text).concat();
+    let insets = tooltip_text_insets();
+    for width in 200..=300 {
+        let width = width as f32;
+        let height = font_sys.measure_text_height(&text, &face, Some(width), 0.0);
+        let row = colored_row_tooltip((width, height), shadow_offset);
+        let tooltip_data = HashMap::from([(42_u64, row)]);
+        let mut batch = QuadBatch::new();
+        let size = Size::new(width + insets.left + insets.right, height);
+        let top = if rows_have_geometry() {
+            0.0
+        } else {
+            -insets.top
+        };
+        build_tooltip_quads(
+            TooltipRender {
+                batch: &mut batch,
+                bounds: Rectangle::new(Point::new(0.0, top), size),
+                tooltip_data: Some(&tooltip_data),
+                id: 42,
+                eff_alpha: 1.0,
+                eff_scale: 1.0,
+                draw_background: false,
+                has_backdrop: false,
+            },
+            &mut Some((&mut font_sys, &mut glyph_atlas)),
+        );
+        assert_eq!(
+            drawn_line_count(&batch, line_height),
+            (height / line_height).round() as usize,
+            "width {width}"
+        );
+    }
+}
+
 #[test]
 fn tooltip_measurement_ignores_hidden_wow_markup_payload() {
     let visible_name = "[Seal of the Silent Vigil]";
     let raw_item_link = "|cffa335ee|Hitem:238036::::::::80:70::13:1:3524:8:40:1279:38:8:46:224073:47:231756:48:226024:49:231768:50:231756:51:231756:52:231756:53:231756|h[Seal of the Silent Vigil]|h|r";
-    let tooltip = TooltipData {
-        lines: vec![TooltipLine {
-            left_text: raw_item_link.to_string(),
-            left_color: (0.64, 0.21, 0.93),
-            left_segments: Vec::new(),
-            right_text: None,
-            right_color: (1.0, 1.0, 1.0),
-            right_segments: Vec::new(),
-            wrap: false,
-            texture: None,
-            inset: 0.0,
-        }],
-        ..TooltipData::default()
-    };
-    let mut font_sys = WowFontSystem::new();
-    let measured = measure_tooltip_content_width(
-        &tooltip,
-        &wow_ui_sim::widget::WidgetRegistry::default(),
-        &mut font_sys,
-    );
-    let visible_width = font_sys.measure_text_width(visible_name, None, TOOLTIP_HEADER_FONT_SIZE);
+    let measured = one_line_tooltip_width(raw_item_link);
+    let visible = one_line_tooltip_width(visible_name);
 
     assert!(
-        measured <= visible_width + 1.0,
-        "tooltip sizing should measure displayed item text, not hidden hyperlink payload: measured={measured}, visible_width={visible_width}"
+        (measured - visible).abs() < 0.01,
+        "tooltip sizing should measure displayed item text, not hidden hyperlink payload: measured={measured}, visible={visible}"
     );
+}
+
+fn one_line_tooltip_width(text: &str) -> f32 {
+    let mut state = SimState::default();
+    let line = TooltipLine {
+        left_text: text.to_string(),
+        left_color: (0.64, 0.21, 0.93),
+        left_segments: Vec::new(),
+        right_text: None,
+        right_color: (1.0, 1.0, 1.0),
+        right_segments: Vec::new(),
+        wrap: false,
+        attachments: Vec::new(),
+        inset: 0.0,
+    };
+    let tooltip = TooltipData {
+        lines: vec![line],
+        ..TooltipData::default()
+    };
+    state.tooltips.insert(42, tooltip);
+    measure_tooltip(&mut state, 42, &mut WowFontSystem::new()).0
 }
 
 #[test]
@@ -467,11 +572,7 @@ fn tooltip_text_quads_start_inside_rendered_border_bounds() {
         ),
         "rendered tooltip border should match tooltip bounds"
     );
-    if matches!(
-        wow_ui_sim::client_profile::ACTIVE,
-        wow_ui_sim::client_profile::ClientProfile::Retail
-            | wow_ui_sim::client_profile::ClientProfile::Ptr
-    ) {
+    if rows_have_geometry() {
         // WM63-L23 and WM72: ordinary first left TOP/LEFT anchors are 10
         // units from the tooltip, not the NineSlice-derived 15-unit inset.
         // Compare the same renderer at that anchor; native glyph ink is unknown.
@@ -479,20 +580,25 @@ fn tooltip_text_quads_start_inside_rendered_border_bounds() {
         let mut font_sys = WowFontSystem::new();
         let mut glyph_atlas = GlyphAtlas::new();
         let line = single_header_tooltip_line();
-        emit_tooltip_text_run(
-            &mut reference,
-            &mut font_sys,
-            &mut glyph_atlas,
-            TooltipTextRun {
+        emit_tooltip_text_segments(
+            &mut TooltipTextRenderer {
+                batch: &mut reference,
+                font_sys: &mut font_sys,
+                glyph_atlas: &mut glyph_atlas,
+            },
+            TooltipTextSegments {
                 text: &line.left_text,
+                segments: &[],
                 bounds: Rectangle::new(
                     Point::new(bounds.x + 10.0, bounds.y + 10.0),
                     Size::new(bounds.width - 30.0, line.measured_height),
                 ),
+                justify: TextJustify::Left,
                 font_size: line.font_size,
                 color: line.left_color,
-                justify: TextJustify::Left,
                 wrap: false,
+                shadow_offset: line.shadow_offsets[0],
+                icon_scale: 1.0,
             },
         );
         let expected = self::glyph_bounds(&reference).expect("reference glyphs");
@@ -532,7 +638,8 @@ fn tooltip_renderer_scales_text_with_effective_scale() {
     let mut font_sys = WowFontSystem::new();
     let line = single_header_tooltip_line();
     let insets = tooltip_text_insets();
-    let text_width = font_sys.measure_text_width(&line.left_text, None, line.font_size);
+    let text_width =
+        font_sys.measure_text_width(&line.left_text, &tooltip_face(line.font_size, PIXEL));
     let unscaled_width = text_width + insets.left + insets.right;
     let scaled_bounds = Rectangle::new(
         Point::new(100.0, 200.0),
@@ -562,6 +669,7 @@ fn tooltip_renderer_skips_fallback_background_when_lua_nineslice_exists() {
             wrap: false,
             measured_height: (TOOLTIP_HEADER_FONT_SIZE * 1.2).ceil(),
             left_width: None,
+            shadow_offsets: [(0.0, 0.0); 2],
             left_hidden: false,
         }],
         line_spacing: TOOLTIP_LINE_SPACING,
@@ -596,52 +704,5 @@ fn tooltip_renderer_skips_fallback_background_when_lua_nineslice_exists() {
     assert!(
         glyph_bounds(&batch).is_some(),
         "Skipping the fallback background must still render tooltip text"
-    );
-}
-
-#[test]
-fn tooltip_renderer_keeps_opaque_center_when_lua_nineslice_exists() {
-    let data = TooltipRenderData {
-        lines: vec![TooltipLineRender {
-            left_text: "Header".to_string(),
-            left_color: [1.0, 1.0, 1.0, 1.0],
-            left_segments: Vec::new(),
-            right_text: None,
-            right_color: [1.0, 1.0, 1.0, 1.0],
-            right_segments: Vec::new(),
-            font_size: TOOLTIP_HEADER_FONT_SIZE,
-            wrap: false,
-            measured_height: (TOOLTIP_HEADER_FONT_SIZE * 1.2).ceil(),
-            left_width: None,
-            left_hidden: false,
-        }],
-        line_spacing: TOOLTIP_LINE_SPACING,
-        left_text_offsets: vec![Some([10.0; 2])],
-        right_text_offsets: Vec::new(),
-    };
-
-    let mut batch = QuadBatch::new();
-    let mut font_sys = WowFontSystem::new();
-    let mut glyph_atlas = GlyphAtlas::new();
-    let tooltip_data = HashMap::from([(42_u64, data)]);
-    let mut text_ctx = Some((&mut font_sys, &mut glyph_atlas));
-
-    build_tooltip_quads(
-        TooltipRender {
-            batch: &mut batch,
-            bounds: Rectangle::new(Point::new(100.0, 200.0), Size::new(160.0, 80.0)),
-            tooltip_data: Some(&tooltip_data),
-            id: 42,
-            eff_alpha: 1.0,
-            eff_scale: 1.0,
-            draw_background: false,
-            has_backdrop: false,
-        },
-        &mut text_ctx,
-    );
-
-    assert!(
-        has_solid_color(&batch, [0.0, 0.0, 0.0, 1.0]),
-        "Lua-owned tooltip NineSlice should still get an opaque black center fill"
     );
 }

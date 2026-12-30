@@ -103,8 +103,16 @@ fn blizzard_tooltip_process_info_rejects_empty_or_ownerless_show() {
         assert(GameTooltip:NumLines() == 0, "ownerless Show must clear pending lines")
 
         GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
+        GameTooltip:SetAllowShowWithNoLines(true)
         assert(GameTooltip:ProcessInfo({ tooltipData = { lines = {} } }))
-        assert(GameTooltip:IsShown(), "owned allow-empty ProcessInfo must show")
+        -- InternalProcessInfo (TooltipDataHandler.lua) calls ClearLines, and ClearLines sets the
+        -- permission back to false: clean room answer 343, VERIFIED on Forever.
+        assert(not GameTooltip:IsShown(), "ClearLines of ProcessInfo ends the permission")
+
+        GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
+        GameTooltip:SetAllowShowWithNoLines(true)
+        GameTooltip:Show()
+        assert(GameTooltip:IsShown(), "owned allow-empty Show must show")
         assert(GameTooltip:GetOwner() == UIParent)
         assert(math.abs(GameTooltip:GetWidth() - 20.48) < 0.01)
         assert(math.abs(GameTooltip:GetHeight() - 20.48) < 0.01)
@@ -306,8 +314,18 @@ fn customization_tooltip_places_first_text_at_native_padding_anchor() {
     let first_size = data[&id].lines[0].font_size;
     let second_size = data[&id].lines[1].font_size;
     let rule = glyphs.pixel_rule();
-    let first_height = fonts.measure_text_height("Anchor", None, first_size, None, 0.0, rule);
-    let second_height = fonts.measure_text_height("Anchor", None, second_size, None, 0.0, rule);
+    let first_height = fonts.measure_text_height(
+        "Anchor",
+        &wow_ui_sim::tooltip_measure::tooltip_face(first_size, rule),
+        None,
+        0.0,
+    );
+    let second_height = fonts.measure_text_height(
+        "Anchor",
+        &wow_ui_sim::tooltip_measure::tooltip_face(second_size, rule),
+        None,
+        0.0,
+    );
     let mut expected = QuadBatch::new();
     emit_text_quads(
         &mut expected,
@@ -497,12 +515,7 @@ fn assert_affix_title_geometry(env: &WowLuaEnv, title: &str) {
         Size::new(frame.width * scale, frame.height * scale),
     );
     let batch = render_affix_tooltip(&data, id, bounds, scale);
-    assert_title_glyph_extent(
-        &batch,
-        title,
-        bounds.height,
-        data[&id].lines[0].font_size * scale,
-    );
+    assert_title_glyph_extent(&batch, title, bounds.height);
 }
 
 #[cfg(feature = "client-retail")]
@@ -532,12 +545,7 @@ fn render_affix_tooltip(
 }
 
 #[cfg(feature = "client-retail")]
-fn assert_title_glyph_extent(
-    batch: &wow_ui_sim::render::QuadBatch,
-    title: &str,
-    height: f32,
-    font_size: f32,
-) {
+fn assert_title_glyph_extent(batch: &wow_ui_sim::render::QuadBatch, title: &str, height: f32) {
     let glyphs: Vec<_> = batch
         .vertices
         .iter()
@@ -545,15 +553,18 @@ fn assert_title_glyph_extent(
         .collect();
     assert!(glyphs.len() >= title.chars().count() * 4);
     let title_vertices = &glyphs[..title.chars().count() * 4];
-    let (top, bottom) = title_vertices
-        .iter()
-        .map(|v| v.position[1])
-        .fold((f32::INFINITY, f32::NEG_INFINITY), |(lo, hi), y| {
-            (lo.min(y), hi.max(y))
-        });
+    // The letters of one line share pixel rows; a letter on a second line has none in common with
+    // the first line. The font size is no limit: letters without hinting cover one row more.
+    let (lowest_top, highest_bottom) = title_vertices
+        .chunks(4)
+        .map(|quad| (quad[0].position[1], quad[2].position[1]))
+        .fold(
+            (f32::NEG_INFINITY, f32::INFINITY),
+            |(top, bottom), (y, end)| (top.max(y), bottom.min(end)),
+        );
     assert!(
-        bottom - top <= font_size,
-        "title wrapped: {title}, {top}..{bottom}"
+        lowest_top < highest_bottom,
+        "title wrapped: {title}, {lowest_top}..{highest_bottom}"
     );
     assert!(
         glyphs.iter().all(|v| v.position[1] <= height),
@@ -737,6 +748,12 @@ fn blizzard_line_handler_only_adds_nonempty_rows() {
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+fn pixel_tooltip_face(size: f32) -> wow_ui_sim::render::font::TextFace<'static> {
+    let rule = wow_ui_sim::render::font::LineRule::Pixel { px_per_unit: 1.0 };
+    wow_ui_sim::tooltip_measure::tooltip_face(size, rule)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn blizzard_double_line_nonempty_right_disables_requested_wrap() {
     let env = setup_full_env();
@@ -751,8 +768,9 @@ fn blizzard_double_line_nonempty_right_disables_requested_wrap() {
     .unwrap();
     let width: f32 = env.eval("return GameTooltip:GetWidth()").unwrap();
     let mut font = wow_ui_sim::render::WowFontSystem::new();
-    let expected = font.measure_text_width("First", None, 14.0)
-        + font.measure_text_width("Value", None, 14.0)
+    let face = pixel_tooltip_face(14.0);
+    let expected = font.measure_text_width("First", &face)
+        + font.measure_text_width("Value", &face)
         + 38.4
         + 20.48;
     assert!(
@@ -776,8 +794,9 @@ fn blizzard_double_line_reserves_native_column_gap() {
     .unwrap();
     let width: f32 = env.eval("return GameTooltip:GetWidth()").unwrap();
     let mut font = wow_ui_sim::render::WowFontSystem::new();
-    let left = font.measure_text_width("First", None, 14.0);
-    let right = font.measure_text_width("Value", None, 14.0);
+    let face = pixel_tooltip_face(14.0);
+    let left = font.measure_text_width("First", &face);
+    let right = font.measure_text_width("Value", &face);
     let expected = left + right + 38.4 + 20.48;
     assert!(
         (width - expected).abs() < 0.01,
@@ -1201,6 +1220,42 @@ fn blizzard_line_processing_does_not_resize_on_render_before_show() {
         "#,
     )
     .unwrap();
+}
+
+retail_game_tooltip_data_fixture! {
+/// The stock bar watches the unit of the tooltip data; the stock `OnHide` ends the watch.
+#[test]
+fn a_unit_tooltip_shows_the_health_of_the_unit_until_it_hides() {
+    let env = setup_full_env();
+    env.exec(
+        r#"
+        local function expectHealth(expected)
+            GameTooltipStatusBar:OnUpdate()
+            local value = GameTooltipStatusBar:GetValue()
+            assert(GameTooltipStatusBar:IsVisible(), "bar hidden at " .. expected)
+            assert(math.abs(value - expected) < 0.001, expected .. ": " .. value)
+        end
+        A_Admin.SetTarget("Practice target", 20, 1, true)
+        A_Admin.SetTargetHealth(300, 400)
+        GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
+        GameTooltip:SetPoint("CENTER")
+        GameTooltip:SetUnit("target")
+        GameTooltip:Show()
+        expectHealth(0.75)
+        A_Admin.SetTargetHealth(100, 400)
+        expectHealth(0.25)
+        GameTooltip:SetUnit("player")
+        expectHealth(UnitHealth("player") / UnitHealthMax("player"))
+        GameTooltip:Hide()
+        GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
+        GameTooltip:SetPoint("CENTER")
+        GameTooltip:SetItemByID(6948)
+        GameTooltip:Show()
+        assert(GameTooltip:IsVisible() and not GameTooltipStatusBar:IsShown(), "item with a bar")
+        "#,
+    )
+    .unwrap();
+}
 }
 
 retail_game_tooltip_data_fixture! {
@@ -1782,6 +1837,42 @@ fn original_backpack_hover_shows_selected_equipped_comparison() {
         .exec(BACKPACK_COMPARISON_TOOLTIP)
         .unwrap();
 }
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn original_comparison_of_a_linked_item_names_the_worn_and_the_bag_item() {
+    equipment_tooltip_game()
+        .exec(LINKED_ITEM_COMPARISON)
+        .unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const LINKED_ITEM_COMPARISON: &str = r#"
+    local CHEST, OTHER_CHEST, TWO_HAND_SWORD, SHIELD, SWORD = 60, 193, 2489, 2362, 25
+    A_Admin.SetPlayerClass(2); A_Admin.SetPlayerLevel(60); A_Admin.ClearBags()
+    for slot = 1, 19 do A_Admin.UnequipItem(slot) end
+    local function compare(id)
+        TooltipComparisonManager:Clear(); GameTooltip:Hide()
+        GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE'); GameTooltip:SetPoint('CENTER')
+        GameTooltip:SetHyperlink('item:' .. id)
+        GameTooltip_ShowCompareItem(GameTooltip)
+    end
+    local function expect(tooltip, header, id)
+        assert(tooltip:IsVisible() and tooltip.CompareHeader:IsVisible(), 'no comparison for ' .. id)
+        assert(tooltip.CompareHeader.Label:GetText() == header, tooltip.CompareHeader.Label:GetText())
+        assert(tooltip:GetLeftLine(1):GetText() == C_Item.GetItemInfo(id), tooltip:GetLeftLine(1):GetText())
+    end
+    A_Admin.EquipItem(5, CHEST)
+    compare(OTHER_CHEST)
+    expect(ShoppingTooltip1, EQUIPPED, CHEST)
+    assert(not ShoppingTooltip2:IsVisible())
+
+    A_Admin.EquipItem(16, TWO_HAND_SWORD)
+    A_Admin.AddBagItem(0, 1, SHIELD)
+    compare(SWORD)
+    expect(ShoppingTooltip1, EQUIPPED, TWO_HAND_SWORD)
+    expect(ShoppingTooltip2, IF_EQUIPPED_TOGETHER, SHIELD)
+"#;
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 const BACKPACK_COMPARISON_TOOLTIP: &str = r#"

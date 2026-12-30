@@ -128,7 +128,10 @@ fn run(addons: &[&str], script: &str) {
 
 #[test]
 fn follow_slash_command_and_dismount_drive_follow_status_and_mount_events() {
-    run(&["Blizzard_FrameXML", "Blizzard_ChatFrameBase"], FOLLOW_AND_DISMOUNT);
+    run(
+        &["Blizzard_FrameXML", "Blizzard_ChatFrameBase"],
+        FOLLOW_AND_DISMOUNT,
+    );
 }
 
 #[test]
@@ -190,7 +193,10 @@ fn guild_achievements_enabled_follows_host_input() {
 
 #[test]
 fn death_dialog_reads_out_of_bounds_and_unit_control() {
-    run(&["Blizzard_Game", "Blizzard_StaticPopup_Game"], DEATH_DIALOG_CONTROL);
+    run(
+        &["Blizzard_Game", "Blizzard_StaticPopup_Game"],
+        DEATH_DIALOG_CONTROL,
+    );
 }
 
 #[test]
@@ -266,13 +272,26 @@ const DUNGEON_SCORE_LINK: &str = r#"
 #[test]
 fn original_battle_pet_tooltip_displays_species_ownership() {
     harness::with_blizzard_addon_startup_shape(
-        &["Blizzard_FrameXML", "Blizzard_GameTooltip"], &[], |env, _| {
-            let species = env.state().borrow().world.pets.iter()
-                .find(|p| p.is_collected && p.quality > 0).unwrap().species_id;
-            env.exec(&format!("A_Admin.SetPetSpeciesLimit({species}, 3)")).unwrap();
+        &["Blizzard_FrameXML", "Blizzard_GameTooltip"],
+        &[],
+        |env, _| {
+            let species = env
+                .state()
+                .borrow()
+                .world
+                .pets
+                .iter()
+                .find(|p| p.is_collected && p.quality > 0)
+                .unwrap()
+                .species_id;
+            env.exec(&format!("A_Admin.SetPetSpeciesLimit({species}, 3)"))
+                .unwrap();
             for owned in [true, false] {
                 let count = change_species_ownership(env, species, owned);
-                env.exec(&format!("local species, count = {species}, {count}\n{BATTLE_PET_OWNERSHIP}")).unwrap();
+                env.exec(&format!(
+                    "local species, count = {species}, {count}\n{BATTLE_PET_OWNERSHIP}"
+                ))
+                .unwrap();
             }
         },
     );
@@ -282,7 +301,12 @@ fn original_battle_pet_tooltip_displays_species_ownership() {
 fn change_species_ownership(env: &WowLuaEnv, species: u32, owned: bool) -> usize {
     let mut sim = env.state().borrow_mut();
     let mut count = 0;
-    for pet in sim.world.pets.iter_mut().filter(|p| p.species_id == species) {
+    for pet in sim
+        .world
+        .pets
+        .iter_mut()
+        .filter(|p| p.species_id == species)
+    {
         pet.is_collected = owned;
         count += usize::from(owned);
     }
@@ -322,16 +346,35 @@ fn tooltip_health_bar_watches_guid_health() {
 #[test]
 fn original_lfg_vote_dialog_projects_proposal_and_records_vote() {
     use wow_ui_sim::lua_api::state::LfgBootProposal;
-    harness::with_blizzard_addon_startup_shape(&["Blizzard_GroupFinder", "Blizzard_StaticPopup_Game"], &[], |env, _| {
-        env.exec(LFG_BOOT_DIALOG).unwrap();
-        for (name, reason, vote) in [("First", "AFK", true), ("Second", "Disconnected", false)] {
-            env.state().borrow_mut().lfg_boot_proposal = Some(LfgBootProposal {
-                target: name.into(), reason: reason.into(), total_votes: 3, boot_votes: 2, time_left: 30.0, vote: None,
-            });
-            env.exec(&format!("CheckLfgBootDialog('{name}', '{reason}', {vote})")).unwrap();
-            assert_eq!(env.state().borrow().lfg_boot_proposal.as_ref().unwrap().vote, Some(vote));
-        }
-    });
+    harness::with_blizzard_addon_startup_shape(
+        &["Blizzard_GroupFinder", "Blizzard_StaticPopup_Game"],
+        &[],
+        |env, _| {
+            env.exec(LFG_BOOT_DIALOG).unwrap();
+            for (name, reason, vote) in [("First", "AFK", true), ("Second", "Disconnected", false)]
+            {
+                env.state().borrow_mut().lfg_boot_proposal = Some(LfgBootProposal {
+                    target: name.into(),
+                    reason: reason.into(),
+                    total_votes: 3,
+                    boot_votes: 2,
+                    time_left: 30.0,
+                    vote: None,
+                });
+                env.exec(&format!("CheckLfgBootDialog('{name}', '{reason}', {vote})"))
+                    .unwrap();
+                assert_eq!(
+                    env.state()
+                        .borrow()
+                        .lfg_boot_proposal
+                        .as_ref()
+                        .unwrap()
+                        .vote,
+                    Some(vote)
+                );
+            }
+        },
+    );
 }
 
 #[cfg(feature = "client-retail")]
@@ -357,9 +400,10 @@ fn original_scenario_completion_selects_dungeon_or_scenario_alert() {
         for dungeon in [false, true] {
             let mut sim = env.state().borrow_mut();
             sim.scenario.in_scenario = true;
-            sim.scenario_presentation.treat_as_dungeon = dungeon;
+            sim.scenario.scenario_type = if dungeon { 3 } else { 0 };
             drop(sim);
-            env.exec(&format!("CheckCompletionAlert({dungeon})")).unwrap();
+            env.exec(&format!("CheckCompletionAlert({dungeon})"))
+                .unwrap();
         }
     });
 }

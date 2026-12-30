@@ -226,11 +226,20 @@ pub(crate) fn bind_named_region_global(
     bind_named_global_with_policy(state, name, region_id, ExistingGlobalPolicy::Native)
 }
 
-/// XML-only native step: publish the declared name of a special texture (texture, name).
+/// Give a texture that its slot created the name that its XML declares, and publish it.
+/// The region has the name also when an existing global keeps it.
+pub(crate) fn name_slot_region(state: &mut LuaState, name: &str, region_id: u64) -> LuaResult<()> {
+    borrow_state_mut(state)?
+        .widgets
+        .set_name(region_id, name.to_owned());
+    bind_named_region_global(state, name, region_id)
+}
+
+/// XML-only native step: name and publish a special texture (texture, name).
 pub(crate) fn publish_region_for_xml(state: &mut LuaState) -> LuaResult<u32> {
     let region_id = frame_id_from_stack(state, 1)?;
     let name = String::from_stack(state, 2)?;
-    bind_named_region_global(state, &name, region_id)?;
+    name_slot_region(state, &name, region_id)?;
     Ok(0)
 }
 

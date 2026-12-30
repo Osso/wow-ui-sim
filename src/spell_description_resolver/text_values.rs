@@ -1,13 +1,11 @@
 //! The values of a text: `$s1`, `${...}`, `$<name>`, the markers `$#1s` of the generated texts and `$lone:many;`.
 
 use super::level_amounts::{marker_limits, parse_marker};
-#[cfg(feature = "client-wowforever")]
-use super::{ExpressionFunction, parse_angle_value_token, parse_effect_index};
 use super::{
-    Reader, amount_text, average, duration_text, effect_amount, effect_limits,
+    PROC_COOLDOWN, Reader, amount_text, average, duration_text, effect_amount, effect_limits,
     evaluate_number_expression, format_tooltip_value, is_amount, named_variable_value,
-    parse_effect_token, parse_number_prefix, parse_special_value_token, parse_value_token,
-    references, replace_expression_variables, split_letter, unread_tokens,
+    parse_effect_index, parse_effect_token, parse_number_prefix, parse_special_value_token,
+    parse_value_token, references, replace_expression_variables, split_letter, unread_tokens,
 };
 use crate::spell_amounts::{AmountKey, shown_limits};
 
@@ -36,8 +34,7 @@ pub(super) fn replace_values(sim: &Reader, spell_id: u32, text: &str) -> String 
             }
             None => {
                 unread_tokens::report(sim, token);
-                write_raw_token(token, &mut out)
-                    .unwrap_or_else(|| skip_unknown_token(token, &mut out))
+                write_raw_token(token, &mut out).unwrap_or_else(|| drop_token(token, &mut out))
             }
         };
         rest = &token[length..];
@@ -61,6 +58,7 @@ fn read_part(sim: &Reader, spell_id: u32, token: &str, last: f64) -> Option<Part
         });
     }
     plural_part(sim, spell_id, token, last)
+        .or_else(|| sex_part(sim, token))
         .or_else(|| bind_location_part(sim, token))
         .or_else(|| amount_part(sim, spell_id, token))
         .or_else(|| value_part(sim, spell_id, token))
@@ -94,48 +92,18 @@ fn expression_text(
         let number = amount_number((low + high) / 2.0);
         return Some((amount_text::points_text(sim, low, high), Some(number)));
     }
-    let numeric = replace_expression_variables(sim, spell_id, expression);
-    let part = match evaluate_number_expression(&numeric) {
-        Some(value) => (
-            amount_text::expression_text(sim, value, decimals),
-            Some(value.abs().round()),
-        ),
-        // Forever: an unevaluable amount drops (audit-60 precedent);
-        // Retail keeps its established cleanup text unchanged.
-        #[cfg(feature = "client-wowforever")]
-        None if !expression_vars_resolved(sim, spell_id, expression) => return None,
-        None => {
-            unread_tokens::report(sim, expression);
-            (expression.replace('$', ""), None)
-        }
-    };
-    Some(part)
+    let numeric = replace_expression_variables(sim, spell_id, expression)?;
+    let value = evaluate_number_expression(&numeric)?;
+    Some((
+        amount_text::expression_text(sim, value, decimals),
+        Some(value.abs().round()),
+    ))
 }
 
 /// `${280:360}` in the generated texts: the limits of an amount with a spread.
 fn spread_limits(expression: &str) -> Option<(f64, f64)> {
     let (low, high) = expression.split_once(':')?;
     Some((low.parse().ok()?, high.parse().ok()?))
-}
-
-/// True when every `$` operand in the expression resolves to a value.
-#[cfg(feature = "client-wowforever")]
-fn expression_vars_resolved(sim: &Reader, spell_id: u32, expression: &str) -> bool {
-    let mut rest = expression;
-    while let Some(at) = rest.find('$') {
-        let tail = &rest[at + 1..];
-        if let Some((_, length)) = ExpressionFunction::at_start(tail) {
-            rest = &tail[length..];
-            continue;
-        }
-        if parse_angle_value_token(sim, spell_id, tail).is_none()
-            && parse_value_token(sim, spell_id, tail).is_none()
-        {
-            return false;
-        }
-        rest = &tail[1..];
-    }
-    true
 }
 
 /// `$<name>`. INFERRED: it has the form of a `${...}`, because its text is one. `body` is the text behind `<`.
@@ -167,6 +135,27 @@ fn plural_part(sim: &Reader, spell_id: u32, token: &str, last: f64) -> Option<Pa
     })
 }
 
+/// `$ghis:her;`: the second form for a female player. INFERRED: a third form, as in `$ga:b:c;`, is not shown.
+fn sex_part(sim: &Reader, token: &str) -> Option<Part> {
+    const FEMALE: i32 = 3;
+    let (forms, _) = token.strip_prefix(['g', 'G'])?.split_once(';')?;
+    let (male, female) = forms.split_once(':')?;
+    // `$gt(...)` is a function.
+    if male.contains(['(', '$']) {
+        return None;
+    }
+    let form = if sim.player.sex == FEMALE {
+        female.split(':').next()?
+    } else {
+        male
+    };
+    Some(Part {
+        text: form.to_owned(),
+        number: None,
+        length: 1 + forms.len() + 1,
+    })
+}
+
 /// INFERRED (R88h212): `$z` is the live bind location, the value of GetBindLocation.
 fn bind_location_part(sim: &Reader, token: &str) -> Option<Part> {
     let rest = token.strip_prefix('z')?;
@@ -179,8 +168,23 @@ fn bind_location_part(sim: &Reader, token: &str) -> Option<Part> {
     })
 }
 
-/// An amount with both of its limits.
+/// The factor of `$/1000;s1` or `$*100;F1`, and its length: 1 and 0 without a factor. VERIFIED on Mists (answer 323,
+/// D), INFERRED on the other clients: `/10` is a multiplication by 1/10 with 32 bits.
+pub(super) fn read_factor(token: &str) -> (f32, usize) {
+    let read = || {
+        let (number, _) = token.strip_prefix(['*', '/'])?.split_once(';')?;
+        let factor = number.parse::<u32>().ok().filter(|factor| *factor > 0)? as f32;
+        let is_divisor = token.starts_with('/');
+        let scale = if is_divisor { 1.0 / factor } else { factor };
+        Some((scale, number.len() + 2))
+    };
+    read().unwrap_or((1.0, 0))
+}
+
+/// An amount with both of its limits. The factor changes both.
 fn amount_part(sim: &Reader, spell_id: u32, token: &str) -> Option<Part> {
+    let (scale, factor_length) = read_factor(token);
+    let token = &token[factor_length..];
     let (key, kind, limits, length) = if let Some(marker) = parse_marker(token) {
         let key = AmountKey::Number(marker.row);
         (
@@ -198,10 +202,11 @@ fn amount_part(sim: &Reader, spell_id: u32, token: &str) -> Option<Part> {
         (key, effect.kind, limits, effect.length)
     };
     let (low, high) = shown_limits(key, limits);
+    let (low, high) = (low * scale, high * scale);
     Some(Part {
         text: amount_text::limits_text(sim, kind, low, high),
         number: Some(amount_number(average(low, high))),
-        length,
+        length: factor_length + length,
     })
 }
 
@@ -217,7 +222,7 @@ fn amount_number(value: f64) -> f64 {
 /// The text of a value that is not an amount.
 fn value_part(sim: &Reader, spell_id: u32, token: &str) -> Option<Part> {
     let (value, length) = parse_value_token(sim, spell_id, token)?;
-    let letter = variable_letter(sim, token);
+    let letter = variable_letter(sim, &token[read_factor(token).1..]);
     // VERIFIED (answer 394, 5): `$h.1` has one decimal.
     let decimals = letter
         .filter(|letter| matches!(letter, 'h' | 'H'))
@@ -229,6 +234,9 @@ fn value_part(sim: &Reader, spell_id: u32, token: &str) -> Option<Part> {
         Some('a' | 'A') => value.trunc().to_string(),
         Some('W' | 'f') => format!("{value:.1}"),
         Some('F') => format!("{value:.0}"),
+        // A value of the player and the seconds of `$proccooldown`: cut (VERIFIED on Retail, Forever and Mists, answers
+        // 442, a8 and 460, 2).
+        None | Some(PROC_COOLDOWN) => value.trunc().to_string(),
         _ => format_tooltip_value(value),
     };
     Some(Part {
@@ -256,13 +264,15 @@ pub(super) fn variable_letter(sim: &Reader, token: &str) -> Option<char> {
         .map(|(letter, _)| letter)
 }
 
-/// VERIFIED (answers 366, b, 376 and 389): an unknown name and an undefined variable, here with the mark `#`, stay with
-/// their `$`. A `${...}` with such a variable shows its text without the braces, at most 255 bytes, and then all of it.
-/// Returns the length that is written.
+/// VERIFIED (answers 366, b, 376, 389 and 460): an unknown name and an undefined variable, here with the mark `#`, stay
+/// with their `$`. A `${...}` with such a variable shows its text without the braces, at most 255 bytes, and then all of
+/// it. Returns the length that is written. None: a token that the client does not fail.
 fn write_raw_token(token: &str, out: &mut String) -> Option<usize> {
-    if token.starts_with('@') {
-        out.push('$');
-        return Some(0);
+    if let Some(name) = token.strip_prefix('@') {
+        return references::fails_in_client(name).then(|| {
+            out.push('$');
+            0
+        });
     }
     let marked = token.strip_prefix('#')?;
     if marked.starts_with('<') {
@@ -275,21 +285,15 @@ fn write_raw_token(token: &str, out: &mut String) -> Option<usize> {
     Some(source.len() + 3)
 }
 
-/// The `$` does not show (LATER: the client shows it, answer 366, b), and the text goes on.
-#[cfg(not(feature = "client-wowforever"))]
-fn skip_unknown_token(_token: &str, _out: &mut String) -> usize {
-    0
-}
-
-/// Forever drops a token without a value whole (audit-60 precedent: never leak `s1`/`228597s1`), and the
-/// words ` within $aN yards` with a radius. A literal `within N yards` is never touched.
-#[cfg(feature = "client-wowforever")]
-fn skip_unknown_token(token: &str, out: &mut String) -> usize {
+/// The simulator has no value for a token of the client. The text leaves the token out, because its letters mean nothing
+/// to a player (a decision of this project), and the words ` within $aN yards` with a radius. Returns the length.
+fn drop_token(token: &str, out: &mut String) -> usize {
     const BEFORE: &str = " within ";
     const BEHIND: &str = " yards";
-    let Some(length) = unknown_token_length(token) else {
+    let length = token_length(token);
+    if length == 0 {
         return 0;
-    };
+    }
     let (_, digits) = parse_number_prefix(token);
     let has_radius_words = token[digits..].starts_with('a')
         && out.ends_with(BEFORE)
@@ -303,7 +307,6 @@ fn skip_unknown_token(token: &str, out: &mut String) -> usize {
 
 /// The dropped token is ours, not of the client, so one of the spaces around it goes away too. Returns the length
 /// of the space of `behind` that goes away.
-#[cfg(feature = "client-wowforever")]
 fn space_behind_dropped_token(behind: &str, out: &mut String) -> usize {
     if behind.is_empty() && out.ends_with(' ') {
         out.pop();
@@ -312,22 +315,40 @@ fn space_behind_dropped_token(behind: &str, out: &mut String) -> usize {
     usize::from(has_space_before && behind.starts_with(' '))
 }
 
-/// The length of a `[spell]kind[index]` token or of a `${...}`, if it is well-formed.
-#[cfg(feature = "client-wowforever")]
-fn unknown_token_length(token: &str) -> Option<usize> {
+/// The length of `${...}`, `$<name>`, `$@name`, or of a name with its factor, its spell and its index: `$/1000;s1`,
+/// `$203018proccooldown`, `$ec1s2` (an amount of the enchant that the spell applies). 0: another form.
+fn token_length(token: &str) -> usize {
     if let Some(body) = token.strip_prefix('{') {
-        let (expression, behind) = body.split_once('}')?;
-        let decimals = expression_decimals(behind).map_or(0, |_| 2);
-        return Some(expression.len() + 2 + decimals);
+        return body.split_once('}').map_or(0, |(expression, behind)| {
+            expression.len() + 2 + expression_decimals(behind).map_or(0, |_| 2)
+        });
     }
-    let (_, digits) = parse_number_prefix(token);
-    let suffix = &token[digits..];
-    let kind = suffix.chars().next()?;
-    if !kind.is_ascii_alphabetic() && kind != '%' {
-        return None;
+    if token.starts_with('<') {
+        return token.find('>').map_or(0, |end| end + 1);
     }
-    let (_, index_digits) = parse_effect_index(kind, &suffix[kind.len_utf8()..]);
-    Some(digits + kind.len_utf8() + index_digits)
+    if let Some(name) = token.strip_prefix('@') {
+        return 1 + letters(name);
+    }
+    let (_, factor) = read_factor(token);
+    let (_, digits) = parse_number_prefix(&token[factor..]);
+    let name = &token[factor + digits..];
+    let length = letters(name);
+    let Some(kind) = name[..length].chars().next() else {
+        return 0;
+    };
+    let end = length + parse_effect_index(kind, &name[length..]).1;
+    let is_enchant = &name[..length] == "ec";
+    let amount = name[end..].strip_prefix('s').filter(|_| is_enchant);
+    let amount_length = amount.map_or(0, |index| match parse_number_prefix(index).1 {
+        0 => 0,
+        digits => 1 + digits,
+    });
+    factor + digits + end + amount_length
+}
+
+fn letters(text: &str) -> usize {
+    text.find(|next: char| !next.is_ascii_alphabetic())
+        .unwrap_or(text.len())
 }
 
 #[cfg(test)]

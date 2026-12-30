@@ -1,9 +1,9 @@
 //! Shared timer callback dispatch for host ticks and nested admin clock steps.
 use super::env::WowLuaAppData;
-use super::methods::{borrow_state_mut, call_function_state, table_get};
-use super::script_helpers::call_error_handler_state;
+use super::methods::{borrow_state_mut, table_get};
+use super::script_helpers::{call_error_handler_state, call_function_reporting};
+use rilua::Val;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val, runtime_error};
 use std::time::Instant;
 
 pub(crate) fn fire(
@@ -20,11 +20,7 @@ pub(crate) fn fire(
         source.log_entry(addon.as_deref(), id);
     }
     let args = callback_arguments(state, id, receives_timer, arg);
-    let result = invoke_timer_callback(state, callback, &args);
-    let failed = result.is_err();
-    if let Err(error) = result {
-        call_error_handler_state(state, &error.to_string());
-    }
+    let failed = invoke_timer_callback(state, callback, &args).is_err();
     borrow_state_mut(state)
         .expect("timer callback requires simulator state")
         .executing_addon_index = previous;
@@ -37,18 +33,20 @@ pub(crate) fn fire(
     super::env_init::record_addon_time(&app.sim_state, owner, &started);
 }
 
-fn invoke_timer_callback(state: &mut LuaState, callback: Val, args: &[Val]) -> LuaResult<Val> {
+/// `Err` after a failed call, whose error went to the error handler.
+fn invoke_timer_callback(state: &mut LuaState, callback: Val, args: &[Val]) -> Result<(), ()> {
     let (function, container) = resolve_timer_callback(state, callback);
     if let Some(container) = container {
         let Some((_, backing, _)) = super::timer_layout::function_container_data(state, container)
         else {
-            return Err(runtime_error("timer callback container is unavailable"));
+            call_error_handler_state(state, "timer callback container is unavailable");
+            return Err(());
         };
         if table_get(state, backing, "_cancelled") == Val::Bool(true) {
-            return Ok(Val::Nil);
+            return Ok(());
         }
     }
-    call_function_state(state, function, args)
+    call_function_reporting(state, function, args).map(drop)
 }
 
 fn resolve_timer_callback(state: &mut LuaState, callback: Val) -> (Val, Option<Val>) {

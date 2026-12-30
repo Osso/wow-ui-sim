@@ -15,7 +15,7 @@ for _, case in ipairs({{1459,2},{10157,31}}) do
     local found=false
     for i=1,tip:NumLines() do
         assert(tip:GetLeftLine(i):GetText() ~= rank, 'unexpected rank row')
-        found=found or tip:GetLeftLine(i):GetText()==("Increases the target's Intellect by %d for 1 hour."):format(points)
+        found=found or tip:GetLeftLine(i):GetText()==("Increases the target's Intellect by %d for 1 |4hour:hrs;."):format(points)
     end
     assert(found,'missing distinct rank description '..rank)
 end

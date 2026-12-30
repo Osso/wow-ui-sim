@@ -12,6 +12,7 @@
 
 - Necessary tests run by default; historical snapshots and performance tests use `--features optional-tests`. `full-suite run --optional` includes all certified test targets.
 - Before release, run `python3 scripts/release.py X.Y.Z --target-dir <slot>`; it runs the Retail suite with optional tests before tagging and pushing. Use `--dry-run` to omit tagging and pushing.
+- Required Mists step before a release, by hand on a machine with a WoW install: `scripts/ci-mists-release-proof.sh --skip-clone` ([proof](docs/baselines/mists-release-proof.md#when-to-run)). `scripts/release.py` does not run it.
 
 - Standing user authorization: delete binary artifacts from merged or superseded epochs under `~/.local/state/wow-ui-sim/{verification,handoff}`. Binary artifacts are ELF executables, rlib/rmeta/so/a files, and copied target/deps/incremental trees. Keep all text evidence and hashes. Record each deleted path, size and sha256 in a manifest. Skip epochs that active agents use and epochs modified in the last 6 hours.
 
@@ -21,8 +22,8 @@
 
 - `python3 scripts/build-host.py --build-host desktop --run -- <args>` builds and runs in desktop WSL; `--build-host local` does both here. Bare Cargo remains local.
 - `--bin wow-cli`, `--release`, `--features`, and `--no-default-features` preserve their Cargo meanings. Alternate client profiles require `--no-default-features`.
-- `python3 scripts/build-host.py --test --test integration FILTER -- --nocapture` runs targeted Rust tests; `--test` must be the last helper option. `python3 scripts/build-host.py --check` checks without launching.
-- PTR: `python3 scripts/build-host.py --no-default-features --features sound,gui,casc,client-ptr --test --test integration FILTER -- --nocapture`; replace the test tail with `--check` to check that profile.
+- `python3 scripts/build-host.py --test --test 'integration_*' FILTER -- --nocapture` runs targeted Rust tests; `--test` must be the last helper option. `python3 scripts/build-host.py --check` checks without launching.
+- PTR: `python3 scripts/build-host.py --no-default-features --features sound,gui,casc,client-ptr --test --test 'integration_*' FILTER -- --nocapture`; replace the test tail with `--check` to check that profile.
 - `--save-build-host desktop|local` changes the shared default at `~/.config/game-engine/build-host`. Host failures never select another host. Native tool selection: desktop pinned Rust 1.98.1 via rustup; local installed Arch Cargo/rustc, no rustup (observed 2026-10-10: `/usr/bin/cargo` and `/usr/bin/rustc` 1.99.0; state, not a pin). Record actual `cargo -V` and `rustc -Vv` for build evidence.
 - Full suite runs async only: `full-suite submit SHA --profile PROFILE --target-dir SLOT --build-jobs 1`, then continue other work; check `full-suite status SHA` later. Profile defaults to retail; select each of seven profiles explicitly for matrix coverage. Target slot is required; build jobs default to 1, separate from test threads (default 16; integration 3, see runner policy). See source-binding/default-REF warnings in [runner policy](docs/remote-builds.md#asynchronous-full-suite). Never wait or poll synchronously on it or on long builds.
 - Match admission CPU usage and capacity to the measured cgroup; caller-local `nproc` can reflect only a polling service's quota. The shared helper uses `getconf _NPROCESSORS_ONLN` for an unlimited host-wide slice. See [CPU scope](docs/remote-builds.md#local-admission-cpu-scope).
@@ -432,6 +433,10 @@ wow-sim --no-saved-vars self-test --max-ticks 20000  # Increase timeout
 ### Rust Tests
 
 **Primary test location.** Write new tests as Rust integration tests in `tests/`. These test the Lua API surface via `WowLuaEnv::eval()` and internal Rust logic directly. Run with `cargo test`.
+
+The modules of `tests/` compile into the targets `integration_00` to `integration_07`; `tests/shards/sNN.rs` is the list of each. After you add, remove or rename a module, run `cargo xtask test-shards` and commit its output. For a short build, name only the target of your module (`rg 'mod NAME;' tests/shards`).
+
+`prefork_full_ui` (Retail and Mists) needs its feature. Without it `--all-targets` omits the target silently: `cargo test --features prefork-full-ui --test prefork_full_ui`; for Mists add `--no-default-features --features sound,gui,casc,client-mists`.
 
 ```bash
 cargo test test_character_stats     # Run specific test

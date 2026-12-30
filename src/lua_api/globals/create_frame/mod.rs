@@ -18,7 +18,7 @@ mod simple_window;
 mod template_chain;
 
 pub(crate) use client_types::log_uncreatable_xml_type;
-pub(crate) use helpers::{append_parent_array_entry, apply_frame_mixin, apply_frame_mixins};
+pub(crate) use helpers::{append_parent_array_entry, apply_frame_mixins, resolve_xml_global};
 pub(crate) use helpers_shared::{
     create_frame_instance, expand_parent_name, mark_frame_uses_forbidden_object_table,
     naming_parent, replace_parent_prefix,
@@ -98,14 +98,16 @@ fn restore_xml_creation_deferral(state: &mut LuaState, previous: Option<bool>) -
 
 fn create_frame_from_args_inner(state: &mut LuaState, mut args: CreateFrameArgs) -> LuaResult<u32> {
     ensure_untainted_creation_allowed(state, &args.frame_type)?;
-    let (parent_id, parent_explicit) =
-        resolve_parent_id(state, args.parent_val, args.default_parent_allowed)?;
+    let (parent_id, parent_explicit) = resolve_parent_id(state, args.parent_val)?;
     #[cfg(feature = "forbidden-aspects")]
     let parent_val = args.parent_val;
     let runtime_inherits = build_runtime_inherits(&args.frame_type, args.inherits.as_deref());
     args.name = resolve_frame_name(state, args.name.take(), parent_id, parent_explicit)?;
     let fire_on_load = borrow_state(state)?.suppress_runtime_on_load_depth == 0;
     let frame_id = register_runtime_frame(state, &args, parent_id, parent_explicit)?;
+    if fire_on_load {
+        record_creation_site(state, frame_id)?;
+    }
     initialize_runtime_frame(
         state,
         frame_id,
@@ -121,6 +123,18 @@ fn create_frame_from_args_inner(state: &mut LuaState, mut args: CreateFrameArgs)
     )?;
     state.push(frame_val);
     Ok(1)
+}
+
+/// A frame made by Lua keeps the file and line of its caller (clean-room answer 29).
+/// The native record of XML frames and of template children is UNKNOWN.
+fn record_creation_site(state: &mut LuaState, frame_id: u64) -> LuaResult<()> {
+    let location = super::real::source_location::capture_source_location(state, None)?;
+    if location.is_some()
+        && let Some(frame) = borrow_state_mut(state)?.widgets.get_mut_visual(frame_id)
+    {
+        frame.source_location = location;
+    }
+    Ok(())
 }
 
 /// The frame after which `EnumerateFrames` goes on, or 0 for the first frame.
@@ -168,15 +182,15 @@ pub(crate) use template_chain::{
     apply_actor_scripts, apply_child_object_template, apply_runtime_template_chain,
     apply_runtime_template_chain_with_frame_overrides, apply_template_scripts, declaration_source,
     fire_template_on_load, first_fast_install_miss, has_named_font_global, is_actor_script_handler,
-    replay_runtime_template_parent_links, scripts_support_fast_install, template_source,
-    unknown_child_template, validate_optional_child_template,
+    key_value_to_val, replay_runtime_template_parent_links, resolve_named_handler,
+    scripts_support_fast_install, template_source, unknown_child_template,
+    validate_optional_child_template,
 };
 struct CreateFrameArgs {
     frame_type: String,
     widget_type: WidgetType,
     name: Option<String>,
     parent_val: Val,
-    default_parent_allowed: bool,
     inherits: Option<String>,
     id: Option<i32>,
     template_initializer: Val,
@@ -236,14 +250,12 @@ fn fire_options_initial_on_show(state: &mut LuaState, frame_id: u64) -> LuaResul
     let frame = frame_ref(state, frame_id)?;
     let handlers = script_helpers::get_scripts_for_dispatch(state, frame_id, "OnShow");
     script_helpers::for_each_dispatch_script(state, &handlers, &[frame], |state, handler| {
-        if let Err(error) = script_helpers::run_script_entry(
+        let _ = script_helpers::run_script_entry_reporting(
             state,
+            script_helpers::ScriptRun::STORED,
             handler,
             &[frame],
-            script_helpers::call_void_function_state,
-        ) {
-            script_helpers::call_error_handler_state(state, &error.to_string());
-        }
+        );
         Ok(())
     })
 }
@@ -335,6 +347,10 @@ fn dispatch_runtime_initial_show(
     }
 }
 
+/// VERIFIED for Retail and Forever (clean-room answer 31), INFERRED for the other clients.
+const CREATE_FRAME_USAGE: &str =
+    r#"Usage: CreateFrame("frameType" [, "name"] [, parent] [, "template"] [, id])"#;
+
 fn parse_create_frame_args(state: &mut LuaState) -> LuaResult<CreateFrameArgs> {
     let frame_type: String = FromStack::from_stack(state, 1)?;
     let raw_name = stack_val(state, 2);
@@ -347,7 +363,9 @@ fn parse_create_frame_args(state: &mut LuaState) -> LuaResult<CreateFrameArgs> {
     let parent_val = has_name_slot
         .then_some(stack_val(state, 3))
         .unwrap_or(Val::Nil);
-    let default_parent_allowed = has_name_slot && state.top.saturating_sub(state.base) == 2;
+    if !matches!(parent_val, Val::Nil) && extract_frame_id(state, parent_val).is_none() {
+        return Err(runtime_error(CREATE_FRAME_USAGE));
+    }
     let inherits = val_to_string(state, stack_val(state, 4));
     let id = parse_frame_id(stack_val(state, 5));
     let template_initializer = parse_template_initializer(state, stack_val(state, 6))?;
@@ -358,7 +376,6 @@ fn parse_create_frame_args(state: &mut LuaState) -> LuaResult<CreateFrameArgs> {
         widget_type,
         name,
         parent_val,
-        default_parent_allowed,
         inherits,
         id,
         template_initializer,
@@ -483,20 +500,13 @@ fn resolve_frame_name(
     Ok(Some(expand_parent_name(&sim, named_by, &name).into_owned()))
 }
 
-fn resolve_parent_id(
-    state: &mut LuaState,
-    parent_val: Val,
-    default_parent_allowed: bool,
-) -> LuaResult<(u64, bool)> {
+fn resolve_parent_id(state: &mut LuaState, parent_val: Val) -> LuaResult<(u64, bool)> {
     let parent_explicit = !matches!(parent_val, Val::Nil);
     let parent_id = if parent_explicit {
         extract_frame_id(state, parent_val)
             .ok_or_else(|| rilua::runtime_error("CreateFrame parent must be a frame or nil"))?
-    } else if !default_parent_allowed {
-        0
     } else {
-        let sim = borrow_state(state)?;
-        sim.widgets.get_id_by_name("UIParent").unwrap_or_default()
+        0
     };
     Ok((parent_id, parent_explicit))
 }
@@ -713,29 +723,19 @@ mod tests {
     #[test]
     fn create_frame_omitted_parent_is_nil() {
         let env = WowLuaEnv::new().expect("env");
-
-        let parents: (bool, Option<String>) = env
-            .eval(
-                r#"
-                local omitted = CreateFrame("Frame")
-                local explicitNilName = CreateFrame("Frame", nil)
-                local explicitNilParent = explicitNilName:GetParent()
-
-                return omitted:GetParent() == nil,
-                       explicitNilParent and explicitNilParent:GetName()
+        env.exec(
+            r#"
+            assert(CreateFrame("Frame"):GetParent() == nil)
+            assert(CreateFrame("Frame", nil):GetParent() == nil)
+            assert(CreateFrame("Frame", "OmittedParentProbe"):GetParent() == nil)
+            local usage = 'Usage: CreateFrame("frameType" [, "name"] [, parent] [, "template"] [, id])'
+            for _, parent in ipairs({ "UIParent", 5, {} }) do
+                local ok, message = pcall(CreateFrame, "Frame", nil, parent)
+                assert(not ok and message:sub(-#usage) == usage, tostring(message))
+            end
             "#,
-            )
-            .expect("CreateFrame parent defaults should be observable");
-
-        assert!(
-            parents.0,
-            "omitting the parent argument must leave parent nil"
-        );
-        assert_eq!(
-            parents.1.as_deref(),
-            Some("UIParent"),
-            "passing nil as the name still uses the legacy UIParent default"
-        );
+        )
+        .expect("a missing parent stays missing and a wrong one is refused");
     }
 
     #[test]

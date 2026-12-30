@@ -1227,7 +1227,7 @@ fn register_lfg_reward_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     ) {
         super::real::lfd_role_shortage::register(lua)?;
     }
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(lfg_completion_api)]
     super::real::lfg_completion::register(lua)?;
     LuaApiMut::register_function(lua, "GetLFGDungeonRewards", get_lfg_dungeon_rewards)?;
     if crate::client_profile::ACTIVE.uses_retail_model() {

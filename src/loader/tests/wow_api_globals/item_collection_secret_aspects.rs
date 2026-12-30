@@ -139,7 +139,10 @@ fn test_patch_12_0_0_secret_aspect_epoch_values() {
 fn test_later_retail_secret_aspect_values() {
     let env = WowLuaEnv::new().unwrap();
     // 12.1.0 adds TooltipTexture..RadialProgress (SecretAspectConstantsDocumentation.lua:6–44).
-    let (max_value, num_values) = if cfg!(feature = "retail-12-1-0") {
+    // 12.1.7 (PTR) adds one more.
+    let (max_value, num_values) = if cfg!(feature = "client-ptr") {
+        (16_777_216, 31)
+    } else if cfg!(feature = "retail-12-1-0") {
         (8_388_608, 30)
     } else {
         (524_288, 26)

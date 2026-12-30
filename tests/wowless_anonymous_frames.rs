@@ -40,25 +40,64 @@ fn assert_anonymous_substitution(env: &WowLuaEnv) {
         r#"
         local p = CreateFrame('Frame',nil,NamedHost)
         local child = CreateFrame('Frame',nil,p,'AnonymousHost')
-        assert(NamedHostLabel:GetParent() == child and NamedHostMark:GetParent() == child)
+        assert(NamedHostLabel:GetParent() == child, 'NamedHostLabel parent')
+        assert(NamedHostMark:GetParent() == child, 'NamedHostMark parent')
         local root = CreateFrame('Frame',nil,nil,'AnonymousHost')
-        assert(TopLabel:GetParent() == root and TopMark:GetParent() == root)
+        assert(TopLabel:GetParent() == root, 'TopLabel parent')
+        assert(TopMark:GetParent() == root, 'TopMark parent')
         local row = NamedHost.Row
-        assert(row.Target and select(2,row.Before:GetPoint()) == row.Target)
-        assert(select(2,row.After:GetPoint()) == row.Target)
+        assert(row.Target, 'Row.Target exists')
+        -- Clean-room 176: the target is found once. $parentTarget does not exist yet
+        -- when Before is made, so the client drops the anchor for good.
+        assert(row.Before:GetNumPoints() == 0, 'Row.Before points: ' .. row.Before:GetNumPoints())
+        assert(row.After:GetNumPoints() == 1, 'Row.After points: ' .. row.After:GetNumPoints())
+        assert(select(2,row.After:GetPoint()) == row.Target, 'Row.After target')
     "#,
     )
     .unwrap();
 }
 
-#[test]
-fn xml_children_keep_parent_identity_without_public_aliases() {
-    let env = WowLuaEnv::new().unwrap();
+fn load_anonymous_frames(env: &WowLuaEnv) {
     let dir = tempfile::tempdir().unwrap();
     let toc = dir.path().join("AnonymousFrames.toc");
     std::fs::write(&toc, "## Title: AnonymousFrames\nFrames.xml\n").unwrap();
     std::fs::write(dir.path().join("Frames.xml"), XML).unwrap();
     load_addon(&env.loader_env(), &toc).unwrap();
+}
+
+/// The warning has the attribute as written, not the expanded name (clean-room 176, item 3).
+#[test]
+fn inherited_child_warns_once_about_a_later_relative_frame() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        C_CVar.SetCVar('enableSourceLocationLookup', '0')
+        AnchorWarnings = {}
+        local collector = CreateFrame('Frame')
+        collector:RegisterEvent('LUA_WARNING')
+        collector:SetScript('OnEvent', function(_, _, message)
+            if message:find("Couldn't find relative", 1, true) then
+                table.insert(AnchorWarnings, message)
+            end
+        end)
+    "#,
+    )
+    .unwrap();
+    load_anonymous_frames(&env);
+    env.fire_on_update(0.016).unwrap();
+    let warnings: String = env
+        .eval("return table.concat(AnchorWarnings, '|')")
+        .unwrap();
+    assert_eq!(
+        warnings,
+        "NamedHostBefore: Couldn't find relative frame: $parentTarget"
+    );
+}
+
+#[test]
+fn xml_children_keep_parent_identity_without_public_aliases() {
+    let env = WowLuaEnv::new().unwrap();
+    load_anonymous_frames(&env);
     assert_anonymous_substitution(&env);
     env.exec(
         r#"

@@ -1,6 +1,7 @@
 use super::*;
+use wow_ui_sim::render::font::LineRule;
 use wow_ui_sim::render::glyph::GlyphAtlas;
-use wow_ui_sim::widget::{Frame, TextSegment, WidgetRegistry, WidgetType};
+use wow_ui_sim::widget::{Frame, TextOutline, TextSegment, WidgetRegistry, WidgetType};
 
 fn has_glyph_color(batch: &QuadBatch, color: [f32; 4]) -> bool {
     batch
@@ -233,11 +234,11 @@ fn emit_widget_text_quads_uses_text_segment_colors() {
     frame.text_segments = vec![
         TextSegment {
             text: "A".to_string(),
-            color: wow_ui_sim::widget::Color::new(1.0, 0.0, 0.0, 1.0),
+            color: Some(wow_ui_sim::widget::Color::new(1.0, 0.0, 0.0, 1.0)),
         },
         TextSegment {
             text: "B".to_string(),
-            color: wow_ui_sim::widget::Color::new(0.0, 1.0, 0.0, 1.0),
+            color: Some(wow_ui_sim::widget::Color::new(0.0, 1.0, 0.0, 1.0)),
         },
     ];
 
@@ -342,14 +343,21 @@ fn segmented_fontstring_spacing_moves_colored_second_line() {
     frame.text_segments = vec![
         TextSegment {
             text: "H ".to_string(),
-            color: wow_ui_sim::widget::Color::new(1.0, 0.0, 0.0, 1.0),
+            color: Some(wow_ui_sim::widget::Color::new(1.0, 0.0, 0.0, 1.0)),
         },
         TextSegment {
             text: "H".to_string(),
-            color: wow_ui_sim::widget::Color::new(0.0, 1.0, 0.0, 1.0),
+            color: Some(wow_ui_sim::widget::Color::new(0.0, 1.0, 0.0, 1.0)),
         },
     ];
-    let width = WowFontSystem::new_without_casc().measure_text_width("H ", None, 16.0) + 1.0;
+    let face = TextFace {
+        path: None,
+        size: 16.0,
+        outline: TextOutline::None,
+        shadow_room: 0,
+        rule: LineRule::Pixel { px_per_unit: 1.0 },
+    };
+    let width = WowFontSystem::new_without_casc().measure_text_width("H ", &face) + 1.0;
     // Only a constrained FontString wraps (f244c4223e).
     frame.width = width;
     frame.width_is_text_auto = false;
@@ -376,8 +384,65 @@ fn segmented_fontstring_spacing_moves_colored_second_line() {
     assert!((green_top(&spaced) - green_top(&zero) - 6.0).abs() < 0.01);
 }
 
-/// `SetSmoothScaling` values and whether the line height is then exact: the
-/// first `true` turns the pixel rounding off for good.
+fn red_segments_frame(segments: [&str; 2]) -> Frame {
+    let mut frame = Frame::new(WidgetType::FontString, None, None);
+    frame.font_size = 16.0;
+    frame.width_is_text_auto = false;
+    frame.text_segments = segments
+        .map(|text| TextSegment {
+            text: text.to_string(),
+            color: Some(wow_ui_sim::widget::Color::new(1.0, 0.0, 0.0, 1.0)),
+        })
+        .into();
+    frame
+}
+
+/// The lines of `line_height` that hold the middle of a drawn letter.
+fn drawn_line_count(batch: &QuadBatch, line_height: f32) -> usize {
+    let glyphs = batch.vertices.chunks_exact(4);
+    let lines: std::collections::BTreeSet<i32> = glyphs
+        .map(|glyph| {
+            let ys = glyph.iter().map(|vertex| vertex.position[1]);
+            (ys.sum::<f32>() / 4.0 / line_height).floor() as i32
+        })
+        .collect();
+    lines.len()
+}
+
+/// A tooltip row that Lua gives to another parent keeps its color segments and is drawn here.
+#[test]
+fn a_segmented_fontstring_is_drawn_in_the_lines_that_were_measured() {
+    let segments = ["Charlie Delta Echo ", "Golf Hotel India Juliet Kilo Lima"];
+    let text = segments.concat();
+    let mut frame = red_segments_frame(segments);
+    let mut font_sys = WowFontSystem::new_without_casc();
+    let mut glyph_atlas = GlyphAtlas::new();
+    let face = TextFace {
+        path: None,
+        size: 16.0,
+        outline: TextOutline::None,
+        shadow_room: 0,
+        rule: frame.drawn_line_rule(glyph_atlas.line_px_per_unit()),
+    };
+    let line_height = line_height(16.0, face.rule).unwrap();
+    for width in 80..=200 {
+        let width = width as f32;
+        frame.width = width;
+        let height = font_sys.measure_text_height(&text, &face, Some(width), 0.0);
+        let batch =
+            render_fontstring_spacing_with(&frame, &text, width, &mut font_sys, &mut glyph_atlas);
+        let measured = (height / line_height).round() as usize;
+        assert_eq!(
+            drawn_line_count(&batch, line_height),
+            measured,
+            "width {width}"
+        );
+    }
+}
+
+/// `SetSmoothScaling` values and whether the measured line height is then
+/// exact: the first `true` turns its rounding off for good. The drawn lines are
+/// exact with `true` only (answer 289).
 #[cfg(feature = "retail-12-0-5")]
 const SMOOTH_FLIPS: [(bool, bool); 4] = [(false, false), (true, true), (false, true), (true, true)];
 
@@ -413,18 +478,18 @@ fn smooth_scaling_render_measure_and_cache_flips() {
         let positions = glyph_quad_tops(&batch);
         assert_eq!(positions.len(), 2);
         let separation = positions[1] - positions[0];
-        assert!((separation - if exact { 13.2 } else { 13.0 }).abs() < 0.01);
+        assert!((separation - if smooth { 13.2 } else { 13.0 }).abs() < 0.01);
         if exact {
             let height: f64 = env
                 .eval("fs:SetText('H'); return fs:GetStringHeight()")
                 .unwrap();
-            assert!((height as f32 * 1.1 - separation).abs() < 0.01);
+            assert!((height as f32 * 1.1 - 13.2).abs() < 0.01);
             env.exec("fs:SetText('H\\nH')").unwrap();
         }
         tops.push(positions);
     }
     assert_ne!(tops[0], tops[1]);
-    assert_eq!(tops[1], tops[2]);
+    assert_eq!(tops[0], tops[2]);
     assert_eq!(tops[1], tops[3]);
 }
 
@@ -465,34 +530,77 @@ fn smooth_scaling_wrapped_render_and_cached_measurement_agree() {
         let first = tops.iter().copied().reduce(f32::min).unwrap();
         let last = tops.iter().copied().reduce(f32::max).unwrap();
         assert!(last > first, "fixture must actually wrap");
-        let line_height = if exact { 13.2 } else { 13.0 };
+        let line_height = if smooth { 13.2 } else { 13.0 };
         let rendered_height = last - first + line_height;
-        let rule = wow_ui_sim::render::font::LineRule::new(exact, atlas.line_px_per_unit());
-        let cached_height = wow_ui_sim::render::glyph::measure_text_height(
-            &mut fonts,
-            &mut atlas,
-            wow_ui_sim::render::glyph::TextLayoutCacheRequest {
-                text: "H H H H",
-                bounds: Rectangle::new(iced::Point::ORIGIN, iced::Size::new(24.0, 0.0)),
-                font_path: Some("Fonts\\FRIZQT__.TTF"),
-                font_size: 12.0 * 1.1,
-                word_wrap: true,
-                max_lines: 0,
-                spacing: 0.0,
-                rule,
-                indent: 0.0,
-            },
-        );
+        let px_per_unit = atlas.line_px_per_unit();
+        let rule = if smooth {
+            LineRule::Smooth {
+                px_per_unit,
+                face_ratio: 1.0,
+                drawn: true,
+            }
+        } else {
+            LineRule::Pixel { px_per_unit }
+        };
+        let shape = wow_ui_sim::render::glyph::TextLayoutCacheRequest {
+            text: "H H H H",
+            bounds: Rectangle::new(iced::Point::ORIGIN, iced::Size::new(24.0, 0.0)),
+            font_path: Some("Fonts\\FRIZQT__.TTF"),
+            font_size: 12.0 * 1.1,
+            word_wrap: true,
+            max_lines: 0,
+            spacing: 0.0,
+            rule,
+            indent: 0.0,
+        };
+        let look = (TextOutline::None, (0.0, 0.0));
+        let cached_height =
+            wow_ui_sim::render::glyph::measure_text_height(&mut fonts, &mut atlas, (shape, look));
         assert!((cached_height - rendered_height).abs() < 0.01);
         if exact {
             let measured: f64 = env.eval("return fs:GetStringHeight()").unwrap();
-            assert!((measured as f32 - rendered_height).abs() < 0.01);
+            let lines = (rendered_height / line_height).round();
+            assert!((measured as f32 - lines * 13.2).abs() < 0.01);
+            // Without smooth scaling the drawn lines have whole pixels (answer 289).
+            if smooth {
+                assert!((measured as f32 - rendered_height).abs() < 0.01);
+            }
         }
         heights.push(cached_height);
     }
     assert!(heights[1] > heights[0]);
-    assert_eq!(heights[1], heights[2]);
+    assert_eq!(heights[0], heights[2]);
     assert_eq!(heights[1], heights[3]);
+}
+
+// Answer 289: the measured line is exact after a changed `SetTextHeight`, the
+// drawn one a whole number of pixels.
+#[test]
+fn set_text_height_draws_lines_on_whole_pixels() {
+    let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
+    env.set_font_system(std::rc::Rc::new(std::cell::RefCell::new(
+        WowFontSystem::new_without_casc(),
+    )));
+    env.exec(
+        r#"
+        fs = CreateFrame('Frame'):CreateFontString('HeightRender')
+        fs:SetFont('Fonts\\FRIZQT__.TTF', 12)
+        fs:SetText('H\nH')
+        fs:SetTextHeight(13.2)
+    "#,
+    )
+    .unwrap();
+    let measured: f64 = env.eval("return fs:GetStringHeight()").unwrap();
+    assert!((measured - 26.4).abs() < 0.01, "{measured}");
+    let state = env.state().borrow();
+    let id = state.widgets.get_id_by_name("HeightRender").unwrap();
+    let frame = state.widgets.get(id).unwrap();
+    let mut fonts = WowFontSystem::new_without_casc();
+    let batch =
+        render_fontstring_spacing_with(frame, "H\nH", 200.0, &mut fonts, &mut GlyphAtlas::new());
+    let tops = glyph_quad_tops(&batch);
+    assert_eq!(tops.len(), 2);
+    assert_eq!(tops[1] - tops[0], 13.0);
 }
 
 #[test]

@@ -742,6 +742,7 @@ pub fn apply_xml_widget_values(
             widget.statusbar_min = minimum
                 .unwrap_or(widget.statusbar_min)
                 .min(widget.statusbar_max);
+            widget.statusbar_has_value |= default.is_some();
             widget.statusbar_value = default
                 .unwrap_or(widget.statusbar_value)
                 .clamp(widget.statusbar_min, widget.statusbar_max);

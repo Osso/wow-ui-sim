@@ -1,9 +1,12 @@
 //! R88n.6 (Retail 70688): ordinary descriptor/object readers and result shape.
 //! The original callback route is declared; native dispatch timing is inferred.
 
+mod bag_partner;
 mod model;
+mod worn;
 
 pub(crate) use model::supported_slots;
+pub(crate) use worn::{WornComparison, link_stat_changes, worn_comparison};
 
 use crate::c_api::helpers::{bad_argument, ensure_namespace, parse_numeric_string};
 use crate::c_api::item_spell::{item_guid_for_bag_slot, parse_item_guid};
@@ -117,7 +120,7 @@ fn read_item(state: &mut LuaState, index: i32, api: Api) -> LuaResult<Comparison
 /// complete native Item GUID grammar and other GUID families are not modeled.
 fn comparison_guid(guid: Option<&str>) -> Option<ItemIdentity> {
     let guid = guid?;
-    if crate::client_profile::ACTIVE.uses_retail_model()
+    if crate::client_profile::ACTIVE.shares_retail_12_api()
         && let Some(id) = crate::c_api::item_spell::item_equip::parse_owned_tooltip_guid(guid)
     {
         return Some(ItemIdentity::Owned(id));
@@ -238,8 +241,8 @@ fn comparison_info(state: &mut LuaState) -> LuaResult<u32> {
 fn publish_info(state: &mut LuaState, selection: model::Selection) {
     let record = create_table(state);
     state.push(record);
-    // VERIFIED: Single=0; the other native weapon methods are not inferred.
-    table_set(state, record, "method", Val::Num(0.0));
+    let method = Val::Num(f64::from(selection.method as u8));
+    table_set(state, record, "method", method);
     publish_item_field(state, &selection.item, |state, item| {
         table_set(state, record, "item", item);
     });

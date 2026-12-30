@@ -300,6 +300,67 @@ fn is_rect_valid_reads_cached_flag_without_resolving_dirty_target() {
     assert!(!after_query);
 }
 
+const QUERIED_PARENT: &str = r#"
+function Anchored(parent, target)
+    local frame = CreateFrame('Frame', nil, parent)
+    frame:SetPoint('CENTER', target)
+    frame:SetSize(5, 5)
+    return frame
+end
+function AssertValid(expected, frames)
+    for name, frame in pairs(frames) do
+        assert(frame:IsRectValid() == expected, name .. ' ' .. tostring(not expected))
+    end
+end
+"#;
+
+// Answer 372 (a): invalidation follows the anchors, never the parent.
+#[test]
+fn a_parent_query_keeps_the_rects_anchored_elsewhere_valid() {
+    env()
+        .exec(&format!(
+            r#"{QUERIED_PARENT}
+            local parent = CreateFrame('Frame', nil, UIParent)
+            local child = Anchored(parent, UIParent)
+            local frames = {{ child = child, grandchild = Anchored(child, child),
+                outside = Anchored(UIParent, child) }}
+            for _, frame in pairs(frames) do frame:GetRect() end
+            AssertValid(true, frames)
+            parent:GetRect()
+            AssertValid(true, frames)
+        "#
+        ))
+        .unwrap();
+}
+
+#[test]
+fn a_query_of_a_moved_parent_invalidates_the_rects_anchored_to_it() {
+    let profile = wow_ui_sim::client_profile::ACTIVE;
+    // The `true` values are wrong per 372, lane/rect-validity.
+    let inside = !profile.uses_wowless_pass_geometry();
+    let outside = profile != wow_ui_sim::client_profile::ClientProfile::Retail;
+    env()
+        .exec(&format!(
+            r#"{QUERIED_PARENT}
+            local parent = Anchored(UIParent, UIParent)
+            local other = Anchored(parent, UIParent)
+            local child = Anchored(parent, parent)
+            local inside = {{ child = child, grandchild = Anchored(child, child),
+                deep = Anchored(other, parent) }}
+            local outside = {{ outside = Anchored(UIParent, parent) }}
+            for _, frame in pairs(inside) do frame:GetRect() end
+            outside.outside:GetRect()
+            other:GetRect()
+            parent:SetPoint('CENTER', UIParent, 7, 7)
+            parent:GetRect()
+            AssertValid({inside}, inside)
+            AssertValid({outside}, outside)
+            AssertValid(true, {{ other = other }})
+        "#
+        ))
+        .unwrap();
+}
+
 #[test]
 fn child_anchored_to_unanchored_parent_uses_its_stored_size() {
     let env = env();
@@ -659,7 +720,13 @@ fn check_fontstring_text_scale(repeat_text: &str) {
         r#"
         Text:SetFontHeight(12)
         Text:SetText('Delve')
-        _, _, OldWidth, OldHeight = Text:GetScaledRect()
+        _, _, _, OldHeight = Text:GetScaledRect()
+        -- The steps of the letters are whole pixels, so the width is not
+        -- doubled: it is that of a font of twice the size.
+        local double = Parent:CreateFontString(nil, 'ARTWORK', 'GameFontNormal')
+        double:SetFontHeight(24)
+        double:SetText('Delve')
+        DoubleWidth = double:GetStringWidth()
         Text:SetTextScale(2)
         Invalidated = not Text:IsRectValid()
     "#,
@@ -669,10 +736,11 @@ fn check_fontstring_text_scale(repeat_text: &str) {
     env.exec(
         r#"
         local _, _, w, h = Text:GetScaledRect()
-        assert(Text:GetStringWidth() == 2 * OldWidth and Text:GetStringHeight() == 2 * OldHeight)
-        assert(w == 2 * OldWidth and h == 2 * OldHeight,
+        assert(math.abs(Text:GetStringWidth() - DoubleWidth) < 0.01, 'width of the doubled text')
+        assert(Text:GetStringHeight() == 2 * OldHeight, 'height of the doubled text')
+        assert(math.abs(w - DoubleWidth) < 0.01 and h == 2 * OldHeight,
             ('stale scaled extent: %s x %s; expected %s x %s'):format(
-                w, h, Text:GetStringWidth(), Text:GetStringHeight()))
+                w, h, DoubleWidth, 2 * OldHeight))
         assert(Invalidated, 'changed text scale did not invalidate the rectangle')
         Text:SetTextScale(2)
         assert(Text:IsRectValid(), 'equal text scale invalidated the rectangle')
@@ -1287,9 +1355,9 @@ fn a_multi_line_edit_box_needs_only_a_width_beside_one_anchor() {
 fn objects_that_size_themselves_keep_the_rect_with_one_dimension() {
     exec_with_regions(
         r#"
-        for _, kind in ipairs({
-            "Model", "PlayerModel", "ModelScene", "GameTooltip", "ScrollingMessageFrame",
-        }) do
+        local kinds = {"Model", "PlayerModel", "GameTooltip", "ScrollingMessageFrame"}
+        if select(4, GetBuildInfo()) ~= 30300 then table.insert(kinds, "ModelScene") end
+        for _, kind in ipairs(kinds) do
             local f = CreateFrame(kind, nil, Parent)
             f:ClearAllPoints()
             f:SetPoint("TOPLEFT")

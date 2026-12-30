@@ -24,7 +24,7 @@ This spec records the Retail `GameTooltip:GetMinimumWidth`, `SetMinimumWidth`, a
 ## FontString pairs
 
 - [x] **VERIFIED (R88n.7):** Retail `AddFontStrings` uses `Usage: self:AddFontStrings(leftFontString, rightFontString)`, reads the required tooltip and two FontStrings, and returns zero values on success.
-- [x] **VERIFIED (R88n.7):** a successful call increments pair count, resizes line-state and numeric storage, initializes new numeric slots to zero, clears the new line-state marker, and resets layout progress to zero. It does not add a `NumLines` entry or assign the FontStrings' parents.
+- [x] **VERIFIED (R88n.7):** a successful call increments pair count, resizes line-state and numeric storage, initializes new numeric slots to zero, clears the new line-state marker, and resets the count of placed rows to zero, so the next layout places each row again ([attachments](tooltip-attachments.md#when-a-row-moves)). It does not add a `NumLines` entry or assign the FontStrings' parents.
 - [x] **VERIFIED (test source):** optional Retail cases cover pair order, zero return values, unchanged parents, line-count separation, and the count-aligned reset mutation.
 - [x] **VERIFIED (test source):** optional Retail cases cover `ChangeParent`, inherited-aspect and `RemoveSecretAspects` failure boundaries before storage.
 - [ ] **FOLLOW-UP (R88n.7):** the conditional tooltip secret-state transition depends on saved Lua call state. The simulator has no corresponding saved-state input, so it does not guess this transition or its `Object did not allow secret.` path.

@@ -4,6 +4,7 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 const LIBSTUB: &str = include_str!("fixtures/libstub/LibStub.lua");
+const CALLBACK_LIBRARY: &str = include_str!("fixtures/libstub/CallbackLibrary.lua");
 
 fn env_with_libstub() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
@@ -51,6 +52,48 @@ fn libstub_raises_an_error_for_an_unknown_library_unless_silent() {
             assert(LibStub("Missing", true) == nil)
             local ok, message = pcall(LibStub.GetLibrary, LibStub, "Missing")
             assert(not ok and message:find("Cannot find a library instance", 1, true), message)
+            "#,
+        )
+        .unwrap();
+}
+
+fn env_with_callback_library() -> WowLuaEnv {
+    let env = env_with_libstub();
+    env.exec(CALLBACK_LIBRARY)
+        .expect("the callback library loads");
+    env
+}
+
+#[test]
+fn test_callbackhandler_loads() {
+    env_with_callback_library()
+        .exec(
+            r#"
+            local lib, minor = LibStub:GetLibrary("CallbackHandler-1.0")
+            assert(type(lib.New) == "function" and minor == 1, minor)
+            "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn test_callbackhandler_works() {
+    env_with_callback_library()
+        .exec(
+            r#"
+            local object, listener, calls = {}, {}, {}
+            object.callbacks = LibStub("CallbackHandler-1.0"):New(object)
+            object:RegisterCallback("OnTest", function(event, value)
+                table.insert(calls, event .. value)
+            end)
+            function listener:OnMethod(event, value) self.got = event .. value end
+            object.RegisterCallback(listener, "OnTest", "OnMethod")
+
+            object.callbacks:Fire("OnTest", 1)
+            assert(table.concat(calls, ",") == "OnTest1" and listener.got == "OnTest1")
+            object:UnregisterCallback("OnTest")
+            object.callbacks:Fire("OnTest", 2)
+            assert(#calls == 1 and listener.got == "OnTest2")
             "#,
         )
         .unwrap();

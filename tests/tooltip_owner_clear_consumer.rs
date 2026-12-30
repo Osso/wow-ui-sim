@@ -384,6 +384,7 @@ fn tooltip_clear_lines_forever_preserves_original_processor_reprocessing() {
             "original TooltipDataHandler mixin is loaded")
         assert(GameTooltip.ProcessInfo == TooltipDataHandlerMixin.ProcessInfo,
             "GameTooltip uses the original ProcessInfo method")
+        GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
         assert(GameTooltip:ProcessInfo({ tooltipData = { lines = {
             { leftText = "old first" },
             { leftText = "old second" },

@@ -24,7 +24,7 @@ pub struct GpuBcTextureData {
     pub width: u32,
     /// Image height.
     pub height: u32,
-    /// Raw BC block data (mip level 0).
+    /// Raw BC block data of mip level 0, then of the smaller levels if requested.
     pub bc_data: Arc<[u8]>,
     /// BC compression format (BC1 = DXT1, BC3 = DXT3/DXT5).
     pub bc_format: BcFormat,

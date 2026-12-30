@@ -515,19 +515,6 @@ function DebugBarManager:GetScaledInternalBarsHeight() return 0 end
 
 function DebugBarManager:GetTotalHeight() return 0 end
 
--- ─── C_LootHistory namespace ─────────────────────────────────────────────────
-
-if rawget(_G, "C_LootHistory") == nil then
-  C_LootHistory = {
-    GetItem = function() return nil end,
-    GetNumItems = function() return 0 end,
-    GetPlayerInfo = function() return nil end,
-    GiveMasterLoot = function() end,
-    SetExpiration = function() end,
-    CanMasterLoot = function() return false end,
-  }
-end
-
 -- ─── Phase 4.4b: action-bar / LFD / raid / paperdoll helpers ─────────────────
 
 if rawget(_G, "GetExtraBarIndex") == nil then

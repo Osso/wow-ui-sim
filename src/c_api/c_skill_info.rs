@@ -1,4 +1,4 @@
-//! Forever 70707 SkillInfoDocumentation.lua:10–107,113–134.
+//! SkillInfoDocumentation.lua:10–107,113–134, the same file on Forever 70707 and PTR 70668.
 //! INFERRED (R88h88): one-based indices enumerate the current visible rows;
 //! the stock profession rows come from the existing learned-profession model.
 use crate::lua_api::globals::missing_surface::professions::abandon_profession_impl;
@@ -42,7 +42,7 @@ pub struct SkillInfoState {
 
 const SKILL_FUNCTION: &str = "A_Admin.SetSkillLines";
 
-/// `A_Admin.SetSkillLines(rows)` replaces the host-supplied Forever skill
+/// `A_Admin.SetSkillLines(rows)` replaces the host-supplied skill
 /// rows behind `C_SkillInfo`. Row fields follow `SkillLineAttributes` in
 /// SkillInfoDocumentation.lua; `skillID` and `name` are required. Numeric
 /// fields must be finite integers in [-2147483648, 2147483647]; text fields
