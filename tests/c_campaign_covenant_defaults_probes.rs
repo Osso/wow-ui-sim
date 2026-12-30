@@ -20,6 +20,7 @@ fn retail_missing_anima_record_returns_currency_id_and_zero_limit() {
     assert_eq!(result, (1813, 0, 2));
 }
 
+#[cfg(not(classic_client_api))]
 #[cfg(not(feature = "retail-12-1-5"))]
 #[test]
 fn non_retail_covenant_sanctum_scenario_keeps_previous_reward() {
@@ -46,6 +47,7 @@ fn non_retail_covenant_sanctum_scenario_keeps_previous_reward() {
     assert_current_tree_default(&env);
 }
 
+#[cfg(not(classic_client_api))]
 #[cfg(not(feature = "retail-12-1-5"))]
 fn assert_current_tree_default(env: &WowLuaEnv) {
     // VERIFIED R88h166: Forever marks the ID absent without a current ID or fallback.

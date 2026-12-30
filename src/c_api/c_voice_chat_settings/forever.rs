@@ -23,7 +23,15 @@ pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
         ("GetPushToTalkBinding", get_binding as rilua::RustFn),
         ("SetPushToTalkBinding", set_binding),
         ("DeactivateChannel", deactivate),
+        ("LeaveChannel", leave),
+        ("CreateChannel", create_channel),
+        ("GetPTTButtonPressedState", push_to_talk_pressed),
+        ("IsSpeakForMeAllowed", is_speak_for_me_allowed),
         ("RequestJoinChannelByChannelType", join_by_type),
+        (
+            "RequestJoinAndActivateCommunityStreamChannel",
+            join_community_stream,
+        ),
         ("Login", login),
         ("ShouldDiscoverChannels", should_discover),
         ("MarkChannelsDiscovered", mark_discovered),
@@ -48,6 +56,8 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     builder
         .set_function("SetVoiceChannel", supply_channel)?
         .set_function("SetVoiceDiscoveryPending", supply_discovery)?
+        .set_function("SetPushToTalkPressed", supply_push_to_talk)?
+        .set_function("SetSpeakForMeAllowed", supply_speak_for_me_permission)?
         .set_function("SetVoiceMuteRestrictions", supply_mute_restrictions)
 }
 
@@ -166,6 +176,69 @@ fn deactivate(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// INFERRED: a left channel is deactivated first, then removed.
+fn leave(state: &mut LuaState) -> LuaResult<u32> {
+    let channel = i32::from_stack(state, 1)?;
+    if borrow_state(state)?.voice_chat.active_channel_id == Some(channel) {
+        clear_active_channel(state)?;
+    }
+    let joined = {
+        let mut sim = borrow_state_mut(state)?;
+        let channels = &mut sim.voice_chat.channels;
+        let before = channels.len();
+        channels.retain(|row| row.channel_id != channel);
+        channels.len() != before
+    };
+    if joined {
+        dispatch_event_now(
+            state,
+            "VOICE_CHAT_CHANNEL_REMOVED",
+            &[Val::Num(f64::from(channel))],
+        )?;
+    }
+    Ok(0)
+}
+
+fn push_to_talk_pressed(state: &mut LuaState) -> LuaResult<u32> {
+    let pressed = borrow_state(state)?.voice_chat.push_to_talk_pressed;
+    state.push(pressed.map_or(Val::Nil, Val::Bool));
+    Ok(1)
+}
+
+fn supply_push_to_talk(state: &mut LuaState) -> LuaResult<u32> {
+    let pressed = bool::from_stack(state, 1)?;
+    let previous = borrow_state_mut(state)?
+        .voice_chat
+        .push_to_talk_pressed
+        .replace(pressed);
+    if previous != Some(pressed) {
+        dispatch_event_now(
+            state,
+            "VOICE_CHAT_PTT_BUTTON_PRESSED_STATE_CHANGED",
+            &[Val::Bool(pressed)],
+        )?;
+    }
+    Ok(0)
+}
+
+fn is_speak_for_me_allowed(state: &mut LuaState) -> LuaResult<u32> {
+    let allowed = borrow_state(state)?.voice_chat.is_speak_for_me_allowed;
+    state.push(Val::Bool(allowed));
+    Ok(1)
+}
+
+fn supply_speak_for_me_permission(state: &mut LuaState) -> LuaResult<u32> {
+    let allowed = bool::from_stack(state, 1)?;
+    let previous = {
+        let mut sim = borrow_state_mut(state)?;
+        std::mem::replace(&mut sim.voice_chat.is_speak_for_me_allowed, allowed)
+    };
+    if previous != allowed {
+        dispatch_event_now(state, "VOICE_CHAT_SPEAK_FOR_ME_FEATURE_STATUS_UPDATED", &[])?;
+    }
+    Ok(0)
+}
+
 fn clear_active_channel(state: &mut LuaState) -> LuaResult<()> {
     let old = {
         let mut sim = borrow_state_mut(state)?;
@@ -202,6 +275,47 @@ fn join_by_type(state: &mut LuaState) -> LuaResult<u32> {
             .insert((kind, None, None));
     }
     Ok(0)
+}
+
+/// The join stays pending: only a voice server can answer it.
+fn join_community_stream(state: &mut LuaState) -> LuaResult<u32> {
+    /// `Enum.ChatChannelType.Communities`.
+    const COMMUNITIES: i32 = 4;
+    let club = String::from_stack(state, 1)?;
+    let stream = crate::c_api::c_voice_chat_login::stream_id_arg(state, 2)?;
+    borrow_state_mut(state)?
+        .voice_chat
+        .pending_channel_joins
+        .insert((COMMUNITIES, Some(club), Some(stream)));
+    Ok(0)
+}
+
+/// VERIFIED (clean-room answer 508): without a voice login the call sends
+/// `VOICE_CHAT_ERROR(0, 18)`, forgets the pending joins and returns 18. Forever also ends the
+/// capture. INFERRED: with a login the request waits for the voice server.
+fn create_channel(state: &mut LuaState) -> LuaResult<u32> {
+    let _name = String::from_stack(state, 1)?;
+    let logged_in = borrow_state(state)?.voice_chat.logged_in;
+    let status = if logged_in {
+        OPERATION_PENDING
+    } else {
+        refuse_channel(state)?;
+        DISABLED
+    };
+    state.push(Val::Num(status));
+    Ok(1)
+}
+
+fn refuse_channel(state: &mut LuaState) -> LuaResult<()> {
+    let error = [Val::Num(0.0), Val::Num(DISABLED)];
+    dispatch_event_now(state, "VOICE_CHAT_ERROR", &error)?;
+    borrow_state_mut(state)?
+        .voice_chat
+        .pending_channel_joins
+        .clear();
+    #[cfg(feature = "client-wowforever")]
+    end_capture(state)?;
+    Ok(())
 }
 
 // VoiceChatDocumentation.lua:1447-1465 (Forever VoiceChatStatusCode enum).

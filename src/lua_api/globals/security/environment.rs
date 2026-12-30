@@ -6,6 +6,7 @@ use rilua::{
 
 use super::hook_forbidden::setsecurehookforbidden;
 use super::pcall_with_env::pcallwithenv;
+use crate::lua_api::taint::is_active_stack_tainted;
 
 pub(crate) fn register_environment_helpers(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "IsInGlobalEnvironment", is_in_global_environment)?;
@@ -75,6 +76,12 @@ fn get_current_environment(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn swap_to_global_environment(state: &mut LuaState) -> LuaResult<u32> {
+    if is_active_stack_tainted(state) {
+        // Clean-room answer 413, part 6: VERIFIED for Retail, INFERRED for the others.
+        return Err(rilua::runtime_error(
+            "cannot modify function environment from a tainted context",
+        ));
+    }
     let global = state.global;
     let Some(Val::Function(function)) = caller_function(state) else {
         return Err(environment_change_error());
@@ -133,5 +140,22 @@ mod tests {
         assert_eq!(return_count, 0);
         assert_eq!(global_value, "global-after-swap");
         assert_eq!(secure_value, "nil");
+    }
+
+    #[test]
+    fn a_tainted_caller_cannot_swap_its_environment() {
+        let env = WowLuaEnv::new().expect("lua env should initialize");
+        env.exec(
+            r#"
+            local function swap()
+                local ok, message = pcall(SwapToGlobalEnvironment)
+                assert(not ok)
+                assert(message:find("cannot modify function environment from a tainted context", 1, true), message)
+            end
+            debug.setobjecttaint(swap, "EnvironmentProbe")
+            swap()
+            "#,
+        )
+        .expect("the tainted call should be refused");
     }
 }

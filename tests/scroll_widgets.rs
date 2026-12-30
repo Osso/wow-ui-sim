@@ -435,6 +435,25 @@ fn scroll_child_loop_text_names_the_type_and_the_taint_and_stops_at_199_bytes() 
 }
 
 #[test]
+fn scroll_child_assignment_replaces_the_anchors_of_the_child() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r##"
+        local sf = CreateFrame("ScrollFrame", nil, UIParent)
+        local child = CreateFrame("Frame")
+        child:SetPoint("CENTER")
+        child:SetPoint("BOTTOMRIGHT", UIParent, "TOPLEFT", 5, 6)
+        sf:SetScrollChild(child)
+        assert(child:GetNumPoints() == 1)
+        local point, relative, relativePoint, x, y = child:GetPoint(1)
+        assert(point == "TOPLEFT" and relative == sf and relativePoint == "TOPLEFT")
+        assert(x == 0 and y == 0)
+        "##,
+    )
+    .unwrap();
+}
+
+#[test]
 fn scroll_child_assignment_returns_nothing_and_the_same_child_changes_nothing() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(

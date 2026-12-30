@@ -177,7 +177,7 @@ The wrath module is shared with mists/era/anniversary at the cfg level (`src/lib
 
 Forever loads no era/anniversary compatibility bootstrap. Its temporary `GetBuildInfo()` identity follows the [current profile contract](../../specs/client-profiles.md#what-it-must-do); date and trailing values remain defaults. Its event validator shares the finite known-event tables without enabling retail epoch deltas; unmodeled Forever-specific events remain a documented gap.
 
-`src/event/valid_events.rs` follows the same shape: retail/PTR use the strict generated event tables grouped under `src/event/known_events.rs`; wrath/mists/era/anniversary route through `crate::wrath::is_registerable_event(name)` which accepts any non-empty event name (the mainline `events.yaml` doesn't cover pre-Cataclysm or vanilla). Patch-specific event additions/removals inside the mainline table gate on the retail epoch feature, not on `client-ptr`.
+`src/event/valid_events.rs` follows the same shape: retail/PTR use the strict generated event tables grouped under `src/event/known_events.rs`; Mists, Era and Anniversary use [their own lists](../../specs/classic-event-lists.md); Wrath has no list and accepts any non-empty name. Patch-specific event additions/removals inside the mainline table gate on the retail epoch feature, not on `client-ptr`.
 
 ## Synthetic FrameXML addon (wrath only)
 

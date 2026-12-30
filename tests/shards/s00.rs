@@ -314,6 +314,9 @@ mod classic_barber_shop_panel;
 #[path = "../classic_enums.rs"]
 mod classic_enums;
 
+#[path = "../classic_event_lists.rs"]
+mod classic_event_lists;
+
 #[path = "../classic_profession_panels.rs"]
 mod classic_profession_panels;
 
@@ -543,6 +546,9 @@ mod housing_catalog;
 
 #[path = "../housing_current_house_info.rs"]
 mod housing_current_house_info;
+
+#[path = "../housing_service_and_editor_input.rs"]
+mod housing_service_and_editor_input;
 
 #[path = "../housing_settings_requests.rs"]
 mod housing_settings_requests;

@@ -10,6 +10,7 @@ use crate::loader::xml_frame_codegen::build_frame_lua_code;
 use crate::loader::xml_lua_args::XmlLuaArgs;
 use crate::lua_api::LoaderEnv;
 use crate::lua_api::frame::methods::forbidden_aspects;
+use crate::lua_api::globals::real::source_location::record_element_line;
 use crate::lua_api::methods::{frame_ref, table_get, table_set};
 use rilua::Val;
 
@@ -53,6 +54,7 @@ pub(super) fn setup_frame(
             });
         }
     };
+    record_element_line(&mut env.state().borrow_mut(), frame_id, setup.frame);
     let code_build_time = timing.frame_code_build_time - previous_build_time;
     timing.frame_exec_lua_time += setup_start.elapsed().saturating_sub(code_build_time);
     let props_start = Instant::now();

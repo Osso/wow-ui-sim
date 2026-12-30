@@ -2,6 +2,8 @@ use super::{WowLuaEnv, env};
 
 const FOREVER: bool = cfg!(feature = "client-wowforever");
 const CONFIG: i32 = if FOREVER { 1486 } else { 100_066 };
+/// The Forever export has no skyriding tree.
+const SKYRIDING_CONFIG: Option<i32> = if FOREVER { None } else { Some(1) };
 const TREE: i32 = if FOREVER { 1100 } else { 790 };
 const CURRENCY: i32 = if FOREVER { 3820 } else { 2801 };
 
@@ -15,26 +17,29 @@ fn test_traits_generate_import_string() {
 #[test]
 fn test_traits_get_config_id_by_system_id() {
     let env = env();
-    let id: i32 = env
-        .eval("return C_Traits.GetConfigIDBySystemID(1)")
+    let id: Option<i32> = env
+        .eval("return (C_Traits.GetConfigIDBySystemID(1))")
         .unwrap();
-    assert_eq!(id, CONFIG);
+    assert_eq!(id, SKYRIDING_CONFIG);
 }
 
+/// Native searches only the Generic configs, so a class tree has none (clean room answer 514).
 #[test]
 fn test_traits_get_config_id_by_tree_id() {
     let env = env();
-    let id: i32 = env
-        .eval(&format!("return C_Traits.GetConfigIDByTreeID({TREE})"))
+    let (id, class_values): (Option<i32>, i32) = env
+        .eval(&format!(
+            "return (C_Traits.GetConfigIDByTreeID(672)), select('#', C_Traits.GetConfigIDByTreeID({TREE}))"
+        ))
         .unwrap();
-    assert_eq!(id, CONFIG);
+    assert_eq!((id, class_values), (SKYRIDING_CONFIG, 0));
 }
 
 #[test]
 fn test_traits_get_config_info() {
-    let env = env();
+    let env = env_with_active_config();
     let is_table: bool = env
-        .eval("return type(C_Traits.GetConfigInfo(1)) == 'table'")
+        .eval("return type(C_Traits.GetConfigInfo(ACTIVE_CONFIG)) == 'table'")
         .unwrap();
     assert!(is_table);
 }

@@ -166,7 +166,7 @@ fn get_merchant_item_max_stack(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// Items that can pay an offer: those that the character carries.
-pub(super) fn bag_item_count(sim: &SimState, item_id: u32) -> u64 {
+pub(crate) fn bag_item_count(sim: &SimState, item_id: u32) -> u64 {
     let stacks = sim
         .bag_items
         .iter()
@@ -216,7 +216,7 @@ fn take_bag_items(sim: &mut SimState, item_id: u32, mut needed: i32) -> BTreeSet
 }
 
 /// Returns the bags of the paid items.
-fn pay_costs(sim: &mut SimState, costs: &[Cost], quantity: u32) -> BTreeSet<i32> {
+pub(crate) fn pay_costs(sim: &mut SimState, costs: &[Cost], quantity: u32) -> BTreeSet<i32> {
     let mut bags = BTreeSet::new();
     for cost in costs {
         match *cost {

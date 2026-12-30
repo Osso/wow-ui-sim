@@ -2,18 +2,19 @@
 //! (`docs/specs/native-name-gate.md`). Declared API functions stay Rust C closures;
 //! names of the keep list become Lua closures; each other name is removed.
 
-use crate::lua_api::methods::{registry_get, registry_table_or_create, table_get, table_set};
+use crate::lua_api::methods::call_function_state_multi;
+use crate::lua_api::script_helpers::{
+    current_rust_args, new_rust_script_closure, rust_closure_upvalues,
+};
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::LuaApiMut;
-use rilua::vm::closure::{Closure, RustClosure};
+use rilua::vm::closure::Closure;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
-use std::sync::atomic::{AtomicU64, Ordering};
 
 const SOURCE: &str = include_str!("api_surface_wrapper.lua");
-const ORIGINALS_KEY: &str = "__wow_declared_lua_originals";
+/// Before the source of the original function in the name of its wrapper.
 const FORWARDER_NAME_PREFIX: &str = "declared_lua_api:";
-static NEXT_ORIGINAL_ID: AtomicU64 = AtomicU64::new(1);
 
 fn wrapper_enabled() -> bool {
     crate::client_profile::ACTIVE.shares_retail_12_api()
@@ -94,59 +95,28 @@ fn is_lua_function(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn wrap_declared_lua(state: &mut LuaState) -> LuaResult<u32> {
-    let function = stack_val(state, 1);
-    let id = NEXT_ORIGINAL_ID.fetch_add(1, Ordering::Relaxed);
-    let key = id.to_string();
-    let originals = registry_table_or_create(state, ORIGINALS_KEY);
-    table_set(state, originals, &key, function);
-    let name = format!("{FORWARDER_NAME_PREFIX}{id}");
-    let closure = RustClosure::new(forward_to_lua, &name);
-    let wrapped = Val::Function(state.gc.alloc_closure(Closure::Rust(closure)));
+    let original = stack_val(state, 1);
+    let name = format!("{FORWARDER_NAME_PREFIX}{}", lua_source(state, original));
+    // An upvalue, because the guard of a protected call runs a native function without one in its own frame.
+    let wrapped = new_rust_script_closure(state, forward_to_lua, &name, vec![original]);
     state.push(wrapped);
     Ok(1)
 }
 
-/// Resolve the public call frame without skipping user frames such as base `pcall`.
-pub(crate) fn declared_lua_callsite_frame(state: &LuaState, lua_frame: usize) -> usize {
-    let caller = lua_frame.saturating_sub(1);
-    if wrapped_lua_key(state, caller).is_some() {
-        caller
-    } else {
-        lua_frame
-    }
-}
-
-fn wrapped_lua_key(state: &LuaState, frame: usize) -> Option<&str> {
-    let function = state.stack_get(state.call_stack[frame].func);
+fn lua_source(state: &LuaState, function: Val) -> &str {
     let Val::Function(reference) = function else {
-        return None;
+        return "";
     };
-    let closure = state.gc.closures.get(reference)?;
-    let Closure::Rust(closure) = closure else {
-        return None;
-    };
-    closure.name.strip_prefix(FORWARDER_NAME_PREFIX)
-}
-
-fn wrapped_lua_original(state: &mut LuaState) -> Val {
-    let Some(key) = wrapped_lua_key(state, state.ci).map(str::to_owned) else {
-        return Val::Nil;
-    };
-    let originals = registry_get(state, ORIGINALS_KEY);
-    table_get(state, originals, &key)
+    match state.gc.closures.get(reference) {
+        Some(Closure::Lua(closure)) => &closure.proto.source,
+        _ => "",
+    }
 }
 
 fn forward_to_lua(state: &mut LuaState) -> LuaResult<u32> {
-    let original = wrapped_lua_original(state);
-    if !matches!(original, Val::Function(_)) {
-        return Err(rilua::runtime_error(
-            "declared Lua API wrapper lost its original function",
-        ));
-    }
-    let arguments: Vec<Val> = (state.base..state.top)
-        .map(|index| state.stack_get(index))
-        .collect();
-    let results = crate::lua_api::methods::call_function_state_multi(state, original, &arguments)?;
+    let original = rust_closure_upvalues(state)?[0];
+    let arguments = current_rust_args(state);
+    let results = call_function_state_multi(state, original, &arguments)?;
     let count = results.len() as u32;
     for value in results {
         state.push(value);

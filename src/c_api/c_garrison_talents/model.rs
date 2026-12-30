@@ -43,6 +43,8 @@ pub(super) struct Tree {
     pub currency_id: Option<i64>,
     #[serde(default)]
     pub tree_type: i64,
+    #[serde(default)]
+    pub garrison_type: i64,
 }
 
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -149,6 +151,21 @@ pub(super) struct TalentProgress {
 pub(super) struct ActiveResearch {
     pub start_time: i64,
     pub duration: i64,
+    /// The player started it here, so its end gives the rank. The host supplies the rank of other
+    /// research.
+    #[serde(skip)]
+    pub gives_rank: bool,
+}
+
+impl TalentProgress {
+    /// Gives the rank of finished research that the player started.
+    pub(super) fn finish_own_research(&mut self, now: i64) {
+        let research = self.active_research.as_ref();
+        if research.is_some_and(|research| research.gives_rank && research.remaining(now) == 0) {
+            self.rank += 1;
+            self.active_research = None;
+        }
+    }
 }
 
 impl ActiveResearch {
@@ -173,6 +190,10 @@ impl TalentView {
 
     pub fn researched(&self) -> bool {
         self.max_rank() > 0 && self.progress.rank >= self.max_rank()
+    }
+
+    pub fn is_being_researched(&self) -> bool {
+        self.research_times().2 > 0
     }
 
     pub fn next_rank(&self) -> Option<&Rank> {

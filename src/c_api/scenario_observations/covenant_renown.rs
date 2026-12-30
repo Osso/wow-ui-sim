@@ -149,6 +149,32 @@ fn request_catch_up(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// The levels of a covenant without supplied progress. VERIFIED (answer 523-F, table
+/// `RenownRewards` of Retail 12.1.5 and PTR 12.1.7): the four covenants have the same 80 levels and
+/// flags; the table of Forever has no covenant. INFERRED: each level above the renown, here 0, is
+/// locked.
+fn table_levels(covenant: u32) -> Vec<Level> {
+    if !ACTIVE.uses_retail_model() || !(1..=4).contains(&covenant) {
+        return Vec::new();
+    }
+    (1..=80)
+        .map(|level| Level {
+            level,
+            locked: true,
+            milestone: MILESTONES.contains(&level),
+            capstone: CAPSTONES.contains(&level),
+        })
+        .collect()
+}
+
+/// The levels with bit 0 of the row flags.
+const MILESTONES: [u32; 4] = [22, 40, 58, 80];
+/// The levels with bit 1 of the row flags.
+const CAPSTONES: [u32; 44] = [
+    3, 7, 9, 10, 13, 18, 21, 25, 28, 29, 30, 31, 34, 41, 42, 43, 45, 46, 47, 48, 49, 51, 53, 54,
+    55, 57, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 77, 78, 79,
+];
+
 fn levels(state: &mut LuaState) -> LuaResult<u32> {
     let id = selector(state, 1)?;
     let rows = borrow_state(state)?
@@ -156,8 +182,7 @@ fn levels(state: &mut LuaState) -> LuaResult<u32> {
         .covenant_renown
         .progress
         .get(&id)
-        .map(|p| p.levels.clone())
-        .unwrap_or_default();
+        .map_or_else(|| table_levels(id), |p| p.levels.clone());
     let array = create_table(state);
     state.push(array);
     for (i, row) in rows.into_iter().enumerate() {

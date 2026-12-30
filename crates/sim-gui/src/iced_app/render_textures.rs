@@ -426,6 +426,7 @@ fn cursor_spell_icon_id(
         | CursorInfo::Currency { .. }
         | CursorInfo::BattlePet { .. }
         | CursorInfo::StablePet { .. }
+        | CursorInfo::VirtualItem { .. }
         | CursorInfo::TransmogOutfit { .. } => None,
     }
 }

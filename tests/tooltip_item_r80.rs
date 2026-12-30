@@ -1,3 +1,4 @@
+#![cfg(modern_retail_api)]
 //! R80 Q2: ordinary item-mod amounts remain UNKNOWN; do not emit estimated stats.
 #[path = "tooltip_full_env_helpers.rs"]
 mod tooltip_full_env_helpers;

@@ -165,6 +165,7 @@ const QUERIES: &[(&str, rilua::RustFn)] = &[
     ("GetScoreInfoByPlayerGuid", score_info_by_guid),
     ("GetPVPActiveMatchPersonalRatedInfo", personal_rated_info),
     ("GetMatchPVPStatColumns", stat_columns),
+    ("GetMatchPVPStatColumn", stat_column),
     ("CanDisplayHonorableKills", |s| {
         push_policy(s, |m| m.scoreboard.show_honorable_kills)
     }),
@@ -249,9 +250,10 @@ fn arena_faction(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn player_faction(sim: &SimState) -> u32 {
-    let race = crate::lua_api::game_data::RACE_DATA.get(sim.player.race_index);
     // Original scoreboard indexes Horde at 0 and Alliance at 1.
-    u32::from(!race.is_some_and(|(_, _, faction)| *faction == "Horde"))
+    u32::from(!crate::lua_api::game_data::is_horde_race(
+        sim.player.race_index,
+    ))
 }
 
 #[cfg(not(feature = "client-mists"))]
@@ -302,6 +304,17 @@ fn score_info_by_guid(state: &mut LuaState) -> LuaResult<u32> {
 
 fn personal_rated_info(state: &mut LuaState) -> LuaResult<u32> {
     let value = encode_row(borrow_state(state)?.scoreboard.personal_rated_info.as_ref())?;
+    push_record(state, &value)
+}
+
+/// `GetMatchPVPStatColumn(pvpStatID)`: the documented result is nilable.
+fn stat_column(state: &mut LuaState) -> LuaResult<u32> {
+    let stat_id = read_untainted_signed32_argument(state, 1, "GetMatchPVPStatColumn", "pvpStatID")?;
+    let value = {
+        let sim = borrow_state(state)?;
+        let mut columns = sim.scoreboard.stat_columns.iter();
+        encode_row(columns.find(|column| i64::from(column.pvp_stat_id) == i64::from(stat_id)))?
+    };
     push_record(state, &value)
 }
 

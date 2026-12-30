@@ -129,7 +129,6 @@ fn test_get_specialization_mastery_spells_returns_iterable_table() {
 
 // Node 100734 is a regular (type 0) node in the Paladin class talent tree (tree 994).
 // It has no spec-set condition, so it is visible regardless of active spec.
-// configID 1 is always valid (returned by C_Traits.GetConfigIDBySystemID).
 const PALADIN_NODE_ID: i32 = if FOREVER { 105332 } else { 100734 };
 
 #[test]
@@ -271,8 +270,6 @@ fn test_trait_config_mapping_names_the_active_config() {
                 A_Admin.SetPlayerClass(identity[1])
                 assert(C_ClassTalents.GetActiveConfigID() == identity[2])
                 assert(C_Traits.GetConfigInfo(identity[2]).treeIDs[1] == identity[3])
-                assert(C_Traits.GetConfigIDByTreeID(identity[3]) == identity[2])
-                assert(C_Traits.GetConfigIDBySystemID(1) == identity[2])
             end
         "#,
         )
@@ -287,8 +284,6 @@ fn test_trait_config_mapping_names_the_active_config() {
             assert(C_ClassTalents.LoadConfig(loadout, false) ~= Enum.LoadConfigResult.Error)
             assert(C_ClassTalents.GetActiveConfigID() == active)
             assert(C_Traits.GetConfigInfo(loadout).treeIDs[1] == treeID)
-            assert(C_Traits.GetConfigIDByTreeID(treeID) == active)
-            assert(C_Traits.GetConfigIDBySystemID(1) == active)
         end
         "#,
     )

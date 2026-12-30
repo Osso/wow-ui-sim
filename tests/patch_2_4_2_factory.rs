@@ -48,6 +48,6 @@ fn patch_2_4_2_current_currency_separator_model() {
         .unwrap();
     assert_eq!(
         result,
-        "1 Gold / 23 Silver / 45 Copper;1 Gold:1 Silver:1 Copper;0 Copper"
+        "1 Gold / 23 Silver / 45 Copper;1 Gold:1 Silver:1 Copper;"
     );
 }

@@ -7,7 +7,7 @@ VERIFIED on Retail, PTR, Forever and Mists (clean room answers 348 and 350). INF
 ## What it must do
 
 - [ ] A number outside its limits gives `<reason> - <usage>`. The reason is `outside of expected range <low> to <high>`.
-- [ ] The limits are -2147483648 to 2147483647 (int32), 0 to 4294967295 (uint32) and -3.402823e+38 to 3.402823e+38 (float; the digits are INFERRED).
+- [ ] The limits are -2147483648 to 2147483647 (int32), 0 to 4294967295 (uint32) -3.402823e+38 to 3.402823e+38 (float; the digits are INFERRED) and 0 to 9007199254740991 (an amount of money; answer 507, the text is INFERRED).
 - [ ] NaN and infinity give the range text in an integer reader and `must be a finite number - <usage>` in a float reader.
 - [ ] A table, a boolean, a function and a text that is no number give the range text.
 - [ ] A numeric text is a number, as in Lua: `"7433"`, `" +7 "`, `"7433.9"`, hexadecimal, `"1e3"` (answer 492, VERIFIED for int32, INFERRED for the other types). An integer reader tests the range and then cuts the fraction toward zero.

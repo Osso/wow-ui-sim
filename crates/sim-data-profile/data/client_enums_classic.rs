@@ -47,7 +47,9 @@ pub static ENUMS: &[crate::EnumTable<i64>] = &[
     ("AuctionHouseErrorMeta", &[("MinValue", 0), ("MaxValue", 26), ("NumValues", 27)]),
     ("AuctionHouseFilter", &[("None", 0), ("UncollectedOnly", 1), ("UsableOnly", 2), ("CurrentExpansionOnly", 3), ("UpgradesOnly", 4), ("ExactMatch", 5), ("PoorQuality", 6), ("CommonQuality", 7), ("UncommonQuality", 8), ("RareQuality", 9), ("EpicQuality", 10), ("LegendaryQuality", 11), ("ArtifactQuality", 12), ("LegendaryCraftedItemOnly", 13)]),
     ("AuctionHouseFilterMeta", &[("MinValue", 0), ("MaxValue", 13), ("NumValues", 14)]),
+    #[cfg(feature = "client-mists")]
     ("AuctionHouseFilterCategory", &[("Uncategorized", 0), ("Equipment", 1), ("Rarity", 2)]),
+    #[cfg(feature = "client-mists")]
     ("AuctionHouseFilterCategoryMeta", &[("MinValue", 0), ("MaxValue", 2), ("NumValues", 3)]),
     ("AuctionHouseItemSortOrder", &[("Bid", 0), ("Buyout", 1)]),
     ("AuctionHouseItemSortOrderMeta", &[("MinValue", 0), ("MaxValue", 1), ("NumValues", 2)]),
@@ -713,7 +715,9 @@ pub static ENUMS: &[crate::EnumTable<i64>] = &[
     ("ItemClassMeta", &[("MinValue", 0), ("MaxValue", 20), ("NumValues", 21)]),
     ("ItemCollectionType", &[("None", 0), ("Toy", 1), ("Heirloom", 2), ("Transmog", 3), ("TransmogSetFavorite", 4), ("RuneforgeLegendaryAbility", 5), ("TransmogIllusion", 6), ("WarbandScene", 7), ("Room", 8), ("ExteriorFixture", 9), ("RoomTheme", 10), ("RoomMaterial", 11), ("TransmogOutfit", 12), ("HouseType", 13)]),
     ("ItemCollectionTypeMeta", &[("MinValue", 0), ("MaxValue", 13), ("NumValues", 14)]),
+    #[cfg(feature = "client-mists")]
     ("ItemCommodityStatus", &[("Unknown", 0), ("Item", 1), ("Commodity", 2)]),
+    #[cfg(feature = "client-mists")]
     ("ItemCommodityStatusMeta", &[("MinValue", 0), ("MaxValue", 2), ("NumValues", 3)]),
     ("ItemConsumableSubclass", &[("Generic", 0), ("Potion", 1), ("Elixir", 2), ("Flasksphials", 3), ("Scroll", 4), ("Fooddrink", 5), ("Itemenhancement", 6), ("Bandage", 7), ("Other", 8), ("VantusRune", 9), ("UtilityCurio", 10), ("CombatCurio", 11), ("Relic", 12)]),
     ("ItemConsumableSubclassMeta", &[("MinValue", 0), ("MaxValue", 12), ("NumValues", 13)]),
@@ -1621,12 +1625,6 @@ pub static ENUMS: &[crate::EnumTable<i64>] = &[
     ("CharacterCreateRaceMode", &[("Normal", 0), ("Allied", 1)]),
     // value source: earlier simulator table
     ("CharacterCreateType", &[("Normal", 0), ("Boost", 1), ("TrialBoost", 2)]),
-    // value source: Retail documentation
-    ("ClickBindingType", &[("None", 0), ("Spell", 1), ("Macro", 2), ("Interaction", 3), ("PetAction", 4)]),
-    ("ClickBindingTypeMeta", &[("MinValue", 0), ("MaxValue", 4), ("NumValues", 5)]),
-    // value source: Retail documentation
-    ("QuestWatchType", &[("Automatic", 0), ("Manual", 1)]),
-    ("QuestWatchTypeMeta", &[("MinValue", 0), ("MaxValue", 1), ("NumValues", 2)]),
     // value source: earlier simulator table
     ("ValueAddedServiceType", &[("PaidNameChange", 0), ("PaidRaceChange", 1), ("PaidFactionChange", 2), ("PaidCharacterTransfer", 3)]),
     // value source: earlier simulator table

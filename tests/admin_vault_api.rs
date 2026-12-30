@@ -1,3 +1,4 @@
+#![cfg(not(classic_client_api))]
 //! Tests for A_Admin Great Vault API.
 
 use wow_ui_sim::lua_api::WowLuaEnv;

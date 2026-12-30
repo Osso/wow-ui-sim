@@ -26,19 +26,12 @@ fn p1200_mixed_string_util_integer_formatting() {
 
 #[test]
 fn p1200_mixed_event_publication() {
-    // 12.0.1 removed CHAT_MSG_ENCOUNTER_EVENT again; withdrawn from the retail-12-0-5 epoch.
-    let withdrawn_in_12_0_1 = cfg!(feature = "retail-12-0-5");
     let env = WowLuaEnv::new().unwrap();
-    env.exec(&format!(
+    env.exec(
         r#"
         local f = CreateFrame('Frame')
-        local encounterEvent = 'CHAT_MSG_ENCOUNTER_EVENT'
-        if {withdrawn_in_12_0_1} then
-            assert(not pcall(f.RegisterEvent, f, encounterEvent), encounterEvent)
-        else
-            assert(pcall(f.RegisterEvent, f, encounterEvent), encounterEvent)
-            f:UnregisterEvent(encounterEvent)
-        end
+        -- 12.0.1 removed this 12.0.0 event again.
+        assert(not pcall(f.RegisterEvent, f, 'CHAT_MSG_ENCOUNTER_EVENT'))
         local function assertFrameEvent(event)
             assert(pcall(f.RegisterEvent, f, event), event)
             assert(f:IsEventRegistered(event), event)
@@ -47,20 +40,20 @@ fn p1200_mixed_event_publication() {
         end
         assertFrameEvent('COMBAT_LOG_EVENT_INTERNAL_UNFILTERED')
         -- Only the callback forms know these (clean-room 406).
-        for _, event in ipairs({{
+        for _, event in ipairs({
             'COMBAT_LOG_APPLY_FILTER_SETTINGS', 'COMBAT_LOG_REFILTER_ENTRIES',
             'TOOLTIP_SHOW_ITEM_COMPARISON',
-        }}) do
+        }) do
             assert(not pcall(f.RegisterEvent, f, event), event)
             f:RegisterEventCallback(event, function() end)
         end
         -- Contradictory removed rows remain registerable for current consumers.
-        for _, event in ipairs({{'HOUSE_LEVEL_CHANGED', 'SETTINGS_LOADED',
-            'TRANSMOG_OUTFITS_CHANGED', 'UNIT_SPELLCAST_SENT'}}) do
+        for _, event in ipairs({'HOUSE_LEVEL_CHANGED', 'SETTINGS_LOADED',
+            'TRANSMOG_OUTFITS_CHANGED', 'UNIT_SPELLCAST_SENT'}) do
             assert(pcall(f.RegisterEvent, f, event), event)
         end
     "#,
-    ))
+    )
     .unwrap();
 }
 

@@ -39,6 +39,7 @@ fn env_with_druid_forms() -> WowLuaEnv {
 #[test]
 fn seeded_paladin_exposes_its_forms() {
     let env = WowLuaEnv::new().expect("WowLuaEnv init");
+    env.publish_tooltip_getters_for_tests();
     env.exec("A_Admin.SetPlayerLevel(22); A_Admin.SetPlayerClass(2)")
         .unwrap();
     let (count, names): (i32, String) = env.eval(PALADIN_AURA_NAMES).unwrap();

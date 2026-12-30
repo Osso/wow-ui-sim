@@ -5,6 +5,8 @@
 ## What it must do
 
 - [ ] For a present modeled item, publish appearance, secondary appearance and illusion IDs with `ItemTransmogInfoMixin` methods. Absent supplied modifiers default to zero; this is inferred from the local 70688 evidence.
+- [ ] `GetBaseItemTransmogInfo` gives the look of the item itself: the same source as `C_TransmogCollection.GetItemInfo`, 0 without a look.
+- [ ] `GetCurrentItemTransmogInfo` gives the look that the item shows: the changed appearance, or that of the item itself (INFERRED). `DressUpItemLocation` opens the dressing room with it.
 - [ ] Preserve supplied modifiers across equipment, cursor, and bag moves, including swaps and stack splits.
 - [ ] Reject invalid required item-location arguments.
 

@@ -10,7 +10,13 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 const MODE_NONE: i32 = 0;
-const MODE_BASIC: i32 = 1;
+pub(super) const MODE_BASIC: i32 = 1;
+#[cfg(modern_retail_api)]
+pub(super) const MODE_EXPERT: i32 = 2;
+#[cfg(modern_retail_api)]
+pub(super) const MODE_LAYOUT: i32 = 3;
+#[cfg(modern_retail_api)]
+pub(super) const MODE_CUSTOMIZE: i32 = 4;
 const LAST_MODE: i32 = 6;
 const SUCCESS: i32 = 0;
 const GENERIC_FAILURE: i32 = 37;

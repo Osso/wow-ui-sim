@@ -7,16 +7,10 @@
   "wt-global-api-C_ArtifactUI.GetRespecArtifactInfo-490",
   "wt-global-api-C_CharacterServices.ArePaidCharacterTransfersBetweenBnetAccountsEnabled-172",
   "wt-global-api-C_Debug.ToggleWindDebugMenu-192",
-  "wt-global-api-C_PartyInfo.DelveTeleportOut-230",
-  "wt-global-api-C_PvP.JoinRatedBGBlitz-241",
-  "wt-global-api-C_PvP.StartSoloRBGWarGameByName-242",
-  "wt-global-api-C_PvP.StartSpectatorSoloRBGWarGame-243",
   "wt-global-api-C_Social.GetLastAchievement-530",
   "wt-global-api-C_Social.GetLastItem-532",
   "wt-global-api-C_Social.GetScreenshotInfoByIndex-534",
-  "wt-global-api-C_Spell.IsSpellDisabled-307",
   "wt-global-api-GuildControlGetRank-388",
   "wt-global-api-HasKey-389",
-  "wt-global-api-IsMovieReadable-392",
   "wt-widgets-ModelSceneActor:SetPlayerModelFromGlues-585"
 ]

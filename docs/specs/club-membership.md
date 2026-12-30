@@ -15,6 +15,10 @@
 - [x] Store pending invitations separately from members; honor invite, revoke and query privileges.
 - [x] Deny restricted/uninitialized mutations without state changes or events.
 - [x] Accept explicit host member changes and publish ADDED, PRESENCE_UPDATED, REMOVED, ROLE_UPDATED and UPDATED with the same ID used by getters.
+- [ ] Retail, PTR, Forever: `SendCharacterInvitation(clubId, name)` stores an invitation as `SendInvitation` does. VERIFIED (clean-room 508-B): not for a missing club or an empty name. INFERRED: only for a supplied candidate with that name, in any letter case. UNKNOWN: the `CLUB_ERROR` of a refusal, so none is sent.
+- [ ] Retail, PTR, Forever: VERIFIED (508-B) `DestroyMessage` sends `CLUB_ERROR(26, 1, clubType)` in the call for an unknown message, with type 1 for an unknown club. A known guild message stays, for no role has the privilege.
+- [ ] Retail, PTR, Forever: VERIFIED (508-B) `CanResolvePlayerLocationFromClubMessageData` examines the supplied message identity; a miss gives false. INFERRED: a known message gives true.
+- [ ] Retail, PTR, Forever: `GetInfoFromLastCommunityChatLine` gives no values before a community chat line (VERIFIED: no payload; the API documentation permits no result), `UnfocusMembers` has nothing to end, and `C_ClubFinder.GetRecruitingClubInfoFromFinderGUID` gives nil because no posting is modeled (INFERRED).
 
 ## How it works
 
@@ -25,6 +29,7 @@
 - `src/c_api/club_model.rs`: club/member/invitation state and role policy.
 - `src/c_api/club_members.rs`: Lua getters and management/event boundary.
 - `src/c_api/c_club.rs`: registration and guild streams/messages.
+- `src/c_api/c_club/message_actions.rs`: calls on one message and on the focused member list.
 - `src/c_api/club_inputs.rs`: synchronous host member snapshots and departures.
 - `src/lua_api/state{,/sim_state}.rs`: stores club state.
 

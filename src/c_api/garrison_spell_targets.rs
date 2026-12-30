@@ -5,13 +5,16 @@
 //! No spell that waits here targets a follower or a mission: the client spell table has no bit for them.
 //! So each result is the one without an applicable spell, and no follower ID changes it.
 
+use crate::c_api::c_garrison_followers::identity::{NO_FOLLOWER, id_argument, owned};
+use crate::c_api::helpers::register_methods;
 use crate::c_api::parse_numeric_string;
 use crate::lua_api::SimState;
+use crate::lua_api::globals::inventory_verbs::cancel_cursor_payload;
 use crate::lua_api::methods::borrow_state;
 use crate::lua_api::state_types::CursorInfo;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
+use rilua::{LuaApiMut, LuaResult, RustFn, Val, runtime_error};
 
 /// The reason codes of the client. It has no names for them.
 const NO_FOLLOWER_SPELL: f64 = 2.0;
@@ -30,7 +33,77 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         state,
         "ItemCanTargetGarrisonFollowerAbility",
         item_follower_ability,
-    )
+    )?;
+    register_methods(state, "C_Garrison", CALLS)
+}
+
+/// VERIFIED (answer 523-E): the results without an applicable spell, the errors and their order.
+const CALLS: &[(&str, RustFn)] = &[
+    ("TargetSpellHasFollowerItemLevelUpgrade", spell_mission),
+    ("TargetSpellHasFollowerTemporaryAbility", spell_mission),
+    ("TargetSpellHasFollowerReroll", |state| {
+        for _ in 0..3 {
+            state.push(Val::Bool(false));
+        }
+        Ok(3)
+    }),
+    ("CanSpellTargetFollowerIDWithAddAbility", |state| {
+        let usage = "Usage: C_Garrison.CanSpellTargetFollowerIDWithAddAbility(followerID)";
+        follower_argument(state, usage)?;
+        state.push(Val::Bool(false));
+        Ok(1)
+    }),
+    ("CastSpellOnFollower", |state| {
+        let id = follower_argument(state, "Usage: CastSpellOnFollower(followerID)")?;
+        cast_on(state, id)
+    }),
+    ("CastSpellOnFollowerAbility", |state| {
+        let id = follower_argument(state, ABILITY_CAST_USAGE)?;
+        ability_argument(state)?;
+        cast_on(state, id)
+    }),
+    ("CastItemSpellOnFollowerAbility", cast_item_spell),
+];
+
+const ABILITY_CAST_USAGE: &str = "Usage: CastSpellOnFollowerAbility(followerID, abilityID)";
+
+fn follower_argument(state: &LuaState, usage: &'static str) -> LuaResult<u64> {
+    let id = id_argument(state, 1).unwrap_or(NO_FOLLOWER);
+    if id == NO_FOLLOWER {
+        return Err(runtime_error(usage));
+    }
+    Ok(id)
+}
+
+fn ability_argument(state: &LuaState) -> LuaResult<()> {
+    if is_numeric(state, 2) {
+        return Ok(());
+    }
+    Err(runtime_error(ABILITY_CAST_USAGE))
+}
+
+/// No values without the follower.
+fn cast_on(state: &mut LuaState, follower: u64) -> LuaResult<u32> {
+    if owned(state, follower)?.is_none() {
+        return Ok(0);
+    }
+    state.push(Val::Bool(false));
+    Ok(1)
+}
+
+/// The item leaves the cursor although the cast fails.
+fn cast_item_spell(state: &mut LuaState) -> LuaResult<u32> {
+    let id = follower_argument(state, ABILITY_CAST_USAGE)?;
+    if owned(state, id)?.is_none() {
+        return Ok(0);
+    }
+    ability_argument(state)?;
+    if !holds_item(&*borrow_state(state)?) {
+        return Ok(0);
+    }
+    cancel_cursor_payload(state)?;
+    state.push(Val::Bool(false));
+    Ok(1)
 }
 
 /// `SpellCanTargetGarrisonFollower(followerID)`. No argument raises an error.
@@ -48,7 +121,7 @@ fn spell_follower_ability(state: &mut LuaState) -> LuaResult<u32> {
     refuse(state, NO_FOLLOWER_SPELL_FOR_ABILITY)
 }
 
-/// `SpellCanTargetGarrisonMission()`.
+/// `SpellCanTargetGarrisonMission()`, and the questions about the effects of the waiting spell.
 fn spell_mission(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Bool(false));
     Ok(1)

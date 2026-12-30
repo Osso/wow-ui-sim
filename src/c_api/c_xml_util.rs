@@ -1,7 +1,8 @@
 //! C_XMLUtil: template info lookup.
 
 use crate::lua_api::methods::{
-    create_string, create_table, create_table_with_capacity, val_to_string,
+    create_string, create_table, create_table_with_capacity, table_set_num as table_set_num_key,
+    val_to_string,
 };
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
@@ -25,8 +26,24 @@ pub fn register_c_xml_util(state: &mut LuaState) -> LuaResult<()> {
         "GetTemplateInfo",
         c_xml_util_get_template_info,
     )?;
+    if crate::client_profile::ACTIVE.ships_api_documentation() {
+        table_set_rust_fn_static(state, c_xml_util_ref, "GetTemplates", get_templates)?;
+    }
     set_global_val(state, "C_XMLUtil", c_xml_util);
     Ok(())
+}
+
+/// `XMLTemplateListInfo` rows. INFERRED: frame and texture templates, in name order.
+fn get_templates(state: &mut LuaState) -> LuaResult<u32> {
+    let templates = state.gc.alloc_table(Table::new());
+    for (index, (name, kind)) in crate::xml::list_templates().into_iter().enumerate() {
+        let entry = state.gc.alloc_table(Table::new());
+        table_set_str(state, entry, "name", &name);
+        table_set_str(state, entry, "type", &kind);
+        table_set_num_key(state, templates, (index + 1) as f64, Val::Table(entry));
+    }
+    state.push(Val::Table(templates));
+    Ok(1)
 }
 
 pub fn c_xml_util_get_template_info(state: &mut LuaState) -> LuaResult<u32> {

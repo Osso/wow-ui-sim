@@ -273,7 +273,7 @@ pub fn focus_unit(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn target_snapshot_for_guid(sim: &SimState, guid: &str) -> Option<TargetInfo> {
+pub(crate) fn target_snapshot_for_guid(sim: &SimState, guid: &str) -> Option<TargetInfo> {
     let player = player_target_info(sim);
     if player.guid == guid {
         return Some(player);

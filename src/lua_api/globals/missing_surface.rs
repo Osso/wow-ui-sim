@@ -32,7 +32,7 @@ mod small_probes;
 pub(crate) mod tooltip_info;
 pub(crate) mod traits;
 mod transmog;
-mod transmog_collection;
+pub(crate) mod transmog_collection;
 pub(crate) mod tutorial;
 mod voice_chat;
 mod warband_scene;

@@ -106,6 +106,7 @@ fn register_tree(state: &mut LuaState) -> LuaResult<()> {
     for (name, handler) in [
         ("CanActivateSoulbind", can_activate as rilua::RustFn),
         ("CanModifySoulbind", can_modify),
+        ("CanResetConduitsInSoulbind", can_reset_conduits),
         ("CloseUI", close_ui),
         ("GetConduitCollectionCount", conduit_count),
         ("GetSpecsAssignedToSoulbind", spec_assignments),
@@ -390,6 +391,15 @@ fn spec_assignments(state: &mut LuaState) -> LuaResult<u32> {
     let table = ids_table(state, &specs);
     state.push(table);
     Ok(1)
+}
+
+/// INFERRED: conduits are reset where the soulbind can be modified. The text of a refusal is
+/// UNKNOWN, so the nilable description is nil.
+fn can_reset_conduits(state: &mut LuaState) -> LuaResult<u32> {
+    i32::from_stack(state, 1)?;
+    can_modify(state)?;
+    state.push(Val::Nil);
+    Ok(2)
 }
 
 fn can_modify(state: &mut LuaState) -> LuaResult<u32> {

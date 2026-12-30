@@ -32,10 +32,11 @@ const LOADSTRING_TAINT_MARKER: &str = "*** ForceTaint_Strong ***";
 const DISABLE_GLOBAL_SLOTS_ENV: &str = "WOW_SIM_DISABLE_GLOBAL_SLOTS";
 
 // Re-export public-within-crate symbols that env.rs and globals/ import.
+pub(crate) use enums::publish_enums_for_screen;
 pub(crate) use frames::init_builtin_frames;
 pub(crate) use runtime::{record_addon_span, record_addon_time, update_threshold_counters};
 
-pub(crate) use api_surface_wrapper::{declared_lua_callsite_frame, wraps_declared_lua};
+pub(crate) use api_surface_wrapper::wraps_declared_lua;
 
 /// Opt-in direct global reads only: never invoke getters or inspect/mutate metatables.
 pub(crate) fn trace_debug_getter_values(lua: &mut rilua::Lua, phase: &str) {
@@ -74,10 +75,12 @@ pub(super) fn init_lua_state(
     register_temporary_bootstrap(lua, skip_chat_frame_placeholder)?;
     register_runtime_api_functions(lua)?;
     register_profile_bootstrap_with_progress_globals(lua)?;
-    // Both before the secureenv snapshot, which copies `Enum`.
+    // All before the secureenv snapshot, which copies `Enum`.
     enums::publish_documented_enums(lua)?;
     enums::seal_generated_enums(lua)?;
+    enums::publish_enums_for_screen(lua.state_mut(), bootstrap_screen);
     api_surface_wrapper::wrap_undeclared_c_functions(lua)?;
+    crate::c_api::absent_namespaces::remove(lua.state_mut())?;
     copy_legacy_unit_globals_to_secureenv(lua)?;
     let screen_kind = state.borrow().screen_kind;
     install_secure_runtime_surface(lua, screen_kind)?;

@@ -45,7 +45,7 @@ pub(super) fn get_loot_slot_info(state: &mut LuaState) -> LuaResult<u32> {
         }
         Some(LootSlot::Coin { copper }) => {
             // INFERRED: the money row lists each coin on its own line.
-            let text = crate::c_api::item_spell::coin_text(copper as i64, "\n");
+            let text = crate::c_api::item_spell::coin_text(state, copper as u64, "\n");
             push_slot(state, COIN_ICON_FILE_ID, &text, (0.0, 0.0))
         }
         _ => Ok(0),

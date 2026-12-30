@@ -1,5 +1,5 @@
 use super::number_argument::{NumberKind, read_number};
-use crate::lua_bridge::{table_set_rust_fn, table_set_rust_fn_unpaired};
+use crate::lua_bridge::{FromStack, table_set_rust_fn, table_set_rust_fn_unpaired};
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
@@ -807,7 +807,26 @@ pub(crate) fn read_input<T: serde::de::DeserializeOwned>(state: &mut LuaState) -
         .map_err(|error| rilua::runtime_error(format!("invalid scenario observation: {error}")))
 }
 
-#[cfg(not(feature = "client-wrath"))]
+/// A call whose client state is absent: it reads the arguments `A` and gives no values.
+pub(crate) fn checked<A: FromStack>(state: &mut LuaState) -> LuaResult<u32> {
+    A::from_stack(state, 1)?;
+    Ok(0)
+}
+
+/// As `checked`, with the result false.
+pub(crate) fn push_false<A: FromStack>(state: &mut LuaState) -> LuaResult<u32> {
+    A::from_stack(state, 1)?;
+    state.push(Val::Bool(false));
+    Ok(1)
+}
+
+/// As `checked`, with the result nil.
+pub(crate) fn push_nil<A: FromStack>(state: &mut LuaState) -> LuaResult<u32> {
+    A::from_stack(state, 1)?;
+    state.push(Val::Nil);
+    Ok(1)
+}
+
 pub(crate) fn register_methods(
     state: &mut LuaState,
     namespace: &'static str,

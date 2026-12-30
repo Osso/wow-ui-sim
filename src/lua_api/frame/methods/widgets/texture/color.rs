@@ -172,6 +172,9 @@ pub(super) fn get_vertex_color(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn vertex_color_values(frame: &Frame) -> (f64, f64, f64, f64) {
+    if frame.gradient.is_some() {
+        return (1.0, 1.0, 1.0, 1.0);
+    }
     if frame.widget_type == WidgetType::FontString {
         let Color { r, g, b, a } = frame.text_color;
         return (r.into(), g.into(), b.into(), a.into());

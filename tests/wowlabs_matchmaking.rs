@@ -4,6 +4,7 @@ fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
 
+#[cfg(not(classic_client_api))]
 #[test]
 fn wowlabs_matchmaking_party_and_queue_state_are_mutable() {
     let env = env();
@@ -62,6 +63,7 @@ fn wowlabs_matchmaking_party_and_queue_state_are_mutable() {
     assert_eq!(result, "ok", "WoWLabs matchmaking state should round-trip");
 }
 
+#[cfg(not(classic_client_api))]
 #[test]
 fn wowlabs_matchmaking_invites_and_members_are_state_backed() {
     let env = env();

@@ -1,15 +1,20 @@
 //! Garrison landing-page query backed by a neutral host input.
 
 mod architect;
+mod buildings;
 
+use super::c_garrison_followers::abilities::{counters as counters_of, is_specialization};
+use super::c_garrison_followers::reads::owned_of_type;
+use super::garrison_catalogue;
 use super::helpers::{ensure_namespace, set_table_array};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table, table_set_static};
 use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
+use std::collections::BTreeMap;
 
 const EMPTY_GARRISON_TYPE: u32 = 0;
-const COVENANT_GARRISON_TYPE: u8 = 111;
+pub(super) const COVENANT_GARRISON_TYPE: u8 = 111;
 const GARRISON_TYPE_KEY_MODULUS: f64 = 256.0;
 
 #[derive(Clone, Debug)]
@@ -24,7 +29,6 @@ pub struct GarrisonLandingPage {
     pub player_state_value: u32,
     /// Host-observed WoD report availability and ownership, not a level heuristic.
     pub has_shipyard: bool,
-    pub shipment_info_requested: bool,
     follower_counts: std::collections::HashMap<u32, u32>,
     invasion_available: bool,
     ability_counters: std::collections::HashMap<(u32, u32), FollowerAbilityCounter>,
@@ -42,7 +46,6 @@ impl Default for GarrisonLandingPage {
             // INFERRED: the neutral player-state input is zero.
             player_state_value: 0,
             has_shipyard: false,
-            shipment_info_requested: false,
             follower_counts: Default::default(),
             invasion_available: false,
             ability_counters: Default::default(),
@@ -69,11 +72,11 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         register_wod_report(state, namespace)?;
         architect::register(state, namespace)?;
     }
+    buildings::register(state, namespace)?;
     Ok(())
 }
 
-// INFERRED, R88h120: the original report consumes ownership directly and
-// issues a shipment request without using a return value.
+// INFERRED, R88h120: the original report consumes ownership directly.
 fn register_wod_report(
     state: &mut LuaState,
     namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
@@ -83,7 +86,6 @@ fn register_wod_report(
             "HasShipyard",
             has_shipyard as fn(&mut LuaState) -> LuaResult<u32>,
         ),
-        ("RequestLandingPageShipmentInfo", request_shipment_info),
         ("GetNumFollowers", get_num_followers),
         ("IsInvasionAvailable", is_invasion_available),
         (
@@ -120,13 +122,6 @@ fn has_shipyard(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn request_shipment_info(state: &mut LuaState) -> LuaResult<u32> {
-    borrow_state_mut(state)?
-        .garrison_landing_page
-        .shipment_info_requested = true;
-    Ok(0)
-}
-
 #[derive(Clone, Debug)]
 struct FollowerAbilityCounter {
     icon: u32,
@@ -145,9 +140,14 @@ fn set_follower_count(state: &mut LuaState) -> LuaResult<u32> {
 
 fn get_num_followers(state: &mut LuaState) -> LuaResult<u32> {
     let follower_type = u32::from_stack(state, 1)?;
-    let count = borrow_state(state)?
-        .garrison_landing_page
-        .follower_count(follower_type);
+    let owned = owned_of_type(state, follower_type)?.len() as u32;
+    // A supplied count stands for a roster that is not known.
+    let count = match owned {
+        0 => borrow_state(state)?
+            .garrison_landing_page
+            .follower_count(follower_type),
+        owned => owned,
+    };
     state.push(Val::Num(f64::from(count)));
     Ok(1)
 }
@@ -191,17 +191,35 @@ fn set_ability_counter(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// The abilities of a follower type by the mechanic that they counter. INFERRED: the first ability
+/// stands for a mechanic that several ones counter.
+fn catalogue_counters(follower_type: u32) -> BTreeMap<u32, FollowerAbilityCounter> {
+    let mut counters = BTreeMap::new();
+    let rows = garrison_catalogue::followers().into_iter();
+    let abilities = rows.flat_map(|rows| &rows.abilities);
+    for (id, ability) in abilities.filter(|(_, ability)| ability.follower_type == follower_type) {
+        for (effect, _) in counters_of(*id) {
+            let counter = counters.entry(effect.mechanic_id);
+            counter.or_insert_with(|| FollowerAbilityCounter {
+                icon: ability.icon,
+                is_specialization: is_specialization(ability),
+            });
+        }
+    }
+    counters
+}
+
 // Original landing page :109 supplies this indexed table to mission tooltip
 // threat rendering (GarrisonMissionTemplates.lua:2720–2722).
 fn get_ability_counters(state: &mut LuaState) -> LuaResult<u32> {
     let follower_type = u32::from_stack(state, 1)?;
-    let counters: Vec<_> = borrow_state(state)?
-        .garrison_landing_page
-        .ability_counters
-        .iter()
-        .filter(|((kind, _), _)| *kind == follower_type)
-        .map(|((_, mechanic), counter)| (*mechanic, counter.clone()))
-        .collect();
+    let mut counters = catalogue_counters(follower_type);
+    {
+        let sim = borrow_state(state)?;
+        let supplied = sim.garrison_landing_page.ability_counters.iter();
+        let of_type = supplied.filter(|((kind, _), _)| *kind == follower_type);
+        counters.extend(of_type.map(|((_, mechanic), counter)| (*mechanic, counter.clone())));
+    }
     let result = create_table(state);
     for (mechanic, counter) in counters {
         let row = create_table(state);

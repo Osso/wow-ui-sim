@@ -43,7 +43,8 @@ pub mod item_spec;
 pub mod item_spec_derive;
 mod item_type;
 pub(crate) use item_type::equip_location_token;
-mod item_uniqueness;
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+mod item_rules;
 mod item_use;
 mod item_use_by_name;
 pub(crate) mod item_use_confirm;
@@ -74,7 +75,6 @@ pub(crate) use c_container::{
 pub(crate) use c_container::{has_modern_container_queries, is_filtered_by_search};
 #[cfg(feature = "client-wrath")]
 pub(crate) use c_item::c_item_is_equipped_item;
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) use c_item::format_spell_link;
 pub(crate) use c_item::location_item;
 pub(crate) use c_item::resolve_equipped_location_item;
@@ -110,6 +110,11 @@ pub(crate) fn register_item_and_spell_surfaces(state: &mut LuaState) -> LuaResul
     super::item_upgrade_eligibility::register(state)?;
     super::c_reforge::register(state)?;
     cursor_slot_compatibility::register_classic(state)?;
+    #[cfg(modern_retail_api)]
+    {
+        cursor_slot_compatibility::register_profession_query(state)?;
+        item_pickup::register_virtual_item(state)?;
+    }
     c_container::register_c_container(state)?;
     c_currency::register_c_currency_info(state)?;
     c_equipment_set::register_c_equipment_set(state)?;

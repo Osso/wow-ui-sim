@@ -1,3 +1,4 @@
+#![cfg(not(classic_client_api))]
 //! Integration tests for the `C_AlliedRaces` surface registered in
 //! `src/c_api/c_allied_races.rs`. Drives `Blizzard_AlliedRacesUI`'s
 //! `LoadRaceData` path which expects every canonical allied race to

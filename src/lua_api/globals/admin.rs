@@ -190,6 +190,8 @@ fn register_admin_character_services(builder: TableBuilder) -> LuaResult<TableBu
     let builder = register_pvp_match_admin(builder)?;
     #[cfg(modern_retail_api)]
     let builder = crate::c_api::c_spec::forever_groups::register_admin(builder)?;
+    #[cfg(modern_retail_api)]
+    let builder = crate::c_api::c_system_visibility_manager::register_admin(builder)?;
     register_admin_character_tail(builder)
 }
 
@@ -208,7 +210,7 @@ fn register_admin_character_tail(builder: TableBuilder) -> LuaResult<TableBuilde
 }
 
 fn register_admin_player_services(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+    #[cfg(modern_retail_api)]
     let builder = crate::c_api::c_housing::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = register_admin_client_metrics(builder)?;
@@ -469,6 +471,10 @@ fn register_admin_garrison_services(builder: TableBuilder) -> LuaResult<TableBui
     let builder = crate::c_api::c_garrison_mission_lists::register_admin(builder)?;
     #[cfg(feature = "garrison-host-inputs")]
     let builder = crate::c_api::c_garrison_landing_page::register_admin(builder)?;
+    #[cfg(feature = "garrison-host-inputs")]
+    let builder = crate::c_api::c_garrison_followers::register_admin(builder)?;
+    #[cfg(feature = "garrison-host-inputs")]
+    let builder = crate::c_api::c_garrison_shipments::register_admin(builder)?;
     Ok(builder)
 }
 

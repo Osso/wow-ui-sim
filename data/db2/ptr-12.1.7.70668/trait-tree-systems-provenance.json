@@ -1,0 +1,10 @@
+{
+  "build": "12.1.7.70668",
+  "source": "https://wago.tools/db2/TraitTree/csv?build=12.1.7.70668",
+  "http_status": 200,
+  "sha256": "8966a81c96fb1429b2ac084763b4deb36106dcd7c969356f09210d42739c2d4a",
+  "selection": "ID, nonzero TraitSystemID, TitleText_lang and the KitPrefix of UiTextureKitID, sorted by ID",
+  "rows": 44,
+  "texture_kits": "data/db2/ptr-12.1.7.70493/UiTextureKit.csv",
+  "inference": "Zero/unavailable system produces no return values; no TieredEntrance association is inferred from this table."
+}

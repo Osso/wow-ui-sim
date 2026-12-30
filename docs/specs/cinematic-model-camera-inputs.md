@@ -1,6 +1,11 @@
 # CinematicModel camera inputs
 
-CinematicModel objects, including XML-created objects, expose `SetFacingLeft`, `SetTargetDistance`, `SetHeightFactor` and `InitializeCamera`; PlayerModel, DressUpModel and ordinary Frame objects do not gain these methods. `SetFacingLeft` accepts a boolean or omitted value; `InitializeCamera` accepts a number or omitted value; the other methods require a number. They do not change rendered output because 3D model rendering is intentionally unsupported.
+CinematicModel objects, including XML-created objects, have all methods of `FrameAPICinematicModelDocumentation.lua` in each client except Wrath, which has no such file. PlayerModel, DressUpModel and ordinary Frame objects do not gain them. They do not change rendered output because 3D model rendering is intentionally unsupported.
+
+- `SetFacingLeft` accepts a boolean or an omitted value; `InitializeCamera` and `InitializePanCamera` accept a number or an omitted value.
+- `SetTargetDistance`, `SetHeightFactor`, `SetPanDistance`, `SetAnimOffset`, `SetCreatureData`, `SetSpellVisualKit` and `EquipItem` require a number.
+- `SetFadeTimes`, `SetJumpInfo` and `StartPan` require two numbers.
+- `StopPan` and `UnequipItems` have no arguments. The original recruiter window calls `UnequipItems` for each recruit that it shows.
 
 ## Best-guess basis (best-guess, native UNKNOWN)
 

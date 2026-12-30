@@ -47,6 +47,10 @@ only for `client-wowforever`.
   `ClosestUnitPosition`); an absent ID returns no values; a non-integer,
   negative, or non-numeric ID errors. Consumer:
   `Blizzard_TutorialRangeManager.lua:30,55–62` (non-LoD Game startup).
+- [ ] The owned-house and House Finder calls of `C_Housing` are native functions and use the
+  supplied scenario rows, as on Retail (`docs/admin-api/housing.md`). **VERIFIED**: Forever
+  documents them (`HousingUIDocumentation.lua`), and its dashboard, tutorial and House Finder
+  addons do not load (`AllowLoadGameType: standard`). Without rows the list is empty.
 - [ ] **VERIFIED** `UnitBattlePetSpeciesID(unit)` returns a nilable number
   (`UnitDocumentation.lua:715–728`). **INFERRED**: `"pet"` resolves through
   the supplied summoned battle-pet GUID to its owned pet record; other
@@ -55,7 +59,8 @@ only for `client-wowforever`.
   `data/db2/wowforever-1.60.1.70707/CompanionSpeciesNames.tsv`; no match
   returns one nil. Consumer:
   `Blizzard_UnitPopupShared/UnitPopupSharedButtonMixins.lua:1187` (Game
-  startup).
+  startup). Retail and PTR do the same with the `BattlePetSpecies` rows of
+  `data/db2/retail-12.1.5.70783/BattlePetSpecies-pet-icon-subset.csv`: only those creatures have a species.
 
 Consumer selection follows `src/toc/mod.rs`: Forever game types are
 `camelot` + `mainline`, `[Family]` is `Mainline`, `[Game]` is `Camelot`.

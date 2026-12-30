@@ -966,30 +966,34 @@ fn check_light(state: &mut LuaState, usage: &str) -> LuaResult<u32> {
     Err(rilua::runtime_error(usage))
 }
 
-/// Permanent 3D non-goal: accept CinematicModel camera inputs without rendering.
+/// Permanent 3D non-goal: accept the documented CinematicModel inputs without rendering.
+/// `FrameAPICinematicModelDocumentation.lua` of each client but Wrath.
+const CINEMATIC_METHODS: &[(&str, rilua::RustFn)] = &[
+    ("InitializeCamera", cinematic_initialize_camera),
+    ("InitializePanCamera", cinematic_initialize_camera),
+    ("SetFacingLeft", cinematic_set_facing_left),
+    ("SetHeightFactor", cinematic_numbers::<1>),
+    ("SetTargetDistance", cinematic_numbers::<1>),
+    ("SetPanDistance", cinematic_numbers::<1>),
+    ("SetAnimOffset", cinematic_numbers::<1>),
+    ("SetCreatureData", cinematic_numbers::<1>),
+    ("SetSpellVisualKit", cinematic_numbers::<1>),
+    ("SetFadeTimes", cinematic_numbers::<2>),
+    ("SetJumpInfo", cinematic_numbers::<2>),
+    ("StartPan", cinematic_numbers::<2>),
+    ("StopPan", SKIP_3D_RENDERING),
+    ("EquipItem", cinematic_numbers::<1>),
+    ("UnequipItems", SKIP_3D_RENDERING),
+];
+
 pub(crate) fn register_cinematic_methods(
     state: &mut LuaState,
     index: GcRef<Table>,
 ) -> LuaResult<()> {
-    table_set_rust_fn(
-        state,
-        index,
-        "InitializeCamera",
-        cinematic_initialize_camera,
-    )?;
-    table_set_rust_fn(state, index, "SetFacingLeft", cinematic_set_facing_left)?;
-    table_set_rust_fn(
-        state,
-        index,
-        "SetHeightFactor",
-        cinematic_set_numeric_camera_input,
-    )?;
-    table_set_rust_fn(
-        state,
-        index,
-        "SetTargetDistance",
-        cinematic_set_numeric_camera_input,
-    )
+    for (name, function) in CINEMATIC_METHODS {
+        table_set_rust_fn(state, index, name, *function)?;
+    }
+    Ok(())
 }
 
 /// Permanent 3D non-goal: accept documented actor blend operations without rendering.
@@ -1054,9 +1058,12 @@ fn cinematic_set_facing_left(state: &mut LuaState) -> LuaResult<u32> {
     }
 }
 
-fn cinematic_set_numeric_camera_input(state: &mut LuaState) -> LuaResult<u32> {
+/// The first `COUNT` arguments are required numbers.
+fn cinematic_numbers<const COUNT: i32>(state: &mut LuaState) -> LuaResult<u32> {
     frame_id_from_stack(state, 1)?;
-    f64::from_stack(state, 2)?;
+    for index in 0..COUNT {
+        f64::from_stack(state, index + 2)?;
+    }
     Ok(0)
 }
 

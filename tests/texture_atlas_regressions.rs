@@ -225,6 +225,36 @@ fn empty_set_atlas_clears_texture_instead_of_using_empty_atlas_db_entry() {
 }
 
 #[test]
+fn set_atlas_nil_clears_a_file_and_a_solid_colour() {
+    env()
+        .exec(
+            r#"
+            local tex = UIParent:CreateTexture()
+            assert(tex:SetTexture("Interface\\Minimap\\ObjectIconsAtlas"))
+            assert(tex:GetTexture() ~= nil, "setup")
+            tex:SetAtlas(nil)
+            assert(tex:GetTexture() == nil and tex:GetAtlas() == nil)
+            "#,
+        )
+        .unwrap();
+    let env = env();
+    env.exec(
+        r#"
+        local tex = UIParent:CreateTexture("NilAtlasClearsColour")
+        tex:SetColorTexture(1, 0, 0, 1)
+        tex:SetAtlas(nil)
+        "#,
+    )
+    .unwrap();
+    let state = env.state().borrow();
+    let id = state
+        .widgets
+        .get_id_by_name("NilAtlasClearsColour")
+        .unwrap();
+    assert!(state.widgets.get(id).unwrap().color_texture.is_none());
+}
+
+#[test]
 fn empty_set_atlas_clears_parent_button_slot_texture() {
     let env = env();
     env.exec(

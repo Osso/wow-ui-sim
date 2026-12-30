@@ -18,12 +18,19 @@ pub mod currency_transfer;
 pub mod encounter_events;
 #[path = "../data/encounter_journal.rs"]
 pub mod encounter_journal_data;
+#[path = "../data/garrison_auto_followers.rs"]
+pub mod garrison_auto_followers;
 #[path = "../data/garrison_auto_spell.rs"]
 pub mod garrison_auto_spell;
+pub mod garrison_buildings;
 #[path = "../data/garrison_currency.rs"]
 pub mod garrison_currency;
 #[path = "../data/garrison_follower_xp.rs"]
 pub mod garrison_follower_xp;
+pub mod garrison_followers;
+pub mod garrison_missions;
+mod garrison_rows;
+pub mod garrison_shipments;
 #[rustfmt::skip]
 #[path = "../data/gem_items.rs"]
 pub mod gem_items;
@@ -54,9 +61,6 @@ pub mod item_sets;
 #[rustfmt::skip]
 #[path = "../data/item_spec_inputs.rs"]
 pub mod item_spec_inputs;
-#[rustfmt::skip]
-#[path = "../data/item_uniqueness.rs"]
-pub mod item_uniqueness;
 #[rustfmt::skip]
 #[path = "../data/items.rs"]
 pub mod items;

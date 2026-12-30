@@ -263,12 +263,6 @@ static NAMESPACE_EMPTY_TABLE_STUBS: &[NsStub] = &[
     ),
     #[cfg(modern_retail_api)]
     ("C_Garrison", "GetBuildingSizes", stub_empty_table),
-    #[cfg(modern_retail_api)]
-    (
-        "C_Garrison",
-        "GetRecruiterAbilityCategories",
-        stub_empty_table,
-    ),
     // C_LFGInfo GetSystemPanelData is SimState-backed in c_api/c_lfg_info.rs.
     ("C_Map", "GetMapBannersForMap", stub_empty_table),
     ("C_Map", "GetMapLinksForMap", stub_empty_table),

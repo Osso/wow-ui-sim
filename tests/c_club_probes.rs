@@ -551,3 +551,36 @@ fn club_finder_queries_have_seeded_card_defaults() {
     assert_eq!(community_total, 1);
     assert_eq!(first_community_name, "Timeless Isle Raiders");
 }
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn a_message_action_examines_the_supplied_message() {
+    let env = env();
+    env.exec(
+        r#"
+        local sent = {}
+        local listener = CreateFrame("Frame")
+        listener:RegisterEvent("CLUB_ERROR")
+        listener:SetScript("OnEvent", function(_, _, ...) table.insert(sent, {...}) end)
+        local known = C_Club.GetMessageRanges("guild-0", 1)[1].newestMessageId
+        local resolve = C_Club.CanResolvePlayerLocationFromClubMessageData
+        assert(resolve("guild-0", 1, known.epoch, known.position) == true)
+        assert(resolve("guild-0", 1, known.epoch, known.position + 1) == false)
+        assert(resolve("no-club", 1, known.epoch, known.position) == false)
+        C_Club.DestroyMessage("no-club", 1, known)
+        C_Club.DestroyMessage("guild-0", 1, { epoch = 1, position = 1 })
+        C_Club.DestroyMessage("guild-0", 1, known)
+        assert(#sent == 2)
+        assert(sent[1][1] == 26 and sent[1][2] == 1 and sent[1][3] == 1)
+        assert(sent[2][1] == 26 and sent[2][2] == 1 and sent[2][3] == Enum.ClubType.Guild)
+        assert(C_Club.GetMessageInfo("guild-0", 1, known).destroyed == false)
+        assert(select('#', C_Club.GetInfoFromLastCommunityChatLine()) == 0)
+        assert(C_ClubFinder.GetRecruitingClubInfoFromFinderGUID("ClubFinder-1-1-1-1") == nil)
+        "#,
+    )
+    .unwrap();
+}

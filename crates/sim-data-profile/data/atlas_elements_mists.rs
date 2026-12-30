@@ -7,6 +7,11 @@ pub fn get_atlas_name_by_element_id(id: u32) -> Option<&'static str> {
     ATLAS_ELEMENT_DB.get(&id).copied()
 }
 
+/// Each element ID with its atlas name, in no fixed order.
+pub fn atlas_elements() -> impl Iterator<Item = (u32, &'static str)> {
+    ATLAS_ELEMENT_DB.entries().map(|(&id, &name)| (id, name))
+}
+
 static ATLAS_ELEMENT_DB: phf::Map<u32, &'static str> = phf_map! {
     4698u32 => "npe_exclamationpoint",
     4699u32 => "npe_icon",

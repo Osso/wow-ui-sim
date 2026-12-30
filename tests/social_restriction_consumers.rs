@@ -64,13 +64,18 @@ const GUILD_REWARDS_ROWS: &str = r#"
     frame.GuildBenefitsTab:Click()
     local rewards = frame.GuildBenefitsFrame.Rewards
     assert(rewards:IsVisible(), 'Guild Rewards did not open')
-    for index, row in ipairs({{65274, 461815, 0, 'GUILD_REWARDS_LIST'},
-                               {65360, 461812, 1250000, 'GUILD_REWARDS_LIST_UPDATE'}}) do
-        local item, icon, price, event = unpack(row)
+    -- Forever has no guild cloak, so two of its own items stand for the rewards.
+    local isForever = C_Item.GetItemInfo(65274) == nil
+    for index, row in ipairs(isForever
+        and {{25, 135274, 0, 'GUILD_REWARDS_LIST', 'Worn Shortsword'},
+             {2589, 132889, 1250000, 'GUILD_REWARDS_LIST_UPDATE', 'Linen Cloth'}}
+        or {{65274, 461815, 0, 'GUILD_REWARDS_LIST', 'Cloak of Coordination'},
+            {65360, 461812, 1250000, 'GUILD_REWARDS_LIST_UPDATE', 'Cloak of Coordination'}}) do
+        local item, icon, price, event, name = unpack(row)
         A_Admin.SetGuildRewards(('[{"itemID":%d,"reputationRank":3,"price":%d}]'):format(item, price))
         A_Admin.FireEvent(event)
         local button = assert(rewards.ScrollBox:GetFrames()[1], 'the server list did not display a guild reward')
-        assert(button:IsVisible() and button.Name:GetText() == 'Cloak of Coordination', 'wrong guild reward name')
+        assert(button:IsVisible() and button.Name:GetText() == name, 'wrong guild reward name')
         assert(button.Icon:GetTexture() == icon, 'wrong guild reward icon')
         assert(button.Money:IsShown() == (index == 2), 'price visibility did not follow the reward')
     end

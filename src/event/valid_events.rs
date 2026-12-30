@@ -8,6 +8,8 @@ fn active_product() -> Option<EventProduct> {
         ClientProfile::Ptr => Some(EventProduct::Ptr),
         ClientProfile::WowForever => Some(EventProduct::Forever),
         ClientProfile::Retail if is_retail_profile() => Some(EventProduct::Retail),
+        ClientProfile::Mists => Some(EventProduct::Mists),
+        ClientProfile::Era | ClientProfile::Anniversary => Some(EventProduct::Era),
         _ => None,
     }
 }
@@ -19,13 +21,20 @@ fn product_knows_event(product: EventProduct, name: &str) -> bool {
         || product_events::is_valid(product, name)
 }
 
+/// The base tables hold mainline names, so the product list of a Classic client is the full answer.
+/// VERIFIED on Mists (clean-room 406): every other name is unknown. INFERRED: Era and Anniversary.
+const PRODUCT_LIST_IS_COMPLETE: bool = matches!(
+    ACTIVE,
+    ClientProfile::Mists | ClientProfile::Era | ClientProfile::Anniversary
+);
+
 fn product_or_base<T>(
     product: EventProduct,
     name: &str,
     product_query: fn(EventProduct, &str) -> T,
     base_query: fn(&str) -> T,
 ) -> T {
-    if product_knows_event(product, name) {
+    if PRODUCT_LIST_IS_COMPLETE || product_knows_event(product, name) {
         product_query(product, name)
     } else {
         base_query(name)
@@ -41,20 +50,26 @@ pub fn is_callback_event(name: &str) -> bool {
             sim_event::is_callback_event,
         );
     }
-    sim_event::is_callback_event(name) && !(CLASSIC_CALLBACKS && name.starts_with("CLASS_TALENTS_"))
+    sim_event::is_callback_event(name)
 }
-
-/// VERIFIED on Mists (clean-room 406): its set has seven names, without the four `CLASS_TALENTS`
-/// names. INFERRED: the same on Era and Anniversary.
-const CLASSIC_CALLBACKS: bool = matches!(
-    ACTIVE,
-    ClientProfile::Mists | ClientProfile::Era | ClientProfile::Anniversary
-);
 
 /// Clean-room 406: a callback-only event reaches no `RegisterAllEvents` frame; INFERRED: the two
 /// combat log events do not either. Wrath has no event callbacks.
 pub(crate) fn reaches_all_events_frames(name: &str) -> bool {
     ACTIVE == ClientProfile::Wrath || name == "ENCOUNTER_STATE_CHANGED" || !is_callback_event(name)
+}
+
+/// The answer of `C_EventUtils.IsEventValid`. VERIFIED on Retail, PTR, Forever and Mists
+/// (clean-room 413): the letter case has no effect, and a name that only the callback functions
+/// know gives false.
+pub fn is_frame_event(name: &str) -> bool {
+    let name = name.to_ascii_uppercase();
+    let both = matches!(
+        name.as_str(),
+        "COMBAT_LOG_EVENT" | "COMBAT_LOG_EVENT_UNFILTERED" | "ENCOUNTER_STATE_CHANGED"
+    );
+    let callback_only = ACTIVE != ClientProfile::Wrath && is_callback_event(&name);
+    both || (!callback_only && is_registerable_event(&name))
 }
 
 pub fn is_restricted_event(name: &str) -> bool {
@@ -67,20 +82,6 @@ pub fn is_restricted_event(name: &str) -> bool {
         );
     }
     sim_event::is_restricted_event(name)
-}
-
-pub fn callback_events() -> &'static [&'static str] {
-    if let Some(product) = active_product() {
-        return product_events::callback_events(product);
-    }
-    sim_event::callback_events()
-}
-
-pub fn restricted_events() -> &'static [&'static str] {
-    if let Some(product) = active_product() {
-        return product_events::restricted_events(product);
-    }
-    sim_event::restricted_events()
 }
 
 /// W26: both the frame and global callback APIs use the same uppercase hash gates.
@@ -99,17 +100,12 @@ pub(crate) fn callback_eligible(event: &str, unit: bool) -> bool {
 }
 
 const POLICY: ValidationPolicy = ValidationPolicy {
-    permissive: matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Wrath
-            | crate::client_profile::ClientProfile::Mists
-            | crate::client_profile::ClientProfile::Era
-            | crate::client_profile::ClientProfile::Anniversary
-    ),
+    permissive: matches!(ACTIVE, ClientProfile::Wrath),
     forever: matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::WowForever
     ),
+    retail: matches!(ACTIVE, ClientProfile::Retail),
     retail_12_0_0: {
         #[cfg(feature = "retail-12-0-0")]
         {

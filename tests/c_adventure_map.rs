@@ -1,3 +1,4 @@
+#![cfg(not(classic_client_api))]
 //! Integration tests for the `C_AdventureMap` namespace registered in
 //! `src/lua_api/globals/adventure_map.rs`.
 //!

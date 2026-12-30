@@ -3,6 +3,7 @@
 
 import argparse
 import csv
+import hashlib
 from pathlib import Path
 
 POI_CONDITION_COLUMN = "PlayerConditionID"
@@ -15,8 +16,13 @@ def read_rows(path):
         return list(csv.DictReader(source))
 
 
+def sha256(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
 def main():
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--build", required=True, help="client build of the two exports")
     parser.add_argument("--area-poi", type=Path, required=True)
     parser.add_argument("--player-condition", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
@@ -33,10 +39,9 @@ def main():
     if len({row[0] for row in rows}) != len(rows):
         raise ValueError("duplicate timed POI ID")
     lines = [
-        "//! PROVENANCE: wago.tools AreaPOI and PlayerCondition 12.1.5.70391 enUS.",
-        "//! AreaPOI SHA256: 22961175efd3e12c33e6543a8672cf56f37a1f92e5b21e81608edeaa13fa3e56",
-        "//! PlayerCondition SHA256: 5d33dde2303b6fe5287c2f1a6d70e80f4b5157a4538b5b2d401f50a86e2b7658",
-        "//! Record equality with the 70688 native evidence is unknown.",
+        f"//! PROVENANCE: wago.tools AreaPOI and PlayerCondition {args.build} enUS.",
+        f"//! AreaPOI SHA256: {sha256(args.area_poi)}",
+        f"//! PlayerCondition SHA256: {sha256(args.player_condition)}",
         "//! Selection: referenced condition exists and its expression field is nonzero.",
         "",
         "pub static TIMED_AREA_POIS: &[(i32, bool)] = &[",

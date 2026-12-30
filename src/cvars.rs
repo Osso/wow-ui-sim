@@ -147,6 +147,15 @@ impl CVarStorage {
         self.is_registered_key(&name.to_lowercase())
     }
 
+    /// The name as the catalog or the first `RegisterCVar` spells it; `None` when only its lower-case key is known.
+    pub(crate) fn registered_name(&self, name: &str) -> Option<String> {
+        let key = name.to_lowercase();
+        self.original_names.get(&key).cloned().or_else(|| {
+            let registered = self.lua_registered.read().unwrap();
+            registered.get(&key).map(|cvar| cvar.name.clone())
+        })
+    }
+
     fn is_registered_key(&self, key: &str) -> bool {
         self.defaults.contains_key(key) || self.lua_registered.read().unwrap().contains_key(key)
     }
@@ -311,16 +320,7 @@ impl CVarStorage {
         drop(server_mirrored);
         let mut sorted: Vec<String> = keys
             .into_iter()
-            .map(|k| {
-                self.original_names
-                    .get(&k)
-                    .cloned()
-                    .or_else(|| {
-                        let registered = self.lua_registered.read().unwrap();
-                        registered.get(&k).map(|cvar| cvar.name.clone())
-                    })
-                    .unwrap_or(k)
-            })
+            .map(|key| self.registered_name(&key).unwrap_or(key))
             .collect();
         sorted.sort_by_key(|name| name.to_lowercase());
         sorted
@@ -451,7 +451,9 @@ fn parse_default_cvars() -> (
     let no_default = profile_no_default_keys(&defaults);
     // Wowless product defaults fill the profile registry first; later
     // profile-specific blocks carry stronger native evidence and win.
-    apply_profile_cvars(&mut defaults, &mut original_names);
+    apply_profile_cvars(&mut defaults);
+    #[cfg(not(feature = "client-wrath"))]
+    insert_capture_excluded_cvar(&mut defaults, &mut original_names);
     insert_collected_journal_cvar(&mut defaults, &mut original_names);
     insert_preset_and_forever_cvars(&mut defaults, &mut original_names);
     #[cfg(any(feature = "retail-12-0-0", feature = "client-wrath"))]
@@ -487,17 +489,12 @@ fn remove_classic_absent_cvars(
     }
 }
 
-fn apply_profile_cvars(
-    defaults: &mut HashMap<String, String>,
-    original_names: &mut HashMap<String, String>,
-) {
+fn apply_profile_cvars(defaults: &mut HashMap<String, String>) {
     // Wowless fills only keys without stronger curated or profile evidence,
-    // and on the Classic clients it also replaces the Retail values of the YAML.
+    // and on the Classic clients and Forever it also replaces the Retail values of the YAML.
+    // Its names are lower-case keys, not the spelling of the client: that stays unknown.
     for (&name, metadata) in sim_data_profile::cvar_profile::CVARS.entries() {
         let key = name.to_lowercase();
-        original_names
-            .entry(key.clone())
-            .or_insert_with(|| name.to_owned());
         match metadata.default {
             Some(default) if native_default_replaces_yaml(&key) => {
                 defaults.insert(key, default.to_owned());
@@ -509,8 +506,6 @@ fn apply_profile_cvars(
             }
         }
     }
-    #[cfg(not(feature = "client-wrath"))]
-    insert_capture_excluded_cvar(defaults, original_names);
 }
 
 /// The wowless captures leave this native CVar out by name (`data/cvars-info/provenance.json`).
@@ -525,13 +520,19 @@ fn insert_capture_excluded_cvar(
     original_names.insert(name.to_lowercase(), name.to_owned());
 }
 
-/// Values that the simulator chooses for all clients: no tutorial popups and
-/// unlocked action bars. `lastCharacterGuid` is a login value of the capture.
-const SIMULATOR_CVAR_CHOICES: &[&str] = &["lastcharacterguid", "lockactionbars", "showtutorials"];
+/// Values that the simulator chooses for all clients: no tutorial popups, unlocked
+/// action bars and no gamepad. `lastCharacterGuid` is a login value of the capture.
+const SIMULATOR_CVAR_CHOICES: &[&str] = &[
+    "gamepadenable",
+    "lastcharacterguid",
+    "lockactionbars",
+    "showtutorials",
+];
 
-/// `cvars.yaml` holds Retail values, so a Classic capture is stronger evidence.
+/// `cvars.yaml` holds Retail values, so a Classic or Forever capture is stronger evidence.
 fn native_default_replaces_yaml(key: &str) -> bool {
-    cfg!(classic_client_api) && !SIMULATOR_CVAR_CHOICES.contains(&key)
+    cfg!(any(classic_client_api, feature = "client-wowforever"))
+        && !SIMULATOR_CVAR_CHOICES.contains(&key)
 }
 
 fn profile_no_default_keys(curated: &HashMap<String, String>) -> HashSet<String> {
@@ -825,12 +826,6 @@ const FOREVER_PROFILE_CVARS: &[(&str, &str)] = &[
     ("raidGraphicsPBRLiquidDetail", "0"),
     ("graphicsLightMode", "0"),
     ("raidGraphicsLightMode", "0"),
-    // INFERRED offline narration preferences, independent of voice availability.
-    // AudioAssist.lua registers numeric controls even with voice chat disabled.
-    ("accessibilityScreenNarrationEnabled", "0"),
-    ("accessibilityScreenNarrationSpeechRate", "1.0"),
-    ("accessibilityScreenNarrationSpeechVolume", "1.0"),
-    ("accessibilityScreenNarrationVoice", "0"),
 ];
 
 #[cfg(not(any(feature = "retail-12-0-5", feature = "client-wowforever")))]
@@ -994,30 +989,16 @@ const PATCH_12_1_REMOVED_CVARS: &[&str] = &[
 
 #[cfg(feature = "retail-12-1-0")]
 const PATCH_12_1_CVARS: &[(&str, &str)] = &[
-    ("accessibilityScreenNarrationEnabled", "0"),
-    ("accessibilityScreenNarrationSpeechRate", "1.0"),
-    ("accessibilityScreenNarrationSpeechVolume", "1.0"),
-    ("accessibilityScreenNarrationVoice", ""),
     ("AftermathShaderDebug", "0"),
-    ("discordClientEnabled", "0"),
-    ("discordDisplayName", ""),
-    ("nameplateCheckDistanceForTarget", "60"),
     ("nameplateForceShowUnitName", "0"),
-    ("nameplateNotSelectedAlpha", "0.600000"),
     ("nameplatePlayRemovalAnimation", "1"),
-    ("nameplateShowAllPersonalAuras", "1"),
-    ("nameplateShowFriendlyRealmName", "0"),
     ("nameplateShowFriends", "0"),
     ("pingTarget", "0"),
-    ("raidFramesDispelIndicatorOverlayAnimation", "1"),
     ("showPingsOnRaidFrames", "1"),
     ("showScreenNarrationDialog", "1"),
     ("taintLogObjectSecrets", "0"),
     // INFERRED simulator defaults (off); the 12.1.0 page names these CVars only.
     ("tooltipShowAuraSpellIDs", "0"),
-    ("userFontScaleGlue", "1.0"),
-    ("worldMapShowCursorCoords", "0"),
-    ("worldMapShowPlayerCoords", "0"),
 ];
 
 /// Whether one of the clients has a built-in CVar with this lower-case name.

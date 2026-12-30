@@ -7,7 +7,7 @@
 pub use crate::atlas_data::{
     ATLAS_DB, AtlasInfo, AtlasLookup, AtlasSliceInfo, AtlasSliceMode, get_atlas_slice_info,
 };
-pub use crate::atlas_elements::get_atlas_name_by_element_id;
+pub use crate::atlas_elements::{atlas_elements, get_atlas_name_by_element_id};
 
 pub use sim_widget::atlas::{NineSliceAtlasInfo, NineSlicePiece};
 

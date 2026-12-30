@@ -20,10 +20,16 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 
 fn get_combat_log_spell_info(state: &mut LuaState) -> LuaResult<u32> {
     let id = u32::from_stack(state, 1)?;
+    push_auto_combat_spell(state, id);
+    Ok(1)
+}
+
+/// Pushes the `AutoCombatSpellInfo` of a `GarrAutoSpell` row, or nil without the row.
+pub(super) fn push_auto_combat_spell(state: &mut LuaState, id: u32) {
     let records = sim_data::garrison_auto_spell::GARR_AUTO_SPELLS;
     let Ok(index) = records.binary_search_by_key(&id, |record| record.0) else {
         state.push(Val::Nil);
-        return Ok(1);
+        return;
     };
     let (_, name, cooldown, duration, school, icon, preview, tutorial, thorns) = records[index];
     let result = create_table(state);
@@ -44,5 +50,4 @@ fn get_combat_log_spell_info(state: &mut LuaState) -> LuaResult<u32> {
     }
     table_set(state, result, "hasThornsEffect", Val::Bool(thorns));
     state.push(result);
-    Ok(1)
 }

@@ -565,6 +565,7 @@ fn test_toggle_backpack_bootstrap_token_ui_does_not_nil_error() {
 #[test]
 fn test_backpack_token_hover_populates_tooltip() {
     let env = common::env_with_tooltip_data();
+    env.publish_tooltip_getters_for_tests();
     install_test_error_handler(&env);
     clear_recorded_lua_errors(&env);
 

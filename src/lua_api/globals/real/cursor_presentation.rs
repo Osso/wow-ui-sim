@@ -19,6 +19,7 @@ pub(crate) const BUY: u8 = 3;
 const INSPECT: u8 = 7;
 pub(crate) const REPAIR: u8 = 17;
 pub(crate) const UNABLE_BUY: u8 = 49;
+/// The last member of the documented `Cursormode`.
 const CUSTOM: u8 = 91;
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
@@ -27,6 +28,7 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         register_merchant_cursors(lua)?;
         register_item_hover(lua)?;
+        LuaApiMut::register_function(lua, "SetCursorByMode", set_cursor_by_mode)?;
     }
     Ok(())
 }
@@ -188,6 +190,18 @@ pub(crate) fn hide_repair_cursor(state: &mut LuaState) -> LuaResult<u32> {
 pub(crate) fn in_repair_mode(state: &mut LuaState) -> LuaResult<u32> {
     let repair = borrow_state(state)?.cursor_storage.presentation_base == REPAIR;
     state.push(Val::Bool(repair));
+    Ok(1)
+}
+
+/// `SetCursorByMode(mode)`: `Cursormode` has the same numbers as the display selectors.
+/// INFERRED: true for each member, as `SetCursor` gives.
+fn set_cursor_by_mode(state: &mut LuaState) -> LuaResult<u32> {
+    let mode = u8::try_from(i32::from_stack(state, 1)?)
+        .ok()
+        .filter(|mode| *mode <= CUSTOM)
+        .ok_or_else(|| rilua::runtime_error("SetCursorByMode: invalid Cursormode"))?;
+    display(state, mode)?;
+    state.push(Val::Bool(true));
     Ok(1)
 }
 

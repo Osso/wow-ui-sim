@@ -1,6 +1,6 @@
 //! Supplied, independent House Editor presentation observations.
 use crate::c_api::helpers::{ensure_namespace, set_table_array};
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table, table_set_static};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table};
 use crate::lua_api::state::HousingState;
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
@@ -12,20 +12,10 @@ pub struct EditorObservations {
     pub disabled_preview_modes: BTreeSet<i32>,
     pub dye_removal_count: u32,
     pub basic_exterior_selected: bool,
-    pub preview_dyes: Vec<PreviewDye>,
     pub recent_dyes: Vec<u32>,
     pub door_has_attached_decor: bool,
     pub exterior_hovered: bool,
     pub fixture_hovered: bool,
-}
-
-#[derive(Clone, Debug, serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct PreviewDye {
-    #[serde(rename = "dyeSlotID")]
-    pub slot_id: u32,
-    #[serde(rename = "dyeColorID")]
-    pub color_id: u32,
 }
 
 pub(super) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
@@ -33,7 +23,10 @@ pub(super) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function("SetHousingPreviewModeDisabled", supply_preview_mode)?
         .set_function("SetHousingDyeRemovalCount", supply_dye_removal_count)?
         .set_function("SetHousingBasicExteriorSelected", supply_exterior_selection)?
-        .set_function("SetHousingPreviewDyes", supply_preview_dyes)?
+        .set_function(
+            "SetHousingPreviewDyes",
+            super::dye_preview::supply_preview_dyes,
+        )?
         .set_function("SetHousingRecentDyes", supply_recent_dyes)?
         .set_function("SetHousingDoorHasAttachedDecor", supply_door_attachment)?
         .set_function("SetHousingExteriorHovered", supply_exterior_hover)?
@@ -129,17 +122,6 @@ fn exterior_selected(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn supply_preview_dyes(state: &mut LuaState) -> LuaResult<u32> {
-    let json = String::from_stack(state, 1)?;
-    let rows = serde_json::from_str(&json)
-        .map_err(|err| rilua::runtime_error(format!("SetHousingPreviewDyes: {err}")))?;
-    borrow_state_mut(state)?
-        .housing
-        .editor_observations
-        .preview_dyes = rows;
-    Ok(0)
-}
-
 fn supply_recent_dyes(state: &mut LuaState) -> LuaResult<u32> {
     let json = String::from_stack(state, 1)?;
     let ids = serde_json::from_str(&json)
@@ -164,12 +146,6 @@ fn supply_door_attachment(state: &mut LuaState) -> LuaResult<u32> {
 // HouseExteriorUIDocumentation.lua:111–118 (Retail).
 fn register_dye_and_door_queries(state: &mut LuaState) -> LuaResult<()> {
     let customize = ensure_namespace(state, "C_HousingCustomizeMode")?;
-    table_set_rust_fn_static(
-        state,
-        customize,
-        "GetPreviewDyesOnSelectedDecor",
-        preview_dyes,
-    )?;
     table_set_rust_fn_static(state, customize, "GetRecentlyUsedDyes", recent_dyes)?;
     let exterior = ensure_namespace(state, "C_HouseExterior")?;
     table_set_rust_fn_static(
@@ -178,25 +154,6 @@ fn register_dye_and_door_queries(state: &mut LuaState) -> LuaResult<()> {
         "IsAnyDecorAttachedToDoor",
         door_has_attachment,
     )
-}
-
-fn preview_dyes(state: &mut LuaState) -> LuaResult<u32> {
-    let dyes = borrow_state(state)?
-        .housing
-        .editor_observations
-        .preview_dyes
-        .clone();
-    let result = create_table(state);
-    state.push(result);
-    for (index, dye) in dyes.iter().enumerate() {
-        let row = create_table(state);
-        state.push(row);
-        table_set_static(state, row, "dyeSlotID", Val::Num(f64::from(dye.slot_id)));
-        table_set_static(state, row, "dyeColorID", Val::Num(f64::from(dye.color_id)));
-        set_table_array(state, result, (index + 1) as i64, row);
-        state.top -= 1;
-    }
-    Ok(1)
 }
 
 fn recent_dyes(state: &mut LuaState) -> LuaResult<u32> {

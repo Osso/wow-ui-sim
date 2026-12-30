@@ -513,14 +513,28 @@ fn test_c_creature_info_get_class_info_evoker() {
     assert_eq!(class_name, "Evoker");
 }
 
-#[cfg(any(modern_retail_api, feature = "client-mists"))]
+/// Clean-room answer 413, part 9.
 #[test]
-fn test_c_creature_info_get_class_info_unknown() {
-    let env = env();
-    let class_name: String = env
-        .eval("return C_CreatureInfo.GetClassInfo(99).className")
+fn an_unknown_class_gives_nil_or_no_values() {
+    env()
+        .exec(
+            r##"
+            local function count(...) return select("#", ...) end
+            for _, index in ipairs({ 0, -1, GetNumClasses() + 1, 10000 }) do
+                assert(count(GetClassInfo(index)) == 0, "GetClassInfo " .. index)
+            end
+            for _, wrong in ipairs({ false, "warrior", {} }) do
+                local ok, message = pcall(GetClassInfo, wrong)
+                assert(not ok and message:find("Usage: GetClassInfo(Index)", 1, true), message)
+            end
+            assert(not pcall(GetClassInfo))
+            for _, id in ipairs({ 0, 99, 999999 }) do
+                assert(count(C_CreatureInfo.GetClassInfo(id)) == 1)
+                assert(C_CreatureInfo.GetClassInfo(id) == nil, "C_CreatureInfo " .. id)
+            end
+            "##,
+        )
         .unwrap();
-    assert_eq!(class_name, "Unknown");
 }
 
 // ============================================================================
@@ -717,6 +731,7 @@ fn test_c_creature_info_get_faction_info_unknown_nil() {
 // C_Covenants
 // ============================================================================
 
+#[cfg(not(classic_client_api))]
 #[test]
 fn test_c_covenants_get_covenant_data_kyrian() {
     let env = env();
@@ -733,6 +748,7 @@ fn test_c_covenants_get_covenant_data_kyrian() {
     assert_eq!(soulbind_count, 3);
 }
 
+#[cfg(not(classic_client_api))]
 #[test]
 fn test_c_covenants_get_covenant_data_necrolord() {
     let env = env();
@@ -742,6 +758,7 @@ fn test_c_covenants_get_covenant_data_necrolord() {
     assert_eq!(name, "Necrolord");
 }
 
+#[cfg(not(classic_client_api))]
 #[test]
 fn test_c_covenants_get_covenant_data_unknown() {
     let env = env();
@@ -751,6 +768,7 @@ fn test_c_covenants_get_covenant_data_unknown() {
     assert_eq!(name, "None");
 }
 
+#[cfg(not(classic_client_api))]
 #[test]
 fn test_c_covenants_get_active_covenant_id_zero() {
     let env = env();
@@ -760,6 +778,7 @@ fn test_c_covenants_get_active_covenant_id_zero() {
     assert_eq!(id, 0);
 }
 
+#[cfg(not(classic_client_api))]
 #[test]
 fn test_c_covenants_get_covenant_ids() {
     let env = env();
@@ -802,6 +821,7 @@ fn test_c_specialization_info_get_spec_ids_returns_table() {
 // C_Soulbinds
 // ============================================================================
 
+#[cfg(not(classic_client_api))]
 #[test]
 fn test_c_soulbinds_get_active_soulbind_id_zero() {
     let env = env();
@@ -811,6 +831,7 @@ fn test_c_soulbinds_get_active_soulbind_id_zero() {
     assert_eq!(id, 0);
 }
 
+#[cfg(not(classic_client_api))]
 #[test]
 fn test_c_soulbinds_get_soulbind_data_defaults() {
     let env = env();
@@ -827,6 +848,7 @@ fn test_c_soulbinds_get_soulbind_data_defaults() {
     assert_eq!(covenant_id, 1);
 }
 
+#[cfg(not(classic_client_api))]
 #[test]
 fn test_c_soulbinds_get_conduit_collection_empty() {
     let env = env();
@@ -842,6 +864,7 @@ fn test_c_soulbinds_get_conduit_collection_empty() {
     assert_eq!(count, 0);
 }
 
+#[cfg(not(classic_client_api))]
 #[test]
 fn test_c_soulbinds_get_conduit_collection_data_nil() {
     let env = env();
@@ -851,6 +874,7 @@ fn test_c_soulbinds_get_conduit_collection_data_nil() {
     assert!(is_nil);
 }
 
+#[cfg(not(classic_client_api))]
 #[test]
 fn test_c_soulbinds_is_conduit_installed_false() {
     let env = env();
@@ -864,6 +888,7 @@ fn test_c_soulbinds_is_conduit_installed_false() {
 // All namespaces exist as tables
 // ============================================================================
 
+#[cfg(not(classic_client_api))]
 #[test]
 fn test_all_namespaces_are_tables() {
     let env = env();

@@ -1,6 +1,8 @@
 #![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 
-use crate::common::blizzard_addon_harness::{load_blizzard_addon_closure_into_env, new_blizzard_addon_env};
+use crate::common::blizzard_addon_harness::{
+    load_blizzard_addon_closure_into_env, new_blizzard_addon_env,
+};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn original_covenant(roots: &[&str]) -> WowLuaEnv {
@@ -21,6 +23,31 @@ fn renown_button_and_rewards_follow_covenant_progression() {
 fn covenant_reward_toast_uses_supplied_level_rows() {
     let env = original_covenant(&["Blizzard_CovenantToasts"]);
     env.exec(REWARDS).unwrap();
+}
+
+#[test]
+fn covenants_without_progress_have_the_levels_of_the_table() {
+    let expected = if cfg!(feature = "client-retail") {
+        80
+    } else {
+        0
+    };
+    let env = WowLuaEnv::new().unwrap();
+    let count: i32 = env
+        .eval("return #C_CovenantSanctumUI.GetRenownLevels(3)")
+        .unwrap();
+    assert_eq!(count, expected);
+    #[cfg(feature = "client-retail")]
+    env.exec(
+        r#"
+        local levels = C_CovenantSanctumUI.GetRenownLevels(3)
+        local milestone, capstone = levels[22], levels[3]
+        assert(milestone.level == 22 and milestone.locked and milestone.isMilestone)
+        assert(not milestone.isCapstone and capstone.isCapstone and not capstone.isMilestone)
+        assert(not levels[1].isMilestone and not levels[1].isCapstone)
+    "#,
+    )
+    .unwrap();
 }
 
 const REWARDS: &str = r#"
@@ -62,5 +89,5 @@ const RENOWN: &str = r#"
     assert(C_CovenantSanctumUI.HasMaximumRenown() and not C_CovenantSanctumUI.IsPlayerInRenownCatchUpMode())
     assert(C_CovenantSanctumUI.IsWeeklyRenownCapped())
     assert(not C_CovenantSanctumUI.GetRenownLevels(1)[2].locked)
-    assert(#C_CovenantSanctumUI.GetRenownLevels(2) == 0)
+    assert(#C_CovenantSanctumUI.GetRenownLevels(5) == 0)
 "#;

@@ -27,6 +27,7 @@ fn env_with_object_api() -> WowLuaEnv {
 }
 
 post_wrath_ui_fixture! {
+#[cfg(modern_retail_api)]
 #[test]
 fn request_load_quest_by_id_fires_result_event() {
     let env = env_with_object_api();
@@ -295,6 +296,7 @@ fn continuable_container_satisfies_mixed_item_and_spell_loads() {
 }
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn quest_load_result_reports_a_listener_error() {
     let env = env_with_quests();
