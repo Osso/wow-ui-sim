@@ -3,11 +3,12 @@
 const PREPARE_STORY_HEADER: &str = r#"
     local mapID = QuestMapFrame:GetParent():GetMapID()
     local otherMapID = mapID + 1
-    A_Admin.SetZoneStoryInfo(mapID, 513, 84)
+    local storyMap = C_Map.GetMapInfo(C_Map.GetMapInfo(mapID).parentMapID)
+    A_Admin.SetZoneStoryInfo(mapID, 513, storyMap.mapID)
     A_Admin.SetZoneStoryInfo(otherMapID, 948, 85)
 
     local achievementID, storyMapID = C_QuestLog.GetZoneStoryInfo(mapID)
-    assert(achievementID == 513 and storyMapID == 84)
+    assert(achievementID == 513 and storyMapID == storyMap.mapID)
     achievementID, storyMapID = C_QuestLog.GetZoneStoryInfo(otherMapID)
     assert(achievementID == 948 and storyMapID == 85)
     assert(select('#', C_QuestLog.GetZoneStoryInfo(otherMapID + 1)) == 0)
@@ -17,15 +18,16 @@ const PREPARE_STORY_HEADER: &str = r#"
     QuestLogQuests_Update()
     local header = QuestScrollFrame.Contents.StoryHeader
     assert(header:IsShown())
-    assert(header.Text:GetText() == C_Map.GetMapInfo(84).name)
+    assert(header.Text:GetText() == storyMap.name)
     assert(header.Progress:GetText() == string.format(QUEST_STORY_STATUS, 1, GetAchievementNumCriteria(513)))
 "#;
 
 const VERIFY_STORY_TOOLTIP: &str = r#"
     local tooltip = QuestScrollFrame.StoryTooltip
     local numCriteria = GetAchievementNumCriteria(513)
+    local map = C_Map.GetMapInfo(QuestMapFrame:GetParent():GetMapID())
     assert(tooltip:IsShown())
-    assert(tooltip.Title:GetText() == C_Map.GetMapInfo(84).name)
+    assert(tooltip.Title:GetText() == C_Map.GetMapInfo(map.parentMapID).name)
     assert(tooltip.ProgressCount:GetText() == string.format(STORY_CHAPTERS, 1, numCriteria))
 "#;
 
