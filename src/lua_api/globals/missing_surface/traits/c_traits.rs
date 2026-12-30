@@ -1,7 +1,7 @@
 use super::conditions::{ALWAYS_MET, IS_GATE, SUFFICIENT};
 use super::gates::{Gate, gates_of_tree};
 use super::*;
-use crate::c_api::talent_spell::definition_of_entry;
+use crate::c_api::{c_trait_system, talent_spell::definition_of_entry};
 use crate::lua_api::state::SimState;
 use crate::spell_description_resolver::{TalentRank, resolve_trait_description};
 mod registration;
@@ -404,7 +404,7 @@ fn tree_info_tree_id(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// The keys that the client sets. The zoom limits and the button size are defaults of the stock
-/// wrapper in `Blizzard_SharedTalentUtil.lua`. `uiTextureKit` and `titleText` are not in our data.
+/// wrapper in `Blizzard_SharedTalentUtil.lua`.
 fn push_tree_info_table(state: &mut LuaState, tree: &crate::traits::TraitTreeInfo, gates: &[Gate]) {
     use crate::client_profile::{ACTIVE, ClientProfile};
     const CANNOT_REFUND: u32 = 1;
@@ -426,7 +426,21 @@ fn push_tree_info_table(state: &mut LuaState, tree: &crate::traits::TraitTreeInf
     }
     let root_node = optional_u32_number(tree.first_node_id);
     table_set(state, info, "rootNodeID", root_node);
+    set_optional_text(
+        state,
+        info,
+        "uiTextureKit",
+        c_trait_system::texture_kit(tree.id),
+    );
+    set_optional_text(state, info, "titleText", c_trait_system::title(tree.id));
     state.push(info);
+}
+
+fn set_optional_text(state: &mut LuaState, table: Val, key: &str, text: Option<&str>) {
+    if let Some(text) = text {
+        let text = create_string(state, text);
+        table_set(state, table, key, text);
+    }
 }
 
 fn push_gates(state: &mut LuaState, gates: &[Gate]) -> Val {

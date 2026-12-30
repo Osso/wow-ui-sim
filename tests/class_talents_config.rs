@@ -133,10 +133,13 @@ fn tree_info_has_only_the_keys_of_the_client() {
     } else if cfg!(feature = "client-ptr") {
         (
             672,
-            "ID=672,cannotRefund=false,gates=table,hideSingleRankNumbers=true",
+            "ID=672,cannotRefund=false,gates=table,hideSingleRankNumbers=true,titleText=Skyriding",
         )
     } else {
-        (672, "ID=672,gates=table,hideSingleRankNumbers=true")
+        (
+            672,
+            "ID=672,gates=table,hideSingleRankNumbers=true,titleText=Skyriding",
+        )
     };
     let keys: String = env()
         .eval(&format!(
@@ -154,6 +157,23 @@ fn tree_info_has_only_the_keys_of_the_client() {
         ))
         .unwrap();
     assert_eq!(keys, expected);
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn tree_info_has_the_title_and_the_texture_kit_of_the_tree() {
+    env()
+        .exec(
+            r#"
+            local drive = C_Traits.GetTreeInfo(1, 1056)
+            assert(drive.titleText == "D.R.I.V.E." and drive.uiTextureKit == "thewarwithin")
+            local blessings = C_Traits.GetTreeInfo(1, 1166)
+            assert(blessings.titleText == "Loa Blessings" and blessings.uiTextureKit == "midnight")
+            local class = C_Traits.GetTreeInfo(1, 790)
+            assert(class.titleText == nil and class.uiTextureKit == nil)
+            "#,
+        )
+        .unwrap();
 }
 
 #[test]

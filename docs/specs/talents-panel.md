@@ -31,7 +31,7 @@ The Blizzard talents UI loaded from `Interface/BlizzardUI/Blizzard_PlayerSpells/
 - [x] Class trees, specialization sets and hero tree currencies come from the client tables (`tools/gen_class_talent_trees.py`).
 - [x] One met "sufficient" Visible condition of a node or of its groups is enough, otherwise all its other Visible conditions must be met (468 Q1). So each specialization shows its two hero trees. Some Monk, Demon Hunter and Evoker specializations also show nodes of a tree that they cannot select. No class tree has a Visible condition on an entry.
 - [x] `C_ClassTalents.GetHeroTalentSpecsForClassSpec` returns the hero trees in the order of the entries of the selection node, and the level of its Visible condition (468 Q3). The table has 71 for all 40 specializations. Without a selection node it returns nothing.
-- [x] `C_Traits.GetTreeInfo` returns only `ID`, `gates`, `hideSingleRankNumbers`, `rootNodeID` and, on PTR and Forever, `cannotRefund` (469 Q2); an unknown tree gives no value. The stock wrapper adds zoom 1 / 1, so the mouse wheel does not change the size of class talents. `cannotRefund` hides the reset button of all Forever class trees.
+- [x] `C_Traits.GetTreeInfo` returns only `ID`, `gates`, `hideSingleRankNumbers`, `rootNodeID` and, on PTR and Forever, `cannotRefund` (469 Q2). On Retail and PTR 11 generic trees also have `titleText` and 9 have `uiTextureKit`; an unknown tree gives no value. The stock wrapper adds zoom 1 / 1, so the mouse wheel does not change the size of class talents. `cannotRefund` hides the reset button of all Forever class trees.
 - [x] On Forever each class opens its talents at zoom 1. Three nodes stay outside the window, as their positions in the client table say: Hunter 104982 (102800, 5740) and 105003 (6820, 39300), Priest 105865 (9280, 21300).
 - [ ] Talent flag queries used by the UI return without error (covered by `tests/class_talents_flags.rs`)
 - [ ] Spec change via admin API updates the active config (covered by `tests/admin_spec_talent_api.rs`)
@@ -94,7 +94,7 @@ The Blizzard talents UI loaded from `Interface/BlizzardUI/Blizzard_PlayerSpells/
 - [ ] An unknown config and -2 give no value (INFERRED). The view config -3 is a Combat record with the tree of its specialization, but only after `InitializeViewLoadout`.
 - [ ] `GetConfigIDByTreeID` and `GetConfigIDBySystemID` find only Generic configs; without one they return no value (INFERRED). So a class tree has no result, and system 1 gives the skyriding config.
 - [ ] `GenericTraitFrame:SetTreeID(672)` shows a button for each visible node of the tree.
-- Known gap: only tree 672 and the delve companion have a Generic config; the title and the texture kit of `GetTreeInfo` are missing.
+- Known gap: only tree 672 and the delve companion have a Generic config.
 - [ ] `GetNextStarterBuildPurchase` returns the first step that passes the check of `CanPurchaseRank`, else nil, nil. The steps are INFERRED from the tree position; our data has no starter build rows.
 
 ## How it works

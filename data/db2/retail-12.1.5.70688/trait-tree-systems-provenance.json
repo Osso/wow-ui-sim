@@ -3,7 +3,9 @@
   "source": "https://wago.tools/db2/TraitTree/csv?build=12.1.5.70688",
   "http_status": 200,
   "sha256": "0e377fa05d2f2c3fe96f7f368d50390a7d11f1b229f02ca4e69aac639ffc9e09",
-  "selection": "ID and nonzero TraitSystemID, sorted by ID",
+  "selection": "ID, nonzero TraitSystemID, TitleText_lang and the KitPrefix of UiTextureKitID, sorted by ID",
   "rows": 34,
+  "texture_kits": "data/db2/retail-12.1.5.70783/UiTextureKit.csv",
+  "ptr": "TraitTree of 12.1.7.70668 has the same titles and texture kits",
   "inference": "Zero/unavailable system produces no return values; no TieredEntrance association is inferred from this table."
 }
