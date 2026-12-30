@@ -49,9 +49,7 @@ fn register_character_queries(state: &mut LuaState, namespace: GcRef<Table>) -> 
     ] {
         table_set_rust_fn_static(state, namespace, name, method)?;
     }
-    if !crate::client_profile::ACTIVE.shares_retail_12_api() {
-        return Ok(());
-    }
+    #[cfg(modern_retail_api)]
     for (name, method) in [
         (
             "CanPlayerEnterChromieTime",
@@ -199,12 +197,14 @@ fn is_connected(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(modern_retail_api)]
 fn can_enter_chromie_time(state: &mut LuaState) -> LuaResult<u32> {
     let eligible = borrow_state(state)?.player.chromie_time_eligible;
     state.push(Val::Bool(eligible));
     Ok(1)
 }
 
+#[cfg(modern_retail_api)]
 fn in_chromie_time(state: &mut LuaState) -> LuaResult<u32> {
     let in_time = borrow_state(state)?
         .unit_observations
@@ -249,6 +249,7 @@ fn is_mirror_image(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(modern_retail_api)]
 fn is_returning_character(state: &mut LuaState) -> LuaResult<u32> {
     let flag = borrow_state(state)?.player.returning_character;
     state.push(Val::Bool(flag));

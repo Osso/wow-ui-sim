@@ -1,13 +1,13 @@
 //! `C_ChatInfo` queries and the chat lockdown producer guard.
 // C_ChatInfo.IsLoggingChat: ChatInfoDocumentation.lua:363.
 
-use super::helpers::set_table_array;
 use crate::c_api::ensure_namespace;
-use crate::lua_api::globals::chat_window_verbs::chat_colors::color_of;
-use crate::lua_api::methods::{borrow_state, create_table};
+use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::table_set_rust_fn_static;
+#[cfg(modern_retail_api)]
+use rilua::runtime_error;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val, runtime_error};
+use rilua::{LuaResult, Val};
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod emotes;
@@ -15,7 +15,8 @@ mod emotes;
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_ChatInfo")?;
     register_chat_channel_roster(state, namespace)?;
-    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+    #[cfg(modern_retail_api)]
+    {
         table_set_rust_fn_static(state, namespace, "GetColorForChatType", chat_type_color)?;
         table_set_rust_fn_static(state, namespace, "GetClubStreamIDs", community_stream_ids)?;
     }
@@ -236,8 +237,11 @@ pub(crate) fn reject_chat_messaging_lockdown(
 
 // Pinned ChatInfoDocumentation.lua:209; the original club-removal handler
 // queries registered chat channels while the club record has already gone.
+#[cfg(modern_retail_api)]
 fn community_stream_ids(state: &mut LuaState) -> LuaResult<u32> {
     use super::club_chat_channels::{channel_prefix, stream_id_for_channel};
+    use super::helpers::set_table_array;
+    use crate::lua_api::methods::create_table;
     let club_id = super::club_members::string_arg(state, 1)?;
     let prefix = channel_prefix(&club_id);
     let ids: Vec<u64> = borrow_state(state)?
@@ -254,7 +258,9 @@ fn community_stream_ids(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // The user's ChangeChatColor value, else the native default; nil for an unknown type.
+#[cfg(modern_retail_api)]
 fn chat_type_color(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_api::globals::chat_window_verbs::chat_colors::color_of;
     let value =
         rilua::table_security::unwrap_secret(state, crate::lua_bridge::stack_val(state, 1))?;
     let Val::Str(key) = value else {
