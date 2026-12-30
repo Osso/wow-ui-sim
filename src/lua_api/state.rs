@@ -360,7 +360,7 @@ macro_rules! build_empty_sim_state {
                 classic_client_api
             ))]
             playable_movies: HashSet::new(),
-            #[cfg(modern_retail_api)]
+            #[cfg(not(feature = "client-wrath"))]
             measured_calls: Vec::new(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             campaign_lore: HashMap::new(),

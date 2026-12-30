@@ -34,6 +34,9 @@ mod action_usability_modern_supplied;
 #[path = "../addon_message_prefixes.rs"]
 mod addon_message_prefixes;
 
+#[path = "../addon_profiler_measured_call.rs"]
+mod addon_profiler_measured_call;
+
 #[path = "../admin_buff_api.rs"]
 mod admin_buff_api;
 

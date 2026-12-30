@@ -7,9 +7,6 @@
 //! `RAIDsettingsEnabled` CVar is true it reads
 //! `GetCurrentGraphicsSetting()`, flips between 0 and 1 via
 //! `SetCurrentGraphicsSetting`, and posts a notice to `UIErrorsFrame`.
-//!
-//! `C_AddOnProfiler.MeasureCall` / `AddMeasuredCallEvent` are NOT
-//! implemented here: rejected (see `docs/specs/api-gaps-90.md`).
 #![cfg(feature = "client-retail")]
 
 const GRAPHICS_LUA: &str = r#"

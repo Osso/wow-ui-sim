@@ -272,7 +272,7 @@ pub struct SimState {
     ))]
     pub playable_movies: HashSet<i32>,
     /// The calls of `C_AddOnProfiler.MeasureCall` that run now, the innermost last.
-    #[cfg(modern_retail_api)]
+    #[cfg(not(feature = "client-wrath"))]
     pub measured_calls: Vec<crate::c_api::c_addon_profiler::MeasuredCall>,
     /// Host-supplied lore, independent of campaign progress and metadata.
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

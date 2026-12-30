@@ -1,8 +1,8 @@
 //! C_AddOnProfiler: per-addon and application performance metrics.
 
-#[cfg(modern_retail_api)]
+#[cfg(not(feature = "client-wrath"))]
 mod measured_call;
-#[cfg(modern_retail_api)]
+#[cfg(not(feature = "client-wrath"))]
 pub use measured_call::MeasuredCall;
 
 use crate::lua_api::methods::{
@@ -18,7 +18,7 @@ use super::helpers::set_global_val;
 type LuaTableRef = rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>;
 type RustLuaFn = rilua::vm::closure::RustFn;
 
-#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 const PROFILER_TICKS_PER_SECOND: f64 = 1_000_000_000.0;
 const ADDON_PROFILER_METRIC_RECENT_AVERAGE_TIME: i32 = 1;
 const ADDON_PERFORMANCE_MESSAGE_TYPE_SPECIFIC_CHAT_WARNING: i32 = 0;
@@ -29,7 +29,7 @@ const ADDON_PERFORMANCE_ERROR_CVAR: &str = "addonPerformanceMsgError";
 const ADDON_PERFORMANCE_OVERALL_CVAR: &str = "addonPerformanceMsgOverall";
 
 const C_ADDON_PROFILER_METHODS: &[(&str, RustLuaFn)] = &[
-    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     ("GetTicksPerSecond", query_ticks_per_second),
     (
         "GetApplicationMetric",
@@ -50,9 +50,9 @@ const C_ADDON_PROFILER_METHODS: &[(&str, RustLuaFn)] = &[
         c_addon_profiler_check_for_performance_message,
     ),
     ("IsEnabled", c_addon_profiler_is_enabled),
-    #[cfg(modern_retail_api)]
+    #[cfg(not(feature = "client-wrath"))]
     ("MeasureCall", measured_call::measure_call),
-    #[cfg(modern_retail_api)]
+    #[cfg(not(feature = "client-wrath"))]
     ("AddMeasuredCallEvent", measured_call::add_event),
 ];
 
@@ -73,7 +73,7 @@ fn register_c_addon_profiler_methods(state: &mut LuaState, t: LuaTableRef) -> Lu
     Ok(())
 }
 
-#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 fn query_ticks_per_second(state: &mut LuaState) -> LuaResult<u32> {
     // Simulator nanosecond-unit policy, not native CPU/hardware clock frequency.
     state.push(Val::Num(PROFILER_TICKS_PER_SECOND));
