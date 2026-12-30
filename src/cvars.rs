@@ -101,31 +101,35 @@ impl CVarStorage {
 
     /// The effective value (temporary, imported, persisted, then default) of a registered CVar.
     pub fn get(&self, name: &str) -> Option<String> {
-        if self.is_hidden(&name.to_lowercase()) {
+        let key = name.to_lowercase();
+        if self.is_hidden(&key) {
             return None;
         }
-        self.get_entry(name)
+        self.entry_of_key(&key)
     }
 
     /// Like `get`, also for the stored value of a name without a registration.
     pub fn get_entry(&self, name: &str) -> Option<String> {
-        let key = name.to_lowercase();
+        self.entry_of_key(&name.to_lowercase())
+    }
+
+    fn entry_of_key(&self, key: &str) -> Option<String> {
         if let Some(value) = self
             .session_overrides
             .read()
             .unwrap()
-            .get(&key)
+            .get(key)
             .and_then(|values| values.temporary.as_ref().or(values.imported.as_ref()))
         {
             return Some(value.clone());
         }
-        if let Some(value) = self.overrides.read().unwrap().get(&key) {
+        if let Some(value) = self.overrides.read().unwrap().get(key) {
             return Some(value.clone());
         }
         // Fall back to defaults
-        self.defaults.get(&key).cloned().or_else(|| {
+        self.defaults.get(key).cloned().or_else(|| {
             let registered = self.lua_registered.read().unwrap();
-            registered.get(&key).map(|cvar| cvar.initial.clone())
+            registered.get(key).map(|cvar| cvar.initial.clone())
         })
     }
 
