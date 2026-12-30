@@ -10,7 +10,7 @@ A loot window and a group loot roll open without a Lua error, and their actions 
 
 ## Not modeled
 
-- Coin slots, master loot (`GiveMasterLoot`), keyring keys.
+- Coin slots, keyring keys.
 - The window stays open when its last item is taken.
 
 ## Implementation inventory

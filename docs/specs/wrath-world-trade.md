@@ -54,7 +54,7 @@ The original Wrath FrameXML windows over simulator state. The rules of [wrath-gl
 
 ## Not modeled
 
-- Master loot (`GiveMasterLoot`), map overlays, dungeon floors, landmark clicks, party positions, quest POI leader boards.
+- Map overlays, dungeon floors, landmark clicks, party positions, quest POI leader boards.
 - A pet moved into slot 0 does not change the summoned pet.
 
 ## Implementation inventory

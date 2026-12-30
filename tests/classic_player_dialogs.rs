@@ -1,4 +1,4 @@
-//! Quest spell rewards, the summon, death and tabard windows at the original
+//! Quest spell rewards, the group icon, the wand line, the summon, death and tabard windows at the original
 //! windows of Mists, Era and Anniversary.
 #![cfg(classic_client_api)]
 
@@ -239,5 +239,47 @@ fn the_tabard_window_opens_without_a_supplied_vendor() {
     let env = classic_env();
     env.exec("TabardFrame_Open() assert(TabardFrame:IsVisible())")
         .unwrap();
+    assert_no_lua_errors(&env);
+}
+
+#[test]
+fn the_group_icon_of_the_player_frame_lists_the_home_group() {
+    let env = classic_env();
+    env.exec(
+        r#"
+        A_Admin.SetPartySize(2)
+        A_Admin.SetPartyMember(1, 'Thrynn', 1, 20)
+        A_Admin.SetPartyMember(2, 'Branna', 2, 20)
+        PlayerFrameMultiGroupframe_OnEnter(PlayerFrame)
+        assert(#PlayerFrame.homePlayers == 2 and PlayerFrame.homePlayers[2] == 'Branna')
+        assert(GameTooltip:IsShown())
+        local names = PlayerFrame.homePlayers
+        A_Admin.SetPartySize(1)
+        assert(GetHomePartyInfo(names) == names and #names == 1)
+    "#,
+    )
+    .unwrap();
+    assert_no_lua_errors(&env);
+}
+
+#[test]
+fn the_character_panel_knows_an_equipped_wand() {
+    let slot = if cfg!(feature = "client-mists") {
+        16
+    } else {
+        18
+    };
+    let env = classic_env();
+    env.exec(&format!(
+        r#"
+        assert(not HasWandEquipped())
+        A_Admin.EquipItem({slot}, 5210)
+        assert(HasWandEquipped())
+        ToggleCharacter('PaperDollFrame')
+        A_Admin.EquipItem({slot}, 19019)
+        assert(not HasWandEquipped())
+        "#
+    ))
+    .unwrap();
     assert_no_lua_errors(&env);
 }

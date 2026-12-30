@@ -93,37 +93,3 @@ fn macro_lines_go_to_the_installed_line_callback() {
         assert(table.concat(lines, ",") == "/target player,/focus", table.concat(lines, ","))
     "#);
 }
-
-#[test]
-fn the_group_icon_of_the_player_frame_lists_the_home_group() {
-    run(r#"
-        A_Admin.SetPartySize(2)
-        A_Admin.SetPartyMember(1, 'Thrynn', 1, 20)
-        A_Admin.SetPartyMember(2, 'Branna', 2, 20)
-        PlayerFrameMultiGroupframe_OnEnter(PlayerFrame)
-        assert(#PlayerFrame.homePlayers == 2 and PlayerFrame.homePlayers[2] == 'Branna')
-        assert(GameTooltip:IsShown())
-        local names = PlayerFrame.homePlayers
-        A_Admin.SetPartySize(1)
-        assert(GetHomePartyInfo(names) == names and #names == 1)
-    "#);
-}
-
-#[test]
-fn the_character_panel_knows_an_equipped_wand() {
-    let slot = if cfg!(feature = "client-mists") {
-        16
-    } else {
-        18
-    };
-    run(&format!(
-        r#"
-        assert(not HasWandEquipped())
-        A_Admin.EquipItem({slot}, 5210)
-        assert(HasWandEquipped())
-        ToggleCharacter('PaperDollFrame')
-        A_Admin.EquipItem({slot}, 19019)
-        assert(not HasWandEquipped())
-        "#
-    ));
-}
