@@ -1,12 +1,13 @@
 use crate::lua_api::state::{AlliedRaceInfo, AlliedRaceRacialAbility};
+use serde::Deserialize;
 use std::collections::HashMap;
+use std::sync::OnceLock;
 
 /// Canonical allied-race directory consumed by `C_AlliedRaces.GetRaceInfoByID`.
 ///
 /// VERIFIED (`AlliedRace` table, 12.1.5.70783): race, display and achievement IDs, crest,
 /// background and banner color. Dark Iron has the Earthen background since 11.0.7. INFERRED:
-/// the achievement list is the two unlock columns without 0 and repeats. UNKNOWN: the source
-/// of the racial abilities; those of Kul Tiran and Haranir are the racial spells of the client tables.
+/// the achievement list is the two unlock columns without 0 and repeats.
 /// `race_file_string` is the token the consumer joins onto `RACE_INFO_`.
 pub fn default_allied_races() -> HashMap<i64, AlliedRaceInfo> {
     canonical_allied_race_seeds()
@@ -34,6 +35,26 @@ fn canonical_allied_race_seeds() -> Vec<AlliedRaceInfo> {
     ]
 }
 
+#[derive(Deserialize)]
+struct RacialAbilityData {
+    abilities: HashMap<i64, Vec<AlliedRaceRacialAbility>>,
+}
+
+/// Rows of `ChrRaceRacialAbility`, from `tools/gen_allied_race_abilities.py`.
+///
+/// INFERRED: the window shows the long description. `AlliedRaceRacialAbility`, the table of this
+/// window up to 8.0.1, has that text and no short one.
+fn racial_abilities(race_id: i64) -> Vec<AlliedRaceRacialAbility> {
+    static DATA: OnceLock<RacialAbilityData> = OnceLock::new();
+    let data = DATA.get_or_init(|| {
+        serde_json::from_str(include_str!(
+            "../../../data/allied-races/racial-abilities.json"
+        ))
+        .expect("valid allied race abilities")
+    });
+    data.abilities[&race_id].clone()
+}
+
 /// `AlliedRace.BannerColor` without its alpha byte.
 fn rgb(color: u32) -> (f64, f64, f64) {
     let channel = |shift: u32| f64::from(color >> shift & 0xff) / 255.0;
@@ -53,7 +74,7 @@ fn allied_race_lightforged_draenei() -> AlliedRaceInfo {
         crest_atlas: "alliedrace-crest-lightforge".to_string(),
         model_background_atlas: "alliedrace-unlockingframe-modelbackground-lightforge".to_string(),
         banner_color: rgb(0xff_f6bb),
-        racial_abilities: lightforged_draenei_abilities(),
+        racial_abilities: racial_abilities(30),
     }
 }
 
@@ -70,7 +91,7 @@ fn allied_race_dark_iron_dwarf() -> AlliedRaceInfo {
         crest_atlas: "alliedrace-crest-darkirondwarf".to_string(),
         model_background_atlas: "alliedrace-unlockingframe-modelbackground-earthen".to_string(),
         banner_color: rgb(0xff_8b00),
-        racial_abilities: dark_iron_dwarf_abilities(),
+        racial_abilities: racial_abilities(34),
     }
 }
 
@@ -87,7 +108,7 @@ fn allied_race_void_elf() -> AlliedRaceInfo {
         crest_atlas: "alliedrace-crest-voidelf".to_string(),
         model_background_atlas: "alliedrace-unlockingframe-modelbackground-voidelf".to_string(),
         banner_color: rgb(0x7f_02b5),
-        racial_abilities: void_elf_abilities(),
+        racial_abilities: racial_abilities(29),
     }
 }
 
@@ -104,7 +125,7 @@ fn allied_race_mechagnome() -> AlliedRaceInfo {
         crest_atlas: "alliedrace-crest-mechagnome".to_string(),
         model_background_atlas: "alliedrace-unlockingframe-modelbackground-mechagnome".to_string(),
         banner_color: rgb(0xab_8737),
-        racial_abilities: mechagnome_abilities(),
+        racial_abilities: racial_abilities(37),
     }
 }
 
@@ -121,7 +142,7 @@ fn allied_race_vulpera() -> AlliedRaceInfo {
         crest_atlas: "alliedrace-crest-vulpera".to_string(),
         model_background_atlas: "alliedrace-unlockingframe-modelbackground-vulpera".to_string(),
         banner_color: rgb(0x6f_3d3a),
-        racial_abilities: vulpera_abilities(),
+        racial_abilities: racial_abilities(35),
     }
 }
 
@@ -138,7 +159,7 @@ fn allied_race_zandalari_troll() -> AlliedRaceInfo {
         crest_atlas: "alliedrace-crest-zandalari".to_string(),
         model_background_atlas: "alliedrace-unlockingframe-modelbackground-zandalari".to_string(),
         banner_color: rgb(0xed_be26),
-        racial_abilities: zandalari_troll_abilities(),
+        racial_abilities: racial_abilities(31),
     }
 }
 
@@ -156,7 +177,7 @@ fn allied_race_highmountain_tauren() -> AlliedRaceInfo {
         model_background_atlas: "alliedrace-unlockingframe-modelbackground-highmountain"
             .to_string(),
         banner_color: rgb(0xd5_0000),
-        racial_abilities: highmountain_tauren_abilities(),
+        racial_abilities: racial_abilities(28),
     }
 }
 
@@ -173,7 +194,7 @@ fn allied_race_nightborne() -> AlliedRaceInfo {
         crest_atlas: "alliedrace-crest-nightborne".to_string(),
         model_background_atlas: "alliedrace-unlockingframe-modelbackground-nightborne".to_string(),
         banner_color: rgb(0xc4_8aff),
-        racial_abilities: nightborne_abilities(),
+        racial_abilities: racial_abilities(27),
     }
 }
 
@@ -190,7 +211,7 @@ fn allied_race_maghar_orc() -> AlliedRaceInfo {
         crest_atlas: "alliedrace-crest-magharorc".to_string(),
         model_background_atlas: "alliedrace-unlockingframe-modelbackground-magharorc".to_string(),
         banner_color: rgb(0x94_2c30),
-        racial_abilities: maghar_orc_abilities(),
+        racial_abilities: racial_abilities(36),
     }
 }
 
@@ -207,7 +228,7 @@ fn allied_race_earthen_dwarf(race_id: i64) -> AlliedRaceInfo {
         crest_atlas: "alliedrace-crest-earthen".to_string(),
         model_background_atlas: "alliedrace-unlockingframe-modelbackground-earthen".to_string(),
         banner_color: rgb(0xe3_7600),
-        racial_abilities: earthen_dwarf_abilities(),
+        racial_abilities: racial_abilities(race_id),
     }
 }
 
@@ -224,7 +245,7 @@ fn allied_race_kul_tiran() -> AlliedRaceInfo {
         crest_atlas: "alliedrace-crest-kultiran".to_string(),
         model_background_atlas: "alliedrace-unlockingframe-modelbackground-kultiran".to_string(),
         banner_color: rgb(0x00_a98d),
-        racial_abilities: kul_tiran_abilities(),
+        racial_abilities: racial_abilities(32),
     }
 }
 
@@ -241,320 +262,6 @@ fn allied_race_haranir(race_id: i64) -> AlliedRaceInfo {
         crest_atlas: "alliedrace-crest-haranir".to_string(),
         model_background_atlas: "alliedrace-unlockingframe-modelbackground-haranir".to_string(),
         banner_color: rgb(0xff_4e47),
-        racial_abilities: haranir_abilities(),
-    }
-}
-
-fn lightforged_draenei_abilities() -> Vec<AlliedRaceRacialAbility> {
-    vec![
-        ability(
-            "Demonbane",
-            "Increased experience from killing demons.",
-            1_103_069,
-        ),
-        ability(
-            "Light's Judgment",
-            "Call down a strike of Holy energy on a target location.",
-            1_500_852,
-        ),
-        ability(
-            "Forge of Light",
-            "Allows the use of a draenei forge to create or repair items.",
-            1_500_853,
-        ),
-        ability(
-            "Holy Resistance",
-            "Reduces all incoming Holy damage taken.",
-            1_500_854,
-        ),
-    ]
-}
-
-fn dark_iron_dwarf_abilities() -> Vec<AlliedRaceRacialAbility> {
-    vec![
-        ability(
-            "Dungeon Delver",
-            "Increases your movement speed while in dungeons.",
-            1_604_167,
-        ),
-        ability(
-            "Forged in Flames",
-            "Reduces damage taken from Physical attacks.",
-            1_604_168,
-        ),
-        ability(
-            "Fireblood",
-            "Removes all poison, disease, curse, magic, and bleed effects.",
-            1_604_166,
-        ),
-        ability(
-            "Mole Machine",
-            "Drill an underground tunnel to a Dark Iron meeting stone.",
-            1_604_165,
-        ),
-    ]
-}
-
-fn void_elf_abilities() -> Vec<AlliedRaceRacialAbility> {
-    vec![
-        ability(
-            "Spatial Rift",
-            "Open a rift in space to teleport to its location.",
-            1_500_866,
-        ),
-        ability(
-            "Chill of Night",
-            "Reduces damage taken from Shadow attacks.",
-            1_500_868,
-        ),
-        ability(
-            "Preternatural Calm",
-            "Casting time of all spells is reduced.",
-            1_500_869,
-        ),
-        ability(
-            "Entropic Embrace",
-            "Your damage and healing have a chance to be empowered by the Void.",
-            1_500_867,
-        ),
-    ]
-}
-
-fn mechagnome_abilities() -> Vec<AlliedRaceRacialAbility> {
-    vec![
-        ability(
-            "Combat Analysis",
-            "Periodically analyze your enemies, increasing your damage and healing done to them.",
-            3_528_286,
-        ),
-        ability(
-            "Skeleton Pinkie",
-            "Acts as a skeleton key, allowing you to open locks.",
-            3_528_287,
-        ),
-        ability(
-            "Hyper Organic Light Originator",
-            "Reduces all incoming Holy damage taken.",
-            3_528_288,
-        ),
-        ability(
-            "Emergency Failsafe",
-            "When you fall below 20% health, you are healed for a moderate amount.",
-            3_528_289,
-        ),
-    ]
-}
-
-fn vulpera_abilities() -> Vec<AlliedRaceRacialAbility> {
-    vec![
-        ability(
-            "Bag of Tricks",
-            "Pull out an interesting trinket and use it on yourself or an enemy.",
-            3_528_303,
-        ),
-        ability(
-            "Make Camp",
-            "Make camp at your current location.",
-            3_528_304,
-        ),
-        ability(
-            "Nose for Trouble",
-            "Damage taken is reduced when above 50% health.",
-            3_528_305,
-        ),
-        ability(
-            "Vulpera Cunning",
-            "Your starting reputation with all Horde factions is increased.",
-            3_528_306,
-        ),
-    ]
-}
-
-fn zandalari_troll_abilities() -> Vec<AlliedRaceRacialAbility> {
-    vec![
-        ability(
-            "Embrace of Pa'ku",
-            "Pa'ku grants you increased critical strike chance.",
-            2_192_734,
-        ),
-        ability(
-            "City of Gold",
-            "Increases gold gained from quest rewards.",
-            2_192_730,
-        ),
-        ability(
-            "Pterrordax Swoop",
-            "Use a Pterrordax to swoop down and attack a target.",
-            2_192_733,
-        ),
-        ability(
-            "Regeneratin'",
-            "Channel to recover health over time.",
-            2_192_735,
-        ),
-    ]
-}
-
-fn highmountain_tauren_abilities() -> Vec<AlliedRaceRacialAbility> {
-    vec![
-        ability(
-            "Mountaineer",
-            "Reduces all damage taken by a small amount.",
-            1_500_859,
-        ),
-        ability(
-            "Bull Rush",
-            "Charge forward, knocking enemies down.",
-            1_500_858,
-        ),
-        ability(
-            "Pride of Ironhorn",
-            "Mining skill is increased and you can mine faster.",
-            1_500_860,
-        ),
-        ability(
-            "Rugged Tenacity",
-            "Reduces damage taken when below 50% health.",
-            1_500_861,
-        ),
-    ]
-}
-
-fn nightborne_abilities() -> Vec<AlliedRaceRacialAbility> {
-    vec![
-        ability(
-            "Cantrips",
-            "Conjure a Mana Pudding for yourself or your party.",
-            1_500_862,
-        ),
-        ability(
-            "Magical Affinity",
-            "Increases all magical damage dealt by a small amount.",
-            1_500_863,
-        ),
-        ability(
-            "Arcane Pulse",
-            "Release a pulse of arcane energy, damaging nearby enemies.",
-            1_500_864,
-        ),
-        ability(
-            "Ancient History",
-            "Inscription skill is increased and you can mill herbs faster.",
-            1_500_865,
-        ),
-    ]
-}
-
-fn maghar_orc_abilities() -> Vec<AlliedRaceRacialAbility> {
-    vec![
-        ability("Open Skies", "Mounted speed is increased.", 1_604_169),
-        ability(
-            "Ancestral Call",
-            "Invoke the spirits of your ancestors, granting you a random bonus stat.",
-            1_604_170,
-        ),
-        ability(
-            "Sympathetic Vigor",
-            "Your pets gain extra health.",
-            1_604_171,
-        ),
-        ability(
-            "Savage Blood",
-            "Reduces the duration of incoming poisons, diseases, and curses.",
-            1_604_172,
-        ),
-    ]
-}
-
-fn earthen_dwarf_abilities() -> Vec<AlliedRaceRacialAbility> {
-    vec![
-        ability(
-            "Azerite Surge",
-            "Channel the residual energy of Azerite to deal damage to nearby enemies.",
-            5_899_363,
-        ),
-        ability(
-            "Ingest Mineral",
-            "Eat a mineral to recover health over time.",
-            5_899_364,
-        ),
-        ability(
-            "Stoneskin",
-            "Toughen your skin, reducing damage taken from physical attacks.",
-            5_899_365,
-        ),
-        ability(
-            "Hold Your Ground",
-            "Reduces the effect of knockback effects.",
-            5_899_366,
-        ),
-    ]
-}
-
-fn kul_tiran_abilities() -> Vec<AlliedRaceRacialAbility> {
-    vec![
-        ability(
-            "Haymaker",
-            "Wind up, then deal Physical damage to your foe, stunning and knocking them back.",
-            2_447_782,
-        ),
-        ability(
-            "Brush It Off",
-            "Increases Versatility by 1%. When you take damage, heal for 2% of that amount.",
-            2_447_780,
-        ),
-        ability(
-            "Child of the Sea",
-            "Hold your breath for 50% longer and swim 10% faster.",
-            2_447_781,
-        ),
-        ability(
-            "Jack of All Trades",
-            "Skill in all professions increased by 2.",
-            2_447_783,
-        ),
-        ability(
-            "Rime of the Ancient Mariner",
-            "Reduces Frost and Nature damage taken by 1%.",
-            2_447_784,
-        ),
-    ]
-}
-
-fn haranir_abilities() -> Vec<AlliedRaceRacialAbility> {
-    vec![
-        ability(
-            "Thorn Bloom",
-            "Command powerful thorns to assault enemies and heal allies within the target area.",
-            7_491_039,
-        ),
-        ability(
-            "Lash Out",
-            "Increases critical strike damage by 1%. Increases critical strike healing by 1%.",
-            7_491_035,
-        ),
-        ability(
-            "One With Nature",
-            "Increases Herbalism skill by 5 and increases Finesse by 10.",
-            7_491_036,
-        ),
-        ability(
-            "Subterranean Predator",
-            "Experience gains from killing Aberrations, Beasts, and Elementals increased by 10%. Damage dealt to them increased by 1%.",
-            7_491_038,
-        ),
-        ability(
-            "Rootwalking",
-            "Perform a ritualistic dance to teleport to the Cradle.",
-            7_491_037,
-        ),
-    ]
-}
-
-fn ability(name: &str, description: &str, icon: i64) -> AlliedRaceRacialAbility {
-    AlliedRaceRacialAbility {
-        name: name.to_string(),
-        description: description.to_string(),
-        icon,
+        racial_abilities: racial_abilities(race_id),
     }
 }

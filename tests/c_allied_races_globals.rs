@@ -355,3 +355,137 @@ fn each_race_has_its_client_id_and_existing_atlases() {
     )
     .unwrap();
 }
+
+/// Race ID, number of abilities, and name, icon and description of the last one.
+/// `ChrRaceRacialAbility`, equal in 12.1.5.70783 and 12.1.7.71238.
+const LAST_RACIAL_ABILITIES: &[(i64, i64, &str, i64, &str)] = &[
+    (
+        27,
+        5,
+        "Ancient History",
+        1_723_985,
+        "Increases Inscription skill.",
+    ),
+    (
+        28,
+        5,
+        "Pride of Ironhorn",
+        1_724_002,
+        "Increases mining skill and speed.",
+    ),
+    (
+        29,
+        5,
+        "Chill of Night",
+        1_723_989,
+        "Resistant to Shadow damage.",
+    ),
+    (
+        30,
+        5,
+        "Demonbane",
+        1_723_990,
+        "Increased experience gained from killing demons.",
+    ),
+    (
+        31,
+        4,
+        "Pterrordax Swoop",
+        1_850_549,
+        "Summons a Pterrordax to reduce your falling speed.",
+    ),
+    (
+        32,
+        5,
+        "Brush It Off",
+        2_447_780,
+        "Increases Versatility and heals a portion of the damage you take.",
+    ),
+    (
+        34,
+        5,
+        "Forged in Flames",
+        1_786_407,
+        "Reduces physical damage taken.",
+    ),
+    (
+        35,
+        5,
+        "Fire Resistance",
+        3_193_417,
+        "Reduces Fire damage taken.",
+    ),
+    (
+        36,
+        4,
+        "Savage Blood",
+        2_021_576,
+        "Reduces the duration on all Poisons, Diseases, and Curse effects on you.",
+    ),
+    (
+        37,
+        5,
+        "Emergency Failsafe",
+        3_192_688,
+        "Automatically heal when you are badly injured.",
+    ),
+    (
+        84,
+        6,
+        "Quiet Contemplation",
+        1_499_566,
+        "Activate to restore health and mana while out of combat.",
+    ),
+    (
+        85,
+        6,
+        "Quiet Contemplation",
+        1_499_566,
+        "Activate to restore health and mana while out of combat.",
+    ),
+    (
+        86,
+        5,
+        "Rootwalking",
+        236_160,
+        "Teleport to Harandar or world trees throughout the world.",
+    ),
+    (
+        91,
+        5,
+        "Rootwalking",
+        236_160,
+        "Teleport to Harandar or world trees throughout the world.",
+    ),
+];
+
+#[test]
+fn racial_abilities_are_the_client_rows_with_existing_icons() {
+    let env = WowLuaEnv::new().expect("env");
+    for &(race, count, name, icon, description) in LAST_RACIAL_ABILITIES {
+        let abilities = env.state().borrow().allied_races[&race]
+            .racial_abilities
+            .clone();
+        for ability in &abilities {
+            assert!(
+                wow_ui_sim::manifest_interface_data::get_texture_path(ability.icon as u32)
+                    .is_some(),
+                "{race} {}: icon {} is in no listfile",
+                ability.name,
+                ability.icon
+            );
+        }
+        let last: (i64, String, i64, String) = env
+            .eval(&format!(
+                "local rows = C_AlliedRaces.GetAllRacialAbilitiesFromID({race})
+                local last = rows[#rows]
+                return #rows, last.name, last.icon, last.description"
+            ))
+            .unwrap();
+        assert_eq!(
+            last,
+            (count, name.into(), icon, description.into()),
+            "race {race}"
+        );
+    }
+}

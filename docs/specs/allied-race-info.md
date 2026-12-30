@@ -4,6 +4,7 @@
 
 - [ ] VERIFIED (`AlliedRace` table, 12.1.5.70783): each race has its client race ID, display IDs, crest, background and banner color. Earthen has two IDs, 84 and 85. Dark Iron Dwarf has the Earthen background since 11.0.7.
 - [ ] INFERRED: `achievementIds` is the two unlock columns of the table without 0 and repeats.
-- UNKNOWN: the source of `GetAllRacialAbilitiesFromID`. Kul Tiran (32) and Haranir (86, 91) have the names and icons of their racial spells (`SkillLineAbility`, 12.1.5.70783).
+- [ ] VERIFIED (`ChrRaceRacialAbility`, equal in 12.1.5.70783 and 12.1.7.71238): names, descriptions, icons and order of the racial abilities. `tools/gen_allied_race_abilities.py` writes them to `data/allied-races/racial-abilities.json`.
+- [ ] INFERRED: `GetAllRacialAbilitiesFromID` gives the long description (`Description_lang`). `AlliedRaceRacialAbility`, the table of this window up to 8.0.1, has that text and no short one. Character creation uses the short one.
 
 Test: `tests/c_allied_races_globals.rs`.
