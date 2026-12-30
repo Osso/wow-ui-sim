@@ -22,6 +22,121 @@ fn check_both_environments(body: &str) {
         .unwrap();
 }
 
+#[cfg(feature = "client-retail")]
+const RETAIL_ENUM_FAMILIES: &str = "
+    AccountDataUpdateStatus AccountTransType AddOnRestrictionState AddOnRestrictionType
+    AuraFrameVisibleSetting AzeriteEssenceSlot BulkPurchaseResult BulkRefundResult
+    CombatAudioAlertCastState CombatAudioAlertPartyPercentValues CombatAudioAlertPercentValues
+    CombatAudioAlertPlayerCastFormatValues CombatAudioAlertPlayerHealthFormatValues
+    CombatAudioAlertPlayerResourceFormatValues CombatAudioAlertSayIfTargetedType
+    CombatAudioAlertTargetCastFormatValues CombatAudioAlertTargetDeathBehavior
+    CombatAudioAlertTargetHealthFormatValues CombatAudioAlertType CombatAudioAlertUnit
+    CombatLogMessageOrder CraftingOrderItemFlags CraftingOrderItemType CraftingOrderResult
+    CraftingReagentItemFlag DamageMeterNumbers DamageMeterOverrideType DamageMeterSessionType
+    DamageMeterSpellDetailsDisplayType DamageMeterStorageType DamageMeterStyle DamageMeterType
+    DamageMeterVisibility DurationTimeModifier EditModeAuraFrameSetting
+    EditModeAuraFrameSystemIndices EditModeCooldownViewerSetting EditModeDamageMeterSetting
+    EditModeEncounterEventsSystemIndices EncounterEventCastState EncounterEventIconmask
+    EncounterEventSeverity EncounterEventsIconDirection EncounterEventsOrientation
+    EncounterEventsVisibility EncounterTimelineEventSortDirection EncounterTimelineEventSource
+    EncounterTimelineEventState EncounterTimelineTrack EncounterTimelineTrackType ExpansionLevel
+    FontStringScaleAnimationMode HouseExteriorWMODataFlags HousingDecorPlacementRestriction
+    HousingItemToastType HousingResult HousingRoomComponentFlags InitiativeMilestoneFlags
+    InitiativeRewardFlags ItemRecraftFlags LFGEntryGeneralPlaystyle LimitedInputType
+    MapIconUIWidgetSetType NamePlateCastBarDisplay NamePlateEnemyNpcAuraDisplay
+    NamePlateEnemyPlayerAuraDisplay NamePlateFriendlyPlayerAuraDisplay NamePlateInfoDisplay
+    NamePlateSimplifiedType NamePlateSize NamePlateStackType NamePlateStyle NamePlateThreatDisplay
+    NamePlateType NeighborhoodInitiativeChestResult NeighborhoodInitiativeFlags
+    NeighborhoodInitiativeNeighborhoodTypes NeighborhoodInitiativeTaskType
+    NeighborhoodInitiativeUpdateStatus NeighborhoodInitiativesCompletionStates
+    NpcCraftingOrderSetFlags PerksVendorCategoryType PlayerCompanionInfoFlags PreyHuntProgressState
+    ProceduralSpawnInteractionMode ProceduralSpawnVolumeChunkFlags QuestTagType
+    RaidAuraOrganizationType RaidDispelDisplayType RcoCloseReason RenownRewardDisplayType
+    RenownRewardsFlags SecrecyLevel SendAddonMessageResult SimpleOrderStatus SleevesGeoRange
+    SpellAuraVisibilityType SpellDiminishCategory SpellDiminishRuleset StatusBarFillStyle
+    StatusBarInterpolation TableSecurityOption TooltipDataType TraitNodeEntryType
+    TransmogOutfitDataFlags TransmogOutfitDisplayType TransmogOutfitEntryFlags
+    TransmogOutfitEntrySource TransmogOutfitEquipAction TransmogOutfitSetType TransmogOutfitSlot
+    TransmogOutfitSlotError TransmogOutfitSlotFlags TransmogOutfitSlotOption
+    TransmogOutfitSlotOptionFlags TransmogOutfitSlotPosition TransmogOutfitSlotSaveFlags
+    TransmogOutfitSlotWarning TransmogOutfitTransactionFlags TransmogOutfitTransactionType
+    TransmogSituation TransmogSituationFlags TransmogSituationGroupFlags TransmogSituationTrigger
+    TransmogSituationTriggerFlags TransmogSituationTriggerType UICovenantDisplayInfoFlags
+    UICursorType UnitAuraSortDirection UnitAuraSortRule UnitDamageAbsorbClampMode
+    UnitHealAbsorbClampMode UnitHealAbsorbMode UnitIncomingHealClampMode
+";
+
+#[cfg(feature = "client-retail")]
+const RETAIL_CONSTANT_FAMILIES: &str = "
+    CatalogShopVirtualCurrencyConstants CombatLogMessageLimits EncounterTimelineEventConstants
+    ItemConsts_Mainline TTSConstants TransmogOutfitDataConsts UnitEventConstants UnitPowerSpellIDs
+";
+
+/// The former 12.0.0 coverage list, checked against the pinned Retail tables.
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_enums_and_constants_match_the_pinned_tables() {
+    use sim_data_profile::documented_globals::{CLIENT_ENUMS, CONSTANTS, SHARED_ENUMS};
+
+    let enums: std::collections::HashMap<_, _> =
+        SHARED_ENUMS.iter().chain(CLIENT_ENUMS).copied().collect();
+    let mut body = String::from(
+        "local function size(t) local n = 0; for _ in pairs(t) do n = n + 1 end; return n end\n",
+    );
+    for name in RETAIL_ENUM_FAMILIES.split_whitespace() {
+        append_enum_assertions(&mut body, name, enums[name]);
+        let meta = format!("{name}Meta");
+        append_enum_assertions(&mut body, &meta, enums[meta.as_str()]);
+    }
+    for name in RETAIL_CONSTANT_FAMILIES.split_whitespace() {
+        let (_, members) = CONSTANTS.iter().find(|(table, _)| *table == name).unwrap();
+        append_constant_assertions(&mut body, name, members);
+    }
+    check_both_environments(&body);
+}
+
+#[cfg(feature = "client-retail")]
+fn append_enum_assertions(body: &mut String, name: &str, members: &[(&str, i64)]) {
+    use std::fmt::Write;
+
+    writeln!(
+        body,
+        "assert(size(Enum.{name}) == {}, '{name} count')",
+        members.len()
+    )
+    .unwrap();
+    for (member, value) in members {
+        writeln!(
+            body,
+            "assert(Enum.{name}[{member:?}] == {value}, '{name}.{member}')"
+        )
+        .unwrap();
+    }
+}
+
+#[cfg(feature = "client-retail")]
+fn append_constant_assertions(
+    body: &mut String,
+    name: &str,
+    members: &[(&str, sim_data_profile::Constant)],
+) {
+    use sim_data_profile::Constant;
+    use std::fmt::Write;
+
+    for (member, value) in members {
+        let literal = match value {
+            Constant::Num(number) => number.to_string(),
+            Constant::Bool(flag) => flag.to_string(),
+            Constant::Str(text) => format!("{text:?}"),
+        };
+        writeln!(
+            body,
+            "assert(Constants.{name}[{member:?}] == {literal}, '{name}.{member}')"
+        )
+        .unwrap();
+    }
+}
+
 #[test]
 fn documented_enums_have_exactly_the_documented_members() {
     // ExpansionLandingPageConstantsDocumentation.lua, HousingUIDocumentation.lua.
