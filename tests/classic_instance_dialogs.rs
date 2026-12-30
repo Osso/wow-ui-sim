@@ -15,6 +15,7 @@ fn run(env: &WowLuaEnv, lua: &str) {
 #[test]
 fn the_lock_dialog_shows_the_bosses_and_sends_each_answer() {
     let env = classic_env();
+    env.exec("A_Admin.SetManualClock(100)").unwrap();
     for (button, accepted) in [(1, true), (2, false)] {
         run(
             &env,
@@ -48,6 +49,7 @@ fn the_boot_dialog_shows_the_time_until_the_player_must_leave() {
     run(
         &env,
         r#"
+        A_Admin.SetManualClock(100)
         A_Admin.SetInstanceBoot(50)
         local dialog = assert(StaticPopup_FindVisible("INSTANCE_BOOT"), "boot dialog")
         A_Admin.AdvanceTime(10)

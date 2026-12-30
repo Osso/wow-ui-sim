@@ -65,7 +65,7 @@ fn guild_invite_buttons_join_or_refuse() {
                 local click = "{button}" == "Accept" and accept or decline
                 click:Click()
                 assert(not click:IsVisible(), "the window closes")
-                assert(GetGuildInfo("player") == {guild}, tostring(GetGuildInfo("player")))
+                assert(GetGuildInfo("player") == {guild}, "the guild after the click")
                 "#
             ),
         );

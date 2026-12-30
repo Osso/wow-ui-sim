@@ -18,6 +18,7 @@ fn housing_requests_answer_without_houses() {
     run(
         &env,
         r#"
+        A_Admin.SetManualClock(100)
         local answers = {}
         local listener = CreateFrame("Frame")
         listener:RegisterEvent("PLAYER_HOUSE_LIST_UPDATED")
