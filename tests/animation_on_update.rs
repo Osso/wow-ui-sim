@@ -531,7 +531,9 @@ fn play_in_the_other_direction_does_not_turn_a_looping_group() {
         env.exec(&format!("group:SetLooping('{looping}')")).unwrap();
         tick(&env, 0.75);
         assert_eq!(run(&env, "group:Play(true, 0.5)"), "", "{looping}");
-        env.exec("assert(not group:IsReverse())").unwrap();
+        env.exec("group:Finish(); group:Play(true)").unwrap();
+        env.exec("assert(not group:IsReverse() and group:IsPendingFinish())")
+            .unwrap();
         assert_eq!(
             tick(&env, 0.125),
             "b 0.12 p=0.88; group 0.12 true",
@@ -540,8 +542,8 @@ fn play_in_the_other_direction_does_not_turn_a_looping_group() {
     }
 }
 
-/// VERIFIED (clean-room 526): the orders that playback has passed keep their
-/// times. INFERRED: they play again from there.
+/// VERIFIED (clean-room 526): the orders that playback has passed play again,
+/// from their kept times.
 #[test]
 fn a_turned_group_plays_its_earlier_orders_backward() {
     let env = control_fixture();
@@ -595,5 +597,32 @@ fn a_finished_fade_shows_the_end_of_the_new_direction() {
     env.exec("group:Play(true)").unwrap();
     assert!((alpha(0.125) - 1.0).abs() < 0.005);
     env.exec("assert(fade:IsDone() and fade:GetProgress() == 1 and fade:GetElapsed() == 0.75)")
+        .unwrap();
+}
+
+/// VERIFIED (clean-room 526): the turn counts for the first step of the outer
+/// `Play`, which keeps its own offset.
+#[test]
+fn a_turn_inside_on_play_counts_for_the_first_step() {
+    let env = logged_fixture(r#"a = add("a", 1, 1)"#);
+    env.exec(
+        r#"group:SetScript("OnPlay", function(self) write("play"); self:Play(true, 0.5) end)"#,
+    )
+    .unwrap();
+    assert_eq!(
+        run(&env, "group:Play(false, 0.25)"),
+        "play; a plays; a 0.25 p=0.00; a ends; group 0.25 true; done false"
+    );
+}
+
+/// VERIFIED (clean-room 526).
+#[test]
+fn set_playing_turns_a_playing_group_forward_but_not_a_paused_one() {
+    let env = control_fixture();
+    env.exec("group:Restart(true); take()").unwrap();
+    assert_eq!(run(&env, "group:SetPlaying(true)"), "");
+    env.exec("assert(not group:IsReverse()); group:Restart(true); group:Pause()")
+        .unwrap();
+    env.exec("group:SetPlaying(true); assert(group:IsPlaying() and group:IsReverse())")
         .unwrap();
 }

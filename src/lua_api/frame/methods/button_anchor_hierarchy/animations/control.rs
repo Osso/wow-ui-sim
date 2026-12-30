@@ -106,7 +106,8 @@ pub(crate) fn animation_group_finish(state: &mut LuaState) -> LuaResult<u32> {
     })
 }
 
-/// Its argument is not the direction. INFERRED: it plays forward.
+/// Its argument is not the direction.
+/// VERIFIED (clean-room 526): it is `Play` forward without an offset, or `Stop`.
 pub(crate) fn animation_group_set_playing(state: &mut LuaState) -> LuaResult<u32> {
     match stack_val(state, 2) {
         Val::Bool(false) | Val::Nil => animation_group_stop(state),
