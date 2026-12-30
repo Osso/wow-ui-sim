@@ -9,7 +9,7 @@
 //!   wow-cli dump-tree                # Dump frame tree from running server
 //!   wow-cli dump-quads               # Dump cached live GUI quads from running server
 //!   wow-cli screenshot -o out.webp   # Render screenshot via running server
-//!   wow-cli extract-textures         # Extract textures to WebP (standalone)
+//!   wow-cli extract-textures --interface DIR   # Extract textures to WebP (standalone)
 //!   wow-cli convert-texture foo.BLP  # Convert single BLP to WebP (standalone)
 //!   wow-cli generate spells          # Regenerate the spell descriptions from CSVs
 //!   wow-cli generate global-colors   # Regenerate Retail GlobalColor DB2 rows
