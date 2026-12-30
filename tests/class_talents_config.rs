@@ -176,6 +176,19 @@ fn tree_info_has_the_title_and_the_texture_kit_of_the_tree() {
         .unwrap();
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn the_system_of_a_tree_comes_from_the_table_of_the_client() {
+    let env = env();
+    env.exec("assert(C_Traits.GetSystemIDByTreeID(1262) == 61)")
+        .unwrap();
+    let new_on_ptr: Option<i32> = env
+        .eval("return (C_Traits.GetSystemIDByTreeID(1160))")
+        .unwrap();
+    let expected = cfg!(feature = "client-ptr").then_some(39);
+    assert_eq!(new_on_ptr, expected);
+}
+
 #[test]
 fn get_trait_tree_for_unknown_spec_returns_nil() {
     let env = env();

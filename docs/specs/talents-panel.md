@@ -93,6 +93,7 @@ The Blizzard talents UI loaded from `Interface/BlizzardUI/Blizzard_PlayerSpells/
 - [ ] `C_Traits.GetConfigInfo` returns a table with exactly `ID`, `type`, `name`, `treeIDs` and `usesSharedActionBars`. A Generic config (skyriding tree 672, delve companion) has type 3 and false. Its stored name is UNKNOWN; the simulator gives an empty string.
 - [ ] An unknown config and -2 give no value (INFERRED). The view config -3 is a Combat record with the tree of its specialization, but only after `InitializeViewLoadout`.
 - [ ] `GetConfigIDByTreeID` and `GetConfigIDBySystemID` find only Generic configs; without one they return no value (INFERRED). So a class tree has no result, and system 1 gives the skyriding config.
+- [ ] `GetSystemIDByTreeID` uses the `TraitTree` export of the client: Retail 12.1.5.70688, PTR 12.1.7.70668.
 - [ ] `GenericTraitFrame:SetTreeID(672)` shows a button for each visible node of the tree.
 - Known gap: only tree 672 and the delve companion have a Generic config.
 - [ ] `GetNextStarterBuildPurchase` returns the first step that passes the check of `CanPurchaseRank`, else nil, nil. The steps are INFERRED from the tree position; our data has no starter build rows.

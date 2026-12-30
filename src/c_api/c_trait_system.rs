@@ -14,7 +14,10 @@ use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
+#[cfg(not(feature = "client-ptr"))]
 const ROWS: &str = include_str!("../../data/db2/retail-12.1.5.70688/trait-tree-systems.tsv");
+#[cfg(feature = "client-ptr")]
+const ROWS: &str = include_str!("../../data/db2/ptr-12.1.7.70668/trait-tree-systems.tsv");
 
 /// One tree with a trait system. A text is `-` when the tree does not have it.
 struct TreeRow {
