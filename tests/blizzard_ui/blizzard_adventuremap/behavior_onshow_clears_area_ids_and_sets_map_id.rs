@@ -1,3 +1,4 @@
+#![cfg(not(classic_client_api))]
 //! `AdventureMapMixin:OnShow` map-id and inset area reset behavior.
 
 use crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape;

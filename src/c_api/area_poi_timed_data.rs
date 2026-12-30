@@ -1,7 +1,6 @@
 //! PROVENANCE: wago.tools AreaPOI and PlayerCondition 12.1.5.70391 enUS.
 //! AreaPOI SHA256: 22961175efd3e12c33e6543a8672cf56f37a1f92e5b21e81608edeaa13fa3e56
 //! PlayerCondition SHA256: 5d33dde2303b6fe5287c2f1a6d70e80f4b5157a4538b5b2d401f50a86e2b7658
-//! Record equality with the 70688 native evidence is unknown.
 //! Selection: referenced condition exists and its expression field is nonzero.
 
 pub static TIMED_AREA_POIS: &[(i32, bool)] = &[

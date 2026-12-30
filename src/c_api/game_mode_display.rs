@@ -10,8 +10,8 @@ use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 pub use sim_game_rules::{GameModeDisplayState, GameModeRow};
 
-#[cfg(feature = "client-wowforever")]
-pub(super) mod forever;
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+pub(crate) mod mode_selection;
 
 fn selected_record(
     display: &GameModeDisplayState,

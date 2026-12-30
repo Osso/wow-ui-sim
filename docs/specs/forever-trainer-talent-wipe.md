@@ -1,6 +1,6 @@
-# Forever trainer talent wipe
+# Trainer talent wipe (Retail, PTR, Forever)
 
-The original trainer confirmation calls `ConfirmTalentWipe()` with no arguments (Forever 70707 `PlayerScriptDocumentation.lua:143–145`).
+The original trainer confirmation calls `ConfirmTalentWipe()` with no arguments (Forever 70707 `PlayerScriptDocumentation.lua:143–145`; Retail `GameDialogDefs.lua:2362`).
 
 ## What it must do
 
@@ -19,6 +19,7 @@ The original trainer confirmation calls `ConfirmTalentWipe()` with no arguments 
 ## Tests asserting this spec
 
 - `tests/forever_trainer_talent_wipe.rs` confirms two funded quotes after committed purchases.
+- `tests/class_talents_config.rs`: `a_confirmed_talent_wipe_takes_the_price_once` (Retail, PTR).
 
 ## Out of scope
 

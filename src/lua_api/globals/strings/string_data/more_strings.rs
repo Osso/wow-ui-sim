@@ -783,3 +783,29 @@ pub const LFG_CATEGORY_CONSTANTS: &[IntDef] = &[
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 pub const LAIR_LFG_CATEGORY_CONSTANTS: &[IntDef] =
     &[("LE_LFG_CATEGORY_LAIR", 8), ("NUM_LE_LFG_CATEGORYS", 8)];
+
+/// Values of the 12.1.7 and 1.60.1 clients (wowless `wowt` and `wowf`).
+#[cfg(any(feature = "client-ptr", feature = "client-wowforever"))]
+pub const PTR_AND_FOREVER_CONSTANTS: &[IntDef] = &[
+    (
+        "LE_CHARACTER_UNDELETE_RESULT_ERROR_NAME_TAKEN_BY_THIS_ACCOUNT_REGIONAL",
+        8,
+    ),
+    ("LE_CHARACTER_UNDELETE_RESULT_ERROR_PVP_TEAMS_VIOLATION", 9),
+    ("NUM_LE_CHARACTER_UNDELETE_RESULTS", 9),
+    ("LE_UNIT_STAT_SPIRIT", 5),
+    ("NUM_LE_UNIT_STATS", 5),
+];
+
+/// Only the older clients have these names (wowless `wow_classic*`; INFERRED for Wrath).
+#[cfg(not(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+)))]
+pub const SCRIPT_BINDING_CONSTANTS: &[IntDef] = &[
+    ("LE_SCRIPT_BINDING_TYPE_INTRINSIC_PRECALL", 0),
+    ("LE_SCRIPT_BINDING_TYPE_EXTRINSIC", 1),
+    ("LE_SCRIPT_BINDING_TYPE_INTRINSIC_POSTCALL", 2),
+    ("NUM_LE_SCRIPT_BINDING_TYPES", 2),
+];

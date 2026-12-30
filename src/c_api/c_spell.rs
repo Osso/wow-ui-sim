@@ -295,6 +295,8 @@ const SPELL_BOOLEAN_METHODS: &[(&str, SpellScriptFn)] = &[
     ("IsSpellHelpful", is_spell_helpful),
     ("IsSpellHarmful", is_spell_harmful),
     ("IsSpellUsable", is_spell_usable),
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    ("IsSpellDisabled", is_spell_disabled),
     #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
     (
         "TargetSpellChecksItemCondition",
@@ -1222,6 +1224,21 @@ pub(crate) fn has_passive_attribute(sim: &crate::lua_api::SimState, spell_id: u3
         Some(attributes) => attributes & SPELL_PASSIVE_ATTRIBUTE_MASK != 0,
         None => spells::has_flag(spell_id, SpellFlag::Passive),
     }
+}
+
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+const SPELL_DISABLED_API: &str = "C_Spell.IsSpellDisabled";
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+const SPELL_DISABLED_USAGE: &str =
+    "Usage: local disabled = C_Spell.IsSpellDisabled(spellIdentifier)";
+
+/// INFERRED: a spell is disabled by the server, and the simulated server disables none.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+fn is_spell_disabled(state: &mut LuaState) -> LuaResult<u32> {
+    let identifier = stack_val(state, 1);
+    read_retail_spell_identifier(state, identifier, SPELL_DISABLED_API, SPELL_DISABLED_USAGE)?;
+    state.push(Val::Bool(false));
+    Ok(1)
 }
 
 /// VERIFIED on Retail, PTR, Forever and Mists (clean room answer 324, C): the bit 0x40 of

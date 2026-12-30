@@ -125,7 +125,7 @@ fn validate_callback(state: &LuaState) -> LuaResult<Val> {
 }
 
 fn invalid_callback() -> rilua::LuaError {
-    runtime_error("Usage: C_FunctionContainers.CreateCallback(callback)")
+    runtime_error("Usage: C_FunctionContainers.CreateCallback(func)")
 }
 
 fn read_backing(state: &mut LuaState) -> LuaResult<Val> {

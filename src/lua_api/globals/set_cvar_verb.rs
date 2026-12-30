@@ -113,9 +113,13 @@ fn write_cvar(state: &mut LuaState, name: &str, value: &str) -> LuaResult<bool> 
     let old_bag_mode = borrow_state(state)?.cvars.get_bool("combinedBags");
     #[cfg(feature = "client-wowforever")]
     let override_change = gamepad_override_change(state, name, value)?;
+    let changed = borrow_state(state)?.cvars.get(name).as_deref() != Some(value);
     let accepted = borrow_state_mut(state)?.cvars.set(name, value);
     if accepted {
-        dispatch_cvar_update(state, name, value)?;
+        run_cvar_callbacks(state, name)?;
+        if changed {
+            dispatch_cvar_update(state, name, value)?;
+        }
         #[cfg(modern_retail_api)]
         dispatch_combined_bags_change(state, name, old_bag_mode)?;
         #[cfg(feature = "client-wowforever")]
@@ -164,14 +168,19 @@ fn prepare_cvar_write(state: &mut LuaState, name: &str, value: &str) -> LuaResul
 pub(crate) fn set_admin_cvar(state: &mut LuaState, name: &str, value: &str) -> LuaResult<u32> {
     let old_bag_mode = borrow_state(state)?.cvars.get_bool("combinedBags");
     borrow_state_mut(state)?.cvars.set_temporary(name, value);
+    run_cvar_callbacks(state, name)?;
     dispatch_cvar_update(state, name, value)?;
     dispatch_combined_bags_change(state, name, old_bag_mode)?;
     Ok(0)
 }
 
-fn dispatch_cvar_update(state: &mut LuaState, name: &str, value: &str) -> LuaResult<()> {
+fn run_cvar_callbacks(state: &mut LuaState, name: &str) -> LuaResult<()> {
     crate::c_api::game_mode_display::cvar_set_callback(state, name)?;
-    crate::c_api::restricted_actions::update_forced_cvar(state, name)?;
+    crate::c_api::restricted_actions::update_forced_cvar(state, name)
+}
+
+/// Sent only when the text of the value differs (clean-room answer 413, part 7).
+fn dispatch_cvar_update(state: &mut LuaState, name: &str, value: &str) -> LuaResult<()> {
     let name_arg = create_string(state, name);
     let value_arg = create_string(state, value);
     dispatch_event_now(state, "CVAR_UPDATE", &[name_arg, value_arg])

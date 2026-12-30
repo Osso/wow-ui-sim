@@ -1564,6 +1564,8 @@ fn character_select_configuration_warning_popups_track_seen_records() {
 fn exercise_configuration_warning_popups(env: &common::LockedEnv) {
     env.exec(
         r#"
+        -- A queued dialog waits while the narrator question of the first login is open.
+        StaticPopup_Hide("SCREEN_NARRATOR_CHOICE")
         A_Admin.SetConfigurationWarnings({
             { warning = 3, text = "Graphics driver is blocked" },
             { warning = 4, text = "Graphics driver is out of date" },

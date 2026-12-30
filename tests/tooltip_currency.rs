@@ -5,6 +5,7 @@ fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
 
+#[cfg(modern_retail_api)]
 const CURRENCY_TOOLTIP_ROWS: &str = r#"
             local byId = C_TooltipInfo.GetCurrencyByID(ExpectedWatchedID)
             local watched = C_TooltipInfo.GetBackpackToken(1)
@@ -33,6 +34,7 @@ const CURRENCY_TOOLTIP_ROWS: &str = r#"
             return "ok"
             "#;
 
+#[cfg(modern_retail_api)]
 #[test]
 fn c_tooltip_info_currency_getters_expose_seeded_currency_lines() {
     let env = env();
@@ -56,6 +58,7 @@ fn c_tooltip_info_currency_getters_expose_seeded_currency_lines() {
     }
 }
 
+#[cfg(modern_retail_api)]
 fn assert_quantity_is_absent(env: &WowLuaEnv) {
     // R84 §Q4: the traced GetCurrencyByID producer does not publish a top-level quantity.
     let quantity_absent: bool = env

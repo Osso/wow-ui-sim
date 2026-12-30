@@ -22,7 +22,7 @@ pub use template::{
     collect_texture_mixins, get_actor_template, get_anim_group_template, get_font_string_template,
     get_open_templates, get_registered_template_name, get_template, get_template_chain,
     get_template_info, get_template_lifecycle_flags, get_template_scope, get_texture_template,
-    get_texture_template_size, has_child_object_template, has_texture_template,
+    get_texture_template_size, has_child_object_template, has_texture_template, list_templates,
     list_without_open_templates, missing_texture_template, register_actor_template,
     register_anim_group_template, register_font_string_template, register_intrinsic_templates,
     register_template, register_template_with_local_source, register_texture_template,

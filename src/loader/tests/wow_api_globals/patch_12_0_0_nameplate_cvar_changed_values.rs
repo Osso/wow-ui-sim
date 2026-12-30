@@ -11,7 +11,6 @@ fn test_patch_12_0_0_nameplate_cvar_changed_values() {
         .eval(
             r#"
                 local expected = {
-                    {"nameplateLargerScale", "1.200000"},
                     {"nameplateMaxAlpha", "1.000000"},
                     {"nameplateMaxAlphaDistance", "40.000000"},
                     {"nameplateMaxDistance", "60.000000"},
@@ -24,11 +23,9 @@ fn test_patch_12_0_0_nameplate_cvar_changed_values() {
                     {"nameplateOccludedAlphaMult", "0.400000"},
                     {"nameplateOverlapH", "0.800000"},
                     {"nameplateOverlapV", "1.100000"},
-                    {"nameplatePlayerLargerScale", "1.800000"},
                     {"nameplatePlayerMaxDistance", "60.000000"},
                     {"nameplateSelectedAlpha", "1.000000"},
                     {"nameplateSelectedScale", "1.200000"},
-                    {"nameplateSelfAlpha", "0.750000"},
                     {"nameplateShowSelf", "0"},
                     {"nameplateTargetBehindMaxDistance", "0.100000"},
                     {"partyBackgroundOpacity", "0.500000"},

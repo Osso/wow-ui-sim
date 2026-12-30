@@ -13,6 +13,9 @@ pub mod common;
 #[path = "../common/quest_scenario.rs"]
 mod quest_scenario;
 
+#[path = "../absent_namespaces.rs"]
+mod absent_namespaces;
+
 #[path = "../achievement_ui_access_bootstrap_boundaries.rs"]
 mod achievement_ui_access_bootstrap_boundaries;
 
@@ -369,6 +372,9 @@ mod delves_api_inputs;
 
 #[path = "../display_channel_session.rs"]
 mod display_channel_session;
+
+#[path = "../documented_catalog_lists.rs"]
+mod documented_catalog_lists;
 
 #[path = "../duration_core.rs"]
 mod duration_core;

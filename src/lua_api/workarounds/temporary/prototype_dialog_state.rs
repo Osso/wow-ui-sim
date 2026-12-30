@@ -98,7 +98,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(classic_client_api)))]
 mod tests {
     use crate::lua_api::WowLuaEnv;
 

@@ -30,7 +30,7 @@ Development sweep at `3ddcc019c`: 225 rows, 174 OK, 51 exact reviewed gaps. Init
 | Object methods | 13 | Twelve missing heal-prediction methods; one removed frame method still present |
 | CVars | 5 | Removed names still queryable, including case-insensitive aliases |
 | Plain globals | 3 | Totem count/duration and player spell target absent |
-| Events | 2 | Arena event unknown; encounter event remains registerable |
+| Events | 2 | Arena event unknown; encounter event is not registerable |
 | Unprobeable NamePlate | 1 | `CreateFrame('NamePlate')` unsupported; supported acquisition fixture required |
 
 The 12.0.0 baseline changes from 23 to 27 IDs: minimapTrackedInfov2, useCompactPartyFrames, CHAT_MSG_ENCOUNTER_EVENT and FrameScriptObject:SetPreventSecretValues now inherit 12.0.1 removal expectations and remain published. Two speaker-volume removal gaps exposed by supersession were fixed rather than baselined. No old page-coverage ledger is changed.

@@ -83,7 +83,7 @@ fn get_mouse_focus_returns_hovered_frame_userdata() {
 /// The original `/click` command (`SlashCommands.lua`) finds its target with this query.
 #[cfg(not(feature = "client-wrath"))]
 #[test]
-fn get_click_frame_finds_only_named_buttons() {
+fn get_click_frame_finds_a_frame_by_its_global_and_own_name() {
     env()
         .exec(
             r#"
@@ -92,8 +92,27 @@ fn get_click_frame_finds_only_named_buttons() {
             CreateFrame("Frame", "ClickFramePlain", UIParent)
             assert(GetClickFrame("ClickFrameButton") == button)
             assert(GetClickFrame("ClickFrameCheck") == check)
-            assert(GetClickFrame("ClickFramePlain") == nil)
+            assert(GetClickFrame("ClickFramePlain") == ClickFramePlain)
             assert(GetClickFrame("ClickFrameAbsent") == nil)
+            assert(GetClickFrame("clickframeplain") == nil, "the case counts")
+
+            ClickFrameAnonymous = CreateFrame("Frame")
+            assert(GetClickFrame("ClickFrameAnonymous") == nil, "a frame without a name")
+            ClickFrameAlias = button
+            assert(GetClickFrame("ClickFrameAlias") == nil, "another own name")
+            UIParent:CreateTexture("ClickFrameTexture")
+            assert(GetClickFrame("ClickFrameTexture") == nil, "a texture is no frame")
+
+            local cleared = CreateFrame("Frame", "ClickFrameCleared")
+            ClickFrameCleared = nil
+            assert(GetClickFrame("ClickFrameCleared") == nil, "no global")
+            ClickFrameCleared = cleared
+            assert(GetClickFrame("ClickFrameCleared") == cleared)
+            ClickFrameCleared = nil
+            assert(GetClickFrame("ClickFrameCleared") == cleared, "a found frame stays")
+
+            local ok, message = pcall(GetClickFrame)
+            assert(not ok and message:find('Usage: GetClickFrame("name")', 1, true), message)
             "#,
         )
         .unwrap();

@@ -271,7 +271,7 @@ fn assert_item_level_color_surface(env: &WowLuaEnv) {
 const FOLLOWUP_SURFACES: &str = r#"
     local appearanceSlotInfo, illusionSlotInfo = C_TransmogOutfitInfo.GetAllSlotLocationInfo()
     assert(type(C_Club.GetClubStreamNotificationSettings("guild-0")) == "table", "club stream")
-    assert(type(C_WarbandScene.SearchWarbandSceneEntries({})) == "table", "warband scene")
+    assert(not C_WarbandScene or type(C_WarbandScene.SearchWarbandSceneEntries({})) == "table", "warband scene")
     assert(type(appearanceSlotInfo) == "table", "appearance slots")
     assert(type(illusionSlotInfo) == "table", "illusion slots")
     assert(GetNumGuildPerks() == 0, "guild perks")

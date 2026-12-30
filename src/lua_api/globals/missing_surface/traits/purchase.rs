@@ -26,8 +26,9 @@ fn add_rank(sim: &mut SimState, node: &TraitNodeInfo, entry: u32) {
     sim.talents.set_node_rank(node.id, rank + 1);
 }
 
-fn purchase_entry(sim: &mut SimState, node: &TraitNodeInfo, entry: u32) -> bool {
-    let can_purchase = can_purchase(sim, node, entry);
+fn purchase_entry(sim: &mut SimState, node: &TraitNodeInfo, entry: u32, ignore_cost: bool) -> bool {
+    let can_purchase =
+        can_repurchase(sim, node, entry) && (ignore_cost || check_has_currency(node.id, sim));
     if can_purchase {
         add_rank(sim, node, entry);
     }
@@ -36,11 +37,14 @@ fn purchase_entry(sim: &mut SimState, node: &TraitNodeInfo, entry: u32) -> bool 
 
 /// `C_Traits.PurchaseRank`; a choice node without a choice has no entry to buy.
 pub(super) fn purchase_next(sim: &mut SimState, node: u32) -> bool {
-    let Some(node) = TRAIT_NODE_DB.get(&node) else {
-        return false;
-    };
+    TRAIT_NODE_DB
+        .get(&node)
+        .is_some_and(|node| purchase_next_rank(sim, node, false))
+}
+
+fn purchase_next_rank(sim: &mut SimState, node: &TraitNodeInfo, ignore_cost: bool) -> bool {
     let next = ConfigRanks::active(sim).next_entry(node);
-    next.is_some_and(|entry| purchase_entry(sim, node, entry))
+    next.is_some_and(|entry| purchase_entry(sim, node, entry, ignore_cost))
 }
 
 /// Remove all purchased ranks of a node, and its choice.
@@ -62,7 +66,7 @@ pub(super) fn select(sim: &mut SimState, node: u32, entry: Option<u32>) -> bool 
     };
     let ranks = ConfigRanks::active(sim).purchased(node);
     if ranks == 0 {
-        return purchase_entry(sim, node, entry);
+        return purchase_entry(sim, node, entry, false);
     }
     let is_other_choice = is_choice(node)
         && node.entry_ids.contains(&entry)
@@ -84,8 +88,8 @@ fn change_choice(sim: &mut SimState, node: &TraitNodeInfo, entry: u32, ranks: u3
     }
 }
 
-/// `C_Traits.TryPurchaseAllRanks`; true also when it buys nothing.
-pub(crate) fn purchase_all(sim: &mut SimState, node: u32) -> bool {
+/// `C_Traits.TryPurchaseAllRanks` and `PurchaseAllRanks`; true also when it buys nothing.
+pub(crate) fn purchase_all(sim: &mut SimState, node: u32, ignore_cost: bool) -> bool {
     let Some(node) = TRAIT_NODE_DB.get(&node) else {
         return false;
     };
@@ -94,8 +98,8 @@ pub(crate) fn purchase_all(sim: &mut SimState, node: u32) -> bool {
     }
     let needs_choice = is_choice(node) && ConfigRanks::active(sim).choice(node).is_none();
     if needs_choice && let [first, _, ..] = node.entry_ids {
-        purchase_entry(sim, node, *first);
+        purchase_entry(sim, node, *first, ignore_cost);
     }
-    while purchase_next(sim, node.id) {}
+    while purchase_next_rank(sim, node, ignore_cost) {}
     true
 }

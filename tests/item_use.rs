@@ -573,6 +573,7 @@ fn the_slot_of_a_used_recipe_shows_the_learned_spell() {
 #[test]
 fn a_tooltip_shows_the_charges_that_are_left() {
     let env = env();
+    env.publish_tooltip_getters_for_tests();
     run(&env, CHARGES);
     run(
         &env,

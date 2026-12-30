@@ -14,13 +14,13 @@ use crate::c_api::merchant_repair::{bag_repair_quote, equipped_repair_quote};
 use crate::client_profile::ACTIVE;
 use crate::lua_api::frame::methods::core_state::show_or_hide;
 use crate::lua_api::globals::missing_surface::tooltip_info::{
-    tooltip_for_button_spell, trade_skill_item_tooltip, unit_guid,
+    TOOLTIP_GETTERS, tooltip_for_button_spell, trade_skill_item_tooltip, unit_guid,
 };
 use crate::lua_api::globals::real::wrath_spell_slots::SpellSlot;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, call_function_state_multi, create_string,
-    create_table, frame_id_from_stack, frame_ref, table_get, table_set, table_set_num,
-    val_to_string,
+    create_table, frame_id_from_stack, frame_ref, registry_get, table_get, table_set,
+    table_set_num, val_to_string,
 };
 use crate::lua_api::script_helpers::{ScriptRun, get_dispatch_script, run_script_entry_reporting};
 use crate::lua_api::state::SimState;
@@ -34,9 +34,8 @@ pub(super) fn c_tooltip_info_method(
     method: &str,
     args: &[Val],
 ) -> LuaResult<Val> {
-    let globals = Val::Table(state.global);
-    let namespace = table_get(state, globals, "C_TooltipInfo");
-    let func = table_get(state, namespace, method);
+    let getters = registry_get(state, TOOLTIP_GETTERS);
+    let func = table_get(state, getters, method);
     let tooltip = call_function_state(state, func, args)?;
     super::shown_item::stamp_link(state, tooltip, method, args)?;
     Ok(tooltip)

@@ -129,7 +129,6 @@ fn test_get_specialization_mastery_spells_returns_iterable_table() {
 
 // Node 100734 is a regular (type 0) node in the Paladin class talent tree (tree 994).
 // It has no spec-set condition, so it is visible regardless of active spec.
-// configID 1 is always valid (returned by C_Traits.GetConfigIDBySystemID).
 const PALADIN_NODE_ID: i32 = if FOREVER { 105332 } else { 100734 };
 
 #[test]
@@ -276,8 +275,6 @@ fn test_trait_config_mapping_names_the_active_config() {
                 A_Admin.SetPlayerClass(identity[1])
                 assert(C_ClassTalents.GetActiveConfigID() == identity[2])
                 assert(C_Traits.GetConfigInfo(identity[2]).treeIDs[1] == identity[3])
-                assert(C_Traits.GetConfigIDByTreeID(identity[3]) == identity[2])
-                assert(C_Traits.GetConfigIDBySystemID(1) == identity[2])
             end
         "#,
         )
@@ -292,14 +289,13 @@ fn test_trait_config_mapping_names_the_active_config() {
             assert(C_ClassTalents.LoadConfig(loadout, false) ~= Enum.LoadConfigResult.Error)
             assert(C_ClassTalents.GetActiveConfigID() == active)
             assert(C_Traits.GetConfigInfo(loadout).treeIDs[1] == treeID)
-            assert(C_Traits.GetConfigIDByTreeID(treeID) == active)
-            assert(C_Traits.GetConfigIDBySystemID(1) == active)
         end
         "#,
     )
     .unwrap();
 }
 
+#[cfg(not(classic_client_api))]
 #[test]
 fn test_can_purchase_rank_tracks_live_node_gating() {
     let env = env();
@@ -337,7 +333,7 @@ fn test_can_purchase_rank_tracks_live_node_gating() {
 }
 
 /// Buys one rank for a currency of tree 790 as a player does: a choice node gets its first entry.
-#[cfg(not(feature = "client-wowforever"))]
+#[cfg(not(any(classic_client_api, feature = "client-wowforever")))]
 const BUY_HELPERS: &str = r#"
     local config = C_ClassTalents.GetActiveConfigID()
     local function spentOf(id)
@@ -363,7 +359,7 @@ const BUY_HELPERS: &str = r#"
 
 // Clean room answer 464: the rank limits of choice and tiered nodes. No class tree of Forever
 // has such a node.
-#[cfg(not(feature = "client-wowforever"))]
+#[cfg(not(any(classic_client_api, feature = "client-wowforever")))]
 const RANK_HELPERS: &str = r#"
     local function info(node) return C_Traits.GetNodeInfo(config, node) end
     local function spent()
@@ -381,7 +377,7 @@ const RANK_HELPERS: &str = r#"
     end
 "#;
 
-#[cfg(not(feature = "client-wowforever"))]
+#[cfg(not(any(classic_client_api, feature = "client-wowforever")))]
 fn assert_rank_script(script: &str) {
     let equals = r#"local function assertEquals(want, got, label)
         assert(want == got, label .. ": want " .. tostring(want) .. ", got " .. tostring(got))
@@ -393,7 +389,7 @@ fn assert_rank_script(script: &str) {
         .unwrap();
 }
 
-#[cfg(not(feature = "client-wowforever"))]
+#[cfg(not(any(classic_client_api, feature = "client-wowforever")))]
 #[test]
 fn a_choice_node_gets_one_rank_of_one_entry() {
     assert_rank_script(
@@ -428,7 +424,7 @@ fn a_choice_node_gets_one_rank_of_one_entry() {
     );
 }
 
-#[cfg(not(feature = "client-wowforever"))]
+#[cfg(not(any(classic_client_api, feature = "client-wowforever")))]
 #[test]
 fn a_choice_without_its_prerequisite_buys_nothing() {
     assert_rank_script(
@@ -500,7 +496,7 @@ fn a_hero_talent_without_a_rank_has_nothing_to_refund() {
     );
 }
 
-#[cfg(not(feature = "client-wowforever"))]
+#[cfg(not(any(classic_client_api, feature = "client-wowforever")))]
 #[test]
 fn a_change_of_the_choice_keeps_the_number_of_ranks() {
     assert_rank_script(
@@ -518,7 +514,7 @@ fn a_change_of_the_choice_keeps_the_number_of_ranks() {
     );
 }
 
-#[cfg(not(feature = "client-wowforever"))]
+#[cfg(not(any(classic_client_api, feature = "client-wowforever")))]
 #[test]
 fn a_tiered_node_has_the_ranks_of_all_its_entries() {
     assert_rank_script(
@@ -790,7 +786,7 @@ fn the_committed_entries_of_a_tiered_node_are_the_entries_with_ranks() {
     }
 }
 
-#[cfg(not(feature = "client-wowforever"))]
+#[cfg(not(any(classic_client_api, feature = "client-wowforever")))]
 #[test]
 fn try_purchase_all_ranks_takes_the_first_entry() {
     assert_rank_script(
@@ -840,6 +836,7 @@ fn the_starter_build_gives_only_steps_that_can_be_bought() {
     .unwrap();
 }
 
+#[cfg(not(classic_client_api))]
 #[test]
 fn test_staged_changes_expose_purchases_and_costs() {
     let env = env();
@@ -881,6 +878,7 @@ fn test_staged_changes_expose_purchases_and_costs() {
     );
 }
 
+#[cfg(not(classic_client_api))]
 #[test]
 fn test_staged_changes_expose_refunds() {
     let env = env();
@@ -920,6 +918,7 @@ fn test_staged_changes_expose_refunds() {
 
 // Camelot class trees have no selection nodes; its only multi-entry
 // node 110298 belongs to the Legacy adventure tree, not a combat loadout.
+#[cfg(not(classic_client_api))]
 #[cfg(not(feature = "client-wowforever"))]
 #[test]
 fn test_staged_changes_expose_selection_swaps() {

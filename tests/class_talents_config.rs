@@ -16,6 +16,7 @@ fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
 
+#[cfg(not(classic_client_api))]
 #[test]
 fn get_active_config_id_returns_protection_default() {
     let env = env();
@@ -33,6 +34,7 @@ fn get_active_config_id_returns_protection_default() {
     );
 }
 
+#[cfg(not(classic_client_api))]
 #[cfg(not(feature = "client-wowforever"))]
 #[test]
 fn get_config_ids_by_spec_id_returns_two_configs_per_paladin_spec() {
@@ -71,6 +73,7 @@ fn a_new_forever_character_has_no_loadouts() {
     .unwrap();
 }
 
+#[cfg(not(classic_client_api))]
 #[test]
 fn get_config_ids_by_spec_id_returns_empty_for_unknown_spec() {
     let env = env();
@@ -106,6 +109,7 @@ fn get_hero_talent_specs_for_class_spec_returns_array_and_level() {
     assert_eq!(level_for_b, 71, "second return is the unlock level");
 }
 
+#[cfg(not(classic_client_api))]
 #[test]
 fn get_trait_tree_for_spec_returns_tree_id() {
     let env = env();
@@ -133,10 +137,15 @@ fn tree_info_has_only_the_keys_of_the_client() {
     } else if cfg!(feature = "client-ptr") {
         (
             672,
-            "ID=672,cannotRefund=false,gates=table,hideSingleRankNumbers=true",
+            "ID=672,cannotRefund=false,gates=table,hideSingleRankNumbers=true,titleText=Skyriding",
         )
-    } else {
+    } else if cfg!(not(feature = "client-retail")) {
         (672, "ID=672,gates=table,hideSingleRankNumbers=true")
+    } else {
+        (
+            672,
+            "ID=672,gates=table,hideSingleRankNumbers=true,titleText=Skyriding",
+        )
     };
     let keys: String = env()
         .eval(&format!(
@@ -156,6 +165,70 @@ fn tree_info_has_only_the_keys_of_the_client() {
     assert_eq!(keys, expected);
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn tree_info_has_the_title_and_the_texture_kit_of_the_tree() {
+    env()
+        .exec(
+            r#"
+            local drive = C_Traits.GetTreeInfo(1, 1056)
+            assert(drive.titleText == "D.R.I.V.E." and drive.uiTextureKit == "thewarwithin")
+            local blessings = C_Traits.GetTreeInfo(1, 1166)
+            assert(blessings.titleText == "Loa Blessings" and blessings.uiTextureKit == "midnight")
+            local class = C_Traits.GetTreeInfo(1, 790)
+            assert(class.titleText == nil and class.uiTextureKit == nil)
+            "#,
+        )
+        .unwrap();
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn the_system_of_a_tree_comes_from_the_table_of_the_client() {
+    // Skyriding, a tree that only PTR has, a Forever class tree, a Forever legacy tree.
+    let systems: String = env()
+        .eval(
+            r#"
+            local systems = {}
+            for _, tree in ipairs({672, 1160, 1100, 1188}) do
+                table.insert(systems, tostring((C_Traits.GetSystemIDByTreeID(tree))))
+            end
+            return table.concat(systems, ",")
+            "#,
+        )
+        .unwrap();
+    let expected = if cfg!(feature = "client-wowforever") {
+        "nil,nil,10,45"
+    } else if cfg!(feature = "client-ptr") {
+        "1,39,nil,nil"
+    } else {
+        "1,nil,nil,nil"
+    };
+    assert_eq!(systems, expected);
+}
+
+/// Stock `DragonridingUtil.lua` and `SetConfigIDBySystemID` read a missing config as nil.
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_has_no_skyriding_config_and_finds_a_legacy_config_by_system() {
+    env()
+        .exec(
+            r#"
+            assert(C_Traits.GetConfigIDBySystemID(1) == nil)
+            assert(C_Traits.GetConfigIDByTreeID(672) == nil)
+            assert(C_Traits.GetConfigInfo(1) == nil)
+            assert(C_Traits.GetConfigIDBySystemID(45) == 1187)
+            assert(C_Traits.GetConfigIDBySystemID(10) == nil, "class trees have combat configs")
+            "#,
+        )
+        .unwrap();
+}
+
+#[cfg(not(classic_client_api))]
 #[test]
 fn get_trait_tree_for_unknown_spec_returns_nil() {
     let env = env();
@@ -320,7 +393,6 @@ fn the_active_config_has_the_tree_of_each_class_and_specialization() {
                 local text = classID .. ":" .. specID .. ":" .. configID
                 assert(C_Traits.GetConfigInfo(configID).treeIDs[1] == treeID, text)
                 assert(C_ClassTalents.GetTraitTreeForSpec(specID) == treeID, text)
-                assert(C_Traits.GetConfigIDByTreeID(treeID) == configID, text)
                 assert(not tContains(C_ClassTalents.GetConfigIDsBySpecID(specID), configID), text)
                 assert(tContains(C_ClassTalents.GetHeroTalentSpecsForClassSpec(classID, specID),
                     C_ClassTalents.GetActiveHeroTalentSpec()), text)
@@ -920,4 +992,184 @@ fn can_refund_rank_agrees_with_the_node_info() {
         "#,
     )
     .expect("refundable nodes");
+}
+
+#[cfg(not(classic_client_api))]
+const CONFIG_INFO: &str = r#"
+    local COMBAT, GENERIC = 1, 3
+    local function check(config, kind, tree)
+        local info = C_Traits.GetConfigInfo(config)
+        local keys = {}
+        for key in pairs(info) do table.insert(keys, key) end
+        table.sort(keys)
+        local text = config .. ":" .. table.concat(keys, ",")
+        assert(text == config .. ":ID,name,treeIDs,type,usesSharedActionBars", text)
+        assert(info.ID == config and info.type == kind, text)
+        assert(type(info.name) == "string" and info.usesSharedActionBars == false, text)
+        assert(tree == nil or #info.treeIDs == 1 and info.treeIDs[1] == tree, text)
+    end
+    check(C_ClassTalents.GetActiveConfigID(), COMBAT)
+    local skyriding = C_Traits.GetConfigIDByTreeID(672)
+    assert((skyriding ~= nil) == HAS_SKYRIDING)
+    if skyriding then check(skyriding, GENERIC, 672) end
+    check(C_Traits.GetConfigIDByTreeID(9201), GENERIC, 9201)
+    for _, unknown in ipairs({-2, 987654}) do
+        assert(select('#', C_Traits.GetConfigInfo(unknown)) == 0, unknown)
+    end
+    assert(select('#', C_Traits.GetConfigIDByTreeID(987654)) == 0)
+    assert(select('#', C_Traits.GetConfigIDBySystemID(987654)) == 0)
+"#;
+
+/// Clean room answer 514, parts 1 to 3.
+#[cfg(not(classic_client_api))]
+#[test]
+fn a_config_record_has_five_keys_and_an_unknown_config_has_no_record() {
+    let env = env();
+    let has_skyriding = !cfg!(feature = "client-wowforever");
+    env.exec(&format!("HAS_SKYRIDING = {has_skyriding}"))
+        .unwrap();
+    env.exec(CONFIG_INFO).expect("config records");
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn the_view_config_is_a_combat_record_after_its_initialization() {
+    env()
+        .exec(
+            r#"
+        local VIEW = Constants.TraitConsts.VIEW_TRAIT_CONFIG_ID
+        assert(select('#', C_Traits.GetConfigInfo(VIEW)) == 0)
+        C_ClassTalents.InitializeViewLoadout(65, 80)
+        local info = C_Traits.GetConfigInfo(VIEW)
+        assert(info.ID == VIEW and info.type == Enum.TraitConfigType.Combat)
+        assert(info.treeIDs[1] == C_ClassTalents.GetTraitTreeForSpec(65))
+        "#,
+        )
+        .expect("view config");
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever",
+    feature = "client-mists"
+))]
+#[test]
+fn the_generic_configs_are_those_that_their_trees_find() {
+    env()
+        .exec(
+            r#"
+        local configs = C_Traits.GetConfigsByType(Enum.TraitConfigType.Generic)
+        assert(#configs >= 2, #configs)
+        for _, config in ipairs(configs) do
+            local tree = C_Traits.GetConfigInfo(config).treeIDs[1]
+            assert(C_Traits.GetConfigIDByTreeID(tree) == config, config)
+        end
+        "#,
+        )
+        .expect("generic configs");
+}
+
+/// INFERRED: `ignoreCost` leaves out only the currency check.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn purchase_all_ranks_can_ignore_the_cost() {
+    env()
+        .exec(
+            r#"
+        local config = C_ClassTalents.GetActiveConfigID()
+        local tree = C_Traits.GetConfigInfo(config).treeIDs[1]
+        local function find(isWanted)
+            for _, id in ipairs(C_Traits.GetTreeNodes(tree)) do
+                local node = C_Traits.GetNodeInfo(config, id)
+                if node.isVisible and not node.subTreeID and #node.entryIDs == 1 and isWanted(node) then
+                    return id
+                end
+            end
+        end
+        local function buyable(node) return node.canPurchaseRank end
+        local node = find(buyable)
+        while node do
+            assert(C_Traits.PurchaseAllRanks(config, node, false))
+            node = find(buyable)
+        end
+        local unpaid = assert(find(function(info)
+            return info.isAvailable and info.meetsEdgeRequirements and info.currentRank < info.maxRanks
+        end), "no open node without points")
+        local before = C_Traits.GetNodeInfo(config, unpaid).ranksPurchased
+        assert(C_Traits.PurchaseAllRanks(config, unpaid, false))
+        assert(C_Traits.GetNodeInfo(config, unpaid).ranksPurchased == before)
+        assert(C_Traits.PurchaseAllRanks(config, unpaid, true))
+        local after = C_Traits.GetNodeInfo(config, unpaid)
+        assert(after.ranksPurchased == after.maxRanks)
+        assert(C_Traits.PurchaseAllRanks(987654, unpaid, true) == false)
+        "#,
+        )
+        .expect("purchase of all ranks");
+}
+
+/// A visible node with one entry and no rank.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+const FREE_NODE: &str = r#"
+    function freeNode(config, tree)
+        for _, id in ipairs(C_Traits.GetTreeNodes(tree)) do
+            local info = C_Traits.GetNodeInfo(config, id)
+            if info.isVisible and info.type == Enum.TraitNodeType.Single and info.ranksPurchased == 0 then
+                return id, info.entryIDs[1]
+            end
+        end
+        error("no visible node without ranks")
+    end
+"#;
+
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_viewed_loadout_shows_its_own_ranks() {
+    let env = env();
+    env.exec(FREE_NODE).unwrap();
+    env.exec(
+        r#"
+        local view, active = Constants.TraitConsts.VIEW_TRAIT_CONFIG_ID, C_ClassTalents.GetActiveConfigID()
+        assert(C_ClassTalents.ViewLoadout({}) == false, "no view specialization yet")
+        C_ClassTalents.InitializeViewLoadout(70, 80)
+        local tree = C_ClassTalents.GetTraitTreeForSpec(70)
+        assert(C_Traits.GetConfigInfo(view).treeIDs[1] == tree)
+        local node, entry = freeNode(view, tree)
+        local before = C_Traits.GetNodeInfo(active, node).ranksPurchased
+        local rows = {{nodeID = node, ranksGranted = 0, ranksPurchased = 1, selectionEntryID = entry}}
+        assert(C_ClassTalents.ViewLoadout(rows, "text") == true)
+        assert(C_Traits.GetNodeInfo(view, node).ranksPurchased == 1)
+        assert(C_Traits.GetNodeInfo(active, node).ranksPurchased == before)
+        assert(C_ClassTalents.GetActiveConfigID() == active)
+        C_ClassTalents.InitializeViewLoadout(70, 80)
+        assert(C_Traits.GetNodeInfo(view, node).ranksPurchased == 0)
+        local ok, text = pcall(C_ClassTalents.ViewLoadout, {{nodeID = node}})
+        assert(not ok and text:find("ViewLoadout", 1, true), text)
+        "#,
+    )
+    .unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_confirmed_talent_wipe_takes_the_price_once() {
+    let env = env();
+    env.exec(FREE_NODE).unwrap();
+    env.exec(
+        r#"
+        A_Admin.SetGlobalObservations('{"talentMasterInRange":true}')
+        A_Admin.SetMoney(100000)
+        local active = C_ClassTalents.GetActiveConfigID()
+        local node = freeNode(active, C_Traits.GetConfigInfo(active).treeIDs[1])
+        A_Admin.SetTalentRank(node, 1)
+        ConfirmTalentWipe()
+        assert(GetMoney() == 100000 and C_Traits.GetNodeInfo(active, node).ranksPurchased == 1)
+        A_Admin.FireEvent("CONFIRM_TALENT_WIPE", 5000, 1)
+        ConfirmTalentWipe()
+        ConfirmTalentWipe()
+        assert(GetMoney() == 95000)
+        assert(C_Traits.GetNodeInfo(active, node).ranksPurchased == 0)
+        "#,
+    )
+    .unwrap();
 }

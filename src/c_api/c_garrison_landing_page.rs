@@ -9,7 +9,7 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
 const EMPTY_GARRISON_TYPE: u32 = 0;
-const COVENANT_GARRISON_TYPE: u8 = 111;
+pub(super) const COVENANT_GARRISON_TYPE: u8 = 111;
 const GARRISON_TYPE_KEY_MODULUS: f64 = 256.0;
 
 #[derive(Clone, Debug)]

@@ -43,6 +43,8 @@ fn register_consumer_queries(
     table_set_rust_fn_static(state, namespace, "IsSilenced", is_silenced)?;
     // Retail and Forever SocialRestrictionsDocumentation.lua:19–25; R88h116.
     table_set_rust_fn_static(state, namespace, "CanReceiveChat", can_receive_chat)?;
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    table_set_rust_fn_static(state, namespace, "CanSendChat", can_send_chat)?;
     table_set_rust_fn_static(
         state,
         namespace,
@@ -140,6 +142,21 @@ fn can_receive_chat(state: &mut LuaState) -> LuaResult<u32> {
         .social_restrictions
         .chat_reception_blocked;
     state.push(Val::Bool(!blocked));
+    Ok(1)
+}
+
+/// INFERRED: each restriction that stops the own messages.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+fn can_send_chat(state: &mut LuaState) -> LuaResult<u32> {
+    let can_send = {
+        let sim = borrow_state(state)?;
+        let restrictions = &sim.social_restrictions;
+        !(restrictions.is_muted
+            || restrictions.is_silenced
+            || restrictions.is_squelched
+            || restrictions.chat_disabled)
+    };
+    state.push(Val::Bool(can_send));
     Ok(1)
 }
 

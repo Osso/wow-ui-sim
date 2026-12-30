@@ -33,6 +33,7 @@ fn open_talents(env: &wow_ui_sim::lua_api::WowLuaEnv) {
     .expect("Failed to open talents");
 }
 
+#[cfg(not(classic_client_api))]
 #[cfg(not(feature = "client-wowforever"))]
 fn max_points_for_currency(currency_id: u32) -> u32 {
     let flags = TRAIT_CURRENCY_DB
@@ -337,6 +338,7 @@ fn keybind_n_loads_blizzard_player_spells_and_shows_talents() {
 }
 
 post_wrath_ui_fixture! {
+#[cfg(not(classic_client_api))]
 #[test]
 fn starter_build_highlight_uses_player_spells_talent_ui_call_path() {
     test_timeout! {
@@ -429,6 +431,7 @@ post_wrath_ui_fixture! {
 // Forever has no loadout export menu: Camelot InitializeLoadSystem hides
 // LoadSystem without sentinels (Blizzard_PlayerSpells/Camelot/ClassTalents/
 // Blizzard_ClassTalentsFrame.lua:243-247).
+#[cfg(not(classic_client_api))]
 #[cfg(not(feature = "client-wowforever"))]
 #[test]
 fn player_spells_export_disabled_callback_tracks_unspent_hero_points() {
@@ -646,6 +649,7 @@ fn player_spells_tiered_button_costs_aggregate_real_trait_data() {
 }
 
 post_wrath_ui_fixture! {
+#[cfg(not(classic_client_api))]
 #[test]
 fn player_spells_view_loadout_uses_trait_tree_for_imported_spec() {
     test_timeout! {

@@ -22,6 +22,7 @@ use std::sync::LazyLock;
 pub(crate) mod c_traits;
 mod class_talents;
 mod conditions;
+pub(crate) mod configs;
 mod gates;
 mod notices;
 pub(crate) mod purchase;
@@ -31,12 +32,12 @@ pub(crate) mod refund;
 pub(crate) mod refund_all;
 
 use conditions::{VISIBLE, conditions, pool_is_met};
+use configs::{GENERIC_CONFIG_ID, GENERIC_TRAIT_TREE_ID, VIEW_CONFIG_ID};
 use ranks::{ConfigRanks, entry_max_ranks};
 
 type LuaTableRef = rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>;
 
 const DELVES_COMPANION_CONFIG_ID: i32 = 9201;
-const GENERIC_CONFIG_ID: i32 = 1;
 const DELVES_COMPANION_TRAIT_TREE_ID: u32 = 9201;
 const DELVES_COMPANION_NODE_IDS: [u32; 3] = [9301, 9302, 9303];
 const ACTIVE_ENTRY_HASH_FIELDS: usize = 2;
@@ -63,19 +64,6 @@ pub(crate) fn player_spec_id(state: &crate::lua_api::SimState) -> Option<u32> {
     specializations::specs_for_class(state.player.class_index as u32)
         .nth(state.player.active_spec_index.max(1) as usize - 1)
         .map(|spec| spec.id)
-}
-
-fn config_name(config_id: i32) -> &'static str {
-    match config_id {
-        DELVES_COMPANION_CONFIG_ID => "Delves Companion",
-        101 => "Holy Mythic+",
-        102 => "Holy Raid",
-        201 => "Protection Raid",
-        202 => "Protection Mythic+",
-        301 => "Retribution Raid",
-        302 => "Retribution Mythic+",
-        _ => "Default Loadout",
-    }
 }
 
 /// The spells that the committed ranks of the active class talents give.
@@ -611,7 +599,6 @@ fn spec_id_for_config_query(config_id: i32, sim: &crate::lua_api::SimState) -> O
 /// specialization, so that it shows no talents of the present one.
 fn is_config_without_spec(config_id: i32) -> bool {
     const STARTER_BUILD_CONFIG_ID: i32 = -2;
-    const VIEW_CONFIG_ID: i32 = -3;
     let known = [
         GENERIC_CONFIG_ID,
         DELVES_COMPANION_CONFIG_ID,
@@ -659,7 +646,7 @@ fn inspect_node_runtime_fields(
     config: i32,
     node: &crate::traits::TraitNodeInfo,
 ) -> NodeDbRuntimeFields {
-    let spec = inspect_talents::inspected_spec(sim);
+    let spec = spec_id_for_config_query(config, sim);
     let ranks = ConfigRanks::of_config(sim, config);
     NodeDbRuntimeFields {
         has_free_rank: ranks.has_free_rank(node),
@@ -839,54 +826,23 @@ fn trait_tree_id_for_config(state: &LuaState, config_id: i32) -> Option<u32> {
     }
 
     if config_id == GENERIC_CONFIG_ID {
-        return Some(672);
+        return Some(GENERIC_TRAIT_TREE_ID);
     }
 
+    let sim = borrow_state(state).ok()?;
+    if config_id == VIEW_CONFIG_ID {
+        return sim
+            .talents
+            .view_spec_id
+            .and_then(class_talent_tree_for_spec);
+    }
     talent_state::seeded_config_spec_id(config_id)
         .and_then(class_talent_tree_for_spec)
         .or_else(|| {
-            borrow_state(state).ok().and_then(|sim| {
-                let talents = &sim.talents;
-                let loaded_group = talents
-                    .forever
-                    .loaded_configs
-                    .iter()
-                    .any(|row| row.is_combat && row.id == config_id);
-                (talents.is_active_config(config_id) || loaded_group)
-                    .then(|| class_talent_tree_for_spec(talents.active_spec_id))
-                    .flatten()
-            })
+            configs::is_loaded_combat_config(&sim, config_id)
+                .then(|| class_talent_tree_for_spec(sim.talents.active_spec_id))
+                .flatten()
         })
-}
-
-fn config_id_for_tree_id(state: &LuaState, tree_id: u32) -> Option<i32> {
-    // INFERRED R88h96: simulator-local opaque configuration identifiers use
-    // the corresponding stable database tree IDs, not claimed native IDs.
-    if legacy_tree(tree_id) {
-        return Some(tree_id as i32);
-    }
-    if tree_id == DELVES_COMPANION_TRAIT_TREE_ID {
-        return Some(DELVES_COMPANION_CONFIG_ID);
-    }
-
-    if tree_id == 672 {
-        return Some(GENERIC_CONFIG_ID);
-    }
-
-    borrow_state(state).ok().and_then(|sim| {
-        let active_config_id = sim.talents.active_config_id;
-        (trait_tree_id_for_config(state, active_config_id) == Some(tree_id))
-            .then_some(active_config_id)
-    })
-}
-
-fn config_id_for_system_id(state: &LuaState, system_id: i32) -> Option<i32> {
-    match system_id {
-        1 => borrow_state(state)
-            .ok()
-            .map(|sim| sim.talents.active_config_id),
-        _ => None,
-    }
 }
 
 fn trait_system_flags_for_config(state: &LuaState, config_id: i32) -> u32 {

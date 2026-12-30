@@ -17,6 +17,8 @@ pub(crate) enum NumberKind {
     Int32,
     Uint32,
     Float,
+    /// `WOWMONEY`: clean-room 507.
+    Money,
 }
 
 impl NumberKind {
@@ -25,15 +27,17 @@ impl NumberKind {
             Self::Int32 => f64::from(i32::MIN)..=f64::from(i32::MAX),
             Self::Uint32 => 0.0..=f64::from(u32::MAX),
             Self::Float => f64::from(f32::MIN)..=f64::from(f32::MAX),
+            Self::Money => 0.0..=9_007_199_254_740_991.0,
         }
     }
 
-    /// The digits of the float limits are INFERRED.
+    /// The digits of the float limits and the money text are INFERRED.
     fn range_reason(self) -> &'static str {
         match self {
             Self::Int32 => "outside of expected range -2147483648 to 2147483647",
             Self::Uint32 => "outside of expected range 0 to 4294967295",
             Self::Float => "outside of expected range -3.402823e+38 to 3.402823e+38",
+            Self::Money => "outside of expected range 0 to 9007199254740991",
         }
     }
 

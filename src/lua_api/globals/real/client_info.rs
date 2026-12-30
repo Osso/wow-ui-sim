@@ -18,6 +18,12 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     // Retail and Forever ExpansionDocumentation.lua:10.
     LuaApiMut::register_function(lua, "CanUpgradeToCurrentExpansion", can_upgrade_expansion)?;
     LuaApiMut::register_function(lua, "GetLocale", get_locale)?;
+    #[cfg(modern_retail_api)]
+    LuaApiMut::register_function(
+        lua,
+        "DoesCurrentLocaleSellExpansionLevels",
+        does_locale_sell_expansion_levels,
+    )?;
     LuaApiMut::register_function(
         lua,
         "IsCharacterTimerunning",
@@ -25,6 +31,9 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     )?;
     LuaApiMut::register_function(lua, "IsMacClient", is_mac_client)?;
     LuaApiMut::register_function(lua, "IsWindowsClient", is_windows_client)?;
+    LuaApiMut::register_function(lua, "Is64BitClient", is_64_bit_client)?;
+    LuaApiMut::register_function(lua, "IsDemonHunterAvailable", is_demon_hunter_available)?;
+    crate::lua_api::workarounds::permanent::absent_client_services::register(lua)?;
     super::global_observations::register_all(lua)?;
     super::unit_observations::register_all(lua)?;
     super::portraits::register(lua)?;
@@ -150,6 +159,16 @@ fn get_max_level_for_player_expansion(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(modern_retail_api)]
+fn does_locale_sell_expansion_levels(state: &mut LuaState) -> LuaResult<u32> {
+    // VERIFIED (clean-room answer 508): false for the regions CN, TW and KR only.
+    let sells = !["CN", "TW", "KR"]
+        .iter()
+        .any(|region| SIMULATOR_LOCALE.ends_with(region));
+    state.push(Val::Bool(sells));
+    Ok(1)
+}
+
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_locale(state: &mut LuaState) -> LuaResult<u32> {
     let locale = create_string(state, SIMULATOR_LOCALE);
@@ -166,6 +185,19 @@ fn is_mac_client(state: &mut LuaState) -> LuaResult<u32> {
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn is_windows_client(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Bool(cfg!(target_os = "windows")));
+    Ok(1)
+}
+
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+fn is_64_bit_client(state: &mut LuaState) -> LuaResult<u32> {
+    state.push(Val::Bool(cfg!(target_pointer_width = "64")));
+    Ok(1)
+}
+
+/// INFERRED (clean-room answer 512): a constant of the client.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+fn is_demon_hunter_available(state: &mut LuaState) -> LuaResult<u32> {
+    state.push(Val::Bool(true));
     Ok(1)
 }
 

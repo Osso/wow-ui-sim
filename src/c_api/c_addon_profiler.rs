@@ -1,5 +1,10 @@
 //! C_AddOnProfiler: per-addon and application performance metrics.
 
+#[cfg(modern_retail_api)]
+mod measured_call;
+#[cfg(modern_retail_api)]
+pub use measured_call::MeasuredCall;
+
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_table, table_get, table_set_num, val_to_string,
 };
@@ -45,6 +50,10 @@ const C_ADDON_PROFILER_METHODS: &[(&str, RustLuaFn)] = &[
         c_addon_profiler_check_for_performance_message,
     ),
     ("IsEnabled", c_addon_profiler_is_enabled),
+    #[cfg(modern_retail_api)]
+    ("MeasureCall", measured_call::measure_call),
+    #[cfg(modern_retail_api)]
+    ("AddMeasuredCallEvent", measured_call::add_event),
 ];
 
 pub fn register_c_addon_profiler(state: &mut LuaState) -> LuaResult<()> {

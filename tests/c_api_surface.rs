@@ -449,6 +449,7 @@ fn c_api_temporary_shims_module_is_removed() {
     );
 }
 
+#[cfg(not(classic_client_api))]
 #[test]
 fn c_api_reorg_keeps_core_namespaces_registered() {
     let env = env();
@@ -501,6 +502,7 @@ fn c_api_reorg_keeps_core_namespaces_registered() {
     assert!(namespaces.12, "C_FogOfWar should stay registered");
 }
 
+#[cfg(not(classic_client_api))]
 #[test]
 fn c_fog_of_war_unknown_id_keeps_default_shape() {
     let env = env();
@@ -707,6 +709,7 @@ fn transmog_sets_availability_tracks_character_eligibility_and_collection() {
     "#).unwrap();
 }
 
+#[cfg(not(classic_client_api))]
 #[test]
 fn level_link_spell_lock_defaults_are_not_c_api_temporary_shims() {
     let temporary_shims = c_api_temporary_shims_source();
@@ -722,6 +725,7 @@ fn level_link_spell_lock_defaults_are_not_c_api_temporary_shims() {
     );
 }
 
+#[cfg(not(classic_client_api))]
 #[test]
 fn campaign_covenant_placeholder_defaults_are_not_c_api_temporary_shims() {
     let temporary_shims = c_api_temporary_shims_source();
@@ -769,6 +773,7 @@ fn contribution_collector_defaults_are_not_c_api_temporary_shims() {
     );
 }
 
+#[cfg(not(classic_client_api))]
 #[test]
 fn prototype_dialog_temporary_state_is_not_c_api_temporary_shim() {
     let temporary_shims = c_api_temporary_shims_source();
@@ -1008,6 +1013,7 @@ fn display_safe_area_defaults_are_permanent_shims() {
     );
 }
 
+#[cfg(not(classic_client_api))]
 #[test]
 fn fog_of_war_lookup_surface_is_permanent_shim() {
     let c_api = include_str!("../src/c_api/mod.rs");

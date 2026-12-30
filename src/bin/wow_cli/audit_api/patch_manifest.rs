@@ -802,6 +802,13 @@ fn validate_behavioral_contract(row: &PatchAuditRow) -> Result<(), String> {
     ))
 }
 
+/// A reason may follow the fixed sentence.
+fn has_provenance_only_note(row: &PatchAuditRow) -> bool {
+    row.notes
+        .as_deref()
+        .is_some_and(|notes| notes.starts_with(PROVENANCE_ONLY_NOTE))
+}
+
 fn validate_provenance_only_contract(row: &PatchAuditRow) -> Result<(), String> {
     if !row.provenance_only {
         return Err(format!(
@@ -831,9 +838,9 @@ fn validate_provenance_only_contract(row: &PatchAuditRow) -> Result<(), String> 
             row.id
         ));
     }
-    if row.notes.as_deref() != Some(PROVENANCE_ONLY_NOTE) {
+    if !has_provenance_only_note(row) {
         return Err(format!(
-            "row {} provenance-only notes must be exactly {PROVENANCE_ONLY_NOTE:?}",
+            "row {} provenance-only notes must start with {PROVENANCE_ONLY_NOTE:?}",
             row.id
         ));
     }
@@ -2069,10 +2076,9 @@ mod tests {
             let manifest = parse_manifest(&json).expect("manifest should parse");
             for row in manifest.rows {
                 if row.provenance_only {
-                    assert_eq!(
-                        row.notes.as_deref(),
-                        Some(PROVENANCE_ONLY_NOTE),
-                        "{} row {} provenance-only note must be canonical",
+                    assert!(
+                        has_provenance_only_note(&row),
+                        "{} row {} provenance-only note must start with the canonical sentence",
                         path.display(),
                         row.id
                     );

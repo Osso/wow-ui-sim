@@ -254,7 +254,7 @@ fn unit_name_is_public_for_players_in_active_pvp_match() {
         env.exec(&format!(
             r#"
             local name = UnitName('{unit}')
-            assert(name ~= nil and select('#', UnitName('{unit}')) == 1)
+            assert(name ~= nil and select('#', UnitName('{unit}')) == 2)
             assert(issecretvalue(name) == {name_secret}, 'UnitName secrecy')
             assert(issecretvalue(UnitNameUnmodified('{unit}')) == {unmodified_secret},
                 'UnitNameUnmodified keeps identity rules')

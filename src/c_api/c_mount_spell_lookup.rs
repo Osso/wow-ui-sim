@@ -1,7 +1,9 @@
 //! Mount links and display rows over the existing mount records.
 
 use super::helpers::ensure_namespace;
-use crate::lua_api::methods::{borrow_state, create_string};
+use crate::lua_api::methods::{
+    borrow_state, create_string, create_table, create_table_with_fields,
+};
 use crate::lua_api::state_types::{
     MountData, MountDisplayRow, MountLinkSelection, RetailMountLinkInputs, WorldState,
 };
@@ -11,7 +13,6 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    let namespace = ensure_namespace(state, "C_MountJournal")?;
     if crate::client_profile::registers_retail_12_1_models() {
         super::register_namespace_function_from_r88y(
             state,
@@ -22,6 +23,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     }
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
         // Forever MountJournalDocumentation.lua:53, supplied mount display rows.
+        let namespace = ensure_namespace(state, "C_MountJournal")?;
         table_set_rust_fn_static(
             state,
             namespace,
@@ -169,7 +171,6 @@ mod tests {
 
 // Retail 70688: preserve provider order and duplicates; skip zero-valued rows.
 fn read_mount_displays(state: &mut LuaState) -> LuaResult<u32> {
-    use crate::lua_api::methods::create_table;
     let mount = u32::from_stack(state, 1)?;
     let displays = borrow_state(state)?
         .world
@@ -196,6 +197,53 @@ fn read_mount_displays(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // MountJournalDocumentation.lua:160. Project the same metadata as the by-ID query through the display filter.
+/// `GetMountAllCreatureDisplayInfoByID(mountID)`: the display rows of the mount.
+/// Clients without display rows give an empty table.
+pub(crate) fn mount_all_displays(state: &mut LuaState) -> LuaResult<u32> {
+    let mount_id = u32::from_stack(state, 1)?;
+    push_mount_displays(state, mount_id)
+}
+
+/// `GetDisplayedMountAllCreatureDisplayInfo(mountIndex)`: nothing for an unknown index.
+pub(crate) fn displayed_mount_all_displays(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_api::globals::font_strings_collection::mount_journal::displayed_mount;
+    let index = i32::from_stack(state, 1)?;
+    let mount_id = displayed_mount(&*borrow_state(state)?, index).map(|mount| mount.mount_id);
+    match mount_id {
+        Some(mount_id) => push_mount_displays(state, mount_id),
+        None => Ok(0),
+    }
+}
+
+/// INFERRED: `isVisible` is the test that also selects the display of a mount link.
+fn push_mount_displays(state: &mut LuaState, mount_id: u32) -> LuaResult<u32> {
+    let displays: Vec<(u32, bool)> = {
+        let sim = borrow_state(state)?;
+        let rows = sim.world.mount_display_rows.get(&mount_id);
+        rows.into_iter()
+            .flatten()
+            .filter(|row| row.display_id != 0)
+            .map(|row| {
+                let is_visible = display_passes(row, &sim.world.retail_mount_link);
+                (row.display_id, is_visible)
+            })
+            .collect()
+    };
+    let result = create_table(state);
+    state.push(result);
+    for (index, (display_id, is_visible)) in displays.into_iter().enumerate() {
+        let row = create_table_with_fields(
+            state,
+            &[
+                ("creatureDisplayID", Val::Num(f64::from(display_id))),
+                ("isVisible", Val::Bool(is_visible)),
+            ],
+        );
+        super::helpers::set_table_array(state, result, index as i64 + 1, row);
+    }
+    Ok(1)
+}
+
 #[cfg(feature = "retail-12-1-5")]
 pub(crate) fn displayed_mount_extra(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::globals::font_strings_collection::mount_journal::{

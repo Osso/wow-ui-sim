@@ -29,6 +29,7 @@ fn active_floor_1_returns_true() {
         s.torghast = TorghastState {
             active: true,
             floor: 1,
+            ..Default::default()
         };
     }
     let in_tower: bool = env.eval("return IsInJailersTower()").unwrap();
@@ -46,6 +47,7 @@ fn active_floor_2_returns_false() {
         s.torghast = TorghastState {
             active: true,
             floor: 2,
+            ..Default::default()
         };
     }
     let in_tower: bool = env.eval("return IsInJailersTower()").unwrap();
@@ -66,6 +68,7 @@ fn inactive_floor_1_returns_false() {
         s.torghast = TorghastState {
             active: false,
             floor: 1,
+            ..Default::default()
         };
     }
     let result: bool = env.eval("return IsOnGroundFloorInJailersTower()").unwrap();
@@ -85,6 +88,7 @@ fn mutation_reflects_live() {
         s.torghast = TorghastState {
             active: true,
             floor: 1,
+            ..Default::default()
         };
     }
 

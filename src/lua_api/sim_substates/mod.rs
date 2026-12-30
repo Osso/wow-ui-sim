@@ -459,6 +459,11 @@ pub struct VoiceChatState {
     /// Explicit Speak For Me activity; false default is simulator policy.
     /// Independent of transcription, permission and channel state.
     pub is_speak_for_me_active: bool,
+    /// Permission for Speak For Me. VERIFIED (clean-room answer 508): the locale decides, not
+    /// the voice login; enUS has it.
+    pub is_speak_for_me_allowed: bool,
+    /// Supplied push-to-talk button; `None` while it does not matter (INFERRED).
+    pub push_to_talk_pressed: Option<bool>,
     /// Simulated channel list. Drives `GetChannels`, `GetChannel`, etc.
     pub channels: Vec<VoiceChannel>,
     /// ID of the currently active channel, or None. Drives `GetActiveChannelID`.
@@ -505,6 +510,8 @@ impl Default for VoiceChatState {
             talking: false,
             is_transcribing: false,
             is_speak_for_me_active: false,
+            is_speak_for_me_allowed: true,
+            push_to_talk_pressed: None,
             channels: seeded_voice_channels(),
             active_channel_id: None,
             connection_status: 2,
@@ -662,6 +669,10 @@ pub struct GossipPoiInfo {
 pub struct TorghastState {
     pub active: bool,
     pub floor: i32,
+    /// Layers 4 to 6 wait for their opening date.
+    pub second_row_locked: bool,
+    /// Layers 7 and above wait for their opening date.
+    pub third_row_locked: bool,
 }
 
 /// Single reputation-tab row. Drives the classic `GetFactionInfoByID(id)` and the

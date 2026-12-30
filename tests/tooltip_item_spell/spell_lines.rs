@@ -141,6 +141,7 @@ fn test_set_spell_by_id_get_left_line_does_not_invent_value_color_segments() {
 #[test]
 fn test_add_line_does_not_invent_processing_info_value_color_segments() {
     let env = WowLuaEnv::new().unwrap();
+    env.publish_tooltip_getters_for_tests();
     crate::common::load_color_globals(&env);
 
     let (spell, text) = UNCOLORED_SPELL;

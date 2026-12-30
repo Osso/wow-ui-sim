@@ -180,6 +180,11 @@ Known gaps of the limits:
 - Asserting the inferred association between user AddOns-directory inputs and native phase three.
 - Adding a blanket ordinary-to-secure copy; transitive publication remains UNKNOWN.
 
+### Source locations of XML frames
+
+- [ ] VERIFIED (upstream suite, `WowlessErrorQueue`, `enableSourceLocationLookup` 0): `GetSourceLocation()` of an XML frame is `UnknownFile:<line of its element>`. A child of a template has the line of the child element in the template, also when Lua `CreateFrame` applies the template. The frame that Lua creates has line 0. INFERRED: this is the same on Retail, PTR and Forever.
+- UNKNOWN: the text with the lookup on, and the record of XML regions. The simulator gives the folder of the addon. Test: `wowless_loader_chunknames::xml_frames_keep_the_line_of_their_element`.
+
 ### Forever source locations
 
 - **VERIFIED (Forever active cache):** `Blizzard_SharedXMLBase/Blizzard_SharedXMLBase.toc` selects `Pools.lua`, whose line 866 excludes the library while line 819 constructs textures. `FrameScriptDocumentation.lua:10` declares the API.

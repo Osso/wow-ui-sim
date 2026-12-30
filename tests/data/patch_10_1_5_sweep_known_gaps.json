@@ -1,9 +1,4 @@
 [
-  "wt-global-api-C_Commentator.GetPlayerItemCooldownInfo-26",
-  "wt-global-api-C_Commentator.GetPlayerItemCooldownInfoByUnit-25",
-  "wt-global-api-C_Commentator.SetBlocklistedItemCooldowns-27",
-  "wt-global-api-C_Commentator.SetRequestedItemCooldowns-28",
   "wt-global-api-C_EncounterJournal.GetEncounterJournalLink-47",
-  "wt-global-api-C_TradeSkillUI.IsEnchantTargetValid-88",
   "wt-global-api-UpdateUIParentPosition-61"
 ]

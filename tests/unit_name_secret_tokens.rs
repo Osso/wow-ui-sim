@@ -25,8 +25,8 @@ fn unit_name_secret_tokens_public_names_and_provider_arity() {
         r#"
         assert(UnitName('player') == 'UnitName Fixture Player')
         assert(UnitName('target') == 'UnitName Fixture Target')
-        assert(select('#', UnitName('player')) == 1)
-        assert(select('#', UnitName('target')) == 1)
+        assert(select('#', UnitName('player')) == 2)
+        assert(select('#', UnitName('target')) == 2)
         local playerName, playerServer = UnitName('player')
         local targetName, targetServer = UnitName('target')
         assert(playerName == 'UnitName Fixture Player' and playerServer == nil)

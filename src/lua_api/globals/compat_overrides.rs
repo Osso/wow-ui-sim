@@ -26,8 +26,8 @@
 
 use crate::lua_api::SimState;
 use crate::lua_api::methods::{
-    borrow_state_mut, extract_frame_id, frame_ref, registry_get, registry_set, state_handle,
-    table_get_static, val_to_string,
+    borrow_state_mut, call_function_state, extract_frame_id, frame_ref, registry_get, registry_set,
+    state_handle, table_get_static, val_to_string,
 };
 use crate::lua_bridge::stack_val;
 use rilua::stdlib::base::{lua_ipairs, lua_next};
@@ -161,8 +161,22 @@ fn install_dumpobject(lua: &mut rilua::Lua) -> LuaResult<()> {
     Ok(())
 }
 
+/// The first result of the `__dump` metamethod of the object, else nil (wowless).
 fn dumpobject(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Nil);
+    let object = stack_val(state, 1);
+    let metatable = match object {
+        Val::Table(table) => state.gc.tables.get(table).and_then(|t| t.metatable()),
+        Val::Userdata(data) => state.gc.userdata.get(data).and_then(|d| d.metatable()),
+        _ => None,
+    };
+    let dump = metatable.map_or(Val::Nil, |metatable| {
+        table_get_static(state, Val::Table(metatable), "__dump")
+    });
+    let result = match dump {
+        Val::Function(_) => call_function_state(state, dump, &[object])?,
+        _ => Val::Nil,
+    };
+    state.push(result);
     Ok(1)
 }
 

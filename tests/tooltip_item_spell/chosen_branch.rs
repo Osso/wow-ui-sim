@@ -8,6 +8,7 @@ const NO_COST_AND_RANGE: &str = "|";
 
 /// All rows of `C_TooltipInfo.GetSpellByID` as `left|right`.
 fn rows(env: &WowLuaEnv, spell_id: u32) -> Vec<String> {
+    env.publish_tooltip_getters_for_tests();
     let text: String = env
         .eval(&format!(
             r#"

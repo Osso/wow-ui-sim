@@ -1,6 +1,6 @@
 # Catalog Shop observations
 
-INFERRED: Retail and Forever Catalog Shop read APIs project a supplied storefront snapshot. `A_Admin.SetCatalogShopObservations(json)` replaces the session's observations; no live store purchase or refund is submitted.
+INFERRED: Retail and Forever Catalog Shop read APIs project a supplied storefront snapshot. `A_Admin.SetCatalogShopObservations(json)` replaces the session's observations; no request goes to a live store.
 
 ## What it must do
 
@@ -9,6 +9,9 @@ INFERRED: Retail and Forever Catalog Shop read APIs project a supplied storefron
 - [ ] INFERRED: `GetVirtualCurrencyBalance` returns the supplied string for the currency code or nil. `FindBestCurrencyProductForNeededAmount` selects the smallest sufficient supplied currency offer of the same code, or nil.
 - [ ] INFERRED: `GetFailureInfo` returns the supplied enum and raw result, independently nullable; `ShouldShowHousingWarning` returns the supplied warning flag.
 - [ ] INFERRED: `GetSpellVisualInfoForMount` returns the supplied optional `animID` and `spellVisualKitID` fields. `GetRefundableDecors` returns fresh rows for the optional product filter and their minimum remaining seconds (zero for no rows).
+- [ ] VERIFIED (clean-room 508-B): `BulkRefundDecors({})` sends `BULK_REFUND_RESULT_RECEIVED(ResultInvalidRequest)` in the call. INFERRED: a list of refundable decors removes their rows and gives `ResultOk` after the call; a list with another decor changes nothing and gives `ResultInvalidRequest`.
+- [ ] INFERRED: `RefreshRefundableDecors()` sends `CATALOG_SHOP_REFUNDABLE_DECORS_UPDATED` (VERIFIED: without arguments) after the call.
+- [ ] VERIFIED (508-B): `StartHousingVCPurchaseConfirmation(productID)` records the product for `C_SecureTransfer.GetHousingVCPurchaseProductID()` and sends `SECURE_TRANSFER_HOUSING_CURRENCY_PURCHASE_CONFIRMATION` in the call.
 
 ## Signature evidence
 
@@ -32,6 +35,7 @@ INFERRED: JSON members are `balances` (code to string), `currencyOffers` (rows w
 
 - `tests/blizzard_catalog_shop_loads.rs`: original Retail callbacks and provider.
 - `tests/api_gaps_32_housing.rs`: shared supplied-state queries.
+- `tests/documented_client_functions.rs`: refund and purchase confirmation.
 
 ## Known gaps (current cycle)
 
@@ -39,4 +43,4 @@ UNKNOWN: native ordering, pricing/offer selection (including ties and insufficie
 
 ## Out of scope
 
-Purchase, refund, settlement, session creation and real-world currency transactions; other client profiles.
+Purchase, refund payment, settlement, session creation and real-world currency transactions; other client profiles.

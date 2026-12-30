@@ -139,13 +139,14 @@ pub(crate) fn native_mode(cursor: &CursorInfo) -> Option<u8> {
         CursorInfo::Currency { .. } => Some(MODE_CURRENCY),
         CursorInfo::BattlePet { .. } => Some(MODE_BATTLE_PET),
         CursorInfo::StablePet { .. } => Some(MODE_STABLE_PET),
+        CursorInfo::VirtualItem { mode, .. } => Some(*mode),
         CursorInfo::Mount { .. } => Some(MODE_MOUNT),
         CursorInfo::TransmogOutfit { .. } => Some(MODE_OUTFIT),
         CursorInfo::Talent { .. } => None,
     }
 }
 
-/// Item ID the payload's setter writes to S (merchant and ActionBar).
+/// Item ID the payload's setter writes to S (merchant, ActionBar and virtual items).
 fn stored_item_id(cursor: &CursorInfo) -> Option<u32> {
     match cursor {
         CursorInfo::Item {
@@ -153,14 +154,21 @@ fn stored_item_id(cursor: &CursorInfo) -> Option<u32> {
             origin: CursorItemOrigin::Merchant { .. },
             ..
         }
-        | CursorInfo::ActionBar { item_id } => Some(*item_id),
+        | CursorInfo::ActionBar { item_id }
+        | CursorInfo::VirtualItem { item_id, .. } => Some(*item_id),
         _ => None,
     }
 }
 
 /// Modes whose clear zeros S; every other mode keeps a stale value.
 fn clear_zeroes_stored_id(mode: u8) -> bool {
-    matches!(mode, 5 | 6 | 10 | 18 | 19 | 20)
+    matches!(mode, MODE_MERCHANT | MODE_ACTION_BAR) || is_virtual_item_mode(mode)
+}
+
+/// The modes with an item ID as their only payload.
+/// INFERRED: `SetCursorVirtualItem` serves these.
+pub(crate) fn is_virtual_item_mode(mode: u8) -> bool {
+    matches!(mode, 10 | 18 | 19 | 20)
 }
 
 /// Whether a successful pickup sets the grid flag. Owned items (mode 1) use
@@ -281,7 +289,7 @@ fn clear_legacy_cursor(state: &mut LuaState, restore: bool) -> LuaResult<()> {
 /// a stored ID that depend on the setter (WM46, WM54 Q1):
 /// - typed setters: the mode saved before the clear, and 0;
 /// - owned item (1): the mode saved after the clear, and 0;
-/// - item-ID setters (5, 6): the mode and S saved after the clear.
+/// - item-ID setters (5, 6, and INFERRED the virtual items): the mode and S saved after the clear.
 ///
 /// It fires only when that previous mode differs from the new one, so a
 /// same-mode typed replacement reports only the clear.
@@ -359,6 +367,7 @@ fn install_cursor(
     let (previous, reported_id) = match mode {
         MODE_ITEM => (post_clear_mode, 0),
         MODE_MERCHANT | MODE_ACTION_BAR => (post_clear_mode, post_clear_id),
+        _ if is_virtual_item_mode(mode) => (post_clear_mode, post_clear_id),
         _ => (pre_clear_mode, 0),
     };
     if previous == mode {

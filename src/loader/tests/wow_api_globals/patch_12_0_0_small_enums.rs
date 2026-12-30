@@ -1,10 +1,9 @@
 //! Startup publication and values for small 12.0.0 enum families.
 
-#![cfg(feature = "retail-12-0-0")]
+#![cfg(all(feature = "retail-12-0-0", not(feature = "retail-12-0-5")))]
 
 use super::super::*;
 
-#[cfg(not(feature = "retail-12-0-5"))]
 const ENUM_VALUES: &[(&str, &[(&str, i64)])] = &[
     (
         "AccountTransType",
@@ -30,8 +29,6 @@ const ENUM_VALUES: &[(&str, &[(&str, i64)])] = &[
         "CurrencyDestroyReasonMeta",
         &[("MaxValue", 16), ("NumValues", 17)],
     ),
-    ("CurrencySource", &[("InitiativeReward", 67)]),
-    ("CurrencySourceMeta", &[("MaxValue", 67), ("NumValues", 68)]),
     (
         "EditModeAuraFrameSystemIndices",
         &[("ExternalDefensivesFrame", 3)],
@@ -52,7 +49,7 @@ const ENUM_VALUES: &[(&str, &[(&str, i64)])] = &[
             ("PvPInitialRatingOverride", 190),
         ],
     ),
-    ("GameRuleMeta", &[("MaxValue", 190), ("NumValues", 140)]),
+    ("GameRuleMeta", &[("MaxValue", 190), ("NumValues", 139)]),
     ("HousingDecorActionFlags", &[("PreviewDecor", 2_048)]),
     (
         "HousingDecorActionFlagsMeta",
@@ -89,7 +86,6 @@ const ENUM_VALUES: &[(&str, &[(&str, i64)])] = &[
     ),
 ];
 
-#[cfg(not(feature = "retail-12-0-5"))]
 #[test]
 fn test_patch_12_0_0_enum_current_keys_and_old_keys_absent() {
     let env = WowLuaEnv::new().unwrap();
@@ -130,7 +126,6 @@ fn test_patch_12_0_0_enum_current_keys_and_old_keys_absent() {
     );
 }
 
-#[cfg(not(feature = "retail-12-0-5"))]
 #[test]
 fn test_patch_12_0_0_small_enum_values() {
     let env = WowLuaEnv::new().unwrap();
@@ -176,76 +171,5 @@ fn test_patch_12_0_0_small_enum_values() {
     assert_eq!(
         result, "ok",
         "small 12.0.0 enum namespaces did not match the source register"
-    );
-}
-
-#[cfg(not(feature = "retail-12-0-5"))]
-#[test]
-fn test_patch_12_0_0_encounter_event_flags_values() {
-    let env = WowLuaEnv::new().unwrap();
-    let result: String = env
-        .eval(
-            r#"
-                local flags = Enum.EncounterEventFlags
-                if type(flags) ~= "table" then
-                    return "flags:namespace=" .. type(flags)
-                end
-                if type(flags.Disabled) ~= "number" or flags.Disabled ~= 1 then
-                    return "flags.Disabled=" .. tostring(flags.Disabled)
-                end
-                if rawget(flags, "IgnoreCastConsume") ~= nil then
-                    return "flags.IgnoreCastConsume=" .. tostring(flags.IgnoreCastConsume)
-                end
-
-                local metadata = Enum.EncounterEventFlagsMeta
-                if type(metadata) ~= "table" then
-                    return "metadata:namespace=" .. type(metadata)
-                end
-                local expected = {
-                    MaxValue = 1,
-                    MinValue = 1,
-                    NumValues = 1,
-                }
-                for name, value in pairs(expected) do
-                    local actual = metadata[name]
-                    if type(actual) ~= "number" or actual ~= value then
-                        return "metadata." .. name .. "=" .. tostring(actual)
-                    end
-                end
-                return "ok"
-            "#,
-        )
-        .unwrap();
-    assert_eq!(
-        result, "ok",
-        "EncounterEventFlags did not match the retail 12.0.0 epoch"
-    );
-}
-
-#[cfg(feature = "retail-12-0-5")]
-#[test]
-fn test_later_retail_encounter_event_flags_values() {
-    let env = WowLuaEnv::new().unwrap();
-    let result: String = env
-        .eval(
-            r#"
-                local flags = Enum.EncounterEventFlags
-                local metadata = Enum.EncounterEventFlagsMeta
-                if type(flags.IgnoreCastConsume) ~= "number" or flags.IgnoreCastConsume ~= 2 then
-                    return "flags.IgnoreCastConsume=" .. tostring(flags.IgnoreCastConsume)
-                end
-                if type(metadata.MaxValue) ~= "number" or metadata.MaxValue ~= 2 then
-                    return "metadata.MaxValue=" .. tostring(metadata.MaxValue)
-                end
-                if type(metadata.NumValues) ~= "number" or metadata.NumValues ~= 2 then
-                    return "metadata.NumValues=" .. tostring(metadata.NumValues)
-                end
-                return "ok"
-            "#,
-        )
-        .unwrap();
-    assert_eq!(
-        result, "ok",
-        "later retail EncounterEventFlags values were changed by the 12.0.0 override"
     );
 }

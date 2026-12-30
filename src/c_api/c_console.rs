@@ -63,6 +63,17 @@ fn execute_cvar_command(state: &mut LuaState, command: &str) -> LuaResult<bool> 
     Ok(true)
 }
 
+/// `ConsoleEcho(command, addToHistory, prefix)`. INFERRED: one line of the console, not executed.
+pub(crate) fn echo(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let command = String::from_stack(state, 1)?;
+    let _history = Option::<bool>::from_stack(state, 2)?;
+    let prefix = Option::<String>::from_stack(state, 3)?.unwrap_or_default();
+    print_command_line(state, &format!("{prefix}{command}"))?;
+    state.push(Val::Bool(true));
+    Ok(1)
+}
+
 pub(crate) fn print_matching_commands(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::FromStack;
     let query = String::from_stack(state, 1)?;

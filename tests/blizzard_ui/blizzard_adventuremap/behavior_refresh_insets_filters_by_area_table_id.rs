@@ -7,6 +7,7 @@ const ROOT: &str = "Blizzard_AdventureMap";
 
 // Wrath has no AdventureMap vendor widget/handler input; mixed and modeled probes remain enabled.
 post_wrath_ui_fixture! {
+#[cfg(not(classic_client_api))]
 #[test]
 fn adventure_map_refresh_insets_filters_by_area_table_id() {
     with_blizzard_addon_startup_shape(&[ROOT, "Blizzard_GarrisonUI"], &[], |env, _loaded| {
@@ -76,6 +77,7 @@ fn test_inset(index: i64, area_table_id: i64) -> AdventureMapInset {
     }
 }
 
+#[cfg(not(classic_client_api))]
 fn assert_refresh_inset_filter_surface(surface: RefreshInsetFilterSurface) {
     let (get_info_count, added_indexes, added_map_ids) = surface;
 

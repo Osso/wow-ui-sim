@@ -1,9 +1,12 @@
-//! Applied transmog supplied on individual inventory items.
+//! The looks of individual inventory items: own, changed and shown.
 
+use crate::lua_api::globals::missing_surface::transmog_collection::item_look;
 use crate::lua_api::methods::{borrow_state, create_table, table_get, table_set};
-use crate::lua_bridge::stack_val;
+use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
+use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val, runtime_error};
+use rilua::vm::table::Table;
+use rilua::{LuaResult, RustFn, Val, runtime_error};
 use sim_inventory::AppliedTransmog;
 
 fn index(value: Val) -> Option<i32> {
@@ -15,54 +18,95 @@ fn index(value: Val) -> Option<i32> {
     }
 }
 
-pub(crate) fn get_applied_item_transmog_info(state: &mut LuaState) -> LuaResult<u32> {
+/// Register the three queries of an item's look (ItemDocumentation.lua of Retail, PTR, Forever, Mists).
+pub(crate) fn register(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<()> {
+    let queries: [(&'static str, RustFn); 3] = [
+        ("GetAppliedItemTransmogInfo", applied_look),
+        ("GetBaseItemTransmogInfo", base_look),
+        ("GetCurrentItemTransmogInfo", current_look),
+    ];
+    for (name, query) in queries {
+        table_set_rust_fn_static(state, table, name, query)?;
+    }
+    Ok(())
+}
+
+/// The item at a location: its ID and its changed look.
+struct LocatedItem {
+    item_id: u32,
+    applied: Option<AppliedTransmog>,
+}
+
+fn applied_look(state: &mut LuaState) -> LuaResult<u32> {
+    let item = located_item(state, "GetAppliedItemTransmogInfo")?;
+    push_look(state, item.applied.unwrap_or_default())
+}
+
+fn base_look(state: &mut LuaState) -> LuaResult<u32> {
+    let item = located_item(state, "GetBaseItemTransmogInfo")?;
+    let look = own_look(state, item.item_id)?;
+    push_look(state, look)
+}
+
+/// INFERRED from the name and `DressUpItemLocation`: the look that the item shows now. A part that
+/// is not changed (0) is that of the item itself.
+fn current_look(state: &mut LuaState) -> LuaResult<u32> {
+    let item = located_item(state, "GetCurrentItemTransmogInfo")?;
+    let mut look = item.applied.unwrap_or_default();
+    if look.appearance_id == 0 {
+        look.appearance_id = own_look(state, item.item_id)?.appearance_id;
+    }
+    push_look(state, look)
+}
+
+/// 0 is `Constants.Transmog.NoTransmogID`: the item has no look, for example a potion.
+fn own_look(state: &LuaState, item_id: u32) -> LuaResult<AppliedTransmog> {
+    let sim = borrow_state(state)?;
+    Ok(AppliedTransmog {
+        appearance_id: item_look(&sim.world, item_id).map_or(0, |look| look.source_id),
+        ..AppliedTransmog::default()
+    })
+}
+
+fn located_item(state: &mut LuaState, function: &str) -> LuaResult<LocatedItem> {
+    let usage = || runtime_error(format!("Usage: local info = C_Item.{function}(itemLoc)"));
     let location = stack_val(state, 1);
     if !matches!(location, Val::Table(_)) {
-        return Err(runtime_error(
-            "Usage: local info = C_Item.GetAppliedItemTransmogInfo(itemLoc)",
-        ));
+        return Err(usage());
     }
     let equipment = index(table_get(state, location, "equipmentSlotIndex"));
     let bag = index(table_get(state, location, "bagID"));
     let slot = index(table_get(state, location, "slotIndex"));
-    let info = {
-        let sim = borrow_state(state)?;
-        if let Some(slot) = equipment {
-            sim.player
-                .equipped_items
-                .get(&slot)
-                .map(|item| item.applied_transmog)
-        } else if let (Some(bag), Some(slot)) = (bag, slot) {
-            sim.bag_items
-                .get(&(bag, slot))
-                .map(|item| item.applied_transmog)
-        } else {
-            None
-        }
-    }
-    .ok_or_else(|| {
-        runtime_error("Usage: local info = C_Item.GetAppliedItemTransmogInfo(itemLoc)")
-    })?;
-    let AppliedTransmog {
-        appearance_id,
-        secondary_appearance_id,
-        illusion_id,
-    } = info.unwrap_or_default();
+    let sim = borrow_state(state)?;
+    let item = if let Some(slot) = equipment {
+        sim.player
+            .equipped_items
+            .get(&slot)
+            .map(|item| LocatedItem {
+                item_id: item.item_id,
+                applied: item.applied_transmog,
+            })
+    } else if let (Some(bag), Some(slot)) = (bag, slot) {
+        sim.bag_items.get(&(bag, slot)).map(|item| LocatedItem {
+            item_id: item.item_id,
+            applied: item.applied_transmog,
+        })
+    } else {
+        None
+    };
+    item.ok_or_else(usage)
+}
+
+fn push_look(state: &mut LuaState, look: AppliedTransmog) -> LuaResult<u32> {
     let result = create_table(state);
     copy_mixin(state, result)?;
-    table_set(
-        state,
-        result,
-        "appearanceID",
-        Val::Num(appearance_id as f64),
-    );
-    table_set(
-        state,
-        result,
-        "secondaryAppearanceID",
-        Val::Num(secondary_appearance_id as f64),
-    );
-    table_set(state, result, "illusionID", Val::Num(illusion_id as f64));
+    for (name, id) in [
+        ("appearanceID", look.appearance_id),
+        ("secondaryAppearanceID", look.secondary_appearance_id),
+        ("illusionID", look.illusion_id),
+    ] {
+        table_set(state, result, name, Val::Num(f64::from(id)));
+    }
     state.push(result);
     Ok(1)
 }

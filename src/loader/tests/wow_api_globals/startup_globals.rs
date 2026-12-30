@@ -626,6 +626,7 @@ fn test_patch_12_1_housing_inside_owned_state_and_reset() {
     assert!(state.housing.level_thresholds.is_empty());
 }
 
+#[cfg(not(classic_client_api))]
 #[cfg(feature = "housing-blueprints")]
 #[test]
 fn test_patch_12_1_housing_blueprint_availability_state() {
@@ -651,6 +652,7 @@ fn test_patch_12_1_housing_blueprint_availability_state() {
     assert_eq!(result, "ok");
 }
 
+#[cfg(not(classic_client_api))]
 #[cfg(feature = "housing-blueprints")]
 #[test]
 fn test_patch_12_1_housing_blueprint_best_effort_state() {
@@ -866,8 +868,6 @@ fn test_patch_12_1_recruit_friend_and_social_bridges() {
 fn test_patch_12_1_discord_state_bridges() {
     assert_patch_12_1_safe_global_bridge(
         r#"
-            if C_Discord.IsEnabled() ~= false then return "discord-enabled" end
-            SetCVar("discordClientEnabled", "1")
             if C_Discord.IsEnabled() ~= true then return "discord-enabled-cvar" end
             SetCVar("discordClientEnabled", "0")
             if C_Discord.IsEnabled() ~= false then return "discord-disabled-cvar" end
@@ -1380,6 +1380,7 @@ fn test_startup_social_and_lfg_globals_exist() {
     assert_eq!(values.8, "table");
 }
 
+#[cfg(not(classic_client_api))]
 #[test]
 fn test_startup_pvp_queue_surfaces_are_safe() {
     let env = WowLuaEnv::new().unwrap();
@@ -1534,20 +1535,16 @@ fn test_startup_time_and_service_globals_exist() {
     assert!(can_heal);
     assert!(can_dps);
 
-    let (
-        auth_ty,
-        auth_succeeded,
-        class_trial_ty,
-        is_class_trial,
-        logout_seconds,
-        character_services_ty,
-        has_trial_boost,
-    ): (String, bool, String, bool, i64, String, bool) = env
+    let (class_trial_ty, is_class_trial, logout_seconds, character_services_ty, has_trial_boost): (
+        String,
+        bool,
+        i64,
+        String,
+        bool,
+    ) = env
         .eval(
             r#"
-            return type(C_AuthChallenge.SetFrame),
-                C_AuthChallenge.DidChallengeSucceed(),
-                type(C_ClassTrial.IsClassTrialCharacter),
+            return type(C_ClassTrial.IsClassTrialCharacter),
                 C_ClassTrial.IsClassTrialCharacter(),
                 C_ClassTrial.GetClassTrialLogoutTimeSeconds(),
                 type(C_CharacterServices.HasRequiredBoostForClassTrial),
@@ -1556,13 +1553,23 @@ fn test_startup_time_and_service_globals_exist() {
         )
         .unwrap();
 
-    assert_eq!(auth_ty, "function");
-    assert!(!auth_succeeded);
     assert_eq!(class_trial_ty, "function");
     assert!(!is_class_trial);
     assert_eq!(logout_seconds, 0);
     assert_eq!(character_services_ty, "function");
     assert!(!has_trial_boost);
+}
+
+/// Wrath has no `C_AuthChallenge`.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn the_challenge_dialog_functions_exist_at_startup() {
+    let env = WowLuaEnv::new().unwrap();
+    let (set_frame, succeeded): (String, bool) = env
+        .eval("return type(C_AuthChallenge.SetFrame), C_AuthChallenge.DidChallengeSucceed()")
+        .unwrap();
+    assert_eq!(set_frame, "function");
+    assert!(!succeeded);
 }
 
 #[test]

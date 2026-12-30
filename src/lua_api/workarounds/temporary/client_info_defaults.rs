@@ -4,7 +4,7 @@
 //! They are compatibility defaults until the simulator has a real client/session
 //! metadata model.
 
-/// `GetClassicExpansionLevel` and its two comparisons. Classic clients report
+/// `GetClassicExpansionLevel`, and the comparisons of the Classic clients, which report
 /// their own expansion (Wrath 2, Mists 4, Era and Anniversary 0: the loaded data
 /// is 1.15.9 Vanilla). Forever 0: same source as `GetExpansionLevel` (clean-room
 /// request 139). Retail and PTR keep 10: no source gives their value.

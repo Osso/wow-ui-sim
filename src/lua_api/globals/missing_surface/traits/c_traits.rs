@@ -1,12 +1,11 @@
 use super::conditions::{ALWAYS_MET, IS_GATE, SUFFICIENT};
 use super::gates::{Gate, gates_of_tree};
 use super::*;
-use crate::c_api::talent_spell::definition_of_entry;
+use crate::c_api::{c_trait_system, talent_spell::definition_of_entry};
 use crate::lua_api::state::SimState;
 use crate::spell_description_resolver::{TalentRank, resolve_trait_description};
 mod registration;
 
-const CONFIG_INFO_HASH_FIELDS: usize = 4;
 const ENTRY_INFO_HASH_FIELDS: usize = 8;
 const DEFINITION_INFO_HASH_FIELDS: usize = 6;
 const CONDITION_INFO_HASH_FIELDS: usize = 15;
@@ -20,60 +19,6 @@ fn c_traits_generate_import_string(state: &mut LuaState) -> LuaResult<u32> {
     let import = create_string(state, &format!("RILUA:{config_id}"));
     state.push(import);
     Ok(1)
-}
-
-fn c_traits_get_config_id_by_system_id(state: &mut LuaState) -> LuaResult<u32> {
-    let system_id = i32::from_stack(state, 1)?;
-    let Some(config_id) = config_id_for_system_id(state, system_id) else {
-        state.push(Val::Nil);
-        return Ok(1);
-    };
-    state.push(Val::Num(config_id as f64));
-    Ok(1)
-}
-
-fn c_traits_get_config_id_by_tree_id(state: &mut LuaState) -> LuaResult<u32> {
-    let tree_id = u32::from_stack(state, 1)?;
-    let Some(config_id) = config_id_for_tree_id(state, tree_id) else {
-        state.push(Val::Nil);
-        return Ok(1);
-    };
-    state.push(Val::Num(config_id as f64));
-    Ok(1)
-}
-
-fn c_traits_get_config_info(state: &mut LuaState) -> LuaResult<u32> {
-    let config_id = i32::from_stack(state, 1)?;
-    if inspect_talents::is_inspect_config(config_id) {
-        return inspect_talents::config_info(state, config_id);
-    }
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    if let Some(info) = crate::c_api::class_talent_configs::saved_config_info(state, config_id)? {
-        state.push(info);
-        return Ok(1);
-    }
-    push_legacy_config_info(state, config_id);
-    Ok(1)
-}
-
-fn push_legacy_config_info(state: &mut LuaState, config_id: i32) {
-    let info = create_table_with_capacity(state, CONFIG_INFO_HASH_FIELDS);
-    table_set(state, info, "ID", Val::Num(config_id as f64));
-    table_set(state, info, "id", Val::Num(config_id as f64));
-    let name = create_string(state, config_name(config_id));
-    table_set(state, info, "name", name);
-    let tree_ids = if cfg!(feature = "client-wowforever") {
-        push_u32_array(state, trait_tree_id_for_config(state, config_id))
-    } else if config_id == DELVES_COMPANION_CONFIG_ID {
-        push_u32_array(state, [DELVES_COMPANION_TRAIT_TREE_ID])
-    } else {
-        push_u32_array(
-            state,
-            talent_state::seeded_config_spec_id(config_id).and_then(class_talent_tree_for_spec),
-        )
-    };
-    table_set(state, info, "treeIDs", tree_ids);
-    state.push(info);
 }
 
 fn c_traits_get_node_info(state: &mut LuaState) -> LuaResult<u32> {
@@ -459,7 +404,7 @@ fn tree_info_tree_id(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// The keys that the client sets. The zoom limits and the button size are defaults of the stock
-/// wrapper in `Blizzard_SharedTalentUtil.lua`. `uiTextureKit` and `titleText` are not in our data.
+/// wrapper in `Blizzard_SharedTalentUtil.lua`.
 fn push_tree_info_table(state: &mut LuaState, tree: &crate::traits::TraitTreeInfo, gates: &[Gate]) {
     use crate::client_profile::{ACTIVE, ClientProfile};
     const CANNOT_REFUND: u32 = 1;
@@ -481,7 +426,21 @@ fn push_tree_info_table(state: &mut LuaState, tree: &crate::traits::TraitTreeInf
     }
     let root_node = optional_u32_number(tree.first_node_id);
     table_set(state, info, "rootNodeID", root_node);
+    set_optional_text(
+        state,
+        info,
+        "uiTextureKit",
+        c_trait_system::texture_kit(tree.id),
+    );
+    set_optional_text(state, info, "titleText", c_trait_system::title(tree.id));
     state.push(info);
+}
+
+fn set_optional_text(state: &mut LuaState, table: Val, key: &str, text: Option<&str>) {
+    if let Some(text) = text {
+        let text = create_string(state, text);
+        table_set(state, table, key, text);
+    }
 }
 
 fn push_gates(state: &mut LuaState, gates: &[Gate]) -> Val {
@@ -562,7 +521,11 @@ fn c_traits_can_purchase_rank(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// The value of `canRefundRank` in the node info; false for a config that is not active.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "retail-12-1-5",
+    feature = "client-wowforever",
+    feature = "client-mists"
+))]
 fn c_traits_can_refund_rank(state: &mut LuaState) -> LuaResult<u32> {
     let config_id = i32::from_stack(state, 1)?;
     let node_id = u32::from_stack(state, 2)?;
@@ -575,49 +538,6 @@ fn c_traits_can_refund_rank(state: &mut LuaState) -> LuaResult<u32> {
     };
     state.push(Val::Bool(can_refund));
     Ok(1)
-}
-
-/// `Enum.TraitConfigType`. INFERRED: the combat configs are those of the current specialization.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-fn c_traits_get_configs_by_type(state: &mut LuaState) -> LuaResult<u32> {
-    const COMBAT: i32 = 1;
-    const PROFESSION: i32 = 2;
-    const GENERIC: i32 = 3;
-    let configs = match i32::from_stack(state, 1)? {
-        COMBAT => combat_config_ids(&*borrow_state(state)?),
-        PROFESSION => profession_config_ids(&*borrow_state(state)?),
-        GENERIC => [GENERIC_CONFIG_ID, DELVES_COMPANION_CONFIG_ID]
-            .into_iter()
-            .filter(|&config| {
-                trait_tree_id_for_config(state, config)
-                    .is_some_and(|tree| TRAIT_TREE_DB.contains_key(&tree))
-            })
-            .collect(),
-        _ => Vec::new(),
-    };
-    let configs = push_i32_array(state, configs);
-    state.push(configs);
-    Ok(1)
-}
-
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-fn combat_config_ids(sim: &crate::lua_api::SimState) -> Vec<i32> {
-    let talents = &sim.talents;
-    std::iter::once(talents.active_config_id)
-        .chain(super::class_talents::loadout_ids(
-            sim,
-            talents.active_spec_id,
-        ))
-        .collect()
-}
-
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-fn profession_config_ids(sim: &crate::lua_api::SimState) -> Vec<i32> {
-    let skill_lines = sim.profession_spec_inputs.skill_lines.iter();
-    skill_lines
-        .map(|line| line.config_id)
-        .filter(|&config| config != 0)
-        .collect()
 }
 
 fn c_traits_get_loadout_serialization_version(state: &mut LuaState) -> LuaResult<u32> {
@@ -773,12 +693,25 @@ fn c_traits_refund_rank(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn c_traits_try_purchase_all_ranks(state: &mut LuaState) -> LuaResult<u32> {
+    purchase_all_ranks(state, false)
+}
+
+/// UNKNOWN in native (answer 512). INFERRED from the documented arguments: `TryPurchaseAllRanks`
+/// that can leave out the currency check.
+fn c_traits_purchase_all_ranks(state: &mut LuaState) -> LuaResult<u32> {
+    let ignore_cost = bool::from_stack(state, 3)?;
+    purchase_all_ranks(state, ignore_cost)
+}
+
+fn purchase_all_ranks(state: &mut LuaState, ignore_cost: bool) -> LuaResult<u32> {
     let config_id = i32::from_stack(state, 1)?;
     if !borrow_state(state)?.talents.is_active_config(config_id) {
         state.push(Val::Bool(false));
         return Ok(1);
     }
-    change_trait_node(state, purchase::purchase_all)
+    change_trait_node(state, |sim, node| {
+        purchase::purchase_all(sim, node, ignore_cost)
+    })
 }
 
 /// Apply one rank change to the node of argument 2 and return its success.

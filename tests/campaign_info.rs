@@ -1,3 +1,5 @@
+//! The Classic clients have no `C_CampaignInfo.GetCampaignID`.
+#![cfg(modern_retail_api)]
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn env() -> WowLuaEnv {
@@ -5,11 +7,6 @@ fn env() -> WowLuaEnv {
 }
 
 // `Enum.CampaignState` is absent from the Classic documentation.
-#[cfg(not(any(
-    feature = "client-mists",
-    feature = "client-era",
-    feature = "client-anniversary"
-)))]
 #[test]
 fn campaign_metadata_and_state_are_not_inferred_from_quest_progress() {
     let env = env();

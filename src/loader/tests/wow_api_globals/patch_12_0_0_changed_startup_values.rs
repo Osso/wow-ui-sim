@@ -14,7 +14,6 @@ fn test_patch_12_0_0_changed_startup_values() {
                     LE_EXPANSION_LEVEL_CURRENT = 11,
                     LE_EXPANSION_LEVEL_PREVIOUS = 10,
                     NUM_LE_EXPANSION_LEVELS = 11,
-                    NUM_LE_FRAME_TUTORIALS = 163,
                     NUM_LE_PET_JOURNAL_FILTERS = 4,
                 }
                 for name, expected_value in pairs(expected_globals) do

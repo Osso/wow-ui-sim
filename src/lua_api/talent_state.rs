@@ -175,6 +175,9 @@ pub struct TalentState {
     pub active_spec_id: u32,
     /// Spec currently loaded into the talent viewer surface.
     pub view_spec_id: Option<u32>,
+    /// Ranks and selections of the talent viewer, from `C_ClassTalents.ViewLoadout`.
+    #[cfg(feature = "retail-12-1-5")]
+    pub(crate) view_loadout: TalentLoadoutState,
     /// Per-node purchased ranks: node_id → ranks_purchased (default 0).
     pub node_ranks: HashMap<u32, u32>,
     /// Per-node selected entry (for choice nodes): node_id → entry_id.
@@ -249,6 +252,8 @@ impl TalentState {
             spec_selection_enabled: !cfg!(feature = "client-wowforever"),
             active_spec_id,
             view_spec_id: None,
+            #[cfg(feature = "retail-12-1-5")]
+            view_loadout: TalentLoadoutState::default(),
             node_ranks: HashMap::new(),
             node_selections: HashMap::new(),
             group_currency_map: HashMap::new(),
@@ -331,7 +336,7 @@ impl TalentState {
         self.persist_active_loadout_state();
     }
 
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) fn wipe_active_loadout(&mut self) {
         let empty = TalentLoadoutState::default();
         self.apply_loadout_state(&empty);
@@ -507,6 +512,10 @@ impl TalentState {
 
     pub fn initialize_view_loadout(&mut self, spec_id: u32) {
         self.view_spec_id = Some(spec_id);
+        #[cfg(feature = "retail-12-1-5")]
+        {
+            self.view_loadout = TalentLoadoutState::default();
+        }
     }
 
     /// Change to the config of another specialization or talent group. This selects no loadout.
@@ -542,16 +551,6 @@ impl TalentState {
         self.apply_loadout_state(&loaded);
         self.persist_active_loadout_state();
         Some(raised_nodes(&loaded, &current))
-    }
-
-    /// The switch commands of the clients without a load result: load, commit and select at once.
-    #[cfg(not(feature = "retail-12-0-5"))]
-    pub(crate) fn apply_loadout(&mut self, spec_id: u32, loadout_id: i32) {
-        self.drop_staged_changes();
-        self.stage_loadout(loadout_id);
-        self.commit_active_config();
-        self.last_selected_config_id_by_spec_id
-            .insert(spec_id, loadout_id);
     }
 
     /// The class nodes whose rank or entry differs between `ranks` and the stored loadout.

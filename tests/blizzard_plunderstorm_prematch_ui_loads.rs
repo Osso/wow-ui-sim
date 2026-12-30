@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
-use wow_ui_sim::loader::{discover_all_blizzard_addons, discover_blizzard_addons_for_screen};
 use wow_ui_sim::loader::find_toc_file;
+use wow_ui_sim::loader::{discover_all_blizzard_addons, discover_blizzard_addons_for_screen};
 use wow_ui_sim::screen::ScreenKind;
 use wow_ui_sim::toc::TocFile;
 
@@ -50,6 +50,7 @@ fn blizzard_plunderstorm_prematch_ui_find_toc_resolves_bare_variant() {
 }
 
 post_wrath_ui_fixture! {
+#[cfg(not(classic_client_api))]
 #[test]
 fn blizzard_plunderstorm_prematch_ui_toc_declares_eager_plunderstorm_only() {
     let toc =
@@ -234,4 +235,3 @@ fn blizzard_plunderstorm_prematch_ui_appears_in_full_addon_inventory() {
     );
 }
 }
-

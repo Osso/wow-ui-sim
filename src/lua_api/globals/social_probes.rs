@@ -10,6 +10,7 @@
 //! - Class enumeration and localized names use the selected C API catalog.
 
 use crate::c_api::class_catalog;
+use crate::lua_api::globals::real::stdlib_arguments::coerce_number;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 #[cfg(feature = "client-wowforever")]
 use crate::lua_api::methods::val_to_string;
@@ -19,7 +20,6 @@ use crate::lua_api::methods::{
 #[cfg(feature = "client-wowforever")]
 use crate::lua_bridge::TableBuilder;
 use crate::lua_bridge::stack_val;
-#[cfg(feature = "client-wowforever")]
 use rilua::runtime_error;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
@@ -116,8 +116,11 @@ fn get_num_classes(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_class_info(state: &mut LuaState) -> LuaResult<u32> {
-    let index = stack_i32(state, 1).unwrap_or(1);
-    let Some((class_name, class_file, class_id)) = class_catalog::by_enumeration(index) else {
+    let Some(index) = coerce_number(state, stack_val(state, 1)) else {
+        return Err(runtime_error("Usage: GetClassInfo(Index)"));
+    };
+    let Some((class_name, class_file, class_id)) = class_catalog::by_enumeration(index as i32)
+    else {
         return Ok(0);
     };
     let class_name = create_string_static(state, class_name);

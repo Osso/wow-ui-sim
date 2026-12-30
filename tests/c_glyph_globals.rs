@@ -7,6 +7,24 @@ fn source_path(relative_path: &str) -> std::path::PathBuf {
     std::path::PathBuf::from(env!("WOW_UI_SIM_TEST_SOURCE_ROOT")).join(relative_path)
 }
 
+/// Retail, PTR and Forever have no glyph events; the state changes are the same there.
+fn listen_for_glyph_events(env: &WowLuaEnv) -> bool {
+    let known = wow_ui_sim::event::is_registerable_event("GLYPH_ADDED");
+    env.exec(&format!(
+        "events_seen = {{}}\n\
+         local f = CreateFrame('Frame')\n\
+         if {known} then f:RegisterEvent('GLYPH_ADDED') f:RegisterEvent('GLYPH_REMOVED') end\n\
+         f:SetScript('OnEvent', function(_, event, sid) table.insert(events_seen, event .. sid) end)"
+    ))
+    .expect("listen for glyph events");
+    known
+}
+
+fn assert_glyph_events(env: &WowLuaEnv, known: bool, expected: &str) {
+    let seen: String = env.eval("return table.concat(events_seen, ',')").unwrap();
+    assert_eq!(seen, if known { expected } else { "" });
+}
+
 fn arm_cursor_glyph(env: &WowLuaEnv, name: &str) {
     let mut state = env.state().borrow_mut();
     state.glyph.pending_glyph_name = Some(name.to_string());
@@ -109,14 +127,9 @@ fn attach_glyph_to_spell_inscribes_and_clears_pending() {
     let env = WowLuaEnv::new().expect("env");
     arm_cursor_glyph(&env, "Glyph of Holy Light");
 
-    env.exec(
-        "events_seen = {}\n\
-         local f = CreateFrame('Frame')\n\
-         f:RegisterEvent('GLYPH_ADDED')\n\
-         f:SetScript('OnEvent', function(_, _, sid) table.insert(events_seen, sid) end)\n\
-         AttachGlyphToSpell(635)",
-    )
-    .expect("AttachGlyphToSpell");
+    let known = listen_for_glyph_events(&env);
+    env.exec("AttachGlyphToSpell(635)")
+        .expect("AttachGlyphToSpell");
 
     let state = env.state().borrow();
     assert_eq!(
@@ -127,10 +140,7 @@ fn attach_glyph_to_spell_inscribes_and_clears_pending() {
     assert!(!state.glyph.pending_glyph_removal);
     drop(state);
 
-    let count: i32 = env.eval("return #events_seen").unwrap();
-    assert_eq!(count, 1);
-    let seen: f64 = env.eval("return events_seen[1]").unwrap();
-    assert!((seen - 635.0).abs() < 1e-6);
+    assert_glyph_events(&env, known, "GLYPH_ADDED635");
 }
 
 #[test]
@@ -146,14 +156,9 @@ fn attach_glyph_to_spell_with_removal_pending_erases_entry() {
         state.glyph.pending_glyph_removal = true;
     }
 
-    env.exec(
-        "events_seen = {}\n\
-         local f = CreateFrame('Frame')\n\
-         f:RegisterEvent('GLYPH_REMOVED')\n\
-         f:SetScript('OnEvent', function(_, _, sid) table.insert(events_seen, sid) end)\n\
-         AttachGlyphToSpell(635)",
-    )
-    .expect("AttachGlyphToSpell removal");
+    let known = listen_for_glyph_events(&env);
+    env.exec("AttachGlyphToSpell(635)")
+        .expect("AttachGlyphToSpell removal");
 
     let state = env.state().borrow();
     assert!(!state.glyph.attached_glyphs.contains_key(&635));
@@ -161,24 +166,16 @@ fn attach_glyph_to_spell_with_removal_pending_erases_entry() {
     assert!(!state.glyph.pending_glyph_removal);
     drop(state);
 
-    let count: i32 = env.eval("return #events_seen").unwrap();
-    assert_eq!(count, 1);
+    assert_glyph_events(&env, known, "GLYPH_REMOVED635");
 }
 
 #[test]
 fn attach_glyph_to_spell_is_noop_without_pending() {
     let env = WowLuaEnv::new().expect("env");
-    env.exec(
-        "events_seen = {}\n\
-         local f = CreateFrame('Frame')\n\
-         f:RegisterEvent('GLYPH_ADDED')\n\
-         f:RegisterEvent('GLYPH_REMOVED')\n\
-         f:SetScript('OnEvent', function(_, _, sid) table.insert(events_seen, sid) end)\n\
-         AttachGlyphToSpell(635)",
-    )
-    .expect("AttachGlyphToSpell noop");
+    let known = listen_for_glyph_events(&env);
+    env.exec("AttachGlyphToSpell(635)")
+        .expect("AttachGlyphToSpell noop");
 
-    let count: i32 = env.eval("return #events_seen").unwrap();
-    assert_eq!(count, 0);
+    assert_glyph_events(&env, known, "");
     assert!(env.state().borrow().glyph.attached_glyphs.is_empty());
 }

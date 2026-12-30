@@ -57,6 +57,8 @@ pub const GAME_STRING_CONSTANTS: &[StringDef] = &[
 // Expansion Constants (LE_EXPANSION_*)
 // ============================================================================
 
+const CURRENT_EXPANSION_LEVEL: i32 = crate::client_profile::ACTIVE.current_expansion_level();
+
 pub const EXPANSION_CONSTANTS: &[IntDef] = &[
     ("LE_EXPANSION_CLASSIC", 0),
     ("LE_EXPANSION_BURNING_CRUSADE", 1),
@@ -69,9 +71,22 @@ pub const EXPANSION_CONSTANTS: &[IntDef] = &[
     ("LE_EXPANSION_SHADOWLANDS", 8),
     ("LE_EXPANSION_DRAGONFLIGHT", 9),
     ("LE_EXPANSION_WAR_WITHIN", 10),
+    ("LE_EXPANSION_LEVEL_CURRENT", CURRENT_EXPANSION_LEVEL),
     (
-        "LE_EXPANSION_LEVEL_CURRENT",
-        crate::client_profile::ACTIVE.current_expansion_level(),
+        "LE_EXPANSION_LEVEL_PREVIOUS",
+        if CURRENT_EXPANSION_LEVEL == 0 {
+            0
+        } else {
+            CURRENT_EXPANSION_LEVEL - 1
+        },
+    ),
+    (
+        "NUM_LE_EXPANSION_LEVELS",
+        if CURRENT_EXPANSION_LEVEL == 0 {
+            1
+        } else {
+            CURRENT_EXPANSION_LEVEL
+        },
     ),
 ];
 

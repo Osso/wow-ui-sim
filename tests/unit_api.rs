@@ -132,9 +132,8 @@ fn test_get_class_info_death_knight() {
 #[test]
 fn test_get_class_info_unknown_index() {
     let env = env();
-    let (name, file): (String, String) = env.eval("return GetClassInfo(99)").unwrap();
-    assert_eq!(name, "Unknown");
-    assert_eq!(file, "UNKNOWN");
+    let unknown: bool = env.eval("return GetClassInfo(99) == nil").unwrap();
+    assert!(unknown);
 }
 
 #[cfg(not(any(modern_retail_api, feature = "client-mists")))]
@@ -246,18 +245,29 @@ fn test_unit_pvp_name_player_matches_unit_name() {
 }
 
 #[test]
+fn unit_name_without_a_unit_is_a_usage_error() {
+    env()
+        .exec(
+            r#"
+            local ok, message = pcall(UnitName)
+            assert(not ok and message:find("(Usage: local unitName, unitServer = UnitName(unit))", 1, true), message)
+            "#,
+        )
+        .unwrap();
+}
+
+#[test]
 fn test_unit_name_no_target() {
-    let env = env();
-    if cfg!(feature = "client-wowforever") {
-        // INFERRED: absent-target identity has no name or realm; this does not assert result count.
-        env.eval::<()>("local n, r = UnitName('target'); assert(n == nil and r == nil)")
-            .unwrap();
-    } else {
-        let name: String = env
-            .eval("local n, r = UnitName('target'); return n")
-            .unwrap();
-        assert_eq!(name, "Unknown");
-    }
+    env()
+        .exec(
+            r##"
+            for _, unit in ipairs({ "target", "completeandutternonsense" }) do
+                local name, server = UnitName(unit)
+                assert(name == nil and server == nil and select("#", UnitName(unit)) == 2, unit)
+            end
+            "##,
+        )
+        .unwrap();
 }
 
 #[test]
@@ -284,17 +294,16 @@ fn test_unit_name_unmodified_player() {
 
 #[test]
 fn test_unit_name_unmodified_no_target() {
-    let env = env();
-    if cfg!(feature = "client-wowforever") {
-        // INFERRED: absent-target identity has no name or realm; this does not assert result count.
-        env.eval::<()>("local n, r = UnitNameUnmodified('target'); assert(n == nil and r == nil)")
-            .unwrap();
-    } else {
-        let name: String = env
-            .eval("local n, r = UnitNameUnmodified('target'); return n")
-            .unwrap();
-        assert_eq!(name, "Unknown");
-    }
+    env()
+        .exec(
+            r##"
+            for _, unit in ipairs({ "target", "completeandutternonsense" }) do
+                local name, server = UnitNameUnmodified(unit)
+                assert(name == nil and server == nil and select("#", UnitNameUnmodified(unit)) == 2, unit)
+            end
+            "##,
+        )
+        .unwrap();
 }
 
 // ============================================================================
@@ -1045,4 +1054,39 @@ fn test_get_weapon_enchant_info_offhand() {
     assert_eq!(oh_exp, 0);
     assert_eq!(oh_charges, 0);
     assert_eq!(oh_id, 0);
+}
+
+// ============================================================================
+// UnitBattlePetSpeciesID
+// ============================================================================
+
+#[cfg(all(modern_retail_api, not(feature = "client-wowforever")))]
+#[test]
+fn battle_pet_species_comes_from_the_summoned_pet_and_from_the_creature() {
+    let env = env();
+    env.exec(
+        r#"
+        assert(UnitBattlePetSpeciesID('player') == nil)
+        assert(UnitBattlePetSpeciesID('pet') == nil)
+        local pet = C_PetJournal.GetOwnedPetIDs()[1]
+        C_PetJournal.SummonPetByGUID(pet)
+        assert(UnitBattlePetSpeciesID('pet') == (C_PetJournal.GetPetInfoByPetID(pet)))
+        "#,
+    )
+    .unwrap();
+    env.exec("A_Admin.SetTarget('Critter', 1, 1, true)")
+        .unwrap();
+    // `BattlePetSpecies` 1387 has the creature 77221; 448 is no pet.
+    for (creature, species) in [(77_221, Some(1387)), (448, None)] {
+        {
+            let mut sim = env.state().borrow_mut();
+            let target = sim
+                .current_target
+                .as_mut()
+                .expect("the target of the line above");
+            target.guid = format!("Creature-0-1-2-3-{creature}-000001");
+        }
+        let found: Option<i32> = env.eval("return UnitBattlePetSpeciesID('target')").unwrap();
+        assert_eq!(found, species, "creature {creature}");
+    }
 }

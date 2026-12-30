@@ -63,6 +63,7 @@ const RETIRED_8_1_0_MEMBERS: &[(&str, &[&str])] = &[
 // 8.1.5: whole-word cached qualified/bare and source/test scans find no consumers.
 // Keep CanReportPlayer and SetCommunityID: current consumers/callers remain.
 const RETIRED_8_1_5_MEMBERS: &[(&str, &[&str])] = &[
+    #[cfg(not(classic_client_api))]
     ("C_AreaPoiInfo", &["GetAreaPOITimeLeft"]),
     ("C_Calendar", &["GetDate"]),
     ("C_ChatInfo", &["ReportPlayer"]),

@@ -493,7 +493,10 @@ fn forever_navigation_target_drives_original_super_tracked_frame() {
     assert!(first.0.contains("125"));
     assert_eq!((first.1, first.2, first.3, first.4), (2, true, true, false));
     assert!(second.0.contains("40"));
-    assert_eq!((second.1, second.2, second.3, second.4), (1, true, false, false));
+    assert_eq!(
+        (second.1, second.2, second.3, second.4),
+        (1, true, false, false)
+    );
     assert_ne!(first.0, second.0);
 
     env.exec("A_Admin.SetNavigationTarget(nil)")

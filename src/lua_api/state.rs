@@ -178,6 +178,8 @@ macro_rules! build_empty_sim_state {
                 crate::c_api::c_edit_mode_cache::PROFILE,
             ),
             edit_mode_store: None,
+            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            last_mouse_input_timestamp: None,
             #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
             last_gamepad_input_timestamp: None,
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -324,9 +326,9 @@ macro_rules! build_empty_sim_state {
             forever_difficulty_info: HashMap::new(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             pending_raid_info_replies: VecDeque::new(),
-            #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+            #[cfg(modern_retail_api)]
             pending_owned_house_replies: VecDeque::new(),
-            #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+            #[cfg(modern_retail_api)]
             pending_house_finder_replies: VecDeque::new(),
             pet_journal_hover: crate::c_api::c_pet_journal_hover::PetJournalHoverState::default(),
             pet_journal_search: Default::default(),
@@ -353,6 +355,8 @@ macro_rules! build_empty_sim_state {
             ui_cinematics: Vec::new(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             playable_movies: HashSet::new(),
+            #[cfg(modern_retail_api)]
+            measured_calls: Vec::new(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             campaign_lore: HashMap::new(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -515,6 +519,7 @@ macro_rules! build_empty_sim_state {
             action_macros: $collections.action_macros,
             equipped_gear_outfit_action_slots: $collections.equipped_gear_outfit_action_slots,
             plain_global_inputs: Default::default(),
+            click_frames: Default::default(),
             assisted_combat: AssistedCombatState::default(),
             action_highlights: ActionHighlightState::default(),
             extra_action_button: ExtraActionButtonState::default(),
@@ -977,6 +982,8 @@ macro_rules! build_empty_sim_state {
             item_upgrade_previews: Default::default(),
             reforge: Default::default(),
             r88s_inventory_inputs: Default::default(),
+            #[cfg(modern_retail_api)]
+            hidden_ui_systems: 0,
             loading_addon_index: $runtime.loading_addon_index,
             loading_addon_stack: $runtime.loading_addon_stack,
             finished_addon_loads: 0,
@@ -1499,7 +1506,7 @@ macro_rules! build_empty_sim_state {
                 feature = "client-mists"
             ))]
             scoreboard: Default::default(),
-            #[cfg(feature = "client-wowforever")]
+            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             pending_talent_wipe: None,
             #[cfg(feature = "vehicle-seats")]
             vehicle_seats: Default::default(),
@@ -2175,7 +2182,16 @@ impl SimState {
         let Some((mx, my)) = pos else {
             return;
         };
+        self.note_mouse_input();
         cursor_tooltips::reanchor_visible_cursor_tooltips(self, mx, my);
+    }
+
+    /// `IsUsingMouse` of Retail, PTR and Forever reads the time of the last mouse input.
+    fn note_mouse_input(&mut self) {
+        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+        {
+            self.last_mouse_input_timestamp = Some(self.cached_clock_ms());
+        }
     }
 
     pub fn set_active_drag_frame(&mut self, frame_id: Option<u64>) {
@@ -2187,6 +2203,7 @@ impl SimState {
     }
 
     pub fn set_mouse_button_down(&mut self, button: &str, down: bool) -> bool {
+        self.note_mouse_input();
         self.mouse_buttons.set_down(button, down)
     }
 
