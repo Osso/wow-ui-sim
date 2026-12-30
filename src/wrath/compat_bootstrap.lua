@@ -215,12 +215,6 @@ if GetTextHeight == nil then
   end
 end
 
-if GetZonePVPInfo == nil then
-  function GetZonePVPInfo()
-    return nil
-  end
-end
-
 -- The paperdoll is a 3D pet model. Model rendering is a permanent gap.
 if SetPetStablePaperdoll == nil then
   function SetPetStablePaperdoll()

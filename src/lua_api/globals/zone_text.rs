@@ -153,6 +153,9 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     table_set_rust_fn_static(state, g, "GetRealZoneText", get_real_zone_text)?;
     let c_pvp = ensure_c_pvp_table(state);
     table_set_rust_fn_static(state, c_pvp, "GetZonePVPInfo", get_zone_pvp_info)?;
+    // Stock 3.3.5 `Minimap.lua` and `ZoneText.lua` call the global.
+    #[cfg(feature = "client-wrath")]
+    table_set_rust_fn_static(state, g, "GetZonePVPInfo", get_zone_pvp_info)?;
     Ok(())
 }
 

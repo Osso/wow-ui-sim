@@ -43,3 +43,22 @@ fn the_window_shows_the_points_of_the_currency_list() {
     )
     .expect("points of the currency list");
 }
+
+#[test]
+fn the_minimap_caption_has_the_color_of_the_territory() {
+    let env = started_game();
+    env.exec(
+        r#"
+        local function caption(territory)
+            A_Admin.SetZonePVP(territory, false, "")
+            Minimap_Update()
+            local r, g, b = MinimapZoneText:GetTextColor()
+            return string.format("%.2f %.2f %.2f", r, g, b)
+        end
+        assert(caption("friendly") == "0.10 1.00 0.10", caption("friendly"))
+        assert(caption("sanctuary") == "0.41 0.80 0.94", caption("sanctuary"))
+        assert(caption("contested") == "1.00 0.70 0.00", caption("contested"))
+        "#,
+    )
+    .expect("territory color");
+}
