@@ -12,11 +12,11 @@ use std::rc::Rc;
 use iced::{Point, Rectangle, Size};
 use image::RgbaImage;
 use sim_gui::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
+use sim_gui::render::headless::{render_batches_to_images, render_to_image};
+use sim_gui::render::shader::load_texture_or_crop;
+use sim_gui::render::{BlendMode, GlyphAtlas, QuadBatch, WowFontSystem};
 use wow_ui_sim::loader::{discover_blizzard_addons, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::render::headless::{render_batches_to_images, render_to_image};
-use wow_ui_sim::render::shader::load_texture_or_crop;
-use wow_ui_sim::render::{BlendMode, GlyphAtlas, QuadBatch, WowFontSystem};
 use wow_ui_sim::texture::TextureManager;
 
 fn setup_full_ui() -> WowLuaEnv {
@@ -146,8 +146,8 @@ fn diff_bounds(
 }
 
 fn request_contains_point(
-    batch: &wow_ui_sim::render::QuadBatch,
-    request: &wow_ui_sim::render::TextureRequest,
+    batch: &sim_gui::render::QuadBatch,
+    request: &sim_gui::render::TextureRequest,
     x: f32,
     y: f32,
 ) -> bool {
@@ -156,8 +156,8 @@ fn request_contains_point(
 }
 
 fn request_overlaps_rect(
-    batch: &wow_ui_sim::render::QuadBatch,
-    request: &wow_ui_sim::render::TextureRequest,
+    batch: &sim_gui::render::QuadBatch,
+    request: &sim_gui::render::TextureRequest,
     rect: (f32, f32, f32, f32),
 ) -> bool {
     let bounds = quad_bounds(batch, request);
@@ -172,7 +172,7 @@ fn request_overlaps_rect(
 }
 
 fn vertex_range_bounds(
-    batch: &wow_ui_sim::render::QuadBatch,
+    batch: &sim_gui::render::QuadBatch,
     vertex_start: usize,
     vertex_count: usize,
 ) -> (f32, f32, f32, f32) {
@@ -214,7 +214,7 @@ fn assert_images_match_rect(
     }
 }
 
-fn quad_bounds_from_vertices(verts: &[wow_ui_sim::render::QuadVertex]) -> (f32, f32, f32, f32) {
+fn quad_bounds_from_vertices(verts: &[sim_gui::render::QuadVertex]) -> (f32, f32, f32, f32) {
     let mut min_x = f32::INFINITY;
     let mut min_y = f32::INFINITY;
     let mut max_x = f32::NEG_INFINITY;
@@ -229,8 +229,8 @@ fn quad_bounds_from_vertices(verts: &[wow_ui_sim::render::QuadVertex]) -> (f32, 
 }
 
 fn quad_bounds(
-    batch: &wow_ui_sim::render::QuadBatch,
-    request: &wow_ui_sim::render::TextureRequest,
+    batch: &sim_gui::render::QuadBatch,
+    request: &sim_gui::render::TextureRequest,
 ) -> (f32, f32, f32, f32) {
     let start = request.vertex_start as usize;
     let end = start + request.vertex_count as usize;
@@ -238,8 +238,8 @@ fn quad_bounds(
 }
 
 fn request_matches_rect(
-    batch: &wow_ui_sim::render::QuadBatch,
-    request: &wow_ui_sim::render::TextureRequest,
+    batch: &sim_gui::render::QuadBatch,
+    request: &sim_gui::render::TextureRequest,
     rect: (f32, f32, f32, f32),
 ) -> bool {
     let bounds = quad_bounds(batch, request);
@@ -291,7 +291,7 @@ fn hero_crop_request<'a>(
     batch: &'a QuadBatch,
     rect: (f32, f32, f32, f32),
     icon_path: &str,
-) -> &'a wow_ui_sim::render::TextureRequest {
+) -> &'a sim_gui::render::TextureRequest {
     let prefix = format!("{icon_path}@crop:");
     batch
         .texture_requests
@@ -302,7 +302,7 @@ fn hero_crop_request<'a>(
         .expect("HeroSpecButton.Icon1 should emit a cropped atlas request")
 }
 
-fn load_hero_crop(request: &wow_ui_sim::render::TextureRequest) -> RgbaImage {
+fn load_hero_crop(request: &sim_gui::render::TextureRequest) -> RgbaImage {
     let mut manager = make_texture_manager();
     let crop = load_texture_or_crop(&mut manager, &request.path)
         .expect("cropped hero spec icon texture should load");
@@ -328,7 +328,7 @@ fn overlapping_triangles(batch: &QuadBatch, rect: (f32, f32, f32, f32)) -> Vec<[
 fn compact_scene_vertices(
     batch: &QuadBatch,
     triangles: &[[u32; 3]],
-) -> (Vec<wow_ui_sim::render::QuadVertex>, Vec<Option<u32>>) {
+) -> (Vec<sim_gui::render::QuadVertex>, Vec<Option<u32>>) {
     let mut selected = vec![false; batch.vertices.len()];
     for index in triangles.iter().flatten() {
         selected[*index as usize] = true;
@@ -347,9 +347,9 @@ fn compact_scene_vertices(
 }
 
 fn remap_scene_requests(
-    requests: &[wow_ui_sim::render::TextureRequest],
+    requests: &[sim_gui::render::TextureRequest],
     remap: &[Option<u32>],
-) -> Vec<wow_ui_sim::render::TextureRequest> {
+) -> Vec<sim_gui::render::TextureRequest> {
     requests
         .iter()
         .filter_map(|request| {
@@ -358,7 +358,7 @@ fn remap_scene_requests(
             let mut selected = remap[start..end].iter().flatten().copied();
             let new_start = selected.next()?;
             let vertex_count = 1 + selected.count() as u32;
-            Some(wow_ui_sim::render::TextureRequest::new_with_uv_inset(
+            Some(sim_gui::render::TextureRequest::new_with_uv_inset(
                 request.path.clone(),
                 new_start,
                 vertex_count,
@@ -412,8 +412,8 @@ fn assert_isolated_crop_and_mask(
 
 fn mask_covering_request<'a>(
     batch: &'a QuadBatch,
-    icon: &wow_ui_sim::render::TextureRequest,
-) -> &'a wow_ui_sim::render::TextureRequest {
+    icon: &sim_gui::render::TextureRequest,
+) -> &'a sim_gui::render::TextureRequest {
     batch
         .mask_texture_requests
         .iter()

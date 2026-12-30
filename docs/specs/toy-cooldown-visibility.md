@@ -34,7 +34,7 @@ Rows marked VERIFIED hold for Mists and Retail (clean-room read 202) and are INF
 ## Tests asserting this spec
 
 - `tests/cooldown_native.rs`: show, hide, expiry, handler restart, hidden parent, `CooldownFrameTemplate` and the XML attributes.
-- `src/render/headless_atlas_edge_tests.rs`: `a_textured_swipe_covers_the_part_after_its_sweep`, the drawn quarters.
+- `crates/sim-gui/src/render/headless_atlas_edge_tests.rs`: `a_textured_swipe_covers_the_part_after_its_sweep`, the drawn quarters.
 - `crates/sim-gui/src/iced_app/quad_builders_cooldown.rs`: sweep of plain, reversed and rotated swipes.
 - `tests/cooldown_widget.rs`: stored timing and duration objects.
 - `crates/sim-gui/src/iced_app/app_tests.rs`: `unix_cooldown_redraws_only_when_its_second_changes`.

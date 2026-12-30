@@ -12,7 +12,7 @@ use image::RgbaImage;
 
 use super::shader::primitive::{LoadedTexture, load_texture_prefer_bc};
 use super::shader::{GpuBcTextureData, GpuTextureData, QuadBatch, WowUiPrimitive};
-use crate::texture::TextureManager;
+use wow_ui_sim::texture::TextureManager;
 
 const BYTES_PER_PIXEL: u32 = 4;
 const READ_BACK_ROW_ALIGNMENT: u32 = 256;
@@ -601,7 +601,7 @@ mod tests {
             iced::Rectangle::new(iced::Point::ORIGIN, iced::Size::new(16.0, 16.0)),
             path,
             [1.0, 1.0, 1.0, 1.0],
-            crate::BlendMode::Alpha,
+            wow_ui_sim::BlendMode::Alpha,
         );
         // black / white / white / black
         let rgba: Vec<u8> = [
@@ -661,7 +661,7 @@ mod tests {
             ),
             strip_path,
             [1.0, 1.0, 1.0, 1.0],
-            crate::BlendMode::Alpha,
+            wow_ui_sim::BlendMode::Alpha,
         );
         let neighbour = crate::render::shader::GpuTextureData {
             path: neighbour_path.to_string(),
@@ -720,7 +720,7 @@ mod tests {
                         iced::Rectangle::new(iced::Point::ORIGIN, iced::Size::new(8.0, 8.0)),
                         &path,
                         [1.0, 1.0, 1.0, 1.0],
-                        crate::BlendMode::Alpha,
+                        wow_ui_sim::BlendMode::Alpha,
                     );
                     let texture = crate::render::shader::GpuTextureData {
                         path,
@@ -795,7 +795,7 @@ mod sampler_tests;
 
 #[cfg(test)]
 #[path = "headless_mip_level_tests.rs"]
-mod mip_level_tests;
+pub(super) mod mip_level_tests;
 
 #[cfg(test)]
 #[path = "headless_atlas_edge_tests.rs"]

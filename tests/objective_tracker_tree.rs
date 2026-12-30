@@ -24,12 +24,12 @@
 use crate::common;
 
 use sim_gui::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry_with_quest_blobs};
+use sim_gui::render::{GlyphAtlas, WowFontSystem};
 #[cfg(not(feature = "client-retail"))]
 use wow_ui_sim::loader::{discover_blizzard_addons_for_screen, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
 #[cfg(not(feature = "client-retail"))]
 use wow_ui_sim::paths::default_blizzard_ui_addons_path;
-use wow_ui_sim::render::{GlyphAtlas, WowFontSystem};
 #[cfg(not(feature = "client-retail"))]
 use wow_ui_sim::screen::ScreenKind;
 #[cfg(not(feature = "client-retail"))]
@@ -88,7 +88,7 @@ pub(crate) fn settle_prefork_game_ui(env: &WowLuaEnv) {
     wow_ui_sim::startup::run_extra_update_ticks(env, 2);
 }
 
-fn build_text_quad_batch(env: &WowLuaEnv) -> wow_ui_sim::render::QuadBatch {
+fn build_text_quad_batch(env: &WowLuaEnv) -> sim_gui::render::QuadBatch {
     let mut font_sys = WowFontSystem::new();
     let mut glyph_atlas = GlyphAtlas::new();
     let buckets = {
@@ -342,7 +342,7 @@ fn objective_tracker_quest_module_header_emits_glyph_quads(env: &WowLuaEnv) {
 
     assert!(exists, "QuestObjectiveTracker.Header.Text must exist");
 
-    let ui_scale = wow_ui_sim::render::texture::UI_SCALE;
+    let ui_scale = sim_gui::render::texture::UI_SCALE;
     let min_x = left.min(right) as f32 * ui_scale - 2.0;
     let max_x = left.max(right) as f32 * ui_scale + 2.0;
     // GetTop/GetBottom are in WoW coordinates (origin bottom-left), while
@@ -354,7 +354,7 @@ fn objective_tracker_quest_module_header_emits_glyph_quads(env: &WowLuaEnv) {
     let max_y = top_y.max(bottom_y) + 2.0;
 
     let batch = build_text_quad_batch(&env);
-    let glyph_tex_index = wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX;
+    let glyph_tex_index = sim_gui::render::shader::GLYPH_ATLAS_TEX_INDEX;
     let glyph_vertices_in_bounds = batch
         .vertices
         .iter()

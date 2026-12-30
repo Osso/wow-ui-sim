@@ -4,8 +4,8 @@
 use super::render_to_image;
 use crate::render::QuadBatch;
 use crate::render::shader::FLAG_NEAREST;
-use crate::texture::{LEVELS_SUFFIX, TextureManager};
 use iced::{Point, Rectangle, Size};
+use wow_ui_sim::texture::{LEVELS_SUFFIX, TextureManager};
 
 const RED: [u8; 4] = [255, 0, 0, 255];
 const GREEN: [u8; 4] = [0, 255, 0, 255];
@@ -84,6 +84,11 @@ fn addons(files: &[(&str, Vec<u8>)]) -> tempfile::TempDir {
     root
 }
 
+pub(in crate::render) fn bc1_addon() -> (tempfile::TempDir, String) {
+    let name = "cached-dxt";
+    (addons(&[(name, blp(Format::Bc1, 4, 1))]), path(name))
+}
+
 fn path(name: &str) -> String {
     format!("Interface/AddOns/Levels/{name}")
 }
@@ -94,7 +99,7 @@ fn render(root: &tempfile::TempDir, drawn: u32, pictures: &[(String, u32)]) -> i
     for (index, (path, flags)) in pictures.iter().enumerate() {
         let left = Point::new((index as u32 * drawn) as f32, 0.0);
         let bounds = Rectangle::new(left, Size::new(drawn as f32, drawn as f32));
-        batch.push_textured_path(bounds, path, [1.0; 4], crate::BlendMode::Alpha);
+        batch.push_textured_path(bounds, path, [1.0; 4], wow_ui_sim::BlendMode::Alpha);
         batch.set_extra_flags(4, *flags);
     }
     let mut textures = TextureManager::new().with_addons_path(root.path());

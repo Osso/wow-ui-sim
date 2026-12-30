@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use wow_ui_sim::render::QuadBatch;
+use crate::render::QuadBatch;
 use wow_ui_sim::widget::FrameStrata;
 
 pub(super) struct DrawLogMetrics<'a> {
@@ -13,7 +13,7 @@ pub(super) struct DrawLogMetrics<'a> {
     pub rgba_count: usize,
     pub bc_count: usize,
     pub texture_requests:
-        &'a Arc<std::sync::Mutex<wow_ui_sim::render::shader::primitive::TextureRequestTracker>>,
+        &'a Arc<std::sync::Mutex<crate::render::shader::primitive::TextureRequestTracker>>,
 }
 
 pub(super) fn log_draw_metrics(metrics: DrawLogMetrics<'_>) {
@@ -84,7 +84,7 @@ fn log_draw_trace(
     rgba_count: usize,
     bc_count: usize,
     texture_requests: &Arc<
-        std::sync::Mutex<wow_ui_sim::render::shader::primitive::TextureRequestTracker>,
+        std::sync::Mutex<crate::render::shader::primitive::TextureRequestTracker>,
     >,
 ) {
     if !wow_ui_sim::logging::gui_trace_enabled() {

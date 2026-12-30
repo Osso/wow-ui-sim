@@ -3,11 +3,11 @@ use super::{
     build_glyph_entry, emit_prepared_buffer_text_quads, emit_text_quads, glyph_atlas_pixel_offset,
     shape_text_to_runs, subpixel_mask_alpha, write_glyph_pixels,
 };
-use crate::font::{LineRule, TextFace, WowFontSystem};
 use crate::render::inline_markup::WindowShape;
 use crate::render::shader::QuadBatch;
-use crate::widget::{TextJustify, TextOutline};
 use iced::{Point, Rectangle, Size};
+use wow_ui_sim::font::{LineRule, TextFace, WowFontSystem};
+use wow_ui_sim::widget::{TextJustify, TextOutline};
 
 /// Nothing but the steps of the letters follows whole pixels.
 const SMOOTH: LineRule = LineRule::Smooth {

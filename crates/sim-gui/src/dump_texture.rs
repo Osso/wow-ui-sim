@@ -4,7 +4,7 @@ use std::path::Path;
 
 use crate::render::QuadBatch;
 use crate::render::shader::load_texture_or_crop;
-use crate::texture::TextureManager;
+use wow_ui_sim::texture::TextureManager;
 
 /// Save all unique textures from a QuadBatch to disk as PNGs.
 ///

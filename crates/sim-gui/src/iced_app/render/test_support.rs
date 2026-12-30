@@ -5,8 +5,8 @@ use std::rc::Rc;
 use tokio::sync::mpsc;
 
 use crate::iced_app::app::{App, AppInit};
+use crate::render::{GlyphAtlas, WowFontSystem};
 use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::render::{GlyphAtlas, WowFontSystem};
 use wow_ui_sim::screen::ScreenKind;
 use wow_ui_sim::texture::TextureManager;
 

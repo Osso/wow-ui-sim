@@ -7,8 +7,6 @@ use super::{
 use crate::render::font::{
     LineRule, TextFace, WowFontSystem, ceil_to_pixel, line_metrics, shadow_room,
 };
-#[cfg(feature = "gui")]
-use crate::render::glyph::InlineTextRequest;
 use crate::render::indented_wrap::wrap_limit;
 use crate::render::inline_layout::{InlineLayoutSpec, InlineTextRun, lay_out_block};
 use crate::render::inline_markup::{WindowShape, has_inline_icons};
@@ -149,7 +147,7 @@ fn block_face(style: &TextStyle, (scale, grid): (f32, LineGrid)) -> TextFace<'_>
 
 /// How the lines of a block with inline icons break. `scale` is in screen
 /// pixels per UI unit.
-fn block_layout_spec<'a>(
+pub fn block_layout_spec<'a>(
     style: &'a TextStyle,
     runs: &'a [InlineTextRun<'a>],
     wrap_width: f32,
@@ -162,38 +160,6 @@ fn block_layout_spec<'a>(
         breaks: cosmic_text::Wrap::WordOrGlyph,
         max_lines: 0,
         indent: 0.0,
-    }
-}
-
-/// The request that lays out and draws a block with inline icons, by the
-/// function FontStrings use. `scale` is in screen pixels per UI unit.
-#[cfg(feature = "gui")]
-pub fn block_inline_request<'a>(
-    style: &'a TextStyle,
-    runs: &'a [InlineTextRun<'a>],
-    bounds: iced::Rectangle,
-    (scale, grid): (f32, LineGrid),
-) -> InlineTextRequest<'a> {
-    let spec = block_layout_spec(style, runs, bounds.width, (scale, grid));
-    InlineTextRequest {
-        runs: spec.runs,
-        bounds,
-        font_path: spec.face.path,
-        font_size: spec.face.size,
-        icon_scale: scale,
-        window: spec.face.window,
-        justify_h: style.justify_h,
-        justify_v: crate::widget::TextJustify::Left,
-        word_wrap: true,
-        max_lines: spec.max_lines,
-        spacing: style.spacing * scale,
-        rule: spec.face.rule,
-        glyph_tex_index: crate::render::shader::GLYPH_ATLAS_TEX_INDEX,
-        shadow_color: None,
-        shadow_offset: style.shadow_offset,
-        outline: spec.face.outline,
-        alpha: 1.0,
-        indent: spec.indent,
     }
 }
 

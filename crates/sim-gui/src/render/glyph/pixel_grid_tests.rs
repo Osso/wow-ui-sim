@@ -1,13 +1,13 @@
 //! Text starts on whole pixels, once per text (answer 286 d).
 
 use super::PixelGrid;
-use crate::font::{LineRule, WowFontSystem};
 use crate::render::glyph::{
     GlyphAtlas, StyledTextRequest, TextLayoutCacheRequest, TextStyle, emit_text_quads,
 };
 use crate::render::shader::QuadBatch;
-use crate::widget::{TextJustify, TextOutline};
 use iced::{Point, Rectangle, Size};
+use wow_ui_sim::font::{LineRule, WowFontSystem};
+use wow_ui_sim::widget::{TextJustify, TextOutline};
 
 const PIXEL: LineRule = LineRule::Pixel { px_per_unit: 1.0 };
 

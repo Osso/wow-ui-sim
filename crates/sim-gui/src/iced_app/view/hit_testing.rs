@@ -211,7 +211,7 @@ pub(in crate::iced_app) fn ancestor_clips_contain(
 }
 
 fn rect_contains_screen_point(rect: wow_ui_sim::LayoutRect, pos: iced::Point) -> bool {
-    let scale = wow_ui_sim::render::texture::UI_SCALE;
+    let scale = crate::render::texture::UI_SCALE;
     let x = rect.x * scale;
     let y = rect.y * scale;
     let w = rect.width * scale;

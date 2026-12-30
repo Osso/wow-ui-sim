@@ -4,7 +4,7 @@ use rustc_hash::FxHashSet;
 
 use super::super::app::App;
 use super::PendingTextureRequestsByStrata;
-use wow_ui_sim::render::load_texture_or_crop;
+use crate::render::load_texture_or_crop;
 
 const TEXTURE_PRELOAD_LOG_ENV: &str = "WOW_SIM_LOG_TEXTURE_PRELOAD";
 const TEXTURE_PRELOAD_SAMPLE_LIMIT: usize = 4;
@@ -42,7 +42,7 @@ pub(crate) fn preload_texture_request_source(
         let _ = load_texture_or_crop(tex_mgr, path);
         return;
     }
-    if wow_ui_sim::render::shader::atlas::is_bc_supported() && tex_mgr.load_bc(path).is_some() {
+    if crate::render::shader::atlas::is_bc_supported() && tex_mgr.load_bc(path).is_some() {
         return;
     }
     let _ = tex_mgr.load(path);
@@ -97,7 +97,7 @@ pub(super) fn update_ready_texture_path_cache(
 
 fn prune_completed_texture_requests_for_path(
     path: &str,
-    requests: &mut Vec<wow_ui_sim::render::TextureRequest>,
+    requests: &mut Vec<crate::render::TextureRequest>,
 ) -> PendingTexturePathPruneResult {
     let had_ready = requests.iter().any(|request| request.handle.is_ready());
     requests.retain(|request| request.handle.is_pending());

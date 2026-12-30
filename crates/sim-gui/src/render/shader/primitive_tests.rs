@@ -19,18 +19,18 @@ fn manager_with_png(
     width: u32,
     height: u32,
     value: u8,
-) -> (tempfile::TempDir, crate::texture::TextureManager) {
+) -> (tempfile::TempDir, wow_ui_sim::texture::TextureManager) {
     let root = tempfile::tempdir().unwrap();
     image::RgbaImage::from_pixel(width, height, image::Rgba([value; 4]))
         .save(root.path().join(format!("{name}.png")))
         .unwrap();
-    let mgr = crate::texture::TextureManager::new().with_addons_path(root.path());
+    let mgr = wow_ui_sim::texture::TextureManager::new().with_addons_path(root.path());
     (root, mgr)
 }
 
 #[test]
 fn decode_crop_request_rejects_malformed_coords() {
-    let mut mgr = crate::texture::TextureManager::new();
+    let mut mgr = wow_ui_sim::texture::TextureManager::new();
     assert!(decode_crop_request(&mut mgr, "foo@crop:0.1,0.2,0.3").is_none());
 }
 
@@ -39,7 +39,7 @@ fn load_missing_and_found_art(root: &std::path::Path) {
     image::RgbaImage::from_pixel(8, 8, image::Rgba([1, 2, 3, 255]))
         .save(root.join("found.png"))
         .unwrap();
-    let mut mgr = crate::texture::TextureManager::new().with_addons_path(root);
+    let mut mgr = wow_ui_sim::texture::TextureManager::new().with_addons_path(root);
     let mut is_drawn = |file: &str| {
         load_texture_prefer_bc(&mut mgr, &format!(r"Interface\AddOns\{file}")).is_some()
     };
@@ -736,4 +736,31 @@ fn pending_transition_reuploads_strata_vertices_with_resolved_tex_indices_after_
             "the retained strata slot must be rewritten, not left on the hidden placeholder state"
         );
     }
+}
+
+#[test]
+fn test_load_texture_prefer_bc_reuses_cached_bc_buffer() {
+    let (root, file) = crate::render::headless::mip_level_tests::bc1_addon();
+    let mut mgr = wow_ui_sim::texture::TextureManager::new().with_addons_path(root.path());
+    let prev_bc_supported = crate::render::shader::atlas::set_bc_supported_for_tests(true);
+
+    let cached_ptr = mgr
+        .load_bc(&file)
+        .expect("cached BC data should exist")
+        .bc_data
+        .as_ptr();
+
+    let loaded = crate::render::shader::primitive::load_texture_prefer_bc(&mut mgr, &file)
+        .expect("cached BC texture should load");
+    crate::render::shader::atlas::set_bc_supported_for_tests(prev_bc_supported);
+
+    let crate::render::shader::primitive::LoadedTexture::Bc(upload) = loaded else {
+        panic!("cached DXT texture should stay on the BC upload path");
+    };
+
+    assert_eq!(
+        upload.bc_data.as_ptr(),
+        cached_ptr,
+        "BC upload path should reuse cached compressed bytes instead of cloning them"
+    );
 }

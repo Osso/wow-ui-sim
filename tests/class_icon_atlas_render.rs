@@ -5,8 +5,8 @@ use crate::common;
 mod render_order_support;
 
 use image::RgbaImage;
+use sim_gui::render::headless::render_to_image;
 use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::render::headless::render_to_image;
 
 fn sample_rect_pixel(image: &RgbaImage, rect: (f32, f32, f32, f32), u: f32, v: f32) -> [u8; 4] {
     let max_x = image.width().saturating_sub(1) as f32;

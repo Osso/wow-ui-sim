@@ -1,8 +1,8 @@
 use iced::{Point, Rectangle, Size};
 use std::borrow::Cow;
 
+use crate::render::{BlendMode, QuadBatch, QuadVertex};
 use wow_ui_sim::atlas::{AtlasSliceMode, get_atlas_slice_info};
-use wow_ui_sim::render::{BlendMode, QuadBatch, QuadVertex};
 use wow_ui_sim::widget::{
     Color, Frame, Gradient, WidgetRegistry, WidgetType, texture_alpha_byte, texture_alpha_from_byte,
 };
@@ -67,11 +67,7 @@ pub(crate) fn texture_is_deformed(frame: &Frame) -> bool {
 
 /// Turn the drawn vertices about the normalized pivot. The native formula is
 /// y-up with a positive angle counter-clockwise; screen y points down.
-fn rotate_texture(
-    vertices: &mut [wow_ui_sim::render::QuadVertex],
-    bounds: Rectangle,
-    frame: &Frame,
-) {
+fn rotate_texture(vertices: &mut [crate::render::QuadVertex], bounds: Rectangle, frame: &Frame) {
     let (sin, cos) = frame.rotation.sin_cos();
     let [center_x, center_y] = rotation_center(bounds, frame);
     for vertex in vertices {
@@ -107,7 +103,7 @@ pub(crate) fn texture_render_alpha(frame: &Frame, registry: &WidgetRegistry, alp
 }
 
 fn deform_texture(
-    vertices: &mut [wow_ui_sim::render::QuadVertex],
+    vertices: &mut [crate::render::QuadVertex],
     bounds: Rectangle,
     offsets: [(f32, f32); 4],
     scale: f32,
@@ -386,7 +382,7 @@ fn map_slice_uvs(
 
 /// A border wrap mode takes the distance to the file edge from `local_uv`, so
 /// it has to name the same texels as `tex_coords`.
-fn follow_tex_coords(vertices: &mut [wow_ui_sim::render::QuadVertex]) {
+fn follow_tex_coords(vertices: &mut [crate::render::QuadVertex]) {
     for vertex in vertices {
         vertex.local_uv = vertex.tex_coords;
     }
@@ -475,7 +471,7 @@ fn upright_crop([tl, tr, br, bl]: [[f32; 2]; 4]) -> Option<TextureUvs> {
 
 /// Treat each vertex UV as a position in the unit square and move it into `quad`.
 fn map_uvs_through_quad(
-    vertices: &mut [wow_ui_sim::render::QuadVertex],
+    vertices: &mut [crate::render::QuadVertex],
     [tl, tr, br, bl]: [[f32; 2]; 4],
 ) {
     for vertex in vertices {
@@ -765,7 +761,7 @@ pub(super) fn remap_atlas_crop(
 
 /// Apply the desaturation flag to vertices added after `vert_before`.
 fn apply_desaturate_flag(batch: &mut QuadBatch, vert_before: usize) {
-    use wow_ui_sim::render::shader::FLAG_DESATURATE;
+    use crate::render::shader::FLAG_DESATURATE;
     for v in &mut batch.vertices[vert_before..] {
         v.flags |= FLAG_DESATURATE;
     }
@@ -796,7 +792,7 @@ pub(crate) fn build_minimap_quads(
     // HUD minimap masks can carry grayscale coverage in RGB.
     if is_luminance_minimap_mask(mask_texture) {
         for vertex in &mut batch.vertices[vert_before..] {
-            vertex.flags |= wow_ui_sim::render::shader::FLAG_MASK_LUMINANCE;
+            vertex.flags |= crate::render::shader::FLAG_MASK_LUMINANCE;
         }
     }
 }
@@ -830,9 +826,9 @@ mod tests {
         texture_render_alpha, tile_slice_render,
     };
     use crate::iced_app::slice_render::{tile_slice_center_height, tile_slice_center_width};
+    use crate::render::QuadBatch;
     use iced::{Point, Rectangle, Size};
     use wow_ui_sim::atlas::get_render_atlas_info;
-    use wow_ui_sim::render::QuadBatch;
     use wow_ui_sim::widget::{
         Color, Frame, Gradient, WidgetRegistry, WidgetType, texture_alpha_from_byte,
     };

@@ -125,7 +125,7 @@ fn gui_preferences_load_and_save_in_the_explicit_session_directory() {
     assert_eq!(persisted["movement"]["swimming"], true);
 }
 
-pub(super) fn draw_test_canvas(app: &App, size: Size) -> wow_ui_sim::render::WowUiPrimitive {
+pub(super) fn draw_test_canvas(app: &App, size: Size) -> crate::render::WowUiPrimitive {
     iced::widget::shader::Program::draw(
         &app,
         &(),

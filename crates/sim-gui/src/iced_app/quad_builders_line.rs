@@ -1,6 +1,6 @@
 //! Line widget quad rendering — rotated quads between two anchor points.
 
-use wow_ui_sim::render::{BlendMode, QuadBatch};
+use crate::render::{BlendMode, QuadBatch};
 
 fn is_talent_arrow_line(f: &wow_ui_sim::widget::Frame) -> bool {
     f.atlas
@@ -16,7 +16,7 @@ fn resolve_line_endpoint(
 ) -> Option<(f32, f32)> {
     let target = registry.get(anchor.target_id?)?.layout_rect?;
     let (x, y) = wow_ui_sim::layout::line_endpoint(registry, line, anchor, target);
-    let ui_scale = wow_ui_sim::render::texture::UI_SCALE;
+    let ui_scale = crate::render::texture::UI_SCALE;
     Some((x * ui_scale, y * ui_scale))
 }
 
@@ -43,12 +43,12 @@ pub(super) fn set_line_ends(
 }
 
 pub(super) fn set_thickness(f: &wow_ui_sim::widget::Frame) -> f32 {
-    f.line_thickness * f.effective_scale * wow_ui_sim::render::texture::UI_SCALE
+    f.line_thickness * f.effective_scale * crate::render::texture::UI_SCALE
 }
 
 /// `LineTranslation` moves along the line's slope (VERIFIED, clean-room 132).
 fn line_movement(f: &wow_ui_sim::widget::Frame, ends: ((f32, f32), (f32, f32))) -> (f32, f32) {
-    let scale = f.effective_scale * wow_ui_sim::render::texture::UI_SCALE;
+    let scale = f.effective_scale * crate::render::texture::UI_SCALE;
     line_translation_shift(ends, f.line_presentation.offset, scale)
 }
 
@@ -92,7 +92,7 @@ fn scale_line(
     }
     let axis = (dx / length, dy / length);
     let top = (axis.1, -axis.0);
-    let raw = wow_ui_sim::widget::RAW_ORIGIN_UNIT * wow_ui_sim::render::texture::UI_SCALE;
+    let raw = wow_ui_sim::widget::RAW_ORIGIN_UNIT * crate::render::texture::UI_SCALE;
     let along = line.pivot[0] * length + line.pivot_offset[0] * raw;
     let across = line.pivot[1] * thickness + line.pivot_offset[1] * raw;
     let [length_factor, thickness_factor] = line.scale;
@@ -197,7 +197,7 @@ fn line_positions(
             height: 0.0,
         },
     );
-    let scale = wow_ui_sim::render::texture::UI_SCALE;
+    let scale = crate::render::texture::UI_SCALE;
     let (sp, ep) = adjust_talent_arrow_line_caps(f, sp, ep, thickness);
     let positions = line_quad_positions(sp, ep, thickness)?;
     Some(positions.map(|[x, y]| [x + offset.x * scale, y + offset.y * scale]))
@@ -212,7 +212,7 @@ pub(super) fn drawn_line_bounds(
     let corners = line_positions(f, registry)?;
     let edge = |axis: usize, pick: fn(f32, f32) -> f32| {
         let first = corners[0][axis];
-        corners.iter().map(|c| c[axis]).fold(first, pick) / wow_ui_sim::render::texture::UI_SCALE
+        corners.iter().map(|c| c[axis]).fold(first, pick) / crate::render::texture::UI_SCALE
     };
     let (x, y) = (edge(0, f32::min), edge(1, f32::min));
     Some(wow_ui_sim::LayoutRect {
@@ -275,7 +275,7 @@ fn emit_resolved_line_quad(
         emit_line_vertices(batch, positions, uvs, tint, -2, f.blend_mode);
         batch
             .texture_requests
-            .push(wow_ui_sim::render::shader::TextureRequest::new(
+            .push(crate::render::shader::TextureRequest::new(
                 tex_path.clone(),
                 vertex_start,
                 4,
@@ -294,7 +294,7 @@ fn emit_line_vertices(
     tex_index: i32,
     blend_mode: BlendMode,
 ) {
-    use wow_ui_sim::render::shader::{EXTRA_MASKS, QuadVertex};
+    use crate::render::shader::{EXTRA_MASKS, QuadVertex};
 
     let base = batch.vertices.len() as u32;
     let flags = blend_mode as u32;

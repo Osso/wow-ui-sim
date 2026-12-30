@@ -11,10 +11,10 @@ mod render_order_support;
 
 #[cfg(modern_retail_api)]
 use image::RgbaImage;
+#[cfg(modern_retail_api)]
+use sim_gui::render::headless::render_to_image;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::globals::global_frames;
-#[cfg(modern_retail_api)]
-use wow_ui_sim::render::headless::render_to_image;
 
 fn fire_startup_events(env: &WowLuaEnv) {
     common::fire_addon_loaded(env, "WoWUISim");

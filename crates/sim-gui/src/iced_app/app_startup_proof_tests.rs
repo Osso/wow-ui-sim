@@ -4,8 +4,8 @@ use super::app_tests::complete_gui_startup;
 use super::app_tests::{build_test_app, draw_test_canvas};
 use super::*;
 use crate::iced_app::Message;
+use crate::render::WowUiPrimitive;
 use std::time::{Duration, Instant};
-use wow_ui_sim::render::WowUiPrimitive;
 use wow_ui_sim::screen::ScreenKind;
 
 fn tick(app: &mut App) {

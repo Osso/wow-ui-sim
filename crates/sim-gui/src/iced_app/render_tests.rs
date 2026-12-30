@@ -3,13 +3,13 @@ mod tests {
     use super::*;
     use crate::iced_app::update_helpers::build_hit_grid;
     use crate::iced_app::{build_hittable_rects, frame_collect::collect_hittable_frames};
+    use crate::render::FrameQuadSnapshot;
     use iced::Point;
     use rustc_hash::FxHashSet;
     use std::collections::HashMap;
     use std::fs;
     use std::path::Path;
     use tempfile::tempdir;
-    use wow_ui_sim::render::FrameQuadSnapshot;
     use wow_ui_sim::texture::{TextureManager, normalize_wow_path};
 
     fn dirty_mask(strata: usize) -> u16 {

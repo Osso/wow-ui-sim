@@ -34,8 +34,8 @@ pub struct GpuBcTextureData {
 pub struct TextureLoadTelemetry {
     pub crop_decode_elapsed: Duration,
     pub crop_extract_elapsed: Duration,
-    pub bc: crate::texture::BcLoadTelemetry,
-    pub rgba: crate::texture::RgbaLoadTelemetry,
+    pub bc: wow_ui_sim::texture::BcLoadTelemetry,
+    pub rgba: wow_ui_sim::texture::RgbaLoadTelemetry,
     pub total_elapsed: Duration,
 }
 
@@ -52,7 +52,7 @@ pub enum LoadedTexture {
 /// extracted at native resolution so small atlas entries aren't degraded by downscaling
 /// the full oversized texture into a 512px GPU atlas cell.
 pub fn load_texture_or_crop(
-    tex_mgr: &mut crate::texture::TextureManager,
+    tex_mgr: &mut wow_ui_sim::texture::TextureManager,
     path: &str,
 ) -> Option<GpuTextureData> {
     match load_texture_prefer_bc(tex_mgr, path)? {
@@ -75,14 +75,14 @@ pub fn load_texture_or_crop(
 /// Returns `Bc` for BLP files with DXT content (dimensions must be multiples of 4),
 /// falls back to `Rgba` for everything else (webp, png, non-DXT BLP, crop requests).
 pub fn load_texture_prefer_bc(
-    tex_mgr: &mut crate::texture::TextureManager,
+    tex_mgr: &mut wow_ui_sim::texture::TextureManager,
     path: &str,
 ) -> Option<LoadedTexture> {
     load_texture_prefer_bc_with_telemetry(tex_mgr, path).0
 }
 
 pub fn load_texture_prefer_bc_with_telemetry(
-    tex_mgr: &mut crate::texture::TextureManager,
+    tex_mgr: &mut wow_ui_sim::texture::TextureManager,
     path: &str,
 ) -> (Option<LoadedTexture>, TextureLoadTelemetry) {
     let start = Instant::now();
@@ -107,7 +107,7 @@ pub fn load_texture_prefer_bc_with_telemetry(
 }
 
 fn load_cropped_texture_with_telemetry(
-    tex_mgr: &mut crate::texture::TextureManager,
+    tex_mgr: &mut wow_ui_sim::texture::TextureManager,
     path: &str,
 ) -> (Option<LoadedTexture>, TextureLoadTelemetry) {
     let mut telemetry = TextureLoadTelemetry::default();
@@ -139,7 +139,10 @@ fn load_cropped_texture_with_telemetry(
     )
 }
 
-fn rgba_upload_from_texture(path: &str, tex_data: &crate::texture::TextureData) -> LoadedTexture {
+fn rgba_upload_from_texture(
+    path: &str,
+    tex_data: &wow_ui_sim::texture::TextureData,
+) -> LoadedTexture {
     LoadedTexture::Rgba(GpuTextureData {
         path: path.to_string(),
         width: tex_data.width,
@@ -149,7 +152,7 @@ fn rgba_upload_from_texture(path: &str, tex_data: &crate::texture::TextureData) 
 }
 
 fn try_load_bc_texture_with_telemetry(
-    tex_mgr: &mut crate::texture::TextureManager,
+    tex_mgr: &mut wow_ui_sim::texture::TextureManager,
     path: &str,
 ) -> (Option<LoadedTexture>, TextureLoadTelemetry) {
     let mut telemetry = TextureLoadTelemetry::default();
@@ -185,9 +188,12 @@ pub(crate) fn bc_texture_dimensions_fit_gpu_atlas(width: u32, height: u32) -> bo
 }
 
 fn load_rgba_texture_with_telemetry(
-    tex_mgr: &mut crate::texture::TextureManager,
+    tex_mgr: &mut wow_ui_sim::texture::TextureManager,
     path: &str,
-) -> (Option<LoadedTexture>, crate::texture::RgbaLoadTelemetry) {
+) -> (
+    Option<LoadedTexture>,
+    wow_ui_sim::texture::RgbaLoadTelemetry,
+) {
     let (tex_data, telemetry) = tex_mgr.load_with_telemetry(path);
     let Some(tex_data) = tex_data else {
         return (None, telemetry);
@@ -204,7 +210,7 @@ fn load_rgba_texture_with_telemetry(
 }
 
 pub(crate) fn decode_crop_request<'a>(
-    tex_mgr: &mut crate::texture::TextureManager,
+    tex_mgr: &mut wow_ui_sim::texture::TextureManager,
     path: &'a str,
 ) -> Option<(&'a str, u32, u32, u32, u32)> {
     let crop_start = path.find("@crop:")?;

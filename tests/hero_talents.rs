@@ -8,10 +8,10 @@
 #[path = "hero_talents/rendering.rs"]
 mod hero_talents_rendering;
 
+use sim_gui::render::shader::load_texture_or_crop;
 use wow_ui_sim::loader::{discover_blizzard_addons, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::paths::default_blizzard_ui_addons_path;
-use wow_ui_sim::render::shader::load_texture_or_crop;
 use wow_ui_sim::texture::TextureManager;
 
 fn env() -> WowLuaEnv {

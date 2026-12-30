@@ -1,10 +1,10 @@
 use super::*;
+use crate::render::shader::primitive::TextureRequestTracker;
+use crate::render::{QuadBatch, TextureRequest};
 use iced::{Point, Rectangle, Size};
 use std::sync::{Arc, Mutex};
 use tempfile::tempdir;
 use wow_ui_sim::render::BlendMode;
-use wow_ui_sim::render::shader::primitive::TextureRequestTracker;
-use wow_ui_sim::render::{QuadBatch, TextureRequest};
 
 fn build_test_app() -> App {
     super::test_support::build_test_app()

@@ -4,7 +4,6 @@
 
 use crate::render::font::{TextFace, WowFontSystem, font_pixels};
 use crate::render::letter_steps::{ShapeLimits, line_width};
-#[cfg(feature = "gui")]
 use crate::widget::TextJustify;
 use cosmic_text::{Buffer, LayoutRun};
 use std::rc::Rc;
@@ -27,7 +26,7 @@ pub(crate) fn line_room(width: f32, face: &TextFace<'_>) -> f32 {
 
 /// The part of [`line_room`] that the letters may take before the line wraps:
 /// all but the room of the outline and the shadow before them.
-pub(crate) fn wrap_limit(width: f32, face: &TextFace<'_>) -> f32 {
+pub fn wrap_limit(width: f32, face: &TextFace<'_>) -> f32 {
     (line_room(width, face) - face.line_start()).max(SIZE_TOLERANCE)
 }
 
@@ -43,8 +42,7 @@ pub fn indent_in_units(indented: bool, pixels_per_unit: f32) -> f32 {
 /// Where a line of `line_width` starts in bounds `width` wide: the point of the
 /// bounds its text is justified to, from their left, and the offset of the line
 /// from that point. `indent` is zero for the first line.
-#[cfg(feature = "gui")]
-pub(crate) fn line_x(justify: TextJustify, width: f32, line_width: f32, indent: f32) -> (f32, f32) {
+pub fn line_x(justify: TextJustify, width: f32, line_width: f32, indent: f32) -> (f32, f32) {
     match justify {
         TextJustify::Left => (0.0, indent),
         TextJustify::Center => (width / 2.0, -line_width / 2.0),
@@ -74,7 +72,7 @@ impl From<Option<f32>> for Wrap {
 
 /// How many of `lines` wrapped lines are drawn under the `max_lines` limit,
 /// where 0 is no limit. Drawing, measurement and truncation use this.
-pub(crate) fn drawn_line_count(lines: usize, max_lines: u32) -> usize {
+pub fn drawn_line_count(lines: usize, max_lines: u32) -> usize {
     match max_lines {
         0 => lines,
         limit => lines.min(limit as usize),
@@ -82,14 +80,14 @@ pub(crate) fn drawn_line_count(lines: usize, max_lines: u32) -> usize {
 }
 
 /// The text after the first drawn line, shaped again at the narrower width.
-pub(crate) struct IndentedTail {
-    pub(crate) buffer: Rc<Buffer>,
+pub struct IndentedTail {
+    pub buffer: Rc<Buffer>,
     indent: f32,
 }
 
 /// The tail of `head`, which holds `text` shaped at the full width. `None`
 /// without an indent or a second line.
-pub(crate) fn shape_tail(
+pub fn shape_tail(
     fonts: &mut WowFontSystem,
     head: &Buffer,
     text: &str,
@@ -113,7 +111,7 @@ pub(crate) fn shape_tail(
 }
 
 /// Byte offset in the whole text where the second drawn line of `head` begins.
-pub(crate) fn second_line_start(head: &Buffer) -> Option<usize> {
+pub fn second_line_start(head: &Buffer) -> Option<usize> {
     let mut runs = head.layout_runs();
     let first = runs.next()?.line_i;
     let second = runs.next()?;
@@ -130,14 +128,11 @@ pub(crate) fn second_line_start(head: &Buffer) -> Option<usize> {
 
 /// One drawn line: its run, its baseline from the top of the whole layout and
 /// its indent, zero for the first line and for text without the indent.
-pub(crate) type PlacedRun<'a> = (LayoutRun<'a>, f32, f32);
+pub type PlacedRun<'a> = (LayoutRun<'a>, f32, f32);
 
 /// The drawn lines of one layout: all of `head`, or its first line and the
 /// lines of `tail`.
-pub(crate) fn placed_runs<'a>(
-    head: &'a Buffer,
-    tail: Option<&'a IndentedTail>,
-) -> Vec<PlacedRun<'a>> {
+pub fn placed_runs<'a>(head: &'a Buffer, tail: Option<&'a IndentedTail>) -> Vec<PlacedRun<'a>> {
     let head_lines = if tail.is_some() { 1 } else { usize::MAX };
     let line_height = head.metrics().line_height;
     let first = head.layout_runs().take(head_lines).map(|mut run| {

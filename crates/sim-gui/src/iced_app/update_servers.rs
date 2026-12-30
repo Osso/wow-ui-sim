@@ -323,12 +323,12 @@ fn drain_lua_commands(rx: Option<&mpsc::Receiver<LuaCommand>>) -> Vec<LuaCommand
 mod tests {
     use super::{App, DebugCommand, drain_lua_commands};
     use crate::iced_app::app::AppInit;
+    use crate::render::{GlyphAtlas, WowFontSystem};
     use std::cell::RefCell;
     use std::rc::Rc;
     use std::sync::mpsc;
     use wow_ui_sim::lua_api::WowLuaEnv;
     use wow_ui_sim::lua_server::LuaCommand;
-    use wow_ui_sim::render::{GlyphAtlas, WowFontSystem};
     use wow_ui_sim::screen::ScreenKind;
     use wow_ui_sim::texture::TextureManager;
 

@@ -13,7 +13,7 @@ use crate::render::font::{
 };
 use crate::render::inline_markup::WindowShape;
 use crate::render::shader::QuadBatch;
-use crate::widget::{TextJustify, TextOutline};
+use wow_ui_sim::widget::{TextJustify, TextOutline};
 
 /// Emit text quads into a QuadBatch.
 ///
@@ -82,10 +82,10 @@ pub struct TextStyle {
     pub shadow: Option<[f32; 4]>,
     /// The numbers of `SetShadowOffset`, y pointing up.
     pub shadow_offset: (f32, f32),
-    pub outline: crate::widget::TextOutline,
+    pub outline: wow_ui_sim::widget::TextOutline,
     pub justify_h: TextJustify,
     pub justify_v: TextJustify,
-    pub alpha_gradient: Option<crate::widget::AlphaGradient>,
+    pub alpha_gradient: Option<wow_ui_sim::widget::AlphaGradient>,
 }
 
 /// The outline and the numbers of `SetShadowOffset`: both take room in a line.
@@ -221,7 +221,7 @@ pub struct PreparedBufferTextRequest<'a> {
     pub shadow_color: Option<[f32; 4]>,
     /// The numbers of `SetShadowOffset`, y pointing up.
     pub shadow_offset: (f32, f32),
-    pub outline: crate::widget::TextOutline,
+    pub outline: wow_ui_sim::widget::TextOutline,
 }
 
 fn prepared_total_height(request: &PreparedBufferTextRequest<'_>) -> f32 {
@@ -421,17 +421,17 @@ struct TextPassContext<'a> {
     y_offset: f32,
     justify_h: TextJustify,
     glyph_tex_index: i32,
-    alpha_gradient: Option<crate::widget::AlphaGradient>,
+    alpha_gradient: Option<wow_ui_sim::widget::AlphaGradient>,
     grid: PixelGrid,
 }
 
 /// The screen pixels the quads of outlined text move down (answer 213). The
 /// shadow and the outline passes are placed from the moved quads.
-fn outline_drop(outline: crate::widget::TextOutline) -> f32 {
+fn outline_drop(outline: wow_ui_sim::widget::TextOutline) -> f32 {
     match outline {
-        crate::widget::TextOutline::None => 0.0,
-        crate::widget::TextOutline::Outline => 1.0,
-        crate::widget::TextOutline::ThickOutline => 2.0,
+        wow_ui_sim::widget::TextOutline::None => 0.0,
+        wow_ui_sim::widget::TextOutline::Outline => 1.0,
+        wow_ui_sim::widget::TextOutline::ThickOutline => 2.0,
     }
 }
 
@@ -440,7 +440,7 @@ fn emit_outline_text_pass(
     glyph_atlas: &mut GlyphAtlas,
     font_system: &mut WowFontSystem,
     pass: &TextPassContext<'_>,
-    outline: crate::widget::TextOutline,
+    outline: wow_ui_sim::widget::TextOutline,
     alpha: f32,
 ) {
     let outline_color = [0.0_f32, 0.0, 0.0, alpha];
@@ -458,11 +458,11 @@ fn emit_outline_text_pass(
 
 /// The rings of black copies around the text. The thick outline has the inner
 /// ring too: without it a thin stroke shows a gap before its outline.
-fn outline_rings(outline: crate::widget::TextOutline) -> &'static [[(f32, f32); 8]] {
+fn outline_rings(outline: wow_ui_sim::widget::TextOutline) -> &'static [[(f32, f32); 8]] {
     match outline {
-        crate::widget::TextOutline::None => &[],
-        crate::widget::TextOutline::Outline => &OUTLINE_RINGS[..1],
-        crate::widget::TextOutline::ThickOutline => &OUTLINE_RINGS,
+        wow_ui_sim::widget::TextOutline::None => &[],
+        wow_ui_sim::widget::TextOutline::Outline => &OUTLINE_RINGS[..1],
+        wow_ui_sim::widget::TextOutline::ThickOutline => &OUTLINE_RINGS,
     }
 }
 

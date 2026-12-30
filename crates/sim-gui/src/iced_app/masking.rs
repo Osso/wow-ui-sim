@@ -5,8 +5,8 @@ use iced::Rectangle;
 use super::quad_builders::{
     clip_deformed_texture_to_cells, region_transform, rotation_center, slice_source_size,
 };
-use wow_ui_sim::render::texture::UI_SCALE;
-use wow_ui_sim::render::{QuadBatch, TextureRequest};
+use crate::render::texture::UI_SCALE;
+use crate::render::{QuadBatch, TextureRequest};
 use wow_ui_sim::widget::Affine2;
 
 /// Apply mask texture to recently emitted quads by setting mask_tex_index/mask_tex_coords
@@ -258,7 +258,7 @@ fn mask_uv_at(mask: &MaskInfo, [x, y]: [f32; 2]) -> [f32; 2] {
     uvs[0]
 }
 
-fn vertex_bounds(vertices: &[wow_ui_sim::render::shader::QuadVertex]) -> Option<Rectangle> {
+fn vertex_bounds(vertices: &[crate::render::shader::QuadVertex]) -> Option<Rectangle> {
     let [x, y] = vertices.first()?.position;
     let (mut min, mut max) = ([x, y], [x, y]);
     for vertex in vertices {
@@ -296,7 +296,7 @@ fn apply_mask_to_quads(batch: &mut QuadBatch, vert_before: usize, mask_info: Mas
 }
 
 fn apply_mask_to_quad(
-    vertices: &mut [wow_ui_sim::render::shader::QuadVertex],
+    vertices: &mut [crate::render::shader::QuadVertex],
     mask_screen: Rectangle,
     tl: f32,
     tr: f32,
@@ -338,11 +338,11 @@ fn apply_sliced_mask_to_quads(
 }
 
 fn append_sliced_quad(
-    quad: [wow_ui_sim::render::shader::QuadVertex; 4],
+    quad: [crate::render::shader::QuadVertex; 4],
     cells: &[Rectangle],
     mask_screen: Rectangle,
     slice: MaskSlice,
-    out: &mut Vec<wow_ui_sim::render::shader::QuadVertex>,
+    out: &mut Vec<crate::render::shader::QuadVertex>,
 ) {
     let bounds = quad_rect(&quad);
     let before = out.len();
@@ -371,7 +371,7 @@ fn append_sliced_quad(
 fn replace_quad_tail(
     batch: &mut QuadBatch,
     vert_before: usize,
-    replacement: &[[wow_ui_sim::render::shader::QuadVertex; 4]],
+    replacement: &[[crate::render::shader::QuadVertex; 4]],
 ) {
     truncate_quads(batch, vert_before);
     for (index, piece) in replacement.iter().enumerate() {
@@ -487,7 +487,7 @@ fn rect_intersection(a: Rectangle, b: Rectangle) -> Option<Rectangle> {
     })
 }
 
-fn quad_rect(vertices: &[wow_ui_sim::render::shader::QuadVertex]) -> Rectangle {
+fn quad_rect(vertices: &[crate::render::shader::QuadVertex]) -> Rectangle {
     debug_assert!(vertices.len() >= 4);
     let left = vertices[0].position[0];
     let top = vertices[0].position[1];
@@ -499,7 +499,7 @@ fn quad_rect(vertices: &[wow_ui_sim::render::shader::QuadVertex]) -> Rectangle {
     )
 }
 
-fn hide_quad(vertices: &mut [wow_ui_sim::render::shader::QuadVertex]) {
+fn hide_quad(vertices: &mut [crate::render::shader::QuadVertex]) {
     let x = vertices[0].position[0];
     let y = vertices[0].position[1];
     for vertex in vertices.iter_mut() {
@@ -511,7 +511,7 @@ fn hide_quad(vertices: &mut [wow_ui_sim::render::shader::QuadVertex]) {
 }
 
 fn clip_quad_to_rect(
-    vertices: &mut [wow_ui_sim::render::shader::QuadVertex],
+    vertices: &mut [crate::render::shader::QuadVertex],
     original: Rectangle,
     clipped: Rectangle,
 ) {
@@ -546,10 +546,10 @@ fn fraction_within(start: f32, span: f32, value: f32) -> f32 {
 }
 
 fn remap_uv(
-    original: &[wow_ui_sim::render::shader::QuadVertex; 4],
+    original: &[crate::render::shader::QuadVertex; 4],
     x_frac: f32,
     y_frac: f32,
-    getter: impl Fn(&wow_ui_sim::render::shader::QuadVertex) -> [f32; 2],
+    getter: impl Fn(&crate::render::shader::QuadVertex) -> [f32; 2],
 ) -> [f32; 2] {
     let tl = getter(&original[0]);
     let tr = getter(&original[1]);
@@ -597,7 +597,7 @@ fn compute_mask_uvs_from_rects(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use wow_ui_sim::render::shader::{EXTRA_MASKS, QuadVertex};
+    use crate::render::shader::{EXTRA_MASKS, QuadVertex};
     use wow_ui_sim::widget::{Frame, WidgetRegistry};
 
     fn quad(bounds: Rectangle) -> [QuadVertex; 4] {

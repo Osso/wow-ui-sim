@@ -248,11 +248,11 @@ fn assert_passive_render_dimensions(rects: &[wow_ui_sim::LayoutRect; 4], scaled:
 }
 
 fn request_at_rect<'a>(
-    batch: &wow_ui_sim::render::QuadBatch,
-    requests: &'a [wow_ui_sim::render::TextureRequest],
+    batch: &sim_gui::render::QuadBatch,
+    requests: &'a [sim_gui::render::TextureRequest],
     rect: wow_ui_sim::LayoutRect,
     label: &str,
-) -> &'a wow_ui_sim::render::TextureRequest {
+) -> &'a sim_gui::render::TextureRequest {
     requests
         .iter()
         .find(|request| bounds_match_rect(quad_bounds(batch, request), rect))
@@ -260,7 +260,7 @@ fn request_at_rect<'a>(
 }
 
 fn assert_passive_texture_requests(
-    batch: &wow_ui_sim::render::QuadBatch,
+    batch: &sim_gui::render::QuadBatch,
     rects: [wow_ui_sim::LayoutRect; 4],
 ) {
     let [_, icon, border, mask] = rects;
@@ -978,7 +978,7 @@ fn spellbook_hover_tooltip_is_sized_and_on_screen() {
             "Tooltip render data should include GameTooltip after spellbook hover"
         );
 
-        let mut glyph_atlas = wow_ui_sim::render::glyph::GlyphAtlas::new();
+        let mut glyph_atlas = sim_gui::render::glyph::GlyphAtlas::new();
         let batch = build_quad_batch_for_registry(
             RegistryQuadBatchParams::new(&state.widgets, (1024.0, 768.0), &buckets)
                 .text_ctx(Some((&mut font_sys, &mut glyph_atlas)))

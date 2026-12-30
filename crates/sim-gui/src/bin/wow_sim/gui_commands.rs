@@ -297,8 +297,8 @@ pub(super) fn run_screenshot(
 /// Render the picture of the command and crop it. Ends the process if the render fails.
 fn render_command_frame(
     env: &WowLuaEnv,
-    batch: &wow_ui_sim::render::QuadBatch,
-    glyph_atlas: &wow_ui_sim::render::GlyphAtlas,
+    batch: &sim_gui::render::QuadBatch,
+    glyph_atlas: &sim_gui::render::GlyphAtlas,
     command: &ScreenshotCommand<'_>,
 ) -> image::RgbaImage {
     let frame = render_screenshot_image(env, batch, glyph_atlas, command.width, command.height);
@@ -353,7 +353,7 @@ fn run_screenshot_exec_lua(env: &WowLuaEnv, command: &ScreenshotCommand<'_>) {
     }
 }
 
-fn log_screenshot_batch(batch: &wow_ui_sim::render::QuadBatch) {
+fn log_screenshot_batch(batch: &sim_gui::render::QuadBatch) {
     eprintln!(
         "QuadBatch: {} quads, {} texture requests",
         batch.quad_count(),
@@ -363,8 +363,8 @@ fn log_screenshot_batch(batch: &wow_ui_sim::render::QuadBatch) {
 
 fn render_screenshot_image(
     env: &WowLuaEnv,
-    batch: &wow_ui_sim::render::QuadBatch,
-    glyph_atlas: &wow_ui_sim::render::GlyphAtlas,
+    batch: &sim_gui::render::QuadBatch,
+    glyph_atlas: &sim_gui::render::GlyphAtlas,
     width: u32,
     height: u32,
 ) -> Result<image::RgbaImage, String> {
@@ -374,7 +374,7 @@ fn render_screenshot_image(
         let (data, size, _) = glyph_atlas.texture_data();
         (data, size)
     });
-    wow_ui_sim::render::headless::render_to_image(batch, &mut tex_mgr, width, height, glyph_data)
+    sim_gui::render::headless::render_to_image(batch, &mut tex_mgr, width, height, glyph_data)
 }
 
 fn apply_optional_crop(img: image::RgbaImage, crop: Option<&str>) -> image::RgbaImage {
@@ -401,7 +401,7 @@ pub(super) fn run_dump_texture(
     );
     let texture_manager = create_texture_manager(env);
     let mut tex_mgr = texture_manager.borrow_mut();
-    wow_ui_sim::dump_texture::dump_batch_textures(&batch, &mut tex_mgr, &output, filter.as_deref());
+    sim_gui::dump_texture::dump_batch_textures(&batch, &mut tex_mgr, &output, filter.as_deref());
 }
 
 fn build_screenshot_batch(
@@ -410,14 +410,11 @@ fn build_screenshot_batch(
     width: u32,
     height: u32,
     filter: Option<&str>,
-) -> (
-    wow_ui_sim::render::QuadBatch,
-    wow_ui_sim::render::GlyphAtlas,
-) {
+) -> (sim_gui::render::QuadBatch, sim_gui::render::GlyphAtlas) {
     use sim_gui::iced_app::{
         RegistryQuadBatchParams, build_quad_batch_for_registry_with_quest_blobs,
     };
-    use wow_ui_sim::render::GlyphAtlas;
+    use sim_gui::render::GlyphAtlas;
 
     let mut glyph_atlas = GlyphAtlas::new();
     let batch = {
@@ -488,7 +485,7 @@ fn apply_crop(img: image::RgbaImage, crop_str: &str) -> image::RgbaImage {
 /// Write the rendered frame to `output`, losslessly with `png`, otherwise as
 /// lossy WebP at `quality` (clamped to 1-100).
 fn save_screenshot(img: &image::RgbaImage, output: &Path, png: bool, quality: f32) -> PathBuf {
-    wow_ui_sim::screenshot_output::save_screenshot(img, output, png, quality.clamp(1.0, 100.0))
+    sim_gui::screenshot_output::save_screenshot(img, output, png, quality.clamp(1.0, 100.0))
         .unwrap_or_else(|e| {
             eprintln!("Failed to save screenshot: {e}");
             std::process::exit(1);

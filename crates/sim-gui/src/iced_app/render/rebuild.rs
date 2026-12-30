@@ -4,10 +4,10 @@ use rustc_hash::FxHashSet;
 use std::collections::HashMap;
 use std::sync::Arc;
 
+use crate::render::glyph::GlyphAtlas;
+use crate::render::texture::UI_SCALE;
+use crate::render::{FrameQuadSnapshot, QuadBatch};
 use wow_ui_sim::render::font::WowFontSystem;
-use wow_ui_sim::render::glyph::GlyphAtlas;
-use wow_ui_sim::render::texture::UI_SCALE;
-use wow_ui_sim::render::{FrameQuadSnapshot, QuadBatch};
 use wow_ui_sim::widget::{FrameStrata, WidgetType};
 
 use super::super::quad_builders::{FrameQuadEmit, emit_frame_quads};
@@ -542,10 +542,10 @@ pub fn rebuild_dirty_strata_batches_for_registry(
 #[cfg(test)]
 mod tests {
     use super::{frame_or_ancestor_is_dirty, prune_irrelevant_dirty_strata, try_use_cached};
+    use crate::render::{FrameQuadSnapshot, QuadBatch};
     use rustc_hash::FxHashSet;
     use std::collections::HashMap;
     use std::sync::Arc;
-    use wow_ui_sim::render::{FrameQuadSnapshot, QuadBatch};
     use wow_ui_sim::widget::{Frame, FrameStrata, WidgetRegistry, WidgetType};
 
     #[test]

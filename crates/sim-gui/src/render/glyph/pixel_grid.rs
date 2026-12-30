@@ -4,7 +4,7 @@ use iced::{Point, Rectangle};
 
 use crate::render::font::LineRule;
 use crate::render::indented_wrap::line_x;
-use crate::widget::TextJustify;
+use wow_ui_sim::widget::TextJustify;
 
 /// A value this close to a whole pixel is that pixel, so that a rounding error
 /// of a layout does not move text by a pixel. The size is our choice: what

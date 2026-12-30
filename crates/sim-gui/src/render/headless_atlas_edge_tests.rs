@@ -18,7 +18,7 @@ fn adjacent_full_atlas_slots_preserve_edges_for_opaque_and_translucent_texels() 
                 ),
                 &path,
                 [1.0; 4],
-                crate::BlendMode::Alpha,
+                wow_ui_sim::BlendMode::Alpha,
             );
             textures.push(GpuTextureData {
                 path,

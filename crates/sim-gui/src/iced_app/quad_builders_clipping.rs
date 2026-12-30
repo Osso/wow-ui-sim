@@ -1,6 +1,6 @@
 use iced::Rectangle;
 
-use wow_ui_sim::render::{QuadBatch, QuadVertex, TextureRequest};
+use crate::render::{QuadBatch, QuadVertex, TextureRequest};
 use wow_ui_sim::widget::{MASK_TEXTURE_LIMIT, WrapMode};
 
 /// Clip deformed texture triangles without changing their interpolation or diagonal.

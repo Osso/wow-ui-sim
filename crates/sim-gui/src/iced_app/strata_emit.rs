@@ -3,10 +3,10 @@
 use iced::{Point, Rectangle, Size};
 use rustc_hash::FxHashSet;
 
-use wow_ui_sim::render::QuadBatch;
+use crate::render::QuadBatch;
+use crate::render::glyph::GlyphAtlas;
+use crate::render::texture::UI_SCALE;
 use wow_ui_sim::render::font::WowFontSystem;
-use wow_ui_sim::render::glyph::GlyphAtlas;
-use wow_ui_sim::render::texture::UI_SCALE;
 use wow_ui_sim::widget::WidgetRegistry;
 use wow_ui_sim::widget::WidgetType;
 
@@ -611,7 +611,7 @@ mod tests {
 
     fn fixture_batch(
         state: &mut wow_ui_sim::lua_api::SimState,
-    ) -> (Vec<Vec<u64>>, wow_ui_sim::render::QuadBatch) {
+    ) -> (Vec<Vec<u64>>, crate::render::QuadBatch) {
         let buckets = state.get_strata_buckets().unwrap().clone();
         let batch = super::build_quad_batch_for_registry(
             super::RegistryQuadBatchParams::new(&state.widgets, (1024.0, 768.0), &buckets)
@@ -621,8 +621,8 @@ mod tests {
     }
 
     fn assert_batch_bytes_match(
-        before: &wow_ui_sim::render::QuadBatch,
-        after: &wow_ui_sim::render::QuadBatch,
+        before: &crate::render::QuadBatch,
+        after: &crate::render::QuadBatch,
     ) {
         assert_eq!(
             bytemuck::cast_slice::<_, u8>(&before.vertices),

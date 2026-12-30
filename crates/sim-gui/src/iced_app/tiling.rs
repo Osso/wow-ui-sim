@@ -1,7 +1,7 @@
 //! Tiled texture rendering — horizontal, vertical, and grid tiling.
 
+use crate::render::{BlendMode, QuadBatch};
 use iced::{Point, Rectangle, Size};
-use wow_ui_sim::render::{BlendMode, QuadBatch};
 use wow_ui_sim::widget::WrapMode;
 
 pub(super) fn crop_path_for_subregion(tex_path: &str, uvs: &Rectangle) -> (String, Rectangle) {

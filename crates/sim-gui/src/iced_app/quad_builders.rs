@@ -2,20 +2,20 @@
 
 use iced::{Point, Rectangle, Size};
 
-use wow_ui_sim::render::font::{TextFace, WowFontSystem, line_height, shadow_room};
-use wow_ui_sim::render::glyph::{
+use crate::render::glyph::{
     GlyphAtlas, InlineTextRequest, InlineTextRun, SpanRect, StyledTextRequest,
     TextLayoutCacheRequest, TextStyle, emit_colored_text_quads, emit_inline_markup_quads,
     emit_styled_text_quads, inline_text_span_rects, styled_text_span_rects,
 };
+use crate::render::shader::GLYPH_ATLAS_TEX_INDEX;
+use crate::render::{BlendMode, QuadBatch, strip_wow_markup};
+use wow_ui_sim::render::font::{TextFace, WowFontSystem, line_height, shadow_room};
 use wow_ui_sim::render::indented_wrap::indent_in_units;
-use wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX;
 use wow_ui_sim::render::single_line::{
     Cut, DrawnLine, Line, bounding_height, constrained_width, laid_out_lines, non_space_wraps,
     permitted_lines,
 };
 use wow_ui_sim::render::wow_markup::{InlineColorChange, color_bytes};
-use wow_ui_sim::render::{BlendMode, QuadBatch, strip_wow_markup};
 use wow_ui_sim::widget::{Affine2, CooldownPart, MASK_TEXTURE_LIMIT, TextJustify, WidgetType};
 
 use super::masking::{

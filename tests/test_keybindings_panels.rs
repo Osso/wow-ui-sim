@@ -16,7 +16,7 @@ retail_ptr_forever_toc_fixture! {
 use sim_gui::iced_app::{
     RegistryQuadBatchParams, build_quad_batch_for_registry, compute_frame_rect,
 };
-use wow_ui_sim::render::{QuadBatch, QuadVertex, TextureRequest};
+use sim_gui::render::{QuadBatch, QuadVertex, TextureRequest};
 use wow_ui_sim::widget::WidgetRegistry;
 }
 
@@ -26,7 +26,7 @@ fn frame_is_visible(env: &WowLuaEnv, frame_name: &str) -> bool {
 }
 
 retail_ptr_forever_toc_fixture! {
-fn build_batch_for_root(env: &WowLuaEnv, root_name: &str) -> wow_ui_sim::render::QuadBatch {
+fn build_batch_for_root(env: &WowLuaEnv, root_name: &str) -> sim_gui::render::QuadBatch {
     {
         let mut state = env.state().borrow_mut();
         state.ensure_layout_rects();

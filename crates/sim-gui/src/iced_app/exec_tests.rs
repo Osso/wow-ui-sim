@@ -2,6 +2,7 @@ use crate::iced_app::app::AppInit;
 use crate::iced_app::{App, Message};
 use wow_ui_sim::lua_server::{LuaCommand, Response, client, handle_connection};
 
+use crate::render::{GlyphAtlas, WowFontSystem};
 use std::cell::RefCell;
 use std::net::Shutdown;
 use std::os::unix::net::{UnixListener, UnixStream};
@@ -11,7 +12,6 @@ use std::sync::mpsc;
 use std::thread;
 use std::time::{Duration, Instant};
 use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::render::{GlyphAtlas, WowFontSystem};
 use wow_ui_sim::screen::ScreenKind;
 use wow_ui_sim::texture::TextureManager;
 

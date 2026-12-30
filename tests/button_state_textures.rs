@@ -13,7 +13,7 @@ fn build_batch_for_button(
     env: &wow_ui_sim::lua_api::WowLuaEnv,
     root: &str,
     hovered: Option<u64>,
-) -> wow_ui_sim::render::QuadBatch {
+) -> sim_gui::render::QuadBatch {
     env.set_screen_size(1024.0, 768.0);
     {
         let mut state = env.state().borrow_mut();
@@ -35,9 +35,9 @@ fn build_batch_for_button(
 fn build_text_batch_for_button(
     env: &wow_ui_sim::lua_api::WowLuaEnv,
     root: &str,
-) -> wow_ui_sim::render::QuadBatch {
+) -> sim_gui::render::QuadBatch {
+    use sim_gui::render::glyph::GlyphAtlas;
     use wow_ui_sim::render::font::WowFontSystem;
-    use wow_ui_sim::render::glyph::GlyphAtlas;
 
     env.set_screen_size(1024.0, 768.0);
     {
@@ -59,8 +59,8 @@ fn build_text_batch_for_button(
     )
 }
 
-fn glyph_vertex_bounds(batch: &wow_ui_sim::render::QuadBatch) -> (f32, f32, f32, f32) {
-    let glyph_tex_index = wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX;
+fn glyph_vertex_bounds(batch: &sim_gui::render::QuadBatch) -> (f32, f32, f32, f32) {
+    let glyph_tex_index = sim_gui::render::shader::GLYPH_ATLAS_TEX_INDEX;
     let mut min_x = f32::INFINITY;
     let mut min_y = f32::INFINITY;
     let mut max_x = f32::NEG_INFINITY;
@@ -78,8 +78,8 @@ fn glyph_vertex_bounds(batch: &wow_ui_sim::render::QuadBatch) -> (f32, f32, f32,
     (min_x, min_y, max_x, max_y)
 }
 
-fn glyph_vertex_count(batch: &wow_ui_sim::render::QuadBatch) -> usize {
-    let glyph_tex_index = wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX;
+fn glyph_vertex_count(batch: &sim_gui::render::QuadBatch) -> usize {
+    let glyph_tex_index = sim_gui::render::shader::GLYPH_ATLAS_TEX_INDEX;
     batch
         .vertices
         .iter()
@@ -239,7 +239,7 @@ fn highlight_texture_child_stays_hidden_until_hover_render_path() {
     );
 }
 
-fn red_highlight_quads(batch: &wow_ui_sim::render::QuadBatch) -> usize {
+fn red_highlight_quads(batch: &sim_gui::render::QuadBatch) -> usize {
     batch
         .vertices
         .chunks_exact(4)
@@ -433,7 +433,7 @@ fn disabled_button_shows_disabled_texture() {
         state.widgets.get_id_by_name("TestDisabled").unwrap()
     };
 
-    let has_path = |batch: &wow_ui_sim::render::QuadBatch, substr: &str| -> bool {
+    let has_path = |batch: &sim_gui::render::QuadBatch, substr: &str| -> bool {
         batch
             .texture_requests
             .iter()
@@ -710,14 +710,14 @@ fn c7_assert_projection(
     env: &wow_ui_sim::lua_api::WowLuaEnv,
     expected: &str,
     color: [f32; 4],
-) -> wow_ui_sim::render::QuadBatch {
+) -> sim_gui::render::QuadBatch {
     // Observe the public child before rendering: a render-only tint is not enough.
     env.exec(&format!("C7Check({expected})")).unwrap();
     let actual = build_text_batch_for_button(env, "C7Button");
     let reference = build_text_batch_for_button(env, "C7Reference");
     let actual_bounds = glyph_vertex_bounds(&actual);
     let reference_bounds = glyph_vertex_bounds(&reference);
-    let glyph_index = wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX;
+    let glyph_index = sim_gui::render::shader::GLYPH_ATLAS_TEX_INDEX;
     let actual_glyphs: Vec<_> = actual
         .vertices
         .iter()

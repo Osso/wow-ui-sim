@@ -6,7 +6,7 @@ mod countdown_formatter_tests;
 
 use iced::{Point, Rectangle, Size};
 
-use wow_ui_sim::render::{BlendMode, QuadBatch, QuadVertex};
+use crate::render::{BlendMode, QuadBatch, QuadVertex};
 use wow_ui_sim::widget::{CooldownPart, CooldownSource, Frame, texture_alpha_byte};
 
 use super::{
@@ -32,7 +32,7 @@ pub(super) fn emit_cooldown_part(
     batch: &mut QuadBatch,
     text_ctx: &mut Option<(
         &mut wow_ui_sim::render::font::WowFontSystem,
-        &mut wow_ui_sim::render::glyph::GlyphAtlas,
+        &mut crate::render::glyph::GlyphAtlas,
     )>,
     frame: &FrameQuadEmit<'_>,
     (cooldown, part): (&Frame, CooldownPart),
@@ -254,7 +254,7 @@ pub(super) fn emit_cooldown_countdown_text(
     batch: &mut QuadBatch,
     text_ctx: &mut Option<(
         &mut wow_ui_sim::render::font::WowFontSystem,
-        &mut wow_ui_sim::render::glyph::GlyphAtlas,
+        &mut crate::render::glyph::GlyphAtlas,
     )>,
     frame: &FrameQuadEmit<'_>,
 ) {
@@ -332,8 +332,8 @@ mod tests {
         emit_cooldown_bling_overlay, emit_cooldown_edge_overlay,
     };
     use crate::iced_app::quad_builders::FrameQuadEmit;
+    use crate::render::{BlendMode, QuadBatch, QuadVertex};
     use iced::{Point, Rectangle, Size};
-    use wow_ui_sim::render::{BlendMode, QuadBatch, QuadVertex};
     use wow_ui_sim::widget::{
         Color, CooldownLayer, CooldownSource, Frame, WidgetRegistry, WidgetType,
     };

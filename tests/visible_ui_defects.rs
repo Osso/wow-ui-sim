@@ -535,7 +535,7 @@ fn render_original_bag_titles(
     height: u32,
 ) -> (image::RgbaImage, Vec<wow_ui_sim::LayoutRect>) {
     use sim_gui::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
-    use wow_ui_sim::render::{GlyphAtlas, WowFontSystem, headless::render_to_image};
+    use sim_gui::render::{GlyphAtlas, WowFontSystem, headless::render_to_image};
     use wow_ui_sim::texture::TextureManager;
     let mut fonts = WowFontSystem::new();
     let mut glyphs = GlyphAtlas::new();

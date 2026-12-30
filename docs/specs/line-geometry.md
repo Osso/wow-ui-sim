@@ -195,7 +195,7 @@ The layout rect of a line is the bounds of its ends. Consumers of that rect:
 - `crates/sim-gui/src/iced_app/strata_emit.rs`: render bounds and culling.
 - `crates/sim-gui/src/iced_app/quad_builders.rs`,
   `quad_builders_clipping.rs`: the triangle clip.
-- `crates/sim-gui/src/iced_app/masking.rs`, `src/render/shader/quad.wgsl`: masks.
+- `crates/sim-gui/src/iced_app/masking.rs`, `crates/sim-gui/src/render/shader/quad.wgsl`: masks.
 - `crates/sim-gui/src/iced_app/render/rebuild.rs`: redraw after a mask change.
   Limit: a mask in another strata than its region marks only its own strata.
 

@@ -50,7 +50,7 @@ fn load_settled_game_ui() -> WowLuaEnv {
     env
 }
 
-fn quad_bounds_from_vertices(verts: &[wow_ui_sim::render::QuadVertex]) -> (f32, f32, f32, f32) {
+fn quad_bounds_from_vertices(verts: &[sim_gui::render::QuadVertex]) -> (f32, f32, f32, f32) {
     let mut min_x = f32::INFINITY;
     let mut min_y = f32::INFINITY;
     let mut max_x = f32::NEG_INFINITY;
@@ -65,8 +65,8 @@ fn quad_bounds_from_vertices(verts: &[wow_ui_sim::render::QuadVertex]) -> (f32, 
 }
 
 fn quad_bounds(
-    batch: &wow_ui_sim::render::QuadBatch,
-    request: &wow_ui_sim::render::TextureRequest,
+    batch: &sim_gui::render::QuadBatch,
+    request: &sim_gui::render::TextureRequest,
 ) -> (f32, f32, f32, f32) {
     let start = request.vertex_start as usize;
     let end = start + request.vertex_count as usize;
@@ -76,8 +76,8 @@ fn quad_bounds(
 #[cfg(modern_retail_api)]
 fn dump_request(
     label: &str,
-    batch: &wow_ui_sim::render::QuadBatch,
-    request: &wow_ui_sim::render::TextureRequest,
+    batch: &sim_gui::render::QuadBatch,
+    request: &sim_gui::render::TextureRequest,
 ) {
     let start = request.vertex_start as usize;
     let end = start + request.vertex_count as usize;
@@ -286,7 +286,7 @@ fn compact_raid_manager_emits_background_and_forward_toggle_quad_bounds() {
 /// The rectangle around all quads of the texture file inside the widget.
 #[cfg(classic_client_api)]
 fn drawn_bounds(
-    batch: &wow_ui_sim::render::QuadBatch,
+    batch: &sim_gui::render::QuadBatch,
     file: &str,
     rect: wow_ui_sim::LayoutRect,
 ) -> (f32, f32, f32, f32) {

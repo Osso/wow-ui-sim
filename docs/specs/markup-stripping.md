@@ -34,7 +34,7 @@ The render and frame-dump paths strip WoW markup from text with `strip_wow_marku
 
 ## Tests asserting this spec
 
-- `src/render/text.rs` — named and classic color cases.
+- `crates/sim-gui/src/render/text.rs` — named and classic color cases.
 - `src/dump/display.rs` — named color and hyperlink cases.
 - `tests/copy_to_clipboard.rs` — the clipboard rule.
 

@@ -42,7 +42,7 @@ fn open_class_talent_frame(env: &WowLuaEnv) {
         .expect("Failed to open class talent frame");
 }
 
-fn quad_bounds_from_vertices(verts: &[wow_ui_sim::render::QuadVertex]) -> (f32, f32, f32, f32) {
+fn quad_bounds_from_vertices(verts: &[sim_gui::render::QuadVertex]) -> (f32, f32, f32, f32) {
     let mut min_x = f32::INFINITY;
     let mut min_y = f32::INFINITY;
     let mut max_x = f32::NEG_INFINITY;
@@ -57,8 +57,8 @@ fn quad_bounds_from_vertices(verts: &[wow_ui_sim::render::QuadVertex]) -> (f32, 
 }
 
 fn quad_bounds(
-    batch: &wow_ui_sim::render::QuadBatch,
-    request: &wow_ui_sim::render::TextureRequest,
+    batch: &sim_gui::render::QuadBatch,
+    request: &sim_gui::render::TextureRequest,
 ) -> (f32, f32, f32, f32) {
     let start = request.vertex_start as usize;
     let end = start + request.vertex_count as usize;
@@ -66,8 +66,8 @@ fn quad_bounds(
 }
 
 fn request_matches_rect(
-    batch: &wow_ui_sim::render::QuadBatch,
-    request: &wow_ui_sim::render::TextureRequest,
+    batch: &sim_gui::render::QuadBatch,
+    request: &sim_gui::render::TextureRequest,
     rect: wow_ui_sim::LayoutRect,
 ) -> bool {
     let bounds = quad_bounds(batch, request);
@@ -235,11 +235,11 @@ fn hero_icon_id(registry: &wow_ui_sim::widget::WidgetRegistry) -> u64 {
 }
 
 fn require_icon_crop<'a>(
-    batch: &'a wow_ui_sim::render::QuadBatch,
+    batch: &'a sim_gui::render::QuadBatch,
     icon: &wow_ui_sim::widget::Frame,
     rect: wow_ui_sim::LayoutRect,
     atlas_file: &str,
-) -> &'a wow_ui_sim::render::TextureRequest {
+) -> &'a sim_gui::render::TextureRequest {
     let prefix = format!("{atlas_file}@crop:");
     let candidates: Vec<_> = batch
         .texture_requests
@@ -264,7 +264,7 @@ fn require_icon_crop<'a>(
 }
 
 fn assert_atlas_crop_coords(
-    request: &wow_ui_sim::render::TextureRequest,
+    request: &sim_gui::render::TextureRequest,
     atlas: &wow_ui_sim::atlas::AtlasInfo,
 ) {
     let crop_coords =

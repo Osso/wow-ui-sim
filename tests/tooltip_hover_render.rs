@@ -59,8 +59,8 @@ fn hover_first_visible_buff_icon(env: &wow_ui_sim::lua_api::WowLuaEnv) {
 #[cfg(feature = "gui")]
 #[test]
 fn test_tooltip_produces_quads_after_hover() {
+    use sim_gui::render::glyph::GlyphAtlas;
     use wow_ui_sim::render::font::WowFontSystem;
-    use wow_ui_sim::render::glyph::GlyphAtlas;
 
     let env = setup_full_env();
 
@@ -164,8 +164,8 @@ fn test_tooltip_produces_quads_after_hover() {
 #[cfg(feature = "gui")]
 #[test]
 fn test_character_slot_hover_tooltip_produces_quads() {
+    use sim_gui::render::glyph::GlyphAtlas;
     use wow_ui_sim::render::font::WowFontSystem;
-    use wow_ui_sim::render::glyph::GlyphAtlas;
 
     let env = setup_full_env();
     open_character_panel(&env);
@@ -447,8 +447,8 @@ fn rect_contains(rect: &Rectangle, point: Point) -> bool {
 #[cfg(feature = "gui")]
 #[test]
 fn test_buff_icon_hover_tooltip_produces_quads() {
+    use sim_gui::render::glyph::GlyphAtlas;
     use wow_ui_sim::render::font::WowFontSystem;
-    use wow_ui_sim::render::glyph::GlyphAtlas;
 
     let env = setup_full_env();
     refresh_buff_frame(&env);

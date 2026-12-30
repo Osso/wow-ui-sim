@@ -54,8 +54,8 @@ fn missing_texture_stays_invisible_in_alpha_independent_modes() {
     }
 }
 
-fn blend_from_lua(mode: &str) -> crate::BlendMode {
-    let env = crate::lua_api::WowLuaEnv::new().unwrap();
+fn blend_from_lua(mode: &str) -> wow_ui_sim::BlendMode {
+    let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
     env.exec(&format!(
         "local t = UIParent:CreateTexture('BlendProbe'); t:SetBlendMode('{mode}')"
     ))
@@ -84,7 +84,7 @@ fn render_checker() -> image::RgbaImage {
         Rectangle::new(Point::ORIGIN, Size::new(32.0, 16.0)),
         path,
         [1.0; 4],
-        crate::BlendMode::Alpha,
+        wow_ui_sim::BlendMode::Alpha,
     );
     let pixels = [
         [0u8, 0, 0, 255],
@@ -147,7 +147,7 @@ fn render_adjacent_slots() -> image::RgbaImage {
         Rectangle::new(Point::ORIGIN, Size::new(7.0, 7.0)),
         target_path,
         [1.0; 4],
-        crate::BlendMode::Alpha,
+        wow_ui_sim::BlendMode::Alpha,
     );
     let textures = vec![
         solid_texture("minified-slot-red", [255, 0, 0, 255]),
@@ -190,7 +190,7 @@ fn nearest_magnification_draws_only_texel_colours() {
         Rectangle::new(Point::ORIGIN, Size::new(32.0, 16.0)),
         path,
         [1.0; 4],
-        crate::BlendMode::Alpha,
+        wow_ui_sim::BlendMode::Alpha,
     );
     batch.set_extra_flags(4, FLAG_NEAREST);
     let black = [0u8, 0, 0, 255];
@@ -219,7 +219,7 @@ fn render_half_outside(border: u32) -> image::RgbaImage {
         Rectangle::new(Point::ORIGIN, Size::new(32.0, 4.0)),
         path,
         [1.0; 4],
-        crate::BlendMode::Alpha,
+        wow_ui_sim::BlendMode::Alpha,
     );
     batch.set_extra_flags(4, border << FLAG_BORDER_SHIFT);
     for vertex in &mut batch.vertices {
@@ -283,10 +283,11 @@ fn assert_first_picture_equals_the_next() {
         Rectangle::new(Point::ORIGIN, Size::new(4.0, 4.0)),
         "Interface/AddOns/FirstPicture/columns.blp",
         [1.0; 4],
-        crate::BlendMode::Alpha,
+        wow_ui_sim::BlendMode::Alpha,
     );
     let picture = || {
-        let mut textures = crate::texture::TextureManager::new().with_addons_path(directory.path());
+        let mut textures =
+            wow_ui_sim::texture::TextureManager::new().with_addons_path(directory.path());
         let image = render_to_image(&batch, &mut textures, 4, 4, None).expect("headless render");
         let has_rgba = textures.get(&batch.texture_requests[0].path).is_some();
         (image, has_rgba)

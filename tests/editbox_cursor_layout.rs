@@ -698,7 +698,7 @@ fn dirty_flush_settext_inside_keydown_then_keyboard_insert_sets_user_origin() {
 mod visible_text_publication {
     use super::*;
     use sim_gui::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
-    use wow_ui_sim::render::glyph::GlyphAtlas;
+    use sim_gui::render::glyph::GlyphAtlas;
 
     fn render_glyph_positions(
         env: &WowLuaEnv,
@@ -722,7 +722,7 @@ mod visible_text_publication {
         batch
             .vertices
             .iter()
-            .filter(|vertex| vertex.tex_index == wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX)
+            .filter(|vertex| vertex.tex_index == sim_gui::render::shader::GLYPH_ATLAS_TEX_INDEX)
             .map(|vertex| vertex.position)
             .collect()
     }
@@ -835,7 +835,7 @@ mod visible_text_publication {
 mod overflow_vertical_alignment {
     use super::*;
     use sim_gui::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
-    use wow_ui_sim::render::glyph::GlyphAtlas;
+    use sim_gui::render::glyph::GlyphAtlas;
 
     fn render_visible_absolute_glyph_positions(
         env: &WowLuaEnv,
@@ -862,7 +862,7 @@ mod overflow_vertical_alignment {
             .vertices
             .iter()
             .filter(|vertex| {
-                vertex.tex_index == wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX
+                vertex.tex_index == sim_gui::render::shader::GLYPH_ATLAS_TEX_INDEX
                     && vertex.color[3] > 0.0
             })
             .map(|vertex| vertex.position)

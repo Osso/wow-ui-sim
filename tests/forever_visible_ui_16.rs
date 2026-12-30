@@ -335,7 +335,7 @@ fn original_saved_equipment_rows_draw_above_the_right_pane_background() {
 
 #[cfg(feature = "client-wowforever")]
 fn last_covering_texture(
-    batch: &wow_ui_sim::render::QuadBatch,
+    batch: &sim_gui::render::QuadBatch,
     (x, y): (f32, f32),
     path: &str,
 ) -> u32 {

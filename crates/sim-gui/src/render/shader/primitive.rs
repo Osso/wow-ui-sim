@@ -2,12 +2,12 @@
 
 use super::quad::TextureRequestHandle;
 use super::{QuadBatch, WowUiPipeline};
-use crate::widget::MASK_TEXTURE_LIMIT;
 use iced::Rectangle;
 use iced::widget::shader::{self, Viewport};
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
+use wow_ui_sim::widget::MASK_TEXTURE_LIMIT;
 
 /// GPU prepare time since the last `take_prepare_time`, in nanoseconds.
 /// `prepare` runs inside iced's renderer without access to the app, so the
@@ -123,7 +123,7 @@ impl TextureRequestTracker {
 #[path = "primitive_tests.rs"]
 mod tests;
 
-use crate::widget::FrameStrata;
+use wow_ui_sim::widget::FrameStrata;
 
 /// Primitive data for rendering WoW UI frames.
 ///
@@ -214,7 +214,7 @@ impl WowUiPrimitive {
         pipeline: &mut WowUiPipeline,
         queue: &wgpu::Queue,
     ) -> TexturePrepareStats {
-        crate::logging::set_blocking_phase("prepare_textures");
+        wow_ui_sim::logging::set_blocking_phase("prepare_textures");
         let started = Instant::now();
         let before = texture_request_counts(self.texture_requests.as_ref());
         let upload_outcome = upload_pending_textures(
@@ -239,10 +239,10 @@ impl WowUiPrimitive {
     }
 
     fn trace_prepare_textures(&self, stats: TexturePrepareStats) {
-        if !crate::logging::gui_trace_enabled() {
+        if !wow_ui_sim::logging::gui_trace_enabled() {
             return;
         }
-        crate::logging::eprintln_gui_trace(&format!(
+        wow_ui_sim::logging::eprintln_gui_trace(&format!(
             "prepare ready_before={} ready_after={} staged_before={} staged_after={} retry={} force_rgba_retry={} dirty_strata={} new_rgba={} new_bc={}",
             stats.before.ready,
             stats.after.ready,
@@ -266,7 +266,7 @@ impl WowUiPrimitive {
         if prepare_elapsed < Duration::from_millis(50) {
             return;
         }
-        crate::logging::eprintln_elapsed(&format!(
+        wow_ui_sim::logging::eprintln_elapsed(&format!(
             "[prepare] total={prepare_elapsed:.1?} textures={:.1?} strata={strata_elapsed:.1?} overlay={overlay_elapsed:.1?} dirty_strata={} new_rgba={} new_bc={}",
             texture_stats.elapsed,
             self.dirty_strata_count(),
@@ -318,7 +318,7 @@ fn upload_dirty_strata_batches(
     scale: f32,
     strata_batches: &[Option<Arc<QuadBatch>>; FrameStrata::COUNT],
 ) -> Duration {
-    crate::logging::set_blocking_phase("prepare_strata");
+    wow_ui_sim::logging::set_blocking_phase("prepare_strata");
     let started = Instant::now();
     for (i, batch_opt) in strata_batches.iter().enumerate() {
         if let Some(batch) = batch_opt {
@@ -336,7 +336,7 @@ fn upload_overlay_batch(
     scale: f32,
     overlay: &QuadBatch,
 ) -> Duration {
-    crate::logging::set_blocking_phase("prepare_overlay");
+    wow_ui_sim::logging::set_blocking_phase("prepare_overlay");
     let started = Instant::now();
     let overlay_idx = FrameStrata::COUNT;
     if overlay.vertices.is_empty() {
@@ -470,7 +470,7 @@ fn upload_glyph_atlas_if_present(
 fn log_gpu_memory_once(atlas: &crate::render::shader::atlas::GpuTextureAtlas) {
     use std::sync::atomic::{AtomicBool, Ordering};
     static LOGGED: AtomicBool = AtomicBool::new(false);
-    if !crate::logging::texture_load_debug_enabled() {
+    if !wow_ui_sim::logging::texture_load_debug_enabled() {
         return;
     }
     if LOGGED.swap(true, Ordering::Relaxed) {
@@ -479,7 +479,7 @@ fn log_gpu_memory_once(atlas: &crate::render::shader::atlas::GpuTextureAtlas) {
     let stats = atlas.memory_stats();
     eprintln!(
         "{} [GPU] Atlas memory: {:.0} MB allocated, {:.1} MB used | slots: 64px={} 128px={} 256px={} 512px={} 2048px={}",
-        crate::logging::global_elapsed_prefix(),
+        wow_ui_sim::logging::global_elapsed_prefix(),
         stats.allocated_bytes as f64 / (1024.0 * 1024.0),
         stats.used_bytes as f64 / (1024.0 * 1024.0),
         stats.used_slots[0],
@@ -799,7 +799,7 @@ impl shader::Primitive for WowUiPrimitive {
         let texture_stats = self.prepare_frame_textures(pipeline, queue);
         self.trace_prepare_textures(texture_stats);
 
-        crate::logging::set_blocking_phase("prepare_projection");
+        wow_ui_sim::logging::set_blocking_phase("prepare_projection");
         pipeline.update_projection(queue, &projection_bounds);
         let strata_elapsed =
             upload_dirty_strata_batches(pipeline, device, queue, scale, &self.strata_batches);

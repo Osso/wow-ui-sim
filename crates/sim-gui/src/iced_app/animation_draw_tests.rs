@@ -4,8 +4,8 @@
 use super::issue90_line_tests::{
     assert_close, bounds, build_batch_of, drawn, env_with, layout_rect, window,
 };
+use crate::render::{QuadBatch, QuadVertex};
 use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::render::{QuadBatch, QuadVertex};
 
 /// A frame at (200, 200), 100x100, under a root that fills the screen.
 const SCENE: &str = r#"

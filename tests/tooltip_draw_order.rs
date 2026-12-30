@@ -8,12 +8,12 @@ use sim_gui::iced_app::tooltip::{collect_tooltip_data, prepare_tooltip_layout};
 use sim_gui::iced_app::{
     RegistryQuadBatchParams, build_quad_batch_for_registry, compute_frame_rect,
 };
+use sim_gui::render::headless::render_to_image;
+use sim_gui::render::{GlyphAtlas, WowFontSystem};
 use std::cell::RefCell;
 use std::rc::Rc;
 use tooltip_full_env_helpers::setup_full_env;
 use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::render::headless::render_to_image;
-use wow_ui_sim::render::{GlyphAtlas, WowFontSystem};
 use wow_ui_sim::texture::TextureManager;
 
 const WIDTH: u32 = 1024;

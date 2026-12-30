@@ -6,8 +6,8 @@ use crate::common;
 use sim_gui::iced_app::{
     RegistryQuadBatchParams, build_quad_batch_for_registry, compute_frame_rect,
 };
+use sim_gui::render::{QuadBatch, QuadVertex};
 use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::render::{QuadBatch, QuadVertex};
 
 const SCREEN: (f32, f32) = (1024.0, 768.0);
 const CS: f32 = 0.0625;

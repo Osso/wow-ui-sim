@@ -166,8 +166,8 @@ fn capital_color_codes_take_no_width_and_stay_in_get_text() {
 #[cfg(feature = "gui")]
 fn drawn_colors(env: &WowLuaEnv, markup: &str) -> Vec<[f32; 4]> {
     use sim_gui::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
-    use wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX;
-    use wow_ui_sim::render::{GlyphAtlas, WowFontSystem};
+    use sim_gui::render::shader::GLYPH_ATLAS_TEX_INDEX;
+    use sim_gui::render::{GlyphAtlas, WowFontSystem};
 
     env.set_screen_size(1600.0, 1200.0);
     env.exec(&format!(

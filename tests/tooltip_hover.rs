@@ -247,8 +247,8 @@ fn blizzard_default_tooltip_anchor_rejects_non_table_owner_without_clearing() {
 fn customization_tooltip_places_first_text_at_native_padding_anchor() {
     use iced::{Point, Rectangle, Size};
     use sim_gui::iced_app::tooltip::{TooltipRender, build_tooltip_quads, collect_tooltip_data};
-    use wow_ui_sim::render::glyph::emit_text_quads;
-    use wow_ui_sim::render::{GlyphAtlas, QuadBatch, WowFontSystem};
+    use sim_gui::render::glyph::emit_text_quads;
+    use sim_gui::render::{GlyphAtlas, QuadBatch, WowFontSystem};
     use wow_ui_sim::widget::{TextJustify, TextOutline};
 
     let env = setup_full_env();
@@ -331,8 +331,8 @@ fn customization_tooltip_places_first_text_at_native_padding_anchor() {
         &mut expected,
         &mut fonts,
         &mut glyphs,
-        wow_ui_sim::render::glyph::StyledTextRequest {
-            shape: wow_ui_sim::render::glyph::TextLayoutCacheRequest {
+        sim_gui::render::glyph::StyledTextRequest {
+            shape: sim_gui::render::glyph::TextLayoutCacheRequest {
                 text: "Anchor",
                 bounds: Rectangle::new(Point::new(117.0, 221.0), Size::new(200.0, first_height)),
                 font_path: None,
@@ -343,7 +343,7 @@ fn customization_tooltip_places_first_text_at_native_padding_anchor() {
                 rule,
                 indent: 0.0,
             },
-            style: wow_ui_sim::render::glyph::TextStyle {
+            style: sim_gui::render::glyph::TextStyle {
                 color: [1.0; 4],
                 justify_h: TextJustify::Left,
                 justify_v: TextJustify::Center,
@@ -354,20 +354,20 @@ fn customization_tooltip_places_first_text_at_native_padding_anchor() {
             },
             pre_stripped: None,
         },
-        wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX,
+        sim_gui::render::shader::GLYPH_ATLAS_TEX_INDEX,
     );
     assert!(!actual.vertices.is_empty() && !expected.vertices.is_empty());
     let actual_first = actual
         .vertices
         .iter()
-        .find(|vertex| vertex.tex_index == wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX)
+        .find(|vertex| vertex.tex_index == sim_gui::render::shader::GLYPH_ATLAS_TEX_INDEX)
         .expect("tooltip glyph")
         .position;
     let expected_first = expected.vertices[0].position;
     let actual_second = actual
         .vertices
         .iter()
-        .filter(|vertex| vertex.tex_index == wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX)
+        .filter(|vertex| vertex.tex_index == sim_gui::render::shader::GLYPH_ATLAS_TEX_INDEX)
         .nth(24)
         .expect("second line glyph")
         .position;
@@ -376,8 +376,8 @@ fn customization_tooltip_places_first_text_at_native_padding_anchor() {
         &mut expected_second,
         &mut fonts,
         &mut glyphs,
-        wow_ui_sim::render::glyph::StyledTextRequest {
-            shape: wow_ui_sim::render::glyph::TextLayoutCacheRequest {
+        sim_gui::render::glyph::StyledTextRequest {
+            shape: sim_gui::render::glyph::TextLayoutCacheRequest {
                 text: "Anchor",
                 bounds: Rectangle::new(
                     Point::new(117.0, 221.0 + first_height + 2.0),
@@ -391,7 +391,7 @@ fn customization_tooltip_places_first_text_at_native_padding_anchor() {
                 rule,
                 indent: 0.0,
             },
-            style: wow_ui_sim::render::glyph::TextStyle {
+            style: sim_gui::render::glyph::TextStyle {
                 color: [1.0; 4],
                 justify_h: TextJustify::Left,
                 justify_v: TextJustify::Center,
@@ -402,7 +402,7 @@ fn customization_tooltip_places_first_text_at_native_padding_anchor() {
             },
             pre_stripped: None,
         },
-        wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX,
+        sim_gui::render::shader::GLYPH_ATLAS_TEX_INDEX,
     );
     let expected_second = expected_second.vertices[0].position;
     assert!(
@@ -443,7 +443,7 @@ fn customization_tooltip_places_first_text_at_native_padding_anchor() {
     let moved_first = moved
         .vertices
         .iter()
-        .find(|vertex| vertex.tex_index == wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX)
+        .find(|vertex| vertex.tex_index == sim_gui::render::shader::GLYPH_ATLAS_TEX_INDEX)
         .expect("moved tooltip glyph")
         .position;
     assert!(
@@ -524,9 +524,9 @@ fn render_affix_tooltip(
     id: u64,
     bounds: iced::Rectangle,
     scale: f32,
-) -> wow_ui_sim::render::QuadBatch {
+) -> sim_gui::render::QuadBatch {
     use sim_gui::iced_app::tooltip::{TooltipRender, build_tooltip_quads};
-    use wow_ui_sim::render::{GlyphAtlas, QuadBatch, WowFontSystem};
+    use sim_gui::render::{GlyphAtlas, QuadBatch, WowFontSystem};
     let mut batch = QuadBatch::new();
     build_tooltip_quads(
         TooltipRender {
@@ -545,11 +545,11 @@ fn render_affix_tooltip(
 }
 
 #[cfg(feature = "client-retail")]
-fn assert_title_glyph_extent(batch: &wow_ui_sim::render::QuadBatch, title: &str, height: f32) {
+fn assert_title_glyph_extent(batch: &sim_gui::render::QuadBatch, title: &str, height: f32) {
     let glyphs: Vec<_> = batch
         .vertices
         .iter()
-        .filter(|v| v.tex_index == wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX)
+        .filter(|v| v.tex_index == sim_gui::render::shader::GLYPH_ATLAS_TEX_INDEX)
         .collect();
     assert!(glyphs.len() >= title.chars().count() * 4);
     let title_vertices = &glyphs[..title.chars().count() * 4];
@@ -577,7 +577,7 @@ fn assert_title_glyph_extent(batch: &wow_ui_sim::render::QuadBatch, title: &str,
 fn blizzard_hidden_right_line_emits_no_glyphs() {
     use iced::{Point, Rectangle, Size};
     use sim_gui::iced_app::tooltip::{TooltipRender, build_tooltip_quads, collect_tooltip_data};
-    use wow_ui_sim::render::{GlyphAtlas, QuadBatch, WowFontSystem};
+    use sim_gui::render::{GlyphAtlas, QuadBatch, WowFontSystem};
 
     let env = setup_full_env();
     env.exec(r#"
@@ -614,7 +614,7 @@ fn blizzard_hidden_right_line_emits_no_glyphs() {
     let glyphs: Vec<_> = batch
         .vertices
         .iter()
-        .filter(|vertex| vertex.tex_index == wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX)
+        .filter(|vertex| vertex.tex_index == sim_gui::render::shader::GLYPH_ATLAS_TEX_INDEX)
         .collect();
     assert!(
         glyphs
@@ -635,7 +635,7 @@ fn blizzard_hidden_right_line_emits_no_glyphs() {
 fn customization_hidden_first_row_is_not_rendered() {
     use iced::{Point, Rectangle, Size};
     use sim_gui::iced_app::tooltip::{TooltipRender, build_tooltip_quads, collect_tooltip_data};
-    use wow_ui_sim::render::{GlyphAtlas, QuadBatch, WowFontSystem};
+    use sim_gui::render::{GlyphAtlas, QuadBatch, WowFontSystem};
     let env = setup_full_env();
     let addons = wow_ui_sim::paths::default_blizzard_ui_addons_path().unwrap();
     wow_ui_sim::loader::load_addon(
@@ -683,7 +683,7 @@ fn customization_hidden_first_row_is_not_rendered() {
         batch
             .vertices
             .iter()
-            .filter(|vertex| vertex.tex_index == wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX)
+            .filter(|vertex| vertex.tex_index == sim_gui::render::shader::GLYPH_ATLAS_TEX_INDEX)
             .count()
     };
     let before = count_glyph_vertices();
@@ -805,8 +805,8 @@ fn blizzard_double_line_reserves_native_column_gap() {
     );
     use iced::{Point, Rectangle, Size};
     use sim_gui::iced_app::tooltip::{TooltipRender, build_tooltip_quads, collect_tooltip_data};
-    use wow_ui_sim::render::glyph::emit_text_quads;
-    use wow_ui_sim::render::{GlyphAtlas, QuadBatch};
+    use sim_gui::render::glyph::emit_text_quads;
+    use sim_gui::render::{GlyphAtlas, QuadBatch};
     use wow_ui_sim::widget::{TextJustify, TextOutline};
     let state = env.state().borrow();
     let id = state.widgets.get_id_by_name("GameTooltip").unwrap();
@@ -830,7 +830,7 @@ fn blizzard_double_line_reserves_native_column_gap() {
     let actual_right = actual
         .vertices
         .iter()
-        .filter(|vertex| vertex.tex_index == wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX)
+        .filter(|vertex| vertex.tex_index == sim_gui::render::shader::GLYPH_ATLAS_TEX_INDEX)
         .nth(20)
         .expect("right glyph")
         .position;
@@ -841,8 +841,8 @@ fn blizzard_double_line_reserves_native_column_gap() {
         &mut reference,
         &mut font,
         &mut glyphs,
-        wow_ui_sim::render::glyph::StyledTextRequest {
-            shape: wow_ui_sim::render::glyph::TextLayoutCacheRequest {
+        sim_gui::render::glyph::StyledTextRequest {
+            shape: sim_gui::render::glyph::TextLayoutCacheRequest {
                 text: "Value",
                 bounds: Rectangle::new(
                     Point::new(right_edge - 200.0, 210.0),
@@ -856,7 +856,7 @@ fn blizzard_double_line_reserves_native_column_gap() {
                 rule,
                 indent: 0.0,
             },
-            style: wow_ui_sim::render::glyph::TextStyle {
+            style: sim_gui::render::glyph::TextStyle {
                 color: [1.0; 4],
                 justify_h: TextJustify::Right,
                 justify_v: TextJustify::Center,
@@ -867,7 +867,7 @@ fn blizzard_double_line_reserves_native_column_gap() {
             },
             pre_stripped: None,
         },
-        wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX,
+        sim_gui::render::shader::GLYPH_ATLAS_TEX_INDEX,
     );
     let expected_right = reference.vertices[0].position;
     assert!(

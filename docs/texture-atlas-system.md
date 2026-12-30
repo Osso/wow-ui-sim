@@ -212,7 +212,7 @@ Both bounds and UV coordinates are clipped to the fill fraction. Normal: left po
 | Atlas Lookup | `src/atlas.rs` | `get_atlas_info()`, `get_nine_slice_atlas_info()` |
 | Atlas Data | `data/atlas.rs` (auto-gen) | `AtlasInfo`, `ATLAS_DB` |
 | Lua Texture API | `src/lua_api/frame/methods/methods_texture.rs` | `SetAtlas()`, `SetTexture()`, `SetTexCoord()` |
-| Quad Batching | `src/render/shader/quad.rs` | `QuadBatch`, `QuadVertex` |
+| Quad Batching | `crates/sim-gui/src/render/shader/quad.rs` | `QuadBatch`, `QuadVertex` |
 | Rendering | `src/iced_app/render.rs` | `build_texture_quads()`, `build_button_quads()` |
 | Tiling | `src/iced_app/tiling.rs` | `emit_tiled_texture()` |
 | Nine-Slice | `src/iced_app/nine_slice.rs` | `emit_nine_slice_with_center_color()` |

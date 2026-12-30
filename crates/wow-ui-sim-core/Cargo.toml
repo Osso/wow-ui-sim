@@ -54,21 +54,9 @@ walkdir = "2"
 phf = { version = "0.11", features = ["macros"] }
 rodio = { version = "0.21", optional = true }
 
-# Iced GUI (optional, gated behind "gui" feature)
-iced = { version = "0.14.0", optional = true, features = ["advanced", "canvas", "image", "tokio", "wgpu"] }
-iced-dynamic = { path = "../../iced-dynamic", optional = true }
-iced_wgpu = { version = "0.14", optional = true, path = "../../iced-wgpu-patched" }
-iced_runtime = { version = "0.14", optional = true }
-
 # Text rendering
 cosmic-text = "0.15"
 unicode-linebreak = "0.1.5"
-
-# GPU rendering (optional, gated behind "gui" feature)
-wgpu = { version = "27.0", optional = true }
-bytemuck = { version = "1.21", features = ["derive"], optional = true }
-pollster = { version = "0.4", optional = true }
-webp = { version = "0.3.1", optional = true }
 rustc-hash = "2.1.2"
 asset-resolver = { git = "https://github.com/Osso/asset-resolver", rev = "612a1ca22b080fa1a4c0bfbd38f10aa17fc1d318", optional = true }
 cascette-client-storage = { git = "https://github.com/Osso/cascette-rs", rev = "2f9f30d6eef8d16b8f49e7a62ff8ef3c20d9f7f0", features = ["local-install"], optional = true }
@@ -90,7 +78,6 @@ vcpkg = { version = "=0.2.15", optional = true }
 winresource = "0.1"
 
 [dev-dependencies]
-pollster = "0.4"
 tempfile = "3"
 
 [features]
@@ -99,11 +86,9 @@ test-support = []
 optional-tests = []
 tools = []
 ellesmere-acceptance = ["client-wowforever"]
-default = ["sound", "gui", "casc", "client-retail"]
+default = ["sound", "casc", "client-retail"]
 sound = ["rodio", "casc"]
-gui = ["sim-render/gui", "casc", "dep:iced", "dep:iced_wgpu", "dep:iced_runtime", "dep:wgpu", "dep:pollster", "dep:bytemuck", "dep:webp"]
 casc = ["dep:asset-resolver", "dep:cascette-client-storage", "dep:cascette-crypto", "dep:cascette-formats", "dep:casc-extract"]
-fast-build = ["gui", "dep:iced-dynamic"]
 rehash-stats = ["rilua/rehash-stats"]
 intern-stats = ["rilua/intern-stats"]
 housing-room-queries = []

@@ -309,7 +309,7 @@ impl SliderDragTrack {
         } else {
             (track.x, track.width, thumb.map_or(0.0, |rect| rect.width))
         };
-        let scale = wow_ui_sim::render::texture::UI_SCALE;
+        let scale = crate::render::texture::UI_SCALE;
         let start = (origin + thumb_extent * 0.5) * scale;
         let travel = (track_extent - thumb_extent) * scale;
         (start.is_finite() && travel.is_finite() && travel > 0.0).then_some(Self {

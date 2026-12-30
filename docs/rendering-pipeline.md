@@ -18,7 +18,7 @@ The pipeline traverses the frame hierarchy, collects rendering commands into a `
 
 ## QuadBatch System
 
-**File:** `src/render/shader/quad.rs`
+**File:** `crates/sim-gui/src/render/shader/quad.rs`
 
 ### QuadVertex Format (lines 20-33)
 
@@ -80,7 +80,7 @@ The [colour contract](specs/shader-colour-roundtrip.md) removes the artificial p
 The [combined GPU receipt](#combined-feedback-gpu-receipt--2026-10-15) records post-fix opaque texture RGB128 → RGB128 and linear solid input 0.5 → encoded RGB188. The later source136 [production readback receipt](baselines/README.md#verified-scoped-receipts--2026-10-15) closes all four bounded colour controls, including half-alpha and additive; it does not widen the earlier geometry GPU source attribution. Separately reported PNG 12-test, default-check and native-capture PASS do not establish overall completion.
 
 ### quad.wgsl
-**File:** `src/render/shader/quad.wgsl`
+**File:** `crates/sim-gui/src/render/shader/quad.wgsl`
 
 #### Vertex Shader (lines 57-71)
 
@@ -116,7 +116,7 @@ produces `src + dst`.
 Mask requests use the same deferred resolution path: RGBA entries are checked first, then BC1/BC3 entries. The resolved binding and UV rectangle are written to `mask_tex_index` and `mask_tex_coords`; unresolved pending masks become `-1` and are skipped.
 
 ### WowUiPipeline
-**File:** `src/render/shader/pipeline.rs`
+**File:** `crates/sim-gui/src/render/shader/pipeline.rs`
 
 #### Uniforms (lines 12-30)
 
@@ -193,7 +193,7 @@ pub fn build_quad_batch_for_registry(registry, screen_size, ...) -> QuadBatch {
 
 ## Headless GPU Rendering (Screenshots)
 
-**File:** `src/render/headless.rs`
+**File:** `crates/sim-gui/src/render/headless.rs`
 
 Headless rendering uses the same WGPU pipeline without a window or swapchain:
 
@@ -211,7 +211,7 @@ Headless rendering uses the same WGPU pipeline without a window or swapchain:
 ## Text and Glyph System
 
 ### GlyphAtlas
-**File:** `src/render/glyph.rs`
+**File:** `crates/sim-gui/src/render/glyph.rs`
 
 ```rust
 pub struct GlyphAtlas {
@@ -269,7 +269,7 @@ This is bounded to FontString rendering and measurement. At `4ccf92ee0` and `2c0
 
 ## GPU Texture Atlas
 
-**File:** `src/render/shader/atlas.rs`
+**File:** `crates/sim-gui/src/render/shader/atlas.rs`
 
 ### Tiered Architecture (lines 16-22)
 
@@ -444,13 +444,13 @@ Framebuffer (presented by iced)
 
 | Module | File | Purpose |
 |--------|------|---------|
-| Quad System | `src/render/shader/quad.rs` | QuadBatch, vertices, blend modes |
-| GPU Pipeline | `src/render/shader/pipeline.rs` | Uniforms, buffers, render pass |
-| Shader Source | `src/render/shader/quad.wgsl` | WGSL vertex/fragment shaders |
-| Texture Atlas | `src/render/shader/atlas.rs` | Tiered atlases, UV computation |
-| Primitive | `src/render/shader/primitive.rs` | WowUiPrimitive, texture resolution |
+| Quad System | `crates/sim-gui/src/render/shader/quad.rs` | QuadBatch, vertices, blend modes |
+| GPU Pipeline | `crates/sim-gui/src/render/shader/pipeline.rs` | Uniforms, buffers, render pass |
+| Shader Source | `crates/sim-gui/src/render/shader/quad.wgsl` | WGSL vertex/fragment shaders |
+| Texture Atlas | `crates/sim-gui/src/render/shader/atlas.rs` | Tiered atlases, UV computation |
+| Primitive | `crates/sim-gui/src/render/shader/primitive.rs` | WowUiPrimitive, texture resolution |
 | Rendering | `crates/sim-gui/src/iced_app/render.rs` | Frame traversal, quad emission |
 | Hit Testing | `crates/sim-gui/src/iced_app/view.rs` | Strata sorting, containment tests |
-| Glyphs | `src/render/glyph.rs` | GlyphAtlas, text emission |
+| Glyphs | `crates/sim-gui/src/render/glyph.rs` | GlyphAtlas, text emission |
 | Fonts | `src/render/font.rs` | cosmic-text integration |
-| Headless Render | `src/render/headless.rs` | Single-image and shared-atlas screenshot pipeline |
+| Headless Render | `crates/sim-gui/src/render/headless.rs` | Single-image and shared-atlas screenshot pipeline |

@@ -34,7 +34,7 @@ impl Uniforms {
     }
 }
 
-use crate::widget::FrameStrata;
+use wow_ui_sim::widget::FrameStrata;
 
 /// Per-strata GPU vertex and index buffers.
 struct StrataGpuBuffer {
@@ -282,7 +282,7 @@ impl WowUiPipeline {
                 )
             },
         );
-        crate::logging::eprintln_gui_trace(&format!(
+        wow_ui_sim::logging::eprintln_gui_trace(&format!(
             "upload_strata slot={slot} vertices={} indices={} pending_tex_vertices={pending_tex_vertices} pending_mask_vertices={pending_mask_vertices} {sample_text}",
             quads.vertices.len(),
             quads.indices.len(),
@@ -299,7 +299,7 @@ impl WowUiPipeline {
         slot: usize,
         quads: &QuadBatch,
     ) {
-        if crate::logging::gui_trace_enabled() {
+        if wow_ui_sim::logging::gui_trace_enabled() {
             Self::trace_strata_upload(slot, quads);
         }
 
@@ -530,8 +530,8 @@ fn draw_runs(batch: &QuadBatch) -> Vec<(std::ops::Range<u32>, bool)> {
     let mut runs: Vec<(std::ops::Range<u32>, bool)> = Vec::new();
     for (triangle, indices) in batch.indices.chunks_exact(3).enumerate() {
         let start = (triangle * 3) as u32;
-        let modulate =
-            batch.vertices[indices[0] as usize].flags & 0xff == crate::BlendMode::Modulate as u32;
+        let modulate = batch.vertices[indices[0] as usize].flags & 0xff
+            == wow_ui_sim::BlendMode::Modulate as u32;
         if let Some((range, previous)) = runs.last_mut()
             && *previous == modulate
         {

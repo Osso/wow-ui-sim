@@ -3,9 +3,9 @@
 use std::path::PathBuf;
 
 use sim_gui::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
+use sim_gui::render::{QuadBatch, QuadVertex, TextureRequest};
 use wow_ui_sim::loader::{discover_blizzard_addons, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::render::{QuadBatch, QuadVertex, TextureRequest};
 use wow_ui_sim::widget::WidgetRegistry;
 
 pub fn blizzard_ui_dir() -> PathBuf {

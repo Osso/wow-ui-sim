@@ -1,9 +1,9 @@
 //! Issue #52: Lua texture state through the production headless screenshot path.
 use super::quad_builders::build_texture_quads;
+use crate::render::{QuadBatch, headless::render_to_image};
 use iced::{Point, Rectangle, Size};
 use image::{Rgba, RgbaImage};
 use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::render::{QuadBatch, headless::render_to_image};
 use wow_ui_sim::texture::TextureManager;
 
 struct Fixture {

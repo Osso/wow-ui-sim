@@ -15,7 +15,7 @@ fn build_test_app() -> App {
 
     let texture_manager = Rc::new(RefCell::new(TextureManager::new()));
     let font_system = Rc::new(RefCell::new(wow_ui_sim::render::WowFontSystem::new()));
-    let glyph_atlas = Rc::new(RefCell::new(wow_ui_sim::render::GlyphAtlas::new()));
+    let glyph_atlas = Rc::new(RefCell::new(crate::render::GlyphAtlas::new()));
     let (_cmd_tx, cmd_rx) = mpsc::channel(1);
     let (_lua_tx, lua_rx) = std::sync::mpsc::channel();
 

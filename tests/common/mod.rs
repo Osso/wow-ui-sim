@@ -251,7 +251,7 @@ pub struct TestGpuDevice {
 /// Returns None if no adapter is available (e.g., headless CI).
 #[cfg(feature = "gui")]
 pub fn try_create_gpu_device() -> Option<TestGpuDevice> {
-    let lifetime = wow_ui_sim::render::headless::lock_gpu_device_lifetime();
+    let lifetime = sim_gui::render::headless::lock_gpu_device_lifetime();
     let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor {
         backends: wgpu::Backends::all(),
         ..Default::default()

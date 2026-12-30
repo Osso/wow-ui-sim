@@ -1,6 +1,6 @@
 use super::{SingleStrataEmit, build_render_list, emit_single_strata};
 use crate::iced_app::layout_test_support::laid_out;
-use wow_ui_sim::render::QuadBatch;
+use crate::render::QuadBatch;
 use wow_ui_sim::widget::{AnchorPoint, Frame, LineAnchor, WidgetRegistry, WidgetType};
 
 #[test]
@@ -242,8 +242,8 @@ fn register_endpoint_button(
 fn test_hit_rect_insets_shrinks_hittable_rect() {
     use crate::iced_app::build_hittable_rects;
     use crate::iced_app::frame_collect::CollectedFrames;
+    use crate::render::texture::UI_SCALE;
     use wow_ui_sim::LayoutRect;
-    use wow_ui_sim::render::texture::UI_SCALE;
     use wow_ui_sim::widget::{Frame, WidgetRegistry};
 
     let mut registry = WidgetRegistry::new();

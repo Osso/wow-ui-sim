@@ -5,13 +5,13 @@ use super::{
 };
 use crate::iced_app::App;
 use crate::iced_app::app::AppInit;
+use crate::render::shader::primitive::TextureRequestTracker;
+use crate::render::texture::UI_SCALE;
+use crate::render::{GlyphAtlas, GpuTextureData, QuadBatch, TextureRequest, WowFontSystem};
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
 use tokio::sync::mpsc;
-use wow_ui_sim::render::shader::primitive::TextureRequestTracker;
-use wow_ui_sim::render::texture::UI_SCALE;
-use wow_ui_sim::render::{GlyphAtlas, GpuTextureData, QuadBatch, TextureRequest, WowFontSystem};
 use wow_ui_sim::screen::ScreenKind;
 use wow_ui_sim::texture::TextureManager;
 use wow_ui_sim::widget::{AnchorPoint, Frame, WidgetType, texture_alpha_from_byte};
@@ -282,7 +282,7 @@ fn load_new_textures_budgeted_loads_spellbook_mask_via_bc_path() {
         .mask_texture_requests
         .push(request(r"Interface\spellbook\spellbookelementsiconmask"));
 
-    let prev_bc_supported = wow_ui_sim::render::shader::atlas::set_bc_supported_for_tests(true);
+    let prev_bc_supported = crate::render::shader::atlas::set_bc_supported_for_tests(true);
     let mut texture_requests = TextureRequestTracker::default();
     let (rgba, bc, _scan_elapsed, _load_elapsed, _telemetry, hit_deadline) = app
         .load_new_textures_budgeted(
@@ -290,7 +290,7 @@ fn load_new_textures_budgeted_loads_spellbook_mask_via_bc_path() {
             std::time::Instant::now() + std::time::Duration::from_secs(1),
             &mut texture_requests,
         );
-    wow_ui_sim::render::shader::atlas::set_bc_supported_for_tests(prev_bc_supported);
+    crate::render::shader::atlas::set_bc_supported_for_tests(prev_bc_supported);
 
     assert!(!hit_deadline, "single mask request should not hit deadline");
     assert!(rgba.is_empty(), "mask should not fall back to RGBA path");

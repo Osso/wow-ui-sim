@@ -2,7 +2,7 @@ use iced::{Rectangle, Size};
 use std::sync::Arc;
 
 use crate::iced_app::app::App;
-use wow_ui_sim::render::{GpuBcTextureData, GpuTextureData, QuadBatch, WowUiPrimitive};
+use crate::render::{GpuBcTextureData, GpuTextureData, QuadBatch, WowUiPrimitive};
 
 use super::{DrawLogMetrics, DrawQuadRebuild, log_draw_metrics};
 
@@ -11,7 +11,7 @@ struct DrawTextureLoad {
     bc_textures: Vec<GpuBcTextureData>,
     tex_dur: std::time::Duration,
     texture_requests:
-        Arc<std::sync::Mutex<wow_ui_sim::render::shader::primitive::TextureRequestTracker>>,
+        Arc<std::sync::Mutex<crate::render::shader::primitive::TextureRequestTracker>>,
 }
 
 impl App {

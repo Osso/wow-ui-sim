@@ -82,7 +82,7 @@ fn assert_rendered_fill(env: &WowLuaEnv, track: [f32; 4], expected: [f32; 4], ba
 }
 
 fn visible_texture_bounds(
-    batch: &wow_ui_sim::render::QuadBatch,
+    batch: &sim_gui::render::QuadBatch,
     track: [f32; 4],
 ) -> std::collections::BTreeMap<&str, [f32; 4]> {
     // A sliced atlas emits multiple quads with the same source crop. Measure

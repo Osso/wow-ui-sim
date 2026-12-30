@@ -13,7 +13,7 @@ use std::sync::Arc;
 use cosmic_text::{Buffer, CacheKey, SwashContent};
 use iced::Rectangle;
 
-use super::font::{LineRule, TextFace, WowFontSystem, line_height, spaced_text_height};
+use super::font::{LineRule, TextFace, WowFontSystem, line_height};
 use super::indented_wrap::{
     IndentedTail, PlacedRun, drawn_line_count, placed_runs, second_line_start, shape_tail,
     wrap_limit,
@@ -22,7 +22,8 @@ use super::inline_layout::InlineBlock;
 use super::inline_markup::WindowShape;
 use super::letter_steps::ShapeLimits;
 use super::shader::{BlendMode, QuadBatch};
-use crate::widget::TextJustify;
+use sim_render::font::spaced_text_height;
+use wow_ui_sim::widget::TextJustify;
 
 mod inline_emit;
 mod line_cache;
@@ -197,7 +198,7 @@ impl GlyphAtlas {
 
     /// Take the screen pixels per layout unit and the window from `state`. The
     /// raster scale of this atlas can differ, as for a downscaled screenshot.
-    pub fn follow_screen(&mut self, state: &crate::lua_api::SimState) {
+    pub fn follow_screen(&mut self, state: &wow_ui_sim::lua_api::SimState) {
         self.line_px_per_unit = state.px_per_unit();
         self.window = state.window_shape();
     }
@@ -723,7 +724,7 @@ pub(super) struct GlyphCacheEmitRequest<'a> {
     inline_colors: &'a [sim_render::wow_markup::InlineColorChange],
     offset: (f32, f32),
     glyph_tex_index: i32,
-    alpha_gradient: Option<crate::widget::AlphaGradient>,
+    alpha_gradient: Option<wow_ui_sim::widget::AlphaGradient>,
     grid: PixelGrid,
 }
 
