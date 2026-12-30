@@ -96,7 +96,7 @@ impl SimState {
         self.anim_frame_to_group.clear();
         self.anim_frame_to_anim.clear();
         self.anim_sync_times.clear();
-        self.global_show_hide_depth = 0;
+        self.visibility_queue = Default::default();
     }
 
     fn discard_addon_runtime(&mut self) {

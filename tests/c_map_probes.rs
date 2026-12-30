@@ -381,6 +381,18 @@ fn get_map_art_apis_share_generated_relation() {
         "#,
     )
     .expect("map-art APIs should use the generated UiMapXMapArt relation");
+    if wow_ui_sim::client_profile::ACTIVE.uses_retail_model() {
+        // Only in the UiMap table, not in SimState.maps.
+        env.exec(
+            r#"
+            assert(C_Map.GetMapArtID(1813) == 1461)
+            local layer = C_Map.GetMapArtLayers(1813)[1]
+            assert(layer.layerWidth == 3840 and layer.layerHeight == 2560)
+            assert(#C_Map.GetMapArtLayerTextures(1813, 1) == 150)
+            "#,
+        )
+        .expect("the art of a map that SimState.maps does not list");
+    }
 }
 
 #[test]

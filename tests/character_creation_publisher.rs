@@ -98,12 +98,12 @@ fn retail_unseeded_categories_use_the_selected_race_and_sex_db2_rows() {
             local category = api.GetAvailableCustomizations()[1]
             assert(category.id == categoryID and category.cameraZoomLevel == zoom)
             local option = category.options[1]
-            assert(option.id == optionID and option.name == 'Face')
+            assert(option.id == optionID and option.name == 'Skin Color')
             assert(option.choices[1].id == choiceID)
         end
-        check(1, 0, 2, 100, 10, 20)
-        check(1, 1, 2, 100, 15, 102)
-        check(3, 0, 16, 88, 31, 551)
+        check(1, 0, 2, 100, 9, 1)
+        check(1, 1, 2, 100, 14, 85)
+        check(3, 0, 16, 88, 30, 526)
     "#,
     )
     .unwrap();

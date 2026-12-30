@@ -35,9 +35,8 @@ pub(crate) use control::{
 pub(super) use ownership::resolve_animation_group_id;
 pub(super) use parent::{animation_set_order, reparent_animation};
 
-pub(super) use creation::{
-    animation_config_noop, create_animation, create_animation_group, set_scale_dispatch,
-};
+pub(crate) use creation::create_animation_group;
+pub(super) use creation::{animation_config_noop, create_animation, set_scale_dispatch};
 pub(super) use fields::{
     animation_get_duration, animation_get_flipbook_columns, animation_get_flipbook_frame_height,
     animation_get_flipbook_frame_width, animation_get_flipbook_frames, animation_get_flipbook_rows,
@@ -300,20 +299,12 @@ fn animation_target_for_frame(sim: &crate::lua_api::SimState, id: u64) -> Option
 }
 
 pub(super) fn set_animation_target(state: &mut LuaState) -> LuaResult<u32> {
-    if !uses_verified_animation_contract() {
-        return animation_config_noop(state);
-    }
     let target = read_animation_target(state)?;
     with_animation_state_mut(state, |animation| {
         animation.target = AnimationTarget::Object(target)
     })?;
     state.push(Val::Bool(true));
     Ok(1)
-}
-
-fn uses_verified_animation_contract() -> bool {
-    use crate::client_profile::ACTIVE;
-    ACTIVE.shares_retail_12_api()
 }
 
 fn read_animation_target(state: &LuaState) -> LuaResult<u64> {
@@ -329,6 +320,12 @@ fn read_animation_target(state: &LuaState) -> LuaResult<u64> {
             "Wrong object type for function - "
         }
         _ => "Attempt to find 'this' in non-table object (used '.' instead of ':' ?) - ",
+    };
+    // Mists raises the usage text without a reason; the older clients follow it.
+    let reason = if crate::client_profile::ACTIVE.shares_retail_12_api() {
+        reason
+    } else {
+        ""
     };
     Err(rilua::runtime_error(format!(
         "bad argument #1 to 'SetTarget' ({reason}Usage: local success = self:SetTarget(target))"

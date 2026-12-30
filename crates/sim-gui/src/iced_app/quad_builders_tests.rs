@@ -180,28 +180,6 @@ fn text_scale_scales_the_drawn_glyphs() {
     assert!(plain > 0.0 && scaled > plain * 1.8, "{plain} {scaled}");
 }
 
-/// A frame that only has a nine-slice layout registered (no active backdrop)
-/// must not emit any quads from `build_frame_quads`. The real nine-slice
-/// rendering happens through the child Texture pass.
-#[test]
-fn build_frame_quads_emits_nothing_for_nine_slice_only_frame() {
-    let mut frame = Frame::new(wow_ui_sim::widget::WidgetType::Frame, None, None);
-    frame.nine_slice_layout = Some("ChatBubble".into());
-    let mut batch = QuadBatch::default();
-    let before = batch.vertices.len();
-    build_frame_quads(
-        &mut batch,
-        Rectangle::new(iced::Point::new(0.0, 0.0), iced::Size::new(100.0, 50.0)),
-        &frame,
-        1.0,
-    );
-    assert_eq!(
-        batch.vertices.len(),
-        before,
-        "nine-slice-only frame must not emit any quads from build_frame_quads"
-    );
-}
-
 /// A backdrop is drawn from its files; its color tints them.
 #[test]
 fn enabled_backdrop_emits_its_background_file() {

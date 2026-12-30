@@ -824,7 +824,7 @@ pub struct SimState {
     /// Host-supplied passive masks (R88i.14), before the attribute of the client table.
     pub spell_passive_attribute_masks: HashMap<u32, u32>,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    pub spell_ui_flags: HashMap<u32, crate::c_api::c_spell::SpellUiFlags>,
+    pub press_hold_release_spells: HashMap<u32, bool>,
     #[cfg(modern_retail_api)]
     pub(crate) spell_presentation: crate::c_api::c_spell::presentation::SpellPresentation,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -1261,7 +1261,7 @@ pub struct SimState {
     pub(crate) xml_intrinsics: HashMap<String, crate::xml::XmlIntrinsic>,
     pub(crate) toc_file_locations: HashMap<String, usize>,
     pub runtime_addon_diagnostics: LoadDiagnostics,
-    pub global_show_hide_depth: u32,
+    pub(crate) visibility_queue: super::visibility_queue::VisibilityQueue,
     pub(crate) attribute_permissions: super::attribute_permissions::AttributePermissions,
     pub anim_sync_times: HashMap<String, std::time::Duration>,
 

@@ -3,7 +3,6 @@
 pub use super::frame_types::*;
 use super::{Anchor, AnchorPoint, WidgetType, next_region_order, next_widget_id};
 use crate::BlendMode;
-use crate::atlas::NineSliceAtlasInfo;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::OnceLock;
 
@@ -90,8 +89,7 @@ pub struct Frame {
     pub clamped_to_screen: bool,
     /// R88n.5r dedicated geometry bit; not equivalent to moving/user placement.
     pub screen_clamp_suppressed: bool,
-    pub show_hide_depth: u16, // reentry depth for Show/Hide mutual recursion limit
-    pub click_depth: u16,     // reentry depth for programmatic Button:Click recursion limit
+    pub click_depth: u16, // reentry depth for programmatic Button:Click recursion limit
     pub collapses_layout: bool,
     /// SimpleHTML styles shared by measurement, rendering and pointer dispatch.
     pub simple_html: Option<Box<crate::lua_api::simple_html::SimpleHtmlData>>,
@@ -107,13 +105,6 @@ pub struct Frame {
     pub children: Vec<u64>,
     /// Anchors defining position.
     pub anchors: Vec<Anchor>,
-    /// XML template declared `setAllPoints="true"`.
-    ///
-    /// Some Blizzard object pools clear anchors immediately after creating a
-    /// frame, then reparent the pooled frame to its live owner. Keeping the XML
-    /// intent lets the hierarchy path restore parent-fill anchors for those
-    /// pooled template instances.
-    pub xml_set_all_points: bool,
     /// Roleset tags from `AddRoleset`/`SetRolesets`/XML `roleset`, in add order.
     pub rolesets: Vec<String>,
     /// Derived only from authenticated secret inputs, not declared secret aspects.
@@ -228,8 +219,6 @@ pub struct FrameCold {
     pub children_keys: HashMap<String, u64>,
     /// Key under which this frame is stored on its parent (e.g., "NormalTexture").
     pub parent_key: Option<String>,
-    /// Only anonymous children declared by a runtime template forward descendant keys.
-    pub anonymous_template_child: bool,
     pub movable: bool,
     pub resizable: bool,
     pub resize_bounds_min: (f32, f32),
@@ -340,13 +329,6 @@ pub struct FrameCold {
     pub atlas_tex_coords: Option<(f32, f32, f32, f32)>,
     /// Atlas name (if set via SetAtlas).
     pub atlas: Option<String>,
-    /// NineSlice layout type (e.g., "PortraitFrameTemplate", "ButtonFrameTemplateNoPortrait").
-    pub nine_slice_layout: Option<String>,
-    /// Nine-slice atlas kit (detected from SetAtlas when name is a kit prefix).
-    pub nine_slice_atlas: Option<NineSliceAtlasInfo>,
-    /// Horizontal three-slice caps for stretched atlas textures.
-    /// (left_cap_px, right_cap_px, atlas_entry_width_px)
-    pub three_slice_h: Option<(f32, f32, f32)>,
     /// Raw WoW blend mode string from SetBlendMode/XML (e.g. "ADD", "MOD").
     pub alpha_mode: Option<String>,
     /// Blend mode for texture rendering (Alpha or Additive).

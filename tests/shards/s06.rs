@@ -936,6 +936,9 @@ mod tooltip_set_owner;
 #[path = "../tooltip_socketed_relic.rs"]
 mod tooltip_socketed_relic;
 
+#[path = "../tooltip_unit_aura_units.rs"]
+mod tooltip_unit_aura_units;
+
 #[path = "../tooltip_world_cursor.rs"]
 mod tooltip_world_cursor;
 

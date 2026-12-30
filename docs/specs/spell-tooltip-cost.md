@@ -138,8 +138,6 @@ client tables. The points without a tick have no run yet.
 - [ ] Mists has a rule for a friendly minimum range that has no model.
 - [ ] A mount on an action button shows its rows also while `UberTooltips` is 0.
 - [ ] `C_TooltipInfo` keeps the plural code: `1 |4Rune:Runes;` and `1 to 5 Combo |4Point:Points;`.
-- [ ] Wrath `GameTooltip:SetSpell` (`wrath_spell_lines`) has no `Uses 100% mana` row; the tooltip by spell
-  ID has it. UNKNOWN: what the Wrath client shows.
 - [ ] WM98 is native local control-flow evidence, not observed client Lua output.
 
 ## Out of scope

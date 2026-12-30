@@ -10,7 +10,7 @@ fn animation_object_type_recognizes_registered_subtypes_and_preserves_exact_name
         local owner = CreateFrame('Frame')
         local group = owner:CreateAnimationGroup()
         for _, kind in ipairs({'Animation', 'Alpha', 'Translation', 'Scale', 'Rotation',
-            'LineTranslation', 'LineScale', 'Path', 'FlipBook', 'VertexColor', 'RadialProgress'}) do
+            'LineTranslation', 'LineScale', 'Path', 'FlipBook', 'VertexColor'}) do
             local animation = group:CreateAnimation(kind)
             assert(animation:GetObjectType() == kind)
             assert(animation:IsObjectType(kind))
@@ -32,6 +32,22 @@ fn animation_object_type_recognizes_registered_subtypes_and_preserves_exact_name
         lookalike.GetDuration = function() return 1 end
         assert(not lookalike:IsObjectType('Animation'), 'methods do not create animation state')
         assert(not owner:IsObjectType('Animation'))
+        "#,
+    )
+    .unwrap();
+}
+
+/// The Classic clients do not have this animation type.
+#[test]
+#[cfg(modern_retail_api)]
+fn radial_progress_is_an_animation_type_of_the_retail_clients() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local animation = CreateFrame('Frame'):CreateAnimationGroup():CreateAnimation('RadialProgress')
+        assert(animation:GetObjectType() == 'RadialProgress')
+        assert(animation:IsObjectType('RadialProgress'))
+        assert(animation:IsObjectType('Animation'))
         "#,
     )
     .unwrap();

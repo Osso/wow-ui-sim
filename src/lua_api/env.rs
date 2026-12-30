@@ -45,7 +45,7 @@ pub(crate) struct WowLuaAppData {
     pub(crate) addon_modules: Option<sim_addon_source::ModuleRegistry>,
     /// The helpers of the generated XML chunks. The registry owns them;
     /// `loader_script_bindings::register_all` sets both.
-    pub(crate) xml_helpers: Option<[Val; 6]>,
+    pub(crate) xml_helpers: Option<[Val; 8]>,
 }
 
 impl WowLuaAppData {

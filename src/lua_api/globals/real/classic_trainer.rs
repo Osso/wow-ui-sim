@@ -172,10 +172,10 @@ impl Service {
         }
     }
 
-    pub(crate) fn description(self) -> &'static str {
+    pub(crate) fn description(self, sim: &SimState) -> String {
         match self {
-            Self::Recipe(recipe) => recipe.description,
-            Self::Spell(entry) => &entry.description,
+            Self::Recipe(recipe) => recipe.description.to_owned(),
+            Self::Spell(entry) => class_trainer::description(sim, entry),
         }
     }
 
@@ -378,8 +378,11 @@ fn get_step_requirement(_state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_description(state: &mut LuaState) -> LuaResult<u32> {
-    let description = service_argument(state)?.map_or("", Service::description);
-    push_text(state, description);
+    let description = match service_argument(state)? {
+        Some(service) => service.description(&*borrow_state(state)?),
+        None => String::new(),
+    };
+    push_text(state, &description);
     Ok(1)
 }
 

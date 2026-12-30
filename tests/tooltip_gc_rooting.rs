@@ -138,7 +138,7 @@ fn toy_parent_survives_color_collection() {
 fn aura_parent_survives_color_collection() {
     let env = WowLuaEnv::new().unwrap();
     env.state().borrow_mut().player.buffs.clear();
-    env.exec("A_Admin.AddBuff(19750, 'Audit Aura', 136243, 60, 1)")
+    env.exec("A_Admin.AddBuff(21562, 'Audit Aura', 136243, 60, 1)")
         .unwrap();
     collect_in_colors(&env);
     // R81 Q4: name + supplied remaining text + description keep three collecting rows.

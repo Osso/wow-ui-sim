@@ -1,3 +1,6 @@
+// Wrath has no Blizzard_AuthChallengeUI.
+#![cfg(not(feature = "client-wrath"))]
+
 use crate::common;
 
 use common::blizzard_addon_harness::with_blizzard_addon_smoke_shape;

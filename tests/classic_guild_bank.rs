@@ -109,11 +109,15 @@ fn the_tab_popup_saves_a_selected_item_icon() {
     "#);
 }
 
-/// The popup of Wrath saves the index of the icon.
+/// The popup of Wrath saves the index of the icon. Only the guild master opens it.
 #[cfg(feature = "client-wrath")]
 #[test]
 fn the_wrath_tab_popup_saves_a_selected_item_icon() {
     run(r#"
+        A_Admin.SetGuildInfo('Vault Keepers', 'Guild Leader', 1)
+        A_Admin.SetGuildRoster(string.format([[ [
+            {"name":"%s","guid":"%s","rankIndex":1,"online":true}
+        ] ]], UnitName('player'), UnitGUID('player')))
         assert(GetNumMacroItemIcons() > 1000, GetNumMacroItemIcons())
         assert(GetMacroItemIconInfo(1) == "Interface\\Icons\\INV_Misc_QuestionMark")
         assert(GetMacroItemIconInfo(GetNumMacroItemIcons() + 1) == nil)

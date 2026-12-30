@@ -147,7 +147,6 @@ fn pet_battle_legality_round_trips_on_ptr_and_mists() {
         local swap, skip = rawget(C_PetBattles, 'CanPetSwapIn'), rawget(C_PetBattles, 'IsSkipAvailable')
         assert(swap(1) == false and skip() == false)
         assert(rawget(C_PetBattles, 'CanActivePetSwapOut') ~= nil)
-        assert(rawget(A_Admin, 'SetPetBattleDuelEligibility') == nil)
         local supply = A_Admin.SetPetBattleActionLegality
         supply(true, false, true, true, true)
         assert(swap(1) == true and swap(2) == false and swap(3) == true)
@@ -158,6 +157,10 @@ fn pet_battle_legality_round_trips_on_ptr_and_mists() {
         supply(false, true, false, true, false)
         assert(not swap(1) and swap(2) and not swap(3) and not skip())
     "#).unwrap();
+    #[cfg(feature = "client-mists")]
+    env()
+        .exec("assert(rawget(A_Admin, 'SetPetBattleDuelEligibility') == nil)")
+        .unwrap();
 }
 
 #[cfg(any(

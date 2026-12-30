@@ -396,7 +396,7 @@ impl XmlWarningPass<'_> {
     }
 
     fn write_region_status(&mut self, node: &mut Node, lower: &str, parent: &str) {
-        if parent == "layer" && matches!(lower, "texture" | "vectorgraphics") {
+        if parent == "layer" && matches!(lower, "texture" | "fontstring" | "vectorgraphics") {
             node.inherited_node_line = self.status_line;
         }
         self.update_status_line(node, lower, parent);

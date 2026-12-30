@@ -84,6 +84,13 @@ pub struct VectorGraphicsXml {
     pub inherited_node_prefix: Option<String>,
 }
 
+/// The `parentKey` and `parentArray` of one node of a region.
+#[derive(Debug, Default, Clone)]
+pub struct ParentLink {
+    pub key: Option<String>,
+    pub array: Option<String>,
+}
+
 #[derive(Debug, Deserialize, Default, Clone)]
 pub struct TextureXml {
     #[serde(rename = "@name")]
@@ -92,6 +99,9 @@ pub struct TextureXml {
     pub inherits: Option<String>,
     #[serde(skip)]
     pub inherited_node_prefix: Option<String>,
+    /// The addon that declares this template.
+    #[serde(skip)]
+    pub declaration_taint: Option<String>,
     #[serde(rename = "@parentKey", alias = "@parentkey")]
     pub parent_key: Option<String>,
     #[serde(rename = "@file")]
@@ -105,9 +115,9 @@ pub struct TextureXml {
     #[serde(rename = "@mixin")]
     pub mixin: Option<String>,
     #[serde(rename = "@texelSnappingBias")]
-    pub texel_snapping_bias: Option<String>,
+    pub texel_snapping_bias: Option<f32>,
     #[serde(rename = "@snapToPixelGrid")]
-    pub snap_to_pixel_grid: Option<String>,
+    pub snap_to_pixel_grid: Option<bool>,
     #[serde(rename = "@horizTile")]
     pub horiz_tile: Option<bool>,
     #[serde(rename = "@vertTile")]
@@ -167,9 +177,19 @@ pub struct TextureXml {
     /// MaskedTextures — declares which sibling textures this mask applies to.
     #[serde(rename = "MaskedTextures")]
     pub masked_textures: Option<MaskedTexturesXml>,
+    /// The links of all nodes, bases first. Only a resolved texture has them.
+    #[serde(skip)]
+    pub parent_links: Vec<ParentLink>,
 }
 
 impl TextureXml {
+    pub(crate) fn parent_link(&self) -> ParentLink {
+        ParentLink {
+            key: self.parent_key.clone(),
+            array: self.parent_array.clone(),
+        }
+    }
+
     /// Effective blend mode from either WoW XML spelling.
     pub fn effective_blend_mode(&self) -> Option<&str> {
         let mode = self.blend_mode.as_deref().or(self.alpha_mode.as_deref())?;
@@ -395,9 +415,21 @@ pub struct FontStringXml {
     pub outline: Option<String>,
     #[serde(rename = "@monochrome")]
     pub monochrome: Option<bool>,
+    #[serde(skip)]
+    pub inherited_node_prefix: Option<String>,
+    /// The addon that declares this template.
+    #[serde(skip)]
+    pub declaration_taint: Option<String>,
 }
 
 impl FontStringXml {
+    pub(crate) fn parent_link(&self) -> ParentLink {
+        ParentLink {
+            key: self.parent_key.clone(),
+            array: self.parent_array.clone(),
+        }
+    }
+
     /// `SetFont` flags that this element names.
     pub fn xml_font_flags(&self) -> Option<String> {
         crate::types_fonts::xml_font_flags(self.outline.as_deref(), self.monochrome)

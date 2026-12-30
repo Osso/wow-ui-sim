@@ -34,7 +34,6 @@ fn unsigned(field: Option<&str>) -> u32 {
 
 pub(super) struct BonusRow {
     pub list_id: u32,
-    pub row_id: u32,
     pub order_index: u8,
     pub kind: u8,
     pub values: [i32; 4],
@@ -53,9 +52,10 @@ pub(super) fn bonus_rows(list_id: u32) -> &'static [BonusRow] {
             .skip(1)
             .map(|line| {
                 let mut fields = columns(line);
+                let list_id = unsigned(fields.next());
+                fields.next(); // The ID of the row.
                 BonusRow {
-                    list_id: unsigned(fields.next()),
-                    row_id: unsigned(fields.next()),
+                    list_id,
                     order_index: number(fields.next()) as u8,
                     kind: number(fields.next()) as u8,
                     values: [

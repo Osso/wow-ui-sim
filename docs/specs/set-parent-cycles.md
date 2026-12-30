@@ -7,6 +7,8 @@ Public Lua `SetParent` rejects a proposed self or descendant parent before chang
 - [x] Reject self-parenting and parenting to a descendant before mutation; the tested simulator error contains `cycle`.
 - [x] Preserve existing parent links, child enumeration, and visibility after rejection.
 - [x] Allow ordinary reparenting, nil parent, and same-parent calls without duplicating child links.
+- [ ] A call with the present parent returns at once: anchors, frame level, strata and child order stay (clean-room answer 475 Q6: VERIFIED on Retail, Forever and Mists, INFERRED for the other clients).
+- [ ] A new parent changes no point: each point, also of `setAllPoints` and `SetAllPoints()`, stays on the frame it was set to (clean-room answer 475 Q6: INFERRED).
 - [x] Preserve existing protection and forbidden-aspect validation before cycle validation.
 
 ## How it works

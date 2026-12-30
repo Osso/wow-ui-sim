@@ -71,7 +71,6 @@ const SPELL_PASSIVE_USAGE: &str =
     "Usage: local isPassive = C_Spell.IsSpellPassive(spellIdentifier)";
 const VISIBILITY_API: &str = "C_Spell.GetVisibilityInfo";
 const SELF_BUFF_USAGE: &str = "Usage: local hasSelfEffectsOnly = C_Spell.IsSelfBuff(spellID)";
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 const PRIORITY_AURA_USAGE: &str = "Usage: local isHighPriority = C_Spell.IsPriorityAura(spellID)";
 const VISIBILITY_USAGE: &str = "Usage: local hasCustom, alwaysShowMine, showForMySpec = C_Spell.GetVisibilityInfo(spellID, visibilityType)";
 #[cfg(not(feature = "client-wrath"))]
@@ -292,7 +291,6 @@ const SPELL_BOOLEAN_METHODS: &[(&str, SpellScriptFn)] = &[
     ("IsAutoAttackSpell", is_auto_attack_spell),
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     ("IsPressHoldReleaseSpell", is_press_hold_release_spell),
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     ("IsPriorityAura", is_priority_aura),
     ("IsSpellHelpful", is_spell_helpful),
     ("IsSpellHarmful", is_spell_harmful),
@@ -305,18 +303,11 @@ const SPELL_BOOLEAN_METHODS: &[(&str, SpellScriptFn)] = &[
 ];
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-#[derive(Clone, Copy, Debug)]
-pub struct SpellUiFlags {
-    press_hold_release: bool,
-    priority_aura: bool,
-}
-
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn register_ui_flags_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
     presentation::register_admin(builder)?
-        .set_function("SetSpellUiFlags", set_spell_ui_flags)?
+        .set_function("SetPressHoldReleaseSpell", set_press_hold_release_spell)?
         .set_function(
             "SetSpellOverrideObservation",
             set_spell_override_observation,
@@ -324,30 +315,22 @@ pub(crate) fn register_ui_flags_admin(
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-fn set_spell_ui_flags(state: &mut LuaState) -> LuaResult<u32> {
-    let (Val::Num(id), Val::Bool(press_hold_release), Val::Bool(priority_aura)) = (
-        stack_val(state, 1),
-        stack_val(state, 2),
-        stack_val(state, 3),
-    ) else {
+fn set_press_hold_release_spell(state: &mut LuaState) -> LuaResult<u32> {
+    let (Val::Num(id), Val::Bool(is_press_hold_release)) =
+        (stack_val(state, 1), stack_val(state, 2))
+    else {
         return Err(rilua::runtime_error(
-            "A_Admin.SetSpellUiFlags: expected spell ID and two booleans",
+            "A_Admin.SetPressHoldReleaseSpell: expected spell ID and a boolean",
         ));
     };
     if !id.is_finite() || id.fract() != 0.0 || !(1.0..=f64::from(i32::MAX)).contains(&id) {
         return Err(rilua::runtime_error(
-            "A_Admin.SetSpellUiFlags: spell ID must be a positive integer",
+            "A_Admin.SetPressHoldReleaseSpell: spell ID must be a positive integer",
         ));
     }
     crate::lua_api::methods::borrow_state_mut(state)?
-        .spell_ui_flags
-        .insert(
-            id as u32,
-            SpellUiFlags {
-                press_hold_release,
-                priority_aura,
-            },
-        );
+        .press_hold_release_spells
+        .insert(id as u32, is_press_hold_release);
     Ok(0)
 }
 
@@ -356,8 +339,8 @@ fn is_press_hold_release_spell(state: &mut LuaState) -> LuaResult<u32> {
     let id = resolve_spell_argument(state, 1);
     let flag = {
         let sim = borrow_state(state)?;
-        id.and_then(|id| sim.spell_ui_flags.get(&id))
-            .is_some_and(|flags| flags.press_hold_release)
+        id.and_then(|id| sim.press_hold_release_spells.get(&id).copied())
+            .unwrap_or(false)
     };
     state.push(Val::Bool(flag));
     Ok(1)
@@ -484,15 +467,11 @@ fn set_spell_override_observation(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+/// VERIFIED on Retail, PTR, Forever and Mists (clean room answer 496, Q1): a bit of the spell record, not a
+/// list of the client and not a flag of the aura. INFERRED on the other clients.
 fn is_priority_aura(state: &mut LuaState) -> LuaResult<u32> {
     let id = read_plain_spell_id(state, "IsPriorityAura", PRIORITY_AURA_USAGE)?;
-    let sim = borrow_state(state)?;
-    let flag = id
-        .and_then(|id| sim.spell_ui_flags.get(&id))
-        .is_some_and(|flags| flags.priority_aura);
-    drop(sim);
-    state.push(Val::Bool(flag));
+    state.push(Val::Bool(id.is_some_and(crate::priority_auras::contains)));
     Ok(1)
 }
 

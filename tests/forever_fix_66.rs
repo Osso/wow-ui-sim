@@ -12,7 +12,8 @@ const CHECK: &str = r#"
         for i = 2, GameTooltip:NumLines() do
             local line = GameTooltip:GetLeftLine(i):GetText()
             assert(line ~= aura, name .. ': aura text in cast tooltip')
-            if line == cast then found = true end
+            -- The tooltip chooses the word, the getter keeps the code.
+            if line == cast:gsub('|4hour:hrs;', 'hour') then found = true end
         end
         assert(cast == '' or found, name .. ': missing cast line')
         A_Admin.ClearBuffs()

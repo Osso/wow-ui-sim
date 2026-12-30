@@ -1,4 +1,4 @@
-//! Slice rendering: three-slice, stretch (nine-slice), and tile-slice emission.
+//! Slice rendering: stretch (nine-slice), and tile-slice emission.
 //!
 //! Extracted from quad_builders_textures.rs to keep file sizes manageable.
 
@@ -30,15 +30,6 @@ pub(super) struct TexturedSlice<'a> {
     pub isolate_tiles: bool,
     pub tint: [f32; 4],
     pub blend: BlendMode,
-}
-
-#[derive(Clone, Copy)]
-pub(super) struct ThreeSliceRender<'a> {
-    pub bounds: Rectangle,
-    pub texture: TexturedSlice<'a>,
-    pub left_cap_px: f32,
-    pub right_cap_px: f32,
-    pub atlas_width_px: f32,
 }
 
 #[derive(Clone, Copy)]
@@ -190,70 +181,6 @@ fn emit_pattern_grid_tiles(
             blend: emit.texture.blend,
         },
     );
-}
-
-/// Render an atlas texture as 3 horizontal slices (left cap, stretched middle, right cap).
-pub(super) fn emit_three_slice_h_atlas(batch: &mut QuadBatch, render: ThreeSliceRender<'_>) {
-    push_textured_rects(batch, render.texture, three_slice_rects(render));
-}
-
-fn three_slice_rects(render: ThreeSliceRender<'_>) -> [(Rectangle, Rectangle); 3] {
-    let dst = three_slice_dst_rects(render);
-    let src = three_slice_src_rects(render);
-    [(dst[0], src[0]), (dst[1], src[1]), (dst[2], src[2])]
-}
-
-fn three_slice_dst_rects(render: ThreeSliceRender<'_>) -> [Rectangle; 3] {
-    let bounds = render.bounds;
-    let (mid_x, mid_w, right_x) = three_slice_dst_spans(render);
-
-    [
-        rect(bounds.x, bounds.y, render.left_cap_px, bounds.height),
-        rect(mid_x, bounds.y, mid_w, bounds.height),
-        rect(right_x, bounds.y, render.right_cap_px, bounds.height),
-    ]
-}
-
-fn three_slice_src_rects(render: ThreeSliceRender<'_>) -> [Rectangle; 3] {
-    let (left_uv, right_uv, top_uv, bottom_uv) = render.texture.uvs;
-    let (uv_w, uv_h) = (right_uv - left_uv, bottom_uv - top_uv);
-    let (left_cap_uv_end, right_cap_uv_start) =
-        three_slice_cap_uvs(render, left_uv, right_uv, uv_w);
-
-    [
-        rect(left_uv, top_uv, left_cap_uv_end - left_uv, uv_h),
-        rect(
-            left_cap_uv_end,
-            top_uv,
-            right_cap_uv_start - left_cap_uv_end,
-            uv_h,
-        ),
-        rect(
-            right_cap_uv_start,
-            top_uv,
-            right_uv - right_cap_uv_start,
-            uv_h,
-        ),
-    ]
-}
-
-fn three_slice_cap_uvs(
-    render: ThreeSliceRender<'_>,
-    left_uv: f32,
-    right_uv: f32,
-    uv_w: f32,
-) -> (f32, f32) {
-    let left_frac = render.left_cap_px / render.atlas_width_px;
-    let right_frac = render.right_cap_px / render.atlas_width_px;
-    (left_uv + left_frac * uv_w, right_uv - right_frac * uv_w)
-}
-
-fn three_slice_dst_spans(render: ThreeSliceRender<'_>) -> (f32, f32, f32) {
-    let bounds = render.bounds;
-    let mid_x = bounds.x + render.left_cap_px;
-    let mid_w = bounds.width - render.left_cap_px - render.right_cap_px;
-    let right_x = bounds.x + bounds.width - render.right_cap_px;
-    (mid_x, mid_w, right_x)
 }
 
 pub(super) fn emit_stretch_slice_atlas(batch: &mut QuadBatch, render: StretchSliceRender<'_>) {

@@ -14,7 +14,7 @@ use wow_ui_sim::render::single_line::{
     Cut, DrawnLine, Line, bounding_height, constrained_width, laid_out_lines, non_space_wraps,
     permitted_lines,
 };
-use wow_ui_sim::render::wow_markup::InlineColorChange;
+use wow_ui_sim::render::wow_markup::{InlineColorChange, color_bytes};
 use wow_ui_sim::render::{BlendMode, QuadBatch, strip_wow_markup};
 use wow_ui_sim::widget::{Affine2, MASK_TEXTURE_LIMIT, TextJustify, WidgetType};
 
@@ -71,12 +71,8 @@ pub fn build_frame_quads(
 ) {
     emit_fog_of_war_quads(batch, bounds, f, alpha);
 
-    // Nine-slice frames render their pieces through the child Texture pass
-    // (see `quad_builders_textures.rs` → `emit_nine_slice_atlas`), so the
-    // parent Frame must not add an extra border here. The previous 2 px gold
-    // fallback used to paint a visible box behind any frame that had a
-    // nine-slice layout registered — it's the "offset border box behind the
-    // tooltip" artifact reported in PLAN.md #53.
+    // The slices of a nine-slice panel are child textures: `quad_builders_textures.rs` draws them.
+    // An extra border here would show as an offset box behind the frame.
 }
 
 const FOG_OPACITY: f32 = 0.6;
@@ -289,10 +285,6 @@ pub(super) fn segment_color_changes<'a>(
             }
         })
         .collect()
-}
-
-fn color_bytes([r, g, b, _]: [f32; 4]) -> [u8; 3] {
-    [r, g, b].map(|value| (value * f32::from(u8::MAX)).round() as u8)
 }
 
 /// Text without icons as drawing and hit tests lay it out.

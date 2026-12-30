@@ -58,6 +58,16 @@ fn an_image_needs_two_rows_and_a_tooltip_has_ten() {
 }
 
 #[test]
+fn an_image_keeps_its_file_id() {
+    run(r#"
+        TIP:AddLine("Title")
+        TIP:AddLine("Fire")
+        TIP:AddTexture(136243)
+        assert(TplTipTexture1:GetTextureFileID() == 136243, TplTipTexture1:GetTextureFileID())
+        "#);
+}
+
+#[test]
 fn an_image_is_left_of_the_last_row_and_widens_it() {
     run(r#"
         local text = "A row that is wider than the title"

@@ -24,7 +24,6 @@ struct Table {
 struct Catalog {
     spells: BTreeMap<u32, SpellInfo>,
     descriptions: BTreeMap<u32, &'static str>,
-    aura_descriptions: BTreeMap<u32, &'static str>,
 }
 fn data_path() -> Result<PathBuf, String> {
     let exe = std::env::current_exe().map_err(|e| format!("locate executable: {e}"))?;
@@ -146,7 +145,6 @@ fn parse(data: FileData) -> Result<Catalog, String> {
     let mut catalog = Catalog {
         spells: BTreeMap::new(),
         descriptions: BTreeMap::new(),
-        aura_descriptions: BTreeMap::new(),
     };
     for id in selected {
         insert_spell(&mut catalog, &tables, id)?;
@@ -164,9 +162,6 @@ fn insert_spell(catalog: &mut Catalog, tables: &SpellTables<'_>, id: u32) -> Res
     catalog
         .descriptions
         .insert(id, text(texts, "Description_lang")?);
-    catalog
-        .aura_descriptions
-        .insert(id, text(texts, "AuraDescription_lang")?);
     Ok(())
 }
 
@@ -217,14 +212,6 @@ pub fn description(id: u32) -> Option<&'static str> {
     catalog()
         .unwrap_or_else(|e| panic!("{e}"))
         .descriptions
-        .get(&id)
-        .copied()
-}
-#[cfg(feature = "client-wowforever")]
-pub fn aura_description(id: u32) -> Option<&'static str> {
-    catalog()
-        .unwrap_or_else(|e| panic!("{e}"))
-        .aura_descriptions
         .get(&id)
         .copied()
 }

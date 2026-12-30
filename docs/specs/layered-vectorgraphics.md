@@ -6,9 +6,11 @@ Retail and Forever load `<VectorGraphics>` from `<Layers><Layer>` in addon XML a
 
 - [x] Ignore `alpha` and `hidden` attributes on the region.
 - [x] Apply `<Color>` RGBA as vertex color on Forever. Retail does not apply child colors.
-- [x] On a missing layered template, report `Couldn't find inherited node: NAME`, using the cursor from before the region load when source locations are enabled. Load the local region, following regions, child frames, and animations. Layered Texture reports the same miss without changing its existing template application. A direct Lua `CreateVectorGraphics` call still rejects a missing template.
+- [x] On a missing layered template, report `Couldn't find inherited node: NAME`, using the cursor from before the region load when source locations are enabled. Load the local region, following regions, child frames, and animations. Layered Texture reports the same miss without changing its existing template application.
 - [x] Use the enclosing layer's draw sub-level, clamped to `[-8, 7]`.
-- [x] Give a region two corner points relative to its parent only when neither the element nor its templates have an anchor or `setAllPoints`. The points of the element, else those of the template, are the only points, as for `<Texture>` and `<MaskTexture>` (INFERRED for `<VectorGraphics>` from the shared Region loader of item 46). A `<Line>` never gets default corners.
+- [x] Give a region two corner points relative to its parent only when neither the element nor its templates have an anchor or `setAllPoints`. The points of all levels add up, bases first, as for `<Texture>` and `<MaskTexture>` (INFERRED for `<VectorGraphics>` from the shared Region loader of item 46). A `<Line>` never gets default corners.
+- [ ] Take the parts of each level of its texture templates that every region has: mixin, key values, size, points, `parentKey`, `parentArray`, animation groups and scripts, then `OnLoad` and `OnShow`. The image, the color, `alpha`, `hidden` and `scale` do not apply. The XML element and `CreateVectorGraphics` do the same, the factory inside the call (**VERIFIED** on Retail and Forever, clean-room 484).
+- [ ] `inherits` and the template name of `CreateVectorGraphics` are one name, also with a comma. For an unknown name the call reports `Couldn't find inherited node` and makes no region (**VERIFIED** on Retail and Forever, clean-room 484). That the report is a Lua error is our choice: the native effect on the script is **UNKNOWN**.
 
 ## How it works
 
@@ -20,12 +22,13 @@ Retail and Forever load `<VectorGraphics>` from `<Layers><Layer>` in addon XML a
 - `crates/sim-xml/src/types_elements.rs` — layered region declarations.
 - `src/xml/diagnostics/layer_templates.rs` — diagnostic source positions and missing-template status text.
 - `src/loader/xml_layer_batch.rs` — template lookup and layer creation.
-- `src/loader/xml_vector_graphics.rs` — local region properties.
+- `src/loader/xml_vector_graphics.rs` — the element and the parts that it takes from texture templates.
+- `src/loader/region_template.rs` — the same content for `CreateVectorGraphics`.
 
 ## Tests asserting this spec
 
-- `tests/wowless_lua_warnings.rs` — `vector_graphics_xml_*` tests for region state, frame continuation, and warning text and position.
+- `tests/wowless_lua_warnings.rs` — `vector_graphics_xml_*` tests for region state, frame continuation, and warning text and position; `vector_graphics_gets_the_region_content_of_every_template_level` for both ways.
 
 ## Out of scope
 
-- XML `file` loading, vector geometry and rendering, VectorGraphics-specific template definitions, and any inherited field effects not supplied by the existing factory. Item 46 does not establish later effects from Lua callbacks or rendering.
+- XML `file` loading, vector geometry and rendering, VectorGraphics-specific template definitions. Item 46 does not establish later effects from Lua callbacks or rendering.

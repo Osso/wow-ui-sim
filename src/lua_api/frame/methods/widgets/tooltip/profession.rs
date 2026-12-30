@@ -15,7 +15,7 @@ use crate::lua_api::globals::real::classic_spellbook::spell_in_slot;
 use crate::lua_api::globals::real::classic_trainer;
 #[cfg(classic_client_api)]
 use crate::lua_api::globals::real::pet_spell_book;
-use crate::lua_api::methods::frame_id_from_stack;
+use crate::lua_api::methods::{borrow_state, frame_id_from_stack};
 use crate::lua_api::tooltip::TooltipLine;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
@@ -34,13 +34,8 @@ pub(super) fn set_trainer_service(state: &mut LuaState) -> LuaResult<u32> {
     let tooltip_id = frame_id_from_stack(state, 1)?;
     if let Some(service) = classic_trainer::service_at(state, index_arg(state, 2))? {
         let (name, _) = service.title();
-        show_spell(
-            state,
-            tooltip_id,
-            name,
-            service.description(),
-            service.spell(),
-        )?;
+        let description = service.description(&*borrow_state(state)?);
+        show_spell(state, tooltip_id, name, &description, service.spell())?;
     }
     Ok(0)
 }
@@ -96,13 +91,8 @@ pub(super) fn set_spell_book_item(state: &mut LuaState) -> LuaResult<u32> {
     let slot = index_arg(state, 2).max(0) as u32;
     let entry = spell_in_slot(state, slot).and_then(class_trainer::spell);
     if let Some(entry) = entry {
-        show_spell(
-            state,
-            tooltip_id,
-            entry.name,
-            &entry.description,
-            entry.spell,
-        )?;
+        let description = class_trainer::description(&*borrow_state(state)?, entry);
+        show_spell(state, tooltip_id, entry.name, &description, entry.spell)?;
     }
     state.push(Val::Bool(entry.is_some()));
     Ok(1)

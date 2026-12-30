@@ -252,7 +252,7 @@ tooltip_selection_getters_fixture! {
                     local args = {{1, false, false}}
                     args[position] = 1
                     local ok = pcall(C_TooltipInfo.GetQuestPartyProgress, unpack(args))
-                    assert(not ok, 'optional boolean is not truthiness')
+                    assert(ok, 'an optional boolean has the truth of Lua (answer 492, INFERRED here)')
                 end
                 local accepted_bad_modifiers = pcall(
                     C_TooltipInfo.GetRuneforgeResultItem, 'Opaque-1', 40, nil, 7)

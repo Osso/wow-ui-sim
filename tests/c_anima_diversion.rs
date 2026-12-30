@@ -8,6 +8,7 @@
 //! Real WoW resolves the surface to seven probes documented in
 //! `vendor/wow-ui-source/Interface/AddOns/Blizzard_APIDocumentationGenerated/AnimaDiversionUIDocumentation.lua`;
 //! the simulator backs them with `SimState.anima_diversion`.
+#![cfg(modern_retail_api)]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::{AnimaDiversionCostInfo, AnimaDiversionNodeInfo};

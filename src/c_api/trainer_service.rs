@@ -1,5 +1,6 @@
 //! INFERRED host-supplied class trainer rows; native evidence is pending as R88cb.
 
+use crate::c_api::tooltip_getter_args::slot_number;
 use crate::lua_api::globals::missing_surface::tooltip_info::tooltip_for_spell;
 #[cfg(feature = "client-wowforever")]
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
@@ -8,9 +9,8 @@ use crate::lua_api::methods::borrow_state;
 use crate::lua_api::methods::{
     borrow_state_mut, create_table, table_get, table_set, val_to_string,
 };
-use crate::lua_bridge::FromStack;
 #[cfg(feature = "client-wowforever")]
-use crate::lua_bridge::{TableBuilder, stack_val, table_set_rust_fn_static};
+use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
 #[cfg(feature = "client-wowforever")]
 use rilua::LuaApiMut;
 use rilua::LuaResult;
@@ -419,14 +419,14 @@ fn set_categorize_trainer_ui(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+const TRAINER_SERVICE_USAGE: &str =
+    "Usage: local data = C_TooltipInfo.GetTrainerService(serviceIndex)";
+
 pub(crate) fn get_trainer_service_tooltip(state: &mut LuaState) -> LuaResult<u32> {
-    let service_index = Option::<i32>::from_stack(state, 1)?;
-    let spell_id = match (crate::client_profile::ACTIVE, service_index) {
-        (
-            crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever,
-            Some(index),
-        ) => borrow_state(state)?
+    let index = slot_number(state, 1, TRAINER_SERVICE_USAGE)?;
+    let spell_id = match crate::client_profile::ACTIVE {
+        crate::client_profile::ClientProfile::Retail
+        | crate::client_profile::ClientProfile::WowForever => borrow_state(state)?
             .trainer
             .service_at(index)
             .map(|service| service.spell_id),

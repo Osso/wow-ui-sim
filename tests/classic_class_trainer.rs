@@ -87,6 +87,56 @@ fn trainer_lists_the_class_spells_under_skill_line_headers() {
     assert_no_lua_errors(&env);
 }
 
+/// The amounts depend on the level of the character. Wrath has no `breakUpLargeNumbers`.
+#[test]
+fn the_description_has_the_amounts_and_the_digit_groups_of_the_spell_text() {
+    let env = open_trainer(0);
+    let digits = if cfg!(feature = "client-wrath") {
+        "%d%d%d%d"
+    } else {
+        env.exec("SetCVar('breakUpLargeNumbers', '1')").unwrap();
+        "%d,%d%d%d"
+    };
+    env.exec(&format!("AMOUNTS = '{digits} to {digits}%.$'"))
+        .unwrap();
+    run(
+        &env,
+        r#"
+        selectService("Holy Light", "Rank 8")
+        local index = GetTrainerSelectionIndex()
+        local text = GetTrainerServiceDescription(index)
+        assert(text:find("^Heals a friendly target for " .. AMOUNTS), text)
+        assert(ClassTrainerSkillDescription:GetText() == text)
+        GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
+        GameTooltip:SetTrainerService(index)
+        assert(GameTooltipTextLeft2:GetText() == text, GameTooltipTextLeft2:GetText())
+    "#,
+    );
+}
+
+/// The weapon damage of Rend has no value in the simulator; the level of Mind Soothe has one.
+#[test]
+fn a_description_has_the_value_of_the_spell_or_a_question_mark() {
+    let env = open_trainer(0);
+    let (class, name, part) = if cfg!(feature = "client-wrath") {
+        (1, "Rend", "plus an additional ? (based on weapon damage)")
+    } else {
+        (5, "Mind Soothe", "targets level 55 or lower.")
+    };
+    env.exec(&format!(
+        r#"
+        CloseTrainer()
+        A_Admin.SetPlayerClass({class})
+        A_Admin.OpenTrainer("Class")
+        SetTrainerServiceTypeFilter("unavailable", 1)
+        SetTrainerServiceTypeFilter("used", 1)
+        local text = GetTrainerServiceDescription(serviceIndex("{name}", "Rank 2"))
+        assert(text:find("{part}", 1, true), text)
+        "#
+    ))
+    .unwrap();
+}
+
 /// The spell tables hold helper spells with the name and rank of a class spell.
 #[test]
 fn trainer_lists_each_spell_rank_once() {

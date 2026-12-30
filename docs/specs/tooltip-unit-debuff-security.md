@@ -1,6 +1,6 @@
 # Indexed unit-debuff tooltip inputs — B81 exact347
 
-Bounded Retail 12.0.5 contract for `C_TooltipInfo.GetUnitDebuff`, source347's argument1 `NeverSecret` removal. The modern producer now shares B79's indexed Buff boundary in `src/c_api/c_tooltip_info_indexed_aura.rs`. The older `probes.rs` provider still parses/discards unit/index and returns an empty UnitAura DTO below the modern feature boundary. Inputs authored 2026-10-03; compiled behavioral RED inspected before production edits. Main accepts independent707 bounded behavior/gates below:71 refreshed cases, local startup and scoped check/format. Source347 remains pending; checked requirements cover only the chosen simulator domain, not native/access/restricted-output parity.
+Bounded Retail 12.0.5 contract for `C_TooltipInfo.GetUnitDebuff`, source347's argument1 `NeverSecret` removal. The modern producer now shares B79's indexed Buff boundary in `src/c_api/c_tooltip_info_indexed_aura.rs`. Each client uses it. Inputs authored 2026-10-03; compiled behavioral RED inspected before production edits. Main accepts independent707 bounded behavior/gates below:71 refreshed cases, local startup and scoped check/format. Source347 remains pending; checked requirements cover only the chosen simulator domain, not native/access/restricted-output parity.
 
 ## What it must do
 
@@ -9,7 +9,7 @@ Bounded Retail 12.0.5 contract for `C_TooltipInfo.GetUnitDebuff`, source347's ar
 - [x] Read mixed live `player.buffs` and requested `party_members[N].debuffs`, never party buffs or constant player/catalog content. Skip helpful sentinels even inside party debuffs. Select a positive 1-based harmful filtered index, not raw position or instance ID.
 - [x] Omitted/public nil filter defaults to HARMFUL. `HARMFUL|PLAYER` applies existing `is_from_player_or_player_pet` source classification before indexing. Per-unit blocked instances are removed before indexing; identical instance IDs on another unit remain visible.
 - [x] Conflicting `HELPFUL` and `HELPFUL|PLAYER`, and bare unknown `UNKNOWN`/`UNKNOWN|PLAYER`, produce no matches. This follows the established helper's helpful interpretation without HARMFUL, intersected with Debuff's harmful polarity. Mixed `HELPFUL|HARMFUL` and unknown tokens combined with HARMFUL are not covered.
-- [x] Missing rows, out-of-range and nonpositive integral indices return exactly one fresh line-empty public UnitAura DTO with only `type` and `lines`. Unsupported `target`, `pet`, `focus`, `raid1`, `party3` in the two-member fixture, unknown and empty tokens miss without player fallback. Target's fixed helper fixture is explicitly outside this chosen domain.
+- [x] Missing rows, an index past the end and 0 return exactly one fresh line-empty public UnitAura DTO with only `type` and `lines`. Unsupported `target`, `pet`, `focus`, `raid1`, `party3` in the two-member fixture, unknown and empty tokens miss without player fallback. Target's fixed helper fixture is explicitly outside this chosen domain.
 - [x] Queries preserve every host aura field in all player/party stores. Later name mutation, removal and clear refresh new results while previous DTOs remain snapshots; stores and separate environments remain isolated. Caller DTO mutation cannot alter subsequent results or host content.
 
 ### Original secret arguments — cached contract boundary
@@ -18,7 +18,7 @@ Cached Retail `Blizzard_APIDocumentationGenerated/TooltipInfoDocumentation.lua` 
 
 - [x] Authenticate **all three original positions before any parsing or lookup**. Secure authentic host-secret unit string, numeric index, filter string and nil filter must drive concrete selection/default/miss behavior without modifying wrappers or caller trust. Combined originals must select and genuinely miss filtered rows.
 - [x] Tainted authentic secret inputs at each position are denied before malformed earlier public arguments, unsupported-unit/out-of-range lookup, or malformed secret payload parsing. Include secretNil at unit/index/filter. Public tainted calls still select concrete content and preserve caller taint; outer secure context is restored.
-- [x] Secure malformed secret BOOL/table/actual Frame payloads at every position, nil required arguments and secret string index cause ordinary validation errors. Public wrong types, omitted required arguments, string index, fractional/nonfinite/out-of-i32 numeric index cause errors, including on unsupported units. These strict parsing/error policies are **inferred**, not native-verified.
+- [x] Secure malformed secret BOOL/table/actual Frame payloads at every position, nil required arguments and secret string index cause ordinary validation errors. Public wrong types, omitted required arguments, a text that is no number and an index outside the uint32 range cause errors, including on unsupported units. The index follows the `luaIndex` reader of [number-argument-errors.md](number-argument-errors.md).
 - [x] Errors identify `C_TooltipInfo.GetUnitDebuff`, never disclose private payloads, preserve caller taint, and allow public recovery. Distinguish existing VM `requires an untainted caller` authorization denial from ordinary errors; no native wording claim.
 - [x] Root authentic wrappers in permanent Lua globals and a permanent global list before API calls/allocation/GC. After secure acceptance, tainted denial, ordinary errors and allocation/forced collection, assert host userdata identity/allocation sequence, list identity, secrecy and original table/Frame properties. No tainted Lua equality comparison of authentic secret BOOLs.
 
@@ -49,7 +49,7 @@ Shared instance201 across units and distinct names distinguish requested state f
 
 - `tests/tooltip_unit_debuff_security.rs`: new Retail12.0.5-gated public API fixtures/authentic VM roots; existing grouped integration automatic discovery, no Cargo target.
 - `src/lua_api/globals/missing_surface/tooltip_info/probes.rs`: existing empty indexed Debuff provider/body preserved below `retail-12-0-5`, excluded from modern builds.
-- `src/lua_api/globals/missing_surface/tooltip_info/mod.rs`: modern indexed provider registration and renamed `tooltip_for_selected_indexed_aura` bridge to the unchanged builder; old Debuff registration retired only at `retail-12-0-5`, not overridden or used as fallback. Older-profile registration/provider unchanged.
+- `src/lua_api/globals/missing_surface/tooltip_info/mod.rs`: modern indexed provider registration and renamed `tooltip_for_selected_indexed_aura` bridge to the unchanged builder; the older registration is gone.
 - `src/lua_api/globals/missing_surface/tooltip_info/spell.rs`: unchanged selected-aura DTO builder, no icon output and hardcoded duration line.
 - `src/lua_api/globals/auras.rs`: existing visibility/filter/source helpers, unchanged.
 - `src/c_api/c_tooltip_info_indexed_aura.rs` (renamed from B79's `c_tooltip_info_unit_buff.rs`) and `src/c_api/mod.rs`: shared modern Buff/Debuff authentication, strict parsers and filtered positive 1-based selection, parameterized only by API name and existing `AuraFilter`. All original arguments authenticate before any parsing; all validation precedes lookup/domain misses. Debuff defaults nil to HARMFUL, reads harmful `player.buffs`/requested party `debuffs`, enforces polarity and existing blocked/source filters, and excludes fabricated target records. Other unsupported tokens miss via existing helpers. Buff's helpful default/polarity, lookup, validation/error context and builder are preserved; 18 refreshed Buff preservation controls independently accepted707.
@@ -108,3 +108,8 @@ VERIFIED: Retail `Blizzard_BuffFrame/Blizzard_BuffFrame.toc:1–9` and `BuffFram
 - [ ] The original HUD hover displays the supplied harmful aura name for Shadow Word: Pain and Faerie Fire; the helpful Power Word: Fortitude route still works.
 
 Tests: `tests/retail_visible_ui_18.rs` and `tests/forever_visible_ui_16.rs`, `original_hud_shadow_word_pain` and `original_hud_faerie_fire`. Native extra lines and restricted output remain UNKNOWN.
+
+## Each client
+
+- [ ] `GameTooltip:SetUnitBuff`, `SetUnitDebuff` and their `ByAuraInstanceID` forms show the aura of the given unit on all seven clients. INFERRED outside Retail. Test: `tests/tooltip_unit_aura_units.rs`.
+- [ ] The polarity of the method goes before the filter, so `SetUnitDebuff(unit, index, "RAID")` selects a harmful aura. INFERRED from the target frames of Mists and Wrath (`TargetFrame.xml`). An unknown filter word restricts nothing.
