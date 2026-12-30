@@ -53,7 +53,19 @@ pub fn load_blizzard_addon_closure_for_screen_into_env(
     let addons =
         discover_blizzard_addon_closure_for_screen_with_overrides(ui_dir, screen, roots, overrides);
     register_load_with_followers(env, ui_dir);
+    supply_encounter_bar(env, &addons);
     load_discovered_blizzard_addons_into_env(env, addons)
+}
+
+/// `Blizzard_UIWidgets` parents its power bar container to `EncounterBar`, a frame of
+/// `Blizzard_UnitFrame`, which the game loads before it and no TOC names as a dependency.
+/// Without the frame the load reports `Couldn't find frame parent`.
+fn supply_encounter_bar(env: &WowLuaEnv, addons: &[(String, PathBuf)]) {
+    let has = |addon: &str| addons.iter().any(|(name, _)| name == addon);
+    if has("Blizzard_UIWidgets") && !has("Blizzard_UnitFrame") {
+        env.exec("if not EncounterBar then CreateFrame('Frame', 'EncounterBar', UIParent) end")
+            .expect("supply the parent of the widget power bar container");
+    }
 }
 
 pub fn load_discovered_blizzard_addons_into_env(
