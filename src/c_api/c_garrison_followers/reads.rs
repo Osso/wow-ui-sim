@@ -17,7 +17,7 @@ use rilua::{LuaResult, RustFn, Val, runtime_error};
 use sim_data::garrison_followers::{FollowerType, SetItem};
 
 /// VERIFIED (answer 523-A), in copper.
-pub(super) const ACTIVATION_COST: i64 = 2_500_000;
+pub(super) const ACTIVATION_COST: u64 = 2_500_000;
 /// VERIFIED (answer 523-A).
 const DAILY_ACTIVATIONS: u32 = 1;
 const SECONDS_PER_DAY: i64 = 86_400;

@@ -115,7 +115,7 @@ fn display_ids(state: &mut LuaState, of: FollowerRow) -> Val {
     list
 }
 
-fn catalogue_info(state: &mut LuaState, of: FollowerRow) -> Val {
+pub(super) fn catalogue_info(state: &mut LuaState, of: FollowerRow) -> Val {
     let table = create_table(state);
     let mut fields = Fields { state, table };
     fields.number("followerID", of.id);

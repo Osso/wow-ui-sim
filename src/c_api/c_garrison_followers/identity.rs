@@ -7,7 +7,7 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
 /// No follower has this ID; the client reads an invalid ID text as zero (answer 523-A).
-const NO_FOLLOWER: u64 = 0;
+pub(in crate::c_api) const NO_FOLLOWER: u64 = 0;
 const ID_DIGITS: usize = 16;
 
 #[derive(Clone, Copy, Debug, PartialEq)]

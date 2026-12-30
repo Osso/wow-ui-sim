@@ -97,4 +97,22 @@ Evidence: answer 523-D. The rows are VERIFIED unless a line says INFERRED or UNK
 - [ ] INFERRED: `CloseTradeskillCrafter` closes the interaction `ShipmentCrafter` and sends `SHIPMENT_CRAFTER_CLOSED`, as `CloseArchitect` does for its own.
 - [ ] UNKNOWN: the number limits of the request counters (the simulator has none), result 6 of `GetPendingShipmentInfo` (0), the adjustment of currency costs (none), the rule of `IsOnShipmentQuestForNPC` (false), and flag bit 1 that stops the capacity bonus.
 
-Tests: `crates/sim-data/src/garrison_followers.rs`, `crates/sim-data/src/garrison_missions.rs`, `crates/sim-data/src/garrison_buildings.rs`, `crates/sim-data/src/garrison_shipments.rs`, `tests/garrison_followers.rs`, `tests/garrison_missions.rs`, `tests/garrison_shipments.rs`, `tests/garrison_buildings.rs`.
+## Recruiter
+
+Evidence: answers 523-A and 523-E. Arguments, results and errors are VERIFIED unless a line says INFERRED or UNKNOWN. Code: `src/c_api/c_garrison_followers/recruiter.rs`; host input: `A_Admin.OpenGarrisonRecruiter`.
+
+- [ ] The two permissions, the preference and the recruits are what the server sent when the recruiter opened. `GetRecruitmentPreferences` tries the mechanic first, then the trait: `isMechanic, name, description, icon, id` (INFERRED: the three middle ones).
+- [ ] `GetRecruiterAbilityList(traits [, table])` empties and fills the table of the caller. INFERRED: the mechanics are those that an ability of a garrison follower counters; the traits are those that the player's faction can get by chance. The meaning of the trait flags 0x2 (not by chance), 0x4 (Horde), 0x8 (Alliance) and 0x40 (temporary) is INFERRED from the rows.
+- [ ] INFERRED: `GetRecruiterAbilityCategories` gives the names of the categories of these traits.
+- [ ] INFERRED: `GenerateRecruits` needs the open recruiter and its permission, which it uses up. The event `GARRISON_RECRUITMENT_FOLLOWERS_GENERATED` comes later, because the original window shows a wait text first.
+- [ ] INFERRED: a recruit is a garrison follower of quality 3 or less without a source text that the player does not own. Those that counter the wanted mechanic come first, then the order of the IDs decides, so a run gives the same recruits each time. Each has the abilities of its row and as many traits as its quality has: the wanted one, then the next offered ones.
+- [ ] `RecruitFollower(index)` takes 1 to 3. INFERRED: it needs the open recruiter, gives the follower, removes the recruits, and sends `GARRISON_FOLLOWER_ADDED` and `GARRISON_RECRUIT_FOLLOWER_RESULT`.
+- [ ] `CloseRecruitmentNPC` closes the interaction 34. INFERRED: it sends `GARRISON_RECRUITMENT_NPC_CLOSED`.
+
+## Troop classes and mission messages
+
+- [ ] INFERRED: `GetClassSpecCategoryInfo(followerType)` lists the classes with a limit that the player has followers of; icon and description are those of the first such follower. An unknown type gives nothing. `RequestClassSpecCategoryInfo` is answered with `GARRISON_FOLLOWER_CATEGORIES_UPDATED`.
+- [ ] VERIFIED: `ShowFollowerNameInErrorMessage(missionID)` gives `true, followerID` for one required follower, `false, 0` for none, and only `false` for more.
+- [ ] VERIFIED: the visuals of `GetShipDeathAnimInfo` are 58040, 58041 and 58041. INFERRED: the sounds 51557, 0 and 0.
+
+Tests: `tests/garrison_recruiter.rs`, `crates/sim-data/src/garrison_followers.rs`, `crates/sim-data/src/garrison_missions.rs`, `crates/sim-data/src/garrison_buildings.rs`, `crates/sim-data/src/garrison_shipments.rs`, `tests/garrison_followers.rs`, `tests/garrison_missions.rs`, `tests/garrison_shipments.rs`, `tests/garrison_buildings.rs`.

@@ -8,7 +8,7 @@ use crate::c_api::c_garrison_followers::info::COMBAT_ALLY_MISSION;
 use crate::c_api::c_garrison_followers::model::is_max_level;
 use crate::c_api::c_garrison_mission_lists::{GarrisonMission, publish_mission};
 use crate::c_api::garrison_catalogue;
-use crate::c_api::garrison_values::{push_number, push_optional_text};
+use crate::c_api::garrison_values::{push_number, push_optional_text, required_id};
 use crate::c_api::helpers::allocate_lua_value_from_json;
 use crate::lua_api::methods::{borrow_state, table_set};
 use crate::lua_bridge::FromStack;
@@ -29,7 +29,29 @@ pub(super) const CALLS: &[(&str, RustFn)] = &[
     ("GetMissionTexture", mission_texture),
     ("AllowMissionStartAboveSoftCap", allows_start_above_cap),
     ("GetAllBonusAbilityEffects", all_bonus_effects),
+    ("ShowFollowerNameInErrorMessage", only_required_follower),
+    ("GetShipDeathAnimInfo", |state| {
+        SHIP_RESULT_EFFECTS.map(|id| push_number(state, id));
+        Ok(SHIP_RESULT_EFFECTS.len() as u32)
+    }),
 ];
+
+/// The visual and the sound of a ship that is destroyed, survives or is saved. VERIFIED (answer
+/// 523-C): the visuals. INFERRED: the sounds are those of the visual kits; 58041 has none.
+const SHIP_RESULT_EFFECTS: [u32; 6] = [58040, 51557, 58041, 0, 58041, 0];
+
+/// Whether the mission names one follower only, and its ID. VERIFIED (answer 523-E): one value for
+/// more than one follower.
+fn only_required_follower(state: &mut LuaState) -> LuaResult<u32> {
+    let usage = "Usage: C_Garrison.ShowFollowerNameInErrorMessage(missionRecID)";
+    let followers = required_followers(required_id(state, usage)?);
+    state.push(Val::Bool(followers.len() == 1));
+    if followers.len() > 1 {
+        return Ok(1);
+    }
+    push_number(state, followers.first().copied().unwrap_or(0));
+    Ok(2)
+}
 
 fn basic_info(state: &mut LuaState) -> LuaResult<u32> {
     let id = u32::from_stack(state, 1)?;

@@ -1,13 +1,12 @@
 //! `A_Admin.AddGarrisonFollower(garrFollowerID [, json])`: the player gets a follower.
 
 use super::identity::{id_text, row};
-use super::model::{FollowerRow, OwnedFollower};
-use super::requests::list_changed;
-use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+use super::model::OwnedFollower;
+use super::requests::announce_new;
 use crate::lua_api::methods::{borrow_state_mut, create_string};
 use crate::lua_bridge::{FromStack, TableBuilder};
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val, runtime_error};
+use rilua::{LuaResult, runtime_error};
 
 /// What differs from the row of the follower.
 #[derive(Default, serde::Deserialize)]
@@ -54,6 +53,7 @@ impl Differences {
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    let builder = super::recruiter::register_admin(builder)?;
     builder.set_function("AddGarrisonFollower", add_follower)
 }
 
@@ -68,36 +68,11 @@ fn add_follower(state: &mut LuaState) -> LuaResult<u32> {
     };
     let of = row(state, id)?
         .ok_or_else(|| runtime_error(format!("AddGarrisonFollower: unknown follower {id}")))?;
-    let follower = store(state, of, differences)?;
-    announce(state, of, &follower)?;
+    let follower = borrow_state_mut(state)?
+        .garrison_followers
+        .add(of, |own| differences.apply(own));
+    announce_new(state, of, &follower)?;
     let text = create_string(state, &id_text(follower.db_id));
     state.push(text);
     Ok(1)
-}
-
-fn store(state: &LuaState, of: FollowerRow, differences: Differences) -> LuaResult<OwnedFollower> {
-    let mut sim = borrow_state_mut(state)?;
-    let followers = &mut sim.garrison_followers;
-    followers.last_db_id += 1;
-    let mut follower = OwnedFollower::from_row(followers.last_db_id, of);
-    differences.apply(&mut follower);
-    followers.owned.push(follower.clone());
-    Ok(follower)
-}
-
-fn announce(state: &mut LuaState, of: FollowerRow, follower: &OwnedFollower) -> LuaResult<()> {
-    let follower_type = of.row.follower_type;
-    let class = of.class_name().unwrap_or_default();
-    let args = [
-        create_string(state, &id_text(follower.db_id)),
-        create_string(state, &follower.name(of)),
-        create_string(state, class),
-        Val::Num(f64::from(follower.level)),
-        Val::Num(f64::from(follower.quality)),
-        Val::Bool(false),
-        create_string(state, &of.side.texture_kit),
-        Val::Num(f64::from(follower_type)),
-    ];
-    dispatch_event_now(state, "GARRISON_FOLLOWER_ADDED", &args)?;
-    list_changed(state, follower_type)
 }

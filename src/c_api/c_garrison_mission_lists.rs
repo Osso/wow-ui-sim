@@ -695,7 +695,7 @@ fn set_optional_number(state: &mut LuaState, table: Val, key: &'static str, valu
     }
 }
 
-fn clear_table(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
+pub(super) fn clear_table(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
     let keys = table_keys(state, table_ref)?;
     let tables = &mut state.gc.tables;
     let strings = &state.gc.string_arena;
@@ -709,7 +709,7 @@ fn clear_table(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
 
 fn table_keys(state: &LuaState, table_ref: GcRef<Table>) -> LuaResult<Vec<Val>> {
     let Some(table) = state.gc.tables.get(table_ref) else {
-        return Err(runtime_error("mission result table is unavailable"));
+        return Err(runtime_error("result table is unavailable"));
     };
     let mut keys = Vec::new();
     let mut key = Val::Nil;

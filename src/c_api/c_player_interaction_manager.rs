@@ -44,6 +44,12 @@ pub(crate) const ARCHITECT_INTERACTION: i32 = 30;
 /// `Enum.PlayerInteractionType.GarrTalent`.
 #[cfg(feature = "garrison-host-inputs")]
 pub(crate) const GARRISON_TALENT_INTERACTION: i32 = 35;
+/// `Enum.PlayerInteractionType.CovenantSanctum`.
+#[cfg(feature = "garrison-host-inputs")]
+pub(crate) const COVENANT_SANCTUM_INTERACTION: i32 = 51;
+/// `Enum.PlayerInteractionType.GarrRecruitment`.
+#[cfg(feature = "garrison-host-inputs")]
+pub(crate) const RECRUITER_INTERACTION: i32 = 34;
 /// `Enum.PlayerInteractionType.ShipmentCrafter`.
 #[cfg(feature = "garrison-host-inputs")]
 pub(crate) const SHIPMENT_CRAFTER_INTERACTION: i32 = 33;
@@ -285,6 +291,9 @@ fn close_event_for_interaction(interaction_type: i32) -> Option<&'static str> {
         SHIPMENT_CRAFTER_INTERACTION => Some("SHIPMENT_CRAFTER_CLOSED"),
         #[cfg(feature = "garrison-host-inputs")]
         ARCHITECT_INTERACTION => Some("GARRISON_ARCHITECT_CLOSED"),
+        // INFERRED: the original recruiter panels listen to it.
+        #[cfg(feature = "garrison-host-inputs")]
+        RECRUITER_INTERACTION => Some("GARRISON_RECRUITMENT_NPC_CLOSED"),
         // INFERRED: the original talent panel listens to it.
         #[cfg(feature = "garrison-host-inputs")]
         GARRISON_TALENT_INTERACTION => Some("GARRISON_TALENT_NPC_CLOSED"),

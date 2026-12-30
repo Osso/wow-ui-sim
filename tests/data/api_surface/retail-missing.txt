@@ -63,28 +63,6 @@ C_EncounterJournal.SetPreviewMythicPlusLevel # not-yet
 C_EncounterJournal.SetPreviewPvpTier # not-yet
 C_GamePad.AddSDLMapping # not-yet
 C_GamePad.StickIndexToConfigName # not-yet
-C_Garrison.CanGenerateRecruits # not-yet
-C_Garrison.CanSetRecruitmentPreference # not-yet
-C_Garrison.CanSpellTargetFollowerIDWithAddAbility # not-yet
-C_Garrison.CastItemSpellOnFollowerAbility # not-yet
-C_Garrison.CastSpellOnFollower # not-yet
-C_Garrison.CastSpellOnFollowerAbility # not-yet
-C_Garrison.CloseRecruitmentNPC # not-yet
-C_Garrison.GenerateRecruits # not-yet
-C_Garrison.GetAvailableRecruits # not-yet
-C_Garrison.GetClassSpecCategoryInfo # not-yet
-C_Garrison.GetRecruitAbilities # not-yet
-C_Garrison.GetRecruiterAbilityList # not-yet
-C_Garrison.GetRecruitmentPreferences # not-yet
-C_Garrison.GetShipDeathAnimInfo # not-yet
-C_Garrison.RecruitFollower # not-yet
-C_Garrison.RequestClassSpecCategoryInfo # not-yet
-C_Garrison.ResearchTalent # not-yet
-C_Garrison.SetRecruitmentPreferences # not-yet
-C_Garrison.ShowFollowerNameInErrorMessage # not-yet
-C_Garrison.TargetSpellHasFollowerItemLevelUpgrade # not-yet
-C_Garrison.TargetSpellHasFollowerReroll # not-yet
-C_Garrison.TargetSpellHasFollowerTemporaryAbility # not-yet
 C_HouseExterior.GetHoveredFixtureDebugInfo # not-yet: temporary Lua workaround
 C_HousingBasicMode.GetSelectedDecorInfo # not-yet: temporary Lua workaround
 C_HousingBasicMode.IsDecorSelected # not-yet: temporary Lua workaround

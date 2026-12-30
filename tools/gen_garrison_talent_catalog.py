@@ -34,7 +34,8 @@ def tree(row, kits):
     return dict(title=row['Title_lang'], textureKit=kits.get(int(row['UiTextureKitID']), {}).get('KitPrefix', ''),
                 isClassAgnostic=int(row['ClassID']) == 0, isThemed=bool(int(row['Flags']) & 4),
                 featureType=int(row['FeatureTypeIndex']), featureSubtype=int(row['FeatureSubtypeIndex']),
-                currencyID=int(row['CurrencyID']) or None, treeType=int(row['GarrTalentTreeType']))
+                currencyID=int(row['CurrencyID']) or None, treeType=int(row['GarrTalentTreeType']),
+                garrisonType=int(row['GarrTypeID']))
 
 
 def counters(effects, mechanics):

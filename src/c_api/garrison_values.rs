@@ -2,7 +2,9 @@
 
 use super::number_argument::{NumberKind, read_usage_number};
 use crate::global_strings::get_global_string;
-use crate::lua_api::methods::create_string;
+use crate::lua_api::globals::real::merchant_purchases::{Cost, affordable, pay_costs};
+use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+use crate::lua_api::methods::{borrow_state_mut, create_string};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -26,6 +28,25 @@ pub(super) fn push_optional_number(state: &mut LuaState, value: Option<u32>) {
 pub(super) fn push_optional_text(state: &mut LuaState, text: Option<&str>) {
     let value = text.map_or(Val::Nil, |text| create_string(state, text));
     state.push(value);
+}
+
+/// Takes the price and tells about it. Returns whether the player could pay.
+pub(super) fn pay(state: &mut LuaState, copper: u64, costs: &[Cost]) -> LuaResult<bool> {
+    {
+        let mut sim = borrow_state_mut(state)?;
+        if !affordable(&sim, copper, costs, 1) {
+            return Ok(false);
+        }
+        pay_costs(&mut sim, costs, 1);
+        sim.player.money -= copper as i64;
+    }
+    if !costs.is_empty() {
+        dispatch_event_now(state, "CURRENCY_DISPLAY_UPDATE", &[])?;
+    }
+    if copper > 0 {
+        dispatch_event_now(state, "PLAYER_MONEY", &[])?;
+    }
+    Ok(true)
 }
 
 /// A duration as the garrison shows it: at most two units, the smaller one only when it counts.

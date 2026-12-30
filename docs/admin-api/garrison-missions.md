@@ -13,6 +13,7 @@ The pinned Garrison API documentation does not declare `GetCombatAllyMission`. I
 ## Followers and missions
 
 - `A_Admin.AddGarrisonFollower(garrFollowerID [, json])` gives the player a follower, sends `GARRISON_FOLLOWER_ADDED` and returns its ID text. The JSON object changes the values of the row: `name`, `level`, `quality`, `xp`, `weaponItemLevel`, `armorItemLevel`, `abilityIDs`, `durability`, `recentlyGained` (pairs of ability ID and server time), `isFavorite`, `isExhausted`, `isInactive`. An unknown follower ID or key is an error.
+- `A_Admin.OpenGarrisonRecruiter([json])` opens the recruiter and sends `GARRISON_RECRUITMENT_NPC_OPENED(1)`. Without the argument the player may choose a preference and see new recruits. The JSON object replaces all of the state: `canGenerate`, `canSetPreference`, `preference` (`mechanicTypeID`, `traitID`), `recruits` (list of `garrFollowerID` and `abilityIDs`). An unknown key is an error.
 - A mission of `A_Admin.SetGarrisonMissions` may have `startedAt` (server time) and `successChance`. With `startedAt` the time left follows the clock; without it the supplied texts and flags count.
 
 Contract: `docs/specs/garrison-state.md`.

@@ -13,10 +13,10 @@ use crate::c_api::c_garrison_followers::model::{FollowerRow, OwnedFollower};
 use crate::c_api::c_garrison_followers::requests::{change, list_changed};
 use crate::c_api::c_garrison_mission_lists::{GarrisonMission, GarrisonMissionReward};
 use crate::c_api::garrison_catalogue;
-use crate::c_api::garrison_values::duration_text;
+use crate::c_api::garrison_values::{duration_text, pay};
 use crate::c_api::item_spell::{ChangedSlots, publish_changes};
 use crate::lua_api::SimState;
-use crate::lua_api::globals::real::merchant_purchases::{Cost, affordable, pay_costs};
+use crate::lua_api::globals::real::merchant_purchases::Cost;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state_mut, create_string, create_table};
 use crate::lua_bridge::FromStack;
@@ -72,7 +72,7 @@ fn start(state: &mut LuaState, party: &Party) -> LuaResult<u32> {
     let outcome = party.outcome();
     let mission_id = party.mission.mission_id;
     let follower_type = party.mission.follower_type_id;
-    if !party.is_ready() || !pay(state, party.row.cost_currency, outcome.cost)? {
+    if !party.is_ready() || !pay_mission(state, party, outcome.cost)? {
         return Ok(0);
     }
     let started_at = now();
@@ -93,21 +93,17 @@ fn start(state: &mut LuaState, party: &Party) -> LuaResult<u32> {
     missions_changed(state, follower_type)
 }
 
-/// Returns whether the player could pay.
-fn pay(state: &mut LuaState, currency: u32, amount: u32) -> LuaResult<bool> {
-    if currency == 0 || amount == 0 {
-        return Ok(true);
-    }
-    let costs = [Cost::Currency(currency, amount)];
-    {
-        let mut sim = borrow_state_mut(state)?;
-        if !affordable(&sim, 0, &costs, 1) {
-            return Ok(false);
-        }
-        pay_costs(&mut sim, &costs, 1);
-    }
-    dispatch_event_now(state, "CURRENCY_DISPLAY_UPDATE", &[])?;
-    Ok(true)
+fn pay_mission(state: &mut LuaState, party: &Party, amount: u32) -> LuaResult<bool> {
+    let cost = Cost::Currency(party.row.cost_currency, amount);
+    pay(
+        state,
+        0,
+        if amount == 0 {
+            &[]
+        } else {
+            std::slice::from_ref(&cost)
+        },
+    )
 }
 
 fn missions_changed(state: &mut LuaState, follower_type: u32) -> LuaResult<u32> {

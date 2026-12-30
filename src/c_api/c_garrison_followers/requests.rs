@@ -2,11 +2,11 @@
 //!
 //! The rate limits of the native requests are not modeled: their values are unknown.
 
-use super::identity::{id_argument, owned, read_id_text};
-use super::model::OwnedFollower;
+use super::identity::{id_argument, id_text, owned, read_id_text};
+use super::model::{FollowerRow, OwnedFollower};
 use super::reads::{ACTIVATION_COST, activations_left, building_ability, text_or_number, today};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, RustFn, Val, runtime_error};
@@ -23,6 +23,28 @@ pub(super) const CALLS: &[(&str, RustFn)] = &[
 pub(in crate::c_api) fn list_changed(state: &mut LuaState, follower_type: u32) -> LuaResult<()> {
     let args = [Val::Num(f64::from(follower_type))];
     dispatch_event_now(state, "GARRISON_FOLLOWER_LIST_UPDATE", &args)
+}
+
+/// Tells the player about a new follower.
+pub(super) fn announce_new(
+    state: &mut LuaState,
+    of: FollowerRow,
+    follower: &OwnedFollower,
+) -> LuaResult<()> {
+    let follower_type = of.row.follower_type;
+    let class = of.class_name().unwrap_or_default();
+    let args = [
+        create_string(state, &id_text(follower.db_id)),
+        create_string(state, &follower.name(of)),
+        create_string(state, class),
+        Val::Num(f64::from(follower.level)),
+        Val::Num(f64::from(follower.quality)),
+        Val::Bool(false),
+        create_string(state, &of.side.texture_kit),
+        Val::Num(f64::from(follower_type)),
+    ];
+    dispatch_event_now(state, "GARRISON_FOLLOWER_ADDED", &args)?;
+    list_changed(state, follower_type)
 }
 
 pub(in crate::c_api) fn change(
@@ -159,15 +181,11 @@ fn pay_activation(state: &mut LuaState, garrison_type: u32) -> LuaResult<bool> {
     if activations_left(state, garrison_type)? == 0 {
         return Ok(false);
     }
-    {
-        let mut sim = borrow_state_mut(state)?;
-        if sim.player.money < ACTIVATION_COST {
-            return Ok(false);
-        }
-        sim.player.money -= ACTIVATION_COST;
-        let days = &mut sim.garrison_followers.activation_days;
-        days.insert(garrison_type, today());
+    if !pay(state, ACTIVATION_COST, &[])? {
+        return Ok(false);
     }
-    dispatch_event_now(state, "PLAYER_MONEY", &[])?;
+    let mut sim = borrow_state_mut(state)?;
+    let days = &mut sim.garrison_followers.activation_days;
+    days.insert(garrison_type, today());
     Ok(true)
 }

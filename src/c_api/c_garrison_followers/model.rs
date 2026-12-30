@@ -1,8 +1,9 @@
 //! The followers that the player owns.
 
+use super::recruiter::Recruiter;
 use crate::c_api::garrison_catalogue;
 use sim_data::garrison_follower_xp::FOLLOWER_LEVEL_XP;
-use sim_data::garrison_followers::{Ability, ClassSpec, Follower, FollowerSide};
+use sim_data::garrison_followers::{Ability, ClassSpec, Follower, FollowerSide, Quality};
 use std::collections::HashMap;
 
 /// INFERRED from the rows: the class specializations of troops have bit 0.
@@ -19,6 +20,7 @@ pub struct GarrisonFollowers {
     pub(super) last_db_id: u64,
     /// The day of the last activation, by garrison type.
     pub(super) activation_days: HashMap<u32, i64>,
+    pub(super) recruiter: Recruiter,
 }
 
 #[derive(Clone, Debug)]
@@ -115,16 +117,14 @@ impl FollowerRow {
     /// The experience to the next level, or to the next quality at the highest level.
     pub fn xp_to_next(&self, level: u32, quality: u32) -> u32 {
         match xp_of_level(self.row.follower_type, level) {
-            0 => self.quality_xp(quality),
+            0 => self.quality_row(quality).map_or(0, |row| row.xp_to_next),
             xp => xp,
         }
     }
 
     /// The row of the class specialization wins over the general one.
-    fn quality_xp(&self, quality: u32) -> u32 {
-        let Some(rows) = garrison_catalogue::followers() else {
-            return 0;
-        };
+    fn quality_row(&self, quality: u32) -> Option<&'static Quality> {
+        let rows = garrison_catalogue::followers()?;
         let of = |class_spec_id| {
             rows.qualities.iter().find(move |row| {
                 row.follower_type == self.row.follower_type
@@ -132,9 +132,13 @@ impl FollowerRow {
                     && row.class_spec_id == class_spec_id
             })
         };
-        of(self.side.class_spec_id)
-            .or_else(|| of(0))
-            .map_or(0, |row| row.xp_to_next)
+        of(self.side.class_spec_id).or_else(|| of(0))
+    }
+
+    /// The traits that the follower comes with.
+    pub fn trait_count(&self) -> u32 {
+        self.quality_row(self.row.quality)
+            .map_or(0, |row| row.trait_count)
     }
 }
 
@@ -212,6 +216,19 @@ impl OwnedFollower {
 }
 
 impl GarrisonFollowers {
+    /// Gives the player the follower of the row, with what `change` makes different.
+    pub(super) fn add(
+        &mut self,
+        of: FollowerRow,
+        change: impl FnOnce(&mut OwnedFollower),
+    ) -> OwnedFollower {
+        self.last_db_id += 1;
+        let mut follower = OwnedFollower::from_row(self.last_db_id, of);
+        change(&mut follower);
+        self.owned.push(follower.clone());
+        follower
+    }
+
     pub(in crate::c_api) fn remove(&mut self, db_id: u64) {
         self.owned.retain(|own| own.db_id != db_id);
     }

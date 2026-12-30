@@ -498,6 +498,9 @@ mod garrison_followers;
 #[path = "../garrison_missions.rs"]
 mod garrison_missions;
 
+#[path = "../garrison_recruiter.rs"]
+mod garrison_recruiter;
+
 #[path = "../garrison_mission_tooltip.rs"]
 mod garrison_mission_tooltip;
 
