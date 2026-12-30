@@ -41,8 +41,9 @@ impl WarGames {
     }
 
     fn group_lines(&self, is_arena: bool, collapsed: bool) -> Vec<Line> {
-        let rows = self.rows.iter().filter(|row| row.is_arena == is_arena);
-        let mut lines: Vec<_> = rows.map(|row| Line::Row(row)).collect();
+        let rows = self.rows.iter().copied();
+        let rows = rows.filter(|row| row.is_arena == is_arena);
+        let mut lines: Vec<_> = rows.map(Line::Row).collect();
         if !lines.is_empty() {
             lines.insert(
                 0,

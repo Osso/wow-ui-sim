@@ -305,7 +305,7 @@ const OPEN_WAR_GAMES: &str = "
 #[test]
 fn war_games_list_has_the_rows_of_the_level_of_the_player() {
     let env = mists_env();
-    env.exec("A_Admin.SetLevel(70)").unwrap();
+    env.exec("A_Admin.SetPlayerLevel(70)").unwrap();
     run(&env, OPEN_WAR_GAMES);
     run(
         &env,
@@ -326,7 +326,7 @@ fn war_games_list_has_the_rows_of_the_level_of_the_player() {
 #[test]
 fn a_collapsed_war_game_group_hides_the_selected_row_and_keeps_the_selection() {
     let env = mists_env();
-    env.exec("A_Admin.SetLevel(70)").unwrap();
+    env.exec("A_Admin.SetPlayerLevel(70)").unwrap();
     run(&env, OPEN_WAR_GAMES);
     run(
         &env,
