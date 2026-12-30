@@ -421,12 +421,6 @@ if rawget(_G, "UnitPVPRank") == nil then
   end
 end
 
-if rawget(_G, "GetActionText") == nil then
-  function GetActionText(slot)
-    return ""
-  end
-end
-
 if rawget(_G, "GetCurrentArenaSeason") == nil then
   function GetCurrentArenaSeason()
     return 8 -- UNVERIFIED fixture; 0 shows the off-season notice
