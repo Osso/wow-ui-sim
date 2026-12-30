@@ -1,4 +1,4 @@
-#![cfg(modern_retail_api)]
+#![cfg(not(classic_client_api))]
 //! Mainline-family queries reached by Blizzard_EncounterJournal, the housing
 //! editor and tutorials, and the profession frames.
 #![cfg(feature = "profile-retail")]

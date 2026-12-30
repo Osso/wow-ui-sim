@@ -89,7 +89,7 @@ fn the_classic_spell_globals_do_not_exist() {
         .expect("spell queries of the namespaces only");
 }
 
-#[cfg(modern_retail_api)]
+#[cfg(not(classic_client_api))]
 #[test]
 fn class_talents_initialize_view_loadout_exists_for_addons() {
     let env = env();

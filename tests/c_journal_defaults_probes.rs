@@ -1,11 +1,11 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-#[cfg(modern_retail_api)]
+#[cfg(not(classic_client_api))]
 fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
 
-#[cfg(modern_retail_api)]
+#[cfg(not(classic_client_api))]
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn loot_journal_and_specialization_defaults_are_empty() {

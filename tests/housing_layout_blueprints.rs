@@ -38,7 +38,7 @@ fn housing_layout_floor_range_follows_room_floors() {
     );
 }
 
-#[cfg(modern_retail_api)]
+#[cfg(not(classic_client_api))]
 #[test]
 fn housing_room_stairs_and_room_export_use_layout_rooms() {
     let env = WowLuaEnv::new().unwrap();
@@ -72,7 +72,7 @@ fn housing_room_stairs_and_room_export_use_layout_rooms() {
     );
 }
 
-#[cfg(modern_retail_api)]
+#[cfg(not(classic_client_api))]
 #[test]
 fn housing_blueprint_export_types_follow_owned_location() {
     let env = WowLuaEnv::new().unwrap();
@@ -101,7 +101,7 @@ fn housing_blueprint_export_types_follow_owned_location() {
     assert_eq!(on_plot, "true false true false false");
 }
 
-#[cfg(modern_retail_api)]
+#[cfg(not(classic_client_api))]
 #[test]
 fn housing_blueprint_input_normalizes_hyperlinks() {
     let env = WowLuaEnv::new().unwrap();

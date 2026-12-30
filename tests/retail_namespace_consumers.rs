@@ -178,7 +178,7 @@ fn assert_no_errors(env: &WowLuaEnv) {
     );
 }
 
-#[cfg(modern_retail_api)]
+#[cfg(not(classic_client_api))]
 #[test]
 fn namespace_documented_profile_surface() {
     use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
@@ -209,7 +209,7 @@ fn namespace_documented_profile_surface() {
     env.exec(&source).unwrap();
 }
 
-#[cfg(modern_retail_api)]
+#[cfg(not(classic_client_api))]
 const PROFILE_SURFACE: &str = r#"
         assert((rawget(_G, 'C_QuestSession') ~= nil) == {session})
         assert((rawget(_G, 'C_LobbyMatchmakerInfo') ~= nil) == {session})

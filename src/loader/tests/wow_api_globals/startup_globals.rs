@@ -626,7 +626,7 @@ fn test_patch_12_1_housing_inside_owned_state_and_reset() {
     assert!(state.housing.level_thresholds.is_empty());
 }
 
-#[cfg(modern_retail_api)]
+#[cfg(not(classic_client_api))]
 #[cfg(feature = "housing-blueprints")]
 #[test]
 fn test_patch_12_1_housing_blueprint_availability_state() {
@@ -652,7 +652,7 @@ fn test_patch_12_1_housing_blueprint_availability_state() {
     assert_eq!(result, "ok");
 }
 
-#[cfg(modern_retail_api)]
+#[cfg(not(classic_client_api))]
 #[cfg(feature = "housing-blueprints")]
 #[test]
 fn test_patch_12_1_housing_blueprint_best_effort_state() {
@@ -1382,7 +1382,7 @@ fn test_startup_social_and_lfg_globals_exist() {
     assert_eq!(values.8, "table");
 }
 
-#[cfg(modern_retail_api)]
+#[cfg(not(classic_client_api))]
 #[test]
 fn test_startup_pvp_queue_surfaces_are_safe() {
     let env = WowLuaEnv::new().unwrap();

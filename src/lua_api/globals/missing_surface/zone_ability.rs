@@ -84,7 +84,7 @@ fn table_get_int(state: &LuaState, table: Val, index: i32) -> Val {
         .unwrap_or(Val::Nil)
 }
 
-#[cfg(all(test, modern_retail_api))]
+#[cfg(all(test, not(classic_client_api)))]
 mod tests {
     use crate::lua_api::WowLuaEnv;
 

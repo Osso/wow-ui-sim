@@ -89,7 +89,7 @@ fn pvp_progress_reflects_replaced_observation() {
     run_scenario(PVP_PROGRESS_CASE);
 }
 
-#[cfg(modern_retail_api)]
+#[cfg(not(classic_client_api))]
 const WEEKLY_REWARD_STATUS_CASE: &str = r##"
         assert(C_WeeklyRewards.HasGeneratedRewards() == false)
         assert(C_WeeklyRewards.IsWeeklyChestRetired() == false)
@@ -104,13 +104,13 @@ const WEEKLY_REWARD_STATUS_CASE: &str = r##"
         assert(C_WeeklyRewards.IsWeeklyChestRetired() == true)
 "##;
 
-#[cfg(modern_retail_api)]
+#[cfg(not(classic_client_api))]
 #[test]
 fn weekly_reward_status_reflects_replaced_observation() {
     run_scenario(WEEKLY_REWARD_STATUS_CASE);
 }
 
-#[cfg(modern_retail_api)]
+#[cfg(not(classic_client_api))]
 const CONTENT_AVAILABILITY_CASE: &str = r##"
         assert(C_ClubFinder.ShouldShowClubFinder() == false)
         assert(C_CovenantSanctumUI.CanAccessReservoir() == false)
@@ -153,7 +153,7 @@ const CONTENT_AVAILABILITY_CASE: &str = r##"
         assert(#C_DelvesUI.GetDelvesAffixSpellsForSeason() == 1 and C_DelvesUI.GetDelvesAffixSpellsForSeason()[1] == 1299)
 "##;
 
-#[cfg(modern_retail_api)]
+#[cfg(not(classic_client_api))]
 #[test]
 fn content_availability_reflects_replaced_observation() {
     run_scenario(CONTENT_AVAILABILITY_CASE);
@@ -405,7 +405,7 @@ fn commentator_readings_2_reflect_supplied_values() {
     run_scenario(COMMENTATOR_READINGS_2_REFLECT_SUPPLIED_VALUES);
 }
 
-#[cfg(modern_retail_api)]
+#[cfg(not(classic_client_api))]
 const QUEST_OBSERVATION_REFLECTS_REPLACED_OBSERVATION: &str = r##"
         assert(C_QuestLog.IsQuestFromContentPush(11) == false)
         assert(C_QuestLog.IsQuestInvasion(11) == false)
@@ -451,7 +451,7 @@ const QUEST_OBSERVATION_REFLECTS_REPLACED_OBSERVATION: &str = r##"
         assert(C_ContributionCollector.IsAwaitingRewardQuestData(22) == true)
 "##;
 
-#[cfg(modern_retail_api)]
+#[cfg(not(classic_client_api))]
 #[test]
 fn quest_observation_reflects_replaced_observation() {
     run_scenario(QUEST_OBSERVATION_REFLECTS_REPLACED_OBSERVATION);
@@ -495,7 +495,7 @@ fn activity_readings_reflects_replaced_observation() {
     );
 }
 
-#[cfg(modern_retail_api)]
+#[cfg(not(classic_client_api))]
 const ADVANCEMENT_READINGS_REFLECTS_REPLACED_OBSERVATION: &str = r##"
         assert(C_AzeriteEssence.CanDeactivateEssence(11) == false)
         assert(C_AzeriteEssence.GetNumUsableEssences() == 0)
@@ -542,7 +542,7 @@ const ADVANCEMENT_READINGS_REFLECTS_REPLACED_OBSERVATION: &str = r##"
         assert(C_TransmogCollection.CanAppearanceHaveIllusion(22) == true)
 "##;
 
-#[cfg(modern_retail_api)]
+#[cfg(not(classic_client_api))]
 #[test]
 fn advancement_readings_reflects_replaced_observation() {
     run_scenario(ADVANCEMENT_READINGS_REFLECTS_REPLACED_OBSERVATION);
@@ -629,7 +629,7 @@ fn pet_displays_read_ordered_species_catalog() {
     );
 }
 
-#[cfg(modern_retail_api)]
+#[cfg(not(classic_client_api))]
 #[test]
 fn campaign_membership_reads_shared_quest_associations() {
     run_scenario(

@@ -1,4 +1,4 @@
-#![cfg(modern_retail_api)]
+#![cfg(not(classic_client_api))]
 //! Quest-choice refresh adds one choice pin and one fog pin per valid choice.
 
 use crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape;

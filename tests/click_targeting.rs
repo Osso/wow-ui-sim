@@ -312,7 +312,7 @@ fn secure_action_target_calls_target_unit() {
     }
 }
 
-#[cfg(modern_retail_api)]
+#[cfg(not(classic_client_api))]
 #[test]
 fn click_bindings_default_profile_reports_interaction_but_execute_remains_inert() {
     test_timeout! {
@@ -394,7 +394,7 @@ fn use_action_instant_spell_succeeds() {
     }
 }
 
-#[cfg(modern_retail_api)]
+#[cfg(not(classic_client_api))]
 #[test]
 fn click_binding_profile_round_trips_and_reset_restores_interactions() {
     let env = env();

@@ -50,7 +50,7 @@ fn blizzard_plunderstorm_prematch_ui_find_toc_resolves_bare_variant() {
 }
 
 post_wrath_ui_fixture! {
-#[cfg(modern_retail_api)]
+#[cfg(not(classic_client_api))]
 #[test]
 fn blizzard_plunderstorm_prematch_ui_toc_declares_eager_plunderstorm_only() {
     let toc =

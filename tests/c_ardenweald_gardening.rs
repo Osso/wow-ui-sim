@@ -1,4 +1,4 @@
-#![cfg(modern_retail_api)]
+#![cfg(not(classic_client_api))]
 //! Integration tests for the `C_ArdenwealdGardening` surface registered
 //! in `src/c_api/c_ardenweald_gardening.rs`. Drives the gating logic in
 //! `LandingPageMixin:UpdateArdenwealdGardeningSection`

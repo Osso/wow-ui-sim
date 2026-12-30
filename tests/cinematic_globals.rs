@@ -17,7 +17,7 @@ fn cinematic_query_globals_exist_and_return_false() {
     assert!(!in_scene, "IsInCinematicScene should default to false");
 }
 
-#[cfg(modern_retail_api)]
+#[cfg(not(classic_client_api))]
 #[test]
 fn cinematic_list_namespace_exists_and_returns_empty_table() {
     let env = WowLuaEnv::new().expect("failed to create Lua environment");

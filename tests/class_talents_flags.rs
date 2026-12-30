@@ -1,4 +1,4 @@
-#![cfg(modern_retail_api)]
+#![cfg(not(classic_client_api))]
 //! Tests for `C_ClassTalents` flag probes backed by `TalentState`:
 //!
 //! - `C_ClassTalents.CanChangeTalents()` — `(canChange, canAdd,

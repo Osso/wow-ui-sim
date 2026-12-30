@@ -1,4 +1,4 @@
-#![cfg(modern_retail_api)]
+#![cfg(not(classic_client_api))]
 //! Quest dialog accept starts the quest and finalizes with an accepted result.
 
 use crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape;

@@ -1514,7 +1514,7 @@ fn test_objective_tracker_quest_blob_observation() {
 // C_Navigation
 // ============================================================================
 
-#[cfg(modern_retail_api)]
+#[cfg(not(classic_client_api))]
 #[test]
 fn test_navigation_get_frame_nil() {
     let env = env();
@@ -1522,7 +1522,7 @@ fn test_navigation_get_frame_nil() {
     assert!(is_nil);
 }
 
-#[cfg(modern_retail_api)]
+#[cfg(not(classic_client_api))]
 #[test]
 fn test_navigation_get_distance() {
     let env = env();
@@ -1762,7 +1762,7 @@ fn test_get_explored_map_textures_return_real_irregular_overlays_for_current_map
     );
 }
 
-#[cfg(modern_retail_api)]
+#[cfg(not(classic_client_api))]
 #[test]
 fn test_c_fog_of_war_returns_nil_for_current_map_without_fog_data() {
     let env = env();
@@ -1785,7 +1785,7 @@ fn test_c_fog_of_war_returns_nil_for_current_map_without_fog_data() {
     assert!((scalar - 1.0).abs() < f64::EPSILON);
 }
 
-#[cfg(modern_retail_api)]
+#[cfg(not(classic_client_api))]
 #[test]
 fn test_c_fog_of_war_returns_nil_for_unknown_map() {
     let env = env();

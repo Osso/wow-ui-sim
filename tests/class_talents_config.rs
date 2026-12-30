@@ -16,7 +16,7 @@ fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
 
-#[cfg(modern_retail_api)]
+#[cfg(not(classic_client_api))]
 #[test]
 fn get_active_config_id_returns_protection_default() {
     let env = env();
@@ -34,7 +34,7 @@ fn get_active_config_id_returns_protection_default() {
     );
 }
 
-#[cfg(modern_retail_api)]
+#[cfg(not(classic_client_api))]
 #[cfg(not(feature = "client-wowforever"))]
 #[test]
 fn get_config_ids_by_spec_id_returns_two_configs_per_paladin_spec() {
@@ -69,7 +69,7 @@ fn forever_config_ids_match_camelot_class_specializations() {
     assert!(retail.is_empty());
 }
 
-#[cfg(modern_retail_api)]
+#[cfg(not(classic_client_api))]
 #[test]
 fn get_config_ids_by_spec_id_returns_empty_for_unknown_spec() {
     let env = env();
@@ -105,7 +105,7 @@ fn get_hero_talent_specs_for_class_spec_returns_array_and_level() {
     assert_eq!(level_for_b, 71, "second return is the unlock level");
 }
 
-#[cfg(modern_retail_api)]
+#[cfg(not(classic_client_api))]
 #[test]
 fn get_trait_tree_for_spec_returns_tree_id() {
     let env = env();
@@ -156,7 +156,7 @@ fn tree_info_has_only_the_keys_of_the_client() {
     assert_eq!(keys, expected);
 }
 
-#[cfg(modern_retail_api)]
+#[cfg(not(classic_client_api))]
 #[test]
 fn get_trait_tree_for_unknown_spec_returns_nil() {
     let env = env();

@@ -82,7 +82,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(classic_client_api)))]
 mod tests {
     use crate::lua_api::WowLuaEnv;
 
@@ -96,7 +96,6 @@ mod tests {
         assert_eq!(count, 0);
     }
 
-    #[cfg(modern_retail_api)]
     #[test]
     #[cfg(not(feature = "retail-12-1-5"))]
     fn non_retail_keeps_previous_renown_reward_scenario() {
@@ -112,7 +111,6 @@ mod tests {
         assert_eq!(result, (1, "Path of Ascension".to_string()));
     }
 
-    #[cfg(modern_retail_api)]
     #[test]
     fn preserves_existing_campaign_and_covenant_providers() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
