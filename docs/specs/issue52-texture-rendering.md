@@ -5,7 +5,7 @@ This change fixes texture colours, gradients and slice rendering in the renderer
 ## What it must do
 
 - [x] Follow the exact RGB and image-tint contract in [shader colour output](shader-colour-roundtrip.md).
-- [x] `SetGradient` multiplies image RGB and vertex tint. Vertical min is bottom/max is top; horizontal min is left/max is right. [Texture gradient alpha](texture-scalar-alpha.md) has a separate contract.
+- [x] `SetGradient` multiplies the image RGB and replaces the vertex tint. Vertical min is bottom/max is top; horizontal min is left/max is right. [Texture gradient alpha](texture-scalar-alpha.md) has a separate contract.
 - [x] `SetTextureSliceMargins(left, top, right, bottom)` uses fixed pixel-size corners. Slice mode 0 stretches sides and centre; mode 1 tiles them. `ClearTextureSlice` restores single-quad rendering.
 - [x] VERIFIED (Retail 70688, Forever 70707): `SetTexCoord` with four or eight arguments changes UVs only. Slice margins and mode stay, in either call order.
 - [x] INFERRED: the slice grid covers the whole texture or atlas entry and maps through the UV quad, so margins keep their screen size and a mirrored or partial range mirrors or crops the source.
