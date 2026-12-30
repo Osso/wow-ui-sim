@@ -10,7 +10,7 @@
 //! - `JoinTemporaryChannel(name)` — alias of `JoinChannelByName`; retail
 //!                                   auto-removes these on logout. Not
 //!                                   modelled here.
-//! - `JoinPermanentChannel(name, password?, frameID?, hasVoice?)` — Forever
+//! - `JoinPermanentChannel(name, password?, frameID?, hasVoice?)` —
 //!   local-session membership, chat-window routing, and join notifications.
 //! - `ChannelLeave(name)`        — remove channel by name.
 //! - `ChannelBan(name, player)`  — add player to channel's banned set,
@@ -30,10 +30,8 @@
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set,
 };
-#[cfg(local_channel_api)]
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_api::state::ChatChannel;
-#[cfg(local_channel_api)]
 use crate::lua_api::state::ChatWindow;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
@@ -153,28 +151,16 @@ fn join_channel_by_name(state: &mut LuaState) -> LuaResult<u32> {
     let Some(name) = required_string(state, 1) else {
         return Ok(0);
     };
-    #[cfg(feature = "retail-12-1-5")]
     join_and_route_channel(state, &name, None)?;
-    #[cfg(not(feature = "retail-12-1-5"))]
-    {
-        let mut st = borrow_state_mut(state)?;
-        if channel_index(&st.chat_channels, &name).is_none() {
-            st.chat_channels.push(ChatChannel {
-                name,
-                ..ChatChannel::default()
-            });
-        }
-    }
     Ok(0)
 }
 
-/// The selected Forever SlashCommands.lua and ChannelFrame.lua consume a
+/// SlashCommands.lua and ChannelFrame.lua consume a
 /// truthy channel kind plus optional canonical name. The kind agrees with the
 /// existing PermanentChatChannelType-backed channel metadata query.
 ///
 /// This local server model accepts the join immediately. Password authentication,
 /// voice transport, and rejoining across simulator sessions are not modeled.
-#[cfg(local_channel_api)]
 pub(crate) fn join_permanent_channel(state: &mut LuaState) -> LuaResult<u32> {
     let Some(name) = required_string(state, 1) else {
         return Ok(0);
@@ -200,7 +186,6 @@ pub(crate) fn join_permanent_channel(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
-#[cfg(local_channel_api)]
 fn join_and_route_channel(
     state: &LuaState,
     name: &str,
@@ -209,7 +194,6 @@ fn join_and_route_channel(
     let mut sim = borrow_state_mut(state)?;
     let existing = channel_index(&sim.chat_channels, name);
     let index = existing.unwrap_or(sim.chat_channels.len());
-    #[cfg(feature = "retail-12-1-5")]
     sim.pending_chat_channel_invites.remove(name);
     if existing.is_none() {
         let owner = (channel_type(name) == CHANNEL_TYPE_CUSTOM).then(|| sim.player.name.clone());
@@ -260,7 +244,6 @@ fn empty_discord_notice(state: &mut LuaState, empty: Val) -> Val {
     discord
 }
 
-#[cfg(local_channel_api)]
 pub(crate) fn notify_channel_notice(
     state: &mut LuaState,
     event: &str,
@@ -588,17 +571,14 @@ fn swap_chat_channel_links(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(local_channel_api)]
 pub(crate) fn register_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
     let builder = builder.set_function("SetChatChannelGroup", set_chat_channel_group)?;
-    #[cfg(feature = "retail-12-1-5")]
     let builder = super::real::channel_invites::register_admin(builder)?;
     super::real::display_channels::register_admin(builder)
 }
 
-#[cfg(local_channel_api)]
 fn set_chat_channel_group(state: &mut LuaState) -> LuaResult<u32> {
     let name = String::from_stack(state, 1)?;
     let kind = Option::<i32>::from_stack(state, 2)?;
@@ -615,7 +595,6 @@ fn set_chat_channel_group(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(local_channel_api)]
 fn register_display_channel_queries(lua: &mut rilua::Lua) -> crate::Result<()> {
     use super::real::display_channels as display;
     LuaApiMut::register_function(
@@ -635,18 +614,10 @@ fn register_display_channel_queries(lua: &mut rilua::Lua) -> crate::Result<()> {
 
 fn register_channel_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetChannelList", get_channel_list)?;
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::Ptr
-            | crate::client_profile::ClientProfile::WowForever
-            | crate::client_profile::ClientProfile::Wrath
-    ) {
-        // VERIFIED (R88h174): Retail and Forever register these globals; Wrath
-        // ChatFrame.lua calls them.
-        LuaApiMut::register_function(lua, "ListChannels", list_channels)?;
-        LuaApiMut::register_function(lua, "ListChannelByName", list_channel_by_name)?;
-    }
+    // VERIFIED: each client has these globals (R88h174, the Classic captures); ChatFrame.lua of Wrath
+    // calls them.
+    LuaApiMut::register_function(lua, "ListChannels", list_channels)?;
+    LuaApiMut::register_function(lua, "ListChannelByName", list_channel_by_name)?;
     LuaApiMut::register_function(lua, "GetChannelName", get_channel_name)?;
     LuaApiMut::register_function(lua, "EnumerateServerChannels", enumerate_server_channels)?;
     LuaApiMut::register_function(lua, "JoinChannelByName", join_channel_by_name)?;
@@ -658,7 +629,6 @@ fn register_channel_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "ChannelModerator", channel_moderator)?;
     LuaApiMut::register_function(lua, "ChannelUnmoderator", channel_unmoderator)?;
     LuaApiMut::register_function(lua, "SwapChatChannelLinks", swap_chat_channel_links)?;
-    #[cfg(local_channel_api)]
     register_display_channel_queries(lua)?;
     Ok(())
 }
@@ -724,7 +694,6 @@ fn register_chat_info_regional_functions(
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     register_channel_globals(lua)?;
-    #[cfg(feature = "retail-12-1-5")]
     super::real::channel_invites::register(lua)?;
     let state = lua.state_mut();
     register_chat_info_namespace(state)?;

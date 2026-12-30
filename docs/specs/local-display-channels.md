@@ -1,6 +1,6 @@
 # Local display channel session
 
-Retail shares Forever's existing local `JoinPermanentChannel` model: joining adds membership, routes the channel to the requested chat window, returns its channel type and canonical name, and publishes the selected UI's join notification. A new local custom channel has the player as owner; join/leave announcements start enabled. No password authentication, remote channel service, or real network access is modeled.
+Every client has the same local `JoinPermanentChannel` model: joining adds membership, routes the channel to the requested chat window, returns its channel type and canonical name, and publishes the selected UI's join notification. A new local custom channel has the player as owner; join/leave announcements start enabled. No password authentication, remote channel service, or real network access is modeled.
 
 `SetSelectedDisplayChannel` selects an ordinary row by one-based **display index**; `GetSelectedDisplayChannel` returns its current display index or nil if none is selected. Selection follows channel identity after a display reorder or joined-channel removal. `GetNumChannelMembers` reads the selected channel's count source (supplied full-width count, otherwise modeled membership plus local player). A full-width zero or no selected row yields nil; nonzero counts publish the signed low 32 bits. `IsDisplayChannelOwner` and `IsDisplayChannelModerator` reflect the selected channel's owner and moderator sets. `SetChannelOwner` transfers ownership only to a current member by the current owner; `ChannelUnban` removes a ban when the local player has moderation authority. `ChannelToggleAnnouncements` changes announcement state and publishes the corresponding `CHAT_MSG_CHANNEL_NOTICE_USER` event. `LeaveChannelByName` and `LeaveChannelByLocalID` remove the joined channel and its window routing and notify the local chat UI.
 
@@ -13,6 +13,7 @@ Retail shares Forever's existing local `JoinPermanentChannel` model: joining add
 ## Tests asserting this spec
 
 - `tests/chat_display_channel_rows.rs`: original Retail/Forever ChannelFrame with two header and two ordinary rows, distinct counts, joined-state flags, selection, and signed member-count projections.
+- `tests/classic_request_windows.rs`: invite dialog, member list and owner row of Mists, Era and Anniversary.
 - `tests/display_channel_session.rs`: original channel commands and selection lifecycle.
 
-INFERRED (Retail invitation responses): `A_Admin.ReceiveChatChannelInvite(channel, inviter)` supplies a pending invitation and delivers the Game's `CHANNEL_INVITE_REQUEST` event. Decline consumes only that name without joining or leaving a channel. A local channel join accepts and removes the pending invitation for that name. The exact native name normalization and server acknowledgement are UNKNOWN.
+INFERRED (invitation responses, every client; Wrath has no `DeclineChannelInvite`): `A_Admin.ReceiveChatChannelInvite(channel, inviter)` supplies a pending invitation and delivers the Game's `CHANNEL_INVITE_REQUEST` event. Decline consumes only that name without joining or leaving a channel. A local channel join accepts and removes the pending invitation for that name. The exact native name normalization and server acknowledgement are UNKNOWN.

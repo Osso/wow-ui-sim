@@ -69,7 +69,7 @@ fn register_group_status(state: &mut LuaState) {
     set_global(state, "GetRaidRosterInfo", get_raid_roster_info);
     set_global(state, "IsInGroup", is_in_group);
     set_global(state, "IsInRaid", is_in_raid);
-    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
         set_global(state, "IsChatChannelRaid", is_chat_channel_raid);
     }
     set_global(state, "IsPartyLFG", is_party_lfg);

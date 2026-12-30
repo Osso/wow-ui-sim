@@ -1,11 +1,15 @@
-//! Retail incoming channel invites and the original popup's decline response.
+//! Incoming channel invites and the original popup's decline response.
 
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state_mut, create_string};
 use crate::lua_bridge::{FromStack, TableBuilder};
 use rilua::{Lua, LuaApiMut, LuaResult, vm::state::LuaState};
 
 pub(crate) fn register(lua: &mut Lua) -> LuaResult<()> {
+    if ACTIVE == ClientProfile::Wrath {
+        return Ok(()); // The dialog of 3.3.5 calls `DeclineInvite`.
+    }
     LuaApiMut::register_function(lua, "DeclineChannelInvite", decline)
 }
 

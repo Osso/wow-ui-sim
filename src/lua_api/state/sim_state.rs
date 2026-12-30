@@ -1913,9 +1913,7 @@ pub struct SimState {
     pub battlemaster_offer: BattlemasterOffer,
     pub chat_channels: Vec<ChatChannel>,
     pub pending_chat_channel_invites: HashSet<String>,
-    #[cfg(local_channel_api)]
     pub(crate) selected_display_channel: Option<String>,
-    #[cfg(local_channel_api)]
     pub(crate) chat_display_headers:
         Vec<crate::lua_api::globals::real::display_channels::ChatDisplayHeader>,
     pub macros: Vec<MacroInfo>,

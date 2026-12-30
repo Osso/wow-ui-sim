@@ -7,7 +7,7 @@ use crate::common::panel_fixtures::recorded_lua_errors;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 /// `Dialog(which)` is the shown dialog; `MenuRow(which, unit, text)` opens the unit menu and gives
-/// its row with this text.
+/// its row with this text; `OpenRow(text)` is that row of a menu that is open.
 const HELPERS: &str = r#"
     A_Admin.SetManualClock(100)
     function Dialog(which)
@@ -15,6 +15,9 @@ const HELPERS: &str = r#"
     end
     function MenuRow(which, unit, text)
         UnitPopup_OpenMenu(which, {unit = unit, name = UnitName(unit)})
+        return OpenRow(text)
+    end
+    function OpenRow(text)
         A_Admin.AdvanceTime(.3)
         for _, row in ipairs({assert(Menu.GetManager():GetOpenMenu()):GetChildren()}) do
             if row:IsVisible() and row.fontString and row.fontString:GetText() == text then
@@ -206,4 +209,47 @@ fn main_tank_and_main_assist_come_from_the_chat_and_end_in_the_raid_menu() {
             ),
         );
     }
+}
+
+#[test]
+fn channel_invite_dialog_joins_or_declines() {
+    let env = env();
+    run(
+        &env,
+        r#"
+        A_Admin.ReceiveChatChannelInvite("Lanterns", "Aster")
+        Dialog("CHAT_CHANNEL_INVITE"):GetButton2():Click()
+        assert(GetChannelName("Lanterns") == 0, "a declined channel is not joined")
+        A_Admin.ReceiveChatChannelInvite("Anvils", "Aster")
+        Dialog("CHAT_CHANNEL_INVITE"):GetButton1():Click()
+        assert(GetChannelName("Anvils") == 1)
+        assert(tContains(DEFAULT_CHAT_FRAME.channelList, "Anvils"), "its lines go to the chat window")
+        "#,
+    );
+    assert!(env.state().borrow().pending_chat_channel_invites.is_empty());
+}
+
+/// The channel window lists the members, and the menu of a member gives the channel away.
+#[test]
+fn channel_window_shows_the_members_and_makes_one_the_owner() {
+    let env = env();
+    run(
+        &env,
+        r#"
+        JoinPermanentChannel("Anvils")
+        ChannelInvite("Anvils", "Aster")
+        ToggleChannelFrame()
+        A_Admin.AdvanceTime(.5)
+        ChannelFrame:GetList():GetButtonForName("Anvils"):Click()
+        A_Admin.AdvanceTime(.5)
+        local rows = ChannelFrame.ChannelRoster.ScrollFrame.buttons
+        assert(rows[1]:GetMemberName() == UnitName("player") and rows[1]:IsMemberOwner())
+        assert(rows[2]:IsVisible() and rows[2]:GetMemberName() == "Aster")
+        assert(not rows[2]:IsMemberOwner() and not rows[3]:IsVisible())
+        rows[2]:Click("RightButton")
+        OpenRow(CHAT_OWNER):Click()
+        "#,
+    );
+    let owner = env.state().borrow().chat_channels[0].owner.clone();
+    assert_eq!(owner.as_deref(), Some("Aster"));
 }

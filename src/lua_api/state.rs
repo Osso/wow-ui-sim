@@ -1536,9 +1536,7 @@ macro_rules! build_empty_sim_state {
             battlemaster_offer: BattlemasterOffer::default(),
             chat_channels: Vec::new(),
             pending_chat_channel_invites: HashSet::new(),
-            #[cfg(local_channel_api)]
             selected_display_channel: None,
-            #[cfg(local_channel_api)]
             chat_display_headers: Vec::new(),
             macros: Vec::new(),
             macro_icons: MacroIconInputs::default(),

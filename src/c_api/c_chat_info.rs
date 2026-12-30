@@ -32,7 +32,7 @@ fn register_channel_queries(
     state: &mut LuaState,
     namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     register_chat_channel_roster(state, namespace)?;
     if super::club_changes::supports_profile() {
         table_set_rust_fn_static(state, namespace, "GetClubStreamIDs", community_stream_ids)?;
@@ -47,6 +47,7 @@ fn register_modern_chat_members(
 ) -> LuaResult<()> {
     super::default_zone_channels::register(state, namespace)?;
     emotes::register(state, namespace)?;
+    register_chat_link_responses(state, namespace)?;
     table_set_rust_fn_static(
         state,
         namespace,
@@ -99,7 +100,7 @@ fn outgoing_addon_chat_restricted(state: &mut LuaState) -> LuaResult<u32> {
 
 // INFERRED: the existing channel model includes the local player followed
 // by sorted invited members; only return GUIDs supplied by known identity state.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 fn register_chat_channel_roster(
     state: &mut LuaState,
     namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
@@ -109,8 +110,7 @@ fn register_chat_channel_roster(
         namespace,
         "GetChannelRosterInfo",
         channel_roster_info,
-    )?;
-    register_chat_link_responses(state, namespace)
+    )
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -187,7 +187,7 @@ fn get_cautionary_response(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 fn channel_roster_info(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::methods::create_string;
     use crate::lua_bridge::FromStack;
@@ -207,7 +207,7 @@ fn channel_roster_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(4)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 fn channel_roster_row(
     sim: &crate::lua_api::SimState,
     channel: u32,

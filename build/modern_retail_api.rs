@@ -18,7 +18,6 @@ pub fn emit() {
     emit_scenario_api();
     emit_lfg_completion_api();
     emit_black_market_api();
-    emit_local_channel_api();
     emit_client_map_tables();
     emit_trade_skill_ui_api();
     emit_spell_display_api();
@@ -152,23 +151,6 @@ fn emit_client_map_tables() {
     }
     if all_tables.contains(&true) || enabled("CLIENT_MISTS") {
         println!("cargo:rustc-cfg=client_ui_map_table");
-    }
-}
-
-/// The joined-channel display rows, selection and membership queries.
-fn emit_local_channel_api() {
-    println!("cargo:rustc-check-cfg=cfg(local_channel_api)");
-    for feature in [
-        "CLIENT_RETAIL",
-        "CLIENT_PTR",
-        "CLIENT_WOWFOREVER",
-        "CLIENT_WRATH",
-    ] {
-        let variable = format!("CARGO_FEATURE_{feature}");
-        println!("cargo:rerun-if-env-changed={variable}");
-        if std::env::var_os(variable).is_some() {
-            println!("cargo:rustc-cfg=local_channel_api");
-        }
     }
 }
 

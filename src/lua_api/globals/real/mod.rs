@@ -43,7 +43,6 @@ pub(crate) mod break_up_large_numbers;
 pub(crate) mod build_info;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod camera_fov_defaults;
-#[cfg(feature = "retail-12-1-5")]
 pub(crate) mod channel_invites;
 pub(crate) mod chat_type_index;
 pub(crate) mod classic_character_select;
@@ -116,7 +115,6 @@ mod debug_locals;
     feature = "client-anniversary"
 ))]
 pub(crate) mod difficulty_info;
-#[cfg(local_channel_api)]
 pub(crate) mod display_channels;
 pub(crate) mod display_scale;
 #[cfg(feature = "retail-12-1-5")]
