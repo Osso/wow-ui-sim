@@ -67,3 +67,44 @@ fn guild_invite_buttons_join_or_refuse() {
         );
     }
 }
+
+/// An offer is answered once; both answers end it.
+#[test]
+fn duel_dialog_buttons_end_the_offer() {
+    let env = env();
+    for button in ["GetButton1", "GetButton2"] {
+        run(
+            &env,
+            &format!(
+                r#"
+                A_Admin.RequestDuel("Aster")
+                local dialog = Dialog("DUEL_REQUESTED")
+                dialog:{button}(dialog):Click()
+                assert(not StaticPopup_FindVisible("DUEL_REQUESTED"))
+                "#
+            ),
+        );
+        assert_eq!(env.state().borrow().pending_duel, None);
+    }
+}
+
+#[test]
+fn duel_row_of_the_party_menu_challenges_that_member() {
+    let env = env();
+    env.exec("A_Admin.SetPartySize(2)").unwrap();
+    let mut challenged = Vec::new();
+    for unit in ["party1", "party2"] {
+        run(
+            &env,
+            &format!(r#"MenuRow("PARTY", "{unit}", DUEL):Click()"#),
+        );
+        challenged.push(
+            env.eval::<String>(&format!(r#"return UnitGUID("{unit}")"#))
+                .unwrap(),
+        );
+        assert_eq!(
+            env.state().borrow().interaction_dialogs.outgoing_duel_guids,
+            challenged
+        );
+    }
+}

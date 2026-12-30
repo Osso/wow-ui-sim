@@ -4,11 +4,12 @@ VERIFIED: Retail and Forever `Blizzard_ChatFrameBase/Shared/SlashCommands.lua:65
 
 ## What it must do
 
-- [ ] INFERRED: Resolve the named supplied player, or the current player target when unnamed. Record an outgoing challenge against that GUID.
+- [ ] INFERRED: Resolve the unit token (`StartDuel(contextData.unit, true)` of the unit menu) or the name (`/duel NAME`), or the current target when there is no argument. Only a player other than the local player counts. Record an outgoing challenge against that GUID.
 - [ ] INFERRED: Do not raise an incoming offer for the local player as a side effect of submitting a request.
 
 ## How it works
 
+- Wrath has its own `StartDuel` (`wrath_globals/unit_menu.rs`), which prints `ERR_DUEL_REQUESTED`. The other clients have the function of `duel.rs`.
 - [Interactions](../admin-api/interactions.md)
 
 ## Implementation inventory
@@ -17,6 +18,7 @@ VERIFIED: Retail and Forever `Blizzard_ChatFrameBase/Shared/SlashCommands.lua:65
 
 ## Tests asserting this spec
 
+- `tests/classic_request_windows.rs`: the duel row of the stock party menu and both buttons of the stock duel dialog on Mists, Era and Anniversary.
 - `tests/visible_ui_17_duel.rs`: Original chat Enter, two supplied opponent identities and the original edit-box completion.
 
 ## Known gaps (current cycle)

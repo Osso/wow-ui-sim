@@ -31,13 +31,13 @@ fn cancel_duel(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 pub(super) fn register_outgoing(lua: &mut rilua::Lua) -> LuaResult<()> {
-    // Original Retail/Forever Blizzard_ChatFrameBase/Shared/SlashCommands.lua.
+    // `/duel NAME` (SlashCommands.lua) and the unit menu, which passes a unit token.
     LuaApiMut::register_function(lua, "StartDuel", start_duel)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 fn start_duel(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::methods::borrow_state;
 
@@ -51,18 +51,22 @@ fn start_duel(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 fn find_duel_opponent(sim: &crate::lua_api::state::SimState, name: &str) -> Option<String> {
+    use crate::lua_api::globals::targeting_verbs::resolve_unit_snapshot;
     use crate::lua_api::globals::unit_misc::guid_for_unit;
 
-    let player_guid = guid_for_unit(sim, "player");
-    if let Some(target) = sim.current_target.as_ref() {
-        let matches_name = name.is_empty() || target.name.eq_ignore_ascii_case(name);
-        if matches_name && target.is_player && target.guid != player_guid {
-            return Some(target.guid.clone());
-        }
+    let names_target = name.is_empty()
+        || sim
+            .current_target
+            .as_ref()
+            .is_some_and(|target| target.name.eq_ignore_ascii_case(name));
+    let unit = if names_target { "target" } else { name };
+    if let Some(other) = resolve_unit_snapshot(sim, unit) {
+        let guid = guid_for_unit(sim, unit);
+        return (other.is_player && guid != guid_for_unit(sim, "player")).then_some(guid);
     }
-    if !sim.party_group_active || name.is_empty() {
+    if !sim.party_group_active {
         return None;
     }
     let index = sim
