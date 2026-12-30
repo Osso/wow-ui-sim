@@ -22,7 +22,7 @@
 use crate::class_power::class_pool;
 use crate::lua_api::game_data::{PARTY_MANA, PartyMember};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
-use crate::lua_api::globals::unit_api::parse_party_index;
+use crate::lua_api::globals::unit_api::active_group_member_index;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
@@ -261,17 +261,15 @@ fn remove_from_party(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// `UninviteUnit(unit)` — drop by unit token (`party1`..`party4`) or by
+/// `UninviteUnit(unit)` — drop by unit token (`partyN`, `raidN`) or by
 /// player name. Silent no-op when input is missing or unknown.
-fn uninvite_unit(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn uninvite_unit(state: &mut LuaState) -> LuaResult<u32> {
     let Some(token) = required_string(state, 1) else {
         return Ok(0);
     };
     let removed = {
         let mut st = borrow_state_mut(state)?;
-        if let Some(index) = parse_party_index(&token)
-            && index < st.party_members.len()
-        {
+        if let Some(index) = active_group_member_index(&st, &token) {
             st.party_members.remove(index);
             true
         } else {

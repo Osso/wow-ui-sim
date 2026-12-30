@@ -347,27 +347,17 @@ fn collect_existing_unit_auras(
     unit: &str,
     filter: AuraFilter,
 ) -> Vec<AuraInfo> {
-    use super::unit_api::{parse_party_index, parse_raid_index};
-    let party_index = parse_party_index(unit);
-    let is_roster_token = party_index.is_some() || parse_raid_index(unit).is_some();
-    if unit == "player" || (is_roster_token && roster_token_is_player(sim, unit)) {
+    let unit = super::unit_api::canonical_unit(sim, unit);
+    if unit == "player" {
         return matching_auras(&sim.player.buffs, filter);
     }
-    if let Some(index) = party_index {
+    if let Some(index) = super::unit_api::active_group_member_index(sim, unit) {
         return party_member_auras(sim, index, filter);
     }
     if unit == "target" {
         return target_unit_auras(sim, filter);
     }
     Vec::new()
-}
-
-fn roster_token_is_player(sim: &crate::lua_api::state::SimState, unit: &str) -> bool {
-    use super::unit_misc::existing_guid_for_unit;
-    let Some(guid) = existing_guid_for_unit(sim, unit) else {
-        return false;
-    };
-    existing_guid_for_unit(sim, "player").as_deref() == Some(guid.as_str())
 }
 
 fn matching_auras(auras: &[AuraInfo], filter: AuraFilter) -> Vec<AuraInfo> {

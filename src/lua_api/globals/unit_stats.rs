@@ -27,7 +27,8 @@
 
 use crate::c_api::c_secrets::push_stat_number;
 use crate::lua_api::game_data::PartyMember;
-use crate::lua_api::globals::unit_api::parse_party_index;
+use crate::lua_api::globals::group_queries::visible_party_member;
+use crate::lua_api::globals::unit_api::canonical_unit;
 use crate::lua_api::methods::{borrow_state, val_to_string};
 use crate::lua_api::state::{PlayerState, SimState};
 use crate::lua_bridge::stack_val;
@@ -185,7 +186,7 @@ fn party_stats(member: &PartyMember) -> UnitStats {
 }
 
 fn lookup_unit_stats(sim: &SimState, unit: &str) -> UnitStats {
-    match unit {
+    match canonical_unit(sim, unit) {
         "player" => player_stats(&sim.player),
         "pet" => pet_stats(sim),
         "target" => sim
@@ -198,11 +199,7 @@ fn lookup_unit_stats(sim: &SimState, unit: &str) -> UnitStats {
             .as_ref()
             .map(target_stats)
             .unwrap_or_default(),
-        // The sim has no mouseover target model; fall back to zero stats
-        // to match retail's "unit doesn't exist" behaviour.
-        "mouseover" => UnitStats::default(),
-        other => parse_party_index(other)
-            .and_then(|index| sim.party_members.get(index))
+        other => visible_party_member(sim, other)
             .map(party_stats)
             .unwrap_or_default(),
     }
@@ -482,7 +479,7 @@ fn unit_dodge(state: &mut LuaState) -> LuaResult<u32> {
 /// `UnitParry(unit)` — retail returns a percent-chance number.
 fn unit_parry(state: &mut LuaState) -> LuaResult<u32> {
     let unit = unit_token_at(state, 1);
-    let chance = if unit == "player" {
+    let chance = if canonical_unit(&*borrow_state(state)?, &unit) == "player" {
         borrow_state(state)?.player.stats.parry_chance
     } else {
         base_avoidance_percent(stats_for_unit(state, &unit).strength)
@@ -529,7 +526,9 @@ fn unit_stat(state: &mut LuaState) -> LuaResult<u32> {
         3 => stats.stamina,
         4 => stats.intellect,
         #[cfg(any(feature = "client-wowforever", feature = "client-wrath"))]
-        5 if unit_token(state) == "player" => borrow_state(state)?.player.stats.spirit,
+        5 if canonical_unit(&*borrow_state(state)?, &unit_token(state)) == "player" => {
+            borrow_state(state)?.player.stats.spirit
+        }
         _ => 0.0,
     };
     push_stat_number(state, value)?;

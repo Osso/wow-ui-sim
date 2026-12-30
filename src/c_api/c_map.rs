@@ -37,7 +37,7 @@
 //! - `C_Map.RequestPreloadMap(uiMapID)` — queues map art + overlay textures.
 
 use super::helpers::{ensure_namespace, set_table_array};
-use crate::lua_api::globals::unit_api::parse_party_index;
+use crate::lua_api::globals::unit_api::{active_group_member_index, canonical_unit};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, create_table_with_capacity,
     table_get, table_set, table_set_static, val_to_string,
@@ -983,13 +983,11 @@ fn unit_position_on_map(
     if !sim.maps.contains_key(&ui_map_id) {
         return None;
     }
+    let unit = canonical_unit(sim, unit);
     if matches!(unit, "player" | "") {
         return player_position_on_map(sim, ui_map_id);
     }
-    if !sim.party_group_active {
-        return None;
-    }
-    parse_party_index(unit)
+    active_group_member_index(sim, unit)
         .and_then(|index| sim.party_members.get(index))
         .and_then(|member| member.map_position)
         .filter(|input| input.ui_map_id == ui_map_id)

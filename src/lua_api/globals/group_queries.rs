@@ -830,23 +830,7 @@ fn unit_treat_as_player_for_display(state: &mut LuaState) -> LuaResult<u32> {
 #[cfg(not(feature = "retail-12-0-5"))]
 fn unit_treat_as_player_for_display(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
-    let treat_as_player = {
-        let st = borrow_state(state)?;
-        match unit.as_str() {
-            "player" | "pet" | "vehicle" => true,
-            "target" => st
-                .current_target
-                .as_ref()
-                .map(|target| target.is_player)
-                .unwrap_or(false),
-            "focus" => st
-                .current_focus
-                .as_ref()
-                .map(|target| target.is_player)
-                .unwrap_or(false),
-            other => visible_party_member(&st, other).is_some(),
-        }
-    };
+    let treat_as_player = super::unit_probes::is_player_or_their_pet(&*borrow_state(state)?, &unit);
     state.push(Val::Bool(treat_as_player));
     Ok(1)
 }
@@ -913,7 +897,7 @@ fn unit_selection_color(state: &mut LuaState) -> LuaResult<u32> {
 
 fn is_friendly_unit(state: &mut LuaState, unit: &str) -> LuaResult<bool> {
     let st = borrow_state(state)?;
-    Ok(match unit {
+    Ok(match canonical_unit(&st, unit) {
         "player" | "pet" | "vehicle" => true,
         "target" => st
             .current_target

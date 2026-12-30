@@ -510,7 +510,7 @@ pub(super) fn unit_leads_any_group(state: &mut LuaState) -> LuaResult<u32> {
         let assistant = st.everyone_assistant;
         if !st.party_group_active || st.party_members.is_empty() {
             false
-        } else if matches!(unit.as_str(), "player" | "pet" | "vehicle") {
+        } else if matches!(canonical_unit(&st, &unit), "player" | "pet" | "vehicle") {
             st.party_leader_index.is_none() || assistant
         } else if let Some(idx) = active_group_member_index(&st, &unit) {
             st.party_leader_index == Some(idx) || assistant

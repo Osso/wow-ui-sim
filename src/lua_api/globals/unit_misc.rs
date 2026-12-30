@@ -5,6 +5,7 @@
     any(feature = "profile-retail", feature = "client-ptr")
 )))]
 use crate::lua_api::globals::security::secret_values::mark_secret_value;
+use crate::lua_api::globals::unit_api::canonical_unit;
 use crate::lua_api::methods::{borrow_state, create_string, create_string_static, create_table};
 use crate::lua_api::state::SEEDED_LOCAL_CHARACTER_GUID;
 use crate::lua_api::state_types::DEFAULT_REALM_NAME;
@@ -13,37 +14,6 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
 const UNKNOWN_CREATURE_GUID: &str = "Creature-0000-00000000";
-
-fn unit_name_for(state: &mut LuaState, unit: &str) -> String {
-    let Ok(sim) = borrow_state(state) else {
-        return "Unknown".to_string();
-    };
-    match super::unit_api::resolve_mouseover(&sim, unit) {
-        "player" | "vehicle" => sim.player.name.clone(),
-        "pet" => super::unit_api::pet_name(&sim),
-        "npc" => sim.merchant_npc_name(),
-        "target" => sim
-            .current_target
-            .as_ref()
-            .map(|target| target.name.clone())
-            .unwrap_or_else(|| "Unknown".to_string()),
-        "focus" => sim
-            .current_focus
-            .as_ref()
-            .map(|target| target.name.clone())
-            .unwrap_or_else(|| "Unknown".to_string()),
-        other => {
-            if let Some(idx) = crate::lua_api::globals::unit_api::parse_party_index(other) {
-                sim.party_members
-                    .get(idx)
-                    .map(|member| member.name.clone())
-                    .unwrap_or_else(|| "Unknown".to_string())
-            } else {
-                "Unknown".to_string()
-            }
-        }
-    }
-}
 
 #[cfg(all(
     feature = "retail-12-0-5",
@@ -105,7 +75,7 @@ pub(crate) fn normalize_unit_token(unit: &str) -> std::borrow::Cow<'_, str> {
 
 fn unit_name_string(state: &mut LuaState) -> LuaResult<u32> {
     let unit = read_unit_name_token(state)?;
-    let name = unit_name_for(state, &unit);
+    let name = super::group_queries::unit_name_for(state, &unit)?;
     let secret = unit_identity_is_secret(state, &unit)?;
     let name = identity_output(state, &name, secret);
     state.push(name);
@@ -118,8 +88,8 @@ fn get_unit_name(state: &mut LuaState) -> LuaResult<u32> {
 
 fn unit_pvp_name(state: &mut LuaState) -> LuaResult<u32> {
     let unit = read_unit_name_token(state)?;
-    let mut name = unit_name_for(state, &unit);
-    if unit == "player" {
+    let mut name = super::group_queries::unit_name_for(state, &unit)?;
+    if canonical_unit(&*borrow_state(state)?, &unit) == "player" {
         let sim = borrow_state(state)?;
         if let Some(format) = sim.title_display_formats.get(&sim.current_title) {
             // INFERRED R88h261: ordinary display without separate PvP rank.
@@ -148,8 +118,9 @@ fn unit_full_name(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Nil);
         return Ok(2);
     }
-    let name = unit_name_for(state, &unit);
-    let second = if unit == "player" {
+    let name = super::group_queries::unit_name_for(state, &unit)?;
+    let is_player = canonical_unit(&*borrow_state(state)?, &unit) == "player";
+    let second = if is_player {
         let sim = borrow_state(state)?;
         if forever {
             sim.player
@@ -167,7 +138,7 @@ fn unit_full_name(state: &mut LuaState) -> LuaResult<u32> {
     state.push(name);
     let second = match second.as_deref() {
         Some(value) => identity_output(state, value, secret),
-        None if forever && unit == "player" => identity_output(state, "", secret),
+        None if forever && is_player => identity_output(state, "", secret),
         None if forever => unresolved_forever_non_player_full_name_second(),
         None => identity_output(state, DEFAULT_REALM_NAME, secret),
     };
@@ -188,7 +159,7 @@ fn unit_class_base(state: &mut LuaState) -> LuaResult<u32> {
             state.push(Val::Nil);
             return Ok(1);
         };
-        match unit.as_str() {
+        match canonical_unit(&sim, &unit) {
             "player" | "pet" | "vehicle" => sim.player.class_index,
             "target" => sim
                 .current_target
@@ -200,13 +171,8 @@ fn unit_class_base(state: &mut LuaState) -> LuaResult<u32> {
                 .as_ref()
                 .map(|target| target.class_index)
                 .unwrap_or(0),
-            other => {
-                if crate::lua_api::globals::unit_api::parse_party_index(other).is_some() {
-                    1
-                } else {
-                    0
-                }
-            }
+            other => super::group_queries::visible_party_member(&sim, other)
+                .map_or(0, |member| member.class_index),
         }
     };
     let (_, class_file, _) = crate::lua_api::game_data::class_info_by_index(class_index);
@@ -515,22 +481,7 @@ fn unit_creature_family(state: &mut LuaState) -> LuaResult<u32> {
 
 fn unit_player_controlled(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
-    let unit = {
-        let sim = borrow_state(state)?;
-        super::unit_api::resolve_mouseover(&sim, &unit).to_owned()
-    };
-    let controlled = match unit.as_str() {
-        "player" | "pet" | "vehicle" => true,
-        "target" => borrow_state(state)?
-            .current_target
-            .as_ref()
-            .is_some_and(|target| target.is_player),
-        "focus" => borrow_state(state)?
-            .current_focus
-            .as_ref()
-            .is_some_and(|target| target.is_player),
-        other => crate::lua_api::globals::unit_api::parse_party_index(other).is_some(),
-    };
+    let controlled = super::unit_probes::is_player_or_their_pet(&*borrow_state(state)?, &unit);
     state.push(Val::Bool(controlled));
     Ok(1)
 }

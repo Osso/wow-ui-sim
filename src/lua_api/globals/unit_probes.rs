@@ -14,9 +14,8 @@
 //! | `player` / `self`      | always true (sim has a player character)             |
 //! | `target`               | `sim.current_target.is_player`                       |
 //! | `focus`                | `sim.current_focus.is_player`                        |
-//! | `partyN` (N=1..4)      | true iff party slot N is populated (PartyMembers are |
+//! | `partyN`, `raidN`      | true iff the group has this member (PartyMembers are |
 //! |                        | player-characters by definition)                     |
-//! | `raid1`..`raid40`      | not supported yet (sim has no raid roster) → false   |
 //! | `mouseover`            | the unit of the unit frame under the pointer         |
 //! | `pet` / `npcN`, etc.   | no sim state → false                                 |
 //!
@@ -29,6 +28,7 @@
 //! behaviour). The sim does not model non-human player controllers yet, so
 //! `UnitIsHumanPlayer` follows the same token resolution as `UnitIsPlayer`.
 
+use crate::lua_api::globals::unit_api::{active_group_member_index, canonical_unit};
 use crate::lua_api::methods::borrow_state;
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::table_set_rust_fn_static;
@@ -66,38 +66,19 @@ fn push_unit_is_player(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn resolve_unit_is_player(sim: &SimState, token: &str) -> bool {
-    let token = crate::lua_api::globals::unit_api::resolve_mouseover(sim, token);
-    if token.eq_ignore_ascii_case("player") || token.eq_ignore_ascii_case("self") {
-        return true;
+    let token = token.to_ascii_lowercase();
+    match canonical_unit(sim, &token) {
+        "player" | "self" => true,
+        "target" => sim.current_target.as_ref().is_some_and(|t| t.is_player),
+        "focus" => sim.current_focus.as_ref().is_some_and(|t| t.is_player),
+        // Each member of the group is a player character; other tokens (pet, npcN) are not.
+        other => active_group_member_index(sim, other).is_some(),
     }
-    if token.eq_ignore_ascii_case("target") {
-        return sim.current_target.as_ref().is_some_and(|t| t.is_player);
-    }
-    if token.eq_ignore_ascii_case("focus") {
-        return sim.current_focus.as_ref().is_some_and(|t| t.is_player);
-    }
-    if let Some(idx) = party_slot_index(token) {
-        // PartyMember entries are always player-characters in the sim.
-        return sim.party_members.get(idx).is_some();
-    }
-    // raidN, pet, npcN, arbitrary tokens → not a player.
-    false
 }
 
-/// Parse `"party1"`..`"party4"` and return the 0-based index, or `None`.
-/// Accepts any ASCII case.
-fn party_slot_index(token: &str) -> Option<usize> {
-    let token = token.as_bytes();
-    if token.len() != 6 || !token[..5].eq_ignore_ascii_case(b"party") {
-        return None;
-    }
-    match token[5] {
-        b'1' => Some(0),
-        b'2' => Some(1),
-        b'3' => Some(2),
-        b'4' => Some(3),
-        _ => None,
-    }
+/// A player character, or the pet or vehicle of the local player.
+pub(crate) fn is_player_or_their_pet(sim: &SimState, token: &str) -> bool {
+    matches!(canonical_unit(sim, token), "pet" | "vehicle") || resolve_unit_is_player(sim, token)
 }
 
 pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
@@ -111,33 +92,4 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
         unit_is_human_player,
     )?;
     Ok(())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::party_slot_index;
-
-    #[test]
-    fn party_slot_index_matches_four_slots() {
-        assert_eq!(party_slot_index("party1"), Some(0));
-        assert_eq!(party_slot_index("party2"), Some(1));
-        assert_eq!(party_slot_index("party3"), Some(2));
-        assert_eq!(party_slot_index("party4"), Some(3));
-    }
-
-    #[test]
-    fn party_slot_index_rejects_out_of_range_and_wrong_shape() {
-        assert_eq!(party_slot_index("party0"), None);
-        assert_eq!(party_slot_index("party5"), None);
-        assert_eq!(party_slot_index("party10"), None);
-        assert_eq!(party_slot_index("partypet"), None);
-        assert_eq!(party_slot_index("raid1"), None);
-        assert_eq!(party_slot_index(""), None);
-    }
-
-    #[test]
-    fn party_slot_index_is_case_insensitive() {
-        assert_eq!(party_slot_index("Party1"), Some(0));
-        assert_eq!(party_slot_index("PARTY2"), Some(1));
-    }
 }

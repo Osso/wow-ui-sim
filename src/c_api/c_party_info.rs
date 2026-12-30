@@ -738,13 +738,14 @@ fn party_member_guid(index: usize) -> String {
 
 #[cfg(not(feature = "retail-12-0-7"))]
 fn party_member_index_from_unit(state: &mut LuaState, unit: &str) -> LuaResult<Option<usize>> {
-    if unit == "player" {
+    use crate::lua_api::globals::unit_api::{active_group_member_index, canonical_unit};
+    let sim = borrow_state(state)?;
+    if canonical_unit(&sim, unit) == "player" {
         return Ok(None);
     }
-    if let Some(index) = crate::lua_api::globals::unit_api::parse_party_index(unit) {
+    if let Some(index) = active_group_member_index(&sim, unit) {
         return Ok(Some(index));
     }
-    let sim = borrow_state(state)?;
     Ok(sim
         .party_members
         .iter()
@@ -764,24 +765,7 @@ fn c_party_info_uninvite_unit(state: &mut LuaState) -> LuaResult<u32> {
     }
     #[cfg(not(feature = "retail-12-0-7"))]
     {
-        let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
-        let removed = {
-            let mut sim = borrow_state_mut(state)?;
-            if let Some(index) = crate::lua_api::globals::unit_api::parse_party_index(&unit)
-                && index < sim.party_members.len()
-            {
-                sim.party_members.remove(index);
-                true
-            } else {
-                let before = sim.party_members.len();
-                sim.party_members.retain(|member| member.name != unit);
-                before != sim.party_members.len()
-            }
-        };
-        if removed {
-            crate::lua_api::globals::group_verbs::push_event(state, "GROUP_ROSTER_UPDATE")?;
-        }
-        Ok(0)
+        crate::lua_api::globals::group_verbs::uninvite_unit(state)
     }
 }
 
