@@ -143,7 +143,7 @@ fn set_cvar_fires_cvar_update_after_storing_value() {
     assert_eq!(result, "CVAR_UPDATE:runtimeEventProbe:new:new");
 }
 
-/// The captures know `farClip` only in lower case; stock callbacks compare the name exactly.
+/// The captures know `nameplateShowAllPersonalAuras` only in lower case; stock callbacks compare the name exactly.
 #[test]
 fn the_event_does_not_carry_the_lower_case_key_of_a_capture() {
     let updates: String = env()
@@ -155,12 +155,12 @@ fn the_event_does_not_carry_the_lower_case_key_of_a_capture() {
             frame:SetScript("OnEvent", function(_, _, name, value)
                 table.insert(updates, name .. "=" .. value)
             end)
-            C_CVar.SetCVar("farClip", "123")
+            C_CVar.SetCVar("nameplateShowAllPersonalAuras", "123")
             return table.concat(updates, " ")
             "#,
         )
         .unwrap();
-    assert_eq!(updates, "farClip=123");
+    assert_eq!(updates, "nameplateShowAllPersonalAuras=123");
 }
 
 /// The stock registry finds its callbacks and cached values by the exact name of the event.
@@ -173,7 +173,7 @@ fn the_stock_registry_follows_a_name_known_only_from_a_capture() {
         let actual: (bool, String, String) = env
             .eval(
                 r#"
-                local name = "farClip"
+                local name = "nameplateShowAllPersonalAuras"
                 CVarCallbackRegistry:SetCVarCachable(name)
                 local before = CVarCallbackRegistry:GetCVarValue(name)
                 local called
