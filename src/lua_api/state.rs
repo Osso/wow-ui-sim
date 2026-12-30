@@ -1548,7 +1548,7 @@ macro_rules! build_empty_sim_state {
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             death_release_positions: HashMap::new(),
             active_trade: None,
-            #[cfg(collections_api)]
+            #[cfg(not(feature = "client-wrath"))]
             current_arena_season: 0,
             pickup_trade_money_restricted: false,
             #[cfg(any(

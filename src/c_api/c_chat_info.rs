@@ -26,10 +26,18 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "IsLoggingChat", is_logging_chat)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     table_set_rust_fn_static(state, namespace, "IsLoggingCombat", is_logging_combat)?;
+    #[cfg(classic_client_api)]
+    table_set_rust_fn_static(state, namespace, "ReportServerLag", report_server_lag)?;
     // Forever 70707 ChatInfoDocumentation.lua:485 declares the same expression arguments.
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     super::chat_expressions::register(state)?;
     Ok(())
+}
+
+/// `/perfreport`: a report to the server without an answer. The simulator has no server.
+#[cfg(classic_client_api)]
+fn report_server_lag(_state: &mut LuaState) -> LuaResult<u32> {
+    Ok(0)
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

@@ -152,3 +152,19 @@ fn the_world_map_shows_the_members_of_a_small_party() {
         assert(units.player and units.party1 and not units.party2)
     "#);
 }
+
+#[test]
+fn the_arena_team_commands_find_no_team() {
+    run(r#"
+        for _, command in ipairs({ 'TEAM_INVITE', 'TEAM_QUIT', 'TEAM_UNINVITE', 'TEAM_CAPTAIN', 'TEAM_DISBAND' }) do
+            SecureCmdList[command]('2 Ada')
+        end
+        assert(not GetCurrentArenaSeasonUsesTeams())
+        assert(not StaticPopup_Visible('CONFIRM_TEAM_DISBAND'))
+    "#);
+}
+
+#[test]
+fn the_performance_report_command_runs() {
+    run("SlashCmdList.PERFREPORT('')");
+}

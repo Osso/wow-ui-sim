@@ -137,10 +137,6 @@ if rawget(_G, "GetActionBarToggles") == nil then
   end
 end
 
-if rawget(_G, "GetCurrentArenaSeasonUsesTeams") == nil then
-  function GetCurrentArenaSeasonUsesTeams() return false end
-end
-
 if rawget(_G, "GetQuestLogSelection") == nil then
   function GetQuestLogSelection() return 0 end
 end

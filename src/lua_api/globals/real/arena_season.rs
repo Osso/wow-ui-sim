@@ -1,4 +1,5 @@
-//! `GetCurrentArenaSeason()`: the season number that the host supplies. Zero: no season.
+//! `GetCurrentArenaSeason()`: the season number that the host supplies. Zero: no season. Wrath has its own Lua
+//! function.
 //!
 //! Undeclared: Retail and PTR `Mainline/Blizzard_PVPUI.lua:1242`, Forever
 //! `Camelot/PVPRankFrame.lua:101`, Mists `Cata/PVPFrame.lua:422`.
@@ -9,16 +10,26 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
 pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
-    #[cfg(feature = "client-mists")]
-    LuaApiMut::register_function(lua, "GetArenaTeam", arena_team)?;
+    #[cfg(classic_client_api)]
+    {
+        LuaApiMut::register_function(lua, "GetArenaTeam", arena_team)?;
+        LuaApiMut::register_function(lua, "GetCurrentArenaSeasonUsesTeams", season_uses_teams)?;
+    }
     LuaApiMut::register_function(lua, "GetCurrentArenaSeason", current_season)
 }
 
-/// `GetArenaTeam(id)`: the seasons of Mists have no arena teams, so the player has none.
+/// `GetArenaTeam(id)`: Mists, Era and Anniversary have no arena teams, so the player has none.
 /// INFERRED: the first value, the team name, is nil then (`Classic/PVPFrameBase.lua:376,603`).
-#[cfg(feature = "client-mists")]
+#[cfg(classic_client_api)]
 fn arena_team(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Nil);
+    Ok(1)
+}
+
+/// `GetCurrentArenaSeasonUsesTeams()`: INFERRED false, for the seasons of these clients have none.
+#[cfg(classic_client_api)]
+fn season_uses_teams(state: &mut LuaState) -> LuaResult<u32> {
+    state.push(Val::Bool(false));
     Ok(1)
 }
 

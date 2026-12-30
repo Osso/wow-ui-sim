@@ -136,7 +136,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     let builder = super::real::mists_eclipse::register_admin(builder)?;
     #[cfg(feature = "client-mists")]
     let builder = super::real::mists_pvp_queues::register_admin(builder)?;
-    #[cfg(collections_api)]
+    #[cfg(not(feature = "client-wrath"))]
     let builder = super::real::arena_season::register_admin(builder)?;
     let admin_val = builder.build();
 

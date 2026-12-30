@@ -145,14 +145,6 @@ static GLOBAL_ZERO_STUBS: &[&str] = &[
     // SimState-backed in battlefield_lfg_probes.rs, not stubs.
     // GetContainerNumFreeSlots is SimState-backed in inventory_counts.rs,
     // not a stub.
-    #[cfg(not(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever",
-        feature = "client-wrath",
-        feature = "client-mists"
-    )))]
-    "GetCurrentArenaSeason",
     // GetCursorPosition is SimState-backed in real/mouse_probes.rs, not a stub.
     // GetArenaOpponentSpec lives in workarounds::temporary, not a
     // generated zero stub.

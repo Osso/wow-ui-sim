@@ -99,7 +99,7 @@ fn register_bootstrap_client_globals(
     super::real::client_info::register_all(lua)?;
     #[cfg(any(modern_retail_api, classic_client_api))]
     crate::lua_api::workarounds::permanent::absent_client_services::register(lua)?;
-    #[cfg(collections_api)]
+    #[cfg(not(feature = "client-wrath"))]
     super::real::arena_season::register(lua)?;
     #[cfg(not(feature = "client-wrath"))]
     super::real::expansion_display::register(lua)?;
