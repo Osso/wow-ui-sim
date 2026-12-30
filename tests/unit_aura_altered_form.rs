@@ -1,6 +1,6 @@
 //! Bounded row407 contract; defaults, identity misses and strict input errors
 //! are INFERRED simulator policies, not native-client observations.
-#![cfg(feature = "unit-aura-queries")]
+#![cfg(any(feature = "unit-aura-queries", classic_client_api))]
 
 use rilua::LuaApiMut;
 use rilua::table_security::wrap_host_secret_string;
@@ -36,6 +36,20 @@ fn install_host_secret_unit(env: &WowLuaEnv) {
     let inserted = lua.set_global_val("SecretAlteredFormUnit", secret);
     lua.state_mut().pop();
     inserted.expect("root actual host-secret unit STRING");
+}
+
+/// The stock mount journal calls the global without a unit.
+#[cfg(classic_client_api)]
+#[test]
+fn the_global_answers_for_the_player_without_a_unit() {
+    let env = fixture_env();
+    for wants in [false, true] {
+        env.state().borrow_mut().player.wants_altered_form = wants;
+        env.exec(&format!(
+            "assert(WantsAlteredForm() == {wants} and WantsAlteredForm('player') == {wants})"
+        ))
+        .unwrap();
+    }
 }
 
 #[test]

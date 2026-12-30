@@ -720,7 +720,7 @@ pub(crate) mod c_ui_color;
 pub mod c_ui_file_asset;
 #[cfg(modern_retail_api)]
 mod c_unavailable_services;
-#[cfg(feature = "unit-aura-queries")]
+#[cfg(any(feature = "unit-aura-queries", classic_client_api))]
 pub(crate) mod c_unit_aura_altered_form;
 pub mod c_unit_aura_classification;
 #[cfg(feature = "unit-aura-queries")]

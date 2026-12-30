@@ -2,6 +2,8 @@
 
 `C_UnitAuras.WantsAlteredForm(unit: string) -> wantsAlteredForm: bool` reads explicit player input. Cached retail `Blizzard_APIDocumentationGenerated/UnitAuraDocumentation.lua` declares one unit token, one boolean and `SecretArguments = "AllowedWhenUntainted"`. Patch source `data/patch-api/sources/12.0.5-api-changes.txt:407` changes `AllowedWhenTainted` to `AllowedWhenUntainted` (exact row `global api-C_UnitAuras-WantsAlteredForm-407`). Input lives in `src/lua_api/state_types/character_world.rs`; `src/c_api/c_unit_aura_altered_form.rs` owns the `retail-12-0-5` producer. See [query implementation](../wiki/systems/lua-api.md#retail-1205-altered-form-query).
 
+Mists, Era and Anniversary have this function and the global `WantsAlteredForm(unit)`. INFERRED: without a unit the global answers for the player (`Blizzard_MountCollection.lua:435`).
+
 ## What it must do
 
 ### State and query
