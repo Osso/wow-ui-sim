@@ -412,14 +412,6 @@ impl TextureManager {
         self.sub_cache.get(&key)
     }
 
-    #[cfg(test)]
-    pub fn insert_test_texture(&mut self, wow_path: &str, data: TextureData) {
-        let normalized = normalize_wow_path(wow_path);
-        self.size_cache
-            .insert(normalized.clone(), (data.width, data.height));
-        self.cache.insert(normalized, data);
-    }
-
     /// Resolve a WoW texture path to a file system path.
     pub fn resolve_path(&self, normalized_path: &str) -> Option<PathBuf> {
         self.source_index.borrow_mut().begin_resolution();
@@ -587,8 +579,8 @@ mod tests {
     fn cropped_sub_region_uses_persistent_cache_without_base_texture() {
         let root = tempfile::tempdir().unwrap();
         let mut source_mgr = crate::texture::TextureManager::new();
-        source_mgr.insert_test_texture(
-            "Interface/Foo/Atlas",
+        source_mgr.cache.insert(
+            "Interface/Foo/Atlas".to_string(),
             TextureData {
                 width: 2,
                 height: 2,

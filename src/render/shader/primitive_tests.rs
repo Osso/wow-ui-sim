@@ -13,6 +13,21 @@ use iced::widget::shader::{Pipeline, Primitive as ShaderPrimitive, Viewport};
 use iced::{Point, Rectangle, Size};
 use std::sync::{Arc, Mutex};
 
+/// A manager over a temporary addon root that holds one PNG of a single byte value.
+fn manager_with_png(
+    name: &str,
+    width: u32,
+    height: u32,
+    value: u8,
+) -> (tempfile::TempDir, crate::texture::TextureManager) {
+    let root = tempfile::tempdir().unwrap();
+    image::RgbaImage::from_pixel(width, height, image::Rgba([value; 4]))
+        .save(root.path().join(format!("{name}.png")))
+        .unwrap();
+    let mgr = crate::texture::TextureManager::new().with_addons_path(root.path());
+    (root, mgr)
+}
+
 #[test]
 fn decode_crop_request_rejects_malformed_coords() {
     let mut mgr = crate::texture::TextureManager::new();
@@ -79,21 +94,13 @@ fn a_missing_file_is_logged_once_for_all_its_parts() {
 
 #[test]
 fn decode_crop_request_uses_cached_texture_dimensions() {
-    let mut mgr = crate::texture::TextureManager::new();
-    mgr.insert_test_texture(
-        r"Interface\Foo\Bar",
-        crate::texture::TextureData {
-            width: 200,
-            height: 100,
-            pixels: Arc::<[u8]>::from(vec![0; 200 * 100 * 4]),
-        },
-    );
+    let (_root, mut mgr) = manager_with_png("primitive-sized", 200, 100, 0);
     let decoded = decode_crop_request(
         &mut mgr,
-        r"Interface\Foo\Bar@crop:0.100000,0.600000,0.200000,0.700000",
+        r"Interface\AddOns\primitive-sized@crop:0.100000,0.600000,0.200000,0.700000",
     )
     .expect("crop request should decode");
-    assert_eq!(decoded.0, r"Interface\Foo\Bar");
+    assert_eq!(decoded.0, r"Interface\AddOns\primitive-sized");
     assert_eq!(decoded.1, 20);
     assert_eq!(decoded.2, 20);
     assert_eq!(decoded.3, 100);
@@ -102,19 +109,11 @@ fn decode_crop_request_uses_cached_texture_dimensions() {
 
 #[test]
 fn load_texture_prefer_bc_reuses_cached_rgba_buffer() {
-    let mut mgr = crate::texture::TextureManager::new();
-    let cached_pixels = Arc::<[u8]>::from(vec![0xaa; 4 * 4 * 4]);
-    mgr.insert_test_texture(
-        r"Interface\Foo\Cached",
-        crate::texture::TextureData {
-            width: 4,
-            height: 4,
-            pixels: Arc::clone(&cached_pixels),
-        },
-    );
+    let (_root, mut mgr) = manager_with_png("primitive-cached", 4, 4, 0xaa);
+    let path = r"Interface\AddOns\primitive-cached";
+    let cached_pixels = Arc::clone(&mgr.load(path).expect("PNG should load").pixels);
 
-    let loaded = load_texture_prefer_bc(&mut mgr, r"Interface\Foo\Cached")
-        .expect("cached RGBA texture should load");
+    let loaded = load_texture_prefer_bc(&mut mgr, path).expect("cached RGBA texture should load");
     let LoadedTexture::Rgba(upload) = loaded else {
         panic!("plain cached texture should stay on the RGBA upload path");
     };
@@ -128,22 +127,14 @@ fn load_texture_prefer_bc_reuses_cached_rgba_buffer() {
 
 #[test]
 fn load_texture_prefer_bc_reuses_cached_crop_buffer() {
-    let mut mgr = crate::texture::TextureManager::new();
-    mgr.insert_test_texture(
-        r"Interface\Foo\CropSource",
-        crate::texture::TextureData {
-            width: 8,
-            height: 8,
-            pixels: Arc::<[u8]>::from(vec![0xbb; 8 * 8 * 4]),
-        },
-    );
-
-    let crop_path = r"Interface\Foo\CropSource@crop:0.250000,0.750000,0.250000,0.750000";
+    let (_root, mut mgr) = manager_with_png("primitive-crop-source", 8, 8, 0xbb);
+    let crop_path =
+        r"Interface\AddOns\primitive-crop-source@crop:0.250000,0.750000,0.250000,0.750000";
     let _ = mgr
-        .load_sub_region(r"Interface\Foo\CropSource", 2, 2, 4, 4)
+        .load_sub_region(r"Interface\AddOns\primitive-crop-source", 2, 2, 4, 4)
         .expect("crop should populate the sub-region cache");
     let cached_crop_ptr = mgr
-        .load_sub_region(r"Interface\Foo\CropSource", 2, 2, 4, 4)
+        .load_sub_region(r"Interface\AddOns\primitive-crop-source", 2, 2, 4, 4)
         .expect("crop should stay cached");
     let cached_crop_ptr = cached_crop_ptr.pixels.as_ptr();
 
@@ -162,17 +153,9 @@ fn load_texture_prefer_bc_reuses_cached_crop_buffer() {
 
 #[test]
 fn load_texture_prefer_bc_cached_crop_request_skips_crop_decode_work() {
-    let mut mgr = crate::texture::TextureManager::new();
-    mgr.insert_test_texture(
-        r"Interface\Foo\CropSource",
-        crate::texture::TextureData {
-            width: 8,
-            height: 8,
-            pixels: Arc::<[u8]>::from(vec![0xbb; 8 * 8 * 4]),
-        },
-    );
-
-    let crop_path = r"Interface\Foo\CropSource@crop:0.250000,0.750000,0.250000,0.750000";
+    let (_root, mut mgr) = manager_with_png("primitive-crop-source", 8, 8, 0xbb);
+    let crop_path =
+        r"Interface\AddOns\primitive-crop-source@crop:0.250000,0.750000,0.250000,0.750000";
     let _ = load_texture_prefer_bc_with_telemetry(&mut mgr, crop_path)
         .0
         .expect("first crop request should populate the crop-request cache");
