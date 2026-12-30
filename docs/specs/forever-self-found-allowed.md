@@ -29,4 +29,4 @@
 
 ## Out of scope
 
-- The PTR `game_rules.self_found_allowed` Boolean remains separate from `rules[GameRuleKey::Id(22)]`; this change does not synchronize or unify those stores.
+- PTR reads the same rule 22 through `src/c_api/ptr_i4_game_rules.rs`.

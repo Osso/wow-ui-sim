@@ -56,8 +56,6 @@ pub struct GameRulesState {
     /// Sparse rules keyed by Enum ID or a required legacy name. Missing = inactive.
     pub rules: HashMap<GameRuleKey, GameRuleValue>,
     /// Supplied PTR capabilities, not inferred native realm/account defaults.
-    pub hardcore_active: bool,
-    pub self_found_allowed: bool,
     pub sd_hd_toggle_enabled: bool,
     pub account_has_sd_enabled: bool,
     /// Splash screen values of the server, PTR only (answer 465). `None` when it sent none.
@@ -90,8 +88,6 @@ impl Default for GameRulesState {
             display: Default::default(),
             rule_set_marker: 0,
             rules: starting_rules(),
-            hardcore_active: false,
-            self_found_allowed: false,
             sd_hd_toggle_enabled: false,
             account_has_sd_enabled: false,
             splash_game_mode: None,
