@@ -1,6 +1,6 @@
 //! Instance identities passed to generated XML Lua as data, never source text.
 
-use super::helpers::{escape_lua_string, resolve_anchor_offset};
+use super::helpers::{XML_HELPER_LOCALS, escape_lua_string, resolve_anchor_offset};
 use crate::lua_api::frame::methods::button_anchor_hierarchy as regions;
 use crate::lua_api::globals::template::direct;
 use crate::lua_api::loader_env::GeneratedChunkArg;
@@ -10,9 +10,25 @@ use rilua::vm::closure::RustFn;
 #[derive(Default)]
 pub(super) struct XmlLuaArgs {
     pub values: Vec<GeneratedChunkArg>,
+    uses_helpers: bool,
 }
 
 impl XmlLuaArgs {
+    /// Note that a region chunk contains `code`, which calls the XML helpers unless it is empty.
+    pub fn with_helpers(&mut self, code: String) -> String {
+        self.uses_helpers |= !code.is_empty();
+        code
+    }
+
+    /// The helper locals that a region chunk declares.
+    pub fn helper_locals(&self) -> &'static str {
+        if self.uses_helpers {
+            XML_HELPER_LOCALS
+        } else {
+            ""
+        }
+    }
+
     fn positional_count(&self) -> usize {
         self.values
             .iter()

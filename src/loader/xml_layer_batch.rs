@@ -50,7 +50,7 @@ impl LayerBatch {
     fn create_regions(&self, env: &LoaderEnv<'_>, parent: &str) -> Result<Vec<u64>, LoadError> {
         let code = format!("local __regions = {{}}\n{}return __regions", self.code);
         let results = env
-            .exec_generated(&code, &self.args.values)
+            .exec_generated(&code, &self.args.values, self.args.helper_locals())
             .map_err(|e| LoadError::Lua(format!("layer children on {parent}: {e}")))?;
         let [rilua::Val::Table(table)] = results.as_slice() else {
             return Err(LoadError::Lua(format!("missing regions for {parent}")));
