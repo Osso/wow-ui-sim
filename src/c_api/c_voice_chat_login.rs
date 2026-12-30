@@ -139,11 +139,21 @@ fn optional_string_arg(state: &mut LuaState, index: i32) -> LuaResult<Option<Str
     }
 }
 
+/// `ClubStreamId` (VoiceChatDocumentation.lua:177) is an opaque string id.
+/// String ids and integral numbers (1e7f03286e) both select it; a number is
+/// compared as its decimal text, as Lua string coercion would produce.
+pub(super) fn stream_id_arg(state: &LuaState, index: i32) -> LuaResult<String> {
+    match Val::from_stack(state, index)? {
+        Val::Num(n) if n.fract() == 0.0 => Ok(format!("{n:.0}")),
+        _ => String::from_stack(state, index),
+    }
+}
+
 fn optional_stream_id_arg(state: &mut LuaState, index: i32) -> LuaResult<Option<String>> {
     if matches!(stack_val(state, index), Val::Nil) {
         Ok(None)
     } else {
-        super::c_voice_chat_channels::stream_id_arg(state, index).map(Some)
+        stream_id_arg(state, index).map(Some)
     }
 }
 
