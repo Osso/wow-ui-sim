@@ -2,6 +2,7 @@
 
 import fcntl
 import importlib.util
+import io
 import json
 import os
 from pathlib import Path
@@ -1532,6 +1533,33 @@ sys.exit(runner.run(sys.argv[2], 1, sys.argv[3], "ptr"))
         self.assertEqual(owner.read_text(), 'another owner')
         self.assertFalse((self.home / 'slot-argv.json').exists())
         self.assertIn('owner', (result.stdout + result.stderr).lower())
+
+    def test_capacity_refusal_after_the_build_is_asked_again_until_the_limit(self):
+        for refusals, granted in ((2, True), (1000, False)):
+            with self.subTest(refusals=refusals):
+                runner = self.load_runner()
+                clock, calls = [0], []
+
+                def require(*_):
+                    calls.append(1)
+                    if len(calls) <= refusals:
+                        raise ValueError('capacity refused: busy')
+
+                def sleep(seconds):
+                    clock[0] += seconds
+
+                log = io.StringIO()
+                with patch.object(runner, 'require_capacity', require), \
+                     patch.object(runner.time, 'monotonic', lambda: clock[0]), \
+                     patch.object(runner.time, 'sleep', sleep):
+                    if granted:
+                        runner.wait_for_capacity(self.sha, 'ptr', log)
+                        self.assertEqual(len(calls), 3)
+                    else:
+                        with self.assertRaisesRegex(ValueError, 'capacity refused'):
+                            runner.wait_for_capacity(self.sha, 'ptr', log)
+                        self.assertEqual(clock[0], 30 * 60)
+                self.assertIn('waiting: capacity refused: busy', log.getvalue())
 
     def test_capacity_refusal_does_not_claim_slot(self):
         write_executable(self.home / '.worktrees/logs/capacity.sh',

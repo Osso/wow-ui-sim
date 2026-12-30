@@ -32,6 +32,7 @@ JOBS = os.environ.get("FULL_SUITE_JOBS", "16")
 INTEGRATION_JOBS = os.environ.get("FULL_SUITE_INTEGRATION_JOBS", "3")
 MAX_TEST_CPUS = 16
 MAX_TEST_MEM_GIB = 24
+CAPACITY_WAIT_SECONDS = 30 * 60
 GIB = 1024 ** 3
 INTEGRATION_TARGET = re.compile(r"integration_\d+")
 # The client features do not enable the capability of the target prefork_full_ui.
@@ -145,6 +146,20 @@ def require_capacity(sha, profile):
     result = subprocess.run([str(capacity)], env=env, capture_output=True, text=True)
     if result.returncode or "| ADD:" not in result.stdout:
         raise ValueError(f"capacity refused: {result.stdout.strip()} {result.stderr.strip()}")
+
+
+def wait_for_capacity(sha, profile, log):
+    """After a good build a refusal is no reason to lose the run: ask again for CAPACITY_WAIT_SECONDS."""
+    deadline = time.monotonic() + CAPACITY_WAIT_SECONDS
+    while True:
+        try:
+            return require_capacity(sha, profile)
+        except ValueError as refusal:
+            if time.monotonic() >= deadline:
+                raise
+            log.write(f"waiting: {refusal}\n")
+            log.flush()
+            time.sleep(30)
 
 
 @contextmanager
@@ -838,7 +853,7 @@ def run(ref, build_jobs, target_dir, profile="retail", optional=False,
                     phase = "build"
                     receipt = build(checkout, target_dir, sha, profile, build_jobs, owner, log, optional)
                     phase = "setup"
-                    require_capacity(sha, profile)
+                    wait_for_capacity(sha, profile, log)
                     test_slice = f"agents-fullsuite-{time.time_ns()}.slice"
                     result["test_slice"] = test_slice
                     configure_test_slice(test_slice, budget)
