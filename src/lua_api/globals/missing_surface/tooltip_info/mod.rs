@@ -16,7 +16,7 @@ mod unit;
 
 use super::ensure_namespace;
 use crate::lua_api::methods::{
-    call_function_state, create_string, table_get, table_set, val_to_string,
+    call_function_state, create_string, registry_set, table_get, table_set, val_to_string,
 };
 use crate::lua_bridge::table_set_rust_fn_static;
 pub(crate) use builders::OwnedPresentation;
@@ -68,8 +68,13 @@ pub(super) fn register_pet_info_surface(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
+/// The registry name of the `C_TooltipInfo` table: the `GameTooltip` methods of clients without
+/// that global use it too.
+pub(crate) const TOOLTIP_GETTERS: &str = "__wow_tooltip_getters";
+
 fn register_c_tooltip_info(state: &mut LuaState) -> LuaResult<()> {
     let table_ref = ensure_namespace(state, "C_TooltipInfo")?;
+    registry_set(state, TOOLTIP_GETTERS, Val::Table(table_ref));
     #[cfg(feature = "client-ptr")]
     crate::c_api::c_tooltip_info_aura_instance::link_ptr_secure_table(state, table_ref)?;
     register_mainline_tooltip_info(state, table_ref)?;

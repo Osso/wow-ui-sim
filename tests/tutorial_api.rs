@@ -5,7 +5,7 @@ fn env() -> WowLuaEnv {
 }
 
 #[test]
-#[cfg(not(modern_retail_api))]
+#[cfg(feature = "client-wrath")]
 fn c_tutorial_flags_round_trip_and_documented_helpers_exist() {
     let env = env();
     let result: String = env

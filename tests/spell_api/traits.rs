@@ -35,6 +35,7 @@ fn test_traits_get_config_id_by_tree_id() {
     assert_eq!((id, class_values), (SKYRIDING_CONFIG, 0));
 }
 
+#[cfg(not(classic_client_api))]
 #[test]
 fn test_traits_get_config_info() {
     let env = env();
@@ -177,6 +178,7 @@ fn test_traits_get_entry_info_nil() {
     assert!(is_nil);
 }
 
+#[cfg(not(classic_client_api))]
 #[test]
 fn test_traits_get_condition_info_exposes_condition_shape() {
     let env = env();
@@ -405,6 +407,7 @@ fn test_traits_get_trait_system_flags_for_class_config() {
     assert_eq!(flags, if FOREVER { 1 } else { 0 });
 }
 
+#[cfg(not(classic_client_api))]
 #[test]
 fn test_traits_can_purchase_rank() {
     let env = env();
@@ -426,6 +429,7 @@ fn test_traits_can_purchase_rank() {
     assert!(can);
 }
 
+#[cfg(not(classic_client_api))]
 #[test]
 fn test_traits_can_purchase_rank_matches_node_info() {
     let env = env();
@@ -449,6 +453,7 @@ fn test_traits_can_purchase_rank_matches_node_info() {
     assert_eq!(result, "ok");
 }
 
+#[cfg(not(classic_client_api))]
 #[test]
 fn test_traits_staged_changes_are_visible_after_purchase() {
     let env = env();

@@ -1,4 +1,5 @@
 //! Catalog-backed numeric icons, explicit nil misses and sourced input policy.
+#![cfg(not(classic_client_api))]
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 /// Fireball, and Healing Potion.

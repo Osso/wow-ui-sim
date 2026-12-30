@@ -1,3 +1,4 @@
+#![cfg(not(classic_client_api))]
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn env() -> WowLuaEnv {
@@ -7,13 +8,13 @@ fn env() -> WowLuaEnv {
 #[test]
 fn navigation_fallbacks_return_safe_empty_defaults() {
     let env = env();
-    let (
-        was_clamped,
-        target_state,
-        has_screen_position,
-        distance,
-        frame_is_nil,
-    ): (bool, i32, bool, i32, bool) = env
+    let (was_clamped, target_state, has_screen_position, distance, frame_is_nil): (
+        bool,
+        i32,
+        bool,
+        i32,
+        bool,
+    ) = env
         .eval(
             r#"
             return

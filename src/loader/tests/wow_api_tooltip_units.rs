@@ -3,6 +3,7 @@ use super::*;
 #[test]
 fn test_c_tooltip_info_get_unit_returns_player_and_target_tooltips() {
     let env = WowLuaEnv::new().unwrap();
+    env.publish_tooltip_getters_for_tests();
     seed_c_tooltip_info_test_state(&env);
     let (player_name, player_level, player_race, player_class, player_color) = {
         let state = env.state().borrow();
@@ -131,6 +132,7 @@ fn supply_world_loot_for_tooltip(env: &WowLuaEnv, spell_id: u32, under_cursor: b
 #[test]
 fn test_c_tooltip_info_get_world_cursor_returns_spell_tooltip_with_world_loot_fields() {
     let env = WowLuaEnv::new().unwrap();
+    env.publish_tooltip_getters_for_tests();
     supply_world_loot_for_tooltip(&env, 19750, true);
     let has_real_tooltip: bool = env
         .eval(
@@ -161,6 +163,7 @@ fn test_c_tooltip_info_get_world_cursor_returns_spell_tooltip_with_world_loot_fi
 #[test]
 fn test_c_tooltip_info_get_world_loot_object_returns_spell_tooltip_with_world_loot_fields() {
     let env = WowLuaEnv::new().unwrap();
+    env.publish_tooltip_getters_for_tests();
     supply_world_loot_for_tooltip(&env, 19750, false);
     let has_real_tooltip: bool = env
         .eval(
@@ -191,6 +194,7 @@ fn test_c_tooltip_info_get_world_loot_object_returns_spell_tooltip_with_world_lo
 #[test]
 fn test_c_tooltip_info_get_action_returns_spell_tooltip_for_spell_slots() {
     let env = WowLuaEnv::new().unwrap();
+    env.publish_tooltip_getters_for_tests();
     // R81 Q2: keep the original cost/cast positions using final host helper outputs.
     {
         let mut sim = env.state().borrow_mut();

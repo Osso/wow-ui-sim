@@ -1,6 +1,7 @@
 use super::env_with_protection_ui;
 
 post_wrath_ui_fixture! {
+#[cfg(not(classic_client_api))]
 #[test]
 fn test_class_talent_edges_render_below_visible_talent_buttons() {
     let env = env_with_protection_ui();
@@ -160,6 +161,7 @@ fn a_stock_edge_runs_from_the_parent_talent_to_the_talent_that_it_unlocks() {
 }
 
 post_wrath_ui_fixture! {
+#[cfg(not(classic_client_api))]
 #[test]
 fn test_button_frame_level_change_relevels_connected_edges_on_update() {
     let env = env_with_protection_ui();

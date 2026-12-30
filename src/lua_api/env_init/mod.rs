@@ -80,6 +80,7 @@ pub(super) fn init_lua_state(
     enums::seal_generated_enums(lua)?;
     enums::publish_enums_for_screen(lua.state_mut(), bootstrap_screen);
     api_surface_wrapper::wrap_undeclared_c_functions(lua)?;
+    crate::c_api::absent_namespaces::remove(lua.state_mut())?;
     copy_legacy_unit_globals_to_secureenv(lua)?;
     let screen_kind = state.borrow().screen_kind;
     install_secure_runtime_surface(lua, screen_kind)?;

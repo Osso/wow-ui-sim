@@ -34,6 +34,7 @@ tooltip_selection_getters_fixture! {
         .unwrap();
     }
 
+    #[cfg(modern_retail_api)]
     #[test]
     fn tooltip_azerite_power_unknown_power_is_a_miss() {
         let env = tooltip_full_env_helpers::load_full_env_without_post_load();

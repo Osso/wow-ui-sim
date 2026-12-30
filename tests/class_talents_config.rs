@@ -16,6 +16,7 @@ fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
 
+#[cfg(not(classic_client_api))]
 #[test]
 fn get_active_config_id_returns_protection_default() {
     let env = env();
@@ -33,6 +34,7 @@ fn get_active_config_id_returns_protection_default() {
     );
 }
 
+#[cfg(not(classic_client_api))]
 #[cfg(not(feature = "client-wowforever"))]
 #[test]
 fn get_config_ids_by_spec_id_returns_two_configs_per_paladin_spec() {
@@ -71,6 +73,7 @@ fn a_new_forever_character_has_no_loadouts() {
     .unwrap();
 }
 
+#[cfg(not(classic_client_api))]
 #[test]
 fn get_config_ids_by_spec_id_returns_empty_for_unknown_spec() {
     let env = env();
@@ -106,6 +109,7 @@ fn get_hero_talent_specs_for_class_spec_returns_array_and_level() {
     assert_eq!(level_for_b, 71, "second return is the unlock level");
 }
 
+#[cfg(not(classic_client_api))]
 #[test]
 fn get_trait_tree_for_spec_returns_tree_id() {
     let env = env();
@@ -222,6 +226,7 @@ fn forever_has_no_skyriding_config_and_finds_a_legacy_config_by_system() {
         .unwrap();
 }
 
+#[cfg(not(classic_client_api))]
 #[test]
 fn get_trait_tree_for_unknown_spec_returns_nil() {
     let env = env();

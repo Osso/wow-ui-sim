@@ -9,6 +9,7 @@ fn env() -> WowLuaEnv {
 #[test]
 fn tooltip_spell_identity_survives_missing_local_metadata() {
     let env = env();
+    env.publish_tooltip_getters_for_tests();
     env.state().borrow_mut().action_bars.insert(5, 999999999);
     // Clean room answer 238: no value on Retail, PTR and Forever.
     let unknown_spell_has_data = ACTIVE.is_classic();
@@ -49,6 +50,7 @@ fn tooltip_spell_identity_survives_missing_local_metadata() {
 #[test]
 fn hyperlink_unit_guids_do_not_invent_lookup_rows() {
     let env = env();
+    env.publish_tooltip_getters_for_tests();
     let target_guid = "Creature-0-0-0-0-12345-0000000000";
     {
         let mut sim = env.state().borrow_mut();
@@ -90,6 +92,7 @@ fn hyperlink_unit_guids_do_not_invent_lookup_rows() {
 #[test]
 fn missing_unit_hyperlink_does_not_invent_rows_on_retry() {
     let env = env();
+    env.publish_tooltip_getters_for_tests();
     env.exec(
         r#"
         -- R82 Q2 UNKNOWN object lookup; native miss arity/shape is not asserted.
@@ -107,6 +110,7 @@ fn missing_unit_hyperlink_does_not_invent_rows_on_retry() {
 #[test]
 fn hyperlink_unmodelled_links_do_not_invent_rows_or_change_item_spell() {
     let env = env();
+    env.publish_tooltip_getters_for_tests();
     env.exec(
         r#"
         -- R82 Q1/Q2 UNKNOWN: malformed cases and native miss shape remain unmodelled.
@@ -127,6 +131,7 @@ fn hyperlink_unmodelled_links_do_not_invent_rows_or_change_item_spell() {
 #[test]
 fn tooltip_item_and_toy_payloads_retain_modeled_identity() {
     let env = env();
+    env.publish_tooltip_getters_for_tests();
     env.exec(
         r#"
         local item = C_TooltipInfo.GetItemByID(6948)
@@ -146,6 +151,7 @@ fn tooltip_item_and_toy_payloads_retain_modeled_identity() {
 #[cfg(not(modern_retail_api))]
 fn c_tooltip_info_item_source_aliases_delegate_to_existing_paths() {
     let env = env();
+    env.publish_tooltip_getters_for_tests();
     let result: String = env
         .eval(
             r#"

@@ -135,6 +135,7 @@ fn mists_getter_title(env: &WowLuaEnv, call: &str) -> Option<String> {
 #[test]
 fn mists_classic_spellbook_string_spell_token_publishes_player_spell() {
     let env = full_env();
+    env.publish_tooltip_getters_for_tests();
     assert_eq!(
         mists_hover(
             &env,

@@ -1457,6 +1457,7 @@ fn test_character_slot_hover_shows_inventory_tooltip() {
     assert_eq!(td.lines[2].left_text, "Head");
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn test_buff_icon_hover_shows_aura_tooltip() {
     let env = setup_full_env();
@@ -1621,6 +1622,7 @@ fn test_tooltip_data_handler_set_inventory_item_uses_inventory_getter() {
 }
 }
 
+#[cfg(modern_retail_api)]
 #[cfg(not(feature = "client-wrath"))]
 fn inventory_item_tooltip_uses_inventory_getter(env: &WowLuaEnv) -> bool {
     env.eval(

@@ -97,6 +97,7 @@ mod tests {
         assert_eq!(result, "ok");
     }
 
+    #[cfg(not(classic_client_api))]
     #[test]
     fn preserves_existing_quest_objective_members() {
         let env = WowLuaEnv::new().expect("lua env should initialize");

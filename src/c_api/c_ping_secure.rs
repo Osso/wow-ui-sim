@@ -384,7 +384,7 @@ fn callback_table(state: &mut LuaState) -> Val {
     callbacks
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(classic_client_api)))]
 mod tests {
     use crate::lua_api::WowLuaEnv;
 
