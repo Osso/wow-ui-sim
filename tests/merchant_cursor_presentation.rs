@@ -3,6 +3,9 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::globals::real::merchant_buyback::BuybackItem;
 
+/// `Enum.Cursormode.BuyErrorCursor`.
+const UNABLE_BUY: u8 = if cfg!(feature = "client-ptr") { 50 } else { 49 };
+
 fn fixture() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
     {
@@ -30,10 +33,16 @@ fn merchant_buyback_cursor_tracks_affordability_and_preserves_invalid() {
     assert_eq!(env.state().borrow().cursor_storage.presentation_display, 3);
     env.state().borrow_mut().player.money = 10;
     env.exec("ShowBuybackSellCursor('1.9')").unwrap();
-    assert_eq!(env.state().borrow().cursor_storage.presentation_display, 49);
+    assert_eq!(
+        env.state().borrow().cursor_storage.presentation_display,
+        UNABLE_BUY
+    );
     env.exec("ShowBuybackSellCursor(0); ShowBuybackSellCursor(99)")
         .unwrap();
-    assert_eq!(env.state().borrow().cursor_storage.presentation_display, 49);
+    assert_eq!(
+        env.state().borrow().cursor_storage.presentation_display,
+        UNABLE_BUY
+    );
     let err = env.exec("ShowBuybackSellCursor({})").unwrap_err();
     assert!(
         err.to_string()
@@ -41,14 +50,20 @@ fn merchant_buyback_cursor_tracks_affordability_and_preserves_invalid() {
     );
     env.state().borrow_mut().cursor_storage.presentation_gate_a = true;
     env.exec("ShowBuybackSellCursor({})").unwrap();
-    assert_eq!(env.state().borrow().cursor_storage.presentation_display, 49);
+    assert_eq!(
+        env.state().borrow().cursor_storage.presentation_display,
+        UNABLE_BUY
+    );
     {
         let mut state = env.state().borrow_mut();
         state.cursor_storage.presentation_gate_a = false;
         state.cursor_storage.presentation_gate_b = true;
     }
     env.exec("ShowBuybackSellCursor({})").unwrap();
-    assert_eq!(env.state().borrow().cursor_storage.presentation_display, 49);
+    assert_eq!(
+        env.state().borrow().cursor_storage.presentation_display,
+        UNABLE_BUY
+    );
     env.state().borrow_mut().cursor_storage.presentation_gate_b = false;
     env.exec("PickupPlayerMoney(1); ShowBuybackSellCursor(1); assert(GetCursorInfo() == 'money')")
         .unwrap();

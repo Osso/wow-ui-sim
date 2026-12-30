@@ -6,6 +6,7 @@
 //! file declares that name, so the contract follows the Retail 12.1.5/70688
 //! native evidence reused here. Forever-specific parity is INFERRED.
 use crate::c_api::item_location::{ItemSlot, read_numeric_item_slot};
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::real::cursor_model;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, val_to_string};
@@ -18,9 +19,12 @@ const POINT: u8 = 1;
 pub(crate) const BUY: u8 = 3;
 const INSPECT: u8 = 7;
 pub(crate) const REPAIR: u8 = 17;
-pub(crate) const UNABLE_BUY: u8 = 49;
-/// The last member of the documented `Cursormode`.
-const CUSTOM: u8 = 91;
+/// The error members of the documented `Cursormode` (`CursorConstDocumentation.lua`) come one number later
+/// on PTR and Forever, which have `GamepadInteractCursor`.
+const ERROR_SHIFT: u8 = matches!(ACTIVE, ClientProfile::Ptr | ClientProfile::WowForever) as u8;
+pub(crate) const UNABLE_BUY: u8 = 49 + ERROR_SHIFT;
+/// The last member of `Cursormode`.
+const CUSTOM: u8 = 91 + ERROR_SHIFT;
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "SetCursor", set_cursor)?;

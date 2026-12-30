@@ -67,7 +67,7 @@ fn forever_merchant_buyback_hover_selects_the_buy_cursor() {
     hover_first_buyback_button(&env);
     assert_eq!(
         env.state().borrow().cursor_storage.presentation_display,
-        49,
-        "unaffordable buyback hover must select UICursorType UnableBuy"
+        50,
+        "unaffordable buyback hover must select Enum.Cursormode.BuyErrorCursor"
     );
 }
