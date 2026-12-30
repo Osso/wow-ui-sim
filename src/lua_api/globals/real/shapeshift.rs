@@ -216,6 +216,9 @@ pub(crate) fn cast_form_spell(state: &mut LuaState, spell_id: u32) -> LuaResult<
     if !borrow_state(state)?.is_form_or_prowl(spell_id) {
         return Ok(());
     }
+    if borrow_state(state)?.form_ends_the_mount(spell_id) {
+        mount_summon::set_player_mount(state, None)?;
+    }
     let auras = change_form(state, |sim| sim.cast_form(spell_id))?;
     publish_auras(state, &auras)
 }
