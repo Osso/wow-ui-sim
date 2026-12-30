@@ -381,12 +381,6 @@ if rawget(_G, "GetCVarMax") == nil then
   end
 end
 
-if rawget(_G, "GetHonorCurrency") == nil then
-  function GetHonorCurrency()
-    return 0
-  end
-end
-
 if rawget(_G, "GetNumVoiceSessionMembersBySessionID") == nil then
   function GetNumVoiceSessionMembersBySessionID(id)
     return 0
@@ -410,12 +404,6 @@ end
 if rawget(_G, "FCF_GetCurrentChatFrame") == nil then
   function FCF_GetCurrentChatFrame()
     return rawget(_G, "DEFAULT_CHAT_FRAME")
-  end
-end
-
-if rawget(_G, "GetArenaCurrency") == nil then
-  function GetArenaCurrency()
-    return 0
   end
 end
 

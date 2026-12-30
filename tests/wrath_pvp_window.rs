@@ -29,3 +29,17 @@ fn the_window_shows_kills_and_honor_of_today_yesterday_and_lifetime() {
     )
     .expect("stored PvP numbers");
 }
+
+#[test]
+fn the_window_shows_the_points_of_the_currency_list() {
+    let env = started_game();
+    env.state().borrow_mut().populate_shipped_scenario();
+    env.exec(
+        r#"
+        PVPHonor_Update()
+        assert(PVPFrameHonorPoints:GetText() == "1840", PVPFrameHonorPoints:GetText())
+        assert(PVPFrameArenaPoints:GetText() == "250", PVPFrameArenaPoints:GetText())
+        "#,
+    )
+    .expect("points of the currency list");
+}

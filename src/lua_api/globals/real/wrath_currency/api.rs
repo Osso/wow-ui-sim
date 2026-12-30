@@ -13,6 +13,11 @@ use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
+/// `extraCurrencyType` of the 3.3.5 list, and the most points a character can own.
+/// INFERRED: 75000 and 10000 are the limits that players of 3.3.5 report.
+const ARENA_POINTS: (i32, u32) = (1, 10_000);
+const HONOR_POINTS: (i32, u32) = (2, 75_000);
+
 const IS_WRATH: bool = matches!(ACTIVE, ClientProfile::Wrath);
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
@@ -36,8 +41,32 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     // Era and Anniversary define it in Blizzard_TokenUI.lua.
     if IS_WRATH {
         table_set_rust_fn_static(state, state.global, "GetNumWatchedTokens", watched_count)?;
+        table_set_rust_fn_static(state, state.global, "GetHonorCurrency", honor_points)?;
+        table_set_rust_fn_static(state, state.global, "GetArenaCurrency", arena_points)?;
     }
     Ok(())
+}
+
+fn honor_points(state: &mut LuaState) -> LuaResult<u32> {
+    push_points(state, HONOR_POINTS)
+}
+
+fn arena_points(state: &mut LuaState) -> LuaResult<u32> {
+    push_points(state, ARENA_POINTS)
+}
+
+/// `amount, maximum`: the stock `StaticPopup.lua` reads both for a refund.
+fn push_points(state: &mut LuaState, (kind, maximum): (i32, u32)) -> LuaResult<u32> {
+    let amount = borrow_state(state)?
+        .wrath_currency
+        .categories
+        .iter()
+        .flat_map(|category| &category.currencies)
+        .find(|token| token.extra_currency_type == kind)
+        .map_or(0, |token| token.count);
+    state.push(Val::Num(f64::from(amount)));
+    state.push(Val::Num(f64::from(maximum)));
+    Ok(2)
 }
 
 fn list_size(state: &mut LuaState) -> LuaResult<u32> {
