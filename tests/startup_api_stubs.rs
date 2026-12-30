@@ -365,7 +365,7 @@ fn lfg_world_bn_probe(env: &wow_ui_sim::lua_api::WowLuaEnv) -> LfgWorldBnProbe {
                readyCheckIsBattleground,
                select("#", GetWorldElapsedTimers()),
                worldPvpStatus,
-               worldPvpMap,
+               worldPvpMap or "",
                worldPvpQueueID,
                worldPvpExpire,
                worldPvpAverage,
@@ -398,7 +398,12 @@ fn assert_world_pvp_shape(probe: &LfgWorldBnProbe) {
     assert_eq!(probe.7, 0.0);
     assert_eq!(probe.8, 0.0);
     assert_eq!(probe.9, 0.0);
-    assert_eq!(probe.10, 0.0);
+    // Mists gives the present tick for an empty slot (clean room answer 535).
+    if cfg!(feature = "client-mists") {
+        assert!(probe.10 >= 0.0);
+    } else {
+        assert_eq!(probe.10, 0.0);
+    }
     assert!(!probe.11);
 }
 
