@@ -679,6 +679,8 @@ fn register_bank_stable_and_auction_globals(lua: &mut rilua::Lua) -> crate::Resu
 }
 
 fn register_client_model_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
+    #[cfg(any(feature = "client-wrath", feature = "client-mists"))]
+    super::real::classic_rune_types::register(lua)?;
     #[cfg(feature = "client-wrath")]
     super::real::wrath_startup_queries::register_all(lua)?;
     #[cfg(feature = "client-mists")]

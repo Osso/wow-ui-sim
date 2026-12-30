@@ -196,12 +196,6 @@ if GetRefreshRates == nil then
   end
 end
 
-if GetRuneType == nil then
-  function GetRuneType()
-    return 1
-  end
-end
-
 if GetTextHeight == nil then
   function GetTextHeight()
     return 12
