@@ -33,7 +33,6 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "IsWindowsClient", is_windows_client)?;
     LuaApiMut::register_function(lua, "Is64BitClient", is_64_bit_client)?;
     LuaApiMut::register_function(lua, "IsDemonHunterAvailable", is_demon_hunter_available)?;
-    crate::lua_api::workarounds::permanent::absent_client_services::register(lua)?;
     super::global_observations::register_all(lua)?;
     super::unit_observations::register_all(lua)?;
     super::unit_power_bars::register_all(lua)?;
