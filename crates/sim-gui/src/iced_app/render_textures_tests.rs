@@ -282,6 +282,7 @@ fn load_new_textures_budgeted_loads_spellbook_mask_via_bc_path() {
         .mask_texture_requests
         .push(request(r"Interface\spellbook\spellbookelementsiconmask"));
 
+    let _gpu = crate::render::headless::lock_gpu_device_lifetime();
     let prev_bc_supported = crate::render::shader::atlas::set_bc_supported_for_tests(true);
     let mut texture_requests = TextureRequestTracker::default();
     let (rgba, bc, _scan_elapsed, _load_elapsed, _telemetry, hit_deadline) = app

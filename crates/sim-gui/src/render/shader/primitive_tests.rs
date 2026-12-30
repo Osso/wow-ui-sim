@@ -742,19 +742,20 @@ fn pending_transition_reuploads_strata_vertices_with_resolved_tex_indices_after_
 fn test_load_texture_prefer_bc_reuses_cached_bc_buffer() {
     let (root, file) = crate::render::headless::mip_level_tests::bc1_addon();
     let mut mgr = wow_ui_sim::texture::TextureManager::new().with_addons_path(root.path());
-    let prev_bc_supported = crate::render::shader::atlas::set_bc_supported_for_tests(true);
-
     let cached_ptr = mgr
         .load_bc(&file)
         .expect("cached BC data should exist")
         .bc_data
         .as_ptr();
 
-    let loaded = crate::render::shader::primitive::load_texture_prefer_bc(&mut mgr, &file)
-        .expect("cached BC texture should load");
+    let _gpu = crate::render::headless::lock_gpu_device_lifetime();
+    let prev_bc_supported = crate::render::shader::atlas::set_bc_supported_for_tests(true);
+    let loaded = load_texture_prefer_bc(&mut mgr, &file);
     crate::render::shader::atlas::set_bc_supported_for_tests(prev_bc_supported);
 
-    let crate::render::shader::primitive::LoadedTexture::Bc(upload) = loaded else {
+    let crate::render::shader::primitive::LoadedTexture::Bc(upload) =
+        loaded.expect("cached BC texture should load")
+    else {
         panic!("cached DXT texture should stay on the BC upload path");
     };
 
