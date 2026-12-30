@@ -351,6 +351,9 @@ fn unit_frame_role_icon_loader_does_not_create_texture_regions() {
         .unwrap()
         .join("Blizzard_UnitFrame/Shared/UnitFrameUtil.lua");
     let source = std::fs::read_to_string(source).unwrap();
+    // EnvironmentCleanup.lua removed the global at the end of the load; the file needs it again.
+    env.exec("CreateSecureDelegate = function(handler) return handler end")
+        .unwrap();
     let result = [17, 29].map(|height| role_icon_after_provider_load(&env, &source, height));
     assert_eq!(result, [(1.0, 17.0, false, 0), (1.0, 29.0, false, 0)]);
 }
