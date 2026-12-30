@@ -1,8 +1,8 @@
 //! Catalog-backed numeric icons, explicit nil misses and sourced input policy.
+#![cfg(not(classic_client_api))]
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 /// Fireball, and Healing Potion.
-#[cfg(not(classic_client_api))]
 #[test]
 fn zone_ability_icon_returns_catalog_file_id_for_known_spell() {
     let env = WowLuaEnv::new().unwrap();
@@ -37,7 +37,6 @@ fn zone_ability_icon_absent_valid_u32_returns_exactly_one_nil() {
     .expect("absent representable spell ID returns exactly one nil; native unknown");
 }
 
-#[cfg(not(classic_client_api))]
 #[test]
 fn zone_ability_icon_preserves_ordinary_numeric_u32_rejection() {
     let env = WowLuaEnv::new().expect("zone ability environment");
