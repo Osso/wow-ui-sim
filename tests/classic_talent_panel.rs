@@ -188,6 +188,7 @@ fn trainer_dialog_gives_the_points_back_for_its_price() {
     check(
         &env,
         r#"
+        A_Admin.SetManualClock(100)
         for _ = 1, 3 do FIRST_BUTTON:Click() end
         A_Admin.SetMoney(20000)
         A_Admin.FireEvent("CONFIRM_TALENT_WIPE", 5000, 1)
