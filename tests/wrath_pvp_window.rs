@@ -62,3 +62,18 @@ fn the_minimap_caption_has_the_color_of_the_territory() {
     )
     .expect("territory color");
 }
+
+#[test]
+fn the_window_shows_the_off_season_notice_without_a_season() {
+    let env = started_game();
+    env.exec(
+        r#"
+        PVPFrame:Show()
+        assert(not PVPFrameOffSeason:IsShown(), "season 8 runs")
+        A_Admin.SetCurrentArenaSeason(0)
+        PVPFrame_Update()
+        assert(PVPFrameOffSeason:IsShown(), "no season")
+        "#,
+    )
+    .expect("off-season notice");
+}

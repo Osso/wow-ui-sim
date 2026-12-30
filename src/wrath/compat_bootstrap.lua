@@ -421,12 +421,6 @@ if rawget(_G, "UnitPVPRank") == nil then
   end
 end
 
-if rawget(_G, "GetCurrentArenaSeason") == nil then
-  function GetCurrentArenaSeason()
-    return 8 -- UNVERIFIED fixture; 0 shows the off-season notice
-  end
-end
-
 if rawget(_G, "GetCurrentMapDungeonLevel") == nil then
   function GetCurrentMapDungeonLevel()
     return 0, 0

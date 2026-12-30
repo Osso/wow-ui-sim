@@ -6,6 +6,7 @@
 
 - [ ] INFERRED: Retail, PTR, Forever and Mists accept a nonnegative integer in `A_Admin.SetCurrentArenaSeason(season)`. Zero means no current season, preserving the original offline scenario.
 - [ ] VERIFIED source selection: Retail `Blizzard_PVPUI_Mainline.toc:8–10` selects `Mainline/Blizzard_PVPUI.lua:1241–1256`, which distinguishes offseason and active season. PTR has the same call at line 1242.
+- [ ] INFERRED: Wrath accepts the same input and starts in season 8, the last one of 3.3.5. The stock `FrameXML/PVPFrame.lua:88` shows the off-season notice at zero.
 - [ ] VERIFIED source selection: Mists `Cata/PVPFrame.lua:422` shows the conquest page only in a season.
 - [ ] VERIFIED source selection: Forever `Blizzard_UIPanels_Game.toc:213–214` selects `Camelot/PVPRankFrame.lua:95–104`, which displays the observed season and hides its label at zero.
 
@@ -24,6 +25,7 @@ The pinned generated declarations do not list this legacy name; the numeric retu
 - `tests/api_gaps_48_consumers.rs::original_rated_pvp_conquest_state_tracks_current_season`
 - `tests/classic_chat_mail_pvp.rs::the_battlemaster_window_shows_the_arena_reward_of_the_group` (Mists)
 - `tests/blizzard_token_ui_loads.rs::forever_pvp_rank_panel_displays_current_season`
+- `tests/wrath_pvp_window.rs::the_window_shows_the_off_season_notice_without_a_season` (Wrath)
 
 ## Known gaps (current cycle)
 

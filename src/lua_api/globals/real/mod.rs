@@ -10,7 +10,7 @@ pub mod action_bar_state;
 pub mod action_highlights;
 pub(crate) mod admin_fields;
 pub(crate) mod ambiguate;
-#[cfg(collections_api)]
+#[cfg(any(collections_api, feature = "client-wrath"))]
 pub(crate) mod arena_season;
 pub(crate) mod bank_reagents;
 #[cfg(any(

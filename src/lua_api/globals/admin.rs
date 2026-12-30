@@ -134,7 +134,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     let builder = super::real::game_message_info::register_admin(builder)?;
     #[cfg(classic_client_api)]
     let builder = super::real::unit_observations::register_admin(builder)?;
-    #[cfg(collections_api)]
+    #[cfg(any(collections_api, feature = "client-wrath"))]
     let builder = super::real::arena_season::register_admin(builder)?;
     let admin_val = builder.build();
 
