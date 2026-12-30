@@ -40,9 +40,12 @@ class SlotBuildTests(unittest.TestCase):
         spec = importlib.util.spec_from_file_location("slot_build", SCRIPT)
         self.module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(self.module)
-        directory = tempfile.TemporaryDirectory()
+        directory, compiler = tempfile.TemporaryDirectory(), tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
+        self.addCleanup(compiler.cleanup)
         self.slot = Path(directory.name)
+        self.module.FASTBUILD_RUSTC = Path(compiler.name) / "sim-rustc"
+        self.module.FASTBUILD_RUSTC.touch()
 
     def test_change_matching_preserves_empty_direct_and_directory_inputs(self):
         tree = self.slot / "worktree"
@@ -327,21 +330,18 @@ class SlotBuildTests(unittest.TestCase):
                     seen.add(identity)
         return total
 
-    def artifact(self, name="demo", fresh=False, kind="lib", **extra):
-        record = {"target": {"name": name, "kind": [kind]}, "fresh": fresh}
-        record.update(extra)
-        return record
-
-    def complete_fixture(self, request, begun, records, result="success"):
+    def complete_fixture(self, request, begun, records=(), returncode=0):
         receipt = self.slot / "receipt.json"
-        receipt.write_text(json.dumps({"result": result, "reported_artifacts": records}))
+        receipt.write_text(json.dumps({
+            "result": "failed" if returncode else "success", "returncode": returncode,
+            "reported_artifacts": list(records)}))
         report = self.module.complete_incremental(request, begun, receipt)
         return report, json.loads(receipt.read_text())
 
     def prime_cache_fixture(self, request, name="demo-aaaaaaaaaaaaaaaa"):
         begun = self.module.begin_incremental(request)
         unit = self.write_cache_unit(name)
-        report, receipt = self.complete_fixture(request, begun, [self.artifact()])
+        report, receipt = self.complete_fixture(request, begun)
         return unit, report, receipt
 
     def test_incremental_opt_in_sets_env_and_default_stays_disabled(self):
@@ -372,13 +372,39 @@ class SlotBuildTests(unittest.TestCase):
         argv = launch.call_args.args[2]
         self.assertEqual(argv[argv.index("CARGO_INCREMENTAL") + 1], "1")
 
+    def launch_compiler_fixture(self, *options):
+        with patch.object(self.module, "TARGET_ROOT", self.slot), \
+                patch.object(self.module, "SOURCE_ROOT", self.slot / "mounts"), \
+                patch.object(self.module, "check_host_memory"), \
+                patch.object(self.module, "check_capacity"), \
+                patch.object(self.module, "launch_unit") as launch, \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.module.main(["--slot", "3", "--worktree", str(self.slot),
+                              "--unit", "compiler", "--owner", "owner",
+                              "--capacity-id", "capacity", *options,
+                              "--", "cargo", "check", "--message-format=json"])
+        argv = launch.call_args.args[2]
+        return argv[:argv.index("--")]
+
+    def test_launch_uses_fastbuild_and_stock_goes_back(self):
+        flags = self.launch_compiler_fixture("--retain-lease")
+        self.assertEqual(flags[flags.index("RUSTC") + 1], str(self.module.FASTBUILD_RUSTC))
+        self.assertNotIn("RUSTC", self.launch_compiler_fixture("--retain-lease", "--stock"))
+
+    def test_missing_fastbuild_compiler_stops_before_the_claim(self):
+        self.module.FASTBUILD_RUSTC.unlink()
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr), self.assertRaises(SystemExit):
+            self.launch_compiler_fixture()
+        self.assertIn("--stock", stderr.getvalue())
+        self.assertFalse((self.slot / "slot-3/.owner").exists())
+
     def test_incremental_cap_evicts_oldest_and_reports_bytes(self):
         request = self.incremental_request()
         begun = self.module.begin_incremental(request)
         old = self.write_cache_unit("demo-aaaaaaaaaaaaaaaa", mtime_ns=1_000_000_000)
         new = self.write_cache_unit("demo-bbbbbbbbbbbbbbbb", mtime_ns=2_000_000_000)
-        self.complete_fixture(request, begun, [self.artifact(),
-                                               self.artifact(kind="test")])
+        self.complete_fixture(request, begun)
         root = self.slot / "debug/incremental"
         request["incremental_cap_bytes"] = self.allocated(root) - self.allocated(old)
         begun = self.module.begin_incremental(request)
@@ -389,88 +415,78 @@ class SlotBuildTests(unittest.TestCase):
         self.assertEqual(report["remaining_bytes"], self.allocated(root))
         self.assertIn("cap", {row["reason"] for row in report["removed"]})
         self.write_cache_unit(new.name, "s-rebuilt", mtime_ns=3_000_000_000)
-        self.complete_fixture(request, begun, [self.artifact()])
+        self.complete_fixture(request, begun)
         self.assertTrue(new.exists())
         request["incremental_cap_bytes"] = 1
         report = self.module.begin_incremental(request)["report"]
         self.assertFalse(root.exists())
         self.assertEqual(report["remaining_bytes"], 0)
 
-    def test_incremental_stale_hash_and_superseded_session_cleanup(self):
+    def test_incremental_superseded_session_cleanup(self):
         request = self.incremental_request()
         begun = self.module.begin_incremental(request)
-        old = self.write_cache_unit("demo-aaaaaaaaaaaaaaaa", "s-old", 1_000_000_000)
-        self.write_cache_unit(old.name, "s-new", 2_000_000_000)
-        self.complete_fixture(request, begun, [self.artifact()])
-        self.assertFalse((old / "s-old").exists())
-        self.assertFalse((old / "s-old.lock").exists())
-        self.assertTrue((old / "s-new.lock").exists())
-        begun = self.module.begin_incremental(request)
-        new = self.write_cache_unit("demo-bbbbbbbbbbbbbbbb", mtime_ns=3_000_000_000)
-        report, receipt = self.complete_fixture(request, begun, [self.artifact()])
-        self.assertFalse(old.exists())
-        self.assertTrue(new.exists())
+        unit = self.write_cache_unit("demo-aaaaaaaaaaaaaaaa", "s-old", 1_000_000_000)
+        self.write_cache_unit(unit.name, "s-new", 2_000_000_000)
+        report, receipt = self.complete_fixture(request, begun)
+        self.assertFalse((unit / "s-old").exists())
+        self.assertFalse((unit / "s-old.lock").exists())
+        self.assertTrue((unit / "s-new.lock").exists())
         self.assertGreater(report["freed_bytes"], 0)
         self.assertEqual(receipt["incremental_cleanup"]["after"], report)
 
-    def test_incremental_wholly_fresh_crate_keeps_existing_hash(self):
-        request = self.incremental_request()
-        unit, _, _ = self.prime_cache_fixture(request, "demo-0l4wgftsx4l4s")
-        begun = self.module.begin_incremental(request)
-        self.complete_fixture(request, begun, [self.artifact(fresh=True)])
-        self.assertTrue(unit.exists())
-        state = json.loads((self.slot / self.module.INCREMENTAL_STATE).read_text())
-        self.assertEqual([row["path"] for row in state["touched"]],
-                         [str(unit.relative_to(self.slot))])
+    def write_demo_package(self, tree):
+        (tree / "src").mkdir()
+        (tree / "tests").mkdir()
+        (tree / "Cargo.toml").write_text('[package]\nname = "demo"\nversion = "0.1.0"\nedition = "2021"\n[workspace]\n')
+        (tree / "src/lib.rs").write_text("pub fn two() -> i32 { 2 }\n#[test] fn unit() {}\n")
+        (tree / "src/main.rs").write_text("fn main() { demo::two(); }\n#[test] fn unit() {}\n")
+        (tree / "tests/other.rs").write_text("")  # Cargo builds the plain program only for a test file
 
-    def test_incremental_fresh_record_selects_exact_target_hash(self):
-        request = self.incremental_request()
+    def build_demo_package(self, request):
+        """Return Cargo's exit code, the finished rustc sessions after the clean-up and the removed paths."""
+        env = dict(os.environ, CARGO_INCREMENTAL="1", CARGO_TARGET_DIR=str(self.slot))
         begun = self.module.begin_incremental(request)
-        old = self.write_cache_unit("demo-aaaaaaaaaaaaaaaa", mtime_ns=1_000_000_000)
-        self.complete_fixture(request, begun, [self.artifact(kind="lib")])
-        begun = self.module.begin_incremental(request)
-        new = self.write_cache_unit("demo-bbbbbbbbbbbbbbbb", mtime_ns=2_000_000_000)
-        records = [self.artifact(kind="lib", fresh=True), self.artifact(kind="test")]
-        self.complete_fixture(request, begun, records)
-        self.assertTrue(old.exists())
-        self.assertTrue(new.exists())
-        begun = self.module.begin_incremental(request)
-        self.complete_fixture(request, begun, [self.artifact(kind="lib", fresh=True)])
-        self.assertTrue(old.exists())
-        self.assertFalse(new.exists())
+        built = subprocess.run(["cargo", "test", "--no-run", "--offline", "--message-format=json"],
+                               cwd=request["worktree"], env=env, capture_output=True, text=True)
+        report, _ = self.complete_fixture(request, begun, returncode=built.returncode)
+        sessions = {path.relative_to(self.slot) for unit in self.module.incremental_units(self.slot)
+                    for path in unit.iterdir() if path.is_dir() and not path.name.endswith("-working")}
+        return built.returncode, sessions, begun["report"]["removed"] + report["removed"]
 
-    def test_incremental_metadata_distinguishes_lib_test_profiles(self):
+    def test_incremental_build_without_change_keeps_all_units_of_one_crate_name(self):
         request = self.incremental_request()
-        begun = self.module.begin_incremental(request)
-        lib = self.write_cache_unit("demo-aaaaaaaaaaaaaaaa", mtime_ns=1_000_000_000)
-        test = self.write_cache_unit("demo-bbbbbbbbbbbbbbbb", mtime_ns=2_000_000_000)
-        lib_hash = "0123456789abcdef"
-        test_hash = "fedcba0987654321"
-        (lib / "s-new/metadata.rmeta").write_bytes(
-            b"x" * self.module.INCREMENTAL_METADATA_TAIL + b"-" + lib_hash.encode())
-        lib_record = self.artifact(profile={"test": False}, package_id="pkg",
-                                   filenames=[f"demo-{lib_hash}.rlib"])
-        test_record = self.artifact(profile={"test": True}, package_id="pkg",
-                                    filenames=[f"demo-{test_hash}"])
-        self.complete_fixture(request, begun, [lib_record, test_record])
-        state = json.loads((self.slot / self.module.INCREMENTAL_STATE).read_text())
-        keys = {row["path"]: row["key"] for row in state["touched"]}
-        self.assertEqual(keys[str(lib.relative_to(self.slot))],
-                         self.module.artifact_key(lib_record))
-        self.assertEqual(keys[str(test.relative_to(self.slot))],
-                         self.module.artifact_key(test_record))
-        begun = self.module.begin_incremental(request)
-        self.complete_fixture(request, begun, [dict(lib_record, fresh=True),
-                                               dict(test_record, fresh=True)])
-        self.assertTrue(lib.exists())
-        self.assertTrue(test.exists())
+        self.write_demo_package(Path(request["worktree"]))
+        code, sessions, removed = self.build_demo_package(request)
+        self.assertEqual((code, len(sessions), removed), (0, 5, []))  # library, program, their unit tests, other
+        self.assertEqual(self.build_demo_package(request), (0, sessions, []))
 
-    def test_incremental_failed_build_wipes_partial_cache(self):
+    def test_incremental_compile_error_keeps_the_last_good_sessions(self):
+        request = self.incremental_request()
+        library = Path(request["worktree"]) / "src/lib.rs"
+        self.write_demo_package(library.parents[1])
+        _, sessions, _ = self.build_demo_package(request)
+        good = library.read_text()
+        library.write_text(good.replace("{ 2 }", '{ "two" }'))
+        code, kept, _ = self.build_demo_package(request)
+        self.assertEqual((code, kept), (101, sessions))
+        library.write_text(good.replace("{ 2 }", "{ 3 }"))
+        code, repaired, _ = self.build_demo_package(request)
+        self.assertEqual((code, len(repaired)), (0, 5))
+
+    def test_incremental_cleanup_keeps_the_finished_session_of_a_killed_rustc(self):
+        request = self.incremental_request()
+        unit, _, _ = self.prime_cache_fixture(request)
+        finished = {path.name for path in unit.iterdir()}
+        begun = self.module.begin_incremental(request)
+        self.write_cache_unit(unit.name, "s-new-working", time.time_ns())
+        self.complete_fixture(request, begun, returncode=101)
+        self.assertEqual({path.name for path in unit.iterdir()}, finished)
+
+    def test_incremental_killed_build_wipes_partial_cache(self):
         request = self.incremental_request()
         begun = self.module.begin_incremental(request)
         unit = self.write_cache_unit("demo-aaaaaaaaaaaaaaaa")
-        report, receipt = self.complete_fixture(request, begun, [self.artifact()],
-                                                result="failed")
+        report, receipt = self.complete_fixture(request, begun, returncode=-9)
         self.assertFalse(unit.parent.exists())
         self.assertFalse((self.slot / self.module.INCREMENTAL_STATE).exists())
         self.assertEqual(report["remaining_bytes"], 0)

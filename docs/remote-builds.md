@@ -43,6 +43,21 @@ fingerprints still depend on it. The host directory is only a bind destination.
 After admission and lease validation, the launcher removes dangling top-level
 links from the selected slot's destination before binding the current worktree.
 
+Slot builds use the Rust Fastbuild compiler (`rustc 1.102.0-beta.2`) by default
+since 2026-12-29 (user decision). The launcher sets `RUSTC` to
+`~/.cache/wow-ui-sim-compilers/fastbuild-7f399900/bin/sim-rustc`. To go back to the
+installed compiler, pass `--stock`. CI, Docker, release builds, bare Cargo and
+`full-suite` use the stock compiler. Unpack the package once per machine:
+
+```bash
+cd ~/.cache/wow-ui-sim-compilers
+echo "7f39990049d2a01af83731539aba1cc36608c9216db1d25d000301e073807b01  $HOME/handoff/fastbuild-033d5ef.tar.zst" | sha256sum -c &&
+  mkdir fastbuild-7f399900 && tar --zstd --no-same-owner -xf ~/handoff/fastbuild-033d5ef.tar.zst -C fastbuild-7f399900
+```
+
+Cargo sees only the compiler version, and two packages can have the same one. After a
+change of the package, delete `debug` of each slot that was built with the old package.
+
 The launcher owns the slot lease. `--slot auto`, or omitting `--slot`, picks the
 first available slot in `SLOTS` by exclusive `O_EXCL` creation of `slot-N/.owner`
 (mode `0600`, exact `--owner` string, no newline). Auto claims skip a slot if its
@@ -85,11 +100,9 @@ place, `/tmp/wow-ui-sim-compile.lock`, is the present operating rule because of 
 places are for a host where the proof run of two builds in 32 GB passed. Do not lock that
 file around a call of the launcher: the build then waits for its own caller.
 
-Tests and pictures share four run places. `runall-prefork.py` takes one per test process,
-not one for the whole group. `sealed-run.py` takes one per program. For a measurement that
-runs sealed programs one at a time under the exclusive test workload lock, use
-`python3 scripts/places.py run -- COMMAND` around the measurement. It takes the place before
-the workload lock, and the sealed program uses that place. The reverse order can deadlock
+Tests and pictures share four run places. Start each program with
+`python3 scripts/places.py run -- PROGRAM ARG...`. A measurement that needs the exclusive
+test workload lock takes its run place before that lock. The reverse order can deadlock
 when all places are held by tests waiting for the workload lock.
 
 The launcher refuses a launch while `MemAvailable` is below 6 GiB. Before
@@ -266,25 +279,23 @@ Alternatives considered on the same evidence:
 The default remains `CARGO_INCREMENTAL=0`, and no incremental state is created
 without the flag. The opt-in context is the exact owner, resolved worktree and
 Cargo argv up to `--`, including the client profile and feature set. Arguments
-after `--` (test filters, `--test-threads`) do not change it. A context change,
-an interrupted build, or a failed build wipes the previous cache. The state is
+after `--` (test filters, `--test-threads`) do not change it. A context change or
+a killed build wipes the previous cache. A build that Cargo itself ends with an
+error, for example a compile error, keeps it: rustc publishes no session after an
+error and uses the last finished one. The state is
 in `slot-N/.incremental-state.json`.
 
 Before and after Cargo, the worker holds the slot owner lock and then every
 existing profile `.cargo-lock` non-blockingly. The owner lock blocks new supported
 claims while lock paths are discovered; a held Cargo lock refuses cleanup rather
 than deleting active files. Cleanup keeps only the newest `s-*` session and its
-lock per crate/hash and removes crate hashes not touched by the last build. New
-or changed directories count as touched. Unchanged directories survive only
-when their recorded target name, kind, profile `test`, target `test` and package
-identity are fresh. The mapper joins a directory to Cargo's artifact identity
-through the crate-root hash in the ending 1 MiB of `metadata.rmeta`, then uses
-one-to-one elimination for the remaining lib/test pair. Mappings still ambiguous,
-or with multiple packages sharing a target name, are dropped on the next build
-rather than risking stale-hash retention.
+lock per crate/hash. It does not look for unused hashes: Cargo reports no name
+for the folders of rustc, so a library and a program with the same crate name
+cannot be told apart. After a change of dependencies or features the old hashes
+stay until the cap or the release removes them.
 
 `--incremental-cap-gib` sets a hard allocated-byte cap (default 6 GiB). After
-stale cleanup, whole crate/hash directories are evicted by oldest mtime, then
+that, whole crate/hash directories are evicted by oldest mtime, then
 path name, until the actual total is within the cap. Hard links are counted
 once. The cap applies before and after Cargo, not during it. The worst-case
 peak is the cap plus one build's new incremental data: about 11.5 GB at the
@@ -297,18 +308,43 @@ is busy, release reports the lock path and keeps the lease and cache intact.
 Automatic release writes a diagnostic without changing the build or command
 exit result. Explicit `--release` exits nonzero; retry after Cargo stops.
 
-Build with `--incremental --retain-lease` to reuse the cache. Plain `--run` ends
-reuse by releasing the lease. To run a test between builds, wait for the build
-to finish, then use `--run --retain-lease --slot N --owner OWNER -- <command...>`
-with the same slot and owner. Use `--release --slot N --owner OWNER` for the
-final wipe. In an edit loop, build with `--no-run` and run the test executable
-separately: Cargo exits nonzero when a test fails, and a failed build wipes the
-cache.
-
 Build receipts record allocated bytes before, freed and remaining in
 `incremental_cleanup.before` and `incremental_cleanup.after`; automatic release
 adds `incremental_release`. Manual release prints the removal report when it
 deletes anything.
+
+### Edit loop in one slot
+
+One lane keeps one slot and repeats the same Cargo call after each edit. Rust
+Fastbuild is the default compiler, so no option is needed for it.
+
+```sh
+# First build. It prints `slot=N`; use that number from then on.
+scripts/slot-build.py --slot auto --incremental --retain-lease --worktree "$HOME/.worktrees/wow-ui-sim-lane" --unit lane-1 --owner lane-owner --capacity-id lane-capacity -- /usr/bin/cargo test --lib --test 'integration_*' --no-run --message-format=json
+scripts/slot-build.py --status lane-1
+
+# Run the changed tests from the worktree. PROGRAM is `executable` in slot-N/receipts/lane-1.cargo.jsonl.
+# In Cargo's deps folder it gets its own settings folder. LIBDIR: see "Source freshness and receipts".
+LD_LIBRARY_PATH="$HOME/.cache/wow-ui-sim-targets/slot-N/debug:LIBDIR" scripts/slot-build.py --run --retain-lease --slot N --owner lane-owner -- python3 scripts/places.py run -- PROGRAM TEST_NAME
+
+# After an edit: the same call with `--slot N` and a new unit name (lane-2, lane-3, ...).
+
+# End of the loop.
+scripts/slot-build.py --release --slot N --owner lane-owner
+```
+
+- Do not change the owner, the worktree or the Cargo arguments before `--`: each
+  change wipes the cache. Another client profile is such a change.
+- A compile error keeps the cache: repair it and repeat the call. A killed build
+  wipes the cache.
+- Pass `--retain-lease` on every build and `--run`. Without it, the slot is
+  released at the end and the cache is wiped.
+- The default cap of 6 GiB is enough for Retail: Rust Fastbuild measured at most
+  5,012,680,704 bytes (2026-12-30). Above the cap the oldest unit goes first, also
+  if it is still in use. If `incremental_cleanup.after` in the receipt lists
+  removals with the reason `cap`, raise `--incremental-cap-gib`.
+- Release the slot when the loop ends or the lane waits for something else. A kept
+  slot blocks other lanes. The next loop then starts with a full build.
 
 ### SSD write budget
 
@@ -380,7 +416,9 @@ build produced. Cargo writes one unhashed dylib name per profile, so a later bui
 with another feature set replaces the library a finished test binary loads. A
 runner must check each slot-relative path in `dylib_sha256` before it starts a
 unit and refuse on a hash mismatch. Put the verified library directory first in
-`LD_LIBRARY_PATH`, followed by the output of `rustc --print target-libdir`.
+`LD_LIBRARY_PATH`, followed by the output of `rustc --print target-libdir` of the
+compiler that built the program. For Rust Fastbuild this is
+`~/.cache/wow-ui-sim-compilers/fastbuild-7f399900/lib/rustlib/x86_64-unknown-linux-gnu/lib`.
 If Cargo reports `debug/libwow_ui_sim_dylib.so`, a same-named file in
 `debug/deps` can belong to another build or Rust toolchain. Each unit also writes
 `slot-N/receipts/UNIT.cargo.jsonl` (the complete Cargo stdout) and
