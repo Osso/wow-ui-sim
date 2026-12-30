@@ -163,6 +163,30 @@ fn the_event_does_not_carry_the_lower_case_key_of_a_capture() {
     assert_eq!(updates, "farClip=123");
 }
 
+/// The stock registry finds its callbacks and cached values by the exact name of the event.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn the_stock_registry_follows_a_name_known_only_from_a_capture() {
+    use crate::common::blizzard_addon_harness::with_blizzard_addon_closure;
+
+    with_blizzard_addon_closure(&["Blizzard_SharedXMLBase"], &[], |env, _| {
+        let actual: (bool, String, String) = env
+            .eval(
+                r#"
+                local name = "farClip"
+                CVarCallbackRegistry:SetCVarCachable(name)
+                local before = CVarCallbackRegistry:GetCVarValue(name)
+                local called
+                CVarCallbackRegistry:RegisterCallback(name, function(_, value) called = value end, {})
+                C_CVar.SetCVar(name, "123")
+                return before ~= "123", tostring(called), CVarCallbackRegistry:GetCVarValue(name)
+                "#,
+            )
+            .expect("the original CVarCallbackRegistry should run");
+        assert_eq!(actual, (true, "123".into(), "123".into()));
+    });
+}
+
 /// Clean-room answer 515: `SetCVar(name, value, scriptCVar)` of Mists, Era and Anniversary.
 #[test]
 fn the_script_name_gets_its_own_event_on_the_classic_clients() {
