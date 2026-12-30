@@ -873,6 +873,9 @@ pub struct WorldState {
     /// Zero-based active-player rank into the existing guild_ranks rights cache.
     pub guild_player_rank: usize,
     pub guild_name: Option<String>,
+    /// The guild must take a new name (`A_Admin.SetGuildRenameRequired`).
+    #[cfg(community_api)]
+    pub guild_rename_required: bool,
     /// Proposed name of the locally purchased guild charter.
     pub guild_charter_name: Option<String>,
     pub guild_rank: Option<String>,

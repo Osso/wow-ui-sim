@@ -152,9 +152,13 @@ pub(super) fn self_rank_index(state: &mut LuaState) -> LuaResult<Option<i32>> {
 }
 
 fn is_guild_leader(state: &mut LuaState) -> LuaResult<u32> {
-    let b = self_rank_index(state)?.is_some_and(|r| r == 1);
+    let b = player_leads_guild(state)?;
     state.push(Val::Bool(b));
     Ok(1)
+}
+
+pub(crate) fn player_leads_guild(state: &mut LuaState) -> LuaResult<bool> {
+    Ok(self_rank_index(state)?.is_some_and(|rank| rank == 1))
 }
 
 fn can_guild_promote(state: &mut LuaState) -> LuaResult<u32> {

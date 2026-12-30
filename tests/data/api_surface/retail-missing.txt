@@ -420,7 +420,6 @@ StartWarGame # not-yet
 StartWarGameByName # not-yet
 StoreSecureReference # not-yet: temporary Lua workaround
 Stuck # not-yet
-SubmitRequiredGuildRename # not-yet
 SummonRandomCritter # not-yet
 TargetDirectionEnemy # not-yet
 TargetDirectionFinished # not-yet

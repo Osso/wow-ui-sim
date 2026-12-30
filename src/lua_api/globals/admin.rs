@@ -969,6 +969,10 @@ fn register_guild_basics(b: TableBuilder) -> LuaResult<TableBuilder> {
 #[cfg(community_api)]
 fn register_guild_services(b: TableBuilder) -> LuaResult<TableBuilder> {
     b.set_function(
+        "SetGuildRenameRequired",
+        crate::c_api::c_guild_info::admin_set_rename_required,
+    )?
+    .set_function(
         "SetGuildRenameStatus",
         crate::c_api::c_guild_info::admin_set_guild_rename_status,
     )?

@@ -661,7 +661,6 @@ StartWarGameByName # not-yet: wowless 71427 only
 StopAutoRun # not-yet: wowless 71427 only
 StoreSecureReference # not-yet: temporary Lua workaround; wowless 71427 only
 Stuck # not-yet
-SubmitRequiredGuildRename # not-yet: wowless 71427 only
 SummonRandomCritter # not-yet: wowless 71427 only
 SurrenderArena # not-yet: wowless 71427 only
 TargetDirectionEnemy # not-yet

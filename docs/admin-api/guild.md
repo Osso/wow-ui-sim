@@ -34,6 +34,10 @@ Retail and WoW Forever: replace the ordered array of eligible rows. Each row has
 
 `A_Admin.SetGuildRequestTransportAvailable(available)` supplies the guild request transport flag. A reward refresh records an outgoing request when the player and transport exist. It does not synthesize a notification. See [Guild rewards list](../specs/guild-rewards-list.md).
 
+### A_Admin.SetGuildRenameRequired(required)
+
+Each client but Wrath: tells the client that the guild must take a new name, with `GUILD_RENAME_REQUIRED`. See [the contract](../specs/guild-rename-requirement.md).
+
 ### A_Admin.SetGuildRenameStatus(status)
 
 Supplies the status record returned asynchronously by `C_GuildInfo.RequestRenameStatus()` on Retail and WoW Forever. The next request emits `GUILD_RENAME_STATUS_UPDATE` on a later timer tick. If no status is supplied, the request emits no reply.

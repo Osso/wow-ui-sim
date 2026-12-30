@@ -59,6 +59,40 @@ fn a_demoted_member_loses_one_rank_down_to_the_lowest() {
     assert_no_lua_errors(&env);
 }
 
+/// Era and Anniversary: the alert of the stock guild window takes the new name.
+#[cfg(vanilla_client_api)]
+#[test]
+fn a_guild_with_a_refused_name_gets_a_new_one() {
+    let env = guild_env();
+    env.exec(
+        r#"
+        SubmitRequiredGuildRename('Too Early')
+        assert(GetGuildInfo('player') == 'Vault Keepers' and not GetGuildRenameRequired())
+        ToggleGuildFrame()
+        A_Admin.SetGuildRenameRequired(true)
+        assert(GuildNameChangeAlertFrame:IsShown() and GetGuildRenameRequired())
+        function submit(name)
+            GuildNameChangeFrame.editBox:SetText(name)
+            GuildNameChangeFrame.button:GetScript('OnClick')(GuildNameChangeFrame.button)
+        end
+        submit('')
+        "#,
+    )
+    .unwrap();
+    env.process_timers().unwrap();
+    env.exec("assert(GetGuildRenameRequired()); submit('Night Watch')")
+        .unwrap();
+    env.process_timers().unwrap();
+    env.exec(
+        r#"
+        assert(GetGuildInfo('player') == 'Night Watch' and not GetGuildRenameRequired())
+        assert(not GuildNameChangeAlertFrame:IsShown())
+        "#,
+    )
+    .unwrap();
+    assert_no_lua_errors(&env);
+}
+
 #[test]
 fn the_guild_master_passes_the_leadership_once() {
     let env = guild_env();

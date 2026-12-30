@@ -1,12 +1,12 @@
 # Required guild rename
 
-Retail and Forever publish the client's required-rename flag separately from voluntary guild rename eligibility and reservation status.
+Each client but Wrath publishes the client's required-rename flag separately from voluntary guild rename eligibility and reservation status.
 
 ## What it must do
 
 - [ ] `GetGuildRenameRequired()` returns one Boolean and reads the supplied flag. VERIFIED (R88h151, Retail 70688 and Forever 70707): the underlying bit starts clear.
-- [ ] INFERRED: `A_Admin.SetGlobalObservations` accepts `guildRenameRequired` (Boolean, default false). The original Communities panel reads it on show and selects its forced name-change alert for a guild master.
-- [ ] INFERRED: supplying the flag does not synthesize a rename result or notification; the host delivers the documented event separately when applicable.
+- [ ] INFERRED: `A_Admin.SetGuildRenameRequired(required)` supplies the flag (default false) and sends `GUILD_RENAME_REQUIRED(required)`. The original Communities panel and the guild window of Era and Anniversary show their forced name-change alert.
+- [ ] `SubmitRequiredGuildRename(name)` of the alert button gives the guild the new name. INFERRED: only the guild master of a guild with the flag; the rename service checks the name; `REQUIRED_GUILD_RENAME_RESULT(success)` comes after the call, and a success clears the flag.
 
 ## How it works
 
@@ -14,11 +14,12 @@ Retail and Forever publish the client's required-rename flag separately from vol
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/global_observations.rs` — supplied flag and legacy global.
+- `src/c_api/c_guild_info/rename.rs` — supplied flag and the two globals.
 
 ## Tests asserting this spec
 
 - `tests/social_restriction_consumers.rs` — original Communities alert transition.
+- `tests/classic_guild_commands.rs` — the alert of the guild window of Era and Anniversary.
 
 ## Known gaps (current cycle)
 

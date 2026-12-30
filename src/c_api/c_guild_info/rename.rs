@@ -1,8 +1,10 @@
 use super::GuildRenameStatus;
 use crate::c_api::global_val;
+use crate::lua_api::globals::guild_probes::player_leads_guild;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
-use crate::lua_api::methods::{borrow_state_mut, create_string, table_get_static};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, table_get_static};
 use crate::lua_api::state::SimState;
+use crate::lua_api::timer_layout::defer_rust_event;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val, runtime_error};
@@ -12,7 +14,69 @@ pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
     table_set_rust_fn_static(state, namespace, "RequestRenameNameCheck", check_name)?;
     table_set_rust_fn_static(state, namespace, "RequestGuildRename", submit_rename)?;
     // Forever GuildInfoDocumentation.lua:312; Retail declaration also present.
-    table_set_rust_fn_static(state, namespace, "RequestGuildRenameRefund", refund_rename)
+    table_set_rust_fn_static(state, namespace, "RequestGuildRenameRefund", refund_rename)?;
+    let global = state.global;
+    table_set_rust_fn_static(state, global, "GetGuildRenameRequired", rename_required)?;
+    table_set_rust_fn_static(
+        state,
+        global,
+        "SubmitRequiredGuildRename",
+        submit_required_rename,
+    )
+}
+
+/// VERIFIED (R88h151): the client holds one bit for it, which starts clear.
+fn rename_required(state: &mut LuaState) -> LuaResult<u32> {
+    let required = borrow_state(state)?.world.guild_rename_required;
+    state.push(Val::Bool(required));
+    Ok(1)
+}
+
+pub(crate) fn admin_set_rename_required(state: &mut LuaState) -> LuaResult<u32> {
+    let required = bool::from_stack(state, 1)?;
+    borrow_state_mut(state)?.world.guild_rename_required = required;
+    dispatch_event_now(state, "GUILD_RENAME_REQUIRED", &[Val::Bool(required)])?;
+    Ok(0)
+}
+
+/// `SubmitRequiredGuildRename(name)`: the guild master gives a guild with a refused name a new one.
+/// INFERRED: the server takes a valid name, clears the requirement and answers after the call; a
+/// call without the requirement or by another member does nothing.
+fn submit_required_rename(state: &mut LuaState) -> LuaResult<u32> {
+    let name = String::from_stack(state, 1)?;
+    let leads = player_leads_guild(state)?;
+    let renamed = {
+        let mut sim = borrow_state_mut(state)?;
+        if !leads || !sim.world.guild_rename_required {
+            return Ok(0);
+        }
+        let valid = check_candidate(&sim, &name).is_ok();
+        if valid {
+            sim.world.guild_name = Some(name);
+            sim.world.guild_rename_required = false;
+        }
+        valid
+    };
+    defer_rust_event(
+        state,
+        if renamed {
+            announce_new_name
+        } else {
+            refuse_new_name
+        },
+        "REQUIRED_GUILD_RENAME_RESULT",
+    )?;
+    Ok(0)
+}
+
+fn announce_new_name(state: &mut LuaState) -> LuaResult<u32> {
+    dispatch_event_now(state, "REQUIRED_GUILD_RENAME_RESULT", &[Val::Bool(true)])?;
+    Ok(0)
+}
+
+fn refuse_new_name(state: &mut LuaState) -> LuaResult<u32> {
+    dispatch_event_now(state, "REQUIRED_GUILD_RENAME_RESULT", &[Val::Bool(false)])?;
+    Ok(0)
 }
 
 fn check_name(state: &mut LuaState) -> LuaResult<u32> {

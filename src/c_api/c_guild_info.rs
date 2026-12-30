@@ -8,6 +8,8 @@ pub(crate) mod preferred_play;
 
 #[cfg(community_api)]
 mod rename;
+#[cfg(community_api)]
+pub(crate) use rename::admin_set_rename_required;
 
 use crate::c_api::{ensure_namespace, global_val};
 use crate::client_profile::{ACTIVE, ClientProfile};

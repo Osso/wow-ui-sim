@@ -35,7 +35,6 @@ pub(crate) struct GlobalObservations {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     expansion_display_records: Option<Vec<ExpansionDisplayRecord>>,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    guild_rename_required: bool,
     os_locale: String,
     parental_kick_seconds: Option<f64>,
     taxi_benchmark_mode: bool,
@@ -150,9 +149,6 @@ const QUERIES: &[(&str, RustFn)] = &[
         "ShouldShowExpansionUpgradeBanner",
         should_show_expansion_upgrade_banner,
     ),
-    // R88h151: client-held guild rename bit, read by both Communities frames.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    ("GetGuildRenameRequired", guild_rename_required),
     // Retail LocaleDocumentation.lua:58; Forever LocaleDocumentation.lua:58.
     ("GetOSLocale", os_locale),
     // Retail ParentalControlsDocumentation.lua:10; Forever ParentalControlsDocumentation.lua:10.
@@ -404,14 +400,6 @@ fn jailers_tower_level(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-fn guild_rename_required(state: &mut LuaState) -> LuaResult<u32> {
-    let required = borrow_state(state)?
-        .global_observations
-        .guild_rename_required;
-    state.push(Val::Bool(required));
-    Ok(1)
-}
-
 fn native_realm_id(state: &mut LuaState) -> LuaResult<u32> {
     let value = Val::Num(f64::from(
         borrow_state(state)?.global_observations.native_realm_id,
