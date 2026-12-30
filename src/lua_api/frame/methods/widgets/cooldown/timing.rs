@@ -31,6 +31,13 @@ pub(super) struct Timing {
 }
 
 impl Timing {
+    fn has_start(&self) -> bool {
+        if self.unix {
+            return self.start != 0.0;
+        }
+        self.start.abs() >= SMALLEST_START
+    }
+
     /// The duration that the widget stores: divided by the rate, in whole
     /// milliseconds, or in whole seconds for Unix time.
     fn stored_duration(&self) -> f64 {
@@ -63,13 +70,14 @@ pub(super) fn start_now(state: &LuaState) -> LuaResult<f64> {
     Ok(now.max(SMALLEST_START))
 }
 
-/// Apply one set. A duration of 0 or less ends the cooldown; a start of 0 with
-/// a duration does nothing. The widget is at stack index 1.
+/// Apply one set. A duration of 0 or less ends the cooldown; a start that is 0
+/// in whole milliseconds does nothing with a duration (answer 221). The widget
+/// is at stack index 1.
 pub(super) fn set_timing(state: &mut LuaState, id: u64, mut timing: Timing) -> LuaResult<()> {
     timing.mod_rate = normalize_mod_rate(timing.mod_rate);
     if timing.stored_duration() <= 0.0 {
         finish_by_setter(state, id, timing.secret)
-    } else if timing.start != 0.0 {
+    } else if timing.has_start() {
         start_cooldown(state, id, timing)
     } else {
         keep_secret_mark(state, id, timing.secret)

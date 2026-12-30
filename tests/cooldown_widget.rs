@@ -663,6 +663,19 @@ fn cooldown_from_duration_object_keeps_the_end_when_the_start_is_limited() {
     assert_eq!((start, stored), (0.0, 0.0), "an unset object clears");
 }
 
+/// Clean room answer 221: the client cuts the start to whole milliseconds, and 0 is no start.
+#[test]
+fn a_start_below_one_millisecond_does_nothing() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec("CreateFrame('Cooldown', 'EarlyCooldown'):SetCooldown(0.0005, 5)")
+        .unwrap();
+    let (start, stored, ..) = cooldown_timing(&env, "EarlyCooldown");
+    assert_eq!((start, stored), (0.0, 0.0));
+    env.exec("EarlyCooldown:SetCooldown(0.001, 5)").unwrap();
+    let (start, stored, ..) = cooldown_timing(&env, "EarlyCooldown");
+    assert_eq!((start, stored), (0.001, 5.0));
+}
+
 /// Clean room answer 350, part 3. INFERRED on Era, Anniversary and Wrath.
 #[test]
 fn a_bad_cooldown_number_has_the_text_of_its_argument() {
