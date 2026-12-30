@@ -102,10 +102,10 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let ns = super::ensure_namespace(state, "C_ChallengeMode")?;
     table_set_rust_fn_static(state, ns, "GetActiveChallengeMapID", active_map)?;
     table_set_rust_fn_static(state, ns, "IsChallengeModeActive", is_active)?;
+    register_reset(state, ns)?;
     if supports_keystone() {
         table_set_rust_fn_static(state, ns, "GetActiveKeystoneInfo", active_keystone)?;
         table_set_rust_fn_static(state, ns, "GetDeathCount", death_count)?;
-        register_reset(state, ns)?;
         super::c_challenge_mode::register(state)?;
     }
     scenario::register(state)
@@ -142,12 +142,12 @@ pub(crate) fn register_admin(b: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function("SetScenarioCriteriaShown", scenario::set_criteria_shown)?
         .set_function("StartWorldElapsedTimer", timers::start)?
         .set_function("SetWorldElapsedTime", timers::set)?
-        .set_function("AdvanceWorldElapsedTime", timers::advance)?;
+        .set_function("AdvanceWorldElapsedTime", timers::advance)?
+        .set_function("SetChallengeModeResettable", set_resettable)?;
     if !supports_keystone() {
         return Ok(b);
     }
-    b.set_function("SetChallengeModeResettable", set_resettable)?
-        .set_function("ResetActiveKeystoneInfo", inputs::reset_active_keystone)
+    b.set_function("ResetActiveKeystoneInfo", inputs::reset_active_keystone)
 }
 
 fn active_map(state: &mut LuaState) -> LuaResult<u32> {

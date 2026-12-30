@@ -1,6 +1,7 @@
 //! VERIFIED (Forever 1.60.1.70707) / INFERRED (Retail 12.1.5.70688) R88fb: supplied raid-lock rows.
 
 use crate::c_api::helpers::ensure_namespace;
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, table_get};
 use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
@@ -32,7 +33,7 @@ pub(crate) struct DifficultyRedirect {
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_RaidLocks")?;
-    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+    if ACTIVE != ClientProfile::Wrath {
         // Retail and Forever RaidLocksDocumentation.lua:11-24.
         table_set_rust_fn_static(
             state,
@@ -51,7 +52,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = builder.set_function("SetCompletedEncounters", set_completed_encounters)?;
-    if !crate::client_profile::ACTIVE.shares_retail_12_api() {
+    if ACTIVE == ClientProfile::Wrath {
         return Ok(builder);
     }
     builder.set_function("SetRaidDifficultyRedirects", set_difficulty_redirects)
