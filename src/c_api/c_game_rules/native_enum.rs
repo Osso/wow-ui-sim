@@ -7,11 +7,7 @@ use rilua::{LuaResult, Val};
 use sim_game_rules::{FOREVER_GAME_RULES, PTR_GAME_RULES};
 
 /// Names of the shared list that Forever or PTR does not have.
-const SHARED_ONLY: [&str; 3] = [
-    "NoMultiboxing",
-    "SpellbookPanelDisabled",
-    "TimerunningAllowed",
-];
+const SHARED_ONLY: [&str; 2] = ["SpellbookPanelDisabled", "TimerunningAllowed"];
 
 /// Replace the shared enum on Forever and PTR. The other clients keep it.
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {

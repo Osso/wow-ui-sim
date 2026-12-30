@@ -1,9 +1,11 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+#[cfg(modern_retail_api)]
 fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn c_tooltip_info_socket_getters_delegate_to_item_tooltips() {
     let env = env();
@@ -15,6 +17,7 @@ fn c_tooltip_info_socket_getters_delegate_to_item_tooltips() {
     );
 }
 
+#[cfg(modern_retail_api)]
 const SOCKET_TOOLTIP_DELEGATION: &str = r#"
             debug.getregistry().__wow_C_ItemSocketInfo_state.itemInfo = { itemID = 6948 }
             debug.getregistry().__wow_C_ItemSocketInfo_state.newSockets = {

@@ -294,9 +294,43 @@ impl TextureManager {
         }
         let normalized = normalize_wow_path(wow_path);
         let file_path = self.resolve_path(&normalized)?;
-        let dims = super::read_texture_dimensions(&file_path).ok()?;
+        self.read_texture_size(normalized, &file_path)
+    }
+
+    /// The size of a file of which a part is drawn: a missing file is logged.
+    pub(crate) fn texture_size_for_drawing(&mut self, wow_path: &str) -> Option<(u32, u32)> {
+        if let Some(size) = self.get_texture_size(wow_path) {
+            return Some(size);
+        }
+        let file_path = self.resolve_for_drawing(wow_path)?;
+        self.read_texture_size(normalize_wow_path(wow_path), &file_path)
+    }
+
+    fn read_texture_size(&mut self, normalized: String, file_path: &Path) -> Option<(u32, u32)> {
+        let dims = super::read_texture_dimensions(file_path).ok()?;
         self.size_cache.insert(normalized, dims);
         Some(dims)
+    }
+
+    /// Resolve the file of a draw request, whole or part. A missing file is logged
+    /// once, and searched again only after a change of its directories.
+    pub(super) fn resolve_for_drawing(&mut self, wow_path: &str) -> Option<PathBuf> {
+        let (file, _) = super::split_levels_suffix(wow_path);
+        let normalized = normalize_wow_path(file);
+        let known = self.missing_files.get(&normalized);
+        if known.is_some_and(|entry| entry.is_current()) {
+            return None;
+        }
+        self.missing_files.remove(&normalized);
+        let resolved = self.resolve_path(&normalized);
+        if resolved.is_none() {
+            let observation = self.source_index.borrow().observation();
+            self.missing_files.insert(normalized.clone(), observation);
+            if self.not_found.insert(normalized) {
+                crate::logging::eprintln_elapsed(&format!("[TexMgr] Not found: {file}"));
+            }
+        }
+        resolved
     }
 
     /// Load a sub-region of a texture (for texture atlases).

@@ -163,18 +163,26 @@ pub(super) fn mask_transform(
 ) -> Option<Affine2> {
     let mask = registry.get(mask_id)?;
     let bounds = layout_mask_bounds(registry, mask)?;
-    let animated = region_transform(registry, mask.id, bounds);
-    if mask.rotation == 0.0 {
+    with_static_rotation(mask, bounds, region_transform(registry, mask.id, bounds))
+}
+
+/// The map of the animations after the turn of `SetRotation`.
+pub(super) fn with_static_rotation(
+    frame: &wow_ui_sim::widget::Frame,
+    bounds: Rectangle,
+    animated: Option<Affine2>,
+) -> Option<Affine2> {
+    if frame.rotation == 0.0 {
         return animated;
     }
-    let turned = static_rotation(mask, bounds);
+    let turned = static_rotation(frame, bounds);
     Some(animated.map_or(turned, |map| turned.then(map)))
 }
 
 /// The turn of `quad_builders_textures::rotate_texture` as a map in layout units.
-fn static_rotation(mask: &wow_ui_sim::widget::Frame, bounds: Rectangle) -> Affine2 {
-    let (sin, cos) = mask.rotation.sin_cos();
-    let center = rotation_center(bounds, mask).map(|axis| axis / UI_SCALE);
+fn static_rotation(frame: &wow_ui_sim::widget::Frame, bounds: Rectangle) -> Affine2 {
+    let (sin, cos) = frame.rotation.sin_cos();
+    let center = rotation_center(bounds, frame).map(|axis| axis / UI_SCALE);
     Affine2::about(center, [[cos, sin], [-sin, cos]])
 }
 

@@ -7,7 +7,6 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 // Clean-room 2026-12-20 item 14: the report is named at the Lua call site.
-#[cfg(not(feature = "client-mists"))]
 #[test]
 fn movement_reports_named_pcall_and_unnamed_invocations() {
     let env = WowLuaEnv::new().unwrap();
@@ -15,7 +14,6 @@ fn movement_reports_named_pcall_and_unnamed_invocations() {
     assert!(!env.state().borrow().player.movement.moving);
 }
 
-#[cfg(not(feature = "client-mists"))]
 const MOVEMENT_NAMES: &str = r#"
     local events = {}
     local frame = CreateFrame('Frame')
@@ -34,6 +32,10 @@ const MOVEMENT_NAMES: &str = r#"
     local function getMovement() return MoveForwardStart end
     check('namedMovement()', function() namedMovement() end)
     check('UNKNOWN()', function() assert(pcall(MoveForwardStart)) end)
+    check('MoveForwardStart()', function() return MoveForwardStart() end)
+    check('CameraOrSelectOrMoveStart()', function() CameraOrSelectOrMoveStart() end)
+    check('UNKNOWN()', function() assert(pcall(CameraOrSelectOrMoveStart)) end)
+    check('TogglePVP()', function() C_PvP.TogglePVP() end)
     check('UNKNOWN()', function() (getMovement())() end)
     assert(#events == 0)
 "#;

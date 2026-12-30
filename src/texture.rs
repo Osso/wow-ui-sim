@@ -53,8 +53,9 @@ pub struct TextureManager {
     /// Base paths to addon directories (for addon textures).
     addons_paths: Vec<PathBuf>,
     source_index: std::cell::RefCell<source_index::SourceIndex>,
-    /// Negative CPU loads keyed by normalized request in this root/profile context.
-    rgba_unavailable: HashMap<String, source_index::SourceObservation>,
+    /// Missing files of draw requests, whole or part, in this root/profile context.
+    missing_files: HashMap<String, source_index::SourceObservation>,
+    /// Requests without BC data.
     bc_unavailable: HashMap<String, source_index::SourceObservation>,
     /// Cache of loaded texture data (path -> RGBA pixels).
     cache: HashMap<String, TextureData>,
@@ -64,7 +65,7 @@ pub struct TextureManager {
     bc_cache: HashMap<String, BcTextureResult>,
     /// Cache of sub-region textures (path#region -> RGBA pixels).
     sub_cache: HashMap<String, TextureData>,
-    /// Paths already logged as missing; never used to suppress source retries.
+    /// Files already logged as missing; never used to suppress source retries.
     not_found: HashSet<String>,
 }
 
@@ -74,7 +75,7 @@ impl TextureManager {
         Self {
             addons_paths: Vec::new(),
             source_index: Default::default(),
-            rgba_unavailable: HashMap::new(),
+            missing_files: HashMap::new(),
             bc_unavailable: HashMap::new(),
             cache: HashMap::new(),
             size_cache: HashMap::new(),
@@ -112,7 +113,7 @@ impl TextureManager {
     /// This does not evict already rendered pixels or GPU atlas handles.
     pub fn invalidate_source_generation(&mut self) {
         self.source_index.get_mut().clear();
-        self.rgba_unavailable.clear();
+        self.missing_files.clear();
         self.bc_unavailable.clear();
         self.not_found.clear();
     }
@@ -133,21 +134,6 @@ impl TextureManager {
         if self.cache.contains_key(&normalized) {
             return self.cached_texture_load_result(&normalized, start);
         }
-        if self
-            .rgba_unavailable
-            .get(&normalized)
-            .is_some_and(|entry| entry.is_current())
-        {
-            return (
-                None,
-                RgbaLoadTelemetry {
-                    total_elapsed: start.elapsed(),
-                    ..Default::default()
-                },
-            );
-        }
-        self.rgba_unavailable.remove(&normalized);
-
         let loaded = self.load_resolved_texture(wow_path, &normalized, &mut telemetry);
         telemetry.total_elapsed = start.elapsed();
         let texture = loaded.then(|| self.cache.get(&normalized)).flatten();
@@ -174,22 +160,14 @@ impl TextureManager {
         telemetry: &mut RgbaLoadTelemetry,
     ) -> bool {
         let resolve_start = Instant::now();
-        let (file, all_levels) = split_levels_suffix(normalized);
-        let Some(file_path) = self.resolve_path(file) else {
+        let (_, all_levels) = split_levels_suffix(normalized);
+        let Some(file_path) = self.resolve_for_drawing(wow_path) else {
             telemetry.resolve_elapsed = resolve_start.elapsed();
-            self.rgba_unavailable.insert(
-                normalized.to_string(),
-                self.source_index.borrow().observation(),
-            );
-            if self.not_found.insert(normalized.to_string()) {
-                crate::logging::eprintln_elapsed(&format!("[TexMgr] Not found: {}", wow_path));
-            }
             return false;
         };
 
         telemetry.resolve_elapsed = resolve_start.elapsed();
         if !file_path.is_file() {
-            self.not_found.insert(normalized.to_string());
             return false;
         }
 

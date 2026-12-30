@@ -9,8 +9,8 @@ use serde::Serialize;
 #[serde(rename_all = "camelCase")]
 pub(super) struct History {
     series: Vec<Series>,
-    team_directory: Vec<DirectoryEntry>,
-    override_name_directory: Vec<NameEntry>,
+    pub(super) team_directory: Vec<DirectoryEntry>,
+    pub(super) override_name_directory: Vec<NameEntry>,
 }
 
 #[derive(Debug, Serialize, Clone)]
@@ -26,16 +26,16 @@ struct Team {
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
-struct DirectoryEntry {
-    player_name: String,
-    team_name: String,
+pub(super) struct DirectoryEntry {
+    pub(super) player_name: String,
+    pub(super) team_name: String,
 }
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
-struct NameEntry {
-    original_name: String,
-    new_name: String,
+pub(super) struct NameEntry {
+    pub(super) original_name: String,
+    pub(super) new_name: String,
 }
 
 pub(super) fn register(
@@ -47,6 +47,7 @@ pub(super) fn register(
         ("SetCommentatorHistory", set_history),
         ("GetOrCreateSeries", get_or_create_series),
         ("SetSeriesScore", set_series_score),
+        ("SetSeriesScores", set_series_scores),
         ("ResetSeriesScores", reset_series_scores),
         ("GetPlayerOverrideName", get_override_name),
     ] {
@@ -177,6 +178,22 @@ fn set_series_score(state: &mut LuaState) -> LuaResult<u32> {
     let series = sim.commentator_match.history.series_for(first, second);
     if let Some(team) = series.teams.iter_mut().find(|team| team.name == name) {
         team.score = score;
+    }
+    Ok(0)
+}
+
+fn set_series_scores(state: &mut LuaState) -> LuaResult<u32> {
+    let (first, second) = team_names(state)?;
+    let scores = [
+        (first.clone(), f64::from_stack(state, 3)?),
+        (second.clone(), f64::from_stack(state, 4)?),
+    ];
+    let mut sim = borrow_state_mut(state)?;
+    let series = sim.commentator_match.history.series_for(first, second);
+    for team in &mut series.teams {
+        if let Some((_, score)) = scores.iter().find(|(name, _)| *name == team.name) {
+            team.score = *score;
+        }
     }
     Ok(0)
 }

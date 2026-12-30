@@ -240,13 +240,13 @@ fn queue_for_lfg_sets_queued_status_with_lfg_name() {
 
 #[cfg(feature = "client-wrath")]
 #[test]
-fn request_battlefield_positions_fires_score_event() {
+fn request_battlefield_positions_fires_no_score_event() {
     let env = env();
     event_log::install(&env);
     env.exec("RequestBattlefieldPositions()").unwrap();
     assert_eq!(
         event_log::count_after_pass(&env, "UPDATE_BATTLEFIELD_SCORE"),
-        1
+        0
     );
 }
 

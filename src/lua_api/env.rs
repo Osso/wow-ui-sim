@@ -5,6 +5,7 @@ use super::env_init::{init_builtin_frames, init_lua_state};
 use super::state::SimState;
 use crate::Result;
 use crate::font::WowFontSystem;
+use crate::lua_api::globals::missing_surface::tooltip_info::TOOLTIP_GETTERS;
 use crate::lua_api::methods::{
     borrow_state_mut, create_string, registry_get, registry_set, table_set,
 };
@@ -124,6 +125,15 @@ impl WowLuaEnv {
     /// Set a deterministic script-watchdog timeout for behavioral tests.
     pub fn set_script_watchdog_timeout_for_tests(&self, timeout: std::time::Duration) {
         self.state.borrow_mut().script_watchdog_timeout_override = Some(timeout);
+    }
+
+    /// Give a test the tooltip getters as `C_TooltipInfo`: the older clients have no such global,
+    /// but their `GameTooltip` methods use the same getters.
+    pub fn publish_tooltip_getters_for_tests(&self) {
+        let mut lua = self.lua.borrow_mut();
+        let state = lua.state_mut();
+        let getters = registry_get(state, TOOLTIP_GETTERS);
+        table_set(state, Val::Table(state.global), "C_TooltipInfo", getters);
     }
 
     /// Prepare screen-specific bootstrap defaults before `set_screen_mode` runs.

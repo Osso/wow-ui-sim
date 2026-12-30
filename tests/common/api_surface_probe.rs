@@ -8,19 +8,15 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 const TEMPORARY_WORKAROUNDS: &str = "src/lua_api/workarounds/temporary";
 
 /// Raw lookup only: namespace `__index` fallbacks record nil access and must
-/// not count. Declared API wrappers resolve to their original Lua function.
+/// not count. The name of a declared API wrapper has the source of its original Lua function.
 /// Simulator-embedded Lua closures are reported as `lua <name>`.
 const RUNTIME_PROBE: &str = r#"
 local report = {}
-local originals = debug.getregistry().__wow_declared_lua_originals
 
 local function original_source(value)
     local info = debug.getinfo(value, "Sn")
-    local key = info.what == "C" and info.name and info.name:match("^declared_lua_api:(%d+)$")
-    if key then
-        return debug.getinfo(rawget(originals, key), "S").source
-    end
-    return info.source
+    local original = info.what == "C" and info.name and info.name:match("^declared_lua_api:(.*)$")
+    return original or info.source
 end
 
 for _, name in ipairs(__api_surface_names) do

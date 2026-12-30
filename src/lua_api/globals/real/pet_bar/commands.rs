@@ -64,7 +64,6 @@ pub(super) fn register_classic(lua: &mut rilua::Lua) -> crate::Result<()> {
         LuaApiMut::register_function(lua, "PetUsesPetFrame", uses_pet_frame)?;
         let has_spellbook = crate::lua_api::globals::real::pet_spell_book::pet_has_spellbook;
         LuaApiMut::register_function(lua, "PetHasSpellbook", has_spellbook)?;
-        LuaApiMut::register_function(lua, "IsPetAttackAction", super::is_pet_attack_action)?;
         LuaApiMut::register_function(lua, "PetDefensiveAssistMode", defensive_assist)?;
         LuaApiMut::register_function(lua, "IsPetAssistAvailable", is_assist_available)?;
     }
@@ -128,9 +127,31 @@ fn set_reaction(state: &mut LuaState, reaction: u8) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// A click on an order or stance of the pet bar. INFERRED: it does the same as the function of
+/// that order or stance; `unit` is the target of an attack.
+pub(super) fn run_bar_command(state: &mut LuaState, token: &str, unit: &str) -> LuaResult<u32> {
+    match token {
+        "PET_ACTION_ATTACK" => attack_unit(state, unit),
+        "PET_ACTION_FOLLOW" => follow(state),
+        "PET_ACTION_WAIT" => wait(state),
+        "PET_ACTION_MOVE_TO" => move_to(state),
+        "PET_MODE_PASSIVE" => passive(state),
+        "PET_MODE_DEFENSIVE" => defensive(state),
+        "PET_MODE_AGGRESSIVE" => aggressive(state),
+        "PET_MODE_ASSIST" => set_reaction(state, ASSIST),
+        "PET_MODE_DEFENSIVEASSIST" => defensive_assist(state),
+        _ => Ok(0),
+    }
+}
+
 fn attack(state: &mut LuaState) -> LuaResult<u32> {
-    let token = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
-    let token = if token.is_empty() { "target" } else { &token };
+    let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
+    attack_unit(state, &unit)
+}
+
+/// INFERRED: an accepted order updates the bar, as the other orders do.
+fn attack_unit(state: &mut LuaState, unit: &str) -> LuaResult<u32> {
+    let token = if unit.is_empty() { "target" } else { unit };
     let target = {
         let sim = borrow_state(state)?;
         if sim.pet.icon.is_none() {
@@ -143,6 +164,7 @@ fn attack(state: &mut LuaState) -> LuaResult<u32> {
     super::super::cursor_presentation::reset_cursor(state)?;
     if let Some(target) = target {
         borrow_state_mut(state)?.pet.order = Some(PetOrder::Attack(target.guid));
+        fire_named_event_state(state, "PET_BAR_UPDATE", &[]);
     }
     Ok(0)
 }

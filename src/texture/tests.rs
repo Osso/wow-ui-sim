@@ -1,4 +1,4 @@
-#[cfg(feature = "casc")]
+#[cfg(all(feature = "casc", modern_retail_api))]
 use self::preload::should_preload_talent_atlas_key;
 use super::*;
 use image_blp::types::direct::dxtn::{BlpDxtn, DxtnFormat, DxtnImage};
@@ -618,7 +618,8 @@ fn test_load_texture_prefer_bc_reuses_cached_bc_buffer() {
     );
 }
 
-#[cfg(feature = "casc")]
+/// The trait talent panel and its `talents-` atlases; the Classic clients have another talent window.
+#[cfg(all(feature = "casc", modern_retail_api))]
 #[test]
 fn test_preloaded_talent_textures_cover_active_class_atlas_entries() {
     let mut mgr = TextureManager::new();

@@ -48,6 +48,9 @@ pub enum CursorInfo {
     BattlePet { pet_id: String },
     /// Stable source slot, distinct from a battle pet GUID.
     StablePet { slot: u32 },
+    /// An item that the player does not hold, from `SetCursorVirtualItem`: a conduit of the
+    /// collection, for example. The caller gives the native cursor mode.
+    VirtualItem { item_id: u32, mode: u8 },
 }
 
 /// Nonspell action bindings; independent of bag ownership.
@@ -147,7 +150,7 @@ pub struct AppFrameMetrics {
     pub(crate) attributed_spans: Vec<(std::time::Instant, std::time::Instant)>,
     /// Peak aggregate addon cost from one sample, not the sum of separate peaks.
     pub overall_addon_peak_ms: f64,
-    /// INFERRED (R88fg, native evidence pending): optional host-supplied already-smoothed FPS; absent input uses 60.
+    /// INFERRED (R88fg, native evidence pending): FPS from `A_Admin.SetFramerate`; it replaces the measured rate.
     pub supplied_framerate: Option<f64>,
     /// Rolling window of total frame times in ms (last 60 frames).
     pub recent_frame_ms: VecDeque<f64>,

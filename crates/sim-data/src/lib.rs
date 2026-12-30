@@ -18,6 +18,8 @@ pub mod currency_transfer;
 pub mod encounter_events;
 #[path = "../data/encounter_journal.rs"]
 pub mod encounter_journal_data;
+#[path = "../data/garrison_auto_followers.rs"]
+pub mod garrison_auto_followers;
 #[path = "../data/garrison_auto_spell.rs"]
 pub mod garrison_auto_spell;
 #[path = "../data/garrison_currency.rs"]
@@ -54,9 +56,6 @@ pub mod item_sets;
 #[rustfmt::skip]
 #[path = "../data/item_spec_inputs.rs"]
 pub mod item_spec_inputs;
-#[rustfmt::skip]
-#[path = "../data/item_uniqueness.rs"]
-pub mod item_uniqueness;
 #[rustfmt::skip]
 #[path = "../data/items.rs"]
 pub mod items;

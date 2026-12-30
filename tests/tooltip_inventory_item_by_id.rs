@@ -49,6 +49,7 @@ tooltip_selection_getters_fixture! {
         .unwrap();
     }
 
+    #[cfg(modern_retail_api)]
     #[test]
     fn tooltip_inventory_item_by_id_missing_owned_item_is_a_miss() {
         let env = tooltip_full_env_helpers::load_full_env_without_post_load();
@@ -131,6 +132,7 @@ tooltip_selection_getters_fixture! {
     // signed reader. A negative id passes the reader with no semantic bound test
     // and then simply fails the inventory search; only the signed 32-bit range
     // is rejected.
+    #[cfg(modern_retail_api)]
     #[test]
     fn tooltip_inventory_item_by_id_reads_a_signed_identifier() {
         let env = tooltip_full_env_helpers::load_full_env_without_post_load();

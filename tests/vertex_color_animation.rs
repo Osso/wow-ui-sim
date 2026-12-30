@@ -72,7 +72,7 @@ const SCOPED_ENDPOINT_LUA: &str = r#"
     for _, animationType in ipairs({
         'Animation', 'Alpha', 'Translation', 'Scale', 'Rotation',
         'LineTranslation', 'LineScale', 'Path', 'FlipBook',
-        'TextureCoordTranslation', 'RadialProgress',
+        'TextureCoord', 'RadialProgress',
     }) do
         receivers[#receivers + 1] = group:CreateAnimation(animationType)
     end
@@ -176,14 +176,13 @@ fn vertex_color_animation_interpolates_all_channels_through_natural_completion()
     }
 }
 
+/// VERIFIED (clean-room 258): a group without duration finishes inside `Play`.
 #[test]
 fn vertex_color_animation_zero_duration_applies_end_color_on_completion() {
     let env = setup();
     configure(&env);
     env.exec(FINISH_CALLBACKS_LUA).unwrap();
-    env.exec("animation:SetDuration(0); group:Play(); assert(finished == '')")
-        .unwrap();
-    env.fire_on_update(0.0).unwrap();
+    env.exec("animation:SetDuration(0); group:Play()").unwrap();
     env.exec("assert(group:IsDone() and finished == 'ag')")
         .unwrap();
     assert_vertex_bytes(&env, "texture", [0, 153, 255, 191]);
@@ -266,13 +265,14 @@ fn vertex_color_animation_smoothing_and_delays_follow_modeled_time_progress() {
     env.fire_on_update(0.5).unwrap();
     assert_vertex_bytes(&env, "texture", [255, 51, 0, 64]);
     env.fire_on_update(0.5).unwrap();
-    assert_vertex_bytes(&env, "texture", [240, 56, 14, 71]);
+    assert_vertex_bytes(&env, "texture", [236, 58, 18, 73]);
     env.fire_on_update(1.5).unwrap();
     assert_vertex_bytes(&env, "texture", [0, 153, 255, 191]);
     for (mode, bytes) in [
         ("NONE", [192, 76, 62, 95]),
-        ("OUT", [144, 95, 110, 119]),
-        ("IN_OUT", [224, 63, 30, 79]),
+        ("OUT", [158, 89, 96, 112]),
+        ("IN_OUT", [218, 65, 36, 82]),
+        ("OUT_IN", [218, 65, 36, 82]),
     ] {
         env.exec(&format!(
             "group:Stop(); animation:SetStartDelay(0); animation:SetEndDelay(0); \
@@ -321,9 +321,9 @@ fn vertex_color_animation_child_target_waits_for_cycle_end_on_finish() {
         .unwrap();
     env.fire_on_update(0.5).unwrap();
     assert_vertex_bytes(&env, "owner.Icon", [192, 76, 62, 95]);
-    env.exec("owner:Hide(); assert(not group:IsPlaying())")
-        .unwrap();
+    env.exec("owner:Hide(); assert(group:IsPlaying())").unwrap();
     assert_vertex_bytes(&env, "owner.Icon", [192, 76, 62, 95]);
+    env.exec("group:Stop()").unwrap();
     verify_pending_finish_at_cycle_end(&env);
 }
 

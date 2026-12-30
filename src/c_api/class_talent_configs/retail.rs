@@ -7,12 +7,13 @@ use crate::c_api::number_argument::{
     NumberKind, checked_number, passed_arguments, read_usage_number,
 };
 use crate::lua_api::globals::hero_talents::class_tree_for_spec;
-use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
-#[cfg(feature = "retail-12-1-5")]
-use crate::lua_api::methods::table_get;
-use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, create_string, create_table, table_set_static,
+use crate::lua_api::globals::missing_surface::traits::configs::{
+    COMBAT, ConfigInfo, config_info_table,
 };
+use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+use crate::lua_api::methods::{borrow_state, borrow_state_mut};
+#[cfg(feature = "retail-12-1-5")]
+use crate::lua_api::methods::{create_string, table_get};
 use crate::lua_api::talent_state::{TalentLoadoutState, TalentState, highest_seeded_config_id};
 #[cfg(feature = "retail-12-1-5")]
 use crate::lua_bridge::stack_val;
@@ -23,6 +24,28 @@ use std::collections::BTreeMap;
 
 #[cfg(feature = "retail-12-1-5")]
 const IMPORT_USAGE: &str = "Usage: local success, importError = C_ClassTalents.ImportLoadout(configID, entries, name [, importString])";
+
+/// Where a function has its `ImportLoadoutEntryInfo` list, for the texts of its errors.
+#[cfg(feature = "retail-12-1-5")]
+struct EntryList {
+    argument: i32,
+    method: &'static str,
+    usage: &'static str,
+}
+
+#[cfg(feature = "retail-12-1-5")]
+const IMPORT_ENTRIES: EntryList = EntryList {
+    argument: 2,
+    method: "ImportLoadout",
+    usage: IMPORT_USAGE,
+};
+
+#[cfg(feature = "retail-12-1-5")]
+const VIEW_ENTRIES: EntryList = EntryList {
+    argument: 1,
+    method: "ViewLoadout",
+    usage: "Usage: local success = C_ClassTalents.ViewLoadout(entries [, importString])",
+};
 
 /// One `ImportLoadoutEntryInfo`; the client reads signed numbers.
 #[cfg(feature = "retail-12-1-5")]
@@ -63,6 +86,7 @@ pub(crate) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> 
     table_set_rust_fn_static(state, ns, "RequestNewConfig", request_new_config)?;
     // Retail ClassTalentsDocumentation.lua:207–224.
     table_set_rust_fn_static(state, ns, "ImportLoadout", import_loadout)?;
+    table_set_rust_fn_static(state, ns, "ViewLoadout", view_loadout)?;
     table_set_rust_fn_static(state, ns, "IsConfigPopulated", is_config_populated)?;
     table_set_rust_fn_static(state, ns, "DeleteConfig", delete_config)?;
     table_set_rust_fn_static(state, ns, "RenameConfig", rename_config)?;
@@ -215,8 +239,6 @@ fn delete_config(state: &mut LuaState) -> LuaResult<u32> {
     let id = i32::from_stack(state, 1)?;
     let removed = {
         let mut sim = borrow_state_mut(state)?;
-        // The fallback to the base loadout can take a talent spell.
-        sim.usability_watch.mark_dirty();
         remove_saved_loadout(&mut sim.talents, id)
     };
     if removed {
@@ -232,20 +254,9 @@ fn remove_saved_loadout(talents: &mut TalentState, id: i32) -> bool {
     if saved.pending_reply == Some(id) {
         return false;
     }
-    let Some(row) = saved.rows.remove(&id) else {
+    if saved.rows.remove(&id).is_none() {
         return false;
-    };
-    if talents.active_config_id == id {
-        // ClassTalentsFrame:OnTraitConfigDeleted falls back to the base spec.
-        if let Some(base) =
-            crate::lua_api::talent_state::default_class_talent_config_id(row.spec_id)
-        {
-            talents.switch_to_loadout(row.spec_id, base);
-        }
     }
-    talents
-        .last_selected_config_id_by_spec_id
-        .retain(|_, selected| *selected != id);
     talents.config_states.remove(&id);
     talents.committed_config_states.remove(&id);
     true
@@ -264,21 +275,14 @@ pub(crate) fn saved_config_info(state: &mut LuaState, id: i32) -> LuaResult<Opti
     let Some((label, spec_id, shared)) = fields else {
         return Ok(None);
     };
-    let info = create_table(state);
-    let tree_ids = create_table(state);
-    if let Some(tree_id) = saved_tree_id(state, spec_id, id) {
-        crate::c_api::helpers::set_table_array(state, tree_ids, 1, Val::Num(tree_id.into()));
-    }
-    let name = create_string(state, &label);
-    // TraitConstantsDocumentation.lua:118; SharedTraitsDocumentation.lua:940–951.
-    const COMBAT_CONFIG: f64 = 1.0;
-    table_set_static(state, info, "ID", Val::Num(id.into()));
-    table_set_static(state, info, "id", Val::Num(id.into()));
-    table_set_static(state, info, "type", Val::Num(COMBAT_CONFIG));
-    table_set_static(state, info, "name", name);
-    table_set_static(state, info, "treeIDs", tree_ids);
-    table_set_static(state, info, "usesSharedActionBars", Val::Bool(shared));
-    Ok(Some(info))
+    let config = ConfigInfo {
+        id,
+        kind: COMBAT,
+        name: &label,
+        tree_ids: saved_tree_id(state, spec_id, id).into_iter().collect(),
+        uses_shared_action_bars: shared,
+    };
+    Ok(Some(config_info_table(state, config)))
 }
 
 // INFERRED: the original Lua decoder supplies the selected node entries; use
@@ -286,7 +290,7 @@ pub(crate) fn saved_config_info(state: &mut LuaState, id: i32) -> LuaResult<Opti
 #[cfg(feature = "retail-12-1-5")]
 fn import_loadout(state: &mut LuaState) -> LuaResult<u32> {
     let source = read_usage_number(state, 1, NumberKind::Int32, IMPORT_USAGE)?.trunc() as i32;
-    let entries = decode_entries(state)?;
+    let entries = decode_entries(state, &IMPORT_ENTRIES)?;
     let name = String::from_stack(state, 3)?;
     let accepted = {
         let mut sim = borrow_state_mut(state)?;
@@ -306,11 +310,31 @@ fn import_loadout(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
+/// VERIFIED (clean-room 508-B): a local operation on the view config with a boolean result.
+/// VERIFIED (514): it needs the view config, so false without `InitializeViewLoadout`. UNKNOWN: an event, so none is sent.
 #[cfg(feature = "retail-12-1-5")]
-fn decode_entries(state: &mut LuaState) -> LuaResult<Vec<ImportEntry>> {
+fn view_loadout(state: &mut LuaState) -> LuaResult<u32> {
+    let entries = decode_entries(state, &VIEW_ENTRIES)?;
+    let loadout = loadout_of(&entries);
+    let shown = {
+        let talents = &mut borrow_state_mut(state)?.talents;
+        match loadout.filter(|_| talents.view_spec_id.is_some()) {
+            Some(loadout) => {
+                talents.view_loadout = loadout;
+                true
+            }
+            None => false,
+        }
+    };
+    state.push(Val::Bool(shown));
+    Ok(1)
+}
+
+#[cfg(feature = "retail-12-1-5")]
+fn decode_entries(state: &mut LuaState, source: &EntryList) -> LuaResult<Vec<ImportEntry>> {
     let passed = passed_arguments(state);
-    let Val::Table(list) = stack_val(state, 2) else {
-        return Err(bad_argument(2, "ImportLoadout", IMPORT_USAGE));
+    let Val::Table(list) = stack_val(state, source.argument) else {
+        return Err(bad_argument(source.argument, source.method, source.usage));
     };
     let table = state
         .gc
@@ -321,24 +345,29 @@ fn decode_entries(state: &mut LuaState) -> LuaResult<Vec<ImportEntry>> {
         .map(|index| table.get_int(index as i64))
         .collect();
     rows.into_iter()
-        .map(|row| read_import_entry(state, row, passed))
+        .map(|row| read_import_entry(state, row, passed, source))
         .collect()
 }
 
 /// The argument number of an error is the stack position in the client: an entry is after the
 /// `passed` arguments and its field after the entry (answer 350).
 #[cfg(feature = "retail-12-1-5")]
-fn read_import_entry(state: &mut LuaState, row: Val, passed: i32) -> LuaResult<ImportEntry> {
+fn read_import_entry(
+    state: &mut LuaState,
+    row: Val,
+    passed: i32,
+    source: &EntryList,
+) -> LuaResult<ImportEntry> {
     if !matches!(row, Val::Table(_)) {
-        return Err(bad_argument(passed + 1, "ImportLoadout", IMPORT_USAGE));
+        return Err(bad_argument(passed + 1, source.method, source.usage));
     }
     let mut field = |name: &str| {
         let value = table_get(state, row, name);
-        checked_number(state, value, NumberKind::Int32, IMPORT_USAGE)
+        checked_number(state, value, NumberKind::Int32, source.usage)
             .map(|number| number.trunc() as i32)
             .map_err(|reason| {
                 let reason = format!("Current Field: [{name}], {reason}");
-                bad_argument(passed + 2, "ImportLoadout", &reason)
+                bad_argument(passed + 2, source.method, &reason)
             })
     };
     Ok(ImportEntry {
@@ -347,6 +376,13 @@ fn read_import_entry(state: &mut LuaState, row: Val, passed: i32) -> LuaResult<I
         ranks_purchased: field("ranksPurchased")?,
         selection_entry_id: field("selectionEntryID")?,
     })
+}
+
+/// `Enum.TraitNodeType`: 2 is `Selection`, 3 is `SubTreeSelection`.
+#[cfg(feature = "retail-12-1-5")]
+fn has_choice(node_id: u32) -> bool {
+    let node = crate::traits::TRAIT_NODE_DB.get(&node_id);
+    node.is_some_and(|node| matches!(node.node_type, 2 | 3))
 }
 
 /// INFERRED: an entry with a negative number belongs to no loadout.
@@ -363,7 +399,8 @@ fn loadout_of(entries: &[ImportEntry]) -> Option<TalentLoadoutState> {
             let total = loadout.node_ranks.entry(id).or_default();
             *total = total.checked_add(ranks)?;
         }
-        if ranks > 0 || granted > 0 {
+        // The stock import names an entry for each node. Only a choice is part of our ranks.
+        if (ranks > 0 || granted > 0) && has_choice(id) {
             loadout.node_selections.insert(id, selection);
         }
     }

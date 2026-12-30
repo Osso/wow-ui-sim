@@ -52,10 +52,8 @@ fn load_lua_file_with_environment(
     let bytes = std::fs::read(path).map_err(|e| LoadError::io_with_path(path, e))?;
     timing.io_time += io_start.elapsed();
 
-    let patched_source = crate::lua_api::workarounds::patch_lua_source(&bytes, chunk_name);
-
     let timing_before = LuaFileTimingSnapshot::from_load_timing(timing);
-    let func = compile_lua_file(env, &patched_source, chunk_name, timing)?;
+    let func = compile_lua_file(env, &bytes, chunk_name, timing)?;
     let module = if addon_modules::enabled() {
         let environment = module_environment(ctx, use_replay_environment);
         begin_addon_module(env, environment, &func, path, ctx)?

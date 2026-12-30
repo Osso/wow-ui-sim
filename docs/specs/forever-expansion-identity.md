@@ -41,7 +41,7 @@ The simulator's Forever profile exposes a Classic current-expansion identity thr
 - `src/loader/tests/wow_api.rs` — profile-aware current-expansion snapshot.
 - `src/lua_api/workarounds/temporary/client_info_defaults.rs` — legacy API bootstrap result.
 - `tests/live_fallback_client_identity.rs` — Forever cap, expansion indices and client identity.
-- `tests/classic_expansion_at_most.rs` — Classic expansion level 0 and its predicates.
+- `src/lua_api/globals/real/build_info.rs` — the expansion queries, with `GetClassicExpansionLevel() == 0`.
 - `tests/startup_api_widgets.rs` — server expansion and cap.
 
 ## Known gaps (current cycle)

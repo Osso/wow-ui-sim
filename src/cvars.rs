@@ -492,7 +492,7 @@ fn apply_profile_cvars(
     original_names: &mut HashMap<String, String>,
 ) {
     // Wowless fills only keys without stronger curated or profile evidence,
-    // and on the Classic clients it also replaces the Retail values of the YAML.
+    // and on the Classic clients and Forever it also replaces the Retail values of the YAML.
     for (&name, metadata) in sim_data_profile::cvar_profile::CVARS.entries() {
         let key = name.to_lowercase();
         original_names
@@ -525,13 +525,19 @@ fn insert_capture_excluded_cvar(
     original_names.insert(name.to_lowercase(), name.to_owned());
 }
 
-/// Values that the simulator chooses for all clients: no tutorial popups and
-/// unlocked action bars. `lastCharacterGuid` is a login value of the capture.
-const SIMULATOR_CVAR_CHOICES: &[&str] = &["lastcharacterguid", "lockactionbars", "showtutorials"];
+/// Values that the simulator chooses for all clients: no tutorial popups, unlocked
+/// action bars and no gamepad. `lastCharacterGuid` is a login value of the capture.
+const SIMULATOR_CVAR_CHOICES: &[&str] = &[
+    "gamepadenable",
+    "lastcharacterguid",
+    "lockactionbars",
+    "showtutorials",
+];
 
-/// `cvars.yaml` holds Retail values, so a Classic capture is stronger evidence.
+/// `cvars.yaml` holds Retail values, so a Classic or Forever capture is stronger evidence.
 fn native_default_replaces_yaml(key: &str) -> bool {
-    cfg!(classic_client_api) && !SIMULATOR_CVAR_CHOICES.contains(&key)
+    cfg!(any(classic_client_api, feature = "client-wowforever"))
+        && !SIMULATOR_CVAR_CHOICES.contains(&key)
 }
 
 fn profile_no_default_keys(curated: &HashMap<String, String>) -> HashSet<String> {
@@ -825,12 +831,6 @@ const FOREVER_PROFILE_CVARS: &[(&str, &str)] = &[
     ("raidGraphicsPBRLiquidDetail", "0"),
     ("graphicsLightMode", "0"),
     ("raidGraphicsLightMode", "0"),
-    // INFERRED offline narration preferences, independent of voice availability.
-    // AudioAssist.lua registers numeric controls even with voice chat disabled.
-    ("accessibilityScreenNarrationEnabled", "0"),
-    ("accessibilityScreenNarrationSpeechRate", "1.0"),
-    ("accessibilityScreenNarrationSpeechVolume", "1.0"),
-    ("accessibilityScreenNarrationVoice", "0"),
 ];
 
 #[cfg(not(any(feature = "retail-12-0-5", feature = "client-wowforever")))]
@@ -994,30 +994,16 @@ const PATCH_12_1_REMOVED_CVARS: &[&str] = &[
 
 #[cfg(feature = "retail-12-1-0")]
 const PATCH_12_1_CVARS: &[(&str, &str)] = &[
-    ("accessibilityScreenNarrationEnabled", "0"),
-    ("accessibilityScreenNarrationSpeechRate", "1.0"),
-    ("accessibilityScreenNarrationSpeechVolume", "1.0"),
-    ("accessibilityScreenNarrationVoice", ""),
     ("AftermathShaderDebug", "0"),
-    ("discordClientEnabled", "0"),
-    ("discordDisplayName", ""),
-    ("nameplateCheckDistanceForTarget", "60"),
     ("nameplateForceShowUnitName", "0"),
-    ("nameplateNotSelectedAlpha", "0.600000"),
     ("nameplatePlayRemovalAnimation", "1"),
-    ("nameplateShowAllPersonalAuras", "1"),
-    ("nameplateShowFriendlyRealmName", "0"),
     ("nameplateShowFriends", "0"),
     ("pingTarget", "0"),
-    ("raidFramesDispelIndicatorOverlayAnimation", "1"),
     ("showPingsOnRaidFrames", "1"),
     ("showScreenNarrationDialog", "1"),
     ("taintLogObjectSecrets", "0"),
     // INFERRED simulator defaults (off); the 12.1.0 page names these CVars only.
     ("tooltipShowAuraSpellIDs", "0"),
-    ("userFontScaleGlue", "1.0"),
-    ("worldMapShowCursorCoords", "0"),
-    ("worldMapShowPlayerCoords", "0"),
 ];
 
 /// Whether one of the clients has a built-in CVar with this lower-case name.

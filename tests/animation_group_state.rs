@@ -13,6 +13,7 @@ fn play_reverse() {
         r#"
         local f = CreateFrame("Frame", "TestAnimReverse", UIParent)
         local ag = f:CreateAnimationGroup()
+        ag:CreateAnimation("Alpha"):SetDuration(1)
         ag:Play(true)
         assert(ag:IsReverse() == true, "Should be reverse after Play(true)")
     "#,
@@ -27,6 +28,7 @@ fn is_pending_finish_after_finish() {
         r#"
         local f = CreateFrame("Frame", "TestAnimPending", UIParent)
         local ag = f:CreateAnimationGroup()
+        ag:CreateAnimation("Alpha"):SetDuration(1)
         assert(ag:IsPendingFinish() == false, "Not pending initially")
         ag:Play()
         ag:Finish()

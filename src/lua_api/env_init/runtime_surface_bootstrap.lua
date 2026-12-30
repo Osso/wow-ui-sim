@@ -1372,78 +1372,11 @@ end
 
 __wow_patch_character_select_nav_bar()
 
-local function __wow_patch_uiparent_onupdate_worklists()
-  if type(FCF_OnUpdate) == "function" and rawget(_G, "__wow_fcf_onupdate_wrapper") ~= FCF_OnUpdate then
-    local original_fcf_onupdate = FCF_OnUpdate
-    local wrapper = function(elapsed)
-      if type(CHAT_FRAMES) == "table" and next(CHAT_FRAMES) == nil then
-        return
-      end
-      return original_fcf_onupdate(elapsed)
-    end
-    FCF_OnUpdate = wrapper
-    rawset(_G, "__wow_fcf_onupdate_wrapper", wrapper)
-  end
-
-  if type(ButtonPulse_OnUpdate) == "function"
-    and rawget(_G, "__wow_button_pulse_onupdate_wrapper") ~= ButtonPulse_OnUpdate then
-    local original_button_pulse_onupdate = ButtonPulse_OnUpdate
-    local wrapper = function(elapsed)
-      if type(PULSEBUTTONS) == "table" and next(PULSEBUTTONS) == nil then
-        return
-      end
-      return original_button_pulse_onupdate(elapsed)
-    end
-    ButtonPulse_OnUpdate = wrapper
-    rawset(_G, "__wow_button_pulse_onupdate_wrapper", wrapper)
-  end
-
-  if type(AnimatedShine_OnUpdate) == "function"
-    and rawget(_G, "__wow_animated_shine_onupdate_wrapper") ~= AnimatedShine_OnUpdate then
-    local original_animated_shine_onupdate = AnimatedShine_OnUpdate
-    local wrapper = function(elapsed)
-      if type(SHINES_TO_ANIMATE) == "table" and next(SHINES_TO_ANIMATE) == nil then
-        return
-      end
-      return original_animated_shine_onupdate(elapsed)
-    end
-    AnimatedShine_OnUpdate = wrapper
-    rawset(_G, "__wow_animated_shine_onupdate_wrapper", wrapper)
-  end
-
-  if type(UIParent) == "table"
-    and type(UIParent.GetScript) == "function"
-    and type(UIParent.SetScript) == "function" then
-    local wrapper = rawget(_G, "__wow_ui_parent_onupdate_worklist_wrapper")
-    if UIParent:GetScript("OnUpdate") ~= wrapper then
-      wrapper = function(self, elapsed)
-        if type(CHAT_FRAMES) ~= "table" or next(CHAT_FRAMES) ~= nil then
-          FCF_OnUpdate(elapsed)
-        end
-        if type(PULSEBUTTONS) ~= "table" or next(PULSEBUTTONS) ~= nil then
-          ButtonPulse_OnUpdate(elapsed)
-        end
-        if type(SHINES_TO_ANIMATE) ~= "table" or next(SHINES_TO_ANIMATE) ~= nil then
-          AnimatedShine_OnUpdate(elapsed)
-        end
-        if type(HelpOpenWebTicketButton_OnUpdate) == "function" then
-          HelpOpenWebTicketButton_OnUpdate(HelpOpenWebTicketButton, elapsed)
-        end
-      end
-      UIParent:SetScript("OnUpdate", wrapper)
-      rawset(_G, "__wow_ui_parent_onupdate_worklist_wrapper", wrapper)
-    end
-  end
-end
-
-__wow_patch_uiparent_onupdate_worklists()
-
 -- hooksecurefunc(C_AddOns, "LoadAddOn", ...) is deliberately refused by the
 -- shared bootstrap, so these re-apply hooks run from Rust via
 -- apply_blizzard_post_load_patches (patch_runtime_surface_for_addon_load).
 -- Exposed as globals so post-load patch snippets can reach them from other chunks.
 rawset(_G, "__wow_patch_character_select_nav_bar", __wow_patch_character_select_nav_bar)
-rawset(_G, "__wow_patch_uiparent_onupdate_worklists", __wow_patch_uiparent_onupdate_worklists)
 if not retireMapCanvasScrollContainer then
   rawset(_G, "__wow_patch_map_canvas_scroll_container_methods", __wow_patch_map_canvas_scroll_container_methods)
 end

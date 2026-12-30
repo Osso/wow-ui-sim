@@ -16,7 +16,8 @@ return WorldMapFrame:IsShown(), C_PlayerInteractionManager.IsInteractingWithNpcO
 
 fn map_session(env: &WowLuaEnv, close_map: bool) -> (bool, bool) {
     let chunk = format!("return (function(...) {MAP_SESSION} end)({close_map})");
-    env.eval(&chunk).expect("the original world map should open")
+    env.eval(&chunk)
+        .expect("the original world map should open")
 }
 
 fn assert_closing_the_map_ends_the_interaction(env: &WowLuaEnv) {
@@ -56,7 +57,7 @@ A_Admin.SetInCombat(true)
 WorldMapOpenRestrictionProbe(2248)
 assert(map:GetMapID() == 947 and #denied == 1)
 assert(denied[1][1] == 'WorldMapOpenRestrictionProbe')
-assert(denied[1][2] == 'C_Map.OpenWorldMap()')
+assert(denied[1][2] == 'OpenWorldMap()')
 A_Admin.SetInCombat(false)
 WorldMapOpenRestrictionProbe(2248)
 assert(map:GetMapID() == 2248 and #denied == 1)
@@ -70,14 +71,20 @@ fn load_open_map_probe(env: &WowLuaEnv) {
     std::fs::create_dir(&addon).unwrap();
     let toc = addon.join("WorldMapOpenRestrictionProbe.toc");
     std::fs::write(&toc, "## Title: WorldMapOpenRestrictionProbe\nprobe.lua\n").unwrap();
-    std::fs::write(addon.join("probe.lua"), "function WorldMapOpenRestrictionProbe(id) return C_Map.OpenWorldMap(id) end").unwrap();
+    std::fs::write(
+        addon.join("probe.lua"),
+        "function WorldMapOpenRestrictionProbe(id) return C_Map.OpenWorldMap(id) end",
+    )
+    .unwrap();
     wow_ui_sim::loader::load_addon(&env.loader_env(), &toc).expect("load map request probe");
 }
 
 fn assert_original_map_requests(env: &WowLuaEnv) {
-    env.exec(OPEN_MAPS).expect("original WorldMap must handle the open event");
+    env.exec(OPEN_MAPS)
+        .expect("original WorldMap must handle the open event");
     load_open_map_probe(env);
-    env.exec(OPEN_MAP_POLICY).expect("protected map requests preserve combat policy");
+    env.exec(OPEN_MAP_POLICY)
+        .expect("protected map requests preserve combat policy");
 }
 
 #[cfg(feature = "client-retail")]

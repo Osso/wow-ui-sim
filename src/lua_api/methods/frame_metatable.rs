@@ -309,6 +309,10 @@ fn apply_own_methods(
         text_attribute_event::register_font_string_line_limit(state, index)
             .expect("register FontString line limit");
     }
+    if widget_type == WidgetType::Cooldown {
+        widgets::register_cooldown_playback_methods(state, index)
+            .expect("register the playback methods of Cooldown");
+    }
 }
 
 fn metatable_index_table(state: &mut LuaState, mt_ref: GcRef<Table>) -> Option<GcRef<Table>> {

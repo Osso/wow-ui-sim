@@ -493,6 +493,12 @@ mod currency_link_reagent;
 #[path = "../discord_guild_link_shapes.rs"]
 mod discord_guild_link_shapes;
 
+#[path = "../documented_client_functions.rs"]
+mod documented_client_functions;
+
+#[path = "../documented_voice_functions.rs"]
+mod documented_voice_functions;
+
 #[path = "../dropdown_mixin_bootstrap_boundaries.rs"]
 mod dropdown_mixin_bootstrap_boundaries;
 
@@ -903,9 +909,6 @@ mod reputation_api;
 
 #[path = "../retail_12_0_5_addon_table_freeze.rs"]
 mod retail_12_0_5_addon_table_freeze;
-
-#[path = "../retail_classic_expansion_at_most.rs"]
-mod retail_classic_expansion_at_most;
 
 #[path = "../retail_secure_token_consumers.rs"]
 mod retail_secure_token_consumers;

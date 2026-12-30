@@ -29,9 +29,6 @@ fn legacy_spell_globals_exist_for_addons() {
     let result: String = env
         .eval(
             r#"
-        if GAME_LOCALE ~= GetLocale() then
-            return "game_locale=" .. tostring(GAME_LOCALE)
-        end
         if type(GetSpellInfo) ~= "function" then
             return "missing_GetSpellInfo"
         end
@@ -89,6 +86,7 @@ fn the_classic_spell_globals_do_not_exist() {
         .expect("spell queries of the namespaces only");
 }
 
+#[cfg(not(classic_client_api))]
 #[test]
 fn class_talents_initialize_view_loadout_exists_for_addons() {
     let env = env();

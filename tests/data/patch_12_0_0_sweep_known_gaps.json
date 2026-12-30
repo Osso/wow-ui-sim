@@ -5,10 +5,7 @@
   "wt-events-TRANSMOG_OUTFITS_CHANGED-818",
   "wt-events-UNIT_SPELLCAST_SENT-819",
   "wt-global-api-C_CatalogShop.BulkPurchaseProducts-91",
-  "wt-global-api-C_CatalogShop.RefreshRefundableDecors-101",
-  "wt-global-api-C_CatalogShop.StartHousingVCPurchaseConfirmation-103",
   "wt-global-api-C_CharacterServices.AssignFCMDistribution-104",
-  "wt-global-api-C_Commentator.GetCombatEventInfo-141",
   "wt-global-api-C_CurveUtil.EvaluateGameCurve-148",
   "wt-global-api-C_PvP.GetRandomTrainingGroundRewards-262",
   "wt-global-api-C_PvP.HasRandomTrainingGroundWinToday-265"

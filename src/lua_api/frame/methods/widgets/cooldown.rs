@@ -10,7 +10,7 @@ use timing::{
     BLING_SECONDS, Timing, clamp_start, clear_widget, keep_secret_mark, set_timing, start_now,
 };
 
-use super::shared::{animation_group_id_for_frame, opt_string, val_to_bool, val_to_f64};
+use super::shared::{opt_string, val_to_bool, val_to_f64};
 use crate::c_api::number_argument::{NumberKind, checked_number};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::frame::methods::methods_helpers::{
@@ -142,12 +142,15 @@ fn new_part_region(
     id
 }
 
+/// Create the region of an edge that draws. A Cooldown that never ran needs none.
 fn ensure_edge_region(sim: &mut crate::lua_api::SimState, cooldown: u64) {
-    if sim
-        .widgets
-        .get(cooldown)
-        .is_none_or(|frame| frame.cooldown_edge_region_id.is_some())
-    {
+    let needs_region = sim.widgets.get(cooldown).is_some_and(|frame| {
+        frame.cooldown_draw_edge
+            && frame.cooldown_duration > 0.0
+            && frame.cooldown_edge.source.is_some()
+            && frame.cooldown_edge_region_id.is_none()
+    });
+    if !needs_region {
         return;
     }
     let region = new_part_region(sim, cooldown, crate::widget::WidgetType::Texture);
@@ -398,13 +401,6 @@ pub(super) fn clear(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn pause(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let mut sim = borrow_state_mut(state)?;
-    if let Some(group_id) = animation_group_id_for_frame(&sim, id)
-        && let Some(group) = sim.animation_groups.get_mut(&group_id)
-    {
-        group.paused = true;
-        group.playing = false;
-        return Ok(0);
-    }
     if let Some(f) = sim.widgets.get_mut_visual(id) {
         f.cooldown_paused = true;
     }
@@ -414,13 +410,6 @@ pub(super) fn pause(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn resume(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let mut sim = borrow_state_mut(state)?;
-    if let Some(group_id) = animation_group_id_for_frame(&sim, id)
-        && let Some(group) = sim.animation_groups.get_mut(&group_id)
-    {
-        group.paused = false;
-        group.playing = true;
-        return Ok(0);
-    }
     if let Some(f) = sim.widgets.get_mut_visual(id) {
         f.cooldown_paused = false;
     }
@@ -430,15 +419,6 @@ pub(super) fn resume(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn is_paused(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let sim = borrow_state(state)?;
-    if let Some(group_id) = animation_group_id_for_frame(&sim, id) {
-        let paused = sim
-            .animation_groups
-            .get(&group_id)
-            .map(|group| group.paused)
-            .unwrap_or(false);
-        drop(sim);
-        return paused.into_stack(state);
-    }
     let v = sim
         .widgets
         .get(id)
@@ -477,6 +457,7 @@ pub(super) fn set_draw_edge(state: &mut LuaState) -> LuaResult<u32> {
     if let Some(f) = sim.widgets.get_mut_visual(id) {
         f.cooldown_draw_edge = draw;
     }
+    ensure_edge_region(&mut sim, id);
     Ok(0)
 }
 
@@ -678,24 +659,31 @@ pub(super) fn get_countdown_milliseconds_threshold(state: &mut LuaState) -> LuaR
     threshold.into_stack(state)
 }
 
-pub(super) fn set_swipe_texture(state: &mut LuaState) -> LuaResult<u32> {
+fn set_layer_file(
+    state: &mut LuaState,
+    layer: fn(&mut crate::widget::FrameCold) -> &mut crate::widget::CooldownLayer,
+) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let path = opt_string(state, 2);
+    let file = opt_string(state, 2);
+    let color = super::shared::rgba_from_stack(state, 3);
     let mut sim = borrow_state_mut(state)?;
     if let Some(f) = sim.widgets.get_mut_visual(id) {
-        f.cooldown_swipe_texture = path;
+        layer(f).set_file(file, color);
     }
+    ensure_edge_region(&mut sim, id);
     Ok(0)
 }
 
+pub(super) fn set_swipe_texture(state: &mut LuaState) -> LuaResult<u32> {
+    set_layer_file(state, |f| &mut f.cooldown_swipe)
+}
+
+pub(super) fn set_edge_texture(state: &mut LuaState) -> LuaResult<u32> {
+    set_layer_file(state, |f| &mut f.cooldown_edge)
+}
+
 pub(super) fn set_bling_texture(state: &mut LuaState) -> LuaResult<u32> {
-    let id = frame_id_from_stack(state, 1)?;
-    let path = opt_string(state, 2);
-    let mut sim = borrow_state_mut(state)?;
-    if let Some(f) = sim.widgets.get_mut_visual(id) {
-        f.cooldown_bling_texture = path;
-    }
-    Ok(0)
+    set_layer_file(state, |f| &mut f.cooldown_bling)
 }
 
 pub(super) fn set_countdown_font(state: &mut LuaState) -> LuaResult<u32> {
@@ -833,23 +821,6 @@ fn apply_zero_duration(state: &mut LuaState, id: u64, secret: bool) -> LuaResult
     Ok(())
 }
 
-pub(super) fn set_edge_texture(state: &mut LuaState) -> LuaResult<u32> {
-    let id = frame_id_from_stack(state, 1)?;
-    let path = opt_string(state, 2);
-    let tint = super::shared::rgba_from_stack(state, 3);
-    let mut sim = borrow_state_mut(state)?;
-    if path.is_some() {
-        ensure_edge_region(&mut sim, id);
-    }
-    if let Some(f) = sim.widgets.get_mut_visual(id) {
-        f.cooldown_edge_texture = path;
-        if let Some(tint) = tint {
-            f.cooldown_edge_color = tint;
-        }
-    }
-    Ok(0)
-}
-
 pub(super) fn set_swipe_color(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let r = val_to_f64(stack_val(state, 2)) as f32;
@@ -858,10 +829,7 @@ pub(super) fn set_swipe_color(state: &mut LuaState) -> LuaResult<u32> {
     let a = val_to_f64(stack_val(state, 5)) as f32;
     let mut sim = borrow_state_mut(state)?;
     if let Some(f) = sim.widgets.get_mut_visual(id) {
-        f.attributes.insert(
-            "__swipe_color".to_string(),
-            crate::widget::AttributeValue::String(format!("{},{},{},{}", r, g, b, a)),
-        );
+        f.cooldown_swipe.color = crate::widget::Color::new(r, g, b, a);
     }
     Ok(0)
 }
@@ -874,7 +842,7 @@ pub(super) fn set_edge_color(state: &mut LuaState) -> LuaResult<u32> {
     let a = val_to_f64(stack_val(state, 5)) as f32;
     let mut sim = borrow_state_mut(state)?;
     if let Some(f) = sim.widgets.get_mut_visual(id) {
-        f.cooldown_edge_color = crate::widget::Color::new(r, g, b, a);
+        f.cooldown_edge.color = crate::widget::Color::new(r, g, b, a);
     }
     Ok(0)
 }
@@ -931,10 +899,7 @@ const COOLDOWN_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
     ("GetCooldownTimes", get_cooldown_times),
     ("GetCooldownDuration", get_cooldown_duration),
     ("GetCooldownDisplayDuration", get_cooldown_display_duration),
-    // Playback controls
-    ("Pause", pause),
     ("Resume", resume),
-    ("IsPaused", is_paused),
     // Drawing flags
     ("SetDrawSwipe", set_draw_swipe),
     ("GetDrawSwipe", get_draw_swipe),
@@ -992,6 +957,16 @@ const COOLDOWN_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
     ("SetEdgeColor", set_edge_color),
     ("SetTexCoordRange", set_tex_coord_range),
 ];
+
+/// `Pause` and `IsPaused` of a Cooldown. The shared index has the methods of the
+/// same name of the animation types; no other native type has them.
+pub(crate) fn register_cooldown_playback_methods(
+    state: &mut LuaState,
+    index: GcRef<Table>,
+) -> LuaResult<()> {
+    table_set_rust_fn(state, index, "Pause", pause)?;
+    table_set_rust_fn(state, index, "IsPaused", is_paused)
+}
 
 pub(super) fn register_cooldown(state: &mut LuaState, metatable: GcRef<Table>) -> LuaResult<()> {
     for (name, func) in COOLDOWN_METHODS {

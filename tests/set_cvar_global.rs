@@ -123,15 +123,18 @@ fn set_cvar_fires_cvar_update_after_storing_value() {
         .eval(
             r#"
             RegisterCVar("runtimeEventProbe", "old")
-            local observed
+            local observed, updates = nil, 0
             local frame = CreateFrame("Frame")
             frame:RegisterEvent("CVAR_UPDATE")
             frame:SetScript("OnEvent", function(_, event, name, value)
                 if name == "runtimeEventProbe" then
+                    updates = updates + 1
                     observed = table.concat({ event, name, tostring(value), GetCVar(name) }, ":")
                 end
             end)
             SetCVar("runtimeEventProbe", "new")
+            SetCVar("runtimeEventProbe", "new")
+            assert(updates == 1, "the same text sends no event")
             return observed
             "#,
         )

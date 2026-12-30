@@ -1,9 +1,5 @@
 [
   "wt-cvars-spectate-144",
-  "wt-global-api-C_Garrison.GetCurrentCypherEquipmentLevel-46",
-  "wt-global-api-C_Garrison.GetCyphersToNextEquipmentLevel-47",
-  "wt-global-api-C_Garrison.GetMaxCypherEquipmentLevel-48",
-  "wt-global-api-C_Item.GetItemUniquenessByID-51",
   "wt-global-api-StartSoloShuffleWarGameByName-76",
   "wt-global-api-StartSpectatorSoloShuffleWarGame-77"
 ]

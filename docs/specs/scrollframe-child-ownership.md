@@ -10,6 +10,7 @@
 - [ ] The current child again is a no-op: no new parent link, anchor or layout (VERIFIED for Retail and Forever). The simulator keeps the designation when `SetParent` moves the child away, so the no-op also needs the ScrollFrame as the current parent.
 - [ ] The order is: argument, combat refusal for the ScrollFrame, combat refusal for the child, same child, loop (same evidence). A refusal is no Lua error: it reports `ADDON_ACTION_BLOCKED` for the refused object (INFERRED) and changes nothing. The check for secret values is not in the simulator.
 - [ ] A successful call returns no values (VERIFIED for Retail and Forever).
+- [ ] A successful call replaces all anchors of the child with one: `TOPLEFT` to `TOPLEFT` of the ScrollFrame, offset 0, 0. INFERRED from the client run of wowless `uiobjects.lua`. A `<ScrollChild>` in XML keeps its own anchors (simulator policy; native UNKNOWN).
 - [x] Wrath: clearing with nil removes the designation and detaches the old child; effective alpha and scale no longer inherit from the ScrollFrame.
 - [x] Preserve unrelated siblings and the old child's descendants. Reassigning the same child must not duplicate its parent link.
 

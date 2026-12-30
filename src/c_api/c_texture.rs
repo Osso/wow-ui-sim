@@ -1,7 +1,9 @@
 //! C_Texture: atlas info and existence queries.
 
 use crate::atlas::AtlasLookup;
-use crate::lua_api::methods::{call_function_state, create_string, create_table, val_to_string};
+use crate::lua_api::methods::{
+    call_function_state, create_string, create_table, table_set_num, val_to_string,
+};
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
@@ -24,9 +26,51 @@ pub fn register_c_texture(state: &mut LuaState) -> LuaResult<()> {
             set_title_icon_texture,
         )?;
         register_title_icon_queries(state, c_texture_ref)?;
+        register_atlas_elements(state, c_texture_ref)?;
+        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+        {
+            table_set_rust_fn_static(state, c_texture_ref, "SetURLTexture", set_url_texture)?;
+            table_set_rust_fn_static(
+                state,
+                c_texture_ref,
+                "ClearTitleIconTexture",
+                clear_title_icon_texture,
+            )?;
+        }
     }
     set_global_val(state, "C_Texture", c_texture);
     Ok(())
+}
+
+/// TextureUtilsDocumentation.lua, all clients with API documentation.
+fn register_atlas_elements(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
+    table_set_rust_fn_static(state, namespace, "GetAtlasElementID", get_atlas_element_id)?;
+    table_set_rust_fn_static(state, namespace, "GetAtlasElements", get_atlas_elements)
+}
+
+/// INFERRED: an unknown atlas gives 0, for the documented return is never nil.
+fn get_atlas_element_id(state: &mut LuaState) -> LuaResult<u32> {
+    let atlas = String::from_stack(state, 1)?;
+    let id = crate::atlas::atlas_elements()
+        .filter(|(_, name)| name.eq_ignore_ascii_case(&atlas))
+        .map(|(id, _)| id)
+        .min()
+        .unwrap_or(0);
+    state.push(Val::Num(f64::from(id)));
+    Ok(1)
+}
+
+/// INFERRED: the names are in the order of the element IDs.
+fn get_atlas_elements(state: &mut LuaState) -> LuaResult<u32> {
+    let mut elements: Vec<_> = crate::atlas::atlas_elements().collect();
+    elements.sort_unstable();
+    let names = state.gc.alloc_table(Table::new());
+    for (index, (_, name)) in elements.into_iter().enumerate() {
+        let name = create_string(state, name);
+        table_set_num(state, names, (index + 1) as f64, name);
+    }
+    state.push(Val::Table(names));
+    Ok(1)
 }
 
 pub fn c_texture_get_atlas_exists(state: &mut LuaState) -> LuaResult<u32> {
@@ -145,6 +189,36 @@ fn set_bool_static(state: &mut LuaState, info_ref: GcRef<Table>, key: &'static s
 // INFERRED R88h76: use resident product icon atlases and preserve the consumer's
 // texture dimensions. Retail TextureUtilsDocumentation.lua:136-146, Forever :134-144,
 // Mists, Era and Anniversary :126.
+/// VERIFIED (clean-room 508-B): a refused address does not change the texture and sends result 4
+/// (NotAllowed) in the call. Simulator policy: no address is allowed, for nothing is downloaded.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+fn set_url_texture(state: &mut LuaState) -> LuaResult<u32> {
+    use super::url_texture_inputs::UrlTextureResult;
+    use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+    let texture = stack_val(state, 1);
+    if !is_texture(state, texture)? {
+        return Err(rilua::runtime_error(
+            "bad argument #1 to 'SetURLTexture' (Usage: C_Texture.SetURLTexture(texture, url))",
+        ));
+    }
+    String::from_stack(state, 2)?;
+    let refused = Val::Num(f64::from(UrlTextureResult::NotAllowed as u8));
+    dispatch_event_now(state, "URL_TEXTURE_REQUEST_RESULT", &[texture, refused])?;
+    Ok(0)
+}
+
+/// Whether `value` is a Texture object.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+pub(crate) fn is_texture(state: &LuaState, value: Val) -> LuaResult<bool> {
+    use crate::lua_api::methods::{borrow_state, extract_frame_id};
+    let Some(id) = extract_frame_id(state, value) else {
+        return Ok(false);
+    };
+    let sim = borrow_state(state)?;
+    let kind = sim.widgets.get(id).map(|frame| frame.widget_type);
+    Ok(kind == Some(crate::widget::WidgetType::Texture))
+}
+
 fn set_title_icon_texture(state: &mut LuaState) -> LuaResult<u32> {
     let texture = stack_val(state, 1);
     let title = String::from_stack(state, 2)?;
@@ -162,6 +236,22 @@ fn set_title_icon_texture(state: &mut LuaState) -> LuaResult<u32> {
     } else {
         ("SetTexture", Val::Nil)
     };
+    call_texture_method(state, texture, method, value)
+}
+
+/// INFERRED: the opposite of `SetTitleIconTexture`; the texture then shows nothing.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+fn clear_title_icon_texture(state: &mut LuaState) -> LuaResult<u32> {
+    let texture = stack_val(state, 1);
+    call_texture_method(state, texture, "SetTexture", Val::Nil)
+}
+
+fn call_texture_method(
+    state: &mut LuaState,
+    texture: Val,
+    method: &str,
+    value: Val,
+) -> LuaResult<u32> {
     let key = state.gc.intern_string(method.as_bytes());
     let setter = state.gettable(texture, Val::Str(key))?;
     call_function_state(state, setter, &[texture, value])?;

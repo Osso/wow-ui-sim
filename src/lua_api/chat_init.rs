@@ -80,12 +80,6 @@ const SHOW_CHAT_FRAME_LUA: &str = r#"
         if ChatFrame1EditBox then
             ChatFrame1.editBox = ChatFrame1EditBox
         end
-        if type(__wow_send_chat_message) == "function" then
-            SendChatMessage = __wow_send_chat_message
-            if type(C_ChatInfo) == "table" then
-                C_ChatInfo.SendChatMessage = __wow_send_chat_message
-            end
-        end
     end
 "#;
 

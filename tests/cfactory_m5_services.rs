@@ -91,7 +91,7 @@ fn cfactory_m5_pet_icon_projects_species_catalog() {
         .unwrap();
 }
 
-#[cfg(feature = "client-ptr")]
+#[cfg(any(feature = "client-ptr", feature = "client-wowforever"))]
 #[test]
 fn cfactory_m5_housing_bootstrap_delivers_empty_owned_house_list() {
     let env = documented_env("HousingUIDocumentation.lua", "GetPlayerOwnedHouses");
@@ -107,6 +107,60 @@ fn cfactory_m5_housing_bootstrap_delivers_empty_owned_house_list() {
     env.process_timers().unwrap();
     env.exec("assert(type(OwnedHouses) == 'table' and #OwnedHouses == 0)")
         .unwrap();
+}
+
+/// Forever documents the House Finder calls but does not load the addon
+/// (`Blizzard_HousingHouseFinder.toc`: `AllowLoadGameType: standard`).
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn cfactory_m5_forever_house_finder_answers_from_the_supplied_rows() {
+    let env = documented_env(
+        "HousingUIDocumentation.lua",
+        "HouseFinderRequestNeighborhoods",
+    );
+    env.exec(
+        r#"
+        A_Admin.SetHouseFinderNeighborhoods({ {
+            neighborhoodGUID = 'Neighborhood-A', neighborhoodName = 'Amber Vale',
+            neighborhoodType = Enum.NeighborhoodType.Public,
+            neighborhoodOwnerType = Enum.NeighborhoodOwnerType.None,
+            suggestionReason = Enum.HouseFinderSuggestionReason.None,
+            uiMapID = 41, textureSuffix = 'amber', factionMatches = false,
+            plots = { { mapPosition = { x = 0.25, y = 0.5 }, plotID = 17, plotCost = 1250,
+                ownerType = Enum.HousingPlotOwnerType.None } },
+        } })
+        local frame = CreateFrame('Frame')
+        frame:RegisterEvent('NEIGHBORHOOD_LIST_UPDATED')
+        frame:RegisterEvent('HOUSE_FINDER_NEIGHBORHOOD_DATA_RECIEVED')
+        frame:SetScript('OnEvent', function(_, event, first, second)
+            if event == 'NEIGHBORHOOD_LIST_UPDATED' then
+                ListResult, ListRows = first, second
+            else
+                PlotRows = first
+            end
+        end)
+        C_Housing.HouseFinderRequestNeighborhoods()
+        assert(ListRows == nil, 'the reply comes on a later tick')
+    "#,
+    )
+    .unwrap();
+    env.process_timers().unwrap();
+    env.process_timers().unwrap();
+    env.exec(
+        r#"
+        assert(ListResult == Enum.HousingResult.Success)
+        assert(#ListRows == 1 and ListRows[1].neighborhoodName == 'Amber Vale')
+        assert(#PlotRows == 1 and PlotRows[1].plotID == 17)
+        assert(C_Housing.GetUIMapIDForNeighborhood('Neighborhood-A') == 41)
+        assert(C_Housing.GetNeighborhoodTextureSuffix('Neighborhood-A') == 'amber')
+        assert(C_Housing.DoesFactionMatchNeighborhood('Neighborhood-A') == false)
+        for _, name in ipairs({ 'GetPlayerOwnedHouses', 'StartTutorial',
+            'HouseFinderRequestNeighborhoods', 'RequestHouseFinderNeighborhoodData' }) do
+            assert(not pcall(coroutine.create, C_Housing[name]), name .. ' is a Lua function')
+        end
+    "#,
+    )
+    .unwrap();
 }
 
 #[cfg(feature = "client-wowforever")]

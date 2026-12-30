@@ -102,6 +102,7 @@ fn start_cooldown(state: &mut LuaState, id: u64, timing: Timing) -> LuaResult<()
         };
         frame.cooldown_display_duration_ms = shown_seconds * 1000.0;
     }
+    super::ensure_edge_region(&mut sim, id);
     if UPDATE_COOLDOWN_VISIBILITY {
         sim.widgets.arm_cooldown(id);
         drop(sim);
@@ -138,7 +139,7 @@ fn end_timing(frame: &mut Frame, bling_from: Option<f64>) {
     frame.secret_timing = secret;
     if let Some(now) = bling_from
         && frame.cooldown_draw_bling
-        && frame.cooldown_bling_texture.is_some()
+        && frame.cooldown_bling.source.is_some()
     {
         frame.cooldown_start = now;
         frame.cooldown_mod_rate = mod_rate;

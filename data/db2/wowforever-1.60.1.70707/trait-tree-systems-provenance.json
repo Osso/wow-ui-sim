@@ -1,0 +1,9 @@
+{
+  "build": "1.60.1.70707",
+  "source": "data/db2/wowforever-1.60.1.70707/TraitTree.csv",
+  "url": "https://wago.tools/db2/TraitTree/csv?build=1.60.1.70707",
+  "sha256": "6f63def42b6b42b7524e36aef48f7afd9a399b6968b5a979e8c3f349f163f3a6",
+  "selection": "ID, nonzero TraitSystemID, TitleText_lang and the KitPrefix of UiTextureKitID, sorted by ID; these trees have no title and no kit",
+  "rows": 13,
+  "inference": "Zero/unavailable system produces no return values; no TieredEntrance association is inferred from this table."
+}

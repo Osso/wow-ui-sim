@@ -12,26 +12,16 @@
 //! - `QueueForLFG(dungeon)`              — alternate queue source with
 //!                                           `name = "LFG Dungeon <id>"`.
 //!                                           Status => `Queued`. Fires event.
-//! - `RequestBattlefieldPositions()`     — (Wrath only) refresh signal. Fires
-//!                                           `UPDATE_BATTLEFIELD_SCORE`.
+//! - `RequestBattlefieldPositions()`     — (Wrath only) position request without an event.
 //!
 //! Registered from `register_tail_globals` after `missing_surface`.
 
-use crate::event::Event;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state::{BattlefieldQueue, BattlefieldStatus, SimState};
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
-
-fn push_event(state: &mut LuaState, name: &str) -> LuaResult<()> {
-    borrow_state_mut(state)?.events.push(Event {
-        name: name.to_string(),
-        args: Vec::new(),
-    });
-    Ok(())
-}
 
 fn stack_i32(state: &mut LuaState, index: i32) -> Option<i32> {
     match stack_val(state, index) {
@@ -198,9 +188,9 @@ fn queue_for_lfg(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// `RequestBattlefieldPositions()` — server refresh signal.
-fn request_battlefield_positions(state: &mut LuaState) -> LuaResult<u32> {
-    push_event(state, "UPDATE_BATTLEFIELD_SCORE")?;
+/// `RequestBattlefieldPositions()`: `UIParent` and the world map ask on every frame and then read
+/// the positions. No event answers it (INFERRED); scores have `RequestBattlefieldScoreData`.
+fn request_battlefield_positions(_state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 

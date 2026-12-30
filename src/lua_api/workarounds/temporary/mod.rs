@@ -24,16 +24,10 @@ pub(crate) mod achievement_search_preview;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod achievement_ui_access_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-pub(crate) mod addon_compartment_defaults;
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod addons_beta_policy_defaults;
 pub(crate) mod adventure_journal_fallbacks;
-pub(crate) mod adventure_map_frame_surface;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod alert_frame_defaults;
-pub(crate) mod artifact_ui_show_panel_guard;
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-pub(crate) mod assisted_combat_manager_defaults;
 pub(crate) mod auction_house_search_context_aliases;
 pub(crate) mod auth_challenge_frame_parent;
 #[cfg(any(
@@ -75,7 +69,6 @@ pub(crate) mod container_default_shapes;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod container_frame_token_tracker;
 pub(crate) mod container_portrait_texture;
-pub(crate) mod content_tracking_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod contribution_collector_defaults;
 #[cfg(not(modern_retail_api))]
@@ -102,14 +95,10 @@ pub(crate) mod dispatcher_surface;
 pub(crate) mod dropdown_list_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod dye_color_defaults;
-#[cfg(not(any(feature = "retail-12-1-0", feature = "client-wowforever")))]
-pub(crate) mod encounter_state;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod event_scheduler_state;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod fog_of_war_pin;
-#[cfg(all(test, feature = "client-wowforever"))]
-pub(crate) mod forever_bank_capability_defaults;
 pub(crate) mod formatting_utility_defaults;
 pub(crate) mod game_rules_namespace_fallback;
 pub(crate) mod game_time_calendar_invites;
@@ -130,8 +119,6 @@ pub(crate) mod gossip_poi_defaults;
 pub(crate) mod guild_info_namespace_fallback;
 pub(crate) mod house_exterior_debug;
 pub(crate) mod housing_catalog_state;
-pub(crate) mod housing_dashboard_preload;
-pub(crate) mod housing_owned_house_requests;
 pub(crate) mod inert_global_defaults;
 pub(crate) mod inventory_query_defaults;
 pub(crate) mod item_button_helper_defaults;
@@ -143,6 +130,8 @@ pub(crate) mod item_upgrade_availability_defaults;
 pub(crate) mod kiosk_namespace_defaults;
 pub(crate) mod layout_dirty_bridge;
 pub(crate) mod legacy_action_bar_globals;
+// Retail, PTR and Forever have the container queries only in `C_Container`.
+#[cfg(not(modern_retail_api))]
 pub(crate) mod legacy_container_globals;
 pub(crate) mod legacy_spell_globals;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
@@ -166,8 +155,6 @@ pub(crate) mod map_exploration_pin;
 pub(crate) mod map_group_defaults;
 pub(crate) mod map_runtime_state;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-pub(crate) mod merchant_filter_state;
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod merchant_raid_defaults;
 pub(crate) mod misc_global_frame_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
@@ -185,7 +172,6 @@ pub(crate) mod party_ai_legacy;
 pub(crate) mod party_info_instance_abandon_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod party_info_static_defaults;
-pub(crate) mod patch_12_1_inert_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod performance_metric_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
@@ -197,13 +183,13 @@ pub(crate) mod pet_battle_runtime_state;
 pub(crate) mod ping_defaults;
 pub(crate) mod player_location_defaults;
 pub(crate) mod post_event_action_button_refresh;
-pub(crate) mod post_event_frame_layout;
 pub(crate) mod private_aura_state;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod profession_specs_defaults;
 pub(crate) mod prototype_dialog_state;
 pub(crate) mod proxy_object_factories;
 pub(crate) mod ptr_bank_default;
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod pvp_talent_defaults;
 pub(crate) mod quest_objective_defaults;
 #[cfg(feature = "client-wrath")]
@@ -228,12 +214,9 @@ pub(crate) mod settings_surface_defaults;
 pub(crate) mod shared_character_services_defaults;
 pub(crate) mod shared_xml_anim_mixins;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-pub(crate) mod shared_xml_utility_defaults;
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod social_queue_defaults;
 pub(crate) mod social_service_defaults;
 pub(crate) mod sound_driver_defaults;
-pub(crate) mod source_patches;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod spell_book_static_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
@@ -278,11 +261,8 @@ pub(crate) mod transmog_outfit_slot_defaults;
 ))]
 pub(crate) mod transmog_sets_defaults;
 pub(crate) mod transmog_util_defaults;
-pub(crate) mod uiparent_managed_frame_mixin;
-pub(crate) mod uiparent_onupdate_worklists;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod unit_auras_state;
-pub(crate) mod unit_position_frame_mixin;
 pub(crate) mod unit_stagger_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod video_options_state;

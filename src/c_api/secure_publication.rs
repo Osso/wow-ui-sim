@@ -635,19 +635,13 @@ fn separate_flag3_function_object(state: &mut LuaState, value: Val, flag: u8) ->
     };
     // Build a new C closure instead of copying the existing function value.
     let duplicate = match state.gc.closures.get(reference) {
-        Some(Closure::Rust(handler)) if handler.upvalues.is_empty() => RustClosure {
+        Some(Closure::Rust(handler)) => RustClosure {
             func: handler.func,
-            upvalues: Vec::new(),
+            upvalues: handler.upvalues.clone(),
             name: handler.name.clone(),
             env: handler.env,
             leaf: handler.leaf,
         },
-        Some(Closure::Rust(handler)) => {
-            return Err(runtime_error(format!(
-                "flag-3 native function {} has captured values",
-                handler.name
-            )));
-        }
         _ => return Ok(value),
     };
     Ok(Val::Function(

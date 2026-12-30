@@ -135,6 +135,78 @@ fn metadata_of_a_64_bit_flag_enum_is_text() {
     );
 }
 
+/// Not in wowless of these clients. All but the two `Forbidden*` enums were in a live 12.0 client.
+#[test]
+fn enums_that_the_client_removed_are_absent() {
+    check_both_environments(
+        r#"
+        local removed = [[
+            AssertDomain BattlePetAbilityFlag BattlePetAbilitySlot BattlePetAbilityTargets
+            BattlePetAbilityTurnFlag BattlePetAbilityTurnType BattlePetAbilityType
+            BattlePetEffectFlags BattlePetEffectParamType BattlePetEvent BattlePetNpcEmote
+            BattlePetNpcTeamFlag BattlePetSpeciesFlags BattlePetStateFlag BattlePetTypes
+            BattlePetVisualFlag BattlePetVisualRange BattlepetDbFlags BattlepetDeletedReason
+            BattlepetSlotLockCheat ChatMessagingLockdownReason ClientDebugAISpellReadyStatus
+            DungeonEncounterFlags DungeonEncounterTriggerType DungeonEncounterXCreatureFlags
+            EncounterEventFlags ErrorDomain ForbiddenAspectInheritance
+            ForbiddenScriptObjectAspect PetbattleAuraStateFlags PetbattleCheatFlags
+            PetbattleEffectFlags PetbattleEffectType PetbattleEnviros
+            PetbattleInputMoveMsgDebugFlag PetbattleMoveType PetbattlePboid PetbattlePetStatus
+            PetbattlePlayer PetbattlePlayerInputFlags PetbattleResult PetbattleSlotAbility
+            PetbattleSlotResult PetbattleTrapstatus PetbattleType RolodexContextIDType
+        ]]
+        for name in removed:gmatch("%S+") do
+            assert(Enum[name] == nil and Enum[name .. "Meta"] == nil, name)
+        end
+        assert(Enum.GameRule.NoMultiboxing == nil)
+        "#,
+    );
+}
+
+#[test]
+fn numeric_globals_follow_the_capture() {
+    let values = if cfg!(feature = "client-retail") {
+        "10, 11, 4, 7"
+    } else if cfg!(feature = "client-ptr") {
+        "10, 11, 5, 9"
+    } else {
+        "0, 1, 5, 9"
+    };
+    let check = format!(
+        r#"
+        local previous, levels, stats, results = {values}
+        assert(LE_EXPANSION_LEVEL_PREVIOUS == previous, "previous expansion")
+        assert(NUM_LE_EXPANSION_LEVELS == levels, "expansions")
+        assert(NUM_LE_UNIT_STATS == stats, "stats")
+        assert(NUM_LE_CHARACTER_UNDELETE_RESULTS == results, "undelete results")
+        for _, name in ipairs({{
+            "LE_FRAME_TUTORIAL_LINK_TRANSMOG_OUTFIT", "NUM_LE_AUTOCOMPLETE_PRIORITYS",
+            "LE_SCRIPT_BINDING_TYPE_EXTRINSIC", "NUM_LE_SCRIPT_BINDING_TYPES",
+        }}) do
+            assert(_G[name] == nil, name)
+        end
+        "#
+    );
+    WowLuaEnv::new().unwrap().exec(&check).unwrap();
+}
+
+#[cfg(any(feature = "client-ptr", feature = "client-wowforever"))]
+#[test]
+fn discord_ids_are_text() {
+    check_both_environments(
+        r#"
+        for _, kind in ipairs({ "Channel", "Guild", "", "Lobby", "Member", "Message" }) do
+            local name = "Discord" .. kind .. "ID"
+            assert(Enum[name].InvalidDiscordID == "0x0000000000000000", name)
+            local meta = Enum[name .. "Meta"]
+            assert(meta.MinValue == "0x0000000000000000", name)
+            assert(meta.MaxValue == "0x0000000000000000", name)
+            assert(meta.NumValues == "0x0000000000000001", name)
+        end
+        "#,
+    );
+}
+
 #[test]
 fn a_documented_enum_starts_with_its_documented_members() {
     // CooldownViewerSettingsConstants.lua adds the two Hidden members later;

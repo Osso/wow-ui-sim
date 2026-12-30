@@ -212,7 +212,7 @@ fn test_set_guild_info_is_in_guild_returns_true() {
 }
 
 #[test]
-#[cfg(not(modern_retail_api))]
+#[cfg(feature = "client-wrath")]
 fn test_set_guild_info_c_guild_is_in_guild_returns_true() {
     let env = env();
     let in_guild: bool = env
@@ -262,7 +262,7 @@ fn test_clear_guild_is_in_guild_returns_false() {
 }
 
 #[test]
-#[cfg(not(modern_retail_api))]
+#[cfg(feature = "client-wrath")]
 fn test_clear_guild_c_guild_is_in_guild_returns_false() {
     let env = env();
     let in_guild: bool = env
@@ -292,7 +292,7 @@ fn test_default_guild_name() {
 }
 
 #[test]
-#[cfg(not(modern_retail_api))]
+#[cfg(feature = "client-wrath")]
 fn test_legacy_get_guild_info_matches_c_guild() {
     let env = env_with_guild();
     let (legacy_name, c_name): (String, String) = env

@@ -260,20 +260,7 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
     var color: vec4<f32>;
     const FLAG_COOLDOWN_SWIPE: u32 = 0x200u;
 
-    if (in.flags & FLAG_COOLDOWN_SWIPE) != 0u {
-        if in.tex_index < 0 {
-            color = prepare_solid_color(in.color);
-        } else {
-            // Cooldown swipes use mask_tex_coords as sample UVs because tex_coords.x
-            // is reserved for the radial progress value.
-            let tex_color = sample_tiered_texture(in.tex_index, in.mask_tex_coords, 0.0);
-            color = modulate_texture(
-                tex_color,
-                in.color,
-                in.tex_index != TEX_INDEX_GLYPH,
-            );
-        }
-    } else if in.tex_index < 0 {
+    if in.tex_index < 0 {
         // Solid color or pending texture (-1 = solid, -2 = pending)
         color = prepare_solid_color(in.color);
     } else {
@@ -302,23 +289,15 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
         color.a *= 1.0 - smoothstep(0.96, 1.0, dist);
     }
 
-    // Cooldown swipe — radial clock wipe from 12 o'clock clockwise.
-    // tex_coords.x holds progress (0.0 = fully covered, 1.0 = fully revealed).
-    // Pixels where the clock sweep has NOT yet passed are kept; passed pixels discarded.
+    // Cooldown swipe — radial clock wipe, clockwise.
+    // mask_tex_coords holds progress (0.0 = fully covered, 1.0 = fully revealed) and the start
+    // of the sweep, both in turns from 12 o'clock. Passed pixels are discarded.
     if (in.flags & FLAG_COOLDOWN_SWIPE) != 0u {
-        let progress = in.tex_coords.x;
-        // Convert progress to angle threshold (0 → 0, 1 → 2π)
-        let threshold = progress * 6.2831853;
-        // Compute pixel angle from center, 0 = top, clockwise
+        let progress = in.mask_tex_coords.x;
+        let start = in.mask_tex_coords.y;
         let centered = in.local_uv * 2.0 - 1.0;
-        let angle = atan2(centered.x, -centered.y);
-        // Remap from [-π, π] to [0, 2π]
-        var pixel_angle = angle;
-        if pixel_angle < 0.0 {
-            pixel_angle += 6.2831853;
-        }
-        // Keep pixels where pixel_angle >= threshold (not yet swept away)
-        if pixel_angle < threshold {
+        let turn = atan2(centered.x, -centered.y) / 6.2831853;
+        if fract(turn - start) < progress {
             color.a = 0.0;
         }
     }

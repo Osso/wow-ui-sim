@@ -1,12 +1,6 @@
 [
   "wt-cvars-D3D11-234",
   "wt-cvars-D3D12-236",
-  "wt-global-api-C_Garrison.GetAutoMissionTargetingInfoForSpell-37",
-  "wt-global-api-C_Item.GetBaseItemTransmogInfo-40",
-  "wt-global-api-C_VoiceChat.ActivateChannelTranscription-90",
-  "wt-global-api-C_VoiceChat.DeactivateChannelTranscription-91",
-  "wt-global-api-C_VoiceChat.IsSpeakForMeAllowed-95",
-  "wt-global-api-C_VoiceChat.SpeakRemoteTextSample-97",
   "wt-widgets-DressUpModel:GetItemTransmogInfo-162",
   "wt-widgets-DressUpModel:GetItemTransmogInfoList-163",
   "wt-widgets-DressUpModel:SetItemTransmogInfo-164"

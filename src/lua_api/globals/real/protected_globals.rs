@@ -5,7 +5,8 @@ use crate::lua_api::globals::utility_system_spell;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, registry_get, registry_set,
 };
-use crate::lua_bridge::FromStack;
+use crate::lua_bridge::{FromStack, stack_val};
+use rilua::vm::closure::{Closure, RustClosure};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
@@ -319,32 +320,14 @@ fn read_live_function_name(state: &LuaState, frame: usize) -> Vec<u8> {
     function_name
 }
 
-pub(crate) fn protected_call_refused(
-    state: &mut LuaState,
-    name: &str,
-    combat_only: bool,
-) -> LuaResult<bool> {
-    protected_call_refused_with_name(state, name, combat_only, false)
-}
-
-fn protected_call_refused_with_name(
-    state: &mut LuaState,
-    name: &str,
-    combat_only: bool,
-    report_wrapped_callsite: bool,
-) -> LuaResult<bool> {
+/// Refuses a tainted caller of the running native function (in combat only with
+/// `combat_only`) and reports its live Lua call name (clean-room answers 432 and 455).
+pub(crate) fn protected_call_refused(state: &mut LuaState, combat_only: bool) -> LuaResult<bool> {
     let origin = read_caller_origin(state);
     let blocked = origin != Val::Nil && (!combat_only || borrow_state(state)?.in_combat_lockdown());
     if blocked {
-        let function = if report_wrapped_callsite {
-            // Clean-room 2026-12-20 item 14: use the public binding's Lua call site.
-            let lua_frame = state.ci.saturating_sub(1);
-            let callsite = crate::lua_api::env_init::declared_lua_callsite_frame(state, lua_frame);
-            let bytes = read_live_function_name(state, callsite);
-            Val::Str(state.gc.intern_string(&bytes))
-        } else {
-            create_string(state, &format!("{name}()"))
-        };
+        let function = read_live_function_name(state, state.ci);
+        let function = Val::Str(state.gc.intern_string(&function));
         let event = if combat_only {
             "ADDON_ACTION_BLOCKED"
         } else {
@@ -355,14 +338,66 @@ fn protected_call_refused_with_name(
     Ok(blocked)
 }
 
-fn refuse_call(state: &mut LuaState) -> LuaResult<u32> {
-    let name = String::from_stack(state, 1)?;
-    let combat_only = bool::from_stack(state, 2)?;
-    let report_wrapped_callsite = bool::from_stack(state, 3)?;
-    let blocked =
-        protected_call_refused_with_name(state, &name, combat_only, report_wrapped_callsite)?;
-    state.push(Val::Bool(blocked));
+/// `guard(original, combatOnly)`: a native function that refuses tainted callers.
+/// A Lua function would lose its call name in `return TargetUnit(unit)`.
+fn guard(state: &mut LuaState) -> LuaResult<u32> {
+    let original = stack_val(state, 1);
+    let combat_only = Val::Bool(bool::from_stack(state, 2)?);
+    let mut closure = RustClosure::new(call_guarded, "protected");
+    closure.upvalues = vec![original, combat_only];
+    let guarded = state.gc.alloc_closure(Closure::Rust(closure));
+    state.push(Val::Function(guarded));
     Ok(1)
+}
+
+fn call_guarded(state: &mut LuaState) -> LuaResult<u32> {
+    let (original, combat_only) = guarded_function(state)
+        .ok_or_else(|| rilua::runtime_error("protected function lost its original"))?;
+    if protected_call_refused(state, combat_only)? {
+        return Ok(0);
+    }
+    match native_without_upvalues(state, original) {
+        // One frame for guard and function, so argument errors keep the call name.
+        Some(function) => function(state),
+        None => forward_call(state, original),
+    }
+}
+
+fn guarded_function(state: &LuaState) -> Option<(Val, bool)> {
+    let Val::Function(running) = state.stack_get(state.call_stack[state.ci].func) else {
+        return None;
+    };
+    match state.gc.closures.get(running)? {
+        Closure::Rust(closure) => match closure.upvalues[..] {
+            [original, Val::Bool(combat_only)] => Some((original, combat_only)),
+            _ => None,
+        },
+        Closure::Lua(_) => None,
+    }
+}
+
+fn native_without_upvalues(state: &LuaState, function: Val) -> Option<rilua::RustFn> {
+    let Val::Function(reference) = function else {
+        return None;
+    };
+    match state.gc.closures.get(reference)? {
+        Closure::Rust(closure) if closure.upvalues.is_empty() => Some(closure.func),
+        _ => None,
+    }
+}
+
+/// Calls `function` with the arguments of the running function and returns its results.
+fn forward_call(state: &mut LuaState, function: Val) -> LuaResult<u32> {
+    let arguments: Vec<_> = (state.base..state.top)
+        .map(|i| state.stack_get(i))
+        .collect();
+    let start = state.top;
+    state.push(function);
+    for argument in arguments {
+        state.push(argument);
+    }
+    state.call_function(start, rilua::vm::callinfo::LUA_MULTRET)?;
+    Ok((state.top - start) as u32)
 }
 
 fn set_table_security(state: &mut LuaState) -> LuaResult<u32> {
@@ -379,21 +414,12 @@ fn set_table_security(state: &mut LuaState) -> LuaResult<u32> {
         }
     }
     let original = registry_get(state, "__sim_original_settablesecurity");
-    let arguments: Vec<_> = (state.base..state.top)
-        .map(|i| state.stack_get(i))
-        .collect();
-    let start = state.top;
-    state.push(original);
-    for argument in arguments {
-        state.push(argument);
-    }
-    state.call_function(start, rilua::vm::callinfo::LUA_MULTRET)?;
-    Ok((state.top - start) as u32)
+    forward_call(state, original)
 }
 
 pub(crate) fn install(lua: &mut rilua::Lua) -> crate::Result<()> {
     install_table_security(lua)?;
-    LuaApiMut::register_function(lua, "__sim_protected_global_refused", refuse_call)?;
+    LuaApiMut::register_function(lua, "__sim_protected_guard", guard)?;
     lua.exec(&restriction_wrapper_source())?;
     install_securecall_origin_wrappers(lua)?;
     Ok(())
@@ -418,13 +444,12 @@ fn install_table_security(lua: &mut rilua::Lua) -> LuaResult<()> {
 }
 
 fn restriction_wrapper_source() -> String {
-    use crate::client_profile::{ACTIVE, ClientProfile, is_active_retail_12_1_5};
-    let live_movement = is_active_retail_12_1_5() || ACTIVE == ClientProfile::WowForever;
+    use crate::client_profile::is_active_retail_12_1_5;
     let mut source = String::from(RESTRICTION_WRAPPER);
-    for (names, combat_only, live_name) in [
-        (PROTECTED, false, false),
-        (NO_COMBAT, true, false),
-        (PROTECTED_MOVEMENT, false, live_movement),
+    for (names, combat_only) in [
+        (PROTECTED, false),
+        (NO_COMBAT, true),
+        (PROTECTED_MOVEMENT, false),
     ] {
         for name in names {
             // These Retail handlers parse required names before checking protection.
@@ -434,7 +459,7 @@ fn restriction_wrapper_source() -> String {
                     "C_GuildInfo.Demote" | "C_GuildInfo.SetLeader" | "C_GuildInfo.Disband"
                 );
             if !native_guild {
-                source.push_str(&format!("wrap({name:?}, {combat_only}, {live_name})\n"));
+                source.push_str(&format!("wrap({name:?}, {combat_only})\n"));
             }
         }
     }
@@ -442,18 +467,14 @@ fn restriction_wrapper_source() -> String {
 }
 
 const RESTRICTION_WRAPPER: &str = r#"
-    local refused = __sim_protected_global_refused
-    __sim_protected_global_refused = nil
-    local function wrap(name, combatOnly, liveName)
+    local guard = __sim_protected_guard
+    __sim_protected_guard = nil
+    local function wrap(name, combatOnly)
         local namespace, member = string.match(name, "^([^.]+)%.(.+)$")
         local target, key = _G, name
         if namespace then target, key = _G[namespace], member end
         if type(target) == "table" and type(target[key]) == "function" then
-            local original = target[key]
-            target[key] = function(...)
-                if refused(name, combatOnly, liveName) then return end
-                return original(...)
-            end
+            target[key] = guard(target[key], combatOnly)
         end
     end
 "#;

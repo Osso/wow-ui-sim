@@ -529,6 +529,8 @@ fn function_container_cancel_and_invoke() {
         .eval(
             r#"
             local called = false
+            local ok, message = pcall(C_FunctionContainers.CreateCallback, select)
+            assert(not ok and message:find("Usage: C_FunctionContainers.CreateCallback(func)", 1, true), message)
             local fc = C_FunctionContainers.CreateCallback(function() called = true end)
             local before = not fc:IsCancelled()
             fc:Cancel()

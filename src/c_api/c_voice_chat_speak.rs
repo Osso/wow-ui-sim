@@ -31,6 +31,13 @@ pub struct CombatAudioAlertSpeakTextRequest {
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = super::ensure_namespace(state, "C_VoiceChat")?;
     table_set_rust_fn_static(state, namespace, "SpeakText", speak_text)?;
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "SpeakRemoteTextSample",
+        speak_remote_sample,
+    )?;
     table_set_rust_fn_static(state, namespace, "StopSpeakingText", stop_speaking_text)
 }
 
@@ -38,6 +45,14 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 pub(crate) fn register_combat_audio_alert(state: &mut LuaState) -> LuaResult<()> {
     let namespace = super::ensure_namespace(state, "C_CombatAudioAlert")?;
     table_set_rust_fn_static(state, namespace, "SpeakText", combat_audio_speak_text)
+}
+
+/// VERIFIED (clean-room 508-B): without a voice context the text is read and nothing speaks. The
+/// simulator has no remote speech service, so it never has that context.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+fn speak_remote_sample(state: &mut LuaState) -> LuaResult<u32> {
+    <String as crate::lua_bridge::FromStack>::from_stack(state, 1)?;
+    Ok(0)
 }
 
 fn stop_speaking_text(state: &mut LuaState) -> LuaResult<u32> {

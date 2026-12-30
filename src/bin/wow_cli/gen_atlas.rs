@@ -783,6 +783,20 @@ fn write_element_map_header(out: &mut File) -> Result<(), Box<dyn std::error::Er
     writeln!(out)?;
     writeln!(
         out,
+        "/// Each element ID with its atlas name, in no fixed order."
+    )?;
+    writeln!(
+        out,
+        "pub fn atlas_elements() -> impl Iterator<Item = (u32, &'static str)> {{"
+    )?;
+    writeln!(
+        out,
+        "    ATLAS_ELEMENT_DB.entries().map(|(&id, &name)| (id, name))"
+    )?;
+    writeln!(out, "}}")?;
+    writeln!(out)?;
+    writeln!(
+        out,
         "static ATLAS_ELEMENT_DB: phf::Map<u32, &'static str> = phf_map! {{"
     )?;
     Ok(())

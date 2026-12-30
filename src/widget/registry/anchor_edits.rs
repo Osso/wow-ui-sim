@@ -50,6 +50,13 @@ impl WidgetRegistry {
         self.invalidate_rect_chain(id);
         if let Some(frame) = self.widgets.get_mut(&id) {
             frame.anchor_invalidated = true;
+        }
+        self.queue_anchor_layout(id);
+    }
+
+    /// Queue the layout behind an anchor edit that keeps the rectangles valid.
+    pub fn queue_anchor_layout(&mut self, id: u64) {
+        if self.widgets.contains_key(&id) {
             self.rect_dirty_ids.insert(id);
             self.heartbeat_deferred_ids.remove(&id);
             self.hit_grid_dirty_ids.insert(id);

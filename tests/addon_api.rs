@@ -284,11 +284,10 @@ fn test_get_addon_metadata() {
 #[test]
 fn test_get_addon_metadata_unknown_addon() {
     let env = env_with_addons();
-    // For unknown addons, Title returns the addon name itself
-    let title: String = env
+    let title: Option<String> = env
         .eval("return C_AddOns.GetAddOnMetadata('Unknown', 'Title')")
         .unwrap();
-    assert_eq!(title, "Unknown");
+    assert_eq!(title, None);
 }
 
 // ============================================================================

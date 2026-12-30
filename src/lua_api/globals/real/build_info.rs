@@ -100,7 +100,7 @@ mod tests {
     fn expected_expansion() -> &'static str {
         match ACTIVE {
             ClientProfile::Retail | ClientProfile::Ptr => "11 11 10 true false",
-            ClientProfile::WowForever => "0 0 0 false true",
+            ClientProfile::WowForever => "0 0 0 true false",
             ClientProfile::Wrath => "2 2 2 false true",
             ClientProfile::Mists => "4 4 4 true false",
             ClientProfile::Era | ClientProfile::Anniversary => "0 0 0 false true",

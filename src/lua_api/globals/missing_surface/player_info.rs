@@ -29,6 +29,13 @@ const RELATIVE_CONTENT_DIFFICULTY_EQUAL: f64 = 2.0;
 pub(super) fn register_player_info_surface(state: &mut LuaState) -> LuaResult<()> {
     let ns = ensure_namespace(state, "C_PlayerInfo")?;
     table_set_rust_fn_static(state, ns, "GetAlternateFormInfo", get_alternate_form_info)?;
+    #[cfg(modern_retail_api)]
+    table_set_rust_fn_static(
+        state,
+        ns,
+        "GetPlayerCharacterData",
+        crate::c_api::c_character_creation::publish_player_character_data,
+    )?;
     table_set_rust_fn_static(
         state,
         ns,

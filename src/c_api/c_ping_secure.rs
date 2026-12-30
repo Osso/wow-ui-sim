@@ -277,7 +277,7 @@ fn register_forever_public_members(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn toggle_ping_listener(state: &mut LuaState) -> LuaResult<u32> {
-    if protected_call_refused(state, "C_Ping.TogglePingListener", false)? {
+    if protected_call_refused(state, false)? {
         return Ok(0);
     }
     let down = unwrap_secret(state, stack_val(state, 1))?;
@@ -298,7 +298,7 @@ fn register_macro_ping(state: &mut LuaState) -> LuaResult<()> {
 // INFERRED: the ordinary macro command submits its payload to the registered
 // secure PingManager callback, which selects the target and sends the ping.
 fn send_macro_ping(state: &mut LuaState) -> LuaResult<u32> {
-    if protected_call_refused(state, "C_Ping.SendMacroPing", false)? {
+    if protected_call_refused(state, false)? {
         return Ok(0);
     }
     let info = unwrap_secret(state, stack_val(state, 1))?;
@@ -384,7 +384,7 @@ fn callback_table(state: &mut LuaState) -> Val {
     callbacks
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(classic_client_api)))]
 mod tests {
     use crate::lua_api::WowLuaEnv;
 

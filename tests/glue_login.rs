@@ -22,6 +22,13 @@ fn load_blizzard_screen_with_setup(
 ) -> common::LockedEnv {
     common::lock_env(move || {
         let env = WowLuaEnv::new_for_screen(screen).expect("Failed to create Lua environment");
+        #[cfg(any(
+            feature = "client-retail",
+            feature = "client-ptr",
+            feature = "client-wowforever"
+        ))]
+        env.exec("SetCVar('showScreenNarrationDialog', '0')")
+            .expect("the player answered the narrator question of the first login");
         configure(&env);
         env.set_screen_size(1024.0, 768.0);
         env.set_screen_mode(screen);
@@ -431,6 +438,30 @@ fn login_boot_keeps_settings_preview_panels_wired_to_settings_panel() {
 // UNKNOWN (R88ao, Mists Classic 5.5.4.70631): results for available records and
 // files depend on data and playback state.
 // The Wrath cache has no GlueXML, so it has no AccountLogin frame.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn the_first_login_asks_once_about_the_screen_narrator() {
+    test_timeout! {
+        let env = load_blizzard_screen_with_setup(ScreenKind::Login, |env| {
+            env.exec("SetCVar('showScreenNarrationDialog', '1')").unwrap();
+        });
+        env.exec(
+            r#"
+            local dialog = assert(StaticPopup_Visible('SCREEN_NARRATOR_CHOICE'))
+            assert(GetCVar('showScreenNarrationDialog') == '0')
+            StaticPopup_Hide('SCREEN_NARRATOR_CHOICE')
+            GlueParent_CheckScreenNarrator()
+            assert(not StaticPopup_Visible('SCREEN_NARRATOR_CHOICE'))
+            "#,
+        )
+        .unwrap();
+    }
+}
+
 #[cfg(not(feature = "client-wrath"))]
 #[test]
 fn login_editboxes_gain_focus_when_clicking_their_visible_centers() {

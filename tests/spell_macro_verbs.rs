@@ -496,7 +496,7 @@ fn classic_macro_calls_refuse_a_tainted_caller() {
         assert(textReturns == 0 and withoutArguments)
         assert(not UnitExists('target'), 'a tainted caller must not target')
         assert(table.concat(reports, ' ') == 'MacroAddon:RunMacro() '
-            .. 'MacroAddon:C_Macro.RunMacroText() MacroAddon:C_Macro.RunMacroText()',
+            .. 'MacroAddon:RunMacroText() MacroAddon:UNKNOWN()',
             table.concat(reports, ' '))
         "#,
     )

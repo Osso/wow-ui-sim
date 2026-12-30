@@ -4,13 +4,16 @@
 //! TRAIT_NODE_CHANGED events, notify currency refresh, and do not
 //! trigger unrelated config/tree mutation events.
 
+use std::collections::BTreeSet;
 use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::traits::TRAIT_NODE_DB;
 
+/// Two talents without a prerequisite.
 fn talent_nodes() -> (u32, u32) {
     if cfg!(feature = "client-wowforever") {
         (105332, 105639)
     } else {
-        (81469, 81470)
+        (81502, 81598)
     }
 }
 
@@ -66,6 +69,7 @@ fn read_event_counts(env: &WowLuaEnv) -> (i32, i32, i32, i32) {
 }
 
 /// Assert bounded node-change fanout plus one currency refresh notification.
+/// The limit holds for the node and its edge neighbours; no change here opens or closes a tier.
 fn assert_bounded_node_changed(counts: (i32, i32, i32, i32), context: &str) {
     let (nc, tc, cu, co) = counts;
     assert!(
@@ -132,9 +136,9 @@ fn set_selection_fires_currency_update_event() {
     let env = env();
     env.exec(INSTALL_HOOKS).unwrap();
 
-    // Known hero talent selection node + entry from seeded paladin data.
+    // Protection starts with the other entry of this hero talent node.
     let ok: bool = env
-        .eval("return C_Traits.SetSelection(1, 99838, 123361)")
+        .eval("return C_Traits.SetSelection(1, 99838, 123358)")
         .unwrap();
     assert!(ok, "SetSelection should succeed for node 99838");
 
@@ -151,9 +155,6 @@ fn hero_purchase_increments_hero_currency_spent() {
             r#"
             local configID = 1
             local treeID = 790
-            local ok = C_Traits.SetSelection(configID, 99838, 123361) -- Lightsmith
-            assert(ok, "expected deterministic hero subtree selection")
-
             local activeSubTreeID = C_ClassTalents.GetActiveHeroTalentSpec()
             assert(activeSubTreeID ~= nil, "expected active hero subtree")
 
@@ -211,19 +212,22 @@ fn hero_purchase_increments_hero_currency_spent() {
 // Verify exact affected-node set for a known topology
 // ============================================================================
 
+/// Clean-room answer 506: the node, the nodes that its edges lead to and those that lead to it.
+/// The first point opens no tier.
 #[test]
-fn purchase_rank_reports_affected_node_ids() {
+fn purchase_rank_reports_the_node_and_its_edge_neighbours() {
     let env = env();
     env.exec(INSTALL_HOOKS).unwrap();
-    env.exec(&format!("C_Traits.PurchaseRank(1, {})", talent_nodes().0))
+    let bought = talent_nodes().0;
+    env.exec(&format!("assert(C_Traits.PurchaseRank(1, {bought}))"))
         .unwrap();
 
-    let result: String = env
+    let reported: String = env
         .eval(
             r#"
             local ids = {}
             for _, args in ipairs(_G._test_events["TRAIT_NODE_CHANGED"]) do
-                table.insert(ids, tostring(args[1]))
+                table.insert(ids, args[1])
             end
             table.sort(ids)
             return table.concat(ids, ",")
@@ -231,18 +235,17 @@ fn purchase_rank_reports_affected_node_ids() {
         )
         .unwrap();
 
-    assert!(
-        result
-            .split(',')
-            .any(|id| id == talent_nodes().0.to_string()),
-        "Changed node must be in affected set: {result}"
-    );
-    let count = result.split(',').filter(|s| !s.is_empty()).count();
-    eprintln!("purchase_rank affected {count} nodes: {result}");
-    assert!(
-        count <= 10,
-        "Affected node count should be bounded (got {count})"
-    );
+    let sources = |id: u32| {
+        let edges = TRAIT_NODE_DB[&id].edges.iter();
+        edges.map(|edge| edge.source_node_id)
+    };
+    let targets = TRAIT_NODE_DB
+        .values()
+        .map(|node| node.id)
+        .filter(|&id| sources(id).any(|source| source == bought));
+    let expected: BTreeSet<u32> = targets.chain(sources(bought)).chain([bought]).collect();
+    let expected: Vec<_> = expected.iter().map(u32::to_string).collect();
+    assert_eq!(reported, expected.join(","));
 }
 
 // ============================================================================

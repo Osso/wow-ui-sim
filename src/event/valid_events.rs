@@ -57,6 +57,19 @@ pub(crate) fn reaches_all_events_frames(name: &str) -> bool {
     ACTIVE == ClientProfile::Wrath || name == "ENCOUNTER_STATE_CHANGED" || !is_callback_event(name)
 }
 
+/// The answer of `C_EventUtils.IsEventValid`. VERIFIED on Retail, PTR, Forever and Mists
+/// (clean-room 413): the letter case has no effect, and a name that only the callback functions
+/// know gives false.
+pub fn is_frame_event(name: &str) -> bool {
+    let name = name.to_ascii_uppercase();
+    let both = matches!(
+        name.as_str(),
+        "COMBAT_LOG_EVENT" | "COMBAT_LOG_EVENT_UNFILTERED" | "ENCOUNTER_STATE_CHANGED"
+    );
+    let callback_only = ACTIVE != ClientProfile::Wrath && is_callback_event(&name);
+    both || (!callback_only && is_registerable_event(&name))
+}
+
 pub fn is_restricted_event(name: &str) -> bool {
     if let Some(product) = active_product() {
         return product_or_base(
@@ -110,6 +123,7 @@ const POLICY: ValidationPolicy = ValidationPolicy {
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::WowForever
     ),
+    retail: matches!(ACTIVE, ClientProfile::Retail),
     retail_12_0_0: {
         #[cfg(feature = "retail-12-0-0")]
         {

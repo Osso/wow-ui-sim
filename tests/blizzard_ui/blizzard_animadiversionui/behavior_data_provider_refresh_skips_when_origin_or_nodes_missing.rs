@@ -1,3 +1,4 @@
+#![cfg(not(classic_client_api))]
 //! `AnimaDiversionDataProviderMixin:RefreshAllData` early-return probes.
 
 use crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape;

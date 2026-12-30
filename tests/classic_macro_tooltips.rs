@@ -95,6 +95,7 @@ fn add_hearthstone(env: &WowLuaEnv) {
 #[test]
 fn a_use_line_makes_later_lines_and_a_later_directive_read_item_first() {
     let env = paladin();
+    env.publish_tooltip_getters_for_tests();
     add_hearthstone(&env);
     run(
         &env,
@@ -112,6 +113,7 @@ fn a_use_line_makes_later_lines_and_a_later_directive_read_item_first() {
 #[test]
 fn each_command_reads_a_spell_an_item_or_both_in_its_own_order() {
     let env = paladin();
+    env.publish_tooltip_getters_for_tests();
     add_hearthstone(&env);
     run(
         &env,
@@ -136,6 +138,7 @@ fn each_command_reads_a_spell_an_item_or_both_in_its_own_order() {
 #[test]
 fn command_words_are_the_slash_strings_in_any_letter_case() {
     let env = paladin();
+    env.publish_tooltip_getters_for_tests();
     add_hearthstone(&env);
     run(
         &env,
@@ -160,6 +163,7 @@ fn set_action_returns_true_while_a_cooldown_or_a_recharge_counts_down() {
     use wow_ui_sim::c_api::charge_state::SpellChargeState;
 
     let env = paladin();
+    env.publish_tooltip_getters_for_tests();
     run(&env, r##"Macro("#showtooltip Flash of Light")"##);
     {
         let mut sim = env.state().borrow_mut();
@@ -206,6 +210,7 @@ fn set_action_returns_true_while_a_cooldown_or_a_recharge_counts_down() {
 #[test]
 fn a_directive_with_a_name_wins_over_the_command_lines() {
     let env = paladin();
+    env.publish_tooltip_getters_for_tests();
     run(
         &env,
         r##"
@@ -220,6 +225,7 @@ fn a_directive_with_a_name_wins_over_the_command_lines() {
 #[test]
 fn show_and_a_macro_without_a_directive_give_the_name() {
     let env = paladin();
+    env.publish_tooltip_getters_for_tests();
     run(
         &env,
         r##"
@@ -240,6 +246,7 @@ fn show_and_a_macro_without_a_directive_give_the_name() {
 #[test]
 fn a_directive_without_text_reads_the_first_command_that_passes() {
     let env = paladin();
+    env.publish_tooltip_getters_for_tests();
     run(
         &env,
         r##"
@@ -254,6 +261,7 @@ fn a_directive_without_text_reads_the_first_command_that_passes() {
 #[test]
 fn an_unknown_spell_gives_the_name_without_a_later_line() {
     let env = paladin();
+    env.publish_tooltip_getters_for_tests();
     run(
         &env,
         r##"
@@ -272,6 +280,7 @@ fn an_unknown_spell_gives_the_name_without_a_later_line() {
 #[test]
 fn a_collected_mount_is_a_known_name_and_no_book_spell() {
     let env = paladin();
+    env.publish_tooltip_getters_for_tests();
     #[cfg(feature = "client-wrath")]
     env.state()
         .borrow_mut()
@@ -302,6 +311,7 @@ fn a_collected_mount_is_a_known_name_and_no_book_spell() {
 #[test]
 fn slots_random_lists_and_sequences_name_their_target() {
     let env = paladin();
+    env.publish_tooltip_getters_for_tests();
     run(
         &env,
         r##"
@@ -319,6 +329,7 @@ fn slots_random_lists_and_sequences_name_their_target() {
 #[test]
 fn only_the_question_mark_icon_follows_the_result() {
     let env = paladin();
+    env.publish_tooltip_getters_for_tests();
     run(
         &env,
         r##"
@@ -336,6 +347,7 @@ fn only_the_question_mark_icon_follows_the_result() {
 #[test]
 fn the_tooltip_methods_return_the_values_of_the_result() {
     let env = paladin();
+    env.publish_tooltip_getters_for_tests();
     run(
         &env,
         r##"
@@ -368,6 +380,7 @@ fn plain_spell_and_item_slots_give_the_values_of_get_spell_and_get_item() {
     use wow_ui_sim::lua_api::state::CollectionAction;
 
     let env = paladin();
+    env.publish_tooltip_getters_for_tests();
     {
         let mut sim = env.state().borrow_mut();
         sim.action_bars.remove(&204);
@@ -405,6 +418,7 @@ fn plain_spell_and_item_slots_give_the_values_of_get_spell_and_get_item() {
 #[test]
 fn the_attack_action_shows_the_attack_text_and_no_spell() {
     let env = paladin();
+    env.publish_tooltip_getters_for_tests();
     run(
         &env,
         r##"
@@ -423,6 +437,7 @@ fn the_attack_action_shows_the_attack_text_and_no_spell() {
 #[test]
 fn the_attack_spell_by_id_shows_its_name_and_its_text() {
     let env = paladin();
+    env.publish_tooltip_getters_for_tests();
     run(
         &env,
         r##"
@@ -438,6 +453,7 @@ fn the_attack_spell_by_id_shows_its_name_and_its_text() {
 #[test]
 fn a_macro_shows_the_attack_text_also_without_a_directive() {
     let env = paladin();
+    env.publish_tooltip_getters_for_tests();
     let name = if cfg!(any(feature = "client-wrath", feature = "client-mists")) {
         "Auto Attack"
     } else {
@@ -462,6 +478,7 @@ fn a_macro_shows_the_attack_text_also_without_a_directive() {
 #[test]
 fn an_equipment_set_returns_true_only_when_it_is_re_evaluated() {
     let env = paladin();
+    env.publish_tooltip_getters_for_tests();
     run(
         &env,
         r##"

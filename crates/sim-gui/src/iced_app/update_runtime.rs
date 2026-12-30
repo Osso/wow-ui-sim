@@ -188,6 +188,7 @@ impl App {
             })
     }
 
+    /// A failed request stays quiet until `clear_failed_texture_requests`.
     fn cached_render_request_paths(&self, strata_mask: u16) -> Vec<String> {
         let mut paths = FxHashSet::default();
         let strata = self.cached_strata_quads.borrow();
@@ -201,6 +202,7 @@ impl App {
                 .texture_requests
                 .iter()
                 .chain(&batch.mask_texture_requests)
+                .filter(|request| !request.handle.is_failed())
             {
                 paths.insert(request.path.clone());
             }

@@ -143,8 +143,6 @@ pub const SEQUENTIAL_ENUMS: &[SeqEnumDef] = &[
     CUSTOM_AURA_BUTTON_DISPEL_TYPE_STEALABLE_FILTER,
     #[cfg(feature = "aura-containers")]
     CUSTOM_AURA_BUTTON_DISPEL_TYPE_TEXTURE_STYLE,
-    #[cfg(feature = "retail-12-1-0")]
-    RECENT_ALLIES_FRIEND_TAG,
     TTS_VOICE_TYPE,
     GUILD_ERROR_TYPE,
     ROLODEX_TYPE,
@@ -220,8 +218,6 @@ pub const EXPLICIT_ENUMS: &[EnumDef] = &[
         &[("MinValue", 1), ("MaxValue", 5), ("NumValues", 5)],
     ),
     #[cfg(feature = "retail-12-1-0")]
-    RECENT_ALLIES_FRIEND_TAG_META,
-    #[cfg(feature = "retail-12-1-0")]
     EDIT_MODE_ACCOUNT_SETTING_META,
     #[cfg(feature = "retail-12-1-0")]
     EDIT_MODE_LOSS_OF_CONTROL_SETTING_META,
@@ -287,8 +283,6 @@ pub const EXPLICIT_ENUMS: &[EnumDef] = &[
     #[cfg(feature = "retail-12-1-0")]
     TIERED_ENTRANCE_TYPE,
     TIERED_ENTRANCE_REWARD_TYPE,
-    EDIT_MODE_CHAT_FRAME_DISPLAY_ONLY_SETTING,
-    GUIDE_FRAME_STATE,
     WARBAND_SCENE_ANIMATION_EVENT,
     WORLD_ELAPSED_TIMER_TYPES,
     CURIO_RARITY,

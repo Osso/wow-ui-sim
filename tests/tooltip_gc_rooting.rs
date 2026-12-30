@@ -34,6 +34,7 @@ fn collect_in_colors(env: &WowLuaEnv) {
 #[test]
 fn spell_parent_survives_color_collection() {
     let env = WowLuaEnv::new().unwrap();
+    env.publish_tooltip_getters_for_tests();
     collect_in_colors(&env);
     env.exec("local t = C_TooltipInfo.GetSpellByID(19750); CheckTip(t, 'Flash of Light'); assert(t.id == 19750 and t.wordWrapMinWidth == 240)").unwrap();
 }
@@ -41,6 +42,7 @@ fn spell_parent_survives_color_collection() {
 #[test]
 fn action_parent_survives_color_collection() {
     let env = WowLuaEnv::new().unwrap();
+    env.publish_tooltip_getters_for_tests();
     env.state().borrow_mut().action_bars.insert(5, 19750);
     collect_in_colors(&env);
     env.exec(&format!("WRATH = {}", ACTIVE == ClientProfile::Wrath))
@@ -71,6 +73,7 @@ fn action_parent_survives_color_collection() {
 #[test]
 fn unit_parent_survives_color_collection() {
     let env = WowLuaEnv::new().unwrap();
+    env.publish_tooltip_getters_for_tests();
     let name = env.state().borrow().player.name.clone();
     collect_in_colors(&env);
     env.exec(&format!("local t = C_TooltipInfo.GetUnit('player'); CheckTip(t, {name:?}); assert(#t.lines == 4 and type(t.guid) == 'string')")).unwrap();
@@ -105,6 +108,7 @@ const CURRENCY_GC_PROBE: &str = r#"
 #[test]
 fn currency_parent_survives_color_collection() {
     let env = WowLuaEnv::new().unwrap();
+    env.publish_tooltip_getters_for_tests();
     collect_in_colors(&env);
     let retail_tooltip = matches!(
         ACTIVE,
@@ -130,6 +134,7 @@ fn currency_parent_survives_color_collection() {
 #[test]
 fn toy_parent_survives_color_collection() {
     let env = WowLuaEnv::new().unwrap();
+    env.publish_tooltip_getters_for_tests();
     collect_in_colors(&env);
     env.exec("local t = C_TooltipInfo.GetToyByItemID(18660); CheckTip(t, 'World Enlarger'); assert(t.id == 18660)").unwrap();
 }
@@ -137,6 +142,7 @@ fn toy_parent_survives_color_collection() {
 #[test]
 fn aura_parent_survives_color_collection() {
     let env = WowLuaEnv::new().unwrap();
+    env.publish_tooltip_getters_for_tests();
     env.state().borrow_mut().player.buffs.clear();
     env.exec("A_Admin.AddBuff(21562, 'Audit Aura', 136243, 60, 1)")
         .unwrap();
@@ -155,6 +161,7 @@ fn aura_parent_survives_color_collection() {
 #[test]
 fn pet_parent_survives_markup_color_collection() {
     let env = WowLuaEnv::new().unwrap();
+    env.publish_tooltip_getters_for_tests();
     let id = {
         let mut state = env.state().borrow_mut();
         let pet = state.world.pets.first_mut().unwrap();
@@ -168,6 +175,7 @@ fn pet_parent_survives_markup_color_collection() {
 #[test]
 fn achievement_parent_survives_markup_color_collection() {
     let env = WowLuaEnv::new().unwrap();
+    env.publish_tooltip_getters_for_tests();
     let id = {
         let mut state = env.state().borrow_mut();
         let (&id, achievement) = state.achievements.iter_mut().next().unwrap();
@@ -181,6 +189,7 @@ fn achievement_parent_survives_markup_color_collection() {
 #[test]
 fn mount_parent_survives_markup_color_collection() {
     let env = WowLuaEnv::new().unwrap();
+    env.publish_tooltip_getters_for_tests();
     {
         let mut state = env.state().borrow_mut();
         let mount = state
@@ -199,6 +208,7 @@ fn mount_parent_survives_markup_color_collection() {
 #[test]
 fn markup_segments_and_shapeshift_parent_survive_color_collection() {
     let env = WowLuaEnv::new().unwrap();
+    env.publish_tooltip_getters_for_tests();
     env.exec("SetCVar('UberTooltips', '0')").unwrap();
     env.replace_shapeshift_forms(vec![
         markup_form(465, "Plain |cffff0000Red|r End"),

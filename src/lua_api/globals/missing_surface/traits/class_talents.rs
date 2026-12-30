@@ -1,16 +1,5 @@
 use super::*;
 
-fn config_ids_for_spec_id(spec_id: u32) -> Vec<i32> {
-    talent_state::seeded_config_ids(spec_id).collect()
-}
-
-#[cfg(not(feature = "retail-12-0-5"))]
-fn current_config_ids(state: &LuaState) -> Vec<i32> {
-    current_spec_id(state)
-        .map(config_ids_for_spec_id)
-        .unwrap_or_default()
-}
-
 fn register_c_class_talents_hero_fns(
     state: &mut LuaState,
     table_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
@@ -79,7 +68,7 @@ const CLASS_TALENTS_CONFIG_METHODS: &[(&str, rilua::RustFn)] = &[
         "InitializeViewLoadout",
         c_class_talents_initialize_view_loadout,
     ),
-    ("LoadConfig", c_class_talents_load_config),
+    ("LoadConfig", crate::c_api::class_talent_load::load_config),
 ];
 
 fn register_c_class_talents_config_fns(
@@ -111,52 +100,15 @@ fn register_c_class_talents_query_fns(
     Ok(())
 }
 
-#[cfg(feature = "retail-12-0-5")]
-fn register_c_class_talents_action_fns(
-    state: &mut LuaState,
-    table_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
-) -> LuaResult<()> {
-    crate::c_api::class_talent_commands::register(state, table_ref)
-}
-
-#[cfg(not(feature = "retail-12-0-5"))]
-fn register_c_class_talents_action_fns(
-    state: &mut LuaState,
-    table_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
-) -> LuaResult<()> {
-    table_set_rust_fn_static(
-        state,
-        table_ref,
-        "SwitchToLoadoutByName",
-        c_class_talents_switch_to_loadout_by_name,
-    )?;
-    table_set_rust_fn_static(
-        state,
-        table_ref,
-        "SwitchToLoadoutByIndex",
-        c_class_talents_switch_to_loadout_by_index,
-    )?;
-    table_set_rust_fn_static(
-        state,
-        table_ref,
-        "SwitchToSpecializationByName",
-        c_class_talents_switch_to_specialization_by_name,
-    )?;
-    table_set_rust_fn_static(
-        state,
-        table_ref,
-        "SwitchToSpecializationByIndex",
-        c_class_talents_switch_to_specialization_by_index,
-    )?;
-    Ok(())
-}
-
 pub(super) fn register_c_class_talents(state: &mut LuaState) -> LuaResult<()> {
     let table_ref = ensure_namespace(state, "C_ClassTalents")?;
     register_c_class_talents_query_fns(state, table_ref)?;
-    register_c_class_talents_action_fns(state, table_ref)?;
+    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+    crate::c_api::class_talent_commands::register(state, table_ref)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     crate::c_api::class_talent_commit::register(state, table_ref)?;
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    crate::c_api::class_talent_save::register(state, table_ref)?;
     #[cfg(feature = "retail-12-1-5")]
     crate::c_api::class_talent_configs::register(state, table_ref)?;
     #[cfg(feature = "client-wowforever")]
@@ -202,16 +154,30 @@ fn c_class_talents_initialize_view_loadout(state: &mut LuaState) -> LuaResult<u3
     Ok(1)
 }
 
+/// The seeded and the saved loadouts of a specialization, without the active config.
+pub(super) fn loadout_ids(sim: &crate::lua_api::SimState, spec_id: u32) -> Vec<i32> {
+    talent_state::seeded_loadout_ids(spec_id)
+        .chain(saved_loadout_ids(sim, spec_id))
+        .collect()
+}
+
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+fn saved_loadout_ids(sim: &crate::lua_api::SimState, spec_id: u32) -> impl Iterator<Item = i32> {
+    sim.talents.saved_loadouts.ids_for_spec(spec_id)
+}
+
+/// The other clients have no saved loadouts here.
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+fn saved_loadout_ids(_sim: &crate::lua_api::SimState, _spec_id: u32) -> impl Iterator<Item = i32> {
+    std::iter::empty()
+}
+
 fn c_class_talents_get_config_ids_by_spec_id(state: &mut LuaState) -> LuaResult<u32> {
-    let spec_id = u32::from_stack(state, 1)?;
-    let ids = config_ids_for_spec_id(spec_id);
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    let ids = {
-        let sim = borrow_state(state)?;
-        ids.into_iter()
-            .chain(sim.talents.saved_loadouts.ids_for_spec(spec_id))
-            .collect::<Vec<_>>()
+    let spec_id = match Option::<u32>::from_stack(state, 1)? {
+        Some(spec_id) => spec_id,
+        None => player_spec_id(&*borrow_state(state)?).unwrap_or(0),
     };
+    let ids = loadout_ids(&*borrow_state(state)?, spec_id);
     let config_ids = push_i32_array(state, ids);
     state.push(config_ids);
     Ok(1)
@@ -229,10 +195,8 @@ fn c_class_talents_get_last_selected_saved_config_id(state: &mut LuaState) -> Lu
         .talents
         .last_selected_config_id_by_spec_id
         .get(&spec_id)
-        .copied()
-        .or_else(|| talent_state::default_class_talent_config_id(spec_id))
-        .unwrap_or(0);
-    state.push(Val::Num(config_id as f64));
+        .copied();
+    state.push(config_id.map_or(Val::Nil, |id| Val::Num(id.into())));
     Ok(1)
 }
 
@@ -259,63 +223,6 @@ fn c_class_talents_update_last_selected_saved_config_id(state: &mut LuaState) ->
     Ok(0)
 }
 
-#[cfg(not(feature = "retail-12-0-5"))]
-fn c_class_talents_switch_to_loadout_by_name(state: &mut LuaState) -> LuaResult<u32> {
-    let name = String::from_stack(state, 1)?;
-    let config_id = current_config_ids(state)
-        .into_iter()
-        .find(|config_id| config_name(*config_id) == name)
-        .unwrap_or_else(|| {
-            borrow_state(state)
-                .map(|sim| sim.talents.active_config_id)
-                .unwrap_or(0)
-        });
-    if let Some(spec_id) = current_spec_id(state) {
-        borrow_state_mut(state)?
-            .talents
-            .switch_to_loadout(spec_id, config_id);
-    }
-    Ok(0)
-}
-
-#[cfg(not(feature = "retail-12-0-5"))]
-fn c_class_talents_switch_to_loadout_by_index(state: &mut LuaState) -> LuaResult<u32> {
-    let index = i32::from_stack(state, 1)?.max(1) as usize - 1;
-    let configs = current_config_ids(state);
-    if let Some(config_id) = configs.get(index).copied()
-        && let Some(spec_id) = current_spec_id(state)
-    {
-        borrow_state_mut(state)?
-            .talents
-            .switch_to_loadout(spec_id, config_id);
-    }
-    Ok(0)
-}
-
-#[cfg(not(feature = "retail-12-0-5"))]
-fn c_class_talents_switch_to_specialization_by_name(state: &mut LuaState) -> LuaResult<u32> {
-    let spec_name = String::from_stack(state, 1)?;
-    let class_id = borrow_state(state)?.player.class_index as u32;
-    let Some(index) =
-        specializations::specs_for_class(class_id).position(|spec| spec.name == spec_name)
-    else {
-        return Ok(0);
-    };
-    crate::lua_api::globals::admin::change_specialization(state, index as i32 + 1)?;
-    Ok(0)
-}
-
-#[cfg(not(feature = "retail-12-0-5"))]
-fn c_class_talents_switch_to_specialization_by_index(state: &mut LuaState) -> LuaResult<u32> {
-    let spec_index = i32::from_stack(state, 1)?.max(1) as usize - 1;
-    let class_id = borrow_state(state)?.player.class_index as u32;
-    if spec_index >= specializations::specs_for_class(class_id).count() {
-        return Ok(0);
-    }
-    crate::lua_api::globals::admin::change_specialization(state, spec_index as i32 + 1)?;
-    Ok(0)
-}
-
 fn c_class_talents_get_trait_tree_for_spec(state: &mut LuaState) -> LuaResult<u32> {
     let spec_id = u32::from_stack(state, 1)?;
     match c_class_talents_trait_tree_for_spec(spec_id) {
@@ -323,81 +230,6 @@ fn c_class_talents_get_trait_tree_for_spec(state: &mut LuaState) -> LuaResult<u3
         None => state.push(Val::Nil),
     }
     Ok(1)
-}
-
-fn c_class_talents_load_config(state: &mut LuaState) -> LuaResult<u32> {
-    let config_id = i32::from_stack(state, 1)?;
-    let load_result = load_talent_config(state, config_id)?;
-    state.push(Val::Num(load_result));
-    state.push(Val::Nil);
-    state.push(Val::Nil);
-    Ok(3)
-}
-
-const RESULT_NO_CHANGES: f64 = 1.0;
-
-fn load_talent_config(state: &mut LuaState, config_id: i32) -> LuaResult<f64> {
-    const RESULT_ERROR: f64 = 0.0;
-    const RESULT_READY: f64 = 3.0;
-    let active = borrow_state(state)?.talents.active_config_id;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    if active == config_id {
-        return reload_active_loadout(state);
-    }
-    let mut sim = borrow_state_mut(state)?;
-    let talents = &mut sim.talents;
-    let spec_id = talent_state::seeded_config_spec_id(config_id);
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    let spec_id = spec_id.or_else(|| talents.saved_loadouts.spec_for_id(config_id));
-    let Some(spec_id) = spec_id else {
-        return Ok(RESULT_ERROR);
-    };
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    if named_loadout_matches_active(talents, config_id) {
-        return Ok(RESULT_NO_CHANGES);
-    }
-    talents.switch_to_loadout(spec_id, config_id);
-    // The committed ranks of the other loadout can give other spells.
-    sim.usability_watch.mark_dirty();
-    drop(sim);
-    fire_named_event_with_arg(
-        state,
-        "ACTIVE_COMBAT_CONFIG_CHANGED",
-        Val::Num(config_id.into()),
-    );
-    Ok(if active == config_id {
-        RESULT_NO_CHANGES
-    } else {
-        RESULT_READY
-    })
-}
-
-/// Here a loadout is itself the active config. In the client it is another config, and a load
-/// without a difference drops the staged changes (VERIFIED, clean-room answer 473).
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-fn reload_active_loadout(state: &mut LuaState) -> LuaResult<f64> {
-    let auto_apply = Option::<bool>::from_stack(state, 2)?.unwrap_or(false);
-    // Simulator policy: our active config is a loadout, and the stock window calls
-    // `LoadConfig(active, false)` at its first show. Remove with `lane/loadout-config-473`.
-    if auto_apply && borrow_state_mut(state)?.talents.drop_staged_changes() {
-        let spec_id = borrow_state(state)?.talents.active_spec_id;
-        if let Some(tree) = class_talent_tree_for_spec(spec_id) {
-            let tree = Val::Num(tree.into());
-            crate::lua_api::globals::state_backed_queries::dispatch_event_now(
-                state,
-                "TRAIT_TREE_CHANGED",
-                &[tree],
-            )?;
-        }
-    }
-    Ok(RESULT_NO_CHANGES)
-}
-
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-fn named_loadout_matches_active(talents: &talent_state::TalentState, config_id: i32) -> bool {
-    talents.saved_loadouts.spec_for_id(config_id).is_some()
-        && talents.working_loadout_state(talents.active_config_id)
-            == talents.committed_loadout_state(config_id)
 }
 
 fn c_class_talents_can_change_talents(state: &mut LuaState) -> LuaResult<u32> {

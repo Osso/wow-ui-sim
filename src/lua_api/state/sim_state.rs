@@ -33,7 +33,6 @@ pub struct SimState {
         crate::lua_api::globals::real::unit_observations::UnitObservations,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) unit_power_bars: crate::lua_api::globals::real::unit_power_bars::PowerBars,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) legacy_sound_drivers: crate::lua_api::globals::real::sound_drivers::SoundDrivers,
     pub(crate) guild_bank_logs: crate::lua_api::globals::real::guild_bank_logs::GuildBankLogs,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -96,6 +95,8 @@ pub struct SimState {
     pub world_loot_objects: crate::c_api::world_loot_object::WorldLootObjects,
     pub wrath_relic_slot: crate::lua_api::globals::real::wrath_relic_slot::RelicSlotState,
     pub plain_global_inputs: crate::lua_api::globals::real::publication_12_0_0::PlainGlobalInputs,
+    /// Frames that `GetClickFrame` found, by name.
+    pub(crate) click_frames: HashMap<String, u64>,
     pub(crate) private_aura_anchors: crate::c_api::private_aura_anchors::PrivateAuraAnchors,
     pub private_aura_data: crate::c_api::private_aura_data::PrivateAuraData,
     /// Explicit pending records only; empty default and lifecycle are simulator policy.
@@ -125,6 +126,9 @@ pub struct SimState {
     pub(crate) edit_mode_cache: sim_edit_mode::EditModeCacheState,
     /// Set only in a session that saves Edit Mode changes.
     pub(crate) edit_mode_store: Option<crate::edit_mode_store::EditModeStore>,
+    /// `cached_clock_ms` of the last mouse move or button; None before the first one.
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    pub last_mouse_input_timestamp: Option<u32>,
     /// VERIFIED-neutral host seam for the last gamepad input timestamp; None maps to native zero.
     #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
     pub last_gamepad_input_timestamp: Option<u32>,
@@ -175,7 +179,6 @@ pub struct SimState {
     pub(crate) source_location_exclusions: Vec<Vec<u8>>,
     #[cfg(feature = "weather-state")]
     pub(crate) weather: crate::c_api::c_weather::WeatherState,
-    #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
     pub(crate) encounter_timeline: crate::c_api::c_encounter_timeline::Timeline,
     pub events: EventQueue,
     pub(crate) screenshot: crate::lua_api::globals::real::screenshot::ScreenshotState,
@@ -232,11 +235,11 @@ pub struct SimState {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) pending_raid_info_replies: VecDeque<()>,
     /// Preserve every asynchronous GetPlayerOwnedHouses response until a timer tick.
-    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+    #[cfg(modern_retail_api)]
     pub(crate) pending_owned_house_replies:
         VecDeque<Vec<crate::c_api::c_housing::current_house::HouseInfo>>,
     /// Preserve House Finder list and plot responses until a later timer tick.
-    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+    #[cfg(modern_retail_api)]
     pub(crate) pending_house_finder_replies:
         VecDeque<crate::c_api::c_housing::house_finder::HouseFinderReply>,
     pub pet_journal_hover: crate::c_api::c_pet_journal_hover::PetJournalHoverState,
@@ -264,6 +267,9 @@ pub struct SimState {
     /// Host-supplied playback readiness by movie ID, independent of file presence.
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub playable_movies: HashSet<i32>,
+    /// The calls of `C_AddOnProfiler.MeasureCall` that run now, the innermost last.
+    #[cfg(modern_retail_api)]
+    pub measured_calls: Vec<crate::c_api::c_addon_profiler::MeasuredCall>,
     /// Host-supplied lore, independent of campaign progress and metadata.
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub campaign_lore: HashMap<i32, Vec<crate::c_api::c_lore_text::LoreTextEntry>>,
@@ -457,7 +463,11 @@ pub struct SimState {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub afk_report_requests: Vec<String>,
     pub message_frames: HashMap<u64, MessageFrameData>,
+    /// Frames with an `OnUpdate` or `OnPostUpdate` script.
     pub on_update_frames: HashSet<u64>,
+    /// Animation groups and animations with an `OnUpdate` script. The step of
+    /// the group calls it, not the frame dispatch.
+    pub on_update_animations: HashSet<u64>,
     /// Explicit ScrollFrame range requests, drained after OnUpdate and animations.
     pub(crate) pending_scroll_range_updates: HashSet<u64>,
     pub visible_on_update_cache: Option<Vec<u64>>,
@@ -1091,7 +1101,7 @@ pub struct SimState {
         feature = "client-mists"
     ))]
     pub(crate) scoreboard: Box<crate::c_api::pvp_match_type::Scoreboard>,
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) pending_talent_wipe: Option<crate::lua_api::globals::real::talent_wipe::Offer>,
     /// Host vehicle seats and seat-indicator layouts (`A_Admin.EnterVehicle`).
     #[cfg(feature = "vehicle-seats")]
@@ -1155,6 +1165,7 @@ pub struct SimState {
     pub indexed_urls: HashMap<(u32, Option<i32>), String>,
     pub highlighted_map_scene_character_guid: Option<String>,
     pub rot_damage_level: usize,
+    /// Frames per second for `GetFramerate`. One frame is one `OnUpdate` tick.
     pub fps: f32,
     pub start_time: Instant,
     pub casting: Option<CastingState>,
@@ -1223,6 +1234,9 @@ pub struct SimState {
     pub(crate) reforge: crate::c_api::c_reforge::ReforgeState,
     /// Explicit R88s inventory-bound evidence; missing values remain UNKNOWN.
     pub r88s_inventory_inputs: crate::c_api::item_location::R88sInventoryInputs,
+    /// One bit for each hidden `Enum.UISystemType`.
+    #[cfg(modern_retail_api)]
+    pub(crate) hidden_ui_systems: u32,
     pub loading_addon_index: Option<u16>,
     pub loading_addon_stack: Vec<u16>,
     /// Entries of `loading_addon_stack` whose files are done. Their `ADDON_LOADED` handlers and

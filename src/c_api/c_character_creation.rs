@@ -81,7 +81,7 @@ mod race_catalog;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod random_names;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-pub(crate) use race_catalog::{race_id_of_file_name, race_identity};
+pub(crate) use race_catalog::{publish_player_character_data, race_id_of_file_name, race_identity};
 
 /// One racial ability row and its signed DB2 comparison key.
 #[derive(Clone, Debug, serde::Deserialize)]

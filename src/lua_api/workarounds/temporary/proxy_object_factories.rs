@@ -192,7 +192,7 @@ if rawget(C_FunctionContainers, "CreateCallback") == nil then
 
   function C_FunctionContainers.CreateCallback(fn)
     if not isLuaFunction(fn) then
-      error("Usage: C_FunctionContainers.CreateCallback(callback)", 2)
+      error("Usage: C_FunctionContainers.CreateCallback(func)", 2)
     end
     return newObject(containerProto, { _callback = fn, _cancelled = false })
   end

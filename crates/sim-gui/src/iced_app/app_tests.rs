@@ -545,6 +545,66 @@ fn unix_cooldown_redraws_only_when_its_second_changes() {
     );
 }
 
+/// The Wrath widget has no bling.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn a_running_bling_redraws_on_each_tick_and_an_ended_one_does_not() {
+    let app = build_test_app(ScreenKind::Game);
+    let run = |code: &str| app.env.borrow().exec(code).unwrap();
+    run(r#"
+        A_Admin.SetManualClock(100)
+        BlingTickCooldown = CreateFrame("Cooldown", "BlingTickCooldown", UIParent)
+        BlingTickCooldown:SetBlingTexture("Interface\\Cooldown\\star4")
+        BlingTickCooldown:SetCooldown(GetTime(), 10)
+        A_Admin.AdvanceTime(10.01)
+    "#);
+    assert!(redraws_on_cooldown_tick(&app, "BlingTickCooldown"));
+    run("A_Admin.AdvanceTime(0.333)");
+    assert!(redraws_on_cooldown_tick(&app, "BlingTickCooldown"));
+    assert!(redraws_on_cooldown_tick(&app, "BlingTickCooldown"));
+    run("A_Admin.AdvanceTime(1) assert(not BlingTickCooldown:IsShown())");
+    assert!(
+        redraws_on_cooldown_tick(&app, "BlingTickCooldown"),
+        "last picture"
+    );
+    assert!(!redraws_on_cooldown_tick(&app, "BlingTickCooldown"));
+}
+
+#[test]
+fn a_screenshot_draws_a_cooldown_at_the_time_of_the_clock() {
+    let app = build_test_app(ScreenKind::Game);
+    let run = |code: &str| app.env.borrow().exec(code).unwrap();
+    let edge_corners = || {
+        let (batch, _) = app.build_screenshot_batch(1024, 768, None);
+        let request = batch
+            .texture_requests
+            .iter()
+            .find(|request| request.path.to_lowercase().contains("screenshotedge"))
+            .expect("the edge is drawn");
+        let start = request.vertex_start as usize;
+        batch.vertices[start..start + 3]
+            .iter()
+            .map(|vertex| vertex.position)
+            .collect::<Vec<_>>()
+    };
+    run(r#"
+        A_Admin.SetManualClock(100)
+        ScreenshotCooldown = CreateFrame("Cooldown", "ScreenshotCooldown", UIParent)
+        ScreenshotCooldown:SetSize(100, 100)
+        ScreenshotCooldown:SetPoint("CENTER")
+        ScreenshotCooldown:SetDrawEdge(true)
+        ScreenshotCooldown:SetEdgeTexture("Interface\\ScreenshotEdge")
+        ScreenshotCooldown:SetCooldown(GetTime(), 10)
+    "#);
+    let at_start = edge_corners();
+    run("A_Admin.AdvanceTime(2.5)");
+    assert_ne!(
+        edge_corners(),
+        at_start,
+        "a quarter of the time turns the edge"
+    );
+}
+
 #[test]
 fn registry_tracks_cooldown_ids_across_reregistration() {
     use wow_ui_sim::widget::{Frame, WidgetRegistry, WidgetType};
@@ -1015,6 +1075,44 @@ fn animation_under_transparent_parent_wakes_at_loop_boundary() {
 }
 
 #[test]
+fn animation_under_hidden_parent_wakes_at_loop_boundary() {
+    let app = build_test_app(ScreenKind::Game);
+    play_pulse_with_setup(&app, 1.0, "parent:Hide()");
+    app.strata_dirty.set(0);
+    app.textures_pending.set(false);
+
+    assert_eq!(
+        app.compute_tick_interval(),
+        Some(std::time::Duration::from_millis(250)),
+    );
+}
+
+#[test]
+fn animation_under_hidden_parent_wakes_for_the_scripts_of_an_earlier_order() {
+    let later_order = r#"
+        parent:Hide()
+        local later = group:CreateAnimation("Alpha")
+        later:SetOrder(2)
+        later:SetDuration(8)
+    "#;
+    let quarter = std::time::Duration::from_millis(250);
+    let second = std::time::Duration::from_secs(1);
+    for (script, wake) in [
+        ("", second),
+        (r#"later:SetScript("OnPlay", function() end)"#, quarter),
+        (r#"fade:SetScript("OnFinished", function() end)"#, quarter),
+        (r#"later:SetScript("OnFinished", function() end)"#, second),
+    ] {
+        let app = build_test_app(ScreenKind::Game);
+        play_pulse_with_setup(&app, 1.0, &format!("{later_order}{script}"));
+        app.strata_dirty.set(0);
+        app.textures_pending.set(false);
+
+        assert_eq!(app.compute_tick_interval(), Some(wake), "{script}");
+    }
+}
+
+#[test]
 fn unseen_animation_with_on_update_handler_keeps_fast_tick() {
     for setup in [
         r#"fade:SetScript("OnUpdate", function() end)"#,
@@ -1079,6 +1177,29 @@ fn plain_animation_timer_with_on_update_keeps_fast_tick() {
         app.compute_tick_interval(),
         Some(std::time::Duration::from_micros(16_667)),
     );
+}
+
+#[test]
+fn paused_group_keeps_fast_tick_only_for_its_own_on_update() {
+    let frame_rate = Some(std::time::Duration::from_micros(16_667));
+    for (scripted, expected) in [("group", true), ("step", false)] {
+        let app = build_test_app(ScreenKind::Game);
+        let setup =
+            format!(r#"{scripted}:SetScript("OnUpdate", function() end) testGroup = group"#);
+        play_plain_timer_animation(&app, &setup);
+        app.env
+            .borrow()
+            .exec("testGroup:Pause()")
+            .expect("group should pause");
+        app.strata_dirty.set(0);
+        app.textures_pending.set(false);
+
+        assert_eq!(
+            app.compute_tick_interval() == frame_rate,
+            expected,
+            "{scripted}"
+        );
+    }
 }
 
 #[test]

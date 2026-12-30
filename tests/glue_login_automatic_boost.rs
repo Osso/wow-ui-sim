@@ -100,10 +100,10 @@ fn glue_automatic_boost_keeps_existing_protected_refusals_outside_and_inside_com
     env.exec(
         r#"
         assert(#refusedBoostCalls == 8)
-        assert(refusedBoostCalls[1] == 'C_CharacterServices.GetAutomaticBoost()')
-        assert(refusedBoostCalls[2] == 'C_CharacterServices.GetAutomaticBoostCharacter()')
-        assert(refusedBoostCalls[3] == 'C_CharacterServices.SetAutomaticBoost()')
-        assert(refusedBoostCalls[4] == 'C_CharacterServices.SetAutomaticBoostCharacter()')
+        assert(refusedBoostCalls[1] == 'GetAutomaticBoost()')
+        assert(refusedBoostCalls[2] == 'GetAutomaticBoostCharacter()')
+        assert(refusedBoostCalls[3] == 'SetAutomaticBoost()')
+        assert(refusedBoostCalls[4] == 'SetAutomaticBoostCharacter()')
     "#,
     )
     .unwrap();

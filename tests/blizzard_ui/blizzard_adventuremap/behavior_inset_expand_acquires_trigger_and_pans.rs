@@ -21,19 +21,19 @@ const EXPECTED_STRETCH_Y: f64 = NORMALIZED_HEIGHT * 0.5;
 post_wrath_ui_fixture! {
 #[test]
 fn adventure_map_inset_expand_acquires_trigger_and_pans() {
-    with_blizzard_addon_startup_shape(&[ROOT], &[], |env, _loaded| {
+    with_blizzard_addon_startup_shape(&[ROOT, "Blizzard_GarrisonUI"], &[], |env, _loaded| {
         let surface: InsetExpandSurface = env
             .eval(&format!(
                 r#"
-                local inset = AdventureMapFrame:GetMapInsetPool():Acquire()
+                local inset = OrderHallMissionFrame.MapTab:GetMapInsetPool():Acquire()
                 inset.BuildDetailTiles = function() end
-                AdventureMapFrame.GetScaleForMaxZoom = function()
+                OrderHallMissionFrame.MapTab.GetScaleForMaxZoom = function()
                     return 2
                 end
-                AdventureMapFrame.OnMapInsetSizeChanged = function() end
+                OrderHallMissionFrame.MapTab.OnMapInsetSizeChanged = function() end
 
                 inset:Initialize(
-                    AdventureMapFrame,
+                    OrderHallMissionFrame.MapTab,
                     true,
                     {INSET_INDEX},
                     {MAP_ID},
@@ -45,7 +45,7 @@ fn adventure_map_inset_expand_acquires_trigger_and_pans() {
                     {NORMALIZED_Y}
                 )
 
-                local originalAcquireAreaTrigger = AdventureMapFrame.AcquireAreaTrigger
+                local originalAcquireAreaTrigger = OrderHallMissionFrame.MapTab.AcquireAreaTrigger
                 local panX = nil
                 local panY = nil
                 local acquiredNamespace = nil
@@ -63,20 +63,20 @@ fn adventure_map_inset_expand_acquires_trigger_and_pans() {
                 local expandedInsetIndex = nil
                 local expandedValue = false
 
-                AdventureMapFrame.PanAndZoomTo = function(self, normalizedX, normalizedY)
+                OrderHallMissionFrame.MapTab.PanAndZoomTo = function(self, normalizedX, normalizedY)
                     panX = normalizedX
                     panY = normalizedY
                 end
-                AdventureMapFrame.ScrollContainer.MarkAreaTriggersDirty = function() end
-                AdventureMapFrame.NormalizeHorizontalSize = function(self, size)
+                OrderHallMissionFrame.MapTab.ScrollContainer.MarkAreaTriggersDirty = function() end
+                OrderHallMissionFrame.MapTab.NormalizeHorizontalSize = function(self, size)
                     normalizedHorizontalInput = size
                     return {NORMALIZED_WIDTH}
                 end
-                AdventureMapFrame.NormalizeVerticalSize = function(self, size)
+                OrderHallMissionFrame.MapTab.NormalizeVerticalSize = function(self, size)
                     normalizedVerticalInput = size
                     return {NORMALIZED_HEIGHT}
                 end
-                AdventureMapFrame.AcquireAreaTrigger = function(self, namespace)
+                OrderHallMissionFrame.MapTab.AcquireAreaTrigger = function(self, namespace)
                     acquiredNamespace = namespace
                     acquiredAreaTrigger = originalAcquireAreaTrigger(self, namespace)
                     acquiredAreaTrigger.Reset = function()
@@ -92,10 +92,10 @@ fn adventure_map_inset_expand_acquires_trigger_and_pans() {
                     end
                     return acquiredAreaTrigger
                 end
-                AdventureMapFrame.SetAreaTriggerEnclosedCallback = function(self, areaTrigger, callback)
+                OrderHallMissionFrame.MapTab.SetAreaTriggerEnclosedCallback = function(self, areaTrigger, callback)
                     callbackTrigger = areaTrigger
                 end
-                AdventureMapFrame.OnMapInsetSizeChanged = function(self, mapID, insetIndex, expanded)
+                OrderHallMissionFrame.MapTab.OnMapInsetSizeChanged = function(self, mapID, insetIndex, expanded)
                     if expanded == true then
                         expandedSizeChangeCount = expandedSizeChangeCount + 1
                         expandedMapID = mapID
@@ -106,7 +106,7 @@ fn adventure_map_inset_expand_acquires_trigger_and_pans() {
 
                 inset:Expand()
 
-                AdventureMapFrame.AcquireAreaTrigger = originalAcquireAreaTrigger
+                OrderHallMissionFrame.MapTab.AcquireAreaTrigger = originalAcquireAreaTrigger
 
                 return panX,
                        panY,
