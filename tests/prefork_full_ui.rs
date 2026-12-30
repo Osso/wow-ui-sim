@@ -1332,7 +1332,7 @@ fn generated_registry_lists_post_start_generic_batch(state: &ConformanceState) {
         ("blizzard_move_pad_loads::", 7),
     ];
 
-    assert_eq!(count_listed_module_cases(state, MODULE_COUNTS), 160);
+    assert_eq!(count_listed_module_cases(state, MODULE_COUNTS), 161);
 }
 
 #[cfg(feature = "client-retail")]
