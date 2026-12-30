@@ -22,11 +22,11 @@ pub mod encounter_journal_data;
 pub mod garrison_auto_followers;
 #[path = "../data/garrison_auto_spell.rs"]
 pub mod garrison_auto_spell;
+pub mod garrison_buildings;
 #[path = "../data/garrison_currency.rs"]
 pub mod garrison_currency;
 #[path = "../data/garrison_follower_xp.rs"]
 pub mod garrison_follower_xp;
-pub mod garrison_buildings;
 pub mod garrison_followers;
 pub mod garrison_missions;
 mod garrison_rows;
