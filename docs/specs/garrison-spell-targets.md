@@ -13,6 +13,8 @@ Source: clean room answer 398. VERIFIED means on Retail, PTR and Forever. How a 
 - [ ] VERIFIED: after that check, the item function returns no values without an item on the cursor. INFERRED: an item ID from `C_Item.PickupItem` is no item for it.
 - [ ] INFERRED: an item without a use spell gives `false, 2`.
 - [ ] A failed cast gives no Lua error in the stock UI.
+- [ ] VERIFIED (answer 523-E), without an applicable spell: `C_Garrison.TargetSpellHasFollowerItemLevelUpgrade()` and `TargetSpellHasFollowerTemporaryAbility()` give false, `TargetSpellHasFollowerReroll()` gives false three times, `CanSpellTargetFollowerIDWithAddAbility(followerID)` gives false.
+- [ ] VERIFIED: `CastSpellOnFollower(followerID)`, `CastSpellOnFollowerAbility(followerID, abilityID)` and `CastItemSpellOnFollowerAbility(followerID, abilityID)` raise a usage error for an invalid ID text, give nothing for a follower that the player does not own, and false for an owned one. The item function gives nothing without an item on the cursor; with one it also clears the cursor.
 
 The second value is a reason code. The names of the codes are UNKNOWN.
 
@@ -30,4 +32,5 @@ The second value is a reason code. The names of the codes are UNKNOWN.
 ## Tests asserting this spec
 
 - `tests/garrison_spell_targets.rs`
+- `tests/garrison_recruiter.rs`: `no_waiting_spell_takes_a_follower`
 - `tests/spell_casting.rs`: `ui_error_message_wired_with_blizzard_ui`

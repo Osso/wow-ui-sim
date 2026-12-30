@@ -143,6 +143,80 @@ fn set_cvar_fires_cvar_update_after_storing_value() {
     assert_eq!(result, "CVAR_UPDATE:runtimeEventProbe:new:new");
 }
 
+/// The captures know `nameplateShowAllPersonalAuras` only in lower case; stock callbacks compare the name exactly.
+#[test]
+fn the_event_does_not_carry_the_lower_case_key_of_a_capture() {
+    let updates: String = env()
+        .eval(
+            r#"
+            local updates = {}
+            local frame = CreateFrame("Frame")
+            frame:RegisterEvent("CVAR_UPDATE")
+            frame:SetScript("OnEvent", function(_, _, name, value)
+                table.insert(updates, name .. "=" .. value)
+            end)
+            C_CVar.SetCVar("nameplateShowAllPersonalAuras", "123")
+            return table.concat(updates, " ")
+            "#,
+        )
+        .unwrap();
+    assert_eq!(updates, "nameplateShowAllPersonalAuras=123");
+}
+
+/// The stock registry finds its callbacks and cached values by the exact name of the event.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn the_stock_registry_follows_a_name_known_only_from_a_capture() {
+    use crate::common::blizzard_addon_harness::with_blizzard_addon_closure;
+
+    with_blizzard_addon_closure(&["Blizzard_SharedXMLBase"], &[], |env, _| {
+        let actual: (bool, String, String) = env
+            .eval(
+                r#"
+                local name = "nameplateShowAllPersonalAuras"
+                CVarCallbackRegistry:SetCVarCachable(name)
+                local before = CVarCallbackRegistry:GetCVarValue(name)
+                local called
+                CVarCallbackRegistry:RegisterCallback(name, function(_, value) called = value end, {})
+                C_CVar.SetCVar(name, "123")
+                return before ~= "123", tostring(called), CVarCallbackRegistry:GetCVarValue(name)
+                "#,
+            )
+            .expect("the original CVarCallbackRegistry should run");
+        assert_eq!(actual, (true, "123".into(), "123".into()));
+    });
+}
+
+/// Clean-room answer 515: `SetCVar(name, value, scriptCVar)` of Mists, Era and Anniversary.
+#[test]
+fn the_script_name_gets_its_own_event_on_the_classic_clients() {
+    let active = wow_ui_sim::client_profile::ACTIVE;
+    let has_script_name = active.ships_api_documentation() && !active.shares_retail_12_api();
+    let updates: String = env()
+        .eval(
+            r#"
+            RegisterCVar("scriptNameProbe", "0")
+            local updates = {}
+            local frame = CreateFrame("Frame")
+            frame:RegisterEvent("CVAR_UPDATE")
+            frame:SetScript("OnEvent", function(_, _, name, value)
+                table.insert(updates, name .. "=" .. value)
+            end)
+            C_CVar.SetCVar("SCRIPTNAMEPROBE", "1", "SCRIPT_PROBE")
+            C_CVar.SetCVar("scriptNameProbe", "1", "SCRIPT_PROBE")
+            C_CVar.SetCVar("scriptNameProbe", "1")
+            return table.concat(updates, " ")
+            "#,
+        )
+        .unwrap();
+    let expected = if has_script_name {
+        "scriptNameProbe=1 SCRIPT_PROBE=1 SCRIPT_PROBE=1"
+    } else {
+        "scriptNameProbe=1"
+    };
+    assert_eq!(updates, expected);
+}
+
 /// Clean room 287 for the C_CVar functions of Retail and Mists. The Wrath client is UNKNOWN.
 #[cfg(not(feature = "client-wrath"))]
 #[test]

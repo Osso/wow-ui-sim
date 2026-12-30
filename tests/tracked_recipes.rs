@@ -2,7 +2,8 @@
 //!
 //! Drives the Lua-visible API and checks both the SimState side-effect and
 //! the `TRACKED_RECIPE_UPDATE` event payload.
-#![cfg(trade_skill_ui_api)]
+// The capture of Mists has neither `C_TradeSkillUI.SetRecipeTracked` nor the event.
+#![cfg(all(trade_skill_ui_api, not(feature = "client-mists")))]
 
 use crate::common;
 

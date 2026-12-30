@@ -250,9 +250,10 @@ fn arena_faction(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn player_faction(sim: &SimState) -> u32 {
-    let race = crate::lua_api::game_data::RACE_DATA.get(sim.player.race_index);
     // Original scoreboard indexes Horde at 0 and Alliance at 1.
-    u32::from(!race.is_some_and(|(_, _, faction)| *faction == "Horde"))
+    u32::from(!crate::lua_api::game_data::is_horde_race(
+        sim.player.race_index,
+    ))
 }
 
 #[cfg(not(feature = "client-mists"))]

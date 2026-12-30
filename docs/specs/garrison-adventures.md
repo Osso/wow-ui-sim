@@ -4,13 +4,13 @@ The covenant adventure calls and the Cypher equipment level of `C_Garrison` on R
 
 ## What it must do
 
-- [ ] The simulator has no owned followers, thus a mission has no members. For this state VERIFIED:
-  - `AddFollowerToMission` returns false and `RemoveFollowerFromMission` returns nothing; neither sends an event.
-  - `GetAutoMissionBoardState`, `GetAutoMissionTargetingInfo`, `GetAutoMissionTargetingInfoForSpell`, `GetAutoTroops` and `GetMissionCompleteEncounters` return an empty table.
+- [ ] Followers, missions and their members follow `garrison-state.md`. The combat of a covenant mission is not modeled, thus no combat setup exists. For this state VERIFIED:
+  - `AddFollowerToMission` returns false without the follower or the mission, and `RemoveFollowerFromMission` returns nothing; neither sends an event then.
+  - `GetAutoMissionBoardState`, `GetAutoMissionTargetingInfo`, `GetAutoMissionTargetingInfoForSpell`, `GetAutoTroops`, and `GetMissionCompleteEncounters` without the mission, return an empty table.
   - `GetAutoMissionEnvironmentEffect` and `GetFollowerAutoCombatStats` return nil.
-  - `IsEnvironmentCountered`, `IsFollowerOnCompletedMission` and `RegenerateCombatLog` return false.
+  - `IsEnvironmentCountered` and `RegenerateCombatLog` return false, and `IsFollowerOnCompletedMission` does without the follower.
   - `RushHealFollower`, `RushHealAllFollowers` and `SetAutoCombatSpellFastForward` return nothing and send no local event.
-- [ ] `GetFollowerMissionCompleteInfo` without the follower returns a default record (INFERRED for Retail, VERIFIED for Forever). INFERRED: the record has the documented fields that are not nilable, with zero, false or empty values.
+- [ ] `GetFollowerMissionCompleteInfo` without the follower returns a default record (INFERRED for Retail, VERIFIED for Forever). INFERRED: the record has the documented fields that are not nilable, with zero, false or empty values. An owned follower fills it from its own values; health and role stay zero.
 - [ ] VERIFIED: `GetFollowerAutoCombatSpells` with a `GarrFollower` ID returns the ability and passive spells of its `GarrAutoCombatant` row, and the auto attack or nil. It returns nothing without the follower or the row. INFERRED: the supplied level does not change the spells.
 - [ ] VERIFIED: the Cypher equipment level starts at 1 and each condition of `GlobalPlayerConditionSet` `What` 27 adds one. On Retail and PTR the conditions are 740, 1480, 2220, 2960 and 3700 Cyphers spent in talent tree 474. INFERRED: the spent Cyphers are the costs of the researched ranks.
 - [ ] VERIFIED: Forever has no such condition set, thus its levels are 0 and `GetCyphersToNextEquipmentLevel` returns nil. That function also returns nil at the highest level.
@@ -27,4 +27,4 @@ The covenant adventure calls and the Cypher equipment level of `C_Garrison` on R
 
 ## Out of scope
 
-Owned followers, mission members, target selection (UNKNOWN in answer 510) and the combat simulation.
+Target selection (UNKNOWN in answer 510) and the combat simulation.

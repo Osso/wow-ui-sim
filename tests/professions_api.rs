@@ -1715,7 +1715,8 @@ fn test_professions_util_resolves_basic_reagents_from_recipe_schematic() {
     }
 }
 
-#[cfg(trade_skill_ui_api)]
+// The capture of Mists has no `TRACKED_RECIPE_UPDATE`.
+#[cfg(all(trade_skill_ui_api, not(feature = "client-mists")))]
 #[test]
 fn test_set_recipe_tracked_updates_state_and_fires_event() {
     let env = env();
