@@ -70,7 +70,7 @@ fn the_character_data_is_the_race_of_the_player() {
         r#"
         local data = C_PlayerInfo.GetPlayerCharacterData()
         assert(data.name == "Human" and data.fileName == "Human", data.name)
-        assert(data.createScreenIconAtlas == "charactercreate-humans" and data.sex == 1)
+        assert(data.createScreenIconAtlas == "raceicon128-human-female" and data.sex == 1)
         assert(data.alternateFormRaceData == nil)
     "#,
     );
@@ -82,7 +82,7 @@ fn the_character_data_is_the_race_of_the_player() {
         assert(data.fileName == "Worgen" and data.sex == 0)
         local form = data.alternateFormRaceData
         assert(form.raceID == 23 and form.fileName == "Human", form.raceID)
-        assert(form.createScreenIconAtlas == "charactercreate-humans")
+        assert(form.createScreenIconAtlas == "raceicon128-human-male")
     "#,
     );
 }
