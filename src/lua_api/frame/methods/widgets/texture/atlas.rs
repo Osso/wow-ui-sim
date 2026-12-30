@@ -208,8 +208,9 @@ fn clear_texture_source(frame: &mut crate::widget::Frame) {
     frame.atlas_tex_coords = None;
 }
 
-/// `<name>:SetAtlas(): Usage: (...)`, without a position (VERIFIED, answer 421), and the taint line
-/// (answer 426; INFERRED for a secure caller on Mists).
+/// `<name>:SetAtlas(): Usage: (...)` without a position, and `Lua Taint: <addon>` for a tainted
+/// caller (VERIFIED, answer 421). INFERRED from other object errors: `No Lua Taint` for a secure
+/// caller, and the same text on Wrath, Era and Anniversary.
 fn set_atlas_usage_error(state: &LuaState, id: u64) -> LuaResult<u32> {
     let label = region_label(&*borrow_state(state)?, id);
     let message = format!(
