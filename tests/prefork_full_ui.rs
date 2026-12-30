@@ -1326,7 +1326,7 @@ fn generated_registry_lists_post_start_generic_batch(state: &ConformanceState) {
         ("blizzard_kiosk_loads::", 12),
         ("blizzard_landing_soulbinds_loads::", 7),
         ("blizzard_macro_ui_loads::", 11),
-        ("blizzard_generic_trait_ui_loads::", 12),
+        ("blizzard_generic_trait_ui_loads::", 13),
         ("blizzard_warfronts_party_pose_ui_loads::", 9),
         ("blizzard_weekly_rewards_loads::", 10),
         ("blizzard_move_pad_loads::", 7),
