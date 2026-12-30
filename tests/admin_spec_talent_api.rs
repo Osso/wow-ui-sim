@@ -339,10 +339,11 @@ fn test_can_purchase_rank_tracks_live_node_gating() {
     assert!(!can_after, "maxed node should stop reporting purchasable");
 }
 
+/// For `env_with_active_config`.
 /// Buys one rank for a currency of tree 790 as a player does: a choice node gets its first entry.
 #[cfg(not(feature = "client-wowforever"))]
 const BUY_HELPERS: &str = r#"
-    local config = C_ClassTalents.GetActiveConfigID()
+    local config = ACTIVE_CONFIG
     local function spentOf(id)
         for _, currency in ipairs(C_Traits.GetTreeCurrencyInfo(config, 790, false)) do
             if currency.traitCurrencyID == id then return currency.spent end
@@ -389,7 +390,7 @@ fn assert_rank_script(script: &str) {
     let equals = r#"local function assertEquals(want, got, label)
         assert(want == got, label .. ": want " .. tostring(want) .. ", got " .. tostring(got))
     end"#;
-    env()
+    env_with_active_config()
         .exec(&format!(
             "{equals}\n{BUY_HELPERS}\n{RANK_HELPERS}\n{script}"
         ))
@@ -547,7 +548,7 @@ fn a_tiered_node_has_the_ranks_of_all_its_entries() {
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn the_level_limits_the_ranks_of_a_tiered_node() {
-    let env = env();
+    let env = env_with_active_config();
     env.exec(&format!("{BUY_HELPERS}{}", "buyUntil(2800, 20)"))
         .unwrap();
     for (level, max, ranks) in [
@@ -616,7 +617,7 @@ fn a_specialization_grants_ranks_without_a_purchase() {
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn a_tier_opens_with_the_points_spent_in_its_group() {
-    let env = env();
+    let env = env_with_active_config();
     env.exec(&format!(
         "{BUY_HELPERS}{}",
         r#"
@@ -642,7 +643,7 @@ fn a_tier_opens_with_the_points_spent_in_its_group() {
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn the_talents_behind_a_tier_are_reported_when_it_opens_and_closes() {
-    let env = env();
+    let env = env_with_active_config();
     env.exec(&format!(
         "{BUY_HELPERS}{}",
         r#"
@@ -703,7 +704,7 @@ fn the_talents_behind_a_tier_are_reported_when_it_opens_and_closes() {
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn a_tree_lists_its_gates_and_the_points_that_are_missing() {
-    let env = env();
+    let env = env_with_active_config();
     env.exec(&format!(
         "{BUY_HELPERS}{}",
         r#"
