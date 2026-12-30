@@ -75,7 +75,6 @@ pub(crate) use c_container::{
 pub(crate) use c_container::{has_modern_container_queries, is_filtered_by_search};
 #[cfg(feature = "client-wrath")]
 pub(crate) use c_item::c_item_is_equipped_item;
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) use c_item::format_spell_link;
 pub(crate) use c_item::location_item;
 pub(crate) use c_item::resolve_equipped_location_item;
