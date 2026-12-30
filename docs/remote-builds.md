@@ -97,11 +97,9 @@ place, `/tmp/wow-ui-sim-compile.lock`, is the present operating rule because of 
 places are for a host where the proof run of two builds in 32 GB passed. Do not lock that
 file around a call of the launcher: the build then waits for its own caller.
 
-Tests and pictures share four run places. `runall-prefork.py` takes one per test process,
-not one for the whole group. `sealed-run.py` takes one per program. For a measurement that
-runs sealed programs one at a time under the exclusive test workload lock, use
-`python3 scripts/places.py run -- COMMAND` around the measurement. It takes the place before
-the workload lock, and the sealed program uses that place. The reverse order can deadlock
+Tests and pictures share four run places. Start each program with
+`python3 scripts/places.py run -- PROGRAM ARG...`. A measurement that needs the exclusive
+test workload lock takes its run place before that lock. The reverse order can deadlock
 when all places are held by tests waiting for the workload lock.
 
 The launcher refuses a launch while `MemAvailable` is below 6 GiB. Before
@@ -324,7 +322,7 @@ scripts/slot-build.py --status lane-1
 
 # Run the changed tests from the worktree. PROGRAM is `executable` in slot-N/receipts/lane-1.cargo.jsonl.
 # In Cargo's deps folder it gets its own settings folder. LIBDIR: see "Source freshness and receipts".
-LD_LIBRARY_PATH="$HOME/.cache/wow-ui-sim-targets/slot-N/debug:LIBDIR" scripts/slot-build.py --run --retain-lease --slot N --owner lane-owner -- PROGRAM TEST_NAME
+LD_LIBRARY_PATH="$HOME/.cache/wow-ui-sim-targets/slot-N/debug:LIBDIR" scripts/slot-build.py --run --retain-lease --slot N --owner lane-owner -- python3 scripts/places.py run -- PROGRAM TEST_NAME
 
 # After an edit: the same call with `--slot N` and a new unit name (lane-2, lane-3, ...).
 
