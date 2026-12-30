@@ -17,6 +17,8 @@ to a separate writable simulator WTF directory.
 | `WOW_SIM_WTF_ACCOUNT` | Selected account folder; without it the first in name order |
 | `WOW_SIM_WTF_REALM` | Selected realm folder; without it the first in name order |
 | `WOW_SIM_WTF_CHARACTER` | Exact imported character; enables addon-visible identity seeding |
+| `WOW_SIM_INTERFACE_PATH` | Folder with extracted interface files, before the installations |
+| `WOW_SIM_CSV_DIR` | Folder with the CSV exports for `wow-cli generate`; without it a target that needs them stops |
 | `WOW_INSTALL_PATH` | Installation used for game content |
 | `WOW_PRODUCT` | CASC product, subject to the compiled client profile |
 | `WOW_SIM_NO_ERROR_DIALOG` | Suppress fatal-error dialogs when present |

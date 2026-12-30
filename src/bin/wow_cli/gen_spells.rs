@@ -1,6 +1,6 @@
 //! Generator for spell_descriptions.rs and spell_effects.rs from WoW CSV exports.
 //!
-//! Reads from `--csv-dir`, else ~/Projects/wow/data/:
+//! Reads from `--csv-dir`, else from the folder in `WOW_SIM_CSV_DIR`:
 //!   - Spell.csv (ID, NameSubtext_lang, Description_lang, ...)
 //!   - SpellEffect.csv (ID, ..., DifficultyID[2], EffectIndex[3], Effect[4], SpellID[36])
 //!
@@ -21,13 +21,13 @@ pub struct Options {
     /// Generate only the required spells' first-effect values.
     #[arg(long)]
     spell_effects_only: bool,
-    /// Explicit CSV directory; never uses the shared default data directory.
+    /// Explicit CSV directory; without it `WOW_SIM_CSV_DIR` names the folder.
     #[arg(long)]
     csv_dir: Option<PathBuf>,
 }
 
 pub fn run(options: Options) -> Result<(), Box<dyn std::error::Error>> {
-    let wow_data = options.csv_dir.clone().unwrap_or_else(wow_data_dir);
+    let wow_data = options.csv_dir.clone().map_or_else(wow_data_dir, Ok)?;
     if options.spell_effects_only {
         let required_ids = collect_required_spell_ids(&wow_data)?;
         let source_path = wow_data.join("SpellEffect.csv");

@@ -150,7 +150,6 @@ The image supports headless tests and `screenshot` using Mesa software Vulkan. I
 - `~/.cache/wow-ui-sim/blizzard-ui` - Blizzard UI source cache used by profile runtime loading. Populate with `wow-cli casc sync-blizzard-ui`; the active profile's file list comes from `data/blizzard-ui-files/<profile>.txt`.
 - `~/.cache/wow-ui-sim/blizzard-ui/<profile>/AddOns` - Profile-scoped Blizzard UI runtime cache. Populate with `wow-cli casc sync-blizzard-ui` or `./scripts/init-worktree.sh`; the active Cargo `client-*` feature selects both the cache subdirectory (`retail`, `ptr`, `wrath`, `mists`, `era`, `anniversary`, `wowforever`) and the matching manifest in `data/blizzard-ui-files/`.
 - WoW install (default `/syncthing/World of Warcraft`, override via `WOW_INSTALL_PATH` or `WOW_DATA_PATH`; `asset_resolver::wow_install_path()` also tries common Linux/Wine/Lutris/WSL/macOS paths). The simulator reads textures and fonts directly from CASC via the `asset-resolver` crate (gated behind the `casc` feature, on by default). Set `WOW_SIM_CASC=0` to disable.
-- `~/Projects/wow/WTF` - SavedVariables from real WoW installation
 
 ## Reference Implementations
 
@@ -559,7 +558,7 @@ AddonList [Button] (x=50, y=400, w=80, h=22) visible
 Generate PLAN.md-ready checkboxes for missing C_* methods, LE_* constants, and Enum namespaces:
 
 ```bash
-wow-cli audit-api --gaps --format plan         # Paste-ready markdown checkboxes
+wow-cli audit-api --gaps --format plan --wowless-path ~/Repos/wowless   # Paste-ready markdown checkboxes
 ```
 
 ## Textures

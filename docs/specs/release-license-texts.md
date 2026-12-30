@@ -9,8 +9,6 @@
   release contains, with its license. Who adds such a source adds it here.
 - [ ] A crate with no license, or with one that `about.toml` does not accept, stops the release before
   a program is built. `about.toml` accepts only licenses that are compatible with GPL-3.0-only.
-- [ ] `asset-resolver` and `casc-extract` are the only named exceptions: they belong to the owner of
-  wow-ui-sim. The exception ends when they name a license.
 - [ ] The Docker image also contains the Debian copyright files of its fonts and ICU libraries.
 
 Tests: `scripts/tests/test_third_party_licenses.py`, which the release workflow runs, and

@@ -1,6 +1,6 @@
 //! Generator for global_strings.rs from WoW CSV exports.
 //!
-//! Reads from ~/Projects/wow/data/:
+//! Reads from the folder in `WOW_SIM_CSV_DIR`:
 //!   - GlobalStrings.csv
 //!
 //! Generates: crates/sim-data-profile/data/global_strings.rs
@@ -12,7 +12,7 @@ use std::io::{BufReader, Write};
 use std::path::Path;
 
 pub fn run() -> Result<(), Box<dyn std::error::Error>> {
-    let wow_data = wow_data_dir();
+    let wow_data = wow_data_dir()?;
     let csv_path = wow_data.join("GlobalStrings.csv");
     println!("Loading GlobalStrings from {}...", csv_path.display());
 
