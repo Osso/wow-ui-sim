@@ -32,8 +32,7 @@ Original ObjectAPI/Mainline/Quest.lua:111 unconditionally publishes QuestCache
 using ObjectCache_Create. ObjectCache.lua:5-17 retains object identity and calls
 CheckRefresh on existing objects. Quest.lua:25-38 copies C_QuestLog.GetInfo fields.
 QuestUtils.lua:358-364 owns QuestShowsItemByIndex; :367-379 owns the group-query
-cache. The guarded bootstrap fallback in quest_objective_defaults.rs:37-100
-should consequently be replaced by these originals before ordinary consumers.
+cache. The simulator has no copy of these helpers on any client.
 
 ## Next permitted runtime investigation, not executed
 

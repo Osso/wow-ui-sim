@@ -511,3 +511,27 @@ fn blizzard_generic_trait_ui_add_frame_layout_info_round_trip(env: &WowLuaEnv) {
     );
 }
 }
+
+prefork_full_ui_case! {
+fn generic_trait_frame_shows_the_skyriding_tree(env: &WowLuaEnv) {
+    load_generic_trait_ui_with_dependency(env);
+    env.exec(
+        r#"
+        GenericTraitFrame:SetTreeID(672)
+        ShowUIPanel(GenericTraitFrame)
+        assert(GenericTraitFrame:IsVisible())
+        local config, visible = GenericTraitFrame:GetConfigID(), 0
+        assert(config == C_Traits.GetConfigIDBySystemID(1), tostring(config))
+        assert(GenericTraitFrame:GetTalentTreeID() == 672)
+        for _, id in ipairs(C_Traits.GetTreeNodes(672)) do
+            if C_Traits.GetNodeInfo(config, id).isVisible then
+                assert(GenericTraitFrame:GetTalentButtonByNodeID(id):IsVisible(), id)
+                visible = visible + 1
+            end
+        end
+        assert(visible > 0)
+        "#,
+    )
+    .expect("the skyriding tree should have its buttons");
+}
+}

@@ -55,9 +55,10 @@ pub(in crate::lua_api::frame::methods) fn store_texture_vertex_color_bytes(
         .widgets
         .get(id)
         .is_some_and(|frame| frame.vertex_color != Some(color) || frame.gradient.is_some());
-    if changed && let Some(frame) = sim.widgets.get_mut_visual(id) {
+    if changed && let Some(frame) = sim.widgets.get_mut(id) {
         frame.vertex_color = Some(color);
         frame.gradient = None;
+        sim.widgets.mark_dirty_if_drawn(id);
     }
     if let Some(alpha) = alpha {
         store_region_alpha(sim, id, texture_alpha_from_byte(alpha));

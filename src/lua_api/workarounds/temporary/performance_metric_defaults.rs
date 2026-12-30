@@ -1,44 +1,5 @@
 //! Temporary compatibility defaults for profiling globals without a modeled consumer.
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-const LEGACY_PERFORMANCE_METRICS_LUA: &str = r#"
-if GetFramerate == nil then
-  function GetFramerate()
-    return 60
-  end
-end
-
-if UpdateAddOnMemoryUsage == nil then
-  function UpdateAddOnMemoryUsage()
-    return 0
-  end
-end
-
-if UpdateAddOnCPUUsage == nil then
-  function UpdateAddOnCPUUsage()
-    return 0
-  end
-end
-
-if ResetCPUUsage == nil then
-  function ResetCPUUsage()
-    return 0
-  end
-end
-
-if GetAddOnMemoryUsage == nil then
-  function GetAddOnMemoryUsage(_name)
-    return 0
-  end
-end
-
-if GetAddOnCPUUsage == nil then
-  function GetAddOnCPUUsage(_name)
-    return 0
-  end
-end
-"#;
-
 const PERFORMANCE_METRIC_DEFAULTS_LUA: &str = r#"
 if GetFrameCPUUsage == nil then
   function GetFrameCPUUsage(_frame, _includeChildren)
@@ -94,8 +55,6 @@ end
 "#;
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-    lua.exec(LEGACY_PERFORMANCE_METRICS_LUA)?;
     lua.exec(PERFORMANCE_METRIC_DEFAULTS_LUA)?;
     #[cfg(not(feature = "retail-12-1-5"))]
     lua.exec(PROTOCOL_TYPES_DEFAULT_LUA)?;
@@ -111,12 +70,6 @@ mod tests {
 
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     const PERFORMANCE_METRIC_DEFAULTS_PROBE_LUA: &str = r#"
-        if GetFramerate() ~= 60 then return "framerate" end
-        if UpdateAddOnMemoryUsage() ~= 0 then return "update_memory" end
-        if UpdateAddOnCPUUsage() ~= 0 then return "update_cpu" end
-        if ResetCPUUsage() ~= 0 then return "reset_cpu" end
-        if GetAddOnMemoryUsage("missing") ~= 0 then return "addon_memory" end
-        if GetAddOnCPUUsage("missing") ~= 0 then return "addon_cpu" end
         local frame, children = GetFrameCPUUsage(UIParent, true)
         if frame ~= 0 or children ~= 0 then return "frame_cpu" end
         if GetEventCPUUsage("PLAYER_LOGIN") ~= 0 then return "event_cpu" end

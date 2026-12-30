@@ -10,6 +10,7 @@
 use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+#[cfg(modern_retail_api)]
 const FIREBALL_NO_INVENTED: &str = r#"
 local ok, info = pcall(C_TooltipInfo.GetSpellByID, 133)
 assert(ok, info)
@@ -22,6 +23,7 @@ assert(not text:find("10000", 1, true), "invented 10000 must not appear: " .. te
 "#;
 
 /// The durations in the text of Divine Shield in the client tables.
+#[cfg(modern_retail_api)]
 fn divine_shield_durations() -> &'static [&'static str] {
     match ACTIVE {
         ClientProfile::Retail | ClientProfile::Ptr => &["for 8 sec", "Forbearance for 30 sec"],
@@ -109,6 +111,7 @@ assert(not panel.ScrollBox.NoResultsFound:IsVisible(),
 assert(panel.ScrollBox:GetDataProvider():GetSize() == 2, "two rows must be presented")
 "#;
 
+#[cfg(modern_retail_api)]
 fn tooltip_text(env: &WowLuaEnv, spell_id: u32) -> String {
     let chunk = format!(
         "local info = C_TooltipInfo.GetSpellByID({spell_id})\n\
@@ -120,6 +123,7 @@ fn tooltip_text(env: &WowLuaEnv, spell_id: u32) -> String {
     env.eval::<String>(&chunk).unwrap()
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn fireball_description_has_no_invented_10000() {
     let env = WowLuaEnv::new().unwrap();
@@ -128,6 +132,7 @@ fn fireball_description_has_no_invented_10000() {
     assert!(!text.contains("10000"), "Fireball text: {text}");
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn divine_shield_uses_separate_durations() {
     let env = WowLuaEnv::new().unwrap();

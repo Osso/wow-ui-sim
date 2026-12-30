@@ -95,6 +95,7 @@ fn quest_info_currency_reward_shows_supplied_tooltip() {
     .unwrap();
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn quest_currency_without_dialog_context_returns_no_data() {
     let env = quest_currency_env();

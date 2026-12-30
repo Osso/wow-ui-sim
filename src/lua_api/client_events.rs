@@ -24,7 +24,7 @@ const MAINLINE_ONLY: &[&str] = &[
 
 /// Wrath 3.3.5a does not name the event on the left. Its UI listens for the event
 /// on the right, which carries no payload. INFERRED: the choice. The roster events
-/// follow `GROUP_ROSTER_UPDATE` in `wrath_globals/roster_events.rs`.
+/// replace `GROUP_ROSTER_UPDATE` in `wrath_globals/roster_events.rs`.
 const WRATH_REPLACEMENTS: &[(&str, &[&str])] = &[("INSPECT_READY", &["INSPECT_TALENT_READY"])];
 
 /// Signal `name` now. A client that does not know the event receives nothing.

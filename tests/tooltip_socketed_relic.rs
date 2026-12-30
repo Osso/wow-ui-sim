@@ -112,8 +112,10 @@ fn tooltip_socketed_relic_type_line_uses_the_named_artifact_color() {
 }
 
 /// GemProperties 2550: Type 14 has no native token, effect 11 argument 0.
+#[cfg(modern_retail_api)]
 const UNKNOWN_TYPE_RELIC: u32 = 130_162;
 
+#[cfg(modern_retail_api)]
 #[test]
 fn tooltip_socketed_relic_original_hover_selects_viewed_slot() {
     let env = tooltip_full_env_helpers::load_full_env_without_post_load();

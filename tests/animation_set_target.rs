@@ -1,5 +1,3 @@
-#![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 const TARGET_ARGUMENTS: &str = r#"
@@ -17,6 +15,7 @@ const TARGET_ARGUMENTS: &str = r#"
     assigned(anim:SetTarget(texture))
     assert(anim:GetTarget() == texture)
     local function reject(reason, ...)
+        reason = NAMES_THE_REASON and reason or ''
         local ok, message = pcall(anim.SetTarget, anim, ...)
         local expected = "bad argument #1 to 'SetTarget' (" .. reason .. "Usage: local success = self:SetTarget(target))"
         assert(not ok and message:sub(-#expected) == expected, tostring(message))
@@ -36,7 +35,9 @@ const TARGET_ARGUMENTS: &str = r#"
 
 #[test]
 fn animation_target_arguments_and_effective_identity() {
-    WowLuaEnv::new().unwrap().exec(TARGET_ARGUMENTS).unwrap();
+    let names_the_reason = wow_ui_sim::client_profile::ACTIVE.shares_retail_12_api();
+    let script = format!("local NAMES_THE_REASON = {names_the_reason}\n{TARGET_ARGUMENTS}");
+    WowLuaEnv::new().unwrap().exec(&script).unwrap();
 }
 
 #[test]

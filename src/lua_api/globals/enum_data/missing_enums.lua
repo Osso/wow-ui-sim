@@ -3897,87 +3897,6 @@ if not Enum.CurrencyGainFlagsMeta then
   }
 end
 
-if not Enum.CurrencySource then
-  Enum.CurrencySource = {
-    AccountCopy = 42,
-    AccountHwmUpdate = 61,
-    AccountTransfer = 65,
-    AddConduitToCollection = 46,
-    Arena = 17,
-    AuctionDeposit = 51,
-    AzeriteRespec = 34,
-    Barbershop = 47,
-    BonusRoll = 33,
-    CatalystBalancing = 57,
-    CatalystCraft = 58,
-    Cheat = 4,
-    ConvertItemsToCurrencyAndReputation = 62,
-    ConvertItemsToCurrencyValue = 48,
-    ConvertOldItem = 0,
-    ConvertOldPvPCurrency = 1,
-    CraftingOrder = 56,
-    CurrencyWalletClaim = 29,
-    DailyQuestReward = 38,
-    DailyQuestWarModeReward = 39,
-    DailyReset = 45,
-    ExceededMaxQty = 18,
-    FactionConversion = 37,
-    GarrisonBuilding = 23,
-    GarrisonBuildingRefund = 26,
-    GarrisonFollowerActivation = 25,
-    GarrisonMissionReward = 27,
-    GarrisonResourceOverTime = 28,
-    GarrisonTalent = 30,
-    GarrisonTalentTreeReset = 44,
-    GarrisonWorldQuestBonus = 31,
-    GuildBankWithdrawal = 21,
-    InitiativeReward = 67,
-    ItemDeletion = 14,
-    ItemRefund = 2,
-    LFGReward = 11,
-    Loot = 9,
-    PhBuffer_53 = 53,
-    PhBuffer_54 = 54,
-    PhBuffer_63 = 63,
-    PlayerTrait = 52,
-    PlayerTraitRefund = 60,
-    ProfessionInitialAward = 59,
-    Pushloot = 22,
-    PvPCompletionBonus = 19,
-    PvPDrop = 24,
-    PvPHonorReward = 32,
-    PvPKillCredit = 6,
-    PvPMetaCredit = 7,
-    PvPScriptedAward = 8,
-    PvPTeamContribution = 49,
-    QuestReward = 3,
-    RandomBattleground = 16,
-    RatedBattleground = 15,
-    RenownRepGain = 55,
-    RenownRepGainInitialVisibility = 66,
-    Script = 20,
-    Spell = 13,
-    SpellSkipLinkedCurrency = 64,
-    Trade = 12,
-    Transmogrify = 50,
-    UpdatingVersion = 10,
-    Vendor = 5,
-    WeeklyQuestReward = 40,
-    WeeklyQuestWarModeReward = 41,
-    WeeklyRewardChest = 43,
-    WorldQuestReward = 35,
-    WorldQuestRewardIgnoreCapsDeprecated = 36,
-  }
-end
-
-if not Enum.CurrencySourceMeta then
-  Enum.CurrencySourceMeta = {
-    MaxValue = 67,
-    MinValue = 0,
-    NumValues = 68,
-  }
-end
-
 if not Enum.CurrencyTokenCategoryFlags then
   Enum.CurrencyTokenCategoryFlags = {
     FlagPlayerItemAssignment = 2,
@@ -6258,23 +6177,6 @@ if not Enum.HousingCatalogEntrySizeMeta then
     MaxValue = 69,
     MinValue = 0,
     NumValues = 6,
-  }
-end
-
-if not Enum.HousingCatalogEntrySubtype then
-  Enum.HousingCatalogEntrySubtype = {
-    Invalid = 0,
-    OwnedModifiedStack = 2,
-    OwnedUnmodifiedStack = 3,
-    Unowned = 1,
-  }
-end
-
-if not Enum.HousingCatalogEntrySubtypeMeta then
-  Enum.HousingCatalogEntrySubtypeMeta = {
-    MaxValue = 3,
-    MinValue = 0,
-    NumValues = 4,
   }
 end
 

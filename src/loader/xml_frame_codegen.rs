@@ -36,18 +36,12 @@ pub(super) fn build_frame_lua_code(
         append_own_data_code(&mut lua_code, frame);
     }
     append_xml_attributes_code(&mut lua_code, frame, "SetAttributeNoHandler");
-    append_id_and_strata_code(&mut lua_code, frame);
+    append_strata_code(&mut lua_code, frame);
     append_scripts_code(&mut lua_code, frame);
     lua_code
 }
 
-fn append_id_and_strata_code(lua_code: &mut String, frame: &crate::xml::FrameXml) {
-    // SetID must be in the Lua chunk (not deferred to Rust direct-set) because
-    // template child OnLoad handlers may call GetParent():GetID() during
-    // fire_deferred_child_onloads, which runs before apply_xml_properties_direct.
-    if let Some(id) = frame.xml_id {
-        lua_code.push_str(&format!("\n        frame:SetID({})", id));
-    }
+fn append_strata_code(lua_code: &mut String, frame: &crate::xml::FrameXml) {
     if let Some(strata) = frame.frame_strata.as_deref()
         && !strata.eq_ignore_ascii_case("PARENT")
         && crate::widget::FrameStrata::from_str(strata).is_some()
@@ -83,12 +77,14 @@ fn build_create_frame_code(
         None if keeps_implicit_parent(frame, inherits) => "UIParent".to_owned(),
         None => "nil".to_owned(),
     };
-    let template_initializer_arg = build_own_data_initializer(frame)
-        .map(|initializer| format!(", nil, {initializer}"))
-        .unwrap_or_default();
+    // The id goes to CreateFrame: OnLoad scripts of template children read it from their parent.
+    let id_arg = frame
+        .xml_id
+        .map_or_else(|| "nil".to_owned(), |id| id.to_string());
+    let initializer_arg = build_own_data_initializer(frame).unwrap_or_else(|| "nil".to_owned());
     format!(
         r#"
-        local frame = CreateFrame("{widget_type}", {name}, {parent_arg}, {inherits_arg}{template_initializer_arg})
+        local frame = CreateFrame("{widget_type}", {name}, {parent_arg}, {inherits_arg}, {id_arg}, {initializer_arg})
         "#,
     )
 }

@@ -5,7 +5,7 @@ use crate::traits::{
     TRAIT_COND_DB, TRAIT_ENTRY_DB, TRAIT_NODE_DB, TRAIT_TREE_DB, TraitCondInfo, TraitNodeInfo,
 };
 use sim_data::class_talent_trees::{
-    CAMELOT_CLASS_TREES, CLASS_TREES, HERO_TREE_CURRENCIES, SPEC_SETS,
+    CAMELOT_CLASS_TREES, CLASS_TREES, HERO_TREE_CURRENCIES, NODE_PRICES, SPEC_SETS,
 };
 use std::collections::{HashMap, HashSet};
 
@@ -24,6 +24,11 @@ pub(crate) fn class_tree_for_class(class_id: u32) -> Option<u32> {
         CLASS_TREES
     };
     value_for_key(trees, class_id)
+}
+
+/// The cost of one rank of a node.
+pub(crate) fn node_price(node: u32) -> u32 {
+    value_for_key(NODE_PRICES, node).unwrap_or(1)
 }
 
 pub(crate) fn hero_tree_currency(sub_tree_id: u32) -> Option<u32> {

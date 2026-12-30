@@ -239,6 +239,21 @@ fn load_helper_ui_for_spec(spec_index: i32) -> WowLuaEnv {
             addon()
             assert(issecure(), 'secure outer context after addon')
         end
+        -- The seeded loadouts have the ranks of the active config. One committed rank makes
+        -- the next load a real change.
+        function CommitAnyRank()
+            local config = C_ClassTalents.GetActiveConfigID()
+            local tree = C_Traits.GetConfigInfo(config).treeIDs[1]
+            for _, node in ipairs(C_Traits.GetTreeNodes(tree)) do
+                local info = C_Traits.GetNodeInfo(config, node)
+                if info.isVisible and info.type == Enum.TraitNodeType.Single and info.ranksPurchased == 0 then
+                    A_Admin.SetTalentRank(node, 1)
+                    assert(C_Traits.CommitConfig(config))
+                    return
+                end
+            end
+            error('no visible node without ranks')
+        end
         -- Observe the real frame fields table, not an unconditional success on
         -- an unsupported value. Prime a slot before testing a tainted overwrite.
         local control = CreateFrame('Frame')
@@ -326,7 +341,7 @@ fn cached_class_talent_spec_helpers_keep_real_ui_and_castbar_fields_clean() {
 fn cached_class_talent_loadout_helpers_keep_real_talent_fields_clean() {
     for helper in ["SwitchToLoadoutByIndex", "SwitchToLoadoutByName"] {
         let env = load_helper_ui();
-        let expected: f64 = env.eval(
+        env.exec(
             r#"
             PlayerSpellsFrame:SetTab(PlayerSpellsFrame.talentTabID)
             PlayerSpellsFrame:Show()
@@ -337,12 +352,12 @@ fn cached_class_talent_loadout_helpers_keep_real_talent_fields_clean() {
             TargetLoadoutName = frame.configIDToName[TargetLoadoutID]
             assert(TargetLoadoutName and #TargetLoadoutName > 0)
             assert(C_ClassTalents.GetActiveConfigID() ~= TargetLoadoutID, 'nontrivial state transition')
+            CommitAnyRank()
             -- Real vendor priming avoids giving first-write raw-set taint gaps
             -- credit: the tested helper must overwrite an existing clean slot.
             frame:LoadConfigInternal(C_ClassTalents.GetActiveConfigID(), true)
             assert(frame.isConfigReadyToApply == false)
             AssertCleanField(frame, 'isConfigReadyToApply')
-            return TargetLoadoutID
             "#,
         ).expect("initialize actual loadout UI and choose a different seeded loadout");
         let argument = if helper.ends_with("ByIndex") {
@@ -354,19 +369,30 @@ fn cached_class_talent_loadout_helpers_keep_real_talent_fields_clean() {
             "RunAddonHelper(ClassTalentHelper.{helper}, {argument})"
         ))
         .expect("addon enters cached helper and real loadout callback");
-        let actual: f64 = env
+        let active: f64 = env
             .eval("return C_ClassTalents.GetActiveConfigID()")
-            .expect("state-backed loadout ID");
-        assert_eq!(actual, expected);
+            .expect("active config");
+        assert_eq!(active, 100_070.0);
         env.exec(
             r#"
-            assert(PlayerSpellsFrame.TalentsFrame.isConfigReadyToApply == true, 'real LoadConfigInternal wrote its Ready result')
+            local frame = PlayerSpellsFrame.TalentsFrame
+            assert(frame:IsCommitInProgress() and frame.commitedConfigID == TargetLoadoutID)
+            assert(frame.isConfigReadyToApply == false)
+            AssertCleanField(frame, 'commitedConfigID')
             AssertCleanField(PlayerSpellsFrame.TalentsFrame, 'isConfigReadyToApply')
             AssertCleanField(PlayerSpellsFrame.TalentsFrame, 'stagedPurchaseNodesForNextCommit')
             "#,
-        ).expect("loadout UI writes are untainted");
-        // LoadConfig currently reports Ready rather than LoadInProgress. No
-        // claim that this fixture exercises the loadout commit/castbar path.
+        )
+        .expect("loadout UI writes are untainted");
+        env.fire_on_update(0.1).expect("the event of the commit");
+        env.exec(
+            r#"
+            local frame = PlayerSpellsFrame.TalentsFrame
+            assert(not frame:IsCommitInProgress())
+            assert(frame.LoadSystem:GetSelectionID() == TargetLoadoutID)
+            "#,
+        )
+        .expect("the window ends its commit and selects the loadout");
         assert_no_lua_errors(&env);
     }
 }
@@ -493,7 +519,7 @@ fn assert_spec_switch_completes(
         assert(events[4].spec == {expected_index} and events[4].config == {expected_config})
         assert(events[5].event == 'ACTIVE_PLAYER_SPECIALIZATION_CHANGED' and events[5].count == 0)
         assert(events[5].spec == {expected_index} and events[5].config == {expected_config})
-        assert(C_ClassTalents.GetLastSelectedSavedConfigID({expected_spec_id}) == {expected_config})
+        assert(C_ClassTalents.GetLastSelectedSavedConfigID({expected_spec_id}) == nil)
         local heroes = C_ClassTalents.GetHeroTalentSpecsForClassSpec(1, {expected_spec_id})
         assert(tContains(heroes, C_ClassTalents.GetActiveHeroTalentSpec()))
         assert(UnitCastingInfo('player') == nil)
@@ -511,6 +537,22 @@ fn assert_spec_switch_completes(
     assert_no_lua_errors(env);
 }
 
+/// The window stores the selection when the event of the commit arrives. The active config stays.
+#[cfg(feature = "gui")]
+fn assert_loadout_applied(env: &WowLuaEnv, active: i32, spec_id: u32, loadout: i32) {
+    env.fire_on_update(0.1).expect("the event of the commit");
+    env.exec(&format!(
+        r#"
+        assert(C_ClassTalents.GetActiveConfigID() == {active})
+        assert(C_ClassTalents.GetLastSelectedSavedConfigID({spec_id}) == {loadout})
+        for _, row in ipairs(HelperLifecycleEvents) do
+            assert(row.event ~= 'ACTIVE_COMBAT_CONFIG_CHANGED' or row[1] == {active})
+        end
+        "#
+    ))
+    .expect("the loadout is selected");
+}
+
 // The existing hero_talents test delegates here for the retail epoch, so its
 // seeded mapping contract is still asserted through the actual completion path.
 #[cfg(feature = "gui")]
@@ -522,22 +564,20 @@ pub(crate) fn assert_seeded_helper_switch_lifecycle() {
         PlayerSpellsFrame:SetTab(PlayerSpellsFrame.talentTabID)
         PlayerSpellsFrame:Show()
         local configs = C_ClassTalents.GetConfigIDsBySpecID(66)
-        assert(#configs == 2 and C_ClassTalents.GetActiveConfigID() == configs[1])
-        RunAddonHelper(ClassTalentHelper.SwitchToLoadoutByName, 'Protection Mythic+')
-        assert(C_ClassTalents.GetActiveConfigID() == configs[2] and configs[2] == 202)
-        assert(C_ClassTalents.GetLastSelectedSavedConfigID(66) == 202)
+        assert(#configs == 2 and configs[2] == 202)
         assert(C_Traits.GetConfigInfo(202).name == 'Protection Mythic+')
-        local changed = HelperLifecycleEvents[#HelperLifecycleEvents]
-        assert(changed.event == 'ACTIVE_COMBAT_CONFIG_CHANGED' and changed[1] == 202)
+        CommitAnyRank()
+        RunAddonHelper(ClassTalentHelper.SwitchToLoadoutByName, 'Protection Mythic+')
     "#,
     )
-    .expect("real loadout callback reaches existing instant completion provider");
+    .expect("the helper starts the load of the named loadout");
+    assert_loadout_applied(&env, 100_066, 66, 202);
     assert_spec_switch_completes(
         &env,
         "RunAddonHelper(ClassTalentHelper.SwitchToSpecializationByName, 'Holy')",
         1,
         65,
-        101,
+        100_065,
     );
     env.exec(
         r#"
@@ -545,21 +585,19 @@ pub(crate) fn assert_seeded_helper_switch_lifecycle() {
         PlayerSpellsFrame:Show()
         local configs = C_ClassTalents.GetConfigIDsBySpecID(65)
         assert(#configs == 2 and configs[2] == 102)
-        RunAddonHelper(ClassTalentHelper.SwitchToLoadoutByIndex, 2)
-        assert(C_ClassTalents.GetActiveConfigID() == 102)
-        assert(C_ClassTalents.GetLastSelectedSavedConfigID(65) == 102)
         assert(C_Traits.GetConfigInfo(102).name == 'Holy Raid')
-        local changed = HelperLifecycleEvents[#HelperLifecycleEvents]
-        assert(changed.event == 'ACTIVE_COMBAT_CONFIG_CHANGED' and changed[1] == 102)
+        CommitAnyRank()
+        RunAddonHelper(ClassTalentHelper.SwitchToLoadoutByIndex, 2)
     "#,
     )
     .expect("index helper retains current specialization loadout ordering");
+    assert_loadout_applied(&env, 100_065, 65, 102);
     assert_spec_switch_completes(
         &env,
         "RunAddonHelper(ClassTalentHelper.SwitchToSpecializationByIndex, 3)",
         3,
         70,
-        301,
+        100_070,
     );
 }
 
@@ -572,6 +610,6 @@ fn cached_helper_completion_updates_talent_state_before_specialization_notificat
         "RunAddonHelper(ClassTalentHelper.SwitchToSpecializationByName, 'Holy')",
         1,
         65,
-        101,
+        100_065,
     );
 }

@@ -1,4 +1,4 @@
-//! Retail 12.1+ timeline state, deterministic tracks, filters, and owned Edit Mode previews.
+//! Encounter timeline state of every client, deterministic tracks, filters, and owned Edit Mode previews.
 mod filter;
 mod layout;
 mod model;

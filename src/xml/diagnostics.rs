@@ -492,6 +492,9 @@ fn validate_attribute_values(
     context: XmlDiagnosticContext<'_>,
     messages: &mut Vec<String>,
 ) {
+    if tag.supertypes.contains(&"animation") {
+        messages.extend(animation_order_warning(node).map(|text| context.message(line, text)));
+    }
     if !tag.warns_looping {
         return;
     }
@@ -511,6 +514,15 @@ fn validate_attribute_values(
             messages.push(context.message(line, message));
         }
     }
+}
+
+/// VERIFIED (clean-room 268): the client limits the order to 0..99, and its text
+/// names other limits.
+fn animation_order_warning(node: &Node) -> Option<String> {
+    let order = attr_value(node, "order")?.parse::<i64>().ok()?;
+    let name = attr_value(node, "name").unwrap_or_else(|| node.name.clone());
+    (!(0..=99).contains(&order))
+        .then(|| format!("{name}: Invalid order value: {order}. Order must be between 1 and 100."))
 }
 
 fn warn_unrecognized(node: &Node, context: XmlDiagnosticContext<'_>, messages: &mut Vec<String>) {

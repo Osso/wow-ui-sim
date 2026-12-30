@@ -19,24 +19,3 @@ fn loaded_global_table_owners_publish_tables() {
     assert_eq!(soundkit, "table");
     assert_eq!(special_frames, "table");
 }
-
-// c1b07efb79 retired the Retail/Forever UISpecialFrames placeholder; the
-// original UIParentPanelManager.lua owner is covered by the test above.
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-#[test]
-fn global_special_frame_bootstrap_aliases_share_identity() {
-    let env = wow_ui_sim::lua_api::WowLuaEnv::new().expect("Failed to create Lua environment");
-    let (special_frames, special_frames_alias): (String, bool) = env
-        .eval(
-            r#"
-            return type(UISpecialFrames), UISpecialFrames == UI_SPECIAL_FRAMES
-            "#,
-        )
-        .unwrap();
-
-    assert_eq!(special_frames, "table");
-    assert!(
-        special_frames_alias,
-        "UI_SPECIAL_FRAMES should alias the UI special-frame registry"
-    );
-}

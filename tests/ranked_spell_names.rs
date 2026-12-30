@@ -71,6 +71,7 @@ fn a_rank_that_is_not_known_casts_nothing() {
 #[test]
 fn a_macro_action_shows_the_rank_that_it_casts() {
     let env = paladin();
+    env.publish_tooltip_getters_for_tests();
     env.exec(
         r##"
         local body = "#showtooltip Flash of Light\n/cast Flash of Light"

@@ -137,6 +137,12 @@ pub(crate) fn dispatch_game_error(
 
 fn dispatch_event_clean(state: &mut LuaState, event_name: &str, args: &[Val]) -> LuaResult<()> {
     #[cfg(feature = "client-wrath")]
+    if let Some(events) = super::real::wrath_globals::roster_events::replacements(event_name) {
+        return events
+            .iter()
+            .try_for_each(|event| dispatch_event_clean(state, event, &[]));
+    }
+    #[cfg(feature = "client-wrath")]
     if event_name == "QUEST_LOG_UPDATE" {
         borrow_state_mut(state)?
             .quest_log_entries
@@ -151,10 +157,6 @@ fn dispatch_event_clean(state: &mut LuaState, event_name: &str, args: &[Val]) ->
         dispatch_named_event_handlers(state, widget_id, event_name, args)?;
     }
     event_callback_lists::dispatch(state, event_name, args);
-    #[cfg(feature = "client-wrath")]
-    for follower in super::real::wrath_globals::roster_events::followers(event_name) {
-        dispatch_event_clean(state, follower, &[])?;
-    }
     Ok(())
 }
 

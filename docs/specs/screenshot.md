@@ -23,6 +23,8 @@ Labels are for native behaviour. VERIFIED and INFERRED come from the decompilati
 ## Picture
 
 - GUI: the window frame after the next timer tick.
+- Every picture shows running cooldowns and fading messages at the time of the UI clock, as the window does. (our rule)
+- `wow-sim screenshot` uses the real clock from the start of the program; load time and `--delay` count. So a running cooldown can differ between two runs. A script that calls `A_Admin.SetManualClock` gets the same picture time in each run. (our rule)
 - `wow-sim screenshot`: the frame that the command renders, for a call from a startup script or addon.
 - Without a picture source (tests, `run-tests`, `lua-errors`, `dump-tree`), the call fails at the next timer pass. (our rule)
 - A renderer without a GPU reports an error; it does not stop the process. (our rule)

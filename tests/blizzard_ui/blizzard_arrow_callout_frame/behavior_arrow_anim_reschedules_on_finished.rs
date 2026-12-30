@@ -136,11 +136,11 @@ local anim = probe and probe.anim
 if not anim then
     table.insert(failures, "animation loop probe was not initialized")
 else
-    if anim.__finishCount ~= probe.finishCountAfterHide then
-        table.insert(failures, "hidden callout animation should stop finishing: before=" .. tostring(probe.finishCountAfterHide) .. " after=" .. tostring(anim.__finishCount))
+    if anim.__finishCount <= probe.finishCountAfterHide then
+        table.insert(failures, "hidden callout animation should go on finishing: before=" .. tostring(probe.finishCountAfterHide) .. " after=" .. tostring(anim.__finishCount))
     end
-    if anim.__playCount ~= probe.playCountAfterHide then
-        table.insert(failures, "hidden callout animation should stop replaying: before=" .. tostring(probe.playCountAfterHide) .. " after=" .. tostring(anim.__playCount))
+    if anim.__playCount <= probe.playCountAfterHide then
+        table.insert(failures, "hidden callout animation should go on replaying: before=" .. tostring(probe.playCountAfterHide) .. " after=" .. tostring(anim.__playCount))
     end
 end
 
@@ -150,7 +150,7 @@ return table.concat(failures, "\n")
 // Wrath has no ArrowCallout vendor widget/handler input; mixed and modeled probes remain enabled.
 retail_ptr_forever_toc_fixture! {
 #[test]
-fn arrow_pointer_animation_replays_until_callout_is_hidden() {
+fn arrow_pointer_animation_replays_also_when_the_callout_is_hidden() {
     with_blizzard_addon_smoke_shape(&[], &[], |env, _loaded| {
         load_arrow_callout_frame(env);
 

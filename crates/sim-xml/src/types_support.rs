@@ -265,12 +265,12 @@ macro_rules! script_handler_fields {
                     .collect()
             }
 
-            /// The body each tag declares last, in table order. XML installers
+            /// The bodies of each tag, in the order of the file. XML installers
             /// read this, so a parsed tag cannot be dropped.
             pub fn installable_entries(&self) -> Vec<(&'static str, &ScriptBodyXml)> {
                 let mut entries = Vec::new();
                 $(
-                    if let Some(body) = self.$field.last() {
+                    for body in &self.$field {
                         entries.push(($name, body));
                     }
                 )+

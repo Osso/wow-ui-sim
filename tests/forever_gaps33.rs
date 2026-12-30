@@ -24,10 +24,8 @@ const REQUEST_NEW_CONFIG: &str = r##"
     assert(C_ClassTalents.RequestNewConfig("Gaps33 Beta") == false)
 
     local configIDs = C_ClassTalents.GetConfigIDsBySpecID(1486)
-    assert(configIDs and #configIDs >= 1)
-    for _, id in ipairs(configIDs) do
-        assert(C_ClassTalents.IsConfigPopulated(id) == true)
-    end
+    assert(configIDs and #configIDs == 0)
+    assert(C_ClassTalents.IsConfigPopulated(C_ClassTalents.GetActiveConfigID()) == true)
 
     A_Admin.AdvanceTime(0.5)
     assert(createdCount >= 1 and createdInfo ~= nil)

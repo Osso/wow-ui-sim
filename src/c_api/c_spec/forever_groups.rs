@@ -102,7 +102,7 @@ fn activate_group(talents: &mut TalentState, group: i32) -> Option<(usize, i32)>
         .forever
         .combat_config_id_for_group(group)
         .filter(|&id| id > 0)?;
-    talents.switch_to_loadout(talents.active_spec_id, config);
+    talents.activate_config(config);
     talents.forever.current_group = group as usize - 1;
     Some((previous, config))
 }

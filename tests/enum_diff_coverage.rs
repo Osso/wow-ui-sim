@@ -246,69 +246,6 @@ fn script_object_access_restriction_enum_is_available_with_expected_values() {
 }
 
 #[test]
-fn cooldown_layout_enums_are_available_with_expected_values() {
-    let env = WowLuaEnv::new().unwrap();
-    let result: String = env
-        .eval(
-            r#"
-            local checks = {
-                { "CooldownLayoutStatus", "Success", 0 },
-                { "CooldownLayoutStatus", "NoValidAlerts", 6 },
-                { "CDMLayoutMode", "AccessOnly", false },
-                { "CDMLayoutMode", "AllowCreate", true },
-                { "CooldownLayoutAction", "ChangeOrder", 0 },
-                { "CooldownLayoutAction", "AddAlert", 3 },
-                { "CooldownLayoutType", "Character", 1 },
-                { "CooldownLayoutType", "Account", 2 },
-            }
-
-            for _, check in ipairs(checks) do
-                local enumTable = Enum[check[1]]
-                if type(enumTable) ~= "table" then
-                    return "missing_enum:" .. check[1]
-                end
-
-                if enumTable[check[2]] ~= check[3] then
-                    return "wrong_value:" .. check[1] .. "." .. check[2] .. "=" .. tostring(enumTable[check[2]])
-                end
-            end
-
-            return "ok"
-            "#,
-        )
-        .unwrap();
-
-    assert_eq!(result, "ok");
-}
-
-#[test]
-fn edit_mode_chat_frame_display_only_setting_is_available_with_expected_values() {
-    let env = WowLuaEnv::new().unwrap();
-    let result: String = env
-        .eval(
-            r#"
-            local enumTable = Enum.EditModeChatFrameDisplayOnlySetting
-            if type(enumTable) ~= "table" then
-                return "missing_enum"
-            end
-
-            if enumTable.Width ~= 4 then
-                return "wrong_width:" .. tostring(enumTable.Width)
-            end
-
-            if enumTable.Height ~= 5 then
-                return "wrong_height:" .. tostring(enumTable.Height)
-            end
-
-            return "ok"
-            "#,
-        )
-        .unwrap();
-
-    assert_eq!(result, "ok");
-}
-
-#[test]
 fn housing_fixture_decor_action_is_available_with_expected_values() {
     let env = WowLuaEnv::new().unwrap();
     let result: String = env
@@ -336,39 +273,9 @@ fn housing_fixture_decor_action_is_available_with_expected_values() {
 }
 
 #[test]
-fn guide_frame_state_is_available_with_expected_values() {
-    let env = WowLuaEnv::new().unwrap();
-    let result: String = env
-        .eval(
-            r#"
-            local enumTable = Enum.GuideFrameState
-            if type(enumTable) ~= "table" then
-                return "missing_enum"
-            end
-
-            if enumTable.StartGuiding ~= 1 then
-                return "wrong_start:" .. tostring(enumTable.StartGuiding)
-            end
-
-            if enumTable.StopGuiding ~= 2 then
-                return "wrong_stop:" .. tostring(enumTable.StopGuiding)
-            end
-
-            if enumTable.CannotGuide ~= 3 then
-                return "wrong_cannot:" .. tostring(enumTable.CannotGuide)
-            end
-
-            return "ok"
-            "#,
-        )
-        .unwrap();
-
-    assert_eq!(result, "ok");
-}
-
-#[test]
 fn warband_scene_animation_event_is_available_with_expected_values() {
     let env = WowLuaEnv::new().unwrap();
+    env.set_screen_mode(wow_ui_sim::screen::ScreenKind::Login);
     let result: String = env
         .eval(
             r#"
@@ -427,24 +334,11 @@ fn tiered_entrance_reward_type_is_available_with_expected_values() {
 }
 
 #[test]
-fn low_usage_character_create_and_transmog_enums_are_available_with_expected_values() {
+fn transmog_outfit_slot_option_sheathe_category_is_available_with_expected_values() {
     let env = WowLuaEnv::new().unwrap();
     let result: String = env
         .eval(
             r#"
-            local raceMode = Enum.CharacterCreateRaceMode
-            if type(raceMode) ~= "table" then
-                return "missing_character_create_race_mode"
-            end
-
-            if raceMode.Normal ~= 0 then
-                return "wrong_character_create_race_mode_normal:" .. tostring(raceMode.Normal)
-            end
-
-            if raceMode.Allied ~= 1 then
-                return "wrong_character_create_race_mode_allied:" .. tostring(raceMode.Allied)
-            end
-
             local sheatheCategory = Enum.TransmogOutfitSlotOptionSheatheCategory
             if type(sheatheCategory) ~= "table" then
                 return "missing_transmog_outfit_slot_option_sheathe_category"
@@ -505,6 +399,99 @@ fn unit_sex_is_available_with_expected_values() {
         .unwrap();
 
     assert_eq!(result, "ok");
+}
+
+/// No capture of Retail, PTR or Forever has these names.
+const NAMES_OF_NO_CLIENT: &[&str] = &[
+    "AssertDomain",
+    "BattlePetAbilityFlag",
+    "BattlePetAbilitySlot",
+    "BattlePetAbilityTargets",
+    "BattlePetAbilityTurnFlag",
+    "BattlePetAbilityTurnType",
+    "BattlePetAbilityType",
+    "BattlePetEffectFlags",
+    "BattlePetEffectParamType",
+    "BattlePetEvent",
+    "BattlePetNpcEmote",
+    "BattlePetNpcTeamFlag",
+    "BattlePetSpeciesFlags",
+    "BattlePetStateFlag",
+    "BattlePetTypes",
+    "BattlePetVisualFlag",
+    "BattlePetVisualRange",
+    "BattlepetDbFlags",
+    "BattlepetDeletedReason",
+    "BattlepetSlotLockCheat",
+    "CharacterCreateRaceMode",
+    "ChatMessagingLockdownReason",
+    "CurrencySource",
+    "DungeonEncounterFlags",
+    "DungeonEncounterTriggerType",
+    "DungeonEncounterXCreatureFlags",
+    "EncounterEventFlags",
+    "ErrorDomain",
+    "ForbiddenAspectInheritance",
+    "ForbiddenScriptObjectAspect",
+    "PetbattleAuraStateFlags",
+    "PetbattleCheatFlags",
+    "PetbattleEffectFlags",
+    "PetbattleEffectType",
+    "PetbattleEnviros",
+    "PetbattleInputMoveMsgDebugFlag",
+    "PetbattleMoveType",
+    "PetbattlePboid",
+    "PetbattlePetStatus",
+    "PetbattlePlayer",
+    "PetbattlePlayerInputFlags",
+    "PetbattleResult",
+    "PetbattleSlotAbility",
+    "PetbattleSlotResult",
+    "PetbattleTrapstatus",
+    "PetbattleType",
+    "RolodexContextIDType",
+];
+
+/// Stock Lua creates these tables when it loads.
+const NAMES_FROM_STOCK_LUA: &[&str] = &[
+    "CDMLayoutMode",
+    "CooldownLayoutAction",
+    "CooldownLayoutStatus",
+    "CooldownLayoutType",
+    "CooldownViewerSoundCategory",
+    "EditModeChatFrameDisplayOnlySetting",
+    "GuideFrameState",
+    "HousingCatalogEntrySubtype",
+];
+
+#[test]
+fn enums_that_the_client_does_not_publish_are_absent_at_start() {
+    let mut names = [NAMES_OF_NO_CLIENT, NAMES_FROM_STOCK_LUA].concat();
+    if cfg!(feature = "client-retail") {
+        names.push("ActionBarSet");
+    }
+    if cfg!(feature = "client-ptr") {
+        names.push("RecentAlliesFriendTag");
+    }
+    let env = WowLuaEnv::new().unwrap();
+    let found: String = env
+        .eval(&format!(
+            r#"
+            local found = {{}}
+            local secure = __secureenv and __secureenv.Enum or Enum
+            for name in ("{}"):gmatch("%S+") do
+                for _, key in ipairs({{ name, name .. "Meta" }}) do
+                    if rawget(Enum, key) ~= nil or rawget(secure, key) ~= nil then
+                        found[#found + 1] = key
+                    end
+                end
+            end
+            return table.concat(found, " ")
+            "#,
+            names.join(" ")
+        ))
+        .unwrap();
+    assert_eq!(found, "");
 }
 
 #[cfg(feature = "optional-tests")]

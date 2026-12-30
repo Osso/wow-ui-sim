@@ -1,188 +1,68 @@
-use super::{
-    animation_group_frame_id, current_group_total_duration, resolve_anim_target_id,
-    sampled_target_id,
-};
-use crate::lua_api::animation::LoopType;
+use super::{resolve_anim_target_id, sampled_target_id};
+use crate::lua_api::SimState;
+use crate::lua_api::animation::{AnimGroupState, AnimPhase, AnimState};
 
-fn finish_group_now(
-    group: &mut crate::lua_api::animation::AnimGroupState,
-    total_duration: f64,
-) -> u64 {
-    group.elapsed = total_duration.max(0.0);
-    group.playing = false;
-    group.paused = false;
-    group.done = true;
-    group.pending_finish = false;
-    sync_animation_elapsed(group);
-    animation_group_frame_id(group)
-}
-
-pub(crate) fn advance_animation_groups(
-    env: &crate::lua_api::env::WowLuaEnv,
-    elapsed: f64,
-) -> crate::Result<()> {
-    use rilua::LuaApiMut;
-    advance_animation_groups_state(env.rilua_mut().state_mut(), elapsed)
-}
-
-pub(crate) fn advance_animation_groups_state(
-    state: &mut rilua::vm::state::LuaState,
-    elapsed: f64,
-) -> crate::Result<()> {
-    let mut scripts = TickScripts::default();
-    let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
-    let new_orders = advance_active_groups(&mut sim, elapsed, &mut scripts);
-    drop(sim);
-    resolve_new_order_targets(state, new_orders)?;
-    fire_tick_scripts(state, scripts)
-}
-
-/// The frames whose group scripts run after the update.
-#[derive(Default)]
-struct TickScripts {
-    loops: Vec<u64>,
-    finished_animations: Vec<u64>,
-    finished_groups: Vec<u64>,
-}
-
-/// Returns the groups that reached a new order, with their frame IDs.
-fn advance_active_groups(
-    sim: &mut crate::lua_api::state::SimState,
-    elapsed: f64,
-    scripts: &mut TickScripts,
-) -> Vec<(u64, u64)> {
-    let group_ids: Vec<u64> = sim.active_animation_groups.iter().copied().collect();
-    let mut new_orders = Vec::new();
-    for group_id in group_ids {
-        let Some(result) = advance_animation_group(
-            sim,
-            group_id,
-            elapsed,
-            &mut scripts.finished_groups,
-            &mut scripts.finished_animations,
-        ) else {
-            continue;
-        };
-        new_orders.extend(result.new_order.then_some((group_id, result.frame_id)));
-        apply_group_tick_outcome(sim, group_id, &result, &mut scripts.loops);
+/// Start the step of a group that moves. The Alpha targets are remembered for the
+/// end of the group.
+pub(super) fn start_group_step(sim: &mut SimState, group_id: u64) -> bool {
+    let Some(group) = sim.animation_groups.get(&group_id) else {
+        return false;
+    };
+    if !group.playing && !(group.paused && group.advances()) {
+        return false;
     }
-    new_orders
-}
-
-fn fire_tick_scripts(
-    state: &mut rilua::vm::state::LuaState,
-    scripts: TickScripts,
-) -> crate::Result<()> {
-    fire_animation_group_scripts(state, "OnLoop", scripts.loops)?;
-    fire_animation_group_scripts(state, "OnFinished", scripts.finished_animations)?;
-    fire_animation_group_scripts(state, "OnFinished", scripts.finished_groups)
-}
-
-/// A new order reads the key paths again. Its first sample still has the
-/// regions of the earlier resolve.
-fn resolve_new_order_targets(
-    state: &mut rilua::vm::state::LuaState,
-    groups: Vec<(u64, u64)>,
-) -> crate::Result<()> {
-    for (group_id, frame_id) in groups {
-        super::refresh_target_paths(state, frame_id)?;
-        let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
-        super::cache_path_targets(&mut sim, group_id);
+    let targets = unique_alpha_targets(&resolve_group_alpha_targets(sim, group));
+    let saved_alphas = saved_alphas_for_targets(sim, &targets);
+    if let Some(group) = sim.animation_groups.get_mut(&group_id) {
+        remember_saved_alphas(group, &saved_alphas);
     }
-    Ok(())
+    true
 }
 
-/// The number of animations that playback has reached; it changes with the order.
-fn started_count(group: &crate::lua_api::animation::AnimGroupState) -> usize {
-    let timeline = super::vertex_color::GroupTimeline::new(group);
-    timeline.started_animations().len()
-}
-
-fn apply_group_tick_outcome(
-    sim: &mut crate::lua_api::state::SimState,
-    group_id: u64,
-    result: &AnimationGroupAdvance,
-    loop_scripts: &mut Vec<u64>,
-) {
-    apply_animation_group_outcome(sim, result);
+/// Write what the group changes at its current time.
+pub(super) fn apply_group_effects(sim: &mut SimState, group_id: u64) {
+    let Some(group) = sim.animation_groups.get(&group_id) else {
+        return;
+    };
+    let targets = resolve_group_alpha_targets(sim, group);
+    let alpha_updates =
+        collect_group_alpha_updates(group, &unique_alpha_targets(&targets), &targets);
+    apply_alpha_updates(sim, &alpha_updates);
+    apply_group_flipbook_state(sim, group_id);
     super::vertex_color::write_group_vertex_color_sample(sim, group_id);
     super::apply_group_radial_progress(sim, group_id);
     super::apply_group_motion_state(sim, group_id);
+}
+
+/// The group reached its end: its effects are removed and it stops.
+pub(super) fn finish_playing_group(sim: &mut SimState, group_id: u64) {
+    if let Some(group) = sim.animation_groups.get_mut(&group_id) {
+        group.playing = false;
+        group.paused = false;
+        group.done = true;
+        group.stop_requested = false;
+        group.pending_finish = false;
+    }
+    apply_group_effects(sim, group_id);
+}
+
+/// Publish the playback state after a step.
+pub(super) fn settle_group(sim: &mut SimState, group_id: u64) {
     sync_action_bar_busy_for_group(sim, group_id);
     super::refresh_active_animation_group(sim, group_id);
-    loop_scripts.extend(std::iter::repeat_n(
-        result.frame_id,
-        result.loop_count as usize,
-    ));
 }
 
-pub(crate) fn stop_animation_groups_for_hidden_subtree(
-    sim: &mut crate::lua_api::state::SimState,
-    root_id: u64,
-) {
-    let group_ids: Vec<u64> = sim
-        .active_animation_groups
-        .iter()
-        .filter_map(|&group_id| {
-            let group = sim.animation_groups.get(&group_id)?;
-            let owner_is_hidden = frame_is_in_subtree(&sim.widgets, group.owner_frame_id, root_id);
-            (animation_group_needs_stop(group) && owner_is_hidden).then_some(group_id)
-        })
-        .collect();
-
-    for group_id in group_ids {
-        if let Some(group) = sim.animation_groups.get_mut(&group_id) {
-            stop_group(group);
-        }
-        super::apply_group_motion_state(sim, group_id);
-        sync_action_bar_busy_for_group(sim, group_id);
-        super::refresh_active_animation_group(sim, group_id);
-    }
-}
-
-fn animation_group_needs_stop(group: &crate::lua_api::animation::AnimGroupState) -> bool {
-    group.playing || group.paused || group.pending_finish
-}
-
-fn frame_is_in_subtree(
-    widgets: &crate::widget::WidgetRegistry,
-    frame_id: u64,
-    root_id: u64,
-) -> bool {
-    let mut current_id = Some(frame_id);
-    while let Some(frame_id) = current_id {
-        if frame_id == root_id {
-            return true;
-        }
-        current_id = widgets.get(frame_id).and_then(|frame| frame.parent_id);
-    }
-    false
-}
-
-pub(super) fn stop_group(group: &mut crate::lua_api::animation::AnimGroupState) {
+/// The state after `OnStop` of the animations. An order that was not reached
+/// keeps its progress: 0, or 1 in reverse (VERIFIED, clean-room 257 and 263).
+pub(super) fn clear_playback(group: &mut AnimGroupState) {
     group.playing = false;
     group.paused = false;
     group.done = true;
+    group.starting = false;
+    group.stop_requested = false;
     group.pending_finish = false;
+    group.running_order = None;
     group.elapsed = 0.0;
-    for animation in &mut group.animations {
-        animation.elapsed = 0.0;
-    }
-}
-
-struct AnimationGroupAdvance {
-    owner_id: u64,
-    alpha_updates: Vec<AlphaUpdate>,
-    flipbook_updates: Vec<FlipbookUpdate>,
-    loop_count: u32,
-    frame_id: u64,
-    new_order: bool,
-}
-
-struct AnimationGroupTargets {
-    owner_id: u64,
-    alpha_target_ids_by_animation: Vec<Option<u64>>,
-    unique_alpha_target_ids: Vec<u64>,
 }
 
 struct AlphaUpdate {
@@ -195,74 +75,6 @@ struct FlipbookUpdate {
     target: crate::lua_api::animation::AnimationTarget,
     frame_index: u32,
     grid: crate::lua_api::animation::FlipbookGrid,
-}
-
-fn advance_animation_group(
-    sim: &mut crate::lua_api::state::SimState,
-    group_id: u64,
-    elapsed: f64,
-    finished_scripts: &mut Vec<u64>,
-    finished_animation_scripts: &mut Vec<u64>,
-) -> Option<AnimationGroupAdvance> {
-    let targets = active_group_targets(sim, group_id)?;
-    let (group_finished, advance) =
-        advance_targeted_group(sim, group_id, targets, elapsed, finished_scripts)?;
-    if group_finished {
-        finished_animation_scripts.extend(animation_frame_ids_for_group(sim, group_id));
-    }
-    Some(advance)
-}
-
-/// Returns whether the group finished, and the updates of its targets.
-fn advance_targeted_group(
-    sim: &mut crate::lua_api::state::SimState,
-    group_id: u64,
-    targets: AnimationGroupTargets,
-    elapsed: f64,
-    finished_scripts: &mut Vec<u64>,
-) -> Option<(bool, AnimationGroupAdvance)> {
-    let saved_alphas = saved_alphas_for_targets(sim, &targets.unique_alpha_target_ids);
-    let group = sim.animation_groups.get_mut(&group_id)?;
-    let started_before = started_count(group);
-    let mut loop_count = 0u32;
-    let (group_finished, alpha_updates, flipbook_updates, frame_id) = advance_group_state(
-        group,
-        elapsed,
-        &mut loop_count,
-        &targets.unique_alpha_target_ids,
-        &targets.alpha_target_ids_by_animation,
-        &saved_alphas,
-        finished_scripts,
-    );
-    let advance = AnimationGroupAdvance {
-        new_order: group.playing && started_count(group) != started_before,
-        owner_id: targets.owner_id,
-        alpha_updates,
-        flipbook_updates,
-        loop_count,
-        frame_id,
-    };
-    Some((group_finished, advance))
-}
-
-fn active_group_targets(
-    sim: &crate::lua_api::state::SimState,
-    group_id: u64,
-) -> Option<AnimationGroupTargets> {
-    let group = sim.animation_groups.get(&group_id)?;
-    // Most registered animation groups are idle; avoid any expensive
-    // target-resolution work unless the group is actively ticking.
-    if !group.playing || group.paused {
-        return None;
-    }
-
-    let alpha_target_ids_by_animation = resolve_group_alpha_targets(sim, group);
-    let unique_alpha_target_ids = unique_alpha_targets(&alpha_target_ids_by_animation);
-    Some(AnimationGroupTargets {
-        owner_id: group.owner_frame_id,
-        alpha_target_ids_by_animation,
-        unique_alpha_target_ids,
-    })
 }
 
 fn saved_alphas_for_targets(
@@ -281,31 +93,6 @@ fn saved_alphas_for_targets(
             (target_id, alpha)
         })
         .collect()
-}
-
-fn advance_group_state(
-    group: &mut crate::lua_api::animation::AnimGroupState,
-    elapsed: f64,
-    loop_count: &mut u32,
-    unique_alpha_target_ids: &[u64],
-    alpha_target_ids_by_animation: &[Option<u64>],
-    saved_alphas: &std::collections::HashMap<u64, f32>,
-    finished_scripts: &mut Vec<u64>,
-) -> (bool, Vec<AlphaUpdate>, Vec<FlipbookUpdate>, u64) {
-    remember_saved_alphas(group, saved_alphas);
-    let total_duration = current_group_total_duration(group);
-    advance_group_elapsed(group, elapsed, total_duration, loop_count, finished_scripts);
-    let group_finished = group.done && !group.playing;
-
-    sync_animation_elapsed(group);
-    let alpha_updates = collect_group_alpha_updates(
-        group,
-        unique_alpha_target_ids,
-        alpha_target_ids_by_animation,
-    );
-    let flipbook_updates = collect_group_flipbook_updates(group);
-    let frame_id = animation_group_frame_id(group);
-    (group_finished, alpha_updates, flipbook_updates, frame_id)
 }
 
 fn remember_saved_alphas(
@@ -334,12 +121,7 @@ fn group_alpha_update(
     target_id: u64,
     alpha_target_ids_by_animation: &[Option<u64>],
 ) -> AlphaUpdate {
-    let pending_alpha = group_current_alpha_for_target(
-        group,
-        group.elapsed,
-        target_id,
-        alpha_target_ids_by_animation,
-    );
+    let pending_alpha = current_alpha_of(group, target_id, alpha_target_ids_by_animation);
     let restore_saved_alpha = if !group.playing && group.done && !group.set_to_final_alpha {
         group.saved_alphas.get(&target_id).copied()
     } else {
@@ -352,144 +134,12 @@ fn group_alpha_update(
     }
 }
 
-fn animation_frame_ids_for_group(sim: &crate::lua_api::state::SimState, group_id: u64) -> Vec<u64> {
-    let mut frame_ids: Vec<(usize, u64)> = sim
-        .anim_frame_to_anim
-        .iter()
-        .filter_map(|(&frame_id, &(mapped_group_id, animation_index))| {
-            (mapped_group_id == group_id).then_some((animation_index, frame_id))
-        })
-        .collect();
-    frame_ids.sort_unstable_by_key(|(animation_index, _)| *animation_index);
-    frame_ids
-        .into_iter()
-        .map(|(_, frame_id)| frame_id)
-        .collect()
-}
-
-fn advance_group_elapsed(
-    group: &mut crate::lua_api::animation::AnimGroupState,
-    elapsed: f64,
-    total_duration: f64,
-    loop_count: &mut u32,
-    finished_scripts: &mut Vec<u64>,
-) {
-    let advance = elapsed * group.speed_multiplier.max(0.0);
-    group.elapsed += if group.reverse { -advance } else { advance };
-
-    if total_duration <= 0.0 {
-        finished_scripts.push(finish_group_now(group, total_duration));
-        return;
-    }
-
-    match (group.pending_finish, group.looping) {
-        (true, _) | (false, LoopType::None) => {
-            finish_group_at_boundary(group, total_duration, finished_scripts)
-        }
-        (false, LoopType::Repeat) => {
-            wrap_repeating_group_elapsed(group, total_duration, loop_count)
-        }
-        (false, LoopType::Bounce) => {
-            bounce_group_elapsed_at_boundaries(group, total_duration, loop_count)
-        }
-    }
-}
-
-fn finish_group_at_boundary(
-    group: &mut crate::lua_api::animation::AnimGroupState,
-    total_duration: f64,
-    finished_scripts: &mut Vec<u64>,
-) {
-    let finish_elapsed = if group.reverse && group.elapsed <= 0.0 {
-        Some(0.0)
-    } else if !group.reverse && group.elapsed >= total_duration {
-        Some(total_duration)
-    } else {
-        None
-    };
-
-    if let Some(elapsed) = finish_elapsed {
-        finished_scripts.push(finish_group_now(group, elapsed));
-    }
-}
-
-fn wrap_repeating_group_elapsed(
-    group: &mut crate::lua_api::animation::AnimGroupState,
-    total_duration: f64,
-    loop_count: &mut u32,
-) {
-    if group.reverse {
-        wrap_reverse_repeating_group(group, total_duration, loop_count);
-    } else {
-        wrap_forward_repeating_group(group, total_duration, loop_count);
-    }
-}
-
-fn wrap_reverse_repeating_group(
-    group: &mut crate::lua_api::animation::AnimGroupState,
-    total_duration: f64,
-    loop_count: &mut u32,
-) {
-    while group.elapsed < 0.0 {
-        group.elapsed += total_duration;
-        *loop_count += 1;
-    }
-}
-
-fn wrap_forward_repeating_group(
-    group: &mut crate::lua_api::animation::AnimGroupState,
-    total_duration: f64,
-    loop_count: &mut u32,
-) {
-    while group.elapsed >= total_duration {
-        group.elapsed -= total_duration;
-        *loop_count += 1;
-    }
-}
-
-fn bounce_group_elapsed_at_boundaries(
-    group: &mut crate::lua_api::animation::AnimGroupState,
-    total_duration: f64,
-    loop_count: &mut u32,
-) {
-    while reached_bounce_boundary(group, total_duration) {
-        reflect_bouncing_group_elapsed(group, total_duration);
-        group.reverse = !group.reverse;
-        *loop_count += 1;
-    }
-}
-
-fn reached_bounce_boundary(
-    group: &crate::lua_api::animation::AnimGroupState,
-    total_duration: f64,
-) -> bool {
-    if group.reverse {
-        group.elapsed <= 0.0
-    } else {
-        group.elapsed >= total_duration
-    }
-}
-
-fn reflect_bouncing_group_elapsed(
-    group: &mut crate::lua_api::animation::AnimGroupState,
-    total_duration: f64,
-) {
-    group.elapsed = if group.reverse {
-        -group.elapsed
-    } else {
-        2.0 * total_duration - group.elapsed
-    };
-}
-
-fn apply_animation_group_outcome(
-    sim: &mut crate::lua_api::state::SimState,
-    result: &AnimationGroupAdvance,
-) {
+fn apply_alpha_updates(sim: &mut SimState, updates: &[AlphaUpdate]) {
     // Alpha writes stay silent: propagate_effective_alpha below marks a frame
     // dirty only when its effective alpha changes, so a pulse under a
     // transparent parent does not force a redraw every tick.
     let mut changed_alpha_targets = Vec::new();
-    for alpha_update in &result.alpha_updates {
+    for alpha_update in updates {
         let mut changed = false;
         if let Some(alpha) = alpha_update.pending_alpha
             && let Some(frame) = sim.widgets.get_mut(alpha_update.target_id)
@@ -512,8 +162,6 @@ fn apply_animation_group_outcome(
         }
     }
 
-    apply_group_flipbook_updates(sim, result.owner_id, &result.flipbook_updates);
-
     for target_id in changed_alpha_targets {
         let parent_effective_alpha = sim
             .widgets
@@ -525,22 +173,6 @@ fn apply_animation_group_outcome(
         sim.widgets
             .propagate_effective_alpha(target_id, parent_effective_alpha);
     }
-}
-
-fn fire_animation_group_scripts(
-    state: &mut rilua::vm::state::LuaState,
-    handler_name: &str,
-    frame_ids: Vec<u64>,
-) -> crate::Result<()> {
-    for frame_id in frame_ids {
-        crate::lua_api::env_events::fire_script_handler_state(
-            state,
-            frame_id,
-            handler_name,
-            Vec::new(),
-        )?;
-    }
-    Ok(())
 }
 
 fn resolve_group_alpha_targets(
@@ -587,91 +219,23 @@ fn animations_by_order(
     orders.into_values().collect()
 }
 
-/// The orders as playback passes them and the time that it has spent on them.
-fn orders_in_playback_direction(
-    group: &crate::lua_api::animation::AnimGroupState,
-    elapsed: f64,
-) -> (Vec<(f64, Vec<usize>)>, f64) {
-    let mut orders = animations_by_order(group);
-    if !group.reverse {
-        return (orders, elapsed);
-    }
-    orders.reverse();
-    (orders, group.total_duration() - elapsed)
-}
-
-fn group_current_alpha_for_target(
-    group: &crate::lua_api::animation::AnimGroupState,
-    elapsed: f64,
+/// VERIFIED (clean-room 132, 136): orders that the playback has passed keep the
+/// value it left them at; orders ahead of it write nothing.
+fn current_alpha_of(
+    group: &AnimGroupState,
     target_id: u64,
-    alpha_targets_by_animation: &[Option<u64>],
+    targets_by_animation: &[Option<u64>],
 ) -> Option<f64> {
-    // VERIFIED (clean-room 132, 136): orders that the playback has passed keep
-    // the value it left them at; orders ahead of it write nothing.
-    let (orders, mut remaining) = orders_in_playback_direction(group, elapsed);
-    let mut current = None;
-    for (order_duration, animation_indices) in orders {
-        let finished = remaining > order_duration;
-        let played = if finished { f64::INFINITY } else { remaining };
-        let within_order = match group.reverse {
-            true => (order_duration - played).max(0.0),
-            false => played,
-        };
-        let on_target = animation_indices.into_iter().filter(|&index| {
-            alpha_targets_by_animation.get(index).copied().flatten() == Some(target_id)
-        });
-        current = last_written_alpha(group, on_target, within_order).or(current);
-        if !finished {
-            break;
-        }
-        remaining -= order_duration;
-    }
-    current
-}
-
-fn last_written_alpha(
-    group: &crate::lua_api::animation::AnimGroupState,
-    indices: impl Iterator<Item = usize>,
-    within_order: f64,
-) -> Option<f64> {
-    indices
-        .filter_map(|index| {
-            current_animation_alpha(&group.animations[index], within_order, group.reverse)
-        })
-        .last()
-}
-
-fn current_animation_alpha(
-    animation: &crate::lua_api::animation::AnimState,
-    within_order: f64,
-    reverse: bool,
-) -> Option<f64> {
-    if !matches!(
-        animation.anim_type,
-        crate::lua_api::animation::AnimationType::Alpha
-    ) {
-        return None;
-    }
-
-    let start = animation.start_delay.max(0.0);
-    let end = start + animation.duration.max(0.0);
-    // VERIFIED (clean-room 157): a reverse delay can keep an order from writing.
-    // INFERRED: that delay is what reverse play passes before the active interval.
-    if reverse && within_order > end {
-        return None;
-    }
-    let alpha = if within_order <= start {
-        animation.from_alpha
-    } else if within_order >= end || animation.duration <= 0.0 {
-        animation.to_alpha
-    } else {
-        let progress = ((within_order - start) / animation.duration).clamp(0.0, 1.0);
-        animation.from_alpha + (animation.to_alpha - animation.from_alpha) * progress
+    let writes = |drawn: &DrawnAnimation| {
+        targets_by_animation[drawn.index] == Some(target_id) && !drawn.in_delay
     };
-    Some(alpha)
+    let drawn = drawn_animations(group).into_iter().filter(writes).last()?;
+    let animation = drawn.animation;
+    let change = animation.to_alpha - animation.from_alpha;
+    Some(animation.from_alpha + change * drawn.progress)
 }
 
-pub(super) fn apply_group_flipbook_state(sim: &mut crate::lua_api::state::SimState, group_id: u64) {
+fn apply_group_flipbook_state(sim: &mut crate::lua_api::state::SimState, group_id: u64) {
     let Some(group) = sim.animation_groups.get(&group_id) else {
         return;
     };
@@ -683,15 +247,15 @@ pub(super) fn apply_group_flipbook_state(sim: &mut crate::lua_api::state::SimSta
 fn collect_group_flipbook_updates(
     group: &crate::lua_api::animation::AnimGroupState,
 ) -> Vec<FlipbookUpdate> {
-    super::vertex_color::GroupTimeline::new(group)
-        .started_animations()
+    drawn_animations(group)
         .into_iter()
-        .filter_map(|animation| {
+        .filter_map(|drawn| {
+            let animation = drawn.animation;
             let target = match super::kept_path_target(animation) {
                 Some(kept) => crate::lua_api::animation::AnimationTarget::Object(kept?),
                 None => animation.target.clone(),
             };
-            flipbook_frame_index(animation).map(|frame_index| FlipbookUpdate {
+            flipbook_frame_index(&drawn).map(|frame_index| FlipbookUpdate {
                 target,
                 frame_index,
                 grid: animation.flipbook,
@@ -751,9 +315,6 @@ fn apply_group_flipbook_updates(
         let Some(target_id) = resolve_anim_target_id(sim, owner_id, &update.target) else {
             continue;
         };
-        let Some(frame) = sim.widgets.get_mut_visual(target_id) else {
-            continue;
-        };
         // VERIFIED (clean-room 136): without an atlas the cells are cut from the
         // whole file, not from the `SetTexCoord` part. With one, from its entry.
         if let Some(tex_coords) = flipbook_tex_coords(
@@ -763,13 +324,26 @@ fn apply_group_flipbook_updates(
             update.grid.frames,
             update.frame_index,
         ) {
-            frame.tex_coords = Some(tex_coords);
-            frame.tex_coords_quad = None;
+            write_flipbook_cell(sim, target_id, tex_coords);
         }
     }
 }
 
-fn flipbook_frame_index(animation: &crate::lua_api::animation::AnimState) -> Option<u32> {
+/// Most steps stay on the cell of the step before.
+fn write_flipbook_cell(sim: &mut SimState, target_id: u64, cell: (f32, f32, f32, f32)) {
+    let Some(frame) = sim.widgets.get_mut(target_id) else {
+        return;
+    };
+    if frame.tex_coords == Some(cell) && frame.tex_coords_quad.is_none() {
+        return;
+    }
+    frame.tex_coords = Some(cell);
+    frame.tex_coords_quad = None;
+    sim.widgets.mark_dirty_if_drawn(target_id);
+}
+
+fn flipbook_frame_index(drawn: &DrawnAnimation) -> Option<u32> {
+    let animation = drawn.animation;
     if !matches!(
         animation.anim_type,
         crate::lua_api::animation::AnimationType::FlipBook
@@ -779,18 +353,11 @@ fn flipbook_frame_index(animation: &crate::lua_api::animation::AnimState) -> Opt
     let frames = animation.flipbook.frames;
     let columns = animation.flipbook.columns;
     let rows = animation.flipbook.rows;
-    if frames == 0 || columns == 0 || rows == 0 {
+    if drawn.in_delay || frames == 0 || columns == 0 || rows == 0 {
         return None;
     }
-    let duration = animation.duration.max(0.0);
-    let frame_index = if duration <= 0.0 {
-        0
-    } else {
-        let progress = (animation.elapsed / duration).clamp(0.0, 1.0);
-        let candidate = (progress * frames as f64).floor() as u32;
-        candidate.min(frames.saturating_sub(1))
-    };
-    Some(frame_index)
+    let frame_index = (drawn.progress * f64::from(frames)).floor() as u32;
+    Some(frame_index.min(frames - 1))
 }
 
 fn flipbook_tex_coords(
@@ -819,24 +386,176 @@ fn flipbook_tex_coords(
     Some((left, right, top, bottom))
 }
 
-/// VERIFIED (clean-room 136): every order takes its timer from the group time,
-/// so a new `REPEAT` cycle sets all of them back.
-pub(super) fn sync_animation_elapsed(group: &mut crate::lua_api::animation::AnimGroupState) {
-    let mut order_begin = 0.0;
-    for (order_duration, indices) in animations_by_order(group) {
-        let within_order = (group.elapsed - order_begin).clamp(0.0, order_duration);
-        order_begin += order_duration;
-        for index in indices {
-            let animation = &mut group.animations[index];
-            let start = animation.start_delay.max(0.0);
-            let end = start + animation.duration.max(0.0);
-            animation.elapsed = if within_order <= start {
-                0.0
-            } else if within_order >= end || animation.duration <= 0.0 {
-                animation.duration.max(0.0)
-            } else {
-                (within_order - start).clamp(0.0, animation.duration.max(0.0))
+/// The animations of an order and the group times at which it begins and ends.
+pub(super) struct OrderSpan {
+    pub(super) begin: f64,
+    pub(super) end: f64,
+    indices: Vec<usize>,
+}
+
+impl OrderSpan {
+    pub(super) fn in_phase(&self, group: &AnimGroupState, phase: AnimPhase) -> Vec<usize> {
+        let indices = self.indices.iter().copied();
+        indices
+            .filter(|&index| group.animations[index].phase == phase)
+            .collect()
+    }
+}
+
+pub(super) fn running_span(group: &AnimGroupState) -> Option<OrderSpan> {
+    let mut orders = playback_orders(group);
+    let position = running_position(group, orders.len())?;
+    Some(orders.swap_remove(position))
+}
+
+/// The place of the running order in [`playback_orders`].
+fn running_position(group: &AnimGroupState, count: usize) -> Option<usize> {
+    let index = group.running_order.filter(|&index| index < count)?;
+    Some(match group.reverse {
+        true => count - 1 - index,
+        false => index,
+    })
+}
+
+/// The orders as playback passes them.
+pub(super) fn playback_orders(group: &AnimGroupState) -> Vec<OrderSpan> {
+    let mut begin = 0.0;
+    let mut orders: Vec<OrderSpan> = animations_by_order(group)
+        .into_iter()
+        .map(|(duration, indices)| {
+            let span = OrderSpan {
+                begin,
+                end: begin + duration,
+                indices,
             };
+            begin = span.end;
+            span
+        })
+        .collect();
+    if group.reverse {
+        orders.reverse();
+    }
+    orders
+}
+
+/// An animation and the smooth progress that it draws.
+pub(super) struct DrawnAnimation<'a> {
+    pub(super) animation: &'a AnimState,
+    pub(super) index: usize,
+    pub(super) progress: f64,
+    /// Whether it is still in the delay before its change.
+    pub(super) in_delay: bool,
+}
+
+/// Animations that apply to their targets, in the order of playback. The order
+/// that plays comes last: its changes are the current ones.
+///
+/// VERIFIED (clean-room 132): in forward play a later order applies nothing
+/// while an earlier one plays.
+/// VERIFIED (clean-room 136): reverse play starts at the highest order, and a
+/// lower order applies nothing.
+/// VERIFIED (clean-room 263): a stopped animation of the running order applies
+/// nothing. VERIFIED (clean-room 258): a finished one applies the end value of
+/// the present direction.
+pub(super) fn drawn_animations(group: &AnimGroupState) -> Vec<DrawnAnimation<'_>> {
+    let orders = playback_orders(group);
+    let Some(running) = running_position(group, orders.len()) else {
+        return Vec::new();
+    };
+    let mut drawn = Vec::new();
+    for (position, span) in orders.into_iter().enumerate().take(running + 1) {
+        let of_order = span.indices.into_iter();
+        if position < running {
+            drawn.extend(of_order.map(|index| draw_end(group, index)));
+        } else {
+            drawn.extend(of_order.filter_map(|index| draw_current(group, index)));
         }
+    }
+    drawn
+}
+
+/// VERIFIED (clean-room 267): an order that playback has passed applies the end
+/// values in each state of its animations, also when it never played.
+fn draw_end(group: &AnimGroupState, index: usize) -> DrawnAnimation<'_> {
+    DrawnAnimation {
+        animation: &group.animations[index],
+        index,
+        progress: f64::from(u8::from(!group.reverse)),
+        in_delay: false,
+    }
+}
+
+fn draw_current(group: &AnimGroupState, index: usize) -> Option<DrawnAnimation<'_>> {
+    let animation = &group.animations[index];
+    match animation.phase {
+        AnimPhase::Stopped => None,
+        AnimPhase::Finished => Some(draw_end(group, index)),
+        AnimPhase::Started | AnimPhase::Paused => Some(DrawnAnimation {
+            animation,
+            index,
+            progress: animation.smooth_progress,
+            in_delay: animation.in_delay,
+        }),
+    }
+}
+
+/// Set the group back to the start of its first order, which starts next.
+///
+/// VERIFIED (clean-room 136): a new cycle sets the timer, progress and state of
+/// all orders back; reverse play starts with every animation at its end.
+/// VERIFIED (clean-room 265): that end is its own total time, also when another
+/// animation of its order is longer.
+pub(super) fn rewind(group: &mut AnimGroupState) {
+    let orders = playback_orders(group);
+    group.running_order = None;
+    group.running_order = group.next_order();
+    group.elapsed = match group.reverse {
+        true => orders.first().map_or(0.0, |span| span.end),
+        false => 0.0,
+    };
+    for animation in &mut group.animations {
+        animation.phase = AnimPhase::Stopped;
+        animation.clock = match group.reverse {
+            true => animation.total_time(),
+            false => 0.0,
+        };
+        store_progress(animation, group.reverse);
+    }
+}
+
+/// Store the values that the getters return.
+///
+/// VERIFIED (clean-room 257): both progress values are stored, and a finished
+/// animation keeps 1, or 0 in reverse.
+pub(super) fn store_progress(animation: &mut AnimState, reverse: bool) {
+    let within_order = animation.clock;
+    let start = animation.start_delay.max(0.0);
+    let duration = animation.duration.max(0.0);
+    animation.in_delay = match reverse {
+        true => within_order > start + duration,
+        false => within_order < start,
+    };
+    animation.progress = if animation.phase == AnimPhase::Finished {
+        f64::from(u8::from(!reverse))
+    } else if duration > 0.0 {
+        ((within_order - start) / duration).clamp(0.0, 1.0)
+    } else if reverse {
+        f64::from(u8::from(within_order >= start))
+    } else {
+        f64::from(u8::from(within_order > start))
+    };
+    animation.smooth_progress = smooth_progress(animation.progress, &animation.smoothing);
+}
+
+/// VERIFIED (clean-room 257): the curves of `SetSmoothing`.
+fn smooth_progress(progress: f64, smoothing: &str) -> f64 {
+    use std::f64::consts::{FRAC_PI_2, PI};
+    match smoothing {
+        // INFERRED (clean-room 265): each curve ends at 1. The cosine of PI / 2 is not exactly 0.
+        _ if progress >= 1.0 => 1.0,
+        "IN" => 1.0 - (progress * FRAC_PI_2).cos(),
+        "OUT" => (progress * FRAC_PI_2).sin(),
+        "IN_OUT" | "OUT_IN" => 0.5 - 0.5 * (progress * PI).cos(),
+        _ => progress,
     }
 }

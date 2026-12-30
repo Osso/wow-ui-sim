@@ -155,6 +155,7 @@ pub(crate) mod vignette_info;
 pub mod who_routing;
 
 pub(crate) mod abbreviated_number_formatter;
+pub(crate) mod absent_namespaces;
 pub mod action_count_info;
 pub use action_count_info::ActionUseCountInfo;
 pub mod action_button_hover;
@@ -292,7 +293,6 @@ pub mod c_edit_mode_cache;
 pub mod c_encounter_events;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod c_encounter_journal_map;
-#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 pub(crate) mod c_encounter_timeline;
 #[cfg(feature = "encounter-warning-settings")]
 pub(crate) mod c_encounter_warnings;
@@ -647,6 +647,9 @@ pub(crate) mod class_talent_commands;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod class_talent_commit;
 pub(crate) mod class_talent_configs;
+pub(crate) mod class_talent_load;
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+pub(crate) mod class_talent_save;
 mod club_changes;
 mod club_chat_channels;
 mod club_inputs;
@@ -1087,7 +1090,6 @@ fn register_runtime_utility_tables(state: &mut LuaState) -> LuaResult<()> {
         c_garrison_trees::register(state)?;
     }
     c_damage_meter::register(state)?;
-    #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
     c_encounter_timeline::register(state)?;
     c_intl::register(state)?;
     #[cfg(feature = "aura-containers")]

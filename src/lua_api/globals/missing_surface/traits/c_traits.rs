@@ -1,10 +1,11 @@
+use super::conditions::{ALWAYS_MET, IS_GATE, SUFFICIENT};
+use super::gates::{Gate, gates_of_tree};
 use super::*;
-use crate::c_api::talent_spell::definition_of_entry;
+use crate::c_api::{c_trait_system, talent_spell::definition_of_entry};
 use crate::lua_api::state::SimState;
 use crate::spell_description_resolver::{TalentRank, resolve_trait_description};
 mod registration;
 
-const CONFIG_INFO_HASH_FIELDS: usize = 4;
 const ENTRY_INFO_HASH_FIELDS: usize = 8;
 const DEFINITION_INFO_HASH_FIELDS: usize = 6;
 const CONDITION_INFO_HASH_FIELDS: usize = 15;
@@ -18,61 +19,6 @@ fn c_traits_generate_import_string(state: &mut LuaState) -> LuaResult<u32> {
     let import = create_string(state, &format!("RILUA:{config_id}"));
     state.push(import);
     Ok(1)
-}
-
-fn c_traits_get_config_id_by_system_id(state: &mut LuaState) -> LuaResult<u32> {
-    let system_id = i32::from_stack(state, 1)?;
-    let Some(config_id) = config_id_for_system_id(state, system_id) else {
-        state.push(Val::Nil);
-        return Ok(1);
-    };
-    state.push(Val::Num(config_id as f64));
-    Ok(1)
-}
-
-fn c_traits_get_config_id_by_tree_id(state: &mut LuaState) -> LuaResult<u32> {
-    let tree_id = u32::from_stack(state, 1)?;
-    let Some(config_id) = config_id_for_tree_id(state, tree_id) else {
-        state.push(Val::Nil);
-        return Ok(1);
-    };
-    state.push(Val::Num(config_id as f64));
-    Ok(1)
-}
-
-fn c_traits_get_config_info(state: &mut LuaState) -> LuaResult<u32> {
-    let config_id = i32::from_stack(state, 1)?;
-    if inspect_talents::is_read_only_config(config_id) {
-        let spec = spec_id_for_config_query(config_id, &*borrow_state(state)?);
-        return inspect_talents::config_info(state, config_id, spec);
-    }
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    if let Some(info) = crate::c_api::class_talent_configs::saved_config_info(state, config_id)? {
-        state.push(info);
-        return Ok(1);
-    }
-    push_legacy_config_info(state, config_id);
-    Ok(1)
-}
-
-fn push_legacy_config_info(state: &mut LuaState, config_id: i32) {
-    let info = create_table_with_capacity(state, CONFIG_INFO_HASH_FIELDS);
-    table_set(state, info, "ID", Val::Num(config_id as f64));
-    table_set(state, info, "id", Val::Num(config_id as f64));
-    let name = create_string(state, config_name(config_id));
-    table_set(state, info, "name", name);
-    let tree_ids = if cfg!(feature = "client-wowforever") {
-        push_u32_array(state, trait_tree_id_for_config(state, config_id))
-    } else if config_id == DELVES_COMPANION_CONFIG_ID {
-        push_u32_array(state, [DELVES_COMPANION_TRAIT_TREE_ID])
-    } else {
-        push_u32_array(
-            state,
-            talent_state::seeded_config_spec_id(config_id).and_then(class_talent_tree_for_spec),
-        )
-    };
-    table_set(state, info, "treeIDs", tree_ids);
-    state.push(info);
 }
 
 fn c_traits_get_node_info(state: &mut LuaState) -> LuaResult<u32> {
@@ -227,9 +173,16 @@ fn c_traits_get_condition_info(state: &mut LuaState) -> LuaResult<u32> {
 
     let info = create_table_with_capacity(state, CONDITION_INFO_HASH_FIELDS);
     push_condition_base_fields(state, info, cond_id, cond);
-    let is_met = trait_condition_is_met(state, config_id, cond);
+    let (is_met, missing_spent) = {
+        let sim = borrow_state(state)?;
+        let character = ConfigRanks::of_config(&sim, config_id).character;
+        let is_met = cond.flags & ALWAYS_MET != 0 || character.meets(cond);
+        (is_met, character.missing_spent(cond))
+    };
     push_condition_state_fields(state, info, cond, is_met);
     push_condition_optional_fields(state, info, cond);
+    let missing_spent = missing_spent.map_or(Val::Nil, |amount| Val::Num(amount as f64));
+    table_set(state, info, "spentAmountRequired", missing_spent);
     state.push(info);
     Ok(1)
 }
@@ -241,39 +194,7 @@ fn push_condition_base_fields(
     cond: &crate::traits::TraitCondInfo,
 ) {
     table_set(state, info, "condID", Val::Num(cond_id as f64));
-    table_set(
-        state,
-        info,
-        "ranksGranted",
-        Val::Num(cond.granted_ranks as f64),
-    );
-    table_set(
-        state,
-        info,
-        "isAlwaysMet",
-        Val::Bool(cond.currency_id == 0 && cond.spec_set_id == 0),
-    );
-}
-
-fn trait_condition_is_met(
-    state: &LuaState,
-    config_id: i32,
-    cond: &crate::traits::TraitCondInfo,
-) -> bool {
-    match borrow_state(state).ok() {
-        Some(sim) => match cond.cond_type {
-            0 => {
-                cond.currency_id == 0
-                    || sim.talents.spent_for_currency(cond.currency_id) >= cond.spent_amount
-            }
-            1 => {
-                spec_set_contains_spec(cond.spec_set_id, spec_id_for_config_query(config_id, &sim))
-            }
-            2 => sim.player.level as u32 >= cond.required_level,
-            _ => true,
-        },
-        None => false,
-    }
+    set_optional_trait_u32(state, info, "ranksGranted", cond.granted_ranks);
 }
 
 fn push_condition_state_fields(
@@ -283,8 +204,13 @@ fn push_condition_state_fields(
     is_met: bool,
 ) {
     table_set(state, info, "isMet", Val::Bool(is_met));
-    table_set(state, info, "isGate", Val::Bool(cond.currency_id != 0));
-    table_set(state, info, "isSufficient", Val::Bool(is_met));
+    for (key, flag) in [
+        ("isGate", IS_GATE),
+        ("isAlwaysMet", ALWAYS_MET),
+        ("isSufficient", SUFFICIENT),
+    ] {
+        table_set(state, info, key, Val::Bool(cond.flags & flag != 0));
+    }
     table_set(state, info, "type", Val::Num(cond.cond_type as f64));
 }
 
@@ -298,7 +224,6 @@ fn push_condition_optional_fields(
     set_optional_trait_u32(state, info, "specSetID", cond.spec_set_id);
     set_optional_trait_u32(state, info, "playerLevel", cond.required_level);
     set_optional_trait_u32(state, info, "traitCurrencyID", cond.currency_id);
-    set_optional_trait_u32(state, info, "spentAmountRequired", cond.spent_amount);
     push_condition_empty_metadata_fields(state, info);
 }
 
@@ -479,14 +404,14 @@ fn tree_info_tree_id(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// The keys that the client sets. The zoom limits and the button size are defaults of the stock
-/// wrapper in `Blizzard_SharedTalentUtil.lua`. `uiTextureKit` and `titleText` are not in our data.
-fn push_tree_info_table(state: &mut LuaState, tree: &crate::traits::TraitTreeInfo) {
+/// wrapper in `Blizzard_SharedTalentUtil.lua`.
+fn push_tree_info_table(state: &mut LuaState, tree: &crate::traits::TraitTreeInfo, gates: &[Gate]) {
     use crate::client_profile::{ACTIVE, ClientProfile};
     const CANNOT_REFUND: u32 = 1;
     const HIDE_SINGLE_RANK_NUMBERS: u32 = 2;
     let info = create_table(state);
     table_set(state, info, "ID", Val::Num(tree.id as f64));
-    let gates = create_table(state);
+    let gates = push_gates(state, gates);
     table_set(state, info, "gates", gates);
     let hides_numbers = tree.flags & HIDE_SINGLE_RANK_NUMBERS != 0;
     table_set(
@@ -501,7 +426,33 @@ fn push_tree_info_table(state: &mut LuaState, tree: &crate::traits::TraitTreeInf
     }
     let root_node = optional_u32_number(tree.first_node_id);
     table_set(state, info, "rootNodeID", root_node);
+    set_optional_text(
+        state,
+        info,
+        "uiTextureKit",
+        c_trait_system::texture_kit(tree.id),
+    );
+    set_optional_text(state, info, "titleText", c_trait_system::title(tree.id));
     state.push(info);
+}
+
+fn set_optional_text(state: &mut LuaState, table: Val, key: &str, text: Option<&str>) {
+    if let Some(text) = text {
+        let text = create_string(state, text);
+        table_set(state, table, key, text);
+    }
+}
+
+fn push_gates(state: &mut LuaState, gates: &[Gate]) -> Val {
+    let list = create_table(state);
+    for (index, gate) in gates.iter().enumerate() {
+        let info = create_table(state);
+        let top_left = Val::Num(gate.top_left.id as f64);
+        table_set(state, info, "topLeftNodeID", top_left);
+        table_set(state, info, "conditionID", Val::Num(gate.condition as f64));
+        set_table_array(state, list, index as i64 + 1, info);
+    }
+    list
 }
 
 fn c_traits_get_tree_info(state: &mut LuaState) -> LuaResult<u32> {
@@ -509,7 +460,9 @@ fn c_traits_get_tree_info(state: &mut LuaState) -> LuaResult<u32> {
     let Some(tree) = TRAIT_TREE_DB.get(&tree_id) else {
         return Ok(0);
     };
-    push_tree_info_table(state, tree);
+    let config_id = i32::from_stack(state, 1)?;
+    let gates = gates_of_tree(&*borrow_state(state)?, config_id, tree);
+    push_tree_info_table(state, tree, &gates);
     Ok(1)
 }
 
@@ -559,22 +512,31 @@ fn c_traits_can_purchase_rank(state: &mut LuaState) -> LuaResult<u32> {
             if !sim.talents.is_active_config(config_id) {
                 return None;
             }
-            TRAIT_NODE_DB.get(&node_id).map(|node| {
-                let ranks_purchased = sim.talents.node_ranks.get(&node_id).copied().unwrap_or(0);
-                let total_max_ranks = total_node_max_ranks(node);
-                let entry_ok = node.entry_ids.is_empty() || node.entry_ids.contains(&entry_id);
-                let is_available = check_node_available(node, &sim);
-                let meets_edge_requirements = check_edge_requirements(node, &sim);
-                let has_currency = check_has_currency(node_id, &sim);
-                entry_ok
-                    && ranks_purchased < total_max_ranks
-                    && is_available
-                    && meets_edge_requirements
-                    && has_currency
-            })
+            let node = TRAIT_NODE_DB.get(&node_id)?;
+            Some(purchase::can_purchase(&sim, node, entry_id))
         })
         .unwrap_or(false);
     state.push(Val::Bool(can_purchase));
+    Ok(1)
+}
+
+/// The value of `canRefundRank` in the node info; false for a config that is not active.
+#[cfg(any(
+    feature = "retail-12-1-5",
+    feature = "client-wowforever",
+    feature = "client-mists"
+))]
+fn c_traits_can_refund_rank(state: &mut LuaState) -> LuaResult<u32> {
+    let config_id = i32::from_stack(state, 1)?;
+    let node_id = u32::from_stack(state, 2)?;
+    let can_refund = {
+        let sim = borrow_state(state)?;
+        sim.talents.is_active_config(config_id)
+            && TRAIT_NODE_DB
+                .get(&node_id)
+                .is_some_and(|node| ConfigRanks::active(&sim).can_refund(node))
+    };
+    state.push(Val::Bool(can_refund));
     Ok(1)
 }
 
@@ -713,57 +675,74 @@ fn c_traits_get_node_cost(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn c_traits_set_selection(state: &mut LuaState) -> LuaResult<u32> {
-    let _config_id = i32::from_stack(state, 1)?;
-    let node_id = u32::from_stack(state, 2)?;
     let entry_id = match stack_val(state, 3) {
-        Val::Nil => None,
         Val::Num(value) => Some(value as u32),
         _ => None,
     };
-    {
-        let mut sim = borrow_state_mut(state)?;
-        sim.talents.set_node_selection(node_id, entry_id);
-        sim.talents
-            .set_node_rank(node_id, u32::from(entry_id.is_some()));
-        #[cfg(feature = "client-wowforever")]
-        crate::c_api::forever_talents::legacy_reset::sync_working(&mut sim.talents, _config_id);
-    }
-    fire_trait_node_changed_with_dependents(state, node_id);
-    fire_trait_tree_currency_info_updated_for_node(state, node_id);
-    state.push(Val::Bool(true));
-    Ok(1)
+    change_trait_node(state, |sim, node_id| {
+        purchase::select(sim, node_id, entry_id)
+    })
 }
 
 fn c_traits_purchase_rank(state: &mut LuaState) -> LuaResult<u32> {
-    change_trait_rank(state, TraitRankChange::Purchase)
+    change_trait_node(state, purchase::purchase_next)
 }
 
 fn c_traits_refund_rank(state: &mut LuaState) -> LuaResult<u32> {
-    change_trait_rank(state, TraitRankChange::Refund)
+    change_trait_nodes(state, refund::refund_rank)
 }
 
-enum TraitRankChange {
-    Purchase,
-    Refund,
+fn c_traits_try_purchase_all_ranks(state: &mut LuaState) -> LuaResult<u32> {
+    purchase_all_ranks(state, false)
 }
 
-fn change_trait_rank(state: &mut LuaState, change: TraitRankChange) -> LuaResult<u32> {
+/// UNKNOWN in native (answer 512). INFERRED from the documented arguments: `TryPurchaseAllRanks`
+/// that can leave out the currency check.
+fn c_traits_purchase_all_ranks(state: &mut LuaState) -> LuaResult<u32> {
+    let ignore_cost = bool::from_stack(state, 3)?;
+    purchase_all_ranks(state, ignore_cost)
+}
+
+fn purchase_all_ranks(state: &mut LuaState, ignore_cost: bool) -> LuaResult<u32> {
+    let config_id = i32::from_stack(state, 1)?;
+    if !borrow_state(state)?.talents.is_active_config(config_id) {
+        state.push(Val::Bool(false));
+        return Ok(1);
+    }
+    change_trait_node(state, |sim, node| {
+        purchase::purchase_all(sim, node, ignore_cost)
+    })
+}
+
+/// Apply one rank change to the node of argument 2 and return its success.
+fn change_trait_node(
+    state: &mut LuaState,
+    change: impl FnOnce(&mut crate::lua_api::SimState, u32) -> bool,
+) -> LuaResult<u32> {
+    change_trait_nodes(state, |sim, node| {
+        let success = change(sim, node);
+        let nodes = success.then_some(node).into_iter().collect();
+        refund::RankChange { success, nodes }
+    })
+}
+
+/// Apply one change to the node of argument 2, report each changed node and return the success.
+pub(crate) fn change_trait_nodes(
+    state: &mut LuaState,
+    change: impl FnOnce(&mut crate::lua_api::SimState, u32) -> refund::RankChange,
+) -> LuaResult<u32> {
     let _config_id = i32::from_stack(state, 1)?;
     let node_id = u32::from_stack(state, 2)?;
-    {
+    let (before, change) = {
         let mut sim = borrow_state_mut(state)?;
-        let current_rank = sim.talents.node_ranks.get(&node_id).copied().unwrap_or(0);
-        let next_rank = match change {
-            TraitRankChange::Purchase => current_rank + 1,
-            TraitRankChange::Refund => 0,
-        };
-        sim.talents.set_node_rank(node_id, next_rank);
+        let before = notices::Dependencies::of_node(&sim, node_id);
+        let change = change(&mut sim, node_id);
         #[cfg(feature = "client-wowforever")]
         crate::c_api::forever_talents::legacy_reset::sync_working(&mut sim.talents, _config_id);
-    }
-    fire_trait_node_changed_with_dependents(state, node_id);
-    fire_trait_tree_currency_info_updated_for_node(state, node_id);
-    state.push(Val::Bool(true));
+        (before, change)
+    };
+    notices::send_edit(state, &change.nodes, &before)?;
+    state.push(Val::Bool(change.success));
     Ok(1)
 }
 
@@ -772,20 +751,15 @@ fn c_traits_reset_tree_by_currency(state: &mut LuaState) -> LuaResult<u32> {
     let config = i32::from_stack(state, 1)?;
     let tree = u32::from_stack(state, 2)?;
     let currency = u32::from_stack(state, 3)?;
-    let nodes = if trait_tree_id_for_config(state, config) == Some(tree) {
-        crate::c_api::trait_currency_reset::reset(
+    let success = trait_tree_id_for_config(state, config) == Some(tree)
+        && crate::c_api::trait_currency_reset::reset(
             &mut borrow_state_mut(state)?.talents,
             config,
             tree,
             currency,
-        )
-    } else {
-        None
-    };
-    let success = nodes.is_some();
-    for node in nodes.into_iter().flatten() {
-        fire_trait_node_changed_with_dependents(state, node);
-        fire_trait_tree_currency_info_updated_for_node(state, node);
+        );
+    if success {
+        crate::c_api::class_talent_load::send_whole_tree(state, Some(tree))?;
     }
     state.push(Val::Bool(success));
     Ok(1)

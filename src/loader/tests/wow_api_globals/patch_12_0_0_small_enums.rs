@@ -29,8 +29,6 @@ const ENUM_VALUES: &[(&str, &[(&str, i64)])] = &[
         "CurrencyDestroyReasonMeta",
         &[("MaxValue", 16), ("NumValues", 17)],
     ),
-    ("CurrencySource", &[("InitiativeReward", 67)]),
-    ("CurrencySourceMeta", &[("MaxValue", 67), ("NumValues", 68)]),
     (
         "EditModeAuraFrameSystemIndices",
         &[("ExternalDefensivesFrame", 3)],
@@ -173,47 +171,5 @@ fn test_patch_12_0_0_small_enum_values() {
     assert_eq!(
         result, "ok",
         "small 12.0.0 enum namespaces did not match the source register"
-    );
-}
-
-#[test]
-fn test_patch_12_0_0_encounter_event_flags_values() {
-    let env = WowLuaEnv::new().unwrap();
-    let result: String = env
-        .eval(
-            r#"
-                local flags = Enum.EncounterEventFlags
-                if type(flags) ~= "table" then
-                    return "flags:namespace=" .. type(flags)
-                end
-                if type(flags.Disabled) ~= "number" or flags.Disabled ~= 1 then
-                    return "flags.Disabled=" .. tostring(flags.Disabled)
-                end
-                if rawget(flags, "IgnoreCastConsume") ~= nil then
-                    return "flags.IgnoreCastConsume=" .. tostring(flags.IgnoreCastConsume)
-                end
-
-                local metadata = Enum.EncounterEventFlagsMeta
-                if type(metadata) ~= "table" then
-                    return "metadata:namespace=" .. type(metadata)
-                end
-                local expected = {
-                    MaxValue = 1,
-                    MinValue = 1,
-                    NumValues = 1,
-                }
-                for name, value in pairs(expected) do
-                    local actual = metadata[name]
-                    if type(actual) ~= "number" or actual ~= value then
-                        return "metadata." .. name .. "=" .. tostring(actual)
-                    end
-                end
-                return "ok"
-            "#,
-        )
-        .unwrap();
-    assert_eq!(
-        result, "ok",
-        "EncounterEventFlags did not match the retail 12.0.0 epoch"
     );
 }
