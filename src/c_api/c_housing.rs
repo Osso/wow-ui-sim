@@ -545,7 +545,7 @@ fn is_inside_owned_plot(state: &mut LuaState) -> LuaResult<u32> {
 #[cfg(feature = "housing-blueprints")]
 fn reset_house(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
-    sim.housing = HousingState::default();
+    *sim.housing = HousingState::default();
     Ok(0)
 }
 

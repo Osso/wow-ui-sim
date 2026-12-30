@@ -145,7 +145,7 @@ fn publish(state: &mut LuaState, unit: Option<String>) -> LuaResult<()> {
 }
 
 fn store(state: &mut LuaState, unit: Option<String>, guid: Option<String>) -> LuaResult<()> {
-    borrow_state_mut(state)?.mouseover = MouseoverState { unit, guid };
+    *borrow_state_mut(state)?.mouseover = MouseoverState { unit, guid };
     Ok(())
 }
 

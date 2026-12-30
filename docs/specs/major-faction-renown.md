@@ -26,4 +26,4 @@ Decomp 12.1.7 §37–§38, overlaps 0, VERIFIED: every failure path returns 0, a
 
 ## Toast metadata
 
-VERIFIED (Forever 70707): `MajorFactionData.hideRenownLevelUpToast` is required. Both original toast callers suppress requests when it is true. Retail 70688 does not publish this field. The default false is a supplied simulator policy, not a live catalog claim.
+VERIFIED (Forever 70707 and the PTR UI files): `MajorFactionData.hideRenownLevelUpToast` is required. Both original toast callers suppress requests when it is true. Retail 70688 does not publish this field. The default false is a supplied simulator policy, not a live catalog claim.

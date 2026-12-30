@@ -232,11 +232,21 @@ fn original_status_tracking_manager_uses_equipped_artifact_record() {
     crate::common::load_game_startup_inventory(&env);
     env.sync_addon_names_to_lua();
     env.apply_post_load_workarounds();
-    let eligible = || env.eval::<bool>("return StatusTrackingManagerMixin:CanShowBar(StatusTrackingBarInfo.BarsEnum.Artifact)").unwrap();
+    let eligible = || {
+        env.eval::<bool>(
+            "return StatusTrackingManagerMixin:CanShowBar(StatusTrackingBarInfo.BarsEnum.Artifact)",
+        )
+        .unwrap()
+    };
     assert!(!eligible());
     env.state().borrow_mut().equipped_artifact = Some(sample_artifact());
     assert!(eligible(), "equipped, enabled artifact must be eligible");
-    env.state().borrow_mut().equipped_artifact.as_mut().unwrap().maxed = true;
+    env.state()
+        .borrow_mut()
+        .equipped_artifact
+        .as_mut()
+        .unwrap()
+        .maxed = true;
     assert!(!eligible(), "maximum-level artifact must not be eligible");
     env.state().borrow_mut().equipped_artifact = None;
     assert!(!eligible());
@@ -297,13 +307,16 @@ fn seed_respec_view(env: &WowLuaEnv, item_id: i32) {
 #[test]
 fn supplied_artifact_observations_are_registered_in_forever() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         for _, slot in ipairs({16, 17}) do
             A_Admin.SetArtifactObservations(([[{"remixSlots":[%d]}]]):format(slot))
             assert(C_RemixArtifactUI.ItemInSlotIsRemixArtifact(slot))
             assert(not C_RemixArtifactUI.ItemInSlotIsRemixArtifact(33-slot))
         end
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[cfg(feature = "client-retail")]
@@ -374,7 +387,8 @@ fn equipped_relic_fixture() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
     let mut sim = env.state().borrow_mut();
     sim.equipped_artifact = Some(sample_artifact());
-    sim.equipped_relic_slots.extend([((128910, 70001, 1), true), ((128910, 70002, 2), false)]);
+    sim.equipped_relic_slots
+        .extend([((128910, 70001, 1), true), ((128910, 70002, 2), false)]);
     drop(sim);
     env
 }
@@ -383,21 +397,27 @@ fn equipped_relic_fixture() -> WowLuaEnv {
 #[test]
 fn relic_can_apply_depends_on_unlock_policy() {
     let env = equipped_relic_fixture();
-    env.exec(r#"
+    env.exec(
+        r#"
         assert(C_ArtifactUI.CanApplyArtifactRelic(70001, true))
         assert(not C_ArtifactUI.CanApplyArtifactRelic(70002, true))
         assert(C_ArtifactUI.CanApplyArtifactRelic(70002, false))
         assert(not C_ArtifactUI.CanApplyArtifactRelic(70003, false))
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[cfg(feature = "client-retail")]
 #[test]
 fn relic_can_apply_to_equipped_slot_checks_both_keys() {
     let env = equipped_relic_fixture();
-    env.exec(r#"
+    env.exec(
+        r#"
         assert(C_ArtifactUI.CanApplyRelicItemIDToEquippedArtifactSlot(70001, 1))
         assert(not C_ArtifactUI.CanApplyRelicItemIDToEquippedArtifactSlot(70001, 2))
         assert(not C_ArtifactUI.CanApplyRelicItemIDToEquippedArtifactSlot(70002, 2))
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }

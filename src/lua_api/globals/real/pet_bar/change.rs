@@ -92,7 +92,7 @@ pub(super) fn replace_pet(sim: &mut SimState, pet: PetState) -> bool {
     let is_new_book = sim.pet.spells != pet.spells;
     sim.usability_watch.mark_dirty();
     sim.pet_actions.fill(PetActionSlot::default());
-    sim.pet = PetState {
+    *sim.pet = PetState {
         summoned_battle_pet_guid: sim.pet.summoned_battle_pet_guid.take(),
         ..pet
     };
