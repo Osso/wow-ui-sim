@@ -19,10 +19,15 @@ Pet specializations (the pet tab of a hunter):
 - [ ] Without a pet (`IsPetActive`) the buttons are disabled.
 - [ ] `PickupPetSpell(spellID)` puts the ability on the cursor, as a drag from the pet book does. INFERRED.
 
+Glyphs (the last tab):
+
+- [ ] A click on a filled socket with a selected glyph, and a right click with the shift key, open the stock popups. They place or remove the glyph; `GLYPH_ADDED(socket)` or `GLYPH_REMOVED(socket)` follows. INFERRED: both are free (`GetGlyphClearInfo` has the cost 0).
+
 ## Implementation inventory
 
 - `src/c_api/mists_talents.rs`: talents, learned talents, functions
 - `src/lua_api/globals/real/talent_wipe.rs`: the reset
+- `src/mists/compat_bootstrap.lua`: the glyphs
 - `src/lua_api/globals/real/mists_pet_specialization.rs`: the pet specializations
 
 ## Tests asserting this spec
@@ -33,6 +38,7 @@ Pet specializations (the pet tab of a hunter):
 
 ## Known gaps
 
+- There is one glyph.
 - Each class shows the Paladin talents. Death Knight rows open at the same levels.
 - To unlearn costs nothing: the reagent of the client is not modeled (`GetTalentClearInfo`).
 - Inspected players have no learned talents. There is one talent group.

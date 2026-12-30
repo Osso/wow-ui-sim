@@ -243,3 +243,44 @@ fn class_resources_are_not_the_mana_of_the_player() {
         "#,
     );
 }
+
+#[test]
+fn a_glyph_is_replaced_and_removed_through_its_popups() {
+    let env = mists_env();
+    run(
+        &env,
+        r#"
+        GLYPH = 5001
+        ToggleTalentFrame()
+        PlayerTalentFrame_ShowGlyphFrame()
+        assert(GlyphFrame:IsVisible())
+        Events = {}
+        local listener = CreateFrame('Frame')
+        listener:RegisterEvent('GLYPH_ADDED')
+        listener:RegisterEvent('GLYPH_REMOVED')
+        listener:SetScript('OnEvent', function(_, event, id) table.insert(Events, event .. id) end)
+
+        C_GlyphInfo.UseGlyph(GLYPH)
+        GlyphFrameGlyph1:Click('LeftButton')
+        assert(select(6, GetGlyphSocketInfo(1)) == GLYPH)
+
+        C_GlyphInfo.UseGlyph(GLYPH)
+        GlyphFrameGlyph1:Click('LeftButton')
+        assert(StaticPopup_Visible('CONFIRM_GLYPH_PLACEMENT'))
+        StaticPopup1Button1:Click()
+        assert(not HasPendingGlyphCast())
+        "#,
+    );
+    run(
+        &env,
+        r#"
+        A_Admin.SetShiftKeyDown(true)
+        GlyphFrameGlyph1:Click('RightButton')
+        A_Admin.SetShiftKeyDown(false)
+        assert(StaticPopup_Visible('CONFIRM_REMOVE_GLYPH'))
+        StaticPopup1Button1:Click()
+        assert(select(6, GetGlyphSocketInfo(1)) == nil)
+        assert(table.concat(Events, ' ') == 'GLYPH_ADDED1 GLYPH_ADDED1 GLYPH_REMOVED1', table.concat(Events, ' '))
+        "#,
+    );
+}

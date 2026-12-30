@@ -872,9 +872,10 @@ if rawget(_G, "GetSelectedGlyphSpellIndex") == nil then
   end
 end
 
+-- name, count, texture, spellID, cost of the reagent: a change is free (INFERRED).
 if rawget(_G, "GetGlyphClearInfo") == nil then
   function GetGlyphClearInfo()
-    return nil, nil, nil, nil
+    return nil, 0, nil, nil, 0
   end
 end
 
@@ -932,10 +933,17 @@ if rawget(_G, "PlaceGlyphInSocket") == nil then
     MISTS_GLYPH_SOCKETS[id] = MISTS_PENDING_GLYPH_ID
     MISTS_PENDING_GLYPH_ID = nil
     MISTS_PENDING_GLYPH_INDEX = nil
-    if type(GlyphFrameGlyph_UpdateSlot) == "function" then
-      GlyphFrameGlyph_UpdateSlot(_G["GlyphFrameGlyph" .. id])
-    end
+    A_Admin.FireEvent("GLYPH_ADDED", id)
     return true
+  end
+end
+
+if rawget(_G, "RemoveGlyphFromSocket") == nil then
+  function RemoveGlyphFromSocket(id)
+    if MISTS_GLYPH_SOCKETS[id] ~= nil then
+      MISTS_GLYPH_SOCKETS[id] = nil
+      A_Admin.FireEvent("GLYPH_REMOVED", id)
+    end
   end
 end
 
