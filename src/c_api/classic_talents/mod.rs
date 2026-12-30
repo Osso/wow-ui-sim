@@ -315,6 +315,24 @@ pub fn learn_preview(sim: &mut SimState, group: u32) -> u32 {
     points
 }
 
+/// Forget all ranks and preview points of one group. Returns the number of free points it gives.
+pub fn unlearn_all(sim: &mut SimState, group: u32) -> u32 {
+    let mut points = 0;
+    let talents = &mut sim.classic_talents;
+    talents.pending.retain(|(g, _), _| *g != group);
+    talents.learned.retain(|(g, _), rank| {
+        let keep = *g != group;
+        if !keep {
+            points += *rank;
+        }
+        keep
+    });
+    if let Some(supplied) = sim.wrath_unspent_talent_points.get_mut(&group) {
+        *supplied += points;
+    }
+    points
+}
+
 pub fn reset_preview(sim: &mut SimState, group: u32) -> bool {
     let before = sim.classic_talents.pending_points(group);
     sim.classic_talents.pending.retain(|(g, _), _| *g != group);

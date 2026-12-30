@@ -1157,7 +1157,7 @@ fn a_confirmed_talent_wipe_takes_the_price_once() {
     env.exec(FREE_NODE).unwrap();
     env.exec(
         r#"
-        A_Admin.SetGlobalObservations('{"talentMasterInRange":true}')
+        A_Admin.SetTalentMasterInRange(true)
         A_Admin.SetMoney(100000)
         local active = C_ClassTalents.GetActiveConfigID()
         local node = freeNode(active, C_Traits.GetConfigInfo(active).treeIDs[1])

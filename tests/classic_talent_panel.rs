@@ -181,3 +181,33 @@ fn talent_tooltip_names_the_talent_and_its_rank() {
     );
     assert_no_lua_errors(&env);
 }
+
+#[test]
+fn trainer_dialog_gives_the_points_back_for_its_price() {
+    let env = open_talents();
+    check(
+        &env,
+        r#"
+        for _ = 1, 3 do FIRST_BUTTON:Click() end
+        A_Admin.SetMoney(20000)
+        A_Admin.FireEvent("CONFIRM_TALENT_WIPE", 5000, 1)
+        assert(not CheckTalentMasterDist())
+        A_Admin.AdvanceTime(.1)
+        assert(not StaticPopup_FindVisible("CONFIRM_TALENT_WIPE"), "no trainer is near")
+        ConfirmTalentWipe()
+        assert(GetMoney() == 20000 and GetUnspentTalentPoints() == %POINTS% - 3)
+
+        A_Admin.SetTalentMasterInRange(true)
+        A_Admin.FireEvent("CONFIRM_TALENT_WIPE", 5000, 1)
+        A_Admin.AdvanceTime(.1)
+        assert(StaticPopup_FindVisible("CONFIRM_TALENT_WIPE") == StaticPopup1)
+        StaticPopup1Button1:Click()
+        assert(not StaticPopup_FindVisible("CONFIRM_TALENT_WIPE"))
+        assert(GetMoney() == 15000 and GetUnspentTalentPoints() == %POINTS%)
+        assert(_G[FIRST_BUTTON:GetName() .. "Rank"]:GetText() == "0")
+        ConfirmTalentWipe()
+        assert(GetMoney() == 15000, "one offer is one reset")
+    "#,
+    );
+    assert_no_lua_errors(&env);
+}

@@ -58,8 +58,13 @@ const LEGACY_SPECIALIZATION_GLOBALS: &[(&str, RustLuaFn)] = &[
     ("AreTalentsLocked", are_talents_locked),
     #[cfg(feature = "retail-12-1-5")]
     ("IsSpecializationActivateSpell", is_activation_spell),
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-mists"))]
     ("ConfirmTalentWipe", super::talent_wipe::confirm_wipe),
+    #[cfg(not(feature = "client-mists"))]
+    (
+        "CheckTalentMasterDist",
+        super::talent_wipe::trainer_in_range,
+    ),
 ];
 
 // VERIFIED (R88h223): compare the converted ID's low 32 bits with one current value.

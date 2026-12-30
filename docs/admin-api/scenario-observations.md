@@ -231,7 +231,7 @@ On Retail and Forever, `characterNewlyBoosted` (boolean, default false) drives t
 
 `A_Admin.SetGlobalObservations` also accepts `mapsWithDifficultyChange` (permitted map IDs) and `currentMapDifficultyChangeAllowed` (the observation for an omitted map ID). `CanMapChangeDifficulty` uses the supplied selector; native difficulty eligibility is not inferred.
 
-Retail and Forever also expose the following independent observations. `cpuBound` is an optional boolean (`IsCpuBound` returns nil if absent). `talentMasterInRange`, `pvpGearStatRules`, and `showIslandsWeeklyPoi` are boolean inputs, defaulting to false in an empty scenario. `playerDifficultyChange` is an optional pair `[canChange, notOnCooldown]`; `CanChangePlayerDifficulty` returns both values or no values when absent. It is independent of the map-level query. These inputs do not calculate trainer distance, GPU timing, PvP scaling, quest eligibility or difficulty cooldowns.
+Retail and Forever also expose the following independent observations. `cpuBound` is an optional boolean (`IsCpuBound` returns nil if absent). `pvpGearStatRules` and `showIslandsWeeklyPoi` are boolean inputs, defaulting to false in an empty scenario. `playerDifficultyChange` is an optional pair `[canChange, notOnCooldown]`; `CanChangePlayerDifficulty` returns both values or no values when absent. It is independent of the map-level query. These inputs do not calculate GPU timing, PvP scaling, quest eligibility or difficulty cooldowns.
 
 `A_Admin.SetPVPRecentStats(sessionHonorable, sessionDishonorable, yesterdayHonorable, yesterdayDishonorable)` replaces the two nonnegative kill count pairs in the existing honor snapshot. `GetPVPSessionStats` and `GetPVPYesterdayStats` return their respective pairs on Retail and Forever. The lifetime snapshot is unchanged. Native collection and epoch boundaries remain unverified.
 
@@ -274,3 +274,7 @@ Forever also accepts `A_Admin.SetGarrisonTalentCatalog(json)` to replace `trees`
 The [collection, recipe and party read projections spec](../specs/collection-recipe-party-read-projections.md) documents `wardrobeAcquisition` in `SetCollectionObservation` and `rankedRecipeSpells` in `SetClientCatalog`.
 
 - `A_Admin.SetCommentatorMatch(json)` replaces current commentator match observations; see [commentator match scoreboard](../specs/commentator-match-scoreboard.md) for fields and semantics.
+
+## Trainer talent reset (all clients except Mists)
+
+`A_Admin.SetTalentMasterInRange(boolean)` supplies the answer of `CheckTalentMasterDist()`; it starts with false. `A_Admin.FireEvent("CONFIRM_TALENT_WIPE", cost, 1)` stores the offer and opens the stock dialog. `ConfirmTalentWipe()` takes the price once and resets the active talents.

@@ -57,7 +57,6 @@ pub(crate) struct GlobalObservations {
     #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
     pub(crate) party_lfg_backfill_allowed: bool,
     cpu_bound: Option<bool>,
-    pub(super) talent_master_in_range: bool,
     pvp_gear_stat_rules: bool,
     show_islands_weekly_poi: bool,
     player_difficulty_change: Option<(bool, bool)>,
@@ -194,8 +193,6 @@ const QUERIES: &[(&str, RustFn)] = &[
     ("CanPartyLFGBackfill", party_lfg_backfill_allowed),
     // Retail and Forever ClientDocumentation.lua:53.
     ("IsCpuBound", cpu_bound),
-    // Retail PlayerScriptDocumentation.lua:121; Forever:130.
-    ("CheckTalentMasterDist", talent_master_in_range),
     // Retail PlayerScriptDocumentation.lua:578; Forever:699.
     ("GetPVPGearStatRules", pvp_gear_stat_rules),
     // Retail PlayerScriptDocumentation.lua:1513; Forever:1747.
@@ -301,14 +298,6 @@ fn is_inventory_item_profession_bag(state: &mut LuaState) -> LuaResult<u32> {
 fn cpu_bound(state: &mut LuaState) -> LuaResult<u32> {
     let value = borrow_state(state)?.global_observations.cpu_bound;
     state.push(value.map_or(Val::Nil, Val::Bool));
-    Ok(1)
-}
-
-fn talent_master_in_range(state: &mut LuaState) -> LuaResult<u32> {
-    let value = borrow_state(state)?
-        .global_observations
-        .talent_master_in_range;
-    state.push(Val::Bool(value));
     Ok(1)
 }
 
@@ -704,22 +693,6 @@ fn cpu_bound_observation_preserves_unknown() {
         assert(IsCpuBound() == false)
         A_Admin.SetGlobalObservations('{}')
         assert(select('#', IsCpuBound()) == 1 and IsCpuBound() == nil)
-    "#,
-        )
-        .unwrap();
-}
-
-#[cfg(test)]
-#[test]
-fn talent_master_distance_reads_supplied_result() {
-    crate::lua_api::WowLuaEnv::new()
-        .unwrap()
-        .exec(
-            r#"
-        A_Admin.SetGlobalObservations('{"talentMasterInRange":true}')
-        assert(CheckTalentMasterDist() == true)
-        A_Admin.SetGlobalObservations('{"talentMasterInRange":false}')
-        assert(CheckTalentMasterDist() == false)
     "#,
         )
         .unwrap();

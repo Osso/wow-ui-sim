@@ -1509,8 +1509,8 @@ macro_rules! build_empty_sim_state {
                 feature = "client-mists"
             ))]
             scoreboard: Default::default(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-            pending_talent_wipe: None,
+            #[cfg(not(feature = "client-mists"))]
+            talent_wipe: Default::default(),
             #[cfg(feature = "vehicle-seats")]
             vehicle_seats: Default::default(),
             chat_bubbles: Vec::new(),

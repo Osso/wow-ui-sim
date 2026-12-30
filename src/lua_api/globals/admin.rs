@@ -178,6 +178,8 @@ fn register_admin_character_services(builder: TableBuilder) -> LuaResult<TableBu
     let builder = super::real::death_release::register_admin(builder)?;
     let builder = super::real::player_actions::register_admin(builder)?;
     let builder = super::real::guild_membership::register_admin(builder)?;
+    #[cfg(not(feature = "client-mists"))]
+    let builder = super::real::talent_wipe::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = super::real::guild_rewards::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
