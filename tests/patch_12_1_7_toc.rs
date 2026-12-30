@@ -142,11 +142,17 @@ fn expected_metadata() -> [String; 5] {
     } else {
         "[RegionalTextLocale]"
     };
+    // UNKNOWN on Wrath: it has no documentation of the function, and the simulator does not have it there.
+    let optional = if ACTIVE == ClientProfile::Wrath {
+        "<no function>".to_owned()
+    } else {
+        format!("Phantom{region}")
+    };
     [
         format!("bad{game}"),
         format!("bad{family}"),
         "Stable,PhantomenUS".to_owned(),
-        format!("Phantom{region}"),
+        optional,
         region.to_owned(),
     ]
 }
@@ -156,11 +162,12 @@ fn assert_loaded_metadata(env: &WowLuaEnv) {
         .eval(
             r#"
         local name = "Blizzard_LoadLocale"
+        local optional = C_AddOns.GetAddOnOptionalDependencies
         return table.concat({
             C_AddOns.GetAddOnMetadata(name, "X-Probe"),
             C_AddOns.GetAddOnMetadata(name, "Title"),
             table.concat({ C_AddOns.GetAddOnDependencies(name) }, ","),
-            table.concat({ C_AddOns.GetAddOnOptionalDependencies(name) }, ","),
+            optional and table.concat({ optional(name) }, ",") or "<no function>",
             C_AddOns.GetAddOnMetadata(name, "X-OnlyVariable") or "<nil>",
         }, "\n")
     "#,

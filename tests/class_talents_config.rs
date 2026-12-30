@@ -139,11 +139,14 @@ fn tree_info_has_only_the_keys_of_the_client() {
             672,
             "ID=672,cannotRefund=false,gates=table,hideSingleRankNumbers=true,titleText=Skyriding",
         )
-    } else {
+    } else if cfg!(feature = "client-retail") {
         (
             672,
             "ID=672,gates=table,hideSingleRankNumbers=true,titleText=Skyriding",
         )
+    } else {
+        // No Classic export of the trees supplies a title.
+        (672, "ID=672,gates=table,hideSingleRankNumbers=true")
     };
     let keys: String = env()
         .eval(&format!(
