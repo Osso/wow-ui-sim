@@ -271,6 +271,8 @@ mod merchant_requirements;
 pub(crate) mod mists_eclipse;
 #[cfg(feature = "client-mists")]
 pub(crate) mod mists_pet_specialization;
+#[cfg(feature = "client-mists")]
+pub(crate) mod mists_pvp_queues;
 pub(crate) mod mixins;
 pub mod modifier_keys;
 pub mod mouse_probes;

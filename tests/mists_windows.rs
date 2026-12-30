@@ -380,3 +380,73 @@ fn a_war_game_challenge_is_answered_through_its_popup() {
         run(&env, &script);
     }
 }
+
+/// The buttons of the rated page need a season and a full group; the minimap menu reads the
+/// team size, the rated flag and the queue type.
+#[test]
+fn the_rated_page_queues_an_arena_team_and_a_battleground_group() {
+    let env = mists_env();
+    run(
+        &env,
+        r#"
+        A_Admin.SetPlayerLevel(90)
+        A_Admin.SetCurrentArenaSeason(15)
+        A_Admin.SetPartySize(1)
+        TogglePVPFrame()
+        PVPQueueFrame.CategoryButton2:Click()
+        assert(ConquestQueueFrame:IsVisible())
+        ConquestQueueFrame.Arena2v2:Click()
+        assert(ConquestQueueFrame.JoinButton:IsEnabled(), ConquestQueueFrame.JoinButton.tooltip)
+        ConquestQueueFrame.JoinButton:Click()
+        local status, _, _, _, _, size, rated, _, _, kind = GetBattlefieldStatus(1)
+        assert(status == 'queued' and size == 2 and rated and kind == 'ARENA')
+
+        A_Admin.SetPartySize(9)
+        ConquestQueueFrame.RatedBG:Click()
+        assert(ConquestQueueFrame.JoinButton:IsEnabled(), ConquestQueueFrame.JoinButton.tooltip)
+        ConquestQueueFrame.JoinButton:Click()
+        status, _, _, _, _, size, rated, _, _, kind = GetBattlefieldStatus(1)
+        assert(status == 'queued' and size == 0 and rated and kind == 'BATTLEGROUND')
+        "#,
+    );
+}
+
+#[test]
+fn the_bonus_page_queues_for_wintergrasp() {
+    let env = mists_env();
+    run(
+        &env,
+        r#"
+        A_Admin.SetPlayerLevel(90)
+        TogglePVPFrame()
+        HonorQueueFrame_SetType('bonus')
+        assert(GetWorldPVPQueueStatus(1) == 'none')
+        HonorQueueFrame.BonusFrame.WorldPVP1Button:Click()
+        assert(HonorQueueFrame.SoloQueueButton:IsEnabled())
+        HonorQueueFrame.SoloQueueButton:Click()
+        local status, name, id = GetWorldPVPQueueStatus(1)
+        assert(status == 'queued' and name == 'Wintergrasp' and id == 1089)
+        assert(GetWorldPVPQueueStatus(2) == 'none')
+        "#,
+    );
+}
+
+#[test]
+fn an_offered_world_battlefield_is_joined_through_its_popup() {
+    for (is_auto, popup) in [
+        (false, "ON_WORLD_PVP_QUEUE"),
+        (true, "ON_BATTLEFIELD_AUTO_QUEUE"),
+    ] {
+        let env = mists_env();
+        let script = format!(
+            "A_Admin.OfferWorldPVPQueue(1116, {is_auto})
+            local _, dialog = StaticPopup_Visible('{popup}')
+            local text = WORLD_PVP_INVITED_WARMUP:format('Tol Barad')
+            assert(dialog:GetTextFontString():GetText() == text)
+            assert(not dialog:GetButton2():IsEnabled(), 'no group')
+            dialog:GetButton1():Click()
+            assert(select(3, GetWorldPVPQueueStatus(1)) == 1116)"
+        );
+        run(&env, &script);
+    }
+}

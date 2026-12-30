@@ -50,7 +50,7 @@ mod reward_links;
 
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, create_string, create_table, table_set_num};
-use crate::lua_api::state::{BattlefieldQueue, BattlefieldStatus};
+use crate::lua_api::state::{BattlefieldQueue, BattlefieldStatus, RatedQueue};
 use crate::lua_api::state_types::LfdDungeonInfo;
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
@@ -118,7 +118,7 @@ const EMPTY_CLASSIC_SLOT: [Val; 14] = [
 ];
 
 /// Classic order (docs/specs/classic-battleground-queue.md). The queue model has no level
-/// range, team size, role, group flag or map texts.
+/// range, role, group flag or map texts.
 fn classic_battlefield_status(
     state: &mut LuaState,
     queue: &BattlefieldQueue,
@@ -129,18 +129,25 @@ fn classic_battlefield_status(
         values.extend(EMPTY_CLASSIC_SLOT);
         return values;
     }
+    let team_size = queue.rated.map_or(0, RatedQueue::arena_team_size);
+    let queue_type = if team_size == 0 {
+        "BATTLEGROUND"
+    } else {
+        "ARENA"
+    };
     values.extend([
         create_string(state, &queue.name),
         Val::Num(f64::from(queue.instance_id)),
-        // levelRangeMin, levelRangeMax, teamSize, registeredMatch, eligibleInQueue
+        // levelRangeMin, levelRangeMax
         Val::Num(0.0),
         Val::Num(0.0),
-        Val::Num(0.0),
-        Val::Bool(false),
+        Val::Num(team_size.into()),
+        // registeredMatch, eligibleInQueue
+        Val::Bool(queue.rated.is_some()),
         Val::Bool(true),
         // waitingOnOtherActivity
         Val::Bool(queue.suspended),
-        create_string(state, "BATTLEGROUND"),
+        create_string(state, queue_type),
         game_type.map_or(Val::Nil, |text| create_string(state, text)),
         // role (UNKNOWN: the native value without a role), asGroup
         Val::Nil,
@@ -233,9 +240,9 @@ fn get_battlefield_instance_run_time(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// `GetWorldPVPQueueStatus(index)` — retail returns 7 values. The sim
-/// doesn't seed world PvP queues, so every index reports the inert queue
-/// shape Blizzard UI uses for "not queued".
+/// `GetWorldPVPQueueStatus(index)` — retail returns 7 values. Only Mists can join a world PvP
+/// queue; without one, every index reports the inert queue shape.
+#[cfg(not(feature = "client-mists"))]
 fn get_world_pvp_queue_status(state: &mut LuaState) -> LuaResult<u32> {
     let status = create_string(state, "none");
     let map_name = create_string(state, "");
@@ -1143,6 +1150,7 @@ fn register_battlefield_queue_globals(lua: &mut rilua::Lua) -> crate::Result<()>
         "GetBattlefieldInstanceRunTime",
         get_battlefield_instance_run_time,
     )?;
+    #[cfg(not(feature = "client-mists"))]
     LuaApiMut::register_function(lua, "GetWorldPVPQueueStatus", get_world_pvp_queue_status)?;
     Ok(())
 }

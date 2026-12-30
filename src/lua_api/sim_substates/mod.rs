@@ -894,6 +894,24 @@ pub struct BattlefieldQueue {
     pub suspended: bool,
     /// The battleground instance that the player selected; 0 is the first available one.
     pub instance_id: i32,
+    /// None for an unrated queue.
+    pub rated: Option<RatedQueue>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RatedQueue {
+    Battleground,
+    Arena { team_size: i32 },
+}
+
+impl RatedQueue {
+    /// Zero for a battleground: the minimap menu shows each other size as an arena.
+    pub(crate) fn arena_team_size(self) -> i32 {
+        match self {
+            Self::Battleground => 0,
+            Self::Arena { team_size } => team_size,
+        }
+    }
 }
 
 impl BattlefieldQueue {

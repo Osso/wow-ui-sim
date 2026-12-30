@@ -1123,6 +1123,8 @@ macro_rules! build_empty_sim_state {
             inspect_honor: Default::default(),
             #[cfg(feature = "client-mists")]
             war_games: Default::default(),
+            #[cfg(feature = "client-mists")]
+            world_pvp_queues: Default::default(),
             #[cfg(classic_client_api)]
             classic_inspect: Default::default(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever", feature = "client-mists"))]
@@ -1793,10 +1795,10 @@ pub use super::sim_substates::{
     Keybindings, LfgListCounts, LootMethodState, MessageLogEntry, MetaPowerEntry, ModifierKeys,
     MouseButtons, NetStats, PetBattlePet, PetBattleState, PetOrder, PetSpell, PetState, PetVitals,
     QuestBounty, QuestLogEntry, QuestLogState, QuestRewardCurrency, QuestRewardItem,
-    QuestRewardSpell, QuestRewardValues, RelicSlotInfo, SelectedArtifact, TorghastState,
-    TradeState, ViewedArtifactState, VoiceChannel, VoiceChatState, VoiceMember, WowLabsAreaInfo,
-    WowLabsCircleInfo, WowLabsDataManagerState, WowLabsMatchmakingState, WowLabsPartyInvite,
-    WowLabsPartyMember, WowLabsPoint, WowLabsState,
+    QuestRewardSpell, QuestRewardValues, RatedQueue, RelicSlotInfo, SelectedArtifact,
+    TorghastState, TradeState, ViewedArtifactState, VoiceChannel, VoiceChatState, VoiceMember,
+    WowLabsAreaInfo, WowLabsCircleInfo, WowLabsDataManagerState, WowLabsMatchmakingState,
+    WowLabsPartyInvite, WowLabsPartyMember, WowLabsPoint, WowLabsState,
 };
 
 pub use sim_game_rules::{GameRuleKey, GameRuleValue, GameRulesState};
