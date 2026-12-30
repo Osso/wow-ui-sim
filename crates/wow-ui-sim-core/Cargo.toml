@@ -94,6 +94,8 @@ pollster = "0.4"
 tempfile = "3"
 
 [features]
+# Dev-dependencies can enable test-only observations without changing stock builds.
+test-support = []
 optional-tests = []
 tools = []
 ellesmere-acceptance = ["client-wowforever"]
