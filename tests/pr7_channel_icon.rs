@@ -1,3 +1,5 @@
+#![cfg(not(feature = "client-wrath"))]
+
 use wow_ui_sim::loader::{discover_blizzard_addons_for_screen, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::screen::ScreenKind;

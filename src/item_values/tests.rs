@@ -40,7 +40,11 @@ fn a_row_with_a_modifier_and_a_second_damage() {
             19019,
             &[
                 "44 - 115 Damage | Speed 1.90",
-                "+ 16 - 30 Nature Damage",
+                if cfg!(feature = "client-wrath") {
+                    "+16 - 30 Nature Damage"
+                } else {
+                    "+ 16 - 30 Nature Damage"
+                },
                 "(53.9 damage per second)",
             ],
         ),

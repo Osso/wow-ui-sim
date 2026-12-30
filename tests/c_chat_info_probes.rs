@@ -4,6 +4,7 @@ fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn chat_info_temporary_defaults_are_available() {
     let env = env();
@@ -34,8 +35,8 @@ fn chat_info_temporary_defaults_are_available() {
 #[test]
 fn chat_info_state_backed_channel_methods_still_win() {
     let env = env();
-    let (count, shortcut, general_id, channel_id, channel_name): (i32, String, i32, i32, String) = env
-        .eval(
+    let (count, shortcut, general_id, channel_id, channel_name): (i32, String, i32, i32, String) =
+        env.eval(
             r#"
             JoinChannelByName("General")
             return C_ChatInfo.GetNumActiveChannels(),

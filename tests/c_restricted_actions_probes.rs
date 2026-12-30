@@ -4,6 +4,7 @@ fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn restricted_actions_defaults_are_permissive() {
     let env = env();

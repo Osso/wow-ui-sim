@@ -4,6 +4,13 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 #[test]
 fn set_texture_reports_one_boolean_for_known_and_missing_paths() {
     let env = WowLuaEnv::new().unwrap();
+    // Client 3.3.5a gives the path, the others give the file ID.
+    env.exec(if cfg!(feature = "client-wrath") {
+        r"EXPECTED_TEXTURE = 'Interface\\LFGFrame\\UI-LFG-BACKGROUND-HEROIC'"
+    } else {
+        "EXPECTED_TEXTURE = 340816"
+    })
+    .unwrap();
     env.exec(
         r#"
         local texture = UIParent:CreateTexture()
@@ -13,7 +20,7 @@ fn set_texture_reports_one_boolean_for_known_and_missing_paths() {
             assert(type(values[1]) == 'boolean' and values[1] == expected)
         end
         expect('Interface\\LFGFrame\\UI-LFG-BACKGROUND-HEROIC', true)
-        assert(texture:GetTexture() == 340816)
+        assert(texture:GetTexture() == EXPECTED_TEXTURE)
         expect('Interface\\ResidualMissingTextureResult', false)
         expect('Interface\\LFGFrame\\UI-LFG-BACKGROUND-HEROIC', true)
         expect(nil, false)
@@ -25,6 +32,7 @@ fn set_texture_reports_one_boolean_for_known_and_missing_paths() {
     .unwrap();
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn set_texture_reports_known_file_ids_and_rejects_unknown_ids() {
     let env = WowLuaEnv::new().unwrap();

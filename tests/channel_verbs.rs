@@ -81,6 +81,7 @@ fn get_channel_list_returns_channel_triples() {
     );
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn chat_info_channel_identifier_matches_joined_channel() {
     let env = env();

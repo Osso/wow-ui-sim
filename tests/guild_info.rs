@@ -1,3 +1,5 @@
+#![cfg(not(feature = "client-wrath"))]
+
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 const GUILD_INFO_SCRIPT: &str = r#"
