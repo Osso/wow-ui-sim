@@ -1,17 +1,24 @@
 //! StatusBar widget methods.
 
 use super::shared::{opt_f32, rgba_from_stack, val_to_bool, val_to_f64};
+use super::texture::{
+    AtlasLayout, apply_atlas_to_frame, asset_atlas, atlas_slot_tex_coords, resolve_texture_value,
+    store_texture_file,
+};
+use crate::lua_api::SimState;
+use crate::lua_api::frame::methods::button_anchor_hierarchy::apply_parent_change;
+use crate::lua_api::frame::methods::methods_helpers::texture_object_argument;
 use crate::lua_api::frame::methods::secret_origin::{require_readable, require_timing_readable};
 use crate::lua_api::globals::lua_duration_object::{
     duration_has_secret_values, is_duration_object,
 };
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, extract_frame_id, frame_id_from_stack, frame_ref,
-    get_or_create_frame_fields, sync_child_to_rilua, table_get_static, table_set_static,
-    val_to_string,
+    borrow_state, borrow_state_mut, frame_id_from_stack, frame_ref, get_or_create_frame_fields,
+    table_get_static, table_set_static,
 };
 use crate::lua_bridge::{IntoStack, stack_val, table_set_rust_fn};
-use crate::widget::{VertexColor, WidgetType};
+use crate::widget::statusbar_fill::{FILL_REVERSE, FILL_STANDARD};
+use crate::widget::{DrawLayer, VertexColor, WidgetType};
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
@@ -22,6 +29,8 @@ use rilua::{LuaResult, Val};
 // ---------------------------------------------------------------------------
 
 const TIMER_DURATION_FIELD: &str = "__statusbar_timer_duration";
+/// `Enum.StatusBarTimerDirection.RemainingTime`.
+const REMAINING_TIME: f64 = 1.0;
 
 pub(super) fn statusbar_child_id(sim: &crate::lua_api::SimState, id: u64) -> Option<u64> {
     let bar_id = sim.widgets.get(id)?.statusbar_bar_id?;
@@ -31,132 +40,80 @@ pub(super) fn statusbar_child_id(sim: &crate::lua_api::SimState, id: u64) -> Opt
         .then_some(bar_id)
 }
 
-/// Resolve or create the bar-texture child, returning its id.
-/// Returns `None` if `texture_val` is `Val::Nil` and no bar exists yet.
-fn resolve_bar_id(state: &mut LuaState, id: u64, texture_val: rilua::Val) -> LuaResult<u64> {
-    let existing = {
-        let sim = borrow_state(state)?;
-        statusbar_child_id(&sim, id)
-    };
-    if let Some(bar_id) = existing {
-        return Ok(bar_id);
-    }
-    if let Some(texture_id) = extract_frame_id(state, texture_val) {
-        return Ok(texture_id);
-    }
-    create_bar_texture_child(state, id)
+/// The duration object that `SetTimerDuration` stored on the bar.
+pub(super) fn timer_duration(state: &mut LuaState, id: u64) -> Val {
+    let fields = get_or_create_frame_fields(state, id);
+    table_get_static(state, fields, TIMER_DURATION_FIELD)
 }
 
-/// Create a new Texture child named "BarTexture" under `id`.
-fn create_bar_texture_child(state: &mut LuaState, id: u64) -> LuaResult<u64> {
-    let mut child = crate::widget::Frame::new(WidgetType::Texture, None, Some(id));
-    child.parent_key = Some("BarTexture".to_string());
-    let child_id = child.id;
+/// Make an empty texture that `put_fill_on_bar` then makes the fill of the bar.
+fn create_fill(sim: &mut SimState, id: u64) -> u64 {
+    let fill = crate::widget::Frame::new(WidgetType::Texture, None, Some(id));
+    let fill_id = fill.id;
+    sim.widgets.register(fill);
+    sim.widgets.add_child(id, fill_id);
+    fill_id
+}
+
+/// Hide the texture, then show it as the fill of the bar at ARTWORK 0. It keeps its points; a bar
+/// that had it as fill forgets it (clean-room answer 449, parts 1 to 3).
+fn put_fill_on_bar(sim: &mut SimState, id: u64, fill: u64) {
+    sim.widgets.set_visible(fill, false);
+    let old_parent = sim.widgets.get(fill).and_then(|texture| texture.parent_id);
+    if old_parent != Some(id) {
+        if let Some(old_bar) = old_parent.and_then(|parent| sim.widgets.get_mut(parent))
+            && old_bar.statusbar_bar_id == Some(fill)
+        {
+            old_bar.statusbar_bar_id = None;
+        }
+        apply_parent_change(sim, fill, Some(id));
+    }
+    if let Some(texture) = sim.widgets.get_mut_visual(fill) {
+        texture.draw_layer = DrawLayer::Artwork;
+        texture.draw_sub_layer = 0;
+    }
+    if let Some(bar) = sim.widgets.get_mut_visual(id) {
+        bar.statusbar_bar_id = Some(fill);
+    }
+    sim.widgets.set_visible(fill, true);
+    sim.invalidate_strata_buckets();
+    super::statusbar_fill::place_new_fill(sim, id, fill);
+}
+
+/// Another texture object replaces the fill, which stays a hidden child with its points.
+fn replace_fill(sim: &mut SimState, id: u64, new_fill: u64) {
+    let present = statusbar_child_id(sim, id);
+    if present == Some(new_fill) {
+        return;
+    }
+    if let Some(old_fill) = present {
+        sim.widgets.set_visible(old_fill, false);
+    }
+    put_fill_on_bar(sim, id, new_fill);
+}
+
+/// Give the fill, or a new one, an image. `None` keeps the present image.
+fn set_fill_image(sim: &mut SimState, id: u64, image: Option<FillImage>) {
+    let fill = statusbar_child_id(sim, id).unwrap_or_else(|| create_fill(sim, id));
+    if let Some(image) = image {
+        store_fill_image(sim, fill, image);
+    }
+    put_fill_on_bar(sim, id, fill);
+}
+
+/// Path or atlas name, and file ID.
+type FillImage = (Option<String>, Option<i64>);
+
+fn store_fill_image(sim: &mut SimState, fill: u64, (path, file_id): FillImage) {
+    if let Some(name) = path.as_deref()
+        && let Some(lookup) = asset_atlas(name)
     {
-        let mut sim = borrow_state_mut(state)?;
-        sim.widgets.register(child);
-        sim.widgets.add_child(id, child_id);
-        if let Some(parent) = sim.widgets.get_mut_visual(id) {
-            parent.statusbar_bar_id = Some(child_id);
-            parent
-                .children_keys
-                .insert("BarTexture".to_string(), child_id);
-        }
-        sim.invalidate_strata_buckets();
+        let coords = atlas_slot_tex_coords(lookup.info);
+        let layout = AtlasLayout::default();
+        apply_atlas_to_frame(&mut sim.widgets, fill, name, &lookup, coords, layout);
+    } else {
+        store_texture_file(sim, fill, path, file_id);
     }
-    sync_child_to_rilua(state, id, "BarTexture", child_id)?;
-    Ok(child_id)
-}
-
-/// Write the texture path/file-id onto the bar child and update parent bookkeeping.
-fn apply_bar_texture(
-    sim: &mut crate::lua_api::SimState,
-    id: u64,
-    bar_id: u64,
-    path: Option<String>,
-    file_id: Option<i64>,
-) {
-    if let Some(parent) = sim.widgets.get_mut_visual(id) {
-        parent.statusbar_bar_id = Some(bar_id);
-        parent.statusbar_texture_path = path.clone();
-        parent
-            .children_keys
-            .insert("BarTexture".to_string(), bar_id);
-    }
-    let rotates = sim
-        .widgets
-        .get(id)
-        .is_some_and(|f| f.statusbar_rotates_texture);
-    if let Some(bar) = sim.widgets.get_mut_visual(bar_id) {
-        bar.parent_id = Some(id);
-        bar.parent_key = Some("BarTexture".to_string());
-        bar.texture_file_data_id = file_id;
-        bar.color_texture = None;
-        apply_statusbar_texture_source(bar, path);
-        if rotates {
-            apply_bar_texture_rotation(bar, true);
-        }
-    }
-}
-
-fn adopt_bar_texture(sim: &mut crate::lua_api::SimState, id: u64, bar_id: u64) {
-    let inherited_path = sim
-        .widgets
-        .get(bar_id)
-        .and_then(|bar| bar.atlas.clone().or_else(|| bar.texture.clone()));
-
-    if let Some(parent) = sim.widgets.get_mut_visual(id) {
-        parent.statusbar_bar_id = Some(bar_id);
-        parent.statusbar_texture_path = inherited_path;
-        parent
-            .children_keys
-            .insert("BarTexture".to_string(), bar_id);
-    }
-
-    let rotates = sim
-        .widgets
-        .get(id)
-        .is_some_and(|f| f.statusbar_rotates_texture);
-    if let Some(bar) = sim.widgets.get_mut_visual(bar_id) {
-        bar.parent_id = Some(id);
-        bar.parent_key = Some("BarTexture".to_string());
-        if rotates {
-            apply_bar_texture_rotation(bar, true);
-        }
-    }
-}
-
-fn apply_bar_texture_rotation(bar: &mut crate::widget::Frame, rotates: bool) {
-    bar.tex_coords_quad = rotates.then_some([0.0, 1.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0]);
-}
-
-fn apply_statusbar_texture_source(frame: &mut crate::widget::Frame, path: Option<String>) {
-    let Some(path) = path else {
-        frame.texture = None;
-        frame.atlas = None;
-        frame.tex_coords = None;
-        frame.atlas_tex_coords = None;
-        return;
-    };
-
-    if let Some(info) = crate::atlas::get_render_atlas_info(&path) {
-        let tex_coords = (
-            info.info.left_tex_coord,
-            info.info.right_tex_coord,
-            info.info.top_tex_coord,
-            info.info.bottom_tex_coord,
-        );
-        frame.atlas = Some(path);
-        frame.texture = Some(info.info.file.to_string());
-        frame.tex_coords = Some(tex_coords);
-        frame.atlas_tex_coords = Some(tex_coords);
-        return;
-    }
-
-    frame.texture = Some(path);
-    frame.atlas = None;
-    frame.tex_coords = None;
-    frame.atlas_tex_coords = None;
 }
 
 // ---------------------------------------------------------------------------
@@ -238,25 +195,25 @@ pub(super) fn set_color_fill(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(super) fn set_status_bar_texture(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let texture_val = stack_val(state, 2);
-    let texture_is_userdata = extract_frame_id(state, texture_val).is_some();
-    let texture_has_path = val_to_string(state, texture_val).is_some();
-    let preserves_existing_source = texture_is_userdata && !texture_has_path;
-    let bar_id = resolve_bar_id(state, id, texture_val)?;
-    let path = val_to_string(state, texture_val);
-    let file_id = match texture_val {
-        Val::Num(value) => Some(value as i64),
-        _ => None,
-    };
-    let mut sim = borrow_state_mut(state)?;
-    if preserves_existing_source && file_id.is_none() {
-        adopt_bar_texture(&mut sim, id, bar_id);
+    let usage = "local success = self:SetStatusBarTexture(asset)";
+    let is_set = if let Some(texture) = texture_object_argument(state, usage)? {
+        replace_fill(&mut *borrow_state_mut(state)?, id, texture);
+        true
     } else {
-        apply_bar_texture(&mut sim, id, bar_id, path, file_id);
-    }
-    drop(sim);
-    state.push(Val::Bool(true));
+        let image = fill_image(state, stack_val(state, 2));
+        let is_set = matches!(&image, Some((Some(_), _)));
+        set_fill_image(&mut *borrow_state_mut(state)?, id, image);
+        is_set
+    };
+    // The return value of Wrath was not read; it stays true.
+    state.push(Val::Bool(is_set || cfg!(feature = "client-wrath")));
     Ok(1)
+}
+
+/// The image that `asset` names. nil and "" name none; file ID 0 is an empty image.
+fn fill_image(state: &LuaState, asset: Val) -> Option<FillImage> {
+    resolve_texture_value(state, asset)
+        .filter(|(path, _)| path.is_some() || matches!(asset, Val::Num(_)))
 }
 
 pub(super) fn get_status_bar_texture(state: &mut LuaState) -> LuaResult<u32> {
@@ -285,12 +242,7 @@ pub(super) fn set_fill_style(state: &mut LuaState) -> LuaResult<u32> {
             ));
         }
     };
-    let mut sim = borrow_state_mut(state)?;
-    let frame = sim
-        .widgets
-        .get_mut_visual(id)
-        .ok_or_else(|| rilua::runtime_error("StatusBar frame no longer exists"))?;
-    frame.statusbar_fill_style = style;
+    set_statusbar_fill_style(&mut *borrow_state_mut(state)?, id, style);
     Ok(0)
 }
 
@@ -310,15 +262,25 @@ pub(super) fn get_fill_style(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn set_reverse_fill(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let reverse = val_to_bool(stack_val(state, 2));
-    let mut sim = borrow_state_mut(state)?;
-    if let Some(f) = sim.widgets.get_mut_visual(id) {
-        f.statusbar_reverse_fill = reverse;
-    }
+    let style = if reverse { FILL_REVERSE } else { FILL_STANDARD };
+    set_statusbar_fill_style(&mut *borrow_state_mut(state)?, id, style);
     Ok(0)
 }
 
+pub(super) fn set_statusbar_fill_style(sim: &mut crate::lua_api::SimState, id: u64, style: u8) {
+    if let Some(bar) = sim.widgets.get_mut_visual(id) {
+        bar.statusbar_fill_style = style;
+    }
+    sim.widgets.mark_statusbar_fill(id);
+}
+
 pub(super) fn get_reverse_fill(state: &mut LuaState) -> LuaResult<u32> {
-    false.into_stack(state)
+    let id = frame_id_from_stack(state, 1)?;
+    let reverse = borrow_state(state)?
+        .widgets
+        .get(id)
+        .is_some_and(|bar| bar.statusbar_fill_style == FILL_REVERSE);
+    reverse.into_stack(state)
 }
 
 pub(super) fn get_interpolated_value(state: &mut LuaState) -> LuaResult<u32> {
@@ -354,6 +316,7 @@ pub(super) fn set_to_target_value(state: &mut LuaState) -> LuaResult<u32> {
             f.statusbar_interpolated_value = target;
         }
     }
+    sim.widgets.mark_statusbar_fill(id);
     Ok(0)
 }
 
@@ -372,9 +335,13 @@ pub(super) fn set_timer_duration(state: &mut LuaState) -> LuaResult<u32> {
     require_readable(state, secret)?;
     let fields = get_or_create_frame_fields(state, id);
     table_set_static(state, fields, TIMER_DURATION_FIELD, duration);
-    if let Some(frame) = borrow_state_mut(state)?.widgets.get_mut(id) {
+    let direction = u8::from(stack_val(state, 4) == Val::Num(REMAINING_TIME));
+    let mut sim = borrow_state_mut(state)?;
+    if let Some(frame) = sim.widgets.get_mut(id) {
         frame.secret_timing = secret;
+        frame.statusbar_timer_direction = is_duration_object(state, duration).then_some(direction);
     }
+    sim.widgets.mark_statusbar_fill(id);
     Ok(0)
 }
 
@@ -466,15 +433,10 @@ pub(super) fn set_rotates_texture(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(super) fn set_statusbar_rotation(sim: &mut crate::lua_api::SimState, id: u64, rotates: bool) {
-    let bar_id = statusbar_child_id(sim, id);
     if let Some(frame) = sim.widgets.get_mut_visual(id) {
         frame.statusbar_rotates_texture = rotates;
     }
-    if let Some(bar_id) = bar_id
-        && let Some(bar) = sim.widgets.get_mut_visual(bar_id)
-    {
-        apply_bar_texture_rotation(bar, rotates);
-    }
+    sim.widgets.mark_statusbar_fill(id);
 }
 
 // Aliases
@@ -494,29 +456,51 @@ pub(super) fn get_status_bar_desaturated(state: &mut LuaState) -> LuaResult<u32>
 // register_statusbar
 // ---------------------------------------------------------------------------
 
-#[cfg(feature = "retail-12-1-0")]
+/// `Enum.StatusBarRenderMode.Radial`.
+#[cfg(modern_retail_api)]
+const RENDER_MODE_RADIAL: f64 = 1.0;
+
+#[cfg(modern_retail_api)]
 fn set_render_mode(state: &mut LuaState) -> LuaResult<u32> {
     let id = crate::lua_api::methods::frame_id_from_stack(state, 1)?;
-    let fields = crate::lua_api::methods::get_or_create_frame_fields(state, id);
-    let value = crate::lua_bridge::stack_val(state, 2);
-    let mode = crate::lua_api::methods::val_to_string(state, value)
-        .map(|mode| crate::lua_api::methods::create_string(state, &mode))
-        .unwrap_or(value);
-    crate::lua_api::methods::table_set(state, fields, "__statusBarRenderMode", mode);
+    let radial = is_radial_mode_argument(state)?;
+    let mut sim = borrow_state_mut(state)?;
+    if !sim.widgets.set_radial_statusbar(id, radial) {
+        return Ok(0);
+    }
+    // The linear mode draws the whole texture again.
+    if let Some(fill) = statusbar_child_id(&sim, id).filter(|_| !radial) {
+        sim.widgets.clear_radial_progress(fill);
+    }
+    sim.widgets.mark_statusbar_fill(id);
     Ok(0)
 }
 
-#[cfg(feature = "retail-12-1-0")]
+/// VERIFIED (answer 499): a string counts as its number, or as 0 without one. Only the low
+/// byte of the integer is checked and used.
+#[cfg(modern_retail_api)]
+fn is_radial_mode_argument(state: &LuaState) -> LuaResult<bool> {
+    use crate::lua_api::globals::real::stdlib_arguments::{coerce_number, usage_error};
+
+    const USAGE: &str = "Usage: self:SetRenderMode(renderMode)";
+    let value = stack_val(state, 2);
+    let mode = match coerce_number(state, value) {
+        Some(mode) => mode,
+        None if matches!(value, Val::Str(_)) => 0.0,
+        None => return Err(usage_error(state, 2, USAGE)),
+    };
+    match mode as i64 as u8 {
+        0 => Ok(false),
+        1 => Ok(true),
+        _ => Err(usage_error(state, 2, USAGE)),
+    }
+}
+
+#[cfg(modern_retail_api)]
 fn get_render_mode(state: &mut LuaState) -> LuaResult<u32> {
     let id = crate::lua_api::methods::frame_id_from_stack(state, 1)?;
-    let fields = crate::lua_api::methods::get_or_create_frame_fields(state, id);
-    let mode = crate::lua_api::methods::table_get(state, fields, "__statusBarRenderMode");
-    if matches!(mode, Val::Nil) {
-        let default_mode = crate::lua_api::methods::create_string(state, "Standard");
-        state.push(default_mode);
-    } else {
-        state.push(mode);
-    }
+    let radial = borrow_state(state)?.widgets.is_radial_statusbar(id);
+    state.push(Val::Num(if radial { RENDER_MODE_RADIAL } else { 0.0 }));
     Ok(1)
 }
 
@@ -539,9 +523,9 @@ pub(super) const STATUSBAR_METHODS: &[(&str, rilua::vm::closure::RustFn)] = &[
     ("SetTimerDuration", set_timer_duration),
     ("GetTimerDuration", get_timer_duration),
     // Render mode
-    #[cfg(feature = "retail-12-1-0")]
+    #[cfg(modern_retail_api)]
     ("SetRenderMode", set_render_mode),
-    #[cfg(feature = "retail-12-1-0")]
+    #[cfg(modern_retail_api)]
     ("GetRenderMode", get_render_mode),
     // Desaturation
     ("SetStatusBarDesaturated", set_desaturated),

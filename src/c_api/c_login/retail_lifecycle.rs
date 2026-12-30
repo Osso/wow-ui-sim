@@ -1,6 +1,10 @@
 //! Retail Glue login teardown and character-list completion state (R88aa).
 
+use super::character_roster::slots_for_sim;
+use super::{LIST_STEP, is_connected_to_wow};
+use crate::c_api::c_character_creation::classic_glue::{EventArg, LIST_EVENT, defer};
 use crate::c_api::ensure_namespace;
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, table_set_static};
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_bridge::table_set_rust_fn_static;
@@ -9,6 +13,9 @@ use rilua::{LuaApiMut, LuaResult, Val};
 
 use super::LoginState;
 
+/// The last event of a list retrieval.
+pub(super) const LIST_RESULT_EVENT: &str = "CHARACTER_LIST_RETRIEVAL_RESULT";
+
 #[derive(Debug, Default)]
 pub(super) struct RetailGlueState {
     pub(super) login_cancellation_recorded: bool,
@@ -16,6 +23,8 @@ pub(super) struct RetailGlueState {
     login_error: Option<String>,
     /// Empty offline state. R88aa proves the 0/1 transitions, not startup timing.
     pub(super) character_list_completion_state: i32,
+    /// A list request is out and its result is not handled yet (answer 465).
+    character_list_requested: bool,
 }
 
 pub(super) fn update_screen_registration(state: &mut LuaState, is_glue: bool) -> LuaResult<()> {
@@ -30,11 +39,6 @@ pub(super) fn update_screen_registration(state: &mut LuaState, is_glue: bool) ->
             "DisconnectFromServer",
             disconnect_from_server,
         )?;
-        LuaApiMut::register_function(
-            state,
-            "IsCharacterListUpdatePending",
-            is_character_list_update_pending,
-        )
     } else {
         table_set_static(
             state,
@@ -42,17 +46,95 @@ pub(super) fn update_screen_registration(state: &mut LuaState, is_glue: bool) ->
             "DisconnectFromServer",
             Val::Nil,
         );
-        LuaApiMut::set_global_val(state, "IsCharacterListUpdatePending", Val::Nil)
     }
+    update_list_query_registration(state, is_glue)
+}
+
+/// Glue global of Retail, PTR, Forever and Mists (VERIFIED, answer 370).
+/// INFERRED for Era and Anniversary, which call it from the same Classic file.
+pub(super) fn update_list_query_registration(state: &mut LuaState, is_glue: bool) -> LuaResult<()> {
+    const GLOBALS: [(&str, rilua::RustFn); 2] = [
+        (
+            "IsCharacterListUpdatePending",
+            is_character_list_update_pending,
+        ),
+        ("GetCharacterListUpdate", get_character_list_update),
+    ];
+    for (name, function) in GLOBALS {
+        if is_glue {
+            LuaApiMut::register_function(state, name, function)?;
+        } else {
+            LuaApiMut::set_global_val(state, name, Val::Nil)?;
+        }
+    }
+    // PTR and Forever only (VERIFIED, answer 465).
+    if is_glue && matches!(ACTIVE, ClientProfile::Ptr | ClientProfile::WowForever) {
+        LuaApiMut::register_function(state, "IsRetrievingCharacters", is_retrieving_characters)
+    } else {
+        LuaApiMut::set_global_val(state, "IsRetrievingCharacters", Val::Nil)
+    }
+}
+
+fn get_character_list_update(state: &mut LuaState) -> LuaResult<u32> {
+    let login_retrieves_list = {
+        let mut sim = borrow_state_mut(state)?;
+        mark_character_list_pending(&mut sim.glue_login);
+        sim.glue_login.pending_step == LIST_STEP
+    };
+    // Startup also requests the list on the login screen, where none arrives.
+    // A login that already retrieves the list answers the request too (INFERRED).
+    if is_connected_to_wow(state)? && !login_retrieves_list {
+        request_character_list(state)?;
+    }
+    Ok(0)
+}
+
+/// The roster is local, so the whole retrieval arrives on the next timer pass,
+/// in the native order of a Mists deletion (VERIFIED, answer 167). INFERRED for
+/// a request and for the other clients.
+pub(crate) fn request_character_list(state: &mut LuaState) -> LuaResult<()> {
+    let count = slots_for_sim(&*borrow_state(state)?).len();
+    send_character_list_request(&mut borrow_state_mut(state)?.glue_login);
+    defer(state, "CHARACTER_LIST_RETRIEVING", Vec::new())?;
+    let selected = vec![EventArg::SelectedCharacter];
+    defer(state, "UPDATE_SELECTED_CHARACTER", selected)?;
+    defer(state, LIST_EVENT, vec![EventArg::Number(count as f64)])?;
+    let succeeded = vec![EventArg::Bool(true)];
+    defer(state, LIST_RESULT_EVENT, succeeded)
 }
 
 pub(super) fn mark_character_list_pending(login: &mut LoginState) {
     login.retail_glue.character_list_completion_state = 0;
 }
 
-pub(super) fn complete_character_list(login: &mut LoginState) {
+/// The request goes out, before `CHARACTER_LIST_RETRIEVING`.
+pub(super) fn send_character_list_request(login: &mut LoginState) {
+    login.retail_glue.character_list_requested = true;
+}
+
+/// The state change that comes before each event of a list result: the list is complete before
+/// `CHARACTER_LIST_UPDATE`, and the request ends after it, before the result event
+/// (VERIFIED PTR; order VERIFIED Retail and Forever; INFERRED Classic; answers 370 and 465).
+pub(crate) fn apply_list_event(login: &mut LoginState, event: &str) {
+    match event {
+        LIST_EVENT => complete_character_list(login),
+        LIST_RESULT_EVENT => login.retail_glue.character_list_requested = false,
+        _ => {}
+    }
+}
+
+fn complete_character_list(login: &mut LoginState) {
     login.retail_glue.character_list_completion_state = 0;
     login.retail_glue.character_list_completion_state = 1;
+}
+
+fn is_retrieving_characters(state: &mut LuaState) -> LuaResult<u32> {
+    let requested = borrow_state(state)?
+        .glue_login
+        .retail_glue
+        .character_list_requested;
+    state.push(Val::Bool(requested));
+    Ok(1)
 }
 
 fn is_character_list_update_pending(state: &mut LuaState) -> LuaResult<u32> {

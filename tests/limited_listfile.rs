@@ -16,12 +16,19 @@ fn bundled_limited_listfile_resolves_common_assets_case_insensitively() {
 
 #[test]
 fn bundled_limited_listfile_resolves_forever_character_tab_icons() {
-    // Verified against the active Forever 1.60.1.69977 CASC root name hashes.
+    // The first four: verified against the active Forever 1.60.1.69977 CASC root name hashes.
     for (name, fdid) in [
         ("Currency", 8197078),
         ("Honor_Alliance", 8197097),
         ("Reputation2", 8197103),
         ("Stats", 8197104),
+        ("Bank", 8197077),
+        ("GroupBrowsing", 8197095),
+        ("GroupFinder", 8197096),
+        ("Honor_Horde", 8197098),
+        ("Professions", 8197101),
+        ("ToyBox", 8197120),
+        ("WhoList", 8197123),
     ] {
         let path = format!("Interface\\Icons\\INV_SideTab_{name}_c60");
         assert_eq!(

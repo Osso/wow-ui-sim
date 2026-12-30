@@ -45,6 +45,12 @@ use std::path::{Path, PathBuf};
 use wow_ui_sim::loader::{find_toc_file, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+/// Start or end the state of the XML inside `<ScopedModifier forbidden="true">`.
+pub fn set_xml_forbidden_scope(env: &WowLuaEnv, active: bool) {
+    let scope = active.then_some(wow_ui_sim::widget::ForbiddenCreation::XmlScope);
+    env.state().borrow_mut().widgets.forbidden_creation = scope;
+}
+
 /// Declare bindings as a client's binding file does, for a test that does not
 /// load the Blizzard UI: load a `Bindings.xml` that holds `declarations`.
 pub fn declare_bindings(env: &WowLuaEnv, declarations: &str) {
@@ -458,13 +464,13 @@ pub fn restricted_addon_env() -> WowLuaEnv {
 
 /// Explicit Forever scenario: the player has no outfits. Camelot's spellbook
 /// creates a transmog category (Camelot/SpellBook/Blizzard_SpellBookFrame.lua:138+).
-/// Transmog is unavailable in this scenario, explicitly supplied as required by
-/// transmog-availability.md and Blizzard_SpellBookCategory.lua:506+.
+/// Transmog is not available in this scenario (Blizzard_SpellBookCategory.lua:506+).
 #[cfg(feature = "client-wowforever")]
 pub fn supply_empty_forever_spellbook_outfits(env: &WowLuaEnv) {
+    env.exec("A_Admin.SetGameRule('TransmogEnabled', nil)")
+        .expect("remove the transmog rule");
     let mut state = env.state().borrow_mut();
     state.transmog_outfit_catalog.entries.clear();
-    state.transmog_availability.enabled = Some(false);
 }
 
 #[cfg(not(feature = "client-wowforever"))]
@@ -545,9 +551,6 @@ pub fn load_startup_addon_as_production(
     };
     let result = load_startup_addon(&env.loader_env(), toc_path, kind, None)
         .unwrap_or_else(|error| panic!("load startup {name}: {error}"));
-    if name == "Blizzard_EnvironmentCleanup" {
-        env.restore_post_cleanup_globals();
-    }
     if kind == StartupAddonLoadKind::Full && !fires_addon_loaded_before_followers() {
         fire_original_addon_loaded(env, name);
     }
@@ -672,11 +675,25 @@ pub fn env_with_tooltip_data() -> WowLuaEnv {
     env
 }
 
+/// A model scene of the active client: `SCENE_ID`, its number of actors and script tags of them.
+/// `SCENE_TAG` is one of these tags. The only Era scene with an actor has one item.
+#[cfg(not(feature = "client-wrath"))]
+const MODEL_SCENE: &str = if cfg!(feature = "client-wowforever") {
+    "SCENE_ID, SCENE_ACTORS, SCENE_TAGS = 290, 12, {'player', 'tauren-male', 'scourge-female'}; SCENE_TAG = SCENE_TAGS[3]"
+} else if cfg!(feature = "client-mists") {
+    "SCENE_ID, SCENE_ACTORS, SCENE_TAGS = 290, 19, {'player', 'tauren-male', 'goblin-female'}; SCENE_TAG = SCENE_TAGS[3]"
+} else if cfg!(any(feature = "client-era", feature = "client-anniversary")) {
+    "SCENE_ID, SCENE_ACTORS, SCENE_TAGS = 10, 1, {'item'}; SCENE_TAG = SCENE_TAGS[1]"
+} else {
+    "SCENE_ID, SCENE_ACTORS, SCENE_TAGS = 727, 16, {'player', 'voidelf-female', 'earthendwarf-female'}; SCENE_TAG = SCENE_TAGS[2]"
+};
+
 /// The original panel templates and `NewScene(name)`: a ModelScene with the original `ModelSceneMixin`.
 /// The Wrath client does not ship that mixin.
 #[cfg(not(feature = "client-wrath"))]
 pub fn env_with_model_scenes() -> WowLuaEnv {
     let env = env_with_shared_xml();
+    env.exec(MODEL_SCENE).expect("choose the scene");
     env.exec(
         r#"
         function NewScene(name)

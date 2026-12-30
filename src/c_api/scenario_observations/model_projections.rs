@@ -216,14 +216,14 @@ fn set_slot_sources_share_existing_transmog_catalog() {
         .unwrap()
         .exec(
             r#"
-        A_Admin.SetTransmogSetSlotSources('{"setId":71,"slot":0,"sources":[101,102]}')
-        A_Admin.SetTransmogSetSlotSources('{"setId":71,"slot":1,"sources":[103]}')
-        assert(table.concat(C_TransmogSets.GetSourceIDsForSlot(71,0), ',') == '101,102')
-        assert(table.concat(C_TransmogSets.GetSourceIDsForSlot(71,1), ',') == '103')
+        A_Admin.SetTransmogSetSlotSources('{"setId":71,"slot":1,"sources":[101,102]}')
+        A_Admin.SetTransmogSetSlotSources('{"setId":71,"slot":3,"sources":[103]}')
+        assert(table.concat(C_TransmogSets.GetSourceIDsForSlot(71,1), ',') == '101,102')
+        assert(table.concat(C_TransmogSets.GetSourceIDsForSlot(71,3), ',') == '103')
         assert(table.concat(C_TransmogOutfitInfo.GetSourceIDsForSlot(71,0), ',') == '101,102')
-        A_Admin.SetTransmogSetSlotSources('{"setId":71,"slot":0,"sources":[201]}')
-        assert(table.concat(C_TransmogSets.GetSourceIDsForSlot(71,0), ',') == '201')
-        assert(table.concat(C_TransmogSets.GetSourceIDsForSlot(71,1), ',') == '103')
+        A_Admin.SetTransmogSetSlotSources('{"setId":71,"slot":1,"sources":[201]}')
+        assert(table.concat(C_TransmogSets.GetSourceIDsForSlot(71,1), ',') == '201')
+        assert(table.concat(C_TransmogSets.GetSourceIDsForSlot(71,3), ',') == '103')
     "#,
         )
         .unwrap();

@@ -69,11 +69,7 @@ fn capture_render_rects(
     assert_close(slider.effective_scale, ancestor_scale);
     assert_close(thumb.scale, thumb_scale);
     assert_close(thumb.effective_scale, ancestor_scale * thumb_scale);
-    let list = build_render_list(
-        &[slider_id, thumb_id],
-        &state.widgets,
-        (state.screen_width, state.screen_height),
-    );
+    let list = build_render_list(&[slider_id, thumb_id], &state.widgets);
     assert_eq!(
         list.len(),
         2,

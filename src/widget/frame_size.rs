@@ -13,7 +13,7 @@ impl Frame {
             + hash_set_string_bytes(&self.registered_events)
             + hash_map_unit_filter_bytes(&self.registered_unit_events)
             + hash_set_string_bytes(&self.pass_through_buttons)
-            + hash_map_string_attribute_value_bytes(&self.attributes)
+            + hash_map_string_attribute_value_bytes(self.attributes.map())
             + hash_map_string_u64_bytes(&self.children_keys)
             + hash_set_string_bytes(&self.registered_mouse_buttons)
             + hash_set_string_bytes(&self.registered_click_buttons)
@@ -36,7 +36,6 @@ impl Frame {
         self.core_string_bytes()
             + self.texture_string_bytes()
             + self.minimap_string_bytes()
-            + option_string_bytes(&self.statusbar_texture_path)
             + self.slider_orientation.capacity()
             + self.statusbar_orientation.capacity()
             + self.editbox_input_language.capacity()
@@ -51,7 +50,6 @@ impl Frame {
             + option_string_bytes(&self.font)
             + option_string_bytes(&self.parent_key)
             + option_string_bytes(&self.atlas)
-            + option_string_bytes(&self.nine_slice_layout)
             + option_string_bytes(&self.alpha_mode)
     }
 

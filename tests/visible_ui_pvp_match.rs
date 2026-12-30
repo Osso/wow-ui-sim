@@ -191,7 +191,7 @@ fn original_queue_entry_projects_assigned_specialization() {
             assert(SpecEntry.queuedTime == GetTime() - {idx} * 5)
             assert(SpecEntry.AssignedSpec.Icon:GetTexture() == select(4, GetSpecializationInfoByID({spec})))
             assert(C_PvP.GetAssignedSpecForBattlefieldQueue(3) == nil)
-            assert(SpecEntry.AverageWait:GetText() == LFG_STATISTIC_AVERAGE_WAIT:format(SecondsToTime({idx} * 15, false, false, 1)))
+            assert(SpecEntry.AverageWait:GetText() == LFG_STATISTIC_AVERAGE_WAIT:format(SecondsToTime({idx} * 15, false, false, 1)):gsub('|4(.-):(.-);', '%2'))
         "#)).unwrap();
     }
     env.exec("A_Admin.SetBattlefieldQueue(2, true); QueueStatusEntry_SetUpBattlefield(SpecEntry, 2); assert(not SpecEntry.AssignedSpec:IsShown())").unwrap();
@@ -211,7 +211,7 @@ fn original_leave_dialog_displays_supplied_deserter_penalty() {
         });
         env.exec(&format!(r#"
             local dialog = StaticPopup_Show('CONFIRM_LEAVE_BATTLEFIELD')
-            assert(dialog and dialog:GetText() == CONFIRM_LEAVE_RATED_MATCH_WITH_PENALTY:format({rating_abs}, SecondsToTime({duration}), C_Spell.GetSpellLink(100)))
+            assert(dialog and dialog:GetText() == CONFIRM_LEAVE_RATED_MATCH_WITH_PENALTY:format({rating_abs}, SecondsToTime({duration}), C_Spell.GetSpellLink(100)):gsub('|4(.-):(.-);', '%2'))
             StaticPopup_Hide('CONFIRM_LEAVE_BATTLEFIELD')
         "#, rating_abs=rating.abs())).unwrap();
     }

@@ -44,7 +44,7 @@ fn set_tex_coord_remaps_against_atlas_tex_coords() {
 
     let state = env.state().borrow();
     let id = state.widgets.get_id_by_name("AtlasRemapTex").unwrap();
-    let coords = state.widgets.get(id).unwrap().tex_coords.unwrap();
+    let coords = state.widgets.get(id).unwrap().file_tex_coords().unwrap();
 
     // Expected: (0.25 + 0*0.5, 0.25 + 1*0.5, 0.1 + 0*0.8, 0.1 + 1*0.8) = (0.25, 0.75, 0.1, 0.9)
     assert!(
@@ -143,7 +143,7 @@ fn set_tex_coord_8_arg_quad_form_remaps() {
     //   right = 0.0 + 1*0.5 = 0.5
     //   top   = 0.0 + 0*0.5 = 0.0
     //   bottom= 0.0 + 1*0.5 = 0.5
-    let coords = widget.tex_coords.unwrap();
+    let coords = widget.file_tex_coords().unwrap();
     assert!(
         (coords.0 - 0.0).abs() < 0.001,
         "remapped left should be 0.0, got {}",

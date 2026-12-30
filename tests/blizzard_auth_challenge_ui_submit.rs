@@ -17,8 +17,8 @@ authNamespace.Submit = function(...)
   argCount = select("#", ...)
 end
 
-AuthChallengeUI_Submit()
-C_AuthChallenge.Submit = originalSubmit
+__secureenv.AuthChallengeUI_Submit()
+authNamespace.Submit = originalSubmit
 
 return callCount, argCount
 "##;

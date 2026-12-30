@@ -216,41 +216,100 @@ fn test_model_scene_overlap_flag_persists_state() {
     );
 }
 
+/// Clean-room answers 489 and 491. The scene is 400 by 200; insets and translation have no effect.
 #[test]
 fn test_model_scene_project_3d_point_uses_camera_projection() {
-    let env = WowLuaEnv::new().unwrap();
-
-    env.exec(
-        r#"
-        local scene = CreateFrame("ModelScene", "TestModelSceneProjection", UIParent)
-        scene:SetSize(400, 200)
-        scene:SetCameraPosition(1.0, 2.0, 3.0)
-        scene:SetCameraFieldOfView(1.0)
-        scene:SetViewInsets(10, 20, 30, 40)
-        scene:SetViewTranslation(12, -6)
-    "#,
-    )
-    .unwrap();
-
-    let center: (f64, f64, f64) = env
-        .eval("return TestModelSceneProjection:Project3DPointTo2D(1.0, 2.0, 13.0)")
+    WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r##"
+            local scene = CreateFrame("ModelScene", nil, UIParent)
+            scene:SetSize(400, 200)
+            scene:SetPoint("CENTER")
+            scene:SetCameraPosition(1, 2, 3)
+            scene:SetCameraFieldOfView(1)
+            scene:SetViewInsets(10, 20, 30, 40)
+            scene:SetViewTranslation(12, -6)
+            local OFFSET = 87.9470
+            local function check(name, point, ...)
+                local scale = scene:GetEffectiveScale()
+                local x, y, depth = scene:Project3DPointTo2D(unpack(point))
+                for place, value in ipairs({x / scale, y / scale, depth}) do
+                    local expected = select(place, ...)
+                    assert(math.abs(value - expected) < 0.01, name .. " " .. place .. ": " .. value)
+                end
+            end
+            local function check_all()
+                check("center", {11, 2, 3}, 200, 100, 90 / 99.8)
+                check("left and up", {11, 4, 5}, 200 - OFFSET, 100 + OFFSET, 90 / 99.8)
+                check("behind the camera", {-9, 4, 5}, 200 + OFFSET, 100 - OFFSET, 110 / 99.8)
+                check("after the far plane", {201, 2, 3}, 200, 100, -100 / 99.8)
+            end
+            check_all()
+            scene:SetScale(0.5)
+            check_all()
+            local x, y, depth = scene:Project3DPointTo2D(1, 4, 5)
+            assert(x == -math.huge and y == math.huge, "depth 0")
+            assert(math.abs(depth - 100 / 99.8) < 0.001, "third value at depth 0")
+            x, y = scene:Project3DPointTo2D(1, 2, 3)
+            assert(x ~= x and y ~= y, "place of the camera")
+            scene:SetCameraFarClip(scene:GetCameraNearClip())
+            check("equal clip planes", {11, 2, 3}, 200, 100, 0)
+            scene:ClearAllPoints()
+            assert(select("#", scene:Project3DPointTo2D(11, 2, 3)) == 0, "no rectangle")
+            "##,
+        )
         .unwrap();
-    let offset: (f64, f64, f64) = env
-        .eval("return TestModelSceneProjection:Project3DPointTo2D(3.0, 4.0, 13.0)")
-        .unwrap();
-    let behind: rilua::Val = env
-        .eval("return TestModelSceneProjection:Project3DPointTo2D(1.0, 2.0, 2.0)")
-        .unwrap();
-
-    assert!((center.0 - 197.0).abs() < 0.001);
-    assert!((center.1 - 59.0).abs() < 0.001);
-    assert!((center.2 - 0.9009009).abs() < 0.001);
-    assert!((offset.0 - 220.796340).abs() < 0.001);
-    assert!((offset.1 - 82.796340).abs() < 0.001);
-    assert!((offset.2 - 0.9009009).abs() < 0.001);
-    assert!(matches!(behind, rilua::Val::Nil));
 }
 
+#[test]
+fn a_new_model_scene_has_the_native_camera_values() {
+    WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+            local scene = CreateFrame("ModelScene")
+            local x, y, z = scene:GetCameraPosition()
+            assert(x == 0 and y == 0 and z == 0, "position")
+            assert(math.abs(scene:GetCameraFieldOfView() - 0.94247788) < 1e-6, "field of view")
+            assert(math.abs(scene:GetCameraNearClip() - 0.2) < 1e-6, "near")
+            assert(scene:GetCameraFarClip() == 100, "far")
+            assert(scene:GetCameraForward() == 1, "forward")
+            assert(select(2, scene:GetCameraRight()) == 1, "right")
+            assert(select(3, scene:GetCameraUp()) == 1, "up")
+            "#,
+        )
+        .unwrap();
+}
+
+/// Forward, "right" (+Y) and up after stock `OrbitCameraMixin` gives angles in radians.
+#[test]
+fn yaw_pitch_and_roll_turn_the_camera_axes() {
+    WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+            local scene, quarter = CreateFrame("ModelScene"), math.pi / 2
+            local function check(angles, forward, right, up)
+                scene:SetCameraOrientationByYawPitchRoll(unpack(angles))
+                for name, axis in pairs({Forward = forward, Right = right, Up = up}) do
+                    local value = {scene["GetCamera" .. name](scene)}
+                    for i = 1, 3 do
+                        assert(math.abs(value[i] - axis[i]) < 0.001, name .. i .. " " .. value[i])
+                    end
+                end
+            end
+            check({0, 0, 0}, {1, 0, 0}, {0, 1, 0}, {0, 0, 1})
+            check({quarter, 0, 0}, {0, 1, 0}, {-1, 0, 0}, {0, 0, 1})
+            check({0, quarter, 0}, {0, 0, -1}, {0, 1, 0}, {1, 0, 0})
+            check({0, 0, quarter}, {1, 0, 0}, {0, 0, 1}, {0, -1, 0})
+            "#,
+        )
+        .unwrap();
+}
+
+/// The Era table has no scene with a player.
+#[cfg(not(any(feature = "client-era", feature = "client-anniversary")))]
 #[test]
 fn test_model_scene_mixin_transition_resolves_collectionator_player_actor() {
     let env = crate::common::env_with_model_scenes();
@@ -258,7 +317,7 @@ fn test_model_scene_mixin_transition_resolves_collectionator_player_actor() {
     env.exec(
         r#"
         local scene = NewScene("TestCollectionatorPlayerModelScene")
-        scene:TransitionToModelSceneID(596, CAMERA_TRANSITION_TYPE_IMMEDIATE, CAMERA_MODIFICATION_TYPE_DISCARD, true)
+        scene:TransitionToModelSceneID(290, CAMERA_TRANSITION_TYPE_IMMEDIATE, CAMERA_MODIFICATION_TYPE_DISCARD, true)
         local actor = scene:GetPlayerActor()
 
         _G.collectionator_player_actor_state = {

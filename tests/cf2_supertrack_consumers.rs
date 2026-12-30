@@ -316,7 +316,8 @@ fn original_supertrack_accept_offer_and_auto_track() {
 fn tracking_catalog_drives_original_encounter_consumer() {
     let ui = blizzard_ui_dir();
     let env = new_blizzard_addon_env(&ui);
-    let loaded = load_blizzard_addon_closure_into_env(&env, &ui, &["Blizzard_ContentTracking"], &[]);
+    let loaded =
+        load_blizzard_addon_closure_into_env(&env, &ui, &["Blizzard_ContentTracking"], &[]);
     assert!(loaded.iter().any(|name| name == "Blizzard_ContentTracking"));
     env.exec(TRACKING_CATALOG_SCENARIO).unwrap();
 }
@@ -361,3 +362,42 @@ const TRACKING_CATALOG_SCENARIO: &str = r#"
         assert(not ContentTrackingUtil.IsContentTrackedInEncounter(802))
         assert(C.StartTracking(kind,503)==Enum.ContentTrackingError.Untrackable)
     "#;
+
+/// Clean room 403: game rule 228 stops the start and the end of achievement tracking.
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn rule_228_keeps_the_achievement_tracking_unchanged() {
+    wow_ui_sim::lua_api::WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+            local C, kind = C_ContentTracking, Enum.ContentTrackingType.Achievement
+            local stop = Enum.ContentTrackingStopType.Manual
+            local events = 0
+            local frame = CreateFrame('Frame')
+            frame:RegisterEvent('CONTENT_TRACKING_UPDATE')
+            frame:SetScript('OnEvent', function() events = events + 1 end)
+            A_Admin.SetContentTrackingCatalog([[{"trackables":[
+              {"trackableID":6,"trackableType":2,"targetType":2,"targetID":6,"title":"Level 10",
+               "objectiveText":"","objectivePlainText":"","waypointText":"","waypoints":[]}
+            ],"encounters":[]}]])
+            assert(C.StartTracking(kind, 6) == Enum.ContentTrackingError.Untrackable)
+            assert(C.ToggleTracking(kind, 6, stop) == Enum.ContentTrackingError.Untrackable)
+            assert(not C.IsTracking(kind, 6) and events == 0, 'the start rules have rule 228')
+
+            A_Admin.SetGameRule('TrackAchievementsDisabled', nil)
+            assert(C.StartTracking(kind, 6) == nil)
+            assert(C.IsTracking(kind, 6) and events == 1)
+
+            A_Admin.SetGameRule('TrackAchievementsDisabled', true)
+            C.StopTracking(kind, 6, stop)
+            C.ToggleTracking(kind, 6, stop)
+            assert(C.IsTracking(kind, 6) and events == 1, 'the stop does nothing')
+
+            A_Admin.SetGameRule('TrackAchievementsDisabled', nil)
+            C.StopTracking(kind, 6, stop)
+            assert(not C.IsTracking(kind, 6) and events == 2)
+            "#,
+        )
+        .unwrap();
+}

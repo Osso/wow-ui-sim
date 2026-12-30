@@ -71,9 +71,6 @@ fn original_micromenu_preserves_adventureguide_is_available() {
             load_startup_addon(&env.loader_env(), &addon.toc_path, addon.kind, None)
                 .unwrap_or_else(|e| panic!("startup {}: {e}", addon.name));
         }
-        if addon.name == "Blizzard_EnvironmentCleanup" {
-            env.restore_post_cleanup_globals();
-        }
     }
     assert!(hyperlink_owner_checked);
     for name in [

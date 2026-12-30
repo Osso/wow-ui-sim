@@ -15,7 +15,7 @@ Bounded Retail 12.0.5 contract for `C_UnitAuras.GetPlayerAuraBySpellID` and `C_U
 ### Supported lookup scope
 
 - [ ] New unit lookup reads existing player and modeled party helpful/harmful records. **INFERRED order:** helpful first, then harmful, preserving record order within each polarity; first matching instance wins. Removing a helpful duplicate exposes the next helpful instance, then the first harmful instance.
-- [ ] Target lookup uses only the actual built-in collector fixture: spell `113746`, instance `1`, Weakened Armor, harmful, source `target`. Do not introduce a target aura store or claim modeled target ownership/visibility.
+- [ ] Target lookup uses only the actual built-in collector fixture: spell `113746`, instance `1`, with the name of the client, harmful, source `target`. WoW Forever, Wrath, Era and Anniversary have spell `7386`, Sunder Armor, there: [seeded content](forever-seeded-content.md). Do not introduce a target aura store or claim modeled target ownership/visibility.
 - [ ] Unknown or missing units and missing party entries return nil for valid identifiers. Unit identity stays isolated: player records do not satisfy party queries or vice versa. This does not implement native visibility restrictions.
 - [ ] Returned DTOs are independent snapshots surviving full GC; Lua mutations do not alter host auras or later results. Subsequent host removal is visible to new queries; aura and alias state remain environment-local.
 

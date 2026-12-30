@@ -25,11 +25,9 @@ const BAG_EVENT: &str = r#"
 "#;
 
 #[test]
-fn merchant_repair_default_and_bootstrap() {
+fn merchant_repair_default() {
     let env = WowLuaEnv::new().unwrap();
     assert!(!env.state().borrow().merchant_repair_capable);
-    env.exec(CLOSED_QUERY).unwrap();
-    env.loader_env().restore_post_cleanup_globals().unwrap();
     env.exec(CLOSED_QUERY).unwrap();
 }
 
@@ -82,8 +80,6 @@ fn merchant_repair_environments_are_independent() {
     second.exec(CLOSED_QUERY).unwrap();
     assert!(!second.state().borrow().merchant_repair_capable);
     assert!(second.state().borrow().merchant_items.is_empty());
-    first.loader_env().restore_post_cleanup_globals().unwrap();
-    first.exec("assert(CanMerchantRepair() == true)").unwrap();
     assert_eq!(first.state().borrow().merchant_items, vec![117]);
 }
 

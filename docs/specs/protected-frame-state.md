@@ -18,11 +18,18 @@ Anniversary and PTR follow the same rules, **INFERRED**.
 - [ ] A restricted method runs when the frame is not protected, or the caller is
       secure, or there is no combat lockdown. `CanChangeProtectedState` has no
       exception for a secure caller.
-- [ ] `ExecuteAttribute` has no lockdown gate.
+- [ ] `ExecuteAttribute` has no permission test and sends no event. It returns
+      `true` and the results of a function attribute, which gets the arguments
+      after the name. An absent attribute, or a value that is not a function,
+      returns exactly `false` (VERIFIED on Retail, PTR, Forever and Mists,
+      clean-room 432).
 - [ ] `SetPropagateMouseClicks` and `SetPropagateMouseMotion` refuse a tainted
       caller in lockdown on any frame.
 - [ ] A refused setter changes nothing, returns no values and raises no error. It
-      fires `ADDON_ACTION_BLOCKED(taint source, "Name:Method()")`. A refused
+      fires `ADDON_ACTION_BLOCKED(taint source, "Name:Method()")`. For an object
+      without a name, the object type takes the place of the name:
+      `Frame:SetAttribute()` (VERIFIED on Mists, INFERRED on the other clients,
+      clean-room 432). A refused
       `Show`, `Hide` or `SetShown` runs no `OnShow` or `OnHide`.
 
 ## How it works
@@ -37,15 +44,22 @@ in a few places (`SecureHandlers.lua` wrapped scripts in combat,
 ## Tests asserting this spec
 
 - `tests/protected_frame_enforcement.rs`
+- `tests/protected_attribute_enforcement.rs`: the events of the attribute methods
+- `tests/security_api.rs`: `ExecuteAttribute` with and without a function
 - unit tests in `methods_helpers.rs`
 - `releasing_one_point_keeps_a_dependency_another_point_uses` in
   `src/widget/registry/tests.rs`
 
 ## Known gaps (current cycle)
 
-- [ ] The blocked-action label of an unnamed object is UNKNOWN; it is `Method()`.
-- [ ] `ExecuteAttribute` still runs a string body only on an explicitly protected
-      frame. Native looks up a callable function.
+- [ ] The return values of `ExecuteAttribute` when the function raises are
+      UNKNOWN; it returns `false` and the error text.
+- [ ] The client takes the method from the Lua call name: `UNKNOWN()` through
+      `pcall(frame.Method, frame)` and `<alias>()` through a local (INFERRED,
+      clean-room 432). The simulator always reports `Name:Method()`.
+- [ ] An empty taint source (macro or script) gives `MACRO_ACTION_BLOCKED` with
+      the function text only (VERIFIED, clean-room 432). Not built: macros and
+      scripts have no taint source of their own in the simulator.
 - [ ] `IsAnchoringRestricted`, the classic secret aspect and `SimulateMouse*` read
       the explicit bit; native behavior is UNKNOWN.
 

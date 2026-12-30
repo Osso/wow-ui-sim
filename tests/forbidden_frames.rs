@@ -6,6 +6,7 @@
 
 use crate::common;
 
+use crate::common::set_xml_forbidden_scope;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 /// Forbidden proxy __newindex must delegate to the underlying LightUserData.
@@ -28,7 +29,7 @@ fn test_forbidden_frame_newindex_syncs_children_keys() {
     // Step 2: Enable forbidden, create named child. CreateFrame returns LUD but
     // _G["TestChild"] gets the proxy (set inside create_frame_userdata).
     // Assign the return LUD to parent via parentKey (goes through LUD __newindex).
-    env.state().borrow_mut().loading_forbidden = true;
+    set_xml_forbidden_scope(&env, true);
     env.exec("TestParent.Child = CreateFrame('Frame', 'TestChild', TestParent)")
         .unwrap();
 
@@ -41,7 +42,7 @@ fn test_forbidden_frame_newindex_syncs_children_keys() {
     "#,
     )
     .unwrap();
-    env.state().borrow_mut().loading_forbidden = false;
+    set_xml_forbidden_scope(&env, false);
 
     // Step 4: Access via children_keys path.
     // TestParent.Child returns LUD (from children_keys), then .GC uses LUD __index.
@@ -68,7 +69,7 @@ fn test_forbidden_scrollbar_track_has_thumb() {
     let env = common::env_with_shared_xml();
 
     // Set forbidden loading context before creating the scrollbar
-    env.state().borrow_mut().loading_forbidden = true;
+    set_xml_forbidden_scope(&env, true);
 
     let result: String = env
         .eval(
@@ -81,7 +82,7 @@ fn test_forbidden_scrollbar_track_has_thumb() {
         )
         .unwrap();
 
-    env.state().borrow_mut().loading_forbidden = false;
+    set_xml_forbidden_scope(&env, false);
 
     assert_eq!(
         result, "true,true",
@@ -118,7 +119,7 @@ fn test_forbidden_scrollbar_track_has_thumb() {
     .unwrap();
     let loaded = wow_ui_sim::loader::load_addon(&env.loader_env(), &toc).unwrap();
     assert!(loaded.warnings.is_empty(), "{:?}", loaded.warnings);
-    env.state().borrow_mut().loading_forbidden = true;
+    set_xml_forbidden_scope(&env, true);
     let hierarchy: (bool, bool, bool) = env
         .eval(
             r#"
@@ -129,7 +130,7 @@ fn test_forbidden_scrollbar_track_has_thumb() {
             "#,
         )
         .unwrap();
-    env.state().borrow_mut().loading_forbidden = false;
+    set_xml_forbidden_scope(&env, false);
     assert_eq!(
         hierarchy,
         (true, true, true),
@@ -149,10 +150,10 @@ fn has_access_constraints_reports_forbidden_frames_without_restrictions() {
     env.exec("local normal = CreateFrame('Frame', 'AccessConstraintNormal', UIParent)")
         .unwrap();
 
-    env.state().borrow_mut().loading_forbidden = true;
+    set_xml_forbidden_scope(&env, true);
     env.exec("local forbidden = CreateFrame('Frame', 'AccessConstraintForbidden', UIParent)")
         .unwrap();
-    env.state().borrow_mut().loading_forbidden = false;
+    set_xml_forbidden_scope(&env, false);
 
     let result: (String, bool, bool) = env
         .eval(
@@ -282,10 +283,10 @@ fn access_restrictions_native_aura_consumer_defers_until_world_entry_then_applie
 #[test]
 fn test_forbidden_proxy_method_lookup_does_not_exhaust_aux_stack() {
     let env = WowLuaEnv::new().unwrap();
-    env.state().borrow_mut().loading_forbidden = true;
+    set_xml_forbidden_scope(&env, true);
     env.exec("CreateFrame('Frame', 'ForbiddenLoopFrame', UIParent)")
         .unwrap();
-    env.state().borrow_mut().loading_forbidden = false;
+    set_xml_forbidden_scope(&env, false);
 
     env.exec(
         r#"
@@ -303,7 +304,7 @@ fn test_forbidden_proxy_method_lookup_does_not_exhaust_aux_stack() {
 #[test]
 fn test_set_point_accepts_forbidden_proxy_relative_to() {
     let env = WowLuaEnv::new().unwrap();
-    env.state().borrow_mut().loading_forbidden = true;
+    set_xml_forbidden_scope(&env, true);
 
     let result: String = env
         .eval(
@@ -324,7 +325,7 @@ fn test_set_point_accepts_forbidden_proxy_relative_to() {
         )
         .unwrap();
 
-    env.state().borrow_mut().loading_forbidden = false;
+    set_xml_forbidden_scope(&env, false);
 
     assert_eq!(
         result, "80,35,20,35",

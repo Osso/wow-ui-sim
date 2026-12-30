@@ -170,32 +170,6 @@ fn calendar_event_index_observes_owned_state_updates_and_removal() {
 }
 
 #[test]
-fn calendar_event_index_restoration_preserves_namespace_and_unrelated_functions() {
-    let env = WowLuaEnv::new().expect("calendar environment");
-    env.exec(
-        r#"
-        CalendarNamespaceBefore = C_Calendar
-        CalendarInviteSentinel = function() return 7 end
-        C_Calendar.GetNumInvites = CalendarInviteSentinel
-        C_Calendar.GetEventIndexInfo = nil
-    "#,
-    )
-    .expect("calendar cleanup fixture");
-    env.restore_post_cleanup_globals();
-    // ad5b8fb59 (citing a07283768): post-cleanup restore does not re-register public
-    // namespace members, so the cleared getter stays nil.
-    env.exec(
-        r#"
-        assert(C_Calendar.GetEventIndexInfo == nil, 'cleared public getter stays nil')
-        assert(rawequal(C_Calendar, CalendarNamespaceBefore), 'namespace preserved')
-        assert(rawequal(C_Calendar.GetNumInvites, CalendarInviteSentinel), 'unrelated function preserved')
-        assert(C_Calendar.GetNumInvites() == 7)
-        "#,
-    )
-    .expect("cleared getter stays nil and Calendar namespace is preserved");
-}
-
-#[test]
 fn calendar_event_index_required_and_optional_numbers_reject_wrong_types() {
     query_probe(
         r#"

@@ -14,7 +14,7 @@ Four compounding bugs caused spell icon textures to be invisible on action bar b
 
 Icon and SlotArt were both at BACKGROUND sub-level 0. SlotArt (opaque dark wing texture) had a higher widget ID and rendered on top of the icon. WoW's engine renders earlier-created textures on top within the same draw layer/sublevel.
 
-**Fix**: Reversed the ID tiebreaker in `intra_strata_sort_key` — lower IDs now sort last (render on top). Added `type_flag` so FontStrings always render above Textures in the same layer.
+**Fix** (function since removed; order is now in `src/lua_api/state_render_order.rs`): Reversed the ID tiebreaker in `intra_strata_sort_key` — lower IDs now sort last (render on top). Added `type_flag` so FontStrings always render above Textures in the same layer.
 
 ### 3. `SetDrawLayer` sublevel parameter ignored (FIXED)
 

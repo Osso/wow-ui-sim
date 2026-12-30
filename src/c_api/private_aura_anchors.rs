@@ -172,7 +172,6 @@ fn apply_private_aura_placement(
         crate::lua_api::frame::methods::core_state::visibility::dispatch_parent_visibility_change(
             state,
             regions.frame,
-            Some(record.parent),
             is_visible,
         )?;
     }

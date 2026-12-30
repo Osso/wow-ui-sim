@@ -2,7 +2,7 @@
 
 #[cfg(modern_retail_api)]
 use crate::c_api::c_chat_info::reject_chat_messaging_lockdown;
-use crate::client_profile::ACTIVE;
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::group_queries::relationships::is_group_leader;
 use crate::lua_api::globals::real::loot_method::{
     LOOT_METHOD_TOKENS as TOKENS, select_loot_method,
@@ -75,15 +75,20 @@ fn set_loot_method(state: &mut LuaState) -> LuaResult<u32> {
     let master = read_master(state)?;
     let success = {
         let mut sim = borrow_state_mut(state)?;
-        may_select(&sim) && select_loot_method(&mut sim, TOKENS[method], master.as_deref())
+        may_select(&sim, method) && select_loot_method(&mut sim, TOKENS[method], master.as_deref())
     };
     state.push(Val::Bool(success));
     Ok(1)
 }
 
 /// INFERRED: on the classics only a group leader selects the method, as in the Wrath menu.
-fn may_select(sim: &SimState) -> bool {
-    !ACTIVE.is_classic() || is_group_leader(sim, "player")
+/// VERIFIED: Forever does not allow a method outside the loot style; INFERRED: the call gives false.
+fn may_select(sim: &SimState, method: usize) -> bool {
+    match ACTIVE {
+        ClientProfile::Retail | ClientProfile::Ptr => true,
+        ClientProfile::WowForever => super::is_loot_method_available(sim, method as i32),
+        _ => is_group_leader(sim, "player"),
+    }
 }
 
 fn reject_secret(state: &LuaState, value: Val) -> LuaResult<()> {

@@ -98,7 +98,6 @@ impl LoadingAddonGuard {
             } else {
                 addon.loaded = true;
             }
-            addon.bootstrap_loaded = true;
         }
     }
 }
@@ -179,7 +178,9 @@ pub(super) fn load_addon_bootstrap_internal(
         .and_then(|name| name.to_str())
         .unwrap_or(&toc.name);
     let mut result = empty_load_result(toc);
-    if !toc.has_bootstrap_files() || bootstrap_has_loaded(env, folder_name) {
+    let loaded = addon_loaded_in_environment(env, folder_name, false)
+        || addon_loaded_in_environment(env, folder_name, true);
+    if !toc.has_bootstrap_files() || loaded {
         return Ok(result);
     }
     let guard = begin_addon_load(env, folder_name, toc)?;
@@ -193,27 +194,9 @@ pub(super) fn load_addon_bootstrap_internal(
         EnvironmentPass::Bootstrap,
         &mut result,
     );
-    finish_bootstrap_load(env, guard.addon_index(), &toc.name, start, &mut result);
+    append_nil_symbol_diagnostics(env, guard.addon_index(), &toc.name, start, &mut result);
+    append_pending_nested_addon_diagnostics(env, guard.addon_index(), &mut result);
     Ok(result)
-}
-
-fn finish_bootstrap_load(
-    env: &LoaderEnv<'_>,
-    addon_index: u16,
-    addon_name: &str,
-    access_start: usize,
-    result: &mut LoadResult,
-) {
-    append_nil_symbol_diagnostics(env, addon_index, addon_name, access_start, result);
-    append_pending_nested_addon_diagnostics(env, addon_index, result);
-    if let Some(addon) = env
-        .state()
-        .borrow_mut()
-        .addons
-        .get_mut(addon_index as usize)
-    {
-        addon.bootstrap_loaded = true;
-    }
 }
 
 fn empty_load_result(toc: &TocFile) -> LoadResult {
@@ -226,12 +209,6 @@ fn empty_load_result(toc: &TocFile) -> LoadResult {
         nil_symbol_observations: Vec::new(),
         missing_requirements: Vec::new(),
     }
-}
-
-fn bootstrap_has_loaded(env: &LoaderEnv<'_>, folder_name: &str) -> bool {
-    env.state().borrow().addons.iter().any(|addon| {
-        addon.folder_name == folder_name && (addon.bootstrap_loaded || addon.is_loaded())
-    })
 }
 
 /// Internal addon loading with optional saved variables.
@@ -707,8 +684,8 @@ pub(crate) fn append_pending_nested_addon_diagnostics(
 }
 
 /// Run hand-written workarounds that must fire after specific Blizzard addons
-/// finish loading (e.g. restoring globals the addon's cleanup wiped, or
-/// monkey-patching mixins that don't quite line up with our stub state).
+/// finish loading (e.g. monkey-patching mixins that don't quite line up with
+/// our stub state).
 /// Each patch is keyed by addon folder name and only fires for that addon.
 fn apply_blizzard_post_load_patches(
     env: &LoaderEnv<'_>,
@@ -720,7 +697,6 @@ fn apply_blizzard_post_load_patches(
     crate::lua_api::workarounds::patch_runtime_surface_for_addon_load(env, folder_name);
 
     match folder_name {
-        "Blizzard_EnvironmentCleanup" => patch_environment_cleanup(env, result),
         "Blizzard_SharedXML" => patch_shared_xml_anim_mixins(env, result),
         "Blizzard_UIParent" => patch_uiparent_managed_frame_mixin(env, result),
         "Blizzard_GlueParent" => patch_glueparent_uiparent_attributes(env, result),
@@ -749,17 +725,6 @@ fn push_patch_warning(
     result
         .warnings
         .push(format!("Failed to {what} for {folder_name}: {e}"));
-}
-
-fn patch_environment_cleanup(env: &LoaderEnv<'_>, result: &mut LoadResult) {
-    if let Err(e) = env.restore_post_cleanup_globals() {
-        push_patch_warning(
-            result,
-            "Blizzard_EnvironmentCleanup",
-            "restore post-cleanup globals",
-            &e,
-        );
-    }
 }
 
 fn patch_shared_xml_anim_mixins(env: &LoaderEnv<'_>, result: &mut LoadResult) {
@@ -935,10 +900,8 @@ fn load_addon_files(
     pass: EnvironmentPass,
     result: &mut LoadResult,
 ) {
-    let bootstrap_loaded = bootstrap_has_loaded(env, folder_name);
-
     for (index, (file_rel, file)) in toc.files.iter().zip(toc.file_paths()).enumerate() {
-        if !should_load_addon_file(env, toc, ctx, pass, bootstrap_loaded, index, file_rel) {
+        if !should_load_addon_file(env, toc, ctx, pass, index, file_rel) {
             continue;
         }
         let file_ctx = addon_file_context(toc, ctx, index, pass);
@@ -948,6 +911,9 @@ fn load_addon_files(
         }
         if std::env::var("WOW_SIM_VERBOSE").is_ok() {
             println!("  loading file {}", file_rel.display());
+        }
+        if toc.file_is_bootstrap(index) && file.is_file() {
+            mark_bootstrap_file_started(env, folder_name, (index, file_ctx.use_secure_env));
         }
         load_addon_file(env, &file_ctx, result, &file, file_rel, pass);
     }
@@ -986,11 +952,10 @@ fn should_load_addon_file(
     toc: &TocFile,
     ctx: &AddonContext,
     pass: EnvironmentPass,
-    bootstrap_loaded: bool,
     index: usize,
     file_rel: &Path,
 ) -> bool {
-    if !loads_file_in_bootstrap_phase(pass, toc.file_is_bootstrap(index), bootstrap_loaded) {
+    if !loads_file_in_bootstrap_phase(env, toc, ctx, pass, index) {
         return false;
     }
     if !toc.file_allows_screen(index, env.state().borrow().screen_kind) {
@@ -1074,11 +1039,19 @@ fn addon_file_context<'a>(
         name: ctx.name,
         table: ctx.table,
         addon_root: ctx.addon_root,
-        use_secure_env: toc
-            .file_use_secure_env(index)
-            .unwrap_or_else(|| pass.use_secure_env(ctx)),
+        use_secure_env: file_uses_secure_env(toc, ctx, index, pass),
         taint: ctx.taint,
     }
+}
+
+fn file_uses_secure_env(
+    toc: &TocFile,
+    ctx: &AddonContext<'_>,
+    index: usize,
+    pass: EnvironmentPass,
+) -> bool {
+    toc.file_use_secure_env(index)
+        .unwrap_or_else(|| pass.use_secure_env(ctx))
 }
 
 /// The binding file of the active client in `Blizzard_FrameXML`. Wrath has its own FrameXML loader.
@@ -1194,17 +1167,33 @@ fn load_conventional_bindings(
     }
 }
 
+/// The bootstrap operation runs only annotated files. An annotated file runs once per environment.
 fn loads_file_in_bootstrap_phase(
+    env: &LoaderEnv<'_>,
+    toc: &TocFile,
+    ctx: &AddonContext<'_>,
     pass: EnvironmentPass,
-    is_bootstrap: bool,
-    bootstrap_loaded: bool,
+    index: usize,
 ) -> bool {
-    match pass {
-        EnvironmentPass::Bootstrap => is_bootstrap,
-        EnvironmentPass::Secure | EnvironmentPass::SecureDependency => true,
-        EnvironmentPass::Normal | EnvironmentPass::SecureReplay => {
-            !is_bootstrap || !bootstrap_loaded
-        }
+    if !toc.file_is_bootstrap(index) {
+        return pass != EnvironmentPass::Bootstrap;
+    }
+    let file = (index, file_uses_secure_env(toc, ctx, index, pass));
+    !env.state()
+        .borrow()
+        .addons
+        .iter()
+        .any(|addon| addon.folder_name == ctx.name && addon.started_bootstrap_files.contains(&file))
+}
+
+fn mark_bootstrap_file_started(env: &LoaderEnv<'_>, folder_name: &str, file: (usize, bool)) {
+    let mut state = env.state().borrow_mut();
+    if let Some(addon) = state
+        .addons
+        .iter_mut()
+        .find(|addon| addon.folder_name == folder_name)
+    {
+        addon.started_bootstrap_files.insert(file);
     }
 }
 
@@ -1232,10 +1221,30 @@ fn maybe_replay_blizzard_lua_in_secure_env(
         EnvironmentPass::SecureReplay,
         result,
     );
+    if folder_name == "Blizzard_GlueParent" {
+        publish_glue_parent_to_secure_env(env, result);
+    }
+}
+
+/// A replay runs only the Lua files, and `GlueParent_AddModalFrame` shows a child of this XML frame.
+fn publish_glue_parent_to_secure_env(env: &LoaderEnv<'_>, result: &mut LoadResult) {
+    let publication = env.with_state(|state| {
+        use crate::lua_api::globals::security::publish_secure_env_key_if_vacant;
+        let glue_parent =
+            crate::lua_api::methods::table_get(state, Val::Table(state.global), "GlueParent");
+        publish_secure_env_key_if_vacant(state, "GlueParent", glue_parent)
+    });
+    if let Err(error) = publication {
+        result
+            .warnings
+            .push(format!("Secure GlueParent publication: {error}"));
+    }
 }
 
 const SECURE_REPLAY_LIBRARY_ADDONS: &[&str] = &[
     "Blizzard_SharedXMLBase",
+    // The secure copy of `print` (answer 375 c4).
+    "Blizzard_PrintHandler",
     "Blizzard_SharedXML",
     "Blizzard_FrameXMLUtil",
     "Blizzard_CombatLogBase",
@@ -1268,9 +1277,9 @@ pub(super) fn is_secure_replay_library_addon(folder_name: &str) -> bool {
         return true;
     }
 
-    // The Classic Blizzard_StoreUI declares FrameXMLBase as a dependency and
-    // reads its NUM_BAG_SLOTS in secureenv.
-    if folder_name == "Blizzard_FrameXMLBase"
+    // The Classic Blizzard_StoreUI declares both as dependencies. In secureenv it reads
+    // NUM_BAG_SLOTS of FrameXMLBase and, on the glue screens, GlueParent_AddModalFrame.
+    if matches!(folder_name, "Blizzard_FrameXMLBase" | "Blizzard_GlueParent")
         && matches!(
             crate::client_profile::ACTIVE,
             crate::client_profile::ClientProfile::Mists

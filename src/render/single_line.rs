@@ -4,7 +4,7 @@
 use crate::font::{LineMetrics, TextFace, WowFontSystem, line_metrics};
 use crate::render::indented_wrap::{SIZE_TOLERANCE, Wrap, line_room};
 use crate::render::inline_layout::InlineLine;
-use crate::render::inline_markup::has_inline_icons;
+use crate::render::inline_markup::{InlinePiece, has_inline_icons, split_inline_markup};
 use crate::render::wow_markup::{ColorToken, read_color_escape};
 use crate::widget::{AttributeValue, Frame, WidgetType};
 
@@ -125,26 +125,27 @@ pub fn widest_line_width(
     let Some(markup) = markup else {
         return fonts.widest_line_width(text, face, wrap_width);
     };
-    markup_extent(fonts, markup, face, Wrap::from(wrap_width), |line| {
-        line.width
-    })
-    .0
+    let wrap = (Wrap::from(wrap_width), cosmic_text::Wrap::Word);
+    markup_extent(fonts, markup, face, wrap, |line| line.width).0
 }
 
 /// The widest line, measured as `GetWrappedWidth` does, and the line count of
-/// `text`, or of `markup` when the text holds icons, wrapped at `width` where
-/// drawing wraps it. Nothing without a text or a width.
+/// `text`, or of `markup` when the text holds icons, broken at `width`: by
+/// `WordOrGlyph` where drawing wraps it, by `Glyph` between any letters. Nothing
+/// without a text or a width.
 pub(crate) fn fitted_extent(
     fonts: &mut WowFontSystem,
     (text, markup): (&str, Option<&str>),
     face: &TextFace<'_>,
-    width: f32,
+    (width, breaks): (f32, cosmic_text::Wrap),
 ) -> (f32, usize) {
     match markup {
-        Some(markup) => markup_extent(fonts, markup, face, Wrap::from(Some(width)), |line| {
-            line.measured
-        }),
+        Some(markup) => {
+            let wrap = (Wrap::from(Some(width)), breaks);
+            markup_extent(fonts, markup, face, wrap, |line| line.measured)
+        }
         None if text.is_empty() || width <= 0.0 => (0.0, 0),
+        None if breaks == cosmic_text::Wrap::Glyph => fonts.letter_extent(text, face, width),
         None => fonts.measured_extent(text, face, width),
     }
 }
@@ -154,7 +155,7 @@ fn markup_extent(
     fonts: &mut WowFontSystem,
     markup: &str,
     face: &TextFace<'_>,
-    wrap: Wrap,
+    wrap: (Wrap, cosmic_text::Wrap),
     line_width: impl Fn(&InlineLine) -> f32,
 ) -> (f32, usize) {
     let block = fonts.lay_out_markup(markup, face, wrap);
@@ -208,18 +209,25 @@ pub fn leaves_limits(
         || !non_space_wrap && width.is_some_and(|width| widest() > width)
 }
 
+/// The whole text with "..." where it leaves the limits of `line`, also on a line
+/// that is not drawn: `GetStringWidth` measures this copy (answers 420 and 471).
+pub(crate) fn cut_copy(fonts: &mut WowFontSystem, line: &Line<'_>) -> (String, Option<Cut>) {
+    if can_cut(line) && !fits(fonts, line, line.text) {
+        cut_text(fonts, line, line.text)
+    } else {
+        (line.text.to_string(), None)
+    }
+}
+
 /// The one cut function, for word wrap on and off.
 pub fn drawn_line(fonts: &mut WowFontSystem, line: &Line<'_>) -> DrawnLine {
-    let body = if line.word_wrap {
-        line.text
-    } else {
-        first_line(line.text)
-    };
-    let (text, cut) = if can_cut(line) && !fits(fonts, line, line.text) {
-        cut_text(fonts, line, body)
-    } else {
-        (body.to_string(), None)
-    };
+    let (mut text, mut cut) = cut_copy(fonts, line);
+    let drawn = first_line(&text).len();
+    if !line.word_wrap && drawn < text.len() {
+        // The dots are on a line that is not drawn (answer 420, B 1).
+        text.truncate(drawn);
+        cut = None;
+    }
     let width = match (cut, line.width) {
         (Some(_), None) => widest_drawn(fonts, line, &text),
         _ => 0.0,
@@ -254,7 +262,12 @@ fn extent(fonts: &mut WowFontSystem, line: &Line<'_>, text: &str) -> (f32, usize
     };
     if has_inline_icons(text) {
         let markup = text.strip_suffix('\n').unwrap_or(text);
-        return markup_extent(fonts, markup, &line.face, wrap, |line| line.width);
+        let breaks = if line.non_space_wrap {
+            cosmic_text::Wrap::WordOrGlyph
+        } else {
+            cosmic_text::Wrap::Word
+        };
+        return markup_extent(fonts, markup, &line.face, (wrap, breaks), |line| line.width);
     }
     let visible = crate::render::strip_wow_markup(text);
     let visible = visible.strip_suffix('\n').unwrap_or(&visible);
@@ -275,14 +288,23 @@ fn plain_extent(
     (widest, indented.1)
 }
 
-/// The longest start of `body` that fits with "..." after it.
+/// The longest start of `body` that fits with "..." after it. The client takes
+/// characters from the end until the rest fits (answers 206, 419 and 420).
+///
+/// Of the starts of one line at [`cut_positions`], each shorter one fits too, and
+/// so do the lines before a line that can hold "...". A part of an icon escape or
+/// of `|n` is raw characters, which are wider than the text before the escape. So
+/// only the escape at the longest such start can leave a part.
 fn cut_text(fonts: &mut WowFontSystem, line: &Line<'_>, body: &str) -> (String, Option<Cut>) {
-    let ends = cut_positions(body);
-    let fitting = ends.partition_point(|&end| fits(fonts, line, &with_dots(&body[..end])));
-    let Some(last) = fitting.checked_sub(1) else {
-        return fitting_dots(fonts, line, &body[..ends[0]]);
+    let lines = cut_positions(body);
+    let starts: Vec<usize> = lines.iter().map(|ends| ends[0]).collect();
+    let Some(last) = fitting_ends(fonts, line, body, &starts).checked_sub(1) else {
+        return fitting_dots(fonts, line, &body[..starts[0]]);
     };
-    let prefix = &body[..ends[last]];
+    let whole = last_fitting(fonts, line, body, &lines[last]).unwrap_or(starts[last]);
+    let parts = escape_parts(body, whole);
+    let end = last_fitting(fonts, line, body, &parts).unwrap_or(whole);
+    let prefix = &body[..end];
     let cut = Cut {
         kept: visible_length(trim_one_space(prefix)),
         dots: DOTS.len(),
@@ -290,12 +312,53 @@ fn cut_text(fonts: &mut WowFontSystem, line: &Line<'_>, body: &str) -> (String, 
     (with_dots(prefix), Some(cut))
 }
 
-/// The byte offsets `body` can be cut at: before each character that shows,
-/// and at its end.
-fn cut_positions(body: &str) -> Vec<usize> {
-    let shown = units(body).filter(|(.., unit)| matches!(unit, Unit::Visible | Unit::Newline));
-    let starts = shown.map(|(start, ..)| start);
-    starts.chain(std::iter::once(body.len())).collect()
+/// The last of `ends`, in rising order, at which `body` fits with "...".
+fn last_fitting(
+    fonts: &mut WowFontSystem,
+    line: &Line<'_>,
+    body: &str,
+    ends: &[usize],
+) -> Option<usize> {
+    let fitting = fitting_ends(fonts, line, body, ends);
+    fitting.checked_sub(1).map(|last| ends[last])
+}
+
+/// How many of `ends` fit; those that fit come first.
+fn fitting_ends(fonts: &mut WowFontSystem, line: &Line<'_>, body: &str, ends: &[usize]) -> usize {
+    ends.partition_point(|&end| fits(fonts, line, &with_dots(&body[..end])))
+}
+
+/// The byte offsets `body` can be cut at outside icon escapes and `|n`, for each
+/// of its lines: before each character, icon or newline that shows, and at its
+/// end. A cut inside a color or link code is never the longest: the complete code
+/// takes no width. The two cuts at `||` draw the same.
+fn cut_positions(body: &str) -> Vec<Vec<usize>> {
+    let mut lines = Vec::new();
+    let mut ends = Vec::new();
+    for (start, _, unit) in units(body) {
+        match unit {
+            Unit::Visible | Unit::Icon => ends.push(start),
+            Unit::Newline => {
+                ends.push(start);
+                lines.push(std::mem::take(&mut ends));
+            }
+            Unit::Color | Unit::ColorEnd | Unit::Link => {}
+        }
+    }
+    ends.push(body.len());
+    lines.push(ends);
+    lines
+}
+
+/// The byte offsets inside the icon escape or `|n` at `start` of `body`; none
+/// without one there.
+fn escape_parts(body: &str, start: usize) -> Vec<usize> {
+    let rest = &body[start..];
+    let (length, Unit::Icon | Unit::Newline) = read_unit(rest) else {
+        return Vec::new();
+    };
+    let characters = rest[..length].char_indices().skip(1);
+    characters.map(|(at, _)| start + at).collect()
 }
 
 /// Not even "..." fits the width: as many dots as fit, the others on the next
@@ -342,6 +405,8 @@ fn widest_drawn(fonts: &mut WowFontSystem, line: &Line<'_>, text: &str) -> f32 {
 
 enum Unit {
     Visible,
+    /// A complete `|T` or `|A` escape.
+    Icon,
     Color,
     ColorEnd,
     Link,
@@ -367,12 +432,23 @@ fn read_unit(rest: &str) -> (usize, Unit) {
         Some('n') => (2, Unit::Newline),
         Some('h') => (2, Unit::Link),
         Some('H') => (through(rest, "|h"), Unit::Link),
-        Some('T') => (through(rest, "|t"), Unit::Visible),
-        Some('A') => (through(rest, "|a"), Unit::Visible),
+        Some('T') => icon_unit(rest, "|t"),
+        Some('A') => icon_unit(rest, "|a"),
         Some('K') => (through(rest, "|k"), Unit::Visible),
         Some('4') => (through(rest, ";"), Unit::Visible),
         Some('|') => (2, Unit::Visible),
         _ => (1, Unit::Visible),
+    }
+}
+
+/// The icon escape at the start of `rest`, or its bar as a character: without
+/// `end` at the next bar the escape is literal text (answer 419, point 4), as
+/// [`split_inline_markup`] reads it.
+fn icon_unit(rest: &str, end: &str) -> (usize, Unit) {
+    let bar = rest[2..].find('|').map(|at| 2 + at);
+    match bar.filter(|&bar| rest[bar..].starts_with(end)) {
+        Some(bar) => (bar + end.len(), Unit::Icon),
+        None => (1, Unit::Visible),
     }
 }
 
@@ -414,8 +490,15 @@ fn link_is_open(text: &str) -> bool {
     marks.count() % 2 == 1
 }
 
+/// The characters of `text` that are drawn as letters, also those of an
+/// incomplete icon escape.
 fn visible_length(text: &str) -> usize {
-    crate::render::strip_wow_markup(text).chars().count()
+    let pieces = split_inline_markup(text);
+    let letters = pieces.iter().map(|piece| match piece {
+        InlinePiece::Text(text) => text.chars().count(),
+        InlinePiece::Icon(_) => 0,
+    });
+    letters.sum()
 }
 
 /// The colors `text` opens and does not close.

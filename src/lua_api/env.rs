@@ -45,7 +45,7 @@ pub(crate) struct WowLuaAppData {
     pub(crate) addon_modules: Option<sim_addon_source::ModuleRegistry>,
     /// The helpers of the generated XML chunks. The registry owns them;
     /// `loader_script_bindings::register_all` sets both.
-    pub(crate) xml_helpers: Option<[Val; 6]>,
+    pub(crate) xml_helpers: Option<[Val; 8]>,
 }
 
 impl WowLuaAppData {
@@ -254,7 +254,7 @@ impl WowLuaEnv {
         }
         if matches!(
             self.state.borrow().session_lifecycle,
-            super::env_lifecycle::SessionLifecycle::Finished
+            super::env_lifecycle::SessionLifecycle::Finished(_)
         ) {
             return Err(crate::Error::Other("session is already finalized".into()));
         }
@@ -365,7 +365,7 @@ impl WowLuaEnv {
         self.state.borrow_mut().ui_reload_requested = false;
         if matches!(
             self.state.borrow().session_lifecycle,
-            super::env_lifecycle::SessionLifecycle::Finished
+            super::env_lifecycle::SessionLifecycle::Finished(_)
         ) {
             return Err(crate::Error::Other("session is already finalized".into()));
         }
@@ -413,30 +413,6 @@ impl WowLuaEnv {
             super::env_lifecycle::SessionLifecycle::Incomplete(format!(
                 "ReloadUI reconstruction failed: {error}"
             ));
-    }
-
-    // Collects per-addon save exclusions from shutdown errors; no new errors discards outputs.
-    pub(super) fn fire_shutdown_and_collect_exclusions(
-        &self,
-        first_error: usize,
-        exclusions: &mut std::collections::HashSet<String>,
-    ) -> bool {
-        let shutdown = self.fire_shutdown_events(false);
-        let mut discard_current_outputs = !self.is_ui_environment_usable();
-        if shutdown.is_err() {
-            let state = self.state.borrow();
-            let records = &state.lua_error_records[first_error..];
-            discard_current_outputs |= records.is_empty();
-            for record in records {
-                match &record.addon_name {
-                    Some(owner) if owner != "__BuiltIn" => {
-                        exclusions.insert(owner.clone());
-                    }
-                    _ => discard_current_outputs = true,
-                }
-            }
-        }
-        discard_current_outputs
     }
 
     fn reconstruct_session(
@@ -704,12 +680,6 @@ impl WowLuaEnv {
         }
     }
 
-    /// Restore globals that EnvironmentCleanup nil'd but later addons need.
-    pub fn restore_post_cleanup_globals(&self) {
-        let mut lua = self.rilua_mut();
-        let _ = super::workarounds::restore_post_cleanup_globals(&mut lua, Rc::clone(&self.state));
-    }
-
     pub fn sync_string_metatable_to_global_string(&self) {
         let mut lua = self.rilua_mut();
         let _ = super::env_init::sync_string_metatable_to_global_string(&mut lua);
@@ -726,8 +696,6 @@ impl WowLuaEnv {
         log("[Startup] apply_post_load_workarounds: begin");
         super::workarounds::apply(self);
         log("[Startup] apply_post_load_workarounds: workarounds complete");
-        self.restore_post_cleanup_globals();
-        log("[Startup] apply_post_load_workarounds: globals restored");
         #[cfg(feature = "retail-12-1-0")]
         crate::ptr::compat_bootstrap::apply_post_load(self);
         #[cfg(feature = "retail-12-1-0")]

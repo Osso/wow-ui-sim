@@ -110,3 +110,35 @@ fn a_long_item_name_keeps_the_tooltip_beside_its_comparison() {
         )
         .unwrap();
 }
+
+/// Stock `ItemRef.xml` calls `SetPadding(16)` for the close button. The value makes the tooltip
+/// wider, not its rows, and `ClearLines` and `SetOwner` keep it.
+#[test]
+fn set_padding_makes_the_tooltip_wider_and_not_its_rows() {
+    setup_env_with_fonts()
+        .exec(
+            r#"
+            local tip = ItemRefTooltip
+            local function Size()
+                tip:SetOwner(UIParent, "ANCHOR_NONE")
+                tip:SetPoint("TOPLEFT", 10, -10)
+                tip:ClearLines()
+                tip:AddLine(("Wide title "):rep(6))
+                tip:AddLine(("many words "):rep(40), 1, 1, 1, true)
+                tip:Show()
+                return tip:GetWidth(), tip:GetHeight(), ItemRefTooltipTextLeft2:GetWidth()
+            end
+            local function Near(a, b, what)
+                assert(math.abs(a - b) < 0.1, what .. ": " .. a .. ", expected " .. b)
+            end
+
+            local stockWidth, stockHeight, stockRow = Size()
+            tip:SetPadding(0)
+            local width, height, row = Size()
+            Near(stockWidth, width + 16, "width with the stock padding")
+            Near(stockHeight, height, "height with the stock padding")
+            Near(stockRow, row, "row width with the stock padding")
+            "#,
+        )
+        .unwrap();
+}

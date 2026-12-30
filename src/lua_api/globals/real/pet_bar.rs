@@ -394,19 +394,17 @@ fn register_move_to(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
-/// The stock bindings of these clients call them. The Wrath cache has no caller.
+/// The stock binding `CAMERAORSELECTORMOVE` of every client calls them.
 fn register_world_click(lua: &mut rilua::Lua) -> crate::Result<()> {
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
-        LuaApiMut::register_function(
-            lua,
-            "CameraOrSelectOrMoveStart",
-            camera_or_select_or_move_start,
-        )?;
-        LuaApiMut::register_function(
-            lua,
-            "CameraOrSelectOrMoveStop",
-            camera_or_select_or_move_stop,
-        )?;
-    }
+    LuaApiMut::register_function(
+        lua,
+        "CameraOrSelectOrMoveStart",
+        camera_or_select_or_move_start,
+    )?;
+    LuaApiMut::register_function(
+        lua,
+        "CameraOrSelectOrMoveStop",
+        camera_or_select_or_move_stop,
+    )?;
     Ok(())
 }

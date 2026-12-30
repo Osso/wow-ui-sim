@@ -193,6 +193,12 @@ mod tests {
             super::apply_bootstrap(&mut lua).expect("utility defaults should apply");
         }
 
+        // Wrath has the older name of the query.
+        if cfg!(feature = "client-wrath") {
+            env.exec("GetDungeonDifficultyID = GetDungeonDifficulty")
+                .unwrap();
+        }
+
         let result: String = env
             .eval(
                 r#"

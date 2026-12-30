@@ -34,7 +34,6 @@ fn unsigned(field: Option<&str>) -> u32 {
 
 pub(super) struct BonusRow {
     pub list_id: u32,
-    pub row_id: u32,
     pub order_index: u8,
     pub kind: u8,
     pub values: [i32; 4],
@@ -53,9 +52,10 @@ pub(super) fn bonus_rows(list_id: u32) -> &'static [BonusRow] {
             .skip(1)
             .map(|line| {
                 let mut fields = columns(line);
+                let list_id = unsigned(fields.next());
+                fields.next(); // The ID of the row.
                 BonusRow {
-                    list_id: unsigned(fields.next()),
-                    row_id: unsigned(fields.next()),
+                    list_id,
                     order_index: number(fields.next()) as u8,
                     kind: number(fields.next()) as u8,
                     values: [
@@ -420,7 +420,7 @@ pub(super) fn gem_properties(id: u32) -> Option<&'static GemProperty> {
 }
 
 /// One of the three `SpellItemEnchantment` effect positions kept by the export.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct EnchantEffect {
     pub kind: u8,
     pub arg: i32,
@@ -431,39 +431,36 @@ pub(super) struct SpellEnchantment {
     pub effects: [EnchantEffect; 3],
 }
 
+/// The first line of the export: the columns of one effect stand together.
+const ENCHANTMENT_COLUMNS: &str = "ID\tEffect_0\tEffectArg_0\tEffectPointsMin_0\
+    \tEffect_1\tEffectArg_1\tEffectPointsMin_1\tEffect_2\tEffectArg_2\tEffectPointsMin_2";
+
 struct EnchantTable(HashMap<u32, SpellEnchantment>);
 
 static ENCHANT_TABLE: OnceLock<EnchantTable> = OnceLock::new();
 
 pub(super) fn spell_enchantment(id: u32) -> Option<&'static SpellEnchantment> {
     let table = ENCHANT_TABLE.get_or_init(|| {
-        EnchantTable(
-            SPELL_ENCHANTMENTS
-                .lines()
-                .skip(1)
-                .map(|line| {
-                    let mut fields = columns(line);
-                    let id = unsigned(fields.next());
-                    let mut effects = [EnchantEffect {
-                        kind: 0,
-                        arg: 0,
-                        points_min: 0,
-                    }; 3];
-                    for effect in &mut effects {
-                        effect.kind = number(fields.next()) as u8;
-                    }
-                    for effect in &mut effects {
-                        effect.arg = number(fields.next());
-                    }
-                    for effect in &mut effects {
-                        effect.points_min = number(fields.next());
-                    }
-                    (id, SpellEnchantment { effects })
-                })
-                .collect(),
-        )
+        let mut lines = SPELL_ENCHANTMENTS.lines();
+        assert_eq!(
+            lines.next(),
+            Some(ENCHANTMENT_COLUMNS),
+            "spell-enchantments.tsv has other columns than its reader"
+        );
+        EnchantTable(lines.map(enchantment_row).collect())
     });
     table.0.get(&id)
+}
+
+fn enchantment_row(line: &str) -> (u32, SpellEnchantment) {
+    let mut fields = columns(line);
+    let id = unsigned(fields.next());
+    let effects = std::array::from_fn(|_| EnchantEffect {
+        kind: number(fields.next()) as u8,
+        arg: number(fields.next()),
+        points_min: number(fields.next()),
+    });
+    (id, SpellEnchantment { effects })
 }
 
 struct LevelDeltaTable(HashMap<i32, u32>);

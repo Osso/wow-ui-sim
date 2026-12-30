@@ -235,5 +235,11 @@ fn original_crafting_reagent_count_reads_the_banks() {
              ItemUtil.GetCraftingReagentCount(2589)",
         )
         .unwrap();
-    assert_eq!(counts, (27, if MODERN { 127 } else { 27 }));
+    // A live Forever realm has rule 211, CraftFromBankRestricted.
+    let expected = if cfg!(feature = "client-wowforever") {
+        (7, 7)
+    } else {
+        (27, if MODERN { 127 } else { 27 })
+    };
+    assert_eq!(counts, expected);
 }

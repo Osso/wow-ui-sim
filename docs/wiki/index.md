@@ -5146,7 +5146,7 @@ The sixteen retail 12.0.0 `Enum.EditModeDamageMeterSetting.*` and `Enum.EditMode
 | [[casc-root-v2-parsing-missing-textures]] | Dispel debuff borders (and ~89% of all fdids) unextractable because cascette-rs misparsed 12.0.5 TSFM v2 root blocks (split content flags / NoNameHash bit); fixed via pin bumps + `casc_refresh` + clearing `.missing` markers |
 | [[casc-local-index-generations]] | Local reader directory order selected `aa` over newest evidenced `ac` base entries for affected 69977 buckets; published pins select per-bucket highest numeric generation, isolated sync acquired all 4,398 files, and former panel misses are MD5-verified in cache |
 | [[addon-load-order]] | Historical bag-button load-order investigation; transitive eager loading now resolves PaperDoll initialization, and runtime foundation loading publishes ItemButtonUtil before ItemButton discovery |
-| [[deprecated-specialization-alias-identity]] | Deprecated specialization global aliases lost identity-equality with `C_SpecializationInfo` methods because the post-cleanup restore re-registered the namespace with fresh closures; registration is now idempotent for Rust-backed methods |
+| [[deprecated-specialization-alias-identity]] | Deprecated specialization global aliases lost identity-equality with `C_SpecializationInfo` methods because the post-cleanup restore re-registered the namespace with fresh closures; the restore is deleted |
 | [[paladin-aura-stance-bar]] | Paladin aura/stance bar vanished because default `SimState.shapeshift_forms` was empty even though the player is seeded as Paladin; state now seeds Devotion, Crusader, and Retribution Aura forms |
 | [[mists-panel-stack-overflow-layout-cycle]] | Achievements/Talents panel clicks aborted from layout cache recursion on cyclic parent/anchor dependencies; `headless-click-probe` now exercises the real GUI click path |
 | [[mount-journal-click-selection]] | Mount Journal mouse clicks never switched selection: the startup-XML fast path fused multi-arg `RegisterForClicks("LeftButtonUp", "RightButtonUp")` into one garbage registration string; `Button:Click()` bypasses registration so only the real GUI dispatch path (`headless-click-probe mounts`) could see it |
@@ -5228,7 +5228,7 @@ The sixteen retail 12.0.0 `Enum.EditModeDamageMeterSetting.*` and `Enum.EditMode
 | [[tooltip-alignment]] | NineSlice inner box vs outer bounds; 15px effective inset |
 | [[tooltip-layout-timing]] | Retail/PTR native sizing boundaries, rejected empty/ownerless Show, and first-title AppendText synchronization |
 | [[tooltip-double-shell]] | Fake bootstrap `NineSlice` plus Rust fallback shell caused duplicate tooltip chrome; Lua-owned shell still needs center fill |
-| [[unanchored-frame-render-leak]] | Unanchored frames have no valid WoW rect but were rendered at parent origin; render-list filtering now skips them and their descendants |
+| [[unanchored-frame-render-leak]] | Unanchored frames have no valid WoW rect but were rendered at parent origin; draw, mouse and clip now ask for the valid rect of the region itself |
 | [[glow-effects]] | Additive blending end-to-end; one gap: SetBorderBlendMode missing |
 | [[global-frame-index]] | Lazy `_G` lookup design; Phase 1 done, Phases 2-3 planned |
 | [[duplicate-named-region-binding]] | The first named region keeps the global; XML special textures use native setters |

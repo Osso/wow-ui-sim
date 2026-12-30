@@ -16,6 +16,8 @@ pub mod helpers_shared;
 mod options;
 mod simple_window;
 mod template_chain;
+mod template_scope;
+mod template_use;
 
 pub(crate) use client_types::log_uncreatable_xml_type;
 pub(crate) use helpers::{append_parent_array_entry, apply_frame_mixins, resolve_xml_global};
@@ -23,7 +25,9 @@ pub(crate) use helpers_shared::{
     create_frame_instance, expand_parent_name, mark_frame_uses_forbidden_object_table,
     naming_parent, replace_parent_prefix,
 };
+pub(crate) use template_use::TemplateUse;
 
+use crate::lua_api::globals::real::source_location::with_caller_position;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, extract_frame_id, frame_ref, val_to_string,
 };
@@ -39,19 +43,14 @@ use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 // ---------------------------------------------------------------------------
 
 pub fn create_frame(state: &mut LuaState) -> LuaResult<u32> {
-    let args = parse_create_frame_args(state)?;
+    let args = parse_create_frame_args(state, false)?;
     create_frame_from_args(state, args)
 }
 
-/// Global of the Mists, Era and Anniversary clients. INFERRED: the frame is forbidden for
-/// every caller. See docs/specs/set-forbidden-restriction.md.
-#[cfg(classic_client_api)]
+/// The same function as `CreateFrame` with one flag; its error texts say `CreateFrame` too.
+/// VERIFIED (clean-room answer 435). See docs/specs/set-forbidden-restriction.md.
 fn create_forbidden_frame(state: &mut LuaState) -> LuaResult<u32> {
-    let mut args = parse_create_frame_args(state)?;
-    args.initial_flags = Some(InitialFrameFlags {
-        hidden: false,
-        forbidden: true,
-    });
+    let args = parse_create_frame_args(state, true)?;
     create_frame_from_args(state, args)
 }
 
@@ -98,23 +97,27 @@ fn restore_xml_creation_deferral(state: &mut LuaState, previous: Option<bool>) -
 
 fn create_frame_from_args_inner(state: &mut LuaState, mut args: CreateFrameArgs) -> LuaResult<u32> {
     ensure_untainted_creation_allowed(state, &args.frame_type)?;
+    let fire_on_load = borrow_state(state)?.suppress_runtime_on_load_depth == 0;
+    let scope = template_scope::requested_scope(state, &mut args, fire_on_load)?;
     let (parent_id, parent_explicit) = resolve_parent_id(state, args.parent_val)?;
     #[cfg(feature = "forbidden-aspects")]
     let parent_val = args.parent_val;
     let runtime_inherits = build_runtime_inherits(&args.frame_type, args.inherits.as_deref());
+    let runtime_inherits =
+        template_use::list_without_templates_in_use(state, runtime_inherits.as_deref())?
+            .or(runtime_inherits);
     args.name = resolve_frame_name(state, args.name.take(), parent_id, parent_explicit)?;
-    let fire_on_load = borrow_state(state)?.suppress_runtime_on_load_depth == 0;
-    let frame_id = register_runtime_frame(state, &args, parent_id, parent_explicit)?;
-    if fire_on_load {
-        record_creation_site(state, frame_id)?;
-    }
-    initialize_runtime_frame(
-        state,
-        frame_id,
-        runtime_inherits.as_deref(),
-        fire_on_load,
-        &args,
-    )?;
+    let forbidden = args.forbidden || scope.forbidden;
+    let frame_id = template_scope::with_forbidden_creation(state, forbidden, |state| {
+        let frame_id = register_runtime_frame(state, &args, parent_id, parent_explicit)?;
+        if fire_on_load {
+            record_creation_site(state, frame_id)?;
+        }
+        template_scope::apply_full_lockdown(state, frame_id, scope)?;
+        let inherits = runtime_inherits.as_deref();
+        initialize_runtime_frame(state, frame_id, inherits, fire_on_load, &args)?;
+        Ok(frame_id)
+    })?;
     write_frame_id_again(state, frame_id, args.id)?;
     let frame_val = frame_ref(state, frame_id)?;
     #[cfg(feature = "forbidden-aspects")]
@@ -182,11 +185,12 @@ pub(crate) use template_chain::{
     apply_actor_scripts, apply_child_object_template, apply_runtime_template_chain,
     apply_runtime_template_chain_with_frame_overrides, apply_template_scripts, declaration_source,
     fire_template_on_load, first_fast_install_miss, has_named_font_global, is_actor_script_handler,
-    key_value_to_val, replay_runtime_template_parent_links, resolve_named_handler,
-    scripts_support_fast_install, template_source, unknown_child_template,
+    resolve_named_handler, scripts_support_fast_install, template_source, unknown_child_template,
     validate_optional_child_template,
 };
 struct CreateFrameArgs {
+    /// The Lua function that error texts name.
+    function: &'static str,
     frame_type: String,
     widget_type: WidgetType,
     name: Option<String>,
@@ -194,13 +198,13 @@ struct CreateFrameArgs {
     inherits: Option<String>,
     id: Option<i32>,
     template_initializer: Val,
+    forbidden: bool,
     initial_flags: Option<InitialFrameFlags>,
 }
 
 #[derive(Clone, Copy)]
 struct InitialFrameFlags {
     hidden: bool,
-    forbidden: bool,
 }
 
 impl InitialFrameFlags {
@@ -208,7 +212,7 @@ impl InitialFrameFlags {
     /// add nothing, so the templates decide. VERIFIED on Retail and PTR, INFERRED
     /// on Forever (item 77).
     fn apply_hidden(self, state: &mut LuaState, frame_id: u64) -> LuaResult<()> {
-        use crate::lua_api::frame::methods::core_state::visibility::apply_xml_node_hidden;
+        use crate::lua_api::frame::methods::core_state::visibility::apply_xml_node_visibility;
         if !self.hidden {
             return Ok(());
         }
@@ -217,15 +221,7 @@ impl InitialFrameFlags {
             ..Default::default()
         };
         let state_rc = template_chain::sim_state_rc(state)?;
-        apply_xml_node_hidden(state, &state_rc, frame_id, &node, "")
-    }
-
-    fn apply_forbidden(self, state: &mut LuaState, frame_id: u64) -> LuaResult<()> {
-        let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
-        if let Some(frame) = sim.widgets.get_mut_visual(frame_id) {
-            frame.forbidden |= self.forbidden;
-        }
-        Ok(())
+        apply_xml_node_visibility(state, &state_rc, frame_id, &node, "")
     }
 }
 
@@ -293,8 +289,7 @@ fn apply_runtime_frame_templates(
         fire_on_load,
         template_initializer,
         initial_flags,
-    )?;
-    replay_runtime_template_parent_links(state, frame_id, runtime_inherits)
+    )
 }
 
 fn initialize_runtime_frame(
@@ -305,9 +300,6 @@ fn initialize_runtime_frame(
     args: &CreateFrameArgs,
 ) -> LuaResult<()> {
     clear_xml_creation_context(state)?;
-    if let Some(flags) = args.initial_flags {
-        flags.apply_forbidden(state, frame_id)?;
-    }
     apply_runtime_frame_templates(
         state,
         frame_id,
@@ -351,27 +343,33 @@ fn dispatch_runtime_initial_show(
 const CREATE_FRAME_USAGE: &str =
     r#"Usage: CreateFrame("frameType" [, "name"] [, parent] [, "template"] [, id])"#;
 
-fn parse_create_frame_args(state: &mut LuaState) -> LuaResult<CreateFrameArgs> {
-    let frame_type: String = FromStack::from_stack(state, 1)?;
-    let raw_name = stack_val(state, 2);
-    let name = match raw_name {
-        Val::Str(_) => Option::<String>::from_stack(state, 2)?,
-        Val::Num(_) => Some(raw_name.to_string()),
+/// The order of the tests is VERIFIED (clean-room answer 435): the types of the arguments, the
+/// parent, the empty type, the tainted caller, then the frame type.
+fn parse_create_frame_args(state: &mut LuaState, forbidden: bool) -> LuaResult<CreateFrameArgs> {
+    let frame_type = match stack_val(state, 1) {
+        value @ Val::Str(_) => val_to_string(state, value),
+        value @ Val::Num(_) => Some(value.to_string()),
         _ => None,
-    };
+    }
+    .ok_or_else(|| caller_error(state, CREATE_FRAME_USAGE))?;
+    let raw_name = stack_val(state, 2);
+    let name = parse_frame_name(state, raw_name)?;
     let has_name_slot = matches!(raw_name, Val::Str(_) | Val::Num(_) | Val::Nil);
     let parent_val = has_name_slot
         .then_some(stack_val(state, 3))
         .unwrap_or(Val::Nil);
-    if !matches!(parent_val, Val::Nil) && extract_frame_id(state, parent_val).is_none() {
-        return Err(runtime_error(CREATE_FRAME_USAGE));
-    }
+    check_parent(state, parent_val)?;
     let inherits = val_to_string(state, stack_val(state, 4));
     let id = parse_frame_id(stack_val(state, 5));
     let template_initializer = parse_template_initializer(state, stack_val(state, 6))?;
+    // The text for an empty type is UNKNOWN: it gets the one of an unknown type.
+    if forbidden && !frame_type.is_empty() && !rilua::api::state_is_secure(state) {
+        return Err(template_scope::tainted_refusal(state, "CreateFrame"));
+    }
     emit_unknown_frame_type_warning(state, &frame_type);
     let widget_type = resolve_runtime_widget_type(state, &frame_type)?;
     Ok(CreateFrameArgs {
+        function: "CreateFrame",
         frame_type,
         widget_type,
         name,
@@ -379,8 +377,47 @@ fn parse_create_frame_args(state: &mut LuaState) -> LuaResult<CreateFrameArgs> {
         inherits,
         id,
         template_initializer,
+        forbidden,
         initial_flags: None,
     })
+}
+
+/// VERIFIED (clean-room answer 435) on Retail, PTR, Forever and Mists: the texts, with the position
+/// of the Lua caller.
+fn check_parent(state: &LuaState, parent: Val) -> LuaResult<()> {
+    if matches!(parent, Val::Nil) {
+        return Ok(());
+    }
+    if !matches!(parent, Val::Table(_)) {
+        return Err(caller_error(state, CREATE_FRAME_USAGE));
+    }
+    let id = extract_frame_id(state, parent);
+    let forbidden = {
+        let sim = borrow_state(state)?;
+        id.filter(|&id| sim.widgets.is_frame(id) == Some(true))
+            .and_then(|id| sim.widgets.get(id))
+            .map(|frame| frame.forbidden)
+    };
+    match forbidden {
+        None => Err(caller_error(state, "Wrong object type for function")),
+        Some(true) if !rilua::api::state_is_secure(state) => Err(caller_error(
+            state,
+            "Attempt to access forbidden object from code tainted by an AddOn",
+        )),
+        Some(_) => Ok(()),
+    }
+}
+
+fn caller_error(state: &LuaState, text: &str) -> rilua::LuaError {
+    runtime_error(with_caller_position(state, text.to_owned()))
+}
+
+fn parse_frame_name(state: &mut LuaState, raw_name: Val) -> LuaResult<Option<String>> {
+    match raw_name {
+        Val::Str(_) => Option::<String>::from_stack(state, 2),
+        Val::Num(_) => Ok(Some(raw_name.to_string())),
+        _ => Ok(None),
+    }
 }
 
 fn emit_unknown_frame_type_warning(state: &mut LuaState, frame_type: &str) {
@@ -424,17 +461,13 @@ fn resolve_runtime_widget_type(state: &LuaState, frame_type: &str) -> LuaResult<
         .then(|| resolve_runtime_widget_type_for_name(frame_type).ok())
         .flatten();
     widget_type.ok_or_else(|| {
-        let runtime = crate::xml::runtime();
-        if runtime.create_frame_taint {
-            let taint = rilua::api::stack_taint_origin(state)
-                .map(|origin| format!("\nLua Taint: {origin}"))
-                .unwrap_or_default();
-            rilua::runtime_error(format!(
-                "CreateFrame(): Unknown frame type '{frame_type}'{taint}"
-            ))
+        let brackets = if crate::xml::runtime().create_frame_taint {
+            "()"
         } else {
-            rilua::runtime_error(format!("CreateFrame: Unknown frame type '{frame_type}'"))
-        }
+            ""
+        };
+        let message = format!("CreateFrame{brackets}: Unknown frame type '{frame_type}'");
+        template_scope::creation_error(state, message)
     })
 }
 
@@ -616,8 +649,17 @@ fn register_frame_creation_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
         "CreateFrameWithOptions",
         options::create_frame_with_options,
     )?;
-    #[cfg(classic_client_api)]
-    LuaApiMut::register_function(lua, "CreateForbiddenFrame", create_forbidden_frame)?;
+    // VERIFIED on Retail, PTR, Forever and Mists (answer 435), in both environments; the stock
+    // Blizzard_EnvironmentCleanup removes the public name. ASSUMPTION: Era and Anniversary follow
+    // Mists. No stock file of Wrath uses the name.
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
+        super::security::register_native_function_with_flags(
+            lua,
+            "CreateForbiddenFrame",
+            create_forbidden_frame,
+            3,
+        )?;
+    }
     super::real::widget_metatables::register(lua)?;
     LuaApiMut::register_function(lua, "CreateWindow", simple_window::create_window)
 }
@@ -729,7 +771,7 @@ mod tests {
             assert(CreateFrame("Frame", nil):GetParent() == nil)
             assert(CreateFrame("Frame", "OmittedParentProbe"):GetParent() == nil)
             local usage = 'Usage: CreateFrame("frameType" [, "name"] [, parent] [, "template"] [, id])'
-            for _, parent in ipairs({ "UIParent", 5, {} }) do
+            for _, parent in ipairs({ "UIParent", 5 }) do
                 local ok, message = pcall(CreateFrame, "Frame", nil, parent)
                 assert(not ok and message:sub(-#usage) == usage, tostring(message))
             end

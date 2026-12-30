@@ -35,6 +35,8 @@ invalidate intersecting proof.
 
 ## Shared PTR/Forever ammo observation
 
+Historical. `AmmoNeeded` now reads game rule 177, without a supplied input: [ammo slot](../../specs/ammo-slot.md).
+
 Verified 2026-10-26.
 
 The [input contract](../../specs/forever-startup-inputs.md#supplied-state-not-native-policy)

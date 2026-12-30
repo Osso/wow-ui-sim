@@ -65,7 +65,7 @@ Two environments share one Lua state:
 
 **VERIFIED (Retail 12.1.5.70688, R88ac.ac3; supplement SHA-256 `107dad291c11c9a80949d7063e02d849bb394155663870db0631c96c54d9659b`):** the Game numeric setter publishes 1,245 `LE_GAME_*` names to both destinations. **VERIFIED (simulator source/data comparison):** the Retail [game error table](../../specs/game-error-numbers.md) has the 1,245 names of the supplement, and the simulator mirrors all of them. **VERIFIED (native R88ac.ac3):** a separate shared initializer publishes 335 distinct legacy numeric globals in both Game and Glue. **INFERRED (simulator source):** other existing Retail integer definitions are also mirrored, without claiming per-name membership in that 335-name set; the simulator adds no values. The verified secure-value test and original consumer proof are pending. Evidence: pr46-49-decomp-answers.md, sections R88ac.ac3.
 
-**VERIFIED (simulator source at `49e4d091d`):** Retail evaluates generated `CONSTANTS_VALUES_LUA` data in both environments. It uses a temporary secure `Constants` metatable to create the generated tables, then clears that metatable. Missing and compatibility datasets remain ordinary-only. **UNVERIFIED:** the new `InventoryConstants` consumer test has not run. Evidence: pr46-49-decomp-answers.md, sections R88n.10.
+**VERIFIED (simulator source):** Retail publishes the captured `Constants` in both environments (`env_init/enums/documented.rs`), without a metatable. Missing and compatibility datasets remain ordinary-only. **UNVERIFIED:** the new `InventoryConstants` consumer test has not run. Evidence: pr46-49-decomp-answers.md, sections R88n.10.
 
 **VERIFIED (simulator source and test at `adf8d25f9`, Retail 12.1.5):** `AddSourceLocationExclude` is a real global with separate ordinary and secure function objects. Both update one shared `SimState.source_location_exclusions` vector. `CreateTexture` selects the first non-excluded Lua file and line from existing `CallInfo` and `Proto` debug data, then stores `file:line` on the texture; `GetSourceLocation` returns that saved value. No rilua tracking changes were needed. The two-file caller/wrapper probe remains INFERRED and is not asserted. Evidence: pr46-49-decomp-answers.md, sections R88t.t2, R88v.v4.
 
@@ -226,7 +226,7 @@ The tag of a slot is set at the store; values carry none. Contract and known gap
 
 - [[lua-api]] — Lua-facing compatibility surfaces and modeled boundaries
 - [[addon-loading]] — dependency secure replay, the shared-library allowlist, and addon load lifecycle
-- [[post-load-workaround-audit]] — cleanup restoration ownership
+- [[post-load-workaround-audit]] — post-load hook ownership
 - [[event-system]] — ADDON_ACTION_BLOCKED event firing
 - [[frame-data-flow]] — frame is_protected field and Protect() method
 - [[protected-frames]] — focused protected-frame enforcement notes

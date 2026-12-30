@@ -42,7 +42,7 @@ pub(super) fn measure_tooltip(
     }
     let insets = tooltip_text_insets();
     (
-        width + insets.left + insets.right,
+        width + insets.left + insets.right + td.padding[0],
         height + insets.top + insets.bottom,
     )
 }
@@ -80,7 +80,8 @@ fn row_face(
     rule: LineRule,
 ) -> TextFace<'static> {
     let shadow = row_shadow_offset(td, &state.widgets, index, right);
-    shadowed_tooltip_face(tooltip_line_font_size(index), rule, shadow)
+    let size = tooltip_line_font_size(index);
+    shadowed_tooltip_face(size, rule, state.window_shape(), shadow)
 }
 
 fn refine_left_width(

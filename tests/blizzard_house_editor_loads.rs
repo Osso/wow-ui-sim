@@ -657,7 +657,7 @@ fn original_dye_pane_tracks_supplied_removal_count(env: &WowLuaEnv) {
         for _, count in ipairs({2, 5, 0}) do
             A_Admin.SetHousingDyeRemovalCount(count)
             pane:SetDecorInfo(decor)
-            local expected = count == 0 and '' or HOUSING_DECOR_CUSTOMIZATION_REMOVE_DYE_WARNING:format(count)
+            local expected = count == 0 and '' or HOUSING_DECOR_CUSTOMIZATION_REMOVE_DYE_WARNING:format(count):gsub('|4(.-):(.-);', '%2')
             assert(pane.DyeRemoveWarning:GetText() == expected, 'original dye removal warning did not match supplied count')
             assert(pane:HasAnyChanges() == (count > 0))
         end

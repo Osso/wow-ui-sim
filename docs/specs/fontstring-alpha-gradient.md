@@ -55,4 +55,4 @@ Complete commands, output, toolchain and receipts: `/home/osso/.local/state/wow-
 
 ## Out of scope
 
-Native thresholds, malformed/nonfinite input redesign, ScrollBox edge fades, vendor edits, quest acceptance effects, automatic Mists branch-selection proof and other-profile acceptance.
+Native thresholds, malformed/nonfinite input redesign, ScrollBox edge fades ([frame alpha gradient](frame-alpha-gradient.md)), vendor edits, quest acceptance effects, automatic Mists branch-selection proof and other-profile acceptance.

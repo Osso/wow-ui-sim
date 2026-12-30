@@ -4,6 +4,7 @@ use super::{
     shape_text_to_runs, subpixel_mask_alpha, write_glyph_pixels,
 };
 use crate::font::{LineRule, TextFace, WowFontSystem};
+use crate::render::inline_markup::WindowShape;
 use crate::render::shader::QuadBatch;
 use crate::widget::{TextJustify, TextOutline};
 use iced::{Point, Rectangle, Size};
@@ -127,6 +128,7 @@ fn glyph_raster_scale_uses_native_texels_without_resizing_layout() {
                 outline: TextOutline::None,
                 shadow_room: 0,
                 rule,
+                window: WindowShape::STANDARD,
             },
             bounds_width: bounds.width,
             bounds_height: bounds.height,

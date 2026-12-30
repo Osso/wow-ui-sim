@@ -1,8 +1,8 @@
 //! Retail registers the profile-specific catalog and VAS models for `C_StoreSecure`.
 //! Non-Retail retains the legacy group-list projection over simulator state;
-//! native non-Retail behavior is UNKNOWN. R88y supplies publication flags only. Evidence: pr46-49-decomp-answers.md, sections R88y.
+//! native non-Retail behavior is UNKNOWN, except for the lookups in `shop_queries`. R88y supplies publication flags only. Evidence: pr46-49-decomp-answers.md, sections R88y.
 
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::methods::{create_table, table_get_static};
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::gc::arena::GcRef;
@@ -11,6 +11,7 @@ use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
+    super::c_store_secure_vas::shop_queries::register(state)?;
     if ACTIVE.uses_retail_model() {
         super::c_store_secure_catalog::register(state)?;
         return super::c_store_secure_vas::register(state);
@@ -19,6 +20,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "GetProductGroups", get_product_groups)
 }
 
+/// The classic store reads each entry as a group ID; the store of Forever reads records with
+/// `groupID`. The classic store also removes entries from the list, so each call makes a new one.
 fn get_product_groups(state: &mut LuaState) -> LuaResult<u32> {
     let store = super::global_val(state, "__wow_store_state");
     let groups = table_get_static(state, store, "productGroups");
@@ -27,7 +30,7 @@ fn get_product_groups(state: &mut LuaState) -> LuaResult<u32> {
             "Store product group data is not initialized",
         ));
     };
-    if ACTIVE != ClientProfile::Mists {
+    if !ACTIVE.is_classic() {
         state.push(groups);
         return Ok(1);
     }

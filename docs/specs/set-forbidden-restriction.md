@@ -13,12 +13,24 @@
 - [x] Secure code keeps the effect: `SetForbidden(true)` marks the frame and `IsForbidden()` reports true (`tests/protected_frame_enforcement.rs::test_secure_set_forbidden_marks_frame_forbidden`).
 - [x] The no-op never changes state: a following `SetForbidden(false)` from tainted code also leaves the frame un-forbidden.
 
-### `CreateForbiddenFrame` (Mists, Era, Anniversary)
+### `CreateForbiddenFrame`
 
-- [ ] The simulator publishes the function on these three clients. INFERRED: the native clients have it while the vendor UI loads. VERIFIED: their vendor files call it (`Blizzard_SharedXMLBase/Pools.lua:548,672`) and `Blizzard_EnvironmentCleanup/Classic/EnvironmentCleanup.lua:4` removes it from the public environment. So an addon that loads after that file finds nil.
-- [ ] It takes the arguments of `CreateFrame` and returns a frame that is already forbidden, also for a tainted caller. It sends no `ADDON_ACTION_BLOCKED`: the creator sets the flag and does not call `SetForbidden`. INFERRED from the function name and its vendor callers.
-- [ ] The flag is set before the templates, as the `forbidden` option of [`CreateFrameWithOptions`](create-frame-with-options.md) does, so the children from templates are forbidden too. INFERRED.
-- UNKNOWN: what the native Classic function does for a tainted caller. It can refuse the call, as `CreateFrameWithOptions` does with `forbidden` on Retail (VERIFIED there).
+Source: clean-room request 435 on Retail, PTR, Forever and Mists; the labels are of that answer. ASSUMPTION: Era and Anniversary are as Mists.
+
+- [ ] Every client except Wrath has the function in the public and in the secure environment. VERIFIED. `Blizzard_EnvironmentCleanup` removes the public name, so an addon that loads after it finds nil. VERIFIED in the stock files of the six clients. No stock file of Wrath uses the name.
+- [ ] It is the same function as `CreateFrame` with one flag: the same five arguments, and its error texts say `CreateFrame`. VERIFIED.
+- [ ] A tainted caller is refused with the text of [the marked templates](forbidden-template-scope.md). No frame is made and no `ADDON_ACTION_*` event is sent. VERIFIED.
+- [ ] The tests have this order: argument types, parent, empty type, tainted caller, frame type and template. VERIFIED. So a tainted caller with a wrong argument gets the usage text.
+- [ ] A secure caller gets a frame that is forbidden before its templates run, so OnLoad and the template children see the state. VERIFIED.
+- [ ] Until the call returns, every new object is forbidden, also one that an OnLoad creates with another parent. INFERRED.
+- [ ] The call sets only the creation bit. A later region of the frame is forbidden. A later frame that `CreateFrame` or `SetParent` puts below it is not. After `SetForbidden` on the parent, that frame is forbidden too.
+- [ ] The global name of the frame holds the value that the call returns.
+
+These errors of `CreateFrame` come with both names and have the position of the Lua caller. VERIFIED.
+
+- [ ] No first argument, or one that is not a string or a number; a parent that is not nil and not a table: the usage text.
+- [ ] A parent table that is not a frame: `Wrong object type for function`.
+- [ ] A forbidden parent from tainted code: `Attempt to access forbidden object from code tainted by an AddOn`.
 
 ## How it works
 
@@ -30,15 +42,20 @@
 - `src/lua_api/frame/methods/text_attribute_event/attributes.rs` — `set_forbidden`; the gate is active on all clients.
 - `src/lua_api/globals/real/protected_globals.rs` — `refuse_tainted_set_forbidden`: the gate and the event of each client.
 - `src/lua_api/frame/methods/text_attribute_event/mod.rs` — unconditional `SetForbidden`/`IsForbidden` registration.
-- `src/lua_api/globals/create_frame/mod.rs` — `create_forbidden_frame`, compiled for `classic_client_api`.
+- `src/lua_api/globals/create_frame/mod.rs` — `create_forbidden_frame`, `parse_create_frame_args` (order of the tests).
+- `src/lua_api/globals/create_frame/template_scope.rs` — `with_forbidden_creation`: the state until the call returns.
+- `src/widget/registry/mod.rs` — `inherit_creation_state`: the one place that gives the state to a new object.
 
 ## Tests asserting this spec
 
 - `tests/protected_frame_enforcement.rs` (all clients) — `test_tainted_set_forbidden_has_no_effect_and_reports_the_caller`, `test_tainted_caller_reads_and_cannot_clear_forbidden_state`, `test_secure_set_forbidden_marks_frame_forbidden`.
-- `tests/create_forbidden_frame.rs` — a tainted caller and the arguments, on Mists, Era and Anniversary.
+- `tests/create_forbidden_frame.rs` — all clients except Wrath.
 
 ## Known gaps (current cycle)
 
+- UNKNOWN: the text for an empty frame type. The simulator gives the text of an unknown type.
+- UNKNOWN: a region on a parent that has only the bit of `SetForbidden`, and whether a `ScopedModifier` that loads during a forbidden creation ends the state. The simulator makes both forbidden.
+- UNKNOWN: whether the objects of an add-on that loads during a forbidden creation are forbidden. The simulator makes them forbidden, but does not mark the virtual templates of that add-on.
 - [ ] No native test covers the refused call on PTR, Forever, Wrath, Era and Anniversary.
 
 ## Out of scope

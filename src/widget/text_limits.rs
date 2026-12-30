@@ -24,24 +24,23 @@ impl Frame {
         empties
     }
 
-    /// Cut `text` as `SetText` does.
+    /// The first cut of `SetText`.
     pub(crate) fn limit_text(&self, text: &mut String) {
         if self.has_text_limits() && text.len() > SET_TEXT_LIMIT {
             cut(text, SET_TEXT_KEPT);
         }
-        self.limit_text_bytes(text);
     }
 
-    /// Cut `text` as `SetFormattedText` does.
+    /// The first cut of `SetFormattedText`.
     pub(crate) fn limit_formatted_text(&self, text: &mut String) {
         if self.has_text_limits() {
             cut(text, FORMATTED_TEXT_KEPT);
         }
-        self.limit_text_bytes(text);
     }
 
-    /// The limit counts the end byte of the text, so it keeps one byte less.
-    fn limit_text_bytes(&self, text: &mut String) {
+    /// Cut `text` to the XML `bytes` of the FontString. The limit counts the end byte of
+    /// the text, so it keeps one byte less.
+    pub(crate) fn limit_text_bytes(&self, text: &mut String) {
         if self.has_text_limits() && self.text_byte_limit != 0 {
             cut(text, self.text_byte_limit as usize - 1);
         }

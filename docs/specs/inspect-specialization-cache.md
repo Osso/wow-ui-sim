@@ -10,7 +10,7 @@
 - [ ] INFERRED: -1 selects the current remote inspect view, not a remote saved loadout ID. The simulator's read-only config shows supplied purchases and never reads the local player's purchases.
 - [ ] INFERRED: `NotifyInspect` clears the existing Retail specialization cache and supplied trait purchases before a subsequent response is supplied.
 - [ ] Preserve the simulator's identity-restriction output policy.
-- [ ] Post-cleanup restoration preserves the identity of the Blizzard-published deprecated `GetInspectSpecialization` alias.
+- [ ] The login preserves the identity of the Blizzard-published deprecated `GetInspectSpecialization` alias.
 
 ## Best-guess basis
 

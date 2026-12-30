@@ -153,9 +153,6 @@ fn install_default_children(
     for key in ["Low", "High", "Text"] {
         register_named_child(state, frame_id, key, WidgetType::FontString, true)?;
     }
-    if !crate::client_profile::ACTIVE.creates_slider_thumb_lazily() {
-        register_named_child(state, frame_id, "ThumbTexture", WidgetType::Texture, true)?;
-    }
     Ok(())
 }
 
@@ -221,15 +218,11 @@ fn apply_addon_ownership(
     frame: &mut Frame,
 ) -> LuaResult<()> {
     let sim = borrow_state_mut(state)?;
-    let parent_forbidden = parent_id
-        .and_then(|parent_id| sim.widgets.get(parent_id))
-        .is_some_and(|parent| parent.forbidden);
     frame.owner_addon = sim
         .loading_addon_index
         .or(sim.executing_addon_index)
         .or_else(|| parent_id.and_then(|pid| sim.widgets.get(pid).and_then(|f| f.owner_addon)));
     frame.full_lockdown = sim.loading_full_lockdown;
-    frame.forbidden = sim.loading_forbidden || parent_forbidden;
     Ok(())
 }
 
@@ -345,6 +338,7 @@ fn retire_replaced_named_frame(sim: &mut SimState, old_frame_id: u64, new_frame_
         return;
     };
     detach_retired_frame_from_parent(sim, old_parent_id, old_frame_id);
+    sim.visibility_queue.forget(old_frame_id);
     migrate_retired_children(sim, new_frame_id, old_children, old_children_keys);
     sim.visible_on_update_cache = None;
     sim.invalidate_strata_buckets();
@@ -492,7 +486,7 @@ fn register_global_name(
     let frame_val = frame_ref(state, frame_id)?;
     let (hide, add_secure, only_vacant) = publication_flags(state)?;
     if !hide && !preserve_existing_name_binding {
-        let public_val = publication_frame_view(state, frame_id, frame_val)?;
+        let public_val = publication_frame_view(state, frame_val)?;
         bind_created_public_frame(state, name, public_val, only_vacant, replaced_placeholder)?;
         remember_ordinary_xml_name(state, name, frame_id)?;
     }
@@ -513,19 +507,19 @@ fn publication_flags(state: &mut LuaState) -> LuaResult<(bool, bool, bool)> {
 }
 
 #[cfg(feature = "forbidden-aspects")]
-fn publication_frame_view(state: &mut LuaState, frame_id: u64, frame_val: Val) -> LuaResult<Val> {
-    let forbidden = borrow_state(state)?
-        .widgets
-        .get(frame_id)
-        .is_some_and(|frame| frame.forbidden);
-    if forbidden {
+fn publication_frame_view(state: &mut LuaState, frame_val: Val) -> LuaResult<Val> {
+    use crate::widget::ForbiddenCreation;
+    // The name of a frame that Lua creates holds the normal table. VERIFIED (answer 435).
+    let scoped =
+        borrow_state(state)?.widgets.forbidden_creation == Some(ForbiddenCreation::XmlScope);
+    if scoped {
         return crate::lua_api::script_object_transfer::project_forbidden_frame(state, frame_val);
     }
     Ok(frame_val)
 }
 
 #[cfg(not(feature = "forbidden-aspects"))]
-fn publication_frame_view(_state: &mut LuaState, _frame_id: u64, frame_val: Val) -> LuaResult<Val> {
+fn publication_frame_view(_state: &mut LuaState, frame_val: Val) -> LuaResult<Val> {
     Ok(frame_val)
 }
 

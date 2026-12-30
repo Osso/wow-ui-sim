@@ -181,8 +181,8 @@ fn show_picture(sim: &mut SimState, id: u64, picture: RowPicture) {
         frame.atlas_tex_coords = None;
         frame.tex_coords = Some(picture.uv);
         frame.tex_coords_quad = None;
-        frame.visible = true;
     }
+    sim.set_frame_visible(id, true);
 }
 
 /// INFERRED: the pictures go with their rows, and the moved text goes back.
@@ -192,9 +192,7 @@ pub(super) fn release_row_textures(sim: &mut SimState, tooltip_id: u64) {
     };
     let lefts = td.left_line_ids.clone();
     for (row, texture) in std::mem::take(&mut td.row_textures) {
-        if let Some(frame) = sim.widgets.get_mut_visual(texture) {
-            frame.visible = false;
-        }
+        sim.set_frame_visible(texture, false);
         for pair in lefts.windows(2).skip(row - 1).take(2) {
             anchor_below(sim, pair[1], pair[0], 0.0);
         }

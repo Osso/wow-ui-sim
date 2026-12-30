@@ -72,11 +72,16 @@ post_wrath_ui_fixture! {
 fn dependencies_accessor_returns_all_repeated_dep_values() {
     let toc = TocFile::from_file(&simple_checkout_toc()).expect("TOC parses");
 
-    assert_eq!(
-        toc.dependencies(),
-        vec!["Blizzard_SharedXML".to_string()],
-        "SimpleCheckout's sole `## Dep: Blizzard_SharedXML` directive must be exposed"
-    );
+    let expected: &[&str] = if cfg!(any(
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    )) {
+        &["Blizzard_SharedXML", "Blizzard_UIParent", "Blizzard_GlueParent"]
+    } else {
+        &["Blizzard_SharedXML"]
+    };
+    assert_eq!(toc.dependencies(), expected);
 }
 }
 
@@ -561,7 +566,7 @@ fn xml_publishes_simple_checkout_frame_with_close_button_and_background(env: &Wo
          a Texture+BlackTexture pair that fills the parent surface). \
          The XML wraps the named frame in a `<ScopedModifier \
          forbidden=\"true\">` block — the loader's \
-         process_scoped_modifier sets loading_forbidden so the frame \
+         process_scoped_modifier sets the forbidden scope so the frame \
          honors taint isolation"
     );
 }

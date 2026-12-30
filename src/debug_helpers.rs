@@ -22,16 +22,19 @@ pub fn debug_show_game_menu(env: &WowLuaEnv) {
         eprintln!("[debug_game_menu] click error: {e}");
     }
     // Check what SetText resolves to for a game menu button
-    if let Err(e) = env.exec(r#"if GameMenuFrame and GameMenuFrame.buttonPool then
+    let probe = env.eval::<String>(
+        r#"if GameMenuFrame and GameMenuFrame.buttonPool then
         for button in GameMenuFrame.buttonPool:EnumerateActive() do
             local text, st = button:GetText() or "(nil)", button.SetText
-            io.stderr:write(("[lua_debug] text=%q type(SetText)=%s\n"):format(text, type(st)))
-            if type(st) == "function" then
-                local info = debug.getinfo(st, "S")
-                io.stderr:write(("[lua_debug] SetText source=%s\n"):format(info and info.source or "unknown"))
-            end
-            break
-        end end"#) { eprintln!("[debug_game_menu] lua debug error: {e}"); }
+            local info = type(st) == "function" and debug.getinfo(st, "S")
+            return ("text=%q type(SetText)=%s source=%s"):format(
+                text, type(st), info and info.source or "unknown")
+        end end return "no active button""#,
+    );
+    match probe {
+        Ok(line) => eprintln!("[lua_debug] {line}"),
+        Err(e) => eprintln!("[debug_game_menu] lua debug error: {e}"),
+    }
     dump_game_menu_buttons(env);
 }
 

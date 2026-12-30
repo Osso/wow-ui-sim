@@ -337,10 +337,8 @@ GetSelectBackgroundModel and SetCharSelectBackground, reached by the original
 Retail CharacterSelectUI.lua:374 consumer after the R49 season getter.
 
 The Login-only headless refresh guard is approved in comment 73. Direct
-CharacterSelect startup retains its compatibility refresh. The legacy
-GetCharacterListUpdate workaround remains necessary: original
-CharacterSelectListUtil.lua calls it, and R45/R49 do not register a replacement.
-Its synchronous direct-handler behavior is not newly claimed as native evidence.
+CharacterSelect startup retains its compatibility refresh, which requests the
+list through the native `GetCharacterListUpdate` (see the retrieval sequence below).
 Login also skips the simulator's post-event chat activation fixture, preserving
 GlueParent's existing visibility decision instead of showing ChatFrame1 again.
 
@@ -827,7 +825,7 @@ The zero-return policy is inferred and is not asserted.
 **VERIFIED (R88aa):** both Glue registrations use publication flag 3. The simulator test surface does not expose that flag.
 
 - [ ] **UNKNOWN (native initial state):** the simulator source sets the local completion-state default to 0 (**VERIFIED (simulator source)**), but R88aa does not prove the native startup value. Consumers must not treat this model default as native startup evidence.
-- [ ] **VERIFIED (R88aa; simulator coverage gap):** two reset routines and `GetCharacterListUpdate` also write completion state 0. The simulator currently models the login/request and accepted-full-list path, not those additional reset call paths.
+- [ ] **VERIFIED (R88aa; simulator coverage gap):** two reset routines and `GetCharacterListUpdate` also write completion state 0. The simulator models the login, `GetCharacterListUpdate` and the accepted full list, not the two reset routines.
 
 ### Implementation inventory and tests
 
@@ -953,7 +951,9 @@ Both screens work on the simulator roster (two default characters). 3D models an
 - **INFERRED (vendor consumers):** return shapes of `C_CharacterCreation`, `GetCharacterInfo` (35 values) and the connection and character-list queries.
 - [ ] **VERIFIED (Mists native; INFERRED Era and Anniversary):** `CreateCharacter` sends `CHARACTER_CREATION_RESULT(true, nil, guid)` or `(false, errorKey, nil)` and no list update. The vendor screen requests the list itself.
 - [ ] **INFERRED:** the simulator appends the character before the result and rejects an empty, too short, too long, taken or reserved name, and a full roster.
-- [ ] **VERIFIED (Mists native; INFERRED Era and Anniversary):** a list retrieval, from `GetCharacterListUpdate` or a deletion, sends `CHARACTER_LIST_RETRIEVING`, `UPDATE_SELECTED_CHARACTER(index)`, `CHARACTER_LIST_UPDATE(count)`, `CHARACTER_LIST_RETRIEVAL_RESULT(...)`. All arrive on the next timer pass (**UNKNOWN:** native delays). **INFERRED:** the result's argument is `true`, and `index` is the selection when the event fires, 0 for none.
+- [ ] **VERIFIED (Mists native deletion; INFERRED for a request and for the other clients with glue screens):** a list retrieval, from `GetCharacterListUpdate` or a deletion, sends `CHARACTER_LIST_RETRIEVING`, `UPDATE_SELECTED_CHARACTER(index)`, `CHARACTER_LIST_UPDATE(count)`, `CHARACTER_LIST_RETRIEVAL_RESULT(...)`. All arrive on the next timer pass (**UNKNOWN:** native delays). **INFERRED:** the result's argument is `true`, and `index` is the selection when the event fires, 0 for none. A request while the login already retrieves the list joins that retrieval. **INFERRED:** the login's own retrieval ends with the same result event, which closes the stock dialog `RETRIEVING_CHARACTER_LIST`.
+- [ ] **VERIFIED (PTR 12.1.7.70668 and Forever 1.60.1.70707, answer 465):** the glue global `IsRetrievingCharacters()` returns one Boolean: a list request is out. Retail does not have it. It is not the state of `IsCharacterListUpdatePending`. The request sets it before `CHARACTER_LIST_RETRIEVING`. A successful result clears the pending state, sends `CHARACTER_LIST_UPDATE`, clears the request, then sends `CHARACTER_LIST_RETRIEVAL_RESULT`. **INFERRED:** both start values (no request, pending), and that the login of Forever sends `CHARACTER_LIST_RETRIEVING`.
+- **Gap (answer 465):** a failed result clears the request, keeps the pending state and sends no `CHARACTER_LIST_UPDATE`; an undelete request sets the request but not the pending state and uses the `DELETED_CHARACTER_LIST_*` events. The simulator has neither a failed result nor `StartCharacterUndelete`. **UNKNOWN:** a disconnect without a result (no reset was found), and whether the server sends a second message with region-wide data. The simulator has no behaviour for these.
 - [ ] **VERIFIED (Mists native; INFERRED Era and Anniversary):** `DeleteCharacter` sends `CHARACTER_DELETION_RESULT(true, nil)` before its list retrieval. A refusal sends `(false, errorKey)` and no retrieval. **Gap:** no roster state refuses a deletion, so the simulator sends no refusal; an index without a character does nothing.
 - [ ] **VERIFIED (Mists native; INFERRED Era and Anniversary):** `CanCreateCharacter` is true when the server's character limit is known and the realm has fewer characters. **INFERRED (simulated server):** the limit is known while connected; it is 11 on Mists and 9 on Era and Anniversary.
 - [ ] **INFERRED:** `GetSoMNotificationEnabled` is false: the simulator's realm has no season. A successful list retrieval asks for it.

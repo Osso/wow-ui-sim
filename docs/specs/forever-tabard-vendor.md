@@ -6,14 +6,15 @@ VERIFIED: `Blizzard_UIPanels_Game/Mainline/TabardFrame.lua:21–58` opens the pa
 
 - [ ] INFERRED: Forever and Retail open the guild tabard panel and display the supplied emblem pair. The original left and right controls select the adjacent supplied emblem pair.
 
-- [ ] VERIFIED (R88h163): `GetTabardCreationCost` returns one number, 100,000 copper. The guild designer displays that quote and the personal designer hides the cost panel. The host fixture supplies guild/personal mode, save permission and emblem pairs, not the fixed quote.
+- [ ] VERIFIED: on Mists the native `TabardModel` has the methods that `Classic/TabardFrame.lua:17-30,57-75` calls; the lists of Era and Anniversary have them too. INFERRED: `TabardFrame_Open()` opens the window on these clients as on Retail. The model without supplied emblems shows none. On Wrath the event `OPEN_TABARD_FRAME` opens the window (VERIFIED: `FrameXML/TabardFrame.lua:24-35`); INFERRED: its model has the same methods.
+
+- [ ] VERIFIED (R88h163): `GetTabardCreationCost` returns one number, 100,000 copper, on Retail and Forever. INFERRED: the same on Mists, Era, Anniversary and Wrath. The guild designer displays that quote and the personal designer hides the cost panel. The host fixture supplies guild/personal mode, save permission and emblem pairs, not the fixed quote.
 
 ### Close
 
 - [ ] `CloseTabardCreation()` does nothing without an open frame, also on a second call. VERIFIED: Retail, Forever, PTR and Mists. INFERRED: Wrath, Era and Anniversary.
 - [ ] VERIFIED: on Retail, Forever, PTR and Mists (clean room request 109) a real close sends one `PLAYER_INTERACTION_MANAGER_FRAME_HIDE(type)`; type is 14 for the guild vendor and 65 for the personal vendor. INFERRED: these clients never send `CLOSE_TABARD_FRAME`.
 - [ ] INFERRED: on Era and Anniversary the event is the same, because `Shared/PlayerInteractionFrameManager.lua:89-98,276-289` closes the frame from it. On Wrath a real close sends `CLOSE_TABARD_FRAME`; `FrameXML/TabardFrame.lua:4,37` listens to it.
-- INFERRED: PTR, Wrath, Mists, Era and Anniversary have no supplied vendor here, so the type is always 14.
 - Not modeled: with the CVar `enableImmersiveInteractions`, Mists sends `IMMERSIVE_INTERACTION_END` without arguments before the hide event (VERIFIED).
 - The native client clears its state after the event (VERIFIED: Retail, Forever, PTR and Mists). The simulator clears it before the event, so that the vendor `OnHide` call sends no second event; native behavior for that nested call is UNKNOWN.
 
@@ -30,8 +31,10 @@ VERIFIED: `Blizzard_UIPanels_Game/Mainline/TabardFrame.lua:21–58` opens the pa
 ## Tests asserting this spec
 
 - `tests/close_frames.rs::close_tabard_creation_reports_an_open_frame_once`: the close events on each client.
-- `tests/close_frames.rs::close_tabard_creation_reports_the_supplied_vendor_type`: both types on Retail and Forever.
+- `tests/close_frames.rs::close_tabard_creation_reports_the_supplied_vendor_type`: both types on each client.
+- `tests/wrath_world_trade/tabard.rs`: the Wrath window opened by its event, its emblems and its close.
 - `tests/forever_visible_ui_15.rs`: original vendor interaction and emblem controls.
+- `tests/classic_player_dialogs.rs`: the stock window of Mists, Era and Anniversary, with and without a supplied vendor.
 
 ## Known gaps (current cycle)
 

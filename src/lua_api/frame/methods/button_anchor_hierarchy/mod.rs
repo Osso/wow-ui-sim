@@ -18,19 +18,20 @@ mod line_xml;
 mod shared;
 mod textures;
 
-pub(crate) use anchors::{set_all_points_for_xml, set_point_for_xml};
+pub(crate) use anchors::{clear_frame_anchors, set_all_points_for_xml, set_point_for_xml};
 pub use buttons::refresh_button_font;
 pub(crate) use buttons::{click_from_key_binding, find_bound_button};
 pub(crate) use hierarchy::{
-    apply_parent_change, create_line, create_mask_texture, create_texture,
-    create_vector_graphics_for_xml, mask_texture_for_xml,
+    apply_parent_change, create_line, create_mask_texture, create_texture, create_vector_graphics,
+    mask_texture_for_xml,
 };
 pub(crate) use line_xml::finish_line_end_for_xml;
 pub(crate) use shared::{name_slot_region, publish_region_for_xml, region_label};
+pub(crate) use textures::create_button_slot_texture;
 
 pub(crate) use animations::{
     CONTROL_POINT_METHODS, advance_animation_groups, advance_animation_groups_state,
-    own_animation_methods, stop_animation_groups_for_hidden_subtree,
+    create_animation_group, own_animation_methods, stop_animation_groups_for_hidden_subtree,
 };
 pub(crate) use font_strings::{
     apply_font_source_to_frame, create_font_string_for_xml, ensure_button_text_child,
@@ -566,12 +567,12 @@ fn register_animation_config(state: &mut LuaState, table: GcRef<Table>) -> LuaRe
         table_set_rust_fn_static(state, table, name, func)?;
     }
     table_set_rust_fn_static(state, table, "SetScale", animations::set_scale_dispatch)?;
-    #[cfg(feature = "retail-12-1-0")]
+    #[cfg(modern_retail_api)]
     register_methods(state, table, RADIAL_PROGRESS_METHODS)?;
     Ok(())
 }
 
-#[cfg(feature = "retail-12-1-0")]
+#[cfg(modern_retail_api)]
 const RADIAL_PROGRESS_METHODS: &[MethodBinding] = &[
     MethodBinding {
         name: "SetFromPercent",

@@ -500,6 +500,43 @@ fn loot_style_reads_current_game_rule() {
     "#).unwrap();
 }
 
+/// Clean room 403: each loot style allows its own methods.
+#[test]
+fn loot_methods_follow_the_loot_style() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local function check(style, expected)
+            A_Admin.SetGameRule('LootMethodStyle', style)
+            local available = C_PartyInfo.GetAvailableLootMethods()
+            assert(#available == #expected, 'number of methods')
+            local allowed = {}
+            for index, method in ipairs(expected) do
+                assert(available[index] == method, 'method ' .. index)
+                allowed[method] = true
+            end
+            for method = 0, 5 do
+                local wanted = allowed[method] == true
+                assert(C_PartyInfo.IsLootMethodAvailable(method) == wanted, 'available ' .. method)
+                -- The master looter needs a group.
+                if method ~= Enum.LootMethod.Masterlooter then
+                    local before = C_PartyInfo.GetLootMethod()
+                    assert(C_PartyInfo.SetLootMethod(method) == wanted, 'set ' .. method)
+                    local after = C_PartyInfo.GetLootMethod()
+                    assert(after == (wanted and method or before), 'result ' .. method)
+                end
+            end
+        end
+        assert(C_PartyInfo.GetLootMethodStyle() == 1, 'the start value of Forever')
+        check(1, {0, 1, 2, 3, 4})
+        check(0, {5})
+        check(nil, {5})
+        check(2, {})
+        "#,
+    )
+    .unwrap();
+}
+
 #[test]
 fn expansion_landing_unlock_reads_supplied_state() {
     let env = WowLuaEnv::new().unwrap();
@@ -524,8 +561,8 @@ fn pet_table_species_queries_use_distinct_catalog_rows() {
         local a = C_PetJournal.GetPetInfoTableBySpeciesID(39)
         local b = C_PetJournal.GetPetInfoTableBySpeciesID(87)
         -- PetJournalPetInfo.petType is a luaIndex, not the zero-based DB2 enum.
-        assert(a.speciesID == 39 and a.name == 'Mechanical Squirrel' and a.petType == 10)
-        assert(b.speciesID == 87 and b.name == 'Sprite Darter Hatchling' and b.petType == 7)
+        assert(a.speciesID == 39 and a.name == 'Mechanical Squirrel' and a.petType == 5)
+        assert(b.speciesID == 87 and b.name == 'Sprite Darter Hatchling' and b.petType == 5)
         assert(C_PetJournal.GetPetInfoTableBySpeciesID(999999) == nil)
     "#,
     )

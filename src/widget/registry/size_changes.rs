@@ -1,6 +1,6 @@
 //! Resolved frame sizes and the OnSizeChanged change set fed by layout resolution.
 
-use super::{RectDirtyCause, WidgetRegistry, pixel_scale::LayoutPixelScale};
+use super::{WidgetRegistry, pixel_scale::LayoutPixelScale};
 use crate::layout::CachedFrameLayout;
 use crate::widget::{Frame, WidgetType};
 
@@ -27,9 +27,7 @@ impl WidgetRegistry {
             None => return,
         };
         for child_id in children {
-            self.rect_dirty_ids
-                .entry(child_id)
-                .or_insert(RectDirtyCause::Parent);
+            self.rect_dirty_ids.insert(child_id);
             self.heartbeat_deferred_ids.remove(&child_id);
         }
     }
@@ -47,7 +45,7 @@ impl WidgetRegistry {
     ) -> (rustc_hash::FxHashSet<u64>, rustc_hash::FxHashSet<u64>) {
         let roots: rustc_hash::FxHashSet<u64> = self
             .rect_dirty_ids
-            .keys()
+            .iter()
             .copied()
             .filter(|id| !self.heartbeat_deferred_ids.contains(id))
             .collect();
@@ -58,9 +56,42 @@ impl WidgetRegistry {
         let (selected, deferred) = self.partition_heartbeat_roots(&roots, &demanded);
         if !deferred.is_empty() {
             self.heartbeat_deferred_ids.extend(deferred.iter().copied());
+            self.invalidate_behind_deferred(&deferred);
             self.mark_deferred_dependents(&deferred);
         }
         (selected, demanded)
+    }
+
+    /// A region that got its first rectangle before its target was deferred
+    /// waits with the target.
+    fn invalidate_behind_deferred(&mut self, deferred: &rustc_hash::FxHashSet<u64>) {
+        for &id in deferred {
+            if self
+                .get(id)
+                .is_some_and(|frame| frame.rect_needs_resolution)
+            {
+                self.invalidate_dependent_rects(id);
+            }
+        }
+    }
+
+    /// An invalid region cannot become valid before its target. No visible region
+    /// needs a deferred target, so this one waits until something shows it.
+    pub(crate) fn waits_for_deferred_target(&self, id: u64) -> bool {
+        if self.heartbeat_deferred_ids.is_empty() {
+            return false;
+        }
+        let waits = |frame: &Frame| frame.rect_needs_resolution && frame.layout_rect.is_some();
+        if !self.get(id).is_some_and(waits) {
+            return false;
+        }
+        let targets = self.anchor_geometry_target_ids(id);
+        targets.into_iter().any(|target| {
+            self.heartbeat_deferred_ids.contains(&target)
+                && self
+                    .get(target)
+                    .is_some_and(|frame| frame.rect_needs_resolution)
+        })
     }
 
     fn mark_deferred_dependents(&mut self, hidden: &rustc_hash::FxHashSet<u64>) {
@@ -311,75 +342,94 @@ impl WidgetRegistry {
         needed
     }
 
-    /// INFERRED simulator policy from the shared Retail-12 API and Wowless
-    /// fixture: size/scale invalidation synchronously covers the frame and its
-    /// children on Retail, PTR and Forever. Only Retail also walks reverse
-    /// anchor dependents; PTR and Forever retain the base children-only walk.
-    /// Queueing remains separate: only the initiating frame is a layout root.
-    pub(crate) fn invalidate_rect_chain(&mut self, id: u64) {
-        let profile = crate::client_profile::ACTIVE;
-        if !profile.shares_retail_12_api() {
-            return;
+    /// A changed region makes itself invalid and every rectangle whose anchors lead
+    /// to it; the parent plays no part. VERIFIED Retail, Mists, Forever (answer 372);
+    /// INFERRED PTR, Era, Anniversary, Wrath. Queueing is separate: only the
+    /// changed region is a layout root.
+    pub(crate) fn invalidate_rect_chain(&mut self, root: u64) {
+        if self.mark_rect_invalid(root) {
+            self.invalidate_dependent_rects(root);
         }
-        let walk_dependents = profile.uses_retail_model();
-        let mut pending = vec![id];
+    }
+
+    /// The part of `invalidate_rect_chain` behind `root`.
+    pub(crate) fn invalidate_dependent_rects(&mut self, root: u64) {
+        let mut pending = Vec::new();
+        self.push_rect_dependents(root, &mut pending);
         while let Some(id) = pending.pop() {
-            let Some(frame) = self.widgets.get_mut(&id) else {
-                continue;
-            };
-            if frame.rect_needs_resolution {
-                continue;
-            }
-            frame.rect_needs_resolution = true;
-            frame.rect_valid = false;
-            pending.extend_from_slice(&frame.children);
-            if walk_dependents && let Some(dependents) = self.get_anchor_dependents(id) {
-                pending.extend(dependents.iter().copied());
+            if self.mark_rect_invalid(id) {
+                self.push_rect_dependents(id, &mut pending);
             }
         }
     }
 
-    /// The resolve of a rectangle query changes no size and no scale. It makes only
-    /// the rectangles invalid whose anchors lead to `root` (answer 372 a). Known
-    /// gap: of the frames outside `root`, only Retail walks the anchored ones, as in
-    /// `invalidate_rect_chain`; native clients walk them all.
-    pub(crate) fn invalidate_queried_rect_chain(&mut self, root: u64) {
-        let mut pending = vec![root];
-        while let Some(id) = pending.pop() {
-            let Some(frame) = self.widgets.get_mut(&id) else {
-                continue;
-            };
-            if frame.rect_needs_resolution {
-                continue;
-            }
-            frame.rect_needs_resolution = true;
-            frame.rect_valid = false;
-            self.push_queried_dependents(root, id, &mut pending);
+    /// False when the rectangle waits for a resolve already: the regions behind it
+    /// were made invalid with it.
+    fn mark_rect_invalid(&mut self, id: u64) -> bool {
+        let Some(frame) = self.widgets.get_mut(&id) else {
+            return false;
+        };
+        if frame.rect_needs_resolution {
+            return false;
+        }
+        frame.rect_needs_resolution = true;
+        frame.rect_valid = false;
+        true
+    }
+
+    /// A layout outside of a pass stores the rectangle of `id`, but the region stays
+    /// invalid with its target. The resolve of the target queues it again.
+    pub(crate) fn hold_behind_invalid_target(&mut self, id: u64) {
+        let targets = self.anchor_geometry_target_ids(id);
+        let is_invalid = |target: u64| {
+            self.get(target)
+                .is_some_and(|frame| frame.rect_needs_resolution)
+        };
+        if targets.into_iter().any(is_invalid) {
+            self.mark_rect_invalid(id);
         }
     }
 
     /// Children can read the rectangle of `id` without an anchor in the reverse
     /// index: a scroll child, a slider thumb, an anchor without a target.
-    fn push_queried_dependents(&self, root: u64, id: u64, pending: &mut Vec<u64>) {
+    fn push_rect_dependents(&self, id: u64, pending: &mut Vec<u64>) {
         let children = self.widgets.get(&id).into_iter().flat_map(|f| &f.children);
         pending.extend(
             children
                 .copied()
-                .filter(|child| self.anchor_geometry_target_ids(*child).contains(&id)),
+                .filter(|child| self.loses_rect_with_parent(*child, id)),
         );
-        let walks_outside = crate::client_profile::ACTIVE.uses_retail_model();
-        let outside = self.get_anchor_dependents(id).filter(|_| walks_outside);
-        pending.extend(self.layout_dependents(id).filter(|dependent| {
-            outside.is_some_and(|ids| ids.contains(dependent)) || self.is_inside(*dependent, root)
-        }));
+        pending.extend(self.layout_dependents(id));
     }
 
-    fn is_inside(&self, id: u64, root: u64) -> bool {
-        let parent_of = |id: &u64| self.widgets.get(id).and_then(|frame| frame.parent_id);
-        std::iter::successors(parent_of(&id), parent_of).any(|parent| parent == root)
+    /// False for a child that is invalid already: the walk would stop at it.
+    fn loses_rect_with_parent(&self, child: u64, parent: u64) -> bool {
+        let Some(frame) = self.widgets.get(&child) else {
+            return false;
+        };
+        if frame.rect_needs_resolution {
+            return false;
+        }
+        if frame.anchors.is_empty() {
+            return self.anchor_geometry_target_ids(child).contains(&parent);
+        }
+        let mut targets = frame.anchors.iter().map(|anchor| anchor.relative_to_id);
+        targets.any(|target| target.is_none_or(|target| target as u64 == parent))
     }
 
-    /// Write resolved geometry and schedule size notifications with one frame lookup.
+    /// Whether storing `layout` changes where the region is drawn and hit: another
+    /// rectangle, or the same one that gains or loses its validity. False for the
+    /// first layout of a region.
+    fn layout_changes_place(&self, id: u64, layout: CachedFrameLayout) -> bool {
+        self.get(id).is_some_and(|frame| match frame.layout_rect {
+            Some(rect) => rect != layout.rect || frame.laid_out_valid != layout.rect_valid,
+            None => frame.laid_out_valid,
+        })
+    }
+
+    /// Write resolved geometry and schedule size notifications. The layout pass and
+    /// the geometry queries both store here, so a region that changes its place is
+    /// always marked to be drawn and hit-tested again.
     pub(crate) fn store_resolved_layout(
         &mut self,
         id: u64,
@@ -388,9 +438,13 @@ impl WidgetRegistry {
         if !self.pending_layout_ids.is_empty() {
             self.pending_layout_ids.remove(&id);
         }
+        if self.layout_changes_place(id, layout) {
+            self.mark_moved(id);
+        }
         let frame = self.widgets.get_mut(&id)?;
         frame.layout_rect = Some(layout.rect);
         frame.rect_valid = layout.rect_valid;
+        frame.laid_out_valid = layout.rect_valid;
         frame.rect_needs_resolution = false;
         frame.anchor_invalidated = layout.anchor_invalidated;
         if layout.rect_valid {
@@ -398,6 +452,9 @@ impl WidgetRegistry {
         }
         if update_reported_size(frame, &self.layout_pixel_scale) {
             self.size_changed_ids.insert(id);
+            if frame.widget_type == WidgetType::StatusBar {
+                self.marked_statusbars.insert(id);
+            }
         }
         Some(&frame.children)
     }

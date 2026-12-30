@@ -1,7 +1,7 @@
 use super::simple_html::{get_simple_html_font, is_simple_html_frame, set_simple_html_font};
 use super::{
-    MeasurementInputChange, frame_text_value, get_string_width, measure_text_width,
-    measure_wrapped_width, refresh_after_measurement_input_change, set_text,
+    MeasurementInputChange, frame_text_value, measure_text_width, measure_wrapped_width,
+    read_line_count_props, refresh_after_measurement_input_change, set_text,
 };
 use crate::lua_api::frame::methods::button_anchor_hierarchy::{
     apply_font_source_to_frame, font_object_of_font_string, is_edit_box, is_font_string,
@@ -61,11 +61,18 @@ fn apply_formatted_text_update(
     formatted_text: String,
     cached_width_hint: Option<f32>,
 ) -> LuaResult<()> {
-    if should_skip_formatted_text_update(state, id, &formatted_text, cached_width_hint)? {
+    let stored = borrow_state(state)?
+        .widgets
+        .get(id)
+        .map(|frame| super::stored_text(frame, formatted_text));
+    let Some(stored) = stored else {
+        return Ok(());
+    };
+    if should_skip_formatted_text_update(state, id, &stored, cached_width_hint)? {
         return Ok(());
     }
 
-    replace_text_stack_arg(state, &formatted_text);
+    replace_text_stack_arg(state, &stored);
     set_text(state)?;
     ensure_intrinsic_formatted_text_width(state, id)
 }
@@ -646,24 +653,21 @@ pub(crate) fn set_font_objects_to_try(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// The width of the full text, never of a "..." copy (answer 471).
 pub(crate) fn get_unbounded_string_width(state: &mut LuaState) -> LuaResult<u32> {
-    get_string_width(state)
+    let id = frame_id_from_stack(state, 1)?;
+    state.push(Val::Num(measure_text_width(state, id)));
+    Ok(1)
 }
 
 pub(crate) fn get_wrapped_width(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let wrapped_width = match read_active_wrap_width(state, id) {
-        Some(width) => measure_wrapped_width(state, id, width),
-        None => measure_text_width(state, id),
+    let width = match read_line_count_props(state, id)? {
+        Some(props) => measure_wrapped_width(state, id, &props),
+        None => 0.0,
     };
-    state.push(Val::Num(wrapped_width));
+    state.push(Val::Num(width));
     Ok(1)
-}
-
-fn read_active_wrap_width(state: &LuaState, id: u64) -> Option<f64> {
-    let sim = borrow_state(state).ok()?;
-    let frame = sim.widgets.get(id)?;
-    (frame.word_wrap && frame.width > 0.0).then_some(f64::from(frame.width))
 }
 
 /// `SetText(text)`, then `SetWidth(0)`: the text gives the width, and the height

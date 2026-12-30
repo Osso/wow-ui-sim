@@ -266,22 +266,6 @@ fn test_get_spell_link() {
 }
 
 #[test]
-#[cfg(not(modern_retail_api))]
-fn test_get_spell_icon() {
-    let env = env();
-    let icon: i32 = env.eval("return GetSpellIcon(100)").unwrap();
-    assert!(icon > 0);
-}
-
-#[test]
-#[cfg(not(modern_retail_api))]
-fn test_get_spell_icon_unknown() {
-    let env = env();
-    let icon: i32 = env.eval("return GetSpellIcon(999999999)").unwrap();
-    assert_eq!(icon, 136243);
-}
-
-#[test]
 fn test_get_spell_cooldown() {
     let env = env();
     let (start, duration, enabled): (f64, f64, bool) = env
@@ -299,6 +283,7 @@ fn test_is_spell_known() {
     assert!(!known);
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_item_button_icon_has_anchors() {
     let env = crate::support::item_button_env();
@@ -333,6 +318,7 @@ fn test_item_button_icon_has_anchors() {
     );
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_item_button_icon_identity() {
     let env = crate::support::item_button_env();

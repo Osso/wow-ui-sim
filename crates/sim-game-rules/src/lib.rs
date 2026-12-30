@@ -2,11 +2,13 @@
 
 mod display;
 mod forever_rules;
+mod forever_start;
 mod lobby;
 mod ptr_rules;
 
 pub use display::{GameModeDisplayState, GameModeRow};
 pub use forever_rules::{FOREVER_GAME_RULES, forever_accepts_rule_id};
+use forever_start::FOREVER_START_RULES;
 pub use lobby::LobbyQueue;
 pub use ptr_rules::PTR_GAME_RULES;
 use std::collections::HashMap;
@@ -53,15 +55,15 @@ pub struct GameRulesState {
     pub rule_set_marker: i32,
     /// Sparse rules keyed by Enum ID or a required legacy name. Missing = inactive.
     pub rules: HashMap<GameRuleKey, GameRuleValue>,
-    /// INFERRED (simulator mapping): host type tags for numeric-ID rules; tags override integer storage.
-    /// Native settings packet ingestion remains UNKNOWN (R88ap.3).
-    #[cfg(feature = "retail-12-1-5")]
-    pub non_integer_rule_ids: std::collections::HashSet<i32>,
     /// Supplied PTR capabilities, not inferred native realm/account defaults.
     pub hardcore_active: bool,
     pub self_found_allowed: bool,
     pub sd_hd_toggle_enabled: bool,
     pub account_has_sd_enabled: bool,
+    /// Splash screen values of the server, PTR only (answer 465). `None` when it sent none.
+    pub splash_game_mode: Option<i32>,
+    pub splash_game_mode_record: Option<i32>,
+    pub show_game_mode_splash: bool,
     /// Last supplied SD/HD selection origin, with no native telemetry policy.
     pub sd_toggle_usage_location: Option<i32>,
     /// `Enum.EventRealmQueues` flags; `0 = None` outside event realms.
@@ -87,13 +89,14 @@ impl Default for GameRulesState {
             glue_screen_name: DEFAULT_GLUE_SCREEN.into(),
             display: Default::default(),
             rule_set_marker: 0,
-            rules: HashMap::new(),
-            #[cfg(feature = "retail-12-1-5")]
-            non_integer_rule_ids: Default::default(),
+            rules: starting_rules(),
             hardcore_active: false,
             self_found_allowed: false,
             sd_hd_toggle_enabled: false,
             account_has_sd_enabled: false,
+            splash_game_mode: None,
+            splash_game_mode_record: None,
+            show_game_mode_splash: false,
             sd_toggle_usage_location: None,
             event_realm_queues: 0,
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -108,13 +111,26 @@ impl Default for GameRulesState {
     }
 }
 
+/// The rules that the simulated server has sent at the start. The client has no default list
+/// (item 352), so each entry is a value of the server.
+fn starting_rules() -> HashMap<GameRuleKey, GameRuleValue> {
+    if !cfg!(feature = "client-wowforever") {
+        return HashMap::new();
+    }
+    FOREVER_START_RULES
+        .iter()
+        .map(|&(id, value)| (GameRuleKey::Id(id), value.into()))
+        .collect()
+}
+
 /// A single `C_GameRules` rule value. Stored as all three interpretations
 /// (float/int/string) so each getter returns the "correct" form without a
 /// parse step. Admin `A_Admin.SetGameRule(name, value)` fills the right
 /// fields based on the Lua type passed in.
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct GameRuleValue {
-    /// Original integer-valued input, without coercing string or boolean rules.
+    /// The value of an integer rule. `None` marks a rule of another type (float, boolean, text),
+    /// which has no number for Lua. This is the only record of the rule type.
     pub integer_value: Option<i64>,
     pub as_float: f64,
     pub as_int: i64,
@@ -214,6 +230,18 @@ impl GameRulesState {
         self.rules.get(key).is_some_and(GameRuleValue::is_active)
     }
 
+    /// The value of a rule that the client reads by a fixed id: 0 when the rule is not active, and 1
+    /// for an active rule that is not an integer. Some profiles store the rule by its name.
+    pub fn fixed_rule_value(&self, id: i32, name: &str) -> i64 {
+        self.rules
+            .get(&GameRuleKey::Id(id))
+            .or_else(|| self.rules.get(&GameRuleKey::Name(name.to_owned())))
+            .map_or(0, |rule| {
+                rule.integer_value
+                    .unwrap_or_else(|| i64::from(rule.is_active()))
+            })
+    }
+
     pub fn numeric_rule_is_active_by_id(&self, id: i32, resolved: Option<&GameRuleKey>) -> bool {
         self.rules
             .get(&GameRuleKey::Id(id))
@@ -247,6 +275,21 @@ mod tests {
         rules.set_active_game_mode(WOWHACK, None, true);
         assert!(!rules.is_plunderstorm());
         assert!(rules.is_wowhack());
+    }
+
+    #[test]
+    fn only_forever_starts_with_rules_and_each_one_is_active_and_accepted() {
+        let state = GameRulesState::default();
+        let expected = if cfg!(feature = "client-wowforever") {
+            41
+        } else {
+            0
+        };
+        assert_eq!(state.rules.len(), expected);
+        for key in state.rules.keys() {
+            assert!(state.rule_is_active(key), "{key:?}");
+            assert!(matches!(key, GameRuleKey::Id(id) if forever_accepts_rule_id(*id)));
+        }
     }
 
     #[test]
@@ -291,5 +334,20 @@ mod tests {
         rules.set_rule(id.clone(), None);
         assert!(rules.rule_is_active(&name));
         assert!(rules.numeric_rule_is_active_by_id(10, Some(&name)));
+    }
+
+    #[test]
+    fn a_fixed_rule_reads_both_kinds_of_key_and_counts_a_bool_as_one() {
+        let mut rules = GameRulesState::default();
+        rules.set_rule(GameRuleKey::Id(157), None);
+        assert_eq!(rules.fixed_rule_value(157, "LootMethodStyle"), 0);
+        let name = GameRuleKey::Name("LootMethodStyle".into());
+        rules.set_rule(name, Some(GameRuleValue::from_number(2.0)));
+        assert_eq!(rules.fixed_rule_value(157, "LootMethodStyle"), 2);
+        let id = GameRuleKey::Id(157);
+        rules.set_rule(id.clone(), Some(GameRuleValue::true_marker()));
+        assert_eq!(rules.fixed_rule_value(157, "LootMethodStyle"), 1);
+        rules.set_rule(id, Some(GameRuleValue::from_number(0.0)));
+        assert_eq!(rules.fixed_rule_value(157, "LootMethodStyle"), 0);
     }
 }

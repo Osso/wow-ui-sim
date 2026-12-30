@@ -125,6 +125,9 @@ impl<'a> Parser<'a> {
         let name = self.take(|letter| letter.is_ascii_alphabetic());
         let digits = self.take(|letter| letter.is_ascii_digit() || letter == '.');
         let name = name.to_ascii_lowercase();
+        if name == "j" {
+            return Some(self.has_mount_speed());
+        }
         if matches!(name.as_str(), "" | "pl" | "w" | "owb") {
             let left = self.operand(&name, digits);
             return self.compare(left);
@@ -136,6 +139,15 @@ impl<'a> Parser<'a> {
         // VERIFIED: a comparison of another value, such as `$s1>0`, is false.
         self.take(|letter| letter.is_ascii_alphanumeric() || "$.".contains(letter));
         Some(false)
+    }
+
+    /// The letter behind `j1`. VERIFIED (answer 498): true for a speed above 0.
+    fn has_mount_speed(&mut self) -> bool {
+        let Some(letter) = self.rest.chars().next() else {
+            return false;
+        };
+        self.rest = &self.rest[letter.len_utf8()..];
+        self.reader.mount_speed(letter) > 0
     }
 
     /// None: a value without an operator, such as `15` in `diff16,15`.
@@ -215,14 +227,15 @@ fn state_holds(sim: &Reader, name: &str, number: Option<u32>) -> Option<bool> {
             let race = crate::lua_api::game_data::RACE_DATA.get(sim.player.race_index);
             Some(race.is_some_and(|(_, _, faction)| *faction == "Horde"))
         }
-        "e" | "j" | "p" | "pc" | "ws" | "we" => Some(false),
+        "e" | "p" | "pc" | "ws" | "we" => Some(false),
         _ => None,
     }
 }
 
 /// An aura of the player. INFERRED: the server sends each passive spell that the player has as an aura, also the
 /// hidden ones of the class and of the specialization. Lua does not show them.
-fn has_aura(sim: &SimState, id: u32) -> bool {
+/// A buff of the player, or a passive spell that the player has.
+pub(crate) fn has_aura(sim: &SimState, id: u32) -> bool {
     let mut buffs = sim.player.buffs.iter();
     buffs.any(|aura| aura.spell_id as u32 == id)
         || crate::spell_lookup::has_flag(id, SpellFlag::Passive)

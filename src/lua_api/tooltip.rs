@@ -2,7 +2,9 @@
 
 pub(crate) mod inferred;
 
+use crate::render::choose_plural_words;
 use crate::widget::{Anchor, AnchorPoint, Color, TextSegment};
+use std::borrow::Cow;
 
 /// `Enum.TooltipTextureAnchor.All`: two points span the selected text.
 pub const TOOLTIP_TEXTURE_ANCHOR_ALL: i32 = 6;
@@ -167,6 +169,16 @@ pub struct TooltipLine {
 }
 
 impl TooltipLine {
+    /// Store the words of the `|4` codes, as the FontStrings of the row do
+    /// (`docs/specs/plural-words.md`). The segments already have them.
+    pub(crate) fn choose_words(&mut self) {
+        for text in std::iter::once(&mut self.left_text).chain(&mut self.right_text) {
+            if let Cow::Owned(chosen) = choose_plural_words(text) {
+                *text = chosen;
+            }
+        }
+    }
+
     pub(crate) fn content(&self, right: bool) -> TooltipRow<'_> {
         let (text, (r, g, b), segments) = if right {
             (

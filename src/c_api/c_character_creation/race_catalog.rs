@@ -24,6 +24,17 @@ struct RaceCatalog {
 struct RaceInputs {
     rows: Vec<RaceInputRow>,
     faction_groups: Vec<FactionGroupRow>,
+    create_screen_icons: Vec<CreateScreenIconRow>,
+}
+
+/// One `ChrRacesCreateScreenIcon` row; the icons are UiTextureAtlasElement IDs.
+#[derive(Deserialize)]
+struct CreateScreenIconRow {
+    race_id: i64,
+    /// 0 male, 1 female, 3 both.
+    sex: i64,
+    icon: u32,
+    icon_sd: u32,
 }
 
 #[derive(Deserialize)]
@@ -197,115 +208,23 @@ fn abilities_for(
     Ok(abilities)
 }
 
-/// Offline roster fields preserved from the former temporary Lua rows
-/// (INFERRED simulator scenario, not a native availability claim).
-/// Name, file name, lore and abilities come from the profile JSON catalog.
-struct RaceRosterRow {
-    race_id: i64,
-    atlas: &'static str,
+/// `ChrRaces.Flags` bits that keep a race off the creation screen.
+const NOT_OFFERED_FLAGS: i64 = 0x100_0201;
+
+/// The races `GetAvailableRaces` lists: VERIFIED native filter on the `ChrRaces` rows.
+fn offered_races() -> impl Iterator<Item = i64> {
+    let rows = race_inputs().rows.iter();
+    rows.filter(|row| row.flags & NOT_OFFERED_FLAGS == 0)
+        .map(|row| row.id)
 }
 
-const ROSTER: &[RaceRosterRow] = &[
-    RaceRosterRow {
-        race_id: 1,
-        atlas: "charactercreate-humans",
-    },
-    RaceRosterRow {
-        race_id: 2,
-        atlas: "charactercreate-orcs",
-    },
-    RaceRosterRow {
-        race_id: 3,
-        atlas: "charactercreate-dwarves",
-    },
-    RaceRosterRow {
-        race_id: 4,
-        atlas: "charactercreate-nightelves",
-    },
-    RaceRosterRow {
-        race_id: 5,
-        atlas: "charactercreate-undead",
-    },
-    RaceRosterRow {
-        race_id: 6,
-        atlas: "charactercreate-tauren",
-    },
-    RaceRosterRow {
-        race_id: 7,
-        atlas: "charactercreate-gnomes",
-    },
-    RaceRosterRow {
-        race_id: 8,
-        atlas: "charactercreate-trolls",
-    },
-    RaceRosterRow {
-        race_id: 9,
-        atlas: "charactercreate-goblins",
-    },
-    RaceRosterRow {
-        race_id: 10,
-        atlas: "charactercreate-bloodelf",
-    },
-    RaceRosterRow {
-        race_id: 11,
-        atlas: "charactercreate-draenei",
-    },
-    RaceRosterRow {
-        race_id: 22,
-        atlas: "charactercreate-worgen",
-    },
-    RaceRosterRow {
-        race_id: 24,
-        atlas: "charactercreate-pandaren",
-    },
-    RaceRosterRow {
-        race_id: 27,
-        atlas: "charactercreate-nightborne",
-    },
-    RaceRosterRow {
-        race_id: 28,
-        atlas: "charactercreate-highmountain",
-    },
-    RaceRosterRow {
-        race_id: 29,
-        atlas: "charactercreate-voidelf",
-    },
-    RaceRosterRow {
-        race_id: 30,
-        atlas: "charactercreate-lightforged",
-    },
-    RaceRosterRow {
-        race_id: 31,
-        atlas: "charactercreate-zandalari",
-    },
-    RaceRosterRow {
-        race_id: 32,
-        atlas: "charactercreate-kultiran",
-    },
-    RaceRosterRow {
-        race_id: 34,
-        atlas: "charactercreate-darkirondwarf",
-    },
-    RaceRosterRow {
-        race_id: 35,
-        atlas: "charactercreate-vulpera",
-    },
-    RaceRosterRow {
-        race_id: 36,
-        atlas: "charactercreate-maghar",
-    },
-    RaceRosterRow {
-        race_id: 37,
-        atlas: "charactercreate-mechagnome",
-    },
-    RaceRosterRow {
-        race_id: 52,
-        atlas: "charactercreate-dracthyr",
-    },
-];
-
-fn roster_row(race_id: i64) -> Option<&'static RaceRosterRow> {
-    ROSTER.iter().find(|row| row.race_id == race_id)
+/// The race `SetSelectedRace` takes for `requested`.
+/// INFERRED: an ID that is not offered selects the first race; native policy is UNKNOWN.
+pub(super) fn selectable_race(requested: Val) -> Option<i64> {
+    let is_requested = |id: &i64| requested == Val::Num(*id as f64);
+    offered_races()
+        .find(is_requested)
+        .or_else(|| offered_races().next())
 }
 
 fn selected_female(state: &mut LuaState) -> LuaResult<bool> {
@@ -314,28 +233,44 @@ fn selected_female(state: &mut LuaState) -> LuaResult<bool> {
     ))
 }
 
-fn race_text_fields(
-    state: &mut LuaState,
-    roster: &RaceRosterRow,
+/// VERIFIED (retire-workarounds-95 answer): the atlas is column 3 of the row for the
+/// race and sex, on Forever column 3 or 4 by a global byte; no row gives nil.
+/// INFERRED: the byte is the account's SD setting, from the column name `RaceIconSD`.
+fn create_screen_icon(
+    state: &LuaState,
+    race_id: i64,
     female: bool,
-) -> Vec<(&'static str, Val)> {
-    let empty = RaceText::default();
-    let text = catalog().races.get(&roster.race_id).unwrap_or(&empty);
-    vec![
-        ("raceID", Val::Num(roster.race_id as f64)),
-        ("name", create_string(state, display_name(text, female))),
-        ("fileName", create_string(state, &text.file_name)),
-        (
-            "loreDescription",
-            create_string(state, &text.lore_description),
-        ),
-        ("alternateFormRaceData", Val::Nil),
-        ("isAlliedRace", Val::Bool(is_allied_race(roster.race_id))),
-        ("isNeutralRace", Val::Bool(is_neutral_race(roster.race_id))),
-        // VERIFIED (Q15): server-sent availability array is empty
-        // offline, so the offline native value is false for all rows.
-        ("hasHeritageArmor", Val::Bool(false)),
-    ]
+) -> LuaResult<Option<&'static str>> {
+    let sd = cfg!(feature = "client-wowforever")
+        && borrow_state(state)?.game_rules.account_has_sd_enabled;
+    let sex = i64::from(female);
+    let icon = race_inputs()
+        .create_screen_icons
+        .iter()
+        .find(|row| row.race_id == race_id && (row.sex == sex || row.sex == 3))
+        .map(|row| if sd { row.icon_sd } else { row.icon });
+    Ok(icon.and_then(crate::atlas::get_atlas_name_by_element_id))
+}
+
+/// How the client shows one race and sex.
+pub(crate) struct RaceIdentity {
+    pub name: &'static str,
+    pub file_name: &'static str,
+    pub icon_atlas: Option<&'static str>,
+}
+
+pub(crate) fn race_identity(
+    state: &LuaState,
+    race_id: i64,
+    female: bool,
+) -> LuaResult<Option<RaceIdentity>> {
+    let icon_atlas = create_screen_icon(state, race_id, female)?;
+    let text = catalog().races.get(&race_id);
+    Ok(text.map(|text| RaceIdentity {
+        name: display_name(text, female),
+        file_name: &text.file_name,
+        icon_atlas,
+    }))
 }
 
 fn race_faction_fields(state: &mut LuaState, race_id: i64) -> Vec<(&'static str, Val)> {
@@ -351,22 +286,6 @@ fn race_faction_fields(state: &mut LuaState, race_id: i64) -> Vec<(&'static str,
     ]
 }
 
-fn race_tail_fields(
-    state: &mut LuaState,
-    race_id: i64,
-    abilities: &[crate::lua_api::state::AlliedRaceRacialAbility],
-) -> Vec<(&'static str, Val)> {
-    let mut fields = race_faction_fields(state, race_id);
-    // `startingLevel` source column exists in the pinned ChrRaces CSV
-    // but is not projected into the inputs JSON (see generator); base
-    // did not publish it, so it stays omitted. Do not invent a value.
-    fields.push((
-        "racialAbilities",
-        build_sequence(state, abilities, publish_racial_trait),
-    ));
-    fields
-}
-
 // VERIFIED (Q35 FINAL, both builds): enabled defaults true and
 // disabledReason defaults 8 on Retail / 9 on Forever (labels
 // UNKNOWN). The offline roster runs no creation gates, so every row
@@ -378,44 +297,14 @@ fn disabled_reason_default() -> f64 {
     8.0
 }
 
-fn race_row_fields(
-    state: &mut LuaState,
-    roster: &RaceRosterRow,
-    female: bool,
-    abilities: &[crate::lua_api::state::AlliedRaceRacialAbility],
-) -> Vec<(&'static str, Val)> {
-    let mut fields = race_text_fields(state, roster, female);
-    fields.extend([
-        ("enabled", Val::Bool(true)),
-        ("disabledReason", Val::Num(disabled_reason_default())),
-    ]);
-    if let Some(order) = ui_display_order(roster.race_id) {
-        fields.push(("uiDisplayOrder", Val::Num(order)));
-    }
-    fields.extend(race_tail_fields(state, roster.race_id, abilities));
-    fields.push(("createScreenIconAtlas", create_string(state, roster.atlas)));
-    fields
-}
-
-fn publish_race_row(
-    state: &mut LuaState,
-    roster: &RaceRosterRow,
-    female: bool,
-    abilities: &[crate::lua_api::state::AlliedRaceRacialAbility],
-) -> Val {
-    let fields = race_row_fields(state, roster, female, abilities);
-    create_table_with_fields(state, &fields)
-}
-
 pub(super) fn publish_available_races(state: &mut LuaState) -> LuaResult<u32> {
     let female = selected_female(state)?;
     let list = create_table(state);
     let Val::Table(list_ref) = list else {
         unreachable!()
     };
-    for (index, roster) in ROSTER.iter().enumerate() {
-        let abilities = abilities_for(state, roster.race_id)?;
-        let row = publish_race_row(state, roster, female, &abilities);
+    for (index, race_id) in offered_races().enumerate() {
+        let row = race_row(state, race_id, female)?;
         table_set_num(state, list_ref, (index + 1) as f64, row);
     }
     state.push(list);
@@ -424,33 +313,21 @@ pub(super) fn publish_available_races(state: &mut LuaState) -> LuaResult<u32> {
 
 // VERIFIED (Q2, 70688/70707): `GetRaceDataByID` does not apply the
 // selectable-list eligibility filter, so every catalog race resolves.
-// Roster races publish the full modelled row; other catalog races
-// publish text + the computed field map (Q35 FINAL) + racialAbilities,
-// without the roster-only atlas. Unknown IDs keep the verified
-// exactly-one-nil miss (Q26).
+// Unknown IDs keep the verified exactly-one-nil miss (Q26).
 pub(super) fn publish_race_data_by_id(state: &mut LuaState) -> LuaResult<u32> {
     let race_id = i64::from_stack(state, 1)?;
     let female = selected_female(state)?;
-    let abilities = abilities_for(state, race_id)?;
-    let row = match roster_row(race_id) {
-        Some(roster) => publish_race_row(state, roster, female, &abilities),
-        None => match catalog_race_row(state, race_id, female, &abilities) {
-            Some(row) => row,
-            None => Val::Nil,
-        },
-    };
+    let row = race_row(state, race_id, female)?;
     state.push(row);
     Ok(1)
 }
 
-fn catalog_computed_fields(state: &mut LuaState, race_id: i64) -> Vec<(&'static str, Val)> {
-    // VERIFIED (Q35 FINAL): catalog rows carry the same computed
-    // field map as roster rows (bit19 allied, mask neutral, offline
-    // heritage=false, enabled=true with the profile default
-    // disabledReason, faction strings from the selection).
+fn race_computed_fields(state: &mut LuaState, race_id: i64) -> Vec<(&'static str, Val)> {
     let mut fields = vec![
         ("isAlliedRace", Val::Bool(is_allied_race(race_id))),
         ("isNeutralRace", Val::Bool(is_neutral_race(race_id))),
+        // VERIFIED (Q15): server-sent availability array is empty
+        // offline, so the offline native value is false for all rows.
         ("hasHeritageArmor", Val::Bool(false)),
         ("enabled", Val::Bool(true)),
         ("disabledReason", Val::Num(disabled_reason_default())),
@@ -462,13 +339,15 @@ fn catalog_computed_fields(state: &mut LuaState, race_id: i64) -> Vec<(&'static 
     fields
 }
 
-fn catalog_race_row(
-    state: &mut LuaState,
-    race_id: i64,
-    female: bool,
-    abilities: &[crate::lua_api::state::AlliedRaceRacialAbility],
-) -> Option<Val> {
-    let text = catalog().races.get(&race_id)?;
+/// The row of one race, or nil for an unknown ID. `startingLevel` is not published:
+/// the inputs JSON does not carry the column (see generator).
+fn race_row(state: &mut LuaState, race_id: i64, female: bool) -> LuaResult<Val> {
+    let Some(text) = catalog().races.get(&race_id) else {
+        return Ok(Val::Nil);
+    };
+    let abilities = abilities_for(state, race_id)?;
+    let icon = create_screen_icon(state, race_id, female)?;
+    let icon = icon.map_or(Val::Nil, |name| create_string(state, name));
     let mut fields = vec![
         ("raceID", Val::Num(race_id as f64)),
         ("name", create_string(state, display_name(text, female))),
@@ -477,13 +356,14 @@ fn catalog_race_row(
             "loreDescription",
             create_string(state, &text.lore_description),
         ),
+        ("createScreenIconAtlas", icon),
     ];
-    fields.extend(catalog_computed_fields(state, race_id));
+    fields.extend(race_computed_fields(state, race_id));
     fields.push((
         "racialAbilities",
-        build_sequence(state, abilities, publish_racial_trait),
+        build_sequence(state, &abilities, publish_racial_trait),
     ));
-    Some(create_table_with_fields(state, &fields))
+    Ok(create_table_with_fields(state, &fields))
 }
 
 pub(super) fn publish_faction_for_race(state: &mut LuaState) -> LuaResult<u32> {
@@ -529,14 +409,19 @@ pub(super) fn publish_race_id_from_name(state: &mut LuaState) -> LuaResult<u32> 
     // repo order). Duplicate file strings (e.g. Skyborne 95/96) have
     // an UNKNOWN native winner; no tie-break is asserted. Iteration
     // follows race_inputs() row order, which preserves export order.
+    let found = race_id_of_file_name(&wanted);
+    state.push(Val::Num(found.map_or(0.0, |id| id as f64)));
+    Ok(1)
+}
+
+pub(crate) fn race_id_of_file_name(wanted: &str) -> Option<i64> {
     let found = race_inputs().rows.iter().find(|row| {
         catalog()
             .races
             .get(&row.id)
-            .is_some_and(|race| race.file_name.eq_ignore_ascii_case(&wanted))
+            .is_some_and(|race| race.file_name.eq_ignore_ascii_case(wanted))
     });
-    state.push(Val::Num(found.map_or(0.0, |row| row.id as f64)));
-    Ok(1)
+    found.map(|row| row.id)
 }
 
 fn merge_abilities(

@@ -17,7 +17,6 @@
 - [ ] Return current speed `0` at rest. Otherwise, in Retail, prefer flight, then swimming, then ground mode. Ground walk uses `min(walk, run)` (VERIFIED for ordinary finite inputs, R88h229). Forever keeps the existing swimming-before-flight projection.
 - [ ] Return `0, 0, 0, 0` for resolved nonplayer and unknown tokens. This is inferred simulator policy, not documented native behavior.
 - [ ] Missing or non-string arguments retain existing string-conversion failure behavior.
-- [ ] Retain the query and modeled state after post-cleanup global restoration.
 
 ## How it works
 
@@ -32,7 +31,7 @@
 
 ## Tests asserting this spec
 
-- `tests/wowforever_unit_interactions.rs` — unit identity, values, precedence, invalid tokens, and post-cleanup restoration; not yet verified in this cycle.
+- `tests/wowforever_unit_interactions.rs` — unit identity, values, precedence and invalid tokens; not yet verified in this cycle.
 - `tests/wowforever_character_panel.rs` — open/close character-panel consumer regression; not yet verified in this cycle.
 - `tests/retail_unit_queries.rs` — retail movement, configured speeds, aliases, and nonplayer query behavior; GREEN pending.
 

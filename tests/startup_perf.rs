@@ -78,6 +78,7 @@ fn apply_post_load_workarounds(env: &WowLuaEnv) -> Duration {
 #[cfg(feature = "optional-tests")]
 fn load_game_ui_addons(env: &WowLuaEnv) -> (Duration, Vec<AddonLoadObservation>) {
     let started = std::time::Instant::now();
+    common::load_profile_framexml(env);
     let addons =
         discover_blizzard_addons_for_screen(&perf_base_game::blizzard_ui_dir(), ScreenKind::Game);
     let mut observations = Vec::with_capacity(addons.len());

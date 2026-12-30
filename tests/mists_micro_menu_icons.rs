@@ -2,19 +2,24 @@
 
 use std::process::Command;
 
+#[path = "common/bounded_process.rs"]
+mod bounded_process;
+
 #[path = "common/wow_sim_binary.rs"]
 mod wow_sim_binary;
 
 #[test]
 fn mists_micro_menu_buttons_resolve_visible_textures() {
-    let output = Command::new(wow_sim_binary::path())
-        .env("WOW_SIM_NO_SAVED_VARS", "1")
-        .env("WOW_SIM_NO_ADDONS", "1")
-        .arg("dump-tree")
-        .arg("--filter-key")
-        .arg("MicroButton")
-        .output()
-        .expect("wow-sim dump-tree should run");
+    let output = bounded_process::output(
+        90,
+        Command::new(wow_sim_binary::path())
+            .env("WOW_SIM_NO_SAVED_VARS", "1")
+            .env("WOW_SIM_NO_ADDONS", "1")
+            .arg("dump-tree")
+            .arg("--filter-key")
+            .arg("MicroButton"),
+    )
+    .expect("wow-sim dump-tree should run");
 
     assert!(
         output.status.success(),

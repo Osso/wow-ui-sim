@@ -20,7 +20,8 @@ fn set_parent_rejects_self_without_changing_hierarchy() {
         assert(owner:GetNumChildren() == 1 and owner:GetChildren() == child)
         assert(owner:IsVisible() and child:IsVisible())
         "#,
-    ).unwrap();
+    )
+    .unwrap();
 }
 
 #[test]
@@ -40,7 +41,8 @@ fn set_parent_rejects_descendant_without_changing_hierarchy() {
         assert(grandchild:GetNumChildren() == 0)
         assert(owner:IsVisible() and grandchild:IsVisible())
         "#,
-    ).unwrap();
+    )
+    .unwrap();
 }
 
 #[test]
@@ -61,7 +63,8 @@ fn set_parent_valid_reparent_nil_and_same_parent_preserve_child_counts() {
         child:SetParent(left)
         assert(child:GetParent() == left and left:GetNumChildren() == 1)
         "#,
-    ).unwrap();
+    )
+    .unwrap();
 }
 
 #[test]
@@ -116,28 +119,29 @@ fn set_parent_visibility_noops_and_reentry_observe_final_hierarchy() {
         alphaZero:SetAlpha(0)
         local child = CreateFrame("Frame", nil, left)
         local count = 0
-        local staleHides = 0
+        local hides = 0
         local grandchild = CreateFrame("Frame", nil, child)
         grandchild:SetScript("OnHide", function()
             if count == 0 then child:SetParent(right) end
         end)
-        child:SetScript("OnHide", function() staleHides = staleHides + 1 end)
+        child:SetScript("OnHide", function() hides = hides + 1 end)
         child:SetScript("OnShow", function() count = count + 1 end)
         child:SetParent(left)
         child:SetParent(right)
         child:SetParent(alphaZero)
         child:SetParent(hidden)
-        assert(count == 1 and staleHides == 0, "redirect must suppress stale parent hide")
+        assert(count == 1 and hides == 1, "the queued OnHide runs after the redirect (answer 476)")
         assert(child:GetParent() == right and child:IsVisible() and child:IsShown())
         child:SetParent(hidden)
-        assert(count == 1 and staleHides == 1 and not child:IsVisible())
+        assert(count == 1 and hides == 2 and not child:IsVisible())
         child:SetParent(hidden)
-        assert(count == 1 and staleHides == 1)
+        assert(count == 1 and hides == 2)
         child:Hide()
         child:SetParent(left)
-        assert(count == 1 and staleHides == 1 and not child:IsVisible() and not child:IsShown())
+        assert(count == 1 and hides == 2 and not child:IsVisible() and not child:IsShown())
         "#,
-    ).unwrap();
+    )
+    .unwrap();
 }
 
 #[test]
@@ -159,8 +163,15 @@ fn set_parent_handler_error_continues_to_parent_binding() {
         child:SetParent(hidden)
         assert(table.concat(calls, ",") == "grandchild,child", table.concat(calls, ","))
         "#,
-    ).unwrap();
-    assert!(env.state().borrow().lua_errors.iter().any(|error| error.contains("reparent hide failure")));
+    )
+    .unwrap();
+    assert!(
+        env.state()
+            .borrow()
+            .lua_errors
+            .iter()
+            .any(|error| error.contains("reparent hide failure"))
+    );
 }
 
 #[test]

@@ -105,7 +105,7 @@ fn a_totem_button_shows_the_totem_and_its_remaining_time() {
         hover(button)
         assert(GameTooltip:IsShown() and GameTooltip:NumLines() == 2)
         assert(GameTooltipTextLeft1:GetText() == 'Searing Totem')
-        assert(GameTooltipTextLeft2:GetText() == format(SPELL_TIME_REMAINING_SEC, 60))
+        assert(GameTooltipTextLeft2:GetText() == '60 seconds remaining')
         -- An empty or invalid slot returns nothing and keeps the content.
         assert(select('#', GameTooltip:SetTotem(2)) == 0)
         GameTooltip:SetTotem(6)

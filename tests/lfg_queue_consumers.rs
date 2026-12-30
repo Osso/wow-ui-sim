@@ -147,7 +147,8 @@ fn supplied_party_slot_selects_original_queue_menu(env: &WowLuaEnv) {
 
 #[cfg(feature = "client-retail")]
 fn assert_party_menu_observations(env: &WowLuaEnv) {
-    env.exec(r#"
+    env.exec(
+        r#"
         A_Admin.SetLfgPartySlot(1203, LE_LFG_CATEGORY_LAIR, true, false, true)
         assert(IsLFGModeActive(LE_LFG_CATEGORY_LAIR))
         local mode, submode = GetLFGMode(LE_LFG_CATEGORY_LAIR)
@@ -159,7 +160,32 @@ fn assert_party_menu_observations(env: &WowLuaEnv) {
         assert(not IsServerControlledBackfill())
         A_Admin.SetLfgPartySlot(nil)
         assert(not IsLFGModeActive(LE_LFG_CATEGORY_LAIR))
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn original_category_loops_include_a_lair_queue(env: &WowLuaEnv) {
+    let category: i32 = env.eval("return LE_LFG_CATEGORY_LAIR").unwrap();
+    assert!(env.eval::<bool>("return not WillAcceptInviteRemoveQueues()").unwrap());
+    let dungeon_id = {
+        let mut sim = env.state().borrow_mut();
+        let dungeon_id = sim.lfd_dungeons[0].dungeon_id;
+        sim.lfg_active_categories.insert(category);
+        sim.lfg_queued_dungeons.insert(category, [dungeon_id].into());
+        dungeon_id
+    };
+    env.exec(&format!(r#"
+        assert(WillAcceptInviteRemoveQueues(), 'an accepted invite must remove the lair queue')
+        LFG_UpdateQueuedList()
+        assert(LFGQueuedForList[LE_LFG_CATEGORY_LAIR][{dungeon_id}], 'the queued list must have the lair queue')
+        assert(LFGListUtil_GetActiveQueueMessage(false) == CANNOT_DO_THIS_IN_PVE_QUEUE)
+        QueueStatusFrame:Update()
+        assert(QueueStatusFrame.statusEntriesPool:GetNumActive() == 1, 'the queue status must show the lair queue')
+    "#)).unwrap();
+}
 }
 
 #[cfg(feature = "client-retail")]

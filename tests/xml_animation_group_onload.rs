@@ -330,15 +330,7 @@ fn xml_animation_group_onload_hides_target_textures() {
 // Wrath has no Blizzard_SharedXML addon.
 #[cfg(not(feature = "client-wrath"))]
 fn copy_shared_xml_sources(source: &std::path::Path, shared: &std::path::Path) {
-    for file in [
-        "AnimationTemplates.lua",
-        "AnimationTemplates.xml",
-        "Vector2D.lua",
-        "ModelSceneMixin.lua",
-        "ModelSceneMixin.xml",
-        "ScriptedAnimations/ScriptAnimatedModelScene.lua",
-        "ScriptedAnimations/ScriptAnimatedModelScene.xml",
-    ] {
+    for file in ["AnimationTemplates.lua", "AnimationTemplates.xml"] {
         let target = shared.join(file);
         std::fs::create_dir_all(target.parent().unwrap()).unwrap();
         std::fs::copy(source.join(file), target).unwrap();
@@ -351,12 +343,7 @@ fn write_shared_xml_toc(shared: &std::path::Path, consumer_file: &str) -> std::p
     let mut file = std::fs::File::create(&toc).unwrap();
     for entry in [
         "AnimationTemplates.lua",
-        "ModelSceneMixin.lua",
-        "Vector2D.lua",
-        "ScriptedAnimations/ScriptAnimatedModelScene.lua",
         "AnimationTemplates.xml",
-        "ModelSceneMixin.xml",
-        "ScriptedAnimations/ScriptAnimatedModelScene.xml",
         consumer_file,
     ] {
         writeln!(file, "{entry}").unwrap();
@@ -430,15 +417,20 @@ fn class_talents_background_animation_consumer_runs_set_playing(env: &WowLuaEnv)
 // Wrath has no Blizzard_SharedXMLBase, whose EventRegistry the model scene mixin calls.
 post_wrath_ui_fixture! {
 const SCRIPT_ANIMATED_MODEL_SCENE_ACTIONS: &str = r#"
+local hidden = CreateFrame("Frame", nil, UIParent)
+hidden:Hide()
+CreateFrame("ModelScene", "AnimationScene", hidden, "ScriptAnimatedModelSceneTemplate")
+AnimationScene:SetAllPoints(UIParent)
 local order = {}
 AnimationScene:ExecuteOrDelayUntilSceneSet(function() table.insert(order, "first") end)
 AnimationScene:ExecuteOrDelayUntilSceneSet(function() table.insert(order, "second") end)
 assert(#AnimationScene.delayedActions == 2 and #order == 0)
 -- Skip actor creation; this test covers only scene and queue state.
-AnimationScene:SetFromModelSceneID(641, nil, true)
-assert(AnimationScene:GetModelSceneID() == 641)
+AnimationScene:SetFromModelSceneID(10, nil, true)
+assert(AnimationScene:GetModelSceneID() == 10)
+-- ScriptAnimatedModelScene.lua: the first refresh sets ScriptedAnimationModelSceneID.
 AnimationScene:RefreshModelScene()
-assert(AnimationScene:GetModelSceneID() == 641)
+assert(AnimationScene:GetModelSceneID() == 343)
 assert(table.concat(order, ",") == "first,second")
 assert(AnimationScene.delayedActions == nil)
 local ranAfterSet = false
@@ -448,20 +440,9 @@ assert(ranAfterSet)
 
 #[test]
 fn script_animated_model_scene_template_drains_actions_in_order() {
-    use crate::common::blizzard_addon_harness::{
-        blizzard_ui_dir, load_blizzard_addon_closure_into_env, new_blizzard_addon_env,
-    };
-    clear_templates();
-    let (_addon, shared) = shared_xml_fixture();
-    // ModelSceneMixin:SetFromModelSceneID triggers EventRegistry, published by
-    // Blizzard_SharedXML's TOC dependency Blizzard_SharedXMLBase
-    // (GlobalCallbackRegistry.lua:1).
-    let ui = blizzard_ui_dir();
-    let env = new_blizzard_addon_env(&ui);
-    load_blizzard_addon_closure_into_env(&env, &ui, &["Blizzard_SharedXMLBase"], &[]);
-    std::fs::write(shared.join("SceneConsumer.xml"), r#"<Ui><ModelScene name="AnimationScene" parent="UIParent" hidden="true" setAllPoints="true" inherits="ScriptAnimatedModelSceneTemplate"/></Ui>"#).unwrap();
-    let toc = write_shared_xml_toc(&shared, "SceneConsumer.xml");
-    load_addon(&env.loader_env(), &toc).unwrap();
-    env.exec(SCRIPT_ANIMATED_MODEL_SCENE_ACTIONS).unwrap();
+    use crate::common::blizzard_addon_harness::with_blizzard_addon_closure;
+    with_blizzard_addon_closure(&["Blizzard_SharedXML"], &[], |env, _| {
+        env.exec(SCRIPT_ANIMATED_MODEL_SCENE_ACTIONS).unwrap();
+    });
 }
 }

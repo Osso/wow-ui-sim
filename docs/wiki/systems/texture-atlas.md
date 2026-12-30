@@ -43,7 +43,7 @@ Auto-detected by probing `{kit}-nineslice-cornertopleft`. If found, `get_nine_sl
 
 WoW uses 8 UV values: `(tlx, tly, blx, bly, trx, try, brx, bry)`. Internally stored as `Option<(left, right, top, bottom)>` (packed form).
 
-**SetTexCoord remapping**: when an atlas is active, user-supplied coords are remapped relative to the atlas sub-region:
+**SetTexCoord**: coordinates are stored relative to the atlas sub-region. `Frame::file_tex_coords` maps them for masks and lines; other textures draw the sub-region as a crop:
 ```
 result_left = atlas_left + user_left * (atlas_right - atlas_left)
 ```

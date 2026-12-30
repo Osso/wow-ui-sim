@@ -52,24 +52,55 @@ fn mount_journal_get_displayed_mount_info() {
     assert_eq!(result, "ok", "GetDisplayedMountInfo: {result}");
 }
 
+/// (search text, mount ID, name, mount type ID) of a seeded mount that only this text finds.
+const SEARCHED_MOUNT: (&str, u32, &str, u32) =
+    if cfg!(any(feature = "client-wowforever", vanilla_client_api)) {
+        ("stormsaber", 107, "Swift Stormsaber", 458)
+    } else if cfg!(feature = "client-mists") {
+        ("ashes", 183, "Ashes of Al'ar", 248)
+    } else {
+        ("ashes", 183, "Ashes of Al'ar", 424)
+    };
+
+/// (mount ID, name) of the last seeded mount, the only one that is not collected.
+const UNCOLLECTED_MOUNT: (u32, &str) = if cfg!(feature = "client-wowforever") {
+    (69, "Rivendare's Deathcharger")
+} else if cfg!(vanilla_client_api) {
+    (69, "Deathcharger")
+} else if cfg!(any(feature = "client-wrath", feature = "client-mists")) {
+    (265, "Time-Lost Proto-Drake")
+} else {
+    (1039, "Mighty Caravan Brutosaur")
+};
+
+/// The Lua locals of the two seeded mounts above.
+fn with_mount_rows(code: &str) -> String {
+    let (search, id, name, mount_type) = SEARCHED_MOUNT;
+    let (last_id, last_name) = UNCOLLECTED_MOUNT;
+    format!(
+        "local SEARCH, ID, NAME, TYPE = {search:?}, {id}, {name:?}, {mount_type}\n\
+         local LAST_ID, LAST_NAME = {last_id}, {last_name:?}\n{code}"
+    )
+}
+
 #[test]
 fn mount_journal_search_filters_displayed_mounts() {
     let env = env();
     show_all_mounts(&env);
     let result: String = env
-        .eval(
+        .eval(&with_mount_rows(
             r#"
-            C_MountJournal.SetSearch("ashes")
+            C_MountJournal.SetSearch(SEARCH)
 
             local count = C_MountJournal.GetNumDisplayedMounts()
             if count ~= 1 then return "count=" .. tostring(count) end
 
             local mountID = C_MountJournal.GetDisplayedMountID(1)
-            if mountID ~= 183 then return "displayed_id=" .. tostring(mountID) end
+            if mountID ~= ID then return "displayed_id=" .. tostring(mountID) end
 
             local name, _, _, _, _, _, _, _, _, _, _, infoMountID = C_MountJournal.GetDisplayedMountInfo(1)
-            if name ~= "Ashes of Al'ar" then return "name=" .. tostring(name) end
-            if infoMountID ~= 183 then return "info_id=" .. tostring(infoMountID) end
+            if name ~= NAME then return "name=" .. tostring(name) end
+            if infoMountID ~= ID then return "info_id=" .. tostring(infoMountID) end
 
             C_MountJournal.SetSearch("")
             if C_MountJournal.GetNumDisplayedMounts() ~= C_MountJournal.GetNumMounts() then
@@ -78,7 +109,7 @@ fn mount_journal_search_filters_displayed_mounts() {
 
             return "ok"
             "#,
-        )
+        ))
         .unwrap();
     assert_eq!(
         result, "ok",
@@ -91,15 +122,15 @@ fn mount_journal_displayed_info_uncollected() {
     let env = env();
     show_all_mounts(&env);
     let result: String = env
-        .eval(
+        .eval(&with_mount_rows(
             r#"
-            -- Mount 10 is Mighty Caravan Brutosaur (not collected)
+            -- The last mount is not collected.
             local name, _, _, _, _, _, _, _, _, _, isCollected = C_MountJournal.GetDisplayedMountInfo(10)
-            if name ~= "Mighty Caravan Brutosaur" then return "name=" .. tostring(name) end
+            if name ~= LAST_NAME then return "name=" .. tostring(name) end
             if isCollected ~= false then return "collected=" .. tostring(isCollected) end
             return "ok"
             "#,
-        )
+        ))
         .unwrap();
     assert_eq!(result, "ok", "Uncollected mount: {result}");
 }
@@ -122,16 +153,16 @@ fn mount_journal_displayed_info_invalid_index() {
 fn mount_journal_get_mount_info_by_id() {
     let env = env();
     let result: String = env
-        .eval(
+        .eval(&with_mount_rows(
             r#"
             local name, spellID, icon, _, isUsable, _, _, _, _, _, isCollected, mountID
-                = C_MountJournal.GetMountInfoByID(183)
-            if name ~= "Ashes of Al'ar" then return "name=" .. tostring(name) end
-            if mountID ~= 183 then return "id=" .. tostring(mountID) end
+                = C_MountJournal.GetMountInfoByID(ID)
+            if name ~= NAME then return "name=" .. tostring(name) end
+            if mountID ~= ID then return "id=" .. tostring(mountID) end
             if isCollected ~= true then return "collected=" .. tostring(isCollected) end
             return "ok"
             "#,
-        )
+        ))
         .unwrap();
     assert_eq!(result, "ok", "GetMountInfoByID: {result}");
 }
@@ -155,7 +186,7 @@ fn pet_journal_num_pets() {
     let env = env();
     let (total, owned): (i32, i32) = env.eval("return C_PetJournal.GetNumPets()").unwrap();
     assert_eq!(total, 10, "Should have 10 default pets");
-    assert_eq!(owned, 9, "9 collected (Pocopoc is not collected)");
+    assert_eq!(owned, 9, "9 collected (the last pet is not collected)");
 }
 
 #[test]
@@ -197,18 +228,23 @@ fn pet_journal_get_pet_info_by_index() {
 #[test]
 fn pet_journal_get_pet_info_by_species_id() {
     let env = env();
+    let (species, name) = if cfg!(feature = "client-wowforever") {
+        (162, "Sinister Squashling")
+    } else {
+        (254, "Lil' Ragnaros")
+    };
+    let locals = format!("local SPECIES, NAME = {species}, {name:?}\n");
     let result: String = env
-        .eval(
-            r#"
+        .eval(&(locals
+            + r#"
             local name, icon, petType, creatureID, sourceText, description, isWild, canBattle, tradable, unique, obtainable, displayID
-                = C_PetJournal.GetPetInfoBySpeciesID(254)
-            if name ~= "Lil' Ragnaros" then return "name=" .. tostring(name) end
+                = C_PetJournal.GetPetInfoBySpeciesID(SPECIES)
+            if name ~= NAME then return "name=" .. tostring(name) end
             if type(sourceText) ~= "string" then return "source_type=" .. type(sourceText) end
             if type(description) ~= "string" then return "desc_type=" .. type(description) end
             if type(displayID) ~= "number" then return "displayID_type=" .. type(displayID) end
             return "ok"
-            "#,
-        )
+            "#))
         .unwrap();
     assert_eq!(result, "ok", "GetPetInfoBySpeciesID: {result}");
 }
@@ -300,14 +336,13 @@ fn pet_journal_get_pet_info_invalid() {
 fn mount_journal_get_mount_info_extra_by_id() {
     let env = env();
     let result: String = env
-        .eval(
+        .eval(&with_mount_rows(
             r#"
-            local _, _, _, _, mountTypeID = C_MountJournal.GetMountInfoExtraByID(183)
-            -- Ashes of Al'ar is flying (mount_type 424)
-            if mountTypeID ~= 424 then return "type=" .. tostring(mountTypeID) end
+            local _, _, _, _, mountTypeID = C_MountJournal.GetMountInfoExtraByID(ID)
+            if mountTypeID ~= TYPE then return "type=" .. tostring(mountTypeID) end
             return "ok"
             "#,
-        )
+        ))
         .unwrap();
     assert_eq!(result, "ok", "GetMountInfoExtraByID: {result}");
 }
@@ -359,20 +394,20 @@ fn toy_box_get_toy_info() {
 fn admin_collect_uncollect_mount() {
     let env = env();
     let result: String = env
-        .eval(
+        .eval(&with_mount_rows(
             r#"
-            -- Brutosaur (mount 1039) is not collected by default
-            local _, _, _, _, _, _, _, _, _, _, collected = C_MountJournal.GetMountInfoByID(1039)
+            -- The last mount is not collected by default.
+            local _, _, _, _, _, _, _, _, _, _, collected = C_MountJournal.GetMountInfoByID(LAST_ID)
             if collected then return "already_collected" end
-            A_Admin.CollectMount(1039)
-            local _, _, _, _, _, _, _, _, _, _, collected2 = C_MountJournal.GetMountInfoByID(1039)
+            A_Admin.CollectMount(LAST_ID)
+            local _, _, _, _, _, _, _, _, _, _, collected2 = C_MountJournal.GetMountInfoByID(LAST_ID)
             if not collected2 then return "not_collected_after" end
-            A_Admin.UncollectMount(1039)
-            local _, _, _, _, _, _, _, _, _, _, collected3 = C_MountJournal.GetMountInfoByID(1039)
+            A_Admin.UncollectMount(LAST_ID)
+            local _, _, _, _, _, _, _, _, _, _, collected3 = C_MountJournal.GetMountInfoByID(LAST_ID)
             if collected3 then return "still_collected" end
             return "ok"
             "#,
-        )
+        ))
         .unwrap();
     assert_eq!(result, "ok", "CollectMount/UncollectMount: {result}");
 }
@@ -382,13 +417,15 @@ fn admin_collect_uncollect_pet() {
     let env = env();
     let species = if cfg!(feature = "client-retail") {
         3247
+    } else if cfg!(feature = "client-wowforever") {
+        757
     } else {
         2403
     };
     let result: String = env
         .eval(&format!(
             r#"
-            -- Pocopoc is not collected by default.
+            -- The last pet is not collected by default.
             local _, owned = C_PetJournal.GetNumPets()
             if owned ~= 9 then return "initial_owned=" .. tostring(owned) end
             A_Admin.CollectPet({species})
@@ -429,7 +466,8 @@ fn admin_collect_uncollect_toy() {
 fn retail_displayed_mount_extra_tracks_filtered_index() {
     let env = env();
     show_all_mounts(&env);
-    env.exec(r#"
+    env.exec(
+        r#"
         for _, i in ipairs({1,2}) do
             local id = C_MountJournal.GetDisplayedMountID(i)
             assert(id and select(3,C_MountJournal.GetMountInfoExtraByID(id)) ~= nil)
@@ -438,5 +476,7 @@ fn retail_displayed_mount_extra_tracks_filtered_index() {
             assert(kind == select(5,C_MountJournal.GetMountInfoExtraByID(id)))
         end
         assert(C_MountJournal.GetDisplayedMountInfoExtra(999) == nil)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }

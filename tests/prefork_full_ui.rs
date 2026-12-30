@@ -160,11 +160,6 @@ const CONFORMANCE_CASES: &[Case<ConformanceState>] = &[
         "conformance::mists_registry_lists_only_original_fixtures",
         mists_registry_lists_only_original_fixtures,
     ),
-    #[cfg(feature = "client-retail")]
-    Case::new(
-        "conformance::environment_cleanup_restore_errors_are_contextual",
-        environment_cleanup_restore_errors_are_contextual,
-    ),
     Case::new("conformance::copy_on_write", copy_on_write),
     Case::new("conformance::panic_and_capture", panic_and_capture),
     Case::new("conformance::nocapture", nocapture),
@@ -1368,38 +1363,6 @@ fn count_listed_module_cases(state: &ConformanceState, module_counts: &[(&str, u
         total += actual_count;
     }
     total
-}
-
-#[cfg(feature = "client-retail")]
-fn environment_cleanup_restore_errors_are_contextual(_: &ConformanceState) {
-    let temp = TempDir::new().expect("create EnvironmentCleanup failure fixture");
-    let addon_dir = temp.path().join("Blizzard_EnvironmentCleanup");
-    std::fs::create_dir(&addon_dir).expect("create EnvironmentCleanup addon directory");
-    let toc_path = addon_dir.join("Blizzard_EnvironmentCleanup.toc");
-    std::fs::write(
-        &toc_path,
-        "## Interface: 120000\nBlizzard_EnvironmentCleanup.lua\n",
-    )
-    .expect("write EnvironmentCleanup fixture TOC");
-    std::fs::write(
-        addon_dir.join("Blizzard_EnvironmentCleanup.lua"),
-        "setmetatable = nil\n",
-    )
-    .expect("write EnvironmentCleanup failure fixture");
-
-    let env = WowLuaEnv::new().expect("create EnvironmentCleanup fixture environment");
-    let error = prefork_full_ui_preload::load_blizzard_addon(
-        &env,
-        "Blizzard_EnvironmentCleanup",
-        &toc_path,
-    )
-    .expect_err("post-cleanup restore failure must fail preload");
-    assert!(
-        error.contains(
-            "restore post-cleanup globals after Blizzard addon `Blizzard_EnvironmentCleanup`"
-        ),
-        "missing addon restore context: {error}"
-    );
 }
 
 fn copy_on_write(state: &ConformanceState) {

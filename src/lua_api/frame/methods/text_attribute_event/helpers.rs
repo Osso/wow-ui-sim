@@ -15,7 +15,7 @@ pub(super) fn val_to_f32(val: Val, default: f32) -> f32 {
 pub(super) const ATTR_REFS_KEY: &str = "__wow_attr_refs__";
 
 pub(super) fn attr_ref_key(frame_id: u64, name: &str) -> String {
-    format!("{frame_id}\0{name}")
+    format!("{frame_id}\0{}", crate::widget::attribute_key(name))
 }
 
 pub(super) fn attribute_to_val(

@@ -1,5 +1,6 @@
-//! `Enum` and `Constants` as the API documentation of the client gives them (Retail, PTR,
-//! Forever). `tools/gen_documented_globals.py` writes the tables.
+//! `Enum` as the API documentation of the client gives it and `Constants` as the capture of
+//! the client gives it (Retail, PTR, Forever). `tools/gen_documented_globals.py` writes the
+//! tables.
 
 use super::{ensure_global_table, ensure_table_field};
 use crate::lua_api::methods::{table_get, val_to_string};
@@ -8,56 +9,62 @@ use rilua::{LuaApiMut, LuaResult, Val};
 use sim_data_profile::Constant;
 use sim_data_profile::documented_globals::{CLIENT_ENUMS, CONSTANTS, SHARED_ENUMS};
 
-/// The undocumented members of the documented enums. When the cleanup restore starts they are
-/// members of client Lua (`CooldownViewerCategory.HiddenActive`).
-pub(super) fn client_members(lua: &mut rilua::Lua) -> Vec<(&'static str, String)> {
-    let state = lua.state_mut();
-    let enums = ensure_global_table(state, "Enum");
-    let mut found = Vec::new();
-    for &(name, members) in SHARED_ENUMS.iter().chain(CLIENT_ENUMS) {
-        let table = table_get(state, enums, name);
-        if !table.is_nil() {
-            let others = other_members(state, table, members);
-            found.extend(others.into_iter().map(|member| (name, member)));
-        }
-    }
-    found
-}
+/// 64-bit flag enums: the members and the `Meta` values are hexadecimal text.
+const TEXT_FLAG_ENUMS: [&str; 2] = ["AccountStateLoadedFlags", "CreateAllAccountData"];
 
-/// A documented enum gets exactly its documented members and keeps those of client Lua.
+/// A documented enum gets exactly its documented members.
 /// Enums without documentation stay.
-pub(super) fn publish_enums(
-    lua: &mut rilua::Lua,
-    client_members: &[(&str, String)],
-) -> crate::Result<()> {
+pub(super) fn publish_enums(lua: &mut rilua::Lua) -> crate::Result<()> {
     let state = lua.state_mut();
     let enums = ensure_global_table(state, "Enum");
     for &(name, members) in SHARED_ENUMS.iter().chain(CLIENT_ENUMS) {
         let table = ensure_table_field(state, enums, name);
         for member in other_members(state, table, members) {
-            if !client_members.contains(&(name, member.clone())) {
-                crate::c_api::set_namespace_member(state, table, &member, Val::Nil)?;
-            }
+            crate::c_api::set_namespace_member(state, table, &member, Val::Nil)?;
         }
         set_changed_members(state, table, members)?;
+    }
+    if !CLIENT_ENUMS.is_empty() {
+        for name in TEXT_FLAG_ENUMS {
+            publish_text_meta(state, enums, name)?;
+        }
     }
     Ok(())
 }
 
-/// Add the documented constants that no other source gives. A constant that is already there
-/// stays: the documentation writes some signed values unsigned
-/// (`CombatLogObjectMasks.COMBATLOG_OBJECT_SPECIAL_MASK` is -65536 in the client).
-pub(super) fn publish_missing_constants(lua: &mut rilua::Lua) -> crate::Result<()> {
+fn publish_text_meta(state: &mut LuaState, enums: Val, name: &str) -> LuaResult<()> {
+    let table = ensure_table_field(state, enums, name);
+    let mut flags = Vec::new();
+    for member in member_names(state, table) {
+        let flag = table_get(state, table, &member);
+        flags.extend(val_to_string(state, flag));
+    }
+    let count = format!("0x{:016x}", flags.len());
+    let (Some(min), Some(max)) = (flags.iter().min(), flags.iter().max()) else {
+        return Ok(());
+    };
+    let meta = ensure_table_field(state, enums, &format!("{name}Meta"));
+    for (member, text) in [("MinValue", min), ("MaxValue", max), ("NumValues", &count)] {
+        let text = Val::Str(state.gc.intern_string(text.as_bytes()));
+        crate::c_api::set_namespace_member(state, meta, member, text)?;
+    }
+    Ok(())
+}
+
+/// Whether the client has generated constants. The others take the hand list.
+pub(super) fn has_constants() -> bool {
+    !CONSTANTS.is_empty()
+}
+
+/// `Constants` has exactly the tables and members of the capture of the client.
+pub(super) fn publish_constants(lua: &mut rilua::Lua) -> crate::Result<()> {
     let state = lua.state_mut();
     let constants = ensure_global_table(state, "Constants");
     for &(name, members) in CONSTANTS {
-        let current = table_get(state, constants, name);
+        let table = ensure_table_field(state, constants, name);
         for &(member, value) in members {
-            if table_get(state, current, member).is_nil() {
-                let table = ensure_table_field(state, constants, name);
-                let value = constant_value(state, value);
-                crate::c_api::set_namespace_member(state, table, member, value)?;
-            }
+            let value = constant_value(state, value);
+            crate::c_api::set_namespace_member(state, table, member, value)?;
         }
     }
     Ok(())
@@ -132,6 +139,62 @@ mod tests {
         found
     }
 
+    fn has_value(state: &LuaState, actual: Val, expected: Constant) -> bool {
+        match expected {
+            Constant::Num(number) => actual == Val::Num(number),
+            Constant::Bool(flag) => actual == Val::Bool(flag),
+            Constant::Str(text) => {
+                matches!(actual, Val::Str(_))
+                    && val_to_string(state, actual).as_deref() == Some(text)
+            }
+        }
+    }
+
+    /// The differences between the captured constants and the `Constants` table of one
+    /// environment, in both directions.
+    fn constant_differences(state: &mut LuaState, constants: Val) -> Vec<String> {
+        let mut tables = member_names(state, constants);
+        tables.retain(|table| !CONSTANTS.iter().any(|(name, _)| name == table));
+        let mut found: Vec<_> = tables.iter().map(|name| format!("extra {name}")).collect();
+        for &(name, members) in CONSTANTS {
+            let table = table_get(state, constants, name);
+            if !matches!(table, Val::Table(_)) {
+                found.push(format!("missing {name}"));
+                continue;
+            }
+            let mut others = member_names(state, table);
+            others.retain(|other| !members.iter().any(|(member, _)| member == other));
+            found.extend(others.iter().map(|member| format!("extra {name}.{member}")));
+            for &(member, value) in members {
+                let actual = table_get(state, table, member);
+                if !has_value(state, actual, value) {
+                    found.push(format!("{name}.{member} is not {value:?}"));
+                }
+            }
+        }
+        found
+    }
+
+    #[test]
+    fn the_constants_are_exactly_those_of_the_capture() {
+        if !has_constants() {
+            return;
+        }
+        let env = WowLuaEnv::new().unwrap();
+        for path in ["return Constants", "return __secureenv.Constants"] {
+            let mut lua = env.rilua_mut();
+            let constants = lua
+                .load(path)
+                .and_then(|chunk| lua.call_function(&chunk, &[]));
+            let constants = constants.expect("Constants")[0];
+            assert_eq!(
+                constant_differences(lua.state_mut(), constants),
+                [""; 0],
+                "{path}"
+            );
+        }
+    }
+
     fn assert_only_documented_members(env: &WowLuaEnv, step: &str) {
         for path in [
             "return Enum",
@@ -154,9 +217,10 @@ mod tests {
     fn every_documented_enum_has_only_documented_members() {
         let env = WowLuaEnv::new().unwrap();
         assert_only_documented_members(&env, "start");
-        env.restore_post_cleanup_globals();
         #[cfg(feature = "retail-12-1-0")]
-        crate::ptr::compat_bootstrap::apply_post_load(&env);
-        assert_only_documented_members(&env, "cleanup restore");
+        {
+            crate::ptr::compat_bootstrap::apply_post_load(&env);
+            assert_only_documented_members(&env, "post load");
+        }
     }
 }

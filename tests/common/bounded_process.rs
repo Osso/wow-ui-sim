@@ -32,7 +32,14 @@ const TIMEOUT_EXIT_CODE: u8 = 124;
 /// `secs` is the wall-clock deadline in seconds, matching `timeout <secs>`.
 /// On expiry the child is killed and reaped, and the returned status carries
 /// exit code 124.
+///
+/// A command without its own `XDG_DATA_HOME` gets an empty one for this run:
+/// `wow-sim` stores its settings there, and a test must not write the user's.
 pub fn output(secs: u64, command: &mut Command) -> io::Result<Output> {
+    let data_home = tempfile::tempdir()?;
+    if !command.get_envs().any(|(name, _)| name == "XDG_DATA_HOME") {
+        command.env("XDG_DATA_HOME", data_home.path());
+    }
     let mut child = command
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())

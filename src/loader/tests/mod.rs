@@ -24,6 +24,7 @@ mod xml_basics;
 mod xml_file_order;
 #[cfg(not(feature = "client-wrath"))]
 mod xml_font_string_bytes;
+mod xml_font_string_plurals;
 mod xml_node_flags;
 mod xml_template_onload_order;
 

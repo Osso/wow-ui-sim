@@ -1,6 +1,6 @@
 //! Blend mode, tex coords, thickness, tiling, snapping, slice, and vertex offset methods.
 
-use super::super::shared::{opt_bool, opt_f32, opt_string, val_to_f64};
+use super::super::shared::{bool_arg, opt_f32, opt_string, val_to_f64};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, frame_id_from_stack};
 use crate::lua_bridge::{IntoStack, stack_val};
 use rilua::vm::state::LuaState;
@@ -33,18 +33,17 @@ fn read_blend_mode(state: &mut LuaState) -> LuaResult<Option<String>> {
         }
         return Ok(None);
     };
-    let mut normalized = mode_name.to_ascii_uppercase();
-    let recognized = matches!(
-        normalized.as_str(),
-        "DISABLE" | "BLEND" | "ALPHAKEY" | "ADD" | "MOD"
-    );
-    if wrath && !recognized {
+    let token = blend_token(&mode_name);
+    if wrath && token.is_none() {
         return Err(rilua::runtime_error("SetBlendMode: invalid blend token"));
     }
-    if !recognized {
-        normalized = "BLEND".to_string();
-    }
-    Ok(Some(normalized))
+    Ok(Some(token.unwrap_or("BLEND").to_string()))
+}
+
+pub(in crate::lua_api::frame::methods) fn blend_token(name: &str) -> Option<&'static str> {
+    ["DISABLE", "BLEND", "ALPHAKEY", "ADD", "MOD"]
+        .into_iter()
+        .find(|token| token.eq_ignore_ascii_case(name))
 }
 
 pub(super) fn get_blend_mode(state: &mut LuaState) -> LuaResult<u32> {
@@ -61,6 +60,7 @@ pub(super) fn get_blend_mode(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(super) fn set_tex_coord(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
+    reject_tex_coords_under_own_mask(state, id)?;
     let coords = if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
         read_wrath_tex_coords(state)?
     } else {
@@ -82,6 +82,20 @@ pub(super) fn set_tex_coord(state: &mut LuaState) -> LuaResult<u32> {
         _ => {}
     }
     Ok(0)
+}
+
+/// The check of `SetTexCoord`, before its arguments. "SetTextCoord" is the spelling of the client.
+/// Clean-room answer 453, part A; "Texture" for an unnamed object is INFERRED.
+fn reject_tex_coords_under_own_mask(state: &LuaState, id: u64) -> LuaResult<()> {
+    let sim = borrow_state(state)?;
+    if super::rotation_mask::own_mask(&sim.widgets, id).is_none() {
+        return Ok(());
+    }
+    let name = sim.widgets.get(id).and_then(|frame| frame.name.as_deref());
+    Err(rilua::runtime_error(format!(
+        "{}:SetTextCoord(): Cannot set tex coords when texture has mask.",
+        name.unwrap_or("Texture")
+    )))
 }
 
 /// Four or eight coordinates. An argument that is not a number reads as 0.
@@ -135,60 +149,36 @@ fn read_wrath_tex_coords(state: &mut LuaState) -> LuaResult<Vec<f32>> {
         .collect()
 }
 
-/// Rect form `(ULx, LRx, ULy, LRy)`. Atlas remapping is applied when the
-/// frame has an active atlas slot, otherwise the values pass through.
+/// Rect form `(left, right, top, bottom)`, relative to the atlas entry if there is one.
 pub(crate) fn apply_rect_tex_coords(frame: &mut crate::widget::Frame, rect: [f32; 4]) {
-    frame.tex_coords = Some(remap_tex_coords(
-        frame.atlas_tex_coords,
-        rect[0],
-        rect[1],
-        rect[2],
-        rect[3],
-    ));
+    frame.tex_coords = Some(rect.into());
     frame.tex_coords_quad = None;
 }
 
-/// Quad form (eight floats — TLx, TLy, BLx, BLy, TRx, TRy, BRx, BRy).
-/// Records the raw quad for downstream rendering and computes a
-/// rect bounding box for atlas remapping.
+/// Quad form (eight floats: TLx, TLy, BLx, BLy, TRx, TRy, BRx, BRy) and its bounding box.
 fn apply_quad_tex_coords(frame: &mut crate::widget::Frame, quad: [f32; 8]) {
     let left = quad[0].min(quad[2]).min(quad[4]).min(quad[6]);
     let right = quad[0].max(quad[2]).max(quad[4]).max(quad[6]);
     let top = quad[1].min(quad[3]).min(quad[5]).min(quad[7]);
     let bottom = quad[1].max(quad[3]).max(quad[5]).max(quad[7]);
-    frame.tex_coords = Some(remap_tex_coords(
-        frame.atlas_tex_coords,
-        left,
-        right,
-        top,
-        bottom,
-    ));
+    frame.tex_coords = Some((left, right, top, bottom));
     frame.tex_coords_quad = Some(quad);
 }
 
-/// Remap UV coordinates into an atlas sub-region when one is active.
-///
-/// When an atlas is set, the caller's [0,1] UV space maps onto the atlas slot.
-/// Without an atlas the coords pass through unchanged.
-pub(super) fn remap_tex_coords(
-    atlas_tex_coords: Option<(f32, f32, f32, f32)>,
-    left: f32,
-    right: f32,
-    top: f32,
-    bottom: f32,
-) -> (f32, f32, f32, f32) {
-    if let Some((al, ar, at, ab)) = atlas_tex_coords {
-        let aw = ar - al;
-        let ah = ab - at;
-        (
-            al + left * aw,
-            al + right * aw,
-            at + top * ah,
-            at + bottom * ah,
-        )
+/// Store a corner tuple as `SetTexCoord` does and report whether it changed. An upright picture
+/// keeps the rect form, so that a crop draws like any other cropped texture.
+pub(in crate::lua_api::frame::methods::widgets) fn store_tex_coords(
+    frame: &mut crate::widget::Frame,
+    quad: [f32; 8],
+) -> bool {
+    let before = (frame.tex_coords, frame.tex_coords_quad);
+    let [left, top, lower_left, bottom, right, upper_right, _, _] = quad;
+    if left == lower_left && top == upper_right {
+        apply_rect_tex_coords(frame, [left, right, top, bottom]);
     } else {
-        (left, right, top, bottom)
+        apply_quad_tex_coords(frame, quad);
     }
+    before != (frame.tex_coords, frame.tex_coords_quad)
 }
 
 pub(super) fn get_tex_coord(state: &mut LuaState) -> LuaResult<u32> {
@@ -228,7 +218,7 @@ pub(super) fn reset_tex_coord(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let mut sim = borrow_state_mut(state)?;
     if let Some(frame) = sim.widgets.get_mut_visual(id) {
-        frame.tex_coords = frame.atlas_tex_coords;
+        frame.tex_coords = None;
         frame.tex_coords_quad = None;
     }
     Ok(0)
@@ -281,7 +271,7 @@ pub(super) fn get_hit_rect_thickness(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(super) fn set_horiz_tile(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let enabled = opt_bool(state, 2).unwrap_or(false);
+    let enabled = bool_arg(state, 2);
     let mut sim = borrow_state_mut(state)?;
     if let Some(frame) = sim.widgets.get_mut_visual(id) {
         frame.horiz_tile = enabled;
@@ -302,7 +292,7 @@ pub(super) fn get_horiz_tile(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(super) fn set_vert_tile(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let enabled = opt_bool(state, 2).unwrap_or(false);
+    let enabled = bool_arg(state, 2);
     let mut sim = borrow_state_mut(state)?;
     if let Some(frame) = sim.widgets.get_mut_visual(id) {
         frame.vert_tile = enabled;
@@ -323,10 +313,11 @@ pub(super) fn get_vert_tile(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(super) fn set_texel_snapping_bias(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let bias = opt_f32(state, 2).unwrap_or(0.0);
+    let bias = opt_f32(state, 2)
+        .ok_or_else(|| rilua::runtime_error("Usage: self:SetTexelSnappingBias(bias)"))?;
     let mut sim = borrow_state_mut(state)?;
     if let Some(frame) = sim.widgets.get_mut_visual(id) {
-        frame.texel_snapping_bias = bias;
+        frame.texel_snapping_bias = bias.clamp(0.0, 1.0);
     }
     Ok(0)
 }
@@ -365,7 +356,7 @@ pub(super) fn get_texture_slice_mode(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(super) fn set_snap_to_pixel_grid(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let enabled = opt_bool(state, 2).unwrap_or(false);
+    let enabled = bool_arg(state, 2);
     let mut sim = borrow_state_mut(state)?;
     if let Some(frame) = sim.widgets.get_mut_visual(id) {
         frame.snap_to_pixel_grid = enabled;

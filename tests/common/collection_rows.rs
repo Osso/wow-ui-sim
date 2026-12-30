@@ -1,9 +1,9 @@
-//! Toys and heirlooms for tests that also run on clients whose default data has none.
+//! Toys, heirlooms and warband scenes for tests that also run on clients whose default data has none.
 //! Every client has these items. Only some of them are toys or heirlooms in the game.
 
 use wow_ui_sim::items::{ItemInfo, get_item};
 use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::lua_api::state::{HeirloomData, ToyData};
+use wow_ui_sim::lua_api::state::{HeirloomData, ToyData, WarbandSceneData};
 
 const TOYS: [u32; 10] = [
     18660, // World Enlarger
@@ -56,4 +56,21 @@ pub fn supply_heirlooms(env: &WowLuaEnv) {
     let world = &mut state.world;
     world.collected_heirlooms = HEIRLOOMS.iter().map(|row| row.0).collect();
     world.heirlooms = HEIRLOOMS.map(heirloom).into();
+}
+
+/// Replaces the warband scenes with four rows: two collected, the first a favorite.
+pub fn supply_warband_scenes(env: &WowLuaEnv) {
+    let scene = |warband_scene_id: u32| WarbandSceneData {
+        warband_scene_id,
+        name: format!("Camp {warband_scene_id}"),
+        description: "A camp.".to_string(),
+        source: "Vendor".to_string(),
+        quality: 2,
+        texture_kit: format!("campcollection-bg-image{warband_scene_id}"),
+        is_collected: warband_scene_id <= 2,
+        is_favorite: warband_scene_id == 1,
+        has_fanfare: false,
+        source_type: 1,
+    };
+    env.state().borrow_mut().world.warband_scenes = (1..=4).map(scene).collect();
 }

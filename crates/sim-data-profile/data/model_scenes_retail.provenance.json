@@ -1,0 +1,16 @@
+{
+  "build": "12.1.5.70783",
+  "source": "https://wago.tools/db2",
+  "generator": "tools/gen_model_scenes.py",
+  "csv_sha256": {
+    "UiModelScene": "0c93bc68563d25c6396ea06e98e0807b3e67e23763802ba69b4f2ab2e4688282",
+    "UiModelSceneActor": "9e2344112943d43d7a00871231213e53ccdca376bff9ea42ef5a4b4cc985cc68",
+    "UiModelSceneActorDisplay": "e1de9ea43e592ef201ca2a14c83f4412caa88488d35d245189c3d1663e57d6ab",
+    "UiModelSceneCamera": "e2434c5e6a05196ff184e12005a7519c32a9c4b7fda09895a6f906eccfcd72f5"
+  },
+  "scenes": 1110,
+  "actors": 3164,
+  "actor_displays": 329,
+  "cameras": 1109,
+  "sha256": "9cc9f56802961823b3422840d70b14b466e3d3634ab1f89e24d969b6859966da"
+}

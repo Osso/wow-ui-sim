@@ -7,39 +7,25 @@ use std::path::{Path, PathBuf};
 
 use crate::common::api_surface_probe::{read_text, repo_path, runtime_gaps};
 use rilua::LuaApiMut;
+use sim_data_profile::api_profile::API_NAMES;
 use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 const SECURE_PUBLICATION_CSV: &str = "data/secure-publication/retail-12-1-5-70688.csv";
-const CATEGORIES: [&str; 2] = ["intentionally-unsupported", "not-yet"];
+const CATEGORIES: [&str; 3] = ["intentionally-unsupported", "not-yet", NOT_IN_CLIENT];
+/// A clean-room answer shows that the examined client does not have the name. Never register it.
+const NOT_IN_CLIENT: &str = "documented by Blizzard, not in the client";
 const WORKAROUND: &str = "not-yet: temporary Lua workaround";
-// Keep secure behavior gaps listed until their original consumers have RED/GREEN proof.
+/// Reason text of a name that only the wowless table of the later Forever build 71427 has.
+/// The documentation of the pinned build 70707 does not prove it.
+const WOWLESS_ONLY: &str = "wowless 71427 only";
+// Secure-only names that EnvironmentCleanup.lua does not list. Keep their behavior gaps listed
+// until their original consumers have RED/GREEN proof.
 const RETAIL_SECURE_CONSUMER_PROOFS: &[&str] = &[
-    "C_AuthChallenge.Cancel",
-    "C_AuthChallenge.DidChallengeSucceed",
-    "C_AuthChallenge.OnTabPressed",
-    "C_AuthChallenge.SetFrame",
-    "C_AuthChallenge.Submit",
     "C_CombatLogSecure.GetEntryCount",
     "C_PingSecure.DisplayError",
     "C_PingSecure.SendHitTestPing",
     "C_PingSecure.SendUnitPing",
-    "C_SecureTransfer.AcceptTrade",
-    "C_SecureTransfer.Cancel",
-    "C_SecureTransfer.GetMailInfo",
-    "C_SecureTransfer.GetTradePartner",
-    "C_SecureTransfer.SendMail",
-    "C_SecureTransfer.ShouldShowTradeOfferWarning",
-    "C_WowTokenSecure.CancelRedeem",
-    "C_WowTokenSecure.ConfirmBuyToken",
-    "C_WowTokenSecure.ConfirmSellToken",
-    "C_WowTokenSecure.GetGameTimeRedemptionInfo",
-    "C_WowTokenSecure.GetPriceLockDuration",
-    "C_WowTokenSecure.GetTokenCount",
-    "C_WowTokenSecure.IsRedemptionStillValid",
-    "C_WowTokenSecure.RedeemToken",
-    "C_WowTokenSecure.RedeemTokenConfirm",
-    "C_WowTokenSecure.WillKickFromWorld",
 ];
 
 /// The census rows of these `C_CombatLog` names are wrong: only `C_CombatLogSecure` has them
@@ -140,15 +126,67 @@ fn secure_publication_functions() -> BTreeSet<String> {
         .collect()
 }
 
-fn documented_surface() -> BTreeSet<String> {
-    let mut names = documented_functions();
-    if ACTIVE == ClientProfile::Retail {
-        names.extend(secure_publication_functions());
-    }
-    names
+/// The names to check, and those of them that only the wowless table has.
+struct AuditedSurface {
+    names: BTreeSet<String>,
+    wowless_only: BTreeSet<String>,
 }
 
-fn is_audited_secure_name(name: &str) -> bool {
+fn audited_surface() -> AuditedSurface {
+    let mut names = documented_functions();
+    let mut wowless_only = BTreeSet::new();
+    match ACTIVE {
+        ClientProfile::Retail => names.extend(secure_publication_functions()),
+        ClientProfile::WowForever => {
+            let table = API_NAMES.iter().map(|name| (*name).to_owned());
+            wowless_only = table.filter(|name| !names.contains(name)).collect();
+            names.extend(wowless_only.iter().cloned());
+        }
+        _ => {}
+    }
+    AuditedSurface {
+        names,
+        wowless_only,
+    }
+}
+
+/// Globals and namespaces that the stock `EnvironmentCleanup.lua` of this client sets to nil in
+/// `_G`. After startup the client has them only in the secure environment.
+fn cleanup_removed_names() -> BTreeSet<String> {
+    let addon = wow_ui_sim::paths::default_blizzard_ui_addons_path()
+        .expect("profile Blizzard UI cache")
+        .join("Blizzard_EnvironmentCleanup");
+    let toc = wow_ui_sim::loader::find_toc_file(&addon).expect("EnvironmentCleanup TOC");
+    let toc = wow_ui_sim::toc::TocFile::from_file(&toc).expect("parse EnvironmentCleanup TOC");
+    let removed: BTreeSet<String> = toc
+        .file_paths()
+        .iter()
+        .flat_map(|path| removed_names(&read_text(path)))
+        .collect();
+    assert!(!removed.is_empty(), "no names in {}", addon.display());
+    removed
+}
+
+/// The names of a file that has only comments and `name = nil;` lines.
+fn removed_names(source: &str) -> Vec<String> {
+    source
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty() && !line.starts_with("--"))
+        .map(|line| {
+            line.trim_end_matches(';')
+                .strip_suffix(" = nil")
+                .unwrap_or_else(|| panic!("not a removal: {line}"))
+                .to_owned()
+        })
+        .collect()
+}
+
+fn is_audited_secure_name(removed: &BTreeSet<String>, name: &str) -> bool {
+    let root = name.split('.').next().expect("root of the name");
+    if removed.contains(root) {
+        return true;
+    }
     match ACTIVE {
         ClientProfile::Retail => RETAIL_SECURE_CONSUMER_PROOFS.contains(&name),
         // Forever has these two documented namespaces only in the secure environment.
@@ -193,35 +231,53 @@ fn read_allowlist(path: &Path) -> BTreeMap<String, String> {
     entries
 }
 
-fn suggested_entry(name: &str, workaround: bool) -> String {
-    let category = if workaround { WORKAROUND } else { "not-yet" };
-    format!("{name} # {category}")
+fn suggested_entry(name: &str, workaround: bool, wowless_only: bool) -> String {
+    match (workaround, wowless_only) {
+        (true, true) => format!("{name} # {WORKAROUND}; {WOWLESS_ONLY}"),
+        (true, false) => format!("{name} # {WORKAROUND}"),
+        (false, true) => format!("{name} # not-yet: {WOWLESS_ONLY}"),
+        (false, false) => format!("{name} # not-yet"),
+    }
 }
 
-/// Gap names whose allowlist label disagrees with the runtime workaround flag.
-fn mislabelled(gaps: &BTreeMap<String, bool>, allowlist: &BTreeMap<String, String>) -> Vec<String> {
+/// Gap names whose allowlist label disagrees with the runtime workaround flag or the source.
+fn mislabelled(
+    gaps: &BTreeMap<String, bool>,
+    wowless_only: &BTreeSet<String>,
+    allowlist: &BTreeMap<String, String>,
+) -> Vec<String> {
     gaps.iter()
         .filter(|(name, workaround)| {
             let label = allowlist.get(*name);
-            label.is_some_and(|label| label.starts_with(WORKAROUND) != **workaround)
+            label.is_some_and(|label| {
+                if label.starts_with(NOT_IN_CLIENT) {
+                    return false;
+                }
+                label.starts_with(WORKAROUND) != **workaround
+                    || label.ends_with(WOWLESS_ONLY) != wowless_only.contains(*name)
+            })
         })
-        .map(|(name, workaround)| suggested_entry(name, *workaround))
+        .map(|(name, workaround)| suggested_entry(name, *workaround, wowless_only.contains(name)))
         .collect()
 }
 
-fn assert_allowlist_matches(gaps: &BTreeMap<String, bool>, path: &Path) {
+fn assert_allowlist_matches(
+    gaps: &BTreeMap<String, bool>,
+    wowless_only: &BTreeSet<String>,
+    path: &Path,
+) {
     let allowlist = read_allowlist(path);
     let unlisted: Vec<String> = gaps
         .iter()
         .filter(|(name, _)| !allowlist.contains_key(*name))
-        .map(|(name, workaround)| suggested_entry(name, *workaround))
+        .map(|(name, workaround)| suggested_entry(name, *workaround, wowless_only.contains(name)))
         .collect();
     let stale: Vec<&str> = allowlist
         .keys()
         .filter(|name| !gaps.contains_key(*name))
         .map(String::as_str)
         .collect();
-    let relabel = mislabelled(gaps, &allowlist);
+    let relabel = mislabelled(gaps, wowless_only, &allowlist);
     assert!(
         unlisted.is_empty() && stale.is_empty() && relabel.is_empty(),
         "{}\n{} documented names missing and not allowlisted:\n{}\n{} stale entries (now present or undocumented):\n{}\n{} entries to relabel:\n{}",
@@ -237,9 +293,47 @@ fn assert_allowlist_matches(gaps: &BTreeMap<String, bool>, path: &Path) {
 
 prefork_full_ui_case! {
 fn documented_api_surface_matches_allowlist(env: &WowLuaEnv) {
-    let gaps = audit_screen_surfaces(env, documented_surface());
-    assert_allowlist_matches(&gaps, &allowlist_path());
+    let surface = audited_surface();
+    let gaps = audit_screen_surfaces(env, surface.names);
+    assert_allowlist_matches(&gaps, &surface.wowless_only, &allowlist_path());
 }
+}
+
+/// The stock file decides which names the audit reads in the secure environment.
+#[test]
+fn names_that_the_client_removes_from_the_public_environment_are_secure() {
+    let removed = cleanup_removed_names();
+    let is_secure = |name| is_audited_secure_name(&removed, name);
+    assert!(is_secure("C_StoreSecure.GetProductList"));
+    assert!(is_secure("C_WowTokenSecure.RedeemToken"));
+    assert!(is_secure("CreateForbiddenFrame"));
+    assert!(!is_secure("C_Timer.After"));
+    assert!(!is_secure("CreateFrame"));
+}
+
+/// A list reader must see which rows the pinned build does not prove.
+#[test]
+fn a_row_without_its_source_text_is_relabelled() {
+    let gaps = BTreeMap::from([("Proven".to_owned(), false), ("Question".to_owned(), false)]);
+    let wowless_only = BTreeSet::from(["Question".to_owned()]);
+    let rows = |proven: &str, question: &str| {
+        BTreeMap::from([
+            ("Proven".to_owned(), proven.to_owned()),
+            ("Question".to_owned(), question.to_owned()),
+        ])
+    };
+    let right = rows("not-yet", "not-yet: wowless 71427 only");
+    assert!(mislabelled(&gaps, &wowless_only, &right).is_empty());
+    let swapped = rows("not-yet: wowless 71427 only", "not-yet");
+    assert_eq!(
+        mislabelled(&gaps, &wowless_only, &swapped),
+        ["Proven # not-yet", "Question # not-yet: wowless 71427 only"]
+    );
+    let answered = rows(
+        "not-yet",
+        "documented by Blizzard, not in the client (answer 434)",
+    );
+    assert!(mislabelled(&gaps, &wowless_only, &answered).is_empty());
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -266,9 +360,11 @@ fn audit_screen_surfaces(
         .iter()
         .filter_map(|name| documented.take(*name))
         .collect();
-    let mut gaps = runtime_gaps(env, &documented, is_audited_secure_name);
+    let removed = cleanup_removed_names();
+    let is_secure = |name: &str| is_audited_secure_name(&removed, name);
+    let mut gaps = runtime_gaps(env, &documented, is_secure);
     env.set_screen_mode(ScreenKind::CharacterSelect);
-    gaps.extend(runtime_gaps(env, &glue, is_audited_secure_name));
+    gaps.extend(runtime_gaps(env, &glue, is_secure));
     env.set_screen_mode(ScreenKind::Game);
     gaps
 }
@@ -282,12 +378,10 @@ fn audit_screen_surfaces(
     let setter = documented
         .take("C_Macro.SetMacroExecuteLineCallback")
         .expect("documented boot setter");
-    let mut gaps = runtime_gaps(env, &documented, is_audited_secure_name);
+    let removed = cleanup_removed_names();
+    let is_secure = |name: &str| is_audited_secure_name(&removed, name);
+    let mut gaps = runtime_gaps(env, &documented, is_secure);
     let boot = WowLuaEnv::new().expect("create Retail environment before addon load");
-    gaps.extend(runtime_gaps(
-        &boot,
-        &BTreeSet::from([setter]),
-        is_audited_secure_name,
-    ));
+    gaps.extend(runtime_gaps(&boot, &BTreeSet::from([setter]), is_secure));
     gaps
 }

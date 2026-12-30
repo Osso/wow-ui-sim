@@ -16,7 +16,7 @@ if auditForever then A_Admin.SetUnlockedOutfitSlots(2, 2) end
 api.AddNewOutfit(names[1], 135771); api.AddNewOutfit(names[2], 135920)
 local name = names[auditIndex]
 local id = assert(api.GetOutfitInfoByName(name)).outfitID
-A_Admin.SetTransmogAvailability(true)
+if not auditForever then A_Admin.SetTransmogAvailability(true) end
 A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW', Enum.PlayerInteractionType.Transmogrifier); tick()
 local panel = TransmogFrame
 assert(panel:IsVisible())

@@ -38,8 +38,8 @@ fn open_ready_garden_tooltip(env: &WowLuaEnv) -> ReadyTooltipProbe {
 
         local firstLine = GameTooltip:GetLeftLine(1)
         local secondLine = GameTooltip:GetLeftLine(2)
-        local activeLine = GARDENWEALD_STATUS_ACTIVE_COUNT:format(1, "1 |4minute:minutes;")
-        local expectedReady = GARDENWEALD_STATUS_READY_COUNT:format(4)
+        local activeLine = GARDENWEALD_STATUS_ACTIVE_COUNT:format(1, "1 minute"):gsub('|4(.-):(.-);', '%1')
+        local expectedReady = GARDENWEALD_STATUS_READY_COUNT:format(4):gsub('|4(.-):(.-);', '%2')
 
         return GameTooltip:IsShown(),
                GameTooltip:NumLines(),

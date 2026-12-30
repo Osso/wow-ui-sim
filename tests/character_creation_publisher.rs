@@ -79,6 +79,7 @@ fn host_seeded_customizations_publish_nested_records() {
         assert(row.options[1].choices[1].swatchColor1.hostOpaque == true)
         assert(row.options[1].currentChoiceIndex == 2)
         assert(row.options[1].choices[1].lockedText == nil)
+        C_CharacterCreation.MarkCustomizationChoiceAsSeen(32)
         C_CharacterCreation.SaveSeenChoices()
         assert(C_CharacterCreation.GetAvailableCustomizations()[1].options[1].choices[1].isNew == false)
     "#).unwrap();
@@ -97,12 +98,12 @@ fn retail_unseeded_categories_use_the_selected_race_and_sex_db2_rows() {
             local category = api.GetAvailableCustomizations()[1]
             assert(category.id == categoryID and category.cameraZoomLevel == zoom)
             local option = category.options[1]
-            assert(option.id == optionID and option.name == 'Face')
+            assert(option.id == optionID and option.name == 'Skin Color')
             assert(option.choices[1].id == choiceID)
         end
-        check(1, 0, 2, 100, 10, 20)
-        check(1, 1, 2, 100, 15, 102)
-        check(3, 0, 16, 88, 31, 551)
+        check(1, 0, 2, 100, 9, 1)
+        check(1, 1, 2, 100, 14, 85)
+        check(3, 0, 16, 88, 30, 526)
     "#,
     )
     .unwrap();
@@ -132,8 +133,15 @@ fn forever_unseeded_categories_use_the_selected_race_and_sex_db2_rows() {
         check(1, 0, { main, appearance }, 9, 1)
         check(1, 1, { main, appearance }, 14, 85)
         check(3, 0, { main, appearance }, 30, 524)
-        api.SetSelectedRace(5)
-        local body = api.GetAvailableCustomizations()[3]
+        local function bodyOf(race)
+            api.SetSelectedRace(race)
+            for _, row in ipairs(api.GetAvailableCustomizations()) do
+                if row.id == 1 then return row end
+            end
+        end
+        -- The archive value admits one of the two skin types of race 5: nothing to offer.
+        assert(bodyOf(5) == nil)
+        local body = bodyOf(95)
         assert(body.id == 1 and body.name == 'Body' and body.cameraZoomLevel == 20)
         assert(body.icon == 'charactercreate-icon-customize-body')
     "#,

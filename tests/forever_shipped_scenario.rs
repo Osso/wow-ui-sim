@@ -23,6 +23,7 @@ fn shipped_forever_character_has_a_capped_defense_skill() {
 const SCENARIO_PANELS: &str = r#"
     ToggleWorldMap()
     assert(WorldMapFrame:IsVisible())
+    assert(not WorldMapFrame.BorderFrame.Tutorial:IsShown(), 'rule 70: no map help button')
     assert(WorldMapFrame:GetMapID() == 1436, 'shipped map must be Westfall')
     assert(C_Map.GetBestMapForUnit('player') == 1436)
     for _, map in ipairs({1415,1436}) do
@@ -52,7 +53,8 @@ fn original_map_area_label_displays_two_explored_areas() {
     crate::common::load_game_startup_inventory(&env);
     env.apply_post_load_workarounds();
     wow_ui_sim::startup::fire_startup_events(&env);
-    env.exec(r#"
+    env.exec(
+        r#"
         assert(C_AddOns.IsAddOnLoaded('Blizzard_SharedMapDataProviders'))
         assert(C_AddOns.IsAddOnLoaded('Blizzard_FrameXMLUtil'))
         local label = CreateFrame('Frame', nil, UIParent, 'AreaLabelFrameTemplate')
@@ -72,7 +74,9 @@ fn original_map_area_label_displays_two_explored_areas() {
         A_Admin.SetMapAreaName(922, 'Dust Plains observed name')
         label:OnUpdate()
         assert(label.Name:GetText() == 'Dust Plains observed name')
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 fn original_transmog_env() -> WowLuaEnv {
@@ -89,7 +93,8 @@ fn original_transmog_env() -> WowLuaEnv {
 #[test]
 fn original_outfit_card_reads_distinct_applied_and_viewed_outfits() {
     let env = original_transmog_env();
-    env.exec(ORIGINAL_OUTFIT_CARD_READS_DISTINCT_APPLIED_AND_VIEWED_OUTFITS).unwrap();
+    env.exec(ORIGINAL_OUTFIT_CARD_READS_DISTINCT_APPLIED_AND_VIEWED_OUTFITS)
+        .unwrap();
 }
 
 const ORIGINAL_OUTFIT_CARD_READS_DISTINCT_APPLIED_AND_VIEWED_OUTFITS: &str = r#"
@@ -122,7 +127,8 @@ const ORIGINAL_OUTFIT_CARD_READS_DISTINCT_APPLIED_AND_VIEWED_OUTFITS: &str = r#"
 #[test]
 fn original_sheathe_dropdown_reads_distinct_appearance_choices() {
     let env = original_transmog_env();
-    env.exec(ORIGINAL_SHEATHE_DROPDOWN_READS_DISTINCT_APPEARANCE_CHOICES).unwrap();
+    env.exec(ORIGINAL_SHEATHE_DROPDOWN_READS_DISTINCT_APPEARANCE_CHOICES)
+        .unwrap();
 }
 
 const ORIGINAL_SHEATHE_DROPDOWN_READS_DISTINCT_APPEARANCE_CHOICES: &str = r#"
@@ -143,7 +149,6 @@ const ORIGINAL_SHEATHE_DROPDOWN_READS_DISTINCT_APPEARANCE_CHOICES: &str = r#"
                 choices[id] = {name = name, selected = selected, select = select}
             end})
         end
-        A_Admin.SetTransmogAvailability(true)
         local function stage(id)
             api.SetPendingTransmog(location:GetSlot(), location:GetType(), option, id, Enum.TransmogOutfitDisplayType.Assigned)
             items:RefreshWeaponSheatheDropdown()
@@ -165,7 +170,8 @@ const ORIGINAL_SHEATHE_DROPDOWN_READS_DISTINCT_APPEARANCE_CHOICES: &str = r#"
 #[test]
 fn original_custom_set_card_matches_primary_and_secondary_shoulders() {
     let env = original_transmog_env();
-    env.exec(ORIGINAL_CUSTOM_SET_CARD_MATCHES_PRIMARY_AND_SECONDARY_SHOULDERS).unwrap();
+    env.exec(ORIGINAL_CUSTOM_SET_CARD_MATCHES_PRIMARY_AND_SECONDARY_SHOULDERS)
+        .unwrap();
 }
 
 const ORIGINAL_CUSTOM_SET_CARD_MATCHES_PRIMARY_AND_SECONDARY_SHOULDERS: &str = r#"
@@ -183,7 +189,6 @@ const ORIGINAL_CUSTOM_SET_CARD_MATCHES_PRIMARY_AND_SECONDARY_SHOULDERS: &str = r
         -- separately, leaving the original UpdateSet and actual FX regions intact.
         local modelInputs = {}
         card.SetItemTransmogInfo = function(_, info, slotID) modelInputs[slotID] = info end
-        A_Admin.SetTransmogAvailability(true)
         local function stage(slot, id)
             api.SetPendingTransmog(slot, Enum.TransmogType.Appearance, Enum.TransmogOutfitSlotOption.None, id, Enum.TransmogOutfitDisplayType.Assigned)
         end
@@ -204,9 +209,11 @@ const ORIGINAL_CUSTOM_SET_CARD_MATCHES_PRIMARY_AND_SECONDARY_SHOULDERS: &str = r
 #[test]
 fn original_illusion_selection_uses_hidden_visual_state() {
     let env = original_transmog_env();
-    env.state().borrow_mut().hidden_spell_item_enchantments.insert(91);
+    env.state()
+        .borrow_mut()
+        .hidden_spell_item_enchantments
+        .insert(91);
     env.exec(r#"
-        A_Admin.SetTransmogAvailability(true)
         local location = CreateFromMixins(TransmogLocationMixin)
         location:Set({slot=Enum.TransmogOutfitSlot.WeaponMainHand, slotID=GetInventorySlotInfo('MAINHANDSLOT'), transmogType=Enum.TransmogType.Illusion, isSecondary=false})
         local option = Enum.TransmogOutfitSlotOption.TwoHandedWeapon

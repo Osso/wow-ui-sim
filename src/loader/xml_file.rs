@@ -4,6 +4,7 @@ use crate::lua_api::LoaderEnv;
 use crate::lua_api::globals::security::{mark_secure_state, secure_replay_env_table};
 use crate::lua_api::methods::{table_get_static, table_set_static};
 use crate::lua_api::script_helpers::{CallerTaint, call_error_handler_state};
+use crate::widget::ForbiddenCreation;
 use crate::xml::{
     FrameXml, XmlDiagnosticContext, XmlElement, dynamic_intrinsics_by_top_level,
     parse_xml_file_with_source, top_level_element_tags, validate_xml_warnings,
@@ -286,8 +287,8 @@ fn apply_xml_declaration(
             create_font_family_object(env, family)?;
         }
         XmlElement::Actor(actor) => register_virtual_actor(env, actor),
-        XmlElement::Texture(texture) => register_virtual_texture(texture),
-        XmlElement::FontString(text) => register_virtual_font_string(text),
+        XmlElement::Texture(texture) => register_virtual_texture(env, texture),
+        XmlElement::FontString(text) => register_virtual_font_string(env, text),
         XmlElement::AnimationGroup(group) => register_virtual_anim_group(group),
         XmlElement::Binding(binding) => apply_xml_binding(env, binding, ctx)?,
         XmlElement::ModifiedClick(_) => (),
@@ -439,7 +440,8 @@ fn top_level_animation(element: &XmlElement) -> Option<&crate::xml::AnimationXml
         | XmlElement::Path(animation)
         | XmlElement::FlipBook(animation)
         | XmlElement::VertexColor(animation)
-        | XmlElement::TextureCoordTranslation(animation) => Some(animation),
+        | XmlElement::TextureCoordTranslation(animation)
+        | XmlElement::RadialProgress(animation) => Some(animation),
         _ => None,
     }
 }
@@ -507,7 +509,7 @@ fn scoped_modifier_children(
 }
 
 struct SavedScopedModifier {
-    forbidden: bool,
+    forbidden: Option<ForbiddenCreation>,
     full_lockdown: bool,
     script_env: Option<Val>,
     add_to_secure_env: bool,
@@ -523,7 +525,7 @@ fn enter_scoped_modifier(
 ) -> SavedScopedModifier {
     let mut state = env.state().borrow_mut();
     let saved = SavedScopedModifier {
-        forbidden: state.loading_forbidden,
+        forbidden: state.widgets.forbidden_creation,
         full_lockdown: state.loading_full_lockdown,
         script_env: state.loading_scoped_script_env,
         add_to_secure_env: state.loading_add_to_secure_env,
@@ -532,7 +534,7 @@ fn enter_scoped_modifier(
         allow_untainted_creation: state.loading_allow_untainted_creation,
     };
     if scoped.forbidden.unwrap_or(false) {
-        state.loading_forbidden = true;
+        state.widgets.forbidden_creation = Some(ForbiddenCreation::XmlScope);
     }
     if let Some(full_lockdown) = scoped.full_lockdown {
         state.loading_full_lockdown = full_lockdown;
@@ -555,7 +557,7 @@ fn enter_scoped_modifier(
 
 fn restore_scoped_modifier(env: &LoaderEnv<'_>, saved: SavedScopedModifier) {
     let mut state = env.state().borrow_mut();
-    state.loading_forbidden = saved.forbidden;
+    state.widgets.forbidden_creation = saved.forbidden;
     state.loading_full_lockdown = saved.full_lockdown;
     state.loading_scoped_script_env = saved.script_env;
     state.loading_add_to_secure_env = saved.add_to_secure_env;
@@ -1039,23 +1041,30 @@ fn register_virtual_actor(env: &LoaderEnv<'_>, actor: &crate::xml::ActorXml) {
     }
 }
 
-/// Register a top-level virtual Texture template (e.g. TextStatusBarSparkTemplate).
-fn register_virtual_texture(texture: &crate::xml::TextureXml) {
+/// Register a virtual Texture template (e.g. TextStatusBarSparkTemplate).
+pub(super) fn register_virtual_texture(env: &LoaderEnv<'_>, texture: &crate::xml::TextureXml) {
     if texture.is_virtual == Some(true)
         && let Some(ref name) = texture.name
     {
-        crate::xml::register_texture_template(name, texture.clone());
+        let mut registered = texture.clone();
+        registered.declaration_taint = super::xml_frame::current_loading_template_taint(env);
+        crate::xml::register_texture_template(name, registered);
     }
 }
 
-/// Register a top-level virtual FontString template (e.g.
+/// Register a virtual FontString template (e.g.
 /// `UserScaledFontStringTemplate`). FontString templates live in their
 /// own registry — see `src/xml/template.rs::register_font_string_template`.
-fn register_virtual_font_string(fontstring: &crate::xml::FontStringXml) {
+pub(super) fn register_virtual_font_string(
+    env: &LoaderEnv<'_>,
+    fontstring: &crate::xml::FontStringXml,
+) {
     if fontstring.is_virtual == Some(true)
         && let Some(ref name) = fontstring.name
     {
-        crate::xml::register_font_string_template(name, fontstring.clone());
+        let mut registered = fontstring.clone();
+        registered.declaration_taint = super::xml_frame::current_loading_template_taint(env);
+        crate::xml::register_font_string_template(name, registered);
     }
 }
 

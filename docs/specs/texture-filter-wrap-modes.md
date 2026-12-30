@@ -20,6 +20,7 @@ The tests of this spec were written without a build and have not run, so no item
 
 - [ ] Precedence on one axis: `TexCoords` outside 0..1 (`REPEAT`), then `hWrapMode`/`vWrapMode`, then `horizTile`/`vertTile`, then `CLAMP`.
 - [ ] `horizTile`/`vertTile` tile only an axis whose wrap mode is `REPEAT`. With another stated mode, `GetHorizTile`/`GetVertTile` return `false` (INFERRED).
+- [ ] The tiling and the wrap modes of an atlas entry end when a file, a colour or no image replaces it (no image: the wrap modes stay). A file name or file ID on a button slot or a slider thumb takes the file step of `SetTexture` (clean-room answers 449 and 453). Known gap: while the atlas is set, `GetHorizTile`/`GetVertTile` give the tiling of the entry; the client leaves them `false` (VERIFIED on Retail, PTR, Forever and Mists, answer 450).
 - [ ] XML has no `filterMode`.
 
 ### Rendering

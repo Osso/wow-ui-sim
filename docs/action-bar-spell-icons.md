@@ -24,7 +24,7 @@ Icon and SlotArt were both at `BACKGROUND` sub-level 0. SlotArt (opaque dark win
 
 Per [WoW documentation](https://warcraft.wiki.gg/wiki/Layer), the render order of textures within the same draw layer and sublevel is **undefined**. WoW's engine happens to render earlier-created textures on top.
 
-**Fix**: Reversed the ID tiebreaker in `intra_strata_sort_key` — lower IDs (earlier-created) now sort last (render on top). Also added a `type_flag` so FontStrings always render above Textures in the same layer, matching WoW's guaranteed rule.
+**Fix** (function since removed; order is now in `src/lua_api/state_render_order.rs`): Reversed the ID tiebreaker in `intra_strata_sort_key` — lower IDs (earlier-created) now sort last (render on top). Also added a `type_flag` so FontStrings always render above Textures in the same layer, matching WoW's guaranteed rule.
 
 ### 3. `SetDrawLayer` Sublevel Parameter (FIXED)
 

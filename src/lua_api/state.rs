@@ -432,14 +432,14 @@ macro_rules! build_empty_sim_state {
             pending_scroll_range_updates: HashSet::new(),
             visible_on_update_cache: $runtime.visible_on_update_cache,
             strata_buckets: $runtime.strata_buckets,
-            strata_tree_buckets: None,
-            active_toplevel_show_orders: HashMap::new(),
-            next_toplevel_show_order: 0,
+            mouse_buckets: None,
+            raise_counter: 0,
             pending_hit_grid_changes: $collections.pending_hit_grid_changes,
             pending_texture_preloads: $collections.pending_texture_preloads,
             animation_groups: $collections.animation_groups,
             active_animation_groups: $collections.active_animation_groups,
             active_animation_template_nodes: HashSet::new(),
+            templates_in_use: Vec::new(),
             next_anim_group_id: $runtime.next_anim_group_id,
             anim_frame_to_group: $collections.anim_frame_to_group,
             anim_frame_to_anim: $collections.anim_frame_to_anim,
@@ -522,7 +522,6 @@ macro_rules! build_empty_sim_state {
             equipped_artifact: None,
             artifact_point_costs: HashMap::new(),
             allied_races: HashMap::new(),
-            model_scenes: HashMap::new(),
             active_player_interactions: HashSet::new(),
             last_confirmed_interaction: None,
             #[cfg(feature = "client-wowforever")]
@@ -696,7 +695,7 @@ macro_rules! build_empty_sim_state {
             spell_id_aliases: HashMap::new(),
             spell_passive_attribute_masks: HashMap::new(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-            spell_ui_flags: HashMap::new(),
+            press_hold_release_spells: HashMap::new(),
             #[cfg(modern_retail_api)]
             spell_presentation: Default::default(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -986,7 +985,6 @@ macro_rules! build_empty_sim_state {
             executing_addon_index: $runtime.executing_addon_index,
             loading_nil_symbol_environment: None,
             xml_load_addon_depth: $runtime.xml_load_addon_depth,
-            loading_forbidden: $runtime.loading_forbidden,
             loading_full_lockdown: $runtime.loading_full_lockdown,
             loading_scoped_script_env: $runtime.loading_scoped_script_env,
             loading_add_to_secure_env: $runtime.loading_add_to_secure_env,
@@ -1013,7 +1011,7 @@ macro_rules! build_empty_sim_state {
             xml_intrinsics: HashMap::new(),
             toc_file_locations: HashMap::new(),
             runtime_addon_diagnostics: LoadDiagnostics::default(),
-            global_show_hide_depth: 0,
+            visibility_queue: Default::default(),
             attribute_permissions: Default::default(),
             anim_sync_times: $collections.anim_sync_times,
             #[cfg(feature = "retail-12-0-5")]
@@ -1222,7 +1220,6 @@ macro_rules! build_empty_sim_state {
             merchant_repair_discount: None,
             merchant_sell_all_junk_feature_enabled: false,
             tabard_frame_open: false,
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             tabard_vendor: Default::default(),
             trainer_frame_open: false,
             socket_frame_open: false,
@@ -1424,6 +1421,10 @@ macro_rules! build_empty_sim_state {
             character_creation: Default::default(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             character_customizations: None,
+            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            customization_selections: HashMap::new(),
+            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            customization_memory: Default::default(),
             name_reservation_feature_status: 0,
             character_create_name_validation: HashMap::new(),
             character_create_name_check: None,
@@ -1703,7 +1704,7 @@ pub use super::game_data::{
 };
 use super::game_data::{
     default_action_bars, default_allied_races, default_major_faction_renown_levels,
-    default_major_factions, default_model_scenes, default_party, default_player_buffs,
+    default_major_factions, default_party, default_player_buffs,
 };
 pub use super::state_types::{
     AchievementComparisonData, AchievementEligibilityCriterion, AchievementEligibilityInputs,
@@ -1737,7 +1738,7 @@ pub use super::state_types::{
     SEEDED_LOCAL_CHARACTER_GUID, SEEDED_LOCAL_CHARACTER_NAME, SavedInstanceEncounter,
     SavedInstanceRow, SavedWorldBoss, ScenarioMapIcon, ScenarioMapPois, ScenarioState,
     ScenarioStep, SecondaryPowerState, SocialFriend, SocialRestrictionsState, SummonRequestState,
-    TokenAuctionInfo, ToyData, WorldState, WowTokenState,
+    TokenAuctionInfo, ToyData, WarbandSceneData, WorldState, WowTokenState,
 };
 #[cfg(feature = "explicit-stat-inputs")]
 pub use super::state_types::{EffectiveAttackPower, PowerRegen, WeaponAttackPower};
@@ -1755,17 +1756,19 @@ pub use super::frame_substates::{
     UnitPositionPlayerPingTexture, UnitPositionUnit,
 };
 mod attribute_permissions;
+mod button_state;
 mod class_kit;
 pub(crate) mod classic_bag_layout;
 mod cursor_tooltips;
 mod defaults;
 mod inventory;
 mod shapeshift_forms;
-pub(crate) use shapeshift_forms::FormChange;
+pub(crate) use shapeshift_forms::{FormChange, FormRefusal};
 mod shipped_scenario;
 mod sim_state;
 mod support_types;
 mod ui_reload;
+pub(crate) mod visibility_queue;
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub use super::state_types::CraftingOrderMail;
@@ -1887,7 +1890,6 @@ struct EmptyRuntimeState {
     loading_addon_secure_env: Option<bool>,
     executing_addon_index: Option<u16>,
     xml_load_addon_depth: u32,
-    loading_forbidden: bool,
     loading_full_lockdown: bool,
     loading_scoped_script_env: Option<rilua::Val>,
     loading_add_to_secure_env: bool,
@@ -1955,7 +1957,6 @@ macro_rules! build_empty_runtime_state {
             loading_addon_secure_env: None,
             executing_addon_index: None,
             xml_load_addon_depth: 0,
-            loading_forbidden: false,
             loading_full_lockdown: false,
             loading_scoped_script_env: None,
             loading_add_to_secure_env: false,
@@ -2069,7 +2070,6 @@ impl SimState {
         self.party_members = default_party();
         self.party_group_active = false;
         self.allied_races = default_allied_races();
-        self.model_scenes = default_model_scenes();
         self.major_factions = default_major_factions();
         self.major_faction_renown_levels = default_major_faction_renown_levels();
         crate::c_api::c_major_factions::legacy_track::seed_catalog(self);
@@ -2095,11 +2095,11 @@ impl SimState {
                 (98, "Ambassador %s"),
                 (137, "%s the Patient"),
             ];
-            self.titles.resize(137, String::new());
-            for (mask, format) in records {
-                self.titles[mask as usize - 1] = format.replace("%s", "").trim().to_owned();
-                self.title_display_formats.insert(mask, format.to_owned());
-            }
+            self.seed_title_rows(137, records);
+            return;
+        }
+        if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+            self.seed_title_rows(39, super::state_defaults::forever_titles());
             return;
         }
         self.titles = vec![
@@ -2109,6 +2109,19 @@ impl SimState {
             "Hand of A'dal".to_string(),
             "the Argent Champion".to_string(),
         ];
+    }
+
+    /// Store the known titles of a client with this highest title mask.
+    fn seed_title_rows(
+        &mut self,
+        highest_mask: usize,
+        rows: impl IntoIterator<Item = (i32, &'static str)>,
+    ) {
+        self.titles.resize(highest_mask, String::new());
+        for (mask, format) in rows {
+            self.titles[mask as usize - 1] = format.replace("%s", "").trim().to_owned();
+            self.title_display_formats.insert(mask, format.to_owned());
+        }
     }
 
     fn build_empty_state(

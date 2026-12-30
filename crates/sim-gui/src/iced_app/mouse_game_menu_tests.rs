@@ -1,5 +1,4 @@
 use super::test_support::*;
-use super::*;
 use crate::iced_app::Message;
 use iced_runtime::Action;
 use iced_runtime::futures::futures::StreamExt;
@@ -31,31 +30,6 @@ fn mists_game_menu_exit_button_click_requests_runtime_exit() {
 
     let exit_task = app.update(Message::FpsTick);
     assert_task_exits(exit_task, "Exit Game click should request runtime exit");
-}
-
-#[cfg(feature = "client-mists")]
-fn load_blizzard_game_ui_for_mouse_test(app: &App) {
-    use wow_ui_sim::loader::{discover_blizzard_addons_for_screen, load_addon};
-
-    let env = app.env.borrow();
-    env.set_screen_mode(ScreenKind::Game);
-
-    if let Some(framexml_toc) = wow_ui_sim::client_profile::blizzard_ui_framexml_toc() {
-        load_addon(&env.loader_env(), &framexml_toc).expect("FrameXML should load");
-    }
-
-    let addons_dir = wow_ui_sim::client_profile::blizzard_ui_addons_dir();
-    let addons = discover_blizzard_addons_for_screen(&addons_dir, ScreenKind::Game);
-    for (name, toc_path) in addons {
-        load_addon(&env.loader_env(), &toc_path)
-            .unwrap_or_else(|err| panic!("{name} should load: {err}"));
-        if name == "Blizzard_EnvironmentCleanup" {
-            env.restore_post_cleanup_globals();
-        }
-    }
-
-    env.apply_post_load_workarounds();
-    wow_ui_sim::startup::settle_headless_startup(&env);
 }
 
 #[cfg(feature = "client-mists")]

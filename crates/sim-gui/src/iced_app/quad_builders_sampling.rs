@@ -178,7 +178,7 @@ mod tests {
     fn quads(frame: &Frame) -> QuadBatch {
         let bounds = Rectangle::new(Point::ORIGIN, Size::new(32.0, 16.0));
         let mut batch = QuadBatch::new();
-        build_texture_quads(&mut batch, bounds, frame, None, 1.0);
+        build_texture_quads(&mut batch, bounds, frame, 1.0);
         batch
     }
 

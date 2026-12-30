@@ -63,6 +63,20 @@ pub struct QuestInfoEntryFlags {
     pub is_bounty: bool,
 }
 
+/// Quest slots of the player, `GetMaxNumQuests` (`docs/specs/quest-log-actions.md`).
+pub(crate) const MAX_QUESTS: usize = match ACTIVE {
+    ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever => 175,
+    _ => 25,
+};
+
+/// The most quests that count against the limit, `GetMaxNumQuestsCanAccept`.
+pub(crate) const MAX_QUESTS_CAN_ACCEPT: usize = match ACTIVE {
+    ClientProfile::Retail | ClientProfile::Ptr => 35,
+    ClientProfile::WowForever => 40,
+    ClientProfile::Era => 20,
+    ClientProfile::Mists | ClientProfile::Anniversary | ClientProfile::Wrath => 25,
+};
+
 /// Zone header of the authored quests.
 pub(crate) const QUEST_LOG_HEADER_TITLE: &str = match ACTIVE {
     ClientProfile::WowForever => "Westfall",

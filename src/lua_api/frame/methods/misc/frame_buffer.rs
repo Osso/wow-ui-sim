@@ -66,9 +66,6 @@ fn rotate_descendant_textures(
 pub fn set_is_frame_buffer(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let enabled = bool::from_stack(state, 2)?;
-    let mut sim = borrow_state_mut(state)?;
-    if let Some(frame) = sim.widgets.get_mut(id) {
-        frame.is_frame_buffer = enabled;
-    }
+    borrow_state_mut(state)?.set_frame_is_frame_buffer(id, enabled);
     Ok(0)
 }

@@ -271,3 +271,25 @@ fn tooltip_ptr_reagent_and_action_hover_apis_are_absent_on_retail() {
     )
     .unwrap();
 }
+
+/// PTR has rule 177 in its table and starts without it.
+#[cfg(feature = "client-ptr")]
+#[test]
+fn ammo_slot_zero_needs_rule_177() {
+    WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+            local function count(...) return select('#', ...) end
+            A_Admin.EquipItem(0, 2512)
+            assert(C_PaperDollInfo.AmmoNeeded() == false)
+            assert(count(GetInventoryItemID('player', 0)) == 0)
+            assert(count(GetInventoryItemCount('player', 0)) == 0)
+            assert(count(GetInventoryItemTexture('player', 0)) == 0)
+            A_Admin.SetGameRule('EnableAmmoSystem', true)
+            assert(C_PaperDollInfo.AmmoNeeded() == true)
+            assert(GetInventoryItemID('player', 0) == 2512)
+            "#,
+        )
+        .unwrap();
+}

@@ -27,6 +27,7 @@ mod class_talents;
 type LuaTableRef = rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>;
 
 const DELVES_COMPANION_CONFIG_ID: i32 = 9201;
+const GENERIC_CONFIG_ID: i32 = 1;
 const DELVES_COMPANION_TRAIT_TREE_ID: u32 = 9201;
 const DELVES_COMPANION_NODE_IDS: [u32; 3] = [9301, 9302, 9303];
 const ACTIVE_ENTRY_HASH_FIELDS: usize = 2;
@@ -125,20 +126,8 @@ fn config_name(config_id: i32) -> &'static str {
     }
 }
 
-fn config_spec_id(config_id: i32) -> Option<u32> {
-    if cfg!(feature = "client-wowforever") {
-        return specializations::spec_by_id(config_id as u32).map(|spec| spec.id);
-    }
-    match config_id {
-        101 | 102 => Some(65),
-        201 | 202 => Some(66),
-        301 | 302 => Some(70),
-        _ => None,
-    }
-}
-
 /// The spells that the committed ranks of the active class talents give.
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn committed_talent_spells(sim: &crate::lua_api::SimState) -> impl Iterator<Item = u32> {
     committed_talents(sim).map(|talent| talent.definition.spell_id)
 }
@@ -214,24 +203,6 @@ fn belongs_to_active_talents(
     spec.and_then(class_talent_tree_for_spec) == Some(node.tree_id)
         && check_spec_conditions_met_for_spec(node, spec)
         && (hero_subtree.is_none() || hero_subtree == sim.talents.active_hero_subtree())
-}
-
-fn trait_node_spec_set(node: &crate::traits::TraitNodeInfo) -> u32 {
-    node.cond_ids
-        .iter()
-        .chain(node.group_cond_ids.iter())
-        .filter_map(|cond_id| TRAIT_COND_DB.get(cond_id))
-        .find(|cond| cond.cond_type == 1)
-        .map(|cond| cond.spec_set_id)
-        .unwrap_or(0)
-}
-
-fn trait_node_is_visible_for_spec(node_id: u32, spec_id: Option<u32>) -> bool {
-    let Some(node) = TRAIT_NODE_DB.get(&node_id) else {
-        return true;
-    };
-    let required_spec_set = trait_node_spec_set(node);
-    spec_set_contains_spec(required_spec_set, spec_id)
 }
 
 fn push_u32_array(state: &mut LuaState, values: impl IntoIterator<Item = u32>) -> Val {
@@ -312,28 +283,35 @@ fn check_spec_conditions_met(
     node: &crate::traits::TraitNodeInfo,
     state: &crate::lua_api::SimState,
 ) -> bool {
-    check_spec_conditions_met_for_spec(node, current_spec_id_from_sim(state).or(Some(66)))
+    check_spec_conditions_met_for_spec(node, current_spec_id_from_sim(state))
 }
 
+/// The visibility test of the client: one met `Visible` condition with the flag is enough;
+/// without one, all conditions without the flag must be met. A node without conditions is visible.
 fn check_spec_conditions_met_for_spec(
     node: &crate::traits::TraitNodeInfo,
     spec_id: Option<u32>,
 ) -> bool {
-    let mut saw_spec_condition = false;
-    let mut has_matching_spec = false;
-    for &cond_id in node.cond_ids.iter().chain(node.group_cond_ids.iter()) {
-        let Some(cond) = TRAIT_COND_DB.get(&cond_id) else {
-            continue;
-        };
-        if cond.cond_type != 1 {
-            continue;
-        }
-        saw_spec_condition = true;
-        if spec_set_contains_spec(cond.spec_set_id, spec_id) {
-            has_matching_spec = true;
-        }
-    }
-    !saw_spec_condition || has_matching_spec
+    const VISIBLE: u32 = 1;
+    const SUFFICIENT: u32 = 4;
+    let ids = node.cond_ids.iter().chain(node.group_cond_ids);
+    let (sufficient, required): (Vec<_>, Vec<_>) = ids
+        .filter_map(|id| TRAIT_COND_DB.get(id))
+        .filter(|cond| cond.cond_type == VISIBLE)
+        .partition(|cond| cond.flags & SUFFICIENT != 0);
+    let is_met = |cond: &&crate::traits::TraitCondInfo| {
+        spec_set_contains_spec(cond.spec_set_id, spec_id) && spent_test_is_met(cond)
+    };
+    sufficient.iter().any(is_met)
+        || (required.iter().all(is_met) && (sufficient.is_empty() || !required.is_empty()))
+}
+
+/// The client counts the points spent in the scope of the row; a row without a scope has no such
+/// test. In the class trees each scope is a node group without nodes: the count is always 0.
+/// Tree 781 has three groups with a node; they need a count of the ranks in the asked config.
+fn spent_test_is_met(cond: &crate::traits::TraitCondInfo) -> bool {
+    let scope = [cond.currency_id, cond.group_id, cond.node_id, cond.entry_id];
+    scope == [0; 4] || cond.spent_amount == 0
 }
 
 fn check_node_available(
@@ -401,7 +379,8 @@ fn has_unspent_talent_points(state: &crate::lua_api::SimState) -> bool {
         return currency_budget(state, currency)
             .is_some_and(|budget| state.talents.spent_for_currency(currency) < budget);
     }
-    let Some(tree) = TRAIT_TREE_DB.get(&790) else {
+    let tree = hero_talents::class_tree_for_class(state.player.class_index as u32);
+    let Some(tree) = tree.and_then(|id| TRAIT_TREE_DB.get(&id)) else {
         return false;
     };
     tree.currency_ids.iter().any(|&currency_id| {
@@ -663,7 +642,22 @@ fn spec_id_for_config_query(config_id: i32, sim: &crate::lua_api::SimState) -> O
     if let Some(spec_id) = sim.talents.saved_loadouts.spec_for_id(config_id) {
         return Some(spec_id);
     }
-    config_spec_id(config_id).or_else(|| current_spec_id_from_sim(sim))
+    talent_state::seeded_config_spec_id(config_id)
+        .or_else(|| current_spec_id_from_sim(sim).filter(|_| is_config_without_spec(config_id)))
+}
+
+/// The configs that belong to the player and to no specialization. An unknown number has no
+/// specialization, so that it shows no talents of the present one.
+fn is_config_without_spec(config_id: i32) -> bool {
+    const STARTER_BUILD_CONFIG_ID: i32 = -2;
+    const VIEW_CONFIG_ID: i32 = -3;
+    let known = [
+        GENERIC_CONFIG_ID,
+        DELVES_COMPANION_CONFIG_ID,
+        STARTER_BUILD_CONFIG_ID,
+        VIEW_CONFIG_ID,
+    ];
+    known.contains(&config_id) || legacy_tree(config_id as u32)
 }
 
 fn node_db_runtime_fields(
@@ -738,23 +732,16 @@ fn push_node_db_fields(
     };
 
     let runtime = node_db_runtime_fields(state, lookup_node_id, node, config_id);
-    push_existing_node_db_fields(state, info, config_id, lookup_node_id, node, runtime);
+    push_existing_node_db_fields(state, info, node, runtime);
 }
 
 fn push_existing_node_db_fields(
     state: &mut LuaState,
     info: Val,
-    config_id: i32,
-    lookup_node_id: Option<u32>,
     node: &crate::traits::TraitNodeInfo,
     runtime: NodeDbRuntimeFields,
 ) {
     let total_max_ranks = total_node_max_ranks(node);
-    let spec_id = borrow_state(state)
-        .ok()
-        .and_then(|sim| spec_id_for_config_query(config_id, &sim));
-    let is_visible = lookup_node_id.is_some_and(|id| trait_node_is_visible_for_spec(id, spec_id))
-        && runtime.is_spec_visible;
     let can_purchase_rank = runtime.ranks_purchased < total_max_ranks
         && runtime.is_available
         && runtime.meets_edge_requirements
@@ -767,7 +754,7 @@ fn push_existing_node_db_fields(
     push_node_array_fields(state, info, node);
     push_committed_rank_entry_ids(state, info, &runtime);
     push_node_rank_limits(state, info, node, total_max_ranks);
-    push_node_availability_fields(state, info, is_visible, can_purchase_rank, &runtime);
+    push_node_availability_fields(state, info, can_purchase_rank, &runtime);
     push_node_subtree_fields(state, info, node.sub_tree_id, runtime.active_hero_subtree);
     push_node_visible_edges(state, info, node, &runtime.active_source_nodes);
 }
@@ -806,11 +793,10 @@ fn push_node_rank_limits(
 fn push_node_availability_fields(
     state: &mut LuaState,
     info: Val,
-    is_visible: bool,
     can_purchase_rank: bool,
     runtime: &NodeDbRuntimeFields,
 ) {
-    table_set(state, info, "isVisible", Val::Bool(is_visible));
+    table_set(state, info, "isVisible", Val::Bool(runtime.is_spec_visible));
     table_set(state, info, "isAvailable", Val::Bool(runtime.is_available));
     table_set(state, info, "isDisplayError", Val::Bool(false));
     table_set(state, info, "canPurchaseRank", Val::Bool(can_purchase_rank));
@@ -913,11 +899,11 @@ fn trait_tree_id_for_config(state: &LuaState, config_id: i32) -> Option<u32> {
         return Some(DELVES_COMPANION_TRAIT_TREE_ID);
     }
 
-    if config_id == 1 {
+    if config_id == GENERIC_CONFIG_ID {
         return Some(672);
     }
 
-    config_spec_id(config_id)
+    talent_state::seeded_config_spec_id(config_id)
         .and_then(class_talent_tree_for_spec)
         .or_else(|| {
             borrow_state(state).ok().and_then(|sim| {
@@ -945,7 +931,7 @@ fn config_id_for_tree_id(state: &LuaState, tree_id: u32) -> Option<i32> {
     }
 
     if tree_id == 672 {
-        return Some(1);
+        return Some(GENERIC_CONFIG_ID);
     }
 
     borrow_state(state).ok().and_then(|sim| {

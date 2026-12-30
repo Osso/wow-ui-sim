@@ -1,4 +1,4 @@
-//! Nine-slice atlas rendering: 4 corners + 4 tiled edges + optional center.
+//! Nine-slice atlas rendering: 4 corners + 4 tiled edges around a solid center color.
 
 use iced::{Point, Rectangle, Size};
 
@@ -145,33 +145,6 @@ fn emit_vert_edge_strip(
             blend: BlendMode::Alpha,
         },
     );
-}
-
-/// Emit a nine-slice atlas kit: 4 corners, 4 tiled edges, optional stretched center.
-pub fn emit_nine_slice_atlas(
-    batch: &mut QuadBatch,
-    bounds: Rectangle,
-    ns: &NineSliceAtlasInfo,
-    alpha: f32,
-) {
-    emit_corners(batch, bounds, ns, alpha);
-    emit_horiz_edges(batch, bounds, ns, alpha);
-    emit_vert_edges(batch, bounds, ns, alpha);
-
-    if let Some(ref center) = ns.center {
-        let cx = bounds.x + ns.corner_tl.width;
-        let cy = bounds.y + ns.corner_tl.height;
-        let cw = bounds.width - ns.corner_tl.width - ns.corner_tr.width;
-        let ch = bounds.height - ns.corner_tl.height - ns.corner_bl.height;
-        if cw > 0.0 && ch > 0.0 {
-            emit_piece(
-                batch,
-                Rectangle::new(Point::new(cx, cy), Size::new(cw, ch)),
-                center,
-                alpha,
-            );
-        }
-    }
 }
 
 /// Emit a nine-slice border (corners + edges) with a solid-color center fill.

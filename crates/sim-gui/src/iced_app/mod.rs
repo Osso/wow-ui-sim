@@ -12,6 +12,8 @@
 // Always-compiled: no iced/GPU dependencies
 pub mod frame_collect;
 pub mod layout;
+#[cfg(test)]
+mod layout_test_support;
 
 #[cfg(all(test, feature = "gui", unix))]
 mod exec_tests;
@@ -81,7 +83,6 @@ mod slice_render;
 #[cfg(feature = "gui")]
 mod state;
 #[cfg(feature = "gui")]
-mod statusbar;
 #[cfg(feature = "gui")]
 mod strata_emit;
 #[cfg(feature = "gui")]

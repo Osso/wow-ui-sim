@@ -58,6 +58,26 @@ fn classic_calendar_shows_the_current_month_and_moves() {
     );
 }
 
+/// `Classic/Blizzard_Calendar.lua:38` writes `yOffset`; `UIParentPanelManager.lua` reads `yoffset`.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn the_panel_manager_reads_the_offset_of_the_classic_calendar() {
+    assert_flow_has_no_lua_errors(
+        "calendar offset",
+        r#"
+        assert(C_AddOns.LoadAddOn("Blizzard_Calendar"))
+        ShowUIPanel(CalendarFrame)
+        local offset = UIPanelWindows.CalendarFrame.yOffset
+        assert(offset == 20, tostring(offset))
+        local top = UIParent:GetAttribute("TOP_OFFSET")
+        local expected = ClampUIPanelY(CalendarFrame, top + offset)
+        assert(expected ~= ClampUIPanelY(CalendarFrame, top), "the screen is too low for this test")
+        local y = select(5, CalendarFrame:GetPoint(1))
+        assert(math.abs(y - expected) < 0.01, y .. " is not " .. expected)
+        "#,
+    );
+}
+
 /// `Classic/Blizzard_Calendar.lua:2195-2215` builds the day menu; its first
 /// button opens the create frame.
 #[cfg(not(feature = "client-wrath"))]

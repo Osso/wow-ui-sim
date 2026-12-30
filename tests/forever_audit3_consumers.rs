@@ -339,6 +339,7 @@ fn occupied_raid_rows_are_above_their_empty_slots() {
         C_PartyInfo.ConvertToRaid()
         A_Admin.FireEvent('GROUP_ROSTER_UPDATE')
         ToggleFriendsFrame(); FriendsFrameTab3:Click()
+        assert(FriendsFrameTab3:IsVisible() and not FriendsFrameTab4:IsShown(), 'rule 162: no Quick Join tab')
         for i=1, 5 do
             local row = _G['RaidGroupButton'..i]
             assert(row:IsVisible() and row.slot and row.slot.button == row:GetName())

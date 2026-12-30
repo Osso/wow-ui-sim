@@ -291,13 +291,10 @@ pub(super) fn clear_all_points(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn clear_frame_anchors(sim: &mut crate::lua_api::SimState, id: u64) {
+pub(crate) fn clear_frame_anchors(sim: &mut crate::lua_api::SimState, id: u64) {
     sim.widgets.remove_all_anchor_dependents_for(id);
     if let Some(frame) = sim.widgets.get_mut_for_anchor_edit(id) {
         frame.clear_all_points();
-    }
-    if crate::client_profile::ACTIVE.uses_wowless_pass_geometry() {
-        sim.widgets.invalidate_rect_chain(id);
     }
     sim.widgets.mark_anchor_rect_dirty(id);
 }
@@ -786,23 +783,6 @@ fn apply_set_point(
     }
     sim.widgets.mark_anchor_rect_dirty(id);
     Ok(0)
-}
-
-/// `SetPoint(point)` on the parent, for a point that a template load implies.
-pub(super) fn apply_parent_point(
-    sim: &mut crate::lua_api::SimState,
-    id: u64,
-    parent_id: u64,
-    point: crate::widget::AnchorPoint,
-) -> LuaResult<()> {
-    let request = SetPointRequest {
-        point,
-        relative_to: Some(parent_id as usize),
-        relative_point: point,
-        x_offset: 0.0,
-        y_offset: 0.0,
-    };
-    apply_set_point(sim, id, request).map(|_| ())
 }
 
 fn reindex_legacy_point_dependency(

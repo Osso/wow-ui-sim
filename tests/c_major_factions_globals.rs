@@ -180,6 +180,7 @@ fn get_major_faction_data_returns_state_row() {
     assert!((fanfare - 67_890.0).abs() < 1e-6);
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn default_tww_major_faction_texture_kits_resolve_to_journey_icon_atlases() {
     let env = WowLuaEnv::new().expect("env");
@@ -207,6 +208,7 @@ fn default_tww_major_faction_texture_kits_resolve_to_journey_icon_atlases() {
     );
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn midnight_major_faction_filter_returns_midnight_rows_without_war_within_leak() {
     let env = WowLuaEnv::new().expect("env");
@@ -239,6 +241,7 @@ fn midnight_major_faction_filter_returns_midnight_rows_without_war_within_leak()
     );
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn default_midnight_major_faction_texture_kits_resolve_to_journey_icon_atlases() {
     let env = WowLuaEnv::new().expect("env");
@@ -266,6 +269,30 @@ fn default_midnight_major_faction_texture_kits_resolve_to_journey_icon_atlases()
     );
 }
 
+/// The Faction table of 1.60.1.70707 has no War Within and no Midnight renown faction. The legacy
+/// track 2802 is a row of that table. The Classic clients start with no renown faction (INFERRED).
+#[cfg(not(any(feature = "client-retail", feature = "client-ptr")))]
+#[test]
+fn older_clients_start_without_later_renown_factions() {
+    let env = WowLuaEnv::new().expect("env");
+    env.exec(
+        r#"
+        for _, factionID in ipairs({2710, 2696, 2704, 2699, 2590, 2570, 2594, 2600}) do
+            assert(C_MajorFactions.GetMajorFactionData(factionID) == nil, factionID)
+            assert(#C_MajorFactions.GetRenownLevels(factionID) == 0, factionID)
+        end
+        assert(#C_MajorFactions.GetMajorFactionIDs(LE_EXPANSION_WAR_WITHIN) == 0)
+        assert(#C_MajorFactions.GetMajorFactionIDs(LE_EXPANSION_MIDNIGHT) == 0)
+        "#,
+    )
+    .unwrap();
+    let legacy_track: bool = env
+        .eval("return C_MajorFactions.GetMajorFactionData(2802) ~= nil")
+        .unwrap();
+    assert_eq!(legacy_track, cfg!(feature = "client-wowforever"));
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 fn not_contains_war_within_faction(names: &str) -> bool {
     ![
         "Hallowfall Arathi",

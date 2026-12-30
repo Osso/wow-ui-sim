@@ -60,8 +60,46 @@ fn register_ptr_game_rules(
         "IsSelfFoundAllowed",
         is_self_found_allowed,
     )?;
+    register_splash_queries(state, namespace)?;
     register_recent_allies_categories(state, enums);
     Ok(())
+}
+
+/// Glue and game (VERIFIED, answer 465). They return what the server sent last.
+fn register_splash_queries(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
+    let functions: [(&str, rilua::RustFn); 3] = [
+        ("GetActiveGameModeForSplashScreen", splash_game_mode),
+        (
+            "GetActiveGameModeRecIdForSplashScreen",
+            splash_game_mode_record,
+        ),
+        ("ShouldShowGameModeSplashScreen", show_game_mode_splash),
+    ];
+    for (name, function) in functions {
+        table_set_rust_fn(state, namespace, name, function)?;
+    }
+    Ok(())
+}
+
+fn splash_game_mode(state: &mut LuaState) -> LuaResult<u32> {
+    let mode = borrow_state(state)?.game_rules.splash_game_mode;
+    push_optional_number(state, mode)
+}
+
+fn splash_game_mode_record(state: &mut LuaState) -> LuaResult<u32> {
+    let record = borrow_state(state)?.game_rules.splash_game_mode_record;
+    push_optional_number(state, record)
+}
+
+fn push_optional_number(state: &mut LuaState, value: Option<i32>) -> LuaResult<u32> {
+    state.push(value.map_or(Val::Nil, |number| Val::Num(f64::from(number))));
+    Ok(1)
+}
+
+fn show_game_mode_splash(state: &mut LuaState) -> LuaResult<u32> {
+    let show = borrow_state(state)?.game_rules.show_game_mode_splash;
+    state.push(Val::Bool(show));
+    Ok(1)
 }
 
 fn rewards_shop_mirror(cvars: &crate::cvars::CVarStorage) -> LuaResult<bool> {

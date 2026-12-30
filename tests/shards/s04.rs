@@ -295,6 +295,9 @@ mod challenge_power_level_damage_health_mods;
 #[path = "../character_create_bootstrap_boundaries.rs"]
 mod character_create_bootstrap_boundaries;
 
+#[path = "../character_creation_random_names.rs"]
+mod character_creation_random_names;
+
 #[path = "../character_name_validation.rs"]
 mod character_name_validation;
 
@@ -492,6 +495,9 @@ mod gamepad_buttons;
 
 #[path = "../get_color_for_currency_reward.rs"]
 mod get_color_for_currency_reward;
+
+#[path = "../glue_store.rs"]
+mod glue_store;
 
 #[path = "../gossip_probes.rs"]
 mod gossip_probes;
@@ -980,6 +986,9 @@ mod spellbook_r88m4_find;
 #[path = "../spellbook_r88m4_items.rs"]
 mod spellbook_r88m4_items;
 
+#[path = "../store_shop_queries.rs"]
+mod store_shop_queries;
+
 #[path = "../store_tree.rs"]
 mod store_tree;
 
@@ -991,6 +1000,9 @@ mod stub_j_character_title;
 
 #[path = "../template_existence.rs"]
 mod template_existence;
+
+#[path = "../template_on_load_errors.rs"]
+mod template_on_load_errors;
 
 #[path = "../test_addon_disable_blocks_load.rs"]
 mod test_addon_disable_blocks_load;

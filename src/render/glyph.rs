@@ -19,6 +19,7 @@ use super::indented_wrap::{
     wrap_limit,
 };
 use super::inline_layout::InlineBlock;
+use super::inline_markup::WindowShape;
 use super::letter_steps::ShapeLimits;
 use super::shader::{BlendMode, QuadBatch};
 use crate::widget::TextJustify;
@@ -115,6 +116,8 @@ pub struct GlyphAtlas {
     raster_scale: f32,
     /// Screen pixels per layout unit that lines are rounded to.
     line_px_per_unit: f32,
+    /// The window that text is drawn in.
+    window: WindowShape,
     /// RGBA pixel data for the atlas texture.
     pixels: Vec<u8>,
     /// Current packing position.
@@ -164,6 +167,7 @@ impl GlyphAtlas {
         Self {
             raster_scale,
             line_px_per_unit: raster_scale,
+            window: WindowShape::STANDARD,
             pixels: vec![0u8; (GLYPH_ATLAS_SIZE * GLYPH_ATLAS_SIZE * 4) as usize],
             cursor_x: 0,
             cursor_y: 0,
@@ -189,10 +193,16 @@ impl GlyphAtlas {
         self.line_px_per_unit
     }
 
-    /// Set the screen pixels per layout unit when the raster scale of this
-    /// atlas is not the scale of the screen, as for a downscaled screenshot.
-    pub fn set_line_px_per_unit(&mut self, px_per_unit: f32) {
-        self.line_px_per_unit = px_per_unit;
+    /// Take the screen pixels per layout unit and the window from `state`. The
+    /// raster scale of this atlas can differ, as for a downscaled screenshot.
+    pub fn follow_screen(&mut self, state: &crate::lua_api::SimState) {
+        self.line_px_per_unit = state.px_per_unit();
+        self.window = state.window_shape();
+    }
+
+    /// The window that text is drawn in, for the size of inline icons.
+    pub fn window_shape(&self) -> WindowShape {
+        self.window
     }
 
     /// The line rule of text that has no FontString of its own.

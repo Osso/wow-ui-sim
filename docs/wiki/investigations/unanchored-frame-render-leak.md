@@ -12,16 +12,24 @@ That fallback is useful inside layout computation for special cases, but it is n
 
 ### Fix
 
-`build_render_list()` now requires a renderable rect for the frame and its ancestors. A frame renders only when it has anchors, is `UIParent`/root, or is the statusbar bar child special case. Descendants of an unanchored frame are skipped unless their anchor targets provide independent renderable geometry. VERIFIED on Forever 70707: the professions flyout singleton is parentless and unanchored; its NineSlice siblings previously escaped the ancestor check through their mutual anchors and drew at the screen origin. INFERRED (R88h113): when the containment chain cannot render, follow non-parent anchor targets to a renderable geometry source. Sibling relationships alone do not establish independence. Keep shown/visible state unchanged.
+A region is drawn when its own rect is valid. `build_render_list()` reads `Frame::placed_rect()`, the rect and the validity that a layout stored; the mouse, the hover highlight and the clip read the same value. Every store that changes the validity marks the region for draw and hit grid.
+
+- An ancestor without a rect does not matter. A region on a placed target is drawn and takes the mouse under a parent without a point. VERIFIED (answer 445) in the client code of Retail, Mists and Forever; INFERRED for PTR, Era, Anniversary and Wrath.
+- A region whose targets end at an unplaced frame, or lead only to each other, has no valid rect. So the NineSlice of the inactive professions flyout is not drawn (VERIFIED on Forever 70707).
+- A clipping ancestor without a valid rect leaves an empty area: nothing below it is drawn or takes the mouse. INFERRED: a ScrollFrame does the same to its scroll child.
+- UNKNOWN: a frame with `SetIsFrameBuffer(true)` and no rect. Here its children are drawn.
+
+An earlier repair asked for points on each ancestor, or else followed the anchor targets. It hid regions that the client draws: the bag slots of Forever and parts of `TabardFrame`, `PVPBannerFrame` and `GossipFrame`.
 
 ### Verification
 
-- Unit coverage checks that unanchored child frames and their descendants do not enter the render list, while anchored children still render.
+- Unit tests: unanchored children and what stands on them do not enter the render list; children on a placed target do, under any parent; a clipping frame without a valid rect leaves nothing.
+- `incremental_draw_tests.rs`: a frame that loses and regains its point, compared with a complete draw, and what stands on it drawn and hit or not.
 - A reduced startup screenshot that creates an unanchored `AutoCompleteEditBoxTemplate` edit box no longer shows the editbox border/text at the top-left origin.
 
 ## Sources
 
-- [strata_emit.rs](../../../src/iced_app/strata_emit.rs) — render-list filtering and tests.
+- [strata_emit.rs](../../../crates/sim-gui/src/iced_app/strata_emit.rs) — render-list filtering and tests.
 - [rect_geometry.rs](../../../src/lua_api/rect_geometry.rs) — unanchored frames have no queryable rect.
 - [RaiderIO core.lua](</syncthing/World of Warcraft/_classic_/Interface/AddOns/RaiderIO/core.lua>) — creates the search region box and only anchors it in debug mode.
 

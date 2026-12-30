@@ -106,6 +106,7 @@ fn apply_group_tick_outcome(
 ) {
     apply_animation_group_outcome(sim, result);
     super::vertex_color::write_group_vertex_color_sample(sim, group_id);
+    super::apply_group_radial_progress(sim, group_id);
     super::apply_group_motion_state(sim, group_id);
     sync_action_bar_busy_for_group(sim, group_id);
     super::refresh_active_animation_group(sim, group_id);
@@ -754,10 +755,9 @@ fn apply_group_flipbook_updates(
             continue;
         };
         // VERIFIED (clean-room 136): without an atlas the cells are cut from the
-        // whole file, not from the `SetTexCoord` part.
-        let base = frame.atlas_tex_coords.unwrap_or((0.0, 1.0, 0.0, 1.0));
+        // whole file, not from the `SetTexCoord` part. With one, from its entry.
         if let Some(tex_coords) = flipbook_tex_coords(
-            base,
+            (0.0, 1.0, 0.0, 1.0),
             update.grid.rows,
             update.grid.columns,
             update.grid.frames,

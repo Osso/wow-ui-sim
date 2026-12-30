@@ -25,7 +25,7 @@ ActionButton.lua:941,951 also uses the first name. Their PTR enum entries must
 refer to the shared C_GameRules rule store. INFERRED: both are active only with a
 nonzero value, as in [game rule values](game-rule-values.md).
 
-R39.2: Forever 1.60.1.70707 and PTR 12.1.7.70668 use the same decision over `CraftFromBankRestricted` and a player permission bit. The universal initial value and permission-bit producer remain UNKNOWN.
+R39.2: Forever 1.60.1.70707 and PTR 12.1.7.70668 use the same decision over `CraftFromBankRestricted` and a player permission bit. On Forever the rule is active at the start: VERIFIED on a live client, see [game rule values](game-rule-values.md). The initial permission bit and its producer remain UNKNOWN.
 
 ## What it must do
 

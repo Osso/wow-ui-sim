@@ -2,8 +2,9 @@
 
 use crate::lua_api::LoaderEnv;
 
-use crate::loader::helpers::rand_id;
+use crate::loader::helpers::{rand_id, report_missing_parent};
 use crate::lua_api::globals::create_frame::replace_parent_prefix;
+use crate::widget::ForbiddenCreation;
 
 pub(super) struct PreparedFrameCreation {
     pub(super) name: String,
@@ -11,6 +12,8 @@ pub(super) struct PreparedFrameCreation {
     /// `$parent` text for the name and the anchors of the frame itself.
     pub(super) name_parent: String,
     pub(super) explicit_parent: Option<String>,
+    /// The element or a template names the parent; the enclosing frame does not count.
+    pub(super) names_parent: bool,
     pub(super) parent: String,
     pub(super) inherits: String,
 }
@@ -23,21 +26,16 @@ pub(super) fn prepare_frame_creation(
     intrinsic_base: Option<&str>,
 ) -> Option<PreparedFrameCreation> {
     let creator_name = current_loading_addon_name(env);
-    let inherited_parent_buf = resolve_parent(frame, parent_override);
-    let parent_for_name = frame
-        .parent
-        .as_deref()
-        .or(subst_parent_override)
-        .or(parent_override)
-        .or(inherited_parent_buf.as_deref());
+    let named_parent = crate::xml::resolve_frame_parent(frame);
+    let subst_parent_override = named_parent.as_deref().or(subst_parent_override);
+    let parent_for_name = subst_parent_override.or(parent_override);
     let name = resolve_frame_name(frame, parent_for_name, creator_name.as_deref())?;
     let subst_parent = resolve_subst_parent(frame, &name, subst_parent_override, parent_override);
-    let explicit_parent = frame
-        .parent
-        .as_deref()
-        .or(parent_override)
-        .or(inherited_parent_buf.as_deref())
-        .map(str::to_string);
+    let explicit_parent = match named_parent.as_deref() {
+        Some(name) => existing_parent(env, name),
+        None => parent_override,
+    }
+    .map(str::to_string);
     let parent = explicit_parent
         .clone()
         .unwrap_or_else(|| "UIParent".to_string());
@@ -53,9 +51,22 @@ pub(super) fn prepare_frame_creation(
         subst_parent,
         name_parent,
         explicit_parent,
+        names_parent: named_parent.is_some(),
         parent,
         inherits,
     })
+}
+
+/// A `parent` that names no frame gives an error and no parent (answer 475 Q4).
+fn existing_parent<'a>(env: &LoaderEnv<'_>, name: &'a str) -> Option<&'a str> {
+    let exists = env.state().borrow().widgets.get_id_by_name(name).is_some();
+    if !exists {
+        let _ = env.with_state(|state| {
+            report_missing_parent(state, name);
+            Ok::<(), crate::Error>(())
+        });
+    }
+    exists.then_some(name)
 }
 
 pub(super) fn current_loading_addon_name(env: &LoaderEnv<'_>) -> Option<String> {
@@ -63,6 +74,17 @@ pub(super) fn current_loading_addon_name(env: &LoaderEnv<'_>) -> Option<String> 
     s.loading_addon_index
         .and_then(|idx| s.addons.get(idx as usize))
         .map(|a| a.folder_name.clone())
+}
+
+/// Keep the state of the `ScopedModifier` around the declaration with the template.
+fn record_loading_scope(env: &LoaderEnv<'_>, registered: &mut crate::xml::FrameXml) {
+    let state = env.state().borrow();
+    registered.use_forbidden_object_table = state.loading_use_forbidden_object_table;
+    registered.allow_untainted_creation = state.loading_allow_untainted_creation;
+    registered.template_scope = crate::xml::TemplateScope {
+        forbidden: state.widgets.forbidden_creation == Some(ForbiddenCreation::XmlScope),
+        full_lockdown: state.loading_full_lockdown,
+    };
 }
 
 /// Register virtual/intrinsic frames as templates. Returns Some(None) to skip instantiation
@@ -81,11 +103,7 @@ pub(super) fn register_virtual_or_intrinsic(
         // Prepend intrinsic base to inherits so the template chain includes
         // the intrinsic mixin (e.g. DropdownButton → DropdownButtonMixin).
         let mut registered = frame.clone();
-        {
-            let state = env.state().borrow();
-            registered.use_forbidden_object_table = state.loading_use_forbidden_object_table;
-            registered.allow_untainted_creation = state.loading_allow_untainted_creation;
-        }
+        record_loading_scope(env, &mut registered);
         if let Some(base) = intrinsic_base {
             registered.inherits = Some(match &registered.inherits {
                 Some(existing) if !existing.is_empty() => format!("{base}, {existing}"),
@@ -189,22 +207,4 @@ fn resolve_subst_parent(
             .unwrap_or(resolved_name)
             .to_string()
     }
-}
-
-/// Resolve the parent for a frame, checking inherited templates when the frame
-/// itself has no explicit `parent` attribute (e.g. ClassPowerBarFrame defines
-/// `parent="PlayerFrame"` which propagates to PaladinPowerBarFrame).
-///
-/// Returns `Some(parent_name)` from the template chain, or `None` if no
-/// template provides a parent.  The caller should prefer `parent_override`
-/// and `frame.parent` first.
-fn resolve_parent(frame: &crate::xml::FrameXml, parent_override: Option<&str>) -> Option<String> {
-    if parent_override.is_some() || frame.parent.is_some() {
-        return None; // Already have an explicit parent, no need to search templates.
-    }
-    frame.inherits.as_deref().and_then(|inherits| {
-        crate::xml::get_template_chain(inherits)
-            .iter()
-            .find_map(|entry| entry.frame.parent.clone())
-    })
 }

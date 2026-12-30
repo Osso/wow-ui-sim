@@ -226,11 +226,6 @@ pub fn registers_retail_12_1_models() -> bool {
 }
 
 impl ClientProfile {
-    /// These clients create a Slider's thumb only when XML or Lua supplies one.
-    pub const fn creates_slider_thumb_lazily(self) -> bool {
-        matches!(self, Self::Retail | Self::WowForever)
-    }
-
     /// Retail, PTR and Forever have these item functions only in their `C_*` namespaces.
     pub const fn has_legacy_item_globals(self) -> bool {
         !self.shares_retail_12_api()

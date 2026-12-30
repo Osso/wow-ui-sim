@@ -1,10 +1,10 @@
 //! Supplied pet action-bar slot projection for rich tooltips.
 
+use crate::c_api::tooltip_getter_args::slot_number;
 use crate::lua_api::globals::missing_surface::tooltip_info::{
     append_line, compose_tooltip, global_text, named_color, tooltip_for_spell,
 };
 use crate::lua_api::methods::{borrow_state, table_set};
-use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -12,8 +12,10 @@ use rilua::{LuaResult, Val};
 const LINE_TYPE_PLAIN: f64 = 0.0;
 const TOOLTIP_TYPE_PET_ACTION: f64 = 11.0;
 
+const USAGE: &str = "Usage: local data = C_TooltipInfo.GetPetAction(slot)";
+
 pub(crate) fn get_pet_action(state: &mut LuaState) -> LuaResult<u32> {
-    let slot = i32::from_stack(state, 1)?;
+    let slot = slot_number(state, 1, USAGE)?;
     let (spell_id, command) = {
         let sim = borrow_state(state)?;
         let action = usize::try_from(slot)

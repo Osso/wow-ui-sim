@@ -201,7 +201,6 @@ fn register_admin_character_tail(builder: TableBuilder) -> LuaResult<TableBuilde
     let builder = super::real::lfg_role_check::register_admin(builder)?;
     let builder = crate::c_api::c_instance_leaver::register_admin(builder)?;
     let builder = crate::c_api::c_recruit_a_friend::register_activity_admin(builder)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = super::real::tabard_vendor::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = crate::c_api::c_islands_queue::register_admin(builder)?;
@@ -609,8 +608,7 @@ fn register_admin_location_observations(builder: TableBuilder) -> LuaResult<Tabl
     let builder = crate::c_api::collection_observation::register_admin(builder)?;
     if matches!(
         crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Ptr
-            | crate::client_profile::ClientProfile::Mists
+        crate::client_profile::ClientProfile::Mists
             | crate::client_profile::ClientProfile::Era
             | crate::client_profile::ClientProfile::Anniversary
     ) {
@@ -1435,6 +1433,7 @@ fn set_player_name(state: &mut LuaState) -> LuaResult<u32> {
 
 fn set_player_class(state: &mut LuaState) -> LuaResult<u32> {
     let class_index = i32::from_stack(state, 1)?;
+    let previous_config = borrow_state(state)?.talents.active_config_id;
     let (changed, bars) =
         change_and_compare_bars(state, |sim| sim.select_player_class(class_index))?;
     if cfg!(feature = "client-wowforever") && changed {
@@ -1446,6 +1445,13 @@ fn set_player_class(state: &mut LuaState) -> LuaResult<u32> {
         )?;
     }
     publish_class_change(state, changed, &bars)?;
+    // Simulator policy: the game has no class change. An open talent window follows it.
+    if cfg!(any(
+        feature = "retail-12-0-5",
+        feature = "client-wowforever"
+    )) {
+        super::admin_spec::publish_active_config(state, previous_config)?;
+    }
     Ok(0)
 }
 

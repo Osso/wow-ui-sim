@@ -37,9 +37,10 @@ for the shared payload and strict-identifier contracts.
   or completion status row, blank separator, description last with
   `wrapText`), with `id` set. An unearned id carries
   `completed=false`, matching the hyperlink payload.
-- [x] `GetAchievementByID` accepts only pure ASCII-digit string ids
-  on Retail, PTR and Mists (no trim, no sign); padded/signed strings keep
-  the strict error (tooltip-320b).
+- [ ] `GetAchievementByID` reads each numeric string as a number, as Lua
+  does: `"7433"`, `" +7 "`, `"7433.9"`, hexadecimal, `"1e3"` (answer 492;
+  VERIFIED Retail, PTR, Forever, INFERRED for `SetAchievementByID` on Mists;
+  [errors](number-argument-errors.md)).
 - [x] `GetAchievementByID` for an unknown id returns nil.
 - [x] The strict identifier policy is unchanged: unseeded numeric
   strings (e.g. `'458'`) remain misses in the spell/mount getters;
@@ -48,7 +49,7 @@ for the shared payload and strict-identifier contracts.
   digit string (`Blizzard_PetCollection.lua:8`).
 - [x] The `"119467"` alias seed is Retail-only, and the Pet Journal lock
   producer is Retail-only in `get_loadout`. The by-ID achievement payload
-  and its digit-string parse also serve other profiles (tooltip-326.md,
+  also serves other profiles (tooltip-326.md,
   [classic-tooltip-setters.md](classic-tooltip-setters.md)).
 
 ## How it works
@@ -67,8 +68,7 @@ for the shared payload and strict-identifier contracts.
   `tooltip_for_achievement_id` / `local_player_achievement_link` build
   the by-ID achievement payload from the local player's earned state.
 - `src/lua_api/globals/missing_surface/tooltip_info/probes.rs` —
-  `c_tooltip_get_achievement_by_id` (type-12 payload or nil;
-  digit-string ids parsed on Retail, PTR and Mists).
+  `c_tooltip_get_achievement_by_id` (type-12 payload or nil).
 - `src/lua_api/state.rs` — Retail-only `"119467"` spell-id identity
   alias seeded in `seed_default_game_state`.
 - `src/spell_lookup.rs` — the client row of spell 119467.
@@ -92,10 +92,6 @@ for the shared payload and strict-identifier contracts.
 
 ## Known gaps (current cycle)
 
-- [ ] Native digit-string acceptance for `GetAchievementByID` is
-  UNKNOWN; the clean-room session had not replied when this lane
-  closed. Retail acceptance is gated to pure ASCII-digit strings
-  only (no trim, no sign); every other string keeps the strict error.
 - [ ] Native `GetAchievementByID` line shape is INFERRED from the
   hyperlink route (VERIFIED in-simulator); no native capture exists.
 

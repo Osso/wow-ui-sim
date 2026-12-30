@@ -153,10 +153,8 @@ fn collect_rank_rows(
         if !crate::spell_lookup::spell_exists(record.spell_id) {
             break;
         }
-        let description = crate::spell_description_resolver::resolve_spell_description_or_empty(
-            sim,
-            record.spell_id,
-        );
+        let description =
+            crate::spell_description_resolver::resolve_spell_description(sim, record.spell_id);
         let number = i32::try_from(ranks.len() + 1).ok()?;
         ranks.push(PreparedRank {
             number,

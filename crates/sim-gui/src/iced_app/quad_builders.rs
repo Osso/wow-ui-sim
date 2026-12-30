@@ -14,7 +14,7 @@ use wow_ui_sim::render::single_line::{
     Cut, DrawnLine, Line, bounding_height, constrained_width, laid_out_lines, non_space_wraps,
     permitted_lines,
 };
-use wow_ui_sim::render::wow_markup::InlineColorChange;
+use wow_ui_sim::render::wow_markup::{InlineColorChange, color_bytes};
 use wow_ui_sim::render::{BlendMode, QuadBatch, strip_wow_markup};
 use wow_ui_sim::widget::{Affine2, MASK_TEXTURE_LIMIT, TextJustify, WidgetType};
 
@@ -22,7 +22,6 @@ use super::masking::{
     apply_mask_texture, apply_mask_to_deformed_texture, hide_region_quads, mask_transform,
 };
 use super::message_frame_render::{MessageFrameTextRenderer, emit_message_frame_text};
-use super::statusbar::StatusBarFill;
 use super::tooltip::TooltipRenderData;
 #[path = "quad_builders_backdrop.rs"]
 mod backdrop;
@@ -33,12 +32,20 @@ mod clipping;
 #[path = "quad_builders_animation.rs"]
 mod animation;
 
+#[path = "quad_builders_edge_fade.rs"]
+mod edge_fade;
+
+#[path = "quad_builders_radial.rs"]
+mod radial;
+
 #[path = "quad_builders_sampling.rs"]
 mod sampling;
 
 #[path = "quad_builders_textures.rs"]
 mod textures;
-pub(super) use textures::{slice_source_size, texture_is_deformed, texture_render_alpha};
+pub(super) use textures::{
+    rotation_center, slice_source_size, texture_is_deformed, texture_render_alpha,
+};
 
 #[path = "quad_builders_cooldown.rs"]
 mod cooldown;
@@ -64,12 +71,8 @@ pub fn build_frame_quads(
 ) {
     emit_fog_of_war_quads(batch, bounds, f, alpha);
 
-    // Nine-slice frames render their pieces through the child Texture pass
-    // (see `quad_builders_textures.rs` → `emit_nine_slice_atlas`), so the
-    // parent Frame must not add an extra border here. The previous 2 px gold
-    // fallback used to paint a visible box behind any frame that had a
-    // nine-slice layout registered — it's the "offset border box behind the
-    // tooltip" artifact reported in PLAN.md #53.
+    // The slices of a nine-slice panel are child textures: `quad_builders_textures.rs` draws them.
+    // An extra border here would show as an offset box behind the frame.
 }
 
 const FOG_OPACITY: f32 = 0.6;
@@ -284,10 +287,6 @@ pub(super) fn segment_color_changes<'a>(
         .collect()
 }
 
-fn color_bytes([r, g, b, _]: [f32; 4]) -> [u8; 3] {
-    [r, g, b].map(|value| (value * f32::from(u8::MAX)).round() as u8)
-}
-
 /// Text without icons as drawing and hit tests lay it out.
 fn plain_text_request<'a>(
     frame: &'a wow_ui_sim::widget::Frame,
@@ -366,8 +365,7 @@ fn emit_widget_inline_text_quads(
     shadow: Option<[f32; 4]>,
 ) {
     let runs = inline_text_runs(f, layout, color);
-    let scales = atlas_scales(text_renderer.glyph_atlas);
-    let request = inline_text_request(f, layout, &runs, (scales, shadow));
+    let request = inline_text_request(f, layout, &runs, (&*text_renderer.glyph_atlas, shadow));
     emit_inline_markup_quads(
         text_renderer.batch,
         text_renderer.font_sys,
@@ -402,14 +400,16 @@ fn inline_text_request<'a>(
     f: &'a wow_ui_sim::widget::Frame,
     layout: &WidgetTextLayout<'_>,
     runs: &'a [InlineTextRun<'a>],
-    ((raster_scale, ppu), shadow): ((f32, f32), Option<[f32; 4]>),
+    (atlas, shadow): (&GlyphAtlas, Option<[f32; 4]>),
 ) -> InlineTextRequest<'a> {
+    let (raster_scale, ppu) = atlas_scales(atlas);
     InlineTextRequest {
         runs,
         bounds: layout.bounds,
         font_path: f.font.as_deref(),
         font_size: f.font_size * text_pixel_scale(f),
         icon_scale: text_pixel_scale(f),
+        window: atlas.window_shape(),
         justify_h: layout.justify_h,
         justify_v: layout.justify_v,
         word_wrap: layout.word_wrap,
@@ -437,8 +437,6 @@ pub struct FrameQuadEmit<'a> {
     pub widget: &'a wow_ui_sim::widget::Frame,
     pub bounds: Rectangle,
     pub clip_bounds: Option<Rectangle>,
-    pub bar_fill: Option<&'a StatusBarFill>,
-    pub pressed_frame: Option<u64>,
     pub hovered_frame: Option<u64>,
     pub message_frames: Option<
         &'a std::collections::HashMap<u64, wow_ui_sim::lua_api::message_frame::MessageFrameData>,
@@ -484,12 +482,14 @@ pub fn emit_frame_quads(
     let cut = apply_region_masks(batch, &frame, map.as_ref(), vert_before);
     let triangles = cut || draws_deformed(frame.widget, map.as_ref());
     clip_region_quads(batch, &frame, triangles, vert_before);
+    radial::cut_radial_progress(batch, &frame, map.as_ref(), vert_before);
 
     let blob_start = batch.vertices.len();
     emit_quest_blob_quads(batch, &frame);
     if let Some(map) = &map {
         transform_vertices(&mut batch.vertices[blob_start..], map);
     }
+    edge_fade::apply_edge_fade(batch, &frame, vert_before);
 }
 
 /// Whether the drawn quads of the region are not upright rects.
@@ -519,36 +519,41 @@ fn dispatch_widget_quads(
     text_ctx: &mut Option<(&mut WowFontSystem, &mut GlyphAtlas)>,
     frame: &FrameQuadEmit<'_>,
 ) {
+    if let Some(part) = frame.registry.cooldown_part(frame.widget) {
+        return cooldown::emit_cooldown_part(batch, text_ctx, frame, part);
+    }
     match frame.widget.widget_type {
         WidgetType::Frame | WidgetType::StatusBar => {
             build_frame_quads(batch, frame.bounds, frame.widget, frame.eff_alpha)
         }
         WidgetType::MessageFrame => emit_message_frame_quads(batch, text_ctx, frame),
         WidgetType::GameTooltip => emit_tooltip_quads(batch, text_ctx, frame),
-        WidgetType::Minimap => {
-            build_minimap_quads(batch, frame.bounds, frame.widget, frame.eff_alpha)
-        }
-        WidgetType::Button => button::emit_button_quads_with_text(batch, text_ctx, frame),
         WidgetType::Texture => emit_texture_region_quads(batch, frame),
         WidgetType::FontString => emit_fontstring_quads(batch, text_ctx, frame),
+        _ => dispatch_other_quads(batch, text_ctx, frame),
+    }
+}
+
+fn dispatch_other_quads(
+    batch: &mut QuadBatch,
+    text_ctx: &mut Option<(&mut WowFontSystem, &mut GlyphAtlas)>,
+    frame: &FrameQuadEmit<'_>,
+) {
+    let (widget, alpha) = (frame.widget, frame.eff_alpha);
+    match widget.widget_type {
+        WidgetType::Minimap => build_minimap_quads(batch, frame.bounds, widget, alpha),
+        WidgetType::Button => button::emit_button_quads_with_text(batch, text_ctx, frame),
         WidgetType::SimpleHTML => {
             super::simple_html_render::emit_simple_html(batch, text_ctx, frame)
         }
         WidgetType::CheckButton => button::emit_checkbutton_quads(batch, text_ctx, frame),
-        WidgetType::EditBox => button::emit_editbox_with_text(
-            batch,
-            frame.bounds,
-            frame.widget,
-            text_ctx,
-            frame.eff_alpha,
-        ),
-        WidgetType::Cooldown => cooldown::emit_cooldown_quads(batch, text_ctx, frame),
-        WidgetType::Line => super::quad_builders_line::build_line_quads(
-            batch,
-            frame.widget,
-            frame.registry,
-            frame.eff_alpha,
-        ),
+        WidgetType::EditBox => {
+            button::emit_editbox_with_text(batch, frame.bounds, widget, text_ctx, alpha)
+        }
+        WidgetType::Cooldown => cooldown::emit_cooldown_quads(batch, frame),
+        WidgetType::Line => {
+            super::quad_builders_line::build_line_quads(batch, widget, frame.registry, alpha)
+        }
         _ => {}
     }
 }
@@ -610,7 +615,6 @@ fn emit_texture_region_quads(batch: &mut QuadBatch, frame: &FrameQuadEmit<'_>) {
         batch,
         frame.bounds,
         frame.widget,
-        frame.bar_fill,
         texture_render_alpha(frame.widget, frame.registry, frame.eff_alpha),
     );
 }
@@ -769,6 +773,7 @@ fn one_line(
             outline: f.font_outline,
             shadow_room: shadow_room(f.shadow_offset),
             rule: f.measured_line_rule(atlas.line_px_per_unit()),
+            window: atlas.window_shape(),
         },
         width: width.map(|width| width / text_scale),
         lines: permitted_lines(
@@ -854,12 +859,12 @@ fn layout_span_rects(
     let text = layout.text;
     layout.word_wrap = effective_word_wrap(f, layout.word_wrap);
     let color = color_with_alpha(&f.text_color, layout.alpha);
-    let scales = atlas_scales(atlas);
     if widget_text_has_inline_icons(f, text) {
         let runs = inline_text_runs(f, &layout, color);
-        let request = inline_text_request(f, &layout, &runs, (scales, None));
+        let request = inline_text_request(f, &layout, &runs, (&*atlas, None));
         inline_text_span_rects(fonts, atlas, &request, true, spans)
     } else {
+        let scales = atlas_scales(atlas);
         let request = plain_text_request(f, &layout, scales, (color, None));
         styled_text_span_rects(fonts, atlas, request, spans)
     }

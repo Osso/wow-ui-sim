@@ -975,7 +975,10 @@ mod hybrid_fixture {
 
         // Should have track textures
         let has_thumb: bool = env
-            .eval("return TestHybridScrollBar.ThumbTexture ~= nil")
+            .eval(
+                "local thumb = TestHybridScrollBar:GetThumbTexture()
+                return thumb ~= nil and TestHybridScrollBar.thumbTexture == thumb",
+            )
             .unwrap();
         let has_global_thumb: bool = env
             .eval("return TestHybridScrollBarThumbTexture ~= nil")
@@ -990,7 +993,7 @@ mod hybrid_fixture {
             .eval("return TestHybridScrollBar.ScrollBarBottom ~= nil")
             .unwrap();
 
-        assert!(has_thumb, "HybridScrollBar should have ThumbTexture");
+        assert!(has_thumb, "the parentKey of the template is thumbTexture");
         assert!(
             has_global_thumb,
             "HybridScrollBar ThumbTexture should be published as a named global"

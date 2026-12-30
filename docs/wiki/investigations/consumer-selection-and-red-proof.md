@@ -329,8 +329,8 @@ The RED sibling restores only those producer files to their merged staging conte
 The C inventory's old TokenTracker diagnostic used `load_addon`, which does not
 perform the application's per-addon startup notification. Its missing-tracker
 failure was a fixture omission, not producer RED. Current application startup
-registers LoadWith declarations, discovers startup addon kinds, calls
-`load_startup_addon`, and restores globals after EnvironmentCleanup. Retail Full
+registers LoadWith declarations, discovers startup addon kinds and calls
+`load_startup_addon`. Retail Full
 loads dispatch ADDON_LOADED through that existing loader.
 
 `tests/stub_c_startup_token_tracker.rs` follows that flow without a manual event,
@@ -364,8 +364,8 @@ producer or vendor source changes; `c_transmog_outfit_info/slots.rs` still label
 its layout positions INFERRED.
 
 The optional `stub_c_transmog_location_ownership` selector uses the application's
-normal startup discovery, LoadWith registration, kind-aware load, loaded-addon
-skip and cleanup restoration. It checks selected TOCs and original initializer,
+normal startup discovery, LoadWith registration, kind-aware load and loaded-addon
+skip. It checks selected TOCs and original initializer,
 helpers and mixin provenance. It does not replay the initializer or fabricate
 locations: primary/secondary shoulders and both hand appearance/illusion entries
 must already exist in the original initialized cache. Two passes check stable

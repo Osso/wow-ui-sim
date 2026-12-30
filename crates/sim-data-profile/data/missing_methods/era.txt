@@ -129,7 +129,6 @@ Model:GetModelDrawLayer
 Model:GetViewTranslation
 ModelScene:ClearScripts
 ModelScene:GetViewTranslation
-ModelScene:SetCameraOrientationByYawPitchRoll
 MovieFrame:ClearScripts
 MovieFrame:StartMovieByName
 OffScreenFrame:ApplySnapshot

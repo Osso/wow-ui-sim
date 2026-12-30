@@ -51,13 +51,16 @@ fn anonymous_layer_regions_attach_without_leaking_global_names() {
         r#"
         local outer = CreateFrame('Frame', 'Outer', UIParent, 'OuterT')
         assert(outer.Icon == 17 and outer.Pieces == nil)
-        assert(outer.Inner.Icon:GetParent().Pieces[1] == outer.Inner.Icon)
+        local wrapper = outer.Inner:GetChildren()
+        assert(wrapper.Icon:GetParent() == wrapper and wrapper.Pieces[1] == wrapper.Icon)
+        assert(outer.Inner.Icon == nil and outer.Inner.Pieces == nil)
         assert(Host.Child.Icon == Actual and HostIcon:GetParent() == Host.Child)
         assert(KeepFS:GetText() == 'keep')
         assert(MovedButton.Text ~= nil)
         local frame = Regions
         assert(frame.Child.Icon and frame.Child.Icon == RegionsIcon)
-        assert(select(2,frame.Child.Glow:GetPoint()) == RegionsIcon)
+        -- $parentIcon has no parentKey, so "$parent.Icon" gives the last object that resolved (clean-room 176).
+        assert(select(2,frame.Child.Glow:GetPoint()) == frame.Child)
         assert(frame.Label:GetText() == 'Caption')
         assert(#frame.Pieces == 1)
         local _, anchor = frame.Pieces[1]:GetPoint()

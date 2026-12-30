@@ -1,10 +1,11 @@
 //! Pure frame helper functions shared by loader code and rilua method modules.
 
+use crate::lua_api::frame::methods::core_state::identity::{object_type_name, public_name};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::borrow_state;
 use crate::widget::{Anchor, AnchorPoint, Frame, WidgetRegistry, WidgetType};
-use rilua::Val;
 use rilua::vm::state::LuaState;
+use rilua::{LuaResult, Val};
 use rustc_hash::FxHashSet;
 
 pub(crate) fn numeric_f32(state: &LuaState, value: Val) -> Option<f32> {
@@ -39,6 +40,27 @@ pub fn set_all_points_anchors_pub(frame: &mut Frame, parent_id: u64) {
         x_offset: 0.0,
         y_offset: 0.0,
     });
+}
+
+/// The texture object of a `Set…Texture(asset)` call, or None for nil, a name or a file ID.
+/// Another object, another type and a missing argument give the usage error (clean-room answer 449;
+/// the missing argument is INFERRED).
+pub(crate) fn texture_object_argument(state: &mut LuaState, usage: &str) -> LuaResult<Option<u64>> {
+    let asset = crate::lua_bridge::stack_val(state, 2);
+    if let Some(object) = crate::lua_api::methods::extract_frame_id(state, asset) {
+        let is_texture = borrow_state(state)?
+            .widgets
+            .get(object)
+            .is_some_and(|region| region.widget_type == WidgetType::Texture);
+        if is_texture {
+            return Ok(Some(object));
+        }
+    }
+    match asset {
+        Val::Num(_) | Val::Str(_) => Ok(None),
+        Val::Nil if state.top - state.base >= 2 => Ok(None),
+        _ => Err(rilua::runtime_error(format!("Usage: {usage}"))),
+    }
 }
 
 pub fn get_or_create_button_texture(
@@ -144,16 +166,16 @@ pub(crate) fn refuse_protected_change(state: &mut LuaState, id: u64, action: &st
     refused
 }
 
+/// Clean-room 432: the taint source, then `<name>:<action>()`. An object without a name shows its
+/// type.
 pub fn emit_addon_action_blocked(state: &mut LuaState, frame_id: u64, action: &str) {
     let blocked_action = borrow_state(state)
         .ok()
         .and_then(|sim| {
-            sim.widgets
-                .get(frame_id)
-                .and_then(|frame| frame.name.as_deref())
-                .map(|name| format!("{name}:{action}()"))
+            sim.widgets.get(frame_id).map(|frame| {
+                format_object_method(public_name(frame), object_type_name(frame), action)
+            })
         })
-        // The prefix for an unnamed object is UNKNOWN; `()` is always appended.
         .unwrap_or_else(|| format!("{action}()"));
     let owner = state.call_stack[..=state.ci]
         .iter()
@@ -218,10 +240,9 @@ fn button_texture_child_refresh_needs(
         .widgets
         .get(tex_id)
         .is_some_and(|texture| texture.anchors.is_empty());
-    let parent_changed = state
-        .widgets
-        .get(tex_id)
-        .is_some_and(|texture| texture.parent_key.as_deref() != Some(key));
+    let parent_changed = state.widgets.get(tex_id).is_some_and(|texture| {
+        texture.parent_key.as_deref() != Some(key) || !texture.is_slot_texture
+    });
     (children_changed, needs_anchors, parent_changed)
 }
 
@@ -241,11 +262,12 @@ fn apply_button_texture_child_refresh(
             set_all_points_anchors_pub(texture, button_id);
         }
         texture.parent_key = Some(key.to_string());
+        texture.is_slot_texture = true;
     }
     state.widgets.mark_rect_dirty(button_id);
 }
 
-fn create_button_texture_child(
+pub(crate) fn create_button_texture_child(
     state: &mut crate::lua_api::SimState,
     button_id: u64,
     key: &str,
@@ -259,6 +281,7 @@ fn create_button_texture_child(
         frame.children_keys.insert(key.to_string(), texture_id);
     }
     state.widgets.mark_rect_dirty(button_id);
+    state.refresh_subtree_in_buckets(texture_id);
     texture_id
 }
 
@@ -266,6 +289,8 @@ fn new_button_texture_child(state: &crate::lua_api::SimState, button_id: u64, ke
     let mut texture = Frame::new(WidgetType::Texture, None, Some(button_id));
     set_all_points_anchors_pub(&mut texture, button_id);
     texture.parent_key = Some(key.to_string());
+    texture.is_slot_texture = true;
+    texture.visible = state.widgets.new_slot_texture_is_shown(button_id, key);
     apply_button_texture_defaults(&mut texture, state, button_id, key);
     texture
 }
@@ -276,8 +301,8 @@ fn apply_button_texture_defaults(
     button_id: u64,
     key: &str,
 ) {
+    texture.draw_layer = crate::widget::slot_draw_layer(key);
     if key == "HighlightTexture" {
-        texture.draw_layer = crate::widget::DrawLayer::Highlight;
         texture.alpha_mode = Some("ADD".to_string());
         texture.blend_mode = crate::render::BlendMode::Additive;
     }

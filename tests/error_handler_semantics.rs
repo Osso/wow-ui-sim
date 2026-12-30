@@ -440,6 +440,31 @@ fn merged_scripts_blocks_override_handlers_and_compile_earlier_bodies() {
     .unwrap();
 }
 
+#[test]
+fn inherited_lifecycle_handlers_of_a_later_scripts_block_run_once() {
+    let env = WowLuaEnv::new().unwrap();
+    capture_errors(&env);
+    load_test_xml(
+        &env,
+        "InheritedScriptsBlocks",
+        r#"<Ui>
+          <Frame name="LaterScriptsBlockTemplate" virtual="true">
+            <Scripts><OnHide>self.hides = 1</OnHide></Scripts>
+            <Scripts>
+              <OnLoad>self.loads = (self.loads or 0) + 1</OnLoad>
+              <OnShow>self.shows = (self.shows or 0) + 1</OnShow>
+            </Scripts>
+          </Frame>
+          <Frame name="LaterScriptsBlockFrame" parent="UIParent"
+              inherits="LaterScriptsBlockTemplate"/>
+        </Ui>"#,
+    );
+    let runs: (Option<i32>, Option<i32>) = env
+        .eval("return LaterScriptsBlockFrame.loads, LaterScriptsBlockFrame.shows")
+        .unwrap();
+    assert_eq!(runs, (Some(1), Some(1)));
+}
+
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn merged_scripts_compile_earlier_broken_bodies_for_errors() {
@@ -641,4 +666,17 @@ fn debugstack_default_count_uses_native_twelve_frame_top() {
         .unwrap_or_else(|| panic!("expected elision in debugstack():\n{stack}"));
     assert_eq!(top.lines().count(), 12, "top frames:\n{top}");
     assert_eq!(bottom.lines().count(), 10, "bottom frames:\n{bottom}");
+}
+
+#[test]
+fn debugstack_writes_one_colon_after_a_c_function() {
+    let env = WowLuaEnv::new().unwrap();
+    let stack: String = env
+        .eval("local _, stack = pcall(function() local s = debugstack(2, 1, 0) return s end) return stack")
+        .unwrap();
+    assert_eq!(
+        stack.lines().next(),
+        Some("[C]: in function 'pcall'"),
+        "{stack}"
+    );
 }

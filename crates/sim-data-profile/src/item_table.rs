@@ -65,6 +65,12 @@ impl ItemTable {
         self.records().first(id).map(|record| self.read_row(record))
     }
 
+    /// The icon of each record in the order of the item IDs, with repeats and 0.
+    pub fn icons(self) -> impl Iterator<Item = u32> {
+        (0..self.record_count())
+            .map(move |index| self.u32_at(HEADER_BYTES + index * RECORD_BYTES + 8))
+    }
+
     /// The client has an `Item` row but no `ItemSparse` row for the ID.
     pub fn item_only_row(self, id: u32) -> Option<ItemOnlyRow> {
         self.item_only().first(id).map(|entry| ItemOnlyRow {

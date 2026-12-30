@@ -64,7 +64,9 @@ fn supply(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// FrameAPITabardModelBaseDocumentation.lua:8–88, Retail.
+/// FrameAPITabardModelBaseDocumentation.lua:8–88, Retail. The native method lists of the
+/// other clients have these names. Wrath has no list; its `FrameXML/TabardFrame.lua` calls
+/// all of them but `IsGuildTabard`.
 pub(crate) const TABARD_MODEL_METHODS: &[(&str, rilua::RustFn)] = &[
     ("InitializeTabardColors", initialize),
     ("CycleVariation", cycle),
@@ -132,7 +134,8 @@ fn can_save(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn read_cost(state: &mut LuaState) -> LuaResult<u32> {
-    // VERIFIED R88h163: both native builds return 100,000 copper.
+    // VERIFIED R88h163: Retail and Forever return 100,000 copper. INFERRED for Mists,
+    // Era, Anniversary and Wrath.
     state.push(Val::Num(100_000.0));
     Ok(1)
 }

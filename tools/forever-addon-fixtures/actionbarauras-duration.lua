@@ -8,10 +8,8 @@ end
 assert(playerContainer and targetContainer and playerContainer ~= targetContainer, 'separate addon containers missing')
 local slot = assert(playerContainer:GetAuraSlotFrame('ABA'))
 local text = assert(slot:GetDurationText())
-local output = io.stdout
 local function mark(name, value)
-    output:write('ABA_ACCEPTANCE\t' .. name .. '\t' .. tostring(value) .. '\n')
-    output:flush()
+    print('ABA_ACCEPTANCE\t' .. name .. '\t' .. tostring(value))
 end
 mark('containers', true)
 A_Admin.AddBuff(19750, 'Flash of Light', 135944, 8, 1)

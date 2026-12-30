@@ -1,7 +1,7 @@
 //! Template registry for virtual frames.
 
-use super::types::{FrameChildElement, FrameXml};
-use super::types_support::KeyValueXml;
+use super::types::{FrameChildElement, FrameXml, TemplateScope};
+use super::types_support::{AnchorsXml, AnimationsXml, KeyValueXml, KeyValuesXml, ScriptsXml};
 use rilua::Val;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
@@ -182,6 +182,16 @@ pub fn get_template(name: &str) -> Option<TemplateEntry> {
     get_template_arc(name).map(|entry| entry.as_ref().clone())
 }
 
+/// The name under which the registry finds a template: the exact name first, then without case.
+pub fn get_registered_template_name(name: &str) -> Option<String> {
+    get_template_arc(name).map(|entry| entry.name.clone())
+}
+
+/// The scope marks of a template, by its own name only: `inherits` is not followed.
+pub fn get_template_scope(name: &str) -> Option<TemplateScope> {
+    get_template_arc(name).map(|entry| entry.frame.template_scope)
+}
+
 fn get_template_arc(name: &str) -> Option<Arc<TemplateEntry>> {
     with_template_registry(|registry| {
         if let Some(entry) = registry.entries.get(name) {
@@ -289,9 +299,7 @@ pub fn get_template_chain(names: &str) -> Arc<Vec<Arc<TemplateEntry>>> {
     let trimmed = names.trim();
     // A declared literal name can contain whitespace that is not a list separator.
     if trimmed != names && get_template_arc(names).is_some() {
-        let mut chain = Vec::new();
-        collect_template_chain(names, &mut chain, &mut HashSet::new());
-        return Arc::new(chain);
+        return Arc::new(collect_chain(&[names]));
     }
     let key = trimmed.to_string();
     if key.is_empty() {
@@ -303,34 +311,110 @@ pub fn get_template_chain(names: &str) -> Arc<Vec<Arc<TemplateEntry>>> {
         return cached;
     }
 
-    let chain = Arc::new(collect_comma_separated_chain(&key));
+    let chain = Arc::new(collect_chain(&listed_templates(&key)));
     with_template_registry_mut(|registry| {
         registry.chain_cache.insert(key, Arc::clone(&chain));
     });
     chain
 }
 
-fn collect_comma_separated_chain(key: &str) -> Vec<Arc<TemplateEntry>> {
+/// The `parent` that the templates of a list give: from left to right, each before its own
+/// templates, and the first one found wins (clean-room answer 475 Q4).
+fn get_inherited_parent(names: &str) -> Option<String> {
+    // The cached chain answers the common case, no parent at all, with one lookup.
+    let chain = get_template_chain(names);
+    let any_parent = chain.iter().any(|entry| entry.frame.parent.is_some());
+    any_parent
+        .then(|| find_inherited_parent(names, &mut HashSet::new()))
+        .flatten()
+}
+
+/// The `parent` of the element, else the one of its templates. It also replaces the enclosing
+/// frame of a child element (answer 475 Q4).
+pub fn resolve_frame_parent(frame: &FrameXml) -> Option<String> {
+    let own = frame.parent.clone();
+    own.or_else(|| get_inherited_parent(frame.inherits.as_deref()?))
+}
+
+fn find_inherited_parent(names: &str, visited: &mut HashSet<String>) -> Option<String> {
+    listed_templates(names).into_iter().find_map(|name| {
+        let entry = get_template_arc(name)?;
+        if !visited.insert(entry.name.clone()) {
+            return None;
+        }
+        let own = entry.frame.parent.clone();
+        own.or_else(|| find_inherited_parent(entry.frame.inherits.as_deref()?, visited))
+    })
+}
+
+/// Collect the templates of a list. A repeated name applies at its last position.
+fn collect_chain(names: &[&str]) -> Vec<Arc<TemplateEntry>> {
     let mut chain: Vec<Arc<TemplateEntry>> = Vec::new();
-    let mut visited: HashSet<String> = HashSet::new();
-
-    // Process comma-separated template names. A repeated name applies at its
-    // last position, so remove its earlier entry before collecting it again.
-    for name in key.split(',').map(|s| s.trim()) {
-        if name.is_empty() {
-            continue;
-        }
-        if let Some(position) = chain
-            .iter()
-            .position(|entry| entry.name.eq_ignore_ascii_case(name))
-        {
-            chain.remove(position);
-        }
-        visited.retain(|visited_name| !visited_name.eq_ignore_ascii_case(name));
-        collect_template_chain(name, &mut chain, &mut visited);
-    }
-
+    walk_templates(names, &mut |entry, _| {
+        chain.retain(|earlier| earlier.name != entry.name);
+        chain.push(Arc::clone(entry));
+    });
     chain
+}
+
+/// The templates that are being applied while the content of `target` is applied for the list
+/// `names`: `target` and the templates through which the list reaches it.
+pub fn get_open_templates(names: &str, target: &str) -> Vec<String> {
+    let mut open = Vec::new();
+    walk_templates(&listed_templates(names), &mut |entry, path| {
+        if entry.name == target {
+            open = path.to_vec();
+        }
+    });
+    open
+}
+
+/// Marks a name in a template list as already being applied. XML text cannot contain NUL.
+const BEING_APPLIED: char = '\0';
+
+/// The list `names` for a frame that is made while the templates `open` are being applied: a walk
+/// through the list skips them as it skips a loop.
+pub fn list_without_open_templates(names: &str, open: &[String]) -> String {
+    let mut list: String = open
+        .iter()
+        .map(|name| format!("{BEING_APPLIED}{name},"))
+        .collect();
+    list.push_str(names);
+    list
+}
+
+fn listed_templates(names: &str) -> Vec<&str> {
+    // A declared literal name can contain whitespace that is not a list separator.
+    if names.trim() != names && get_template_arc(names).is_some() {
+        return vec![names];
+    }
+    split_names(names).collect()
+}
+
+fn split_names(names: &str) -> impl Iterator<Item = &str> {
+    names
+        .split(',')
+        .map(str::trim)
+        .filter(|name| !name.is_empty())
+}
+
+/// Receives a template and the names from the list entry down to that template.
+type TemplateVisitor<'a> = dyn FnMut(&Arc<TemplateEntry>, &[String]) + 'a;
+
+/// Visit the templates of a list in the order of their application, base first.
+fn walk_templates(names: &[&str], visit: &mut TemplateVisitor<'_>) {
+    let (open, names): (Vec<&str>, Vec<&str>) = names
+        .iter()
+        .partition(|name| name.starts_with(BEING_APPLIED));
+    let mut path: Vec<String> = open
+        .iter()
+        .map(|name| name.trim_start_matches(BEING_APPLIED).to_string())
+        .collect();
+    let mut visited = HashSet::new();
+    for name in names {
+        visited.retain(|earlier: &String| !earlier.eq_ignore_ascii_case(name));
+        walk_template(name, &mut path, &mut visited, visit);
+    }
 }
 
 /// Get cached lifecycle flags (OnLoad, OnShow) for a template inheritance chain.
@@ -350,7 +434,7 @@ pub fn get_template_lifecycle_flags(names: &str) -> (bool, bool) {
     let mut on_load = false;
     let mut on_show = false;
     for entry in chain.iter() {
-        let Some(scripts) = entry.frame.scripts() else {
+        let Some(scripts) = entry.frame.scripts_merged() else {
             continue;
         };
         on_load |= !scripts.on_load.is_empty();
@@ -367,29 +451,30 @@ pub fn get_template_lifecycle_flags(names: &str) -> (bool, bool) {
     flags
 }
 
-/// Recursively collect templates in the inheritance chain.
-fn collect_template_chain(
+/// A template that is reached again while it is being applied is skipped, and the client logs it.
+/// VERIFIED (request 438); no `LUA_WARNING` for it is known.
+fn walk_template(
     name: &str,
-    chain: &mut Vec<Arc<TemplateEntry>>,
+    path: &mut Vec<String>,
     visited: &mut HashSet<String>,
+    visit: &mut TemplateVisitor<'_>,
 ) {
-    if visited.contains(name) {
+    let Some(entry) = get_template_arc(name) else {
+        return;
+    };
+    if path.contains(&entry.name) {
+        eprintln!("Recursively inherited node: {name}");
         return;
     }
-    visited.insert(name.to_string());
-
-    if let Some(entry) = get_template_arc(name) {
-        // First, process parent templates (if this template inherits from others)
-        if let Some(ref inherits) = entry.frame.inherits {
-            for parent in inherits.split(',').map(|s| s.trim()) {
-                if !parent.is_empty() {
-                    collect_template_chain(parent, chain, visited);
-                }
-            }
-        }
-        // Then add this template
-        chain.push(entry);
+    if !visited.insert(entry.name.clone()) {
+        return;
     }
+    path.push(entry.name.clone());
+    for parent in split_names(entry.frame.inherits.as_deref().unwrap_or_default()) {
+        walk_template(parent, path, visited, visit);
+    }
+    visit(&entry, path);
+    path.pop();
 }
 
 /// Register synthetic templates for C++ intrinsic frame types.
@@ -518,7 +603,7 @@ pub fn clear_templates() {
 // ---------------------------------------------------------------------------
 
 use super::types_animation::AnimationGroupXml;
-use super::types_elements::{FontStringXml, TextureXml};
+use super::types_elements::{FontStringXml, ParentLink, TextureXml};
 
 fn with_font_string_template_registry<R>(
     f: impl FnOnce(&HashMap<String, FontStringXml>) -> R,
@@ -549,22 +634,6 @@ pub fn register_font_string_template(name: &str, fontstring: FontStringXml) {
 /// terminator for FontString instances.
 pub fn get_font_string_template(name: &str) -> Option<FontStringXml> {
     with_font_string_template_registry(|registry| lookup_ascii_template(registry, name).cloned())
-}
-
-/// Collect all mixins for a FontString by resolving its `inherits` chain.
-pub fn collect_font_string_mixins(inherits: Option<&str>, own_mixin: Option<&str>) -> Vec<String> {
-    collect_font_string_mixins_for_names(xml_template_names(inherits), own_mixin)
-}
-
-pub fn collect_font_string_mixins_for_names<'a>(
-    names: impl IntoIterator<Item = &'a str>,
-    own_mixin: Option<&str>,
-) -> Vec<String> {
-    with_font_string_template_registry(|registry| {
-        collect_inherited_mixins(names, own_mixin, |name| {
-            lookup_ascii_template(registry, name).and_then(|p| p.mixin.clone())
-        })
-    })
 }
 
 /// Register a virtual texture template.
@@ -614,26 +683,209 @@ pub fn get_texture_template_size(name: &str) -> Option<(f32, f32)> {
     })
 }
 
-/// Resolve texture inheritance: merge properties from the template chain.
-///
-/// Returns a new `TextureXml` with inherited properties filled in.
-/// Instance properties override template properties (most-derived wins).
+/// Resolve texture inheritance: apply the nodes of all templates, each after its own templates,
+/// and then the element. A later value wins; points, scripts, animations, key values and
+/// parent links of every node stay.
 pub fn resolve_texture_inheritance(texture: &TextureXml) -> TextureXml {
-    let Some(inherits) = texture.inherits.as_deref() else {
-        return texture.clone();
-    };
-    let templates = find_texture_templates(inherits);
-    merge_texture_template_chain(texture, &templates)
+    let templates = texture_templates(texture);
+    let mut merged = merge_texture_template_chain(texture, &templates);
+    let mut points = RegionPoints::default();
+    merged.parent_links = Vec::new();
+    for node in templates.iter().chain([texture]) {
+        points.add_node(node.anchors.as_ref(), node.set_all_points);
+        merged.parent_links.push(node.parent_link());
+    }
+    merged.set_all_points = points.fills_parent.then_some(true);
+    merged.anchors = points.anchors;
+    merged
 }
 
-fn find_texture_templates(inherits: &str) -> Vec<TextureXml> {
+/// The points that the nodes of one region give, bases first (clean-room answer 475, Q1).
+/// The fill comes before the anchors; a later anchor replaces the same point.
+#[derive(Debug, Default)]
+struct RegionPoints {
+    fills_parent: bool,
+    anchors: Option<AnchorsXml>,
+}
+
+impl RegionPoints {
+    fn add_node(&mut self, anchors: Option<&AnchorsXml>, set_all_points: Option<bool>) {
+        if let Some(own) = anchors {
+            match &mut self.anchors {
+                Some(earlier) => earlier.anchors.extend(own.anchors.iter().cloned()),
+                None => self.anchors = Some(own.clone()),
+            }
+        } else if set_all_points == Some(true) {
+            self.fills_parent = true;
+            self.anchors = None;
+        }
+    }
+}
+
+/// A FontString with the content of all its templates.
+#[derive(Debug, Clone)]
+pub struct ResolvedFontString {
+    /// The element with the text, sizes, state, points, key values and animations of all nodes.
+    /// The font style stays that of the element: the creator applies the style of the templates.
+    pub element: FontStringXml,
+    pub template_mixins: Vec<String>,
+    /// The links of all nodes, bases first.
+    pub parent_links: Vec<ParentLink>,
+    /// The `<Scripts>` of all nodes, bases first.
+    pub scripts: Vec<ScriptsXml>,
+    /// Inherited names that are neither a Font object nor a template.
+    pub missing_templates: Vec<String>,
+    /// Font objects after the first one of the same list.
+    pub ignored_fonts: Vec<String>,
+}
+
+/// Resolve FontString inheritance (clean-room answer 477, Q2). `inherits` is a comma list; each
+/// name is first a Font object, then a template. The nodes apply bases first.
+pub fn resolve_font_string_inheritance(
+    font_string: &FontStringXml,
+    is_font: &mut dyn FnMut(&str) -> bool,
+) -> ResolvedFontString {
+    let mut bases = FontStringBases::new(is_font);
+    bases.add_bases_of(font_string);
+    bases.resolve(font_string)
+}
+
+/// The content of one template and its own templates. The name is literal, not a list.
+pub fn resolve_font_string_template(
+    name: &str,
+    is_font: &mut dyn FnMut(&str) -> bool,
+) -> ResolvedFontString {
+    let mut bases = FontStringBases::new(is_font);
+    bases.add_template(name);
+    bases.resolve(&FontStringXml::default())
+}
+
+struct FontStringBases<'a> {
+    is_font: &'a mut dyn FnMut(&str) -> bool,
+    /// The templates whose bases are being added. A name in it is a cycle.
+    path: Vec<String>,
+    templates: Vec<FontStringXml>,
+    missing: Vec<String>,
+    ignored_fonts: Vec<String>,
+}
+
+impl<'a> FontStringBases<'a> {
+    fn new(is_font: &'a mut dyn FnMut(&str) -> bool) -> Self {
+        Self {
+            is_font,
+            path: Vec::new(),
+            templates: Vec::new(),
+            missing: Vec::new(),
+            ignored_fonts: Vec::new(),
+        }
+    }
+
+    /// `font_string` with the content of the collected templates.
+    fn resolve(self, font_string: &FontStringXml) -> ResolvedFontString {
+        let templates = self.templates;
+        let mut template_mixins = Vec::new();
+        let mut seen_mixins = HashSet::new();
+        for node in &templates {
+            append_unique_mixins(
+                &mut template_mixins,
+                &mut seen_mixins,
+                node.mixin.as_deref(),
+            );
+        }
+        let nodes = || templates.iter().chain([font_string]);
+        ResolvedFontString {
+            element: merge_font_string_content(font_string, &templates),
+            template_mixins,
+            parent_links: nodes().map(FontStringXml::parent_link).collect(),
+            scripts: nodes().filter_map(|node| node.scripts.clone()).collect(),
+            missing_templates: self.missing,
+            ignored_fonts: self.ignored_fonts,
+        }
+    }
+
+    fn add_bases_of(&mut self, node: &FontStringXml) {
+        let mut has_font = false;
+        for name in xml_template_names(node.inherits.as_deref()) {
+            if (self.is_font)(name) {
+                if std::mem::replace(&mut has_font, true) {
+                    self.ignored_fonts.push(name.to_string());
+                }
+            } else {
+                self.add_template(name);
+            }
+        }
+    }
+
+    /// Every name loads completely, also a base that two names of a list share (clean-room answer
+    /// 478, Q1).
+    fn add_template(&mut self, name: &str) {
+        let key = name.to_ascii_lowercase();
+        if self.path.contains(&key) {
+            return;
+        }
+        if let Some(template) = get_font_string_template(name) {
+            self.path.push(key);
+            self.add_bases_of(&template);
+            self.path.pop();
+            self.templates.push(template);
+        } else if !has_child_object_template(name) {
+            self.missing.push(name.to_string());
+        }
+    }
+}
+
+fn merge_font_string_content(own: &FontStringXml, templates: &[FontStringXml]) -> FontStringXml {
+    let mut merged = own.clone();
+    let mut points = RegionPoints::default();
+    let mut key_values = Vec::new();
+    let mut animations = Vec::new();
+    merged.size.clear();
+    for node in templates.iter().chain([own]) {
+        points.add_node(node.anchors.as_ref(), node.set_all_points);
+        merged.size.extend(node.size.last().cloned());
+        key_values.extend(node.key_values.iter().flat_map(|own| own.values.clone()));
+        animations.extend(
+            node.animations
+                .iter()
+                .flat_map(|own| own.animations.clone()),
+        );
+    }
+    for template in templates.iter().rev() {
+        merged.text = merged.text.or_else(|| template.text.clone());
+        merged.hidden = merged.hidden.or(template.hidden);
+        merged.alpha = merged.alpha.or(template.alpha);
+    }
+    merged.set_all_points = points.fills_parent.then_some(true);
+    merged.anchors = points.anchors;
+    merged.key_values = Some(KeyValuesXml { values: key_values });
+    merged.animations = Some(AnimationsXml { animations });
+    merged
+}
+
+/// The inherited name that no template has, at any level of the chain of `texture`.
+pub fn missing_texture_template(texture: &TextureXml) -> Option<String> {
+    let templates = texture_templates(texture);
+    let inherits = templates.first().unwrap_or(texture).inherits.clone()?;
+    (!inherits.is_empty() && !has_child_object_template(&inherits)).then_some(inherits)
+}
+
+/// The nodes that apply before `texture`, in order. `inherits` of a texture is one name; it is not
+/// split at commas (clean-room answer 477, Q2). A template that is already in the chain ends it.
+fn texture_templates(texture: &TextureXml) -> Vec<TextureXml> {
+    let mut chain: Vec<TextureXml> = Vec::new();
+    let mut names = HashSet::new();
     with_texture_template_registry(|registry| {
-        inherits
-            .split(',')
-            .map(str::trim)
-            .filter_map(|name| lookup_ascii_template(registry, name).cloned())
-            .collect()
-    })
+        let mut inherits = texture.inherits.as_deref();
+        while let Some(name) = inherits
+            && names.insert(name.to_ascii_lowercase())
+            && let Some(template) = lookup_ascii_template(registry, name)
+        {
+            chain.push(template.clone());
+            inherits = template.inherits.as_deref();
+        }
+    });
+    chain.reverse();
+    chain
 }
 
 fn merge_texture_template_chain(texture: &TextureXml, templates: &[TextureXml]) -> TextureXml {
@@ -647,11 +899,8 @@ fn merge_texture_template_chain(texture: &TextureXml, templates: &[TextureXml]) 
     merge_texture_fields(&mut merged, texture);
 
     merged.name = texture.name.clone();
-    merged.parent_key = texture.parent_key.clone();
     merged.is_virtual = texture.is_virtual;
     merged.inherits = texture.inherits.clone();
-    merged.animations = texture.animations.clone();
-    merged.scripts = texture.scripts.clone();
     merged.masked_textures = texture.masked_textures.clone();
     merged
 }
@@ -669,24 +918,45 @@ fn merge_texture_fields(dst: &mut TextureXml, src: &TextureXml) {
     merge_opt!(atlas);
     merge_opt!(use_atlas_size);
     merge_opt!(tex_coords);
+    merge_opt!(radial_progress_bar);
     merge_opt!(size);
     merge_opt!(color);
+    merge_opt!(gradient);
+    merge_opt!(texel_snapping_bias);
+    merge_opt!(snap_to_pixel_grid);
     merge_opt!(horiz_tile);
     merge_opt!(vert_tile);
     merge_opt!(h_wrap_mode);
     merge_opt!(v_wrap_mode);
+    merge_opt!(mask);
     merge_opt!(thickness);
     merge_opt!(hidden);
     merge_opt!(alpha);
+    merge_opt!(desaturated);
+    merge_opt!(rotation);
     merge_opt!(scale);
-    merge_opt!(set_all_points);
+    merge_opt!(parent_key);
     merge_opt!(parent_array);
-    merge_opt!(anchors);
     merge_opt!(start_anchor);
     merge_opt!(end_anchor);
     merge_opt!(mixin);
     merge_texture_key_values(dst, src);
     merge_texture_blend_mode(dst, src);
+    merge_texture_scripts(dst, src);
+    if let Some(own) = &src.animations {
+        let inherited = dst.animations.get_or_insert_default();
+        inherited.animations.extend(own.animations.iter().cloned());
+    }
+}
+
+fn merge_texture_scripts(dst: &mut TextureXml, src: &TextureXml) {
+    let Some(own) = &src.scripts else {
+        return;
+    };
+    match &mut dst.scripts {
+        Some(inherited) => inherited.merge_from(own),
+        None => dst.scripts = Some(own.clone()),
+    }
 }
 
 fn merge_texture_key_values(dst: &mut TextureXml, src: &TextureXml) {
@@ -710,60 +980,13 @@ fn merge_texture_blend_mode(dst: &mut TextureXml, src: &TextureXml) {
 
 /// Collect all mixins for a texture by resolving its `inherits` chain.
 pub fn collect_texture_mixins(texture: &TextureXml) -> Vec<String> {
-    with_texture_template_registry(|registry| {
-        collect_inherited_mixins(
-            xml_template_names(texture.inherits.as_deref()),
-            texture.mixin.as_deref(),
-            |name| lookup_ascii_template(registry, name).and_then(|p| p.mixin.clone()),
-        )
-    })
-}
-
-/// Collect all key-value pairs for a texture by resolving its `inherits` chain.
-pub fn collect_texture_key_values(texture: &TextureXml) -> Vec<KeyValueXml> {
-    with_texture_template_registry(|registry| {
-        let mut values = Vec::new();
-        let mut visited = HashSet::new();
-        collect_texture_key_values_from_inherits(
-            registry,
-            texture.inherits.as_deref(),
-            &mut visited,
-            &mut values,
-        );
-        append_texture_key_values(texture, &mut values);
-        values
-    })
-}
-
-fn collect_texture_key_values_from_inherits(
-    registry: &HashMap<String, TextureXml>,
-    inherits: Option<&str>,
-    visited: &mut HashSet<String>,
-    values: &mut Vec<KeyValueXml>,
-) {
-    let Some(inherits) = inherits else { return };
-    for name in inherits.split(',').map(|s| s.trim()) {
-        let lower = name.to_ascii_lowercase();
-        if lower.is_empty() || !visited.insert(lower.clone()) {
-            continue;
-        }
-        let Some(template) = registry.get(&lower) else {
-            continue;
-        };
-        collect_texture_key_values_from_inherits(
-            registry,
-            template.inherits.as_deref(),
-            visited,
-            values,
-        );
-        append_texture_key_values(template, values);
+    let templates = texture_templates(texture);
+    let mut mixins = Vec::new();
+    let mut seen_mixins = HashSet::new();
+    for node in templates.iter().chain([texture]) {
+        append_unique_mixins(&mut mixins, &mut seen_mixins, node.mixin.as_deref());
     }
-}
-
-fn append_texture_key_values(texture: &TextureXml, values: &mut Vec<KeyValueXml>) {
-    if let Some(key_values) = &texture.key_values {
-        values.extend(key_values.values.iter().cloned());
-    }
+    mixins
 }
 
 // ---------------------------------------------------------------------------
@@ -781,20 +1004,67 @@ pub fn get_anim_group_template(name: &str) -> Option<AnimationGroupXml> {
     with_anim_group_template_registry(|registry| lookup_ascii_template(registry, name).cloned())
 }
 
-/// Collect all mixins for an AnimationGroup by resolving its `inherits` chain.
-pub fn collect_anim_group_mixins(anim_group: &AnimationGroupXml) -> Vec<String> {
-    with_anim_group_template_registry(|registry| {
-        collect_inherited_mixins(
-            xml_template_names(anim_group.inherits.as_deref()),
-            anim_group.mixin.as_deref(),
-            |name| lookup_ascii_template(registry, name).and_then(|p| p.mixin.clone()),
-        )
-    })
+/// Resolve group inheritance: apply the nodes of all templates, each after its own templates, and
+/// then the element. A later looping mode and final alpha win; parent links, mixins, scripts, key
+/// values and animations of every node stay (clean-room answer 478, Q1).
+pub fn resolve_anim_group_inheritance(group: &AnimationGroupXml) -> AnimationGroupXml {
+    let mut merged = AnimationGroupXml::default();
+    let mut nodes = Vec::new();
+    let missing = &mut merged.missing_templates;
+    add_anim_group_templates(group, &mut nodes, missing, &mut Vec::new());
+    nodes.push(group.clone());
+    let mut mixins = Vec::new();
+    let mut seen_mixins = HashSet::new();
+    for node in nodes {
+        append_unique_mixins(&mut mixins, &mut seen_mixins, node.mixin.as_deref());
+        merged.parent_links.push(ParentLink {
+            key: node.parent_key,
+            array: node.parent_array,
+        });
+        let looping = node.looping.filter(|mode| is_looping_mode(mode));
+        merged.looping = looping.or(merged.looping);
+        merged.set_to_final_alpha = node.set_to_final_alpha.or(merged.set_to_final_alpha);
+        merged.elements.extend(node.elements);
+    }
+    merged.name = group.name.clone();
+    merged.is_virtual = group.is_virtual;
+    merged.inherits = group.inherits.clone();
+    merged.mixin = (!mixins.is_empty()).then(|| mixins.join(","));
+    merged
 }
 
-/// Append unique mixin names from a comma-separated string.
-/// Resolve mixins from an inherits chain + own mixin attribute.
-/// `lookup_parent_mixin` maps a parent template name to its mixin string (owned).
+/// The XML check reports any other value; the earlier mode stays.
+fn is_looping_mode(mode: &str) -> bool {
+    ["NONE", "REPEAT", "BOUNCE"]
+        .iter()
+        .any(|known| known.eq_ignore_ascii_case(mode))
+}
+
+/// `inherits` of a group is a list with commas and spaces between the names. Every name loads
+/// completely, also a base that two names share; a name in `path` is a cycle.
+fn add_anim_group_templates(
+    node: &AnimationGroupXml,
+    nodes: &mut Vec<AnimationGroupXml>,
+    missing: &mut Vec<String>,
+    path: &mut Vec<String>,
+) {
+    let names = node.inherits.iter().flat_map(|list| list.split([',', ' ']));
+    for name in names.filter(|name| !name.is_empty()) {
+        let key = name.to_ascii_lowercase();
+        if path.contains(&key) {
+            continue;
+        }
+        if let Some(template) = get_anim_group_template(name) {
+            path.push(key);
+            add_anim_group_templates(&template, nodes, missing, path);
+            path.pop();
+            nodes.push(template);
+        } else {
+            missing.push(name.to_string());
+        }
+    }
+}
+
 /// Parse an XML inheritance list, not a Lua factory's literal name.
 pub fn xml_template_names(inherits: Option<&str>) -> impl Iterator<Item = &str> + Clone {
     inherits
@@ -803,22 +1073,7 @@ pub fn xml_template_names(inherits: Option<&str>) -> impl Iterator<Item = &str> 
         .filter(|name| !name.is_empty())
 }
 
-fn collect_inherited_mixins<'a>(
-    names: impl IntoIterator<Item = &'a str>,
-    own_mixin: Option<&str>,
-    lookup_parent_mixin: impl Fn(&str) -> Option<String>,
-) -> Vec<String> {
-    let mut mixins = Vec::new();
-    let mut seen_mixins = HashSet::new();
-    for parent_name in names {
-        if let Some(parent_mixin) = lookup_parent_mixin(parent_name) {
-            append_unique_mixins(&mut mixins, &mut seen_mixins, Some(&parent_mixin));
-        }
-    }
-    append_unique_mixins(&mut mixins, &mut seen_mixins, own_mixin);
-    mixins
-}
-
+/// Append unique mixin names from a comma-separated string.
 pub(super) fn append_unique_mixins(
     mixins: &mut Vec<String>,
     seen_mixins: &mut HashSet<String>,

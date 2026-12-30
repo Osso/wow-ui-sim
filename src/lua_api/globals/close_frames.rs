@@ -92,16 +92,9 @@ define_queued_close_verb!(
 );
 
 /// Returns the `Enum.PlayerInteractionType` of the vendor that closes.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn end_tabard_selection(sim: &mut SimState) -> i32 {
     sim.tabard_vendor.reset_selection();
     sim.tabard_vendor.interaction_type()
-}
-
-/// These clients have no tabard vendor model. INFERRED: the vendor is `GuildTabardVendor`.
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-fn end_tabard_selection(_sim: &mut SimState) -> i32 {
-    14
 }
 
 /// VERIFIED for Retail, Forever, PTR and Mists: a call without an open frame does nothing, and a

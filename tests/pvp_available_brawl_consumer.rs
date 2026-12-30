@@ -74,3 +74,37 @@ fn available_brawl_expiry_drives_honor_frame(env: &WowLuaEnv) {
     env.exec("HonorFrameBonusFrame_Update(); assert(C_PvP.GetAvailableBrawlInfo() == nil)").unwrap();
 }
 }
+
+prefork_full_ui_case! {
+fn honor_frame_queues_for_the_available_brawl_until_it_expires(env: &WowLuaEnv) {
+    crate::pvp_reward_consumers::load_honor_frame(env);
+    env.exec("A_Admin.SetManualClock(100)").unwrap();
+    let supply = |can_queue, received_at| {
+        env.state().borrow_mut().available_brawl = Some(AvailableBrawlCache {
+            record: PvpBrawlInfo { can_queue, ..record() },
+            received_at: Duration::from_secs(received_at),
+            duration: Some(Duration::from_secs(10)),
+        });
+    };
+    supply(false, 100);
+    env.exec(r#"
+        HonorFrame_SetTypeInternal('bonus')
+        HonorFrameBonusFrame_Update()
+        HonorFrameBonusFrame_SelectButton(HonorFrame.BonusFrame.BrawlButton)
+        HonorFrame_Queue()
+        assert(GetBattlefieldStatus(1) == 'none', 'a brawl that cannot queue')
+    "#).unwrap();
+    supply(true, 100);
+    env.exec(r#"
+        A_Admin.AdvanceTime(11)
+        HonorFrame_Queue()
+        assert(GetBattlefieldStatus(1) == 'none', 'an expired brawl')
+    "#).unwrap();
+    supply(true, 111);
+    env.exec(r#"
+        HonorFrame_Queue()
+        local status, name = GetBattlefieldStatus(1)
+        assert(status == 'queued' and name == 'Regular fixture', tostring(status) .. ' ' .. tostring(name))
+    "#).unwrap();
+}
+}

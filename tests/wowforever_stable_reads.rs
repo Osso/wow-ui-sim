@@ -28,10 +28,8 @@ const MONEY_EVENT: &str = r#"
 "#;
 
 #[test]
-fn stable_reads_default_and_restore() {
+fn stable_reads_default() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(DEFAULT_READS).unwrap();
-    env.loader_env().restore_post_cleanup_globals().unwrap();
     env.exec(DEFAULT_READS).unwrap();
 }
 

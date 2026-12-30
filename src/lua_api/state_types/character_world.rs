@@ -21,8 +21,8 @@ pub struct CharacterStats {
     pub agility: f64,
     pub stamina: f64,
     pub intellect: f64,
-    /// Forever-only unseeded spirit; zero is an explicit simulator default.
-    #[cfg(modern_retail_api)]
+    /// Unseeded spirit of Forever and Wrath; zero is an explicit simulator default.
+    #[cfg(any(modern_retail_api, feature = "client-wrath"))]
     pub spirit: f64,
     /// Forever-only explicit row modifiers; zero means no modeled source contributes.
     #[cfg(modern_retail_api)]
@@ -295,6 +295,8 @@ pub struct MovementState {
     pub flying: bool,
     pub falling: bool,
     pub swimming: bool,
+    /// The riding skill (75 to 375), for the speed of a mount. `None`: enough for each mount.
+    pub riding_skill: Option<u32>,
 }
 
 impl MovementState {
@@ -406,7 +408,7 @@ pub struct PlayerState {
     /// None returns no values, a simulator guess for unavailable effective AP.
     #[cfg(feature = "explicit-stat-inputs")]
     pub effective_attack_power: Option<EffectiveAttackPower>,
-    /// Wrath/Forever target owning the last combo input; unused on player-pool profiles.
+    /// Target of the last combo input. Clients without target-bound points do not read it.
     pub combo_points_target_guid: Option<String>,
     pub in_combat: bool,
     pub afk_message: Option<String>,
@@ -416,6 +418,8 @@ pub struct PlayerState {
     pub item_level: f32,
     pub minimum_item_level: i32,
     pub equipped_items: HashMap<i32, EquippedItem>,
+    /// The item that the player uses as ammo. It stays in the bags and is not worn.
+    pub ammo_item_id: Option<u32>,
     pub stats: CharacterStats,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub glancing_inputs: super::super::globals::real::glancing::GlancingInputs,
@@ -899,10 +903,6 @@ pub struct WorldState {
     /// Current mount journal search text. Drives displayed mount APIs.
     pub mount_search_text: String,
     pub mount_filters: crate::c_api::mount_filters::MountFilters,
-    /// Collections journal subsystem availability; reads the profile-pinned
-    /// `C_HeirloomInfo.HeirloomsAvailable` and
-    /// `C_MountJournal.MountEquipmentAvailable` getters on PTR and WowForever.
-    pub collections_availability: crate::c_api::collections_availability::CollectionsAvailability,
     pub pets: Vec<PetData>,
     #[cfg(feature = "client-wowforever")]
     pub(crate) forever_pet_filters: crate::c_api::c_pet_journal::mutations::OwnershipFilters,
@@ -1156,6 +1156,16 @@ impl Default for MacroIconInputs {
             spells: Cow::Borrowed(client.spells),
             items: Cow::Borrowed(client.items),
         }
+    }
+}
+
+impl MacroIconInputs {
+    /// The item icons of `GetMacroItemIconInfo`.
+    pub(crate) fn item_icons(&self) -> &[i32] {
+        #[cfg(feature = "client-wrath")]
+        return crate::macro_icon_catalog::item_icons();
+        #[cfg(not(feature = "client-wrath"))]
+        &self.items
     }
 }
 

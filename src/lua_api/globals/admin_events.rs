@@ -5,6 +5,8 @@
 //! point in admin.rs imports these as pub(super) and weaves
 //! them into the A_Admin TableBuilder chain.
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+use crate::c_api::c_character_creation_customizations::barber;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_bridge::FromStack;
@@ -26,6 +28,8 @@ pub(super) fn fire_event_admin(state: &mut LuaState) -> LuaResult<u32> {
     if event_name == "CONFIRM_TALENT_WIPE" {
         super::real::talent_wipe::stage_offer(state, &event_args)?;
     }
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    barber::before_host_event(state, &event_name)?;
     if event_name == "COMBAT_TEXT_UPDATE" {
         crate::c_api::c_combat_text::dispatch_supplied_event(state, &event_args)?;
     } else {
@@ -35,6 +39,8 @@ pub(super) fn fire_event_admin(state: &mut LuaState) -> LuaResult<u32> {
         #[cfg(feature = "client-wowforever")]
         super::instance_info::apply_supplied_mirror_event(state, &event_name)?;
     }
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    barber::after_host_event(state, &event_name)?;
     Ok(0)
 }
 

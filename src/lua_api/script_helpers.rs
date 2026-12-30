@@ -703,6 +703,22 @@ pub fn get_scripts_for_dispatch(
     scripts
 }
 
+/// Whether the frame has a function of any binding for this script now.
+pub(crate) fn has_dispatch_script(
+    state: &mut LuaState,
+    widget_id: u64,
+    handler_name: &str,
+) -> bool {
+    let key = script_handler_key_ref(state, handler_name);
+    [
+        ScriptBinding::Precall,
+        ScriptBinding::Normal,
+        ScriptBinding::Postcall,
+    ]
+    .into_iter()
+    .any(|binding| get_script_binding_ref(state, widget_id, key, binding).is_some())
+}
+
 /// Put the scripts and arguments of one dispatch on the Lua stack and give the old top, which the
 /// caller restores after the last script. A script can replace a later one and collect garbage;
 /// the stack keeps the values that only Rust holds alive.

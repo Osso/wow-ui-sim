@@ -248,22 +248,24 @@ fn supplied_titles_second_set_replaces_first() {
 
 const TITLES_BEFORE_PATIENT: &str = r#"
     assert(A_Admin.SetPlayerTitles ~= nil, 'titles setter must exist on Forever')
-    -- Exact initial state: the five seeded titles, none selected.
-    assert(GetNumTitles() == 5, 'initial titles: ' .. titleNames())
-    assert(titleNames() == "the Patient|the Explorer|Champion of the Naaru|Hand of A'dal|the Argent Champion",
-        'initial title names: ' .. titleNames())
+    -- Initial state: three known titles of CharTitles 1.60.1.70707, none selected.
+    assert(GetNumTitles() == 39, 'initial titles: ' .. titleNames())
+    local initial = knownTitleNames()
+    assert(initial == '       |Private|Corporal|Master Angler', 'initial title names: ' .. initial)
     assert(GetCurrentTitle() == -1, 'initial current title')
-    assert(GetTitleName(1) == 'the Patient' and IsTitleKnown(1), 'seeded title 1 known')
+    assert(GetTitleName(8) == 'Private' and IsTitleKnown(8), 'seeded title 8 known')
+    assert(GetTitleName(1) == nil and not IsTitleKnown(1), 'title 1 is not known')
 "#;
 
 const TITLES_BEFORE_NIGHTFALL: &str = r#"
     assert(A_Admin.SetPlayerTitles ~= nil, 'titles setter must exist on Forever')
-    -- Exact initial state: the five seeded titles, none selected.
-    assert(GetNumTitles() == 5, 'initial titles: ' .. titleNames())
-    assert(titleNames() == "the Patient|the Explorer|Champion of the Naaru|Hand of A'dal|the Argent Champion",
-        'initial title names: ' .. titleNames())
+    -- Initial state: three known titles of CharTitles 1.60.1.70707, none selected.
+    assert(GetNumTitles() == 39, 'initial titles: ' .. titleNames())
+    local initial = knownTitleNames()
+    assert(initial == '       |Private|Corporal|Master Angler', 'initial title names: ' .. initial)
     assert(GetCurrentTitle() == -1, 'initial current title')
-    assert(GetTitleName(1) == 'the Patient' and IsTitleKnown(1), 'seeded title 1 known')
+    assert(GetTitleName(8) == 'Private' and IsTitleKnown(8), 'seeded title 8 known')
+    assert(GetTitleName(1) == nil and not IsTitleKnown(1), 'title 1 is not known')
 "#;
 
 const TITLES_ROUTE_PATIENT: &str = r#"

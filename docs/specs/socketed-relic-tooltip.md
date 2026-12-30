@@ -45,8 +45,18 @@ truncates toward zero, floors at 1, and applies the `ItemBonusListLevelDelta` ro
 whose `ItemLevelDelta` equals that value exactly. A miss skips the effect.
 
 The published number is the Type 42 absolute-level selection, not the Type 1
-level sum. In the pinned 70391 data every effect-11 and delta list carries only
-Type 1 rows, so base relic tooltips show no item-level number.
+level sum. In the pinned 70391 data the delta lists carry only Type 1 rows, and the
+effect-11 lists of the gems rows of the Types 1, 2, 4, 9 and 23, so base relic
+tooltips show no item-level number. The fresh accumulator has ten free stat slots
+for Type 2: all stat IDs are -1 and all values are 0 (VERIFIED on Retail, clean-room
+answer 481). A Type 2 row takes the slot with its stat, else the first free slot. A
+slot is free without a valid stat ID (0 to 141) or with only zero values (VERIFIED,
+answer 481).
+
+A Type 2 row that finds no slot, or has a stat ID outside 0 to 141, ends its list and
+the list that named it with Type 50. The rows before it stay and the next lists still
+run (VERIFIED, answer 481; INFERRED for the bonus lists of an item). No list of the
+Retail data reaches this.
 
 ## Data and profiles
 

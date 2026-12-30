@@ -13,6 +13,7 @@ use super::scaling;
 use super::tables::{self, BonusRow};
 use super::{ItemDescriptor, unknown};
 use crate::items::ItemInfo;
+use std::ops::ControlFlow;
 
 const DEFAULT_PRIORITY: i32 = i32::MAX;
 
@@ -82,7 +83,8 @@ impl Accumulator {
             quality_applied: false,
             required_level: None,
             base_required_level: 0,
-            stats: [(0, 0); 10],
+            // A negative ID is a free slot, as in `ItemInfo`.
+            stats: [(-1, 0); 10],
             family: Family {
                 priority: DEFAULT_PRIORITY,
                 curve: 0,
@@ -216,7 +218,7 @@ pub(super) fn apply_contribution_list(
     list_id: u32,
     accumulator: &mut Accumulator,
 ) -> Result<(), String> {
-    apply_list(list_id, accumulator, 0)
+    apply_list(list_id, accumulator, 0).map(drop)
 }
 
 pub(super) fn apply(
@@ -227,7 +229,7 @@ pub(super) fn apply(
     let mut accumulator = Accumulator::new(item);
     if let Some(context) = &descriptor.bonus_context {
         for list_id in &context.bonus_list_ids {
-            apply_list(*list_id, &mut accumulator, 0)?;
+            let _ = apply_list(*list_id, &mut accumulator, 0)?;
         }
     }
     if accumulator.quality_applied {
@@ -252,7 +254,13 @@ pub(super) fn apply(
     Ok(())
 }
 
-fn apply_list(list_id: u32, accumulator: &mut Accumulator, depth: u8) -> Result<(), String> {
+/// `Break` when a row ended the list. The rows before it stay, and the next list of the item or
+/// relic still runs (clean-room answer 481, VERIFIED for a relic, INFERRED for an item).
+fn apply_list(
+    list_id: u32,
+    accumulator: &mut Accumulator,
+    depth: u8,
+) -> Result<ControlFlow<()>, String> {
     let rows = tables::bonus_rows(list_id);
     // WM97c: the 70391 base export has no repeated OrderIndex within a parent, and
     // the native sort is not stable for larger ranges. A duplicate is therefore a
@@ -262,16 +270,30 @@ fn apply_list(list_id: u32, accumulator: &mut Accumulator, depth: u8) -> Result<
             "bonus list {list_id} repeats OrderIndex; native order is not stable (WM97c)"
         )));
     }
-    for row in rows {
-        apply_row(row, accumulator, depth)?;
-    }
-    Ok(())
+    apply_rows(rows, accumulator, depth)
 }
 
-fn apply_row(row: &BonusRow, accumulator: &mut Accumulator, depth: u8) -> Result<(), String> {
+fn apply_rows(
+    rows: &[BonusRow],
+    accumulator: &mut Accumulator,
+    depth: u8,
+) -> Result<ControlFlow<()>, String> {
+    for row in rows {
+        if apply_row(row, accumulator, depth)?.is_break() {
+            return Ok(ControlFlow::Break(()));
+        }
+    }
+    Ok(ControlFlow::Continue(()))
+}
+
+fn apply_row(
+    row: &BonusRow,
+    accumulator: &mut Accumulator,
+    depth: u8,
+) -> Result<ControlFlow<()>, String> {
     match row.kind {
         1 => apply_level_delta(row, accumulator),
-        2 => apply_stat(row, accumulator)?,
+        2 => return Ok(apply_stat(row, accumulator)),
         3 => apply_quality(row, accumulator),
         8 => apply_required_level_add(row, accumulator),
         18 => apply_required_level_min(row, accumulator),
@@ -280,14 +302,14 @@ fn apply_row(row: &BonusRow, accumulator: &mut Accumulator, depth: u8) -> Result
         42 => apply_base_level(row, accumulator),
         48 => offer_offset_family(row, accumulator),
         49 | 51 => apply_family_config_row(row, accumulator)?,
-        50 => apply_nested_list(row, accumulator, depth)?,
+        50 => return apply_nested_list(row, accumulator, depth),
         52 => accumulator.squish.offer(row.values[3], row.values),
         53 => accumulator
             .pre_conversion
             .offer(row.values[1], row.values[0]),
         _ => {}
     }
-    Ok(())
+    Ok(ControlFlow::Continue(()))
 }
 
 fn apply_level_delta(row: &BonusRow, accumulator: &mut Accumulator) {
@@ -349,7 +371,7 @@ fn apply_nested_list(
     row: &BonusRow,
     accumulator: &mut Accumulator,
     depth: u8,
-) -> Result<(), String> {
+) -> Result<ControlFlow<()>, String> {
     if depth > 0 {
         return Err(unknown(format!(
             "bonus list {list_id} nests Type 50 deeper than one level (native fatal status 16)",
@@ -369,29 +391,33 @@ impl Family {
     }
 }
 
-/// WM97b Type 2: stat ID 0..=141, percentage accumulates with 32-bit wrap.
-fn apply_stat(row: &BonusRow, accumulator: &mut Accumulator) -> Result<(), String> {
+/// A slot without a valid stat, or with a stat of zero percent (clean-room answer 481). The client
+/// also asks for a socket percentage of zero: no Retail or PTR item has one without a percent.
+fn is_free_slot((stat_id, percent): &(i16, u16)) -> bool {
+    !(0..=141).contains(stat_id) || *percent == 0
+}
+
+/// WM97b Type 2: the percentage accumulates with 32-bit wrap. A stat ID outside 0 to 141 and a
+/// full set of slots end the list (answer 481).
+fn apply_stat(row: &BonusRow, accumulator: &mut Accumulator) -> ControlFlow<()> {
     let stat_id = row.values[0];
     if !(0..=141).contains(&stat_id) {
-        return Ok(());
+        return ControlFlow::Break(());
     }
-    let slot = accumulator
-        .stats
+    let stats = &mut accumulator.stats;
+    let Some(slot) = stats
         .iter()
         .position(|(id, _)| i32::from(*id) == stat_id)
-        .or_else(|| accumulator.stats.iter().position(|(id, _)| *id < 0))
-        .ok_or_else(|| {
-            unknown(format!(
-                "bonus row {} Type 2 finds no free stat slot (native fatal status)",
-                row.row_id
-            ))
-        })?;
-    let accumulated = i32::from(accumulator.stats[slot].1).wrapping_add(row.values[1]);
-    accumulator.stats[slot] = (
+        .or_else(|| stats.iter().position(is_free_slot))
+    else {
+        return ControlFlow::Break(());
+    };
+    let accumulated = i32::from(stats[slot].1).wrapping_add(row.values[1]);
+    stats[slot] = (
         stat_id as i16,
         accumulated.clamp(0, i32::from(u16::MAX)) as u16,
     );
-    Ok(())
+    ControlFlow::Continue(())
 }
 
 /// WM97b Types 11/13: Value_1 priority, Value_2 tuning, Value_3 player curve.
@@ -472,4 +498,81 @@ fn apply_config(accumulator: &mut Accumulator) -> Result<(), String> {
     }
     accumulator.family.era = config.squish_era_id;
     Ok(())
+}
+
+#[cfg(all(test, any(feature = "client-retail", feature = "client-ptr")))]
+mod tests {
+    use super::*;
+
+    /// Hellscream's Reach Tabard: stat 0 with zero percent in all ten slots.
+    const TABARD: u32 = 63378;
+
+    #[test]
+    fn a_stat_takes_the_first_slot_with_only_zero_values() {
+        // Made link (UNKNOWN in the game): lists 509 and 503 have stat 7 with 79 and stat 5 with 53.
+        let item = crate::items::get_item(TABARD).unwrap();
+        assert_eq!(item.stat_modifier_bonus_stat, [0; 10]);
+        let mut accumulator = Accumulator::new(item);
+        for list in [509, 503, 509] {
+            assert!(apply_list(list, &mut accumulator, 0).unwrap().is_continue());
+        }
+        assert_eq!(accumulator.stats[..3], [(7, 158), (5, 53), (0, 0)]);
+    }
+
+    /// A made row: no list of the client reaches the end of the stat slots.
+    fn row(kind: u8, values: [i32; 4]) -> BonusRow {
+        BonusRow {
+            list_id: 0,
+            order_index: 0,
+            kind,
+            values,
+        }
+    }
+
+    /// Ten stats with a percentage: 20 to 29.
+    fn full_accumulator() -> Accumulator {
+        let mut accumulator = Accumulator::empty();
+        for (stat_id, slot) in (20..).zip(&mut accumulator.stats) {
+            *slot = (stat_id, 1);
+        }
+        accumulator
+    }
+
+    #[test]
+    fn a_stat_without_a_slot_ends_its_list_and_keeps_the_rows_before_it() {
+        let mut accumulator = full_accumulator();
+        let rows = [
+            row(1, [5, 0, 0, 0]),
+            row(2, [20, 2, 0, 0]),
+            row(2, [40, 2, 0, 0]),
+            row(1, [7, 0, 0, 0]),
+        ];
+        assert!(apply_rows(&rows, &mut accumulator, 0).unwrap().is_break());
+        assert_eq!(
+            (accumulator.level_delta, accumulator.stats[0]),
+            (5, (20, 3))
+        );
+        assert_eq!(accumulator.stats[9], (29, 1));
+    }
+
+    #[test]
+    fn a_stat_outside_the_range_ends_its_list() {
+        for stat_id in [-1, 142] {
+            let mut accumulator = Accumulator::empty();
+            let rows = [row(2, [stat_id, 9, 0, 0]), row(1, [7, 0, 0, 0])];
+            assert!(apply_rows(&rows, &mut accumulator, 0).unwrap().is_break());
+            assert_eq!(
+                (accumulator.level_delta, accumulator.stats),
+                (0, [(-1, 0); 10])
+            );
+        }
+    }
+
+    #[test]
+    fn a_nested_list_without_a_slot_ends_the_list_that_names_it() {
+        let mut accumulator = full_accumulator();
+        let rows = [row(50, [509, 0, 0, 0]), row(1, [7, 0, 0, 0])];
+        assert!(apply_rows(&rows, &mut accumulator, 0).unwrap().is_break());
+        assert_eq!(accumulator.level_delta, 0);
+    }
 }

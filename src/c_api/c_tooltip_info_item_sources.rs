@@ -3,7 +3,9 @@
 //! Quest row-to-item mapping follows FrameXML consumers by inference.
 
 use crate::c_api::quest_readiness::active_dialog_quest_id;
-use crate::c_api::tooltip_getter_args::one_based_index;
+use crate::c_api::tooltip_getter_args::{
+    one_based_index, optional_bool, optional_signed, slot_number,
+};
 use crate::lua_api::globals::missing_surface::tooltip_info::tooltip_for_item_context;
 use crate::lua_api::globals::real::quest_reward_reads::quest_item_id;
 use crate::lua_api::methods::borrow_state;
@@ -13,12 +15,14 @@ use rilua::vm::state::LuaState;
 
 const QUEST_ITEM_USAGE: &str =
     "Usage: local data = C_TooltipInfo.GetQuestItem(type, itemIndex [, allowCollectionText])";
-const QUEST_LOG_ITEM_USAGE: &str = "Usage: local data = C_TooltipInfo.GetQuestLogItem(type, itemIndex [, questID [, allowCollectionText]])";
+const QUEST_LOG_ITEM_USAGE: &str = "Usage: local data = C_TooltipInfo.GetQuestLogItem(type, itemIndex [, questID, allowCollectionText])";
+
+const GUILD_BANK_USAGE: &str = "Usage: local data = C_TooltipInfo.GetGuildBankItem(tab, slot)";
 
 pub(crate) fn get_quest_item(state: &mut LuaState) -> LuaResult<u32> {
     let selector = String::from_stack(state, 1)?.to_ascii_lowercase();
     let index = one_based_index(state, 2, QUEST_ITEM_USAGE)?;
-    let _allow_collection_text = Option::<bool>::from_stack(state, 3)?;
+    let _allow_collection_text = optional_bool(state, 3, QUEST_ITEM_USAGE)?;
     let Some(index) = index else { return Ok(0) };
     if selector == "required" {
         let Some(item_id) = required_item_id(state, index)? else {
@@ -61,8 +65,8 @@ fn missing_required_item_id(name: &str) -> Option<u32> {
 pub(crate) fn get_quest_log_item(state: &mut LuaState) -> LuaResult<u32> {
     let selector = String::from_stack(state, 1)?.to_ascii_lowercase();
     let index = one_based_index(state, 2, QUEST_LOG_ITEM_USAGE)?;
-    let requested_quest = Option::<i32>::from_stack(state, 3)?;
-    let _allow_collection_text = Option::<bool>::from_stack(state, 4)?;
+    let requested_quest = optional_signed(state, 3, QUEST_LOG_ITEM_USAGE)?;
+    let _allow_collection_text = optional_bool(state, 4, QUEST_LOG_ITEM_USAGE)?;
     let Some(index) = index else { return Ok(0) };
     let quest_id = match requested_quest {
         Some(id) => Some(id),
@@ -80,8 +84,8 @@ pub(crate) fn get_quest_log_item(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn get_guild_bank_item(state: &mut LuaState) -> LuaResult<u32> {
-    let tab = i32::from_stack(state, 1)?;
-    let slot = i32::from_stack(state, 2)?;
+    let tab = slot_number(state, 1, GUILD_BANK_USAGE)?;
+    let slot = slot_number(state, 2, GUILD_BANK_USAGE)?;
     let item_id = borrow_state(state)?
         .guild_bank_items
         .get(&(tab, slot))

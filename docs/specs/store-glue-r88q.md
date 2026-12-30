@@ -111,3 +111,7 @@ UNKNOWN: nondefault locale/non-ASCII classification, embedded-NUL bounds, short 
 Prior R88q fixtures used arbitrary resolved text aliases while grammar was UNKNOWN. Their logical A/B/absent records now use valid Player strings; numeric argument 17/29 still verifies type acceptance and ignored extras but no longer invents raw-number alias lookup. Backed Opaque lookup uses the exact native prefix and typed keys. These corrections cite R88w.w2, not a weakening to accommodate producer failures.
 
 Five new optional original-consumer selectors independently exercise two distinct backed records plus absence before assertion: ordinary normalization, quoted Player examples, Party/LMMParty, Opaque wrapping/fallback, and bounded limits. Parser unit tests are supplemental coverage, not independent RED proofs. PTR/Forever applicability remains INFERRED under the previously isolated ACTIVE gate.
+
+## Known limit: two lists of modal glue windows on Mists, Era and Anniversary
+
+`Blizzard_GlueParent` runs in the public and in the secure environment, so its local list `modalFrames` exists twice. When the store is open over another modal glue window, closing the store hides the shared `GlueParent.BlockingFrame` although the other window is still open. The native behavior is UNKNOWN.

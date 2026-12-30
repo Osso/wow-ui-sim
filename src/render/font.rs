@@ -635,9 +635,8 @@ impl WowFontSystem {
             let stripped = crate::render::strip_wow_markup(text);
             return self.measure_text_width(&stripped, face);
         }
-        let line_height = line_height(face.size, face.rule).unwrap_or(face.size);
         let measure = |before, piece: &str| self.measured_line_width((before, piece), face);
-        widest_line_width(text, (line_height, face.line_start()), measure)
+        widest_line_width(text, (face.icon_metrics(), face.line_start()), measure)
     }
 
     /// Height of text that may hold WoW escapes. Text with inline `|T`/`|A`
@@ -650,7 +649,8 @@ impl WowFontSystem {
         spacing: f32,
     ) -> f32 {
         if crate::render::inline_markup::has_inline_icons(text) {
-            let lines = self.lay_out_markup(text, face, wrap);
+            let breaks = cosmic_text::Wrap::WordOrGlyph;
+            let lines = self.lay_out_markup(text, face, (wrap.into(), breaks));
             let spacing =
                 line_metrics(face.size, spacing, face.rule).map_or(0.0, |line| line.spacing);
             return lines.map_or(0.0, |block| block.total_height(spacing));
@@ -659,14 +659,14 @@ impl WowFontSystem {
         self.measure_text_height(&stripped, face, wrap, spacing)
     }
 
-    /// The lines of text with inline icons, broken where drawing breaks them.
+    /// The lines of text with inline icons. With a width they end where `breaks` permits;
+    /// drawing uses `WordOrGlyph`.
     pub(crate) fn lay_out_markup(
         &mut self,
         text: &str,
         face: &TextFace<'_>,
-        wrap: impl Into<Wrap>,
+        (wrap, breaks): (Wrap, cosmic_text::Wrap),
     ) -> Option<InlineBlock> {
-        let wrap = wrap.into();
         let width = wrap.width.filter(|width| *width > 0.0);
         let runs = [InlineTextRun {
             text,
@@ -675,9 +675,8 @@ impl WowFontSystem {
         let spec = InlineLayoutSpec {
             runs: &runs,
             face: *face,
-            icon_scale: 1.0,
             wrap_width: width.unwrap_or(0.0),
-            word_wrap: width.is_some(),
+            breaks: width.map_or(cosmic_text::Wrap::None, |_| breaks),
             max_lines: wrap.max_lines,
             indent: wrap.indent,
         };
@@ -752,6 +751,39 @@ impl WowFontSystem {
             }
         });
         (widths.fold(0.0, f32::max) + face.line_start(), starts.len())
+    }
+
+    /// The widest line and the line count of `text` broken by letters at `width`, as
+    /// the client measures text without word wrap: a line ends before the first letter
+    /// that does not fit and keeps the spaces there (answer 471). INFERRED there: a
+    /// region narrower than the first letter breaks nothing.
+    pub(crate) fn letter_extent(
+        &mut self,
+        text: &str,
+        face: &TextFace<'_>,
+        width: f32,
+    ) -> (f32, usize) {
+        let Some(buffer) = self.shape_text((text, None), face, ShapeLimits::wrapped(None)) else {
+            return (0.0, 0);
+        };
+        let limit = wrap_limit(width, face);
+        let first = buffer.layout_runs().find_map(|run| run.glyphs.first());
+        let breaks = first.is_some_and(|letter| letter.w <= limit);
+        let (mut widest, mut count) = (0.0_f32, 0);
+        for run in buffer.layout_runs() {
+            count += 1;
+            let mut line = 0.0;
+            for glyph in run.glyphs {
+                let is_space = &run.text[glyph.start..glyph.end] == " ";
+                if breaks && line > 0.0 && !is_space && line + glyph.w > limit {
+                    count += 1;
+                    line = 0.0;
+                }
+                line += glyph.w;
+                widest = widest.max(line);
+            }
+        }
+        (widest + face.line_start(), count)
     }
 
     /// Byte starts of wrapped runs, for consumers that measure the resulting ranges.
@@ -1423,6 +1455,7 @@ mod tests {
             outline: crate::widget::TextOutline::None,
             shadow_room: 0,
             rule: LineRule::Pixel { px_per_unit: 1.0 },
+            window: crate::render::inline_markup::WindowShape::STANDARD,
         }
     }
 

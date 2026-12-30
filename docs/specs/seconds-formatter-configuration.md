@@ -12,7 +12,7 @@
 - [x] Formatter identity and stored setter values remain intact; maximum-mode switching is specified below. Retail 12.0.5+, PTR, and Forever formatting use the shared native-duration backend; profiles without that feature retain their existing placeholder behavior. Formatting policy is specified separately in [duration formatting](seconds-formatter-format.md).
 - [x] Both current PTR and earlier retail expose these methods through the existing proxy lookup path.
 - [x] Lowercase `defaultAbbreviation` and `rounding` are ordinary per-instance fields: before assignment they read nil, their values never read native configuration, and writing them does not change `GetDefaultAbbreviation()`/`GetRounding()` or formatting. Methods retain priority and are read-only; clean-room VERIFIED 2026-12-17.
-- [ ] On Retail 12.1.5, initial publication exposes callable ordinary and secure factories with distinct function objects, and simulator post-cleanup restoration keeps existing and newly created formatter objects usable through both environments. VERIFIED — Native evidence establishes the initial function distinction only; it does not establish identity after restoration. This preserves existing profile formatting behavior without adding a fallback or upgrading formatting semantics. Evidence: pr46-49-decomp-answers.md, sections R88g.3.q3.
+- [ ] On Retail 12.1.5, initial publication exposes callable ordinary and secure factories with distinct function objects. VERIFIED — Native evidence establishes the initial function distinction only. This preserves existing profile formatting behavior without adding a fallback or upgrading formatting semantics. Evidence: pr46-49-decomp-answers.md, sections R88g.3.q3.
 
 ### Interval whitespace modes
 
@@ -54,7 +54,6 @@ The pinned [12.1.5 register](../../data/patch-api/sources/12.1.5-register.json) 
 
 - `tests/seconds_formatter_configuration.rs` — independent storage, arity, updates, atomic validation, GC retention, evaluation boundaries, and curve dispatch/errors; grouped `integration` target.
 - `tests/seconds_formatter_native.rs` — opaque identity, `FormatNumber`, actual AuraContainer binding, modeled duration text, locale whitespace, validation, and bounded secret/curve handoffs.
-- `src/lua_api/workarounds/temporary/environment_cleanup_restore.rs::tests::post_cleanup_restore_preserves_seconds_formatter_namespace_and_factory` — initial availability, public/secure identity, and existing/new formatter behavior across the actual restoration entry point.
 
 Focused development proof at `89fced131`: three new tests failed before implementation; the complete `seconds_formatter_configuration::` group passes six tests per profile with `--test integration --offline --no-default-features --features sound,gui,client-<ptr|retail>`. This includes the three existing configuration regressions. No broad, check, readability, or audit-artifact gates were run.
 

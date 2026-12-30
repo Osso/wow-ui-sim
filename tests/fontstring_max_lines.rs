@@ -9,6 +9,7 @@ use std::rc::Rc;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::render::font::{LineRule, TextFace, WowFontSystem};
 use wow_ui_sim::render::glyph::GlyphAtlas;
+use wow_ui_sim::render::inline_markup::WindowShape;
 use wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX;
 use wow_ui_sim::render::single_line::{Line, drawn_line};
 use wow_ui_sim::widget::TextOutline;
@@ -324,6 +325,16 @@ fn line_count_and_string_height_count_their_own_lines() {
         local full = anchored:GetStringHeight()
         assert(count > 2 and math.abs(full - count * line) < 0.5, "anchored: " .. full)
 
+        local low = UIParent:CreateFontString(nil, "ARTWORK")
+        low:SetFont("Fonts\\FRIZQT__.TTF", 14, "")
+        low:SetPoint("TOP", UIParent, "CENTER", 0, line / 2)
+        low:SetPoint("BOTTOM", UIParent, "CENTER", 0, -line / 2)
+        low:SetWidth(200)
+        low:SetText(string.rep("Quests ", 12))
+        full = low:GetStringHeight()
+        assert(low:GetNumLines() == count, "low: lines " .. low:GetNumLines())
+        assert(math.abs(full - count * line) < 0.5, "low: " .. full)
+
         anchored:SetText(string.rep("a\n", 1100))
         assert(anchored:GetNumLines() == 1024, anchored:GetNumLines())
         "#,
@@ -424,7 +435,7 @@ fn word_wrap_off_draws_one_line_and_marks_a_lost_line() {
     assert_draws(&env, "OneLineHeight", (text, "first..."), "one");
     assert_draws(&env, "TwoLineHeight", (text, "first"), "two");
     assert_draws(&env, "AutomaticHeight", (text, "first..."), "auto");
-    assert_draws(&env, "BarEscape", ("first|nsecond", "first..."), "auto");
+    assert_draws(&env, "BarEscape", ("first|nsecond", "first||..."), "auto");
     assert_draws(&env, "NewlineAtTheEnd", (r"first\n", "first"), "one");
 }
 
@@ -623,6 +634,7 @@ const FACE: TextFace<'static> = TextFace {
     outline: TextOutline::None,
     shadow_room: 0,
     rule: LineRule::Pixel { px_per_unit: 1.0 },
+    window: WindowShape::STANDARD,
 };
 
 fn text_width(text: &str) -> f32 {
@@ -660,7 +672,7 @@ fn dots(text: &str, kept: usize) -> (String, Option<usize>) {
 }
 
 #[test]
-fn the_cut_falls_between_whole_characters_and_escapes() {
+fn the_cut_falls_between_whole_characters_color_codes_and_links() {
     assert_eq!(
         cut("|cffff0000Questing|r in Northrend", "Quest...", 0.0),
         dots("|cffff0000Quest...|r", 5)
@@ -670,14 +682,172 @@ fn the_cut_falls_between_whole_characters_and_escapes() {
         dots("|cffff0000|Hquest:1|h[Que...|h|r", 4)
     );
     assert_eq!(cut("éééééééééé", "ééé...", 0.0), dots("ééé...", 3));
-    // The icon is 14 units wide: two units do not hold the "Q" after it.
+    // The icon is 14 * 14 / 11.2 = 17.5 units wide: two units do not hold the
+    // "Q" after it.
     let icon = r"|TInterface\Icons\Temp:14|t";
     assert_eq!(
-        cut(&format!("{icon}Questing in Northrend"), "...", 16.0),
+        cut(&format!("{icon}Questing in Northrend"), "...", 19.5),
         dots(&format!("{icon}..."), 0)
     );
     // A lost newline line removes characters until "..." fits.
     assert_eq!(cut("first\nsecond", "fir...", 0.0), dots("fir...", 3));
+}
+
+// Answer 420 (B 1): the cut takes `|n` apart, and its bar is a letter. A line
+// feed leaves nothing.
+#[test]
+fn the_cut_leaves_the_bar_of_a_newline_escape() {
+    assert_eq!(cut("first|nsecond", "first|...", 1.0), dots("first|...", 6));
+    assert_eq!(cut("first|nsecond", "first...", 0.5), dots("first...", 5));
+    assert_eq!(cut("first\nsecond", "first|...", 1.0), dots("first...", 5));
+    let wrapped = drawn("first|nsecond", 500.0, (1, true, false));
+    assert_eq!(wrapped, dots("first|...", 6));
+}
+
+// Answer 420 (B 1): with two permitted lines the dots go on line 2, which is not
+// drawn with word wrap off. Line 1 fills the width, so "first..." does not fit.
+#[test]
+fn a_too_wide_second_line_leaves_the_first_line_whole() {
+    let two_lines = |text, word_wrap| drawn(text, text_width("first") + 1.0, (2, word_wrap, false));
+    for text in ["first|nsecond line", "first\nsecond line"] {
+        assert_eq!(two_lines(text, false), ("first".to_string(), None));
+    }
+    let (wrapped, kept) = two_lines("first|nQuestingInNorthrend", true);
+    assert!(
+        wrapped.starts_with("first|n") && wrapped.ends_with("..."),
+        "{wrapped}"
+    );
+    assert!(kept.is_some_and(|kept| kept >= 6), "{kept:?}");
+    let (first, kept) = two_lines("first line|nsecond", false);
+    assert!(first.ends_with("...") && kept.is_some(), "{first}");
+}
+
+// Answer 420 (B 4).
+#[test]
+fn the_cut_keeps_a_doubled_bar_as_one_letter() {
+    assert_eq!(cut("a||bcdefgh", "a|...", 0.5), dots("a||...", 2));
+}
+
+// Answers 206 (5a) and 419 (4): the client takes an icon escape apart from its
+// end, and its remaining characters are letters. The icon is 80 units wide.
+#[test]
+fn the_cut_goes_through_an_icon_escape() {
+    let icon = r"|TInterface\Icons\Temp:64|t";
+    assert_eq!(cut(icon, "...", 1.0), dots("...", 0));
+    assert_eq!(cut(icon, "|...", 1.0), dots("|...", 1));
+    assert_eq!(cut(icon, "|TInt...", 1.0), dots("|TInt...", 5));
+    assert_eq!(
+        cut(&format!("ok {icon} on"), "ok |T...", 1.0),
+        dots("ok |T...", 5)
+    );
+    assert_eq!(cut("|A:icon:64:64|a", "|A:i...", 1.0), dots("|A:i...", 4));
+    // The color and the link stay open up to the dots.
+    assert_eq!(
+        cut(&format!("|cffff0000|Hquest:1|h{icon}|h|r"), "|TIn...", 1.0),
+        dots("|cffff0000|Hquest:1|h|TIn...|h|r", 4)
+    );
+    // Without its end the escape is text from the start.
+    assert_eq!(cut("|TInterface", "|TInt...", 1.0), dots("|TInt...", 5));
+}
+
+// Answer 417 (points 2 and 4), for the arrow of a dropdown: in a 4:3 window an
+// icon of 16 is 14.29 units wide at font 10 and 17.14 at font 12, also as the
+// first item.
+#[test]
+fn an_icon_is_cut_only_when_its_scaled_width_leaves_the_box() {
+    let is_cut = |size: f32| {
+        let line = Line {
+            text: r"|TInterface\Buttons\Arrow:16:16|t",
+            face: TextFace { size, ..FACE },
+            width: Some(15.0),
+            lines: 1,
+            word_wrap: false,
+            non_space_wrap: false,
+            indent: 0.0,
+        };
+        drawn_line(&mut fixed_fonts(), &line).cut.is_some()
+    };
+    assert!(!is_cut(10.0));
+    assert!(is_cut(12.0));
+}
+
+// The same case by `IsTruncated()`, which lays out the text as drawing does
+// (answers 203 (a) and 417, point 5), with a font system and without one.
+#[test]
+fn an_icon_alone_is_truncated_exactly_when_it_is_cut() {
+    let plain = WowLuaEnv::new().unwrap();
+    let shaped = WowLuaEnv::new().unwrap();
+    use_fonts(&shaped);
+    for env in [plain, shaped] {
+        env.set_screen_size(1024.0, 768.0);
+        env.exec(
+            r#"
+            local function is_truncated(font, wrap, text)
+                local fs = UIParent:CreateFontString(nil, "ARTWORK")
+                fs:SetFont("Fonts\\FRIZQT__.TTF", font, "")
+                fs:SetPoint("CENTER")
+                fs:SetSize(15, 10)
+                fs:SetWordWrap(wrap)
+                fs:SetText(text)
+                return fs:IsTruncated()
+            end
+            local icon = "|TInterface\\Buttons\\Arrow:16:16|t"
+            for _, wrap in ipairs({ false, true }) do
+                assert(not is_truncated(10, wrap, icon), "14.29 units in 15")
+                assert(is_truncated(12, wrap, icon), "17.14 units in 15")
+                assert(not is_truncated(12, wrap, ""), "no text")
+                assert(not is_truncated(12, wrap, "|cffff0000|r"), "only a color")
+            end
+            "#,
+        )
+        .unwrap();
+    }
+}
+
+// Answer 419: the written text counts, so escapes alone are one line. An icon
+// that the cut removes does not raise it. With a font system and without one.
+#[test]
+fn text_of_only_escapes_has_one_line() {
+    let plain = WowLuaEnv::new().unwrap();
+    let shaped = WowLuaEnv::new().unwrap();
+    use_fonts(&shaped);
+    for env in [plain, shaped] {
+        env.set_screen_size(1024.0, 768.0);
+        env.exec(
+            r#"
+            local function check(font, text, lines, height, truncated)
+                local fs = UIParent:CreateFontString(nil, "ARTWORK")
+                fs:SetFont("Fonts\\FRIZQT__.TTF", font, "")
+                fs:SetPoint("CENTER")
+                fs:SetWidth(15)
+                fs:SetWordWrap(false)
+                fs:SetText(text)
+                local case = font .. " " .. text .. ": "
+                assert(fs:GetNumLines() == lines, case .. fs:GetNumLines())
+                local line = fs:GetLineHeight()
+                local expected = height == "line" and line or height
+                local actual = fs:GetStringHeight()
+                assert(math.abs(actual - expected) < 0.5, case .. actual)
+                assert(fs:IsTruncated() == truncated, case .. "truncated")
+                return line
+            end
+            local icon = "|TInterface\\Buttons\\Arrow:16:16|t"
+            check(12, "|cffff0000|r", 1, "line", false)
+            check(12, "", 0, 0, false)
+            local line = check(12, icon, 1, "line", true)
+            assert(line < 17, "the icon is higher than a line: " .. line)
+            check(10, icon, 1, 14.29, false)
+
+            local auto = UIParent:CreateFontString(nil, "ARTWORK")
+            auto:SetFont("Fonts\\FRIZQT__.TTF", 12, "")
+            auto:SetPoint("CENTER")
+            auto:SetText("|cffff0000|r")
+            assert(math.abs(auto:GetHeight() - auto:GetLineHeight()) < 0.5, auto:GetHeight())
+            assert(auto:GetStringWidth() == 0, auto:GetStringWidth())
+            "#,
+        )
+        .unwrap();
+    }
 }
 
 // Answer 206 (5b): the dots take the color of their position in the source.

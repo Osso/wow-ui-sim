@@ -90,3 +90,19 @@ fn movement_commands_of_the_client_run() {
     env.send_key_press("F7", None).expect("run");
     assert!(env.state().borrow().player.movement.moving);
 }
+
+#[test]
+fn the_stock_binding_of_the_left_button_clicks_the_world() {
+    let env = panel_env();
+    env.exec(
+        r#"
+        clicks = {}
+        hooksecurefunc("CameraOrSelectOrMoveStart", function() table.insert(clicks, "start") end)
+        hooksecurefunc("CameraOrSelectOrMoveStop", function() table.insert(clicks, "stop") end)
+        RunBinding("CAMERAORSELECTORMOVE", "down")
+        RunBinding("CAMERAORSELECTORMOVE", "up")
+        assert(table.concat(clicks, ",") == "start,stop", table.concat(clicks, ","))
+        "#,
+    )
+    .expect("world click");
+}

@@ -144,7 +144,7 @@ Host noise: this machine mixes Zen 5 (CPUs 0-3, 12-15, 5.16 GHz) and Zen 5c (3.2
 | `--addons-path DIR` | Exclusive third-party root; repeat for multiple roots |
 | `--no-saved-vars` | Skip WTF SavedVariables (~18% of load time) |
 | `--delay <ms>` | Delay after startup events (dump-tree/screenshot); followed by one OnUpdate tick carrying the slept time and the timers that came due, before `--exec-lua` runs |
-| `--exec-lua "code"` | Execute Lua after startup; prefix with `@` to load file |
+| `--exec-lua "code"` | Execute Lua after startup; prefix with `@` to load file. As in the game, there is no `io` and no `os` (Wrath keeps them): write results with `print`, which goes to stdout for `lua-errors` and to stderr for `dump-tree` and `screenshot` |
 | `--class <NAME|N>` | Select the initial class by case-insensitive name or one-based index |
 | `--spec <NAME|N>` | Select the initial specialization by case-insensitive name or one-based index; uses the startup class when `--class` is absent |
 | `--race <NAME|N>` | Select the initial race by case-insensitive display name/file token or one-based simulator race-list index |

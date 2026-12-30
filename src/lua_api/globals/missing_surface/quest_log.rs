@@ -9,8 +9,9 @@
 //! - `GetWorldQuestInfo(questID)` — returns WorldQuestInfo table or nil.
 //! - `GetAllCompletedQuestIDs()` — returns array of completed quest IDs.
 //! - `GetLogIndexForQuestID(questID)` — returns 1-based index or nil.
+//! - `GetMaxNumQuests()` — returns the number of quest slots.
 //! - `GetMaxNumQuestsCanAccept()` — returns the quest accept cap.
-//! - `GetNumQuestLogEntries()` — returns (shownCount, totalCount).
+//! - `GetNumQuestLogEntries()` — returns (rows with headers, quests).
 //! - `IsComplete(questID)` — returns bool.
 //! - `IsFailed(questID)` — returns bool.
 //! - `IsMetaQuest(questID)` — returns bool.
@@ -30,7 +31,9 @@ use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
-use crate::c_api::c_quest_log::{QuestLogIndexKind, classify_quest_log_index, quest_log_row};
+use crate::c_api::c_quest_log::{
+    MAX_QUESTS, MAX_QUESTS_CAN_ACCEPT, QuestLogIndexKind, classify_quest_log_index, quest_log_row,
+};
 
 pub(super) fn register_quest_log_surface(state: &mut LuaState) -> LuaResult<()> {
     let ns = ensure_namespace(state, "C_QuestLog")?;
@@ -58,7 +61,6 @@ const C_QUEST_LOG_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
     ),
     ("GetMapForQuestPOIs", get_map_for_quest_pois),
     ("GetMaxNumQuests", get_max_num_quests),
-    ("GetMaxNumQuestsCanAccept", get_max_num_quests),
     ("GetNextWaypoint", get_next_waypoint),
     ("GetNextWaypointForMap", get_next_waypoint_for_map),
     ("GetNumQuestObjectives", get_num_quest_objectives),
@@ -286,8 +288,13 @@ fn get_log_index_for_quest_id(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+fn get_max_num_quests(state: &mut LuaState) -> LuaResult<u32> {
+    state.push(Val::Num(MAX_QUESTS as f64));
+    Ok(1)
+}
+
 fn get_max_num_quests_can_accept(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(25.0));
+    state.push(Val::Num(MAX_QUESTS_CAN_ACCEPT as f64));
     Ok(1)
 }
 
@@ -388,11 +395,6 @@ fn is_threat_quest(state: &mut LuaState) -> LuaResult<u32> {
 
 fn is_world_quest(state: &mut LuaState) -> LuaResult<u32> {
     quest_bool_field(state, |e| e.is_world_quest)
-}
-
-fn get_max_num_quests(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(25.0));
-    Ok(1)
 }
 
 fn get_quest_pois(state: &mut LuaState) -> LuaResult<u32> {

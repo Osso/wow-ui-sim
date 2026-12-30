@@ -201,7 +201,10 @@ impl<'a> LoaderEnv<'a> {
         })
     }
 
-    fn generated_values(state: &mut LuaState, args: &[GeneratedChunkArg]) -> Result<[Val; 7]> {
+    fn generated_values(
+        state: &mut LuaState,
+        args: &[GeneratedChunkArg],
+    ) -> Result<super::globals::loader_script_bindings::XmlChunkArguments> {
         let args = if args.is_empty() {
             Val::Nil
         } else {
@@ -294,11 +297,6 @@ impl<'a> LoaderEnv<'a> {
             }
         }
         Ok(())
-    }
-
-    pub fn restore_post_cleanup_globals(&self) -> crate::Result<()> {
-        let mut lua = self.lua.borrow_mut();
-        super::workarounds::restore_post_cleanup_globals(&mut lua, Rc::clone(&self.state))
     }
 
     pub fn create_addon_table(&self) -> Result<Val> {

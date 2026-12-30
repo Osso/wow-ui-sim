@@ -209,18 +209,20 @@ fn equal_level_regions_share_order_across_ordinary_roots() {
 
 #[test]
 fn equal_level_regions_do_not_interleave_across_nested_render_groups() {
-    for group in ["top-level", "flattened", "clipped"] {
+    // At an equal key the group is below the regions of all other frames.
+    for group in ["top-level", "flattened", "frame-buffer", "clipped"] {
         let mut state = equal_level_regions();
         let child = state.widgets.get_mut(2).unwrap();
         match group {
             "top-level" => child.toplevel = true,
             "flattened" => child.flattens_render_layers = true,
+            "frame-buffer" => child.is_frame_buffer = true,
             "clipped" => child.clips_children = true,
             _ => unreachable!(),
         }
         assert_eq!(
             texture_order(&medium_bucket(&mut state)),
-            vec![3, 5, 4, 6],
+            vec![4, 6, 3, 5],
             "{group}"
         );
     }
@@ -247,14 +249,14 @@ fn scroll_child_group_compares_its_own_level_to_outer_regions() {
 }
 
 #[test]
-fn equal_level_region_visibility_repair_matches_full_rebuild() {
+fn equal_level_region_visibility_merge_matches_full_rebuild() {
     let mut state = equal_level_regions();
     let initial = medium_bucket(&mut state);
     for (visible, expected) in [(false, vec![3, 6, 5]), (true, vec![4, 3, 6, 5])] {
         state.set_frame_visible(4, visible);
         assert!(
             state.strata_buckets.is_some(),
-            "must repair the cached bucket"
+            "must keep the cached bucket"
         );
         let repaired = medium_bucket(&mut state);
         assert_eq!(texture_order(&repaired), expected);
@@ -386,11 +388,13 @@ fn nearest_active_toplevel_ancestor_owns_nested_segment() {
     state.widgets.register(regular);
     state.widgets.add_child(1, 54);
 
-    assert_eq!(medium_bucket(&mut state), vec![54, 52, 53, 51, 50]);
+    // Members of the outer group sort by strata, then raised value: the LOW
+    // wrapper, the nested group with its older value, then the raised root.
+    assert_eq!(medium_bucket(&mut state), vec![54, 51, 52, 53, 50]);
 }
 
 #[test]
-fn show_visible_region_repairs_parent_subtree_without_invalidating_buckets() {
+fn show_visible_region_merges_into_the_cached_buckets() {
     let mut state = SimState::default();
     state
         .widgets
@@ -401,17 +405,18 @@ fn show_visible_region_repairs_parent_subtree_without_invalidating_buckets() {
     register_child(&mut state, 5, WidgetType::Texture, 4, true);
     register_child(&mut state, 6, WidgetType::FontString, 1, true);
 
-    assert_eq!(medium_bucket(&mut state), vec![1, 2, 4, 5, 6]);
+    assert_eq!(medium_bucket(&mut state), vec![4, 1, 5, 2, 6]);
     assert!(state.strata_buckets.is_some());
 
     state.set_frame_visible(3, true);
 
     assert!(state.strata_buckets.is_some());
-    assert_eq!(medium_bucket(&mut state), vec![1, 2, 3, 4, 5, 6]);
+    // The region that was shown last is on top of the regions of its frame.
+    assert_eq!(medium_bucket(&mut state), vec![4, 1, 5, 2, 3, 6]);
 }
 
 #[test]
-fn show_visible_child_frame_repairs_parent_subtree_without_invalidating_buckets() {
+fn show_visible_child_frame_merges_its_subtree_into_the_cached_buckets() {
     let mut state = SimState::default();
     state
         .widgets
@@ -427,11 +432,11 @@ fn show_visible_child_frame_repairs_parent_subtree_without_invalidating_buckets(
     state.set_frame_visible(12, true);
 
     assert!(state.strata_buckets.is_some());
-    assert_eq!(medium_bucket(&mut state), vec![10, 11, 12, 13, 14]);
+    assert_eq!(medium_bucket(&mut state), vec![12, 10, 13, 11, 14]);
 }
 
 #[test]
-fn show_root_frame_still_falls_back_to_full_invalidation() {
+fn show_root_frame_merges_into_the_cached_buckets() {
     let mut state = SimState::default();
     state
         .widgets
@@ -440,11 +445,12 @@ fn show_root_frame_still_falls_back_to_full_invalidation() {
 
     state.set_frame_visible(20, true);
 
-    assert!(state.strata_buckets.is_none());
+    assert!(state.strata_buckets.is_some());
+    assert_eq!(medium_bucket(&mut state), vec![20]);
 }
 
 #[test]
-fn show_tooltip_root_appends_without_invalidating_buckets() {
+fn show_tooltip_merges_into_the_cached_buckets() {
     let mut state = SimState::default();
     state
         .widgets
@@ -462,7 +468,7 @@ fn show_tooltip_root_appends_without_invalidating_buckets() {
 
     assert!(
         state.strata_buckets.is_some(),
-        "showing a tooltip root should append to the tooltip bucket without full invalidation"
+        "showing a tooltip should merge it into the tooltip bucket without full invalidation"
     );
     let tooltip_bucket = state
         .strata_buckets
@@ -477,7 +483,7 @@ fn show_tooltip_root_appends_without_invalidating_buckets() {
 }
 
 #[test]
-fn higher_level_modal_covers_nested_text_after_repeated_show_and_bucket_repair() {
+fn higher_level_modal_covers_nested_text_after_repeated_show() {
     let mut state = SimState::default();
     for (id, kind, parent, level) in [
         (1, WidgetType::Frame, None, 0),
@@ -684,6 +690,79 @@ fn pending_anchor_chain() -> SimState {
     state
 }
 
+/// Take or give the point of the target 2. It stands at the origin of its parent,
+/// where a frame without points is computed too: only the validity changes.
+fn set_target_point(state: &mut SimState, placed: bool) {
+    if placed {
+        let point = crate::widget::AnchorPoint::TopLeft;
+        set_dependency_anchor(state, 2, 1, point, (0.0, 0.0));
+    } else {
+        state.widgets.get_mut(2).unwrap().anchors.clear();
+    }
+    state.widgets.mark_anchor_rect_dirty(2);
+}
+
+/// Changes the point of the target, runs `query` and one layout pass. The region 3
+/// behind the target keeps its rectangle and must be marked for draw and hit grid.
+#[track_caller]
+fn assert_validity_change_marks(state: &mut SimState, placed: bool, query: impl Fn(&mut SimState)) {
+    let _ = state.widgets.take_render_dirty_with_ids();
+    state.widgets.drain_hit_grid_dirty();
+    let rect = state.widgets.get(3).unwrap().layout_rect;
+    set_target_point(state, placed);
+    query(state);
+    state.ensure_layout_rects();
+    let region = state.widgets.get(3).unwrap();
+    assert_eq!((region.layout_rect, region.rect_valid), (rect, placed));
+    let (_, drawn) = state.widgets.take_render_dirty_with_ids();
+    assert!(drawn.expect("a list of ids").contains(&3), "draw");
+    assert!(state.widgets.drain_hit_grid_dirty().contains(&3), "hits");
+}
+
+#[test]
+fn a_region_that_changes_only_its_validity_is_drawn_and_hit_tested_again() {
+    let queries: [fn(&mut SimState); 3] = [
+        |_| (),
+        |state| state.resolve_queried_layout(2),
+        |state| {
+            state.resolve_queried_layout(2);
+            state.resolve_queried_layout(3);
+        },
+    ];
+    let mut state = pending_anchor_chain();
+    state.ensure_layout_rects();
+    for lost in queries {
+        for returned in queries {
+            assert_validity_change_marks(&mut state, false, lost);
+            assert_validity_change_marks(&mut state, true, returned);
+        }
+    }
+}
+
+/// The script measured the new region, so no pass visits it before it loses its place.
+#[test]
+fn a_region_measured_before_its_first_pass_is_marked_when_it_loses_its_place() {
+    let mut state = pending_anchor_chain();
+    for id in [1, 2, 3] {
+        state.resolve_queried_layout(id);
+    }
+    state.ensure_layout_rects();
+    assert_validity_change_marks(&mut state, false, |_| ());
+}
+
+#[test]
+fn a_query_that_changes_nothing_marks_nothing() {
+    let mut state = pending_anchor_chain();
+    state.ensure_layout_rects();
+    let _ = state.widgets.take_render_dirty_with_ids();
+    state.widgets.drain_hit_grid_dirty();
+    state.resolve_queried_layout(3);
+    assert!(!state.widgets.has_dirty_frames());
+    assert!(state.widgets.drain_hit_grid_dirty().is_empty());
+    assert!(state.pending_hit_grid_changes.is_empty());
+    assert_eq!(state.widgets.layout_work_count(), 0);
+}
+
 #[test]
 fn bulk_initial_layout_does_not_spuriously_requeue_pending_dependent_visual_dirty() {
     let mut state = pending_anchor_chain();
@@ -872,6 +951,8 @@ fn run_nested_work_tick(env: &crate::lua_api::WowLuaEnv) -> (u64, u64) {
     )
 }
 
+/// A new size of the parent does not reach a frame that is anchored to UIParent
+/// (answer 372 b).
 #[cfg(any(
     feature = "client-retail",
     feature = "client-ptr",
@@ -881,7 +962,7 @@ fn assert_nested_work_state(env: &crate::lua_api::WowLuaEnv, depth: usize) {
     assert!(!frame_valid(env, "NestedWorkParent"));
     for index in 1..=depth {
         let name = format!("NestedWorkFrame{index}");
-        assert!(!frame_valid(env, &name), "{name} must stay invalid");
+        assert!(frame_valid(env, &name), "{name} is anchored to UIParent");
     }
     assert!(frame_valid(env, "NestedWorkControl"));
 }
@@ -911,9 +992,12 @@ fn nested_hidden_parent_resize_work_scales_linearly_with_depth() {
     for _ in 0..3 {
         run_nested_work_tick(&shallow);
         run_nested_work_tick(&deep);
+        assert_nested_work_state(&shallow, SHALLOW);
+        assert_nested_work_state(&deep, DEEP);
     }
-    assert_nested_work_state(&shallow, SHALLOW);
-    assert_nested_work_state(&deep, DEEP);
+    let without_tick = nested_work_env(1);
+    without_tick.exec("NestedWorkParent:SetWidth(150)").unwrap();
+    assert_nested_work_state(&without_tick, 1);
 }
 
 #[cfg(any(

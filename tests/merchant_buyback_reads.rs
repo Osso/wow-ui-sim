@@ -38,10 +38,8 @@ fn populate(env: &WowLuaEnv) {
 }
 
 #[test]
-fn merchant_buyback_empty_and_bootstrap() {
+fn merchant_buyback_is_empty_at_first() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(EMPTY_READS).unwrap();
-    env.loader_env().restore_post_cleanup_globals().unwrap();
     env.exec(EMPTY_READS).unwrap();
 }
 
@@ -66,8 +64,6 @@ fn merchant_buyback_populated_metadata_and_slot_order() {
         assert(GetBuybackItemInfo(0) == nil and GetBuybackItemInfo(3) == nil)
         assert(GetBuybackItemLink(0) == nil and GetBuybackItemLink(3) == nil)
     "#;
-    env.exec(reads).unwrap();
-    env.loader_env().restore_post_cleanup_globals().unwrap();
     env.exec(reads).unwrap();
     env.state().borrow_mut().merchant_buyback_items.remove(0);
     env.exec("assert(GetNumBuybackItems() == 1); assert(GetBuybackItemInfo(1) == 'Copper Chain Pants'); assert(GetBuybackItemLink(2) == nil)").unwrap();

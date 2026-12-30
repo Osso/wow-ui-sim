@@ -40,11 +40,11 @@ fn blizzard_auth_challenge_ui_publishes_expected_globals() {
 
         for name in GLOBALS {
             let is_function: bool = env
-                .eval(&format!("return type(_G['{name}']) == 'function'"))
+                .eval(&format!("return type(__secureenv['{name}']) == 'function'"))
                 .expect("global type probe should succeed");
             assert!(
                 is_function,
-                "After loading `{ROOT}`, `{name}` must publish as a function in `_G`"
+                "After loading `{ROOT}`, `{name}` must be a function in `__secureenv`"
             );
         }
 

@@ -21,6 +21,13 @@ pub struct UiXml {
     pub elements: Vec<XmlElement>,
 }
 
+/// The creation marks of the `ScopedModifier` around a template declaration.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct TemplateScope {
+    pub forbidden: bool,
+    pub full_lockdown: bool,
+}
+
 /// ScopedModifier is a transparent container that wraps child elements.
 /// `forbidden` and `fullLockdown` set separate creation-scope states.
 #[derive(Debug, Deserialize, Clone)]
@@ -121,6 +128,7 @@ pub enum XmlElement {
     FlipBook(AnimationXml),
     VertexColor(AnimationXml),
     TextureCoordTranslation(AnimationXml),
+    RadialProgress(AnimationXml),
     AnimationGroup(AnimationGroupXml),
     // ModelScene elements
     Actor(ActorXml),
@@ -190,6 +198,8 @@ pub struct FrameXml {
     pub minimum_countdown_duration: Option<f64>,
     #[serde(rename = "@clipChildren")]
     pub clip_children: Option<bool>,
+    #[serde(rename = "@frameBuffer")]
+    pub frame_buffer: Option<bool>,
     #[serde(rename = "@resizeToFitContents")]
     pub resize_to_fit_contents: Option<bool>,
     #[serde(rename = "@enableMouse")]
@@ -220,6 +230,14 @@ pub struct FrameXml {
     pub frame_level: Option<i32>,
     #[serde(rename = "@orientation")]
     pub orientation: Option<String>,
+    /// Draw layer of the fill of a StatusBar.
+    #[serde(rename = "@drawLayer")]
+    pub draw_layer: Option<String>,
+    /// Any text but an empty one selects style Reverse, also "false".
+    #[serde(rename = "@reverseFill")]
+    pub reverse_fill: Option<String>,
+    #[serde(rename = "@fillStyle")]
+    pub fill_style: Option<String>,
     #[serde(rename = "@rotatesTexture")]
     pub rotates_texture: Option<bool>,
     #[serde(rename = "@minValue")]
@@ -280,6 +298,8 @@ pub struct FrameXml {
     pub use_forbidden_object_table: bool,
     #[serde(skip)]
     pub allow_untainted_creation: bool,
+    #[serde(skip)]
+    pub template_scope: TemplateScope,
     /// Nested dynamic intrinsic instantiations found in this frame's subtree.
     #[serde(skip)]
     pub dynamic_intrinsic_warnings: Vec<String>,

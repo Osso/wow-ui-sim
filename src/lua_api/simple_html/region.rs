@@ -78,7 +78,6 @@ fn create_region(
     let mut region = Frame::new(WidgetType::FontString, None, Some(frame));
     if let Some(parent) = borrow_state(state)?.widgets.get(frame) {
         region.full_lockdown = parent.full_lockdown;
-        region.forbidden = parent.forbidden;
     }
     let id = region.id;
     register_region(state, region)?;

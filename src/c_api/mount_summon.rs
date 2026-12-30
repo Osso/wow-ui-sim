@@ -1,6 +1,7 @@
 //! The mount of the player: its summon, its aura and its end. See
 //! `docs/specs/mount-journal-lifecycle.md`.
 
+use crate::c_api::spell_tooltip::AuraTooltipInput;
 use crate::lua_api::globals::combat_verbs::execute_spell_on_optional_unit;
 use crate::lua_api::globals::real::math_extensions::random_index;
 use crate::lua_api::globals::real::shapeshift::{AuraChanges, publish_auras};
@@ -9,6 +10,7 @@ use crate::lua_api::globals::state_backed_queries::{
 };
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::state::SimState;
+use crate::mount_capabilities::usable_capability;
 use rilua::LuaResult;
 use rilua::vm::state::LuaState;
 
@@ -211,13 +213,33 @@ pub(crate) fn set_player_mount(state: &mut LuaState, mount_id: Option<u32>) -> L
 fn change_mount_aura(sim: &mut SimState, mount_id: Option<u32>) {
     let old = active_mount_spell(sim);
     let new = mount_id.and_then(|id| spell_of_mount(sim, id));
-    let count = sim.player.buffs.len();
-    sim.player
-        .buffs
-        .retain(|aura| Some(aura.spell_id as u32) != old);
+    let (ended, kept) = std::mem::take(&mut sim.player.buffs)
+        .into_iter()
+        .partition::<Vec<_>, _>(|aura| Some(aura.spell_id as u32) == old);
+    sim.player.buffs = kept;
+    for aura in &ended {
+        sim.aura_tooltip_inputs.remove(&aura.aura_instance_id);
+    }
     let aura = new.and_then(|spell| crate::lua_api::game_data::player_aura(sim, spell));
-    sim.mount_aura_changed |= aura.is_some() || sim.player.buffs.len() != count;
-    sim.player.buffs.extend(aura);
+    sim.mount_aura_changed |= aura.is_some() || !ended.is_empty();
+    if let Some(aura) = aura {
+        supply_capability(sim, mount_id, aura.aura_instance_id);
+        sim.player.buffs.push(aura);
+    }
+}
+
+/// The amount of effect 1 of a mount aura is the capability that the summon chose (clean room answer 498).
+fn supply_capability(sim: &mut SimState, mount_id: Option<u32>, aura_instance_id: i32) {
+    let mut mounts = sim.world.mounts.iter();
+    let mount = mounts.find(|mount| Some(mount.mount_id) == mount_id);
+    let capability = mount.and_then(|mount| usable_capability(sim, mount.mount_type));
+    if let Some(capability) = capability {
+        let input = AuraTooltipInput {
+            points: Some(vec![f64::from(capability)]),
+            ..Default::default()
+        };
+        sim.aura_tooltip_inputs.insert(aura_instance_id, input);
+    }
 }
 
 fn active_mount_spell(sim: &SimState) -> Option<u32> {
@@ -244,3 +266,13 @@ pub(crate) fn publish_mount_aura(state: &mut LuaState) -> LuaResult<()> {
     }
     Ok(())
 }
+
+#[cfg(all(
+    test,
+    any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-mists"
+    )
+))]
+mod tests;

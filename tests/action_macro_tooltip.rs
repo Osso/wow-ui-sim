@@ -73,10 +73,13 @@ fn spell_action_texture_queries_remain_nonempty_and_equal() {
         assert(GetActionInfo(171) == "spell")
         local texture = GetActionTexture(171)
         assert(type(texture) == "string" and texture ~= "")
-        assert(C_ActionBar.GetActionTexture(171) == texture)
     "#,
     )
     .unwrap();
+    // The stock Wrath files have no C_ActionBar.
+    #[cfg(not(feature = "client-wrath"))]
+    env.exec("assert(C_ActionBar.GetActionTexture(171) == GetActionTexture(171))")
+        .unwrap();
 }
 
 /// The macro command words are the strings of the client's GlobalStrings table. Sources, in
@@ -173,15 +176,21 @@ const MOUNT_MACRO_HELPERS: &str = r##"
 fn a_collected_mount_is_a_known_spell_name() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(MOUNT_MACRO_HELPERS).unwrap();
+    env.exec(if cfg!(feature = "client-wowforever") {
+        "MISSING = 69"
+    } else {
+        "MISSING = 1039"
+    })
+    .unwrap();
     env.exec(
         r##"
         local horse, horseSpell, hasHorse = Mount(6)
-        local brutosaur, _, hasBrutosaur = Mount(1039)
-        assert(hasHorse and not hasBrutosaur, horse .. ", " .. brutosaur)
+        local missing, _, hasMissing = Mount(MISSING)
+        assert(hasHorse and not hasMissing, horse .. ", " .. missing)
         -- The value of a mount is the zero-based slot: 170 for slot 171.
         Expect(horse, 170, "MOUNT")
         Expect("!" .. horse:lower() .. "()", 170, "MOUNT")
-        Expect(brutosaur, id, "")
+        Expect(missing, id, "")
         assert(not C_SpellBook.IsSpellInSpellBook(horseSpell))
         A_Admin.UncollectMount(6)
         Expect(horse, id, "")

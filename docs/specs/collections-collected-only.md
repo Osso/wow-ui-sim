@@ -36,11 +36,13 @@ is tracked in the wiki.
       `CollectionsJournal_ValidateTab`
       (`Blizzard_Collections/Mainline/Blizzard_Collections.lua:13`) has no
       collected-only branch and reads no CVar.
-- [ ] Whether `HasDisplayableMount` also requires mount usability: UNKNOWN. The
-      contract reports ownership only.
-- [ ] Whether the predicates consider the legacy `collected_transmogs` admin
-      set: UNKNOWN. The contract reads the journal state that the matching collection getters
-      already publish.
+- [x] The predicates need the player's collection; table rows alone are not enough
+      (**VERIFIED** on Forever, answer 354). `HasAnyToy`: a listed toy that the
+      player has. `HasAnyAppearance`: an entry with one flag, **INFERRED**
+      "collected". The PTR code of these two is **UNKNOWN**.
+- [ ] `HasDisplayableMount` also skips a mount that fails its faction test or its
+      player condition (**INFERRED** meaning, **VERIFIED** tests, Forever and PTR).
+      The mount rows have neither field, so only ownership is modeled.
 
 ## How it works
 

@@ -124,6 +124,11 @@ fn count_items(sim: &SimState, item_id: u32, scope: &CountScope) -> i64 {
     stored + worn
 }
 
+/// The pieces that the character carries, without a bank.
+pub(crate) fn carried_count(sim: &SimState, item_id: u32) -> i64 {
+    count_items(sim, item_id, &CARRIED)
+}
+
 /// The item has stacks of more than one piece.
 pub(crate) fn stacks(sim: &SimState, item_id: u32) -> bool {
     sim.item_info(item_id)

@@ -1,13 +1,15 @@
+/// The secure environment has no `xpcall` and no `debug`.
 pub(super) fn wrap_headless_exec_lua(code: &str) -> String {
     format!(
         r#"
+local __wow_sim_exec_lua_global = GetGlobalEnvironment()
 local __wow_sim_exec_lua_old_print = print
-if type(A_Print) == "function" then
-    print = A_Print
+if type(__wow_sim_exec_lua_global.A_Print) == "function" then
+    print = __wow_sim_exec_lua_global.A_Print
 end
-local __wow_sim_exec_lua_ok, __wow_sim_exec_lua_err = xpcall(function()
+local __wow_sim_exec_lua_ok, __wow_sim_exec_lua_err = __wow_sim_exec_lua_global.xpcall(function()
 {code}
-end, debug.traceback)
+end, __wow_sim_exec_lua_global.debug.traceback)
 print = __wow_sim_exec_lua_old_print
 if not __wow_sim_exec_lua_ok then
     error(__wow_sim_exec_lua_err, 0)
@@ -25,7 +27,7 @@ mod tests {
         let wrapped = wrap_headless_exec_lua("print('marker')");
 
         assert!(wrapped.contains("local __wow_sim_exec_lua_old_print = print"));
-        assert!(wrapped.contains("print = A_Print"));
+        assert!(wrapped.contains("print = __wow_sim_exec_lua_global.A_Print"));
         assert!(wrapped.contains("print('marker')"));
         assert!(wrapped.contains("print = __wow_sim_exec_lua_old_print"));
     }

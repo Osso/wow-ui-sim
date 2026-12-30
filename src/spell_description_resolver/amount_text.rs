@@ -45,6 +45,18 @@ fn integer_text(sim: &SimState, value: i64) -> String {
         )
 }
 
+/// The amount of an item stat line, with its sign: groups of digits from 1000 and no "million"
+/// (clean-room answer 369, 5: VERIFIED on Mists, Retail and Forever).
+pub(crate) fn stat_amount_text(sim: &SimState, amount: i32) -> String {
+    let sign = if amount < 0 { '-' } else { '+' };
+    let size = i64::from(amount).abs();
+    if groups_digits(sim) {
+        format!("{sign}{}", grouped(size))
+    } else {
+        format!("{sign}{size}")
+    }
+}
+
 /// `BreakUpLargeNumbers(value, natural)`.
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) fn large_number_text(sim: &SimState, value: f64, natural: bool) -> String {
@@ -231,6 +243,21 @@ mod tests {
         }
     }
 
+    #[cfg(not(feature = "client-wrath"))]
+    #[test]
+    fn a_stat_amount_has_its_sign_and_groups_of_digits() {
+        let sim = sim_with("1");
+        for (amount, text) in [
+            (37, "+37"),
+            (999, "+999"),
+            (1_000, "+1,000"),
+            (-1_234, "-1,234"),
+            (1_234_567, "+1,234,567"),
+        ] {
+            assert_eq!(stat_amount_text(&sim, amount), text);
+        }
+    }
+
     #[test]
     fn without_the_setting_amounts_have_plain_digits() {
         let sim = SimState::default();
@@ -239,6 +266,7 @@ mod tests {
         assert_eq!(amount_text(&sim, 14_000.0), "14000");
         assert_eq!(amount_text(&sim, 1_234_567.0), "1234567");
         assert_eq!(expression_text(&sim, 14_000.5, 1), "14000");
+        assert_eq!(stat_amount_text(&sim, 1_234), "+1234");
     }
 
     #[cfg(not(feature = "client-wrath"))]

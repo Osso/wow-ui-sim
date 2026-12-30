@@ -47,8 +47,8 @@ PTR does as Retail, Era and Anniversary as Forever, Wrath as Mists.
 - [ ] Mists: below the last cast-time level the whole price has the factor of the
   [cast time](spell-cast-times.md), and is rounded to the nearest whole number again (VERIFIED, clean room
   answer 323, E1).
-- [ ] An optional part gives a spread: `1 to 5 Combo Points`. The plural form of the string is not yet
-  resolved, see the known gaps.
+- [ ] An optional part gives a spread: `1 to 5 Combo Points`. The row on screen has the
+  [plural word](plural-words.md) of the last number.
 - [ ] A part of the maximum health gives `HEALTH_COST_PCT`. Retail, PTR and Forever: the whole cost with a
   flat part, divided by the maximum health, times 100, in 32-bit floats. The number has one decimal, or
   none if the value is exactly whole. 15 percent is not exactly whole: `15.0% of Maximum Health`
@@ -137,9 +137,7 @@ client tables. The points without a tick have no run yet.
 - [ ] The current power display of the player does not change the name of a cost.
 - [ ] Mists has a rule for a friendly minimum range that has no model.
 - [ ] A mount on an action button shows its rows also while `UberTooltips` is 0.
-- [ ] Plural forms stay raw: `1 |4Rune:Runes;` and `1 to 5 Combo |4Point:Points;`.
-- [ ] Wrath `GameTooltip:SetSpell` (`wrath_spell_lines`) has no `Uses 100% mana` row; the tooltip by spell
-  ID has it. UNKNOWN: what the Wrath client shows.
+- [ ] `C_TooltipInfo` keeps the plural code: `1 |4Rune:Runes;` and `1 to 5 Combo |4Point:Points;`.
 - [ ] WM98 is native local control-flow evidence, not observed client Lua output.
 
 ## Out of scope

@@ -1,3 +1,6 @@
+// Wrath has no Blizzard_AuthChallengeUI.
+#![cfg(not(feature = "client-wrath"))]
+
 use crate::common;
 
 use common::blizzard_addon_harness::with_blizzard_addon_smoke_shape;
@@ -30,7 +33,7 @@ fn auth_challenge_ui_localization_globals_are_seeded() {
 
                 for global_name in REQUIRED_STRINGS {
                     let value: Option<String> = env
-                        .eval(&format!("return _G[{global_name:?}]"))
+                        .eval(&format!("return __secureenv[{global_name:?}]"))
                         .unwrap_or_else(|err| {
                             panic!("string probe for `{global_name}` failed: {err}")
                         });

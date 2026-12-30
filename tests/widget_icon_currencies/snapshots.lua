@@ -10,7 +10,7 @@ CurrencyExpected = {
          tooltip='Second currency tooltip 947', isCurrencyMaxed=true,
          textFontType=1, textSizeType=4, textEnabledState=2, iconSizeType=2, updateAnimType=0},
     },
-    tooltipLoc=3, widgetSizeSetting=180.5, textureKit='iconcurrencies-fixture-731',
+    tooltipLoc=3, widgetSizeSetting=180.5, textureKit='legionmission-icon-currency',
     frameTextureKit='iconcurrencies-frame-731', hasTimer=false, orderIndex=37.5,
     widgetTag='iconcurrencies-contract-731', inAnimType=0, outAnimType=0,
     widgetScale=1, layoutDirection=1, modelSceneLayer=0, scriptedAnimationEffectID=0,
@@ -42,7 +42,7 @@ CurrencyUpdated.enabledState = 0
 CurrencyUpdated.descriptionEnabledState = 4
 CurrencyUpdated.text = 'Updated currencies 947'
 CurrencyUpdated.description = 'Updated description 947'
-CurrencyUpdated.textureKit = 'iconcurrencies-fixture-947'
+CurrencyUpdated.textureKit = 'shipmission_currencyicon-oil'
 CurrencyUpdated.widgetTag = 'updated-iconcurrencies-tag'
 CurrencyUpdated.orderIndex = -12.25
 CurrencyUpdated.widgetScale = 0

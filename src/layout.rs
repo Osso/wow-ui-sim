@@ -19,7 +19,8 @@ use crate::LayoutRect;
 use crate::widget::{Anchor, AnchorPoint, WidgetRegistry, WidgetType};
 use layout_line::resolve_line_frame_rect;
 pub use layout_line::{line_anchor_targets, line_endpoint};
-pub use layout_render_eligibility::{frame_has_layout_anchor, frame_has_render_layout};
+pub use layout_render_eligibility::frame_has_layout_anchor;
+use layout_render_eligibility::is_root_screen_frame;
 pub(crate) use layout_slider_thumb::has_sized_slider_thumb_binding;
 pub use layout_slider_thumb::resolved_slider_thumb_rect;
 
@@ -809,10 +810,6 @@ fn has_texture_content(frame: &crate::widget::Frame) -> bool {
         || frame.color_texture.is_some()
 }
 
-fn is_root_screen_frame(frame: &crate::widget::Frame, id: u64) -> bool {
-    (frame.parent_id.is_none() && id == 1) || frame.name.as_deref() == Some("UIParent")
-}
-
 fn full_screen_rect(screen_width: f32, screen_height: f32) -> LayoutRect {
     LayoutRect {
         x: 0.0,
@@ -942,25 +939,12 @@ fn anchorless_rect(
         return rect;
     }
     let (width, height) = scaled_intrinsic_size(registry, frame);
-    if width == 0.0 && height == 0.0 && is_statusbar_bar_child(registry, frame) {
-        return parent_rect;
-    }
     LayoutRect {
         x: parent_rect.x,
         y: parent_rect.y,
         width,
         height,
     }
-}
-
-fn is_statusbar_bar_child(registry: &WidgetRegistry, frame: &crate::widget::Frame) -> bool {
-    let Some(parent_id) = frame.parent_id else {
-        return false;
-    };
-    let Some(parent) = registry.get(parent_id) else {
-        return false;
-    };
-    parent.statusbar_bar_id == Some(frame.id)
 }
 
 fn maybe_clamp_frame_rect(

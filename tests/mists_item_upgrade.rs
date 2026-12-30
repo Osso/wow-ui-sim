@@ -31,7 +31,7 @@ const SETUP: &str = r#"
         ItemUpgradeFrameUpgradeButton:Click()
         local popup = StaticPopup_Visible("CONFIRM_UPGRADE_ITEM")
         assert(popup, "no confirmation")
-        _G[popup].button1:Click()
+        _G[popup]:GetButton1():Click()
     end
 "#;
 

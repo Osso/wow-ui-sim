@@ -73,9 +73,11 @@ fn highest_frame_level(
 
 pub fn get_raised_frame_level(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    // Native top-level controls gain a shared raised level on Show/Raise;
-    // ordinary sibling Raise/Lower retains zero and its separate tie-breaker.
-    let level = borrow_state(state)?.raised_frame_level(id);
+    // The value of the frame itself (clean-room answer 395, section 1).
+    let level = borrow_state(state)?
+        .widgets
+        .get(id)
+        .map_or(0, |frame| frame.raised);
     state.push(Val::Num(level as f64));
     Ok(1)
 }

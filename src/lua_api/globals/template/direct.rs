@@ -237,8 +237,7 @@ fn find_named_parent(state: &SimState, mut parent_id: Option<u64>) -> Option<u64
 
 /// Inner: clear all points and fill parent with TOPLEFT+BOTTOMRIGHT anchors.
 ///
-/// Matches Lua `SetAllPoints(true)`: stores `relative_to_id = None` (implicit parent)
-/// and does NOT add anchor dependents (the layout system uses parent implicitly).
+/// The points stay on this parent when the frame gets another one (clean-room answer 475 Q6).
 fn set_all_points_inner(state: &mut SimState, frame_id: u64) {
     // Remove old anchor dependents
     state.widgets.remove_all_anchor_dependents_for(frame_id);
@@ -260,6 +259,9 @@ fn set_all_points_inner(state: &mut SimState, frame_id: u64) {
             0.0,
             0.0,
         );
+    }
+    if let Some(parent_id) = parent_id {
+        state.widgets.add_anchor_dependent(parent_id, frame_id);
     }
 
     state.widgets.mark_rect_dirty(frame_id);
@@ -358,36 +360,44 @@ pub fn apply_xml_size(
     }
 }
 
-/// Resolve and apply anchors from template chain + instance XML.
+/// Apply the points of each template of the chain, then those of the instance (clean-room answer
+/// 475 Q1). A later anchor replaces the same point; the other points stay.
 ///
 /// `name_parent` is the text that `$parent` had in the name of this frame and
 /// its siblings. The tree cannot tell it: below an unnamed owner, inline
 /// children and template children can have different texts.
-pub fn apply_xml_anchors(
+pub fn apply_xml_points(
     state: &Rc<RefCell<SimState>>,
     frame_id: u64,
     frame: &FrameXml,
     inherits: &str,
     name_parent: &str,
 ) {
-    if let Some(anchors) = frame.anchors() {
-        let mut s = state.borrow_mut();
-        for anchor in &anchors.anchors {
-            set_single_anchor(&mut s, frame_id, anchor, name_parent);
-        }
-    } else if !inherits.is_empty() {
-        // No direct anchors — most derived template with anchors wins
-        let chain = crate::xml::get_template_chain(inherits);
-        for entry in chain.iter().rev() {
-            if let Some(anchors) = entry.frame.anchors() {
-                let mut s = state.borrow_mut();
-                for anchor in &anchors.anchors {
-                    set_single_anchor(&mut s, frame_id, anchor, name_parent);
-                }
-                break;
-            }
+    let mut s = state.borrow_mut();
+    if !inherits.is_empty() {
+        for entry in &*crate::xml::get_template_chain(inherits) {
+            apply_node_points(&mut s, frame_id, &entry.frame, name_parent);
         }
     }
+    apply_node_points(&mut s, frame_id, frame, name_parent);
+}
+
+fn apply_node_points(s: &mut SimState, frame_id: u64, node: &FrameXml, name_parent: &str) {
+    if let Some(anchors) = node.anchors() {
+        for anchor in &anchors.anchors {
+            set_single_anchor(s, frame_id, anchor, name_parent);
+        }
+    } else {
+        apply_node_set_all_points(s, frame_id, node);
+    }
+}
+
+/// `setAllPoints="true"` removes all earlier points. A node with `<Anchors>` ignores it.
+pub fn apply_node_set_all_points(s: &mut SimState, frame_id: u64, node: &FrameXml) {
+    if node.set_all_points != Some(true) || node.anchors().is_some() {
+        return;
+    }
+    set_all_points_inner(s, frame_id);
 }
 
 /// Resolve and apply hidden from template chain + instance XML.
@@ -407,7 +417,9 @@ pub fn apply_xml_hidden(
         }
     }
     if let Some(hidden) = hidden {
-        state.borrow_mut().set_frame_visible(frame_id, !hidden);
+        state
+            .borrow_mut()
+            .set_frame_visible_before_walk(frame_id, !hidden);
     }
 }
 
@@ -651,52 +663,19 @@ pub fn apply_xml_text_insets(
     }
 }
 
-/// Resolve and apply setAllPoints from template chain + instance XML.
-pub fn apply_xml_set_all_points(
-    state: &Rc<RefCell<SimState>>,
-    frame_id: u64,
-    frame: &FrameXml,
-    inherits: &str,
-) {
-    let mut has = false;
-    if !inherits.is_empty() {
-        for entry in &*crate::xml::get_template_chain(inherits) {
-            if entry.frame.set_all_points == Some(true) {
-                has = true;
-                break;
-            }
-        }
-    }
-    if frame.set_all_points == Some(true) {
-        has = true;
-    }
-    if has {
-        let mut s = state.borrow_mut();
-        if let Some(frame) = s.widgets.get_mut_visual(frame_id) {
-            frame.xml_set_all_points = true;
-        }
-        set_all_points_inner(&mut s, frame_id);
-    }
-}
-
-/// Resolve and apply protected from template chain + instance XML.
+/// Apply `protected`: an applied `true` stays, a later `false` does not remove it.
 pub fn apply_xml_protected(
     state: &Rc<RefCell<SimState>>,
     frame_id: u64,
     frame: &FrameXml,
     inherits: &str,
 ) {
-    let protected = frame.protected.or_else(|| {
-        if inherits.is_empty() {
-            return None;
-        }
-        crate::xml::get_template_chain(inherits)
-            .iter()
-            .find_map(|e| e.frame.protected)
-    });
-    if protected == Some(true)
-        && let Some(f) = state.borrow_mut().widgets.get_mut_visual(frame_id)
-    {
+    let protected = frame.protected == Some(true)
+        || (!inherits.is_empty()
+            && crate::xml::get_template_chain(inherits)
+                .iter()
+                .any(|entry| entry.frame.protected == Some(true)));
+    if protected && let Some(f) = state.borrow_mut().widgets.get_mut_visual(frame_id) {
         f.is_protected = true;
     }
 }
@@ -738,16 +717,20 @@ pub fn apply_xml_widget_values(
     };
     match widget.widget_type {
         crate::widget::WidgetType::StatusBar => {
-            widget.statusbar_max = maximum.unwrap_or(widget.statusbar_max);
-            widget.statusbar_min = minimum
-                .unwrap_or(widget.statusbar_min)
-                .min(widget.statusbar_max);
+            // Only both limits make a range, and only a bar with a range takes a value.
+            let (Some(minimum), Some(maximum)) = (minimum, maximum) else {
+                return;
+            };
+            widget.statusbar_has_range = true;
+            widget.statusbar_max = maximum;
+            widget.statusbar_min = minimum.min(maximum);
             widget.statusbar_has_value |= default.is_some();
             widget.statusbar_value = default
                 .unwrap_or(widget.statusbar_value)
                 .clamp(widget.statusbar_min, widget.statusbar_max);
             widget.statusbar_interpolated_value = widget.statusbar_value;
             widget.statusbar_interpolation_target = None;
+            sim.widgets.mark_statusbar_fill(frame_id);
         }
         crate::widget::WidgetType::Slider => {
             widget.slider_max = maximum.unwrap_or(widget.slider_max);
@@ -761,30 +744,49 @@ pub fn apply_xml_widget_values(
     }
 }
 
-/// Resolve and apply StatusBar texture rotation from template chain + instance XML.
-pub fn apply_xml_statusbar_rotation(
+/// The fill style that one StatusBar element sets; `fillStyle` is applied after `reverseFill`.
+fn xml_statusbar_fill_style(xml: &FrameXml) -> Option<u8> {
+    use crate::widget::statusbar_fill as fill;
+    let named = xml.fill_style.as_deref().unwrap_or_default();
+    match named.to_ascii_uppercase().as_str() {
+        "STANDARD" => Some(fill::FILL_STANDARD),
+        "STANDARDNORANGEFILL" => Some(fill::FILL_STANDARD_NO_RANGE),
+        "CENTER" => Some(fill::FILL_CENTER),
+        "REVERSE" => Some(fill::FILL_REVERSE),
+        _ => {
+            let reverse = xml.reverse_fill.as_deref().unwrap_or_default();
+            (!reverse.is_empty()).then_some(fill::FILL_REVERSE)
+        }
+    }
+}
+
+/// Resolve and apply `rotatesTexture` and the fill style of a StatusBar. Of the templates and
+/// the own element, the last one that sets a value wins.
+pub fn apply_xml_statusbar_fill(
     state: &Rc<RefCell<SimState>>,
     frame_id: u64,
     frame: &FrameXml,
     inherits: &str,
 ) {
-    let rotates = frame.rotates_texture.or_else(|| {
-        crate::xml::get_template_chain(inherits)
-            .iter()
-            .rev()
-            .find_map(|entry| entry.frame.rotates_texture)
-    });
+    let templates = crate::xml::get_template_chain(inherits);
+    let elements =
+        || std::iter::once(frame).chain(templates.iter().rev().map(|entry| &entry.frame));
+    let rotates = elements().find_map(|xml| xml.rotates_texture);
+    let style = elements().find_map(xml_statusbar_fill_style);
+    let mut sim = state.borrow_mut();
+    let is_bar = sim
+        .widgets
+        .get(frame_id)
+        .is_some_and(|frame| frame.widget_type == crate::widget::WidgetType::StatusBar);
+    if !is_bar {
+        return;
+    }
+    use crate::lua_api::frame::methods::widgets;
     if let Some(rotates) = rotates {
-        let mut sim = state.borrow_mut();
-        if sim
-            .widgets
-            .get(frame_id)
-            .is_some_and(|frame| frame.widget_type == crate::widget::WidgetType::StatusBar)
-        {
-            crate::lua_api::frame::methods::widgets::set_statusbar_rotation(
-                &mut sim, frame_id, rotates,
-            );
-        }
+        widgets::set_statusbar_rotation(&mut sim, frame_id, rotates);
+    }
+    if let Some(style) = style {
+        widgets::set_statusbar_fill_style(&mut sim, frame_id, style);
     }
 }
 
@@ -829,6 +831,31 @@ fn merge_size(
         if let Some(y) = y {
             *height = Some(y);
         }
+    }
+}
+
+#[cfg(all(test, not(feature = "client-wrath")))]
+mod render_group_flag_tests {
+    use super::{SimState, apply_node_flags};
+    use crate::widget::{Frame, FrameStrata, WidgetType};
+    use crate::xml::FrameXml;
+
+    #[test]
+    fn xml_group_flags_dirty_every_strata_like_the_lua_setters() {
+        let mut sim = SimState::default();
+        let frame = Frame::new(WidgetType::Frame, None, None);
+        let id = frame.id;
+        sim.widgets.register(frame);
+        let _ = sim.widgets.take_render_dirty();
+
+        let node = FrameXml {
+            flatten_render_layers: Some(true),
+            ..FrameXml::default()
+        };
+        apply_node_flags(&mut sim, id, &node);
+
+        let every_strata = (1u16 << FrameStrata::COUNT) - 1;
+        assert_eq!(sim.widgets.take_render_dirty(), every_strata);
     }
 }
 

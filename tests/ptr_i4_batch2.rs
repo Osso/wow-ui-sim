@@ -288,3 +288,27 @@ fn non_ptr_publication_is_unchanged() {
         .unwrap();
     }
 }
+
+/// Answer 465: the functions return the last values of the server.
+#[cfg(feature = "client-ptr")]
+#[test]
+fn splash_screen_queries_return_the_supplied_values() {
+    const QUERIES: &str = "local rules = C_GameRules
+        assert(select('#', rules.GetActiveGameModeForSplashScreen()) == 1)
+        assert(select('#', rules.GetActiveGameModeRecIdForSplashScreen()) == 1)
+        return rules.GetActiveGameModeForSplashScreen(),
+            rules.GetActiveGameModeRecIdForSplashScreen(), rules.ShouldShowGameModeSplashScreen()";
+    let env = WowLuaEnv::new().unwrap();
+    let read = || {
+        env.eval::<(Option<i32>, Option<i32>, bool)>(QUERIES)
+            .unwrap()
+    };
+    assert_eq!(read(), (None, None, false));
+    {
+        let mut state = env.state().borrow_mut();
+        state.game_rules.splash_game_mode = Some(2);
+        state.game_rules.splash_game_mode_record = Some(7);
+        state.game_rules.show_game_mode_splash = true;
+    }
+    assert_eq!(read(), (Some(2), Some(7), true));
+}

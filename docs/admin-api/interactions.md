@@ -68,14 +68,16 @@ Stores an incoming trade request and fires `TRADE_REQUEST(requesterName)`, which
 opens the `TRADE` popup. `BeginTrade()` opens the trade with the requester and
 fires `TRADE_SHOW`; `CancelTrade()` declines the request.
 
-### A_Admin.SetPlayerRoleOptions(tank, healer, damage, soft)
+### A_Admin.SetPlayerRoleOptions(tank, healer, damage)
 
-Supplies four booleans for the player, in the order returned by
-`UnitGetAvailableRoles` and the policy returned by `AreClassRolesSoftSuggestions`
-(`UnitRoleDocumentation.lua:10,38` in Retail and Forever). Forever's role poll
-permits an unavailable role when `soft` is true, without marking it recommended.
-Retail's role poll enforces availability. The unsupplied scenario preserves the
-prior all-available model; the strict/soft native default is unknown (R-ag10-19).
+Supplies three booleans for the player, in the order returned by
+`UnitGetAvailableRoles`. Without this input each role is available.
+
+`AreClassRolesSoftSuggestions` is true only when the premade group finder style
+is Vanilla (2). On Forever this is game rule 93, which starts with 2;
+`A_Admin.SetPremadeGroupFinderStyle` supplies it on each client. Forever's role
+poll then permits an unavailable role without the recommended mark. Retail's
+role poll enforces availability.
 
 ### A_Admin.SetPendingObliterateItem(itemID, itemLink)
 

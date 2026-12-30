@@ -10,7 +10,7 @@ VERIFIED: the PTR `CharacterBag0Slot` test failed with `expected numeric result,
 
 ## Setter invalidation and read scope
 
-VERIFIED (W1–W3, Retail 70688): a changed size clears validity synchronously through containment and reverse anchor edges. A getter resolves only its target and the geometry it needs. A hidden target does not retain a valid bit just because a visible frame uses it. VERIFIED (Forever 70707): size and scale invalidate the frame and children. INFERRED: the simulator shares the Retail reverse walk with Forever and PTR. UNKNOWN: timing of a zero-delay timer relative to the native queue drain.
+VERIFIED (W1–W3, Retail 70688): a changed size clears validity synchronously through containment and reverse anchor edges. A getter resolves only its target and the geometry it needs. A hidden target does not retain a valid bit just because a visible frame uses it. VERIFIED (answer 372; Retail, Mists, Forever): the walk follows only anchor edges; a child with an anchor elsewhere stays valid. INFERRED: the other clients do the same. All clients of the simulator share this walk. UNKNOWN: timing of a zero-delay timer relative to the native queue drain.
 
 VERIFIED (control `ccc5dad72b`): the old implementation queued the root but retained cached validity. The assertion at `asynctests.lua:608` then aborted the callback before it scheduled completion. The simulator now tracks each invalidated frame independently of the roots it queues. A geometry query commits one frame; the next layout pass handles remaining dependents. See [regressions](../../../tests/wowless_pass.rs).
 
@@ -40,7 +40,11 @@ CLEANROOM-VERIFIED (item 44, Retail 70688 / Forever 70707): the drain removes a 
 
 VERIFIED (simulator, item 5): the base resolved a visible dependent and its hidden anchor, but its reverse walk also stored an independently dirty hidden sibling of that dependent. On Retail and Forever the heartbeat now limits that reverse walk to branches that feed an active consumer. It still updates containment children when their parent resolves and follows anchor targets without a visibility check. The initial-layout pass and the full rendering, hit-test and synchronous query paths do not use this reverse-walk filter.
 
-On Retail, a size write can invalidate a hidden dependent even if the target resolves to the same rectangle. The reverse walk queues the invalid dependent as deferred work before it skips the branch. If the skipped frame was already stored by containment, any still-invalid anchor-dependent closure is queued deferred as well. `Show()` wakes that work for the next heartbeat without a geometry query.
+On each client, a size write can invalidate a hidden dependent even if the target resolves to the same rectangle. The reverse walk queues the invalid dependent as deferred work before it skips the branch. If the skipped frame was already stored by containment, any still-invalid anchor-dependent closure is queued deferred as well. `Show()` wakes that work for the next heartbeat without a geometry query.
+
+The walk stops at a region that is already invalid. So a region must not become valid while its target waits. A visible region always takes its hidden target into the same heartbeat. A hidden region does not: `waits_for_deferred_target` keeps it invalid when its visible parent resolves, and `invalidate_behind_deferred` does this for a region that got its first rectangle in the same heartbeat. `SetScrollChild`, the edit box and the text regions of a SimpleHTML lay out a region outside of a pass. `hold_behind_invalid_target` stores the rectangle but keeps the region invalid with its target; without it, a second change of the target did not reach the region.
+
+An invalidation keeps the last `layout_rect`. A target that moved or became valid gives the regions anchored to it a layout, a visual and a hit grid mark.
 
 SIMULATOR POLICY: the demand graph follows containment children because inherited scale can move an external anchor dependent, and follows reverse anchor edges to find visible consumers. Hidden button state textures are not consumers. PTR keeps the previous heartbeat traversal; Mists, Wrath, Era and Anniversary keep their legacy passes.
 

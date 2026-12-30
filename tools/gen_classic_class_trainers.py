@@ -5,10 +5,13 @@ Usage: python3 tools/gen_classic_class_trainers.py CACHE_DIR
 
 One row is one spell that a class trainer teaches: class ID, spell ID, required
 level, required spell (0 for none), `talent` when that spell is a talent, race
-mask, skill line name and description. Prices are not in the client tables; the
-name, icon and rank are in the spell table of the client.
+mask, skill line name, and the description of a spell that has no spell text in the
+simulator (a value that it cannot show is `?`). Run it after gen_item_effect_texts.py.
+Prices are not in the client tables. The name, icon and rank are in the spell table of
+the client, and the other descriptions in its spell texts.
 """
 
+import json
 import re
 from pathlib import Path
 
@@ -18,6 +21,7 @@ from classic_db2 import (
 )
 
 OUTPUT = Path(__file__).resolve().parents[1] / "data/class_trainers"
+TEXT_PROVENANCE = OUTPUT.parent / "item_effect_texts/provenance.json"
 CLIENT_PROFILE = Path(__file__).resolve().parents[1] / "src/client_profile.rs"
 CLASS_CATEGORY = "7"
 
@@ -28,6 +32,15 @@ def level_cap(client):
     arms = re.search(r"DEFAULT_MAX_PLAYER_LEVEL: i32 = match ACTIVE \{(.*?)\};", source, re.S).group(1)
     arm = next(line for line in arms.splitlines() if f"ClientProfile::{client.capitalize()}" in line)
     return int(re.search(r"=> (\d+),", arm).group(1))
+
+
+def without_values(text):
+    text = re.sub(r"\$\{[^}]*\}(?:\.\d)?", "?", text)
+    return re.sub(r"\$<\w+>|\$\??\w+", "?", text)
+
+
+def spells_without_text(client):
+    return set(map(int, json.loads(TEXT_PROVENANCE.read_text())[client]["book spells left out"]))
 
 
 def talent_spells(tables):
@@ -51,12 +64,6 @@ def class_abilities(tables):
     return abilities
 
 
-def without_stats(text):
-    """Values that scale with character stats or server variables are unknown."""
-    text = re.sub(r"\$\{[^}]*\}(?:\.\d)?", "?", text)
-    return re.sub(r"\$<\w+>|\$\??\w+", "?", text)
-
-
 def rank_of(subtext):
     match = re.fullmatch(r"Rank (\d+)", subtext)
     return int(match.group(1)) if match else 0
@@ -70,6 +77,7 @@ class Catalog:
         self.names = tables.by_id("SpellName")
         self.levels = {int(r["SpellID"]): r for r in tables.rows("SpellLevels") if r["DifficultyID"] == "0"}
         self.misc = self.text.misc
+        self.without_text = spells_without_text(tables.client)
         self.talents = talent_spells(tables)
         self.abilities = class_abilities(tables)
         self.costly = {int(r["SpellID"]) for r in tables.rows("SpellPower")}
@@ -133,7 +141,9 @@ class Catalog:
         if not talent and self.level(previous) <= 1:
             previous = 0  # a starting spell
         fields = [class_id, spell, self.level(spell), previous, "talent" if talent else "",
-                  race_mask(ability), line, without_stats(self.text.description(spell))]
+                  race_mask(ability), line]
+        if spell in self.without_text:
+            fields.append(without_values(self.text.description(spell)))
         return "\t".join(map(str, fields))
 
 

@@ -220,8 +220,8 @@ native source ordering remain **UNKNOWN**. The verified R79b/R79c finalizer belo
 
 `SimState.character_customizations` is an optional host-owned input. `None`
 selects the DB2 category projection below on Retail, PTR and Forever;
-`Some(records)` replaces it, including `Some([])` returning an empty table. The
-SaveSeenChoices wrapper captures this provider and retains its semantics.
+`Some(records)` replaces it, including `Some([])` returning an empty table. The Mark functions
+and `SaveSeenChoices` work on the selected provider; the barber uses the same set of seen choices.
 
 VERIFIED publication contract (#275):
 
@@ -378,7 +378,70 @@ application to the existing RF host publisher only.
 
 **VERIFIED (Forever, DB2 build 1.60.1.70707):** races 1-8 use the categories 74 "Main" and 75 "Appearance", both with zoom 100; Undead also uses 1 "Body" with zoom 20. Goblin uses only category 1. No category has a nil zoom.
 
-**INFERRED (Retail, PTR, Forever; R88h207 and question 351 pending):** the offline collector selects the first `ChrRaceXChrModel` relationship for the chosen race and sex and groups its options by the actual category key. It projects the model's choice rows in `UiOrderIndex` order with the first choice selected. Dynamic requirements, unlocks, alternate models and color swatches are not modeled by this projection. Thus Forever also offers choices whose requirement names only the Death Knight class (`ClassMask` 32), a class that this client does not have. An explicit host-supplied list (including empty) overrides the projection.
+**INFERRED (Retail, PTR, Forever; R88h207):** the collector uses the first `ChrRaceXChrModel` relationship of the chosen race and sex. A host-supplied list (also an empty one) replaces the catalog.
+
+Rules of the list, **VERIFIED (Forever, Retail; answer 351)** unless a line says otherwise. On PTR the requirement test, the choice order and the first selection are VERIFIED; the hide/lock branches, the "fewer than two" rule and `isNew` are INFERRED from Retail.
+
+- A `ChrCustomizationReq` row passes only when all its parts pass: `ReqType` bit 0 is set; `OverrideArchive` is -1 or equal to the CVar `overrideArchive`; the class mask is 0 or has the class; the race mask is 0 or has the race; the achievement and the quest are done; and each option in `ChrCustomizationReqChoice` has one of its named choices selected. No row is a pass.
+- **INFERRED:** a race mask bit is `ChrRaces.PlayableRaceBit`. With it, the masks 12261800583900083122 and 6130900294268439629 give exactly the Horde and the Alliance races.
+- A choice that passes is shown. A choice that fails is shown locked and ineligible, with `lockedText` = `ReqSource`, when its Flags have 0x40. If not, and the option has Flags 0x40 and only the other choices are missing, it is shown as ineligible. All other failed choices are hidden.
+- A failed requirement of an option hides the option. An option with fewer than two listed choices and a category without options are not returned.
+- Categories are in `OrderIndex` order, options in `SecondaryOrderIndex` order, choices in `UiOrderIndex` order. `orderIndex` is the position, from 1.
+- The first selection of a race and sex is random for each option, from the choices that pass and do not have Flags 8. It is kept for that race and sex. When the list is read, a choice that is no longer valid is replaced by a random valid one.
+- `isNew`: this client patch added the choice, or its achievement or quest is now done; and the player has not seen it. `hasNewChoices` follows from the listed choices. The pinned exports have no choice of their own patch, and Forever has no unlock choice, so there it is always false.
+- The barber uses the same list for the player when `current_character` is set, and returns no values without it. `BARBER_SHOP_OPEN` from the host sets it to the race, sex and icon of the player before the listeners run; `BARBER_SHOP_CLOSE` clears it after them (INFERRED simulator rule: the server seats the player). A character that the host supplied stays. Known gap: the other form of a Worgen or Dracthyr is not given.
+
+The catalog does not have all rows of the exports. The generator leaves out a choice whose requirement has `ReqType` bit 0 clear when the choice does not have Flags 0x40, and an option whose requirement has `ReqType` bit 0 clear: no player can ever see them. This is not a data fault. The generator stops when a used requirement has a region or an item appearance, because the reader has no rule for them. Retail and PTR have separate files because their exports of `ChrRaces` and `UiTextureAtlasElement` differ.
+
+Not modeled: option Flags 0x80 (a conflict with other choices makes a choice ineligible; the exact test is UNKNOWN), the first-choice rule for a restricted new account, color swatches, and shapeshift or alternate models. The exports have no option with Flags 4 and no listed choice with Flags 0x80, so these two rules of answer 351 have no code. No category of these models has a shapeshift form, so the creation filter has no code.
+
+Tests: `tests/character_creation_customization_rules.rs`, `customize_step_of_*` in `tests/glue_character_select.rs`, `barber_offers_the_choices_of_the_player` in `tests/retail_visible_ui_5.rs`.
+
+#### Set, Preview, Randomize and the seen choices
+
+**VERIFIED (Forever, Retail; PTR for most rules; answer 356)** unless a line says otherwise. These functions return nothing and fire no event; the stock UI reads the list again.
+
+- IDs are required int32 values; a numeric string is accepted and a fraction is cut. An unknown option or choice writes nothing and gives no error. That a choice of another option also writes nothing is INFERRED.
+- `SetCustomizationChoice` writes the choice, then goes once through the other options in ascending ID. A choice that is no longer valid is replaced by the first of these that is valid: the remembered checkbox state, the last choice of the player, the newest of the 6 recent choices, the choice at the same position when the number of valid choices is equal, a random choice.
+- With option Flags 0x40, a choice that fails only because of a required choice first selects a random valid required choice.
+- `PreviewCustomizationChoice` changes the live selection with the same rules and keeps one snapshot. A second preview restores the snapshot first. The exception for linked previews is not modeled.
+- `ClearPreviewChoices(clearSavedChoices)` restores the snapshot. A true argument also forgets the last, recent and checkbox choices. `SetCustomizationChoice` drops the snapshot without a restore, so a preview of another option stays.
+- **INFERRED:** the snapshot belongs to the race and sex of the preview. After a race or sex change it restores only that look. Answer 356 does not cover this case.
+- `RandomizeCharCustomization` rolls all options from their valid choices without Flags 8, forgets the checkbox states and keeps the snapshot.
+- The Mark functions mark only choices that are new now. A marked choice stays new until `SaveSeenChoices`. The seen choices are not saved to disk.
+
+#### Camera steps, paid service and auxiliary models
+
+**VERIFIED (answer 357)** unless a line says otherwise. The members exist only on the glue screens.
+
+- `ZoomCamera(amount, time, force)` cuts the amount to an integer. The getter gives the target at once. Without `force` the zoom stays in 0..100 and a changed zoom counts as a zoom of the player; with `force` it has no limit and does not count as one. An equal zoom changes nothing.
+- `SetPaidService` stores its flag. The simulator has no race or class limits that it could lift.
+- `CreateAuxModel` returns the lowest free index, from 0. `DestroyAuxModel` frees the index at the next timer pass. A changed race, an accepted class (also the same one) and each sex call remove all models. The models are not rendered (permanent gap). Known gap: an unknown positive display ID gets an index; the client gives nil.
+
+#### Barber choices
+
+**VERIFIED (answer 356)** unless a line says otherwise. `C_BarberShop` uses the rules above and the same choice memory. Its look is the worn look plus the choices made in the chair. These are the differences:
+
+- `SetCustomizationChoice` keeps the previewed look only when the preview is of exactly this option and choice. It restores every other preview first. A choice that is not valid is not set. **INFERRED:** a choice that only waits for a required choice counts as valid; `BARBER_SHOP_COST_UPDATE` also comes after a choice that was not set.
+- The random function is `RandomizeCustomizationChoices`. It sends `BARBER_SHOP_FORCE_CUSTOMIZATIONS_UPDATE`.
+- `ClearPreviewChoices(true)` forgets the choice memory. It does not remove the choices made in the chair.
+- Clients without a catalog, and a chair without a character, store each choice without a test.
+- `ApplyCustomizationChoices` keeps the choices. `Cancel`, `ResetCustomizationChoices` and `BARBER_SHOP_CLOSE` go back to the choices of the last Apply (INFERRED).
+
+Tests: `tests/c_barber_shop.rs`, `barber_shows_the_body_types_and_categories_of_the_player` in `tests/retail_visible_ui_5.rs`.
+
+#### Random names
+
+**VERIFIED (answer 357)** unless a line says otherwise. The members exist only on the glue screens. The Classic clients keep their own random name code.
+
+- `GenerateRandomName` joins overlapping three-letter pieces of all name rows of the selected race and sex, on Forever also of the surname rows. A piece that occurs more often has more weight. It tries again until the name passes the local name check and has 4 to 10 letters. The first letter is upper case.
+- **INFERRED:** the end of a row is a piece too, and it ends the new name. The simulator stops after 1000 tries and returns ""; no limit of the client is known. A race without rows gives "".
+- `GenerateRandomSurname` exists on Forever and PTR. It returns one whole row. **INFERRED:** the type 1 rows are the surname list, chosen by race and sex. **INFERRED:** PTR returns "", because its table has only type 0 rows.
+- `RequestRandomName` returns nothing. `RANDOM_CHARACTER_NAME_RESULT` comes at the next timer pass with `true, name` on Retail and `true, name, surname` on PTR and Forever. The surname is "" while regional unique names are off.
+
+`tools/gen_character_names.py` writes `character-names.json` in `data/db2/{retail-12.1.5.70961,wowforever-1.60.1.71139}` from the table NameGen. The rows of PTR 12.1.7.71087 are equal to the Retail rows, so PTR reads the Retail file. These builds are newer than the pinned builds of the other tables; the provenance files record this.
+
+Tests: `tests/character_creation_customization_rules.rs`, `tests/character_creation_modern_glue.rs`, `tests/character_creation_random_names.rs`; in `tests/glue_character_select.rs` `customize_step_buttons_change_the_look_and_the_zoom`, `random_name_button_fills_the_name_box_after_the_event` and `retail_druid_animation_creates_and_destroys_its_auxiliary_model`.
 
 The original Retail call is in `Blizzard_CharacterCreate.toc:2–6` → `Blizzard_CharacterCreate.lua:426`; the result schema is `CharacterCustomizationSharedDocumentation.lua:80–97`. Forever uses `Camelot/Blizzard_CharacterCreate.lua:523` → `Blizzard_CustomizationUI.lua:664`. Mists, Era, Anniversary and Wrath have no stock caller of `C_CharacterCreation.GetAvailableCustomizations`.
 

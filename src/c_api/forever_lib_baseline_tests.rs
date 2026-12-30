@@ -5,7 +5,7 @@ use crate::lua_api::WowLuaEnv;
 #[test]
 fn merchant_info_reads_supplied_inventory() {
     let env = WowLuaEnv::new().unwrap();
-    env.state().borrow_mut().merchant_items = vec![6948, 229181];
+    env.state().borrow_mut().merchant_items = vec![6948, 2840];
     let actual: (String, String, bool) = env
         .eval(
             r#"
@@ -15,15 +15,12 @@ fn merchant_info_reads_supplied_inventory() {
     "#,
         )
         .unwrap();
-    assert_eq!(
-        actual,
-        ("Hearthstone".into(), "Ordained Forge Maul".into(), true)
-    );
-    env.state().borrow_mut().merchant_items = vec![229181];
+    assert_eq!(actual, ("Hearthstone".into(), "Copper Bar".into(), true));
+    env.state().borrow_mut().merchant_items = vec![2840];
     assert_eq!(
         env.eval::<String>("return C_MerchantFrame.GetItemInfo(1).name")
             .unwrap(),
-        "Ordained Forge Maul"
+        "Copper Bar"
     );
 }
 

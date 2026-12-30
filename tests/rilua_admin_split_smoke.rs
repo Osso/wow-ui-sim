@@ -56,14 +56,20 @@ fn admin_movement_spec_and_zone_economy_still_update_state() {
 #[test]
 fn admin_collections_and_vault_still_update_world_state() {
     let env = env();
-    env.exec("A_Admin.CollectMount(1039)")
+    // The seeded mount that is not collected.
+    let mount_id = if cfg!(feature = "client-wowforever") {
+        69
+    } else {
+        1039
+    };
+    env.exec(&format!("A_Admin.CollectMount({mount_id})"))
         .expect("CollectMount");
     env.exec("A_Admin.SetVaultActivity(2, 1, 8, 5, 10)")
         .expect("SetVaultActivity");
 
     let state = env.state().borrow();
     let mut mounts = state.world.mounts.iter();
-    assert!(mounts.any(|mount| mount.mount_id == 1039 && mount.is_collected));
+    assert!(mounts.any(|mount| mount.mount_id == mount_id && mount.is_collected));
     assert_eq!(state.world.great_vault_activities.len(), 1);
     let activity = &state.world.great_vault_activities[0];
     assert_eq!(activity.activity_type, 2);

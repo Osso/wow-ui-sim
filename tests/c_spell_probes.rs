@@ -910,12 +910,28 @@ fn test_get_visibility_info_is_registered() {
 
 // ── IsPriorityAura ────────────────────────────────────────────────────────────
 
-#[cfg(feature = "client-retail")]
+/// Rejuvenation has the bit on Retail and PTR, Ambition on Forever, Era and Anniversary. No spell has it
+/// on Mists and Wrath.
 #[test]
-fn test_is_priority_aura_returns_false_for_zero_id() {
+fn a_priority_aura_has_the_bit_of_the_spell_record() {
     let env = env();
-    let result: bool = env.eval("return C_Spell.IsPriorityAura(0)").unwrap();
-    assert!(!result);
+    let on_mainline = cfg!(any(feature = "client-retail", feature = "client-ptr"));
+    let on_others = cfg!(any(
+        feature = "client-wowforever",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ));
+    for (spell, expected) in [
+        (0, false),
+        (133, false),
+        (774, on_mainline),
+        (1_232_043, on_others),
+    ] {
+        let result: bool = env
+            .eval(&format!("return C_Spell.IsPriorityAura({spell})"))
+            .unwrap();
+        assert_eq!(result, expected, "{spell}");
+    }
 }
 
 // ── IsSpellPassive ───────────────────────────────────────────────────────────

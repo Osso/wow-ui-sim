@@ -55,7 +55,7 @@ Property resolution per template walk:
 
 `CreateFrame` and XML `inherits` can apply a template list. The Lua animation, animation-group, and region factories resolve one literal declaration before they allocate the instance. A missing declaration is not an empty template. XML animation-group construction still applies its `inherits` list through the XML path. A frame can declare more than one `<Animations>` section; the loader visits the groups in declaration order. The [animation factory contract](../../specs/animation-factory.md) separates these rules from native error text and security behavior.
 
-Region and animation factories fold ASCII letter case in XML template names but keep leading and trailing whitespace (clean-room 2026-12-20 item 10, Retail 70688 and Forever 70707). XML `inherits` lists have separate separator rules. Named Font objects still use exact Lua keys. An unknown region template reports `unknown template <name>` before allocation.
+Region and animation factories fold ASCII letter case in XML template names but keep leading and trailing whitespace (clean-room 2026-12-20 item 10, Retail 70688 and Forever 70707). XML `inherits` lists have separate separator rules. Named Font objects still use exact Lua keys. An unknown region template reports `Couldn't find inherited node "<name>"` before allocation.
 
 XML region enums are resolved before updating widget state. The lower-case attribute spellings `justifyh`, `justifyv`, `alphamode`, and `scaleanimationmode` map to the same declarations as the Blizzard camel-case spellings. In `EncounterWarningsViewElements.xml`, `EncounterWarningsTextElementTemplate` declares `scaleAnimationMode="Vertex"`; The modeled getter exposes this declaration on `CriticalEncounterWarnings.View.Text`. This does not establish renderer parity for scale animations.
 
@@ -63,7 +63,7 @@ XML region enums are resolved before updating widget state. The lower-case attri
 
 **VERIFIED (27h, Retail 70688 / Forever 70707):** `<VectorGraphics>` in `<Layer>` is a layered region and writes the [XML warning cursor](addon-loading.md#animationgroup-warning-location) whether it has a name or not. The pinned Blizzard `Blizzard_SharedXML/UI.xsd` also admits the tag; the Wowless XML schema export does not.
 
-Direct XML and instantiated frame templates use `CreateVectorGraphics` for placement and existing template effects. The [layered VectorGraphics contract](../../specs/layered-vectorgraphics.md) specifies its XML properties and warning behavior separately from the direct Lua factory. Forever's pinned `SimpleFrameAPIDocumentation.lua:149–163` declares that factory.
+Direct XML and instantiated frame templates create the region with the function of `CreateVectorGraphics` and then run the shared texture body with the parts that every region has. The [layered VectorGraphics contract](../../specs/layered-vectorgraphics.md) specifies its XML properties and warning behavior separately from the direct Lua factory. Forever's pinned `SimpleFrameAPIDocumentation.lua:149–163` declares that factory.
 
 **VERIFIED (clean-room item 46):** The layered loaders behave as follows in Retail 12.1.5.70688 and Forever 1.60.1.70707. These addresses do not trace the pinned Retail 70783 executable.
 
@@ -77,7 +77,7 @@ Direct XML and instantiated frame templates use `CreateVectorGraphics` for place
 
 The simulator saves the previous status cursor with the XML declaration. It checks for the missing template at layer creation, not during XML parsing, so templates from files loaded earlier are available. The warning queue stores text, not native severity metadata. Forever reuses the existing Texture-backed `SetVertexColor` implementation, including its alpha byte conversion. This does not establish a separate native VectorGraphics Lua method contract.
 
-**UNKNOWN / not implemented here:** XML `file` loading, vector geometry and rendering, VectorGraphics-specific template definitions, inherited field rules beyond the current factory, and cursor behavior outside the traced profiles.
+**UNKNOWN / not implemented here:** XML `file` loading, vector geometry and rendering, virtual `<VectorGraphics>` templates (native registers them, clean-room 484), and cursor behavior outside the traced profiles.
 
 ### CreateAnimation inherited nodes (item 43)
 

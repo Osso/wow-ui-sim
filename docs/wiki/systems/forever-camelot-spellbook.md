@@ -1,6 +1,6 @@
 # Forever Camelot spellbook observations
 
-The [contract](../../specs/forever-camelot-spellbook.md) covers the two outfit reads used by the selected Forever Camelot spellbook. Availability reuses [the shared observation](transmog-availability.md); the outfit catalog is shared with outfit creation.
+The [contract](../../specs/forever-camelot-spellbook.md) covers the two outfit reads used by the selected Forever Camelot spellbook. Availability reads [game rule 109](../../specs/transmog-availability.md); the outfit catalog is shared with outfit creation.
 
 ## Model
 

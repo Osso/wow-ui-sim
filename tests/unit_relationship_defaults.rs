@@ -7,6 +7,7 @@ fn unit_relationship_defaults_are_registered_by_unit_owner() {
         .eval(
             r#"
             if UnitIsPossessed("player") then return "possessed" end
+            if LE_REALM_RELATION_SAME ~= 1 then return "realm constant" end
             if UnitRealmRelationship("player") ~= LE_REALM_RELATION_SAME then return "realm" end
             if UnitInPartyIsAI("player") then return "ai_party" end
             if UnitIsPVPFreeForAll("player") then return "pvp_ffa" end

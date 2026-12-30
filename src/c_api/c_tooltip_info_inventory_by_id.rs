@@ -64,6 +64,8 @@ impl OwnedInstance {
     }
 }
 
+const USAGE: &str = "Usage: local data = C_TooltipInfo.GetInventoryItemByID(itemID)";
+
 pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(
         state,
@@ -194,7 +196,7 @@ fn read_i32(value: Val, field: &str) -> LuaResult<i32> {
 }
 
 fn get_inventory_item_by_id(state: &mut LuaState) -> LuaResult<u32> {
-    let item_id = signed(state, 1)?;
+    let item_id = signed(state, 1, USAGE)?;
     let Ok(item_id) = u32::try_from(item_id) else {
         return unknown_getter_failure();
     };

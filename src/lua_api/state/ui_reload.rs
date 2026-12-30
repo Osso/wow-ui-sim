@@ -69,9 +69,8 @@ impl SimState {
         self.quest_portrait_state = None;
         self.visible_on_update_cache = None;
         self.strata_buckets = None;
-        self.strata_tree_buckets = None;
-        self.active_toplevel_show_orders.clear();
-        self.next_toplevel_show_order = 0;
+        self.mouse_buckets = None;
+        self.raise_counter = 0;
         self.pending_hit_grid_changes.clear();
         self.pending_texture_preloads.clear();
         self.action_ui_buttons.clear();
@@ -96,7 +95,7 @@ impl SimState {
         self.anim_frame_to_group.clear();
         self.anim_frame_to_anim.clear();
         self.anim_sync_times.clear();
-        self.global_show_hide_depth = 0;
+        self.visibility_queue = Default::default();
     }
 
     fn discard_addon_runtime(&mut self) {
@@ -112,7 +111,7 @@ impl SimState {
         self.executing_addon_index = None;
         self.loading_nil_symbol_environment = None;
         self.loading_scoped_script_env = None;
-        self.loading_forbidden = false;
+        self.widgets.forbidden_creation = None;
         self.loading_full_lockdown = false;
         self.loading_add_to_secure_env = false;
         self.loading_hide_from_global_env = false;

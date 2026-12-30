@@ -1,5 +1,3 @@
-#[cfg(not(feature = "retail-12-0-5"))]
-use super::super::TOOLTIP_TYPE_UNIT_AURA;
 use super::super::{
     LINE_TYPE_SPELL_NAME, TOOLTIP_TYPE_COMPANION_PET, TOOLTIP_TYPE_ITEM, TOOLTIP_TYPE_SPELL,
 };
@@ -16,10 +14,6 @@ use super::sources::{
     tooltip_for_send_mail_item, tooltip_for_trade_player_item, trade_skill_item_id,
     trade_slot_item_id,
 };
-#[cfg(not(feature = "retail-12-0-5"))]
-use super::spell::lookup_player_aura;
-#[cfg(not(feature = "retail-12-0-5"))]
-use super::spell::lookup_player_aura_by_instance_id;
 #[cfg(not(any(
     feature = "client-wrath",
     feature = "client-era",
@@ -31,6 +25,10 @@ use super::spell::{
 };
 use super::unit::{tooltip_for_unit, tooltip_for_world_cursor, tooltip_for_world_loot};
 use crate::c_api::c_tooltip_info_equipment_set::push_equipment_set_tooltip;
+use crate::c_api::number_argument::read_enum_number;
+use crate::c_api::tooltip_getter_args::{
+    optional_signed, optional_slot_number, record_id, signed, slot_number,
+};
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 use crate::c_api::tooltip_info_retail_epoch_and_forever::c_tooltip_info_outfit::push_action_outfit;
 use crate::lua_api::globals::currency_data;
@@ -44,10 +42,18 @@ use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
+/// The usage text of a getter, as its documentation gives the arguments.
+macro_rules! usage {
+    ($call:literal) => {
+        concat!("Usage: local data = C_TooltipInfo.", $call)
+    };
+}
+
 pub(super) fn c_tooltip_get_trait_entry(state: &mut LuaState) -> LuaResult<u32> {
-    let entry_id = u32::from_stack(state, 1)?;
+    let entry_id = record_id(state, 1, usage!("GetTraitEntry(entryID [, rank])"))?;
     // VERIFIED (answer 440, b): no rank and the rank 0 are the rank 1. INFERRED: so is a negative one.
-    let rank = Option::<i32>::from_stack(state, 2)?.map_or(1, |rank| rank.max(1) as u32);
+    let rank = optional_signed(state, 2, usage!("GetTraitEntry(entryID [, rank])"))?
+        .map_or(1, |rank| rank.max(1) as u32);
     let Some(definition) = crate::c_api::talent_spell::definition_of_entry(entry_id) else {
         state.push(Val::Nil);
         return Ok(1);
@@ -58,7 +64,7 @@ pub(super) fn c_tooltip_get_trait_entry(state: &mut LuaState) -> LuaResult<u32> 
 }
 
 pub(super) fn c_tooltip_get_action(state: &mut LuaState) -> LuaResult<u32> {
-    let slot = u32::from_stack(state, 1)?;
+    let slot = slot_number(state, 1, usage!("GetAction(actionID)"))?.unsigned_abs();
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     if push_action_outfit(state, slot)? {
         return Ok(1);
@@ -127,16 +133,16 @@ fn equipment_set_action_tooltip_enabled() -> bool {
 }
 
 pub(super) fn c_tooltip_get_bag_item(state: &mut LuaState) -> LuaResult<u32> {
-    let bag = i32::from_stack(state, 1)?;
-    let slot = i32::from_stack(state, 2)?;
+    let bag = read_enum_number(state, 1, usage!("GetBagItem(bagIndex, slotIndex)"))?;
+    let slot = slot_number(state, 2, usage!("GetBagItem(bagIndex, slotIndex)"))?;
     let tooltip = tooltip_for_bag_item(state, bag, slot);
     state.push(tooltip);
     Ok(1)
 }
 
 pub(super) fn c_tooltip_get_currency_by_id(state: &mut LuaState) -> LuaResult<u32> {
-    let currency_id = i32::from_stack(state, 1)?;
-    let amount = Option::<i32>::from_stack(state, 2)?;
+    let currency_id = signed(state, 1, usage!("GetCurrencyByID(currencyID [, amount])"))?;
+    let amount = optional_signed(state, 2, usage!("GetCurrencyByID(currencyID [, amount])"))?;
     use crate::client_profile::{ACTIVE, ClientProfile};
     if ACTIVE == ClientProfile::WowForever && !currency_data::forever_has_currency_type(currency_id)
     {
@@ -179,13 +185,13 @@ fn currency_tooltip_amount(amount: Option<i32>) -> Option<i32> {
 }
 
 pub(super) fn c_tooltip_get_currency_token(state: &mut LuaState) -> LuaResult<u32> {
-    let index = i32::from_stack(state, 1)?;
+    let index = slot_number(state, 1, usage!("GetCurrencyToken(tokenIndex)"))?;
     let entry = crate::c_api::item_spell::read_currency_list_entry(state, index)?;
     push_currency_entry_tooltip(state, entry.as_ref().filter(|row| !row.is_header))
 }
 
 pub(super) fn c_tooltip_get_backpack_token(state: &mut LuaState) -> LuaResult<u32> {
-    let index = i32::from_stack(state, 1)?;
+    let index = slot_number(state, 1, usage!("GetBackpackToken(index)"))?;
     let entry = crate::c_api::item_spell::read_backpack_currency_entry(state, index)?;
     push_currency_entry_tooltip(state, entry)
 }
@@ -235,7 +241,11 @@ pub(super) fn c_tooltip_get_item(state: &mut LuaState) -> LuaResult<u32> {
 
 #[cfg(not(feature = "retail-12-0-5"))]
 pub(super) fn c_tooltip_get_item_by_id(state: &mut LuaState) -> LuaResult<u32> {
-    let item_id = u32::from_stack(state, 1)?;
+    let item_id = record_id(
+        state,
+        1,
+        usage!("GetItemByID(itemID [, quality, itemContext, treasureContextLevel])"),
+    )?;
     let tooltip = tooltip_for_item_id(state, item_id);
     state.push(tooltip);
     Ok(1)
@@ -271,7 +281,7 @@ fn owned_guid_tooltip(state: &mut LuaState, guid: &str) -> Option<Val> {
 }
 
 pub(super) fn c_tooltip_get_owned_item_by_id(state: &mut LuaState) -> LuaResult<u32> {
-    let item_id = u32::from_stack(state, 1)?;
+    let item_id = record_id(state, 1, usage!("GetOwnedItemByID(itemID)"))?;
     let tooltip = owned_item_tooltip(state, item_id)?;
     state.push(tooltip);
     Ok(1)
@@ -304,8 +314,16 @@ fn owned_item_tooltip(state: &mut LuaState, item_id: u32) -> LuaResult<Val> {
 }
 
 pub(super) fn c_tooltip_get_recipe_reagent_item(state: &mut LuaState) -> LuaResult<u32> {
-    let recipe_id = i32::from_stack(state, 1)?;
-    let reagent_index = i32::from_stack(state, 2)?;
+    let recipe_id = signed(
+        state,
+        1,
+        usage!("GetRecipeReagentItem(recipeSpellID, dataSlotIndex)"),
+    )?;
+    let reagent_index = slot_number(
+        state,
+        2,
+        usage!("GetRecipeReagentItem(recipeSpellID, dataSlotIndex)"),
+    )?;
     let tooltip = trade_skill_item_id(recipe_id, Some(reagent_index))
         .map(|item_id| tooltip_for_item_id(state, item_id))
         .unwrap_or_else(|| empty_tooltip(state, TOOLTIP_TYPE_ITEM));
@@ -314,7 +332,11 @@ pub(super) fn c_tooltip_get_recipe_reagent_item(state: &mut LuaState) -> LuaResu
 }
 
 pub(super) fn c_tooltip_get_recipe_result_item(state: &mut LuaState) -> LuaResult<u32> {
-    let recipe_id = i32::from_stack(state, 1)?;
+    let recipe_id = signed(
+        state,
+        1,
+        usage!("GetRecipeResultItem(recipeID [, recraftItemGUID, recipeLevel, overrideQualityID])"),
+    )?;
     let tooltip = if let Some(item_id) = recipe_output_item(recipe_id) {
         tooltip_for_item_id(state, item_id)
     } else {
@@ -325,7 +347,11 @@ pub(super) fn c_tooltip_get_recipe_result_item(state: &mut LuaState) -> LuaResul
 }
 
 pub(super) fn c_tooltip_get_recipe_result_item_for_order(state: &mut LuaState) -> LuaResult<u32> {
-    let recipe_id = i32::from_stack(state, 1)?;
+    let recipe_id = signed(
+        state,
+        1,
+        usage!("GetRecipeResultItemForOrder(recipeID [, orderID, recipeLevel, overrideQualityID])"),
+    )?;
     let tooltip = if let Some(item_id) = recipe_output_item(recipe_id) {
         tooltip_for_item_id(state, item_id)
     } else {
@@ -381,14 +407,14 @@ fn trade_skill_tooltip_item(
 }
 
 pub(super) fn c_tooltip_get_trade_player_item(state: &mut LuaState) -> LuaResult<u32> {
-    let slot = i32::from_stack(state, 1)?;
+    let slot = slot_number(state, 1, usage!("GetTradePlayerItem(slot)"))?;
     let tooltip = tooltip_for_trade_player_item(state, slot);
     state.push(tooltip);
     Ok(1)
 }
 
 pub(super) fn c_tooltip_get_trade_target_item(state: &mut LuaState) -> LuaResult<u32> {
-    let slot = i32::from_stack(state, 1)?;
+    let slot = slot_number(state, 1, usage!("GetTradeTargetItem(slot)"))?;
     let tooltip = trade_slot_item_id(state, slot, false)
         .map(|item_id| tooltip_for_item_id(state, item_id))
         .unwrap_or_else(|| empty_tooltip(state, TOOLTIP_TYPE_ITEM));
@@ -397,7 +423,7 @@ pub(super) fn c_tooltip_get_trade_target_item(state: &mut LuaState) -> LuaResult
 }
 
 pub(super) fn c_tooltip_get_merchant_item(state: &mut LuaState) -> LuaResult<u32> {
-    let slot = i32::from_stack(state, 1)?;
+    let slot = slot_number(state, 1, usage!("GetMerchantItem(slot)"))?;
     let request = RetailSellPriceRequest::without_instance(true);
     let tooltip = merchant_item_id(state, slot)
         .map(|item_id| tooltip_for_item_id_with_request(state, item_id, request))
@@ -439,7 +465,11 @@ pub(super) fn c_tooltip_get_talent(state: &mut LuaState) -> LuaResult<u32> {
     feature = "client-anniversary"
 )))]
 pub(super) fn c_tooltip_get_talent(state: &mut LuaState) -> LuaResult<u32> {
-    let talent_id = u32::from_stack(state, 1)?;
+    let talent_id = record_id(
+        state,
+        1,
+        usage!("GetTalent(talentID [, isInspect, groupIndex])"),
+    )?;
     let tooltip = spell_id_for_talent_id(state, talent_id)
         .map(|spell_id| tooltip_for_spell_id(state, spell_id))
         .unwrap_or_else(|| empty_tooltip(state, TOOLTIP_TYPE_SPELL));
@@ -495,14 +525,14 @@ fn tooltip_for_companion_pet(state: &mut LuaState, pet_id: &str) -> Option<Val> 
 }
 
 pub(super) fn c_tooltip_get_toy_by_item_id(state: &mut LuaState) -> LuaResult<u32> {
-    let item_id = u32::from_stack(state, 1)?;
+    let item_id = record_id(state, 1, usage!("GetToyByItemID(itemID)"))?;
     let tooltip = tooltip_for_toy_item_id(state, item_id);
     state.push(tooltip);
     Ok(1)
 }
 
 pub(super) fn c_tooltip_get_heirloom_by_item_id(state: &mut LuaState) -> LuaResult<u32> {
-    let item_id = u32::from_stack(state, 1)?;
+    let item_id = record_id(state, 1, usage!("GetHeirloomByItemID(itemID)"))?;
     let tooltip = tooltip_for_item_id(state, item_id);
     state.push(tooltip);
     Ok(1)
@@ -519,7 +549,7 @@ pub(super) fn c_tooltip_get_socketed_item(state: &mut LuaState) -> LuaResult<u32
 
 pub(super) fn c_tooltip_get_socket_gem(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::globals::missing_surface::item_socket_info;
-    let index = i32::from_stack(state, 1)?;
+    let index = slot_number(state, 1, usage!("GetSocketGem(index)"))?;
     let tooltip = item_socket_info::new_socket_item_id(state, index)
         .map(|item_id| tooltip_for_item_id(state, item_id))
         .unwrap_or_else(|| empty_tooltip(state, TOOLTIP_TYPE_ITEM));
@@ -529,7 +559,11 @@ pub(super) fn c_tooltip_get_socket_gem(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(super) fn c_tooltip_get_existing_socket_gem(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::globals::missing_surface::item_socket_info;
-    let index = i32::from_stack(state, 1)?;
+    let index = slot_number(
+        state,
+        1,
+        usage!("GetExistingSocketGem(index [, toDestroy])"),
+    )?;
     let tooltip = item_socket_info::existing_socket_item_id(state, index)
         .map(|item_id| tooltip_for_item_id(state, item_id))
         .unwrap_or_else(|| tooltip_for_empty_socket(state, index));
@@ -616,12 +650,17 @@ pub(super) fn c_tooltip_get_upgrade_item(state: &mut LuaState) -> LuaResult<u32>
 
 pub(super) fn c_tooltip_get_inventory_item(state: &mut LuaState) -> LuaResult<u32> {
     let unit = String::from_stack(state, 1)?;
-    let slot = i32::from_stack(state, 2)?;
+    let slot = slot_number(
+        state,
+        2,
+        usage!("GetInventoryItem(unit, slot [, hideUselessStats])"),
+    )?;
     // Use the same unit/slot lookup as GetInventoryItemID. A missing item
     // leaves the original consumer responsible for the empty-slot tooltip.
-    let Some(item_id) =
+    let ammo = crate::c_api::ammo_slot::shown_item(&*borrow_state(state)?, &unit, slot);
+    let Some(item_id) = ammo.or_else(|| {
         crate::lua_api::globals::inventory_probes::player_equipped_item_id(state, &unit, slot)
-    else {
+    }) else {
         return Ok(0);
     };
     let tooltip = tooltip_for_equipped_item(state, slot, item_id);
@@ -644,7 +683,11 @@ pub(super) fn c_tooltip_get_tooltip_data_for_item(state: &mut LuaState) -> LuaRe
 }
 
 pub(super) fn c_tooltip_get_spell_book_item(state: &mut LuaState) -> LuaResult<u32> {
-    let slot = i32::from_stack(state, 1)?;
+    let slot = slot_number(
+        state,
+        1,
+        usage!("GetSpellBookItem(spellBookItemSlotIndex, spellBookItemSpellBank)"),
+    )?;
     // The spellbook hover passes its bank (`Blizzard_SpellBookItem.lua:489`).
     // Modern callers pass the numeric `Enum.SpellBookSpellBank`; Classic
     // callers pass the legacy string tokens `BOOKTYPE_SPELL`/`BOOKTYPE_PET`
@@ -686,76 +729,18 @@ pub(super) fn c_tooltip_get_spell_by_id(state: &mut LuaState) -> LuaResult<u32> 
     Ok(1)
 }
 
-#[cfg(not(feature = "retail-12-0-5"))]
-pub(super) fn c_tooltip_get_unit_buff(state: &mut LuaState) -> LuaResult<u32> {
-    let _unit = String::from_stack(state, 1)?;
-    let index = i32::from_stack(state, 2)?;
-    let aura = lookup_player_aura(state, index);
-    let tooltip = tooltip_for_unit_aura(state, aura);
-    state.push(tooltip);
-    Ok(1)
-}
-
-#[cfg(not(feature = "retail-12-0-5"))]
-pub(super) fn c_tooltip_get_unit_buff_by_aura_instance_id(state: &mut LuaState) -> LuaResult<u32> {
-    let unit = String::from_stack(state, 1)?;
-    let aura_instance_id = i32::from_stack(state, 2)?;
-    let aura = if unit == "player" {
-        lookup_player_aura_by_instance_id(state, aura_instance_id)
-    } else {
-        None
-    };
-    let tooltip = tooltip_for_unit_aura(state, aura);
-    state.push(tooltip);
-    Ok(1)
-}
-
-#[cfg(not(feature = "retail-12-0-5"))]
-pub(super) fn c_tooltip_get_unit_debuff(state: &mut LuaState) -> LuaResult<u32> {
-    let _unit = String::from_stack(state, 1)?;
-    let _index = i32::from_stack(state, 2)?;
-    let tooltip = empty_tooltip(state, TOOLTIP_TYPE_UNIT_AURA);
-    state.push(tooltip);
-    Ok(1)
-}
-
-#[cfg(not(feature = "retail-12-0-5"))]
-pub(super) fn c_tooltip_get_unit_debuff_by_aura_instance_id(
-    state: &mut LuaState,
-) -> LuaResult<u32> {
-    let _unit = String::from_stack(state, 1)?;
-    let _aura_instance_id = i32::from_stack(state, 2)?;
-    let tooltip = empty_tooltip(state, TOOLTIP_TYPE_UNIT_AURA);
-    state.push(tooltip);
-    Ok(1)
-}
-
 pub(super) fn c_tooltip_get_unit_aura(state: &mut LuaState) -> LuaResult<u32> {
     crate::c_api::unit_aura_access::require_unit_aura_access(state, "C_TooltipInfo.GetUnitAura")?;
-    use crate::lua_api::globals::auras::{collect_visible_unit_auras, filter_from_str};
+    use crate::lua_api::globals::auras::collect_filtered_unit_auras;
     let unit = String::from_stack(state, 1)?;
-    let index = i32::from_stack(state, 2)?;
+    let index = slot_number(state, 2, usage!("GetUnitAura(unitToken, index [, filter])"))?;
     let filter = String::from_stack(state, 3).unwrap_or_default();
     let aura = index.checked_sub(1).and_then(|offset| {
         let offset = usize::try_from(offset).ok()?;
-        collect_visible_unit_auras(state, &unit, filter_from_str(&filter))
+        collect_filtered_unit_auras(state, &unit, &filter)
             .into_iter()
             .nth(offset)
     });
-    let tooltip = tooltip_for_unit_aura(state, aura);
-    state.push(tooltip);
-    Ok(1)
-}
-
-#[cfg(not(feature = "retail-12-0-5"))]
-pub(super) fn c_tooltip_get_unit_aura_by_aura_instance_id(state: &mut LuaState) -> LuaResult<u32> {
-    let unit = String::from_stack(state, 1)?;
-    let aura_instance_id = i32::from_stack(state, 2)?;
-    let aura = if unit == "player" {
-        lookup_player_aura_by_instance_id(state, aura_instance_id)
-    } else {
-        None
-    };
     let tooltip = tooltip_for_unit_aura(state, aura);
     state.push(tooltip);
     Ok(1)
@@ -766,8 +751,16 @@ pub(super) fn c_tooltip_get_hyperlink(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(super) fn c_tooltip_get_inbox_item(state: &mut LuaState) -> LuaResult<u32> {
-    let message_index = i32::from_stack(state, 1)?;
-    let attachment_index = Option::<i32>::from_stack(state, 2)?;
+    let message_index = slot_number(
+        state,
+        1,
+        usage!("GetInboxItem(messageIndex [, attachmentIndex])"),
+    )?;
+    let attachment_index = optional_slot_number(
+        state,
+        2,
+        usage!("GetInboxItem(messageIndex [, attachmentIndex])"),
+    )?;
     let tooltip = inbox_attachment_item_id(state, message_index, attachment_index)
         .map(|item_id| tooltip_for_item_id(state, item_id))
         .unwrap_or_else(|| empty_tooltip(state, TOOLTIP_TYPE_ITEM));
@@ -776,7 +769,8 @@ pub(super) fn c_tooltip_get_inbox_item(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(super) fn c_tooltip_get_send_mail_item(state: &mut LuaState) -> LuaResult<u32> {
-    let attachment_index = Option::<i32>::from_stack(state, 1)?;
+    let attachment_index =
+        optional_slot_number(state, 1, usage!("GetSendMailItem([attachmentIndex])"))?;
     let tooltip = tooltip_for_send_mail_item(state, attachment_index);
     state.push(tooltip);
     Ok(1)
@@ -833,34 +827,8 @@ fn achievement_payload_enabled() -> bool {
     )
 }
 
-fn achievement_id_from_stack(state: &mut LuaState) -> LuaResult<i32> {
-    // VERIFIED (tooltip-320): the pinned Retail Pet Journal consumer
-    // stores achievement ids as digit strings
-    // (Blizzard_PetCollection.lua:9-10) and passes them to
-    // SetAchievementByID; the Mists consumer does the same
-    // (Blizzard_PetCollection.lua:9-10, :568, :753). Only pure
-    // ASCII-digit strings are accepted on Retail, PTR and Mists (no
-    // trim, no sign); Forever declares number and has no selected
-    // digit-string consumer, so strings keep the strict FromStack
-    // error there. Native acceptance for other inputs remains UNKNOWN.
-    let active = crate::client_profile::ACTIVE;
-    if active.uses_retail_model() || active == crate::client_profile::ClientProfile::Mists {
-        if let Val::Str(_) = stack_val(state, 1) {
-            let text = String::from_stack(state, 1)?;
-            let is_pure_ascii_digits =
-                !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit());
-            if is_pure_ascii_digits {
-                if let Ok(id) = text.parse::<i32>() {
-                    return Ok(id);
-                }
-            }
-        }
-    }
-    i32::from_stack(state, 1)
-}
-
 pub(super) fn c_tooltip_get_achievement_by_id(state: &mut LuaState) -> LuaResult<u32> {
-    let achievement_id = achievement_id_from_stack(state)?;
+    let achievement_id = signed(state, 1, usage!("GetAchievementByID(achievementID)"))?;
     // VERIFIED (tooltip-326): declaring profiles share the type-12 payload.
     if achievement_payload_enabled() {
         let tooltip = crate::c_api::c_tooltip_info_hyperlink::catalog::tooltip_for_achievement_id(
@@ -998,7 +966,7 @@ pub(super) fn c_tooltip_get_quest_log_item(state: &mut LuaState) -> LuaResult<u3
 }
 
 pub(super) fn c_tooltip_get_shapeshift(state: &mut LuaState) -> LuaResult<u32> {
-    let slot = i32::from_stack(state, 1)?;
+    let slot = slot_number(state, 1, usage!("GetShapeshift(slot)"))?;
     let form = {
         let sim = borrow_state(state)?;
         let zero_based = usize::try_from(slot.saturating_sub(1)).unwrap_or(usize::MAX);

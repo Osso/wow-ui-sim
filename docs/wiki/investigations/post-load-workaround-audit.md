@@ -65,7 +65,6 @@ temporary workarounds until the named simulator subsystem is modeled directly.
 
 | Addon | Hook | Current rationale | Retirement path |
 |-------|------|-------------------|-----------------|
-| `Blizzard_EnvironmentCleanup` | `restore_post_cleanup_globals` | Blizzard cleanup nils globals that later addons still need in the simulator bootstrap; preserve-mode UI-string restoration fills only missing constants and strings, and guarded gamepad cursor defaults remain available for the real `ToggleGameMenu` → `CloseAllWindows` escape path, without overwriting Blizzard assignments. | Replace with a cleanup/global-publication model that matches Blizzard's preserved runtime surface. |
 | `Blizzard_SharedXML` | `patch_callback_registry_defaults`, `patch_shared_xml_anim_mixins` | Partial addon loads and animation mixins need callback defaults and `SetPlaying` behavior before the simulator's callback/animation lifecycle fully matches retail. | Implement callback registry and animation group lifecycle semantics simulator-side. |
 | `Blizzard_UIParent` | `patch_uiparent_managed_frame_mixin` | Managed-frame mixin methods expect UIParent-managed state that is not fully modeled. | Model UIParent managed-frame registration and layout semantics directly. |
 | `Blizzard_GlueParent` | `patch_glueparent_uiparent_attributes` | GlueParent aliases UIParent in glue screens, losing attributes expected by shared UI code. | Model glue-screen parent aliases without clobbering UIParent-compatible attributes. |
@@ -75,7 +74,7 @@ temporary workarounds until the named simulator subsystem is modeled directly.
 | `Blizzard_Dispatcher` | `patch_dispatcher_surface_for_addon_load` | Dispatcher bootstrap has a dedicated isolated surface and boundary tests. | Replace when the dispatcher model no longer needs Lua compatibility helpers. |
 | `Blizzard_AchievementUI` | `patch_achievement_search_preview_for_addon_load` | Achievement search preview selection needs post-load wiring against current incomplete preview state. | Model the achievement search preview data/state directly. |
 
-`restore_post_cleanup_globals` calls `restore_missing_ui_strings` after Blizzard cleanup. The preserve policy fills nil entries across the shared string, integer, float, and font-color tables; it restores required autocomplete priorities and combat-log raid-target constants while retaining Blizzard reassignment and table extensions. It also reapplies the guarded `CanAutoSetGamePadCursorControl` and `SetGamePadCursorControl` defaults, which GameMenu calls before the close-window stack. This is targeted runtime restoration, not generic global mirroring.
+**The environment cleanup stays.** `Blizzard_EnvironmentCleanup` removes the store, token and secure-helper names from `_G`. Until 2026-12-28 the simulator then ran its bootstrap again (`restore_post_cleanup_globals`), which gave 256 to 265 of these names back to addons on each client. It also changed values that were right: `Enum.CooldownViewerCategoryMeta` 9/8 became 4/3 and `Enum.FragmentID.FPathingDynamicLinks` 41 became 40 on Retail and PTR. VERIFIED: with the names removed again at each event up to `PLAYER_ENTERING_WORLD`, the login of six clients has no Lua error, so the restore was deleted without a replacement. `tests/secure_capsule.rs` checks the names after the login. Wrath has no stock cleanup file.
 
 The `__wow_chat_window_state` table of `chat_window_defaults.rs` is retired: every client keeps names, docking, geometry and message groups in `SimState.chat_windows` (`chat_window_verbs/layout.rs`).
 
@@ -100,9 +99,8 @@ runtime subsystem instead of by one visible addon symptom:
 - [formatting_utility_defaults.rs](../../../src/lua_api/workarounds/temporary/formatting_utility_defaults.rs) — profile-scoped colon-split compatibility and Retail alias preservation
 - [secure_env.rs](../../../src/lua_api/globals/security/secure_env.rs) — secure-library copy and string alias identity tests
 - [env_init/mod.rs](../../../src/lua_api/env_init/mod.rs) — library alias initialization before secure-table construction
-- [strings/mod.rs](../../../src/lua_api/globals/strings/mod.rs) — replace versus preserve UI-string registration policies
-- [environment_cleanup_restore.rs](../../../src/lua_api/workarounds/temporary/environment_cleanup_restore.rs) — post-cleanup restore ordering and regression coverage
-- [gamepad_cursor_control_defaults.rs](../../../src/lua_api/workarounds/temporary/gamepad_cursor_control_defaults.rs) — guarded gamepad cursor-control defaults restored after cleanup
+- [strings/mod.rs](../../../src/lua_api/globals/strings/mod.rs) — UI-string registration
+- [gamepad_cursor_control_defaults.rs](../../../src/lua_api/workarounds/temporary/gamepad_cursor_control_defaults.rs) — guarded gamepad cursor-control defaults
 - [chat_window_defaults.rs](../../../src/lua_api/workarounds/temporary/chat_window_defaults.rs) — temporary chat-window name/docking state and round-trip defaults
 - [collections_escape.rs](../../../tests/collections_escape.rs) — real Blizzard Collections Escape close-stack coverage
 - [recent_runtime_bootstrap_boundaries.rs](../../../tests/recent_runtime_bootstrap_boundaries.rs) — dispatcher bootstrap boundary coverage

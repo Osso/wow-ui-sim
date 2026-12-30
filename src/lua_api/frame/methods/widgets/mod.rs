@@ -30,6 +30,8 @@ mod slider;
 pub use slider::set_slider_value_from_drag;
 pub(crate) use slider::{tick_editor_scroll_range, tick_scroll_range_updates};
 mod statusbar;
+mod statusbar_fill;
+pub(crate) use statusbar_fill::tick_statusbar_fills;
 pub(super) mod texture;
 pub(crate) use texture::texture_file_size;
 pub(crate) mod tooltip;
@@ -69,6 +71,10 @@ pub(crate) fn toggle_checkbutton_for_click(state: &mut LuaState, id: u64) -> Lua
 
 pub(crate) fn set_statusbar_rotation(sim: &mut crate::lua_api::SimState, id: u64, rotates: bool) {
     statusbar::set_statusbar_rotation(sim, id, rotates);
+}
+
+pub(crate) fn set_statusbar_fill_style(sim: &mut crate::lua_api::SimState, id: u64, style: u8) {
+    statusbar::set_statusbar_fill_style(sim, id, style);
 }
 
 /// Dispatch the shared Clear name without overwriting either widget's handler.

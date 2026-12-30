@@ -118,12 +118,7 @@ fn original_help_xml_onupdate_schedules_ticket_queries_preservation() {
 }
 
 #[test]
-fn settings_panel_has_no_invented_dirty_method_after_bootstrap_or_cleanup() {
+fn settings_panel_has_no_invented_dirty_method_after_bootstrap() {
     let env = WowLuaEnv::new().unwrap();
-    for restore in [false, true] {
-        if restore {
-            env.restore_post_cleanup_globals();
-        }
-        env.exec("assert(SettingsPanel); assert(rawget(SettingsPanel, 'MarkAllSettingsDirty') == nil, 'synthetic Settings dirty method remains')").unwrap();
-    }
+    env.exec("assert(SettingsPanel); assert(rawget(SettingsPanel, 'MarkAllSettingsDirty') == nil, 'synthetic Settings dirty method remains')").unwrap();
 }

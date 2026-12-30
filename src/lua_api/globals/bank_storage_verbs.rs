@@ -738,7 +738,7 @@ fn selected_tab_icon(state: &mut LuaState) -> LuaResult<Option<String>> {
     };
     let sim = borrow_state(state)?;
     let position = (index as usize).checked_sub(1);
-    let icon = position.and_then(|position| sim.macro_icons.items.get(position));
+    let icon = position.and_then(|position| sim.macro_icons.item_icons().get(position));
     Ok(icon.map(i32::to_string))
 }
 

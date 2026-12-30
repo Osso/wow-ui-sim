@@ -1,6 +1,6 @@
 # Forever supplied spellbook outfit observations
 
-Forever 1.60.1.70532 uses the shared transmog availability observation and the shared outfit catalog for the Player Spells panel. See [shared availability](transmog-availability.md) and [model and proof](../wiki/systems/forever-camelot-spellbook.md).
+Forever 1.60.1.70532 reads transmog availability from game rule 109 and uses the shared outfit catalog for the Player Spells panel. See [availability](transmog-availability.md) and [model and proof](../wiki/systems/forever-camelot-spellbook.md).
 
 ## What it must do
 
@@ -16,7 +16,7 @@ Forever 1.60.1.70532 uses the shared transmog availability observation and the s
 
 ## Implementation inventory
 
-- `src/c_api/transmog_availability.rs`: shared availability registrar and observation.
+- `src/c_api/transmog_availability.rs`: availability registrar and the rule 109 query.
 - `src/c_api/forever_outfits.rs`: Forever-only empty-default queries.
 - `src/c_api/outfit_entry.rs`: complete shared record and fresh snapshot conversion.
 - `src/lua_api/state/sim_state.rs` and `state.rs`: shared outfit catalog.

@@ -191,6 +191,7 @@ fn dispatch_tick_handlers(
     let mut timings = OnUpdateStageTimings::default();
     let started = Instant::now();
     super::script_helpers::dispatch_on_update(state, ids, elapsed)?;
+    super::frame::methods::widgets::tick_statusbar_fills(state, elapsed)?;
     timings.dispatch_handlers = started.elapsed();
     crate::c_api::duration_text_binding::tick(state, elapsed)?;
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
