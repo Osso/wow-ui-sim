@@ -14,7 +14,7 @@ use serde::Deserialize;
 #[derive(Clone, Debug, Default)]
 pub(crate) struct PendingInviteConfirmations {
     invites: Vec<PendingInviteConfirmation>,
-    #[cfg(modern_retail_api)]
+    #[cfg(any(modern_retail_api, classic_client_api))]
     pub(super) outgoing: Option<super::outgoing_invites::OutgoingInvite>,
 }
 

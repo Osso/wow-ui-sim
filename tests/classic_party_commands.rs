@@ -33,6 +33,15 @@ fn the_invite_command_fills_a_party_led_by_the_player() {
 }
 
 #[test]
+fn the_request_command_asks_a_leader_for_an_invitation() {
+    run(r#"
+        SlashCmdList.REQUEST_INVITE('Ada')
+        local kind, name = A_Admin.GetOutgoingPartyInvite()
+        assert(kind == 'request' and name == 'Ada' and not IsInGroup())
+    "#);
+}
+
+#[test]
 fn a_member_who_does_not_lead_invites_nobody() {
     run(r#"
         C_PartyInfo.InviteUnit('Ada')

@@ -654,7 +654,7 @@ fn register_admin_social(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = crate::c_api::c_club::register_admin(builder)?;
     #[cfg(not(feature = "client-wrath"))]
     let builder = crate::c_api::c_party_info::pending_invites::register_admin(builder)?;
-    #[cfg(modern_retail_api)]
+    #[cfg(any(modern_retail_api, classic_client_api))]
     let builder = crate::c_api::c_party_info::outgoing_invites::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = crate::c_api::c_party_info::register_admin(builder)?;

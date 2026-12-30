@@ -36,7 +36,7 @@ use rilua::{LuaResult, Val};
 pub(crate) mod countdown;
 #[cfg(not(feature = "client-wrath"))]
 mod loot_method;
-#[cfg(modern_retail_api)]
+#[cfg(any(modern_retail_api, classic_client_api))]
 pub(crate) mod outgoing_invites;
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) mod pending_invites;
@@ -190,6 +190,8 @@ pub(crate) fn register_c_party_info_surface(state: &mut LuaState) -> LuaResult<(
     pending_invites::register(state)?;
     #[cfg(modern_retail_api)]
     outgoing_invites::register(state, table_ref)?;
+    #[cfg(classic_client_api)]
+    outgoing_invites::register_global(state)?;
     #[cfg(not(feature = "client-wrath"))]
     table_set_rust_fn_static(
         state,
