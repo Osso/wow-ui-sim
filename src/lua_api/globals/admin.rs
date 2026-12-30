@@ -15,11 +15,13 @@ mod cast_inputs;
 
 use std::collections::BTreeSet;
 
-use crate::lua_api::game_data::{AuraIcon, AuraInfo, CastingState, SpellCooldownState};
+use crate::lua_api::game_data::{AuraIcon, AuraInfo, SpellCooldownState};
+use crate::lua_api::globals::combat_verbs;
 use crate::lua_api::globals::unit_api::tokens_of_unit;
 use crate::lua_api::globals::unit_stats::is_secondary_power_type;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::script_helpers::root_dispatch_values;
+use crate::lua_api::spellcast_events;
 use crate::lua_api::state::{DEFAULT_LFG_QUEUE_POP_DELAY_SECONDS, FormChange, SimState};
 use crate::lua_api::state_types::SecondaryPowerState;
 use crate::lua_bridge::{FromStack, TableBuilder};
@@ -1897,30 +1899,19 @@ fn set_casting(state: &mut LuaState) -> LuaResult<u32> {
     let spell_name = String::from_stack(state, 2)?;
     let icon_path = String::from_stack(state, 3)?;
     let duration = f64::from_stack(state, 4)?;
-    let mut st = borrow_state_mut(state)?;
-    let now = st.clock_elapsed().as_secs_f64();
-    let cast_id = st.next_cast_id;
-    st.next_cast_id += 1;
-    crate::lua_api::spellcast_events::clear_replaced_specialization(&mut st);
-    st.casting = Some(CastingState {
-        spell_id,
-        spell_name,
-        icon_path,
-        start_time: now,
-        duration,
-        cast_id,
-        target: None,
-        empower: None,
-        delay_time: 0.0,
-        item: None,
-    });
-    drop(st);
-    crate::lua_api::channeling::cancel_for_cast(state)?;
+    if let Some(cast_id) =
+        combat_verbs::start_cast(state, spell_id, &spell_name, &icon_path, duration)
+    {
+        spellcast_events::fire_player_cast_start(state, cast_id, spell_id);
+    }
     Ok(0)
 }
 
 fn stop_casting(state: &mut LuaState) -> LuaResult<u32> {
-    borrow_state_mut(state)?.casting = None;
+    let cast = borrow_state_mut(state)?.casting.take();
+    if let Some(cast) = cast.filter(combat_verbs::can_stop_casting) {
+        spellcast_events::fire_player_cast_canceled(state, cast.cast_id, cast.spell_id)?;
+    }
     Ok(0)
 }
 

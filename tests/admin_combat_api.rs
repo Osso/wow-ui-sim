@@ -191,6 +191,31 @@ fn test_stop_casting_clears_info() {
     assert!(is_nil);
 }
 
+/// The cast bar of each client opens at START and closes at STOP.
+#[test]
+fn set_casting_and_stop_casting_send_the_events_of_the_cast_bar() {
+    env()
+        .exec(
+            r#"
+            local seen = {}
+            local watcher = CreateFrame("Frame")
+            for _, event in ipairs({"UNIT_SPELLCAST_START", "UNIT_SPELLCAST_STOP"}) do
+                watcher:RegisterEvent(event)
+            end
+            watcher:SetScript("OnEvent", function(_, event, unit)
+                seen[#seen + 1] = event .. " " .. unit .. " " .. tostring(UnitCastingInfo("player"))
+            end)
+            A_Admin.StopCasting()
+            assert(#seen == 0, "no event without a cast")
+            A_Admin.SetCasting(12345, "Fireball", "Interface\\Icons\\spell_fire_fireball", 2.5)
+            A_Admin.StopCasting()
+            local log = table.concat(seen, ", ")
+            assert(log == "UNIT_SPELLCAST_START player Fireball, UNIT_SPELLCAST_STOP player nil", log)
+            "#,
+        )
+        .unwrap();
+}
+
 #[test]
 fn test_stop_casting_without_cast_is_noop() {
     let env = env();

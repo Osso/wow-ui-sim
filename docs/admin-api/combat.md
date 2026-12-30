@@ -111,8 +111,8 @@ Starts a simulated cast bar on the player.
 - **iconPath** `string` -- Texture path for the cast bar icon
 - **duration** `number` -- Cast time in seconds
 - **Affects:** `UnitCastingInfo("player")`
-- **Fires:** no ordinary cast-start event; this is the existing state-only initializer.
-- **Note:** On retail 12.1+, replacing a channel emits its cancellation event. The existing timed-cast completion path can consume this state at its deadline. `StopCasting()` clears it without cast events; use `SpellStopCasting()` for modeled self-cancel notifications.
+- **Fires:** `UNIT_SPELLCAST_START`, so the cast bar opens. A channel that it replaces is cancelled with its events first.
+- **Note:** the cast completes at its deadline like the cast of a spell.
 - **Example:**
 ```lua
 A_Admin.SetCasting(19750, "Flash of Light", "Interface\\Icons\\Spell_Holy_FlashHeal", 1.5)
@@ -135,7 +135,7 @@ These are explicit simulator inputs, not native failure detection. Failure order
 Cancels the current simulated cast.
 
 - **Affects:** `UnitCastingInfo("player")` returns `nil`
-- **Fires:** none; this existing state-only API clears ordinary casting only. Use `StopChannel()` for channel/empower state.
+- **Fires:** the events of a cast that the player cancels, as `SpellStopCasting()`; nothing without a cast. It does not end a channel: use `StopChannel()` for channel/empower state.
 - **Example:**
 ```lua
 A_Admin.SetCasting(19750, "Flash of Light", "", 1.5)
