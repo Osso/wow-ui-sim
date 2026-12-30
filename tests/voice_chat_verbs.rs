@@ -90,7 +90,7 @@ fn headset_mode_check_flags_state_and_sends_no_event() {
 
 // ── C_VoiceChat settings ──────────────────────────────────────────────────────
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn voice_setting_changes_signal_once_at_the_call() {
     let env = env();

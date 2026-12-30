@@ -1587,7 +1587,6 @@ macro_rules! build_empty_sim_state {
             player_raid_subgroup: None,
             ready_check: ReadyCheckState::default(),
             voice_chat: VoiceChatState::default(),
-            #[cfg(feature = "retail-12-1-5")]
             voice_active_guids: Default::default(),
             #[cfg(feature = "client-wrath")]
             legacy_unit_voice: HashMap::new(),

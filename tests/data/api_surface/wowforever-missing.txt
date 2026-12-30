@@ -319,7 +319,6 @@ C_Trophy.MonumentRevertAppearanceToSaved # not-yet: wowless 71427 only
 C_Trophy.MonumentSaveSelection # not-yet: wowless 71427 only
 C_UnitAurasPrivate.SetShowDispelTypeCallback # not-yet: temporary Lua workaround; wowless 71427 only
 C_VoiceChat.GetProcesses # not-yet
-C_VoiceChat.IsPlayerUsingVoice # not-yet
 C_VoiceChat.Logout # not-yet
 C_WorldSafeLocsUIInternal.GetWorldSafeLocs # not-yet
 C_WowTokenUI.StartTokenSell # not-yet

@@ -2,12 +2,12 @@
 use wow_ui_sim::c_api::c_voice_chat_devices::VoiceAudioDevice;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-#[cfg(modern_retail_api)]
+#[cfg(not(feature = "client-wrath"))]
 use crate::voice_settings_access::original_audio_env_with_roots;
 
 /// Forever InitVoiceSettings calls CustomBindingManager, defined by always-loaded
 /// Blizzard_FrameXML (Forever Audio.lua:470-473, Blizzard_FrameXML.toc:30).
-#[cfg(modern_retail_api)]
+#[cfg(not(feature = "client-wrath"))]
 fn original_audio_env() -> WowLuaEnv {
     original_audio_env_with_roots(&["Blizzard_FrameXML"])
 }
@@ -22,7 +22,7 @@ fn device(id: &str, name: &str, active: bool, system_default: bool) -> VoiceAudi
     }
 }
 
-#[cfg(modern_retail_api)]
+#[cfg(not(feature = "client-wrath"))]
 fn initialized_audio_env(
     output: Option<Vec<VoiceAudioDevice>>,
     input: Option<Vec<VoiceAudioDevice>>,
@@ -41,13 +41,13 @@ fn initialized_audio_env(
     env
 }
 
-#[cfg(modern_retail_api)]
+#[cfg(not(feature = "client-wrath"))]
 fn observe(env: &WowLuaEnv, kind: &str) -> (String, String, String) {
     env.eval(&format!("return ObserveOriginalDeviceSetting('{kind}')"))
         .unwrap()
 }
 
-#[cfg(modern_retail_api)]
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn original_voice_initialization_selects_best_guess_system_default() {
     let env = original_audio_env();
@@ -75,7 +75,7 @@ fn original_voice_initialization_selects_best_guess_system_default() {
     }
 }
 
-#[cfg(modern_retail_api)]
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn original_voice_dropdowns_read_supplied_devices() {
     let output = vec![
@@ -107,7 +107,7 @@ fn original_voice_dropdowns_read_supplied_devices() {
     assert!(options.starts_with("usb-3="), "{options}");
 }
 
-#[cfg(modern_retail_api)]
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn original_voice_dropdowns_mark_unsupplied_catalog_invalid() {
     let env = initialized_audio_env(None, Some(Vec::new()));
@@ -125,7 +125,7 @@ fn original_voice_dropdowns_mark_unsupplied_catalog_invalid() {
 #[test]
 fn device_queries_match_documented_shape() {
     let env = WowLuaEnv::new().unwrap();
-    if cfg!(not(modern_retail_api)) {
+    if cfg!(feature = "client-wrath") {
         assert!(
             env.eval::<bool>(
                 "return rawget(C_VoiceChat, 'GetAvailableInputDevices') == nil \
@@ -159,7 +159,7 @@ fn device_queries_match_documented_shape() {
     assert_eq!((arity, is_nil), (1, true));
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 const VOICE_SETTINGS_ROUND_TRIP: &str = r#"
     local function switch(variable, first, second)
         local setting = assert(Settings.GetSetting('PROXY_VOICE_' .. variable))
@@ -175,7 +175,7 @@ const VOICE_SETTINGS_ROUND_TRIP: &str = r#"
     switch('OUTPUT_DEVICE', 'speaker-2', 'speaker-1')
 "#;
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn original_voice_settings_round_trip() {
     let input = vec![
@@ -190,9 +190,10 @@ fn original_voice_settings_round_trip() {
     env.exec(VOICE_SETTINGS_ROUND_TRIP).unwrap();
 }
 
-#[cfg(feature = "client-wowforever")]
+/// Retail has no ducking slider.
+#[cfg(any(feature = "client-wowforever", classic_client_api))]
 #[test]
-fn forever_original_voice_ducking_slider() {
+fn original_voice_ducking_slider() {
     let env = initialized_audio_env(None, None);
     env.exec(
         r#"

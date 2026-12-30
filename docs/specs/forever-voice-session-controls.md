@@ -4,6 +4,7 @@ INFERRED: Forever voice settings, channel commands and channel discovery use sup
 
 ## What it must do
 
+- [ ] Mists, Era and Anniversary publish the same session, channel, member, device, volume, mute and push-to-talk calls, on the same model. VERIFIED: their `VoiceChatDocumentation.lua` has the arguments and results of Retail; only `GetJoinClubVoiceChannelError` is absent. INFERRED: the same service answers, because no capture shows a difference.
 - [x] Push-to-talk binding reads and writes the selected chord through the original `CustomBindingManager`; an empty binding clears it.
 - [x] `/voicechat party` and `/voicechat instance` activate the corresponding supplied joined channels. The original leave command deactivates the current channel.
 - [x] A disabled login does not queue a channel command; an enabled pending login queues it until the supplied successful login event.

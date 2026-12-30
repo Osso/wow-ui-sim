@@ -13,7 +13,7 @@ mod spell_api;
 mod table_library;
 mod table_util;
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) use spell_api::guid_unit_token;
 pub(crate) use spell_api::unit_health_values;
 

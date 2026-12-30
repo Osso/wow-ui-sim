@@ -36,7 +36,6 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     crate::lua_api::workarounds::permanent::absent_client_services::register(lua)?;
     super::global_observations::register_all(lua)?;
     super::unit_observations::register_all(lua)?;
-    super::portraits::register(lua)?;
     super::unit_power_bars::register_all(lua)?;
     Ok(())
 }

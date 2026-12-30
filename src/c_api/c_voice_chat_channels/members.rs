@@ -1,6 +1,5 @@
 //! Member identity and per-player controls for supplied voice channel snapshots.
 use super::VoiceMember;
-use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set,
@@ -13,12 +12,6 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if !matches!(
-        ACTIVE,
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-    ) {
-        return Ok(());
-    }
     let namespace = crate::c_api::ensure_namespace(state, "C_VoiceChat")?;
     table_set_rust_fn_static(state, namespace, "GetMemberGUID", get_guid)?;
     table_set_rust_fn_static(state, namespace, "GetMemberID", get_id)?;
@@ -30,7 +23,6 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         "GetLocalPlayerActiveChannelMemberInfo",
         local_active_info,
     )?;
-    #[cfg(modern_retail_api)]
     table_set_rust_fn_static(state, namespace, "SetPortraitTexture", set_portrait)?;
     table_set_rust_fn_static(state, namespace, "GetLocalPlayerMemberID", local_id)?;
     table_set_rust_fn_static(state, namespace, "IsMemberLocalPlayer", is_local)?;
@@ -66,7 +58,6 @@ fn find_member(
 /// `SetPortraitTexture(textureObject, memberID, channelID)`.
 /// VERIFIED (clean-room answer 508): an unknown member leaves the texture as it is.
 /// INFERRED: a member without a unit gets the unknown portrait.
-#[cfg(modern_retail_api)]
 fn set_portrait(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::globals::real::portraits::{apply_portrait_file, apply_unit_portrait};
     use crate::lua_api::globals::utility_system_spell::guid_unit_token;

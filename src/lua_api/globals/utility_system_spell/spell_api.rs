@@ -303,7 +303,7 @@ fn unit_percent_health_from_guid(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) fn guid_unit_token(state: &LuaState, guid: &str) -> Option<String> {
     let sim = borrow_state(state).ok()?;
     let fixed = ["player", "target", "focus", "mouseover"].map(String::from);

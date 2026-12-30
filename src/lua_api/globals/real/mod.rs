@@ -293,7 +293,6 @@ pub mod player_identity;
 pub(crate) mod player_languages;
 pub mod player_probes;
 pub(crate) mod player_requests;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod portraits;
 pub mod preferred_interact;
 #[cfg(feature = "retail-12-1-5")]

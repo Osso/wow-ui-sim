@@ -18,14 +18,11 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     }
     let namespace = super::ensure_namespace(state, "C_VoiceChat")?;
     table_set_rust_fn_static(state, namespace, "CanAccessSettings", query_settings_access)?;
-    if ACTIVE.shares_retail_12_api() {
-        forever::register(state, namespace)?;
-        table_set_rust_fn_static(state, namespace, "SetOutputVolume", set_output_volume)?;
-        forever::register_capture(state, namespace)?;
-        register_control_settings(state, namespace)?;
-        register_mute_controls(state, namespace)?;
-    }
-    Ok(())
+    forever::register(state, namespace)?;
+    table_set_rust_fn_static(state, namespace, "SetOutputVolume", set_output_volume)?;
+    forever::register_capture(state, namespace)?;
+    register_control_settings(state, namespace)?;
+    register_mute_controls(state, namespace)
 }
 
 fn query_settings_access(state: &mut LuaState) -> LuaResult<u32> {

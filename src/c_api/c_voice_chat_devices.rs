@@ -1,5 +1,5 @@
 //! Supplied voice audio device catalogs for the settings dropdowns.
-//! Retail, PTR and Forever VoiceChatDocumentation.lua declare both queries with one
+//! Every `VoiceChatDocumentation.lua` (all clients but Wrath) declares both queries with one
 //! nilable `VoiceAudioDevice` table result. No device enumeration or transport.
 
 use crate::client_profile::{ACTIVE, ClientProfile};
@@ -37,10 +37,7 @@ impl VoiceAudioDevice {
 }
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if !matches!(
-        ACTIVE,
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-    ) {
+    if ACTIVE == ClientProfile::Wrath {
         return Ok(());
     }
     let namespace = super::ensure_namespace(state, "C_VoiceChat")?;
@@ -51,11 +48,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         "GetAvailableOutputDevices",
         output_devices,
     )?;
-    if ACTIVE.shares_retail_12_api() {
-        table_set_rust_fn_static(state, namespace, "SetInputDevice", set_input_device)?;
-        table_set_rust_fn_static(state, namespace, "SetOutputDevice", set_output_device)?;
-    }
-    Ok(())
+    table_set_rust_fn_static(state, namespace, "SetInputDevice", set_input_device)?;
+    table_set_rust_fn_static(state, namespace, "SetOutputDevice", set_output_device)
 }
 
 fn input_devices(state: &mut LuaState) -> LuaResult<u32> {

@@ -517,8 +517,7 @@ impl Default for VoiceChatState {
             connection_status: 2,
             master_volume_scale: 1.0,
             is_parental_disabled: false,
-            // Mists, Era and Anniversary have no modeled voice service.
-            can_use_voice_chat: !cfg!(classic_client_api),
+            can_use_voice_chat: true,
             join_club_voice_channel_errors: HashMap::new(),
             pending_channel_joins: HashSet::new(),
             remote_tts_voices: Vec::new(),

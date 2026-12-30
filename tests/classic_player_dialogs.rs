@@ -188,22 +188,6 @@ fn the_relationship_of_a_guild_member_follows_the_roster() {
     assert_no_lua_errors(&env);
 }
 
-/// No voice service: the stock unit menu has no voice entries.
-#[test]
-fn the_unit_menu_has_no_voice_entries() {
-    let env = classic_env();
-    env.exec(
-        r#"
-        local own = { unit = 'player' }
-        assert(C_VoiceChat.CanPlayerUseVoiceChat() == false)
-        assert(not UnitPopupVoiceChatButtonMixin:CanShow(own))
-        assert(not UnitPopupVoiceChatSettingsButtonMixin:CanShow(own))
-        "#,
-    )
-    .unwrap();
-    assert_no_lua_errors(&env);
-}
-
 #[test]
 fn the_leave_dialog_names_the_arena() {
     let env = classic_env();

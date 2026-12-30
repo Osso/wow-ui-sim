@@ -498,3 +498,35 @@ fn a_refund_request_without_a_purchase_or_a_merchant_is_a_bag_error() {
         "#,
     );
 }
+
+/// The volume rows of the voice entry read and set the microphone, the speaker and another player.
+#[test]
+fn voice_entry_of_the_unit_menu_sets_the_volumes() {
+    let env = env();
+    env.exec("A_Admin.SetPartySize(1)").unwrap();
+    run(
+        &env,
+        r#"
+        assert(MenuRow("SELF", "player", VOICE_CHAT):IsEnabled())
+        Menu.GetManager():CloseMenus()
+
+        local own, other = {unit = "player"}, {unit = "party1"}
+        assert(UnitPopupVoiceChatMicrophoneVolumeButtonMixin:CanShow(own))
+        assert(not UnitPopupVoiceChatUserVolumeButtonMixin:CanShow(own))
+        assert(not UnitPopupVoiceChatButtonMixin:CanShow(other), "the member is not in voice")
+        A_Admin.SetPlayerUsingVoice(UnitGUID("party1"), true)
+        assert(UnitPopupVoiceChatUserVolumeButtonMixin:CanShow(other))
+        assert(MenuRow("PARTY", "party1", VOICE_CHAT):IsEnabled())
+        Menu.GetManager():CloseMenus()
+
+        for template, volume in pairs({
+            UnitPopupVoiceMicrophoneVolumeTemplate = C_VoiceChat.GetInputVolume,
+            UnitPopupVoiceSpeakerVolumeTemplate = C_VoiceChat.GetOutputVolume,
+        }) do
+            local row = CreateFrame("Frame", nil, UIParent, template)
+            row.Slider:SetValue(35, true)
+            assert(volume() == 35, template)
+        end
+        "#,
+    );
+}

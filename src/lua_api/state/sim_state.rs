@@ -1980,7 +1980,6 @@ pub struct SimState {
     pub player_raid_subgroup: Option<u8>,
     pub ready_check: ReadyCheckState,
     pub voice_chat: VoiceChatState,
-    #[cfg(feature = "retail-12-1-5")]
     pub(crate) voice_active_guids: std::collections::HashSet<String>,
     /// Explicit (unit token, channel mode) legacy presentation inputs.
     #[cfg(feature = "client-wrath")]
