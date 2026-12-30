@@ -4,7 +4,6 @@ use std::path::PathBuf;
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-#[cfg(not(classic_client_api))]
 fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
@@ -85,6 +84,12 @@ fn diff_c_namespaces_extra_file_excludes_documented_blizzard_namespaces() {
 // require here (APIs are published per generated docs).
 fn seeded_missing_c_namespace_tables_exist_with_representative_methods() {
     let env = env();
+    // Mists, Era and Anniversary have no C_PrototypeDialog and no C_Tutorial.
+    env.exec(&format!(
+        "LATER_NAMESPACES = {}",
+        cfg!(not(classic_client_api))
+    ))
+    .unwrap();
     let result: String = env
         .eval(
             r#"
@@ -92,11 +97,13 @@ fn seeded_missing_c_namespace_tables_exist_with_representative_methods() {
                 { "C_AccountServices", "SaveAccountData" },
                 { "C_ArrowCalloutManager", "AcknowledgeCallout" },
                 { "C_EncounterEvents", "GetEventList" },
-                { "C_PrototypeDialog", "SelectOption" },
                 { "C_Reincarnation", "StartReincarnation" },
                 { "C_TradeSkillUI", "GetTradeSkillTexture" },
-                { "C_Tutorial", "ReturnToTutorialArea" },
             }
+            if LATER_NAMESPACES then
+                table.insert(expectations, { "C_PrototypeDialog", "SelectOption" })
+                table.insert(expectations, { "C_Tutorial", "ReturnToTutorialArea" })
+            end
 
             for _, expectation in ipairs(expectations) do
                 local namespace = _G[expectation[1]]
@@ -131,6 +138,10 @@ fn documented_extra_c_namespace_tables_exist_with_representative_methods() {
             "SECURE_PUBLICATION",
             &cfg!(all(feature = "profile-retail", feature = "retail-12-1-5")).to_string(),
         )
+        .replace(
+            "LATER_NAMESPACES",
+            &cfg!(not(classic_client_api)).to_string(),
+        )
         // VERIFIED on Retail, PTR and Forever (clean room answer 311, C).
         .replace("COMBAT_LOG_IS_SECURE", &cfg!(modern_retail_api).to_string())
         .replace(
@@ -142,16 +153,19 @@ fn documented_extra_c_namespace_tables_exist_with_representative_methods() {
         result, "ok",
         "documented Blizzard namespaces should exist with representative methods"
     );
+    #[cfg(not(classic_client_api))]
     assert_ping_secure_publication(&env);
 }
 
 const EXTRA_NAMESPACE_PROBE: &str = r#"
             local expectations = {
-                { "C_CinematicList", "GetUICinematicList" },
                 { "C_CombatLogSecure", "GetEntryCount", true },
                 { "C_Login", "GetState" },
                 { "C_UnitAurasPrivate", "GetAllPrivateAuras", true },
             }
+            if LATER_NAMESPACES then
+                table.insert(expectations, { "C_CinematicList", "GetUICinematicList" })
+            end
             if MAC_OPTIONS then
                 table.insert(expectations, { "C_MacOptions", "GetGameBundleName" })
             elseif C_MacOptions ~= nil then
@@ -177,6 +191,7 @@ const EXTRA_NAMESPACE_PROBE: &str = r#"
             return "ok"
             "#;
 
+#[cfg(not(classic_client_api))]
 fn assert_ping_secure_publication(env: &WowLuaEnv) {
     // Retail 12.1.5, PTR and WoW Forever expose this namespace only in the secure environment.
     // See docs/specs/ping-secure-publication.md and PingManagerSecureDocumentation.lua:3-6.
