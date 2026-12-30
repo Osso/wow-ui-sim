@@ -491,3 +491,88 @@ fn a_group_that_loses_its_running_order_stops() {
     );
     assert_eq!(tick(&env, 0.25), "");
 }
+
+/// INFERRED: a `Play` in the other direction turns a playing group where it is,
+/// without a script or a step.
+#[test]
+fn play_in_the_other_direction_turns_the_running_order() {
+    let env = control_fixture();
+    tick(&env, 0.75);
+    assert_eq!(run(&env, "group:Play(true, 0.5)"), "");
+    env.exec("assert(group:IsReverse())").unwrap();
+    assert_eq!(tick(&env, 0.25), "b 0.25 p=0.50; group 0.25 true");
+    assert_eq!(run(&env, "group:Play()"), "");
+    assert_eq!(tick(&env, 0.25), "b 0.25 p=0.75; group 0.25 true");
+    env.exec("group:Play(true)").unwrap();
+    assert_eq!(
+        tick(&env, 0.75),
+        "b 0.75 p=0.00; b ends; group 0.75 true; done false"
+    );
+}
+
+/// VERIFIED (clean-room 258).
+#[test]
+fn play_in_the_same_direction_does_nothing_while_the_group_plays() {
+    let env = control_fixture();
+    tick(&env, 0.75);
+    assert_eq!(run(&env, "group:Play(false, 0.125)"), "");
+    assert_eq!(
+        tick(&env, 0.125),
+        "b 0.12 p=0.88; group 0.12 true",
+        "the offset is not used"
+    );
+}
+
+/// The orders that playback has passed play again, from their kept times.
+#[test]
+fn a_turned_group_plays_its_earlier_orders_backward() {
+    let env = control_fixture();
+    for elapsed in [0.5, 0.5, 0.25] {
+        tick(&env, elapsed);
+    }
+    env.exec("group:Play(true)").unwrap();
+    assert_eq!(
+        tick(&env, 0.5),
+        "c 0.50 p=0.00; a plays; b plays; a 0.25 p=0.50; b 0.25 p=0.75; group 0.50 true"
+    );
+}
+
+#[test]
+fn a_turned_animation_passes_its_delays_backward() {
+    let delayed = r#"a = add("a", 1, 1); a:SetStartDelay(0.5); a:SetEndDelay(0.5); group:Play()"#;
+    let env = fixture(delayed);
+    tick(&env, 0.25);
+    env.exec("group:Play(true)").unwrap();
+    assert_eq!(
+        tick(&env, 0.25),
+        "a 0.25 p=0.00; group 0.25 true; done false",
+        "in the start delay"
+    );
+    env.exec("group:Play()").unwrap();
+    tick(&env, 1.75);
+    env.exec("group:Play(true)").unwrap();
+    assert_eq!(tick(&env, 0.25), "a 0.25 p=1.00; group 0.25 true");
+    assert_eq!(tick(&env, 0.5), "a 0.50 p=0.50; group 0.50 true");
+}
+
+/// VERIFIED (clean-room 258): a finished animation applies 1, or 0 in reverse,
+/// while its group plays.
+#[test]
+fn a_finished_fade_shows_the_end_of_the_new_direction() {
+    let env = fixture(
+        r#"
+        fade = add("fade", 1, 0.5, "Alpha")
+        fade:SetFromAlpha(1)
+        fade:SetToAlpha(0.25)
+        add("longer", 1, 1)
+        group:Play()
+        "#,
+    );
+    let alpha = |elapsed: f64| -> f64 {
+        env.fire_on_update(elapsed).unwrap();
+        env.eval("return owner:GetAlpha()").unwrap()
+    };
+    assert!((alpha(0.75) - 0.25).abs() < 0.005);
+    env.exec("group:Play(true)").unwrap();
+    assert!((alpha(0.125) - 1.0).abs() < 0.005);
+}
