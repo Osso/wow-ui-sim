@@ -8,7 +8,7 @@ use rilua::{LuaApiMut, LuaResult};
 /// The function and the system that is missing.
 const REQUESTS: &[(&str, &str)] = &[
     ("OfferPetition", "a petition shown to another player"),
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(feature = "client-wrath")]
     ("RequestBattlefieldScoreData", "the battlefield score table"),
     #[cfg(not(feature = "vehicle-seats"))]
     ("VehicleAimUpStart", "vehicle pitch"),

@@ -3,19 +3,20 @@
 use crate::c_api::helpers::{
     allocate_lua_value_from_json, read_untainted_signed32_argument, read_untainted_value,
 };
+use crate::client_profile::ACTIVE;
 use crate::lua_api::SimState;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, table_get, table_set, val_to_string,
 };
-#[cfg(not(feature = "client-mists"))]
-use crate::lua_bridge::TableBuilder;
-use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
+use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
 use rilua::table_security::{wrap_host_secret_number, wrap_host_secret_string};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val, runtime_error};
 use serde::{Deserialize, Serialize};
 use std::time::{Duration, Instant};
+
+mod classic_queries;
 
 const REQUEST_INTERVAL: Duration = Duration::from_millis(5000);
 
@@ -39,6 +40,9 @@ struct Score {
     honorable_kills: u32,
     deaths: u32,
     honor_gained: u32,
+    /// Rank of the old honor system, for `GetPVPRankInfo`; the classic clients only.
+    #[serde(skip_serializing)]
+    rank: u32,
     #[serde(skip_serializing)]
     contribution_points: u32,
     faction: u32,
@@ -84,6 +88,9 @@ struct StatColumn {
     name: String,
     tooltip_title: String,
     tooltip: String,
+    /// Start of a texture path; the classic window adds the faction index.
+    #[serde(skip_serializing)]
+    icon: String,
 }
 
 #[derive(Default, Deserialize, Serialize)]
@@ -133,10 +140,17 @@ pub(crate) struct Scoreboard {
 }
 
 pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
-    for (name, function) in QUERIES {
+    // VERIFIED: the classic clients declare only the two brawl queries.
+    let modern: &[(&str, rilua::RustFn)] = if ACTIVE.shares_retail_12_api() {
+        QUERIES
+    } else {
+        &[]
+    };
+    for (name, function) in BRAWL_QUERIES.iter().chain(modern) {
         table_set_rust_fn_static(state, ns, name, *function)?;
     }
-    register_legacy(state)
+    register_legacy(state)?;
+    classic_queries::register(state)
 }
 
 fn register_legacy(state: &mut LuaState) -> LuaResult<()> {
@@ -149,11 +163,11 @@ fn register_legacy(state: &mut LuaState) -> LuaResult<()> {
         "SetBattlefieldScoreFaction",
         set_score_faction,
     )?;
-    // VERIFIED: Both profiles select PVPMatchTable.lua:35–41 for column clicks.
+    // VERIFIED: PVPMatchTable.lua:35–41 and the classic WorldStateFrame.xml:24 for column clicks.
     table_set_rust_fn_static(state, global, "SortBattlefieldScoreData", sort_scores)?;
     // VERIFIED: Retail PVPMatchResults.lua:115; Forever Camelot/PVPMatchResults.lua:67.
     table_set_rust_fn_static(state, global, "GetBattlefieldArenaFaction", arena_faction)?;
-    if cfg!(feature = "retail-12-1-5") {
+    if cfg!(any(feature = "retail-12-1-5", classic_client_api)) {
         table_set_rust_fn_static(state, global, "IsArenaSkirmish", arena_skirmish)?;
     }
     Ok(())
@@ -175,6 +189,9 @@ const QUERIES: &[(&str, rilua::RustFn)] = &[
     ("DoesMatchOutcomeAffectRating", |s| {
         push_policy(s, |m| m.scoreboard.affects_rating)
     }),
+];
+
+const BRAWL_QUERIES: &[(&str, rilua::RustFn)] = &[
     ("IsBrawlSoloRBG", |s| {
         push_policy(s, |m| m.pvp_match.brawl && m.scoreboard.solo_rbg)
     }),
@@ -183,12 +200,10 @@ const QUERIES: &[(&str, rilua::RustFn)] = &[
     }),
 ];
 
-#[cfg(not(feature = "client-mists"))]
 pub(super) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     builder.set_function("SetBattlefieldScoreboard", supply_scoreboard)
 }
 
-#[cfg(not(feature = "client-mists"))]
 fn supply_scoreboard(state: &mut LuaState) -> LuaResult<u32> {
     let input = String::from_stack(state, 1)?;
     let scoreboard: Scoreboard = serde_json::from_str(&input)
@@ -199,7 +214,6 @@ fn supply_scoreboard(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(not(feature = "client-mists"))]
 fn validate_snapshot(scoreboard: &Scoreboard) -> LuaResult<()> {
     let invalid_faction = scoreboard.arena_faction.is_some_and(|faction| faction > 1)
         || scoreboard.scores.iter().any(|row| row.faction > 1);
@@ -211,7 +225,6 @@ fn validate_snapshot(scoreboard: &Scoreboard) -> LuaResult<()> {
     Ok(())
 }
 
-#[cfg(not(feature = "client-mists"))]
 fn replace_snapshot(sim: &mut SimState, mut scoreboard: Scoreboard) {
     scoreboard.faction = sim.scoreboard.faction;
     scoreboard.last_request = sim.scoreboard.last_request;
@@ -256,7 +269,7 @@ fn player_faction(sim: &SimState) -> u32 {
     ))
 }
 
-#[cfg(not(feature = "client-mists"))]
+#[cfg(modern_retail_api)]
 pub(crate) fn active_match_state(state: &mut LuaState) -> LuaResult<u32> {
     let stage = borrow_state(state)?.scoreboard.stage;
     state.push(Val::Num(stage.into()));
@@ -424,7 +437,6 @@ impl Scoreboard {
     }
 
     /// Outside the match the client asks for scores again.
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) fn leave_match(&mut self) {
         self.has_final_scores = false;
     }
@@ -449,7 +461,7 @@ fn sort_scores(state: &mut LuaState) -> LuaResult<u32> {
         promote_sort_key(&mut board.sort, key);
         board
             .scores
-            .sort_by(|a, b| compare_priorities(a, b, &board.sort));
+            .sort_by(|a, b| compare_priorities(a, b, &board.sort, &board.stat_columns));
     }
     dispatch_event_now(state, "UPDATE_BATTLEFIELD_SCORE", &[])?;
     Ok(0)
@@ -477,18 +489,23 @@ fn promote_sort_key(priorities: &mut Vec<(String, bool)>, key: String) {
     priorities.insert(0, (key, ascending));
 }
 
-fn compare_priorities(a: &Score, b: &Score, priorities: &[(String, bool)]) -> std::cmp::Ordering {
+fn compare_priorities(
+    a: &Score,
+    b: &Score,
+    priorities: &[(String, bool)],
+    columns: &[StatColumn],
+) -> std::cmp::Ordering {
     priorities
         .iter()
         .map(|(key, ascending)| {
-            let order = compare_scores(a, b, key);
+            let order = compare_scores(a, b, key, columns);
             if *ascending { order } else { order.reverse() }
         })
         .find(|order| !order.is_eq())
         .unwrap_or(std::cmp::Ordering::Equal)
 }
 
-fn compare_scores(a: &Score, b: &Score, key: &str) -> std::cmp::Ordering {
+fn compare_scores(a: &Score, b: &Score, key: &str, columns: &[StatColumn]) -> std::cmp::Ordering {
     match key {
         "name" => a.name.cmp(&b.name),
         "class" => a.class_token.cmp(&b.class_token),
@@ -496,25 +513,43 @@ fn compare_scores(a: &Score, b: &Score, key: &str) -> std::cmp::Ordering {
         "kills" => a.killing_blows.cmp(&b.killing_blows),
         "hk" => a.honorable_kills.cmp(&b.honorable_kills),
         "deaths" => a.deaths.cmp(&b.deaths),
+        // The classic honor column has this key.
+        "cp" if cfg!(classic_client_api) => a.honor_gained.cmp(&b.honor_gained),
         "cp" => a.contribution_points.cmp(&b.contribution_points),
         "team" => a.faction.cmp(&b.faction),
         "damage" => a.damage_done.cmp(&b.damage_done),
         "healing" => a.healing_done.cmp(&b.healing_done),
-        "mmrPre" => a.prematch_mmr.cmp(&b.prematch_mmr),
+        "mmrPre" | "preMatchMMR" => a.prematch_mmr.cmp(&b.prematch_mmr),
         "bgratingPre" => a.rating.cmp(&b.rating),
         "bgratingPost" => (a.rating as i64 + a.rating_change as i64)
             .cmp(&(b.rating as i64 + b.rating_change as i64)),
         "bgratingChange" => a.rating_change.cmp(&b.rating_change),
-        _ => std::cmp::Ordering::Equal,
+        _ => match classic_queries::sorted_stat_column(key, columns) {
+            Some(column) => a.stat_value(column).total_cmp(&b.stat_value(column)),
+            None => std::cmp::Ordering::Equal,
+        },
+    }
+}
+
+impl Score {
+    fn stat_value(&self, column: &StatColumn) -> f64 {
+        self.stats
+            .iter()
+            .find(|stat| stat.pvp_stat_id == column.pvp_stat_id)
+            .map_or(0.0, |stat| stat.pvp_stat_value)
     }
 }
 
 fn set_score_faction(state: &mut LuaState) -> LuaResult<u32> {
-    let faction = i32::from_stack(state, 1)?;
-    borrow_state_mut(state)?.scoreboard.faction = match faction {
-        0 | 1 => Some(faction as u32),
-        _ => None,
-    };
+    // The tab of all players passes -1, on the classic clients nil.
+    let faction = Option::<i32>::from_stack(state, 1)?;
+    borrow_state_mut(state)?.scoreboard.faction = faction
+        .and_then(|faction| u32::try_from(faction).ok())
+        .filter(|faction| *faction <= 1);
+    // VERIFIED (clean-room answer 458, Mists); INFERRED for Era and Anniversary.
+    if cfg!(classic_client_api) {
+        dispatch_event_now(state, "UPDATE_BATTLEFIELD_SCORE", &[])?;
+    }
     Ok(0)
 }
 

@@ -1488,19 +1488,9 @@ macro_rules! build_empty_sim_state {
             #[cfg(community_api)]
             // Guild achievements came with 4.0; the vanilla clients have none.
             guild_achievements_enabled: !cfg!(vanilla_client_api),
-            #[cfg(any(
-                feature = "client-retail",
-                feature = "client-ptr",
-                feature = "client-wowforever",
-                feature = "client-mists"
-            ))]
+            #[cfg(not(feature = "client-wrath"))]
             pvp_match: Default::default(),
-            #[cfg(any(
-                feature = "client-retail",
-                feature = "client-ptr",
-                feature = "client-wowforever",
-                feature = "client-mists"
-            ))]
+            #[cfg(not(feature = "client-wrath"))]
             scoreboard: Default::default(),
             #[cfg(feature = "client-mists")]
             mists_talents: Default::default(),

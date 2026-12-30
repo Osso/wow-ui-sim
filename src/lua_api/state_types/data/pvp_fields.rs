@@ -125,12 +125,7 @@ pub struct ArenaOpponent {
     pub spec_id: u32,
 }
 
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever",
-    feature = "client-mists"
-))]
+#[cfg(not(feature = "client-wrath"))]
 #[derive(Debug, Default, Clone, Copy)]
 pub struct PvpMatchFlags {
     pub brawl: bool,

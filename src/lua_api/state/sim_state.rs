@@ -1081,19 +1081,9 @@ pub struct SimState {
     #[cfg(community_api)]
     pub guild_achievements_enabled: bool,
     /// Brawl / solo-shuffle / factional flags of the current PvP match.
-    #[cfg(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever",
-        feature = "client-mists"
-    ))]
+    #[cfg(not(feature = "client-wrath"))]
     pub pvp_match: crate::c_api::pvp_match_type::PvpMatchFlags,
-    #[cfg(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever",
-        feature = "client-mists"
-    ))]
+    #[cfg(not(feature = "client-wrath"))]
     pub(crate) scoreboard: crate::c_api::pvp_match_type::Scoreboard,
     #[cfg(feature = "client-mists")]
     pub(crate) mists_talents: crate::c_api::mists_talents::LearnedTalents,

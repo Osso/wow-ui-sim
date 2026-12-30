@@ -13,6 +13,8 @@
 use crate::c_api::c_instance_encounter::is_encounter_in_progress;
 use crate::c_api::c_pvp::pvp_flag;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
+#[cfg(not(modern_retail_api))]
+use crate::lua_api::state::BattlefieldStatus;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
@@ -72,6 +74,18 @@ fn is_active_battlefield_arena(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
+/// `InActiveBattlefield()`: the player is inside a battleground or an arena. The stock score window
+/// takes new scores only then.
+#[cfg(not(modern_retail_api))]
+fn in_active_battlefield(state: &mut LuaState) -> LuaResult<u32> {
+    let active = {
+        let sim = borrow_state(state)?;
+        sim.is_active_battlefield || sim.battlefield_queue.status == BattlefieldStatus::Active
+    };
+    state.push(Val::Bool(active));
+    Ok(1)
+}
+
 fn is_pvp_timer_running(state: &mut LuaState) -> LuaResult<u32> {
     let running = pvp_flag::is_timer_running(&*borrow_state(state)?);
     state.push(Val::Bool(running));
@@ -110,6 +124,8 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
         LuaApiMut::register_function(lua, "IsBattlefieldArena", is_battlefield_arena)?;
     }
     LuaApiMut::register_function(lua, "IsActiveBattlefieldArena", is_active_battlefield_arena)?;
+    #[cfg(not(modern_retail_api))]
+    LuaApiMut::register_function(lua, "InActiveBattlefield", in_active_battlefield)?;
     LuaApiMut::register_function(lua, "IsPVPTimerRunning", is_pvp_timer_running)?;
     LuaApiMut::register_function(lua, "GetPVPTimer", get_pvp_timer)?;
     Ok(())

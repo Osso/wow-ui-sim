@@ -6,7 +6,15 @@ Replaces the supplied battlefield queue. On Forever this sends `UPDATE_BATTLEFIE
 
 ### `A_Admin.SetBattlefieldWinner(winner)`
 
-Retail and Forever: supplies a completed battlefield's winning-team identifier. Pass nil to clear the outcome. `GetBattlefieldWinner()` returns the supplied integer or nil; winner identifiers and native completion rules are not inferred. The original `BattlegroundChatFilters.lua:173` uses the presence of a winner to distinguish end-of-match chat filtering. The supplied-state behavior is INFERRED; the unsupplied state is nil.
+All clients except Wrath: supplies a completed battlefield's winning-team identifier. Pass nil to clear the outcome. `GetBattlefieldWinner()` returns the supplied integer or nil; winner identifiers and native completion rules are not inferred. The original `BattlegroundChatFilters.lua:173` uses the presence of a winner to distinguish end-of-match chat filtering. The supplied-state behavior is INFERRED; the unsupplied state is nil.
+
+### `A_Admin.SetBattlefieldScoreboard(json)`
+
+All clients except Wrath: replaces the scores of the battleground or arena. `stage` is the match state (0 = none, 3 = running, 5 = finished), `teams` has the Horde and then the Alliance, `statColumns` and the `stats` of a player connect through `pvpStatID`. The classic clients also read `rank` of a player (5 is the first rank of the ladder) and `icon` of a column; the window adds the faction index to that path. On Mists the stock window divides `honorGained` by 100.
+
+### `A_Admin.SetBattlefieldActiveQueue(index, name, remainingMs)` and `A_Admin.SetArenaSurrenderAllowed(allowed)`
+
+All clients except Wrath: put the player into the battleground of this queue slot, and permit the surrender of an arena.
 
 ### A_Admin.SetPvpTalentTooltipRecord(talentID, spellID, overridesSpellID, levelRequired, categoryPositionMask)
 

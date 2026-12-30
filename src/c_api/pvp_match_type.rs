@@ -11,25 +11,21 @@ use super::helpers::ensure_namespace;
 use crate::lua_api::SimState;
 use crate::lua_api::globals::real::admin_fields as fields;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
-#[cfg(not(feature = "client-mists"))]
-use crate::lua_bridge::FromStack;
-use crate::lua_bridge::{TableBuilder, stack_val, table_set_rust_fn_static};
+use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val, runtime_error};
 
 mod scoreboard;
-#[cfg(feature = "client-mists")]
 pub(crate) use scoreboard::Scoreboard;
-#[cfg(not(feature = "client-mists"))]
-pub(crate) use scoreboard::{Scoreboard, active_match_state};
+#[cfg(modern_retail_api)]
+pub(crate) use scoreboard::active_match_state;
 
 pub use crate::lua_api::state_types::data::pvp_fields::PvpMatchFlags;
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_PvP")?;
-    // VERIFIED: brawl/shuffle/PvP-map predicates exist on Retail, PTR,
-    // Forever and Mists 5.5.4 (PvpInfoDocumentation); outside a match both
-    // brawl predicates return false.
+    // VERIFIED: every PvpInfoDocumentation declares these; outside a match both brawl
+    // predicates return false.
     let queries: &[(&str, rilua::vm::closure::RustFn)] = &[
         ("IsInBrawl", |state| {
             push(state, |sim| on_pvp_map(sim) && sim.pvp_match.brawl)
@@ -42,28 +38,16 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     for &(name, query) in queries {
         table_set_rust_fn_static(state, namespace, name, query)?;
     }
-    // VERIFIED: GetActiveMatchWinner, the deserter-penalty query and the
-    // battlefield scoreboard members are not declared on Mists.
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Mists
-    ) {
+    scoreboard::register(state, namespace)?;
+    // VERIFIED: Mists, Era and Anniversary do not declare the other members.
+    if !crate::client_profile::ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
     register_extended_predicates(state, namespace)?;
-    register_match_projections(state, namespace)?;
-    scoreboard::register(state, namespace)
+    register_match_projections(state, namespace)
 }
 
 fn register_extended_predicates(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
-    // VERIFIED: IsArena/IsBattleground/IsMatchFactional are declared only on
-    // Retail/PTR/Forever, not on Mists.
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Mists
-    ) {
-        return Ok(());
-    }
     let queries: &[(&str, rilua::vm::closure::RustFn)] = &[
         ("IsArena", |state| push(state, is_arena)),
         ("IsBattleground", |state| push(state, is_battleground)),
@@ -145,35 +129,16 @@ fn set_pvp_match_flags(state: &mut LuaState) -> LuaResult<u32> {
 
 /// `A_Admin.SetPvPMatch({brawl=, soloShuffle=, factional=})`.
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    register_predicate_admin(builder)
+    scoreboard::register_admin(builder.set_function("SetPvPMatch", set_pvp_match_flags)?)?
+        .set_function("SetBattlefieldWinner", set_battlefield_winner)
 }
 
-fn register_predicate_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    builder.set_function("SetPvPMatch", set_pvp_match_flags)
-}
-
-#[cfg(not(feature = "client-mists"))]
-pub(crate) fn register_extended_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    let builder = scoreboard::register_admin(builder)?;
-    builder.set_function("SetBattlefieldWinner", set_battlefield_winner)
-}
-
-#[cfg(not(feature = "client-mists"))]
 fn set_battlefield_winner(state: &mut LuaState) -> LuaResult<u32> {
     let winner = Option::<i32>::from_stack(state, 1)?;
     borrow_state_mut(state)?.pvp_match_winner = winner;
     Ok(0)
 }
 
-#[cfg(all(
-    test,
-    any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever",
-        feature = "client-mists"
-    )
-))]
 #[cfg(test)]
 const PVP_PREDICATE_PROBE: &str = r##"
         assert(C_PvP.IsInBrawl() == false)
@@ -188,28 +153,10 @@ const PVP_PREDICATE_PROBE: &str = r##"
         A_Admin.SetBattlefieldArena(false)
     "##;
 
-#[cfg(all(test, feature = "client-mists"))]
-const MISTS_GATE_PROBE: &str = r##"
-        assert(type(rawget(A_Admin, "SetBattlefieldScoreboard")) == "nil")
-        assert(type(rawget(A_Admin, "SetBattlefieldWinner")) == "nil")
-        assert(type(rawget(A_Admin, "SetPvPMatch")) == "function")
-        assert(type(rawget(C_PvP, "GetActiveMatchState")) == "nil"
-            or C_PvP.GetActiveMatchState() == 0)
-    "##;
-
 #[test]
 fn pvp_predicates_are_state_backed_and_arena_cc_returns_zero_values() {
     crate::lua_api::WowLuaEnv::new()
         .unwrap()
         .exec(PVP_PREDICATE_PROBE)
-        .unwrap();
-}
-
-#[cfg(feature = "client-mists")]
-#[test]
-fn mists_pvp_admin_gate_excludes_scoreboard_and_winner_inputs() {
-    crate::lua_api::WowLuaEnv::new()
-        .unwrap()
-        .exec(MISTS_GATE_PROBE)
         .unwrap();
 }

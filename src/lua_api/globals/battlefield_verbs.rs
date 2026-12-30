@@ -173,7 +173,7 @@ fn answer_port_offer(queue: &mut BattlefieldQueue, slot: i32, accept: bool) -> b
 fn leave_battlefield(state: &mut LuaState) -> LuaResult<u32> {
     let index = {
         let mut sim = borrow_state_mut(state)?;
-        #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+        #[cfg(not(feature = "client-wrath"))]
         sim.scoreboard.leave_match();
         std::mem::take(&mut sim.battlefield_queue).index
     };

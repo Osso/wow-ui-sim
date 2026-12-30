@@ -482,7 +482,7 @@ fn mists_honor_pvp_api_contract_matches_classic_shapes() {
     );
     assert_eq!(
         values,
-        (11, 1, 22, 330, 44, 2, 88, 9, "Rank".to_string(), 5, 0.25),
+        (11, 1, 22, 330, 44, 2, 88, 9, "Private".to_string(), 1, 0.25),
         "Mists honor/PvP startup APIs should read Classic return shapes from simulator state"
     );
 }

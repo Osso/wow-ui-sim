@@ -24,6 +24,8 @@
 #[cfg(not(modern_retail_api))]
 use crate::c_api::c_pvp::catalog::BattlegroundInfo;
 use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::lua_api::game_data::is_horde_race;
+use crate::lua_api::globals::strings::client_string;
 use crate::lua_api::methods::{borrow_state, val_to_string};
 use crate::lua_api::methods::{borrow_state_mut, create_string, create_table, table_set};
 use crate::lua_api::state::SimState;
@@ -173,12 +175,22 @@ fn get_pvp_lifetime_stats(state: &mut LuaState) -> LuaResult<u32> {
     Ok(3)
 }
 
+/// `GetPVPRankInfo(rank, faction)`: the client texts `PVP_RANK_<rank>_<faction>`, where rank 5 is the
+/// first of the ladder. INFERRED from the texts and the 14 rank badges. UNKNOWN for rank 0.
 fn get_pvp_rank_info(state: &mut LuaState) -> LuaResult<u32> {
     let rank = stack_i32(state, 1).unwrap_or(0);
-    let rank_name = if rank > 0 { "Rank" } else { "None" };
-    let rank_name = create_string(state, rank_name);
+    let faction = match stack_i32(state, 2) {
+        Some(faction) => faction,
+        None => i32::from(!is_horde_race(borrow_state(state)?.player.race_index)),
+    };
+    let rank_name = match rank {
+        1..=19 if matches!(faction, 0 | 1) => {
+            client_string(state, &format!("PVP_RANK_{rank}_{faction}"))?
+        }
+        _ => create_string(state, "None"),
+    };
     state.push(rank_name);
-    state.push(Val::Num(rank.max(0) as f64));
+    state.push(Val::Num((rank - 4).max(0).into()));
     Ok(2)
 }
 
