@@ -100,7 +100,13 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, ns, "GetSessionBeginDetails", begin_details)?;
     table_set_rust_fn_static(state, ns, "RequestSessionStart", request_start)?;
     table_set_rust_fn_static(state, ns, "RequestSessionStop", request_stop)?;
-    table_set_rust_fn_static(state, ns, "SendSessionBeginResponse", send_begin_response)
+    table_set_rust_fn_static(state, ns, "SendSessionBeginResponse", send_begin_response)?;
+    table_set_rust_fn_static(
+        state,
+        ns,
+        "SetQuestIsSuperTracked",
+        super::c_super_track::set_quest_is_super_tracked,
+    )
 }
 
 // INFERRED simulator policy: use the lowest modeled party level. R88h147

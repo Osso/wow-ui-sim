@@ -1,4 +1,5 @@
-//! Global popup surface for `Blizzard_AnimaDiversionUI`.
+//! Global popup surface for `Blizzard_AnimaDiversionUI`, an add-on that no Classic client has.
+#![cfg(modern_retail_api)]
 
 use crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape;
 use wow_ui_sim::loader::BlizzardAddonOverride;

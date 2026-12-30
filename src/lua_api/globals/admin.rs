@@ -190,6 +190,8 @@ fn register_admin_character_services(builder: TableBuilder) -> LuaResult<TableBu
     let builder = register_pvp_match_admin(builder)?;
     #[cfg(modern_retail_api)]
     let builder = crate::c_api::c_spec::forever_groups::register_admin(builder)?;
+    #[cfg(modern_retail_api)]
+    let builder = crate::c_api::c_system_visibility_manager::register_admin(builder)?;
     register_admin_character_tail(builder)
 }
 
@@ -208,7 +210,7 @@ fn register_admin_character_tail(builder: TableBuilder) -> LuaResult<TableBuilde
 }
 
 fn register_admin_player_services(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+    #[cfg(modern_retail_api)]
     let builder = crate::c_api::c_housing::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = register_admin_client_metrics(builder)?;
@@ -223,6 +225,8 @@ fn register_admin_player_services(builder: TableBuilder) -> LuaResult<TableBuild
         .set_function("SetTutorialsEnabled", set_tutorials_enabled)?
         .set_function("SetPlayerNPERestricted", set_player_npe_restricted)?;
     let builder = register_player(builder)?;
+    let builder = super::real::performance_metrics::register_admin(builder)?;
+    let builder = super::real::sound_drivers::register_admin(builder)?;
     let builder = crate::c_api::c_encounter_events::register_admin(builder)?;
     #[cfg(chat_lockdown_api)]
     let builder = crate::c_api::chat_messaging_lockdown::register_admin(builder)?;
@@ -246,7 +250,6 @@ fn register_admin_player_services(builder: TableBuilder) -> LuaResult<TableBuild
 fn register_admin_client_metrics(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = super::real::console_presentation::register_admin(builder)?;
     let builder = crate::c_api::event_toasts::register_admin(builder)?;
-    let builder = super::real::performance_metrics::register_admin(builder)?;
     let builder = super::real::performance_observations::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = crate::c_api::performance_bar::register_admin(builder)?;
@@ -255,8 +258,7 @@ fn register_admin_client_metrics(builder: TableBuilder) -> LuaResult<TableBuilde
     let builder = super::real::camera_fov_defaults::register_admin(builder)?;
     let builder = super::real::global_observations::register_admin(builder)?;
     let builder = super::real::unit_observations::register_admin(builder)?;
-    let builder = super::real::unit_power_bars::register_admin(builder)?;
-    super::real::sound_drivers::register_admin(builder)
+    super::real::unit_power_bars::register_admin(builder)
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

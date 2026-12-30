@@ -26,50 +26,6 @@ end
 if rawget(C_Sound, "PlaySoundFile") == nil then
     function C_Sound.PlaySoundFile() end
 end
-if Sound_GameSystem_GetNumOutputDrivers == nil then
-    function Sound_GameSystem_GetNumOutputDrivers() return 1 end
-end
-if Sound_GameSystem_GetOutputDriverNameByIndex == nil then
-    function Sound_GameSystem_GetOutputDriverNameByIndex(index)
-        if index == 0 then
-            return "Silent Output Device"
-        end
-        return nil
-    end
-end
-if Sound_GameSystem_GetNumInputDrivers == nil then
-    function Sound_GameSystem_GetNumInputDrivers() return 1 end
-end
-if Sound_GameSystem_GetInputDriverNameByIndex == nil then
-    function Sound_GameSystem_GetInputDriverNameByIndex(index)
-        if index == 0 then
-            return "Silent Input Device"
-        end
-        return nil
-    end
-end
-if Sound_ChatSystem_GetNumOutputDrivers == nil then
-    function Sound_ChatSystem_GetNumOutputDrivers() return 1 end
-end
-if Sound_ChatSystem_GetOutputDriverNameByIndex == nil then
-    function Sound_ChatSystem_GetOutputDriverNameByIndex(index)
-        if index == 0 then
-            return "Silent Voice Output Device"
-        end
-        return nil
-    end
-end
-if Sound_ChatSystem_GetNumInputDrivers == nil then
-    function Sound_ChatSystem_GetNumInputDrivers() return 1 end
-end
-if Sound_ChatSystem_GetInputDriverNameByIndex == nil then
-    function Sound_ChatSystem_GetInputDriverNameByIndex(index)
-        if index == 0 then
-            return "Silent Voice Input Device"
-        end
-        return nil
-    end
-end
 if Sound_GameSystem_RestartSoundSystem == nil then
     function Sound_GameSystem_RestartSoundSystem() end
 end
@@ -180,20 +136,15 @@ mod tests {
                 PlayVocalErrorSound = function() return "existing vocal" end,
             }
             function MuteSoundFile() return "muted" end
-            function Sound_GameSystem_GetNumOutputDrivers() return 4 end
-            function Sound_ChatSystem_GetOutputDriverNameByIndex() return "Existing Voice" end
             "#;
 
     const ASSERT_EXISTING_SOUND_MEMBERS: &str = r#"
-                if Sound_GameSystem_GetNumOutputDrivers() ~= 4 then return "overwrote_count" end
                 if C_CombatAudioAlert.Existing ~= true then return "overwrote_combat_audio" end
                 if C_Sound.Existing ~= true then return "overwrote_sound_namespace" end
                 if C_Sound.IsPlaying() ~= true then return "overwrote_sound_method" end
                 if MuteSoundFile(1) ~= "muted" then return "overwrote_mute" end
                 if UnmuteSoundFile(1) ~= true then return "missing_unmute" end
                 if C_Sound.PlayVocalErrorSound() ~= "existing vocal" then return "overwrote_vocal_error" end
-                if Sound_ChatSystem_GetOutputDriverNameByIndex(0) ~= "Existing Voice" then return "overwrote_name" end
-                if type(Sound_GameSystem_GetInputDriverNameByIndex) ~= "function" then return "missing_game_input" end
                 if type(Sound_GameSystem_RestartSoundSystem) ~= "function" then return "missing_restart" end
                 return "ok"
                 "#;

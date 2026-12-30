@@ -20,7 +20,7 @@ pub(crate) fn register(builder: TableBuilder) -> LuaResult<TableBuilder> {
 /// An index outside the list and a mount that is not known do nothing. The index 0 is the random
 /// favorite, which Mists cannot put on the cursor: there the cursor only becomes empty.
 fn pickup(state: &mut LuaState) -> LuaResult<u32> {
-    if protected_call_refused(state, "C_MountJournal.Pickup", true)? {
+    if protected_call_refused(state, true)? {
         return Ok(0);
     }
     let display_index = i32::from_stack(state, 1)?;

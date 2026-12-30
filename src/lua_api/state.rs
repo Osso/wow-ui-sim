@@ -179,6 +179,8 @@ macro_rules! build_empty_sim_state {
                 crate::c_api::c_edit_mode_cache::PROFILE,
             ),
             edit_mode_store: None,
+            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            last_mouse_input_timestamp: None,
             #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
             last_gamepad_input_timestamp: None,
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -194,7 +196,6 @@ macro_rules! build_empty_sim_state {
             gamepad_allow_hover_events_with_free_look: false,
             #[cfg(feature = "weather-state")]
             weather: crate::c_api::c_weather::WeatherState::default(),
-            #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
             encounter_timeline: crate::c_api::c_encounter_timeline::Timeline::default(),
             scripts: ScriptRegistry::default(),
             ui_reload_requested: false,
@@ -298,7 +299,6 @@ macro_rules! build_empty_sim_state {
             unit_observations: Default::default(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             unit_power_bars: Default::default(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             legacy_sound_drivers: Default::default(),
             guild_bank_logs: Default::default(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -327,9 +327,9 @@ macro_rules! build_empty_sim_state {
             forever_difficulty_info: HashMap::new(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             pending_raid_info_replies: VecDeque::new(),
-            #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+            #[cfg(modern_retail_api)]
             pending_owned_house_replies: VecDeque::new(),
-            #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+            #[cfg(modern_retail_api)]
             pending_house_finder_replies: VecDeque::new(),
             pet_journal_hover: crate::c_api::c_pet_journal_hover::PetJournalHoverState::default(),
             pet_journal_search: Default::default(),
@@ -356,6 +356,8 @@ macro_rules! build_empty_sim_state {
             ui_cinematics: Vec::new(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             playable_movies: HashSet::new(),
+            #[cfg(modern_retail_api)]
+            measured_calls: Vec::new(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             campaign_lore: HashMap::new(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -430,6 +432,7 @@ macro_rules! build_empty_sim_state {
             afk_report_requests: Vec::new(),
             message_frames: $collections.message_frames,
             on_update_frames: $collections.on_update_frames,
+            on_update_animations: $collections.on_update_animations,
             pending_scroll_range_updates: HashSet::new(),
             visible_on_update_cache: $runtime.visible_on_update_cache,
             strata_buckets: $runtime.strata_buckets,
@@ -517,6 +520,7 @@ macro_rules! build_empty_sim_state {
             action_macros: $collections.action_macros,
             equipped_gear_outfit_action_slots: $collections.equipped_gear_outfit_action_slots,
             plain_global_inputs: Default::default(),
+            click_frames: Default::default(),
             assisted_combat: AssistedCombatState::default(),
             action_highlights: ActionHighlightState::default(),
             extra_action_button: ExtraActionButtonState::default(),
@@ -979,6 +983,8 @@ macro_rules! build_empty_sim_state {
             item_upgrade_previews: Default::default(),
             reforge: Default::default(),
             r88s_inventory_inputs: Default::default(),
+            #[cfg(modern_retail_api)]
+            hidden_ui_systems: 0,
             loading_addon_index: $runtime.loading_addon_index,
             loading_addon_stack: $runtime.loading_addon_stack,
             finished_addon_loads: 0,
@@ -1501,7 +1507,7 @@ macro_rules! build_empty_sim_state {
                 feature = "client-mists"
             ))]
             scoreboard: Default::default(),
-            #[cfg(feature = "client-wowforever")]
+            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             pending_talent_wipe: None,
             #[cfg(feature = "vehicle-seats")]
             vehicle_seats: Default::default(),
@@ -1833,6 +1839,7 @@ struct EmptyStateCollections {
     anim_frame_to_group: HashMap<u64, u64>,
     anim_frame_to_anim: HashMap<u64, (u64, usize)>,
     on_update_frames: HashSet<u64>,
+    on_update_animations: HashSet<u64>,
     pending_hit_grid_changes: Vec<(u64, bool)>,
     pending_texture_preloads: BTreeSet<String>,
     action_bars: HashMap<u32, u32>,
@@ -1979,7 +1986,7 @@ macro_rules! build_empty_runtime_state {
             last_account_store_refund_request: None,
             account_store_refund_succeeds: true,
             last_account_store_storefront_info_request: None,
-            fps: 0.0,
+            fps: 60.0,
             rot_damage_level: 0,
             start_time: $start_time,
         }
@@ -2181,7 +2188,16 @@ impl SimState {
         let Some((mx, my)) = pos else {
             return;
         };
+        self.note_mouse_input();
         cursor_tooltips::reanchor_visible_cursor_tooltips(self, mx, my);
+    }
+
+    /// `IsUsingMouse` of Retail, PTR and Forever reads the time of the last mouse input.
+    fn note_mouse_input(&mut self) {
+        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+        {
+            self.last_mouse_input_timestamp = Some(self.cached_clock_ms());
+        }
     }
 
     pub fn set_active_drag_frame(&mut self, frame_id: Option<u64>) {
@@ -2193,6 +2209,7 @@ impl SimState {
     }
 
     pub fn set_mouse_button_down(&mut self, button: &str, down: bool) -> bool {
+        self.note_mouse_input();
         self.mouse_buttons.set_down(button, down)
     }
 

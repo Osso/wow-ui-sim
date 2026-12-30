@@ -113,6 +113,11 @@ const TRADE_SKILL_METHODS: &[NamespaceMethod] = &[
         c_trade_skill_ui_get_recipe_description,
     ),
     ("GetRecipeInfo", c_trade_skill_ui_get_recipe_info),
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    (
+        "GetRecipeInfoForSkillLineAbility",
+        super::recipe_info_for_ability,
+    ),
     ("GetRecipeItemLink", c_trade_skill_ui_get_recipe_item_link),
     (
         "GetRecipeOutputItemData",

@@ -24,39 +24,56 @@ mod surface_frames;
 #[path = "blizzard_ui/blizzard_adventuremap/surface_events.rs"]
 mod surface_events;
 
+// Only Retail and PTR load Blizzard_GarrisonUI, which builds the adventure map tab.
+#[cfg(all(
+    feature = "optional-tests",
+    any(feature = "client-retail", feature = "client-ptr")
+))]
+#[path = "blizzard_ui/blizzard_adventuremap/surface_map_tab.rs"]
+mod surface_map_tab;
+
 #[path = "blizzard_ui/blizzard_adventuremap/surface_mixins.rs"]
 mod surface_mixins;
 
 #[path = "blizzard_ui/blizzard_adventuremap/behavior_uipanel_window_entry_registered_at_load.rs"]
 mod behavior_uipanel_window_entry_registered_at_load;
 
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[path = "blizzard_ui/blizzard_adventuremap/behavior_onload_registers_inset_update_event.rs"]
 mod behavior_onload_registers_inset_update_event;
 
 #[path = "blizzard_ui/blizzard_adventuremap/behavior_onload_adds_three_data_providers.rs"]
 mod behavior_onload_adds_three_data_providers;
 
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[path = "blizzard_ui/blizzard_adventuremap/behavior_onshow_clears_area_ids_and_sets_map_id.rs"]
 mod behavior_onshow_clears_area_ids_and_sets_map_id;
 
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[path = "blizzard_ui/blizzard_adventuremap/behavior_onhide_calls_dialog_parent_hide_and_close.rs"]
 mod behavior_onhide_calls_dialog_parent_hide_and_close;
 
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[path = "blizzard_ui/blizzard_adventuremap/behavior_refresh_insets_skips_when_no_count.rs"]
 mod behavior_refresh_insets_skips_when_no_count;
 
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[path = "blizzard_ui/blizzard_adventuremap/behavior_refresh_insets_filters_by_area_table_id.rs"]
 mod behavior_refresh_insets_filters_by_area_table_id;
 
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[path = "blizzard_ui/blizzard_adventuremap/behavior_inset_initialize_sizes_and_positions.rs"]
 mod behavior_inset_initialize_sizes_and_positions;
 
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[path = "blizzard_ui/blizzard_adventuremap/behavior_inset_collapse_releases_area_trigger.rs"]
 mod behavior_inset_collapse_releases_area_trigger;
 
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[path = "blizzard_ui/blizzard_adventuremap/behavior_inset_expand_acquires_trigger_and_pans.rs"]
 mod behavior_inset_expand_acquires_trigger_and_pans;
 
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[path = "blizzard_ui/blizzard_adventuremap/behavior_inset_canvas_scale_change_collapses_when_zooming_out.rs"]
 mod behavior_inset_canvas_scale_change_collapses_when_zooming_out;
 

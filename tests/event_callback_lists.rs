@@ -87,8 +87,12 @@ fn containers_are_in_a_list_once_and_run_in_list_order() {
     env.exec(CONTAINER_CASES).expect("container cases");
 }
 
-/// The path of the wowless cases. The command of Forever does not fire the event yet.
-#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+/// The path of the wowless cases.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 #[test]
 fn a_class_talent_command_runs_the_lists() {
     let env = env_with(CASES);

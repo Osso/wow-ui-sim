@@ -1,3 +1,4 @@
+#![cfg(not(classic_client_api))]
 //! `AdventureMapMixin:RefreshInsets` empty-count short-circuit behavior.
 
 use crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape;
@@ -9,7 +10,7 @@ const ROOT: &str = "Blizzard_AdventureMap";
 post_wrath_ui_fixture! {
 #[test]
 fn adventure_map_refresh_insets_skips_when_count_is_nil() {
-    with_blizzard_addon_startup_shape(&[ROOT], &[], |env, _loaded| {
+    with_blizzard_addon_startup_shape(&[ROOT, "Blizzard_GarrisonUI"], &[], |env, _loaded| {
         env.state().borrow_mut().adventure_map.insets = None;
 
         let calls = probe_refresh_insets_call_counts(env);
@@ -22,7 +23,7 @@ fn adventure_map_refresh_insets_skips_when_count_is_nil() {
 post_wrath_ui_fixture! {
 #[test]
 fn adventure_map_refresh_insets_skips_when_count_is_zero() {
-    with_blizzard_addon_startup_shape(&[ROOT], &[], |env, _loaded| {
+    with_blizzard_addon_startup_shape(&[ROOT, "Blizzard_GarrisonUI"], &[], |env, _loaded| {
         env.state().borrow_mut().adventure_map.insets = Some(Vec::<AdventureMapInset>::new());
 
         let calls = probe_refresh_insets_call_counts(env);
@@ -41,7 +42,7 @@ fn probe_refresh_insets_call_counts(
         r#"
         local originalMapCanvasRefreshInsets = MapCanvasMixin.RefreshInsets
         local originalGetMapInsetInfo = C_AdventureMap.GetMapInsetInfo
-        local originalAddInset = AdventureMapFrame.AddInset
+        local originalAddInset = OrderHallMissionFrame.MapTab.AddInset
 
         local baseRefreshCount = 0
         local getMapInsetInfoCount = 0
@@ -54,18 +55,18 @@ fn probe_refresh_insets_call_counts(
             getMapInsetInfoCount = getMapInsetInfoCount + 1
             return originalGetMapInsetInfo(...)
         end
-        AdventureMapFrame.AddInset = function(...)
+        OrderHallMissionFrame.MapTab.AddInset = function(...)
             addInsetCount = addInsetCount + 1
             if originalAddInset then
                 return originalAddInset(...)
             end
         end
 
-        AdventureMapMixin.RefreshInsets(AdventureMapFrame)
+        AdventureMapMixin.RefreshInsets(OrderHallMissionFrame.MapTab)
 
         MapCanvasMixin.RefreshInsets = originalMapCanvasRefreshInsets
         C_AdventureMap.GetMapInsetInfo = originalGetMapInsetInfo
-        AdventureMapFrame.AddInset = originalAddInset
+        OrderHallMissionFrame.MapTab.AddInset = originalAddInset
 
         return baseRefreshCount, getMapInsetInfoCount, addInsetCount
         "#,

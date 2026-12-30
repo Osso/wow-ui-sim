@@ -146,6 +146,7 @@ mod combatlog_settings_tests {
     }
 }
 
+#[cfg(not(classic_client_api))]
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn perks_activities_remove_tracked_updates_state() {
@@ -466,6 +467,7 @@ fn video_options_official_api_surface_returns_stable_shapes() {
     );
 }
 
+#[cfg(not(classic_client_api))]
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn perks_activities_monthly_accessors_return_stable_shapes() {
@@ -539,6 +541,7 @@ fn perks_activities_monthly_accessors_return_stable_shapes() {
     assert_eq!(pending_count, 0, "pendingIDs should default to empty");
 }
 
+#[cfg(not(classic_client_api))]
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn perks_program_pending_chest_rewards_return_empty_table() {

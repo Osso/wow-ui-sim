@@ -73,7 +73,7 @@ fn the_event_is_sent_when_the_unit_under_the_pointer_changes(env: &WowLuaEnv) {
         local seen = table.concat(mouseoverEvents, ',')
         local player = UnitName('player')
         assert(seen == player .. ',world 0 ' .. player .. ',Thrynn,world 0 Thrynn', seen)
-        assert(not UnitExists('mouseover') and UnitName('mouseover') == 'Unknown')
+        assert(not UnitExists('mouseover') and UnitName('mouseover') == nil)
     "#);
 }
 }

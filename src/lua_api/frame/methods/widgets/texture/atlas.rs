@@ -199,6 +199,8 @@ pub(super) fn drop_atlas_tiling(frame: &mut crate::widget::Frame) {
 
 fn clear_texture_source(frame: &mut crate::widget::Frame) {
     drop_atlas_tiling(frame);
+    frame.texture_file_data_id = None;
+    frame.color_texture = None;
     frame.texture_source_dimensions = None;
     frame.atlas_tex_coords = None;
 }

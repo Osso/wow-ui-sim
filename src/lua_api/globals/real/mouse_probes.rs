@@ -10,7 +10,9 @@
 
 use crate::lua_api::WowLuaEnv;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, frame_ref};
-use crate::lua_api::methods::{create_table, table_set_num};
+use crate::lua_api::methods::{
+    create_table, extract_frame_id, table_get, table_set_num, val_to_string,
+};
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
@@ -90,27 +92,38 @@ fn read_cursor_coordinate(state: &LuaState, index: i32) -> LuaResult<f32> {
     }
 }
 
-// INFERRED: Retail SlashCommands.lua:737–740 performs the access checks
-// after resolving the named click target. Do not dispatch a click here.
+/// `GetClickFrame(name)`: the frame in the global `name` whose own name is exactly `name`
+/// (clean-room answer 413, part 2). A found frame stays, also when the global changes later.
+/// UNKNOWN: when the client empties that cache; here it lives as long as the Lua state.
 fn get_click_frame(state: &mut LuaState) -> LuaResult<u32> {
-    let name = String::from_stack(state, 1)?;
-    let target = {
-        let sim = borrow_state(state)?;
-        sim.widgets.get_id_by_name(&name).filter(|id| {
-            sim.widgets.get(*id).is_some_and(|frame| {
-                matches!(
-                    frame.widget_type,
-                    crate::widget::WidgetType::Button | crate::widget::WidgetType::CheckButton
-                )
-            })
-        })
+    let argument = crate::lua_bridge::stack_val(state, 1);
+    let name = match argument {
+        Val::Str(_) | Val::Num(_) => val_to_string(state, argument),
+        _ => None,
     };
+    let Some(name) = name else {
+        return Err(rilua::runtime_error("Usage: GetClickFrame(\"name\")"));
+    };
+    let cached = borrow_state(state)?.click_frames.get(&name).copied();
+    let target = cached.or_else(|| find_click_frame(state, &name));
     let value = match target {
-        Some(id) => frame_ref(state, id)?,
+        Some(id) => {
+            borrow_state_mut(state)?.click_frames.insert(name, id);
+            frame_ref(state, id)?
+        }
         None => Val::Nil,
     };
     state.push(value);
     Ok(1)
+}
+
+fn find_click_frame(state: &mut LuaState, name: &str) -> Option<u64> {
+    let global = Val::Table(state.global);
+    let object = table_get(state, global, name);
+    let id = extract_frame_id(state, object)?;
+    let sim = borrow_state(state).ok()?;
+    let own_name = sim.widgets.get(id)?.name.as_deref();
+    (own_name == Some(name) && sim.widgets.is_frame(id) == Some(true)).then_some(id)
 }
 
 // INFERRED: Retail EventImplementation.lua:119 queries the current edit box.
@@ -159,6 +172,32 @@ fn is_mouse_button_down(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// INFERRED: a number and each spelling of a button name give the name that `OnClick` receives.
+#[cfg(modern_retail_api)]
+fn get_mouse_button_name(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_api::globals::security::mouse_button_name;
+    use crate::lua_api::methods::create_string;
+    use crate::lua_bridge::stack_val;
+    let button = match stack_val(state, 1) {
+        Val::Num(number) => number.to_string(),
+        _ => String::from_stack(state, 1)?,
+    };
+    let name = match button.parse::<u8>() {
+        Ok(number) => Some(mouse_button_name(number)),
+        Err(_) => (1..=31)
+            .map(mouse_button_name)
+            .find(|name| name.eq_ignore_ascii_case(&button)),
+    };
+    let name = name.ok_or_else(|| {
+        rilua::runtime_error(format!(
+            "GetMouseButtonName: unknown mouse button '{button}'"
+        ))
+    })?;
+    let name = create_string(state, &name);
+    state.push(name);
+    Ok(1)
+}
+
 pub(crate) fn set_cursor_visibility(state: &mut LuaState, visible: bool) -> LuaResult<()> {
     borrow_state_mut(state)?.forever_startup.cursor_visible = visible;
     Ok(())
@@ -201,6 +240,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(modern_retail_api)]
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         LuaApiMut::register_function(lua, "SetCursorPosition", set_cursor_position)?;
+        LuaApiMut::register_function(lua, "GetMouseButtonName", get_mouse_button_name)?;
     }
     // Wrath ChatFrame.lua resolves the target of `/click` with it.
     LuaApiMut::register_function(lua, "GetClickFrame", get_click_frame)?;

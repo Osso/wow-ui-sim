@@ -43,7 +43,7 @@ local factories = {
     Line = function() return parent:CreateLine() end,
     MaskTexture = function() return parent:CreateMaskTexture() end,
     Texture = function() return parent:CreateTexture() end,
-    TextureCoord = function() return group:CreateAnimation("TextureCoordTranslation") end,
+    TextureCoord = function() return group:CreateAnimation("TextureCoord") end,
 }
 for _, kind in ipairs({
     "Alpha", "Animation", "FlipBook", "LineScale", "LineTranslation", "Path",

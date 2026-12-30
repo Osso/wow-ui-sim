@@ -1,0 +1,358 @@
+//! Requests to the housing service, house level rewards and the held input of the house editor.
+#![cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+
+use wow_ui_sim::c_api::c_housing::editing_input::LayoutRequest;
+use wow_ui_sim::c_api::c_housing::service_requests::HousingRequest;
+use wow_ui_sim::lua_api::WowLuaEnv;
+
+const BASIC_MODE: i32 = 1;
+const EXPERT_MODE: i32 = 2;
+const LAYOUT_MODE: i32 = 3;
+const CUSTOMIZE_MODE: i32 = 4;
+
+fn housing_env() -> WowLuaEnv {
+    let env = WowLuaEnv::new().expect("create environment");
+    run(
+        &env,
+        r#"
+        Events = {}
+        function Listen(...)
+            local frame = CreateFrame("Frame")
+            for _, name in ipairs({...}) do frame:RegisterEvent(name) end
+            frame:SetScript("OnEvent", function(_, ...) Events[#Events + 1] = {...} end)
+        end
+    "#,
+    );
+    env
+}
+
+fn run(env: &WowLuaEnv, code: &str) {
+    env.exec(code).unwrap_or_else(|error| panic!("{error}"));
+}
+
+fn set_mode(env: &WowLuaEnv, mode: i32) {
+    env.state().borrow_mut().housing.active_house_editor_mode = mode;
+}
+
+fn requests(env: &WowLuaEnv) -> Vec<HousingRequest> {
+    std::mem::take(&mut env.state().borrow_mut().housing.service.requests)
+}
+
+#[test]
+fn a_neighborhood_name_is_checked_inside_the_call() {
+    let env = housing_env();
+    run(
+        &env,
+        r#"
+        Listen("NEIGHBORHOOD_NAME_VALIDATED")
+        for _, name in ipairs({ "ab", "abc", ("x"):rep(50), ("x"):rep(51) }) do
+            C_Housing.ValidateNeighborhoodName(name)
+        end
+        assert(#Events == 4)
+        assert(not Events[1][2] and Events[2][2] and Events[3][2] and not Events[4][2])
+        C_Housing.TryRenameNeighborhood("no")
+        assert(#Events == 5 and Events[5][2] == false)
+        C_Housing.TryRenameNeighborhood("Old Oaks")
+        assert(#Events == 5)
+        C_Housing.CreateNeighborhoodCharter("Old Oaks")
+    "#,
+    );
+    let rename = HousingRequest::RenameNeighborhood("Old Oaks".into());
+    assert_eq!(requests(&env), [rename], "a charter needs its window");
+}
+
+#[test]
+fn the_charter_window_creates_a_charter_and_closes_only_itself() {
+    let env = housing_env();
+    env.state()
+        .borrow_mut()
+        .active_player_interactions
+        .extend([75, 77]);
+    run(
+        &env,
+        r#"
+        C_Housing.CreateNeighborhoodCharter("Old Oaks")
+        C_Housing.CreateGuildNeighborhood("Old Oaks")
+        C_Housing.OnCreateGuildNeighborhoodClosed()
+        C_Housing.OnCreateCharterNeighborhoodClosed()
+    "#,
+    );
+    assert_eq!(
+        requests(&env),
+        [HousingRequest::CreateCharter("Old Oaks".into())]
+    );
+    let sim = env.state().borrow();
+    assert!(sim.active_player_interactions.contains(&77));
+    assert!(!sim.active_player_interactions.contains(&75));
+}
+
+#[test]
+fn an_ownership_answer_needs_an_offer() {
+    let env = housing_env();
+    run(&env, "C_Housing.AcceptNeighborhoodOwnership()");
+    assert_eq!(requests(&env), []);
+    env.state().borrow_mut().housing.service.ownership_offer = Some("Hood-1".into());
+    run(&env, "C_Housing.DeclineNeighborhoodOwnership()");
+    assert_eq!(
+        requests(&env),
+        [HousingRequest::DeclineOwnership("Hood-1".into())]
+    );
+}
+
+#[test]
+fn a_mounted_player_does_not_travel() {
+    let env = housing_env();
+    env.supply_mounted(true).expect("mount the player");
+    run(
+        &env,
+        r#"
+        Listen("UI_ERROR_MESSAGE")
+        C_Housing.VisitHouse("Hood-1", "House-1", 4)
+        assert(#Events == 1)
+        assert(Events[1][2] == LE_GAME_ERR_NOT_WHILE_MOUNTED)
+        assert(Events[1][3] == ERR_NOT_WHILE_MOUNTED)
+    "#,
+    );
+    assert_eq!(requests(&env), []);
+    env.supply_mounted(false).expect("dismount the player");
+    run(&env, r#"C_Housing.TeleportHome("Hood-1", "House-1", 4)"#);
+    let travel = HousingRequest::Travel {
+        home: true,
+        neighborhood: "Hood-1".into(),
+        house: "House-1".into(),
+        plot: 4,
+    };
+    assert_eq!(requests(&env), [travel]);
+}
+
+#[test]
+fn the_character_list_arrives_after_the_request() {
+    let env = housing_env();
+    run(
+        &env,
+        r#"
+        Listen("PLAYER_CHARACTER_LIST_UPDATED", "CURRENT_HOUSE_INFO_RECIEVED")
+        C_Housing.RequestCurrentHouseInfo()
+        C_Housing.RequestPlayerCharacterList()
+        assert(#Events == 0)
+    "#,
+    );
+    env.process_timers().expect("deliver the replies");
+    run(
+        &env,
+        r#"
+        assert(#Events == 1, "no house, so no house reply")
+        local characters, owner = Events[1][2], Events[1][3]
+        assert(#characters == 1 and owner == 1)
+        assert(characters[1].characterName == UnitName("player"))
+        assert(characters[1].classID == select(3, UnitClass("player")))
+        assert(characters[1].playerGUID == UnitGUID("player"))
+        assert(characters[1].error == Enum.HouseOwnerError.None)
+    "#,
+    );
+}
+
+#[test]
+fn a_neighborhood_search_needs_a_battle_net_friend() {
+    let env = housing_env();
+    run(
+        &env,
+        r#"
+        assert(C_Housing.SearchBNetFriendNeighborhoodsByID(-5) == false)
+        assert(C_Housing.SearchBNetFriendNeighborhoods("Nobody#0") == false)
+        assert(C_Housing.GetCurrentHouseRefundAmount() == 0)
+        assert(C_Housing.CanTakeReportScreenshot(1)
+            == Enum.InvalidPlotScreenshotReason.NoNeighborhoodFound)
+    "#,
+    );
+    assert_eq!(requests(&env), []);
+}
+
+#[test]
+fn each_house_level_answers_with_its_rewards() {
+    let env = housing_env();
+    run(
+        &env,
+        r#"
+        Listen("RECEIVED_HOUSE_LEVEL_REWARDS")
+        C_Housing.GetHouseLevelRewardsForLevel(1)
+        C_Housing.GetHouseLevelRewardsForLevel(99)
+        assert(Events[1][2] == 1 and Events[2][2] == 99)
+        assert(#Events[2][3] == 0)
+        First = Events[1][3]
+    "#,
+    );
+    #[cfg(feature = "client-wowforever")]
+    run(&env, "assert(#First == 0)");
+    #[cfg(not(feature = "client-wowforever"))]
+    run(
+        &env,
+        r#"
+        assert(#First == 2)
+        assert(First[1].objectName == "Initial Room Collection")
+        assert(First[1].iconTexture == 4217590)
+        assert(First[1].type == Enum.HouseLevelRewardType.Object)
+        assert(First[2].objectName == "Exterior Decoration")
+    "#,
+    );
+}
+
+#[test]
+fn a_turned_decor_keeps_its_angle_after_a_save() {
+    let env = housing_env();
+    run(&env, "C_HousingBasicMode.RotateDecor(2)");
+    set_mode(&env, BASIC_MODE);
+    run(
+        &env,
+        r#"
+        C_HousingBasicMode.RotateDecor(2)
+        C_HousingBasicMode.RotateDecor(1)
+        C_HousingBasicMode.CommitDecorMovement()
+    "#,
+    );
+    let sim = env.state().borrow();
+    let input = &sim.housing.editing_input;
+    let angle = input.saved_decor_angles["Decor-Selection-2001"];
+    assert!((angle - 45_f64.to_radians()).abs() < 1e-9, "{angle}");
+    assert_eq!(input.decor_angle, 0.0);
+}
+
+#[test]
+fn the_removed_decor_leaves_the_house() {
+    let env = housing_env();
+    run(
+        &env,
+        r#"
+        Listen("HOUSING_DECOR_REMOVED")
+        C_HousingExpertMode.RemoveSelectedDecor()
+        C_HousingExpertMode.RemoveSelectedDecor()
+        assert(#Events == 1 and Events[1][2] == "Decor-Selection-2001")
+        assert(C_HousingDecor.GetNumDecorPlaced() == 1)
+        assert(not C_HousingDecor.IsDecorSelected())
+    "#,
+    );
+}
+
+#[test]
+fn the_rotation_axes_follow_each_other() {
+    let env = housing_env();
+    set_mode(&env, EXPERT_MODE);
+    let axis = || env.state().borrow().housing.editing_input.rotation_axis;
+    run(&env, "C_HousingExpertMode.SelectNextRotationAxis()");
+    assert_eq!(axis(), None, "the rotation submode is not active");
+    run(
+        &env,
+        "C_HousingExpertMode.SetPrecisionSubmode(Enum.HousingPrecisionSubmode.Rotate)",
+    );
+    for expected in [1, 2, 4, 1] {
+        run(&env, "C_HousingExpertMode.SelectNextRotationAxis()");
+        assert_eq!(axis(), Some(expected));
+    }
+    run(
+        &env,
+        r#"
+        C_HousingExpertMode.SetPrecisionIncrementingActive(Enum.HousingIncrementType.RotateLeft, true)
+        C_HousingExpertMode.SetPrecisionIncrementingActive(1024, true)
+    "#,
+    );
+    assert_eq!(
+        env.state().borrow().housing.editing_input.held_increments,
+        64
+    );
+    run(
+        &env,
+        "C_HousingExpertMode.SetPrecisionIncrementingActive(Enum.HousingIncrementType.RotateLeft, false)",
+    );
+    assert_eq!(axis(), None);
+}
+
+#[test]
+fn a_dye_preview_changes_and_clears() {
+    let env = housing_env();
+    set_mode(&env, CUSTOMIZE_MODE);
+    let slot = serde_json::json!({ "ID": 7 });
+    env.state().borrow_mut().housing.placed_decor.records[1]
+        .dye_slots
+        .push(slot);
+    run(
+        &env,
+        r#"
+        Listen("HOUSING_DECOR_CUSTOMIZATION_CHANGED")
+        local mode = C_HousingCustomizeMode
+        mode.ApplyDyeToSelectedDecor(8, 3)
+        assert(#Events == 0 and #mode.GetPreviewDyesOnSelectedDecor() == 0)
+        mode.ApplyDyeToSelectedDecor(7, 3)
+        mode.ApplyDyeToSelectedDecor(7, 5)
+        local dyes = mode.GetPreviewDyesOnSelectedDecor()
+        assert(#dyes == 1 and dyes[1].dyeSlotID == 7 and dyes[1].dyeColorID == 5)
+        mode.ClearDyesForSelectedDecor()
+        mode.ClearDyesForSelectedDecor()
+        assert(#mode.GetPreviewDyesOnSelectedDecor() == 0)
+        assert(#Events == 3 and Events[3][2] == "Decor-Selection-2001")
+    "#,
+    );
+}
+
+#[test]
+fn a_stair_choice_ends_the_selections() {
+    let env = housing_env();
+    set_mode(&env, LAYOUT_MODE);
+    run(
+        &env,
+        r#"
+        local layout = '{"door":{"componentId":4,"roomGuid":"Room-1"},"floorplan":9}'
+        A_Admin.SetHousingLayout(layout)
+        C_HousingLayout.ConfirmStairChoice(Enum.HousingLayoutStairDirection.Down)
+        assert(not C_HousingLayout.HasAnySelections())
+        A_Admin.SetHousingLayout(layout)
+        C_HousingLayout.ConfirmStairChoice(nil)
+        assert(not C_HousingLayout.HasAnySelections())
+        A_Admin.SetHousingLayout('{"room":"Room-1"}')
+        C_HousingLayout.RotateFocusedRoom(true)
+        C_HousingLayout.MoveDraggedRoom(1, "Room-2", 2)
+        C_HousingLayout.DeselectRoomOrDoor()
+        C_HousingLayout.RotateFocusedRoom(true)
+    "#,
+    );
+    let stairs = LayoutRequest::PlaceStairs {
+        room_guid: "Room-1".into(),
+        door: 4,
+        floorplan: 9,
+        up: false,
+    };
+    let turn = LayoutRequest::RotateRoom {
+        room_guid: Some("Room-1".into()),
+        left: true,
+    };
+    let sim = env.state().borrow();
+    assert_eq!(sim.housing.editing_input.layout_requests, [stairs, turn]);
+}
+
+#[test]
+fn the_layout_camera_zooms_between_its_limits() {
+    let env = housing_env();
+    run(
+        &env,
+        "assert(C_HousingLayout.ZoomLayoutCamera(true) == false)",
+    );
+    set_mode(&env, LAYOUT_MODE);
+    run(
+        &env,
+        r#"
+        assert(C_HousingLayout.ZoomLayoutCamera(false) == false)
+        local steps = 0
+        while C_HousingLayout.ZoomLayoutCamera(true) do steps = steps + 1 end
+        assert(steps == 18, steps)
+        C_HousingLayout.MoveLayoutCamera(Enum.HousingLayoutCameraDirection.Up, true)
+        C_HousingLayout.MoveLayoutCamera(Enum.HousingLayoutCameraDirection.Left, true)
+        C_HousingLayout.MoveLayoutCamera(Enum.HousingLayoutCameraDirection.Up, false)
+        C_HousingLayout.MoveLayoutCamera(16, true)
+    "#,
+    );
+    let sim = env.state().borrow();
+    assert_eq!(sim.housing.editing_input.camera_directions, 4);
+}

@@ -64,14 +64,3 @@ fn f32_from_table_field(state: &mut LuaState, table: Val, key: &str) -> Option<f
         _ => None,
     }
 }
-
-pub(super) fn animation_group_id_for_frame(
-    sim: &crate::lua_api::SimState,
-    frame_id: u64,
-) -> Option<u64> {
-    sim.anim_frame_to_group.get(&frame_id).copied().or_else(|| {
-        sim.anim_frame_to_anim
-            .get(&frame_id)
-            .map(|(group_id, _)| *group_id)
-    })
-}

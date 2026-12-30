@@ -27,44 +27,6 @@ fn load_blizzard_addons(env: &wow_ui_sim::lua_api::WowLuaEnv) {
 }
 
 #[test]
-fn setup_localization_runs_locale_setup_now_and_frame_setup_later() {
-    let env = env();
-    let (before_localize, before_frames): (i32, i32) = env
-        .eval(
-            r#"
-            SetupLocalizationCalls = { localize = 0, localizeFrames = 0 }
-            SetupLocalization({
-                enUS = {
-                    localize = function()
-                        SetupLocalizationCalls.localize = SetupLocalizationCalls.localize + 1
-                    end,
-                    localizeFrames = function()
-                        SetupLocalizationCalls.localizeFrames = SetupLocalizationCalls.localizeFrames + 1
-                    end,
-                },
-            })
-            return SetupLocalizationCalls.localize, SetupLocalizationCalls.localizeFrames
-            "#,
-        )
-        .expect("SetupLocalization should accept the current locale table");
-    assert_eq!(before_localize, 1);
-    assert_eq!(before_frames, 0);
-
-    let (after_first_localize_frames, after_second_localize_frames): (i32, i32) = env
-        .eval(
-            r#"
-            LocalizeFrames()
-            local first = SetupLocalizationCalls.localizeFrames
-            LocalizeFrames()
-            return first, SetupLocalizationCalls.localizeFrames
-            "#,
-        )
-        .expect("LocalizeFrames should drain queued localization callbacks once");
-    assert_eq!(after_first_localize_frames, 1);
-    assert_eq!(after_second_localize_frames, 1);
-}
-
-#[test]
 fn frameutil_helper_family_registers_events_and_tracks_top_level_parent_callback() {
     let env = env();
     let (

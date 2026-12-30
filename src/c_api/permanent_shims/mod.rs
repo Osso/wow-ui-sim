@@ -8,6 +8,8 @@ pub mod c_model_info;
 pub mod c_nameplate;
 #[cfg(feature = "retail-12-0-5")]
 pub mod c_photo_sharing_service;
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+pub mod c_report_screenshot;
 pub mod c_ui;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod character_create_aux_models;

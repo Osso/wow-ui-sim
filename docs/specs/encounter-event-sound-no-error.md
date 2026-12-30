@@ -63,7 +63,6 @@ Arguments =
 ## Implementation inventory
 
 - `src/lua_api/globals/missing_surface/encounter_events.rs` — existing Rust `get_event_sound` / `set_event_sound`, left unchanged.
-- `src/lua_api/workarounds/temporary/encounter_state.rs` — pre-existing guarded Lua compatibility definition, left unchanged; not added or relied on as a new fallback.
 
 ## Tests asserting this spec
 

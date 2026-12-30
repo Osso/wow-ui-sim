@@ -171,7 +171,7 @@ fn dismiss_companion(state: &mut LuaState) -> LuaResult<u32> {
 /// a spell only becomes empty: the same spell is put down, another one is dropped.
 fn pickup_companion(state: &mut LuaState) -> LuaResult<u32> {
     const USAGE: &str = "Usage: PickupCompanion(type, index)";
-    if protected_call_refused(state, "PickupCompanion", true)? {
+    if protected_call_refused(state, true)? {
         return Ok(0);
     }
     let kind = read_kind(state, USAGE)?;

@@ -29,9 +29,9 @@ fn encounter_timeline_retail_consumer_displays_supplied_events() {
     .unwrap();
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(not(feature = "retail-12-1-0"))]
 #[test]
-fn encounter_timeline_forever_starts_empty_and_accepts_supplied_events() {
+fn encounter_timeline_starts_empty_and_accepts_supplied_events_outside_retail() {
     let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
     env.exec(
         r#"

@@ -57,6 +57,46 @@ fn only_an_owned_item_cursor_can_pass() {
 }
 
 #[test]
+fn a_profession_item_on_the_cursor_gives_its_profession() {
+    // `Enum.Profession`: Cooking 5, Blacksmithing 1.
+    for (item_id, profession) in [(778, "5"), (191227, "1"), (25, "nil")] {
+        let env = env_with_bag_item(item_id);
+        let found: String = env
+            .eval("return tostring(C_TradeSkillUI.GetProfessionForCursorItem())")
+            .unwrap();
+        assert_eq!(found, profession, "item {item_id}");
+    }
+    let env = WowLuaEnv::new().unwrap();
+    env.exec("assert(C_TradeSkillUI.GetProfessionForCursorItem() == nil)")
+        .unwrap();
+}
+
+#[test]
+fn a_virtual_item_is_a_cursor_without_a_held_item() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        Changes = {}
+        local frame = CreateFrame("Frame")
+        frame:RegisterEvent("CURSOR_CHANGED")
+        frame:SetScript("OnEvent", function(_, _, empty, new, old, id)
+            table.insert(Changes, strjoin(" ", tostring(empty), new, old, id))
+        end)
+        local conduit = Enum.UICursorType.ConduitCollectionItem
+        SetCursorVirtualItem(0, conduit)
+        assert(#Changes == 0)
+        SetCursorVirtualItem(182738, conduit)
+        assert(GetCursorInfo() == nil and not CursorHasItem())
+        ClearCursor()
+        assert(#Changes == 2, #Changes)
+        assert(Changes[1] == "false " .. conduit .. " 0 0", Changes[1])
+        assert(Changes[2] == "true 0 " .. conduit .. " 182738", Changes[2])
+    "#,
+    )
+    .unwrap();
+}
+
+#[test]
 fn inventory_type_masks_select_public_slots() {
     // Item 25: class 2, InventoryType 21 (WEAPONMAINHAND).
     let env = env_with_bag_item(25);

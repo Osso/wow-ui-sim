@@ -1,24 +1,30 @@
-//! Host-supplied read-only Retail inspect data, keyed by unit identity.
+//! Read-only loadouts: the host-supplied one of an inspected unit and the one of `ViewLoadout`.
 use crate::client_profile::ACTIVE;
 use crate::lua_api::globals::hero_talents::class_tree_for_spec;
+use crate::lua_api::globals::missing_surface::traits::configs::{
+    COMBAT, ConfigInfo, config_info_table,
+};
 #[cfg(feature = "retail-12-1-5")]
 use crate::lua_api::globals::unit_misc::existing_guid_for_unit;
+use crate::lua_api::methods::borrow_state;
 #[cfg(feature = "retail-12-1-5")]
 use crate::lua_api::methods::borrow_state_mut;
-use crate::lua_api::methods::{borrow_state, create_string_static, create_table, table_set};
 use crate::lua_api::talent_state::TalentLoadoutState;
 #[cfg(feature = "retail-12-1-5")]
 use crate::{
     lua_bridge::FromStack,
     traits::{TRAIT_ENTRY_DB, TRAIT_NODE_DB},
 };
+use rilua::LuaResult;
 #[cfg(feature = "retail-12-1-5")]
 use rilua::runtime_error;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val};
 
 // Retail TraitConstantsDocumentation.lua:321.
 const INSPECT_CONFIG: i32 = -1;
+// Retail ClassTalentImportExport.lua:256 reads and fills it.
+#[cfg(feature = "retail-12-1-5")]
+const VIEW_CONFIG: i32 = -3;
 
 #[cfg(feature = "retail-12-1-5")]
 #[derive(serde::Deserialize)]
@@ -38,6 +44,9 @@ pub(crate) fn loadout_for_config(
     sim: &crate::lua_api::SimState,
     config: i32,
 ) -> Option<&TalentLoadoutState> {
+    if config == VIEW_CONFIG {
+        return Some(&sim.talents.view_loadout);
+    }
     is_inspect_config(config).then_some(&sim.scenario_observations.inspect_talent_loadout)
 }
 
@@ -58,16 +67,16 @@ pub(crate) fn config_info(state: &mut LuaState, config: i32) -> LuaResult<u32> {
     };
     let tree = spec.and_then(class_tree_for_spec);
     let Some(tree_id) = tree else { return Ok(0) };
-    let info = create_table(state);
-    let tree_ids = create_table(state);
-    super::helpers::set_table_array(state, tree_ids, 1, Val::Num(tree_id.into()));
-    const COMBAT_CONFIG: f64 = 1.0; // TraitConstantsDocumentation.lua:118.
-    let name = create_string_static(state, "");
-    table_set(state, info, "ID", Val::Num(config.into()));
-    table_set(state, info, "id", Val::Num(config.into()));
-    table_set(state, info, "type", Val::Num(COMBAT_CONFIG));
-    table_set(state, info, "name", name);
-    table_set(state, info, "treeIDs", tree_ids);
+    let info = config_info_table(
+        state,
+        ConfigInfo {
+            id: config,
+            kind: COMBAT,
+            name: "",
+            tree_ids: vec![tree_id],
+            uses_shared_action_bars: false,
+        },
+    );
     state.push(info);
     Ok(1)
 }

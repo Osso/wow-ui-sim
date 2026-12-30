@@ -99,7 +99,6 @@ FontString:SetVertexColorFromBoolean
 Frame:ClearScripts
 GameTooltip:AddSpellByID
 GameTooltip:ClearScripts
-GameTooltip:IsUnit
 GameTooltip:SetAchievementByID
 GameTooltip:SetBagItemChild
 GameTooltip:SetCurrencyTokenByID
@@ -152,7 +151,6 @@ ScrollFrame:ClearScripts
 SimpleHTML:ClearScripts
 Slider:ClearScripts
 StatusBar:ClearScripts
-TabardModel:CanSaveTabardNow
 TabardModel:ClearScripts
 TabardModel:GetLowerBackgroundFileName
 TabardModel:GetLowerBorderFile
@@ -162,8 +160,6 @@ TabardModel:GetUpperBackgroundFileName
 TabardModel:GetUpperBorderFile
 TabardModel:GetUpperEmblemFileName
 TabardModel:GetViewTranslation
-TabardModel:InitializeTabardColors
-TabardModel:IsGuildTabard
 TabardModel:Save
 TabardModel:SetBarberShopAlternateForm
 TabardModel:ZeroCachedCenterXY

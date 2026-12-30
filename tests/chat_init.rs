@@ -105,3 +105,36 @@ fn fake_chat_tickers_add_their_messages_to_the_chat_frame() {
     assert_eq!(messages.len(), 4);
     assert!(messages[2].text.contains("says: Anyone else lagging?"));
 }
+
+/// The stock `Deprecated_ChatInfo.lua` replaces the global with a Lua function that calls the
+/// member. The chat start leaves both functions as they are.
+#[test]
+fn chat_start_keeps_the_send_chat_message_functions() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        if not ChatFrame1 then CreateFrame("Frame", "ChatFrame1", UIParent) end
+        Member = C_ChatInfo.SendChatMessage
+        SendChatMessage = function(...) C_ChatInfo.SendChatMessage(...) end
+        Global = SendChatMessage
+        "#,
+    )
+    .unwrap();
+    wow_ui_sim::lua_api::chat_init::show_chat_frame(&env);
+    env.exec(
+        r#"
+        assert(C_ChatInfo.SendChatMessage == Member, "member replaced")
+        assert(SendChatMessage == Global, "global replaced")
+        assert(not pcall(coroutine.create, C_ChatInfo.SendChatMessage), "member is a Lua function")
+        SendChatMessage("hello", "SAY")
+        "#,
+    )
+    .unwrap();
+    let state = env.state().borrow();
+    let sent: Vec<_> = state
+        .message_log
+        .iter()
+        .map(|entry| entry.message.as_str())
+        .collect();
+    assert_eq!(sent, ["hello"]);
+}

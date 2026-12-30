@@ -9,14 +9,6 @@ pub(super) fn patch_damage_meter_initial_scrollbox_extent(env: &crate::lua_api::
     temporary::damage_meter_scrollbox::patch(env);
 }
 
-pub(super) fn patch_housing_dashboard_preload(env: &crate::lua_api::LoaderEnv<'_>) {
-    temporary::housing_dashboard_preload::patch(env);
-}
-
-pub(super) fn patch_uiparent_onupdate_worklists(env: &crate::lua_api::WowLuaEnv) {
-    temporary::uiparent_onupdate_worklists::patch(env);
-}
-
 pub(super) fn patch_vignette_pin_template(env: &crate::lua_api::WowLuaEnv) {
     if !crate::client_profile::ACTIVE.uses_vignette_info_model() {
         temporary::vignette_pin_template::patch(env);
@@ -120,23 +112,9 @@ pub(super) fn patch_toggle_collections_journal_for_runtime_addon_load(
     temporary::mount_journal_dynamic_flight_popup::patch(env);
 }
 
-pub(super) fn ensure_adventure_map_frame_surface(env: &crate::lua_api::WowLuaEnv) {
-    temporary::adventure_map_frame_surface::patch(env);
-}
-
-pub(super) fn ensure_adventure_map_frame_surface_for_runtime_addon_load(
-    env: &crate::lua_api::LoaderEnv<'_>,
-) {
-    temporary::adventure_map_frame_surface::patch_loader(env);
-}
-
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(super) fn patch_item_quality_color_data_methods(env: &crate::lua_api::LoaderEnv<'_>) {
     temporary::item_quality_color_data_methods::patch(env);
-}
-
-pub(super) fn patch_artifact_ui_show_panel_guard(env: &crate::lua_api::LoaderEnv<'_>) {
-    temporary::artifact_ui_show_panel_guard::patch(env);
 }
 
 pub(super) fn patch_auction_house_search_context_aliases(env: &crate::lua_api::LoaderEnv<'_>) {
@@ -172,16 +150,4 @@ pub(crate) fn patch_glueparent_uiparent_attributes(
     env: &crate::lua_api::LoaderEnv<'_>,
 ) -> Result<(), crate::Error> {
     temporary::glueparent_uiparent_attributes::patch(env)
-}
-
-pub fn patch_uiparent_managed_frame_mixin(
-    env: &crate::lua_api::LoaderEnv<'_>,
-) -> Result<(), crate::Error> {
-    temporary::uiparent_managed_frame_mixin::patch(env)
-}
-
-pub(crate) fn patch_unit_position_frame_mixin(
-    env: &crate::lua_api::LoaderEnv<'_>,
-) -> Result<(), crate::Error> {
-    temporary::unit_position_frame_mixin::patch(env)
 }

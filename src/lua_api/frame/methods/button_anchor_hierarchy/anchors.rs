@@ -299,7 +299,8 @@ pub(crate) fn clear_frame_anchors(sim: &mut crate::lua_api::SimState, id: u64) {
     sim.widgets.mark_anchor_rect_dirty(id);
 }
 
-/// ClearPoint(pointName)
+/// ClearPoint(pointName). VERIFIED (answer 34): only the removal of the last anchor makes
+/// the rectangle invalid. INFERRED: a point that is not set changes nothing.
 pub(super) fn clear_point(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let point_name = String::from_stack(state, 2)?;
@@ -311,6 +312,10 @@ pub(super) fn clear_point(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     }
     let mut sim = borrow_state_mut(state)?;
+    let is_set = |frame: &crate::widget::Frame| frame.anchors.iter().any(|a| a.point == point);
+    if !sim.widgets.get(id).is_some_and(is_set) {
+        return Ok(0);
+    }
     clear_anchor_dependency_for_point(&mut sim, id, point);
     if let Some(frame) = sim.widgets.get_mut_for_anchor_edit(id) {
         frame.anchors.retain(|a| a.point != point);
@@ -319,7 +324,15 @@ pub(super) fn clear_point(state: &mut LuaState) -> LuaResult<u32> {
             .retain(|existing| *existing != point);
     }
     finish_clear_point_retail(&mut sim, id);
-    sim.widgets.mark_anchor_rect_dirty(id);
+    if sim
+        .widgets
+        .get(id)
+        .is_some_and(|frame| frame.anchors.is_empty())
+    {
+        sim.widgets.mark_anchor_rect_dirty(id);
+    } else {
+        sim.widgets.queue_anchor_layout(id);
+    }
     drop(sim);
     refresh_auto_text_height_after_width_change(state, id);
     Ok(0)

@@ -318,6 +318,7 @@ fn smoke_lane_addons_do_not_appear_in_eager_game_discovery() {
     );
 }
 
+/// Wrath ships no `Blizzard_SharedTalentUI`.
 #[cfg(not(feature = "client-wrath"))]
 #[test]
 fn shared_talent_ui_appears_in_eager_game_discovery_as_the_lane_startup_anchor() {
@@ -600,7 +601,7 @@ const TRAIT_PATH_FIXTURE: &str = r#"
     local nodes = {}
     for _, node in ipairs(C_Traits.GetTreeNodes(tree)) do
         local info = C_Traits.GetNodeInfo(cfg,node)
-        if #info.entryIDs == 1 and info.ranksPurchased == 0 and info.maxRanks > 0 then
+        if #info.entryIDs == 1 and info.ranksPurchased == 0 and info.canPurchaseRank then
             table.insert(nodes,node)
         end
         if #nodes == 2 then break end
@@ -637,6 +638,8 @@ fn original_remix_trait_paths_and_refund_history_change_ranks() {
             assert(frame:CascadeRepurchaseRanks(a) and rank(a) == 1 and rank(b) == 1)
             assert(frame:RefundAllRanks(a) and rank(a) == 0 and rank(b) == 1)
             assert(frame:RefundAllRanks(b) and rank(a) == 0 and rank(b) == 0)
+            C_Traits.ClearCascadeRepurchaseHistory(cfg)
+            assert(not frame:CascadeRepurchaseRanks(b) and rank(b) == 0)
         "#
         ))
         .unwrap();

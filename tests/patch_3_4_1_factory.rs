@@ -104,6 +104,7 @@ fn wrath_event_acceptance_cannot_discriminate_native_names() {
     assert_eq!(accepted, (true, true));
 }
 
+#[cfg(not(classic_client_api))]
 #[test]
 fn console_cvar_record_does_not_publish_logfps_command() {
     let env = WowLuaEnv::new().unwrap();

@@ -21,15 +21,15 @@ fn register_c_traits_config_query_fns(
         state,
         table_ref,
         "GetConfigIDBySystemID",
-        c_traits_get_config_id_by_system_id,
+        configs::get_config_id_by_system_id,
     )?;
     table_set_rust_fn_static(
         state,
         table_ref,
         "GetConfigIDByTreeID",
-        c_traits_get_config_id_by_tree_id,
+        configs::get_config_id_by_tree_id,
     )?;
-    table_set_rust_fn_static(state, table_ref, "GetConfigInfo", c_traits_get_config_info)?;
+    table_set_rust_fn_static(state, table_ref, "GetConfigInfo", configs::get_config_info)?;
     table_set_rust_fn_static(
         state,
         table_ref,
@@ -129,6 +129,20 @@ fn register_c_traits_system_action_fns(
         "CanPurchaseRank",
         c_traits_can_purchase_rank,
     )?;
+    #[cfg(any(
+        feature = "retail-12-1-5",
+        feature = "client-wowforever",
+        feature = "client-mists"
+    ))]
+    {
+        table_set_rust_fn_static(state, table_ref, "CanRefundRank", c_traits_can_refund_rank)?;
+        table_set_rust_fn_static(
+            state,
+            table_ref,
+            "GetConfigsByType",
+            configs::get_configs_by_type,
+        )?;
+    }
     table_set_rust_fn_static(
         state,
         table_ref,
@@ -163,6 +177,21 @@ fn register_c_traits_staged_action_fns(
     Ok(())
 }
 
+fn register_c_traits_all_ranks_fns(state: &mut LuaState, table_ref: LuaTableRef) -> LuaResult<()> {
+    table_set_rust_fn_static(
+        state,
+        table_ref,
+        "TryPurchaseAllRanks",
+        c_traits_try_purchase_all_ranks,
+    )?;
+    table_set_rust_fn_static(
+        state,
+        table_ref,
+        "PurchaseAllRanks",
+        c_traits_purchase_all_ranks,
+    )
+}
+
 fn register_c_traits_rank_action_fns(
     state: &mut LuaState,
     table_ref: LuaTableRef,
@@ -177,6 +206,7 @@ fn register_c_traits_rank_action_fns(
     table_set_rust_fn_static(state, table_ref, "SetSelection", c_traits_set_selection)?;
     table_set_rust_fn_static(state, table_ref, "PurchaseRank", c_traits_purchase_rank)?;
     table_set_rust_fn_static(state, table_ref, "RefundRank", c_traits_refund_rank)?;
+    register_c_traits_all_ranks_fns(state, table_ref)?;
     #[cfg(feature = "retail-12-1-5")]
     table_set_rust_fn_static(
         state,

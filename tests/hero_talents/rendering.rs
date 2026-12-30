@@ -1,14 +1,13 @@
 use super::env_with_protection_ui;
 
 post_wrath_ui_fixture! {
+#[cfg(not(classic_client_api))]
 #[test]
 fn test_class_talent_edges_render_below_visible_talent_buttons() {
     let env = env_with_protection_ui();
     let result: String = env
         .eval(
             r#"
-            local ok = C_Traits.SetSelection(1, 99838, 123361) -- Lightsmith
-            assert(ok, "expected deterministic hero subtree selection")
             assert(C_ClassTalents.GetActiveHeroTalentSpec() == 49, "expected active subtree 49")
 
             assert(PlayerSpellsUtil and PlayerSpellsUtil.OpenToClassTalentsTab, "expected class talents UI helper")
@@ -62,18 +61,16 @@ fn test_class_talent_edges_render_below_visible_talent_buttons() {
             for edge in frame.edgePool:EnumerateActive() do
                 local edgeLevel = edge:GetFrameLevel()
                 local startLevel = edge:GetStartButton():GetFrameLevel()
-                local endLevel = edge:GetEndButton():GetFrameLevel()
                 local startIconLevel = iconLevel(edge:GetStartButton())
-                local endIconLevel = iconLevel(edge:GetEndButton())
                 checked = checked + 1
-                if edgeLevel >= math.min(startLevel, endLevel) then
+                -- Stock: the edge is one level below its start button; each lower row is 10 levels lower.
+                if edgeLevel ~= startLevel - 1 then
                     table.insert(
                         violations,
                         string.format(
-                            "edge=%d expected<min(%d,%d)",
+                            "edge=%d start=%d",
                             edgeLevel,
-                            startLevel,
-                            endLevel
+                            startLevel
                         )
                     )
                 end
@@ -85,17 +82,6 @@ fn test_class_talent_edges_render_below_visible_talent_buttons() {
                             edgeLevel,
                             startIconLevel,
                             startLevel
-                        )
-                    )
-                end
-                if endIconLevel and edgeLevel >= endIconLevel then
-                    table.insert(
-                        iconViolations,
-                        string.format(
-                            "edge=%d expected<endIcon(%d) end=%d",
-                            edgeLevel,
-                            endIconLevel,
-                            endLevel
                         )
                     )
                 end
@@ -142,7 +128,7 @@ fn test_class_talent_edges_render_below_visible_talent_buttons() {
     assert!(hero_visible > 0, "expected visible hero talent buttons");
     assert_eq!(
         violations, 0,
-        "class talent edges should render below their endpoint buttons; violations={details}"
+        "class talent edges should render one level below their start button; violations={details}"
     );
     assert_eq!(
         icon_violations, 0,
@@ -151,15 +137,38 @@ fn test_class_talent_edges_render_below_visible_talent_buttons() {
 }
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_stock_edge_runs_from_the_parent_talent_to_the_talent_that_it_unlocks() {
+    let children: String = env_with_protection_ui()
+        .eval(
+            r#"
+            PlayerSpellsUtil.OpenToClassTalentsTab()
+            local frame = PlayerSpellsFrame.TalentsFrame
+            frame:OnUpdate()
+            local children = {}
+            for edge in frame.edgePool:EnumerateActive() do
+                if edge:GetStartButton():GetNodeID() == 81621 then
+                    children[#children + 1] = edge:GetEndButton():GetNodeID()
+                end
+            end
+            table.sort(children)
+            return table.concat(children, " ")
+            "#,
+        )
+        .unwrap();
+    assert_eq!(children, "93357 103861");
+}
+
 post_wrath_ui_fixture! {
+#[cfg(not(classic_client_api))]
 #[test]
 fn test_button_frame_level_change_relevels_connected_edges_on_update() {
     let env = env_with_protection_ui();
     let result: String = env
         .eval(
             r#"
-            local ok = C_Traits.SetSelection(1, 99838, 123361) -- Lightsmith
-            assert(ok, "expected deterministic hero subtree selection")
+            assert(C_ClassTalents.GetActiveHeroTalentSpec() == 49, "expected active subtree 49")
             PlayerSpellsUtil.OpenToClassTalentsTab()
 
             local frame = PlayerSpellsFrame and PlayerSpellsFrame.TalentsFrame

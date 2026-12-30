@@ -6,6 +6,7 @@
 mod tooltip_full_env_helpers;
 
 tooltip_selection_getters_fixture! {
+    #[cfg(modern_retail_api)]
     const LINE_TYPE_REQUIREMENT: f64 = 5.0;
     /// Item level and required level of item 19168.
     const BLACKGUARD_LEVELS: (u32, u32) = if cfg!(feature = "client-wowforever") {
@@ -14,6 +15,7 @@ tooltip_selection_getters_fixture! {
         (29, 25)
     };
 
+    #[cfg(modern_retail_api)]
     fn requirement_line(env: &wow_ui_sim::lua_api::WowLuaEnv, key: &str) -> (f64, f64) {
         env.eval(&format!(
             r#"
@@ -57,6 +59,7 @@ tooltip_selection_getters_fixture! {
         assert_eq!(base, format!("Item Level {}", BLACKGUARD_LEVELS.0));
     }
 
+    #[cfg(modern_retail_api)]
     #[test]
     fn tooltip_item_key_clamps_the_working_level_but_publishes_the_input() {
         let env = tooltip_full_env_helpers::load_full_env_without_post_load();
@@ -72,6 +75,7 @@ tooltip_selection_getters_fixture! {
         .unwrap();
     }
 
+    #[cfg(modern_retail_api)]
     #[test]
     fn tooltip_item_key_required_level_combines_with_the_item_requirement() {
         let env = tooltip_full_env_helpers::load_full_env_without_post_load();
@@ -83,6 +87,7 @@ tooltip_selection_getters_fixture! {
         assert_eq!(requirement_line(&env, "12633, 0, 0, 90"), (90.0, 90.0));
     }
 
+    #[cfg(modern_retail_api)]
     #[test]
     fn tooltip_item_key_suffix_without_a_record_keeps_the_base_name() {
         let env = tooltip_full_env_helpers::load_full_env_without_post_load();

@@ -573,7 +573,8 @@ impl App {
             self.tick_count.set(0);
             self.fps_last_time = now;
             let env = self.env.borrow();
-            env.state().borrow_mut().fps = self.fps;
+            // The game runs OnUpdate once per frame; `self.fps` counts only redraws.
+            env.state().borrow_mut().fps = metrics.ticks_per_sec;
         }
     }
 

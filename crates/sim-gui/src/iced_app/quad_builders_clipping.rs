@@ -347,31 +347,28 @@ fn clip_vertex(
     tx: f32,
     ty: f32,
 ) {
-    const FLAG_COOLDOWN_SWIPE: u32 = 0x200;
     chunk[index].position = [x, y];
-    if (chunk[index].flags & FLAG_COOLDOWN_SWIPE) == 0 {
-        chunk[index].tex_coords = [
-            lerp(original[0].tex_coords[0], original[1].tex_coords[0], tx),
-            lerp(original[0].tex_coords[1], original[3].tex_coords[1], ty),
+    chunk[index].tex_coords = [
+        lerp(original[0].tex_coords[0], original[1].tex_coords[0], tx),
+        lerp(original[0].tex_coords[1], original[3].tex_coords[1], ty),
+    ];
+    chunk[index].local_uv = [
+        lerp(original[0].local_uv[0], original[1].local_uv[0], tx),
+        lerp(original[0].local_uv[1], original[3].local_uv[1], ty),
+    ];
+    if original[index].mask_tex_index != -1 || original[index].mask_tex_coords != [0.0, 0.0] {
+        chunk[index].mask_tex_coords = [
+            lerp(
+                original[0].mask_tex_coords[0],
+                original[1].mask_tex_coords[0],
+                tx,
+            ),
+            lerp(
+                original[0].mask_tex_coords[1],
+                original[3].mask_tex_coords[1],
+                ty,
+            ),
         ];
-        chunk[index].local_uv = [
-            lerp(original[0].local_uv[0], original[1].local_uv[0], tx),
-            lerp(original[0].local_uv[1], original[3].local_uv[1], ty),
-        ];
-        if original[index].mask_tex_index != -1 || original[index].mask_tex_coords != [0.0, 0.0] {
-            chunk[index].mask_tex_coords = [
-                lerp(
-                    original[0].mask_tex_coords[0],
-                    original[1].mask_tex_coords[0],
-                    tx,
-                ),
-                lerp(
-                    original[0].mask_tex_coords[1],
-                    original[3].mask_tex_coords[1],
-                    ty,
-                ),
-            ];
-        }
     }
 }
 

@@ -52,18 +52,6 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     }
     register_extended_predicates(state, namespace)?;
     register_match_projections(state, namespace)?;
-    register_scoreboard(state, namespace)
-}
-
-fn register_scoreboard(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
-    // PRESERVATION: PTR declares GetScoreInfo/GetTeamInfo but keeps base
-    // behaviour here; modeled scoreboard registration stays Retail/Forever.
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Ptr
-    ) {
-        return Ok(());
-    }
     scoreboard::register(state, namespace)
 }
 

@@ -58,8 +58,7 @@ const LEGACY_SPECIALIZATION_GLOBALS: &[(&str, RustLuaFn)] = &[
     ("AreTalentsLocked", are_talents_locked),
     #[cfg(feature = "retail-12-1-5")]
     ("IsSpecializationActivateSpell", is_activation_spell),
-    // Forever PlayerScriptDocumentation.lua:143–145.
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     ("ConfirmTalentWipe", super::talent_wipe::confirm_wipe),
 ];
 

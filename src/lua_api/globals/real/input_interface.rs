@@ -34,6 +34,14 @@ fn is_using_gamepad_with_overlap_window(sim: &crate::lua_api::state::SimState) -
     else {
         return Ok(false);
     };
+    is_within_overlap_window(sim, timestamp)
+}
+
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+fn is_within_overlap_window(
+    sim: &crate::lua_api::state::SimState,
+    timestamp: u32,
+) -> LuaResult<bool> {
     let overlap_ms = sim
         .cvars
         .get("GamePadOverlapMouseMs")
@@ -44,6 +52,21 @@ fn is_using_gamepad_with_overlap_window(sim: &crate::lua_api::state::SimState) -
         })?;
     let elapsed_ms = sim.cached_clock_ms().wrapping_sub(timestamp);
     Ok(elapsed_ms < overlap_ms)
+}
+
+/// VERIFIED (answer 512): the time since the last mouse input against a timeout, false without
+/// mouse input. INFERRED: the timeout is the window that the gamepad query uses.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+fn is_using_mouse(state: &mut LuaState) -> LuaResult<u32> {
+    let is_using_mouse = {
+        let sim = borrow_state(state)?;
+        match sim.last_mouse_input_timestamp {
+            Some(timestamp) => is_within_overlap_window(&sim, timestamp)?,
+            None => false,
+        }
+    };
+    state.push(Val::Bool(is_using_mouse));
+    Ok(1)
 }
 
 fn can_auto_set_gamepad_cursor_control(state: &mut LuaState) -> LuaResult<u32> {
@@ -112,6 +135,8 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "IsUsingGamepad", is_using_gamepad)?;
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    LuaApiMut::register_function(lua, "IsUsingMouse", is_using_mouse)?;
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         LuaApiMut::register_function(
             lua,

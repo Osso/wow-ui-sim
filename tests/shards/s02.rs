@@ -118,9 +118,6 @@ mod blizzard_azerite_respec_ui_on_show_plays_sound;
 #[path = "../blizzard_azerite_respec_ui_set_respec_item_validates.rs"]
 mod blizzard_azerite_respec_ui_set_respec_item_validates;
 
-#[path = "../blizzard_azerite_respec_ui_show_failed_func_routes.rs"]
-mod blizzard_azerite_respec_ui_show_failed_func_routes;
-
 #[path = "../blizzard_battlefield_map_loads.rs"]
 mod blizzard_battlefield_map_loads;
 
@@ -491,6 +488,9 @@ mod frame_edit_mode_methods;
 
 #[path = "../frame_field_environment.rs"]
 mod frame_field_environment;
+
+#[path = "../garrison_adventures.rs"]
+mod garrison_adventures;
 
 #[path = "../garrison_client_scope.rs"]
 mod garrison_client_scope;
@@ -895,6 +895,9 @@ mod rilua_admin_split_smoke;
 
 #[path = "../runeforge_close_interaction.rs"]
 mod runeforge_close_interaction;
+
+#[path = "../runeforge_crafting.rs"]
+mod runeforge_crafting;
 
 #[path = "../screen_mode.rs"]
 mod screen_mode;

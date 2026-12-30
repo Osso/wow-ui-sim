@@ -412,14 +412,6 @@ const RECENTLY_MOVED_BOOTSTRAP_FALLBACKS: &[BootstrapFallbackOwner] = &[
     ),
     ("function GetSendMailPrice", "Rust mail verb surface"),
     (
-        "function GetMerchantFilter",
-        "temporary merchant filter state",
-    ),
-    (
-        "function SetMerchantFilter",
-        "temporary merchant filter state",
-    ),
-    (
         "function AbbreviateNumbers",
         "temporary formatting utility workaround",
     ),

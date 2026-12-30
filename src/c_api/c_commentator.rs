@@ -6,13 +6,16 @@ use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_st
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
+mod directories;
 mod history;
 mod match_readings;
+mod spectator_calls;
 
 #[derive(Debug, Default)]
 pub(crate) struct CommentatorMatch {
     history: history::History,
     readings: match_readings::MatchReadings,
+    teams_swapped: bool,
 }
 
 fn publish(state: &mut LuaState, row: &serde_json::Value) -> LuaResult<u32> {
@@ -36,6 +39,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         table_set_rust_fn_static(state, namespace, "IsSpectating", is_spectating)?;
         history::register(state, namespace)?;
         match_readings::register(state, namespace)?;
+        directories::register(state)?;
+        spectator_calls::register(state)?;
     }
     Ok(())
 }

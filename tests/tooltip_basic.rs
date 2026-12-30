@@ -48,6 +48,7 @@ fn test_addline_and_numlines() {
 #[test]
 fn test_set_shapeshift_populates_spell_tooltip() {
     let env = crate::common::env_with_tooltip_data();
+    env.publish_tooltip_getters_for_tests();
     if cfg!(feature = "client-mists") {
         env.exec("A_Admin.SetPlayerLevel(22); A_Admin.SetPlayerClass(2)")
             .unwrap();

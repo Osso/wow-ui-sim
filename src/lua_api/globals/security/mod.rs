@@ -24,6 +24,8 @@
 use rilua::{LuaApiMut, LuaResult, Val};
 
 mod cmd_option;
+#[cfg(modern_retail_api)]
+pub(crate) use cmd_option::mouse_button_name;
 pub(crate) use cmd_option::resolve_cmd_option_with_explicit_unit;
 #[cfg(feature = "retail-12-0-5")]
 pub(crate) use cmd_option::resolve_cmd_option_with_unit;

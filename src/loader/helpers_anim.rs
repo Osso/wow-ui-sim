@@ -133,9 +133,7 @@ fn resolve_animation_element(
         crate::xml::AnimationElement::Path(a) => Some(("Path", a)),
         crate::xml::AnimationElement::FlipBook(a) => Some(("FlipBook", a)),
         crate::xml::AnimationElement::VertexColor(a) => Some(("VertexColor", a)),
-        crate::xml::AnimationElement::TextureCoordTranslation(a) => {
-            Some(("TextureCoordTranslation", a))
-        }
+        crate::xml::AnimationElement::TextureCoordTranslation(a) => Some(("TextureCoord", a)),
         crate::xml::AnimationElement::RadialProgress(a) if cfg!(modern_retail_api) => {
             Some(("RadialProgress", a))
         }
@@ -205,7 +203,7 @@ fn generate_animation_code(anim: &crate::xml::AnimationXml, anim_type: &str) -> 
     let mut code = missing_template_code(missing.as_deref());
     code.push_str("\n        do\n");
     emit_animation_header(&mut code, anim, anim_type);
-    emit_animation_attributes(&mut code, &layers, AnimationType::from_str(anim_type));
+    emit_animation_attributes(&mut code, &layers, AnimationType::from_lua_name(anim_type));
     for layer in &layers {
         emit_animation_content(&mut code, layer);
     }
@@ -308,15 +306,16 @@ fn emit_animation_content(code: &mut String, anim: &crate::xml::AnimationXml) {
     }
 }
 
+/// VERIFIED (clean-room 268): the points have the numbers 0, 1, 2 in the order of
+/// the document, those of the template first.
 fn emit_animation_path_props(code: &mut String, anim: &crate::xml::AnimationXml) {
     emit_str_call(code, "__anim", "SetCurveType", anim.curve.as_deref());
     let Some(points) = &anim.control_points else {
         return;
     };
-    for (index, point) in points.points.iter().enumerate() {
-        let order = index + 1;
+    for point in &points.points {
         code.push_str(&format!(
-            "\ndo local __point = __anim:CreateControlPoint({}, nil, {order})\n__point:SetOffset({}, {})\nend\n",
+            "\ndo local __point = __anim:CreateControlPoint({}, nil, #{{__anim:GetControlPoints()}})\n__point:SetOffset({}, {})\nend\n",
             lua_opt_str(point.name.as_deref()),
             point.offset_x.unwrap_or(0.0),
             point.offset_y.unwrap_or(0.0),

@@ -359,7 +359,6 @@ if Ambiguate("Alyth-Realm", "none") ~= "Alyth-Realm" then return "ambiguate_none
 if AreTalentsLocked() ~= false then return "talents_locked" end
 if GetGuildFactionGroup() ~= EXPECTED_GUILD_FACTION then return "guild_faction" end
 if WorldLootObjectExists("player") ~= false then return "world_loot_object" end
-if CanShowSetRoleButton() ~= false then return "role_button" end
 if #GetSpellConfirmationPromptsInfo() ~= 0 then return "spell_prompts" end
 if #GetActiveLootRollIDs() ~= 0 then return "loot_rolls" end
 if GetNumArenaOpponents() ~= 0 then return "arena" end

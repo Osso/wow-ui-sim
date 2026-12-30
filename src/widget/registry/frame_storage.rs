@@ -1,4 +1,5 @@
 //! Compact frame storage with direct indexing of consecutive creation IDs.
+use super::WidgetRegistry;
 use crate::widget::Frame;
 use rustc_hash::FxHashMap;
 
@@ -57,7 +58,17 @@ impl FrameStorage {
             self.dense_len += 1;
         }
         self.indices.insert(id, index);
+        self.reserve_step();
         self.frames.push(frame);
+    }
+
+    /// Above the start capacity the list grows by a sixteenth: doubling took 32 MB for the
+    /// few objects that Forever has above it.
+    fn reserve_step(&mut self) {
+        let len = self.frames.len();
+        if len == self.frames.capacity() && len >= WidgetRegistry::INITIAL_CAPACITY {
+            self.frames.reserve_exact(len / 16);
+        }
     }
 
     pub(super) fn keys(&self) -> impl Iterator<Item = &u64> {
@@ -105,6 +116,17 @@ mod tests {
         frame.id = id;
         frame.width = width;
         registry.register(frame);
+    }
+
+    #[test]
+    fn a_full_list_grows_by_a_small_step() {
+        let full = WidgetRegistry::INITIAL_CAPACITY;
+        let mut storage = super::FrameStorage::with_capacity(full);
+        for id in 0..=full as u64 {
+            storage.insert(id, Frame::new(WidgetType::Frame, None, None));
+        }
+        assert!(storage.get(&(full as u64)).is_some());
+        assert!(storage.frames.capacity() <= full + full / 16);
     }
 
     #[test]

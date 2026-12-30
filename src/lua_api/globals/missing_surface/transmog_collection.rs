@@ -307,16 +307,20 @@ fn player_has_transmog_by_item_info(state: &mut LuaState) -> LuaResult<u32> {
 
 /// `GetItemInfo(itemInfo)` -> `itemAppearanceID, itemModifiedAppearanceID` for the
 /// item's base (lowest modifier) appearance; returns nothing for items without one.
-fn get_item_info(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(item_id) = parse_item_id_from_val(state, stack_val(state, 1)) else {
-        return Ok(0);
-    };
-    let appearance = borrow_state(state)?
-        .world
+/// The item's own look, without a changed appearance.
+pub(crate) fn item_look(world: &WorldState, item_id: u32) -> Option<&TransmogAppearance> {
+    world
         .transmog_appearances
         .iter()
         .filter(|appearance| appearance.item_id == item_id as i32)
         .min_by_key(|appearance| appearance.item_mod_id)
+}
+
+fn get_item_info(state: &mut LuaState) -> LuaResult<u32> {
+    let Some(item_id) = parse_item_id_from_val(state, stack_val(state, 1)) else {
+        return Ok(0);
+    };
+    let appearance = item_look(&borrow_state(state)?.world, item_id)
         .map(|appearance| (appearance.visual_id, appearance.source_id));
     let Some((visual_id, source_id)) = appearance else {
         return Ok(0);

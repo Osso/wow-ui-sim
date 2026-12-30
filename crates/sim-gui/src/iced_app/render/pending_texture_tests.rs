@@ -312,6 +312,74 @@ fn run_idle_tick_warmup(app: &App) {
     app.preload_visible_textures_for_tick(&mut stage_timings);
 }
 
+/// Stand-in for the GPU upload in `prepare`: only what the draw staged gets ready.
+fn upload_staged_textures(app: &App) {
+    for batch in app.cached_strata_quads.borrow().iter().flatten() {
+        for request in batch
+            .texture_requests
+            .iter()
+            .chain(&batch.mask_texture_requests)
+            .filter(|request| request.handle.is_staged())
+        {
+            request.handle.mark_ready();
+        }
+    }
+}
+
+fn draw_upload_and_tick(app: &mut App) {
+    app.draw_wow_ui_primitive(Rectangle::new(Point::ORIGIN, Size::new(800.0, 600.0)));
+    upload_staged_textures(app);
+    let _ = app.handle_process_timers(std::time::Instant::now());
+}
+
+fn has_failed_request(app: &App, name: &str) -> bool {
+    app.cached_strata_quads
+        .borrow()
+        .iter()
+        .flatten()
+        .flat_map(|batch| &batch.texture_requests)
+        .any(|request| request.path.contains(name) && request.handle.is_failed())
+}
+
+fn build_started_app_with_missing_file(addons_dir: &std::path::Path, name: &str) -> App {
+    write_test_png(addons_dir, name);
+    let mut app = super::test_support::build_test_app_with_addons(Some(addons_dir));
+    app.gui_startup_complete.set(true);
+    app.selected_rot_level = "Off".to_string();
+    app.env
+        .borrow()
+        .exec(&format!(
+            r#"
+            local texture = UIParent:CreateTexture(nil, "ARTWORK")
+            texture:SetSize(32, 32)
+            texture:SetPoint("CENTER")
+            texture:SetTexture("Interface/AddOns/{name}")
+        "#
+        ))
+        .unwrap();
+    std::fs::remove_file(addons_dir.join(format!("{name}.png"))).unwrap();
+    app.mark_all_strata_dirty();
+    app
+}
+
+#[test]
+fn a_missing_file_does_not_keep_the_idle_warmup_busy() {
+    let temp_dir = tempdir().unwrap();
+    let mut app = build_started_app_with_missing_file(temp_dir.path(), "warmup-gone");
+
+    let settled = (0..20).any(|_| {
+        draw_upload_and_tick(&mut app);
+        app.texture_warmup_unsettled_strata.get() == 0
+    });
+
+    assert!(has_failed_request(&app, "warmup-gone"));
+    assert!(
+        settled,
+        "a file that the draw gave up is no work for the warmup"
+    );
+    assert!(!app.textures_pending.get());
+}
+
 #[test]
 fn settled_idle_warmup_still_loads_textures_from_rebuilt_strata() {
     let temp_dir = tempdir().unwrap();

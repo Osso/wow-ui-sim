@@ -149,6 +149,9 @@ pub enum XmlElement {
 /// Frame definition in XML.
 #[derive(Debug, Deserialize, Default, Clone)]
 pub struct FrameXml {
+    /// Line of the element, added by the parser.
+    #[serde(rename = "@wowline", default)]
+    pub source_line: Option<usize>,
     #[serde(rename = "@name")]
     pub name: Option<String>,
     #[serde(rename = "@parent")]
@@ -194,6 +197,9 @@ pub struct FrameXml {
     pub reverse: Option<bool>,
     #[serde(rename = "@hideCountdownNumbers")]
     pub hide_countdown_numbers: Option<bool>,
+    /// Degrees.
+    #[serde(rename = "@rotation")]
+    pub rotation: Option<f32>,
     #[serde(rename = "@minimumCountdownDuration")]
     pub minimum_countdown_duration: Option<f64>,
     #[serde(rename = "@clipChildren")]
@@ -481,6 +487,22 @@ impl FrameXml {
     pub fn bar_texture(&self) -> Option<&TextureXml> {
         self.children.iter().find_map(|c| match c {
             FrameChildElement::BarTexture(t) => Some(t),
+            _ => None,
+        })
+    }
+
+    /// Get the SwipeTexture element if present (Cooldown-specific).
+    pub fn swipe_texture(&self) -> Option<&TextureXml> {
+        self.children.iter().find_map(|c| match c {
+            FrameChildElement::SwipeTexture(t) => Some(t),
+            _ => None,
+        })
+    }
+
+    /// Get the EdgeTexture element if present (Cooldown-specific).
+    pub fn edge_texture(&self) -> Option<&TextureXml> {
+        self.children.iter().find_map(|c| match c {
+            FrameChildElement::EdgeTexture(t) => Some(t),
             _ => None,
         })
     }

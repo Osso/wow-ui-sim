@@ -165,19 +165,6 @@ fn ensure_registerable_event(state: &mut LuaState, id: u64, event: &str) -> LuaR
     if crate::event::is_registerable_event(event) {
         return Ok(());
     }
-
-    let sim = borrow_state(state)?;
-    #[cfg(feature = "retail-12-1-0")]
-    if event == "BATTLETAG_INVITE_SHOW" {
-        let loading_blizzard_addon = sim
-            .loading_addon_index
-            .and_then(|idx| sim.addons.get(idx as usize))
-            .is_some_and(|addon| addon.folder_name.starts_with("Blizzard_"));
-        if loading_blizzard_addon {
-            return Ok(());
-        }
-    }
-    drop(sim);
     Err(unknown_event_error(state, id, "RegisterEvent", event)?)
 }
 /// VERIFIED for `UnregisterEvent` (clean-room 405): the client adds the prefix twice, uses the

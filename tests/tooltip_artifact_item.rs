@@ -52,6 +52,7 @@ tooltip_selection_getters_fixture! {
         }
     }
 
+    #[cfg(modern_retail_api)]
     #[test]
     fn tooltip_artifact_item_without_viewed_artifact_is_a_miss() {
         let env = tooltip_full_env_helpers::load_full_env_without_post_load();
@@ -69,6 +70,7 @@ tooltip_selection_getters_fixture! {
         .unwrap();
     }
 
+    #[cfg(modern_retail_api)]
     #[test]
     fn tooltip_artifact_item_without_catalog_item_is_a_miss() {
         let env = tooltip_full_env_helpers::load_full_env_without_post_load();

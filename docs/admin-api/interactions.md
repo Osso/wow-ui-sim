@@ -1,5 +1,9 @@
 # Interactions
 
+### A_Admin.SetSystemVisible(system, visible)
+
+Shows or hides an `Enum.UISystemType` system for `C_SystemVisibilityManager.IsSystemVisible` and sends `SYSTEM_VISIBILITY_CHANGED`. Retail, PTR and Forever only. In the client, spell effects do this.
+
 ### A_Admin.SetItemLocationInputs(inventoryCount, inventoryModeActive, availableEquipmentSlots)
 
 Supplies Retail ItemLocation bounds. `inventoryCount` is a signed integer or nil, `inventoryModeActive` is a Boolean or nil, and `availableEquipmentSlots` is an array of signed equipment-slot integers. Missing values remain unknown and reject locations that require them.

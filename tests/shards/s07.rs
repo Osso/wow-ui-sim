@@ -60,6 +60,9 @@ mod animation_group;
 #[path = "../animation_object_type.rs"]
 mod animation_object_type;
 
+#[path = "../animation_own_state.rs"]
+mod animation_own_state;
+
 #[path = "../api_gaps38_club_order.rs"]
 mod api_gaps38_club_order;
 
@@ -606,9 +609,6 @@ mod mac_options;
 
 #[path = "../macro_getter_consumers.rs"]
 mod macro_getter_consumers;
-
-#[path = "../managed_frame_mixin_patch.rs"]
-mod managed_frame_mixin_patch;
 
 #[path = "../missing_surface_boundaries.rs"]
 mod missing_surface_boundaries;

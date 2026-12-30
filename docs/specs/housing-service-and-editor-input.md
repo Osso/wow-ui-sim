@@ -1,0 +1,28 @@
+# Housing service requests and editor input
+
+Functions of `C_Housing` and the house editor namespaces on Retail, PTR and Forever. Evidence: clean-room answer 508, A1 to B11, except where a line says something different.
+
+## What it must do
+
+- [ ] VERIFIED: `ValidateNeighborhoodName(name)` accepts 3 to 50 characters. INFERRED: `NEIGHBORHOOD_NAME_VALIDATED(approved)` comes inside the call. UNKNOWN: the word filter; the simulator has none.
+- [ ] VERIFIED: a create, edit or rename call with a refused name sends no request. A creation needs the charter state; INFERRED: that is the open creation window of its kind.
+- [ ] VERIFIED: each `On…Closed` function closes only its own interaction.
+- [ ] VERIFIED: an ownership answer needs a stored offer; a declined invitation does not.
+- [ ] VERIFIED: `TeleportHome` and `VisitHouse` report `ERR_CANT_DO_THAT_RIGHT_NOW` without a player and `ERR_NOT_WHILE_MOUNTED` on a mount, and then send no request.
+- [ ] VERIFIED: `ReturnAfterVisitingHouse` casts spell 1270311. `LeaveHouse` does nothing outside a house.
+- [ ] INFERRED: `RequestCurrentHouseInfo` and `RequestPlayerCharacterList` get their events after the call. UNKNOWN: the reply without a current house; the simulator sends none. INFERRED: the account has one character.
+- [ ] VERIFIED: `GetHouseLevelRewardsForLevel(level)` answers from the client table with `RECEIVED_HOUSE_LEVEL_REWARDS(level, rewards)`. INFERRED: each row is an object reward. Forever has no rows.
+- [ ] VERIFIED: `GetCurrentHouseRefundAmount()` is 0 without a current house or with one house. INFERRED: else the plot cost.
+- [ ] VERIFIED: `CanTakeReportScreenshot(plot)` gives 4 without a player and 3 without the plot. The simulator has no camera, so 1 and 2 do not occur.
+- [ ] VERIFIED: a neighborhood search is false for an unknown Battle.net friend.
+- [ ] VERIFIED: `RotateDecor` and `RotateHouseExterior` turn a selected target by 15 degrees for each unit.
+- [ ] VERIFIED: `SelectNextRotationAxis` selects X, Y, Z and then X again.
+- [ ] VERIFIED (Retail): `SetPrecisionIncrementingActive` holds an increment type; the release of the last one resets the axes; the exterior has no scale.
+- [ ] VERIFIED (Retail): `ConfirmStairChoice` places the stairs with a door and a floorplan selected, and ends the selections. Nil only ends them.
+- [ ] VERIFIED: `ZoomLayoutCamera` moves by 5 between 30 and 120 and gives false without a change. UNKNOWN: the first distance.
+- [ ] VERIFIED: `ApplyDyeToSelectedDecor` needs the customize mode and a selected decor. INFERRED: `HOUSING_DECOR_CUSTOMIZATION_CHANGED` follows, and a slot without a color shows as 0.
+- [ ] VERIFIED (API documentation): `ClearDyesForSelectedDecor` clears only unsaved dyes. `RemoveSelectedDecor` returns the decor to the house chest; the save functions keep the movement.
+
+## Host
+
+The simulator has no housing server. `HousingState::service.requests` and `editing_input.layout_requests` hold what the client sent.

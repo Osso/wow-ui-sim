@@ -46,6 +46,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         ),
         ("GetRecraftItems", recraft_items),
         ("GetEnchantItems", enchant_items),
+        ("IsEnchantTargetValid", is_enchant_target_valid),
         ("GetHideUnownedFlags", hide_unowned),
         ("GetSalvagableItemIDs", salvage_items),
         ("GetCraftingTargetItems", crafting_targets),
@@ -142,9 +143,9 @@ fn set_recraft_items(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn enchant_key(state: &mut LuaState) -> LuaResult<EnchantKey> {
+fn enchant_key(state: &mut LuaState, reagents_index: i32) -> LuaResult<EnchantKey> {
     let recipe = i32::from_stack(state, 1)?;
-    let value = stack_val(state, 2);
+    let value = stack_val(state, reagents_index);
     let reagents = if matches!(value, Val::Nil) {
         None
     } else {
@@ -153,8 +154,24 @@ fn enchant_key(state: &mut LuaState) -> LuaResult<EnchantKey> {
     Ok((recipe, reagents))
 }
 
+/// `IsEnchantTargetValid(recipeID, itemGUID, craftingReagents)`. INFERRED: the items that
+/// `GetEnchantItems` lists are the valid targets.
+fn is_enchant_target_valid(state: &mut LuaState) -> LuaResult<u32> {
+    let guid = String::from_stack(state, 2)?;
+    let key = enchant_key(state, 3)?;
+    let is_valid = borrow_state(state)?
+        .crafting
+        .reagents
+        .targeting
+        .enchant_items
+        .get(&key)
+        .is_some_and(|items| items.contains(&guid));
+    state.push(Val::Bool(is_valid));
+    Ok(1)
+}
+
 fn enchant_items(state: &mut LuaState) -> LuaResult<u32> {
-    let key = enchant_key(state)?;
+    let key = enchant_key(state, 2)?;
     let result = borrow_state(state)?
         .crafting
         .reagents
@@ -169,7 +186,7 @@ fn enchant_items(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn set_enchant_items(state: &mut LuaState) -> LuaResult<u32> {
-    let key = enchant_key(state)?;
+    let key = enchant_key(state, 2)?;
     let items = read_text_array(state, 3)?;
     borrow_state_mut(state)?
         .crafting

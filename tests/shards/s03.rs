@@ -331,6 +331,9 @@ mod classic_quest_green_range;
 #[path = "../cmd_option_vehicle_ui.rs"]
 mod cmd_option_vehicle_ui;
 
+#[path = "../coin_texts.rs"]
+mod coin_texts;
+
 #[path = "../combat_log_retire_workarounds_93.rs"]
 mod combat_log_retire_workarounds_93;
 

@@ -314,7 +314,6 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "CancelAuction", cancel_auction)?;
     LuaApiMut::register_function(lua, "SendAddonMessage", send_addon_message)?;
     LuaApiMut::register_function(lua, "SendChatMessage", send_chat_message)?;
-    LuaApiMut::register_function(lua, "__wow_send_chat_message", send_chat_message)?;
     #[cfg(not(feature = "client-wrath"))]
     super::chat_status::register_queries(lua)?;
     {

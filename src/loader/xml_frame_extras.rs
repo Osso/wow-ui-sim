@@ -211,24 +211,35 @@ fn set_cooldown_xml_values(
             *field = value;
         }
     }
-    set_cooldown_minimum_and_bling(widget, nearest_first);
-}
-
-fn set_cooldown_minimum_and_bling(
-    widget: &mut crate::widget::Frame,
-    nearest_first: &[&crate::xml::FrameXml],
-) {
+    if let Some(degrees) = nearest_first.iter().find_map(|source| source.rotation) {
+        widget.rotation = degrees.to_radians();
+    }
     let minimum = nearest_first
         .iter()
         .find_map(|source| source.minimum_countdown_duration);
     if let Some(milliseconds) = minimum {
         widget.cooldown_min_countdown_duration_ms = milliseconds;
     }
-    let bling = nearest_first
-        .iter()
-        .find_map(|source| source.bling_texture()?.file.clone());
-    if let Some(file) = bling {
-        widget.cooldown_bling_texture = Some(file);
+    set_cooldown_layers(widget, nearest_first);
+}
+
+/// The layer elements apply one after the other, templates first.
+fn set_cooldown_layers(
+    cold: &mut crate::widget::FrameCold,
+    nearest_first: &[&crate::xml::FrameXml],
+) {
+    for source in nearest_first.iter().rev() {
+        for (layer, element) in [
+            (&mut cold.cooldown_swipe, source.swipe_texture()),
+            (&mut cold.cooldown_edge, source.edge_texture()),
+            (&mut cold.cooldown_bling, source.bling_texture()),
+        ] {
+            if let Some(element) = element {
+                let color = element.color.as_ref();
+                let color = color.map(|color| super::xml_color::widget_color(color, 0.0));
+                layer.apply_element(element.file.clone(), color);
+            }
+        }
     }
 }
 
