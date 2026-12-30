@@ -640,6 +640,9 @@ mod mists_quest_panel;
 #[path = "../mists_r21_currency.rs"]
 mod mists_r21_currency;
 
+#[path = "../mists_rune_frame.rs"]
+mod mists_rune_frame;
+
 #[path = "../mists_scenario_finder.rs"]
 mod mists_scenario_finder;
 

@@ -107,7 +107,7 @@ fn publish_host_deadlines(state: &mut LuaState) -> crate::Result<()> {
     crate::c_api::classic_loot_history::release_waiting(state)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::globals::admin_encounter::expire_loot_rolls(state)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     super::globals::real::runes::expire_runes(state)?;
     Ok(())
 }

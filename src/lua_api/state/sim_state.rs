@@ -1605,7 +1605,7 @@ pub struct SimState {
     pub title_display_formats: HashMap<i32, String>,
     pub current_title: i32,
     pub shapeshift_forms: Vec<ShapeshiftForm>,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub(crate) runes: crate::lua_api::globals::real::runes::Runes,
     pub shapeshift_cooldowns: HashMap<i32, SpellCooldownState>,
     pub pet_actions: Vec<PetActionSlot>,

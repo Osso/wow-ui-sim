@@ -226,10 +226,6 @@ if rawget(_G, "WorldStateProvingGroundsAnim_OnFinished") == nil then
   end
 end
 
-if rawget(_G, "GetRuneType") == nil then
-  function GetRuneType() return 1 end
-end
-
 if rawget(_G, "GetRaidProfileOption") == nil then
   function GetRaidProfileOption() return nil end
 end

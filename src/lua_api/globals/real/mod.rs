@@ -337,7 +337,7 @@ pub(crate) mod reputation_placeholder_rows;
 #[cfg(feature = "retail-12-1-5")]
 pub(crate) mod reward_packs;
 pub(crate) mod run_binding;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod runes;
 pub(crate) mod screenshot;
 #[cfg(feature = "retail-12-1-5")]

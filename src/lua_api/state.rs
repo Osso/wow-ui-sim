@@ -1285,7 +1285,7 @@ macro_rules! build_empty_sim_state {
             titles: Vec::new(),
             title_display_formats: HashMap::new(),
             current_title: -1,
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            #[cfg(not(feature = "client-wrath"))]
             runes: Default::default(),
             shapeshift_forms: Vec::new(),
             shapeshift_cooldowns: ::std::collections::HashMap::new(),
