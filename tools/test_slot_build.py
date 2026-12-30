@@ -40,10 +40,11 @@ class SlotBuildTests(unittest.TestCase):
         spec = importlib.util.spec_from_file_location("slot_build", SCRIPT)
         self.module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(self.module)
-        directory = tempfile.TemporaryDirectory()
+        directory, compiler = tempfile.TemporaryDirectory(), tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
+        self.addCleanup(compiler.cleanup)
         self.slot = Path(directory.name)
-        self.module.FASTBUILD_RUSTC = self.slot / "sim-rustc"
+        self.module.FASTBUILD_RUSTC = Path(compiler.name) / "sim-rustc"
         self.module.FASTBUILD_RUSTC.touch()
 
     def test_change_matching_preserves_empty_direct_and_directory_inputs(self):
@@ -390,7 +391,7 @@ class SlotBuildTests(unittest.TestCase):
 
     def test_launch_uses_fastbuild_and_stock_goes_back(self):
         flags = self.launch_compiler_fixture("--retain-lease")
-        self.assertEqual(flags[flags.index("RUSTC") + 1], str(self.slot / "sim-rustc"))
+        self.assertEqual(flags[flags.index("RUSTC") + 1], str(self.module.FASTBUILD_RUSTC))
         self.assertNotIn("RUSTC", self.launch_compiler_fixture("--retain-lease", "--stock"))
 
     def test_missing_fastbuild_compiler_stops_before_the_claim(self):
