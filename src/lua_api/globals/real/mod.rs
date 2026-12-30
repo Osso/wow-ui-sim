@@ -49,12 +49,6 @@ pub(crate) mod classic_character_select;
 pub(crate) mod classic_cinematic;
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 pub(crate) mod classic_craft;
-#[cfg(any(
-    feature = "client-mists",
-    feature = "client-era",
-    feature = "client-anniversary"
-))]
-pub(crate) mod classic_difficulty;
 #[cfg(classic_client_api)]
 pub(crate) mod classic_inspect_pvp;
 #[cfg(classic_client_api)]
@@ -117,6 +111,8 @@ mod debug_locals;
     feature = "client-anniversary"
 ))]
 pub(crate) mod difficulty_info;
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) mod difficulty_selection;
 pub(crate) mod display_channels;
 pub(crate) mod display_scale;
 #[cfg(feature = "retail-12-1-5")]

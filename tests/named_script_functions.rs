@@ -57,6 +57,20 @@ const LOG_CONVERSION: &str = r#"
         assert(found == expected, "events: " .. found)
         wipe(Log)
     end
+    -- Retail and PTR name the difficulty of the new group. Forever has no rows here.
+    function DifficultyLines(raid)
+        if not (C_PartyInfo and C_PartyInfo.ConvertToRaid and GetDifficultyInfo(1)) then
+            return ""
+        end
+        local function line(format, id)
+            return " " .. format:format((GetDifficultyInfo(id)))
+        end
+        if raid then
+            return line(ERR_RAID_DIFFICULTY_CHANGED_S, 14)
+                .. line(ERR_LEGACY_RAID_DIFFICULTY_CHANGED_S, 3)
+        end
+        return line(ERR_DUNGEON_DIFFICULTY_CHANGED_S, 1)
+    end
 "#;
 
 fn conversion_env(party_size: u32) -> WowLuaEnv {
@@ -77,7 +91,7 @@ fn convert_to_raid_reports_the_new_group_in_the_order_of_the_client() {
     let report = if cfg!(feature = "client-wrath") {
         "'RAID_ROSTER_UPDATE'"
     } else {
-        "ERR_PARTY_CONVERTED_TO_RAID .. \
+        "ERR_PARTY_CONVERTED_TO_RAID .. DifficultyLines(true) .. \
          ' GROUP_ROSTER_UPDATE PLAYER_ROLES_ASSIGNED'"
     };
     env.exec(&format!("Expect({report})")).unwrap();
@@ -118,7 +132,7 @@ fn convert_to_party_reports_the_new_group_and_refuses_in_silence() {
     env.exec("Expect('', ConvertBack)").expect("no raid");
     env.exec(
         "Convert(); wipe(Log)
-         Expect(ERR_RAID_CONVERTED_TO_PARTY .. ' GROUP_ROSTER_UPDATE PLAYER_ROLES_ASSIGNED', ConvertBack)",
+         Expect(ERR_RAID_CONVERTED_TO_PARTY .. DifficultyLines(false) .. ' GROUP_ROSTER_UPDATE PLAYER_ROLES_ASSIGNED', ConvertBack)",
     )
     .unwrap();
     assert_eq!(env.state().borrow().party_is_raid, Some(false));
