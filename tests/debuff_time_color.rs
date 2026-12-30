@@ -17,7 +17,10 @@ fn the_time_of_a_debuff_is_white_only_in_its_last_minute() {
         .eval(
             r#"local texts = {DebuffButton1Duration, DebuffButton2Duration}
             for _, button in ipairs(DebuffFrame and DebuffFrame.auraFrames or {}) do
-                if button:IsShown() then table.insert(texts, button.Duration or button.duration) end
+                -- The list ends with the private aura anchors, where `Duration` is a Frame.
+                if button:IsShown() and button.Duration:IsObjectType("FontString") then
+                    table.insert(texts, button.Duration)
+                end
             end
             local lines = {}
             for _, text in ipairs(texts) do
