@@ -36,6 +36,7 @@
 //! - `GetNumGuildNews()`      -> 0, guild news state is unmodeled
 
 use crate::lua_api::game_data::CLASS_LABELS;
+use crate::lua_api::globals::real::legacy_guild_roster;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_string_static,
@@ -491,7 +492,7 @@ struct RosterRow {
 }
 
 fn build_roster_row(st: &crate::lua_api::state::SimState, zero_based: usize) -> Option<RosterRow> {
-    let member = st.world.guild_members.get(zero_based)?;
+    let member = legacy_guild_roster::listed_member(&st.world, zero_based)?;
     let rank_name = st
         .world
         .guild_ranks

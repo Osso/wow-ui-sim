@@ -76,9 +76,13 @@ local name, rank = GetGuildInfo("player")
 
 ### A_Admin.SetGuildRoster(json)
 
-Replaces the supplied member snapshot. Each member has `name`, optional `guid`, `rankIndex`, and `online`.
+Replaces the supplied member snapshot. Each member has `name`, optional `guid`, `rankIndex`, `online`, and optional `offlineHours` (hours since the last logout, for the classic guild list).
 
 On Forever, `GUILD_ROSTER_UPDATE(false)` follows the snapshot replacement synchronously. The original guild member list invalidates its displayed roster without requesting another snapshot. INFERRED (audit 52); native payload selection and equal-write policy are UNKNOWN.
+
+### A_Admin.SetCanReplaceGuildMaster(allowed)
+
+Lets the player take the leadership of an absent guild master (`CanReplaceGuildMaster`, `ReplaceGuildMaster`). Fires `GUILD_ROSTER_UPDATE(false)`.
 
 ### A_Admin.SetGuildRanks(ranks)
 

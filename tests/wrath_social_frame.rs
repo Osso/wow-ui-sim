@@ -97,6 +97,7 @@ fn guild_roster_sorts_hides_notes_and_demotes() {
         guid: None,
         rank_index,
         online,
+        offline_hours: 0,
     };
     env.state().borrow_mut().world.guild_members =
         vec![member("Zed", 2, false), member("Amy", 3, true)];

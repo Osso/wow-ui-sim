@@ -17,6 +17,7 @@
 //!
 //! Registered from `register_tail_globals` after `missing_surface`.
 
+use crate::client_profile::ACTIVE;
 use crate::event::{Event, EventArg};
 use crate::lua_api::globals::guild_info::queue_roster_update;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
@@ -54,6 +55,7 @@ pub(crate) fn guild_invite(state: &mut LuaState) -> LuaResult<u32> {
             guid: None,
             rank_index: rank,
             online: true,
+            offline_hours: 0,
         });
         st.world.guild_num_members = st.world.guild_num_members.saturating_add(1);
     }
@@ -143,6 +145,35 @@ pub(crate) fn guild_promote(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// `ReplaceGuildMaster()` — the player takes the leadership of an absent guild master, who gets the
+/// second rank (INFERRED). `CanReplaceGuildMaster` must permit it.
+fn replace_guild_master(state: &mut LuaState) -> LuaResult<u32> {
+    let mut sim = borrow_state_mut(state)?;
+    if !std::mem::take(&mut sim.can_replace_guild_master) {
+        return Ok(0);
+    }
+    let world = &mut sim.world;
+    for member in &mut world.guild_members {
+        member.rank_index = member.rank_index.max(2);
+    }
+    if let Some(player) = world.guild_members.first_mut() {
+        player.rank_index = 1;
+    }
+    world.guild_player_rank = 0;
+    world.guild_rank = world.guild_ranks.first().map(|rank| rank.name.clone());
+    queue_roster_update(&mut sim);
+    Ok(0)
+}
+
+/// `A_Admin.SetCanReplaceGuildMaster(allowed?)` — no argument means true.
+pub(super) fn admin_set_can_replace_guild_master(state: &mut LuaState) -> LuaResult<u32> {
+    let allowed = Option::<bool>::from_stack(state, 1)?.unwrap_or(true);
+    let mut sim = borrow_state_mut(state)?;
+    sim.can_replace_guild_master = allowed;
+    queue_roster_update(&mut sim);
+    Ok(0)
+}
+
 /// `GuildSetMOTD(text)` — write `world.guild_motd`. Fires `GUILD_MOTD`
 /// even on identical text (matches retail: server round-trip always fires).
 fn guild_set_motd(state: &mut LuaState) -> LuaResult<u32> {
@@ -183,6 +214,9 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     )?;
     LuaApiMut::register_function(lua, "GuildInvite", guild_invite)?;
     LuaApiMut::register_function(lua, "GuildUninvite", guild_uninvite)?;
+    if ACTIVE.ships_api_documentation() {
+        LuaApiMut::register_function(lua, "ReplaceGuildMaster", replace_guild_master)?;
+    }
     LuaApiMut::register_function(lua, "GuildKick", guild_kick)?;
     LuaApiMut::register_function(lua, "GuildLeave", guild_leave)?;
     LuaApiMut::register_function(lua, "GuildQuit", guild_leave)?;

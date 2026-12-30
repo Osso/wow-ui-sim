@@ -305,3 +305,96 @@ fn the_guild_bank_money_moves_within_the_allowance() {
     .unwrap();
     assert_no_lua_errors(&env);
 }
+
+/// Era and Anniversary open the guild list in the friends window; Mists has the same frame.
+fn open_guild_list(env: &WowLuaEnv) {
+    env.exec(
+        r#"
+        A_Admin.SetGuildRoster(string.format([[ [
+            {"name":"%s","guid":"%s","rankIndex":1,"online":true},
+            {"name":"Birch","guid":"Player-1-000000B1","rankIndex":3,"online":false,"offlineHours":50},
+            {"name":"Aspen","guid":"Player-1-000000A1","rankIndex":2,"online":false,"offlineHours":3}
+        ] ]], UnitName('player'), UnitGUID('player')))
+        FriendsFrame.selectedTab = FRIEND_TAB_GUILD or 3
+        ShowUIPanel(FriendsFrame)
+        FriendsFrame_Update()
+        assert(GuildFrame:IsVisible())
+        function listed()
+            local names = {}
+            for index = 1, 3 do names[index] = (GetGuildRosterInfo(index)) end
+            return table.concat(names, ' ')
+        end
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn the_column_headers_of_the_guild_list_sort_the_members() {
+    let env = guild_env();
+    open_guild_list(&env);
+    env.exec(
+        r#"
+        local me = UnitName('player')
+        SetGuildRosterSelection(2)
+        GuildFrameGuildListToggleButton:Click()
+        GuildFrameGuildStatusColumnHeader2:Click()
+        assert(listed() == me .. ' Aspen Birch', listed())
+        assert(GetGuildRosterSelection() == 3, 'Birch stays selected')
+        GuildFrameGuildStatusColumnHeader2:Click()
+        assert(listed() == 'Birch Aspen ' .. me, listed())
+        assert(IsGuildLeader(), 'the order changes no rank')
+        GuildFrameGuildStatusColumnHeader4:Click()
+        assert(listed() == me .. ' Aspen Birch', listed())
+        "#,
+    )
+    .unwrap();
+    env.process_timers().unwrap();
+    env.exec(
+        r#"
+        local hours = GuildFrameGuildStatusButton2Online:GetText()
+        assert(hours == format(GetText('LASTONLINE_HOURS', nil, 3), 3), hours)
+        local days = GuildFrameGuildStatusButton3Online:GetText()
+        assert(days == format(GetText('LASTONLINE_DAYS', nil, 2), 2), days)
+        assert(select('#', GetGuildRosterLastOnline(1)) == 0, 'the player is online')
+        "#,
+    )
+    .unwrap();
+    assert_no_lua_errors(&env);
+}
+
+#[test]
+fn the_offline_box_of_the_guild_list_stores_its_choice() {
+    let env = guild_env();
+    open_guild_list(&env);
+    env.exec(
+        r#"
+        local box = GuildFrameLFGButton
+        assert(box:GetChecked() and GetGuildRosterShowOffline())
+        box:Click()
+        assert(not GetGuildRosterShowOffline())
+        box:Click()
+        assert(GetGuildRosterShowOffline())
+        "#,
+    )
+    .unwrap();
+    assert_no_lua_errors(&env);
+}
+
+#[test]
+fn the_player_takes_the_place_of_an_absent_guild_master() {
+    let env = guild_env();
+    env.exec(
+        r#"
+        C_GuildInfo.SetLeader('Birch')
+        ReplaceGuildMaster()
+        assert(not IsGuildLeader(), 'not permitted')
+        A_Admin.SetCanReplaceGuildMaster(true)
+        StaticPopup_Show('GUILD_IMPEACH'):GetButton1():Click()
+        assert(IsGuildLeader() and rankOf(2) == 1)
+        assert(not CanReplaceGuildMaster())
+        "#,
+    )
+    .unwrap();
+    assert_no_lua_errors(&env);
+}

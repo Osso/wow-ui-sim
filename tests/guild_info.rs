@@ -45,8 +45,20 @@ fn retail_guild_rank_order_reads_roster_guid() {
     let env = env();
     use wow_ui_sim::lua_api::state::GuildMember;
     env.state().borrow_mut().world.guild_members = vec![
-        GuildMember { name: "Aster".into(), guid: Some("Player-1-00000001".into()), rank_index: 2, online: true },
-        GuildMember { name: "Birch".into(), guid: Some("Player-1-00000002".into()), rank_index: 4, online: false },
+        GuildMember {
+            name: "Aster".into(),
+            guid: Some("Player-1-00000001".into()),
+            rank_index: 2,
+            online: true,
+            offline_hours: 0,
+        },
+        GuildMember {
+            name: "Birch".into(),
+            guid: Some("Player-1-00000002".into()),
+            rank_index: 4,
+            online: false,
+            offline_hours: 0,
+        },
     ];
     env.exec("assert(C_GuildInfo.GetGuildRankOrder('Player-1-00000001') == 2); assert(C_GuildInfo.GetGuildRankOrder('Player-1-00000002') == 4)").unwrap();
 }

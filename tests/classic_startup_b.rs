@@ -292,12 +292,14 @@ fn classic_b_r11_original_guild_initialization_and_row_selection_statements() {
             guid: None,
             rank_index: 1,
             online: true,
+            offline_hours: 0,
         },
         GuildMember {
             name: "Second".into(),
             guid: None,
             rank_index: 2,
             online: true,
+            offline_hours: 0,
         },
     ];
     run(

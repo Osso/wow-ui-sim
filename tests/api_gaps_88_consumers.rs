@@ -143,6 +143,7 @@ fn guild_member(
         guid: Some(guid.into()),
         rank_index,
         online,
+        offline_hours: 0,
     }
 }
 
@@ -193,6 +194,7 @@ fn supply_party_guild_mix(env: &WowLuaEnv) {
             guid: None,
             rank_index: 2,
             online: true,
+            offline_hours: 0,
         })
         .collect();
     let mut members = sim.party_members.clone();

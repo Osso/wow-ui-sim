@@ -206,7 +206,7 @@ pub(crate) mod known_spell_names;
 pub(crate) mod legacy_auction;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod legacy_gamma;
-pub(crate) mod legacy_guild_selection;
+pub(crate) mod legacy_guild_roster;
 #[cfg(any(
     feature = "client-wrath",
     feature = "client-era",

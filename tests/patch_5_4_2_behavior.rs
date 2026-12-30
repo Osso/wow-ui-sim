@@ -11,7 +11,8 @@ fn patch_5_4_2_existing_roster_backing(env: &WowLuaEnv) {
         guid: None,
         rank_index: 1,
         online: true,
-    }];
+ offline_hours: 0,
+}];
     let name: String = env.eval("return (GetGuildRosterInfo(1))").expect("roster name");
     assert_eq!(name, "Arthas-Silvermoon");
 

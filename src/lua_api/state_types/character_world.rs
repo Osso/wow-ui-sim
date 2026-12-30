@@ -974,6 +974,8 @@ pub struct WorldState {
     /// Guild long-form info / description text editable by officers via
     /// `C_GuildInfo.SetInfoText`. Drives `C_GuildInfo.GetInfoText()`.
     pub guild_info_text: String,
+    /// Column of the last `SortGuildRoster` and whether the order is reversed.
+    pub guild_roster_sort: Option<(String, bool)>,
     /// Member notes by name; a member without an entry has empty notes.
     pub guild_member_notes: HashMap<String, GuildMemberNotes>,
     /// Active weekly guild challenges. Drives `GetNumGuildChallenges()` /
@@ -1046,6 +1048,9 @@ pub struct GuildMember {
     pub guid: Option<String>,
     pub rank_index: i32,
     pub online: bool,
+    /// Hours since the last logout of an offline member.
+    #[serde(default)]
+    pub offline_hours: u32,
 }
 
 #[derive(Debug, Clone, Default)]

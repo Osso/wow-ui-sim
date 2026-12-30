@@ -372,7 +372,6 @@ RefreshLFGList # not-yet
 ReleaseAction # not-yet
 RemovePvpTalent # not-yet
 RemoveTalent # not-yet
-ReplaceGuildMaster # not-yet
 ReportBug # not-yet
 ReportSuggestion # not-yet
 RequestBottomLeftActionBar # not-yet

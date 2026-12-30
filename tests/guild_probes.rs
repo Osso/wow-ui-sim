@@ -224,12 +224,14 @@ fn get_num_guild_members_counts_roster() {
                 guid: None,
                 rank_index: 1,
                 online: true,
+                offline_hours: 0,
             },
             GuildMember {
                 name: "Beta".into(),
                 guid: None,
                 rank_index: 2,
                 online: false,
+                offline_hours: 0,
             },
         ];
     }
@@ -255,12 +257,14 @@ fn seeded_guild_roster_has_one_online_and_one_offline_member() {
             guid: None,
             rank_index: 1,
             online: true,
+            offline_hours: 0,
         },
         GuildMember {
             name: "Jaina".into(),
             guid: None,
             rank_index: 2,
             online: false,
+            offline_hours: 0,
         },
     ];
     let (total, online, first_online, second_online): (i32, i32, bool, bool) = env
@@ -290,6 +294,7 @@ fn get_guild_roster_size_returns_total_count() {
         guid: None,
         rank_index: 1,
         online: true,
+        offline_hours: 0,
     }];
     let n: i32 = env.eval("return GetGuildRosterSize()").unwrap();
     assert_eq!(n, 1);
@@ -348,6 +353,7 @@ fn get_guild_roster_info_synthesises_row_from_member_and_rank() {
             guid: None,
             rank_index: 2,
             online: true,
+            offline_hours: 0,
         }];
         st.player.level = 80;
         st.player.class_index = 2; // Paladin
@@ -390,6 +396,7 @@ fn get_guild_roster_info_reports_offline_member() {
         guid: None,
         rank_index: 1,
         online: false,
+        offline_hours: 0,
     }];
 
     let online: bool = env

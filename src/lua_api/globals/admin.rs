@@ -994,6 +994,10 @@ fn register_guild_details_and_rules(b: TableBuilder) -> LuaResult<TableBuilder> 
         )?
         .set_function("SetGuildClubId", super::guild_info::admin_set_guild_club_id)?
         .set_function(
+            "SetCanReplaceGuildMaster",
+            super::guild_verbs::admin_set_can_replace_guild_master,
+        )?
+        .set_function(
             "SetGuildIsOfficer",
             super::guild_info::admin_set_guild_is_officer,
         )?

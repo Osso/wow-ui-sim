@@ -481,12 +481,6 @@ if rawget(_G, "GetPreviousArenaSeason") == nil then
   end
 end
 
--- Guild members' last-online time is not modeled.
-if rawget(_G, "GetGuildRosterLastOnline") == nil then
-  -- years, months, days, hours; the panel then shows "< an hour".
-  function GetGuildRosterLastOnline() return 0, 0, 0, 0 end
-end
-
 -- Other players' Raid Browser listings are not modeled: a search finds nobody.
 if rawget(_G, "SearchLFGJoin") == nil then
   local joinedID

@@ -14,7 +14,7 @@ The Wrath social frame and the chat commands read and change the shared friend, 
 - [x] VERIFIED (FrameXML `RaidFrame.xml:205`): `ConvertToRaid` turns the party into a raid and the roster events follow.
 - [x] VERIFIED (FrameXML `FriendsFrame.lua:1101`): the guild status of an online member is text; empty shows "Online".
 - [x] INFERRED: a friend added in the session can be selected, although it has no GUID.
-- [x] INFERRED: the guild roster sorts by name, rank or online state and keeps the selected member; notes and guild info text persist.
+- [x] INFERRED: the guild roster sorts by name, rank, note or online state and keeps the selected member; notes and guild info text persist.
 
 ## Not modeled
 

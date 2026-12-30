@@ -79,6 +79,7 @@ fn get_club_members_returns_guild_roster() {
             guid: None,
             rank_index: 1,
             online: true,
+            offline_hours: 0,
         }];
     }
     let count: i32 = env
@@ -97,6 +98,7 @@ fn get_club_members_entry_has_required_fields() {
             guid: None,
             rank_index: 1,
             online: true,
+            offline_hours: 0,
         }];
     }
     let (member_id, name, is_self, presence): (String, String, bool, i32) = env
@@ -184,12 +186,14 @@ fn get_club_members_reflects_state_mutation() {
                 guid: None,
                 rank_index: 1,
                 online: true,
+                offline_hours: 0,
             },
             GuildMember {
                 name: "Jaina".into(),
                 guid: None,
                 rank_index: 2,
                 online: false,
+                offline_hours: 0,
             },
         ];
     }

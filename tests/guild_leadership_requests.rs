@@ -15,6 +15,7 @@ fn guild_master_env() -> WowLuaEnv {
             guid: None,
             rank_index: 2,
             online: true,
+            offline_hours: 0,
         }];
         sim.guild_request_inputs.transport_available = true;
     }

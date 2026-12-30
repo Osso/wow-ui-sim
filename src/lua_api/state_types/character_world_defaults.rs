@@ -57,6 +57,7 @@ pub fn seeded_world_state() -> WorldState {
         guild_members: default_guild_members(),
         guild_motd: default_guild_motd(),
         guild_info_text: default_guild_info_text(),
+        guild_roster_sort: None,
         guild_member_notes: Default::default(),
         guild_challenges: default_guild_challenges(),
         guild_events: default_guild_events(),
@@ -116,12 +117,14 @@ fn default_guild_members() -> Vec<GuildMember> {
             guid: None,
             rank_index: 1,
             online: true,
+            offline_hours: 0,
         },
         GuildMember {
             name: "Jaina".into(),
             guid: None,
             rank_index: 2,
             online: false,
+            offline_hours: 0,
         },
     ]
 }

@@ -603,7 +603,6 @@ ReleaseAction # not-yet: wowless 71427 only
 RemovePvpTalent # not-yet: wowless 71427 only
 RemoveTalent # not-yet: wowless 71427 only
 RenamePetition # not-yet: wowless 71427 only
-ReplaceGuildMaster # not-yet: wowless 71427 only
 ReportBug # not-yet
 ReportSuggestion # not-yet
 RequestBottomLeftActionBar # not-yet: wowless 71427 only
