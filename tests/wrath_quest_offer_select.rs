@@ -90,7 +90,7 @@ fn seed_env() -> WowLuaEnv {
     env.exec("OfferErrors = {}; seterrorhandler(function(e) OfferErrors[#OfferErrors+1] = tostring(e) end)").unwrap();
     {
         let mut sim = env.state().borrow_mut();
-        sim.gossip = GossipState {
+        *sim.gossip = GossipState {
             active: true,
             num_available_quests: 2,
             available_quests: [

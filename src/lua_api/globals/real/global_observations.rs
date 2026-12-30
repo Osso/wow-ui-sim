@@ -109,7 +109,7 @@ fn supply(state: &mut LuaState) -> LuaResult<u32> {
     {
         sim.lfd_role_restrictions = restrictions;
     }
-    sim.global_observations = observation;
+    *sim.global_observations = observation;
     Ok(0)
 }
 

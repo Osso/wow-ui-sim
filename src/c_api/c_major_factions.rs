@@ -498,8 +498,8 @@ fn publish_extract_fields(state: &mut LuaState, table: Val, data: &MajorFactionD
         "useJourneyUnlockToast",
         Val::Bool(data.use_journey_unlock_toast),
     );
-    // VERIFIED: Forever MajorFactionsDocumentation.lua:271 declares the required flag.
-    if cfg!(feature = "client-wowforever") {
+    // VERIFIED: PTR and Forever MajorFactionsDocumentation.lua:271 declare the required flag.
+    if cfg!(ptr_forever_api) {
         table_set_static(
             state,
             table,

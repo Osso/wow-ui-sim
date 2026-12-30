@@ -27,7 +27,7 @@ fn load_login_screen_with_inputs(
             env.state().borrow_mut().credits = credits;
         }
         if let Some(bytes) = bytes {
-            env.state().borrow_mut().video_capability_bytes = bytes;
+            *env.state().borrow_mut().video_capability_bytes = bytes;
         }
         env.set_screen_size(1024.0, 768.0);
         env.set_screen_mode(ScreenKind::Login);
