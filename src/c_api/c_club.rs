@@ -1,6 +1,6 @@
 //! Guild club streams/messages and opaque community membership.
 pub use super::club_inputs::{receive_member, receive_member_removal};
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(community_api)]
 mod message_actions;
 
 use super::helpers::{ensure_namespace, set_table_array};
@@ -21,13 +21,13 @@ const GUILD_CLUB_CAPACITY: f64 = 1000.0;
 const GUILD_STREAM_ID: f64 = 1.0;
 const FIRST_MESSAGE_EPOCH: i64 = 1_700_000_000_000_000;
 const MESSAGE_EPOCH_STEP: i64 = 120_000_000;
-#[cfg(modern_retail_api)]
+#[cfg(any(modern_retail_api, classic_client_api))]
 const INVITATION_CANDIDATES_USAGE: &str = "Usage: local candidates = C_Club.GetInvitationCandidates([filter, maxResults, cursorPosition, allowFullMatch], clubId)";
 const DEFAULT_COMMUNITY_AVATAR_FILE_ID: f64 = 134400.0;
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    if ACTIVE.shares_retail_12_api() {
-        let builder = if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr) {
+    if ACTIVE != ClientProfile::Wrath {
+        let builder = if ACTIVE != ClientProfile::WowForever {
             builder.set_function("SetClubAvatar", set_club_avatar)?
         } else {
             builder
@@ -37,8 +37,6 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
         builder
             .set_function("SetAccountMutedClub", set_account_muted_club)?
             .set_function("SetClubTypeAllowed", set_club_type_allowed)
-    } else if cfg!(classic_client_api) {
-        builder.set_function("SetClubTypeAllowed", set_club_type_allowed)
     } else {
         Ok(builder)
     }
@@ -79,8 +77,8 @@ pub(crate) fn register_club_info_surface(state: &mut LuaState) -> LuaResult<()> 
 }
 
 fn register_club_profile_methods(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
-    #[cfg(modern_retail_api)]
-    if ACTIVE.shares_retail_12_api() {
+    #[cfg(any(modern_retail_api, classic_client_api))]
+    {
         table_set_rust_fn_static(
             state,
             table_ref,
@@ -92,15 +90,12 @@ fn register_club_profile_methods(state: &mut LuaState, table_ref: GcRef<Table>) 
     if ACTIVE != ClientProfile::Wrath {
         // Classic CommunitiesList.lua:523 calls it too.
         table_set_rust_fn_static(state, table_ref, "SetAvatarTexture", set_avatar_texture)?;
-    }
-    if ACTIVE.shares_retail_12_api() {
         super::club_changes::register(state, table_ref)?;
         super::club_tickets::register(state, table_ref)?;
         super::club_settings::register(state, table_ref)?;
-        if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr) {
+        if ACTIVE != ClientProfile::WowForever {
             table_set_rust_fn_static(state, table_ref, "GetAvatarIdList", get_avatar_ids)?;
         }
-        // ClubDocumentation.lua:106 on Retail and Forever.
         table_set_rust_fn_static(
             state,
             table_ref,
@@ -112,10 +107,7 @@ fn register_club_profile_methods(state: &mut LuaState, table_ref: GcRef<Table>) 
 }
 
 fn register_friend_request_methods(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
-    if matches!(
-        ACTIVE,
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-    ) {
+    if ACTIVE.shares_retail_12_api() {
         // INFERRED: Forever ClubDocumentation.lua:988,1041 declares both
         // members; selected UnitPopupShared consumers use the Retail models.
         table_set_rust_fn_static(
@@ -124,6 +116,8 @@ fn register_friend_request_methods(state: &mut LuaState, table_ref: GcRef<Table>
             "SendTitleFriendRequest",
             c_club_send_title_friend_request,
         )?;
+    }
+    if ACTIVE != ClientProfile::Wrath {
         table_set_rust_fn_static(
             state,
             table_ref,
@@ -167,7 +161,7 @@ fn call_method(state: &mut LuaState, object: Val, method: &str, argument: Val) -
 
 /// VERIFIED: Forever 70707 registers the method and rejects an invalid club ID.
 /// INFERRED: valid calls return an empty table because no candidate state is supplied.
-#[cfg(modern_retail_api)]
+#[cfg(any(modern_retail_api, classic_client_api))]
 fn c_club_get_invitation_candidates(state: &mut LuaState) -> LuaResult<u32> {
     if super::club_members::string_arg(state, 5).is_err() {
         return Err(runtime_error(INVITATION_CANDIDATES_USAGE));
@@ -224,10 +218,8 @@ fn register_club_privilege_methods(state: &mut LuaState, table_ref: GcRef<Table>
     table_set_rust_fn_static(state, table_ref, "GetClubLimits", c_club_get_club_limits)?;
     table_set_rust_fn_static(state, table_ref, "IsEnabled", c_club_is_enabled)?;
     // Classic Communities calls IsAccountMuted too.
-    if ACTIVE.shares_retail_12_api() || cfg!(classic_client_api) {
+    if ACTIVE != ClientProfile::Wrath {
         table_set_rust_fn_static(state, table_ref, "IsAccountMuted", c_club_is_account_muted)?;
-    }
-    if ACTIVE.shares_retail_12_api() || cfg!(classic_client_api) {
         table_set_rust_fn_static(
             state,
             table_ref,
@@ -496,7 +488,7 @@ fn register_club_message_methods(state: &mut LuaState, table_ref: GcRef<Table>) 
 fn register_club_readiness_methods(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, table_ref, "GetGuildClubId", c_club_get_guild_club_id)?;
     table_set_rust_fn_static(state, table_ref, "FocusMembers", c_club_focus_members)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(community_api)]
     message_actions::register(state, table_ref)?;
     Ok(())
 }

@@ -43,16 +43,16 @@ fn register_invitation_and_validation(
     state: &mut LuaState,
     table: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
-    use crate::client_profile::ACTIVE;
+    use crate::client_profile::{ACTIVE, ClientProfile};
     table_set_rust_fn_static(
         state,
         table,
         "GetInvitationsForSelf",
         super::club_self_invitations::get_invitations_for_self,
     )?;
-    if ACTIVE.shares_retail_12_api() {
+    if ACTIVE != ClientProfile::Wrath {
         table_set_rust_fn_static(state, table, "ValidateText", validate_text)?;
-        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+        #[cfg(community_api)]
         table_set_rust_fn_static(
             state,
             table,
@@ -91,8 +91,8 @@ pub(super) fn sync_guild(state: &LuaState) -> LuaResult<()> {
 }
 
 fn supports_member_display_fields() -> bool {
-    use crate::client_profile::ACTIVE;
-    ACTIVE.shares_retail_12_api()
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    ACTIVE != ClientProfile::Wrath
 }
 
 // Retail ClubDocumentation.lua:1822–1838 and R88h120's selected original
@@ -632,7 +632,7 @@ fn send_invitation(state: &mut LuaState) -> LuaResult<u32> {
 
 /// VERIFIED (clean-room 508-B): a missing club or an empty name sends no invitation.
 /// INFERRED: only a supplied candidate of the club with that name gets one.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(community_api)]
 fn send_character_invitation(state: &mut LuaState) -> LuaResult<u32> {
     let name = String::from_stack(state, 2)?;
     if name.is_empty() || !authorize_mutation(state)? {

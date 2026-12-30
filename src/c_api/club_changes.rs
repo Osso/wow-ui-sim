@@ -2,7 +2,7 @@
 use super::club_members::{authorize_mutation, fire_club_event, read_club, string_arg, sync_guild};
 use super::club_model::{Club, ClubState, MEMBER, Member, OWNER, Stream};
 use super::club_self_invitations::{SelfInvitation, build_invitation};
-use crate::client_profile::ACTIVE;
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, table_get};
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
@@ -13,13 +13,13 @@ use rilua::{LuaResult, Val, runtime_error};
 use std::collections::BTreeMap;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-// ClubDocumentation.lua (Retail and Forever) ClubStreamType.Other.
-const CUSTOM_STREAM: u8 = 4;
+/// `ClubStreamType.Other`: the classic clients have no Discord stream type before it.
+const CUSTOM_STREAM: u8 = if cfg!(classic_client_api) { 3 } else { 4 };
 // ClubStreamNotificationFilter.None, Mention, All are 0, 1, 2.
 const MAX_NOTIFICATION_FILTER: u8 = 2;
 
 pub(super) fn supports_profile() -> bool {
-    ACTIVE.shares_retail_12_api()
+    ACTIVE != ClientProfile::Wrath
 }
 
 pub(super) fn register(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<()> {

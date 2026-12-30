@@ -1,14 +1,33 @@
-#![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+//! Community windows of every client that has `Blizzard_Communities`.
+#![cfg(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    classic_client_api
+))]
 
+#[cfg(not(classic_client_api))]
 #[path = "common/prefork_full_ui_preload.rs"]
 mod preload;
+#[cfg(classic_client_api)]
+#[path = "common/selected_game_ui.rs"]
+mod selected_game_ui;
 
 use wow_ui_sim::c_api::club_model::{Club, MEMBER, Member, OWNER};
 use wow_ui_sim::c_api::club_self_invitations::{InvitedClub, SelfInvitation};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+#[cfg(not(classic_client_api))]
+fn game_ui() -> WowLuaEnv {
+    preload::load_full_game_ui().expect("load selected game UI")
+}
+
+#[cfg(classic_client_api)]
+fn game_ui() -> WowLuaEnv {
+    selected_game_ui::load_selected_game_ui("", &["Blizzard_Communities"])
+}
+
 fn communities() -> WowLuaEnv {
-    let env = preload::load_full_game_ui().expect("load selected game UI");
+    let env = game_ui();
     env.exec("assert(C_AddOns.IsAddOnLoaded('Blizzard_Communities'))")
         .unwrap();
     env
@@ -25,6 +44,7 @@ const ORIGINAL_STREAM_PREFERENCES_AND_REMOVAL: &str = r#"
         C_Club.CreateStream(club, 'Crafting', 'Orders', true)
         local streams = C_Club.GetStreams(club)
         assert(#streams == 2 and streams[1].name == 'Raids' and streams[2].name == 'Crafting')
+        assert(streams[1].streamType == Enum.ClubStreamType.Other)
         local a, b = streams[1].streamId, streams[2].streamId
         assert(a ~= b and streams[2].leadersAndModeratorsOnly)
         C_Club.EditStream(club, a, 'Progression', nil, true)
@@ -101,7 +121,8 @@ fn original_invitation_actions_and_club_removal() {
         invitation("accepted-a", "Orchard"),
         invitation("declined-b", "Workshop"),
     ];
-    env.exec(ORIGINAL_INVITATION_ACTIONS_AND_CLUB_REMOVAL).unwrap();
+    env.exec(ORIGINAL_INVITATION_ACTIONS_AND_CLUB_REMOVAL)
+        .unwrap();
 }
 
 const ORIGINAL_FAVORITE_AND_DESTROY_ACTIONS: &str = r#"
@@ -133,15 +154,29 @@ fn original_favorite_and_destroy_actions() {
 }
 
 fn seed_chat_community(env: &WowLuaEnv, id: &str) {
-    env.state().borrow_mut().clubs.clubs.insert(id.into(), Club {
-        id: id.into(), name: id.into(), description: String::new(),
-        club_type: 1, avatar_id: 7,
-        members: vec![Member::new(&format!("owner-{id}"), "Player", OWNER, true)],
-        candidates: Default::default(), invitations: Vec::new(), streams: Vec::new(),
-    });
+    env.state().borrow_mut().clubs.clubs.insert(
+        id.into(),
+        Club {
+            id: id.into(),
+            name: id.into(),
+            description: String::new(),
+            club_type: 1,
+            avatar_id: 7,
+            members: vec![Member::new(&format!("owner-{id}"), "Player", OWNER, true)],
+            candidates: Default::default(),
+            invitations: Vec::new(),
+            streams: Vec::new(),
+        },
+    );
 }
 
+/// `C_ChatInfo.GetClubStreamIDs` is a modern name; the older clients list the streams.
 const ORIGINAL_CHAT_CHANNELS: &str = r#"
+    local streamIDs = C_ChatInfo.GetClubStreamIDs or function(club)
+        local ids = {}
+        for _, stream in ipairs(C_Club.GetStreams(club)) do table.insert(ids, stream.streamId) end
+        return ids
+    end
     local function add_channel(club, name)
         C_Club.CreateStream(club, name, '', false)
         local streams = C_Club.GetStreams(club)
@@ -155,17 +190,17 @@ const ORIGINAL_CHAT_CHANNELS: &str = r#"
     local a, idA = add_channel('chat-alpha', 'Raids')
     local b, idB = add_channel('chat-alpha', 'Crafting')
     local c, idC = add_channel('chat-beta', 'Mythic')
-    local ids = C_ChatInfo.GetClubStreamIDs('chat-alpha')
+    local ids = streamIDs('chat-alpha')
     assert(#ids == 2 and ids[1] == idA and ids[2] == idB)
-    ids = C_ChatInfo.GetClubStreamIDs('chat-beta')
+    ids = streamIDs('chat-beta')
     assert(#ids == 1 and ids[1] == idC)
     StaticPopupDialogs.CONFIRM_LEAVE_AND_DESTROY_COMMUNITY.OnAccept(nil, {clubId='chat-alpha'})
     assert(not ChatFrame1:ContainsChannel(a) and not ChatFrame1:ContainsChannel(b))
     assert(ChatFrame1:ContainsChannel(c))
-    assert(#C_ChatInfo.GetClubStreamIDs('chat-alpha') == 0 and GetChannelName(a) == 0)
-    assert(C_ChatInfo.GetClubStreamIDs('chat-beta')[1] == idC)
+    assert(#streamIDs('chat-alpha') == 0 and GetChannelName(a) == 0)
+    assert(streamIDs('chat-beta')[1] == idC)
     StaticPopupDialogs.CONFIRM_LEAVE_AND_DESTROY_COMMUNITY.OnAccept(nil, {clubId='chat-beta'})
-    assert(not ChatFrame1:ContainsChannel(c) and #C_ChatInfo.GetClubStreamIDs('chat-beta') == 0)
+    assert(not ChatFrame1:ContainsChannel(c) and #streamIDs('chat-beta') == 0)
 "#;
 
 #[test]
@@ -295,12 +330,19 @@ fn original_club_settings_projects_edits_faction_and_validation() {
     {
         let sim = env.state().borrow();
         let id = sim.widgets.get_id_by_name("GameTooltip").unwrap();
-        assert!(sim.tooltips[&id].lines[0].left_text.contains("Supply a community name"));
+        assert!(
+            sim.tooltips[&id].lines[0]
+                .left_text
+                .contains("Supply a community name")
+        );
     }
-    env.exec(r#"
+    env.exec(
+        r#"
         local d = CommunitiesSettingsDialog
         d.NameEdit:SetText('Valid Name')
         CommunitiesSettingsDialogAcceptButton_OnEnter(d.Accept)
         assert(not GameTooltip:IsShown())
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
