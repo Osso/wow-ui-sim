@@ -30,7 +30,7 @@ SOURCE_ROOT = Path.home() / ".cache/wow-ui-sim-srcmount"
 # Slot 2 is retired (2026-10-27); slot 4 was restored on 2026-12-05 (user decision).
 SLOTS = (0, 1, 3, 4)
 # Rust Fastbuild, the default compiler of slot builds; --stock goes back (docs/remote-builds.md).
-FASTBUILD_RUSTC = Path.home() / ".cache/wow-ui-sim-compilers/fastbuild-67c89af5/bin/sim-rustc"
+FASTBUILD_RUSTC = Path.home() / ".cache/wow-ui-sim-compilers/fastbuild-7f399900/bin/sim-rustc"
 CAPACITY = str(Path.home() / ".worktrees/logs/capacity.sh")
 # A launched build records its lifetime, exit status and CPU here (no user systemd manager).
 UNIT_STATE_SUFFIX = ".unit.json"
