@@ -52,10 +52,6 @@ pub(super) fn patch_paging_controls_page_text(env: &crate::lua_api::WowLuaEnv) {
     temporary::paging_controls_page_text::patch(env);
 }
 
-pub(super) fn patch_achievement_display_set_achievements(env: &crate::lua_api::WowLuaEnv) {
-    permanent::reapply_achievement_display_after_blizzard_load(env);
-}
-
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(super) fn patch_talent_edge_frame_level_sync(env: &crate::lua_api::WowLuaEnv) {
     temporary::talent_edge_frame_level_sync::patch(env);

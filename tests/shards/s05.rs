@@ -13,9 +13,6 @@ pub mod common;
 #[path = "../common/quest_scenario.rs"]
 mod quest_scenario;
 
-#[path = "../achievement_display_mixin_set_achievements.rs"]
-mod achievement_display_mixin_set_achievements;
-
 #[path = "../achievement_eligible_watch_frame.rs"]
 mod achievement_eligible_watch_frame;
 
@@ -39,6 +36,9 @@ mod addon_runtime_dependencies;
 
 #[path = "../admin_economy_api.rs"]
 mod admin_economy_api;
+
+#[path = "../allied_race_window.rs"]
+mod allied_race_window;
 
 #[cfg(feature = "optional-tests")]
 #[path = "../anchor_perf.rs"]
