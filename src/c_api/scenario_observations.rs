@@ -19,7 +19,6 @@ mod character_service_display;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 mod chat_decoration;
 mod client_catalog;
-mod commentator_readings;
 mod console_catalog;
 mod content_availability;
 mod covenant_renown;
@@ -86,7 +85,6 @@ pub(crate) struct Observations {
     advancement_readings: advancement_readings::AdvancementReadings,
     trait_operations: trait_operations::TraitOperations,
     catalog_readings: catalog_readings::CatalogReadings,
-    commentator_readings: commentator_readings::CommentatorReadings,
     player_features: player_features::PlayerFeatures,
     group_activity: group_activity::GroupActivity,
     pvp_progress: pvp_progress::PvpProgress,
@@ -117,7 +115,6 @@ fn register_first_observations(state: &mut LuaState) -> LuaResult<()> {
     register_activity_observations(state)?;
     advancement_readings::register(state)?;
     catalog_readings::register(state)?;
-    commentator_readings::register(state)?;
     player_features::register(state)?;
     register_presentation(state)?;
     group_activity::register(state)?;
@@ -191,7 +188,6 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
         builder.set_function("SetMinimapPresentationState", minimap_presentation::supply)?;
     let builder =
         builder.set_function("SetHousingEditorObservation", housing_observation::supply)?;
-    let builder = builder.set_function("SetCommentatorReadings", commentator_readings::supply)?;
     let builder = register_more_observations(builder)?;
     let builder = covenant_renown::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

@@ -9,12 +9,14 @@ use rilua::{LuaResult, Val, runtime_error};
 mod directories;
 mod history;
 mod match_readings;
+mod settings;
 mod spectator_calls;
 
 #[derive(Debug, Default)]
 pub(crate) struct CommentatorMatch {
     history: history::History,
     readings: match_readings::MatchReadings,
+    settings: settings::Settings,
     teams_swapped: bool,
 }
 
@@ -26,30 +28,25 @@ fn publish(state: &mut LuaState, row: &serde_json::Value) -> LuaResult<u32> {
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     // CommentatorFrameDocumentation.lua: Forever 70707 :1426, Mists :1261.
-    let mouse_disabled_profile = ACTIVE.ships_api_documentation();
-    let spectating_profile = ACTIVE.shares_retail_12_api();
-    if !mouse_disabled_profile && !spectating_profile {
+    if !ACTIVE.ships_api_documentation() {
         return Ok(());
     }
     let namespace = super::ensure_namespace(state, "C_Commentator")?;
-    if mouse_disabled_profile {
-        table_set_rust_fn_static(state, namespace, "SetMouseDisabled", set_mouse_disabled)?;
-    }
-    if spectating_profile {
-        table_set_rust_fn_static(state, namespace, "IsSpectating", is_spectating)?;
-        history::register(state, namespace)?;
-        match_readings::register(state, namespace)?;
-        directories::register(state)?;
-        spectator_calls::register(state)?;
-    }
-    Ok(())
+    table_set_rust_fn_static(state, namespace, "SetMouseDisabled", set_mouse_disabled)?;
+    table_set_rust_fn_static(state, namespace, "IsSpectating", is_spectating)?;
+    history::register(state, namespace)?;
+    match_readings::register(state, namespace)?;
+    directories::register(state)?;
+    settings::register(state)?;
+    spectator_calls::register(state)
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    if ACTIVE.shares_retail_12_api() {
+    if ACTIVE.ships_api_documentation() {
         builder
             .set_function("SetSpectating", set_spectating)?
-            .set_function("SetCommentatorMatch", match_readings::supply)
+            .set_function("SetCommentatorMatch", match_readings::supply)?
+            .set_function("SetCommentatorReadings", settings::supply)
     } else {
         Ok(builder)
     }

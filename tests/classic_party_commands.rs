@@ -135,3 +135,20 @@ fn the_pending_invite_dialog_names_the_queues_that_end() {
         assert(select('#', C_PartyInfo.GetInviteConfirmationInvalidQueues('b')) == 0)
     "#);
 }
+
+/// The stock map asks the commentator for each empty slot of the party.
+#[test]
+fn the_world_map_shows_the_members_of_a_small_party() {
+    run(r#"
+        C_PartyInfo.InviteUnit('Ada')
+        ToggleWorldMap()
+        assert(WorldMapFrame:IsShown())
+        local pin = assert(WorldMapFrame:EnumeratePinsByTemplate('GroupMembersPinTemplate')(),
+            'the pin of the group')
+        local units = {}
+        hooksecurefunc(pin, 'AddUnit', function(_, unit) units[unit] = true end)
+        pin:SetNeedsFullUpdate()
+        A_Admin.AdvanceTime(.1)
+        assert(units.player and units.party1 and not units.party2)
+    "#);
+}

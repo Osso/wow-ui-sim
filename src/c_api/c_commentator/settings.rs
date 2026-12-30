@@ -1,14 +1,14 @@
 //! Commentator settings and directory limits. The settings start with the values of the client and
 //! have no gate (VERIFIED: clean-room answer 511). No 3D camera reads them.
-use super::{borrow_state_mut, project, read_input, register_methods};
-use crate::lua_api::methods::borrow_state;
+use crate::c_api::helpers::register_methods;
+use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val};
+use rilua::{LuaResult, Val, runtime_error};
 
 #[derive(Debug, serde::Deserialize)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
-pub(super) struct CommentatorReadings {
+pub(super) struct Settings {
     mode: i32,
     forced_horizontal_convergence_distance: f64,
     forced_horizontal_convergence_ms: f64,
@@ -32,7 +32,7 @@ pub(super) struct CommentatorReadings {
     smart_camera_locked: bool,
 }
 
-impl Default for CommentatorReadings {
+impl Default for Settings {
     fn default() -> Self {
         Self {
             mode: 0,
@@ -61,11 +61,16 @@ impl Default for CommentatorReadings {
 }
 
 pub(super) fn supply(state: &mut LuaState) -> LuaResult<u32> {
-    let readings = read_input(state)?;
-    borrow_state_mut(state)?
-        .scenario_observations
-        .commentator_readings = readings;
+    let json = String::from_stack(state, 1)?;
+    let settings = serde_json::from_str(&json).map_err(|error| runtime_error(error.to_string()))?;
+    borrow_state_mut(state)?.commentator_match.settings = settings;
     Ok(0)
+}
+
+fn project(state: &mut LuaState, value: impl FnOnce(&Settings) -> Val) -> LuaResult<u32> {
+    let result = value(&borrow_state(state)?.commentator_match.settings);
+    state.push(result);
+    Ok(1)
 }
 
 /// The getter and the setter of each numeric setting.
@@ -73,11 +78,11 @@ macro_rules! number_settings {
     ($($getter:literal, $setter:literal, $field:ident;)*) => {
         &[$(
             ($getter, |state: &mut LuaState| {
-                project(state, |o| Val::Num(o.commentator_readings.$field))
+                project(state, |settings| Val::Num(settings.$field))
             }),
             ($setter, |state: &mut LuaState| {
                 let value = f64::from_stack(state, 1)?;
-                borrow_state_mut(state)?.scenario_observations.commentator_readings.$field = value;
+                borrow_state_mut(state)?.commentator_match.settings.$field = value;
                 Ok(0)
             }),
         )*]
@@ -126,90 +131,77 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn commentator_mode(state: &mut LuaState) -> LuaResult<u32> {
-    project(state, |o| Val::Num(f64::from(o.commentator_readings.mode)))
+    project(state, |settings| Val::Num(f64::from(settings.mode)))
 }
 
 fn max_players_per_team(state: &mut LuaState) -> LuaResult<u32> {
-    project(state, |o| {
-        Val::Num(f64::from(o.commentator_readings.max_players_per_team))
+    project(state, |settings| {
+        Val::Num(f64::from(settings.max_players_per_team))
     })
 }
 
 fn max_teams(state: &mut LuaState) -> LuaResult<u32> {
-    project(state, |o| {
-        Val::Num(f64::from(o.commentator_readings.max_teams))
-    })
+    project(state, |settings| Val::Num(f64::from(settings.max_teams)))
 }
 
 fn map_count(state: &mut LuaState) -> LuaResult<u32> {
-    project(state, |o| {
-        Val::Num(f64::from(o.commentator_readings.map_count))
-    })
+    project(state, |settings| Val::Num(f64::from(settings.map_count)))
 }
 
 fn camera_collision(state: &mut LuaState) -> LuaResult<u32> {
-    project(state, |o| {
-        Val::Bool(o.commentator_readings.camera_collision)
-    })
+    project(state, |settings| Val::Bool(settings.camera_collision))
 }
 
 /// A spectator's setting: without the spectator context the call changes nothing.
-fn set_spectator_flag(
-    state: &mut LuaState,
-    write: fn(&mut CommentatorReadings, bool),
-) -> LuaResult<u32> {
+fn set_spectator_flag(state: &mut LuaState, write: fn(&mut Settings, bool)) -> LuaResult<u32> {
     let value = bool::from_stack(state, 1)?;
     let mut sim = borrow_state_mut(state)?;
     if sim.spectating {
-        write(&mut sim.scenario_observations.commentator_readings, value);
+        write(&mut sim.commentator_match.settings, value);
     }
     Ok(0)
 }
 
 fn set_camera_collision(state: &mut LuaState) -> LuaResult<u32> {
-    set_spectator_flag(state, |readings, value| readings.camera_collision = value)
+    set_spectator_flag(state, |settings, value| settings.camera_collision = value)
 }
 
 fn set_smooth_follow(state: &mut LuaState) -> LuaResult<u32> {
-    set_spectator_flag(state, |readings, value| readings.smooth_follow = value)
+    set_spectator_flag(state, |settings, value| settings.smooth_follow = value)
 }
 
 fn smooth_follow(state: &mut LuaState) -> LuaResult<u32> {
     if !borrow_state(state)?.spectating {
         return Ok(0);
     }
-    project(state, |o| Val::Bool(o.commentator_readings.smooth_follow))
+    project(state, |settings| Val::Bool(settings.smooth_follow))
 }
 
 fn use_smart_camera(state: &mut LuaState) -> LuaResult<u32> {
-    project(state, |o| {
-        Val::Bool(o.commentator_readings.use_smart_camera)
-    })
+    project(state, |settings| Val::Bool(settings.use_smart_camera))
 }
 
 /// A change from off to on also clears the lock.
 fn set_use_smart_camera(state: &mut LuaState) -> LuaResult<u32> {
     let is_used = bool::from_stack(state, 1)?;
     let mut sim = borrow_state_mut(state)?;
-    let readings = &mut sim.scenario_observations.commentator_readings;
-    if is_used && !readings.use_smart_camera {
-        readings.smart_camera_locked = false;
+    let settings = &mut sim.commentator_match.settings;
+    if is_used && !settings.use_smart_camera {
+        settings.smart_camera_locked = false;
     }
-    readings.use_smart_camera = is_used;
+    settings.use_smart_camera = is_used;
     Ok(0)
 }
 
 fn smart_camera_locked(state: &mut LuaState) -> LuaResult<u32> {
-    project(state, |o| {
-        Val::Bool(o.commentator_readings.smart_camera_locked)
-    })
+    project(state, |settings| Val::Bool(settings.smart_camera_locked))
 }
 
 fn set_smart_camera_locked(state: &mut LuaState) -> LuaResult<u32> {
     let is_locked = bool::from_stack(state, 1)?;
     borrow_state_mut(state)?
-        .scenario_observations
-        .commentator_readings
+        .commentator_match
+        .settings
         .smart_camera_locked = is_locked;
     Ok(0)
 }
