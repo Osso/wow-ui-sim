@@ -395,15 +395,10 @@ fn target_unit_auras(sim: &crate::lua_api::state::SimState, filter: AuraFilter) 
     if target.guid == crate::lua_api::state::SEEDED_LOCAL_CHARACTER_GUID {
         return matching_auras(&sim.player.buffs, filter);
     }
-    if let Some(index) = party_index_for_guid(sim, &target.guid) {
+    if let Some(index) = super::unit_misc::party_index_for_guid(sim, &target.guid) {
         return party_member_auras(sim, index, filter);
     }
     matching_auras(&sim.target_auras, filter)
-}
-
-fn party_index_for_guid(sim: &crate::lua_api::state::SimState, guid: &str) -> Option<usize> {
-    (0..sim.party_members.len())
-        .find(|&index| crate::lua_api::globals::unit_misc::party_guid_for_index(index) == guid)
 }
 
 /// INFERRED token identity and live ownership timing; never mutates stored AuraInfo.

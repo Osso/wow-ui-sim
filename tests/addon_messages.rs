@@ -36,6 +36,7 @@ fn set_group(env: &WowLuaEnv, members: usize) {
             faction_group: None,
             #[cfg(feature = "client-retail")]
             pvp: None,
+            guid: format!("Player-0000-{:08}", index + 2),
             name: format!("MessageMember{index}"),
             name_cached: true,
             connected: true,

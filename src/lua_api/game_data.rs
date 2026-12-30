@@ -31,6 +31,8 @@ pub struct PartyMember {
     /// INFERRED: R88dl (native evidence pending) — supplied PvP state; absent means false.
     #[cfg(feature = "retail-12-1-5")]
     pub pvp: Option<bool>,
+    /// The identity of the person. It stays when the slot changes.
+    pub guid: String,
     pub name: String,
     /// Whether the member's name is available in the name cache.
     /// INFERRED initialization: existing named fixtures start cached (true).
@@ -378,14 +380,14 @@ fn damage_explicit_unit(
 }
 
 fn heal_explicit_unit(sim: &mut super::state::SimState, guid: &str, amount: i32) -> Option<String> {
-    use super::globals::unit_misc::{guid_for_unit, party_guid_for_index};
+    use super::globals::unit_misc::{guid_for_unit, party_index_for_guid};
     if guid == guid_for_unit(sim, "player") {
         let token = heal_player(sim, amount)?;
         let health = sim.player.health;
         sync_target_health(sim, guid, health);
         return Some(token);
     }
-    let index = (0..sim.party_members.len()).find(|&index| party_guid_for_index(index) == guid);
+    let index = party_index_for_guid(sim, guid);
     let Some(index) = index.filter(|_| sim.party_group_active) else {
         return heal_friendly_target(sim, guid, amount);
     };
@@ -681,6 +683,14 @@ pub fn default_party() -> Vec<PartyMember> {
         .collect()
 }
 
+/// The GUID of a person that only the name describes. The same name gives the same person.
+pub(crate) fn guid_for_player_name(name: &str) -> String {
+    use std::hash::{DefaultHasher, Hash, Hasher};
+    let mut hasher = DefaultHasher::new();
+    name.hash(&mut hasher);
+    format!("Player-0000-{:08X}", hasher.finish() as u32)
+}
+
 fn make_default_party_member(
     index: usize,
     (name, race_index, class_index, health_max, mana): PartyFixture<'_>,
@@ -693,6 +703,7 @@ fn make_default_party_member(
         faction_group: None,
         #[cfg(feature = "retail-12-1-5")]
         pvp: None,
+        guid: format!("Player-0000-{:08}", index + 2),
         name: name.to_string(),
         name_cached: true,
         connected: true,

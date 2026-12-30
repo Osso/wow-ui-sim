@@ -10,6 +10,7 @@ Public `UnitGUID` exposes existing modeled identities through `src/lua_api/globa
 - [x] Let GUID-truthiness visibility guards hide frames without a modeled unit identity and show frames with a player identity.
 
 These are bounded simulator contracts corroborated by Wowless's `data/impl/UnitGUID.lua` (`unit and unit.guid or nil`). Cached retail and Mists `Blizzard_Deprecated_ArenaUI/Deprecated_ArenaUI.lua` use `UnitGUID(self.unit)` to gate visibility. Its remote-update comment also shows why native GUID availability must not be universally equated with `UnitExists`; the simulator has no remote arena identity model. No native-client probe establishes this slice.
+- [x] A group member keeps its GUID when another member leaves and the slots move. `PartyMember::guid` is the identity; `partyN` and `raidN` read it from the member in the slot. A member that only a name describes gets its GUID from the name. Test: `tests/group_verbs.rs::a_member_keeps_its_guid_when_another_member_leaves`.
 
 ## How it works
 

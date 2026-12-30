@@ -146,6 +146,23 @@ fn remove_from_party_unknown_name_is_noop() {
     assert_eq!(env.state().borrow().party_members.len(), before);
 }
 
+#[test]
+fn a_member_keeps_its_guid_when_another_member_leaves() {
+    let env = env();
+    env.exec(
+        r#"
+        A_Admin.SetPartySize(3)
+        local name, guid = UnitName("party2"), UnitGUID("party2")
+        RemoveFromParty(UnitName("party1"))
+        assert(UnitName("party1") == name and UnitGUID("party1") == guid)
+        assert(UnitTokenFromGUID == nil or UnitTokenFromGUID(guid) == "party1")
+        InviteToGroup("Newcomer")
+        assert(UnitGUID("party3") ~= UnitGUID("party1") and UnitGUID("party3") ~= UnitGUID("party2"))
+        "#,
+    )
+    .unwrap();
+}
+
 // ── UninviteUnit / KickUnit ───────────────────────────────────────────────────
 
 #[test]

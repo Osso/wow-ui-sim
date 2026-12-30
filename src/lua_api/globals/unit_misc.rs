@@ -376,8 +376,9 @@ pub(crate) fn guid_for_unit(sim: &crate::lua_api::state::SimState, unit: &str) -
         "target" => target_guid(sim),
         "focus" => focus_guid(sim),
         other => super::unit_api::active_group_member_index(sim, other)
-            .map(party_guid_for_index)
-            .or_else(|| party_guid_for_unit(other))
+            .or_else(|| super::unit_api::parse_party_index(other))
+            .and_then(|index| sim.party_members.get(index))
+            .map(|member| member.guid.clone())
             .unwrap_or_else(|| UNKNOWN_CREATURE_GUID.to_string()),
     }
 }
@@ -396,12 +397,13 @@ fn focus_guid(sim: &crate::lua_api::state::SimState) -> String {
         .unwrap_or_else(|| UNKNOWN_CREATURE_GUID.to_string())
 }
 
-pub(crate) fn party_guid_for_index(index: usize) -> String {
-    format!("Player-0000-000000{:02}", index + 2)
-}
-
-fn party_guid_for_unit(unit: &str) -> Option<String> {
-    crate::lua_api::globals::unit_api::parse_party_index(unit).map(party_guid_for_index)
+pub(crate) fn party_index_for_guid(
+    sim: &crate::lua_api::state::SimState,
+    guid: &str,
+) -> Option<usize> {
+    sim.party_members
+        .iter()
+        .position(|member| member.guid == guid)
 }
 
 fn target_or_focus_token_from_guid(
@@ -436,10 +438,7 @@ fn party_token_from_guid(sim: &crate::lua_api::state::SimState, guid: &str) -> O
     if sim.identity_secret_guids.contains(guid) {
         return None;
     }
-    sim.party_members.iter().enumerate().find_map(|(idx, _)| {
-        let party_guid = format!("Player-0000-000000{:02}", idx + 2);
-        (party_guid == guid).then(|| format!("party{}", idx + 1))
-    })
+    party_index_for_guid(sim, guid).map(|index| format!("party{}", index + 1))
 }
 
 pub(crate) fn unit_token_for_guid(

@@ -32,10 +32,5 @@ pub(crate) fn identity_is_secret(sim: &SimState, unit: &str) -> bool {
 }
 
 fn is_group_member(sim: &SimState, guid: &str) -> bool {
-    sim.party_group_active
-        && sim
-            .party_members
-            .iter()
-            .enumerate()
-            .any(|(index, _)| guid == super::super::unit_misc::party_guid_for_index(index))
+    sim.party_group_active && super::super::unit_misc::party_index_for_guid(sim, guid).is_some()
 }

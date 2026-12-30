@@ -94,6 +94,7 @@ fn seed_party(env: &WowLuaEnv) {
         faction_group: None,
         #[cfg(feature = "client-retail")]
         pvp: None,
+        guid: "Player-0000-00000002".into(),
         name: "RafFriend".into(),
         name_cached: true,
         connected: true,

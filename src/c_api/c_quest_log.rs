@@ -827,7 +827,7 @@ pub(crate) fn unit_is_on_quest(
     quest_id: i32,
 ) -> bool {
     use crate::lua_api::globals::unit_misc::{
-        existing_guid_for_unit, guid_for_unit, party_guid_for_index,
+        existing_guid_for_unit, guid_for_unit, party_index_for_guid,
     };
 
     let log = &sim.quest_log_entries;
@@ -837,8 +837,7 @@ pub(crate) fn unit_is_on_quest(
     if guid == guid_for_unit(sim, "player") {
         return log.entries.iter().any(|entry| entry.quest_id == quest_id);
     }
-    let in_party = (0..sim.party_members.len()).any(|index| party_guid_for_index(index) == guid);
-    in_party
+    party_index_for_guid(sim, &guid).is_some()
         && log
             .party_quest_ids
             .get(&guid)

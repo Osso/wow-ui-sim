@@ -51,6 +51,7 @@ fn synthesize_party_member(name: String) -> PartyMember {
         faction_group: None,
         #[cfg(feature = "retail-12-1-5")]
         pvp: None,
+        guid: crate::lua_api::game_data::guid_for_player_name(&name),
         name,
         name_cached: true,
         connected: true,

@@ -354,6 +354,7 @@ fn seed_group(env: &WowLuaEnv, count: usize, local_leader: bool) {
             faction_group: None,
             #[cfg(feature = "client-retail")]
             pvp: None,
+            guid: format!("Player-0000-{:08}", index + 2),
             name: format!("Member{index}"),
             name_cached: true,
             connected: true,

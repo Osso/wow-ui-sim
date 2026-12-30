@@ -199,6 +199,7 @@ fn classification_party(helpful: AuraInfo, harmful: AuraInfo) -> PartyMember {
         faction_group: None,
         #[cfg(feature = "retail-12-1-5")]
         pvp: None,
+        guid: "Player-0000-00000002".into(),
         name: "Aura fixture party member".into(),
         name_cached: true,
         connected: true,

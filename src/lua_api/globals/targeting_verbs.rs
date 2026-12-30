@@ -294,8 +294,7 @@ pub(crate) fn target_snapshot_for_guid(sim: &SimState, guid: &str) -> Option<Tar
     {
         return Some(unit.clone());
     }
-    (0..sim.party_members.len())
-        .find(|&index| super::unit_misc::party_guid_for_index(index) == guid)
+    super::unit_misc::party_index_for_guid(sim, guid)
         .and_then(|index| resolve_party_token(sim, &format!("party{}", index + 1)))
 }
 

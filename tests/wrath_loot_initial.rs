@@ -387,6 +387,7 @@ fn loot_friend() -> wow_ui_sim::lua_api::state::PartyMember {
         faction_group: None,
         #[cfg(feature = "client-retail")]
         pvp: None,
+        guid: "Player-0000-00000002".into(),
         name: "LootFriend".into(),
         name_cached: true,
         connected: true,

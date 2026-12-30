@@ -9,7 +9,7 @@ pub(crate) mod supplemental;
 use crate::c_api::helpers::{ensure_namespace, read_untainted_signed32_argument};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::WowLuaEnv;
-use crate::lua_api::globals::unit_misc::{existing_guid_for_unit, party_guid_for_index};
+use crate::lua_api::globals::unit_misc::{existing_guid_for_unit, party_index_for_guid};
 use crate::lua_api::globals::unit_probes::resolve_unit_is_player;
 use crate::lua_api::methods::{borrow_state, table_set_static, val_to_string};
 use crate::lua_api::state::SimState;
@@ -145,12 +145,7 @@ fn represented_guid_is_player(sim: &SimState, guid: &str) -> bool {
     ["player", "target", "focus"].into_iter().any(|unit| {
         resolve_unit_is_player(sim, unit)
             && existing_guid_for_unit(sim, unit).as_deref() == Some(guid)
-    }) || (sim.party_group_active
-        && sim
-            .party_members
-            .iter()
-            .enumerate()
-            .any(|(index, _)| party_guid_for_index(index) == guid))
+    }) || (sim.party_group_active && party_index_for_guid(sim, guid).is_some())
 }
 
 #[cfg(feature = "client-wowforever")]

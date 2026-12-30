@@ -97,6 +97,7 @@ mod retail {
             faction_group: None,
             #[cfg(feature = "retail-12-1-5")]
             pvp: None,
+            guid: "Player-0000-00000002".into(),
             name: "Empty Focus Member".into(),
             name_cached: true,
             connected: true,

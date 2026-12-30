@@ -195,11 +195,8 @@ pub(super) fn is_guid_in_group(state: &mut LuaState) -> LuaResult<u32> {
         if category == HOME_CATEGORY {
             sim.party_group_active
                 && (guid == SEEDED_LOCAL_CHARACTER_GUID
-                    || sim
-                        .party_members
-                        .iter()
-                        .enumerate()
-                        .any(|(index, _)| super::party_member_guid(index) == guid))
+                    || crate::lua_api::globals::unit_misc::party_index_for_guid(&sim, &guid)
+                        .is_some())
         } else {
             sim.party_category_guids
                 .get(&category)

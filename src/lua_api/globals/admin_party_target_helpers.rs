@@ -59,13 +59,15 @@ pub(super) fn make_target_info(
 /// gives each member its own name, because group code keys members by name
 /// (Wrath `FrameXML/SecureTemplates.lua:938-939`).
 fn default_party_member(slot: usize) -> PartyMember {
+    let name = format!("Member{slot}");
     PartyMember {
         raid_subgroup: None,
         map_position: None,
         faction_group: None,
         #[cfg(feature = "retail-12-1-5")]
         pvp: None,
-        name: format!("Member{slot}"),
+        guid: crate::lua_api::game_data::guid_for_player_name(&name),
+        name,
         name_cached: true,
         connected: true,
         race_index: None,

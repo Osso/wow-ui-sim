@@ -20,6 +20,7 @@ fn party_member() -> PartyMember {
         faction_group: None,
         #[cfg(feature = "client-retail")]
         pvp: None,
+        guid: "Player-0000-00000002".into(),
         name: "PartyMember".into(),
         name_cached: true,
         connected: true,

@@ -723,19 +723,12 @@ fn c_party_info_is_guid_in_group(state: &mut LuaState) -> LuaResult<u32> {
             let sim = borrow_state(state)?;
             sim.party_group_active
                 && (guid == SEEDED_LOCAL_CHARACTER_GUID
-                    || sim
-                        .party_members
-                        .iter()
-                        .enumerate()
-                        .any(|(index, _)| party_member_guid(index) == guid))
+                    || crate::lua_api::globals::unit_misc::party_index_for_guid(&sim, &guid)
+                        .is_some())
         };
         state.push(Val::Bool(is_member));
         Ok(1)
     }
-}
-
-fn party_member_guid(index: usize) -> String {
-    format!("Player-0000-000000{:02}", index + 2)
 }
 
 #[cfg(not(feature = "retail-12-0-7"))]

@@ -7,7 +7,6 @@
 use std::collections::BTreeMap;
 
 use crate::lua_api::game_data::PartyMember;
-use crate::lua_api::globals::unit_misc::party_guid_for_index;
 use crate::lua_api::state::SimState;
 use crate::lua_api::state_types::{BnetFriend, SEEDED_LOCAL_CHARACTER_GUID, SocialFriend};
 
@@ -56,7 +55,6 @@ fn collect_candidates(sim: &SimState) -> Vec<Candidate> {
         .party_members
         .iter()
         .take(party_count)
-        .enumerate()
         .filter_map(party_candidate);
     let mut identities: BTreeMap<String, Candidate> = BTreeMap::new();
     for (guid, candidate) in friends.chain(party) {
@@ -99,7 +97,7 @@ fn friend_candidate(friend: &SocialFriend) -> Option<(String, Candidate)> {
     Some((friend.guid.clone(), candidate))
 }
 
-fn party_candidate((index, member): (usize, &PartyMember)) -> Option<(String, Candidate)> {
+fn party_candidate(member: &PartyMember) -> Option<(String, Candidate)> {
     if !member.name_cached {
         return None;
     }
@@ -108,7 +106,7 @@ fn party_candidate((index, member): (usize, &PartyMember)) -> Option<(String, Ca
         name: member.name.clone(),
         flags: FLAG_IN_GROUP | online,
     };
-    Some((party_guid_for_index(index), candidate))
+    Some((member.guid.clone(), candidate))
 }
 
 fn cvar_enabled(sim: &SimState, name: &str) -> bool {

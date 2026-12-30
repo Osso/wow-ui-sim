@@ -3,7 +3,6 @@ use super::builders::{empty_tooltip, push_plain_line, push_tooltip_line, stamp_d
 use super::spell::tooltip_for_spell_id;
 use crate::lua_api::game_data::CLASS_LABELS;
 use crate::lua_api::globals::unit_api::{active_group_member_index, canonical_unit};
-use crate::lua_api::globals::unit_misc::party_guid_for_index;
 use crate::lua_api::methods::{borrow_state, create_string, table_get, table_set};
 use crate::lua_api::state::{
     PartyMember, PlayerState, RACE_DATA, SEEDED_LOCAL_CHARACTER_GUID, SimState, TargetInfo,
@@ -124,7 +123,7 @@ pub(crate) fn unit_guid(state: &LuaState, unit: &str) -> Option<String> {
             .as_ref()
             .map(|target| target.guid.clone()),
         "focus" => sim.current_focus.as_ref().map(|target| target.guid.clone()),
-        other => active_group_member_index(&sim, other).map(party_guid_for_index),
+        other => active_party_member(&sim, other).map(|member| member.guid.clone()),
     }
 }
 

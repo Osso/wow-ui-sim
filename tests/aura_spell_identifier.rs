@@ -34,6 +34,7 @@ fn fixture_party() -> PartyMember {
         faction_group: None,
         #[cfg(feature = "retail-12-1-5")]
         pvp: None,
+        guid: "Player-0000-00000002".into(),
         name: "Aura lookup fixture member".into(),
         name_cached: true,
         connected: true,
