@@ -1092,7 +1092,7 @@ fn purchase_all_ranks_can_ignore_the_cost() {
             node = find(buyable)
         end
         local unpaid = assert(find(function(info)
-            return info.isAvailable and info.meetsEdgeRequirements and info.ranksPurchased < info.maxRanks
+            return info.isAvailable and info.meetsEdgeRequirements and info.currentRank < info.maxRanks
         end), "no open node without points")
         local before = C_Traits.GetNodeInfo(config, unpaid).ranksPurchased
         assert(C_Traits.PurchaseAllRanks(config, unpaid, false))
