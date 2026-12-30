@@ -1,5 +1,12 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+/// Two trees with a trait system in the catalogue of the client.
+const AFFIX_TREES: [u32; 2] = if cfg!(feature = "client-wowforever") {
+    [1066, 1118]
+} else {
+    [1262, 1141]
+};
+
 const DELVES_UI_SCRIPT: &str = r#"
     if C_DelvesUI.GetDelveEntranceHeaderString() ~= "Fungal Folly" then
         return "wrong_header"
@@ -24,12 +31,12 @@ const DELVES_UI_SCRIPT: &str = r#"
     if C_DelvesUI.GetTieredEntranceOptionalAffixTraitTreeID() ~= nil then
         return "unsupplied_optional_affix_tree"
     end
-    A_Admin.SetTieredEntranceAffixTree(1262)
-    if C_DelvesUI.GetTieredEntranceOptionalAffixTraitTreeID() ~= 1262 then
+    A_Admin.SetTieredEntranceAffixTree(firstAffixTree)
+    if C_DelvesUI.GetTieredEntranceOptionalAffixTraitTreeID() ~= firstAffixTree then
         return "wrong_first_optional_affix_tree"
     end
-    A_Admin.SetTieredEntranceAffixTree(1141)
-    if C_DelvesUI.GetTieredEntranceOptionalAffixTraitTreeID() ~= 1141 then
+    A_Admin.SetTieredEntranceAffixTree(secondAffixTree)
+    if C_DelvesUI.GetTieredEntranceOptionalAffixTraitTreeID() ~= secondAffixTree then
         return "wrong_second_optional_affix_tree"
     end
     A_Admin.SetTieredEntranceAffixTree(nil)
@@ -115,6 +122,11 @@ fn delves_ui_entrance_methods_use_seeded_tier_state() {
         .eval("return C_DelvesUI.GetDelveEntranceBackgroundWidgetSetID()")
         .unwrap();
     assert_eq!(actual_set, expected_set);
+    let [first, second] = AFFIX_TREES;
+    env.exec(&format!(
+        "firstAffixTree, secondAffixTree = {first}, {second}"
+    ))
+    .unwrap();
     let result: String = env
         .eval(DELVES_UI_SCRIPT)
         .expect("seeded C_DelvesUI methods should be queryable");
