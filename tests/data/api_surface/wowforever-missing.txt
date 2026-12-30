@@ -29,29 +29,22 @@ C_AccountServices.RequestPreferredPlaySettings # not-yet: wowless 71427 only
 C_AccountServices.SetPreferredPlaySettings # not-yet: wowless 71427 only
 C_ActionBar.FindAssistedCombatActionButtons # not-yet
 C_ActionBar.IsHighestSpellRank # not-yet: wowless 71427 only
-C_AddOnProfiler.AddMeasuredCallEvent # not-yet
-C_AddOnProfiler.MeasureCall # not-yet
 C_AddOns.ResetDisabledAddOns # not-yet
 C_ArtifactUI.ClearForgeCamera # intentionally-unsupported: 3D camera/model
 C_ArtifactUI.GetRespecArtifactArtInfo # not-yet
 C_ArtifactUI.GetRespecArtifactInfo # not-yet
 C_ArtifactUI.SetForgeCamera # intentionally-unsupported: 3D camera/model
-C_AuctionHouse.ReplicateItems # not-yet
 C_AuctionHouse.SearchForItemKeys # not-yet
 C_AuraContainerUtil.ProcessCustomAuraButtonCasterNameOptions # not-yet
-C_AzeriteItem.IsAzeriteItemByID # not-yet
 C_BarberShopInternal.SetQAMode # not-yet
 C_BattleNet.BNCheckBattleTagInviteToRecentAlly # not-yet
 C_BattleNet.GetDefaultTitleWhisperTarget # not-yet: wowless 71427 only
 C_BattleNet.IsGameAccountOnSameRealm # not-yet: wowless 71427 only
 C_BlizzCon2026.SetExperience # not-yet
 C_CatalogShop.BulkPurchaseProducts # not-yet
-C_CatalogShop.BulkRefundDecors # not-yet
 C_CatalogShop.GetAvailableTransmogRaceInfos # not-yet
 C_CatalogShop.OpenCatalogShopInteractionFromHouse # not-yet: temporary Lua workaround
 C_CatalogShop.OpenCatalogShopInteractionFromShop # not-yet: temporary Lua workaround
-C_CatalogShop.RefreshRefundableDecors # not-yet
-C_CatalogShop.StartHousingVCPurchaseConfirmation # not-yet
 C_ChallengeMode.GetGuildLeaders # not-yet
 C_ChallengeMode.GetKeystoneLevelRarityColor # not-yet
 C_ChallengeMode.GetSpecificDungeonOverallScoreRarityColor # not-yet
@@ -61,156 +54,28 @@ C_CharacterServices.ArePaidCharacterTransfersBetweenBnetAccountsEnabled # not-ye
 C_CharacterServices.AssignFCMDistribution # not-yet: wowless 71427 only
 C_CharacterServices.AssignHCTDistribution # not-yet: wowless 71427 only
 C_CharacterServices.AssignNameChangeDistribution # not-yet: wowless 71427 only
-C_CharacterServices.AssignPCTDistribution # not-yet: temporary Lua workaround; wowless 71427 only
 C_CharacterServices.AssignRaceOrFactionChangeDistribution # not-yet: wowless 71427 only
-C_CharacterServices.AssignUpgradeDistribution # not-yet: temporary Lua workaround; wowless 71427 only
 C_CharacterServices.CapitalizeCharName # not-yet: wowless 71427 only
-C_CharacterServices.GetCharacterServiceDisplayData # not-yet: temporary Lua workaround; wowless 71427 only
 C_CharacterServices.GetCharacterServiceDisplayDataByVASType # not-yet: wowless 71427 only
-C_CharacterServices.GetCharacterServiceDisplayInfo # not-yet: temporary Lua workaround; wowless 71427 only
 C_CharacterServices.GetHardcoreTransferSuperDistrictDestinations # not-yet: wowless 71427 only
 C_CharacterServices.GetPaidCharacterTransferSuperDistrictDestinations # not-yet: wowless 71427 only
-C_CharacterServices.GetVASDistributions # not-yet: temporary Lua workaround; wowless 71427 only
-C_CharacterServices.HasRequiredBoostForClassTrial # not-yet: temporary Lua workaround; wowless 71427 only
 C_CharacterServices.HasRequiredBoostForUnrevoke # not-yet: wowless 71427 only
 C_CharacterServices.IsRealmlessRealmSelectionEnabled # not-yet: wowless 71427 only
-C_ChatInfo.RequestCanLocalWhisperTarget # not-yet
 C_ClassTalents.DeleteConfig # not-yet
 C_ClassTalents.ImportLoadout # not-yet
 C_ClassTalents.RenameConfig # not-yet
-C_ClassTalents.SaveConfig # not-yet
 C_ClassTalents.SetUsesSharedActionBars # not-yet
 C_ClassTalents.ViewLoadout # not-yet
-C_Club.CanResolvePlayerLocationFromClubMessageData # not-yet
-C_Club.DestroyMessage # not-yet
-C_Club.EditMessage # not-yet
 C_Club.GetAvatarIdList # not-yet
-C_Club.GetInfoFromLastCommunityChatLine # not-yet
-C_Club.GetMessagesInRange # not-yet
-C_Club.SendCharacterInvitation # not-yet
 C_Club.SetCommunityID # not-yet
-C_Club.UnfocusMembers # not-yet
 C_ClubFinder.CheckAllPlayerApplicantSettings # not-yet
 C_ClubFinder.ClearAllFinderCache # not-yet
 C_ClubFinder.ClearClubApplicantsCache # not-yet
 C_ClubFinder.ClearClubFinderPostingsCache # not-yet
-C_ClubFinder.GetRecruitingClubInfoFromFinderGUID # not-yet
 C_CombatLogInternal.GetCurrentEventInfo # intentionally-unsupported: absent in the client, only documented
 C_CombatLogSecure.AddEventFilter # not-yet: temporary Lua workaround
 C_CombatLogSecure.ClearEventFilters # not-yet: temporary Lua workaround
-C_Commentator.AddPlayerOverrideName # not-yet
-C_Commentator.AddTrackedDefensiveAuras # not-yet
-C_Commentator.AddTrackedOffensiveAuras # not-yet
-C_Commentator.AreTeamsSwapped # not-yet
-C_Commentator.AssignPlayerToTeam # not-yet
-C_Commentator.AssignPlayersToTeam # not-yet
-C_Commentator.AssignPlayersToTeamInCurrentInstance # not-yet
-C_Commentator.CanUseCommentatorCheats # not-yet
-C_Commentator.ClearCameraTarget # intentionally-unsupported: 3D camera/model
-C_Commentator.ClearFollowTarget # not-yet
-C_Commentator.ClearLookAtTarget # not-yet
-C_Commentator.EnterInstance # not-yet
-C_Commentator.ExitInstance # not-yet
-C_Commentator.FindSpectatedUnit # not-yet
-C_Commentator.FindTeamNameInDirectory # not-yet
-C_Commentator.FlushCommentatorHistory # not-yet
-C_Commentator.FollowPlayer # not-yet
-C_Commentator.FollowUnit # not-yet
-C_Commentator.ForceFollowTransition # not-yet
-C_Commentator.GetAdditionalCameraWeight # intentionally-unsupported: 3D camera/model
-C_Commentator.GetAdditionalCameraWeightByToken # intentionally-unsupported: 3D camera/model
-C_Commentator.GetAllPlayerOverrideNames # not-yet
-C_Commentator.GetCamera # intentionally-unsupported: 3D camera/model
-C_Commentator.GetCameraCollision # intentionally-unsupported: 3D camera/model
-C_Commentator.GetCameraPosition # intentionally-unsupported: 3D camera/model
-C_Commentator.GetCombatEventInfo # not-yet
-C_Commentator.GetCommentatorMatchDataState # not-yet
-C_Commentator.GetCurrentMapID # not-yet
-C_Commentator.GetIndirectSpellID # not-yet
-C_Commentator.GetInstanceInfo # not-yet
-C_Commentator.GetMapInfo # not-yet
-C_Commentator.GetMatchDuration # not-yet
-C_Commentator.GetNumPlayers # not-yet
-C_Commentator.GetPlayerAuraInfo # not-yet
-C_Commentator.GetPlayerAuraInfoByUnit # not-yet
-C_Commentator.GetPlayerCooldownInfo # not-yet
-C_Commentator.GetPlayerCooldownInfoByUnit # not-yet
-C_Commentator.GetPlayerCrowdControlInfo # not-yet
-C_Commentator.GetPlayerData # not-yet
-C_Commentator.GetPlayerFlagInfo # not-yet
-C_Commentator.GetPlayerFlagInfoByUnit # not-yet
-C_Commentator.GetPlayerItemCooldownInfo # not-yet
-C_Commentator.GetPlayerItemCooldownInfoByUnit # not-yet
-C_Commentator.GetPlayerSpellCharges # not-yet
-C_Commentator.GetPlayerSpellChargesByUnit # not-yet
-C_Commentator.GetSmoothFollowTransitioning # not-yet
-C_Commentator.GetStartLocation # not-yet
-C_Commentator.GetTeamColor # not-yet
-C_Commentator.GetTimeLeftInMatch # not-yet
-C_Commentator.GetTrackedSpellID # not-yet
-C_Commentator.GetTrackedSpells # not-yet
-C_Commentator.GetTrackedSpellsByUnit # not-yet
-C_Commentator.GetUnitData # not-yet
-C_Commentator.GetWargameInfo # not-yet
-C_Commentator.HasTrackedAuras # not-yet
-C_Commentator.IsSmartCameraLocked # intentionally-unsupported: 3D camera/model
-C_Commentator.IsTrackedDefensiveAura # not-yet
-C_Commentator.IsTrackedOffensiveAura # not-yet
-C_Commentator.IsTrackedSpell # not-yet
-C_Commentator.IsTrackedSpellByUnit # not-yet
-C_Commentator.IsUsingSmartCamera # intentionally-unsupported: 3D camera/model
-C_Commentator.LookAtPlayer # not-yet
-C_Commentator.RemoveAllOverrideNames # not-yet
-C_Commentator.RemovePlayerOverrideName # not-yet
-C_Commentator.RequestPlayerCooldownInfo # not-yet
-C_Commentator.ResetFoVTarget # not-yet
-C_Commentator.ResetSettings # not-yet
-C_Commentator.ResetTrackedAuras # not-yet
 C_Commentator.SendAddonMessageLogged # not-yet
-C_Commentator.SetAdditionalCameraWeight # intentionally-unsupported: 3D camera/model
-C_Commentator.SetAdditionalCameraWeightByToken # intentionally-unsupported: 3D camera/model
-C_Commentator.SetBlocklistedAuras # not-yet
-C_Commentator.SetBlocklistedCooldowns # not-yet
-C_Commentator.SetBlocklistedItemCooldowns # not-yet
-C_Commentator.SetCamera # intentionally-unsupported: 3D camera/model
-C_Commentator.SetCameraCollision # intentionally-unsupported: 3D camera/model
-C_Commentator.SetCameraPosition # intentionally-unsupported: 3D camera/model
-C_Commentator.SetCheatsEnabled # not-yet
-C_Commentator.SetDistanceBeforeForcedHorizontalConvergence # not-yet
-C_Commentator.SetDurationToForceHorizontalConvergence # not-yet
-C_Commentator.SetExcludeDistance # not-yet
-C_Commentator.SetHardlockWeight # not-yet
-C_Commentator.SetHorizontalAngleThresholdToSmooth # not-yet
-C_Commentator.SetLookAtLerpAmount # not-yet
-C_Commentator.SetMapAndInstanceIndex # not-yet
-C_Commentator.SetMoveSpeed # not-yet
-C_Commentator.SetMsToHoldForHorizontalMovement # not-yet
-C_Commentator.SetMsToHoldForVerticalMovement # not-yet
-C_Commentator.SetMsToSmoothHorizontalChange # not-yet
-C_Commentator.SetMsToSmoothVerticalChange # not-yet
-C_Commentator.SetPositionLerpAmount # not-yet
-C_Commentator.SetRequestedDebuffCooldowns # not-yet
-C_Commentator.SetRequestedDefensiveCooldowns # not-yet
-C_Commentator.SetRequestedItemCooldowns # not-yet
-C_Commentator.SetRequestedOffensiveCooldowns # not-yet
-C_Commentator.SetSeriesScores # not-yet
-C_Commentator.SetSmartCameraLocked # intentionally-unsupported: 3D camera/model
-C_Commentator.SetSmoothFollowTransitioning # not-yet
-C_Commentator.SetSoftlockWeight # not-yet
-C_Commentator.SetSpeedFactor # not-yet
-C_Commentator.SetTargetHeightOffset # not-yet
-C_Commentator.SetUseSmartCamera # intentionally-unsupported: 3D camera/model
-C_Commentator.SnapCameraLookAtPoint # intentionally-unsupported: 3D camera/model
-C_Commentator.SpellUsesItemCharges # not-yet
-C_Commentator.StartWargame # not-yet
-C_Commentator.SwapTeamSides # not-yet
-C_Commentator.ToggleCheats # not-yet
-C_Commentator.UpdateMapInfo # not-yet
-C_Commentator.UpdatePlayerInfo # not-yet
-C_Commentator.ZoomIn # intentionally-unsupported: 3D camera/model
-C_Commentator.ZoomIn_Position # intentionally-unsupported: 3D camera/model
-C_Commentator.ZoomOut # intentionally-unsupported: 3D camera/model
-C_Commentator.ZoomOut_Position # intentionally-unsupported: 3D camera/model
 C_ConsoleScriptCollection.GetScriptData # not-yet
 C_CovenantPreview.GetCovenantInfoForPlayerChoiceResponseID # not-yet
 C_CurveUtil.EvaluateGameCurve # not-yet
@@ -227,7 +92,6 @@ C_EncounterJournal.SetPreviewMythicPlusLevel # not-yet
 C_EncounterJournal.SetPreviewPvpTier # not-yet
 C_FunctionContainers.CreateCallback # not-yet: temporary Lua workaround; wowless 71427 only
 C_GamePad.AddSDLMapping # not-yet
-C_Garrison.AddFollowerToMission # not-yet
 C_Garrison.AllowMissionStartAboveSoftCap # not-yet: wowless 71427 only
 C_Garrison.AreMissionFollowerRequirementsMet # not-yet: wowless 71427 only
 C_Garrison.AssignFollowerToBuilding # not-yet: wowless 71427 only
@@ -249,11 +113,6 @@ C_Garrison.CloseTalentNPC # not-yet: wowless 71427 only
 C_Garrison.CloseTradeskillCrafter # not-yet: wowless 71427 only
 C_Garrison.GenerateRecruits # not-yet: wowless 71427 only
 C_Garrison.GetAllBonusAbilityEffects # not-yet: wowless 71427 only
-C_Garrison.GetAutoMissionBoardState # not-yet
-C_Garrison.GetAutoMissionEnvironmentEffect # not-yet
-C_Garrison.GetAutoMissionTargetingInfo # not-yet
-C_Garrison.GetAutoMissionTargetingInfoForSpell # not-yet
-C_Garrison.GetAutoTroops # not-yet
 C_Garrison.GetAvailableRecruits # not-yet: wowless 71427 only
 C_Garrison.GetBasicMissionInfo # not-yet: wowless 71427 only
 C_Garrison.GetBuffedFollowersForMission # not-yet: wowless 71427 only
@@ -269,8 +128,6 @@ C_Garrison.GetBuildingsForSize # not-yet: wowless 71427 only
 C_Garrison.GetClassSpecCategoryInfo # not-yet: wowless 71427 only
 C_Garrison.GetCombatLogSpellInfo # not-yet
 C_Garrison.GetCompleteTalent # not-yet: wowless 71427 only
-C_Garrison.GetCurrentCypherEquipmentLevel # not-yet
-C_Garrison.GetCyphersToNextEquipmentLevel # not-yet
 C_Garrison.GetFollowerAbilities # not-yet: wowless 71427 only
 C_Garrison.GetFollowerAbilityAtIndex # not-yet: wowless 71427 only
 C_Garrison.GetFollowerAbilityAtIndexByID # not-yet: wowless 71427 only
@@ -283,8 +140,6 @@ C_Garrison.GetFollowerAbilityIsTrait # not-yet: wowless 71427 only
 C_Garrison.GetFollowerAbilityLink # not-yet: wowless 71427 only
 C_Garrison.GetFollowerAbilityName # not-yet: wowless 71427 only
 C_Garrison.GetFollowerActivationCost # not-yet: wowless 71427 only
-C_Garrison.GetFollowerAutoCombatSpells # not-yet
-C_Garrison.GetFollowerAutoCombatStats # not-yet
 C_Garrison.GetFollowerBiasForMission # not-yet: wowless 71427 only
 C_Garrison.GetFollowerClassSpec # not-yet: wowless 71427 only
 C_Garrison.GetFollowerClassSpecAtlas # not-yet: wowless 71427 only
@@ -300,7 +155,6 @@ C_Garrison.GetFollowerLevel # not-yet: wowless 71427 only
 C_Garrison.GetFollowerLevelXP # not-yet: wowless 71427 only
 C_Garrison.GetFollowerLink # not-yet: wowless 71427 only
 C_Garrison.GetFollowerLinkByID # not-yet: wowless 71427 only
-C_Garrison.GetFollowerMissionCompleteInfo # not-yet
 C_Garrison.GetFollowerMissionTimeLeft # not-yet: wowless 71427 only
 C_Garrison.GetFollowerMissionTimeLeftSeconds # not-yet: wowless 71427 only
 C_Garrison.GetFollowerModelItems # not-yet: wowless 71427 only
@@ -334,9 +188,7 @@ C_Garrison.GetLandingPageShipmentCount # not-yet: wowless 71427 only
 C_Garrison.GetLandingPageShipmentInfo # not-yet: wowless 71427 only
 C_Garrison.GetLandingPageShipmentInfoByContainerID # not-yet: wowless 71427 only
 C_Garrison.GetLooseShipments # not-yet: wowless 71427 only
-C_Garrison.GetMaxCypherEquipmentLevel # not-yet
 C_Garrison.GetMissionBonusAbilityEffects # not-yet: wowless 71427 only
-C_Garrison.GetMissionCompleteEncounters # not-yet
 C_Garrison.GetMissionCost # not-yet: wowless 71427 only
 C_Garrison.GetMissionDeploymentInfo # not-yet
 C_Garrison.GetMissionDisplayIDs # not-yet: wowless 71427 only
@@ -377,13 +229,10 @@ C_Garrison.GetShipmentReagentInfo # not-yet: wowless 71427 only
 C_Garrison.GetShipmentReagentItemLink # not-yet: wowless 71427 only
 C_Garrison.GetSpecChangeCost # not-yet: wowless 71427 only
 C_Garrison.GetTabForPlot # not-yet: wowless 71427 only
-C_Garrison.HasAdventures # not-yet
 C_Garrison.HasGarrison # not-yet: wowless 71427 only
 C_Garrison.HasShipyard # not-yet: wowless 71427 only
 C_Garrison.IsAboveFollowerSoftCap # not-yet: wowless 71427 only
-C_Garrison.IsEnvironmentCountered # not-yet
 C_Garrison.IsFollowerCollected # not-yet: wowless 71427 only
-C_Garrison.IsFollowerOnCompletedMission # not-yet
 C_Garrison.IsInvasionAvailable # not-yet: wowless 71427 only
 C_Garrison.IsMechanicFullyCountered # not-yet: wowless 71427 only
 C_Garrison.IsOnGarrisonMap # not-yet: wowless 71427 only
@@ -396,10 +245,8 @@ C_Garrison.MarkMissionComplete # not-yet: wowless 71427 only
 C_Garrison.MissionBonusRoll # not-yet: wowless 71427 only
 C_Garrison.PlaceBuilding # not-yet: wowless 71427 only
 C_Garrison.RecruitFollower # not-yet: wowless 71427 only
-C_Garrison.RegenerateCombatLog # not-yet
 C_Garrison.RemoveFollower # not-yet: wowless 71427 only
 C_Garrison.RemoveFollowerFromBuilding # not-yet: wowless 71427 only
-C_Garrison.RemoveFollowerFromMission # not-yet
 C_Garrison.RenameFollower # not-yet: wowless 71427 only
 C_Garrison.RequestClassSpecCategoryInfo # not-yet: wowless 71427 only
 C_Garrison.RequestGarrisonUpgradeable # not-yet: wowless 71427 only
@@ -407,10 +254,7 @@ C_Garrison.RequestLandingPageShipmentInfo # not-yet: wowless 71427 only
 C_Garrison.RequestShipmentCreation # not-yet: wowless 71427 only
 C_Garrison.RequestShipmentInfo # not-yet: wowless 71427 only
 C_Garrison.ResearchTalent # not-yet: wowless 71427 only
-C_Garrison.RushHealAllFollowers # not-yet
-C_Garrison.RushHealFollower # not-yet
 C_Garrison.SearchForFollower # not-yet: wowless 71427 only
-C_Garrison.SetAutoCombatSpellFastForward # not-yet
 C_Garrison.SetBuildingActive # not-yet: wowless 71427 only
 C_Garrison.SetBuildingSpecialization # not-yet: wowless 71427 only
 C_Garrison.SetFollowerFavorite # not-yet: wowless 71427 only
@@ -433,41 +277,9 @@ C_HouseExterior.GetSelectedFixtureDebugInfo # not-yet: wowless 71427 only
 C_HouseExterior.HasHoveredFixture # not-yet: temporary Lua workaround
 C_HouseExterior.IsAnyDecorAttachedToCoreFixture # not-yet: temporary Lua workaround
 C_HouseExterior.IsAnyDecorAttachedToDoor # not-yet: temporary Lua workaround
-C_Housing.AcceptNeighborhoodOwnership # not-yet
-C_Housing.CanTakeReportScreenshot # not-yet
-C_Housing.CreateGuildNeighborhood # not-yet
-C_Housing.CreateNeighborhoodCharter # not-yet
-C_Housing.DeclineNeighborhoodOwnership # not-yet
-C_Housing.EditNeighborhoodCharter # not-yet
-C_Housing.GetCurrentHouseRefundAmount # not-yet
-C_Housing.GetHouseLevelRewardsForLevel # not-yet
-C_Housing.GetOthersOwnedHouses # not-yet
-C_Housing.HouseFinderDeclineNeighborhoodInvitation # not-yet
-C_Housing.HouseFinderRequestReservationAndPort # not-yet
-C_Housing.LeaveHouse # not-yet
-C_Housing.OnCharterConfirmationAccepted # not-yet
-C_Housing.OnCharterConfirmationClosed # not-yet
-C_Housing.OnCreateCharterNeighborhoodClosed # not-yet
-C_Housing.OnCreateGuildNeighborhoodClosed # not-yet
-C_Housing.OnRequestSignatureClicked # not-yet
-C_Housing.OnSignCharterClicked # not-yet
-C_Housing.RelinquishHouse # not-yet
-C_Housing.RequestCurrentHouseInfo # not-yet
-C_Housing.RequestPlayerCharacterList # not-yet
-C_Housing.ReturnAfterVisitingHouse # not-yet
-C_Housing.SearchBNetFriendNeighborhoods # not-yet
-C_Housing.SearchBNetFriendNeighborhoodsByID # not-yet
-C_Housing.TeleportHome # not-yet
-C_Housing.TryRenameNeighborhood # not-yet
-C_Housing.ValidateCreateGuildNeighborhoodSize # not-yet
-C_Housing.ValidateNeighborhoodName # not-yet
-C_Housing.VisitHouse # not-yet
 C_HousingBasicMode.GetSelectedDecorInfo # not-yet: temporary Lua workaround
 C_HousingBasicMode.IsDecorSelected # not-yet: temporary Lua workaround
 C_HousingBasicMode.IsHouseExteriorSelected # not-yet: temporary Lua workaround
-C_HousingBasicMode.RemoveSelectedDecor # not-yet
-C_HousingBasicMode.RotateDecor # not-yet
-C_HousingBasicMode.RotateHouseExterior # not-yet
 C_HousingCatalog.GetAllFilterTagGroups # not-yet: temporary Lua workaround
 C_HousingCatalog.GetCartSizeLimit # not-yet: temporary Lua workaround
 C_HousingCatalog.GetCatalogEntryDebugInfoForID # not-yet: wowless 71427 only
@@ -479,13 +291,9 @@ C_HousingCatalog.HousingMarketActionClearCart # not-yet: temporary Lua workaroun
 C_HousingCatalog.HousingMarketActionRemoveFromCart # not-yet: temporary Lua workaround
 C_HousingCatalog.HousingMarketActionViewInStore # not-yet: temporary Lua workaround
 C_HousingCatalog.PromotePreviewDecor # not-yet: temporary Lua workaround
-C_HousingCleanupMode.RemoveSelectedDecor # not-yet
-C_HousingCustomizeMode.ApplyDyeToSelectedDecor # not-yet
-C_HousingCustomizeMode.ClearDyesForSelectedDecor # not-yet
 C_HousingCustomizeMode.CommitDyesForSelectedDecor # not-yet: temporary Lua workaround
 C_HousingCustomizeMode.GetHoveredRoomComponentInfo # not-yet: temporary Lua workaround
 C_HousingCustomizeMode.GetNumDyesToRemoveOnSelectedDecor # not-yet: temporary Lua workaround
-C_HousingCustomizeMode.GetPreviewDyesOnSelectedDecor # not-yet: temporary Lua workaround
 C_HousingCustomizeMode.GetRecentlyUsedDyes # not-yet: temporary Lua workaround
 C_HousingCustomizeMode.GetRecentlyUsedThemeSets # not-yet: temporary Lua workaround
 C_HousingCustomizeMode.GetRecentlyUsedWallpapers # not-yet: temporary Lua workaround
@@ -507,32 +315,14 @@ C_HousingDecor.HasMaxPlacementBudget # not-yet: temporary Lua workaround
 C_HousingDecor.IsHouseExteriorHovered # not-yet: temporary Lua workaround
 C_HousingDecor.IsModeDisabledForPreviewState # not-yet: temporary Lua workaround
 C_HousingDecor.IsPreviewState # not-yet: temporary Lua workaround
-C_HousingExpertMode.CommitDecorMovement # not-yet
-C_HousingExpertMode.CommitHouseExteriorPosition # not-yet
 C_HousingExpertMode.GetSelectedDecorInfo # not-yet: temporary Lua workaround
 C_HousingExpertMode.IsDecorSelected # not-yet: temporary Lua workaround
 C_HousingExpertMode.IsHouseExteriorSelected # not-yet: temporary Lua workaround
-C_HousingExpertMode.RemoveSelectedDecor # not-yet
-C_HousingExpertMode.SelectNextRotationAxis # not-yet
-C_HousingExpertMode.SetPrecisionIncrementingActive # not-yet
-C_HousingLayout.ConfirmStairChoice # not-yet
-C_HousingLayout.DeselectRoomOrDoor # not-yet
 C_HousingLayout.IsBaseRoom # not-yet: temporary Lua workaround
-C_HousingLayout.MoveDraggedRoom # not-yet
-C_HousingLayout.MoveLayoutCamera # intentionally-unsupported: 3D camera/model
-C_HousingLayout.RotateFocusedRoom # not-yet
-C_HousingLayout.ZoomLayoutCamera # intentionally-unsupported: 3D camera/model
 C_HousingNeighborhood.GetCurrentNeighborhoodTextureSuffix # not-yet: temporary Lua workaround
 C_IslandsQueue.QueueForIsland # not-yet
 C_Item.ConfirmDeleteItem # not-yet
 C_Item.EndRefund # not-yet
-C_Item.GetBaseItemTransmogInfo # not-yet
-C_Item.GetCurrentItemTransmogInfo # not-yet
-C_Item.GetDelvePreviewItemLink # not-yet
-C_Item.GetFirstTriggeredSpellForItem # not-yet
-C_Item.GetItemLearnTransmogSet # not-yet
-C_Item.GetItemUniqueness # not-yet
-C_Item.GetItemUniquenessByID # not-yet
 C_Item.GetItemUpgradeInfo # not-yet
 C_KeyBindings.UpdateTurnStrafeBindingsForCharacter # not-yet
 C_LFGInfo.AreCrossFactionGroupQueuesAllowed # not-yet
@@ -567,22 +357,10 @@ C_LFGList.SaveLanguageSearchFilter # not-yet: wowless 71427 only
 C_LFGList.SetApplicantMemberRole # not-yet: wowless 71427 only
 C_LFGList.SetEntryTitle # not-yet
 C_LFGList.SetSearchToScenarioID # not-yet
-C_LegendaryCrafting.CraftRuneforgeLegendary # not-yet
-C_LegendaryCrafting.GetRuneforgeItemPreviewInfo # not-yet
-C_LegendaryCrafting.GetRuneforgeLegendaryComponentInfo # not-yet
-C_LegendaryCrafting.GetRuneforgeLegendaryCraftSpellID # not-yet
-C_LegendaryCrafting.GetRuneforgeModifierInfo # not-yet
-C_LegendaryCrafting.GetRuneforgePowers # not-yet
-C_LegendaryCrafting.MakeRuneforgeCraftDescription # not-yet
-C_LegendaryCrafting.UpgradeRuneforgeLegendary # not-yet
-C_Log.LogMessageWithPriority # not-yet
-C_Log.LogWarningMessage # not-yet
 C_Macro.SetMacroExecuteLineCallback # not-yet: consumed once by MacroExecutionManager at startup; nil thereafter
 C_Mail.IsCODEnabled # not-yet: wowless 71427 only
 C_MountJournal.ApplyMountEquipment # not-yet
-C_MountJournal.GetDisplayedMountAllCreatureDisplayInfo # not-yet
 C_MountJournal.GetDisplayedMountInfoExtra # not-yet
-C_PartyInfo.DelveTeleportOut # not-yet
 C_PerksProgram.GetDraggedPerksVendorItem # not-yet
 C_PerksProgram.GetFrozenPerksVendorItemInfo # not-yet
 C_PerksProgram.GetPerksProgramItemDisplayInfo # not-yet
@@ -614,22 +392,13 @@ C_PingSecure.ClearPendingPingInfo # documented by Blizzard, not in the client (a
 C_PingSecure.GetTargetWorldPing # documented by Blizzard, not in the client (answer 434)
 C_PingSecure.GetTargetWorldPingAndSend # documented by Blizzard, not in the client (answer 434)
 C_PingSecure.SendPing # documented by Blizzard, not in the client (answer 434)
-C_PlayerInfo.GetPlayerCharacterData # not-yet
-C_PlayerInteractionManager.ReopenInteraction # not-yet
 C_PvP.GetArenaOpponentSpec # not-yet
 C_PvP.GetGlobalPvpScalingInfoForSpecID # not-yet
-C_PvP.GetMatchPVPStatColumn # not-yet
 C_PvP.GetPersonalRatedBGBlitzSpecStats # not-yet
 C_PvP.GetPersonalRatedSoloShuffleSpecStats # not-yet
-C_PvP.JoinRatedBGBlitz # not-yet
-C_PvP.StartSoloRBGWarGameByName # not-yet
-C_PvP.StartSpectatorSoloRBGWarGame # not-yet
-C_QuestSession.SetQuestIsSuperTracked # not-yet
 C_ReportSystem.CanReportPlayerForLanguage # not-yet
 C_ReportSystem.ReportServerLag # not-yet
 C_ReportSystem.ReportStuckInCombat # not-yet
-C_ReportSystem.SetScreenshotPreviewTexture # not-yet
-C_ReportSystem.TakeReportScreenshot # not-yet
 C_Secrets.CanCompareUnitTokens # not-yet
 C_Secrets.GetPowerTypeSecrecy # not-yet
 C_Secrets.GetSpellCastSecrecy # not-yet
@@ -654,12 +423,9 @@ C_Secrets.ShouldUnitThreatStateBeSecret # not-yet
 C_Secrets.ShouldUnitThreatValuesBeSecret # not-yet
 C_SecureTransfer.GetMailInfo # intentionally-unsupported: not in the client (435); wowless 71427 only
 C_SharedCharacterServices.GetUpgradeDistributions # not-yet: temporary Lua workaround; wowless 71427 only
-C_SocialRestrictions.CanSendChat # not-yet
-C_Soulbinds.CanResetConduitsInSoulbind # not-yet
 C_Soulbinds.GetTree # not-yet
 C_SpecializationInfo.SetPetSpecialization # not-yet
 C_Spell.GetAuraStatChanges # not-yet
-C_Spell.IsSpellDisabled # not-yet
 C_Spell.PlaceTargetingSpellAtCursor # not-yet
 C_TalkingHead.GetConversationsDeferred # not-yet: wowless 71427 only
 C_TalkingHead.GetCurrentLineAnimationInfo # not-yet: wowless 71427 only
@@ -667,11 +433,7 @@ C_TalkingHead.GetCurrentLineInfo # not-yet: wowless 71427 only
 C_TalkingHead.IgnoreCurrentTalkingHead # not-yet: wowless 71427 only
 C_TalkingHead.IsCurrentTalkingHeadIgnored # not-yet: wowless 71427 only
 C_TalkingHead.SetConversationsDeferred # not-yet: wowless 71427 only
-C_Texture.ClearTitleIconTexture # not-yet
-C_Texture.GetAtlasElementID # not-yet
-C_Texture.GetAtlasElements # not-yet
 C_Texture.GetAtlasID # not-yet
-C_Texture.SetURLTexture # not-yet
 C_TradeSkillUI.CanObliterateCursorItem # not-yet: wowless 71427 only
 C_TradeSkillUI.ClearPendingObliterateItem # not-yet: wowless 71427 only
 C_TradeSkillUI.CloseObliterumForge # not-yet: wowless 71427 only
@@ -679,18 +441,14 @@ C_TradeSkillUI.DropPendingObliterateItemFromCursor # not-yet: wowless 71427 only
 C_TradeSkillUI.GetObliterateSpellID # not-yet: wowless 71427 only
 C_TradeSkillUI.GetPendingObliterateItemID # not-yet: wowless 71427 only
 C_TradeSkillUI.GetPendingObliterateItemLink # not-yet: wowless 71427 only
-C_TradeSkillUI.GetProfessionForCursorItem # not-yet
-C_TradeSkillUI.GetRecipeInfoForSkillLineAbility # not-yet
 C_TradeSkillUI.GetRecipeItemLevelFilter # not-yet: wowless 71427 only
 C_TradeSkillUI.GetSubCategories # not-yet: wowless 71427 only
 C_TradeSkillUI.HasNoReagentCost # not-yet: wowless 71427 only
-C_TradeSkillUI.IsEnchantTargetValid # not-yet
 C_TradeSkillUI.IsRecipeRepeating # not-yet: wowless 71427 only
 C_TradeSkillUI.IsRecipeSearchInProgress # not-yet: wowless 71427 only
 C_TradeSkillUI.ObliterateItem # not-yet: wowless 71427 only
 C_TradeSkillUI.StopRecipeRepeat # not-yet: wowless 71427 only
 C_Traits.CanRefundRank # not-yet
-C_Traits.ClearCascadeRepurchaseHistory # not-yet
 C_Traits.CloseTraitSystemInteraction # not-yet
 C_Traits.GetConfigsByType # not-yet
 C_Traits.HasValidInspectData # not-yet
@@ -712,24 +470,11 @@ C_Trophy.MonumentLoadSelectedTrophyID # not-yet: wowless 71427 only
 C_Trophy.MonumentRevertAppearanceToSaved # not-yet: wowless 71427 only
 C_Trophy.MonumentSaveSelection # not-yet: wowless 71427 only
 C_UnitAurasPrivate.SetShowDispelTypeCallback # not-yet: temporary Lua workaround; wowless 71427 only
-C_VoiceChat.ActivateChannelTranscription # not-yet
-C_VoiceChat.CreateChannel # not-yet
-C_VoiceChat.DeactivateChannelTranscription # not-yet
-C_VoiceChat.GetLocalPlayerActiveChannelMemberInfo # not-yet
-C_VoiceChat.GetPTTButtonPressedState # not-yet
 C_VoiceChat.GetProcesses # not-yet
-C_VoiceChat.IsMemberMutedForAll # not-yet
 C_VoiceChat.IsPlayerUsingVoice # not-yet
-C_VoiceChat.IsSpeakForMeAllowed # not-yet
-C_VoiceChat.LeaveChannel # not-yet
 C_VoiceChat.Logout # not-yet
-C_VoiceChat.RequestJoinAndActivateCommunityStreamChannel # not-yet
-C_VoiceChat.SetMemberMuted # not-yet
-C_VoiceChat.SetPortraitTexture # not-yet
-C_VoiceChat.SpeakRemoteTextSample # not-yet
 C_WorldSafeLocsUIInternal.GetWorldSafeLocs # not-yet
 C_WowTokenUI.StartTokenSell # not-yet
-C_XMLUtil.GetTemplates # not-yet
 CanCancelScene # not-yet: wowless 71427 only
 CanEditGuildEvent # not-yet: wowless 71427 only
 CanGamePadControlCursor # not-yet: wowless 71427 only
@@ -749,7 +494,6 @@ ClearAchievementSearchString # not-yet: wowless 71427 only
 ClearAutoAcceptQuestSound # not-yet: wowless 71427 only
 ClearFailedPVPTalentIDs # not-yet: wowless 71427 only
 ClearFailedTalentIDs # not-yet: wowless 71427 only
-ClearOutage # not-yet
 ClearTutorials # not-yet: wowless 71427 only
 ClickWorldMapActionButton # not-yet: wowless 71427 only
 CloseGuildRoster # not-yet: wowless 71427 only
@@ -760,7 +504,6 @@ CompleteLFGReadyCheck # not-yet: wowless 71427 only
 CompleteLFGRoleCheck # not-yet: wowless 71427 only
 ConfirmBNRequestInviteFriend # not-yet: wowless 71427 only
 ConfirmLootSlot # not-yet: wowless 71427 only
-ConsoleEcho # not-yet
 CreateNewRaidProfile # not-yet: wowless 71427 only
 DeclineChannelInvite # not-yet: wowless 71427 only
 DeclineName # not-yet
@@ -769,7 +512,6 @@ DeleteGMTicket # not-yet: wowless 71427 only
 DeleteRaidProfile # not-yet: wowless 71427 only
 DetectWowMouse # not-yet: wowless 71427 only
 DoMasterLootRoll # not-yet: wowless 71427 only
-DoesCurrentLocaleSellExpansionLevels # not-yet
 EJ_GetInstanceForMap # not-yet: wowless 71427 only
 EJ_GetMapEncounter # not-yet: wowless 71427 only
 ExpandGuildTradeSkillHeader # not-yet: wowless 71427 only
@@ -866,7 +608,6 @@ GetMaxRewardCurrencies # not-yet: wowless 71427 only
 GetMaxTalentTier # not-yet: wowless 71427 only
 GetModifiedClickAction # not-yet: wowless 71427 only
 GetMonitorAspectRatio # not-yet: wowless 71427 only
-GetMouseButtonName # not-yet
 GetNumBattlefieldVehicles # not-yet: wowless 71427 only
 GetNumComparisonCompletedAchievements # not-yet: wowless 71427 only
 GetNumDeclensionSets # not-yet
@@ -933,7 +674,6 @@ GetTaskPOIs # not-yet: wowless 71427 only
 GetTrainerGreetingText # not-yet: wowless 71427 only
 GetTrainerServiceItemLink # not-yet: wowless 71427 only
 GetTreasurePickerItemInfo # not-yet: wowless 71427 only
-GetUnitEmpowerMinHoldTime # not-yet
 GetVideoCaps # not-yet: wowless 71427 only
 GetWarGameQueueStatus # not-yet: wowless 71427 only
 GetWarGameTypeInfo # not-yet: wowless 71427 only
@@ -944,22 +684,18 @@ HandleAtlasMemberCommand # not-yet: wowless 71427 only
 HasLoadedCUFProfiles # not-yet: wowless 71427 only
 HasWandEquipped # not-yet: wowless 71427 only
 HearthAndResurrectFromArea # not-yet: wowless 71427 only
-Is64BitClient # not-yet
 IsAllowedToUserTeleport # not-yet: wowless 71427 only
 IsArenaSkirmish # not-yet: wowless 71427 only
 IsAvailableQuestTrivial # not-yet: wowless 71427 only
 IsBNLogin # not-yet: wowless 71427 only
 IsBreadcrumbQuest # not-yet: wowless 71427 only
 IsCastingGlyph # not-yet: wowless 71427 only
-IsDemonHunterAvailable # not-yet
 IsGamePadFreelookEnabled # not-yet: wowless 71427 only
 IsInAuthenticatedRank # not-yet: wowless 71427 only
 IsInScenarioGroup # not-yet: wowless 71427 only
-IsJailersTowerLayerTimeLocked # not-yet
 IsLFGComplete # not-yet: wowless 71427 only
 IsMasterLooter # not-yet: wowless 71427 only
 IsMouselooking # not-yet: wowless 71427 only
-IsMovieReadable # not-yet
 IsOutlineModeSupported # not-yet: wowless 71427 only
 IsPetActive # not-yet: wowless 71427 only
 IsPetAttackActive # not-yet: wowless 71427 only
@@ -971,8 +707,6 @@ IsServerControlledBackfill # not-yet: wowless 71427 only
 IsSpecializationActivateSpell # not-yet: wowless 71427 only
 IsSpellClassOrSpec # not-yet: wowless 71427 only
 IsStoryQuest # not-yet: wowless 71427 only
-IsUsingFixedTimeStep # not-yet
-IsUsingMouse # not-yet
 IsUsingVehicleControls # not-yet: wowless 71427 only
 IsVehicleAimAngleAdjustable # not-yet: wowless 71427 only
 IsVehicleAimPowerAdjustable # not-yet: wowless 71427 only
@@ -989,7 +723,6 @@ LearnTalent # not-yet: wowless 71427 only
 LearnTalents # not-yet: wowless 71427 only
 LeaveSingleLFG # not-yet: wowless 71427 only
 LootMoneyNotify # not-yet: wowless 71427 only
-MouseOverrideCinematicDisable # not-yet
 MouselookStart # not-yet: wowless 71427 only
 MouselookStop # not-yet: wowless 71427 only
 MoveAndSteerStart # not-yet: wowless 71427 only
@@ -1029,7 +762,6 @@ ReportSuggestion # not-yet
 RequestBottomLeftActionBar # not-yet: wowless 71427 only
 RequeueSkirmish # not-yet: wowless 71427 only
 ResetView # not-yet: wowless 71427 only
-RestartGx # not-yet
 RestoreRaidProfileFromCopy # not-yet: wowless 71427 only
 SaveRaidProfileCopy # not-yet: wowless 71427 only
 SaveView # not-yet: wowless 71427 only
@@ -1041,12 +773,9 @@ SearchLFGGetResults # not-yet: wowless 71427 only
 SearchLFGJoin # not-yet: wowless 71427 only
 SearchLFGLeave # not-yet: wowless 71427 only
 SearchLFGSort # not-yet: wowless 71427 only
-SendSubscriptionInterstitialResponse # not-yet
 SetChatColorNameByClass # not-yet: wowless 71427 only
 SetConsoleKey # not-yet
 SetCurrentGraphicsSetting # not-yet: wowless 71427 only
-SetCursorByMode # not-yet
-SetCursorVirtualItem # not-yet
 SetGamePadFreeLook # not-yet: wowless 71427 only
 SetGuildBankTabItemWithdraw # not-yet: wowless 71427 only
 SetGuildBankTabPermissions # not-yet: wowless 71427 only
@@ -1112,9 +841,7 @@ ToggleWindowed # not-yet: wowless 71427 only
 TurnOrActionStart # not-yet: wowless 71427 only
 TurnOrActionStop # not-yet: wowless 71427 only
 UnitHasMouseoverHighlight # not-yet
-UnitOwnerGUID # not-yet
 UnitPartialPower # not-yet
-UnitSelectionType # not-yet
 UnlearnSpecialization # not-yet: wowless 71427 only
 UnmuteSoundFile # not-yet: temporary Lua workaround; wowless 71427 only
 UpdateInventoryAlertStatus # not-yet: wowless 71427 only

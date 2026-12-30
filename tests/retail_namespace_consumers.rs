@@ -241,7 +241,7 @@ const PROFILE_SURFACE: &str = r#"
             assert(C_QuestSession.GetProposedMaxLevelForSession() == level)
             assert((C_QuestSession.RequestSessionStart ~= nil) == {modeled_quest})
             assert((C_QuestSession.SendSessionBeginResponse ~= nil) == {modeled_quest})
-            assert(C_QuestSession.SetQuestIsSuperTracked == nil)
+            assert((C_QuestSession.SetQuestIsSuperTracked ~= nil) == {modern})
         end
         assert(rawget(_G, 'C_KEY_TEXT') == nil)
 "#;
