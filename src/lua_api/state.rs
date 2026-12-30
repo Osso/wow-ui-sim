@@ -704,7 +704,7 @@ macro_rules! build_empty_sim_state {
             spell_id_aliases: HashMap::new(),
             spell_passive_attribute_masks: HashMap::new(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-            spell_ui_flags: HashMap::new(),
+            press_hold_release_spells: HashMap::new(),
             #[cfg(modern_retail_api)]
             spell_presentation: Default::default(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -1774,7 +1774,7 @@ mod cursor_tooltips;
 mod defaults;
 mod inventory;
 mod shapeshift_forms;
-pub(crate) use shapeshift_forms::FormChange;
+pub(crate) use shapeshift_forms::{FormChange, FormRefusal};
 mod shipped_scenario;
 mod sim_state;
 mod support_types;

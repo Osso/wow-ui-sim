@@ -18,7 +18,7 @@
 //!   spacer (`Rank 0/0`, `Rank 0/1`) with no generic description line
 //!   (their rank spells 179497/166305 have no catalogued rows); modelled
 //!   power 41 keeps name + rank + spacer + description.
-//! - Retail target debuff 113746: fixture name 'Weakened Armor' and aura
+//! - Retail target debuff 113746: name 'Mystic Touch' and aura
 //!   line 2 'Physical damage taken increased by 5%.' (70391 catalog row,
 //!   transfer INFERRED) on both `SetUnitDebuff` routes; the cast spell
 //!   name/description must not substitute for the fixture aura.
@@ -471,7 +471,7 @@ const TARGET_DEBUFF_113746: &str = r#"
     local aura_text = 'Physical damage taken increased by 5%.'
     assert(C_Spell.GetSpellDescription(113746) == '', 'aura text must not replace the empty cast description')
     for _, by_instance in ipairs({false, true}) do
-        check('Weakened Armor', aura_text, by_instance, 113746)
+        check('Mystic Touch', aura_text, by_instance, 113746)
         check('Arcane Intellect', 'Intellect increased by 3%.', by_instance, 1459)
     end
 "#;

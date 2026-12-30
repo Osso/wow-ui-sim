@@ -6,7 +6,7 @@ Functions of the Retail, PTR and Forever API documentation that need only the st
 
 - [ ] VERIFIED: `C_AddOnProfiler.MeasureCall(func, ...)` gives the results of the function and then one table with `elapsedMilliseconds`, `elapsedTicks`, `allocatedBytes`, `deallocatedBytes` and `events`, also with the profiler off. An error of the function goes to the caller.
 - [ ] VERIFIED (API documentation): `C_AddOnProfiler.AddMeasuredCallEvent(name)` adds a snapshot to each running measured call, and does nothing without one.
-- [ ] VERIFIED: `C_PlayerInfo.GetPlayerCharacterData()` gives the race data of the player: `name` (of the race), `fileName`, `createScreenIconAtlas`, `sex` and `alternateFormRaceData`. INFERRED: the other forms of Worgen (Gilnean) and Dracthyr (Visage), and their icons.
+- [ ] VERIFIED: `C_PlayerInfo.GetPlayerCharacterData()` gives the race data of the player: `name` (of the race), `fileName`, `createScreenIconAtlas`, `sex` and `alternateFormRaceData`. The icons are the rows of `ChrRacesCreateScreenIcon`. INFERRED: the other forms of Worgen (Gilnean) and Dracthyr (Visage), and the Human icon of the Gilnean, which has no row.
 - [ ] VERIFIED: `IsJailersTowerLayerTimeLocked(layer)` gives the lock text of the second row (layers 4 to 6) or of the third row (7 and above). INFERRED: no value without a lock, and no lock at the start.
 - [ ] VERIFIED: `RestartGx()` sends `GX_RESTARTED` after the call.
 - [ ] VERIFIED: `DoesCurrentLocaleSellExpansionLevels()` is false only for the regions CN, TW and KR.

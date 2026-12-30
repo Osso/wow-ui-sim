@@ -54,6 +54,8 @@ const SLOT_LABELS: [&str; 19] = [
 ];
 const RANGED_SLOT: i32 = 18;
 
+const USAGE: &str = "Usage: local data = C_TooltipInfo.GetEquipmentSet(setID)";
+
 pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "GetEquipmentSet", get_equipment_set)
 }
@@ -69,7 +71,7 @@ struct SetSummary {
 }
 
 fn get_equipment_set(state: &mut LuaState) -> LuaResult<u32> {
-    let set_id = signed(state, 1)?;
+    let set_id = signed(state, 1, USAGE)?;
     push_equipment_set_tooltip(state, set_id)
 }
 

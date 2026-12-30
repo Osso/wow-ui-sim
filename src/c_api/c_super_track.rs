@@ -278,6 +278,7 @@ fn set_quest(state: &mut LuaState) -> LuaResult<u32> {
 
 /// `C_QuestSession.SetQuestIsSuperTracked(questID, superTrack)`. INFERRED: the super-tracked
 /// quest of `SetSuperTrackedQuestID`; false clears only this quest.
+#[cfg(modern_retail_api)]
 pub(super) fn set_quest_is_super_tracked(state: &mut LuaState) -> LuaResult<u32> {
     let quest_id = i32::from_stack(state, 1)?;
     if bool::from_stack(state, 2)? {

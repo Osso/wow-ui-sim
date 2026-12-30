@@ -180,7 +180,6 @@ pub mod aura_duration;
 pub(crate) mod aura_entry;
 #[cfg(feature = "retail-12-0-5")]
 pub mod aura_entry_ids;
-#[cfg(feature = "aura-instance-enumeration")]
 pub(crate) mod aura_filter;
 pub mod bag_info;
 pub(crate) mod bag_placement;
@@ -381,7 +380,6 @@ pub(crate) mod c_minimap_quest_blob;
 pub(crate) mod c_minimap_tracking;
 #[cfg(not(feature = "client-wrath"))]
 mod c_mount_item;
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) mod c_mount_spell_lookup;
 pub mod c_mythic_plus;
 #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
@@ -568,9 +566,7 @@ pub mod c_string_util;
 mod c_string_util_decimal;
 pub mod c_summon_info;
 pub mod c_texture;
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) mod c_tooltip_info_aura_instance;
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) mod c_tooltip_info_indexed_aura;
 #[cfg(feature = "retail-12-0-5")]
 pub(crate) mod c_tooltip_info_item_context;

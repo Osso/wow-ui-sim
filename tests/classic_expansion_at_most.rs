@@ -52,7 +52,9 @@ fn a_bad_level_gives_the_error_of_the_client() {
     );
 }
 
+/// The documentation of the Classic clients has no rule for secret arguments here.
 #[test]
+#[cfg(modern_retail_api)]
 fn a_secret_level_needs_an_untainted_caller() {
     check(
         r#"

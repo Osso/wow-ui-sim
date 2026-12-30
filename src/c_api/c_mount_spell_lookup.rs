@@ -13,7 +13,6 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    let namespace = ensure_namespace(state, "C_MountJournal")?;
     if crate::client_profile::registers_retail_12_1_models() {
         super::register_namespace_function_from_r88y(
             state,
@@ -24,6 +23,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     }
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
         // Forever MountJournalDocumentation.lua:53, supplied mount display rows.
+        let namespace = ensure_namespace(state, "C_MountJournal")?;
         table_set_rust_fn_static(
             state,
             namespace,

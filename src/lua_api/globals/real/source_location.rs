@@ -59,7 +59,7 @@ fn register_retail(lua: &mut rilua::Lua) -> LuaResult<()> {
 }
 
 fn records_sources() -> bool {
-    crate::client_profile::is_active_retail_12_1_5()
+    crate::client_profile::registers_retail_12_1_models()
         || crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
 }
 

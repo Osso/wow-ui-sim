@@ -70,15 +70,15 @@ fn original_tutorial_helper_finds_each_supplied_spellbook_override() {
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
-fn original_aura_and_action_bar_consumers_use_supplied_spell_ui_flags() {
+fn original_aura_and_action_bar_consumers_use_the_spell_flags() {
     let env = load_selected_spell_ui(
-        "A_Admin.SetSpellUiFlags(116, true, true); A_Admin.SetSpellUiFlags(133, false, false); A_Admin.SetActionSlot(1, 116); A_Admin.SetActionSlot(2, 133)",
+        "PRIORITY_AURA = C_Spell.IsPriorityAura(774) and 774 or 1232043; A_Admin.SetPressHoldReleaseSpell(116, true); A_Admin.SetPressHoldReleaseSpell(133, false); A_Admin.SetActionSlot(1, 116); A_Admin.SetActionSlot(2, 133)",
     );
     env.exec(
         r#"
         A_Admin.FireEvent('ACTIONBAR_SLOT_CHANGED', 1)
         A_Admin.FireEvent('ACTIONBAR_SLOT_CHANGED', 2)
-        assert(AuraUtil.CheckIsPriorityAura(116) == true)
+        assert(AuraUtil.CheckIsPriorityAura(PRIORITY_AURA) == true)
         assert(AuraUtil.CheckIsPriorityAura(133) == false)
         assert(ActionButton1:GetAttribute('pressAndHoldAction') == true)
         assert(ActionButton2:GetAttribute('pressAndHoldAction') == false)

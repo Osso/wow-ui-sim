@@ -325,6 +325,16 @@ fn line_count_and_string_height_count_their_own_lines() {
         local full = anchored:GetStringHeight()
         assert(count > 2 and math.abs(full - count * line) < 0.5, "anchored: " .. full)
 
+        local low = UIParent:CreateFontString(nil, "ARTWORK")
+        low:SetFont("Fonts\\FRIZQT__.TTF", 14, "")
+        low:SetPoint("TOP", UIParent, "CENTER", 0, line / 2)
+        low:SetPoint("BOTTOM", UIParent, "CENTER", 0, -line / 2)
+        low:SetWidth(200)
+        low:SetText(string.rep("Quests ", 12))
+        full = low:GetStringHeight()
+        assert(low:GetNumLines() == count, "low: lines " .. low:GetNumLines())
+        assert(math.abs(full - count * line) < 0.5, "low: " .. full)
+
         anchored:SetText(string.rep("a\n", 1100))
         assert(anchored:GetNumLines() == 1024, anchored:GetNumLines())
         "#,

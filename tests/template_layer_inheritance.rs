@@ -46,7 +46,9 @@ fn button_frame_template_exposes_inherited_top_tile_streaks() {
     );
 }
 
+/// The Classic clients do not have this template.
 #[test]
+#[cfg(modern_retail_api)]
 fn portrait_frame_textured_template_exposes_inherited_top_tile_streaks() {
     let env = env_with_shared_xml();
     env.exec(

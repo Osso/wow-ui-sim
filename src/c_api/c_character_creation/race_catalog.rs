@@ -427,17 +427,20 @@ pub(crate) fn race_id_of_file_name(wanted: &str) -> Option<i64> {
     found.map(|row| row.id)
 }
 
-/// The other form of a race: its catalog row, and the roster race that lends the icon.
-/// INFERRED: the pairs, and the icon of the visage.
+/// The other form of a race. INFERRED: the pairs.
 #[cfg(modern_retail_api)]
-fn alternate_form(race_id: i64) -> Option<(i64, i64)> {
+fn alternate_form(race_id: i64) -> Option<i64> {
     match race_id {
-        22 => Some((23, 1)),
-        52 => Some((75, 52)),
-        70 => Some((76, 52)),
+        22 => Some(GILNEAN),
+        52 => Some(75),
+        70 => Some(76),
         _ => None,
     }
 }
+
+/// The human form of a Worgen.
+#[cfg(modern_retail_api)]
+const GILNEAN: i64 = 23;
 
 /// The five race fields of the player. VERIFIED (clean-room answer 508): `name` is the name of
 /// the race, not of the character.
@@ -451,7 +454,7 @@ pub(crate) fn publish_player_character_data(state: &mut LuaState) -> LuaResult<u
             .map(|race| (race, i64::from(sim.player.sex) - 2))
     };
     let row = match player {
-        Some((race, sex)) => character_data_row(state, race, sex),
+        Some((race, sex)) => character_data_row(state, race, sex)?,
         None => Val::Nil,
     };
     state.push(row);
@@ -459,36 +462,40 @@ pub(crate) fn publish_player_character_data(state: &mut LuaState) -> LuaResult<u
 }
 
 #[cfg(modern_retail_api)]
-fn character_data_row(state: &mut LuaState, race: i64, sex: i64) -> Val {
+fn character_data_row(state: &mut LuaState, race: i64, sex: i64) -> LuaResult<Val> {
     let female = is_female_creation_sex(sex);
-    let Some(row) = form_row(state, race, race, female) else {
-        return Val::Nil;
+    let Some(row) = form_row(state, race, female)? else {
+        return Ok(Val::Nil);
     };
     state.push(row);
-    let form = alternate_form(race);
-    let form = form.and_then(|(race, icon)| form_row(state, race, icon, female));
-    table_set(
-        state,
-        row,
-        "alternateFormRaceData",
-        form.unwrap_or(Val::Nil),
-    );
     table_set(state, row, "sex", Val::Num(sex as f64));
+    if let Some(race) = alternate_form(race)
+        && let Some(form) = form_row(state, race, female)?
+    {
+        table_set(state, form, "raceID", Val::Num(race as f64));
+        table_set(state, row, "alternateFormRaceData", form);
+    }
     state.top -= 1;
-    row
+    Ok(row)
 }
 
 #[cfg(modern_retail_api)]
-fn form_row(state: &mut LuaState, race: i64, icon_race: i64, female: bool) -> Option<Val> {
-    let text = catalog().races.get(&race)?;
-    let atlas = roster_row(icon_race).map_or("", |row| row.atlas);
+fn form_row(state: &mut LuaState, race: i64, female: bool) -> LuaResult<Option<Val>> {
+    let Some(identity) = race_identity(state, race, female)? else {
+        return Ok(None);
+    };
+    // The Gilnean has no icon row. INFERRED: it shows the icon of the Human.
+    let icon = match race {
+        GILNEAN => create_screen_icon(state, 1, female)?,
+        _ => identity.icon_atlas,
+    };
+    let icon = icon.map_or(Val::Nil, |name| create_string(state, name));
     let fields = [
-        ("raceID", Val::Num(race as f64)),
-        ("name", create_string(state, display_name(text, female))),
-        ("fileName", create_string(state, &text.file_name)),
-        ("createScreenIconAtlas", create_string(state, atlas)),
+        ("name", create_string(state, identity.name)),
+        ("fileName", create_string(state, identity.file_name)),
+        ("createScreenIconAtlas", icon),
     ];
-    Some(create_table_with_fields(state, &fields))
+    Ok(Some(create_table_with_fields(state, &fields)))
 }
 
 fn merge_abilities(

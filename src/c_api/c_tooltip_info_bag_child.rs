@@ -4,21 +4,25 @@
 //! Selection composes modeled bag state with the generated child-equipment rows;
 //! it does not claim native item-variant or exceptional-argument parity.
 
+use crate::c_api::number_argument::read_enum_number;
+use crate::c_api::tooltip_getter_args::slot_number;
 use crate::lua_api::globals::missing_surface::tooltip_info::tooltip_for_item_context;
 use crate::lua_api::methods::borrow_state;
-use crate::lua_bridge::{stack_val, table_set_rust_fn_static, val_to_i32};
+use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::LuaResult;
-use rilua::table_security::unwrap_secret;
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
+
+const USAGE: &str =
+    "Usage: local data = C_TooltipInfo.GetBagItemChild(bagIndex, slotIndex, equipSlotIndex)";
 
 pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "GetBagItemChild", get_bag_item_child)
 }
 
 fn get_bag_item_child(state: &mut LuaState) -> LuaResult<u32> {
-    let bag = authenticated_index(state, 1)?;
-    let slot = authenticated_index(state, 2)?;
-    let equip_slot = authenticated_index(state, 3)?;
+    let bag = read_enum_number(state, 1, USAGE)?;
+    let slot = slot_number(state, 2, USAGE)?;
+    let equip_slot = slot_number(state, 3, USAGE)?;
     let item = {
         let sim = borrow_state(state)?;
         sim.inventory()
@@ -37,9 +41,4 @@ fn get_bag_item_child(state: &mut LuaState) -> LuaResult<u32> {
     let tooltip = tooltip_for_item_context(state, id, Some(item));
     state.push(tooltip);
     Ok(1)
-}
-
-fn authenticated_index(state: &LuaState, position: i32) -> LuaResult<i32> {
-    let value = unwrap_secret(state, stack_val(state, position))?;
-    val_to_i32(value, position)
 }

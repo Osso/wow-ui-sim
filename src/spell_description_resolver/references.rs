@@ -175,6 +175,7 @@ fn target_text(reader: &Reader, current: u32, target: u32, rank: u32, is_aura: b
         depth: reader.depth + 1,
         rank,
         aura: is_aura.then(|| aura_of(reader, target)).flatten(),
+        mount_capability: reader.mount_capability.filter(|_| is_aura),
         failures: Some(&failures),
         ..*reader
     };

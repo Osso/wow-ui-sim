@@ -46,5 +46,7 @@ local description = C_LegendaryCrafting.MakeRuneforgeCraftDescription(base, 501,
 assert(description.baseItem.slotIndex == 1 and description.runeforgePowerID == 501)
 assert(#description.modifiers == 2)
 C_LegendaryCrafting.CraftRuneforgeLegendary(description)
-assert(started[1] == C_LegendaryCrafting.GetRuneforgeLegendaryCraftSpellID())
+-- Forever has no spell with this ID, so no cast starts there.
+local craftSpell = C_LegendaryCrafting.GetRuneforgeLegendaryCraftSpellID()
+assert(started[1] == (C_Spell.GetSpellInfo(craftSpell) and craftSpell))
 assert(select('#', C_LegendaryCrafting.UpgradeRuneforgeLegendary(base, base)) == 0)
