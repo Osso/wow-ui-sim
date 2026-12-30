@@ -22,7 +22,7 @@ const SETUP: &str = r#"
     }) do
         watcher:RegisterEvent(event)
     end
-    watcher:SetScript("OnEvent", function(_, event, first, second)
+    watcher:SetScript("OnEvent", function(_, event, first, second, ...)
         local name = event:gsub("UNIT_SPELLCAST_", "")
         if event == "CURRENT_SPELL_CAST_CHANGED" then
             name = "CHANGED " .. tostring(first)
@@ -30,9 +30,12 @@ const SETUP: &str = r#"
             name = "ERROR " .. second
         elseif event == "UNIT_SPELLCAST_SENT" then
             name = "SENT " .. tostring(second)
+        elseif event == "CURSOR_CHANGED" then
+            name = "CURSOR " .. strjoin(" ", tostringall(first, second, ...))
         end
         seen[#seen + 1] = name
     end)
+    function log_cursor() watcher:RegisterEvent("CURSOR_CHANGED") end
     -- The events since the last call are exactly these.
     function expect(...)
         local expected, actual = table.concat({...}, ","), table.concat(seen, ",")
@@ -77,6 +80,42 @@ fn a_spell_without_its_friend_waits_and_goes_to_the_clicked_unit() {
         SpellTargetUnit("party1")
         expect("SENT " .. FRIEND, "CHANGED false", "START")
         assert(SpellIsTargeting() == false and UnitCastingInfo("player") == "Flash of Light")
+        "#);
+}
+
+/// Clean room 539: the held cursor stays empty, only the picture changes. The place of the event is that of
+/// answer 333, B7.
+#[test]
+fn the_cursor_event_comes_with_the_start_and_the_end_of_the_wait() {
+    run(r#"
+        log_cursor()
+        local picture = "CURSOR true 0 0 0"
+        CastSpellByID(19750)
+        expect(picture, "CHANGED false")
+        SpellStopTargeting()
+        expect("RETICLE_CLEAR", "FAILED_QUIET", picture, "CHANGED true")
+        CastSpellByID(19750)
+        SpellTargetUnit("party4")
+        expect(picture, "CHANGED false", "ERROR " .. SPELL_FAILED_OUT_OF_RANGE, "FAILED", picture, "CHANGED false")
+        CastSpellByID(19750)
+        SpellTargetUnit("party1")
+        expect(picture, "CHANGED false", picture, "SENT " .. FRIEND, "CHANGED false", "START")
+        "#);
+}
+
+#[test]
+fn the_pickup_of_a_bag_item_ends_the_wait() {
+    run(r#"
+        local slot = 1
+        while not C_Container.GetContainerItemID(0, slot) do
+            slot = slot + 1
+            assert(slot <= C_Container.GetContainerNumSlots(0), "an item in the backpack")
+        end
+        CastSpellByID(19750)
+        assert(SpellIsTargeting())
+        C_Container.PickupContainerItem(0, slot)
+        assert(not SpellIsTargeting() and GetCursorInfo() == "item")
+        expect("CHANGED false", "RETICLE_CLEAR", "FAILED_QUIET", "CHANGED true")
         "#);
 }
 

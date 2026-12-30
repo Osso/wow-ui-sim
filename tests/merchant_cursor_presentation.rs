@@ -103,11 +103,6 @@ fn repair_base_survives_overrides_and_clears_held_item() {
 #[test]
 fn presentation_change_notifies_with_held_content_not_display() {
     let env = fixture();
-    {
-        let mut state = env.state().borrow_mut();
-        state.cursor_storage.presentation_refresh = true;
-        state.cursor_storage.presentation_notifications = true;
-    }
     env.exec(
         r#"
         events = {}

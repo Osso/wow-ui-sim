@@ -22,6 +22,7 @@ pub(crate) const REPAIR: u8 = 17;
 /// The error members of the documented `Cursormode` (`CursorConstDocumentation.lua`) come one number later
 /// on PTR and Forever, which have `GamepadInteractCursor`.
 const ERROR_SHIFT: u8 = matches!(ACTIVE, ClientProfile::Ptr | ClientProfile::WowForever) as u8;
+const CAST_ERROR: u8 = 48 + ERROR_SHIFT;
 pub(crate) const UNABLE_BUY: u8 = 49 + ERROR_SHIFT;
 /// The last member of `Cursormode`.
 const CUSTOM: u8 = 91 + ERROR_SHIFT;
@@ -89,29 +90,41 @@ fn presentation_allowed(state: &LuaState) -> LuaResult<bool> {
 }
 
 pub(crate) fn display(state: &mut LuaState, selector: u8) -> LuaResult<()> {
-    let notify = {
+    {
         let mut sim = borrow_state_mut(state)?;
         let cursor = &mut sim.cursor_storage;
         if selector == CUSTOM || cursor.presentation_display == selector {
             return Ok(());
         }
         cursor.presentation_display = selector;
-        cursor.presentation_refresh && cursor.presentation_notifications
+    }
+    let mode = cursor_model::current_mode(state)?;
+    let (empty, id) = {
+        let sim = borrow_state(state)?;
+        (sim.cursor_item.is_none(), sim.cursor_storage.stored_item_id)
     };
-    if notify {
-        let mode = cursor_model::current_mode(state)?;
-        let (empty, id) = {
-            let sim = borrow_state(state)?;
-            (sim.cursor_item.is_none(), sim.cursor_storage.stored_item_id)
-        };
-        let args = [
-            Val::Bool(empty),
-            Val::Num(f64::from(mode)),
-            Val::Num(f64::from(mode)),
-            Val::Num(f64::from(id)),
-        ];
-        // EMULATED: use existing simulator dispatch; native listener timing and re-entry are unknown.
-        dispatch_event_now(state, "CURSOR_CHANGED", &args)?;
+    // VERIFIED (clean room 539): a change of the picture gives the held type two times. INFERRED: the
+    // native refresh and notification flags are on in the game.
+    let args = [
+        Val::Bool(empty),
+        Val::Num(f64::from(mode)),
+        Val::Num(f64::from(mode)),
+        Val::Num(f64::from(id)),
+    ];
+    // EMULATED: use existing simulator dispatch; native listener timing and re-entry are unknown.
+    dispatch_event_now(state, "CURSOR_CHANGED", &args)
+}
+
+/// A cast starts to wait for its unit.
+pub(crate) fn show_targeting(state: &mut LuaState) -> LuaResult<()> {
+    display(state, CAST_ERROR)
+}
+
+/// The cast that waited for its unit has ended.
+pub(crate) fn hide_targeting(state: &mut LuaState) -> LuaResult<()> {
+    let is_shown = borrow_state(state)?.cursor_storage.presentation_display == CAST_ERROR;
+    if is_shown {
+        display(state, POINT)?;
     }
     Ok(())
 }
