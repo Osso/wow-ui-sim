@@ -162,6 +162,10 @@ fn a_companion_goes_through_the_cursor_to_the_action_bar() {
         PlaceAction(1)
         assert(GetCursorInfo() == nil)
         checkValues("companion 23227 MOUNT", GetActionInfo(1))
+        assert(C_ActionBar.IsUsableAction(1) == true)
+        A_Admin.SetMountCollected(91, false)
+        assert(C_ActionBar.IsUsableAction(1) == false)
+        A_Admin.SetMountCollected(91, true)
         UseAction(1)
         assert(castName() == "Swift Palomino")
         "#,

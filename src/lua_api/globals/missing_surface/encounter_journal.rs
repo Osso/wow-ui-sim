@@ -38,7 +38,6 @@ mod loot;
 mod search;
 
 const ENCOUNTER_JOURNAL_ICON_FLAG_COUNT: u32 = 14;
-const FALLBACK_ABILITY_ICON: u32 = 136243;
 
 const ENCOUNTER_JOURNAL_FUNCTIONS: &[(&str, RustFn)] = &[
     ("GetEncounterInfo", get_encounter_info),
@@ -238,11 +237,7 @@ fn ability_icon_for_section(row: &data::Section) -> Option<u32> {
         return Some(row.icon_file_id);
     }
 
-    if row.spell_id == 0 {
-        return None;
-    }
-
-    Some(crate::spell_lookup::get_spell_icon(row.spell_id).unwrap_or(FALLBACK_ABILITY_ICON))
+    crate::spell_lookup::get_spell_icon(row.spell_id)
 }
 
 fn get_section_icon_flags(state: &mut LuaState) -> LuaResult<u32> {

@@ -27,6 +27,9 @@ fn p1200_rest_outfit_tooltip_missing() {
         assert(data.lines[1].leftText == 'Raid armor')
         data.lines[1].leftText = 'mutated'
         assert(C_TooltipInfo.GetOutfit(42).lines[1].leftText == 'Raid armor')
+        assert(C_TooltipInfo.GetOutfit(' 42.9 ').id == 42, 'answer 492: a numeric text, fraction cut')
+        assert(select('#', C_TooltipInfo.GetOutfit(0)) == 0)
+        assert(not pcall(C_TooltipInfo.GetOutfit, -1))
     "#,
     )
     .unwrap();

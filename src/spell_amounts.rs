@@ -273,6 +273,22 @@ pub(crate) fn proc_cooldown(spell_id: u32) -> Option<f64> {
     Some(f64::from(fields.number("proccooldown")))
 }
 
+/// The number of `$bc`: the bonus coefficient of an effect that a raw text names. VERIFIED on Retail, PTR and
+/// Forever (clean room answer 496, Q3); Mists always has 0 (VERIFIED).
+pub(crate) fn bonus_coefficient(spell_id: u32, effect: u32) -> Option<f64> {
+    if cfg!(feature = "client-mists") {
+        return Some(0.0);
+    }
+    let (_, fields) = AmountKey::Effect(spell_id, effect).row()?;
+    fields.text("bc")?.parse().ok()
+}
+
+/// The three amounts, three argument spells, level limits, seconds and item level limits of a spell's enchant.
+pub(crate) fn enchant(spell_id: u32) -> Option<[i32; 11]> {
+    let (_, fields) = AmountKey::Effect(spell_id, 0).row()?;
+    fields.list("ec")
+}
+
 /// The factor of `$mas` from a mastery spell. None: the data has no row for the spell.
 pub(crate) fn mastery_factor(mastery_spell: u32) -> Option<f64> {
     let (_, fields) = AmountKey::Effect(mastery_spell, 0).row()?;
@@ -280,7 +296,7 @@ pub(crate) fn mastery_factor(mastery_spell: u32) -> Option<f64> {
     Some(f64::from(fields.number("mas")))
 }
 
-/// The number of `$h`, `$n`, `$u` or `$i` of a spell that a raw text names. None: the data has no number.
+/// The number of `$h`, `$n`, `$u`, `$i` or `$v` of a spell that a raw text names. None: the data has no number.
 pub(crate) fn count(spell_id: u32, letter: char) -> Option<f64> {
     effect_field(spell_id, 0, letter)
 }

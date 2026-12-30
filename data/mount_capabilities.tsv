@@ -1,0 +1,548 @@
+# Mount capabilities of https://wago.tools/db2 (MountCapability, MountTypeXCapability, SpellEffect)
+# client, capability, ID, flags, riding skill, aura, known spell, map (-1: any), area, ground, flight, swim
+# client, type, ID, capabilities in their order
+# retail build 12.1.5.70575, sha256 6cc8840f86f3a8c52b588e3c4ec3765cf64ed733bb5360ef330fd7129a069b58
+retail	capability	202	29	0	0	0	-1	0	0	0	0
+retail	capability	203	7	0	0	0	-1	0	0	0	0
+retail	capability	204	29	0	0	0	-1	0	0	0	0
+retail	capability	205	7	0	0	0	-1	0	0	0	0
+retail	capability	226	29	75	0	0	-1	0	60	0	0
+retail	capability	227	29	150	0	0	-1	0	100	0	0
+retail	capability	231	29	0	0	0	-1	0	0	0	100
+retail	capability	232	12	225	0	0	-1	0	150	0	450
+retail	capability	234	4	300	0	0	-1	0	150	0	450
+retail	capability	235	21	75	0	0	-1	0	60	0	0
+retail	capability	236	21	150	0	0	-1	0	100	0	0
+retail	capability	238	7	225	0	0	571	0	100	220	0
+retail	capability	239	7	300	0	0	571	0	100	320	0
+retail	capability	240	7	375	0	0	571	0	100	420	0
+retail	capability	241	7	225	0	0	530	0	100	220	0
+retail	capability	242	7	300	0	0	530	0	100	320	0
+retail	capability	243	7	375	0	0	530	0	100	420	0
+retail	capability	244	7	225	0	0	0	0	100	220	0
+retail	capability	245	7	300	0	0	0	0	100	320	0
+retail	capability	246	7	375	0	0	0	0	100	420	0
+retail	capability	247	7	225	0	0	1	0	100	220	0
+retail	capability	248	7	300	0	0	1	0	100	320	0
+retail	capability	249	7	375	0	0	1	0	100	420	0
+retail	capability	250	7	225	0	0	646	0	100	220	0
+retail	capability	251	7	300	0	0	646	0	100	320	0
+retail	capability	252	7	375	0	0	646	0	100	420	0
+retail	capability	256	21	0	0	0	531	0	0	0	100
+retail	capability	257	29	75	0	0	531	0	60	0	0
+retail	capability	258	29	150	0	0	531	0	100	0	0
+retail	capability	259	15	0	0	0	-1	0	100	320	0
+retail	capability	265	12	0	0	0	-1	5146	150	0	300
+retail	capability	272	12	0	0	0	-1	0	0	0	100
+retail	capability	282	7	300	0	0	870	0	100	320	0
+retail	capability	283	7	375	0	0	870	0	100	420	0
+retail	capability	284	7	225	0	0	870	0	100	220	0
+retail	capability	304	14	75	0	0	-1	0	60	0	0
+retail	capability	305	14	150	0	0	-1	0	100	0	0
+retail	capability	306	29	75	0	0	-1	0	60	0	0
+retail	capability	307	29	150	0	0	-1	0	100	0	0
+retail	capability	315	25	0	0	0	-1	0	0	0	0
+retail	capability	316	29	0	0	0	-1	0	60	0	0
+retail	capability	317	7	300	0	0	1116	0	100	320	0
+retail	capability	318	7	225	0	0	1116	0	100	220	0
+retail	capability	319	7	375	0	0	1116	0	100	420	0
+retail	capability	321	61	0	0	0	-1	0	100	0	0
+retail	capability	325	7	225	0	0	1539	0	100	220	0
+retail	capability	326	7	300	0	0	1539	0	100	320	0
+retail	capability	327	7	375	0	0	1539	0	100	420	0
+retail	capability	328	25	0	0	0	-1	0	50	0	0
+retail	capability	329	19	0	0	0	-1	0	100	150	0
+retail	capability	330	7	300	0	0	1220	0	100	320	0
+retail	capability	331	7	375	0	0	1220	0	100	420	0
+retail	capability	332	7	225	0	0	1220	0	100	220	0
+retail	capability	333	7	225	0	0	1756	0	100	220	0
+retail	capability	334	7	300	0	0	1756	0	100	320	0
+retail	capability	335	7	375	0	0	1756	0	100	420	0
+retail	capability	336	21	0	0	0	-1	0	0	0	0
+retail	capability	438	7	300	0	278833	1642	0	100	320	0
+retail	capability	439	7	375	0	278833	1642	0	100	420	0
+retail	capability	440	7	225	0	278833	1642	0	100	220	0
+retail	capability	441	7	225	0	278833	1643	0	100	220	0
+retail	capability	442	7	375	0	278833	1643	0	100	420	0
+retail	capability	443	7	300	0	278833	1643	0	100	320	0
+retail	capability	444	7	375	0	278833	1718	0	100	420	0
+retail	capability	445	7	300	0	278833	1718	0	100	320	0
+retail	capability	446	7	225	0	278833	1718	0	100	220	0
+retail	capability	447	29	75	303016	0	1718	0	60	0	100
+retail	capability	448	29	150	303016	0	1718	0	100	0	100
+retail	capability	449	15	225	303016	278833	1718	0	100	150	100
+retail	capability	450	15	300	303016	278833	1718	0	100	280	100
+retail	capability	451	15	375	303016	278833	1718	0	100	310	100
+retail	capability	452	7	225	0	0	-1	0	100	220	0
+retail	capability	453	7	300	0	0	-1	0	100	320	0
+retail	capability	454	7	375	0	0	-1	0	100	420	0
+retail	capability	455	7	225	404468	0	-1	0	100	220	0
+retail	capability	456	7	300	404468	0	-1	0	100	320	0
+retail	capability	457	7	375	404468	0	-1	0	100	420	0
+retail	capability	459	29	0	0	0	-1	0	50	0	0
+retail	capability	460	7	225	346570	0	2222	0	100	220	0
+retail	capability	461	31	0	0	0	-1	0	50	0	0
+retail	capability	462	95	75	0	376777	-1	0	100	310	0
+retail	capability	468	15	375	404468	0	-1	0	100	310	100
+retail	capability	473	15	300	404468	0	-1	0	100	280	100
+retail	capability	474	15	225	404468	0	-1	0	100	150	100
+retail	capability	475	1	0	0	0	-1	0	0	0	100
+retail	capability	476	7	300	0	0	2532	0	100	320	0
+retail	capability	477	7	375	0	0	2532	0	100	420	0
+retail	capability	478	7	225	0	0	2532	0	100	220	0
+retail	capability	479	13	150	0	0	-1	0	100	0	100
+retail	capability	480	13	75	0	0	-1	0	60	0	60
+retail	capability	481	31	1	0	0	2522	0	100	420	0
+retail	capability	482	31	1	0	0	0	0	100	420	0
+retail	capability	483	19	0	0	0	-1	0	0	0	0
+retail	capability	484	51	0	0	0	-1	0	0	0	0
+retail	capability	485	95	1	0	0	-1	0	100	0	0
+retail	capability	486	127	0	0	0	-1	0	100	0	0
+retail	capability	487	51	0	0	0	-1	0	100	0	0
+retail	capability	489	127	0	0	0	-1	0	100	0	0
+retail	capability	490	127	0	0	0	-1	0	100	0	0
+retail	capability	491	127	0	0	0	-1	0	100	0	0
+retail	capability	492	127	0	0	0	-1	0	100	0	0
+retail	capability	493	127	0	0	0	-1	0	100	0	0
+retail	capability	494	95	75	0	376777	-1	0	100	310	0
+retail	capability	499	127	0	0	0	-1	0	100	0	0
+retail	capability	502	95	0	0	0	-1	0	100	0	0
+retail	capability	503	157	150	0	0	-1	0	100	0	0
+retail	capability	504	7	375	422602	0	-1	0	100	420	0
+retail	capability	506	95	225	0	376777	-1	0	100	310	0
+retail	capability	508	87	75	0	376777	-1	0	100	310	0
+retail	capability	509	113	0	0	0	-1	0	0	0	0
+retail	capability	510	79	375	303016	278833	1718	0	100	310	100
+retail	capability	511	51	0	0	0	-1	0	0	0	0
+retail	capability	512	51	0	0	0	-1	0	0	0	0
+retail	capability	514	119	0	0	0	-1	0	100	0	0
+retail	capability	515	51	0	0	0	-1	0	100	0	0
+retail	capability	516	157	150	0	0	-1	0	100	0	0
+retail	capability	517	157	150	0	0	-1	0	100	0	0
+retail	capability	518	157	150	0	0	-1	0	100	0	0
+retail	capability	519	157	150	0	0	-1	0	100	0	0
+retail	capability	520	157	150	0	0	-1	0	100	0	0
+retail	capability	521	157	150	0	0	-1	0	100	0	0
+retail	capability	522	157	150	0	0	-1	0	100	0	0
+retail	capability	523	157	150	0	0	-1	0	100	0	0
+retail	capability	524	157	150	0	0	-1	0	100	0	0
+retail	capability	527	157	150	0	0	-1	0	100	0	0
+retail	capability	528	157	150	0	0	-1	0	100	0	0
+retail	capability	529	157	150	0	0	-1	0	100	0	0
+retail	capability	530	95	75	0	376777	-1	0	100	310	0
+retail	capability	531	157	150	0	0	-1	0	100	0	0
+retail	capability	562	133	150	0	0	-1	0	0	0	0
+retail	type	204	202
+retail	type	205	203
+retail	type	206	204
+retail	type	207	205
+retail	type	230	227	226
+retail	type	231	265	231
+retail	type	232	232
+retail	type	233	234
+retail	type	241	258	257	256
+retail	type	242	259
+retail	type	245	494	455
+retail	type	246	494	457	456
+retail	type	247	457	456	455	236	235
+retail	type	248	457	456	455	227	226
+retail	type	254	451	450	449	448	447	265	272
+retail	type	264	202
+retail	type	269	307	306
+retail	type	283	315
+retail	type	284	316
+retail	type	291	321
+retail	type	292	328
+retail	type	293	329
+retail	type	295	332	318	284	250	247	244	238	241	325	333
+retail	type	296	336
+retail	type	398	506	454	453	452	227	226
+retail	type	400	459
+retail	type	401	461
+retail	type	402	462	457	456	455	227	226
+retail	type	407	468	473	474	479	480
+retail	type	408	475
+retail	type	409	483
+retail	type	410	484
+retail	type	411	485	227	226
+retail	type	412	479	480
+retail	type	413	486
+retail	type	418	489
+retail	type	419	490
+retail	type	420	491
+retail	type	421	492
+retail	type	422	493
+retail	type	424	494	457	456	455	227	226
+retail	type	426	499
+retail	type	430	502	226
+retail	type	431	503	516	517	518	519	520	521	522	523	527	528	529	227	226
+retail	type	433	504	457	456	455	227	226
+retail	type	435	508	483
+retail	type	436	494	468	473	474	479	480
+retail	type	437	494	457	456	455	236	235
+retail	type	438	509
+retail	type	439	510	451	450	449	448	447	265	272
+retail	type	440	511
+retail	type	441	512
+retail	type	442	457	456	455	483
+retail	type	444	462	457	456	455	227	226
+retail	type	445	494	457	456	455	227	226
+retail	type	446	514
+retail	type	447	515
+retail	type	448	227	226
+retail	type	450	524	227	226
+retail	type	451	531	227	226
+retail	type	478	562
+# ptr build 12.1.7.70493, sha256 6cc8840f86f3a8c52b588e3c4ec3765cf64ed733bb5360ef330fd7129a069b58
+ptr	capability	202	29	0	0	0	-1	0	0	0	0
+ptr	capability	203	7	0	0	0	-1	0	0	0	0
+ptr	capability	204	29	0	0	0	-1	0	0	0	0
+ptr	capability	205	7	0	0	0	-1	0	0	0	0
+ptr	capability	226	29	75	0	0	-1	0	60	0	0
+ptr	capability	227	29	150	0	0	-1	0	100	0	0
+ptr	capability	231	29	0	0	0	-1	0	0	0	100
+ptr	capability	232	12	225	0	0	-1	0	150	0	450
+ptr	capability	234	4	300	0	0	-1	0	150	0	450
+ptr	capability	235	21	75	0	0	-1	0	60	0	0
+ptr	capability	236	21	150	0	0	-1	0	100	0	0
+ptr	capability	238	7	225	0	0	571	0	100	220	0
+ptr	capability	239	7	300	0	0	571	0	100	320	0
+ptr	capability	240	7	375	0	0	571	0	100	420	0
+ptr	capability	241	7	225	0	0	530	0	100	220	0
+ptr	capability	242	7	300	0	0	530	0	100	320	0
+ptr	capability	243	7	375	0	0	530	0	100	420	0
+ptr	capability	244	7	225	0	0	0	0	100	220	0
+ptr	capability	245	7	300	0	0	0	0	100	320	0
+ptr	capability	246	7	375	0	0	0	0	100	420	0
+ptr	capability	247	7	225	0	0	1	0	100	220	0
+ptr	capability	248	7	300	0	0	1	0	100	320	0
+ptr	capability	249	7	375	0	0	1	0	100	420	0
+ptr	capability	250	7	225	0	0	646	0	100	220	0
+ptr	capability	251	7	300	0	0	646	0	100	320	0
+ptr	capability	252	7	375	0	0	646	0	100	420	0
+ptr	capability	256	21	0	0	0	531	0	0	0	100
+ptr	capability	257	29	75	0	0	531	0	60	0	0
+ptr	capability	258	29	150	0	0	531	0	100	0	0
+ptr	capability	259	15	0	0	0	-1	0	100	320	0
+ptr	capability	265	12	0	0	0	-1	5146	150	0	300
+ptr	capability	272	12	0	0	0	-1	0	0	0	100
+ptr	capability	282	7	300	0	0	870	0	100	320	0
+ptr	capability	283	7	375	0	0	870	0	100	420	0
+ptr	capability	284	7	225	0	0	870	0	100	220	0
+ptr	capability	304	14	75	0	0	-1	0	60	0	0
+ptr	capability	305	14	150	0	0	-1	0	100	0	0
+ptr	capability	306	29	75	0	0	-1	0	60	0	0
+ptr	capability	307	29	150	0	0	-1	0	100	0	0
+ptr	capability	315	25	0	0	0	-1	0	0	0	0
+ptr	capability	316	29	0	0	0	-1	0	60	0	0
+ptr	capability	317	7	300	0	0	1116	0	100	320	0
+ptr	capability	318	7	225	0	0	1116	0	100	220	0
+ptr	capability	319	7	375	0	0	1116	0	100	420	0
+ptr	capability	321	61	0	0	0	-1	0	100	0	0
+ptr	capability	325	7	225	0	0	1539	0	100	220	0
+ptr	capability	326	7	300	0	0	1539	0	100	320	0
+ptr	capability	327	7	375	0	0	1539	0	100	420	0
+ptr	capability	328	25	0	0	0	-1	0	50	0	0
+ptr	capability	329	19	0	0	0	-1	0	100	150	0
+ptr	capability	330	7	300	0	0	1220	0	100	320	0
+ptr	capability	331	7	375	0	0	1220	0	100	420	0
+ptr	capability	332	7	225	0	0	1220	0	100	220	0
+ptr	capability	333	7	225	0	0	1756	0	100	220	0
+ptr	capability	334	7	300	0	0	1756	0	100	320	0
+ptr	capability	335	7	375	0	0	1756	0	100	420	0
+ptr	capability	336	21	0	0	0	-1	0	0	0	0
+ptr	capability	438	7	300	0	278833	1642	0	100	320	0
+ptr	capability	439	7	375	0	278833	1642	0	100	420	0
+ptr	capability	440	7	225	0	278833	1642	0	100	220	0
+ptr	capability	441	7	225	0	278833	1643	0	100	220	0
+ptr	capability	442	7	375	0	278833	1643	0	100	420	0
+ptr	capability	443	7	300	0	278833	1643	0	100	320	0
+ptr	capability	444	7	375	0	278833	1718	0	100	420	0
+ptr	capability	445	7	300	0	278833	1718	0	100	320	0
+ptr	capability	446	7	225	0	278833	1718	0	100	220	0
+ptr	capability	447	29	75	303016	0	1718	0	60	0	100
+ptr	capability	448	29	150	303016	0	1718	0	100	0	100
+ptr	capability	449	15	225	303016	278833	1718	0	100	150	100
+ptr	capability	450	15	300	303016	278833	1718	0	100	280	100
+ptr	capability	451	15	375	303016	278833	1718	0	100	310	100
+ptr	capability	452	7	225	0	0	-1	0	100	220	0
+ptr	capability	453	7	300	0	0	-1	0	100	320	0
+ptr	capability	454	7	375	0	0	-1	0	100	420	0
+ptr	capability	455	7	225	404468	0	-1	0	100	220	0
+ptr	capability	456	7	300	404468	0	-1	0	100	320	0
+ptr	capability	457	7	375	404468	0	-1	0	100	420	0
+ptr	capability	459	29	0	0	0	-1	0	50	0	0
+ptr	capability	460	7	225	346570	0	2222	0	100	220	0
+ptr	capability	461	31	0	0	0	-1	0	50	0	0
+ptr	capability	462	95	75	0	376777	-1	0	100	310	0
+ptr	capability	468	15	375	404468	0	-1	0	100	310	100
+ptr	capability	473	15	300	404468	0	-1	0	100	280	100
+ptr	capability	474	15	225	404468	0	-1	0	100	150	100
+ptr	capability	475	1	0	0	0	-1	0	0	0	100
+ptr	capability	476	7	300	0	0	2532	0	100	320	0
+ptr	capability	477	7	375	0	0	2532	0	100	420	0
+ptr	capability	478	7	225	0	0	2532	0	100	220	0
+ptr	capability	479	13	150	0	0	-1	0	100	0	100
+ptr	capability	480	13	75	0	0	-1	0	60	0	60
+ptr	capability	481	31	1	0	0	2522	0	100	420	0
+ptr	capability	482	31	1	0	0	0	0	100	420	0
+ptr	capability	483	19	0	0	0	-1	0	0	0	0
+ptr	capability	484	51	0	0	0	-1	0	0	0	0
+ptr	capability	485	95	1	0	0	-1	0	100	0	0
+ptr	capability	486	127	0	0	0	-1	0	100	0	0
+ptr	capability	487	51	0	0	0	-1	0	100	0	0
+ptr	capability	489	127	0	0	0	-1	0	100	0	0
+ptr	capability	490	127	0	0	0	-1	0	100	0	0
+ptr	capability	491	127	0	0	0	-1	0	100	0	0
+ptr	capability	492	127	0	0	0	-1	0	100	0	0
+ptr	capability	493	127	0	0	0	-1	0	100	0	0
+ptr	capability	494	95	75	0	376777	-1	0	100	310	0
+ptr	capability	499	127	0	0	0	-1	0	100	0	0
+ptr	capability	502	95	0	0	0	-1	0	100	0	0
+ptr	capability	503	157	150	0	0	-1	0	100	0	0
+ptr	capability	504	7	375	422602	0	-1	0	100	420	0
+ptr	capability	506	95	225	0	376777	-1	0	100	310	0
+ptr	capability	508	87	75	0	376777	-1	0	100	310	0
+ptr	capability	509	113	0	0	0	-1	0	0	0	0
+ptr	capability	510	79	375	303016	278833	1718	0	100	310	100
+ptr	capability	511	51	0	0	0	-1	0	0	0	0
+ptr	capability	512	51	0	0	0	-1	0	0	0	0
+ptr	capability	514	119	0	0	0	-1	0	100	0	0
+ptr	capability	515	51	0	0	0	-1	0	100	0	0
+ptr	capability	516	157	150	0	0	-1	0	100	0	0
+ptr	capability	517	157	150	0	0	-1	0	100	0	0
+ptr	capability	518	157	150	0	0	-1	0	100	0	0
+ptr	capability	519	157	150	0	0	-1	0	100	0	0
+ptr	capability	520	157	150	0	0	-1	0	100	0	0
+ptr	capability	521	157	150	0	0	-1	0	100	0	0
+ptr	capability	522	157	150	0	0	-1	0	100	0	0
+ptr	capability	523	157	150	0	0	-1	0	100	0	0
+ptr	capability	524	157	150	0	0	-1	0	100	0	0
+ptr	capability	527	157	150	0	0	-1	0	100	0	0
+ptr	capability	528	157	150	0	0	-1	0	100	0	0
+ptr	capability	529	157	150	0	0	-1	0	100	0	0
+ptr	capability	530	95	75	0	376777	-1	0	100	310	0
+ptr	capability	531	157	150	0	0	-1	0	100	0	0
+ptr	capability	562	133	150	0	0	-1	0	0	0	0
+ptr	type	204	202
+ptr	type	205	203
+ptr	type	206	204
+ptr	type	207	205
+ptr	type	230	227	226
+ptr	type	231	265	231
+ptr	type	232	232
+ptr	type	233	234
+ptr	type	241	258	257	256
+ptr	type	242	259
+ptr	type	245	494	455
+ptr	type	246	494	457	456
+ptr	type	247	457	456	455	236	235
+ptr	type	248	457	456	455	227	226
+ptr	type	254	451	450	449	448	447	265	272
+ptr	type	264	202
+ptr	type	269	307	306
+ptr	type	283	315
+ptr	type	284	316
+ptr	type	291	321
+ptr	type	292	328
+ptr	type	293	329
+ptr	type	295	332	318	284	250	247	244	238	241	325	333
+ptr	type	296	336
+ptr	type	398	506	454	453	452	227	226
+ptr	type	400	459
+ptr	type	401	461
+ptr	type	402	462	457	456	455	227	226
+ptr	type	407	468	473	474	479	480
+ptr	type	408	475
+ptr	type	409	483
+ptr	type	410	484
+ptr	type	411	485	227	226
+ptr	type	412	479	480
+ptr	type	413	486
+ptr	type	418	489
+ptr	type	419	490
+ptr	type	420	491
+ptr	type	421	492
+ptr	type	422	493
+ptr	type	424	494	457	456	455	227	226
+ptr	type	426	499
+ptr	type	430	502	226
+ptr	type	431	503	516	517	518	519	520	521	522	523	527	528	529	227	226
+ptr	type	433	504	457	456	455	227	226
+ptr	type	435	508	483
+ptr	type	436	494	468	473	474	479	480
+ptr	type	437	494	457	456	455	236	235
+ptr	type	438	509
+ptr	type	439	510	451	450	449	448	447	265	272
+ptr	type	440	511
+ptr	type	441	512
+ptr	type	442	457	456	455	483
+ptr	type	444	462	457	456	455	227	226
+ptr	type	445	494	457	456	455	227	226
+ptr	type	446	514
+ptr	type	447	515
+ptr	type	448	227	226
+ptr	type	450	524	227	226
+ptr	type	451	531	227	226
+ptr	type	478	562
+# wowforever build 1.60.1.70532, sha256 533b4618519a7b2fd2dc2b4218524082a5ac1e5821615cbef4ff6076de8690fe
+wowforever	capability	258	17	150	0	0	531	0	100	0	0
+wowforever	capability	315	17	0	0	0	-1	0	0	0	0
+wowforever	capability	537	17	75	0	824	-1	0	60	0	0
+wowforever	capability	538	17	150	0	824	-1	0	100	0	0
+wowforever	capability	539	17	75	0	825	-1	0	60	0	0
+wowforever	capability	540	17	150	0	825	-1	0	100	0	0
+wowforever	capability	541	17	75	0	828	-1	0	60	0	0
+wowforever	capability	542	17	150	0	828	-1	0	100	0	0
+wowforever	capability	543	17	75	0	826	-1	0	60	0	0
+wowforever	capability	544	17	150	0	826	-1	0	100	0	0
+wowforever	capability	545	17	75	0	10861	-1	0	60	0	0
+wowforever	capability	546	17	150	0	10861	-1	0	100	0	0
+wowforever	capability	547	17	75	0	18995	-1	0	60	0	0
+wowforever	capability	548	17	150	0	18995	-1	0	100	0	0
+wowforever	capability	549	17	75	0	10907	-1	0	60	0	0
+wowforever	capability	550	17	150	0	10907	-1	0	100	0	0
+wowforever	capability	551	17	75	0	10906	-1	0	60	0	0
+wowforever	capability	552	17	150	0	10906	-1	0	100	0	0
+wowforever	capability	553	17	75	0	0	-1	0	60	0	0
+wowforever	capability	554	17	150	0	0	-1	0	100	0	0
+wowforever	capability	555	17	0	0	0	-1	0	60	0	0
+wowforever	capability	556	17	0	0	0	-1	0	100	0	0
+wowforever	capability	557	17	150	0	1285849	-1	0	100	0	0
+wowforever	capability	558	17	75	0	1285849	-1	0	60	0	0
+wowforever	capability	563	145	0	0	0	-1	0	0	0	0
+wowforever	capability	570	17	0	0	0	-1	0	100	0	0
+wowforever	type	241	258
+wowforever	type	283	315
+wowforever	type	453	553
+wowforever	type	454	554
+wowforever	type	455	539
+wowforever	type	456	540
+wowforever	type	457	541
+wowforever	type	458	542
+wowforever	type	459	543
+wowforever	type	460	544
+wowforever	type	461	545
+wowforever	type	462	546
+wowforever	type	463	547
+wowforever	type	464	548
+wowforever	type	465	549
+wowforever	type	466	550
+wowforever	type	467	551
+wowforever	type	468	552
+wowforever	type	469	537
+wowforever	type	470	538
+wowforever	type	471	555
+wowforever	type	472	556
+wowforever	type	473	557
+wowforever	type	474	558
+wowforever	type	475	555
+wowforever	type	476	554
+wowforever	type	479	563
+wowforever	type	485	554	553
+wowforever	type	487	570
+# mists build 5.5.4.70268, sha256 b8ef4a729bcd881a6bfe28bf5350a36d939d33dc9a5048ed9ad9a2f1bccb069a
+mists	capability	202	29	0	0	0	-1	0	0	0	0
+mists	capability	203	7	0	0	0	-1	0	0	0	0
+mists	capability	204	29	0	0	0	-1	0	0	0	0
+mists	capability	205	7	0	0	0	-1	0	0	0	0
+mists	capability	226	29	75	0	0	-1	0	60	0	0
+mists	capability	227	29	150	0	0	-1	0	100	0	0
+mists	capability	228	7	225	0	0	-1	0	100	150	0
+mists	capability	229	7	300	0	0	-1	0	100	280	0
+mists	capability	230	7	375	0	0	-1	0	100	310	0
+mists	capability	231	29	0	0	0	-1	0	0	0	100
+mists	capability	232	12	225	0	0	-1	0	0	0	0
+mists	capability	233	21	0	0	0	-1	0	0	0	100
+mists	capability	234	4	300	0	0	-1	0	0	0	0
+mists	capability	235	21	75	0	0	-1	0	60	0	0
+mists	capability	236	21	150	0	0	-1	0	100	0	0
+mists	capability	238	7	225	0	54197	571	0	100	150	0
+mists	capability	239	7	300	0	54197	571	0	100	280	0
+mists	capability	240	7	375	0	54197	571	0	100	310	0
+mists	capability	241	7	225	0	0	530	0	100	150	0
+mists	capability	242	7	300	0	0	530	0	100	280	0
+mists	capability	243	7	375	0	0	530	0	100	310	0
+mists	capability	244	7	225	0	90267	0	0	100	150	0
+mists	capability	245	7	300	0	90267	0	0	100	280	0
+mists	capability	246	7	375	0	90267	0	0	100	310	0
+mists	capability	247	7	225	0	90267	1	0	100	150	0
+mists	capability	248	7	300	0	90267	1	0	100	280	0
+mists	capability	249	7	375	0	90267	1	0	100	310	0
+mists	capability	250	7	225	0	90267	646	0	100	150	0
+mists	capability	251	7	300	0	90267	646	0	100	280	0
+mists	capability	252	7	375	0	90267	646	0	100	310	0
+mists	capability	256	21	0	0	0	531	0	0	0	100
+mists	capability	257	29	75	0	0	531	0	60	0	0
+mists	capability	258	29	150	0	0	531	0	100	0	0
+mists	capability	259	15	0	0	0	-1	0	100	280	0
+mists	capability	265	12	0	0	0	-1	5146	150	0	300
+mists	capability	272	12	0	0	0	-1	0	0	0	100
+mists	capability	277	12	75	0	0	-1	0	60	0	0
+mists	capability	278	12	150	0	0	-1	0	100	0	0
+mists	capability	281	21	0	0	0	-1	0	0	0	0
+mists	capability	282	7	300	0	115913	870	0	100	280	0
+mists	capability	283	7	375	0	115913	870	0	100	310	0
+mists	capability	284	7	225	0	115913	870	0	100	150	0
+mists	capability	285	15	225	0	130487	870	0	100	150	0
+mists	capability	286	15	300	0	130487	870	0	100	280	0
+mists	capability	287	15	375	0	130487	870	0	100	310	0
+mists	capability	289	15	375	0	130487	646	0	100	310	0
+mists	capability	290	15	300	0	130487	646	0	100	280	0
+mists	capability	291	15	225	0	130487	646	0	100	150	0
+mists	capability	292	15	375	0	130487	1	0	100	310	0
+mists	capability	293	15	300	0	130487	1	0	100	280	0
+mists	capability	294	15	225	0	130487	1	0	100	150	0
+mists	capability	295	15	375	0	130487	0	0	100	310	0
+mists	capability	296	15	300	0	130487	0	0	100	280	0
+mists	capability	297	15	225	0	130487	0	0	100	150	0
+mists	capability	298	15	375	0	130487	571	0	100	310	0
+mists	capability	299	15	300	0	130487	571	0	100	280	0
+mists	capability	300	15	225	0	130487	571	0	100	150	0
+mists	capability	301	15	375	0	130487	530	0	100	310	0
+mists	capability	302	15	300	0	130487	530	0	100	280	0
+mists	capability	303	15	225	0	130487	530	0	100	150	0
+mists	capability	304	14	75	0	0	-1	0	60	0	0
+mists	capability	305	14	150	0	0	-1	0	100	0	0
+mists	capability	315	25	0	0	0	-1	0	0	0	0
+mists	capability	495	29	75	0	0	571	0	60	0	0
+mists	capability	496	29	75	0	0	530	0	60	0	0
+mists	capability	497	29	150	0	0	571	0	100	0	0
+mists	capability	498	29	150	0	0	530	0	100	0	0
+mists	capability	505	15	0	0	0	-1	0	100	280	0
+mists	capability	507	27	0	0	0	-1	0	0	0	0
+mists	capability	533	29	150	0	130487	-1	0	100	0	0
+mists	capability	534	29	75	0	130487	-1	0	60	0	0
+mists	capability	535	14	150	0	130487	-1	0	100	0	0
+mists	capability	536	14	75	0	130487	-1	0	60	0	0
+mists	capability	568	29	75	0	0	-1	0	0	0	100
+mists	capability	569	29	150	0	0	-1	0	150	0	300
+mists	type	204	202
+mists	type	205	203
+mists	type	206	204
+mists	type	207	205
+mists	type	224	226
+mists	type	225	227
+mists	type	226	284	250	247	244	238	241
+mists	type	227	282	251	248	245	239	242
+mists	type	228	283	252	249	246	240	243
+mists	type	229	283	282	284	252	251	250	249	248	247	246	245	244	240	239	238	243	242	241	305	304
+mists	type	230	227	226
+mists	type	231	265	231
+mists	type	232	232
+mists	type	233	234
+mists	type	238	283	282	284	252	251	250	249	248	247	246	245	244	240	239	238	243	242	241	278	277
+mists	type	241	258	257	256
+mists	type	242	259
+mists	type	245	284	250	247	244	238	241
+mists	type	246	283	282	252	251	249	248	246	245	240	239	243	242
+mists	type	247	283	282	284	252	251	250	249	248	247	246	245	244	240	239	238	243	242	241	236	235
+mists	type	248	283	282	284	252	251	250	249	248	247	246	245	244	240	239	238	243	242	241	227	226
+mists	type	254	265	272
+mists	type	261	281
+mists	type	263	287	286	285	289	290	291	292	293	294	295	296	297	298	299	300	301	302	303	533	534	535	536
+mists	type	264	202
+mists	type	283	315
+mists	type	432	240	239	238	243	242	241	497	495	498	496
+mists	type	434	507
+mists	type	486	569	568

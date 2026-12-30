@@ -16,6 +16,7 @@ use unread_tokens::Failures;
 pub(crate) mod amount_text;
 pub(crate) mod client_buffer;
 mod conditions;
+pub(crate) use conditions::has_aura;
 mod duration_text;
 mod level_amounts;
 #[cfg(test)]
@@ -39,6 +40,9 @@ struct Reader<'a> {
     has_modifiers: bool,
     /// The aura whose text is read.
     aura: Option<ShownAura<'a>>,
+    /// The amount of effect 1 of the buff that is shown: the capability of a mount. INFERRED: a text of
+    /// `$@spellaura` has it too, because the flying mounts of Retail take their text from a spell without an aura.
+    mount_capability: Option<f64>,
     /// The spell of the text.
     text_spell: u32,
     talents: Talents,
@@ -94,6 +98,7 @@ impl<'a> Reader<'a> {
             item: None,
             has_modifiers: true,
             aura: None,
+            mount_capability: None,
             text_spell: 0,
             talents: Talents::None,
             depth: 0,
@@ -101,6 +106,12 @@ impl<'a> Reader<'a> {
             added_tooltips: None,
             failures: None,
         }
+    }
+
+    /// The speed behind `$j1g`, `$j1f` or `$j1s`. VERIFIED (answer 498): a text without a live buff has none.
+    fn mount_speed(&self, letter: char) -> i32 {
+        let capability = self.mount_capability.unwrap_or_default();
+        crate::mount_capabilities::speed(capability as u32, letter)
     }
 
     fn amount(&self, key: AmountKey, letter: char) -> Option<(f32, f32)> {
@@ -131,11 +142,8 @@ impl<'a> Reader<'a> {
     }
 }
 
+/// The text of the spell; empty if it has none.
 pub fn resolve_spell_description(sim: &SimState, spell_id: u32) -> String {
-    described(&Reader::new(sim), spell_id)
-}
-
-pub fn resolve_spell_description_or_empty(sim: &SimState, spell_id: u32) -> String {
     describe(Reader::new(sim), spell_id).text
 }
 
@@ -210,10 +218,6 @@ pub fn resolve_trait_description(
     collect(reader, |reader| resolve_text(reader, spell_id, own_text))
 }
 
-fn described(reader: &Reader, spell_id: u32) -> String {
-    spell_description(reader, spell_id).unwrap_or_else(|| "No description available.".to_string())
-}
-
 /// The description in the data of this client, without the shared Retail extract. `item` is the
 /// item that shows it. VERIFIED (answer 378, b): the item adds the tooltips of `$@spelltooltip` on Retail, PTR and
 /// Forever, but not on Mists. INFERRED: Wrath, Era and Anniversary do as Mists.
@@ -266,38 +270,23 @@ fn spell_description(reader: &Reader, spell_id: u32) -> Option<String> {
     Some(resolve_text(reader, spell_id, &selected))
 }
 
-/// Active-aura text is distinct from the cast description where catalogued. Only an aura of the player has
+/// The aura text of the spell; empty for an aura without one, never the text of the spell. Only an aura of the player has
 /// the power of the player in its amounts: VERIFIED on Forever, INFERRED on Retail and PTR (answer 355,
 /// 4e). Mists never adds it (VERIFIED, answer 360, d3).
 pub fn resolve_aura_description(sim: &SimState, aura: ShownAura) -> String {
     let reader = &Reader {
         has_modifiers: aura.caster == "player" && !ACTIVE.is_classic(),
         aura: Some(aura),
+        mount_capability: aura.points.and_then(|points| points.first().copied()),
         ..Reader::new(sim)
     };
-    aura_text(reader, aura.spell_id).unwrap_or_else(|| described(reader, aura.spell_id))
+    aura_text(reader, aura.spell_id).unwrap_or_default()
 }
 
 /// The `AuraDescription_lang` of the spell. None: the simulator has none.
 fn aura_text(reader: &Reader, spell_id: u32) -> Option<String> {
-    let raw = raw_aura_text(spell_id)?;
+    let raw = crate::item_effect_texts::aura_description(spell_id)?;
     Some(resolve_text(reader, spell_id, raw))
-}
-
-#[cfg(feature = "retail-12-1-5")]
-fn raw_aura_text(spell_id: u32) -> Option<&'static str> {
-    retail_effects::aura_description(spell_id)
-}
-
-/// Forever (R88h276 corrected): `$s`/`$w` letters are authored per field.
-#[cfg(feature = "client-wowforever")]
-fn raw_aura_text(spell_id: u32) -> Option<&'static str> {
-    crate::forever_spell_runtime::aura_description(spell_id).filter(|raw| !raw.trim().is_empty())
-}
-
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-fn raw_aura_text(_spell_id: u32) -> Option<&'static str> {
-    None
 }
 
 /// VERIFIED (answer 378, c): the line breaks and the spaces of the text stay, also at its ends.
@@ -396,8 +385,8 @@ fn ignored_length(token: &str, length: usize) -> usize {
         ' ', ',', '(', ')', '[', ']', '^', '*', '/', '%', '+', '-', '#',
     ];
     let (value, behind) = token.split_at(length);
-    let has_index =
-        value.ends_with(['h', 'u', 'n', 'i', 'H', 'U', 'N', 'I']) && starts_with_index(behind);
+    let has_index = value.ends_with(['h', 'u', 'n', 'i', 'v', 'H', 'U', 'N', 'I', 'V'])
+        && starts_with_index(behind);
     if has_index || behind.starts_with(['~', '$', '<']) {
         behind.find(ENDS).unwrap_or(behind.len())
     } else {
@@ -414,6 +403,12 @@ const SIGNED_AURA_AMOUNT: char = '±';
 /// Stands for the letters `proccooldown`.
 const PROC_COOLDOWN: char = '⌛';
 
+/// Stands for `$bc`, the bonus coefficient of an effect.
+const BONUS_COEFFICIENT: char = '⚖';
+
+/// Stands for `$c` without an index, the power cost. `$c1` is a condition.
+const POWER_COST: char = '⛁';
+
 /// The letter of a variable and its length in the text.
 fn split_letter(text: &str) -> Option<(char, usize)> {
     if text.starts_with("signw") {
@@ -421,6 +416,14 @@ fn split_letter(text: &str) -> Option<(char, usize)> {
     }
     if text.starts_with("proccooldown") {
         return Some((PROC_COOLDOWN, 12));
+    }
+    if text.starts_with("bc") {
+        return Some((BONUS_COEFFICIENT, 2));
+    }
+    if text.starts_with(['c', 'C'])
+        && !text[1..].starts_with(|next: char| next.is_ascii_alphanumeric())
+    {
+        return Some((POWER_COST, 1));
     }
     text.chars()
         .next()
@@ -470,6 +473,12 @@ fn parse_effect_token(current_spell_id: u32, token: &str) -> Option<EffectToken>
     let (referenced_id, digits) = parse_number_prefix(token);
     let spell_id = token_spell(current_spell_id, referenced_id);
     let suffix = &token[digits..];
+    if let Some(rest) = suffix
+        .strip_prefix("ec")
+        .or_else(|| suffix.strip_prefix("EC"))
+    {
+        return enchant_token(spell_id, rest, digits + 2);
+    }
     let (kind, letters) = split_letter(suffix)?;
     let (named_index, effect_digits) = parse_effect_index(kind, &suffix[letters..]);
     Some(EffectToken {
@@ -478,6 +487,60 @@ fn parse_effect_token(current_spell_id: u32, token: &str) -> Option<EffectToken>
         kind,
         length: digits + letters + effect_digits,
     })
+}
+
+/// An index in the enchant row, not in SpellEffect.
+const ENCHANT: char = '⚒';
+const ENCHANT_DURATION: u32 = 8;
+
+/// `$ec1s2` reads `$s2` of argument 1. `$ecs1` reads the first amount (answer 461).
+fn enchant_token(spell_id: u32, rest: &str, prefix: usize) -> Option<EffectToken> {
+    let field = |index, length| EffectToken {
+        spell_id,
+        index,
+        kind: ENCHANT,
+        length: prefix + length,
+    };
+    if let Some((index, length)) = enchant_limit(rest) {
+        return Some(field(index, length));
+    }
+    let alias = usize::from(rest.starts_with(['s', 'S']));
+    let (slot, digits) = parse_number_prefix(&rest[alias..]);
+    let index = slot.unwrap_or(1).checked_sub(1).filter(|slot| *slot < 3)?;
+    let length = alias + digits;
+    let tail = &rest[length..];
+    if alias == 0 && tail.starts_with(['s', 'S']) {
+        let argument = crate::spell_amounts::enchant(spell_id)?[3 + index as usize];
+        return Some(argument_amount(
+            u32::try_from(argument).ok()?,
+            &tail[1..],
+            prefix + length + 1,
+        ));
+    }
+    Some(field(index, length))
+}
+
+/// The place in the row and the length of the name behind `$ec`. `$ecim` and `$ecix` are the stored item levels
+/// (VERIFIED, answer 485).
+fn enchant_limit(name: &str) -> Option<(u32, usize)> {
+    match name.as_bytes() {
+        [b'i' | b'I', b'm' | b'M', ..] => Some((9, 2)),
+        [b'i' | b'I', b'x' | b'X', ..] => Some((10, 2)),
+        [b'm' | b'M', ..] => Some((6, 1)),
+        [b'x' | b'X', ..] => Some((7, 1)),
+        [b'd' | b'D', ..] => Some((ENCHANT_DURATION, 1)),
+        _ => None,
+    }
+}
+
+fn argument_amount(spell_id: u32, tail: &str, prefix: usize) -> EffectToken {
+    let (effect, count) = parse_effect_index('s', tail);
+    EffectToken {
+        spell_id,
+        index: existing_effect_index('s', spell_id, effect),
+        kind: 's',
+        length: prefix + count,
+    }
 }
 
 fn effect_value(sim: &Reader, spell_id: u32, index: u32, kind: char) -> Option<f64> {
@@ -491,8 +554,13 @@ fn effect_value(sim: &Reader, spell_id: u32, index: u32, kind: char) -> Option<f
         'w' => server_amount(sim, spell_id, index)?.abs().round(),
         SIGNED_AURA_AMOUNT => server_amount(sim, spell_id, index)?.round(),
         'W' => server_amount(sim, spell_id, index)?,
+        ENCHANT => f64::from(crate::spell_amounts::enchant(spell_id)?[index as usize]),
         PROC_COOLDOWN => crate::spell_amounts::proc_cooldown(spell_id)?,
-        'h' | 'H' | 'n' | 'N' | 'u' | 'U' | 'i' | 'I' => {
+        BONUS_COEFFICIENT => crate::spell_amounts::bonus_coefficient(spell_id, index)?,
+        POWER_COST => f64::from(crate::c_api::spell_affordability::table_cost(
+            sim, spell_id,
+        )?),
+        'h' | 'H' | 'n' | 'N' | 'u' | 'U' | 'i' | 'I' | 'v' | 'V' => {
             crate::spell_amounts::count(spell_id, kind.to_ascii_lowercase())?
         }
         kind if is_amount(kind) => effect_amount(sim, spell_id, index, kind)?,
@@ -576,7 +644,7 @@ fn player_value(sim: &Reader, token: &str) -> Option<(f64, usize)> {
         "AGI" | "agi" => player.stats.agility,
         "STA" | "sta" => player.stats.stamina,
         // Gap: the other clients have no spirit of the player here.
-        #[cfg(feature = "client-wowforever")]
+        #[cfg(any(feature = "client-wowforever", feature = "client-wrath"))]
         "SPI" | "spi" => player.stats.spirit,
         "PL" | "pl" => player.level as f64,
         // INFERRED: a multiplier without a change. Which value of the player it is, is UNKNOWN.
@@ -660,7 +728,7 @@ fn parse_angle_value_token(sim: &Reader, spell_id: u32, token: &str) -> Option<(
 fn parse_effect_index(kind: char, text: &str) -> (u32, usize) {
     match kind.to_ascii_lowercase() {
         'd' => return (1, usize::from(starts_with_index(text))),
-        'h' | 'u' | 'n' | 'i' | PROC_COOLDOWN => return (1, 0),
+        'h' | 'u' | 'n' | 'i' | 'v' | PROC_COOLDOWN => return (1, 0),
         _ => {}
     }
     if !is_amount(kind) {
@@ -1702,6 +1770,8 @@ mod tests {
             ("M1", Some('M')),
             ("t1", Some('t')),
             ("signw1", Some(SIGNED_AURA_AMOUNT)),
+            ("168534bc1", Some(BONUS_COEFFICIENT)),
+            ("22568c+", Some(POWER_COST)),
             ("MHP", None),
             ("AP", None),
         ] {
@@ -1722,15 +1792,17 @@ mod tests {
         sim.player.stats.intellect = 100.0;
         assert!(link_text(&sim, 133).contains("14 to 22 Fire damage"));
         assert!(resolve_spell_description(&sim, 133).contains("56 to 65 Fire damage"));
-        // 5 or 25 in each of 6 ticks. The aura of 589 has no text of its own here.
+        // 5 or 25 in each of 6 ticks.
         assert!(link_text(&sim, 589).contains("causes 30 Shadow"));
         assert!(resolve_spell_description(&sim, 589).contains("causes 150 Shadow"));
         let foreign = ShownAura {
             caster: "target",
             ..own_aura(589)
         };
-        assert!(resolve_aura_description(&sim, foreign).contains("causes 30 Shadow"));
-        assert!(resolve_aura_description(&sim, own_aura(589)).contains("causes 150 Shadow"));
+        assert!(resolve_aura_description(&sim, foreign).starts_with("5 Shadow damage every 3"));
+        assert!(
+            resolve_aura_description(&sim, own_aura(589)).starts_with("25 Shadow damage every 3")
+        );
     }
 
     /// VERIFIED (answer 360, d1): the bonus of these rows is in every text on Retail and PTR.

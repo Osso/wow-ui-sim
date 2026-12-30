@@ -22,7 +22,9 @@ tooltip from the conduit entry and its rank rows. Retail, PTR and Forever pinned
    exists, the Finesse/Potency/Endurance label, the `SOULBIND_CONDUIT_ENHANCED`
    label, an item-level row carrying integer `itemLevel`, `ITEM_SOULBOUND`, then
    the spell description in green. Highlight-colour tokens in the description
-   become enhanced-colour tokens; the comparison ignores hex case.
+   become enhanced-colour tokens; the comparison ignores hex case. INFERRED (clean room
+   answer 383, c): a description with a token that the client cannot read gives no
+   row. No known conduit has such a text, so no test covers this.
 5. **Missing data.** An unknown conduit or a missing rank row returns no values.
    A missing rank-properties row uses quality 4 and item level 0.
 

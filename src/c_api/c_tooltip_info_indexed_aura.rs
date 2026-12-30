@@ -1,6 +1,8 @@
-//! Retail and Forever indexed-aura tooltip input boundaries.
-//! Forever lookup semantics are inferred; access/restricted output remain unmodeled.
+//! Indexed-aura tooltips of each client. The classic `GameTooltip:SetUnitBuff` and
+//! `SetUnitDebuff` use them too. The lookup is INFERRED outside Retail; restricted output is
+//! not modelled.
 
+use super::tooltip_getter_args::{slot_number, tooltip_api_name};
 use crate::lua_api::globals::auras::{
     AuraFilter, aura_matches_filter_string, collect_visible_unit_auras,
 };
@@ -21,18 +23,21 @@ pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
 }
 
 fn get_unit_buff(state: &mut LuaState) -> LuaResult<u32> {
-    get_indexed_aura(state, "C_TooltipInfo.GetUnitBuff", AuraFilter::Helpful)
+    let usage = "Usage: local data = C_TooltipInfo.GetUnitBuff(unitToken, index [, filter])";
+    get_indexed_aura(state, usage, AuraFilter::Helpful)
 }
 
 fn get_unit_debuff(state: &mut LuaState) -> LuaResult<u32> {
-    get_indexed_aura(state, "C_TooltipInfo.GetUnitDebuff", AuraFilter::Harmful)
+    let usage = "Usage: local data = C_TooltipInfo.GetUnitDebuff(unitToken, index [, filter])";
+    get_indexed_aura(state, usage, AuraFilter::Harmful)
 }
 
-fn get_indexed_aura(state: &mut LuaState, api_name: &str, polarity: AuraFilter) -> LuaResult<u32> {
+fn get_indexed_aura(state: &mut LuaState, usage: &str, polarity: AuraFilter) -> LuaResult<u32> {
+    let api_name = tooltip_api_name(usage);
     super::unit_aura_access::require_unit_aura_access(state, api_name)?;
     let arguments = authenticate_arguments(state, api_name)?;
     let unit = parse_string(state, arguments[0], 1, api_name)?;
-    let index = parse_index(arguments[1], api_name)?;
+    let index = slot_number(state, 2, usage)?;
     let filter = parse_filter(state, arguments[2], polarity, api_name)?;
     let aura = select_indexed_aura(state, &unit, index, &filter, polarity);
     let tooltip = tooltip_for_selected_indexed_aura(state, aura);
@@ -60,32 +65,24 @@ fn parse_string(state: &LuaState, value: Val, position: i32, api_name: &str) -> 
     })
 }
 
-fn parse_index(value: Val, api_name: &str) -> LuaResult<i32> {
-    if let Val::Num(number) = value {
-        if number.is_finite() && f64::from(number as i32) == number {
-            return Ok(number as i32);
-        }
-    }
-    Err(rilua::runtime_error(format!(
-        "{api_name}: argument 2 requires a finite integral i32 number"
-    )))
-}
-
+/// The polarity of the getter goes before the filter: the stock target frames of Mists and Wrath
+/// pass `RAID` alone to `SetUnitDebuff`.
 fn parse_filter(
     state: &LuaState,
     value: Val,
     polarity: AuraFilter,
     api_name: &str,
 ) -> LuaResult<String> {
-    if matches!(value, Val::Nil) {
-        let default = if matches!(polarity, AuraFilter::Harmful) {
-            "HARMFUL"
-        } else {
-            "HELPFUL"
-        };
-        return Ok(default.to_owned());
+    let own = if matches!(polarity, AuraFilter::Harmful) {
+        "HARMFUL"
+    } else {
+        "HELPFUL"
+    };
+    if value.is_nil() {
+        return Ok(own.to_owned());
     }
-    parse_string(state, value, 3, api_name)
+    let filter = parse_string(state, value, 3, api_name)?;
+    Ok(format!("{own}|{filter}"))
 }
 
 fn select_indexed_aura(

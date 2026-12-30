@@ -131,9 +131,8 @@ mod modern_fixture {
     use super::WowLuaEnv;
     use wow_ui_sim::c_api::c_housing::catalog::HousingCatalogEntryVariantID;
     use wow_ui_sim::c_api::c_housing::exterior::{
-        ExteriorCoreFixture, ExteriorCoreFixtureOption, ExteriorDecorPlacement, ExteriorFixturePoint,
-        ExteriorSizeOption, ExteriorTypeOption,
-        HouseExteriorState,
+        ExteriorCoreFixture, ExteriorCoreFixtureOption, ExteriorDecorPlacement,
+        ExteriorFixturePoint, ExteriorSizeOption, ExteriorTypeOption, HouseExteriorState,
     };
 
     fn size_option(size: i32, name: &str) -> ExteriorSizeOption {
@@ -243,7 +242,7 @@ fn house_exterior_type_options_return_seeded_options() {
 #[test]
 fn house_exterior_attachment_queries_and_hidden_toggle_use_seeded_state() {
     let env = env();
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
     env.exec(
         "A_Admin.SetHousingDoorHasAttachedDecor(false); \
          assert(not C_HouseExterior.IsAnyDecorAttachedToDoor()); \
@@ -254,19 +253,21 @@ fn house_exterior_attachment_queries_and_hidden_toggle_use_seeded_state() {
         .eval(HOUSE_EXTERIOR_SCRIPT)
         .expect("seeded C_HouseExterior methods should be queryable");
     assert_eq!(result, "ok");
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
     {
         env.state().borrow_mut().housing.inside_owned_plot = false;
-        assert!(!env
-            .eval::<bool>("return C_HouseExterior.IsAnyDecorAttachedToDoor()")
-            .unwrap());
+        assert!(
+            !env.eval::<bool>("return C_HouseExterior.IsAnyDecorAttachedToDoor()")
+                .unwrap()
+        );
         {
             let mut state = env.state().borrow_mut();
             state.housing.inside_owned_plot = true;
             state.housing.active_house_editor_mode = 1;
         }
-        assert!(!env
-            .eval::<bool>("return C_HouseExterior.IsAnyDecorAttachedToDoor()")
-            .unwrap());
+        assert!(
+            !env.eval::<bool>("return C_HouseExterior.IsAnyDecorAttachedToDoor()")
+                .unwrap()
+        );
     }
 }

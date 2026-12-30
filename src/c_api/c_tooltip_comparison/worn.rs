@@ -25,6 +25,11 @@ const OFF_HAND_WEAPON: u8 = 22;
 const HELD_IN_OFF_HAND: u8 = 23;
 const THROWN: u8 = 25;
 const GUN_CROSSBOW_WAND: u8 = 26;
+const PROFESSION_TOOL: u8 = 29;
+const PROFESSION_GEAR: u8 = 30;
+
+/// The equipment slots of all professions.
+const PROFESSION_SLOTS: std::ops::RangeInclusive<i32> = 20..=30;
 
 /// The worn slots of the first and the second comparison tooltip.
 #[derive(Debug, PartialEq, Eq)]
@@ -45,6 +50,11 @@ pub(crate) fn worn_comparison(sim: &SimState, link: &str) -> Option<WornComparis
 /// `worn_comparison` for an item ID.
 pub(super) fn worn_items_for(sim: &SimState, item_id: u32) -> Option<WornComparison> {
     let kind = sim.item_kind(item_id)?;
+    if matches!(kind.inventory_type, PROFESSION_TOOL | PROFESSION_GEAR) {
+        return single_comparison(
+            PROFESSION_SLOTS.filter(|&slot| holds_same_kind(sim, slot, &kind)),
+        );
+    }
     let slots = if goes_in_ranged_slot(kind.inventory_type) {
         &[RANGED]
     } else {
@@ -53,7 +63,20 @@ pub(super) fn worn_items_for(sim: &SimState, item_id: u32) -> Option<WornCompari
     if slots.is_empty() {
         return hand_comparison(sim, Hands::of_item(sim, item_id)?);
     }
-    let worn = slots.iter().copied().filter(|&slot| is_worn(sim, slot));
+    single_comparison(slots.iter().copied().filter(|&slot| is_worn(sim, slot)))
+}
+
+/// The subclass of a profession item is its profession.
+fn holds_same_kind(sim: &SimState, slot: i32, shown: &ItemKind) -> bool {
+    let item = sim.player.equipped_items.get(&slot);
+    item.and_then(|item| sim.item_kind(item.item_id))
+        .is_some_and(|worn| {
+            (worn.inventory_type, worn.subclass) == (shown.inventory_type, shown.subclass)
+        })
+}
+
+/// A comparison with method `Single`. `worn` has the worn slots, in slot order.
+fn single_comparison(worn: impl Iterator<Item = i32>) -> Option<WornComparison> {
     let (first, second) = primary_and_additional(worn)?;
     Some(WornComparison {
         first,

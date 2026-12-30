@@ -78,7 +78,8 @@ const BUFF_RANKS: &str = r#"
     assert(brilliance:find('Intellect by 31 for 1 |4hour:hrs;', 1, true),
         'Arcane Brilliance amount/duration: ' .. brilliance)
     local tip = spell_lines(1244)
-    assert(tip:find('Stamina by 10 for 1 |4hour:hrs;', 1, true),
+    -- The tooltip chooses the word, the getter keeps the code.
+    assert(tip:find('Stamina by 10 for 1 hour.', 1, true),
         'Fortitude R2 tooltip lines: ' .. tip)
 "#;
 

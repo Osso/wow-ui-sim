@@ -66,7 +66,11 @@ impl InlineTextRequest<'_> {
                 window: self.window,
             },
             wrap_width: self.bounds.width,
-            word_wrap: self.word_wrap,
+            breaks: if self.word_wrap {
+                cosmic_text::Wrap::WordOrGlyph
+            } else {
+                cosmic_text::Wrap::None
+            },
             max_lines: self.max_lines,
             indent: self.indent,
         }
@@ -247,7 +251,7 @@ fn inline_cache_key(spec: &InlineLayoutSpec<'_>, overrides: &QualityOverrides) -
     spec.face.hash(&mut hasher);
     let sizes = [spec.wrap_width, spec.indent];
     sizes.map(f32::to_bits).hash(&mut hasher);
-    (spec.word_wrap, spec.max_lines).hash(&mut hasher);
+    (std::mem::discriminant(&spec.breaks), spec.max_lines).hash(&mut hasher);
     hasher.finish()
 }
 
@@ -718,6 +722,51 @@ mod tests {
                 vec![("abcd ".into(), 0.0, 25.0)],
                 vec![("<icon>".into(), 0.0, 21.43)]
             ]
+        );
+    }
+
+    /// A word wider than a whole line starts on its own line and breaks between its letters
+    /// (answers 203 and 471).
+    #[test]
+    fn a_wide_word_beside_an_icon_breaks_between_its_letters() {
+        let text = "a |T133784:5|tabcdefgh ij";
+        let runs = [InlineTextRun { text, color: WHITE }];
+        let spec = request(&runs, 30.0, true);
+        let lines = layout_inline_runs(&spec.layout_spec(), &Default::default(), measure);
+        let shown: Vec<String> = summary(&lines)
+            .iter()
+            .map(|line| line.iter().map(|(label, ..)| label.as_str()).collect())
+            .collect();
+        assert_eq!(shown, ["a <icon>", "abcdef", "gh ij"]);
+        let text = "|cffff0000abcdefgh|r|T133784:5|t";
+        assert_eq!(letters(text, WHITE, 30.0, true), "RRRRRRRR");
+    }
+
+    #[test]
+    fn a_word_with_two_run_colors_does_not_break_at_the_color() {
+        let runs = [
+            InlineTextRun {
+                text: "|A:x:5:5|a |cffff0000ab|rc",
+                color: WHITE,
+            },
+            InlineTextRun {
+                text: "d|cffff0000e|rf",
+                color: GREEN,
+            },
+        ];
+        // The icon, the space and "abc" fit in the width; the whole word does not.
+        let spec = request(&runs, 32.0, true);
+        let lines = layout_inline_runs(&spec.layout_spec(), &Default::default(), measure);
+        let shown: Vec<String> = summary(&lines)
+            .iter()
+            .map(|line| line.iter().map(|(label, ..)| label.as_str()).collect())
+            .collect();
+        assert_eq!(shown, ["<icon> ", "abcdef"]);
+        let green = [0, 255, 0, 255];
+        let red = [255, 0, 0, 255];
+        assert_eq!(
+            drawn_colors(&runs, 500.0, true),
+            [red, red, [255; 4], green, red, green]
         );
     }
 

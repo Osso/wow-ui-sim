@@ -24,7 +24,7 @@ VERIFIED on Retail, PTR and WoW Forever unless marked (clean room answer 392, b)
 - [x] A shown item that needs both hands and a worn main hand item that does not: `WithBothHands`, also with an empty off hand.
 - [x] A worn item that needs both hands and a shown item that does not: the bag items for the other hand are the additional items, best first. The method is `WithBagMainHandItem` if the shown item can go in the off hand, else `WithBagOffHandItem`. Without such an item: `Single`. INFERRED: only bags 0-4, only items that the player can use, and the order item level, then place. A preference of the specialization is not modeled.
 - [x] Bows, guns, crossbows, wands and thrown weapons compare with slot 16 on Retail and PTR, and with slot 18 on WoW Forever. A relic compares with slot 18 on WoW Forever only.
-- [ ] Profession tools and gear compare with the worn item of the same profession.
+- [x] Profession tools and gear compare with the worn items of the same kind and profession, method `Single`. INFERRED: with two worn gear items, the order is that of rings.
 - [ ] UNKNOWN: items with one special data field have a selection of their own.
 - [ ] UNKNOWN: the numbers and the text of a combined comparison.
 

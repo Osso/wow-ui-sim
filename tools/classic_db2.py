@@ -217,7 +217,8 @@ class SpellText:
     # After an index any text can follow, `$s1d6`; without one a letter makes another name, `$sp`.
     # The index of an amount can have two digits. UNKNOWN: a 0 after the other letters, so `$a0` stays.
     # VERIFIED (answer 394, 5): `$h`, `$u`, `$n` and `$i` have no index, so a digit behind them stays.
-    INDEX = r"(?:((?<=[smoSMO])\d{1,2}|(?<![huniHUNI])[1-9])|(?<=[huniHUNI])(?![A-Za-z])|(?![A-Za-z0]))"
+    # INFERRED (answer 460: the longest name of the client counts, and the rest is text): `$467350ds` is `$d` and an "s".
+    INDEX = r"(?:(?<=d)(?=s(?![A-Za-z]))|((?<=[smoSMO])\d{1,2}|(?<![huniHUNI])[1-9])|(?<=[huniHUNI])(?![A-Za-z])|(?![A-Za-z0]))"
     TOKEN = re.compile(r"\$(?:([*/])(\d+);)?(\d*)([smoatdhnuxbSD])" + INDEX)
 
     EXPRESSION = re.compile(r"\$\{([^}]*)\}(?:\.(\d))?")
@@ -275,7 +276,7 @@ class SpellText:
         return (base + min(die, 1), base + die)
 
     def count(self, spell, code):
-        """The number of `$h`, `$n`, `$u` or `$i`, or the seconds of `$proccooldown`. A stored 0 stays 0."""
+        """The number of `$h`, `$n`, `$u`, `$i` or `$v`, or the seconds of `$proccooldown`. A stored 0 stays 0."""
         rows, column, unset = self.counts[code]
         stored = int(rows[spell][column]) if spell in rows else unset
         return stored / 1000 if code == "proccooldown" else stored

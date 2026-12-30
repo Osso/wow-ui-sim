@@ -22,10 +22,11 @@ use crate::c_api::tooltip_power_catalog_data::{
 };
 use crate::lua_api::globals::missing_surface::tooltip_info::{
     append_line, compose_tooltip, format_global_numeric, global_text, item_quality_color,
-    named_color, spell_description_text,
+    named_color,
 };
-use crate::lua_api::methods::table_set;
+use crate::lua_api::methods::{borrow_state, table_set};
 use crate::lua_bridge::table_set_rust_fn_static;
+use crate::spell_description_resolver::resolve_complete_description;
 use rilua::LuaResult;
 use rilua::Val;
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
@@ -45,13 +46,15 @@ const HIGHLIGHT_TOKEN: &str = "|cffffffff";
 /// `|c` plus eight hex digits.
 const COLOR_TOKEN_LEN: usize = 10;
 
+const USAGE: &str = "Usage: local data = C_TooltipInfo.GetEnhancedConduit(conduitID, rank)";
+
 pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "GetEnhancedConduit", get_enhanced_conduit)
 }
 
 fn get_enhanced_conduit(state: &mut LuaState) -> LuaResult<u32> {
-    let conduit_id = signed(state, 1)?;
-    let original_rank = signed(state, 2)?.max(1);
+    let conduit_id = signed(state, 1, USAGE)?;
+    let original_rank = signed(state, 2, USAGE)?.max(1);
     let Some(conduit_type) = conduit_type(conduit_id) else {
         return crate::c_api::tooltip_data::unknown_getter_failure();
     };
@@ -89,7 +92,7 @@ fn get_enhanced_conduit(state: &mut LuaState) -> LuaResult<u32> {
     );
     let soulbound = global_text(state, "ITEM_SOULBOUND").unwrap_or_else(|| "Soulbound".to_string());
     append_line(state, tooltip, LINE_TYPE_ITEM_BINDING, &soulbound, None);
-    let description = enhanced_description(state, spell_id, enhanced);
+    let description = enhanced_description(state, spell_id, enhanced)?;
     if !description.is_empty() {
         let green = named_color(state, "GREEN_FONT_COLOR");
         append_line(
@@ -172,14 +175,16 @@ fn enhanced_color(state: &mut LuaState) -> Option<(f64, f64, f64)> {
 /// WM108 §B3: the description replaces highlight-colour tokens with
 /// enhanced-colour tokens. Without a resolved enhanced colour the text is
 /// published unchanged.
+/// Empty for a text with a token that the client cannot read (INFERRED, answer 383, c).
 fn enhanced_description(
     state: &mut LuaState,
     spell_id: u32,
     enhanced: Option<(f64, f64, f64)>,
-) -> String {
-    let description = spell_description_text(state, spell_id);
+) -> LuaResult<String> {
+    let description =
+        resolve_complete_description(&*borrow_state(state)?, spell_id).unwrap_or_default();
     let Some((red, green, blue)) = enhanced else {
-        return description;
+        return Ok(description);
     };
     let token = format!(
         "|cff{:02x}{:02x}{:02x}",
@@ -187,7 +192,7 @@ fn enhanced_description(
         color_channel(green),
         color_channel(blue)
     );
-    replace_color_token(&description, &token)
+    Ok(replace_color_token(&description, &token))
 }
 
 /// Replace every `|c` token whose eight hex digits equal the highlight colour,

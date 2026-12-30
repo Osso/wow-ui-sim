@@ -34,6 +34,8 @@ GAME_TABLES = {
     "CombatRatingsMultByILvl": (1391670, MODERN_CLIENTS),
     "StaminaMultByILvl": (1980632, MODERN_CLIENTS),
 }
+# The number of `$#12s`, also behind a factor: `$/77;#12s`.
+MARKER_NUMBER = re.compile(r"\$(?:[*/]\d+;)?#(\d+)")
 GAME_TABLE_URL = "https://wago.tools/api/casc/{file}?version={build}"
 
 SPELL_DAMAGE, AUTO_ATTACK = "CreatureSpellDamage", "CreatureAutoAttackDps"
@@ -393,7 +395,7 @@ class SpellAmounts:
 
     def write(self, output, texts):
         """Only the numbered rows that `texts` show, the rows of the effects, and their curves."""
-        shown = {int(number) for text in texts for number in re.findall(r"\$#(\d+)", text)}
+        shown = {int(number) for text in texts for number in MARKER_NUMBER.findall(text)}
         rows = "".join(f"{number}\t{row}\n" for row, number in self.rows.items() if number in shown)
         rows += effect_text(self.effect_rows)
         (output / f"{self.client}-amounts.tsv").write_text(rows)

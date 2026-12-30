@@ -4,7 +4,7 @@
 
 ## Data
 
-`tools/gen_shapeshift_forms.py` writes `data/shapeshift_forms/<client>.tsv` from the DB2 tables of the client. Anniversary reads the Era table. `needed_forms.tsv` has the spells that need a form, for all clients.
+`tools/gen_shapeshift_forms.py` writes `data/shapeshift_forms/<client>.tsv` from the DB2 tables of the client. Anniversary reads the Era table. `needed_forms.tsv` has the spells that need a form, for all clients. `freed_spells.tsv` has the auras that free such a spell: aura effect 275 with the class mask of the spell, for example Shadow Dance, Fluid Form 449193 (Shred and Mangle) and Warbringer. VERIFIED in the client tables; INFERRED: the action test reads them.
 
 ## What it must do
 
@@ -45,7 +45,9 @@ VERIFIED on Mists and Retail (clean room answer 305), INFERRED on the other clie
 - [ ] A cast of a lower rank shows its buff, removes the buff of another form and leaves the stance bar without an active button (INFERRED). If the spell has a form, the player is in that form: power, bonus bar and stealth follow it, and `GetShapeshiftForm()` and `[form]` give the length of the list plus 1 (VERIFIED on Mists and Retail). A lower rank of an aura gives 0.
 - [ ] INFERRED: the next change of the list moves such a lower rank to the listed rank.
 - [ ] `UNIT_AURA` follows the events of the form (INFERRED order).
-- [ ] A spell of the form model with a mask in `SpellShapeshift.ShapeshiftMask` needs one of these forms: Prowl needs Cat Form on Wrath, Era, Anniversary and Forever. Without the form the cast fails with `UI_ERROR_MESSAGE` "Must be in Cat Form" (`SPELL_FAILED_ONLY_SHAPESHIFT`), then `UNIT_SPELLCAST_FAILED` (VERIFIED on Mists and Retail, clean room answers 305 and 306), with no buff and no cooldown. Mists, Retail and PTR have no mask for Prowl (VERIFIED in the DB2 tables). INFERRED from the text of the spell: one cast of Prowl enters Cat Form and Prowl there.
+- [ ] A spell of the spellbook with a mask in `SpellShapeshift.ShapeshiftMask` needs one of these forms, for example Overpower needs Battle Stance on the Classic clients. A passive spell (INFERRED) and a spell with the flag 0x40000 of `Attributes_13` (VERIFIED on Retail, PTR, Forever and Mists, clean room answer 496) have no check of the form. The flag 0x80000 of `SpellMisc.Attributes_2` frees a spell only without a form or in a form that counts as none (VERIFIED on the same clients); these forms have the flag 1 of `SpellShapeshiftForm.Flags` (VERIFIED there, answer 500), for example the stances, Stealth and Shadowform. Prowl needs Cat Form on Wrath, Era, Anniversary and Forever. Without the form the cast fails with `UI_ERROR_MESSAGE` "Must be in Cat Form" (`SPELL_FAILED_ONLY_SHAPESHIFT`), then `UNIT_SPELLCAST_FAILED` (VERIFIED on Mists and Retail, clean room answers 305 and 306), with no buff and no cooldown. Mists, Retail and PTR have no mask for Prowl (VERIFIED in the DB2 tables). INFERRED from the text of the spell: one cast of Prowl enters Cat Form and Prowl there.
+- [ ] A spell does not fit the forms of its `SpellShapeshift.ShapeshiftExclude`. This comes first, also for a form that counts as none. A spell with the flag 0x10000 of `Attributes_0` also fits no real shape except a form that it needs (VERIFIED on Retail, PTR, Forever and Mists, answer 500), for example Rejuvenation in Cat Form on the clients other than Retail and PTR. If the CVar `autoUnshift` is on and the form can be cancelled, the cast cancels the form and goes on (VERIFIED on the same clients, answers 496 and 500). The range, the cooldown, the power and the movement come first: a cast that they refuse keeps the form. While the form is on, `C_Spell.IsSpellUsable` gives `true, false`, or `false, true` if only the power is missing. A spell without its needed form stays unusable. INFERRED on Wrath, Era and Anniversary. Otherwise `UI_ERROR_MESSAGE` `SPELL_FAILED_NOT_SHAPESHIFT` and `UNIT_SPELLCAST_FAILED`, and the spell is not usable (`false, false`).
+- [ ] The client never enters a needed form by itself (VERIFIED on the same clients), and `IsSpellUsable` is false, false without it. An aura with the effect 275 frees a spell from the whole check (VERIFIED).
 - [ ] The random default buffs have no paladin aura, because an aura makes its form active.
 
 ### Bonus bar
@@ -63,9 +65,8 @@ VERIFIED on Mists and Retail (clean room answer 305), INFERRED on the other clie
 - Shadow Dance of Retail (185422, page 7) is not in the Retail list.
 - UNKNOWN: which stance a new warrior or monk has natively.
 - `ACTIONBAR_SLOT_CHANGED` for the slots with the spell of a new aura, before `UPDATE_SHAPESHIFT_FORM` (VERIFIED natively), is not sent.
-- Not simulated from clean room answer 305: the CVar `autoUnshift`; the mask of the forms that forbid a spell (`SPELL_FAILED_NOT_SHAPESHIFT`); the refusal of a cancel by addon code; the 3 seconds of local prediction; the short guard against repeated cancels; the spell list for the third argument of `CastSpellByID` on Retail (UNKNOWN content).
+- Not simulated from clean room answer 305: the refusal of a cancel by addon code; the 3 seconds of local prediction; the short guard against repeated cancels; the spell list for the third argument of `CastSpellByID` on Retail (UNKNOWN content).
 - The cancel by a second use covers only the spells of this model and the active mount. Natively it covers every spell with an active icon.
-- `IsUsableSpell`, `IsUsableAction` and the spells outside this model do not read the mask of the needed forms.
 - An attack, damage or the cast of another spell does not end stealth. The simulator has no combat model for it.
 - Vanish and Shadowmeld are not stealth. The forms have no duration.
 

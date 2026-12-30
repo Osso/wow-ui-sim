@@ -129,7 +129,6 @@ fn register_audio_and_utility_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
 
 fn register_item_spell_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "GetSpellLink", get_spell_link_global)?;
-    LuaApiMut::register_function(lua, "GetSpellIcon", get_spell_icon_global)?;
     if crate::client_profile::ACTIVE.has_legacy_item_globals() {
         LuaApiMut::register_function(lua, "GetItemInfo", item_spell::c_item_get_item_info)?;
         LuaApiMut::register_function(lua, "GetItemClassInfo", get_item_class_info_global)?;
@@ -417,13 +416,6 @@ fn push_missing_spell_link(state: &mut LuaState) -> LuaResult<u32> {
     }
     let empty = create_string(state, "");
     state.push(empty);
-    Ok(1)
-}
-
-fn get_spell_icon_global(state: &mut LuaState) -> LuaResult<u32> {
-    let spell_id = u32::from_stack(state, 1)?;
-    let icon = crate::spell_lookup::get_spell_icon(spell_id).unwrap_or(136243);
-    state.push(Val::Num(icon as f64));
     Ok(1)
 }
 

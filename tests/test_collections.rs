@@ -53,15 +53,22 @@ fn mount_journal_get_displayed_mount_info() {
 }
 
 /// (search text, mount ID, name, mount type ID) of a seeded mount that only this text finds.
-const SEARCHED_MOUNT: (&str, u32, &str, u32) = if cfg!(feature = "client-wowforever") {
-    ("stormsaber", 107, "Swift Stormsaber", 458)
-} else {
-    ("ashes", 183, "Ashes of Al'ar", 424)
-};
+const SEARCHED_MOUNT: (&str, u32, &str, u32) =
+    if cfg!(any(feature = "client-wowforever", vanilla_client_api)) {
+        ("stormsaber", 107, "Swift Stormsaber", 458)
+    } else if cfg!(feature = "client-mists") {
+        ("ashes", 183, "Ashes of Al'ar", 248)
+    } else {
+        ("ashes", 183, "Ashes of Al'ar", 424)
+    };
 
 /// (mount ID, name) of the last seeded mount, the only one that is not collected.
 const UNCOLLECTED_MOUNT: (u32, &str) = if cfg!(feature = "client-wowforever") {
     (69, "Rivendare's Deathcharger")
+} else if cfg!(vanilla_client_api) {
+    (69, "Deathcharger")
+} else if cfg!(any(feature = "client-wrath", feature = "client-mists")) {
+    (265, "Time-Lost Proto-Drake")
 } else {
     (1039, "Mighty Caravan Brutosaur")
 };

@@ -14,7 +14,7 @@ use wow_ui_sim::render::single_line::{
     Cut, DrawnLine, Line, bounding_height, constrained_width, laid_out_lines, non_space_wraps,
     permitted_lines,
 };
-use wow_ui_sim::render::wow_markup::InlineColorChange;
+use wow_ui_sim::render::wow_markup::{InlineColorChange, color_bytes};
 use wow_ui_sim::render::{BlendMode, QuadBatch, strip_wow_markup};
 use wow_ui_sim::widget::{Affine2, CooldownPart, MASK_TEXTURE_LIMIT, TextJustify, WidgetType};
 
@@ -285,10 +285,6 @@ pub(super) fn segment_color_changes<'a>(
             }
         })
         .collect()
-}
-
-fn color_bytes([r, g, b, _]: [f32; 4]) -> [u8; 3] {
-    [r, g, b].map(|value| (value * f32::from(u8::MAX)).round() as u8)
 }
 
 /// Text without icons as drawing and hit tests lay it out.
