@@ -288,7 +288,6 @@ pub struct MovementState {
     pub steering: bool,
     /// Held descent input, independent of whether it produces movement.
     pub descending: bool,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wrath"))]
     pub walking: bool,
     pub sitting: bool,
     pub mounted: bool,
@@ -324,7 +323,6 @@ impl MovementState {
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[derive(Debug, Clone)]
 pub struct MovementSpeeds {
-    #[cfg(feature = "retail-12-1-5")]
     pub walk: f64,
     pub run: f64,
     pub flight: f64,
@@ -335,7 +333,6 @@ pub struct MovementSpeeds {
 impl Default for MovementSpeeds {
     fn default() -> Self {
         Self {
-            #[cfg(feature = "retail-12-1-5")]
             walk: 2.5, // VERIFIED (R88h229, Retail 70688 movement initializer).
             run: 7.0,
             flight: 7.0,

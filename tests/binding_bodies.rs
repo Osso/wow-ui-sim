@@ -41,3 +41,19 @@ fn a_camera_binding_does_nothing() {
     env.exec("assert(select('#', SetView(2)) == 0); SaveView(2); ResetView(2); MoveViewInStart(1)")
         .expect("camera commands");
 }
+
+#[test]
+fn the_walk_key_changes_the_speed_of_the_player() {
+    let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_FrameXML"]);
+    env.exec(
+        r#"
+        MoveForwardStart()
+        local run = GetUnitSpeed("player")
+        RunBinding("TOGGLERUN", "down")
+        assert(GetUnitSpeed("player") < run)
+        RunBinding("TOGGLERUN", "down")
+        assert(GetUnitSpeed("player") == run)
+        "#,
+    )
+    .expect("walk key");
+}

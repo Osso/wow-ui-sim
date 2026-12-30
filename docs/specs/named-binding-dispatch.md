@@ -18,7 +18,7 @@ Each client loads the body of every binding in its own file: `Bindings_Standard.
 
 - [ ] Every body runs on key down, and on key up with `runOnUp`, without a Lua error.
 - [ ] A body runs in the global environment, also for an addon with `UseSecureEnvironment` (INFERRED: the Retail `PINGATTACK` calls `PingUtil`, which its TOC loads with `[LoadIntoEnvironment global]`).
-- [ ] The movement and target commands act on the same state on every client. Pitch keys do not start a movement.
+- [ ] The movement and target commands act on the same state on every client. Pitch keys do not start a movement. `ToggleRun` changes between run and walk speed in `GetUnitSpeed`.
 - [ ] The camera commands (views, zoom, `CenterCamera`, `FlipCameraYaw`, `MoveView*`) do nothing: the simulator has no 3D world.
 
 ## Panel keys on Mists, Era and Anniversary

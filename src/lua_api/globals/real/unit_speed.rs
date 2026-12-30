@@ -39,7 +39,6 @@ fn current_speed(movement: &MovementState, speeds: &MovementSpeeds) -> f64 {
     if movement.swimming {
         return speeds.swim;
     }
-    #[cfg(feature = "retail-12-1-5")]
     if movement.walking {
         return speeds.walk.min(speeds.run);
     }
