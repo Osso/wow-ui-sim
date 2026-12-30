@@ -1,6 +1,8 @@
 //! Explicit simulator inputs for the currently active timed cast.
 use crate::lua_api::methods::borrow_state_mut;
-use crate::lua_api::spellcast_events::{fire_player_cast_event, release_global_cooldown};
+use crate::lua_api::spellcast_events::{
+    fire_player_cast_canceled, fire_player_cast_event, release_global_cooldown,
+};
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
@@ -41,7 +43,7 @@ fn extend_cast(state: &mut LuaState, seconds: f64) -> LuaResult<Option<(u32, u32
     Ok(Some((cast.cast_id, cast.spell_id)))
 }
 
-fn take_failed_cast(
+fn take_ended_cast(
     state: &mut LuaState,
 ) -> LuaResult<Option<crate::lua_api::game_data::CastingState>> {
     let mut sim = borrow_state_mut(state)?;
@@ -61,7 +63,7 @@ pub(super) fn fail_casting(state: &mut LuaState) -> LuaResult<u32> {
         Val::Bool(value) => value,
         _ => return Err(runtime_error("FailCasting quiet must be a boolean")),
     };
-    let cast = take_failed_cast(state)?;
+    let cast = take_ended_cast(state)?;
     if let Some(cast) = &cast {
         release_global_cooldown(state)?;
         let event = if quiet {
@@ -74,4 +76,12 @@ pub(super) fn fail_casting(state: &mut LuaState) -> LuaResult<u32> {
     }
     state.push(Val::Bool(cast.is_some()));
     Ok(1)
+}
+
+/// The player cancels the cast: the events of `SpellStopCasting` for an ordinary cast.
+pub(super) fn stop_casting(state: &mut LuaState) -> LuaResult<u32> {
+    if let Some(cast) = take_ended_cast(state)? {
+        fire_player_cast_canceled(state, cast.cast_id, cast.spell_id)?;
+    }
+    Ok(0)
 }

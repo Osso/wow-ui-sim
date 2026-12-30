@@ -188,6 +188,38 @@ fn test_stop_casting_clears_info() {
 }
 
 #[test]
+fn the_admin_cast_sends_its_start_and_the_events_of_a_cancelled_cast() {
+    let expected = if cfg!(modern_retail_api) {
+        "START INTERRUPTED STOP"
+    } else {
+        "START FAILED_QUIET STOP"
+    };
+    let events: String = env()
+        .eval(
+            r#"
+            local prefix, seen = "UNIT_SPELLCAST_", {}
+            local frame = CreateFrame("Frame")
+            for _, name in ipairs({"START", "STOP", "SUCCEEDED", "FAILED", "FAILED_QUIET", "INTERRUPTED"}) do
+                frame:RegisterEvent(prefix .. name)
+            end
+            local first
+            frame:SetScript("OnEvent", function(_, event, unit, cast)
+                first = first or cast
+                assert(unit == "player" and cast ~= nil and cast == first, event)
+                assert((UnitCastingInfo("player") ~= nil) == (event == prefix .. "START"), event)
+                table.insert(seen, (event:gsub(prefix, "")))
+            end)
+            A_Admin.SetCasting(19750, "Fixture", "", 30)
+            A_Admin.StopCasting()
+            A_Admin.StopCasting()
+            return table.concat(seen, " ")
+            "#,
+        )
+        .unwrap();
+    assert_eq!(events, expected);
+}
+
+#[test]
 fn test_stop_casting_without_cast_is_noop() {
     let env = env();
     let is_nil: bool = env

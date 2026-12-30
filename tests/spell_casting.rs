@@ -444,6 +444,33 @@ fn assert_cast_bar_shows(env: &WowLuaEnv) {
     assert!(shown, "PlayerCastingBarFrame should be visible during cast");
 }
 
+/// The bar of Wrath has another name; `wrath_callback_assertions.rs` has its case.
+#[cfg(not(feature = "client-wrath"))]
+prefork_full_ui_case! {
+fn the_admin_cast_opens_and_ends_the_stock_cast_bar(env: &WowLuaEnv) {
+    env.exec(
+        r#"
+        local bar = PlayerCastingBarFrame
+        A_Admin.SetCasting(19750, "First", "", 30)
+        assert(bar.casting and bar:IsShown() and bar.Text:GetText() == "First", "start")
+        A_Admin.StopCasting()
+        assert(not bar.casting and UnitCastingInfo("player") == nil, "stop")
+        A_Admin.SetCasting(19750, "Second", "", 30)
+        assert(bar.casting and bar:IsShown() and bar.Text:GetText() == "Second", "second start")
+        assert(A_Admin.FailCasting())
+        assert(not bar.casting and bar.Text:GetText() == FAILED, "failure")
+        A_Admin.SetCasting(19750, "Third", "", 30)
+        assert(bar.casting, "third start")
+        "#,
+    )
+    .unwrap();
+    env.state().borrow_mut().casting.as_mut().unwrap().duration = 0.0;
+    wow_ui_sim::lua_api::cast_completion::tick_casting(env);
+    env.exec("assert(not PlayerCastingBarFrame.casting, 'success')")
+        .unwrap();
+}
+}
+
 // Wrath has no charge cooldown on its buttons.
 #[cfg(not(feature = "client-wrath"))]
 prefork_full_ui_case! {
