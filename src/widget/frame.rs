@@ -800,6 +800,8 @@ impl Frame {
     }
 
     fn initialize_font_string(&mut self) {
+        // VERIFIED (clean room answer 529): without a color the text is white.
+        self.text_color = Color::new(1.0, 1.0, 1.0, 1.0);
         self.width = 1.0;
         self.height = 1.0;
         self.width_is_text_auto = true;

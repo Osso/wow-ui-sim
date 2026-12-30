@@ -86,6 +86,23 @@ fn text_color_and_vertex_color_of_a_font_string_are_one_color() {
     .unwrap();
 }
 
+#[test]
+fn a_font_string_without_a_color_is_white() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        for _, getter in ipairs({ "GetTextColor", "GetVertexColor" }) do
+            local text = UIParent:CreateFontString()
+            local r, g, b, a = text[getter](text)
+            assert(r == 1 and g == 1 and b == 1 and a == 1, getter .. ": not white")
+            text:SetVertexColor(0, 0, 1)
+            assert(select(4, text[getter](text)) == 1, getter .. ": the first color has alpha 1")
+        end
+        "#,
+    )
+    .unwrap();
+}
+
 /// On Wrath a missing alpha is 1 (docs/specs/wrath-region-text-contracts.md, T8).
 #[cfg(not(feature = "client-wrath"))]
 #[test]
