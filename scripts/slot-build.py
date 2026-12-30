@@ -29,6 +29,8 @@ TARGET_ROOT = Path.home() / ".cache/wow-ui-sim-targets"
 SOURCE_ROOT = Path.home() / ".cache/wow-ui-sim-srcmount"
 # Slot 2 is retired (2026-10-27); slot 4 was restored on 2026-12-05 (user decision).
 SLOTS = (0, 1, 3, 4)
+# Rust Fastbuild, the default compiler of slot builds; --stock goes back (docs/remote-builds.md).
+FASTBUILD_RUSTC = Path.home() / ".cache/wow-ui-sim-compilers/fastbuild-67c89af5/bin/sim-rustc"
 CAPACITY = str(Path.home() / ".worktrees/logs/capacity.sh")
 # A launched build records its lifetime, exit status and CPU here (no user systemd manager).
 UNIT_STATE_SUFFIX = ".unit.json"
@@ -857,7 +859,7 @@ def prepare_source_mount(mount):
             child.unlink()
 
 
-def build_argv(slot, worktree, cargo, incremental=False):
+def build_argv(slot, worktree, cargo, incremental=False, rustc=None):
     target = TARGET_ROOT / f"slot-{slot}"
     # Keep a fixed path for Cargo fingerprints. The private namespace binds the worktree there.
     mount = source_mount(target)
@@ -866,6 +868,7 @@ def build_argv(slot, worktree, cargo, incremental=False):
         "/usr/bin/bwrap", "--dev-bind", "/", "/", "--bind", str(worktree), str(mount),
         "--chdir", str(mount),
         "--setenv", "CARGO_INCREMENTAL", enabled, "--setenv", "RUSTC_WRAPPER", "",
+        *(("--setenv", "RUSTC", str(rustc)) if rustc else ()),
         "--setenv", "CARGO_TARGET_DIR", str(target), "--", *cargo,
     ]
 
@@ -2173,6 +2176,8 @@ def slot_parser():
                         help="keep the slot claim after a build or --run")
     parser.add_argument("--slot-cap-gib", type=float, default=28,
                         help="prune above this allocated size (default: 28 GiB)")
+    parser.add_argument("--stock", action="store_true",
+                        help="build with the installed rustc in place of Rust Fastbuild")
     parser.add_argument("--incremental", action="store_true",
                         help="enable and bound Cargo's incremental cache (default: off)")
     parser.add_argument("--incremental-cap-gib", type=float,
@@ -2253,6 +2258,8 @@ def validate_launch(args, parser, cargo):
                      "artifact certification needs compiler-artifact records")
     if not args.worktree.is_absolute() or not args.worktree.is_dir():
         parser.error("--worktree must be an absolute directory path")
+    if not args.stock and not FASTBUILD_RUSTC.exists():
+        parser.error(f"no compiler {FASTBUILD_RUSTC}; unpack it (docs/remote-builds.md) or pass --stock")
 
 
 def start_slot_worker(args, parser, cargo, selected_slot, target):
@@ -2274,7 +2281,8 @@ def start_slot_worker(args, parser, cargo, selected_slot, target):
     worker = [sys.executable, str(Path(__file__).resolve()), "--execute", str(request),
               "--slot-cap-gib", str(args.slot_cap_gib),
               "--prune-recent-hours", str(args.prune_recent_hours)]
-    argv = build_argv(selected_slot, worktree, worker, incremental=args.incremental)
+    argv = build_argv(selected_slot, worktree, worker, incremental=args.incremental,
+                      rustc=None if args.stock else FASTBUILD_RUSTC)
     launch_unit(target, args.unit, argv, started=started_path(target, args.unit))
 
 
