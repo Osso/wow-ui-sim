@@ -31,9 +31,6 @@ mod animation_group_state;
 #[path = "../animation_path_targets.rs"]
 mod animation_path_targets;
 
-#[path = "../anniversary_compat_bootstrap.rs"]
-mod anniversary_compat_bootstrap;
-
 #[path = "../api_gaps_33_collections.rs"]
 mod api_gaps_33_collections;
 

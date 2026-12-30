@@ -1034,9 +1034,6 @@ mod timeout_reexec;
 #[path = "../toc_parsing.rs"]
 mod toc_parsing;
 
-#[path = "../tooltip.rs"]
-mod tooltip;
-
 #[path = "../tooltip_appearance_item.rs"]
 mod tooltip_appearance_item;
 
