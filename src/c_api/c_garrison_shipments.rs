@@ -17,6 +17,7 @@ use crate::lua_api::globals::real::merchant_purchases::{
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table};
 use crate::lua_api::state::SimState;
+use crate::lua_api::timer_layout::defer_rust_event;
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
 use crate::server_time::server_time_seconds;
 use rilua::vm::state::LuaState;
@@ -255,7 +256,13 @@ fn push_reward(state: &mut LuaState, reward: &Reward) -> u32 {
 
 // The landing page.
 
+/// The answer comes after the caller: the stock report sends the request before it registers the event.
 fn request_landing_info(state: &mut LuaState) -> LuaResult<u32> {
+    defer_rust_event(state, answer_landing_info, "GARRISON_LANDINGPAGE_SHIPMENTS")?;
+    Ok(0)
+}
+
+fn answer_landing_info(state: &mut LuaState) -> LuaResult<u32> {
     let now = now();
     {
         let mut sim = borrow_state_mut(state)?;

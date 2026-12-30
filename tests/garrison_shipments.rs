@@ -35,6 +35,18 @@ fn horde_env() -> WowLuaEnv {
     env
 }
 
+/// The server answers after the caller, at the next timer pass.
+fn request_landing_info(env: &WowLuaEnv) {
+    env.exec("C_Garrison.RequestLandingPageShipmentInfo()")
+        .unwrap();
+    assert_eq!(env.eval::<String>("return take_seen()").unwrap(), "");
+    env.process_timers().unwrap();
+    assert_eq!(
+        env.eval::<String>("return take_seen()").unwrap(),
+        "GARRISON_LANDINGPAGE_SHIPMENTS"
+    );
+}
+
 fn own_forge(env: &WowLuaEnv) {
     env.exec(&format!(
         r#"A_Admin.SetGarrisonArchitectSnapshot([[{{
@@ -95,29 +107,28 @@ fn the_landing_page_shows_the_orders_of_its_last_request() {
         env.eval::<String>(&read).unwrap(),
         "The Forge|14|nil|nil|nil|nil"
     );
-    env.exec("C_Garrison.RequestLandingPageShipmentInfo()")
-        .unwrap();
+    request_landing_info(&env);
     assert_eq!(
         env.eval::<String>(&read).unwrap(),
         "The Forge|14|1|2|14400|3 hr"
     );
-    let events: String = env.eval("return take_seen()").unwrap();
-    assert_eq!(events, "GARRISON_LANDINGPAGE_SHIPMENTS");
 }
 
 #[test]
 fn a_collected_order_leaves_the_landing_page_at_the_next_request() {
     let env = horde_env();
     env.exec(&format!(
-        "A_Admin.AddGarrisonShipment({FORGE_ORDER}, GetServerTime() - 86400)
-         C_Garrison.RequestLandingPageShipmentInfo()
-         A_Admin.CollectGarrisonShipments({FORGE_CONTAINER})"
+        "A_Admin.AddGarrisonShipment({FORGE_ORDER}, GetServerTime() - 86400)"
+    ))
+    .unwrap();
+    request_landing_info(&env);
+    env.exec(&format!(
+        "A_Admin.CollectGarrisonShipments({FORGE_CONTAINER})"
     ))
     .unwrap();
     let count = "return C_Garrison.GetLandingPageShipmentCount()";
     assert_eq!(env.eval::<f64>(count).unwrap(), 1.0);
-    env.exec("C_Garrison.RequestLandingPageShipmentInfo()")
-        .unwrap();
+    request_landing_info(&env);
     assert_eq!(env.eval::<f64>(count).unwrap(), 0.0);
 }
 

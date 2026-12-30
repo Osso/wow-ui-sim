@@ -88,7 +88,7 @@ Evidence: answer 523-C. The rows are VERIFIED unless a line says INFERRED or UNK
 Evidence: answer 523-D. The rows are VERIFIED unless a line says INFERRED or UNKNOWN. Code: `src/c_api/c_garrison_shipments.rs`; host inputs: `docs/admin-api/garrison-missions.md`.
 
 - [ ] Retail, PTR and Forever register the 17 functions, `RequestLandingPageShipmentInfo` and `CloseTradeskillCrafter`. Forever has no catalogue, so each read gives its absent result.
-- [ ] The landing page shows the copy of the last `RequestLandingPageShipmentInfo`: orders that are ready, all orders, start and duration of the running one. Only the text for the time left follows the clock. The answer to the request is `GARRISON_LANDINGPAGE_SHIPMENTS`.
+- [ ] The landing page shows the copy of the last `RequestLandingPageShipmentInfo`: orders that are ready, all orders, start and duration of the running one. Only the text for the time left follows the clock. The answer to the request is `GARRISON_LANDINGPAGE_SHIPMENTS`. It comes after the caller, at the next timer pass (INFERRED: the stock report sends its request in `OnShow` before it registers the event, and shows the orders all the same).
 - [ ] A building row has name, picture and capacity without an order, and all 13 values with one. A follower or loose container without an order gives nothing.
 - [ ] INFERRED: a building uses the container of the player's faction with the same building type, else the one for both factions. Its capacity is the number in the text of the owned building ("up to 14 work orders"), or the capacity of the container when that is larger.
 - [ ] INFERRED: the orders of one container run one after the other; an order stays pending until the player collects it.
