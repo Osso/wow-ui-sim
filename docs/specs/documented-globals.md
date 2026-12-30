@@ -9,7 +9,7 @@
 - [ ] No simulator code leaves another member or value in a documented enum at the end of the start-up.
 - [ ] An enum without documentation stays as the shared tables give it. Seven of them (`CAPTURED_ENUMS` in the generator) follow the wowless capture of the client.
 - [ ] `Enum` does not have a name at the start-up that no capture of the client has. Tables that stock Lua creates (`CooldownLayoutType`, `GuideFrameState`, `HousingCatalogEntrySubtype` and others) come only from that Lua. PTR `PlayerSwingType` stays: the client documents and reads it, and the capture is of a later build.
-- [ ] Not done: names that native has only on the character screens, or only in the game, are in `Enum` on both.
+- [ ] 17 enums (`CharacterCreateType`, `VasQueueStatus`, `WarbandSceneAnimationEvent` and others) and their `Meta` tables exist only on the login and character screens; `UnitTokenType` and `ClientDebugAISpellReadyStatus` only in the game. This applies to the ordinary and the secure `Enum`, also after a change of the screen. Mists, Era and Anniversary: 14 enums, and `CurrencySource` in the game (Era and Anniversary: inferred from Mists). Wrath has all on both: native is unknown.
 - [ ] The `Meta` values of the 64-bit flag enums `AccountStateLoadedFlags` and `CreateAllAccountData` are hexadecimal text of 16 digits, as their members.
 - [ ] `Constants` has exactly the tables, members and values of the capture, in the ordinary and the secure environment. A name that the capture does not have is nil; a read makes no table.
 - [ ] The documentation gives no constant: it writes 0 for a value that is not a literal, shows signed masks unsigned and gives some tables a name that the client does not have (`PetConsts_Camelot`).

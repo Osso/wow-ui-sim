@@ -277,6 +277,7 @@ fn housing_fixture_decor_action_is_available_with_expected_values() {
 #[test]
 fn warband_scene_animation_event_is_available_with_expected_values() {
     let env = WowLuaEnv::new().unwrap();
+    env.set_screen_mode(wow_ui_sim::screen::ScreenKind::Login);
     let result: String = env
         .eval(
             r#"

@@ -9,7 +9,9 @@ use rilua::Val;
 
 mod documented;
 mod generated;
+mod screens;
 pub(super) use generated::seal as seal_generated_enums;
+pub(crate) use screens::publish_enums_for_screen;
 
 const MISSING_ENUMS_LUA: &str = include_str!("../globals/enum_data/missing_enums.lua");
 const COMPAT_ENUMS_LUA: &str = include_str!("../globals/enum_data/compat_enums.lua");
