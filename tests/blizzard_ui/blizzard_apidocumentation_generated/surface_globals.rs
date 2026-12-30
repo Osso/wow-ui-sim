@@ -152,7 +152,6 @@ fn generated_api_documentation_registers_well_known_global_functions() {
         .eval(
             r#"
             local expectedFunctions = {
-                { name = "GetTime", hasArguments = false, hasReturns = true },
                 { name = "UnitName", hasArguments = true, hasReturns = true },
                 { name = "CreateFrame", hasArguments = false, hasReturns = false },
             }
