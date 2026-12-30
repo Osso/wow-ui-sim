@@ -368,8 +368,24 @@ pub(crate) fn secondary_power_max(power_type: i32) -> i32 {
         4 => 7,
         5 => 6,
         9 => 5,
+        // `PowerType` of Mists 5.5.4. The embers are parts: ten make one ember.
+        14 => 40,
+        15 => 1000,
+        26 => 100,
+        28 => 3,
         16 => 4,
         _ => 5,
+    }
+}
+
+/// Powers that a unit has next to its main power.
+pub(crate) fn is_secondary_power_type(power_type: i32) -> bool {
+    match power_type {
+        // Burning Embers, Demonic Fury, Balance, Shadow Orbs.
+        14 | 15 | 26 | 28 => cfg!(feature = "client-mists"),
+        // 19 = Essence (Evoker; Enum.PowerType.Essence, base maximum 5).
+        4..=9 | 11..=13 | 16..=19 => true,
+        _ => false,
     }
 }
 

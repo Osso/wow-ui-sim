@@ -17,6 +17,7 @@ use std::collections::BTreeSet;
 
 use crate::lua_api::game_data::{AuraIcon, AuraInfo, CastingState, SpellCooldownState};
 use crate::lua_api::globals::unit_api::tokens_of_unit;
+use crate::lua_api::globals::unit_stats::is_secondary_power_type;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::script_helpers::root_dispatch_values;
 use crate::lua_api::state::{DEFAULT_LFG_QUEUE_POP_DELAY_SECONDS, FormChange, SimState};
@@ -131,6 +132,8 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     let builder = super::real::game_message_info::register_admin(builder)?;
     #[cfg(classic_client_api)]
     let builder = super::real::unit_observations::register_admin(builder)?;
+    #[cfg(feature = "client-mists")]
+    let builder = super::real::mists_eclipse::register_admin(builder)?;
     #[cfg(collections_api)]
     let builder = super::real::arena_season::register_admin(builder)?;
     let admin_val = builder.build();
@@ -2158,7 +2161,7 @@ fn update_player_power(
 ) -> LuaResult<PowerChange> {
     let mut st = borrow_state_mut(state)?;
     let primary = st.player.power_type;
-    if let Some(pt) = power_type.filter(|&pt| pt != primary && is_secondary_player_power_type(pt)) {
+    if let Some(pt) = power_type.filter(|&pt| pt != primary && is_secondary_power_type(pt)) {
         return Ok(store_secondary_power(&mut st, pt, cur, max));
     }
     let type_changes = power_type.is_some_and(|pt| pt != primary);
@@ -2220,13 +2223,6 @@ fn power_event_args(state: &mut LuaState, unit: &str, power_type: i32) -> Option
     let unit = crate::lua_api::methods::create_string(state, unit);
     let token = crate::lua_api::methods::create_string(state, token);
     Some([unit, token])
-}
-
-fn is_secondary_player_power_type(power_type: i32) -> bool {
-    matches!(
-        power_type,
-        4 | 5 | 6 | 7 | 8 | 9 | 11 | 12 | 13 | 16 | 17 | 18
-    )
 }
 
 // ── Internal helpers ──────────────────────────────────────────────────────────

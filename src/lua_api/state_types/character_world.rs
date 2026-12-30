@@ -379,6 +379,9 @@ pub struct PlayerState {
     pub race_index: usize,
     /// The faction that a player of a neutral race joined.
     pub joined_faction: Option<&'static str>,
+    /// `sun` or `moon`: where the balance energy of a druid goes. `None`: not yet decided.
+    #[cfg(feature = "client-mists")]
+    pub eclipse_direction: Option<&'static str>,
     /// Server-provided eligibility to enter the alternate leveling timeline.
     pub chromie_time_eligible: bool,
     /// Current display race override; absence means the character's native race.

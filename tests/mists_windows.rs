@@ -201,3 +201,45 @@ fn a_pandaren_joins_a_faction_once() {
         "#,
     );
 }
+
+#[test]
+fn the_eclipse_bar_of_a_balance_druid_follows_the_energy() {
+    const DRUID: i32 = 11;
+    let env = mists_env();
+    env.state().borrow_mut().player.class_index = DRUID;
+    run(
+        &env,
+        r#"
+        C_SpecializationInfo.SetSpecialization(1)
+        EclipseBarFrame:UpdateShown()
+        assert(EclipseBarFrame:IsShown())
+        assert(UnitPowerMax('player', Enum.PowerType.Balance) == 100)
+        A_Admin.SetPlayerPower(-50, 100, Enum.PowerType.Balance)
+        EclipseBarFrame:Update()
+        local _, _, _, x = EclipseBarFrame.marker:GetPoint(1)
+        assert(math.abs(x + ECLIPSE_BAR_TRAVEL / 2) < 0.01, x)
+
+        assert(GetEclipseDirection() == 'none')
+        A_Admin.SetEclipseDirection('sun')
+        assert(GetEclipseDirection() == 'sun')
+        local _, top = EclipseBarFrame.marker:GetTexCoord()
+        assert(math.abs(top - ECLIPSE_MARKER_COORDS.sun[3]) < 0.001, top)
+        assert(not pcall(A_Admin.SetEclipseDirection, 'east'))
+        "#,
+    );
+}
+
+#[test]
+fn class_resources_are_not_the_mana_of_the_player() {
+    run(
+        &mists_env(),
+        r#"
+        local maxima = { BurningEmbers = 40, DemonicFury = 1000, ShadowOrbs = 3 }
+        for name, maximum in pairs(maxima) do
+            local power = Enum.PowerType[name]
+            assert(UnitPower('player', power) == 0, name)
+            assert(UnitPowerMax('player', power) == maximum, name)
+        end
+        "#,
+    );
+}

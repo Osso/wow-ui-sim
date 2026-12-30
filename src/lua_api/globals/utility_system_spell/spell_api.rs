@@ -2,7 +2,7 @@
 
 use crate::lua_api::globals::group_queries::{unit_exists_in_state, visible_party_member};
 use crate::lua_api::globals::real::texture_result::stored_path;
-use crate::lua_api::globals::unit_stats::secondary_power_max;
+use crate::lua_api::globals::unit_stats::{is_secondary_power_type, secondary_power_max};
 use crate::lua_api::methods::{borrow_state, create_string, val_to_string};
 use crate::lua_api::state_types::SecondaryPowerState;
 use crate::lua_bridge::stack_val;
@@ -127,14 +127,6 @@ fn requested_power_type(state: &LuaState) -> Option<i64> {
         Val::Num(n) => Some(n as i64),
         _ => None,
     }
-}
-
-fn is_secondary_power_type(power_type: Option<i64>) -> bool {
-    matches!(
-        power_type,
-        // 19 = Essence (Evoker; Enum.PowerType.Essence, base maximum 5).
-        Some(4 | 5 | 6 | 7 | 8 | 9 | 11 | 12 | 13 | 16 | 17 | 18 | 19)
-    )
 }
 
 pub(super) fn power_type_name(power_type: i32) -> &'static str {
@@ -385,12 +377,12 @@ fn requested_power_values(
         };
     }
     if names_player(state, unit)
-        && is_secondary_power_type(Some(requested.into()))
+        && is_secondary_power_type(requested)
         && let Some(power) = lookup_secondary_player_power(state, requested)
     {
         return power;
     }
-    if is_secondary_power_type(Some(requested.into())) {
+    if is_secondary_power_type(requested) {
         return SecondaryPowerState {
             current: 0,
             max: secondary_power_max(requested),
