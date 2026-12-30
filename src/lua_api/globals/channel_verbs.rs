@@ -256,7 +256,11 @@ pub(crate) fn notify_channel_notice(
     let reason = create_string(state, reason);
     let player = create_string(state, player);
     let empty = create_string(state, "");
-    let display = create_string(state, &format!("{local_id}. {name}"));
+    // The player is not in a channel without a local number.
+    let display = match local_id {
+        0 => create_string(state, name),
+        _ => create_string(state, &format!("{local_id}. {name}")),
+    };
     let base_name = create_string(state, name);
     let discord = empty_discord_notice(state, empty);
     let zone_id = zone_channel_id(name, local_id);

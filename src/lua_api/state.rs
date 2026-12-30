@@ -1549,6 +1549,9 @@ macro_rules! build_empty_sim_state {
             active_trade: None,
             #[cfg(not(feature = "client-wrath"))]
             current_arena_season: 0,
+            #[cfg(not(feature = "client-wrath"))]
+            pvp_request_bursts: Default::default(),
+            channel_password_replies: Default::default(),
             pickup_trade_money_restricted: false,
             #[cfg(any(
                 feature = "client-retail",

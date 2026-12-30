@@ -248,11 +248,10 @@ fn startup_party_chat_and_targeting_globals_are_callable() {
     let (
         clear_focus_ok,
         focus_cleared,
-        request_ok,
         remove_channel_ok,
         can_mark_player,
         raid_target_index_is_nil,
-    ): (bool, bool, bool, bool, bool, bool) = env
+    ): (bool, bool, bool, bool, bool) = env
         .eval(
             r#"
             A_Admin.SetFocus("Training Dummy", 72, 1)
@@ -260,16 +259,12 @@ fn startup_party_chat_and_targeting_globals_are_callable() {
             local clearFocusOk = pcall(function()
                 ClearFocus()
             end)
-            local requestOk = pcall(function()
-                RequestGuildPartyState()
-            end)
             local removeChannelOk = pcall(function()
                 RemoveChatWindowChannel(1, "General")
             end)
 
             return clearFocusOk,
                    not UnitExists("focus"),
-                   requestOk,
                    removeChannelOk,
                    CanBeRaidTarget("player"),
                    GetRaidTargetIndex("player") == nil
@@ -282,7 +277,6 @@ fn startup_party_chat_and_targeting_globals_are_callable() {
         focus_cleared,
         "ClearFocus should clear the simulated focus unit"
     );
-    assert!(request_ok, "RequestGuildPartyState should be a safe no-op");
     assert!(
         remove_channel_ok,
         "RemoveChatWindowChannel should be callable during chat bootstrap"

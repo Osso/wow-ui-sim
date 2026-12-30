@@ -5,11 +5,18 @@
   rank 1-2, the target GUID must be on the roster below the actor, and the
   requested rank must be below the actor and within the rank table.
 - `InGuildParty()` returns (inGuildParty, numGuildPresent, numGuildRequired,
-  xpMultiplier): present is zero without a guild. Otherwise it counts peers
-  whose names match the guild roster, excluding the player. Required
-  is 4 for groups of up to five, else the group size; multiplier is 1.
-  INFERRED simulator policy, not a native rule. The Retail tooltip overrides
+  xpMultiplier): present is zero without a guild or a group. Otherwise it counts the
+  player and the peers whose names match the guild roster. Required is 3 in a
+  dungeon or a scenario, the whole team in an arena, 10 in a raid for 40 players
+  and 80% of another raid. The first value is true inside an instance with enough
+  members. Source: warcraft.wiki.gg `InGuildParty` and "Guild group"; the number
+  for the raid of 40 is the one of the old raids. Multiplier is 1 (INFERRED).
+  The Retail tooltip overrides
   the requirement to 4 for a party instance with capacity 5 at multiplier 1.
+- `RequestGuildPartyState()` (all clients but Wrath) returns no values. Each call
+  gets its own `GUILD_PARTY_STATE_UPDATED(isGuildGroup)` after the call, also with
+  the same value (VERIFIED on Mists and Retail, answer 537; the other clients
+  INFERRED). Test: `tests/window_requests.rs`.
 - `IsInGuildGroup()` is true when in a guild with an active party group.
 - `C_GuildInfo.GetGuildNewsInfo(index)` projects host-supplied news rows
   (nil out of range); `GuildNewsSetSticky(index, flag)` sets the row's

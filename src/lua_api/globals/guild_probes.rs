@@ -41,6 +41,7 @@ use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_string_static,
 };
+use crate::lua_api::state::SimState;
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
@@ -325,36 +326,75 @@ fn guild_news_set_sticky(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// INFERRED (consumer `InstanceDifficulty.lua:218`): counts party members whose
-/// names are on the guild roster. Required is 4 for a five-player party (the
-/// consumer's own fallback), else the group size. Multiplier is 1 with no
-/// supplied guild-XP-bonus state (native UNKNOWN, see QUESTIONS.md).
-fn in_guild_party(state: &mut LuaState) -> LuaResult<u32> {
-    let (in_party, present, required) = {
-        let sim = borrow_state(state)?;
-        let in_party = sim.party_group_active && !sim.party_members.is_empty();
-        let present = if sim.world.guild_name.is_some() {
-            sim.party_members
-                .iter()
-                .filter(|member| {
-                    sim.world
-                        .guild_members
-                        .iter()
-                        .any(|guild| guild.name == member.name)
-                })
-                .count()
-        } else {
-            0
-        };
-        let group_size = sim.party_members.len() + 1;
-        let required = if group_size <= 5 { 4 } else { group_size };
-        (in_party, present, required)
+struct GuildGroup {
+    is_guild_group: bool,
+    present: usize,
+    required: usize,
+}
+
+/// A guild group is a group inside an instance with enough members of the player's guild. The player
+/// counts too (warcraft.wiki.gg `InGuildParty` and "Guild group").
+fn guild_group(sim: &SimState) -> GuildGroup {
+    let in_group = sim.party_group_active && !sim.party_members.is_empty();
+    let is_guild_mate =
+        |name: &str| (sim.world.guild_members.iter()).any(|member| member.name == name);
+    let present = if in_group && sim.world.guild_name.is_some() {
+        let others = sim.party_members.iter();
+        1 + others.filter(|member| is_guild_mate(&member.name)).count()
+    } else {
+        0
     };
-    state.push(Val::Bool(in_party));
-    state.push(Val::Num(present as f64));
-    state.push(Val::Num(required as f64));
+    let required = required_guild_members(sim);
+    GuildGroup {
+        is_guild_group: sim.world.in_instance && present >= required,
+        present,
+        required,
+    }
+}
+
+/// 3 in a dungeon or a scenario, the whole team in an arena, 10 in a raid for 40 players, and 80% of
+/// another raid or battleground.
+fn required_guild_members(sim: &SimState) -> usize {
+    let group_size = sim.party_members.len() + 1;
+    if sim.world.instance_type == "arena" {
+        return group_size;
+    }
+    let max_players = usize::try_from(sim.world.instance_max_players).unwrap_or(0);
+    let size = if sim.world.instance_is_dynamic {
+        group_size
+    } else {
+        max_players.max(group_size)
+    };
+    match size {
+        ..=5 => 3,
+        40 => 10,
+        _ => (size * 4).div_ceil(5),
+    }
+}
+
+/// The multiplier is 1: the guild experience bonus is not modeled.
+fn in_guild_party(state: &mut LuaState) -> LuaResult<u32> {
+    let group = guild_group(&*borrow_state(state)?);
+    state.push(Val::Bool(group.is_guild_group));
+    state.push(Val::Num(group.present as f64));
+    state.push(Val::Num(group.required as f64));
     state.push(Val::Num(1.0));
     Ok(4)
+}
+
+/// VERIFIED on Mists and Retail (answer 537, part 4): the request has no limit, and each reply sends
+/// the event, also with the same value.
+fn request_guild_party_state(state: &mut LuaState) -> LuaResult<u32> {
+    let event = "GUILD_PARTY_STATE_UPDATED";
+    crate::lua_api::timer_layout::defer_rust_event(state, reply_guild_party_state, event)?;
+    Ok(0)
+}
+
+fn reply_guild_party_state(state: &mut LuaState) -> LuaResult<u32> {
+    let is_guild_group = guild_group(&*borrow_state(state)?).is_guild_group;
+    let arguments = [Val::Bool(is_guild_group)];
+    dispatch_event_now(state, "GUILD_PARTY_STATE_UPDATED", &arguments)?;
+    Ok(0)
 }
 
 /// INFERRED: in a guild and in an active party/raid group.
@@ -653,6 +693,7 @@ fn register_guild_roster_queries(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetGuildRosterInfo", get_guild_roster_info)?;
     if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
         LuaApiMut::register_function(lua, "InGuildParty", in_guild_party)?;
+        LuaApiMut::register_function(lua, "RequestGuildPartyState", request_guild_party_state)?;
         LuaApiMut::register_function(lua, "IsInGuildGroup", is_in_guild_group)?;
         LuaApiMut::register_function(lua, "GuildNewsSetSticky", guild_news_set_sticky)?;
     }

@@ -204,13 +204,15 @@ fn supply_party_guild_mix(env: &WowLuaEnv) {
     }
     sim.party_members = members;
     sim.party_group_active = true;
+    sim.world.in_instance = true;
+    sim.world.instance_max_players = 5;
 }
 
 const GUILD_PARTY: &str = r#"
     assert(IsInGuildGroup() == true, 'guild member in a party is in a guild group')
     local inParty, present, required, xp = InGuildParty()
-    assert(inParty == true and present == 2, 'two guild members present')
-    assert(required == 4, 'four-player fixture uses the small-group requirement')
+    assert(inParty == true and present == 3, 'the player and two guild members')
+    assert(required == 3, 'a dungeon group needs three guild members')
     assert(xp == 1, 'fixture has no guild XP bonus')
 "#;
 

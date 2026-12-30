@@ -1152,6 +1152,11 @@ fn all_unit_auras(state: &mut LuaState, unit: &str) -> Vec<AuraInfo> {
     auras
 }
 
+pub(crate) fn unit_has_aura(state: &mut LuaState, unit: &str, spell_id: i32) -> bool {
+    let auras = all_unit_auras(state, unit);
+    auras.iter().any(|aura| aura.spell_id == spell_id)
+}
+
 // ── Aura table builder ───────────────────────────────────────────────────────
 
 pub(crate) fn build_aura_table(state: &mut LuaState, aura: &AuraInfo, unit: &str) -> Val {

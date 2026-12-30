@@ -1142,6 +1142,9 @@ mod widget_metatable_getters;
 #[path = "../widgets_b6_u2.rs"]
 mod widgets_b6_u2;
 
+#[path = "../window_requests.rs"]
+mod window_requests;
+
 #[path = "../workaround_consumer_models.rs"]
 mod workaround_consumer_models;
 

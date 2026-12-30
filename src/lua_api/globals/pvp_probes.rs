@@ -450,7 +450,20 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
+/// VERIFIED on Mists and Retail (answer 537, part 5): any unit with the aura "Inactive".
+fn player_is_pvp_inactive(state: &mut LuaState) -> LuaResult<u32> {
+    const INACTIVE_SPELL: i32 = 43681;
+    let unit = val_to_string(state, stack_val(state, 1))
+        .ok_or_else(|| rilua::stdlib::type_error(state, 0, "string"))?;
+    let is_inactive = super::auras::unit_has_aura(state, &unit, INACTIVE_SPELL);
+    state.push(Val::Bool(is_inactive));
+    Ok(1)
+}
+
 fn register_world_pvp_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
+    LuaApiMut::register_function(lua, "PlayerIsPVPInactive", player_is_pvp_inactive)?;
+    #[cfg(not(feature = "client-wrath"))]
+    super::real::pvp_requests::register(lua)?;
     LuaApiMut::register_function(lua, "IsInActiveWorldPVP", is_in_active_world_pvp)?;
     LuaApiMut::register_function(lua, "GetPVPDesired", get_pvp_desired)?;
     LuaApiMut::register_function(lua, "GetPVPRoles", get_pvp_roles)?;

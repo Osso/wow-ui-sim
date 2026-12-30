@@ -822,10 +822,6 @@ if rawget(_G, "MoneyFrame_SetMaxDisplayWidth") == nil then
   function MoneyFrame_SetMaxDisplayWidth(self, w) end
 end
 
-if rawget(_G, "RequestRatedInfo") == nil then
-  function RequestRatedInfo() end
-end
-
 if rawget(_G, "GetTalentClearInfo") == nil then
   function GetTalentClearInfo()
     return TALENT_FRAME_TALENT_POINTS or TALENTS, 0, nil, nil, 0

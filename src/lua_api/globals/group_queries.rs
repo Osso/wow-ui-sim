@@ -75,6 +75,9 @@ fn register_group_status(state: &mut LuaState) {
         set_global(state, "IsChatChannelRaid", is_chat_channel_raid);
     }
     set_global(state, "IsPartyLFG", is_party_lfg);
+    // Two flags of the group (answer 537, part 1). INFERRED: the server sets both for a group of the
+    // finder, and both stay until the group ends.
+    set_global(state, "HasLFGRestrictions", is_party_lfg);
     set_global(state, "IsGroupLeader", is_group_leader);
     set_global(state, "IsEveryoneAssistant", is_everyone_assistant);
     set_global(state, "IsPartyWorldPVP", always_false);

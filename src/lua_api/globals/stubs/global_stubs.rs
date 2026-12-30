@@ -36,15 +36,10 @@ static GLOBAL_NIL_STUBS: &[&str] = &[
     "RaidGroupSetRole",
     "ReportCheating",
     "RequestInspectData",
-    "RequestGuildPartyState",
     #[cfg(not(feature = "retail-12-1-5"))]
     "RequestLFDPartyLockInfo",
     #[cfg(not(feature = "retail-12-1-5"))]
     "RequestLFDPlayerLockInfo",
-    "RequestPVPOptionsEnabled",
-    "RequestPVPRewards",
-    "RequestRandomBattlegroundInstanceInfo",
-    "RequestRatedInfo",
     // RequestPartyLootMethod is SimState-backed in globals::real::loot_method, not a stub.
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     "RequestRaidInfo",
@@ -56,7 +51,6 @@ static GLOBAL_NIL_STUBS: &[&str] = &[
     "GetWorldMapActionButtonSpellInfo",
     "ResetCameraPosition",
     "SetActionBarToggles",
-    "SetChannelPassword",
     "SetInsertItemsLeftToRight",
     "SetLootThreshold",
     "SetPartyLeader",
@@ -97,7 +91,6 @@ static GLOBAL_FALSE_STUBS: &[&str] = &[
     "GetCVarBool",
     // GetLFGDungeonEncounterInfo is SimState-backed in
     // battlefield_lfg_probes.rs, not a stub.
-    "HasLFGRestrictions",
     #[cfg(not(any(
         feature = "client-retail",
         feature = "client-ptr",
@@ -114,7 +107,6 @@ static GLOBAL_FALSE_STUBS: &[&str] = &[
     "IsThreatWarningEnabled",
     "NeedToDisplayDisclaimer",
     // PetUsesPetFrame is SimState-backed in globals::real::pet_bar, not a stub.
-    "PlayerIsPVPInactive",
     "SupportsClipCursor",
     "ShouldShowMawBuffs",
     // PlayerIsTimerunning is SimState-backed in rilua_timerunning.rs, not a stub.

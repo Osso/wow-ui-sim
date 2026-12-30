@@ -1930,6 +1930,11 @@ pub struct SimState {
     pub active_trade: Option<TradeState>,
     #[cfg(not(feature = "client-wrath"))]
     pub(crate) current_arena_season: u32,
+    #[cfg(not(feature = "client-wrath"))]
+    pub(crate) pvp_request_bursts: crate::lua_api::globals::real::pvp_requests::PvpRequestBursts,
+    pub(crate) channel_password_replies: ::std::collections::VecDeque<
+        crate::lua_api::globals::real::display_channels::ChannelPasswordReply,
+    >,
     /// Host-supplied trade-money pickup restriction result.
     pub pickup_trade_money_restricted: bool,
     /// INFERRED secure transfer housing quote, supplied only when a quote exists.

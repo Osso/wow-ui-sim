@@ -314,6 +314,8 @@ pub(crate) mod profession_spell_selection;
 pub(crate) mod protected_globals;
 pub mod publication_12_0_0;
 pub(crate) mod publication_unit_12_0_0;
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) mod pvp_requests;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub mod pvp_talent_info;
 pub(crate) mod quest_dialog;
