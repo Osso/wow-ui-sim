@@ -62,6 +62,8 @@ fn advance_time(state: &mut LuaState) -> LuaResult<u32> {
     advance_clock(state, duration)?;
     let taints = super::taint::clear_active_stack_taint(state);
     let result = (|| {
+        // The client resolves the layout before the frame updates (clean-room answer 332).
+        borrow_state_mut(state)?.ensure_heartbeat_layout_rects();
         super::on_update::fire_state(state, delta)
             .map_err(|error| runtime_error(error.to_string()))?;
         super::manual_timers::drain(state)?;
