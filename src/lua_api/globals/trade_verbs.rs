@@ -349,10 +349,9 @@ fn get_trade_item_info(state: &mut LuaState, owner: TradeItemOwner) -> LuaResult
         Some((id, count)) => push_trade_item_info(state, id, count, &owner),
         None => push_empty_trade_item_info(state, &owner),
     }
-    if crate::client_profile::ACTIVE.shares_retail_12_api()
-        || crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Mists
-    {
-        // INFERRED R88h119: the TradeFrame consumer compares an empty ID to zero.
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
+        // INFERRED R88h119: the TradeFrame consumer compares an empty ID to zero. Era and Anniversary
+        // have the same consumer (Blizzard_UIPanels_Game/Classic/TradeFrame.lua:96,140,188).
         if matches!(owner, TradeItemOwner::Player) {
             state.push(Val::Bool(false));
             state.push(Val::Num(item_id.unwrap_or(0) as f64));
