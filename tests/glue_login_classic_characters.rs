@@ -453,3 +453,39 @@ fn classic_clients_never_ask_for_the_boost_control_popup() {
         "C_CharacterServicesPublic.ShouldSeeControlPopup() == false",
     );
 }
+
+/// The first cinematic has the movies 1 and 2. Era shows no cinematics window for its one row.
+#[cfg(not(feature = "client-era"))]
+#[test]
+fn a_cinematic_button_starts_and_pauses_its_download_and_plays_a_ready_movie() {
+    let env = boot(ScreenKind::Login, empty_roster);
+    run(
+        &env,
+        "A_Admin.SetMovieDownloadProgress(1, false, 20, 100)
+        A_Admin.SetMovieDownloadProgress(2, false, 40, 100)
+        GlueParent_ShowCinematicsScreen()",
+    );
+    check(&env, "CinematicsButton1.DownloadIcon:IsVisible()");
+    check(&env, "CinematicsButton1.StatusBar:GetValue() == 60");
+
+    click(&env, "CinematicsButton1");
+    check(
+        &env,
+        "GetMovieDownloadProgress(1) and GetMovieDownloadProgress(2)",
+    );
+    check(&env, "CinematicsButton1.StreamingIcon:IsVisible()");
+
+    click(&env, "CinematicsButton1");
+    check(
+        &env,
+        "not GetMovieDownloadProgress(1) and not GetMovieDownloadProgress(2)",
+    );
+    check(&env, "CinematicsButton1.DownloadIcon:IsVisible()");
+
+    env.state().borrow_mut().playable_movies.extend([1, 2]);
+    click(&env, "CinematicsButton1");
+    check(&env, "CinematicsButton1.PlayButton:IsVisible()");
+    click(&env, "CinematicsButton1");
+    check(&env, "MovieFrame:IsShown() and MovieFrame.version == 1");
+    assert_no_lua_errors(&env);
+}
