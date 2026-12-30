@@ -106,9 +106,10 @@ fn exercise_method_handlers(env: &WowLuaEnv) {
         first.BaseEvent = function(self, ...)
             return FactoryXMLRecord(self, 'first-only', ...)
         end
+        -- The handler keeps the function that the method named at the installation.
         first:GetScript('OnEvent')(first, 'PLAYER_ENTERING_WORLD', payload, nil)
         assert(first.private.calls == 6 and second.private.calls == 3)
-        assert(first.order[8] == 'first-only')
+        assert(first.order[8] == 'base-event')
         assert(second.order[5] == 'base-event')
         bare.expected = payload
         local label, missing, count = bare:GetScript('OnEvent')(bare, 'PLAYER_ENTERING_WORLD', payload, nil)
