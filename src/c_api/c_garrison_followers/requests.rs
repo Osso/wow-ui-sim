@@ -5,6 +5,7 @@
 use super::identity::{id_argument, id_text, owned, read_id_text};
 use super::model::{FollowerRow, OwnedFollower};
 use super::reads::{ACTIVATION_COST, activations_left, building_ability, text_or_number, today};
+use crate::c_api::garrison_values::pay;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_bridge::{FromStack, stack_val};

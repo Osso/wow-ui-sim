@@ -31,7 +31,9 @@ pub(super) const CALLS: &[(&str, RustFn)] = &[
     ("GetAllBonusAbilityEffects", all_bonus_effects),
     ("ShowFollowerNameInErrorMessage", only_required_follower),
     ("GetShipDeathAnimInfo", |state| {
-        SHIP_RESULT_EFFECTS.map(|id| push_number(state, id));
+        for id in SHIP_RESULT_EFFECTS {
+            push_number(state, id);
+        }
         Ok(SHIP_RESULT_EFFECTS.len() as u32)
     }),
 ];
