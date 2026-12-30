@@ -24,6 +24,10 @@ const QUERIES: &[(&str, RustFn)] = &[
     ("SetSelectedDisplayChannel", select_channel),
     ("IsDisplayChannelModerator", is_moderator),
     ("IsDisplayChannelOwner", is_owner),
+    #[cfg(classic_client_api)]
+    ("IsChannelModerator", moderates_named),
+    #[cfg(classic_client_api)]
+    ("IsChannelOwner", owns_named),
     ("SetChannelOwner", set_owner),
     ("DisplayChannelOwner", display_channel_owner),
     ("ChannelUnban", unban),
@@ -142,6 +146,32 @@ fn is_owner(state: &mut LuaState) -> LuaResult<u32> {
         selected_channel(&sim).is_some_and(|channel| owns(channel, &sim.player.name))
     };
     state.push(Val::Bool(owned));
+    Ok(1)
+}
+
+/// `IsChannelOwner(name)`: the player owns the joined channel with this name (Classic ChannelList.lua).
+#[cfg(classic_client_api)]
+fn owns_named(state: &mut LuaState) -> LuaResult<u32> {
+    push_named_right(state, owns)
+}
+
+#[cfg(classic_client_api)]
+fn moderates_named(state: &mut LuaState) -> LuaResult<u32> {
+    push_named_right(state, moderates)
+}
+
+#[cfg(classic_client_api)]
+fn push_named_right(
+    state: &mut LuaState,
+    has_right: fn(&ChatChannel, &str) -> bool,
+) -> LuaResult<u32> {
+    let name = String::from_stack(state, 1)?;
+    let right = {
+        let sim = borrow_state(state)?;
+        channel_index(&sim, &name)
+            .is_some_and(|index| has_right(&sim.chat_channels[index], &sim.player.name))
+    };
+    state.push(Val::Bool(right));
     Ok(1)
 }
 

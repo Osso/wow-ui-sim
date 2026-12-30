@@ -317,6 +317,34 @@ fn channel_window_shows_the_members_and_makes_one_the_owner() {
     assert_eq!(owner.as_deref(), Some("Aster"));
 }
 
+/// The menu of an own channel asks for a password and invites; that of another's does not.
+#[test]
+fn channel_menu_invites_into_an_own_channel() {
+    let env = env();
+    run(
+        &env,
+        r#"
+        JoinPermanentChannel("Anvils")
+        ToggleChannelFrame()
+        A_Admin.AdvanceTime(.5)
+        local row = ChannelFrame:GetList():GetButtonForName("Anvils")
+        row:Click("RightButton")
+        OpenRow(CHAT_PASSWORD)
+        OpenRow(PARTY_INVITE):Click()
+        local dialog = Dialog("CHANNEL_INVITE")
+        dialog:GetEditBox():SetText("Aster")
+        dialog:GetButton1():Click()
+        assert(GetNumChannelMembers() == 2)
+        assert(IsChannelOwner("Anvils") and IsChannelModerator("Anvils"))
+        SetChannelOwner("Anvils", "Aster")
+        assert(not IsChannelOwner("Anvils") and not IsChannelModerator("Anvils"))
+        assert(not IsChannelOwner("Unknown"))
+        row:Click("RightButton")
+        assert(not pcall(OpenRow, CHAT_PASSWORD) and OpenRow(CHAT_LEAVE))
+        "#,
+    );
+}
+
 /// The buttons of the spell confirmation answer the prompt.
 #[test]
 fn spell_confirmation_dialogs_answer_the_prompt() {
