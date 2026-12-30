@@ -97,6 +97,18 @@ fn every_documented_enum_matches_the_client_documentation() {
             .unwrap_or_else(|error| panic!("run {}: {error}", file.display()));
     }
 
+    // Documented on the three clients, but only the Mists capture has them.
+    #[cfg(not(feature = "client-mists"))]
+    env.exec(
+        r#"
+        for _, name in ipairs({ "AuctionHouseFilterCategory", "ItemCommodityStatus" }) do
+            assert(rawget(Enum, name) == nil and rawget(Enum, name .. "Meta") == nil, name)
+            documentedEnums[name] = nil
+        end
+        "#,
+    )
+    .expect("enums that the capture does not have");
+
     let (checked, failures): (i32, String) =
         env.eval(COMPARE_LUA).expect("compare documented enums");
 
@@ -112,9 +124,9 @@ fn enum_has_client_read_values_and_no_retail_additions() {
         -- Listed by wowless, or read by client code only.
         assert(Enum.AccountStateLoadedFlags.AchievementsLoaded == "0x0000000000000001")
         assert(Enum.VasQueueStatus.Over_7_Days == 11)
-        assert(Enum.ClickBindingType.PetAction == 4 and Enum.ClickBindingTypeMeta.NumValues == 5)
+        assert(Enum.QuestWatchType.Manual == 1 and Enum.QuestWatchTypeMeta.NumValues == 2)
         -- Retail-only tables of the simulator.
-        for _, name in ipairs({ "SecondsFormatterRounding", "ReputationSortType", "PingMode" }) do
+        for _, name in ipairs({ "SecondsFormatterRounding", "ReputationSortType", "PingMode", "ClickBindingType" }) do
             assert(rawget(Enum, name) == nil, name)
         end
         -- The secure environment copies the final tables.

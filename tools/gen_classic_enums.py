@@ -32,11 +32,6 @@ def numbered(*names):
 VENDOR_ONLY = {
     "CharacterCreateRaceMode": ("earlier simulator table", numbered("Normal", "Allied"), False),
     "CharacterCreateType": ("earlier simulator table", numbered("Normal", "Boost", "TrialBoost"), False),
-    "ClickBindingType": (
-        "Retail documentation",
-        numbered("None", "Spell", "Macro", "Interaction", "PetAction"),
-        True,
-    ),
     "QuestWatchType": ("Retail documentation", numbered("Automatic", "Manual"), True),
     "ValueAddedServiceType": (
         "earlier simulator table",
@@ -52,13 +47,18 @@ VENDOR_ONLY = {
         False,
     ),
 }
-# Only files that a Classic client does not load read these.
+# No Classic capture has these. Only files that a Classic client does not load read them, or
+# code behind `C_ClickBindings` and the click-binding mode, which these clients do not have.
 NOT_PUBLISHED = {
+    "ClickBindingType",
     "ConquestProgressBarDisplayType",
     "ItemRedundancySlot",
     "PvpMatchmakingType",
     "SpellBookSkillLineIndex",
 }
+# The three clients document these, but only the Mists capture has them. Era and Anniversary do
+# not load their reader, `Blizzard_AuctionHouseUI`.
+MISTS_ONLY = {"AuctionHouseFilterCategory", "ItemCommodityStatus"}
 
 
 def documented_files(folder):
@@ -168,7 +168,8 @@ def rust_value(value):
 def row(name, values):
     ordered = sorted(values.items(), key=lambda item: (item[1], item[0]))
     members = ", ".join(f'("{key}", {rust_value(value)})' for key, value in ordered)
-    return f'    ("{name}", &[{members}]),'
+    condition = '    #[cfg(feature = "client-mists")]\n' if name.removesuffix("Meta") in MISTS_ONLY else ""
+    return f'{condition}    ("{name}", &[{members}]),'
 
 
 def enum_rows(tables, strings):
