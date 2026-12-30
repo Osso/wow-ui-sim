@@ -12,9 +12,16 @@ A key bound to `SPELL <name>`, `ITEM <item>` or `MACRO <name or index>` runs tha
 - [ ] A macro runs through `RunMacro(reference, "LeftButton")`, as the `macro` action of a secure button does (vendor `SecureTemplates.lua`).
 - [ ] A missing item and a deleted macro do nothing and raise no error.
 
-## Panel keys on Mists, Era and Anniversary
+## Commands of the client's binding file
 
-These clients load no vendor binding body, so the simulator's action table runs.
+Each client loads the body of every binding in its own file: `Bindings_Standard.xml` (Retail, PTR), `Bindings_Camelot.xml` (Forever), `Bindings_Mists.xml`, `Bindings_Vanilla.xml` (Era, Anniversary) and Wrath `Bindings.xml`. The `Bindings.xml` of an addon loads with the addon.
+
+- [ ] Every body runs on key down, and on key up with `runOnUp`, without a Lua error.
+- [ ] A body runs in the global environment, also for an addon with `UseSecureEnvironment` (INFERRED: the Retail `PINGATTACK` calls `PingUtil`, which its TOC loads with `[LoadIntoEnvironment global]`).
+- [ ] The movement and target commands act on the same state on every client. Pitch keys do not start a movement.
+- [ ] The camera commands (views, zoom, `CenterCamera`, `FlipCameraYaw`, `MoveView*`) do nothing: the simulator has no 3D world.
+
+## Panel keys on Mists, Era and Anniversary
 
 - [ ] `TOGGLESPELLBOOK` calls `ToggleSpellBook(BOOKTYPE_SPELL)` and `TOGGLETALENTS` calls `ToggleTalentFrame()`, as the vendor bindings do.
 - [ ] Mists `TOGGLEPROFESSIONBOOK` calls `ToggleSpellBook(BOOKTYPE_PROFESSION)`. Wrath, Era and Anniversary have no such binding and do not list it (vendor `Bindings.xml`, `Bindings_Vanilla.xml`).
@@ -25,10 +32,14 @@ These clients load no vendor binding body, so the simulator's action table runs.
 ## Tests asserting this spec
 
 - [named_binding_dispatch.rs](../../tests/named_binding_dispatch.rs): Retail
+- [binding_bodies.rs](../../tests/binding_bodies.rs): every command of each client
 - [classic_named_bindings.rs](../../tests/classic_named_bindings.rs): Mists, Era, Anniversary, full UI
 - [keybindings.rs](../../tests/keybindings.rs): the professions binding of each client
 
 ## Implementation inventory
 
 - `src/lua_api/globals/keybindings_named_actions.rs`: the three actions.
-- `src/lua_api/globals/keybindings.rs`: the panel keys.
+- `src/lua_api/globals/keybindings.rs`: the dispatch of a key.
+- `src/loader/xml_file.rs`: the binding bodies.
+- `src/lua_api/globals/movement_verbs.rs`, `targeting_verbs.rs`: movement and target commands.
+- `src/lua_api/workarounds/permanent/world_camera.rs`: the camera commands.

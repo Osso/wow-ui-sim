@@ -94,6 +94,9 @@ mod battle_net_friend_social;
 #[path = "../battlefield_verbs.rs"]
 mod battlefield_verbs;
 
+#[path = "../binding_bodies.rs"]
+mod binding_bodies;
+
 #[path = "../black_market_model.rs"]
 mod black_market_model;
 
