@@ -113,6 +113,46 @@ fn duel_row_of_the_party_menu_challenges_that_member() {
     }
 }
 
+/// `/duel` passes only a text, which may be the start of a name; the unit menu asks for the unit.
+#[test]
+fn a_duel_names_a_player_by_token_or_name_or_takes_the_target() {
+    let env = env();
+    env.exec(
+        r#"
+        A_Admin.SetPartySize(2)
+        A_Admin.SetPartyMember(1, "Thrynn", 1, 20)
+        A_Admin.SetPartyMember(2, "Alyth", 2, 21)
+        TargetUnit("party1")
+        "#,
+    )
+    .unwrap();
+    for (arguments, opponent) in [
+        ("", Some("party1")),
+        ("''", Some("party1")),
+        ("'party2', true", Some("party2")),
+        ("'aly'", Some("party2")),
+        ("'aly', true", None),
+        ("'ALYTH', true", Some("party2")),
+        ("'player', true", None),
+        ("'Nobody'", None),
+    ] {
+        run(
+            &env,
+            &format!("assert(select('#', StartDuel({arguments})) == 0)"),
+        );
+        let guid = opponent.map(|unit| {
+            env.eval::<String>(&format!("return UnitGUID('{unit}')"))
+                .unwrap()
+        });
+        let sent = &mut env
+            .state()
+            .borrow_mut()
+            .interaction_dialogs
+            .outgoing_duel_guids;
+        assert_eq!(sent.pop(), guid, "StartDuel({arguments})");
+    }
+}
+
 #[test]
 fn trade_dialog_opens_the_trade_window_or_refuses() {
     let env = env();
