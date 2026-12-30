@@ -1,8 +1,11 @@
 //! Atlas and texture-resolve methods.
 
+use crate::lua_api::frame::methods::button_anchor_hierarchy::region_label;
+use crate::lua_api::frame::methods::methods_helpers::object_error;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, frame_id_from_stack, val_to_string,
 };
+use crate::lua_api::taint::message_with_taint;
 use crate::lua_bridge::stack_val;
 use crate::widget::{TextureFilter, WrapMode};
 use rilua::vm::state::LuaState;
@@ -11,7 +14,7 @@ use rilua::{LuaResult, Val, runtime_error};
 pub(super) fn set_atlas(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     if state.top.saturating_sub(state.base) < 2 {
-        return set_atlas_usage_error();
+        return set_atlas_usage_error(state, id);
     }
     let input = stack_val(state, 2);
     let (atlas_value, secret) =
@@ -23,7 +26,7 @@ pub(super) fn set_atlas(state: &mut LuaState) -> LuaResult<u32> {
             crate::atlas::get_atlas_name_by_element_id(element_id as u32).map(str::to_string)
         }
         Val::Num(_) => None,
-        _ => return set_atlas_usage_error(),
+        _ => return set_atlas_usage_error(state, id),
     };
     let Some(atlas_name) = atlas_name else {
         return Ok(0);
@@ -205,11 +208,15 @@ fn clear_texture_source(frame: &mut crate::widget::Frame) {
     frame.atlas_tex_coords = None;
 }
 
-fn set_atlas_usage_error() -> LuaResult<u32> {
-    Err(runtime_error(
-        "SetAtlas(): Usage: (\"atlasName\"[, useAtlasSize, filterMode, resetTexCoords, \
-         wrapModeHorizontal, wrapModeVertical])",
-    ))
+/// `<name>:SetAtlas(): Usage: (...)`, without a position (VERIFIED, answer 421), and the taint line
+/// (answer 426; INFERRED for a secure caller on Mists).
+fn set_atlas_usage_error(state: &LuaState, id: u64) -> LuaResult<u32> {
+    let label = region_label(&*borrow_state(state)?, id);
+    let message = format!(
+        "{label}:SetAtlas(): Usage: (\"atlasName\"[, useAtlasSize, filterMode, resetTexCoords, \
+         wrapModeHorizontal, wrapModeVertical])"
+    );
+    Err(object_error(message_with_taint(state, &message)))
 }
 
 fn clear_atlas_texture(widgets: &mut crate::widget::WidgetRegistry, id: u64) {
