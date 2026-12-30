@@ -23,7 +23,7 @@ pub struct SimState {
     #[cfg(collections_api)]
     pub(crate) collection_observation: crate::c_api::collection_observation::CollectionObservation,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    pub(crate) scenario_observations: crate::c_api::scenario_observations::Observations,
+    pub(crate) scenario_observations: Box<crate::c_api::scenario_observations::Observations>,
     #[cfg(modern_retail_api)]
     pub(crate) gamepad_configuration_ids: Vec<crate::c_api::gamepad_configuration::ConfigId>,
     #[cfg(modern_retail_api)]
@@ -1351,7 +1351,7 @@ pub struct SimState {
     pub discord: DiscordState,
     pub player_choice: PlayerChoiceState,
     pub housing_service_enabled: bool,
-    pub housing: HousingState,
+    pub housing: Box<HousingState>,
     /// Explicit catalog shop product/display records; empty until host-seeded.
     pub catalog_shop_products: crate::c_api::c_catalog_shop_products::CatalogShopProducts,
     /// R75 neutral host inputs; native mode/session writers remain unknown.

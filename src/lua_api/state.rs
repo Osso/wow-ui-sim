@@ -1078,7 +1078,7 @@ macro_rules! build_empty_sim_state {
             external_event_url: Default::default(),
             player_choice: PlayerChoiceState::default(),
             housing_service_enabled: true,
-            housing: HousingState::default(),
+            housing: Box::default(),
             catalog_shop_products: crate::c_api::c_catalog_shop_products::CatalogShopProducts::with_navigation_defaults(),
             #[cfg(feature = "client-ptr")]
             catalog_shop_interaction: Default::default(),
