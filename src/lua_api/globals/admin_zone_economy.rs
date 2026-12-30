@@ -246,6 +246,17 @@ pub(super) fn set_guild_roster(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+#[cfg(not(modern_retail_api))]
+/// `A_Admin.SetGuildMemberLastOnline(name, hours)`: hours since the last login of a member.
+pub(super) fn set_guild_member_last_online(state: &mut LuaState) -> LuaResult<u32> {
+    let name = String::from_stack(state, 1)?;
+    let hours = u32::try_from(i32::from_stack(state, 2)?)
+        .map_err(|_| runtime_error("SetGuildMemberLastOnline: hours must be nonnegative"))?;
+    let world = &mut borrow_state_mut(state)?.world;
+    world.guild_member_hours_offline.insert(name, hours);
+    Ok(0)
+}
+
 /// `A_Admin.SetGuildRanks({ {name, flags}, ... })` — replaces the guild ranks.
 /// Pass no arg or an empty table to clear the rank list.
 pub(super) fn set_guild_ranks(state: &mut LuaState) -> LuaResult<u32> {

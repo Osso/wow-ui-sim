@@ -80,6 +80,10 @@ Replaces the supplied member snapshot. Each member has `name`, optional `guid`, 
 
 On Forever, `GUILD_ROSTER_UPDATE(false)` follows the snapshot replacement synchronously. The original guild member list invalidates its displayed roster without requesting another snapshot. INFERRED (audit 52); native payload selection and equal-write policy are UNKNOWN.
 
+### A_Admin.SetGuildMemberLastOnline(name, hours)
+
+Wrath, Mists, Era and Anniversary: supplies the hours since the last login of a guild member. `GetGuildRosterLastOnline(index)` returns them as years, months, days and hours; without this call all four are 0 and the guild list shows "< an hour". INFERRED: 30 days per month, 12 months per year. No event fires.
+
 ### A_Admin.SetGuildRanks(ranks)
 
 Replaces the supplied rank snapshot (`{name, flags}` rows); a missing/non-table argument clears it. On Forever the stored records then send `GUILD_RANKS_UPDATE` with no old/new comparison, so the original Guild Control rank editor re-reads the names. VERIFIED replacement order (R88h266); whether either additional rank/roster event fires, and the upstream route for identical input, are UNKNOWN.

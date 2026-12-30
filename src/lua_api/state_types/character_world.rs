@@ -976,6 +976,8 @@ pub struct WorldState {
     pub guild_info_text: String,
     /// Member notes by name; a member without an entry has empty notes.
     pub guild_member_notes: HashMap<String, GuildMemberNotes>,
+    /// Hours since the last login by member name; a member without an entry has 0.
+    pub guild_member_hours_offline: HashMap<String, u32>,
     /// Active weekly guild challenges. Drives `GetNumGuildChallenges()` /
     /// `GetGuildChallengeInfo(orderIndex)`. Each entry corresponds to one
     /// challenge type id (`1`=Dungeon, `2`=Raid, `3`=Rated BG, `4`=Scenario,

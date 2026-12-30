@@ -509,6 +509,29 @@ fn build_roster_row(st: &crate::lua_api::state::SimState, zero_based: usize) -> 
     })
 }
 
+#[cfg(not(modern_retail_api))]
+/// `GetGuildRosterLastOnline(index)`: years, months, days, hours since the last login.
+/// INFERRED: 30 days per month and 12 months per year, as the stock `FriendsFrame.lua` counts.
+fn get_guild_roster_last_online(state: &mut LuaState) -> LuaResult<u32> {
+    let index = usize::try_from(i32::from_stack(state, 1)?).unwrap_or(0);
+    let hours = {
+        let world = &borrow_state(state)?.world;
+        let member = index
+            .checked_sub(1)
+            .and_then(|i| world.guild_members.get(i));
+        let Some(member) = member else {
+            return Ok(0);
+        };
+        let hours = world.guild_member_hours_offline.get(&member.name);
+        hours.copied().unwrap_or(0)
+    };
+    let days = hours / 24;
+    for part in [days / 360, days / 30 % 12, days % 30, hours % 24] {
+        state.push(Val::Num(f64::from(part)));
+    }
+    Ok(4)
+}
+
 fn push_nil_roster_row(state: &mut LuaState) -> LuaResult<u32> {
     for _ in 0..guild_roster_info_field_count() {
         state.push(Val::Nil);
@@ -637,6 +660,12 @@ fn register_guild_roster_queries(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetGuildRosterSize", get_guild_roster_size)?;
     LuaApiMut::register_function(lua, "GetGuildRosterMOTD", get_guild_roster_motd)?;
     LuaApiMut::register_function(lua, "GetGuildRosterInfo", get_guild_roster_info)?;
+    #[cfg(not(modern_retail_api))]
+    LuaApiMut::register_function(
+        lua,
+        "GetGuildRosterLastOnline",
+        get_guild_roster_last_online,
+    )?;
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         LuaApiMut::register_function(lua, "InGuildParty", in_guild_party)?;
         LuaApiMut::register_function(lua, "IsInGuildGroup", is_in_guild_group)?;

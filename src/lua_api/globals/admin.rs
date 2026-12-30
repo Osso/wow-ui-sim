@@ -978,6 +978,11 @@ fn register_guild_basics(b: TableBuilder) -> LuaResult<TableBuilder> {
     )?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let b = register_modern_guild_basics(b)?;
+    #[cfg(not(modern_retail_api))]
+    let b = b.set_function(
+        "SetGuildMemberLastOnline",
+        super::admin_zone_economy::set_guild_member_last_online,
+    )?;
     b.set_function("SetGuildRanks", set_guild_ranks)?
         .set_function("SetGuildRoster", set_guild_roster)
 }
