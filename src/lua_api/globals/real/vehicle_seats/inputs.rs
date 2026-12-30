@@ -5,7 +5,7 @@
 use super::{VehicleIndicator, VehicleSeat};
 use crate::lua_api::globals::real::admin_fields as fields;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(not(feature = "client-wowforever"))]
 use crate::lua_api::methods::table_get;
 use crate::lua_api::methods::{borrow_state_mut, create_string};
 use crate::lua_bridge::{FromStack, stack_val};
@@ -58,14 +58,14 @@ fn read_seat(state: &mut LuaState, row: Val) -> LuaResult<VehicleSeat> {
         occupant: occupant.map(|name| (name, server.unwrap_or_default())),
         ejectable: fields::boolean(state, row, ENTER_API, "ejectable")?,
         can_switch: fields::boolean(state, row, ENTER_API, "canSwitch")?,
-        #[cfg(feature = "retail-12-1-5")]
+        #[cfg(not(feature = "client-wowforever"))]
         next_seat: read_seat_outcome(state, row, "nextSeat")?,
-        #[cfg(feature = "retail-12-1-5")]
+        #[cfg(not(feature = "client-wowforever"))]
         previous_seat: read_seat_outcome(state, row, "previousSeat")?,
     })
 }
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(not(feature = "client-wowforever"))]
 fn read_seat_outcome(state: &mut LuaState, row: Val, key: &str) -> LuaResult<Option<usize>> {
     if table_get(state, row, key) == Val::Nil {
         return Ok(None);
@@ -124,7 +124,7 @@ fn read_seats(state: &mut LuaState, table: Val) -> LuaResult<Vec<VehicleSeat>> {
         .into_iter()
         .map(|row| read_seat(state, row))
         .collect::<LuaResult<Vec<_>>>()?;
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(not(feature = "client-wowforever"))]
     if seats.iter().any(|seat| {
         seat.next_seat
             .into_iter()

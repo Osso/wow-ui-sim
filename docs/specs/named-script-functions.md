@@ -11,7 +11,7 @@ A script element of XML can name a global: `<OnClick function="OfferPetition"/>`
 - [ ] `OfferPetition` is silent without an open petition.
 - [ ] All of them are native functions, each with its own name (wowless lists). On Mists an addon that calls one of the four `VehicleAim...` hold functions gets `ADDON_ACTION_FORBIDDEN`; on Era and Anniversary it does not.
 - Evidence for the behavior: clean-room answer 458 (Mists 70631, Retail 70688, Forever 70707).
-- [ ] `ConvertToRaid`: see [party conversion](party-conversion.md). `VehicleAim...` on Retail, PTR and Forever: see [vehicle bindings](retail-vehicle-bindings.md).
+- [ ] `ConvertToRaid`: see [party conversion](party-conversion.md). `VehicleAim...` on all clients but Wrath: see [vehicle bindings](retail-vehicle-bindings.md).
 
 ## Implementation inventory
 
@@ -28,5 +28,5 @@ A script element of XML can name a global: `<OnClick function="OfferPetition"/>`
 - [ ] `TurnInGuildCharter` with a charter: the request to the server has no answer, because guild creation is not modeled. INFERRED: the charter is item 5863 on every client.
 - [ ] `OfferPetition` has no petition model. The client uses the target: `ERR_OUT_OF_RANGE` for a target that it cannot resolve and `ERR_PETITION_CREATOR` for the player (both `UI_ERROR_MESSAGE`); the chat lines `ERR_ALREADY_IN_GUILD_S` for a guild petition and a target in a guild, `ERR_GUILD_NOT_ALLIED` (Mists, Forever), `ERR_ARENA_TEAM_TARGET_TOO_LOW_S` and `ERR_ARENA_TEAM_TARGET_TOO_HIGH_S` (Mists); `ERR_PETITION_OFFERED_S` at once when it sends the offer.
 - [ ] In an arena the client can refuse a second score request because of a player flag of UNKNOWN meaning.
-- [ ] `OfferPetition` (all clients), the score request (PTR and the classic clients), the vehicle aim (the classic clients) and `CancelSkillUps` (Wrath, native behavior UNKNOWN) do nothing.
+- [ ] `OfferPetition` (all clients), the score request (PTR and the classic clients), the vehicle aim and `CancelSkillUps` (Wrath, native behavior UNKNOWN) do nothing.
 - [ ] Wrath gives no warning for an unknown name, because the text is UNKNOWN; its names are checked one by one.

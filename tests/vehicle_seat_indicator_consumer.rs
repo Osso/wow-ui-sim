@@ -1,9 +1,31 @@
-#![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#![cfg(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    feature = "client-mists"
+))]
 //! Original consumers: Blizzard_UIPanels_Game/Shared/VehicleSeatIndicator.lua
 //! (SetupVehicle, Update, OnClick) and Blizzard_UnitFrame PlayerFrame.lua
 //! (UNIT_ENTERED_VEHICLE -> UnitInVehicleHidesPetFrame).
 
-use crate::common::blizzard_addon_harness as harness;
+use wow_ui_sim::lua_api::WowLuaEnv;
+
+#[cfg(modern_retail_api)]
+fn with_vehicle_frames(test: impl FnOnce(&WowLuaEnv)) {
+    crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape(
+        &[
+            "Blizzard_UIPanels_Game",
+            "Blizzard_UnitFrame",
+            "Blizzard_DurabilityFrame",
+        ],
+        &[],
+        |env, _| test(env),
+    );
+}
+
+#[cfg(classic_client_api)]
+fn with_vehicle_frames(test: impl FnOnce(&WowLuaEnv)) {
+    test(&crate::common::panel_fixtures::setup_env());
+}
 
 const ENTER_AS_GUNNER: &str = r#"
     assert(VehicleSeatIndicator and not VehicleSeatIndicator:IsShown())
@@ -34,7 +56,7 @@ const SEAT_INDICATOR_FLOW: &str = r#"
     assert(ejectable == false and canSwitch == true)
     assert(UnitVehicleSeatCount("player") == 3 and UnitVehicleSeatCount("target") == 0)
     assert(UnitUsingVehicle("player") and not UnitUsingVehicle("target"))
-    assert(not PlayerVehicleHasComboPoints())
+    assert(not PlayerVehicleHasComboPoints or not PlayerVehicleHasComboPoints()) -- not on Mists
     assert(not UnitInVehicleControlSeat("player") and CanSwitchVehicleSeat())
     assert(not CanEjectPassengerFromSeat(1), "only the Root occupant ejects")
     buttons[3]:Click("LeftButton")
@@ -48,6 +70,7 @@ const SEAT_INDICATOR_FLOW: &str = r#"
 "#;
 
 const DRIVER_EJECTS: &str = r#"
+    A_Admin.SetManualClock(100)
     A_Admin.SetVehicleUIIndicator(41, { background = 252257, seats = {
         { seat = 1, x = 0.5, y = 0.2 }, { seat = 2, x = 0.5, y = 0.8 } } })
     A_Admin.EnterVehicle({ indicatorID = 41, vehicleGUID = "Vehicle-0-1-1-1-28670-0000000002",
@@ -60,9 +83,13 @@ const DRIVER_EJECTS: &str = r#"
     assert(VehicleSeatIndicator.currSkin == 41 and buttons[2].AllyIcon:IsShown())
     assert(UnitInVehicleControlSeat() and UnitInVehicleControlSeat("player"))
     assert(not UnitInVehicleHidesPetFrame("player") and not CanSwitchVehicleSeat())
-    assert(PlayerVehicleHasComboPoints(), "supplied vehicle combo points")
+    assert(not PlayerVehicleHasComboPoints or PlayerVehicleHasComboPoints(), "supplied vehicle combo points")
     assert(CanEjectPassengerFromSeat(2) and not CanEjectPassengerFromSeat(1))
-    EjectPassengerFromSeat(2)
+    buttons[2]:Click("RightButton")
+    A_Admin.AdvanceTime(.3)
+    for _, row in ipairs({ Menu.GetManager():GetOpenMenu():GetChildren() }) do
+        if row.fontString and row.fontString:GetText() == EJECT_PASSENGER then row:Click() end
+    end
     assert(select(2, UnitVehicleSeatInfo("player", 2)) == nil and not buttons[2].AllyIcon:IsShown())
     assert(not CanEjectPassengerFromSeat(2), "empty seat cannot be ejected")
     assert(not pcall(A_Admin.EnterVehicle, { indicatorID = 41, vehicleGUID = "x", playerSeat = 3,
@@ -76,15 +103,10 @@ const DRIVER_EJECTS: &str = r#"
 
 #[test]
 fn vehicle_seat_indicator_tracks_seats_switches_and_ejection() {
-    harness::with_blizzard_addon_startup_shape(
-        &["Blizzard_UIPanels_Game", "Blizzard_UnitFrame", "Blizzard_DurabilityFrame"],
-        &[],
-        |env, loaded| {
-            assert!(loaded.iter().any(|name| name == "Blizzard_UIPanels_Game"));
-            let gunner_flow = format!("{ENTER_AS_GUNNER}{SEAT_INDICATOR_FLOW}");
-            let gunner: bool = env.eval(&gunner_flow).expect("gunner flow");
-            let driver: bool = env.eval(DRIVER_EJECTS).expect("driver flow");
-            assert!(gunner && driver);
-        },
-    );
+    with_vehicle_frames(|env| {
+        let gunner_flow = format!("{ENTER_AS_GUNNER}{SEAT_INDICATOR_FLOW}");
+        let gunner: bool = env.eval(&gunner_flow).expect("gunner flow");
+        let driver: bool = env.eval(DRIVER_EJECTS).expect("driver flow");
+        assert!(gunner && driver);
+    });
 }

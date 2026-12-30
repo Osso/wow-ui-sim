@@ -24,25 +24,11 @@ const REQUESTS: &[(&str, &str)] = &[
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     for (name, _missing_system) in REQUESTS {
-        let request = if name.starts_with("VehicleAim") {
-            aim_vehicle
-        } else {
-            request_nothing
-        };
-        LuaApiMut::register_function(lua, name, request)?;
+        LuaApiMut::register_function(lua, name, request_nothing)?;
     }
     Ok(())
 }
 
 fn request_nothing(_state: &mut LuaState) -> LuaResult<u32> {
-    Ok(0)
-}
-
-/// Mists refuses an addon (VERIFIED, clean-room answer 458); Era and Anniversary do not (wowless
-/// lists). Wrath is UNKNOWN.
-fn aim_vehicle(state: &mut LuaState) -> LuaResult<u32> {
-    if cfg!(feature = "client-mists") {
-        crate::lua_api::globals::real::protected_globals::refuse_tainted_caller(state)?;
-    }
     Ok(0)
 }

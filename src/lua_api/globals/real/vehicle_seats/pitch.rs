@@ -1,4 +1,4 @@
-//! Vehicle pitch (Retail, PTR, Forever) from supplied Vehicle row observations and elapsed time.
+//! Vehicle pitch from supplied Vehicle row observations and elapsed time.
 
 use super::{VehiclePitch, VehicleSeatState};
 use crate::lua_api::globals::real::admin_fields as fields;
@@ -92,8 +92,11 @@ fn apply_step(state: &mut LuaState, sign: f64) -> LuaResult<u32> {
 }
 
 fn set_held(state: &mut LuaState, change: impl FnOnce(&mut VehicleSeatState)) -> LuaResult<u32> {
-    // Clean-room 2026-12-20 item 14: held VehicleAim verbs report their live Lua name.
-    if crate::lua_api::globals::real::protected_globals::refuse_tainted_caller(state)? {
+    // Clean-room 2026-12-20 item 14: held VehicleAim verbs report their live Lua name. Mists
+    // refuses an addon too (VERIFIED, answer 458); Era and Anniversary do not (wowless lists).
+    if !cfg!(vanilla_client_api)
+        && crate::lua_api::globals::real::protected_globals::refuse_tainted_caller(state)?
+    {
         return Ok(0);
     }
     change(&mut borrow_state_mut(state)?.vehicle_seats);
