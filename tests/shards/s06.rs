@@ -337,6 +337,9 @@ mod classic_guild_bank_permissions;
 #[path = "../classic_guild_roster_selection.rs"]
 mod classic_guild_roster_selection;
 
+#[path = "../classic_item_text_and_petition.rs"]
+mod classic_item_text_and_petition;
+
 #[path = "../classic_skill_button_text.rs"]
 mod classic_skill_button_text;
 
@@ -1062,9 +1065,6 @@ mod wrath_big_defensive_publication;
 
 #[path = "../wrath_guild_info.rs"]
 mod wrath_guild_info;
-
-#[path = "../wrath_item_text_and_petition.rs"]
-mod wrath_item_text_and_petition;
 
 #[path = "../wrath_setup_leader.rs"]
 mod wrath_setup_leader;

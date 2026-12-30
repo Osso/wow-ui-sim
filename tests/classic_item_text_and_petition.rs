@@ -1,11 +1,19 @@
-//! The stock item text and petition frames of 3.3.5a open, turn a page and close.
-#![cfg(feature = "client-wrath")]
+//! The stock item text and petition frames of the Classic clients open, turn a page and close.
+#![cfg(any(
+    feature = "client-wrath",
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
 
-use crate::common::action_bar_fixture::wrath_env;
+#[cfg(feature = "client-wrath")]
+use crate::common::action_bar_fixture::wrath_env as stock_env;
+#[cfg(not(feature = "client-wrath"))]
+use crate::common::panel_fixtures::started_panel_env as stock_env;
 
 #[test]
 fn item_text_frame_turns_pages_and_closes() {
-    wrath_env()
+    stock_env()
         .exec(
             r#"
             A_Admin.OpenItemText("Worn Letter", nil, "Mother", {"Dear child,", "Come home."}, false)
@@ -19,7 +27,7 @@ fn item_text_frame_turns_pages_and_closes() {
             watcher:SetScript("OnEvent", function() closed = closed + 1 end)
             HideUIPanel(ItemTextFrame)
             assert(closed == 1 and ItemTextGetItem() == nil and not ItemTextFrame:IsShown())
-            assert(ItemTextIsFullPage == nil, "not a function of 3.3.5a")
+            assert((ItemTextIsFullPage == nil) == (WOW_PROJECT_ID == nil), "3.3.5a does not have it")
             "#,
         )
         .unwrap();
@@ -27,7 +35,7 @@ fn item_text_frame_turns_pages_and_closes() {
 
 #[test]
 fn petition_frame_shows_the_charter_and_closes() {
-    wrath_env()
+    stock_env()
         .exec(
             r#"
             A_Admin.OpenPetition("guild", "Night Watch", "Sign here.", 9, 9, "Aster", false, true, {"Birch"})

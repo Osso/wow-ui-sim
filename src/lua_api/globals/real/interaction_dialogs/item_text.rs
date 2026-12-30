@@ -225,8 +225,7 @@ pub(super) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     for (name, function) in functions {
         LuaApiMut::register_function(lua, name, function)?;
     }
-    // Client 3.3.5a has no full pages.
-    if !super::IS_WRATH {
+    if super::HAS_FULL_PAGE {
         LuaApiMut::register_function(lua, "ItemTextIsFullPage", item_text_is_full_page)?;
     }
     Ok(())
