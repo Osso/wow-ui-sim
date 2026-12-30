@@ -215,6 +215,29 @@ fn unit_class_base(state: &mut LuaState) -> LuaResult<u32> {
     super::real::unit_secret_predicates::finish_identity_restricted(state, &[&unit], 1)
 }
 
+/// `UnitOwnerGUID(unit)`: the GUID of the player whose pet the unit is.
+/// INFERRED: nil for a unit without an owner.
+fn unit_owner_guid(state: &mut LuaState) -> LuaResult<u32> {
+    let unit = String::from_stack(state, 1)?;
+    let guid = pet_owner(&unit).and_then(|owner| {
+        let sim = borrow_state(state).ok()?;
+        existing_guid_for_unit(&sim, &unit)?;
+        existing_guid_for_unit(&sim, &owner)
+    });
+    let owner_guid = guid.map_or(Val::Nil, |guid| create_string(state, &guid));
+    state.push(owner_guid);
+    super::real::unit_secret_predicates::finish_identity_restricted(state, &[&unit], 1)
+}
+
+fn pet_owner(unit: &str) -> Option<String> {
+    if unit == "pet" {
+        return Some("player".to_owned());
+    }
+    let (group, index) = unit.split_once("pet")?;
+    (matches!(group, "party" | "raid") && index.parse::<u8>().is_ok())
+        .then(|| format!("{group}{index}"))
+}
+
 fn unit_guid(state: &mut LuaState) -> LuaResult<u32> {
     #[cfg(feature = "retail-12-0-7")]
     let unit = crate::lua_api::unsupported_unit_inputs::authenticate_unit_arguments(state)?;
@@ -268,7 +291,7 @@ fn unit_creature_id(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(modern_retail_api)]
 fn unit_battle_pet_species_id(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
     let species = battle_pet_species_for_unit(state, &unit)?;
@@ -279,7 +302,7 @@ fn unit_battle_pet_species_id(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(modern_retail_api)]
 fn battle_pet_species_for_unit(state: &LuaState, unit: &str) -> LuaResult<Option<u32>> {
     let sim = borrow_state(state)?;
     if unit == "pet" {
@@ -293,10 +316,10 @@ fn battle_pet_species_for_unit(state: &LuaState, unit: &str) -> LuaResult<Option
         return Ok(summoned_battle_pet_species(&sim));
     }
     let creature_id = crate::c_api::c_creature_info::creature_id_from_guid(&guid);
-    Ok(creature_id.and_then(forever_species_for_creature))
+    Ok(creature_id.and_then(species_for_creature))
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(modern_retail_api)]
 fn summoned_battle_pet_species(sim: &crate::lua_api::state::SimState) -> Option<u32> {
     let guid = sim.pet.summoned_battle_pet_guid.as_deref()?;
     sim.world
@@ -306,18 +329,33 @@ fn summoned_battle_pet_species(sim: &crate::lua_api::state::SimState) -> Option<
         .map(|pet| pet.species_id)
 }
 
-// Forever 70707 BattlePetSpecies.CreatureID join (CompanionSpeciesNames.tsv).
+/// The species of a creature, from the `BattlePetSpecies` rows of the pets that we supply.
 #[cfg(feature = "client-wowforever")]
-fn forever_species_for_creature(creature_id: i32) -> Option<u32> {
+fn species_for_creature(creature_id: i32) -> Option<u32> {
     const ROWS: &str =
         include_str!("../../../data/db2/wowforever-1.60.1.70707/CompanionSpeciesNames.tsv");
-    let creature_id = u32::try_from(creature_id).ok()?;
     ROWS.lines().skip(2).find_map(|row| {
         let mut fields = row.splitn(3, '\t');
-        let species = fields.next()?.parse::<u32>().ok()?;
-        let creature = fields.next()?.parse::<u32>().ok()?;
-        (creature == creature_id).then_some(species)
+        species_with_creature(fields.next()?, fields.next()?, creature_id)
     })
+}
+
+#[cfg(all(modern_retail_api, not(feature = "client-wowforever")))]
+fn species_for_creature(creature_id: i32) -> Option<u32> {
+    const ROWS: &str =
+        include_str!("../../../data/db2/retail-12.1.5.70783/BattlePetSpecies-pet-icon-subset.csv");
+    // The two text columns before `ID` hold commas, so count from the end of the row.
+    const COLUMNS_AFTER_CREATURE: usize = 8;
+    ROWS.lines().skip(1).find_map(|row| {
+        let mut fields = row.rsplitn(COLUMNS_AFTER_CREATURE + 3, ',');
+        let creature = fields.nth(COLUMNS_AFTER_CREATURE)?;
+        species_with_creature(fields.next()?, creature, creature_id)
+    })
+}
+
+#[cfg(modern_retail_api)]
+fn species_with_creature(species: &str, creature: &str, wanted: i32) -> Option<u32> {
+    (creature.parse() == Ok(wanted)).then(|| species.parse().ok())?
 }
 
 #[cfg(all(
@@ -651,8 +689,11 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "UnitFullName", unit_full_name)?;
     LuaApiMut::register_function(lua, "UnitClassBase", unit_class_base)?;
     LuaApiMut::register_function(lua, "UnitGUID", unit_guid)?;
+    if crate::client_profile::ACTIVE.ships_api_documentation() {
+        LuaApiMut::register_function(lua, "UnitOwnerGUID", unit_owner_guid)?;
+    }
     LuaApiMut::register_function(lua, "UnitCreatureID", unit_creature_id)?;
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(modern_retail_api)]
     LuaApiMut::register_function(lua, "UnitBattlePetSpeciesID", unit_battle_pet_species_id)?;
     LuaApiMut::register_function(lua, "UnitTokenFromGUID", unit_token_from_guid)?;
     LuaApiMut::register_function(lua, "UnitCreatureFamily", unit_creature_family)?;

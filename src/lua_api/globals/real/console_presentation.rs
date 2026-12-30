@@ -17,6 +17,7 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
     // Retail and Forever ConsoleDocumentation.lua:43,101.
     use crate::client_profile::ACTIVE;
     if ACTIVE.shares_retail_12_api() {
+        LuaApiMut::register_function(lua, "ConsoleEcho", crate::c_api::c_console::echo)?;
         LuaApiMut::register_function(lua, "ConsoleExec", crate::c_api::c_console::execute_cvar)?;
         LuaApiMut::register_function(
             lua,

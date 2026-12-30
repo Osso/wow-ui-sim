@@ -84,6 +84,7 @@ fn register_layout(state: &mut LuaState) -> LuaResult<()> {
         ("SelectFloorplan", select_floorplan),
         ("DeselectFloorplan", deselect_floorplan),
         ("CancelActiveLayoutEditing", cancel_layout),
+        ("DeselectRoomOrDoor", deselect_room_or_door),
         ("StopDraggingRoom", stop_drag),
     ] {
         table_set_rust_fn_static(state, ns, name, function)?;
@@ -285,15 +286,22 @@ fn deselect_floorplan(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn cancel_layout(state: &mut LuaState) -> LuaResult<u32> {
-    let (room, door, floorplan, drag) = {
+    clear_selections(state)?;
+    stop_drag(state)
+}
+
+/// End the selection of a room, a door and a floorplan.
+pub(super) fn clear_selections(state: &mut LuaState) -> LuaResult<()> {
+    deselect_room_or_door(state)?;
+    deselect_floorplan(state)?;
+    Ok(())
+}
+
+fn deselect_room_or_door(state: &mut LuaState) -> LuaResult<u32> {
+    let (room, door) = {
         let mut sim = borrow_state_mut(state)?;
         let layout = &mut sim.housing.layout;
-        (
-            layout.room.take(),
-            layout.door.take(),
-            layout.floorplan.take(),
-            layout.accessible_drag.take(),
-        )
+        (layout.room.take(), layout.door.take())
     };
     selection_end_event(
         state,
@@ -305,12 +313,6 @@ fn cancel_layout(state: &mut LuaState) -> LuaResult<u32> {
         door.is_some(),
         "HOUSING_LAYOUT_DOOR_SELECTION_CHANGED",
     )?;
-    if let Some(id) = floorplan {
-        floorplan_event(state, false, id)?;
-    }
-    if drag.is_some() {
-        drag_end_event(state)?;
-    }
     Ok(0)
 }
 
@@ -351,7 +353,29 @@ fn precision_submode(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(modern_retail_api)]
+impl LayoutState {
+    pub(super) fn is_dragging(&self) -> bool {
+        self.accessible_drag.is_some()
+    }
+
+    pub(super) fn selected_room(&self) -> Option<String> {
+        self.room.clone()
+    }
+
+    /// The room, the door and the floorplan of a pending stair operation.
+    pub(super) fn stair_target(&self) -> Option<(String, i32, i32)> {
+        let door = self.door.as_ref()?;
+        Some((door.room_guid.clone(), door.component_id, self.floorplan?))
+    }
+}
+
 impl PrecisionState {
+    #[cfg(modern_retail_api)]
+    pub(super) fn active(&self) -> Option<i32> {
+        self.active
+    }
+
     fn restriction(&self, submode: i32) -> i32 {
         self.restrictions
             .get(&submode)

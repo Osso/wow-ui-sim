@@ -1,5 +1,8 @@
 //! Guild club streams/messages and opaque community membership.
 pub use super::club_inputs::{receive_member, receive_member_removal};
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+mod message_actions;
+
 use super::helpers::{ensure_namespace, set_table_array};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{
@@ -493,6 +496,8 @@ fn register_club_message_methods(state: &mut LuaState, table_ref: GcRef<Table>) 
 fn register_club_readiness_methods(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, table_ref, "GetGuildClubId", c_club_get_guild_club_id)?;
     table_set_rust_fn_static(state, table_ref, "FocusMembers", c_club_focus_members)?;
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    message_actions::register(state, table_ref)?;
     Ok(())
 }
 
@@ -543,6 +548,10 @@ fn c_club_get_messages_before(state: &mut LuaState) -> LuaResult<u32> {
         .unwrap_or_else(|| all_messages.last().map(|m| m.id).unwrap_or_default());
     let count = i64::from_stack(state, 4)?.max(0) as usize;
     let messages = messages_before(&all_messages, newest, count);
+    push_messages(state, &messages)
+}
+
+fn push_messages(state: &mut LuaState, messages: &[ResolvedMessage]) -> LuaResult<u32> {
     let array = create_table(state);
     for (index, message) in messages.iter().enumerate() {
         let message_info = build_message_info_table(state, message)?;
@@ -656,7 +665,7 @@ struct ResolvedMessage {
     content: String,
 }
 
-#[derive(Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord)]
 struct MessageId {
     epoch: i64,
     position: i64,

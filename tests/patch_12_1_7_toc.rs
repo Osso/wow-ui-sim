@@ -129,46 +129,44 @@ fn write_metadata_addon(root: &Path) -> PathBuf {
     addon
 }
 
-fn expected_metadata(
-    rejects: bool,
-) -> (&'static str, &'static str, &'static str, bool, &'static str) {
-    if rejects {
-        ("previous", "Original title", "Stable", true, "<absent>")
-    } else {
-        (
-            "bad[Game]",
-            "bad[Family]",
-            "Stable,Phantom[TextLocale]",
-            false,
-            "Phantom[RegionalTextLocale]",
-        )
+/// `X-Probe`, `Title`, the dependencies, the optional dependencies and `X-OnlyVariable`.
+/// PTR ignores a metadata line with a variable; the others replace the variables.
+fn expected_metadata() -> [String; 5] {
+    if ACTIVE == ClientProfile::Ptr {
+        return ["previous", "Original title", "Stable", "", "<nil>"].map(str::to_owned);
     }
+    let (family, game) = metadata_dirs();
+    // PTR and Forever alone have this variable.
+    let region = if ACTIVE == ClientProfile::WowForever {
+        "enUS"
+    } else {
+        "[RegionalTextLocale]"
+    };
+    [
+        format!("bad{game}"),
+        format!("bad{family}"),
+        "Stable,PhantomenUS".to_owned(),
+        format!("Phantom{region}"),
+        region.to_owned(),
+    ]
 }
 
 fn assert_loaded_metadata(env: &WowLuaEnv) {
-    let metadata: (String, String, String, bool, String) = env
+    let metadata: String = env
         .eval(
             r#"
         local name = "Blizzard_LoadLocale"
-        return C_AddOns.GetAddOnMetadata(name, "X-Probe"),
+        return table.concat({
+            C_AddOns.GetAddOnMetadata(name, "X-Probe"),
             C_AddOns.GetAddOnMetadata(name, "Title"),
-            table.concat({C_AddOns.GetAddOnDependencies(name)}, ","),
-            C_AddOns.GetAddOnMetadata(name, "X-OnlyVariable") == nil,
-            C_AddOns.GetAddOnMetadata(name, "OptionalDeps") or "<absent>"
+            table.concat({ C_AddOns.GetAddOnDependencies(name) }, ","),
+            table.concat({ C_AddOns.GetAddOnOptionalDependencies(name) }, ","),
+            C_AddOns.GetAddOnMetadata(name, "X-OnlyVariable") or "<nil>",
+        }, "\n")
     "#,
         )
         .unwrap();
-    let expected = expected_metadata(ACTIVE == ClientProfile::Ptr);
-    assert_eq!(
-        metadata,
-        (
-            expected.0.into(),
-            expected.1.into(),
-            expected.2.into(),
-            expected.3,
-            expected.4.into()
-        )
-    );
+    assert_eq!(metadata, expected_metadata().join("\n"));
 }
 
 fn assert_conditional_metadata(env: &WowLuaEnv) {

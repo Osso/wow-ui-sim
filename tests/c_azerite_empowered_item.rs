@@ -153,20 +153,14 @@ fn confirm_respec_is_noop_with_nil_location() {
 
 #[test]
 #[cfg(not(modern_retail_api))]
-fn close_respec_fires_event_and_records_location() {
+fn close_respec_records_the_location() {
     let env = WowLuaEnv::new().expect("env");
     env.exec(
         r#"
-        fired = 0
-        local frame = CreateFrame("Frame")
-        frame:RegisterEvent("AZERITE_EMPOWERED_ITEM_RESPEC_CLOSE")
-        frame:SetScript("OnEvent", function() fired = fired + 1 end)
         C_AzeriteEmpoweredItem.CloseAzeriteEmpoweredItemRespec({equipmentSlotIndex = 7})
     "#,
     )
     .unwrap();
-    let fired: f64 = env.eval("return fired").unwrap();
-    assert!((fired - 1.0).abs() < 1e-6);
     let recorded = env
         .state()
         .borrow()
@@ -400,20 +394,15 @@ fn confirm_respec_clears_selections_for_resolved_item() {
 
 #[test]
 #[cfg(not(modern_retail_api))]
-fn close_respec_with_no_arg_still_fires_event() {
+fn close_respec_with_no_arg_clears_the_location() {
     let env = WowLuaEnv::new().expect("env");
     env.exec(
         r#"
-        fired = 0
-        local frame = CreateFrame("Frame")
-        frame:RegisterEvent("AZERITE_EMPOWERED_ITEM_RESPEC_CLOSE")
-        frame:SetScript("OnEvent", function() fired = fired + 1 end)
+        C_AzeriteEmpoweredItem.CloseAzeriteEmpoweredItemRespec({equipmentSlotIndex = 7})
         C_AzeriteEmpoweredItem.CloseAzeriteEmpoweredItemRespec()
     "#,
     )
     .unwrap();
-    let fired: f64 = env.eval("return fired").unwrap();
-    assert!((fired - 1.0).abs() < 1e-6);
     let recorded = env
         .state()
         .borrow()

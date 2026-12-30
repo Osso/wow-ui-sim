@@ -1,7 +1,6 @@
 //! `GetAddOnMetadata` results for a parsed fixture TOC, by addon name and by index.
 //!
-//! Preservation proof for the case-insensitive metadata index: the expected rows
-//! are the results of the previous linear `eq_ignore_ascii_case` scan.
+//! Only the fields of clean-room answer 413 (part 4) have a value.
 
 use std::path::Path;
 use wow_ui_sim::loader::{find_toc_file, load_addon};
@@ -12,10 +11,15 @@ const FIXTURE_TOC: &str = "## Title: Metadata Fixture
 ## Notes: Fixture notes
 ## Notes-frFR: Notes de test
 ## Version: 1.2.3
+## X-Local: every locale
+## X-Local-enUS: English
+## X-Local-koKR: Korean
 ## X-Website: https://example.invalid/addon
 ## X-Dup: first
 ## X-Dup: second
 ## X-Mixed-Case: mixed value
+## Interface: 120105
+## SavedVariables: MetadataFixtureDB
 ## OptionalDeps: OptA
 ## OptionalDeps: OptB
 ## X-Empty:
@@ -34,6 +38,9 @@ const FIXTURE_FIELDS: &[&str] = &[
     "Version",
     "VERSION",
     "Group",
+    "X-Local",
+    "X-Local-enUS",
+    "X-Local-koKR",
     "X-Website",
     "x-website",
     "X-Dup",
@@ -41,7 +48,8 @@ const FIXTURE_FIELDS: &[&str] = &[
     "x-mixed-case",
     "X-MIXED-CASE",
     "OptionalDeps",
-    "optionaldeps",
+    "Interface",
+    "SavedVariables",
     "X-Empty",
     "X-Spaced",
     "X-Version-Like",
@@ -53,22 +61,26 @@ const FIXTURE_FIELDS: &[&str] = &[
 const FIXTURE_EXPECTED: &[&str] = &[
     "Metadata Fixture",
     "Metadata Fixture",
-    "Metadaten-Fixture",
-    "Metadaten-Fixture",
+    "<nil>",
+    "<nil>",
     "Fixture notes",
     "Fixture notes",
-    "Notes de test",
+    "<nil>",
     "1.2.3",
     "1.2.3",
     "MetadataFixture",
+    "English",
+    "<nil>",
+    "<nil>",
     "https://example.invalid/addon",
     "https://example.invalid/addon",
     "second",
     "mixed value",
     "mixed value",
     "mixed value",
-    "OptA,OptB",
-    "OptA,OptB",
+    "<nil>",
+    "<nil>",
+    "<nil>",
     "",
     "spaced value",
     "dev",
@@ -78,13 +90,7 @@ const FIXTURE_EXPECTED: &[&str] = &[
 ];
 
 const BARE_FIELDS: &[&str] = &["Title", "Notes", "Version", "version", "X-Website"];
-const BARE_EXPECTED: &[&str] = &[
-    "Bare Fixture",
-    "<nil>",
-    "@project-version@",
-    "@project-version@",
-    "<nil>",
-];
+const BARE_EXPECTED: &[&str] = &["Bare Fixture", "<nil>", "<nil>", "<nil>", "<nil>"];
 
 const QUERY_LUA: &str = r#"
 local function render(value)
@@ -160,7 +166,7 @@ fn metadata_lookup_matches_fields_case_insensitively_by_name_and_index() {
 }
 
 #[test]
-fn metadata_lookup_keeps_notes_and_version_miss_results() {
+fn a_missing_field_is_nil() {
     let root = tempfile::tempdir().unwrap();
     let env = fixture_env(root.path());
     assert_eq!(
@@ -170,22 +176,19 @@ fn metadata_lookup_keeps_notes_and_version_miss_results() {
 }
 
 #[test]
-fn metadata_lookup_for_unknown_addons_returns_only_exact_title() {
+fn an_unknown_addon_has_no_metadata() {
     let root = tempfile::tempdir().unwrap();
     let env = fixture_env(root.path());
-    let rows: (String, bool, bool, String, bool) = env
-        .eval(
-            r#"return C_AddOns.GetAddOnMetadata("NoSuchAddon", "Title"),
-                C_AddOns.GetAddOnMetadata("NoSuchAddon", "title") == nil,
-                C_AddOns.GetAddOnMetadata("NoSuchAddon", "X-Website") == nil,
-                C_AddOns.GetAddOnMetadata(9999, "Title"),
-                C_AddOns.GetAddOnMetadata(9999, "X-Website") == nil"#,
-        )
-        .unwrap();
-    assert_eq!(
-        rows,
-        ("NoSuchAddon".into(), true, true, String::new(), true)
-    );
+    env.exec(
+        r#"
+        for _, addon in ipairs({ "NoSuchAddon", 9999 }) do
+            for _, field in ipairs({ "Title", "title", "X-Website" }) do
+                assert(C_AddOns.GetAddOnMetadata(addon, field) == nil, field)
+            end
+        end
+        "#,
+    )
+    .unwrap();
 }
 
 /// The previous scan iterated a `HashMap`, so case-variant duplicates such as

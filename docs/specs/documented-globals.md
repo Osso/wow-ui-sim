@@ -11,6 +11,9 @@
 - [ ] `Enum` does not have a name at the start-up that no capture of the client has. Tables that stock Lua creates (`CooldownLayoutType`, `GuideFrameState`, `HousingCatalogEntrySubtype` and others) come only from that Lua. PTR `PlayerSwingType` stays: the client documents and reads it, and the capture is of a later build.
 - [ ] 17 enums (`CharacterCreateType`, `VasQueueStatus`, `WarbandSceneAnimationEvent` and others) and their `Meta` tables exist only on the login and character screens; `UnitTokenType` and `ClientDebugAISpellReadyStatus` only in the game. This applies to the ordinary and the secure `Enum`, also after a change of the screen. Mists, Era and Anniversary: 14 enums, and `CurrencySource` in the game (Era and Anniversary: inferred from Mists). Wrath has all on both: native is unknown.
 - [ ] The `Meta` values of the 64-bit flag enums `AccountStateLoadedFlags` and `CreateAllAccountData` are hexadecimal text of 16 digits, as their members.
+- [ ] The six Discord ID enums and their `Meta` are hexadecimal text of 16 digits too; the documentation writes numbers.
+- [ ] An enum that is in no capture, no documentation and no stock file of a client is absent.
+- [ ] `LE_EXPANSION_LEVEL_PREVIOUS` and `NUM_LE_EXPANSION_LEVELS` follow the expansion of the client; `NUM_LE_UNIT_STATS` and the undelete results follow the capture.
 - [ ] `Constants` has exactly the tables, members and values of the capture, in the ordinary and the secure environment. A name that the capture does not have is nil; a read makes no table.
 - [ ] The documentation gives no constant: it writes 0 for a value that is not a literal, shows signed masks unsigned and gives some tables a name that the client does not have (`PetConsts_Camelot`).
 - [ ] `LE_FRAME_TUTORIAL_*` and `NUM_LE_FRAME_TUTORIALS` are those of the capture of the client: 163 on Retail 12.1.5 and Forever, 167 on PTR, 58 on Mists, Era and Anniversary. Wrath has no capture; its native names are unknown.

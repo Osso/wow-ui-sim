@@ -221,6 +221,14 @@ const INT_DEFS: &[&[crate::lua_api::globals::strings::string_data::IntDef]] = &[
     string_data::LFG_CATEGORY_CONSTANTS,
     #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
     string_data::LAIR_LFG_CATEGORY_CONSTANTS,
+    #[cfg(any(feature = "client-ptr", feature = "client-wowforever"))]
+    string_data::PTR_AND_FOREVER_CONSTANTS,
+    #[cfg(not(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    )))]
+    string_data::SCRIPT_BINDING_CONSTANTS,
     string_data::GAME_ERRORS,
     string_data::ACTIONBAR_STATE_CONSTANTS,
     string_data::FRAME_TUTORIAL_CONSTANTS,

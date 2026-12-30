@@ -52,6 +52,13 @@ fn register_invitation_and_validation(
     )?;
     if ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(state, table, "ValidateText", validate_text)?;
+        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+        table_set_rust_fn_static(
+            state,
+            table,
+            "SendCharacterInvitation",
+            send_character_invitation,
+        )?;
     }
     Ok(())
 }
@@ -617,20 +624,46 @@ fn set_note(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn send_invitation(state: &mut LuaState) -> LuaResult<u32> {
-    let Some((club, id)) = read_management_target(state)? else {
+    if let Some((club, id)) = read_management_target(state)? {
+        invite_candidate(state, &club, &id)?;
+    }
+    Ok(0)
+}
+
+/// VERIFIED (clean-room 508-B): a missing club or an empty name sends no invitation.
+/// INFERRED: only a supplied candidate of the club with that name gets one.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+fn send_character_invitation(state: &mut LuaState) -> LuaResult<u32> {
+    let name = String::from_stack(state, 2)?;
+    if name.is_empty() || !authorize_mutation(state)? {
+        return Ok(0);
+    }
+    let Some(club) = read_club(state)? else {
         return Ok(0);
     };
+    let candidate = club
+        .candidates
+        .values()
+        .find(|member| member.name.to_lowercase() == name.to_lowercase())
+        .map(|member| member.id.clone());
+    if let Some(id) = candidate {
+        invite_candidate(state, &club, &id)?;
+    }
+    Ok(0)
+}
+
+fn invite_candidate(state: &mut LuaState, club: &Club, id: &str) -> LuaResult<()> {
     if !club.privilege("canSendInvitation")
-        || club.member(&id).is_some()
+        || club.member(id).is_some()
         || club
             .invitations
             .iter()
             .any(|invitation| invitation.invitee.id == id)
     {
-        return Ok(0);
+        return Ok(());
     }
-    let Some(invitee) = club.candidates.get(&id).cloned() else {
-        return Ok(0);
+    let Some(invitee) = club.candidates.get(id).cloned() else {
+        return Ok(());
     };
     {
         let mut sim = borrow_state_mut(state)?;
@@ -649,7 +682,7 @@ fn send_invitation(state: &mut LuaState) -> LuaResult<u32> {
     }
     // INFERRED: local invitation changes publish the documented club refresh event.
     fire_club_event(state, "CLUB_INVITATIONS_RECEIVED_FOR_CLUB", &club.id);
-    Ok(0)
+    Ok(())
 }
 
 fn revoke_invitation(state: &mut LuaState) -> LuaResult<u32> {

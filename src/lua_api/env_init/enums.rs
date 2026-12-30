@@ -390,8 +390,6 @@ fn register_base_constants(lua: &mut rilua::Lua) -> crate::Result<()> {
     lua.exec(MISSING_CONSTANTS_LUA)?;
     #[cfg(feature = "client-wrath")]
     lua.exec(include_str!("../globals/enum_data/wrath_game_errors.lua"))?;
-    #[cfg(feature = "client-wowforever")]
-    lua.exec(include_str!("../globals/enum_data/forever_constants.lua"))?;
     if documented::has_constants() {
         return documented::publish_constants(lua);
     }

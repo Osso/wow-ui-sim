@@ -24,18 +24,36 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "GetMemberID", get_id)?;
     table_set_rust_fn_static(state, namespace, "GetMemberInfo", get_info)?;
     table_set_rust_fn_static(state, namespace, "GetMemberName", get_name)?;
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "GetLocalPlayerActiveChannelMemberInfo",
+        local_active_info,
+    )?;
+    #[cfg(modern_retail_api)]
+    table_set_rust_fn_static(state, namespace, "SetPortraitTexture", set_portrait)?;
     table_set_rust_fn_static(state, namespace, "GetLocalPlayerMemberID", local_id)?;
     table_set_rust_fn_static(state, namespace, "IsMemberLocalPlayer", is_local)?;
     table_set_rust_fn_static(state, namespace, "IsMemberSilenced", is_silenced)?;
     table_set_rust_fn_static(state, namespace, "GetMemberVolume", get_volume)?;
     table_set_rust_fn_static(state, namespace, "SetMemberVolume", set_volume)?;
     table_set_rust_fn_static(state, namespace, "IsMemberMuted", is_muted)?;
+    table_set_rust_fn_static(state, namespace, "IsMemberMutedForAll", is_muted_for_all)?;
+    table_set_rust_fn_static(state, namespace, "SetMemberMuted", set_mute)?;
     table_set_rust_fn_static(state, namespace, "ToggleMemberMuted", toggle_mute)
 }
 
 fn member(state: &LuaState) -> LuaResult<Option<VoiceMember>> {
-    let id = u32::from_stack(state, 1)?;
-    let channel = u32::from_stack(state, 2)?;
+    find_member(state, 1, 2)
+}
+
+fn find_member(
+    state: &LuaState,
+    member_index: i32,
+    channel_index: i32,
+) -> LuaResult<Option<VoiceMember>> {
+    let id = u32::from_stack(state, member_index)?;
+    let channel = u32::from_stack(state, channel_index)?;
     let sim = borrow_state(state)?;
     Ok(sim
         .voice_channels
@@ -43,6 +61,23 @@ fn member(state: &LuaState) -> LuaResult<Option<VoiceMember>> {
         .find(|row| row.channel_id == channel)
         .and_then(|row| row.members.iter().find(|member| member.member_id == id))
         .cloned())
+}
+
+/// `SetPortraitTexture(textureObject, memberID, channelID)`.
+/// VERIFIED (clean-room answer 508): an unknown member leaves the texture as it is.
+/// INFERRED: a member without a unit gets the unknown portrait.
+#[cfg(modern_retail_api)]
+fn set_portrait(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_api::globals::real::portraits::{apply_portrait_file, apply_unit_portrait};
+    use crate::lua_api::globals::utility_system_spell::guid_unit_token;
+    let texture = crate::lua_bridge::stack_val(state, 1);
+    let Some(member) = find_member(state, 2, 3)? else {
+        return Ok(0);
+    };
+    match guid_unit_token(state, &member.guid) {
+        Some(unit) => apply_unit_portrait(state, texture, &unit),
+        None => apply_portrait_file(state, texture, None),
+    }
 }
 
 fn lookup_id(
@@ -124,7 +159,24 @@ fn is_silenced(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_info(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(member) = member(state)? else {
+    let member = member(state)?;
+    push_member(state, member)
+}
+
+/// The player in the active channel; nil without an active channel.
+fn local_active_info(state: &mut LuaState) -> LuaResult<u32> {
+    let member = {
+        let sim = borrow_state(state)?;
+        let active = sim.voice_channels.iter().find(|channel| channel.is_active);
+        active
+            .and_then(|channel| channel.members.iter().find(|row| row.is_local_player))
+            .cloned()
+    };
+    push_member(state, member)
+}
+
+fn push_member(state: &mut LuaState, member: Option<VoiceMember>) -> LuaResult<u32> {
+    let Some(member) = member else {
         state.push(Val::Nil);
         return Ok(1);
     };
@@ -203,12 +255,31 @@ fn update_members(
     Ok(changed)
 }
 
+/// `IsMemberMutedForAll(memberID, channelID)`: nil for an unknown member (documented nilable).
+fn is_muted_for_all(state: &mut LuaState) -> LuaResult<u32> {
+    let value = member(state)?.map_or(Val::Nil, |member| Val::Bool(member.is_muted_for_all));
+    state.push(value);
+    Ok(1)
+}
+
 fn toggle_mute(state: &mut LuaState) -> LuaResult<u32> {
     let Some(member) = by_location(state)? else {
         return Ok(0);
     };
-    let muted = !member.is_muted_for_me;
-    let changed = update_members(state, &member.guid, |member| {
+    mute_for_me(state, &member.guid, !member.is_muted_for_me)
+}
+
+/// `SetMemberMuted(playerLocation, muted)`. INFERRED: the same change and event as the toggle.
+fn set_mute(state: &mut LuaState) -> LuaResult<u32> {
+    let muted = bool::from_stack(state, 2)?;
+    let Some(member) = by_location(state)? else {
+        return Ok(0);
+    };
+    mute_for_me(state, &member.guid, muted)
+}
+
+fn mute_for_me(state: &mut LuaState, guid: &str, muted: bool) -> LuaResult<u32> {
+    let changed = update_members(state, guid, |member| {
         let old = std::mem::replace(&mut member.is_muted_for_me, muted);
         old != muted
     })?;

@@ -1,11 +1,8 @@
 [
   "wt-cvars-profanityFilter-265",
   "wt-cvars-testOutput-261",
-  "wt-global-api-C_Commentator.ZoomIn_Position-22",
-  "wt-global-api-C_Commentator.ZoomOut_Position-23",
   "wt-global-api-C_Debug.FrameXMLDebug-27",
   "wt-global-api-C_Item.EndRefund-50",
-  "wt-global-api-C_Item.GetFirstTriggeredSpellForItem-53",
   "wt-global-api-C_SpectatingUI.GetSpectateTargetInfo-101",
   "wt-global-api-C_SpectatingUI.GetSpectatingPlayerSpellItemQuality-102",
   "wt-global-api-C_SpectatingUI.LeaveSpectateMode-103",

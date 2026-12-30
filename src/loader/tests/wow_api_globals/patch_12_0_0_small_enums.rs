@@ -1,10 +1,9 @@
 //! Startup publication and values for small 12.0.0 enum families.
 
-#![cfg(feature = "retail-12-0-0")]
+#![cfg(all(feature = "retail-12-0-0", not(feature = "retail-12-0-5")))]
 
 use super::super::*;
 
-#[cfg(not(feature = "retail-12-0-5"))]
 const ENUM_VALUES: &[(&str, &[(&str, i64)])] = &[
     (
         "AccountTransType",
@@ -50,7 +49,7 @@ const ENUM_VALUES: &[(&str, &[(&str, i64)])] = &[
             ("PvPInitialRatingOverride", 190),
         ],
     ),
-    ("GameRuleMeta", &[("MaxValue", 190), ("NumValues", 140)]),
+    ("GameRuleMeta", &[("MaxValue", 190), ("NumValues", 139)]),
     ("HousingDecorActionFlags", &[("PreviewDecor", 2_048)]),
     (
         "HousingDecorActionFlagsMeta",
@@ -87,7 +86,6 @@ const ENUM_VALUES: &[(&str, &[(&str, i64)])] = &[
     ),
 ];
 
-#[cfg(not(feature = "retail-12-0-5"))]
 #[test]
 fn test_patch_12_0_0_enum_current_keys_and_old_keys_absent() {
     let env = WowLuaEnv::new().unwrap();
@@ -128,7 +126,6 @@ fn test_patch_12_0_0_enum_current_keys_and_old_keys_absent() {
     );
 }
 
-#[cfg(not(feature = "retail-12-0-5"))]
 #[test]
 fn test_patch_12_0_0_small_enum_values() {
     let env = WowLuaEnv::new().unwrap();

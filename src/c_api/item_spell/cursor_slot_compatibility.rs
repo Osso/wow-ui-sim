@@ -165,6 +165,32 @@ pub(crate) fn can_auto_equip_cursor_item(state: &mut LuaState) -> LuaResult<u32>
     Ok(1)
 }
 
+#[cfg(modern_retail_api)]
+pub(super) fn register_profession_query(state: &mut LuaState) -> LuaResult<()> {
+    let ns = crate::c_api::ensure_namespace(state, "C_TradeSkillUI")?;
+    table_set_rust_fn_static(
+        state,
+        ns,
+        "GetProfessionForCursorItem",
+        profession_for_cursor_item,
+    )
+}
+
+/// The profession of the held tool or accessory; nil for each other item.
+#[cfg(modern_retail_api)]
+fn profession_for_cursor_item(state: &mut LuaState) -> LuaResult<u32> {
+    let profession = {
+        let sim = crate::lua_api::methods::borrow_state(state)?;
+        cursor_owned_item(&sim)
+            .and_then(|(item_id, _)| item_spec_input(item_id))
+            .filter(|item| item.class == PROFESSION_CLASS)
+            .and_then(|item| profession_key(item.subclass))
+            .filter(|key| *key != UNLISTED_PROFESSION_KEY)
+    };
+    state.push(profession.map_or(Val::Nil, |key| Val::Num(f64::from(key))));
+    Ok(1)
+}
+
 /// Range-check, then decrement before truncation; public 0 wraps to all-ones.
 #[cfg(modern_retail_api)]
 fn read_native_slot(state: &mut LuaState) -> LuaResult<u32> {

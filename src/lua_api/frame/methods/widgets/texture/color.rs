@@ -144,6 +144,9 @@ pub(super) fn get_vertex_color(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn vertex_color_values(frame: &Frame) -> (f64, f64, f64, f64) {
+    if frame.gradient.is_some() {
+        return (1.0, 1.0, 1.0, 1.0);
+    }
     let (rgb, alpha) = match frame.vertex_color {
         Some(VertexColor::TextureRgb(bytes)) => (bytes, frame.alpha),
         Some(VertexColor::Raw(color)) if frame.widget_type != WidgetType::Texture => {

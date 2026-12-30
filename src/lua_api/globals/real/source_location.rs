@@ -1,7 +1,9 @@
 //! Retail and Forever source-location exclusions and capture for `CreateTexture` and `CreateFrame`.
 
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, registry_get};
+use crate::lua_api::state::SimState;
 use crate::lua_bridge::{stack_val, table_set_rust_fn_unpaired};
+use crate::xml::FrameXml;
 use rilua::table_security::{can_access_secrets, is_secret_value, unwrap_secret};
 use rilua::vm::closure::Closure;
 use rilua::vm::state::LuaState;
@@ -56,13 +58,31 @@ fn register_retail(lua: &mut rilua::Lua) -> LuaResult<()> {
     Ok(())
 }
 
+fn records_sources() -> bool {
+    crate::client_profile::registers_retail_12_1_models()
+        || crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
+}
+
+/// A frame of an XML element keeps the line of the element; for a child of a template it is the
+/// line in the template, also below `CreateFrame` (upstream suite: `WowlessErrorQueue`). With the
+/// file lookup on, the native text is not known and the frame keeps the folder of its addon.
+pub(crate) fn record_element_line(sim: &mut SimState, frame_id: u64, element: &FrameXml) {
+    let Some(line) = element.source_line.filter(|_| records_sources()) else {
+        return;
+    };
+    if sim.cvars.get_bool("enableSourceLocationLookup") {
+        return;
+    }
+    if let Some(frame) = sim.widgets.get_mut_visual(frame_id) {
+        frame.source_location = Some(format!("{UNKNOWN_SOURCE_FILE}:{line}"));
+    }
+}
+
 pub(crate) fn capture_source_location(
     state: &LuaState,
     object_type_name: Option<&str>,
 ) -> LuaResult<Option<String>> {
-    let enabled = crate::client_profile::is_active_retail_12_1_5()
-        || crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever;
-    if object_type_name.is_some() || !enabled {
+    if object_type_name.is_some() || !records_sources() {
         return Ok(None);
     }
 

@@ -27,10 +27,18 @@ fn set_unit_portrait(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     }
     let unit = Option::<String>::from_stack(state, 2)?.unwrap_or_default();
-    if unit_misc::unit_identity_is_secret(state, &unit)? {
+    apply_unit_portrait(state, texture, &unit)
+}
+
+pub(crate) fn apply_unit_portrait(
+    state: &mut LuaState,
+    texture: Val,
+    unit: &str,
+) -> LuaResult<u32> {
+    if unit_misc::unit_identity_is_secret(state, unit)? {
         return apply_portrait_file(state, texture, None);
     }
-    let (file, class) = resolve_unit_art(state, &unit)?;
+    let (file, class) = resolve_unit_art(state, unit)?;
     if let Some(class) = class
         && file.is_none()
         && let Some(coords) = class_portrait_coords(state, class)?
@@ -85,7 +93,11 @@ fn set_creature_portrait(state: &mut LuaState) -> LuaResult<u32> {
     apply_portrait_file(state, texture, file)
 }
 
-fn apply_portrait_file(state: &mut LuaState, texture: Val, file: Option<u32>) -> LuaResult<u32> {
+pub(crate) fn apply_portrait_file(
+    state: &mut LuaState,
+    texture: Val,
+    file: Option<u32>,
+) -> LuaResult<u32> {
     let art = match file {
         Some(file) => Val::Num(file.into()),
         None => Val::Str(state.gc.intern_string_static(UNKNOWN_PORTRAIT)),

@@ -16,9 +16,22 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
     if ACTIVE.shares_retail_12_api() {
         LuaApiMut::register_function(lua, "UpdateWindow", update_window)?;
     }
+    #[cfg(modern_retail_api)]
+    LuaApiMut::register_function(lua, "RestartGx", restart_graphics)?;
     #[cfg(feature = "retail-12-1-5")]
     LuaApiMut::register_function(lua, "ToggleWindowed", toggle_windowed)?;
     Ok(())
+}
+
+/// VERIFIED (clean-room answer 508): the restart runs after the call and then sends
+/// `GX_RESTARTED`. The simulator's renderer has nothing to restart.
+#[cfg(modern_retail_api)]
+fn restart_graphics(state: &mut LuaState) -> LuaResult<u32> {
+    borrow_state_mut(state)?.events.push(crate::event::Event {
+        name: "GX_RESTARTED".to_string(),
+        args: Vec::new(),
+    });
+    Ok(0)
 }
 
 // R88h232 (70688) supports the inferred gxMaximize inversion and apply sequence.

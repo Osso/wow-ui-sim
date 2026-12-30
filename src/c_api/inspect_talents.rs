@@ -1,4 +1,4 @@
-//! Host-supplied read-only Retail inspect data, keyed by unit identity.
+//! Read-only loadouts: the host-supplied one of an inspected unit and the one of `ViewLoadout`.
 use crate::client_profile::ACTIVE;
 use crate::lua_api::globals::hero_talents::class_tree_for_spec;
 use crate::lua_api::globals::missing_surface::traits::configs::{
@@ -22,6 +22,9 @@ use rilua::vm::state::LuaState;
 
 // Retail TraitConstantsDocumentation.lua:321.
 const INSPECT_CONFIG: i32 = -1;
+// Retail ClassTalentImportExport.lua:256 reads and fills it.
+#[cfg(feature = "retail-12-1-5")]
+const VIEW_CONFIG: i32 = -3;
 
 #[cfg(feature = "retail-12-1-5")]
 #[derive(serde::Deserialize)]
@@ -41,6 +44,9 @@ pub(crate) fn loadout_for_config(
     sim: &crate::lua_api::SimState,
     config: i32,
 ) -> Option<&TalentLoadoutState> {
+    if config == VIEW_CONFIG {
+        return Some(&sim.talents.view_loadout);
+    }
     is_inspect_config(config).then_some(&sim.scenario_observations.inspect_talent_loadout)
 }
 

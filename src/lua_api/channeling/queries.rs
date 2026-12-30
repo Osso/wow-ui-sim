@@ -6,7 +6,11 @@ use rilua::{LuaApiMut, LuaResult, Val};
 
 pub(crate) fn register_queries(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "GetUnitEmpowerStageDuration", stage_duration)?;
-    LuaApiMut::register_function(lua, "GetUnitEmpowerHoldAtMaxTime", hold_at_max)
+    LuaApiMut::register_function(lua, "GetUnitEmpowerHoldAtMaxTime", hold_at_max)?;
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+        LuaApiMut::register_function(lua, "GetUnitEmpowerMinHoldTime", min_hold)?;
+    }
+    Ok(())
 }
 
 fn player(state: &LuaState) -> bool {
@@ -38,6 +42,31 @@ fn stage_duration(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(1);
     }
     Ok(0)
+}
+
+/// INFERRED: the part `EmpowerMinHoldStagePercent` of the first stage, in milliseconds.
+fn min_hold(state: &mut LuaState) -> LuaResult<u32> {
+    if !player(state) {
+        return Ok(0);
+    }
+    let value = {
+        let sim = borrow_state(state)?;
+        let part = sim
+            .cvars
+            .get("EmpowerMinHoldStagePercent")
+            .and_then(|value| value.parse::<f64>().ok())
+            .ok_or_else(|| rilua::runtime_error("EmpowerMinHoldStagePercent must be a number"))?;
+        sim.channeling
+            .as_ref()
+            .and_then(|cast| cast.empower.as_ref())
+            .and_then(|timing| timing.stage_durations.first())
+            .map(|first| first * part * 1000.0)
+    };
+    let Some(value) = value else {
+        return Ok(0);
+    };
+    state.push(Val::Num(value));
+    Ok(1)
 }
 
 fn hold_at_max(state: &mut LuaState) -> LuaResult<u32> {

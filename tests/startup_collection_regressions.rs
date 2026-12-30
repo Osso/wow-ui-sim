@@ -100,6 +100,38 @@ fn startup_collection_secondary_transmog_reads_equipped_item(env: &WowLuaEnv) {
 }
 
 prefork_full_ui_case! {
+fn the_dressing_room_reads_the_look_of_a_worn_item(env: &WowLuaEnv) {
+    let (item_id, own_look) = {
+        let state = env.state();
+        let sim = state.borrow();
+        let look = sim.world.transmog_appearances.iter().find(|look| look.item_mod_id == 0);
+        let look = look.expect("a supplied look");
+        (look.item_id, look.source_id)
+    };
+    env.exec(&format!(r#"
+        A_Admin.EquipItem(1, {item_id})
+        Location = ItemLocation:CreateFromEquipmentSlot(1)
+        OwnLook = {own_look}
+        assert(C_Item.GetBaseItemTransmogInfo(Location).appearanceID == OwnLook)
+        assert(C_Item.GetCurrentItemTransmogInfo(Location).appearanceID == OwnLook)
+        DressUpItemLocation(Location)
+        assert(DressUpFrame:IsShown())
+        HideUIPanel(DressUpFrame)
+        assert(not pcall(C_Item.GetCurrentItemTransmogInfo, nil))
+    "#)).unwrap();
+    env.state().borrow_mut().player.equipped_items.get_mut(&1).unwrap().applied_transmog =
+        Some(wow_ui_sim::lua_api::state::AppliedTransmog {
+            appearance_id: 111, secondary_appearance_id: 0, illusion_id: 333,
+        });
+    env.exec(r#"
+        local current = C_Item.GetCurrentItemTransmogInfo(Location)
+        assert(current.appearanceID == 111 and current.illusionID == 333)
+        assert(C_Item.GetBaseItemTransmogInfo(Location).appearanceID == OwnLook)
+    "#).unwrap();
+}
+}
+
+prefork_full_ui_case! {
 fn startup_wardrobe_tab_has_transmog_locations(env: &WowLuaEnv) {
         let result: String = env
             .eval(

@@ -6,6 +6,13 @@ Extend the [Forever local session model](forever-voice-session-controls.md) to t
 
 - [ ] INFERRED: `GetPushToTalkBinding` and `SetPushToTalkBinding` round-trip the ordered key array through `CustomBindingManager`; an empty binding clears it.
 - [ ] INFERRED: `RequestJoinChannelByChannelType` activates a supplied channel by type when requested. `DeactivateChannel` clears the selected channel without removing its record. The original slash command receives both activation and deactivation events.
+- [ ] INFERRED: `LeaveChannel` deactivates the active channel, removes its record and sends `VOICE_CHAT_CHANNEL_REMOVED`; an unknown channel changes nothing.
+- [ ] `RequestJoinAndActivateCommunityStreamChannel` makes the join pending (`IsChannelJoinPending`); no voice server answers it.
+- [ ] INFERRED: `ActivateChannelTranscription` and `DeactivateChannelTranscription` change the supplied channel at once and send `VOICE_CHAT_CHANNEL_TRANSCRIBING_CHANGED` for a real change.
+- [ ] `GetLocalPlayerActiveChannelMemberInfo` gives the player's row of the active supplied channel, nil without one.
+- [ ] `GetPTTButtonPressedState` (nil) and `IsSpeakForMeAllowed` read supplied inputs; the supply sends the documented events. VERIFIED (clean-room answer 508): the locale decides the second one, so it is true for enUS. The accessibility settings page reads it.
+- [ ] VERIFIED (clean-room answer 508): `CreateChannel` without a voice login sends `VOICE_CHAT_ERROR(0, 18)`, forgets the pending joins and returns 18; Forever also ends the audio capture. INFERRED: with a login it returns OperationPending and waits for the server.
+- [ ] VERIFIED (clean-room answer 508): `SetPortraitTexture` leaves the texture for an unknown member. INFERRED: a known member has the portrait of its unit.
 - [ ] INFERRED: `Login` returns Disabled for disabled service, OperationPending for a new enabled connection, and ClientAlreadyLoggedIn for a logged-in session. Completion requires the supplied host login observation.
 - [ ] INFERRED: `ShouldDiscoverChannels` reads the supplied pending flag; `MarkChannelsDiscovered` clears it after the original ChannelFrame processes categories.
 - [ ] INFERRED: `IsSilenced` and `IsParentalMuted` read independent supplied flags and select the original mute button atlas.

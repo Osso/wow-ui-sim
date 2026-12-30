@@ -8265,7 +8265,7 @@
   "patch_12_1_0_struct_shapes::patch_12_1_0_lfg_active_entry_censored_and_deferred_update": 0.203815,
   "patch_12_1_0_struct_shapes::patch_12_1_0_play_sound_params_record_volume_override": 0.189158,
   "patch_12_1_0_struct_shapes::patch_12_1_0_struct_shapes_match_cached_docs": 6.125571,
-  "patch_12_1_0_surface_closures::added_display_cvars_default_off_and_round_trip": 0.16904,
+  "patch_12_1_0_surface_closures::added_display_cvars_have_the_client_defaults_and_round_trip": 0.16904,
   "patch_12_1_0_surface_closures::context_access_denies_tainted_callers_on_restricted_objects_while_auras_are_secret": 0.487253,
   "patch_12_1_0_surface_closures::font_string_records_embedded_texture_desaturation": 0.178941,
   "patch_12_1_0_surface_closures::patch_12_1_event_registerability": 0.177373,

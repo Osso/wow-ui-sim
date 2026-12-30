@@ -32767,7 +32767,7 @@
       "symbol": "Enum.ChatMessagingLockdownReason.ActiveEncounter",
       "change": "added",
       "status": "best-effort",
-      "resolution": "behavioral",
+      "resolution": "provenance-only",
       "owner": "enum",
       "load_addon": null,
       "evidence": [
@@ -32775,35 +32775,22 @@
           "kind": "source",
           "reference": "data/patch-api/sources/12.0.0-register.json",
           "summary": "Checked-in source adds Enum.ChatMessagingLockdownReason.ActiveEncounter as numeric value 0."
-        },
-        {
-          "kind": "source",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Runtime enum registration publishes Enum.ChatMessagingLockdownReason.ActiveEncounter with the checked-in 12.0.0 value.",
-          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
-        },
-        {
-          "kind": "test",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts the enum namespace/table, Lua numeric type, and exact value.",
-          "source_hash": "5545c2c1917e0c085e5f55a619a3e9f8bb87abf57572b8d9c2e1d3fb07a9a878"
         }
       ],
-      "tests": [
-        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs::test_patch_12_0_0_chat_and_combat_audio_enum_values"
-      ],
+      "tests": [],
       "assertions": [],
-      "commit": "e439ebbe6c8d6f0244211c8ef1da83bbc7f6bf4d",
+      "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to startup enum publication, Lua table/member numeric type, and exact value 0. Chat-lockdown enforcement, secret/taint behavior, error shapes, state transitions, and lifecycle are not claimed. Proof commit: e439ebbe6c8d6f0244211c8ef1da83bbc7f6bf4d."
+      "notes": "Provenance-only: 12.0.0 added Enum.ChatMessagingLockdownReason. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "provenance_only": true
     },
     {
       "id": "added:Enum.ChatMessagingLockdownReason.ActiveMythicKeystoneOrChallengeMode",
       "symbol": "Enum.ChatMessagingLockdownReason.ActiveMythicKeystoneOrChallengeMode",
       "change": "added",
       "status": "best-effort",
-      "resolution": "behavioral",
+      "resolution": "provenance-only",
       "owner": "enum",
       "load_addon": null,
       "evidence": [
@@ -32811,35 +32798,22 @@
           "kind": "source",
           "reference": "data/patch-api/sources/12.0.0-register.json",
           "summary": "Checked-in source adds Enum.ChatMessagingLockdownReason.ActiveMythicKeystoneOrChallengeMode as numeric value 1."
-        },
-        {
-          "kind": "source",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Runtime enum registration publishes Enum.ChatMessagingLockdownReason.ActiveMythicKeystoneOrChallengeMode with the checked-in 12.0.0 value.",
-          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
-        },
-        {
-          "kind": "test",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts the enum namespace/table, Lua numeric type, and exact value.",
-          "source_hash": "5545c2c1917e0c085e5f55a619a3e9f8bb87abf57572b8d9c2e1d3fb07a9a878"
         }
       ],
-      "tests": [
-        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs::test_patch_12_0_0_chat_and_combat_audio_enum_values"
-      ],
+      "tests": [],
       "assertions": [],
-      "commit": "e439ebbe6c8d6f0244211c8ef1da83bbc7f6bf4d",
+      "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to startup enum publication, Lua table/member numeric type, and exact value 1. Chat-lockdown enforcement, secret/taint behavior, error shapes, state transitions, and lifecycle are not claimed. Proof commit: e439ebbe6c8d6f0244211c8ef1da83bbc7f6bf4d."
+      "notes": "Provenance-only: 12.0.0 added Enum.ChatMessagingLockdownReason. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "provenance_only": true
     },
     {
       "id": "added:Enum.ChatMessagingLockdownReason.ActivePvPMatch",
       "symbol": "Enum.ChatMessagingLockdownReason.ActivePvPMatch",
       "change": "added",
       "status": "best-effort",
-      "resolution": "behavioral",
+      "resolution": "provenance-only",
       "owner": "enum",
       "load_addon": null,
       "evidence": [
@@ -32847,35 +32821,22 @@
           "kind": "source",
           "reference": "data/patch-api/sources/12.0.0-register.json",
           "summary": "Checked-in source adds Enum.ChatMessagingLockdownReason.ActivePvPMatch as numeric value 2."
-        },
-        {
-          "kind": "source",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Runtime enum registration publishes Enum.ChatMessagingLockdownReason.ActivePvPMatch with the checked-in 12.0.0 value.",
-          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
-        },
-        {
-          "kind": "test",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts the enum namespace/table, Lua numeric type, and exact value.",
-          "source_hash": "5545c2c1917e0c085e5f55a619a3e9f8bb87abf57572b8d9c2e1d3fb07a9a878"
         }
       ],
-      "tests": [
-        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs::test_patch_12_0_0_chat_and_combat_audio_enum_values"
-      ],
+      "tests": [],
       "assertions": [],
-      "commit": "e439ebbe6c8d6f0244211c8ef1da83bbc7f6bf4d",
+      "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to startup enum publication, Lua table/member numeric type, and exact value 2. Chat-lockdown enforcement, secret/taint behavior, error shapes, state transitions, and lifecycle are not claimed. Proof commit: e439ebbe6c8d6f0244211c8ef1da83bbc7f6bf4d."
+      "notes": "Provenance-only: 12.0.0 added Enum.ChatMessagingLockdownReason. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "provenance_only": true
     },
     {
       "id": "added:Enum.ChatMessagingLockdownReasonMeta.MaxValue",
       "symbol": "Enum.ChatMessagingLockdownReasonMeta.MaxValue",
       "change": "added",
       "status": "best-effort",
-      "resolution": "behavioral",
+      "resolution": "provenance-only",
       "owner": "enum",
       "load_addon": null,
       "evidence": [
@@ -32883,35 +32844,22 @@
           "kind": "source",
           "reference": "data/patch-api/sources/12.0.0-register.json",
           "summary": "Checked-in source adds Enum.ChatMessagingLockdownReasonMeta.MaxValue as numeric value 2."
-        },
-        {
-          "kind": "source",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Runtime enum registration publishes Enum.ChatMessagingLockdownReasonMeta.MaxValue with the checked-in 12.0.0 value.",
-          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
-        },
-        {
-          "kind": "test",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts the enum namespace/table, Lua numeric type, and exact value.",
-          "source_hash": "5545c2c1917e0c085e5f55a619a3e9f8bb87abf57572b8d9c2e1d3fb07a9a878"
         }
       ],
-      "tests": [
-        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs::test_patch_12_0_0_chat_and_combat_audio_enum_values"
-      ],
+      "tests": [],
       "assertions": [],
-      "commit": "e439ebbe6c8d6f0244211c8ef1da83bbc7f6bf4d",
+      "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to startup metadata publication, Lua table/member numeric type, and exact value 2. Chat-lockdown enforcement, secret/taint behavior, error shapes, state transitions, and lifecycle are not claimed. Proof commit: e439ebbe6c8d6f0244211c8ef1da83bbc7f6bf4d."
+      "notes": "Provenance-only: 12.0.0 added Enum.ChatMessagingLockdownReasonMeta. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "provenance_only": true
     },
     {
       "id": "added:Enum.ChatMessagingLockdownReasonMeta.MinValue",
       "symbol": "Enum.ChatMessagingLockdownReasonMeta.MinValue",
       "change": "added",
       "status": "best-effort",
-      "resolution": "behavioral",
+      "resolution": "provenance-only",
       "owner": "enum",
       "load_addon": null,
       "evidence": [
@@ -32919,35 +32867,22 @@
           "kind": "source",
           "reference": "data/patch-api/sources/12.0.0-register.json",
           "summary": "Checked-in source adds Enum.ChatMessagingLockdownReasonMeta.MinValue as numeric value 0."
-        },
-        {
-          "kind": "source",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Runtime enum registration publishes Enum.ChatMessagingLockdownReasonMeta.MinValue with the checked-in 12.0.0 value.",
-          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
-        },
-        {
-          "kind": "test",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts the enum namespace/table, Lua numeric type, and exact value.",
-          "source_hash": "5545c2c1917e0c085e5f55a619a3e9f8bb87abf57572b8d9c2e1d3fb07a9a878"
         }
       ],
-      "tests": [
-        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs::test_patch_12_0_0_chat_and_combat_audio_enum_values"
-      ],
+      "tests": [],
       "assertions": [],
-      "commit": "e439ebbe6c8d6f0244211c8ef1da83bbc7f6bf4d",
+      "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to startup metadata publication, Lua table/member numeric type, and exact value 0. Chat-lockdown enforcement, secret/taint behavior, error shapes, state transitions, and lifecycle are not claimed. Proof commit: e439ebbe6c8d6f0244211c8ef1da83bbc7f6bf4d."
+      "notes": "Provenance-only: 12.0.0 added Enum.ChatMessagingLockdownReasonMeta. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "provenance_only": true
     },
     {
       "id": "added:Enum.ChatMessagingLockdownReasonMeta.NumValues",
       "symbol": "Enum.ChatMessagingLockdownReasonMeta.NumValues",
       "change": "added",
       "status": "best-effort",
-      "resolution": "behavioral",
+      "resolution": "provenance-only",
       "owner": "enum",
       "load_addon": null,
       "evidence": [
@@ -32955,28 +32890,15 @@
           "kind": "source",
           "reference": "data/patch-api/sources/12.0.0-register.json",
           "summary": "Checked-in source adds Enum.ChatMessagingLockdownReasonMeta.NumValues as numeric value 3."
-        },
-        {
-          "kind": "source",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Runtime enum registration publishes Enum.ChatMessagingLockdownReasonMeta.NumValues with the checked-in 12.0.0 value.",
-          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
-        },
-        {
-          "kind": "test",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts the enum namespace/table, Lua numeric type, and exact value.",
-          "source_hash": "5545c2c1917e0c085e5f55a619a3e9f8bb87abf57572b8d9c2e1d3fb07a9a878"
         }
       ],
-      "tests": [
-        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_chat_combat_audio_enums.rs::test_patch_12_0_0_chat_and_combat_audio_enum_values"
-      ],
+      "tests": [],
       "assertions": [],
-      "commit": "e439ebbe6c8d6f0244211c8ef1da83bbc7f6bf4d",
+      "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to startup metadata publication, Lua table/member numeric type, and exact value 3. Chat-lockdown enforcement, secret/taint behavior, error shapes, state transitions, and lifecycle are not claimed. Proof commit: e439ebbe6c8d6f0244211c8ef1da83bbc7f6bf4d."
+      "notes": "Provenance-only: 12.0.0 added Enum.ChatMessagingLockdownReasonMeta. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "provenance_only": true
     },
     {
       "id": "added:Enum.CombatAudioAlertCastState.Off",
@@ -43608,7 +43530,7 @@
       "symbol": "Enum.DungeonEncounterFlags.AutoEnd",
       "change": "added",
       "status": "best-effort",
-      "resolution": "behavioral",
+      "resolution": "provenance-only",
       "owner": "enum",
       "load_addon": null,
       "evidence": [
@@ -43616,35 +43538,22 @@
           "kind": "source",
           "reference": "data/patch-api/sources/12.0.0-register.json",
           "summary": "Checked-in retail 12.0.0 source adds Enum.DungeonEncounterFlags.AutoEnd with numeric value 8."
-        },
-        {
-          "kind": "source",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current generated enum surface publishes Enum.DungeonEncounterFlags.AutoEnd with numeric value 8 when the namespace is absent.",
-          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
-        },
-        {
-          "kind": "test",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterFlags members and metadata are Lua numbers with exact values.",
-          "source_hash": "a08f9fed7f91fbab55992d69935d4b60cc90417600f6daed447c9648c571f273"
         }
       ],
-      "tests": [
-        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_flags_enum_values"
-      ],
+      "tests": [],
       "assertions": [],
-      "commit": "9084f476893fd4be8275e05ac1c5f38e185bdb44",
+      "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup enum publication, Lua numeric type, and exact value 8 for Enum.DungeonEncounterFlags.AutoEnd. Dungeon-encounter flag interpretation, consumers, persistence, transitions, and lifecycle are not claimed. Proof commit: 9084f476893fd4be8275e05ac1c5f38e185bdb44."
+      "notes": "Provenance-only: 12.0.0 added Enum.DungeonEncounterFlags. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "provenance_only": true
     },
     {
       "id": "added:Enum.DungeonEncounterFlags.Cosmetic",
       "symbol": "Enum.DungeonEncounterFlags.Cosmetic",
       "change": "added",
       "status": "best-effort",
-      "resolution": "behavioral",
+      "resolution": "provenance-only",
       "owner": "enum",
       "load_addon": null,
       "evidence": [
@@ -43652,35 +43561,22 @@
           "kind": "source",
           "reference": "data/patch-api/sources/12.0.0-register.json",
           "summary": "Checked-in retail 12.0.0 source adds Enum.DungeonEncounterFlags.Cosmetic with numeric value 16."
-        },
-        {
-          "kind": "source",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current generated enum surface publishes Enum.DungeonEncounterFlags.Cosmetic with numeric value 16 when the namespace is absent.",
-          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
-        },
-        {
-          "kind": "test",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterFlags members and metadata are Lua numbers with exact values.",
-          "source_hash": "a08f9fed7f91fbab55992d69935d4b60cc90417600f6daed447c9648c571f273"
         }
       ],
-      "tests": [
-        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_flags_enum_values"
-      ],
+      "tests": [],
       "assertions": [],
-      "commit": "9084f476893fd4be8275e05ac1c5f38e185bdb44",
+      "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup enum publication, Lua numeric type, and exact value 16 for Enum.DungeonEncounterFlags.Cosmetic. Dungeon-encounter flag interpretation, consumers, persistence, transitions, and lifecycle are not claimed. Proof commit: 9084f476893fd4be8275e05ac1c5f38e185bdb44."
+      "notes": "Provenance-only: 12.0.0 added Enum.DungeonEncounterFlags. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "provenance_only": true
     },
     {
       "id": "added:Enum.DungeonEncounterFlags.DisableEncounterEvents",
       "symbol": "Enum.DungeonEncounterFlags.DisableEncounterEvents",
       "change": "added",
       "status": "best-effort",
-      "resolution": "behavioral",
+      "resolution": "provenance-only",
       "owner": "enum",
       "load_addon": null,
       "evidence": [
@@ -43688,35 +43584,22 @@
           "kind": "source",
           "reference": "data/patch-api/sources/12.0.0-register.json",
           "summary": "Checked-in retail 12.0.0 source adds Enum.DungeonEncounterFlags.DisableEncounterEvents with numeric value 512."
-        },
-        {
-          "kind": "source",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current generated enum surface publishes Enum.DungeonEncounterFlags.DisableEncounterEvents with numeric value 512 when the namespace is absent.",
-          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
-        },
-        {
-          "kind": "test",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterFlags members and metadata are Lua numbers with exact values.",
-          "source_hash": "a08f9fed7f91fbab55992d69935d4b60cc90417600f6daed447c9648c571f273"
         }
       ],
-      "tests": [
-        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_flags_enum_values"
-      ],
+      "tests": [],
       "assertions": [],
-      "commit": "9084f476893fd4be8275e05ac1c5f38e185bdb44",
+      "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup enum publication, Lua numeric type, and exact value 512 for Enum.DungeonEncounterFlags.DisableEncounterEvents. Dungeon-encounter flag interpretation, consumers, persistence, transitions, and lifecycle are not claimed. Proof commit: 9084f476893fd4be8275e05ac1c5f38e185bdb44."
+      "notes": "Provenance-only: 12.0.0 added Enum.DungeonEncounterFlags. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "provenance_only": true
     },
     {
       "id": "added:Enum.DungeonEncounterFlags.GuildNews",
       "symbol": "Enum.DungeonEncounterFlags.GuildNews",
       "change": "added",
       "status": "best-effort",
-      "resolution": "behavioral",
+      "resolution": "provenance-only",
       "owner": "enum",
       "load_addon": null,
       "evidence": [
@@ -43724,35 +43607,22 @@
           "kind": "source",
           "reference": "data/patch-api/sources/12.0.0-register.json",
           "summary": "Checked-in retail 12.0.0 source adds Enum.DungeonEncounterFlags.GuildNews with numeric value 2."
-        },
-        {
-          "kind": "source",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current generated enum surface publishes Enum.DungeonEncounterFlags.GuildNews with numeric value 2 when the namespace is absent.",
-          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
-        },
-        {
-          "kind": "test",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterFlags members and metadata are Lua numbers with exact values.",
-          "source_hash": "a08f9fed7f91fbab55992d69935d4b60cc90417600f6daed447c9648c571f273"
         }
       ],
-      "tests": [
-        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_flags_enum_values"
-      ],
+      "tests": [],
       "assertions": [],
-      "commit": "9084f476893fd4be8275e05ac1c5f38e185bdb44",
+      "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup enum publication, Lua numeric type, and exact value 2 for Enum.DungeonEncounterFlags.GuildNews. Dungeon-encounter flag interpretation, consumers, persistence, transitions, and lifecycle are not claimed. Proof commit: 9084f476893fd4be8275e05ac1c5f38e185bdb44."
+      "notes": "Provenance-only: 12.0.0 added Enum.DungeonEncounterFlags. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "provenance_only": true
     },
     {
       "id": "added:Enum.DungeonEncounterFlags.HideUntilCompleted",
       "symbol": "Enum.DungeonEncounterFlags.HideUntilCompleted",
       "change": "added",
       "status": "best-effort",
-      "resolution": "behavioral",
+      "resolution": "provenance-only",
       "owner": "enum",
       "load_addon": null,
       "evidence": [
@@ -43760,35 +43630,22 @@
           "kind": "source",
           "reference": "data/patch-api/sources/12.0.0-register.json",
           "summary": "Checked-in retail 12.0.0 source adds Enum.DungeonEncounterFlags.HideUntilCompleted with numeric value 64."
-        },
-        {
-          "kind": "source",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current generated enum surface publishes Enum.DungeonEncounterFlags.HideUntilCompleted with numeric value 64 when the namespace is absent.",
-          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
-        },
-        {
-          "kind": "test",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterFlags members and metadata are Lua numbers with exact values.",
-          "source_hash": "a08f9fed7f91fbab55992d69935d4b60cc90417600f6daed447c9648c571f273"
         }
       ],
-      "tests": [
-        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_flags_enum_values"
-      ],
+      "tests": [],
       "assertions": [],
-      "commit": "9084f476893fd4be8275e05ac1c5f38e185bdb44",
+      "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup enum publication, Lua numeric type, and exact value 64 for Enum.DungeonEncounterFlags.HideUntilCompleted. Dungeon-encounter flag interpretation, consumers, persistence, transitions, and lifecycle are not claimed. Proof commit: 9084f476893fd4be8275e05ac1c5f38e185bdb44."
+      "notes": "Provenance-only: 12.0.0 added Enum.DungeonEncounterFlags. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "provenance_only": true
     },
     {
       "id": "added:Enum.DungeonEncounterFlags.IgnoreSpawnLimit",
       "symbol": "Enum.DungeonEncounterFlags.IgnoreSpawnLimit",
       "change": "added",
       "status": "best-effort",
-      "resolution": "behavioral",
+      "resolution": "provenance-only",
       "owner": "enum",
       "load_addon": null,
       "evidence": [
@@ -43796,35 +43653,22 @@
           "kind": "source",
           "reference": "data/patch-api/sources/12.0.0-register.json",
           "summary": "Checked-in retail 12.0.0 source adds Enum.DungeonEncounterFlags.IgnoreSpawnLimit with numeric value 256."
-        },
-        {
-          "kind": "source",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current generated enum surface publishes Enum.DungeonEncounterFlags.IgnoreSpawnLimit with numeric value 256 when the namespace is absent.",
-          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
-        },
-        {
-          "kind": "test",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterFlags members and metadata are Lua numbers with exact values.",
-          "source_hash": "a08f9fed7f91fbab55992d69935d4b60cc90417600f6daed447c9648c571f273"
         }
       ],
-      "tests": [
-        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_flags_enum_values"
-      ],
+      "tests": [],
       "assertions": [],
-      "commit": "9084f476893fd4be8275e05ac1c5f38e185bdb44",
+      "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup enum publication, Lua numeric type, and exact value 256 for Enum.DungeonEncounterFlags.IgnoreSpawnLimit. Dungeon-encounter flag interpretation, consumers, persistence, transitions, and lifecycle are not claimed. Proof commit: 9084f476893fd4be8275e05ac1c5f38e185bdb44."
+      "notes": "Provenance-only: 12.0.0 added Enum.DungeonEncounterFlags. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "provenance_only": true
     },
     {
       "id": "added:Enum.DungeonEncounterFlags.NoAutoStart",
       "symbol": "Enum.DungeonEncounterFlags.NoAutoStart",
       "change": "added",
       "status": "best-effort",
-      "resolution": "behavioral",
+      "resolution": "provenance-only",
       "owner": "enum",
       "load_addon": null,
       "evidence": [
@@ -43832,35 +43676,22 @@
           "kind": "source",
           "reference": "data/patch-api/sources/12.0.0-register.json",
           "summary": "Checked-in retail 12.0.0 source adds Enum.DungeonEncounterFlags.NoAutoStart with numeric value 128."
-        },
-        {
-          "kind": "source",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current generated enum surface publishes Enum.DungeonEncounterFlags.NoAutoStart with numeric value 128 when the namespace is absent.",
-          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
-        },
-        {
-          "kind": "test",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterFlags members and metadata are Lua numbers with exact values.",
-          "source_hash": "a08f9fed7f91fbab55992d69935d4b60cc90417600f6daed447c9648c571f273"
         }
       ],
-      "tests": [
-        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_flags_enum_values"
-      ],
+      "tests": [],
       "assertions": [],
-      "commit": "9084f476893fd4be8275e05ac1c5f38e185bdb44",
+      "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup enum publication, Lua numeric type, and exact value 128 for Enum.DungeonEncounterFlags.NoAutoStart. Dungeon-encounter flag interpretation, consumers, persistence, transitions, and lifecycle are not claimed. Proof commit: 9084f476893fd4be8275e05ac1c5f38e185bdb44."
+      "notes": "Provenance-only: 12.0.0 added Enum.DungeonEncounterFlags. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "provenance_only": true
     },
     {
       "id": "added:Enum.DungeonEncounterFlags.RaidLockPlayers",
       "symbol": "Enum.DungeonEncounterFlags.RaidLockPlayers",
       "change": "added",
       "status": "best-effort",
-      "resolution": "behavioral",
+      "resolution": "provenance-only",
       "owner": "enum",
       "load_addon": null,
       "evidence": [
@@ -43868,35 +43699,22 @@
           "kind": "source",
           "reference": "data/patch-api/sources/12.0.0-register.json",
           "summary": "Checked-in retail 12.0.0 source adds Enum.DungeonEncounterFlags.RaidLockPlayers with numeric value 4."
-        },
-        {
-          "kind": "source",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current generated enum surface publishes Enum.DungeonEncounterFlags.RaidLockPlayers with numeric value 4 when the namespace is absent.",
-          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
-        },
-        {
-          "kind": "test",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterFlags members and metadata are Lua numbers with exact values.",
-          "source_hash": "a08f9fed7f91fbab55992d69935d4b60cc90417600f6daed447c9648c571f273"
         }
       ],
-      "tests": [
-        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_flags_enum_values"
-      ],
+      "tests": [],
       "assertions": [],
-      "commit": "9084f476893fd4be8275e05ac1c5f38e185bdb44",
+      "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup enum publication, Lua numeric type, and exact value 4 for Enum.DungeonEncounterFlags.RaidLockPlayers. Dungeon-encounter flag interpretation, consumers, persistence, transitions, and lifecycle are not claimed. Proof commit: 9084f476893fd4be8275e05ac1c5f38e185bdb44."
+      "notes": "Provenance-only: 12.0.0 added Enum.DungeonEncounterFlags. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "provenance_only": true
     },
     {
       "id": "added:Enum.DungeonEncounterFlags.StickyNews",
       "symbol": "Enum.DungeonEncounterFlags.StickyNews",
       "change": "added",
       "status": "best-effort",
-      "resolution": "behavioral",
+      "resolution": "provenance-only",
       "owner": "enum",
       "load_addon": null,
       "evidence": [
@@ -43904,35 +43722,22 @@
           "kind": "source",
           "reference": "data/patch-api/sources/12.0.0-register.json",
           "summary": "Checked-in retail 12.0.0 source adds Enum.DungeonEncounterFlags.StickyNews with numeric value 1."
-        },
-        {
-          "kind": "source",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current generated enum surface publishes Enum.DungeonEncounterFlags.StickyNews with numeric value 1 when the namespace is absent.",
-          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
-        },
-        {
-          "kind": "test",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterFlags members and metadata are Lua numbers with exact values.",
-          "source_hash": "a08f9fed7f91fbab55992d69935d4b60cc90417600f6daed447c9648c571f273"
         }
       ],
-      "tests": [
-        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_flags_enum_values"
-      ],
+      "tests": [],
       "assertions": [],
-      "commit": "9084f476893fd4be8275e05ac1c5f38e185bdb44",
+      "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup enum publication, Lua numeric type, and exact value 1 for Enum.DungeonEncounterFlags.StickyNews. Dungeon-encounter flag interpretation, consumers, persistence, transitions, and lifecycle are not claimed. Proof commit: 9084f476893fd4be8275e05ac1c5f38e185bdb44."
+      "notes": "Provenance-only: 12.0.0 added Enum.DungeonEncounterFlags. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "provenance_only": true
     },
     {
       "id": "added:Enum.DungeonEncounterFlags.Unused",
       "symbol": "Enum.DungeonEncounterFlags.Unused",
       "change": "added",
       "status": "best-effort",
-      "resolution": "behavioral",
+      "resolution": "provenance-only",
       "owner": "enum",
       "load_addon": null,
       "evidence": [
@@ -43940,35 +43745,22 @@
           "kind": "source",
           "reference": "data/patch-api/sources/12.0.0-register.json",
           "summary": "Checked-in retail 12.0.0 source adds Enum.DungeonEncounterFlags.Unused with numeric value 32."
-        },
-        {
-          "kind": "source",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current generated enum surface publishes Enum.DungeonEncounterFlags.Unused with numeric value 32 when the namespace is absent.",
-          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
-        },
-        {
-          "kind": "test",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterFlags members and metadata are Lua numbers with exact values.",
-          "source_hash": "a08f9fed7f91fbab55992d69935d4b60cc90417600f6daed447c9648c571f273"
         }
       ],
-      "tests": [
-        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_flags_enum_values"
-      ],
+      "tests": [],
       "assertions": [],
-      "commit": "9084f476893fd4be8275e05ac1c5f38e185bdb44",
+      "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup enum publication, Lua numeric type, and exact value 32 for Enum.DungeonEncounterFlags.Unused. Dungeon-encounter flag interpretation, consumers, persistence, transitions, and lifecycle are not claimed. Proof commit: 9084f476893fd4be8275e05ac1c5f38e185bdb44."
+      "notes": "Provenance-only: 12.0.0 added Enum.DungeonEncounterFlags. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "provenance_only": true
     },
     {
       "id": "added:Enum.DungeonEncounterFlagsMeta.MaxValue",
       "symbol": "Enum.DungeonEncounterFlagsMeta.MaxValue",
       "change": "added",
       "status": "best-effort",
-      "resolution": "behavioral",
+      "resolution": "provenance-only",
       "owner": "enum",
       "load_addon": null,
       "evidence": [
@@ -43976,35 +43768,22 @@
           "kind": "source",
           "reference": "data/patch-api/sources/12.0.0-register.json",
           "summary": "Checked-in retail 12.0.0 source adds Enum.DungeonEncounterFlagsMeta.MaxValue with numeric value 512."
-        },
-        {
-          "kind": "source",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current generated enum surface publishes Enum.DungeonEncounterFlagsMeta.MaxValue with numeric value 512 when the namespace is absent.",
-          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
-        },
-        {
-          "kind": "test",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterFlags members and metadata are Lua numbers with exact values.",
-          "source_hash": "a08f9fed7f91fbab55992d69935d4b60cc90417600f6daed447c9648c571f273"
         }
       ],
-      "tests": [
-        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_flags_enum_values"
-      ],
+      "tests": [],
       "assertions": [],
-      "commit": "9084f476893fd4be8275e05ac1c5f38e185bdb44",
+      "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup enum publication, Lua numeric type, and exact value 512 for Enum.DungeonEncounterFlagsMeta.MaxValue. Dungeon-encounter flag interpretation, consumers, persistence, transitions, and lifecycle are not claimed. Proof commit: 9084f476893fd4be8275e05ac1c5f38e185bdb44."
+      "notes": "Provenance-only: 12.0.0 added Enum.DungeonEncounterFlagsMeta. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "provenance_only": true
     },
     {
       "id": "added:Enum.DungeonEncounterFlagsMeta.MinValue",
       "symbol": "Enum.DungeonEncounterFlagsMeta.MinValue",
       "change": "added",
       "status": "best-effort",
-      "resolution": "behavioral",
+      "resolution": "provenance-only",
       "owner": "enum",
       "load_addon": null,
       "evidence": [
@@ -44012,35 +43791,22 @@
           "kind": "source",
           "reference": "data/patch-api/sources/12.0.0-register.json",
           "summary": "Checked-in retail 12.0.0 source adds Enum.DungeonEncounterFlagsMeta.MinValue with numeric value 1."
-        },
-        {
-          "kind": "source",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current generated enum surface publishes Enum.DungeonEncounterFlagsMeta.MinValue with numeric value 1 when the namespace is absent.",
-          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
-        },
-        {
-          "kind": "test",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterFlags members and metadata are Lua numbers with exact values.",
-          "source_hash": "a08f9fed7f91fbab55992d69935d4b60cc90417600f6daed447c9648c571f273"
         }
       ],
-      "tests": [
-        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_flags_enum_values"
-      ],
+      "tests": [],
       "assertions": [],
-      "commit": "9084f476893fd4be8275e05ac1c5f38e185bdb44",
+      "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup enum publication, Lua numeric type, and exact value 1 for Enum.DungeonEncounterFlagsMeta.MinValue. Dungeon-encounter flag interpretation, consumers, persistence, transitions, and lifecycle are not claimed. Proof commit: 9084f476893fd4be8275e05ac1c5f38e185bdb44."
+      "notes": "Provenance-only: 12.0.0 added Enum.DungeonEncounterFlagsMeta. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "provenance_only": true
     },
     {
       "id": "added:Enum.DungeonEncounterFlagsMeta.NumValues",
       "symbol": "Enum.DungeonEncounterFlagsMeta.NumValues",
       "change": "added",
       "status": "best-effort",
-      "resolution": "behavioral",
+      "resolution": "provenance-only",
       "owner": "enum",
       "load_addon": null,
       "evidence": [
@@ -44048,35 +43814,22 @@
           "kind": "source",
           "reference": "data/patch-api/sources/12.0.0-register.json",
           "summary": "Checked-in retail 12.0.0 source adds Enum.DungeonEncounterFlagsMeta.NumValues with numeric value 10."
-        },
-        {
-          "kind": "source",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current generated enum surface publishes Enum.DungeonEncounterFlagsMeta.NumValues with numeric value 10 when the namespace is absent.",
-          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
-        },
-        {
-          "kind": "test",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterFlags members and metadata are Lua numbers with exact values.",
-          "source_hash": "a08f9fed7f91fbab55992d69935d4b60cc90417600f6daed447c9648c571f273"
         }
       ],
-      "tests": [
-        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_flags_enum_values"
-      ],
+      "tests": [],
       "assertions": [],
-      "commit": "9084f476893fd4be8275e05ac1c5f38e185bdb44",
+      "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup enum publication, Lua numeric type, and exact value 10 for Enum.DungeonEncounterFlagsMeta.NumValues. Dungeon-encounter flag interpretation, consumers, persistence, transitions, and lifecycle are not claimed. Proof commit: 9084f476893fd4be8275e05ac1c5f38e185bdb44."
+      "notes": "Provenance-only: 12.0.0 added Enum.DungeonEncounterFlagsMeta. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "provenance_only": true
     },
     {
       "id": "added:Enum.DungeonEncounterTriggerType.Invalid",
       "symbol": "Enum.DungeonEncounterTriggerType.Invalid",
       "change": "added",
       "status": "best-effort",
-      "resolution": "behavioral",
+      "resolution": "provenance-only",
       "owner": "enum",
       "load_addon": null,
       "evidence": [
@@ -44084,35 +43837,22 @@
           "kind": "source",
           "reference": "data/patch-api/sources/12.0.0-register.json",
           "summary": "Checked-in retail 12.0.0 source adds Enum.DungeonEncounterTriggerType.Invalid with numeric value 0."
-        },
-        {
-          "kind": "source",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current generated enum surface publishes Enum.DungeonEncounterTriggerType.Invalid with numeric value 0 when the namespace is absent.",
-          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
-        },
-        {
-          "kind": "test",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_trigger_type_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterTriggerType members and metadata are Lua numbers with exact values.",
-          "source_hash": "743f79e8d3fa5347ea8f9259bf3be93f769b20f5b9bd7e4bb298097cc96cc29f"
         }
       ],
-      "tests": [
-        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_trigger_type_enums.rs::test_patch_12_0_0_dungeon_encounter_trigger_type_enum_values"
-      ],
+      "tests": [],
       "assertions": [],
-      "commit": "17cd655bc64490cb39b0377f669160d876ef8af8",
+      "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup enum publication, Lua numeric type, and exact value 0 for Enum.DungeonEncounterTriggerType.Invalid. Dungeon-encounter trigger behavior, consumers, persistence, transitions, and lifecycle are not claimed. Proof commit: 17cd655bc64490cb39b0377f669160d876ef8af8."
+      "notes": "Provenance-only: 12.0.0 added Enum.DungeonEncounterTriggerType. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "provenance_only": true
     },
     {
       "id": "added:Enum.DungeonEncounterTriggerType.OnComplete",
       "symbol": "Enum.DungeonEncounterTriggerType.OnComplete",
       "change": "added",
       "status": "best-effort",
-      "resolution": "behavioral",
+      "resolution": "provenance-only",
       "owner": "enum",
       "load_addon": null,
       "evidence": [
@@ -44120,35 +43860,22 @@
           "kind": "source",
           "reference": "data/patch-api/sources/12.0.0-register.json",
           "summary": "Checked-in retail 12.0.0 source adds Enum.DungeonEncounterTriggerType.OnComplete with numeric value 2."
-        },
-        {
-          "kind": "source",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current generated enum surface publishes Enum.DungeonEncounterTriggerType.OnComplete with numeric value 2 when the namespace is absent.",
-          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
-        },
-        {
-          "kind": "test",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_trigger_type_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterTriggerType members and metadata are Lua numbers with exact values.",
-          "source_hash": "743f79e8d3fa5347ea8f9259bf3be93f769b20f5b9bd7e4bb298097cc96cc29f"
         }
       ],
-      "tests": [
-        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_trigger_type_enums.rs::test_patch_12_0_0_dungeon_encounter_trigger_type_enum_values"
-      ],
+      "tests": [],
       "assertions": [],
-      "commit": "17cd655bc64490cb39b0377f669160d876ef8af8",
+      "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup enum publication, Lua numeric type, and exact value 2 for Enum.DungeonEncounterTriggerType.OnComplete. Dungeon-encounter trigger behavior, consumers, persistence, transitions, and lifecycle are not claimed. Proof commit: 17cd655bc64490cb39b0377f669160d876ef8af8."
+      "notes": "Provenance-only: 12.0.0 added Enum.DungeonEncounterTriggerType. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "provenance_only": true
     },
     {
       "id": "added:Enum.DungeonEncounterTriggerType.OnEnd",
       "symbol": "Enum.DungeonEncounterTriggerType.OnEnd",
       "change": "added",
       "status": "best-effort",
-      "resolution": "behavioral",
+      "resolution": "provenance-only",
       "owner": "enum",
       "load_addon": null,
       "evidence": [
@@ -44156,35 +43883,22 @@
           "kind": "source",
           "reference": "data/patch-api/sources/12.0.0-register.json",
           "summary": "Checked-in retail 12.0.0 source adds Enum.DungeonEncounterTriggerType.OnEnd with numeric value 3."
-        },
-        {
-          "kind": "source",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current generated enum surface publishes Enum.DungeonEncounterTriggerType.OnEnd with numeric value 3 when the namespace is absent.",
-          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
-        },
-        {
-          "kind": "test",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_trigger_type_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterTriggerType members and metadata are Lua numbers with exact values.",
-          "source_hash": "743f79e8d3fa5347ea8f9259bf3be93f769b20f5b9bd7e4bb298097cc96cc29f"
         }
       ],
-      "tests": [
-        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_trigger_type_enums.rs::test_patch_12_0_0_dungeon_encounter_trigger_type_enum_values"
-      ],
+      "tests": [],
       "assertions": [],
-      "commit": "17cd655bc64490cb39b0377f669160d876ef8af8",
+      "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup enum publication, Lua numeric type, and exact value 3 for Enum.DungeonEncounterTriggerType.OnEnd. Dungeon-encounter trigger behavior, consumers, persistence, transitions, and lifecycle are not claimed. Proof commit: 17cd655bc64490cb39b0377f669160d876ef8af8."
+      "notes": "Provenance-only: 12.0.0 added Enum.DungeonEncounterTriggerType. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "provenance_only": true
     },
     {
       "id": "added:Enum.DungeonEncounterTriggerType.OnStart",
       "symbol": "Enum.DungeonEncounterTriggerType.OnStart",
       "change": "added",
       "status": "best-effort",
-      "resolution": "behavioral",
+      "resolution": "provenance-only",
       "owner": "enum",
       "load_addon": null,
       "evidence": [
@@ -44192,35 +43906,22 @@
           "kind": "source",
           "reference": "data/patch-api/sources/12.0.0-register.json",
           "summary": "Checked-in retail 12.0.0 source adds Enum.DungeonEncounterTriggerType.OnStart with numeric value 1."
-        },
-        {
-          "kind": "source",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current generated enum surface publishes Enum.DungeonEncounterTriggerType.OnStart with numeric value 1 when the namespace is absent.",
-          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
-        },
-        {
-          "kind": "test",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_trigger_type_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterTriggerType members and metadata are Lua numbers with exact values.",
-          "source_hash": "743f79e8d3fa5347ea8f9259bf3be93f769b20f5b9bd7e4bb298097cc96cc29f"
         }
       ],
-      "tests": [
-        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_trigger_type_enums.rs::test_patch_12_0_0_dungeon_encounter_trigger_type_enum_values"
-      ],
+      "tests": [],
       "assertions": [],
-      "commit": "17cd655bc64490cb39b0377f669160d876ef8af8",
+      "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup enum publication, Lua numeric type, and exact value 1 for Enum.DungeonEncounterTriggerType.OnStart. Dungeon-encounter trigger behavior, consumers, persistence, transitions, and lifecycle are not claimed. Proof commit: 17cd655bc64490cb39b0377f669160d876ef8af8."
+      "notes": "Provenance-only: 12.0.0 added Enum.DungeonEncounterTriggerType. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "provenance_only": true
     },
     {
       "id": "added:Enum.DungeonEncounterTriggerType.PreviouslyCompleted",
       "symbol": "Enum.DungeonEncounterTriggerType.PreviouslyCompleted",
       "change": "added",
       "status": "best-effort",
-      "resolution": "behavioral",
+      "resolution": "provenance-only",
       "owner": "enum",
       "load_addon": null,
       "evidence": [
@@ -44228,35 +43929,22 @@
           "kind": "source",
           "reference": "data/patch-api/sources/12.0.0-register.json",
           "summary": "Checked-in retail 12.0.0 source adds Enum.DungeonEncounterTriggerType.PreviouslyCompleted with numeric value 4."
-        },
-        {
-          "kind": "source",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current generated enum surface publishes Enum.DungeonEncounterTriggerType.PreviouslyCompleted with numeric value 4 when the namespace is absent.",
-          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
-        },
-        {
-          "kind": "test",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_trigger_type_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterTriggerType members and metadata are Lua numbers with exact values.",
-          "source_hash": "743f79e8d3fa5347ea8f9259bf3be93f769b20f5b9bd7e4bb298097cc96cc29f"
         }
       ],
-      "tests": [
-        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_trigger_type_enums.rs::test_patch_12_0_0_dungeon_encounter_trigger_type_enum_values"
-      ],
+      "tests": [],
       "assertions": [],
-      "commit": "17cd655bc64490cb39b0377f669160d876ef8af8",
+      "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup enum publication, Lua numeric type, and exact value 4 for Enum.DungeonEncounterTriggerType.PreviouslyCompleted. Dungeon-encounter trigger behavior, consumers, persistence, transitions, and lifecycle are not claimed. Proof commit: 17cd655bc64490cb39b0377f669160d876ef8af8."
+      "notes": "Provenance-only: 12.0.0 added Enum.DungeonEncounterTriggerType. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "provenance_only": true
     },
     {
       "id": "added:Enum.DungeonEncounterTriggerTypeMeta.MaxValue",
       "symbol": "Enum.DungeonEncounterTriggerTypeMeta.MaxValue",
       "change": "added",
       "status": "best-effort",
-      "resolution": "behavioral",
+      "resolution": "provenance-only",
       "owner": "enum",
       "load_addon": null,
       "evidence": [
@@ -44264,35 +43952,22 @@
           "kind": "source",
           "reference": "data/patch-api/sources/12.0.0-register.json",
           "summary": "Checked-in retail 12.0.0 source adds Enum.DungeonEncounterTriggerTypeMeta.MaxValue with numeric value 4."
-        },
-        {
-          "kind": "source",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current generated enum surface publishes Enum.DungeonEncounterTriggerTypeMeta.MaxValue with numeric value 4 when the namespace is absent.",
-          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
-        },
-        {
-          "kind": "test",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_trigger_type_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterTriggerType members and metadata are Lua numbers with exact values.",
-          "source_hash": "743f79e8d3fa5347ea8f9259bf3be93f769b20f5b9bd7e4bb298097cc96cc29f"
         }
       ],
-      "tests": [
-        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_trigger_type_enums.rs::test_patch_12_0_0_dungeon_encounter_trigger_type_enum_values"
-      ],
+      "tests": [],
       "assertions": [],
-      "commit": "17cd655bc64490cb39b0377f669160d876ef8af8",
+      "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup enum publication, Lua numeric type, and exact value 4 for Enum.DungeonEncounterTriggerTypeMeta.MaxValue. Dungeon-encounter trigger behavior, consumers, persistence, transitions, and lifecycle are not claimed. Proof commit: 17cd655bc64490cb39b0377f669160d876ef8af8."
+      "notes": "Provenance-only: 12.0.0 added Enum.DungeonEncounterTriggerTypeMeta. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "provenance_only": true
     },
     {
       "id": "added:Enum.DungeonEncounterTriggerTypeMeta.MinValue",
       "symbol": "Enum.DungeonEncounterTriggerTypeMeta.MinValue",
       "change": "added",
       "status": "best-effort",
-      "resolution": "behavioral",
+      "resolution": "provenance-only",
       "owner": "enum",
       "load_addon": null,
       "evidence": [
@@ -44300,35 +43975,22 @@
           "kind": "source",
           "reference": "data/patch-api/sources/12.0.0-register.json",
           "summary": "Checked-in retail 12.0.0 source adds Enum.DungeonEncounterTriggerTypeMeta.MinValue with numeric value 0."
-        },
-        {
-          "kind": "source",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current generated enum surface publishes Enum.DungeonEncounterTriggerTypeMeta.MinValue with numeric value 0 when the namespace is absent.",
-          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
-        },
-        {
-          "kind": "test",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_trigger_type_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterTriggerType members and metadata are Lua numbers with exact values.",
-          "source_hash": "743f79e8d3fa5347ea8f9259bf3be93f769b20f5b9bd7e4bb298097cc96cc29f"
         }
       ],
-      "tests": [
-        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_trigger_type_enums.rs::test_patch_12_0_0_dungeon_encounter_trigger_type_enum_values"
-      ],
+      "tests": [],
       "assertions": [],
-      "commit": "17cd655bc64490cb39b0377f669160d876ef8af8",
+      "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup enum publication, Lua numeric type, and exact value 0 for Enum.DungeonEncounterTriggerTypeMeta.MinValue. Dungeon-encounter trigger behavior, consumers, persistence, transitions, and lifecycle are not claimed. Proof commit: 17cd655bc64490cb39b0377f669160d876ef8af8."
+      "notes": "Provenance-only: 12.0.0 added Enum.DungeonEncounterTriggerTypeMeta. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "provenance_only": true
     },
     {
       "id": "added:Enum.DungeonEncounterTriggerTypeMeta.NumValues",
       "symbol": "Enum.DungeonEncounterTriggerTypeMeta.NumValues",
       "change": "added",
       "status": "best-effort",
-      "resolution": "behavioral",
+      "resolution": "provenance-only",
       "owner": "enum",
       "load_addon": null,
       "evidence": [
@@ -44336,35 +43998,22 @@
           "kind": "source",
           "reference": "data/patch-api/sources/12.0.0-register.json",
           "summary": "Checked-in retail 12.0.0 source adds Enum.DungeonEncounterTriggerTypeMeta.NumValues with numeric value 5."
-        },
-        {
-          "kind": "source",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current generated enum surface publishes Enum.DungeonEncounterTriggerTypeMeta.NumValues with numeric value 5 when the namespace is absent.",
-          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
-        },
-        {
-          "kind": "test",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_trigger_type_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterTriggerType members and metadata are Lua numbers with exact values.",
-          "source_hash": "743f79e8d3fa5347ea8f9259bf3be93f769b20f5b9bd7e4bb298097cc96cc29f"
         }
       ],
-      "tests": [
-        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_trigger_type_enums.rs::test_patch_12_0_0_dungeon_encounter_trigger_type_enum_values"
-      ],
+      "tests": [],
       "assertions": [],
-      "commit": "17cd655bc64490cb39b0377f669160d876ef8af8",
+      "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup enum publication, Lua numeric type, and exact value 5 for Enum.DungeonEncounterTriggerTypeMeta.NumValues. Dungeon-encounter trigger behavior, consumers, persistence, transitions, and lifecycle are not claimed. Proof commit: 17cd655bc64490cb39b0377f669160d876ef8af8."
+      "notes": "Provenance-only: 12.0.0 added Enum.DungeonEncounterTriggerTypeMeta. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "provenance_only": true
     },
     {
       "id": "added:Enum.DungeonEncounterXCreatureFlags.BossCreature",
       "symbol": "Enum.DungeonEncounterXCreatureFlags.BossCreature",
       "change": "added",
       "status": "best-effort",
-      "resolution": "behavioral",
+      "resolution": "provenance-only",
       "owner": "enum",
       "load_addon": null,
       "evidence": [
@@ -44372,35 +44021,22 @@
           "kind": "source",
           "reference": "data/patch-api/sources/12.0.0-register.json",
           "summary": "Checked-in retail 12.0.0 source adds Enum.DungeonEncounterXCreatureFlags.BossCreature with numeric value 1."
-        },
-        {
-          "kind": "source",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current generated enum surface publishes Enum.DungeonEncounterXCreatureFlags.BossCreature with numeric value 1 when the namespace is absent.",
-          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
-        },
-        {
-          "kind": "test",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_creature_flags_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterXCreatureFlags members and metadata are Lua numbers with exact values.",
-          "source_hash": "21436b78b8baa5196e0d83a218d48efef7417b1db9fc460b9186e7a1f9c43aaa"
         }
       ],
-      "tests": [
-        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_creature_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_creature_flags_enum_values"
-      ],
+      "tests": [],
       "assertions": [],
-      "commit": "8cb0dda90867aed71a06eb707b2c836dcc2d872c",
+      "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup enum publication, Lua numeric type, and exact value 1 for Enum.DungeonEncounterXCreatureFlags.BossCreature. Dungeon-encounter creature flag interpretation, loot timing, consumers, persistence, transitions, and lifecycle are not claimed. Proof commit: 8cb0dda90867aed71a06eb707b2c836dcc2d872c."
+      "notes": "Provenance-only: 12.0.0 added Enum.DungeonEncounterXCreatureFlags. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "provenance_only": true
     },
     {
       "id": "added:Enum.DungeonEncounterXCreatureFlags.DoNotDespawnOnSuccess",
       "symbol": "Enum.DungeonEncounterXCreatureFlags.DoNotDespawnOnSuccess",
       "change": "added",
       "status": "best-effort",
-      "resolution": "behavioral",
+      "resolution": "provenance-only",
       "owner": "enum",
       "load_addon": null,
       "evidence": [
@@ -44408,35 +44044,22 @@
           "kind": "source",
           "reference": "data/patch-api/sources/12.0.0-register.json",
           "summary": "Checked-in retail 12.0.0 source adds Enum.DungeonEncounterXCreatureFlags.DoNotDespawnOnSuccess with numeric value 4."
-        },
-        {
-          "kind": "source",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current generated enum surface publishes Enum.DungeonEncounterXCreatureFlags.DoNotDespawnOnSuccess with numeric value 4 when the namespace is absent.",
-          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
-        },
-        {
-          "kind": "test",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_creature_flags_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterXCreatureFlags members and metadata are Lua numbers with exact values.",
-          "source_hash": "21436b78b8baa5196e0d83a218d48efef7417b1db9fc460b9186e7a1f9c43aaa"
         }
       ],
-      "tests": [
-        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_creature_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_creature_flags_enum_values"
-      ],
+      "tests": [],
       "assertions": [],
-      "commit": "8cb0dda90867aed71a06eb707b2c836dcc2d872c",
+      "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup enum publication, Lua numeric type, and exact value 4 for Enum.DungeonEncounterXCreatureFlags.DoNotDespawnOnSuccess. Dungeon-encounter creature flag interpretation, loot timing, consumers, persistence, transitions, and lifecycle are not claimed. Proof commit: 8cb0dda90867aed71a06eb707b2c836dcc2d872c."
+      "notes": "Provenance-only: 12.0.0 added Enum.DungeonEncounterXCreatureFlags. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "provenance_only": true
     },
     {
       "id": "added:Enum.DungeonEncounterXCreatureFlags.DropLootImmediately",
       "symbol": "Enum.DungeonEncounterXCreatureFlags.DropLootImmediately",
       "change": "added",
       "status": "best-effort",
-      "resolution": "behavioral",
+      "resolution": "provenance-only",
       "owner": "enum",
       "load_addon": null,
       "evidence": [
@@ -44444,35 +44067,22 @@
           "kind": "source",
           "reference": "data/patch-api/sources/12.0.0-register.json",
           "summary": "Checked-in retail 12.0.0 source adds Enum.DungeonEncounterXCreatureFlags.DropLootImmediately with numeric value 2."
-        },
-        {
-          "kind": "source",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current generated enum surface publishes Enum.DungeonEncounterXCreatureFlags.DropLootImmediately with numeric value 2 when the namespace is absent.",
-          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
-        },
-        {
-          "kind": "test",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_creature_flags_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterXCreatureFlags members and metadata are Lua numbers with exact values.",
-          "source_hash": "21436b78b8baa5196e0d83a218d48efef7417b1db9fc460b9186e7a1f9c43aaa"
         }
       ],
-      "tests": [
-        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_creature_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_creature_flags_enum_values"
-      ],
+      "tests": [],
       "assertions": [],
-      "commit": "8cb0dda90867aed71a06eb707b2c836dcc2d872c",
+      "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup enum publication, Lua numeric type, and exact value 2 for Enum.DungeonEncounterXCreatureFlags.DropLootImmediately. Dungeon-encounter creature flag interpretation, loot timing, consumers, persistence, transitions, and lifecycle are not claimed. Proof commit: 8cb0dda90867aed71a06eb707b2c836dcc2d872c."
+      "notes": "Provenance-only: 12.0.0 added Enum.DungeonEncounterXCreatureFlags. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "provenance_only": true
     },
     {
       "id": "added:Enum.DungeonEncounterXCreatureFlagsMeta.MaxValue",
       "symbol": "Enum.DungeonEncounterXCreatureFlagsMeta.MaxValue",
       "change": "added",
       "status": "best-effort",
-      "resolution": "behavioral",
+      "resolution": "provenance-only",
       "owner": "enum",
       "load_addon": null,
       "evidence": [
@@ -44480,35 +44090,22 @@
           "kind": "source",
           "reference": "data/patch-api/sources/12.0.0-register.json",
           "summary": "Checked-in retail 12.0.0 source adds Enum.DungeonEncounterXCreatureFlagsMeta.MaxValue with numeric value 4."
-        },
-        {
-          "kind": "source",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current generated enum surface publishes Enum.DungeonEncounterXCreatureFlagsMeta.MaxValue with numeric value 4 when the namespace is absent.",
-          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
-        },
-        {
-          "kind": "test",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_creature_flags_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterXCreatureFlags members and metadata are Lua numbers with exact values.",
-          "source_hash": "21436b78b8baa5196e0d83a218d48efef7417b1db9fc460b9186e7a1f9c43aaa"
         }
       ],
-      "tests": [
-        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_creature_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_creature_flags_enum_values"
-      ],
+      "tests": [],
       "assertions": [],
-      "commit": "8cb0dda90867aed71a06eb707b2c836dcc2d872c",
+      "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup enum publication, Lua numeric type, and exact value 4 for Enum.DungeonEncounterXCreatureFlagsMeta.MaxValue. Dungeon-encounter creature flag interpretation, loot timing, consumers, persistence, transitions, and lifecycle are not claimed. Proof commit: 8cb0dda90867aed71a06eb707b2c836dcc2d872c."
+      "notes": "Provenance-only: 12.0.0 added Enum.DungeonEncounterXCreatureFlagsMeta. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "provenance_only": true
     },
     {
       "id": "added:Enum.DungeonEncounterXCreatureFlagsMeta.MinValue",
       "symbol": "Enum.DungeonEncounterXCreatureFlagsMeta.MinValue",
       "change": "added",
       "status": "best-effort",
-      "resolution": "behavioral",
+      "resolution": "provenance-only",
       "owner": "enum",
       "load_addon": null,
       "evidence": [
@@ -44516,35 +44113,22 @@
           "kind": "source",
           "reference": "data/patch-api/sources/12.0.0-register.json",
           "summary": "Checked-in retail 12.0.0 source adds Enum.DungeonEncounterXCreatureFlagsMeta.MinValue with numeric value 1."
-        },
-        {
-          "kind": "source",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current generated enum surface publishes Enum.DungeonEncounterXCreatureFlagsMeta.MinValue with numeric value 1 when the namespace is absent.",
-          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
-        },
-        {
-          "kind": "test",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_creature_flags_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterXCreatureFlags members and metadata are Lua numbers with exact values.",
-          "source_hash": "21436b78b8baa5196e0d83a218d48efef7417b1db9fc460b9186e7a1f9c43aaa"
         }
       ],
-      "tests": [
-        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_creature_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_creature_flags_enum_values"
-      ],
+      "tests": [],
       "assertions": [],
-      "commit": "8cb0dda90867aed71a06eb707b2c836dcc2d872c",
+      "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup enum publication, Lua numeric type, and exact value 1 for Enum.DungeonEncounterXCreatureFlagsMeta.MinValue. Dungeon-encounter creature flag interpretation, loot timing, consumers, persistence, transitions, and lifecycle are not claimed. Proof commit: 8cb0dda90867aed71a06eb707b2c836dcc2d872c."
+      "notes": "Provenance-only: 12.0.0 added Enum.DungeonEncounterXCreatureFlagsMeta. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "provenance_only": true
     },
     {
       "id": "added:Enum.DungeonEncounterXCreatureFlagsMeta.NumValues",
       "symbol": "Enum.DungeonEncounterXCreatureFlagsMeta.NumValues",
       "change": "added",
       "status": "best-effort",
-      "resolution": "behavioral",
+      "resolution": "provenance-only",
       "owner": "enum",
       "load_addon": null,
       "evidence": [
@@ -44552,28 +44136,15 @@
           "kind": "source",
           "reference": "data/patch-api/sources/12.0.0-register.json",
           "summary": "Checked-in retail 12.0.0 source adds Enum.DungeonEncounterXCreatureFlagsMeta.NumValues with numeric value 3."
-        },
-        {
-          "kind": "source",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/globals/enum_data/missing_enums.lua",
-          "summary": "Current generated enum surface publishes Enum.DungeonEncounterXCreatureFlagsMeta.NumValues with numeric value 3 when the namespace is absent.",
-          "source_hash": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e"
-        },
-        {
-          "kind": "test",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_creature_flags_enums.rs",
-          "summary": "Focused retail 12.0.0 startup test asserts DungeonEncounterXCreatureFlags members and metadata are Lua numbers with exact values.",
-          "source_hash": "21436b78b8baa5196e0d83a218d48efef7417b1db9fc460b9186e7a1f9c43aaa"
         }
       ],
-      "tests": [
-        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_dungeon_encounter_creature_flags_enums.rs::test_patch_12_0_0_dungeon_encounter_creature_flags_enum_values"
-      ],
+      "tests": [],
       "assertions": [],
-      "commit": "8cb0dda90867aed71a06eb707b2c836dcc2d872c",
+      "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup enum publication, Lua numeric type, and exact value 3 for Enum.DungeonEncounterXCreatureFlagsMeta.NumValues. Dungeon-encounter creature flag interpretation, loot timing, consumers, persistence, transitions, and lifecycle are not claimed. Proof commit: 8cb0dda90867aed71a06eb707b2c836dcc2d872c."
+      "notes": "Provenance-only: 12.0.0 added Enum.DungeonEncounterXCreatureFlagsMeta. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "provenance_only": true
     },
     {
       "id": "added:Enum.DurationTimeModifier.BaseTime",
@@ -47164,7 +46735,7 @@
       "symbol": "Enum.EncounterEventFlags.Disabled",
       "change": "added",
       "status": "best-effort",
-      "resolution": "behavioral",
+      "resolution": "provenance-only",
       "owner": "enum",
       "load_addon": null,
       "evidence": [
@@ -47172,36 +46743,22 @@
           "kind": "source",
           "reference": "data/patch-api/sources/12.0.0-register.json",
           "summary": "Checked-in 12.0.0 source register records Enum.EncounterEventFlags.Disabled as an added enum occurrence with exact value 1."
-        },
-        {
-          "kind": "source",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/env_init/enums.rs",
-          "summary": "Retail API epoch initialization overrides the newer current enum snapshot only for 12.0.0, publishing the one-value EncounterEventFlags table while preserving later epochs.",
-          "source_hash": "2a6546b0edfb54b8221fe99135acddeee788d81d6a0da17e551b45e8df80b1da"
-        },
-        {
-          "kind": "test",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_small_enums.rs",
-          "summary": "Focused retail tests assert the exact one-value 12.0.0 EncounterEventFlags epoch, absence of later IgnoreCastConsume, exact metadata, and preservation of the later two-value table from 12.0.5 onward.",
-          "source_hash": "c3290b0c2f3fcded73ee85ab341d32cfba1a501f35062f0fee36be8f6e30f543"
         }
       ],
-      "tests": [
-        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_small_enums.rs::test_patch_12_0_0_encounter_event_flags_values",
-        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_small_enums.rs::test_later_retail_encounter_event_flags_values"
-      ],
+      "tests": [],
       "assertions": [],
-      "commit": "9ca86a1723a3a51c84d05446e744ba4fc5d5bb50",
+      "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence covers exact 12.0.0 namespace publication, numeric values, metadata, absence of the later IgnoreCastConsume member, and preservation of later epoch values. Encounter-event flag operations, consumers, event lifecycle, mutation/protection, and other semantics are not claimed."
+      "notes": "Provenance-only: 12.0.0 added Enum.EncounterEventFlags. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "provenance_only": true
     },
     {
       "id": "added:Enum.EncounterEventFlagsMeta.MaxValue",
       "symbol": "Enum.EncounterEventFlagsMeta.MaxValue",
       "change": "added",
       "status": "best-effort",
-      "resolution": "behavioral",
+      "resolution": "provenance-only",
       "owner": "enum",
       "load_addon": null,
       "evidence": [
@@ -47209,36 +46766,22 @@
           "kind": "source",
           "reference": "data/patch-api/sources/12.0.0-register.json",
           "summary": "Checked-in 12.0.0 source register records Enum.EncounterEventFlagsMeta.MaxValue as an added enum occurrence with exact value 1."
-        },
-        {
-          "kind": "source",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/env_init/enums.rs",
-          "summary": "Retail API epoch initialization overrides the newer current enum snapshot only for 12.0.0, publishing the one-value EncounterEventFlags table while preserving later epochs.",
-          "source_hash": "2a6546b0edfb54b8221fe99135acddeee788d81d6a0da17e551b45e8df80b1da"
-        },
-        {
-          "kind": "test",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_small_enums.rs",
-          "summary": "Focused retail tests assert the exact one-value 12.0.0 EncounterEventFlags epoch, absence of later IgnoreCastConsume, exact metadata, and preservation of the later two-value table from 12.0.5 onward.",
-          "source_hash": "c3290b0c2f3fcded73ee85ab341d32cfba1a501f35062f0fee36be8f6e30f543"
         }
       ],
-      "tests": [
-        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_small_enums.rs::test_patch_12_0_0_encounter_event_flags_values",
-        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_small_enums.rs::test_later_retail_encounter_event_flags_values"
-      ],
+      "tests": [],
       "assertions": [],
-      "commit": "9ca86a1723a3a51c84d05446e744ba4fc5d5bb50",
+      "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence covers exact 12.0.0 namespace publication, numeric values, metadata, absence of the later IgnoreCastConsume member, and preservation of later epoch values. Encounter-event flag operations, consumers, event lifecycle, mutation/protection, and other semantics are not claimed."
+      "notes": "Provenance-only: 12.0.0 added Enum.EncounterEventFlagsMeta. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "provenance_only": true
     },
     {
       "id": "added:Enum.EncounterEventFlagsMeta.MinValue",
       "symbol": "Enum.EncounterEventFlagsMeta.MinValue",
       "change": "added",
       "status": "best-effort",
-      "resolution": "behavioral",
+      "resolution": "provenance-only",
       "owner": "enum",
       "load_addon": null,
       "evidence": [
@@ -47246,36 +46789,22 @@
           "kind": "source",
           "reference": "data/patch-api/sources/12.0.0-register.json",
           "summary": "Checked-in 12.0.0 source register records Enum.EncounterEventFlagsMeta.MinValue as an added enum occurrence with exact value 1."
-        },
-        {
-          "kind": "source",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/env_init/enums.rs",
-          "summary": "Retail API epoch initialization overrides the newer current enum snapshot only for 12.0.0, publishing the one-value EncounterEventFlags table while preserving later epochs.",
-          "source_hash": "2a6546b0edfb54b8221fe99135acddeee788d81d6a0da17e551b45e8df80b1da"
-        },
-        {
-          "kind": "test",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_small_enums.rs",
-          "summary": "Focused retail tests assert the exact one-value 12.0.0 EncounterEventFlags epoch, absence of later IgnoreCastConsume, exact metadata, and preservation of the later two-value table from 12.0.5 onward.",
-          "source_hash": "c3290b0c2f3fcded73ee85ab341d32cfba1a501f35062f0fee36be8f6e30f543"
         }
       ],
-      "tests": [
-        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_small_enums.rs::test_patch_12_0_0_encounter_event_flags_values",
-        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_small_enums.rs::test_later_retail_encounter_event_flags_values"
-      ],
+      "tests": [],
       "assertions": [],
-      "commit": "9ca86a1723a3a51c84d05446e744ba4fc5d5bb50",
+      "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence covers exact 12.0.0 namespace publication, numeric values, metadata, absence of the later IgnoreCastConsume member, and preservation of later epoch values. Encounter-event flag operations, consumers, event lifecycle, mutation/protection, and other semantics are not claimed."
+      "notes": "Provenance-only: 12.0.0 added Enum.EncounterEventFlagsMeta. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "provenance_only": true
     },
     {
       "id": "added:Enum.EncounterEventFlagsMeta.NumValues",
       "symbol": "Enum.EncounterEventFlagsMeta.NumValues",
       "change": "added",
       "status": "best-effort",
-      "resolution": "behavioral",
+      "resolution": "provenance-only",
       "owner": "enum",
       "load_addon": null,
       "evidence": [
@@ -47283,29 +46812,15 @@
           "kind": "source",
           "reference": "data/patch-api/sources/12.0.0-register.json",
           "summary": "Checked-in 12.0.0 source register records Enum.EncounterEventFlagsMeta.NumValues as an added enum occurrence with exact value 1."
-        },
-        {
-          "kind": "source",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/env_init/enums.rs",
-          "summary": "Retail API epoch initialization overrides the newer current enum snapshot only for 12.0.0, publishing the one-value EncounterEventFlags table while preserving later epochs.",
-          "source_hash": "2a6546b0edfb54b8221fe99135acddeee788d81d6a0da17e551b45e8df80b1da"
-        },
-        {
-          "kind": "test",
-          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_small_enums.rs",
-          "summary": "Focused retail tests assert the exact one-value 12.0.0 EncounterEventFlags epoch, absence of later IgnoreCastConsume, exact metadata, and preservation of the later two-value table from 12.0.5 onward.",
-          "source_hash": "c3290b0c2f3fcded73ee85ab341d32cfba1a501f35062f0fee36be8f6e30f543"
         }
       ],
-      "tests": [
-        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_small_enums.rs::test_patch_12_0_0_encounter_event_flags_values",
-        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_0_0_small_enums.rs::test_later_retail_encounter_event_flags_values"
-      ],
+      "tests": [],
       "assertions": [],
-      "commit": "9ca86a1723a3a51c84d05446e744ba4fc5d5bb50",
+      "commit": null,
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence covers exact 12.0.0 namespace publication, numeric values, metadata, absence of the later IgnoreCastConsume member, and preservation of later epoch values. Encounter-event flag operations, consumers, event lifecycle, mutation/protection, and other semantics are not claimed."
+      "notes": "Provenance-only: 12.0.0 added Enum.EncounterEventFlagsMeta. The enum is absent from the wowless capture of 12.1.5.70783 (commit 10b4a6c1b1), so no current profile publishes it. The patch that removed it is unknown.",
+      "provenance_only": true
     },
     {
       "id": "added:Enum.EncounterEventIconmask.BleedEffect",
@@ -95189,8 +94704,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_dashboard_preload.rs",
-          "summary": "Temporary runtime workaround accepts two arguments but ignores GUID/name validation and always dispatches seeded plot data asynchronously."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/lua_api/workarounds/temporary/housing_dashboard_preload.rs",
+          "summary": "Temporary runtime workaround accepts two arguments but ignores GUID/name validation and always dispatches seeded plot data asynchronously.",
+          "source_hash": "6e1143fb796bb1efa0e7e0a65a31806d0f18118e4230caef53f9e07f3442f0ce"
         },
         {
           "kind": "source",

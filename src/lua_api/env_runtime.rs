@@ -22,9 +22,9 @@ const RECENT_FRAME_WINDOW_SIZE: usize = 60;
 struct TimerReplySnapshot {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     raid_info_replies: usize,
-    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+    #[cfg(modern_retail_api)]
     owned_house_replies: VecDeque<Vec<crate::c_api::c_housing::current_house::HouseInfo>>,
-    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+    #[cfg(modern_retail_api)]
     house_finder_replies: VecDeque<crate::c_api::c_housing::house_finder::HouseFinderReply>,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pending_completions: usize,
@@ -375,6 +375,10 @@ impl WowLuaEnv {
             std::mem::take(&mut self.state.borrow_mut().lfd_lock_requests.reply_pending);
         let timer_fired = self.run_due_timer_callbacks()?;
         let fired = self.dispatch_timer_replies(timer_fired, replies)?;
+        #[cfg(modern_retail_api)]
+        crate::c_api::c_housing::service_requests::deliver_replies(
+            self.lua.borrow_mut().state_mut(),
+        )?;
         if bank_purchase {
             let mut lua = self.lua.borrow_mut();
             crate::lua_api::globals::real::classic_bank::complete_purchase(lua.state_mut())?;
@@ -403,10 +407,10 @@ impl WowLuaEnv {
         #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
         let raid_info_replies =
             std::mem::take(&mut self.state.borrow_mut().pending_raid_info_replies).len();
-        #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+        #[cfg(modern_retail_api)]
         let owned_house_replies =
             std::mem::take(&mut self.state.borrow_mut().pending_owned_house_replies);
-        #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+        #[cfg(modern_retail_api)]
         let house_finder_replies =
             std::mem::take(&mut self.state.borrow_mut().pending_house_finder_replies);
         #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -414,9 +418,9 @@ impl WowLuaEnv {
         TimerReplySnapshot {
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             raid_info_replies,
-            #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+            #[cfg(modern_retail_api)]
             owned_house_replies,
-            #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+            #[cfg(modern_retail_api)]
             house_finder_replies,
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             pending_completions,
@@ -443,11 +447,8 @@ impl WowLuaEnv {
         timer_fired: usize,
         replies: TimerReplySnapshot,
     ) -> Result<usize> {
-        #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
         let housing_replies = self.fire_owned_house_replies(replies.owned_house_replies)?
             + self.fire_house_finder_replies(replies.house_finder_replies)?;
-        #[cfg(not(any(feature = "client-retail", feature = "client-ptr")))]
-        let housing_replies = 0;
         self.fire_raid_info_replies(replies.raid_info_replies)?;
         let completions = self.dispatch_combat_audio_completions(replies.pending_completions)?;
         Ok(timer_fired + housing_replies + completions)
@@ -506,7 +507,7 @@ impl WowLuaEnv {
         }
     }
 
-    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+    #[cfg(modern_retail_api)]
     fn fire_house_finder_replies(
         &self,
         mut replies: std::collections::VecDeque<
@@ -525,7 +526,7 @@ impl WowLuaEnv {
         Ok(count)
     }
 
-    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+    #[cfg(modern_retail_api)]
     fn dispatch_house_finder_reply(
         &self,
         reply: crate::c_api::c_housing::house_finder::HouseFinderReply,
@@ -555,7 +556,7 @@ impl WowLuaEnv {
         }
     }
 
-    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+    #[cfg(modern_retail_api)]
     fn fire_owned_house_replies(
         &self,
         mut replies: std::collections::VecDeque<

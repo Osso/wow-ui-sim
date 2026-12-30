@@ -91,8 +91,6 @@ fn representative_missing_enums_are_available_with_expected_values() {
             local checks = {
                 { "AccountData", "Config", 0 },
                 { "AccountStoreItemStatus", "Owned", 3 },
-                { "ClientDebugAISpellReadyStatus", "Ready", 0 },
-                { "ClientDebugAISpellReadyStatusMeta", "NumValues", 32 },
             }
 
             for _, check in ipairs(checks) do

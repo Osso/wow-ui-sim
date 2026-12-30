@@ -8,6 +8,13 @@ use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_st
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
+#[cfg(modern_retail_api)]
+mod crafting;
+
+/// VERIFIED (clean-room answer 508).
+#[cfg(modern_retail_api)]
+const LEGENDARY_CRAFT_SPELL_ID: u32 = 288_097;
+
 /// `Enum.PlayerInteractionType.LegendaryCrafting`,
 /// PlayerInteractionManagerConstantsDocumentation.lua:61.
 const LEGENDARY_CRAFTING_INTERACTION: i32 = 48;
@@ -49,11 +56,26 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         "GetRuneforgePowersByClassSpecAndCovenant",
         get_runeforge_powers,
     )?;
+    #[cfg(modern_retail_api)]
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "GetRuneforgeLegendaryCraftSpellID",
+        get_craft_spell_id,
+    )?;
+    #[cfg(modern_retail_api)]
+    crafting::register(state, namespace)?;
     if ACTIVE.shares_retail_12_api() {
         register_open_queries(state, namespace)?;
         register_catalog_queries(state, namespace)?;
     }
     Ok(())
+}
+
+#[cfg(modern_retail_api)]
+fn get_craft_spell_id(state: &mut LuaState) -> LuaResult<u32> {
+    state.push(Val::Num(f64::from(LEGENDARY_CRAFT_SPELL_ID)));
+    Ok(1)
 }
 
 /// WM33-A: close the legendary-crafting target, then submit a close request
@@ -125,6 +147,18 @@ pub struct RuneforgeAvailability {
     base_costs: std::collections::BTreeMap<u32, Vec<CurrencyCost>>,
     upgrade_offers: Vec<UpgradeOffer>,
     powers: std::collections::BTreeMap<u32, RuneforgePower>,
+    /// The power and the modifiers of each legendary item.
+    #[cfg(modern_retail_api)]
+    components: std::collections::BTreeMap<u32, RuneforgeComponents>,
+}
+
+#[cfg(modern_retail_api)]
+#[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct RuneforgeComponents {
+    #[serde(rename = "powerID")]
+    power_id: u32,
+    modifiers: Vec<u32>,
 }
 
 #[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]

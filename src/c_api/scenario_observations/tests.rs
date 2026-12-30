@@ -334,12 +334,12 @@ fn gamepad_config_ids_preserve_optional_components_and_order() {
 }
 
 const COMMENTATOR_READINGS_1_REFLECT_SUPPLIED_VALUES: &str = r##"
-        assert(C_Commentator.GetDistanceBeforeForcedHorizontalConvergence() == 0)
-        assert(C_Commentator.GetDurationToForceHorizontalConvergence() == 0)
+        assert(C_Commentator.GetDistanceBeforeForcedHorizontalConvergence() == 8)
+        assert(C_Commentator.GetDurationToForceHorizontalConvergence() == 2000)
         assert(C_Commentator.GetExcludeDistance() == 0)
         assert(C_Commentator.GetHardlockWeight() == 0)
-        assert(C_Commentator.GetHorizontalAngleThresholdToSmooth() == 0)
-        assert(C_Commentator.GetLookAtLerpAmount() == 0)
+        assert(C_Commentator.GetHorizontalAngleThresholdToSmooth() == math.sqrt(0.5))
+        assert(C_Commentator.GetLookAtLerpAmount() == 0.04)
         assert(C_Commentator.GetMaxNumPlayersPerTeam() == 0)
         assert(C_Commentator.GetMaxNumTeams() == 0)
         A_Admin.SetCommentatorReadings('{"forcedHorizontalConvergenceDistance":101,"forcedHorizontalConvergenceMs":102,"excludeDistance":103,"hardlockWeight":104,"horizontalSmoothingAngle":105,"lookAtLerpAmount":106,"maxPlayersPerTeam":107,"maxTeams":108}')
@@ -368,14 +368,14 @@ fn commentator_readings_1_reflect_supplied_values() {
 }
 
 const COMMENTATOR_READINGS_2_REFLECT_SUPPLIED_VALUES: &str = r##"
-        assert(C_Commentator.GetMsToHoldForHorizontalMovement() == 0)
-        assert(C_Commentator.GetMsToHoldForVerticalMovement() == 0)
-        assert(C_Commentator.GetMsToSmoothHorizontalChange() == 0)
-        assert(C_Commentator.GetMsToSmoothVerticalChange() == 0)
+        assert(C_Commentator.GetMsToHoldForHorizontalMovement() == 500)
+        assert(C_Commentator.GetMsToHoldForVerticalMovement() == 500)
+        assert(C_Commentator.GetMsToSmoothHorizontalChange() == 4000)
+        assert(C_Commentator.GetMsToSmoothVerticalChange() == 2000)
         assert(C_Commentator.GetNumMaps() == 0)
-        assert(C_Commentator.GetPositionLerpAmount() == 0)
+        assert(C_Commentator.GetPositionLerpAmount() == 0.04)
         assert(C_Commentator.GetSoftlockWeight() == 0)
-        assert(C_Commentator.GetSpeedFactor() == 0)
+        assert(C_Commentator.GetSpeedFactor() == 1)
         A_Admin.SetCommentatorReadings('{"horizontalHoldMs":101,"verticalHoldMs":102,"horizontalSmoothingMs":103,"verticalSmoothingMs":104,"mapCount":105,"positionLerpAmount":106,"softlockWeight":107,"speedFactor":108}')
         assert(C_Commentator.GetMsToHoldForHorizontalMovement() == 101)
         assert(C_Commentator.GetMsToHoldForVerticalMovement() == 102)

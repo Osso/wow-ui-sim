@@ -48,6 +48,9 @@ pub enum CursorInfo {
     BattlePet { pet_id: String },
     /// Stable source slot, distinct from a battle pet GUID.
     StablePet { slot: u32 },
+    /// An item that the player does not hold, from `SetCursorVirtualItem`: a conduit of the
+    /// collection, for example. The caller gives the native cursor mode.
+    VirtualItem { item_id: u32, mode: u8 },
 }
 
 /// Nonspell action bindings; independent of bag ownership.

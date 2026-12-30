@@ -452,13 +452,20 @@ pub struct HousingState {
     pub tracked_house_guid: Option<String>,
     /// Supplied nullable API snapshot; native acquisition/location coherence is unknown.
     pub current_house_info: Option<crate::c_api::c_housing::current_house::HouseInfo>,
+    #[cfg(modern_retail_api)]
+    pub service: crate::c_api::c_housing::service_requests::HousingServiceState,
+    #[cfg(modern_retail_api)]
+    pub editing_input: crate::c_api::c_housing::editing_input::EditingInput,
+    /// Unsaved dyes of the selected decor.
+    #[cfg(modern_retail_api)]
+    pub preview_dyes: Vec<crate::c_api::c_housing::dye_preview::PreviewDye>,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub settings: crate::c_api::c_housing::house_settings::HouseSettingsState,
     /// Host-supplied owned-house records for asynchronous list requests.
-    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+    #[cfg(modern_retail_api)]
     pub owned_houses: Vec<crate::c_api::c_housing::current_house::HouseInfo>,
     /// Host-supplied House Finder neighborhoods and their map records.
-    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+    #[cfg(modern_retail_api)]
     pub house_finder: crate::c_api::c_housing::house_finder::HouseFinderState,
     /// No housing area is supplied in an empty world; ownership is separate.
     pub current_housing_area: Option<crate::c_api::c_housing::HousingArea>,

@@ -155,7 +155,36 @@ fn with_addon<R>(
     sim.addons.get(index).map(f)
 }
 
+/// The TOC keys that the client keeps for `GetAddOnMetadata`, with all `X-` keys
+/// (clean-room answer 413, part 4: VERIFIED for Retail, INFERRED for the others).
+const METADATA_FIELDS: [&str; 11] = [
+    "Title",
+    "Notes",
+    "Author",
+    "Version",
+    "IconTexture",
+    "IconAtlas",
+    "AddonCompartmentFunc",
+    "AddonCompartmentFuncOnEnter",
+    "AddonCompartmentFuncOnLeave",
+    "Category",
+    "Group",
+];
+
+fn is_metadata_field(field: &str) -> bool {
+    let is_custom = field
+        .get(..2)
+        .is_some_and(|prefix| prefix.eq_ignore_ascii_case("X-"));
+    is_custom
+        || METADATA_FIELDS
+            .iter()
+            .any(|known| known.eq_ignore_ascii_case(field))
+}
+
 fn addon_metadata(addon: &crate::lua_api::AddonInfo, field: &str) -> Option<String> {
+    if !is_metadata_field(field) {
+        return None;
+    }
     if field.eq_ignore_ascii_case("Group") {
         return Some(addon.folder_name.clone());
     }
@@ -164,10 +193,6 @@ fn addon_metadata(addon: &crate::lua_api::AddonInfo, field: &str) -> Option<Stri
     }
     if field.eq_ignore_ascii_case("Notes") {
         return (!addon.notes.is_empty()).then(|| addon.notes.clone());
-    }
-    if field.eq_ignore_ascii_case("Version") {
-        let version = find_addon_metadata(addon, field);
-        return version.or_else(|| Some("@project-version@".to_string()));
     }
     find_addon_metadata(addon, field)
 }
@@ -518,11 +543,8 @@ fn select_interface_version(value: &str) -> u32 {
 }
 
 fn c_addons_get_addon_metadata(state: &mut LuaState) -> LuaResult<u32> {
-    let addon_name = addon_name_from_value(state, stack_val(state, 1)).unwrap_or_default();
     let field = val_to_string(state, stack_val(state, 2)).unwrap_or_default();
-    let value = with_addon(state, stack_val(state, 1), |a| addon_metadata(a, &field))
-        .flatten()
-        .or_else(|| (field == "Title").then_some(addon_name));
+    let value = with_addon(state, stack_val(state, 1), |a| addon_metadata(a, &field)).flatten();
     match value {
         Some(v) => {
             let v = create_string(state, &v);

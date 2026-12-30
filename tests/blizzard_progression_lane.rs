@@ -638,6 +638,8 @@ fn original_remix_trait_paths_and_refund_history_change_ranks() {
             assert(frame:CascadeRepurchaseRanks(a) and rank(a) == 1 and rank(b) == 1)
             assert(frame:RefundAllRanks(a) and rank(a) == 0 and rank(b) == 1)
             assert(frame:RefundAllRanks(b) and rank(a) == 0 and rank(b) == 0)
+            C_Traits.ClearCascadeRepurchaseHistory(cfg)
+            assert(not frame:CascadeRepurchaseRanks(b) and rank(b) == 0)
         "#
         ))
         .unwrap();

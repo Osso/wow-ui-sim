@@ -77,6 +77,22 @@ fn texture_gradient_preserves_its_endpoints_and_reports_full_scalar_alpha() {
 }
 
 #[test]
+fn a_gradient_replaces_the_vertex_color() {
+    WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+            local t = CreateFrame('Frame'):CreateTexture()
+            t:SetVertexColor(0.2, 0.4, 0.6, 0.8)
+            t:SetGradient('VERTICAL', CreateColor(1, 0, 0, 1), CreateColor(0, 1, 0, 1))
+            local r, g, b, a = t:GetVertexColor()
+            assert(r == 1 and g == 1 and b == 1 and a == 1)
+            "#,
+        )
+        .unwrap();
+}
+
+#[test]
 fn texture_vertex_color_leaves_gradient_mode() {
     // clean-room 2026-12-20 item 23
     WowLuaEnv::new()

@@ -339,7 +339,7 @@ fn c_vignette_info_get_vignette_info(_state: &mut LuaState) -> LuaResult<u32> {
 
 fn c_event_utils_is_event_valid(state: &mut LuaState) -> LuaResult<u32> {
     let event_name = String::from_stack(state, 1).unwrap_or_default();
-    state.push(Val::Bool(crate::event::is_valid_event(&event_name)));
+    state.push(Val::Bool(crate::event::is_frame_event(&event_name)));
     Ok(1)
 }
 

@@ -1,12 +1,5 @@
 use super::*;
 
-#[cfg(not(feature = "retail-12-0-5"))]
-fn current_config_ids(state: &LuaState) -> Vec<i32> {
-    current_spec_id(state)
-        .map(|spec_id| talent_state::seeded_loadout_ids(spec_id).collect())
-        .unwrap_or_default()
-}
-
 fn register_c_class_talents_hero_fns(
     state: &mut LuaState,
     table_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
@@ -107,50 +100,11 @@ fn register_c_class_talents_query_fns(
     Ok(())
 }
 
-#[cfg(feature = "retail-12-0-5")]
-fn register_c_class_talents_action_fns(
-    state: &mut LuaState,
-    table_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
-) -> LuaResult<()> {
-    crate::c_api::class_talent_commands::register(state, table_ref)
-}
-
-#[cfg(not(feature = "retail-12-0-5"))]
-fn register_c_class_talents_action_fns(
-    state: &mut LuaState,
-    table_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
-) -> LuaResult<()> {
-    table_set_rust_fn_static(
-        state,
-        table_ref,
-        "SwitchToLoadoutByName",
-        c_class_talents_switch_to_loadout_by_name,
-    )?;
-    table_set_rust_fn_static(
-        state,
-        table_ref,
-        "SwitchToLoadoutByIndex",
-        c_class_talents_switch_to_loadout_by_index,
-    )?;
-    table_set_rust_fn_static(
-        state,
-        table_ref,
-        "SwitchToSpecializationByName",
-        c_class_talents_switch_to_specialization_by_name,
-    )?;
-    table_set_rust_fn_static(
-        state,
-        table_ref,
-        "SwitchToSpecializationByIndex",
-        c_class_talents_switch_to_specialization_by_index,
-    )?;
-    Ok(())
-}
-
 pub(super) fn register_c_class_talents(state: &mut LuaState) -> LuaResult<()> {
     let table_ref = ensure_namespace(state, "C_ClassTalents")?;
     register_c_class_talents_query_fns(state, table_ref)?;
-    register_c_class_talents_action_fns(state, table_ref)?;
+    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+    crate::c_api::class_talent_commands::register(state, table_ref)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     crate::c_api::class_talent_commit::register(state, table_ref)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -266,60 +220,6 @@ fn c_class_talents_update_last_selected_saved_config_id(state: &mut LuaState) ->
                 .remove(&spec_id);
         }
     }
-    Ok(0)
-}
-
-#[cfg(not(feature = "retail-12-0-5"))]
-fn c_class_talents_switch_to_loadout_by_name(state: &mut LuaState) -> LuaResult<u32> {
-    let name = String::from_stack(state, 1)?;
-    let config_id = current_config_ids(state)
-        .into_iter()
-        .find(|config_id| configs::config_name(*config_id, configs::COMBAT) == name);
-    if let Some(config_id) = config_id
-        && let Some(spec_id) = current_spec_id(state)
-    {
-        borrow_state_mut(state)?
-            .talents
-            .apply_loadout(spec_id, config_id);
-    }
-    Ok(0)
-}
-
-#[cfg(not(feature = "retail-12-0-5"))]
-fn c_class_talents_switch_to_loadout_by_index(state: &mut LuaState) -> LuaResult<u32> {
-    let index = i32::from_stack(state, 1)?.max(1) as usize - 1;
-    let configs = current_config_ids(state);
-    if let Some(config_id) = configs.get(index).copied()
-        && let Some(spec_id) = current_spec_id(state)
-    {
-        borrow_state_mut(state)?
-            .talents
-            .apply_loadout(spec_id, config_id);
-    }
-    Ok(0)
-}
-
-#[cfg(not(feature = "retail-12-0-5"))]
-fn c_class_talents_switch_to_specialization_by_name(state: &mut LuaState) -> LuaResult<u32> {
-    let spec_name = String::from_stack(state, 1)?;
-    let class_id = borrow_state(state)?.player.class_index as u32;
-    let Some(index) =
-        specializations::specs_for_class(class_id).position(|spec| spec.name == spec_name)
-    else {
-        return Ok(0);
-    };
-    crate::lua_api::globals::admin::change_specialization(state, index as i32 + 1)?;
-    Ok(0)
-}
-
-#[cfg(not(feature = "retail-12-0-5"))]
-fn c_class_talents_switch_to_specialization_by_index(state: &mut LuaState) -> LuaResult<u32> {
-    let spec_index = i32::from_stack(state, 1)?.max(1) as usize - 1;
-    let class_id = borrow_state(state)?.player.class_index as u32;
-    if spec_index >= specializations::specs_for_class(class_id).count() {
-        return Ok(0);
-    }
-    crate::lua_api::globals::admin::change_specialization(state, spec_index as i32 + 1)?;
     Ok(0)
 }
 

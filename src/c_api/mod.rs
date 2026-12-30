@@ -300,6 +300,8 @@ pub(crate) mod c_frame_manager;
 pub(crate) mod c_friend_list;
 pub(crate) mod c_friend_list_edit;
 pub(crate) mod c_game_rules;
+#[cfg(modern_retail_api)]
+mod c_garrison_adventures;
 mod c_garrison_currency;
 #[cfg(modern_retail_api)]
 pub(crate) mod c_garrison_damage_classes;
@@ -327,6 +329,8 @@ pub mod c_item_interaction;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 pub(crate) mod c_key_bindings;
 pub mod c_legendary_crafting;
+#[cfg(modern_retail_api)]
+mod c_level_squish;
 pub mod c_lfg_info;
 pub(crate) mod c_lfg_list_active_entry;
 pub mod c_lfg_list_applicants;
@@ -365,7 +369,6 @@ pub(crate) mod c_minimap_quest_blob;
 pub(crate) mod c_minimap_tracking;
 #[cfg(not(feature = "client-wrath"))]
 mod c_mount_item;
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) mod c_mount_spell_lookup;
 pub mod c_mythic_plus;
 #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
@@ -431,6 +434,8 @@ pub(crate) mod c_soulbind_tree;
 pub mod c_super_track;
 #[cfg(feature = "client-wowforever")]
 pub(crate) mod c_swing_timer;
+#[cfg(modern_retail_api)]
+pub(crate) mod c_system_visibility_manager;
 #[cfg(feature = "retail-12-1-5")]
 pub mod c_talking_head;
 pub(crate) mod c_taxi_map;
@@ -626,7 +631,7 @@ pub(crate) use c_voice_chat_settings::forever::project_forever_voice_channel;
 mod c_voice_chat_volume;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub mod chat_expressions;
-#[cfg(feature = "retail-12-0-5")]
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) mod class_talent_commands;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod class_talent_commit;
@@ -706,6 +711,8 @@ pub mod c_trophy;
 pub(crate) mod c_ui;
 pub(crate) mod c_ui_color;
 pub mod c_ui_file_asset;
+#[cfg(modern_retail_api)]
+mod c_unavailable_services;
 #[cfg(feature = "unit-aura-queries")]
 pub(crate) mod c_unit_aura_altered_form;
 pub mod c_unit_aura_classification;
@@ -922,7 +929,7 @@ pub(crate) fn update_screen_registration(state: &mut LuaState) -> LuaResult<()> 
     #[cfg(feature = "client-wowforever")]
     {
         c_live_event::update_screen_registration(state)?;
-        game_mode_display::forever::update_screen_registration(state)?;
+        game_mode_display::mode_selection::update_screen_registration(state)?;
     }
     #[cfg(feature = "client-mists")]
     c_black_market::update_screen_registration(state)?;
@@ -1054,6 +1061,13 @@ fn register_runtime_utility_tables(state: &mut LuaState) -> LuaResult<()> {
     startup_service_observations::register(state)?;
     #[cfg(modern_retail_api)]
     c_garrison_damage_classes::register(state)?;
+    #[cfg(modern_retail_api)]
+    {
+        c_garrison_adventures::register(state)?;
+        c_level_squish::register(state)?;
+        c_system_visibility_manager::register(state)?;
+        c_unavailable_services::register(state)?;
+    }
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     c_garrison_trade_skill::register(state)?;
     #[cfg(feature = "garrison-host-inputs")]

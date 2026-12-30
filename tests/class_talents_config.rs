@@ -1098,3 +1098,69 @@ fn purchase_all_ranks_can_ignore_the_cost() {
         )
         .expect("purchase of all ranks");
 }
+
+/// A visible node with one entry and no rank.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+const FREE_NODE: &str = r#"
+    function freeNode(config, tree)
+        for _, id in ipairs(C_Traits.GetTreeNodes(tree)) do
+            local info = C_Traits.GetNodeInfo(config, id)
+            if info.isVisible and info.type == Enum.TraitNodeType.Single and info.ranksPurchased == 0 then
+                return id, info.entryIDs[1]
+            end
+        end
+        error("no visible node without ranks")
+    end
+"#;
+
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_viewed_loadout_shows_its_own_ranks() {
+    let env = env();
+    env.exec(FREE_NODE).unwrap();
+    env.exec(
+        r#"
+        local view, active = Constants.TraitConsts.VIEW_TRAIT_CONFIG_ID, C_ClassTalents.GetActiveConfigID()
+        assert(C_ClassTalents.ViewLoadout({}) == false, "no view specialization yet")
+        C_ClassTalents.InitializeViewLoadout(70, 80)
+        local tree = C_ClassTalents.GetTraitTreeForSpec(70)
+        assert(C_Traits.GetConfigInfo(view).treeIDs[1] == tree)
+        local node, entry = freeNode(view, tree)
+        local before = C_Traits.GetNodeInfo(active, node).ranksPurchased
+        local rows = {{nodeID = node, ranksGranted = 0, ranksPurchased = 1, selectionEntryID = entry}}
+        assert(C_ClassTalents.ViewLoadout(rows, "text") == true)
+        assert(C_Traits.GetNodeInfo(view, node).ranksPurchased == 1)
+        assert(C_Traits.GetNodeInfo(active, node).ranksPurchased == before)
+        assert(C_ClassTalents.GetActiveConfigID() == active)
+        C_ClassTalents.InitializeViewLoadout(70, 80)
+        assert(C_Traits.GetNodeInfo(view, node).ranksPurchased == 0)
+        local ok, text = pcall(C_ClassTalents.ViewLoadout, {{nodeID = node}})
+        assert(not ok and text:find("ViewLoadout", 1, true), text)
+        "#,
+    )
+    .unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_confirmed_talent_wipe_takes_the_price_once() {
+    let env = env();
+    env.exec(FREE_NODE).unwrap();
+    env.exec(
+        r#"
+        A_Admin.SetGlobalObservations('{"talentMasterInRange":true}')
+        A_Admin.SetMoney(100000)
+        local active = C_ClassTalents.GetActiveConfigID()
+        local node = freeNode(active, C_Traits.GetConfigInfo(active).treeIDs[1])
+        A_Admin.SetTalentRank(node, 1)
+        ConfirmTalentWipe()
+        assert(GetMoney() == 100000 and C_Traits.GetNodeInfo(active, node).ranksPurchased == 1)
+        A_Admin.FireEvent("CONFIRM_TALENT_WIPE", 5000, 1)
+        ConfirmTalentWipe()
+        ConfirmTalentWipe()
+        assert(GetMoney() == 95000)
+        assert(C_Traits.GetNodeInfo(active, node).ranksPurchased == 0)
+        "#,
+    )
+    .unwrap();
+}

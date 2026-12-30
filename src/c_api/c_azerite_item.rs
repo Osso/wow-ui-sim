@@ -50,6 +50,9 @@ pub(crate) fn register_c_azerite_item_surface(state: &mut LuaState) -> LuaResult
         is_azerite_item_at_max_level,
     )?;
     table_set_rust_fn_static(state, ns, "IsAzeriteItemEnabled", is_azerite_item_enabled)?;
+    if ACTIVE.ships_api_documentation() {
+        table_set_rust_fn_static(state, ns, "IsAzeriteItemByID", is_azerite_item_by_id)?;
+    }
     register_presence_queries(state, ns)
 }
 
@@ -69,6 +72,14 @@ fn register_presence_queries(
         }
     }
     Ok(())
+}
+
+/// INFERRED: the Heart of Azeroth is the only item with an azerite level.
+fn is_azerite_item_by_id(state: &mut LuaState) -> LuaResult<u32> {
+    const HEART_OF_AZEROTH: u32 = 158_075;
+    let item_id = super::item_spell::parse_item_id_key(state, stack_val(state, 1));
+    state.push(Val::Bool(item_id == Some(HEART_OF_AZEROTH)));
+    Ok(1)
 }
 
 fn is_azerite_item(state: &mut LuaState) -> LuaResult<u32> {

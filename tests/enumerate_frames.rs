@@ -17,7 +17,7 @@ fn enumerate_frames_returns_only_frame_types() {
             if parent.CreateMaskTexture then other(parent:CreateMaskTexture()) end
             local group = other(parent:CreateAnimationGroup())
             for _, name in ipairs({"Alpha", "Animation", "FlipBook", "LineScale", "LineTranslation",
-                "RadialProgress", "Rotation", "Scale", "TextureCoordTranslation", "Translation",
+                "RadialProgress", "Rotation", "Scale", "TextureCoord", "Translation",
                 "VertexColor"}) do
                 other(group:CreateAnimation(name))
             end

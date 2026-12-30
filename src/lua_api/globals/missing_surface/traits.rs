@@ -646,7 +646,7 @@ fn inspect_node_runtime_fields(
     config: i32,
     node: &crate::traits::TraitNodeInfo,
 ) -> NodeDbRuntimeFields {
-    let spec = inspect_talents::inspected_spec(sim);
+    let spec = spec_id_for_config_query(config, sim);
     let ranks = ConfigRanks::of_config(sim, config);
     NodeDbRuntimeFields {
         has_free_rank: ranks.has_free_rank(node),
