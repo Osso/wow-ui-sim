@@ -314,6 +314,9 @@ mod classic_barber_shop_panel;
 #[path = "../classic_enums.rs"]
 mod classic_enums;
 
+#[path = "../classic_event_lists.rs"]
+mod classic_event_lists;
+
 #[path = "../classic_profession_panels.rs"]
 mod classic_profession_panels;
 

@@ -571,6 +571,12 @@ pub const RACE_DATA: &[(&'static str, &str, &str)] = &[
     ("Earthen", "EarthenDwarf", "Neutral"),
 ];
 
+pub(crate) fn is_horde_race(race_index: usize) -> bool {
+    RACE_DATA
+        .get(race_index)
+        .is_some_and(|(_, _, faction)| *faction == "Horde")
+}
+
 /// Rot damage intensity levels: (label, percentage of max HP per tick).
 pub const ROT_DAMAGE_LEVELS: &[(&'static str, f64)] = &[
     ("Off", 0.0),

@@ -5,6 +5,7 @@ mod completion;
 mod covenant_progress;
 mod marshal;
 mod model;
+mod research;
 
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::state::SimState;
@@ -35,6 +36,12 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         namespace,
         "GetGarrisonTalentTreeType",
         read_tree_type,
+    )?;
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "ResearchTalent",
+        research::research_talent,
     )?;
     #[cfg(feature = "retail-12-1-5")]
     completion::register(state, namespace)?;
@@ -183,13 +190,14 @@ fn read_talent(state: &mut LuaState) -> LuaResult<u32> {
 
 fn lookup_talent(sim: &SimState, id: i64, now: i64) -> Option<TalentView> {
     let row = catalog(sim).talent(id)?.clone();
-    let progress = sim
+    let mut progress = sim
         .garrison_talents
         .progress
         .talents
         .get(&id)
         .cloned()
         .unwrap_or_default();
+    progress.finish_own_research(now);
     Some(TalentView {
         id,
         row,

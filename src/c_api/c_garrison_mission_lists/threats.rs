@@ -1,7 +1,12 @@
 //! Supplied mission threat observations for the original mission-list hover.
 use super::mission_by_argument;
-use crate::c_api::helpers::allocate_lua_value_from_json;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table};
+use crate::c_api::c_garrison_followers::info::owned_info;
+use crate::c_api::c_garrison_followers::model::{FollowerRow, OwnedFollower};
+use crate::c_api::c_garrison_followers::reads::owned_of_type;
+use crate::c_api::c_garrison_missions::details::deployment_fields;
+use crate::c_api::c_garrison_missions::encounters::encounter_list;
+use crate::c_api::helpers::{allocate_lua_value_from_json, set_table_array};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table, table_set_static};
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val, runtime_error};
@@ -77,12 +82,16 @@ fn get_deployment(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(1);
     };
     let threats = read_threats(state, mission.mission_id)?;
-    // Only supplied deployment detail is known. An omitted enemy list is empty
-    // in this scenario model; no location or environment is invented.
-    let value = allocate_lua_value_from_json(
-        state,
-        &json!({"xp": mission.xp, "enemies": threats.enemies}),
-    );
+    let mut fields = deployment_fields(&mission);
+    fields["xp"] = json!(mission.xp);
+    let value = allocate_lua_value_from_json(state, &fields);
+    // Supplied enemies win over the ones of the rows.
+    let enemies = if threats.enemies.is_empty() {
+        encounter_list(state, mission.mission_id)
+    } else {
+        allocate_lua_value_from_json(state, &json!(threats.enemies))
+    };
+    table_set_static(state, value, "enemies", enemies);
     state.push(value);
     Ok(1)
 }
@@ -100,6 +109,10 @@ fn get_bonus_effects(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+pub(super) fn has_bonus_effect(state: &LuaState, mission_id: u32) -> LuaResult<bool> {
+    read_threats(state, mission_id).map(|threats| !threats.bonus_mechanic_ids.is_empty())
+}
+
 fn read_threats(state: &LuaState, mission_id: u32) -> LuaResult<MissionThreats> {
     Ok(borrow_state(state)?
         .garrison_mission_lists
@@ -112,6 +125,12 @@ fn read_threats(state: &LuaState, mission_id: u32) -> LuaResult<MissionThreats> 
 
 fn get_followers(state: &mut LuaState) -> LuaResult<u32> {
     let follower_type = u32::from_stack(state, 1)?;
+    let owned = owned_of_type(state, follower_type)?;
+    if !owned.is_empty() {
+        let roster = roster(state, &owned)?;
+        state.push(roster);
+        return Ok(1);
+    }
     let count = borrow_state(state)?
         .garrison_landing_page
         .follower_count(follower_type);
@@ -124,6 +143,15 @@ fn get_followers(state: &mut LuaState) -> LuaResult<u32> {
     };
     state.push(value);
     Ok(1)
+}
+
+fn roster(state: &mut LuaState, owned: &[(FollowerRow, OwnedFollower)]) -> LuaResult<Val> {
+    let list = create_table(state);
+    for (index, (of, follower)) in owned.iter().enumerate() {
+        let info = owned_info(state, *of, follower)?;
+        set_table_array(state, list, index as i64 + 1, info);
+    }
+    Ok(list)
 }
 
 fn set_player_garrison_type(state: &mut LuaState) -> LuaResult<u32> {

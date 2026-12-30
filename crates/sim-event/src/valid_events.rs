@@ -25,11 +25,8 @@ pub struct ValidationPolicy {
 
 /// Check if an event can be passed to `RegisterEvent()`.
 ///
-/// Under non-mainline client profiles the validator is permissive: the
-/// wrath/mists/era/anniversary event lists predate the events.yaml dataset
-/// (which is mainline-only), so rejecting unknown events would break legitimate
-/// WotLK/MoP/Vanilla code paths. Retail and PTR keep strict validation against
-/// the generated event tables.
+/// `permissive` is for a client without an event list: it accepts every name. Only Wrath uses it,
+/// because no capture of the 3.3.5a client exists. The other clients use their product list first.
 // Forever extends the finite table with events published by its API docs.
 const FOREVER_REGISTERABLE_EVENTS: &[&str] = &[
     "ALERT_AGE_VERIFICATION_RESTRICTED",
@@ -230,13 +227,6 @@ const CALLBACK_EVENTS: &[&str] = &[
 
 pub fn is_callback_event(name: &str) -> bool {
     CALLBACK_EVENTS.binary_search(&name).is_ok()
-}
-
-pub fn callback_events() -> &'static [&'static str] {
-    CALLBACK_EVENTS
-}
-pub fn restricted_events() -> &'static [&'static str] {
-    RESTRICTED_EVENTS
 }
 
 /// Events that exist in the WoW client but cannot be registered by addons.

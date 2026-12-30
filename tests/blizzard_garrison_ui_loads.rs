@@ -56,6 +56,44 @@ fn retail_garrison_report_mission_counts_follow_supplied_missions(env: &WowLuaEn
 }
 }
 
+/// The report sends its request in `OnShow` before it registers the event of the answer.
+#[cfg(feature = "client-retail")]
+const OPEN_REPORT_WITH_ORDERS: &str = r#"
+    A_Admin.SetGarrisonArchitectSnapshot([[{
+        "level":2,"mapTextureKit":"","townHallX":0,"townHallY":0,
+        "sizes":[{"id":1,"name":"S"},{"id":2,"name":"M"},{"id":3,"name":"L"}],
+        "buildings":[],"materialUpgradeCost":0,"goldUpgradeCost":0,"canUpgrade":false,
+        "ownedBuildings":[{"buildingID":117,"uiTab":1,"plotID":18}]}]])
+    local start = GetServerTime() - 5 * 3600 + 30
+    A_Admin.AddGarrisonShipment(123, start)
+    A_Admin.AddGarrisonShipment(123, start)
+    ShowGarrisonLandingPage(Enum.GarrisonType.Type_6_0_Garrison)
+    assert(GarrisonLandingPage.Report:IsVisible())
+"#;
+
+#[cfg(feature = "client-retail")]
+const REPORT_ORDERS: &str = r#"
+    local report = GarrisonLandingPage.Report
+    assert(report.shipmentsPool:GetNumActive() == 1, 'one building with orders')
+    local row = report.shipmentsPool:EnumerateActive()()
+    assert(row.Name:GetText() == 'The Forge' and row.plotID == 18)
+    assert(row.Count:GetText() == GARRISON_LANDING_SHIPMENT_COUNT:format(1, 2))
+    assert(row.BG:IsShown() and not row.Done:IsShown(), 'the second order still runs')
+    GarrisonLandingPageReportShipment_OnEnter(row)
+    assert(GameTooltip:IsShown() and GameTooltipTextLeft1:GetText() == 'Truesteel Ingot')
+"#;
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn the_original_report_shows_the_work_orders_when_it_opens(env: &WowLuaEnv) {
+    // Index 1 of the race table is the Orc: building 117 is the Forge of the Horde.
+    env.state().borrow_mut().player.race_index = 1;
+    env.exec(OPEN_REPORT_WITH_ORDERS).expect("open the original report");
+    env.process_timers().unwrap();
+    env.exec(REPORT_ORDERS).expect("the work orders of the original report");
+}
+}
+
 #[cfg(feature = "client-retail")]
 const ARCHITECT_FIXTURE: &str = r#"
     A_Admin.SetGarrisonArchitectSnapshot([[{
@@ -88,6 +126,25 @@ const ARCHITECT_FIXTURE: &str = r#"
 prefork_full_ui_case! {
 fn retail_garrison_architect_displays_supplied_building_categories(env: &WowLuaEnv) {
     env.exec(ARCHITECT_FIXTURE).expect("original garrison architect rows and details");
+}
+}
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn the_original_recruiter_window_shows_the_offered_follower(env: &WowLuaEnv) {
+    let before = env.state().borrow().lua_error_records.len();
+    env.exec(
+        r#"
+        A_Admin.OpenGarrisonRecruiter([[{"recruits":[{"garrFollowerID":90,"abilityIDs":[172, 4]}]}]])
+        assert(GarrisonRecruitSelectFrame:IsVisible())
+        local selection = GarrisonRecruitSelectFrame.FollowerSelection
+        assert(selection.Recruit1.Name:GetText() == C_Garrison.GetAvailableRecruits()[1].name)
+        assert(selection.Recruit1:IsShown() and not selection.Recruit2:IsShown())"#,
+    )
+    .expect("original recruiter window");
+    let state = env.state().borrow();
+    let errors = &state.lua_error_records[before..];
+    assert!(errors.is_empty(), "{} errors in the recruiter window", errors.len());
 }
 }
 

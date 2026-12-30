@@ -698,6 +698,14 @@ fn garrison_cinematic_models_expose_only_cinematic_camera_methods() {
             if frame.SetFacingLeft ~= nil or frame.SetTargetDistance ~= nil then return false end
         end
         cinematic:SetTargetDistance(0)
+        cinematic:InitializePanCamera()
+        for _, name in ipairs({'EquipItem', 'SetAnimOffset', 'SetCreatureData', 'SetPanDistance',
+            'SetSpellVisualKit', 'SetFadeTimes', 'SetJumpInfo', 'StartPan'}) do
+            if player[name] ~= nil or pcall(cinematic[name], cinematic) then return false end
+            cinematic[name](cinematic, 1, 2)
+        end
+        cinematic:StopPan()
+        cinematic:UnequipItems()
         _G.CinematicMethodProbe = cinematic
         return true
     "#,
