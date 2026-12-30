@@ -165,3 +165,39 @@ fn the_banner_of_a_new_level_lists_the_new_spells() {
         "#,
     );
 }
+
+#[test]
+fn a_pandaren_joins_a_faction_once() {
+    let env = mists_env();
+    run(
+        &env,
+        r#"
+        local PANDAREN = 12
+        A_Admin.SetPlayerRace(PANDAREN)
+        assert(UnitFactionGroup('player') == 'Neutral')
+        Results = {}
+        local listener = CreateFrame('Frame')
+        listener:RegisterEvent('NEUTRAL_FACTION_SELECT_RESULT')
+        listener:SetScript('OnEvent', function(_, _, success) table.insert(Results, success) end)
+        A_Admin.FireEvent('SHOW_FACTION_SELECT_UI')
+        assert(DestinyFrame:IsShown())
+        DestinyHordeButton:Click()
+        assert(not DestinyFrame:IsShown())
+        "#,
+    );
+    run(
+        &env,
+        r#"
+        assert(#Results == 1 and Results[1] == true)
+        assert(UnitFactionGroup('player') == 'Horde')
+        NeutralPlayerSelectFaction(2)
+        "#,
+    );
+    run(
+        &env,
+        r#"
+        assert(#Results == 2 and Results[2] == false, 'the choice is final')
+        assert(UnitFactionGroup('player') == 'Horde')
+        "#,
+    );
+}

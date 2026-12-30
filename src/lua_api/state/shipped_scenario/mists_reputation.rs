@@ -7,7 +7,6 @@
 use super::*;
 use crate::c_api::mists_faction_catalog::{FactionRecord, record, records};
 use crate::c_api::reputation_model::ReputationFaction;
-use crate::lua_api::game_data::RACE_DATA;
 
 const MISTS_OF_PANDARIA: i32 = 1245;
 const CATACLYSM: i32 = 1162;
@@ -65,8 +64,11 @@ fn group(header: i32) -> impl Iterator<Item = ReputationFaction> {
 
 impl SimState {
     pub(super) fn seed_mists_reputation(&mut self) {
-        let is_horde = RACE_DATA[self.player.race_index].2 == "Horde";
-        let side = if is_horde { HORDE } else { ALLIANCE };
+        let side = if self.player.is_horde() {
+            HORDE
+        } else {
+            ALLIANCE
+        };
         self.reputation.factions = [MISTS_OF_PANDARIA, CATACLYSM, side]
             .into_iter()
             .flat_map(group)

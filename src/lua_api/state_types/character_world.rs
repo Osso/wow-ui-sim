@@ -377,6 +377,8 @@ pub struct PlayerState {
     pub stagger_amount: f64,
     pub class_index: i32,
     pub race_index: usize,
+    /// The faction that a player of a neutral race joined.
+    pub joined_faction: Option<&'static str>,
     /// Server-provided eligibility to enter the alternate leveling timeline.
     pub chromie_time_eligible: bool,
     /// Current display race override; absence means the character's native race.
@@ -507,6 +509,17 @@ pub struct PlayerState {
 pub const DEFAULT_REALM_NAME: &str = "SimRealm";
 
 impl PlayerState {
+    /// `Alliance`, `Horde`, or `Neutral` for a neutral race before the choice.
+    pub(crate) fn faction(&self) -> &'static str {
+        let race = crate::lua_api::game_data::RACE_DATA.get(self.race_index);
+        let native = race.map_or("Alliance", |&(_, _, faction)| faction);
+        self.joined_faction.unwrap_or(native)
+    }
+
+    pub(crate) fn is_horde(&self) -> bool {
+        self.faction() == "Horde"
+    }
+
     pub(crate) fn realm_or_default(&self) -> &str {
         self.realm_name.as_deref().unwrap_or(DEFAULT_REALM_NAME)
     }

@@ -24,7 +24,6 @@
 #[cfg(not(modern_retail_api))]
 use crate::c_api::c_pvp::catalog::BattlegroundInfo;
 use crate::client_profile::{ACTIVE, ClientProfile};
-use crate::lua_api::game_data::is_horde_race;
 use crate::lua_api::globals::strings::client_string;
 use crate::lua_api::methods::{borrow_state, val_to_string};
 use crate::lua_api::methods::{borrow_state_mut, create_string, create_table, table_set};
@@ -181,7 +180,7 @@ fn get_pvp_rank_info(state: &mut LuaState) -> LuaResult<u32> {
     let rank = stack_i32(state, 1).unwrap_or(0);
     let faction = match stack_i32(state, 2) {
         Some(faction) => faction,
-        None => i32::from(!is_horde_race(borrow_state(state)?.player.race_index)),
+        None => i32::from(!borrow_state(state)?.player.is_horde()),
     };
     let rank_name = match rank {
         1..=19 if matches!(faction, 0 | 1) => {

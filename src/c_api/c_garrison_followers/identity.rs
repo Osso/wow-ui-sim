@@ -61,8 +61,7 @@ impl Selected {
 }
 
 pub(in crate::c_api) fn player_is_horde(state: &LuaState) -> LuaResult<bool> {
-    let race = borrow_state(state)?.player.race_index;
-    Ok(crate::lua_api::game_data::is_horde_race(race))
+    Ok(borrow_state(state)?.player.is_horde())
 }
 
 pub(in crate::c_api) fn row(state: &LuaState, id: u32) -> LuaResult<Option<FollowerRow>> {

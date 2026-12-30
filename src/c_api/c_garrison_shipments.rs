@@ -10,7 +10,6 @@ use super::garrison_values::{
 };
 use super::helpers::{ensure_namespace, set_table_array};
 use super::item_spell::{ChangedSlots, item_link_for_id, publish_changes};
-use crate::lua_api::game_data::is_horde_race;
 use crate::lua_api::globals::real::merchant_purchases::{
     Cost, affordable, bag_item_count, pay_costs,
 };
@@ -205,7 +204,7 @@ fn capacity(sim: &SimState, container: &Container) -> u32 {
 
 /// The container of a building type that the faction of the player uses.
 fn container_of_building(sim: &SimState, building_type: u32, garrison_type: u32) -> Option<u32> {
-    let faction = i32::from(!is_horde_race(sim.player.race_index));
+    let faction = i32::from(!sim.player.is_horde());
     let of_faction = |wanted: i32| {
         let mut rows = garrison_catalogue::shipments()?.containers.iter();
         rows.find(|(_, row)| {
@@ -312,7 +311,7 @@ fn landing_info(state: &mut LuaState) -> LuaResult<u32> {
         let Some((id, container)) = id.and_then(|id| Some((id, find_container(id)?))) else {
             return Ok(0);
         };
-        let horde = is_horde_race(sim.player.race_index);
+        let horde = sim.player.is_horde();
         (horde, capacity(&sim, container), landing_row_of(&sim, id))
     };
     push_optional_text(state, Some(building.name(horde)));
@@ -328,7 +327,7 @@ fn landing_info(state: &mut LuaState) -> LuaResult<u32> {
 fn loose_display(sim: &SimState, row: &LandingRow) -> Option<(String, u32, u32)> {
     let order = find_order(row.current.order_id)?;
     if order.follower_id != 0 {
-        let horde = is_horde_race(sim.player.race_index);
+        let horde = sim.player.is_horde();
         let side = garrison_catalogue::follower_side(order.follower_id, horde)?;
         return Some((side.name.clone(), side.icon, 1));
     }

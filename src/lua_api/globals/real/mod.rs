@@ -279,6 +279,8 @@ pub(crate) mod nameplate_display;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 pub mod neighborhood_invites;
 pub mod net_stats;
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) mod neutral_faction;
 #[cfg(feature = "retail-12-0-0")]
 pub(crate) mod party_ai;
 #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]

@@ -5,7 +5,6 @@ use super::super::unit_api::{
     active_group_member_index, canonical_unit, is_raid_group, raid_roster_index,
 };
 use super::{is_friendly_unit, visible_party_member};
-use crate::lua_api::game_data::RACE_DATA;
 use crate::lua_api::methods::{borrow_state, create_string, val_to_string};
 use crate::lua_api::state::{SimState, SubgroupOwnerRoster};
 use crate::lua_bridge::{FromStack, stack_val};
@@ -331,14 +330,6 @@ pub(super) fn unit_in_battleground(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn player_faction_name(st: &crate::lua_api::state::SimState) -> &'static str {
-    RACE_DATA
-        .get(st.player.race_index)
-        .map(|(_, _, faction)| *faction)
-        .filter(|faction| !faction.is_empty())
-        .unwrap_or("Alliance")
-}
-
 fn opposing_faction_name(faction: &str) -> &'static str {
     if faction == "Horde" {
         "Alliance"
@@ -362,7 +353,7 @@ pub(super) fn unit_faction_group(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
     let faction = {
         let st = borrow_state(state)?;
-        faction_group_for_unit(&st, &unit, player_faction_name(&st))
+        faction_group_for_unit(&st, &unit, st.player.faction())
     };
     match faction {
         Some(name) => {

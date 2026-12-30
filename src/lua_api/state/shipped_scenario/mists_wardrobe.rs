@@ -5,7 +5,6 @@ use crate::c_api::c_transmog_sets::{
     TransmogSetInfo, TransmogSetItemInfo, TransmogSetPrimaryAppearanceInfo, inventory_slot_for_type,
 };
 use crate::c_api::wardrobe_items::source_info;
-use crate::lua_api::game_data::RACE_DATA;
 use crate::lua_api::state_types::TransmogAppearance;
 use sim_data_profile::wardrobe::{SETS, SOURCES, WardrobeSet, WardrobeSource};
 
@@ -31,8 +30,7 @@ impl SimState {
     }
 
     fn mists_faction_sets(&self) -> Vec<&'static WardrobeSet> {
-        let (_, _, faction) = RACE_DATA[self.player.race_index];
-        let other_faction = if faction == "Horde" {
+        let other_faction = if self.player.is_horde() {
             ALLIANCE_ONLY
         } else {
             HORDE_ONLY

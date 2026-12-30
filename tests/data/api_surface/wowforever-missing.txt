@@ -570,7 +570,6 @@ MouselookStop # not-yet: wowless 71427 only
 MoveAndSteerStart # not-yet: wowless 71427 only
 MoveAndSteerStop # not-yet: wowless 71427 only
 MuteSoundFile # not-yet: temporary Lua workaround; wowless 71427 only
-NeutralPlayerSelectFaction # not-yet: wowless 71427 only
 NextView # not-yet: wowless 71427 only
 OpenTrainer # not-yet: wowless 71427 only
 OpeningCinematic # not-yet

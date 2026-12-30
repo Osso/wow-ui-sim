@@ -7,7 +7,6 @@
 
 use super::*;
 use crate::global_strings::get_global_string;
-use crate::lua_api::game_data::RACE_DATA;
 
 const CATALOG: &str = include_str!("../../../../data/factions/era.tsv");
 
@@ -159,8 +158,7 @@ impl SimState {
             race: 1 << self.player.race_index,
             class: 1 << (self.player.class_index - 1),
         };
-        let faction = RACE_DATA.get(self.player.race_index).map(|race| race.2);
-        let side = if faction == Some("Horde") {
+        let side = if self.player.is_horde() {
             HORDE
         } else {
             ALLIANCE

@@ -356,6 +356,8 @@ fn register_interaction_and_merchant_actions(lua: &mut rilua::Lua) -> crate::Res
     super::real::guild_rewards::register(lua)?;
     super::real::guild_membership::register_all(lua)?;
     super::real::death_release::register_all(lua)?;
+    #[cfg(not(feature = "client-wrath"))]
+    super::real::neutral_faction::register(lua)?;
     super::real::companions::register_all(lua)?;
     #[cfg(modern_retail_api)]
     super::real::merchant_repair::register_all(lua)?;

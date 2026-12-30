@@ -5,7 +5,6 @@
 
 use super::skills::{header, skill};
 use super::*;
-use crate::lua_api::game_data::RACE_DATA;
 use crate::lua_api::globals::real::legacy_skills::Skill;
 use crate::lua_api::globals::real::macro_getters::ACCOUNT_SLOTS;
 use crate::lua_api::globals::real::wrath_currency::{CurrencyCategory, CurrencyToken};
@@ -65,8 +64,7 @@ const CRITTERS: &[(i32, Companion)] = &[
 impl SimState {
     pub(super) fn seed_wrath_character_lists(&mut self) {
         self.wrath_legacy.skills = wrath_skills(self.player.level);
-        let faction = RACE_DATA.get(self.player.race_index).map(|race| race.2);
-        self.factions = wrath_factions(faction == Some("Horde"));
+        self.factions = wrath_factions(self.player.is_horde());
         self.wrath_currency.categories = wrath_currencies();
         self.seed_wrath_companions();
         self.macros = wrath_macros();

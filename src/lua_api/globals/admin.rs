@@ -1571,6 +1571,7 @@ fn set_player_race(state: &mut LuaState) -> LuaResult<u32> {
     let race_index = i32::from_stack(state, 1)?;
     let ((), bars) = change_and_compare_bars(state, |sim| {
         sim.player.race_index = race_index as usize;
+        sim.player.joined_faction = None;
         sim.refresh_class_kit();
     })?;
     publish_slot_changes(state, &bars.slots)?;

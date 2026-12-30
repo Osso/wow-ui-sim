@@ -343,7 +343,6 @@ LootMoneyNotify # not-yet
 MouselookStart # intentionally-unsupported: 3D camera/model
 MouselookStop # intentionally-unsupported: 3D camera/model
 MuteSoundFile # not-yet: temporary Lua workaround
-NeutralPlayerSelectFaction # not-yet
 NextView # intentionally-unsupported: 3D camera/model
 OpenTrainer # not-yet
 OpeningCinematic # not-yet

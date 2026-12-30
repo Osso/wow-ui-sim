@@ -264,9 +264,7 @@ fn arena_faction(state: &mut LuaState) -> LuaResult<u32> {
 
 fn player_faction(sim: &SimState) -> u32 {
     // Original scoreboard indexes Horde at 0 and Alliance at 1.
-    u32::from(!crate::lua_api::game_data::is_horde_race(
-        sim.player.race_index,
-    ))
+    u32::from(!sim.player.is_horde())
 }
 
 #[cfg(modern_retail_api)]
