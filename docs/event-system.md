@@ -56,7 +56,7 @@ A producer has two choices. It never uses both for one event.
 | Local change that the client reports during the call (close a window, start movement, change a setting) | `signal` / `signal_rooted` | Before the call returns |
 | Stands for a later server reply, or the producer holds only `SimState` | push into `SimState::events` | `deliver_queued`, at the start of the next timer pass, oldest first |
 
-- A timer pass is `process_timers`, and `A_Admin.AdvanceTime` with a manual clock. Queued events arrive before the due timers of that pass.
+- A timer pass is `process_timers`, and `A_Admin.AdvanceTime` with a manual clock. Queued events arrive before the due timers of that pass. `AdvanceTime` resolves the layout before `OnUpdate`, as the live tick does.
 - Delivery takes the events that were queued before it began. An event that a listener queues waits for the next pass, so one pass always ends.
 - A client receives only events that it knows: unknown names are dropped, and `MAINLINE_ONLY` names are not sent on Classic clients.
 - On Wrath, `PARTY_MEMBERS_CHANGED` and `RAID_ROSTER_UPDATE` follow each `GROUP_ROSTER_UPDATE` (queued or direct, `wrath_globals/roster_events.rs`). Wrath gets `INSPECT_TALENT_READY` for `INSPECT_READY`, without payload.
