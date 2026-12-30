@@ -44,7 +44,7 @@ STOCK_REGISTRATIONS = {
     ),
     ("Blizzard_GlueXML/PromotionFrame.lua", CLASSIC): ("DISPLAY_PROMOTION",),
     ("Blizzard_GlueXML/ServerAlert.lua", CLASSIC): ("SHOW_SERVER_ALERT",),
-    ("Blizzard_GlueXML/Vanilla/RealmList.lua", ("era",)): ("QUEUE_IS_FULL",),
+    ("Blizzard_GlueXML/Vanilla/RealmList.lua", ("era", "anniversary")): ("QUEUE_IS_FULL",),
     ("Blizzard_Kiosk/Housing/Game.lua", CLASSIC): ("KIOSK_HOUSING_RESET",),
     ("Blizzard_Kiosk/Kiosk.lua", CLASSIC): (
         "KIOSK_SESSION_RESTART", "KIOSK_SESSION_SHUTDOWN", "KIOSK_SESSION_STARTED",

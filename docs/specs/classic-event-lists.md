@@ -10,7 +10,7 @@ Data: the wowless captures `wow_classic` (build 71317), `wow_classic_era` (71313
 - [ ] Names that only the callback functions know (`MINIMAP_PING`, `COMBAT_LOG_APPLY_FILTER_SETTINGS`, `COMBAT_LOG_REFILTER_ENTRIES`, `TOOLTIP_SHOW_ITEM_COMPARISON`) raise the same error. Same labels.
 - [ ] No event is restricted: `RegisterEvent("COMBAT_LOG_EVENT")` returns true for a new listener. The captures mark no event as restricted.
 - [ ] The simulator does not send a queued event that the client does not know.
-- [ ] Names that the stock UI registers without a guard and that no capture tests are in the list: 42 of the login and character screens (43 on Era, with `QUEUE_IS_FULL`) and four of the kiosk add-on. INFERRED: the captures were made in the world, and the stock code fails if the client refuses such a name.
+- [ ] Names that the stock UI registers without a guard and that no capture tests are in the list: 42 of the login and character screens (43 on Era and Anniversary, with `QUEUE_IS_FULL`) and four of the kiosk add-on. INFERRED: the captures were made in the world, and the stock code fails if the client refuses such a name.
 
 ## Stock names that stay outside the list
 
