@@ -305,18 +305,42 @@ is busy, release reports the lock path and keeps the lease and cache intact.
 Automatic release writes a diagnostic without changing the build or command
 exit result. Explicit `--release` exits nonzero; retry after Cargo stops.
 
-Build with `--incremental --retain-lease` to reuse the cache. Plain `--run` ends
-reuse by releasing the lease. To run a test between builds, wait for the build
-to finish, then use `--run --retain-lease --slot N --owner OWNER -- <command...>`
-with the same slot and owner. Use `--release --slot N --owner OWNER` for the
-final wipe. In an edit loop, build with `--no-run` and run the test executable
-separately: Cargo exits nonzero when a test fails, and a failed build wipes the
-cache.
-
 Build receipts record allocated bytes before, freed and remaining in
 `incremental_cleanup.before` and `incremental_cleanup.after`; automatic release
 adds `incremental_release`. Manual release prints the removal report when it
 deletes anything.
+
+### Edit loop in one slot
+
+One lane keeps one slot and repeats the same Cargo call after each edit. Rust
+Fastbuild is the default compiler, so no option is needed for it.
+
+```sh
+# First build. It prints `slot=N`; use that number from then on.
+scripts/slot-build.py --slot auto --incremental --retain-lease --worktree "$HOME/.worktrees/wow-ui-sim-lane" --unit lane-1 --owner lane-owner --capacity-id lane-capacity -- /usr/bin/cargo test --lib --test 'integration_*' --no-run --message-format=json
+scripts/slot-build.py --status lane-1
+
+# Run the changed tests. The program path is `executable` in slot-N/receipts/lane-1.cargo.jsonl.
+~/.local/state/wow-ui-sim/handoff/sealed-run.py PROGRAM OUT --tree "$HOME/.worktrees/wow-ui-sim-lane" --mount slot-N -- TEST_NAME
+
+# After an edit: the same call with `--slot N` and a new unit name (lane-2, lane-3, ...).
+
+# End of the loop.
+scripts/slot-build.py --release --slot N --owner lane-owner
+```
+
+- Do not change the owner, the worktree or the Cargo arguments before `--`: each
+  change wipes the cache. Another client profile is such a change.
+- A failed build also wipes the cache, and a compile error is a failed build.
+  Keep `--no-run`: without it, a failed test is a failed build too.
+- Pass `--retain-lease` on every build. Without it, the end of the build releases
+  the slot and wipes the cache. `--run` also needs it between builds.
+- The default cap of 6 GiB is enough for Retail: Rust Fastbuild measured at most
+  5,012,680,704 bytes (2026-12-30). Above the cap the oldest unit goes first, also
+  if it is still in use. If `incremental_cleanup.after` in the receipt lists
+  removals with the reason `cap`, raise `--incremental-cap-gib`.
+- Release the slot when the loop ends or the lane waits for something else. A kept
+  slot blocks other lanes. The next loop then starts with a full build.
 
 ### SSD write budget
 
