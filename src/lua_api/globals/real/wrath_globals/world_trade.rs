@@ -8,6 +8,8 @@ mod world_map;
 
 use super::{Aliases, Functions};
 use crate::c_api::c_trade_info::pickup_trade_money;
+use crate::c_api::item_spell::item_confirmations;
+use crate::c_api::item_spell::item_use_confirm::{confirm_on_use, end_bound_tradeable};
 use crate::c_api::merchant_repair::{quote_repair_all, repair_all};
 use crate::c_api::quest_objectives::{get_item_drop, get_item_drop_count};
 use crate::lua_api::globals::real::classic_pet_stable as pet_stable;
@@ -20,9 +22,12 @@ pub(crate) use world_map::quests::register_blob_methods;
 
 pub(super) const FUNCTIONS: Functions = &[
     ("AcceptTrade", accept_trade),
+    ("BindEnchant", item_confirmations::bind_enchant),
     ("BuyStableSlot", pet_stable::buy_stable_slot),
     ("CanMerchantRepair", merchant::can_merchant_repair),
     ("ClickStablePet", pet_stable::click_stable_pet),
+    ("ConfirmBindOnUse", confirm_on_use),
+    ("EndBoundTradeable", end_bound_tradeable),
     ("GetCorpseMapPosition", world_map::get_corpse_map_position),
     ("GetCurrentMapAreaID", world_map::get_current_map_area_id),
     ("GetInboxHeaderInfo", mail::get_inbox_header_info),
@@ -83,6 +88,11 @@ pub(super) const FUNCTIONS: Functions = &[
         world_map::quests::quest_poi_get_quest_id_by_visible_index,
     ),
     ("RepairAllItems", repair_all),
+    ("ReplaceEnchant", item_confirmations::replace_enchant),
+    (
+        "ReplaceTradeEnchant",
+        item_confirmations::replace_trade_enchant,
+    ),
     ("SetMapByID", world_map::set_map_by_id),
     ("SetMapToCurrentZone", world_map::set_map_to_current_zone),
     ("SetMapZoom", world_map::set_map_zoom),

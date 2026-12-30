@@ -421,15 +421,15 @@ fn register_c_item_inventory_queries(
 ) -> LuaResult<()> {
     register_c_item_guid_surface(state, table_ref)?;
     register_c_item_supplied_queries(state, table_ref)?;
-    if ACTIVE.shares_retail_12_api() {
-        register_c_item_use_confirmations(state, table_ref)?;
+    if ACTIVE != ClientProfile::Wrath {
+        super::item_use_confirm::register(state, table_ref)?;
         super::item_confirmations::register(state, table_ref)?;
+    }
+    if ACTIVE.shares_retail_12_api() {
         super::limited_currency::register(state, table_ref)?;
         register_c_item_shared_inventory_queries(state, table_ref)?;
         #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
         super::item_rules::register(state, table_ref)?;
-    } else if ACTIVE != ClientProfile::Wrath {
-        register_use_confirmations(state, table_ref)?;
     }
     if ACTIVE.uses_retail_model() {
         register_c_item_retail_inventory_queries(state, table_ref)?;
@@ -574,35 +574,6 @@ fn register_owned_item_queries(state: &mut LuaState, table_ref: GcRef<Table>) ->
             ("IsUsableItem", super::item_use::is_usable_item),
             ("GetItemSetInfo", super::item_set::get_item_set_info),
         ],
-    )
-}
-
-/// Mists, Era and Anniversary ItemDocumentation.lua:48, :52 and :56; their dialogs
-/// (GameDialogDefs.lua:1357, :1369, :1381) call them. Wrath documents no `C_Item`.
-fn register_use_confirmations(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
-    for name in ["ConfirmBindOnUse", "ConfirmNoRefundOnUse", "ConfirmOnUse"] {
-        table_set_rust_fn_static(
-            state,
-            table_ref,
-            name,
-            super::item_use_confirm::confirm_on_use,
-        )?;
-    }
-    Ok(())
-}
-
-/// ItemDocumentation.lua:80, :84, :88, :199, :209 and :1703; Forever declares
-/// the same blocks byte-identically over the shared pending-use model.
-fn register_c_item_use_confirmations(
-    state: &mut LuaState,
-    table_ref: GcRef<Table>,
-) -> LuaResult<()> {
-    register_use_confirmations(state, table_ref)?;
-    table_set_rust_fn_static(
-        state,
-        table_ref,
-        "EndBoundTradeable",
-        super::item_use_confirm::end_bound_tradeable,
     )
 }
 

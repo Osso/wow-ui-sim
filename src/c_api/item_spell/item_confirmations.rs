@@ -41,20 +41,27 @@ pub(super) fn register(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<(
         ("BindEnchant", bind_enchant),
         ("ReplaceEnchant", replace_enchant),
         ("ReplaceTradeEnchant", replace_trade_enchant),
-        ("ReplaceTradeskillEnchant", replace_tradeskill_enchant),
     ] {
         table_set_rust_fn_static(state, table, name, callback)?;
+    }
+    if ACTIVE.shares_retail_12_api() {
+        table_set_rust_fn_static(
+            state,
+            table,
+            "ReplaceTradeskillEnchant",
+            replace_tradeskill_enchant,
+        )?;
     }
     Ok(())
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    let builder = builder.set_function("SetPendingItemConfirmation", supply_confirmation)?;
     if !ACTIVE.shares_retail_12_api() {
         return Ok(builder);
     }
     let builder = super::limited_currency::register_admin(builder)?;
-    let builder = super::item_classifiers::register_admin(builder)?;
-    builder.set_function("SetPendingItemConfirmation", supply_confirmation)
+    super::item_classifiers::register_admin(builder)
 }
 
 fn parse_kind(name: &str) -> LuaResult<ConfirmationKind> {
@@ -123,7 +130,7 @@ fn submit(state: &mut LuaState, kind: ConfirmationKind) -> LuaResult<u32> {
 
 macro_rules! callback {
     ($name:ident, $kind:ident) => {
-        fn $name(state: &mut LuaState) -> LuaResult<u32> {
+        pub(crate) fn $name(state: &mut LuaState) -> LuaResult<u32> {
             submit(state, ConfirmationKind::$kind)
         }
     };

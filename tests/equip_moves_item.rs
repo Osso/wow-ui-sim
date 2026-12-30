@@ -401,7 +401,7 @@ fn typed_use_line_with_an_unworn_on_use_trinket() {
 }
 
 /// Clean room answer 164: a bag click on a refundable bind-on-use item asks only the
-/// binding. Wrath takes no prompt from the item data and uses it.
+/// binding.
 #[test]
 fn a_bag_click_asks_the_first_use_prompt_that_applies() {
     const HEARTHSTONE: u32 = 6948;
@@ -432,13 +432,8 @@ fn a_bag_click_asks_the_first_use_prompt_that_applies() {
         .unwrap_or_else(|error| panic!("{error}"));
     assert_eq!(recorded_lua_errors(&env), Vec::<String>::new());
     let seen: String = env.eval("return table.concat(seen, ';')").expect("events");
-    let (events, used) = if cfg!(feature = "client-wrath") {
-        ("", Some((Some(0), 1)))
-    } else {
-        ("USE_BIND_CONFIRM", None)
-    };
-    assert_eq!(seen, events);
-    assert_eq!(take_used(&env), used);
+    assert_eq!(seen, "USE_BIND_CONFIRM");
+    assert_eq!(take_used(&env), None);
 }
 
 /// Skinning Knife (7005) is one-handed on these clients. It goes beside the sword only

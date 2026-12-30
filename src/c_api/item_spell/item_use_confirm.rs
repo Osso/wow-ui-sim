@@ -11,8 +11,8 @@ use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::state::SimState;
-use crate::lua_bridge::FromStack;
-use rilua::vm::state::LuaState;
+use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
+use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
 
 const BIND_ON_USE: u8 = 3;
@@ -70,17 +70,14 @@ fn select_prompt(sim: &SimState, slot: ItemSlot) -> Option<UsePrompt> {
     .find_map(|(selected, prompt)| selected.then_some(prompt))
 }
 
-/// Whether the item itself asks for the binding and the refund prompt. Not on Wrath:
-/// its `USE_BIND` popup calls `ConfirmBindOnUse`, which is not published (UNKNOWN,
-/// answer 163), and no frame handles `USE_NO_REFUND_CONFIRM`.
+/// Whether the item itself asks for the binding and the refund prompt. No Wrath frame
+/// handles `USE_NO_REFUND_CONFIRM`.
 fn item_prompts(sim: &SimState, item_id: u32, inputs: &OwnedItemEquipInputs) -> (bool, bool) {
-    if ACTIVE == ClientProfile::Wrath {
-        return (false, false);
-    }
     let bonding = sim.item_info(item_id).map(|item| item.bonding);
     // INFERRED: the binding guard is that the item is not bound yet.
     let binds = bonding == Some(BIND_ON_USE) && inputs.bound_marker == 0;
-    (binds, is_refundable(inputs))
+    let refundable = ACTIVE != ClientProfile::Wrath && is_refundable(inputs);
+    (binds, refundable)
 }
 
 /// The first three prompts have no arguments; END_BOUND_TRADEABLE has one.
@@ -97,8 +94,21 @@ fn publish_prompt(state: &mut LuaState, prompt: UsePrompt) -> LuaResult<()> {
     dispatch_event_now(state, event, &[] as &[Val])
 }
 
+/// ItemDocumentation.lua of every client but Wrath, which has globals and no `C_Item`.
+pub(super) fn register(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<()> {
+    for (name, callback) in [
+        ("ConfirmBindOnUse", confirm_on_use as rilua::RustFn),
+        ("ConfirmNoRefundOnUse", confirm_on_use),
+        ("ConfirmOnUse", confirm_on_use),
+        ("EndBoundTradeable", end_bound_tradeable),
+    ] {
+        table_set_rust_fn_static(state, table, name, callback)?;
+    }
+    Ok(())
+}
+
 /// `ConfirmOnUse` and `ConfirmNoRefundOnUse` share one helper and read no arguments.
-pub(super) fn confirm_on_use(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn confirm_on_use(state: &mut LuaState) -> LuaResult<u32> {
     dispatch_pending_use(state)?;
     Ok(0)
 }
@@ -106,7 +116,7 @@ pub(super) fn confirm_on_use(state: &mut LuaState) -> LuaResult<u32> {
 /// Only `itemconsume` uses the pending item. The `itemenchant`, `gem` and
 /// `spellenchant` branches read enchant, socket and spell pending state that no
 /// simulator action produces, so they find nothing to submit (WM44-D).
-pub(super) fn end_bound_tradeable(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn end_bound_tradeable(state: &mut LuaState) -> LuaResult<u32> {
     let branch = String::from_stack(state, 1)?;
     if branch == "itemconsume" {
         dispatch_pending_use(state)?;
