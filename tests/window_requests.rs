@@ -205,11 +205,12 @@ fn a_unit_has_the_roles_of_its_class() {
             };
             let (class, mask) = (number("ID"), number("RolesMask"));
             let expected = [2, 4, 8].map(|bit| mask & bit != 0);
-            assert_eq!(
-                wow_ui_sim::lua_api::game_data::class_roles(class),
-                expected,
-                "class {class}"
-            );
+            let roles: (bool, bool, bool) = env
+                .eval(&format!(
+                    "A_Admin.SetPlayerClass({class}) return UnitGetAvailableRoles('player')"
+                ))
+                .unwrap();
+            assert_eq!([roles.0, roles.1, roles.2], expected, "class {class}");
         }
     }
     env.exec(
