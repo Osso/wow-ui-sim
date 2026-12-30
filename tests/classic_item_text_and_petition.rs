@@ -49,3 +49,45 @@ fn petition_frame_shows_the_charter_and_closes() {
         )
         .unwrap();
 }
+
+#[test]
+fn sign_button_adds_the_player_to_the_charter_once() {
+    stock_env()
+        .exec(
+            r#"
+            A_Admin.OpenPetition("guild", "Night Watch", "", 9, 9, "Aster", false, true, {"Birch"})
+            assert(PetitionFrameSignButton:IsShown() and PetitionFrameSignButton:IsEnabled())
+            PetitionFrameSignButton:Click()
+            assert(PetitionFrameMemberName2:GetText() == UnitName("player"))
+            assert(not CanSignPetition() and GetNumPetitionNames() == 2)
+            PetitionFrameSignButton:Click()
+            assert(GetNumPetitionNames() == 2)
+            "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn rename_dialog_renames_the_charter_of_its_owner() {
+    stock_env()
+        .exec(
+            r#"
+            local function dialog_parts()
+                local dialog = StaticPopup_FindVisible("RENAME_GUILD")
+                assert(dialog, "the rename button opens the dialog")
+                if dialog.GetEditBox then return dialog:GetEditBox(), dialog:GetButton1() end
+                return _G[dialog:GetName() .. "EditBox"], _G[dialog:GetName() .. "Button1"]
+            end
+            A_Admin.OpenPetition("guild", "Night Watch", "", 9, 9, UnitName("player"), true, false, {},
+                "Item-0-00000001")
+            PetitionFrameRenameButton:Click()
+            local edit_box, accept = dialog_parts()
+            edit_box:SetText("Day Watch")
+            accept:Click()
+            assert(not StaticPopup_FindVisible("RENAME_GUILD"))
+            assert(select(2, GetPetitionInfo()) == "Day Watch")
+            assert(PetitionFrameCharterName:GetText() == "Day Watch")
+            "#,
+        )
+        .unwrap();
+}
