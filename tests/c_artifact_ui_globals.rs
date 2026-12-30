@@ -1,3 +1,4 @@
+#![cfg(not(feature = "client-mists"))]
 //! Integration tests for the `C_ArtifactUI` artifact-bar surface registered
 //! in `src/c_api/c_artifact_ui.rs`.
 
