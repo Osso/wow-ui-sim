@@ -95,6 +95,10 @@ fn a_classic_client_does_not_receive_a_mainline_event() {
 #[test]
 fn advancing_the_manual_clock_delivers_queued_events() {
     let env = env();
+    // The first tick reports the usability of the seeded action bar.
+    env.fire_on_update(0.0).unwrap();
+    event_log::take(&env);
+
     env.exec("A_Admin.SetManualClock(0); C_FriendList.ShowFriends()")
         .unwrap();
     assert!(event_log::take(&env).is_empty());
