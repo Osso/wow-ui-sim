@@ -150,6 +150,13 @@ pub(super) fn register_c_currency_info(state: &mut LuaState) -> LuaResult<()> {
     }
     register_currency_containers_and_links(state, table_ref)?;
     register_war_mode_queries(state, table_ref)?;
+    #[cfg(classic_client_api)]
+    table_set_rust_fn_static(
+        state,
+        state.global,
+        "GetCurrencyLink",
+        c_currency_get_currency_link,
+    )?;
     #[cfg(feature = "client-mists")]
     table_set_rust_fn_static(
         state,
@@ -672,9 +679,9 @@ fn sync_token_frame_selection(state: &mut LuaState, frame: Val, row_key: i32) ->
 }
 
 fn c_currency_get_list_size(state: &mut LuaState) -> LuaResult<u32> {
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(any(modern_retail_api, feature = "client-mists"))]
     let size = borrow_state(state)?.currency_list.displayed_entries().len() as f64;
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+    #[cfg(not(any(modern_retail_api, feature = "client-mists")))]
     let size = currency_data::currency_list_size() as f64;
     state.push(Val::Num(size));
     Ok(1)
@@ -684,14 +691,14 @@ pub(crate) fn read_currency_list_entry(
     state: &LuaState,
     index: i32,
 ) -> LuaResult<Option<currency_data::CurrencyEntry>> {
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(any(modern_retail_api, feature = "client-mists"))]
     {
         Ok(borrow_state(state)?
             .currency_list
             .displayed_entry(index)
             .map(|(_, entry)| entry))
     }
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+    #[cfg(not(any(modern_retail_api, feature = "client-mists")))]
     {
         let _ = state;
         Ok(currency_data::get_currency_list_entry(index).copied())
@@ -702,6 +709,11 @@ pub(crate) fn read_currency_list_entry(
 fn set_currency_unused(state: &mut LuaState) -> LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
     let unused = bool::from_stack(state, 2)?;
+    mark_currency_unused(state, index, unused)
+}
+
+#[cfg(any(modern_retail_api, feature = "client-mists"))]
+fn mark_currency_unused(state: &LuaState, index: i32, unused: bool) -> LuaResult<u32> {
     let Some(entry) = read_currency_list_entry(state, index)? else {
         return Ok(0);
     };
@@ -711,7 +723,7 @@ fn set_currency_unused(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     if let Some(info) = sim.currency_info.get_mut(&entry.currency_id) {
         info.is_type_unused = unused;
-        #[cfg(feature = "client-wowforever")]
+        #[cfg(any(feature = "client-wowforever", feature = "client-mists"))]
         sim.currency_list.set_unused(entry.currency_id, unused);
     }
     Ok(0)
@@ -827,13 +839,9 @@ fn c_currency_get_list_link(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// `C_CurrencyInfo.GetCurrencyLink(type[, amount])`, published where the pinned
-/// APIDocumentation declares it (Retail, PTR, Forever). The optional amount is
+/// APIDocumentation declares it (Retail, PTR, Forever). The classic clients have it as a global. The optional amount is
 /// forwarded to the shared builder, zero when absent.
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-))]
+#[cfg(not(feature = "client-wrath"))]
 fn c_currency_get_currency_link(state: &mut LuaState) -> LuaResult<u32> {
     let currency_id = i32::from_stack(state, 1)?;
     let amount = Option::<i32>::from_stack(state, 2)?.unwrap_or(0);
@@ -901,7 +909,35 @@ pub(crate) fn register_mists_legacy_globals(state: &mut LuaState) -> LuaResult<(
         state.global,
         "SetCurrencyBackpack",
         set_mists_currency_backpack,
-    )
+    )?;
+    for (name, function) in [
+        (
+            "ExpandCurrencyList",
+            expand_mists_currency_list as rilua::RustFn,
+        ),
+        ("SetCurrencyUnused", set_mists_currency_unused),
+    ] {
+        table_set_rust_fn_static(state, state.global, name, function)?;
+    }
+    Ok(())
+}
+
+/// `ExpandCurrencyList(index, expand)` with 0 or 1.
+#[cfg(feature = "client-mists")]
+fn expand_mists_currency_list(state: &mut LuaState) -> LuaResult<u32> {
+    let index = read_mists_currency_index(state, "ExpandCurrencyList")?;
+    let expanded = read_mists_numeric_argument(state, 2, "ExpandCurrencyList")? != 0.0;
+    let mut sim = borrow_state_mut(state)?;
+    sim.currency_list.set_header_expanded(index, expanded);
+    Ok(0)
+}
+
+/// `SetCurrencyUnused(index, unused)` with 0 or 1.
+#[cfg(feature = "client-mists")]
+fn set_mists_currency_unused(state: &mut LuaState) -> LuaResult<u32> {
+    let index = read_mists_currency_index(state, "SetCurrencyUnused")?;
+    let unused = read_mists_numeric_argument(state, 2, "SetCurrencyUnused")? != 0.0;
+    mark_currency_unused(state, index, unused)
 }
 
 #[cfg(feature = "client-mists")]
@@ -950,12 +986,15 @@ fn get_mists_currency_list_info(state: &mut LuaState) -> LuaResult<u32> {
     let Some(display) = read_currency_list_display_info(state, &entry)? else {
         return Ok(0);
     };
-    let watched = mists_currency_is_watched(&*borrow_state(state)?, &entry);
+    let (watched, expanded) = {
+        let list = &borrow_state(state)?.currency_list;
+        (list.is_watched(&entry), list.header_expanded(index))
+    };
     let name = create_string(state, &display.name);
     let mut row = vec![
         name,
         Val::Bool(entry.is_header),
-        Val::Bool(entry.is_header_expanded),
+        Val::Bool(expanded),
         Val::Bool(display.is_type_unused),
         Val::Bool(watched),
     ];
@@ -1044,23 +1083,9 @@ fn update_currency_watch(state: &LuaState, currency_id: i32, watched: bool) -> L
         return Ok(());
     };
     info.is_show_in_backpack = watched;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(any(modern_retail_api, feature = "client-mists"))]
     sim.currency_list.set_watched(currency_id, watched);
-    #[cfg(feature = "client-mists")]
-    sim.mists_currency_watch_overrides
-        .insert(currency_id, watched);
     Ok(())
-}
-
-#[cfg(feature = "client-mists")]
-fn mists_currency_is_watched(
-    sim: &crate::lua_api::state::SimState,
-    entry: &currency_data::CurrencyEntry,
-) -> bool {
-    sim.mists_currency_watch_overrides
-        .get(&entry.currency_id)
-        .copied()
-        .unwrap_or(entry.is_show_in_backpack)
 }
 
 #[cfg(any(
@@ -1079,13 +1104,8 @@ pub(crate) fn read_backpack_currency_entry(
     let entries = (1..=currency_data::currency_list_size())
         .filter_map(currency_data::get_currency_list_entry)
         .filter(|entry| !entry.is_header);
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let entry = entries
         .filter(|entry| sim.currency_list.is_watched(entry))
-        .nth(offset);
-    #[cfg(feature = "client-mists")]
-    let entry = entries
-        .filter(|entry| mists_currency_is_watched(&sim, entry))
         .nth(offset);
     Ok(entry)
 }

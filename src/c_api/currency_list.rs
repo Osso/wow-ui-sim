@@ -1,12 +1,12 @@
 //! Currency display-list state. Catalog positions identify headers; Lua indices do not.
 use std::collections::HashMap;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(any(modern_retail_api, feature = "client-mists"))]
 use std::collections::HashSet;
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(any(modern_retail_api, feature = "client-mists"))]
 use crate::lua_api::globals::currency_data::{self, CurrencyEntry};
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(any(modern_retail_api, feature = "client-mists"))]
 pub(crate) type CurrencyListRow = (i32, CurrencyEntry);
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -47,11 +47,11 @@ pub struct CurrencyTransferTransaction {
 pub struct CurrencyListState {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub transfer_history: Option<Vec<CurrencyTransferTransaction>>,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(any(modern_retail_api, feature = "client-mists"))]
     collapsed_headers: HashSet<i32>,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(any(modern_retail_api, feature = "client-mists"))]
     watched_overrides: HashMap<i32, bool>,
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "client-wowforever", feature = "client-mists"))]
     unused_currencies: HashSet<i32>,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     filter: i32,
@@ -75,11 +75,11 @@ pub struct CurrencyListState {
 impl Default for CurrencyListState {
     fn default() -> Self {
         Self {
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            #[cfg(any(modern_retail_api, feature = "client-mists"))]
             collapsed_headers: HashSet::new(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            #[cfg(any(modern_retail_api, feature = "client-mists"))]
             watched_overrides: HashMap::new(),
-            #[cfg(feature = "client-wowforever")]
+            #[cfg(any(feature = "client-wowforever", feature = "client-mists"))]
             unused_currencies: HashSet::new(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             filter: 1,
@@ -152,7 +152,7 @@ impl CurrencyListState {
         }
     }
 
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(any(modern_retail_api, feature = "client-mists"))]
     pub(crate) fn is_watched(&self, entry: &CurrencyEntry) -> bool {
         self.watched_overrides
             .get(&entry.currency_id)
@@ -160,7 +160,7 @@ impl CurrencyListState {
             .unwrap_or(entry.is_show_in_backpack)
     }
 
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(any(modern_retail_api, feature = "client-mists"))]
     pub(crate) fn set_watched(&mut self, currency_id: i32, watched: bool) {
         self.watched_overrides.insert(currency_id, watched);
     }
@@ -174,7 +174,7 @@ impl CurrencyListState {
                 .any(|row| !row.is_header && row.currency_id == id)
     }
 
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(any(modern_retail_api, feature = "client-mists"))]
     pub(crate) fn displayed_entries(&self) -> Vec<CurrencyListRow> {
         let mut hidden_below_depth = None;
         self.ordered_entries()
@@ -194,24 +194,24 @@ impl CurrencyListState {
     }
 
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    fn account_entries(&self) -> impl Iterator<Item = CurrencyListRow> + '_ {
+        (currency_data::currency_list_size() + 1..).zip(self.projected_account_rows.iter().copied())
+    }
+
+    #[cfg(any(modern_retail_api, feature = "client-mists"))]
     fn ordered_entries(&self) -> Vec<CurrencyListRow> {
-        let mut rows: Vec<_> = (1..=currency_data::currency_list_size())
-            .filter_map(|index| {
-                currency_data::get_currency_list_entry(index).map(|entry| (index, *entry))
-            })
-            .collect();
-        for (offset, &entry) in self.projected_account_rows.iter().enumerate() {
-            rows.push((
-                currency_data::currency_list_size() + offset as i32 + 1,
-                entry,
-            ));
-        }
-        #[cfg(feature = "client-wowforever")]
+        let rows = (1..=currency_data::currency_list_size()).filter_map(|index| {
+            currency_data::get_currency_list_entry(index).map(|entry| (index, *entry))
+        });
+        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+        let rows = rows.chain(self.account_entries());
+        let rows: Vec<_> = rows.collect();
+        #[cfg(any(feature = "client-wowforever", feature = "client-mists"))]
         let rows = self.relocate_unused(rows);
         rows
     }
 
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "client-wowforever", feature = "client-mists"))]
     pub(crate) fn set_unused(&mut self, currency_id: i32, unused: bool) {
         if unused {
             self.unused_currencies.insert(currency_id);
@@ -220,7 +220,7 @@ impl CurrencyListState {
         }
     }
 
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "client-wowforever", feature = "client-mists"))]
     fn relocate_unused(&self, rows: Vec<CurrencyListRow>) -> Vec<CurrencyListRow> {
         let (mut active, mut unused): (Vec<_>, Vec<_>) = rows.into_iter().partition(|(_, row)| {
             row.is_header || !self.unused_currencies.contains(&row.currency_id)
@@ -236,19 +236,19 @@ impl CurrencyListState {
         active
     }
 
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(any(modern_retail_api, feature = "client-mists"))]
     pub(crate) fn displayed_entry(&self, index: i32) -> Option<CurrencyListRow> {
         let offset = usize::try_from(index.checked_sub(1)?).ok()?;
         self.displayed_entries().get(offset).copied()
     }
 
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(any(modern_retail_api, feature = "client-mists"))]
     pub(crate) fn header_expanded(&self, index: i32) -> bool {
         self.displayed_entry(index)
             .is_some_and(|(key, entry)| entry.is_header && !self.collapsed_headers.contains(&key))
     }
 
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(any(modern_retail_api, feature = "client-mists"))]
     pub(crate) fn set_header_expanded(&mut self, index: i32, expanded: bool) {
         let Some((key, entry)) = self.displayed_entry(index) else {
             return;

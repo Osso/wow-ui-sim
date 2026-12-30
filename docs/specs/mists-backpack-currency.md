@@ -7,6 +7,9 @@ The Mists legacy backpack-currency globals share watched flags with the currency
 - [x] `SetCurrencyBackpack(currencyListIndex, enable)` uses a 1-based currency-list index and treats numeric zero as disabled and nonzero as enabled.
 - [x] `GetBackpackCurrencyInfo(index)` accepts a numeric or numeric-convertible 1-based index and returns `name, count, icon, currencyID` for a watched slot (the icon is nil if the currency has none), or four nils for an empty or out-of-range slot.
 - [x] The getter reflects `SetCurrencyBackpack` changes and has no native three-slot cap.
+- [ ] `ExpandCurrencyList(index, expand)` closes (0) or opens a header of the list; the rows of a closed header have no index.
+- [ ] `SetCurrencyUnused(index, unused)` moves a currency below the header "Unused" at the end of the list, or back (place INFERRED from the Forever list).
+- [ ] `GetCurrencyLink(currencyID[, amount])` gives the link of the currency; Era and Anniversary have it too.
 - [x] The selected Mists TokenUI continues to display only its first three watched slots while the API can return a fourth.
 
 ## How it works
@@ -18,6 +21,7 @@ The Mists legacy backpack-currency globals share watched flags with the currency
 
 - `src/c_api/item_spell/c_currency.rs` — Mists watch-flag mutation, list projection and four-value legacy getter.
 - `src/lua_api/state_types/collections.rs` — per-currency `is_show_in_backpack` state projected by the currency API.
+- `src/c_api/currency_list.rs` — closed headers, watched and unused currencies.
 - `src/lua_api/env_init/mod.rs` — registers the Mists legacy globals after profile bootstrap.
 
 ## Tests asserting this spec

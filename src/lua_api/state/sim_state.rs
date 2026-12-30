@@ -1614,10 +1614,8 @@ pub struct SimState {
         HashMap<i32, crate::c_api::c_tooltip_info_currency::CurrencyTooltipInputs>,
     /// Explicit Wrath-only legacy categories; modern currency queries do not read this.
     pub wrath_currency: super::super::globals::real::wrath_currency::CurrencyListState,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(any(modern_retail_api, feature = "client-mists"))]
     pub currency_list: crate::c_api::currency_list::CurrencyListState,
-    #[cfg(feature = "client-mists")]
-    pub mists_currency_watch_overrides: HashMap<i32, bool>,
     /// Explicit (War Mode applies, limit once per tooltip) flags; no inferred catalog.
     pub currency_war_mode_bonus: HashMap<i32, (Option<bool>, Option<bool>)>,
     /// Explicit immediate reputation grants; no inferred currency/faction catalog.
