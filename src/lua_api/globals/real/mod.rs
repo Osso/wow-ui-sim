@@ -426,6 +426,8 @@ pub(crate) mod web_ticket;
 pub(crate) mod window_mode;
 pub use window_mode::WindowMode;
 #[cfg(any(feature = "client-wrath", classic_client_api))]
+pub(crate) mod classic_inventory_candidates;
+#[cfg(any(feature = "client-wrath", classic_client_api))]
 pub(crate) mod legacy_quest_log;
 pub(crate) mod spell_autocast;
 #[cfg(not(feature = "client-wrath"))]
@@ -448,7 +450,6 @@ pub(crate) mod wrath_friends;
 pub(crate) mod wrath_globals;
 pub(crate) mod wrath_guild_bank;
 pub(crate) mod wrath_guild_info;
-pub mod wrath_inventory_candidates;
 #[cfg(feature = "client-wrath")]
 pub mod wrath_item_socketing;
 #[cfg(feature = "client-wrath")]

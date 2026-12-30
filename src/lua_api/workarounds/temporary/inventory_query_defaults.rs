@@ -13,14 +13,6 @@ if IsArtifactRelicItem == nil then
 end
 "#;
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-const INVENTORY_SLOT_DEFAULT_LUA: &str = r#"
-if GetInventoryItemsForSlot == nil then
-    function GetInventoryItemsForSlot()
-    end
-end
-"#;
-
 // Retail and Forever publish the supplied item classification from Rust.
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const INVENTORY_QUERY_DEFAULTS_LUA: &str = r#"
@@ -33,10 +25,6 @@ end
 "#;
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
-        lua.exec(INVENTORY_SLOT_DEFAULT_LUA)?;
-    }
     #[cfg(not(feature = "retail-12-0-0"))]
     lua.exec(LEGACY_RELIC_QUERY_LUA)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
@@ -48,29 +36,6 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
 #[cfg(test)]
 mod tests {
     use crate::lua_api::WowLuaEnv;
-
-    #[test]
-    fn installs_unmodeled_inventory_items_for_slot_default() {
-        let env = WowLuaEnv::new().expect("lua env should initialize");
-
-        let function_type: String = env
-            .eval("return type(GetInventoryItemsForSlot)")
-            .expect("inventory slot lookup type probe should run");
-        assert_eq!(function_type, "function");
-
-        if !matches!(
-            crate::client_profile::ACTIVE,
-            crate::client_profile::ClientProfile::Wrath
-                | crate::client_profile::ClientProfile::Retail
-                | crate::client_profile::ClientProfile::Ptr
-                | crate::client_profile::ClientProfile::WowForever
-        ) {
-            let is_nil: bool = env
-                .eval("return GetInventoryItemsForSlot(1) == nil")
-                .expect("inventory slot lookup fallback probe should run");
-            assert!(is_nil);
-        }
-    }
 
     #[test]
     fn installs_unmodeled_profession_bag_default() {
@@ -91,24 +56,6 @@ mod tests {
             1
         };
         assert_eq!(result, ("function".to_string(), expected_returns));
-    }
-
-    #[test]
-    fn preserves_existing_inventory_items_for_slot_function() {
-        let env = WowLuaEnv::new().expect("lua env should initialize");
-        env.exec("function GetInventoryItemsForSlot() return 'existing' end")
-            .expect("fixture should install existing inventory slot lookup");
-
-        {
-            let mut lua = env.lua.borrow_mut();
-            super::apply_bootstrap(&mut lua).expect("inventory query defaults should apply");
-        }
-
-        let value: String = env
-            .eval("return GetInventoryItemsForSlot(1)")
-            .expect("inventory slot lookup preservation probe should run");
-
-        assert_eq!(value, "existing");
     }
 
     #[test]

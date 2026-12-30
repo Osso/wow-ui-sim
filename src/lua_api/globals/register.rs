@@ -544,7 +544,8 @@ fn register_actor_state_probes(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::real::player_languages::register_all(lua)?;
     super::unit_stats::register_all(lua)?;
     super::real::combat_stats::register_all(lua)?;
-    super::real::wrath_inventory_candidates::register_all(lua)?;
+    #[cfg(any(feature = "client-wrath", classic_client_api))]
+    super::real::classic_inventory_candidates::register_all(lua)?;
     super::real::wrath_relic_slot::register_all(lua)?;
     #[cfg(modern_retail_api)]
     super::real::forever_stat_contributions::register_all(lua)?;

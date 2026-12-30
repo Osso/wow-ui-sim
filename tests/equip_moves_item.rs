@@ -93,6 +93,44 @@ fn right_click_on_a_bag_weapon_shows_it_in_the_character_window() {
     assert_eq!(recorded_lua_errors(&env), Vec::<String>::new());
 }
 
+/// Mists: the popout button of a slot lists the items that the slot takes, and a click wears one.
+#[cfg(feature = "client-mists")]
+#[test]
+fn the_slot_flyout_lists_and_wears_a_carried_weapon() {
+    let env = vendor_env();
+    clear_recorded_lua_errors(&env);
+    env.exec(
+        r#"
+        A_Admin.ClearBags()
+        A_Admin.EquipItem(16, 25)
+        A_Admin.EquipItem(17, 876)
+        A_Admin.AddBagItem(0, 1, 1009)
+        A_Admin.AddBagItem(0, 2, 6948)
+        ToggleCharacter("PaperDollFrame")
+        EquipmentFlyoutPopoutButton_OnClick(CharacterMainHandSlot.popoutButton)
+        local found
+        for _, button in ipairs(EquipmentFlyoutFrame.buttons) do
+            if button:IsShown() and button.location < EQUIPMENTFLYOUT_FIRST_SPECIAL_LOCATION then
+                assert(not found, "only the carried weapon")
+                found = button
+            end
+        end
+        assert(found and EquipmentManager_GetItemInfoByLocation(found.location) == 1009)
+        found:Click()
+        "#,
+    )
+    .unwrap_or_else(|error| panic!("{error}"));
+    env.process_timers().unwrap();
+    env.exec(
+        r#"
+        assert(GetInventoryItemID("player", 16) == 1009, "main hand")
+        assert(C_Container.GetContainerItemID(0, 1) == 25, "the old weapon is in the bag")
+        "#,
+    )
+    .unwrap_or_else(|error| panic!("{error}"));
+    assert_eq!(recorded_lua_errors(&env), Vec::<String>::new());
+}
+
 /// Records the events of one right click; `ITEM_LOCKED` sees the lock.
 const LOCK_CYCLE: &str = r#"
     A_Admin.ClearBags()
