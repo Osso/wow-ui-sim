@@ -350,12 +350,12 @@ fn register_input_and_location(lua: &mut rilua::Lua) -> crate::Result<()> {
 }
 
 fn register_interaction_and_merchant_actions(lua: &mut rilua::Lua) -> crate::Result<()> {
-    // Retail/Forever byte-identical documentation blocks over shared host state.
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     {
         super::real::guild_invites::register_all(lua)?;
-        super::real::guild_membership::register_all(lua)?;
+        super::real::guild_rewards::register(lua)?;
     }
+    super::real::guild_membership::register_all(lua)?;
     super::real::death_release::register_all(lua)?;
     super::real::companions::register_all(lua)?;
     #[cfg(modern_retail_api)]

@@ -1083,7 +1083,6 @@ pub struct SimState {
     /// Sheath, follow, low-level raid, out-of-bounds and unit-control inputs.
     pub player_actions: crate::lua_api::globals::real::player_actions::PlayerActionState,
     /// Guild invite awaiting AcceptGuild/DeclineGuild (`A_Admin.OfferGuildInvite`).
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub pending_guild_invite:
         Option<crate::lua_api::globals::real::guild_membership::PendingGuildInvite>,
     /// `C_AchievementInfo.AreGuildAchievementsEnabled` input (INFERRED default true).

@@ -444,6 +444,9 @@ mod classic_relic_slot;
 #[path = "../classic_reputation_pane.rs"]
 mod classic_reputation_pane;
 
+#[path = "../classic_request_windows.rs"]
+mod classic_request_windows;
+
 #[path = "../classic_spellbook_sources.rs"]
 mod classic_spellbook_sources;
 

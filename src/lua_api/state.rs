@@ -1493,7 +1493,6 @@ macro_rules! build_empty_sim_state {
             totem_cannot_dismiss: BTreeSet::new(),
             death_release: Default::default(),
             player_actions: Default::default(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             pending_guild_invite: None,
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             guild_achievements_enabled: true,

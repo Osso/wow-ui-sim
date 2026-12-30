@@ -127,6 +127,27 @@ fn invite_duel_and_pvp_toggle_are_visible() {
 }
 
 #[test]
+fn guild_invite_dialog_joins_or_refuses() {
+    let env = env();
+    env.exec(
+        r#"
+        assert(IsPlayerInGuildFromGUID == nil, "3.3.5a does not have it")
+        for button, guild in ipairs({"Night Watch", false}) do
+            A_Admin.ClearGuild()
+            A_Admin.OfferGuildInvite({inviter = "Aster", guildName = "Night Watch",
+                guildAchievementPoints = 0, oldGuildName = "", isNewGuild = false,
+                rankName = "Initiate", numMembers = 12})
+            local dialog = assert(StaticPopup_FindVisible("GUILD_INVITE"))
+            _G[dialog:GetName() .. "Button" .. button]:Click()
+            assert(not StaticPopup_FindVisible("GUILD_INVITE"))
+            assert((GetGuildInfo("player") or false) == guild)
+        end
+    "#,
+    )
+    .unwrap();
+}
+
+#[test]
 fn loot_quality_color_is_a_complete_escape() {
     let env = env();
     env.exec(r#"assert(ITEM_QUALITY_COLORS[2].hex:match("^|cff%x%x%x%x%x%x$"), ITEM_QUALITY_COLORS[2].hex)"#)

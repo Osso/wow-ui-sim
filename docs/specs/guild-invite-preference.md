@@ -36,3 +36,10 @@ Independent verification reuses the 5/5 grouped proof, passes formatting, defaul
 ## Out of scope
 
 Invitation delivery, guild membership systems, all-settings or bag-preference fidelity, cross-process persistence, native coercion/initial-state proof, other-profile setter publication, rendered UI and undocumented events.
+
+## The invite itself
+
+- [ ] On every client `AcceptGuild` joins the offered guild and `DeclineGuild` removes the offer. The stock window is `GuildInviteFrame` (Retail, Forever, Mists) or the `GUILD_INVITE` dialog (Era, Anniversary, Wrath).
+- [ ] `UnitIsInMyGuild` exists on every client. `IsPlayerInGuildFromGUID` does not exist on 3.3.5a.
+
+Code: `src/lua_api/globals/real/guild_membership.rs`. Tests: `tests/player_actions_consumers.rs`, `tests/classic_request_windows.rs`, `tests/wrath_unit_menu_actions.rs`. Input: [server dialogs](../admin-api/server-dialogs.md).
