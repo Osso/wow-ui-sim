@@ -400,7 +400,6 @@ impl TalentState {
     }
 
     /// Go back to the committed ranks of the active config. False without staged changes.
-    #[cfg(modern_retail_api)]
     pub(crate) fn drop_staged_changes(&mut self) -> bool {
         let config_id = self.active_config_id;
         if !self.has_staged_changes(config_id) {
@@ -531,7 +530,6 @@ impl TalentState {
 
     /// Copy a loadout into the active config as staged changes. Returns the nodes with a higher
     /// rank, or `None` without a difference. Call `drop_staged_changes` first.
-    #[cfg(modern_retail_api)]
     pub(crate) fn stage_loadout(&mut self, loadout_id: i32) -> Option<Vec<u32>> {
         let mut loaded = self.committed_loadout_state(loadout_id)?.clone();
         let current = self.active_loadout_state();
@@ -573,7 +571,6 @@ impl TalentState {
             .collect()
     }
 
-    #[cfg(modern_retail_api)]
     pub(crate) fn commit_active_config(&mut self) {
         self.committed_config_states
             .insert(self.active_config_id, self.active_loadout_state());
@@ -622,7 +619,6 @@ fn is_legacy_node(node_id: u32) -> bool {
 
 /// The nodes whose loaded entry gets a higher rank. The client keeps the order of the saved
 /// entries (VERIFIED, 494). Our loadouts have no order, so this is the order of the node numbers.
-#[cfg(modern_retail_api)]
 fn raised_nodes(loaded: &TalentLoadoutState, current: &TalentLoadoutState) -> Vec<u32> {
     rank_change_ids(loaded, current)
         .union(&selection_change_ids(loaded, current))
@@ -641,7 +637,6 @@ fn raised_nodes(loaded: &TalentLoadoutState, current: &TalentLoadoutState) -> Ve
 }
 
 /// A selected entry of a node without ranks counts as one rank.
-#[cfg(modern_retail_api)]
 fn entry_rank(state: &TalentLoadoutState, node: u32) -> u32 {
     let ranks = state.node_ranks.get(&node).copied().unwrap_or(0);
     ranks.max(state.node_selections.contains_key(&node).into())
