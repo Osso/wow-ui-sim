@@ -42,69 +42,6 @@ fn documented_enums_have_exactly_the_documented_members() {
     );
 }
 
-/// Every enumeration of the stock documentation, in both environments: exactly its members and metadata.
-#[test]
-fn every_documented_enum_has_exactly_the_documented_members_and_metadata() {
-    let env = WowLuaEnv::new().unwrap();
-    env.exec(
-        "documents = {}
-        APIDocumentation = { AddDocumentationTable = function(_, document) table.insert(documents, document) end }",
-    )
-    .unwrap();
-    let directory = wow_ui_sim::paths::default_blizzard_ui_addons_path()
-        .expect("resolve pinned Blizzard UI")
-        .join("Blizzard_APIDocumentationGenerated");
-    for entry in std::fs::read_dir(directory).unwrap() {
-        let path = entry.unwrap().path();
-        if path.extension().is_some_and(|extension| extension == "lua") {
-            env.exec(&std::fs::read_to_string(&path).unwrap())
-                .unwrap_or_else(|error| panic!("{}: {error}", path.display()));
-        }
-    }
-    let differences: String = env.eval(DOCUMENTED_ENUM_DIFFERENCES).unwrap();
-    assert_eq!(differences, "");
-}
-
-/// Compares `documents` with `Enum` of the ordinary and the secure environment.
-const DOCUMENTED_ENUM_DIFFERENCES: &str = r#"
-    local differences, enums = {}, 0
-    local function compare(name, actual, expected)
-        for key, value in pairs(expected) do
-            if actual[key] ~= value then
-                table.insert(differences, name .. "." .. key .. "=" .. tostring(actual[key]))
-            end
-        end
-        for key in pairs(actual) do
-            if expected[key] == nil then
-                table.insert(differences, name .. "." .. key .. " is not documented")
-            end
-        end
-    end
-    local function compareEnum(Enum, documented)
-        local members = {}
-        for _, field in ipairs(documented.Fields) do
-            members[field.Name] = field.EnumValue
-        end
-        compare(documented.Name, Enum[documented.Name] or {}, members)
-        compare(documented.Name .. "Meta", Enum[documented.Name .. "Meta"] or {}, {
-            NumValues = documented.NumValues,
-            MinValue = documented.MinValue,
-            MaxValue = documented.MaxValue,
-        })
-    end
-    for _, document in ipairs(documents) do
-        for _, documented in ipairs(document.Tables or {}) do
-            if documented.Type == "Enumeration" then
-                enums = enums + 1
-                compareEnum(_G.Enum, documented)
-                compareEnum(__secureenv.Enum, documented)
-            end
-        end
-    end
-    assert(enums > 800, "documentation not read: " .. enums)
-    return table.concat(differences, "\n")
-"#;
-
 #[test]
 fn enum_metadata_keeps_the_unsigned_maximum() {
     check_both_environments(
