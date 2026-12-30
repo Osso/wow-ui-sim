@@ -118,7 +118,7 @@ fn securecallmethod_uses_raw_lookup_and_reports_raw_failures() {
 fn securecallmethod_raises_type_errors_for_wrong_arguments() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
-        r#"
+        r##"
         local function rejects(expected, call)
             local ok, message = pcall(call)
             expected = "bad argument " .. expected
@@ -132,7 +132,7 @@ fn securecallmethod_raises_type_errors_for_wrong_arguments() {
             function() securecallmethod({}) end)
         rejects("#2 to 'securecallmethod' (string expected, got number)",
             function() securecallmethod({ [1] = print }, 1) end)
-        "#,
+        "##,
     )
     .unwrap();
 }
