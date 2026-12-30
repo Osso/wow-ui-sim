@@ -139,6 +139,8 @@ fn tree_info_has_only_the_keys_of_the_client() {
             672,
             "ID=672,cannotRefund=false,gates=table,hideSingleRankNumbers=true,titleText=Skyriding",
         )
+    } else if cfg!(not(feature = "client-retail")) {
+        (672, "ID=672,gates=table,hideSingleRankNumbers=true")
     } else {
         (
             672,
