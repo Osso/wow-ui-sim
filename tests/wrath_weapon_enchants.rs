@@ -37,3 +37,24 @@ fn off_hand_enchant_starts_at_the_fourth_value() {
         env.eval("return GetWeaponEnchantInfo()").unwrap();
     assert_eq!(values, (false, 0.0, 0.0, true, 30000.0, 4.0));
 }
+
+#[test]
+fn right_click_removes_the_enchant_of_the_main_hand() {
+    let env = common::panel_fixtures::setup_env();
+    env.state().borrow_mut().weapon_enchants[0].push(WeaponEnchant {
+        enchant_type: TEMPORARY_ENCHANT_TYPE,
+        time_left: 30000.0,
+        charges: 4,
+        enchant_id: 43,
+        icon_id: 1,
+    });
+    env.exec(
+        r#"
+        TemporaryEnchantFrame_OnUpdate(TemporaryEnchantFrame, 0)
+        assert(TempEnchant1:IsShown() and TempEnchant1:GetID() == 16)
+        TempEnchant1:Click("RightButton")
+        assert(not GetWeaponEnchantInfo())
+        "#,
+    )
+    .expect("the original buff button cancels the enchant");
+}

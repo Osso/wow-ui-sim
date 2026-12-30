@@ -4,6 +4,7 @@
 
 use crate::classic_bags_bank::classic_env;
 use crate::common::panel_fixtures::recorded_lua_errors;
+use wow_ui_sim::c_api::weapon_enchants::{TEMPORARY_ENCHANT_TYPE, WeaponEnchant};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 /// `Dialog(which)` is the shown dialog; `MenuRow(which, unit, text)` opens the unit menu and gives
@@ -279,6 +280,41 @@ fn spell_confirmation_dialogs_answer_the_prompt() {
         Queue(403, kind.SimpleWarning)
         Dialog("SPELL_CONFIRMATION_WARNING"):GetButton1():Click()
         assert(#GetSpellConfirmationPromptsInfo() == 0, "warning confirmed")
+        "#,
+    );
+}
+
+/// A right click on the buff button of a weapon enchant removes that enchant only.
+#[test]
+fn right_click_removes_a_weapon_enchant() {
+    let env = env();
+    {
+        let mut state = env.state().borrow_mut();
+        for slot in &mut state.weapon_enchants[..2] {
+            slot.push(WeaponEnchant {
+                enchant_type: TEMPORARY_ENCHANT_TYPE,
+                time_left: 60_000.0,
+                charges: 1,
+                enchant_id: 42,
+                icon_id: 1,
+            });
+        }
+    }
+    run(
+        &env,
+        r#"
+        A_Admin.FireEvent("WEAPON_ENCHANT_CHANGED")
+        local function EnchantButton(slot)
+            for _, button in ipairs(BuffFrame.auraFrames) do
+                if button:IsShown() and button.auraType == "TempEnchant" and button:GetID() == slot then
+                    return button
+                end
+            end
+        end
+        assert(EnchantButton(16) and EnchantButton(17), "one button for each weapon")
+        EnchantButton(17):Click("RightButton")
+        assert(EnchantButton(16) and not EnchantButton(17))
+        assert(GetWeaponEnchantInfo() and not select(5, GetWeaponEnchantInfo()))
         "#,
     );
 }

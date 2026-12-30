@@ -1,12 +1,12 @@
 //! Weapon enchant snapshots shared by C_Item and the legacy temporary-enchant query.
 
-use crate::lua_api::methods::borrow_state;
+use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 #[cfg(modern_retail_api)]
-use crate::lua_api::methods::{
-    borrow_state_mut, create_string, create_table, table_set, table_set_num,
-};
+use crate::lua_api::methods::{create_string, create_table, table_set, table_set_num};
+use crate::lua_api::script_helpers::fire_named_event_state;
+use crate::lua_bridge::FromStack;
 #[cfg(modern_retail_api)]
-use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
+use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::api::LuaApiMut;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -26,6 +26,8 @@ pub struct WeaponEnchant {
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     LuaApiMut::register_function(state, "GetWeaponEnchantInfo", legacy_info)?;
+    #[cfg(not(modern_retail_api))]
+    LuaApiMut::register_function(state, "CancelItemTempEnchantment", cancel_legacy_enchant)?;
     #[cfg(modern_retail_api)]
     if matches!(
         crate::client_profile::ACTIVE,
@@ -38,6 +40,33 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         table_set_rust_fn_static(state, spell, "CancelItemTempEnchantment", cancel_enchant)?;
     }
     Ok(())
+}
+
+/// `CancelItemTempEnchantment(slot)` of the buff buttons: main hand 1, off hand 2, ranged 3
+/// (BuffFrame.lua:485 of Wrath, :908 of the Classic clients).
+#[cfg(not(modern_retail_api))]
+fn cancel_legacy_enchant(state: &mut LuaState) -> LuaResult<u32> {
+    match usize::try_from(i32::from_stack(state, 1)? - 1) {
+        Ok(slot) => remove_temporary(state, slot),
+        Err(_) => Ok(0),
+    }
+}
+
+/// Permanent enchants and other slots are untouched. INFERRED: a removal reports
+/// WEAPON_ENCHANT_CHANGED.
+pub(super) fn remove_temporary(state: &mut LuaState, slot: usize) -> LuaResult<u32> {
+    let removed = borrow_state_mut(state)?
+        .weapon_enchants
+        .get_mut(slot)
+        .is_some_and(|enchants| {
+            let before = enchants.len();
+            enchants.retain(|enchant| enchant.enchant_type != TEMPORARY_ENCHANT_TYPE);
+            enchants.len() != before
+        });
+    if removed {
+        fire_named_event_state(state, "WEAPON_ENCHANT_CHANGED", &[]);
+    }
+    Ok(0)
 }
 
 #[cfg(modern_retail_api)]

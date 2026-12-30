@@ -169,30 +169,13 @@ fn weapon_enchant_slot(inventory_slot: i32) -> Option<usize> {
     }
 }
 
-/// Removes temporary enchants from a weapon slot; permanent enchants and other
-/// slots are untouched. INFERRED: a removal reports WEAPON_ENCHANT_CHANGED.
+/// Removes the temporary enchants of a weapon slot.
 #[cfg(feature = "temporary-enchant-cancel")]
 fn cancel_temporary_enchantment(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(weapon_slot) = weapon_enchant_slot(i32::from_stack(state, 1)?) else {
-        return Ok(0);
-    };
-    let removed = {
-        let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
-        let enchants = &mut sim.weapon_enchants[weapon_slot];
-        let before = enchants.len();
-        enchants.retain(|enchant| {
-            enchant.enchant_type != super::weapon_enchants::TEMPORARY_ENCHANT_TYPE
-        });
-        enchants.len() != before
-    };
-    if removed {
-        crate::lua_api::script_helpers::fire_named_event_state(
-            state,
-            "WEAPON_ENCHANT_CHANGED",
-            &[],
-        );
+    match weapon_enchant_slot(i32::from_stack(state, 1)?) {
+        Some(slot) => super::weapon_enchants::remove_temporary(state, slot),
+        None => Ok(0),
     }
-    Ok(0)
 }
 
 /// `TemporaryItemEnchantInfo` for the slot's temporary enchant, or nothing.
