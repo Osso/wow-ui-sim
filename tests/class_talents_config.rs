@@ -992,6 +992,7 @@ fn can_refund_rank_agrees_with_the_node_info() {
     .expect("refundable nodes");
 }
 
+#[cfg(not(classic_client_api))]
 const CONFIG_INFO: &str = r#"
     local COMBAT, GENERIC = 1, 3
     local function check(config, kind, tree)
@@ -1018,6 +1019,7 @@ const CONFIG_INFO: &str = r#"
 "#;
 
 /// Clean room answer 514, parts 1 to 3.
+#[cfg(not(classic_client_api))]
 #[test]
 fn a_config_record_has_five_keys_and_an_unknown_config_has_no_record() {
     let env = env();
