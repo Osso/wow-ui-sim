@@ -16,11 +16,11 @@ Each socket of an item has a line of type 3 (`GemSocket`) after the stats and re
 - The text of a gem line is "". The client shows the enchantment of the gem in a color code, then its condition. The simulator has no gem enchantments with amounts.
 - The socket bonus line, and sockets that an enchantment or a bonus added.
 - Wrath: a gem field with an unknown enchantment ID reads as an empty socket ([item-attachments](item-attachments.md)).
-- Mists: the exact place and size of the picture (INFERRED from Wrath), and the picture on the row before when the global string is missing.
+- Mists: the picture on the row before when the global string is missing. Place and size of the picture are those of `AddTexture` (`template_textures.rs`, clean room answer 337; Era and Anniversary INFERRED).
 
 ## Implementation
 
-- `src/c_api/socket_types.rs`, `src/lua_api/globals/missing_surface/tooltip_info/socket_lines.rs`, `src/lua_api/frame/methods/widgets/tooltip/row_textures.rs`.
+- `src/c_api/socket_types.rs`, `src/lua_api/globals/missing_surface/tooltip_info/socket_lines.rs`, `src/lua_api/frame/methods/widgets/tooltip/row_textures.rs` (Wrath) and `template_textures.rs` (Mists, Era, Anniversary).
 
 ## Tests
 
