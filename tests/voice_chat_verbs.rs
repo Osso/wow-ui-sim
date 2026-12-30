@@ -2,7 +2,6 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-#[cfg(not(feature = "client-ptr"))]
 use crate::common::event_log;
 
 fn env() -> WowLuaEnv {
