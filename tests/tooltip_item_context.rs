@@ -146,7 +146,7 @@ const ASSERTIONS: &str = r#"
             local texts = {}
             for i,line in ipairs(data.lines) do texts[i] = line.leftText end
             data.lines[2].leftText = ITBase.lines[2].leftText
-            data.lines[4].leftText = ITBase.lines[4].leftText
+            data.lines[5].leftText = ITBase.lines[5].leftText
             for i=6,9 do data.lines[i].leftText = ITBase.lines[i].leftText end
             ITEqual(data, ITBase)
             for i,line in ipairs(data.lines) do line.leftText = texts[i] end
