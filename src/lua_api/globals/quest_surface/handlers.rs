@@ -468,7 +468,7 @@ fn quest_type_of(log: &QuestLogState, quest_id: i32) -> Option<i32> {
 
 /// The first result of `GetQuestTagInfo`; these clients have no `C_QuestLog.GetQuestType`.
 #[cfg(classic_client_api)]
-fn quest_type_of(log: &QuestLogState, quest_id: i32) -> Option<i32> {
+pub(super) fn quest_type_of(log: &QuestLogState, quest_id: i32) -> Option<i32> {
     let quest = log.entries.iter().find(|quest| quest.quest_id == quest_id);
     quest?.tag_id
 }

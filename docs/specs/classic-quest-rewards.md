@@ -45,6 +45,7 @@ Reward getters and the NPC quest window of the stock quest frames of Mists, Era 
 - [ ] `SelectQuestLogEntry` on the zone header keeps the selection; on an unknown row it clears it. The stock header click can thus collapse the header and, on the second click, expand it. INFERRED.
 - [ ] `CollapseQuestHeader(row)` and `ExpandQuestHeader(row)` take the row of the zone header, or 0 for all headers, and send `QUEST_LOG_UPDATE`. A collapsed header keeps its own row. `GetNumQuestLogEntries` then counts no quest rows, the quest count stays, and the header reports `isCollapsed`.
 - [ ] A quest under a collapsed header stays watched. It keeps an index after the row count, which the stock tracker reads (`Wrath/WatchFrame.lua:179`). `GetQuestSortIndex(row)` returns the header row of a quest.
+- [ ] `GetQuestTagInfo(questID)` gives the tag ID and its name, nothing for a quest without a tag (VERIFIED, clean-room answer 377: the first value is the tag ID of the quest record; INFERRED: the English names). No world quest values. `C_QuestLog.GetQuestInfo(questID)` gives the title. `GetQuestPOILeaderBoard(index, row)` is the objective of that row (INFERRED: same order). The globals `GetSuperTrackedQuestID` and `SetSuperTrackedQuestID` are those of `C_SuperTrack`.
 - [ ] The zone header reports `isOnMap` while the log has a quest, as the quest rows do. The stock Mists map collapses each other header at world entry (`Wrath/QuestMapFrame.lua:366`). INFERRED.
 - [ ] `displayQuestID` of `GetQuestLogTitle` is a boolean: the CVar `displayQuestID` that the stock map reads (`Wrath/QuestMapFrame.lua:907`). It is false when the CVar has no value. INFERRED.
 - [ ] `AddQuestWatch(row)` and `RemoveQuestWatch(row)`, and `C_QuestLog` with a quest ID, change the watch list and send `QUEST_WATCH_LIST_CHANGED(questID, added)`. Only a quest of the log can be watched. Abandon and turn-in remove the watch. Watches keep the order in which they were added.
@@ -61,17 +62,17 @@ Reward getters and the NPC quest window of the stock quest frames of Mists, Era 
 |---|---|---|
 | `GetNumQuestLogRewardCurrencies([questID])` | Mists, Era, Anniversary | count |
 | `GetQuestLogRewardCurrencyInfo(index [, questID])` | Mists, Era, Anniversary | name, texture, amount, currencyID, quality |
-| `GetNumRewardCurrencies()` | Mists | count of the dialog quest |
-| `GetQuestCurrencyInfo(type, index)` | Mists | name, texture, amount, quality |
-| `GetQuestCurrencyID(type, index)` | Mists | currencyID |
-| `GetMaxRewardCurrencies()` | Mists | 4 (INFERRED) |
+| `GetNumRewardCurrencies()` | Mists, Era, Anniversary | count of the dialog quest |
+| `GetQuestCurrencyInfo(type, index)` | Mists, Era, Anniversary | name, texture, amount, quality |
+| `GetQuestCurrencyID(type, index)` | Mists, Era, Anniversary | currencyID |
+| `GetMaxRewardCurrencies()` | Mists, Era, Anniversary | 4 (INFERRED) |
 
 - [ ] A missing row returns nothing. The `required` type has no rows.
 - [ ] Wrath stock frames call no currency getter, so Wrath has none.
 
 ### Values that the stock reward panel reads
 
-- [ ] Mists: `GetRewardArenaPoints`, `GetQuestLogRewardArenaPoints`, `GetRewardTalentPoints` and `GetQuestLogRewardTalents` give the values of the selected quest, 0 by default.
+- [ ] `GetRewardArenaPoints`, `GetQuestLogRewardArenaPoints`, `GetRewardTalentPoints` and `GetQuestLogRewardTalents` give the values of the selected quest, 0 by default.
 - [ ] Mists, Era and Anniversary do not have `ProcessQuestLogRewardFactions`. VERIFIED: the Mists 5.5.4.70631 and Era 1.15.9.70576 client images do not contain the name; INFERRED for Anniversary. `Vanilla/QuestInfo.lua:476` and `TBC/QuestInfo.lua:476` call it only for a template with `questLog`. The loaded files display only `QUEST_TEMPLATE_REWARD` and `QUEST_TEMPLATE_DETAIL` (`Classic/QuestFrame.lua:133`, `:761`), which have none. The quest log window fills its own buttons (`QuestFrameItems_Update`).
 
 ### Reward spell (Wrath)

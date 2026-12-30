@@ -157,10 +157,6 @@ if rawget(_G, "GetQuestLogPushable") == nil then
   function GetQuestLogPushable() return false end
 end
 
-if rawget(_G, "GetQuestTagInfo") == nil then
-  function GetQuestTagInfo(idx) return nil end
-end
-
 if rawget(_G, "GetQuestTimers") == nil then
   function GetQuestTimers() end
 end

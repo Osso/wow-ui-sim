@@ -92,6 +92,13 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     for &(name, function) in METHODS {
         table_set_rust_fn_static(state, namespace, name, function)?;
     }
+    #[cfg(classic_client_api)]
+    {
+        // WorldQuestDataProvider.lua of the classic clients.
+        let global = state.global;
+        table_set_rust_fn_static(state, global, "GetSuperTrackedQuestID", quest_id)?;
+        table_set_rust_fn_static(state, global, "SetSuperTrackedQuestID", set_quest)?;
+    }
     if ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(state, namespace, "SetSuperTrackedMapPin", set_map_pin)?;
         table_set_rust_fn_static(state, namespace, "SetSuperTrackedVignette", set_vignette)?;

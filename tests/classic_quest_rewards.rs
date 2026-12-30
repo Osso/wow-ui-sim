@@ -139,6 +139,47 @@ fn an_unknown_currency_is_refused() {
     );
 }
 
+/// The stock map tooltip names the type of a dungeon quest.
+#[test]
+fn the_quest_tag_gives_its_id_and_name() {
+    let (env, currency) = env_with_rewards();
+    for (tag, tag_id, name) in [(None, "nil", "nil"), (Some(81), "81", "'Dungeon'")] {
+        let set_tag = |quest: &mut wow_ui_sim::lua_api::state::QuestLogEntry| quest.tag_id = tag;
+        env.state()
+            .borrow_mut()
+            .quest_log_entries
+            .entries
+            .iter_mut()
+            .filter(|quest| quest.quest_id == QUEST as i32)
+            .for_each(set_tag);
+        run(
+            &env,
+            &format!(
+                r#"
+                local tagID, tagName, worldQuestType = GetQuestTagInfo({QUEST})
+                assert(tagID == {tag_id} and tagName == {name} and worldQuestType == nil)
+                local markup = QuestUtils_GetQuestTypeTextureMarkupString({QUEST})
+                assert((markup ~= nil) == (tagID ~= nil))
+                "#
+            ),
+        );
+    }
+    run(
+        &env,
+        &format!(
+            r#"
+            assert(C_QuestLog.GetQuestInfo({QUEST}) == 'Supplied rewards')
+            assert(C_QuestLog.GetQuestInfo(4000000) == nil)
+            assert(GetNumRewardCurrencies() == 1)
+            assert(GetQuestCurrencyID('reward', 1) == {currency})
+            assert(select(3, GetQuestCurrencyInfo('reward', 1)) == {AMOUNT})
+            SetSuperTrackedQuestID({QUEST})
+            assert(GetSuperTrackedQuestID() == {QUEST})
+            "#
+        ),
+    );
+}
+
 /// Only the Mists frames make currency reward buttons.
 #[cfg(feature = "client-mists")]
 #[test]

@@ -9,15 +9,11 @@ use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, RustFn, Val};
 
-const LOG_GLOBALS: &[(&str, RustFn)] = &[
+/// The dialog quest and the quest log quest are both the selected quest. The Era frames read only
+/// the log rows.
+const GLOBALS: &[(&str, RustFn)] = &[
     ("GetNumQuestLogRewardCurrencies", count_log_currencies),
     ("GetQuestLogRewardCurrencyInfo", log_currency_info),
-];
-
-/// Only the Mists frames call these: the dialog currency rows, and the values
-/// that the reward panel reads before it makes any row. The dialog quest and the
-/// quest log quest are both the selected quest.
-const MISTS_GLOBALS: &[(&str, RustFn)] = &[
     ("GetNumRewardCurrencies", count_dialog_currencies),
     ("GetQuestCurrencyInfo", dialog_currency_info),
     ("GetQuestCurrencyID", dialog_currency_id),
@@ -33,12 +29,13 @@ const MISTS_GLOBALS: &[(&str, RustFn)] = &[
 const MAX_REWARD_CURRENCIES: f64 = 4.0;
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
-    let mists: &[(&str, RustFn)] = match ACTIVE {
-        ClientProfile::Mists => MISTS_GLOBALS,
-        ClientProfile::Era | ClientProfile::Anniversary => &[],
-        _ => return Ok(()),
-    };
-    for (name, func) in LOG_GLOBALS.iter().chain(mists) {
+    if !matches!(
+        ACTIVE,
+        ClientProfile::Mists | ClientProfile::Era | ClientProfile::Anniversary
+    ) {
+        return Ok(());
+    }
+    for (name, func) in GLOBALS {
         LuaApiMut::register_function(lua, name, *func)?;
     }
     Ok(())

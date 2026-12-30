@@ -1,10 +1,12 @@
-//! The quest-watch list and the log header of Mists, Era and Anniversary
+//! The quest-watch list, the log header and the quest tag of Mists, Era and Anniversary
 //! (docs/specs/classic-quest-rewards.md).
 
-use super::{SurfaceFn, handlers::selected_quest_id};
+use super::SurfaceFn;
+use super::handlers::{quest_title_for_id, quest_type_of, selected_quest_id};
+use super::legacy_globals::get_quest_log_leaderboard;
 use crate::c_api::c_quest_log::quest_at_log_index;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::sim_substates::QuestLogState;
 use crate::lua_bridge::FromStack;
 use rilua::{LuaResult, Val, vm::state::LuaState};
@@ -15,7 +17,53 @@ pub(super) const GLOBALS: &[(&str, SurfaceFn)] = &[
     ("RemoveQuestWatch", remove_quest_watch),
     ("CollapseQuestHeader", collapse_quest_header),
     ("ExpandQuestHeader", expand_quest_header),
+    // The objective by its index in the map area. INFERRED: the area of a quest has all its
+    // objectives in the order of the log.
+    ("GetQuestPOILeaderBoard", get_quest_log_leaderboard),
+    ("GetQuestTagInfo", quest_tag),
 ];
+
+/// `C_QuestLog.GetQuestInfo(questID)`: the title, nil for a quest that the client does not know.
+pub(super) fn quest_title(state: &mut LuaState) -> LuaResult<u32> {
+    let quest_id = i32::from_stack(state, 1)?;
+    let Some(title) = quest_title_for_id(state, quest_id)? else {
+        return Ok(0);
+    };
+    let title = create_string(state, &title);
+    state.push(title);
+    Ok(1)
+}
+
+/// `GetQuestTagInfo(questID)`: `tagID, tagName`, nothing for a quest without a tag. The world quest
+/// values that follow stay nil: no classic client has a world quest.
+fn quest_tag(state: &mut LuaState) -> LuaResult<u32> {
+    let quest_id = i32::from_stack(state, 1)?;
+    let tag_id = quest_type_of(&borrow_state(state)?.quest_log_entries, quest_id);
+    let Some((tag_id, name)) = tag_id.and_then(|id| Some((id, tag_name(id)?))) else {
+        return Ok(0);
+    };
+    let name = create_string(state, name);
+    state.push(Val::Num(f64::from(tag_id)));
+    state.push(name);
+    Ok(2)
+}
+
+/// The tags of `Enum.QuestTag`. INFERRED: the English names of the client table.
+fn tag_name(tag_id: i32) -> Option<&'static str> {
+    Some(match tag_id {
+        1 => "Group",
+        41 => "PvP",
+        62 => "Raid",
+        81 => "Dungeon",
+        83 => "Legendary",
+        85 => "Heroic",
+        88 => "Raid (10)",
+        89 => "Raid (25)",
+        98 => "Scenario",
+        102 => "Account",
+        _ => return None,
+    })
+}
 
 fn add_quest_watch(state: &mut LuaState) -> LuaResult<u32> {
     let quest_id = row_quest_id(state)?;
