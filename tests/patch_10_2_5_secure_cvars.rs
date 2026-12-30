@@ -54,7 +54,7 @@ if expectAccepted then
     assert(C_CVar.GetCVar(name) == '1', name .. ': namespace read after accepted write')
     assert(GetCVar(writeName) == '1', name .. ': case-normalized read after accepted write')
     assert(count == 1, name .. ': accepted write must notify once')
-    assert(observedName == writeName and observedValue == '1', name .. ': accepted event payload')
+    assert(observedName == name and observedValue == '1', name .. ': accepted event payload')
     assert(observedRead == '1', name .. ': event must observe committed value')
 else
     assert(type(result) == 'string', name .. ': denial must report an error string')
