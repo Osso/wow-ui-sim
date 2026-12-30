@@ -8,7 +8,7 @@ const ROOT: &str = "Blizzard_ActionBar";
 
 post_wrath_ui_fixture! {
 #[test]
-fn spell_alert_show_starts_birth_then_loop_and_hide_stops_both() {
+fn spell_alert_show_starts_birth_then_loop_and_the_loop_survives_hide() {
     test_timeout! {
     with_blizzard_addon_startup_shape(&[ROOT], &[], |env, _loaded| {
         create_spell_alert_button(env);
@@ -138,5 +138,8 @@ fn assert_alert_animations_stopped(env: &WowLuaEnv) {
     assert!(!has_alert, "HideAlert must clear the active alert");
     assert!(!alert_shown, "HideAlert must hide the alert frame");
     assert!(!start_playing, "HideAlert must stop ProcStartAnim");
-    assert!(!loop_playing, "alert OnHide must stop ProcLoop");
+    // The stock XML has two `<OnHide>` tags, `method="OnHide"` and then `method="OnShow"`. VERIFIED
+    // (clean-room 527): the last one replaces the first, so the stop in the stock `OnHide` never runs,
+    // and hiding a frame does not stop its groups.
+    assert!(loop_playing, "no script stops ProcLoop on hide");
 }
