@@ -8644,7 +8644,8 @@
         {
           "kind": "source",
           "reference": "git:47d462128337c2edff7ff35a2c5de7e4ce292534:src/lua_api/workarounds/temporary/encounter_state.rs",
-          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified."
+          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified.",
+          "source_hash": "e56ca5c9b909735870d5f5a0df0e509611c4664bdb88be4eb3e771b4743fe643"
         }
       ],
       "tests": [],
@@ -8671,7 +8672,8 @@
         {
           "kind": "source",
           "reference": "git:47d462128337c2edff7ff35a2c5de7e4ce292534:src/lua_api/workarounds/temporary/encounter_state.rs",
-          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified."
+          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified.",
+          "source_hash": "e56ca5c9b909735870d5f5a0df0e509611c4664bdb88be4eb3e771b4743fe643"
         }
       ],
       "tests": [],
@@ -8698,7 +8700,8 @@
         {
           "kind": "source",
           "reference": "git:47d462128337c2edff7ff35a2c5de7e4ce292534:src/lua_api/workarounds/temporary/encounter_state.rs",
-          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified."
+          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified.",
+          "source_hash": "e56ca5c9b909735870d5f5a0df0e509611c4664bdb88be4eb3e771b4743fe643"
         }
       ],
       "tests": [],
@@ -8725,7 +8728,8 @@
         {
           "kind": "source",
           "reference": "git:47d462128337c2edff7ff35a2c5de7e4ce292534:src/lua_api/workarounds/temporary/encounter_state.rs",
-          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified."
+          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified.",
+          "source_hash": "e56ca5c9b909735870d5f5a0df0e509611c4664bdb88be4eb3e771b4743fe643"
         }
       ],
       "tests": [],
@@ -8752,7 +8756,8 @@
         {
           "kind": "source",
           "reference": "git:47d462128337c2edff7ff35a2c5de7e4ce292534:src/lua_api/workarounds/temporary/encounter_state.rs",
-          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified."
+          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified.",
+          "source_hash": "e56ca5c9b909735870d5f5a0df0e509611c4664bdb88be4eb3e771b4743fe643"
         }
       ],
       "tests": [],
@@ -8779,7 +8784,8 @@
         {
           "kind": "source",
           "reference": "git:47d462128337c2edff7ff35a2c5de7e4ce292534:src/lua_api/workarounds/temporary/encounter_state.rs",
-          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified."
+          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified.",
+          "source_hash": "e56ca5c9b909735870d5f5a0df0e509611c4664bdb88be4eb3e771b4743fe643"
         }
       ],
       "tests": [],
@@ -8806,7 +8812,8 @@
         {
           "kind": "source",
           "reference": "git:47d462128337c2edff7ff35a2c5de7e4ce292534:src/lua_api/workarounds/temporary/encounter_state.rs",
-          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified."
+          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified.",
+          "source_hash": "e56ca5c9b909735870d5f5a0df0e509611c4664bdb88be4eb3e771b4743fe643"
         }
       ],
       "tests": [],
@@ -8833,7 +8840,8 @@
         {
           "kind": "source",
           "reference": "git:47d462128337c2edff7ff35a2c5de7e4ce292534:src/lua_api/workarounds/temporary/encounter_state.rs",
-          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified."
+          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified.",
+          "source_hash": "e56ca5c9b909735870d5f5a0df0e509611c4664bdb88be4eb3e771b4743fe643"
         }
       ],
       "tests": [],
@@ -8860,7 +8868,8 @@
         {
           "kind": "source",
           "reference": "git:47d462128337c2edff7ff35a2c5de7e4ce292534:src/lua_api/workarounds/temporary/encounter_state.rs",
-          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified."
+          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified.",
+          "source_hash": "e56ca5c9b909735870d5f5a0df0e509611c4664bdb88be4eb3e771b4743fe643"
         }
       ],
       "tests": [],
@@ -8887,7 +8896,8 @@
         {
           "kind": "source",
           "reference": "git:47d462128337c2edff7ff35a2c5de7e4ce292534:src/lua_api/workarounds/temporary/encounter_state.rs",
-          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified."
+          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified.",
+          "source_hash": "e56ca5c9b909735870d5f5a0df0e509611c4664bdb88be4eb3e771b4743fe643"
         }
       ],
       "tests": [],
@@ -8914,7 +8924,8 @@
         {
           "kind": "source",
           "reference": "git:47d462128337c2edff7ff35a2c5de7e4ce292534:src/lua_api/workarounds/temporary/encounter_state.rs",
-          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified."
+          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified.",
+          "source_hash": "e56ca5c9b909735870d5f5a0df0e509611c4664bdb88be4eb3e771b4743fe643"
         }
       ],
       "tests": [],
@@ -8941,7 +8952,8 @@
         {
           "kind": "source",
           "reference": "git:47d462128337c2edff7ff35a2c5de7e4ce292534:src/lua_api/workarounds/temporary/encounter_state.rs",
-          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified."
+          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified.",
+          "source_hash": "e56ca5c9b909735870d5f5a0df0e509611c4664bdb88be4eb3e771b4743fe643"
         }
       ],
       "tests": [],
@@ -8968,7 +8980,8 @@
         {
           "kind": "source",
           "reference": "git:47d462128337c2edff7ff35a2c5de7e4ce292534:src/lua_api/workarounds/temporary/encounter_state.rs",
-          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified."
+          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified.",
+          "source_hash": "e56ca5c9b909735870d5f5a0df0e509611c4664bdb88be4eb3e771b4743fe643"
         }
       ],
       "tests": [],
@@ -8995,7 +9008,8 @@
         {
           "kind": "source",
           "reference": "git:47d462128337c2edff7ff35a2c5de7e4ce292534:src/lua_api/workarounds/temporary/encounter_state.rs",
-          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified."
+          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified.",
+          "source_hash": "e56ca5c9b909735870d5f5a0df0e509611c4664bdb88be4eb3e771b4743fe643"
         }
       ],
       "tests": [],
@@ -9022,7 +9036,8 @@
         {
           "kind": "source",
           "reference": "git:47d462128337c2edff7ff35a2c5de7e4ce292534:src/lua_api/workarounds/temporary/encounter_state.rs",
-          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified."
+          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified.",
+          "source_hash": "e56ca5c9b909735870d5f5a0df0e509611c4664bdb88be4eb3e771b4743fe643"
         }
       ],
       "tests": [],
@@ -9049,7 +9064,8 @@
         {
           "kind": "source",
           "reference": "git:47d462128337c2edff7ff35a2c5de7e4ce292534:src/lua_api/workarounds/temporary/encounter_state.rs",
-          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified."
+          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified.",
+          "source_hash": "e56ca5c9b909735870d5f5a0df0e509611c4664bdb88be4eb3e771b4743fe643"
         }
       ],
       "tests": [],
@@ -9076,7 +9092,8 @@
         {
           "kind": "source",
           "reference": "git:47d462128337c2edff7ff35a2c5de7e4ce292534:src/lua_api/workarounds/temporary/encounter_state.rs",
-          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified."
+          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified.",
+          "source_hash": "e56ca5c9b909735870d5f5a0df0e509611c4664bdb88be4eb3e771b4743fe643"
         }
       ],
       "tests": [],
@@ -9103,7 +9120,8 @@
         {
           "kind": "source",
           "reference": "git:47d462128337c2edff7ff35a2c5de7e4ce292534:src/lua_api/workarounds/temporary/encounter_state.rs",
-          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified."
+          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified.",
+          "source_hash": "e56ca5c9b909735870d5f5a0df0e509611c4664bdb88be4eb3e771b4743fe643"
         }
       ],
       "tests": [],
@@ -9130,7 +9148,8 @@
         {
           "kind": "source",
           "reference": "git:47d462128337c2edff7ff35a2c5de7e4ce292534:src/lua_api/workarounds/temporary/encounter_state.rs",
-          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified."
+          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified.",
+          "source_hash": "e56ca5c9b909735870d5f5a0df0e509611c4664bdb88be4eb3e771b4743fe643"
         }
       ],
       "tests": [],
@@ -9157,7 +9176,8 @@
         {
           "kind": "source",
           "reference": "git:47d462128337c2edff7ff35a2c5de7e4ce292534:src/lua_api/workarounds/temporary/encounter_state.rs",
-          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified."
+          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified.",
+          "source_hash": "e56ca5c9b909735870d5f5a0df0e509611c4664bdb88be4eb3e771b4743fe643"
         }
       ],
       "tests": [],
@@ -9184,7 +9204,8 @@
         {
           "kind": "source",
           "reference": "git:47d462128337c2edff7ff35a2c5de7e4ce292534:src/lua_api/workarounds/temporary/encounter_state.rs",
-          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified."
+          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified.",
+          "source_hash": "e56ca5c9b909735870d5f5a0df0e509611c4664bdb88be4eb3e771b4743fe643"
         }
       ],
       "tests": [],
@@ -9211,7 +9232,8 @@
         {
           "kind": "source",
           "reference": "git:47d462128337c2edff7ff35a2c5de7e4ce292534:src/lua_api/workarounds/temporary/encounter_state.rs",
-          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified."
+          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified.",
+          "source_hash": "e56ca5c9b909735870d5f5a0df0e509611c4664bdb88be4eb3e771b4743fe643"
         }
       ],
       "tests": [],
@@ -9238,7 +9260,8 @@
         {
           "kind": "source",
           "reference": "git:47d462128337c2edff7ff35a2c5de7e4ce292534:src/lua_api/workarounds/temporary/encounter_state.rs",
-          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified."
+          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified.",
+          "source_hash": "e56ca5c9b909735870d5f5a0df0e509611c4664bdb88be4eb3e771b4743fe643"
         }
       ],
       "tests": [],
@@ -9265,7 +9288,8 @@
         {
           "kind": "source",
           "reference": "git:47d462128337c2edff7ff35a2c5de7e4ce292534:src/lua_api/workarounds/temporary/encounter_state.rs",
-          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified."
+          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified.",
+          "source_hash": "e56ca5c9b909735870d5f5a0df0e509611c4664bdb88be4eb3e771b4743fe643"
         }
       ],
       "tests": [],
@@ -9292,7 +9316,8 @@
         {
           "kind": "source",
           "reference": "git:47d462128337c2edff7ff35a2c5de7e4ce292534:src/lua_api/workarounds/temporary/encounter_state.rs",
-          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified."
+          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified.",
+          "source_hash": "e56ca5c9b909735870d5f5a0df0e509611c4664bdb88be4eb3e771b4743fe643"
         }
       ],
       "tests": [],
@@ -9319,7 +9344,8 @@
         {
           "kind": "source",
           "reference": "git:47d462128337c2edff7ff35a2c5de7e4ce292534:src/lua_api/workarounds/temporary/encounter_state.rs",
-          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified."
+          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified.",
+          "source_hash": "e56ca5c9b909735870d5f5a0df0e509611c4664bdb88be4eb3e771b4743fe643"
         }
       ],
       "tests": [],
@@ -9346,7 +9372,8 @@
         {
           "kind": "source",
           "reference": "git:47d462128337c2edff7ff35a2c5de7e4ce292534:src/lua_api/workarounds/temporary/encounter_state.rs",
-          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified."
+          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified.",
+          "source_hash": "e56ca5c9b909735870d5f5a0df0e509611c4664bdb88be4eb3e771b4743fe643"
         }
       ],
       "tests": [],
@@ -9373,7 +9400,8 @@
         {
           "kind": "source",
           "reference": "git:47d462128337c2edff7ff35a2c5de7e4ce292534:src/lua_api/workarounds/temporary/encounter_state.rs",
-          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified."
+          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified.",
+          "source_hash": "e56ca5c9b909735870d5f5a0df0e509611c4664bdb88be4eb3e771b4743fe643"
         }
       ],
       "tests": [],
@@ -9400,7 +9428,8 @@
         {
           "kind": "source",
           "reference": "git:47d462128337c2edff7ff35a2c5de7e4ce292534:src/lua_api/workarounds/temporary/encounter_state.rs",
-          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified."
+          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified.",
+          "source_hash": "e56ca5c9b909735870d5f5a0df0e509611c4664bdb88be4eb3e771b4743fe643"
         }
       ],
       "tests": [],
@@ -9427,7 +9456,8 @@
         {
           "kind": "source",
           "reference": "git:47d462128337c2edff7ff35a2c5de7e4ce292534:src/lua_api/workarounds/temporary/encounter_state.rs",
-          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified."
+          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified.",
+          "source_hash": "e56ca5c9b909735870d5f5a0df0e509611c4664bdb88be4eb3e771b4743fe643"
         }
       ],
       "tests": [],
@@ -9454,7 +9484,8 @@
         {
           "kind": "source",
           "reference": "git:47d462128337c2edff7ff35a2c5de7e4ce292534:src/lua_api/workarounds/temporary/encounter_state.rs",
-          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified."
+          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified.",
+          "source_hash": "e56ca5c9b909735870d5f5a0df0e509611c4664bdb88be4eb3e771b4743fe643"
         }
       ],
       "tests": [],
@@ -9481,7 +9512,8 @@
         {
           "kind": "source",
           "reference": "git:47d462128337c2edff7ff35a2c5de7e4ce292534:src/lua_api/workarounds/temporary/encounter_state.rs",
-          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified."
+          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified.",
+          "source_hash": "e56ca5c9b909735870d5f5a0df0e509611c4664bdb88be4eb3e771b4743fe643"
         }
       ],
       "tests": [],
@@ -9508,7 +9540,8 @@
         {
           "kind": "source",
           "reference": "git:47d462128337c2edff7ff35a2c5de7e4ce292534:src/lua_api/workarounds/temporary/encounter_state.rs",
-          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified."
+          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified.",
+          "source_hash": "e56ca5c9b909735870d5f5a0df0e509611c4664bdb88be4eb3e771b4743fe643"
         }
       ],
       "tests": [],
@@ -9535,7 +9568,8 @@
         {
           "kind": "source",
           "reference": "git:47d462128337c2edff7ff35a2c5de7e4ce292534:src/lua_api/workarounds/temporary/encounter_state.rs",
-          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified."
+          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified.",
+          "source_hash": "e56ca5c9b909735870d5f5a0df0e509611c4664bdb88be4eb3e771b4743fe643"
         }
       ],
       "tests": [],
@@ -9562,7 +9596,8 @@
         {
           "kind": "source",
           "reference": "git:47d462128337c2edff7ff35a2c5de7e4ce292534:src/lua_api/workarounds/temporary/encounter_state.rs",
-          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified."
+          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified.",
+          "source_hash": "e56ca5c9b909735870d5f5a0df0e509611c4664bdb88be4eb3e771b4743fe643"
         }
       ],
       "tests": [],
@@ -9589,7 +9624,8 @@
         {
           "kind": "source",
           "reference": "git:47d462128337c2edff7ff35a2c5de7e4ce292534:src/lua_api/workarounds/temporary/encounter_state.rs",
-          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified."
+          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified.",
+          "source_hash": "e56ca5c9b909735870d5f5a0df0e509611c4664bdb88be4eb3e771b4743fe643"
         }
       ],
       "tests": [],
@@ -9616,7 +9652,8 @@
         {
           "kind": "source",
           "reference": "git:47d462128337c2edff7ff35a2c5de7e4ce292534:src/lua_api/workarounds/temporary/encounter_state.rs",
-          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified."
+          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified.",
+          "source_hash": "e56ca5c9b909735870d5f5a0df0e509611c4664bdb88be4eb3e771b4743fe643"
         }
       ],
       "tests": [],
@@ -9643,7 +9680,8 @@
         {
           "kind": "source",
           "reference": "git:47d462128337c2edff7ff35a2c5de7e4ce292534:src/lua_api/workarounds/temporary/encounter_state.rs",
-          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified."
+          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified.",
+          "source_hash": "e56ca5c9b909735870d5f5a0df0e509611c4664bdb88be4eb3e771b4743fe643"
         }
       ],
       "tests": [],
@@ -9670,7 +9708,8 @@
         {
           "kind": "source",
           "reference": "git:47d462128337c2edff7ff35a2c5de7e4ce292534:src/lua_api/workarounds/temporary/encounter_state.rs",
-          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified."
+          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified.",
+          "source_hash": "e56ca5c9b909735870d5f5a0df0e509611c4664bdb88be4eb3e771b4743fe643"
         }
       ],
       "tests": [],
@@ -9697,7 +9736,8 @@
         {
           "kind": "source",
           "reference": "git:47d462128337c2edff7ff35a2c5de7e4ce292534:src/lua_api/workarounds/temporary/encounter_state.rs",
-          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified."
+          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified.",
+          "source_hash": "e56ca5c9b909735870d5f5a0df0e509611c4664bdb88be4eb3e771b4743fe643"
         }
       ],
       "tests": [],
@@ -9724,7 +9764,8 @@
         {
           "kind": "source",
           "reference": "git:47d462128337c2edff7ff35a2c5de7e4ce292534:src/lua_api/workarounds/temporary/encounter_state.rs",
-          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified."
+          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified.",
+          "source_hash": "e56ca5c9b909735870d5f5a0df0e509611c4664bdb88be4eb3e771b4743fe643"
         }
       ],
       "tests": [],
@@ -9751,7 +9792,8 @@
         {
           "kind": "source",
           "reference": "git:47d462128337c2edff7ff35a2c5de7e4ce292534:src/lua_api/workarounds/temporary/encounter_state.rs",
-          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified."
+          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified.",
+          "source_hash": "e56ca5c9b909735870d5f5a0df0e509611c4664bdb88be4eb3e771b4743fe643"
         }
       ],
       "tests": [],
@@ -9778,7 +9820,8 @@
         {
           "kind": "source",
           "reference": "git:47d462128337c2edff7ff35a2c5de7e4ce292534:src/lua_api/workarounds/temporary/encounter_state.rs",
-          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified."
+          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified.",
+          "source_hash": "e56ca5c9b909735870d5f5a0df0e509611c4664bdb88be4eb3e771b4743fe643"
         }
       ],
       "tests": [],
@@ -9805,7 +9848,8 @@
         {
           "kind": "source",
           "reference": "git:47d462128337c2edff7ff35a2c5de7e4ce292534:src/lua_api/workarounds/temporary/encounter_state.rs",
-          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified."
+          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified.",
+          "source_hash": "e56ca5c9b909735870d5f5a0df0e509611c4664bdb88be4eb3e771b4743fe643"
         }
       ],
       "tests": [],
@@ -9832,7 +9876,8 @@
         {
           "kind": "source",
           "reference": "git:47d462128337c2edff7ff35a2c5de7e4ce292534:src/lua_api/workarounds/temporary/encounter_state.rs",
-          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified."
+          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified.",
+          "source_hash": "e56ca5c9b909735870d5f5a0df0e509611c4664bdb88be4eb3e771b4743fe643"
         }
       ],
       "tests": [],
@@ -9859,7 +9904,8 @@
         {
           "kind": "source",
           "reference": "git:47d462128337c2edff7ff35a2c5de7e4ce292534:src/lua_api/workarounds/temporary/encounter_state.rs",
-          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified."
+          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified.",
+          "source_hash": "e56ca5c9b909735870d5f5a0df0e509611c4664bdb88be4eb3e771b4743fe643"
         }
       ],
       "tests": [],
@@ -9886,7 +9932,8 @@
         {
           "kind": "source",
           "reference": "git:47d462128337c2edff7ff35a2c5de7e4ce292534:src/lua_api/workarounds/temporary/encounter_state.rs",
-          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified."
+          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified.",
+          "source_hash": "e56ca5c9b909735870d5f5a0df0e509611c4664bdb88be4eb3e771b4743fe643"
         }
       ],
       "tests": [],
@@ -9913,7 +9960,8 @@
         {
           "kind": "source",
           "reference": "git:47d462128337c2edff7ff35a2c5de7e4ce292534:src/lua_api/workarounds/temporary/encounter_state.rs",
-          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified."
+          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified.",
+          "source_hash": "e56ca5c9b909735870d5f5a0df0e509611c4664bdb88be4eb3e771b4743fe643"
         }
       ],
       "tests": [],
@@ -9940,7 +9988,8 @@
         {
           "kind": "source",
           "reference": "git:47d462128337c2edff7ff35a2c5de7e4ce292534:src/lua_api/workarounds/temporary/encounter_state.rs",
-          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified."
+          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified.",
+          "source_hash": "e56ca5c9b909735870d5f5a0df0e509611c4664bdb88be4eb3e771b4743fe643"
         }
       ],
       "tests": [],
@@ -9967,7 +10016,8 @@
         {
           "kind": "source",
           "reference": "git:47d462128337c2edff7ff35a2c5de7e4ce292534:src/lua_api/workarounds/temporary/encounter_state.rs",
-          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified."
+          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified.",
+          "source_hash": "e56ca5c9b909735870d5f5a0df0e509611c4664bdb88be4eb3e771b4743fe643"
         }
       ],
       "tests": [],
@@ -9994,7 +10044,8 @@
         {
           "kind": "source",
           "reference": "git:47d462128337c2edff7ff35a2c5de7e4ce292534:src/lua_api/workarounds/temporary/encounter_state.rs",
-          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified."
+          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified.",
+          "source_hash": "e56ca5c9b909735870d5f5a0df0e509611c4664bdb88be4eb3e771b4743fe643"
         }
       ],
       "tests": [],
@@ -10021,7 +10072,8 @@
         {
           "kind": "source",
           "reference": "git:47d462128337c2edff7ff35a2c5de7e4ce292534:src/lua_api/workarounds/temporary/encounter_state.rs",
-          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified."
+          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified.",
+          "source_hash": "e56ca5c9b909735870d5f5a0df0e509611c4664bdb88be4eb3e771b4743fe643"
         }
       ],
       "tests": [],
@@ -10048,7 +10100,8 @@
         {
           "kind": "source",
           "reference": "git:47d462128337c2edff7ff35a2c5de7e4ce292534:src/lua_api/workarounds/temporary/encounter_state.rs",
-          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified."
+          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified.",
+          "source_hash": "e56ca5c9b909735870d5f5a0df0e509611c4664bdb88be4eb3e771b4743fe643"
         }
       ],
       "tests": [],
@@ -10075,7 +10128,8 @@
         {
           "kind": "source",
           "reference": "git:47d462128337c2edff7ff35a2c5de7e4ce292534:src/lua_api/workarounds/temporary/encounter_state.rs",
-          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified."
+          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified.",
+          "source_hash": "e56ca5c9b909735870d5f5a0df0e509611c4664bdb88be4eb3e771b4743fe643"
         }
       ],
       "tests": [],
@@ -10102,7 +10156,8 @@
         {
           "kind": "source",
           "reference": "git:47d462128337c2edff7ff35a2c5de7e4ce292534:src/lua_api/workarounds/temporary/encounter_state.rs",
-          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified."
+          "summary": "This temporary module retains the non-12.1.5 timeline demo and shared encounter-event customization state. Its demo is excluded under retail-12-1-5; newer modeled timeline behavior is not proof of this historical row. Native producers, lifecycle, payloads, timing, and security remain unverified.",
+          "source_hash": "e56ca5c9b909735870d5f5a0df0e509611c4664bdb88be4eb3e771b4743fe643"
         }
       ],
       "tests": [],

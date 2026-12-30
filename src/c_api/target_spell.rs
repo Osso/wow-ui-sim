@@ -47,8 +47,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         spell,
         "TargetSpellReplacesBonusTree",
         replaces_bonus_tree,
-    )?;
-    super::garrison_spell_targets::register(state)
+    )
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
