@@ -53,15 +53,18 @@ fn admin_movement_spec_and_zone_economy_still_update_state() {
     assert_eq!(state.player.money, 123456);
 }
 
+/// The seeds of the clients have different mounts.
+fn uncollected_mount(env: &WowLuaEnv) -> u32 {
+    let state = env.state().borrow();
+    let mut mounts = state.world.mounts.iter();
+    let mount = mounts.find(|mount| !mount.is_collected);
+    mount.expect("the seed has an uncollected mount").mount_id
+}
+
 #[test]
 fn admin_collections_and_vault_still_update_world_state() {
     let env = env();
-    // The seeded mount that is not collected.
-    let mount_id = if cfg!(feature = "client-wowforever") {
-        69
-    } else {
-        1039
-    };
+    let mount_id = uncollected_mount(&env);
     env.exec(&format!("A_Admin.CollectMount({mount_id})"))
         .expect("CollectMount");
     env.exec("A_Admin.SetVaultActivity(2, 1, 8, 5, 10)")
