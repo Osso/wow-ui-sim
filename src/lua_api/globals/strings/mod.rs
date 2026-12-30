@@ -224,6 +224,11 @@ const INT_DEFS: &[&[crate::lua_api::globals::strings::string_data::IntDef]] = &[
     string_data::GAME_ERRORS,
     string_data::ACTIONBAR_STATE_CONSTANTS,
     string_data::FRAME_TUTORIAL_CONSTANTS,
+    #[cfg(modern_retail_api)]
+    string_data::MODERN_FRAME_TUTORIAL_CONSTANTS,
+    #[cfg(feature = "client-ptr")]
+    string_data::PTR_FRAME_TUTORIAL_CONSTANTS,
+    string_data::FRAME_TUTORIAL_COUNT,
 ];
 
 const FLOAT_DEFS: &[&[crate::lua_api::globals::strings::string_data::FloatDef]] = &[

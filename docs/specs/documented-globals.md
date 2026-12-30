@@ -11,6 +11,7 @@
 - [ ] The `Meta` values of the 64-bit flag enums `AccountStateLoadedFlags` and `CreateAllAccountData` are hexadecimal text of 16 digits, as their members.
 - [ ] `Constants` has exactly the tables, members and values of the capture, in the ordinary and the secure environment. A name that the capture does not have is nil; a read makes no table.
 - [ ] The documentation gives no constant: it writes 0 for a value that is not a literal, shows signed masks unsigned and gives some tables a name that the client does not have (`PetConsts_Camelot`).
+- [ ] `LE_FRAME_TUTORIAL_*` and `NUM_LE_FRAME_TUTORIALS` are those of the capture of the client: 163 on Retail 12.1.5 and Forever, 167 on PTR, 58 on Mists, Era and Anniversary. Wrath has no capture; its native names are unknown.
 - [ ] Clients without generated constants take `constants_values.lua`.
 
 ## Update
@@ -21,11 +22,13 @@ Run `python3 tools/gen_documented_globals.py --cache <blizzard-ui cache> --wowle
 
 - `crates/sim-data-profile/src/lib.rs`: selects the data for the client.
 - `src/lua_api/env_init/enums/documented.rs`: publishes the tables.
+- `src/lua_api/globals/strings/string_data/frame_tutorials.rs`: the tutorial names of each client.
 
 ## Tests asserting this spec
 
 - `tests/documented_globals.rs`
 - `src/lua_api/env_init/enums/documented.rs`: every documented enum and every captured constant against the start-up
+- `src/lua_api/globals/strings/string_data/frame_tutorials.rs`: the tutorial names against the captures
 - `tests/secure_capsule.rs`: the state after the login
 
 See [Classic enums](classic-enums.md) for Mists, Era and Anniversary.

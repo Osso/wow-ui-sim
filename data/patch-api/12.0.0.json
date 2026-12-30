@@ -81170,7 +81170,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/globals/strings/string_data/game_enums.rs",
+          "reference": "src/lua_api/globals/strings/string_data/frame_tutorials.rs",
           "summary": "Current retail 12.0.0 startup initialization publishes LE_FRAME_TUTORIAL_JOURNEYS_TAB as a Lua number with exact value 163."
         },
         {
@@ -81204,7 +81204,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/globals/strings/string_data/game_enums.rs",
+          "reference": "src/lua_api/globals/strings/string_data/frame_tutorials.rs",
           "summary": "Current retail 12.0.0 startup initialization publishes LE_FRAME_TUTORIAL_LINK_TRANSMOG_CUSTOM_SET as a Lua number with exact value 110."
         },
         {
@@ -81238,7 +81238,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/globals/strings/string_data/game_enums.rs",
+          "reference": "src/lua_api/globals/strings/string_data/frame_tutorials.rs",
           "summary": "Current retail 12.0.0 startup initialization publishes LE_FRAME_TUTORIAL_TRANSMOG_CUSTOM_SET_DROPDOWN as a Lua number with exact value 38."
         },
         {
@@ -103505,13 +103505,13 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/globals/enum_data/missing_constants.lua",
-          "summary": "guarded fallback publication"
+          "reference": "src/lua_api/globals/strings/string_data/frame_tutorials.rs",
+          "summary": "integer constant of the client table"
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_0_0_changed_startup_values.rs::test_patch_12_0_0_changed_startup_values",
-          "summary": "Focused retail 12.0.0 startup test asserts Lua numeric type and exact value."
+          "reference": "src/lua_api/globals/strings/string_data/frame_tutorials.rs::frame_tutorials_are_those_of_the_client_capture",
+          "summary": "Startup test compares the number and the names with the capture of the client."
         },
         {
           "kind": "source",
@@ -103520,7 +103520,7 @@
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_0_0_changed_startup_values.rs::test_patch_12_0_0_changed_startup_values"
+        "src/lua_api/globals/strings/string_data/frame_tutorials.rs::frame_tutorials_are_those_of_the_client_capture"
       ],
       "assertions": [],
       "commit": "cb2c4abdebb32882f5f1a6d11645d2c4a11913d7",
@@ -117996,7 +117996,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/globals/strings/string_data/game_enums.rs",
+          "reference": "src/lua_api/globals/strings/string_data/frame_tutorials.rs",
           "summary": "The simulator's shared integer global definitions do not publish LE_FRAME_TUTORIAL_TRANSMOG_OUTFIT_DROPDOWN."
         },
         {
