@@ -418,12 +418,8 @@ fn forever_known_startup_names_register_query_and_unregister() {
 #[cfg(not(feature = "client-wowforever"))]
 fn forever_known_startup_names_preserve_other_profile_registration_policy() {
     let env = env();
-    let permissive_classic = cfg!(any(
-        feature = "client-wrath",
-        feature = "client-mists",
-        feature = "client-era",
-        feature = "client-anniversary"
-    ));
+    // Wrath has no event list. The captures of Mists, Era and Anniversary have none of the five.
+    let permissive = cfg!(feature = "client-wrath");
     // PTR 12.1.7 APIDocumentation declares all five: System:85-90, PvpInfo:1385-1390,
     // SocialRestrictions:120-125, VoiceChat:918-923 and :1397-1402. Retail event-name
     // validity follows the wowless product data (12.1.7.71423).
@@ -440,13 +436,12 @@ fn forever_known_startup_names_preserve_other_profile_registration_policy() {
                 local frame = CreateFrame("Frame")
                 local accepted = pcall(frame.RegisterEvent, frame, "{event}")
                 local registered = frame:IsEventRegistered("{event}")
-                frame:UnregisterEvent("{event}")
+                pcall(frame.UnregisterEvent, frame, "{event}")
                 return accepted, registered, frame:IsEventRegistered("{event}")
                 "#
             ))
             .unwrap();
-        let expected =
-            permissive_classic || cfg!(any(feature = "client-retail", feature = "client-ptr"));
+        let expected = permissive || cfg!(any(feature = "client-retail", feature = "client-ptr"));
         assert_eq!(accepted, expected, "{event}: registration policy");
         assert_eq!(registered, expected, "{event}: listener state");
         assert!(
@@ -462,7 +457,7 @@ fn forever_known_startup_names_preserve_other_profile_registration_policy() {
             "#,
         )
         .unwrap();
-    assert_eq!(invented, permissive_classic, "invented event name");
+    assert_eq!(invented, permissive, "invented event name");
 }
 
 #[test]

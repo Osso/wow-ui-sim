@@ -81,7 +81,8 @@ fn show_callout_without_callout_id_returns_false() {
     assert!(env.state().borrow().arrow_callouts.active.is_empty());
 }
 
-#[cfg(not(modern_retail_api))]
+// The captures of Mists, Era and Anniversary have no arrow callout events.
+#[cfg(feature = "client-wrath")]
 #[test]
 fn show_callout_fires_show_arrow_callout_event_with_payload() {
     let env = WowLuaEnv::new().expect("env");
@@ -111,7 +112,7 @@ fn show_callout_fires_show_arrow_callout_event_with_payload() {
     assert_eq!(first, "SHOW_ARROW_CALLOUT:7");
 }
 
-#[cfg(not(modern_retail_api))]
+#[cfg(feature = "client-wrath")]
 #[test]
 fn hide_callout_clears_entry_and_fires_event() {
     let env = WowLuaEnv::new().expect("env");
@@ -134,6 +135,7 @@ fn hide_callout_clears_entry_and_fires_event() {
     assert_eq!(first, "HIDE_ARROW_CALLOUT:11");
 }
 
+#[cfg(any(modern_retail_api, feature = "client-wrath"))]
 #[test]
 fn hide_callout_for_inactive_id_is_a_noop() {
     let env = WowLuaEnv::new().expect("env");
