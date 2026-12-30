@@ -106,7 +106,7 @@ pub(crate) mod collections_availability;
 #[cfg(feature = "retail-12-1-5")]
 pub(crate) mod covenant_display;
 pub mod credits;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(any(modern_retail_api, feature = "client-mists"))]
 pub mod currency_list;
 pub mod forever_talents;
 pub(crate) mod game_mode;

@@ -3,7 +3,9 @@
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::real::texture_result::{push_texture, stored_path};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
-use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
+use crate::lua_bridge::FromStack;
+#[cfg(feature = "client-mists")]
+use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, RustFn, Val};
 use sim_inventory::BagItem;

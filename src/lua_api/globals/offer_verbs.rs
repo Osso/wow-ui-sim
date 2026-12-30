@@ -22,7 +22,9 @@
 
 use crate::event::Event;
 use crate::lua_api::globals::real::death_release::leave_ghost_form;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
+#[cfg(not(feature = "client-wrath"))]
+use crate::lua_api::methods::borrow_state;
+use crate::lua_api::methods::{borrow_state_mut, create_string};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 

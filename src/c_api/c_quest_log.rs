@@ -668,7 +668,7 @@ fn register_forever_queries(state: &mut LuaState) -> LuaResult<()> {
 
 #[cfg(feature = "client-wowforever")]
 fn is_account_quest(state: &mut LuaState) -> LuaResult<u32> {
-    let quest_id = read_untainted_signed32_argument(
+    let quest_id = super::helpers::read_untainted_signed32_argument(
         state,
         1,
         "IsAccountQuest",

@@ -573,11 +573,22 @@ fn request_party_backfill(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(all(group_finder_api, modern_retail_api))]
+fn backfill_allowed(sim: &crate::lua_api::state::SimState) -> bool {
+    sim.global_observations.party_lfg_backfill_allowed
+}
+
+/// `CanPartyLFGBackfill()` is always false on the classic clients.
+#[cfg(classic_client_api)]
+fn backfill_allowed(_sim: &crate::lua_api::state::SimState) -> bool {
+    false
+}
+
 #[cfg(group_finder_api)]
 fn eligible_backfill_dungeon(
     sim: &crate::lua_api::state::SimState,
 ) -> Option<(&crate::lua_api::state_types::LfdDungeonInfo, i32)> {
-    if !sim.is_party_lfg || !sim.global_observations.party_lfg_backfill_allowed {
+    if !sim.is_party_lfg || !backfill_allowed(sim) {
         return None;
     }
     let (id, category) = sim.party_lfg_slot?;
