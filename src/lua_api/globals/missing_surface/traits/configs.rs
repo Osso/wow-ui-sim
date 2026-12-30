@@ -2,6 +2,7 @@
 use super::*;
 use crate::c_api::c_trait_system::system_id;
 use crate::lua_api::state::SimState;
+use crate::lua_bridge::FromStack;
 
 /// `Enum.TraitConfigType`.
 pub(crate) const COMBAT: i32 = 1;
