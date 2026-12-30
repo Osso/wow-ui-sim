@@ -1,5 +1,4 @@
 //! INFERRED (R88h145): local completion of a supplied trainer talent wipe.
-//! Mists has no reset here: its talent choice is only in `mists/compat_bootstrap.lua`.
 
 use crate::lua_api::SimState;
 use crate::lua_api::globals::real::admin_fields::boolean_arg;
@@ -102,8 +101,28 @@ mod model {
     }
 }
 
+/// Mists has one talent set, and only `PLAYER_TALENT_UPDATE` repaints the stock window.
+#[cfg(feature = "client-mists")]
+mod model {
+    use super::*;
+
+    pub(super) fn active_set(_sim: &SimState) -> u32 {
+        1
+    }
+
+    /// Gives the reset set.
+    pub(super) fn wipe(sim: &mut SimState) -> u32 {
+        sim.mists_talents.unlearn_all();
+        active_set(sim)
+    }
+
+    pub(super) fn publish(state: &mut LuaState, _set: u32) -> LuaResult<()> {
+        dispatch_event_now(state, "PLAYER_TALENT_UPDATE", &[])
+    }
+}
+
 /// The talent set is a talent group of the class trees.
-#[cfg(not(modern_retail_api))]
+#[cfg(not(any(modern_retail_api, feature = "client-mists")))]
 mod model {
     use super::*;
     use crate::c_api::classic_talents;

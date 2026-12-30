@@ -609,6 +609,9 @@ mod mists_panel_script_guards;
 #[path = "../mists_release_proof_docs.rs"]
 mod mists_release_proof_docs;
 
+#[path = "../mists_talents.rs"]
+mod mists_talents;
+
 #[path = "../mists_trainer_api.rs"]
 mod mists_trainer_api;
 

@@ -368,7 +368,6 @@ pub(crate) mod system_events;
 pub mod table_extensions;
 pub mod table_freeze;
 pub mod table_remove_multi;
-#[cfg(not(feature = "client-mists"))]
 pub(crate) mod talent_wipe;
 #[cfg(any(
     feature = "retail-12-1-5",

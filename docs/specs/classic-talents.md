@@ -10,7 +10,7 @@ The talent frame of Era, Anniversary and Wrath shows the talent trees of the pla
 - [ ] Send `CHARACTER_POINTS_CHANGED` with the negative point change, then `PLAYER_TALENT_UPDATE`, after a talent is learned. On Wrath a second value, the skill point change, is 0 (**INFERRED** from the stock `ChatFrame.lua:2604-2606`); the documentation of Era and Anniversary has one value.
 - [ ] Keep preview points apart from learned ranks, apply the same rules to them, send `PREVIEW_TALENT_POINTS_CHANGED`, and spend them only with `LearnPreviewTalents`. Removing a preview point must not leave another talent without its tier points or prerequisite.
 - [ ] Show the talent name, `Rank n/m`, the rank description and the next rank description in the talent tooltip.
-- [ ] The `CONFIRM_TALENT_WIPE` dialog of a trainer in range takes the price, forgets all ranks and preview points of the active group, and sends `PLAYER_MONEY`, `CHARACTER_POINTS_CHANGED` with the positive number of free points and `PLAYER_TALENT_UPDATE`. (**INFERRED**; the server does this step.) Mists does not have the reset: [trainer talent wipe](forever-trainer-talent-wipe.md).
+- [ ] The `CONFIRM_TALENT_WIPE` dialog of a trainer in range takes the price, forgets all ranks and preview points of the active group, and sends `PLAYER_MONEY`, `CHARACTER_POINTS_CHANGED` with the positive number of free points and `PLAYER_TALENT_UPDATE`. (**INFERRED**; the server does this step.) Mists has other talents: [Mists talents](mists-talents.md).
 - [ ] Make a talent link with the talent ID and the zero-based learned rank.
 - [ ] On Era and Anniversary, report no specializations: the frame takes its tabs from the talent trees.
 
@@ -37,5 +37,5 @@ The talent frame of Era, Anniversary and Wrath shows the talent trees of the pla
 
 ## Out of scope
 
-- Inspected talents, pet talents, glyphs, second talent group on Era and Anniversary, talent reset at a trainer.
+- Inspected talents, pet talents, glyphs, second talent group on Era and Anniversary.
 - Spell and stat effects of learned talents.

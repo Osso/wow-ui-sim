@@ -1095,7 +1095,8 @@ pub struct SimState {
         feature = "client-mists"
     ))]
     pub(crate) scoreboard: crate::c_api::pvp_match_type::Scoreboard,
-    #[cfg(not(feature = "client-mists"))]
+    #[cfg(feature = "client-mists")]
+    pub(crate) mists_talents: crate::c_api::mists_talents::LearnedTalents,
     pub(crate) talent_wipe: crate::lua_api::globals::real::talent_wipe::TalentWipe,
     /// Host vehicle seats and seat-indicator layouts (`A_Admin.EnterVehicle`).
     #[cfg(feature = "vehicle-seats")]

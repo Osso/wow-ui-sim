@@ -1501,7 +1501,8 @@ macro_rules! build_empty_sim_state {
                 feature = "client-mists"
             ))]
             scoreboard: Default::default(),
-            #[cfg(not(feature = "client-mists"))]
+            #[cfg(feature = "client-mists")]
+            mists_talents: Default::default(),
             talent_wipe: Default::default(),
             #[cfg(feature = "vehicle-seats")]
             vehicle_seats: Default::default(),

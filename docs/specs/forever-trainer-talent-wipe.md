@@ -21,10 +21,7 @@ The original trainer confirmation calls `ConfirmTalentWipe()` with no arguments 
 - `tests/forever_trainer_talent_wipe.rs` confirms two funded quotes after committed purchases.
 - `tests/class_talents_config.rs`: `a_confirmed_talent_wipe_takes_the_price_once` (Retail, PTR).
 - `tests/classic_talent_panel.rs`: the tree talents of Wrath, Era and Anniversary ([classic talents](classic-talents.md)).
-
-## Known gaps
-
-- Mists has neither `ConfirmTalentWipe` nor `CheckTalentMasterDist`: its talent choice is only in `src/mists/compat_bootstrap.lua`, where the reset cannot reach it.
+- `tests/mists_talents.rs`: the talent rows of [Mists](mists-talents.md).
 
 ## Out of scope
 
