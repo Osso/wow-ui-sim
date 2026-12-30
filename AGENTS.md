@@ -271,7 +271,7 @@ When `#[cfg(any(feature = "client-X", feature = "client-Y"))]` (or the equivalen
 
 The current shared modules:
 
-- **`src/wrath/`** — compiled under `client-wrath` + `client-mists` + `client-era` + `client-anniversary` (gated in `src/lib.rs`). Provides `frame_methods::register_all` (no-op stubs for backdrop / depth / player-texture methods every non-retail profile needs) and `is_registerable_event` (permissive — accepts any non-empty event name, since the mainline `events.yaml` strict list doesn't cover pre-Cata content).
+- **`src/wrath/`** — compiled under `client-wrath` + `client-mists` + `client-era` + `client-anniversary` (gated in `src/lib.rs`). Provides `frame_methods::register_all` (no-op stubs for backdrop / depth / player-texture methods every non-retail profile needs).
 - **`src/era/`** — compiled under `client-era` + `client-anniversary` (vanilla content; the underlying API gaps are near-identical).
 - **`src/mists/`** — compiled only under `client-mists` (no profile shares it).
 

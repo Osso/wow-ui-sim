@@ -12,7 +12,7 @@ use crate::lua_api::methods::{borrow_state_mut, create_string};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
-/// Queued or signalled events that no Classic client documents or registers.
+/// Queued or signalled events that Wrath does not have; it has no event list that refuses them.
 const MAINLINE_ONLY: &[&str] = &[
     "ANIMA_DIVERSION_CLOSE",
     "ANIMA_DIVERSION_OPEN",
@@ -70,11 +70,8 @@ fn wrath_replacements(name: &str) -> Option<&'static [&'static str]> {
 }
 
 fn client_knows_event(name: &str) -> bool {
-    let mainline = matches!(
-        ACTIVE,
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-    );
-    crate::event::is_valid_event(name) && (mainline || !MAINLINE_ONLY.contains(&name))
+    crate::event::is_valid_event(name)
+        && (ACTIVE != ClientProfile::Wrath || !MAINLINE_ONLY.contains(&name))
 }
 
 /// Keep each value on the stack so that a collection during dispatch keeps it.

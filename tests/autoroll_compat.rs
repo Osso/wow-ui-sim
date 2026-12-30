@@ -113,6 +113,8 @@ fn test_unregister_event() {
 }
 
 /// Test that RegisterEvent rejects unknown event names.
+// Wrath has no event list, so it accepts each event name (`src/wrath/mod.rs`).
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_register_event_invalid_name() {
     let env = WowLuaEnv::new().unwrap();
@@ -134,6 +136,8 @@ fn test_register_event_invalid_name() {
     );
 }
 
+// Wrath has no event list, so it accepts each event name (`src/wrath/mod.rs`).
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_pcall_caught_register_event_error_is_not_recorded() {
     let env = WowLuaEnv::new().unwrap();
@@ -155,6 +159,8 @@ fn test_pcall_caught_register_event_error_is_not_recorded() {
     );
 }
 
+// Wrath has no event list, so it accepts each event name (`src/wrath/mod.rs`).
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_event_utils_rejects_non_event_method_names() {
     let env = WowLuaEnv::new().unwrap();

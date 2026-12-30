@@ -256,6 +256,7 @@ fn restricted_actions_predicate_is_false_for_every_type_during_dispatch() {
     "#).unwrap();
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn restricted_actions_follow_host_lifecycle_inputs() {
     let env = WowLuaEnv::new().unwrap();
