@@ -31,6 +31,28 @@ fn supply_spell_reward(env: &WowLuaEnv) {
     sim.quest_reward_spell_info.insert((QUEST, SPELL), info);
 }
 
+/// The player frame changes to the vehicle and back.
+#[test]
+fn the_player_frame_shows_the_vehicle() {
+    let env = classic_env();
+    env.exec("assert(UnitVehicleSkinType('player') == nil)")
+        .unwrap();
+    env.state().borrow_mut().player.has_vehicle_ui = true;
+    env.exec(
+        r#"
+        local handler = PlayerFrame:GetScript('OnEvent')
+        handler(PlayerFrame, 'UNIT_ENTERED_VEHICLE', 'player')
+        assert(PlayerFrame.state == 'vehicle' and PlayerFrameVehicleTexture:IsShown())
+        assert(not PlayerFrameTexture:IsShown() and ComboFrame.unit == 'vehicle')
+        VehicleExit()
+        handler(PlayerFrame, 'UNIT_EXITED_VEHICLE', 'player')
+        assert(PlayerFrame.state == 'player' and PlayerFrameTexture:IsShown())
+        "#,
+    )
+    .unwrap();
+    assert_no_lua_errors(&env);
+}
+
 #[test]
 fn a_quest_offer_shows_its_spell_reward() {
     let env = classic_env();

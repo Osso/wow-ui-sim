@@ -4,6 +4,7 @@ The functions behind the pet, duel and item slash commands of Wrath, Mists, Era 
 
 ## What it must do
 
+- [ ] Mists, Era and Anniversary: `UnitVehicleSkinType(unit)` gives the frame style of the vehicle of the player ("Natural" is the organic frame, `PlayerFrame.lua:353`). INFERRED: "Mechanical" for the vehicle of the simulator, nothing without one. `UnitIgnoresVehicleComboPoints(unit)` is false (INFERRED: no vehicle has the flag).
 - [ ] `PetPassiveMode`, `PetDefensiveMode` and `PetAggressiveMode` set the pet reaction to 0, 1 and 2. Each accepted call fires one `PET_BAR_UPDATE`, also without a change (VERIFIED on Mists for passive and defensive, clean room answer 113; INFERRED elsewhere). On Mists `PetAggressiveMode` does nothing (VERIFIED). The pet bar shows the stance as active. Without a pet they do nothing. INFERRED: the values 1 and 2.
 - [ ] `PetAttack`, `PetFollow` and `PetWait` change the shared pet order. Each accepted order sends `PET_BAR_UPDATE` (INFERRED for `PetAttack`).
 - [ ] `CastPetAction` on an order or stance of the pet bar does the same as the function of that order or stance, on all clients (INFERRED). `IsPetAttackAction(slot)` is true for a slot with the attack order when there is a pet, also while the pet does not attack (clean-room answer 517, VERIFIED for Retail, Forever and Mists); the stock bar flashes that slot while it is active.

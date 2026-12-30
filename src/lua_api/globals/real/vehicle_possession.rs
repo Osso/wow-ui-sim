@@ -10,6 +10,7 @@
 //! - `UnitControllingVehicle(unit)`   → `player.controlling_vehicle`
 //! - `UnitOnTaxi(unit)`               → `player.on_taxi`
 //! - `UnitVehicleSkin(unit)`          → `player.vehicle_skin` (`""` when none)
+//! - `UnitVehicleSkinType(unit)`      → "Mechanical" in a vehicle (classic clients)
 //! - `CanExitVehicle()`               → `player.has_vehicle_ui || player.on_taxi`
 //! - `VehicleExit()`                  → clears the three vehicle flags and
 //!   fires `UNIT_EXITED_VEHICLE` with `"player"`.
@@ -214,6 +215,27 @@ fn unit_vehicle_skin(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// `UnitVehicleSkinType(unit)`: Classic PlayerFrame.lua draws the organic frame for "Natural" and
+/// the metal one for each other value. INFERRED: "Mechanical" for the vehicle of the simulator,
+/// which has no type of its own, and nothing without a vehicle.
+#[cfg(classic_client_api)]
+fn unit_vehicle_skin_type(state: &mut LuaState) -> LuaResult<u32> {
+    if !unit_arg_is_player(state, 1) || !borrow_state(state)?.player.has_vehicle_ui {
+        return Ok(0);
+    }
+    let kind = create_string(state, "Mechanical");
+    state.push(kind);
+    Ok(1)
+}
+
+/// `UnitIgnoresVehicleComboPoints(unit)`: Classic ComboFrame.lua then keeps the points of the
+/// player. INFERRED: false, for no vehicle of the simulator has this flag.
+#[cfg(classic_client_api)]
+fn unit_ignores_vehicle_combo_points(state: &mut LuaState) -> LuaResult<u32> {
+    state.push(Val::Bool(false));
+    Ok(1)
+}
+
 /// `CanExitVehicle()` — true when the leave button should be shown. The
 /// real client gates this on additional vehicle-controller flags; the
 /// simulator collapses it to "has vehicle UI or on taxi".
@@ -267,6 +289,15 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "UnitControllingVehicle", unit_controlling_vehicle)?;
     LuaApiMut::register_function(lua, "UnitOnTaxi", unit_on_taxi)?;
     LuaApiMut::register_function(lua, "UnitVehicleSkin", unit_vehicle_skin)?;
+    #[cfg(classic_client_api)]
+    {
+        LuaApiMut::register_function(lua, "UnitVehicleSkinType", unit_vehicle_skin_type)?;
+        LuaApiMut::register_function(
+            lua,
+            "UnitIgnoresVehicleComboPoints",
+            unit_ignores_vehicle_combo_points,
+        )?;
+    }
     LuaApiMut::register_function(lua, "CanExitVehicle", can_exit_vehicle)?;
     LuaApiMut::register_function(lua, "VehicleExit", vehicle_exit)?;
     LuaApiMut::register_function(lua, "TaxiRequestEarlyLanding", taxi_request_early_landing)?;
