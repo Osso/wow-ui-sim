@@ -5,6 +5,7 @@
 pub use sim_data::items::{ITEM_DB, ItemInfo};
 #[cfg(any(
     feature = "profile-retail",
+    feature = "client-ptr",
     feature = "client-mists",
     feature = "client-wrath"
 ))]
@@ -194,6 +195,7 @@ pub(crate) fn detailed_item_kind(item: &ItemInfo) -> ItemKind {
 /// No item of Era, Anniversary and Forever has a socket.
 #[cfg(not(any(
     feature = "profile-retail",
+    feature = "client-ptr",
     feature = "client-mists",
     feature = "client-wrath"
 )))]

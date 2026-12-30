@@ -3,7 +3,7 @@
 
 use crate::sorted_entries::Entries;
 
-#[cfg(feature = "profile-retail")]
+#[cfg(any(feature = "profile-retail", feature = "client-ptr"))]
 static CLIENT_BYTES: &[u8] = include_bytes!("../data/item_sockets_retail.bin");
 #[cfg(feature = "client-mists")]
 static CLIENT_BYTES: &[u8] = include_bytes!("../data/item_sockets_mists.bin");

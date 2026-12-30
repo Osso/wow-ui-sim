@@ -177,6 +177,7 @@ pub mod native_keep;
 pub mod item_effects;
 #[cfg(any(
     feature = "profile-retail",
+    feature = "client-ptr",
     feature = "client-mists",
     feature = "client-wrath"
 ))]
