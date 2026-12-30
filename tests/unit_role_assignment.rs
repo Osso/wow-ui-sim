@@ -568,3 +568,24 @@ fn unit_role_assignment_real_popup_and_role_poll_callers_observe_committed_roles
         env.state().borrow().lua_errors
     );
 }
+
+/// INFERRED (clean room answer 459): the server sends the group again after the role change.
+#[test]
+fn a_role_change_is_announced_before_the_group_update() {
+    let env = role_env();
+    env.exec(
+        r#"
+        local order = {}
+        local listener = CreateFrame('Frame')
+        listener:RegisterEvent('ROLE_CHANGED_INFORM')
+        listener:RegisterEvent('PLAYER_ROLES_ASSIGNED')
+        listener:SetScript('OnEvent', function(_, event)
+            order[#order + 1] = event .. ' ' .. UnitGroupRolesAssigned('player')
+        end)
+        RoleResult(true, UnitSetRoleEnum('player', Enum.LFGRole.Tank))
+        assert(table.concat(order, ', ') == 'ROLE_CHANGED_INFORM TANK, PLAYER_ROLES_ASSIGNED TANK',
+            table.concat(order, ', '))
+        "#,
+    )
+    .unwrap();
+}
