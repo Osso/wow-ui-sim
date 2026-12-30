@@ -147,7 +147,7 @@ impl CVarStorage {
         self.is_registered_key(&name.to_lowercase())
     }
 
-    /// The name as the catalog or the first `RegisterCVar` spells it.
+    /// The name as the catalog or the first `RegisterCVar` spells it; `None` when only its lower-case key is known.
     pub(crate) fn registered_name(&self, name: &str) -> Option<String> {
         let key = name.to_lowercase();
         self.original_names.get(&key).cloned().or_else(|| {
@@ -451,7 +451,9 @@ fn parse_default_cvars() -> (
     let no_default = profile_no_default_keys(&defaults);
     // Wowless product defaults fill the profile registry first; later
     // profile-specific blocks carry stronger native evidence and win.
-    apply_profile_cvars(&mut defaults, &mut original_names);
+    apply_profile_cvars(&mut defaults);
+    #[cfg(not(feature = "client-wrath"))]
+    insert_capture_excluded_cvar(&mut defaults, &mut original_names);
     insert_collected_journal_cvar(&mut defaults, &mut original_names);
     insert_preset_and_forever_cvars(&mut defaults, &mut original_names);
     #[cfg(any(feature = "retail-12-0-0", feature = "client-wrath"))]
@@ -487,17 +489,12 @@ fn remove_classic_absent_cvars(
     }
 }
 
-fn apply_profile_cvars(
-    defaults: &mut HashMap<String, String>,
-    original_names: &mut HashMap<String, String>,
-) {
+fn apply_profile_cvars(defaults: &mut HashMap<String, String>) {
     // Wowless fills only keys without stronger curated or profile evidence,
     // and on the Classic clients and Forever it also replaces the Retail values of the YAML.
+    // Its names are lower-case keys, not the spelling of the client: that stays unknown.
     for (&name, metadata) in sim_data_profile::cvar_profile::CVARS.entries() {
         let key = name.to_lowercase();
-        original_names
-            .entry(key.clone())
-            .or_insert_with(|| name.to_owned());
         match metadata.default {
             Some(default) if native_default_replaces_yaml(&key) => {
                 defaults.insert(key, default.to_owned());
@@ -509,8 +506,6 @@ fn apply_profile_cvars(
             }
         }
     }
-    #[cfg(not(feature = "client-wrath"))]
-    insert_capture_excluded_cvar(defaults, original_names);
 }
 
 /// The wowless captures leave this native CVar out by name (`data/cvars-info/provenance.json`).
