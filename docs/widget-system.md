@@ -92,7 +92,7 @@ The `Frame` struct is the fundamental data structure representing any widget in 
 **ScrollFrame:** `scroll_child_id`, `scroll_child_rect_size`, `scroll_horizontal`, `scroll_vertical`
 `UpdateScrollChildRect()` resolves the scroll child subtree layout and caches its unioned bounds in `scroll_child_rect_size`, which `GetHorizontalScrollRange()` and `GetVerticalScrollRange()` then use for real scroll extents.
 
-**Cooldown:** `cooldown_start`, `cooldown_duration`, `cooldown_reverse`, `cooldown_draw_swipe/edge/bling`, `cooldown_hide_countdown`, `cooldown_paused`
+**Cooldown** (`CooldownState`, held only by an object that got one of the values): `cooldown_start`, `cooldown_duration`, `cooldown_reverse`, `cooldown_draw_swipe/edge/bling`, `cooldown_hide_countdown`, `cooldown_paused`
 
 **Model family:** `model_state: Option<Box<ModelWidgetState>>` lazily stores model path/file ID, transform, appearance, rendering, ModelScene, actor, and PlayerModel state. Model getters return their existing defaults without allocating; mutating methods allocate the payload only when needed and remain callable on every `WidgetType`.
 

@@ -1,4 +1,3 @@
-#![cfg(not(classic_client_api))]
 //! Tests for `C_ClassTalents` flag probes backed by `TalentState`:
 //!
 //! - `C_ClassTalents.CanChangeTalents()` — `(canChange, canAdd,
@@ -9,6 +8,8 @@
 //! Replaces the former `stub_false` entries in
 //! `NAMESPACE_FALSE_STUBS`. Defaults: `canChange=true`,
 //! `hasStarterBuild=false`, `isStarterBuildActive=false`.
+
+#![cfg(modern_retail_api)]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 

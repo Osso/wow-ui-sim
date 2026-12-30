@@ -95,7 +95,7 @@ function C2AfterChanged(self)
     assert(C2ChangedEntry.pending == true, 'original producer flagged cursor')
     assert(C2ChangedEntry.userInput == C2Expected.userInput,
         'programmatic SetText vs Insert origin')
-    assert(C2ChangedReturns == 0 and C2UpdateReturns == 0)
+    assert(C2ChangedReturns == 0 and C2UpdateReturns == 1, 'the update script runs first')
     near(C2Scroll:GetVerticalScroll(), C2Expected.scroll)
     assert(self.handleCursorChange == false, 'synchronous original update consumed cursor')
     C2ChangedReturns = C2ChangedReturns + 1
@@ -103,18 +103,15 @@ function C2AfterChanged(self)
 end
 
 function C2BeforeUpdate(self)
-    assert_presented(self)
-    local expectsChanged = C2Expected.userInput ~= nil
-    assert(C2ChangedReturns == (expectsChanged and 1 or 0),
-        'synchronous changed consumer must finish before ordinary update')
-    assert(self.handleCursorChange == (not expectsChanged))
+    assert_public_cursor(self)
+    assert(not self.handleCursorChange == (#C2Cursors == 0),
+        'a cursor without a text change waits for the next update')
     C2Trace[#C2Trace + 1] = 'update-enter'
 end
 
 function C2AfterUpdate(self)
-    assert_presented(self)
-    near(C2Scroll:GetVerticalScroll(), C2Expected.scroll)
-    assert(self.handleCursorChange == false)
+    assert_public_cursor(self)
+    assert(not self.handleCursorChange)
     C2UpdateReturns = C2UpdateReturns + 1
     C2Trace[#C2Trace + 1] = 'update-return'
 end
@@ -133,12 +130,13 @@ function C2AssertColdPending(byte, scalar)
     near(C2Scroll:GetVerticalScroll(), 0)
 end
 
+-- One update with a text change, two without: the second one consumes the cursor.
 function C2AssertDelivered(changed)
-    local expected = changed and 'cursor,changed-enter,changed-return,update-enter,update-return'
-        or 'cursor,update-enter,update-return'
+    local expected = changed and 'update-enter,update-return,cursor,changed-enter,changed-return'
+        or 'update-enter,update-return,cursor,update-enter,update-return'
     assert(table.concat(C2Trace, ',') == expected, table.concat(C2Trace, ','))
     assert(#C2Cursors == 1 and C2ChangedReturns == (changed and 1 or 0))
-    assert(C2UpdateReturns == 1, 'ordinary update actually completed')
+    assert(C2UpdateReturns == (changed and 1 or 2), 'ordinary update actually completed')
     assert_presented(C2Box)
     near(C2Scroll:GetHeight(), 48)
     near(C2Scroll:GetVerticalScrollRange(), 192)

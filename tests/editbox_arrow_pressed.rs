@@ -317,5 +317,6 @@ fn editbox_arrow_pressed_original_blizzard_xml_and_autocomplete_consumer() {
         );
     }
     env.exec("arrowBox:SetText('')").unwrap();
+    env.fire_on_update(0.016).unwrap();
     env.exec("assert(not AutoCompleteBox:IsShown())").unwrap();
 }

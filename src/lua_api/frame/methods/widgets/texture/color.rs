@@ -9,8 +9,8 @@ use crate::lua_api::methods::table_get;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, frame_id_from_stack};
 use crate::lua_bridge::{IntoStack, stack_val};
 use crate::widget::{
-    Color, Frame, VertexColor, WidgetType, decode_vertex_color_byte, texture_alpha_byte,
-    texture_alpha_from_byte,
+    Color, FontProperties, Frame, VertexColor, WidgetType, decode_vertex_color_byte,
+    texture_alpha_byte, texture_alpha_from_byte,
 };
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -78,10 +78,33 @@ pub(super) fn set_vertex_color(state: &mut LuaState) -> LuaResult<u32> {
         let rgb = [color.r, color.g, color.b].map(texture_alpha_byte);
         let alpha = (has_alpha || frame.gradient.is_some()).then(|| texture_alpha_byte(color.a));
         store_texture_vertex_color_bytes(&mut sim, id, rgb, alpha);
+    } else if frame.widget_type == WidgetType::FontString {
+        let alpha = has_alpha.then_some(color.a);
+        store_font_string_color(&mut sim, id, [color.r, color.g, color.b], alpha);
     } else {
         store_raw_vertex_color(&mut sim, id, color);
     }
     Ok(0)
+}
+
+/// `SetTextColor` and `SetVertexColor` of a FontString write this one color. A call without an
+/// alpha keeps the old alpha.
+pub(in crate::lua_api::frame::methods) fn store_font_string_color(
+    sim: &mut crate::lua_api::SimState,
+    id: u64,
+    [r, g, b]: [f32; 3],
+    alpha: Option<f32>,
+) {
+    let Some(frame) = sim.widgets.get_mut(id) else {
+        return;
+    };
+    frame.own_font_property(FontProperties::TEXT_COLOR);
+    let color = Color::new(r, g, b, alpha.unwrap_or(frame.text_color.a));
+    if frame.text_color != color
+        && let Some(frame) = sim.widgets.get_mut_visual(id)
+    {
+        frame.text_color = color;
+    }
 }
 
 fn store_raw_vertex_color(sim: &mut crate::lua_api::SimState, id: u64, color: Color) {
@@ -106,7 +129,12 @@ pub(super) fn set_vertex_color_from_boolean(state: &mut LuaState) -> LuaResult<u
     let when_false = require_rgba_color(state, 4)?;
     let color = if condition { when_true } else { when_false };
     let mut sim = borrow_state_mut(state)?;
-    store_raw_vertex_color(&mut sim, id, color);
+    let is_text = |frame: &Frame| frame.widget_type == WidgetType::FontString;
+    if sim.widgets.get(id).is_some_and(is_text) {
+        store_font_string_color(&mut sim, id, [color.r, color.g, color.b], Some(color.a));
+    } else {
+        store_raw_vertex_color(&mut sim, id, color);
+    }
     Ok(0)
 }
 
@@ -146,6 +174,10 @@ pub(super) fn get_vertex_color(state: &mut LuaState) -> LuaResult<u32> {
 fn vertex_color_values(frame: &Frame) -> (f64, f64, f64, f64) {
     if frame.gradient.is_some() {
         return (1.0, 1.0, 1.0, 1.0);
+    }
+    if frame.widget_type == WidgetType::FontString {
+        let Color { r, g, b, a } = frame.text_color;
+        return (r.into(), g.into(), b.into(), a.into());
     }
     let (rgb, alpha) = match frame.vertex_color {
         Some(VertexColor::TextureRgb(bytes)) => (bytes, frame.alpha),

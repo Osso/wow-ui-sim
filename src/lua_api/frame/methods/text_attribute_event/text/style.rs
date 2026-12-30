@@ -7,12 +7,13 @@ use super::{
 use crate::lua_api::frame::methods::methods_helpers::{
     can_change_protected_state_for, emit_addon_action_blocked, numeric_f32,
 };
+use crate::lua_api::frame::methods::widgets::texture::store_font_string_color;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_string_static, frame_id_from_stack,
     val_to_string,
 };
 use crate::lua_bridge::stack_val;
-use crate::widget::FontProperties;
+use crate::widget::{Color, FontProperties, Frame, WidgetType};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -128,19 +129,15 @@ pub(crate) fn set_text_color(state: &mut LuaState) -> LuaResult<u32> {
     if is_simple_html_frame(state, id) {
         return simple_html_style::set_text_color(state, id);
     }
-    let [r, g, b, a] =
-        if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
-            crate::lua_api::wrath_arguments::read_text_color(state)?
-        } else {
-            [
-                val_to_f32(stack_val(state, 2), 1.0),
-                val_to_f32(stack_val(state, 3), 1.0),
-                val_to_f32(stack_val(state, 4), 1.0),
-                val_to_f32(stack_val(state, 5), 1.0),
-            ]
-        };
-    let new_color = crate::widget::Color::new(r, g, b, a);
+    let (rgb, alpha) = read_text_color(state)?;
     let mut sim = borrow_state_mut(state)?;
+    let is_text = |frame: &Frame| frame.widget_type == WidgetType::FontString;
+    if sim.widgets.get(id).is_some_and(is_text) {
+        store_font_string_color(&mut sim, id, rgb, alpha);
+        return Ok(0);
+    }
+    let [r, g, b] = rgb;
+    let new_color = Color::new(r, g, b, alpha.unwrap_or(1.0));
     let changed = sim.widgets.get_mut(id).is_some_and(|frame| {
         frame.own_font_property(FontProperties::TEXT_COLOR);
         frame.text_color != new_color
@@ -149,6 +146,21 @@ pub(crate) fn set_text_color(state: &mut LuaState) -> LuaResult<u32> {
         frame.text_color = new_color;
     }
     Ok(0)
+}
+
+/// The color arguments of `SetTextColor`; no alpha means that the caller gave none. Wrath always
+/// gives one (docs/specs/wrath-region-text-contracts.md, T8).
+fn read_text_color(state: &mut LuaState) -> LuaResult<([f32; 3], Option<f32>)> {
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
+        let [r, g, b, a] = crate::lua_api::wrath_arguments::read_text_color(state)?;
+        return Ok(([r, g, b], Some(a)));
+    }
+    let rgb = [2, 3, 4].map(|index| val_to_f32(stack_val(state, index), 1.0));
+    let alpha = match stack_val(state, 5) {
+        Val::Num(alpha) => Some(alpha as f32),
+        _ => None,
+    };
+    Ok((rgb, alpha))
 }
 
 pub(crate) fn set_fixed_color(state: &mut LuaState) -> LuaResult<u32> {

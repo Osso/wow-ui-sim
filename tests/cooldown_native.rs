@@ -56,13 +56,17 @@ fn a_start_of_zero_and_a_duration_setter_of_zero_do_nothing() {
     run(r#"
         local cooldown = hidden_cooldown()
         cooldown:SetCooldown(0, 10)
+        cooldown:SetCooldown(0.0005, 5)
         cooldown:SetCooldownDuration(0)
         assert(not cooldown:IsShown() and events() == "")
         assert(times(cooldown) == "0 0", times(cooldown))
         cooldown:SetCooldown(100, 10)
         cooldown:SetCooldown(0, 5)
+        cooldown:SetCooldown(0.0005, 5)
         cooldown:SetCooldownDuration(0)
         assert(times(cooldown) == "100000 10000", times(cooldown))
+        cooldown:SetCooldown(0.001, 200)
+        assert(times(cooldown) == "1 200000", times(cooldown))
     "#);
 }
 

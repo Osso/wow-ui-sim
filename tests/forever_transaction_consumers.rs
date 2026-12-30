@@ -358,7 +358,9 @@ local search = GuildItemSearchBox
 assert(search:IsVisible())
 local buttons = GuildBankFrame.Columns[1].Buttons
 for _, case in ipairs({{'',true,true},{'Copper',false,true},{C_Item.GetItemNameByID(19168),true,false},{'',true,true}}) do
-    search:SetFocus(); search:SetText(case[1]); A_Admin.AdvanceTime(.4)
+    search:SetFocus(); search:SetText(case[1])
+    -- The first frame copies the text to the bag search box, the second one sends the event of that box.
+    A_Admin.AdvanceTime(.2); A_Admin.AdvanceTime(.2)
     for slot=1,2 do
         local button, matches = buttons[slot], case[slot+1]
         assert(button:IsVisible() and button:GetID()==slot)

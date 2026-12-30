@@ -276,65 +276,40 @@ impl SimState {
     /// Ensure every frame has a layout_rect and resolve every dirty root.
     /// Synchronous geometry, hit testing, and rendering keep this full pass.
     pub fn ensure_layout_rects(&mut self) {
-        let Some((mut cache, has_pending)) = self.start_layout_pass() else {
+        if !self.widgets.has_pending_layout_work() {
             return;
-        };
+        }
+        self.resolve_pending_layout();
         let dirty = self.widgets.drain_rect_dirty();
-        self.finish_layout_pass(&mut cache, has_pending, &dirty);
+        self.resolve_dirty_layout(&dirty, None);
     }
 
     /// CLEANROOM-VERIFIED (Retail 0x14050e3c0 / Forever 0x140520f30):
     /// independent heartbeat roots require effective visibility. Hidden anchor
-    /// targets can still resolve when a visible frame needs them.
+    /// targets can still resolve when a visible frame needs them. The hidden
+    /// roots stay dirty, so an idle pass often selects nothing.
     pub fn ensure_heartbeat_layout_rects(&mut self) {
-        let Some((mut cache, has_pending)) = self.start_layout_pass() else {
+        if !self.widgets.has_pending_layout_work() {
             return;
-        };
+        }
+        self.resolve_pending_layout();
         let profile = crate::client_profile::ACTIVE;
-        let dirty = if profile.shares_retail_12_api() {
+        if profile.shares_retail_12_api() {
             let (roots, demanded) = self.widgets.select_heartbeat_rect_work();
-            if profile.uses_wowless_pass_geometry() {
-                cache.heartbeat_demand = Some(demanded);
-            }
-            roots
+            let demand = profile.uses_wowless_pass_geometry().then_some(demanded);
+            self.resolve_dirty_layout(&roots, demand);
         } else {
-            self.widgets.drain_rect_dirty()
-        };
-        self.finish_layout_pass(&mut cache, has_pending, &dirty);
-    }
-
-    fn start_layout_pass(&mut self) -> Option<(crate::layout::LayoutCache, bool)> {
-        let roots = self.widgets.layout_work_count();
-        if roots == 0 {
-            return None;
+            let dirty = self.widgets.drain_rect_dirty();
+            self.resolve_dirty_layout(&dirty, None);
         }
-        let mut cache = crate::layout::LayoutCache::for_bulk(&self.widgets, roots);
-        let pending = self.widgets.drain_pending_layout();
-        let has_pending = !pending.is_empty();
-        self.resolve_pending_layout(&pending, &mut cache);
-        Some((cache, has_pending))
     }
 
-    fn finish_layout_pass(
-        &mut self,
-        cache: &mut crate::layout::LayoutCache,
-        has_pending: bool,
-        dirty: &FxHashSet<u64>,
-    ) {
-        if dirty.is_empty() {
+    fn resolve_pending_layout(&mut self) {
+        let pending = self.widgets.drain_pending_layout();
+        if pending.is_empty() {
             return;
         }
-        if has_pending {
-            cache.clear();
-        }
-        self.resolve_dirty_layout(dirty, cache);
-    }
-
-    fn resolve_pending_layout(
-        &mut self,
-        pending: &FxHashSet<u64>,
-        cache: &mut crate::layout::LayoutCache,
-    ) {
+        let mut cache = crate::layout::LayoutCache::for_bulk(&self.widgets, pending.len());
         let sw = self.screen_width;
         let sh = self.screen_height;
         let pending_root_ids: Vec<u64> = pending
@@ -353,7 +328,7 @@ impl SimState {
                 .get(id)
                 .is_some_and(|f| f.layout_rect.is_none())
             {
-                Self::recompute_layout_subtree(&mut self.widgets, id, sw, sh, cache);
+                Self::recompute_layout_subtree(&mut self.widgets, id, sw, sh, &mut cache);
                 // Pending subtrees are usually clean; skip the walk when no
                 // frame in this subtree is rect-dirty (rect_dirty_ids empty).
                 if self.widgets.has_any_rect_dirty() {
@@ -366,13 +341,18 @@ impl SimState {
     fn resolve_dirty_layout(
         &mut self,
         dirty: &FxHashSet<u64>,
-        cache: &mut crate::layout::LayoutCache,
+        heartbeat_demand: Option<FxHashSet<u64>>,
     ) {
+        if dirty.is_empty() {
+            return;
+        }
+        let mut cache = crate::layout::LayoutCache::for_bulk(&self.widgets, dirty.len());
+        cache.heartbeat_demand = heartbeat_demand;
         let sw = self.screen_width;
         let sh = self.screen_height;
         for &id in dirty {
-            Self::recompute_layout_subtree(&mut self.widgets, id, sw, sh, cache);
-            Self::recompute_anchor_dependents(&mut self.widgets, id, sw, sh, cache, 0);
+            Self::recompute_layout_subtree(&mut self.widgets, id, sw, sh, &mut cache);
+            Self::recompute_anchor_dependents(&mut self.widgets, id, sw, sh, &mut cache, 0);
         }
     }
 

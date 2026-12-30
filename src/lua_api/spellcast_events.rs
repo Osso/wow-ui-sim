@@ -112,7 +112,7 @@ fn is_current_cast(state: &LuaState, cast_id: u32) -> bool {
         .is_some_and(|cast| cast.cast_id == cast_id)
 }
 
-/// Discard a deferred specialization only when replacing its owning cast.
+/// Discard a deferred specialization only when its owning cast is replaced or cancelled.
 pub(crate) fn clear_replaced_specialization(sim: &mut super::SimState) {
     if sim
         .casting

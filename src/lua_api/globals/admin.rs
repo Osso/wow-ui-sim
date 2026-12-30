@@ -839,7 +839,7 @@ fn register_combat_casting(b: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function("SetResting", set_resting)?
         .set_function("SetFrameProtected", set_frame_protected)?
         .set_function("SetCasting", set_casting)?
-        .set_function("StopCasting", stop_casting)?
+        .set_function("StopCasting", cast_inputs::stop_casting)?
         .set_function("DelayCasting", cast_inputs::delay_casting)?
         .set_function("FailCasting", cast_inputs::fail_casting)?
         .set_function("SetGCD", set_gcd)?
@@ -1921,12 +1921,7 @@ fn set_casting(state: &mut LuaState) -> LuaResult<u32> {
         item: None,
     });
     drop(st);
-    crate::lua_api::channeling::cancel_for_cast(state)?;
-    Ok(0)
-}
-
-fn stop_casting(state: &mut LuaState) -> LuaResult<u32> {
-    borrow_state_mut(state)?.casting = None;
+    crate::lua_api::spellcast_events::fire_player_cast_start(state, cast_id, spell_id);
     Ok(0)
 }
 

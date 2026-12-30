@@ -98,7 +98,8 @@ fn the_macro_window_shows_the_icons_and_saves_the_selected_one() {
         MacroPopupFrame.BorderBox.IconSelectorEditBox:SetText("Made")
         "#,
     );
-    // `OnTextChanged` enables the button after the Lua call returns.
+    // `OnTextChanged` enables the button in the next update.
+    env.fire_on_update(0.016).unwrap();
     run(
         &env,
         r#"
@@ -139,7 +140,8 @@ fn the_equipment_set_window_saves_the_selected_icon() {
         GearManagerPopupFrame.BorderBox.IconSelectorEditBox:SetText("Tank")
         "#,
     );
-    // `OnTextChanged` enables the button after the Lua call returns.
+    // `OnTextChanged` enables the button in the next update.
+    env.fire_on_update(0.016).unwrap();
     run(
         &env,
         r#"

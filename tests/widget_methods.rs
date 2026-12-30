@@ -219,12 +219,11 @@ fn test_editbox_set_get_number() {
     assert!((num - 42.5).abs() < 0.01);
 }
 
-/// Build 12340 delivers text changes in the update pass; other profiles deliver
-/// them when the outermost Lua call returns.
-fn deliver_text_changes(env: &WowLuaEnv) {
-    if cfg!(feature = "client-wrath") {
-        env.fire_on_update(0.016).unwrap();
-    }
+/// The return of a Lua call sends no text change; the next frame update does.
+fn deliver_text_changes(env: &WowLuaEnv, sent_before: usize) {
+    let sent: f64 = env.eval("return #EditBoxChangeProbe.changes").unwrap();
+    assert_eq!(sent, sent_before as f64);
+    env.fire_on_update(0.016).unwrap();
 }
 
 #[test]
@@ -249,7 +248,7 @@ fn set_formatted_text_and_string_format_share_the_integer_precision() {
 }
 
 #[test]
-fn editbox_set_text_and_number_dispatch_after_host_return() {
+fn editbox_set_text_and_number_dispatch_in_the_next_update() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
         r#"
@@ -269,7 +268,7 @@ fn editbox_set_text_and_number_dispatch_after_host_return() {
         "#,
     )
     .unwrap();
-    deliver_text_changes(&env);
+    deliver_text_changes(&env, 0);
     let after_set_text: (f64, String) = env
         .eval("return #EditBoxChangeProbe.changes, EditBoxChangeProbe.changes[1]")
         .unwrap();
@@ -284,7 +283,7 @@ fn editbox_set_text_and_number_dispatch_after_host_return() {
         "#,
     )
     .unwrap();
-    deliver_text_changes(&env);
+    deliver_text_changes(&env, 1);
     let after_set_number: (f64, String) = env
         .eval("return #EditBoxChangeProbe.changes, EditBoxChangeProbe.changes[2]")
         .unwrap();
@@ -298,7 +297,7 @@ fn editbox_set_text_and_number_dispatch_after_host_return() {
         "#,
     )
     .unwrap();
-    deliver_text_changes(&env);
+    deliver_text_changes(&env, 2);
     let after_unchanged_number: f64 = env.eval("return #EditBoxChangeProbe.changes").unwrap();
     assert_eq!(after_unchanged_number, 2.0);
 
@@ -311,7 +310,7 @@ fn editbox_set_text_and_number_dispatch_after_host_return() {
         "#,
     )
     .unwrap();
-    deliver_text_changes(&env);
+    deliver_text_changes(&env, 2);
     let after_text: (f64, String) = env
         .eval("return #EditBoxChangeProbe.changes, EditBoxChangeProbe.changes[3]")
         .unwrap();

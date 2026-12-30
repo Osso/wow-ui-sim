@@ -653,6 +653,13 @@ impl WidgetRegistry {
         self.editbox_ids.iter().copied()
     }
 
+    /// True when the next frame update sends an event of an edit box.
+    pub fn has_editbox_event(&self) -> bool {
+        self.iter_editbox_ids().any(|id| {
+            self.get(id).is_some_and(Frame::has_editbox_event) && self.is_ancestor_visible(id)
+        })
+    }
+
     /// Invalidate font-dependent presentation caches without losing pending input events.
     pub(crate) fn invalidate_editbox_presentations(&mut self) {
         for id in &self.editbox_ids {
@@ -1010,10 +1017,6 @@ impl WidgetRegistry {
     /// Whether the next layout pass can change one or more cached frame rects.
     pub fn has_pending_layout_work(&self) -> bool {
         !self.pending_layout_ids.is_empty() || !self.rect_dirty_ids.is_empty()
-    }
-
-    pub(crate) fn layout_work_count(&self) -> usize {
-        self.pending_layout_ids.len() + self.rect_dirty_ids.len()
     }
 
     /// Snapshot pending layout roots before a layout pass drains them.

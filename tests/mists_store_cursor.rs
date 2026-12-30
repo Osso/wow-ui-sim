@@ -63,12 +63,11 @@ fn original_mists_vas_cursor_does_not_run_before_hidden_character_selection() {
     );
 }
 
-// Wrath sends the cursor and the change from the update after the show, the simulator sends
-// them on the other clients at the return of the call.
-// Visible XML retains initial presentation; Wrath hidden edits still need a cursor
-// before DebugTools.lua:449 calls UIPanelTemplates.lua:342/365 directly.
+// A hidden box gets no event; the first update after the show sends both. Exception of the
+// simulator for Wrath: a hidden edit gets its cursor, because DebugTools.lua:449 calls
+// UIPanelTemplates.lua:342/365 directly.
 #[test]
-fn pristine_hidden_cursor_defers_to_first_show_but_hidden_edits_present_before_text_change() {
+fn the_events_of_a_hidden_box_wait_for_the_first_update_after_the_show() {
     let env = create_env();
     env.exec(DEFERRED_CURSOR_SETUP).unwrap();
     env.fire_on_update(0.016).unwrap();
@@ -79,16 +78,17 @@ fn pristine_hidden_cursor_defers_to_first_show_but_hidden_edits_present_before_t
     env.exec("DeferredTrace = {}; DeferredPanel:Hide(); DeferredBox:SetText('latest'); DeferredBox:SetCursorPosition(3)")
         .unwrap();
     env.fire_on_update(0.016).unwrap();
-    env.exec("assert(table.concat(DeferredTrace, ',') == 'cursor:latest:3'); DeferredTrace = {}")
+    let hidden: String = env.eval("return table.concat(DeferredTrace, ',')").unwrap();
+    assert_eq!(hidden, if WRATH { "cursor:latest:3" } else { "" });
+    env.exec("DeferredTrace = {}").unwrap();
+    env.fire_on_update(0.016).unwrap();
+    env.exec("assert(#DeferredTrace == 0); DeferredPanel:Show(); assert(#DeferredTrace == 0)")
         .unwrap();
     env.fire_on_update(0.016).unwrap();
-    env.exec("assert(#DeferredTrace == 0); DeferredPanel:Show()")
-        .unwrap();
-    let shown = if cfg!(feature = "client-wrath") {
-        env.fire_on_update(0.016).unwrap();
-        "text:latest,update"
+    let shown = if WRATH {
+        "update,text:latest"
     } else {
-        "text:latest"
+        "update,cursor:latest:3,text:latest"
     };
     let trace: String = env.eval("return table.concat(DeferredTrace, ',')").unwrap();
     assert_eq!(trace, shown);
@@ -101,19 +101,19 @@ fn pristine_hidden_cursor_defers_to_first_show_but_hidden_edits_present_before_t
 
 fn assert_first_visible_trace(env: &WowLuaEnv) {
     // R88h259 verifies the constructor notification only for these profiles.
-    // Show's return sends the cursor and that notification, before the next
-    // update pass. No hidden cursor presentation is implied.
     let expected = if cfg!(any(
         feature = "retail-12-1-5",
         feature = "client-wowforever"
     )) {
-        "cursor::0,text:,update"
+        "update,cursor::0,text:"
     } else {
-        "cursor::0,update"
+        "update,cursor::0"
     };
     let trace: String = env.eval("return table.concat(DeferredTrace, ',')").unwrap();
     assert_eq!(trace, expected);
 }
+
+const WRATH: bool = cfg!(feature = "client-wrath");
 
 const DEFERRED_CURSOR_SETUP: &str = r#"
         local panel = CreateFrame('Frame', nil, UIParent)
@@ -144,6 +144,7 @@ const DEFERRED_CURSOR_SETUP: &str = r#"
 
 // BasicControls.xml:31 deliberately keeps DebugTools hidden; its real SetText
 // at Blizzard_DebugTools.lua:445 must still produce cursorOffset before :449.
+#[cfg(feature = "client-wrath")]
 #[test]
 fn never_shown_box_with_first_real_text_gets_hidden_cursor_before_text_change() {
     let env = create_env();
@@ -151,9 +152,7 @@ fn never_shown_box_with_first_real_text_gets_hidden_cursor_before_text_change() 
     env.fire_on_update(0.016).unwrap();
     env.exec("assert(table.concat(HiddenEditTrace, ',') == 'cursor'); HiddenEditFixture:Show()")
         .unwrap();
-    if cfg!(feature = "client-wrath") {
-        env.fire_on_update(0.016).unwrap();
-    }
+    env.fire_on_update(0.016).unwrap();
     env.exec("assert(table.concat(HiddenEditTrace, ',') == 'cursor,text')")
         .unwrap();
     assert!(
@@ -163,6 +162,7 @@ fn never_shown_box_with_first_real_text_gets_hidden_cursor_before_text_change() 
     );
 }
 
+#[cfg(feature = "client-wrath")]
 const HIDDEN_CURSOR_SETUP: &str = r#"
         local box = CreateFrame('EditBox', 'HiddenEditFixture', UIParent)
         box:SetAutoFocus(false)

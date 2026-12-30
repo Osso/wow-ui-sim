@@ -228,16 +228,10 @@ fn process_completed_top_level_element(
         return process_element(env, element, xml_dir, declared_path, ctx, timing, warnings);
     }
     let constructed = process_timed_frame(env, element, ctx, timing)?;
-    if constructed {
-        // The original Wrath error panel reads cursor geometry while FrameXML
-        // still loads, before any update tick; nested LoadAddOn calls included.
-        if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
-            env.with_state(crate::lua_api::editbox_update::flush_state)
-                .map_err(|error| LoadError::Lua(error.to_string()))?;
-        }
-        // Children, bindings and lifecycle handlers have returned to this host.
-        // A nested LoadAddOn remains inside its caller's Lua execution.
-        env.with_state(crate::lua_api::editbox_update::flush_state_at_host_boundary)
+    // The original Wrath error panel reads cursor geometry while FrameXML
+    // still loads, before any update tick; nested LoadAddOn calls included.
+    if constructed && crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
+        env.with_state(crate::lua_api::editbox_update::flush_state)
             .map_err(|error| LoadError::Lua(error.to_string()))?;
     }
     Ok(0)

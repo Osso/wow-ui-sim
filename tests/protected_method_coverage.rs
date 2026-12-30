@@ -811,6 +811,9 @@ fn protected_lower_preserves_hit_order_in_combat() {
             frame:SetToplevel(true)
             frame:Show()
         end
+        -- With a raised value of its own the sibling is above the lowered target. Two zeros
+        -- are a tie, which the order of the mouse list decides (answer 208, section 3).
+        sibling:Raise()
         target:Raise()
         LowerEvents = {}
         LowerRouted = nil

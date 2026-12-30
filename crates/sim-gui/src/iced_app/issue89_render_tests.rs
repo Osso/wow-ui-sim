@@ -631,6 +631,15 @@ fn set_text_color_on_a_tooltip_row_colors_its_letters() {
 }
 
 #[test]
+fn set_vertex_color_on_a_font_string_colors_its_letters() {
+    let tip = RowFixture::new(r#"AddLine("HH", 1, 0, 0)"#);
+    let [red, _, blue] = tip.columns_after("RowTipTextLeft1:SetVertexColor(0, 0, 1)");
+    assert!(red.is_empty() && !blue.is_empty(), "{red:?} {blue:?}");
+    let [red, _, blue] = tip.columns_after("RowTipTextLeft1:SetTextColor(1, 0, 0)");
+    assert!(!red.is_empty() && blue.is_empty(), "{red:?} {blue:?}");
+}
+
+#[test]
 fn set_text_color_on_a_tooltip_row_keeps_the_color_of_an_escape() {
     let tip = RowFixture::new(r#"AddLine("|cff00ff00H|r H", 1, 0, 0)"#);
     let [red, green, blue] = tip.columns_after("RowTipTextLeft1:SetTextColor(0, 0, 1)");

@@ -250,7 +250,7 @@ fn execute_compiled_lua_file_with_environment(
 ) -> Result<rilua::Val, LoadError> {
     prepare_addon_function_with_environment(state, &func, ctx, use_replay_environment)?;
     let caller = CallerTaint::capture(state);
-    let result = if ctx.taint {
+    if ctx.taint {
         ScriptLimits::of_file(state, ctx.name, chunk_name)
             .map_err(|error| report_lua_load_error(state, error))
             .and_then(|limits| exec_addon_func(state, caller, &func, ctx, Some(&limits)))
@@ -258,10 +258,7 @@ fn execute_compiled_lua_file_with_environment(
         crate::loader::stack_taint::with_secure_stack(state, |state| {
             exec_addon_func(state, caller, &func, ctx, None)
         })
-    };
-    crate::lua_api::editbox_update::flush_state_at_host_boundary(state)
-        .map_err(|error| LoadError::Lua(error.to_string()))?;
-    result
+    }
 }
 
 pub(crate) fn prepare_addon_function(

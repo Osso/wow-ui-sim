@@ -445,6 +445,9 @@ mod currency_watched_mutations;
 #[path = "../cursor_projection_api.rs"]
 mod cursor_projection_api;
 
+#[path = "../debuff_time_color.rs"]
+mod debuff_time_color;
+
 #[path = "../dispatcher.rs"]
 mod dispatcher;
 

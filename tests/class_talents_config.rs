@@ -16,7 +16,15 @@ fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
 
-#[cfg(not(classic_client_api))]
+/// Only the clients with a talent window of the modern kind document the namespace.
+#[cfg(not(modern_retail_api))]
+#[test]
+fn the_classic_clients_have_no_class_talents() {
+    let absent: bool = env().eval("return C_ClassTalents == nil").unwrap();
+    assert!(absent);
+}
+
+#[cfg(modern_retail_api)]
 #[test]
 fn get_active_config_id_returns_protection_default() {
     let env = env();
@@ -34,8 +42,7 @@ fn get_active_config_id_returns_protection_default() {
     );
 }
 
-#[cfg(not(classic_client_api))]
-#[cfg(not(feature = "client-wowforever"))]
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn get_config_ids_by_spec_id_returns_two_configs_per_paladin_spec() {
     let env = env();
@@ -73,7 +80,7 @@ fn a_new_forever_character_has_no_loadouts() {
     .unwrap();
 }
 
-#[cfg(not(classic_client_api))]
+#[cfg(modern_retail_api)]
 #[test]
 fn get_config_ids_by_spec_id_returns_empty_for_unknown_spec() {
     let env = env();
@@ -109,7 +116,7 @@ fn get_hero_talent_specs_for_class_spec_returns_array_and_level() {
     assert_eq!(level_for_b, 71, "second return is the unlock level");
 }
 
-#[cfg(not(classic_client_api))]
+#[cfg(modern_retail_api)]
 #[test]
 fn get_trait_tree_for_spec_returns_tree_id() {
     let env = env();
@@ -228,7 +235,7 @@ fn forever_has_no_skyriding_config_and_finds_a_legacy_config_by_system() {
         .unwrap();
 }
 
-#[cfg(not(classic_client_api))]
+#[cfg(modern_retail_api)]
 #[test]
 fn get_trait_tree_for_unknown_spec_returns_nil() {
     let env = env();
@@ -994,7 +1001,7 @@ fn can_refund_rank_agrees_with_the_node_info() {
     .expect("refundable nodes");
 }
 
-#[cfg(not(classic_client_api))]
+#[cfg(modern_retail_api)]
 const CONFIG_INFO: &str = r#"
     local COMBAT, GENERIC = 1, 3
     local function check(config, kind, tree)
@@ -1021,7 +1028,7 @@ const CONFIG_INFO: &str = r#"
 "#;
 
 /// Clean room answer 514, parts 1 to 3.
-#[cfg(not(classic_client_api))]
+#[cfg(modern_retail_api)]
 #[test]
 fn a_config_record_has_five_keys_and_an_unknown_config_has_no_record() {
     let env = env();

@@ -39,7 +39,8 @@ static NAMESPACE_NIL_STUBS: &[NsStub] = &[
     // c_api/c_chat_bubbles.rs, not a stub.
     // C_ClassTalents GetActiveConfigID / GetConfigIDsBySpecID /
     // GetHeroTalentSpecsForClassSpec / GetTraitTreeForSpec are
-    // TalentState-backed in missing_surface/traits.rs, not stubs.
+    // TalentState-backed in missing_surface/traits.rs, not stubs. The Classic clients
+    // have no C_ClassTalents.
     // C_Club GetClubMembers / GetSubscribedClubs / GetClubCapacity / IsEnabled
     // are WorldState-backed in missing_surface/club_info.rs, not stubs.
     // C_CurrencyInfo GetCurrencyInfo / GetCurrencyInfoFromLink /

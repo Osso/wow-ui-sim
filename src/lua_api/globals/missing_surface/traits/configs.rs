@@ -2,6 +2,7 @@
 use super::*;
 use crate::c_api::c_trait_system::system_id;
 use crate::lua_api::state::SimState;
+use crate::lua_bridge::FromStack;
 
 /// `Enum.TraitConfigType`.
 pub(crate) const COMBAT: i32 = 1;
@@ -181,8 +182,30 @@ pub(super) fn get_configs_by_type(state: &mut LuaState) -> LuaResult<u32> {
 fn combat_config_ids(sim: &SimState) -> Vec<i32> {
     let talents = &sim.talents;
     std::iter::once(talents.active_config_id)
-        .chain(class_talents::loadout_ids(sim, talents.active_spec_id))
+        .chain(loadout_ids(sim, talents.active_spec_id))
         .collect()
+}
+
+/// The seeded and the saved loadouts of a specialization, without the active config.
+#[cfg(any(modern_retail_api, feature = "client-mists"))]
+pub(super) fn loadout_ids(sim: &crate::lua_api::SimState, spec_id: u32) -> Vec<i32> {
+    talent_state::seeded_loadout_ids(spec_id)
+        .chain(saved_loadout_ids(sim, spec_id))
+        .collect()
+}
+
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+fn saved_loadout_ids(sim: &crate::lua_api::SimState, spec_id: u32) -> impl Iterator<Item = i32> {
+    sim.talents.saved_loadouts.ids_for_spec(spec_id)
+}
+
+/// The other clients have no saved loadouts here.
+#[cfg(all(
+    any(modern_retail_api, feature = "client-mists"),
+    not(any(feature = "retail-12-1-5", feature = "client-wowforever"))
+))]
+fn saved_loadout_ids(_sim: &crate::lua_api::SimState, _spec_id: u32) -> impl Iterator<Item = i32> {
+    std::iter::empty()
 }
 
 fn profession_config_ids(sim: &SimState) -> Vec<i32> {

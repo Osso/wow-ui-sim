@@ -145,11 +145,9 @@ impl WowLuaEnv {
     /// `text` is the raw Unicode character(s) for typing into a focused
     /// EditBox. Pass `None` for non-printable keys.
     pub fn send_key_press(&self, key: &str, text: Option<&str>) -> Result<()> {
-        self.with_host_input_operation(|| {
-            let result = self.send_key_down(key, text);
-            self.send_key_up(key);
-            result
-        })
+        let result = self.send_key_down(key, text);
+        self.send_key_up(key);
+        result
     }
 
     /// Dispatch a physical key-down while retaining its held state until key-up.
@@ -165,27 +163,25 @@ impl WowLuaEnv {
 
     /// `send_key_down` or, with `repeat`, `send_key_repeat`.
     pub fn dispatch_held_key(&self, key: &str, text: Option<&str>, repeat: bool) -> Result<()> {
-        self.with_host_input_operation(|| {
-            super::editbox_update::flush(self)?;
-            let normalized = normalized_key_name(key);
-            let press = KeyPress {
-                key: &normalized,
-                text,
-                repeat,
-            };
-            self.state
-                .borrow_mut()
-                .pressed_keys
-                .insert(press.name().to_string());
-            if !repeat {
-                self.change_modifier(press.name())?;
-            }
-            if press.name() != press.key {
-                self.with_named_modifiers(press.key, || self.route_key(&press))
-            } else {
-                self.route_key(&press)
-            }
-        })
+        super::editbox_update::flush_focused(self)?;
+        let normalized = normalized_key_name(key);
+        let press = KeyPress {
+            key: &normalized,
+            text,
+            repeat,
+        };
+        self.state
+            .borrow_mut()
+            .pressed_keys
+            .insert(press.name().to_string());
+        if !repeat {
+            self.change_modifier(press.name())?;
+        }
+        if press.name() != press.key {
+            self.with_named_modifiers(press.key, || self.route_key(&press))
+        } else {
+            self.route_key(&press)
+        }
     }
 
     /// Run `dispatch` with the modifiers that `key` names held, for the
@@ -385,13 +381,17 @@ impl WowLuaEnv {
         let mut state = self.state.borrow_mut();
         if let Some(frame) = state.widgets.get_mut(fid) {
             let char_count = editbox_text_char_count(frame);
-            frame.editbox_cursor_pos = match target {
+            let cursor = match target {
                 EditboxCursorTarget::Delta(delta) => {
                     (frame.editbox_cursor_pos + delta).clamp(0, char_count)
                 }
                 EditboxCursorTarget::Home => 0,
                 EditboxCursorTarget::End => char_count,
             };
+            if frame.editbox_cursor_pos != cursor {
+                frame.editbox_cursor_pos = cursor;
+                frame.mark_editbox_cursor_changed();
+            }
         }
         Ok(())
     }

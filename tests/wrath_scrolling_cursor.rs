@@ -369,6 +369,7 @@ fn original_wrath_keyboard_crosses_newline_and_unicode_without_text_notification
         result.unwrap();
         exec_and_audit(&env, "C2AssertPending()");
         tick_and_audit(&env);
+        tick_and_audit(&env);
         exec_and_audit(&env, "C2AssertDelivered(false)");
     }
 }

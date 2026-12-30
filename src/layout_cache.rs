@@ -180,14 +180,6 @@ impl LayoutCache {
         })
     }
 
-    pub(crate) fn clear(&mut self) {
-        self.dense.fill(LayoutMemo::default());
-        self.sparse.clear();
-        self.cycle_observations.set(0);
-        self.layout_stack.clear();
-        self.anchor_stack.clear();
-    }
-
     /// Revisit a target only if the shorter path can reach deeper dependents.
     pub(crate) fn claim_anchor_walk(&mut self, id: u64, depth: u8) -> bool {
         // Store depth + 1 so absence takes no extra byte. The walk is depth-limited.

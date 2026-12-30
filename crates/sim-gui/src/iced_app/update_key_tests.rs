@@ -106,7 +106,7 @@ fn key_press_flushes_onupdate_layout_before_redraw() {
             editBox:SetPoint("CENTER")
             editBox:Show()
             editBox:SetFocus()
-            editBox:SetScript("OnTextChanged", function()
+            editBox:SetScript("OnChar", function()
                 frame:SetScript("OnUpdate", function(self)
                     self:SetWidth(42)
                     self:SetScript("OnUpdate", nil)

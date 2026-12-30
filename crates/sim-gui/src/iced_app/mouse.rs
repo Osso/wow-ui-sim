@@ -662,7 +662,7 @@ impl App {
             return;
         }
         env.state().borrow_mut().raise_frame(frame_id);
-        let _ = env.fire_script_handler(frame_id, "OnMouseDown", vec![button.clone()]);
+        let _ = env.fire_mouse_down(frame_id, *button);
     }
 
     fn fire_mouse_up(&self, frame_id: u64, env: &wow_ui_sim::lua_api::WowLuaEnv, button: &Val) {

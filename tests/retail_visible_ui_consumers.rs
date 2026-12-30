@@ -132,6 +132,7 @@ fn assert_autocomplete_activity(env: &WowLuaEnv, activity: u32) {
 fn original_premade_autocomplete_tracks_empty_text_and_focus() {
     let env = game_env();
     open_premade_category(&env, 2);
+    env.fire_on_update(0.016).unwrap(); // OnTextChanged of the empty box hides the list
     env.exec(r#"
         local panel = LFGListFrame.SearchPanel
         assert(panel.SearchBox:GetText() == '')
