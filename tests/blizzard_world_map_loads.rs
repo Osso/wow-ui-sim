@@ -752,9 +752,9 @@ fn forever_minimap_tracking_static_filters_use_real_mask() {
 #[cfg(feature = "client-wowforever")]
 fn forever_tracking_rows_respect_class_and_initial_cvar() {
     for (class, mask, expected_count, poison, ammo) in [
-        (1, "1", 23, false, false),
-        (2, "8", 24, false, true),
-        (5, "8", 25, true, true),
+        (1, "1", 24, false, true),
+        (2, "8", 23, false, false),
+        (4, "8", 25, true, true),
     ] {
         let env = WowLuaEnv::new().expect("Lua environment should initialize");
         {

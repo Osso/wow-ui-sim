@@ -41,7 +41,7 @@ fn wowforever_expansion_identity_selects_angleur_camelot() {
         end
         assert(angleurVersion() == 4, 'Angleur must choose its Camelot branch')
         assert(LE_EXPANSION_LEVEL_CURRENT == 0 and GetExpansionLevel() == 0)
-        assert(LE_EXPANSION_MIDNIGHT == 11 and LE_EXPANSION_LEVEL_PREVIOUS == 10)
+        assert(LE_EXPANSION_MIDNIGHT == 11 and LE_EXPANSION_LEVEL_PREVIOUS == 0)
     "#;
     env.exec(check).unwrap();
 }

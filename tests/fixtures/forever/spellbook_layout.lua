@@ -26,13 +26,13 @@ local book = assert(panel.SpellBookFrame)
 local paged = assert(book.PagedSpellsFrame)
 assert(panel:IsShown() and book:IsShown() and paged:IsShown())
 
--- Camelot/Blizzard_PlayerSpellsFrame.lua:37-54,94-110: first open minimizes,
--- changes area to left. Registration.lua:4-11 gives the fit buffers and y offset;
+-- Camelot/Blizzard_PlayerSpellsFrame.lua:37-54,94-110: the CVar spellBookMinimize
+-- (default 1) minimizes the first open in SetTab, before the panel takes its place. Registration.lua:4-11 gives the fit buffers and y offset;
 -- UIParentPanelManager/Shared/UIParentPanelManager.lua:244-258,281-288,656-681,
 -- 950-989,1007-1020 and UIPanelLayoutFrame.lua:1-9 give first-panel position.
 -- SharedXMLBase/FrameUtil.lua:169-178 supplies the fit scale.
 assert(panel:IsMinimized() and book.isMinimized)
-assert(GetUIPanel("center") == panel and not GetUIPanel("left"))
+assert(GetUIPanel("left") == panel and not GetUIPanel("center"))
 assert(panel:GetAttribute("UIPanelLayout-area") == "left")
 local screenWidth, screenHeight = UIParent:GetSize()
 near(screenWidth, 1024, "screen width")
@@ -40,7 +40,7 @@ near(screenHeight, 768, "screen height")
 local scale = math.min(1, screenWidth / (577 + 200), screenHeight / (720 + 140))
 near(panel:GetScale() * 100, scale * 100, "fit scale percent")
 local top = math.max(10, math.min(116 - 75, screenHeight - 140 - 720 * scale))
-local p = lock_rect(panel, (16 + 32) / scale, (screenHeight - top) / scale - 720,
+local p = lock_rect(panel, 16 / scale, (screenHeight - top) / scale - 720,
     577, 720, "minimized panel")
 lock_rect(panel.NineSlice, p.l, p.b, p.w, p.h, "NineSlice")
 assert(panel.NineSlice:IsShown())

@@ -208,6 +208,8 @@ fn original_level_link_displays_the_corresponding_notice() {
 }
 
 const LEVEL_LINKS: &str = r#"
+    -- Mainline/ItemRefHandlers.lua:54: this rule is active on Forever and closes the level link.
+    A_Admin.SetGameRule('ChatLinkLevelToastsDisabled', nil)
     A_Admin.SetEventToastSnapshot(('{"levels":{"17":[%s],"24":[%s]}}'):format(toast(511,'Level seventeen'),toast(512,'Level twenty-four')))
     for _,row in ipairs({{17,'Level seventeen'},{24,'Level twenty-four'}}) do
         LinkUtil.ProcessLink(('levelup:%d:0:0'):format(row[1]), '', {})

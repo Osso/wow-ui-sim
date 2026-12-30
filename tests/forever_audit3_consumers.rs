@@ -164,7 +164,7 @@ fn party_power_atlas_tracks_changed_class() {
         r#"
         A_Admin.SetPartySize(4)
         local member = PartyFrame:GetPartyMemberFrame(3)
-        for _, input in ipairs({{8, 'Jaina', 'Mana'}, {3, 'Sylvanas', 'Focus'}}) do
+        for _, input in ipairs({{8, 'Jaina', 'Mana'}, {1, 'Varian', 'Rage'}}) do
             A_Admin.SetPartyMember(3, input[2], input[1], 20)
             assert(member:IsVisible())
             assert(member.ManaBar:GetStatusBarTexture():GetAtlas() ==

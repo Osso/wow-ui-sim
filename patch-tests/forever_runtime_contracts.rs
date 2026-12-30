@@ -177,6 +177,11 @@ fn forever_spell_intro_callbacks_consume_pending_spells() {
     let env = crate::common::forever_game_env();
     env.exec(INTRO_CALLBACKS).unwrap();
     assert!(env.state().borrow().pending_spell_intros.is_empty());
+
+    // A changed input style applies at the next start of the UI.
+    let env = crate::common::forever_game_env_with(crate::common::start_in_gamepad_style);
+    env.exec(GAMEPAD_INTRO_CALLBACKS).unwrap();
+    assert!(env.state().borrow().pending_spell_intros.is_empty());
 }
 
 const INTRO_CALLBACKS: &str = r#"
@@ -197,7 +202,10 @@ const INTRO_CALLBACKS: &str = r#"
             local kind,id=GetActionInfo(row[2])
             assert(kind=='spell' and id==row[1])
         end
-        A_Admin.SetUsingGamepad(true); A_Admin.AdvanceTime(.6)
+    "#;
+
+const GAMEPAD_INTRO_CALLBACKS: &str = r#"
+        A_Admin.SetManualClock(100)
         assert(InputUtil.IsGamepadUIEnabled())
         local tracker = GamepadIconIntroTracker
         local page = GamepadMainActionBarFrame.PageUnit:GetCurrentPage()
