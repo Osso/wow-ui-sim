@@ -13,10 +13,12 @@ to a separate writable simulator WTF directory.
 | `--addons-path DIR` | Exclusive third-party addon root; repeat for multiple roots |
 | `--session-wtf-path DIR` | Writable directory for simulator session state |
 | `WOW_SIM_ADDONS_TXT` | Optional local addon-enable file, overriding session `AddOns.txt` for reads and saves |
-| `WOW_SIM_WTF_PATH` | Read-only real WoW WTF import directory; startup stops with the path when it is not a directory |
+| `WOW_SIM_WTF_PATH` | Read-only real WoW WTF import directory; startup stops with the path when it is not a directory; without it the `WTF` folder of the installation, which the startup log names |
 | `WOW_SIM_WTF_ACCOUNT` | Selected account folder; without it the first in name order |
 | `WOW_SIM_WTF_REALM` | Selected realm folder; without it the first in name order |
 | `WOW_SIM_WTF_CHARACTER` | Exact imported character; enables addon-visible identity seeding |
+| `WOW_SIM_INTERFACE_PATH` | Folder with extracted interface files, before the installations |
+| `WOW_SIM_CSV_DIR` | Folder with the CSV exports for `wow-cli generate`; without it a target that needs them stops |
 | `WOW_INSTALL_PATH` | Installation used for game content |
 | `WOW_PRODUCT` | CASC product, subject to the compiled client profile |
 | `WOW_SIM_NO_ERROR_DIALOG` | Suppress fatal-error dialogs when present |

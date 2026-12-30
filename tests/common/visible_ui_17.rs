@@ -1,7 +1,12 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 pub fn startup() -> WowLuaEnv {
+    startup_with(|_| {})
+}
+
+pub fn startup_with(prepare: impl FnOnce(&WowLuaEnv)) -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
+    prepare(&env);
     crate::common::load_game_startup_inventory(&env);
     env.sync_addon_names_to_lua();
     env.apply_post_load_workarounds();

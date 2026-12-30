@@ -8,9 +8,7 @@ use rilua::Val;
 use wow_ui_sim::layout::{ScrollOffsetCache, apply_scroll_offsets};
 use wow_ui_sim::lua_api::simple_html::TextStyle;
 use wow_ui_sim::lua_api::simple_html::document::{Hyperlink, character_spans, hyperlinks};
-use wow_ui_sim::lua_api::simple_html::layout::{
-    DocumentLayout, LineGrid, frame_style, layout_document,
-};
+use wow_ui_sim::lua_api::simple_html::layout::{DocumentLayout, LineGrid, layout_document};
 use wow_ui_sim::lua_api::simple_html::region::{
     BlockPlace, LineOwner, font_string_region, line_region,
 };
@@ -41,8 +39,7 @@ pub(super) struct LinkSystems<'a> {
 #[derive(PartialEq)]
 struct LayoutInputs {
     text: Option<String>,
-    styles: Option<(String, HashMap<String, TextStyle>)>,
-    frame_style: TextStyle,
+    styles: Option<(String, HashMap<&'static str, TextStyle>)>,
     width: f32,
     grid: LineGrid,
 }
@@ -53,7 +50,6 @@ impl LayoutInputs {
         Self {
             text: frame.text.clone(),
             styles: data.map(|data| (data.hyperlink_format.clone(), data.text_styles.clone())),
-            frame_style: frame_style(frame),
             width,
             grid,
         }

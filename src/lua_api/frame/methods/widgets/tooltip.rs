@@ -21,6 +21,7 @@ mod pet_totem;
 ))]
 mod profession;
 mod quest;
+mod row_textures;
 mod rows;
 mod shown_item;
 mod sizing;

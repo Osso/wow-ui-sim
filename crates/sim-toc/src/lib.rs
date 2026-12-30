@@ -343,7 +343,12 @@ fn insert_metadata<P: Selection>(
     if should_skip_metadata::<P>(key.trim(), rest) {
         return;
     }
-    let rest = expand_variables::<P>(rest, locale);
+    // PTR does not replace variables in metadata; a game type header with one stays as it is.
+    let rest = if P::is_variable_metadata(rest) {
+        rest.to_owned()
+    } else {
+        expand_variables::<P>(rest, locale)
+    };
     let Some((key, value)) = rest.split_once(':') else {
         return;
     };

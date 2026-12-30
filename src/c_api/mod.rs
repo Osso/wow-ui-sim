@@ -674,6 +674,7 @@ pub mod equipment_set_command;
 pub(crate) mod equipment_set_locks;
 #[cfg(any(feature = "retail-12-0-7", feature = "housing-room-queries"))]
 pub(crate) mod patch_12_0_7_inputs;
+pub(crate) mod socket_types;
 pub(crate) mod spell_affordability;
 mod spell_cooldown_output;
 pub mod spell_tooltip;

@@ -901,10 +901,10 @@ mod overflow_vertical_alignment {
                 OverflowContent = CreateFrame('Frame', nil, OverflowViewport)
                 -- A line of font 20 is its face height, 20 pixels, at 1 pixel per unit.
                 OverflowContent:SetSize(388, 10 * 20)
-                OverflowContent:SetPoint(alignment, OverflowViewport, alignment, 0, 0)
+                -- SetScrollChild replaces the anchors of the child.
                 OverflowViewport:SetScrollChild(OverflowContent)
-                assert(OverflowContent:GetPoint(1) == alignment,
-                    'SETUP FAILURE: SetScrollChild changed explicit alignment anchor')
+                OverflowContent:ClearAllPoints()
+                OverflowContent:SetPoint(alignment, OverflowViewport, alignment, 0, 0)
                 OverflowViewport:SetHorizontalScroll(0)
                 OverflowViewport:SetVerticalScroll(0)
                 OverflowContent:Show()

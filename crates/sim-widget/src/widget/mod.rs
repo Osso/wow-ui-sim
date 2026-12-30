@@ -1,9 +1,11 @@
 //! Profile-neutral widget types and identities.
 pub mod anchor;
+mod font_properties;
 pub mod frame_enums;
 pub mod frame_types;
 pub mod simple_html;
 pub use anchor::{Anchor, AnchorPoint};
+pub use font_properties::FontProperties;
 pub use frame_enums::{DrawLayer, FrameStrata};
 pub use frame_types::*;
 

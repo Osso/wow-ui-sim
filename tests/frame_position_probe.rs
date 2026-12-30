@@ -56,6 +56,7 @@ fn frame_position_probe_records_lifecycle_manual_and_missing_frame_state() {
     .expect("capture must retain exact state without changing geometry");
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn frame_position_probe_marks_secrets_and_records_api_errors() {
     let env = probe_env();

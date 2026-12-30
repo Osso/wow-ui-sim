@@ -71,7 +71,7 @@ def render_module(names, namespaces):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--wowless", default=str(Path.home() / "Repos/wowless"))
+    parser.add_argument("--wowless", required=True, help="wowless clone")
     parser.add_argument("--out", default=str(Path(__file__).resolve().parent.parent / "crates/sim-data-profile/data"))
     args = parser.parse_args()
     wowless = Path(args.wowless)

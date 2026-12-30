@@ -106,7 +106,7 @@ pub struct AllData {
 }
 
 pub fn load_all() -> Result<AllData, Box<dyn std::error::Error>> {
-    let data_dir = wow_data_dir();
+    let data_dir = wow_data_dir()?;
     let (trees, nodes, entries, definitions, edges, conds, sub_trees, currencies) =
         load_raw_trait_tables(&data_dir)?;
     log_loaded_counts(

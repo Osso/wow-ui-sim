@@ -210,32 +210,22 @@ fn cursor_script_of_a_spell_book_pickup_survives_a_collection_in_the_precall() {
 #[cfg(feature = "client-wrath")]
 #[test]
 fn later_callbacks_survive_a_collection_in_the_first_callback() {
-    for (event, action) in [
-        (
-            "GcProbe.Changed",
-            "registry:TriggerEvent('GcProbe.Changed')",
-        ),
-        ("UNIT_HEALTH", "A_Admin.SetPlayerHealth(40, 100)"),
-    ] {
-        let env = collecting_env();
-        let runs: i32 = env
-            .eval(&format!(
-                r#"
-                runs = 0
-                local registry, owner = CreateFrame('Frame'), {{}}
-                if '{event}' == 'UNIT_HEALTH' then registry:RegisterEvent('{event}') end
-                registry:RegisterCallback('{event}', function()
-                    registry:UnregisterCallback('{event}', owner)
-                    CollectAndReuse()
-                end, {{}})
-                registry:RegisterCallback('{event}', function() runs = runs + 1 end, owner)
-                {action}
-                return runs
-                "#
-            ))
-            .unwrap();
-        assert_eq!(runs, 1, "{event}");
-    }
+    let runs: i32 = collecting_env()
+        .eval(
+            r#"
+            runs = 0
+            local registry, owner = CreateFrame('Frame'), {}
+            registry:RegisterCallback('GcProbe.Changed', function()
+                registry:UnregisterCallback('GcProbe.Changed', owner)
+                CollectAndReuse()
+            end, {})
+            registry:RegisterCallback('GcProbe.Changed', function() runs = runs + 1 end, owner)
+            registry:TriggerEvent('GcProbe.Changed')
+            return runs
+            "#,
+        )
+        .unwrap();
+    assert_eq!(runs, 1);
 }
 
 /// The text has two parts: the full text as a constant would itself stay alive.

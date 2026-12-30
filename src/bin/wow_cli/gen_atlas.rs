@@ -1,6 +1,6 @@
 //! Generator for atlas_data.rs from WoW CSV exports.
 //!
-//! Reads from ~/Projects/wow/data/:
+//! Reads from the folder in `WOW_SIM_CSV_DIR`:
 //!   - UiTextureAtlas.csv
 //!   - UiTextureAtlasElement.csv
 //!   - UiTextureAtlasMember.csv
@@ -45,7 +45,7 @@ pub struct Options {
 }
 
 pub fn run(options: Options) -> Result<(), Box<dyn std::error::Error>> {
-    let wow_data = options.csv_dir.clone().unwrap_or_else(wow_data_dir);
+    let wow_data = options.csv_dir.clone().map_or_else(wow_data_dir, Ok)?;
     let listfile = options
         .listfile
         .clone()

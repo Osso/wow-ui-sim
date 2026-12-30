@@ -293,21 +293,7 @@
   "wrath": {
     "auras": 3152,
     "book spells left out": {
-      "11572": "damage or delay of a weapon",
-      "11573": "damage or delay of a weapon",
-      "11574": "damage or delay of a weapon",
-      "21084": "damage or delay of a weapon",
-      "21169": "empty",
-      "25208": "damage or delay of a weapon",
-      "26679": "damage or delay of a weapon",
-      "46845": "damage or delay of a weapon",
-      "47465": "damage or delay of a weapon",
-      "48673": "damage or delay of a weapon",
-      "48674": "damage or delay of a weapon",
-      "6546": "damage or delay of a weapon",
-      "6547": "damage or delay of a weapon",
-      "6548": "damage or delay of a weapon",
-      "772": "damage or delay of a weapon"
+      "21169": "empty"
     },
     "build": "3.4.3.54261",
     "effects of raw texts": 2439,
@@ -329,9 +315,8 @@
       "SpellXDescriptionVariables": "c3e1a016b25bd0f72637f6f0156c84cadaa96bb373028e1afcf7a29eba5e53f5"
     },
     "source": "https://wago.tools/db2",
-    "spells": 7908,
+    "spells": 7922,
     "spells left out": {
-      "damage or delay of a weapon": 14,
       "empty": 194,
       "no spell row": 363
     }

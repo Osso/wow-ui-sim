@@ -324,13 +324,13 @@ fn removed_transmog_methods_are_absent_after_full_lod_load() {
                 "IsTransmogEnabled",
                 "LoadOutfit",
                 "SetPending",
+                "GetAppliedAlteredAppearance",
+                "GetAppliedSourceID",
+                "PlayerHasTransmogByItemInfo",
             }
             local retained = {
                 "GetAllSetAppearancesByID",
-                "GetAppliedAlteredAppearance",
-                "GetAppliedSourceID",
                 "IsAtTransmogNPC",
-                "PlayerHasTransmogByItemInfo",
             }
             local removedPublished = {}
             for _, name in ipairs(removed) do
@@ -523,14 +523,17 @@ fn vendor_deprecated_globals_are_published_and_forward() {
             }
             local combat_log = {
                 "CombatLog_Object_IsA",
-                "CombatLogAddFilter",
                 "CombatLogClearEntries",
+                "CombatLogGetRetentionTime",
+                "CombatLogSetRetentionTime",
+            }
+            -- Their sources are only in the secure environment, so the aliases are nil.
+            local secure_combat_log = {
+                "CombatLogAddFilter",
                 "CombatLogGetCurrentEntry",
                 "CombatLogGetCurrentEventInfo",
                 "CombatLogGetNumEntries",
-                "CombatLogGetRetentionTime",
                 "CombatLogResetFilter",
-                "CombatLogSetRetentionTime",
                 "CombatLogShowCurrentEntry",
             }
             local combat_text = {
@@ -550,7 +553,7 @@ fn vendor_deprecated_globals_are_published_and_forward() {
             local groups = {
                 {"ActionBar", action_bar, 35},
                 {"BattleNet", battlenet, 3},
-                {"CombatLog", combat_log, 10},
+                {"CombatLog", combat_log, 4},
                 {"CombatText", combat_text, 2},
                 {"DeathRecap", death_recap, 3},
                 {"InstanceEncounter", encounter, 3},
@@ -565,6 +568,12 @@ fn vendor_deprecated_globals_are_published_and_forward() {
                     if type(rawget(_G, name)) ~= "function" then
                         table.insert(missing, name)
                     end
+                end
+            end
+
+            for _, name in ipairs(secure_combat_log) do
+                if rawget(_G, name) ~= nil then
+                    table.insert(missing, name .. ":published")
                 end
             end
 

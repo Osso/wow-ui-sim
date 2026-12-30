@@ -3,7 +3,12 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn startup() -> WowLuaEnv {
+    startup_with(|_| {})
+}
+
+fn startup_with(prepare: impl FnOnce(&WowLuaEnv)) -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
+    prepare(&env);
     crate::common::load_game_startup_inventory(&env);
     env.sync_addon_names_to_lua();
     env.apply_post_load_workarounds();
@@ -146,13 +151,15 @@ assert(GetGuildBankTabInfo(1)=='Audit Supplies' and GetGuildBankTabInfo(2)=='Aud
 #[test]
 #[cfg(feature = "client-wowforever")]
 fn original_gamepad_delete_removes_only_selected_owned_stack() {
-    startup().exec(DELETE).unwrap();
+    startup_with(crate::common::start_in_gamepad_style)
+        .exec(DELETE)
+        .unwrap();
 }
 
 #[cfg(feature = "client-wowforever")]
 const DELETE: &str = r#"
 A_Admin.ClearBags(); A_Admin.AddBagItem(0,5,2840,3); A_Admin.AddBagItem(0,6,2840,5)
-A_Admin.SetUsingGamepad(true); A_Admin.AdvanceTime(.6)
+A_Admin.AdvanceTime(.6)
 OpenBackpack(); A_Admin.AdvanceTime(.6)
 assert(InputUtil.IsGamepadUIEnabled())
 for _,slot in ipairs({5,6}) do

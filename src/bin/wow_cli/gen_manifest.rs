@@ -1,20 +1,18 @@
 //! Generator for manifest_interface_data.rs from WoW ManifestInterfaceData CSV.
 //!
-//! Reads: ~/Downloads/ManifestInterfaceData.12.0.1.65769.csv
+//! Reads from the folder in `WOW_SIM_CSV_DIR`: ManifestInterfaceData.12.0.1.65769.csv
 //!   Columns: ID, FilePath, FileName
 //!
 //! Generates: crates/sim-data/data/manifest_interface_data.rs
 
 use super::csv_util::read_csv_records;
-use super::csv_util::{escape_str, parse_csv_line};
+use super::csv_util::{escape_str, parse_csv_line, wow_data_dir};
 use std::fs::File;
 use std::io::{BufReader, Write};
 use std::path::Path;
 
 pub fn run() -> Result<(), Box<dyn std::error::Error>> {
-    let csv_path = dirs::home_dir()
-        .expect("No home dir")
-        .join("Downloads/ManifestInterfaceData.12.0.1.65769.csv");
+    let csv_path = wow_data_dir()?.join("ManifestInterfaceData.12.0.1.65769.csv");
 
     let entries = load_manifest(&csv_path)?;
     println!("ManifestInterfaceData: {} entries", entries.len());

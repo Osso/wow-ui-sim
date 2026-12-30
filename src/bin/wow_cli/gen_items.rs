@@ -1,6 +1,6 @@
 //! Generator for items.rs from WoW CSV exports.
 //!
-//! Reads from ~/Projects/wow/data/:
+//! Reads from the folder in `WOW_SIM_CSV_DIR`:
 //!   - ItemSparse.csv
 //!   - Item.csv
 //!   - ItemModifiedAppearance.csv
@@ -49,7 +49,7 @@ pub fn run(options: Options) -> Result<(), Box<dyn std::error::Error>> {
 const ITEM_DATA_OUTPUT_PATH: &str = "crates/sim-data/data/items.rs";
 
 fn run_shared() -> Result<(), Box<dyn std::error::Error>> {
-    let wow_data = wow_data_dir();
+    let wow_data = wow_data_dir()?;
     let csv_path = wow_data.join("ItemSparse.csv");
     println!("Loading ItemSparse from {}...", csv_path.display());
     let required_ids = collect_shared_item_ids(&wow_data, &csv_path)?;
@@ -65,7 +65,7 @@ fn collect_shared_item_ids(
     wow_data: &Path,
     sparse_csv: &Path,
 ) -> Result<BTreeSet<u32>, Box<dyn std::error::Error>> {
-    let mut required_ids = collect_required_item_ids();
+    let mut required_ids = collect_required_item_ids(wow_data);
     let defaults = std::fs::read_to_string("src/lua_api/state_defaults.rs")?;
     collect_number_literals_after(&defaults, "heirloom(", &mut required_ids);
     required_ids.extend(collect_keystone_item_ids(wow_data)?);
@@ -699,7 +699,7 @@ fn collect_account_bound_item_ids(
 }
 
 /// Collect item IDs referenced by the simulator from source files.
-fn collect_required_item_ids() -> BTreeSet<u32> {
+fn collect_required_item_ids(wow_data: &Path) -> BTreeSet<u32> {
     let mut ids = BTreeSet::new();
 
     // Equipped items seeded in state defaults: e(211993), e(211995), etc.
@@ -734,7 +734,7 @@ fn collect_required_item_ids() -> BTreeSet<u32> {
     ids.extend(EXISTING_ITEM_FIXTURE_IDS);
     ids.extend(ADDON_COMPAT_ITEM_IDS);
 
-    if let Ok(journal_items) = collect_required_encounter_journal_items(&wow_data_dir()) {
+    if let Ok(journal_items) = collect_required_encounter_journal_items(wow_data) {
         ids.extend(journal_items);
     }
 
@@ -744,7 +744,7 @@ fn collect_required_item_ids() -> BTreeSet<u32> {
     }
 
     // Everything that teleports: toys and items with a teleport use effect.
-    ids.extend(super::gen_teleport_selection::collect(&wow_data_dir()).items);
+    ids.extend(super::gen_teleport_selection::collect(wow_data).items);
 
     // Baseline items always needed
     ids.insert(6948); // Hearthstone (test)

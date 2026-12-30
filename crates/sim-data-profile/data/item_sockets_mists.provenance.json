@@ -1,0 +1,14 @@
+{
+  "builds": {
+    "mists": "5.5.4.70268"
+  },
+  "source": "https://wago.tools/db2",
+  "generator": "tools/gen_item_sockets.py",
+  "csv_sha256": {
+    "mists": {
+      "ItemSparse": "2140e41dc7956e3904c44948fb4cdd5bd79985837bca944e8955763130ca65bf"
+    }
+  },
+  "entries": 15284,
+  "sha256": "9b497058ad629bf38db34fa1c2aabf5097334a5d475b4a529a5ac53abb7c0cfb"
+}

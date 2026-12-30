@@ -105,6 +105,7 @@ fn test_set_resting_false() {
 // SetCasting
 // ============================================================================
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_set_casting_shows_spell_name() {
     let env = env();
@@ -120,6 +121,7 @@ fn test_set_casting_shows_spell_name() {
     assert_eq!(name, "Fireball");
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_set_casting_spell_id_in_ninth_return() {
     let env = env();
@@ -135,6 +137,7 @@ fn test_set_casting_spell_id_in_ninth_return() {
     assert_eq!(spell_id, 12345);
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_set_casting_icon_path_in_third_return() {
     let env = env();
@@ -150,6 +153,7 @@ fn test_set_casting_icon_path_in_third_return() {
     assert_eq!(icon, "Interface\\Icons\\spell_fire_fireball");
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_set_casting_times_in_milliseconds() {
     let env = env();

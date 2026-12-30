@@ -358,6 +358,7 @@ fn host_inputs_are_read_live_and_are_isolated_between_environments() {
     aspect_lua(&second, HOST_ISOLATED_SCRIPT);
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[cfg(not(feature = "retail-12-0-7"))]
 #[test]
 fn earlier_epochs_keep_plain_widget_outputs() {

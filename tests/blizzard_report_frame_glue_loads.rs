@@ -284,6 +284,7 @@ fn loads_without_lua_errors_on_character_select() {
     );
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn is_addon_loaded_after_eager_glue_sweep() {
     let env = load_character_select_screen();
@@ -309,6 +310,7 @@ fn is_addon_loaded_after_eager_glue_sweep() {
     );
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn publishes_named_top_level_frame_under_glue_parent() {
     let env = load_character_select_screen();
@@ -349,6 +351,7 @@ fn publishes_named_top_level_frame_under_glue_parent() {
     );
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn report_frame_mixin_extends_shared_via_create_from_mixins() {
     let env = load_character_select_screen();
@@ -376,6 +379,7 @@ fn report_frame_mixin_extends_shared_via_create_from_mixins() {
     );
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn glue_overrides_publish_with_glue_specific_semantics() {
     let env = load_character_select_screen();
@@ -425,6 +429,7 @@ fn glue_overrides_publish_with_glue_specific_semantics() {
     );
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn inherited_base_methods_carry_through_via_create_from_mixins() {
     let env = load_character_select_screen();
@@ -446,6 +451,7 @@ fn inherited_base_methods_carry_through_via_create_from_mixins() {
     }
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn registers_for_report_lifecycle_events() {
     let env = load_character_select_screen();

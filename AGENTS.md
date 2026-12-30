@@ -3,7 +3,7 @@
 ## Important Rules
 
 - **NEVER modify files in `Interface/AddOns/Wowless/`** — this is an external test suite, not our code.
-- **NEVER modify files in `Interface/AddOns/WowlessData/`** — regenerate with `python3 tools/gen_wowless_data.py` (reads from `~/Repos/wowless/data/`). Update the source repo first: `cd ~/Repos/wowless && git pull`.
+- **NEVER modify files in `Interface/AddOns/WowlessData/`** — regenerate with `python3 tools/gen_wowless_data.py --wowless ~/Repos/wowless`. Update the source repo first: `cd ~/Repos/wowless && git pull`.
 - Blizzard UI runtime files live in the profile-scoped cache at `~/.cache/wow-ui-sim/blizzard-ui/<profile>/AddOns`, populated from the committed manifest with `wow-cli casc sync-blizzard-ui`. Do not rely on `Interface/BlizzardUI` or repo-local `vendor/wow-ui-source-*` checkouts for runtime loading.
 - **NEVER modify files in `Interface/BlizzardUI/`** — this legacy symlink tree is no longer the runtime source. Run `./scripts/setup-blizzard-ui.sh` or `./scripts/init-worktree.sh` to sync the active profile cache.
 - **NEVER override, monkey-patch, or otherwise change Blizzard/vendor Lua behavior as a performance optimization.** Blizzard Lua is the compatibility target. For perf work, optimize simulator-side primitive/method/dirty/dispatch costs (`SetAlpha`, `SetFormattedText`, `SetPoint`, `SetFontObject`, etc.) instead. Only patch Blizzard/vendor behavior when matching real WoW semantics/correctness, never as a performance shortcut.
@@ -150,7 +150,6 @@ The image supports headless tests and `screenshot` using Mesa software Vulkan. I
 - `~/.cache/wow-ui-sim/blizzard-ui` - Blizzard UI source cache used by profile runtime loading. Populate with `wow-cli casc sync-blizzard-ui`; the active profile's file list comes from `data/blizzard-ui-files/<profile>.txt`.
 - `~/.cache/wow-ui-sim/blizzard-ui/<profile>/AddOns` - Profile-scoped Blizzard UI runtime cache. Populate with `wow-cli casc sync-blizzard-ui` or `./scripts/init-worktree.sh`; the active Cargo `client-*` feature selects both the cache subdirectory (`retail`, `ptr`, `wrath`, `mists`, `era`, `anniversary`, `wowforever`) and the matching manifest in `data/blizzard-ui-files/`.
 - WoW install (default `/syncthing/World of Warcraft`, override via `WOW_INSTALL_PATH` or `WOW_DATA_PATH`; `asset_resolver::wow_install_path()` also tries common Linux/Wine/Lutris/WSL/macOS paths). The simulator reads textures and fonts directly from CASC via the `asset-resolver` crate (gated behind the `casc` feature, on by default). Set `WOW_SIM_CASC=0` to disable.
-- `~/Projects/wow/WTF` - SavedVariables from real WoW installation
 
 ## Reference Implementations
 
@@ -559,7 +558,7 @@ AddonList [Button] (x=50, y=400, w=80, h=22) visible
 Generate PLAN.md-ready checkboxes for missing C_* methods, LE_* constants, and Enum namespaces:
 
 ```bash
-wow-cli audit-api --gaps --format plan         # Paste-ready markdown checkboxes
+wow-cli audit-api --gaps --format plan --wowless-path ~/Repos/wowless   # Paste-ready markdown checkboxes
 ```
 
 ## Textures

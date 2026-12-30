@@ -2,6 +2,7 @@
 use super::*;
 #[cfg(feature = "retail-12-1-5")]
 use crate::c_api::reputation_model::ReputationFaction;
+use crate::lua_api::state_types::letter_stationery::DEFAULT_STATIONERY;
 use crate::lua_api::state_types::{MailAttachment, MailMessage};
 #[cfg(feature = "client-retail")]
 use sim_inventory::BagInfo;
@@ -812,8 +813,7 @@ fn scenario_mail(
         text_copy_eligible: false,
         text_copied: false,
         can_reply: true,
-        is_gm: false,
-        stationery_icon: 134327,
+        stationery: DEFAULT_STATIONERY,
     }
 }
 

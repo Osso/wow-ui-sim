@@ -37,6 +37,10 @@ Consequences the simulator implements:
       `crates/sim-data/data/items.rs:22`, generated in `src/bin/wow_cli/gen_items.rs:1451`), so a
       wider record is unrepresentable rather than counted and then clamped.
 - [x] A link that carries bonus-id fields still reports the record count: the bonus half adds 0.
+- [ ] The three types come from `ItemSparse` of the client (`tools/gen_item_sockets.py`). Retail and
+      PTR share one list, because each item that both have has the same sockets. Era, Anniversary and
+      Forever have no item with a socket and no list. The socket panel and the item tooltip read the
+      same types (`ItemInfo::socket_types`).
 - [x] No bonus path is implemented. It retires when a producer for the `itemInfo` key exists, and
       then the addend must be added without a clamp (Q2.e).
 
@@ -77,6 +81,8 @@ inferred from the queried table), and the behaviour for builds 70493 and 70575, 
 - `src/c_api/item_spell/c_item.rs` — `c_item_get_item_num_sockets`, with
   `RECORD_SOCKET_SLOTS` bounding the count to the three fixed slots;
   `c_item_get_item_num_added_sockets` publishes the data-dead addend `0`.
+
+- `crates/sim-data-profile/src/item_socket_table.rs`, `src/items.rs`: the list and its one reader.
 
 ## Tests asserting this spec
 

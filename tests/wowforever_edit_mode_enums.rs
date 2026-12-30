@@ -108,9 +108,7 @@ fn forever_edit_mode_default_layout_consumer() {
         actual.offsetX = 9999
         assert(EditModePresetLayoutManager:GetDefaultSystemAnchorInfo(system, index).offsetX == expected.offsetX)
     "#).unwrap();
-    env.state().borrow_mut().set_input_interface_style(
-        wow_ui_sim::c_api::c_input_interface_style::InputInterfaceStyle::Gamepad,
-    );
+    crate::common::start_in_gamepad_style(&env);
     // Items 55 and 61: the gamepad interface defaults to the Gamepad preset (2).
     env.exec("assert(C_EditMode.GetEditModeDefaultLayout() == 2)")
         .unwrap();

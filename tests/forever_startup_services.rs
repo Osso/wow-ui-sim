@@ -23,7 +23,12 @@ fn load_startup(env: &WowLuaEnv) {
 }
 
 fn startup() -> WowLuaEnv {
+    startup_with(|_| {})
+}
+
+fn startup_with(prepare: impl FnOnce(&WowLuaEnv)) -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
+    prepare(&env);
     load_startup(&env);
     env
 }
@@ -412,21 +417,17 @@ const DISCORD_GUILD_CONTROL_MENU: &str = r#"
 "#;
 
 #[test]
-fn forever_gamepad_core_binding_context_tracks_interface_events() {
-    let env = startup();
-    env.exec(
-        r#"
-        local context = Enum.BindingContext.GamepadModeInGameCore
-        assert(C_KeyBindings.IsBindingContextActive(context) == false)
-        A_Admin.SetUsingGamepad(true)
-        A_Admin.FireEvent("INPUT_DEVICE_INTERFACE_TRANSITION", Enum.InputDeviceInterfaceType.Gamepad, Enum.InputDeviceInterfaceType.Mkb)
-        assert(C_KeyBindings.IsBindingContextActive(context) == true)
-        A_Admin.SetUsingGamepad(false)
-        A_Admin.FireEvent("INPUT_DEVICE_INTERFACE_TRANSITION", Enum.InputDeviceInterfaceType.Mkb, Enum.InputDeviceInterfaceType.Gamepad)
-        assert(C_KeyBindings.IsBindingContextActive(context) == false)
-        "#,
-    )
-    .expect("Gamepad Core activates and deactivates its binding context");
+fn forever_gamepad_core_binding_context_follows_the_start_style() {
+    let is_active = |env: &WowLuaEnv| -> bool {
+        env.eval(
+            "return C_KeyBindings.IsBindingContextActive(Enum.BindingContext.GamepadModeInGameCore)",
+        )
+        .expect("read the gamepad binding context")
+    };
+    assert!(!is_active(&startup()));
+    assert!(is_active(&startup_with(
+        crate::common::start_in_gamepad_style
+    )));
 }
 
 #[test]

@@ -158,7 +158,7 @@ fn wrapped_segment_width(
 
 fn attachment_width(state: &SimState, td: &TooltipData, row: usize) -> f32 {
     let gap = crate::lua_api::tooltip::wrath_texture_gap(state.screen_width, state.screen_height);
-    td.wrath_texture_rows
+    td.row_textures
         .iter()
         .rev()
         .find(|(index, _)| *index == row)

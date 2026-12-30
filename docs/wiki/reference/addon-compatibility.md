@@ -10,7 +10,7 @@ Smoke targets include heavy-weight frameworks (**Ace3**, **WeakAuras**, **Detail
 
 **Wowless** (`~/Repos/wowless`) is an independent headless WoW Lua/XML interpreter used as a cross-reference for API semantics. The simulator includes `Interface/AddOns/Wowless/` and `Interface/AddOns/WowlessData/` as test suites.
 
-**Important**: never modify files in these directories. `WowlessData/` is regenerated from `~/Repos/wowless/data/` via `python3 tools/gen_wowless_data.py`.
+**Important**: never modify files in these directories. `WowlessData/` is regenerated from `~/Repos/wowless/data/` via `python3 tools/gen_wowless_data.py --wowless ~/Repos/wowless`.
 
 The Wowless test suite (`run-tests Wowless`) validates API compatibility but takes 60s+ — use `cargo test` for normal development.
 

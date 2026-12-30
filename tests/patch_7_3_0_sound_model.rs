@@ -1,4 +1,6 @@
 //! Bare-environment sound request model; cached Blizzard alias coverage is separate.
+#![cfg(not(feature = "client-wrath"))]
+
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[test]

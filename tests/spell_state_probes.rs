@@ -244,8 +244,8 @@ fn is_helpful_spell_reads_state_set() {
 #[test]
 fn is_usable_spell_true_when_known_and_no_cooldown() {
     let env = env();
-    env.state().borrow_mut().known_spells.insert(99);
-    let (usable, no_mana): (bool, bool) = env.eval("return C_Spell.IsSpellUsable(99)").unwrap();
+    env.state().borrow_mut().known_spells.insert(642);
+    let (usable, no_mana): (bool, bool) = env.eval("return C_Spell.IsSpellUsable(642)").unwrap();
     assert!(usable);
     assert!(!no_mana);
 }

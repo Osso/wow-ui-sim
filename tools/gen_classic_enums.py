@@ -225,7 +225,7 @@ def render(docs, others, builds, revision):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cache", type=Path, default=Path.home() / ".cache/wow-ui-sim/blizzard-ui")
-    parser.add_argument("--wowless", type=Path, default=Path.home() / "Repos/wowless")
+    parser.add_argument("--wowless", type=Path, required=True, help="wowless clone")
     args = parser.parse_args()
     tables = {
         client: client_tables(args.cache / client / "AddOns", args.wowless, product)

@@ -113,6 +113,7 @@ macro_rules! build_empty_sim_state {
     ($collections:ident, $runtime:ident, $session_wtf_path:ident) => {{
         let cvars = CVarStorage::with_session_wtf_path(&$session_wtf_path);
         let restricted_actions = crate::c_api::restricted_actions::initial_states(&cvars);
+        let input_interface_style = crate::c_api::c_input_interface_style::requested_style(&cvars);
         let quest_log_entries = QuestLogState::seeded();
         Self {
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -165,7 +166,7 @@ macro_rules! build_empty_sim_state {
             #[cfg(feature = "nameplate-hit-test-insets")]
             nameplate_hit_test_insets:
                 crate::c_api::c_nameplate_manager::NamePlateHitTestInsets::default(),
-            input_interface_style: sim_input::InputInterfaceStyle::default(),
+            input_interface_style,
             #[cfg(feature = "client-wowforever")]
             swing_range: Default::default(),
             #[cfg(any(
@@ -2034,11 +2035,16 @@ impl SimState {
         self.item_overrides.item_info(item_id)
     }
 
-    /// The icon of an item; `None` without a row or an icon.
+    /// The icon of an item; `None` without an `Item` row or an icon.
     pub(crate) fn item_icon(&self, item_id: u32) -> Option<u32> {
-        self.item_info(item_id)
-            .map(|item| item.icon_file_data_id)
+        self.item_kind(item_id)
+            .map(|item| item.icon)
             .filter(|&icon| icon != 0)
+    }
+
+    /// The icon of an item, or the question mark.
+    pub(crate) fn shown_item_icon(&self, item_id: u32) -> u32 {
+        self.item_icon(item_id).unwrap_or(134400)
     }
 
     /// Like `item_info`, but an `Item` row is sufficient.

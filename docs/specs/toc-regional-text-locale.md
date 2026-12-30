@@ -10,7 +10,7 @@ The TOC parser in `crates/sim-toc/` selects addon metadata and ordered file entr
 
 ### Metadata
 
-- [x] Only PTR skips an entire `## Key: value` line when it contains `[Game]`, `[Family]`, `[TextLocale]`, or `[RegionalTextLocale]`, before stripping annotations or inserting metadata. Game-type headers are exempt from this variable rule.
+- [x] Only PTR skips an entire `## Key: value` line when it contains `[Game]`, `[Family]`, `[TextLocale]`, or `[RegionalTextLocale]`, before stripping annotations or inserting metadata. Game-type headers are exempt from this variable rule; a variable in one stays as it is.
 - [x] Skipped lines create no metadata or dependency effects and preserve previous accepted values. Supported conditional-only annotations and subsequent ordinary overrides keep their existing order and behavior.
 - [ ] Older epochs and Forever retain their existing metadata parsing; this feature does not repair historical metadata expansion.
 

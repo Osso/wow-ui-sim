@@ -1,0 +1,30 @@
+{
+  "build": "3.4.3.54261",
+  "source": "https://wago.tools/db2",
+  "generator": "tools/gen_item_values.py",
+  "csv_sha256": {
+    "Item": "549c2a33263c1af226bd2df6be60b00fd3a4d59fa2adb31213fd432eb8970025",
+    "ItemSparse": "612e2dcca51c2d988145cdac77cb399264ef371417a7bcfa821bed0d66ece491"
+  },
+  "entries": {
+    "weapons": 6531,
+    "modifiers": 1384,
+    "row_damages": 6658,
+    "row_armor": 19051,
+    "row_resistances": 725,
+    "ItemDamageOneHand": 0,
+    "ItemDamageOneHandCaster": 0,
+    "ItemDamageTwoHand": 0,
+    "ItemDamageTwoHandCaster": 0,
+    "ItemDamageRanged": 0,
+    "ItemDamageThrown": 0,
+    "ItemDamageWand": 0,
+    "ItemDamageAmmo": 0,
+    "ItemArmorTotal": 0,
+    "ItemArmorQuality": 0,
+    "ItemArmorShield": 0,
+    "ArmorLocation": 0,
+    "block": 0
+  },
+  "sha256": "b298688e6b1107e582a420b39e3903170086fc916cb0e031a7ba18fa04ab8cdc"
+}

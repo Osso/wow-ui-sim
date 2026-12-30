@@ -1,5 +1,5 @@
-//! Bounded retail scenario-unit criteria contract; native no-data policy is inferred.
-#![cfg(feature = "retail-12-0-5")]
+//! Scenario-unit criteria contract; native no-data policy is inferred. Wrath has no such query.
+#![cfg(not(feature = "client-wrath"))]
 
 use wow_ui_sim::c_api::c_scenario_info::UnitCriteriaProgress;
 use wow_ui_sim::lua_api::WowLuaEnv;
@@ -59,6 +59,11 @@ fn scenario_unit_criteria_reads_exact_rows_zero_and_updates() {
         .unwrap();
 }
 
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 #[test]
 fn scenario_unit_criteria_secret_outputs_do_not_contaminate_public_values() {
     let env = WowLuaEnv::new().unwrap();
@@ -132,6 +137,9 @@ fn scenario_unit_criteria_no_data_returns_no_values() {
 #[test]
 fn scenario_unit_criteria_rejects_invalid_arguments() {
     let env = WowLuaEnv::new().unwrap();
+    // The Classic clients have no secret values: `secretwrap` gives its argument.
+    let secrets = wow_ui_sim::client_profile::ACTIVE.uses_secret_values();
+    env.exec(&format!("SECRETS = {secrets}")).unwrap();
     env.exec(
         r#"
         local query = C_ScenarioInfo.GetUnitCriteriaProgressValues
@@ -152,7 +160,7 @@ fn scenario_unit_criteria_rejects_invalid_arguments() {
         assert(select('#', query(token)) == 0)
         local function tainted()
             assert(not issecure())
-            assert(not pcall(query, token))
+            assert(pcall(query, token) == not SECRETS)
             assert(select('#', query('target')) == 0)
         end
         debug.setobjecttaint(tainted, 'ScenarioCriteriaProbe')

@@ -1,6 +1,6 @@
 //! Generator for crates/sim-data/data/encounter_journal.rs from WoW Journal* CSV exports.
 //!
-//! Reads from ~/Projects/wow/data/:
+//! Reads from the folder in `WOW_SIM_CSV_DIR`:
 //!   - JournalTier.csv
 //!   - JournalTierXInstance.csv
 //!   - JournalInstance.csv
@@ -19,7 +19,7 @@ use std::io::{BufReader, Write};
 use std::path::Path;
 
 pub fn run() -> Result<(), Box<dyn std::error::Error>> {
-    let wow_data = wow_data_dir();
+    let wow_data = wow_data_dir()?;
 
     let map_types = load_map_instance_types(&wow_data)?;
     let tiers = load_tiers(&wow_data)?;

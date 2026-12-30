@@ -3,6 +3,7 @@ use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, table_get};
 use crate::lua_api::state::{AuctionRowInfo, BidAuction, ItemSearchKey, SimState};
 use crate::lua_api::state_types::auction_house::needed_auction_money;
+use crate::lua_api::state_types::letter_stationery::AUCTION_STATIONERY;
 use crate::lua_api::state_types::{BuyerInvoice, MailAttachment};
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
@@ -341,6 +342,7 @@ fn deliver_purchase_mail(sim: &mut SimState, item_id: u32, count: i32, price: i6
             owned_item: None,
         }],
     );
+    mail.stationery = AUCTION_STATIONERY;
     if crate::client_profile::ACTIVE.uses_retail_model() {
         // INFERRED R88h231: retain the purchase terms without asserting seller disclosure.
         mail.buyer_invoice = Some(BuyerInvoice {

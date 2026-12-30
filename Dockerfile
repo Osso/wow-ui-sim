@@ -44,6 +44,11 @@ COPY crates/ crates/
 COPY scripts/docker-stub-cargo-targets.sh /tmp/docker-stub-cargo-targets.sh
 RUN sh /tmp/docker-stub-cargo-targets.sh /build/Cargo.toml && cargo fetch --locked
 
+# License texts of all crates; an unknown license stops the image build.
+COPY about.toml about.hbs ./
+COPY scripts/third-party-licenses.sh /tmp/third-party-licenses.sh
+RUN sh /tmp/third-party-licenses.sh /THIRD-PARTY-LICENSES.txt
+
 # Copy the full source tree and build the simulator binary.
 # Enable the retail profile and GUI rendering without sound.
 COPY build.rs ./
@@ -124,6 +129,10 @@ WORKDIR /app
 # Copy stripped binary from build stage.
 COPY --from=builder /build/target/release/wow-sim /app/wow-sim
 COPY --from=builder /cli-bundle/ /app/
+COPY LICENSE THIRD-PARTY-NOTICES.md /app/
+COPY --from=builder /THIRD-PARTY-LICENSES.txt /app/
+COPY --from=builder /usr/share/doc/fonts-dejavu-core/copyright /app/licenses/fonts-dejavu-core.txt
+COPY --from=builder /usr/share/doc/libicu72/copyright /app/licenses/libicu72.txt
 
 # Debian 12 ICU code and data libraries, from the same builder package set.
 COPY --from=builder /icu-runtime/ /usr/lib/x86_64-linux-gnu/

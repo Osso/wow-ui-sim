@@ -1,10 +1,11 @@
 use super::super::{LINE_TYPE_SPELL_NAME, TOOLTIP_TYPE_CURRENCY, TOOLTIP_TYPE_ITEM};
 use super::builders::{
-    OwnedPresentation, RetailSellPriceRequest, empty_tooltip, item_quality_color, name_by_guid,
-    push_tooltip_line, stamp_data_instance, tooltip_for_item_id, tooltip_for_linked_item,
-    tooltip_for_owned_item_id,
+    OwnedPresentation, RetailSellPriceRequest, empty_tooltip, item_quality_color, item_row,
+    name_by_guid, push_tooltip_line, stamp_data_instance, tooltip_for_item_id,
+    tooltip_for_linked_item, tooltip_for_owned_item_id,
 };
-use crate::c_api::item_spell::{item_guid_at, item_link_for_parsed};
+use crate::c_api::item_descriptor::ParsedItemLink;
+use crate::c_api::item_spell::item_guid_at;
 use crate::lua_api::globals::missing_surface::item_spell::parse_prefixed_id;
 use crate::lua_api::globals::{currency_data, profession_data};
 use crate::lua_api::methods::{
@@ -26,7 +27,7 @@ pub(super) fn tooltip_for_item_source(state: &mut LuaState, value: Val) -> Val {
 
 pub(super) fn tooltip_for_item_link(
     state: &mut LuaState,
-    parsed: &crate::c_api::item_descriptor::ParsedItemLink,
+    parsed: &ParsedItemLink,
     hide_vendor_price: bool,
 ) -> LuaResult<Option<Val>> {
     let descriptor = &parsed.descriptor;
@@ -43,23 +44,15 @@ pub(super) fn tooltip_for_item_link(
         descriptor.item_id,
         &item,
         Some(RetailSellPriceRequest::without_instance(hide_vendor_price)),
-        &item_link_for_parsed(&item, parsed),
+        parsed,
     )))
 }
 
-fn tooltip_for_catalog_link(
-    state: &mut LuaState,
-    parsed: &crate::c_api::item_descriptor::ParsedItemLink,
-) -> Val {
+/// The clients that do not read the level of a link.
+fn tooltip_for_catalog_link(state: &mut LuaState, parsed: &ParsedItemLink) -> Val {
     let item_id = parsed.descriptor.item_id;
-    let item = borrow_state(state)
-        .ok()
-        .and_then(|sim| sim.item_info(item_id));
-    match item {
-        Some(item) => {
-            let link = item_link_for_parsed(item, parsed);
-            tooltip_for_linked_item(state, item_id, item, None, &link)
-        }
+    match item_row(state, item_id) {
+        Some(item) => tooltip_for_linked_item(state, item_id, item, None, parsed),
         None => empty_tooltip(state, TOOLTIP_TYPE_ITEM),
     }
 }
@@ -231,7 +224,7 @@ fn compose_bag_item_with_request(
 ) -> Val {
     let instance = borrow_state(state).ok().and_then(|sim| {
         let item = sim.bag_items.get(&(bag, slot))?;
-        let mut owned = OwnedPresentation::of_item(&sim, item.item_id, item.owned_identity);
+        let mut owned = OwnedPresentation::of_bag_item(&sim, item);
         owned.level = selected_level.or(owned.level);
         Some((item.item_id, owned))
     });
@@ -335,7 +328,7 @@ pub(super) fn tooltip_for_send_mail_item(state: &mut LuaState, index: Option<i32
         let draft = sim.player.send_mail_items.get(index)?.as_ref()?;
         Some((
             draft.item.item_id,
-            OwnedPresentation::of_item(&sim, draft.item.item_id, draft.item.owned_identity),
+            OwnedPresentation::of_bag_item(&sim, &draft.item),
         ))
     });
     match instance {
@@ -346,11 +339,9 @@ pub(super) fn tooltip_for_send_mail_item(state: &mut LuaState, index: Option<i32
 
 pub(super) fn tooltip_for_equipped_item(state: &mut LuaState, slot: i32, id: u32) -> Val {
     use crate::c_api::item_location::ItemSlot;
-    use crate::c_api::item_spell::item_equip::identity_at;
-    let owned = borrow_state(state).ok().map(|sim| {
-        let identity = identity_at(&sim, ItemSlot::Equipment(slot));
-        OwnedPresentation::of_item(&sim, id, identity)
-    });
+    let owned = borrow_state(state)
+        .ok()
+        .map(|sim| OwnedPresentation::at(&sim, id, ItemSlot::Equipment(slot)));
     let tooltip = match owned {
         Some(owned) => tooltip_for_owned_item_id(state, id, None, &owned),
         None => tooltip_for_item_id(state, id),
@@ -410,11 +401,7 @@ fn trade_offer_presentation(state: &LuaState, slot: i32) -> Option<OwnedPresenta
         .get(index)?
         .as_ref()?
         .item;
-    Some(OwnedPresentation::of_item(
-        &sim,
-        item.item_id,
-        item.owned_identity,
-    ))
+    Some(OwnedPresentation::of_bag_item(&sim, item))
 }
 
 pub(super) fn trade_slot_item_id(

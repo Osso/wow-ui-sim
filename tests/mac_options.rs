@@ -1,4 +1,5 @@
 //! `C_MacOptions` best-guess behaviour on a non-macOS host.
+#![cfg(not(feature = "client-wrath"))]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 

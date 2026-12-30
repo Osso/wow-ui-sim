@@ -308,7 +308,7 @@ fn register_interaction_social_log(state: &mut LuaState) -> LuaResult<()> {
     ) {
         super::c_log::register_error_sink(state)?;
     }
-    #[cfg(scenario_api)]
+    #[cfg(any(modern_retail_api, classic_client_api))]
     super::c_scenario_info::register(state)?;
     Ok(())
 }

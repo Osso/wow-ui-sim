@@ -1,6 +1,6 @@
 use wow_ui_sim::logging;
 use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::saved_variables::SavedVariablesManager;
+use wow_ui_sim::saved_variables::{SavedVariablesManager, WtfConfig};
 
 pub fn configure_saved_vars(
     no_saved_vars_arg: bool,
@@ -22,7 +22,7 @@ pub fn configure_saved_vars(
     if let Some(wtf) = wow_ui_sim::paths::try_default_wtf_config()? {
         logging::println_elapsed(&format!(
             "WTF import source (read-only): {}",
-            wow_ui_sim::paths::wtf_identity_rule(&wtf)
+            describe_source(&wtf)
         ));
         saved_vars.set_wtf_config(wtf);
     } else {
@@ -41,7 +41,7 @@ pub fn configure_edit_mode_cache_vars(
     if let Some(wtf) = wow_ui_sim::paths::try_default_wtf_config()? {
         logging::println_elapsed(&format!(
             "EditMode cache source (read-only): {}",
-            wow_ui_sim::paths::wtf_identity_rule(&wtf)
+            describe_source(&wtf)
         ));
         saved_vars.set_wtf_config(wtf);
         Ok(Some(saved_vars))
@@ -49,6 +49,15 @@ pub fn configure_edit_mode_cache_vars(
         logging::println_elapsed("EditMode cache: no WoW WTF directory found");
         Ok(None)
     }
+}
+
+/// The WTF folder and the rule for the identity in it, without account or character names.
+fn describe_source(wtf: &WtfConfig) -> String {
+    format!(
+        "{}, {}",
+        wtf.wtf_path.display(),
+        wow_ui_sim::paths::wtf_identity_rule(wtf)
+    )
 }
 
 /// Seed explicit file-selection identity before any addon chooses its profile.

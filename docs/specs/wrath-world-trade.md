@@ -20,7 +20,7 @@ The original Wrath FrameXML windows over simulator state. The rules of [wrath-gl
 ### Mail
 - [ ] `GetInboxHeaderInfo`, `GetInboxItem` and `GetInboxText` use the Wrath return order. VERIFIED consumer: `MailFrame.lua`.
 - [ ] An opened mail gives its money and attachments. A sent mail takes postage and fires `MAIL_SEND_SUCCESS`.
-- [ ] Mail without supplied stationery shows the plain letter icon. INFERRED. Background art names are not modeled.
+- [ ] The stationery number of a mail gives its icon and the name of its background; see [letter stationery](mail-claim.md#letter-stationery). The name has no folder and no side number: `MailFrame.lua:465` adds both.
 
 ### Trade
 - [ ] `InitiateTrade` opens the window with the partner name. Each side can offer items and money.

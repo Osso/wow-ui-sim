@@ -12,7 +12,6 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_REPO = Path.home() / "Repos/wowless"
 OUT_DIR = ROOT / "crates" / "sim-data-profile" / "data"
 SIMULATOR_CVARS = ROOT / "src" / "cvars.rs"
 REVISION = "74352f0cca5771652346baf862081ec87ebbe129"
@@ -221,10 +220,8 @@ def parse_args():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument(
         "wowless_repo",
-        nargs="?",
         type=Path,
-        default=DEFAULT_REPO,
-        help="wowless clone with history, not a shallow clone (default: %(default)s)",
+        help="wowless clone with history, not a shallow clone",
     )
     return parser.parse_args()
 

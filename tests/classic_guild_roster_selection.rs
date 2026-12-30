@@ -34,6 +34,15 @@ fn friends_frame_onload_reproduces_missing_guild_roster_selection() {
 #[test]
 fn guild_roster_selection_setter_is_not_a_noop() {
     let env = WowLuaEnv::new().expect("Lua environment should initialize");
+    // The player of Wrath starts without a guild.
+    env.state().borrow_mut().world.guild_members = (1..=7)
+        .map(|number| wow_ui_sim::lua_api::state::GuildMember {
+            name: format!("Member{number}"),
+            guid: None,
+            rank_index: 1,
+            online: true,
+        })
+        .collect();
 
     let selected_indices: (i32, i32, i32) = env
         .eval(

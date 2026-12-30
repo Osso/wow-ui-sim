@@ -14,8 +14,33 @@ permissions:
   contents: write
 
 jobs:
+  licenses:
+    name: Third-party licenses
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Use CI cargo config
+        run: cp .cargo/config.ci.toml .cargo/config.toml
+
+      - name: Write the crate licenses, stop at an unknown one
+        run: |
+          scripts/third-party-licenses.sh THIRD-PARTY-LICENSES.txt
+          python3 scripts/tests/test_third_party_licenses.py
+
+      - name: Upload the crate licenses
+        uses: actions/upload-artifact@v4
+        with:
+          name: third-party-licenses
+          path: THIRD-PARTY-LICENSES.txt
+
   build-release:
     name: Build ${{ matrix.name }}
+    needs: licenses
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -199,6 +224,11 @@ jobs:
             exit 1
           fi
 
+      - name: Download the crate licenses
+        uses: actions/download-artifact@v4
+        with:
+          name: third-party-licenses
+
       - name: Package Linux release
         if: runner.os == 'Linux'
         id: package-linux
@@ -220,7 +250,7 @@ jobs:
             mkdir -p "${root}/dungeon-score-rarity/${profile}"
             cp "${RUNNER_TEMP}/dungeon-score-rarity.json" "${root}/dungeon-score-rarity/${profile}/rarity.json"
           fi
-          cp README.md LICENSE "${root}/"
+          cp README.md LICENSE THIRD-PARTY-NOTICES.md THIRD-PARTY-LICENSES.txt "${root}/"
           mkdir -p "${root}/Interface/AddOns"
           cp -R Interface/AddOns/Admin Interface/AddOns/SimCommands Interface/AddOns/TestFramework "${root}/Interface/AddOns/"
 
@@ -348,7 +378,7 @@ jobs:
           mkdir -p "${stage}"
           cp -R "${app}" "${stage}/"
           ln -s /Applications "${stage}/Applications"
-          cp README.md LICENSE "${stage}/"
+          cp README.md LICENSE THIRD-PARTY-NOTICES.md THIRD-PARTY-LICENSES.txt "${stage}/"
 
           dmg="dist/${name}.dmg"
           rm -f "${dmg}"
@@ -387,7 +417,7 @@ jobs:
             New-Item -ItemType Directory -Force "$root\dungeon-score-rarity\$profile" | Out-Null
             Copy-Item "$env:RUNNER_TEMP\dungeon-score-rarity.json" "$root\dungeon-score-rarity\$profile\rarity.json"
           }
-          Copy-Item README.md, LICENSE $root
+          Copy-Item README.md, LICENSE, THIRD-PARTY-NOTICES.md, THIRD-PARTY-LICENSES.txt $root
           New-Item -ItemType Directory -Force "$root\Interface\AddOns" | Out-Null
           Copy-Item Interface\AddOns\Admin, Interface\AddOns\SimCommands, Interface\AddOns\TestFramework "$root\Interface\AddOns\" -Recurse
 
@@ -420,6 +450,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           path: dist
+          pattern: wow-ui-sim-*
           merge-multiple: true
 
       - name: Publish GitHub release

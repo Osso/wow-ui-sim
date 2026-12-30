@@ -130,8 +130,8 @@ fn bag_icon(sim: &SimState, bag: i32) -> Val {
         .and_then(|slot| sim.player.equipped_items.get(&slot))
         .map(|item| item.item_id)
         .or(info.item_id)
-        .and_then(|id| sim.item_info(id))
-        .map_or(Val::Nil, |item| Val::Num(f64::from(item.icon_file_data_id)))
+        .and_then(|id| sim.item_icon(id))
+        .map_or(Val::Nil, |icon| Val::Num(f64::from(icon)))
 }
 
 fn bag_portrait(state: &mut LuaState) -> LuaResult<u32> {

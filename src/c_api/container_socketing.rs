@@ -1,6 +1,8 @@
 //! Owned-item socket selection and shared socket panel publication.
 use super::item_location::ItemSlot;
+use super::socket_types::socket_rows;
 use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::items::ItemInfo;
 use crate::lua_api::globals::missing_surface::item_socket_info::ensure_socket_state_table;
 use crate::lua_api::methods::{borrow_state, create_string, create_table, table_set};
 #[cfg(modern_retail_api)]
@@ -36,21 +38,18 @@ pub(crate) fn selected_item(
     let Some(item) = sim.bag_items.get(&(bag, slot)) else {
         return Ok(None);
     };
-    // The older clients have no supplied rows: a bag item reads its record and link, as a worn one.
-    if ACTIVE.is_classic() {
+    let supplied = sim.inventory().owned_socket_rows(item.owned_identity);
+    // Without supplied rows a bag item reads its record and link, as a worn one.
+    if supplied.is_empty() {
         let gems = super::item_spell::equipped_from_bag_item(item).gem_ids();
         let rows = sim
             .item_info(item.item_id)
-            .and_then(|info| equipped_socket_rows(info.socket_types, gems))
-            .filter(|rows| !rows.is_empty());
+            .and_then(|info| panel_socket_rows(info, gems));
         return Ok(rows.map(|rows| (item.item_id, rows)));
     }
-    let rows = sim.inventory().owned_socket_rows(item.owned_identity);
-    // INFERRED: only an owned item with supplied, typed sockets is eligible.
-    if rows.is_empty() || rows.iter().any(|row| row.socket_type.is_none()) {
-        return Ok(None);
-    }
-    Ok(Some((item.item_id, rows.to_vec())))
+    // INFERRED: an item with a supplied socket without a type is not eligible.
+    let typed = supplied.iter().all(|row| row.socket_type.is_some());
+    Ok(typed.then(|| (item.item_id, supplied.to_vec())))
 }
 
 pub(crate) fn socket_container_item(state: &mut LuaState) -> LuaResult<u32> {
@@ -85,66 +84,20 @@ pub(crate) fn selected_equipped_item(
     let Some(item) = sim.item_info(equipped.item_id) else {
         return Ok(None);
     };
-    let rows = equipped_socket_rows(item.socket_types, equipped.gem_ids());
-    Ok(rows
-        .filter(|rows| !rows.is_empty())
-        .map(|rows| (equipped.item_id, rows)))
+    let rows = panel_socket_rows(item, equipped.gem_ids());
+    Ok(rows.map(|rows| (equipped.item_id, rows)))
 }
 
-// VERIFIED: Forever ItemConstantsDocumentation.lua:550–580 declares these enum
-// values; Blizzard_ItemSocketingUI.lua:7–26 supports the named subset below.
-// INFERRED: reject a selection the original panel cannot display.
-const PANEL_SOCKET_TYPES: [Option<&str>; 31] = [
-    None,
-    Some("Meta"),
-    Some("Red"),
-    Some("Yellow"),
-    Some("Blue"),
-    Some("Hydraulic"),
-    Some("Cogwheel"),
-    Some("Prismatic"),
-    None,
-    None,
-    None,
-    None,
-    None,
-    None,
-    None,
-    None,
-    None,
-    None,
-    None,
-    Some("PunchcardRed"),
-    Some("PunchcardYellow"),
-    Some("PunchcardBlue"),
-    Some("Domination"),
-    Some("Cypher"),
-    Some("Tinker"),
-    Some("Primordial"),
-    Some("Fragrance"),
-    Some("SingingThunder"),
-    Some("SingingSea"),
-    Some("SingingWind"),
-    Some("Fiber"),
-];
-
-fn equipped_socket_rows(types: [u8; 3], gems: [u32; 3]) -> Option<Vec<ItemSocketProjectionRow>> {
-    types
-        .into_iter()
-        .zip(gems)
-        .filter(|(kind, _)| *kind != 0)
-        .map(|(kind, gem)| {
-            let socket_type = PANEL_SOCKET_TYPES
-                .get(usize::from(kind))
-                .copied()
-                .flatten()?;
-            Some(ItemSocketProjectionRow {
-                socket_type: Some(socket_type.to_string()),
-                gem_icon: None,
-                gem_item_id: (gem != 0).then_some(gem),
-            })
-        })
-        .collect()
+/// VERIFIED: `Blizzard_ItemSocketingUI.lua:7-26` has no art for the relic types Iron to Holy.
+/// INFERRED: a selection that the original panel cannot display does not open it.
+fn panel_socket_rows(item: &ItemInfo, gems: [u32; 3]) -> Option<Vec<ItemSocketProjectionRow>> {
+    const RELIC_TYPES: std::ops::RangeInclusive<u8> = 8..=18;
+    let has_relic = item
+        .socket_types
+        .iter()
+        .any(|kind| RELIC_TYPES.contains(kind));
+    let rows = socket_rows(item, gems);
+    (!has_relic && !rows.is_empty()).then_some(rows)
 }
 
 fn open_socket_panel(

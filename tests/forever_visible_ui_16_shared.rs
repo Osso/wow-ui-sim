@@ -3,7 +3,12 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn startup() -> WowLuaEnv {
+    startup_with(|_| {})
+}
+
+fn startup_with(prepare: impl FnOnce(&WowLuaEnv)) -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
+    prepare(&env);
     crate::common::load_game_startup_inventory(&env);
     env.sync_addon_names_to_lua();
     env.apply_post_load_workarounds();
@@ -263,8 +268,8 @@ const MAP_HIGHLIGHT_PULSE: &str = r#"
 
 #[test]
 fn original_forever_stance_storage() {
-    let env = startup();
-    env.exec("A_Admin.SetManualClock(100); A_Admin.SetUsingGamepad(true); A_Admin.AdvanceTime(.6)")
+    let env = startup_with(crate::common::start_in_gamepad_style);
+    env.exec("A_Admin.SetManualClock(100); A_Admin.AdvanceTime(.6)")
         .unwrap();
     for (bar, first) in [(7, 265), (8, 273)] {
         {

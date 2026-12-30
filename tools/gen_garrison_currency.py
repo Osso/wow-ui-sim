@@ -8,7 +8,7 @@ from pathlib import Path
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--input", type=Path, default=Path.home() / "Projects/wow/data/GarrType.csv")
+    parser.add_argument("--input", type=Path, required=True, help="GarrType.csv")
     parser.add_argument(
         "--output", type=Path,
         default=Path(__file__).resolve().parents[1] / "crates/sim-data/data/garrison_currency.rs",

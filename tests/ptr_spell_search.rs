@@ -57,9 +57,6 @@ fn setup() -> WowLuaEnv {
     env.apply_post_load_workarounds();
     {
         let mut state = env.state().borrow_mut();
-        state.set_input_interface_style(
-            wow_ui_sim::c_api::c_input_interface_style::InputInterfaceStyle::Mkb,
-        );
         state.action_bars.clear();
         state.ranged_auto_attack_spell_id = 31_337;
     }

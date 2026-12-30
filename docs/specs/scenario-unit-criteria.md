@@ -4,7 +4,7 @@
 
 ## What it must do
 
-- [x] Publish the query in the default cumulative retail environment without replacing existing scenario methods. Registration uses `retail-12-0-5`; disabled-epoch exclusion is not exercised by this proof.
+- [x] Publish the query, `GetDisplayInfo` and `GetTieredEntranceActiveSpells` on each client except Wrath, without replacing existing scenario methods. The captures of Mists (5.5.4), Era (1.15.9) and Anniversary (2.5.6) have the three functions with the arguments and results of Retail. Their `ScenarioDisplayInfo` has only `themeColor`.
 - [x] Return exactly three supplied values: integer credit as a Lua number, percentage as a Lua number, and the unchanged display string; do not derive a denominator or round/localize text.
 - [x] Read independent unit-token rows, including explicit zero progress and subsequent row updates.
 - [x] Inferred: absent scenario, absent unit row, and empty-default input return zero results, not nil or fabricated zeros.
@@ -21,15 +21,15 @@
 
 ## Implementation inventory
 
-- `src/c_api/c_scenario_info.rs`: per-unit input type, guarded token reads, and typed host-produced secret results.
+- `src/c_api/c_scenario_info.rs`: per-unit input type. `src/c_api/c_scenario_info/current.rs`: the three queries, guarded token reads, and typed host-produced secret results.
 - Pinned rilua typed host number/string producers: output minting preserves caller taint; Lua-value wrapping and unwrapping remain guarded.
 - `src/c_api/mod.rs`: public model module.
-- `src/c_api/registration.rs`: patch-gated namespace registration.
+- `src/c_api/registration.rs`: namespace registration on each client except Wrath.
 - `src/lua_api/state_types/mythic_plus_scenario.rs`: empty-default unit-token map in ScenarioState.
 
 ## Tests asserting this spec
 
-- `tests/scenario_unit_criteria.rs` in the existing grouped `integration` target, default cumulative retail.
+- `tests/scenario_unit_criteria.rs` and `tests/scenario_info.rs` in the existing grouped `integration` target, each client except Wrath.
 - `tests/c_scenario_info_probes.rs`: existing scenario namespace controls with empty unit-credit fixtures.
 
 Bounded development proof: implementation `f372687b6` plus fixture followup `72220958b`; unchanged Rust at docs descendant `e3537af64`. Initial absent-API RED ran two cases; the two later fixture cases did not independently execute RED. GREEN passed all four new cases and 11 existing controls. Ledger: `/tmp/patch-12.0.5-scenario-ledger.md`. This is simulator proof, not native parity or a broad acceptance gate. It predates the host-result correction: the updated tainted plain-token regression is RED against the old guarded output path (`/tmp/patch-12.0.5-scenario-host-secret-red.log`). Later [saved c75 case/body reconciliation](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/test-perf/evidence/c75-pending-spec-reconciliation-2026-10-11/README.md) names all four scenario tests PASS; the restricted-output isolation test at raw line8247 includes tainted plain-token assertions, preserved caller taint, denied unwrap/secret-token access and readable public-row controls. Current test bodies and Cargo pin match c75; no rerun or global/native identity-policy credit. The enclosing suite remains FAIL on Garrison.

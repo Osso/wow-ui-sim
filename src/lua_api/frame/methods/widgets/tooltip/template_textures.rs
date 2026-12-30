@@ -26,37 +26,69 @@ const GAP: f32 = 5.12;
 const USAGE: &str = "Usage: GameTooltip:AddTexture(\"filename\" [, minx, maxx, miny, maxy])";
 
 pub(super) fn add_texture(state: &mut LuaState, tooltip_id: u64) -> LuaResult<()> {
-    let Some((row, slot)) = attachment_row(state, tooltip_id, LEAST_ROWS, MAX_TEXTURES)? else {
+    let Some((row, _)) = attachment_row(state, tooltip_id, LEAST_ROWS, MAX_TEXTURES)? else {
         return Ok(());
     };
     let coords = texture_coordinates(state)?;
     let Some(source) = texture_argument(state) else {
         return Ok(());
     };
+    attach_to_row(state, tooltip_id, row, (&source, coords))
+}
+
+/// Put the next free texture left of the text of `row`, which is not the first row.
+pub(super) fn attach_to_row(
+    state: &mut LuaState,
+    tooltip_id: u64,
+    row: usize,
+    (source, coords): (&AttachmentSource, [f32; 4]),
+) -> LuaResult<()> {
+    let Some((_, slot)) = attachment_row(state, tooltip_id, LEAST_ROWS, MAX_TEXTURES)? else {
+        return Ok(());
+    };
     let Some(texture_id) = template_texture(state, tooltip_id, slot)? else {
         return Ok(());
     };
-    let left_id = tooltip_line_frame(state, tooltip_id, false, row + 1)?;
-    let previous_id = tooltip_line_frame(state, tooltip_id, false, row)?;
-    let next_id = record_next_left_row(state, tooltip_id, row + 2)?;
+    let rows = RowsAtImage {
+        previous: tooltip_line_frame(state, tooltip_id, false, row)?,
+        left: tooltip_line_frame(state, tooltip_id, false, row + 1)?,
+        next: record_next_left_row(state, tooltip_id, row + 2)?,
+    };
     let mut sim = borrow_state_mut(state)?;
-    let width = show_image(&mut sim, texture_id, &source, coords);
+    let width = show_image(&mut sim, texture_id, source, coords);
     let attachment = image_before_text(texture_id, width);
-    anchor_texture(&mut sim, &attachment, left_id);
-    if let (Some(left_id), Some(previous_id)) = (left_id, previous_id) {
-        let above_is_moved = last_image_is_above(&sim, tooltip_id, row);
-        let offset = if above_is_moved { 0.0 } else { width + GAP };
-        anchor_row_after_image(&mut sim, left_id, previous_id, offset);
-        if let Some(next_id) = next_id {
-            anchor_row_after_image(&mut sim, next_id, left_id, -(width + GAP));
-        }
-    }
+    anchor_texture(&mut sim, &attachment, rows.left);
+    let above_is_moved = last_image_is_above(&sim, tooltip_id, row);
+    move_rows(&mut sim, &rows, width + GAP, above_is_moved);
     let td = sim.tooltips.entry(tooltip_id).or_default();
     if !td.attachment_texture_ids.contains(&texture_id) {
         td.attachment_texture_ids.push(texture_id);
     }
     store_attachment(&mut sim, tooltip_id, row, attachment);
     Ok(())
+}
+
+/// The left texts of the row of an image and of the rows around it.
+struct RowsAtImage {
+    previous: Option<u64>,
+    left: Option<u64>,
+    next: Option<u64>,
+}
+
+fn move_rows(
+    sim: &mut crate::lua_api::state::SimState,
+    rows: &RowsAtImage,
+    space: f32,
+    above_is_moved: bool,
+) {
+    let (Some(left), Some(previous)) = (rows.left, rows.previous) else {
+        return;
+    };
+    let offset = if above_is_moved { 0.0 } else { space };
+    anchor_row_after_image(sim, left, previous, offset);
+    if let Some(next) = rows.next {
+        anchor_row_after_image(sim, next, left, -space);
+    }
 }
 
 /// The last image is on the row before `row`, so that row already has the offset. A second image

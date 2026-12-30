@@ -337,6 +337,9 @@ mod classic_guild_bank_permissions;
 #[path = "../classic_guild_roster_selection.rs"]
 mod classic_guild_roster_selection;
 
+#[path = "../classic_item_text_and_petition.rs"]
+mod classic_item_text_and_petition;
+
 #[path = "../classic_skill_button_text.rs"]
 mod classic_skill_button_text;
 
@@ -517,6 +520,9 @@ mod item_equip_by_name_consumer;
 
 #[path = "../item_inventory_type.rs"]
 mod item_inventory_type;
+
+#[path = "../item_socket_lines.rs"]
+mod item_socket_lines;
 
 #[path = "../item_spec_builder.rs"]
 mod item_spec_builder;

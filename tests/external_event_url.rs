@@ -205,16 +205,17 @@ fn retail_original_game_menu_uses_saved_url_for_badge_and_ignores_empty_url() {
 
 #[cfg(feature = "client-ptr")]
 #[test]
-fn ptr_declared_is_new_projects_host_newness() {
+fn ptr_url_is_new_until_it_is_launched() {
     let env = load_game_menu();
-    for is_new in [true, false] {
-        env.state().borrow_mut().external_event_url =
-            supplied("https://example.invalid/promotion", is_new, false);
-        let observed: bool = env
-            .eval("return C_ExternalEventURL.IsNew()")
-            .expect("declared IsNew returns one non-nil boolean");
-        assert_eq!(observed, is_new);
-    }
+    env.state().borrow_mut().external_event_url =
+        supplied("https://example.invalid/promotion", false, false);
+    let is_new = || {
+        env.eval::<bool>("return C_ExternalEventURL.IsNew()")
+            .unwrap()
+    };
+    assert!(is_new());
+    env.exec("C_ExternalEventURL.LaunchURL()").unwrap();
+    assert!(!is_new());
 }
 
 #[cfg(any(

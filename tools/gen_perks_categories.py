@@ -9,7 +9,7 @@ from pathlib import Path
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--input", type=Path, default=Path.home() / "Projects/wow/data/PerksVendorCategory.csv")
+    parser.add_argument("--input", type=Path, required=True, help="PerksVendorCategory.csv")
     parser.add_argument("--output", type=Path, default=Path(__file__).resolve().parents[1] / "crates/sim-data/data/perks_categories.rs")
     args = parser.parse_args()
     with args.input.open(newline="", encoding="utf-8-sig") as source:
