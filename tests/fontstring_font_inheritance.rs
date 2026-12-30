@@ -73,6 +73,15 @@ fn each_setter_keeps_only_its_own_property() {
 }
 
 #[test]
+fn a_vertex_color_makes_the_color_explicit() {
+    let state = state_after(
+        &env(),
+        "Text:SetVertexColor(0.5, 0.5, 0.5) Text:SetFontObject(Linked)",
+    );
+    assert_eq!(state, "20 CENTER BOTTOM 0.50 0.50 3 6 true");
+}
+
+#[test]
 fn shadow_colour_and_offset_share_one_group() {
     let state = state_after(
         &env(),
