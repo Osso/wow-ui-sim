@@ -15,6 +15,10 @@ use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 const RATED_BATTLEGROUND: &str = "Rated Battleground";
 const ALL_ARENAS: &str = "All Arenas";
 
+const WORLD_SLOTS: std::ops::RangeInclusive<i32> = 1..=2;
+/// The model has one joined world queue.
+const JOINED_SLOT: i32 = 1;
+
 #[derive(Default)]
 pub(crate) struct WorldPvpQueues {
     /// Battlefield of the last `BATTLEFIELD_AUTO_QUEUE` offer.
@@ -65,17 +69,23 @@ fn join_arena(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// `JoinWorldPVPQueue(isAuto, asGroup, battlefieldID)`: the window names the battlefield, the
-/// popups accept the offer. UNKNOWN: the native event of a joined queue; none is sent.
+/// `JoinWorldPVPQueue(isAuto, asGroup, battlefieldID)`: ID 0 or none accepts the last offer.
+/// Simulator policy, as for a battleground: the server accepts at once. VERIFIED (answer 535):
+/// the native call fires no event itself; INFERRED: the server update fires this one.
 fn join_world_queue(state: &mut LuaState) -> LuaResult<u32> {
     let is_auto = bool::from_stack(state, 1)?;
-    let battlefield = Option::<i32>::from_stack(state, 3)?;
-    let mut sim = borrow_state_mut(state)?;
-    let battlefield = battlefield.or_else(|| sim.world_pvp_queues.offered(is_auto));
-    if let Some(battlefield) = battlefield {
+    let requested = Option::<i32>::from_stack(state, 3)?.filter(|&id| id != 0);
+    {
+        let mut sim = borrow_state_mut(state)?;
+        let offered = sim.world_pvp_queues.offered(is_auto);
+        let Some(battlefield) = requested.or(offered) else {
+            return Ok(0);
+        };
         let since = sim.clock_elapsed();
         sim.world_pvp_queues.joined = Some(JoinedQueue { battlefield, since });
     }
+    let slot = Val::Num(JOINED_SLOT.into());
+    dispatch_event_now(state, "UPDATE_BATTLEFIELD_STATUS", &[slot])?;
     Ok(0)
 }
 
@@ -101,30 +111,38 @@ fn offered_map_name(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// status, map name, battlefield ID, time to enter, average wait, start of the wait, suspended.
-/// The model has one world queue, in slot 1.
+/// Answer 535: status, area name, ID, seconds left to enter, a number of unknown meaning,
+/// milliseconds since the stored tick, a boolean of unknown meaning. An empty slot has tick 0.
+/// The model never reaches the state "confirm", so the time left is 0.
 fn world_queue_status(state: &mut LuaState) -> LuaResult<u32> {
-    let slot = i32::from_stack(state, 1)?;
-    let (status, name, battlefield, since) = {
+    let slot = Option::<i32>::from_stack(state, 1)?
+        .ok_or_else(|| runtime_error("Usage: GetWorldPVPQueueStatus(index)"))?;
+    if !WORLD_SLOTS.contains(&slot) {
+        return Ok(0);
+    }
+    let (joined, now) = {
         let sim = borrow_state(state)?;
-        match &sim.world_pvp_queues.joined {
-            Some(queue) if slot == 1 => (
-                "queued",
-                battlefield_name(&sim, queue.battlefield),
-                queue.battlefield,
-                queue.since,
-            ),
-            _ => ("none", String::new(), 0, Duration::ZERO),
+        let joined = sim.world_pvp_queues.joined.as_ref();
+        let joined = joined.filter(|_| slot == JOINED_SLOT).map(|queue| {
+            let name = battlefield_name(&sim, queue.battlefield);
+            (name, queue.battlefield, queue.since)
+        });
+        (joined, sim.clock_elapsed())
+    };
+    let (status, name, battlefield, since) = match joined {
+        Some((name, battlefield, since)) => {
+            let name = create_string(state, &name);
+            ("queued", name, battlefield, since)
         }
+        None => ("none", Val::Nil, 0, Duration::ZERO),
     };
     let status = create_string(state, status);
-    let name = create_string(state, &name);
     state.push(status);
     state.push(name);
     state.push(Val::Num(battlefield.into()));
     state.push(Val::Num(0.0));
     state.push(Val::Num(0.0));
-    state.push(Val::Num(since.as_secs_f64()));
+    state.push(Val::Num(now.saturating_sub(since).as_millis() as f64));
     state.push(Val::Bool(false));
     Ok(7)
 }

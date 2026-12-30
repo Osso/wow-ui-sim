@@ -36,9 +36,10 @@ Classic also loads files that read the Mainline order: `PVPHelper.lua:80,120`, `
 
 ## World PvP queues (Mists)
 
-- `JoinWorldPVPQueue(isAuto, asGroup, battlefieldID)` joins the queue for an outdoor battlefield. Without an ID it accepts the last offer. `GetWorldPVPQueueStatus(1)` then gives `"queued"`, the name, the ID and the start of the wait.
+- `JoinWorldPVPQueue(isAuto, asGroup, battlefieldID)` joins the queue for an outdoor battlefield. Without an ID, or with 0, it accepts the last offer. Simulator policy: the server accepts at once, and `UPDATE_BATTLEFIELD_STATUS(1)` follows (INFERRED). VERIFIED (answer 535): the native call itself changes no slot and fires no event.
+- `GetWorldPVPQueueStatus(index)`, VERIFIED (answer 535): index 1 or 2 gives seven values: status, area name or nil, ID, seconds left to enter (0 unless `confirm`), a number, milliseconds since a stored tick, a boolean. An empty slot gives `"none", nil, 0, 0, 0, present tick, false`. Another index gives no value. INFERRED: the stored tick of a joined queue is the time of the join. UNKNOWN: the meaning of the fifth and seventh value; they are 0 and false.
 - The host sends an offer with `A_Admin.OfferWorldPVPQueue(battlefieldID, isAuto)`: the event `WORLD_PVP_QUEUE` or `BATTLEFIELD_AUTO_QUEUE` opens the stock popup, and `GetWorldPVPQueueMapName(isAuto)` gives its map name. INFERRED from `Classic/PVPFrameBase.lua:70-75` and `Classic/GameDialogDefs.lua:1604-1665`.
-- UNKNOWN: the native event of a joined queue. None is sent. The queue has no end in the model.
+- The queue never reaches `confirm` or `active`, and has no end in the model.
 
 ## Battlemaster window
 

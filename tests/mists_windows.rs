@@ -420,12 +420,22 @@ fn the_bonus_page_queues_for_wintergrasp() {
         A_Admin.SetPlayerLevel(90)
         TogglePVPFrame()
         HonorQueueFrame_SetType('bonus')
-        assert(GetWorldPVPQueueStatus(1) == 'none')
+        local empty = {GetWorldPVPQueueStatus(1)}
+        assert(empty[1] == 'none' and empty[2] == nil and empty[3] == 0 and empty[4] == 0)
+        assert(select('#', GetWorldPVPQueueStatus(1)) == 7)
+        assert(select('#', GetWorldPVPQueueStatus(0)) == 0)
+        assert(select('#', GetWorldPVPQueueStatus(3)) == 0)
+        local slots = {}
+        local listener = CreateFrame('Frame')
+        listener:RegisterEvent('UPDATE_BATTLEFIELD_STATUS')
+        listener:SetScript('OnEvent', function(_, _, slot) table.insert(slots, slot) end)
         HonorQueueFrame.BonusFrame.WorldPVP1Button:Click()
         assert(HonorQueueFrame.SoloQueueButton:IsEnabled())
         HonorQueueFrame.SoloQueueButton:Click()
-        local status, name, id = GetWorldPVPQueueStatus(1)
-        assert(status == 'queued' and name == 'Wintergrasp' and id == 1089)
+        local status, name, id, left, _, waited = GetWorldPVPQueueStatus(1)
+        assert(status == 'queued' and name == 'Wintergrasp' and id == 1089 and left == 0)
+        assert(waited < GetTime() * 1000, 'the wait, not the present tick')
+        assert(#slots == 1 and slots[1] == 1)
         assert(GetWorldPVPQueueStatus(2) == 'none')
         "#,
     );
