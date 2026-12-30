@@ -313,6 +313,45 @@ fn run_idle_tick_warmup(app: &App) {
 }
 
 #[test]
+fn a_missing_file_does_not_keep_the_idle_warmup_busy() {
+    let temp_dir = tempdir().unwrap();
+    write_test_png(temp_dir.path(), "warmup-gone");
+    let app = super::test_support::build_test_app_with_addons(Some(temp_dir.path()));
+    app.env
+        .borrow()
+        .exec(
+            r#"
+            local texture = UIParent:CreateTexture(nil, "ARTWORK")
+            texture:SetSize(32, 32)
+            texture:SetPoint("CENTER")
+            texture:SetTexture("Interface/AddOns/warmup-gone")
+        "#,
+        )
+        .unwrap();
+    std::fs::remove_file(temp_dir.path().join("warmup-gone.png")).unwrap();
+    app.mark_all_strata_dirty();
+    let quads = app.rebuild_draw_quads(Size::new(800.0, 600.0));
+    app.load_all_textures(&quads.dirty_strata, &QuadBatch::new());
+    let is_failed = |request: &TextureRequest| request.handle.is_failed();
+    assert!(
+        app.cached_strata_quads
+            .borrow()
+            .iter()
+            .flatten()
+            .any(|batch| batch.texture_requests.iter().any(is_failed)),
+        "the draw gives up the missing file"
+    );
+
+    run_idle_tick_warmup(&app);
+
+    assert!(
+        !app.textures_pending.get(),
+        "a file that the draw gave up is no work for the warmup"
+    );
+    assert_eq!(app.texture_warmup_unsettled_strata.get(), 0);
+}
+
+#[test]
 fn settled_idle_warmup_still_loads_textures_from_rebuilt_strata() {
     let temp_dir = tempdir().unwrap();
     write_test_png(temp_dir.path(), "warmup-alpha");
