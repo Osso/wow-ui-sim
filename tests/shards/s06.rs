@@ -506,6 +506,9 @@ mod item_equip_by_name_consumer;
 #[path = "../item_inventory_type.rs"]
 mod item_inventory_type;
 
+#[path = "../item_socket_lines.rs"]
+mod item_socket_lines;
+
 #[path = "../item_spec_builder.rs"]
 mod item_spec_builder;
 
