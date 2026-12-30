@@ -99,7 +99,7 @@ def write(name, lines):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cache", type=Path, default=Path.home() / ".cache/wow-ui-sim/blizzard-ui")
-    parser.add_argument("--wowless", type=Path, default=Path.home() / "Repos/wowless")
+    parser.add_argument("--wowless", type=Path, required=True, help="wowless clone")
     parser.add_argument(
         "--retail-capture", type=Path,
         help="folder with build.yaml, globals.yaml and enums.yaml of the Retail build, "

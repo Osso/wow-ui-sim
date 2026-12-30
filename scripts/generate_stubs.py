@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Generate Rust stub registrations for missing WoW API functions.
 
-Reads:  ~/Repos/wowless/data/products/wow/apis.yaml
+Reads:  data/products/wow/apis.yaml of the wowless clone
 Writes: src/lua_api/globals/generated_stubs.rs
 
-Usage: python3 scripts/generate_stubs.py
+Usage: python3 scripts/generate_stubs.py WOWLESS_CLONE
 """
 
+import argparse
 import re
 import sys
 from collections import defaultdict
@@ -19,15 +20,14 @@ except ImportError:
     sys.exit(1)
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-APIS_YAML = Path.home() / "Repos/wowless/data/products/wow/apis.yaml"
 GLOBALS_DIR = PROJECT_ROOT / "src" / "lua_api" / "globals"
 LEGACY_FILE = PROJECT_ROOT / "src" / "lua_api" / "globals_legacy.rs"
 OUTPUT_FILE = GLOBALS_DIR / "generated_stubs.rs"
 
 
-def load_apis():
+def load_apis(wowless):
     """Load and return the apis.yaml data."""
-    with open(APIS_YAML) as f:
+    with open(wowless / "data/products/wow/apis.yaml") as f:
         return yaml.safe_load(f)
 
 
@@ -263,8 +263,11 @@ def generate_rust(globals_funcs, c_namespaces, existing):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("wowless", type=Path, help="wowless clone")
+    wowless = parser.parse_args().wowless
     print("Loading apis.yaml...")
-    apis = load_apis()
+    apis = load_apis(wowless)
     print(f"  {len(apis)} API entries")
 
     print("Extracting existing registrations...")

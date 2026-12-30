@@ -2,7 +2,7 @@
 """Generate the WowlessData addon from wowless YAML files.
 
 Usage:
-    python3 tools/gen_wowless_data.py [--client CLIENT] [--wowless DIR] [--output DIR]
+    python3 tools/gen_wowless_data.py --wowless DIR [--client CLIENT] [--output DIR]
 
 Use the client that the simulator is built for; the data differs for each client.
 Wrath has no wowless product.
@@ -23,7 +23,7 @@ except ImportError:
 
 from gen_widget_methods import PRODUCTS
 
-WOWLESS_DIR = Path.home() / "Repos" / "wowless"
+WOWLESS_DIR = None  # --wowless
 OUTPUT_DIR = Path("./Interface/AddOns/WowlessData")
 # Anniversary uses the native lists of Era.
 CLIENT_PRODUCTS = PRODUCTS | {"anniversary": PRODUCTS["era"]}
@@ -479,7 +479,7 @@ def parse_args():
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument("--client", choices=CLIENT_PRODUCTS, default="retail")
-    parser.add_argument("--wowless", type=Path, default=WOWLESS_DIR)
+    parser.add_argument("--wowless", type=Path, required=True, help="wowless clone")
     parser.add_argument("--output", type=Path, default=OUTPUT_DIR)
     return parser.parse_args()
 

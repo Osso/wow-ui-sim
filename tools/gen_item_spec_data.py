@@ -4,24 +4,24 @@
 # ItemSparse.Flags_0 bit copied into the derived record's itemFlag27 (WM58).
 ITEM_FLAG_27 = 134217728
 
+import argparse
 import csv
 from pathlib import Path
 
-DATA = Path.home() / "Projects/wow/data"
 OUTPUT = Path(__file__).resolve().parents[1] / "crates/sim-data/data/item_spec_inputs.rs"
 
 
-def read_rows(name):
-    with (DATA / f"{name}.csv").open(newline="", encoding="utf-8") as source:
+def read_rows(data, name):
+    with (data / f"{name}.csv").open(newline="", encoding="utf-8") as source:
         return list(csv.DictReader(source))
 
 
-def generate():
-    items = {int(row["ID"]): row for row in read_rows("Item")}
-    gems = {int(row["ID"]): int(row["Type"]) for row in read_rows("GemProperties")}
-    sparse = sorted(read_rows("ItemSparse"), key=lambda row: int(row["ID"]))
-    overrides = sorted(read_rows("ItemSpecOverride"), key=lambda row: int(row["ItemID"]))
-    specs = sorted(read_rows("ChrSpecialization"), key=lambda row: int(row["ID"]))
+def generate(data):
+    items = {int(row["ID"]): row for row in read_rows(data, "Item")}
+    gems = {int(row["ID"]): int(row["Type"]) for row in read_rows(data, "GemProperties")}
+    sparse = sorted(read_rows(data, "ItemSparse"), key=lambda row: int(row["ID"]))
+    overrides = sorted(read_rows(data, "ItemSpecOverride"), key=lambda row: int(row["ItemID"]))
+    specs = sorted(read_rows(data, "ChrSpecialization"), key=lambda row: int(row["ID"]))
     with OUTPUT.open("w", encoding="utf-8", newline="\n") as out:
         out.write("//! Generated from wago.tools DB2 CSV exports, build 12.1.5.70391 (enUS).\n")
         out.write("//! Regenerate with `python3 tools/gen_item_spec_data.py`.\n")
@@ -40,7 +40,7 @@ def generate():
                 f"{row['Bonding']}, {flag_27}),\n"
             )
         out.write("];\n\npub static RULES: &[(u8, u8, u8, u8, u8, u32)] = &[\n")
-        for row in read_rows("ItemSpec"):
+        for row in read_rows(data, "ItemSpec"):
             out.write(
                 f"    ({row['MinLevel']}, {row['MaxLevel']}, {row['ItemType']}, "
                 f"{row['PrimaryStat']}, {row['SecondaryStat']}, {row['SpecializationID']}),\n"
@@ -55,4 +55,6 @@ def generate():
 
 
 if __name__ == "__main__":
-    generate()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("data", type=Path, help="folder with the CSV exports")
+    generate(parser.parse_args().data)

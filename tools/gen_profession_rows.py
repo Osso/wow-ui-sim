@@ -1,16 +1,15 @@
 #!/usr/bin/env python3
 """Generate Profession rows (ID, SkillLineID, ProfessionEnumValue) from build 12.1.5.70391."""
 
+import argparse
 import csv
 import hashlib
 from pathlib import Path
 
-DATA = Path.home() / "Projects/wow/data"
 OUTPUT = Path(__file__).resolve().parents[1] / "crates/sim-data/data/profession_rows.rs"
 
 
-def generate():
-    source = DATA / "Profession.csv"
+def generate(source):
     digest = hashlib.sha256(source.read_bytes()).hexdigest()
     with source.open(newline="", encoding="utf-8") as handle:
         rows = sorted(csv.DictReader(handle), key=lambda row: int(row["ID"]))
@@ -26,4 +25,6 @@ def generate():
 
 
 if __name__ == "__main__":
-    generate()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("source", type=Path, help="Profession.csv")
+    generate(parser.parse_args().source)

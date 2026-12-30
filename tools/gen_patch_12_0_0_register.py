@@ -6,7 +6,6 @@ from __future__ import annotations
 import argparse
 import copy
 import json
-import os
 import re
 import subprocess
 import sys
@@ -21,7 +20,6 @@ except ImportError:
     raise SystemExit(1)
 
 
-WOWLESS_DIR = Path(os.path.expanduser("~/Repos/wowless"))
 OUTPUT_PATH = Path("data/patch-api/sources/12.0.0-register.json")
 PRODUCT_PATH = "data/products/wow"
 SOURCE_FILES = (
@@ -523,7 +521,7 @@ def _render(register: dict) -> str:
 
 def _parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--wowless-dir", type=Path, default=WOWLESS_DIR)
+    parser.add_argument("--wowless-dir", type=Path, required=True, help="wowless clone")
     parser.add_argument("--output", type=Path, default=OUTPUT_PATH)
     parser.add_argument("--check", action="store_true")
     return parser.parse_args()

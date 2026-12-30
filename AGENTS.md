@@ -3,7 +3,7 @@
 ## Important Rules
 
 - **NEVER modify files in `Interface/AddOns/Wowless/`** — this is an external test suite, not our code.
-- **NEVER modify files in `Interface/AddOns/WowlessData/`** — regenerate with `python3 tools/gen_wowless_data.py` (reads from `~/Repos/wowless/data/`). Update the source repo first: `cd ~/Repos/wowless && git pull`.
+- **NEVER modify files in `Interface/AddOns/WowlessData/`** — regenerate with `python3 tools/gen_wowless_data.py --wowless ~/Repos/wowless`. Update the source repo first: `cd ~/Repos/wowless && git pull`.
 - Blizzard UI runtime files live in the profile-scoped cache at `~/.cache/wow-ui-sim/blizzard-ui/<profile>/AddOns`, populated from the committed manifest with `wow-cli casc sync-blizzard-ui`. Do not rely on `Interface/BlizzardUI` or repo-local `vendor/wow-ui-source-*` checkouts for runtime loading.
 - **NEVER modify files in `Interface/BlizzardUI/`** — this legacy symlink tree is no longer the runtime source. Run `./scripts/setup-blizzard-ui.sh` or `./scripts/init-worktree.sh` to sync the active profile cache.
 - **NEVER override, monkey-patch, or otherwise change Blizzard/vendor Lua behavior as a performance optimization.** Blizzard Lua is the compatibility target. For perf work, optimize simulator-side primitive/method/dirty/dispatch costs (`SetAlpha`, `SetFormattedText`, `SetPoint`, `SetFontObject`, etc.) instead. Only patch Blizzard/vendor behavior when matching real WoW semantics/correctness, never as a performance shortcut.

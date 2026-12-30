@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Generate src/xml/warning_schema.rs from wowless product XML schemas."""
 
+import argparse
 from pathlib import Path
 
-ROOT = Path.home() / "Repos/wowless/data/products"
+ROOT = None  # data/products of the wowless clone
 OUT = Path(__file__).resolve().parents[1] / "src/xml/warning_schema.rs"
 
 PRODUCTS = {
@@ -439,6 +440,10 @@ def active_schema_parts():
 
 
 def main():
+    global ROOT
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("wowless", type=Path, help="wowless clone")
+    ROOT = parser.parse_args().wowless / "data/products"
     parts = header_schema_parts()
     parts += header_access_parts()
     parts += schema_data_parts()
