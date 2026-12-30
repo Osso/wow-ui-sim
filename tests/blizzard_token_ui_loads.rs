@@ -475,6 +475,8 @@ fn currency_transfer_menu_clamps_to_account_source_quantity_and_cost() {
         .expect("the original source dropdown should open");
     env.exec("CurrencyTransferMenu.Content.AmountSelector.MaxQuantityButton:Click()")
         .expect("the original max button should request the first source maximum");
+    env.fire_on_update(0.016)
+        .expect("the first frame update should send OnTextChanged, which clamps the amount");
     let first_amount_and_cost: (f64, f64) = env
         .eval(
             "return CurrencyTransferMenu.Content.AmountSelector.InputBox:GetNumber(), \
@@ -494,6 +496,8 @@ fn currency_transfer_menu_clamps_to_account_source_quantity_and_cost() {
     .expect("the original source dropdown should select the second account source");
     env.exec("CurrencyTransferMenu.Content.AmountSelector.MaxQuantityButton:Click()")
         .expect("the original max button should request the second source maximum");
+    env.fire_on_update(0.016)
+        .expect("the second frame update should send OnTextChanged, which clamps the amount");
     let second_amount_and_cost: (f64, f64) = env
         .eval(
             "return CurrencyTransferMenu.Content.AmountSelector.InputBox:GetNumber(), \
