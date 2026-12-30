@@ -425,11 +425,11 @@ fn register_c_item_inventory_queries(
         super::item_use_confirm::register(state, table_ref)?;
         super::item_confirmations::register(state, table_ref)?;
     }
+    #[cfg(not(feature = "client-wrath"))]
+    super::item_rules::register(state, table_ref)?;
     if ACTIVE.shares_retail_12_api() {
         super::limited_currency::register(state, table_ref)?;
         register_c_item_shared_inventory_queries(state, table_ref)?;
-        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-        super::item_rules::register(state, table_ref)?;
     }
     if ACTIVE.uses_retail_model() {
         register_c_item_retail_inventory_queries(state, table_ref)?;

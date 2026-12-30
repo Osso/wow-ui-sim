@@ -43,7 +43,7 @@ pub mod item_spec;
 pub mod item_spec_derive;
 mod item_type;
 pub(crate) use item_type::equip_location_token;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 mod item_rules;
 mod item_use;
 mod item_use_by_name;
