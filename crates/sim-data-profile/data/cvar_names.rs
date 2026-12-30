@@ -3,7 +3,7 @@
 //! Regenerate with `python3 tools/gen_cvar_profiles.py`.
 
 #[rustfmt::skip]
-pub static CVAR_NAMES: [&str; 1976] = [
+pub static CVAR_NAMES: [&str; 1977] = [
     "accessibilityscreennarrationenabled",
     "accessibilityscreennarrationspeechrate",
     "accessibilityscreennarrationspeechvolume",
@@ -1901,6 +1901,7 @@ pub static CVAR_NAMES: [&str; 1976] = [
     "violencelevel",
     "voiceactivationsensitivity",
     "voicechatmastervolumescale",
+    "voicechatmode",
     "voicechatselfmute",
     "voicecommunicationmode",
     "voiceenablewhengameisinbg",
