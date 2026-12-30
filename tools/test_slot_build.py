@@ -452,6 +452,13 @@ class SlotBuildTests(unittest.TestCase):
         self.assertEqual([row["path"] for row in state["touched"]],
                          [str(unit.relative_to(self.slot))])
 
+    def test_incremental_fresh_crate_keeps_session_folder_of_rustc_1_102(self):
+        request = self.incremental_request()
+        unit, _, _ = self.prime_cache_fixture(request, "demo-0bg0up3goh6rq-main")
+        begun = self.module.begin_incremental(request)
+        self.complete_fixture(request, begun, [self.artifact(fresh=True)])
+        self.assertTrue(unit.exists())
+
     def test_incremental_fresh_record_selects_exact_target_hash(self):
         request = self.incremental_request()
         begun = self.module.begin_incremental(request)

@@ -428,8 +428,8 @@ def cache_metadata(path):
 
 
 def cache_crate(path):
-    match = re.fullmatch(r"(.+)-[a-z0-9]+", path.name)
-    return match[1] if match else path.name
+    # `<crate>-<id>`, since rustc 1.102 also `<crate>-<id>-main`; a crate name has no hyphen.
+    return path.name.partition("-")[0]
 
 
 def cache_entry(slot, path, key=None):
