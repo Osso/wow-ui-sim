@@ -479,7 +479,8 @@ pub mod external_event_url;
 #[cfg(feature = "client-wowforever")]
 mod forever_outfits;
 pub mod forever_startup;
-pub(crate) mod garrison_spell_targets;
+#[cfg(feature = "garrison-host-inputs")]
+mod garrison_spell_targets;
 pub(crate) mod gem_socketing;
 pub mod generic_widget_display;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -1088,6 +1089,7 @@ fn register_runtime_utility_tables(state: &mut LuaState) -> LuaResult<()> {
         c_garrison_missions::register(state)?;
         c_garrison_shipments::register(state)?;
         c_garrison_trees::register(state)?;
+        garrison_spell_targets::register(state)?;
     }
     c_damage_meter::register(state)?;
     c_encounter_timeline::register(state)?;
