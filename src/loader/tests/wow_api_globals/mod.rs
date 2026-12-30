@@ -22,6 +22,7 @@ macro_rules! current_retail_ptr_test_modules {
 
 current_retail_ptr_test_modules! {
     mod patch_12_0_0_item_creation_context_additions;
+    mod patch_12_0_0_removed_global_constants;
     mod patch_12_1_5_intl_normalization;
     mod patch_12_1_5_weather_type_enums;
 }
@@ -222,7 +223,6 @@ mod patch_12_0_0_procedural_spawn_volume_chunk_flags_enums;
 mod patch_12_0_0_raid_aura_organization_type_enums;
 mod patch_12_0_0_raid_dispel_display_type_enums;
 mod patch_12_0_0_rco_close_reason_enums;
-mod patch_12_0_0_removed_global_constants;
 mod patch_12_0_0_renown_reward_display_type_enums;
 mod patch_12_0_0_renown_rewards_flags_enums;
 mod patch_12_0_0_secrecy_level_enums;

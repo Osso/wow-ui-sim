@@ -218,11 +218,6 @@ end
 roles.LFG_ROLE_ANY = 3
 roles.LFG_ROLE_NO_ROLE = -1
 "#;
-const RETAIL_12_0_0_POST_COMPAT_CONSTANT_OVERRIDES_LUA: &str = r#"
-LE_WORLD_ELAPSED_TIMER_TYPE_CHALLENGE_MODE = nil
-LE_WORLD_ELAPSED_TIMER_TYPE_NONE = nil
-LE_WORLD_ELAPSED_TIMER_TYPE_PROVING_GROUND = nil
-"#;
 
 pub(super) fn init_enum_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     register_client_enums(lua)?;
@@ -442,9 +437,6 @@ fn register_compat_constant_values(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
     lua.exec("Constants.TalentConsts.NumTalentColumns = 4")?;
     lua.exec(COMPAT_CONSTANTS_LUA)?;
-    if ACTIVE_RETAIL_API_EPOCH == RetailApiEpoch::Retail12_0_0 {
-        lua.exec(RETAIL_12_0_0_POST_COMPAT_CONSTANT_OVERRIDES_LUA)?;
-    }
     Ok(())
 }
 
