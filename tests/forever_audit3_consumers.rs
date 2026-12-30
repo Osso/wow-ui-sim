@@ -181,7 +181,7 @@ fn original_macro_popup_creates_two_named_records() {
     env.exec("ShowMacroFrame()").unwrap();
     for name in ["Audit Healing", "Audit Travel"] {
         env.exec(&format!("MacroNewButton:Click(); assert(MacroPopupFrame:IsVisible()); MacroPopupFrame.BorderBox.IconSelectorEditBox:SetText('{name}')")).unwrap();
-        // Text-change dispatch is deferred until the outer host call returns.
+        env.fire_on_update(0.016).unwrap(); // OnTextChanged enables the button
         env.exec(&format!(
             r#"
             local popup = MacroPopupFrame
