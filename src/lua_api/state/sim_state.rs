@@ -255,13 +255,21 @@ pub struct SimState {
     /// INFERRED explicit host ingress; empty per environment.
     #[cfg(feature = "retail-12-0-7")]
     pub host_chat_inputs: crate::lua_api::host_chat_inputs::HostChatInputs,
-    #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "retail-12-0-7",
+        feature = "client-wowforever",
+        classic_client_api
+    ))]
     pub performance_inputs: crate::lua_api::performance_inputs::PerformanceInputs,
     /// Host-supplied rows for the original Glue cinematic menu.
     #[cfg(feature = "retail-12-1-5")]
     pub ui_cinematics: Vec<crate::c_api::c_cinematic_list::UiCinematic>,
     /// Host-supplied playback readiness by movie ID, independent of file presence.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "retail-12-1-5",
+        feature = "client-wowforever",
+        classic_client_api
+    ))]
     pub playable_movies: HashSet<i32>,
     /// The calls of `C_AddOnProfiler.MeasureCall` that run now, the innermost last.
     #[cfg(modern_retail_api)]

@@ -1,5 +1,15 @@
 //! Temporary compatibility defaults for profiling globals without a modeled consumer.
 
+const PROTOCOL_LABEL_DEFAULT_LUA: &str = r#"
+MAINMENUBAR_COMMUNICATION_PROTOCOL_LABEL = MAINMENUBAR_COMMUNICATION_PROTOCOL_LABEL or "Protocol: %s (home) %s (world)"
+"#;
+
+// The other clients: `globals::real::performance_observations`.
+#[cfg(not(any(
+    feature = "retail-12-1-5",
+    feature = "client-wowforever",
+    classic_client_api
+)))]
 const PERFORMANCE_METRIC_DEFAULTS_LUA: &str = r#"
 if GetFrameCPUUsage == nil then
   function GetFrameCPUUsage(_frame, _includeChildren)
@@ -19,8 +29,6 @@ if GetMovieDownloadProgress == nil then
     return false, 0, 0
   end
 end
-
-MAINMENUBAR_COMMUNICATION_PROTOCOL_LABEL = MAINMENUBAR_COMMUNICATION_PROTOCOL_LABEL or "Protocol: %s (home) %s (world)"
 "#;
 
 #[cfg(not(feature = "retail-12-1-5"))]
@@ -55,6 +63,12 @@ end
 "#;
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
+    lua.exec(PROTOCOL_LABEL_DEFAULT_LUA)?;
+    #[cfg(not(any(
+        feature = "retail-12-1-5",
+        feature = "client-wowforever",
+        classic_client_api
+    )))]
     lua.exec(PERFORMANCE_METRIC_DEFAULTS_LUA)?;
     #[cfg(not(feature = "retail-12-1-5"))]
     lua.exec(PROTOCOL_TYPES_DEFAULT_LUA)?;

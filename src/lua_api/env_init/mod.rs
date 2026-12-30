@@ -180,6 +180,12 @@ fn register_runtime_api_functions(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(any(
         feature = "retail-12-1-5",
         feature = "client-wowforever",
+        classic_client_api
+    ))]
+    super::globals::real::performance_observations::register(lua.state_mut())?;
+    #[cfg(any(
+        feature = "retail-12-1-5",
+        feature = "client-wowforever",
         feature = "client-wrath",
         classic_client_api
     ))]
@@ -210,7 +216,6 @@ fn register_runtime_client_services(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::globals::real::dangerous_scripts::register(lua)?;
     super::globals::real::battle_net_account::register(lua)?;
     super::globals::real::bnet_friend_actions::register(lua)?;
-    super::globals::real::performance_observations::register(lua.state_mut())?;
     Ok(())
 }
 

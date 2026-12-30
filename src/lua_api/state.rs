@@ -346,11 +346,19 @@ macro_rules! build_empty_sim_state {
             chat_edit_open_state: None,
             #[cfg(feature = "retail-12-0-7")]
             host_chat_inputs: crate::lua_api::host_chat_inputs::HostChatInputs::default(),
-            #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
+            #[cfg(any(
+                feature = "retail-12-0-7",
+                feature = "client-wowforever",
+                classic_client_api
+            ))]
             performance_inputs: crate::lua_api::performance_inputs::PerformanceInputs::default(),
             #[cfg(feature = "retail-12-1-5")]
             ui_cinematics: Vec::new(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            #[cfg(any(
+                feature = "retail-12-1-5",
+                feature = "client-wowforever",
+                classic_client_api
+            ))]
             playable_movies: HashSet::new(),
             #[cfg(modern_retail_api)]
             measured_calls: Vec::new(),

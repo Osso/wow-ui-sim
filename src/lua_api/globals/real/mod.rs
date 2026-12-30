@@ -281,7 +281,11 @@ pub(crate) mod party_ai;
 #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
 pub(crate) mod performance_inputs;
 pub(crate) mod performance_metrics;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "retail-12-1-5",
+    feature = "client-wowforever",
+    classic_client_api
+))]
 pub(crate) mod performance_observations;
 pub mod pet_bar;
 pub(crate) mod pet_spell_book;
