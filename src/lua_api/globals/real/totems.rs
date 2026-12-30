@@ -33,10 +33,7 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     }
     #[cfg(feature = "totem-duration")]
     LuaApiMut::register_function(lua, "GetTotemDuration", get_totem_duration)?;
-    if ACTIVE.shares_retail_12_api() {
-        lifecycle::register(lua)?;
-    }
-    Ok(())
+    lifecycle::register(lua)
 }
 
 fn read_totem(state: &LuaState) -> LuaResult<Option<Totem>> {

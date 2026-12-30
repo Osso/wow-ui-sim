@@ -7,9 +7,11 @@ Retail `SpellBookDocumentation.lua:805–814` and Forever `:870–879` declare `
 - [ ] INFERRED (R88h142): On a simulation tick at or after a supplied totem's deadline, clear its slot and dismissal state, then publish a slot update once. Other occupied slots stay available until their own deadlines.
 - [ ] The original display removes the expired icon and hides after the last slot expires.
 
+- [ ] All clients: `GetTotemTimeLeft` and `DestroyTotem`; `GetTotemCannotDismiss` on all but Wrath, whose `FrameXML/TotemFrame.lua` does not call it. The stock classic frame (`Blizzard_UnitFrame/Classic/TotemFrame.lua`; Mists, not Era) destroys a totem at a right click.
+
 ## Tests asserting this spec
 
-- `tests/totem_lifecycle_consumer.rs`: `totem_frame_removes_each_slot_at_its_deadline`.
+- `tests/totem_lifecycle_consumer.rs` (Retail, Forever, Mists).
 
 ## Out of scope
 

@@ -1,7 +1,26 @@
-#![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-//! Original consumer: Blizzard_UnitFrame/Mainline/TotemFrame.lua (Update, OnUpdate, OnClick).
+#![cfg(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    feature = "client-mists"
+))]
+//! Original consumers: Blizzard_UnitFrame/Mainline/TotemFrame.lua and, on Mists,
+//! Blizzard_UnitFrame/Classic/TotemFrame.lua (Update, OnUpdate, OnClick).
 
-use crate::common::blizzard_addon_harness as harness;
+use wow_ui_sim::lua_api::WowLuaEnv;
+
+#[cfg(modern_retail_api)]
+fn with_unit_frames(test: impl FnOnce(&WowLuaEnv)) {
+    crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape(
+        &["Blizzard_UnitFrame"],
+        &[],
+        |env, _| test(env),
+    );
+}
+
+#[cfg(classic_client_api)]
+fn with_unit_frames(test: impl FnOnce(&WowLuaEnv)) {
+    test(&crate::common::panel_fixtures::setup_env());
+}
 
 const TOTEM_FRAME_LIFECYCLE: &str = r#"
     assert(TotemFrame and not TotemFrame:IsShown(), "original TotemFrame starts empty")
@@ -19,7 +38,9 @@ const TOTEM_FRAME_LIFECYCLE: &str = r#"
     for button in TotemFrame.totemPool:EnumerateActive() do buttons[button.slot] = button end
     assert(buttons[1].Duration:GetText() == format(SecondsToTimeAbbrev(55)), buttons[1].Duration:GetText())
     assert(buttons[2].Duration:GetText() == format(SecondsToTimeAbbrev(15)), buttons[2].Duration:GetText())
-    assert(GetTotemDuration(2):GetRemainingDuration() == 15)
+    if GetTotemDuration then -- not on Mists
+        assert(GetTotemDuration(2):GetRemainingDuration() == 15)
+    end
     buttons[2]:Click("RightButton")
     assert(GetTotemInfo(2) == true and TotemFrame.activeTotems == 2, "cannotDismiss blocks DestroyTotem")
     buttons[1]:Click("RightButton")
@@ -37,8 +58,7 @@ const TOTEM_FRAME_LIFECYCLE: &str = r#"
 
 #[test]
 fn totem_frame_follows_time_left_dismissal_and_destroy() {
-    harness::with_blizzard_addon_startup_shape(&["Blizzard_UnitFrame"], &[], |env, loaded| {
-        assert!(loaded.iter().any(|name| name == "Blizzard_UnitFrame"));
+    with_unit_frames(|env| {
         let result: bool = env
             .eval(TOTEM_FRAME_LIFECYCLE)
             .expect("original TotemFrame consumer runs over supplied totems");
@@ -62,7 +82,7 @@ const TOTEM_EXPIRY: &str = r#"
 
 #[test]
 fn totem_frame_removes_each_slot_at_its_deadline() {
-    harness::with_blizzard_addon_startup_shape(&["Blizzard_UnitFrame"], &[], |env, _| {
+    with_unit_frames(|env| {
         env.exec(TOTEM_EXPIRY).unwrap();
     });
 }
