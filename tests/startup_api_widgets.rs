@@ -644,7 +644,7 @@ fn unit_is_player_true_for_each_member_of_a_raid() {
     .unwrap();
 }
 
-/// `party1` and `raid2` name the same person, and so do `player` and `raid1`.
+/// `party1` and `raid2` name the same person, and so do `player` and `raid1`. Letter case has no effect.
 #[test]
 fn each_unit_function_answers_alike_for_the_party_and_the_raid_token() {
     let env = env();
@@ -680,10 +680,13 @@ fn each_unit_function_answers_alike_for_the_party_and_the_raid_token() {
         end
         local wrong = {}
         local function compare(label, call)
-            for left, right in pairs({party1 = "raid2", player = "raid1"}) do
-                local a, b = answers(call, left), answers(call, right)
-                if a ~= b then
-                    wrong[#wrong + 1] = label .. " " .. left .. "=" .. a .. " " .. right .. "=" .. b
+            for left, others in pairs({party1 = {"raid2", "PARTY1", "Raid2"}, player = {"raid1", "PLAYER", "Raid1"}}) do
+                local a = answers(call, left)
+                for _, right in ipairs(others) do
+                    local b = answers(call, right)
+                    if a ~= b then
+                        wrong[#wrong + 1] = label .. " " .. left .. "=" .. a .. " " .. right .. "=" .. b
+                    end
                 end
             end
         end

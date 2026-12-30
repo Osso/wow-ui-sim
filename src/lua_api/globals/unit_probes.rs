@@ -66,8 +66,7 @@ fn push_unit_is_player(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn resolve_unit_is_player(sim: &SimState, token: &str) -> bool {
-    let token = token.to_ascii_lowercase();
-    match canonical_unit(sim, &token) {
+    match canonical_unit(sim, token) {
         "player" | "self" => true,
         "target" => sim.current_target.as_ref().is_some_and(|t| t.is_player),
         "focus" => sim.current_focus.as_ref().is_some_and(|t| t.is_player),

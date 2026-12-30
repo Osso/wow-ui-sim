@@ -3,14 +3,31 @@
 use crate::lua_api::state::SimState;
 
 pub fn parse_party_index(unit: &str) -> Option<usize> {
-    let suffix = unit.strip_prefix("party")?;
-    let index: usize = suffix.parse().ok()?;
-    index.checked_sub(1)
+    parse_group_index(unit, "party")
 }
 
 pub(crate) fn parse_raid_index(unit: &str) -> Option<usize> {
-    let index: usize = unit.strip_prefix("raid")?.parse().ok()?;
-    index.checked_sub(1)
+    parse_group_index(unit, "raid")
+}
+
+/// Unit tokens have no letter case (clean room answer 217).
+fn parse_group_index(unit: &str, kind: &str) -> Option<usize> {
+    let (prefix, number) = unit.split_at_checked(kind.len())?;
+    if !prefix.eq_ignore_ascii_case(kind) {
+        return None;
+    }
+    number.parse::<usize>().ok()?.checked_sub(1)
+}
+
+const NAMED_UNITS: [&str; 9] = [
+    "player", "pet", "vehicle", "target", "focus", "npc", "questnpc", "self", "none",
+];
+
+/// The lowercase spelling of a unit that has a name and no number.
+fn named_unit(unit: &str) -> Option<&'static str> {
+    NAMED_UNITS
+        .into_iter()
+        .find(|name| name.eq_ignore_ascii_case(unit))
 }
 
 pub(crate) fn is_raid_group(sim: &SimState) -> bool {
@@ -38,13 +55,13 @@ pub(crate) fn pet_name(sim: &SimState) -> String {
 
 /// The token that the simulator state describes. `mouseover` names the unit of the unit frame
 /// under the pointer. The `raidN` of the local player names `player`, in the roster order of
-/// GetRaidRosterInfo.
+/// GetRaidRosterInfo. A named unit gets its lowercase spelling.
 pub(crate) fn canonical_unit<'a>(sim: &'a SimState, unit: &'a str) -> &'a str {
     let unit = resolve_mouseover(sim, unit);
     if is_raid_group(sim) && parse_raid_index(unit) == Some(0) {
         "player"
     } else {
-        unit
+        named_unit(unit).unwrap_or(unit)
     }
 }
 
