@@ -49,6 +49,7 @@ const GEM_FIELD: u32 = if cfg!(feature = "client-wrath") {
 
 fn run(script: &str) {
     let env = WowLuaEnv::new().expect("create env");
+    env.publish_tooltip_getters_for_tests();
     for part in [PROBE, KINDS, script] {
         if let Err(error) = env.exec(part) {
             panic!("{part}: {error}");
