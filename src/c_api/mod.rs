@@ -371,7 +371,6 @@ pub(crate) mod c_minimap_quest_blob;
 pub(crate) mod c_minimap_tracking;
 #[cfg(not(feature = "client-wrath"))]
 mod c_mount_item;
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) mod c_mount_spell_lookup;
 pub mod c_mythic_plus;
 #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
