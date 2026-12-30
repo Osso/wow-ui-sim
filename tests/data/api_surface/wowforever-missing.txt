@@ -527,7 +527,6 @@ GuildMasterAbsent # not-yet: wowless 71427 only
 HandleAtlasMemberCommand # not-yet: wowless 71427 only
 HasLoadedCUFProfiles # not-yet: wowless 71427 only
 HasWandEquipped # not-yet: wowless 71427 only
-HearthAndResurrectFromArea # not-yet: wowless 71427 only
 IsAllowedToUserTeleport # not-yet: wowless 71427 only
 IsArenaSkirmish # not-yet: wowless 71427 only
 IsAvailableQuestTrivial # not-yet: wowless 71427 only

@@ -3,7 +3,7 @@ extern crate wow_ui_sim_dylib;
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+#[cfg(classic_client_api)]
 #[test]
 fn r20_health_knowledge_reads_supplied_per_unit_state() {
     let env = WowLuaEnv::new().unwrap();

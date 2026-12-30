@@ -315,7 +315,6 @@ HandleAtlasMemberCommand # not-yet
 HasKey # not-yet
 HasLoadedCUFProfiles # not-yet
 HasWandEquipped # not-yet
-HearthAndResurrectFromArea # not-yet
 IsAvailableQuestTrivial # not-yet
 IsBNLogin # not-yet
 IsBreadcrumbQuest # not-yet

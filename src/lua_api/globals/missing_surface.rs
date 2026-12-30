@@ -389,11 +389,13 @@ pub fn register_quest_log_overrides(lua: &mut rilua::Lua) -> LuaResult<()> {
 }
 
 fn can_hearth_and_resurrect_from_area(state: &mut LuaState) -> LuaResult<u32> {
-    let sim = borrow_state(state)?;
-    let allowed = sim.pending_resurrect.is_some() && sim.can_teleport && sim.has_hearthstone;
-    drop(sim);
+    let allowed = hearth_and_resurrect_allowed(&*borrow_state(state)?);
     state.push(Val::Bool(allowed));
     Ok(1)
+}
+
+pub(super) fn hearth_and_resurrect_allowed(sim: &crate::lua_api::SimState) -> bool {
+    sim.pending_resurrect.is_some() && sim.can_teleport && sim.has_hearthstone
 }
 
 pub(super) fn get_spell_link_global(state: &mut LuaState) -> LuaResult<u32> {

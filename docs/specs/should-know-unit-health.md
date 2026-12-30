@@ -4,7 +4,7 @@ User decision, October 17, 2026: `ShouldKnowUnitHealth(unit)` reads explicitly s
 
 ## What it must do
 
-- [x] Era and Anniversary return the supplied boolean from one per-unit state store writable by Rust fixtures. Explicit true/false, later updates and removal are observable independently for each token; unsupplied tokens return false.
+- [x] Mists, Era and Anniversary return the supplied boolean from one per-unit state store writable by Rust fixtures. Explicit true/false, later updates and removal are observable independently for each token; unsupplied tokens return false.
 - [x] Original Classic health-bar consumers retain their display rules. Supplied player health 250/500 renders 50% when unknown and numeric values when known under NUMERIC mode.
 - [x] Original OverrideActionBar XML OnLoad and party UpdateMember complete. Original Player/Pet initialization reaches CombatFeedback initialization and first OnUpdate without feedback guards or fabricated widgets.
 - [x] Wrath and Retail retain their startup behavior and do not gain this global.

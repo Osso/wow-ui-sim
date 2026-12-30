@@ -389,7 +389,7 @@ pub(crate) mod trainer_services;
 pub mod ui_widget_container;
 #[cfg(feature = "charged-power-points")]
 pub(crate) mod unit_charged_power_points;
-#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+#[cfg(classic_client_api)]
 pub(crate) mod unit_health_knowledge;
 pub mod unit_interaction;
 #[cfg(any(modern_retail_api, classic_client_api))]
