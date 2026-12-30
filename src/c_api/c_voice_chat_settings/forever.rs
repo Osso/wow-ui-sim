@@ -282,7 +282,7 @@ fn join_community_stream(state: &mut LuaState) -> LuaResult<u32> {
     /// `Enum.ChatChannelType.Communities`.
     const COMMUNITIES: i32 = 4;
     let club = String::from_stack(state, 1)?;
-    let stream = crate::c_api::c_voice_chat_channels::stream_id_arg(state, 2)?;
+    let stream = crate::c_api::c_voice_chat_login::stream_id_arg(state, 2)?;
     borrow_state_mut(state)?
         .voice_chat
         .pending_channel_joins
