@@ -242,8 +242,13 @@ fn push_nil_event_row(state: &mut LuaState) -> LuaResult<u32> {
 
 fn query_guild_news(state: &mut LuaState) -> LuaResult<u32> {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    if !super::guild_info::guild_request_allowed(state, 900.0, true)? {
-        return Ok(0);
+    {
+        let sim = &mut *borrow_state_mut(state)?;
+        let now = sim.clock_elapsed().as_secs_f64();
+        let last_request = &mut sim.guild_news_last_request;
+        if !super::guild_info::guild_request_allowed(last_request, now, 900.0) {
+            return Ok(0);
+        }
     }
     dispatch_event_now(state, "GUILD_NEWS_UPDATE", &[])?;
     Ok(0)
