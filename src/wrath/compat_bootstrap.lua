@@ -202,13 +202,6 @@ if GetRuneType == nil then
   end
 end
 
-if GetScreenResolutions == nil then
-  -- Vararg of "WxH" strings.
-  function GetScreenResolutions()
-    return "1024x768"
-  end
-end
-
 if GetTextHeight == nil then
   function GetTextHeight()
     return 12
