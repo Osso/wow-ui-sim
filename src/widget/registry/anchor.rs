@@ -380,7 +380,7 @@ impl WidgetRegistry {
             if !visited.insert(current) {
                 continue;
             }
-            #[cfg(test)]
+            #[cfg(any(test, feature = "test-support"))]
             self.geometry_pending_chain_nodes
                 .set(self.geometry_pending_chain_nodes.get() + 1);
             if self.frame_needs_geometry(current) {

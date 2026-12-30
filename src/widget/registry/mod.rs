@@ -125,13 +125,13 @@ pub struct WidgetRegistry {
     heartbeat_deferred_ids: FxHashSet<u64>,
     /// Reverse index: line endpoint target -> line frame IDs.
     line_endpoint_dependents: anchor_dependents::AnchorDependents,
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     pub(crate) heartbeat_relation_visits: std::cell::Cell<u64>,
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     pub(crate) heartbeat_ancestry_visits: std::cell::Cell<u64>,
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     pub(crate) heartbeat_deferred_wakes: std::cell::Cell<u64>,
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     pub(crate) geometry_pending_chain_nodes: std::cell::Cell<u64>,
     /// Layout roots whose hit-grid entries must be repaired even after layout resolves.
     hit_grid_dirty_ids: FxHashSet<u64>,

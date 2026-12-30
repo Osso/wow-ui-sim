@@ -156,7 +156,7 @@ impl WidgetRegistry {
                 continue;
             }
             if self.heartbeat_deferred_ids.remove(&id) {
-                #[cfg(test)]
+                #[cfg(any(test, feature = "test-support"))]
                 self.heartbeat_deferred_wakes
                     .set(self.heartbeat_deferred_wakes.get() + 1);
             }
@@ -255,7 +255,7 @@ impl WidgetRegistry {
         if !visited.insert(id) {
             return;
         }
-        #[cfg(test)]
+        #[cfg(any(test, feature = "test-support"))]
         self.heartbeat_relation_visits
             .set(self.heartbeat_relation_visits.get() + 1);
         if self.cached_ancestor_visible(id, visibility) {
@@ -309,7 +309,7 @@ impl WidgetRegistry {
                 break false;
             };
             path.push(current);
-            #[cfg(test)]
+            #[cfg(any(test, feature = "test-support"))]
             self.heartbeat_ancestry_visits
                 .set(self.heartbeat_ancestry_visits.get() + 1);
             if !frame.is_displayed() {

@@ -169,13 +169,13 @@ pub struct SimState {
     pub raf_system_supported: bool,
     pub widgets: WidgetRegistry,
     /// Test-only diagnostic: anchor-target resolver visits across queries.
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     pub geometry_resolver_visits: std::cell::Cell<u64>,
     /// Test-only diagnostic: pending-geometry scans across queries.
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     pub geometry_pending_scans: std::cell::Cell<u64>,
     /// Test-only diagnostic: query layout-computation calls across reads.
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     pub geometry_layout_computations: std::cell::Cell<u64>,
     /// Shared suffix exclusions used by AddSourceLocationExclude and CreateTexture.
     pub(crate) source_location_exclusions: Vec<Vec<u8>>,
