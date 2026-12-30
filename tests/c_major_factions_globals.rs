@@ -453,7 +453,7 @@ fn is_account_wide_reputation_reads_supplied_rows() {
     assert_eq!(flags, (true, false, false));
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(ptr_forever_api)]
 #[test]
 fn original_major_faction_toasts_respect_hide_flag() {
     let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_MajorFactions"]);
@@ -466,7 +466,7 @@ fn original_major_faction_toasts_respect_hide_flag() {
     }
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(ptr_forever_api)]
 const HIDDEN_TOASTS: &str = r#"
     A_Admin.SetManualClock(100)
     assert(TopBannerManager_IsIdle())
@@ -477,7 +477,7 @@ const HIDDEN_TOASTS: &str = r#"
     assert(TopBannerManager_IsIdle(), 'hidden level banner')
 "#;
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(ptr_forever_api)]
 const VISIBLE_TOASTS: &str = r#"
     MajorFactionUnlockToast:PlayMajorFactionUnlockToast(2507)
     assert(TopBannerMgr.currentBanner.frame == MajorFactionUnlockToast)

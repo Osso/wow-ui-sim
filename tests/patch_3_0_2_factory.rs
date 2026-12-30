@@ -131,7 +131,7 @@ fn bare_framexml_and_tooltip_handler_have_precise_limits() {
     "#,
         )
         .unwrap();
-    eprintln!("FrameXML/handler/shared-method control: {observed:?}");
+    eprintln!("FrameXML/handler/removed-method control: {observed:?}");
     assert_eq!(
         observed,
         (
@@ -139,7 +139,7 @@ fn bare_framexml_and_tooltip_handler_have_precise_limits() {
             "nil".into(),
             false,
             "GameTooltip".into(),
-            "function".into()
+            "nil".into()
         )
     );
 }
