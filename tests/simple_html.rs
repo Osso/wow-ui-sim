@@ -2,7 +2,7 @@
 
 #[cfg(feature = "client-wrath")]
 use crate::common::action_bar_fixture::wrath_env as stock_env;
-#[cfg(not(feature = "client-wrath"))]
+#[cfg(not(any(feature = "client-wrath", feature = "client-wowforever")))]
 use crate::common::panel_fixtures::started_panel_env as stock_env;
 use wow_ui_sim::loader::load_addon;
 use wow_ui_sim::lua_api::WowLuaEnv;
@@ -308,6 +308,8 @@ fn a_justification_of_a_text_type_survives_another_font_object() {
     .unwrap();
 }
 
+/// Forever has no `A_Admin.OpenItemText`.
+#[cfg(not(feature = "client-wowforever"))]
 #[test]
 fn a_page_of_a_plain_letter_is_left_aligned() {
     stock_env()
