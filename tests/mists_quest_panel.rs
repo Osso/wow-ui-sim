@@ -83,7 +83,9 @@ fn mists_quest_log_selects_entries_and_refreshes_tracker() {
 
             local collapseTexture = WatchFrameCollapseExpandButton:GetNormalTexture()
             local collapsePath = collapseTexture and collapseTexture:GetTexture()
-            if not collapsePath or not collapsePath:find("UI-Panel-QuestHideButton", 1, true) then
+            local expectedTexture = UIParent:CreateTexture()
+            expectedTexture:SetTexture("Interface\\Buttons\\UI-Panel-QuestHideButton")
+            if not collapsePath or collapsePath ~= expectedTexture:GetTexture() then
                 error("watch frame collapse button texture was missing")
             end
             if not WatchFrameCollapseExpandButton:IsVisible()
