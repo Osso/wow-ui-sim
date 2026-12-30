@@ -15,8 +15,6 @@ static GLOBAL_NIL_STUBS: &[&str] = &[
     "AgreeToSurvey",
     "AscendToRank",
     "AuctionHouseShowAuctionator",
-    "CameraZoomIn",
-    "CameraZoomOut",
     "CheckCharacterUndeleteCooldown",
     "ClearCursor",
     "ClearInspectPlayer",
@@ -65,7 +63,6 @@ static GLOBAL_NIL_STUBS: &[&str] = &[
     "SetRaidSubgroup",
     // SetSelectedFaction (classic clients) is SimState-backed in faction_probes.rs, not a stub.
     "SetUnitCritterKillCount",
-    "SetView",
     // SetWatchedFaction exists on Wrath only, SimState-backed in faction_probes.rs.
     "ShowingCinematic",
     "SortBags",

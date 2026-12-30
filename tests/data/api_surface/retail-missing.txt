@@ -161,7 +161,6 @@ CanJoinBattlefieldAsGroup # not-yet
 CanSwitchVehicleSeats # not-yet
 CancelMasterLootRoll # not-yet
 CaseAccentInsensitiveParse # not-yet
-CenterCamera # intentionally-unsupported: 3D camera/model
 ChannelSetAllSilent # not-yet
 ChannelSetPartyMemberSilent # not-yet
 ClearAchievementSearchString # not-yet
@@ -185,7 +184,6 @@ EJ_GetInstanceForMap # not-yet
 EJ_GetMapEncounter # not-yet
 ExpandGuildTradeSkillHeader # not-yet
 ExpandWarGameHeader # not-yet
-FlipCameraYaw # intentionally-unsupported: 3D camera/model
 GMEuropaBugsEnabled # not-yet
 GMEuropaComplaintsEnabled # not-yet
 GMEuropaSuggestionsEnabled # not-yet
@@ -343,17 +341,11 @@ LootMoneyNotify # not-yet
 MouselookStart # intentionally-unsupported: 3D camera/model
 MouselookStop # intentionally-unsupported: 3D camera/model
 MuteSoundFile # not-yet: temporary Lua workaround
-NextView # intentionally-unsupported: 3D camera/model
 OpenTrainer # not-yet
 OpeningCinematic # not-yet
 OutageDetected # not-yet
 PetStopAttack # not-yet
-PitchDownStart # intentionally-unsupported: 3D camera/model
-PitchDownStop # intentionally-unsupported: 3D camera/model
-PitchUpStart # intentionally-unsupported: 3D camera/model
-PitchUpStop # intentionally-unsupported: 3D camera/model
 PlayAutoAcceptQuestSound # not-yet
-PrevView # intentionally-unsupported: 3D camera/model
 ProcessExceptionClient # not-yet
 QuestGetAutoLaunched # not-yet
 QuestIsDaily # not-yet
@@ -369,10 +361,8 @@ ReportBug # not-yet
 ReportSuggestion # not-yet
 RequestBottomLeftActionBar # not-yet
 RequeueSkirmish # not-yet
-ResetView # intentionally-unsupported: 3D camera/model
 RestoreRaidProfileFromCopy # not-yet
 SaveRaidProfileCopy # not-yet
-SaveView # intentionally-unsupported: 3D camera/model
 SearchLFGGetEncounterResults # not-yet
 SearchLFGGetJoinedID # not-yet
 SearchLFGGetNumResults # not-yet

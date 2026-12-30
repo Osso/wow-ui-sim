@@ -100,6 +100,7 @@
   "wt-global-api-GetTrackingInfo-204",
   "wt-global-api-GetVehicleUIIndicator-155",
   "wt-global-api-GetVehicleUIIndicatorSeat-154",
+  "wt-global-api-InteractUnit-205",
   "wt-global-api-PickupContainerItem-211",
   "wt-global-api-PlayerHasHearthstone-212",
   "wt-global-api-SelectGossipActiveQuest-214",

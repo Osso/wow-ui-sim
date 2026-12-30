@@ -353,7 +353,16 @@ fn install_binding_body(
         "\n".repeat(binding.source_line.saturating_sub(1))
     );
     let chunk_name = format!("@{}", path.display());
-    let function = compile_binding_body(env, &source, &chunk_name, ctx)?;
+    // INFERRED: a body runs in the global environment, also for a secure addon. The body of PINGATTACK
+    // calls `PingUtil`, and Blizzard_PingUI loads that file with `[LoadIntoEnvironment global]`.
+    let body_ctx = AddonContext {
+        name: ctx.name,
+        table: ctx.table,
+        addon_root: ctx.addon_root,
+        use_secure_env: false,
+        taint: ctx.taint,
+    };
+    let function = compile_binding_body(env, &source, &chunk_name, &body_ctx)?;
     env.state().borrow_mut().keybindings.bodies.insert(
         name.to_string(),
         crate::lua_api::sim_substates::BindingBody {

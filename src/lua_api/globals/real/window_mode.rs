@@ -19,7 +19,7 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
     }
     #[cfg(any(modern_retail_api, classic_client_api))]
     LuaApiMut::register_function(lua, "RestartGx", restart_graphics)?;
-    #[cfg(any(feature = "retail-12-1-5", classic_client_api))]
+    #[cfg(any(modern_retail_api, classic_client_api))]
     LuaApiMut::register_function(lua, "ToggleWindowed", toggle_windowed)?;
     Ok(())
 }
@@ -37,7 +37,7 @@ fn restart_graphics(state: &mut LuaState) -> LuaResult<u32> {
 
 // R88h232 (70688) supports the inferred gxMaximize inversion and apply sequence.
 // The native gate and effects beyond the simulator's two modes are unknown.
-#[cfg(any(feature = "retail-12-1-5", classic_client_api))]
+#[cfg(any(modern_retail_api, classic_client_api))]
 fn toggle_windowed(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::globals::set_cvar_verb::write_user_cvar;
     use crate::lua_api::methods::borrow_state;
