@@ -67,8 +67,10 @@ impl ItemTable {
 
     /// The icon of each record in the order of the item IDs, with repeats and 0.
     pub fn icons(self) -> impl Iterator<Item = u32> {
-        (0..self.record_count())
-            .map(move |index| self.u32_at(HEADER_BYTES + index * RECORD_BYTES + 8))
+        let records = self.records();
+        (records.start..records.end())
+            .step_by(RECORD_BYTES)
+            .map(move |start| u32_at(self.bytes, start + 8))
     }
 
     /// The client has an `Item` row but no `ItemSparse` row for the ID.
