@@ -66,7 +66,8 @@ pub(super) fn follower_link(state: &mut LuaState) -> LuaResult<u32> {
         item_level: follower.item_level(),
         abilities: &follower.abilities,
     };
-    push_optional_text(state, Some(&linked.text(state)));
+    let text = linked.text(state);
+    push_optional_text(state, Some(&text));
     Ok(1)
 }
 
@@ -83,7 +84,8 @@ pub(super) fn follower_link_by_id(state: &mut LuaState) -> LuaResult<u32> {
         item_level: of.item_level(),
         abilities: &of.side.abilities,
     };
-    push_optional_text(state, Some(&linked.text(state)));
+    let text = linked.text(state);
+    push_optional_text(state, Some(&text));
     Ok(1)
 }
 

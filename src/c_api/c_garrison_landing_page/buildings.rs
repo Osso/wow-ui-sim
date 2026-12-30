@@ -437,11 +437,11 @@ fn build(state: &mut LuaState, plot_id: u32, building_id: u32) -> LuaResult<u32>
     let price = Price::of(row);
     if !can_place(state, Some(building_id))?
         || !is_next_step(&snapshot, plot_id, row)
-        || !price.is_affordable(&borrow_state(state)?)
+        || !price.is_affordable(&*borrow_state(state)?)
     {
         return Ok(0);
     }
-    price.pay(&mut borrow_state_mut(state)?);
+    price.pay(&mut *borrow_state_mut(state)?);
     let replaced = building_on(&snapshot, plot_id).filter(|_| row.level == 1);
     let replaced = replaced.map(|old| old.building_id);
     with_garrison(state, |garrison| {
@@ -491,7 +491,7 @@ fn cancel_construction(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     };
     let previous = garrison_catalogue::building_of_level(row, row.level - 1).map(|(id, _)| id);
-    Price::of(row).refund(&mut borrow_state_mut(state)?);
+    Price::of(row).refund(&mut *borrow_state_mut(state)?);
     with_garrison(state, |garrison| {
         garrison
             .owned_buildings
@@ -570,10 +570,10 @@ fn upgrade_garrison(state: &mut LuaState) -> LuaResult<u32> {
         currency: snapshot.material_upgrade_cost,
         gold: snapshot.gold_upgrade_cost,
     };
-    if !price.is_affordable(&borrow_state(state)?) {
+    if !price.is_affordable(&*borrow_state(state)?) {
         return Ok(0);
     }
-    price.pay(&mut borrow_state_mut(state)?);
+    price.pay(&mut *borrow_state_mut(state)?);
     with_garrison(state, |garrison| garrison.reach_next_level())?;
     publish_payment(state)?;
     dispatch_event_now(state, "GARRISON_UPDATE", &[])?;
