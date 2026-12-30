@@ -113,6 +113,48 @@ fn securecallmethod_uses_raw_lookup_and_reports_raw_failures() {
     .unwrap();
 }
 
+/// Answer 425 B2: the arguments are checked before the call, as by the standard Lua library.
+#[test]
+fn securecallmethod_raises_type_errors_for_wrong_arguments() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local function rejects(expected, call)
+            local ok, message = pcall(call)
+            expected = "bad argument " .. expected
+            assert(not ok and message:sub(-#expected) == expected, tostring(message))
+        end
+        rejects("#1 to 'securecallmethod' (table expected, got no value)",
+            function() securecallmethod() end)
+        rejects("#1 to 'securecallmethod' (table expected, got nil)",
+            function() securecallmethod(nil, "run") end)
+        rejects("#2 to 'securecallmethod' (string expected, got no value)",
+            function() securecallmethod({}) end)
+        rejects("#2 to 'securecallmethod' (string expected, got number)",
+            function() securecallmethod({ [1] = print }, 1) end)
+        "#,
+    )
+    .unwrap();
+}
+
+/// Answer 425 B1a: nil and no argument are secure, also for an insecure caller.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn issecurevalue_accepts_nil_and_no_argument() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        forceinsecure()
+        local secure, source = issecurevalue()
+        assert(secure == true and source == nil)
+        secure, source = issecurevalue(nil)
+        assert(secure == true and source == nil)
+        assert(issecurevalue({}) == false)
+        "#,
+    )
+    .unwrap();
+}
+
 #[cfg(any(
     feature = "client-retail",
     feature = "client-ptr",

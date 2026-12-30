@@ -4,6 +4,7 @@
 - [ ] The error handler runs before the unwind, so `debugstack` in the handler sees the failing function; the caller continues; the failed call returns no values. VERIFIED for Retail, Forever and Mists (clean-room request 97 Q2; the Forever zero-value link is INFERRED). INFERRED for PTR, Wrath, Era and Anniversary; Wrath's vendor UI has `securecall` and no `securecallfunction` user.
 - [ ] A successful call returns all its results, also none.
 - [ ] `securecallmethod` uses the same invocation; its method lookup ignores the metatable.
+- [ ] `securecallmethod` raises the standard Lua type error when argument 1 is no table or argument 2 no string (a number neither). VERIFIED for Retail, PTR, Forever and Mists (answer 425 B2), the wording for Retail only.
 - [ ] Taint: `securecall` clears the caller taint (simulator policy). `securecallfunction` keeps it on Retail, PTR and Forever, and clears it on the other clients.
 - [ ] A handler that fails does not unwind the caller. No event is synthesized.
 - [ ] "script ran too long" inside a secure call is handled like any error: reported, and the caller continues. INFERRED from source: the deadline stays expired, so the VM raises it again within 10,001 dispatch steps, outside the secure call unless the next one catches it.

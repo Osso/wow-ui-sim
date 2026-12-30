@@ -8,6 +8,7 @@ Evidence: clean-room 2026-12-20 item 12, native Retail `0x14056fc90` and Forever
 - [ ] A successful call returns two results. The first is the security boolean. The second is the taint source string, or explicit nil for a secure slot.
 - [ ] Keep existing table-slot taint lookup, numeric table keys, and global shadow-slot lookup. A secure store clears the tag of a slot: see [table field taint](table-field-taint.md).
 - [ ] Keep the previous behavior on other profiles. This evidence covers the Retail and Forever builds only.
+- [ ] `issecurevalue()` and `issecurevalue(nil)` return true, nil for every caller and never raise. VERIFIED for Retail, PTR, Forever and Mists (answer 425 B1a).
 - [ ] `issecurevariable` and `issecurevalue` are in `_G` only, not in the secure environment: VERIFIED on Retail, PTR, Forever and Mists (answer 375 c1), INFERRED on Era and Anniversary, UNKNOWN on Wrath.
 
 ## Tests
