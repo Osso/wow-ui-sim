@@ -38,6 +38,25 @@ fn removed_auction_cvars_have_no_value_or_default() {
 }
 
 #[test]
+fn renamed_cvars_stay_absent_and_the_restored_nameplate_cvar_has_its_default() {
+    env()
+        .exec(
+            r#"
+        for _, name in ipairs({"endeavorInitiativesLastPoints",
+            "secretChallengeModeRestrictionsForced", "secretCombatRestrictionsForced",
+            "secretEncounterRestrictionsForced", "secretMapRestrictionsForced",
+            "secretPvPMatchRestrictionsForced"}) do
+            assert(GetCVar(name) == nil, name)
+            assert(GetCVarDefault(name) == nil, name)
+        end
+        assert(GetCVar("nameplateShowFriends") == "0")
+        assert(GetCVarDefault("nameplateShowFriends") == "0")
+        "#,
+        )
+        .unwrap();
+}
+
+#[test]
 fn added_display_cvars_have_the_client_defaults_and_round_trip() {
     storage::run_isolated(
         "patch_12_1_0_surface_closures::added_display_cvars_have_the_client_defaults_and_round_trip",

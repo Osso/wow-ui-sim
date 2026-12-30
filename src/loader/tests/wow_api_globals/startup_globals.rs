@@ -697,6 +697,51 @@ fn test_patch_12_1_housing_blueprint_best_effort_state() {
 
 #[cfg(feature = "housing-blueprints")]
 #[test]
+fn test_housing_room_blueprint_requests_and_import() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local blueprint = C_HousingBlueprint
+        blueprint.DeleteBlueprint("old-room")
+        blueprint.RenameBlueprint("front-room", "Workshop")
+        blueprint.RequestBlueprintCollection()
+        blueprint.RequestBlueprintContents("front-room")
+        blueprint.RequestBlueprintContentsForContext({})
+        blueprint.StartImportRoomBlueprint(blueprint.ExportRoomBlueprint("front-room"))
+        "#,
+    )
+    .unwrap();
+    let sim = env.state().borrow();
+    let housing = &sim.housing;
+    assert_eq!(
+        housing.last_deleted_blueprint_id.as_deref(),
+        Some("old-room")
+    );
+    assert_eq!(
+        housing
+            .last_renamed_blueprint
+            .as_ref()
+            .map(|(id, name)| (id.as_str(), name.as_str())),
+        Some(("front-room", "Workshop"))
+    );
+    assert!(housing.requested_blueprint_collection);
+    assert_eq!(
+        housing.last_requested_blueprint_contents_id.as_deref(),
+        Some("front-room")
+    );
+    assert!(housing.requested_blueprint_context_contents);
+    assert_eq!(
+        housing.last_exported_room_blueprint_id.as_deref(),
+        Some("front-room")
+    );
+    assert_eq!(
+        housing.last_imported_room_blueprint_code.as_deref(),
+        Some("wow-ui-sim:room-blueprint:front-room")
+    );
+}
+
+#[cfg(feature = "housing-blueprints")]
+#[test]
 fn test_patch_12_1_housing_editor_decor_layout_state() {
     let env = WowLuaEnv::new().unwrap();
     seed_housing_editor_decor_layout(&env);
@@ -733,6 +778,8 @@ const HOUSING_EDITOR_DECOR_LAYOUT_SCRIPT: &str = r#"
             if C_HouseEditor.GetActiveHouseEditorMode() ~= Enum.HouseEditorMode.None then return "editor-mode" end
             if C_HouseEditor.GetHouseEditorPlayerType() ~= 7 then return "editor-type" end
             if petInfo.petGUID ~= "pet-1" or petInfo.petName ~= "Biscuit" then return "pet-info" end
+            C_HousingCustomizeMode.ApplyPetToSelectedDecor("pet-2")
+            if C_HousingCustomizeMode.GetSelectedDecorPetInfo().petGUID ~= "pet-2" then return "pet-apply" end
             if C_HousingDecor.AnyDecorPlacedInRoom(11) ~= true then return "room-decor" end
             if C_HousingDecor.GetDecorAssignedPetName("decor-1") ~= "Biscuit" then return "pet-name" end
             if C_HousingDecor.GetDecorCanAttachPet(1001) ~= true then return "can-attach" end
@@ -745,7 +792,7 @@ const HOUSING_EDITOR_DECOR_LAYOUT_SCRIPT: &str = r#"
             return "ok"
             "#;
 
-#[cfg(all(feature = "retail-12-1-0", not(feature = "retail-12-1-5")))]
+#[cfg(feature = "retail-12-1-0")]
 fn assert_patch_12_1_safe_global_bridge(script: &str) {
     let env = WowLuaEnv::new().unwrap();
     let result: String = env.eval(script).unwrap();
@@ -778,6 +825,19 @@ fn test_patch_12_1_cvar_aura_duration_bridges() {
     );
 }
 
+#[cfg(feature = "retail-12-1-0")]
+#[test]
+fn test_patch_12_1_delve_and_discord_defaults() {
+    assert_patch_12_1_safe_global_bridge(
+        r#"
+            if type(C_DelvesUI.GetFlavorNodeForCompanion(1)) ~= "number" then return "delve-flavor-node" end
+            if type(C_DelvesUI.GetFlavorNodeNameForCompanion(1)) ~= "string" then return "delve-flavor-name" end
+            if C_GuildInfo.IsDiscordStreamSeparate() ~= false then return "guild-discord" end
+            return "ok"
+        "#,
+    );
+}
+
 #[cfg(all(feature = "retail-12-1-0", not(feature = "retail-12-1-5")))]
 #[test]
 fn test_patch_12_1_misc_global_bridges() {
@@ -787,9 +847,6 @@ fn test_patch_12_1_misc_global_bridges() {
             if #C_CooldownViewer.GetGroupBuffItems() ~= 0 then return "cooldown-group-buffs" end
             if #C_DyeColor.GetDyeColorsForItem(1) ~= 0 then return "dye-item" end
             if #C_DyeColor.GetDyeColorsForItemLocation({}) ~= 0 then return "dye-location" end
-            if type(C_DelvesUI.GetFlavorNodeForCompanion(1)) ~= "number" then return "delve-flavor-node" end
-            if type(C_DelvesUI.GetFlavorNodeNameForCompanion(1)) ~= "string" then return "delve-flavor-name" end
-            if C_GuildInfo.IsDiscordStreamSeparate() ~= false then return "guild-discord" end
             if C_Sound.PlaySoundWithOptions({ soundKitID = 1, volumeOverride = 0.5 }) ~= nil then return "sound" end
             if C_Navigation.GetNextWaypointForMap(1) ~= nil then return "navigation" end
             if type(C_Ping.SendMacroPing({ type = Enum.PingSubjectType.ActionReady })) ~= "number" then return "ping-macro" end
@@ -904,7 +961,7 @@ fn test_patch_12_1_discord_mutation_and_query_bridges() {
     );
 }
 
-#[cfg(all(feature = "retail-12-1-0", not(feature = "retail-12-1-5")))]
+#[cfg(feature = "retail-12-1-0")]
 #[test]
 fn test_patch_12_1_lfg_censoring_bridges() {
     assert_patch_12_1_safe_global_bridge(
