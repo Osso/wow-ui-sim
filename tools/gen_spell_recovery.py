@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Generate data/spell_recovery/<client>.bin, data/spell_power/<client>.rs and data/power_types/<client>.rs.
+"""Generate data/spell_recovery/<client>.bin and data/{spell_power,power_types,class_power}/<client>.rs.
 
-Both have all spells of the client. Anniversary uses the files of Era.
+The first two have all spells of the client. Anniversary uses the files of Era.
 
 Recovery: SpellCooldowns, SpellCategories, SpellCategory and SpellMisc, difficulty 0, one
 record for each spell with a cooldown, a cooldown category, charges or the global cooldown.
@@ -19,6 +19,7 @@ data/spell_recovery/provenance.json.
 Power: SpellPower without the rows of other difficulties, in the units of the table. A slice,
 sorted by spell ID. A row of a PowerDisplay or UnitPowerBar has the name or the cost text of it.
 data/power_types/<client>.rs has the PowerType rows that the costs use.
+data/class_power/<client>.rs has the ID and the DisplayPower of each ChrClasses row.
 
 The recovery table is compared with its CSV files before it is written.
 """
@@ -226,10 +227,16 @@ def write_power_types(client, cache):
     types = [
         f"power_type({row['PowerTypeEnum']}, {json.dumps(row['NameGlobalStringTag'])}, "
         f"{json.dumps(row['CostGlobalStringTag'])}, {row['DisplayModifier']}, "
-        f"{row['MaxBasePower']})"
+        f"{row['MaxBasePower']}, {row['DefaultPower']})"
         for row in sorted(tables.rows("PowerType"), key=lambda row: int(row["PowerTypeEnum"]))
     ]
     write_slice(client, tables, "power_types", "Power types", types)
+
+
+def write_class_power(client, cache):
+    tables = Tables(client, cache)
+    classes = [f"({ident}, {row['DisplayPower']})" for ident, row in sorted(tables.by_id("ChrClasses").items())]
+    write_slice(client, tables, "class_power", "Displayed power of the classes", classes)
 
 
 def main():
@@ -242,6 +249,7 @@ def main():
     for client in CLIENTS:
         write_power(client, cache)
         write_power_types(client, cache)
+        write_class_power(client, cache)
 
 
 if __name__ == "__main__":

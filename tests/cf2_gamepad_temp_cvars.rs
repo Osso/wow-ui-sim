@@ -38,15 +38,36 @@ fn assert_original_function(env: &WowLuaEnv, function: &str, suffix: &str) {
     .expect("original cached Lua function provenance");
 }
 
-fn drive_original_input_transition(env: &WowLuaEnv, new: &str, old: &str) {
+/// `Blizzard_Gamepad` registers its style callbacks at this trigger; the callback of the current
+/// style runs at once.
+fn start_original_gamepad_addon(env: &WowLuaEnv) {
+    load_original_addon(env, "Blizzard_Gamepad");
+    assert_original_function(
+        env,
+        "InputUtil.RegisterMKBInit",
+        "Blizzard_SharedXML/InputUtil.lua",
+    );
     let errors_before = env.state().borrow().lua_errors.len();
-    env.exec(&format!(
-        "local types = Enum.InputDeviceInterfaceType; \
-         Cf2InputListener:GetScript('OnEvent')(Cf2InputListener, \
-         'INPUT_DEVICE_INTERFACE_TRANSITION', types.{new}, types.{old})"
-    ))
-    .expect("original InputUtil listener must run original Gamepad/Core callbacks");
+    env.exec("EventUtil.TriggerOnVariablesLoaded()")
+        .expect("original Gamepad/Core registration");
     assert_eq!(env.state().borrow().lua_errors.len(), errors_before);
+}
+
+fn reload_in_mkb_style(env: &mut WowLuaEnv) {
+    env.state()
+        .borrow()
+        .cvars
+        .set_imported("InputDeviceInterfaceStyle", "0");
+    env.set_reload_loader(|env, _| {
+        start_original_gamepad_addon(env);
+        Ok(())
+    });
+    env.exec("ReloadUI()").expect("request the reload");
+    assert!(env.service_reload(&mut None).expect("reload the UI"));
+}
+
+fn assert_cvar(env: &WowLuaEnv, name: &str, value: &str) {
+    assert_eq!(env.state().borrow().cvars.get(name).as_deref(), Some(value));
 }
 
 fn assert_live_cvars(env: &WowLuaEnv, enemy: &str) {
@@ -81,103 +102,19 @@ fn original_gamepad_temp_cvars_restore_persisted_values_without_touching_ordinar
     storage::run_isolated(
         "cf2_gamepad_temp_cvars::original_gamepad_temp_cvars_restore_persisted_values_without_touching_ordinary_cvar",
         || {
-            let env = new_cache_env();
-            assert!(env.state().borrow().cvars.set("SoftTargetEnemy", "2"));
-            assert!(
-                env.state()
-                    .borrow()
-                    .cvars
-                    .set("cameraDistanceMaxZoomFactor", "1.9")
-            );
+            let mut env = new_cache_env();
+            for (name, value) in [
+                ("SoftTargetEnemy", "2"),
+                ("cameraDistanceMaxZoomFactor", "1.9"),
+            ] {
+                assert!(env.state().borrow().cvars.set(name, value));
+            }
             let persisted = read_persisted_cvars();
-            load_original_addon(&env, "Blizzard_Gamepad");
-            assert_original_function(
-                &env,
-                "InputUtil.RegisterMKBInit",
-                "Blizzard_SharedXML/InputUtil.lua",
-            );
-            eprintln!(
-                "registered input listener IDs: {:?}",
-                env.state()
-                    .borrow()
-                    .widgets
-                    .get_event_listeners("INPUT_DEVICE_INTERFACE_TRANSITION")
-            );
-            env.exec(
-        r#"
-        EventUtil.TriggerOnVariablesLoaded()
-        -- InputUtil's original listener is forbidden, so public EnumerateFrames omits it.
-        local frames = assert(debug.getregistry().__frame_refs, 'real frame cache required')
-        local function upvalue(fn, wanted)
-            for index = 1, 20 do
-                local name, value = debug.getupvalue(fn, index)
-                if name == wanted then return value end
-                if not name then break end
-            end
-            error('missing original upvalue '..wanted)
-        end
-        local count, otherCount = 0, 0
-        local registrationEnv = getfenv(InputUtil.RegisterMKBInit)
-        for _, frame in pairs(frames) do
-            -- The wowless Forever list gives textures, font strings and animations no IsEventRegistered.
-            if frame.IsEventRegistered and frame:IsEventRegistered('INPUT_DEVICE_INTERFACE_TRANSITION') then
-                local handler = frame:GetScript('OnEvent')
-                local info = handler and debug.getinfo(handler, 'S')
-                if info and info.source:gsub('\\', '/'):match('Blizzard_SharedXML/InputUtil.lua$') then
-                    local callbacks = upvalue(handler, 'interfaceTransitionCallbacks')
-                    local hasGamepad = false
-                    for subscriber, scheme in pairs(callbacks) do
-                        if type(subscriber) == 'table' and subscriber[1] == 'Gamepad' then
-                            local init = scheme[Enum.InputDeviceInterfaceType.Gamepad].Init
-                            local source = debug.getinfo(init, 'S').source:gsub('\\', '/')
-                            assert(source:match('Blizzard_Gamepad/Core.lua$'))
-                            assert(getfenv(init) == registrationEnv)
-                            hasGamepad = true
-                        end
-                    end
-                    if getfenv(handler) == registrationEnv then
-                        assert(hasGamepad, 'listener must own original Gamepad registration')
-                        count = count + 1
-                        Cf2InputListener = frame
-                    else
-                        assert(not hasGamepad, 'other environment must not own Gamepad registration')
-                        otherCount = otherCount + 1
-                        Cf2OtherInputListener = frame
-                    end
-                end
-            end
-        end
-        assert(count == 1, 'exact original Gamepad-owning InputUtil listener required')
-        assert(otherCount == 1 and Cf2InputListener ~= Cf2OtherInputListener,
-            'normal plus secure replay must have distinct listeners')
-        "#,
-    )
-    .expect("original Gamepad registration and original event listener must exist");
-            env.exec("local types = Enum.InputDeviceInterfaceType; Cf2OtherInputListener:GetScript('OnEvent')(Cf2OtherInputListener, 'INPUT_DEVICE_INTERFACE_TRANSITION', types.Gamepad, types.Mkb)")
-                .expect("other environment's original listener must not run Gamepad callbacks");
-            assert_live_cvars(&env, "2");
-            assert_eq!(read_persisted_cvars(), persisted);
-            // Direct unchanged listener invocation exposes errors dispatch might record.
-            drive_original_input_transition(&env, "Mkb", "Gamepad");
-            assert_live_cvars(&env, "2");
-            drive_original_input_transition(&env, "Gamepad", "Mkb");
+            crate::common::start_in_gamepad_style(&env);
+            start_original_gamepad_addon(&env);
             assert_live_cvars(&env, "1");
-            assert_eq!(
-                env.state()
-                    .borrow()
-                    .cvars
-                    .get("SoftTargetFriend")
-                    .as_deref(),
-                Some("0")
-            );
-            assert_eq!(
-                env.state()
-                    .borrow()
-                    .cvars
-                    .get("SoftTargetInteractRange")
-                    .as_deref(),
-                Some("20")
-            );
+            assert_cvar(&env, "SoftTargetFriend", "0");
+            assert_cvar(&env, "SoftTargetInteractRange", "20");
             assert_eq!(
                 read_persisted_cvars(),
                 persisted,
@@ -194,12 +131,8 @@ fn original_gamepad_temp_cvars_restore_persisted_values_without_touching_ordinar
             assert_eq!(saved["softtargetenemy"], "2");
             assert_eq!(saved["cameradistancemaxzoomfactor"], "1.9");
             // A live temporary override must not replace the underlying persisted value.
-            let during_override = new_cache_env();
-            assert_live_cvars(&during_override, "2");
-            drop(during_override);
-            drive_original_input_transition(&env, "Mkb", "Gamepad");
-            assert_live_cvars(&env, "2");
-            drive_original_input_transition(&env, "Mkb", "Mkb");
+            assert_live_cvars(&new_cache_env(), "2");
+            reload_in_mkb_style(&mut env);
             assert_live_cvars(&env, "2");
             drop(env);
             assert_live_cvars(&new_cache_env(), "2");

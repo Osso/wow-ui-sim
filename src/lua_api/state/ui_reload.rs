@@ -17,6 +17,7 @@ impl SimState {
         self.discard_addon_runtime();
         self.discard_ui_xml_state();
         self.discard_ui_input();
+        self.apply_requested_interface_style();
         self.crafting.recipe_favorites = Default::default();
         self.quest_log_selected_map_id = None;
         self.player.mail_refund_request_open = false;
@@ -152,6 +153,9 @@ impl SimState {
         // pending releases, which belong to the old environment. `base` stays.
         self.keybindings.overrides.clear();
         self.keybindings.pending_releases.clear();
+        // INFERRED: `Blizzard_Gamepad/Core.lua` starts in the Mkb style without a deactivation,
+        // so a context of the old environment must not stay active.
+        self.keybindings.active_contexts.clear();
         #[cfg(feature = "simulated-mouse-input")]
         self.simulated_mouse_inputs.clear();
     }

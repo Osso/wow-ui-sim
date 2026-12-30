@@ -321,6 +321,9 @@ mod chat_display_channel_rows;
 #[path = "../checkbutton_render_order.rs"]
 mod checkbutton_render_order;
 
+#[path = "../class_power.rs"]
+mod class_power;
+
 #[path = "../classic_action_status.rs"]
 mod classic_action_status;
 
@@ -455,6 +458,9 @@ mod forever_dual_spec_switch;
 
 #[path = "../forever_fix_61.rs"]
 mod forever_fix_61;
+
+#[path = "../forever_gamepad_checkbox.rs"]
+mod forever_gamepad_checkbox;
 
 #[path = "../forever_legacy_rewards.rs"]
 mod forever_legacy_rewards;

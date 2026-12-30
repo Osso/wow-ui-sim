@@ -13,19 +13,9 @@ use sim_data_profile::item_table::{ItemRow, client_table};
 use std::collections::HashMap;
 use std::sync::{LazyLock, Mutex};
 
-/// Plain Letter: Forever 70707 catalog row; Retail and Wrath copy item identity is INFERRED.
-#[cfg(any(
-    feature = "retail-12-1-5",
-    feature = "client-wowforever",
-    feature = "client-wrath"
-))]
+/// Plain Letter, a row of every client table. INFERRED: the item that a copied letter becomes.
 pub(crate) const PLAIN_LETTER_ID: u32 = 8383;
 
-#[cfg(any(
-    feature = "retail-12-1-5",
-    feature = "client-wowforever",
-    feature = "client-wrath"
-))]
 static PLAIN_LETTER: ItemInfo = ItemInfo {
     name: "Plain Letter",
     quality: 1,
@@ -239,11 +229,6 @@ fn item_from_row(id: u32, row: ItemRow) -> ItemInfo {
 }
 
 fn detailed_item(id: u32) -> Option<&'static ItemInfo> {
-    #[cfg(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever",
-        feature = "client-wrath"
-    ))]
     if id == PLAIN_LETTER_ID {
         return Some(&PLAIN_LETTER);
     }

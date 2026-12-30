@@ -80,6 +80,12 @@ fn load_consumer(app: &App, retail: bool) {
         H1FixtureRoot:SetAllPoints(UIParent)
         H1HTML:ClearAllPoints(); H1HTML:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 20, -20)
         H1HTML:SetSize(270, 304); H1HTML:Show(); H1HTML:EnableMouse(true)
+        -- A heading without a font is drawn in the whole style of "p".
+        for _, heading in ipairs({"h1", "h2", "h3"}) do
+            if not H1HTML:GetFont(heading) then
+                H1HTML:SetFont(heading, "Fonts\\FRIZQT__.TTF", 14, "")
+            end
+        end
         H1HTML:SetTextColor("h1", 1, 0, 0)
         H1HTML:SetTextColor("h2", 0, 0, 1)
         H1HTML:SetTextColor("h3", 1, 1, 0)
@@ -300,11 +306,10 @@ fn h1_retail_original_glue_callback_from_wrapped_link_glyphs() {
     );
 }
 
-/// Raw `|H` markup, with no `<a href>`, is a link with the native script
-/// arguments.
+/// `NativeLink` with `text`, at the TOPLEFT of the screen; `linkCalls` records
+/// its hyperlink scripts.
 #[cfg(feature = "client-retail")]
-#[test]
-fn a_native_hyperlink_runs_enter_click_and_leave() {
+fn native_link_app(text: &str) -> App {
     let mut app = build_test_app(ScreenKind::Login);
     app.font_system = std::rc::Rc::new(std::cell::RefCell::new(WowFontSystem::new_without_casc()));
     app.env
@@ -312,27 +317,58 @@ fn a_native_hyperlink_runs_enter_click_and_leave() {
         .set_font_system(std::rc::Rc::clone(&app.font_system));
     app.env
         .borrow()
-        .exec(
+        .exec(&format!(
             r##"
             NativeLink = CreateFrame("SimpleHTML", nil, UIParent)
             NativeLink:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 20, -20)
             NativeLink:SetSize(270, 100)
             NativeLink:EnableMouse(true)
-            NativeLink:SetJustifyH("LEFT")
-            NativeLink:SetText("|Htype:data|h[text]|h")
-            linkCalls = {}
-            for _, name in ipairs({"OnHyperlinkEnter", "OnHyperlinkClick", "OnHyperlinkLeave"}) do
+            NativeLink:SetText([[{text}]])
+            linkCalls = {{}}
+            for _, name in ipairs({{"OnHyperlinkEnter", "OnHyperlinkClick", "OnHyperlinkLeave"}}) do
                 NativeLink:SetScript(name, function(_, ...)
-                    linkCalls[#linkCalls + 1] = {name, select("#", ...), ...}
+                    linkCalls[#linkCalls + 1] = {{name, select("#", ...), ...}}
                 end)
             end
-        "##,
-        )
+        "##
+        ))
         .unwrap();
     rebuild_hittable_cache(&app);
-    let on_link = Point::new(23.0, 25.0);
-    app.handle_mouse_move(on_link);
-    click(&mut app, on_link);
+    app
+}
+
+#[cfg(feature = "client-retail")]
+fn link_call_count(app: &App) -> i64 {
+    app.env.borrow().eval("return #linkCalls").unwrap()
+}
+
+/// The link of the only block of `NativeLink`: its rectangle on the screen, and
+/// the room to the left and to the right of it in the frame.
+#[cfg(feature = "client-retail")]
+fn only_link(app: &App) -> (Rectangle, f32, f32) {
+    let (links, document, _, _) = block_links(app, 0);
+    assert_eq!(links.len(), 1);
+    let link = links[0].rect;
+    let right = document.x + document.width - (link.x + link.width);
+    (link, link.x - document.x, right)
+}
+
+/// Raw `|H` markup, with no `<a href>`, is a link with the native script
+/// arguments. Plain text takes the CENTER of the style (answer 251).
+#[cfg(feature = "client-retail")]
+#[test]
+fn a_native_hyperlink_runs_enter_click_and_leave() {
+    let mut app = native_link_app("|Htype:data|h[text]|h");
+    let (link, left, right) = only_link(&app);
+    assert!(left > 50.0 && (left - right).abs() < 1.5, "{left} {right}");
+
+    let beside_link = Point::new(23.0, 25.0);
+    app.handle_mouse_move(beside_link);
+    click(&mut app, beside_link);
+    assert_eq!(link_call_count(&app), 0, "the text is not at the left edge");
+
+    app.handle_mouse_move(link.center());
+    click(&mut app, link.center());
     app.handle_mouse_move(Point::new(250.0, 90.0));
 
     let calls: String = app
@@ -356,18 +392,45 @@ fn a_native_hyperlink_runs_enter_click_and_leave() {
          OnHyperlinkClick 8 type:data |Htype:data|h[text]|h LeftButton;\
          OnHyperlinkLeave 0 nil nil nil"
     );
-    // The link starts at the TOPLEFT of its block's FontString.
-    let at_corner: bool = app
+    let (region_left, region_top, link_left, link_top): (f32, f32, f32, f32) = app
         .env
         .borrow()
         .eval(
             "local call = linkCalls[1] \
-             return call[6] == 0 and call[7] == 0 \
-             and math.abs(call[5]:GetLeft() - NativeLink:GetLeft()) < 0.5 \
-             and math.abs(call[5]:GetTop() - NativeLink:GetTop()) < 0.5",
+             return call[5]:GetLeft() - NativeLink:GetLeft(), \
+             call[5]:GetTop() - NativeLink:GetTop(), call[6], call[7]",
         )
         .unwrap();
-    assert!(at_corner, "left and top are offsets from the region");
+    assert!(region_left.abs() < 0.5 && region_top.abs() < 0.5);
+    let (_, _, _, pixels) = block_links(&app, 0);
+    assert!((link_left - left / pixels).abs() < 0.5, "{link_left}");
+    assert_eq!(link_top, 0.0);
+}
+
+/// Answer 251: a block tag is LEFT, or its `align`.
+#[cfg(feature = "client-retail")]
+#[test]
+fn a_link_is_clicked_where_its_block_tag_aligns_it() {
+    let link = "|Htype:data|h[text]|h";
+    let at_left = Point::new(23.0, 25.0);
+
+    let mut app = native_link_app(&format!("<html><body><p>{link}</p></body></html>"));
+    let (_, left, _) = only_link(&app);
+    assert!(left.abs() < 1.5, "{left}");
+    app.handle_mouse_move(at_left);
+    click(&mut app, at_left);
+    assert_eq!(link_call_count(&app), 2, "enter and click");
+
+    let centered = format!("<html><body><p align=\"center\">{link}</p></body></html>");
+    let mut app = native_link_app(&centered);
+    let (rect, left, right) = only_link(&app);
+    assert!(left > 50.0 && (left - right).abs() < 1.5, "{left} {right}");
+    app.handle_mouse_move(at_left);
+    click(&mut app, at_left);
+    assert_eq!(link_call_count(&app), 0);
+    app.handle_mouse_move(rect.center());
+    click(&mut app, rect.center());
+    assert_eq!(link_call_count(&app), 2, "enter and click");
 }
 
 /// The stock `OnHyperlinkEnter` handler puts the BOTTOMLEFT of its tooltip at
@@ -452,8 +515,12 @@ fn create_tooltip_html(app: &App) {
 /// the document. Both links are below the first line of the second block.
 #[cfg(feature = "client-retail")]
 fn wrapped_link_points(app: &App) -> (Vec<Point>, Vec<(f32, f32)>) {
-    let (links, document, scale) = second_block_links(app);
+    let (links, document, block, scale) = block_links(app, 1);
     assert_eq!(links.len(), 2);
+    assert!(
+        links[0].rect.y > block.y,
+        "link must be below the top of its block"
+    );
     links
         .iter()
         .map(|link| {
@@ -464,10 +531,10 @@ fn wrapped_link_points(app: &App) -> (Vec<Point>, Vec<(f32, f32)>) {
         .unzip()
 }
 
-/// The link rectangles of the second block, the screen position of the
-/// document and its pixels per UI unit of the frame.
+/// The link rectangles of one block, the screen rectangles of the document and
+/// of the block, and the pixels per UI unit of the frame.
 #[cfg(feature = "client-retail")]
-fn second_block_links(app: &App) -> (Vec<SpanRect>, Point, f32) {
+fn block_links(app: &App, index: usize) -> (Vec<SpanRect>, Rectangle, Rectangle, f32) {
     let env = app.env.borrow();
     let mut state = env.state().borrow_mut();
     state.ensure_layout_rects();
@@ -483,13 +550,9 @@ fn second_block_links(app: &App) -> (Vec<SpanRect>, Point, f32) {
         Size::new(rect.width * ui_scale, rect.height * ui_scale),
     );
     let pixels = scale * ui_scale;
-    let block = &layout.blocks[1];
+    let block = &layout.blocks[index];
     let bounds = block_bounds(screen, block, pixels);
     let mut atlas = app.glyph_atlas.borrow_mut();
     let links = block_link_rects(&mut fonts, &mut atlas, block, bounds, pixels);
-    assert!(
-        links[0].rect.y > bounds.y,
-        "link must be below the top of its block"
-    );
-    (links, screen.position(), pixels)
+    (links, screen, bounds, pixels)
 }

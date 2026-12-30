@@ -112,6 +112,13 @@ pub(crate) fn cast_target_for_unit(
     })
 }
 
+fn primary_power_token(player: &crate::lua_api::state::PlayerState) -> &'static str {
+    i8::try_from(player.power_type)
+        .ok()
+        .and_then(crate::spell_power::power_type_token)
+        .unwrap_or("MANA")
+}
+
 fn player_target_info(st: &crate::lua_api::state::SimState) -> TargetInfo {
     TargetInfo {
         unit_id: "player".to_string(),
@@ -123,7 +130,7 @@ fn player_target_info(st: &crate::lua_api::state::SimState) -> TargetInfo {
         power: st.player.power,
         power_max: st.player.power_max,
         power_type: st.player.power_type,
-        power_type_name: "MANA".to_string(),
+        power_type_name: primary_power_token(&st.player).to_string(),
         is_player: true,
         is_enemy: false,
         guid: super::unit_misc::guid_for_unit(st, "player"),

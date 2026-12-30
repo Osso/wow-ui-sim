@@ -3,7 +3,12 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn startup() -> WowLuaEnv {
+    startup_with(|_| {})
+}
+
+fn startup_with(prepare: impl FnOnce(&WowLuaEnv)) -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
+    prepare(&env);
     crate::common::load_game_startup_inventory(&env);
     env.sync_addon_names_to_lua();
     env.apply_post_load_workarounds();
@@ -212,26 +217,6 @@ fn direct_trade_title_shows_each_targets_name() {
 }
 
 #[test]
-fn gamepad_action_bar_follows_both_admin_input_transitions() {
-    startup()
-        .exec(
-            r#"
-            A_Admin.SetManualClock(100)
-            C_CVar.SetCVar('GamePadEnable','1')
-            A_Admin.SetUsingGamepad(false)
-            assert(MainActionBar:IsVisible() and not GamepadMainActionBarFrame:IsVisible())
-            A_Admin.SetUsingGamepad(true)
-            A_Admin.AdvanceTime(.25)
-            assert(GamepadMainActionBarFrame:IsVisible() and not MainActionBar:IsVisible())
-            A_Admin.SetUsingGamepad(false)
-            A_Admin.AdvanceTime(.25)
-            assert(MainActionBar:IsVisible() and not GamepadMainActionBarFrame:IsVisible())
-            "#,
-        )
-        .unwrap();
-}
-
-#[test]
 fn auction_sell_accepts_items_dragged_from_distinct_bag_slots() {
     startup().exec(SELL_DRAGS).unwrap();
 }
@@ -424,12 +409,13 @@ fn original_browse_rows_show_supplied_leaders_and_assigned_roles() {
 
 #[test]
 fn gamepad_spellbook_positions_the_original_cursor_at_the_selected_entry() {
-    startup().exec(GAMEPAD_SPELLBOOK).unwrap();
+    startup_with(crate::common::start_in_gamepad_style)
+        .exec(GAMEPAD_SPELLBOOK)
+        .unwrap();
 }
 
 const GAMEPAD_SPELLBOOK: &str = r#"
     C_CVar.SetCVar('GamePadEnable','1')
-    A_Admin.SetUsingGamepad(true)
     PlayerSpellsUtil.ToggleSpellBookFrame()
     assert(PlayerSpellsFrame:IsVisible())
     local selected = assert(SmartNavigation.currentButton, 'spellbook selects a button')
@@ -443,12 +429,13 @@ const GAMEPAD_SPELLBOOK: &str = r#"
 
 #[test]
 fn gamepad_spellbook_applies_distinct_xbox_glyphs_to_original_prompts() {
-    startup().exec(SPELLBOOK_GLYPHS).unwrap();
+    startup_with(crate::common::start_in_gamepad_style)
+        .exec(SPELLBOOK_GLYPHS)
+        .unwrap();
 }
 
 const SPELLBOOK_GLYPHS: &str = r#"
     C_CVar.SetCVar('GamePadEnable','1')
-    A_Admin.SetUsingGamepad(true)
     PlayerSpellsUtil.ToggleSpellBookFrame()
     local legend = PlayerSpellsFrame.SpellsFrameFooterinputLegend.promptContainerFrame
     local found = {}

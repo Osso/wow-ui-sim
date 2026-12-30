@@ -1,4 +1,5 @@
 use super::*;
+use wow_ui_sim::render::QuadVertex;
 
 fn render_gradient_frame(frame: &wow_ui_sim::widget::Frame) -> QuadBatch {
     let mut batch = QuadBatch::new();
@@ -33,6 +34,45 @@ fn glyph_alphas(batch: &QuadBatch) -> Vec<f32> {
         .collect()
 }
 
+/// Alpha bytes of the left and the right edge of a quad.
+fn edge_bytes(quad: &[QuadVertex]) -> [i32; 2] {
+    let [top_left, top_right, bottom_right, bottom_left] =
+        [0, 1, 2, 3].map(|corner| (quad[corner].color[3] * 255.0).round() as i32);
+    assert_eq!([top_left, top_right], [bottom_left, bottom_right]);
+    [top_left, top_right]
+}
+
+/// The example of answer 447: start 10, length 5, full text alpha.
+#[test]
+fn each_letter_falls_by_two_steps_of_the_text_alpha() {
+    let gradient = wow_ui_sim::widget::AlphaGradient {
+        start: 10,
+        length: 5,
+    };
+    let edges = |letter| {
+        gradient
+            .edge_alphas(letter, 1.0)
+            .map(|alpha| (alpha * 255.0).round())
+    };
+    assert_eq!(edges(9), [255.0, 255.0]);
+    assert_eq!(edges(10), [255.0, 204.0]);
+    assert_eq!(edges(11), [153.0, 102.0]);
+    assert_eq!(edges(12), [51.0, 0.0]);
+    assert_eq!(edges(13), [0.0, 0.0]);
+    assert_eq!(edges(15), [0.0, 0.0]);
+}
+
+/// A length above the alpha byte gives a step of 0: no fade, then a cut.
+#[test]
+fn a_length_above_the_alpha_cuts_the_text_at_the_end() {
+    let gradient = wow_ui_sim::widget::AlphaGradient {
+        start: 0,
+        length: 300,
+    };
+    assert_eq!(gradient.edge_alphas(299, 1.0), [1.0, 1.0]);
+    assert_eq!(gradient.edge_alphas(300, 1.0), [0.0, 0.0]);
+}
+
 #[test]
 fn fontstring_gradient_wraps_multiplies_alpha_replaces_and_clears() {
     let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
@@ -55,7 +95,7 @@ fn fontstring_gradient_wraps_multiplies_alpha_replaces_and_clears() {
     let alphas = glyph_alphas(&first);
     assert_eq!(alphas.len(), 80, "all wrapped glyphs must exist");
     for (index, alpha) in alphas.iter().enumerate() {
-        let expected = 0.4 * ((30.0 - index as f32) / 30.0).clamp(0.0, 1.0);
+        let expected = (102 - 6 * index as i32).max(0) as f32 / 255.0;
         assert!(
             (alpha - expected).abs() < 0.0001,
             "glyph {index}: {alpha} != {expected}"
@@ -68,8 +108,15 @@ fn fontstring_gradient_wraps_multiplies_alpha_replaces_and_clears() {
             .iter()
             .all(|a| (*a - 0.4).abs() < 0.0001)
     );
-    env.exec("T4Description:SetAlphaGradient(0, 0)").unwrap();
-    assert!(glyph_alphas(&render()).iter().all(|a| *a == 0.0));
+    let refused: bool = env
+        .eval("return not pcall(T4Description.SetAlphaGradient, T4Description, 0, 0)")
+        .unwrap();
+    assert_eq!(refused, !cfg!(feature = "client-wrath"));
+    assert_eq!(
+        glyph_alphas(&render()),
+        glyph_alphas(&complete),
+        "a length of 0 hides no text"
+    );
     env.exec("T4Description:ClearAlphaGradient()").unwrap();
     assert_eq!(
         glyph_alphas(&render()),
@@ -92,14 +139,14 @@ fn fontstring_gradient_wraps_multiplies_alpha_replaces_and_clears() {
 }
 
 #[test]
-fn fontstring_gradient_counts_unicode_space_and_hard_line_break() {
+fn fontstring_gradient_counts_unicode_and_space_but_no_line_break() {
     let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
     env.exec(
         r#"
         T4Unicode = CreateFrame('Frame'):CreateFontString('T4Unicode')
         T4Unicode:SetSize(200, 600)
         T4Unicode:SetText('Hé H\nH')
-        T4Unicode:SetAlphaGradient(0, 6)
+        T4Unicode:SetAlphaGradient(0, 10)
     "#,
     )
     .unwrap();
@@ -107,11 +154,9 @@ fn fontstring_gradient_counts_unicode_space_and_hard_line_break() {
     let id = state.widgets.get_id_by_name("T4Unicode").unwrap();
     let batch = render_gradient_frame(state.widgets.get(id).unwrap());
     let alphas = glyph_alphas(&batch);
-    let positions = [0.0, 1.0, 3.0, 5.0];
-    assert_eq!(alphas.len(), positions.len());
-    for (alpha, position) in alphas.iter().zip(positions) {
-        assert!((alpha - 0.5 * (6.0 - position) / 6.0).abs() < 0.0001);
-    }
+    // Letters 0, 1, 3 and 4 of 128 with a step of 12.
+    let expected = [128.0, 104.0, 56.0, 32.0].map(|byte: f32| byte / 255.0);
+    assert_eq!(alphas, expected);
 }
 
 #[test]
@@ -125,7 +170,7 @@ fn fontstring_gradient_continues_across_color_segments_and_paint_passes() {
         T4Styled:SetShadowColor(0, 0, 0, 0.4)
         T4Styled:SetShadowOffset(1, -1)
         T4Styled:SetFont('Fonts/FRIZQT__.TTF', 12, 'OUTLINE')
-        T4Styled:SetAlphaGradient(0, 4)
+        T4Styled:SetAlphaGradient(0, 8)
     "#,
     )
     .unwrap();
@@ -152,23 +197,27 @@ fn fontstring_gradient_continues_across_color_segments_and_paint_passes() {
     let gradient = render();
     env.exec("T4Styled:ClearAlphaGradient()").unwrap();
     let ordinary = render();
-    assert!(!gradient.vertices.is_empty());
-    assert_eq!(gradient.vertices.len(), ordinary.vertices.len());
-    // The outline, shadow and foreground passes each draw the four glyphs of both segments.
-    let quads = ordinary.vertices.len() / 4;
-    assert!(quads > 4, "shadow/outline must actually emit");
-    for (index, (faded, plain)) in gradient
+    // Each pass draws the four letters of both segments: eight outline copies, the shadow, the
+    // text. Text with a gradient has no shadow.
+    assert_eq!(ordinary.vertices.len() / 4, 4 * (8 + 1 + 1));
+    let without_shadow = ordinary
         .vertices
         .chunks_exact(4)
-        .zip(ordinary.vertices.chunks_exact(4))
         .enumerate()
-    {
-        let position = (index % 4) as f32;
+        .filter(|(index, _)| !(32..36).contains(index))
+        .map(|(_, quad)| quad);
+    let faded: Vec<_> = gradient.vertices.chunks_exact(4).collect();
+    assert_eq!(faded.len(), 4 * (8 + 1));
+    for (index, (faded, plain)) in faded.into_iter().zip(without_shadow).enumerate() {
+        let letter = index % 4;
         for (faded, plain) in faded.iter().zip(plain) {
             assert_eq!(faded.position, plain.position);
             assert_eq!(&faded.color[..3], &plain.color[..3]);
-            assert!((faded.color[3] - plain.color[3] * (4.0 - position) / 4.0).abs() < 0.0001);
         }
+        assert_eq!(
+            edge_bytes(faded),
+            [[128, 112], [96, 80], [64, 48], [32, 16]][letter]
+        );
     }
 }
 

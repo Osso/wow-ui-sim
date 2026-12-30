@@ -5,11 +5,12 @@ mod shared;
 
 #[test]
 fn gamepad_loot_all_claims_distinct_items() {
-    shared::startup().exec(LOOT_ALL).unwrap();
+    shared::startup_with(crate::common::start_in_gamepad_style)
+        .exec(LOOT_ALL)
+        .unwrap();
 }
 
 const LOOT_ALL: &str = r#"
-A_Admin.SetUsingGamepad(true)
 A_Admin.AdvanceTime(.6)
 A_Admin.ClearLoot()
 local beforeSword,beforeBars=C_Item.GetItemCount(19168),C_Item.GetItemCount(2840)

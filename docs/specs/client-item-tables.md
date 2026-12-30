@@ -20,6 +20,7 @@ Each client reads the `Item` and `ItemSparse` rows of its own build. Era and Ann
 - VERIFIED on Retail and Mists (clean room answer 129), INFERRED elsewhere:
   - An `Item`-only ID gives no values from `GetItemInfo` and seven values from `GetItemInfoInstant`.
   - An ID without rows gives no values from both.
+- The icon is a value of the `Item` row. `SimState::item_icon` is the one lookup, so `GetItemIconByID`, `GetItemIcon`, `GetItemInfoInstant`, bags and recipes agree also for an `Item`-only ID. Without a row or with icon 0, `shown_item_icon` gives the question mark 134400. Rows with icon 0 (`ItemSparse` rows / `Item`-only rows): Retail and PTR 47 / 609, Forever 9 / 24, Mists 26 / 2, Wrath 3 / 0, Era and Anniversary 3 / 6.
   - `DoesItemExistByID` is true for each ID above 0.
 - INFERRED (answer 129: a name index of runtime item objects, then a toy index; not strictly the
   current possessions): a name finds an item that the player has, then a toy. ASCII case is ignored

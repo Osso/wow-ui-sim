@@ -85,13 +85,14 @@ fn selected_minimap_diel_indicator_tracks_daylight_transitions() {
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn selected_gamepad_reticle_tracks_canvas_center() {
-    let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_Gamepad"]);
-    env.exec(r#"
-        A_Admin.SetUsingGamepad(true)
-        A_Admin.FireEvent('INPUT_DEVICE_INTERFACE_TRANSITION', Enum.InputDeviceInterfaceType.Gamepad, Enum.InputDeviceInterfaceType.Mkb)
-        assert(GamepadReticle:IsShown(), 'gamepad transition must show the original reticle')
+    let env = crate::common::forever_game_env_with(crate::common::start_in_gamepad_style);
+    env.exec(
+        r#"
+        assert(GamepadReticle:IsShown(), 'a start in gamepad style must show the original reticle')
         assert(GamepadReticle:IsEventRegistered('DISPLAY_SIZE_CHANGED'))
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     for (width, height, fraction) in [(1024.0, 768.0, 0.25), (1600.0, 900.0, 0.75)] {
         env.exec(&format!("SetCVar('CursorCenteredYPos', '{fraction}')"))
             .unwrap();

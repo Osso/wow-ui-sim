@@ -285,15 +285,20 @@ pub(crate) fn refuse_tainted_caller(state: &mut LuaState) -> LuaResult<bool> {
 /// `MACRO_ACTION_*` events are not sent.
 pub(crate) fn refuse_tainted_secure_call(state: &mut LuaState) -> LuaResult<bool> {
     use crate::client_profile::{ACTIVE, ClientProfile};
-    if rilua::api::state_is_secure(state) {
-        return Ok(false);
-    }
     let event = match ACTIVE {
         ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever => {
             "ADDON_ACTION_FORBIDDEN"
         }
         _ => "ADDON_ACTION_BLOCKED",
     };
+    refuse_tainted_call_with(state, event)
+}
+
+/// Refuse a tainted caller and report it with `event`. A refusal during a report sends no event.
+pub(crate) fn refuse_tainted_call_with(state: &mut LuaState, event: &str) -> LuaResult<bool> {
+    if rilua::api::state_is_secure(state) {
+        return Ok(false);
+    }
     if !borrow_state(state)?.restriction_report_active {
         let origin = read_caller_origin(state);
         report_refused_call(state, event, origin)?;

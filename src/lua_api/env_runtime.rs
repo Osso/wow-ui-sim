@@ -632,6 +632,7 @@ impl WowLuaEnv {
     /// Engine work that precedes the frame OnUpdate handlers.
     fn run_engine_updates(&self) -> Result<()> {
         crate::c_api::c_login::advance(self)?;
+        crate::c_api::c_input_interface_style::apply_on_glue_screen(self)?;
         // INFERRED (simulator policy): map the native queued notification to this
         // dispatch boundary, before frame OnUpdate handlers; native delivery timing is unknown.
         crate::c_api::store_catalog_model::flush_purchase_list_notification(self)?;

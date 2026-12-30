@@ -13,6 +13,7 @@ pub(crate) use seeded_auras::target_debuffs;
 
 use crate::c_api::c_major_factions::FactionFontColor;
 use crate::c_api::c_spell::{SpellTargeting, spell_targeting};
+use crate::class_power::class_pool;
 use crate::client_profile::ACTIVE;
 use crate::lua_api::state::{MajorFactionData, RenownLevelInfo};
 use sim_data_profile::spell_table::{self, SpellFlag};
@@ -588,26 +589,19 @@ pub const XP_LEVELS: &[(&'static str, f64)] = &[
     ("100%", 1.0),
 ];
 
-/// Existing simulated non-mana class pools, shared by local and party units.
-pub(crate) fn non_mana_class_power(class_index: i32) -> Option<(i32, &'static str, i32)> {
-    match class_index {
-        1 => Some((1, "RAGE", 100)),
-        3 => Some((2, "FOCUS", 100)),
-        4 => Some((3, "ENERGY", 100)),
-        _ => None,
-    }
-}
-
-/// Default party member definitions: (name, race_index, class_index, health_max, power, power_max, power_type, power_type_name).
+/// Default party member definitions: (name, race_index, class_index, health_max, mana). The mana counts
+/// only for a class that shows mana.
 /// Race indices are 0-based into `RACE_DATA` (0=Human, 1=Orc, 2=Dwarf, 7=Troll).
 /// INFERRED (R88h272 pending): seeded members carry distinct races so the
 /// party tooltip race line is observable per member.
-type PartyFixture<'a> = (&'a str, usize, i32, i32, i32, i32, i32, &'a str);
+type PartyFixture<'a> = (&'a str, usize, i32, i32, i32);
+/// The maximum mana of a party member of the scenario.
+pub(crate) const PARTY_MANA: i32 = 80_000;
 const DEFAULT_PARTY_MEMBERS: &[PartyFixture<'_>] = &[
-    ("Thrynn", 0, 2, 120_000, 80_000, 80_000, 0, "MANA"), // Human Paladin
-    ("Kazzara", 1, 1, 180_000, 0, 100, 1, "RAGE"),        // Orc Warrior
-    ("Sylvanas", 7, 3, 100_000, 100, 100, 2, "FOCUS"),    // Troll Hunter
-    ("Jaina", 2, 8, 90_000, 64_000, 80_000, 0, "MANA"),   // Dwarf Mage
+    ("Thrynn", 0, 2, 120_000, PARTY_MANA),   // Human Paladin
+    ("Kazzara", 1, 1, 180_000, PARTY_MANA),  // Orc Warrior
+    ("Sylvanas", 7, 3, 100_000, PARTY_MANA), // Troll Hunter
+    ("Jaina", 2, 8, 90_000, 64_000),         // Dwarf Mage
 ];
 
 /// A simple buff AuraInfo for seeding party member aura lists.
@@ -684,11 +678,10 @@ pub fn default_party() -> Vec<PartyMember> {
 
 fn make_default_party_member(
     index: usize,
-    (name, race_index, class_index, health_max, power, power_max, power_type, power_type_name): PartyFixture<
-        '_,
-    >,
+    (name, race_index, class_index, health_max, mana): PartyFixture<'_>,
 ) -> PartyMember {
     let (buffs, debuffs) = default_party_auras(index);
+    let pool = class_pool(class_index, (mana, PARTY_MANA));
     PartyMember {
         raid_subgroup: None,
         map_position: None,
@@ -703,10 +696,10 @@ fn make_default_party_member(
         level: crate::client_profile::capped_character_level(80),
         health: health_max,
         health_max,
-        power,
-        power_max,
-        power_type,
-        power_type_name: power_type_name.to_string(),
+        power: pool.current,
+        power_max: pool.max,
+        power_type: pool.power_type,
+        power_type_name: pool.token.to_string(),
         is_leader: false,
         dead_since: None,
         buffs,

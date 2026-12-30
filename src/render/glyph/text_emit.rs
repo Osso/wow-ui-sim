@@ -498,7 +498,8 @@ fn emit_shadow_text_pass(
     shadow_color: Option<[f32; 4]>,
     shadow_offset: (f32, f32),
 ) {
-    if shadow_offset == (0.0, 0.0) {
+    // Text with an alpha gradient has no visible shadow (answer 447).
+    if shadow_offset == (0.0, 0.0) || pass.alpha_gradient.is_some() {
         return;
     }
     if let Some(color) = visible_shadow_color(shadow_color) {

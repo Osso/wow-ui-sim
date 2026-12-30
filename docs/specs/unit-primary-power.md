@@ -1,10 +1,28 @@
 # Primary class and form power
 
-INFERRED simulator contract from the pinned original UI and R88h149; native settlement, timing and predicate details remain unknown.
+The primary power of a class is VERIFIED table data. The rest is an INFERRED simulator contract from the pinned original UI and R88h149; native settlement, timing and predicate details remain unknown.
 
 ## What it must do
 
-- [x] Warrior and Bear display Rage; Rogue and Cat display Energy. Druid outside those forms displays Mana. The simulated prior pools are retained when the displayed resource changes.
+- [ ] The primary power of a player, a party member and a target made by the host is
+  `ChrClasses.DisplayPower` of the client (VERIFIED: Retail 70783, PTR 70493, Forever 70707, Mists
+  70268, Wrath 53788, Era 70003; INFERRED: Anniversary uses the rows of Era):
+
+  | Class | Retail, PTR | Mists | Wrath | Era, Anniversary, Forever |
+  |---|---|---|---|---|
+  | Warrior | Rage | Rage | Rage | Rage |
+  | Rogue | Energy | Energy | Energy | Energy |
+  | Hunter | Focus | Focus | Mana | Mana |
+  | Death Knight | Runic Power | Runic Power | Runic Power | - |
+  | Monk | Energy | Energy | - | - |
+  | Demon Hunter | Fury | - | - | - |
+  | other classes | Mana | Mana | Mana | Mana |
+
+- [ ] The maximum is `PowerType.MaxBasePower` and the first amount is `PowerType.DefaultPower`, in
+  displayed points: Rage, Runic Power and Fury 0 of 100, Focus and Energy 100 of 100. Talents that
+  raise the maximum are not modelled. The mana of a unit is a scenario value.
+- [ ] INFERRED: a class that the client does not have shows Mana.
+- [x] Bear displays Rage and Cat displays Energy. Druid outside those forms displays Mana. The simulated prior pools are retained when the displayed resource changes.
 
 - [ ] The shipped Retail scenario gives its character the base mana of the class and level as maximum
   and as current mana ([base mana](spell-recovery.md)). This is a scenario choice, not native behavior.
@@ -21,9 +39,12 @@ INFERRED simulator contract from the pinned original UI and R88h149; native sett
 
 ## Implementation inventory
 
+- `src/class_power.rs`; `data/class_power/` and `data/power_types/` from `tools/gen_spell_recovery.py`
 - `src/lua_api/state/sim_state.rs`; `src/lua_api/globals/real/shapeshift.rs`; `src/lua_api/state/shipped_scenario.rs`
 
 ## Tests asserting this spec
+
+- `src/class_power_tests.rs::each_playable_class_has_the_power_of_the_client`; `tests/class_power.rs`
 
 - `tests/forever_transaction_consumers.rs::class_and_form_change_original_power_bar`
 
@@ -34,6 +55,9 @@ INFERRED simulator contract from the pinned original UI and R88h149; native sett
 ## Known gaps (current cycle)
 
 - [ ] Exact startup selection proof pending.
+- [ ] The specialization has no part in the primary power: Shadow, Balance and Mistweaver keep the
+  power of the class.
+- [ ] `A_Admin.SetPlayerClass` in play sends no `UNIT_DISPLAYPOWER` on the Classic clients.
 
 ## Out of scope
 

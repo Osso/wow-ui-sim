@@ -2148,10 +2148,11 @@ fn update_player_power(
     power_type: Option<i32>,
 ) -> LuaResult<PowerChange> {
     let mut st = borrow_state_mut(state)?;
-    if let Some(pt) = power_type.filter(|&pt| is_secondary_player_power_type(pt)) {
+    let primary = st.player.power_type;
+    if let Some(pt) = power_type.filter(|&pt| pt != primary && is_secondary_player_power_type(pt)) {
         return Ok(store_secondary_power(&mut st, pt, cur, max));
     }
-    let type_changes = power_type.is_some_and(|pt| pt != st.player.power_type);
+    let type_changes = power_type.is_some_and(|pt| pt != primary);
     if let Some(pt) = power_type {
         st.player.power_type = pt;
     }
@@ -2359,8 +2360,7 @@ pub(crate) fn build_mail(
         text_copy_eligible: false,
         text_copied: false,
         can_reply: true,
-        is_gm: false,
-        stationery_icon: 0,
+        stationery: crate::lua_api::state_types::letter_stationery::DEFAULT_STATIONERY,
     }
 }
 
