@@ -505,20 +505,12 @@ fn selected_keyboard_edits_dispatch_callbacks_after_committing_text_and_caret() 
     )
     .unwrap();
 
-    // Build 12340 delivers a change at the next key or update, not at key return.
-    let (after_insert, after_delete) = if cfg!(feature = "client-wrath") {
-        ("char:X:XB:1:1", "char:X:XB:1:1;changed:true:XB:1:1")
-    } else {
-        (
-            "char:X:XB:1:1;changed:true:XB:1:1",
-            "char:X:XB:1:1;changed:true:XB:1:1;changed:true:B:0:0",
-        )
-    };
+    // The client delivers a change at the next key or update, not at key return.
     env.send_key_press("X", Some("X")).unwrap();
     assert_eq!(
         env.eval::<String>("return table.concat(_G.selected_edit_events, ';')")
             .unwrap(),
-        after_insert
+        "char:X:XB:1:1"
     );
     env.exec("SelectedCallbackEB:HighlightText(0, 1); SelectedCallbackEB:SetCursorPosition(1)")
         .unwrap();
@@ -526,7 +518,7 @@ fn selected_keyboard_edits_dispatch_callbacks_after_committing_text_and_caret() 
     assert_eq!(
         env.eval::<String>("return table.concat(_G.selected_edit_events, ';')")
             .unwrap(),
-        after_delete
+        "char:X:XB:1:1;changed:true:XB:1:1"
     );
     env.fire_on_update(0.016).unwrap();
     let events: String = env
@@ -641,11 +633,7 @@ fn editbox_limit_rejection_preserves_selection_and_emits_no_edit_callbacks() {
     assert_eq!(
         env.eval::<String>("return table.concat(_G.limit_events, ';')")
             .unwrap(),
-        if cfg!(feature = "client-wrath") {
-            "char:B:aBCe;char:C:aBCe"
-        } else {
-            "char:B:aBCe;char:C:aBCe;changed:true:aBCe"
-        }
+        "char:B:aBCe;char:C:aBCe"
     );
     env.fire_on_update(0.016).unwrap();
     let accepted: (String, i64, i64, String) = env
