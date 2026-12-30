@@ -2,7 +2,8 @@
 
 use crate::atlas::AtlasLookup;
 use crate::lua_api::methods::{
-    call_function_state, create_string, create_table, table_set_num, val_to_string,
+    call_function_state, create_string, create_table, create_table_with_capacity, table_set_num,
+    val_to_string,
 };
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
@@ -106,7 +107,8 @@ pub fn c_texture_get_atlas_info(state: &mut LuaState) -> LuaResult<u32> {
 /// `rawSize` is the member rectangle in texels, a `vector2` in the API files of
 /// the clients that have it.
 fn attach_raw_size(state: &mut LuaState, info_ref: GcRef<Table>, (width, height): (u32, u32)) {
-    let raw_size = create_table(state);
+    // The two sizes and the methods of the mixin.
+    let raw_size = create_table_with_capacity(state, 18);
     let Val::Table(raw_size_ref) = raw_size else {
         unreachable!("create_table must return a table");
     };

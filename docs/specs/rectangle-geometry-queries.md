@@ -16,6 +16,7 @@ Lua frame geometry getters report a frame's resolved rectangle or its stored dim
   - `SetAllPoints`, each time: it has no check for equal values.
   - `ClearPoint` of the last anchor. While another anchor is left, `ClearPoint` keeps the validity of the region and its dependents (VERIFIED Retail and Forever, answer 34; INFERRED the other clients). INFERRED: the next query or layout uses the anchors that are left.
   - A changed effective scale, for each region that inherits it, whatever its anchors are. A region that ignores the parent scale stays valid.
+- [ ] `UIParent` and `WorldFrame` have the points `TOPLEFT` and `BOTTOMRIGHT` of the screen from the start, with offset 0 (VERIFIED Retail, PTR and Forever, clean-room answer 538; VERIFIED `setAllPoints="true"` in the XML of Mists, Era, Anniversary and Wrath). The first `UIParent:SetPoint("TOPLEFT", 0, 0)` of `UpdateUIParentPosition` is thus an equal `SetPoint` and keeps the user interface valid.
 - [ ] A region without an anchor is never valid, also after a query (VERIFIED, answer 372 c).
 - [x] VERIFIED (W3 Retail): a getter resolves the invalidated frame synchronously, not its dependents. An explicit getter on a dependent resolves its dirty targets first. UNKNOWN (W2): whether a zero-delay timer runs before the layout drain. Preserve existing tick order.
 - [ ] A rectangle query that changes the queried frame makes only the rectangles invalid whose anchors lead to that frame. A child with an anchor elsewhere stays valid (VERIFIED Retail, Mists, Forever, answer 372; INFERRED the other clients).
