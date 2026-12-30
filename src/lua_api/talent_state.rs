@@ -193,6 +193,7 @@ pub struct TalentState {
     /// (VERIFIED, clean-room answer 494).
     pub last_selected_config_id_by_spec_id: HashMap<u32, i32>,
     /// The active config that `LoadConfig` committed; its event follows at the next tick.
+    #[cfg(modern_retail_api)]
     pub(crate) pending_load_reply: Option<i32>,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) pending_save: Option<crate::c_api::class_talent_save::PendingSave>,
@@ -257,6 +258,7 @@ impl TalentState {
             active_hero_subtree_id: None,
             active_config_id: active_config_of_spec(active_spec_id).unwrap_or(1),
             last_selected_config_id_by_spec_id: HashMap::new(),
+            #[cfg(modern_retail_api)]
             pending_load_reply: None,
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             pending_save: None,
@@ -394,20 +396,6 @@ impl TalentState {
             || !self.staged_selection_swaps(config_id).is_empty()
     }
 
-    /// Go back to the committed ranks of the active config. False without staged changes.
-    pub(crate) fn drop_staged_changes(&mut self) -> bool {
-        let config_id = self.active_config_id;
-        if !self.has_staged_changes(config_id) {
-            return false;
-        }
-        let Some(committed) = self.committed_loadout_state(config_id).cloned() else {
-            return false;
-        };
-        self.apply_loadout_state(&committed);
-        self.persist_active_loadout_state();
-        true
-    }
-
     pub fn staged_purchases(&self, config_id: i32) -> Vec<u32> {
         self.staged_rank_changes(config_id, |working, committed| working > committed)
     }
@@ -519,41 +507,6 @@ impl TalentState {
         }
     }
 
-    /// Copy a loadout into the active config as staged changes. Returns the nodes with a higher
-    /// rank, or `None` without a difference. Call `drop_staged_changes` first.
-    pub(crate) fn stage_loadout(&mut self, loadout_id: i32) -> Option<Vec<u32>> {
-        let mut loaded = self.committed_loadout_state(loadout_id)?.clone();
-        let current = self.active_loadout_state();
-        // A loadout has class talents only. The other trees stay as they are.
-        loaded.node_ranks.retain(|&node, _| !is_legacy_node(node));
-        loaded
-            .node_selections
-            .retain(|&node, _| !is_legacy_node(node));
-        let legacy = |row: &(&u32, &u32)| is_legacy_node(*row.0);
-        loaded
-            .node_ranks
-            .extend(current.node_ranks.iter().filter(legacy));
-        loaded
-            .node_selections
-            .extend(current.node_selections.iter().filter(legacy));
-        if loaded == current {
-            return None;
-        }
-        self.apply_loadout_state(&loaded);
-        self.persist_active_loadout_state();
-        Some(raised_nodes(&loaded, &current))
-    }
-
-    /// The switch commands of the clients without a load result: load, commit and select at once.
-    #[cfg(not(feature = "retail-12-0-5"))]
-    pub(crate) fn apply_loadout(&mut self, spec_id: u32, loadout_id: i32) {
-        self.drop_staged_changes();
-        self.stage_loadout(loadout_id);
-        self.commit_active_config();
-        self.last_selected_config_id_by_spec_id
-            .insert(spec_id, loadout_id);
-    }
-
     /// The class nodes whose rank or entry differs between `ranks` and the stored loadout.
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) fn nodes_to_save(&self, ranks: &TalentLoadoutState, loadout_id: i32) -> Vec<u32> {
@@ -570,11 +523,6 @@ impl TalentState {
                     || ranks.node_selections.get(&node) != stored.node_selections.get(&node)
             })
             .collect()
-    }
-
-    pub(crate) fn commit_active_config(&mut self) {
-        self.committed_config_states
-            .insert(self.active_config_id, self.active_loadout_state());
     }
 
     pub fn update_active_loadout_state(&mut self) {
@@ -612,6 +560,64 @@ impl TalentState {
     }
 }
 
+/// The loads and commits of the loadouts of `C_ClassTalents`.
+#[cfg(modern_retail_api)]
+impl TalentState {
+    /// Go back to the committed ranks of the active config. False without staged changes.
+    pub(crate) fn drop_staged_changes(&mut self) -> bool {
+        let config_id = self.active_config_id;
+        if !self.has_staged_changes(config_id) {
+            return false;
+        }
+        let Some(committed) = self.committed_loadout_state(config_id).cloned() else {
+            return false;
+        };
+        self.apply_loadout_state(&committed);
+        self.persist_active_loadout_state();
+        true
+    }
+
+    /// Copy a loadout into the active config as staged changes. Returns the nodes with a higher
+    /// rank, or `None` without a difference. Call `drop_staged_changes` first.
+    pub(crate) fn stage_loadout(&mut self, loadout_id: i32) -> Option<Vec<u32>> {
+        let mut loaded = self.committed_loadout_state(loadout_id)?.clone();
+        let current = self.active_loadout_state();
+        // A loadout has class talents only. The other trees stay as they are.
+        loaded.node_ranks.retain(|&node, _| !is_legacy_node(node));
+        loaded
+            .node_selections
+            .retain(|&node, _| !is_legacy_node(node));
+        let legacy = |row: &(&u32, &u32)| is_legacy_node(*row.0);
+        loaded
+            .node_ranks
+            .extend(current.node_ranks.iter().filter(legacy));
+        loaded
+            .node_selections
+            .extend(current.node_selections.iter().filter(legacy));
+        if loaded == current {
+            return None;
+        }
+        self.apply_loadout_state(&loaded);
+        self.persist_active_loadout_state();
+        Some(raised_nodes(&loaded, &current))
+    }
+
+    /// The switch commands of the clients without a load result: load, commit and select at once.
+    #[cfg(not(feature = "retail-12-0-5"))]
+    pub(crate) fn apply_loadout(&mut self, spec_id: u32, loadout_id: i32) {
+        self.drop_staged_changes();
+        self.stage_loadout(loadout_id);
+        self.commit_active_config();
+        self.last_selected_config_id_by_spec_id
+            .insert(spec_id, loadout_id);
+    }
+
+    pub(crate) fn commit_active_config(&mut self) {
+        self.committed_config_states
+            .insert(self.active_config_id, self.active_loadout_state());
+    }
+}
+
 fn is_legacy_node(node_id: u32) -> bool {
     crate::traits::TRAIT_NODE_DB
         .get(&node_id)
@@ -620,6 +626,7 @@ fn is_legacy_node(node_id: u32) -> bool {
 
 /// The nodes whose loaded entry gets a higher rank. The client keeps the order of the saved
 /// entries (VERIFIED, 494). Our loadouts have no order, so this is the order of the node numbers.
+#[cfg(modern_retail_api)]
 fn raised_nodes(loaded: &TalentLoadoutState, current: &TalentLoadoutState) -> Vec<u32> {
     rank_change_ids(loaded, current)
         .union(&selection_change_ids(loaded, current))
@@ -638,6 +645,7 @@ fn raised_nodes(loaded: &TalentLoadoutState, current: &TalentLoadoutState) -> Ve
 }
 
 /// A selected entry of a node without ranks counts as one rank.
+#[cfg(modern_retail_api)]
 fn entry_rank(state: &TalentLoadoutState, node: u32) -> u32 {
     let ranks = state.node_ranks.get(&node).copied().unwrap_or(0);
     ranks.max(state.node_selections.contains_key(&node).into())

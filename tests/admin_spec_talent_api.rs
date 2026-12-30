@@ -260,12 +260,7 @@ fn test_reset_talents_allows_re_setting_ranks() {
     assert_eq!(ranks, 1);
 }
 
-// `Enum.LoadConfigResult` is absent from the Classic documentation.
-#[cfg(not(any(
-    feature = "client-mists",
-    feature = "client-era",
-    feature = "client-anniversary"
-)))]
+#[cfg(modern_retail_api)]
 #[test]
 fn test_trait_config_mapping_names_the_active_config() {
     let env = env();
@@ -300,13 +295,21 @@ fn test_trait_config_mapping_names_the_active_config() {
     .unwrap();
 }
 
+/// `ACTIVE_CONFIG` is the active talent config; the Classic clients have no `C_ClassTalents`.
+fn env_with_active_config() -> WowLuaEnv {
+    let env = env();
+    let config = env.state().borrow().talents.active_config_id;
+    env.exec(&format!("ACTIVE_CONFIG = {config}")).unwrap();
+    env
+}
+
 #[test]
 fn test_can_purchase_rank_tracks_live_node_gating() {
-    let env = env();
+    let env = env_with_active_config();
     let (node_id, entry_id, can_before, can_after): (i32, i32, bool, bool) = env
         .eval(
             r#"
-            local configID = C_ClassTalents.GetActiveConfigID()
+            local configID = ACTIVE_CONFIG
             local treeID = C_Traits.GetConfigInfo(configID).treeIDs[1]
 
             for _, nodeID in ipairs(C_Traits.GetTreeNodes(treeID)) do
@@ -842,11 +845,11 @@ fn the_starter_build_gives_only_steps_that_can_be_bought() {
 
 #[test]
 fn test_staged_changes_expose_purchases_and_costs() {
-    let env = env();
+    let env = env_with_active_config();
     let (purchase_node, cost_id, cost_amount): (i32, i32, i32) = env
         .eval(
             r#"
-            local configID = C_ClassTalents.GetActiveConfigID()
+            local configID = ACTIVE_CONFIG
             local treeID = C_Traits.GetConfigInfo(configID).treeIDs[1]
 
             local purchaseNodeID = nil
@@ -883,7 +886,7 @@ fn test_staged_changes_expose_purchases_and_costs() {
 
 #[test]
 fn test_staged_changes_expose_refunds() {
-    let env = env();
+    let env = env_with_active_config();
     if FOREVER {
         let mut state = env.state().borrow_mut();
         let talents = &mut state.talents;
@@ -895,7 +898,7 @@ fn test_staged_changes_expose_refunds() {
     let refund_node: i32 = env
         .eval(
             r#"
-            local configID = C_ClassTalents.GetActiveConfigID()
+            local configID = ACTIVE_CONFIG
             local treeID = C_Traits.GetConfigInfo(configID).treeIDs[1]
 
             for _, nodeID in ipairs(C_Traits.GetTreeNodes(treeID)) do
@@ -923,11 +926,11 @@ fn test_staged_changes_expose_refunds() {
 #[cfg(not(feature = "client-wowforever"))]
 #[test]
 fn test_staged_changes_expose_selection_swaps() {
-    let env = env();
+    let env = env_with_active_config();
     let swap_node: i32 = env
         .eval(
             r#"
-            local configID = C_ClassTalents.GetActiveConfigID()
+            local configID = ACTIVE_CONFIG
             local treeID = C_Traits.GetConfigInfo(configID).treeIDs[1]
 
             for _, nodeID in ipairs(C_Traits.GetTreeNodes(treeID)) do

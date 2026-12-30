@@ -75,6 +75,7 @@ fn hero_tree_entries(node: &TraitNodeInfo) -> impl Iterator<Item = (u32, u32)> {
 
 /// The hero trees that this specialization can select, in the order of the entries, and the level
 /// that unlocks them: the last condition of the selection node with a level gives it.
+#[cfg(modern_retail_api)]
 pub(crate) fn hero_trees_for_spec(spec_id: u32) -> Option<(Vec<u32>, u32)> {
     let node = hero_selection_node(spec_id)?;
     let levels = visible_conditions(node).map(|cond| cond.required_level);
@@ -140,6 +141,7 @@ pub fn subtree_position(sub_tree_id: u32) -> (i32, i32) {
     }
 }
 
+#[cfg(modern_retail_api)]
 pub fn get_active_hero_subtree(state: &SimState) -> Option<u32> {
     let active_spec_id = crate::specializations::specs_for_class(state.player.class_index as u32)
         .nth((state.player.active_spec_index - 1).max(0) as usize)

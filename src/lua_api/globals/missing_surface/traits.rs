@@ -7,7 +7,7 @@ use crate::lua_api::methods::{
     table_set,
 };
 use crate::lua_api::talent_state;
-use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
+use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use crate::specializations;
 use crate::spell_description_resolver::TalentRank;
 use crate::traits::{
@@ -20,6 +20,7 @@ use std::collections::HashMap;
 use std::sync::LazyLock;
 
 pub(crate) mod c_traits;
+#[cfg(modern_retail_api)]
 mod class_talents;
 mod conditions;
 mod gates;
@@ -45,13 +46,9 @@ const NODE_INFO_HASH_FIELDS: usize = 29;
 
 pub(super) fn register_trait_surfaces(state: &mut LuaState) -> LuaResult<()> {
     c_traits::register_c_traits(state)?;
+    #[cfg(modern_retail_api)]
     class_talents::register_c_class_talents(state)?;
     Ok(())
-}
-
-fn current_spec_id(state: &LuaState) -> Option<u32> {
-    let sim = borrow_state(state).ok()?;
-    current_spec_id_from_sim(&sim)
 }
 
 fn current_spec_id_from_sim(sim: &crate::lua_api::SimState) -> Option<u32> {
@@ -214,13 +211,6 @@ fn spec_set_contains_spec(spec_set_id: u32, spec_id: Option<u32>) -> bool {
     spec_set_id == 0 || spec_id.map(hero_talents::spec_id_to_spec_set) == Some(spec_set_id)
 }
 
-fn check_spec_conditions_met(
-    node: &crate::traits::TraitNodeInfo,
-    state: &crate::lua_api::SimState,
-) -> bool {
-    check_spec_conditions_met_for_spec(node, current_spec_id_from_sim(state))
-}
-
 /// The visibility test of the client. A node without conditions is visible.
 fn check_spec_conditions_met_for_spec(
     node: &crate::traits::TraitNodeInfo,
@@ -285,70 +275,8 @@ fn max_points_for_currency(currency_id: u32) -> u32 {
 
 const HERO_TALENT_POINT_BUDGET: u32 = 11;
 
-fn has_unspent_talent_points(state: &crate::lua_api::SimState) -> bool {
-    if cfg!(feature = "client-wowforever") {
-        let currency = crate::c_api::forever_talents::CLASS_CURRENCY;
-        return currency_budget(state, currency)
-            .is_some_and(|budget| state.talents.spent_for_currency(currency) < budget);
-    }
-    let tree = hero_talents::class_tree_for_class(state.player.class_index as u32);
-    let Some(tree) = tree.and_then(|id| TRAIT_TREE_DB.get(&id)) else {
-        return false;
-    };
-    tree.currency_ids.iter().any(|&currency_id| {
-        let max_points = max_points_for_currency(currency_id);
-        max_points > 0 && state.talents.spent_for_currency(currency_id) < max_points
-    })
-}
-
 fn class_talent_tree_for_spec(spec_id: u32) -> Option<u32> {
     hero_talents::class_tree_for_spec(spec_id)
-}
-
-fn starter_build_candidate(
-    state: &crate::lua_api::SimState,
-    node: &crate::traits::TraitNodeInfo,
-    active_hero_subtree: Option<u32>,
-) -> Option<(u8, i32, i32, u32, u32)> {
-    let next_entry = ConfigRanks::active(state).next_entry(node);
-    let entry_id = next_entry.or_else(|| node.entry_ids.first().copied())?;
-    if !purchase::can_purchase(state, node, entry_id) {
-        return None;
-    }
-
-    let subtree_priority = match (node.sub_tree_id, active_hero_subtree) {
-        (0, _) => 0,
-        (subtree_id, Some(active)) if subtree_id == active => 1,
-        _ => 2,
-    };
-
-    Some((subtree_priority, node.pos_y, node.pos_x, node.id, entry_id))
-}
-
-fn starter_build_purchase_for_state(state: &crate::lua_api::SimState) -> Option<(u32, u32)> {
-    sorted_starter_build_candidates(state)
-        .into_iter()
-        .next()
-        .map(|(_, _, _, node_id, entry_id)| (node_id, entry_id))
-}
-
-/// The nodes of the class tree that can be bought now, from top to bottom.
-fn sorted_starter_build_candidates(
-    state: &crate::lua_api::SimState,
-) -> Vec<(u8, i32, i32, u32, u32)> {
-    let active_hero_subtree = state.talents.active_hero_subtree();
-    let tree = current_spec_id_from_sim(state).and_then(class_talent_tree_for_spec);
-    let tree = tree.and_then(|id| TRAIT_TREE_DB.get(&id));
-    let mut candidate_nodes = tree
-        .into_iter()
-        .flat_map(|tree| tree.node_ids)
-        .filter_map(|id| TRAIT_NODE_DB.get(id))
-        .filter(|node| check_spec_conditions_met(node, state))
-        .filter_map(|node| starter_build_candidate(state, node, active_hero_subtree))
-        .collect::<Vec<_>>();
-
-    candidate_nodes.sort_unstable();
-    candidate_nodes
 }
 
 fn check_has_currency(node_id: u32, state: &crate::lua_api::SimState) -> bool {
