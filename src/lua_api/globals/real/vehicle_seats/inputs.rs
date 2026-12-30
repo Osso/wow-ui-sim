@@ -85,7 +85,9 @@ struct Entry {
     indicator: u32,
     guid: String,
     show_frame: bool,
+    #[cfg(not(feature = "client-wrath"))]
     may_choose_exit: bool,
+    #[cfg(not(feature = "client-wrath"))]
     has_pitch: bool,
     pitch: Option<super::VehiclePitch>,
     hides_pet_frame: bool,
@@ -107,7 +109,9 @@ fn read_entry(state: &mut LuaState, table: Val) -> LuaResult<Entry> {
         indicator: fields::unsigned(state, table, ENTER_API, "indicatorID")?,
         guid: fields::string(state, table, ENTER_API, "vehicleGUID")?,
         show_frame: fields::boolean(state, table, ENTER_API, "showVehicleFrame")?,
+        #[cfg(not(feature = "client-wrath"))]
         may_choose_exit: fields::boolean(state, table, ENTER_API, "mayChooseExit")?,
+        #[cfg(not(feature = "client-wrath"))]
         has_pitch,
         pitch: if has_pitch {
             super::pitch::read_pitch(state, table)?
