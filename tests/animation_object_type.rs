@@ -5,12 +5,18 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 #[test]
 fn animation_object_type_recognizes_registered_subtypes_and_preserves_exact_names() {
     let env = WowLuaEnv::new().unwrap();
+    // The Classic clients do not have this type.
+    let radial_progress = cfg!(modern_retail_api);
+    env.exec(&format!("RADIAL_PROGRESS = {radial_progress}"))
+        .unwrap();
     env.exec(
         r#"
         local owner = CreateFrame('Frame')
         local group = owner:CreateAnimationGroup()
-        for _, kind in ipairs({'Animation', 'Alpha', 'Translation', 'Scale', 'Rotation',
-            'LineTranslation', 'LineScale', 'Path', 'FlipBook', 'VertexColor', 'RadialProgress'}) do
+        local kinds = {'Animation', 'Alpha', 'Translation', 'Scale', 'Rotation',
+            'LineTranslation', 'LineScale', 'Path', 'FlipBook', 'VertexColor'}
+        if RADIAL_PROGRESS then kinds[#kinds + 1] = 'RadialProgress' end
+        for _, kind in ipairs(kinds) do
             local animation = group:CreateAnimation(kind)
             assert(animation:GetObjectType() == kind)
             assert(animation:IsObjectType(kind))
