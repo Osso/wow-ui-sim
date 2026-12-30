@@ -856,7 +856,7 @@ pub(super) fn apply_set_all_points(
         }
     }
     if let Some(frame) = sim.widgets.get_mut_for_anchor_edit(id) {
-        anchor_frame_to_all_corners(frame, relative_to_id);
+        frame.set_all_points(relative_to_id);
     }
     if uses_retail_clamp_producers() {
         sim.widgets.reindex_anchor_dependents_for_frame(id);
@@ -911,16 +911,6 @@ fn resolve_set_all_points_target(
     match required_anchor_target_id(state, id, arg, "SetAllPoints")? {
         Some(target) => Ok(Some(target)),
         None => set_point_parent_id(state, id),
-    }
-}
-
-fn anchor_frame_to_all_corners(frame: &mut crate::widget::Frame, relative_to_id: Option<usize>) {
-    frame.clear_all_points();
-    for corner in [
-        crate::widget::AnchorPoint::TopLeft,
-        crate::widget::AnchorPoint::BottomRight,
-    ] {
-        frame.set_point(corner, relative_to_id, corner, 0.0, 0.0);
     }
 }
 

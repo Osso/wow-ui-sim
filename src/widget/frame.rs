@@ -1045,6 +1045,14 @@ impl Frame {
         self.secret_anchor_points.clear();
     }
 
+    /// Fill `relative_to_id`, or without one the parent or the screen.
+    pub(crate) fn set_all_points(&mut self, relative_to_id: Option<usize>) {
+        self.clear_all_points();
+        for corner in [AnchorPoint::TopLeft, AnchorPoint::BottomRight] {
+            self.set_point(corner, relative_to_id, corner, 0.0, 0.0);
+        }
+    }
+
     pub fn register_event(&mut self, event: &str) {
         self.registered_events.insert(event.to_string());
     }
