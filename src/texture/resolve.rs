@@ -298,7 +298,7 @@ impl TextureManager {
     }
 
     /// The size of a file of which a part is drawn: a missing file is logged.
-    pub(crate) fn texture_size_for_drawing(&mut self, wow_path: &str) -> Option<(u32, u32)> {
+    pub fn texture_size_for_drawing(&mut self, wow_path: &str) -> Option<(u32, u32)> {
         if let Some(size) = self.get_texture_size(wow_path) {
             return Some(size);
         }
