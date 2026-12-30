@@ -93,8 +93,7 @@ fn spell_icon(spell_id: u32) -> String {
         .to_string()
 }
 
-/// Install a cast without its START event; gives its ID.
-pub(crate) fn start_cast(
+fn start_cast(
     state: &mut LuaState,
     spell_id: u32,
     spell_name: &str,
