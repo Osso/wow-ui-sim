@@ -11,11 +11,6 @@ use serde::Deserialize;
 #[derive(Debug, Default)]
 pub(crate) struct RatingObservations {
     inspected: HashMap<String, HashMap<u32, GameRecord>>,
-    /// Mists has no honor-reply model; the inspect selection lives here.
-    #[cfg(feature = "client-mists")]
-    pub(crate) selected_guid: Option<String>,
-    #[cfg(feature = "client-mists")]
-    pub(crate) replied_guid: Option<String>,
     #[cfg(feature = "retail-12-1-5")]
     shuffle: Option<SpecStats>,
     #[cfg(feature = "retail-12-1-5")]
@@ -136,7 +131,7 @@ pub(crate) fn arena_record(state: &mut LuaState, bracket: u32) -> LuaResult<Game
     #[cfg(not(feature = "client-mists"))]
     let selected = &sim.inspect_honor.selected_guid;
     #[cfg(feature = "client-mists")]
-    let selected = &sim.pvp_ratings.selected_guid;
+    let selected = &sim.classic_inspect.selected_guid;
     Ok(selected
         .as_ref()
         .and_then(|guid| sim.pvp_ratings.inspected.get(guid))

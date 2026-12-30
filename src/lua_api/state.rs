@@ -1121,6 +1121,8 @@ macro_rules! build_empty_sim_state {
             inspect_specialization_cache: None,
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             inspect_honor: Default::default(),
+            #[cfg(classic_client_api)]
+            classic_inspect: Default::default(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever", feature = "client-mists"))]
             pvp_ratings: Default::default(),
             lfg_queue_pop_delay_seconds: DEFAULT_LFG_QUEUE_POP_DELAY_SECONDS,

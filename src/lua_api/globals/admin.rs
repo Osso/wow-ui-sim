@@ -469,6 +469,8 @@ fn register_admin_inventory(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = crate::c_api::c_paper_doll_info::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = super::real::inspect_honor::register_admin(builder)?;
+    #[cfg(classic_client_api)]
+    let builder = super::real::classic_inspect_pvp::register_admin(builder)?;
     register_admin_social_names(builder)
 }
 

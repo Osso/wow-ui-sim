@@ -56,6 +56,8 @@ pub(crate) mod classic_craft;
 ))]
 pub(crate) mod classic_difficulty;
 #[cfg(classic_client_api)]
+pub(crate) mod classic_inspect_pvp;
+#[cfg(classic_client_api)]
 pub(crate) mod classic_merchant;
 #[cfg(any(feature = "client-wrath", classic_client_api))]
 pub(crate) mod classic_pet_stable;
@@ -267,8 +269,6 @@ pub mod merchant_repair;
 mod merchant_requirements;
 #[cfg(feature = "client-mists")]
 pub(crate) mod mists_eclipse;
-#[cfg(feature = "client-mists")]
-pub(crate) mod mists_inspect_pvp;
 #[cfg(feature = "client-mists")]
 pub(crate) mod mists_pet_specialization;
 pub(crate) mod mixins;

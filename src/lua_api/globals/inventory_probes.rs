@@ -126,9 +126,9 @@ fn notify_inspect(state: &mut LuaState) -> LuaResult<u32> {
     {
         sim.inspect_honor.selected_guid = Some(guid.clone());
     }
-    #[cfg(feature = "client-mists")]
+    #[cfg(classic_client_api)]
     {
-        sim.pvp_ratings.selected_guid = Some(guid.clone());
+        sim.classic_inspect.selected_guid = Some(guid.clone());
     }
     sim.events.push(Event {
         name: "INSPECT_READY".to_string(),
@@ -413,8 +413,8 @@ fn register_inspect(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "NotifyInspect", notify_inspect)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::real::inspect_honor::register(lua)?;
-    #[cfg(feature = "client-mists")]
-    super::real::mists_inspect_pvp::register(lua)?;
+    #[cfg(classic_client_api)]
+    super::real::classic_inspect_pvp::register(lua)?;
     Ok(())
 }
 
