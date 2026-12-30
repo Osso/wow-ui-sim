@@ -4,6 +4,7 @@ use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 #[cfg(modern_retail_api)]
 use crate::lua_api::methods::{create_string, create_table, table_set, table_set_num};
 use crate::lua_api::script_helpers::fire_named_event_state;
+use crate::lua_api::timer_layout::defer_rust_event;
 use crate::lua_bridge::FromStack;
 #[cfg(modern_retail_api)]
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
@@ -52,8 +53,8 @@ fn cancel_legacy_enchant(state: &mut LuaState) -> LuaResult<u32> {
     }
 }
 
-/// Permanent enchants and other slots are untouched. INFERRED: a removal reports
-/// WEAPON_ENCHANT_CHANGED.
+/// Permanent enchants and other slots are untouched. The event does not come in the call
+/// (clean-room answer 531); INFERRED: a later update brings WEAPON_ENCHANT_CHANGED.
 pub(super) fn remove_temporary(state: &mut LuaState, slot: usize) -> LuaResult<u32> {
     let removed = borrow_state_mut(state)?
         .weapon_enchants
@@ -64,8 +65,13 @@ pub(super) fn remove_temporary(state: &mut LuaState, slot: usize) -> LuaResult<u
             enchants.len() != before
         });
     if removed {
-        fire_named_event_state(state, "WEAPON_ENCHANT_CHANGED", &[]);
+        defer_rust_event(state, report_change, "WEAPON_ENCHANT_CHANGED")?;
     }
+    Ok(0)
+}
+
+fn report_change(state: &mut LuaState) -> LuaResult<u32> {
+    fire_named_event_state(state, "WEAPON_ENCHANT_CHANGED", &[]);
     Ok(0)
 }
 

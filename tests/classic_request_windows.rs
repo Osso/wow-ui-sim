@@ -353,6 +353,8 @@ fn right_click_removes_a_weapon_enchant() {
         end
         assert(EnchantButton(16) and EnchantButton(17), "one button for each weapon")
         EnchantButton(17):Click("RightButton")
+        assert(EnchantButton(17), "the change is reported later")
+        A_Admin.AdvanceTime(.1)
         assert(EnchantButton(16) and not EnchantButton(17))
         assert(GetWeaponEnchantInfo() and not select(5, GetWeaponEnchantInfo()))
         "#,

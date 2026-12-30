@@ -6,7 +6,7 @@ Empty slots are simulator scenario defaults, not claims about native state. Supp
 
 ## Classic buff buttons
 
-`CancelItemTempEnchantment(slot)` (main hand 1, off hand 2, ranged 3) is a global on Wrath, Mists, Era and Anniversary: both Classic captures have it, and the stock buff buttons (`BuffFrame.lua`) and the `cancelaura` secure action call it. It removes the temporary enchants of that slot and keeps permanent ones. INFERRED: a removal reports `WEAPON_ENCHANT_CHANGED`, as `C_PaperDollInfo.CancelTemporaryEnchantment` does.
+`CancelItemTempEnchantment(slot)` (main hand 1, off hand 2, ranged 3) is a global on Wrath, Mists, Era and Anniversary: both Classic captures have it, and the stock buff buttons (`BuffFrame.lua`) and the `cancelaura` secure action call it. It removes the temporary enchants of that slot and keeps permanent ones. VERIFIED (Mists, clean-room answer 531): the call itself sends no event. INFERRED: `WEAPON_ENCHANT_CHANGED` comes with a later update, also after `C_PaperDollInfo.CancelTemporaryEnchantment`.
 
 - `tests/classic_request_windows.rs`: right click on the enchant button of the stock buff frame.
 - `tests/wrath_weapon_enchants.rs`: the same with the buttons of 3.3.5.
