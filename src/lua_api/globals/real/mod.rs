@@ -168,6 +168,7 @@ pub mod glue_state;
 pub(crate) mod glue_vas_lock;
 pub mod glyph_state;
 pub mod gossip_probes;
+pub(crate) mod group_loot;
 pub(crate) mod group_role_counts;
 pub(crate) mod guild_bank_logs;
 pub(crate) mod guild_bank_withdrawal;
@@ -420,6 +421,7 @@ pub mod vehicle_possession;
 #[cfg(feature = "vehicle-seats")]
 pub mod vehicle_seats;
 pub mod voice_chat_probes;
+pub(crate) mod wand_equipped;
 pub(crate) mod web_ticket;
 pub(crate) mod window_mode;
 pub use window_mode::WindowMode;

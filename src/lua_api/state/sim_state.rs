@@ -2142,19 +2142,9 @@ impl SimState {
             .saturating_sub(self.loot_claimed_slots.len())
     }
 
+    /// The other slots keep their indices: `LootFrame` hides only the button of the cleared index.
     pub(crate) fn clear_loot_slot(&mut self, index: usize) {
-        if matches!(
-            crate::client_profile::ACTIVE,
-            crate::client_profile::ClientProfile::Retail
-                | crate::client_profile::ClientProfile::Ptr
-                | crate::client_profile::ClientProfile::WowForever
-                // Wrath `LootFrame.lua:22-41` hides the button of the cleared index.
-                | crate::client_profile::ClientProfile::Wrath
-        ) {
-            self.loot_claimed_slots.insert(index);
-        } else {
-            self.loot_slots.remove(index);
-        }
+        self.loot_claimed_slots.insert(index);
         self.loot_frame_open = self.remaining_loot_count() > 0;
         if !self.loot_frame_open {
             self.loot_slots.clear();

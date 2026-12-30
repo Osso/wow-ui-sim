@@ -12,6 +12,11 @@ Bounded `C_PartyInfo.GetLootMethod` / `SetLootMethod` contract over existing `Si
 
 ### Classic clients
 
+- [ ] In a group, a loot slot with an item that binds on pickup sends `LOOT_BIND_CONFIRM(slot)`; `ConfirmLootSlot(slot)` takes it (condition INFERRED). Automatic looting asks too.
+- [ ] `IsMasterLooter()` is true for the player as the master looter. A click on an item of at least the threshold quality sends `OPEN_MASTER_LOOT_LIST`. `GetMasterLootCandidate(slot, index)` gives name, class name and class file: the player is 1, the members follow; a member without a connection is no candidate (INFERRED). `GiveMasterLoot(slot, index)` gives the item away or to the player. Automatic looting skips such a slot.
+- UNKNOWN: what a click does when another member is the master looter; the item goes to the player.
+- [ ] A taken slot does not move the other slots (`LootFrame` hides only the button of its index).
+
 - [x] Mists, Era and Anniversary publish `GetLootMethod`, `GetLootMethodStyle` and `SetLootMethod` (`PartyInfoDocumentation.lua:105,116,253`) over the same state. The initial method is Group; the classic menus offer no personal loot (**INFERRED**).
 - [x] With master loot, party index 0 is the player (`PlayerFrame.lua:117–119`). The name of the player is therefore a valid master in a party. Every other method returns nil.
 - [x] **INFERRED:** only a group leader changes the method, as in the Wrath menu.

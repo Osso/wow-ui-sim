@@ -66,6 +66,8 @@ fn register_group_status(state: &mut LuaState) {
     set_global(state, "GetNumSubgroupMembers", get_num_subgroup_members);
     set_global(state, "GetNumPartyMembers", get_num_subgroup_members);
     set_global(state, "GetNumRaidMembers", get_num_raid_members);
+    #[cfg(classic_client_api)]
+    set_global(state, "GetHomePartyInfo", get_home_party_info);
     set_global(state, "GetRaidRosterInfo", get_raid_roster_info);
     set_global(state, "IsInGroup", is_in_group);
     set_global(state, "IsInRaid", is_in_raid);
@@ -302,6 +304,31 @@ fn get_num_group_members(state: &mut LuaState) -> LuaResult<u32> {
     // group, else 0.
     let n = if party_count > 0 { party_count + 1 } else { 0 };
     state.push(Val::Num(n as f64));
+    Ok(1)
+}
+
+/// `GetHomePartyInfo(table)` fills the table, or a new one, with the names of the other members of
+/// the home group. The modeled group is always the home group.
+#[cfg(classic_client_api)]
+fn get_home_party_info(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::{lua_api::methods::table_set_num, lua_bridge::stack_val};
+    use rilua::vm::table::Table;
+    let table = match stack_val(state, 1) {
+        Val::Table(table) => table,
+        _ => state.gc.alloc_table(Table::new()),
+    };
+    let names: Vec<String> = {
+        let sim = borrow_state(state)?;
+        let members = sim.party_members.iter().filter(|_| sim.party_group_active);
+        members.map(|member| member.name.clone()).collect()
+    };
+    let old_count = state.gc.tables.get(table);
+    let old_count = old_count.map_or(0, |table| table.len(&state.gc.string_arena));
+    for index in 0..old_count.max(names.len()) {
+        let name = names.get(index).map(|name| create_string(state, name));
+        table_set_num(state, table, (index + 1) as f64, name.unwrap_or(Val::Nil));
+    }
+    state.push(Val::Table(table));
     Ok(1)
 }
 

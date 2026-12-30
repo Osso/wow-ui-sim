@@ -3,6 +3,7 @@
 
 use crate::classic_bags_bank::classic_env;
 use crate::common::event_log;
+use crate::common::panel_fixtures::recorded_lua_errors;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 /// A party of three and a function that starts a roll for Thunderfury.
@@ -211,4 +212,71 @@ fn the_stock_window_shows_the_winner() {
     )
     .unwrap();
     assert!(env.state().borrow().lua_errors.is_empty());
+}
+
+/// A loot window with Thunderfury, which binds, and a second item. Contract:
+/// docs/specs/party-loot-method.md.
+fn loot_window_env() -> WowLuaEnv {
+    let env = classic_env();
+    env.exec(PARTY).unwrap();
+    env.exec(
+        r#"
+        A_Admin.ClearLoot()
+        A_Admin.AddLootItem(19019, 1)
+        A_Admin.AddLootItem(118, 1)
+        A_Admin.OpenLoot(false)
+        assert(LootFrame:IsShown() and LootButton1:IsShown() and LootButton2:IsShown())
+        "#,
+    )
+    .unwrap();
+    env
+}
+
+#[test]
+fn an_item_that_binds_asks_before_the_player_takes_it() {
+    let env = loot_window_env();
+    env.exec(
+        r#"
+        LootButton1:Click()
+        local dialog = select(2, StaticPopup_Visible('LOOT_BIND'))
+        assert(dialog and GetItemCount(19019) == 0)
+        dialog:GetButton1():Click()
+        assert(GetItemCount(19019) == 1 and not LootButton1:IsShown())
+        local potions = GetItemCount(118)
+        LootButton2:Click()
+        assert(GetItemCount(118) == potions + 1, 'the second slot keeps its index')
+        "#,
+    )
+    .unwrap();
+    assert_eq!(recorded_lua_errors(&env), Vec::<String>::new());
+}
+
+#[test]
+fn the_master_looter_gives_an_item_to_a_member() {
+    let env = loot_window_env();
+    env.exec(
+        r#"
+        assert(not IsMasterLooter() and GetMasterLootCandidate(1, 1) == nil)
+        C_PartyInfo.SetLootMethod(Enum.LootMethod.Masterlooter, UnitName('player'))
+        assert(IsMasterLooter())
+        LootButton1:Click()
+        assert(MasterLooterFrame:IsShown())
+        local names, thrynn = 0, nil
+        for key, frame in pairs(MasterLooterFrame) do
+            if type(key) == 'string' and key:match('^player%d+$') and frame:IsShown() then
+                names = names + 1
+                if frame.Name:GetText() == 'Thrynn' then thrynn = frame end
+            end
+        end
+        assert(names == 3 and thrynn, names)
+        thrynn:Click()
+        local dialog = select(2, StaticPopup_Visible('CONFIRM_LOOT_DISTRIBUTION'))
+        dialog:GetButton1():Click()
+        assert(GetItemCount(19019) == 0 and not LootSlotHasItem(1))
+        assert(not LootButton1:IsShown() and LootButton2:IsShown())
+        assert(GetMasterLootCandidate(2, 1) == nil, 'a common item is below the threshold')
+        "#,
+    )
+    .unwrap();
+    assert_eq!(recorded_lua_errors(&env), Vec::<String>::new());
 }

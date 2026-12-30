@@ -312,12 +312,6 @@ if rawget(_G, "ToggleGuildFinder") == nil then
   end
 end
 
--- SetGuildRosterSelection must never be a no-op. Mists FriendsFrame/GuildFrame
--- code calls Set, then expects a later Get to return the new index; a no-op
--- leaves the index unchanged and can send the guild roster UI into retry loops.
--- The concrete stateful implementation lives with the guild/PvP compatibility
--- helpers below.
-
 local selectedSkillIndex = 1
 
 function SetSelectedSkill(index)
@@ -577,20 +571,6 @@ end
 
 if rawget(_G, "GetPVPRoles") == nil then
   function GetPVPRoles() return false, false, false end
-end
-
-local selectedGuildRosterIndex = 0
-
-if rawget(_G, "SetGuildRosterSelection") == nil then
-  function SetGuildRosterSelection(index)
-    selectedGuildRosterIndex = tonumber(index) or 0
-  end
-end
-
-if rawget(_G, "GetGuildRosterSelection") == nil then
-  function GetGuildRosterSelection()
-    return selectedGuildRosterIndex
-  end
 end
 
 if rawget(_G, "C_ProductChoice") == nil then

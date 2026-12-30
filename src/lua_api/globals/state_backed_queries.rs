@@ -431,7 +431,7 @@ fn loot_slot(state: &mut LuaState) -> LuaResult<u32> {
     let Some(index) = loot_slot_index(state)? else {
         return Ok(0);
     };
-    crate::c_api::c_loot::claim_slot(state, index)?;
+    super::real::group_loot::request_slot(state, index)?;
     Ok(0)
 }
 

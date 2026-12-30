@@ -1,6 +1,7 @@
 //! Active loot transactions and group-loot roll durations.
 use crate::c_api::ensure_namespace;
 use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::lua_api::globals::real::group_loot;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state::LootSlot;
@@ -116,10 +117,11 @@ pub(crate) fn try_auto_loot(state: &mut LuaState) -> LuaResult<u32> {
         }
         (0..sim.loot_slots.len())
             .filter(|&index| is_auto_lootable(sim.loot_slot_at(index)))
+            .filter(|&index| !group_loot::is_master_loot(&sim, index))
             .collect::<Vec<_>>()
     };
     for index in slots {
-        claim_slot(state, index)?;
+        group_loot::request_slot(state, index)?;
     }
     let exhausted = !borrow_state(state)?.loot_frame_open;
     if exhausted {
@@ -163,6 +165,12 @@ pub(crate) fn claim_slot(state: &mut LuaState, index: usize) -> LuaResult<()> {
         super::new_items::publish_bag_receipt(state, bag)?;
     }
     Ok(())
+}
+
+/// Another player receives the content of the slot.
+pub(crate) fn give_slot_away(state: &mut LuaState, index: usize) -> LuaResult<()> {
+    borrow_state_mut(state)?.clear_loot_slot(index);
+    dispatch_event_now(state, "LOOT_SLOT_CLEARED", &[Val::Num((index + 1) as f64)])
 }
 
 fn roll_duration(state: &mut LuaState) -> LuaResult<u32> {

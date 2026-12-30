@@ -9,7 +9,6 @@ use crate::lua_api::methods::{
     borrow_state, call_function_state, create_string, create_table, table_get, table_set_num,
     val_to_string,
 };
-use crate::lua_api::state::SimState;
 use crate::lua_api::state_types::{CursorInfo, EquipmentSet};
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
@@ -21,7 +20,6 @@ pub(super) const FUNCTIONS: Functions = &[
     ("GetEquipmentSetInfo", get_equipment_set_info),
     ("GetEquipmentSetInfoByName", get_equipment_set_info_by_name),
     ("GetEquipmentSetItemIDs", get_equipment_set_item_ids),
-    ("HasWandEquipped", has_wand_equipped),
     ("PickupEquipmentSet", pickup_equipment_set),
     ("PickupEquipmentSetByName", pickup_equipment_set),
     ("SaveEquipmentSet", save_equipment_set),
@@ -60,9 +58,6 @@ pub(super) const ALIASES: Aliases = &[
 const EMPTY_SLOT: f64 = 0.0;
 const IGNORED_SLOT: f64 = 1.0;
 const LAST_EQUIPPED_SLOT: i32 = 19;
-const RANGED_SLOT: i32 = 18;
-const WEAPON_CLASS: u8 = 2;
-const WAND_SUBCLASS: u8 = 19;
 
 /// The set that the first argument names, by name or by list index.
 fn set_argument(state: &LuaState) -> LuaResult<Option<EquipmentSet>> {
@@ -201,19 +196,4 @@ fn pickup_equipment_set(state: &mut LuaState) -> LuaResult<u32> {
         cursor_model::place(state, CursorInfo::EquipmentSet { set_id: set.id })?;
     }
     Ok(0)
-}
-
-fn has_wand_equipped(state: &mut LuaState) -> LuaResult<u32> {
-    let equipped = is_wand_equipped(&*borrow_state(state)?);
-    state.push(flag(equipped));
-    Ok(1)
-}
-
-fn is_wand_equipped(sim: &SimState) -> bool {
-    let ranged = sim.player.equipped_items.get(&RANGED_SLOT);
-    ranged
-        .and_then(|equipped| sim.item_info(equipped.item_id))
-        .is_some_and(|item| {
-            item.item_class == Some(WEAPON_CLASS) && item.item_subclass == Some(WAND_SUBCLASS)
-        })
 }

@@ -158,12 +158,6 @@ if GetGMTicket == nil then
   end
 end
 
-if GetMasterLootCandidate == nil then
-  function GetMasterLootCandidate()
-    return nil
-  end
-end
-
 if GetModifiedClick == nil then
   function GetModifiedClick()
     return nil
