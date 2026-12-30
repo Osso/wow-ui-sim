@@ -17,7 +17,7 @@
 
 - [ ] `tools/gen_garrison_missions.py` writes `garrison_missions.tsv`: missions with their texts, costs, times and chances, their encounters, and the mechanics of the encounters. `sim_data::garrison_missions::CATALOGUE` reads it on first use.
 - [ ] An encounter of a mission is one encounter or an encounter set, never both (VERIFIED in the rows). Which member of a set a mission gets comes from the server (INFERRED).
-- [ ] Encounters that no mission uses are left out. The client tables have no reward rows: rewards come from the server (INFERRED).
+- [ ] Encounters that no mission uses are left out. The table export has no `GarrMissionReward`; INFERRED: the rewards of a mission come from the server.
 
 ## Building catalogue
 
