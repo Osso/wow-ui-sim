@@ -269,7 +269,8 @@ fn run_order_play(state: &mut LuaState, group_id: u64) -> crate::Result<()> {
     Ok(())
 }
 
-/// VERIFIED (clean-room 263): a pause inside a start script stops no start.
+/// VERIFIED (clean-room 526): after a pause inside a start script the other
+/// animations of the order start too.
 fn may_start_animations(sim: &mut SimState, group_id: u64) -> bool {
     active_group(sim, group_id).is_some_and(|group| group.playing || group.starting)
 }

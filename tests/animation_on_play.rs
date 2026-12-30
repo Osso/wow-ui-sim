@@ -51,7 +51,7 @@ fn animation_on_play_routes_set_playing_and_play() {
             calls = calls + 1
         end)
         group:SetPlaying(true)
-        assert(calls == 1)
+        assert(calls == 1 and not group:IsReverse(), "the argument is not the direction")
         group:SetPlaying(true)
         assert(calls == 1)
         group:Pause()
