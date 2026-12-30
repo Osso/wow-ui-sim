@@ -7,7 +7,7 @@ use super::{
     sync_action_bar_busy_for_group,
 };
 use crate::lua_api::SimState;
-use crate::lua_api::animation::AnimGroupState;
+use crate::lua_api::animation::{AnimGroupState, LoopType};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use rilua::LuaResult;
 use rilua::vm::state::LuaState;
@@ -36,14 +36,17 @@ pub(super) fn play_group(
 
 /// Give a playing group the direction of the call. Returns whether it plays.
 ///
-/// INFERRED (clean-room 136 calls it distinct from a fresh start in reverse):
-/// the running order, the times and the states of the animations stay.
+/// VERIFIED (clean-room 526): only the direction changes; the running order, the
+/// times and the states of the animations stay. A group that loops keeps its
+/// direction.
 fn turn_playing_group(sim: &mut SimState, group_id: u64, reverse: bool) -> bool {
     let playing = sim.animation_groups.get_mut(&group_id);
     let Some(group) = playing.filter(|group| group.playing) else {
         return false;
     };
-    group.reverse = reverse;
+    if group.looping == LoopType::None {
+        group.reverse = reverse;
+    }
     true
 }
 
