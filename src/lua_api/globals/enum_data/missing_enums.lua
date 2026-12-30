@@ -639,26 +639,6 @@ if not Enum.ArrowCalloutTypeMeta then
   }
 end
 
-if not Enum.AssertDomain then
-  Enum.AssertDomain = {
-    Art = 1,
-    Design = 2,
-    Engineering = 4,
-    LiveOperations = 64,
-    Performance = 32,
-    Sound = 8,
-    Tools = 16,
-  }
-end
-
-if not Enum.AssertDomainMeta then
-  Enum.AssertDomainMeta = {
-    MaxValue = 64,
-    MinValue = 1,
-    NumValues = 7,
-  }
-end
-
 if not Enum.AssistActionType then
   Enum.AssistActionType = {
     CapturedBuff = 6,
@@ -1091,116 +1071,6 @@ if not Enum.Base64VariantMeta then
   }
 end
 
-if not Enum.BattlePetAbilityFlag then
-  Enum.BattlePetAbilityFlag = {
-    DisplayAsHostileDebuff = 1,
-    HideStrongWeakHints = 2,
-    Passive = 4,
-    ServerOnlyAura = 8,
-    ShowCast = 16,
-    StartOnCooldown = 32,
-  }
-end
-
-if not Enum.BattlePetAbilityFlagMeta then
-  Enum.BattlePetAbilityFlagMeta = {
-    MaxValue = 32,
-    MinValue = 1,
-    NumValues = 6,
-  }
-end
-
-if not Enum.BattlePetAbilitySlot then
-  Enum.BattlePetAbilitySlot = {
-    A = 0,
-    B = 1,
-    C = 2,
-  }
-end
-
-if not Enum.BattlePetAbilitySlotMeta then
-  Enum.BattlePetAbilitySlotMeta = {
-    MaxValue = 2,
-    MinValue = 0,
-    NumValues = 3,
-  }
-end
-
-if not Enum.BattlePetAbilityTargets then
-  Enum.BattlePetAbilityTargets = {
-    Caster = 9,
-    EnemyBackPet_1 = 5,
-    EnemyBackPet_2 = 6,
-    EnemyFrontPet = 0,
-    EnemyPad = 3,
-    FriendlyBackPet_1 = 7,
-    FriendlyBackPet_2 = 8,
-    FriendlyFrontPet = 1,
-    FriendlyPad = 4,
-    Owner = 10,
-    ProcTarget = 12,
-    Specific = 11,
-    Weather = 2,
-  }
-end
-
-if not Enum.BattlePetAbilityTargetsMeta then
-  Enum.BattlePetAbilityTargetsMeta = {
-    MaxValue = 12,
-    MinValue = 0,
-    NumValues = 13,
-  }
-end
-
-if not Enum.BattlePetAbilityTurnFlag then
-  Enum.BattlePetAbilityTurnFlag = {
-    CanProcFromProc = 1,
-    TriggerByAuraCaster = 32,
-    TriggerByEnemy = 8,
-    TriggerByFriend = 4,
-    TriggerBySelf = 2,
-    TriggerByWeather = 16,
-  }
-end
-
-if not Enum.BattlePetAbilityTurnFlagMeta then
-  Enum.BattlePetAbilityTurnFlagMeta = {
-    MaxValue = 32,
-    MinValue = 1,
-    NumValues = 6,
-  }
-end
-
-if not Enum.BattlePetAbilityTurnType then
-  Enum.BattlePetAbilityTurnType = {
-    Normal = 0,
-    TriggeredEffect = 1,
-  }
-end
-
-if not Enum.BattlePetAbilityTurnTypeMeta then
-  Enum.BattlePetAbilityTurnTypeMeta = {
-    MaxValue = 1,
-    MinValue = 0,
-    NumValues = 2,
-  }
-end
-
-if not Enum.BattlePetAbilityType then
-  Enum.BattlePetAbilityType = {
-    Ability = 0,
-    Aura = 1,
-  }
-end
-
-if not Enum.BattlePetAbilityTypeMeta then
-  Enum.BattlePetAbilityTypeMeta = {
-    MaxValue = 1,
-    MinValue = 0,
-    NumValues = 2,
-  }
-end
-
 if not Enum.BattlePetActionMeta then
   Enum.BattlePetActionMeta = {
     MaxValue = 4,
@@ -1225,98 +1095,6 @@ if not Enum.BattlePetBreedQualityMeta then
     MaxValue = 5,
     MinValue = 0,
     NumValues = 6,
-  }
-end
-
-if not Enum.BattlePetEffectFlags then
-  Enum.BattlePetEffectFlags = {
-    EnableAbilityPicker = 1,
-    LuaNeedsAllPets = 2,
-  }
-end
-
-if not Enum.BattlePetEffectFlagsMeta then
-  Enum.BattlePetEffectFlagsMeta = {
-    MaxValue = 2,
-    MinValue = 1,
-    NumValues = 2,
-  }
-end
-
-if not Enum.BattlePetEffectParamType then
-  Enum.BattlePetEffectParamType = {
-    Ability = 1,
-    Int = 0,
-  }
-end
-
-if not Enum.BattlePetEffectParamTypeMeta then
-  Enum.BattlePetEffectParamTypeMeta = {
-    MaxValue = 1,
-    MinValue = 0,
-    NumValues = 2,
-  }
-end
-
-if not Enum.BattlePetEvent then
-  Enum.BattlePetEvent = {
-    OnAbility = 9,
-    OnAuraApplied = 0,
-    OnAuraRemoved = 5,
-    OnDamageDealt = 2,
-    OnDamageTaken = 1,
-    OnHealDealt = 4,
-    OnHealTaken = 3,
-    OnRoundEnd = 7,
-    OnRoundStart = 6,
-    OnSwapIn = 10,
-    OnSwapOut = 11,
-    OnTurn = 8,
-    PostAuraTicks = 12,
-  }
-end
-
-if not Enum.BattlePetEventMeta then
-  Enum.BattlePetEventMeta = {
-    MaxValue = 12,
-    MinValue = 0,
-    NumValues = 13,
-  }
-end
-
-if not Enum.BattlePetNpcEmote then
-  Enum.BattlePetNpcEmote = {
-    BattleLose = 3,
-    BattleStart = 1,
-    BattleUnused = 0,
-    BattleWin = 2,
-    PetAbility = 7,
-    PetDie = 6,
-    PetKill = 5,
-    PetSwap = 4,
-  }
-end
-
-if not Enum.BattlePetNpcEmoteMeta then
-  Enum.BattlePetNpcEmoteMeta = {
-    MaxValue = 7,
-    MinValue = 0,
-    NumValues = 8,
-  }
-end
-
-if not Enum.BattlePetNpcTeamFlag then
-  Enum.BattlePetNpcTeamFlag = {
-    MatchPlayerHighPetLevel = 1,
-    NoPlayerXP = 2,
-  }
-end
-
-if not Enum.BattlePetNpcTeamFlagMeta then
-  Enum.BattlePetNpcTeamFlagMeta = {
-    MaxValue = 2,
-    MinValue = 1,
-    NumValues = 2,
   }
 end
 
@@ -1358,120 +1136,6 @@ if not Enum.BattlePetSourcesMeta then
     MaxValue = 11,
     MinValue = 0,
     NumValues = 12,
-  }
-end
-
-if not Enum.BattlePetSpeciesFlags then
-  Enum.BattlePetSpeciesFlags = {
-    AddsAllowedWithBoss = 8192,
-    AllianceOnly = 512,
-    Boss = 1024,
-    CantBattle = 128,
-    Capturable = 8,
-    HideFromJournal = 32,
-    HideUntilLearned = 16384,
-    HordeOnly = 256,
-    LegacyAccountUnique = 64,
-    MatchPlayerHighPetLevel = 32768,
-    NoLicenseRequired = 4096,
-    NoRename = 1,
-    NoWildPetAddsAllowed = 65536,
-    NotAcccountwide = 4,
-    NotTradable = 16,
-    RandomDisplay = 2048,
-    WellKnown = 2,
-  }
-end
-
-if not Enum.BattlePetSpeciesFlagsMeta then
-  Enum.BattlePetSpeciesFlagsMeta = {
-    MaxValue = 65536,
-    MinValue = 1,
-    NumValues = 17,
-  }
-end
-
-if not Enum.BattlePetStateFlag then
-  Enum.BattlePetStateFlag = {
-    Client = 8,
-    DynamicScaling = 128,
-    MaxHealthBonus = 16,
-    None = 0,
-    Power = 256,
-    QualityDoesNotEffect = 64,
-    ServerOnly = 2048,
-    SpeedBonus = 4,
-    SpeedMult = 512,
-    Stamina = 32,
-    SwapInLock = 1024,
-    SwapOutLock = 1,
-    TurnLock = 2,
-  }
-end
-
-if not Enum.BattlePetStateFlagMeta then
-  Enum.BattlePetStateFlagMeta = {
-    MaxValue = 2048,
-    MinValue = 0,
-    NumValues = 13,
-  }
-end
-
-if not Enum.BattlePetTypes then
-  Enum.BattlePetTypes = {
-    Aquatic = 8,
-    Beast = 7,
-    Critter = 4,
-    Dragonkin = 1,
-    Elemental = 6,
-    Flying = 2,
-    Humanoid = 0,
-    Magic = 5,
-    Mechanical = 9,
-    Undead = 3,
-  }
-end
-
-if not Enum.BattlePetTypesMeta then
-  Enum.BattlePetTypesMeta = {
-    MaxValue = 9,
-    MinValue = 0,
-    NumValues = 10,
-  }
-end
-
-if not Enum.BattlePetVisualFlag then
-  Enum.BattlePetVisualFlag = {
-    Test1 = 1,
-    Test2 = 2,
-    Test3 = 4,
-  }
-end
-
-if not Enum.BattlePetVisualFlagMeta then
-  Enum.BattlePetVisualFlagMeta = {
-    MaxValue = 4,
-    MinValue = 1,
-    NumValues = 3,
-  }
-end
-
-if not Enum.BattlePetVisualRange then
-  Enum.BattlePetVisualRange = {
-    BehindMelee = 4,
-    BehindRanged = 5,
-    InPlace = 2,
-    Melee = 0,
-    PointBlank = 3,
-    Ranged = 1,
-  }
-end
-
-if not Enum.BattlePetVisualRangeMeta then
-  Enum.BattlePetVisualRangeMeta = {
-    MaxValue = 5,
-    MinValue = 0,
-    NumValues = 6,
   }
 end
 
@@ -1650,71 +1314,6 @@ if not Enum.BattlepayShopEntryFlagsMeta then
     MaxValue = 0,
     MinValue = 0,
     NumValues = 1,
-  }
-end
-
-if not Enum.BattlepetDbFlags then
-  Enum.BattlepetDbFlags = {
-    Ability0Selection = 16,
-    Ability1Selection = 32,
-    Ability2Selection = 64,
-    AcquiredViaLicense = 512,
-    Converted = 2,
-    DisplayOverridden = 256,
-    FanfareNeeded = 128,
-    Favorite = 1,
-    LockMask = 12,
-    LockedForConvert = 8,
-    None = 0,
-    Revoked = 4,
-    TradingPost = 1024,
-  }
-end
-
-if not Enum.BattlepetDbFlagsMeta then
-  Enum.BattlepetDbFlagsMeta = {
-    MaxValue = 1024,
-    MinValue = 0,
-    NumValues = 13,
-  }
-end
-
-if not Enum.BattlepetDeletedReason then
-  Enum.BattlepetDeletedReason = {
-    AccountStore = 7,
-    CageError = 4,
-    DelJournal = 5,
-    Gm = 3,
-    PlayerCaged = 2,
-    PlayerReleased = 1,
-    TradingPost = 6,
-    Unknown = 0,
-  }
-end
-
-if not Enum.BattlepetDeletedReasonMeta then
-  Enum.BattlepetDeletedReasonMeta = {
-    MaxValue = 7,
-    MinValue = 0,
-    NumValues = 8,
-  }
-end
-
-if not Enum.BattlepetSlotLockCheat then
-  Enum.BattlepetSlotLockCheat = {
-    CheatOff = 0,
-    Cheat_0_Locked = -1,
-    Cheat_1_Locked = -2,
-    Cheat_2_Locked = -3,
-    UnlockAll = 1,
-  }
-end
-
-if not Enum.BattlepetSlotLockCheatMeta then
-  Enum.BattlepetSlotLockCheatMeta = {
-    MaxValue = 1,
-    MinValue = -3,
-    NumValues = 5,
   }
 end
 
@@ -2544,22 +2143,6 @@ if not Enum.ChatChannelTypeMeta then
     MaxValue = 4,
     MinValue = 0,
     NumValues = 5,
-  }
-end
-
-if not Enum.ChatMessagingLockdownReason then
-  Enum.ChatMessagingLockdownReason = {
-    ActiveEncounter = 0,
-    ActiveMythicKeystoneOrChallengeMode = 1,
-    ActivePvPMatch = 2,
-  }
-end
-
-if not Enum.ChatMessagingLockdownReasonMeta then
-  Enum.ChatMessagingLockdownReasonMeta = {
-    MaxValue = 2,
-    MinValue = 0,
-    NumValues = 3,
   }
 end
 
@@ -4359,87 +3942,6 @@ if not Enum.CurrencyGainFlagsMeta then
   }
 end
 
-if not Enum.CurrencySource then
-  Enum.CurrencySource = {
-    AccountCopy = 42,
-    AccountHwmUpdate = 61,
-    AccountTransfer = 65,
-    AddConduitToCollection = 46,
-    Arena = 17,
-    AuctionDeposit = 51,
-    AzeriteRespec = 34,
-    Barbershop = 47,
-    BonusRoll = 33,
-    CatalystBalancing = 57,
-    CatalystCraft = 58,
-    Cheat = 4,
-    ConvertItemsToCurrencyAndReputation = 62,
-    ConvertItemsToCurrencyValue = 48,
-    ConvertOldItem = 0,
-    ConvertOldPvPCurrency = 1,
-    CraftingOrder = 56,
-    CurrencyWalletClaim = 29,
-    DailyQuestReward = 38,
-    DailyQuestWarModeReward = 39,
-    DailyReset = 45,
-    ExceededMaxQty = 18,
-    FactionConversion = 37,
-    GarrisonBuilding = 23,
-    GarrisonBuildingRefund = 26,
-    GarrisonFollowerActivation = 25,
-    GarrisonMissionReward = 27,
-    GarrisonResourceOverTime = 28,
-    GarrisonTalent = 30,
-    GarrisonTalentTreeReset = 44,
-    GarrisonWorldQuestBonus = 31,
-    GuildBankWithdrawal = 21,
-    InitiativeReward = 67,
-    ItemDeletion = 14,
-    ItemRefund = 2,
-    LFGReward = 11,
-    Loot = 9,
-    PhBuffer_53 = 53,
-    PhBuffer_54 = 54,
-    PhBuffer_63 = 63,
-    PlayerTrait = 52,
-    PlayerTraitRefund = 60,
-    ProfessionInitialAward = 59,
-    Pushloot = 22,
-    PvPCompletionBonus = 19,
-    PvPDrop = 24,
-    PvPHonorReward = 32,
-    PvPKillCredit = 6,
-    PvPMetaCredit = 7,
-    PvPScriptedAward = 8,
-    PvPTeamContribution = 49,
-    QuestReward = 3,
-    RandomBattleground = 16,
-    RatedBattleground = 15,
-    RenownRepGain = 55,
-    RenownRepGainInitialVisibility = 66,
-    Script = 20,
-    Spell = 13,
-    SpellSkipLinkedCurrency = 64,
-    Trade = 12,
-    Transmogrify = 50,
-    UpdatingVersion = 10,
-    Vendor = 5,
-    WeeklyQuestReward = 40,
-    WeeklyQuestWarModeReward = 41,
-    WeeklyRewardChest = 43,
-    WorldQuestReward = 35,
-    WorldQuestRewardIgnoreCapsDeprecated = 36,
-  }
-end
-
-if not Enum.CurrencySourceMeta then
-  Enum.CurrencySourceMeta = {
-    MaxValue = 67,
-    MinValue = 0,
-    NumValues = 68,
-  }
-end
-
 if not Enum.CurrencyTokenCategoryFlags then
   Enum.CurrencyTokenCategoryFlags = {
     FlagPlayerItemAssignment = 2,
@@ -4818,63 +4320,6 @@ if not Enum.DisableAccountProfilesFlagsMeta then
   }
 end
 
-if not Enum.DungeonEncounterFlags then
-  Enum.DungeonEncounterFlags = {
-    AutoEnd = 8,
-    Cosmetic = 16,
-    DisableEncounterEvents = 512,
-    GuildNews = 2,
-    HideUntilCompleted = 64,
-    IgnoreSpawnLimit = 256,
-    NoAutoStart = 128,
-    RaidLockPlayers = 4,
-    StickyNews = 1,
-    Unused = 32,
-  }
-end
-
-if not Enum.DungeonEncounterFlagsMeta then
-  Enum.DungeonEncounterFlagsMeta = {
-    MaxValue = 512,
-    MinValue = 1,
-    NumValues = 10,
-  }
-end
-
-if not Enum.DungeonEncounterTriggerType then
-  Enum.DungeonEncounterTriggerType = {
-    Invalid = 0,
-    OnComplete = 2,
-    OnEnd = 3,
-    OnStart = 1,
-    PreviouslyCompleted = 4,
-  }
-end
-
-if not Enum.DungeonEncounterTriggerTypeMeta then
-  Enum.DungeonEncounterTriggerTypeMeta = {
-    MaxValue = 4,
-    MinValue = 0,
-    NumValues = 5,
-  }
-end
-
-if not Enum.DungeonEncounterXCreatureFlags then
-  Enum.DungeonEncounterXCreatureFlags = {
-    BossCreature = 1,
-    DoNotDespawnOnSuccess = 4,
-    DropLootImmediately = 2,
-  }
-end
-
-if not Enum.DungeonEncounterXCreatureFlagsMeta then
-  Enum.DungeonEncounterXCreatureFlagsMeta = {
-    MaxValue = 4,
-    MinValue = 1,
-    NumValues = 3,
-  }
-end
-
 if not Enum.DurationTimeModifier then
   Enum.DurationTimeModifier = {
     BaseTime = 1,
@@ -5154,21 +4599,6 @@ if not Enum.EncounterEventCastStateMeta then
   }
 end
 
-if not Enum.EncounterEventFlags then
-  Enum.EncounterEventFlags = {
-    Disabled = 1,
-    IgnoreCastConsume = 2,
-  }
-end
-
-if not Enum.EncounterEventFlagsMeta then
-  Enum.EncounterEventFlagsMeta = {
-    MaxValue = 2,
-    MinValue = 1,
-    NumValues = 2,
-  }
-end
-
 if not Enum.EncounterEventIconmask then
   Enum.EncounterEventIconmask = {
     BleedEffect = 4,
@@ -5421,22 +4851,6 @@ if not Enum.EnvironmentaldamagetypeMeta then
     MaxValue = 5,
     MinValue = 0,
     NumValues = 6,
-  }
-end
-
-if not Enum.ErrorDomain then
-  Enum.ErrorDomain = {
-    Assert = 0,
-    AssertData = 1,
-    Frame = 2,
-  }
-end
-
-if not Enum.ErrorDomainMeta then
-  Enum.ErrorDomainMeta = {
-    MaxValue = 2,
-    MinValue = 0,
-    NumValues = 3,
   }
 end
 
@@ -6809,23 +6223,6 @@ if not Enum.HousingCatalogEntrySizeMeta then
     MaxValue = 69,
     MinValue = 0,
     NumValues = 6,
-  }
-end
-
-if not Enum.HousingCatalogEntrySubtype then
-  Enum.HousingCatalogEntrySubtype = {
-    Invalid = 0,
-    OwnedModifiedStack = 2,
-    OwnedUnmodifiedStack = 3,
-    Unowned = 1,
-  }
-end
-
-if not Enum.HousingCatalogEntrySubtypeMeta then
-  Enum.HousingCatalogEntrySubtypeMeta = {
-    MaxValue = 3,
-    MinValue = 0,
-    NumValues = 4,
   }
 end
 
@@ -10195,261 +9592,6 @@ if not Enum.PetOverrideMeta then
   }
 end
 
-if not Enum.PetbattleAuraStateFlags then
-  Enum.PetbattleAuraStateFlags = {
-    Canceled = 2,
-    CountdownFirstRound = 8,
-    Infinite = 1,
-    InitDisabled = 4,
-    JustApplied = 16,
-    None = 0,
-    RemoveEventHandled = 32,
-  }
-end
-
-if not Enum.PetbattleAuraStateFlagsMeta then
-  Enum.PetbattleAuraStateFlagsMeta = {
-    MaxValue = 32,
-    MinValue = 0,
-    NumValues = 7,
-  }
-end
-
-if not Enum.PetbattleCheatFlags then
-  Enum.PetbattleCheatFlags = {
-    AutoPlay = 1,
-    None = 0,
-  }
-end
-
-if not Enum.PetbattleCheatFlagsMeta then
-  Enum.PetbattleCheatFlagsMeta = {
-    MaxValue = 1,
-    MinValue = 0,
-    NumValues = 2,
-  }
-end
-
-if not Enum.PetbattleEffectFlags then
-  Enum.PetbattleEffectFlags = {
-    Absorb = 256,
-    AuraReapply = 8192,
-    Blocked = 8,
-    Crit = 4,
-    Dodge = 16,
-    Heal = 32,
-    Immune = 512,
-    InvalidTarget = 1,
-    Miss = 2,
-    None = 0,
-    Reflect = 128,
-    Strong = 1024,
-    SuccessChain = 4096,
-    Unkillable = 64,
-    Weak = 2048,
-  }
-end
-
-if not Enum.PetbattleEffectFlagsMeta then
-  Enum.PetbattleEffectFlagsMeta = {
-    MaxValue = 8192,
-    MinValue = 0,
-    NumValues = 15,
-  }
-end
-
-if not Enum.PetbattleEffectType then
-  Enum.PetbattleEffectType = {
-    AbilityChange = 11,
-    AuraApply = 1,
-    AuraCancel = 2,
-    AuraChange = 3,
-    AuraProcessingBegin = 13,
-    AuraProcessingEnd = 14,
-    NpcEmote = 12,
-    OverrideAbility = 16,
-    PetSwap = 4,
-    ReplacePet = 15,
-    SetHealth = 0,
-    SetMaxHealth = 7,
-    SetPower = 9,
-    SetSpeed = 8,
-    SetState = 6,
-    StatusChange = 5,
-    TriggerAbility = 10,
-    WorldStateUpdate = 17,
-  }
-end
-
-if not Enum.PetbattleEffectTypeMeta then
-  Enum.PetbattleEffectTypeMeta = {
-    MaxValue = 17,
-    MinValue = 0,
-    NumValues = 18,
-  }
-end
-
-if not Enum.PetbattleEnviros then
-  Enum.PetbattleEnviros = {
-    Pad0 = 0,
-    Pad1 = 1,
-    Weather = 2,
-  }
-end
-
-if not Enum.PetbattleEnvirosMeta then
-  Enum.PetbattleEnvirosMeta = {
-    MaxValue = 2,
-    MinValue = 0,
-    NumValues = 3,
-  }
-end
-
-if not Enum.PetbattleInputMoveMsgDebugFlag then
-  Enum.PetbattleInputMoveMsgDebugFlag = {
-    DontValidate = 1,
-    EnemyCast = 2,
-    None = 0,
-  }
-end
-
-if not Enum.PetbattleInputMoveMsgDebugFlagMeta then
-  Enum.PetbattleInputMoveMsgDebugFlagMeta = {
-    MaxValue = 2,
-    MinValue = 0,
-    NumValues = 3,
-  }
-end
-
-if not Enum.PetbattleMoveType then
-  Enum.PetbattleMoveType = {
-    Ability = 1,
-    FinalRoundOk = 4,
-    Pass = 5,
-    Quit = 0,
-    Swap = 2,
-    Trap = 3,
-  }
-end
-
-if not Enum.PetbattleMoveTypeMeta then
-  Enum.PetbattleMoveTypeMeta = {
-    MaxValue = 5,
-    MinValue = 0,
-    NumValues = 6,
-  }
-end
-
-if not Enum.PetbattlePboid then
-  Enum.PetbattlePboid = {
-    EnvPad_0 = 6,
-    EnvPad_1 = 7,
-    EnvWeather = 8,
-    P0Pet_0 = 0,
-    P0Pet_1 = 1,
-    P0Pet_2 = 2,
-    P1Pet_0 = 3,
-    P1Pet_1 = 4,
-    P1Pet_2 = 5,
-  }
-end
-
-if not Enum.PetbattlePboidMeta then
-  Enum.PetbattlePboidMeta = {
-    MaxValue = 8,
-    MinValue = 0,
-    NumValues = 9,
-  }
-end
-
-if not Enum.PetbattlePetStatus then
-  Enum.PetbattlePetStatus = {
-    FlagNone = 0,
-    FlagTrapped = 1,
-    Stunned = 2,
-    SwapInLocked = 8,
-    SwapOutLocked = 4,
-  }
-end
-
-if not Enum.PetbattlePetStatusMeta then
-  Enum.PetbattlePetStatusMeta = {
-    MaxValue = 8,
-    MinValue = 0,
-    NumValues = 5,
-  }
-end
-
-if not Enum.PetbattlePlayer then
-  Enum.PetbattlePlayer = {
-    Player_0 = 0,
-    Player_1 = 1,
-  }
-end
-
-if not Enum.PetbattlePlayerInputFlags then
-  Enum.PetbattlePlayerInputFlags = {
-    AbilityLocked = 2,
-    None = 0,
-    SwapLocked = 4,
-    TurnInProgress = 1,
-    WaitingForPet = 8,
-  }
-end
-
-if not Enum.PetbattlePlayerInputFlagsMeta then
-  Enum.PetbattlePlayerInputFlagsMeta = {
-    MaxValue = 8,
-    MinValue = 0,
-    NumValues = 5,
-  }
-end
-
-if not Enum.PetbattlePlayerMeta then
-  Enum.PetbattlePlayerMeta = {
-    MaxValue = 1,
-    MinValue = 0,
-    NumValues = 2,
-  }
-end
-
-if not Enum.PetbattleResult then
-  Enum.PetbattleResult = {
-    FailDeclined = 12,
-    FailDisconnect = 22,
-    FailInBattle = 13,
-    FailInvalidLoadout = 14,
-    FailInvalidLoadoutAllDead = 15,
-    FailInvalidLoadoutNoneSlotted = 16,
-    FailLogout = 21,
-    FailNoJournalLock = 17,
-    FailNotATrainer = 11,
-    FailNotHere = 1,
-    FailNotHereObstructed = 4,
-    FailNotHereOnTransport = 2,
-    FailNotHereUnevenGround = 3,
-    FailNotWhileDead = 6,
-    FailNotWhileFlying = 7,
-    FailNotWhileInCombat = 5,
-    FailOpponentNotAvailable = 20,
-    FailRestrictedAccount = 19,
-    FailTargetInvalid = 8,
-    FailTargetNotCapturable = 10,
-    FailTargetOutOfRange = 9,
-    FailUnknown = 0,
-    FailWildPetTapped = 18,
-    Success = 23,
-  }
-end
-
-if not Enum.PetbattleResultMeta then
-  Enum.PetbattleResultMeta = {
-    MaxValue = 23,
-    MinValue = 0,
-    NumValues = 24,
-  }
-end
-
 if not Enum.PetbattleSlot then
   Enum.PetbattleSlot = {
     Slot_0 = 0,
@@ -10458,49 +9600,11 @@ if not Enum.PetbattleSlot then
   }
 end
 
-if not Enum.PetbattleSlotAbility then
-  Enum.PetbattleSlotAbility = {
-    Ability_0 = 0,
-    Ability_1 = 1,
-    Ability_2 = 2,
-  }
-end
-
-if not Enum.PetbattleSlotAbilityMeta then
-  Enum.PetbattleSlotAbilityMeta = {
-    MaxValue = 2,
-    MinValue = 0,
-    NumValues = 3,
-  }
-end
-
 if not Enum.PetbattleSlotMeta then
   Enum.PetbattleSlotMeta = {
     MaxValue = 2,
     MinValue = 0,
     NumValues = 3,
-  }
-end
-
-if not Enum.PetbattleSlotResult then
-  Enum.PetbattleSlotResult = {
-    CantBattle = 5,
-    Dead = 7,
-    NoPet = 8,
-    NoSpeciesRec = 4,
-    NoTracker = 3,
-    Revoked = 6,
-    SlotEmpty = 2,
-    SlotLocked = 1,
-    Success = 0,
-  }
-end
-
-if not Enum.PetbattleSlotResultMeta then
-  Enum.PetbattleSlotResultMeta = {
-    MaxValue = 8,
-    MinValue = 0,
-    NumValues = 9,
   }
 end
 
@@ -10521,45 +9625,6 @@ if not Enum.PetbattleStateMeta then
     MaxValue = 6,
     MinValue = 0,
     NumValues = 7,
-  }
-end
-
-if not Enum.PetbattleTrapstatus then
-  Enum.PetbattleTrapstatus = {
-    CanTrap = 1,
-    CantTrapNewbie = 2,
-    CantTrapNoRoomInJournal = 5,
-    CantTrapPetDead = 3,
-    CantTrapPetHealth = 4,
-    CantTrapPetNotCapturable = 6,
-    CantTrapTrainerBattle = 7,
-    CantTrapTwice = 8,
-    Invalid = 0,
-  }
-end
-
-if not Enum.PetbattleTrapstatusMeta then
-  Enum.PetbattleTrapstatusMeta = {
-    MaxValue = 8,
-    MinValue = 0,
-    NumValues = 9,
-  }
-end
-
-if not Enum.PetbattleType then
-  Enum.PetbattleType = {
-    Lfpb = 2,
-    Npc = 3,
-    PvE = 0,
-    PvP = 1,
-  }
-end
-
-if not Enum.PetbattleTypeMeta then
-  Enum.PetbattleTypeMeta = {
-    MaxValue = 3,
-    MinValue = 0,
-    NumValues = 4,
   }
 end
 
@@ -12167,23 +11232,6 @@ if not Enum.RetroactiveDecorRewardFlagsMeta then
     MaxValue = 1,
     MinValue = 0,
     NumValues = 2,
-  }
-end
-
-if not Enum.RolodexContextIDType then
-  Enum.RolodexContextIDType = {
-    AreaID = 2,
-    ItemID = 1,
-    MapID = 3,
-    None = 0,
-  }
-end
-
-if not Enum.RolodexContextIDTypeMeta then
-  Enum.RolodexContextIDTypeMeta = {
-    MaxValue = 3,
-    MinValue = 0,
-    NumValues = 4,
   }
 end
 

@@ -1,6 +1,6 @@
 use super::env::WowLuaAppData;
 use super::env::WowLuaEnv;
-use super::env_init::update_threshold_counters;
+use super::env_init::{publish_enums_for_screen, update_threshold_counters};
 use super::state::{AddonInfo, AppFrameMetrics, LoadDiagnostics, PendingTimer, SimState};
 use super::timer_processing::{reschedule_timer, timer_should_wait};
 use crate::Result;
@@ -206,6 +206,7 @@ impl WowLuaEnv {
 
     pub fn set_screen_mode(&self, screen_kind: ScreenKind) {
         self.state.borrow_mut().set_screen_kind(screen_kind);
+        publish_enums_for_screen(self.lua.borrow_mut().state_mut(), screen_kind);
         self.republish_db2_global_strings(screen_kind);
         self.update_screen_mode_workarounds(screen_kind);
         self.update_screen_mode_registrations(screen_kind);

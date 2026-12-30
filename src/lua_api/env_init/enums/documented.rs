@@ -120,14 +120,22 @@ fn member_names(state: &LuaState, table: Val) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
+    use super::super::screens::is_on_screen;
     use super::*;
     use crate::lua_api::WowLuaEnv;
+    use crate::screen::ScreenKind;
 
     /// The differences between the documented enums and the `Enum` table of one environment.
-    fn differences(state: &mut LuaState, enums: Val) -> Vec<String> {
+    fn differences(state: &mut LuaState, enums: Val, screen: ScreenKind) -> Vec<String> {
         let mut found = Vec::new();
         for &(name, members) in SHARED_ENUMS.iter().chain(CLIENT_ENUMS) {
             let table = table_get(state, enums, name);
+            if !is_on_screen(name, screen) {
+                if table != Val::Nil {
+                    found.push(format!("{name} is of another screen"));
+                }
+                continue;
+            }
             let others = other_members(state, table, members);
             found.extend(others.iter().map(|member| format!("extra {name}.{member}")));
             for &(member, value) in members {
@@ -196,6 +204,7 @@ mod tests {
     }
 
     fn assert_only_documented_members(env: &WowLuaEnv, step: &str) {
+        let screen = env.state().borrow().screen_kind;
         for path in [
             "return Enum",
             "return __secureenv and __secureenv.Enum or Enum",
@@ -206,7 +215,7 @@ mod tests {
                 .and_then(|chunk| lua.call_function(&chunk, &[]));
             let enums = enums.expect("Enum")[0];
             assert_eq!(
-                differences(lua.state_mut(), enums),
+                differences(lua.state_mut(), enums, screen),
                 [""; 0],
                 "{step}: {path}"
             );
@@ -222,5 +231,7 @@ mod tests {
             crate::ptr::compat_bootstrap::apply_post_load(&env);
             assert_only_documented_members(&env, "post load");
         }
+        env.set_screen_mode(ScreenKind::Login);
+        assert_only_documented_members(&env, "login");
     }
 }

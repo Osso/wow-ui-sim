@@ -236,25 +236,6 @@ pub const CUSTOM_AURA_BUTTON_DISPEL_TYPE_TEXTURE_STYLE_META: EnumDef = (
     &[("MinValue", 0), ("MaxValue", 4), ("NumValues", 5)],
 );
 
-#[cfg(feature = "retail-12-1-0")]
-pub const RECENT_ALLIES_FRIEND_TAG: SeqEnumDef = (
-    "RecentAlliesFriendTag",
-    &[
-        "Professions",
-        "PvP",
-        "Raiding",
-        "Dungeons",
-        "Delves",
-        "Questing",
-    ],
-);
-
-#[cfg(feature = "retail-12-1-0")]
-pub const RECENT_ALLIES_FRIEND_TAG_META: EnumDef = (
-    "RecentAlliesFriendTagMeta",
-    &[("MinValue", 0), ("MaxValue", 5), ("NumValues", 6)],
-);
-
 // ============================================================================
 // Guild / Social Enums
 // ============================================================================

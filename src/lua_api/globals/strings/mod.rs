@@ -2,7 +2,6 @@
 
 pub mod string_data;
 
-use crate::client_profile::{ACTIVE_RETAIL_API_EPOCH, RetailApiEpoch};
 use crate::loader::helpers::resolve_lua_escapes;
 use crate::lua_api::methods::{create_string, registry_get, registry_set, table_get, table_set};
 use rilua::LuaApiMut;
@@ -177,15 +176,12 @@ fn clear_db2_global_strings(state: &mut LuaState, global: Val, secure_global: Op
 fn register_integer_constants(state: &mut LuaState, global: Val, secure_global: Option<Val>) {
     for defs in INT_DEFS {
         for &(name, value) in defs.iter() {
-            let supported = should_register_int_constant(name, ACTIVE_RETAIL_API_EPOCH);
-            if supported {
-                let value = Val::Num(value as f64);
-                table_set(state, global, name, value);
-                if let Some(secure_global) = secure_global {
-                    // VERIFIED for CSV-listed LE_GAME_*; INFERRED for other rows Evidence: pr46-49-decomp-answers.md, sections R88ac.ac3.
-                    // because the R88ac shared numeric name list is unavailable. Evidence: pr46-49-decomp-answers.md, sections R88ac.
-                    table_set(state, secure_global, name, value);
-                }
+            let value = Val::Num(value as f64);
+            table_set(state, global, name, value);
+            if let Some(secure_global) = secure_global {
+                // VERIFIED for CSV-listed LE_GAME_*; INFERRED for other rows Evidence: pr46-49-decomp-answers.md, sections R88ac.ac3.
+                // because the R88ac shared numeric name list is unavailable. Evidence: pr46-49-decomp-answers.md, sections R88ac.
+                table_set(state, secure_global, name, value);
             }
         }
     }
@@ -228,6 +224,11 @@ const INT_DEFS: &[&[crate::lua_api::globals::strings::string_data::IntDef]] = &[
     string_data::GAME_ERRORS,
     string_data::ACTIONBAR_STATE_CONSTANTS,
     string_data::FRAME_TUTORIAL_CONSTANTS,
+    #[cfg(modern_retail_api)]
+    string_data::MODERN_FRAME_TUTORIAL_CONSTANTS,
+    #[cfg(feature = "client-ptr")]
+    string_data::PTR_FRAME_TUTORIAL_CONSTANTS,
+    string_data::FRAME_TUTORIAL_COUNT,
 ];
 
 const FLOAT_DEFS: &[&[crate::lua_api::globals::strings::string_data::FloatDef]] = &[
@@ -240,10 +241,6 @@ const STRING_DEFS: &[&[crate::lua_api::globals::strings::string_data::StringDef]
     #[cfg(feature = "retail-12-1-0")]
     string_data::RETAIL_12_1_GLOBAL_STRINGS,
 ];
-
-fn should_register_int_constant(name: &str, epoch: RetailApiEpoch) -> bool {
-    !(epoch == RetailApiEpoch::Retail12_0_0 && name == "LE_FRAME_TUTORIAL_LINK_TRANSMOG_OUTFIT")
-}
 
 #[cfg(test)]
 mod tests {

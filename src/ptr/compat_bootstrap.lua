@@ -1,22 +1,3 @@
--- No client documents these two enums.
-if not Enum.ForbiddenScriptObjectAspect then
-  rawset(Enum, "ForbiddenScriptObjectAspect", {
-    UntrustedScriptExecution = 1,
-    UntrustedLayoutScriptExecution = 2,
-    EventRegistrations = 4,
-    AlwaysPropagateInput = 8,
-    ScriptedInput = 16,
-    QueryFocus = 32,
-  })
-end
-
-if not Enum.ForbiddenAspectInheritance then
-  rawset(Enum, "ForbiddenAspectInheritance", {
-    Parent = 1,
-    Layout = 2,
-  })
-end
-
 if type(DifficultyUtil) ~= "table" then
   DifficultyUtil = {}
 end
