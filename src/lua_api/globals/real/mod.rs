@@ -428,6 +428,8 @@ pub mod vehicle_possession;
 pub mod vehicle_seats;
 pub mod voice_chat_probes;
 pub(crate) mod wand_equipped;
+#[cfg(feature = "client-mists")]
+pub(crate) mod war_games;
 pub(crate) mod web_ticket;
 pub(crate) mod window_mode;
 pub use window_mode::WindowMode;

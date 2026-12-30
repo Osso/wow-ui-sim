@@ -284,3 +284,99 @@ fn a_glyph_is_replaced_and_removed_through_its_popups() {
         "#,
     );
 }
+
+const OPEN_WAR_GAMES: &str = "
+    TogglePVPFrame()
+    PVPQueueFrame.CategoryButton3:Click()
+    assert(WarGamesQueueFrame:IsVisible())
+    WarGameRows = WarGamesQueueFrame.scrollFrame.buttons
+    function WarGameIds()
+        local ids = {}
+        for index = 1, GetNumWarGameTypes() do
+            local name, _, _, id = GetWarGameTypeInfo(index)
+            table.insert(ids, name == 'header' and 'h' or id)
+        end
+        return table.concat(ids, ' ')
+    end
+";
+
+/// Clean room answer 534: the rows of level 70 by the fewest players and the ID, with the
+/// random battleground (32) and all arenas (6) last.
+#[test]
+fn war_games_list_has_the_rows_of_the_level_of_the_player() {
+    let env = mists_env();
+    env.exec("A_Admin.SetLevel(70)").unwrap();
+    run(&env, OPEN_WAR_GAMES);
+    run(
+        &env,
+        r#"
+        assert(WarGameIds() == 'h 2 3 7 9 1 32 h 4 5 8 10 6', WarGameIds())
+        assert(select('#', GetWarGameTypeInfo(1)) == 3)
+        assert(select('#', GetWarGameTypeInfo(2)) == 10)
+        assert(select('#', GetWarGameTypeInfo(0)) == 0)
+        assert(select('#', GetWarGameTypeInfo(14)) == 0)
+        assert(WarGameRows[1].Header:IsShown())
+        assert(WarGameRows[1].Header.NameText:GetText() == BATTLEGROUND)
+        assert(WarGameRows[2].Entry.NameText:GetText() == 'Warsong Gulch')
+        assert(WarGameRows[2].Entry.InfoText:GetText() == WARGAME_MINIMUM:format(5, 5))
+        "#,
+    );
+}
+
+#[test]
+fn a_collapsed_war_game_group_hides_the_selected_row_and_keeps_the_selection() {
+    let env = mists_env();
+    env.exec("A_Admin.SetLevel(70)").unwrap();
+    run(&env, OPEN_WAR_GAMES);
+    run(
+        &env,
+        r#"
+        assert(GetSelectedWarGameType() == 0)
+        WarGameRows[3].Entry:Click()
+        assert(GetSelectedWarGameType() == 3)
+        assert(WarGameRows[3].Entry.SelectedTexture:IsShown())
+        assert(not WarGameStartButton:IsEnabled())
+        assert(WarGameStartButton_GetErrorTooltip() == WARGAME_REQ_LEADER
+            or WarGameStartButton_GetErrorTooltip() == WARGAME_REQ_TARGET)
+
+        WarGameRows[1].Header:Click()
+        assert(WarGameIds() == 'h h 4 5 8 10 6', WarGameIds())
+        assert(select(3, GetWarGameTypeInfo(1)) == true)
+        assert(GetSelectedWarGameType() == 0)
+
+        WarGameRows[1].Header:Click()
+        assert(GetSelectedWarGameType() == 3)
+        "#,
+    );
+}
+
+#[test]
+fn a_war_game_request_without_a_target_gives_the_client_error() {
+    let env = mists_env();
+    run(
+        &env,
+        r#"
+        ClearTarget()
+        Errors = {}
+        local listener = CreateFrame('Frame')
+        listener:RegisterEvent('UI_ERROR_MESSAGE')
+        listener:SetScript('OnEvent', function(_, _, _, text) table.insert(Errors, text) end)
+        StartWarGame('target', 'Warsong Gulch')
+        assert(#Errors == 1 and Errors[1] == ERR_GENERIC_NO_TARGET)
+        "#,
+    );
+}
+
+#[test]
+fn a_war_game_challenge_is_answered_through_its_popup() {
+    let env = mists_env();
+    for button in ["Accept", "Decline"] {
+        let script = format!(
+            "A_Admin.FireEvent('WARGAME_REQUESTED', 'Rival', 'Warsong Gulch', 60, false)
+            assert(PVPFramePopup:IsShown())
+            PVPFramePopup{button}Button:Click()
+            assert(not PVPFramePopup:IsShown())"
+        );
+        run(&env, &script);
+    }
+}

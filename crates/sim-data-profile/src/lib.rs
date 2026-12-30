@@ -290,6 +290,10 @@ pub mod battleground_row;
 )]
 pub mod battlegrounds;
 
+#[cfg(feature = "client-mists")]
+#[path = "../data/war_games_mists.rs"]
+pub mod war_games;
+
 #[cfg(all(feature = "profile-retail", not(feature = "client-ptr")))]
 #[path = "../data/scripted_animation_effects_retail.rs"]
 pub mod scripted_animation_effects;
