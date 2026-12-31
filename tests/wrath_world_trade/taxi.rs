@@ -3,7 +3,7 @@ use super::{open_env, run};
 /// Two nodes: the current one and one reachable for 40 copper.
 const OPEN_TAXI: &str = r#"
     local function node(index, name, state, x, cost, routes)
-        return { mapID = 13, nodeID = 900 + index, name = name, atlasName = "TaxiNode",
+        return { mapID = 1463, nodeID = 900 + index, name = name, atlasName = "TaxiNode",
             textureKit = "", faction = 0, x = x, y = 0.5, state = state, slotIndex = index,
             isUndiscovered = false, useSpecialIcon = false, isMapLayerTransition = false,
             cost = cost, routes = routes }
@@ -12,7 +12,7 @@ const OPEN_TAXI: &str = r#"
         node(1, "Stormwind", 0, 0.3),
         node(2, "Ironforge", 1, 0.6, 40, { { sourceSlot = 1, destinationSlot = 2 } }),
     })
-    A_Admin.SetTaxiMapID(13)
+    A_Admin.SetTaxiMapID(1463)
     A_Admin.OpenTaxiMap(1)
 "#;
 
@@ -25,6 +25,7 @@ fn taxi_map_shows_nodes_and_charges_the_flight() {
         &env,
         r#"
         assert(TaxiFrame:IsVisible(), "taxi map")
+        assert(TaxiMap:GetTexture():upper():match("TAXIMAP0$"), TaxiMap:GetTexture())
         assert(NumTaxiNodes() == 2 and TaxiButton2:IsVisible())
         assert(TaxiNodeName(2) == "Ironforge" and TaxiNodeCost(2) == 40)
         TaxiButton2:Click()

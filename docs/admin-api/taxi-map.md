@@ -11,7 +11,7 @@ Optional fields for World Map projection (Retail and Forever, R88h137):
 
 Two optional fields feed the legacy globals:
 
-- `cost`: the supplied nonnegative adjusted copper fare before rounding. Retail rounds the single-precision amount to nearest-even (INFERRED rounding mode), Forever rounds the double-precision amount with half ties away from zero (VERIFIED R88h159). A valid node without `cost` reports 0. Invalid slots raise an error. The same rounded fare is used for deferred settlement.
+- `cost`: the supplied nonnegative adjusted copper fare before rounding. Retail and the Classic clients round the single-precision amount to nearest-even (INFERRED rounding mode), Forever rounds the double-precision amount with half ties away from zero (VERIFIED R88h159). A valid node without `cost` reports 0. Invalid slots raise an error. The same rounded fare is used for deferred settlement.
 - `routes`: an array of hops `{ sourceSlot = n, destinationSlot = m }` from the current node to this node. `GetNumRoutes`, `TaxiGetNodeSlot`, `TaxiIsDirectFlight` and `TaxiGetSrcX`/`Y`, `TaxiGetDestX`/`Y` read it. A node without `routes` has no hops.
 
 ```lua
@@ -26,14 +26,15 @@ A_Admin.SetTaxiMapNodes({
 })
 ```
 
-On Mists, Era and Anniversary `A_Admin.OpenFlightMaster(nodeID)` does all of this from the client's own tables: it takes a `TaxiNodes` ID (2 Stormwind, 23 Orgrimmar), supplies each flight master of the player's faction on the same taxi map with place, fare and route, and opens the stock window. An ID of the other faction or without a taxi map is an error. See [flight master on the Classic clients](../specs/classic-flight-master.md).
+On Mists, Era and Anniversary `A_Admin.OpenFlightMaster(nodeID, unlearnedNodeIDs)` does all of this from the client's own tables: it takes a `TaxiNodes` ID (2 Stormwind, 23 Orgrimmar), supplies each flight master of the player's faction on the same taxi map with place, fare and route, and opens the stock window. The optional array `unlearnedNodeIDs` has the nodes that the player does not know; without it all are known. An ID of the other faction or without a taxi map is an error. See [flight master on the Classic clients](../specs/classic-flight-master.md).
 
-`A_Admin.SetTaxiMapID(uiMapID)` and `A_Admin.OpenTaxiMap(uiMapSystem)` exist on each client. Set the map ID and nodes before opening the panel. Opening fires `PLAYER_INTERACTION_MANAGER_FRAME_SHOW` and `TAXIMAP_OPENED`. The event argument selects the panel, not the map ID. The map ID selects the original FlightMap canvas; the original legacy TaxiFrame uses the assigned world map's texture (INFERRED lookup, R88h128 and R88h137).
+`A_Admin.SetTaxiMapID(uiMapID)` and `A_Admin.OpenTaxiMap(uiMapSystem)` exist on each client. Set the map ID and nodes before opening the panel. Opening fires `PLAYER_INTERACTION_MANAGER_FRAME_SHOW` and `TAXIMAP_OPENED`. The event argument selects the panel, not the map ID. The map ID selects the original FlightMap canvas; the original legacy TaxiFrame uses the art of a taxi `UiMap` (`System` 1; `data/taxi_map_art.tsv`), for example 1463 on Forever and the Classic clients and 985 on Retail. Another map ID has no legacy texture.
+
+`TaxiNodeGetType` tests in this order (VERIFIED, answer 653): state 0 is `"CURRENT"`, a slot with no node `"NONE"`, `isUndiscovered` `"DISTANT"`, state 2 `"UNREACHABLE"` (on Wrath `"DISTANT"`: its stock window has no other type), state 1 `"REACHABLE"`.
 
 ## INFERRED R88g9 (native evidence pending)
 
 - `NumTaxiNodes` returns the highest supplied `slotIndex`.
-- `TaxiNodeGetType` returns `"CURRENT"`, `"REACHABLE"` or `"UNREACHABLE"` for states 0, 1 and 2, and `"NONE"` for a slot with no node. The simulator does not model `"DISTANT"`.
 - `TaxiNodeName` and `TaxiNodePosition` return no values for an empty slot.
 - `TaxiIsDirectFlight` is true when the node has exactly one hop.
 - Hop coordinates are the supplied `x` and `y` of the hop's source or destination node.

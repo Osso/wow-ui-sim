@@ -3,15 +3,14 @@
 //!
 //! Legacy slot globals (`retail-12-1-5-70688.csv` `_G` rows) read the nodes that
 //! `A_Admin.SetTaxiMapNodes` supplies to `C_TaxiMap`, addressed by `slotIndex`.
+//! VERIFIED (answer 653, Mists, Retail and Forever native): `TaxiNodeGetType` tests
+//! CURRENT, NONE, DISTANT (on the map, not learned), UNREACHABLE, REACHABLE in this order.
 //! INFERRED R88g9 (native evidence pending): the slot count is the highest
-//! supplied slot; `TaxiNodeGetType` maps `Enum.FlightPathState` Current,
-//! Reachable and Unreachable to the `TaxiFrame.lua` type names and an empty
-//! slot to `"NONE"`; a direct flight is a route with one hop; hop coordinates
+//! supplied slot; a direct flight is a route with one hop; hop coordinates
 //! are the supplied node positions.
 
-#[cfg(client_ui_map_table)]
-use crate::c_api::c_map::first_assigned_world_map_id;
 use crate::c_api::c_taxi_map::TaxiMapNode;
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, create_string};
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
@@ -54,18 +53,16 @@ fn set_taxi_map_texture(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn taxi_map_file_id(ui_map_id: i32) -> Option<u32> {
-    // INFERRED (R88h128, R88h137): the first profile UiMapAssignment relates
-    // the supplied UI map to the shipped TaxiMap<world map ID> artwork.
-    let map_id = first_assigned_world_map_id(ui_map_id)?;
-    crate::limited_listfile::lookup_path(&format!("interface/taxiframe/taximap{map_id}.blp"))
-}
-
-#[cfg(not(client_ui_map_table))]
-fn first_assigned_world_map_id(ui_map_id: i32) -> Option<i32> {
-    let assignments = sim_data_profile::ui_map_assignments::get_ui_map_assignments(
-        u32::try_from(ui_map_id).ok()?,
-    )?;
-    Some(assignments.first()?.map_id)
+    // VERIFIED (answer 653): the texture is the last UiMapArtTile of the map's UiMapXMapArt.
+    // INFERRED: phase 0. Anniversary runs as 1.15.9 and reads the Era rows.
+    const TEXTURES: &str = include_str!("../../../../data/taxi_map_art.tsv");
+    let client = match ACTIVE {
+        ClientProfile::Anniversary => ClientProfile::Era.cache_subdir(),
+        _ => ACTIVE.cache_subdir(),
+    };
+    let row = format!("{client}\t{ui_map_id}\t");
+    let texture = TEXTURES.lines().find_map(|line| line.strip_prefix(&row))?;
+    Some(texture.parse().expect("taxi map texture"))
 }
 
 fn get_taxi_map_id(state: &mut LuaState) -> LuaResult<u32> {
@@ -103,9 +100,10 @@ fn num_taxi_nodes(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn taxi_node_get_type(state: &mut LuaState) -> LuaResult<u32> {
-    let kind = match slot_node(state)?.map(|node| node.state) {
-        Some(0) => "CURRENT",
-        Some(1) => "REACHABLE",
+    let kind = match slot_node(state)?.map(|node| (node.state, node.undiscovered)) {
+        Some((0, _)) => "CURRENT",
+        Some((_, true)) => "DISTANT",
+        Some((1, _)) => "REACHABLE",
         // Wrath `TaxiButtonTypes` names the third state DISTANT.
         Some(_) if cfg!(feature = "client-wrath") => "DISTANT",
         Some(_) => "UNREACHABLE",

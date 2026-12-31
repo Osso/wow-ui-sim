@@ -60,7 +60,7 @@ const TAXI_INPUTS: &str = r#"
 "#;
 
 const LEGACY_TAXI: &str = r#"
-    for _, row in ipairs({{1415,'Stormwind',.7,137028}, {1414,'Thunder Bluff',.4,137029}}) do
+    for _, row in ipairs({{1463,'Stormwind',.7,8033753}, {1464,'Thunder Bluff',.4,7961420}}) do
         local map, destination, x, texture = unpack(row)
         supply(map, destination, x)
         A_Admin.OpenTaxiMap(Enum.UIMapSystem.Taxi)
