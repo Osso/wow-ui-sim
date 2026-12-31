@@ -470,9 +470,9 @@ fn apply_to_group_is_idempotent() {
     assert_eq!(result, "ok", "idempotent apply: {result}");
 }
 
-/// INFERRED: a full group is delisted, so it declines an open application and refuses a new one.
+/// The order of the events: clean room answer 580. The decline by the server is INFERRED.
 #[test]
-fn a_full_listing_has_its_roles_and_takes_no_application() {
+fn a_full_listing_has_its_roles_and_declines_each_application() {
     let env = env();
     env.exec(
         r#"
@@ -496,7 +496,7 @@ fn a_full_listing_has_its_roles_and_takes_no_application() {
         assert(roles(1) == "1 1 3 0", roles(1))
         assert(C_LFGList.GetSearchResultInfo(1).isDelisted)
         local seen = table.concat(log, ",")
-        assert(seen == "RESULT 1  ,STATUS 1 declined_full applied,RESULT 1  ", seen)
+        assert(seen == "RESULT 1  ,RESULT 1  ,STATUS 1 declined_full applied", seen)
         assert(select(2, C_LFGList.GetApplicationInfo(1)) == "declined_full")
 
         A_Admin.UpdatePremadeListing(1, "numMembers", 1)
@@ -504,8 +504,18 @@ fn a_full_listing_has_its_roles_and_takes_no_application() {
 
         local full = A_Admin.AddPremadeListing("Full group", "", ExpectedActivity, 5, 5)
         C_LFGList.Search(2)
+        log = {}
         C_LFGList.ApplyToGroup(full, false, false, true)
-        assert(select(2, C_LFGList.GetApplicationInfo(full)) == "none")
+        seen = table.concat(log, ",")
+        local result = "RESULT " .. full .. "  "
+        assert(seen == strjoin(",", result, result, "STATUS " .. full .. " declined_full none"), seen)
+        local _, status, pending = C_LFGList.GetApplicationInfo(full)
+        assert(status == "declined_full" and pending == nil, status)
+        local function has(list)
+            for _, id in ipairs(list) do if id == full then return true end end
+        end
+        assert(has(C_LFGList.GetApplications()))
+        assert(has(select(2, C_LFGList.GetSearchResults())))
         "#,
     )
     .unwrap();

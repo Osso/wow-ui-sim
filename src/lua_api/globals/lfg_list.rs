@@ -4,11 +4,13 @@
 //! `lfg_activities`, and `world.premade_listings`.
 
 use crate::c_api::c_lfg_list_active_entry as active_entry;
+use crate::c_api::c_lfg_list_search::answer_application;
 pub(crate) mod catalog;
 mod counts;
 
 pub use counts::{admin_set_applicant_counts, admin_set_application_counts};
 
+use crate::lua_api::SimState;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set,
@@ -444,21 +446,20 @@ fn get_application_info(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// `ApplyToGroup(searchResultID, tank, healer, damager)` — submit an
-/// application. Idempotent: re-applying to a result that already has a
-/// pending application, or to a full or delisted listing (INFERRED), is a no-op (matches retail's "you have a pending
-/// application" guard, exposed as the gray Sign Up button).
+/// application. VERIFIED on Retail (clean room answer 580): a result with an application status is
+/// left alone; a full or delisted result is not refused here. The simulated server answers at once.
 fn apply_to_group(state: &mut LuaState) -> LuaResult<u32> {
     let search_result_id = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0) as u32;
     let tank = Option::<bool>::from_stack(state, 2)?.unwrap_or(false);
     let healer = Option::<bool>::from_stack(state, 3)?.unwrap_or(false);
     let damager = Option::<bool>::from_stack(state, 4)?.unwrap_or(false);
     let role = selected_application_role(tank, healer, damager);
-    let listing_name = apply_to_group_listing_name(state, search_result_id)?;
-    let Some(listing_name) = listing_name else {
+    if !can_apply_to(&*borrow_state(state)?, search_result_id) {
         return Ok(0);
-    };
+    }
     create_lfg_application(state, search_result_id, role)?;
-    fire_lfg_application_events(state, search_result_id, &listing_name, ["applied", "none"])?;
+    fire_search_result_updated(state, search_result_id)?;
+    answer_application(state, search_result_id)?;
     Ok(0)
 }
 
@@ -475,25 +476,12 @@ fn selected_application_role(tank: bool, healer: bool, damager: bool) -> String 
     .to_string()
 }
 
-fn apply_to_group_listing_name(
-    state: &mut LuaState,
-    search_result_id: u32,
-) -> LuaResult<Option<String>> {
-    let sim = borrow_state(state)?;
-    if !sim.lfg_search_result_ids.contains(&search_result_id)
-        || sim
+fn can_apply_to(sim: &SimState, search_result_id: u32) -> bool {
+    sim.lfg_search_result_ids.contains(&search_result_id)
+        && !sim
             .lfg_applications
             .iter()
-            .any(|a| a.search_result_id == search_result_id)
-    {
-        return Ok(None);
-    }
-    Ok(sim
-        .world
-        .premade_listings
-        .iter()
-        .find(|l| l.search_result_id == search_result_id && l.refusal().is_none())
-        .map(|l| l.name.clone()))
+            .any(|application| application.search_result_id == search_result_id)
 }
 
 fn create_lfg_application(
@@ -508,8 +496,8 @@ fn create_lfg_application(
     sim.lfg_applications.push(LfgApplication {
         application_id: app_id,
         search_result_id,
-        status: "applied".to_string(),
-        pending_status: None,
+        status: "none".to_string(),
+        pending_status: Some("applied".to_string()),
         start_time: now,
         duration: 120.0,
         role,
@@ -517,13 +505,14 @@ fn create_lfg_application(
     Ok(())
 }
 
-/// `statuses`: the new one and the old one.
+/// `statuses`: the new one and the old one. The order is VERIFIED on Retail (clean room answer 580).
 pub(crate) fn fire_lfg_application_events(
     state: &mut LuaState,
     search_result_id: u32,
     listing_name: &str,
     statuses: [&str; 2],
 ) -> LuaResult<()> {
+    fire_search_result_updated(state, search_result_id)?;
     let [new_status, old_status] = statuses.map(|status| create_string(state, status));
     let group_name = create_string(state, listing_name);
     fire_event_with_args(
@@ -535,13 +524,18 @@ pub(crate) fn fire_lfg_application_events(
             old_status,
             group_name,
         ],
-    )?;
+    )
+}
+
+pub(crate) fn fire_search_result_updated(
+    state: &mut LuaState,
+    search_result_id: u32,
+) -> LuaResult<()> {
     fire_event_with_args(
         state,
         "LFG_LIST_SEARCH_RESULT_UPDATED",
         vec![Val::Num(search_result_id as f64)],
-    )?;
-    Ok(())
+    )
 }
 
 /// `CancelApplication(searchResultID)` — cancel a pending application.

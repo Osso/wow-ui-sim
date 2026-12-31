@@ -671,8 +671,9 @@ pub struct PremadeListing {
 }
 
 impl PremadeListing {
-    /// The status of an application that the listing no longer accepts. INFERRED: the server delists a full
-    /// group (client text: "%s" is full and has been delisted.).
+    /// The answer of the simulated server to an application that the listing does not accept. INFERRED: the
+    /// server delists a full group (client text: "%s" is full and has been delisted.). The client itself
+    /// does not compare the counts (VERIFIED on Retail, clean room answer 580).
     pub fn refusal(&self) -> Option<&'static str> {
         if self.max_members > 0 && self.num_members >= self.max_members {
             Some("declined_full")

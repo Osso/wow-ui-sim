@@ -2,6 +2,7 @@
 use crate::lua_api::SimState;
 use crate::lua_api::globals::lfg_list::{
     defer_lfg_event_with_id, fire_event_with_args, fire_lfg_application_events,
+    fire_search_result_updated,
 };
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set,
@@ -77,36 +78,48 @@ pub(crate) fn clear_search_results(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// An open application to a listing that is now full or delisted is declined first (INFERRED).
+/// An open application to a listing that is now full or delisted is declined too (INFERRED).
 pub(crate) fn notify_listing_changed(state: &mut LuaState, result_id: u32) -> LuaResult<()> {
-    let declined = decline_application(&mut *borrow_state_mut(state)?, result_id);
-    if let Some((name, status)) = declined {
-        return fire_lfg_application_events(state, result_id, &name, [status, "applied"]);
+    if answer_application(state, result_id)? {
+        return Ok(());
     }
-    if borrow_state(state)?
+    let is_result = borrow_state(state)?
         .lfg_search_result_ids
-        .contains(&result_id)
-    {
-        fire_event_with_args(
-            state,
-            "LFG_LIST_SEARCH_RESULT_UPDATED",
-            vec![Val::Num(result_id as f64)],
-        )?;
+        .contains(&result_id);
+    if is_result {
+        fire_search_result_updated(state, result_id)?;
     }
     Ok(())
 }
 
-/// The name of the listing and the new status, if the player had an open application.
-fn decline_application(sim: &mut SimState, result_id: u32) -> Option<(String, &'static str)> {
+/// The simulated server answers an open application. False if its status does not change.
+pub(crate) fn answer_application(state: &mut LuaState, result_id: u32) -> LuaResult<bool> {
+    let answer = settle_application(&mut *borrow_state_mut(state)?, result_id);
+    let Some((name, (new, old))) = answer else {
+        return Ok(false);
+    };
+    fire_lfg_application_events(state, result_id, &name, [new, &old])?;
+    Ok(true)
+}
+
+/// The name of the listing, the new status and the old status.
+fn settle_application(
+    sim: &mut SimState,
+    result_id: u32,
+) -> Option<(String, (&'static str, String))> {
     let mut listings = sim.world.premade_listings.iter();
     let listing = listings.find(|listing| listing.search_result_id == result_id)?;
-    let status = listing.refusal()?;
+    let status = listing.refusal().unwrap_or("applied");
     let mut applications = sim.lfg_applications.iter_mut();
-    let application = applications
-        .find(|entry| entry.search_result_id == result_id && entry.status == "applied")?;
-    application.status = status.into();
+    let application = applications.find(|entry| {
+        entry.search_result_id == result_id && matches!(entry.status.as_str(), "none" | "applied")
+    })?;
+    if application.status == status {
+        return None;
+    }
     application.pending_status = None;
-    Some((listing.name.clone(), status))
+    let old = std::mem::replace(&mut application.status, status.into());
+    Some((listing.name.clone(), (status, old)))
 }
 
 #[derive(Debug, Clone, Default)]
@@ -377,11 +390,7 @@ pub(crate) fn decline_invite(state: &mut LuaState) -> LuaResult<u32> {
 fn respond_to_invite(state: &mut LuaState, status: &str) -> LuaResult<u32> {
     let id = u32::from_stack(state, 1)?;
     if record_pending_choice(state, id, status)? {
-        fire_event_with_args(
-            state,
-            "LFG_LIST_SEARCH_RESULT_UPDATED",
-            vec![Val::Num(f64::from(id))],
-        )?;
+        fire_search_result_updated(state, id)?;
     }
     Ok(0)
 }
