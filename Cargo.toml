@@ -22,63 +22,20 @@ default-members = [".", "crates/wow-ui-sim-core", "crates/sim-gui", "crates/sim-
 [dependencies]
 wow_ui_sim_core = { package = "wow-ui-sim-core", path = "crates/wow-ui-sim-core", default-features = false }
 sim-gui = { path = "crates/sim-gui", default-features = false }
-sim-render = { path = "crates/sim-render" }
-sim-texture = { path = "crates/sim-texture" }
-sim-widget = { path = "crates/sim-widget" }
-sim-xml = { path = "crates/sim-xml" }
-sim-toc = { path = "crates/sim-toc" }
-sim-event = { path = "crates/sim-event" }
-sim-lua-bridge = { path = "crates/sim-lua-bridge" }
-sim-data = { path = "crates/sim-data" }
-sim-data-profile = { path = "crates/sim-data-profile" }
-# mlua removed — rilua is the sole Lua VM
 rilua = { git = "https://github.com/Osso/rilua.git", rev = "11665d5baa884244a52a701e681c72ee986cce5a" }
-quick-xml = { version = "0.41", features = ["serialize"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
-dirs = "5.0"
-thiserror = "2.0"
-tracing = "0.1"
-tracing-subscriber = { version = "0.3", features = ["env-filter"] }
-image = "0.25"
+image = { version = "0.25", default-features = false, features = ["bmp", "jpeg", "png", "tga", "webp"] }
 image-blp = "1"
-tokio = { version = "1", features = ["sync", "rt", "time"] }
-libc = "0.2"
-glob = "0.3"
 clap = { version = "4", features = ["derive"] }
 regex = "1"
 walkdir = "2"
-phf = { version = "0.11", features = ["macros"] }
 phf_codegen = { version = "0.11", optional = true }
-rodio = { version = "0.21", optional = true }
-winapi = { version = "0.3", features = ["winuser"], optional = true }
 
-# Iced GUI (optional, gated behind "gui" feature)
-iced = { version = "0.14.0", optional = true, features = ["advanced", "canvas", "image", "tokio", "wgpu"] }
-iced-dynamic = { path = "iced-dynamic", optional = true }
-iced_wgpu = { version = "0.14", optional = true, path = "iced-wgpu-patched" }
-iced_runtime = { version = "0.14", optional = true }
-iced-layout-inspector = { git = "https://github.com/Osso/iced-layout-inspector.git", tag = "v0.2.0", optional = true }
 
-# Text rendering
-cosmic-text = "0.15"
 
-# GPU rendering (optional, gated behind "gui" feature)
-wgpu = { version = "27.0", optional = true }
-bytemuck = { version = "1.21", features = ["derive"], optional = true }
-pollster = { version = "0.4", optional = true }
-webp = { version = "0.3.1", optional = true }
-rustc-hash = "2.1.2"
 asset-resolver = { git = "https://github.com/Osso/asset-resolver", rev = "612a1ca22b080fa1a4c0bfbd38f10aa17fc1d318", optional = true }
-cascette-client-storage = { git = "https://github.com/Osso/cascette-rs", rev = "2f9f30d6eef8d16b8f49e7a62ff8ef3c20d9f7f0", features = ["local-install"], optional = true }
-cascette-crypto = { git = "https://github.com/Osso/cascette-rs", rev = "2f9f30d6eef8d16b8f49e7a62ff8ef3c20d9f7f0", optional = true }
-cascette-formats = { git = "https://github.com/Osso/cascette-rs", rev = "2f9f30d6eef8d16b8f49e7a62ff8ef3c20d9f7f0", optional = true }
-casc-extract = { git = "https://github.com/Osso/casc-extract", rev = "23ed6202c861ae96d43cbe2699118715458f96d9", optional = true }
 reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls"] }
-httpdate = "1"
-tar = "0.4.45"
-flate2 = "1.1.9"
-base64 = "0.22.1"
 sha2 = "0.10"
 
 [[bin]]
@@ -102,7 +59,7 @@ path = "examples/casc_smoke.rs"
 required-features = ["casc"]
 
 [dev-dependencies]
-pollster = "0.4"
+dirs = "5.0"
 tempfile = "3"
 
 # Linux integration tests link wow-ui-sim as a dylib so a library edit does not
@@ -119,7 +76,7 @@ ellesmere-acceptance = ["client-wowforever", "wow_ui_sim_core/ellesmere-acceptan
 default = ["sound", "gui", "casc", "client-retail", "wow_ui_sim_core/default", "sim-gui/default"]
 sound = ["casc", "wow_ui_sim_core/sound", "sim-gui/sound"]
 gui = ["casc", "sim-gui/gui"]
-casc = ["dep:asset-resolver", "dep:cascette-client-storage", "dep:cascette-crypto", "dep:cascette-formats", "dep:casc-extract", "wow_ui_sim_core/casc", "sim-gui/casc"]
+casc = ["dep:asset-resolver", "wow_ui_sim_core/casc", "sim-gui/casc"]
 fast-build = ["gui", "sim-gui/fast-build"]
 rehash-stats = ["wow_ui_sim_core/rehash-stats", "sim-gui/rehash-stats"]
 intern-stats = ["wow_ui_sim_core/intern-stats", "sim-gui/intern-stats"]
@@ -381,11 +338,6 @@ required-features = ["client-era"]
 name = "patch_3_4_2_factory"
 path = "tests/patch_3_4_2_factory.rs"
 required-features = ["client-wrath"]
-
-# The `server` feature of iced-layout-inspector pulls in peercred-ipc, which is
-# Linux-only (uses SO_PEERCRED — macOS is unix but lacks this socket option).
-[target.'cfg(target_os = "linux")'.dependencies]
-iced-layout-inspector = { git = "https://github.com/Osso/iced-layout-inspector.git", tag = "v0.2.0", features = ["server"], optional = true }
 
 [build-dependencies]
 cc = { version = "=1.2.52", optional = true }
