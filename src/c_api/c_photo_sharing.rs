@@ -15,6 +15,7 @@
 //! Admin: `A_Admin.SetPhotoSharingAuthorized(b?)` /
 //! `A_Admin.SetPhotoSharingEnabled(b?)` — no-arg defaults to true.
 
+#[cfg(modern_retail_api)]
 use crate::event::{Event, EventArg};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
@@ -24,8 +25,11 @@ use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 
 // Enum.PhotoSharingStatus values (ImageSharingConstantsDocumentation.lua).
+#[cfg(modern_retail_api)]
 const STATUS_DISABLED: f64 = 0.0;
+#[cfg(modern_retail_api)]
 const STATUS_NOT_CONFIGURED: f64 = 1.0;
+#[cfg(modern_retail_api)]
 const STATUS_CONFIGURED: f64 = 2.0;
 
 pub fn is_authorized(state: &mut LuaState) -> LuaResult<u32> {
@@ -42,6 +46,7 @@ pub fn is_enabled(state: &mut LuaState) -> LuaResult<u32> {
 
 /// INFERRED: Expired, ParentalControl and the other restriction statuses need
 /// account restrictions the simulator does not model.
+#[cfg(modern_retail_api)]
 fn get_status(state: &mut LuaState) -> LuaResult<u32> {
     let sim = borrow_state(state)?;
     let status = match (sim.photo_sharing_enabled, sim.photo_sharing_authorized) {
@@ -56,6 +61,7 @@ fn get_status(state: &mut LuaState) -> LuaResult<u32> {
 
 /// Unlinks the account; INFERRED: the update event (without a notification)
 /// fires only when an authorization was actually cleared.
+#[cfg(modern_retail_api)]
 fn clear_authorization(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     if sim.photo_sharing_authorized {
