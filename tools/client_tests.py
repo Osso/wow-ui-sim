@@ -9,6 +9,7 @@ import argparse
 import json
 import os
 import re
+import shutil
 import signal
 import subprocess
 import sys
@@ -89,13 +90,24 @@ def build(client):
     return programs, wow_cli
 
 
-def test_environment(program):
+def data_folder(out):
+    """A data folder for the tests, with a copy of the CVars of the user."""
+    folder = out / "data"
+    (folder / "wow-sim").mkdir(parents=True)
+    cvars = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "wow-sim/cvars.json"
+    if cvars.exists():
+        shutil.copy2(cvars, folder / "wow-sim")
+    return folder
+
+
+def test_environment(program, data):
     """Without settings of the caller for the simulator, and with the shared libraries of the build."""
     sysroot = subprocess.run(["rustc", "--print", "sysroot"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
     folder = Path(program).parent
     libraries = [folder, folder.parent, *Path(sysroot).glob("lib/rustlib/*/lib")]
     kept = {key: value for key, value in os.environ.items() if not key.startswith("WOW_")}
-    return {**kept, "LD_LIBRARY_PATH": ":".join(map(str, libraries)), "RUST_BACKTRACE": "0", "RUST_TEST_NOCAPTURE": "1"}
+    return {**kept, "XDG_DATA_HOME": str(data), "LD_LIBRARY_PATH": ":".join(map(str, libraries)),
+            "RUST_BACKTRACE": "0", "RUST_TEST_NOCAPTURE": "1"}
 
 
 # --- run ---
@@ -270,7 +282,7 @@ def main():
     logs = options.out.resolve() / "logs"
     logs.mkdir(parents=True)
     programs, wow_cli = build(options.client)
-    run = Run(programs, test_environment(next(iter(programs.values()))), logs)
+    run = Run(programs, test_environment(next(iter(programs.values())), data_folder(options.out.resolve())), logs)
     if options.sync:
         subprocess.run([wow_cli, "casc", "sync-blizzard-ui"], cwd=ROOT, env=run.environment, check=True)
     run_all(run, options.jobs)

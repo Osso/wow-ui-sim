@@ -137,7 +137,7 @@ fn default_start_loads_bundled_addons_and_refuses_out_of_date_addon() {
     write_out_of_date_addon(&third_party);
     let data = root.path().join("data");
     copy_current_cvars(&data);
-    std::fs::create_dir(data.join("wtf")).unwrap();
+    std::fs::create_dir_all(data.join("wtf")).unwrap();
     let output = default_start(&third_party, &data);
     let stdout = String::from_utf8_lossy(&output.stdout);
     assert!(

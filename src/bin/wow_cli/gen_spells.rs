@@ -462,6 +462,8 @@ mod tests {
         assert!(error.contains("SpellID"), "{error}");
     }
 
+    // Other clients replace the mounts that they do not have.
+    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
     #[test]
     fn required_spells_include_the_seeded_mount_catalog() {
         let dir = tempfile::tempdir().unwrap();
