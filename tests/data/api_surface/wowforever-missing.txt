@@ -327,7 +327,6 @@ CanGamePadControlCursor # not-yet: wowless 71427 only
 CanInitiateWarGame # not-yet: wowless 71427 only
 CanItemBeSocketedToArtifact # not-yet: wowless 71427 only
 CanJoinBattlefieldAsGroup # not-yet: wowless 71427 only
-CanSignPetition # not-yet: wowless 71427 only
 CanSwitchVehicleSeats # not-yet: wowless 71427 only
 CancelDuel # not-yet: wowless 71427 only
 CancelMasterLootRoll # not-yet: wowless 71427 only
@@ -341,7 +340,6 @@ ClearFailedTalentIDs # not-yet: wowless 71427 only
 ClearTutorials # not-yet: wowless 71427 only
 ClickWorldMapActionButton # not-yet: wowless 71427 only
 CloseGuildRoster # not-yet: wowless 71427 only
-ClosePetition # not-yet: wowless 71427 only
 CollapseGuildTradeSkillHeader # not-yet: wowless 71427 only
 CollapseWarGameHeader # not-yet: wowless 71427 only
 CompleteLFGReadyCheck # not-yet: wowless 71427 only
@@ -349,7 +347,6 @@ CompleteLFGRoleCheck # not-yet: wowless 71427 only
 ConfirmBNRequestInviteFriend # not-yet: wowless 71427 only
 ConfirmLootSlot # not-yet: wowless 71427 only
 CreateNewRaidProfile # not-yet: wowless 71427 only
-DeclineChannelInvite # not-yet: wowless 71427 only
 DeclineName # not-yet
 DeclineSpellConfirmationPrompt # not-yet: wowless 71427 only
 DeleteGMTicket # not-yet: wowless 71427 only
@@ -459,7 +456,6 @@ GetNumFlexRaidDungeons # not-yet: wowless 71427 only
 GetNumFlyouts # not-yet: wowless 71427 only
 GetNumGuildTradeSkill # not-yet: wowless 71427 only
 GetNumModifiedClickActions # not-yet: wowless 71427 only
-GetNumPetitionNames # not-yet: wowless 71427 only
 GetNumQuestLogRewardFactions # not-yet: wowless 71427 only
 GetNumQuestLogTasks # not-yet: wowless 71427 only
 GetNumRaidProfiles # not-yet: wowless 71427 only
@@ -472,8 +468,6 @@ GetPartyLFGBackfillInfo # not-yet: wowless 71427 only
 GetPendingInviteConfirmations # not-yet: wowless 71427 only
 GetPetActionsUsable # not-yet: wowless 71427 only
 GetPetTimeRemaining # not-yet: wowless 71427 only
-GetPetitionInfo # not-yet: wowless 71427 only
-GetPetitionNameInfo # not-yet: wowless 71427 only
 GetPlayerTradeCurrency # not-yet: wowless 71427 only
 GetPreviousArenaSeason # not-yet: wowless 71427 only
 GetPrimarySpecialization # not-yet: wowless 71427 only
@@ -585,7 +579,6 @@ RefreshLFGList # not-yet: wowless 71427 only
 ReleaseAction # not-yet: wowless 71427 only
 RemovePvpTalent # not-yet: wowless 71427 only
 RemoveTalent # not-yet: wowless 71427 only
-RenamePetition # not-yet: wowless 71427 only
 ReportBug # not-yet
 ReportSuggestion # not-yet
 RequestBottomLeftActionBar # not-yet: wowless 71427 only
