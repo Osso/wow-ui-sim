@@ -31,7 +31,11 @@ fn run(env: &WowLuaEnv, lua: &str) {
 }
 
 /// Ferocious Bite belongs to Cat Form, Mangle to Bear Form.
-#[cfg(any(feature = "client-mists", feature = "client-retail"))]
+#[cfg(any(
+    feature = "client-mists",
+    feature = "client-retail",
+    feature = "client-ptr"
+))]
 #[test]
 fn a_form_page_has_the_spells_of_the_client_data() {
     run(
@@ -43,7 +47,24 @@ fn a_form_page_has_the_spells_of_the_client_data() {
     );
 }
 
-#[cfg(not(any(feature = "client-mists", feature = "client-retail")))]
+/// Enrage belongs to Bear Form.
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn a_forever_form_page_has_the_spells_of_the_client_data() {
+    run(
+        &player(11),
+        r#"
+        assert(has(9, 5229) and not has(7, 5229), page(9))
+        assert(page(7) ~= EMPTY and page(7) ~= page(1), page(7))
+        "#,
+    );
+}
+
+#[cfg(any(
+    feature = "client-era",
+    feature = "client-anniversary",
+    feature = "client-wrath"
+))]
 #[test]
 fn a_form_page_is_a_copy_of_the_first_page() {
     // Cat Form has page 7, Bear Form page 9.

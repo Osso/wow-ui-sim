@@ -1,4 +1,4 @@
-"""Generate data/auto_place/<client>.bin, <client>.tsv and provenance.json for Mists and Retail.
+"""Generate data/auto_place/<client>.bin, <client>.tsv and provenance.json for the clients with the stock intro animation.
 
 The client puts a newly learned spell on the action bar. The rules are in
 docs/specs/spell-auto-place.md.
@@ -16,7 +16,13 @@ from classic_db2 import Tables
 
 ROOT = Path(__file__).resolve().parent.parent
 FOLDER = ROOT / "data/auto_place"
-CLIENTS = ("mists", "retail")
+# Anniversary reads the Era files. Wrath has no intro animation.
+CLIENTS = ("era", "mists", "ptr", "retail", "wowforever")
+# Tables that a client build does not have. Era then has page 1 for each spell.
+ABSENT_TABLES = {
+    "era": {"BattlePetSpecies", "GuildPerkSpells", "Mount", "SpellActionBarPref", "SpellFlyoutItem"},
+    "wowforever": {"GuildPerkSpells"},
+}
 # Attributes that stop the placement: the column index and the bits.
 EXCLUDED_ATTRIBUTES = {0: 0x40 | 0x80 | 0x20, 2: 0x10, 4: 0x8000, 7: 0x10000, 14: 0x40}
 SHAPESHIFT_ALLOWED = 0x2
@@ -28,6 +34,10 @@ PROFESSION_CATEGORY = 11
 GLYPH_LINE = 810
 # The client reads the low 16 bits; no page is above 11.
 PAGE_MASK = 0xFFFF
+
+
+def optional_rows(tables, name):
+    return [] if name in ABSENT_TABLES.get(tables.client, ()) else tables.rows(name)
 
 
 def attribute(misc, index):
@@ -78,9 +88,9 @@ def excluded_by_effects(tables):
 
 
 def flyout_spells(tables):
-    """Mists places no flyout spell. Retail places the flyout of a spell with one attribute; the
-    simulator has no such action, so these spells stay out."""
-    items = {int(row["SpellID"]) for row in tables.rows("SpellFlyoutItem")}
+    """Mists places no flyout spell. The later clients place the flyout of a spell with one
+    attribute; the simulator has no such action, so these spells stay out."""
+    items = {int(row["SpellID"]) for row in optional_rows(tables, "SpellFlyoutItem")}
     if tables.client == "mists":
         return items
     return {
@@ -98,9 +108,9 @@ def placeable_spells(tables):
         spells_of_skill_lines(tables),
         excluded_by_effects(tables),
         flyout_spells(tables),
-        (int(row["SpellID"]) for row in tables.rows("GuildPerkSpells")),
-        (int(row["SourceSpellID"]) for row in tables.rows("Mount")),
-        (int(row["SummonSpellID"]) for row in tables.rows("BattlePetSpecies")),
+        (int(row["SpellID"]) for row in optional_rows(tables, "GuildPerkSpells")),
+        (int(row["SourceSpellID"]) for row in optional_rows(tables, "Mount")),
+        (int(row["SummonSpellID"]) for row in optional_rows(tables, "BattlePetSpecies")),
     )
     return spells
 
@@ -115,7 +125,7 @@ def write_client(client, cache):
     (FOLDER / f"{client}.bin").write_bytes(bits)
     masks = {
         int(row["SpellID"]): int(row["PreferredActionBarMask"]) & PAGE_MASK
-        for row in tables.rows("SpellActionBarPref")
+        for row in optional_rows(tables, "SpellActionBarPref")
     }
     rows = [f"{spell}\t{mask}" for spell, mask in sorted(masks.items())]
     header = tables.header(f"Preferred action bar pages of the {client} client: spell ID, page mask")

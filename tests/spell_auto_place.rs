@@ -1,5 +1,5 @@
 //! A newly learned spell goes to the action bars. See `docs/specs/spell-auto-place.md`.
-#![cfg(any(feature = "client-mists", feature = "client-retail"))]
+#![cfg(not(feature = "client-wrath"))]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -28,6 +28,13 @@ const HELPERS: &str = r#"
             end
         end)
     end
+    function finishIntro(spell, slot)
+        if C_SpellBook and C_SpellBook.SetBarSlotFromIntro then
+            C_SpellBook.SetBarSlotFromIntro(spell, slot)
+        else
+            SetBarSlotFromIntro(slot)
+        end
+    end
     function expect(list, text)
         local found = table.concat(list, " ")
         assert(found == text, "expected '" .. text .. "', got '" .. found .. "'")
@@ -52,10 +59,10 @@ fn a_spell_waits_for_the_intro_in_the_first_empty_slot() {
         expect(changed, "")
         assert(spellAt(2) == nil and spellAt(3) == nil)
 
-        SetBarSlotFromIntro(3)
+        finishIntro(116, 3)
         expect(changed, "3")
         assert(spellAt(2) == nil and spellAt(3) == 116)
-        SetBarSlotFromIntro("2")
+        finishIntro(133, 2)
         expect(changed, "3 2")
         assert(spellAt(2) == 133)
     "#);
@@ -66,12 +73,12 @@ fn a_slot_is_written_from_the_queue_only_once() {
     run(r#"
         clearPageOne()
         A_Admin.LearnSpell(133)
-        SetBarSlotFromIntro(1)
+        finishIntro(133, 1)
         PickupAction(1)
         ClearCursor()
         record()
-        SetBarSlotFromIntro(1)
-        SetBarSlotFromIntro(5)
+        finishIntro(133, 1)
+        finishIntro(133, 5)
         expect(changed, "")
         assert(spellAt(1) == nil and spellAt(5) == nil)
     "#);
@@ -85,7 +92,7 @@ fn a_full_first_page_sends_the_spell_to_the_bottom_left_bar() {
         A_Admin.LearnSpell(133)
         expect(pushed, "133,61,1")
         assert(spellAt(61) == nil)
-        SetBarSlotFromIntro(61)
+        finishIntro(133, 61)
         assert(spellAt(61) == 133)
     "#);
 }
@@ -95,7 +102,8 @@ fn a_full_first_page_sends_the_spell_to_the_bottom_left_bar() {
 fn a_page_that_is_not_shown_gets_the_spell_at_once() {
     run(r#"
         clearPageOne()
-        C_ActionBar.SetActionBarPage(2)
+        local turnTo = C_ActionBar.SetActionBarPage or ChangeActionBarPage
+        turnTo(2)
         record()
         A_Admin.LearnSpell(133)
         expect(pushed, "133,1,1")
@@ -120,14 +128,16 @@ fn a_page_mask_places_the_spell_on_each_of_its_pages() {
     "#);
 }
 
-/// Blacksmithing, Defensive Stance and the mount Brown Horse are not placeable.
+/// Blacksmithing, Defensive Stance, a second rank and the mount Brown Horse are not placeable.
+/// On Era the mount is an item.
 #[test]
 fn some_spells_stay_off_the_bars() {
     run(r#"
         clearPageOne()
         A_Admin.SetActionSlot(40, 116)
         record()
-        for _, spell in ipairs({ 2018, 71, 458 }) do A_Admin.LearnSpell(spell) end
+        for _, spell in ipairs({ 2018, 71, 143 }) do A_Admin.LearnSpell(spell) end
+        if C_MountJournal then A_Admin.LearnSpell(458) end
         A_Admin.LearnSpell(116) -- already on a bar
         expect(pushed, "")
 
@@ -143,7 +153,7 @@ fn some_spells_stay_off_the_bars() {
 }
 
 /// The Retail paladin knows Hammer of Justice from the class catalogue.
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn a_catalogue_spell_is_not_new() {
     run(r#"
@@ -155,6 +165,7 @@ fn a_catalogue_spell_is_not_new() {
     "#);
 }
 
+#[cfg(not(any(feature = "client-ptr", feature = "client-wowforever")))]
 #[test]
 fn set_bar_slot_from_intro_needs_a_number() {
     run(r#"
@@ -163,6 +174,39 @@ fn set_bar_slot_from_intro_needs_a_number() {
             assert(not ok and message:find("Usage: SetBarSlotFromIntro(slot)", 1, true), message)
         end
         assert(not pcall(SetBarSlotFromIntro))
+        SetBarSlotFromIntro("2")
+    "#);
+}
+
+/// The stock UI names the spell and the slot; the slot can differ from the queued one.
+#[cfg(any(feature = "client-ptr", feature = "client-wowforever"))]
+#[test]
+fn the_intro_writes_the_spell_to_the_given_slot() {
+    run(r#"
+        clearPageOne()
+        A_Admin.LearnSpell(133)
+        A_Admin.LearnSpell(116)
+        C_SpellBook.AbortSpellIntro(116)
+        record()
+        finishIntro(116, 4)
+        finishIntro(133, 7)
+        finishIntro(133, 8)
+        expect(changed, "7")
+        assert(spellAt(7) == 133 and not (spellAt(1) or spellAt(4) or spellAt(8)))
+    "#);
+}
+
+/// Heroic Strike belongs to the pages of the three stances, Overpower to Battle Stance.
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn a_forever_spell_goes_to_the_pages_of_its_stances() {
+    run(r#"
+        record()
+        A_Admin.LearnSpell(78)
+        A_Admin.LearnSpell(7384)
+        expect(pushed, "78,73,1 78,85,1 78,97,1 7384,74,2")
+        table.sort(changed)
+        expect(changed, "73 74 85 97")
     "#);
 }
 

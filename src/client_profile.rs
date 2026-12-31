@@ -285,11 +285,13 @@ impl ClientProfile {
         matches!(self, Self::Era | Self::Anniversary)
     }
 
-    /// The client puts a learned spell on the action bars and has the global
-    /// `SetBarSlotFromIntro` (clean room answers 275 and 276). `data/auto_place` has these two.
-    /// The other clients were not checked.
-    pub const fn has_checked_learned_spell_rules(self) -> bool {
-        matches!(self, Self::Mists | Self::Retail)
+    /// The global `SetBarSlotFromIntro(slot)` of the stock intro animation. PTR and Forever have
+    /// `C_SpellBook.SetBarSlotFromIntro(spellID, slot)`; Wrath has no intro animation.
+    pub const fn has_global_spell_intro(self) -> bool {
+        matches!(
+            self,
+            Self::Era | Self::Anniversary | Self::Mists | Self::Retail
+        )
     }
 
     /// The known set, the name list and the book list differ: a mount or a recipe is known and has

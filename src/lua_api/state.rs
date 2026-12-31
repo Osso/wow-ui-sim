@@ -726,7 +726,6 @@ macro_rules! build_empty_sim_state {
             spell_cooldown_categories: HashMap::new(),
             spellbook_auto_cast: HashMap::new(),
             #[cfg(modern_retail_api)]
-            pending_spell_intros: Default::default(),
             spell_intro_queue: Vec::new(),
             #[cfg(feature = "client-ptr")]
             spellbook_low_rank: HashSet::new(),

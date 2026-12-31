@@ -1,4 +1,15 @@
 {
+  "era": {
+    "build": "1.15.9.70003",
+    "spells": 16802,
+    "masks": 0,
+    "SkillLine sha256": "34174f71609dc0d2236b34613bcc5b5d551c74e3f3a5a70994b825545c28baaf",
+    "SkillLineAbility sha256": "5bb0ddce9943379976192bbb3cd6a438db47fd1abc2f642d89de500de19a02b3",
+    "Spell sha256": "455f5cfb4ba633cdb4bb43d4b45e052f5402b4153083b487924384329ce2f9b4",
+    "SpellEffect sha256": "7f61c558042e0f95045dfcdd54f8bd8df8f33fb1e4e05aa0887871c3ffb7b0d1",
+    "SpellMisc sha256": "ba4785728e61aef9df2345035873f444f22d372d4d215b8d64df8abe8d4c40eb",
+    "SpellName sha256": "5ac8f81bc9b8aae4838c40cceb2e97bf5ca461838d9133eb2dd602cc7b0ebdd8"
+  },
   "mists": {
     "build": "5.5.4.70268",
     "spells": 60885,
@@ -15,6 +26,22 @@
     "SpellMisc sha256": "5eb1c7cfdf08974d8d1085c79ba21c86a71cca7f5718e99538bcb436b5465308",
     "SpellName sha256": "b70700fa0e6d0610416ac930e3bc5784ddc26748c96abcf32cb13dfdc76e6c1e"
   },
+  "ptr": {
+    "build": "12.1.7.70493",
+    "spells": 210710,
+    "masks": 154,
+    "BattlePetSpecies sha256": "ae8aea6d94ec128e526c20df1a9f78ffec2e99c6e37469076e484cd1c202a1f7",
+    "GuildPerkSpells sha256": "8df44da148176199199429264d0e3db88323cfbca042fa9850d4d039367d11e1",
+    "Mount sha256": "14206c0b4d3be67c7f9900d0e4e1c62ca16d53bfe0e355f0df27401b873af85d",
+    "SkillLine sha256": "883c81f20df80caf97c49264b6c80370a2049eaad5ff5f3de744ecaa2c79fb45",
+    "SkillLineAbility sha256": "731d27032ed8ec2499e6b35d5d66a142d72cad05db480d90bf720a379b0607c7",
+    "Spell sha256": "3d17ab1ef2795c45ed5037af40644d070177ebba798be839bb146be61ff97768",
+    "SpellActionBarPref sha256": "b4ea2e48537eea9d7bee730504ecf0dcd20904e0c4c4a35c8833dc995215d283",
+    "SpellEffect sha256": "1520313b6e35568297bd321a710fe4ce90ae72b6e786d95a562f928a763c5b40",
+    "SpellFlyoutItem sha256": "132aa3a0edab804eaf29a857ae53aa1f4ea2421810093045182a9eca92eb58ef",
+    "SpellMisc sha256": "a9a55aceff253cfbe064587ec7117d5902213e92b4911a9e85e4870542485a59",
+    "SpellName sha256": "506173317f588e4b0f6adfcd2c84f7267709eb3563c3e84d964563dd3ceff375"
+  },
   "retail": {
     "build": "12.1.5.70783",
     "spells": 209466,
@@ -30,5 +57,20 @@
     "SpellFlyoutItem sha256": "132aa3a0edab804eaf29a857ae53aa1f4ea2421810093045182a9eca92eb58ef",
     "SpellMisc sha256": "5cdbb0c02213d1f933553e150863b39f668c6b13affd18cd71dc476b90f0646f",
     "SpellName sha256": "1b8fcd3546d042f9897ddd2897ff53f7f60c72d5aba9ccf5cfb372134af6226a"
+  },
+  "wowforever": {
+    "build": "1.60.1.70707",
+    "spells": 16902,
+    "masks": 633,
+    "BattlePetSpecies sha256": "4ae1696ba1e3e9ac429d56ae43762fbd5855df79b48a08b655e44c7afdbae7ff",
+    "Mount sha256": "9fbcf1922b39cfb3b7a33611344b2c8eb5e2d0e9da42a8e9e9de58306810c814",
+    "SkillLine sha256": "72715f0f750d222f5e907e84b91dd81f85999a2e901489946b8db1e4adfaaae7",
+    "SkillLineAbility sha256": "9b95719f671226611e35dfb9d0e0e60003b68e0d861fe4fd18638799a3479ae7",
+    "Spell sha256": "b3a1c2a2e7129a78063f6f81dba6c209526aa6ffd78e2f585877eaf05bac9da0",
+    "SpellActionBarPref sha256": "16be267c40ae1233e33c78c5e21254d0d22e504ed2f7ce9cd2e5ad24b8809da8",
+    "SpellEffect sha256": "119652fb66750946d5956592a7144a2159b08839498fc998d3789844141c7eec",
+    "SpellFlyoutItem sha256": "748cbd1460e6fa9756d4d6c03370c711a4f4f46117c23f2ec068f767549923a0",
+    "SpellMisc sha256": "927c6f565353e8922d429899c58e56a12b3a1c1d159acccdc0c7681e407344e5",
+    "SpellName sha256": "f716ca649c3716d33a814decbaa9ce9a1f78e5dd39463760c8731b34eaf48a14"
   }
 }

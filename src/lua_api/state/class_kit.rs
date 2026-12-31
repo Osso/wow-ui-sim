@@ -34,8 +34,7 @@ impl SimState {
     }
 
     /// A trainer and `A_Admin.LearnSpell` add one spell here. It takes the slots of the spells
-    /// that it replaces. Mists and Retail put another new spell in empty slots and get these
-    /// slots back. Returns `None` for a spell that was added before.
+    /// that it replaces. Another new spell goes to empty slots; the result has these slots. Returns `None` for a spell that was added before.
     pub(crate) fn learn_spell(&mut self, spell_id: u32) -> Option<Vec<u32>> {
         // Retail also knows the spells of its class catalogue.
         let was_known = player_knows_spell(self, spell_id);
@@ -157,12 +156,12 @@ mod source {
             .map(|spell| spell.1)
     }
 
-    /// Mists: the spells that the client data puts on the page.
-    #[cfg(feature = "client-mists")]
+    /// The spells that the client data puts on the page.
+    #[cfg(any(feature = "client-mists", feature = "client-wowforever"))]
     use crate::spell_auto_place::has_page as belongs_on;
 
     /// Without page data the page of a form is a copy of the first page.
-    #[cfg(not(feature = "client-mists"))]
+    #[cfg(not(any(feature = "client-mists", feature = "client-wowforever")))]
     fn belongs_on(_spell: u32, _page: u32) -> bool {
         true
     }
@@ -193,16 +192,10 @@ mod source {
             let mut bar = HashMap::new();
             super::fill_page(&mut bar, 1, starter_class_actions(sim));
             // The pages that a form shows.
-            #[cfg(feature = "client-retail")]
             for page in 7..=10 {
                 let spells = starter_class_actions(sim)
                     .filter(|&spell| crate::spell_auto_place::has_page(spell, page));
                 super::fill_page(&mut bar, page, spells);
-            }
-            // Without page data the page of a form is a copy of the first page.
-            #[cfg(feature = "client-ptr")]
-            for page in sim.form_pages() {
-                super::fill_page(&mut bar, page, starter_class_actions(sim));
             }
             return bar;
         }

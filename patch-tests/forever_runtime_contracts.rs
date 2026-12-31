@@ -176,12 +176,12 @@ fn forever_shard_transfer_popup_confirms_current_offer() {
 fn forever_spell_intro_callbacks_consume_pending_spells() {
     let env = crate::common::forever_game_env();
     env.exec(INTRO_CALLBACKS).unwrap();
-    assert!(env.state().borrow().pending_spell_intros.is_empty());
+    assert!(env.state().borrow().spell_intro_queue.is_empty());
 
     // A changed input style applies at the next start of the UI.
     let env = crate::common::forever_game_env_with(crate::common::start_in_gamepad_style);
     env.exec(GAMEPAD_INTRO_CALLBACKS).unwrap();
-    assert!(env.state().borrow().pending_spell_intros.is_empty());
+    assert!(env.state().borrow().spell_intro_queue.is_empty());
 }
 
 const INTRO_CALLBACKS: &str = r#"
@@ -195,9 +195,9 @@ const INTRO_CALLBACKS: &str = r#"
         A_Admin.ClearActionSlot(1)
         complete(853,1)
         assert(not HasAction(1), 'an intro-list miss must not place a spell')
-        for _,row in ipairs({{853,1},{635,2}}) do
+        for _,row in ipairs({{133,1},{116,2}}) do
             A_Admin.ClearActionSlot(row[2])
-            A_Admin.SetPendingSpellIntro(row[1])
+            A_Admin.LearnSpell(row[1])
             complete(row[1],row[2])
             local kind,id=GetActionInfo(row[2])
             assert(kind=='spell' and id==row[1])
@@ -211,10 +211,13 @@ const GAMEPAD_INTRO_CALLBACKS: &str = r#"
         local page = GamepadMainActionBarFrame.PageUnit:GetCurrentPage()
         tracker.iconList = {}
         for slot=1,32 do tracker.iconList[slot]={icon={page=page,pageUnitSlotID=slot}} end
-        for _,spell in ipairs({853,635}) do
-            A_Admin.SetPendingSpellIntro(spell)
-            tracker:OnEvent('SPELL_PUSHED_TO_ACTIONBAR',spell)
-        end
+        local pushed = {}
+        local probe = CreateFrame('Frame')
+        probe:RegisterEvent('SPELL_PUSHED_TO_ACTIONBAR')
+        probe:SetScript('OnEvent', function(_, _, spell, slot) table.insert(pushed, spell..','..slot) end)
+        A_Admin.LearnSpell(133)
+        A_Admin.LearnSpell(116)
+        assert(table.concat(pushed, ' ') == '133,0 116,0', table.concat(pushed, ' '))
     "#;
 
 #[test]

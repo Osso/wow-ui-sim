@@ -324,7 +324,7 @@ impl SimState {
     }
 
     /// The action bar pages of the known forms. INFERRED: page 6 plus the bonus bar offset.
-    #[cfg(not(feature = "client-retail"))]
+    #[cfg(not(feature = "retail-12-1-5"))]
     pub(super) fn form_pages(&self) -> impl Iterator<Item = u32> + '_ {
         self.form_spells()
             .filter_map(source::bar_offset)

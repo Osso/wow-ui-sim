@@ -44,8 +44,8 @@ pub struct SpellBookItemAutoCast {
     pub auto_cast_enabled: bool,
 }
 
-#[cfg(modern_retail_api)]
-pub(crate) mod intro;
+#[cfg(ptr_forever_api)]
+mod intro;
 #[cfg(feature = "client-wowforever")]
 mod low_rank;
 
@@ -61,14 +61,8 @@ pub(crate) fn register_c_spell_book(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(modern_retail_api)]
     register_profile_spell_queries(state, table_ref)?;
     register_spell_flyout_queries(state, table_ref)?;
-    #[cfg(modern_retail_api)]
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Ptr
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
-        intro::register(state, table_ref)?;
-    }
+    #[cfg(ptr_forever_api)]
+    intro::register(state, table_ref)?;
     #[cfg(feature = "client-mists")]
     crate::c_api::legacy_spell_book::register_legacy_spell_book_globals(state)?;
     Ok(())

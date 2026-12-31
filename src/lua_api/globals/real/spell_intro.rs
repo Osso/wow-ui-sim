@@ -1,4 +1,4 @@
-//! The global `SetBarSlotFromIntro(slot)` of Mists and Retail. The stock `IconIntroAnimation.lua`
+//! The global `SetBarSlotFromIntro(slot)` of Era, Mists and Retail. The stock `IconIntroAnimation.lua`
 //! calls it at the end of its animation. See `docs/specs/spell-auto-place.md`.
 
 use crate::c_api::helpers::parse_numeric_string;
