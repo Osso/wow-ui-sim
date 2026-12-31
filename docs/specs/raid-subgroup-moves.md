@@ -1,6 +1,6 @@
 # Raid subgroup changes
 
-VERIFIED: selected Forever `Blizzard_RaidUI.toc:2,5–7` and Retail `Blizzard_RaidUI_Mainline.toc:2–6` select Mainline Raid UI. Their `Mainline/Blizzard_RaidUI.lua:601,607` and `600,606` call `SwapRaidSubgroup` and `SetRaidSubgroup`, respectively. Neither legacy name occurs in either pinned generated documentation inventory. Forever `Blizzard_FrameXMLBase/Shared/Constants.lua:2–3` defines eight subgroups with five members each.
+VERIFIED: selected Forever `Blizzard_RaidUI.toc:2,5–7` and Retail `Blizzard_RaidUI_Mainline.toc:2–6` select Mainline Raid UI. Their `Mainline/Blizzard_RaidUI.lua:601,607` and `600,606` call `SwapRaidSubgroup` and `SetRaidSubgroup`, respectively. Neither legacy name occurs in either pinned generated documentation inventory. Forever `Blizzard_FrameXMLBase/Shared/Constants.lua:2–3` defines eight subgroups with five members each. The `Blizzard_RaidUI` of Wrath, Mists, Era and Anniversary calls both functions too, so every client has them.
 
 ## What it must do
 
