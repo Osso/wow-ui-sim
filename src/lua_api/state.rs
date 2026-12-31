@@ -1021,6 +1021,7 @@ macro_rules! build_empty_sim_state {
             xml_intrinsics: HashMap::new(),
             toc_file_locations: HashMap::new(),
             runtime_addon_diagnostics: LoadDiagnostics::default(),
+            on_demand_saved_variables: None,
             visibility_queue: Default::default(),
             attribute_permissions: Default::default(),
             anim_sync_times: $collections.anim_sync_times,

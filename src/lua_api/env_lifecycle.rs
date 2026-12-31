@@ -140,12 +140,21 @@ impl WowLuaEnv {
 
     fn save_final_session(
         &self,
-        saved_vars: &Option<SavedVariablesManager>,
+        saved_vars: &mut Option<SavedVariablesManager>,
     ) -> Result<Option<String>> {
         let exclusions = self.fire_shutdown_and_collect_exclusions(true)?;
-        match saved_vars {
-            Some(manager) => Ok(self.save_healthy_addons(manager, &exclusions)?.unsaved),
-            None => Ok(None),
+        let Some(manager) = saved_vars else {
+            return Ok(None);
+        };
+        self.collect_on_demand_addons(manager);
+        Ok(self.save_healthy_addons(manager, &exclusions)?.unsaved)
+    }
+
+    /// Give the addons that loaded during the game to the manager of the session.
+    pub(super) fn collect_on_demand_addons(&self, manager: &mut SavedVariablesManager) {
+        if let Some(loaded) = &mut self.state.borrow_mut().on_demand_saved_variables {
+            let next = loaded.for_on_demand_addons();
+            manager.absorb(std::mem::replace(&mut **loaded, next));
         }
     }
 
@@ -271,6 +280,7 @@ impl WowLuaEnv {
         let Some(manager) = saved_vars else {
             return Ok(false);
         };
+        self.collect_on_demand_addons(manager);
         let Ok(exclusions) = exclusions else {
             manager.discard_lua_environment();
             return Ok(false);

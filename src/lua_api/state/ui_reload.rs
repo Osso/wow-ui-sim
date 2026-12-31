@@ -125,6 +125,7 @@ impl SimState {
         self.global_publications.clear();
         self.secure_global_publications.clear();
         self.pending_nested_addon_diagnostics.clear();
+        self.on_demand_saved_variables = None;
         self.console_output.clear();
     }
 

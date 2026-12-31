@@ -302,11 +302,11 @@ fn load_runtime_addon_files(
     toc: &crate::toc::TocFile,
 ) -> Result<crate::loader::LoadResult, LoadError> {
     if !toc.loads_as_blizzard_code() {
-        return crate::loader::load_addon_from_toc(loader_env, toc);
+        return crate::loader::load_addon_on_demand(loader_env, toc);
     }
 
     let saved_taints = crate::lua_api::taint::clear_active_stack_taint(state);
-    let result = crate::loader::load_addon_from_toc(loader_env, toc);
+    let result = crate::loader::load_addon_on_demand(loader_env, toc);
     crate::lua_api::taint::restore_active_stack_taint(state, saved_taints);
     result
 }

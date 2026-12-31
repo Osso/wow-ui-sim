@@ -30,11 +30,15 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crate::lua_api::methods::{borrow_state_mut, call_function_state};
+use crate::lua_api::methods::{
+    borrow_state_mut, call_function_state, create_table, registry_table_or_create, table_get,
+    table_set,
+};
 use rilua::LuaApiMut;
 use rilua::Val;
+use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
-use rilua::vm::table::Table;
+use rilua::vm::string::LuaString;
 
 use crate::edit_mode_store::{EditModeCopyPaths, EditModeStorage};
 use sim_edit_mode::{AbsentCaches, CacheText, ImportProblems, LayoutSnapshot};
@@ -126,8 +130,11 @@ impl WtfConfig {
     }
 }
 
+/// Registry table: addon name to its loaded values that addon code can clobber.
+const LOADED_VALUES_REGISTRY_KEY: &str = "__saved_variables_loaded_values";
+
 /// Result of resolving one addon's account or character input in this VM.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 enum LoadResult {
     Loaded,
     MissingImport,
@@ -152,7 +159,6 @@ pub struct SavedVariablesManager {
     registered: HashMap<String, Vec<String>>,
     registered_per_char: HashMap<String, Vec<String>>,
     wtf_config: Option<WtfConfig>,
-    loaded_values: HashMap<String, Vec<(String, Val)>>,
     reload_saved_addons: std::collections::HashSet<String>,
     max_load_bytes: Option<u64>,
     load_results: HashMap<(String, bool), LoadResult>,
@@ -187,7 +193,6 @@ impl SavedVariablesManager {
             registered: HashMap::new(),
             registered_per_char: HashMap::new(),
             wtf_config: None,
-            loaded_values: HashMap::new(),
             reload_saved_addons: std::collections::HashSet::new(),
             max_load_bytes: max_load_bytes_from_env(),
             load_results: HashMap::new(),
@@ -241,6 +246,41 @@ impl SavedVariablesManager {
         })
     }
 
+    /// A manager with the same inputs and storage, for addons that load during the game.
+    /// Its owner adds their declarations with `absorb` before it saves.
+    pub(crate) fn for_on_demand_addons(&self) -> Self {
+        Self {
+            storage_dir: self.storage_dir.clone(),
+            character_name: self.character_name.clone(),
+            realm_name: self.realm_name.clone(),
+            registered: HashMap::new(),
+            registered_per_char: HashMap::new(),
+            wtf_config: self.wtf_config.clone(),
+            reload_saved_addons: self.reload_saved_addons.clone(),
+            max_load_bytes: self.max_load_bytes,
+            load_results: self.load_results.clone(),
+            prefer_session_storage: self.prefer_session_storage,
+            edit_mode_storage: EditModeStorage::Off,
+            edit_mode_snapshot: None,
+        }
+    }
+
+    /// Take the declarations of `loaded` and the results of their inputs.
+    pub(crate) fn absorb(&mut self, loaded: Self) {
+        for ((addon, per_character), result) in loaded.load_results {
+            let declarations = if per_character {
+                &loaded.registered_per_char
+            } else {
+                &loaded.registered
+            };
+            if declarations.contains_key(&addon) {
+                self.load_results.insert((addon, per_character), result);
+            }
+        }
+        self.registered.extend(loaded.registered);
+        self.registered_per_char.extend(loaded.registered_per_char);
+    }
+
     /// Forget VM handles and declarations; the fresh addon graph registers them again.
     #[cfg(test)]
     pub(crate) fn retire_lua_environment(&mut self) {
@@ -280,7 +320,6 @@ impl SavedVariablesManager {
         });
         self.registered.clear();
         self.registered_per_char.clear();
-        self.loaded_values.clear();
     }
 
     #[cfg(feature = "client-wrath")]
@@ -463,7 +502,11 @@ impl SavedVariablesManager {
         saved_vars_per_char: &[String],
     ) -> crate::Result<()> {
         let result = self.load_declared_scopes(state, addon_name, saved_vars, saved_vars_per_char);
-        self.remember_loaded_values(state, addon_name, saved_vars, saved_vars_per_char);
+        remember_loaded_values(
+            state,
+            addon_name,
+            saved_vars.iter().chain(saved_vars_per_char),
+        );
         result
     }
 
@@ -503,16 +546,23 @@ impl SavedVariablesManager {
 
     /// Restore saved-variable globals that addon top-level code clobbered with
     /// an empty table after the persisted value had already loaded.
-    pub fn restore_clobbered_globals(&mut self, state: &mut LuaState, addon_name: &str) -> usize {
-        let Some(values) = self.loaded_values.get(addon_name).cloned() else {
+    pub fn restore_clobbered_globals(state: &mut LuaState, addon_name: &str) -> usize {
+        let addons = registry_table_or_create(state, LOADED_VALUES_REGISTRY_KEY);
+        let Val::Table(values) = table_get(state, addons, addon_name) else {
             return 0;
         };
+        table_set(state, addons, addon_name, Val::Nil);
+        let entries = state
+            .gc
+            .tables
+            .get(values)
+            .map_or_else(Vec::new, |values| values.hash_entries());
 
         let mut restored = 0;
-        for (name, loaded_value) in values {
-            let current_value = get_global(state, &name);
-            if should_restore_clobbered_value(state, loaded_value, current_value) {
-                set_global(state, &name, loaded_value);
+        for (name, loaded_value) in entries {
+            let Val::Str(name) = name else { continue };
+            if table_is_empty(state, global_value(state, name)) {
+                set_global_value(state, name, loaded_value);
                 restored += 1;
             }
         }
@@ -664,21 +714,6 @@ impl SavedVariablesManager {
             self.registered_per_char
                 .insert(addon_name.to_string(), saved_vars_per_char.to_vec());
         }
-    }
-
-    fn remember_loaded_values(
-        &mut self,
-        state: &mut LuaState,
-        addon_name: &str,
-        saved_vars: &[String],
-        saved_vars_per_char: &[String],
-    ) {
-        let values = saved_vars
-            .iter()
-            .chain(saved_vars_per_char.iter())
-            .map(|name| (name.clone(), get_global(state, name)))
-            .collect();
-        self.loaded_values.insert(addon_name.to_string(), values);
     }
 
     fn load_registered_scope(
@@ -969,8 +1004,37 @@ fn cache_text(file: &Result<Option<String>, String>) -> CacheText<'_> {
     }
 }
 
+/// Keep the loaded values that `restore_clobbered_globals` can restore. The registry holds
+/// them, because addon code can run a collection after it replaced the global.
+fn remember_loaded_values<'a>(
+    state: &mut LuaState,
+    addon_name: &str,
+    names: impl Iterator<Item = &'a String>,
+) {
+    let mut restorable = Vec::new();
+    for name in names {
+        let value = get_global(state, name);
+        if can_restore_clobbered_value(state, value) {
+            restorable.push((name, value));
+        }
+    }
+    if restorable.is_empty() {
+        return;
+    }
+    let addons = registry_table_or_create(state, LOADED_VALUES_REGISTRY_KEY);
+    let values = create_table(state);
+    table_set(state, addons, addon_name, values);
+    for (name, value) in restorable {
+        table_set(state, values, name, value);
+    }
+}
+
 fn get_global(state: &mut LuaState, name: &str) -> Val {
     let key = state.gc.intern_string(name.as_bytes());
+    global_value(state, key)
+}
+
+fn global_value(state: &LuaState, key: GcRef<LuaString>) -> Val {
     state
         .gc
         .tables
@@ -987,13 +1051,15 @@ fn log_input_failure(addon: &str, message: &str) {
 
 fn set_global(state: &mut LuaState, name: &str, value: Val) {
     let key = state.gc.intern_string(name.as_bytes());
+    set_global_value(state, key, value);
+}
+
+fn set_global_value(state: &mut LuaState, key: GcRef<LuaString>, value: Val) {
     if let Some(globals) = state.gc.tables.get_mut(state.global) {
         let _ = globals.raw_set(Val::Str(key), value, &state.gc.string_arena);
     }
-}
-
-fn create_empty_table(state: &mut LuaState) -> Val {
-    Val::Table(state.gc.alloc_table(Table::new()))
+    // An addon that loads during the game writes while a collection can be in progress.
+    state.gc.barrier_back(state.global);
 }
 
 fn table_has_entries(state: &LuaState, value: Val) -> bool {
@@ -1007,14 +1073,12 @@ fn table_has_entries(state: &LuaState, value: Val) -> bool {
     table.array_slice().iter().any(|value| !value.is_nil()) || !table.hash_entries().is_empty()
 }
 
-fn should_restore_clobbered_value(state: &LuaState, loaded_value: Val, current_value: Val) -> bool {
+fn can_restore_clobbered_value(state: &LuaState, loaded_value: Val) -> bool {
     // GTFO-style saved variables carry a schema marker and are sometimes
     // reset to `{}` by top-level addon code before VARIABLES_LOADED.
     // Require the marker so huge addon-managed caches are not rehydrated
     // after an intentional empty-table reset.
-    table_has_entries(state, loaded_value)
-        && table_has_string_key(state, loaded_value, b"DataCode")
-        && table_is_empty(state, current_value)
+    table_has_string_key(state, loaded_value, b"DataCode")
 }
 
 fn table_has_string_key(state: &LuaState, value: Val, key: &[u8]) -> bool {
@@ -1047,7 +1111,7 @@ fn seed_missing_globals(state: &mut LuaState, variable_names: &[String]) {
         if already_present {
             continue;
         }
-        let empty_table = create_empty_table(state);
+        let empty_table = create_table(state);
         set_global(state, variable_name, empty_table);
     }
 }

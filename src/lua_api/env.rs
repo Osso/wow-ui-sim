@@ -396,6 +396,7 @@ impl WowLuaEnv {
             #[cfg(not(feature = "client-wrath"))]
             self.save_before_reload(saved_vars)?;
         } else if let Some(manager) = saved_vars {
+            self.collect_on_demand_addons(manager);
             manager.discard_lua_environment();
         }
         self.state.borrow_mut().session_lifecycle =
