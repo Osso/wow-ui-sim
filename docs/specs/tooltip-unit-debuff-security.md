@@ -24,7 +24,7 @@ Cached Retail `Blizzard_APIDocumentationGenerated/TooltipInfoDocumentation.lua` 
 
 ### Unchanged public builder convention — not access/secrecy parity
 
-- [x] A selected row uses existing builder output: UnitAura type, selected host name, three lines (SpellName, hardcoded `1 hr`, wrapped nonempty SpellDescription), semantic public RGBA channels. DTO keys/values remain public under the current simulator convention only. Fresh DTO/lines/line tables do not alias other results.
+- [x] A selected row uses existing builder output: UnitAura type, selected host name, three [aura rows](tooltip-aura-lines.md) (SpellName, wrapped nonempty SpellDescription, the time that is left), semantic public RGBA channels. DTO keys/values remain public under the current simulator convention only. Fresh DTO/lines/line tables do not alias other results.
 - [x] Preserve host icon135987 through read-only calls. The unchanged builder publishes **no icon field**; tests assert its absence, not invented icon output. All records use spell19750 and duration/expiration3600; no dynamic duration or description parity credit.
 
 Explicit host fixture (all records share spell19750/icon135987):
@@ -50,7 +50,7 @@ Shared instance201 across units and distinct names distinguish requested state f
 - `tests/tooltip_unit_debuff_security.rs`: new Retail12.0.5-gated public API fixtures/authentic VM roots; existing grouped integration automatic discovery, no Cargo target.
 - `src/lua_api/globals/missing_surface/tooltip_info/probes.rs`: existing empty indexed Debuff provider/body preserved below `retail-12-0-5`, excluded from modern builds.
 - `src/lua_api/globals/missing_surface/tooltip_info/mod.rs`: modern indexed provider registration and renamed `tooltip_for_selected_indexed_aura` bridge to the unchanged builder; the older registration is gone.
-- `src/lua_api/globals/missing_surface/tooltip_info/spell.rs`: unchanged selected-aura DTO builder, no icon output and hardcoded duration line.
+- `src/lua_api/globals/missing_surface/tooltip_info/aura_lines.rs`: selected-aura DTO builder, no icon output.
 - `src/lua_api/globals/auras.rs`: existing visibility/filter/source helpers, unchanged.
 - `src/c_api/c_tooltip_info_indexed_aura.rs` (renamed from B79's `c_tooltip_info_unit_buff.rs`) and `src/c_api/mod.rs`: shared modern Buff/Debuff authentication, strict parsers and filtered positive 1-based selection, parameterized only by API name and existing `AuraFilter`. All original arguments authenticate before any parsing; all validation precedes lookup/domain misses. Debuff defaults nil to HARMFUL, reads harmful `player.buffs`/requested party `debuffs`, enforces polarity and existing blocked/source filters, and excludes fabricated target records. Other unsupported tokens miss via existing helpers. Buff's helpful default/polarity, lookup, validation/error context and builder are preserved; 18 refreshed Buff preservation controls independently accepted707.
 
