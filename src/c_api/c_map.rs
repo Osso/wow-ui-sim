@@ -36,6 +36,7 @@
 //! - `C_Map.RequestPreloadMap(uiMapID)` — queues map art + overlay textures.
 
 use super::helpers::{ensure_namespace, set_table_array};
+use super::number_argument::{NumberKind, number_or_reason};
 use crate::lua_api::globals::unit_api::{active_group_member_index, canonical_unit};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, create_table_with_capacity,
@@ -629,7 +630,10 @@ fn c_map_get_map_display_info(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn c_map_get_map_info(state: &mut LuaState) -> LuaResult<u32> {
-    let ui_map_id = read_scalar_map_id(state)?;
+    const USAGE: &str = "Usage: local info = C_Map.GetMapInfo(uiMapID)";
+    let ui_map_id = number_or_reason(state, 1, NumberKind::Int32, USAGE)
+        .map_err(|reason| rilua::stdlib::arg_error(state, 1, &reason))?
+        .trunc() as i32;
     let map = borrow_state(state)?.maps.get(&ui_map_id).cloned();
     let details = match map {
         Some(map) => push_map_details_table(state, &map),
