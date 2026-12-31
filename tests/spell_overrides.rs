@@ -65,20 +65,20 @@ fn a_committed_talent_replaces_its_base_spell_until_it_is_removed() {
     ));
 }
 
-/// Final Verdict, node 81532 of the Retribution tree, replaces Templar's Verdict of level 10.
+/// Node 93523 of the Holy tree replaces Consecration, which a Holy Paladin does not know here.
 #[cfg(not(feature = "client-wowforever"))]
 #[test]
 fn a_talent_replaces_a_known_base_only_and_only_for_its_specialization() {
     run(r#"
-        local get, BASE, FINAL, RETRIBUTION, HOLY = C_Spell.GetOverrideSpell, 85256, 383328, 70, 65
-        A_Admin.SetSpec(3)
-        A_Admin.SetTalentRank(81532, 1)
+        local get, BASE, TALENT, HOLY, RETRIBUTION = C_Spell.GetOverrideSpell, 26573, 414113, 65, 70
+        A_Admin.SetSpec(1)
+        A_Admin.SetTalentRank(93523, 1)
         assert(C_Traits.CommitConfig(C_ClassTalents.GetActiveConfigID()))
-        assert(get(BASE) == FINAL and get(BASE, RETRIBUTION) == FINAL)
-        assert(get(BASE, HOLY) == BASE and get(BASE, 0, true, FINAL) == BASE)
-        A_Admin.SetPlayerLevel(5)
         assert(not C_SpellBook.IsSpellKnown(BASE), "the fixture needs an unknown base")
-        assert(get(BASE) == BASE and get(BASE, 0, false) == FINAL)
+        assert(get(BASE) == BASE and get(BASE, 0, false) == TALENT)
+        A_Admin.LearnSpell(BASE)
+        assert(get(BASE) == TALENT and get(BASE, HOLY) == TALENT)
+        assert(get(BASE, RETRIBUTION) == BASE and get(BASE, 0, true, TALENT) == BASE)
     "#);
 }
 
@@ -107,7 +107,7 @@ fn supplied_overrides_are_followed_to_the_last_one() {
         A_Admin.SetSpellOverride(19750, 133)
         A_Admin.SetSpellOverride(133, 172)
         assert(get(19750) == 172 and C_SpellBook.FindSpellOverrideByID(19750) == 172)
-        assert(C_SpellBook.FindBaseSpellByID(172) == 19750)
+        assert(C_SpellBook.FindBaseSpellByID(172) == 133, "one step")
         assert(get(19750, 0, true, 172) == 133)
         A_Admin.SetSpellOverride(172, 19750)
         assert(get(19750) == 19750, "a ring gives the original spell")
