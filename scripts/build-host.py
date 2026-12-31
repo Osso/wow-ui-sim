@@ -26,6 +26,7 @@ SOURCE_DIRS = (
     "native",
     "iced-dynamic",
     "iced-wgpu-patched",
+    "iced-winit-patched",
     "xtask",
     "tests",
 )

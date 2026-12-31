@@ -26,7 +26,8 @@ const BANK_TYPE_IDS: [i32; 3] = [0, 1, 2];
 /// the empty simulator world, not an inferred native account or character.
 #[derive(Debug, Default)]
 pub struct StartupInputs {
-    pub cursor_visible: bool,
+    /// `HideCursor` ran after the last `ShowCursor`.
+    pub cursor_hidden: bool,
     pub ping_enabled: bool,
     pub purchasable_bank_types: HashSet<i32>,
     pub bank_locked_reasons: HashMap<i32, i32>,
@@ -275,7 +276,7 @@ fn preferred_datacenter_localities(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn cursor_visible(state: &mut LuaState) -> LuaResult<u32> {
-    let visible = borrow_state(state)?.forever_startup.cursor_visible;
+    let visible = !borrow_state(state)?.forever_startup.cursor_hidden;
     state.push(Val::Bool(visible));
     Ok(1)
 }

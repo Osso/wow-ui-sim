@@ -29,7 +29,7 @@ mod rebuild;
 mod textures;
 
 #[cfg(test)]
-mod test_support;
+pub(super) mod test_support;
 
 use draw_log::{DrawLogMetrics, log_draw_metrics};
 use mouse_events::handle_mouse_event;
@@ -60,6 +60,10 @@ impl shader::Program<Message> for &App {
             Event::Window(window::Event::Unfocused | window::Event::Closed) => Some(
                 shader::Action::publish(Message::CanvasEvent(CanvasMessage::MouseLeave)),
             ),
+            Event::Window(window::Event::Rescaled(scale)) => {
+                self.system_pointer.window_scale.set(*scale);
+                None
+            }
             _ => None,
         }
     }
@@ -80,7 +84,7 @@ impl shader::Program<Message> for &App {
         cursor: mouse::Cursor,
     ) -> mouse::Interaction {
         if cursor.position_in(bounds).is_some() {
-            mouse::Interaction::Hidden
+            self.game_pointer()
         } else {
             mouse::Interaction::default()
         }

@@ -724,8 +724,9 @@ fn mouse_move_ignores_pending_texture_redraw_when_nothing_visual_changed() {
     );
 }
 
+/// The system pointer carries the held icon.
 #[test]
-fn mouse_move_with_cursor_item_still_requests_redraw() {
+fn mouse_move_with_cursor_item_requests_no_redraw() {
     let mut app = build_test_app(ScreenKind::Game);
     app.strata_dirty.set(0);
     app.textures_pending.set(false);
@@ -736,18 +737,8 @@ fn mouse_move_with_cursor_item_still_requests_redraw() {
     }
 
     let task = app.handle_canvas_event(CanvasMessage::MouseMove(iced::Point::new(10.0, 10.0)));
-    let action = pollster::block_on(async {
-        iced_runtime::task::into_stream(task)
-            .expect("cursor item movement should request a redraw")
-            .next()
-            .await
-            .expect("task should emit a redraw action")
-    });
 
-    assert!(
-        matches!(action, Action::Window(WindowAction::RedrawAll)),
-        "cursor-carried overlay still needs to follow mouse movement"
-    );
+    assert!(iced_runtime::task::into_stream(task).is_none());
 }
 
 #[test]

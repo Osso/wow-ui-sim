@@ -10,11 +10,11 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::screen::ScreenKind;
 use wow_ui_sim::texture::TextureManager;
 
-pub(super) fn build_test_app() -> App {
+pub(in crate::iced_app) fn build_test_app() -> App {
     build_test_app_with_addons(None)
 }
 
-pub(super) fn build_test_app_with_addons(addons_path: Option<&Path>) -> App {
+pub(in crate::iced_app) fn build_test_app_with_addons(addons_path: Option<&Path>) -> App {
     let env = Rc::new(RefCell::new(
         WowLuaEnv::new().expect("Failed to create Lua environment"),
     ));

@@ -98,6 +98,7 @@ pub(crate) mod configuration_warnings;
 pub(crate) mod console_presentation;
 pub mod container_legacy;
 pub mod cursor_model;
+pub(crate) mod cursor_picture;
 pub(crate) mod cursor_presentation;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod dangerous_scripts;

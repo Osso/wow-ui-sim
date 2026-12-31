@@ -11,6 +11,7 @@ use crate::render::shader::primitive::{
 };
 use crate::render::texture::UI_SCALE;
 use crate::render::{GpuBcTextureData, GpuTextureData, QuadBatch};
+use wow_ui_sim::lua_api::cursor_picture;
 use wow_ui_sim::widget::{Frame, FrameStrata};
 
 use super::super::app::App;
@@ -104,15 +105,24 @@ impl App {
         let mut overlay = QuadBatch::new();
         self.append_debug_overlay(&mut overlay);
         self.append_hover_highlight(&mut overlay);
-        if let Some(pos) = self.cursor_overlay_position() {
-            self.append_cursor_item_icon(&mut overlay, pos);
-            const CURSOR_SIZE: f32 = 32.0;
+        overlay
+    }
+
+    /// The pointer for a screenshot. In the window it is the pointer of the system.
+    pub(crate) fn build_cursor_overlay(&self) -> QuadBatch {
+        let mut overlay = QuadBatch::new();
+        let Some(pos) = self.cursor_overlay_position() else {
+            return overlay;
+        };
+        // One pixel of the scene is one pixel of the picture.
+        let Some(picture) = cursor_picture(&self.env.borrow().state().borrow(), 1.0) else {
+            return overlay;
+        };
+        let size = picture.size as f32;
+        for path in &picture.paths {
             overlay.push_textured_path(
-                Rectangle::new(
-                    Point::new(pos.x, pos.y),
-                    Size::new(CURSOR_SIZE, CURSOR_SIZE),
-                ),
-                r"Interface\Cursor\Point",
+                Rectangle::new(pos, Size::new(size, size)),
+                path,
                 [1.0, 1.0, 1.0, 1.0],
                 wow_ui_sim::render::BlendMode::Alpha,
             );
@@ -369,65 +379,6 @@ impl App {
         let env = self.env.borrow();
         let state = env.state().borrow();
         append_hover_highlight(quads, &state.widgets, hovered_id);
-    }
-
-    /// Render the spell icon attached to the cursor when dragging.
-    fn append_cursor_item_icon(&self, overlay: &mut QuadBatch, pos: Point) {
-        let env = self.env.borrow();
-        let state = env.state().borrow();
-        let Some(spell_id) = state
-            .cursor_item
-            .as_ref()
-            .and_then(|cursor| cursor_spell_icon_id(cursor, &state.talents.node_selections))
-        else {
-            return;
-        };
-        let Some(icon) = wow_ui_sim::spell_lookup::get_spell_icon(spell_id) else {
-            return;
-        };
-        let Some(path) = wow_ui_sim::manifest_interface_data::get_texture_path(icon) else {
-            return;
-        };
-        let tex_path = format!("Interface\\{}", path.replace('/', "\\"));
-
-        const ICON_SIZE: f32 = 32.0;
-        let icon_bounds = Rectangle::new(
-            Point::new(pos.x - ICON_SIZE * 0.5, pos.y - ICON_SIZE * 0.5),
-            Size::new(ICON_SIZE, ICON_SIZE),
-        );
-        overlay.push_textured_path(
-            icon_bounds,
-            &tex_path,
-            [1.0, 1.0, 1.0, 1.0],
-            wow_ui_sim::render::BlendMode::Alpha,
-        );
-    }
-}
-
-fn cursor_spell_icon_id(
-    cursor: &wow_ui_sim::lua_api::state::CursorInfo,
-    node_selections: &std::collections::HashMap<u32, u32>,
-) -> Option<u32> {
-    use wow_ui_sim::lua_api::state::CursorInfo;
-    match cursor {
-        CursorInfo::Action { spell_id, .. }
-        | CursorInfo::Spell { spell_id }
-        | CursorInfo::PetAction { spell_id, .. }
-        | CursorInfo::Mount { spell_id, .. } => Some(*spell_id),
-        CursorInfo::Talent { talent_id, .. } => {
-            let selected_entry_id = node_selections.get(talent_id).copied();
-            wow_ui_sim::c_api::spell_id_for_talent(*talent_id, selected_entry_id)
-        }
-        CursorInfo::Item { .. }
-        | CursorInfo::ActionBar { .. }
-        | CursorInfo::Macro { .. }
-        | CursorInfo::Money { .. }
-        | CursorInfo::EquipmentSet { .. }
-        | CursorInfo::Currency { .. }
-        | CursorInfo::BattlePet { .. }
-        | CursorInfo::StablePet { .. }
-        | CursorInfo::VirtualItem { .. }
-        | CursorInfo::TransmogOutfit { .. } => None,
     }
 }
 

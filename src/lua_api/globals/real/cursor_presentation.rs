@@ -7,7 +7,7 @@
 //! native evidence reused here. Forever-specific parity is INFERRED.
 use crate::c_api::item_location::{ItemSlot, read_numeric_item_slot};
 use crate::client_profile::{ACTIVE, ClientProfile};
-use crate::lua_api::globals::real::cursor_model;
+use crate::lua_api::globals::real::{cursor_model, cursor_picture};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, val_to_string};
 use crate::lua_api::state::ItemLocationData;
@@ -16,16 +16,18 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
 const POINT: u8 = 1;
+const CAST: u8 = 2;
 pub(crate) const BUY: u8 = 3;
-const INSPECT: u8 = 7;
 pub(crate) const REPAIR: u8 = 17;
 /// The error members of the documented `Cursormode` (`CursorConstDocumentation.lua`) come one number later
 /// on PTR and Forever, which have `GamepadInteractCursor`.
 const ERROR_SHIFT: u8 = matches!(ACTIVE, ClientProfile::Ptr | ClientProfile::WowForever) as u8;
-const CAST_ERROR: u8 = 48 + ERROR_SHIFT;
-pub(crate) const UNABLE_BUY: u8 = 49 + ERROR_SHIFT;
+/// From a member to its error member.
+pub(super) const ERROR_OFFSET: u8 = 46 + ERROR_SHIFT;
+const CAST_ERROR: u8 = CAST + ERROR_OFFSET;
+pub(crate) const UNABLE_BUY: u8 = BUY + ERROR_OFFSET;
 /// The last member of `Cursormode`.
-const CUSTOM: u8 = 91 + ERROR_SHIFT;
+pub(super) const CUSTOM: u8 = 91 + ERROR_SHIFT;
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "SetCursor", set_cursor)?;
@@ -93,7 +95,11 @@ pub(crate) fn display(state: &mut LuaState, selector: u8) -> LuaResult<()> {
     {
         let mut sim = borrow_state_mut(state)?;
         let cursor = &mut sim.cursor_storage;
-        if selector == CUSTOM || cursor.presentation_display == selector {
+        if selector == CUSTOM {
+            return Ok(());
+        }
+        cursor.presentation_custom = None;
+        if cursor.presentation_display == selector {
             return Ok(());
         }
         cursor.presentation_display = selector;
@@ -240,19 +246,15 @@ fn set_cursor(state: &mut LuaState) -> LuaResult<u32> {
         _ => None,
     }
     .ok_or_else(|| rilua::runtime_error("Usage: local result = SetCursor([name])"))?;
-    let selector = match name.to_ascii_uppercase().as_str() {
-        "POINT_CURSOR" => Some(POINT),
-        "BUY_CURSOR" => Some(BUY),
-        // INFERRED: the selector that WM86 gives an unaffordable buyback item.
-        "BUY_ERROR_CURSOR" => Some(UNABLE_BUY),
-        "INSPECT_CURSOR" => Some(INSPECT),
-        "REPAIR_CURSOR" => Some(REPAIR),
-        _ => None,
-    };
-    if let Some(selector) = selector {
-        display(state, selector)?;
+    match cursor_picture::selector_by_name(&name) {
+        Some(selector) => display(state, selector)?,
+        // Any other text is the file of a picture. UNKNOWN: whether it gives CURSOR_CHANGED.
+        None => {
+            let mut sim = borrow_state_mut(state)?;
+            sim.cursor_storage.presentation_custom = Some(name);
+            sim.cursor_storage.presentation_display = CUSTOM;
+        }
     }
-    // EMULATED: unknown custom-cursor asset behavior retains the existing true result.
     state.push(Val::Bool(true));
     Ok(1)
 }

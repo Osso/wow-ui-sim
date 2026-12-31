@@ -180,6 +180,7 @@ pub struct App {
     pub(crate) strata_dirty: std::cell::Cell<u16>,
     /// True when texture loading was capped and more textures are pending.
     pub(crate) textures_pending: std::cell::Cell<bool>,
+    pub(crate) system_pointer: super::system_pointer::SystemPointer,
     /// Persistent queue of normalized pending texture paths (draw/tick shared).
     pub(crate) pending_texture_path_queue: RefCell<VecDeque<String>>,
     /// Membership set for `pending_texture_path_queue`.
@@ -346,6 +347,7 @@ macro_rules! app_from_initial_state {
                 (1u16 << wow_ui_sim::widget::FrameStrata::COUNT) - 1,
             ),
             textures_pending: std::cell::Cell::new(false),
+            system_pointer: super::system_pointer::SystemPointer::new(),
             pending_texture_path_queue: RefCell::new(VecDeque::new()),
             pending_texture_path_set: RefCell::new(FxHashSet::default()),
             strata_pending_texture_requests: RefCell::new(std::array::from_fn(|_| {
@@ -433,8 +435,11 @@ impl App {
             app.completion = completion;
         }
 
+        let window_scale = window::oldest()
+            .and_then(window::scale_factor)
+            .map(Message::WindowScale);
         let Some((width, height)) = window_size else {
-            return (app, Task::none());
+            return (app, window_scale);
         };
         app.fixed_display_size = Some(Size::new(width as f32, height as f32));
         app.initial_window_size_pending = true;
@@ -450,7 +455,7 @@ impl App {
                 })
             })
             .chain(Task::done(Message::InitialWindowSized));
-        (app, resize)
+        (app, Task::batch([window_scale, resize]))
     }
 
     /// Construct the App struct from initialized components.

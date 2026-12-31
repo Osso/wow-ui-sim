@@ -122,6 +122,7 @@ impl App {
             | Message::InspectorMouseEnabledToggled(_)
             | Message::InspectorApply => self.handle_inspector_message(message),
             Message::ToggleFramesPanel => self.toggle_frames_panel(),
+            Message::WindowScale(scale) => self.system_pointer.window_scale.set(scale),
             Message::XpLevelChanged(ref label) => self.handle_xp_level_changed(label),
             Message::PartySizeChanged(ref label) => self.handle_party_size_changed(label),
             Message::PlayerClassChanged(ref name) => self.handle_player_class_changed(name),
@@ -257,13 +258,7 @@ impl App {
     }
 
     fn canvas_event_needs_redraw(&self, is_mouse_move: bool) -> bool {
-        if self.strata_dirty.get() != 0 {
-            return true;
-        }
-        if is_mouse_move {
-            return self.env.borrow().state().borrow().cursor_item.is_some();
-        }
-        self.textures_pending.get()
+        self.strata_dirty.get() != 0 || (!is_mouse_move && self.textures_pending.get())
     }
 
     pub(super) fn handle_key_press(
