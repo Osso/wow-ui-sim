@@ -1,12 +1,10 @@
 use super::error::LoadError;
 use crate::lua_api::LoaderEnv;
 use crate::lua_api::taint::{
-    clear_active_stack_taint, restore_active_stack_taint, set_frame_taint,
+    StackTaints, clear_active_stack_taint, restore_active_stack_taint, set_frame_taint,
 };
 use rilua::vm::state::LuaState;
 use std::convert::Infallible;
-
-pub(crate) type StackTaints = Vec<Option<String>>;
 
 pub(crate) fn clear(state: &mut LuaState) -> StackTaints {
     clear_active_stack_taint(state)

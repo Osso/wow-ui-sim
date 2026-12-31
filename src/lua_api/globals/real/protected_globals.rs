@@ -310,10 +310,7 @@ fn call_recording_origin(
     primitive: fn(&mut LuaState) -> LuaResult<u32>,
 ) -> LuaResult<u32> {
     let previous = registry_get(state, SECURECALL_ORIGIN);
-    let origin = state.call_stack[..=state.ci]
-        .iter()
-        .rev()
-        .find_map(|frame| frame.taint.clone());
+    let origin = crate::lua_api::taint::current_stack_taint(state);
     if previous == Val::Nil {
         if let Some(origin) = origin {
             let origin = create_string(state, &origin);
@@ -333,10 +330,7 @@ fn install_securecall_origin_wrappers(lua: &mut rilua::Lua) -> LuaResult<()> {
 
 /// Taint provenance of the active stack, or the origin recorded by securecall.
 fn read_caller_origin(state: &mut LuaState) -> Val {
-    let origin = state.call_stack[..=state.ci]
-        .iter()
-        .rev()
-        .find_map(|frame| frame.taint.clone());
+    let origin = crate::lua_api::taint::current_stack_taint(state);
     match origin {
         Some(origin) => create_string(state, &origin),
         None => registry_get(state, SECURECALL_ORIGIN),

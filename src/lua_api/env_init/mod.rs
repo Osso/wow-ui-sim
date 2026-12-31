@@ -493,7 +493,7 @@ fn forceinsecure(state: &mut LuaState) -> LuaResult<u32> {
 fn taint_calling_frame(state: &mut LuaState, taint: &str) {
     let target = state.ci.checked_sub(1).unwrap_or(state.ci);
     if let Some(ci) = state.call_stack.get_mut(target) {
-        ci.taint = Some(taint.to_string());
+        ci.set_taint(Some(taint.into()));
     }
 }
 

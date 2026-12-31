@@ -975,6 +975,30 @@ local function installSecureHookWrapper(object, key, hookId)
   end
 end
 
+-- Runs without the source of the hooker: the wrapper reads these entries before it calls the
+-- original, and a tag on them would taint the original.
+local function registerSecureHook(object, key, original, callback)
+  local existingId = __wow_hooksecurefunc_wrapper_ids[original]
+  local existingEntry = existingId and __wow_hooksecurefunc_registry[existingId]
+  -- Inherited/copied wrappers are callees, not this target's registration.
+  local sameBinding = existingEntry and rawequal(existingEntry.target[1], object) and existingEntry.key == key
+  if sameBinding then
+    table.insert(existingEntry.callbacks, callback)
+    return
+  end
+
+  local hookId = #__wow_hooksecurefunc_registry + 1
+  __wow_hooksecurefunc_registry[hookId] = {
+    -- Registration metadata must not keep an otherwise dead target alive.
+    target = setmetatable({ object }, { __mode = "v" }),
+    key = key,
+    original = original,
+    callbacks = { callback },
+  }
+
+  installSecureHookWrapper(object, key, hookId)
+end
+
 function hooksecurefunc(target, methodName, hook)
   local object = target
   local key = methodName
@@ -1003,25 +1027,7 @@ function hooksecurefunc(target, methodName, hook)
     return
   end
 
-  local existingId = __wow_hooksecurefunc_wrapper_ids[original]
-  local existingEntry = existingId and __wow_hooksecurefunc_registry[existingId]
-  -- Inherited/copied wrappers are callees, not this target's registration.
-  local sameBinding = existingEntry and rawequal(existingEntry.target[1], object) and existingEntry.key == key
-  if sameBinding then
-    table.insert(existingEntry.callbacks, callback)
-    return
-  end
-
-  local hookId = #__wow_hooksecurefunc_registry + 1
-  __wow_hooksecurefunc_registry[hookId] = {
-    -- Registration metadata must not keep an otherwise dead target alive.
-    target = setmetatable({ object }, { __mode = "v" }),
-    key = key,
-    original = original,
-    callbacks = { callback },
-  }
-
-  callSecureHookFactory(installSecureHookWrapper, object, key, hookId)
+  callSecureHookFactory(registerSecureHook, object, key, original, callback)
 end
 
 if getn == nil then

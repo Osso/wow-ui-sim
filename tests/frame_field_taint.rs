@@ -355,3 +355,42 @@ fn secure_write_over_an_addon_global_clears_its_tag() {
         )
         .unwrap();
 }
+
+#[test]
+fn a_function_without_a_tag_stores_under_the_source_of_its_caller() {
+    env_with_helpers()
+        .exec(
+            r#"
+            local frame, plain = CreateFrame('Frame'), {}
+            local function store(key)
+                frame[key], plain[key] = 1, 1
+            end
+            store('secure')
+            as_addon(function() store('addon') end)
+            assert_secure(frame, 'secure')
+            assert_secure(plain, 'secure')
+            assert_tainted(frame, 'addon')
+            assert_tainted(plain, 'addon')
+            assert(issecure(), 'the taint ends with the call')
+            "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn an_addon_hook_does_not_taint_the_original() {
+    env_with_helpers()
+        .exec(
+            r#"
+            local fields = {}
+            function HookedStore(key) fields[key] = 1 end
+            as_addon(function()
+                hooksecurefunc('HookedStore', function() end)
+                hooksecurefunc('HookedStore', function() end)
+            end)
+            HookedStore('stored')
+            assert_secure(fields, 'stored')
+            "#,
+        )
+        .unwrap();
+}

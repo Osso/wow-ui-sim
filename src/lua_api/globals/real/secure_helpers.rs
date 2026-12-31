@@ -11,7 +11,7 @@ use crate::lua_api::methods::native_frame_id_from_val;
 use crate::lua_api::script_helpers::call_function_reporting;
 use crate::lua_api::taint::{current_stack_taint, runtime_error_with_taint};
 use rilua::stdlib::taint::{call_with_stack_taint, get_closure_taint};
-use rilua::vm::callinfo::LUA_MULTRET;
+use rilua::vm::callinfo::{LUA_MULTRET, TaintName};
 use rilua::vm::closure::{Closure, RustClosure};
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
@@ -139,7 +139,7 @@ fn current_upvalues(state: &LuaState) -> LuaResult<Vec<Val>> {
 fn call_through(
     state: &mut LuaState,
     func: Val,
-    taint: Option<String>,
+    taint: Option<TaintName>,
     mut map_arg: impl FnMut(&mut LuaState, Val) -> Val,
 ) -> LuaResult<u32> {
     let nargs = state.top - state.base;
@@ -182,8 +182,7 @@ fn call_with_original_taint(state: &mut LuaState) -> LuaResult<u32> {
 /// Capture a source for a later taint-scoped call; nil clears taint at that boundary.
 /// (S4s7b §§1–2).
 fn capture_execution_source(state: &mut LuaState) -> Val {
-    let origin = rilua::api::stack_taint_origin(state).map(str::to_owned);
-    match origin {
+    match current_stack_taint(state) {
         Some(origin) => Val::Str(state.gc.intern_string(origin.as_bytes())),
         None => Val::Nil,
     }
@@ -215,7 +214,7 @@ fn wrap_delegate_argument(state: &mut LuaState, value: Val) -> Val {
     )
 }
 
-fn captured_source(state: &LuaState, value: Val) -> Option<String> {
+fn captured_source(state: &LuaState, value: Val) -> Option<TaintName> {
     let Val::Str(origin) = value else {
         return None;
     };
@@ -223,7 +222,7 @@ fn captured_source(state: &LuaState, value: Val) -> Option<String> {
         .gc
         .string_arena
         .get(origin)
-        .map(|origin| String::from_utf8_lossy(origin.data()).into_owned())
+        .map(|origin| TaintName::from(String::from_utf8_lossy(origin.data())))
 }
 
 fn call_with_captured_source(state: &mut LuaState) -> LuaResult<u32> {
@@ -305,7 +304,7 @@ struct SecureCopy {
     max_depth: f64,
     wrap_functions: bool,
     permit_script_objects: bool,
-    taint: Option<String>,
+    taint: Option<TaintName>,
     copies: HashMap<GcRef<Table>, GcRef<Table>>,
     /// Rooted on the Lua stack; keeps every new copy reachable while
     /// interning or allocation may run the collector.
@@ -399,7 +398,7 @@ impl SecureCopy {
         };
         target.raw_set(key, value, &state.gc.string_arena)?;
         // Slot taint exists only for string and integer keys in rilua.
-        if let Some(taint) = self.taint.as_deref() {
+        if let Some(taint) = self.taint.clone() {
             match (key, key_bytes) {
                 (_, Some(bytes)) => target.set_slot_taint_str(&bytes, taint),
                 (Val::Num(n), None) if n.fract() == 0.0 && n.is_finite() => {

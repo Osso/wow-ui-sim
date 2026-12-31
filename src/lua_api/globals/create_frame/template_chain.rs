@@ -25,6 +25,7 @@ use crate::lua_api::methods::{
     val_to_string,
 };
 use crate::xml::values::{XmlValue, is_zero};
+use rilua::vm::callinfo::TaintName;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use rustc_hash::FxHashSet;
@@ -641,7 +642,7 @@ fn apply_template_key_values<'a>(
 pub(crate) fn template_source(
     state: &LuaState,
     entry: &crate::xml::TemplateEntry,
-) -> LuaResult<Option<String>> {
+) -> LuaResult<Option<TaintName>> {
     declaration_source(
         state,
         entry.declaration_taint.as_deref(),
@@ -653,9 +654,9 @@ pub(crate) fn declaration_source(
     state: &LuaState,
     declaration_taint: Option<&str>,
     allow_untainted_creation: bool,
-) -> LuaResult<Option<String>> {
+) -> LuaResult<Option<TaintName>> {
     if let Some(taint) = declaration_taint {
-        return Ok(Some(taint.to_owned()));
+        return Ok(Some(taint.into()));
     }
     if allow_untainted_creation || !borrow_state(state)?.in_combat_lockdown() {
         return Ok(None);

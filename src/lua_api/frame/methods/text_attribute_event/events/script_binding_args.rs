@@ -92,7 +92,7 @@ fn call_hooked_script(state: &mut LuaState) -> LuaResult<u32> {
         call_function_state(state, old, &args)?;
     }
     if hook_component_allowed(state, frame_id as u64, layout, hook)? {
-        let hooker = val_to_string(state, upvalues[4]);
+        let hooker = val_to_string(state, upvalues[4]).map(Into::into);
         call_script_hook_protected(state, hook, hooker, &args);
     }
     Ok(0)

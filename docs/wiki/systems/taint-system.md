@@ -215,7 +215,8 @@ A Lua closure takes the source that is current when it is created, and addon XML
 
 The tag of a slot is set at the store; values carry none. Contract and known gaps: [table field taint](../../specs/table-field-taint.md).
 
-- VM store (`SetTable`, `SetGlobal`): the taint of the current call frame.
+- VM store (`SetTable`, `SetGlobal`): the taint of the current call frame. A function without a stamp has the taint of its caller (rilua `docs/specs/taint-inheritance.md`), so a native that runs client code must clear the stack taint first (`taint.rs::clear_active_stack_taint`).
+- Simulator Lua that keeps private state for later secure calls must store it through `securecall` or `with_secure_call`; a tag on the entry would taint each later reader. `hooksecurefunc` does this for its registry.
 - `rawset` and native stores (`rilua::api::taint_stored_slot`): the innermost taint of the stack.
 - A store without taint clears an old tag, only when the whole stack is secure.
 - `env_init/frames.rs::frame_newindex` uses `taint_newindex_store`: the taint of the frame that assigned.

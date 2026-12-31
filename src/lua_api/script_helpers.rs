@@ -4,6 +4,7 @@
 //! instead of `mlua::Lua`. Script handlers are stored in registry tables
 //! using the same key format (`{widget_id}_{handler_name}`).
 
+use rilua::vm::callinfo::TaintName;
 use rilua::vm::closure::{Closure, RustClosure};
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::{LuaState, MAXCALLS, MAXCCALLS};
@@ -137,7 +138,7 @@ pub struct ScriptDispatchHandler {
     pub handler: Val,
     /// Source stored at installation. `None` for a secure installation and for
     /// a tagged Lua closure, which installs its own source when it is called.
-    source: Option<String>,
+    source: Option<TaintName>,
     /// `OnEvent`: the event name follows the frame.
     #[cfg(feature = "client-wrath")]
     is_event: bool,
@@ -301,7 +302,7 @@ pub(crate) fn report_script_error(state: &mut LuaState, error: Val) {
 }
 
 /// The taints of the frames that call a script; `None` when no frame is tainted.
-pub(crate) struct CallerTaint(Option<Vec<Option<String>>>);
+pub(crate) struct CallerTaint(Option<crate::lua_api::taint::StackTaints>);
 
 impl CallerTaint {
     pub(crate) fn capture(state: &LuaState) -> Self {
@@ -320,7 +321,10 @@ impl CallerTaint {
         use crate::lua_api::taint;
         let failed = taint::clear_active_stack_taint(state);
         if let Some(caller) = self.0 {
+            // `operation` calls from the top frame, which can be a failed one.
+            let source = caller.iter().rev().flatten().next().cloned();
             taint::restore_active_stack_taint(state, caller);
+            state.call_stack[state.ci].taint = source;
         }
         operation(state);
         taint::restore_active_stack_taint(state, failed);
@@ -1293,7 +1297,7 @@ pub(crate) fn display_text(state: &LuaState, error: Val) -> String {
 pub(crate) fn call_script_hook_protected(
     state: &mut LuaState,
     hook: Val,
-    hooker: Option<String>,
+    hooker: Option<TaintName>,
     args: &[Val],
 ) {
     let caller = CallerTaint::capture(state);

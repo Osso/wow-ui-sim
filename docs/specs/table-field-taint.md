@@ -10,6 +10,7 @@ The client copies the tag of the stored value into the slot. The simulator has n
 - [ ] A store of a tagged value tags the slot, for a new and an existing key. VERIFIED for `rawset` on Retail, PTR, Mists and Forever.
 - [ ] A tainted store tags the slot, also for a new key, an overwrite, a nil write and `rawset`: INFERRED, the value that the writer makes has its source. For a literal constant such as `frame.k = 1` the tag of the value is UNKNOWN (request 89, Q3).
 - [ ] A store of a value without a tag clears the tag of the slot. VERIFIED for `rawset` on Retail, PTR and Mists; INFERRED on the other clients.
+- [ ] A Lua function without its own tag has the source of its caller, so its stores are tagged as those of the caller. INFERRED from answer 81.
 - [ ] A read of a tagged slot taints the reader.
 - [ ] `Mixin` and `CreateFromMixins` write with `rawset` under the source of the caller; a tagged source field spreads its tag to the later fields. VERIFIED loop on PTR and Mists, INFERRED on Retail (the listing is not stored); the spread is INFERRED, as is all of this on the other clients.
 - [ ] A named forbidden view stores into its frame: `issecurevariable` gives the same answer for the view and for `GetObjectTable()`. INFERRED on Retail and PTR; UNKNOWN on Forever. Mists has one table and no `GetObjectTable` (VERIFIED).
@@ -22,12 +23,12 @@ The client copies the tag of the stored value into the slot. The simulator has n
 ## Tests asserting this spec
 
 - `tests/frame_field_taint.rs` — frame fields, `rawset`, clearing, readers, `Mixin`, addon XML, templates, hooks.
-- `tests/frame_field_taint_full_ui.rs` — a secure UI start keeps Blizzard frame fields secure.
+- `tests/frame_field_taint_full_ui.rs` — a secure UI start keeps Blizzard frame fields secure; the error window entry of an addon error has the addon taint.
 - `tests/wowless_sync.rs` — named forbidden view.
 
 ## Known gaps
 
-- [ ] A Lua function without its own tag, called by tainted code, stores without a tag by normal assignment (also with a new frame field). The client tags it. `rawset` and `Mixin` tag it. Such a store does not clear an old tag.
+- [ ] A taint that a called function acquires from a tag ends at its return. In the client it stays until native code restores the source (INFERRED, answer 81).
 - [ ] No value tags: a tainted value that a function returns to secure code is stored without a tag. The client keeps the tag.
 - [ ] A read of a tagged slot whose value is nil does not taint the reader.
 - [ ] A read through a named forbidden view does not taint the reader.

@@ -177,10 +177,7 @@ pub fn emit_addon_action_blocked(state: &mut LuaState, frame_id: u64, action: &s
             })
         })
         .unwrap_or_else(|| format!("{action}()"));
-    let owner = state.call_stack[..=state.ci]
-        .iter()
-        .rev()
-        .find_map(|frame| frame.taint.clone())
+    let owner = crate::lua_api::taint::current_stack_taint(state)
         .expect("blocked protected action must have a tainted caller");
     let owner = crate::lua_api::methods::create_string(state, &owner);
     let blocked_action = crate::lua_api::methods::create_string(state, &blocked_action);
