@@ -20,7 +20,14 @@ Anniversary and Wrath. The profession trainer is in
 - Wrath: the known spells are the spellbook membership. The names in the Wrath
   spellbook frame come from the Wrath spellbook work, not from the trainer.
 
-Mists has no class trainer list: its characters learn class spells by level.
+Mists has no class trainer list: its characters learn class spells by level. The class tab
+of the spellbook also has the spells that each player of the class gets from a portal trainer
+or a quest: the teleports and portals of the faction of the character, and Death Gate. The
+faction comes from the spell attributes (VERIFIED, client table); that a character has them at
+their level is a choice of the simulator. Spells of tomes (the Polymorph variants, Ancient
+Dalaran) are not in the book. Test: `the_class_tab_holds_the_taught_spells_of_the_faction`.
+Known gap: the client puts the teleports and the portals in two flyouts of the book (INFERRED);
+here each has its own row.
 
 ## Sources
 

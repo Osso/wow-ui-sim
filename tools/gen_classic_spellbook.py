@@ -34,7 +34,11 @@ trainer teaches the rows with AcquireMethod 0 and the player starts with those w
 the rows with 3 are triggered spells, except a spell that the Era tables give from a
 trainer and that no other spell gives. The data has no second specialization of a class.
 Mists: the class tab holds the spells of the class line that are learned automatically
-(AcquireMethod 2); a specialization tab holds its SpecializationSpells.
+(AcquireMethod 2); a specialization tab holds its SpecializationSpells. The class tab
+also holds what each player of the class gets from a trainer or a quest: the teleports
+and portals of his faction (the spells with a faction attribute) and TAUGHT_IDS. The
+other rows with AcquireMethod 0 are not listed: spells of tomes (the Polymorph variants,
+Ancient Dalaran) and internal effects.
 """
 
 import argparse
@@ -68,6 +72,15 @@ PET_LINE_PREFIX = "Pet - "
 PASSIVE, HIDDEN = 0x40, 0x80
 # With HIDDEN, the bits that keep a spell out of the Mists book.
 MISTS_BOOK_HIDE_BITS = {"Attributes_0": 0x20, "Attributes_4": 0x8000, "Attributes_7": 0x10000}
+# Attributes_7: the races of the faction that can have the spell, as in ChrRaces.
+FACTION_RACES = {
+    0x100: sum(1 << (race - 1) for race in (2, 5, 6, 8, 9, 10, 26)),
+    0x200: sum(1 << (race - 1) for race in (1, 3, 4, 7, 11, 22, 25)),
+}
+# Teleport and Portal: Dalaran (trainer of both factions), Death Gate (reward of the quest
+# that ends the start zone of each death knight): warcraft.wiki.gg, Mage_abilities_(Classic)
+# and Death_Gate.
+TAUGHT_IDS = {53140, 53142, 50977}
 GENERAL_ICON = "inv_misc_book_09"
 # Debuff of Judgement of Justice (ability 53407), old Seal of Righteousness (ability 21084).
 INTERNAL_IDS = {20184, 20154}
@@ -302,15 +315,30 @@ def is_trained_rank(row, automatic):
     return row["AcquireMethod"] == LEARNED_FROM_TRAINER and row["SupercedesSpell"] in automatic
 
 
+def faction_races(catalog, row):
+    """The races of the only faction that can have the spell; 0 for both factions."""
+    attributes = int(catalog.text.misc.get(int(row["Spell"]), {}).get("Attributes_7", 0))
+    return sum(races for bit, races in FACTION_RACES.items() if attributes & bit)
+
+
 def mists_line_abilities(catalog, class_id):
     line, mask = MISTS_CLASS_LINES[class_id], 1 << (class_id - 1)
     talents = catalog.talent_spells()
     rows = [row for row in catalog.abilities if int(row["SkillLine"]) == line]
     automatic = {row["Spell"] for row in rows if row["AcquireMethod"] == LEARNED_AUTOMATICALLY}
+
+    def is_learned(row):
+        return (
+            row["AcquireMethod"] == LEARNED_AUTOMATICALLY
+            or is_trained_rank(row, automatic)
+            or int(row["Spell"]) in TAUGHT_IDS
+            or faction_races(catalog, row)
+        )
+
     return [
-        row
+        row | {"RaceMask_0": faction_races(catalog, row) or row["RaceMask_0"]}
         for row in rows
-        if (row["AcquireMethod"] == LEARNED_AUTOMATICALLY or is_trained_rank(row, automatic))
+        if is_learned(row)
         and int(row["ClassMask"]) in (0, mask)
         and int(row["Spell"]) in catalog.levels
         and int(row["Spell"]) not in talents
