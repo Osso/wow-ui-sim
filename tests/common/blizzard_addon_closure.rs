@@ -59,12 +59,22 @@ pub fn load_blizzard_addon_closure_for_screen_into_env(
 
 /// `Blizzard_UIWidgets` parents its power bar container to `EncounterBar`, a frame of
 /// `Blizzard_UnitFrame`, which the game loads before it and no TOC names as a dependency.
-/// Without the frame the load reports `Couldn't find frame parent`.
+/// Without the frame the load reports `Couldn't find frame parent`. The container calls both
+/// methods in its OnLoad, also for an empty widget set. `ui_widget_manager_hud_containers`
+/// covers the real frame.
 fn supply_encounter_bar(env: &WowLuaEnv, addons: &[(String, PathBuf)]) {
     let has = |addon: &str| addons.iter().any(|(name, _)| name == addon);
     if has("Blizzard_UIWidgets") && !has("Blizzard_UnitFrame") {
-        env.exec("if not EncounterBar then CreateFrame('Frame', 'EncounterBar', UIParent) end")
-            .expect("supply the parent of the widget power bar container");
+        env.exec(
+            r#"
+            if not EncounterBar then
+                local bar = CreateFrame('Frame', 'EncounterBar', UIParent)
+                function bar:Layout() end
+                function bar:IsInDefaultPosition() return false end
+            end
+            "#,
+        )
+        .expect("supply the parent of the widget power bar container");
     }
 }
 
