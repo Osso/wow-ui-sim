@@ -5,6 +5,7 @@ The original Pet Journal and floating battle-pet ability tooltip parse the same 
 ## What it must do
 
 - [ ] Mists gives the numbers and ability texts of its own tables (5.5.4.71089). Forever, Era and Anniversary have no ability rows (VERIFIED in the local Forever and Era files), so the queries find nothing there.
+- [ ] The pet journal lists the abilities of a species from the same tables. A species or an ability without a row has none.
 - [ ] Provide authored accuracy, damage points, effect-duration and ability-state values to the original tooltips. Metal Fist and Overtune must show distinct damage; Overtune must also show its speed change and duration.
 - [ ] Keep the original tooltip's power scaling and pet-school name selection; the same floating ability at two supplied power values must show different damage.
 - [ ] VERIFIED (70688 native, R88h157): `GetAbilityEffectInfo` uses one-based turn and effect indices; nonpositive indices bypass lookup. A matching parameter publishes its signed value, including zero. The simulator returns no values for nonpositive indices and INFERRED nil for an absent parameter.
@@ -20,12 +21,14 @@ The original Pet Journal and floating battle-pet ability tooltip parse the same 
 ## Implementation inventory
 
 - `src/c_api/pet_battle_effects.rs` — catalog queries.
+- `src/c_api/c_pet_journal/abilities.rs` — species and ability lists.
 - `data/db2/mists-5.5.4.71089/battle-pet-provenance.json` — Mists source files; three abilities and their rows are encrypted and left out.
 - `data/db2/retail-12.1.5.70783/pet-ability-effects.provenance.json` — source hashes and generator.
 
 ## Tests asserting this spec
 
 - `tests/mists_pet_battle_ui.rs` — Mists numbers of Scratch.
+- `tests/pet_info.rs` — the journal list of species 39 and Metal Fist; no abilities on Forever, Era and Anniversary.
 - `tests/retail_visible_ui_8.rs` — native Lua journal hover and floating ability tooltip.
 - `tests/retail_visible_ui_56.rs` — original chat-link tooltip for Call Lightning and Leech Life. The asserted amounts are simulator output from supplied stats and matching base rows, not native tooltip captures. The Healing Wave and Repair links verify hidden family hints with Metal Fist as the visible damage control.
 

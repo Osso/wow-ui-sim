@@ -16,8 +16,8 @@ use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
-#[cfg(feature = "retail-12-1-5")]
-pub(super) mod abilities;
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) mod abilities;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod mutations;
 #[cfg(collections_api)]
@@ -86,7 +86,6 @@ fn register_retail_journal(
     state: &mut LuaState,
     namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
-    abilities::register(state)?;
     mutations::register(state, namespace)?;
     table_set_rust_fn_static(state, namespace, "GetBattlePetLink", retail_battle_pet_link)
 }
