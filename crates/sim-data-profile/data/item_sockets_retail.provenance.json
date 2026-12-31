@@ -7,7 +7,7 @@
   "generator": "tools/gen_item_sockets.py",
   "csv_sha256": {
     "retail": {
-      "ItemSparse": "f01d63a9a49686df5064042798ee768fdee67a9c42e5ce69299729d9ebbf6ab3"
+      "ItemSparse": "89910dad9e9a56a4446a0f8ad9c64f79c10267c26ee4f866bd7265db32e433a8"
     },
     "ptr": {
       "ItemSparse": "bad68071204e905bebe3c48debe24ffe1a10b504a8bc2b9a678f92113e2bbedc"

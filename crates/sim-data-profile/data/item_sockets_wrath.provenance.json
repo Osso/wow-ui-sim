@@ -6,7 +6,7 @@
   "generator": "tools/gen_item_sockets.py",
   "csv_sha256": {
     "wrath": {
-      "ItemSparse": "612e2dcca51c2d988145cdac77cb399264ef371417a7bcfa821bed0d66ece491"
+      "ItemSparse": "dd634d8e114f60520225c4541192074362371dc6aeff066faa6602b30ee1b76d"
     }
   },
   "entries": 6009,
