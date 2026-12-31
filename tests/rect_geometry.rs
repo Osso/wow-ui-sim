@@ -394,6 +394,35 @@ fn the_start_up_point_of_ui_parent_keeps_the_rects_valid() {
         .unwrap();
 }
 
+/// `UpdateUIParentPosition` moves the top edge below debug bars and a screen notch.
+#[test]
+fn a_lower_top_point_makes_ui_parent_less_high() {
+    env()
+        .exec(
+            r#"
+            local function Edge(point)
+                local frame = CreateFrame('Frame', nil, UIParent)
+                frame:SetSize(10, 10)
+                frame:SetPoint(point)
+                return frame
+            end
+            local top, bottom = Edge('TOP'), Edge('BOTTOM')
+            local function Measure()
+                return UIParent:GetWidth(), UIParent:GetHeight(), top:GetTop(), bottom:GetBottom()
+            end
+            local width, height, topEdge, bottomEdge = Measure()
+            UIParent:SetPoint('TOPLEFT', 0, -40)
+            for index, expected in ipairs({ width, height - 40, topEdge - 40, bottomEdge }) do
+                local value = select(index, Measure())
+                assert(math.abs(value - expected) < 0.01, index .. ': ' .. value .. ' for ' .. expected)
+            end
+            UIParent:SetPoint('TOPLEFT', 0, 0)
+            assert(math.abs(UIParent:GetHeight() - height) < 0.01)
+        "#,
+        )
+        .unwrap();
+}
+
 #[test]
 fn an_anchor_edit_invalidates_the_region_and_the_rects_anchored_to_it() {
     for change in [
