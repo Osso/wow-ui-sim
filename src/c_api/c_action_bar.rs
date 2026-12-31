@@ -274,10 +274,7 @@ pub(crate) fn get_action_cooldown(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     };
     let (start, duration) = read_action_cooldown(state, slot)?;
-    let restricted = {
-        let sim = borrow_state(state)?;
-        super::charge_state::cooldowns_are_restricted(&sim)
-    };
+    let restricted = action_cooldown_is_secret(state, slot)?;
     let is_enabled = true;
     let info = create_table_with_capacity(state, ACTION_COOLDOWN_HASH_FIELDS);
     // Root the public result before wrappers or field keys allocate.
@@ -300,6 +297,17 @@ pub(crate) fn get_action_cooldown(state: &mut LuaState) -> LuaResult<u32> {
         table_set(state, info, "isActive", Val::Bool(is_active));
     }
     Ok(1)
+}
+
+pub(crate) fn action_cooldown_is_secret(state: &mut LuaState, slot: u32) -> LuaResult<bool> {
+    let spell_id = match action_target(state, slot)? {
+        Some(MacroTarget::Spell(spell_id)) => Some(spell_id),
+        _ => None,
+    };
+    Ok(super::charge_state::cooldown_is_secret(
+        &*borrow_state(state)?,
+        spell_id,
+    ))
 }
 
 fn read_action_cooldown(state: &mut LuaState, slot: u32) -> LuaResult<(f64, f64)> {

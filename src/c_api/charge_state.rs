@@ -162,6 +162,22 @@ pub(crate) fn cooldowns_are_restricted(sim: &SimState) -> bool {
     cfg!(modern_retail_api) && sim.cooldowns_restricted
 }
 
+/// `SecretWhenCooldownsRestricted`: the flag of the spell goes before the restriction.
+pub(crate) fn cooldown_is_secret(sim: &SimState, spell_id: Option<u32>) -> bool {
+    #[cfg(modern_retail_api)]
+    if let Some(spell_id) = spell_id {
+        use super::c_secrets::{ALWAYS_SECRET, NEVER_SECRET, classify_cooldown_secrecy};
+        match classify_cooldown_secrecy(spell_id) {
+            ALWAYS_SECRET => return true,
+            NEVER_SECRET => return false,
+            _ => {}
+        }
+    }
+    #[cfg(not(modern_retail_api))]
+    let _ = spell_id;
+    cooldowns_are_restricted(sim)
+}
+
 /// Charge action/book selectors use AllowedWhenUntainted, not output policy.
 /// Public values remain accessible to tainted callers; secret values use the VM guard.
 #[cfg(any(
@@ -185,7 +201,7 @@ pub(crate) fn read_charge_selector_number(state: &LuaState, index: i32) -> LuaRe
 pub(crate) fn push_charge_info(state: &mut LuaState, spell_id: Option<u32>) -> LuaResult<u32> {
     let charge = read_charge_state(&*borrow_state(state)?, spell_id);
     match charge {
-        Some(charge) => push_charge_table(state, charge),
+        Some(charge) => push_charge_table(state, spell_id, charge),
         None => Ok(0),
     }
 }
@@ -198,11 +214,15 @@ pub(crate) fn push_action_charge_info(
     spell_id: Option<u32>,
 ) -> LuaResult<u32> {
     let charge = read_charge_state(&*borrow_state(state)?, spell_id);
-    push_charge_table(state, charge.unwrap_or(SpellChargeState::NONE))
+    push_charge_table(state, spell_id, charge.unwrap_or(SpellChargeState::NONE))
 }
 
-fn push_charge_table(state: &mut LuaState, charge: SpellChargeState) -> LuaResult<u32> {
-    let restricted = cooldowns_are_restricted(&*borrow_state(state)?);
+fn push_charge_table(
+    state: &mut LuaState,
+    spell_id: Option<u32>,
+    charge: SpellChargeState,
+) -> LuaResult<u32> {
+    let restricted = cooldown_is_secret(&*borrow_state(state)?, spell_id);
     let info = create_table_with_capacity(state, 6);
     // Keep the result reachable while host-secret wrappers allocate.
     state.push(info);

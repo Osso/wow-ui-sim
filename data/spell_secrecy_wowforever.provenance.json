@@ -7,11 +7,13 @@
   "definitions_path": "meta/flags/SpellAttributes15.dbdf",
   "definitions_blob_sha": "9efde98848c8cdfd966e46f7504623b86c91be2f",
   "difficulty_id": 0,
-  "flagged_spells": 4,
+  "flagged_spells": 6,
   "spells_by_flag": {
     "CAST_ALWAYS_SECRET": 1,
     "CAST_NEVER_SECRET": 1,
     "AURA_ALWAYS_SECRET": 1,
-    "AURA_NEVER_SECRET": 1
+    "AURA_NEVER_SECRET": 1,
+    "COOLDOWN_ALWAYS_SECRET": 1,
+    "COOLDOWN_NEVER_SECRET": 1
   }
 }

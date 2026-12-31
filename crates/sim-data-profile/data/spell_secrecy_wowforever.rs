@@ -5,9 +5,13 @@ pub const CAST_ALWAYS_SECRET: u32 = 0x00800000;
 pub const CAST_NEVER_SECRET: u32 = 0x01000000;
 pub const AURA_ALWAYS_SECRET: u32 = 0x02000000;
 pub const AURA_NEVER_SECRET: u32 = 0x04000000;
+pub const COOLDOWN_ALWAYS_SECRET: u32 = 0x40000000;
+pub const COOLDOWN_NEVER_SECRET: u32 = 0x80000000;
 
 /// The `Attributes_15` bits above, for the spells that have one, sorted by spell.
 pub const SPELL_SECRECY_FLAGS: &[(u32, u32)] = &[
+    (1283884, 0x40000000),
+    (1283885, 0x80000000),
     (1283888, 0x04000000),
     (1283894, 0x02000000),
     (1283895, 0x00800000),

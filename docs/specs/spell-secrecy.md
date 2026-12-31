@@ -1,7 +1,7 @@
-# Secret casts and auras of spells
+# Secret casts, auras and cooldowns of spells
 
-The client flags some spells in `SpellMisc.Attributes_15`: cast or aura always secret, cast or aura
-never secret. `C_Secrets` reports the flag, and the readers follow it. Retail, PTR and Forever.
+The client flags some spells in `SpellMisc.Attributes_15`: cast, aura or cooldown always
+secret, or never secret. `C_Secrets` reports the flag, and the readers follow it. Retail, PTR and Forever.
 
 ## What it must do
 
@@ -20,6 +20,10 @@ never secret. `C_Secrets` reports the flag, and the readers follow it. Retail, P
 - [ ] `UNIT_SPELLCAST_*` events of an always secret spell have a secret cast GUID, spell, target name,
   interrupter and completion flag, for every handler. The cast bar ID is public (documentation:
   `NeverSecret`). INFERRED: the unit is public.
+- [ ] `GetSpellCooldownSecrecy` returns the cooldown flag in the same way. The cooldown, charge, count
+  and loss of control readers of a spell, spell book item or action follow the flag first, then the
+  [cooldown restriction](cooldown-restriction.md). So do `ShouldSpellCooldownBeSecret`,
+  `ShouldActionCooldownBeSecret` and `ShouldSpellBookItemCooldownBeSecret`.
 - [x] Spell identifiers are the ones of `C_Spell`; an unresolved one gives nil for auras. The native
   behavior for unknown identifiers is not verified.
 - [x] The namespace exists before the secure environments are copied; `AuraContainerUtil` of the
@@ -28,7 +32,7 @@ never secret. `C_Secrets` reports the flag, and the readers follow it. Retail, P
 ## Data
 
 One table and one provenance file for each client, from its own build. The provenance has the build,
-the hashes and the number of spells for each flag. Forever flags one spell with each flag.
+the hashes and the number of spells for each flag. Forever has each flag on one spell.
 
 ```text
 python3 tools/gen_spell_secrecy.py --input SpellMisc.csv --flags SpellAttributes15.dbdf \
@@ -40,8 +44,8 @@ python3 tools/gen_spell_secrecy.py --input SpellMisc.csv --flags SpellAttributes
 
 ## Not done
 
-- [ ] The same column flags spells with a cooldown that is always or never secret (93 never and 4
-  always on Retail). `GetSpellCooldownSecrecy` and the cooldown readers do not use them.
+- [ ] Combat, Encounter, ChallengeMode and PvPMatch do not start the cooldown restriction, although
+  the documentation of `SecretWhenCooldownsRestricted` says so; a scenario sets it.
 - [ ] Which fields of a secret aura stay public is not known.
 
 ## Source and tests

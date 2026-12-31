@@ -4,8 +4,10 @@
 //! restrictions.
 
 use super::{
-    ALWAYS_SECRET, CONTEXTUALLY_SECRET, NEVER_SECRET, classify_cast_secrecy, should_auras_be_secret,
+    ALWAYS_SECRET, CONTEXTUALLY_SECRET, NEVER_SECRET, classify_cast_secrecy,
+    classify_cooldown_secrecy, should_auras_be_secret,
 };
+use crate::c_api::c_action_bar::action_cooldown_is_secret;
 use crate::c_api::{c_spell, c_spell_book, charge_state, unit_aura_access};
 use crate::lua_api::globals::real::unit_secret_predicates::{
     power_type_is_never_secret, unit_health_max_is_secret, unit_power_is_secret,
@@ -178,9 +180,9 @@ fn should_unit_aura_slot_be_secret(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn should_spell_cooldown_be_secret(state: &mut LuaState) -> LuaResult<u32> {
-    read_spell(state, 1)?;
-    let restricted = read_cooldown_restriction(state)?;
-    push_bool(state, restricted)
+    let spell = read_spell(state, 1)?;
+    let secret = charge_state::cooldown_is_secret(&*borrow_state(state)?, spell);
+    push_bool(state, secret)
 }
 
 fn should_cooldowns_be_secret(state: &mut LuaState) -> LuaResult<u32> {
@@ -189,10 +191,12 @@ fn should_cooldowns_be_secret(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn should_action_cooldown_be_secret(state: &mut LuaState) -> LuaResult<u32> {
-    authenticate_arguments(state, 1)?;
     // Existing action output wraps even the zero-duration empty-slot DTO.
-    let restricted = read_cooldown_restriction(state)?;
-    push_bool(state, restricted)
+    let secret = match unwrap_secret(state, stack_val(state, 1))? {
+        Val::Num(slot) => action_cooldown_is_secret(state, slot as u32)?,
+        _ => read_cooldown_restriction(state)?,
+    };
+    push_bool(state, secret)
 }
 
 fn read_cooldown_restriction(state: &LuaState) -> LuaResult<bool> {
@@ -203,9 +207,9 @@ fn read_cooldown_restriction(state: &LuaState) -> LuaResult<bool> {
 fn should_spell_book_item_cooldown_be_secret(state: &mut LuaState) -> LuaResult<u32> {
     let slot = unwrap_secret(state, stack_val(state, 1))?;
     let bank = unwrap_secret(state, stack_val(state, 2))?;
-    let present = c_spell_book::cooldown_spell_for_book_entry(state, slot, bank).is_some();
-    let restricted = read_cooldown_restriction(state)?;
-    push_bool(state, present && restricted)
+    let spell = c_spell_book::cooldown_spell_for_book_entry(state, slot, bank);
+    let secret = spell.is_some() && charge_state::cooldown_is_secret(&*borrow_state(state)?, spell);
+    push_bool(state, secret)
 }
 
 fn should_unit_identity_be_secret(state: &mut LuaState) -> LuaResult<u32> {
@@ -215,10 +219,11 @@ fn should_unit_identity_be_secret(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_spell_cooldown_secrecy(state: &mut LuaState) -> LuaResult<u32> {
-    read_spell(state, 1)?;
-    // INFERRED: no per-spell cooldown secrecy attributes are modeled. Every
-    // current cooldown uses the shared contextual restriction, including zeros.
-    push_level(state, CONTEXTUALLY_SECRET)
+    let spell = read_spell(state, 1)?;
+    push_level(
+        state,
+        spell.map_or(CONTEXTUALLY_SECRET, classify_cooldown_secrecy),
+    )
 }
 
 fn get_power_type_secrecy(state: &mut LuaState) -> LuaResult<u32> {

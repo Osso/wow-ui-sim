@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the cast and aura secrecy flags of the spells of one client; run it in the repository root."""
+"""Generate the cast, aura and cooldown secrecy flags of the spells of one client; run it in the repository root."""
 
 import argparse
 import csv
@@ -8,7 +8,10 @@ import json
 from pathlib import Path
 
 FLAG_PATH = "meta/flags/SpellAttributes15.dbdf"
-FLAG_NAMES = ("CAST_ALWAYS_SECRET", "CAST_NEVER_SECRET", "AURA_ALWAYS_SECRET", "AURA_NEVER_SECRET")
+FLAG_NAMES = (
+    "CAST_ALWAYS_SECRET", "CAST_NEVER_SECRET", "AURA_ALWAYS_SECRET", "AURA_NEVER_SECRET",
+    "COOLDOWN_ALWAYS_SECRET", "COOLDOWN_NEVER_SECRET",
+)
 REQUIRED_COLUMNS = {"SpellID", "DifficultyID", "Attributes_15"}
 
 

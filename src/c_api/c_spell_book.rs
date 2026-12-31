@@ -651,7 +651,7 @@ fn push_legacy_book_count(state: &mut LuaState, spell_id: Option<u32>) -> LuaRes
             .unwrap_or(0);
         (
             f64::from(count),
-            super::charge_state::cooldowns_are_restricted(&sim),
+            super::charge_state::cooldown_is_secret(&sim, spell_id),
         )
     };
     let result = if restricted {
@@ -849,7 +849,7 @@ mod cooldown_query {
             let sim = crate::lua_api::methods::borrow_state(state)?;
             (
                 sim.spell_loss_of_control.get(&spell_id).cloned(),
-                crate::c_api::charge_state::cooldowns_are_restricted(&sim),
+                crate::c_api::charge_state::cooldown_is_secret(&sim, Some(spell_id)),
             )
         };
         let Some(info) = info else {

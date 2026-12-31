@@ -103,3 +103,26 @@ fn spell_cast_secrecy_uses_the_cast_flags_of_the_client() {
     )
     .expect("the cast flags decide before the unit");
 }
+
+/// The client flags 1283884 always and 1283885 never secret, in all three clients.
+#[test]
+fn the_cooldown_flags_go_before_the_cooldown_restriction() {
+    let env = WowLuaEnv::new().unwrap();
+    for restricted in [false, true] {
+        env.state().borrow_mut().cooldowns_restricted = restricted;
+        env.exec(&format!(
+            r#"
+            local restricted = {restricted}
+            assert(C_Secrets.GetSpellCooldownSecrecy(1283884) == Enum.SecrecyLevel.AlwaysSecret)
+            assert(C_Secrets.GetSpellCooldownSecrecy(1283885) == Enum.SecrecyLevel.NeverSecret)
+            assert(C_Secrets.GetSpellCooldownSecrecy(19750) == Enum.SecrecyLevel.ContextuallySecret)
+            for spell, secret in pairs({{ [1283884] = true, [1283885] = false, [19750] = restricted }}) do
+                assert(C_Secrets.ShouldSpellCooldownBeSecret(spell) == secret, spell)
+                assert(issecretvalue(C_Spell.GetSpellCooldown(spell).startTime) == secret, spell)
+                assert(issecretvalue(C_Spell.GetSpellCastCount(spell)) == secret, spell)
+            end
+            "#
+        ))
+        .expect("the flag of the spell decides before the restriction");
+    }
+}

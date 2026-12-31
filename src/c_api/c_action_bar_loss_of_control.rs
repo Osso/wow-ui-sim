@@ -2,7 +2,7 @@
 //! Inactive misses and verbatim flags are inferred policies.
 
 use super::action_slot::{self, read_action_slot};
-use super::charge_state::cooldowns_are_restricted;
+use super::charge_state::cooldown_is_secret;
 use super::loss_of_control::push_loss_of_control_info;
 use crate::lua_api::LossOfControlInfo;
 use crate::lua_api::methods::borrow_state;
@@ -19,7 +19,8 @@ pub(crate) fn get_action_loss_of_control_cooldown_info(state: &mut LuaState) -> 
 
 fn read_snapshot(state: &LuaState, slot: u32) -> LuaResult<(LossOfControlInfo, bool)> {
     let sim = borrow_state(state)?;
-    let info = super::spell_overrides::slot_spell(&sim, slot)
+    let spell_id = super::spell_overrides::slot_spell(&sim, slot);
+    let info = spell_id
         .and_then(|spell| sim.spell_loss_of_control.get(&spell))
         .cloned()
         .unwrap_or(LossOfControlInfo {
@@ -29,5 +30,5 @@ fn read_snapshot(state: &LuaState, slot: u32) -> LuaResult<(LossOfControlInfo, b
             is_active: false,
             should_replace_normal_cooldown: false,
         });
-    Ok((info, cooldowns_are_restricted(&sim)))
+    Ok((info, cooldown_is_secret(&sim, spell_id)))
 }

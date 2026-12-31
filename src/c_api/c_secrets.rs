@@ -120,6 +120,15 @@ pub(crate) fn classify_cast_secrecy(spell_id: u32) -> i32 {
 }
 
 #[cfg(modern_retail_api)]
+pub(crate) fn classify_cooldown_secrecy(spell_id: u32) -> i32 {
+    secrecy_level(
+        spell_id,
+        attributes::COOLDOWN_ALWAYS_SECRET,
+        attributes::COOLDOWN_NEVER_SECRET,
+    )
+}
+
+#[cfg(modern_retail_api)]
 fn secrecy_level(spell_id: u32, always: u32, never: u32) -> i32 {
     let table = attributes::SPELL_SECRECY_FLAGS;
     let flags = table

@@ -1696,7 +1696,10 @@ pub(crate) fn push_spell_loss_of_control_snapshot(
     let (info, restricted) = {
         let sim = borrow_state(state)?;
         let info = sim.spell_loss_of_control.get(&spell_id).cloned();
-        (info, super::charge_state::cooldowns_are_restricted(&sim))
+        (
+            info,
+            super::charge_state::cooldown_is_secret(&sim, Some(spell_id)),
+        )
     };
     let Some(info) = info else {
         state.push(Val::Nil);
