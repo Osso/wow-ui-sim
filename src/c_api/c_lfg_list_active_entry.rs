@@ -78,7 +78,8 @@ fn read_create_data(state: &mut LuaState) -> LuaResult<LfgActiveEntry> {
         private_group: bool_field(state, data, "isPrivateGroup")?,
         new_player_friendly: bool_field(state, data, "newPlayerFriendly")?,
         playstyle: number_field(state, data, "playstyle")?.unwrap_or(0.0) as i32,
-        general_playstyle: read_general_playstyle(state, data)?,
+        general_playstyle: read_enum_field(state, data, "generalPlaystyle", 4)?,
+        voice_mode: read_voice_mode(state, data)?,
         required_dungeon_score: number_field(state, data, "requiredDungeonScore")?.unwrap_or(0.0),
         required_item_level: number_field(state, data, "requiredItemLevel")?.unwrap_or(0.0),
         required_pvp_rating: number_field(state, data, "requiredPvpRating")?.unwrap_or(0.0),
@@ -217,6 +218,7 @@ fn set_entry_fields(state: &mut LuaState, info: Val, entry: &LfgActiveEntry, ela
         table_set(state, info, name, Val::Num(value));
     }
     publish_general_playstyle(state, info, entry.general_playstyle);
+    publish_voice_mode(state, info, entry.voice_mode);
     if let Some(quest_id) = entry.quest_id {
         table_set(state, info, "questID", Val::Num(f64::from(quest_id)));
     }
@@ -239,14 +241,31 @@ fn set_patch_12_1_entry_fields(state: &mut LuaState, info: Val, entry: &LfgActiv
 #[cfg(not(feature = "retail-12-1-0"))]
 fn set_patch_12_1_entry_fields(_state: &mut LuaState, _info: Val, _entry: &LfgActiveEntry) {}
 
-fn read_general_playstyle(state: &mut LuaState, data: Val) -> LuaResult<i32> {
-    let value = number_field(state, data, "generalPlaystyle")?.unwrap_or(0.0);
-    if value.fract() != 0.0 || !(0.0..=4.0).contains(&value) {
-        return Err(runtime_error(
-            "generalPlaystyle must be an LFGEntryGeneralPlaystyle value",
-        ));
+/// An enum field with the values 0 to `last`; 0 when it is absent.
+fn read_enum_field(state: &mut LuaState, data: Val, name: &str, last: i32) -> LuaResult<i32> {
+    let value = number_field(state, data, name)?.unwrap_or(0.0);
+    if value.fract() != 0.0 || !(0.0..=f64::from(last)).contains(&value) {
+        return Err(runtime_error(format!(
+            "LfgListingCreateData.{name} must be an enum value from 0 to {last}"
+        )));
     }
     Ok(value as i32)
+}
+
+/// Only PTR and Forever have `voiceMode` in `LfgListingCreateData`, `LfgEntryData` and `LfgSearchResultData`.
+const HAS_VOICE_MODE: bool = cfg!(any(feature = "client-ptr", feature = "client-wowforever"));
+
+fn read_voice_mode(state: &mut LuaState, data: Val) -> LuaResult<i32> {
+    if !HAS_VOICE_MODE {
+        return Ok(0);
+    }
+    read_enum_field(state, data, "voiceMode", 3)
+}
+
+pub(crate) fn publish_voice_mode(state: &mut LuaState, info: Val, value: i32) {
+    if HAS_VOICE_MODE {
+        table_set(state, info, "voiceMode", Val::Num(f64::from(value)));
+    }
 }
 
 pub(crate) fn publish_general_playstyle(state: &mut LuaState, info: Val, value: i32) {
@@ -309,6 +328,7 @@ fn scenario_entry(
         new_player_friendly: false,
         playstyle: 0,
         general_playstyle: 0,
+        voice_mode: 0,
         required_dungeon_score: 0.0,
         required_pvp_rating: 0.0,
         censored: false,
