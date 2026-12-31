@@ -7,6 +7,7 @@ mod bindings;
 mod character;
 mod equipment_sets;
 mod interface_options;
+mod knowledge_base;
 pub(crate) mod macros;
 mod quest_actions;
 mod quest_log;
@@ -40,6 +41,7 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
         interface_options::FUNCTIONS,
         interface_options::ALIASES,
     )?;
+    register_group(lua, knowledge_base::FUNCTIONS, knowledge_base::ALIASES)?;
     register_group(lua, macros::FUNCTIONS, macros::ALIASES)?;
     register_group(lua, spellbook::FUNCTIONS, spellbook::ALIASES)?;
     register_group(lua, world_trade::FUNCTIONS, world_trade::ALIASES)?;
