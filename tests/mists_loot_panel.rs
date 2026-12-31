@@ -78,8 +78,14 @@ fn mists_loot_group_and_bonus_roll_actions_record_state() {
                 error("first loot slot link missing")
             end
             LootSlot(1)
-            if GetNumLootItems() ~= 1 then
-                error("LootSlot did not clear the selected slot")
+            -- The Hearthstone binds, and the player is in a group: the client asks first.
+            local question = StaticPopup_FindVisible("LOOT_BIND")
+            if question == nil or question.data ~= 1 or GetNumLootItems() ~= 2 then
+                error("LootSlot did not ask before it bound the item")
+            end
+            question:GetButton1():Click()
+            if GetNumLootItems() ~= 1 or LootSlotHasItem(1) then
+                error("the accepted question did not clear the selected slot")
             end
             FireEvent("LOOT_CLOSED")
 
