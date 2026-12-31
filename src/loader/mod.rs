@@ -247,7 +247,6 @@ fn find_named_toc(candidates: &[String], addon_dir: &Path, filename: &str) -> Op
 fn profile_specific_toc_suffixes(addon_name: &str) -> &'static [&'static str] {
     use crate::client_profile::{ACTIVE, ClientProfile};
     match (ACTIVE, addon_name) {
-        (ClientProfile::Mists, "Blizzard_GameMenu") => &["_Mainline", "-Mainline"],
         (ClientProfile::Mists, "Blizzard_UIParentPanelManager") => &["_Classic", "-Classic"],
         _ => &[],
     }

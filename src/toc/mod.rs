@@ -32,9 +32,6 @@ impl sim_toc::Selection for ActiveSelection {
     fn is_variable_metadata(line: &str) -> bool {
         is_variable_metadata(line)
     }
-    fn is_mists_game_menu_shared_file(addon_dir: &Path, line: &str) -> bool {
-        is_mists_game_menu_shared_file(addon_dir, line)
-    }
     fn expands_regional_text_locale() -> bool {
         matches!(
             crate::client_profile::ACTIVE,
@@ -121,13 +118,6 @@ fn is_variable_metadata(line: &str) -> bool {
         }
         _ => false,
     }
-}
-
-fn is_mists_game_menu_shared_file(addon_dir: &Path, line: &str) -> bool {
-    crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Mists
-        && addon_dir.file_name().and_then(|name| name.to_str()) == Some("Blizzard_GameMenu")
-        && (line.contains("Shared\\GameMenuFrame.") || line.contains("Shared/GameMenuFrame."))
-        && line.contains("standard")
 }
 
 #[cfg(test)]

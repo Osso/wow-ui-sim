@@ -2,11 +2,15 @@
 
 use crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape;
 use crate::common::panel_fixtures::{blizzard_ui_dir, recorded_lua_errors};
+use wow_ui_sim::loader::find_toc_file;
 use wow_ui_sim::toc::TocFile;
 
 const ROOT: &str = "Blizzard_ArchaeologyUI";
-const ROOT_TOC_FILE: &str = "Blizzard_ArchaeologyUI.toc";
-const DECLARED_DEPENDENCIES: &[&str] = &["Blizzard_FrameXMLUtil", "Blizzard_HelpPlate"];
+const DECLARED_DEPENDENCIES: &[&str] = if cfg!(feature = "client-mists") {
+    &["Blizzard_HelpPlate"]
+} else {
+    &["Blizzard_FrameXMLUtil", "Blizzard_HelpPlate"]
+};
 
 post_wrath_ui_fixture! {
 #[cfg(feature = "optional-tests")]
@@ -59,7 +63,8 @@ fn archaeology_ui_declared_toc_dependencies_are_loaded_after_harness_runs() {
 }
 
 fn parse_declared_dependencies() -> Vec<String> {
-    let toc_path = blizzard_ui_dir().join(ROOT).join(ROOT_TOC_FILE);
+    let toc_path =
+        find_toc_file(&blizzard_ui_dir().join(ROOT)).expect("the client ships the add-on");
     let toc = TocFile::from_file(&toc_path).unwrap_or_else(|error| {
         panic!(
             "TOC at `{}` must parse cleanly before dependency loading can be checked: {error}",
@@ -74,7 +79,7 @@ fn parse_declared_dependencies() -> Vec<String> {
         .collect::<Vec<_>>();
     assert_eq!(
         dependencies, expected,
-        "{ROOT_TOC_FILE} declared dependencies must match this load contract"
+        "{ROOT} declared dependencies must match this load contract"
     );
 
     dependencies

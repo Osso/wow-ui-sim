@@ -20,9 +20,6 @@ impl Selection for Retail {
     fn is_variable_metadata(_: &str) -> bool {
         false
     }
-    fn is_mists_game_menu_shared_file(_: &Path, _: &str) -> bool {
-        false
-    }
     fn expands_regional_text_locale() -> bool {
         false
     }
@@ -66,9 +63,6 @@ macro_rules! modern_profile {
             }
             fn is_variable_metadata(line: &str) -> bool {
                 line.contains("[Game]")
-            }
-            fn is_mists_game_menu_shared_file(dir: &Path, line: &str) -> bool {
-                Retail::is_mists_game_menu_shared_file(dir, line)
             }
             fn expands_regional_text_locale() -> bool {
                 false

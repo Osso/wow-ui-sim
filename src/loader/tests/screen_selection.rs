@@ -290,41 +290,6 @@ UnitFrame.lua
 
 #[test]
 #[cfg(feature = "client-mists")]
-fn mists_profile_uses_mainline_game_menu_fallback() {
-    let ui = TempBlizzardUiDir::new("mists-game-menu-mainline");
-    ui.add_addon_toc(
-        "Blizzard_GameMenu",
-        "Blizzard_GameMenu_Mainline.toc",
-        r#"
-## Title: Blizzard_GameMenu
-## AllowLoad: Game
-Shared\GameMenuFrame.lua [AllowLoadGameType standard, wowhack]
-"#,
-    );
-
-    let addons: Vec<(String, String)> =
-        discover_blizzard_addons_for_screen(&ui.path, ScreenKind::Game)
-            .into_iter()
-            .map(|(name, toc_path)| {
-                (
-                    name,
-                    toc_path.file_name().unwrap().to_string_lossy().into_owned(),
-                )
-            })
-            .collect();
-
-    assert_eq!(
-        addons,
-        vec![(
-            "Blizzard_GameMenu".to_string(),
-            "Blizzard_GameMenu_Mainline.toc".to_string()
-        )],
-        "Mists should load the only shipped GameMenu toc so the game menu buttons are real"
-    );
-}
-
-#[test]
-#[cfg(feature = "client-mists")]
 fn mists_profile_uses_world_map_mists_toc() {
     let ui = TempBlizzardUiDir::new("mists-world-map-toc");
     ui.add_addon_toc(

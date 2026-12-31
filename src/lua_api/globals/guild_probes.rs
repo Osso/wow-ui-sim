@@ -265,6 +265,27 @@ fn guild_news_sort(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+#[cfg(not(feature = "client-wrath"))]
+pub(super) fn register_admin(
+    builder: crate::lua_bridge::TableBuilder,
+) -> LuaResult<crate::lua_bridge::TableBuilder> {
+    builder.set_function("SetGuildRecipeLine", set_recipe_line)
+}
+
+/// `A_Admin.SetGuildRecipeLine(skillLineID, available)`: whether the guild has recipes of the line.
+#[cfg(not(feature = "client-wrath"))]
+fn set_recipe_line(state: &mut LuaState) -> LuaResult<u32> {
+    let skill_line_id = i32::from_stack(state, 1)?;
+    let is_available = bool::from_stack(state, 2)?;
+    let lines = &mut borrow_state_mut(state)?.crafting.guild_recipe_lines;
+    if is_available {
+        lines.insert(skill_line_id);
+    } else {
+        lines.remove(&skill_line_id);
+    }
+    Ok(0)
+}
+
 /// INFERRED: a line without recipes of the guild, and an argument that is no line, give false.
 fn can_view_guild_recipes(state: &mut LuaState) -> LuaResult<u32> {
     let skill_line_id = Option::<i32>::from_stack(state, 1).unwrap_or(None);
