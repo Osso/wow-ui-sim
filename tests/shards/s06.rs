@@ -560,6 +560,9 @@ mod lfg_list_counts;
 #[path = "../live_fallback_client_identity.rs"]
 mod live_fallback_client_identity;
 
+#[path = "../loading_screen_events.rs"]
+mod loading_screen_events;
+
 #[path = "../lua_error_messages.rs"]
 mod lua_error_messages;
 

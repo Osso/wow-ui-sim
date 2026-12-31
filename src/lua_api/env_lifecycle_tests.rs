@@ -684,3 +684,69 @@ fn forever_reload_and_finish_use_distinct_unloading_payloads_without_repeated_wo
     fixture.finish().unwrap();
     fixture.read_back("assert(#AccountDB.shutdowns == 2 and AccountDB.shutdowns[1] == false and AccountDB.shutdowns[2] == true)");
 }
+
+/// The world and loading screen events that a UI hears go to `AccountDB.events`.
+fn log_world_events(env: &WowLuaEnv) -> crate::Result<()> {
+    env.exec(
+        r#"
+        AccountDB.events = AccountDB.events or {}
+        local observer = CreateFrame('Frame')
+        for _, event in ipairs({
+            'LOADING_SCREEN_ENABLED', 'LOADING_SCREEN_DISABLED', 'PLAYER_LEAVING_WORLD',
+            'PLAYER_LOGIN', 'PLAYER_ENTERING_WORLD',
+        }) do
+            observer:RegisterEvent(event)
+        end
+        observer:SetScript('OnEvent', function(_, event, ...)
+            assert(event == 'PLAYER_ENTERING_WORLD' or select('#', ...) == 0)
+            table.insert(AccountDB.events, event)
+        end)
+    "#,
+    )
+}
+
+/// docs/specs/loading-screen-events.md
+#[test]
+fn a_reload_tells_the_old_ui_and_the_new_ui_of_the_loading_screen() {
+    let mut fixture = Fixture::new();
+    log_world_events(&fixture.env).unwrap();
+    crate::startup::fire_startup_events_headless(&fixture.env);
+    fixture.env.set_reload_loader(|env, manager| {
+        register(env, manager.as_mut().unwrap())?;
+        log_world_events(env)?;
+        env.exec("table.insert(AccountDB.events, 'new UI')")?;
+        crate::startup::fire_startup_events_headless(env);
+        Ok(())
+    });
+    fixture.env.exec("ReloadUI()").unwrap();
+    assert!(fixture.env.service_reload(&mut fixture.manager).unwrap());
+    fixture
+        .env
+        .exec("table.insert(AccountDB.events, 'close')")
+        .unwrap();
+    fixture.finish().unwrap();
+    let entry = "PLAYER_LOGIN,PLAYER_ENTERING_WORLD,LOADING_SCREEN_DISABLED";
+    let reload = "LOADING_SCREEN_ENABLED,PLAYER_LEAVING_WORLD,new UI";
+    let close = if cfg!(any(feature = "client-wrath", feature = "client-wowforever")) {
+        "close,PLAYER_LEAVING_WORLD"
+    } else {
+        "close"
+    };
+    fixture.read_back(&format!(
+        "local events = table.concat(AccountDB.events, ',') \
+         assert(events == '{entry},{reload},{entry},{close}', events)"
+    ));
+}
+
+#[test]
+fn a_reload_before_world_entry_shows_no_loading_screen() {
+    let mut fixture = Fixture::new();
+    log_world_events(&fixture.env).unwrap();
+    fixture
+        .env
+        .set_reload_loader(|env, manager| register(env, manager.as_mut().unwrap()));
+    fixture.env.exec("ReloadUI()").unwrap();
+    assert!(fixture.env.service_reload(&mut fixture.manager).unwrap());
+    fixture.finish().unwrap();
+    fixture.read_back("assert(#AccountDB.events == 0)");
+}
