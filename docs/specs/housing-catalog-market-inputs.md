@@ -9,7 +9,8 @@ INFERRED: Retail, PTR and Forever expose three independent host-supplied catalog
 - [ ] `C_HousingCatalog.GetCatalogEntryRefundTimeStampByRecordID(entryType, recordID)` returns the exact supplied timestamp or nil. `A_Admin.SetHousingCatalogRefundTime(entryType, recordID, timestamp)` sets or clears that key.
 - [x] VERIFIED in the original decor tooltip: instructions appear when a timestamp is supplied and disappear after clearing it.
 - [ ] `GetFeaturedSmallProducts` and `GetMarketInfoForDecor` answer from the products of `A_Admin.SetHousingMarketProducts(json)`; the market starts empty. `bundleIDs` lists the supplied bundles that contain the decor. INFERRED: the first supplied product answers for a decor with several variants.
-- [ ] INFERRED: `HousingMarketActionAddToCart`, `ClearCart`, `RemoveFromCart` and `ViewInStore` check their arguments and return nothing. The cart is Lua state of `Blizzard_HousingMarketCart`.
+- [ ] VERIFIED (clean-room answer 570): `HousingMarketActionAddToCart`, `ClearCart`, `RemoveFromCart` and `ViewInStore` only report to the telemetry of the client and return nothing. `withPreview` takes each value but nil. A tainted caller gets `ADDON_ACTION_FORBIDDEN` before the arguments are read. The cart is Lua state of `Blizzard_HousingMarketCart`.
+- [ ] `RequestHousingMarketInfoRefresh` and `RequestHousingMarketRefundInfo` take and return nothing; the products of the host are always current.
 - [ ] `C_HousingCatalog.GetAllFilterTagGroups()` returns a fresh sequence of `groupID`, `groupName`, and nested `tags` records (`tagID`, `tagName`, `orderIndex`, `anyAssociatedEntries`). `A_Admin.SetHousingCatalogFilterGroups(json)` replaces the sequence. Unsupplied groups are empty. Tag matching and native ordering are UNKNOWN.
 - [x] VERIFIED in the original filter menu: supplied groups 31 and 47 appear with their tag checkbox, which reflects selected/unselected searcher state.
 

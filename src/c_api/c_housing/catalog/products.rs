@@ -2,9 +2,12 @@
 use super::decor_identity::DECOR_ENTRY_TYPE;
 use super::input::read_public_integer;
 use crate::c_api::c_housing_bundles::HousingBundleInfo;
-use crate::c_api::helpers::{allocate_lua_value_from_json, checked, ensure_namespace};
+use crate::c_api::helpers::{
+    allocate_lua_value_from_json, bad_argument, checked, ensure_namespace,
+};
+use crate::lua_api::globals::real::protected_globals::refuse_tainted_caller;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
-use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
+use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
 use rilua::{LuaResult, RustFn, Val, runtime_error, vm::state::LuaState};
 use serde_json::{Value, json};
 use sim_housing_state::market::{MarketProduct, MarketProducts};
@@ -44,20 +47,43 @@ fn supply_products(state: &mut LuaState) -> LuaResult<u32> {
 // HousingMarketInfo.
 pub(in crate::c_api::c_housing) fn register(state: &mut LuaState) -> LuaResult<()> {
     let catalog = ensure_namespace(state, "C_HousingCatalog")?;
-    let functions: [(&str, RustFn); 6] = [
+    let functions: [(&str, RustFn); 8] = [
         ("GetFeaturedSmallProducts", featured_products),
         ("GetMarketInfoForDecor", decor_market_info),
-        // INFERRED: the shop service only counts these actions. The cart is Lua state of
-        // Blizzard_HousingMarketCart. Clean-room question 570 is open.
-        ("HousingMarketActionAddToCart", checked::<(i32, bool)>),
-        ("HousingMarketActionClearCart", checked::<()>),
-        ("HousingMarketActionRemoveFromCart", checked::<i32>),
-        ("HousingMarketActionViewInStore", checked::<i32>),
+        ("HousingMarketActionAddToCart", report_addition),
+        ("HousingMarketActionClearCart", report_action::<()>),
+        ("HousingMarketActionRemoveFromCart", report_action::<i32>),
+        ("HousingMarketActionViewInStore", report_action::<i32>),
+        ("RequestHousingMarketInfoRefresh", checked::<()>),
+        ("RequestHousingMarketRefundInfo", checked::<()>),
     ];
     for (name, function) in functions {
         table_set_rust_fn_static(state, catalog, name, function)?;
     }
     Ok(())
+}
+
+/// VERIFIED (clean-room answer 570): a market action only reports to the telemetry of the
+/// client. The cart is Lua state of `Blizzard_HousingMarketCart`. A tainted caller is refused
+/// before the arguments are read.
+fn report_action<A: FromStack>(state: &mut LuaState) -> LuaResult<u32> {
+    if refuse_tainted_caller(state)? {
+        return Ok(0);
+    }
+    checked::<A>(state)
+}
+
+/// VERIFIED: `withPreview` takes each value but nil.
+fn report_addition(state: &mut LuaState) -> LuaResult<u32> {
+    if refuse_tainted_caller(state)? {
+        return Ok(0);
+    }
+    i32::from_stack(state, 1)?;
+    if stack_val(state, 2) == Val::Nil {
+        let function = "HousingMarketActionAddToCart";
+        return Err(bad_argument(2, function, "boolean expected, got nil"));
+    }
+    Ok(0)
 }
 
 fn featured_products(state: &mut LuaState) -> LuaResult<u32> {

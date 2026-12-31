@@ -295,6 +295,11 @@ fn the_market_answers_the_supplied_products() {
         assert(select('#', catalog.HousingMarketActionViewInStore(91001)) == 0)
         assert(select('#', catalog.HousingMarketActionRemoveFromCart(91001)) == 0)
         assert(select('#', catalog.HousingMarketActionClearCart()) == 0)
+        assert(select('#', catalog.RequestHousingMarketInfoRefresh()) == 0)
+        assert(select('#', catalog.RequestHousingMarketRefundInfo()) == 0)
+        assert(pcall(catalog.HousingMarketActionAddToCart, 91001, "any value"))
+        assert(not pcall(catalog.HousingMarketActionAddToCart, 91001))
+        assert(not pcall(catalog.HousingMarketActionViewInStore))
 
         local repeated = [=[{"products":[{"productID":1,"decorID":1,"price":1},
             {"productID":1,"decorID":2,"price":1}]}]=]
@@ -305,4 +310,34 @@ fn the_market_answers_the_supplied_products() {
         "#,
     )
     .unwrap();
+}
+
+/// Clean-room answer 570.
+#[cfg(modern_retail_api)]
+#[test]
+fn a_tainted_caller_cannot_report_a_market_action() {
+    env()
+        .exec(
+            r#"
+        local reports = {}
+        local listener = CreateFrame("Frame")
+        listener:RegisterEvent("ADDON_ACTION_FORBIDDEN")
+        listener:SetScript("OnEvent", function(_, _, addon, name)
+            reports[#reports + 1] = addon .. "|" .. name
+        end)
+        local function addon()
+            for _, action in ipairs({ "AddToCart", "ClearCart", "RemoveFromCart", "ViewInStore" }) do
+                local report = C_HousingCatalog["HousingMarketAction" .. action]
+                assert(select('#', report()) == 0, "refused before the arguments are read")
+            end
+        end
+        debug.setobjecttaint(addon, "MarketFixture")
+        addon()
+        assert(#reports == 4)
+        for _, report in ipairs(reports) do
+            assert(report == "MarketFixture|report()")
+        end
+        "#,
+        )
+        .unwrap();
 }

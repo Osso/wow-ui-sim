@@ -864,8 +864,6 @@ C_HousingCatalog = __wow_merge_namespace(C_HousingCatalog, {
     C_HousingCatalog.SetPreviewCartItemShown(previewDecorGUID, true)
     return true
   end or nil,
-  RequestHousingMarketInfoRefresh = __wow_noop,
-  RequestHousingMarketRefundInfo = __wow_noop,
   IsProductIncludedInAnyBundle = function(productID)
     return productID == 20031 or productID == 20032
   end,
