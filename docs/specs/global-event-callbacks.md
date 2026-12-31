@@ -7,6 +7,7 @@ Publication covers every client except Wrath. The fixed name set on Mists is VER
 ## What it must do
 
 - [x] Register an ordinary callback for a known callback event and return one boolean.
+- [ ] A plain function runs under the source of the code that registered it, a function with its own tag under that tag; then the former source is current again. INFERRED on Retail and Forever, UNKNOWN on the other clients (answer 593). The same holds for callbacks of frames.
 - [x] Deliver `nil, ...eventPayload` through both Rust environment event firing and synchronous Lua/model event dispatch on Retail, PTR and Forever, including unit callbacks.
 - [ ] VERIFIED (answer 411, static; Retail, PTR, Forever, Mists): each call with a plain Lua function makes a new entry. A function registered twice runs twice, and an unregister call with a plain function matches nothing. Not confirmed on a live client. No stock file unregisters a plain function: `Event.lua:11,25` pass a container on all clients.
 - [ ] From wowless (answer 411: UNKNOWN): a function container is in a list once, at its first place. Removal of a container moves the last entry into its place.

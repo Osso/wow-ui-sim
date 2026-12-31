@@ -170,7 +170,7 @@ fn the_handler_sees_the_failing_function_of_an_addon_file() {
         r#"
         local collect = geterrorhandler()
         seterrorhandler(function(message)
-            HandlerIsSecure = issecure()
+            HandlerSource = debug.getstacktaint()
             collect(message)
         end)
         "#,
@@ -187,7 +187,7 @@ fn the_handler_sees_the_failing_function_of_an_addon_file() {
         r#"
         assert(#Reports == 1, #Reports)
         CheckReport(1, "file failed", "failing_step")
-        assert(HandlerIsSecure, "the handler runs under the taint of the caller of the file")
+        assert(HandlerSource == "ReportLimit", "the handler starts with the source at the raise")
         assert(NextFileRan)
         "#,
     )

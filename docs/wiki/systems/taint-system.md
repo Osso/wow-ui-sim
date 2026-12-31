@@ -99,7 +99,11 @@ Each script entry stores the source that was current at its installation, and `s
 
 **VERIFIED (Retail full-addon trace):** the BetterBlizzFrames and Blizzard AuraContainer caller frames were secure; only the simulator dispatcher from EllesmereUI's `SetTexture` hook was tainted between `AuraContainerUtil.lua:284` and the secure `SetTexture` call. This caused the secret-string rejection. **VERIFIED (Retail tests):** the prefork full-UI two-addon hook regression passes with the `securecall` factory, and the direct tainted secret-string test still rejects the same input.
 
-`securecallmethod(obj, name, ...)` calls `obj[name](obj, ...)` via protected pcall dispatch and returns `nil` on missing/non-function/error paths.
+`securecallmethod(obj, name, ...)` calls `obj[name](obj, ...)` protected, under the source of the caller, and gives no value on missing/non-function/error paths.
+
+### Where an acquired taint ends
+
+A taint from a tagged slot goes on to a caller without a tag of its own (rilua `CallInfo::leave_to`). `lua_api/taint.rs::keep_frame_taint` and `loader/stack_taint.rs::with_source` end it at native scopes. A new native scope that calls Lua for the client must use one of them, or a Blizzard function that continues after it becomes tainted.
 
 Frame method `CallMethod` is registered in `src/lua_api/frame/methods/text_attribute_event/mod.rs`. It preserves return values and marks tainted caller arguments/results as simulator secret values so insecure data cannot be laundered through secure snippets.
 

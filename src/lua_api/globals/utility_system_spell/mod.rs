@@ -22,7 +22,9 @@ use crate::lua_api::script_helpers::{
     call_error_handler_state, call_reporting_before_unwind, protected_call_state, registry_value,
     report_script_error, root_dispatch_values, set_registry_value, take_error_value,
 };
-use crate::lua_api::taint::{clear_active_stack_taint, restore_active_stack_taint};
+use crate::lua_api::taint::{
+    clear_active_stack_taint, keep_frame_taint, restore_active_stack_taint,
+};
 use crate::lua_bridge::stack_val;
 use rilua::LuaApiMut;
 use rilua::vm::state::{LuaState, MAXCCALLS};
@@ -628,7 +630,7 @@ pub fn securecallfunction(state: &mut LuaState) -> LuaResult<u32> {
 
     let args = collect_securecall_args(state);
     if crate::client_profile::ACTIVE.uses_secret_values() {
-        Ok(call_and_report(state, func, &args))
+        Ok(call_with_caller_taint(state, func, &args))
     } else {
         Ok(call_with_secure_taint(state, func, &args))
     }
@@ -660,6 +662,12 @@ pub(crate) fn call_with_secure_taint(state: &mut LuaState, func: Val, args: &[Va
     let count = call_and_report(state, func, args);
     restore_active_stack_taint(state, saved_taints);
     count
+}
+
+/// VERIFIED (requests 97 and 593): the function starts with the source of the caller, which the
+/// caller has again after the call.
+pub(crate) fn call_with_caller_taint(state: &mut LuaState, func: Val, args: &[Val]) -> u32 {
+    keep_frame_taint(state, |state| call_and_report(state, func, args))
 }
 
 /// Request 97 Q2: the error handler runs before the unwind, the caller

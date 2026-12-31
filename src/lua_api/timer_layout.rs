@@ -35,6 +35,7 @@ use crate::lua_api::methods::{borrow_state, registry_get, table_get};
 use crate::lua_api::methods::{call_function_state, create_table, table_set};
 use crate::lua_api::next_timer_id;
 use crate::lua_bridge::{TableBuilder, stack_val};
+use rilua::vm::callinfo::TaintName;
 use rilua::vm::closure::{Closure, RustClosure, RustFn};
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
@@ -83,13 +84,15 @@ fn timer_callback_table(state: &mut LuaState) -> rilua::vm::gc::arena::GcRef<Tab
     new_table
 }
 
-/// Store a callback `Val` for a timer ID in the registry table.
+/// Store a callback `Val` for a timer ID in the registry table. The slot is tagged with the source
+/// of the registering code, under which the callback runs (clean-room answer 593).
 pub(crate) fn store_timer_callback(state: &mut LuaState, timer_id: u64, callback: Val) {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let (stored_callback, source_callback) = timer_container_callback_record(state, callback);
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     let (stored_callback, source_callback) = (callback, callback);
 
+    let source = super::taint::current_stack_taint(state);
     let table = timer_callback_table(state);
     if let Some(t) = state.gc.tables.get_mut(table) {
         let _ = t.raw_set(
@@ -97,6 +100,9 @@ pub(crate) fn store_timer_callback(state: &mut LuaState, timer_id: u64, callback
             stored_callback,
             &state.gc.string_arena,
         );
+        if let Some(source) = source {
+            t.set_slot_taint_int(timer_id as i64, source);
+        }
     }
     state.gc.barrier_back(table);
     if super::handler_timing::is_enabled() {
@@ -211,8 +217,16 @@ pub fn remove_timer_callback(state: &mut LuaState, timer_id: u64) {
     };
     if let Some(t) = state.gc.tables.get_mut(callback_table) {
         let _ = t.raw_set(Val::Num(timer_id as f64), Val::Nil, &state.gc.string_arena);
+        t.clear_slot_taint_int(timer_id as i64);
     }
     state.gc.barrier_back(callback_table);
+}
+
+/// The source of the code that registered a timer.
+pub(crate) fn timer_callback_taint(state: &mut LuaState, timer_id: u64) -> Option<TaintName> {
+    let table = timer_callback_table(state);
+    let callbacks = state.gc.tables.get(table)?;
+    callbacks.get_slot_taint_int(timer_id as i64).cloned()
 }
 
 /// Retrieve a stored timer callback by ID.

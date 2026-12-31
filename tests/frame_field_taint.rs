@@ -96,7 +96,7 @@ fn secure_reader_of_a_new_frame_field_becomes_tainted() {
                 return debug.getstacktaint()
             end
             assert(read() == 'FieldAddon', 'the read did not taint the reader')
-            assert(issecure(), 'the taint left the reading call')
+            assert(debug.getstacktaint() == 'FieldAddon', 'the taint stays with the caller')
             "#,
         )
         .unwrap();
@@ -136,7 +136,7 @@ fn a_tagged_mixin_field_spreads_its_source() {
             as_addon(function() methods.value = 1 end)
             local object = CreateFromMixins(methods)
             assert_tainted(object, 'value')
-            assert(issecure(), 'the taint left the Mixin call')
+            assert(debug.getstacktaint() == 'FieldAddon', 'the taint stays with the caller')
             "#,
         )
         .unwrap();
@@ -390,6 +390,85 @@ fn an_addon_hook_does_not_taint_the_original() {
             end)
             HookedStore('stored')
             assert_secure(fields, 'stored')
+            "#,
+        )
+        .unwrap();
+}
+
+/// The source of the add-on in `as_addon` reaches a function without a tag that it registers.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn timer_and_event_callbacks_run_under_the_source_of_their_registration() {
+    let env = env_with_helpers();
+    env.exec(
+        r#"
+        SeenSources = {}
+        local function note(key)
+            return function() SeenSources[key] = debug.getstacktaint() or 'secure' end
+        end
+        local callbacks = {}
+        for _, key in ipairs({ 'secure timer', 'secure event', 'addon timer', 'addon event' }) do
+            callbacks[key] = note(key)
+        end
+        local function register(owner)
+            C_Timer.After(0, callbacks[owner .. ' timer'])
+            RegisterEventCallback('PLAYER_LEVEL_UP', callbacks[owner .. ' event'])
+        end
+        register('secure')
+        as_addon(function() register('addon') end)
+        "#,
+    )
+    .unwrap();
+    env.process_timers().unwrap();
+    env.fire_event("PLAYER_LEVEL_UP").unwrap();
+    env.exec(
+        r#"
+        assert(issecure(), 'the host stays secure')
+        for key, expected in pairs({
+            ['secure timer'] = 'secure', ['secure event'] = 'secure',
+            ['addon timer'] = 'FieldAddon', ['addon event'] = 'FieldAddon',
+        }) do
+            local seen = SeenSources[key]
+            assert(seen == expected, key .. ': ' .. tostring(seen))
+        end
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn a_hook_runs_under_its_installer_and_the_caller_keeps_its_source() {
+    env_with_helpers()
+        .exec(
+            r#"
+            local seen = {}
+            local function note(key) seen[key] = debug.getstacktaint() or 'secure' end
+            function SourceHooked() note('original') end
+            local function hook() note('hook') end
+            as_addon(function() hooksecurefunc('SourceHooked', hook) end)
+            SourceHooked()
+            assert(issecure(), 'the caller has its source again')
+            assert(seen.original == 'secure', seen.original)
+            assert(seen.hook == 'FieldAddon', seen.hook)
+            "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn securecallmethod_keeps_the_source_of_the_caller_and_takes_the_tag_of_the_method() {
+    env_with_helpers()
+        .exec(
+            r#"
+            local function source() return debug.getstacktaint() or 'secure' end
+            local object = { Source = source }
+            assert(securecallmethod(object, 'Source') == 'secure')
+            as_addon(function()
+                assert(securecallmethod(object, 'Source') == 'FieldAddon')
+            end)
+            as_addon(function() object.Source = source end)
+            assert(securecallmethod(object, 'Source') == 'FieldAddon', 'the tag of the method')
+            assert(issecure(), 'the caller has its source again')
             "#,
         )
         .unwrap();

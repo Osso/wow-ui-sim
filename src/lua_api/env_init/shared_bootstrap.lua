@@ -212,6 +212,8 @@ local function createForbiddenObjectTable(object)
 end
 
 local readStackTaint = debug.getstacktaint
+local writeStackTaint = debug.setstacktaint
+local setFunctionTaint = debug.setobjecttaint
 
 local function namedForbiddenFrameMetatable(object, normal_index)
   local wrappers = {}
@@ -957,10 +959,15 @@ local function installSecureHookWrapper(object, key, hookId)
       return list[first], unpackResults(list, first + 1, last)
     end
     local results = packResults(entry.original(...))
-    for _, registeredCallback in ipairs(entry.callbacks) do
-      if type(registeredCallback) == "function" then
-        pcall(registeredCallback, ...)
+    -- VERIFIED (clean-room answer 593): each hook runs under the source of its installer, and
+    -- then the source that the original left is current again.
+    local source = readStackTaint()
+    for _, hook in ipairs(entry.callbacks) do
+      if hook.source then
+        writeStackTaint(hook.source)
       end
+      pcall(hook.callback, ...)
+      writeStackTaint(source)
     end
     return unpackResults(results, 1, results.n)
   end
@@ -971,19 +978,20 @@ local function installSecureHookWrapper(object, key, hookId)
   local secure, source = issecurevariable(target, key)
   target[key] = wrapper
   if not secure then
+    setFunctionTaint(wrapper, source)
     __sim_mark_slot_taint(target, key, source)
   end
 end
 
 -- Runs without the source of the hooker: the wrapper reads these entries before it calls the
 -- original, and a tag on them would taint the original.
-local function registerSecureHook(object, key, original, callback)
+local function registerSecureHook(object, key, original, hook)
   local existingId = __wow_hooksecurefunc_wrapper_ids[original]
   local existingEntry = existingId and __wow_hooksecurefunc_registry[existingId]
   -- Inherited/copied wrappers are callees, not this target's registration.
   local sameBinding = existingEntry and rawequal(existingEntry.target[1], object) and existingEntry.key == key
   if sameBinding then
-    table.insert(existingEntry.callbacks, callback)
+    table.insert(existingEntry.callbacks, hook)
     return
   end
 
@@ -993,13 +1001,15 @@ local function registerSecureHook(object, key, original, callback)
     target = setmetatable({ object }, { __mode = "v" }),
     key = key,
     original = original,
-    callbacks = { callback },
+    callbacks = { hook },
   }
 
   installSecureHookWrapper(object, key, hookId)
 end
 
 function hooksecurefunc(target, methodName, hook)
+  -- Before the read of the original, which can have a tag.
+  local installer = readStackTaint()
   local object = target
   local key = methodName
   local callback = hook
@@ -1027,7 +1037,7 @@ function hooksecurefunc(target, methodName, hook)
     return
   end
 
-  callSecureHookFactory(registerSecureHook, object, key, original, callback)
+  callSecureHookFactory(registerSecureHook, object, key, original, { callback = callback, source = installer })
 end
 
 if getn == nil then

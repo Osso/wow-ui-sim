@@ -11,7 +11,7 @@ The client copies the tag of the stored value into the slot. The simulator has n
 - [ ] A tainted store tags the slot, also for a new key, an overwrite, a nil write and `rawset`: INFERRED, the value that the writer makes has its source. For a literal constant such as `frame.k = 1` the tag of the value is UNKNOWN (request 89, Q3).
 - [ ] A store of a value without a tag clears the tag of the slot. VERIFIED for `rawset` on Retail, PTR and Mists; INFERRED on the other clients.
 - [ ] A Lua function without its own tag has the source of its caller, so its stores are tagged as those of the caller. INFERRED from answer 81.
-- [ ] A read of a tagged slot taints the reader.
+- [ ] A read of a tagged slot taints the reader. After the return, the caller has this taint too, when neither function has a tag of its own. It ends where native code restores the source: a script, timer, event callback, file, `securecall` and its relatives. INFERRED on Retail, PTR, Forever and Mists (answer 593); UNKNOWN on the other clients.
 - [ ] `Mixin` and `CreateFromMixins` write with `rawset` under the source of the caller; a tagged source field spreads its tag to the later fields. VERIFIED loop on PTR and Mists, INFERRED on Retail (the listing is not stored); the spread is INFERRED, as is all of this on the other clients.
 - [ ] A named forbidden view stores into its frame: `issecurevariable` gives the same answer for the view and for `GetObjectTable()`. INFERRED on Retail and PTR; UNKNOWN on Forever. Mists has one table and no `GetObjectTable` (VERIFIED).
 - [ ] The stores of the XML loader (parentKey, KeyValues, mixins, animation keys) take the source of the load: the addon for addon XML, the declaration source for a template. INFERRED.
@@ -28,7 +28,7 @@ The client copies the tag of the stored value into the slot. The simulator has n
 
 ## Known gaps
 
-- [ ] A taint that a called function acquires from a tag ends at its return. In the client it stays until native code restores the source (INFERRED, answer 81).
+- [ ] UNKNOWN: whether the own tag of a called function stays with a caller without a tag, and the taint after an error that `pcall` caught. The simulator gives the caller its former taint.
 - [ ] No value tags: a tainted value that a function returns to secure code is stored without a tag. The client keeps the tag.
 - [ ] A read of a tagged slot whose value is nil does not taint the reader.
 - [ ] A read through a named forbidden view does not taint the reader.

@@ -77,20 +77,34 @@ pub(crate) fn tagged_lua_closure_taint(
     rilua::stdlib::taint::get_closure_taint(state, func_ref)
 }
 
-/// The taint of each live frame, from the outermost one on.
-pub(crate) type StackTaints = Vec<Option<TaintName>>;
+/// The taint of each live frame, from the outermost one on, and whether it is a stamp.
+pub(crate) type StackTaints = Vec<(Option<TaintName>, bool)>;
 
 /// Take the taint of every live frame. A function that is called now runs secure, because it
 /// has only the taint of its caller.
 pub(crate) fn clear_active_stack_taint(state: &mut LuaState) -> StackTaints {
     state.call_stack[..=state.ci]
         .iter_mut()
-        .map(|frame| frame.taint.take())
+        .map(|frame| (frame.taint.take(), frame.stamped))
         .collect()
 }
 
 pub(crate) fn restore_active_stack_taint(state: &mut LuaState, saved_taints: StackTaints) {
-    for (call_info, taint) in state.call_stack.iter_mut().zip(saved_taints) {
+    for (call_info, (taint, stamped)) in state.call_stack.iter_mut().zip(saved_taints) {
         call_info.taint = taint;
+        call_info.stamped = stamped;
     }
+}
+
+/// Run a native scope: the taint that a function acquires in it does not stay with the running
+/// function. VERIFIED for scripts, timers, `securecall` and its relatives (clean-room 593).
+pub(crate) fn keep_frame_taint<R>(
+    state: &mut LuaState,
+    scope: impl FnOnce(&mut LuaState) -> R,
+) -> R {
+    let depth = state.ci;
+    let taint = state.call_stack[depth].taint.clone();
+    let result = scope(state);
+    state.call_stack[depth].taint = taint;
+    result
 }

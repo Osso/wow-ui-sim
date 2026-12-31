@@ -5,7 +5,7 @@ use crate::lua_api::addon_modules;
 use crate::lua_api::execution_budget::ScriptLimits;
 use crate::lua_api::globals::security::{mark_secure_replay_state, mark_secure_state};
 use crate::lua_api::methods::create_string;
-use crate::lua_api::script_helpers::{CallerTaint, call_chunk_reporting, call_error_handler_state};
+use crate::lua_api::script_helpers::{call_chunk_reporting, call_error_handler_state};
 use crate::lua_api::taint::stamp_addon_taint_state;
 use rilua::LuaApiMut;
 use rilua::vm::state::LuaState;
@@ -249,14 +249,13 @@ fn execute_compiled_lua_file_with_environment(
     use_replay_environment: bool,
 ) -> Result<rilua::Val, LoadError> {
     prepare_addon_function_with_environment(state, &func, ctx, use_replay_environment)?;
-    let caller = CallerTaint::capture(state);
     if ctx.taint {
         ScriptLimits::of_file(state, ctx.name, chunk_name)
             .map_err(|error| report_lua_load_error(state, error))
-            .and_then(|limits| exec_addon_func(state, caller, &func, ctx, Some(&limits)))
+            .and_then(|limits| exec_addon_func(state, &func, ctx, Some(&limits)))
     } else {
         crate::loader::stack_taint::with_secure_stack(state, |state| {
-            exec_addon_func(state, caller, &func, ctx, None)
+            exec_addon_func(state, &func, ctx, None)
         })
     }
 }
@@ -293,13 +292,12 @@ fn prepare_addon_function_with_environment(
 /// Run a file with the addon arguments. Its error is reported here.
 pub(super) fn exec_addon_func(
     state: &mut LuaState,
-    caller: CallerTaint,
     func: &rilua::Function,
     ctx: &AddonContext,
     limits: Option<&ScriptLimits<'_>>,
 ) -> Result<rilua::Val, LoadError> {
     let name = create_string(state, ctx.name);
-    call_chunk_reporting(state, caller, func, &[name, ctx.table], limits)
+    call_chunk_reporting(state, func, &[name, ctx.table], limits)
         .map(|results| results.into_iter().next().unwrap_or(rilua::Val::Nil))
         .map_err(LoadError::Lua)
 }

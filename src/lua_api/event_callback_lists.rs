@@ -3,10 +3,12 @@
 //! One event has one global list and one list for each frame, both without a unit and for each
 //! unit. While a list runs, its changes wait until the outermost pass of that list ends.
 
+use crate::loader::stack_taint::with_source;
 use crate::lua_api::methods::{
     create_table, registry_get, registry_table_or_create, table_get, table_set, val_to_string,
 };
 use crate::lua_api::script_helpers::{call_function_reporting, root_dispatch_values};
+use crate::lua_api::taint::current_stack_taint;
 use rilua::Val;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
@@ -97,7 +99,8 @@ pub(crate) fn is_event_callback(state: &mut LuaState, value: Val) -> bool {
 
 pub(crate) fn register(state: &mut LuaState, target: &CallbackList<'_>, callback: Val) {
     let list = find_list(state, target).unwrap_or_else(|| create_list(state, target));
-    change_list(state, list, Change::Add(callback));
+    let holder = hold_with_source(state, callback);
+    change_list(state, list, Change::Add(holder));
 }
 
 #[cfg(not(feature = "client-wrath"))]
@@ -160,6 +163,22 @@ pub(crate) fn dispatch(state: &mut LuaState, event: &str, payload: &[Val]) {
     state.top = saved_top;
 }
 
+/// A plain function runs under the source of the code that registered it. INFERRED for Retail and
+/// Forever, UNKNOWN on PTR and Mists (clean-room answer 593). Secure code needs no holder.
+fn hold_with_source(state: &mut LuaState, callback: Val) -> Val {
+    let source = matches!(callback, Val::Function(_))
+        .then(|| current_stack_taint(state))
+        .flatten();
+    let Some(source) = source else {
+        return callback;
+    };
+    let holder = create_table(state);
+    table_set(state, holder, "callback", callback);
+    let source = Val::Str(state.gc.intern_string(source.as_bytes()));
+    table_set(state, holder, "source", source);
+    holder
+}
+
 /// The registry keeps the list, and the list keeps its callbacks: they do not change in a pass.
 fn run_list(state: &mut LuaState, list: Val, payload: &[Val]) {
     let callbacks = callbacks_of(state, list);
@@ -184,6 +203,15 @@ fn run_list(state: &mut LuaState, list: Val, payload: &[Val]) {
 /// The error handler gets the error, and the callback stays registered. This call counts the
 /// depth: a callback that sends its own event again must end.
 fn run_callback(state: &mut LuaState, callback: Val, args: &[Val]) {
+    if matches!(callback, Val::Table(_)) {
+        let function = table_get(state, callback, "callback");
+        let source = table_get(state, callback, "source");
+        let source = val_to_string(state, source);
+        let _ = with_source(state, source.as_deref(), |state| {
+            call_function_reporting(state, function, args)
+        });
+        return;
+    }
     let _ = match container_invoker(state, callback) {
         Some(invoke) => {
             let mut container_args = Vec::with_capacity(args.len() + 1);
