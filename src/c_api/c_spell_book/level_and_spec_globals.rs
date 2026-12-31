@@ -2,8 +2,8 @@
 //! VERIFIED (clean-room 542) unless noted.
 
 use super::supplemental::spells_learned_at;
-use crate::c_api::c_spell::effective_player_spell;
 use crate::c_api::number_argument::truncated_integer;
+use crate::c_api::spell_overrides::replacement;
 use crate::lua_api::globals::combat_verbs::known_macro_spell;
 use crate::lua_api::globals::real::pet_spell_book::is_pet_book;
 use crate::lua_api::globals::real::stdlib_arguments::coerce_number;
@@ -39,7 +39,7 @@ fn specs_for_spell(state: &mut LuaState) -> LuaResult<u32> {
     let Some(spell_id) = selected_spell(state)? else {
         return Ok(0);
     };
-    let spell_id = effective_player_spell(&*borrow_state(state)?, spell_id);
+    let spell_id = replacement(&*borrow_state(state)?, spell_id);
     let has_spell = |spec_id| spells_for_spec(spec_id).any(|row| row.spell_id == spell_id);
     let mut count = 0;
     for spec in SPECS.iter().filter(|spec| has_spell(spec.id)) {

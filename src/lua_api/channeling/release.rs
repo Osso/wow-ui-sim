@@ -3,8 +3,8 @@
 
 use crate::c_api::action_slot::slot_index;
 use crate::c_api::action_spell_range::action_spell;
-use crate::c_api::action_usability::replacement;
 use crate::c_api::number_argument::truncated_integer;
+use crate::c_api::spell_overrides::replacement;
 use crate::lua_api::SimState;
 use crate::lua_api::globals::real::stdlib_arguments::coerce_number;
 use crate::lua_api::globals::targeting_verbs::unit_record;
