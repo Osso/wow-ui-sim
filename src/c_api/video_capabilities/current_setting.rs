@@ -1,19 +1,14 @@
-//! Graphics globals of the Retail model that read supplied provider data.
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
+//! The stored graphics setting (normal or raid) of Retail, PTR and Forever.
+use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static, table_set_rust_fn_unpaired};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
-
-pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
-    table_set_rust_fn_static(state, state.global, "GetGraphicsAPIs", get_graphics_apis)?;
-    register_current_graphics_setting(state)
-}
 
 // INFERRED: the binding consumer only ever toggles 0 (normal) and 1 (raid);
 // other values are rejected without mutation, matching the documented
 // setting pair's two-value domain. Both rows carry the VERIFIED R88y flag
 // 3, so registration routes through the shared flag-aware registrar.
-fn register_current_graphics_setting(state: &mut LuaState) -> LuaResult<()> {
+pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     register_current_graphics_setting_member(
         state,
         "GetCurrentGraphicsSetting",
@@ -62,23 +57,4 @@ fn set_current_graphics_setting(state: &mut LuaState) -> LuaResult<u32> {
     }
     borrow_state_mut(state)?.current_graphics_setting = value;
     Ok(0)
-}
-
-// Graphics.lua:1221-1224. R88h106's saved reconstruction places Auto last.
-fn get_graphics_apis(state: &mut LuaState) -> LuaResult<u32> {
-    let names = borrow_state(state)?
-        .video_capability_bytes
-        .graphics
-        .available_apis
-        .clone();
-    let count = names.len() as u32 + 1;
-    for name in names
-        .iter()
-        .map(String::as_str)
-        .chain(std::iter::once("Auto"))
-    {
-        let value = create_string(state, name);
-        state.push(value);
-    }
-    Ok(count)
 }

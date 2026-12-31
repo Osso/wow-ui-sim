@@ -43,7 +43,7 @@ fn register_guild_bank_action_globals(lua: &mut rilua::Lua) -> crate::Result<()>
         "SplitGuildBankItem",
         crate::lua_api::globals::real::guild_bank_withdrawal::split_guild_bank_item,
     )?;
-    #[cfg(any(feature = "retail-12-1-5", classic_client_api))]
+    #[cfg(not(feature = "client-wrath"))]
     register_guild_bank_permission_globals(lua)?;
     #[cfg(feature = "retail-12-1-5")]
     crate::c_api::guild_bank_capability::register(lua.state_mut())?;
@@ -87,7 +87,7 @@ const GUILD_BANK_GLOBALS: &[(&str, RustFn)] = &[
 /// (`Blizzard_GuildControlUI.lua:97,105,160` and, on Classic,
 /// `FriendsFrame.lua:2576,2794,2798`). Wrath has its own getter in
 /// `real::wrath_guild_bank`.
-#[cfg(any(feature = "retail-12-1-5", classic_client_api))]
+#[cfg(not(feature = "client-wrath"))]
 fn register_guild_bank_permission_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(
         lua,
@@ -107,7 +107,7 @@ fn register_guild_bank_permission_globals(lua: &mut rilua::Lua) -> LuaResult<()>
 }
 
 // INFERRED from GuildControlUI.lua:141–151 and BankTabPermissionTemplate ids 1/2.
-#[cfg(any(feature = "retail-12-1-5", classic_client_api))]
+#[cfg(not(feature = "client-wrath"))]
 fn set_guild_bank_tab_permissions(state: &mut LuaState) -> LuaResult<u32> {
     let tab = u32::from_stack(state, 1)?;
     let permission = u32::from_stack(state, 2)?;
@@ -126,7 +126,7 @@ fn set_guild_bank_tab_permissions(state: &mut LuaState) -> LuaResult<u32> {
     })
 }
 
-#[cfg(any(feature = "retail-12-1-5", classic_client_api))]
+#[cfg(not(feature = "client-wrath"))]
 fn set_guild_bank_tab_item_withdraw(state: &mut LuaState) -> LuaResult<u32> {
     let tab = u32::from_stack(state, 1)?;
     let stacks = match crate::lua_bridge::stack_val(state, 2) {
@@ -143,7 +143,7 @@ fn set_guild_bank_tab_item_withdraw(state: &mut LuaState) -> LuaResult<u32> {
     })
 }
 
-#[cfg(any(feature = "retail-12-1-5", classic_client_api))]
+#[cfg(not(feature = "client-wrath"))]
 fn selected_rank_offset(selected_rank: i32) -> LuaResult<usize> {
     let offset = selected_rank.checked_sub(1);
     offset
@@ -151,7 +151,7 @@ fn selected_rank_offset(selected_rank: i32) -> LuaResult<usize> {
         .ok_or_else(|| rilua::runtime_error("no selected guild bank rank"))
 }
 
-#[cfg(any(feature = "retail-12-1-5", classic_client_api))]
+#[cfg(not(feature = "client-wrath"))]
 fn edit_guild_tab_permission(
     state: &mut LuaState,
     tab: u32,
@@ -178,7 +178,7 @@ fn edit_guild_tab_permission(
     Ok(0)
 }
 
-#[cfg(any(feature = "retail-12-1-5", classic_client_api))]
+#[cfg(not(feature = "client-wrath"))]
 fn guild_bank_tab_permissions(state: &mut LuaState) -> LuaResult<u32> {
     let argument = crate::lua_bridge::stack_val(state, 1);
     let tab = crate::lua_api::wrath_arguments::convert_number(state, argument)?

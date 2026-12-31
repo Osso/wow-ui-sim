@@ -647,21 +647,11 @@ fn register_guild_permission_queries(lua: &mut rilua::Lua) -> crate::Result<()> 
     LuaApiMut::register_function(lua, "CanEditMOTD", can_edit_motd)?;
     // Retail Blizzard_Calendar.lua:2215 and 4181 and the Classic and Wrath
     // Blizzard_Calendar.lua consume this legacy global.
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::Ptr
-            | crate::client_profile::ClientProfile::Mists
-            | crate::client_profile::ClientProfile::Era
-            | crate::client_profile::ClientProfile::Anniversary
-            | crate::client_profile::ClientProfile::Wrath
-    ) {
-        LuaApiMut::register_function(
-            lua,
-            "CanEditGuildEvent",
-            crate::c_api::c_calendar::can_edit_guild_event,
-        )?;
-    }
+    LuaApiMut::register_function(
+        lua,
+        "CanEditGuildEvent",
+        crate::c_api::c_calendar::can_edit_guild_event,
+    )?;
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
         super::real::wrath_guild_info::register_all(lua)?;
         super::real::wrath_guild_bank::register_all(lua)?;

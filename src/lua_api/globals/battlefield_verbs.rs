@@ -209,9 +209,9 @@ fn request_battlefield_positions(_state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     LuaApiMut::register_function(lua, "JoinSkirmish", crate::c_api::c_pvp::skirmish::join)?;
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     LuaApiMut::register_function(lua, "SurrenderArena", crate::c_api::c_pvp::surrender_arena)?;
     LuaApiMut::register_function(lua, "AcceptBattlefieldPort", accept_battlefield_port)?;
     LuaApiMut::register_function(lua, "LeaveBattlefield", leave_battlefield)?;

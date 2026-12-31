@@ -399,7 +399,7 @@ pub struct PlayerState {
     pub supplied_base_mana: Option<i32>,
     /// Secondary power pools keyed by Enum.PowerType value (e.g. Holy Power).
     pub secondary_powers: HashMap<i32, SecondaryPowerState>,
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     pub(crate) essence_fraction: f64,
     /// INFERRED (R88dy, native evidence pending): supplied display modifiers by PowerType.
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

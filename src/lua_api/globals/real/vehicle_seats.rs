@@ -27,9 +27,7 @@ pub struct VehicleSeat {
     pub occupant: Option<(String, String)>,
     pub ejectable: bool,
     pub can_switch: bool,
-    #[cfg(not(feature = "client-wowforever"))]
     next_seat: Option<usize>,
-    #[cfg(not(feature = "client-wowforever"))]
     previous_seat: Option<usize>,
 }
 
@@ -102,12 +100,9 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
         player_vehicle_has_combo_points,
     )?;
     pitch::register(lua)?;
-    #[cfg(not(feature = "client-wowforever"))]
-    register_seat_bindings(lua)?;
-    Ok(())
+    register_seat_bindings(lua)
 }
 
-#[cfg(not(feature = "client-wowforever"))]
 fn register_seat_bindings(lua: &mut rilua::Lua) -> LuaResult<()> {
     // VERIFIED (R88h229, Retail 70688): these request forward and reverse, respectively.
     LuaApiMut::register_function(lua, "VehicleNextSeat", |state| {
@@ -251,7 +246,6 @@ fn unit_switch_to_vehicle_seat(state: &mut LuaState) -> LuaResult<u32> {
     change_player_seat(state, seat)
 }
 
-#[cfg(not(feature = "client-wowforever"))]
 fn apply_supplied_seat_change(
     state: &mut LuaState,
     destination: impl FnOnce(&VehicleSeat) -> Option<usize>,

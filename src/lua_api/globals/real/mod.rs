@@ -115,7 +115,7 @@ pub(crate) mod difficulty_info;
 pub(crate) mod difficulty_selection;
 pub(crate) mod display_channels;
 pub(crate) mod display_scale;
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 pub(crate) mod essence;
 #[cfg(not(feature = "client-wrath"))]
 pub mod event_callbacks;

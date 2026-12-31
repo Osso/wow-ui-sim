@@ -27,9 +27,9 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaError, RuntimeError};
 use rilua::{LuaResult, Val};
 
+#[cfg(modern_retail_api)]
+mod current_setting;
 mod graphics;
-#[cfg(feature = "retail-12-1-5")]
-mod graphics_retail;
 pub use graphics::GraphicsCapabilityInputs;
 
 mod monitors;
@@ -114,13 +114,9 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     }
     let namespace = super::ensure_namespace(state, "C_VideoOptions")?;
     register_spell_visual_density(state, namespace)?;
-    // PTR takes the Retail graphics model, which already publishes
-    // `IsGraphicsSettingValueSupported`, but keeps the four queries that
-    // Retail lacks and PTR settings Lua calls.
-    if ACTIVE.uses_retail_model() {
-        #[cfg(feature = "retail-12-1-5")]
-        graphics_retail::register(state)?;
-    }
+    #[cfg(modern_retail_api)]
+    current_setting::register(state)?;
+    // PTR and Forever keep the four queries that Retail lacks.
     if ACTIVE == ClientProfile::Retail {
         return Ok(());
     }

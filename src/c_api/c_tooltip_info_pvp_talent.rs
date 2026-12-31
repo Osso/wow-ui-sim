@@ -744,7 +744,8 @@ fn get_forever_slot_info(state: &mut LuaState) -> LuaResult<u32> {
             .checked_sub(1)
             .and_then(|index| usize::try_from(index).ok());
         let selected = selected_index
-            .and_then(|index| sim.pvp_talents.selected_talent_ids.get(index).copied());
+            .and_then(|index| sim.pvp_talents.selected_talent_ids.get(index).copied())
+            .flatten();
         (
             sim.pvp_talents.slot_infos.get(&slot_index).cloned(),
             selected,

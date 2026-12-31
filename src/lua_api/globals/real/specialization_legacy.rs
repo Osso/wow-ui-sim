@@ -58,7 +58,7 @@ const LEGACY_SPECIALIZATION_GLOBALS: &[(&str, RustLuaFn)] = &[
     ("GetLFGStringFromEnum", get_lfg_string_from_enum),
     ("SetSpecialization", set_specialization),
     ("AreTalentsLocked", are_talents_locked),
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     ("IsSpecializationActivateSpell", is_activation_spell),
     ("ConfirmTalentWipe", super::talent_wipe::confirm_wipe),
     (
@@ -69,7 +69,7 @@ const LEGACY_SPECIALIZATION_GLOBALS: &[(&str, RustLuaFn)] = &[
 
 // VERIFIED (R88h223): compare the converted ID's low 32 bits with one current value.
 // UNKNOWN: the native runtime value and its transitions.
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 fn is_activation_spell(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::FromStack;
     let spell = i64::from_stack(state, 1)? as u32;

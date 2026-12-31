@@ -284,7 +284,6 @@ fn client_info_defaults_are_not_runtime_bootstrap_fallbacks() {
         "GetExpansionTrialInfo",
         "IsMacClient",
         "IsWindowsClient",
-        "GetGraphicsAPIs",
         "RequestTimePlayed",
         "GetClientDisplayExpansionLevel",
         "GetAccountExpansionLevel",

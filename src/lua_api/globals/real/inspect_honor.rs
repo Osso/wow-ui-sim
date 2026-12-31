@@ -31,7 +31,7 @@ struct HonorReply {
 pub(in crate::lua_api) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetInspectHonorData", query)?;
     LuaApiMut::register_function(lua, "ClearInspectPlayer", clear)?;
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     LuaApiMut::register_function(lua, "GetInspectArenaData", query_arena)?;
     Ok(())
 }
@@ -40,7 +40,7 @@ pub(in crate::lua_api) fn register_admin(builder: TableBuilder) -> LuaResult<Tab
     builder.set_function("SetInspectHonorData", supply)
 }
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 fn query_arena(state: &mut LuaState) -> LuaResult<u32> {
     use crate::c_api::c_pvp::rating_observations::{arena_record, valid_bracket};
     let bracket = i32::from_stack(state, 1)?;

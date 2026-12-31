@@ -780,7 +780,7 @@ fn read_lfg_queue_entries(
                 _ => return Err(rilua::runtime_error("LFG entry hideName must be boolean")),
             };
             Ok(crate::lua_api::state_types::collections::LfgQueueEntry {
-                #[cfg(feature = "retail-12-1-5")]
+                #[cfg(modern_retail_api)]
                 premade_launch_count: read_launch_count(table_get(
                     state,
                     row.clone(),
@@ -794,7 +794,7 @@ fn read_lfg_queue_entries(
         .collect()
 }
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 fn read_launch_count(value: Val) -> LuaResult<Option<usize>> {
     if matches!(value, Val::Nil) {
         return Ok(None);

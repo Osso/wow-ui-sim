@@ -2065,7 +2065,7 @@ pub(super) fn set_player_power(state: &mut LuaState) -> LuaResult<u32> {
     let cur = i32::from_stack(state, 1)?;
     let max = i32::from_stack(state, 2)?;
     let power_type = Option::<i32>::from_stack(state, 3)?;
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     if power_type == Some(super::real::essence::POWER_TYPE) {
         return super::real::essence::supply_pips(state, cur, max);
     }

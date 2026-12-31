@@ -31,7 +31,7 @@ pub(crate) fn register_legacy_item_globals(state: &mut LuaState) -> LuaResult<()
         crate::c_api::item_spell::c_item_get_item_id,
     )?;
     // PTR 70493 Mainline/PaperDollFrame.lua:2150 consumes the same RGB tuple.
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr) {
+    if ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(
             state,
             state.global,

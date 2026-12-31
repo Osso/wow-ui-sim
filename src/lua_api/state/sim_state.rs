@@ -132,7 +132,7 @@ pub struct SimState {
     /// INFERRED host byte projection, independent of CVars and GPU detection.
     pub video_capability_bytes: Box<crate::c_api::video_capabilities::VideoCapabilityBytes>,
     /// Stored `Get/SetCurrentGraphicsSetting` value (0 = normal, 1 = raid).
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     pub(crate) current_graphics_setting: i32,
     /// UNKNOWN live protocol values. INFERRED (simulator mapping): None means
     /// no host pair is supplied.
@@ -2174,7 +2174,7 @@ impl SimState {
     pub fn select_player_class(&mut self, class_index: i32) -> bool {
         let changed = self.player.class_index != class_index;
         self.player.class_index = class_index;
-        #[cfg(feature = "retail-12-1-5")]
+        #[cfg(modern_retail_api)]
         crate::lua_api::globals::real::essence::seed_class_pool(&mut self.player);
         if changed {
             self.select_primary_power(class_power_type(class_index));

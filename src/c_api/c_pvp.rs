@@ -232,7 +232,7 @@ fn join_random_training_ground_bg(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// INFERRED request submission; the server outcome remains host-supplied.
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 pub(crate) fn surrender_arena(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::methods::borrow_state_mut;
     use crate::lua_api::state::BattlefieldStatus;

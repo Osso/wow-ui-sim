@@ -175,8 +175,6 @@ C_PingSecure.GetTargetWorldPingAndSend # documented by Blizzard, not in the clie
 C_PingSecure.SendPing # documented by Blizzard, not in the client (answer 434)
 C_PvP.GetArenaOpponentSpec # not-yet
 C_PvP.GetGlobalPvpScalingInfoForSpecID # not-yet
-C_PvP.GetPersonalRatedBGBlitzSpecStats # not-yet
-C_PvP.GetPersonalRatedSoloShuffleSpecStats # not-yet
 C_ReportSystem.CanReportPlayerForLanguage # not-yet
 C_ReportSystem.ReportServerLag # not-yet
 C_ReportSystem.ReportStuckInCombat # not-yet
@@ -229,7 +227,6 @@ C_VoiceChat.GetProcesses # not-yet
 C_VoiceChat.Logout # not-yet
 C_WorldSafeLocsUIInternal.GetWorldSafeLocs # not-yet
 C_WowTokenUI.StartTokenSell # not-yet
-CanEditGuildEvent # not-yet: wowless 71427 only
 CanGamePadControlCursor # not-yet: wowless 71427 only
 CanInitiateWarGame # not-yet: wowless 71427 only
 CanItemBeSocketedToArtifact # not-yet: wowless 71427 only
@@ -260,7 +257,6 @@ EJ_GetInstanceForMap # not-yet: wowless 71427 only
 EJ_GetMapEncounter # not-yet: wowless 71427 only
 ExpandGuildTradeSkillHeader # not-yet: wowless 71427 only
 ExpandWarGameHeader # not-yet: wowless 71427 only
-FlyoutHasSpell # not-yet: wowless 71427 only
 GMEuropaBugsEnabled # not-yet: wowless 71427 only
 GMEuropaComplaintsEnabled # not-yet: wowless 71427 only
 GMEuropaSuggestionsEnabled # not-yet: wowless 71427 only
@@ -286,7 +282,6 @@ GetBattlefieldTeamInfo # not-yet: wowless 71427 only
 GetBattlegroundPoints # not-yet: wowless 71427 only
 GetBestFlexRaidChoice # not-yet: wowless 71427 only
 GetCurrentEventID # not-yet
-GetCurrentGraphicsSetting # not-yet: wowless 71427 only
 GetCurrentLevelFeatures # not-yet: wowless 71427 only
 GetCurrentScaledResolution # not-yet: wowless 71427 only
 GetDailyQuestsCompleted # not-yet: wowless 71427 only
@@ -301,22 +296,16 @@ GetFlyoutID # not-yet: wowless 71427 only
 GetFollowerTypeIDFromSpell # not-yet: wowless 71427 only
 GetForbiddenObjectTable # not-yet: native secure environment only
 GetGMTicket # not-yet: wowless 71427 only
-GetGraphicsAPIs # not-yet: temporary Lua workaround; wowless 71427 only
 GetGuildBankBonusDepositMoney # not-yet: wowless 71427 only
-GetGuildBankTabPermissions # not-yet: wowless 71427 only
 GetGuildMemberRecipes # not-yet: wowless 71427 only
 GetGuildNewsMemberName # not-yet: wowless 71427 only
 GetGuildNewsSort # not-yet: wowless 71427 only
-GetGuildRecipeInfoPostQuery # not-yet: wowless 71427 only
-GetGuildRecipeMember # not-yet: wowless 71427 only
 GetGuildRosterLargestAchievementPoints # not-yet: wowless 71427 only
 GetGuildRosterLastOnline # not-yet: wowless 71427 only
 GetGuildRosterSelection # not-yet: wowless 71427 only
 GetGuildTradeSkillInfo # not-yet: wowless 71427 only
 GetHomePartyInfo # not-yet: wowless 71427 only
-GetInspectArenaData # not-yet: wowless 71427 only
 GetInspectTalent # not-yet: wowless 71427 only
-GetItemLevelColor # not-yet: wowless 71427 only
 GetJournalInfoForSpellConfirmation # not-yet: wowless 71427 only
 GetLFGDungeonRewardCapBarInfo # not-yet: wowless 71427 only
 GetLFGRoleUpdateMember # not-yet: wowless 71427 only
@@ -357,7 +346,6 @@ GetPreviousArenaSeason # not-yet: wowless 71427 only
 GetPrimarySpecialization # not-yet: wowless 71427 only
 GetPromotionRank # not-yet: wowless 71427 only
 GetPvpTalentInfoBySpecialization # not-yet: wowless 71427 only
-GetPvpTalentLink # not-yet: wowless 71427 only
 GetQuestCurrencyID # not-yet: wowless 71427 only
 GetQuestExpansion # not-yet: wowless 71427 only
 GetQuestLogPortraitTurnIn # not-yet: wowless 71427 only
@@ -397,11 +385,9 @@ GuildMasterAbsent # not-yet: wowless 71427 only
 HandleAtlasMemberCommand # not-yet: wowless 71427 only
 HasLoadedCUFProfiles # not-yet: wowless 71427 only
 HasWandEquipped # not-yet: wowless 71427 only
-IsArenaSkirmish # not-yet: wowless 71427 only
 IsAvailableQuestTrivial # not-yet: wowless 71427 only
 IsBNLogin # not-yet: wowless 71427 only
 IsBreadcrumbQuest # not-yet: wowless 71427 only
-IsCastingGlyph # not-yet: wowless 71427 only
 IsGamePadFreelookEnabled # not-yet: wowless 71427 only
 IsInAuthenticatedRank # not-yet: wowless 71427 only
 IsInScenarioGroup # not-yet: wowless 71427 only
@@ -412,7 +398,6 @@ IsPetAttackActive # not-yet: wowless 71427 only
 IsPlayerNeutral # not-yet: wowless 71427 only
 IsQuestIDValidSpellTarget # not-yet: wowless 71427 only
 IsSelectedSpellBookItem # not-yet: temporary Lua workaround; wowless 71427 only
-IsSpecializationActivateSpell # not-yet: wowless 71427 only
 IsSpellClassOrSpec # not-yet: wowless 71427 only
 IsStoryQuest # not-yet: wowless 71427 only
 IsUsingVehicleControls # not-yet: wowless 71427 only
@@ -421,8 +406,6 @@ IsWargame # not-yet: wowless 71427 only
 JoinArena # not-yet: wowless 71427 only
 JoinRatedBattlefield # not-yet: wowless 71427 only
 JoinRatedSoloShuffle # not-yet: wowless 71427 only
-JoinSkirmish # not-yet: wowless 71427 only
-LearnPvpTalent # not-yet: wowless 71427 only
 LearnPvpTalents # not-yet: wowless 71427 only
 LearnTalent # not-yet: wowless 71427 only
 LearnTalents # not-yet: wowless 71427 only
@@ -460,12 +443,8 @@ SearchLFGGetResults # not-yet: wowless 71427 only
 SearchLFGJoin # not-yet: wowless 71427 only
 SearchLFGLeave # not-yet: wowless 71427 only
 SearchLFGSort # not-yet: wowless 71427 only
-SetChatColorNameByClass # not-yet: wowless 71427 only
 SetConsoleKey # not-yet
-SetCurrentGraphicsSetting # not-yet: wowless 71427 only
 SetGamePadFreeLook # not-yet: wowless 71427 only
-SetGuildBankTabItemWithdraw # not-yet: wowless 71427 only
-SetGuildBankTabPermissions # not-yet: wowless 71427 only
 SetGuildMemberRank # not-yet: wowless 71427 only
 SetGuildRosterSelection # not-yet: wowless 71427 only
 SetGuildRosterShowOffline # not-yet: wowless 71427 only
@@ -500,7 +479,6 @@ StartWarGameByName # not-yet: wowless 71427 only
 StoreSecureReference # not-yet: temporary Lua workaround; wowless 71427 only
 Stuck # not-yet
 SummonRandomCritter # not-yet: wowless 71427 only
-SurrenderArena # not-yet: wowless 71427 only
 TargetDirectionEnemy # not-yet
 TargetDirectionFinished # not-yet
 TargetDirectionFriend # not-yet
@@ -518,7 +496,6 @@ ToggleTris # not-yet
 TurnOrActionStart # not-yet: wowless 71427 only
 TurnOrActionStop # not-yet: wowless 71427 only
 UnitHasMouseoverHighlight # not-yet
-UnitPartialPower # not-yet
 UnlearnSpecialization # not-yet: wowless 71427 only
 UnmuteSoundFile # not-yet: temporary Lua workaround; wowless 71427 only
 UpdateInventoryAlertStatus # not-yet: wowless 71427 only
@@ -527,8 +504,6 @@ UseWorldMapActionButtonSpellOnQuest # not-yet: wowless 71427 only
 VehicleAimGetNormPower # not-yet: wowless 71427 only
 VehicleAimRequestAngle # not-yet: wowless 71427 only
 VehicleAimSetNormPower # not-yet: wowless 71427 only
-VehicleNextSeat # not-yet: wowless 71427 only
-VehiclePrevSeat # not-yet: wowless 71427 only
 ViewGuildRecipes # not-yet: wowless 71427 only
 WarGameRespond # not-yet: wowless 71427 only
 debugstack # not-yet: temporary Lua workaround; wowless 71427 only
