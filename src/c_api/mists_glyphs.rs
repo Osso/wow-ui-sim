@@ -111,6 +111,16 @@ impl Glyphs {
         self.sockets = Default::default();
     }
 
+    /// Whether a socket has the glyph with this spell.
+    pub(crate) fn give_spell(&self, spell_id: u32) -> bool {
+        let mut glyphs = self
+            .sockets
+            .iter()
+            .flatten()
+            .filter_map(|&id| glyph_by_id(id));
+        glyphs.any(|glyph| glyph.spell_id == spell_id)
+    }
+
     fn has(&self, flag: u32) -> bool {
         self.filters & flag != 0
     }

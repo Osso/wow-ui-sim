@@ -48,6 +48,33 @@ fn a_socket_shows_its_state_or_its_glyph() {
     "#);
 }
 
+/// `$?s54924[and physical damage taken by $s2%][]` in the text of Divine Protection (498).
+#[test]
+fn the_text_of_a_spell_follows_its_glyph() {
+    run(r#"
+        A_Admin.SetPlayerClass(2)
+        A_Admin.SetPlayerLevel(90)
+        local function physical()
+            GameTooltip:SetOwner(UIParent, 'ANCHOR_RIGHT')
+            GameTooltip:SetSpellByID(498)
+            local shown = false
+            for i = 1, GameTooltip:NumLines() do
+                local text = _G['GameTooltipTextLeft' .. i]:GetText() or ''
+                shown = shown or text:find('and physical damage taken by', 1, true) ~= nil
+            end
+            return shown
+        end
+        assert(not physical())
+        CastGlyphByID(186)
+        assert(PlaceGlyphInSocket(2))
+        assert(physical())
+        A_Admin.AddBagItem(0, 16, 79249, 1)
+        RemoveGlyphFromSocket(2)
+        assert(select(4, GetGlyphSocketInfo(2)) == nil)
+        assert(not physical())
+    "#);
+}
+
 #[test]
 fn the_mastery_row_lists_the_mastery_spell() {
     run(r#"

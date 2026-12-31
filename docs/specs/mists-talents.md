@@ -29,6 +29,7 @@ Glyphs (the last tab):
 - [ ] A click on a glyph of the list makes its spell wait on the cursor, and `USE_GLYPH(spellID)` follows (INFERRED). The sockets of its type glow. Escape and `SpellStopTargeting` end it. Test: `a_waiting_glyph_ends_with_stop_targeting`.
 - [ ] A click on an empty socket places the glyph: `UNIT_SPELLCAST_SUCCEEDED`, then `GLYPH_ADDED(socket)`. INFERRED: the cast has no time. A closed socket, a socket of the other type and a glyph that a socket has already change nothing.
 - [ ] A click on a filled socket opens the stock popup; the new glyph takes the place of the old one, and `GLYPH_UPDATED(socket)` follows (VERIFIED, clean room answer 412). A right click with the shift key removes the glyph after the popup, and `GLYPH_REMOVED(socket)` follows. Each takes the reagent of the talents (INFERRED). Test: `a_glyph_is_replaced_and_removed_through_its_popups`.
+- [ ] While a socket has a glyph, a spell text that names its spell (`$?s54924[..][..]`, 151 class spells and talents) shows the part for the glyph. INFERRED: the client counts the spell of the glyph as known. Test: `the_text_of_a_spell_follows_its_glyph`.
 - [ ] The tooltip of a glyph has its name, type and text; a filled socket also has the hint to remove it. An empty or closed socket shows its state, its type and a help text or its level. INFERRED: the rows, their order and their colors. Tests: `tests/mists_glyph_mastery_tooltips.rs`.
 
 ## Implementation inventory
@@ -52,7 +53,7 @@ Glyphs (the last tab):
 ## Known gaps
 
 - The player knows all glyphs of his class. A glyph item teaches nothing.
-- Glyphs change no spells and no texts of spells.
+- Glyphs change no amounts, costs, cast times or cooldowns of spells and replace no spells.
 - Talents change no stats, and a passive talent has no effect.
 - Inspected players have no learned talents and no glyphs. There is one talent group.
 - The abilities of a pet specialization are not added to the pet book.
