@@ -34,7 +34,7 @@ fn perform_emote(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Bool(false));
         return Ok(1);
     }
-    let restricted = is_chat_locked_down(state)?;
+    let restricted = borrow_state(state)?.chat_messaging_lockdown;
     if !restricted {
         show_text_emote(state, &token, &target_name)?;
     }
@@ -57,17 +57,6 @@ fn show_text_emote(state: &mut LuaState, token: &str, target_name: &str) -> LuaR
         Some(text) => dispatch_text_emote(state, &text),
         None => Ok(()),
     }
-}
-
-/// Only the clients with the chat lockdown have the restriction.
-#[cfg(chat_lockdown_api)]
-fn is_chat_locked_down(state: &LuaState) -> LuaResult<bool> {
-    Ok(borrow_state(state)?.chat_messaging_lockdown)
-}
-
-#[cfg(not(any(chat_lockdown_api, feature = "client-wrath")))]
-fn is_chat_locked_down(_state: &LuaState) -> LuaResult<bool> {
-    Ok(false)
 }
 
 #[cfg(not(feature = "client-wrath"))]
