@@ -20,6 +20,7 @@ A committed talent (Retail, PTR, Forever) or a glyph in a socket (Mists) can rep
 - [ ] A spell name gives the replacing spell; a numeric ID stays as given ([identifiers](spell-identifier-resolver.md)).
 - [ ] `C_SpellBook.FindBaseSpellByID` and `C_Spell.GetBaseSpell` go one step up, from an override to the spell that it replaces (VERIFIED for the first one, answer 279; INFERRED for the second one).
 - [ ] A spellbook item: `actionID` is the base, `spellID` the replacing spell. The name, subtext, icon, cooldown, charges and tooltip are those of `spellID` (VERIFIED, answer 547); the power cost and the cast too (INFERRED). The replacing spell of a known base has no own item (answer 300).
+- [ ] INFERRED: a cast by name, by ID of the base and from the book casts the replacing spell, on all clients. The test whether `CastSpellByID` may cast reads the given ID, so the ID of the replacing spell casts nothing on Retail.
 - [ ] Mists: the action slot and the tooltips of the slot and of the book are those of the replacing spell. INFERRED: `GetSpellBookItemName` and `GetSpellBookItemTexture` too, and the numeric base in `SetSpellByID` and `GetSpellTexture`. `GetSpellBookItemInfo` and the third value of the name keep the base.
 - [ ] Numeric base ID (VERIFIED, answer 547): `C_Spell.GetSpellCooldown` and `GetSpellCharges` use the given spell. The first icon of `GetSpellTexture` and the tooltip of `GetSpellByID` are those of the replacing spell; the original icon is the own one. `GetSpellInfo.iconID` is the first icon (`SpellDocumentation.lua`).
 
@@ -32,10 +33,9 @@ A committed talent (Retail, PTR, Forever) or a glyph in a socket (Mists) can rep
 
 ## Not done
 
-- A cast by name, by ID or from the book uses the base.
 - The scores of six spells that native compares when two overrides have one base.
 
 ## Tests
 
 - `tests/spell_overrides.rs` (Retail, PTR, Forever)
-- `tests/mists_windows.rs`: `a_glyph_replaces_a_known_spell_while_a_socket_has_it`, `a_glyph_override_sends_its_events_when_it_starts_and_when_it_ends`
+- `tests/mists_windows.rs`: `a_glyph_replaces_a_known_spell_while_a_socket_has_it`, `each_way_to_cast_a_spell_casts_the_one_of_its_glyph`, `a_glyph_override_sends_its_events_when_it_starts_and_when_it_ends`

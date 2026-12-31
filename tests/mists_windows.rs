@@ -373,6 +373,40 @@ fn a_glyph_replaces_a_known_spell_while_a_socket_has_it() {
 }
 
 #[test]
+fn each_way_to_cast_a_spell_casts_the_one_of_its_glyph() {
+    let env = mists_env();
+    run(&env, "A_Admin.SetManualClock(100)");
+    run(&env, GLYPH_OVERRIDE);
+    run(
+        &env,
+        r#"
+        local cast
+        local listener = CreateFrame('Frame')
+        listener:RegisterUnitEvent('UNIT_SPELLCAST_SUCCEEDED', 'player')
+        listener:SetScript('OnEvent', function(_, _, _, _, spell) cast = spell end)
+        local ways = {
+            slot = function() UseAction(1) end,
+            name = function() CastSpellByName('Consecration') end,
+            id = function() CastSpellByID(BASE) end,
+            book = function() CastSpell(FindSpellBookSlotBySpellID(BASE), 'spell') end,
+        }
+        local function CheckCasts(spell)
+            for way, use in pairs(ways) do
+                A_Admin.AdvanceTime(60) -- the cooldown of the last cast ends
+                cast = nil
+                use()
+                A_Admin.AdvanceTime(.1)
+                assert(cast == spell, way .. ' ' .. tostring(cast))
+            end
+        end
+        CheckCasts(BASE)
+        Place(GLYPH)
+        CheckCasts(REPLACEMENT)
+        "#,
+    );
+}
+
+#[test]
 fn a_glyph_override_sends_its_events_when_it_starts_and_when_it_ends() {
     let env = mists_env();
     run(&env, GLYPH_OVERRIDE);
