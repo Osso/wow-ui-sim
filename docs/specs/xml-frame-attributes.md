@@ -34,6 +34,8 @@ Behaviour, the last explicit value wins (`true` or `false`):
   `SetFixedFrameStrata`. Not on Wrath.
 - [ ] `registerForDrag`, `passThroughButtons`: a list of mouse buttons with commas; a later list
   replaces the earlier one. Not on Wrath.
+- [ ] `roundLayoutToNearestPixel` of frames, textures and font strings: as
+  `SetRoundLayoutToNearestPixel`. Retail, PTR and Forever only, as the method.
 - [ ] `nonspacewrap` of a font string: as `SetNonSpaceWrap`.
 - [ ] `numeric`, `alphabeticOnly`, `countInvisibleLetters`, `visibleBytes` of an EditBox: as
   `SetNumeric`, `SetAlphabeticOnly`, `SetCountInvisibleLetters`, `SetVisibleTextByteLimit`.

@@ -3,7 +3,7 @@
 //! Every node applies them the same way: the intrinsic node, each template and
 //! then the element. An absent attribute changes nothing.
 
-use crate::client_profile::{ACTIVE, ClientProfile, XML_HAS_LAYOUT_FLAGS};
+use crate::client_profile::{ACTIVE, ClientProfile, HAS_ROUND_LAYOUT, XML_HAS_LAYOUT_FLAGS};
 use crate::lua_api::SimState;
 use crate::lua_api::frame::methods::core_state::{
     alpha::store_ignore_parent_alpha, scale::store_ignore_parent_scale,
@@ -16,6 +16,14 @@ pub(crate) fn apply_node_flags(state: &mut SimState, frame_id: u64, node: &Frame
     set_node_flags(state, frame_id, node);
     set_node_hit_rect_insets(state, frame_id, node);
     set_widget_values(state, frame_id, node);
+    if let Some(rounds) = node
+        .round_layout_to_nearest_pixel
+        .filter(|_| HAS_ROUND_LAYOUT)
+        && let Some(frame) = state.widgets.get_mut_visual(frame_id)
+    {
+        frame.round_layout_to_nearest_pixel = rounds;
+        state.widgets.mark_rect_dirty(frame_id);
+    }
     if XML_HAS_LAYOUT_FLAGS {
         set_parent_independence(state, frame_id, node);
         set_layout_flags(state, frame_id, node);

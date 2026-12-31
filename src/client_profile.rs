@@ -92,6 +92,12 @@ pub(crate) const HAS_VECTOR_GRAPHICS: bool = cfg!(any(
 /// `fixedFrameStrata`, `registerForDrag` and `passThroughButtons` of UI.xsd.
 pub(crate) const XML_HAS_LAYOUT_FLAGS: bool = !cfg!(feature = "client-wrath");
 
+/// `SetRoundLayoutToNearestPixel` and `roundLayoutToNearestPixel` of UI.xsd.
+pub(crate) const HAS_ROUND_LAYOUT: bool = cfg!(any(
+    feature = "retail-12-1-5",
+    feature = "client-wowforever"
+));
+
 pub(crate) const HAS_FONT_STRING_SCALE_ANIMATION_MODE: bool = cfg!(any(
     feature = "retail-12-0-0",
     feature = "client-wowforever"

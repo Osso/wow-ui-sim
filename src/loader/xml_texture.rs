@@ -1,6 +1,6 @@
 //! Texture creation from XML definitions.
 
-use crate::client_profile::XML_HAS_LAYOUT_FLAGS;
+use crate::client_profile::{HAS_ROUND_LAYOUT, XML_HAS_LAYOUT_FLAGS};
 use crate::xml::collect_texture_mixins;
 
 use super::helpers::{
@@ -139,25 +139,36 @@ pub(super) fn drawing_flags_code(object: &str, texture: &crate::xml::TextureXml)
         texture.ignore_parent_alpha,
         texture.ignore_parent_scale,
         texture.collapses_layout,
+        texture.round_layout_to_nearest_pixel,
     ));
     code
 }
 
-/// Lua for the flags of every region type. The Wrath schema has none of them.
+/// Lua for the flags of every region type that the schema of the client has.
 pub(super) fn region_flags_code(
     object: &str,
     ignore_parent_alpha: Option<bool>,
     ignore_parent_scale: Option<bool>,
     collapses_layout: Option<bool>,
+    round_layout: Option<bool>,
 ) -> String {
     let flags = [
-        ("IgnoreParentAlpha", ignore_parent_alpha),
-        ("IgnoreParentScale", ignore_parent_scale),
-        ("CollapsesLayout", collapses_layout),
+        (
+            XML_HAS_LAYOUT_FLAGS,
+            "IgnoreParentAlpha",
+            ignore_parent_alpha,
+        ),
+        (
+            XML_HAS_LAYOUT_FLAGS,
+            "IgnoreParentScale",
+            ignore_parent_scale,
+        ),
+        (XML_HAS_LAYOUT_FLAGS, "CollapsesLayout", collapses_layout),
+        (HAS_ROUND_LAYOUT, "RoundLayoutToNearestPixel", round_layout),
     ];
     let mut code = String::new();
-    for (name, value) in flags.into_iter().filter(|_| XML_HAS_LAYOUT_FLAGS) {
-        if let Some(value) = value {
+    for (in_schema, name, value) in flags {
+        if let Some(value) = value.filter(|_| in_schema) {
             code.push_str(&format!("\n{object}:Set{name}({value})\n"));
         }
     }

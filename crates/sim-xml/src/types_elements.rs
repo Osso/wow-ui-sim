@@ -122,6 +122,8 @@ pub struct TextureXml {
     pub ignore_parent_alpha: Option<bool>,
     #[serde(rename = "@ignoreParentScale")]
     pub ignore_parent_scale: Option<bool>,
+    #[serde(rename = "@roundLayoutToNearestPixel")]
+    pub round_layout_to_nearest_pixel: Option<bool>,
     #[serde(rename = "@collapsesLayout")]
     pub collapses_layout: Option<bool>,
     #[serde(rename = "@horizTile")]
@@ -419,6 +421,8 @@ pub struct FontStringXml {
     pub ignore_parent_alpha: Option<bool>,
     #[serde(rename = "@ignoreParentScale")]
     pub ignore_parent_scale: Option<bool>,
+    #[serde(rename = "@roundLayoutToNearestPixel")]
+    pub round_layout_to_nearest_pixel: Option<bool>,
     #[serde(rename = "@collapsesLayout")]
     pub collapses_layout: Option<bool>,
     #[serde(rename = "@scaleAnimationMode", alias = "@scaleanimationmode")]

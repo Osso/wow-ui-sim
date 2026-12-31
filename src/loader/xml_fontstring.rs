@@ -159,6 +159,7 @@ fn generate_fontstring_flags(code: &mut String, fs: &crate::xml::FontStringXml) 
         fs.ignore_parent_alpha,
         fs.ignore_parent_scale,
         fs.collapses_layout,
+        fs.round_layout_to_nearest_pixel,
     ));
 }
 

@@ -90,6 +90,28 @@ fn xml_layout_flags_reach_frames_and_regions() {
     .unwrap();
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[test]
+fn xml_round_layout_reaches_frames_and_regions() {
+    let env = load_xml(
+        r#"
+        <Texture name="RoundTexture" virtual="true" roundLayoutToNearestPixel="true"/>
+        <Frame name="RoundTemplate" virtual="true" roundLayoutToNearestPixel="true"/>
+        <Frame name="RoundHost" inherits="RoundTemplate"><Layers><Layer>
+            <Texture parentKey="On" inherits="RoundTexture"/>
+            <Texture parentKey="Off" inherits="RoundTexture" roundLayoutToNearestPixel="false"/>
+        </Layer></Layers></Frame>"#,
+    );
+    env.exec(
+        r#"
+        assert(RoundHost:GetRoundLayoutToNearestPixel(), "frame")
+        assert(RoundHost.On:GetRoundLayoutToNearestPixel(), "texture")
+        assert(not RoundHost.Off:GetRoundLayoutToNearestPixel(), "texture off")
+    "#,
+    )
+    .unwrap();
+}
+
 #[cfg(not(feature = "client-wrath"))]
 #[test]
 fn xml_button_lists_replace_the_list_of_the_template() {
