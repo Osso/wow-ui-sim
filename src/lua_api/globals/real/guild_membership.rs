@@ -8,7 +8,7 @@
 
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::SimState;
-use crate::lua_api::globals::guild_verbs::fire_player_guild_update;
+use crate::lua_api::globals::guild_verbs::join_guild;
 use crate::lua_api::globals::real::admin_fields as fields;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::globals::unit_misc::existing_guid_for_unit;
@@ -77,17 +77,15 @@ fn offer_guild_invite(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn accept_guild(state: &mut LuaState) -> LuaResult<u32> {
-    {
-        let mut sim = borrow_state_mut(state)?;
-        let Some(invite) = sim.pending_guild_invite.take() else {
-            return Ok(0);
-        };
-        sim.world.guild_info_details = None;
-        sim.world.guild_name = Some(invite.guild_name);
-        sim.world.guild_rank = Some(invite.rank_name);
-        sim.world.guild_num_members = invite.num_members;
+    let invite = borrow_state_mut(state)?.pending_guild_invite.take();
+    if let Some(invite) = invite {
+        join_guild(
+            state,
+            invite.guild_name,
+            invite.rank_name,
+            invite.num_members,
+        )?;
     }
-    fire_player_guild_update(state)?;
     Ok(0)
 }
 

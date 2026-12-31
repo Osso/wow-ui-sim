@@ -19,8 +19,10 @@
 
 use crate::client_profile::ACTIVE;
 use crate::event::{Event, EventArg};
+use crate::lua_api::SimState;
 use crate::lua_api::globals::guild_info::queue_roster_update;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+use crate::lua_api::globals::unit_misc::existing_guid_for_unit;
 use crate::lua_api::methods::{borrow_state_mut, create_string};
 use crate::lua_api::state_types::{GuildMember, WorldState};
 use crate::lua_bridge::FromStack;
@@ -116,8 +118,48 @@ fn clear_guild_state(world: &mut WorldState) {
     world.guild_is_officer = false;
 }
 
+/// The player joins a guild. The own row is the only member until the host supplies a roster; the first
+/// row is the player. INFERRED: an unknown rank name gives the lowest rank, and the roster update follows
+/// `PLAYER_GUILD_UPDATE`.
+pub(crate) fn join_guild(
+    state: &mut LuaState,
+    name: String,
+    rank: String,
+    num_members: i32,
+) -> LuaResult<()> {
+    {
+        let mut sim = borrow_state_mut(state)?;
+        let sim = &mut *sim;
+        clear_guild_state(&mut sim.world);
+        // The club of the old guild goes away with its members.
+        sim.clubs.sync_guild(&sim.world);
+        let own_row = own_guild_member(sim, &rank);
+        let world = &mut sim.world;
+        world.guild_player_rank = own_row.rank_index as usize - 1;
+        world.guild_members = vec![own_row];
+        world.guild_name = Some(name);
+        world.guild_rank = Some(rank);
+        world.guild_num_members = num_members;
+        queue_roster_update(sim);
+    }
+    fire_player_guild_update(state)
+}
+
+fn own_guild_member(sim: &SimState, rank: &str) -> GuildMember {
+    let ranks = &sim.world.guild_ranks;
+    let known_rank = ranks.iter().position(|entry| entry.name == rank);
+    GuildMember {
+        name: sim.player.name.clone(),
+        guid: existing_guid_for_unit(sim, "player"),
+        rank_index: known_rank
+            .map_or_else(|| lowest_rank_index(&sim.world), |index| index as i32 + 1),
+        online: true,
+        offline_hours: 0,
+    }
+}
+
 /// The guild of the player changed; the payload is the unit.
-pub(crate) fn fire_player_guild_update(state: &mut LuaState) -> LuaResult<()> {
+fn fire_player_guild_update(state: &mut LuaState) -> LuaResult<()> {
     let player = create_string(state, "player");
     dispatch_event_now(state, "PLAYER_GUILD_UPDATE", &[player])
 }

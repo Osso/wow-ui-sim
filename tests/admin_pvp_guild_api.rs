@@ -389,6 +389,28 @@ fn test_join_guild_sets_info_and_fires_event() {
     assert!(fired);
 }
 
+#[test]
+fn a_joined_guild_has_the_player_as_member() {
+    let env = env_with_guild();
+    env.exec(
+        r#"
+        if C_Club and C_Club.GetGuildClubId then C_Club.GetGuildClubId() end
+        A_Admin.LeaveGuild()
+        A_Admin.JoinGuild("Test Guild", "Member", 42)
+        local name, rank = GetGuildRosterInfo(1)
+        assert(name and Ambiguate(name, "none") == UnitName("player"), tostring(name))
+        assert(GetGuildRosterInfo(2) == nil, "the roster of the old guild is gone")
+        assert(GetNumGuildMembers() == 42)
+        local club = C_Club and C_Club.GetGuildClubId and C_Club.GetGuildClubId()
+        if club then
+            local own = C_Club.GetMemberInfoForSelf(club)
+            assert(own and own.isSelf and own.guildRank == "Member", own and own.guildRank)
+        end
+        "#,
+    )
+    .unwrap();
+}
+
 // ============================================================================
 // A_Admin.LeaveGuild
 // ============================================================================

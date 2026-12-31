@@ -5,7 +5,7 @@
 //! point in admin.rs imports these as pub(super) and weaves
 //! them into the A_Admin TableBuilder chain.
 
-use crate::lua_api::globals::guild_verbs::fire_player_guild_update;
+use crate::lua_api::globals::guild_verbs;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_api::state::BattlefieldStatus;
@@ -200,12 +200,6 @@ pub(super) fn join_guild(state: &mut LuaState) -> LuaResult<u32> {
     let name = String::from_stack(state, 1)?;
     let rank = String::from_stack(state, 2)?;
     let num_members = i32::from_stack(state, 3)?;
-    let mut st = borrow_state_mut(state)?;
-    st.world.guild_info_details = None;
-    st.world.guild_name = Some(name);
-    st.world.guild_rank = Some(rank);
-    st.world.guild_num_members = num_members;
-    drop(st);
-    fire_player_guild_update(state)?;
+    guild_verbs::join_guild(state, name, rank, num_members)?;
     Ok(0)
 }

@@ -133,6 +133,24 @@ fn guild_panel_opens_without_unavailable_error() {
 }
 
 #[test]
+fn guild_panel_opens_again_after_leave_and_join() {
+    test_timeout! {
+        let env = setup_guild_leader_env();
+        common::supply_connected_battle_net(&env);
+        common::panel_fixtures::clear_recorded_lua_errors(&env);
+        env.exec(r#"
+            ToggleGuildFrame()
+            ToggleGuildFrame()
+            A_Admin.LeaveGuild()
+            A_Admin.JoinGuild("Test Guild", "Member", 2)
+            ToggleGuildFrame()
+        "#).unwrap();
+        let errors = common::panel_fixtures::recorded_lua_errors(&env);
+        assert!(errors.is_empty(), "guild panel errors: {errors:?}");
+    }
+}
+
+#[test]
 fn bn_connected_uses_supplied_connection_state() {
     let env = WowLuaEnv::new().unwrap();
     let connected: bool = env.eval("return BNConnected()").unwrap();

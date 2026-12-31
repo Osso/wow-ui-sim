@@ -10,6 +10,7 @@ Mists, Era and Anniversary `GuildInfoDocumentation.lua:47, 56, 310, 329`. Retail
 - [ ] Each change fires one `GUILD_ROSTER_UPDATE(false)`. A command without an effect fires nothing.
 - [ ] `C_GuildInfo.Disband()` works only for the guild master. The guild goes away as with `Leave`.
 - [ ] `C_GuildInfo.Leave()` (all clients) removes the guild, its roster, its message and its club ID. `PLAYER_GUILD_UPDATE("player")` fires, then `GUILD_ROSTER_UPDATE(false)` (order INFERRED). A joined guild fires `PLAYER_GUILD_UPDATE("player")` too. The payload is VERIFIED (`GuildInfoDocumentation.lua`, `unitTarget`, not nilable).
+- [ ] A joined guild (`A_Admin.JoinGuild`, `AcceptGuild`) has the player as its only roster row until `A_Admin.SetGuildRoster` supplies more; the member count stays the supplied one. INFERRED: an unknown rank name gives the lowest rank; `GUILD_ROSTER_UPDATE(false)` follows `PLAYER_GUILD_UPDATE`.
 - [ ] `Leave` without a guild fires nothing. The host inputs `A_Admin.LeaveGuild` and `A_Admin.ClearGuild` are the same command.
 - [ ] `C_GuildInfo.RemoveFromGuild(guid)` removes a member below the player (rank rule INFERRED).
 - [ ] The functions below work as on Retail, over the same state and host inputs: `GetGuildRankOrder`, `MemberExistsByName`, `QueryGuildMemberRecipes`, `QueryGuildMembersForRecipe`, the rename requests and the news filters of `C_GuildInfo`; `GuildInfo`, `InGuildParty`, `IsInGuildGroup`, `GuildNewsSetSticky`, the [rewards](guild-rewards-list.md) and the charter purchase.
