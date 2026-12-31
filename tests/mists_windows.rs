@@ -494,6 +494,26 @@ fn a_refused_socket_reports_its_error() {
     );
 }
 
+/// Clean-room answer 414, part 4.2.
+#[test]
+fn a_socket_function_takes_one_number() {
+    run(
+        &mists_env(),
+        r#"
+        for _, name in ipairs({'PlaceGlyphInSocket', 'RemoveGlyphFromSocket'}) do
+            for _, call in ipairs({function() _G[name]() end, function() _G[name]({}) end}) do
+                local ok, message = pcall(call)
+                assert(not ok and message:find('Usage: ' .. name, 1, true), tostring(message))
+            end
+            assert(select('#', _G[name](0)) == 0 and select('#', _G[name](7)) == 0, name)
+        end
+        CastGlyphByID(188)
+        assert(PlaceGlyphInSocket(2.9) == true)
+        assert(select(6, GetGlyphSocketInfo(2)) == 188)
+        "#,
+    );
+}
+
 #[test]
 fn use_glyph_follows_each_change_of_the_waiting_glyph() {
     run(
