@@ -21,7 +21,7 @@ fn restricted_actions_defaults_are_permissive() {
     assert_eq!(result, (true, 0));
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn restricted_actions_silent_check_does_not_report_blocked_action() {
     let env = env();

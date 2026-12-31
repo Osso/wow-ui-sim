@@ -77,7 +77,6 @@ pub(crate) mod paging_controls_page_text;
 pub(crate) mod ptr_bank_default;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod pvp_talent_defaults;
-pub(crate) mod restricted_actions_protected;
 #[cfg(not(modern_retail_api))]
 pub(crate) mod scripted_animation_effect_defaults;
 pub(crate) mod secure_env_global_snapshot;
