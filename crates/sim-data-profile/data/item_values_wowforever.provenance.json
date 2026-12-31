@@ -18,10 +18,10 @@
     "ItemDamageTwoHand": "36061d34a6a15fc594be9a69afa0e5f29d1e4892fe88e593e2fac67539ff3f44",
     "ItemDamageTwoHandCaster": "36061d34a6a15fc594be9a69afa0e5f29d1e4892fe88e593e2fac67539ff3f44",
     "ItemDamageWand": "652c2f8ea55caec49be8eff4a19249ef9b50a378482beb09fc907ccf3b684365",
-    "ItemSparse": "98333a70d1a3f01489a3525cb8e8cdde14be5d1cab84c69bb43ef1ee6d87da8e"
+    "ItemSparse": "618874efe2230345931ed7fd1937e42673f0b1135d2f3f9c1c9289be30512359"
   },
   "entries": {
-    "weapons": 1813,
+    "weapons": 1814,
     "modifiers": 28,
     "row_damages": 0,
     "row_armor": 0,
@@ -40,5 +40,5 @@
     "ArmorLocation": 23,
     "block": 100
   },
-  "sha256": "ad2eb5437b2fc56eca8583922432be26b42c1a4063e9b710ccaf32356bf68471"
+  "sha256": "cd9ae3392fd665bb10d627acdc0fb1011809dafee424f5677b36f2a006888eac"
 }
