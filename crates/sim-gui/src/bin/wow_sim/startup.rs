@@ -442,15 +442,27 @@ mod tests {
             env.eval::<i32>("return GetCharacterSelection()").unwrap(),
             1
         );
-        assert_second_character_enters_as_listed(&mut env);
+        assert_character_enters_as_listed(&mut env, 1);
+
+        env.exec("ForceLogout()").unwrap();
+        assert!(env.service_headless_ui_transition(&mut None).unwrap());
+        wow_ui_sim::startup::run_extra_update_ticks(&env, 5);
+        assert_eq!(
+            env.eval::<String>("return GlueParent.currentScreen")
+                .unwrap(),
+            "charselect"
+        );
+        assert_eq!(listed_characters(&env), direct);
+        assert_character_enters_as_listed(&mut env, 0);
     }
 
     /// The level differs from the one of the player before the entry.
     #[cfg(not(feature = "client-wrath"))]
-    fn assert_second_character_enters_as_listed(env: &mut WowLuaEnv) {
-        let row = env.state().borrow().glue_login.characters[1].clone();
+    fn assert_character_enters_as_listed(env: &mut WowLuaEnv, index: usize) {
+        let row = env.state().borrow().glue_login.characters[index].clone();
         let row = row.record.expect("listed character").account;
-        env.exec("SelectCharacter(2) EnterWorld()").unwrap();
+        env.exec(&format!("SelectCharacter({}) EnterWorld()", index + 1))
+            .unwrap();
         assert!(env.service_headless_ui_transition(&mut None).unwrap());
         let player: (String, String, String, i32) = env
             .eval(
