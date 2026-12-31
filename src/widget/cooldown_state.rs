@@ -57,11 +57,11 @@ pub struct CooldownState {
 }
 
 /// The edge scale that `SetUseCircularEdge` sets (clean-room answer 650).
-pub(crate) fn edge_scale(circular: bool) -> f64 {
+pub(crate) const fn edge_scale(circular: bool) -> f64 {
     if circular {
         1.0
     } else {
-        f64::from(std::f32::consts::SQRT_2)
+        std::f32::consts::SQRT_2 as f64
     }
 }
 
