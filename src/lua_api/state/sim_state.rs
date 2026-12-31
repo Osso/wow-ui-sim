@@ -984,16 +984,10 @@ pub struct SimState {
     /// Retail PartyInfo roster input used by `GetGroupMemberCounts`.
     pub group_member_counts: GroupMemberCountsState,
     /// INFERRED: host-owned identity classification; no automatic context inference.
-    #[cfg(all(
-        feature = "retail-12-0-5",
-        any(feature = "profile-retail", feature = "client-ptr")
-    ))]
+    #[cfg(unit_secrecy_api)]
     pub identity_secret_guids: HashSet<String>,
-    /// Explicit host instance/group/control context; no token-name classification.
-    #[cfg(all(
-        feature = "retail-12-0-5",
-        any(feature = "profile-retail", feature = "client-ptr")
-    ))]
+    /// Explicit host group/control context; no token-name classification.
+    #[cfg(unit_secrecy_api)]
     pub instance_identity:
         crate::lua_api::globals::real::instanced_identity::InstanceIdentityContext,
     #[cfg(feature = "client-wrath")]

@@ -18,9 +18,8 @@ nested VM secrets.
 
 Ordinary existing party members queried without secret input or inherited secret
 influence have public identity outputs. Combat or group membership alone does not
-mark those names secret. This is the inferred normal contract from WM91, not a
-claim that all possible identity invocations are public. Retail's explicitly
-restricted test fixtures and current expectations are unchanged.
+mark those names secret. Foreign units are secret while the Map restriction is
+active, as on Retail ([identity secrecy](instanced-identity.md), answer 644).
 
 The same-realm Forever `UnitFullName` second payload remains UNKNOWN. The named
 `unresolved_forever_non_player_full_name_second` seam preserves its prior absence;

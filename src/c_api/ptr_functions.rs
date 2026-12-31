@@ -60,14 +60,18 @@ fn can_promote_to_leader(state: &mut LuaState) -> LuaResult<u32> {
 /// casts the spell only with that rule and in an instance, and the player enters the world again.
 fn leave_instance_by_spell(state: &mut LuaState) -> LuaResult<u32> {
     let rule = super::c_game_rules::key_from_name(state, "InstanceExitSpellEnabled");
-    let mut sim = borrow_state_mut(state)?;
-    if sim.world.in_instance && sim.game_rules.rule_is_active(&rule) {
+    {
+        let mut sim = borrow_state_mut(state)?;
+        if !sim.world.in_instance || !sim.game_rules.rule_is_active(&rule) {
+            return Ok(0);
+        }
         sim.world.in_instance = false;
         sim.events.push(Event {
             name: "PLAYER_ENTERING_WORLD".to_string(),
             args: vec![EventArg::Boolean(false), EventArg::Boolean(false)],
         });
     }
+    super::restricted_actions::follow_instance(state)?;
     Ok(0)
 }
 

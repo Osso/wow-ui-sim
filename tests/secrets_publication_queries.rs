@@ -121,7 +121,7 @@ fn secrets_publication_identity_reads_live_classification_and_exemptions() {
     for restricted in [false, true, false] {
         {
             let mut state = env.state().borrow_mut();
-            state.instance_identity.on_instanced_map = true;
+            state.restricted_actions[4] = 2;
             if restricted {
                 state.identity_secret_guids.insert(guid.clone());
             } else {
@@ -167,7 +167,7 @@ fn secrets_publication_identity_queries_follow_map_group_and_owned_guid_changes(
             let guid = if group_alias { &member } else { &visitor };
             sim.current_target.as_mut().unwrap().guid = guid.clone();
             sim.party_group_active = group;
-            sim.instance_identity.on_instanced_map = map;
+            sim.restricted_actions[4] = if map { 2 } else { 0 };
             sim.instance_identity.player_owned_guids.clear();
             sim.identity_secret_guids.clear();
             if owned {

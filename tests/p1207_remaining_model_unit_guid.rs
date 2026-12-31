@@ -132,7 +132,7 @@ fn p1207_model_guid_removed_conditional_secret_is_public_for_both_callers() {
         .as_mut()
         .unwrap()
         .guid = "Creature-Host-Visitor".to_owned();
-    env.state().borrow_mut().instance_identity.on_instanced_map = true;
+    env.state().borrow_mut().restricted_actions[4] = 2;
     env.exec(
         r#"
         assert(issecretvalue(UnitGUID('target')))

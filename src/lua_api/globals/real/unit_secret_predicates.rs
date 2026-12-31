@@ -1,4 +1,4 @@
-//! Retail 12.1.0 unit secret predicates applied to already-pushed returns.
+//! Unit secret predicates of Retail, PTR and Forever applied to already-pushed returns.
 //!
 //! - `SecretWhenUnitIdentityRestricted`: returns are secret when any queried
 //!   unit's identity is secret (`unit_identity_is_secret`).
@@ -24,7 +24,7 @@ pub(crate) fn finish_identity_restricted(
     units: &[&str],
     count: u32,
 ) -> LuaResult<u32> {
-    if RETAIL_12_1_0 && any_identity_secret(state, units)? {
+    if any_identity_secret(state, units)? {
         wrap_returns(state, count);
     }
     Ok(count)
@@ -50,14 +50,10 @@ pub(crate) fn finish_possession_restricted(
 
 /// `UnitName` secrecy: identity rules minus players during an active PvP match.
 /// INFERRED: "player" means the resolved GUID is a `Player-` GUID.
-#[cfg(all(
-    feature = "retail-12-0-5",
-    any(feature = "profile-retail", feature = "client-ptr")
-))]
 pub(crate) fn unit_name_identity_restricted(state: &mut LuaState, unit: &str) -> LuaResult<bool> {
     let secret = super::super::unit_misc::unit_identity_is_secret(state, unit)?;
-    if !RETAIL_12_1_0 || !secret {
-        return Ok(secret);
+    if !secret {
+        return Ok(false);
     }
     let sim = borrow_state(state)?;
     let player_in_pvp = sim.pvp_match_active

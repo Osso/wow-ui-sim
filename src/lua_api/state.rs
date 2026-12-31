@@ -792,15 +792,9 @@ macro_rules! build_empty_sim_state {
             home_subgroup_roster: None,
             instance_subgroup_roster: None,
             group_member_counts: GroupMemberCountsState::default(),
-            #[cfg(all(
-                feature = "retail-12-0-5",
-                any(feature = "profile-retail", feature = "client-ptr")
-            ))]
+            #[cfg(unit_secrecy_api)]
             identity_secret_guids: HashSet::new(),
-            #[cfg(all(
-                feature = "retail-12-0-5",
-                any(feature = "profile-retail", feature = "client-ptr")
-            ))]
+            #[cfg(unit_secrecy_api)]
             instance_identity: Default::default(),
             wrath_relic_slot: Default::default(),
             #[cfg(feature = "client-wrath")]

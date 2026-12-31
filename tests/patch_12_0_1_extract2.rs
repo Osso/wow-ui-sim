@@ -5,12 +5,18 @@ use wow_ui_sim::lua_api::{MajorFactionData, WowLuaEnv};
 #[test]
 fn patch_12_0_1_creature_id_follows_identity_visibility() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec("A_Admin.SetTarget('Hogger', 11, 1, true)").unwrap();
-    env.state().borrow_mut().current_target.as_mut().unwrap().guid =
-        "Creature-0-1-2-3-448-000001".into();
+    env.exec("A_Admin.SetTarget('Hogger', 11, 1, true)")
+        .unwrap();
+    env.state()
+        .borrow_mut()
+        .current_target
+        .as_mut()
+        .unwrap()
+        .guid = "Creature-0-1-2-3-448-000001".into();
     env.exec("assert(UnitCreatureID('target') == 448)").unwrap();
-    env.state().borrow_mut().instance_identity.on_instanced_map = true;
-    env.exec(r#"
+    env.state().borrow_mut().restricted_actions[4] = 2;
+    env.exec(
+        r#"
         assert(C_Secrets.ShouldUnitIdentityBeSecret('target'))
         assert(UnitCreatureID('target') == nil)
         local function addon()
@@ -19,21 +25,27 @@ fn patch_12_0_1_creature_id_follows_identity_visibility() {
         end
         debug.setobjecttaint(addon, 'CreatureProbe')
         addon()
-    "#).unwrap();
-    env.state().borrow_mut().instance_identity.on_instanced_map = false;
-    env.exec("assert(UnitCreatureID('target') == 448); assert(UnitCreatureID('player') == nil)").unwrap();
+    "#,
+    )
+    .unwrap();
+    env.state().borrow_mut().restricted_actions[4] = 0;
+    env.exec("assert(UnitCreatureID('target') == 448); assert(UnitCreatureID('player') == nil)")
+        .unwrap();
 }
 
 #[test]
 fn patch_12_0_1_major_faction_flags_are_host_state_snapshots() {
     let env = WowLuaEnv::new().unwrap();
-    env.state().borrow_mut().major_factions.insert(9801, MajorFactionData {
-        faction_id: 9801,
-        name: "Proof faction".into(),
-        max_level: 27,
-        use_journey_unlock_toast: true,
-        ..Default::default()
-    });
+    env.state().borrow_mut().major_factions.insert(
+        9801,
+        MajorFactionData {
+            faction_id: 9801,
+            name: "Proof faction".into(),
+            max_level: 27,
+            use_journey_unlock_toast: true,
+            ..Default::default()
+        },
+    );
     env.exec(r#"
         HeldFaction = C_MajorFactions.GetMajorFactionData(9801)
         assert(HeldFaction.name == 'Proof faction')
@@ -48,18 +60,22 @@ fn patch_12_0_1_major_faction_flags_are_host_state_snapshots() {
         faction.max_level = 31;
         faction.use_journey_unlock_toast = false;
     }
-    env.exec(r#"
+    env.exec(
+        r#"
         local fresh = C_MajorFactions.GetMajorFactionData(9801)
         assert(fresh.maxLevel == 31 and fresh.useJourneyUnlockToast == false)
         assert(HeldFaction.maxLevel == -1 and HeldFaction.useJourneyUnlockToast)
         assert(C_MajorFactions.GetMajorFactionData(9802) == nil)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
 fn patch_12_0_1_secret_precision_retains_jar_jar_payload() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         local secret = secretwrap('Jar Jar Binks')
         local text = string.format('%.1s', secret)
         assert(issecretvalue(text) and secretunwrap(text) == 'Jar Jar Binks')
@@ -73,17 +89,19 @@ fn patch_12_0_1_secret_precision_retains_jar_jar_payload() {
         end
         debug.setobjecttaint(addon, 'PrecisionProbe')
         assert(secretunwrap(addon()) == 'Jar Jar Binks')
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
 fn patch_12_0_1_long_buff_exemptions_survive_restricted_aura_context() {
     let env = WowLuaEnv::new().unwrap();
     let spells = [
-        1126, 1459, 6673, 21562, 369459, 462854, 474754, 381732, 381741, 381746,
-        381748, 381749, 381750, 381751, 381752, 381753, 381754, 381756, 381757,
-        381758, 433568, 433583, 2823, 8679, 3408, 5761, 315584, 381637, 381664,
-        319773, 319778, 382021, 382022, 457496, 457481, 462757, 462742, 205473, 260286,
+        1126, 1459, 6673, 21562, 369459, 462854, 474754, 381732, 381741, 381746, 381748, 381749,
+        381750, 381751, 381752, 381753, 381754, 381756, 381757, 381758, 433568, 433583, 2823, 8679,
+        3408, 5761, 315584, 381637, 381664, 319773, 319778, 382021, 382022, 457496, 457481, 462757,
+        462742, 205473, 260286,
     ];
     for spell in spells {
         {
@@ -97,7 +115,8 @@ fn patch_12_0_1_long_buff_exemptions_survive_restricted_aura_context() {
             state.player.buffs = vec![aura];
             state.restricted_actions[0] = 2;
         }
-        env.exec(&format!(r#"
+        env.exec(&format!(
+            r#"
             local spell = {spell}
             assert(C_Secrets.GetSpellAuraSecrecy(spell) == Enum.SecrecyLevel.NeverSecret)
             assert(not C_Secrets.ShouldSpellAuraBeSecret(spell))
@@ -113,10 +132,13 @@ fn patch_12_0_1_long_buff_exemptions_survive_restricted_aura_context() {
             end
             debug.setobjecttaint(addon, 'ExtractBuffProbe')
             addon()
-        "#)).unwrap_or_else(|err| panic!("spell {spell}: {err}"));
+        "#
+        ))
+        .unwrap_or_else(|err| panic!("spell {spell}: {err}"));
     }
     env.state().borrow_mut().player.buffs[0].spell_id = 35395;
-    env.exec(r#"
+    env.exec(
+        r#"
         assert(C_Secrets.ShouldSpellAuraBeSecret(35395))
         local function addon()
             assert(C_UnitAuras.GetPlayerAuraBySpellID(35395) == nil)
@@ -124,5 +146,7 @@ fn patch_12_0_1_long_buff_exemptions_survive_restricted_aura_context() {
         end
         debug.setobjecttaint(addon, 'ExtractBuffControl')
         addon()
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }

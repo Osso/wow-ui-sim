@@ -10,6 +10,7 @@ Retail, PTR, WowForever, Mists, Era and Anniversary expose `C_RestrictedActions`
 - [x] Combat follows `A_Admin.SetInCombat`; types 1–4 can be supplied with `A_Admin.SetAddOnRestrictionActive(type, active)`. The direct seam rejects Combat and Chat: Combat uses its input and Chat uses its context (WM61 S1).
 - [x] Each supplied natural condition is ORed with its matching `addon*RestrictionsForced` CVar. Changing a forced CVar recomputes that type. WM61 S1 verifies the six names and local transition rule; server inputs remain unknown.
 - [x] `A_Admin.SetRestrictionContext(status, counter, pvpState, mapClassification, mapFlags, chatClientFlag)` supplies encounter, PvP, map and Chat inputs. The natural Chat condition also uses `addonChatRestrictionsEnabled` and the active Encounter, ChallengeMode and PvPMatch states; Combat alone does not activate it. This is a supplied-state seam, not a server model.
+- [ ] `A_Admin.SetInstanceInfo` and `A_Admin.SetInInstance` set the Map condition from the instance type ([identity secrecy](instanced-identity.md)).
 - [x] Encounter and PvP lifecycle events and challenge-run start/clear drive their respective types. These drivers are best guesses, not verified native triggers.
 - [x] Missing, nil, negative, out-of-range and nonnumeric type arguments fail. This validation is a best guess.
 - [ ] Challenge-run completion deactivates the challenge restriction. This path is implemented but not separately tested here.
@@ -39,7 +40,7 @@ Retail, PTR, WowForever, Mists, Era and Anniversary expose `C_RestrictedActions`
 
 - [ ] Complete supplied inputs and validation details remain unknown; WM61 S1 establishes the local writer and its conditions.
 - [ ] The documentation says the predicate is always false during event dispatch; behavior when a *different* restriction is already active is not established by these tests. The implementation compares the queried state to 2.
-- [ ] Native relationships between `SecretWhen*` categories and restriction types are unknown; this model does not wire them together.
+- [ ] Only the identity category follows its restriction type here (Map). The others are not wired.
 - [ ] Protected-function permission enforcement remains outside this change.
 
 ## Out of scope

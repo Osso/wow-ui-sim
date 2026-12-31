@@ -1,5 +1,5 @@
-#![cfg(feature = "retail-12-0-5")]
-#![cfg(any(feature = "profile-retail", feature = "client-ptr"))]
+//! Secret unit identities on Retail, PTR and Forever (clean-room answer 644).
+#![cfg(unit_secrecy_api)]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -35,7 +35,8 @@ fn assert_identity_outputs(env: &WowLuaEnv, token: &str, secret: bool) {
         local name, realm = UnitFullName(token)
         assert(select('#', UnitFullName(token)) == 2)
         assert(issecretvalue(name) == expected, 'full-name classification')
-        assert(issecretvalue(realm) == expected, 'realm classification')
+        -- Forever gives no second result for a foreign unit.
+        assert(realm == nil or issecretvalue(realm) == expected, 'realm classification')
         "#,
     );
     env.exec(&check).expect("observe real name/GUID getters");
@@ -56,7 +57,7 @@ fn instanced_identity_friendly_and_attackable_visitors_share_current_policy() {
         ))
         .expect("fixture exposes actual attackability contrast");
         assert_identity_outputs(&env, "target", false);
-        env.state().borrow_mut().instance_identity.on_instanced_map = true;
+        env.state().borrow_mut().restricted_actions[4] = 2;
         assert_identity_outputs(&env, "target", true);
         assert_identity_outputs(&env, "player", false);
         env.exec("assert(not issecretvalue('Instance Visitor'))")
@@ -67,11 +68,11 @@ fn instanced_identity_friendly_and_attackable_visitors_share_current_policy() {
 #[test]
 fn instanced_identity_map_exit_changes_new_outputs_not_retained_values() {
     let env = create_identity_env();
-    env.state().borrow_mut().instance_identity.on_instanced_map = true;
+    env.state().borrow_mut().restricted_actions[4] = 2;
     assert_identity_outputs(&env, "target", true);
     env.exec("RetainedVisitorName = UnitName('target'); RetainedVisitorGUID = UnitGUID('target')")
         .expect("retain genuinely restricted outputs");
-    env.state().borrow_mut().instance_identity.on_instanced_map = false;
+    env.state().borrow_mut().restricted_actions[4] = 0;
     assert_identity_outputs(&env, "target", false);
     env.exec(
         r#"
@@ -104,7 +105,7 @@ fn instanced_identity_group_exemption_follows_guid_alias_and_mind_control() {
     };
     {
         let mut state = env.state().borrow_mut();
-        state.instance_identity.on_instanced_map = true;
+        state.restricted_actions[4] = 2;
         state.current_target.as_mut().unwrap().guid = member_guid.clone();
         state.current_target.as_mut().unwrap().is_enemy = false;
         state.current_target.as_mut().unwrap().reaction = 5;
@@ -138,7 +139,7 @@ fn instanced_identity_control_alone_does_not_exempt_a_visitor() {
     let guid: String = env.eval("return SavedVisitorGUID").expect("visitor GUID");
     {
         let mut state = env.state().borrow_mut();
-        state.instance_identity.on_instanced_map = true;
+        state.restricted_actions[4] = 2;
         state.instance_identity.mind_controlled_guids.insert(guid);
         state.current_target.as_mut().unwrap().is_enemy = false;
         state.current_target.as_mut().unwrap().reaction = 5;
@@ -150,7 +151,7 @@ fn instanced_identity_control_alone_does_not_exempt_a_visitor() {
 fn instanced_identity_explicit_secret_override_is_independent_of_map_exemption() {
     let env = create_identity_env();
     let guid: String = env.eval("return SavedVisitorGUID").expect("visitor GUID");
-    env.state().borrow_mut().instance_identity.on_instanced_map = true;
+    env.state().borrow_mut().restricted_actions[4] = 2;
     env.state()
         .borrow_mut()
         .instance_identity
@@ -169,7 +170,7 @@ fn instanced_identity_explicit_secret_override_is_independent_of_map_exemption()
 #[test]
 fn instanced_identity_tainted_caller_observes_context_without_losing_taint() {
     let env = create_identity_env();
-    env.state().borrow_mut().instance_identity.on_instanced_map = true;
+    env.state().borrow_mut().restricted_actions[4] = 2;
     env.exec(
         r#"
         assert(debug.getstacktaint() == nil)
@@ -186,4 +187,75 @@ fn instanced_identity_tainted_caller_observes_context_without_losing_taint() {
         "#,
     )
     .expect("getter producers preserve secure and tainted caller contexts");
+}
+
+#[test]
+fn an_instance_makes_foreign_units_secret_until_the_player_leaves() {
+    let env = create_identity_env();
+    env.exec(
+        r#"
+        local target = {}
+        local watcher = CreateFrame('Frame')
+        watcher:RegisterEvent('ADDON_RESTRICTION_STATE_CHANGED')
+        watcher:SetScript('OnEvent', function(_, _, kind, state)
+            table.insert(target, kind .. ':' .. state .. ':' .. tostring(issecretvalue(UnitName('target'))))
+        end)
+        local function secret()
+            local class, file, id = UnitClass('target')
+            local results = {class, file, id, UnitClassBase('target'), (UnitName('target')), UnitGUID('target')}
+            assert(#results == 6)
+            for _, value in ipairs(results) do
+                assert(issecretvalue(value) == issecretvalue(class))
+            end
+            return issecretvalue(class)
+        end
+        assert(not secret())
+        A_Admin.SetInstanceInfo('Deadmines', 'party', 1, 5)
+        assert(secret() and not issecretvalue(UnitName('player')))
+        A_Admin.SetInInstance(false)
+        assert(not secret())
+        assert(table.concat(target, ' ') == '4:1:false 4:0:false', table.concat(target, ' '))
+        "#,
+    )
+    .expect("the Map restriction follows the instance");
+}
+
+#[test]
+fn each_unit_of_a_compound_token_must_be_public() {
+    let env = create_identity_env();
+    env.exec("A_Admin.SetInstanceInfo('Deadmines', 'party', 1, 5)")
+        .expect("instance");
+    let player: String = env.eval("return UnitGUID('player')").expect("player GUID");
+    env.state()
+        .borrow_mut()
+        .unit_target_guids
+        .insert("target".into(), player.clone());
+    env.exec("assert(C_Secrets.ShouldUnitIdentityBeSecret('targettarget'))")
+        .expect("the target of a foreign unit");
+    env.state()
+        .borrow_mut()
+        .current_target
+        .as_mut()
+        .unwrap()
+        .guid = player;
+    env.exec("assert(not C_Secrets.ShouldUnitIdentityBeSecret('targettarget'))")
+        .expect("the target of a public unit");
+}
+
+#[test]
+fn the_name_of_a_foreign_player_is_public_in_a_pvp_match() {
+    let env = create_identity_env();
+    env.exec("A_Admin.SetInstanceInfo('Warsong Gulch', 'pvp', 0, 10)")
+        .expect("battleground");
+    let mut state = env.state().borrow_mut();
+    state.pvp_match_active = true;
+    state.current_target.as_mut().unwrap().guid = "Player-1-0000BEEF".into();
+    drop(state);
+    env.exec(
+        r#"
+        assert(not issecretvalue(UnitName('target')))
+        assert(issecretvalue(UnitNameUnmodified('target')) and issecretvalue(UnitGUID('target')))
+        "#,
+    )
+    .expect("only UnitName has the exception");
 }

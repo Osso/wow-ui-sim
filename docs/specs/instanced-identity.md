@@ -1,11 +1,14 @@
 # Instanced-map identity secrecy
 
-Bounded host-backed model of [retained 12.0.5 prose](../../data/patch-api/sources/12.0.5-api-changes.txt), lines 197–199. Line 197 says identities are secret on instanced maps except the player, their pet/vehicle and raid/party members; line 198 describes the previous attackable-only policy, not a current requirement; line 199 says mind control on allies no longer changes identity secrecy. This slice covers existing resolved player/party/target/focus GUIDs, not all native unit categories. [Input-token rejection](unit-name-secret-tokens.md) is a separate contract.
+One rule on Retail, PTR and Forever (clean-room answer 644, static analysis; [retained 12.0.5 prose](../../data/patch-api/sources/12.0.5-api-changes.txt), lines 197–199). The classic clients have no secret identity. [Input-token rejection](unit-name-secret-tokens.md) is a separate contract.
 
 ## What it must do
 
-- [ ] Host-declared instance context makes existing attackable and friendly nongroup visitor name/GUID outputs secret. Attackability is not a secrecy input; this same test supplies line 198's historical contrast without emulating the obsolete policy.
-- [ ] Active host-owned party roster membership follows resolved GUID aliases across party/target/focus getters; player-owned GUID aliases are explicitly declared by the host. The seeded local player remains public under the map rule.
+- [ ] VERIFIED: a unit identity is secret only while the addon restriction Map (type 4) is Active (2), and only for a unit whose GUID is not the player, an own pet or vehicle, a group member or the NPC of the interaction. Attackability, combat, encounter and challenge mode are no inputs.
+- [ ] VERIFIED (Retail), INFERRED (PTR, Forever): each unit of a compound token such as `boss1target` must be public.
+- [ ] VERIFIED: the rule covers `UnitName`, `UnitNameUnmodified`, `UnitFullName`, `UnitGUID`, `UnitClass` and `UnitClassBase`. `UnitName` of a player stays public in a PvP match (states 1 to 4).
+- [ ] INFERRED: an instance (`A_Admin.SetInstanceInfo`, `A_Admin.SetInInstance`) sets the Map condition, a map of the type `none` does not. VERIFIED: map flag 512 frees a map; the simulator has no map row for the instance, so only `A_Admin.SetRestrictionContext` supplies the flag.
+- [ ] Active host-owned party roster membership follows resolved GUID aliases across party/target/focus getters; player-owned GUID aliases are explicitly declared by the host.
 - [ ] Host-recorded mind control neither removes an ally exemption nor creates a visitor exemption, even when the actual UnitCanAttack result changes.
 - [ ] UnitName, UnitNameUnmodified, UnitPVPName, UnitFullName, UnitGUID and cached GetRaidRosterInfo names share the bounded identity policy while preserving current return arity and public payloads. Roster index 1 uses the existing player identity; index n > 1 uses party(n - 1), not an unmodeled raid-token GUID.
 - [ ] Scoped GetRaidRosterInfo cached names use independent trusted host-secret results, so retained and newly created equal ordinary strings stay public; clearing classification makes new outputs public without declassifying retained results. All twelve returns and the eleven non-name fields are unchanged.
@@ -13,7 +16,7 @@ Bounded host-backed model of [retained 12.0.5 prose](../../data/patch-api/source
 - [ ] INFERRED: leaving the instance changes new getter results to public without declassifying retained secret results or poisoning equal ordinary literals and realm strings.
 - [ ] INFERRED: the sibling host-owned identity_secret_guids set remains independent and overrides map exemptions. Secure and tainted callers receive the same classification without altering caller taint. No input unwrapping or caller-security bypass is added.
 
-INFERRED policies: false/empty default map/player-owned/control context; existing party_group_active and party_members supply group membership using the existing synthetic party GUID provider. Host owns map, player-owned identity and control lifecycle; no automatic world discovery. Explicit classification precedence is simulator policy, not native-verified semantics. Existing unresolved identities cannot be classified and retain existing absence/placeholder outputs; that is a known boundary, not an alternate classifier. Exempt membership is not inferred from a token spelling, friendliness or attackability.
+INFERRED policies: empty default player-owned/control context; existing party_group_active and party_members supply group membership using the existing synthetic party GUID provider. Host owns player-owned identity and control lifecycle. Explicit classification precedence is simulator policy, not native-verified semantics. Existing unresolved identities cannot be classified and retain existing absence/placeholder outputs; that is a known boundary, not an alternate classifier. Exempt membership is not inferred from a token spelling, friendliness or attackability.
 
 ## 12.0.1 creature identifier follow-up
 
@@ -29,7 +32,7 @@ Implemented from `retail-12-0-5`, the first supported epoch after 12.0.1; earlie
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/instanced_identity.rs`: explicit instance/player-owned/control state and shared GUID-based predicate.
+- `src/lua_api/globals/real/instanced_identity.rs`: player-owned/control state and the shared predicate.
 - `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: environment-local field and default construction.
 - `src/lua_api/globals/unit_misc.rs`, `src/lua_api/globals/group_queries.rs`: actual getter outputs use trusted rilua host-secret string results, not permanently marked interned strings.
 - `src/lua_api/globals/real/mod.rs`: module export, gated to retail-12-0-5 with profile-retail/client-ptr.

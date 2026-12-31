@@ -18,6 +18,7 @@ const INACTIVE: u8 = 0;
 const ACTIVATING: u8 = 1;
 const ACTIVE_STATE: u8 = 2;
 const CHALLENGE_MODE: usize = 2;
+pub(crate) const MAP: usize = 4;
 const CHAT: usize = 5;
 const FORCED_CVARS: [&str; 6] = [
     "addonCombatRestrictionsForced",
@@ -191,16 +192,30 @@ pub(crate) fn set_supplied_context(state: &mut LuaState) -> LuaResult<u32> {
     let map_flags = u32::from_stack(state, 5)?;
     let chat_client_flag = bool::from_stack(state, 6)?;
     let map_matches = map_classification != 0 && map_flags & 512 == 0;
-    {
-        let mut sim = borrow_state_mut(state)?;
-        sim.restriction_chat_client_flag = chat_client_flag;
-        sim.restriction_map_matches = map_matches;
-    }
+    borrow_state_mut(state)?.restriction_chat_client_flag = chat_client_flag;
     set_restriction(state, 1, encounter_status || encounter_count > 0)?;
     set_restriction(state, 3, (1..=4).contains(&pvp_state))?;
-    set_restriction(state, 4, map_matches)?;
-    recompute_chat(state)?;
+    set_map_condition(state, map_matches)?;
     Ok(0)
+}
+
+/// An instance map activates the Map restriction (answer 644). Its map flag 512, which frees a
+/// map, is not modeled: `A_Admin.SetRestrictionContext` supplies it.
+pub(crate) fn follow_instance(state: &mut LuaState) -> LuaResult<()> {
+    let matches = {
+        let sim = borrow_state(state)?;
+        sim.world.in_instance && sim.world.instance_type != "none"
+    };
+    set_map_condition(state, matches)
+}
+
+fn set_map_condition(state: &mut LuaState, matches: bool) -> LuaResult<()> {
+    if !supported() {
+        return Ok(());
+    }
+    borrow_state_mut(state)?.restriction_map_matches = matches;
+    set_restriction(state, MAP, matches)?;
+    recompute_chat(state)
 }
 
 fn recompute_chat(state: &mut LuaState) -> LuaResult<()> {
