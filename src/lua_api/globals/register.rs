@@ -268,6 +268,8 @@ fn register_frame_foundation_globals(lua: &mut rilua::Lua) -> crate::Result<()> 
     #[cfg(not(feature = "client-wrath"))]
     super::real::file_ids::register_all(lua)?;
     super::real::game_clock::register_all(lua)?;
+    #[cfg(not(feature = "client-wrath"))]
+    super::real::war_games::register(lua)?;
     #[cfg(modern_retail_api)]
     super::real::script_bucket_limits::register_all(lua)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

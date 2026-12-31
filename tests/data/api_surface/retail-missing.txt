@@ -171,7 +171,6 @@ ClearTutorials # not-yet
 ClickWorldMapActionButton # not-yet
 CloseGuildRoster # not-yet
 CollapseGuildTradeSkillHeader # not-yet
-CollapseWarGameHeader # not-yet
 ConfirmBNRequestInviteFriend # not-yet
 ConfirmLootSlot # not-yet
 CreateNewRaidProfile # not-yet
@@ -183,7 +182,6 @@ DoMasterLootRoll # not-yet
 EJ_GetInstanceForMap # not-yet
 EJ_GetMapEncounter # not-yet
 ExpandGuildTradeSkillHeader # not-yet
-ExpandWarGameHeader # not-yet
 GMEuropaBugsEnabled # not-yet
 GMEuropaComplaintsEnabled # not-yet
 GMEuropaSuggestionsEnabled # not-yet
@@ -264,7 +262,6 @@ GetNumScenarios # not-yet
 GetNumTreasurePickerItems # not-yet
 GetNumUnspentPvpTalents # not-yet
 GetNumUnspentTalents # not-yet
-GetNumWarGameTypes # not-yet
 GetPendingInviteConfirmations # not-yet
 GetPetActionsUsable # not-yet
 GetPetFoodTypes # not-yet
@@ -288,7 +285,6 @@ GetRewardNumSkillUps # not-yet
 GetRewardSkillLineID # not-yet
 GetRunningMacro # not-yet
 GetRunningMacroButton # not-yet
-GetSelectedWarGameType # not-yet
 GetSoundEntryCount # not-yet
 GetSpecializationSpells # not-yet
 GetSpecsForSpell # not-yet
@@ -305,7 +301,6 @@ GetTrainerServiceItemLink # not-yet
 GetTreasurePickerItemInfo # not-yet
 GetVideoCaps # not-yet
 GetWarGameQueueStatus # not-yet
-GetWarGameTypeInfo # not-yet
 GiveMasterLoot # not-yet
 GuildControlGetRank # not-yet
 GuildMasterAbsent # not-yet
@@ -389,7 +384,6 @@ SetPOIIconOverlapPushDistance # not-yet
 SetRaidProfileOption # not-yet
 SetRaidProfileSavedPosition # not-yet
 SetSelectedScreenResolutionIndex # not-yet
-SetSelectedWarGameType # not-yet
 SetSpellbookPetAction # not-yet
 SetTurnEnabled # not-yet
 SetupFullscreenScale # not-yet
@@ -398,11 +392,6 @@ SortGuildRoster # not-yet
 SortGuildTradeSkill # not-yet
 Sound_GameSystem_RestartSoundSystem # not-yet: temporary Lua workaround
 SpellTargetItem # not-yet
-StartSoloShuffleWarGameByName # not-yet
-StartSpectatorSoloShuffleWarGame # not-yet
-StartSpectatorWarGame # not-yet
-StartWarGame # not-yet
-StartWarGameByName # not-yet
 StoreSecureReference # not-yet: temporary Lua workaround
 Stuck # not-yet
 SummonRandomCritter # not-yet
@@ -425,12 +414,10 @@ TurnOrActionStop # not-yet
 UnlearnSpecialization # not-yet
 UnmuteSoundFile # not-yet: temporary Lua workaround
 UpdateInventoryAlertStatus # not-yet
-UpdateWarGamesList # not-yet
 UseWorldMapActionButtonSpellOnQuest # not-yet
 VehicleAimGetNormPower # not-yet
 VehicleAimRequestAngle # not-yet
 VehicleAimSetNormPower # not-yet
 ViewGuildRecipes # not-yet
-WarGameRespond # not-yet
 debugstack # not-yet: temporary Lua workaround
 loadstring_untainted # not-yet

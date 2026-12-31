@@ -257,3 +257,27 @@ fn a_collected_pet_shows_its_count_and_release_permission() {
         .unwrap();
     assert_eq!(favorite, guid);
 }
+
+#[test]
+fn the_war_game_list_has_the_battlegrounds_of_the_level() {
+    let env = WowLuaEnv::new().unwrap();
+    env.state().borrow_mut().player.level = 25;
+    env.exec(
+        r#"
+        assert(GetNumWarGameTypes() == 0)
+        UpdateWarGamesList()
+        assert(GetNumWarGameTypes() == 3)
+        assert(GetWarGameTypeInfo(1) == "header")
+        local name, kind, _, id = GetWarGameTypeInfo(2)
+        assert(name == "Warsong Gulch" and kind == 3 and id == 2)
+        assert(select(4, GetWarGameTypeInfo(3)) == 3)
+        SetSelectedWarGameType(3)
+        assert(GetSelectedWarGameType() == 3)
+        CollapseWarGameHeader(1)
+        assert(GetNumWarGameTypes() == 1 and GetSelectedWarGameType() == 0)
+        ExpandWarGameHeader(1)
+        assert(GetSelectedWarGameType() == 3)
+        "#,
+    )
+    .unwrap();
+}

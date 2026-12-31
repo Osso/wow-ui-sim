@@ -1399,7 +1399,7 @@ pub struct SimState {
     pub(crate) inspect_honor: crate::lua_api::globals::real::inspect_honor::InspectHonor,
     #[cfg(feature = "client-mists")]
     pub(crate) world_pvp_queues: crate::lua_api::globals::real::mists_pvp_queues::WorldPvpQueues,
-    #[cfg(feature = "client-mists")]
+    #[cfg(not(feature = "client-wrath"))]
     pub(crate) war_games: crate::lua_api::globals::real::war_games::WarGames,
     #[cfg(classic_client_api)]
     pub(crate) classic_inspect: crate::lua_api::globals::real::classic_inspect_pvp::ClassicInspect,

@@ -1119,7 +1119,7 @@ macro_rules! build_empty_sim_state {
             inspect_specialization_cache: None,
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             inspect_honor: Default::default(),
-            #[cfg(feature = "client-mists")]
+            #[cfg(not(feature = "client-wrath"))]
             war_games: Default::default(),
             #[cfg(feature = "client-mists")]
             world_pvp_queues: Default::default(),

@@ -1,5 +1,5 @@
-//! War games of the Mists PvP window (`Blizzard_PVPUI/Mists/Blizzard_PVPUI.lua:929-1150`).
-//! Native rules: clean room answer 534.
+//! War games: the list of the Mists PvP window (`Blizzard_PVPUI/Mists/Blizzard_PVPUI.lua:929-1150`)
+//! and the requests. Native rules: clean room answer 534 for Mists, INFERRED for the other clients.
 
 use crate::lua_api::globals::state_backed_queries::dispatch_named_game_error;
 use crate::lua_api::globals::unit_misc::existing_guid_for_unit;
@@ -12,6 +12,10 @@ use sim_data_profile::war_games::WAR_GAMES;
 
 /// `BattlemasterList` rows for all arenas and for the random battleground.
 const RANDOM_ROWS: [u32; 2] = [6, 32];
+
+/// The kinds of `BattlemasterList`: 0 and 1 on the classic clients, the instance types 3 and 4
+/// in the 12.x tables. INFERRED: `GetWarGameTypeInfo` gives the kind of the table.
+const FIRST_KIND: u8 = if cfg!(modern_retail_api) { 3 } else { 0 };
 
 /// The rows of the last `UpdateWarGamesList` and what the player did with the list.
 #[derive(Default)]
@@ -92,6 +96,14 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "StartWarGame", start)?;
     LuaApiMut::register_function(lua, "StartWarGameByName", request_by_name)?;
     LuaApiMut::register_function(lua, "StartSpectatorWarGame", request_by_name)?;
+    // Retail SlashCommandsOverrides.lua:242,270.
+    #[cfg(modern_retail_api)]
+    for name in [
+        "StartSoloShuffleWarGameByName",
+        "StartSpectatorSoloShuffleWarGame",
+    ] {
+        LuaApiMut::register_function(lua, name, request_by_name)?;
+    }
     LuaApiMut::register_function(lua, "WarGameRespond", respond)?;
     Ok(())
 }
@@ -138,7 +150,8 @@ fn info(state: &mut LuaState) -> LuaResult<u32> {
 fn push_row(state: &mut LuaState, row: &'static WarGameRow) -> LuaResult<u32> {
     let name = create_string_static(state, row.name);
     state.push(name);
-    state.push(Val::Num(f64::from(u8::from(row.is_arena))));
+    let kind = u8::from(row.is_arena) + FIRST_KIND;
+    state.push(Val::Num(f64::from(kind)));
     state.push(Val::Bool(false));
     state.push(Val::Num(row.id.into()));
     state.push(Val::Num(row.min_players.into()));

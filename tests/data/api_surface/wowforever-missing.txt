@@ -179,7 +179,6 @@ ClearTutorials # not-yet: wowless 71427 only
 ClickWorldMapActionButton # not-yet: wowless 71427 only
 CloseGuildRoster # not-yet: wowless 71427 only
 CollapseGuildTradeSkillHeader # not-yet: wowless 71427 only
-CollapseWarGameHeader # not-yet: wowless 71427 only
 ConfirmBNRequestInviteFriend # not-yet: wowless 71427 only
 ConfirmLootSlot # not-yet: wowless 71427 only
 CreateNewRaidProfile # not-yet: wowless 71427 only
@@ -191,7 +190,6 @@ DoMasterLootRoll # not-yet: wowless 71427 only
 EJ_GetInstanceForMap # not-yet: wowless 71427 only
 EJ_GetMapEncounter # not-yet: wowless 71427 only
 ExpandGuildTradeSkillHeader # not-yet: wowless 71427 only
-ExpandWarGameHeader # not-yet: wowless 71427 only
 GMEuropaBugsEnabled # not-yet: wowless 71427 only
 GMEuropaComplaintsEnabled # not-yet: wowless 71427 only
 GMEuropaSuggestionsEnabled # not-yet: wowless 71427 only
@@ -272,7 +270,6 @@ GetNumScenarios # not-yet: wowless 71427 only
 GetNumTreasurePickerItems # not-yet: wowless 71427 only
 GetNumUnspentPvpTalents # not-yet: wowless 71427 only
 GetNumUnspentTalents # not-yet: wowless 71427 only
-GetNumWarGameTypes # not-yet: wowless 71427 only
 GetPendingInviteConfirmations # not-yet: wowless 71427 only
 GetPetActionsUsable # not-yet: wowless 71427 only
 GetPetTimeRemaining # not-yet: wowless 71427 only
@@ -295,7 +292,6 @@ GetRewardNumSkillUps # not-yet: wowless 71427 only
 GetRewardSkillLineID # not-yet: wowless 71427 only
 GetRunningMacro # not-yet: wowless 71427 only
 GetRunningMacroButton # not-yet: wowless 71427 only
-GetSelectedWarGameType # not-yet: wowless 71427 only
 GetSoundEntryCount # not-yet: wowless 71427 only
 GetSpecializationSpells # not-yet: wowless 71427 only
 GetSpecsForSpell # not-yet: wowless 71427 only
@@ -312,7 +308,6 @@ GetTrainerServiceItemLink # not-yet: wowless 71427 only
 GetTreasurePickerItemInfo # not-yet: wowless 71427 only
 GetVideoCaps # not-yet: wowless 71427 only
 GetWarGameQueueStatus # not-yet: wowless 71427 only
-GetWarGameTypeInfo # not-yet: wowless 71427 only
 GiveMasterLoot # not-yet: wowless 71427 only
 GuildControlGetRank # not-yet: wowless 71427 only
 GuildMasterAbsent # not-yet: wowless 71427 only
@@ -396,7 +391,6 @@ SetPOIIconOverlapPushDistance # not-yet: wowless 71427 only
 SetRaidProfileOption # not-yet: wowless 71427 only
 SetRaidProfileSavedPosition # not-yet: wowless 71427 only
 SetSelectedScreenResolutionIndex # not-yet: wowless 71427 only
-SetSelectedWarGameType # not-yet: wowless 71427 only
 SetSpellbookPetAction # not-yet: wowless 71427 only
 SetTurnEnabled # not-yet: wowless 71427 only
 SetupFullscreenScale # not-yet: wowless 71427 only
@@ -405,11 +399,6 @@ SortGuildRoster # not-yet: wowless 71427 only
 SortGuildTradeSkill # not-yet: wowless 71427 only
 Sound_GameSystem_RestartSoundSystem # not-yet: temporary Lua workaround; wowless 71427 only
 SpellTargetItem # not-yet: wowless 71427 only
-StartSoloShuffleWarGameByName # not-yet: wowless 71427 only
-StartSpectatorSoloShuffleWarGame # not-yet: wowless 71427 only
-StartSpectatorWarGame # not-yet: wowless 71427 only
-StartWarGame # not-yet: wowless 71427 only
-StartWarGameByName # not-yet: wowless 71427 only
 StoreSecureReference # not-yet: temporary Lua workaround; wowless 71427 only
 Stuck # not-yet
 SummonRandomCritter # not-yet: wowless 71427 only
@@ -433,13 +422,11 @@ UnitHasMouseoverHighlight # not-yet
 UnlearnSpecialization # not-yet: wowless 71427 only
 UnmuteSoundFile # not-yet: temporary Lua workaround; wowless 71427 only
 UpdateInventoryAlertStatus # not-yet: wowless 71427 only
-UpdateWarGamesList # not-yet: wowless 71427 only
 UseWorldMapActionButtonSpellOnQuest # not-yet: wowless 71427 only
 VehicleAimGetNormPower # not-yet: wowless 71427 only
 VehicleAimRequestAngle # not-yet: wowless 71427 only
 VehicleAimSetNormPower # not-yet: wowless 71427 only
 ViewGuildRecipes # not-yet: wowless 71427 only
-WarGameRespond # not-yet: wowless 71427 only
 debugstack # not-yet: temporary Lua workaround; wowless 71427 only
 loadstring_untainted # not-yet: wowless 71427 only
 string.concat # not-yet: wowless 71427 only

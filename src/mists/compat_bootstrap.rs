@@ -11,7 +11,6 @@ pub fn init(lua: &mut rilua::Lua) -> crate::Result<()> {
     crate::lua_api::globals::real::mists_pet_specialization::register(lua)?;
     crate::lua_api::globals::real::mists_eclipse::register(lua)?;
     crate::lua_api::globals::real::mists_pvp_queues::register(lua)?;
-    crate::lua_api::globals::real::war_games::register(lua)?;
     crate::lua_api::globals::real::unit_health_knowledge::register(lua)?;
     crate::lua_api::globals::real::legacy_quest_log::register_all(lua)?;
     lua.exec(MISTS_COMPAT_BOOTSTRAP_LUA)?;
