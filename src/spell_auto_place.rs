@@ -22,6 +22,10 @@ macro_rules! client_data {
         static PLACEABLE: &[u8] = include_bytes!(concat!("../data/auto_place/", $client, ".bin"));
         const PAGE_MASKS: &str = include_str!(concat!("../data/auto_place/", $client, ".tsv"));
     };
+    () => {
+        static PLACEABLE: &[u8] = &[];
+        const PAGE_MASKS: &str = "";
+    };
 }
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 client_data!("era");
@@ -35,9 +39,7 @@ client_data!("retail");
 client_data!("wowforever");
 /// INFERRED: Wrath places no spell. Its stock UI has no intro animation and no event for one.
 #[cfg(feature = "client-wrath")]
-static PLACEABLE: &[u8] = &[];
-#[cfg(feature = "client-wrath")]
-const PAGE_MASKS: &str = "";
+client_data!();
 
 /// A spell that waits for `SetBarSlotFromIntro`.
 #[derive(Clone, Copy, Debug)]

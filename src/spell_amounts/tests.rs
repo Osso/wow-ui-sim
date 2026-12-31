@@ -105,6 +105,7 @@ mod retail {
             let power = Power {
                 player: &unit,
                 has_modifiers,
+                pet: None,
             };
             amount(
                 AmountKey::Effect(133651, 1),

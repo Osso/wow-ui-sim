@@ -869,7 +869,6 @@ pub struct SimState {
     pub spell_cooldown_categories: HashMap<u32, i32>,
     /// Supplied autocast flags, keyed by spellbook slot and bank.
     pub spellbook_auto_cast: HashMap<(u32, i32), crate::c_api::c_spell_book::SpellBookItemAutoCast>,
-    #[cfg(modern_retail_api)]
     /// Learned spells whose action slot waits for `SetBarSlotFromIntro`.
     pub spell_intro_queue: Vec<crate::spell_auto_place::QueuedSpell>,
     /// Supplied low-rank spell IDs for the current scenario. Forever computes them.
