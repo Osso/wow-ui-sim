@@ -622,7 +622,7 @@ fn the_skill_window_unlearns_the_selected_profession() {
         watcher:RegisterEvent("SKILL_LINES_CHANGED")
         watcher:RegisterEvent("SPELLS_CHANGED")
         watcher:SetScript("OnEvent", function(_, event) table.insert(events, event) end)
-        SkillRankFrame3:Click()
+        SkillRankFrame3Border:Click()
         SkillDetailStatusBarUnlearnButton:Click()
         assert(StaticPopup1:IsVisible(), "the dialog asks")
         StaticPopup1Button1:Click()
