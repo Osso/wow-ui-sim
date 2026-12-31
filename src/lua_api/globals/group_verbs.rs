@@ -41,10 +41,9 @@ fn required_string(state: &mut LuaState, index: i32) -> Option<String> {
         .filter(|s| !s.is_empty())
 }
 
-/// A warrior at the usual level of a member, with only a name.
-pub(super) fn synthesize_party_member(name: String) -> PartyMember {
+/// A warrior with only a name. `level` is the level of the player.
+pub(super) fn synthesize_party_member(name: String, level: i32) -> PartyMember {
     let class_index = 1;
-    let level = crate::client_profile::capped_character_level(80);
     let health = start_health(level);
     let pool = start_power(class_index, level, 100);
     PartyMember {
@@ -80,7 +79,8 @@ fn invite_to_group(state: &mut LuaState) -> LuaResult<u32> {
     };
     {
         let mut st = borrow_state_mut(state)?;
-        st.party_members.push(synthesize_party_member(name));
+        let level = st.player.level;
+        st.party_members.push(synthesize_party_member(name, level));
         st.party_group_active = true;
     }
     push_event(state, "GROUP_ROSTER_UPDATE")?;
@@ -121,7 +121,8 @@ fn invite_member(sim: &mut crate::lua_api::state::SimState, name: String) -> boo
     if peers == 0 {
         sim.party_leader_index = None;
     }
-    sim.party_members.push(synthesize_party_member(name));
+    let level = sim.player.level;
+    sim.party_members.push(synthesize_party_member(name, level));
     sim.party_group_active = true;
     true
 }

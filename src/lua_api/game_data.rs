@@ -657,14 +657,14 @@ fn make_party_debuff(
 /// - party2 (Kazzara):  debuff only
 /// - party3 (Sylvanas): buff + debuff
 /// - party4 (Jaina):    neither
-pub fn default_party() -> Vec<PartyMember> {
+pub fn default_party(level: i32) -> Vec<PartyMember> {
     if std::env::var("WOW_SIM_NO_PARTY").is_ok() {
         return Vec::new();
     }
     DEFAULT_PARTY_MEMBERS
         .iter()
         .enumerate()
-        .map(|(index, &fixture)| make_default_party_member(index, fixture))
+        .map(|(index, &fixture)| make_default_party_member(index, fixture, level))
         .collect()
 }
 
@@ -679,9 +679,9 @@ pub(crate) fn guid_for_player_name(name: &str) -> String {
 fn make_default_party_member(
     index: usize,
     (name, race_index, class_index, health_percent, mana_percent): PartyFixture<'_>,
+    level: i32,
 ) -> PartyMember {
     let (buffs, debuffs) = default_party_auras(index);
-    let level = crate::client_profile::capped_character_level(80);
     let health_max = start_health(level) * health_percent / 100;
     let pool = start_power(class_index, level, mana_percent);
     PartyMember {
@@ -1010,6 +1010,7 @@ mod tests {
 
     #[test]
     fn party_members_have_the_health_and_mana_of_their_level() {
+        let level = crate::client_profile::capped_character_level(80);
         let expected = match ACTIVE {
             ClientProfile::Retail | ClientProfile::Ptr => (120_000, 50_000),
             ClientProfile::Mists => (19_200, 3_600),
@@ -1018,9 +1019,9 @@ mod tests {
                 (4_200, 1_512)
             }
         };
-        let paladin = make_default_party_member(0, DEFAULT_PARTY_MEMBERS[0]);
+        let paladin = make_default_party_member(0, DEFAULT_PARTY_MEMBERS[0], level);
         assert_eq!((paladin.health_max, paladin.power_max), expected);
-        let warrior = make_default_party_member(1, DEFAULT_PARTY_MEMBERS[1]);
+        let warrior = make_default_party_member(1, DEFAULT_PARTY_MEMBERS[1], level);
         assert_eq!((warrior.power, warrior.power_max), (0, 100));
     }
 }

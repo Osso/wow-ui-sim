@@ -4,6 +4,7 @@
 use crate::base_mana::client_base_mana;
 use crate::class_power::{PowerPool, class_pool, class_power_type};
 use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::lua_api::game_data::default_party;
 use crate::lua_api::state::{SecondaryPowerState, SimState};
 use crate::spell_power::MANA_POWER_TYPE;
 
@@ -59,6 +60,16 @@ impl SimState {
         }
     }
 
+    /// The example members have the level of the player until the group starts.
+    pub(crate) fn level_idle_party(&mut self) {
+        if self.party_group_active {
+            return;
+        }
+        let count = self.party_members.len();
+        self.party_members = default_party(self.player.level);
+        self.party_members.truncate(count);
+    }
+
     /// The mana is the second pool in a form with another power.
     fn fill_mana(&mut self, amount: i32) {
         let mana_type = i32::from(MANA_POWER_TYPE);
@@ -106,6 +117,22 @@ mod tests {
         sim.select_player_class(MAGE);
         let mana = client_base_mana(MAGE, level);
         assert_eq!(sim.player_pools().power, (mana, mana));
+    }
+
+    #[test]
+    fn the_example_members_follow_the_level_until_the_group_starts() {
+        let mut sim = SimState::default();
+        let levels = |sim: &SimState| -> Vec<i32> {
+            sim.party_members
+                .iter()
+                .map(|member| member.level)
+                .collect()
+        };
+        sim.select_player_level(20);
+        assert_eq!(levels(&sim), [20; 4]);
+        sim.party_group_active = true;
+        sim.select_player_level(21);
+        assert_eq!(levels(&sim), [20; 4]);
     }
 
     #[test]

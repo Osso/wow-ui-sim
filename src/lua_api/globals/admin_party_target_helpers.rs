@@ -281,7 +281,8 @@ pub(super) fn set_party_size(state: &mut LuaState) -> LuaResult<u32> {
         while st.party_members.len() < size {
             let slot = st.party_members.len() + 1;
             // Group code keys members by name (Wrath `FrameXML/SecureTemplates.lua:938-939`).
-            let member = super::group_verbs::synthesize_party_member(format!("Member{slot}"));
+            let name = format!("Member{slot}");
+            let member = super::group_verbs::synthesize_party_member(name, st.player.level);
             st.party_members.push(member);
         }
         super::targeting_verbs::keep_selected_members(&mut st);

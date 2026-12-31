@@ -2070,7 +2070,7 @@ impl SimState {
         self.calendar_event_indices = crate::c_api::c_calendar::seeded_event_indices();
         self.action_bars = default_action_bars();
         self.player.seeded_action_bars = default_action_bars();
-        self.party_members = default_party();
+        self.party_members = default_party(self.player.level);
         self.party_group_active = false;
         self.allied_races = default_allied_races();
         self.major_factions = default_major_factions();

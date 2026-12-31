@@ -713,7 +713,7 @@ fn finish_post_login_events(env: &WowLuaEnv) {
 
 pub fn resize_party_state(state: &mut crate::lua_api::SimState, size: usize) {
     let clamped_size = size.min(4);
-    let defaults = crate::lua_api::game_data::default_party();
+    let defaults = crate::lua_api::game_data::default_party(state.player.level);
     while state.party_members.len() < clamped_size {
         let next_idx = state.party_members.len();
         let Some(member) = defaults.get(next_idx).cloned() else {

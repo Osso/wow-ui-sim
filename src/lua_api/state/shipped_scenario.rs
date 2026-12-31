@@ -108,6 +108,7 @@ impl SimState {
             self.player.class_index,
         );
         self.fill_player_pools();
+        self.level_idle_party();
         self.player.xp = 4_800;
         self.player.xp_max = 23_200;
         self.world.zone_name = "Westfall".into();
@@ -156,6 +157,7 @@ impl SimState {
         self.player.xp_max = 0;
         self.player_xp.is_max_level = true;
         self.fill_player_pools();
+        self.level_idle_party();
     }
 
     #[cfg(feature = "client-retail")]

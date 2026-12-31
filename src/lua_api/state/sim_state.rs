@@ -2197,6 +2197,7 @@ impl SimState {
         let previous = std::mem::replace(&mut self.player.level, level);
         if previous != level {
             self.fill_player_pools();
+            self.level_idle_party();
         }
         self.refresh_class_kit();
         previous
