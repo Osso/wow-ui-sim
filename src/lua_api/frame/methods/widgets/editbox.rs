@@ -773,13 +773,14 @@ pub(super) fn get_spacing(state: &mut LuaState) -> LuaResult<u32> {
     (spacing as f64).into_stack(state)
 }
 
+/// The drawn text, so stars for a password box (INFERRED). `GetText` gives the typed text.
 pub(super) fn get_display_text(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let text = {
         let sim = borrow_state(state)?;
         sim.widgets
             .get(id)
-            .and_then(|f| f.text.clone())
+            .and_then(crate::widget::editbox::editbox_display_text)
             .unwrap_or_default()
     };
     let val = create_string(state, &text);

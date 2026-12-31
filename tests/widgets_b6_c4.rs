@@ -1,4 +1,4 @@
-#![cfg(feature = "client-wrath")]
+//! Password edit boxes: the box draws stars, `GetText` gives the typed text.
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -30,6 +30,7 @@ fn b6_c4_utf8_password_matches_byte_count_stars_and_caret() {
         Masked:SetPassword(true); Masked:SetText('é猫')
         Stars:SetText('*****')
         assert(Masked:GetText()=='é猫' and Masked:IsPassword())
+        if Masked.GetDisplayText then assert(Masked:GetDisplayText()=='*****') end
     "#,
     )
     .unwrap();

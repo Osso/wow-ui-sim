@@ -47,7 +47,7 @@ impl EditBoxLayoutSettings {
             spacing: line.map_or(0.0, |line| line.spacing),
             rule,
             scale: frame.effective_scale,
-            password: wrath_password(frame),
+            password: frame.editbox_password,
         }
     }
 
@@ -143,14 +143,11 @@ impl EditBoxPresentation {
     }
 }
 
-fn wrath_password(frame: &Frame) -> bool {
-    crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath
-        && frame.editbox_password
-}
-
-fn editbox_display_text(frame: &Frame) -> Option<String> {
+/// The text that the box draws. A password box draws one star for each byte: VERIFIED for
+/// Wrath, INFERRED for the other clients.
+pub(crate) fn editbox_display_text(frame: &Frame) -> Option<String> {
     frame.text.as_ref().map(|text| {
-        if wrath_password(frame) {
+        if frame.editbox_password {
             "*".repeat(text.len())
         } else {
             text.clone()
@@ -164,7 +161,7 @@ fn editbox_display_cursor(frame: &Frame) -> usize {
 
 /// The place of the letter `scalar` in the drawn text.
 fn editbox_display_offset(frame: &Frame, scalar: usize) -> usize {
-    if !wrath_password(frame) {
+    if !frame.editbox_password {
         return scalar;
     }
     let text = frame.text.as_deref().unwrap_or_default();
