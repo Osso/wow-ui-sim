@@ -140,7 +140,8 @@ fn push_next_rank(state: &mut LuaState, step: i32, usage: &str) -> LuaResult<u32
 
 fn roster_member(sim: &SimState, index: f64) -> Option<(&WorldState, &GuildMember)> {
     let position = (index as usize).checked_sub(1)?;
-    listed_member(&sim.world, position).map(|member| (&sim.world, member))
+    let world: &WorldState = &sim.world;
+    listed_member(world, position).map(|member| (world, member))
 }
 
 fn set_member_rank(state: &mut LuaState) -> LuaResult<u32> {
