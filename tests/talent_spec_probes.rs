@@ -99,17 +99,12 @@ fn get_num_spell_book_skill_lines_returns_seeded_lines() {
     let n: i32 = env
         .eval("return C_SpellBook.GetNumSpellBookSkillLines()")
         .unwrap();
-    // Era, Wrath and Forever: General, the three class tabs and two professions,
-    // without the class tab of the clients with specializations.
-    let expected = if cfg!(any(
-        feature = "client-wrath",
-        feature = "client-era",
-        feature = "client-anniversary",
-        feature = "client-wowforever"
-    )) {
-        6
-    } else {
+    // General, three class or specialization tabs and two professions. Retail and PTR also have a
+    // tab of the class.
+    let expected = if cfg!(feature = "retail-12-1-5") {
         7
+    } else {
+        6
     };
     assert_eq!(n, expected);
 }
@@ -118,8 +113,8 @@ fn get_num_spell_book_skill_lines_returns_seeded_lines() {
 /// Retail and PTR have the authored paladin book. The other books are the class
 /// tables of `data/spellbook/` for the seeded human paladin: level 60 (Era,
 /// Anniversary, Forever) or 70 (Wrath, Mists). Era, Forever and Wrath tabs have no
-/// specialization ID. The Mists class line has 28 known spells and the 5 spells above
-/// level 70, which the client lists as FUTURESPELL (answer 193).
+/// specialization ID. The Mists line has 28 class and 12 Protection spells that are
+/// known, and the 5 and 2 spells above level 70, which the client lists as FUTURESPELL (answer 193).
 fn seeded_paladin_lines() -> (&'static str, i32, i32, i32, Option<i32>) {
     if cfg!(feature = "client-wrath") {
         ("Holy", 10, 60, 4, None)
@@ -128,7 +123,7 @@ fn seeded_paladin_lines() -> (&'static str, i32, i32, i32, Option<i32>) {
     } else if cfg!(feature = "client-wowforever") {
         ("Holy", 8, 71, 4, None)
     } else if cfg!(feature = "client-mists") {
-        ("Paladin", 7, 33, 5, Some(70))
+        ("Protection", 7, 47, 4, Some(70))
     } else {
         ("Paladin", 3, 25, 5, Some(70))
     }

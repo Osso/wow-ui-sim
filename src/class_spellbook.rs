@@ -272,6 +272,25 @@ pub(crate) fn book_tabs(
         })
 }
 
+/// The spells of a specialization of the class, by name.
+pub(crate) fn specialization_spells(class_id: i32, spec_id: i32) -> Option<Vec<u32>> {
+    let (_, _, spells) = book_tabs(class_id).find(|(tab, ..)| tab.spec_id == Some(spec_id))?;
+    let mut ids: Vec<u32> = spells.map(|spell| spell.id).collect();
+    ids.sort_by_key(|&id| book_order(id));
+    Some(ids)
+}
+
+/// The names of the specializations of the class that have the spell.
+#[cfg(feature = "client-mists")]
+pub(crate) fn specializations_with(class_id: i32, spell_id: u32) -> Vec<&'static str> {
+    book_tabs(class_id)
+        .filter(|(tab, ..)| tab.spec_id.is_some())
+        .filter_map(|(tab, _, mut spells)| {
+            spells.any(|spell| spell.id == spell_id).then_some(tab.name)
+        })
+        .collect()
+}
+
 /// The order of the spells in a book tab: name, then rank. The legacy slots and
 /// `C_SpellBook` use the same order. INFERRED.
 pub(crate) fn book_order(id: u32) -> (&'static str, i32, &'static str, u32) {

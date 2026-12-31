@@ -64,4 +64,3 @@ Rules below are VERIFIED code of clean room answer 637 (build 70631) where no ot
 - Inspected players have no learned talents and no glyphs. There is one talent group.
 - The abilities of a pet specialization are not added to the pet book.
 - UNKNOWN: the native clear spell of each level, and the time of a glyph cast.
-- The client sorts the tab with the talent spells directly after General (VERIFIED code, answer 637). Here the class tab is between them.

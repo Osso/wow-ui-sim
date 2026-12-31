@@ -147,15 +147,16 @@ fn get_specs_for_spell(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     }
     let spell_id = legacy_spell_argument(state)?;
-    let Some((_, _, skill_line)) = spell_id.and_then(|id| spellbook_entry(state, id)) else {
+    let Some(spell_id) = spell_id else {
         return Ok(0);
     };
-    if skill_line.spec_id.is_none() && skill_line.off_spec_id.is_none() {
-        return Ok(0);
+    let class_id = borrow_state(state)?.player.class_index;
+    let names = crate::class_spellbook::specializations_with(class_id, spell_id);
+    for name in &names {
+        let name = create_string(state, name);
+        state.push(name);
     }
-    let spec_name = create_string(state, skill_line.name);
-    state.push(spec_name);
-    Ok(1)
+    Ok(names.len() as u32)
 }
 
 fn get_pet_spell_cooldown(state: &mut LuaState) -> LuaResult<u32> {
@@ -189,10 +190,4 @@ fn get_spell_book_item_cooldown(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(1.0));
     state.push(Val::Num(1.0));
     Ok(4)
-}
-
-fn spellbook_entry(state: &LuaState, spell_id: u32) -> Option<spellbook_data::SpellbookSlot> {
-    let lines = spellbook_data::catalogue_for_lua(state);
-    let (slot, _) = spellbook_data::find_catalogue_slot(lines, spell_id)?;
-    spellbook_data::slot_at(lines, slot)
 }
