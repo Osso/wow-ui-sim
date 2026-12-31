@@ -290,6 +290,7 @@ const RULES: &[Rule] = &[
     // Only when the use equips the item.
     lockdown("UseContainerItem").inside(),
     Rule::new("C_UI.Reload", Kind::InputScope).inside(),
+    Rule::new("DeleteCursorItem", Kind::InputScope).inside(),
     Rule::new("DoCountdown", Kind::Policy),
     Rule::new("SendChatMessage", Kind::Policy),
 ];

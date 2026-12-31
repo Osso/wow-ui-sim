@@ -35,6 +35,7 @@ A refused call has no effect, no returns and no Lua error. A refusal in a handle
 - [ ] In combat, `CheckInteractDistance`, and on Retail `C_Item.IsItemInRange`, refuse a unit that exists and is friendly. That the relation is "friendly" is INFERRED.
 - [ ] In combat, `SetCVar` and `SetCVarBitfield` refuse only the CVars with the combat flag: no value, no write, no `CVAR_UPDATE`, and no Lua error. Flagged: `daltonize`, `colorblindWeaknessFactor`, `colorblindSimulator`, `loadDeprecationFallbacks`, and on Retail, PTR and Forever `latestSplashScreen`.
 - [ ] In the world, `C_UI.Reload` and `ReloadUI` of add-on code run in `PreClick`, `OnClick`, `PostClick` and click bindings of a real input. `Button:Click()` is not refused and gives no input scope. A timer or an `OnUpdate` after the click has none.
+- [ ] `DeleteCursorItem` of add-on code runs in the same input scope, and once for each script of an input: a call that passes ends the scope (VERIFIED, 554). That it is the scope of `C_UI.Reload`, and the event, are INFERRED.
 - [ ] On Forever, a `SetCVar` of `InputDeviceInterfaceStyle` asks for its reload with the same check.
 - [ ] Apply the same policy to the other registered names in the community list, without publishing missing functions.
 
@@ -67,7 +68,7 @@ A refused call has no effect, no returns and no Lua error. A refusal in a handle
 - [ ] UNKNOWN: the combat flag of the CVars from the notes of the patches 5.4.8 and 10.2.5. Retail and PTR refuse them.
 - [ ] UNKNOWN: which scripts other than the click scripts give the input scope. The other mouse and key scripts and typed slash commands give it here.
 - [ ] UNKNOWN: the state that lets the client refuse `SendChatMessage` and `DoCountdown`. They always run.
-- [ ] Known difference: the client consumes a permission in `DeleteCursorItem` (clean room 554). The simulator does not model it.
+- [ ] Known difference: `PreClick`, `OnClick` and `PostClick` each start their own input scope, so each can delete one item. The second branch of the client, a stored source marker (554), is not modeled.
 - [ ] Exact native protection membership and event payload text remain unknown.
 - [ ] Protection lists can differ between client builds and profiles; the community list is not native proof for each build.
 - [ ] Test the remaining registered names and profile-specific exposure.

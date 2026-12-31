@@ -302,6 +302,40 @@ fn addon_code_reloads_only_in_the_scope_of_an_input() {
 }
 
 #[test]
+fn addon_code_deletes_one_item_for_each_input() {
+    let env = env_with_reload_button();
+    env.exec(
+        r#"
+        PickupBagItem = C_Container and C_Container.PickupContainerItem or PickupContainerItem
+        A_Admin.ClearBags() A_Admin.AddBagItem(0, 1, 25) A_Admin.AddBagItem(0, 2, 25)
+        PickupBagItem(0, 1)
+        "#,
+    )
+    .unwrap();
+    assert_blocked(&env, "return DeleteCursorItem()", "DeleteCursorItem");
+    assert!(env.eval::<bool>("return CursorHasItem()").unwrap());
+
+    addon(
+        &env,
+        r#"
+        ReloadButton:SetScript('OnClick', function()
+            DeleteCursorItem()
+            PickupBagItem(0, 2)
+            DeleteCursorItem()
+        end)
+        "#,
+    );
+    reports(&env);
+    let id = env.state().borrow().widgets.get_id_by_name("ReloadButton");
+    env.send_click(id.expect("button")).unwrap();
+    assert_eq!(
+        reports(&env),
+        "ADDON_ACTION_BLOCKED|KindAddon|DeleteCursorItem()"
+    );
+    assert!(env.eval::<bool>("return CursorHasItem()").unwrap());
+}
+
+#[test]
 fn a_click_from_lua_gives_no_input_scope() {
     let env = env_with_reload_button();
     assert_eq!(
