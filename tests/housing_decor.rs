@@ -1,3 +1,6 @@
+#![cfg(modern_retail_api)]
+
+use crate::common::placed_decor::{LAMP, add_preview_chairs, place_chair_and_lamp};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 const HOUSING_DECOR_PREVIEW_STATE_SCRIPT: &str = r#"
@@ -6,7 +9,7 @@ const HOUSING_DECOR_PREVIEW_STATE_SCRIPT: &str = r#"
     end
 
     C_HousingDecor.EnterPreviewState()
-    if C_HousingDecor.IsPreviewState() ~= true or C_HousingDecor.GetNumPreviewDecor() ~= expected_count then
+    if C_HousingDecor.IsPreviewState() ~= true or C_HousingDecor.GetNumPreviewDecor() ~= 0 then
         return "enter_preview_not_reflected"
     end
 
@@ -63,11 +66,8 @@ fn env() -> WowLuaEnv {
 #[test]
 fn housing_decor_preview_state_round_trips() {
     let env = env();
-    let expected_count = if cfg!(modern_retail_api) { 0 } else { 1 };
     let result: String = env
-        .eval(&format!(
-            "local expected_count = {expected_count}; {HOUSING_DECOR_PREVIEW_STATE_SCRIPT}"
-        ))
+        .eval(HOUSING_DECOR_PREVIEW_STATE_SCRIPT)
         .expect("seeded C_HousingDecor preview state should be queryable");
     assert_eq!(result, "ok");
 }
@@ -75,12 +75,8 @@ fn housing_decor_preview_state_round_trips() {
 #[test]
 fn housing_decor_selection_and_hyperlink_methods_use_the_placed_decor() {
     let env = env();
-    #[cfg(modern_retail_api)]
-    {
-        use crate::common::placed_decor::{LAMP, place_chair_and_lamp};
-        assert!(env.eval::<bool>("return C_HousingDecor.GetNumDecorPlaced() == 0 and not C_HousingDecor.IsDecorSelected()").unwrap());
-        place_chair_and_lamp(&env, Some(LAMP));
-    }
+    assert!(env.eval::<bool>("return C_HousingDecor.GetNumDecorPlaced() == 0 and not C_HousingDecor.IsDecorSelected()").unwrap());
+    place_chair_and_lamp(&env, Some(LAMP));
     let result: String = env
         .eval(HOUSING_DECOR_SCRIPT)
         .expect("C_HousingDecor methods should be queryable");
@@ -158,10 +154,8 @@ fn original_collected_decor_toast_tracks_catalog_icon() {
     "#).unwrap();
 }
 
-#[cfg(modern_retail_api)]
 #[test]
 fn the_end_of_the_preview_state_removes_the_previews() {
-    use crate::common::placed_decor::{add_preview_chairs, place_chair_and_lamp};
     let env = env();
     place_chair_and_lamp(&env, None);
     for leave in [
@@ -185,7 +179,6 @@ fn the_end_of_the_preview_state_removes_the_previews() {
     }
 }
 
-#[cfg(modern_retail_api)]
 const LISTEN: &str = r#"
     Events = {}
     local frame = CreateFrame("Frame")
@@ -198,7 +191,6 @@ const LISTEN: &str = r#"
     frame:SetScript("OnEvent", function(_, ...) Events[#Events + 1] = {...} end)
 "#;
 
-#[cfg(modern_retail_api)]
 #[test]
 fn a_bought_preview_becomes_a_piece_of_the_house() {
     let env = env();
@@ -234,7 +226,6 @@ fn a_bought_preview_becomes_a_piece_of_the_house() {
     .unwrap();
 }
 
-#[cfg(modern_retail_api)]
 #[test]
 fn a_deleted_preview_leaves_the_world() {
     let env = env();
@@ -256,7 +247,6 @@ fn a_deleted_preview_leaves_the_world() {
     .unwrap();
 }
 
-#[cfg(modern_retail_api)]
 #[test]
 fn a_preview_placement_offers_the_piece_to_the_cart() {
     let env = env();
@@ -295,7 +285,6 @@ fn a_preview_placement_offers_the_piece_to_the_cart() {
 }
 
 /// Clean-room answers 579 and 622.
-#[cfg(modern_retail_api)]
 #[test]
 fn a_finished_placement_puts_the_new_decor_into_the_house() {
     let env = env();
@@ -360,7 +349,6 @@ fn a_finished_placement_puts_the_new_decor_into_the_house() {
     .unwrap();
 }
 
-#[cfg(modern_retail_api)]
 const PLACE_LISTEN: &str = r##"
     Events = {}
     local frame = CreateFrame("Frame")

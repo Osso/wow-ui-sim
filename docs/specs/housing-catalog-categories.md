@@ -37,7 +37,6 @@ Existing `src/c_api/c_housing/catalog/input.rs::read_public_integer` rejects any
 - `src/c_api/c_housing/catalog/queries.rs`: both getters registered unconditionally alongside existing catalog methods.
 - `tests/housing_catalog_categories.rs`: twelve getter fixtures in the existing generated `integration` target; feature gated to `retail-12-0-5`.
 - `tests/housing_catalog_variants.rs`: existing whole-state constructor now uses `..HousingCatalogState::default()` so new maps stay empty; entry/variant fixture inputs unchanged.
-- `src/lua_api/workarounds/temporary/housing_catalog_state.lua`: only seeded `GetCatalogCategoryInfo`/`GetCatalogSubcategoryInfo` publishers removed. Seeded category/subcategory search and unrelated storefront/cart behavior remain pending separate work. `GetCategoryInfo` is not the target getter.
 
 ## Tests asserting this spec
 

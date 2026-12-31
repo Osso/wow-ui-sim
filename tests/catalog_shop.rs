@@ -524,3 +524,37 @@ fn a_classic_shop_has_no_products() {
         )
         .unwrap();
 }
+
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn a_category_lists_the_products_of_its_sections() {
+    let env = WowLuaEnv::new().unwrap();
+    let category: i32 = env
+        .eval("return Constants.HousingCatalogConsts.HOUSING_CATALOG_ALL_CATEGORY_ID")
+        .unwrap();
+    {
+        let mut sim = env.state().borrow_mut();
+        let catalog = &mut sim.catalog_shop_products;
+        for id in [91001, 91003] {
+            let product = CatalogShopProductInfo {
+                catalog_shop_product_id: f64::from(id),
+                ..Default::default()
+            };
+            catalog.products.insert(id, product);
+        }
+        let section = CatalogShopSectionInfo {
+            id: 1.0,
+            product_ids: vec![91003, 91001],
+            ..Default::default()
+        };
+        catalog.sections.insert((category, 1), section);
+    }
+    env.exec(
+        r#"
+        local ids = C_CatalogShop.GetProductIDsForCategory(
+            Constants.HousingCatalogConsts.HOUSING_CATALOG_ALL_CATEGORY_ID)
+        assert(#ids == 2 and ids[1] == 91003 and ids[2] == 91001)
+        "#,
+    )
+    .unwrap();
+}

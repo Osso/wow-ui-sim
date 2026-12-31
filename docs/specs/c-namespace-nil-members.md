@@ -16,7 +16,7 @@ The October 20, 2026 removal decision makes unmodeled `C_*` members nil, rather 
 ## Implementation inventory
 
 - `src/lua_api/env_init/runtime_surface_bootstrap.lua` — shared nil diagnostic lookup.
-- `src/lua_api/workarounds/temporary/housing_catalog_state.lua` — explicit housing defaults only.
+- `src/c_api/c_housing/without_houses.rs` — the empty answers of the housing functions on Mists, Era and Anniversary.
 
 ## Tests asserting this spec
 

@@ -1,5 +1,6 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+#[cfg(modern_retail_api)]
 const HOUSING_CART_SIZE_LIMIT_SCRIPT: &str = r#"
     local getCartSizeLimit = C_HousingCatalog.GetCartSizeLimit
     if type(getCartSizeLimit) ~= "function" then
@@ -33,61 +34,6 @@ const HOUSING_PREVIEW_CART_SCRIPT: &str = r#"
     C_HousingCatalog.SetPreviewCartItemShown(previewGUID, false)
     if C_HousingCatalog.IsPreviewCartItemShown(previewGUID) ~= false then
         return "preview_false_not_reflected"
-    end
-
-    return "ok"
-"#;
-
-#[cfg(not(modern_retail_api))]
-const HOUSING_CATALOG_SCRIPT: &str = r#"
-    local featured = C_HousingCatalog.GetFeaturedSmallProducts()
-    if #featured ~= 2 then
-        return "wrong_featured_count:" .. tostring(#featured)
-    end
-
-    if featured[1].entryID ~= 1001 or featured[1].productID ~= 91001 then
-        return "wrong_first_featured_product"
-    end
-
-    local marketInfo = C_HousingCatalog.GetMarketInfoForDecor(1001)
-    if marketInfo.isInCart ~= false or marketInfo.cartCount ~= 0 or marketInfo.wasViewedInStore ~= false then
-        return "wrong_initial_market_info"
-    end
-
-    -- The cart actions send only telemetry.
-    local returns = select('#', C_HousingCatalog.HousingMarketActionAddToCart(1001, false))
-        + select('#', C_HousingCatalog.HousingMarketActionViewInStore(1001))
-        + select('#', C_HousingCatalog.HousingMarketActionRemoveFromCart(1001))
-        + select('#', C_HousingCatalog.HousingMarketActionClearCart())
-    if returns ~= 0 then
-        return "cart_action_returned_values"
-    end
-    if pcall(C_HousingCatalog.HousingMarketActionAddToCart, 1001)
-        or pcall(C_HousingCatalog.HousingMarketActionRemoveFromCart) then
-        return "cart_action_without_required_argument"
-    end
-
-    marketInfo = C_HousingCatalog.GetMarketInfoForDecor(1001)
-    if marketInfo.isInCart ~= false or marketInfo.cartCount ~= 0 or marketInfo.wasViewedInStore ~= false then
-        return "cart_action_changed_market_info"
-    end
-
-    local bundle = C_HousingCatalog.GetBundleInfo(5001)
-    if not bundle or bundle.wasViewed ~= false or #bundle.entryIDs ~= 2 then
-        return "wrong_initial_bundle_info"
-    end
-
-    if type(bundle.canPreview) ~= "boolean" or bundle.canPreview ~= true then
-        return "wrong_bundle_can_preview"
-    end
-
-    if C_HousingCatalog.HousingMarketActionViewBundle(5001) ~= true then
-        return "view_bundle_failed"
-    end
-
-    bundle = C_HousingCatalog.GetBundleInfo(5001)
-    if bundle.wasViewed ~= true then
-        return "view_bundle_not_reflected"
     end
 
     return "ok"
@@ -205,6 +151,7 @@ fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn housing_catalog_cart_size_limit_returns_seeded_limit() {
     let env = env();
@@ -223,17 +170,6 @@ fn housing_preview_cart_state_round_trips() {
     assert_eq!(result, "ok");
 }
 
-#[cfg(not(modern_retail_api))]
-#[test]
-fn housing_catalog_storefront_and_market_methods_use_seeded_state() {
-    let env = env();
-    let result: String = env
-        .eval(HOUSING_CATALOG_SCRIPT)
-        .expect("seeded C_HousingCatalog methods should be queryable");
-    assert_eq!(result, "ok");
-}
-
-#[cfg(modern_retail_api)]
 #[test]
 fn the_market_starts_without_products() {
     env()

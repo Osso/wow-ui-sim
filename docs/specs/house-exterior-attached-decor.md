@@ -8,7 +8,7 @@ Checked requirement boxes record bounded simulator proof under explicit inferred
 
 ### Selections and attachments
 
-- [x] Modern behavior applies only with `retail-12-0-5` and `profile-retail` or `client-ptr`. Earlier/other profiles retain original no-op mutators and seeded queries; inverse controls receive no modern credit. Data structs may exist unconditionally.
+- [x] Modern behavior applies only with `retail-12-0-5` and `profile-retail` or `client-ptr`. Mists, Era and Anniversary have no houses and give empty answers. Data structs may exist unconditionally.
 - [x] Default exterior state has no selections, options, fixture point, or placements. Existing `inside_owned_plot` and `active_house_editor_mode == 6` supply availability; no extra ownership framework.
 - [x] Explicit unlocked size/type/fixture options authorize changes. Type and fixture options also require `is_invalid == false`. Missing selection/options, unknown IDs, unavailable host, and locked/invalid targets reject atomically without inventory changes. Native error versus failure-response mapping is unproved; tests accept an explicit error or one non-Success response, never silent success.
 - [x] `Store = 0` removes affected attached placement instances and increments existing full-key catalog variant `num_stored` by removed instance count. No fabricated variants, catalog records, IDs, or aggregate totals. Preserve destroyable counts and all dye fields. Explicit known base totals change by stored +delta / placed -delta; `None` remains an unmodeled aggregate gap.
@@ -54,7 +54,7 @@ Cached sources under `~/.cache/wow-ui-sim/blizzard-ui/retail/AddOns/Blizzard_API
 - `HouseExteriorUIDocumentation.lua:171–210`: three signatures, both selectors, Store defaults and AllowedWhenUntainted. Lines1–140 ground supporting queries and owned-plot/exterior-mode attachment availability; lines215–334 declare synchronous response events and one HousingResult argument.
 - `PlayerHousingConstantsDocumentation.lua:141–151`: Store returns attached decor to storage; Detach leaves decor floating at its current position and explicitly does not reattach. Lines300–315 ground result identifiers AlreadySize42/AlreadyType43, not exact emission/failure mapping.
 - `HouseExteriorConstantsDocumentation.lua:1–85`: option and fixture-point DTO fields. This is current cached declaration evidence, not a native mutation probe or pinned historical behavioral proof.
-- Existing `housing_catalog_state.lua:908–959` publishes seeded reads and three no-op mutators. Historical inputs left runtime untouched; modern registration now replaces it, while inverse profiles retain it.
+- Mists, Era and Anniversary have no houses: `src/c_api/c_housing/without_houses.rs` gives the empty answers.
 
 ## How it works
 
