@@ -18,6 +18,14 @@ use rilua::{LuaResult, Val};
 
 const RETAIL_12_1_0: bool = cfg!(feature = "retail-12-1-0");
 
+/// A secret number is plain for a caller that may read secrets.
+pub(crate) fn number_for_caller(state: &mut LuaState, value: f64, secret: bool) -> Val {
+    if secret && !rilua::table_security::can_access_secrets(state) {
+        return wrap_host_secret_number(state, value);
+    }
+    Val::Num(value)
+}
+
 /// Wrap the top `count` returns when any of `units` has a secret identity.
 pub(crate) fn finish_identity_restricted(
     state: &mut LuaState,

@@ -195,6 +195,12 @@ fn validate_format_argument(
     conversion: u8,
 ) -> LuaResult<bool> {
     match conversion {
+        b's' | b'd' | b'i' | b'c' | b'o' | b'u' | b'x' | b'X' | b'e' | b'E' | b'f' | b'F'
+        | b'g' | b'G' | b't' | b'T'
+            if is_secret_number(state, value) =>
+        {
+            Ok(true)
+        }
         b's' if matches!(value, Val::Str(_) | Val::Num(_)) || is_secret_string(state, value) => {
             Ok(false)
         }
@@ -205,7 +211,6 @@ fn validate_format_argument(
             _ => Err(format_type_error(state, argument_position, "string")),
         },
         b'd' | b'i' => validate_signed_integer_argument(state, tonumber, value),
-        b'F' | b't' | b'T' if is_secret_number(state, value) => Ok(false),
         b'c' | b'o' | b'u' | b'x' | b'X' | b'e' | b'E' | b'f' | b'F' | b'g' | b'G' | b't'
         | b'T' => {
             if convert_public_number(state, tonumber, value)?.is_some() {
@@ -255,6 +260,7 @@ fn check_signed_integer_range(number: f64) -> LuaResult<()> {
 }
 
 /// R88ag: `%F`, `%t` and `%T` read secret numbers under native policy. Evidence: pr46-49-decomp-answers.md, sections R88ag.
+/// INFERRED: the other number conversions and `%s` do too.
 fn is_secret_number(state: &LuaState, value: Val) -> bool {
     rilua::table_security::secret_payload_kind(state, value)
         == Some(rilua::table_security::SecretPayloadKind::Number)
@@ -570,6 +576,10 @@ mod tests {
             assert_secret_format('%T', 0, string.format('%f', 0))
             assert_secret_format('%08.2F', -3.25, string.format('%08.2f', -3.25))
             assert_secret_format('%1$t', 7, string.format('%f', 7))
+            assert_secret_format('%d', 30, '30')
+            assert_secret_format('%.1f', 2.25, string.format('%.1f', 2.25))
+            assert_secret_format('%x', 255, 'ff')
+            assert_secret_format('%s', 30, '30')
 
             local ok, err = pcall(function() return string.format('%t') end)
             assert(not ok)
@@ -759,17 +769,20 @@ fn rewrite_format_argument(
     value: Val,
     conversion: u8,
 ) -> LuaResult<RewrittenArgument> {
-    if matches!(conversion, b'd' | b'i') && convert_public_number(state, tonumber, value)?.is_none()
-    {
-        return Ok(RewrittenArgument::public(Val::Num(0.0)));
-    }
-    if is_float_alias(conversion) && is_secret_number(state, value) {
+    if conversion != b'q' && is_secret_number(state, value) {
         let number = rilua::table_security::inspect_host_secret_number(state, value, Ok)?;
+        if matches!(conversion, b'd' | b'i') {
+            check_signed_integer_range(number)?;
+        }
         return Ok(RewrittenArgument {
             value: Val::Num(number),
             rewritten: true,
             secret: true,
         });
+    }
+    if matches!(conversion, b'd' | b'i') && convert_public_number(state, tonumber, value)?.is_none()
+    {
+        return Ok(RewrittenArgument::public(Val::Num(0.0)));
     }
     if conversion == b'q'
         && let Val::Num(_) = value

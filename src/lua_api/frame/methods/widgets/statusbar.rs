@@ -293,7 +293,8 @@ pub(super) fn get_interpolated_value(state: &mut LuaState) -> LuaResult<u32> {
         .map(|f| f.statusbar_interpolated_value)
         .unwrap_or(0.0);
     drop(sim);
-    v.into_stack(state)
+    super::slider::push_bar_number(state, id, v)?;
+    Ok(1)
 }
 
 pub(super) fn is_interpolating(state: &mut LuaState) -> LuaResult<u32> {

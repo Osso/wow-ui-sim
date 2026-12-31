@@ -7,6 +7,7 @@ Bounded `string.format` secret `%s` contract from [retained 12.0.5 prose](../../
 - [ ] Secret `%s` ignores width, alignment and precision: `%.5s` and `%12s` preserve the full `abcdefgh` payload without truncation or padding, including positional wrapper selection.
 - [ ] Public `%s` retains normal width and precision behavior.
 - [ ] Formatting produces a full secret string, not a public payload. **Inference:** tainted addon callers may perform this opaque operation while input/result `secretunwrap` remains rejected and stack taint remains intact.
+- [ ] INFERRED: every number conversion (`%d`, `%f`, `%x` …) and `%s` read a secret number from every caller; the result is a secret string.
 - [ ] Preserve secure host inspection guards and GC-rooted payloads; expose no payload-reading capability or arbitrary callback access to addon code.
 
 Observed simulator integration GREEN is bounded; checkboxes do not imply independent final acceptance.
@@ -33,7 +34,7 @@ Observed simulator integration GREEN is bounded; checkboxes do not imply indepen
 
 ## Out of scope
 
-- `SetFormattedText`, display provenance and other formatting domains: unproven, not covered by this `%s` contract.
+- `SetFormattedText`: see [secret display inputs](secret-display-inputs.md). Display provenance and other formatting domains: unproven, not covered by this `%s` contract.
 - Arbitrary callbacks, general secret reads/declassification, whole-page completion and native parity: not authorized or established by runtime development proof.
 
 ## Batch7 observed proof — 2026-10-01
