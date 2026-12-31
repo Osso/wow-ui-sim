@@ -131,12 +131,6 @@ if rawget(_G, "GetActionBarPage") == nil then
   function GetActionBarPage() return 1 end
 end
 
-if rawget(_G, "GetActionBarToggles") == nil then
-  function GetActionBarToggles()
-    return false, false, false, false, false, false
-  end
-end
-
 if rawget(_G, "GetQuestLogSelection") == nil then
   function GetQuestLogSelection() return 0 end
 end

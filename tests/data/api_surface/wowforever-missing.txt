@@ -315,7 +315,6 @@ RemovePvpTalent # not-yet: wowless 71427 only
 RemoveTalent # not-yet: wowless 71427 only
 ReportBug # not-yet
 ReportSuggestion # not-yet
-RequestBottomLeftActionBar # not-yet: wowless 71427 only
 RestoreRaidProfileFromCopy # not-yet: wowless 71427 only
 SaveRaidProfileCopy # not-yet: wowless 71427 only
 SearchLFGGetEncounterResults # not-yet: wowless 71427 only

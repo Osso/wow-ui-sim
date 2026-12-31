@@ -309,7 +309,6 @@ RemovePvpTalent # not-yet
 RemoveTalent # not-yet
 ReportBug # not-yet
 ReportSuggestion # not-yet
-RequestBottomLeftActionBar # not-yet
 RestoreRaidProfileFromCopy # not-yet
 SaveRaidProfileCopy # not-yet
 SearchLFGGetEncounterResults # not-yet

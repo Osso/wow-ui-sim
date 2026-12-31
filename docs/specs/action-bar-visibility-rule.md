@@ -6,6 +6,8 @@
 
 - [ ] Return one boolean: true if either supplied integer `ForcedMultiActionBarSetting` or `HideAllMultiActionBars` is nonzero, including negative values; otherwise false.
 - [ ] Do not treat string or boolean rules as integer values merely because another query can coerce them.
+- [ ] `SetActionBarToggles` keeps the seven settings and the stock bars follow at once; `GetActionBarToggles` gives them back. This applies to all clients except Wrath, whose stock Lua does not set them. INFERRED: the CVar `enableMultiActionBars` holds the settings as bits.
+- [ ] VERIFIED on Retail and Forever (answer 543): `RequestBottomLeftActionBar()` changes no setting. It returns false when the bar is on; otherwise it fires `ACTIONBAR_SHOW_BOTTOMLEFT` and returns true.
 - [ ] The original action-bar settings consumer creates seven checkboxes when neither integer rule is active and none when either forces visibility.
 
 ## Best-guess basis
