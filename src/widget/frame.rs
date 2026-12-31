@@ -91,7 +91,6 @@ pub struct Frame {
     /// R88n.5r dedicated geometry bit; not equivalent to moving/user placement.
     pub screen_clamp_suppressed: bool,
     pub click_depth: u16, // reentry depth for programmatic Button:Click recursion limit
-    pub collapses_layout: bool,
     /// SimpleHTML styles shared by measurement, rendering and pointer dispatch.
     pub simple_html: Option<Box<crate::lua_api::simple_html::SimpleHtmlData>>,
     /// Original type name for GetObjectType() when mapped to a generic WidgetType.

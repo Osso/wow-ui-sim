@@ -13,6 +13,7 @@ use crate::lua_api::methods::{
     val_to_string,
 };
 use crate::lua_bridge::{FromStack, IntoStack, stack_val};
+use crate::widget::Anchor;
 use crate::widget::clamp_geometry::{COORDINATE_ROOT, uses_retail_clamp_producers};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
@@ -414,117 +415,67 @@ pub(super) fn get_num_points(state: &mut LuaState) -> LuaResult<u32> {
     count.into_stack(state)
 }
 
-/// GetPoint([index]) -> point, relativeTo, relativePoint, xOfs, yOfs
+/// GetPoint([index] [, resolveCollapsed]) -> point, relativeTo, relativePoint, xOfs, yOfs
 pub(super) fn get_point(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     refuse_line(state, id)?;
     super::super::secret_origin::require_geometry_readable(state, id)?;
     let index = opt_f32(state, 2).map(|n| n as i32).unwrap_or(1);
     let idx = (index - 1).max(0) as usize;
-    let anchor_data = extract_anchor_by_index(state, id, idx)?;
-    let Some((point, relative_to_id, relative_point, x_offset, y_offset)) = anchor_data else {
-        return Ok(0);
-    };
-    push_anchor_values(
-        state,
-        point,
-        relative_to_id,
-        relative_point,
-        x_offset,
-        y_offset,
-    )
+    push_anchor_of(state, id, |frame| {
+        let mut sorted: Vec<_> = frame.anchors.iter().collect();
+        sorted.sort_by_key(|a| a.point.sort_key());
+        sorted.get(idx).copied()
+    })
 }
 
-fn extract_anchor_by_index(
-    state: &mut LuaState,
-    id: u64,
-    idx: usize,
-) -> LuaResult<
-    Option<(
-        crate::widget::AnchorPoint,
-        Option<usize>,
-        crate::widget::AnchorPoint,
-        f32,
-        f32,
-    )>,
-> {
-    let sim = borrow_state(state)?;
-    let Some(frame) = sim.widgets.get(id) else {
-        return Ok(None);
-    };
-    let mut sorted: Vec<_> = frame.anchors.iter().collect();
-    sorted.sort_by_key(|a| a.point.sort_key());
-    let Some(anchor) = sorted.get(idx) else {
-        return Ok(None);
-    };
-    Ok(Some((
-        anchor.point,
-        anchor.relative_to_id,
-        anchor.relative_point,
-        anchor.x_offset,
-        anchor.y_offset,
-    )))
-}
-
-/// GetPointByName(pointName) -> point, relativeTo, relativePoint, xOfs, yOfs
+/// GetPointByName(pointName [, resolveCollapsed]) -> the values of `GetPoint`
 pub(super) fn get_point_by_name(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     super::super::secret_origin::require_geometry_readable(state, id)?;
-    let point_name = String::from_stack(state, 2)?;
-    let point_upper = point_name.to_uppercase();
-    let anchor_data = {
+    let name = String::from_stack(state, 2)?;
+    push_anchor_of(state, id, |frame| {
+        let mut anchors = frame.anchors.iter();
+        anchors.find(|a| a.point.as_str().eq_ignore_ascii_case(&name))
+    })
+}
+
+/// Pushes the anchor that `select` finds. With a true third argument it is the one that the
+/// layout uses, see docs/specs/collapses-layout.md.
+fn push_anchor_of(
+    state: &mut LuaState,
+    id: u64,
+    select: impl Fn(&crate::widget::Frame) -> Option<&Anchor>,
+) -> LuaResult<u32> {
+    let resolves_collapsed = bool::from_stack(state, 3).unwrap_or(false);
+    let anchor = {
         let sim = borrow_state(state)?;
         let Some(frame) = sim.widgets.get(id) else {
             return Ok(0);
         };
-        frame
-            .anchors
-            .iter()
-            .find(|a| a.point.as_str().to_uppercase() == point_upper)
-            .map(|a| {
-                (
-                    a.point,
-                    a.relative_to_id,
-                    a.relative_point,
-                    a.x_offset,
-                    a.y_offset,
-                )
-            })
+        let Some(own) = select(frame) else {
+            return Ok(0);
+        };
+        let lent = resolves_collapsed.then(|| sim.widgets.lent_anchor(frame, own));
+        lent.flatten().unwrap_or_else(|| own.clone())
     };
-    let Some((point, relative_to_id, relative_point, x_offset, y_offset)) = anchor_data else {
-        return Ok(0);
-    };
-    push_anchor_values(
-        state,
-        point,
-        relative_to_id,
-        relative_point,
-        x_offset,
-        y_offset,
-    )
+    push_anchor_values(state, &anchor)
 }
 
-fn push_anchor_values(
-    state: &mut LuaState,
-    point: crate::widget::AnchorPoint,
-    relative_to_id: Option<usize>,
-    relative_point: crate::widget::AnchorPoint,
-    x_offset: f32,
-    y_offset: f32,
-) -> LuaResult<u32> {
-    let point_str = create_string(state, point.as_str());
+fn push_anchor_values(state: &mut LuaState, anchor: &Anchor) -> LuaResult<u32> {
+    let point_str = create_string(state, anchor.point.as_str());
     state.push(point_str);
-    match relative_to_id.filter(|id| *id != COORDINATE_ROOT) {
+    match anchor.relative_to_id.filter(|id| *id != COORDINATE_ROOT) {
         Some(rid) => {
             let rel_val = frame_global_or_ref(state, rid as u64)?;
             state.push(rel_val);
         }
         None => state.push(Val::Nil),
     }
-    let rel_point_str = create_string(state, relative_point.as_str());
+    let rel_point_str = create_string(state, anchor.relative_point.as_str());
     state.push(rel_point_str);
-    state.push(Val::Num(x_offset as f64));
-    state.push(Val::Num(y_offset as f64));
+    state.push(Val::Num(f64::from(anchor.x_offset)));
+    state.push(Val::Num(f64::from(anchor.y_offset)));
     Ok(5)
 }
 

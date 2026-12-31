@@ -130,7 +130,8 @@ pub(crate) fn anchored_width(
     let mut cache = LayoutCache::default();
     let parent = resolve_parent_layout(registry, frame, screen_width, screen_height, &mut cache);
     let screen = (screen_width, screen_height);
-    let kept = constraining_anchors(registry, frame, parent, screen, &mut cache);
+    let own = registry.layout_anchors(frame);
+    let kept = constraining_anchors(registry, frame, &own, parent, screen, &mut cache);
     let usable = |anchor: &&Anchor| {
         frame_anchor_target_rect_status(registry, frame, anchor, parent, &cache).0
     };
@@ -543,9 +544,11 @@ fn resolve_uncached_frame_layout(
     }
 
     let parent = resolve_parent_layout(registry, frame, screen_width, screen_height, cache);
+    let own_anchors = registry.layout_anchors(frame);
     let anchors = constraining_anchors(
         registry,
         frame,
+        &own_anchors,
         parent,
         (screen_width, screen_height),
         cache,
@@ -558,8 +561,9 @@ fn resolve_uncached_frame_layout(
         (screen_width, screen_height),
         cache,
     );
+    let constraint = (own_anchors.as_ref(), anchors.len());
     let (rect_valid, anchor_invalidated) =
-        frame_rect_status(registry, frame, id, anchors.len(), parent, cache);
+        frame_rect_status(registry, frame, id, constraint, parent, cache);
     CachedFrameLayout {
         rect,
         rect_valid,
@@ -573,16 +577,17 @@ fn resolve_uncached_frame_layout(
 /// frame has no valid rect and all points still place it.
 fn constraining_anchors<'frame>(
     registry: &WidgetRegistry,
-    frame: &'frame crate::widget::Frame,
+    frame: &crate::widget::Frame,
+    anchors: &'frame [Anchor],
     parent: CachedFrameLayout,
     (screen_width, screen_height): (f32, f32),
     cache: &mut LayoutCache,
 ) -> Cow<'frame, [Anchor]> {
-    if frame.anchors.len() < 2 {
-        return Cow::Borrowed(&frame.anchors);
+    if anchors.len() < 2 {
+        return Cow::Borrowed(anchors);
     }
     let mut skipped = 0u32;
-    for (index, anchor) in frame.anchors.iter().enumerate() {
+    for (index, anchor) in anchors.iter().enumerate() {
         if let Some(id) = anchor.relative_to_id.map(|id| id as u64)
             && Some(id) != frame.parent_id
         {
@@ -592,10 +597,10 @@ fn constraining_anchors<'frame>(
             skipped |= 1 << index;
         }
     }
-    if skipped == 0 || skipped.count_ones() as usize == frame.anchors.len() {
-        return Cow::Borrowed(&frame.anchors);
+    if skipped == 0 || skipped.count_ones() as usize == anchors.len() {
+        return Cow::Borrowed(anchors);
     }
-    let kept = frame.anchors.iter().enumerate();
+    let kept = anchors.iter().enumerate();
     let kept = kept.filter(|(index, _)| skipped & (1 << index) == 0);
     Cow::Owned(kept.map(|(_, anchor)| anchor.clone()).collect())
 }
@@ -674,7 +679,7 @@ fn frame_rect_status(
     registry: &WidgetRegistry,
     frame: &crate::widget::Frame,
     id: u64,
-    constraining_count: usize,
+    (anchors, constraining_count): (&[Anchor], usize),
     parent: CachedFrameLayout,
     cache: &LayoutCache,
 ) -> (bool, bool) {
@@ -685,7 +690,7 @@ fn frame_rect_status(
     }
 
     let (has_geometry_source, targets_valid, anchor_invalidated) =
-        read_frame_anchor_target_status(registry, frame, parent, cache);
+        read_frame_anchor_target_status(registry, frame, anchors, parent, cache);
     let has_position = !has_single_anchor_without_size(frame, constraining_count);
     let rect_valid = has_geometry_source && targets_valid && has_position;
     (rect_valid, anchor_invalidated)
@@ -694,10 +699,11 @@ fn frame_rect_status(
 fn read_frame_anchor_target_status(
     registry: &WidgetRegistry,
     frame: &crate::widget::Frame,
+    anchors: &[Anchor],
     parent: CachedFrameLayout,
     cache: &LayoutCache,
 ) -> (bool, bool, bool) {
-    if frame.anchors.is_empty() {
+    if anchors.is_empty() {
         if let Some(targets) = line_anchor_targets(frame) {
             return line_target_status(registry, frame, targets, parent, cache);
         }
@@ -710,7 +716,7 @@ fn read_frame_anchor_target_status(
     // One point with a valid relative is enough; `constraining_anchors` drops the others.
     let mut targets_valid = false;
     let mut anchor_invalidated = false;
-    for anchor in &frame.anchors {
+    for anchor in anchors {
         let (target_valid, target_invalidated) =
             frame_anchor_target_rect_status(registry, frame, anchor, parent, cache);
         targets_valid |= target_valid;

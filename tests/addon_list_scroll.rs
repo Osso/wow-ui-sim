@@ -167,6 +167,28 @@ fn test_addon_list_update_defaults_group_metadata_to_addon_name() {
     }
 }
 
+/// The performance header has `collapsesLayout` (docs/specs/collapses-layout.md).
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn addon_list_fills_the_place_of_its_hidden_performance_header() {
+    let env = env_with_addon_list();
+    init_addon_list(&env);
+    env.exec(
+        r#"
+        local header = AddonList.Performance
+        local function depth()
+            return math.floor(AddonList:GetTop() - AddonList.ScrollBox:GetTop() + 0.5)
+        end
+        header:Show()
+        local below = math.floor(AddonList:GetTop() - header:GetBottom() + 0.5)
+        assert(depth() == below, depth())
+        header:Hide()
+        assert(depth() == below - math.floor(header:GetHeight() + 0.5), depth())
+        "#,
+    )
+    .unwrap();
+}
+
 // The Wrath addon list has no ScrollBox.
 #[cfg(not(feature = "client-wrath"))]
 #[test]
