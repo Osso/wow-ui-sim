@@ -51,10 +51,6 @@ const POST_LOAD_WORKAROUNDS: &[WorkaroundStep] = &[
         label: "patch_ui_parent_panel_toggles",
         apply: patch_ui_parent_panel_toggles,
     },
-    WorkaroundStep {
-        label: "patch_chat_voice_button_surface",
-        apply: patch_chat_voice_button_surface,
-    },
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     WorkaroundStep {
         label: "patch_character_select_selected_name",
@@ -286,7 +282,6 @@ fn apply_core_foundation_chat_defaults(
     skip_chat_frame_placeholder: bool,
 ) -> crate::Result<()> {
     temporary::character_services_defaults::apply_bootstrap(lua)?;
-    temporary::chat_voice_button_surface::apply_bootstrap(lua)?;
     temporary::chat_window_defaults::apply_bootstrap(lua, skip_chat_frame_placeholder)
 }
 
@@ -525,7 +520,8 @@ fn apply_mists_post_load(env: &crate::lua_api::WowLuaEnv) {
 
 pub fn apply_post_event(env: &crate::lua_api::WowLuaEnv) {
     apply_post_event_bootstrap(env);
-    refresh_post_event_surfaces(env);
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+    refresh_character_frame_surface(env);
 }
 
 fn apply_post_event_bootstrap(env: &crate::lua_api::WowLuaEnv) {
@@ -540,12 +536,6 @@ fn apply_post_event_bootstrap(env: &crate::lua_api::WowLuaEnv) {
     }
 }
 
-fn refresh_post_event_surfaces(env: &crate::lua_api::WowLuaEnv) {
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-    refresh_character_frame_surface(env);
-    patch_chat_voice_button_surface(env);
-}
-
 pub fn apply_for_runtime_addon_load(env: &crate::lua_api::LoaderEnv<'_>, addon_name: &str) {
     #[cfg(feature = "client-mists")]
     crate::mists::post_load::apply_for_runtime_addon_load(env, addon_name);
@@ -555,15 +545,6 @@ pub fn apply_for_runtime_addon_load(env: &crate::lua_api::LoaderEnv<'_>, addon_n
 }
 
 fn patch_runtime_core_addon_surfaces(env: &crate::lua_api::LoaderEnv<'_>, addon_name: &str) {
-    if matches!(
-        addon_name,
-        "Blizzard_ChatFrame"
-            | "Blizzard_QuickJoin"
-            | "Blizzard_Channels"
-            | "Blizzard_VoiceToggleButton"
-    ) {
-        temporary::chat_voice_button_surface::patch_loader(env);
-    }
     #[cfg(all(not(feature = "retail-12-1-5"), not(feature = "client-wowforever")))]
     if addon_name == "Blizzard_PagedContent" {
         temporary::paging_controls_page_text::patch_loader(env);

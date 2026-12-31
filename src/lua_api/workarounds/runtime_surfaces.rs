@@ -14,10 +14,6 @@ pub(super) fn patch_character_select_selected_name(env: &crate::lua_api::WowLuaE
     temporary::character_select_selected_name::patch(env);
 }
 
-pub(super) fn patch_chat_voice_button_surface(env: &crate::lua_api::WowLuaEnv) {
-    temporary::chat_voice_button_surface::patch(env);
-}
-
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(super) fn patch_tooltip_nineslice_surface(env: &crate::lua_api::WowLuaEnv) {
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Mists {
