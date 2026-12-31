@@ -4,6 +4,8 @@
 
 - Search snapshots result membership from the current premade listing catalog and schedules the existing deferred results event.
 - Result queries and application submission use that membership. Fields for existing results reflect current listing data; changing a result fires `LFG_LIST_SEARCH_RESULT_UPDATED(resultID)`.
+- [ ] A changed member count changes the role counts too. INFERRED: a group of five gets its missing tank and healer first, then damage dealers; damage dealers leave first.
+- [ ] A listing with `numMembers >= maxMembers` is delisted. INFERRED from the client texts `LFG_LIST_APP_DECLINED_FULL_MESSAGE` and `LFG_LIST_ENTRY_EXPIRED_TOO_MANY_PLAYERS`; the native source of the flag is asked (580). `ApplyToGroup` to a full or delisted listing does nothing. An open application gets `declined_full` or `declined_delisted`: `LFG_LIST_APPLICATION_STATUS_UPDATED` fires, then `LFG_LIST_SEARCH_RESULT_UPDATED`.
 - A delisted result remains in the set with `isDelisted=true` and emits the update event. New listings do not enter the set until Search.
 - Supplied defeated encounter names are read live for members of the result set. No encounters returns nil.
 - Clearing results empties the set and cancels pending search deliveries without deleting the catalog.

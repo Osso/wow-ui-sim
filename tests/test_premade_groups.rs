@@ -470,6 +470,47 @@ fn apply_to_group_is_idempotent() {
     assert_eq!(result, "ok", "idempotent apply: {result}");
 }
 
+/// INFERRED: a full group is delisted, so it declines an open application and refuses a new one.
+#[test]
+fn a_full_listing_has_its_roles_and_takes_no_application() {
+    let env = env();
+    env.exec(
+        r#"
+        C_LFGList.Search(2)
+        C_LFGList.ApplyToGroup(1, false, false, true)
+        local log = {}
+        local frame = CreateFrame("Frame")
+        frame:RegisterEvent("LFG_LIST_APPLICATION_STATUS_UPDATED")
+        frame:RegisterEvent("LFG_LIST_SEARCH_RESULT_UPDATED")
+        frame:SetScript("OnEvent", function(_, event, id, new, old)
+            log[#log + 1] = strjoin(" ", event:match("STATUS") or "RESULT", id, new or "", old or "")
+        end)
+        local function roles(id)
+            local counts = C_LFGList.GetSearchResultMemberCounts(id)
+            return strjoin(" ", counts.TANK, counts.HEALER, counts.DAMAGER, counts.NOROLE)
+        end
+        A_Admin.UpdatePremadeListing(1, "numMembers", 4)
+        assert(roles(1) == "1 1 2 0", roles(1))
+        assert(not C_LFGList.GetSearchResultInfo(1).isDelisted)
+        A_Admin.UpdatePremadeListing(1, "numMembers", 5)
+        assert(roles(1) == "1 1 3 0", roles(1))
+        assert(C_LFGList.GetSearchResultInfo(1).isDelisted)
+        local seen = table.concat(log, ",")
+        assert(seen == "RESULT 1  ,STATUS 1 declined_full applied,RESULT 1  ", seen)
+        assert(select(2, C_LFGList.GetApplicationInfo(1)) == "declined_full")
+
+        A_Admin.UpdatePremadeListing(1, "numMembers", 1)
+        assert(roles(1) == "1 0 0 0", roles(1))
+
+        local full = A_Admin.AddPremadeListing("Full group", "", ExpectedActivity, 5, 5)
+        C_LFGList.Search(2)
+        C_LFGList.ApplyToGroup(full, false, false, true)
+        assert(select(2, C_LFGList.GetApplicationInfo(full)) == "none")
+        "#,
+    )
+    .unwrap();
+}
+
 #[test]
 fn cancel_application_removes_entry() {
     let env = env();

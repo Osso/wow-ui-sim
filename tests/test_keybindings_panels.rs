@@ -696,7 +696,12 @@ fn premade_group_result_update_refreshes_selected_listing() {
                 assert(id == 1)
                 events = events + 1
             end)
+            panel.selectedResult = 1
+            LFGListSearchPanel_UpdateButtonStatus(panel)
+            assert(panel.SignUpButton:IsEnabled(), 'an open listing accepts an application')
             A_Admin.UpdatePremadeListing(1, 'numMembers', 5)
+            assert(panel.selectedResult == nil, 'a full listing loses the selection')
+            assert(not panel.SignUpButton:IsEnabled(), 'a full listing accepts no application')
             assert(C_LFGList.GetSearchResultInfo(1).numMembers == 5)
             assert(events == 1, 'listing update event was not delivered')
             panel.selectedResult = 1

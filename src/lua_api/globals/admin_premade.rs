@@ -59,7 +59,7 @@ pub(super) fn update_premade_listing(state: &mut LuaState) -> LuaResult<u32> {
     };
     let changed = match (field.as_str(), value) {
         ("numMembers", Val::Num(n)) if listing.num_members != n as i32 => {
-            listing.num_members = n as i32;
+            listing.set_num_members(n as i32);
             true
         }
         ("isDelisted", Val::Bool(b)) if listing.is_delisted != b => {

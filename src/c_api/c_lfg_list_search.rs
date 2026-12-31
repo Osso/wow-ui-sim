@@ -1,5 +1,8 @@
 //! C_LFGList search lifecycle and per-result metadata.
-use crate::lua_api::globals::lfg_list::{defer_lfg_event_with_id, fire_event_with_args};
+use crate::lua_api::SimState;
+use crate::lua_api::globals::lfg_list::{
+    defer_lfg_event_with_id, fire_event_with_args, fire_lfg_application_events,
+};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set,
 };
@@ -35,7 +38,7 @@ fn retain_pending_searches(state: &mut LuaState) -> LuaResult<()> {
 
 // INFERRED: join listings with supplied activity categories and apply the
 // same activity-filter intersection as GetAvailableActivities (R88h107).
-fn select_search_ids(sim: &crate::lua_api::SimState, category: i32, filters: u32) -> Vec<u32> {
+fn select_search_ids(sim: &SimState, category: i32, filters: u32) -> Vec<u32> {
     let allowed_activities: std::collections::HashSet<_> = sim
         .lfg_activities
         .iter()
@@ -74,7 +77,12 @@ pub(crate) fn clear_search_results(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// An open application to a listing that is now full or delisted is declined first (INFERRED).
 pub(crate) fn notify_listing_changed(state: &mut LuaState, result_id: u32) -> LuaResult<()> {
+    let declined = decline_application(&mut *borrow_state_mut(state)?, result_id);
+    if let Some((name, status)) = declined {
+        return fire_lfg_application_events(state, result_id, &name, [status, "applied"]);
+    }
     if borrow_state(state)?
         .lfg_search_result_ids
         .contains(&result_id)
@@ -86,6 +94,19 @@ pub(crate) fn notify_listing_changed(state: &mut LuaState, result_id: u32) -> Lu
         )?;
     }
     Ok(())
+}
+
+/// The name of the listing and the new status, if the player had an open application.
+fn decline_application(sim: &mut SimState, result_id: u32) -> Option<(String, &'static str)> {
+    let mut listings = sim.world.premade_listings.iter();
+    let listing = listings.find(|listing| listing.search_result_id == result_id)?;
+    let status = listing.refusal()?;
+    let mut applications = sim.lfg_applications.iter_mut();
+    let application = applications
+        .find(|entry| entry.search_result_id == result_id && entry.status == "applied")?;
+    application.status = status.into();
+    application.pending_status = None;
+    Some((listing.name.clone(), status))
 }
 
 #[derive(Debug, Clone, Default)]

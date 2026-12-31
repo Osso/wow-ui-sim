@@ -647,6 +647,7 @@ pub struct PremadeListing {
     /// the headphone icon, so a bool would never trigger the right path.
     pub voice_chat: String,
     pub auto_accept: bool,
+    /// Delisted by the host. A full group is delisted too; read [`Self::refusal`].
     pub is_delisted: bool,
     /// Stable group identifier — looked up by the search panel's per-result
     /// decline cache (`LFGListFrame.declines[searchResultInfo.partyGUID]`).
@@ -667,6 +668,45 @@ pub struct PremadeListing {
     pub leader_faction_group: i32,
     /// Supplied `LfgSearchResultPlayerInfo` rows in member-index order.
     pub members: Vec<crate::c_api::c_lfg_list_members::LfgSearchMember>,
+}
+
+impl PremadeListing {
+    /// The status of an application that the listing no longer accepts. INFERRED: the server delists a full
+    /// group (client text: "%s" is full and has been delisted.).
+    pub fn refusal(&self) -> Option<&'static str> {
+        if self.max_members > 0 && self.num_members >= self.max_members {
+            Some("declined_full")
+        } else if self.is_delisted {
+            Some("declined_delisted")
+        } else {
+            None
+        }
+    }
+
+    /// Change the group size and keep the role counts equal to it. INFERRED: a group of five looks for one
+    /// tank and one healer first; each other new member is a damage dealer, and those leave first.
+    pub fn set_num_members(&mut self, count: i32) {
+        let count = count.max(0);
+        self.num_members = count;
+        let mut open = count - (self.tanks + self.healers + self.damagers + self.no_role);
+        if open > 0 && self.max_members == 5 {
+            for role in [&mut self.tanks, &mut self.healers] {
+                let joined = open.min((1 - *role).max(0));
+                *role += joined;
+                open -= joined;
+            }
+        }
+        for role in [
+            &mut self.damagers,
+            &mut self.no_role,
+            &mut self.healers,
+            &mut self.tanks,
+        ] {
+            let change = open.max(-*role);
+            *role += change;
+            open -= change;
+        }
+    }
 }
 
 /// Player-side filter state for the Group Finder search panel,

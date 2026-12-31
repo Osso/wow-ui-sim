@@ -96,7 +96,12 @@ fn set_search_result_identity_fields(state: &mut LuaState, info: Val, listing: &
     table_set(state, info, "leaderName", leader_name);
     table_set(state, info, "voiceChat", voice_chat);
     table_set(state, info, "autoAccept", Val::Bool(listing.auto_accept));
-    table_set(state, info, "isDelisted", Val::Bool(listing.is_delisted));
+    table_set(
+        state,
+        info,
+        "isDelisted",
+        Val::Bool(listing.refusal().is_some()),
+    );
     table_set(state, info, "partyGUID", party_guid);
 }
 
@@ -440,7 +445,7 @@ fn get_application_info(state: &mut LuaState) -> LuaResult<u32> {
 
 /// `ApplyToGroup(searchResultID, tank, healer, damager)` — submit an
 /// application. Idempotent: re-applying to a result that already has a
-/// pending application is a no-op (matches retail's "you have a pending
+/// pending application, or to a full or delisted listing (INFERRED), is a no-op (matches retail's "you have a pending
 /// application" guard, exposed as the gray Sign Up button).
 fn apply_to_group(state: &mut LuaState) -> LuaResult<u32> {
     let search_result_id = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0) as u32;
@@ -453,7 +458,7 @@ fn apply_to_group(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     };
     create_lfg_application(state, search_result_id, role)?;
-    fire_lfg_application_events(state, search_result_id, &listing_name)?;
+    fire_lfg_application_events(state, search_result_id, &listing_name, ["applied", "none"])?;
     Ok(0)
 }
 
@@ -487,7 +492,7 @@ fn apply_to_group_listing_name(
         .world
         .premade_listings
         .iter()
-        .find(|l| l.search_result_id == search_result_id)
+        .find(|l| l.search_result_id == search_result_id && l.refusal().is_none())
         .map(|l| l.name.clone()))
 }
 
@@ -512,13 +517,14 @@ fn create_lfg_application(
     Ok(())
 }
 
-fn fire_lfg_application_events(
+/// `statuses`: the new one and the old one.
+pub(crate) fn fire_lfg_application_events(
     state: &mut LuaState,
     search_result_id: u32,
     listing_name: &str,
+    statuses: [&str; 2],
 ) -> LuaResult<()> {
-    let new_status = create_string(state, "applied");
-    let old_status = create_string(state, "none");
+    let [new_status, old_status] = statuses.map(|status| create_string(state, status));
     let group_name = create_string(state, listing_name);
     fire_event_with_args(
         state,
