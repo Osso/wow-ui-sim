@@ -47,20 +47,12 @@ fn test_tooltip_anchor_right_sets_anchors() {
     let anchor = &frame.anchors[0];
     assert_eq!(
         anchor.point,
-        if native_tooltip_anchors() {
-            AnchorPoint::BottomLeft
-        } else {
-            AnchorPoint::Left
-        },
+        AnchorPoint::BottomLeft,
         "tooltip point for RIGHT"
     );
     assert_eq!(
         anchor.relative_point,
-        if native_tooltip_anchors() {
-            AnchorPoint::TopRight
-        } else {
-            AnchorPoint::Right
-        },
+        AnchorPoint::TopRight,
         "owner point for RIGHT"
     );
 
@@ -174,22 +166,8 @@ fn test_tooltip_anchor_preserve_keeps_existing_anchor_when_reowned() {
         "ANCHOR_PRESERVE should keep the existing anchor"
     );
     let anchor = &frame.anchors[0];
-    assert_eq!(
-        anchor.point,
-        if native_tooltip_anchors() {
-            AnchorPoint::BottomLeft
-        } else {
-            AnchorPoint::Left
-        }
-    );
-    assert_eq!(
-        anchor.relative_point,
-        if native_tooltip_anchors() {
-            AnchorPoint::TopRight
-        } else {
-            AnchorPoint::Right
-        }
-    );
+    assert_eq!(anchor.point, AnchorPoint::BottomLeft);
+    assert_eq!(anchor.relative_point, AnchorPoint::TopRight);
     assert_eq!(
         anchor.relative_to_id,
         Some(owner1_id as usize),
