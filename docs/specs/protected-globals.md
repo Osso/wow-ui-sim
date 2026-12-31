@@ -4,14 +4,14 @@ Some functions refuse add-on code. One table, `RULES` in `src/lua_api/globals/re
 
 ## Basis
 
-Clean-room answer 554 read Retail, PTR, Forever and Mists. What it shows is VERIFIED here. Era, Anniversary and Wrath behave like Mists (INFERRED). The other members come from the Warcraft Wiki `World_of_Warcraft_API` tags of 2026-10-31: their membership and kind are best guesses. The mark `HasRestrictions` of the API documentation is a hint only, and no reason to refuse.
+Clean-room answers 554 and 630 to 632 read Retail, PTR, Forever and Mists. What they show is VERIFIED here. Era, Anniversary and Wrath behave like Mists (INFERRED). The other members come from the Warcraft Wiki `World_of_Warcraft_API` tags of 2026-10-31: their membership and kind are best guesses. The mark `HasRestrictions` of the API documentation is a hint only, and no reason to refuse.
 
 | Kind | Refused | Event |
 |---|---|---|
 | always | each call of add-on code | `ADDON_ACTION_FORBIDDEN` |
 | combat lockdown | in combat | `ADDON_ACTION_BLOCKED` |
 | input scope | in the world, when no script or binding of a key or a mouse button runs | `ADDON_ACTION_BLOCKED` |
-| policy | by state of the server or the account; the simulator has no such state and never refuses | none |
+| policy | by a state that the simulator does not have, so it never refuses | none |
 
 A refused call has no effect, no returns and no Lua error. A refusal in a handler of the report sends no second report. Blizzard code is never refused, also when an event of an add-on call starts it.
  For Logout and Quit, native return behavior is UNKNOWN; the common policy takes precedence over the older session-specific error expectation, so refusal emits the event and returns normally.
@@ -44,6 +44,13 @@ A refused call has no effect, no returns and no Lua error. A refusal in a handle
 - [ ] In the world, `C_UI.Reload` and `ReloadUI` of add-on code run in `PreClick`, `OnClick`, `PostClick` and click bindings of a real input. `Button:Click()` is not refused and gives no input scope. A timer or an `OnUpdate` after the click has none.
 - [ ] `DeleteCursorItem` of add-on code runs in the same input scope, and once for each script of an input: a call that passes ends the scope (VERIFIED, 554). That it is the scope of `C_UI.Reload`, and the event, are INFERRED.
 - [ ] On Forever, a `SetCVar` of `InputDeviceInterfaceStyle` asks for its reload with the same check.
+- [ ] Add-on code can never call `C_PvP.JoinBattlefield`, `JoinArena` (also Mists), `C_Housing.TeleportHome`, `C_Housing.VisitHouse`, `C_HousingCatalog.HousingMarketActionViewBundle`, `C_Bank.PurchaseBankTab` (UNKNOWN on Mists), `ReportPlayerIsPVPAFK`, `ToggleSit` (VERIFIED, 631), `C_PaperDollInfo.CancelTemporaryEnchantment` and `C_Macro.RunMacroText` (VERIFIED, 632), before the arguments and also with an input. `PickupPlayerMoney` and `DropCursorMoney` do the same (INFERRED: the check reads type bits that the GUID of each player has).
+- [ ] In combat, add-on code cannot call `C_PartyInfo.PromoteToLeader`, `C_PartyInfo.SetEveryoneIsAssistant`, `UnitSetRole`, `C_KeyBindings.ActivateBindingContext` (VERIFIED, 631), `C_Spell.CancelSpellByID` and `AutoEquipCursorItem`, before the arguments. `EquipCursorItem` and `PickupAction` read their slot first, and `C_UnitAuras.CancelAuraByInstanceID` checks the access to secret auras first (VERIFIED, 632). What is on the cursor stays there.
+- [ ] Add-on code needs the input scope for `C_FriendList.SendWho`, `C_PartyInfo.UninviteUnit`, `C_LFGList.Search`, `CreateListing` and `UpdateListing` (VERIFIED, 631), `C_AuctionHouse.PlaceBid`, `C_Calendar.AddEvent`, `C_Calendar.UpdateEvent`, and on Forever `C_Item.DeleteItem` and `C_Item.ConfirmDeleteItem` (VERIFIED, 632), before the arguments.
+- [ ] The globals with the action of such a member (`JoinBattlefield`, `SendWho`, `CalendarAddEvent` and `CalendarUpdateEvent` on Wrath, `PromoteToLeader`, `SetEveryoneIsAssistant`, `UninviteUnit`) have its rule (INFERRED).
+- [ ] `C_Item.UseItemByName` and the global read the item and the unit first. Then the use of the item is refused at all times, also with an input. An item without a use spell sends no report (INFERRED). `C_Item.ConfirmOnUse`, `ConfirmBindOnUse` and `ConfirmNoRefundOnUse` have the same check for the pending item, and none without one (VERIFIED, 632; that each item has the usual class is INFERRED).
+- [ ] Add-on code does not see `C_UnitAurasPrivate`: only `__secureenv` has it (VERIFIED on PTR, 368, and Mists, 630; INFERRED on Forever, Era and Anniversary). `C_TooltipInfo.GetUnitPrivateAura` is secure only on Retail, PTR and Forever. It and, on the classic clients, `C_UnitAurasPrivate.GetAuraAppliedSoundsForSpell` refuse add-on code that has the function, with `ADDON_ACTION_FORBIDDEN` (VERIFIED, 630).
+- [ ] In combat, `SetWidth` and `AdjustPointsOffset` change an add-on frame that is anchored to a protected frame (VERIFIED, 630; INFERRED on PTR, Era, Anniversary and Wrath).
 - [ ] Apply the same policy to the other registered names in the community list, without publishing missing functions.
 
 ## How it works
@@ -62,21 +69,25 @@ A refused call has no effect, no returns and no Lua error. A refusal in a handle
 
 - `tests/spell_macro_verbs.rs`: the macro calls on Classic.
 - `tests/wrath_macro_commands.rs`: `UseItemByName` on Wrath.
-- `tests/protected_call_kinds.rs`: each kind and order, on every client.
+- `tests/protected_call_kinds.rs`: each kind and order, on every client, with one table for each kind.
+- `tests/patch_12_0_7_b23_b28.rs`, `tests/private_aura_sound_add_context.rs`: the refusal of the sound calls.
 - `tests/patch_10_2_5_secure_cvars.rs`, `tests/patch_5_4_8_combat_restrictions.rs`: the CVar writes on Retail.
 - `tests/protected_globals.rs`: loader-tainted addon, original Blizzard popup consumer, secure calls and combat binding behavior on Retail and PTR.
 
 ## Known gaps (current cycle)
 
 - [ ] A refused call from a running macro emits `ADDON_ACTION_FORBIDDEN`, not `MACRO_ACTION_FORBIDDEN` (VERIFIED on Mists for the macro source). The taint model has no macro source.
-- [ ] Retail, PTR and Forever do not refuse a tainted `C_Macro.RunMacroText`; request 105 did not read those clients.
 - [ ] UNKNOWN, kept as before: combat lockdown of `C_PetJournal.SummonRandomPet`, `CancelSpellByName`, `LearnTalents`, `RemoveTalent`, `UnlearnSpecialization`, and `C_Map.OpenWorldMap`.
 - [ ] UNKNOWN: the relation in `C_Item.IsItemInRange` on PTR, Forever and the classic clients, which refuse every unit.
 - [ ] UNKNOWN: the combat flag of the CVars from the notes of the patches 5.4.8 and 10.2.5. Retail and PTR refuse them.
 - [ ] UNKNOWN: which scripts other than the click scripts give the input scope. The other mouse and key scripts and typed slash commands give it here.
-- [ ] UNKNOWN: the state that lets the client refuse `SendChatMessage` and `DoCountdown`. They always run.
+- [ ] UNKNOWN: the state that lets the client refuse `SendChatMessage`, `DoCountdown`, `C_ChatInfo.PerformEmote`, `DoReadyCheck`, `SetLootMethod`, `C_BattleNet.SetAFK`, `C_BattleNet.SetDND`, `ClearRaidMarker` and `RemoveRaidTargets`. `C_FriendList.AddFriend` refuses only a taint mark that add-ons do not have. They always run.
+- [ ] One region value, not known which, frees the listing calls of `C_LFGList` and the two calendar calls from the input scope. The simulator has no such exception.
+- [ ] UNKNOWN: which items `C_Item.UseItemByName` lets add-on code use, always or with an input. The simulator refuses each item with a use spell. `C_Container.UseContainerItem` refuses only the use that equips: the rule of its other routes is UNKNOWN.
+- [ ] `C_Item.ConfirmDeleteItem` sends the error `ERR_ITEM_CANT_BE_DESTROYED` for the items 122270 and 122284 (VERIFIED, 632). The item data of Forever has neither of them, so the simulator has no code for it. PTR has both delete functions; the simulator registers them on Forever only.
+- [ ] The public table `C_UnitAurasPrivate` of Retail still exists, with only the state of the simulator in it. The client has none.
 - [ ] Known difference: `PreClick`, `OnClick` and `PostClick` each start their own input scope, so each can delete one item. The second branch of the client, a stored source marker (554), is not modeled.
 - [ ] Exact native protection membership and event payload text remain unknown.
-- [ ] 126 of the 188 names in the rule table rest on the community list only: a best guess. 228 more names carry the `HasRestrictions` mark or the list tag and are not refused; the mark is no proof (554).
+- [ ] 126 of the 232 names in the rule table rest on the community list only: a best guess. The other names that carry the `HasRestrictions` mark or the list tag are not refused; the mark is no proof (554).
 - [ ] Protection lists can differ between client builds and profiles; the community list is not native proof for each build.
 - [ ] Test the remaining registered names and profile-specific exposure.

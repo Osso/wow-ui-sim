@@ -2,12 +2,14 @@
 //! (WM44-C, WM44-D, clean room answer 164).
 
 use super::item_cast::submit_item_use;
+use super::item_effects::selected_use_spell;
 use super::item_equip::{
     OwnedItemEquipInputs, ensure_identity, find_identity_slot, identity_at, is_locked_at,
     is_refundable,
 };
 use crate::c_api::item_location::ItemSlot;
 use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::lua_api::globals::real::protected_globals::refused_inside;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::state::SimState;
@@ -124,6 +126,18 @@ pub(crate) fn end_bound_tradeable(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// The use of the item is refused, not the call (VERIFIED, clean room 632). INFERRED: an item without
+/// a use spell has no check.
+pub(super) fn refuse_item_use(
+    state: &mut LuaState,
+    slot: ItemSlot,
+    function: &str,
+) -> LuaResult<bool> {
+    let item_id = slot.item_id(&*borrow_state(state)?);
+    let has_use = item_id.is_some_and(|item_id| selected_use_spell(item_id).is_some());
+    Ok(has_use && refused_inside(state, function)?)
+}
+
 /// Dispatch the resolved pending item, then clear it even after a miss or
 /// refusal (WM44-C). INFERRED: the use goes to the current target, because the pending
 /// state holds only the item.
@@ -133,7 +147,12 @@ fn dispatch_pending_use(state: &mut LuaState) -> LuaResult<()> {
         sim.pending_item_use
             .and_then(|identity| find_identity_slot(&sim, identity))
     };
-    let submitted = slot.map_or(Ok(false), |slot| submit_item_use(state, slot, None));
+    let submitted = match slot {
+        Some(slot) if !refuse_item_use(state, slot, "C_Item.ConfirmOnUse")? => {
+            submit_item_use(state, slot, None)
+        }
+        _ => Ok(false),
+    };
     borrow_state_mut(state)?.pending_item_use = None;
     submitted.map(drop)
 }

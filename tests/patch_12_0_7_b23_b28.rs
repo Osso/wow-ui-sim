@@ -20,6 +20,14 @@ const LUA_FIXTURES: &str = r#"
             assert(not ok and type(err) == 'string' and not issecretvalue(err))
             assert(err:find(message, 1, true), err)
         end
+        Blocked = 0
+        local listener = CreateFrame('Frame')
+        listener:RegisterEvent('ADDON_ACTION_BLOCKED')
+        listener:SetScript('OnEvent', function() Blocked = Blocked + 1 end)
+        function Refused(query, ...)
+            local before = Blocked
+            assert(select('#', query(...)) == 0 and Blocked == before + 1)
+        end
         function CheckAsset(query, asset, expected, ...)
             local function check(...)
                 assert(select('#', ...) == 1)
@@ -91,7 +99,7 @@ fn b24_epoch_permission_matrix_has_32_contexts_and_atomic_denial() {
         let probe = if allowed {
             "MatrixID = SoundProbe()"
         } else {
-            "Reject(C_UnitAuras.AddPrivateAuraAppliedSound, 'insecure registration denied', Sound)"
+            "Refused(C_UnitAuras.AddPrivateAuraAppliedSound, Sound)"
         };
         if secure {
             env.exec(probe).unwrap();
@@ -134,7 +142,7 @@ fn b24_live_combat_transition_recovery_and_environment_isolation() {
     }
     addon(
         &env,
-        "Reject(C_UnitAuras.AddPrivateAuraAppliedSound, 'insecure registration denied', Sound)",
+        "Refused(C_UnitAuras.AddPrivateAuraAppliedSound, Sound)",
     );
     env.state().borrow_mut().player.in_combat = false;
     if cfg!(feature = "retail-12-0-7") {
@@ -143,7 +151,7 @@ fn b24_live_combat_transition_recovery_and_environment_isolation() {
     } else {
         addon(
             &env,
-            "Reject(C_UnitAuras.AddPrivateAuraAppliedSound, 'insecure registration denied', Sound)",
+            "Refused(C_UnitAuras.AddPrivateAuraAppliedSound, Sound)",
         );
     }
     env.state().borrow_mut().mythic_plus.is_active = false;
@@ -492,7 +500,7 @@ fn b24_cached_legacy_forwarding_keeps_out_of_combat_permission_and_removal() {
     env.state().borrow_mut().player.in_combat = true;
     addon(
         &env,
-        "Reject(C_UnitAuras.AddPrivateAuraAppliedSound, 'insecure registration denied', Sound)",
+        "Refused(C_UnitAuras.AddPrivateAuraAppliedSound, Sound)",
     );
     addon(
         &env,

@@ -1,5 +1,5 @@
 //! The functions that refuse a tainted caller, with the reason and the order of the check.
-//! VERIFIED members: clean-room answer 554. The others follow the community API tags.
+//! VERIFIED members: clean-room answers 554 and 630 to 632. The others follow the community API tags.
 
 use crate::lua_api::SimState;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
@@ -7,7 +7,7 @@ use crate::lua_api::globals::utility_system_spell;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, registry_get, registry_set,
 };
-use crate::lua_bridge::{FromStack, stack_val};
+use crate::lua_bridge::stack_val;
 use rilua::vm::closure::{Closure, RustClosure};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
@@ -24,8 +24,17 @@ enum Kind {
     Lockdown,
     /// Outside the scripts and bindings that a key or a mouse button starts.
     InputScope,
-    /// By state of the server or the account that the simulator does not model: never refused.
+    /// By a state that the simulator does not model: never refused.
     Policy,
+}
+
+impl Kind {
+    /// The kind in the upvalue of a guard.
+    fn from_number(number: f64) -> Option<Self> {
+        [Self::Always, Self::Lockdown, Self::InputScope]
+            .into_iter()
+            .find(|&kind| f64::from(kind as u8) == number)
+    }
 }
 
 struct Rule {
@@ -126,17 +135,30 @@ const RULES: &[Rule] = &[
     always("C_HousingCatalog.HousingMarketActionRemoveFromCart"),
     #[cfg(modern_retail_api)]
     always("C_HousingCatalog.HousingMarketActionViewInStore"),
-    always("C_Item.ConfirmBindOnUse"),
-    always("C_Item.ConfirmNoRefundOnUse"),
-    always("C_Item.UseItemByName"),
+    #[cfg(modern_retail_api)]
+    always("C_HousingCatalog.HousingMarketActionViewBundle"),
+    #[cfg(modern_retail_api)]
+    always("C_Housing.TeleportHome"),
+    #[cfg(modern_retail_api)]
+    always("C_Housing.VisitHouse"),
+    // UNKNOWN on Mists.
+    #[cfg(modern_retail_api)]
+    always("C_Bank.PurchaseBankTab"),
+    always("C_PvP.JoinBattlefield"),
+    // INFERRED from `C_PvP.JoinBattlefield`: only Wrath registers this global.
+    #[cfg(feature = "client-wrath")]
+    always("JoinBattlefield"),
+    #[cfg(classic_client_api)]
+    always("C_UnitAurasPrivate.GetAuraAppliedSoundsForSpell"),
+    // The use of the item decides. INFERRED: each item with a use spell has the usual class; the
+    // items without a check, or with the check of an input, are UNKNOWN.
+    // Also for `ConfirmBindOnUse` and `ConfirmNoRefundOnUse`.
+    always("C_Item.ConfirmOnUse").inside(),
+    always("C_Item.UseItemByName").inside(),
     always("C_ItemUpgrade.UpgradeItem"),
-    #[cfg(any(
-        feature = "client-wrath",
-        feature = "client-mists",
-        feature = "client-era",
-        feature = "client-anniversary"
-    ))]
     always("C_Macro.RunMacroText"),
+    #[cfg(modern_retail_api)]
+    always("C_PaperDollInfo.CancelTemporaryEnchantment"),
     #[cfg(not(feature = "retail-12-1-5"))]
     always("C_MountJournal.ApplyMountEquipment"),
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
@@ -162,12 +184,15 @@ const RULES: &[Rule] = &[
     always("CopyToClipboard"),
     always("DeleteGMTicket"),
     always("DestroyTotem"),
+    // The client asks for a GUID with type bits, which each character in the world has (INFERRED).
+    always("DropCursorMoney"),
+    always("PickupPlayerMoney"),
     always("FocusUnit"),
     always("ForceLogout"),
     always("ForceQuit"),
     always("GuildControlSetRank"),
     always("GuildControlSetRankFlag"),
-    #[cfg(modern_retail_api)]
+    #[cfg(any(modern_retail_api, feature = "client-mists"))]
     always("JoinArena"),
     always("JoinRatedBattlefield"),
     #[cfg(modern_retail_api)]
@@ -198,6 +223,7 @@ const RULES: &[Rule] = &[
         feature = "client-anniversary"
     )))]
     always("RunMacro"),
+    always("ReportPlayerIsPVPAFK"),
     always("RunMacroText"),
     always("SetMoveEnabled"),
     always("SetMultiCastSpell"),
@@ -228,14 +254,11 @@ const RULES: &[Rule] = &[
     always("TargetNearestRaidMember"),
     always("TargetPriorityHighlightEnd"),
     always("TargetPriorityHighlightStart"),
+    always("TargetToggle"),
     always("TargetUnit"),
     always("TogglePetAutocast"),
     always("UseAction"),
     always("UseInventoryItem"),
-    // INFERRED from `C_Item.UseItemByName`. Only Wrath registers this global; the
-    // other clients alias the member, which is in this list.
-    #[cfg(feature = "client-wrath")]
-    always("UseItemByName"),
     // Movement.
     always("AscendStop"),
     always("DescendStop"),
@@ -255,6 +278,8 @@ const RULES: &[Rule] = &[
     always("StrafeRightStop"),
     always("ToggleAutoRun"),
     always("ToggleRun"),
+    #[cfg(ptr_forever_api)]
+    always("ToggleSit"),
     always("TurnLeftStart"),
     always("TurnLeftStop"),
     always("TurnOrActionStart"),
@@ -270,6 +295,8 @@ const RULES: &[Rule] = &[
     lockdown("C_Item.IsItemInRange").inside(),
     #[cfg(not(feature = "client-retail"))]
     lockdown("C_Item.IsItemInRange"),
+    lockdown("AutoEquipCursorItem"),
+    lockdown("C_KeyBindings.ActivateBindingContext"),
     lockdown("C_Map.OpenWorldMap").inside(),
     lockdown("C_NamePlate.SetNamePlateSize"),
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -278,6 +305,8 @@ const RULES: &[Rule] = &[
     lockdown("C_PartyInfo.ConvertToParty"),
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     lockdown("C_PartyInfo.ConvertToRaid"),
+    lockdown("C_PartyInfo.PromoteToLeader"),
+    lockdown("C_PartyInfo.SetEveryoneIsAssistant"),
     lockdown("C_PetJournal.SummonPetByGUID").inside(),
     lockdown("C_PetJournal.SummonRandomPet"),
     lockdown("CancelSpellByName"),
@@ -292,6 +321,13 @@ const RULES: &[Rule] = &[
     lockdown("LoadBindings").inside(),
     // Only for the slots of worn equipment.
     lockdown("PickupInventoryItem").inside(),
+    lockdown("C_Spell.CancelSpellByID"),
+    #[cfg(modern_retail_api)]
+    lockdown("C_UnitAuras.CancelAuraByInstanceID").inside(),
+    lockdown("EquipCursorItem").inside(),
+    lockdown("PickupAction").inside(),
+    // The globals of the group: INFERRED from the members of `C_PartyInfo`.
+    lockdown("PromoteToLeader"),
     lockdown("RemoveTalent"),
     lockdown("SaveBindings").inside(),
     // `SetBindingClick`, `SetBindingItem`, `SetBindingMacro` and `SetBindingSpell` too.
@@ -303,16 +339,51 @@ const RULES: &[Rule] = &[
     // `SetOverrideBindingClick`, `...Item`, `...Macro` and `...Spell` too.
     lockdown("SetOverrideBinding").inside(),
     lockdown("SetRaidSubgroup").inside(),
+    lockdown("SetEveryoneIsAssistant"),
     // Only to hide the UI.
     lockdown("SetUIVisibility").inside(),
     lockdown("SwapRaidSubgroup").inside(),
+    lockdown("UnitSetRole"),
     lockdown("UnlearnSpecialization"),
     // Only when the use equips the item.
     lockdown("UseContainerItem").inside(),
+    Rule::new("C_AuctionHouse.PlaceBid", Kind::InputScope),
+    // One region, not known which, has no check for the two calendar calls.
+    Rule::new("C_Calendar.AddEvent", Kind::InputScope),
+    Rule::new("C_Calendar.UpdateEvent", Kind::InputScope),
+    Rule::new("C_FriendList.SendWho", Kind::InputScope),
+    // UNKNOWN on Retail and Mists.
+    #[cfg(ptr_forever_api)]
+    Rule::new("C_Item.ConfirmDeleteItem", Kind::InputScope),
+    #[cfg(ptr_forever_api)]
+    Rule::new("C_Item.DeleteItem", Kind::InputScope),
+    // A region, not known which, has no check for the three listing calls.
+    Rule::new("C_LFGList.CreateListing", Kind::InputScope),
+    Rule::new("C_LFGList.Search", Kind::InputScope),
+    Rule::new("C_LFGList.UpdateListing", Kind::InputScope),
+    Rule::new("C_PartyInfo.UninviteUnit", Kind::InputScope),
     Rule::new("C_UI.Reload", Kind::InputScope).inside(),
     Rule::new("DeleteCursorItem", Kind::InputScope).inside(),
+    // INFERRED from the members of `C_Calendar`, `C_FriendList` and `C_PartyInfo`.
+    #[cfg(feature = "client-wrath")]
+    Rule::new("CalendarAddEvent", Kind::InputScope),
+    #[cfg(feature = "client-wrath")]
+    Rule::new("CalendarUpdateEvent", Kind::InputScope),
+    Rule::new("SendWho", Kind::InputScope),
+    Rule::new("UninviteUnit", Kind::InputScope),
+    // A restriction mode with an unknown trigger.
+    Rule::new("C_BattleNet.SetAFK", Kind::Policy),
+    Rule::new("C_BattleNet.SetDND", Kind::Policy),
+    Rule::new("C_ChatInfo.PerformEmote", Kind::Policy),
     Rule::new("DoCountdown", Kind::Policy),
+    Rule::new("DoReadyCheck", Kind::Policy),
     Rule::new("SendChatMessage", Kind::Policy),
+    Rule::new("SetLootMethod", Kind::Policy),
+    // An unknown flag.
+    Rule::new("ClearRaidMarker", Kind::Policy),
+    Rule::new("RemoveRaidTargets", Kind::Policy),
+    // Only another taint mark than the one of an add-on.
+    Rule::new("C_FriendList.AddFriend", Kind::Policy),
     // It asks before it reads its argument.
     Rule::new("UseWorldMapActionButtonSpellOnQuest", Kind::InputScope).inside(),
 ];
@@ -481,22 +552,22 @@ fn kind_applies(sim: &SimState, kind: Kind) -> bool {
     }
 }
 
-/// `guard(original, combatOnly)`: a native function that refuses tainted callers.
+/// `guard(original, kind)`: a native function that refuses tainted callers.
 /// A Lua function would lose its call name in `return TargetUnit(unit)`.
 fn guard(state: &mut LuaState) -> LuaResult<u32> {
     let original = stack_val(state, 1);
-    let combat_only = Val::Bool(bool::from_stack(state, 2)?);
+    let kind = stack_val(state, 2);
     let mut closure = RustClosure::new(call_guarded, "protected");
-    closure.upvalues = vec![original, combat_only];
+    closure.upvalues = vec![original, kind];
     let guarded = state.gc.alloc_closure(Closure::Rust(closure));
     state.push(Val::Function(guarded));
     Ok(1)
 }
 
 fn call_guarded(state: &mut LuaState) -> LuaResult<u32> {
-    let (original, combat_only) = guarded_function(state)
+    let (original, kind) = guarded_function(state)
         .ok_or_else(|| rilua::runtime_error("protected function lost its original"))?;
-    if protected_call_refused(state, combat_only)? {
+    if refused_by_kind(state, kind)? {
         return Ok(0);
     }
     match native_without_upvalues(state, original) {
@@ -506,13 +577,13 @@ fn call_guarded(state: &mut LuaState) -> LuaResult<u32> {
     }
 }
 
-fn guarded_function(state: &LuaState) -> Option<(Val, bool)> {
+fn guarded_function(state: &LuaState) -> Option<(Val, Kind)> {
     let Val::Function(running) = state.stack_get(state.call_stack[state.ci].func) else {
         return None;
     };
     match state.gc.closures.get(running)? {
         Closure::Rust(closure) => match closure.upvalues[..] {
-            [original, Val::Bool(combat_only)] => Some((original, combat_only)),
+            [original, Val::Num(kind)] => Some((original, Kind::from_number(kind)?)),
             _ => None,
         },
         Closure::Lua(_) => None,
@@ -589,12 +660,9 @@ fn install_table_security(lua: &mut rilua::Lua) -> LuaResult<()> {
 fn restriction_wrapper_source() -> String {
     let mut source = String::from(RESTRICTION_WRAPPER);
     for rule in RULES.iter().filter(|rule| rule.before_arguments) {
-        let combat_only = match rule.kind {
-            Kind::Always => false,
-            Kind::Lockdown => true,
-            Kind::InputScope | Kind::Policy => continue,
-        };
-        source.push_str(&format!("wrap({:?}, {combat_only})\n", rule.name));
+        if rule.kind != Kind::Policy {
+            source.push_str(&format!("wrap({:?}, {})\n", rule.name, rule.kind as u8));
+        }
     }
     source
 }
@@ -602,12 +670,12 @@ fn restriction_wrapper_source() -> String {
 const RESTRICTION_WRAPPER: &str = r#"
     local guard = __sim_protected_guard
     __sim_protected_guard = nil
-    local function wrap(name, combatOnly)
+    local function wrap(name, kind)
         local namespace, member = string.match(name, "^([^.]+)%.(.+)$")
         local target, key = _G, name
         if namespace then target, key = _G[namespace], member end
         if type(target) == "table" and type(target[key]) == "function" then
-            target[key] = guard(target[key], combatOnly)
+            target[key] = guard(target[key], kind)
         end
     end
 "#;

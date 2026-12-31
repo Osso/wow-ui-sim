@@ -120,9 +120,8 @@ fn pickup_action(state: &mut LuaState) -> LuaResult<u32> {
     if !action_slot_valid(slot) {
         return Ok(0);
     }
-    if ACTIVE == ClientProfile::Ptr
-        && crate::lua_api::globals::real::protected_globals::protected_call_refused(state, true)?
-    {
+    // VERIFIED on Retail, PTR, Forever and Mists (clean room 632).
+    if super::real::protected_globals::refused_inside(state, "PickupAction")? {
         return Ok(0);
     }
     // A held action goes into the slot. VERIFIED on Retail, the same call on PTR and Forever;

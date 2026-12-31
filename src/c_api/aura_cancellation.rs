@@ -31,6 +31,9 @@ pub(super) fn cancel_by_instance(state: &mut LuaState) -> LuaResult<u32> {
     use crate::c_api::unit_aura_access::require_unit_aura_access;
 
     require_unit_aura_access(state, "C_UnitAuras.CancelAuraByInstanceID")?;
+    if refused_inside(state, "C_UnitAuras.CancelAuraByInstanceID")? {
+        return Ok(0);
+    }
     let unit = String::from_stack(state, 1)?;
     let instance = f64::from_stack(state, 2)? as i32;
     if unit != "player" {

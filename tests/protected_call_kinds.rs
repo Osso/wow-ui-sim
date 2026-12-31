@@ -43,11 +43,6 @@ fn assert_blocked(env: &WowLuaEnv, code: &str, function: &str) {
 }
 
 /// Refused without arguments, at all times.
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-))]
 fn assert_forbidden(env: &WowLuaEnv, namespace: &str, name: &str) {
     let report = format!("ADDON_ACTION_FORBIDDEN|KindAddon|{name}()");
     let code = format!("return {namespace}{name}()");
@@ -75,6 +70,32 @@ const LOCKDOWN_CALLS: &[(&str, &str)] = &[
     (
         "return ClearOverrideBindings(PlainFrame)",
         "ClearOverrideBindings",
+    ),
+    (
+        "return C_PartyInfo.PromoteToLeader('Nobody')",
+        "PromoteToLeader",
+    ),
+    ("return PromoteToLeader('Nobody')", "PromoteToLeader"),
+    (
+        "return C_PartyInfo.SetEveryoneIsAssistant(true)",
+        "SetEveryoneIsAssistant",
+    ),
+    ("return AutoEquipCursorItem()", "AutoEquipCursorItem"),
+    ("return EquipCursorItem(16)", "EquipCursorItem"),
+    ("return PickupAction(1)", "PickupAction"),
+    #[cfg(not(feature = "client-wrath"))]
+    ("return C_Spell.CancelSpellByID(1)", "CancelSpellByID"),
+    #[cfg(modern_retail_api)]
+    (
+        "return C_UnitAuras.CancelAuraByInstanceID('player', 1)",
+        "CancelAuraByInstanceID",
+    ),
+    #[cfg(modern_retail_api)]
+    ("return UnitSetRole('player', 'TANK')", "UnitSetRole"),
+    #[cfg(modern_retail_api)]
+    (
+        "return C_KeyBindings.ActivateBindingContext(0)",
+        "ActivateBindingContext",
     ),
     ("return LoadBindings(1)", "LoadBindings"),
     ("return SaveBindings(1)", "SaveBindings"),
@@ -255,22 +276,192 @@ fn the_housing_cart_actions_refuse_addon_code_before_their_arguments() {
     }
 }
 
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-))]
+/// (namespace, function), refused without arguments, with and without an input.
+const FORBIDDEN_CALLS: &[(&str, &str)] = &[
+    ("C_PvP.", "JoinBattlefield"),
+    ("C_Macro.", "RunMacroText"),
+    ("", "DropCursorMoney"),
+    ("", "PickupPlayerMoney"),
+    #[cfg(feature = "client-wrath")]
+    ("", "JoinBattlefield"),
+    #[cfg(any(modern_retail_api, feature = "client-mists"))]
+    ("", "JoinArena"),
+    #[cfg(modern_retail_api)]
+    ("", "JoinRatedSoloShuffle"),
+    #[cfg(modern_retail_api)]
+    ("C_PvP.", "JoinRatedBGBlitz"),
+    #[cfg(modern_retail_api)]
+    ("C_PetInfo.", "PetAssistMode"),
+    #[cfg(modern_retail_api)]
+    ("C_Housing.", "TeleportHome"),
+    #[cfg(modern_retail_api)]
+    ("C_Housing.", "VisitHouse"),
+    #[cfg(modern_retail_api)]
+    ("C_HousingCatalog.", "HousingMarketActionViewBundle"),
+    #[cfg(modern_retail_api)]
+    ("C_Bank.", "PurchaseBankTab"),
+    #[cfg(modern_retail_api)]
+    ("C_PaperDollInfo.", "CancelTemporaryEnchantment"),
+    #[cfg(modern_retail_api)]
+    ("", "ReportPlayerIsPVPAFK"),
+    #[cfg(feature = "client-wowforever")]
+    ("", "ToggleSit"),
+];
+
 #[test]
-fn addon_code_does_not_join_a_rated_queue_or_command_the_pet() {
+fn some_calls_are_never_for_addon_code() {
     let env = env_in_combat(false);
-    for (namespace, name) in [
-        ("", "JoinArena"),
-        ("", "JoinRatedSoloShuffle"),
-        ("C_PvP.", "JoinRatedBGBlitz"),
-        ("C_PetInfo.", "PetAssistMode"),
-    ] {
+    env.state().borrow_mut().mouse_buttons.input_scope = true;
+    for (namespace, name) in FORBIDDEN_CALLS {
         assert_forbidden(&env, namespace, name);
     }
+}
+
+/// (namespace, function), refused without arguments when no input runs.
+const INPUT_CALLS: &[(&str, &str)] = &[
+    ("C_PartyInfo.", "UninviteUnit"),
+    ("", "UninviteUnit"),
+    ("C_LFGList.", "Search"),
+    ("C_LFGList.", "CreateListing"),
+    ("C_LFGList.", "UpdateListing"),
+    #[cfg(feature = "client-wrath")]
+    ("", "SendWho"),
+    #[cfg(feature = "client-wrath")]
+    ("", "CalendarAddEvent"),
+    #[cfg(feature = "client-wrath")]
+    ("", "CalendarUpdateEvent"),
+    #[cfg(not(feature = "client-wrath"))]
+    ("C_FriendList.", "SendWho"),
+    #[cfg(not(feature = "client-wrath"))]
+    ("C_Calendar.", "AddEvent"),
+    #[cfg(not(feature = "client-wrath"))]
+    ("C_Calendar.", "UpdateEvent"),
+    #[cfg(any(modern_retail_api, feature = "client-mists"))]
+    ("C_AuctionHouse.", "PlaceBid"),
+    #[cfg(feature = "client-wowforever")]
+    ("C_Item.", "DeleteItem"),
+    #[cfg(feature = "client-wowforever")]
+    ("C_Item.", "ConfirmDeleteItem"),
+];
+
+#[test]
+fn some_calls_of_addon_code_need_an_input() {
+    let env = env_in_combat(false);
+    for (namespace, name) in INPUT_CALLS {
+        let call = format!("return pcall({namespace}{name})");
+        assert_blocked(&env, &format!("return {namespace}{name}()"), name);
+        env.state().borrow_mut().mouse_buttons.input_scope = true;
+        assert_no_report(&env, &call);
+        env.state().borrow_mut().mouse_buttons.input_scope = false;
+    }
+}
+
+/// The client refuses these in a state that the simulator does not have.
+const POLICY_CALLS: &[&str] = &[
+    "C_ChatInfo.PerformEmote('WAVE')",
+    "DoReadyCheck()",
+    "C_FriendList.AddFriend('Nobody')",
+    #[cfg(not(feature = "client-wrath"))]
+    "C_BattleNet.SetAFK(false)",
+    #[cfg(not(feature = "client-wrath"))]
+    "C_BattleNet.SetDND(false)",
+    #[cfg(modern_retail_api)]
+    "ClearRaidMarker(1)",
+    #[cfg(modern_retail_api)]
+    "RemoveRaidTargets()",
+    #[cfg(modern_retail_api)]
+    "C_UnitAuras.AddAuraSound()",
+    #[cfg(classic_client_api)]
+    "C_UnitAuras.AddPrivateAuraAppliedSound()",
+];
+
+#[test]
+fn a_call_with_an_unknown_condition_is_not_refused_in_combat() {
+    let env = env_in_combat(true);
+    for call in POLICY_CALLS {
+        assert_no_report(&env, &format!("return pcall(function() {call} end)"));
+    }
+}
+
+#[test]
+fn addon_code_does_not_use_an_item_but_its_name_is_read_first() {
+    let env = env_in_combat(false);
+    env.exec(
+        "UseByName = C_Item and C_Item.UseItemByName or UseItemByName
+        A_Admin.ClearBags() A_Admin.AddBagItem(0, 1, 6948) A_Admin.AddBagItem(0, 2, 25)",
+    )
+    .unwrap();
+    env.state().borrow_mut().mouse_buttons.input_scope = true;
+    let report = "ADDON_ACTION_FORBIDDEN|KindAddon|UseByName()";
+    assert_eq!(addon(&env, "return UseByName(6948)"), (0, report.into()));
+    assert!(env.state().borrow().casting.is_none());
+    assert_eq!(addon(&env, "return pcall(UseByName)").1, "");
+    assert_no_report(&env, "return UseByName(25)");
+    env.exec("UseByName(6948)").unwrap();
+    assert!(env.state().borrow().casting.is_some());
+}
+
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn addon_code_does_not_confirm_the_use_of_a_pending_item() {
+    let env = env_in_combat(false);
+    env.exec("A_Admin.ClearBags() A_Admin.AddBagItem(0, 1, 6948)")
+        .unwrap();
+    assert_no_report(&env, "return C_Item.ConfirmOnUse()");
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.bag_items.get_mut(&(0, 1)).unwrap().owned_identity = Some(61);
+        sim.pending_item_use = Some(61);
+    }
+    assert_forbidden(&env, "C_Item.", "ConfirmOnUse");
+    assert!(env.state().borrow().casting.is_none());
+}
+
+/// Both methods check the frame of the call and not the frame of its anchor (answer 630).
+#[test]
+fn an_addon_frame_on_a_protected_frame_changes_in_combat() {
+    let env = env_in_combat(false);
+    env.exec(
+        "CreateFrame('Button', 'ProtectedAnchor', UIParent)
+        A_Admin.SetFrameProtected('ProtectedAnchor', true)
+        PlainFrame:SetPoint('CENTER', ProtectedAnchor, 'CENTER', 1, 2)",
+    )
+    .unwrap();
+    env.state().borrow_mut().player.in_combat = true;
+    assert_no_report(
+        &env,
+        "PlainFrame:SetWidth(37) PlainFrame:AdjustPointsOffset(3, 4)",
+    );
+    let changed: String = env
+        .eval("local _, _, _, x, y = PlainFrame:GetPoint() return PlainFrame:GetWidth() .. ' ' .. x .. ' ' .. y")
+        .unwrap();
+    assert_eq!(changed, "37 4 6");
+}
+
+/// Answers 368 and 630.
+#[cfg(not(any(feature = "client-wrath", feature = "client-retail")))]
+#[test]
+fn addon_code_does_not_see_the_private_aura_functions() {
+    let env = env_in_combat(false);
+    let public = "return C_UnitAurasPrivate == nil and _G.C_UnitAurasPrivate == nil";
+    assert!(env.eval::<bool>(public).unwrap());
+    let secure = "return type(__secureenv.C_UnitAurasPrivate.GetAllPrivateAuras) == 'function'";
+    assert!(env.eval::<bool>(secure).unwrap());
+}
+
+/// A secure-only function that add-on code got by another way.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn a_private_aura_function_refuses_addon_code_that_has_it() {
+    let env = env_in_combat(false);
+    let (namespace, name) = if cfg!(classic_client_api) {
+        ("C_UnitAurasPrivate", "GetAuraAppliedSoundsForSpell")
+    } else {
+        ("C_TooltipInfo", "GetUnitPrivateAura")
+    };
+    env.exec(&format!("{name} = __secureenv.{namespace}.{name}"))
+        .unwrap();
+    assert_forbidden(&env, "", name);
 }
 
 #[cfg(feature = "client-wowforever")]

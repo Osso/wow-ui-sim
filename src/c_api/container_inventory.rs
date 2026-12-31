@@ -249,7 +249,9 @@ pub(crate) fn equip_cursor_item(state: &mut LuaState) -> LuaResult<u32> {
     let Some(slot) = read_slot_argument(state, 1) else {
         return Ok(0);
     };
-    if cursor_hold::held_item(&*borrow_state(state)?).is_none() {
+    if refused_inside(state, "EquipCursorItem")?
+        || cursor_hold::held_item(&*borrow_state(state)?).is_none()
+    {
         return Ok(0);
     }
     let bag_slot = classic_bag_slots::bag_of_slot(&*borrow_state(state)?, slot);

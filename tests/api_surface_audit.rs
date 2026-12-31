@@ -21,9 +21,7 @@ const WORKAROUND: &str = "not-yet: temporary Lua workaround";
 const WOWLESS_ONLY: &str = "wowless 71427 only";
 /// Documented namespaces that are only in the secure environment and that EnvironmentCleanup.lua
 /// does not list. The audit reads their members there.
-const RETAIL_SECURE_NAMESPACES: &[&str] =
-    &["C_CombatLogSecure", "C_PingSecure", "C_UnitAurasPrivate"];
-const FOREVER_SECURE_NAMESPACES: &[&str] = &["C_CombatLogSecure", "C_PingSecure"];
+const SECURE_NAMESPACES: &[&str] = &["C_CombatLogSecure", "C_PingSecure", "C_UnitAurasPrivate"];
 
 /// The census rows of these `C_CombatLog` names are wrong: only `C_CombatLogSecure` has them
 /// (clean room answer 311, C).
@@ -182,8 +180,7 @@ fn removed_names(source: &str) -> Vec<String> {
 fn is_audited_secure_name(removed: &BTreeSet<String>, name: &str) -> bool {
     let root = name.split('.').next().expect("root of the name");
     let secure_namespaces = match ACTIVE {
-        ClientProfile::Retail => RETAIL_SECURE_NAMESPACES,
-        ClientProfile::WowForever => FOREVER_SECURE_NAMESPACES,
+        ClientProfile::Retail | ClientProfile::WowForever => SECURE_NAMESPACES,
         _ => &[],
     };
     removed.contains(root) || secure_namespaces.contains(&root)

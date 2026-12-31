@@ -1635,9 +1635,9 @@ fn private_aura_tooltip_uses_the_selected_instance_data() {
 }
 
 /// A getter that registers past the link of the two tables is only in the public one.
-#[cfg(feature = "client-ptr")]
+#[cfg(ptr_forever_api)]
 #[test]
-fn ptr_secure_tooltip_info_has_each_public_getter() {
+fn secure_tooltip_info_has_each_public_getter() {
     let env = WowLuaEnv::new().unwrap();
     let (public_getters, missing): (i32, String) = env
         .eval(
@@ -1661,9 +1661,9 @@ fn ptr_secure_tooltip_info_has_each_public_getter() {
 }
 
 /// The name gate removes getters from the public table; secure code must not keep them.
-#[cfg(feature = "client-ptr")]
+#[cfg(ptr_forever_api)]
 #[test]
-fn ptr_private_aura_getter_is_only_in_the_secure_table() {
+fn private_aura_getter_is_only_in_the_secure_table() {
     let env = WowLuaEnv::new().unwrap();
     let only_secure: String = env
         .eval(

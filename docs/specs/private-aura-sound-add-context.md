@@ -18,7 +18,7 @@ All registration, allocator, input-validation, error, secure-caller and context-
 
 - [ ] Public arguments under actual addon taint register outside encounter/M+/PvP, including ordinary combat. Preserve caller taint and outer secure context.
 - [ ] Use existing `world.encounter_in_progress`, existing `mythic_plus.is_active`, and explicit host `pvp_match_active`. Do not substitute combat, PvP queue, arena instance type or aura secrecy flags.
-- [ ] Any active context denies an insecure caller with a public contextual error; consume no ID. Context exit permits the next Add immediately.
+- [ ] Any active context refuses an insecure caller before the arguments, with `ADDON_ACTION_BLOCKED`, no returns and no Lua error (VERIFIED, clean-room answer 630; that these contexts cause it is INFERRED); consume no ID. Context exit permits the next Add immediately.
 - [ ] Secure callers remain permitted during active contexts. This interpretation of HasRestrictions is INFERRED, not native permission proof.
 
 ### VM AllowedWhenUntainted and publication
