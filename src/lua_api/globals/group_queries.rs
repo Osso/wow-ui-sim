@@ -33,7 +33,6 @@ use rilua::vm::closure::{Closure, RustClosure};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, RustFn, Val};
 
-const QUEST_NPC_NAME: &str = "Quest Giver";
 const LE_PARTY_CATEGORY_HOME: i32 = 1;
 const LE_PARTY_CATEGORY_INSTANCE: i32 = 2;
 
@@ -593,8 +592,8 @@ pub(crate) fn unit_exists_in_state(st: &crate::lua_api::state::SimState, unit: &
         "player" => true,
         "pet" => st.pet.icon.is_some(),
         "vehicle" => st.player.in_vehicle,
-        "questnpc" => st.gossip.active,
-        "npc" => st.active_trade.is_some() || st.active_merchant_npc().is_some(),
+        "questnpc" => st.quest_npc().is_some(),
+        "npc" => st.active_trade.is_some() || st.interaction_npc().is_some(),
         "softinteract" => super::targeting_verbs::resolve_unit_snapshot(st, unit)
             .is_some_and(|unit| !unit.interaction.is_game_object),
         "target" => st.current_target.is_some(),
@@ -693,8 +692,8 @@ pub(crate) fn unit_name_for(state: &LuaState, unit: &str) -> LuaResult<Option<St
     let name = match canonical_unit(&st, unit) {
         "player" | "vehicle" => Some(st.player.name.clone()),
         "pet" => Some(super::unit_api::pet_name(&st)),
-        "npc" => Some(st.merchant_npc_name()),
-        "questnpc" => Some(QUEST_NPC_NAME.to_string()),
+        "npc" => st.npc_name(),
+        "questnpc" => st.quest_npc().map(|npc| npc.name),
         "target" => st.current_target.as_ref().map(|target| target.name.clone()),
         "focus" => st.current_focus.as_ref().map(|target| target.name.clone()),
         other => visible_party_member(&st, other).map(|member| member.name.clone()),

@@ -38,6 +38,7 @@ pub mod host_chat_inputs;
 #[cfg(feature = "retail-12-0-7")]
 mod host_url_texture_events;
 pub mod hot_literals;
+pub mod interaction_npc;
 mod key_dispatch;
 mod layout;
 pub(crate) mod loader_env;

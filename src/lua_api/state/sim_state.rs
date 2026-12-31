@@ -1530,7 +1530,8 @@ pub struct SimState {
     pub guild_bank_items: HashMap<(i32, i32), BagItem>,
     pub guild_bank_tabs: Vec<GuildBankTab>,
     pub merchant_frame_open: bool,
-    pub merchant_npc: Option<MerchantNpcIdentity>,
+    /// The NPCs that the host named, by `Enum.PlayerInteractionType`.
+    pub interaction_npcs: HashMap<i32, NpcIdentity>,
     pub merchant_repair_capable: bool,
     /// Supplied result of the merchant faction and race checks; None gives no discount.
     pub merchant_repair_discount: Option<crate::c_api::merchant_repair::RepairDiscount>,
@@ -2322,27 +2323,5 @@ impl SimState {
     /// The TOC files parsed in this UI session.
     pub fn toc_cache(&self) -> std::rc::Rc<crate::toc::TocCache> {
         std::rc::Rc::clone(&self.toc_cache)
-    }
-}
-
-impl SimState {
-    pub(crate) fn merchant_npc_name(&self) -> String {
-        // Both callers project the special NPC unit token, also used by TradeFrame.
-        if let Some(trade) = &self.active_trade {
-            if !trade.target.eq_ignore_ascii_case("npc") {
-                return trade.target.clone();
-            }
-        }
-        self.active_merchant_npc()
-            .map(|npc| npc.name.clone())
-            .unwrap_or_else(|| "Unknown".into())
-    }
-
-    pub(crate) fn active_merchant_npc(&self) -> Option<&MerchantNpcIdentity> {
-        if self.merchant_frame_open {
-            self.merchant_npc.as_ref()
-        } else {
-            None
-        }
     }
 }
