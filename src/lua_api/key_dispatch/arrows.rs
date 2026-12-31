@@ -47,10 +47,7 @@ impl WowLuaEnv {
         let Some(frame) = sim.widgets.get_mut_visual(fid) else {
             return;
         };
-        if !extends_selection {
-            frame.take_editbox_selection();
-        }
-        frame.move_editbox_cursor_by_row(backward);
+        frame.move_editbox_cursor_by_row(backward, extends_selection);
     }
 
     /// Arrow scripts receive the direction, not the modifier-prefixed binding key.

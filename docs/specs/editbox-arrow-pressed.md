@@ -26,8 +26,7 @@ VERIFIED for Retail, Forever and Mists (clean-room answer 639); INFERRED for the
 - [ ] Home and End stop at a line break, not at a soft wrap. Ctrl+Home and Ctrl+End go to the start and the end of the text.
 - [ ] Ctrl+Left and Ctrl+Right move by words. INFERRED: only space divides words, and Ctrl+Right stops at the start of the next word.
 - [ ] The Alt-arrow mode refuses Left and Right without Alt, and the selection stays. It does not block Home and End.
-
-With Shift the caret moves and the selection stays as it is: the native behavior is not in the answer.
+- [ ] With Shift, these keys and Up and Down extend the selection from the point where it began to the new caret (INFERRED). A caret at no end of the selection, which only Lua can cause, starts a new one.
 
 ## What it must do (script-capable profiles)
 

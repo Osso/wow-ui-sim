@@ -5,7 +5,7 @@ use super::{WowLuaEnv, unmodified_key_name};
 impl WowLuaEnv {
     /// VERIFIED on Retail, Forever and Mists, INFERRED on the other clients (answer 639): the
     /// caret moves from its own place, not from an end of the selection. Without Shift the
-    /// selection goes, also when the caret stays.
+    /// selection goes, also when the caret stays. INFERRED: with Shift it extends to the caret.
     pub(super) fn move_editbox_caret(&self, fid: u64, key: &str) {
         let mut sim = self.state.borrow_mut();
         let names = |modifier| key.split('-').any(|part| part == modifier);
@@ -14,9 +14,6 @@ impl WowLuaEnv {
         let Some(frame) = sim.widgets.get_mut_visual(fid) else {
             return;
         };
-        if !shift {
-            frame.take_editbox_selection();
-        }
         let letters: Vec<char> = frame.text.as_deref().unwrap_or_default().chars().collect();
         let caret = (frame.editbox_cursor_pos.max(0) as usize).min(letters.len());
         let (before, after) = letters.split_at(caret);
@@ -31,10 +28,7 @@ impl WowLuaEnv {
             ("END", true) => letters.len(),
             _ => caret,
         };
-        if frame.editbox_cursor_pos != place as i32 {
-            frame.editbox_cursor_pos = place as i32;
-            frame.mark_editbox_cursor_changed();
-        }
+        frame.move_editbox_caret_to(place as i32, shift);
     }
 }
 

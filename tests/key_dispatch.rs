@@ -811,6 +811,25 @@ fn caret_keys_move_from_the_old_caret_and_clear_the_selection() {
     );
     assert_eq!(press("ALT-LEFT", 5), (4, false));
     assert_eq!(press("HOME", 5), (0, false), "the mode does not block Home");
+    env.exec("TestCaretEB:SetAltArrowKeyMode(false)").unwrap();
+
+    // INFERRED: Shift extends from the point where the selection began, also across it.
+    press("LEFT", 5);
+    let selection = |key: &str| {
+        env.send_key_press(key, None).unwrap();
+        let sim = env.state().borrow();
+        let id = sim.widgets.get_id_by_name("TestCaretEB").unwrap();
+        sim.widgets.get(id).unwrap().editbox_highlight_range
+    };
+    assert_eq!(selection("SHIFT-HOME"), Some((0, 4)));
+    assert_eq!(selection("SHIFT-END"), Some((4, 5)));
+    assert_eq!(selection("SHIFT-LEFT"), None);
+    assert_eq!(selection("SHIFT-LEFT"), Some((3, 4)));
+    assert_eq!(selection("SHIFT-LEFT"), Some((2, 4)));
+    assert_eq!(selection("SHIFT-RIGHT"), Some((3, 4)));
+    env.send_key_press("X", Some("x")).unwrap();
+    let text: String = env.eval("return TestCaretEB:GetText()").unwrap();
+    assert_eq!(text, "ab xd\nef gh");
 }
 
 // ── OnKeyDown propagation ─────────────────────────────────────────────────────
