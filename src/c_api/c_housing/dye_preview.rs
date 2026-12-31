@@ -38,7 +38,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 pub(super) fn supply_preview_dyes(state: &mut LuaState) -> LuaResult<u32> {
     let json = String::from_stack(state, 1)?;
     let rows = serde_json::from_str(&json)

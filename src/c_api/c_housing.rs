@@ -25,7 +25,7 @@ pub mod dye_preview;
 pub mod editing_input;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 pub mod editor;
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 pub(crate) mod editor_observations;
 pub mod exterior;
 #[cfg(feature = "housing-inspect-mode")]
@@ -65,9 +65,9 @@ pub mod house_settings;
 pub(crate) mod owned_houses;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub mod placed_decor;
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 mod preview;
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 pub(crate) mod room_customization;
 
 use crate::c_api::helpers::ensure_namespace;
@@ -114,12 +114,12 @@ pub(crate) fn register_admin(
     let builder = house_finder::register_admin(builder)?;
     #[cfg(modern_retail_api)]
     let builder = placed_decor::register_admin(builder)?;
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     let builder = register_retail_admin(builder)?;
     Ok(builder)
 }
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 fn register_retail_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
@@ -154,7 +154,7 @@ fn register_profile_surface(state: &mut LuaState) -> LuaResult<()> {
         neighborhood::register(state)?;
     }
     catalog::register(state)?;
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     catalog::market_inputs::register(state)?;
     catalog::register_decor_identity(state)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -194,7 +194,7 @@ fn register_profile_service_methods(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn register_profile_widget_methods(state: &mut LuaState) -> LuaResult<()> {
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     {
         room_customization::register(state)?;
         editor_observations::register(state)?;

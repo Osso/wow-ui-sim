@@ -9,7 +9,7 @@ mod decor_identity;
 mod input;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod limits;
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 pub mod market_inputs;
 mod preview_cart;
 mod queries;
@@ -27,7 +27,7 @@ pub(super) use queries::register;
 pub(super) use storage::publish_storage_update;
 pub(crate) use storage::set_variant_stored_count;
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 pub(super) fn register_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> rilua::LuaResult<crate::lua_bridge::TableBuilder> {
@@ -42,7 +42,7 @@ pub(super) fn register_base_entry_admin(
     builder.set_function("SetHousingCatalogBaseEntry", set_base_entry)
 }
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 fn set_category(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<u32> {
     use crate::lua_bridge::FromStack;
     let id = i32::from_stack(state, 1)?;
@@ -240,7 +240,7 @@ pub struct HousingCatalogSubcategoryRecord {
 /// Per-environment input; Default supplies no records or fallback data.
 #[derive(Clone, Debug, Default)]
 pub struct HousingCatalogState {
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     pub market_inputs: market_inputs::MarketInputs,
     pub categories: HashMap<i32, HousingCatalogCategoryRecord>,
     pub subcategories: HashMap<i32, HousingCatalogSubcategoryRecord>,

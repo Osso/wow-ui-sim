@@ -436,10 +436,10 @@ pub struct HousingState {
     pub exterior: crate::c_api::c_housing::exterior::HouseExteriorState,
     /// INFERRED: whether the editor is hiding exterior decorations.
     pub exterior_decor_hidden: bool,
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     pub preview_active: bool,
     /// Host observation of individual decor objects placed during preview.
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     pub preview_decor_count: u32,
     #[cfg(feature = "housing-inspect-mode")]
     pub inspect_mode: crate::c_api::c_housing::inspect_mode::InspectModeState,
@@ -491,11 +491,11 @@ pub struct HousingState {
     pub layout: crate::c_api::c_housing::layout::LayoutState,
     #[cfg(feature = "housing-room-queries")]
     pub precision: crate::c_api::c_housing::layout::PrecisionState,
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     pub room_customization: crate::c_api::c_housing::room_customization::RoomCustomizationState,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub placed_decor: crate::c_api::c_housing::decor_instance::PlacedDecorState,
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     pub editor_observations: crate::c_api::c_housing::editor_observations::EditorObservations,
     pub active_house_editor_mode: i32,
     pub house_editor_player_type: Option<i32>,

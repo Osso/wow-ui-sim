@@ -77,7 +77,7 @@ See the [housing service contract](../specs/c-factory-m5-services.md).
 - Without inputs every request returns `GenericFailure` (existing INFERRED default). These are scenario inputs, not native housing permissions.
 
 
-### `A_Admin.SetHousingCatalogCategory(id, orderIndex, name, icon, anyStoredEntries, editorModeContext)` (Retail)
+### `A_Admin.SetHousingCatalogCategory(id, orderIndex, name, icon, anyStoredEntries, editorModeContext)` (Retail, PTR and Forever)
 
 Supplies or replaces one top-level category record (no subcategories, one explicit editor-mode context). `icon` can be nil; `anyStoredEntries` is an explicit boolean. Supply before opening or reopening the original catalog. The gameplay login fixture ensures the `All` category exists; an explicit supplied All record is preserved.
 
@@ -106,9 +106,9 @@ These are INFERRED scenario observations, not a native placement solver. See [la
 
 ### A_Admin.SetNeighborhoodBulletinReply(json)
 
-Supplies or clears (JSON `null`) the Retail bulletin-board response. The record has `info` (the documented `NeighborhoodInfo`), `textureSuffix`, and `members` (array of `NeighborhoodRosterMemberInfo`). The original request methods deliver `NEIGHBORHOOD_INFO_UPDATED` and `UPDATE_BULLETIN_BOARD_ROSTER` only when data is supplied. Delivery is synchronous in the simulator (INFERRED); native timing and no-data behavior are UNKNOWN (R88h129).
+Supplies or clears (JSON `null`) the bulletin-board response (Retail, PTR and Forever). The record has `info` (the documented `NeighborhoodInfo`), `textureSuffix`, and `members` (array of `NeighborhoodRosterMemberInfo`). The original request methods deliver `NEIGHBORHOOD_INFO_UPDATED` and `UPDATE_BULLETIN_BOARD_ROSTER` only when data is supplied. Delivery is synchronous in the simulator (INFERRED); native timing and no-data behavior are UNKNOWN (R88h129).
 
-## Catalog market and filter inputs (Retail)
+## Catalog market and filter inputs (Retail, PTR and Forever)
 
 INFERRED scenario inputs, not live market policy.
 
@@ -123,7 +123,7 @@ A_Admin.SetHousingCatalogFilterGroups([=[
 
 See the [catalog market and filter input contract](../specs/housing-catalog-market-inputs.md).
 
-### Retail editor presentation observations
+### Editor presentation observations (Retail, PTR and Forever)
 
 INFERRED: supply these independently, then let the original editor refresh its controls. These calls do not commit placement or dye changes.
 
@@ -138,7 +138,7 @@ A_Admin.SetHousingBasicExteriorSelected(false)
 
 See [the observation contract](../specs/housing-editor-supplied-observations.md).
 
-### Retail editor presentation observations
+### Hover and budget observations (Retail, PTR and Forever)
 
 - INFERRED: `A_Admin.SetHousingDecorPlacementBudgets(indoorMax, indoorSpent, outdoorMax, outdoorSpent)` replaces the optional nonnegative decor placement budget records. Pass nil for an unavailable observation. The public getters select the current owned context.
 - INFERRED: `A_Admin.SetHousingExteriorHovered(hovered)` supplies the house exterior hover state.
@@ -146,7 +146,7 @@ See [the observation contract](../specs/housing-editor-supplied-observations.md)
 
 INFERRED: these setters supply offline observations, not a simulation of pointer hit-testing or server budget updates. See [the observation spec](../specs/housing-editor-supplied-observations.md).
 
-### Room component observations (Retail)
+### Room component observations (Retail, PTR and Forever)
 
 - `A_Admin.SetHousingHoveredRoomComponent(json)` — INFERRED: replace the hovered `HousingRoomComponentInstanceInfo` record, or clear with JSON `null`.
 - `A_Admin.SetHousingSelectedRoomComponent(json)` — INFERRED: replace the selected record of the same type, or clear with JSON `null`.

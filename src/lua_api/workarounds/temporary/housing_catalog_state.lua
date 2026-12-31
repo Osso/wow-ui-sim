@@ -633,7 +633,7 @@ C_HousingDecor = __wow_merge_namespace(C_HousingDecor, {
   GetRecentlyUsedDyes = function() return {} end,
   RemoveSelectedDecor = __wow_noop,
 })
-if not retail then
+if legacy then
   C_HousingDecor = __wow_merge_namespace(C_HousingDecor, {
     EnterPreviewState = function() __wow_housing_preview = true end,
     ExitPreviewState = function() __wow_housing_preview = false end,
@@ -641,8 +641,6 @@ if not retail then
     IsPreviewState = function() return __wow_housing_preview end,
     RemovePlacedDecorEntry = __wow_noop,
   })
-end
-if legacy then
   C_HousingDecor = __wow_merge_namespace(C_HousingDecor, {
     GetAllPlacedDecor = function()
       local placed = {}
@@ -673,8 +671,6 @@ if legacy then
     end,
     GetDecorIcon = function() return 0 end,
   })
-end
-if not retail then
   C_HousingDecor = __wow_merge_namespace(C_HousingDecor, {
     GetMaxPlacementBudget = function() return 100 end,
     GetSpentPlacementBudget = function() return 20 end,
@@ -700,7 +696,7 @@ C_HousingCustomizeMode = __wow_merge_namespace(C_HousingCustomizeMode, {
   SetRoomComponentDoorType = __wow_noop,
   SetFreePlaceEnabled = __wow_noop,
 })
-if not retail then
+if legacy then
   C_HousingBasicMode = __wow_merge_namespace(C_HousingBasicMode, {
     IsHouseExteriorSelected = function() return false end,
   })
@@ -720,8 +716,6 @@ if not retail then
     GetPreviewDyesOnSelectedDecor = function() return {} end,
     GetRecentlyUsedDyes = function() return {} end,
   })
-end
-if not retail then
   C_HousingCustomizeMode = __wow_merge_namespace(C_HousingCustomizeMode, {
     GetThemeSetInfo = function(themeSetID)
       return __wow_housing_theme_set_names[themeSetID]
@@ -814,7 +808,7 @@ C_HouseExterior = __wow_merge_namespace(C_HouseExterior, {
   CancelActiveExteriorEditing = __wow_noop,
   GetHoveredFixtureDebugInfo = function() return nil end,
 })
-if not retail then
+if legacy then
   C_HouseExterior = __wow_merge_namespace(C_HouseExterior, {
     GetCoreFixtureOptionsInfo = function(coreFixtureType)
       if coreFixtureType == Enum.HousingFixtureType.Base then
@@ -882,7 +876,7 @@ C_HousingCatalog = __wow_merge_namespace(C_HousingCatalog, {
   end,
   GetProductAvailabilityTimeRemainingSecs = function() return 1 end,
 })
-if not retail then
+if legacy then
   C_HousingCatalog = __wow_merge_namespace(C_HousingCatalog, {
     GetAllFilterTagGroups = function() return {} end,
     GetCartSizeLimit = function() return 20 end,

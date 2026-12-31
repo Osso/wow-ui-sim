@@ -31,6 +31,52 @@ const SPARSE_HOUSE_INFO_CHECK: &str = r#"
     end
 "#;
 
+/// The editor, catalog and room inputs start without data and answer what the host supplies.
+#[test]
+fn the_house_editor_queries_answer_the_supplied_inputs() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(EDITOR_INPUTS_CHECK).unwrap();
+}
+
+const EDITOR_INPUTS_CHECK: &str = r#"
+    local decor, exterior = C_HousingDecor, C_HouseExterior
+    local customize, catalog = C_HousingCustomizeMode, C_HousingCatalog
+    local mode, kind = Enum.HouseEditorMode.BasicDecor, Enum.HousingCatalogEntryType.Decor
+    for _, query in ipairs({decor.IsHouseExteriorHovered, decor.HasMaxPlacementBudget,
+        exterior.HasHoveredFixture, exterior.IsAnyDecorAttachedToDoor,
+        C_HousingBasicMode.IsHouseExteriorSelected, customize.IsHoveringRoomComponent,
+        customize.IsRoomComponentSelected}) do
+        assert(query() == false)
+    end
+    assert(decor.IsModeDisabledForPreviewState(mode) == false)
+    assert(customize.GetHoveredRoomComponentInfo() == nil)
+    assert(customize.GetSelectedRoomComponentInfo() == nil)
+    assert(customize.GetThemeSetInfo(31) == nil)
+    assert(#customize.GetRecentlyUsedDyes() == 0 and #catalog.GetAllFilterTagGroups() == 0)
+    assert(catalog.GetCatalogEntryRefundTimeStampByRecordID(kind, 7) == nil)
+
+    A_Admin.SetHousingExteriorHovered(true)
+    A_Admin.SetHousingFixtureHovered(true)
+    A_Admin.SetHousingBasicExteriorSelected(true)
+    A_Admin.SetHousingPreviewModeDisabled(mode, true)
+    A_Admin.SetHousingDyeRemovalCount(5)
+    A_Admin.SetHousingRecentDyes('[9,4]')
+    A_Admin.SetHousingThemeNames('{"31":"Oak"}')
+    A_Admin.SetHousingRoomVariantSupport(50, 2, true)
+    A_Admin.SetHousingCartSizeLimit(3)
+    A_Admin.SetHousingCatalogRefundTime(kind, 7, 1800000000)
+    assert(decor.IsHouseExteriorHovered() and exterior.HasHoveredFixture())
+    assert(C_HousingBasicMode.IsHouseExteriorSelected())
+    assert(decor.IsModeDisabledForPreviewState(mode))
+    assert(customize.GetNumDyesToRemoveOnSelectedDecor() == 5)
+    assert(table.concat(customize.GetRecentlyUsedDyes(), ',') == '9,4')
+    assert(customize.GetThemeSetInfo(31) == 'Oak')
+    assert(customize.RoomComponentSupportsVariant(50, 2))
+    assert(not customize.RoomComponentSupportsVariant(50, 1))
+    assert(catalog.GetCartSizeLimit() == 3)
+    assert(catalog.GetCatalogEntryRefundTimeStampByRecordID(kind, 7) == 1800000000)
+"#;
+
 fn full_house_info() -> HouseInfo {
     HouseInfo {
         plot_id: 27.0,

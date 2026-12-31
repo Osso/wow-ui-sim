@@ -242,7 +242,7 @@ fn house_exterior_type_options_return_seeded_options() {
 #[test]
 fn house_exterior_attachment_queries_and_hidden_toggle_use_seeded_state() {
     let env = env();
-    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+    #[cfg(modern_retail_api)]
     env.exec(
         "A_Admin.SetHousingDoorHasAttachedDecor(false); \
          assert(not C_HouseExterior.IsAnyDecorAttachedToDoor()); \
@@ -253,7 +253,7 @@ fn house_exterior_attachment_queries_and_hidden_toggle_use_seeded_state() {
         .eval(HOUSE_EXTERIOR_SCRIPT)
         .expect("seeded C_HouseExterior methods should be queryable");
     assert_eq!(result, "ok");
-    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+    #[cfg(modern_retail_api)]
     {
         env.state().borrow_mut().housing.inside_owned_plot = false;
         assert!(

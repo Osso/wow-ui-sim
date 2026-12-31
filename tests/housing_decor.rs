@@ -63,11 +63,7 @@ fn env() -> WowLuaEnv {
 #[test]
 fn housing_decor_preview_state_round_trips() {
     let env = env();
-    let expected_count = if cfg!(feature = "retail-12-1-5") {
-        0
-    } else {
-        1
-    };
+    let expected_count = if cfg!(modern_retail_api) { 0 } else { 1 };
     let result: String = env
         .eval(&format!(
             "local expected_count = {expected_count}; {HOUSING_DECOR_PREVIEW_STATE_SCRIPT}"
@@ -162,14 +158,14 @@ fn original_collected_decor_toast_tracks_catalog_icon() {
     "#).unwrap();
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(modern_retail_api)]
 #[test]
 fn preview_placement_count_is_cleared_on_exit_and_editor_close() {
-    env().exec(RETAIL_PREVIEW_LIFECYCLE).unwrap();
+    env().exec(PREVIEW_LIFECYCLE).unwrap();
 }
 
-#[cfg(feature = "client-retail")]
-const RETAIL_PREVIEW_LIFECYCLE: &str = r#"
+#[cfg(modern_retail_api)]
+const PREVIEW_LIFECYCLE: &str = r#"
     C_HousingDecor.EnterPreviewState()
     A_Admin.SetHousingPreviewDecorCount(2)
     C_HousingDecor.EnterPreviewState()

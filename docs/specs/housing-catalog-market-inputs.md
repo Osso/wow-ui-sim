@@ -1,6 +1,6 @@
 # Housing catalog market and filter inputs
 
-INFERRED: Retail exposes three independent host-supplied catalog inputs. The pinned declarations define their result shapes, but do not establish live service data. See [housing catalog category snapshots](housing-catalog-categories.md).
+INFERRED: Retail, PTR and Forever expose three independent host-supplied catalog inputs. The pinned declarations define their result shapes, but do not establish live service data. See [housing catalog category snapshots](housing-catalog-categories.md).
 
 ## What it must do
 

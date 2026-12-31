@@ -191,15 +191,8 @@ fn editor_mode_is(sim: &SimState, mode: i32) -> bool {
     sim.housing.active_house_editor_mode == mode
 }
 
-#[cfg(feature = "retail-12-1-5")]
 fn exterior_is_selected(sim: &SimState) -> bool {
     sim.housing.editor_observations.basic_exterior_selected
-}
-
-/// Forever has no input for a selected house exterior.
-#[cfg(not(feature = "retail-12-1-5"))]
-fn exterior_is_selected(_sim: &SimState) -> bool {
-    false
 }
 
 fn decor_is_selected(sim: &SimState) -> bool {

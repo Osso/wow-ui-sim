@@ -11,7 +11,7 @@ INFERRED: The offline Retail house editor exposes host-provided theme names, wal
 - [ ] INFERRED: `A_Admin.SetHousingRoomVariantSupport(componentID, variant, supported)` supplies or clears a keyed support observation. `RoomComponentSupportsVariant` returns false for absent pairs.
 - [x] VERIFIED: The original ceiling option follows supplied and cleared support for the Vaulted variant on two component IDs.
 
-VERIFIED: Retail `Blizzard_HouseEditor.toc:3–5,13–16` selects `Blizzard_HouseEditorCustomizationRoomTemplates.lua:65–132,138–203,209–218`. `HousingCustomizeModeUIDocumentation.lua:215–245,297–312,472–479` declares the query signatures and record fields. The Forever copy is restricted by the standard game-type TOC; its prior compatibility implementation remains.
+VERIFIED: Retail `Blizzard_HouseEditor.toc:3–5,13–16` selects `Blizzard_HouseEditorCustomizationRoomTemplates.lua:65–132,138–203,209–218`. `HousingCustomizeModeUIDocumentation.lua:215–245,297–312,472–479` declares the query signatures and record fields. The Forever copy is restricted by the standard game-type TOC; Forever answers the queries from the same model.
 
 - [ ] INFERRED: `A_Admin.SetHousingHoveredRoomComponent(json)` and `A_Admin.SetHousingSelectedRoomComponent(json)` replace independent room-component observations (`HousingRoomComponentInstanceInfo`), or clear them with JSON `null`. The respective info query returns the supplied record or nil; the corresponding presence query follows the record's presence.
 

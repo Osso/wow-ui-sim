@@ -11,7 +11,7 @@ mod activity_readings;
 mod advancement_readings;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod anima_display;
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 mod bulletin;
 mod catalog_readings;
 #[cfg(feature = "retail-12-1-5")]
@@ -62,7 +62,7 @@ pub(crate) struct Observations {
     activity_catalog: activity_catalog::ActivityCatalog,
     party_pose: party_pose::PartyPoseState,
     splash_screen: splash_screen::SplashState,
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     bulletin: Option<bulletin::Bulletin>,
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     chat_timerunning_players: std::collections::HashSet<String>,
@@ -199,19 +199,15 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = anima_display::register_admin(builder)?;
     #[cfg(modern_retail_api)]
     let builder = mount_equipment::register_admin(builder)?;
+    #[cfg(modern_retail_api)]
+    let builder = builder.set_function("SetNeighborhoodBulletinReply", bulletin::supply)?;
     #[cfg(feature = "retail-12-1-5")]
-    let builder = register_retail_admin(builder)?;
+    let builder = character_service_display::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = inspect_guild::register_admin(builder)?;
     let builder = modeled_reads::register_admin(builder)?;
     let builder = model_projections::register_admin(builder)?;
     register_catalog_admin(builder)
-}
-
-#[cfg(feature = "retail-12-1-5")]
-fn register_retail_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    let builder = builder.set_function("SetNeighborhoodBulletinReply", bulletin::supply)?;
-    character_service_display::register_admin(builder)
 }
 
 fn register_catalog_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
