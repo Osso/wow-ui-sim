@@ -338,8 +338,8 @@ impl ClientProfile {
     }
 
     /// Wowless-pass W1/W4 gates with native evidence on Retail and Forever
-    /// only (cleanroom-answer-1/-2). PTR keeps its base behavior, including
-    /// nil-member diagnostics, until profile evidence is supplied.
+    /// only (cleanroom-answer-1/-2). PTR keeps its base behavior
+    /// until profile evidence is supplied.
     pub const fn uses_wowless_pass_geometry(self) -> bool {
         matches!(self, Self::Retail | Self::WowForever)
     }

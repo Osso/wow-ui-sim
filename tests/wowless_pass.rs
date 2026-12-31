@@ -238,7 +238,7 @@ fn rejected_geometry_inputs_leave_cached_rect_valid() {
 #[test]
 fn c_namespaces_are_plain_tables() {
     let env = WowLuaEnv::new().unwrap();
-    let plain = wow_ui_sim::client_profile::ACTIVE.uses_wowless_pass_geometry();
+    let plain = wow_ui_sim::client_profile::ACTIVE.shares_retail_12_api();
     env.exec(&format!(
         r#"
         for _, name in ipairs({{'C_AddOns', 'C_Timer', 'C_UnitAuras', 'C_Container'}}) do
