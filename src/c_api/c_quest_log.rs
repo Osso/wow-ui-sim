@@ -27,11 +27,7 @@ pub(crate) mod campaign_headers;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod offer_classification;
 pub mod portrait;
-#[cfg(any(
-    feature = "client-wowforever",
-    feature = "client-wrath",
-    classic_client_api
-))]
+#[cfg(any(ptr_forever_api, feature = "client-wrath", classic_client_api))]
 pub(crate) mod quest_timer;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod share;
