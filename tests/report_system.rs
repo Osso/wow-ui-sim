@@ -7,6 +7,7 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 fn report_system_player_report_flow_tracks_tokens_and_result_event() {
     use crate::common::event_log;
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
+    crate::common::load_game_startup_inventory(&env);
     event_log::install(&env);
     let result: String = env
         .eval(
@@ -16,13 +17,6 @@ fn report_system_player_report_flow_tracks_tokens_and_result_event() {
             end
             if type(C_ReportSystem.SendReportPlayer) ~= "function" then
                 return "missing_send_report_player"
-            end
-
-            C_PlayerInfo.GUIDIsPlayer = function(guid)
-                return guid == "Player-3676-00000001"
-            end
-            C_AccountInfo.IsGUIDBattleNetAccountType = function()
-                return false
             end
 
             local location = PlayerLocation:CreateFromGUID("Player-3676-00000001")
@@ -56,11 +50,16 @@ fn report_system_player_report_flow_tracks_tokens_and_result_event() {
         env.state().borrow().pending_player_reports.is_empty(),
         "sent report tokens should be removed from pending report state"
     );
-    assert!(event_log::take(&env).is_empty(), "the result arrives later");
+    let results = || {
+        let mut events = event_log::take(&env);
+        events.retain(|event| event.starts_with("REPORT_PLAYER_RESULT"));
+        events
+    };
+    assert!(results().is_empty(), "the result arrives later");
 
     env.process_timers().unwrap();
     assert_eq!(
-        event_log::take(&env),
+        results(),
         ["REPORT_PLAYER_RESULT|0|1", "REPORT_PLAYER_RESULT|0|9"]
     );
 }

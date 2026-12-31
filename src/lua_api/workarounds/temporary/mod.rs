@@ -94,7 +94,6 @@ pub(crate) mod paging_controls_page_text;
 pub(crate) mod party_ai_legacy;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod party_info_static_defaults;
-pub(crate) mod player_location_defaults;
 pub(crate) mod private_aura_state;
 pub(crate) mod prototype_dialog_state;
 pub(crate) mod proxy_object_factories;
@@ -115,7 +114,6 @@ pub(crate) mod secure_reference_defaults;
     feature = "client-wowforever"
 )))]
 pub(crate) mod secure_transfer_state;
-pub(crate) mod secure_types_defaults;
 pub(crate) mod settings_canvas_visibility;
 pub(crate) mod settings_surface_defaults;
 pub(crate) mod shared_character_services_defaults;

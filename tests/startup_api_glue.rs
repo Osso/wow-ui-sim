@@ -17,8 +17,6 @@ type GlueRuntimeProbe = (
     f64,
     String,
     String,
-    bool,
-    bool,
     Option<String>,
     Option<f64>,
     String,
@@ -42,7 +40,6 @@ type GlueCharacterSelectProbe = (
 
 const GLUE_RUNTIME_LUA: &str = r#"
     local saved = GetSavedAccountList()
-    local location = PlayerLocation:CreateFromUnit("player")
     local difficulty = DifficultyUtil or {}
 
     return type(C_UI),
@@ -56,8 +53,6 @@ const GLUE_RUNTIME_LUA: &str = r#"
            GetLoginScreenBackground(42, 7),
            type(GetMinimumExpansionLevel()),
            select('#', GetServerName()) == 0 and "none" or type((GetServerName())),
-           location:IsUnit(),
-           location:IsValid(),
            difficulty.GetDifficultyName and difficulty.GetDifficultyName(difficulty.ID.DungeonNormal) or nil,
            difficulty.GetMaxPlayers and difficulty.GetMaxPlayers(difficulty.ID.DungeonNormal) or nil,
            type(PlayerSpellsUtil),
@@ -72,7 +67,6 @@ fn glue_runtime_helpers_exist_with_safe_defaults() {
         .expect("glue runtime helpers should be callable");
     assert_glue_session(&probe);
     assert_glue_background(&probe);
-    assert_glue_location(&probe);
     assert_glue_utilities(&probe);
 }
 
@@ -108,12 +102,6 @@ fn assert_glue_background(probe: &GlueRuntimeProbe) {
     assert_eq!(min_expansion_level_type, "number");
     // R88ad.8: Retail and PTR publish zero values while the connection flag is clear.
     assert_eq!(server_name_type, if retail { "none" } else { "nil" });
-}
-
-fn assert_glue_location(probe: &GlueRuntimeProbe) {
-    let (.., player_location_kind, player_location_valid, _, _, _, _, _) = probe;
-    assert!(*player_location_kind);
-    assert!(*player_location_valid);
 }
 
 fn assert_glue_utilities(probe: &GlueRuntimeProbe) {

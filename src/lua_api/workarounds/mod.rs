@@ -144,13 +144,6 @@ pub(crate) fn apply_temporary_bootstrap(lua: &mut rilua::Lua) -> crate::Result<(
     apply_temporary_namespace_bootstrap(lua)
 }
 
-pub(crate) fn update_player_location_for_screen(
-    lua: &mut rilua::Lua,
-    screen: crate::screen::ScreenKind,
-) -> crate::Result<()> {
-    temporary::player_location_defaults::update_for_screen_mode(lua, screen)
-}
-
 fn apply_temporary_state_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     use rilua::LuaApiMut;
@@ -180,7 +173,6 @@ fn apply_runtime_state_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
 fn apply_secure_and_store_state_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     temporary::restricted_actions_protected::apply_bootstrap(lua)?;
     temporary::secure_reference_defaults::apply_bootstrap(lua)?;
-    temporary::secure_types_defaults::apply_bootstrap(lua)?;
     #[cfg(not(any(
         feature = "client-retail",
         feature = "client-ptr",
@@ -332,7 +324,6 @@ fn apply_feature_temporary_namespace_bootstrap(lua: &mut rilua::Lua) -> crate::R
 fn apply_feature_tool_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::party_info_static_defaults::apply_bootstrap(lua)?;
-    temporary::player_location_defaults::apply_bootstrap(lua)?;
     apply_feature_progression_defaults(lua)
 }
 
