@@ -49,7 +49,7 @@ fn model_storage_defaults_do_not_allocate_until_non_default_mutation() {
         OrdinaryModelMethodFrame:SetPosition(0, 0, 0)
         OrdinaryModelMethodFrame:SetFacing(0)
         OrdinaryModelMethodFrame:SetModelAlpha(1)
-        OrdinaryModelMethodFrame:SetDoBlend(false)
+        OrdinaryModelMethodFrame:SetDoBlend(true)
         OrdinaryModelMethodFrame:SetKeepModelOnHide(false)
         OrdinaryModelMethodFrame:SetViewInsets(0, 0, 0, 0)
         OrdinaryModelMethodFrame:ClearModel()
