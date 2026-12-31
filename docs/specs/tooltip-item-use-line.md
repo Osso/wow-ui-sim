@@ -2,11 +2,11 @@
 
 The tooltip of an item shows one line for each effect of the item, on all clients. It replaces the single `Use:` line of UI-fix-84.
 
-VERIFIED means the static evidence of clean room answers 309, 310, 312, 313 and 316 for Retail 12.1.5 and Mists 5.5.4. INFERRED: PTR and Forever do as Retail, and Wrath, Era and Anniversary as Mists. The Wrath client was not checked.
+VERIFIED means the static evidence of clean room answers 309, 310, 312, 313 and 316 for Retail 12.1.5 and Mists 5.5.4. The order of the rows is VERIFIED on PTR and Forever too (answer 585). INFERRED: in all else PTR and Forever do as Retail, and Wrath, Era and Anniversary as Mists. The Wrath client was not checked.
 
 ## What it must do
 
-- [ ] One line for each effect, in slot order, with no sort by trigger. VERIFIED on Retail; the order is INFERRED on Mists. Sockets come before the effects, and stats before the sockets.
+- [ ] One line for each effect, in slot order, with no sort by trigger. VERIFIED on Retail; the slot order is INFERRED on Mists. Sockets come before the effects, and stats before the sockets (VERIFIED on Retail, PTR, Forever and Mists, answer 585).
 - [ ] Text: label, space, description of the spell. The label is `ITEM_SPELL_TRIGGER_ONUSE` for trigger 0, `ITEM_SPELL_TRIGGER_ONEQUIP` for 1, `ITEM_SPELL_TRIGGER_ONPROC` for 2, and nothing for other triggers. VERIFIED.
 - [ ] No description, no line: no label alone, no spell name and no placeholder. VERIFIED. A description that the simulator does not know has no line, and no Retail text on another client.
 - [ ] Trigger 6 (an item that teaches a spell): `ITEM_SPELL_TRIGGER_ONUSE` and the description of the item, once. A glyph has `ITEM_GLYPH_ONUSE`. VERIFIED.

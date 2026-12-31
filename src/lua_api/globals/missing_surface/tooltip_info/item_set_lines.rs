@@ -104,7 +104,7 @@ fn slot_type(sim: &SimState, item_id: u32) -> Option<u8> {
 
 fn append_pieces(state: &mut LuaState, tooltip: Val, set: &ShownSet, worn: usize) -> LuaResult<()> {
     let gold = client_color_or_fallback(state, b"NORMAL_FONT_COLOR", (1.0, 0.82, 0.0));
-    let yellow = client_color_or_fallback(state, b"LIGHTYELLOW_FONT_COLOR", (1.0, 1.0, 0.6));
+    let yellow = client_color_or_fallback(state, b"SET_ITEM_COLOR", (1.0, 1.0, 0.59));
     let gray = disabled_color(state);
     let format = required_text(state, "ITEM_SET_NAME")?;
     let name = create_string(state, set.name);
@@ -151,7 +151,7 @@ fn append_bonuses(
     Ok(())
 }
 
-/// Strings VERIFIED, colors INFERRED (clean room answer 310, B).
+/// VERIFIED (clean room answer 591): the strings, and the green on Retail. INFERRED: the gray.
 fn append_bonus(
     state: &mut LuaState,
     tooltip: Val,
@@ -159,7 +159,7 @@ fn append_bonus(
     is_active: bool,
 ) -> LuaResult<()> {
     let (key, color) = if is_active {
-        let green = client_color_or_fallback(state, b"GREEN_FONT_COLOR", (0.1, 1.0, 0.1));
+        let green = client_color_or_fallback(state, b"FRIENDLY_STATUS_COLOR", (0.0, 1.0, 0.0));
         ("ITEM_SET_BONUS", green)
     } else {
         ("ITEM_SET_BONUS_GRAY", disabled_color(state))
