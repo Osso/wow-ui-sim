@@ -340,6 +340,7 @@ fn the_stance_bar_takes_the_layout_at_login_without_an_error() {
         let env = WowLuaEnv::new().expect("fresh environment");
         load_whole_game_ui(&env);
         assert_eq!(env.state().borrow().lua_errors, Vec::<String>::new());
+        assert_eq!(env.state().borrow().lua_warnings, Vec::new());
         env.exec(r#"
             assert(StanceBar.numForms == 3, "forms " .. tostring(StanceBar.numForms))
             assert(math.abs(StanceBar:GetWidth() - 104) < 0.01, "width " .. StanceBar:GetWidth())
