@@ -130,15 +130,6 @@ static NAMESPACE_NIL_STUBS: &[NsStub] = &[
     // GetDebuffDataByIndex are SimState-backed (via `player.buffs`) in
     // globals/auras.rs, not stubs. That registration runs AFTER the
     // stub registrar on purpose, so these entries were dead.
-    // C_UIWidgetManager
-    ("C_UIWidgetManager", "GetBelowMinimapWidgetSetID", stub_nil),
-    (
-        "C_UIWidgetManager",
-        "GetObjectiveTrackerWidgetSetID",
-        stub_nil,
-    ),
-    ("C_UIWidgetManager", "GetTopCenterWidgetSetID", stub_nil),
-    ("C_UIWidgetManager", "GetWidgetSetInfo", stub_nil),
     // C_VoiceChat GetActiveChannelID / GetChannel / GetChannels /
     // GetCurrentVoiceChatConnectionStatusCode / GetMasterVolumeScale /
     // GetMicrophoneVolume / GetOutputVolume are SimState-backed in

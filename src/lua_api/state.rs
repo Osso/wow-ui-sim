@@ -895,7 +895,7 @@ macro_rules! build_empty_sim_state {
             #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
             prey_inputs: Default::default(),
             button_header_inputs: Default::default(),
-            ui_widget_inputs: crate::c_api::ui_widget_manager::seed_demo_world_quest_widgets(),
+            ui_widget_inputs: crate::c_api::ui_widget_manager::initial_widget_inputs(),
             #[cfg(feature = "rest-policy-flags")]
             combat_log_restricted: false,
             #[cfg(feature = "rest-policy-flags")]

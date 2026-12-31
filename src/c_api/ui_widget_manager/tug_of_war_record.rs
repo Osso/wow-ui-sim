@@ -1,13 +1,16 @@
 //! Supplied tug-of-war widget visualization.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct WidgetIconRecord {
     pub source_type: u32,
+    #[serde(rename = "sourceID")]
     pub source_id: f64,
     pub size_type: u32,
     pub tooltip: String,
     pub tooltip_loc: u32,
 }
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct TugOfWarRecord {
     pub shown_state: u32,
     pub min_value: f64,
@@ -33,5 +36,6 @@ pub struct TugOfWarRecord {
     pub widget_scale: u32,
     pub layout_direction: u32,
     pub model_scene_layer: u32,
+    #[serde(rename = "scriptedAnimationEffectID")]
     pub scripted_animation_effect_id: f64,
 }

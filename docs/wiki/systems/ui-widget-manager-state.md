@@ -6,7 +6,7 @@ Environment-local supplied UI widget sets, visualization snapshots, exact quest 
 
 `UiWidgetInputs` stores set records keyed by `WidgetId`, independent IconAndText records, and exact `(questID, setType)` associations. A set contains layout direction, vertical padding, and an ordered vector of explicit widget IDs, types, and optional unit tokens. Numeric keys preserve floating-point bits except equal signed zeroes; availability is not inferred from ID ranges.
 
-Queries project fresh Lua tables from supplied state: unknown set metadata and IconAndText records return nil; unknown membership returns an empty table. IconAndText projects the complete supplied record, including tooltip, texture kits, timer, ordering, animation, scale, layout, and model-layer fields, without automatic field fillers. Existing complete ButtonHeader and Prey records remain separate backing inputs; core feeds support IconAndText type0, ButtonHeader type30, and feature-gated PreyHuntProgress type31. New feed integration adds `WidgetVisualization` StatusBar type2 and CaptureBar type1. This is not coverage of every visualization type.
+Queries project fresh Lua tables from supplied state: unknown set metadata and IconAndText records return nil; unknown membership returns an empty table. IconAndText projects the complete supplied record, including tooltip, texture kits, timer, ordering, animation, scale, layout, and model-layer fields, without automatic field fillers. `WidgetVisualization` has a variant for each of the 32 types, and every client but Wrath publishes all their getters.
 
 A C_API widget record is data, **not a Rust `Frame`**. Blizzard's cached Lua manager consumes that data and owns actual template selection, frame pools, activation, updates, and removal. Resulting ordinary frames participate in the existing [widget architecture](../../widget-system.md), [loading pipeline](../../addon-loading-pipeline.md), and [event dispatch](../../event-system.md). The producer does not replace the manager with Rust-rendered widget consumers.
 
@@ -14,7 +14,14 @@ A C_API widget record is data, **not a Rust `Frame`**. Blizzard's cached Lua man
 
 Initialization preserves the existing twelve demo world quests: three explicitly stored set types per quest (Tooltip, BehindIcon, AdventureMapDetails), totaling 36 sets and associations. The initializer derives the previous fixture IDs and supplies one IconAndText member per set with the `Worldquest` texture kit. Query-time lookup uses stored associations, not numeric thresholds or synthesized ranges. These are demo fixtures, not a native quest/widget catalog.
 
+## Stock sets
+
+`UIWidgetContainerMixin:RegisterForWidgetSet` returns without a registration when `GetWidgetSetInfo` is nil, and the HUD containers call it once, in `OnLoad`. A set that is absent at that time never shows, even if it is supplied later. `fixtures.rs` therefore seeds the sets that stock Lua names by a fixed ID, empty, with the layout and padding of the `UiWidgetSet` rows.
+
 ## Synchronous host feeds
+
+`A_Admin.SetUIWidgetSet` supplies a set with any record types from Lua; the Rust operations below also reach unit widgets.
+
 
 `WowLuaEnv` exposes three source-implemented operations:
 

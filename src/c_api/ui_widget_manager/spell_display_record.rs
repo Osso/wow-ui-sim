@@ -1,7 +1,9 @@
 //! Passive complete supplied SpellDisplay records, not native catalog entries.
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct WidgetSpellInfoRecord {
+    #[serde(rename = "spellID")]
     pub spell_id: f64,
     pub shown_state: u32,   // WidgetShownState
     pub enabled_state: u32, // WidgetEnabledState
@@ -20,7 +22,8 @@ pub struct WidgetSpellInfoRecord {
     pub show_as_earned: bool,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct SpellDisplayRecord {
     pub spell_info: WidgetSpellInfoRecord,
     pub tooltip_loc: u32, // UIWidgetTooltipLocation
@@ -35,5 +38,6 @@ pub struct SpellDisplayRecord {
     pub widget_scale: u32,      // UIWidgetScale
     pub layout_direction: u32,  // UIWidgetLayoutDirection
     pub model_scene_layer: u32, // UIWidgetModelSceneLayer
+    #[serde(rename = "scriptedAnimationEffectID")]
     pub scripted_animation_effect_id: f64,
 }

@@ -16,7 +16,7 @@ INFERRED: The simulator models the following host observations and requests, not
 ## Implementation inventory
 
 - `src/c_api/forever_startup.rs`: launch request and result event.
-- `src/c_api/c_prey.rs`, `src/c_api/ui_widget_manager/feed.rs`: shared prey observations.
+- `src/c_api/c_prey.rs`, `src/c_api/ui_widget_manager/prey_hunt_progress.rs`: shared prey observations.
 - `src/c_api/c_loot.rs`, `src/c_api/weapon_enchants.rs`: loot mode and enchant cancellation.
 - `src/c_api/c_battle_net.rs`, `src/c_api/c_battle_net_invite.rs`: catalog lookup and numeric request capture.
 - `src/c_api/c_player_interaction_manager.rs`: confirmation and validity.

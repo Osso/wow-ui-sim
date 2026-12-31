@@ -5,12 +5,12 @@ use super::{
     BulletTextListRecord, CaptureBarRecord, CaptureZoneRecord, DiscreteProgressStepsRecord,
     DoubleIconAndTextRecord, DoubleStateIconRowRecord, DoubleStatusBarRecord, FillUpFramesRecord,
     HorizontalCurrenciesRecord, IconTextAndBackgroundRecord, IconTextAndCurrenciesRecord,
-    ItemDisplayRecord, MapPinAnimationRecord, ScenarioHeaderCurrenciesRecord,
-    ScenarioHeaderDelvesRecord, ScenarioHeaderTimerRecord, SpacerRecord, SpellDisplayRecord,
-    StackedResourceTrackerRecord, StatusBarRecord, TextColumnRowVisualizationInfo,
-    TextWithStateRecord, TextWithSubtextRecord, TextureAndTextRecord, TextureAndTextRowRecord,
-    TextureWithAnimationRecord, TugOfWarRecord, UnitPowerBarRecord, WidgetId, WidgetVisualization,
-    ZoneControlRecord,
+    ItemDisplayRecord, MapPinAnimationRecord, PreyHuntProgressRecord,
+    ScenarioHeaderCurrenciesRecord, ScenarioHeaderDelvesRecord, ScenarioHeaderTimerRecord,
+    SpacerRecord, SpellDisplayRecord, StackedResourceTrackerRecord, StatusBarRecord,
+    TextColumnRowVisualizationInfo, TextWithStateRecord, TextWithSubtextRecord,
+    TextureAndTextRecord, TextureAndTextRowRecord, TextureWithAnimationRecord, TugOfWarRecord,
+    UnitPowerBarRecord, WidgetId, WidgetVisualization, ZoneControlRecord,
 };
 
 #[derive(Debug, Clone, PartialEq)]
@@ -56,7 +56,8 @@ impl UiWidgetInputs {
 }
 
 /// Complete supplied record; field values are never inferred from widget IDs.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct IconAndTextRecord {
     pub state: u32,
     pub text: String,
@@ -75,6 +76,7 @@ pub struct IconAndTextRecord {
     pub widget_scale: u32,
     pub layout_direction: u32,
     pub model_scene_layer: u32,
+    #[serde(rename = "scriptedAnimationEffectID")]
     pub scripted_animation_effect_id: f64,
 }
 
@@ -108,6 +110,7 @@ pub struct UiWidgetInputs {
     pub scenario_currencies: HashMap<WidgetId, ScenarioHeaderCurrenciesRecord>,
     pub scenario_timers: HashMap<WidgetId, ScenarioHeaderTimerRecord>,
     pub scenario_delves: HashMap<WidgetId, ScenarioHeaderDelvesRecord>,
+    pub prey_hunt_progress: HashMap<WidgetId, PreyHuntProgressRecord>,
     pub text_with_state: HashMap<WidgetId, TextWithStateRecord>,
     pub text_with_subtext: HashMap<WidgetId, TextWithSubtextRecord>,
     pub double_icon_and_text: HashMap<WidgetId, DoubleIconAndTextRecord>,

@@ -1,6 +1,7 @@
 //! Supplied zone control visualization and zone entries.
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ZoneEntryRecord {
     pub state: u32,
     pub active_state: u32,
@@ -12,7 +13,8 @@ pub struct ZoneEntryRecord {
     pub tooltip: String,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ZoneControlRecord {
     pub shown_state: u32,
     pub mode: u32,
@@ -31,5 +33,6 @@ pub struct ZoneControlRecord {
     pub widget_scale: u32,
     pub layout_direction: u32,
     pub model_scene_layer: u32,
+    #[serde(rename = "scriptedAnimationEffectID")]
     pub scripted_animation_effect_id: f64,
 }

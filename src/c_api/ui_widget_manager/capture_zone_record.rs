@@ -1,7 +1,8 @@
 //! Supplied capture zone visualization.
 use super::ZoneEntryRecord;
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct CaptureZoneRecord {
     pub shown_state: u32,
     pub mode: u32,
@@ -20,5 +21,6 @@ pub struct CaptureZoneRecord {
     pub widget_scale: u32,
     pub layout_direction: u32,
     pub model_scene_layer: u32,
+    #[serde(rename = "scriptedAnimationEffectID")]
     pub scripted_animation_effect_id: f64,
 }

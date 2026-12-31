@@ -289,13 +289,13 @@ const COMPANION_PORTRAIT_HOVER: &str = r#"
         assert(portrait, 'companion portrait absent')
         local setID=Constants.DelvesConsts.DELVES_COMPANION_TOOLTIP_WIDGET_SET_ID
         for _, text in ipairs({'Companion healing role','Companion damage role'}) do
-            A_Admin.SetUIWidgetTextSet(setID, string.format([[
-                {"layoutDirection":0,"verticalPadding":0,"widgets":[{"widgetId":760801,"visualization":{
+            A_Admin.SetUIWidgetSet(setID, string.format([[
+                {"layoutDirection":0,"verticalPadding":0,"widgets":[{"widgetID":760801,"visualization":{"TextWithState":{
                 "shownState":1,"enabledState":3,"text":"%s","tooltip":"","textSizeType":1,"fontType":0,
                 "bottomPadding":0,"tooltipLoc":4,"hAlign":0,"widgetSizeSetting":180,"textureKit":"",
                 "frameTextureKit":"","hasTimer":false,"orderIndex":1,"widgetTag":"test-companion",
                 "inAnimType":0,"outAnimType":0,"widgetScale":0,"layoutDirection":1,"modelSceneLayer":0,
-                "scriptedAnimationEffectId":0}}]}]],text))
+                "scriptedAnimationEffectID":0}}}]}]],text))
             A_Admin.SetMouseOverFrame(portrait); portrait:GetScript('OnEnter')(portrait)
             local container=assert(GameTooltip.widgetContainer)
             local row=assert(container.widgetFrames[760801], 'supplied widget absent')

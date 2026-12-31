@@ -9,7 +9,7 @@
 
 use wow_ui_sim::c_api::ui_widget_manager::{
     BulletTextListRecord, ButtonHeaderRecord, SpacerRecord, SpellDisplayRecord,
-    TextWithStateRecord, WidgetSetEntry, WidgetSetRecord, WidgetSpellButtonRecord,
+    TextWithStateRecord, WidgetSetEntry, WidgetSpellButtonRecord,
     WidgetSpellInfoRecord, WidgetVisualization,
 };
 use wow_ui_sim::lua_api::WowLuaEnv;
@@ -213,17 +213,8 @@ fn expected(round: &Round) -> Observed {
     )
 }
 
-/// The host announces the empty top-center set before the UI loads, so the
-/// container's `OnLoad` finds it through `GetWidgetSetInfo`.
 fn forever_game_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("create Forever Lua environment");
-    let empty = WidgetSetRecord {
-        layout_direction: 0,
-        vertical_padding: 0.0,
-        widgets: vec![],
-    };
-    env.replace_ui_widget_set(TOP_CENTER_SET, Some(empty))
-        .expect("empty top-center set");
     crate::common::load_game_startup_inventory(&env);
     env.sync_addon_names_to_lua();
     env.apply_post_load_workarounds();
@@ -247,10 +238,10 @@ fn forever_top_center_widgets_render_the_supplied_records() {
     });
 }
 
-fn feed_prey(env: &WowLuaEnv, progress: u8) {
-    use wow_ui_sim::c_api::c_prey::PreyHuntProgressWidget;
+fn feed_prey(env: &WowLuaEnv, progress: u32) {
+    use wow_ui_sim::c_api::ui_widget_manager::PreyHuntProgressRecord;
     let entry = WidgetSetEntry {widget_id: 770006.0, widget_type: 31, unit_token: None};
-    let record = PreyHuntProgressWidget {shown_state: 1, progress_state: progress, ..Default::default()};
+    let record = PreyHuntProgressRecord {shown_state: 1, progress_state: progress, ..Default::default()};
     env.update_ui_widget(TOP_CENTER_SET, entry, WidgetVisualization::PreyHuntProgress(record)).unwrap();
 }
 

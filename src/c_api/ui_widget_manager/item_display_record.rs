@@ -1,7 +1,8 @@
 //! Complete supplied ItemDisplay records, not native catalog entries.
 
 /// Complete ItemDisplayVisualizationInfo; every outer field is nonnullable.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ItemDisplayRecord {
     pub shown_state: u32,
     pub tooltip_loc: u32,
@@ -17,12 +18,15 @@ pub struct ItemDisplayRecord {
     pub widget_scale: u32,
     pub layout_direction: u32,
     pub model_scene_layer: u32,
+    #[serde(rename = "scriptedAnimationEffectID")]
     pub scripted_animation_effect_id: f64,
 }
 
 /// Complete UIWidgetItemInfo; only the four documented nullable fields use Option.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct UiWidgetItemRecord {
+    #[serde(rename = "itemID")]
     pub item_id: f64,
     pub stack_count: Option<f64>,
     pub override_item_name: Option<String>,
