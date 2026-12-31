@@ -106,6 +106,17 @@ const GROUPS: &[(&str, &str)] = &[
         "##,
     ),
     (
+        "old battleground, quest and group finder calls",
+        r##"
+        assert(CanJoinBattlefieldAsGroup() == false)
+        assert(GetNumBattlefieldVehicles() == 0)
+        assert(GetBattlefieldMapIconScale() == 1)
+        assert(GetMaxRewardCurrencies() == 4)
+        SetLFGComment("summoner")
+        assert(select(6, GetLFGInfoServer(LE_LFG_CATEGORY_LFD)) == "summoner")
+        "##,
+    ),
+    (
         "services that the simulator does not have",
         r##"
         assert(C_CatalogShop.BulkPurchaseProducts({ 1 }) == false)
@@ -162,7 +173,7 @@ fn forever_has_pet_items_but_no_pet_battles() {
         local petID, _, _, _, locked = C_PetJournal.GetPetLoadOutInfo(1)
         assert(petID == nil and locked)
         assert(C_PetJournal.GetPetTeamAverageLevel() == nil)
-        assert(select("#", GetBattlefieldTeamInfo(0)) == 0)
+        assert(GetBattlefieldTeamInfo(0) == nil and select(2, GetBattlefieldTeamInfo(0)) == 0)
         "##,
     )
     .unwrap();

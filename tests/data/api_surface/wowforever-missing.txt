@@ -47,7 +47,6 @@ C_WorldSafeLocsUIInternal.GetWorldSafeLocs # not-yet
 CanGamePadControlCursor # not-yet: wowless 71427 only
 CanInitiateWarGame # not-yet: wowless 71427 only
 CanItemBeSocketedToArtifact # not-yet: wowless 71427 only
-CanJoinBattlefieldAsGroup # not-yet: wowless 71427 only
 CanSwitchVehicleSeats # not-yet: wowless 71427 only
 CancelMasterLootRoll # not-yet: wowless 71427 only
 ChannelSetAllSilent # not-yet: wowless 71427 only
@@ -82,7 +81,6 @@ GMSurveySubmit # not-yet: wowless 71427 only
 GetActiveArtifactByRace # not-yet: wowless 71427 only
 GetActiveLevel # not-yet: wowless 71427 only
 GetAvailableLevel # not-yet: wowless 71427 only
-GetBattlefieldMapIconScale # not-yet: wowless 71427 only
 GetBattlegroundPoints # not-yet: wowless 71427 only
 GetBestFlexRaidChoice # not-yet: wowless 71427 only
 GetCurrentScaledResolution # not-yet: wowless 71427 only
@@ -110,11 +108,9 @@ GetLootInfo # not-yet: wowless 71427 only
 GetLootSourceInfo # not-yet: wowless 71427 only
 GetMacroItem # not-yet: wowless 71427 only
 GetMaxNumCUFProfiles # not-yet: wowless 71427 only
-GetMaxRewardCurrencies # not-yet: wowless 71427 only
 GetMaxTalentTier # not-yet: wowless 71427 only
 GetModifiedClickAction # not-yet: wowless 71427 only
 GetMonitorAspectRatio # not-yet: wowless 71427 only
-GetNumBattlefieldVehicles # not-yet: wowless 71427 only
 GetNumComparisonCompletedAchievements # not-yet: wowless 71427 only
 GetNumFlexRaidDungeons # not-yet: wowless 71427 only
 GetNumGuildTradeSkill # not-yet: wowless 71427 only
@@ -199,7 +195,6 @@ SetGamePadFreeLook # not-yet: wowless 71427 only
 SetGuildMemberRank # not-yet: wowless 71427 only
 SetGuildTradeSkillCategoryFilter # not-yet: wowless 71427 only
 SetGuildTradeSkillItemNameFilter # not-yet: wowless 71427 only
-SetLFGComment # not-yet: wowless 71427 only
 SetLootPortrait # not-yet: wowless 71427 only
 SetMacroItem # not-yet: wowless 71427 only
 SetMacroSpell # not-yet: wowless 71427 only

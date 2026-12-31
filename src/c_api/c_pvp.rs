@@ -7,7 +7,6 @@ pub mod area_poi;
 pub mod available_brawl;
 pub mod battlefield_vehicles;
 mod battleground_enlistment;
-#[cfg(any(classic_client_api, feature = "client-wrath"))]
 mod battlemaster;
 pub mod match_observations;
 mod outdoor_wait_state;
@@ -61,7 +60,6 @@ pub(crate) fn register_c_pvp_surface(state: &mut LuaState) -> LuaResult<()> {
     register_match_status(state, ns)?;
     war_mode::register(state, ns)?;
     catalog::register(state, ns)?;
-    #[cfg(any(classic_client_api, feature = "client-wrath"))]
     battlemaster::register(state, ns)?;
     #[cfg(any(
         all(

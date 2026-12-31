@@ -43,7 +43,7 @@ pub(super) const FUNCTIONS: Functions = &[
     ("GetArenaCurrency", merchant::get_arena_currency),
     (
         "GetBattlefieldMapIconScale",
-        world_map::get_battlefield_map_icon_scale,
+        crate::c_api::c_pvp::battlefield_vehicles::map_icon_scale,
     ),
     ("GetCorpseMapPosition", world_map::get_corpse_map_position),
     ("GetCurrentMapAreaID", world_map::get_current_map_area_id),

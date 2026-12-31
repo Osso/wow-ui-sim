@@ -31,7 +31,6 @@ C_WorldSafeLocsUIInternal.GetWorldSafeLocs # not-yet
 CanGamePadControlCursor # not-yet
 CanInitiateWarGame # not-yet
 CanItemBeSocketedToArtifact # not-yet
-CanJoinBattlefieldAsGroup # not-yet
 CanSwitchVehicleSeats # not-yet
 CancelMasterLootRoll # not-yet
 ChannelSetAllSilent # not-yet
@@ -66,7 +65,6 @@ GMSurveySubmit # not-yet
 GetActiveArtifactByRace # not-yet
 GetActiveLevel # not-yet
 GetAvailableLevel # not-yet
-GetBattlefieldMapIconScale # not-yet
 GetBattlegroundPoints # not-yet
 GetBestFlexRaidChoice # not-yet
 GetCurrentScaledResolution # not-yet
@@ -94,11 +92,9 @@ GetLootInfo # not-yet
 GetLootSourceInfo # not-yet
 GetMacroItem # not-yet
 GetMaxNumCUFProfiles # not-yet
-GetMaxRewardCurrencies # not-yet
 GetMaxTalentTier # not-yet
 GetModifiedClickAction # not-yet
 GetMonitorAspectRatio # not-yet
-GetNumBattlefieldVehicles # not-yet
 GetNumComparisonCompletedAchievements # not-yet
 GetNumFlexRaidDungeons # not-yet
 GetNumGuildTradeSkill # not-yet
@@ -183,7 +179,6 @@ SetGamePadFreeLook # not-yet
 SetGuildMemberRank # not-yet
 SetGuildTradeSkillCategoryFilter # not-yet
 SetGuildTradeSkillItemNameFilter # not-yet
-SetLFGComment # not-yet
 SetLootPortrait # not-yet
 SetMacroItem # not-yet
 SetMacroSpell # not-yet

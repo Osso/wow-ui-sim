@@ -1209,6 +1209,8 @@ fn register_lfd_dungeon_info_globals(lua: &mut rilua::Lua) -> crate::Result<()> 
 
 fn register_lfd_choice_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetLFDChoiceOrder", get_lfd_choice_order)?;
+    #[cfg(any(modern_retail_api, feature = "client-wrath"))]
+    LuaApiMut::register_function(lua, "SetLFGComment", queue::set_lfg_comment)?;
     LuaApiMut::register_function(lua, "GetNumRandomDungeons", get_num_random_dungeons)?;
     LuaApiMut::register_function(lua, "GetLFGRandomDungeonInfo", get_lfg_random_dungeon_info)?;
     LuaApiMut::register_function(lua, "GetNumRFDungeons", get_num_rf_dungeons)?;

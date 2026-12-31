@@ -78,6 +78,7 @@ Of Retail, PTR and Forever. The signatures are VERIFIED (API documentation); eac
 - [ ] `C_Spell.GetAuraStatChanges(spellID)` gives the fixed aura amounts of the `SpellEffect` table: health, a list of `{powerType, amount}`, and the largest change of a stat or the attack power, the crit percent and the melee hit chance taken (nil without such an aura). The scenario character block of PTR shows them.
 - [ ] `C_ReportSystem.CanReportPlayerForLanguage` answers as `CanReportPlayer`.
 - [ ] Without the service or the state behind them, these calls only read their arguments: `ReportBug`, `ReportSuggestion`, `OutageDetected`, `OpeningCinematic`, `Stuck`, `C_ReportSystem.ReportStuckInCombat`, `C_Club.SetCommunityID`, `C_Item.EndRefund`, `C_Traits.TalentTestUnlearnSpells`, the four cache calls of `C_ClubFinder`, `C_ChallengeMode.GetGuildLeaders`, `C_CovenantPreview.GetCovenantInfoForPlayerChoiceResponseID`, `C_PvP.GetGlobalPvpScalingInfoForSpecID`, `GetEventTime`. `GetCurrentEventID` gives nil, `C_CatalogShop.BulkPurchaseProducts` false and `GetAvailableTransmogRaceInfos` an empty table.
+- [ ] No stock file calls these globals, which the clients still have (VERIFIED: wowless lists). INFERRED from the Classic and Wrath clients: `CanJoinBattlefieldAsGroup()` is false without a battlemaster, `GetNumBattlefieldVehicles()` counts the vehicles on the map of the player, `GetBattlefieldMapIconScale()` is 1, `GetMaxRewardCurrencies()` is 4, and `SetLFGComment(text)` sets the comment of `GetLFGInfoServer`.
 
 ## Known gaps
 
