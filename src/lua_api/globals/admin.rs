@@ -264,8 +264,9 @@ fn register_admin_client_metrics(builder: TableBuilder) -> LuaResult<TableBuilde
     super::real::unit_power_bars::register_admin(builder)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 fn register_admin_chat_info(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = crate::c_api::c_chat_info::register_language_admin(builder)?;
     crate::c_api::c_chat_info::register_cautionary_admin(builder)
 }

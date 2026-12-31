@@ -9,7 +9,6 @@ use rilua::runtime_error;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod emotes;
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
@@ -22,6 +21,11 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     }
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     register_modern_chat_members(state, namespace)?;
+    #[cfg(not(feature = "client-wrath"))]
+    register_chat_requests(state, namespace)?;
+    // 3.3.5 has the emote request as a global.
+    #[cfg(feature = "client-wrath")]
+    table_set_rust_fn_static(state, state.global, "DoEmote", emotes::do_emote)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     table_set_rust_fn_static(state, namespace, "IsLoggingChat", is_logging_chat)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -29,7 +33,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(classic_client_api)]
     table_set_rust_fn_static(state, namespace, "ReportServerLag", report_server_lag)?;
     // Forever 70707 ChatInfoDocumentation.lua:485 declares the same expression arguments.
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     super::chat_expressions::register(state)?;
     Ok(())
 }
@@ -46,8 +50,6 @@ fn register_modern_chat_members(
     namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
     super::default_zone_channels::register(state, namespace)?;
-    emotes::register(state, namespace)?;
-    register_chat_link_responses(state, namespace)?;
     table_set_rust_fn_static(
         state,
         namespace,
@@ -59,8 +61,18 @@ fn register_modern_chat_members(
         namespace,
         "CanPlayerSpeakLanguage",
         can_speak_language,
-    )?;
-    // ChatInfoDocumentation.lua:11 in both profiles; R88h199 verifies separate state.
+    )
+}
+
+/// The requests of a chat line, which every client but 3.3.5 declares.
+#[cfg(not(feature = "client-wrath"))]
+fn register_chat_requests(
+    state: &mut LuaState,
+    namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    emotes::register(state, namespace)?;
+    register_chat_link_responses(state, namespace)?;
+    // ChatInfoDocumentation.lua:11 in both modern profiles; R88h199 verifies separate state.
     table_set_rust_fn_static(
         state,
         namespace,
@@ -91,7 +103,7 @@ fn request_can_whisper(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 fn outgoing_addon_chat_restricted(state: &mut LuaState) -> LuaResult<u32> {
     let restricted = borrow_state(state)?.outgoing_addon_chat_restricted;
     state.push(Val::Bool(restricted));
@@ -112,7 +124,7 @@ fn register_chat_channel_roster(
     )
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 fn register_chat_link_responses(
     state: &mut LuaState,
     namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
@@ -132,17 +144,17 @@ fn register_chat_link_responses(
     )
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 fn drop_cautionary(state: &mut LuaState) -> LuaResult<u32> {
     respond_to_cautionary(state, false)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 fn confirm_cautionary(state: &mut LuaState) -> LuaResult<u32> {
     respond_to_cautionary(state, true)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 fn respond_to_cautionary(state: &mut LuaState, confirm: bool) -> LuaResult<u32> {
     use crate::lua_bridge::FromStack;
     let id = i64::from_stack(state, 1)?;
@@ -154,7 +166,7 @@ fn respond_to_cautionary(state: &mut LuaState, confirm: bool) -> LuaResult<u32> 
     Ok(0)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) fn register_cautionary_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
@@ -163,7 +175,7 @@ pub(crate) fn register_cautionary_admin(
         .set_function("GetCautionaryChatMessageResponse", get_cautionary_response)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 fn set_cautionary_pending(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::FromStack;
     let id = i64::from_stack(state, 1)?;
@@ -173,7 +185,7 @@ fn set_cautionary_pending(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 fn get_cautionary_response(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::FromStack;
     let id = i64::from_stack(state, 1)?;

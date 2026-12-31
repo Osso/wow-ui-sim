@@ -21,7 +21,6 @@ static GLOBAL_NIL_STUBS: &[&str] = &[
     "CollapseSkillHeader",
     "ConfirmBossEmote",
     "DismissSummon",
-    "DoEmote",
     "ExpandSkillHeader",
     "ForceTaint",
     "DropCursorMoney",

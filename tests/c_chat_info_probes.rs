@@ -6,7 +6,7 @@ fn env() -> WowLuaEnv {
 
 #[cfg(not(feature = "client-wrath"))]
 #[test]
-fn chat_info_temporary_defaults_are_available() {
+fn chat_info_requests_answer_without_supplied_state() {
     let env = env();
     let result: String = env
         .eval(
@@ -28,7 +28,7 @@ fn chat_info_temporary_defaults_are_available() {
             return "ok"
             "#,
         )
-        .expect("C_ChatInfo temporary defaults should be callable");
+        .expect("C_ChatInfo requests should be callable");
     assert_eq!(result, "ok");
 }
 

@@ -472,6 +472,27 @@ fn an_unknown_command_gives_help_in_the_chat_edit_box_only() {
     );
 }
 
+/// `FrameXML/ChatFrame.lua:4089` gives the token and the rest of the line to `DoEmote`.
+#[test]
+fn an_emote_command_shows_its_text_in_the_chat_window() {
+    let env = macro_env();
+    run(
+        &env,
+        r#"
+        local shown = {}
+        local watcher = CreateFrame("Frame")
+        watcher:RegisterEvent("CHAT_MSG_TEXT_EMOTE")
+        watcher:SetScript("OnEvent", function(_, _, text) shown[#shown + 1] = text end)
+        for _, command in ipairs({"/wave", "/dance"}) do
+            ChatFrame1EditBox:SetText(command)
+            ChatEdit_SendText(ChatFrame1EditBox)
+        end
+        assert(table.concat(shown, " ") == "You wave. You dance.", table.concat(shown, " "))
+        assert(#errors == 0 and #chat == 0, errors[1])
+        "#,
+    );
+}
+
 #[test]
 fn a_tainted_caller_sends_no_line() {
     let env = macro_env();

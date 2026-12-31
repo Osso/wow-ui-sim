@@ -109,15 +109,10 @@ fn test_startup_bootstrap_namespaces_exist() {
         .unwrap();
 
     assert_eq!(chat_ty, "function");
-    let expected_message = if cfg!(any(
-        feature = "retail-12-0-5",
-        feature = "client-wowforever"
-    )) {
+    assert_eq!(
+        replaced_message,
         "|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_1:0|t hello"
-    } else {
-        "{rt1} hello"
-    };
-    assert_eq!(replaced_message, expected_message);
+    );
     assert!(!chat_restricted);
     assert_eq!(nav_ty, "function");
     assert_eq!(nav_distance, 0);

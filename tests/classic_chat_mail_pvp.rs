@@ -57,6 +57,28 @@ fn reserved_chat_windows_disable_the_new_window_row() {
     assert_no_lua_errors(&env);
 }
 
+/// The original edit box sends the emote, and the original frame changes the icon words.
+#[test]
+fn an_emote_and_an_icon_word_reach_the_chat_window() {
+    let env = classic_env();
+    env.exec(
+        r#"
+        local function lastLine() return (ChatFrame1:GetMessageInfo(ChatFrame1:GetNumMessages())) end
+        for command, line in pairs({['/wave'] = 'You wave.', ['/dance'] = 'You dance.'}) do
+            ChatFrameUtil.OpenChat(command, ChatFrame1)
+            local edit = assert(ChatFrameUtil.GetActiveWindow())
+            edit:SetText(command)
+            edit:GetScript('OnEnterPressed')(edit)
+            assert(lastLine():find(line, 1, true), lastLine())
+        end
+        A_Admin.FireEvent('CHAT_MSG_SAY', '{star} first', 'Someone', '', '', '', '', 0, 0, '', 0, 1)
+        assert(lastLine():find('UI-RaidTargetingIcon_1:0|t first', 1, true), lastLine())
+        "#,
+    )
+    .unwrap();
+    assert_no_lua_errors(&env);
+}
+
 #[test]
 fn open_all_mail_takes_the_money_and_items_of_two_letters() {
     let env = classic_env();

@@ -304,7 +304,7 @@ pub struct SimState {
     #[cfg(not(feature = "client-wrath"))]
     pub(crate) censored_chat_lines: HashSet<i64>,
     /// Supplied confirmation IDs: None = pending, Some(true) = confirm, Some(false) = drop.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub(crate) cautionary_chat_messages: HashMap<i64, Option<bool>>,
     /// Host-observed chat language eligibility keyed by language ID.
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -313,7 +313,7 @@ pub struct SimState {
         crate::c_api::chat_channel_observations::ChannelObservations,
     pub(crate) retained_chat_lines:
         HashMap<i64, crate::c_api::retained_chat_lines::RetainedChatLine>,
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub chat_expression_inputs: crate::c_api::chat_expressions::ChatExpressionInputs,
     /// C_PartyInfo restriction enum input; None (0) is an inferred simulator default.
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
