@@ -342,6 +342,8 @@ winresource = "0.1"
 
 [patch.crates-io]
 iced_wgpu = { path = "iced-wgpu-patched" }
+# The system pointer with a picture of the game (docs/specs/cursor-overlay.md).
+iced_winit = { path = "iced-winit-patched" }
 # The line break rule of the client (docs/specs/fontstring-letter-steps.md).
 unicode-linebreak = { path = "crates/unicode-linebreak" }
 

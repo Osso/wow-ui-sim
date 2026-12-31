@@ -74,9 +74,9 @@ directory.
 - Source: https://github.com/axelf4/unicode-linebreak, by Axel Forsman.
 - Changed: `linebreaks` in `src/lib.rs` breaks lines as the WoW client does; `src/tables.rs` is only formatted again.
 
-## iced_wgpu
+## iced_wgpu and iced_winit
 
-- Files: `iced-wgpu-patched`, a modified copy of version 0.14.0.
+- Files: `iced-wgpu-patched` and `iced-winit-patched`, modified copies of version 0.14.0.
 - Source: https://github.com/iced-rs/iced. License: MIT:
 
 ```text

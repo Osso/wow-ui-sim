@@ -27,12 +27,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /build
 
 # Copy dependency manifests first so Docker can cache the dep-fetch layer.
-# iced-wgpu-patched/ is a [patch.crates-io] override and must be present
+# iced-wgpu-patched/ and iced-winit-patched/ are [patch.crates-io] overrides and must be present
 # before `cargo fetch` or any build step.
 COPY Cargo.toml Cargo.lock ./
 # Published binaries use the portable CI config, never local target-cpu=native.
 COPY .cargo/config.ci.toml .cargo/config.toml
 COPY iced-wgpu-patched/ iced-wgpu-patched/
+COPY iced-winit-patched/ iced-winit-patched/
 COPY iced-dynamic/ iced-dynamic/
 COPY xtask/ xtask/
 # Cargo resolves all workspace/path dependencies even for binary-only builds.
