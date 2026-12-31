@@ -208,11 +208,11 @@ fn markup_segments_and_shapeshift_parent_survive_color_collection() {
         markup_form(32223, "Plain |cff00ff00Green|r End"),
     ]);
     let modern = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr);
-    // The name has one color, or one for each segment. Retail, PTR and Forever: one more color
-    // for the empty entry of the costs and the range (answer 401).
+    // The name has one color, or one for each segment; Forever has both. Retail, PTR and Forever: one
+    // more color for the empty entry of the costs and the range (answer 401).
     let colors = match ACTIVE {
         ClientProfile::Retail | ClientProfile::Ptr => 2,
-        ClientProfile::WowForever => 4,
+        ClientProfile::WowForever => 5,
         _ => 3,
     };
     env.exec(&format!(

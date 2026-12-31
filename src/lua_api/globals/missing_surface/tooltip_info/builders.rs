@@ -24,7 +24,7 @@ use crate::c_api::item_spell::{equip_location_token, equipped_from_bag_item};
 use crate::c_api::item_spell::{item_link_for_id, item_link_for_parsed};
 use crate::c_api::socket_types::socket_rows;
 use crate::c_api::weapon_enchants::WeaponEnchant;
-use crate::client_profile::ACTIVE;
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::item_values::{ValueLine, damage_and_armor_lines, item_values, resistance_lines};
 use crate::items;
 use crate::lua_api::frame::methods::widgets::tooltip::text_markup::{
@@ -140,9 +140,7 @@ pub(super) fn push_tooltip_line(
 }
 
 fn publish_modern_line(state: &mut LuaState, line: Val, text: &str, rgb: Option<(f64, f64, f64)>) {
-    let rgb = rgb
-        .or_else(|| client_color(state, b"NORMAL_FONT_COLOR"))
-        .unwrap_or((1.0, 0.82, 0.0));
+    let rgb = rgb.unwrap_or_else(|| normal_color(state));
     let color = color_table(state, rgb.0, rgb.1, rgb.2, 1.0);
     crate::c_api::tooltip_data::publish_rgb(state, color, rgb);
     crate::c_api::tooltip_data::publish_side(state, line, false, Some(text), color);
@@ -152,14 +150,31 @@ fn publish_legacy_line(state: &mut LuaState, line: Val, text: &str, rgb: Option<
     let parsed = tooltip_line_text_and_color(state, text, rgb);
     let left_text_val = create_string(state, &parsed.text);
     table_set(state, line, "leftText", left_text_val);
-    if let Some((r, g, b)) = parsed.color {
-        let color = color_table(state, r, g, b, 1.0);
-        table_set(state, line, "leftColor", color);
-    }
+    publish_legacy_color(state, line, "leftColor", parsed.color);
     if !parsed.segments.is_empty() {
         let segments = color_segment_table(state, parsed.segments);
         table_set(state, line, "leftColorSegments", segments);
     }
+}
+
+/// INFERRED for Forever: each text has a color, because the stock `Blizzard_PerksProgramElements.lua:920`
+/// reads `leftColor` without a check.
+pub(super) fn publish_legacy_color(
+    state: &mut LuaState,
+    line: Val,
+    field: &'static str,
+    rgb: Option<(f64, f64, f64)>,
+) {
+    let has_default = ACTIVE == ClientProfile::WowForever;
+    let Some((r, g, b)) = rgb.or_else(|| has_default.then(|| normal_color(state))) else {
+        return;
+    };
+    let color = color_table(state, r, g, b, 1.0);
+    table_set(state, line, field, color);
+}
+
+pub(super) fn normal_color(state: &mut LuaState) -> (f64, f64, f64) {
+    client_color_or_fallback(state, b"NORMAL_FONT_COLOR", (1.0, 0.82, 0.0))
 }
 
 pub(super) fn uses_modern_tooltip_data() -> bool {
@@ -180,9 +195,7 @@ fn remap_line_type(
     color: Option<(f64, f64, f64)>,
     alpha: f64,
 ) -> f64 {
-    if !uses_modern_tooltip_data()
-        && crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever
-    {
+    if !uses_modern_tooltip_data() && ACTIVE != ClientProfile::WowForever {
         return line_type;
     }
     let rgba = color.map(|(r, g, b)| (r, g, b, alpha));
