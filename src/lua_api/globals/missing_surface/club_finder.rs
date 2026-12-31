@@ -417,7 +417,7 @@ fn get_club_finder_disable_reason(state: &mut LuaState) -> LuaResult<u32> {
         let sim = borrow_state(state)?;
         if sim.social_restrictions.is_muted {
             Some(CLUB_FINDER_DISABLE_REASON_MUTED)
-        } else if sim.social_restrictions.silenced() || sim.social_restrictions.is_squelched {
+        } else if sim.social_restrictions.is_silenced || sim.social_restrictions.is_squelched {
             Some(CLUB_FINDER_DISABLE_REASON_SILENCED)
         } else if sim.account_type.is_veteran_trial() {
             Some(CLUB_FINDER_DISABLE_REASON_VETERAN_TRIAL)

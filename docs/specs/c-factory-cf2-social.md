@@ -31,7 +31,7 @@ The scenario fixture uses existing `LfdDungeonInfo` records (`subtype_id = 4`, t
 - `src/c_api/club_model.rs` — existing club/invitation state; incoming-self semantics await native evidence.
 - `src/lua_api/game_data.rs` — existing party member levels.
 - `src/lua_api/globals/battlefield_lfg_probes.rs` — existing dungeon projection; scenario catalog functions currently return empty placeholders. Replacement modeled behavior belongs in `src/c_api/`.
-- `src/lua_api/workarounds/temporary/social_service_defaults.rs` — documents absent authoritative social/LFG capability snapshots; not evidence for new native defaults.
+- `src/lua_api/workarounds/temporary/social_service_defaults.rs` — the remaining Classic Dungeon Finder default.
 
 ## Tests asserting this spec
 

@@ -411,7 +411,7 @@ const RECENTLY_MOVED_BOOTSTRAP_FALLBACKS: &[BootstrapFallbackOwner] = &[
     ("function IsInJailersTower", "Rust Torghast state surface"),
     (
         "function IsInventoryItemProfessionBag",
-        "temporary inventory query workaround",
+        "Rust global observations",
     ),
     (
         "function SetItemButtonTexture",
@@ -482,10 +482,7 @@ const RECENTLY_MOVED_BOOTSTRAP_FALLBACKS: &[BootstrapFallbackOwner] = &[
     ("function IsTrialAccount", "Rust account-type API"),
     ("function IsRestrictedAccount", "Rust account-type API"),
     ("function IsVeteranTrialAccount", "Rust account-type API"),
-    (
-        "function IsAccountSecured",
-        "temporary client-info workaround",
-    ),
+    ("function IsAccountSecured", "Rust global observations"),
     (
         "function GetFileStreamingStatus",
         "temporary client-info workaround",

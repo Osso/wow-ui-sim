@@ -270,7 +270,7 @@ fn debug_environment_defaults_are_not_runtime_bootstrap_fallbacks() {
 }
 
 #[test]
-fn client_info_defaults_are_not_runtime_bootstrap_fallbacks() {
+fn client_info_queries_are_not_runtime_bootstrap_fallbacks() {
     let bootstrap = include_str!("../src/lua_api/env_init/runtime_surface_bootstrap.lua");
 
     for symbol in [

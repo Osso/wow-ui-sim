@@ -79,7 +79,7 @@ The [historical failing Wrath startup inventory](../baselines/README.md#wrath-lu
 - `src/asset_resolver_config.rs` — profile-to-CASC-product mapping (`client-ptr` uses `wowxptr`; Forever uses `wowf`).
 - `data/blizzard-ui-files/wowforever.txt` — Forever manifest generated from `/home/osso/.cache/wow-ui-sim/wow-ui-source/forever`; source branch `forever` and runtime cache profile `wowforever` are intentionally distinct.
 - `src/blizzard_ui_sync/pinned.rs` — reads the pinned PTR version/build identity.
-- `src/lua_api/workarounds/temporary/client_info_defaults.rs` — exposes the modeled `GetBuildInfo()` identity.
+- `src/lua_api/globals/real/build_info.rs` — exposes the modeled `GetBuildInfo()` identity.
 - `src/ptr/strict_removals.lua` — PTR-only post-startup removals, including `C_RecruitAFriend.IsEnabled`.
 - `src/lua_api/globals/strings/mod.rs` — epoch-gated retail string registration.
 - `src/lua_api/globals/enum_data/addon_system.rs` and `src/lua_api/env_init/enums.rs` — CurioRarity values and profile-specific metadata.

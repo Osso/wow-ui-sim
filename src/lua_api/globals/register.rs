@@ -97,7 +97,6 @@ fn register_bootstrap_client_globals(
 ) -> crate::Result<()> {
     super::strings::register_all_ui_strings_for_screen(lua, screen_kind)?;
     super::real::build_info::register(lua)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::real::client_info::register_all(lua)?;
     #[cfg(any(modern_retail_api, classic_client_api))]
     crate::lua_api::workarounds::permanent::absent_client_services::register(lua)?;
@@ -677,8 +676,6 @@ fn register_bank_stable_and_auction_globals(lua: &mut rilua::Lua) -> crate::Resu
     #[cfg(classic_client_api)]
     super::real::classic_pet_stable::register(lua)?;
     super::real::legacy_auction::register_all(lua)?;
-    #[cfg(feature = "client-mists")]
-    super::bank_storage_verbs::register_c_guild_bank(lua.state_mut())?;
     Ok(())
 }
 

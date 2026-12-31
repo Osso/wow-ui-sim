@@ -1,5 +1,6 @@
 //! Explicit host observations for client, session, player and presentation status.
 //! Empty inputs do not assert native login defaults or determine native policy.
+#[cfg(not(feature = "client-wrath"))]
 use super::expansion_display::ExpansionDisplayRecord;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_bridge::{FromStack, TableBuilder};
@@ -30,11 +31,9 @@ pub(crate) struct GlobalObservations {
     native_realm_id: u32,
     show_expansion_upgrade_banner: bool,
     max_warband_group_count: Option<u32>,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     upgrade_expansion_level: Option<u32>,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     expansion_display_records: Option<Vec<ExpansionDisplayRecord>>,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     os_locale: String,
     parental_kick_seconds: Option<f64>,
     taxi_benchmark_mode: bool,
@@ -43,17 +42,10 @@ pub(crate) struct GlobalObservations {
     account_secured: Option<bool>,
     play_time_status: PlayTimeStatus,
     billing_time_rested: u32,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     played_seconds: Option<(u32, u32)>,
     special_splash_screen: bool,
     splash_frame_allowed: bool,
-    #[cfg(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever"
-    ))]
     character_newly_boosted: bool,
-    #[cfg(modern_retail_api)]
     pub(crate) party_lfg_backfill_allowed: bool,
     cpu_bound: Option<bool>,
     pvp_gear_stat_rules: bool,
@@ -62,15 +54,17 @@ pub(crate) struct GlobalObservations {
     #[cfg(feature = "retail-12-1-5")]
     lfd_role_restrictions: std::collections::BTreeMap<u32, [bool; 3]>,
     /// INFERRED R88h114: item IDs with supplied profession-bag classification.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     profession_bag_item_ids: BTreeSet<u32>,
+    #[cfg(modern_retail_api)]
     platform_handheld: bool,
+    #[cfg(modern_retail_api)]
     display_raid_roles_in_social_frame: bool,
     /// INFERRED session-local preference (LocalizationDocumentation.lua:140,164).
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     european_numbers: bool,
 }
 
+#[cfg(modern_retail_api)]
 impl GlobalObservations {
     /// What `CanDualWield` returns.
     pub(crate) fn allows_dual_wield(&self) -> bool {
@@ -78,6 +72,7 @@ impl GlobalObservations {
     }
 }
 
+#[cfg(not(feature = "client-wrath"))]
 impl GlobalObservations {
     /// The display catalog that replaces the client's records.
     pub(super) fn expansion_display_records(&self) -> Option<&[ExpansionDisplayRecord]> {
@@ -87,7 +82,6 @@ impl GlobalObservations {
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = builder.set_function("SetGlobalObservations", supply)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = builder.set_function("SetTimePlayed", set_time_played)?;
     Ok(builder)
 }
@@ -111,96 +105,182 @@ fn supply(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-const QUERIES: &[(&str, RustFn)] = &[
+/// The clients whose published API list has a query. Wrath: the 3.3.5 stock files call it.
+#[derive(Clone, Copy)]
+enum Clients {
+    All,
+    AllButWrath,
+    Modern,
+}
+
+impl Clients {
+    fn includes_active(self) -> bool {
+        match self {
+            Self::All => true,
+            Self::AllButWrath => !cfg!(feature = "client-wrath"),
+            Self::Modern => cfg!(modern_retail_api),
+        }
+    }
+}
+
+const QUERIES: &[(Clients, &str, RustFn)] = &[
     // Retail PlayerScriptDocumentation.lua:46; Forever PlayerScriptDocumentation.lua:46.
-    ("CanDualWield", dual_wield_allowed),
+    (Clients::AllButWrath, "CanDualWield", dual_wield_allowed),
     // Retail PlayerScriptDocumentation.lua:1398, SystemDocumentation.lua:178.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    ("RequestTimePlayed", request_time_played),
+    (Clients::All, "RequestTimePlayed", request_time_played),
     // Retail PlayerScriptDocumentation.lua:979; Forever PlayerScriptDocumentation.lua:1186.
-    ("HasDualWieldPenalty", dual_wield_penalty),
+    (
+        Clients::AllButWrath,
+        "HasDualWieldPenalty",
+        dual_wield_penalty,
+    ),
     // Retail PlayerScriptDocumentation.lua:997; Forever PlayerScriptDocumentation.lua:1204.
-    ("HasIgnoreDualWieldWeapon", ignore_dual_wield_weapon),
+    (
+        Clients::AllButWrath,
+        "HasIgnoreDualWieldWeapon",
+        ignore_dual_wield_weapon,
+    ),
     // Retail InstanceDocumentation.lua:36; Forever InstanceDocumentation.lua:36.
-    ("CanShowResetInstances", show_reset_instances),
+    (
+        Clients::AllButWrath,
+        "CanShowResetInstances",
+        show_reset_instances,
+    ),
     // Retail and Forever InstanceDocumentation.lua:21.
-    ("CanMapChangeDifficulty", can_change_map_difficulty),
+    (
+        Clients::AllButWrath,
+        "CanMapChangeDifficulty",
+        can_change_map_difficulty,
+    ),
     // Retail ConsoleDocumentation.lua:92; Forever ConsoleDocumentation.lua:92.
-    ("ConsoleIsActive", console_active),
+    (Clients::Modern, "ConsoleIsActive", console_active),
     // Retail PlayerScriptDocumentation.lua:442; Forever PlayerScriptDocumentation.lua:543.
-    ("GetJailersTowerLevel", jailers_tower_level),
+    (Clients::Modern, "GetJailersTowerLevel", jailers_tower_level),
     // Retail ConnectionDocumentation.lua:22; Forever ConnectionDocumentation.lua:22.
-    ("GetNativeRealmID", native_realm_id),
+    (Clients::AllButWrath, "GetNativeRealmID", native_realm_id),
     // Retail ConnectionDocumentation.lua:60; Forever ConnectionDocumentation.lua:60.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    ("GetRealmID", get_realm_id),
+    (Clients::AllButWrath, "GetRealmID", get_realm_id),
     // Retail/Forever LocalizationDocumentation.lua:140,164.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    ("IsEuropeanNumbers", is_european_numbers),
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    ("SetEuropeanNumbers", set_european_numbers),
+    (
+        Clients::AllButWrath,
+        "IsEuropeanNumbers",
+        is_european_numbers,
+    ),
+    (
+        Clients::AllButWrath,
+        "SetEuropeanNumbers",
+        set_european_numbers,
+    ),
     // Undeclared in generated tables; Retail/Forever CharacterSelectList.lua:10/12.
-    ("GetMaxWarbandGroupCount", query_max_warband_group_count),
+    (
+        Clients::Modern,
+        "GetMaxWarbandGroupCount",
+        query_max_warband_group_count,
+    ),
     // Retail ExpansionDocumentation.lua:176; Forever:185.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    ("GetUpgradeExpansionLevel", query_upgrade_expansion_level),
+    (
+        Clients::Modern,
+        "GetUpgradeExpansionLevel",
+        query_upgrade_expansion_level,
+    ),
     // Retail ExpansionDocumentation.lua:232; Forever:241.
     (
+        Clients::Modern,
         "ShouldShowExpansionUpgradeBanner",
         should_show_expansion_upgrade_banner,
     ),
     // Retail LocaleDocumentation.lua:58; Forever LocaleDocumentation.lua:58.
-    ("GetOSLocale", os_locale),
+    (Clients::AllButWrath, "GetOSLocale", os_locale),
     // Retail ParentalControlsDocumentation.lua:10; Forever ParentalControlsDocumentation.lua:10.
-    ("GetSecondsUntilParentalControlsKick", parental_kick_seconds),
+    (
+        Clients::AllButWrath,
+        "GetSecondsUntilParentalControlsKick",
+        parental_kick_seconds,
+    ),
     // Retail PlayerScriptDocumentation.lua:936; Forever PlayerScriptDocumentation.lua:1143.
-    ("GetTaxiBenchmarkMode", taxi_benchmark_mode),
+    (
+        Clients::AllButWrath,
+        "GetTaxiBenchmarkMode",
+        taxi_benchmark_mode,
+    ),
     // Retail PlayerScriptDocumentation.lua:1503; Forever :1719–1727.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    ("SetTaxiBenchmarkMode", set_taxi_benchmark_mode),
+    (
+        Clients::AllButWrath,
+        "SetTaxiBenchmarkMode",
+        set_taxi_benchmark_mode,
+    ),
     // Retail DebugToggleDocumentation.lua:10; Forever DebugToggleDocumentation.lua:10.
-    ("IsCollisionEnabled", collision_enabled),
+    (Clients::Modern, "IsCollisionEnabled", collision_enabled),
     // Retail ConnectionDocumentation.lua:78; Forever ConnectionDocumentation.lua:78.
-    ("IsOnTournamentRealm", tournament_realm),
+    (
+        Clients::AllButWrath,
+        "IsOnTournamentRealm",
+        tournament_realm,
+    ),
     // Retail PlayerScriptDocumentation.lua:1045; Forever:1252.
-    ("IsAccountSecured", account_secured),
+    (Clients::AllButWrath, "IsAccountSecured", account_secured),
     // Undeclared in generated documentation; Retail Blizzard_ActionBar/Mainline/StatusTrackingManagerOverrides.lua:29,
     // Forever Blizzard_StatusTrackingBar/Mainline/StatusTrackingManagerOverrides.lua:29.
-    ("HasArtifactEquipped", has_artifact_equipped),
+    (
+        Clients::Modern,
+        "HasArtifactEquipped",
+        has_artifact_equipped,
+    ),
     // Retail PlayerScriptDocumentation.lua:1319; Forever:1526.
-    ("PartialPlayTime", partial_play_time),
+    (Clients::All, "PartialPlayTime", partial_play_time),
     // Retail PlayerScriptDocumentation.lua:1300; Forever:1507.
-    ("NoPlayTime", no_play_time),
+    (Clients::All, "NoPlayTime", no_play_time),
     // Retail and Forever ClientDocumentation.lua:20.
-    ("GetBillingTimeRested", billing_time_rested),
+    (Clients::All, "GetBillingTimeRested", billing_time_rested),
     // Retail PlayerScriptDocumentation.lua:1522; Forever PlayerScriptDocumentation.lua:1756.
-    ("ShouldShowSpecialSplashScreen", special_splash_screen),
+    (
+        Clients::Modern,
+        "ShouldShowSpecialSplashScreen",
+        special_splash_screen,
+    ),
     // Retail PlayerScriptDocumentation.lua:1574; Forever PlayerScriptDocumentation.lua:1808.
-    ("SplashFrameCanBeShown", splash_frame_allowed),
+    (
+        Clients::Modern,
+        "SplashFrameCanBeShown",
+        splash_frame_allowed,
+    ),
     // Retail/Forever/PTR PlayerScriptDocumentation.lua:1072/1279/1289.
-    #[cfg(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever"
-    ))]
-    ("IsCharacterNewlyBoosted", character_newly_boosted),
+    (
+        Clients::Modern,
+        "IsCharacterNewlyBoosted",
+        character_newly_boosted,
+    ),
     // Undeclared: Retail/PTR Blizzard_GroupFinder/Shared/LFGFrame.lua:179/178.
-    #[cfg(modern_retail_api)]
-    ("CanPartyLFGBackfill", party_lfg_backfill_allowed),
+    (
+        Clients::Modern,
+        "CanPartyLFGBackfill",
+        party_lfg_backfill_allowed,
+    ),
     // Retail and Forever ClientDocumentation.lua:53.
-    ("IsCpuBound", cpu_bound),
+    (Clients::AllButWrath, "IsCpuBound", cpu_bound),
     // Retail PlayerScriptDocumentation.lua:578; Forever:699.
-    ("GetPVPGearStatRules", pvp_gear_stat_rules),
+    (Clients::Modern, "GetPVPGearStatRules", pvp_gear_stat_rules),
     // Retail PlayerScriptDocumentation.lua:1513; Forever:1747.
-    ("ShouldShowIslandsWeeklyPOI", show_islands_weekly_poi),
+    (
+        Clients::Modern,
+        "ShouldShowIslandsWeeklyPOI",
+        show_islands_weekly_poi,
+    ),
     // Retail and Forever InstanceDocumentation.lua:10.
-    ("CanChangePlayerDifficulty", player_difficulty_change),
+    (
+        Clients::All,
+        "CanChangePlayerDifficulty",
+        player_difficulty_change,
+    ),
     // Undeclared: the bag buttons and bag windows of all clients but Wrath read it.
     #[cfg(not(feature = "client-wrath"))]
     (
+        Clients::AllButWrath,
         "IsInventoryItemProfessionBag",
         is_inventory_item_profession_bag,
     ),
+    // URLDocumentation.lua:21.
+    (Clients::AllButWrath, "LoadURLIndex", load_url_index),
 ];
 
 #[cfg(modern_retail_api)]
@@ -224,7 +304,7 @@ fn show_story_raid_tooltip(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
-    for &(name, handler) in QUERIES {
+    for &(_, name, handler) in QUERIES.iter().filter(|row| row.0.includes_active()) {
         LuaApiMut::register_function(lua, name, handler)?;
     }
     #[cfg(modern_retail_api)]
@@ -237,18 +317,15 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
             LuaApiMut::register_function(lua, name, handler)?;
         }
     }
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    LuaApiMut::register_function(lua, "LoadURLIndex", load_url_index)?;
     Ok(())
 }
 
 // URLDocumentation.lua:21; INFERRED lookup in the supplied URL catalog.
 // R88h232 VERIFIED (70688): unsigned index and optional signed parameter.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn load_url_index(state: &mut LuaState) -> LuaResult<u32> {
     #[cfg(feature = "retail-12-1-5")]
     let index = u32::from_stack(state, 1)?;
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(not(feature = "retail-12-1-5"))]
     let index = i32::from_stack(state, 1)? as u32;
     let param = Option::<i32>::from_stack(state, 2)?;
     let mut sim = borrow_state_mut(state)?;
@@ -338,8 +415,12 @@ fn display_raid_roles(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn dual_wield_allowed(state: &mut LuaState) -> LuaResult<u32> {
-    let value = Val::Bool(borrow_state(state)?.global_observations.dual_wield_allowed);
-    state.push(value);
+    let allowed = {
+        let sim = borrow_state(state)?;
+        crate::c_api::item_spell::item_equip::dual_wield(&sim)
+            .unwrap_or(sim.global_observations.dual_wield_allowed)
+    };
+    state.push(Val::Bool(allowed));
     Ok(1)
 }
 
@@ -397,7 +478,6 @@ fn jailers_tower_level(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn native_realm_id(state: &mut LuaState) -> LuaResult<u32> {
     let value = Val::Num(f64::from(
         borrow_state(state)?.global_observations.native_realm_id,
@@ -407,7 +487,6 @@ fn native_realm_id(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // ConnectionDocumentation.lua:60 (Retail, Forever).
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_realm_id(state: &mut LuaState) -> LuaResult<u32> {
     let value = Val::Num(f64::from(
         borrow_state(state)?.global_observations.native_realm_id,
@@ -417,14 +496,12 @@ fn get_realm_id(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // LocalizationDocumentation.lua:140,164 (Retail, Forever).
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn is_european_numbers(state: &mut LuaState) -> LuaResult<u32> {
     let enabled = borrow_state(state)?.global_observations.european_numbers;
     state.push(Val::Bool(enabled));
     Ok(1)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_european_numbers(state: &mut LuaState) -> LuaResult<u32> {
     let enabled = bool::from_stack(state, 1)?;
     borrow_state_mut(state)?
@@ -433,7 +510,6 @@ fn set_european_numbers(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn query_upgrade_expansion_level(state: &mut LuaState) -> LuaResult<u32> {
     // INFERRED: retain the historical simulator scenario cap until supplied.
     const UNSUPPLIED_UPGRADE_CAP: u32 = 80;
@@ -479,7 +555,6 @@ fn taxi_benchmark_mode(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // INFERRED: update the local toggle, with no effect attributed to the second argument.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_taxi_benchmark_mode(state: &mut LuaState) -> LuaResult<u32> {
     let enabled = Option::<bool>::from_stack(state, 1)?.unwrap_or(false);
     borrow_state_mut(state)?
@@ -531,11 +606,6 @@ fn billing_time_rested(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-))]
 fn character_newly_boosted(state: &mut LuaState) -> LuaResult<u32> {
     let boosted = borrow_state(state)?
         .global_observations
@@ -544,7 +614,6 @@ fn character_newly_boosted(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(modern_retail_api)]
 fn party_lfg_backfill_allowed(state: &mut LuaState) -> LuaResult<u32> {
     let allowed = borrow_state(state)?
         .global_observations
@@ -579,7 +648,7 @@ fn splash_frame_allowed(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(test)]
+#[cfg(all(test, modern_retail_api))]
 const HOST_VALUES_1: &str = r#"
         A_Admin.SetGlobalObservations('{"dualWieldAllowed":true,"dualWieldPenalty":false,"ignoreDualWieldWeapon":true,"showResetInstances":true,"consoleActive":false,"jailersTowerLevel":7,"nativeRealmId":501}')
         assert(CanDualWield() == true)
@@ -607,7 +676,7 @@ const HOST_VALUES_1: &str = r#"
         assert(GetNativeRealmID() == 0)
     "#;
 
-#[cfg(test)]
+#[cfg(all(test, modern_retail_api))]
 #[test]
 fn global_observations_1_replace_host_values() {
     crate::lua_api::WowLuaEnv::new()
@@ -616,7 +685,7 @@ fn global_observations_1_replace_host_values() {
         .unwrap();
 }
 
-#[cfg(test)]
+#[cfg(all(test, modern_retail_api))]
 const HOST_VALUES_2: &str = r#"
         A_Admin.SetGlobalObservations('{"osLocale":"frFR","parentalKickSeconds":180.0,"taxiBenchmarkMode":true,"collisionEnabled":false,"tournamentRealm":true,"specialSplashScreen":false,"splashFrameAllowed":true}')
         assert(GetOSLocale() == "frFR")
@@ -644,7 +713,7 @@ const HOST_VALUES_2: &str = r#"
         assert(SplashFrameCanBeShown() == false)
     "#;
 
-#[cfg(test)]
+#[cfg(all(test, modern_retail_api))]
 #[test]
 fn global_observations_2_replace_host_values() {
     crate::lua_api::WowLuaEnv::new()
@@ -653,7 +722,7 @@ fn global_observations_2_replace_host_values() {
         .unwrap();
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(feature = "client-wrath")))]
 #[test]
 fn map_difficulty_observations_distinguish_map_and_current_selector() {
     crate::lua_api::WowLuaEnv::new().unwrap().exec(r#"
@@ -666,7 +735,7 @@ fn map_difficulty_observations_distinguish_map_and_current_selector() {
     "#).unwrap();
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(feature = "client-wrath")))]
 #[test]
 fn cpu_bound_observation_preserves_unknown() {
     crate::lua_api::WowLuaEnv::new()
@@ -684,7 +753,7 @@ fn cpu_bound_observation_preserves_unknown() {
         .unwrap();
 }
 
-#[cfg(test)]
+#[cfg(all(test, modern_retail_api))]
 #[test]
 fn pvp_gear_stat_rule_reads_supplied_result() {
     crate::lua_api::WowLuaEnv::new()
@@ -700,7 +769,7 @@ fn pvp_gear_stat_rule_reads_supplied_result() {
         .unwrap();
 }
 
-#[cfg(test)]
+#[cfg(all(test, modern_retail_api))]
 #[test]
 fn islands_weekly_poi_reads_supplied_result() {
     crate::lua_api::WowLuaEnv::new()
@@ -716,7 +785,7 @@ fn islands_weekly_poi_reads_supplied_result() {
         .unwrap();
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(feature = "client-wrath")))]
 #[test]
 fn player_difficulty_permission_preserves_independent_flags() {
     crate::lua_api::WowLuaEnv::new().unwrap().exec(r#"
@@ -735,7 +804,6 @@ fn player_difficulty_permission_preserves_independent_flags() {
 
 // INFERRED R88h123: the offline host completes a supplied request synchronously.
 // No response is manufactured before the host supplies played-time observations.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn request_time_played(state: &mut LuaState) -> LuaResult<u32> {
     let played = borrow_state(state)?.global_observations.played_seconds;
     if let Some((total, level)) = played {
@@ -748,7 +816,6 @@ fn request_time_played(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_time_played(state: &mut LuaState) -> LuaResult<u32> {
     let total = u32::from_stack(state, 1)?;
     let level = u32::from_stack(state, 2)?;

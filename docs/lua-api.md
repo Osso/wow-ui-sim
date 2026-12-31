@@ -231,7 +231,7 @@ patch_string_format
 `GetSessionTime()` is retail-only (`client-retail`) and returns elapsed numeric seconds from the existing `SimState.start_time` clock. Login/character-screen transitions retain its origin; a new client state starts fresh. `GetTime` is unchanged; shared simulator backing does not establish native uptime equivalence. See [4.3.4 clock model and bounded behavioral proof](wiki/investigations/patch-4-3-4-api-audit.md#coordinator-client-clock-model); native precision and warning-event delivery remain unproven.
 
 ### Build identity
-**File:** `src/lua_api/workarounds/temporary/client_info_defaults.rs`
+**File:** `src/lua_api/globals/real/build_info.rs`
 
 Only PTR `GetBuildInfo()` derives `12.1.5` / `69594` from the committed pinned `wowxptr` index and returns interface `120105`. Non-PTR builds retain temporary defaults: interface `120100` with `retail-12-1-0`, otherwise `120007`. The date and trailing slots remain temporary defaults, not verified PTR identity.
 

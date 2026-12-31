@@ -847,21 +847,6 @@ fn mythic_plus_cache_defaults_are_not_c_api_temporary_shims() {
 }
 
 #[test]
-fn spell_book_static_defaults_are_not_c_api_temporary_shims() {
-    let temporary_shims = c_api_temporary_shims_source();
-    let item_spell = include_str!("../src/c_api/item_spell/mod.rs");
-
-    assert!(
-        !temporary_shims.contains("c_spell_book_call_pet"),
-        "unmodeled C_SpellBook call-pet and deprecated spellbook defaults belong in lua_api::workarounds::temporary"
-    );
-    assert!(
-        !item_spell.contains("c_spell_book_call_pet"),
-        "C_SpellBook static defaults should not be wired through c_api item/spell registration"
-    );
-}
-
-#[test]
 fn spell_static_defaults_are_not_c_api_temporary_shims() {
     let temporary_shims = c_api_temporary_shims_source();
     let item_spell = include_str!("../src/c_api/item_spell/mod.rs");

@@ -259,7 +259,6 @@ fn register_admin_client_metrics(builder: TableBuilder) -> LuaResult<TableBuilde
     let builder = super::real::configuration_warnings::register_admin(builder)?;
     let builder = super::admin_currency_transfer::register_admin(builder)?;
     let builder = super::real::camera_fov_defaults::register_admin(builder)?;
-    let builder = super::real::global_observations::register_admin(builder)?;
     let builder = super::real::unit_observations::register_admin(builder)?;
     super::real::unit_power_bars::register_admin(builder)
 }
@@ -268,6 +267,7 @@ fn register_admin_client_metrics(builder: TableBuilder) -> LuaResult<TableBuilde
 fn register_admin_chat_info(builder: TableBuilder) -> LuaResult<TableBuilder> {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = crate::c_api::c_chat_info::register_language_admin(builder)?;
+    let builder = crate::c_api::chat_decoration::register_admin(builder)?;
     crate::c_api::c_chat_info::register_cautionary_admin(builder)
 }
 
@@ -383,7 +383,7 @@ fn register_admin_spell_services(builder: TableBuilder) -> LuaResult<TableBuilde
     let builder = crate::c_api::c_spell_book::register_admin(builder)?;
     #[cfg(not(feature = "client-wrath"))]
     let builder = crate::c_api::c_flyout::register_admin(builder)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     let builder = super::real::spell_flyout_legacy::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = crate::c_api::c_spell::register_ui_flags_admin(builder)?;
@@ -671,6 +671,7 @@ fn register_admin_social(builder: TableBuilder) -> LuaResult<TableBuilder> {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = crate::c_api::c_social_queue::register_admin(builder)?;
     let builder = crate::c_api::c_commentator::register_admin(builder)?;
+    let builder = super::real::global_observations::register_admin(builder)?;
     let builder = crate::c_api::c_social_restrictions::register_admin(builder)?;
     let builder = crate::c_api::c_report_system::register_admin(builder)?;
     let builder = crate::c_api::c_club::register_admin(builder)?;

@@ -9,11 +9,13 @@ M3 replaces observed social/group/chat/guild gaps exposed by [factory removal](c
 - [x] `A_Admin.SetGuildTabardMetadata(fileID?, style?)` accepts a complete pair of nonnegative u32 values, clears metadata when both are absent, and rejects invalid/partial updates without changing prior state. This is a simulator input contract, not a native setter.
 - [x] Replacing the legacy logo through `SetGuildEmblem` invalidates numeric metadata that cannot be derived from its filename. Legacy RGB/filename behavior remains intact.
 - [x] Other observed M3 members use existing backing state where available; otherwise only explicitly named temporary inactive-service contracts, each naming its missing backing system and retirement condition. No native policy is inferred from a method name.
-- [x] Non-Wrath documented social contracts use explicit simulator defaults until their backing services exist: no cross-faction roster, no silence restriction on legacy profiles, chat reception allowed, LFD/GroupFinder and LFG authentication unavailable. Mists preserves its existing guild-bank storage capability; other profiles report that unmodeled capability unavailable.
-- [x] PTR mentorship reports documented `None=0`, Recruit-a-Friend availability and PTR legacy friend mode are disabled, and language capability follows the existing explicit legacy language list. Forever friend-tag game-type capability is disabled. These are named temporary policies, not native defaults.
+- [x] All clients but Wrath read the same social restriction state: mute, silence, squelch, chat reception, the chat-disabled setting and its acknowledgement. Age verification and `IsFriendsDisabled` exist only on Retail and Forever.
+- [x] `C_PartyInfo.IsCrossFactionParty` reads the party members on all clients but Wrath. `C_GuildBank.IsGuildBankEnabled` is true on Retail, PTR and Mists. INFERRED: false on Forever, Era and Anniversary, whose content has no guild bank.
+- [x] Classic `C_LFGInfo.IsLFDEnabled` returns false until the Group Finder model has an availability input.
+- [x] PTR mentorship reports documented `None=0` without a supplied status, and Recruit-a-Friend availability and the legacy friend mode are disabled by default. These are simulator scenarios, not native defaults.
 - [x] Existing explicit methods, strict/retired surfaces and arbitrary-member nil behavior remain intact. Original startup assertions remain unchanged.
 
-- [x] On Retail and Forever, `A_Admin.SetSocialSilenced(bool)` supplies a separate silence observation. `C_SocialRestrictions.IsSilenced()` projects it without changing mute, squelch, or voice state. No event is synthesized. The native predicate distinction is VERIFIED (R88h148, 70688/70707); default false is the simulator unrestricted scenario, and upstream updates are UNKNOWN.
+- [x] On all clients but Wrath, `A_Admin.SetSocialSilenced(bool)` supplies a separate silence observation. `C_SocialRestrictions.IsSilenced()` projects it without changing mute, squelch, or voice state. No event is synthesized. The native predicate distinction is VERIFIED (R88h148, 70688/70707); default false is the simulator unrestricted scenario, and upstream updates are UNKNOWN.
 
 - [x] On Retail and Forever, `C_FriendList.IsLegacyFriendSystemEnabled()` reads the live Boolean client CVar `legacyFriendSystemEnabledClient` (registered default `0`); integer nonzero enables the mode. A missing friend-list manager returns zero results. **VERIFIED (R88h148, 70688/70707):** setting and absence semantics. **INFERRED:** `A_Admin.SetLegacyFriendSystemEnabled` supplies an imported session CVar; `A_Admin.SetFriendListManagerAvailable` supplies manager presence (default present); account overrides and native lifecycle are UNKNOWN.
 
@@ -28,7 +30,8 @@ M3 replaces observed social/group/chat/guild gaps exposed by [factory removal](c
 - `src/lua_api/state_types/character_world.rs` — existing guild-logo RGB and filename state; numeric metadata integration point.
 - `src/lua_api/globals/real/guild_logo.rs` — existing legacy projection, retained.
 - `src/c_api/c_guild_info.rs` — typed tabard metadata and C query.
-- `src/lua_api/workarounds/temporary/social_service_defaults.rs` — named missing-service policies, scoped by cached declarations.
+- `src/c_api/c_social_restrictions.rs`, `src/c_api/c_party_info.rs`, `src/c_api/guild_bank_capability.rs` — social queries.
+- `src/lua_api/workarounds/temporary/social_service_defaults.rs` — the remaining Dungeon Finder default.
 - `src/lua_api/workarounds/temporary/startup_namespace_defaults.rs` — existing named empty-state defaults; do not replace real state with a factory.
 
 ## Tests asserting this spec

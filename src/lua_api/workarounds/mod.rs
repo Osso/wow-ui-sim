@@ -28,7 +28,6 @@ pub(crate) use temporary::unit_modifier_defaults::register_all as register_unit_
 #[cfg(feature = "client-wrath")]
 pub(crate) use temporary::wrath_startup_defaults;
 
-pub(crate) use temporary::client_info_defaults::CLASSIC_EXPANSION_LEVEL;
 #[cfg(not(feature = "retail-12-0-0"))]
 pub(crate) use temporary::party_ai_legacy::unit_in_party_is_ai;
 pub(crate) use temporary::pet_spec_catalog_default::default_catalog as default_pet_spec_catalog;
@@ -288,7 +287,6 @@ fn apply_core_foundation_catalog_defaults(lua: &mut rilua::Lua) -> crate::Result
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::world_service_defaults::apply_bootstrap(lua)?;
     temporary::click_bindings_defaults::apply_bootstrap(lua)?;
-    temporary::client_info_defaults::apply_bootstrap(lua)?;
     temporary::collections_journal_namespace::apply_bootstrap(lua)?;
     temporary::color_defaults::apply_bootstrap(lua)?;
     Ok(())
@@ -420,8 +418,6 @@ fn apply_core_legacy_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::level_link_spell_lock_state::apply_bootstrap(lua)?;
     temporary::legacy_action_bar_globals::apply_bootstrap(lua)?;
-    #[cfg(not(modern_retail_api))]
-    temporary::legacy_container_globals::apply_bootstrap(lua)?;
     temporary::legacy_spell_globals::apply_bootstrap(lua)?;
     temporary::legacy_talent_skill_defaults::apply_bootstrap(lua)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
@@ -464,8 +460,6 @@ fn apply_feature_progression_defaults(lua: &mut rilua::Lua) -> crate::Result<()>
     temporary::scenario_defaults::apply_bootstrap(lua)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::scripted_animation_effect_defaults::apply_bootstrap(lua)?;
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-    temporary::spell_book_static_defaults::apply_bootstrap(lua)?;
     Ok(())
 }
 

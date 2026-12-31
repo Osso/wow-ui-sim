@@ -45,7 +45,7 @@ fn register_guild_bank_action_globals(lua: &mut rilua::Lua) -> crate::Result<()>
     )?;
     #[cfg(not(feature = "client-wrath"))]
     register_guild_bank_permission_globals(lua)?;
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(not(feature = "client-wrath"))]
     crate::c_api::guild_bank_capability::register(lua.state_mut())?;
     LuaApiMut::register_function(lua, "BuyGuildBankTab", buy_guild_bank_tab)?;
     LuaApiMut::register_function(lua, "SetGuildBankTabInfo", set_guild_bank_tab_info)?;
@@ -206,23 +206,6 @@ fn guild_bank_tab_permissions(state: &mut LuaState) -> LuaResult<u32> {
     }
     state.push(Val::Num(f64::from(stacks)));
     Ok(4)
-}
-
-#[cfg(feature = "client-mists")]
-pub fn register_c_guild_bank(state: &mut LuaState) -> LuaResult<()> {
-    let table_ref = crate::c_api::ensure_namespace(state, "C_GuildBank")?;
-    table_set_rust_fn_static(
-        state,
-        table_ref,
-        "IsGuildBankEnabled",
-        c_guild_bank_is_enabled,
-    )
-}
-
-#[cfg(feature = "client-mists")]
-fn c_guild_bank_is_enabled(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Bool(true));
-    Ok(1)
 }
 
 fn get_current_guild_bank_tab(state: &mut LuaState) -> LuaResult<u32> {

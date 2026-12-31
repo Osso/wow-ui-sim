@@ -80,16 +80,10 @@ fn query_expansion_display_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn lookup(state: &LuaState, level: u32, release: u32) -> LuaResult<serde_json::Value> {
     let sim = crate::lua_api::methods::borrow_state(state)?;
     let supplied = sim.global_observations.expansion_display_records();
     select_record(supplied, level, release)
-}
-
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-fn lookup(_state: &LuaState, level: u32, release: u32) -> LuaResult<serde_json::Value> {
-    select_record(None, level, release)
 }
 
 /// A supplied catalog replaces the client's records.

@@ -30,7 +30,7 @@ Audited startup roots beyond [A](classic-startup-a.md). [Shared shipped strings]
 - R18: `src/c_api/vanilla_reputation.rs` — `C_Reputation` over `SimState.factions`. INFERRED: `GetGuildFactionData` is nil outside a guild; [Mists differs](mists-reputation-fixture.md).
 - R17: `src/lua_api/globals/quest_surface/register.rs` — narrow publication of existing selected-quest map getter.
 
-- R19: `src/lua_api/workarounds/temporary/client_info_defaults.rs` — selected Vanilla expansion0, other profiles unchanged.
+- R19: `src/lua_api/globals/real/client_info.rs` — selected Vanilla expansion0, other profiles unchanged.
 
 ## Tests asserting this spec
 

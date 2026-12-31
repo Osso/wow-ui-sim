@@ -37,7 +37,9 @@ pub struct SimState {
     pub(crate) unit_power_bars: crate::lua_api::globals::real::unit_power_bars::PowerBars,
     pub(crate) legacy_sound_drivers: crate::lua_api::globals::real::sound_drivers::SoundDrivers,
     pub(crate) guild_bank_logs: crate::lua_api::globals::real::guild_bank_logs::GuildBankLogs,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    /// GUIDs of the players whose chat lines get the timerunning mark.
+    #[cfg(not(feature = "client-wrath"))]
+    pub(crate) chat_timerunning_players: std::collections::HashSet<String>,
     pub(crate) global_observations:
         Box<crate::lua_api::globals::real::global_observations::GlobalObservations>,
     /// VERIFIED R88ap.1: zero initially and after CinematicFinished.
@@ -286,7 +288,6 @@ pub struct SimState {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub campaign_lore: HashMap<i32, Vec<crate::c_api::c_lore_text::LoreTextEntry>>,
     /// Owned account expansion, independent of the server build and selected character.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub account_expansion_level: Option<i32>,
     #[cfg(feature = "retail-12-0-7")]
     pub url_texture_inputs: crate::c_api::url_texture_inputs::UrlTextureInputs,
@@ -956,10 +957,10 @@ pub struct SimState {
     #[cfg(not(feature = "client-wrath"))]
     pub spell_flyout_order: Vec<u32>,
     /// Host-supplied call-pet spell membership and slot-index candidates.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub call_pet_spell_indices: HashMap<u32, i32>,
     /// Host-supplied current-player call-pet names indexed by slot; absent names stay absent.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub player_call_pet_names: Vec<Option<String>>,
     pub action_profession_quality: HashMap<i32, ProfessionQualityInfo>,
     pub addon_base_paths: Vec<PathBuf>,
@@ -1157,7 +1158,6 @@ pub struct SimState {
     pub last_sound_file_requested: Option<String>,
     pub last_stopped_sound_handle: Option<u32>,
     pub last_launched_url: Option<String>,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub indexed_urls: HashMap<(u32, Option<i32>), String>,
     pub highlighted_map_scene_character_guid: Option<String>,
     pub rot_damage_level: usize,

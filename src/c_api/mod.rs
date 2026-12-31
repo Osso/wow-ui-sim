@@ -475,7 +475,7 @@ pub(crate) mod gem_socketing;
 pub mod generic_widget_display;
 #[cfg(community_api)]
 pub(crate) mod guild_achievements;
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod guild_bank_capability;
 pub(crate) mod guild_rank_order;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -630,6 +630,8 @@ pub use c_voice_chat_settings::forever::VoiceSession;
 pub(crate) use c_voice_chat_settings::forever::project_forever_voice_channel;
 #[cfg(not(feature = "client-wrath"))]
 mod c_voice_chat_volume;
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) mod chat_decoration;
 #[cfg(not(feature = "client-wrath"))]
 pub mod chat_expressions;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]

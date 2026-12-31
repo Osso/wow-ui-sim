@@ -37,7 +37,6 @@ type GlueCharacterSelectProbe = (
     bool,
     String,
     String,
-    f64,
     bool,
     bool,
 );
@@ -160,6 +159,13 @@ fn four_warband_groups_are_the_default_maximum() {
     assert_eq!(groups, 4.0);
 }
 
+#[cfg(modern_retail_api)]
+#[test]
+fn the_upgrade_expansion_has_a_default() {
+    let level: f64 = env().eval("return GetUpgradeExpansionLevel()").unwrap();
+    assert_eq!(level, 80.0);
+}
+
 #[test]
 fn glue_character_select_helpers_exist_with_safe_defaults() {
     let env = env();
@@ -179,7 +185,6 @@ fn glue_character_select_helpers_exist_with_safe_defaults() {
         expansion_trial,
         recruit_active_type,
         recruit_faction_type,
-        upgrade_expansion_level,
         undelete_enabled,
         undelete_cooldown,
     ): GlueCharacterSelectProbe = env
@@ -205,7 +210,6 @@ fn glue_character_select_helpers_exist_with_safe_defaults() {
                    __EXPANSION_TRIAL__,
                    type(select(1, C_RecruitAFriend.GetRecruitInfo())),
                    type(select(2, C_RecruitAFriend.GetRecruitInfo())),
-                   GetUpgradeExpansionLevel(),
                    GetCharacterUndeleteStatus()
             "#
             .replace("__EXPANSION_TRIAL__", expansion_trial_probe),
@@ -221,7 +225,6 @@ fn glue_character_select_helpers_exist_with_safe_defaults() {
     assert!(!expansion_trial);
     assert_eq!(recruit_active_type, "boolean");
     assert_eq!(recruit_faction_type, "nil");
-    assert_eq!(upgrade_expansion_level, 80.0);
     assert!(!undelete_enabled);
     assert!(!undelete_cooldown);
 }

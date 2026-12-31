@@ -55,7 +55,6 @@ pub(crate) mod chat_window_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod class_trial_defaults;
 pub(crate) mod click_bindings_defaults;
-pub(crate) mod client_info_defaults;
 pub(crate) mod collections_journal_namespace;
 pub(crate) mod color_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
@@ -119,9 +118,6 @@ pub(crate) mod item_upgrade_availability_defaults;
 pub(crate) mod kiosk_namespace_defaults;
 pub(crate) mod layout_dirty_bridge;
 pub(crate) mod legacy_action_bar_globals;
-// Retail, PTR and Forever have the container queries only in `C_Container`.
-#[cfg(not(modern_retail_api))]
-pub(crate) mod legacy_container_globals;
 pub(crate) mod legacy_spell_globals;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod legacy_store_ui;
@@ -201,8 +197,6 @@ pub(crate) mod shared_xml_anim_mixins;
 pub(crate) mod social_queue_defaults;
 pub(crate) mod social_service_defaults;
 pub(crate) mod sound_driver_defaults;
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-pub(crate) mod spell_book_static_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod spell_metadata_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]

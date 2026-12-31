@@ -298,7 +298,8 @@ macro_rules! build_empty_sim_state {
             unit_power_bars: Default::default(),
             legacy_sound_drivers: Default::default(),
             guild_bank_logs: Default::default(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            #[cfg(not(feature = "client-wrath"))]
+            chat_timerunning_players: Default::default(),
             global_observations: Default::default(),
             system_chat_log: Vec::new(),
             addon_message_prefixes: Default::default(),
@@ -369,7 +370,6 @@ macro_rules! build_empty_sim_state {
             measured_calls: Vec::new(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             campaign_lore: HashMap::new(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             account_expansion_level: None,
             #[cfg(feature = "retail-12-0-7")]
             url_texture_inputs: crate::c_api::url_texture_inputs::UrlTextureInputs::default(),
@@ -773,9 +773,9 @@ macro_rules! build_empty_sim_state {
             spell_flyouts: HashMap::new(),
             #[cfg(not(feature = "client-wrath"))]
             spell_flyout_order: Vec::new(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            #[cfg(not(feature = "client-wrath"))]
             call_pet_spell_indices: HashMap::new(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            #[cfg(not(feature = "client-wrath"))]
             player_call_pet_names: Vec::new(),
             action_profession_quality: HashMap::new(),
             addon_base_paths: $collections.addon_base_paths,
@@ -937,7 +937,6 @@ macro_rules! build_empty_sim_state {
             neighborhood_tracked_tasks: BTreeSet::new(),
             weapon_enchants: Default::default(),
             last_launched_url: $runtime.last_launched_url,
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             indexed_urls: HashMap::new(),
             highlighted_map_scene_character_guid: $runtime.highlighted_map_scene_character_guid,
             rot_damage_level: $runtime.rot_damage_level,

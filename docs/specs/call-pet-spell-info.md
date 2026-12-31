@@ -17,11 +17,10 @@
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/spell_flyout_legacy.rs` — Retail global registration and result projection.
-- `src/lua_api/state/sim_state.rs` — empty-default Retail host inputs.
+- `src/lua_api/globals/real/spell_flyout_legacy.rs` — registration on every client but Wrath and result projection. Outside Retail a miss returns nil, nil; the native arity is UNKNOWN.
+- `src/lua_api/state/sim_state.rs` — empty-default host inputs.
 - `src/lua_api/state.rs` — host-input defaults.
 - `src/lua_api/workarounds/temporary/retail_spellbook_legacy.rs` — shared legacy argument conversion; call-pet's old zero-result fallback is retired.
-- `src/lua_api/workarounds/temporary/spell_book_static_defaults.rs` — preserves the existing non-Retail fallback without registering a Retail stub.
 
 ## Tests asserting this spec
 

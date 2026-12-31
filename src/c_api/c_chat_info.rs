@@ -34,7 +34,10 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "ReportServerLag", report_server_lag)?;
     // Forever 70707 ChatInfoDocumentation.lua:485 declares the same expression arguments.
     #[cfg(not(feature = "client-wrath"))]
-    super::chat_expressions::register(state)?;
+    {
+        super::chat_expressions::register(state)?;
+        super::chat_decoration::register(state)?;
+    }
     Ok(())
 }
 

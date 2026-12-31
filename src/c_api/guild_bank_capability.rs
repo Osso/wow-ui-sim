@@ -1,16 +1,21 @@
-//! Retail `GuildBankDocumentation.lua:11` declares the realm capability query.
+//! `GuildBankDocumentation.lua` declares the realm capability query on all clients but Wrath.
 
-use crate::lua_bridge::table_set_rust_fn_static;
+use crate::client_profile::{ACTIVE, ClientProfile};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
+/// VERIFIED R88h171: true on Retail. INFERRED: true on Mists; false on the realms of
+/// vanilla content, which have no guild bank.
+const ENABLED: bool = matches!(
+    ACTIVE,
+    ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::Mists
+);
+
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    let ns = super::ensure_namespace(state, "C_GuildBank")?;
-    table_set_rust_fn_static(state, ns, "IsGuildBankEnabled", is_enabled)
+    super::helpers::register_methods(state, "C_GuildBank", &[("IsGuildBankEnabled", is_enabled)])
 }
 
 fn is_enabled(state: &mut LuaState) -> LuaResult<u32> {
-    // VERIFIED R88h171: the Retail wrapper stages true and uses the Boolean publisher.
-    state.push(Val::Bool(true));
+    state.push(Val::Bool(ENABLED));
     Ok(1)
 }

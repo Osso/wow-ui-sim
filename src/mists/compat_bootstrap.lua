@@ -789,12 +789,6 @@ if rawget(_G, "GetGuildInfoText") == nil then
   function GetGuildInfoText() return "" end
 end
 
-if rawget(_G, "GetExpansionForLevel") == nil then
-  function GetExpansionForLevel(level)
-    return LE_EXPANSION_MISTS_OF_PANDARIA
-  end
-end
-
 if rawget(_G, "MoneyFrame_SetMaxDisplayWidth") == nil then
   function MoneyFrame_SetMaxDisplayWidth(self, w) end
 end

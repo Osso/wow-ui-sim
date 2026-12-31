@@ -71,11 +71,9 @@ end
 // out at head, so these guards do not execute there. On base, the same
 // block ran after register_globals/C API tables and the runtime surface
 // but before region::register (env_init/mod.rs): UnitExists
-// (globals/group_queries), C_SocialRestrictions.IsChatDisabled
-// (c_social_restrictions), C_Commentator.IsSpectating (c_commentator),
-// C_FriendList counts/ignore (missing_surface/friend_list), and
-// IsOnTournamentRealm (global_observations) were already registered, so
-// their base guards were no-ops. GetCurrentRegionName was registered
+// (globals/group_queries), C_Commentator.IsSpectating (c_commentator),
+// and C_FriendList counts/ignore (missing_surface/friend_list) were
+// already registered, so their base guards were no-ops. GetCurrentRegionName was registered
 // later by region::register, which overwrites unconditionally, so it
 // owned the final value. On Classic (no declaration and no
 // runtime-selected loader for C_Commentator.SendAddonMessage), the
@@ -94,11 +92,6 @@ if UnitExists == nil then
     end
 end
 
-if rawget(C_SocialRestrictions, "IsChatDisabled") == nil then
-    -- INFERRED: other profiles have no modeled chat-disabled input.
-    function C_SocialRestrictions.IsChatDisabled() return false end
-end
-
 if rawget(C_Commentator, "IsSpectating") == nil then
     function C_Commentator.IsSpectating() return false end
 end
@@ -113,12 +106,6 @@ if rawget(C_FriendList, "GetNumIgnores") == nil then
 end
 if rawget(C_FriendList, "GetIgnoreName") == nil then
     function C_FriendList.GetIgnoreName() return nil end
-end
-
-if IsOnTournamentRealm == nil then
-    function IsOnTournamentRealm()
-        return false
-    end
 end
 
 "#;
@@ -290,7 +277,6 @@ elseif EVENT_TOAST_MANAGER_OFFSET_Y_OVERRIDE ~= false then return "toast_offset"
 if EXPECTED_CLOCK_OVERRIDE == "absent" then
     if rawget(_G, "CLOCK_TICKER_Y_OVERRIDE") ~= nil then return "clock_ticker" end
 elseif CLOCK_TICKER_Y_OVERRIDE ~= false then return "clock_ticker" end
-if C_SocialRestrictions.IsChatDisabled() ~= false then return "social" end
 if C_Commentator.IsSpectating() ~= false then return "spectating" end
 if EXPECTED_SEND_CODE == "absent" then
     if rawget(C_Commentator, "SendAddonMessage") ~= nil then return "send" end
@@ -456,7 +442,6 @@ return "ok"
                 return nil
             end
             function HasArtifactEquipped() return true end
-            C_SocialRestrictions.IsChatDisabled = function() return true end
             C_Commentator.ExistingMember = 7
             C_FriendList.GetNumFriends = function() return 3 end
             EVENT_TOAST_MANAGER_OFFSET_Y_OVERRIDE = true
@@ -477,7 +462,6 @@ return "ok"
                 local indexedLanguageName, indexedLanguageID = GetLanguageByIndex(2)
                 if indexedLanguageName ~= "Orcish" or indexedLanguageID ~= 2 then return "overwrote_indexed_language" end
                 if HasArtifactEquipped() ~= true then return "overwrote_artifact" end
-                if C_SocialRestrictions.IsChatDisabled() ~= true then return "overwrote_namespace_member" end
                 if C_Commentator.ExistingMember ~= 7 then return "lost_member" end
                 if EXPECTED_SEND_CODE == "absent" then
                     if rawget(C_Commentator, "SendAddonMessage") ~= nil then return "send_publication" end

@@ -85,7 +85,6 @@ mod classic_trade_skill_filters;
     feature = "client-anniversary"
 ))]
 pub(crate) mod classic_trainer;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod client_info;
 pub mod combat_probes;
 pub mod combat_stats;
@@ -141,7 +140,6 @@ pub(crate) mod game_message_info;
 pub(crate) mod gaming_mouse;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub mod glancing;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod global_observations;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod global_text;
