@@ -61,6 +61,15 @@ fn test_set_atlas_argument_validation_matches_retail() {
             local falseOk, falseError = pcall(texture.SetAtlas, texture, false)
             assert(not falseOk and tostring(falseError):find('Usage:', 1, true), tostring(falseError))
             assert(pcall(texture.SetAtlas, texture, 0), 'numeric zero is accepted')
+            -- Answer 421: the object, the method and no source position.
+            local usage = 'SetAtlas(): Usage: ("atlasName"[, useAtlasSize, '
+            assert(falseError:find('Texture:' .. usage, 1, true) == 1, falseError)
+            local named = CreateFrame('Frame'):CreateTexture('NamedAtlas')
+            local _, namedError = pcall(named.SetAtlas, named, {})
+            assert(namedError:find('NamedAtlas:' .. usage, 1, true) == 1, namedError)
+            forceinsecure()
+            local _, taintedError = pcall(named.SetAtlas, named)
+            assert(taintedError:find('\nLua Taint: ', 1, true), taintedError)
             "#,
         )
         .unwrap();

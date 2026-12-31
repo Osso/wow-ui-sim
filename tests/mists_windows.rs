@@ -1,0 +1,466 @@
+//! Buttons of the original Mists windows that call functions of the Classic clients only.
+#![cfg(feature = "client-mists")]
+
+use crate::common::panel_fixtures::{clear_recorded_lua_errors, recorded_lua_errors};
+use wow_ui_sim::lua_api::WowLuaEnv;
+
+#[path = "common/selected_game_ui.rs"]
+mod selected_game_ui;
+
+const HUNTER: i32 = 3;
+
+fn mists_env() -> WowLuaEnv {
+    let env = selected_game_ui::load_selected_game_ui("", &[]);
+    clear_recorded_lua_errors(&env);
+    env
+}
+
+fn run(env: &WowLuaEnv, script: &str) {
+    env.exec(script).unwrap();
+    env.process_timers().unwrap();
+    assert_eq!(recorded_lua_errors(env), Vec::<String>::new());
+}
+
+fn hunter_env() -> WowLuaEnv {
+    let env = mists_env();
+    env.state().borrow_mut().player.class_index = HUNTER;
+    env
+}
+
+const OPEN_PET_TAB: &str = "
+    ToggleTalentFrame()
+    PlayerTalentFrameTab4:Click()
+    PetTab = PlayerTalentFramePetSpecialization
+    assert(PetTab:IsVisible())
+";
+
+#[test]
+fn the_pet_tab_lists_the_three_pet_specializations() {
+    let env = hunter_env();
+    run(&env, OPEN_PET_TAB);
+    run(
+        &env,
+        r#"
+        local expected = {
+            { 'Ferocity', DAMAGER, 'Rabid' },
+            { 'Tenacity', TANK, 'Last Stand' },
+            { 'Cunning', DAMAGER, 'Roar of Sacrifice' },
+        }
+        for index, row in ipairs(expected) do
+            local button = PetTab['specButton' .. index]
+            assert(button.specName:GetText() == row[1], button.specName:GetText())
+            assert(button.roleName:GetText() == row[2], button.roleName:GetText())
+            button:Click()
+            local ability = PetTab.spellsScroll.child.abilityButton1
+            assert(ability.name:GetText() == row[3], tostring(ability.name:GetText()))
+        end
+        assert(not PetTab.specButton4:IsShown())
+        assert(not PetTab.learnButton:IsEnabled(), 'no pet, nothing to learn')
+        "#,
+    );
+}
+
+#[test]
+fn a_summoned_pet_learns_a_specialization() {
+    let env = hunter_env();
+    run(
+        &env,
+        "A_Admin.SetPet({ icon = 'icon', name = 'Wolf', level = 90, healthMax = 100 })",
+    );
+    run(&env, OPEN_PET_TAB);
+    run(
+        &env,
+        r#"
+        assert(IsPetActive())
+        assert(C_SpecializationInfo.GetSpecialization(nil, true, 1) == nil)
+        PlayerSpec = C_SpecializationInfo.GetSpecialization()
+        PetTab.specButton2:Click()
+        PetTab.learnButton:Click()
+        assert(StaticPopup1.which == 'CONFIRM_LEARN_SPEC')
+        StaticPopup1Button1:Click()
+        "#,
+    );
+    run(
+        &env,
+        r#"
+        assert(C_SpecializationInfo.GetSpecialization(nil, true, 1) == 2)
+        assert(PetTab.specButton2.learnedTex:IsShown(), 'the window marks the choice')
+        assert(not PetTab.learnButton:IsEnabled())
+        assert(C_SpecializationInfo.GetSpecialization() == PlayerSpec, 'the player keeps the choice')
+        "#,
+    );
+    run(
+        &env,
+        r#"
+        A_Admin.SetPet({ icon = 'icon', name = 'Bear', level = 90, healthMax = 100 })
+        assert(C_SpecializationInfo.GetSpecialization(nil, true, 1) == nil, 'a new pet has no choice')
+        "#,
+    );
+}
+
+#[test]
+fn a_dragged_pet_ability_is_on_the_cursor() {
+    let env = hunter_env();
+    run(
+        &env,
+        "A_Admin.SetPet({ icon = 'icon', name = 'Wolf', level = 90, healthMax = 100 })",
+    );
+    run(&env, OPEN_PET_TAB);
+    run(
+        &env,
+        r#"
+        local ability = PetTab.spellsScroll.child.abilityButton1
+        assert(not ability.disabled)
+        ability:GetScript('OnDragStart')(ability)
+        local kind, _, _, spellID = GetCursorInfo()
+        assert(kind == 'spell' and spellID == ability.spellID, tostring(kind) .. tostring(spellID))
+        "#,
+    );
+}
+
+#[test]
+fn the_challenges_tab_opens_at_the_maximum_level() {
+    let env = mists_env();
+    run(
+        &env,
+        r#"
+        A_Admin.SetChallengeModeMapInfo(2, {name = 'Temple', id = 2, timeLimit = 1800, texture = 123, backgroundTexture = 456, mapID = 960})
+        A_Admin.SetPlayerLevel(89)
+        PVEFrame_ToggleFrame('GroupFinderFrame')
+        assert(not PVEFrameTab3:IsShown(), 'below the maximum level')
+        PVEFrame_ToggleFrame()
+        A_Admin.SetPlayerLevel(90)
+        PVEFrame_ToggleFrame('GroupFinderFrame')
+        PVEFrameTab3:Click()
+        assert(ChallengesFrame:IsVisible())
+        ChallengesFrameDungeonButton1:Click()
+        "#,
+    );
+    run(
+        &env,
+        r#"
+        assert(ChallengesFrame.details.MapName:GetText() == ChallengesFrameDungeonButton1.text:GetText())
+        assert(ChallengesFrame.details.RecordTime:GetText() == CHALLENGES_NO_TIME)
+        "#,
+    );
+}
+
+#[test]
+fn the_banner_of_a_new_level_lists_the_new_spells() {
+    const PALADIN: i32 = 2;
+    let env = mists_env();
+    env.state().borrow_mut().player.class_index = PALADIN;
+    run(
+        &env,
+        r#"
+        A_Admin.FireEvent('PLAYER_LEVEL_UP', 72, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+        assert(LevelUpDisplay:IsShown())
+        local spells = {}
+        for _, unlock in ipairs(LevelUpDisplay.unlockList) do
+            if unlock.entryType == 'spell' then
+                table.insert(spells, unlock.text)
+            end
+        end
+        assert(#spells == 1 and spells[1] == 'Avenging Wrath', table.concat(spells, ', '))
+        assert(select('#', GetCurrentLevelSpells(73)) == 0)
+        "#,
+    );
+}
+
+#[test]
+fn a_pandaren_joins_a_faction_once() {
+    let env = mists_env();
+    run(
+        &env,
+        r#"
+        local PANDAREN = 12
+        A_Admin.SetPlayerRace(PANDAREN)
+        assert(UnitFactionGroup('player') == 'Neutral')
+        Results = {}
+        local listener = CreateFrame('Frame')
+        listener:RegisterEvent('NEUTRAL_FACTION_SELECT_RESULT')
+        listener:SetScript('OnEvent', function(_, _, success) table.insert(Results, success) end)
+        A_Admin.FireEvent('SHOW_FACTION_SELECT_UI')
+        assert(DestinyFrame:IsShown())
+        DestinyHordeButton:Click()
+        assert(not DestinyFrame:IsShown())
+        "#,
+    );
+    run(
+        &env,
+        r#"
+        assert(#Results == 1 and Results[1] == true)
+        assert(UnitFactionGroup('player') == 'Horde')
+        NeutralPlayerSelectFaction(2)
+        "#,
+    );
+    run(
+        &env,
+        r#"
+        assert(#Results == 2 and Results[2] == false, 'the choice is final')
+        assert(UnitFactionGroup('player') == 'Horde')
+        "#,
+    );
+}
+
+#[test]
+fn the_eclipse_bar_of_a_balance_druid_follows_the_energy() {
+    const DRUID: i32 = 11;
+    const BALANCE: i32 = 1;
+    let env = mists_env();
+    env.state().borrow_mut().player.class_index = DRUID;
+    env.state().borrow_mut().player.active_spec_index = BALANCE;
+    run(
+        &env,
+        r#"
+        EclipseBarFrame:UpdateShown()
+        assert(EclipseBarFrame:IsShown())
+        assert(UnitPowerMax('player', Enum.PowerType.Balance) == 100)
+        A_Admin.SetPlayerPower(-50, 100, Enum.PowerType.Balance)
+        EclipseBarFrame:Update()
+        local _, _, _, x = EclipseBarFrame.marker:GetPoint(1)
+        assert(math.abs(x + ECLIPSE_BAR_TRAVEL / 2) < 0.01, x)
+
+        assert(GetEclipseDirection() == 'none')
+        A_Admin.SetEclipseDirection('sun')
+        assert(GetEclipseDirection() == 'sun')
+        local _, top = EclipseBarFrame.marker:GetTexCoord()
+        assert(math.abs(top - ECLIPSE_MARKER_COORDS.sun[3]) < 0.001, top)
+        assert(not pcall(A_Admin.SetEclipseDirection, 'east'))
+        "#,
+    );
+}
+
+#[test]
+fn class_resources_are_not_the_mana_of_the_player() {
+    run(
+        &mists_env(),
+        r#"
+        local maxima = { BurningEmbers = 40, DemonicFury = 1000, ShadowOrbs = 3 }
+        for name, maximum in pairs(maxima) do
+            local power = Enum.PowerType[name]
+            assert(UnitPower('player', power) == 0, name)
+            assert(UnitPowerMax('player', power) == maximum, name)
+        end
+        "#,
+    );
+}
+
+#[test]
+fn a_glyph_is_replaced_and_removed_through_its_popups() {
+    let env = mists_env();
+    run(
+        &env,
+        r#"
+        GLYPH = 5001
+        ToggleTalentFrame()
+        PlayerTalentFrame_ShowGlyphFrame()
+        assert(GlyphFrame:IsVisible())
+        Events = {}
+        local listener = CreateFrame('Frame')
+        listener:RegisterEvent('GLYPH_ADDED')
+        listener:RegisterEvent('GLYPH_REMOVED')
+        listener:SetScript('OnEvent', function(_, event, id) table.insert(Events, event .. id) end)
+
+        C_GlyphInfo.UseGlyph(GLYPH)
+        GlyphFrameGlyph1:Click('LeftButton')
+        assert(select(6, GetGlyphSocketInfo(1)) == GLYPH)
+
+        C_GlyphInfo.UseGlyph(GLYPH)
+        GlyphFrameGlyph1:Click('LeftButton')
+        assert(StaticPopup_Visible('CONFIRM_GLYPH_PLACEMENT'))
+        StaticPopup1Button1:Click()
+        assert(not HasPendingGlyphCast())
+        "#,
+    );
+    run(
+        &env,
+        r#"
+        A_Admin.SetShiftKeyDown(true)
+        GlyphFrameGlyph1:Click('RightButton')
+        A_Admin.SetShiftKeyDown(false)
+        assert(StaticPopup_Visible('CONFIRM_REMOVE_GLYPH'))
+        StaticPopup1Button1:Click()
+        assert(select(6, GetGlyphSocketInfo(1)) == nil)
+        assert(table.concat(Events, ' ') == 'GLYPH_ADDED1 GLYPH_ADDED1 GLYPH_REMOVED1', table.concat(Events, ' '))
+        "#,
+    );
+}
+
+const OPEN_WAR_GAMES: &str = "
+    TogglePVPFrame()
+    PVPQueueFrame.CategoryButton3:Click()
+    assert(WarGamesQueueFrame:IsVisible())
+    WarGameRows = WarGamesQueueFrame.scrollFrame.buttons
+    function WarGameIds()
+        local ids = {}
+        for index = 1, GetNumWarGameTypes() do
+            local name, _, _, id = GetWarGameTypeInfo(index)
+            table.insert(ids, name == 'header' and 'h' or id)
+        end
+        return table.concat(ids, ' ')
+    end
+";
+
+/// Clean room answer 534: the rows of level 70 by the fewest players and the ID, with the
+/// random battleground (32) and all arenas (6) last.
+#[test]
+fn war_games_list_has_the_rows_of_the_level_of_the_player() {
+    let env = mists_env();
+    env.exec("A_Admin.SetPlayerLevel(70)").unwrap();
+    run(&env, OPEN_WAR_GAMES);
+    run(
+        &env,
+        r#"
+        assert(WarGameIds() == 'h 2 3 7 9 1 32 h 4 5 8 10 6', WarGameIds())
+        assert(select('#', GetWarGameTypeInfo(1)) == 3)
+        assert(select('#', GetWarGameTypeInfo(2)) == 10)
+        assert(select('#', GetWarGameTypeInfo(0)) == 0)
+        assert(select('#', GetWarGameTypeInfo(14)) == 0)
+        assert(WarGameRows[1].Header:IsShown())
+        assert(WarGameRows[1].Header.NameText:GetText() == BATTLEGROUND)
+        assert(WarGameRows[2].Entry.NameText:GetText() == 'Warsong Gulch')
+        assert(WarGameRows[2].Entry.InfoText:GetText() == WARGAME_MINIMUM:format(5, 5))
+        "#,
+    );
+}
+
+#[test]
+fn a_collapsed_war_game_group_hides_the_selected_row_and_keeps_the_selection() {
+    let env = mists_env();
+    env.exec("A_Admin.SetPlayerLevel(70)").unwrap();
+    run(&env, OPEN_WAR_GAMES);
+    run(
+        &env,
+        r#"
+        assert(GetSelectedWarGameType() == 0)
+        WarGameRows[3].Entry:Click()
+        assert(GetSelectedWarGameType() == 3)
+        assert(WarGameRows[3].Entry.SelectedTexture:IsShown())
+        assert(not WarGameStartButton:IsEnabled())
+        assert(WarGameStartButton_GetErrorTooltip() == WARGAME_REQ_LEADER
+            or WarGameStartButton_GetErrorTooltip() == WARGAME_REQ_TARGET)
+
+        WarGameRows[1].Header:Click()
+        assert(WarGameIds() == 'h h 4 5 8 10 6', WarGameIds())
+        assert(select(3, GetWarGameTypeInfo(1)) == true)
+        assert(GetSelectedWarGameType() == 0)
+
+        WarGameRows[1].Header:Click()
+        assert(GetSelectedWarGameType() == 3)
+        "#,
+    );
+}
+
+#[test]
+fn a_war_game_request_without_a_target_gives_the_client_error() {
+    let env = mists_env();
+    run(
+        &env,
+        r#"
+        ClearTarget()
+        Errors = {}
+        local listener = CreateFrame('Frame')
+        listener:RegisterEvent('UI_ERROR_MESSAGE')
+        listener:SetScript('OnEvent', function(_, _, _, text) table.insert(Errors, text) end)
+        StartWarGame('target', 'Warsong Gulch')
+        assert(#Errors == 1 and Errors[1] == ERR_GENERIC_NO_TARGET)
+        "#,
+    );
+}
+
+#[test]
+fn a_war_game_challenge_is_answered_through_its_popup() {
+    let env = mists_env();
+    for button in ["Accept", "Decline"] {
+        let script = format!(
+            "A_Admin.FireEvent('WARGAME_REQUESTED', 'Rival', 'Warsong Gulch', 60, false)
+            assert(PVPFramePopup:IsShown())
+            PVPFramePopup{button}Button:Click()
+            assert(not PVPFramePopup:IsShown())"
+        );
+        run(&env, &script);
+    }
+}
+
+/// The buttons of the rated page need a season and a full group; the minimap menu reads the
+/// team size, the rated flag and the queue type.
+#[test]
+fn the_rated_page_queues_an_arena_team_and_a_battleground_group() {
+    let env = mists_env();
+    run(
+        &env,
+        r#"
+        A_Admin.SetPlayerLevel(90)
+        A_Admin.SetCurrentArenaSeason(15)
+        A_Admin.SetPartySize(1)
+        TogglePVPFrame()
+        PVPQueueFrame.CategoryButton2:Click()
+        assert(ConquestQueueFrame:IsVisible())
+        ConquestQueueFrame.Arena2v2:Click()
+        assert(ConquestQueueFrame.JoinButton:IsEnabled(), ConquestQueueFrame.JoinButton.tooltip)
+        ConquestQueueFrame.JoinButton:Click()
+        local status, _, _, _, _, size, rated, _, _, kind = GetBattlefieldStatus(1)
+        assert(status == 'queued' and size == 2 and rated and kind == 'ARENA')
+
+        A_Admin.SetPartySize(9)
+        ConquestQueueFrame.RatedBG:Click()
+        assert(ConquestQueueFrame.JoinButton:IsEnabled(), ConquestQueueFrame.JoinButton.tooltip)
+        ConquestQueueFrame.JoinButton:Click()
+        status, _, _, _, _, size, rated, _, _, kind = GetBattlefieldStatus(1)
+        assert(status == 'queued' and size == 0 and rated and kind == 'BATTLEGROUND')
+        "#,
+    );
+}
+
+#[test]
+fn the_bonus_page_queues_for_wintergrasp() {
+    let env = mists_env();
+    run(
+        &env,
+        r#"
+        A_Admin.SetPlayerLevel(90)
+        A_Admin.SetPartySize(0)
+        TogglePVPFrame()
+        HonorQueueFrame_SetType('bonus')
+        local empty = {GetWorldPVPQueueStatus(1)}
+        assert(empty[1] == 'none' and empty[2] == nil and empty[3] == 0 and empty[4] == 0)
+        assert(select('#', GetWorldPVPQueueStatus(1)) == 7)
+        assert(select('#', GetWorldPVPQueueStatus(0)) == 0)
+        assert(select('#', GetWorldPVPQueueStatus(3)) == 0)
+        local slots = {}
+        local listener = CreateFrame('Frame')
+        listener:RegisterEvent('UPDATE_BATTLEFIELD_STATUS')
+        listener:SetScript('OnEvent', function(_, _, slot) table.insert(slots, slot) end)
+        HonorQueueFrame.BonusFrame.WorldPVP1Button:Click()
+        assert(HonorQueueFrame.SoloQueueButton:IsEnabled())
+        HonorQueueFrame.SoloQueueButton:Click()
+        local status, name, id, left, _, waited = GetWorldPVPQueueStatus(1)
+        assert(status == 'queued' and name == 'Wintergrasp' and id == 1089 and left == 0)
+        assert(waited < GetTime() * 1000, 'the wait, not the present tick')
+        assert(#slots == 1 and slots[1] == 1)
+        assert(GetWorldPVPQueueStatus(2) == 'none')
+        "#,
+    );
+}
+
+#[test]
+fn an_offered_world_battlefield_is_joined_through_its_popup() {
+    for (is_auto, popup) in [
+        (false, "ON_WORLD_PVP_QUEUE"),
+        (true, "ON_BATTLEFIELD_AUTO_QUEUE"),
+    ] {
+        let env = mists_env();
+        let script = format!(
+            "A_Admin.SetPartySize(0)
+            A_Admin.OfferWorldPVPQueue(1116, {is_auto})
+            local _, dialog = StaticPopup_Visible('{popup}')
+            local text = WORLD_PVP_INVITED_WARMUP:format('Tol Barad')
+            assert(dialog:GetTextFontString():GetText() == text)
+            assert(not dialog:GetButton2():IsEnabled(), 'no group')
+            dialog:GetButton1():Click()
+            assert(select(3, GetWorldPVPQueueStatus(1)) == 1116)"
+        );
+        run(&env, &script);
+    }
+}

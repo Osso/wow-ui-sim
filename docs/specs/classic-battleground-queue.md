@@ -21,8 +21,9 @@ Mists, Era and Anniversary return 15 values. VERIFIED for Mists (answer 252), IN
 - The positions of `status`, `mapName`, `registeredMatch`, `queueType` and `role` are VERIFIED. The names of the other values are INFERRED from the callers: `Minimap.lua:297,378,511`, `QueueStatusFrame.lua:381`, `BattlefieldFrame.lua:131`, `UIParent.lua` (`asGroup` 13th). `QueueStatusFrame.lua:381` names the eighth value `registeredMatch` and does not use it.
 - VERIFIED: an empty slot and an unknown number return `"none", nil, 0, 0, 0, 0, false, false, false, nil, nil, nil, nil, nil, nil`. An argument that is not a number is the error `Usage: GetBattlefieldStatus(id)`.
 - `instanceID` is the instance that the player selected; 0 is the first available one.
-- `queueType` is `"BATTLEGROUND"`. `gameType` is the text of the battleground record, nil without a record.
-- The queue model has no level range, team size, role, group flag or map texts. These values are 0, false or nil. The descriptions belong to the map, not to the battleground record, so they are nil. UNKNOWN: the native `role` when no role applies.
+- Mists: `JoinArena` and `JoinRatedBattlefield` queue the group for a rated match: `registeredMatch` is true and `queueType` is `"ARENA"` or `"BATTLEGROUND"` (VERIFIED strings, answer 534). `teamSize` is the size of the group for an arena and 0 for a battleground (INFERRED: the minimap menu shows each other size as an arena). The names "All Arenas" and "Rated Battleground" come from the rows 6 and 100 of `BattlemasterList` (INFERRED).
+- `queueType` of an unrated queue is `"BATTLEGROUND"`. `gameType` is the text of the battleground record, nil without a record.
+- The queue model has no level range, role, group flag or map texts. These values are 0, false or nil. The descriptions belong to the map, not to the battleground record, so they are nil. UNKNOWN: the native `role` when no role applies.
 - The native states `locked` and `error` are not modeled.
 - INFERRED: Wrath returns the first seven values. Its callers (`StaticPopup.lua:491`, `BattlefieldFrame.lua:237,364,599`) read no more, and they test `mapName` for nil.
 - Retail, PTR and Forever return the Mainline order: `teamSize` third, `suspend` fifth, and an empty name for an empty slot.
@@ -32,6 +33,13 @@ Classic also loads files that read the Mainline order: `PVPHelper.lua:80,120`, `
 - The menu of `QueueStatusFrame.lua:662` takes `instanceID` as the team size. The confirm menu has "Leave Queue" only when the queue is for the first available instance (`instanceID` 0).
 - The same menu takes `role` as `isSoloQueue`. A role keeps "Leave Queue" enabled for a group member who is not the leader; without a role the button is disabled.
 - `LFGList.lua:3430` also takes `role` as `isSoloQueue`. With a role, a waiting queue does not block the group list; without a role it does.
+
+## World PvP queues (Mists)
+
+- `JoinWorldPVPQueue(isAuto, asGroup, battlefieldID)` joins the queue for an outdoor battlefield. Without an ID, or with 0, it accepts the last offer. Simulator policy: the server accepts at once, and `UPDATE_BATTLEFIELD_STATUS(1)` follows (INFERRED). VERIFIED (answer 535): the native call itself changes no slot and fires no event.
+- `GetWorldPVPQueueStatus(index)`, VERIFIED (answer 535): index 1 or 2 gives seven values: status, area name or nil, ID, seconds left to enter (0 unless `confirm`), a number, milliseconds since a stored tick, a boolean. An empty slot gives `"none", nil, 0, 0, 0, present tick, false`. Another index gives no value. INFERRED: the stored tick of a joined queue is the time of the join. UNKNOWN: the meaning of the fifth and seventh value; they are 0 and false.
+- The host sends an offer with `A_Admin.OfferWorldPVPQueue(battlefieldID, isAuto)`: the event `WORLD_PVP_QUEUE` or `BATTLEFIELD_AUTO_QUEUE` opens the stock popup, and `GetWorldPVPQueueMapName(isAuto)` gives its map name. INFERRED from `Classic/PVPFrameBase.lua:70-75` and `Classic/GameDialogDefs.lua:1604-1665`.
+- The queue never reaches `confirm` or `active`, and has no end in the model.
 
 ## Battlemaster window
 

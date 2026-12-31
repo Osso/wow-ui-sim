@@ -3,13 +3,13 @@
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) mod player_location;
 mod same_server;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod supplemental;
 
 use crate::c_api::helpers::{ensure_namespace, read_untainted_signed32_argument};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::WowLuaEnv;
-use crate::lua_api::globals::unit_misc::{existing_guid_for_unit, party_guid_for_index};
+use crate::lua_api::globals::unit_misc::{existing_guid_for_unit, party_index_for_guid};
 use crate::lua_api::globals::unit_probes::resolve_unit_is_player;
 use crate::lua_api::methods::{borrow_state, table_set_static, val_to_string};
 use crate::lua_api::state::SimState;
@@ -23,21 +23,15 @@ const FOREVER_SECRET_ACCESS_ERROR: &str =
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     same_server::register(state)?;
-    if !matches!(
-        ACTIVE,
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-    ) {
+    if ACTIVE == ClientProfile::Wrath {
         return Ok(());
     }
 
     let namespace = ensure_namespace(state, "C_PlayerInfo")?;
     table_set_rust_fn_static(state, namespace, "GUIDIsPlayer", guid_is_player)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     supplemental::register(state, namespace)?;
-    if matches!(
-        ACTIVE,
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-    ) {
+    if ACTIVE.shares_retail_12_api() {
         // Forever 70707 PlayerInfoDocumentation.lua:232.
         // PTR 70493 PlayerInfoDocumentation.lua:233–245 declares this query.
         // Reuse its existing supplied Midnight unlock state (INFERRED).
@@ -151,12 +145,7 @@ fn represented_guid_is_player(sim: &SimState, guid: &str) -> bool {
     ["player", "target", "focus"].into_iter().any(|unit| {
         resolve_unit_is_player(sim, unit)
             && existing_guid_for_unit(sim, unit).as_deref() == Some(guid)
-    }) || (sim.party_group_active
-        && sim
-            .party_members
-            .iter()
-            .enumerate()
-            .any(|(index, _)| party_guid_for_index(index) == guid))
+    }) || (sim.party_group_active && party_index_for_guid(sim, guid).is_some())
 }
 
 #[cfg(feature = "client-wowforever")]

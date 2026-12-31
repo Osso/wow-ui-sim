@@ -244,21 +244,7 @@ fn set_all_points_inner(state: &mut SimState, frame_id: u64) {
 
     let parent_id = state.widgets.get(frame_id).and_then(|f| f.parent_id);
     if let Some(frame) = state.widgets.get_mut_visual(frame_id) {
-        frame.clear_all_points();
-        frame.set_point(
-            AnchorPoint::TopLeft,
-            parent_id.map(|p| p as usize),
-            AnchorPoint::TopLeft,
-            0.0,
-            0.0,
-        );
-        frame.set_point(
-            AnchorPoint::BottomRight,
-            parent_id.map(|p| p as usize),
-            AnchorPoint::BottomRight,
-            0.0,
-            0.0,
-        );
+        frame.set_all_points(parent_id.map(|p| p as usize));
     }
     if let Some(parent_id) = parent_id {
         state.widgets.add_anchor_dependent(parent_id, frame_id);

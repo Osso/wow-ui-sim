@@ -154,10 +154,6 @@ fn merchant_refund_confirmation_credits_only_the_selected_purchase() {
         let identity = u64::from(id);
         let mut sim = env.state().borrow_mut();
         sim.bag_items.insert((1, slot), item(id, identity));
-        sim.purchase_inputs
-            .containers
-            .insert((0, slot - 1), identity);
-        sim.purchase_inputs.container_counts.insert(0, 2);
         sim.purchase_inputs.records.insert(
             identity,
             PurchaseRecord {

@@ -678,6 +678,7 @@ fn guild_member(name: &str, rank_index: i32, online: bool) -> GuildMember {
         guid: None,
         rank_index,
         online,
+        offline_hours: 0,
     }
 }
 

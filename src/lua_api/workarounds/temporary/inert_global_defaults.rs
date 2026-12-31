@@ -25,20 +25,6 @@ end
 "#;
 
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-const DISPLAY_CHANNEL_DEFAULTS_LUA: &str = r#"
-if GetNumDisplayChannels == nil then
-    function GetNumDisplayChannels()
-        return 0
-    end
-end
-if GetChannelDisplayInfo == nil then
-    function GetChannelDisplayInfo(_index)
-        return nil
-    end
-end
-"#;
-
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const GUILD_FACTION_DEFAULT_LUA: &str = r#"
 if GetGuildFactionGroup == nil then
     function GetGuildFactionGroup() return 1 end
@@ -193,23 +179,6 @@ if GetAvailableBandwidth == nil then
 end
 "#;
 
-// Historical/nonmainline profiles retain only their prior inert query.
-#[cfg(not(any(
-    all(
-        feature = "retail-12-0-5",
-        any(feature = "profile-retail", feature = "client-ptr")
-    ),
-    feature = "client-retail",
-    feature = "client-wowforever"
-)))]
-const UNMODELED_SPELL_CONFIRMATION_QUERY_LUA: &str = r#"
-if GetSpellConfirmationPromptsInfo == nil then
-    function GetSpellConfirmationPromptsInfo()
-        return {}
-    end
-end
-"#;
-
 // Profiles without the modeled native registration keep the inert compatibility value.
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const SOCIAL_UI_DEFAULTS_LUA: &str = r#"
@@ -251,19 +220,8 @@ fn has_cinematic_summary() -> bool {
 }
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(not(any(
-        all(
-            feature = "retail-12-0-5",
-            any(feature = "profile-retail", feature = "client-ptr")
-        ),
-        feature = "client-retail",
-        feature = "client-wowforever"
-    )))]
-    lua.exec(UNMODELED_SPELL_CONFIRMATION_QUERY_LUA)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     lua.exec(UNMODELED_WORLD_PRESENCE_LUA)?;
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-    lua.exec(DISPLAY_CHANNEL_DEFAULTS_LUA)?;
     lua.exec(INERT_GLOBAL_DEFAULTS_LUA)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     apply_nonmodel_bootstrap_defaults(lua)?;
@@ -352,14 +310,11 @@ elseif ACCOUNT_BINDINGS ~= 1 or CHARACTER_BINDINGS ~= 2 or CHARACTERBINDINGS ~= 
     return "bindings"
 end
 if IsOnTournamentRealm() ~= false then return "tournament" end
-if GetNumDisplayChannels() ~= 0 then return "display_channels" end
-if GetChannelDisplayInfo(1) ~= nil then return "channel_display_info" end
 if Ambiguate("Alyth-Realm", "short") ~= "Alyth" then return "ambiguate_short" end
 if Ambiguate("Alyth-Realm", "none") ~= "Alyth-Realm" then return "ambiguate_none" end
 if AreTalentsLocked() ~= false then return "talents_locked" end
 if GetGuildFactionGroup() ~= EXPECTED_GUILD_FACTION then return "guild_faction" end
 if WorldLootObjectExists("player") ~= false then return "world_loot_object" end
-if #GetSpellConfirmationPromptsInfo() ~= 0 then return "spell_prompts" end
 if #GetActiveLootRollIDs() ~= 0 then return "loot_rolls" end
 if GetNumArenaOpponents() ~= 0 then return "arena" end
 if GetNumArenaOpponentSpecs() ~= 0 then return "arena_specs" end

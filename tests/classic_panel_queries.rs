@@ -24,6 +24,34 @@ fn language_settings_read_the_available_locales() {
     "#);
 }
 
+/// The Apply button of the Settings panel restarts the graphics; the key binding changes the window.
+#[test]
+fn graphics_settings_restart_the_graphics_and_change_the_window() {
+    let env = WowLuaEnv::new().expect("Failed to create Lua environment");
+    env.exec(
+        r#"
+        local frame = CreateFrame("Frame")
+        frame:RegisterEvent("GX_RESTARTED")
+        frame:SetScript("OnEvent", function() Restarted = true end)
+        RestartGx()
+        assert(not Restarted, "the restart comes after the call")
+        local before = GetCVar("gxMaximize")
+        ToggleWindowed()
+        assert(GetCVar("gxMaximize") ~= before)
+        ToggleWindowed()
+        assert(GetCVar("gxMaximize") == before)
+        "#,
+    )
+    .unwrap();
+    env.process_timers().unwrap();
+    env.exec("assert(Restarted)").unwrap();
+}
+
+#[test]
+fn a_cinematic_window_without_a_scene_has_nothing_to_cancel() {
+    run("assert(CanCancelScene() == false); CancelScene(); MouseOverrideCinematicDisable(true)");
+}
+
 #[test]
 fn social_settings_read_the_mute_state() {
     run("assert(C_SocialRestrictions.IsMuted() == false)");

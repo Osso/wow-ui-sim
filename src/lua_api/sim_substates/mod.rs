@@ -324,6 +324,9 @@ pub struct PetState {
     pub can_abandon: bool,
     /// A pet can get a new name only once (Wrath `NEWBIE_TOOLTIP_UNIT_PET_RENAME`).
     pub can_rename: bool,
+    /// One-based index of the learned Mists specialization of this pet.
+    #[cfg(feature = "client-mists")]
+    pub specialization: Option<u32>,
     /// Name that the player gave. `None`: the unit "pet" shows the player name.
     pub name: Option<String>,
     pub dismissal_restricted: bool,
@@ -517,8 +520,7 @@ impl Default for VoiceChatState {
             connection_status: 2,
             master_volume_scale: 1.0,
             is_parental_disabled: false,
-            // Mists, Era and Anniversary have no modeled voice service.
-            can_use_voice_chat: !cfg!(classic_client_api),
+            can_use_voice_chat: true,
             join_club_voice_channel_errors: HashMap::new(),
             pending_channel_joins: HashSet::new(),
             remote_tts_voices: Vec::new(),
@@ -892,6 +894,24 @@ pub struct BattlefieldQueue {
     pub suspended: bool,
     /// The battleground instance that the player selected; 0 is the first available one.
     pub instance_id: i32,
+    /// None for an unrated queue.
+    pub rated: Option<RatedQueue>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RatedQueue {
+    Battleground,
+    Arena { team_size: i32 },
+}
+
+impl RatedQueue {
+    /// Zero for a battleground: the minimap menu shows each other size as an arena.
+    pub(crate) fn arena_team_size(self) -> i32 {
+        match self {
+            Self::Battleground => 0,
+            Self::Arena { team_size } => team_size,
+        }
+    }
 }
 
 impl BattlefieldQueue {

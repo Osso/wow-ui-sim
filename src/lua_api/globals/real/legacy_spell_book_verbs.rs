@@ -1,13 +1,14 @@
-//! `PickupSpellBookItem`, `GetSpellLink` and `GetSpellTradeSkillLink` of Mists, Vanilla and
-//! TBC, which name a spell by its slot in the legacy book or in the pet book.
+//! The spell book verbs of Mists, Vanilla and TBC: `PickupSpellBookItem`, `GetSpellLink` and
+//! `GetSpellTradeSkillLink` name a spell by its slot in the legacy book or in the pet book.
 
 use super::pet_spell_book::{is_pet_book, slot_spell};
 use crate::c_api::c_spell_book::place_spell_on_cursor;
 use crate::c_api::item_spell::spell_link_for_id;
+use crate::class_spellbook;
 use crate::lua_api::globals::combat_verbs::spell_id_for_spellbook_slot;
 use crate::lua_api::globals::missing_surface::get_spell_link_global;
 use crate::lua_api::methods::{borrow_state, create_string};
-use crate::lua_bridge::stack_val;
+use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
@@ -17,6 +18,8 @@ const GLOBALS: &[Global] = &[
     ("PickupSpellBookItem", pickup_item),
     ("GetSpellLink", get_link),
     ("GetSpellTradeSkillLink", get_trade_skill_link),
+    ("GetCurrentLevelSpells", get_current_level_spells),
+    ("GetCurrentLevelFeatures", get_current_level_features),
 ];
 
 pub(super) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
@@ -24,6 +27,26 @@ pub(super) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
         LuaApiMut::register_function(lua, name, function)?;
     }
     Ok(())
+}
+
+/// `GetCurrentLevelSpells(level) -> spellID, ...`: the spells that the banner of a new level lists
+/// (`Blizzard_LevelUpDisplay/Cata/LevelUpDisplay.lua:535`).
+fn get_current_level_spells(state: &mut LuaState) -> LuaResult<u32> {
+    let level = i32::from_stack(state, 1)?;
+    let ids = {
+        let sim = borrow_state(state)?;
+        class_spellbook::spells_new_at(&class_spellbook::player_filter(&sim), level)
+    };
+    for id in &ids {
+        state.push(Val::Num(f64::from(*id)));
+    }
+    Ok(ids.len() as u32)
+}
+
+/// `GetCurrentLevelFeatures(level) -> spellID, ...`. The simulator has no level features.
+fn get_current_level_features(state: &mut LuaState) -> LuaResult<u32> {
+    i32::from_stack(state, 1)?;
+    Ok(0)
 }
 
 /// The spell of the arguments `slot, bookType`. A pet command slot holds none.

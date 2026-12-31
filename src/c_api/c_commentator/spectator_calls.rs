@@ -4,7 +4,9 @@
 //! match data and no 3D camera, so this is also their result with the supplied spectating flag
 //! (INFERRED). `checked` reads the documented arguments, so a wrong one still raises.
 use crate::c_api::helpers::{checked, push_false, push_nil, register_methods};
-use crate::lua_api::methods::{borrow_state, call_function_state, create_table, table_set_static};
+use crate::lua_api::methods::{borrow_state, call_function_state};
+#[cfg(modern_retail_api)]
+use crate::lua_api::methods::{create_table, table_set_static};
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, RustFn, Val, runtime_error};
@@ -63,16 +65,12 @@ const CALLS_WITHOUT_LOCAL_RESULT: &[(&str, RustFn)] = &[
     ("ResetFoVTarget", checked::<()>),
     ("ZoomIn", checked::<()>),
     ("ZoomOut", checked::<()>),
-    ("ZoomIn_Position", checked::<Option<f64>>),
-    ("ZoomOut_Position", checked::<Option<f64>>),
     ("AddTrackedDefensiveAuras", checked::<LuaTable>),
     ("AddTrackedOffensiveAuras", checked::<LuaTable>),
     ("SetBlocklistedAuras", checked::<LuaTable>),
     ("SetBlocklistedCooldowns", checked::<(f64, LuaTable)>),
-    ("SetBlocklistedItemCooldowns", checked::<LuaTable>),
     ("SetRequestedDebuffCooldowns", checked::<(f64, LuaTable)>),
     ("SetRequestedDefensiveCooldowns", checked::<(f64, LuaTable)>),
-    ("SetRequestedItemCooldowns", checked::<LuaTable>),
     ("SetRequestedOffensiveCooldowns", checked::<(f64, LuaTable)>),
 ];
 
@@ -93,8 +91,6 @@ const REJECTED_READS: &[(&str, RustFn)] = &[
     ("GetPlayerCrowdControlInfo", checked::<Player>),
     ("GetPlayerFlagInfo", checked::<Player>),
     ("GetPlayerFlagInfoByUnit", checked::<String>),
-    ("GetPlayerItemCooldownInfo", checked::<(f64, f64, f64)>),
-    ("GetPlayerItemCooldownInfoByUnit", checked::<(String, f64)>),
     ("GetPlayerSpellCharges", checked::<(f64, f64, f64)>),
     ("GetPlayerSpellChargesByUnit", checked::<(String, f64)>),
     ("GetStartLocation", checked::<f64>),
@@ -111,7 +107,6 @@ const REJECTED_READS: &[(&str, RustFn)] = &[
 /// The local reads, which have no gate, with no match record.
 const EMPTY_MATCH_READS: &[(&str, RustFn)] = &[
     ("CanUseCommentatorCheats", push_false::<()>),
-    ("GetCommentatorMatchDataState", match_data_state),
     ("GetCurrentMapID", push_nil::<()>),
     ("GetMatchDuration", match_duration),
     ("GetNumPlayers", num_players),
@@ -120,6 +115,18 @@ const EMPTY_MATCH_READS: &[(&str, RustFn)] = &[
     ("GetTimeLeftInMatch", push_nil::<()>),
     ("GetTrackedSpells", player_not_found::<(f64, f64, f64)>),
     ("GetTrackedSpellsByUnit", player_not_found::<(String, f64)>),
+];
+
+/// The calls that the captures of the classic clients do not have.
+#[cfg(modern_retail_api)]
+const MODERN_CALLS: &[(&str, RustFn)] = &[
+    ("ZoomIn_Position", checked::<Option<f64>>),
+    ("ZoomOut_Position", checked::<Option<f64>>),
+    ("SetBlocklistedItemCooldowns", checked::<LuaTable>),
+    ("SetRequestedItemCooldowns", checked::<LuaTable>),
+    ("GetPlayerItemCooldownInfo", checked::<(f64, f64, f64)>),
+    ("GetPlayerItemCooldownInfoByUnit", checked::<(String, f64)>),
+    ("GetCommentatorMatchDataState", match_data_state),
     ("SpellUsesItemCharges", push_false::<f64>),
 ];
 
@@ -129,6 +136,8 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         CALLS_WITHOUT_LOCAL_RESULT,
         REJECTED_READS,
         EMPTY_MATCH_READS,
+        #[cfg(modern_retail_api)]
+        MODERN_CALLS,
     ] {
         register_methods(state, "C_Commentator", calls)?;
     }
@@ -175,10 +184,15 @@ fn team_color(state: &mut LuaState) -> LuaResult<u32> {
 fn player_not_found<A: FromStack>(state: &mut LuaState) -> LuaResult<u32> {
     A::from_stack(state, 1)?;
     state.push(Val::Nil);
-    state.push(Val::Num(PLAYER_NOT_FOUND));
-    Ok(2)
+    // The documentation of the classic clients has only the list, not the result.
+    if cfg!(modern_retail_api) {
+        state.push(Val::Num(PLAYER_NOT_FOUND));
+        return Ok(2);
+    }
+    Ok(1)
 }
 
+#[cfg(modern_retail_api)]
 fn match_data_state(state: &mut LuaState) -> LuaResult<u32> {
     let result = create_table(state);
     state.push(result);

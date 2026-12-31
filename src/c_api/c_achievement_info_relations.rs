@@ -7,9 +7,8 @@ use rilua::{LuaResult, Val};
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_AchievementInfo")?;
-    use crate::client_profile::ACTIVE;
-    // Forever AchievementInfoDocumentation.lua:50–61.
-    if ACTIVE.shares_retail_12_api() {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if ACTIVE != ClientProfile::Wrath {
         table_set_rust_fn_static(
             state,
             namespace,

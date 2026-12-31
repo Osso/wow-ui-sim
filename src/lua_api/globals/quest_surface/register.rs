@@ -72,6 +72,8 @@ pub const QUEST_LOG_METHODS: &[(&str, SurfaceFn)] = &[
     ("IsWorldQuest", is_world_quest_fn),
     ("IsQuestTask", is_quest_task),
     ("IsQuestBounty", return_false),
+    #[cfg(classic_client_api)]
+    ("GetQuestInfo", super::classic_quest_watch::quest_title),
     ("GetQuestRewardCurrencies", get_quest_reward_currencies),
     ("GetQuestTagInfo", get_quest_tag_info),
     ("GetRequiredMoney", get_required_money),
@@ -179,6 +181,7 @@ pub const GLOBAL_QUEST_FUNCTIONS: &[(&str, SurfaceFn)] = &[
     ("GetQuestLink", get_quest_link),
     ("GetQuestLogLeaderBoard", get_quest_log_leaderboard),
     ("GetQuestLogQuestText", get_quest_log_quest_text),
+    #[cfg(modern_retail_api)]
     ("GetQuestLogTimeLeft", get_quest_log_time_left),
     #[cfg(not(feature = "client-wowforever"))]
     ("GetQuestIndexForWatch", get_quest_index_for_watch),
@@ -259,14 +262,14 @@ pub const GLOBAL_QUEST_FUNCTIONS: &[(&str, SurfaceFn)] = &[
         "GetQuestLogSpecialItemInfo",
         get_quest_log_special_item_info,
     ),
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(any(feature = "retail-12-1-5", classic_client_api))]
     ("UseQuestLogSpecialItem", use_quest_log_special_item),
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(any(feature = "retail-12-1-5", classic_client_api))]
     (
         "IsQuestLogSpecialItemInRange",
         is_quest_log_special_item_in_range,
     ),
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(any(modern_retail_api, classic_client_api))]
     (
         "GetQuestLogSpecialItemCooldown",
         get_quest_log_special_item_cooldown,

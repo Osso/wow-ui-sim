@@ -1,6 +1,14 @@
 use super::*;
 use std::collections::HashSet;
 
+fn handle_count(handles: &HotLiteralHandles) -> usize {
+    handles.globals.len()
+        + handles.namespaces.len()
+        + handles.frame_methods.len()
+        + handles.metatable_keys.len()
+        + handles.loader_sentinels.len()
+}
+
 /// Every category entry must be non-empty and unique within its
 /// category. Catches copy-paste duplicates when the list grows.
 #[test]
@@ -53,16 +61,16 @@ fn registry_install_produces_handles_that_decode_to_source_bytes() {
     let mut lua = Lua::new().expect("fresh rilua VM");
     let handles = HotLiteralRegistry::install(lua.state_mut());
 
-    assert_eq!(handles.len(), HOT_LITERAL_COUNT);
+    assert_eq!(handle_count(&handles), HOT_LITERAL_COUNT);
 
     // Spot-check one entry from each category — full roundtrip for
     // every entry in `every_handle_decodes_to_its_source_bytes`.
     let checks: &[(&'static [u8], GcRef<LuaString>)] = &[
-        (HOT_GLOBALS[0], handles.global(0)),
-        (HOT_NAMESPACES[0], handles.namespace(0)),
-        (HOT_FRAME_METHODS[0], handles.frame_method(0)),
+        (HOT_GLOBALS[0], handles.globals[0]),
+        (HOT_NAMESPACES[0], handles.namespaces[0]),
+        (HOT_FRAME_METHODS[0], handles.frame_methods[0]),
         (HOT_METATABLE_KEYS[0], handles.metatable_key(0)),
-        (HOT_LOADER_SENTINELS[0], handles.loader_sentinel(0)),
+        (HOT_LOADER_SENTINELS[0], handles.loader_sentinels[0]),
     ];
     for (expected, handle) in checks {
         let s = lua
@@ -228,15 +236,13 @@ fn second_install_returns_same_handles_via_cache_hit() {
 
     for i in 0..HOT_GLOBALS.len() {
         assert_eq!(
-            first.global(i),
-            second.global(i),
+            first.globals[i], second.globals[i],
             "global[{i}] handle differs between installs",
         );
     }
     for i in 0..HOT_NAMESPACES.len() {
         assert_eq!(
-            first.namespace(i),
-            second.namespace(i),
+            first.namespaces[i], second.namespaces[i],
             "namespace[{i}] handle differs between installs",
         );
     }
@@ -313,7 +319,7 @@ fn bootstrap_populates_app_data_hot_literals() {
         .hot_literals
         .as_ref()
         .expect("hot_literals populated by bootstrap prewarm");
-    assert_eq!(handles.len(), HOT_LITERAL_COUNT);
+    assert_eq!(handle_count(handles), HOT_LITERAL_COUNT);
 }
 
 /// The shared metatable accessor should return the bootstrap prewarmed

@@ -33,6 +33,7 @@ pub(super) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
         ("PetCanBeAbandoned", can_abandon),
         ("PetCanBeDismissed", can_dismiss),
         ("PetHasSpellbook", super::pet_has_action_bar),
+        ("IsPetActive", is_active),
         ("PetDismiss", dismiss),
         ("PetUsesPetFrame", uses_pet_frame),
     ];
@@ -66,8 +67,17 @@ pub(super) fn register_classic(lua: &mut rilua::Lua) -> crate::Result<()> {
         LuaApiMut::register_function(lua, "PetHasSpellbook", has_spellbook)?;
         LuaApiMut::register_function(lua, "PetDefensiveAssistMode", defensive_assist)?;
         LuaApiMut::register_function(lua, "IsPetAssistAvailable", is_assist_available)?;
+        LuaApiMut::register_function(lua, "IsPetActive", is_active)?;
     }
     register_orders(lua)
+}
+
+/// The pet tab of the Mists talent window is grey without a pet
+/// (`Blizzard_TalentUI/Mists/Blizzard_TalentUI.lua:1159`). INFERRED: a companion pet does not count.
+fn is_active(state: &mut LuaState) -> LuaResult<u32> {
+    let is_active = borrow_state(state)?.pet.is_present();
+    state.push(Val::Bool(is_active));
+    Ok(1)
 }
 
 /// `/petassist` of Mists, Era and Anniversary (`Classic/SlashCommandsOverrides.lua:18`) sets the

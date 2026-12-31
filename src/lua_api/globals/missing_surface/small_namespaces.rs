@@ -28,16 +28,16 @@ pub(super) fn register_small_namespaces(state: &mut LuaState) -> LuaResult<()> {
     }
     match crate::client_profile::ACTIVE {
         crate::client_profile::ClientProfile::Wrath => {}
-        _ => register_flat_namespace(state, "C_LossOfControl", C_LOSS_OF_CONTROL_METHODS)?,
-    }
-    if crate::client_profile::ACTIVE.shares_retail_12_api() {
-        // Forever PlayerScriptDocumentation.lua:1195.
-        table_set_rust_fn_static(
-            state,
-            state.global,
-            "HasFullControl",
-            crate::c_api::c_loss_of_control::has_full_control,
-        )?;
+        _ => {
+            register_flat_namespace(state, "C_LossOfControl", C_LOSS_OF_CONTROL_METHODS)?;
+            // Forever PlayerScriptDocumentation.lua:1195; both Classic captures have it.
+            table_set_rust_fn_static(
+                state,
+                state.global,
+                "HasFullControl",
+                crate::c_api::c_loss_of_control::has_full_control,
+            )?;
+        }
     }
     register_other_small_namespaces(state)
 }

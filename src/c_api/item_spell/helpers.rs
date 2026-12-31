@@ -445,13 +445,13 @@ pub(crate) fn global_table(state: &mut LuaState, name: &str) -> Val {
 }
 
 pub(crate) fn unit_is_reachable(state: &SimState, unit: &str) -> bool {
-    match unit {
+    use crate::lua_api::globals::unit_api::{active_group_member_index, canonical_unit};
+    match canonical_unit(state, unit) {
         "" => false,
         "player" | "pet" | "vehicle" => true,
         "target" => state.current_target.is_some(),
         "focus" => state.current_focus.is_some(),
-        other => crate::lua_api::globals::unit_api::parse_party_index(other)
-            .is_some_and(|index| state.party_group_active && index < state.party_members.len()),
+        other => active_group_member_index(state, other).is_some(),
     }
 }
 

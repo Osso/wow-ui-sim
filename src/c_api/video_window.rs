@@ -1,5 +1,9 @@
 //! INFERRED window-size queries backed by the simulator's physical display.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "retail-12-1-5",
+    feature = "client-wowforever",
+    feature = "client-wrath"
+))]
 use crate::lua_api::methods::create_string;
 use crate::lua_api::methods::{borrow_state, create_table, table_set, table_set_num};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
@@ -16,6 +20,13 @@ pub struct GxAdapterInfoDetails {
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     use crate::client_profile::ACTIVE;
+    #[cfg(feature = "client-wrath")]
+    table_set_rust_fn_static(
+        state,
+        state.global,
+        "GetScreenResolutions",
+        screen_resolutions,
+    )?;
     if !ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
@@ -32,6 +43,15 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 fn current_dimensions(state: &LuaState) -> LuaResult<(f32, f32)> {
     let model = borrow_state(state)?;
     Ok((model.physical_screen_width, model.physical_screen_height))
+}
+
+/// The stock 3.3.5 `UIParent.lua` and `VideoOptionsPanels.lua` read one `WxH` text per resolution.
+#[cfg(feature = "client-wrath")]
+fn screen_resolutions(state: &mut LuaState) -> LuaResult<u32> {
+    let (width, height) = current_dimensions(state)?;
+    let text = create_string(state, &format!("{width:.0}x{height:.0}"));
+    state.push(text);
+    Ok(1)
 }
 
 fn make_size(state: &mut LuaState, width: f32, height: f32) -> Val {

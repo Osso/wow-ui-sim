@@ -1,3 +1,4 @@
+use crate::lua_api::globals::unit_api::canonical_unit;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
@@ -10,10 +11,12 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
 
 fn unit_stagger(state: &mut LuaState) -> LuaResult<u32> {
     let unit = String::from_stack(state, 1)?;
-    let amount = if matches!(unit.as_str(), "player" | "self") {
-        borrow_state(state)?.player.stagger_amount
-    } else {
-        0.0
+    let amount = {
+        let sim = borrow_state(state)?;
+        match canonical_unit(&sim, &unit) {
+            "player" | "self" => sim.player.stagger_amount,
+            _ => 0.0,
+        }
     };
     state.push(Val::Num(amount));
     Ok(1)

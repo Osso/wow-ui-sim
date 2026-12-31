@@ -36,10 +36,12 @@
 //! - `GetNumGuildNews()`      -> 0, guild news state is unmodeled
 
 use crate::lua_api::game_data::CLASS_LABELS;
+use crate::lua_api::globals::real::legacy_guild_roster;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_string_static,
 };
+use crate::lua_api::state::SimState;
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
@@ -151,9 +153,13 @@ pub(super) fn self_rank_index(state: &mut LuaState) -> LuaResult<Option<i32>> {
 }
 
 fn is_guild_leader(state: &mut LuaState) -> LuaResult<u32> {
-    let b = self_rank_index(state)?.is_some_and(|r| r == 1);
+    let b = player_leads_guild(state)?;
     state.push(Val::Bool(b));
     Ok(1)
+}
+
+pub(crate) fn player_leads_guild(state: &mut LuaState) -> LuaResult<bool> {
+    Ok(self_rank_index(state)?.is_some_and(|rank| rank == 1))
 }
 
 fn can_guild_promote(state: &mut LuaState) -> LuaResult<u32> {
@@ -237,8 +243,13 @@ fn push_nil_event_row(state: &mut LuaState) -> LuaResult<u32> {
 
 fn query_guild_news(state: &mut LuaState) -> LuaResult<u32> {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    if !super::guild_info::guild_request_allowed(state, 900.0, true)? {
-        return Ok(0);
+    {
+        let sim = &mut *borrow_state_mut(state)?;
+        let now = sim.clock_elapsed().as_secs_f64();
+        let last_request = &mut sim.guild_news_last_request;
+        if !super::guild_info::guild_request_allowed(last_request, now, 900.0) {
+            return Ok(0);
+        }
     }
     dispatch_event_now(state, "GUILD_NEWS_UPDATE", &[])?;
     Ok(0)
@@ -315,36 +326,75 @@ fn guild_news_set_sticky(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// INFERRED (consumer `InstanceDifficulty.lua:218`): counts party members whose
-/// names are on the guild roster. Required is 4 for a five-player party (the
-/// consumer's own fallback), else the group size. Multiplier is 1 with no
-/// supplied guild-XP-bonus state (native UNKNOWN, see QUESTIONS.md).
-fn in_guild_party(state: &mut LuaState) -> LuaResult<u32> {
-    let (in_party, present, required) = {
-        let sim = borrow_state(state)?;
-        let in_party = sim.party_group_active && !sim.party_members.is_empty();
-        let present = if sim.world.guild_name.is_some() {
-            sim.party_members
-                .iter()
-                .filter(|member| {
-                    sim.world
-                        .guild_members
-                        .iter()
-                        .any(|guild| guild.name == member.name)
-                })
-                .count()
-        } else {
-            0
-        };
-        let group_size = sim.party_members.len() + 1;
-        let required = if group_size <= 5 { 4 } else { group_size };
-        (in_party, present, required)
+struct GuildGroup {
+    is_guild_group: bool,
+    present: usize,
+    required: usize,
+}
+
+/// A guild group is a group inside an instance with enough members of the player's guild. The player
+/// counts too (warcraft.wiki.gg `InGuildParty` and "Guild group").
+fn guild_group(sim: &SimState) -> GuildGroup {
+    let in_group = sim.party_group_active && !sim.party_members.is_empty();
+    let is_guild_mate =
+        |name: &str| (sim.world.guild_members.iter()).any(|member| member.name == name);
+    let present = if in_group && sim.world.guild_name.is_some() {
+        let others = sim.party_members.iter();
+        1 + others.filter(|member| is_guild_mate(&member.name)).count()
+    } else {
+        0
     };
-    state.push(Val::Bool(in_party));
-    state.push(Val::Num(present as f64));
-    state.push(Val::Num(required as f64));
+    let required = required_guild_members(sim);
+    GuildGroup {
+        is_guild_group: sim.world.in_instance && present >= required,
+        present,
+        required,
+    }
+}
+
+/// 3 in a dungeon or a scenario, the whole team in an arena, 10 in a raid for 40 players, and 80% of
+/// another raid or battleground.
+fn required_guild_members(sim: &SimState) -> usize {
+    let group_size = sim.party_members.len() + 1;
+    if sim.world.instance_type == "arena" {
+        return group_size;
+    }
+    let max_players = usize::try_from(sim.world.instance_max_players).unwrap_or(0);
+    let size = if sim.world.instance_is_dynamic {
+        group_size
+    } else {
+        max_players.max(group_size)
+    };
+    match size {
+        ..=5 => 3,
+        40 => 10,
+        _ => (size * 4).div_ceil(5),
+    }
+}
+
+/// The multiplier is 1: the guild experience bonus is not modeled.
+fn in_guild_party(state: &mut LuaState) -> LuaResult<u32> {
+    let group = guild_group(&*borrow_state(state)?);
+    state.push(Val::Bool(group.is_guild_group));
+    state.push(Val::Num(group.present as f64));
+    state.push(Val::Num(group.required as f64));
     state.push(Val::Num(1.0));
     Ok(4)
+}
+
+/// VERIFIED on Mists and Retail (answer 537, part 4): the request has no limit, and each reply sends
+/// the event, also with the same value.
+fn request_guild_party_state(state: &mut LuaState) -> LuaResult<u32> {
+    let event = "GUILD_PARTY_STATE_UPDATED";
+    crate::lua_api::timer_layout::defer_rust_event(state, reply_guild_party_state, event)?;
+    Ok(0)
+}
+
+fn reply_guild_party_state(state: &mut LuaState) -> LuaResult<u32> {
+    let is_guild_group = guild_group(&*borrow_state(state)?).is_guild_group;
+    let arguments = [Val::Bool(is_guild_group)];
+    dispatch_event_now(state, "GUILD_PARTY_STATE_UPDATED", &arguments)?;
+    Ok(0)
 }
 
 /// INFERRED: in a guild and in an active party/raid group.
@@ -366,18 +416,19 @@ fn get_num_guild_perks(state: &mut LuaState) -> LuaResult<u32> {
 /// INFERRED R88g3 (native evidence pending): returns perk name, spell ID and icon.
 fn get_guild_perk_info(state: &mut LuaState) -> LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
-    let perk = borrow_state(state)?
-        .world
-        .guild_perks
-        .get(index.saturating_sub(1).max(0) as usize)
-        .copied();
-    let Some(perk) = perk.filter(|_| index > 0) else {
-        for _ in 0..3 {
-            state.push(Val::Nil);
-        }
-        return Ok(3);
+    let perk = match usize::try_from(i64::from(index) - 1) {
+        Ok(position) => borrow_state(state)?
+            .world
+            .guild_perks
+            .get(position)
+            .copied(),
+        Err(_) => None,
     };
-    let Some((name, _, icon)) = super::spellbook_data::spell_metadata(perk.spell_id) else {
+    let found = perk.and_then(|perk| {
+        let (name, _, icon) = super::spellbook_data::spell_metadata(perk.spell_id)?;
+        Some((perk, name, icon))
+    });
+    let Some((perk, name, icon)) = found else {
         for _ in 0..3 {
             state.push(Val::Nil);
         }
@@ -387,6 +438,11 @@ fn get_guild_perk_info(state: &mut LuaState) -> LuaResult<u32> {
     state.push(name);
     state.push(Val::Num(f64::from(perk.spell_id)));
     state.push(Val::Num(f64::from(icon)));
+    // Mists LevelUpDisplay.lua:450 reads the guild level that unlocks the perk.
+    if cfg!(feature = "client-mists") {
+        state.push(Val::Num(f64::from(perk.level)));
+        return Ok(4);
+    }
     Ok(3)
 }
 
@@ -485,7 +541,7 @@ struct RosterRow {
 }
 
 fn build_roster_row(st: &crate::lua_api::state::SimState, zero_based: usize) -> Option<RosterRow> {
-    let member = st.world.guild_members.get(zero_based)?;
+    let member = legacy_guild_roster::listed_member(&st.world, zero_based)?;
     let rank_name = st
         .world
         .guild_ranks
@@ -524,7 +580,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(community_api)]
 fn display_guild_info(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::methods::{borrow_state, create_string};
     let (name, count, details) = {
@@ -550,7 +606,7 @@ fn display_guild_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(community_api)]
 fn publish_guild_info_line(state: &mut LuaState, template: &str, args: &[Val]) -> LuaResult<()> {
     use crate::lua_api::methods::{call_function_state, table_get};
     let formatter = table_get(state, Val::Table(state.global), "format");
@@ -563,13 +619,11 @@ fn publish_guild_info_line(state: &mut LuaState, template: &str, args: &[Val]) -
 
 fn register_guild_membership_queries(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "IsInGuild", is_in_guild)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(community_api)]
     LuaApiMut::register_function(lua, "GuildInfo", display_guild_info)?;
-    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
         LuaApiMut::register_function(lua, "GetNumGuildPerks", get_num_guild_perks)?;
         LuaApiMut::register_function(lua, "GetGuildPerkInfo", get_guild_perk_info)?;
-    }
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
         LuaApiMut::register_function(lua, "IsGuildMember", is_guild_member)?;
     }
     LuaApiMut::register_function(lua, "CanReplaceGuildMaster", can_replace_guild_master)?;
@@ -637,8 +691,9 @@ fn register_guild_roster_queries(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetGuildRosterSize", get_guild_roster_size)?;
     LuaApiMut::register_function(lua, "GetGuildRosterMOTD", get_guild_roster_motd)?;
     LuaApiMut::register_function(lua, "GetGuildRosterInfo", get_guild_roster_info)?;
-    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
         LuaApiMut::register_function(lua, "InGuildParty", in_guild_party)?;
+        LuaApiMut::register_function(lua, "RequestGuildPartyState", request_guild_party_state)?;
         LuaApiMut::register_function(lua, "IsInGuildGroup", is_in_guild_group)?;
         LuaApiMut::register_function(lua, "GuildNewsSetSticky", guild_news_set_sticky)?;
     }

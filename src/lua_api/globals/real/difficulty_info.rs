@@ -50,7 +50,7 @@ const DISPLAY_MYTHIC: u32 = 0x80;
 const INSTANCE_TYPES: [&str; 6] = ["none", "party", "raid", "pvp", "arena", "scenario"];
 
 pub(crate) struct Difficulty {
-    pub(crate) id: i32,
+    id: i32,
     pub(crate) name: String,
     instance_type: usize,
     min_players: i32,
@@ -129,13 +129,14 @@ fn difficulties() -> &'static [Difficulty] {
 
 #[cfg(feature = "retail-12-1-5")]
 pub(crate) fn saved_difficulty_name(id: i32) -> &'static str {
-    difficulties()
-        .iter()
-        .find(|row| row.id == id)
-        .map_or("", |row| row.name.as_str())
+    difficulty_row(id).map_or("", |row| row.name.as_str())
 }
 
-pub(crate) fn difficulty_argument(state: &mut LuaState) -> LuaResult<Option<&'static Difficulty>> {
+pub(crate) fn difficulty_row(id: i32) -> Option<&'static Difficulty> {
+    difficulties().iter().find(|row| row.id == id)
+}
+
+fn difficulty_argument(state: &mut LuaState) -> LuaResult<Option<&'static Difficulty>> {
     let id = f64::from_stack(state, 1)
         .map_err(|_| runtime_error("Usage: expected difficultyID number"))?;
     Ok(difficulties().iter().find(|row| f64::from(row.id) == id))

@@ -284,7 +284,8 @@ pub(super) fn generate_key_values_code(
     code
 }
 
-/// Append one call of `store` for each entry that the client keeps.
+/// Append one call of `store` for each entry that the client keeps. A looked-up key is known only
+/// when the code runs: the client skips nil and a number that is 0 as an integer.
 fn append_key_values(
     code: &mut String,
     key_values: &crate::xml::KeyValuesXml,
@@ -292,11 +293,16 @@ fn append_key_values(
     object: &str,
 ) {
     for (key, value) in key_values.values.iter().filter_map(values::key_value) {
-        code.push_str(&format!(
-            "\n        {store}({object}, {}, {})\n        ",
-            lua_expression(&key),
-            lua_expression(&value)
-        ));
+        let (key_code, value_code) = (lua_expression(&key), lua_expression(&value));
+        let statement = match key {
+            XmlValue::Global(_) | XmlValue::Local(_) => format!(
+                "do local key = {key_code} local number = key and tonumber(key) \
+                 if key ~= nil and not (number and math.abs(number) < 1) then \
+                 {store}({object}, key, {value_code}) end end"
+            ),
+            _ => format!("{store}({object}, {key_code}, {value_code})"),
+        };
+        code.push_str(&format!("\n        {statement}\n        "));
     }
 }
 

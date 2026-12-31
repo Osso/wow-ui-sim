@@ -28,6 +28,7 @@ The simulated server answers at once.
 - The leading bidder needs and pays only the price minus the present bid, for a raise and for a buyout. VERIFIED on Mists for the wallet test (clean-room answer 474); INFERRED for the charge and for Wrath, Era and Anniversary.
 - Too little money changes nothing and raises `UI_ERROR_MESSAGE` with `ERR_NOT_ENOUGH_MONEY`.
 - `ClickAuctionSellItemButton` swaps the cursor item and the sell slot.
+- With a WoW Token in the sell slot, the post button gives its GUID, the 11th value of `GetAuctionSellItemInfo`, to `C_WowTokenUI.StartTokenSell` (`Classic/Blizzard_AuctionUI.lua:2303`; not on Wrath). The simulator records the request; no auction follows.
 - With an empty sell slot, `GetAuctionSellItemInfo` gives nil for name, texture and usability, quality -1 and 0 for the numbers. VERIFIED consumers: Wrath indexes `ITEM_QUALITY_COLORS[quality]`; the other clients compare `count` and multiply `price` (`Classic/Blizzard_AuctionUI.lua:1958,1970`). INFERRED: the exact values.
 - INFERRED: while the Auctions tab is shown, using a bag item moves it to the sell slot.
 - `CancelSell` and `CloseAuctionHouse` change nothing: no multisell stays pending and no auctioneer session is modeled.

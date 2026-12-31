@@ -98,10 +98,6 @@ fn prepare_refund_consumer(env: &WowLuaEnv) {
                 applied_transmog: None,
             },
         );
-        let input = &mut sim.purchase_inputs;
-        input.inventory_count = 40;
-        input.carried_count = 1;
-        input.inventory.insert(35, 100);
     }
     env.exec(r#"
         assert(debug.getinfo(ContainerFrame_GetExtendedPriceString,'S').source:find('Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua',1,true))
@@ -126,7 +122,6 @@ fn original_container_refund_consumer_tracks_amount_and_expiry() {
             100,
             PurchaseRecord {
                 money,
-                expiration: 1,
                 ..Default::default()
             },
         );
@@ -143,7 +138,11 @@ fn original_container_refund_consumer_tracks_amount_and_expiry() {
         ))
         .unwrap();
     }
-    env.state().borrow_mut().purchase_inputs.refund_clock = 7201;
+    {
+        let mut sim = env.state().borrow_mut();
+        let records = &mut sim.purchase_inputs.records;
+        records.get_mut(&100).unwrap().purchased_at = -7200;
+    }
     env.exec(
         r#"
         RefundConsumerObserved=nil

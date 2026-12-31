@@ -1,43 +1,43 @@
-//! Retail `C_ChatInfo` queries and the chat lockdown producer guard.
+//! `C_ChatInfo` queries and the chat lockdown producer guard.
 // C_ChatInfo.IsLoggingChat: ChatInfoDocumentation.lua:363.
 
-use super::helpers::set_table_array;
 use crate::c_api::ensure_namespace;
-use crate::lua_api::globals::chat_window_verbs::chat_colors::color_of;
-use crate::lua_api::methods::{borrow_state, create_table};
+use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::table_set_rust_fn_static;
+#[cfg(modern_retail_api)]
+use rilua::runtime_error;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val, runtime_error};
+use rilua::{LuaResult, Val};
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod emotes;
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_ChatInfo")?;
-    table_set_rust_fn_static(state, namespace, "GetColorForChatType", chat_type_color)?;
-    register_channel_queries(state, namespace)?;
+    register_chat_channel_roster(state, namespace)?;
+    #[cfg(modern_retail_api)]
+    {
+        table_set_rust_fn_static(state, namespace, "GetColorForChatType", chat_type_color)?;
+        table_set_rust_fn_static(state, namespace, "GetClubStreamIDs", community_stream_ids)?;
+    }
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     register_modern_chat_members(state, namespace)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     table_set_rust_fn_static(state, namespace, "IsLoggingChat", is_logging_chat)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     table_set_rust_fn_static(state, namespace, "IsLoggingCombat", is_logging_combat)?;
+    #[cfg(classic_client_api)]
+    table_set_rust_fn_static(state, namespace, "ReportServerLag", report_server_lag)?;
     // Forever 70707 ChatInfoDocumentation.lua:485 declares the same expression arguments.
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     super::chat_expressions::register(state)?;
     Ok(())
 }
 
-fn register_channel_queries(
-    state: &mut LuaState,
-    namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
-) -> LuaResult<()> {
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    register_chat_channel_roster(state, namespace)?;
-    if super::club_changes::supports_profile() {
-        table_set_rust_fn_static(state, namespace, "GetClubStreamIDs", community_stream_ids)?;
-    }
-    Ok(())
+/// `/perfreport`: a report to the server without an answer. The simulator has no server.
+#[cfg(classic_client_api)]
+fn report_server_lag(_state: &mut LuaState) -> LuaResult<u32> {
+    Ok(0)
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -47,6 +47,7 @@ fn register_modern_chat_members(
 ) -> LuaResult<()> {
     super::default_zone_channels::register(state, namespace)?;
     emotes::register(state, namespace)?;
+    register_chat_link_responses(state, namespace)?;
     table_set_rust_fn_static(
         state,
         namespace,
@@ -99,7 +100,6 @@ fn outgoing_addon_chat_restricted(state: &mut LuaState) -> LuaResult<u32> {
 
 // INFERRED: the existing channel model includes the local player followed
 // by sorted invited members; only return GUIDs supplied by known identity state.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn register_chat_channel_roster(
     state: &mut LuaState,
     namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
@@ -109,8 +109,7 @@ fn register_chat_channel_roster(
         namespace,
         "GetChannelRosterInfo",
         channel_roster_info,
-    )?;
-    register_chat_link_responses(state, namespace)
+    )
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -187,7 +186,6 @@ fn get_cautionary_response(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn channel_roster_info(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::methods::create_string;
     use crate::lua_bridge::FromStack;
@@ -207,7 +205,6 @@ fn channel_roster_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(4)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn channel_roster_row(
     sim: &crate::lua_api::SimState,
     channel: u32,
@@ -248,8 +245,11 @@ pub(crate) fn reject_chat_messaging_lockdown(
 
 // Pinned ChatInfoDocumentation.lua:209; the original club-removal handler
 // queries registered chat channels while the club record has already gone.
+#[cfg(modern_retail_api)]
 fn community_stream_ids(state: &mut LuaState) -> LuaResult<u32> {
     use super::club_chat_channels::{channel_prefix, stream_id_for_channel};
+    use super::helpers::set_table_array;
+    use crate::lua_api::methods::create_table;
     let club_id = super::club_members::string_arg(state, 1)?;
     let prefix = channel_prefix(&club_id);
     let ids: Vec<u64> = borrow_state(state)?
@@ -266,7 +266,9 @@ fn community_stream_ids(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // The user's ChangeChatColor value, else the native default; nil for an unknown type.
+#[cfg(modern_retail_api)]
 fn chat_type_color(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_api::globals::chat_window_verbs::chat_colors::color_of;
     let value =
         rilua::table_security::unwrap_secret(state, crate::lua_bridge::stack_val(state, 1))?;
     let Val::Str(key) = value else {

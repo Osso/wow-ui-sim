@@ -98,18 +98,21 @@ fn get_num_members_in_rank_counts_roster_members_by_rank() {
             guid: None,
             rank_index: 1,
             online: true,
+            offline_hours: 0,
         },
         GuildMember {
             name: "Beta".into(),
             guid: None,
             rank_index: 2,
             online: false,
+            offline_hours: 0,
         },
         GuildMember {
             name: "Gamma".into(),
             guid: None,
             rank_index: 2,
             online: true,
+            offline_hours: 0,
         },
     ];
 

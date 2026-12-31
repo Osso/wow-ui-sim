@@ -18,6 +18,8 @@
 
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
+#[cfg(feature = "client-mists")]
+use crate::lua_api::state::RatedQueue;
 use crate::lua_api::state::{BattlefieldQueue, BattlefieldStatus, SimState};
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
@@ -106,6 +108,18 @@ pub(crate) fn queue_battlefield(state: &mut LuaState, name: String) -> LuaResult
     enter_queue(state, queue)
 }
 
+/// Places the group in the queue for a rated match.
+#[cfg(feature = "client-mists")]
+pub(crate) fn queue_rated(state: &mut LuaState, name: &str, rated: RatedQueue) -> LuaResult<()> {
+    let queue = BattlefieldQueue {
+        index: LOWEST_FREE_SLOT,
+        name: name.into(),
+        rated: Some(rated),
+        ..Default::default()
+    };
+    enter_queue(state, queue)
+}
+
 /// Starts the wait of `queue` and reports it.
 fn enter_queue(state: &mut LuaState, queue: BattlefieldQueue) -> LuaResult<()> {
     let index = queue.index;
@@ -173,7 +187,7 @@ fn answer_port_offer(queue: &mut BattlefieldQueue, slot: i32, accept: bool) -> b
 fn leave_battlefield(state: &mut LuaState) -> LuaResult<u32> {
     let index = {
         let mut sim = borrow_state_mut(state)?;
-        #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+        #[cfg(not(feature = "client-wrath"))]
         sim.scoreboard.leave_match();
         std::mem::take(&mut sim.battlefield_queue).index
     };

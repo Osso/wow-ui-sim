@@ -354,6 +354,7 @@ fn seed_group(env: &WowLuaEnv, count: usize, local_leader: bool) {
             faction_group: None,
             #[cfg(feature = "client-retail")]
             pvp: None,
+            guid: format!("Player-0000-{:08}", index + 2),
             name: format!("Member{index}"),
             name_cached: true,
             connected: true,
@@ -366,7 +367,6 @@ fn seed_group(env: &WowLuaEnv, count: usize, local_leader: bool) {
             power_max: 100,
             power_type: 0,
             power_type_name: "MANA".into(),
-            is_leader: !local_leader && index == 0,
             dead_since: None,
             buffs: vec![],
             debuffs: vec![],

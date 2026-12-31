@@ -208,7 +208,6 @@ pub(crate) fn forget_stack(sim: &mut SimState, identity: Option<u64>) {
     sim.item_equip.refill_charges(id);
     sim.owned_item_context.remove(&id);
     sim.purchase_inputs.records.remove(&id);
-    sim.purchase_inputs.details.remove(&id);
     sim.purchase_inputs.battle_pay.remove(&id);
 }
 

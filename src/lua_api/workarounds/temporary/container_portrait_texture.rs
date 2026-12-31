@@ -1,50 +1,4 @@
-//! Temporary portrait texture helpers.
-//!
-//! Retail and Forever have Rust unit and creature portrait observations.
-//! Older profiles keep the existing startup artwork; bag portraits are
-//! independently owned by the container API where supported.
-
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-const UNIT_PORTRAIT_TEXTURE_LUA: &str = r#"
-if SetPortraitTexture == nil then
-  function SetPortraitTexture(texture, unit, _disablePortraitMask)
-    if not texture then
-      return
-    end
-
-    if UnitIsPlayer ~= nil and UnitIsPlayer(unit) then
-      local _, classFile = UnitClass(unit)
-      if classFile then
-        local coords = CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[classFile]
-        if coords and texture.SetTexture and texture.SetTexCoord then
-          texture:SetTexture("Interface\\TargetingFrame\\UI-Classes-Circles")
-          texture:SetTexCoord(unpack(coords))
-          return
-        end
-
-        local atlas = GetClassAtlas and GetClassAtlas(classFile)
-        if atlas and texture.SetAtlas then
-          texture:SetAtlas(atlas)
-          return
-        end
-      end
-    end
-
-    if texture.SetTexture then
-      texture:SetTexture("Interface\\ICONS\\INV_Misc_QuestionMark")
-    end
-  end
-end
-
-if SetPortraitTextureFromCreatureDisplayID == nil then
-  function SetPortraitTextureFromCreatureDisplayID(texture, _creatureDisplayID)
-    if texture and texture.SetTexture then
-      texture:SetTexture("Interface\\ICONS\\INV_Misc_QuestionMark")
-    end
-  end
-end
-
-"#;
+//! Temporary bag portrait helper of the clients without the container API.
 
 /// Retail/PTR/Forever publish the modeled `C_Container.SetBagPortraitTexture`
 /// (`c_api::container_item_queries`); other profiles keep this Lua fallback.
@@ -68,8 +22,6 @@ end
 "#;
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-    lua.exec(UNIT_PORTRAIT_TEXTURE_LUA)?;
     if !crate::c_api::item_spell::has_modern_container_queries() {
         lua.exec(BAG_PORTRAIT_TEXTURE_LUA)?;
     }

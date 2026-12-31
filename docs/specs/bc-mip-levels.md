@@ -21,15 +21,15 @@ An atlas starts with level 0 only. The first file with smaller levels adds a cha
 
 - `crates/sim-gui/src/iced_app/quad_builders_sampling.rs`: `TRILINEAR` adds `@levels` to the request path, so the file has one more texture, with levels.
 - `src/texture.rs`, `crates/sim-texture/src/lib.rs`: read the levels for such a path and put them after level 0.
-- `src/render/shader/bc_mip_levels.rs`: blocks of each smaller level of a BC cell.
-- `src/render/shader/atlas_mipmaps.rs`: adds the chain to an atlas, writes RGBA levels.
-- `src/render/shader/quad.wgsl`: `quad_lod`, `sample_tier`.
+- `crates/sim-gui/src/render/shader/bc_mip_levels.rs`: blocks of each smaller level of a BC cell.
+- `crates/sim-gui/src/render/shader/atlas_mipmaps.rs`: adds the chain to an atlas, writes RGBA levels.
+- `crates/sim-gui/src/render/shader/quad.wgsl`: `quad_lod`, `sample_tier`.
 
 ## Tests asserting this spec
 
-- `src/render/headless_mip_level_tests.rs`
-- `src/render/shader/bc_mip_levels_tests.rs`
-- `src/render/shader/atlas_mipmaps.rs`
+- `crates/sim-gui/src/render/headless_mip_level_tests.rs`
+- `crates/sim-gui/src/render/shader/bc_mip_levels_tests.rs`
+- `crates/sim-gui/src/render/shader/atlas_mipmaps.rs`
 - `crates/sim-gui/src/iced_app/quad_builders_sampling.rs`
 
 ## Known gaps

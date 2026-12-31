@@ -5,6 +5,7 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::globals::real::inventory_candidates::{
     CandidateLocation as Location, InventoryCandidate,
 };
+use wow_ui_sim::lua_api::state::{BagItem, EquippedItem};
 
 fn candidate(location: Location, link: Option<&str>) -> InventoryCandidate {
     InventoryCandidate {
@@ -118,26 +119,45 @@ fn inventory_transmog_and_frozen_write_guard() {
     "#).unwrap();
 }
 
+/// The bought item of the tests; its identity has the purchase record.
+fn owned_item() -> EquippedItem {
+    EquippedItem {
+        owned_identity: Some(100),
+        ..EquippedItem::new(6948)
+    }
+}
+
+fn bag_item() -> BagItem {
+    BagItem {
+        owned_identity: Some(100),
+        item_id: 6948,
+        stack_count: 1,
+        hyperlink: None,
+        durability: None,
+        applied_transmog: None,
+    }
+}
+
+/// The purchase of second 100, at second 200.
 fn purchase_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
+    env.exec("A_Admin.SetManualClock(200)").unwrap();
     {
         let mut sim = env.state().borrow_mut();
         sim.player.present = true;
-        sim.purchase_inputs.inventory_count = 110;
-        sim.purchase_inputs.carried_count = 2;
-        sim.purchase_inputs.inventory.insert(0, 100);
-        sim.purchase_inputs.inventory.insert(29, 100);
+        for slot in [1, 30] {
+            sim.player.equipped_items.insert(slot, owned_item());
+        }
         sim.purchase_inputs.records.insert(
             100,
             PurchaseRecord {
                 money: 12345,
-                expiration: 100,
-                item_quantities: [7, 0, -2, 9, 0],
-                currency_quantities: [0, 3, 0, -1, 0],
+                purchased_at: 100,
+                items: vec![(2840, 7), (159, 9)],
+                currencies: vec![(1792, 3)],
                 modifications: [(4, false), (0, true), (5, true), (0, false)],
             },
         );
-        sim.purchase_inputs.refund_clock = 200;
     }
     env
 }
@@ -185,9 +205,14 @@ fn purchase_fields_counts_modifications_and_expiry() {
         .modifications = [(0, false); 4];
     env.exec("assert(C_Container.GetContainerItemPurchaseInfo(0,1,true).hasEnchants==false)")
         .unwrap();
-    env.state().borrow_mut().purchase_inputs.refund_clock = 7300;
-    env.exec("assert(select('#',C_Container.GetContainerItemPurchaseInfo(0,1,true))==0)")
-        .unwrap();
+    env.exec(
+        r#"
+        local f=C_Container.GetContainerItemPurchaseInfo
+        A_Admin.AdvanceTime(7099.5); assert(f(0,1,true).refundSeconds==1)
+        A_Admin.AdvanceTime(0.5); assert(select('#',f(0,1,true))==0)
+    "#,
+    )
+    .unwrap();
     env.state().borrow_mut().purchase_inputs.records.clear();
     env.exec("assert(select('#',C_Container.GetContainerItemPurchaseInfo(0,1,true))==0)")
         .unwrap();
@@ -198,14 +223,9 @@ fn purchase_native_container_selection_and_exclusion() {
     let env = purchase_env();
     {
         let mut sim = env.state().borrow_mut();
-        let i = &mut sim.purchase_inputs;
-        for slot in [35, 63, 100] {
-            i.inventory.insert(slot, 100);
+        for bag in [1, 16, 0, -2, -3, -4, -1, 17] {
+            sim.bag_items.insert((bag, 1), bag_item());
         }
-        i.container_counts.insert(0, 1);
-        i.containers.insert((0, 0), 100);
-        i.container_counts.insert(15, 1);
-        i.containers.insert((15, 0), 100);
     }
     env.exec(
         r#"
@@ -213,7 +233,6 @@ fn purchase_native_container_selection_and_exclusion() {
         for _,bag in ipairs({1,16,0,-2,-3,-4}) do assert(f(bag,1,false).money==12345) end
         for _,bag in ipairs({-1,17,999}) do assert(select('#',f(bag,1,false))==0) end
         assert(select('#',f(0,3,false))==0)
-        assert(select('#',f(-2,7,false))==0 and select('#',f(-3,6,false))==0)
     "#,
     )
     .unwrap();

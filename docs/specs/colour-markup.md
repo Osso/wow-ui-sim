@@ -28,14 +28,14 @@
 - `crates/sim-data-profile/src/global_color_rows.rs` — the rows of the selected client and the quality row names.
 - `src/lua_api/frame/methods/widgets/tooltip/text_markup.rs` — tooltip line segments.
 - `src/lua_api/frame/methods/text_attribute_event/text/update.rs` — stores text without a change of the color.
-- `src/render/glyph/text_emit.rs` — glyph colors of FontStrings, buttons and EditBoxes.
+- `crates/sim-gui/src/render/glyph/text_emit.rs` — glyph colors of FontStrings, buttons and EditBoxes.
 - `src/c_api/c_color_overrides.rs` — copies the override words to `WidgetRegistry` for the glyph build.
 
 ## Tests asserting this spec
 
 - `tests/colour_markup.rs`, `tests/color_globals.rs`, `tests/text_base_color.rs`.
 - `crates/sim-gui/src/iced_app/issue89_render_tests.rs`: `a_leading_color_escape_paints_only_its_own_letters`, `an_icon_in_text_takes_only_the_alpha_of_the_text_color`.
-- `src/render/glyph/inline_emit.rs`: `the_alpha_of_a_color_escape_has_no_effect`.
+- `crates/sim-gui/src/render/glyph/inline_emit.rs`: `the_alpha_of_a_color_escape_has_no_effect`.
 
 ## Known gaps
 

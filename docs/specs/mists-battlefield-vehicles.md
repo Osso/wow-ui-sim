@@ -4,7 +4,7 @@ Mists exposes supplied battlefield map observations through `C_PvP`. The pinned 
 
 ## What it must do
 
-- [x] Publish `GetBattlefieldVehicles(uiMapID)` and the original pin's `GetBattlefieldVehicleInfo(vehicleIndex, uiMapID)` on Mists only.
+- [x] Publish `GetBattlefieldVehicles(uiMapID)` and the original pin's `GetBattlefieldVehicleInfo(vehicleIndex, uiMapID)` on every client except Wrath; the captures of Mists and Era have both.
 - [x] Return no values outside an active battlefield or for an absent map observation; return an array for a supplied list, including an explicit empty list. The declaration permits no result; it does not specify native absence policy beyond `MayReturnNothing`.
 - [x] Preserve supplied list order and all eleven documented record fields without generating native vehicle data.
 - [x] Let the original selected WorldMap provider filter dead/player records, acquire the original XML pin, project the supplied name, atlas, size and position, and remove stale pins when the map or active state changes.

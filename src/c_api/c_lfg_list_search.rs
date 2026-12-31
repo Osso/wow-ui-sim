@@ -248,7 +248,7 @@ pub(crate) fn set_pvp_rating(state: &mut LuaState, row: Val, rating: &PvpRating)
 }
 
 // Retail original LFGList.lua:4573 treats a missing quest association as nil.
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(group_finder_api)]
 pub(crate) fn activity_for_quest(state: &mut LuaState) -> LuaResult<u32> {
     let quest = i32::from_stack(state, 1)?;
     let id = borrow_state(state)?

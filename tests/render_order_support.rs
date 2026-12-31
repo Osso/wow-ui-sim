@@ -16,11 +16,11 @@ use image::RgbaImage;
 use sim_gui::iced_app::{
     RegistryQuadBatchParams, build_quad_batch_for_registry, compute_frame_rect,
 };
+use sim_gui::render::{GlyphAtlas, QuadBatch, QuadVertex, TextureRequest, WowFontSystem};
 use std::path::{Path, PathBuf};
 use std::{cell::RefCell, rc::Rc};
 use wow_ui_sim::loader::discover_blizzard_addon_closure_for_screen as load_blizzard_addon_closure_for_screen;
 use wow_ui_sim::lua_api::{SimState, WowLuaEnv};
-use wow_ui_sim::render::{GlyphAtlas, QuadBatch, QuadVertex, TextureRequest, WowFontSystem};
 use wow_ui_sim::screen::ScreenKind;
 use wow_ui_sim::texture::TextureManager;
 use wow_ui_sim::widget::WidgetRegistry;

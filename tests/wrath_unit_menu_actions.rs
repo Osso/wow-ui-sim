@@ -1,6 +1,7 @@
 //! Wrath unit right-click menu actions change simulator state.
 #![cfg(feature = "client-wrath")]
 
+use crate::common::panel_fixtures::setup_env;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn env() -> WowLuaEnv {
@@ -121,6 +122,27 @@ fn invite_duel_and_pvp_toggle_are_visible() {
         SetPVP(nil)
         assert(GetPVPDesired() == 0 and UnitIsPVP("player") and IsPVPTimerRunning())
         assert(GetPVPTimer() > 299000 and flags == 2, flags)
+    "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn guild_invite_dialog_joins_or_refuses() {
+    let env = setup_env();
+    env.exec(
+        r#"
+        assert(IsPlayerInGuildFromGUID == nil, "3.3.5a does not have it")
+        for button, guild in ipairs({"Night Watch", false}) do
+            A_Admin.ClearGuild()
+            A_Admin.OfferGuildInvite({inviter = "Aster", guildName = "Night Watch",
+                guildAchievementPoints = 0, oldGuildName = "", isNewGuild = false,
+                rankName = "Initiate", numMembers = 12})
+            local dialog = assert(StaticPopup_FindVisible("GUILD_INVITE"))
+            _G[dialog:GetName() .. "Button" .. button]:Click()
+            assert(not StaticPopup_FindVisible("GUILD_INVITE"))
+            assert((GetGuildInfo("player") or false) == guild)
+        end
     "#,
     )
     .unwrap();

@@ -76,11 +76,14 @@ pub(crate) fn register_c_player_interaction_manager_surface(state: &mut LuaState
     }
     #[cfg(feature = "client-wowforever")]
     shard_transfer::register(state, ns)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     {
         table_set_rust_fn_static(state, ns, "InteractUnit", interact_unit)?;
         table_set_rust_fn_static(state, ns, "ReopenInteraction", reopen_interaction)?;
     }
+    // The INTERACTMOUSEOVER and INTERACTTARGET bodies of Wrath call the global.
+    #[cfg(feature = "client-wrath")]
+    table_set_rust_fn_static(state, state.global, "InteractUnit", interact_unit)?;
     Ok(())
 }
 
@@ -106,13 +109,12 @@ fn register_query_surface(
 
 /// VERIFIED (clean-room 508-B): without a saved target the call does nothing. No interaction of the
 /// simulator saves one; the event that saves it is UNKNOWN.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 fn reopen_interaction(_state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
 // PlayerInteractionManagerDocumentation.lua:31; INFERRED local request for an eligible unit.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn interact_unit(state: &mut LuaState) -> LuaResult<u32> {
     let token = String::from_stack(state, 1)?;
     let exact = Option::<bool>::from_stack(state, 2)?.unwrap_or(false);
@@ -131,7 +133,6 @@ fn interact_unit(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn resolve_interaction(
     sim: &crate::lua_api::SimState,
     token: &str,

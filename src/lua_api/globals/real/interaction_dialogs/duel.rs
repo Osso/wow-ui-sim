@@ -9,6 +9,8 @@
 
 use super::{Arg, fire};
 use crate::lua_api::methods::borrow_state_mut;
+#[cfg(not(feature = "client-wrath"))]
+use crate::lua_api::state::SimState;
 use crate::lua_bridge::{FromStack, TableBuilder};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, runtime_error};
@@ -31,45 +33,106 @@ fn cancel_duel(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 pub(super) fn register_outgoing(lua: &mut rilua::Lua) -> LuaResult<()> {
-    // Original Retail/Forever Blizzard_ChatFrameBase/Shared/SlashCommands.lua.
-    LuaApiMut::register_function(lua, "StartDuel", start_duel)
+    // `/duel NAME` (SlashCommands.lua) and the unit menu, which passes a unit token.
+    LuaApiMut::register_function(lua, "StartDuel", start_duel)?;
+    #[cfg(classic_client_api)]
+    LuaApiMut::register_function(lua, "GetDuelerInfo", dueler_info)?;
+    // `/yield` and `/forfeit` (SlashCommands.lua). INFERRED: the simulator has no fight of a duel,
+    // so it ends the request.
+    LuaApiMut::register_function(lua, "ForfeitDuel", cancel_duel)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+/// `guid, level` of the player who asked for the duel (Classic GameDialogDefs.lua, duel to the
+/// death). INFERRED: nothing when the client does not know this player.
+#[cfg(classic_client_api)]
+fn dueler_info(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_api::globals::targeting_verbs::resolve_unit_snapshot;
+    use crate::lua_api::methods::{borrow_state, create_string};
+    use rilua::Val;
+
+    let dueler = {
+        let sim = borrow_state(state)?;
+        sim.pending_duel.as_ref().and_then(|name| {
+            let token = find_player_by_name(&sim, name, true)?;
+            let level = resolve_unit_snapshot(&sim, &token)?.level;
+            Some((other_player_guid(&sim, &token)?, level))
+        })
+    };
+    let Some((guid, level)) = dueler else {
+        return Ok(0);
+    };
+    let guid = create_string(state, &guid);
+    state.push(guid);
+    state.push(Val::Num(f64::from(level)));
+    Ok(2)
+}
+
+/// `StartDuel([text [, wholeName]])`: a unit token, or a player name, or the present target
+/// without a text. It gives no message and no error (`/duel`, clean-room answer 530).
+#[cfg(not(feature = "client-wrath"))]
 fn start_duel(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::methods::borrow_state;
 
-    let name = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
-    let candidate = find_duel_opponent(&*borrow_state(state)?, name.trim());
-    let Some(guid) = candidate else { return Ok(0) };
-    borrow_state_mut(state)?
-        .interaction_dialogs
-        .outgoing_duel_guids
-        .push(guid);
+    let text = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
+    let whole_name = crate::lua_bridge::stack_val(state, 2).is_truthy();
+    let opponent = find_duel_opponent(&*borrow_state(state)?, text.trim(), whole_name);
+    if let Some(guid) = opponent {
+        borrow_state_mut(state)?
+            .interaction_dialogs
+            .outgoing_duel_guids
+            .push(guid);
+    }
     Ok(0)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-fn find_duel_opponent(sim: &crate::lua_api::state::SimState, name: &str) -> Option<String> {
+#[cfg(not(feature = "client-wrath"))]
+fn find_duel_opponent(sim: &SimState, text: &str, whole_name: bool) -> Option<String> {
+    if text.is_empty() {
+        return other_player_guid(sim, "target");
+    }
+    other_player_guid(sim, text).or_else(|| {
+        let token = find_player_by_name(sim, text, whole_name)?;
+        other_player_guid(sim, &token)
+    })
+}
+
+/// The token of the target, the focus or a connected group member with this name, or with a name that starts
+/// with it.
+#[cfg(not(feature = "client-wrath"))]
+fn find_player_by_name(sim: &SimState, text: &str, whole_name: bool) -> Option<String> {
+    let wanted = text.to_lowercase();
+    let fits = |name: &str| {
+        let name = name.to_lowercase();
+        name == wanted || !whole_name && name.starts_with(&wanted)
+    };
+    let seen = [
+        ("target", &sim.current_target),
+        ("focus", &sim.current_focus),
+    ]
+    .into_iter()
+    .filter(|(_, unit)| unit.as_ref().is_some_and(|unit| fits(&unit.name)))
+    .map(|(token, _)| token.to_string())
+    .find(|token| other_player_guid(sim, token).is_some());
+    seen.or_else(|| {
+        let index = sim
+            .party_members
+            .iter()
+            .position(|member| member.connected && fits(&member.name))?;
+        Some(format!("party{}", index + 1))
+    })
+}
+
+/// The GUID of the unit if it is a player other than the local one.
+#[cfg(not(feature = "client-wrath"))]
+fn other_player_guid(sim: &SimState, unit: &str) -> Option<String> {
+    use crate::lua_api::globals::targeting_verbs::resolve_unit_snapshot;
     use crate::lua_api::globals::unit_misc::guid_for_unit;
 
-    let player_guid = guid_for_unit(sim, "player");
-    if let Some(target) = sim.current_target.as_ref() {
-        let matches_name = name.is_empty() || target.name.eq_ignore_ascii_case(name);
-        if matches_name && target.is_player && target.guid != player_guid {
-            return Some(target.guid.clone());
-        }
-    }
-    if !sim.party_group_active || name.is_empty() {
-        return None;
-    }
-    let index = sim
-        .party_members
-        .iter()
-        .position(|member| member.connected && member.name.eq_ignore_ascii_case(name))?;
-    Some(guid_for_unit(sim, &format!("party{}", index + 1)))
+    let is_player = resolve_unit_snapshot(sim, unit)?.is_player;
+    let guid = guid_for_unit(sim, unit);
+    (is_player && guid != guid_for_unit(sim, "player")).then_some(guid)
 }
 
 pub(super) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {

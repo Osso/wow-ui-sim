@@ -343,11 +343,20 @@ fn install_binding_body(
         return Ok(());
     }
     let source = format!(
-        "{}{body}",
+        "{}local keystate = ...; {body}",
         "\n".repeat(binding.source_line.saturating_sub(1))
     );
     let chunk_name = format!("@{}", path.display());
-    let function = compile_binding_body(env, &source, &chunk_name, ctx)?;
+    // VERIFIED (answer 536, Retail and Mists): a body is compiled at load in the global environment,
+    // also for a secure addon, and `keystate` is its only parameter.
+    let body_ctx = AddonContext {
+        name: ctx.name,
+        table: ctx.table,
+        addon_root: ctx.addon_root,
+        use_secure_env: false,
+        taint: ctx.taint,
+    };
+    let function = compile_binding_body(env, &source, &chunk_name, &body_ctx)?;
     env.state().borrow_mut().keybindings.bodies.insert(
         name.to_string(),
         crate::lua_api::sim_substates::BindingBody {

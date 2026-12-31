@@ -254,13 +254,10 @@ fn get_microphone_volume_returns_seeded_value() {
 fn get_output_volume_returns_seeded_value() {
     let env = env();
     let vol: f64 = env.eval("return C_VoiceChat.GetOutputVolume()").unwrap();
-    let expected = if cfg!(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever"
-    )) {
-        100.0
-    } else {
+    let expected = if cfg!(feature = "client-wrath") {
         1.0
+    } else {
+        100.0
     };
     assert!((vol - expected).abs() < 1e-6);
 }

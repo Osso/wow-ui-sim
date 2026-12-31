@@ -2,8 +2,6 @@
 
 pub(crate) mod build_identity_defaults;
 pub(crate) mod classic_startup_defaults;
-#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
-pub(crate) mod legacy_quest_timers;
 pub(crate) mod lfg_encounters;
 pub(crate) mod pet_spec_catalog_default;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
@@ -42,6 +40,7 @@ pub(crate) mod behavioral_messaging_defaults;
 pub(crate) mod c_chat_info_defaults;
 pub(crate) mod calendar_defaults;
 pub(crate) mod callback_registry_defaults;
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod camera_tutorial_defaults;
 pub(crate) mod campaign_covenant_defaults;
 pub(crate) mod catalog_shop_inbound_globals;

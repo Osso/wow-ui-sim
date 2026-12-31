@@ -1,10 +1,12 @@
 //! Guild membership predicates over the host guild roster (`A_Admin.SetGuildRoster`).
-//! Retail/Forever UnitDocumentation declare byte-identical `UnitIsInMyGuild` and
-//! `IsPlayerInGuildFromGUID` blocks. Membership is keyed by roster GUIDs; the player
+//! The 2026 clients declare the same `UnitIsInMyGuild` and `IsPlayerInGuildFromGUID`;
+//! 3.3.5a has only the first one. Membership is keyed by roster GUIDs; the player
 //! counts as a member of their own guild. A roster row without a GUID never matches.
 //! `AcceptGuild`/`DeclineGuild` answer the invite `A_Admin.OfferGuildInvite` raises
-//! (GUILD_INVITE_REQUEST); original consumer Blizzard_FrameXML GuildInviteFrame.
+//! (GUILD_INVITE_REQUEST); original consumers: Blizzard_FrameXML GuildInviteFrame (Retail,
+//! Forever, Mists) and the `GUILD_INVITE` dialog (Era, Anniversary, Wrath).
 
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::SimState;
 use crate::lua_api::globals::guild_verbs::fire_player_guild_update;
 use crate::lua_api::globals::real::admin_fields as fields;
@@ -25,15 +27,15 @@ pub struct PendingGuildInvite {
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "UnitIsInMyGuild", unit_is_in_my_guild)?;
-    LuaApiMut::register_function(lua, "IsPlayerInGuildFromGUID", is_player_in_guild_from_guid)?;
+    if ACTIVE != ClientProfile::Wrath {
+        LuaApiMut::register_function(lua, "IsPlayerInGuildFromGUID", is_player_in_guild_from_guid)?;
+    }
     LuaApiMut::register_function(lua, "AcceptGuild", accept_guild)?;
-    LuaApiMut::register_function(lua, "DeclineGuild", decline_guild)?;
-    super::guild_rewards::register(lua)
+    LuaApiMut::register_function(lua, "DeclineGuild", decline_guild)
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    let builder = builder.set_function("OfferGuildInvite", offer_guild_invite)?;
-    super::guild_rewards::register_admin(builder)
+    builder.set_function("OfferGuildInvite", offer_guild_invite)
 }
 
 /// `A_Admin.OfferGuildInvite({inviter=, guildName=, guildAchievementPoints=,

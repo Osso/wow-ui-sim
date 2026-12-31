@@ -185,7 +185,7 @@ fn assert_money_reward_geometry(
     amount: i32,
 ) {
     use sim_gui::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
-    use wow_ui_sim::render::GlyphAtlas;
+    use sim_gui::render::GlyphAtlas;
     let mut atlas = GlyphAtlas::new();
     let buckets = {
         let mut sim = env.state().borrow_mut();
@@ -208,8 +208,8 @@ fn assert_money_reward_geometry(
 }
 
 #[cfg(feature = "gui")]
-fn assert_money_reward_glyph_height(batch: &wow_ui_sim::render::QuadBatch) {
-    use wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX;
+fn assert_money_reward_glyph_height(batch: &sim_gui::render::QuadBatch) {
+    use sim_gui::render::shader::GLYPH_ATLAS_TEX_INDEX;
     let extent = batch
         .vertices
         .iter()
@@ -225,7 +225,7 @@ fn assert_money_reward_glyph_height(batch: &wow_ui_sim::render::QuadBatch) {
 }
 
 #[cfg(feature = "gui")]
-fn assert_money_coin_requests(batch: &wow_ui_sim::render::QuadBatch, copper: i32) {
+fn assert_money_coin_requests(batch: &sim_gui::render::QuadBatch, copper: i32) {
     for (denomination, amount) in [
         ("Gold", copper / 10000),
         ("Silver", copper / 100 % 100),

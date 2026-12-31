@@ -1,7 +1,7 @@
 //! The store on the login and character select screens, and `C_WowTokenGlue`
 //! (clean room answer 370), driven through the stock glue addons.
 
-#![cfg(any(modern_retail_api, feature = "client-mists"))]
+#![cfg(not(feature = "client-wrath"))]
 
 use crate::common;
 use crate::common::blizzard_ui_dir;

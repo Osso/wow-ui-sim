@@ -11,6 +11,15 @@ fn env() -> WowLuaEnv {
     env
 }
 
+/// A character in a guild, with an empty event log.
+fn env_with_guild() -> WowLuaEnv {
+    let env = env();
+    supply_default_guild(&env);
+    env.process_timers().unwrap();
+    event_log::take(&env);
+    env
+}
+
 fn fired(env: &WowLuaEnv, name: &str) -> bool {
     event_log::count_after_pass(env, name) > 0
 }
@@ -179,16 +188,23 @@ fn request_guild_roster_fires_event() {
 
 #[test]
 fn c_guild_info_guild_roster_fires_event() {
-    let env = env();
+    let env = env_with_guild();
     env.exec("A_Admin.SetManualClock(1); C_GuildInfo.GuildRoster()")
         .unwrap();
     assert!(fired(&env, "GUILD_ROSTER_UPDATE"));
 }
 
 #[test]
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-fn c_guild_info_guild_roster_drops_repeated_requests_until_ten_seconds() {
+fn c_guild_info_guild_roster_sends_nothing_without_a_guild() {
     let env = env();
+    env.state().borrow_mut().world.guild_name = None;
+    env.exec("C_GuildInfo.GuildRoster()").unwrap();
+    assert!(!fired(&env, "GUILD_ROSTER_UPDATE"));
+}
+
+#[test]
+fn c_guild_info_guild_roster_drops_repeated_requests_until_ten_seconds() {
+    let env = env_with_guild();
     env.exec(
         r#"
         A_Admin.SetManualClock(10)

@@ -18,11 +18,6 @@
 #[path = "group_queries_relationships.rs"]
 pub(crate) mod relationships;
 
-#[cfg(any(
-    feature = "retail-12-1-5",
-    feature = "client-wowforever",
-    feature = "client-wrath"
-))]
 #[path = "real/raid_assignments.rs"]
 mod raid_assignments;
 
@@ -44,11 +39,6 @@ const LE_PARTY_CATEGORY_INSTANCE: i32 = 2;
 
 pub fn register_all(state: &mut LuaState) {
     register_group_status(state);
-    #[cfg(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever",
-        feature = "client-wrath"
-    ))]
     raid_assignments::register(state);
     register_unit_queries(state);
     register_unit_relationships(state);
@@ -76,23 +66,22 @@ fn register_group_status(state: &mut LuaState) {
     set_global(state, "GetNumSubgroupMembers", get_num_subgroup_members);
     set_global(state, "GetNumPartyMembers", get_num_subgroup_members);
     set_global(state, "GetNumRaidMembers", get_num_raid_members);
+    #[cfg(classic_client_api)]
+    set_global(state, "GetHomePartyInfo", get_home_party_info);
     set_global(state, "GetRaidRosterInfo", get_raid_roster_info);
     set_global(state, "IsInGroup", is_in_group);
     set_global(state, "IsInRaid", is_in_raid);
-    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
         set_global(state, "IsChatChannelRaid", is_chat_channel_raid);
     }
     set_global(state, "IsPartyLFG", is_party_lfg);
+    // Two flags of the group (answer 537, part 1). INFERRED: the server sets both for a group of the
+    // finder, and both stay until the group ends.
+    set_global(state, "HasLFGRestrictions", is_party_lfg);
     set_global(state, "IsGroupLeader", is_group_leader);
     set_global(state, "IsEveryoneAssistant", is_everyone_assistant);
     set_global(state, "IsPartyWorldPVP", always_false);
     set_global(state, "GroupHasOfflineMember", group_has_offline_member);
-    #[cfg(not(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever",
-        feature = "client-wrath"
-    )))]
-    set_global(state, "GetPartyAssignment", get_party_assignment);
 }
 
 fn register_unit_queries(state: &mut LuaState) {
@@ -321,6 +310,31 @@ fn get_num_group_members(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// `GetHomePartyInfo(table)` fills the table, or a new one, with the names of the other members of
+/// the home group. The modeled group is always the home group.
+#[cfg(classic_client_api)]
+fn get_home_party_info(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::{lua_api::methods::table_set_num, lua_bridge::stack_val};
+    use rilua::vm::table::Table;
+    let table = match stack_val(state, 1) {
+        Val::Table(table) => table,
+        _ => state.gc.alloc_table(Table::new()),
+    };
+    let names: Vec<String> = {
+        let sim = borrow_state(state)?;
+        let members = sim.party_members.iter().filter(|_| sim.party_group_active);
+        members.map(|member| member.name.clone()).collect()
+    };
+    let old_count = state.gc.tables.get(table);
+    let old_count = old_count.map_or(0, |table| table.len(&state.gc.string_arena));
+    for index in 0..old_count.max(names.len()) {
+        let name = names.get(index).map(|name| create_string(state, name));
+        table_set_num(state, table, (index + 1) as f64, name.unwrap_or(Val::Nil));
+    }
+    state.push(Val::Table(table));
+    Ok(1)
+}
+
 fn is_in_group(state: &mut LuaState) -> LuaResult<u32> {
     let in_group = active_party_count_for_arg(state, 1)? > 0;
     state.push(Val::Bool(in_group));
@@ -389,6 +403,7 @@ fn player_as_raid_member(st: &crate::lua_api::state::SimState) -> PartyMember {
         faction_group: None,
         #[cfg(feature = "retail-12-1-5")]
         pvp: None,
+        guid: crate::lua_api::state::SEEDED_LOCAL_CHARACTER_GUID.to_string(),
         name: st.player.name.clone(),
         // INFERRED: the local player's name is already cached.
         name_cached: true,
@@ -402,7 +417,6 @@ fn player_as_raid_member(st: &crate::lua_api::state::SimState) -> PartyMember {
         power_max: st.player.power_max,
         power_type: st.player.power_type,
         power_type_name: String::new(),
-        is_leader: true,
         dead_since: None,
         buffs: Vec::new(),
         debuffs: Vec::new(),
@@ -412,6 +426,14 @@ fn player_as_raid_member(st: &crate::lua_api::state::SimState) -> PartyMember {
 fn push_empty_raid_roster_info(state: &mut LuaState) {
     for _ in 0..12 {
         state.push(Val::Nil);
+    }
+}
+
+/// The roster puts the player first, then the party members.
+fn roster_unit(index: usize) -> String {
+    match index {
+        1 => "player".to_owned(),
+        _ => format!("party{}", index - 1),
     }
 }
 
@@ -429,15 +451,7 @@ fn read_raid_roster_name(
         feature = "retail-12-0-5",
         any(feature = "profile-retail", feature = "client-ptr")
     ))]
-    let secret = {
-        // The roster provider puts the player first, then the existing party identities.
-        let unit = if index == 1 {
-            "player".to_owned()
-        } else {
-            format!("party{}", index - 1)
-        };
-        super::unit_misc::unit_identity_is_secret(state, &unit)?
-    };
+    let secret = super::unit_misc::unit_identity_is_secret(state, &roster_unit(index))?;
     #[cfg(not(all(
         feature = "retail-12-0-5",
         any(feature = "profile-retail", feature = "client-ptr")
@@ -461,7 +475,8 @@ fn push_raid_roster_info(
     let class_name = create_string_static(state, class_name);
     let class_file = create_string_static(state, class_file);
     let zone = create_string_static(state, "");
-    let assigned_role = create_string_static(state, "NONE");
+    let (assigned_role, _) = super::real::unit_roles::read_role(state, &roster_unit(index))?;
+    let assigned_role = create_string_static(state, assigned_role);
 
     state.push(name);
     state.push(Val::Num(rank));
@@ -471,20 +486,14 @@ fn push_raid_roster_info(
     state.push(class_file);
     state.push(zone);
     state.push(Val::Bool(true));
-    state.push(Val::Bool(member.dead_since.is_some()));
+    state.push(Val::Bool(member.health <= 0));
     state.push(assignment);
     state.push(Val::Nil);
     state.push(assigned_role);
     Ok(())
 }
 
-/// Raid rank and the Wrath main tank or main assist assignment of one roster row.
-#[cfg(not(feature = "client-wrath"))]
-fn raid_standing(_: &mut LuaState, _: usize, member: &PartyMember) -> LuaResult<(f64, Val)> {
-    Ok((if member.is_leader { 2.0 } else { 0.0 }, Val::Nil))
-}
-
-#[cfg(feature = "client-wrath")]
+/// Raid rank and the main tank or main assist assignment of one roster row.
 fn raid_standing(
     state: &mut LuaState,
     index: usize,
@@ -492,7 +501,7 @@ fn raid_standing(
 ) -> LuaResult<(f64, Val)> {
     let (rank, assignment) = {
         let sim = borrow_state(state)?;
-        let assistant = sim.everyone_assistant || sim.party_assistants.contains(&member.name);
+        let assistant = relationships::is_group_assistant(&sim, &roster_unit(index));
         // Row 1 is the player; party member `n` is row `n + 2`.
         let rank = match sim.party_leader_index == index.checked_sub(2) {
             true => 2.0,
@@ -508,18 +517,6 @@ fn raid_standing(
     let assignment = assignment.map_or(Val::Nil, |token| create_string_static(state, token));
     Ok((rank, assignment))
 }
-#[cfg(not(any(
-    feature = "retail-12-1-5",
-    feature = "client-wowforever",
-    feature = "client-wrath"
-)))]
-fn get_party_assignment(state: &mut LuaState) -> LuaResult<u32> {
-    let _assignment = Option::<String>::from_stack(state, 1)?;
-    let _unit = Option::<String>::from_stack(state, 2)?;
-    state.push(Val::Bool(false));
-    Ok(1)
-}
-
 fn is_party_lfg(state: &mut LuaState) -> LuaResult<u32> {
     let lfg = borrow_state(state)?.is_party_lfg;
     state.push(Val::Bool(lfg));
@@ -630,17 +627,16 @@ fn push_unit_name(state: &mut LuaState, name_rules: bool) -> LuaResult<u32> {
     let unit = super::unit_misc::read_unit_name_token(state)?;
     let forever = crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever;
     // Two results on each client, both nil without a unit (the wowless `UnitName` test).
-    if unit != "none" && !unit_exists_in_state(&*borrow_state(state)?, &unit) {
+    let Some(name) = unit_name_for(state, &unit)? else {
         state.push(Val::Nil);
         state.push(Val::Nil);
         return Ok(2);
-    }
-    let name = unit_name_for(state, &unit)?;
+    };
     let secret = unit_identity_is_secret(state, &unit, &name, name_rules)?;
-    let surname = if forever && unit == "player" {
-        borrow_state(state)?.player.surname.clone()
-    } else {
-        None
+    let surname = {
+        let sim = borrow_state(state)?;
+        let is_player = forever && canonical_unit(&sim, &unit) == "player";
+        is_player.then(|| sim.player.surname.clone()).flatten()
     };
     let value = identity_output(state, &name, secret);
     state.push(value);
@@ -687,66 +683,46 @@ fn unit_identity_is_secret(
     )
 }
 
-pub(crate) fn unit_name_for(state: &mut LuaState, unit: &str) -> LuaResult<String> {
-    let name = {
-        let st = borrow_state(state)?;
-        match canonical_unit(&st, unit) {
-            "player" | "vehicle" => st.player.name.clone(),
-            "pet" => super::unit_api::pet_name(&st),
-            "npc" => st.merchant_npc_name(),
-            "questnpc" => {
-                if st.gossip.active {
-                    QUEST_NPC_NAME.to_string()
-                } else {
-                    "Unknown".to_string()
-                }
-            }
-            "target" => st
-                .current_target
-                .as_ref()
-                .map(|target| target.name.clone())
-                .unwrap_or_else(|| "Unknown".to_string()),
-            "focus" => st
-                .current_focus
-                .as_ref()
-                .map(|target| target.name.clone())
-                .unwrap_or_else(|| "Unknown".to_string()),
-            other => visible_party_member(&st, other)
-                .map(|member| member.name.clone())
-                .unwrap_or_else(|| "Unknown".to_string()),
-        }
+/// The name of a unit, or `None` if there is no such unit now. A unit without a known name is
+/// "Unknown".
+pub(crate) fn unit_name_for(state: &LuaState, unit: &str) -> LuaResult<Option<String>> {
+    let st = borrow_state(state)?;
+    if !unit_exists_in_state(&st, unit) {
+        return Ok(None);
+    }
+    let name = match canonical_unit(&st, unit) {
+        "player" | "vehicle" => Some(st.player.name.clone()),
+        "pet" => Some(super::unit_api::pet_name(&st)),
+        "npc" => Some(st.merchant_npc_name()),
+        "questnpc" => Some(QUEST_NPC_NAME.to_string()),
+        "target" => st.current_target.as_ref().map(|target| target.name.clone()),
+        "focus" => st.current_focus.as_ref().map(|target| target.name.clone()),
+        other => visible_party_member(&st, other).map(|member| member.name.clone()),
     };
-    Ok(name)
+    Ok(Some(name.unwrap_or_else(|| "Unknown".to_string())))
 }
 
 fn unit_level(state: &mut LuaState) -> LuaResult<u32> {
-    let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
-    let level = {
-        let st = borrow_state(state)?;
-        match canonical_unit(&st, &unit) {
-            "pet" => st
-                .pet
-                .vitals
-                .as_ref()
-                .map_or(st.player.level, |pet| pet.level),
-            "player" | "vehicle" => st.player.level,
-            "target" => st
-                .current_target
-                .as_ref()
-                .map(|target| target.level)
-                .unwrap_or(1),
-            "focus" => st
-                .current_focus
-                .as_ref()
-                .map(|target| target.level)
-                .unwrap_or(1),
-            other => visible_party_member(&st, other)
-                .map(|member| member.level)
-                .unwrap_or(1),
-        }
+    let level = match super::unit_misc::read_existing_unit(state)? {
+        Some(unit) => existing_unit_level(&*borrow_state(state)?, &unit),
+        None => 0,
     };
-    state.push(Val::Num(level as f64));
+    state.push(Val::Num(f64::from(level)));
     Ok(1)
+}
+
+fn existing_unit_level(st: &crate::lua_api::state::SimState, unit: &str) -> i32 {
+    let level = match canonical_unit(st, unit) {
+        "pet" => {
+            let pet = st.pet.vitals.as_ref();
+            Some(pet.map_or(st.player.level, |pet| pet.level))
+        }
+        "player" | "vehicle" => Some(st.player.level),
+        "target" => st.current_target.as_ref().map(|target| target.level),
+        "focus" => st.current_focus.as_ref().map(|target| target.level),
+        other => visible_party_member(st, other).map(|member| member.level),
+    };
+    level.unwrap_or(1)
 }
 
 fn unit_effective_level(state: &mut LuaState) -> LuaResult<u32> {
@@ -767,24 +743,10 @@ fn unit_effective_level(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn unit_class(state: &mut LuaState) -> LuaResult<u32> {
-    let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
-    let class_index = {
-        let st = borrow_state(state)?;
-        match canonical_unit(&st, &unit) {
-            "player" | "pet" | "vehicle" => st.player.class_index,
-            "target" => st
-                .current_target
-                .as_ref()
-                .map(|target| target.class_index)
-                .unwrap_or(2),
-            "focus" => st
-                .current_focus
-                .as_ref()
-                .map(|target| target.class_index)
-                .unwrap_or(2),
-            other => arena_or_group_class(&st, other),
-        }
+    let Some(unit) = super::unit_misc::read_existing_unit(state)? else {
+        return Ok(0);
     };
+    let class_index = unit_class_index(&*borrow_state(state)?, &unit);
     let (class_name, class_file, class_id) = class_info(class_index);
     let class_name_val = create_string_static(state, class_name);
     let class_file_val = create_string_static(state, class_file);
@@ -794,13 +756,18 @@ fn unit_class(state: &mut LuaState) -> LuaResult<u32> {
     super::real::unit_secret_predicates::finish_identity_restricted(state, &[&unit], 3)
 }
 
-fn arena_or_group_class(st: &crate::lua_api::state::SimState, unit: &str) -> i32 {
-    if let Some(opponent) = st.arena_opponents.get(unit) {
-        return opponent.class_index;
-    }
-    visible_party_member(st, unit)
-        .map(|member| member.class_index)
-        .unwrap_or(2)
+/// The class of a unit that exists. A unit without a known class is a paladin.
+pub(crate) fn unit_class_index(st: &crate::lua_api::state::SimState, unit: &str) -> i32 {
+    let class_index = match canonical_unit(st, unit) {
+        "player" | "pet" | "vehicle" => Some(st.player.class_index),
+        "target" => st.current_target.as_ref().map(|target| target.class_index),
+        "focus" => st.current_focus.as_ref().map(|target| target.class_index),
+        other => match st.arena_opponents.get(other) {
+            Some(opponent) => Some(opponent.class_index),
+            None => visible_party_member(st, other).map(|member| member.class_index),
+        },
+    };
+    class_index.unwrap_or(2)
 }
 
 pub(super) fn visible_party_member<'a>(
@@ -864,23 +831,7 @@ fn unit_treat_as_player_for_display(state: &mut LuaState) -> LuaResult<u32> {
 #[cfg(not(feature = "retail-12-0-5"))]
 fn unit_treat_as_player_for_display(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
-    let treat_as_player = {
-        let st = borrow_state(state)?;
-        match unit.as_str() {
-            "player" | "pet" | "vehicle" => true,
-            "target" => st
-                .current_target
-                .as_ref()
-                .map(|target| target.is_player)
-                .unwrap_or(false),
-            "focus" => st
-                .current_focus
-                .as_ref()
-                .map(|target| target.is_player)
-                .unwrap_or(false),
-            other => visible_party_member(&st, other).is_some(),
-        }
-    };
+    let treat_as_player = super::unit_probes::is_player_or_their_pet(&*borrow_state(state)?, &unit);
     state.push(Val::Bool(treat_as_player));
     Ok(1)
 }
@@ -947,7 +898,7 @@ fn unit_selection_color(state: &mut LuaState) -> LuaResult<u32> {
 
 fn is_friendly_unit(state: &mut LuaState, unit: &str) -> LuaResult<bool> {
     let st = borrow_state(state)?;
-    Ok(match unit {
+    Ok(match canonical_unit(&st, unit) {
         "player" | "pet" | "vehicle" => true,
         "target" => st
             .current_target

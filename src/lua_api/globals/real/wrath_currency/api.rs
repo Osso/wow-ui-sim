@@ -6,9 +6,11 @@
 //! INFERRED from Mists 5.5.4 (clean room request 104): a header has 5 results, an index
 //! outside the list has no values, and an empty backpack slot has one nil per field.
 
-use super::{CurrencyListState, CurrencyToken};
+use super::{ARENA_CURRENCY, CurrencyListState, CurrencyToken, HONOR_CURRENCY};
 use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::lua_api::globals::real::merchant_purchases::currency_amount;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
+use crate::lua_api::state::SimState;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -40,6 +42,15 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
+/// The points are currencies that merchants charge; `extraCurrencyType` names them.
+fn held_count(sim: &SimState, token: &CurrencyToken) -> f64 {
+    match token.extra_currency_type {
+        1 => currency_amount(sim, ARENA_CURRENCY) as f64,
+        2 => currency_amount(sim, HONOR_CURRENCY) as f64,
+        _ => f64::from(token.count),
+    }
+}
+
 fn list_size(state: &mut LuaState) -> LuaResult<u32> {
     let size = borrow_state(state)?.wrath_currency.displayed_rows().count();
     state.push(Val::Num(size as f64));
@@ -67,8 +78,14 @@ fn list_info(state: &mut LuaState) -> LuaResult<u32> {
     let Some(token) = token else {
         return Ok(push_header_row(state, &header, expanded));
     };
-    let unused = borrow_state(state)?.wrath_currency.is_unused(&token.name);
-    Ok(push_token_row(state, &token, unused))
+    let (unused, count) = {
+        let sim = borrow_state(state)?;
+        (
+            sim.wrath_currency.is_unused(&token.name),
+            held_count(&sim, &token),
+        )
+    };
+    Ok(push_token_row(state, &token, unused, count))
 }
 
 /// `name, isHeader, isExpanded, isUnused, isWatched`.
@@ -84,7 +101,7 @@ fn push_header_row(state: &mut LuaState, name: &str, expanded: bool) -> u32 {
     push_all(state, &row)
 }
 
-fn push_token_row(state: &mut LuaState, token: &CurrencyToken, unused: bool) -> u32 {
+fn push_token_row(state: &mut LuaState, token: &CurrencyToken, unused: bool, count: f64) -> u32 {
     let name = create_string(state, &token.name);
     let mut row = vec![
         name,
@@ -92,7 +109,7 @@ fn push_token_row(state: &mut LuaState, token: &CurrencyToken, unused: bool) -> 
         Val::Bool(false),
         Val::Bool(unused),
         Val::Bool(token.watched),
-        Val::Num(f64::from(token.count)),
+        Val::Num(count),
     ];
     row.extend(type_and_icon(state, token));
     if !IS_WRATH {
@@ -170,14 +187,14 @@ fn backpack_info(state: &mut LuaState) -> LuaResult<u32> {
         usize::try_from(i64::from(index) - 1)
             .ok()
             .and_then(|offset| watched_tokens(&sim.wrath_currency).nth(offset))
-            .cloned()
+            .map(|token| (token.clone(), held_count(&sim, token)))
     };
-    let Some(token) = token else {
+    let Some((token, count)) = token else {
         let fields = if IS_WRATH { 5 } else { 4 };
         return Ok(push_all(state, &vec![Val::Nil; fields]));
     };
     let name = create_string(state, &token.name);
-    let mut row = vec![name, Val::Num(f64::from(token.count))];
+    let mut row = vec![name, Val::Num(count)];
     row.extend(type_and_icon(state, &token));
     row.push(item_id(&token));
     Ok(push_all(state, &row))

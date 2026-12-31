@@ -8,6 +8,7 @@ use crate::c_api::item_location::{ItemSlot, location_number};
 use crate::c_api::item_spell::item_equip::{is_selected_for_mail, merge_records};
 use crate::c_api::item_spell::item_use_confirm::use_item_at;
 use crate::lua_api::globals::combat_verbs::read_unit_argument;
+use crate::lua_api::globals::combat_verbs::targeting_cursor;
 use crate::lua_api::globals::real::merchant_purchases::{Destination, checkout_held_offer};
 use crate::lua_api::methods::borrow_state;
 use crate::lua_api::state::classic_bag_layout;
@@ -166,8 +167,21 @@ fn pick_up_or_drop(state: &mut LuaState, slot: ItemSlot) -> LuaResult<()> {
     if holds_item {
         cursor_hold::drop_on(state, slot)
     } else {
+        if matches!(slot, ItemSlot::Bag(..)) {
+            end_spell_targeting(state)?;
+        }
         cursor_hold::pick_up(state, slot, None)
     }
+}
+
+/// VERIFIED on Retail, PTR, Forever and Mists (clean room 539): the pickup of a bag item first cancels the
+/// spell that waits for its unit, also if the item is locked. INFERRED: a spell that waits for an item
+/// goes on.
+fn end_spell_targeting(state: &mut LuaState) -> LuaResult<()> {
+    if targeting_cursor::waiting_spell(state)?.is_some() {
+        targeting_cursor::cancel(state)?;
+    }
+    Ok(())
 }
 
 /// INFERRED: available space for matching fungible payloads within the catalog limit.

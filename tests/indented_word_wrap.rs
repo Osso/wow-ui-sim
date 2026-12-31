@@ -62,8 +62,8 @@ fn indented_wrap_narrows_later_lines_in_screen_pixels() {
 #[cfg(all(feature = "gui", feature = "client-retail"))]
 fn chat_glyphs(env: &WowLuaEnv) -> Vec<[f32; 2]> {
     use sim_gui::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
-    use wow_ui_sim::render::glyph::GlyphAtlas;
-    use wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX;
+    use sim_gui::render::glyph::GlyphAtlas;
+    use sim_gui::render::shader::GLYPH_ATLAS_TEX_INDEX;
 
     let (mut fonts, mut atlas) = (WowFontSystem::new_without_casc(), GlyphAtlas::new());
     let mut state = env.state().borrow_mut();

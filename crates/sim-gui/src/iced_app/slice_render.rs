@@ -4,7 +4,7 @@
 
 use iced::{Point, Rectangle, Size};
 
-use wow_ui_sim::render::{BlendMode, QuadBatch};
+use crate::render::{BlendMode, QuadBatch};
 
 use super::tiling::{
     GridTileStrip, HorizTileStrip, VertTileStrip, emit_grid_tiles, emit_horiz_tiles,

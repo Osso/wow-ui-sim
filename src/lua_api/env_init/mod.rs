@@ -180,6 +180,12 @@ fn register_runtime_api_functions(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(any(
         feature = "retail-12-1-5",
         feature = "client-wowforever",
+        classic_client_api
+    ))]
+    super::globals::real::performance_observations::register(lua.state_mut())?;
+    #[cfg(any(
+        feature = "retail-12-1-5",
+        feature = "client-wowforever",
         feature = "client-wrath",
         classic_client_api
     ))]
@@ -210,7 +216,6 @@ fn register_runtime_client_services(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::globals::real::dangerous_scripts::register(lua)?;
     super::globals::real::battle_net_account::register(lua)?;
     super::globals::real::bnet_friend_actions::register(lua)?;
-    super::globals::real::performance_observations::register(lua.state_mut())?;
     Ok(())
 }
 
@@ -234,7 +239,7 @@ fn register_runtime_game_services(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::globals::real::lfd_role_restrictions::register(lua)?;
     super::globals::real::secure_helpers::register(lua)?;
     super::globals::real::totems::register(lua)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     super::globals::real::runes::register(lua)?;
     super::globals::real::bank_reagents::register(lua)?;
     crate::c_api::action_combat_range_check::register(lua.state_mut())?;
@@ -311,6 +316,9 @@ fn publish_verified_members(lua: &mut rilua::Lua, screen_kind: ScreenKind) -> cr
             "R88y verified members have no simulator implementation"
         );
     }
+    // VERIFIED for Retail, PTR, Forever and Mists: only a secure environment can have this name.
+    // The captures of the other clients do not have it.
+    LuaApiMut::set_global_val(lua, "GetForbiddenObjectTable", Val::Nil)?;
     frames::init_frame_metatable(lua)
 }
 

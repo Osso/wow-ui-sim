@@ -5,6 +5,7 @@
     any(feature = "profile-retail", feature = "client-ptr")
 )))]
 use crate::lua_api::globals::security::secret_values::mark_secret_value;
+use crate::lua_api::globals::unit_api::canonical_unit;
 use crate::lua_api::methods::{borrow_state, create_string, create_string_static, create_table};
 use crate::lua_api::state::SEEDED_LOCAL_CHARACTER_GUID;
 use crate::lua_api::state_types::DEFAULT_REALM_NAME;
@@ -13,37 +14,6 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
 const UNKNOWN_CREATURE_GUID: &str = "Creature-0000-00000000";
-
-fn unit_name_for(state: &mut LuaState, unit: &str) -> String {
-    let Ok(sim) = borrow_state(state) else {
-        return "Unknown".to_string();
-    };
-    match super::unit_api::resolve_mouseover(&sim, unit) {
-        "player" | "vehicle" => sim.player.name.clone(),
-        "pet" => super::unit_api::pet_name(&sim),
-        "npc" => sim.merchant_npc_name(),
-        "target" => sim
-            .current_target
-            .as_ref()
-            .map(|target| target.name.clone())
-            .unwrap_or_else(|| "Unknown".to_string()),
-        "focus" => sim
-            .current_focus
-            .as_ref()
-            .map(|target| target.name.clone())
-            .unwrap_or_else(|| "Unknown".to_string()),
-        other => {
-            if let Some(idx) = crate::lua_api::globals::unit_api::parse_party_index(other) {
-                sim.party_members
-                    .get(idx)
-                    .map(|member| member.name.clone())
-                    .unwrap_or_else(|| "Unknown".to_string())
-            } else {
-                "Unknown".to_string()
-            }
-        }
-    }
-}
 
 #[cfg(all(
     feature = "retail-12-0-5",
@@ -103,23 +73,21 @@ pub(crate) fn normalize_unit_token(unit: &str) -> std::borrow::Cow<'_, str> {
     }
 }
 
-fn unit_name_string(state: &mut LuaState) -> LuaResult<u32> {
+/// The unit argument of an identity query, or `None` if there is no such unit now.
+pub(crate) fn read_existing_unit(state: &LuaState) -> LuaResult<Option<String>> {
     let unit = read_unit_name_token(state)?;
-    let name = unit_name_for(state, &unit);
-    let secret = unit_identity_is_secret(state, &unit)?;
-    let name = identity_output(state, &name, secret);
-    state.push(name);
-    Ok(1)
-}
-
-fn get_unit_name(state: &mut LuaState) -> LuaResult<u32> {
-    unit_name_string(state)
+    let sim = borrow_state(state)?;
+    Ok(super::group_queries::unit_exists_in_state(&sim, &unit).then_some(unit))
 }
 
 fn unit_pvp_name(state: &mut LuaState) -> LuaResult<u32> {
     let unit = read_unit_name_token(state)?;
-    let mut name = unit_name_for(state, &unit);
-    if unit == "player" {
+    let Some(mut name) = super::group_queries::unit_name_for(state, &unit)? else {
+        let empty = create_string_static(state, "");
+        state.push(empty);
+        return Ok(1);
+    };
+    if canonical_unit(&*borrow_state(state)?, &unit) == "player" {
         let sim = borrow_state(state)?;
         if let Some(format) = sim.title_display_formats.get(&sim.current_title) {
             // INFERRED R88h261: ordinary display without separate PvP rank.
@@ -133,23 +101,15 @@ fn unit_pvp_name(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn unit_full_name(state: &mut LuaState) -> LuaResult<u32> {
-    let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
+    let unit = read_unit_name_token(state)?;
     let forever = crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever;
-    let unit = if forever {
-        unit.to_ascii_lowercase()
-    } else {
-        unit
-    };
-    if forever
-        && unit != "none"
-        && !super::group_queries::unit_exists_in_state(&*borrow_state(state)?, &unit)
-    {
+    let Some(name) = super::group_queries::unit_name_for(state, &unit)? else {
         state.push(Val::Nil);
         state.push(Val::Nil);
         return Ok(2);
-    }
-    let name = unit_name_for(state, &unit);
-    let second = if unit == "player" {
+    };
+    let is_player = canonical_unit(&*borrow_state(state)?, &unit) == "player";
+    let second = if is_player {
         let sim = borrow_state(state)?;
         if forever {
             sim.player
@@ -167,7 +127,7 @@ fn unit_full_name(state: &mut LuaState) -> LuaResult<u32> {
     state.push(name);
     let second = match second.as_deref() {
         Some(value) => identity_output(state, value, secret),
-        None if forever && unit == "player" => identity_output(state, "", secret),
+        None if forever && is_player => identity_output(state, "", secret),
         None if forever => unresolved_forever_non_player_full_name_second(),
         None => identity_output(state, DEFAULT_REALM_NAME, secret),
     };
@@ -182,33 +142,10 @@ fn unresolved_forever_non_player_full_name_second() -> Val {
 }
 
 fn unit_class_base(state: &mut LuaState) -> LuaResult<u32> {
-    let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
-    let class_index = {
-        let Ok(sim) = borrow_state(state) else {
-            state.push(Val::Nil);
-            return Ok(1);
-        };
-        match unit.as_str() {
-            "player" | "pet" | "vehicle" => sim.player.class_index,
-            "target" => sim
-                .current_target
-                .as_ref()
-                .map(|target| target.class_index)
-                .unwrap_or(0),
-            "focus" => sim
-                .current_focus
-                .as_ref()
-                .map(|target| target.class_index)
-                .unwrap_or(0),
-            other => {
-                if crate::lua_api::globals::unit_api::parse_party_index(other).is_some() {
-                    1
-                } else {
-                    0
-                }
-            }
-        }
+    let Some(unit) = read_existing_unit(state)? else {
+        return Ok(0);
     };
+    let class_index = super::group_queries::unit_class_index(&*borrow_state(state)?, &unit);
     let (_, class_file, _) = crate::lua_api::game_data::class_info_by_index(class_index);
     let class_file = create_string_static(state, class_file);
     state.push(class_file);
@@ -410,8 +347,9 @@ pub(crate) fn guid_for_unit(sim: &crate::lua_api::state::SimState, unit: &str) -
         "target" => target_guid(sim),
         "focus" => focus_guid(sim),
         other => super::unit_api::active_group_member_index(sim, other)
-            .map(party_guid_for_index)
-            .or_else(|| party_guid_for_unit(other))
+            .or_else(|| super::unit_api::parse_party_index(other))
+            .and_then(|index| sim.party_members.get(index))
+            .map(|member| member.guid.clone())
             .unwrap_or_else(|| UNKNOWN_CREATURE_GUID.to_string()),
     }
 }
@@ -430,12 +368,13 @@ fn focus_guid(sim: &crate::lua_api::state::SimState) -> String {
         .unwrap_or_else(|| UNKNOWN_CREATURE_GUID.to_string())
 }
 
-pub(crate) fn party_guid_for_index(index: usize) -> String {
-    format!("Player-0000-000000{:02}", index + 2)
-}
-
-fn party_guid_for_unit(unit: &str) -> Option<String> {
-    crate::lua_api::globals::unit_api::parse_party_index(unit).map(party_guid_for_index)
+pub(crate) fn party_index_for_guid(
+    sim: &crate::lua_api::state::SimState,
+    guid: &str,
+) -> Option<usize> {
+    sim.party_members
+        .iter()
+        .position(|member| member.guid == guid)
 }
 
 fn target_or_focus_token_from_guid(
@@ -470,10 +409,7 @@ fn party_token_from_guid(sim: &crate::lua_api::state::SimState, guid: &str) -> O
     if sim.identity_secret_guids.contains(guid) {
         return None;
     }
-    sim.party_members.iter().enumerate().find_map(|(idx, _)| {
-        let party_guid = format!("Player-0000-000000{:02}", idx + 2);
-        (party_guid == guid).then(|| format!("party{}", idx + 1))
-    })
+    party_index_for_guid(sim, guid).map(|index| format!("party{}", index + 1))
 }
 
 pub(crate) fn unit_token_for_guid(
@@ -515,22 +451,7 @@ fn unit_creature_family(state: &mut LuaState) -> LuaResult<u32> {
 
 fn unit_player_controlled(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
-    let unit = {
-        let sim = borrow_state(state)?;
-        super::unit_api::resolve_mouseover(&sim, &unit).to_owned()
-    };
-    let controlled = match unit.as_str() {
-        "player" | "pet" | "vehicle" => true,
-        "target" => borrow_state(state)?
-            .current_target
-            .as_ref()
-            .is_some_and(|target| target.is_player),
-        "focus" => borrow_state(state)?
-            .current_focus
-            .as_ref()
-            .is_some_and(|target| target.is_player),
-        other => crate::lua_api::globals::unit_api::parse_party_index(other).is_some(),
-    };
+    let controlled = super::unit_probes::is_player_or_their_pet(&*borrow_state(state)?, &unit);
     state.push(Val::Bool(controlled));
     Ok(1)
 }
@@ -609,8 +530,10 @@ fn unit_is_unit(state: &mut LuaState) -> LuaResult<u32> {
 
 fn unit_affecting_combat(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
-    let in_combat = matches!(unit.as_str(), "player" | "pet" | "vehicle")
-        && borrow_state(state)?.player.in_combat;
+    let in_combat = {
+        let sim = borrow_state(state)?;
+        matches!(canonical_unit(&sim, &unit), "player" | "pet" | "vehicle") && sim.player.in_combat
+    };
     state.push(Val::Bool(in_combat));
     Ok(1)
 }
@@ -624,12 +547,12 @@ fn player_is_in_combat(state: &mut LuaState) -> LuaResult<u32> {
 
 fn unit_is_feign_death(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
-    let feigning = unit == "player"
-        && borrow_state(state)?
-            .world
-            .mirror_timers
-            .iter()
-            .any(|timer| timer.name.eq_ignore_ascii_case("FEIGNDEATH"));
+    let feigning = {
+        let sim = borrow_state(state)?;
+        let mut timers = sim.world.mirror_timers.iter();
+        canonical_unit(&sim, &unit) == "player"
+            && timers.any(|timer| timer.name.eq_ignore_ascii_case("FEIGNDEATH"))
+    };
     state.push(Val::Bool(feigning));
     Ok(1)
 }
@@ -684,7 +607,6 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
         get_num_arena_opponent_specs,
     )?;
     LuaApiMut::register_function(lua, "GetArenaOpponentSpec", get_arena_opponent_spec)?;
-    LuaApiMut::register_function(lua, "GetUnitName", get_unit_name)?;
     LuaApiMut::register_function(lua, "UnitPVPName", unit_pvp_name)?;
     LuaApiMut::register_function(lua, "UnitFullName", unit_full_name)?;
     LuaApiMut::register_function(lua, "UnitClassBase", unit_class_base)?;

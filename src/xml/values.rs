@@ -68,7 +68,7 @@ fn plain_value<'a>(kind: &str, text: &'a str) -> XmlValue<'a> {
 }
 
 /// The client refuses a key whose integer part is 0, also one in a string.
-fn is_zero(key: &XmlValue<'_>) -> bool {
+pub(crate) fn is_zero(key: &XmlValue<'_>) -> bool {
     match key {
         XmlValue::Number(number) => number.trunc() == 0.0,
         XmlValue::Text(text) => leading_number(text)

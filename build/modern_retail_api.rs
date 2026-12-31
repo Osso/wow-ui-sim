@@ -16,9 +16,9 @@ pub fn emit() {
     emit_chat_lockdown_api();
     emit_collections_api();
     emit_scenario_api();
-    emit_lfg_completion_api();
+    emit_group_finder_api();
+    emit_community_api();
     emit_black_market_api();
-    emit_local_channel_api();
     emit_client_map_tables();
     emit_trade_skill_ui_api();
     emit_spell_display_api();
@@ -66,14 +66,37 @@ fn emit_collections_api() {
     }
 }
 
-/// Clients that take a received dungeon completion and a vote to remove a player.
-fn emit_lfg_completion_api() {
-    println!("cargo:rustc-check-cfg=cfg(lfg_completion_api)");
-    for feature in ["RETAIL_12_1_5", "CLIENT_MISTS"] {
+/// Clients with the complete group finder: Forever has the modern names without the queue, 3.3.5a the old ones.
+fn emit_group_finder_api() {
+    println!("cargo:rustc-check-cfg=cfg(group_finder_api)");
+    for feature in [
+        "RETAIL_12_1_5",
+        "CLIENT_MISTS",
+        "CLIENT_ERA",
+        "CLIENT_ANNIVERSARY",
+    ] {
         let variable = format!("CARGO_FEATURE_{feature}");
         println!("cargo:rerun-if-env-changed={variable}");
         if std::env::var_os(variable).is_some() {
-            println!("cargo:rustc-cfg=lfg_completion_api");
+            println!("cargo:rustc-cfg=group_finder_api");
+        }
+    }
+}
+
+/// Every client but 3.3.5a: they share the communities, the guild news and the guild requests.
+fn emit_community_api() {
+    println!("cargo:rustc-check-cfg=cfg(community_api)");
+    for feature in [
+        "RETAIL_12_1_5",
+        "CLIENT_WOWFOREVER",
+        "CLIENT_MISTS",
+        "CLIENT_ERA",
+        "CLIENT_ANNIVERSARY",
+    ] {
+        let variable = format!("CARGO_FEATURE_{feature}");
+        println!("cargo:rerun-if-env-changed={variable}");
+        if std::env::var_os(variable).is_some() {
+            println!("cargo:rustc-cfg=community_api");
         }
     }
 }
@@ -152,23 +175,6 @@ fn emit_client_map_tables() {
     }
     if all_tables.contains(&true) || enabled("CLIENT_MISTS") {
         println!("cargo:rustc-cfg=client_ui_map_table");
-    }
-}
-
-/// The joined-channel display rows, selection and membership queries.
-fn emit_local_channel_api() {
-    println!("cargo:rustc-check-cfg=cfg(local_channel_api)");
-    for feature in [
-        "CLIENT_RETAIL",
-        "CLIENT_PTR",
-        "CLIENT_WOWFOREVER",
-        "CLIENT_WRATH",
-    ] {
-        let variable = format!("CARGO_FEATURE_{feature}");
-        println!("cargo:rerun-if-env-changed={variable}");
-        if std::env::var_os(variable).is_some() {
-            println!("cargo:rustc-cfg=local_channel_api");
-        }
     }
 }
 

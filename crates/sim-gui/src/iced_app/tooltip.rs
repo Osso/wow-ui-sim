@@ -5,15 +5,15 @@ use std::collections::HashMap;
 use iced::{Point, Rectangle, Size};
 
 use super::quad_builders::{color_with_alpha, segment_color_changes};
-use wow_ui_sim::lua_api::SimState;
-use wow_ui_sim::lua_api::tooltip::{TooltipRow, rows_have_geometry};
-use wow_ui_sim::render::QuadBatch;
-use wow_ui_sim::render::font::{LineRule, TextFace, WowFontSystem, line_height};
-use wow_ui_sim::render::glyph::{
+use crate::render::QuadBatch;
+use crate::render::glyph::{
     GlyphAtlas, InlineTextRequest, InlineTextRun, StyledTextRequest, TextLayoutCacheRequest,
     TextStyle, emit_colored_text_quads, emit_inline_markup_quads,
 };
-use wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX;
+use crate::render::shader::GLYPH_ATLAS_TEX_INDEX;
+use wow_ui_sim::lua_api::SimState;
+use wow_ui_sim::lua_api::tooltip::{TooltipRow, rows_have_geometry};
+use wow_ui_sim::render::font::{LineRule, TextFace, WowFontSystem, line_height};
 use wow_ui_sim::widget::{TextJustify, TextOutline};
 
 use wow_ui_sim::tooltip_measure::{

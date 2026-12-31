@@ -23,6 +23,7 @@ use crate::event::{Event, EventArg};
 use crate::lua_api::SimState;
 use crate::lua_api::globals::real::texture_result::push_texture;
 use crate::lua_api::globals::unit_misc::existing_guid_for_unit;
+use crate::lua_api::globals::unit_probes::is_player_or_their_pet;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state::classic_bag_layout;
 use crate::lua_bridge::{FromStack, stack_val};
@@ -96,7 +97,7 @@ fn can_inspect(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
     let can = {
         let st = borrow_state(state)?;
-        can_inspect_unit(&st, &unit)
+        is_player_or_their_pet(&st, &unit)
     };
     state.push(Val::Bool(can));
     Ok(1)
@@ -112,7 +113,7 @@ fn notify_inspect(state: &mut LuaState) -> LuaResult<u32> {
     }
     let guid = {
         let st = borrow_state(state)?;
-        if !can_inspect_unit(&st, &unit) {
+        if !is_player_or_their_pet(&st, &unit) {
             return Ok(0);
         }
         existing_guid_for_unit(&st, &unit).unwrap_or_default()
@@ -125,31 +126,15 @@ fn notify_inspect(state: &mut LuaState) -> LuaResult<u32> {
     {
         sim.inspect_honor.selected_guid = Some(guid.clone());
     }
-    #[cfg(feature = "client-mists")]
+    #[cfg(classic_client_api)]
     {
-        sim.pvp_ratings.selected_guid = Some(guid.clone());
+        sim.classic_inspect.selected_guid = Some(guid.clone());
     }
     sim.events.push(Event {
         name: "INSPECT_READY".to_string(),
         args: vec![EventArg::String(guid)],
     });
     Ok(0)
-}
-
-fn can_inspect_unit(st: &SimState, unit: &str) -> bool {
-    match unit {
-        "player" | "pet" | "vehicle" => true,
-        "target" => st
-            .current_target
-            .as_ref()
-            .is_some_and(|target| target.is_player),
-        "focus" => st
-            .current_focus
-            .as_ref()
-            .is_some_and(|target| target.is_player),
-        other => crate::lua_api::globals::unit_api::parse_party_index(other)
-            .is_some_and(|idx| st.party_group_active && idx < st.party_members.len()),
-    }
 }
 
 pub(super) fn player_equipped_item_id(state: &mut LuaState, unit: &str, slot: i32) -> Option<u32> {
@@ -428,8 +413,8 @@ fn register_inspect(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "NotifyInspect", notify_inspect)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::real::inspect_honor::register(lua)?;
-    #[cfg(feature = "client-mists")]
-    super::real::mists_inspect_pvp::register(lua)?;
+    #[cfg(classic_client_api)]
+    super::real::classic_inspect_pvp::register(lua)?;
     Ok(())
 }
 

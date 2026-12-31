@@ -70,7 +70,12 @@ fn account_type_queries_follow_two_supplied_records() {
         )
         .expect("account queries should follow supplied account records");
 
-    assert_eq!(values, (true, false, false, true, true, false, true, true, false, true));
+    assert_eq!(
+        values,
+        (
+            true, false, false, true, true, false, true, true, false, true
+        )
+    );
 }
 
 #[test]
@@ -89,7 +94,7 @@ fn raid_difficulty_queries_follow_two_supplied_instances() {
         .expect("difficulty queries should follow supplied instances");
 
     // The classic clients read only the selection, which an instance does not change:
-    // `docs/specs/classic-difficulty.md`.
+    // `docs/specs/difficulty-selection.md`.
     let expected = if cfg!(feature = "client-mists") {
         (4, 0, 4, 0)
     } else if cfg!(any(feature = "client-era", feature = "client-anniversary")) {
@@ -128,9 +133,15 @@ fn languages_of_races(env: &WowLuaEnv, races: std::ops::RangeInclusive<i32>) -> 
 fn player_languages_follow_the_race_of_the_player() {
     let new_names = cfg!(any(feature = "client-mists", feature = "retail-12-1-5"));
     let (undead, troll) = if new_names {
-        ("1 Orcish: 1 Orcish,33 Forsaken", "1 Orcish: 1 Orcish,14 Zandali")
+        (
+            "1 Orcish: 1 Orcish,33 Forsaken",
+            "1 Orcish: 1 Orcish,14 Zandali",
+        )
     } else {
-        ("1 Orcish: 1 Orcish,33 Gutterspeak", "1 Orcish: 1 Orcish,14 Troll")
+        (
+            "1 Orcish: 1 Orcish,33 Gutterspeak",
+            "1 Orcish: 1 Orcish,14 Troll",
+        )
     };
     assert_eq!(
         languages_of_races(&env(), 0..=7),
@@ -181,7 +192,10 @@ fn player_languages_of_the_later_races() {
     #[cfg(feature = "retail-12-1-5")]
     assert_eq!(
         languages_of_races(&env(), 13..=14),
-        ["7 Common: 7 Common,11 Draconic", "7 Common: 7 Common,9 Titan"]
+        [
+            "7 Common: 7 Common,11 Draconic",
+            "7 Common: 7 Common,9 Titan"
+        ]
     );
 }
 

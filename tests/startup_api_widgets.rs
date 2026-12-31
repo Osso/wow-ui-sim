@@ -516,6 +516,7 @@ fn unit_is_human_player_matches_simulated_player_tokens() {
     let (player, party, target, pet): (bool, bool, bool, bool) = env
         .eval(
             r#"
+            A_Admin.SetPartySize(4)
             return UnitIsHumanPlayer("player"),
                    UnitIsHumanPlayer("party1"),
                    UnitIsHumanPlayer("target"),
@@ -605,13 +606,14 @@ fn set_spacing_round_trips_on_editbox() {
 fn unit_is_player_true_for_player_and_group_slots() {
     // TargetFrame.lua:865 and other UnitFrame code call UnitIsPlayer on
     // whatever unit the frame is tracking. "player" and party slots are
-    // always player-character entities in the sim; raid slots remain
-    // unsupported, and other unit tokens (target/focus/mouseover) only
+    // always player-character entities in the sim; without a raid there is
+    // no raid slot, and other unit tokens (target/focus/mouseover) only
     // exist when the GUI wires them, so default to false.
     let env = env();
     let (player, party, raid, target, nonstring, self_): (bool, bool, bool, bool, bool, bool) = env
         .eval(
             r#"
+            A_Admin.SetPartySize(4)
             return UnitIsPlayer("player"),
                    UnitIsPlayer("party2"),
                    UnitIsPlayer("raid12"),
@@ -627,6 +629,101 @@ fn unit_is_player_true_for_player_and_group_slots() {
     assert!(self_);
     assert!(!target);
     assert!(!nonstring);
+}
+
+#[test]
+fn unit_is_player_true_for_each_member_of_a_raid() {
+    let env = env();
+    env.exec(
+        r#"
+        A_Admin.SetPartySize(8)
+        for _, unit in ipairs({"raid1", "raid3", "Raid8"}) do
+            assert(UnitIsPlayer(unit) and UnitIsHumanPlayer(unit), unit)
+        end
+        assert(not UnitIsPlayer("raid12"), "the raid has no such member")
+        "#,
+    )
+    .unwrap();
+}
+
+/// `party1` and `raid2` name the same person, and so do `player` and `raid1`. Letter case has no effect.
+#[test]
+fn each_unit_function_answers_alike_for_the_party_and_the_raid_token() {
+    let env = env();
+    env.exec(
+        r##"
+        A_Admin.SetPartySize(8)
+        assert(UnitIsUnit("party1", "raid2") and UnitIsUnit("player", "raid1"))
+        local one = {
+            "CanInspect", "GetGuildInfo", "GetRaidTargetIndex", "GetUnitMaxHealthModifier",
+            "GetUnitSpeed", "UnitAffectingCombat", "UnitArmor", "UnitAttackPower", "UnitAttackSpeed",
+            "UnitClass", "UnitClassBase", "UnitClassification", "UnitCreatureType", "UnitDamage", "UnitDodge",
+            "UnitEffectiveLevel", "UnitExists", "UnitFactionGroup", "UnitFullName", "UnitGroupRolesAssigned",
+            "UnitGUID", "UnitHPPerStamina", "UnitHealth", "UnitHealthMax", "UnitInParty", "UnitInRaid", "UnitInRange",
+            "UnitIsAFK", "UnitIsConnected", "UnitIsCorpse", "UnitIsDead", "UnitIsDeadOrGhost", "UnitIsGhost",
+            "UnitIsGroupAssistant", "UnitIsGroupLeader", "UnitIsHumanPlayer", "UnitIsPVP", "UnitIsPlayer",
+            "UnitIsVisible", "UnitLeadsAnyGroup", "UnitLevel", "UnitName", "UnitPVPName", "UnitParry",
+            "UnitPlayerControlled", "UnitPlayerOrPetInParty", "UnitPlayerOrPetInRaid", "UnitPower", "UnitPowerMax",
+            "UnitPowerType", "UnitRace", "UnitRangedAttack", "UnitRangedAttackPower", "UnitRangedDamage",
+            "UnitSelectionColor", "UnitSex", "UnitSpellHaste", "UnitTreatAsPlayerForDisplay", "UnitXPMax",
+        }
+        local with_player = {
+            "UnitCanAssist", "UnitCanAttack", "UnitCanCooperate", "UnitIsEnemy", "UnitIsFriend", "UnitIsUnit",
+            "UnitReaction",
+        }
+        local function answers(call, unit)
+            local count, result = 0, {}
+            local function keep(...)
+                count = select("#", ...)
+                for index = 1, count do result[index] = tostring((select(index, ...))) end
+            end
+            keep(call(unit))
+            return count .. ":" .. table.concat(result, ",")
+        end
+        local wrong = {}
+        local function compare(label, call)
+            for left, others in pairs({party1 = {"raid2", "PARTY1", "Raid2"}, player = {"raid1", "PLAYER", "Raid1"}}) do
+                local a = answers(call, left)
+                for _, right in ipairs(others) do
+                    local b = answers(call, right)
+                    if a ~= b then
+                        wrong[#wrong + 1] = label .. " " .. left .. "=" .. a .. " " .. right .. "=" .. b
+                    end
+                end
+            end
+        end
+        for _, name in ipairs(one) do
+            local query = _G[name]
+            if query then compare(name, function(unit) return query(unit) end) end
+        end
+        for _, name in ipairs(with_player) do
+            local query = _G[name]
+            if query then
+                compare(name .. " first", function(unit) return query(unit, "player") end)
+                compare(name .. " second", function(unit) return query("player", unit) end)
+            end
+        end
+        SetPartyAssignment("MAINTANK", "raid2")
+        assert(GetPartyAssignment("MAINTANK", "raid2"))
+        compare("GetPartyAssignment", function(unit) return GetPartyAssignment("MAINTANK", unit) end)
+        if UnitStat then
+            for index = 1, 5 do
+                compare("UnitStat " .. index, function(unit) return UnitStat(unit, index) end)
+            end
+        end
+        if C_UnitAuras and C_UnitAuras.GetAuraDataByIndex then
+            compare("aura", function(unit)
+                local aura = C_UnitAuras.GetAuraDataByIndex(unit, 1, "HELPFUL")
+                return aura and aura.spellId
+            end)
+        end
+        table.sort(wrong)
+        assert(#wrong == 0, table.concat(wrong, "\n"))
+        local class, base = select(2, UnitClass("party1")), UnitClassBase("party1")
+        assert(class == base, class .. " " .. base)
+        "##,
+    )
+    .unwrap();
 }
 
 #[test]

@@ -93,6 +93,44 @@ fn right_click_on_a_bag_weapon_shows_it_in_the_character_window() {
     assert_eq!(recorded_lua_errors(&env), Vec::<String>::new());
 }
 
+/// Mists: the popout button of a slot lists the items that the slot takes, and a click wears one.
+#[cfg(feature = "client-mists")]
+#[test]
+fn the_slot_flyout_lists_and_wears_a_carried_weapon() {
+    let env = vendor_env();
+    clear_recorded_lua_errors(&env);
+    env.exec(
+        r#"
+        A_Admin.ClearBags()
+        A_Admin.EquipItem(16, 25)
+        A_Admin.EquipItem(17, 876)
+        A_Admin.AddBagItem(0, 1, 1009)
+        A_Admin.AddBagItem(0, 2, 6948)
+        ToggleCharacter("PaperDollFrame")
+        EquipmentFlyoutPopoutButton_OnClick(CharacterMainHandSlot.popoutButton)
+        local found
+        for _, button in ipairs(EquipmentFlyoutFrame.buttons) do
+            if button:IsShown() and button.location < EQUIPMENTFLYOUT_FIRST_SPECIAL_LOCATION then
+                assert(not found, "only the carried weapon")
+                found = button
+            end
+        end
+        assert(found and EquipmentManager_GetItemInfoByLocation(found.location) == 1009)
+        found:Click()
+        "#,
+    )
+    .unwrap_or_else(|error| panic!("{error}"));
+    env.process_timers().unwrap();
+    env.exec(
+        r#"
+        assert(GetInventoryItemID("player", 16) == 1009, "main hand")
+        assert(C_Container.GetContainerItemID(0, 1) == 25, "the old weapon is in the bag")
+        "#,
+    )
+    .unwrap_or_else(|error| panic!("{error}"));
+    assert_eq!(recorded_lua_errors(&env), Vec::<String>::new());
+}
+
 /// Records the events of one right click; `ITEM_LOCKED` sees the lock.
 const LOCK_CYCLE: &str = r#"
     A_Admin.ClearBags()
@@ -401,7 +439,7 @@ fn typed_use_line_with_an_unworn_on_use_trinket() {
 }
 
 /// Clean room answer 164: a bag click on a refundable bind-on-use item asks only the
-/// binding. Wrath takes no prompt from the item data and uses it.
+/// binding.
 #[test]
 fn a_bag_click_asks_the_first_use_prompt_that_applies() {
     const HEARTHSTONE: u32 = 6948;
@@ -432,13 +470,8 @@ fn a_bag_click_asks_the_first_use_prompt_that_applies() {
         .unwrap_or_else(|error| panic!("{error}"));
     assert_eq!(recorded_lua_errors(&env), Vec::<String>::new());
     let seen: String = env.eval("return table.concat(seen, ';')").expect("events");
-    let (events, used) = if cfg!(feature = "client-wrath") {
-        ("", Some((Some(0), 1)))
-    } else {
-        ("USE_BIND_CONFIRM", None)
-    };
-    assert_eq!(seen, events);
-    assert_eq!(take_used(&env), used);
+    assert_eq!(seen, "USE_BIND_CONFIRM");
+    assert_eq!(take_used(&env), None);
 }
 
 /// Skinning Knife (7005) is one-handed on these clients. It goes beside the sword only

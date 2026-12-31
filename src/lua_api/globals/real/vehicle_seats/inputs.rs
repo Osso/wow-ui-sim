@@ -1,11 +1,11 @@
 //! A_Admin vehicle inputs. EnterVehicle dispatches UNIT_ENTERED_VEHICLE with the
 //! VehicleDocumentation payload order: unit, showVehicleFrame, isControlSeat,
-//! vehicleUIIndicatorID, vehicleGUID, mayChooseExit, hasPitch.
+//! vehicleUIIndicatorID, vehicleGUID, mayChooseExit, hasPitch. Wrath has its own order.
 
 use super::{VehicleIndicator, VehicleSeat};
 use crate::lua_api::globals::real::admin_fields as fields;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(not(feature = "client-wowforever"))]
 use crate::lua_api::methods::table_get;
 use crate::lua_api::methods::{borrow_state_mut, create_string};
 use crate::lua_bridge::{FromStack, stack_val};
@@ -58,14 +58,14 @@ fn read_seat(state: &mut LuaState, row: Val) -> LuaResult<VehicleSeat> {
         occupant: occupant.map(|name| (name, server.unwrap_or_default())),
         ejectable: fields::boolean(state, row, ENTER_API, "ejectable")?,
         can_switch: fields::boolean(state, row, ENTER_API, "canSwitch")?,
-        #[cfg(feature = "retail-12-1-5")]
+        #[cfg(not(feature = "client-wowforever"))]
         next_seat: read_seat_outcome(state, row, "nextSeat")?,
-        #[cfg(feature = "retail-12-1-5")]
+        #[cfg(not(feature = "client-wowforever"))]
         previous_seat: read_seat_outcome(state, row, "previousSeat")?,
     })
 }
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(not(feature = "client-wowforever"))]
 fn read_seat_outcome(state: &mut LuaState, row: Val, key: &str) -> LuaResult<Option<usize>> {
     if table_get(state, row, key) == Val::Nil {
         return Ok(None);
@@ -85,7 +85,9 @@ struct Entry {
     indicator: u32,
     guid: String,
     show_frame: bool,
+    #[cfg(not(feature = "client-wrath"))]
     may_choose_exit: bool,
+    #[cfg(not(feature = "client-wrath"))]
     has_pitch: bool,
     pitch: Option<super::VehiclePitch>,
     hides_pet_frame: bool,
@@ -107,7 +109,9 @@ fn read_entry(state: &mut LuaState, table: Val) -> LuaResult<Entry> {
         indicator: fields::unsigned(state, table, ENTER_API, "indicatorID")?,
         guid: fields::string(state, table, ENTER_API, "vehicleGUID")?,
         show_frame: fields::boolean(state, table, ENTER_API, "showVehicleFrame")?,
+        #[cfg(not(feature = "client-wrath"))]
         may_choose_exit: fields::boolean(state, table, ENTER_API, "mayChooseExit")?,
+        #[cfg(not(feature = "client-wrath"))]
         has_pitch,
         pitch: if has_pitch {
             super::pitch::read_pitch(state, table)?
@@ -124,7 +128,7 @@ fn read_seats(state: &mut LuaState, table: Val) -> LuaResult<Vec<VehicleSeat>> {
         .into_iter()
         .map(|row| read_seat(state, row))
         .collect::<LuaResult<Vec<_>>>()?;
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(not(feature = "client-wowforever"))]
     if seats.iter().any(|seat| {
         seat.next_seat
             .into_iter()
@@ -147,19 +151,49 @@ pub(crate) fn admin_enter_vehicle(state: &mut LuaState) -> LuaResult<u32> {
     let mut entry = read_entry(state, table)?;
     let control = entry.seats[entry.player_seat - 1].control_type == "Root";
     install_vehicle_state(state, &mut entry, control)?;
-    let unit = create_string(state, "player");
-    let guid = create_string(state, &entry.guid);
-    let payload = [
-        unit,
+    let payload = entered_vehicle_payload(state, &entry, control)?;
+    dispatch_event_now(state, "UNIT_ENTERED_VEHICLE", &payload)?;
+    Ok(0)
+}
+
+#[cfg(not(feature = "client-wrath"))]
+fn entered_vehicle_payload(
+    state: &mut LuaState,
+    entry: &Entry,
+    control: bool,
+) -> LuaResult<[Val; 7]> {
+    Ok([
+        create_string(state, "player"),
         Val::Bool(entry.show_frame),
         Val::Bool(control),
         Val::Num(f64::from(entry.indicator)),
-        guid,
+        create_string(state, &entry.guid),
         Val::Bool(entry.may_choose_exit),
         Val::Bool(entry.has_pitch),
-    ];
-    dispatch_event_now(state, "UNIT_ENTERED_VEHICLE", &payload)?;
-    Ok(0)
+    ])
+}
+
+/// The stock Wrath handlers read the skin at 3 (PartyMemberFrame.lua:411) and the indicator at 6
+/// (VehicleMenuBar.lua:952). INFERRED: control and GUID at 4 and 5, which no stock code reads.
+#[cfg(feature = "client-wrath")]
+fn entered_vehicle_payload(
+    state: &mut LuaState,
+    entry: &Entry,
+    control: bool,
+) -> LuaResult<[Val; 6]> {
+    let skin = borrow_state_mut(state)?
+        .player
+        .vehicle_skin
+        .clone()
+        .unwrap_or_default();
+    Ok([
+        create_string(state, "player"),
+        Val::Bool(entry.show_frame),
+        create_string(state, &skin),
+        Val::Bool(control),
+        create_string(state, &entry.guid),
+        Val::Num(f64::from(entry.indicator)),
+    ])
 }
 
 fn install_vehicle_state(state: &LuaState, entry: &mut Entry, controlling: bool) -> LuaResult<()> {

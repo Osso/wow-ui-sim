@@ -30,8 +30,8 @@ The shared glyph renderer applies hexadecimal WoW color escapes to visible glyph
 ## Implementation inventory
 
 - `crates/sim-render/src/wow_markup.rs` — visible text and color changes from one markup scan.
-- `src/render/glyph/text_emit.rs` — cached shaping and colored glyph emission.
-- `crates/sim-render/src/inline_markup.rs`, `src/render/glyph/inline_emit.rs` — text with icons.
+- `crates/sim-gui/src/render/glyph/text_emit.rs` — cached shaping and colored glyph emission.
+- `crates/sim-render/src/inline_markup.rs`, `crates/sim-gui/src/render/glyph/inline_emit.rs` — text with icons.
 - `crates/sim-gui/src/iced_app/quad_builders.rs` — shared text paint for original scrolling-message FontStrings.
 - `crates/sim-gui/src/iced_app/message_frame_render.rs` — the same paint and icon layout for native-style message frames.
 - `src/loader/own_text.rs` — the `<FontString>` element of a message frame.

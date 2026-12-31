@@ -3,14 +3,16 @@
 //! These are not WoW API implementations. They are explicit simulator
 //! compromises kept out of the generic bootstrap/C API surface.
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(any(modern_retail_api, classic_client_api))]
 pub(crate) mod absent_client_services;
 mod commentator_camera;
 mod flash_client_icon;
 mod host_platform;
+mod world_camera;
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     commentator_camera::apply_bootstrap(lua)?;
     flash_client_icon::apply_bootstrap(lua)?;
-    host_platform::apply_bootstrap(lua)
+    host_platform::apply_bootstrap(lua)?;
+    world_camera::apply_bootstrap(lua)
 }

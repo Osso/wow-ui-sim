@@ -10,9 +10,34 @@ fn original_duel_command_submits_distinct_named_opponents() {
     let mut opponents = Vec::new();
     for (name, token) in [("Thrynn", "party1"), ("Alyth", "party2")] {
         env.exec(&format!("local name={name:?}\n{DUEL}")).unwrap();
-        opponents.push(env.eval::<String>(&format!("return UnitGUID({token:?})")).unwrap());
-        assert_eq!(env.state().borrow().interaction_dialogs.outgoing_duel_guids, opponents);
+        opponents.push(
+            env.eval::<String>(&format!("return UnitGUID({token:?})"))
+                .unwrap(),
+        );
+        assert_eq!(
+            env.state().borrow().interaction_dialogs.outgoing_duel_guids,
+            opponents
+        );
     }
+}
+
+/// The stock unit menu calls `StartDuel(contextData.unit, true)`.
+#[test]
+fn a_unit_token_names_the_opponent() {
+    let env = shared::startup();
+    env.exec(PARTY).unwrap();
+    env.exec("StartDuel('party2', true); StartDuel('target', true); StartDuel('player', true)")
+        .unwrap();
+    let guids = env
+        .eval::<String>("return UnitGUID('party2') .. ' ' .. UnitGUID('party1')")
+        .unwrap();
+    let challenged = env
+        .state()
+        .borrow()
+        .interaction_dialogs
+        .outgoing_duel_guids
+        .join(" ");
+    assert_eq!(challenged, guids);
 }
 
 const PARTY: &str = r#"

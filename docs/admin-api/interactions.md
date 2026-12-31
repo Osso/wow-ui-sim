@@ -59,10 +59,10 @@ A_Admin.OpenWorldMapInteraction()
 
 This activates `Enum.PlayerInteractionType.WorldMap` (the map-table NPC interaction) and fires `PLAYER_INTERACTION_MANAGER_FRAME_SHOW`. The original registration (`WorldMapFrame.lua:1-7`) has a no-op show function, so the map itself still opens through `OpenWorldMap` or `ToggleWorldMap`. Closing the world map runs `C_Map.CloseWorldMapInteraction()`, which ends the interaction and fires `PLAYER_INTERACTION_MANAGER_FRAME_HIDE`.
 
-## Player requests (Retail and WoW Forever)
+## Player requests
 
-Implementation: `src/lua_api/globals/real/player_requests.rs` (feature
-`player-requests`). `InitiateRolePoll()` returns true and fires
+Implementation: `src/lua_api/globals/real/player_requests.rs`. Wrath has only the
+trade part. `InitiateRolePoll()` returns true and fires
 `ROLE_POLL_BEGIN(playerName)` for a grouped leader or assistant; otherwise it
 returns false.
 

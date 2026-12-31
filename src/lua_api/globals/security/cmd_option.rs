@@ -4,6 +4,7 @@
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
+use crate::lua_api::globals::group_queries::relationships::is_unit_dead;
 use crate::lua_api::globals::group_queries::{unit_exists_in_state, visible_party_member};
 use crate::lua_api::globals::unit_api::{canonical_unit, is_raid_group};
 use crate::lua_api::methods::borrow_state;
@@ -145,8 +146,8 @@ fn condition_matches(condition: &str, unit: &str, sim: &crate::lua_api::SimState
         "nohelp" => !unit_is_helpful(unit, sim),
         "exists" => unit_exists_for_option(unit, sim),
         "noexists" => !unit_exists_for_option(unit, sim),
-        "dead" => unit_is_dead(unit, sim),
-        "nodead" => !unit_is_dead(unit, sim),
+        "dead" => is_unit_dead(sim, unit),
+        "nodead" => !is_unit_dead(sim, unit),
         "stance" | "form" => number_matches(argument, sim.active_form_index()),
         "nostance" | "noform" => !number_matches(argument, sim.active_form_index()),
         "bonusbar" => bonus_bar_matches(argument, sim),
@@ -266,13 +267,6 @@ fn unit_is_helpful(unit: &str, sim: &crate::lua_api::SimState) -> bool {
             visible_party_member(sim, unit).is_some()
                 || matches!(unit, "player" | "pet" | "vehicle")
         }
-    }
-}
-
-fn unit_is_dead(unit: &str, sim: &crate::lua_api::SimState) -> bool {
-    match unit_target_info(unit, sim) {
-        Some(target) => target.health <= 0,
-        None => visible_party_member(sim, unit).is_some_and(|member| member.dead_since.is_some()),
     }
 }
 

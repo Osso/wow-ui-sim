@@ -554,9 +554,8 @@ impl App {
                 ticks: self.tick_count.get(),
                 tick_total_ms: self.tick_time_accum_ms.get(),
                 draw_total_ms: self.draw_time_accum_ms.get(),
-                prepare_total_ms: duration_ms(
-                    wow_ui_sim::render::shader::primitive::take_prepare_time(),
-                ) as f32,
+                prepare_total_ms: duration_ms(crate::render::shader::primitive::take_prepare_time())
+                    as f32,
                 main_thread_cpu: main_thread_cpu
                     .zip(self.fps_last_main_thread_cpu)
                     .map(|(now, before)| now.saturating_sub(before)),

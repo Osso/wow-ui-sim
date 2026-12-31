@@ -3,8 +3,8 @@
 
 use iced::{Point, Rectangle, Size};
 
-use wow_ui_sim::render::texture::UI_SCALE;
-use wow_ui_sim::render::{QuadBatch, QuadVertex};
+use crate::render::texture::UI_SCALE;
+use crate::render::{QuadBatch, QuadVertex};
 use wow_ui_sim::widget::{Affine2, Quad, WidgetRegistry, WidgetType};
 
 /// The map, in layout units, that animations apply to region `id` whose layout

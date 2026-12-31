@@ -14,6 +14,8 @@ Retail 12.1+ and Forever secure Blizzard functions use a distinct object-table p
 
 Focused proof must cover projection identity, field isolation, native parent/method behavior, spoof rejection, and the unmodified provider boundary. Caller authority, secret accessibility, hooks, handler-storage isolation, and native security remain unverified.
 
+- [ ] `GetForbiddenObjectTable` is not in `_G`, so an addon cannot call it; the secure environment has it on Retail, PTR and Forever. VERIFIED for Retail, PTR, Forever and Mists.
+
 ## CreateFrame parent-view selection
 
 Native evidence WM70, retail 12.1.5 build 70688 (partial):

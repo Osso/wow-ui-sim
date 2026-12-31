@@ -5,7 +5,7 @@ use super::super::unit_api::{
     active_group_member_index, canonical_unit, is_raid_group, raid_roster_index,
 };
 use super::{is_friendly_unit, visible_party_member};
-use crate::lua_api::game_data::RACE_DATA;
+use crate::lua_api::game_data::class_roles;
 use crate::lua_api::methods::{borrow_state, create_string, val_to_string};
 use crate::lua_api::state::{SimState, SubgroupOwnerRoster};
 use crate::lua_bridge::{FromStack, stack_val};
@@ -138,7 +138,10 @@ pub(super) fn unit_is_owner_or_controller_of_unit(state: &mut LuaState) -> LuaRe
 /// `UnitIsPVP(unit)` reads the PvP flag of the player and, on Retail, the supplied roster.
 pub(super) fn unit_is_pvp(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
-    let is_pvp = unit == "player" && borrow_state(state)?.player.pvp_actual;
+    let is_pvp = {
+        let sim = borrow_state(state)?;
+        canonical_unit(&sim, &unit) == "player" && sim.player.pvp_actual
+    };
     #[cfg(feature = "retail-12-1-5")]
     let is_pvp = is_pvp
         || visible_party_member(&*borrow_state(state)?, &unit)
@@ -328,14 +331,6 @@ pub(super) fn unit_in_battleground(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn player_faction_name(st: &crate::lua_api::state::SimState) -> &'static str {
-    RACE_DATA
-        .get(st.player.race_index)
-        .map(|(_, _, faction)| *faction)
-        .filter(|faction| !faction.is_empty())
-        .unwrap_or("Alliance")
-}
-
 fn opposing_faction_name(faction: &str) -> &'static str {
     if faction == "Horde" {
         "Alliance"
@@ -359,7 +354,7 @@ pub(super) fn unit_faction_group(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
     let faction = {
         let st = borrow_state(state)?;
-        faction_group_for_unit(&st, &unit, player_faction_name(&st))
+        faction_group_for_unit(&st, &unit, st.player.faction())
     };
     match faction {
         Some(name) => {
@@ -454,7 +449,7 @@ pub(crate) fn is_group_assistant(st: &crate::lua_api::state::SimState, unit: &st
 
 #[cfg(feature = "client-wrath")]
 pub(crate) fn is_group_assistant(st: &crate::lua_api::state::SimState, unit: &str) -> bool {
-    let name = if matches!(unit, "player" | "pet" | "vehicle") {
+    let name = if matches!(canonical_unit(st, unit), "player" | "pet" | "vehicle") {
         Some(st.player.name.as_str())
     } else {
         visible_party_member(st, unit).map(|member| member.name.as_str())
@@ -465,27 +460,18 @@ pub(crate) fn is_group_assistant(st: &crate::lua_api::state::SimState, unit: &st
 #[cfg(not(any(feature = "retail-12-0-7", feature = "client-wrath")))]
 pub(crate) fn is_group_assistant(st: &crate::lua_api::state::SimState, unit: &str) -> bool {
     st.everyone_assistant
-        && (matches!(unit, "player" | "pet" | "vehicle")
+        && (matches!(canonical_unit(st, unit), "player" | "pet" | "vehicle")
             || visible_party_member(st, unit).is_some())
 }
 
-/// `UnitGetAvailableRoles(unit)` — the player reads supplied role eligibility.
-/// Other unsupplied queries preserve the existing all-eligible simulator model.
+/// `UnitGetAvailableRoles(unit)`: the roles of the class. VERIFIED on Retail (clean room, batch 96):
+/// no values for a unit that does not exist.
 pub(super) fn unit_get_available_roles(state: &mut LuaState) -> LuaResult<u32> {
-    let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
-    #[cfg(feature = "player-requests")]
-    let available = if unit == "player" {
-        borrow_state(state)?
-            .player_requests
-            .roles
-            .as_ref()
-            .map_or([true; 3], |r| r.available)
-    } else {
-        [true; 3]
+    let Some(unit) = crate::lua_api::globals::unit_misc::read_existing_unit(state)? else {
+        return Ok(0);
     };
-    #[cfg(not(feature = "player-requests"))]
-    let available = [true; 3];
-    for role in available {
+    let class_index = super::unit_class_index(&*borrow_state(state)?, &unit);
+    for role in class_roles(class_index) {
         state.push(Val::Bool(role));
     }
     finish_identity_restricted(state, &[&unit], 3)
@@ -513,7 +499,7 @@ pub(super) fn unit_leads_any_group(state: &mut LuaState) -> LuaResult<u32> {
         let assistant = st.everyone_assistant;
         if !st.party_group_active || st.party_members.is_empty() {
             false
-        } else if matches!(unit.as_str(), "player" | "pet" | "vehicle") {
+        } else if matches!(canonical_unit(&st, &unit), "player" | "pet" | "vehicle") {
             st.party_leader_index.is_none() || assistant
         } else if let Some(idx) = active_group_member_index(&st, &unit) {
             st.party_leader_index == Some(idx) || assistant
@@ -525,13 +511,18 @@ pub(super) fn unit_leads_any_group(state: &mut LuaState) -> LuaResult<u32> {
     finish_identity_restricted(state, &[&unit], 1)
 }
 
-fn is_unit_dead(st: &crate::lua_api::state::SimState, unit: &str) -> bool {
+pub(crate) fn is_unit_dead(st: &crate::lua_api::state::SimState, unit: &str) -> bool {
     match canonical_unit(st, unit) {
         "player" | "pet" | "vehicle" => st.player.health <= 0,
         "target" => st.current_target.as_ref().is_some_and(|t| t.health <= 0),
         "focus" => st.current_focus.as_ref().is_some_and(|t| t.health <= 0),
-        other => visible_party_member(st, other).is_some_and(|m| m.dead_since.is_some()),
+        other => visible_party_member(st, other).is_some_and(|m| m.health <= 0),
     }
+}
+
+/// Only the player has a released spirit in the model.
+fn is_ghost(st: &SimState, unit: &str) -> bool {
+    st.death_release.is_ghost && canonical_unit(st, unit) == "player"
 }
 
 /// `UnitIsDeadOrGhost(unit)` — true when the unit is dead or in ghost form.
@@ -551,16 +542,16 @@ pub(super) fn unit_is_dead(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
     let dead = {
         let st = borrow_state(state)?;
-        is_unit_dead(&st, &unit) && !(unit == "player" && st.death_release.is_ghost)
+        is_unit_dead(&st, &unit) && !is_ghost(&st, &unit)
     };
     state.push(Val::Bool(dead));
     Ok(1)
 }
 
-/// `UnitIsGhost(unit)` — only the player's released-spirit form is modeled.
+/// `UnitIsGhost(unit)`
 pub(super) fn unit_is_ghost(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
-    let ghost = unit == "player" && borrow_state(state)?.death_release.is_ghost;
+    let ghost = is_ghost(&*borrow_state(state)?, &unit);
     state.push(Val::Bool(ghost));
     Ok(1)
 }
@@ -624,7 +615,8 @@ pub(super) fn unit_has_incoming_resurrection(state: &mut LuaState) -> LuaResult<
     let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
     let incoming = {
         let st = borrow_state(state)?;
-        matches!(unit.as_str(), "player" | "pet" | "vehicle") && st.pending_resurrect.is_some()
+        matches!(canonical_unit(&st, &unit), "player" | "pet" | "vehicle")
+            && st.pending_resurrect.is_some()
     };
     state.push(Val::Bool(incoming));
     Ok(1)

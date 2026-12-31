@@ -40,8 +40,10 @@ fn check_unit(state: &mut LuaState) -> LuaResult<u32> {
     if !other_player {
         return Ok(0);
     }
-    let name = unit_name_for(state, &unit)?;
-    offer_invite(state, name)
+    match unit_name_for(state, &unit)? {
+        Some(name) => offer_invite(state, name),
+        None => Ok(0),
+    }
 }
 
 fn check_guild_member(state: &mut LuaState) -> LuaResult<u32> {

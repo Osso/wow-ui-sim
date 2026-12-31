@@ -1,5 +1,4 @@
-//! `ITEM`, `MACRO` and panel bindings on the clients that load no vendor binding
-//! body, after the full UI. See `docs/specs/named-binding-dispatch.md`.
+//! `ITEM`, `MACRO` and panel bindings of the classic clients, after the full UI. See `docs/specs/named-binding-dispatch.md`.
 #![cfg(any(
     feature = "client-mists",
     feature = "client-era",
@@ -125,7 +124,6 @@ fn deleted_macro_does_nothing() {
     }
 }
 
-/// Without a client binding body, the panel keys run the simulator's table.
 #[test]
 fn panel_keys_open_the_original_panels() {
     let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_UIPanels_Game"]);

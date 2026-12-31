@@ -4,12 +4,12 @@
 use super::quad_builders::build_texture_quads;
 use super::tooltip::{collect_tooltip_data, prepare_tooltip_layout};
 use super::{RegistryQuadBatchParams, build_quad_batch_for_registry};
+use crate::render::{GlyphAtlas, QuadBatch, WowFontSystem, headless::render_to_image};
 use iced::{Point, Rectangle, Size};
 use image::{Rgba, RgbaImage};
 use std::cell::RefCell;
 use std::rc::Rc;
 use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::render::{GlyphAtlas, QuadBatch, WowFontSystem, headless::render_to_image};
 use wow_ui_sim::texture::TextureManager;
 
 struct Fixture {

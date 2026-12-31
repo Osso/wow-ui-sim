@@ -128,12 +128,6 @@ if GetArenaTeam == nil then
   end
 end
 
-if GetAvailableRoles == nil then
-  function GetAvailableRoles()
-    return false, false, false
-  end
-end
-
 if GetCurrentMultisampleFormat == nil then
   function GetCurrentMultisampleFormat()
     return 0
@@ -154,12 +148,6 @@ end
 
 if GetGMTicket == nil then
   function GetGMTicket()
-    return nil
-  end
-end
-
-if GetMasterLootCandidate == nil then
-  function GetMasterLootCandidate()
     return nil
   end
 end
@@ -188,12 +176,6 @@ if GetNumWorldStateUI == nil then
   end
 end
 
-if GetPVPYesterdayStats == nil then
-  function GetPVPYesterdayStats()
-    return 0, 0
-  end
-end
-
 
 if GetRefreshRates == nil then
   -- Vararg of available refresh rate ints. Return one (60Hz).
@@ -202,28 +184,9 @@ if GetRefreshRates == nil then
   end
 end
 
-if GetRuneType == nil then
-  function GetRuneType()
-    return 1
-  end
-end
-
-if GetScreenResolutions == nil then
-  -- Vararg of "WxH" strings.
-  function GetScreenResolutions()
-    return "1024x768"
-  end
-end
-
 if GetTextHeight == nil then
   function GetTextHeight()
     return 12
-  end
-end
-
-if GetZonePVPInfo == nil then
-  function GetZonePVPInfo()
-    return nil
   end
 end
 
@@ -337,12 +300,6 @@ if GetMultisampleFormats == nil then
 end
 
 
-if GetPVPSessionStats == nil then
-  function GetPVPSessionStats()
-    return 0, 0
-  end
-end
-
 if GetVoiceCurrentSessionID == nil then
   function GetVoiceCurrentSessionID()
     return nil
@@ -393,12 +350,6 @@ if rawget(_G, "GetCVarMax") == nil then
   end
 end
 
-if rawget(_G, "GetHonorCurrency") == nil then
-  function GetHonorCurrency()
-    return 0
-  end
-end
-
 if rawget(_G, "GetNumVoiceSessionMembersBySessionID") == nil then
   function GetNumVoiceSessionMembersBySessionID(id)
     return 0
@@ -425,12 +376,6 @@ if rawget(_G, "FCF_GetCurrentChatFrame") == nil then
   end
 end
 
-if rawget(_G, "GetArenaCurrency") == nil then
-  function GetArenaCurrency()
-    return 0
-  end
-end
-
 if rawget(_G, "GetTerrainMip") == nil then
   function GetTerrainMip()
     return 0
@@ -448,18 +393,6 @@ end
 if rawget(_G, "UnitPVPRank") == nil then
   function UnitPVPRank(unit)
     return 0
-  end
-end
-
-if rawget(_G, "GetActionText") == nil then
-  function GetActionText(slot)
-    return ""
-  end
-end
-
-if rawget(_G, "GetCurrentArenaSeason") == nil then
-  function GetCurrentArenaSeason()
-    return 8 -- UNVERIFIED fixture; 0 shows the off-season notice
   end
 end
 
@@ -485,12 +418,6 @@ if rawget(_G, "GetPreviousArenaSeason") == nil then
   function GetPreviousArenaSeason()
     return 7
   end
-end
-
--- Guild members' last-online time is not modeled.
-if rawget(_G, "GetGuildRosterLastOnline") == nil then
-  -- years, months, days, hours; the panel then shows "< an hour".
-  function GetGuildRosterLastOnline() return 0, 0, 0, 0 end
 end
 
 -- Other players' Raid Browser listings are not modeled: a search finds nobody.

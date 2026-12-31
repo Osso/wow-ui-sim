@@ -1,5 +1,5 @@
-//! Uniqueness, set and spell queries of `C_Item` over the Retail item data.
-#![cfg(feature = "client-retail")]
+//! Uniqueness, set and spell queries of `C_Item` over the item data of the client.
+#![cfg(any(feature = "client-retail", feature = "client-mists"))]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -35,6 +35,7 @@ fn item_uniqueness_by_id_keeps_the_flag_and_the_category_apart() {
     .unwrap();
 }
 
+#[cfg(feature = "client-retail")]
 #[test]
 fn item_effects_give_the_equipable_spell_and_the_transmog_set() {
     let env = WowLuaEnv::new().unwrap();

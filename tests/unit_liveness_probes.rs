@@ -1,7 +1,6 @@
 //! Integration tests for the unit-liveness probes added to
 //! `src/lua_api/globals/group_queries.rs`.
 
-use std::time::Instant;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::MirrorTimer;
 
@@ -39,12 +38,12 @@ fn unit_is_civilian_is_available_and_false_for_modeled_units() {
 }
 
 #[test]
-fn unit_is_dead_tracks_party_member_dead_since() {
+fn a_party_member_without_health_is_dead() {
     let env = env();
     {
         let mut st = env.state().borrow_mut();
         st.party_group_active = true;
-        st.party_members[0].dead_since = Some(Instant::now());
+        st.party_members[0].health = 0;
     }
     let b: bool = env.eval(r#"return UnitIsDeadOrGhost("party1")"#).unwrap();
     assert!(b);

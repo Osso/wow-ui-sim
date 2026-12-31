@@ -54,21 +54,9 @@ walkdir = "2"
 phf = { version = "0.11", features = ["macros"] }
 rodio = { version = "0.21", optional = true }
 
-# Iced GUI (optional, gated behind "gui" feature)
-iced = { version = "0.14.0", optional = true, features = ["advanced", "canvas", "image", "tokio", "wgpu"] }
-iced-dynamic = { path = "../../iced-dynamic", optional = true }
-iced_wgpu = { version = "0.14", optional = true, path = "../../iced-wgpu-patched" }
-iced_runtime = { version = "0.14", optional = true }
-
 # Text rendering
 cosmic-text = "0.15"
 unicode-linebreak = "0.1.5"
-
-# GPU rendering (optional, gated behind "gui" feature)
-wgpu = { version = "27.0", optional = true }
-bytemuck = { version = "1.21", features = ["derive"], optional = true }
-pollster = { version = "0.4", optional = true }
-webp = { version = "0.3.1", optional = true }
 rustc-hash = "2.1.2"
 asset-resolver = { git = "https://github.com/Osso/asset-resolver", rev = "612a1ca22b080fa1a4c0bfbd38f10aa17fc1d318", optional = true }
 cascette-client-storage = { git = "https://github.com/Osso/cascette-rs", rev = "2f9f30d6eef8d16b8f49e7a62ff8ef3c20d9f7f0", features = ["local-install"], optional = true }
@@ -90,18 +78,17 @@ vcpkg = { version = "=0.2.15", optional = true }
 winresource = "0.1"
 
 [dev-dependencies]
-pollster = "0.4"
 tempfile = "3"
 
 [features]
+# Dev-dependencies can enable test-only observations without changing stock builds.
+test-support = []
 optional-tests = []
 tools = []
 ellesmere-acceptance = ["client-wowforever"]
-default = ["sound", "gui", "casc", "client-retail"]
+default = ["sound", "casc", "client-retail"]
 sound = ["rodio", "casc"]
-gui = ["sim-render/gui", "casc", "dep:iced", "dep:iced_wgpu", "dep:iced_runtime", "dep:wgpu", "dep:pollster", "dep:bytemuck", "dep:webp"]
 casc = ["dep:asset-resolver", "dep:cascette-client-storage", "dep:cascette-crypto", "dep:cascette-formats", "dep:casc-extract"]
-fast-build = ["gui", "dep:iced-dynamic"]
 rehash-stats = ["rilua/rehash-stats"]
 intern-stats = ["rilua/intern-stats"]
 housing-room-queries = []
@@ -139,8 +126,6 @@ totem-duration = []
 table-count-info = []
 weather-state = []
 cinematic-summary = []
-vehicle-seats = []
-unit-role-assignment = []
 charged-power-points = []
 retail-12-0-0 = ["rest-policy-flags", "player-combat-query", "raid-target-removal", "boolean-color-selection", "bnet-chat", "nameplate-configuration", "cooldown-alert-types", "spell-classification-queries", "encounter-warning-settings", "aura-instance-enumeration", "action-spell-range", "housing-host-state"]
 retail-12-0-5 = ["retail-12-0-0", "totem-duration", "bnet-presence", "nameplate-hit-test-insets", "lfg-endgame-edit-policy", "encounter-warning-visibility", "housing-inspect-mode", "house-exterior-model", "unit-aura-queries", "native-duration-formatting", "base-spell-relationships", "aura-spell-classifications", "maw-power-model"]
@@ -166,12 +151,11 @@ forbidden-animation-aspects = ["forbidden-aspects"]
 numeric-rule-formatters = []
 interaction-dialogs = []
 quest-giver-requests = []
-player-requests = ["interaction-dialogs"]
 profile-retail = ["sim-data-profile/profile-retail", "sim-game-rules/profile-retail", "sim-inventory/profile-retail"]
-client-retail = ["sim-game-rules/client-retail", "charged-power-points", "world-marker-placement", "interaction-dialogs", "player-requests", "quest-giver-requests", "profile-retail", "cinematic-summary", "vehicle-seats", "unit-role-assignment", "garrison-host-inputs", "explicit-stat-inputs", "retail-12-1-5", "profession-spec-paths"]
-client-ptr = ["retail-12-1-5", "unit-role-assignment", "charged-power-points", "world-marker-placement", "interaction-dialogs", "player-requests", "quest-giver-requests", "cinematic-summary", "vehicle-seats", "garrison-host-inputs", "explicit-stat-inputs", "profession-spec-paths", "sim-inventory/client-ptr", "sim-data-profile/client-ptr"]
+client-retail = ["sim-game-rules/client-retail", "charged-power-points", "world-marker-placement", "interaction-dialogs", "quest-giver-requests", "profile-retail", "cinematic-summary", "garrison-host-inputs", "explicit-stat-inputs", "retail-12-1-5", "profession-spec-paths"]
+client-ptr = ["retail-12-1-5", "charged-power-points", "world-marker-placement", "interaction-dialogs", "quest-giver-requests", "cinematic-summary", "garrison-host-inputs", "explicit-stat-inputs", "profession-spec-paths", "sim-inventory/client-ptr", "sim-data-profile/client-ptr"]
 client-wrath = ["action-spell-range", "interaction-dialogs", "sim-data-profile/client-wrath", "sim-inventory/client-wrath"]
-client-mists = ["action-spell-range", "bnet-chat", "bnet-presence", "interaction-dialogs", "nameplate-configuration", "nameplate-hit-test-insets", "quest-giver-requests", "spell-classification-queries", "sim-data-profile/client-mists"]
-client-era = ["action-spell-range", "bnet-chat", "bnet-presence", "interaction-dialogs", "nameplate-configuration", "nameplate-hit-test-insets", "quest-giver-requests", "spell-classification-queries", "aura-spell-classifications", "sim-data-profile/client-era"]
-client-anniversary = ["action-spell-range", "bnet-chat", "bnet-presence", "interaction-dialogs", "nameplate-configuration", "nameplate-hit-test-insets", "quest-giver-requests", "spell-classification-queries", "aura-spell-classifications", "sim-data-profile/client-anniversary"]
-client-wowforever = ["c-intl", "sim-game-rules/client-wowforever", "sim-inventory/client-wowforever", "charged-power-points", "world-marker-placement", "interaction-dialogs", "player-requests", "vehicle-seats", "unit-role-assignment", "player-combat-query", "raid-target-removal", "totem-duration", "table-count-info", "weather-state", "cinematic-summary", "rest-policy-flags", "boolean-color-selection", "lair-state-queries", "temporary-enchant-cancel", "quest-hub-relations", "fullscreen-browser-close", "garrison-host-inputs", "explicit-stat-inputs", "nameplate-configuration", "nameplate-hit-test-insets", "cooldown-alert-types", "spell-classification-queries", "lfg-endgame-edit-policy", "encounter-warning-settings", "encounter-warning-visibility", "encounter-warning-previews", "simulated-mouse-input", "bnet-chat", "bnet-presence", "bnet-friend-social", "timed-signal-maps", "profession-spec-paths", "housing-blueprints", "housing-host-state", "housing-inspect-mode", "house-exterior-model", "unit-aura-queries", "aura-instance-cancel", "aura-xml-widgets", "on-update-modes", "player-cast-durations", "forbidden-animation-aspects", "numeric-rule-formatters", "aura-containers", "native-duration-formatting", "base-spell-relationships", "action-spell-range", "aura-spell-classifications", "maw-power-rarity-info", "sim-data-profile/client-wowforever"]
+client-mists = ["action-spell-range", "bnet-chat", "bnet-presence", "interaction-dialogs", "nameplate-configuration", "nameplate-hit-test-insets", "lfg-endgame-edit-policy", "quest-giver-requests", "spell-classification-queries", "sim-data-profile/client-mists"]
+client-era = ["action-spell-range", "bnet-chat", "bnet-presence", "interaction-dialogs", "nameplate-configuration", "nameplate-hit-test-insets", "lfg-endgame-edit-policy", "quest-giver-requests", "spell-classification-queries", "aura-spell-classifications", "sim-data-profile/client-era"]
+client-anniversary = ["action-spell-range", "bnet-chat", "bnet-presence", "interaction-dialogs", "nameplate-configuration", "nameplate-hit-test-insets", "lfg-endgame-edit-policy", "quest-giver-requests", "spell-classification-queries", "aura-spell-classifications", "sim-data-profile/client-anniversary"]
+client-wowforever = ["c-intl", "sim-game-rules/client-wowforever", "sim-inventory/client-wowforever", "charged-power-points", "world-marker-placement", "interaction-dialogs", "player-combat-query", "raid-target-removal", "totem-duration", "table-count-info", "weather-state", "cinematic-summary", "rest-policy-flags", "boolean-color-selection", "lair-state-queries", "temporary-enchant-cancel", "quest-hub-relations", "fullscreen-browser-close", "garrison-host-inputs", "explicit-stat-inputs", "nameplate-configuration", "nameplate-hit-test-insets", "cooldown-alert-types", "spell-classification-queries", "lfg-endgame-edit-policy", "encounter-warning-settings", "encounter-warning-visibility", "encounter-warning-previews", "simulated-mouse-input", "bnet-chat", "bnet-presence", "bnet-friend-social", "timed-signal-maps", "profession-spec-paths", "housing-blueprints", "housing-host-state", "housing-inspect-mode", "house-exterior-model", "unit-aura-queries", "aura-instance-cancel", "aura-xml-widgets", "on-update-modes", "player-cast-durations", "forbidden-animation-aspects", "numeric-rule-formatters", "aura-containers", "native-duration-formatting", "base-spell-relationships", "action-spell-range", "aura-spell-classifications", "maw-power-rarity-info", "sim-data-profile/client-wowforever"]

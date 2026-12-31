@@ -23,8 +23,6 @@ pub(crate) use temporary::wrath_minimap_ping_coordinates;
 pub(crate) use temporary::{wrath_arena_roster, wrath_trade_skill_filters};
 
 pub(crate) use temporary::classic_startup_defaults::register_all as register_classic_startup_defaults;
-#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
-pub(crate) use temporary::legacy_quest_timers::register_all as register_legacy_quest_timers;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) use temporary::unit_modifier_defaults::register_all as register_unit_modifier_defaults;
 #[cfg(feature = "client-wrath")]
@@ -289,6 +287,7 @@ fn apply_core_foundation_frame_defaults(
 }
 
 fn apply_core_foundation_catalog_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::camera_tutorial_defaults::apply_bootstrap(lua)?;
     temporary::catalog_shop_inbound_globals::apply_bootstrap(lua)?;
     temporary::catalog_shop_product_card_defaults::apply_bootstrap(lua)?;

@@ -72,6 +72,11 @@ impl CatalogSpell {
         (self.level > player.level && self.is_for(&catalog().tabs, player)).then_some(self.level)
     }
 
+    #[cfg(classic_client_api)]
+    fn is_new_at(&self, level: i32, tabs: &[Tab], player: &PlayerFilter) -> bool {
+        self.level == level && self.is_for(tabs, player)
+    }
+
     /// Class, specialization and race admit the player, whatever his level.
     fn is_for(&self, tabs: &[Tab], player: &PlayerFilter) -> bool {
         let tab = &tabs[self.tab];
@@ -279,6 +284,19 @@ pub(crate) fn book_order(id: u32) -> (&'static str, i32, &'static str, u32) {
 #[cfg(feature = "client-mists")]
 pub(crate) fn is_hidden(id: u32) -> bool {
     catalog().hidden.contains(&id)
+}
+
+/// The spells of the book that the player learns at `level`, in book order.
+#[cfg(classic_client_api)]
+pub(crate) fn spells_new_at(player: &PlayerFilter, level: i32) -> Vec<u32> {
+    let catalog = catalog();
+    let spells = catalog.spells.iter();
+    let new_spells = spells.filter(|spell| spell.is_new_at(level, &catalog.tabs, player));
+    let mut ids: Vec<u32> = new_spells.map(|spell| spell.id).collect();
+    #[cfg(feature = "client-mists")]
+    ids.retain(|&id| !is_hidden(id));
+    ids.sort_by_key(|&id| book_order(id));
+    ids
 }
 
 /// The first number of a subtext such as `Rank 2`; 0 without one.

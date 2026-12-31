@@ -15,28 +15,28 @@ pub struct InlineTextRun<'a> {
 }
 
 /// The inputs that decide where the lines of runs break.
-pub(crate) struct InlineLayoutSpec<'a> {
-    pub(crate) runs: &'a [InlineTextRun<'a>],
-    pub(crate) face: TextFace<'a>,
+pub struct InlineLayoutSpec<'a> {
+    pub runs: &'a [InlineTextRun<'a>],
+    pub face: TextFace<'a>,
     /// Width that the lines break at, in the units of the font size.
-    pub(crate) wrap_width: f32,
+    pub wrap_width: f32,
     /// Where a line that is too wide ends. Drawing breaks between words, and between
     /// the letters of a word that is wider than a whole line.
-    pub(crate) breaks: Wrap,
-    pub(crate) max_lines: u32,
+    pub breaks: Wrap,
+    pub max_lines: u32,
     /// Indented-wrap offset in the units of the font size, or zero.
-    pub(crate) indent: f32,
+    pub indent: f32,
 }
 
 impl InlineLayoutSpec<'_> {
     /// The offset of line `index`; the first line has none.
-    pub(crate) fn line_indent(&self, index: usize) -> f32 {
+    pub fn line_indent(&self, index: usize) -> f32 {
         if index == 0 { 0.0 } else { self.indent }
     }
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub(crate) enum InlineItem {
+pub enum InlineItem {
     Text(InlineText),
     Icon(InlineIcon),
 }
@@ -44,50 +44,49 @@ pub(crate) enum InlineItem {
 /// Escape-free text of a line: the color of the first run, and the color
 /// changes inside it, counted in characters from its start.
 #[derive(Debug, Clone, PartialEq)]
-pub(crate) struct InlineText {
-    pub(crate) text: String,
-    pub(crate) color: [f32; 4],
-    pub(crate) colors: Vec<InlineColorChange>,
+pub struct InlineText {
+    pub text: String,
+    pub color: [f32; 4],
+    pub colors: Vec<InlineColorChange>,
     /// Its first character in the visible text of all runs.
-    pub(crate) position: usize,
+    pub position: usize,
 }
 
 /// A laid-out item: its x within the line and its size in screen pixels.
 #[derive(Debug, Clone, PartialEq)]
-pub(crate) struct PlacedItem {
-    pub(crate) item: InlineItem,
-    pub(crate) x: f32,
-    pub(crate) width: f32,
-    pub(crate) height: f32,
+pub struct PlacedItem {
+    pub item: InlineItem,
+    pub x: f32,
+    pub width: f32,
+    pub height: f32,
 }
 
 #[derive(Debug, Default, Clone, PartialEq)]
-pub(crate) struct InlineLine {
-    pub(crate) items: Vec<PlacedItem>,
+pub struct InlineLine {
+    pub items: Vec<PlacedItem>,
     /// Its drawn width.
-    pub(crate) width: f32,
+    pub width: f32,
     /// Its width with the spaces at its end, as `GetWrappedWidth` counts it (answer 471).
-    pub(crate) measured: f32,
+    pub measured: f32,
     /// Whether the line ended because the next item did not fit.
     wrapped: bool,
 }
 
 /// The laid-out lines of runs and their heights.
-pub(crate) struct InlineBlock {
-    pub(crate) lines: Vec<InlineLine>,
-    pub(crate) heights: Vec<f32>,
+pub struct InlineBlock {
+    pub lines: Vec<InlineLine>,
+    pub heights: Vec<f32>,
     /// Height of a line of text, without icons.
-    #[cfg(feature = "gui")]
-    pub(crate) line_height: f32,
+    pub line_height: f32,
 }
 
 impl InlineBlock {
-    pub(crate) fn total_height(&self, spacing: f32) -> f32 {
+    pub fn total_height(&self, spacing: f32) -> f32 {
         self.heights.iter().sum::<f32>() + self.lines.len().saturating_sub(1) as f32 * spacing
     }
 }
 
-pub(crate) fn lay_out_block(
+pub fn lay_out_block(
     font_system: &mut WowFontSystem,
     overrides: &QualityOverrides,
     spec: &InlineLayoutSpec<'_>,
@@ -101,7 +100,6 @@ pub(crate) fn lay_out_block(
     Some(InlineBlock {
         lines,
         heights,
-        #[cfg(feature = "gui")]
         line_height,
     })
 }
@@ -109,7 +107,7 @@ pub(crate) fn lay_out_block(
 /// Height of each laid-out line: the text's line height, or its tallest
 /// icon when that is taller. R88e.6 verifies this height increase. The
 /// centering here is simulator policy; the native default vertical mode is UNKNOWN.
-pub(crate) fn line_box_heights(lines: &[InlineLine], line_height: f32) -> Vec<f32> {
+pub fn line_box_heights(lines: &[InlineLine], line_height: f32) -> Vec<f32> {
     lines
         .iter()
         .map(|line| {
@@ -126,7 +124,7 @@ pub(crate) fn line_box_heights(lines: &[InlineLine], line_height: f32) -> Vec<f3
 /// bounds. R88e.6 verifies that accepted icon width enters the wrap check.
 /// `measure` gives the width of escape-free text up to the letter that follows
 /// it on the line, if any.
-pub(crate) fn layout_inline_runs(
+pub fn layout_inline_runs(
     spec: &InlineLayoutSpec<'_>,
     overrides: &QualityOverrides,
     mut measure: impl FnMut((&str, Option<char>)) -> f32,

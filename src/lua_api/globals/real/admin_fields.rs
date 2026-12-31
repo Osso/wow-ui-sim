@@ -65,7 +65,6 @@ pub(crate) fn string(state: &mut LuaState, table: Val, api: &str, key: &str) -> 
 }
 
 /// The table values of an array field, in order; non-table entries are rejected.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn table_array(
     state: &mut LuaState,
     table: Val,

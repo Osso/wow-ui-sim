@@ -185,6 +185,31 @@ fn wrath_calculate_auction_deposit_takes_duration_and_count() {
     "#);
 }
 
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn the_post_button_offers_a_wow_token() {
+    common::with_timeout(120, || {
+        let env = setup_env();
+        clear_recorded_lua_errors(&env);
+        env.exec(SETUP).unwrap();
+        env.exec(
+            r#"
+            A_Admin.AddBagItem(0, 1, 122270, 1)
+            AuctionFrameTab3:Click()
+            C_Container.PickupContainerItem(0, 1)
+            AuctionsItemButton:Click()
+            AuctionsCreateAuctionButton:Click()
+            "#,
+        )
+        .unwrap();
+        assert_eq!(recorded_lua_errors(&env), Vec::<String>::new());
+        assert_eq!(
+            env.state().borrow().wow_token.sale_request.as_deref(),
+            Some("Item-0-0-122270")
+        );
+    });
+}
+
 #[test]
 fn posting_and_cancelling_move_the_item_to_auction_and_mail() {
     run(r#"

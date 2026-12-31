@@ -9,7 +9,7 @@ The target mask and the unit of a cast are in [spell class](spell-class.md).
 ## Start
 
 - [ ] VERIFIED: a spell whose mask has a unit, but no enemy, starts the cursor if its unit is missing or refused. Examples: a heal without a friend with `autoSelfCast` off, a resurrection on a living friend, a spell for any unit without a target.
-- [ ] VERIFIED: the start sends `CURRENT_SPELL_CAST_CHANGED(false)` only: no `UNIT_SPELLCAST_SENT`, no error.
+- [ ] VERIFIED: the start sends `CURSOR_CHANGED` and `CURRENT_SPELL_CAST_CHANGED(false)` only: no `UNIT_SPELLCAST_SENT`, no error.
 - [ ] VERIFIED on Mists: the form, the range, a cooldown, the power and combat are checked before the start. If one fails, no cursor starts. INFERRED: their order. A cooldown that ends inside the queue window does not stop the cursor (VERIFIED on Forever and Mists).
 - [ ] The use of an item waits in the same way. The item is not spent before the click.
 
@@ -98,7 +98,8 @@ Each client with the cursor rules has it, for each spell with `SpellFlag::AutoRe
 - Ground spells and `UNIT_SPELLCAST_RETICLE_TARGET`: the client table has no bit for a place.
 - Known difference: VERIFIED, a spell with the party-member bit fails locally on Retail, PTR and Forever, and starts the cursor on Mists. The spell table has no such bit. The only spell of a player catalogue with it is Fire Shield of the imp, which the pet casts.
 - Known difference: VERIFIED on Mists and Retail, bit 2048 of attribute word 5 lets a spell with an enemy and a friend in its mask start the cursor. No spell of the Era, Mists, Forever, Retail and PTR tables has the bit and both units.
-- Known difference: `CURSOR_CHANGED` comes before each `CURRENT_SPELL_CAST_CHANGED` of the cursor (VERIFIED on Mists; at the click it comes before the send). The simulator does not send it, because the numbers of the cursor types are UNKNOWN.
+- [ ] VERIFIED on Mists (answer 333, B7), on Retail for the event: `CURSOR_CHANGED` comes before each `CURRENT_SPELL_CAST_CHANGED` of the cursor; at the click it comes before the send. VERIFIED on Retail, PTR, Forever and Mists (answer 539): its values are `true, 0, 0` and the present virtual ID, because no cursor content is held, and it comes only if the picture changes. INFERRED on Era and Anniversary.
+- [ ] The pickup of a bag item first cancels the waiting cast, also if the item is locked. VERIFIED on the same four clients.
 - The picture of the cursor.
 
 ## Implementation inventory

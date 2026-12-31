@@ -8,7 +8,6 @@ use rilua::table_security::unwrap_secret;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
-#[cfg(feature = "unit-role-assignment")]
 pub(crate) use super::unit_roles_assignment::read_role;
 
 pub(super) fn require_string(state: &LuaState, value: Val) -> LuaResult<String> {
@@ -19,13 +18,12 @@ pub(super) fn require_string(state: &LuaState, value: Val) -> LuaResult<String> 
 }
 
 /// Compare existing GUIDs only; do not infer native GUID components or raid IDs.
-#[cfg(any(feature = "retail-12-0-0", feature = "unit-role-assignment"))]
 pub(super) fn represented_identity(
     sim: &crate::lua_api::state::SimState,
     unit: &str,
 ) -> Option<(String, Option<usize>)> {
     use crate::lua_api::globals::unit_misc::{
-        existing_guid_for_unit, guid_for_unit, party_guid_for_index,
+        existing_guid_for_unit, guid_for_unit, party_index_for_guid,
     };
 
     let guid = existing_guid_for_unit(sim, unit)?;
@@ -35,18 +33,7 @@ pub(super) fn represented_identity(
     if !sim.party_group_active {
         return None;
     }
-    sim.party_members
-        .iter()
-        .enumerate()
-        .find(|(index, _)| party_guid_for_index(*index) == guid)
-        .map(|(index, _)| (guid, Some(index)))
-}
-
-#[cfg(not(feature = "unit-role-assignment"))]
-pub(crate) fn read_role(state: &LuaState, _unit: &str) -> LuaResult<(&'static str, f64)> {
-    // These profiles have no role assignment producer; preserve their unset reads.
-    let _sim = crate::lua_api::methods::borrow_state(state)?;
-    Ok(("NONE", -1.0))
+    party_index_for_guid(sim, &guid).map(|index| (guid, Some(index)))
 }
 
 fn read_nullable_unit(state: &LuaState) -> LuaResult<String> {

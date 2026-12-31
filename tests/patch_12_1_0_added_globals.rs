@@ -67,12 +67,14 @@ fn title_friend_requests_record_by_name_and_club_member() {
             guid: None,
             rank_index: 1,
             online: true,
+            offline_hours: 0,
         },
         GuildMember {
             name: "Jaina".to_string(),
             guid: None,
             rank_index: 2,
             online: false,
+            offline_hours: 0,
         },
     ];
     env.exec(

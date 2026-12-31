@@ -67,9 +67,9 @@ fn b6_c4_xml_password_one_precedes_onload() {
 #[test]
 fn b6_c4_masked_utf8_glyphs_match_five_stars() {
     use sim_gui::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
+    use sim_gui::render::shader::GLYPH_ATLAS_TEX_INDEX;
+    use sim_gui::render::{GlyphAtlas, WowFontSystem};
     use std::{cell::RefCell, rc::Rc};
-    use wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX;
-    use wow_ui_sim::render::{GlyphAtlas, WowFontSystem};
     let env = WowLuaEnv::new().unwrap();
     let fonts = Rc::new(RefCell::new(WowFontSystem::new_without_casc()));
     assert!(

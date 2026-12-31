@@ -1,4 +1,4 @@
-//! Vehicle pitch (Retail, PTR, Forever) from supplied Vehicle row observations and elapsed time.
+//! Vehicle pitch from supplied Vehicle row observations and elapsed time.
 
 use super::{VehiclePitch, VehicleSeatState};
 use crate::lua_api::globals::real::admin_fields as fields;
@@ -79,7 +79,40 @@ pub(super) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     for (name, handler) in bindings {
         LuaApiMut::register_function(lua, name, handler)?;
     }
+    #[cfg(not(vanilla_client_api))]
+    LuaApiMut::register_function(lua, "IsVehicleAimAngleAdjustable", is_aim_angle_adjustable)?;
+    #[cfg(feature = "client-wrath")]
+    LuaApiMut::register_function(lua, "VehicleAimRequestNormAngle", request_normalized_angle)?;
     Ok(())
+}
+
+/// The client captures have this name except on Era. The Wrath MainMenuBar.lua shows the pitch
+/// slider of the vehicle bar with it and calculates with the value (`VehicleMenuBar.lua:630`), so
+/// Wrath gives 1 or nil.
+#[cfg(not(vanilla_client_api))]
+fn is_aim_angle_adjustable(state: &mut LuaState) -> LuaResult<u32> {
+    let adjustable = borrow_state(state)?.vehicle_seats.pitch.is_some();
+    state.push(match (cfg!(feature = "client-wrath"), adjustable) {
+        (true, true) => Val::Num(1.0),
+        (true, false) => Val::Nil,
+        (false, _) => Val::Bool(adjustable),
+    });
+    Ok(1)
+}
+
+/// The pitch slider of the Wrath vehicle bar: 0 is the lowest angle and 1 the highest, as in the
+/// first value of `VEHICLE_ANGLE_UPDATE`.
+#[cfg(feature = "client-wrath")]
+fn request_normalized_angle(state: &mut LuaState) -> LuaResult<u32> {
+    let normalized = f64::from_stack(state, 1)?;
+    if !normalized.is_finite() {
+        return Err(runtime_error("vehicle pitch must be finite"));
+    }
+    update_angle(state, |pitch| {
+        let (minimum, maximum) = pitch.limits();
+        minimum + normalized * (maximum - minimum) - pitch.radians
+    })?;
+    Ok(0)
 }
 
 fn apply_step(state: &mut LuaState, sign: f64) -> LuaResult<u32> {
@@ -92,8 +125,11 @@ fn apply_step(state: &mut LuaState, sign: f64) -> LuaResult<u32> {
 }
 
 fn set_held(state: &mut LuaState, change: impl FnOnce(&mut VehicleSeatState)) -> LuaResult<u32> {
-    // Clean-room 2026-12-20 item 14: held VehicleAim verbs report their live Lua name.
-    if crate::lua_api::globals::real::protected_globals::refuse_tainted_caller(state)? {
+    // Clean-room 2026-12-20 item 14: held VehicleAim verbs report their live Lua name. Mists
+    // refuses an addon too (VERIFIED, answer 458); Era and Anniversary do not (wowless lists).
+    if !cfg!(vanilla_client_api)
+        && crate::lua_api::globals::real::protected_globals::refuse_tainted_caller(state)?
+    {
         return Ok(0);
     }
     change(&mut borrow_state_mut(state)?.vehicle_seats);

@@ -643,6 +643,9 @@ mod mists_quest_panel;
 #[path = "../mists_r21_currency.rs"]
 mod mists_r21_currency;
 
+#[path = "../mists_rune_frame.rs"]
+mod mists_rune_frame;
+
 #[path = "../mists_scenario_finder.rs"]
 mod mists_scenario_finder;
 
@@ -651,6 +654,9 @@ mod mists_scenario_minlevel;
 
 #[path = "../mists_store_commercial_panel.rs"]
 mod mists_store_commercial_panel;
+
+#[path = "../mists_windows.rs"]
+mod mists_windows;
 
 #[path = "../model_scene_set_reset_callback.rs"]
 mod model_scene_set_reset_callback;
@@ -929,6 +935,9 @@ mod secure_helpers_surface;
 
 #[path = "../secure_print.rs"]
 mod secure_print;
+
+#[path = "../selected_unit_state.rs"]
+mod selected_unit_state;
 
 #[path = "../settings_loaded_notification.rs"]
 mod settings_loaded_notification;

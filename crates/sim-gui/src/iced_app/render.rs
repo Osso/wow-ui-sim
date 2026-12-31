@@ -6,9 +6,9 @@ use iced::{Event, Rectangle, Size, window};
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use crate::render::glyph::GlyphAtlas;
+use crate::render::{GpuBcTextureData, GpuTextureData, QuadBatch, WowUiPrimitive};
 use wow_ui_sim::render::font::WowFontSystem;
-use wow_ui_sim::render::glyph::GlyphAtlas;
-use wow_ui_sim::render::{GpuBcTextureData, GpuTextureData, QuadBatch, WowUiPrimitive};
 
 use super::Message;
 use super::app::App;
@@ -90,7 +90,7 @@ impl shader::Program<Message> for &App {
 use std::sync::Arc;
 use wow_ui_sim::widget::FrameStrata;
 
-type PendingTextureRequestsByPath = FxHashMap<String, Vec<wow_ui_sim::render::TextureRequest>>;
+type PendingTextureRequestsByPath = FxHashMap<String, Vec<crate::render::TextureRequest>>;
 type PendingTextureRequestsByStrata = [PendingTextureRequestsByPath; FrameStrata::COUNT];
 
 struct DrawQuadRebuild {
@@ -108,7 +108,7 @@ impl App {
         &self,
         dirty_strata: &mut [Option<Arc<QuadBatch>>; FrameStrata::COUNT],
         texture_requests: &Arc<
-            std::sync::Mutex<wow_ui_sim::render::shader::primitive::TextureRequestTracker>,
+            std::sync::Mutex<crate::render::shader::primitive::TextureRequestTracker>,
         >,
     ) {
         self.prune_completed_pending_texture_paths();
@@ -153,7 +153,7 @@ impl App {
         textures: Vec<GpuTextureData>,
         bc_textures: Vec<GpuBcTextureData>,
         texture_requests: Arc<
-            std::sync::Mutex<wow_ui_sim::render::shader::primitive::TextureRequestTracker>,
+            std::sync::Mutex<crate::render::shader::primitive::TextureRequestTracker>,
         >,
     ) -> WowUiPrimitive {
         let mut primitive = WowUiPrimitive {
@@ -302,7 +302,7 @@ impl App {
 
     fn rebuild_pending_texture_queue_from_strata_maps(&self) {
         let strata_pending = self.strata_pending_texture_requests.borrow();
-        let mut pending_by_path: FxHashMap<String, Vec<wow_ui_sim::render::TextureRequest>> =
+        let mut pending_by_path: FxHashMap<String, Vec<crate::render::TextureRequest>> =
             FxHashMap::default();
         for strata_map in strata_pending.iter() {
             for (path, requests) in strata_map {
@@ -373,7 +373,7 @@ impl App {
     fn register_pending_texture_requests_for_path(
         &self,
         path: &str,
-        texture_requests: &mut wow_ui_sim::render::shader::primitive::TextureRequestTracker,
+        texture_requests: &mut crate::render::shader::primitive::TextureRequestTracker,
     ) {
         let pending_by_path = self.pending_texture_requests_by_path.borrow();
         let Some(requests) = pending_by_path.get(path) else {
@@ -413,10 +413,10 @@ impl App {
 
     fn collect_pending_texture_requests_for_batch(
         &self,
-        batch: &wow_ui_sim::render::QuadBatch,
-    ) -> FxHashMap<String, Vec<wow_ui_sim::render::TextureRequest>> {
+        batch: &crate::render::QuadBatch,
+    ) -> FxHashMap<String, Vec<crate::render::TextureRequest>> {
         let ready_paths = self.ready_texture_path_cache.borrow();
-        let mut pending: FxHashMap<String, Vec<wow_ui_sim::render::TextureRequest>> =
+        let mut pending: FxHashMap<String, Vec<crate::render::TextureRequest>> =
             FxHashMap::default();
         for request in batch
             .texture_requests

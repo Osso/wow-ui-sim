@@ -75,7 +75,7 @@ fn build_channel_table(state: &mut LuaState, channel_id: i32) -> Option<Val> {
     };
     table_set(state, tbl, "channelName", name_val);
     table_set(state, tbl, "numMembers", Val::Num(ch.members.len() as f64));
-    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
         crate::c_api::project_forever_voice_channel(state, tbl, ch, vc.active_channel_id);
     }
     Some(tbl)
@@ -163,7 +163,7 @@ fn get_microphone_volume(state: &mut LuaState) -> LuaResult<u32> {
 
 fn get_output_volume(state: &mut LuaState) -> LuaResult<u32> {
     let vol = f64::from(borrow_state(state)?.voice_chat.output_volume);
-    let value = if crate::client_profile::ACTIVE.shares_retail_12_api() {
+    let value = if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
         (vol * 100.0).round()
     } else {
         vol

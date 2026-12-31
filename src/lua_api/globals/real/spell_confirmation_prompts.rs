@@ -1,6 +1,7 @@
 //! Explicit pending prompts only; lifecycle policy is inferred, not native-verified.
 //! See docs/specs/spell-confirmation-prompts.md.
 
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_get_static, table_set_num,
@@ -166,10 +167,6 @@ fn push_prompt_snapshot(state: &mut LuaState, prompt: &SpellConfirmationPrompt) 
     row
 }
 
-#[cfg(all(
-    feature = "retail-12-0-5",
-    any(feature = "profile-retail", feature = "client-ptr")
-))]
 fn remove_prompt(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = require_number(stack_val(state, 1), "spellID")?;
     borrow_state_mut(state)?
@@ -182,16 +179,14 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     builder.set_function("QueueSpellConfirmationPrompt", queue_prompt)
 }
 
-pub(crate) fn register_query(lua: &mut rilua::Lua) -> LuaResult<()> {
-    LuaApiMut::register_function(lua, "GetSpellConfirmationPromptsInfo", get_prompts)
-}
-
-#[cfg(all(
-    feature = "retail-12-0-5",
-    any(feature = "profile-retail", feature = "client-ptr")
-))]
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
-    register_query(lua)?;
+    if ACTIVE == ClientProfile::Wrath {
+        return Ok(());
+    }
+    LuaApiMut::register_function(lua, "GetSpellConfirmationPromptsInfo", get_prompts)?;
+    if ACTIVE == ClientProfile::WowForever {
+        return Ok(());
+    }
     LuaApiMut::register_function(lua, "AcceptSpellConfirmationPrompt", remove_prompt)?;
     LuaApiMut::register_function(lua, "DeclineSpellConfirmationPrompt", remove_prompt)
 }

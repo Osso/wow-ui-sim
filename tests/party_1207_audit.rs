@@ -80,6 +80,7 @@ fn p1207_assistant_roles_are_individual_and_read_host_changes_live() {
         assert(IsEveryoneAssistant())
         assert(not UnitIsGroupAssistant('party2'))
         assert(not UnitLeadsAnyGroup('party2'))
+        assert(select(2, GetRaidRosterInfo(2)) == 1 and select(2, GetRaidRosterInfo(3)) == 0)
         assert(UnitIsGroupAssistant('party1') and UnitIsGroupAssistant('player'))
         assert(C_PartyInfo.SetEveryoneIsAssistant(false))
         assert(UnitIsGroupAssistant('party1'))

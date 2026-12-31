@@ -1,5 +1,5 @@
-//! Original `Blizzard_InspectUI` and `PVPHonorFrame` on Mists.
-#![cfg(feature = "client-mists")]
+//! Original `Blizzard_InspectUI` on the classic clients and `PVPHonorFrame` on Mists.
+#![cfg(classic_client_api)]
 
 #[path = "common/lua_error_output.rs"]
 mod lua_error_output;
@@ -30,6 +30,7 @@ fn assert_flow_has_no_lua_errors(label: &str, script: &str) {
 
 /// `TBC/Blizzard_InspectUI.lua` shows the frame only for an `INSPECT_READY`
 /// whose GUID is `UnitGUID(InspectFrame.unit)`.
+#[cfg(feature = "client-mists")]
 #[test]
 fn mists_inspect_opens_and_anchors_the_talent_rows() {
     assert_flow_has_no_lua_errors(
@@ -52,6 +53,7 @@ fn mists_inspect_opens_and_anchors_the_talent_rows() {
 }
 
 /// `Cata/PVPFrame.xml:242-250` anchors `WinReward` to a sibling label.
+#[cfg(feature = "client-mists")]
 #[test]
 fn mists_honor_reward_frame_anchors_to_its_label() {
     assert_flow_has_no_lua_errors(
@@ -66,6 +68,7 @@ fn mists_honor_reward_frame_anchors_to_its_label() {
 
 /// `Mists/InspectPVPFrame.lua:17-37` requests the honor reply and fills the
 /// rated battleground and arena ratings.
+#[cfg(feature = "client-mists")]
 #[test]
 fn mists_inspect_pvp_tab_shows_the_supplied_ratings() {
     assert_flow_has_no_lua_errors(
@@ -92,6 +95,7 @@ fn mists_inspect_pvp_tab_shows_the_supplied_ratings() {
 /// `Classic/UnitPowerBarAlt.xml:98-132`: each counter digit anchors to the
 /// digit before it, also below the unnamed `PowerBarAlt` of
 /// `Classic/PartyFrameTemplates.xml:97`.
+#[cfg(feature = "client-mists")]
 #[test]
 fn mists_power_bar_digits_anchor_to_their_own_siblings() {
     assert_flow_has_no_lua_errors(
@@ -112,6 +116,43 @@ fn mists_power_bar_digits_anchor_to_their_own_siblings() {
         local template = "UnitPowerBarAltTemplate"
         check("named", CreateFrame("Frame", "DigitTestBar", UIParent, template))
         check("unnamed", CreateFrame("Frame", nil, UIParent, template))
+        "#,
+    );
+}
+
+/// `Vanilla/InspectHonorFrame.lua:5-75`: the Honor tab asks for the data of the inspected player and
+/// fills its rows from the reply.
+#[cfg(vanilla_client_api)]
+#[test]
+fn honor_tab_shows_the_supplied_honor_of_the_inspected_player() {
+    assert_flow_has_no_lua_errors(
+        "inspect honor tab",
+        r#"
+        assert(C_AddOns.LoadAddOn("Blizzard_InspectUI"))
+        A_Admin.SetInspectHonorData("party1", 7, 1, 20, 300, 41, 502, 63, 704, 8, 905, 6, 9, 0.25)
+        InspectUnit("party1")
+        C_Timer.After(0, function()
+            assert(InspectFrame:IsShown(), "InspectFrame did not open for party1")
+            assert(not HasInspectHonorData(), "no reply before the request")
+            InspectFrameTab2:Click()
+            assert(InspectHonorFrame:IsShown(), "Honor tab did not open")
+            C_Timer.After(0, function()
+                assert(HasInspectHonorData())
+                local expected = {
+                    CurrentHK = "7", CurrentDK = "1",
+                    YesterdayHK = "20", YesterdayContribution = "300",
+                    ThisWeekHK = "41", ThisWeekContribution = "502",
+                    LastWeekHK = "63", LastWeekContribution = "704",
+                    LifeTimeHK = "905", LifeTimeDK = "6",
+                    LifeTimeRank = (GetPVPRankInfo(9)),
+                }
+                for row, value in pairs(expected) do
+                    local shown = _G["InspectHonorFrame" .. row .. "Value"]:GetText()
+                    assert(shown == value, row .. ": " .. tostring(shown))
+                end
+                assert(InspectHonorFrameProgressBar:GetValue() == 0.25)
+            end)
+        end)
         "#,
     );
 }

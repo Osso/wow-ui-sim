@@ -92,11 +92,11 @@ fn resolve_trade_partner_name(
     token: &str,
     supplied: String,
 ) -> LuaResult<String> {
-    if token == "npc" || !super::group_queries::unit_exists_in_state(&*borrow_state(state)?, token)
-    {
+    if token == "npc" {
         return Ok(supplied);
     }
-    super::group_queries::unit_name_for(state, token)
+    let name = super::group_queries::unit_name_for(state, token)?;
+    Ok(name.unwrap_or(supplied))
 }
 
 /// `AcceptTrade()` — flag player-accepted. Fires `TRADE_ACCEPT_UPDATE`;
@@ -139,10 +139,7 @@ pub(super) fn push_accept_update(
 
 /// `CancelTrade()` — close the trade window. Fires `TRADE_CLOSED`.
 fn cancel_trade(state: &mut LuaState) -> LuaResult<u32> {
-    #[cfg(feature = "player-requests")]
-    {
-        borrow_state_mut(state)?.player_requests.trade_request = None;
-    }
+    borrow_state_mut(state)?.player_requests.trade_request = None;
     let rollback = rollback_trade(&mut *borrow_state_mut(state)?);
     if let Some(bags) = rollback {
         crate::c_api::new_items::publish_bag_receipts(state, bags)?;
@@ -352,10 +349,9 @@ fn get_trade_item_info(state: &mut LuaState, owner: TradeItemOwner) -> LuaResult
         Some((id, count)) => push_trade_item_info(state, id, count, &owner),
         None => push_empty_trade_item_info(state, &owner),
     }
-    if crate::client_profile::ACTIVE.shares_retail_12_api()
-        || crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Mists
-    {
-        // INFERRED R88h119: the TradeFrame consumer compares an empty ID to zero.
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
+        // INFERRED R88h119: the TradeFrame consumer compares an empty ID to zero. Era and Anniversary
+        // have the same consumer (Blizzard_UIPanels_Game/Classic/TradeFrame.lua:96,140,188).
         if matches!(owner, TradeItemOwner::Player) {
             state.push(Val::Bool(false));
             state.push(Val::Num(item_id.unwrap_or(0) as f64));
@@ -560,7 +556,6 @@ fn register_c_trade_info(state: &mut LuaState) -> LuaResult<()> {
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "InitiateTrade", initiate_trade)?;
     LuaApiMut::register_function(lua, "AcceptTrade", accept_trade)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     LuaApiMut::register_function(
         lua,
         "CancelTradeAccept",

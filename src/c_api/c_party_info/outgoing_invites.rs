@@ -1,10 +1,13 @@
-//! Outgoing invite commands of Retail, PTR and Forever.
+//! Outgoing invite commands: Retail, PTR and Forever have all of them in `C_PartyInfo`, Mists, Era and
+//! Anniversary only the global `RequestInviteFromUnit`.
 
 use super::pending_invites::{push_optional_string, push_string};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
+#[cfg(modern_retail_api)]
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
+#[cfg(modern_retail_api)]
 use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 
@@ -18,6 +21,7 @@ pub(crate) struct OutgoingInvite {
 
 // Retail/Forever PartyInfoDocumentation.lua:69,80,114,519.
 // INFERRED: record the server-bound request without inventing membership or settlement.
+#[cfg(modern_retail_api)]
 pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     for (name, func) in [
         ("ConfirmInviteTravelPass", confirm_travel as rilua::RustFn),
@@ -30,19 +34,29 @@ pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> 
     Ok(())
 }
 
+/// Classic SlashCommandsOverrides.lua (`/requestinvite`) and UnitPopupUtils.lua.
+#[cfg(classic_client_api)]
+pub(super) fn register_global(state: &mut LuaState) -> LuaResult<()> {
+    let global = state.global;
+    table_set_rust_fn_static(state, global, "RequestInviteFromUnit", request_invite)
+}
+
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     builder.set_function("GetOutgoingPartyInvite", get_outgoing)
 }
 
+#[cfg(modern_retail_api)]
 fn confirm_travel(state: &mut LuaState) -> LuaResult<u32> {
     let guid = String::from_stack(state, 2)?;
     record_outgoing(state, "travel", Some(guid), [None; 3])
 }
 
+#[cfg(modern_retail_api)]
 fn confirm_unit(state: &mut LuaState) -> LuaResult<u32> {
     record_outgoing(state, "invite", None, [None; 3])
 }
 
+#[cfg(modern_retail_api)]
 fn confirm_request(state: &mut LuaState) -> LuaResult<u32> {
     record_role_request(state, "confirmRequest")
 }

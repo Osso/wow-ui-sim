@@ -1,10 +1,11 @@
 //! TotemDocumentation time-left, dismissal and destroy queries over host totem slots.
-//! Retail/Forever TotemDocumentation blocks are byte-identical; the original consumer
-//! is Blizzard_UnitFrame/Mainline/TotemFrame.lua (OnUpdate, OnClick).
+//! Retail/Forever TotemDocumentation blocks are byte-identical; the original consumers
+//! are Blizzard_UnitFrame/Mainline/TotemFrame.lua and Classic/TotemFrame.lua (OnUpdate, OnClick).
 //! INFERRED: DestroyTotem applies the server's slot removal locally (a server-response
 //! stand-in) and notifies PLAYER_TOTEM_UPDATE(slot), the event TotemFrame refreshes on.
 
 use super::{Totem, active_totem};
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::real::admin_fields as fields;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
@@ -14,7 +15,9 @@ use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 
 pub(super) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "GetTotemTimeLeft", get_totem_time_left)?;
-    LuaApiMut::register_function(lua, "GetTotemCannotDismiss", get_totem_cannot_dismiss)?;
+    if ACTIVE != ClientProfile::Wrath {
+        LuaApiMut::register_function(lua, "GetTotemCannotDismiss", get_totem_cannot_dismiss)?;
+    }
     LuaApiMut::register_function(lua, "DestroyTotem", destroy_totem)
 }
 
@@ -28,7 +31,7 @@ fn get_totem_time_left(state: &mut LuaState) -> LuaResult<u32> {
     let left = match active_totem(state, slot)? {
         Some(totem) => {
             let sim = borrow_state(state)?;
-            if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+            if ACTIVE == ClientProfile::WowForever {
                 f64::from(super::remaining_milliseconds(
                     &totem,
                     sim.cached_clock_ms(),
@@ -86,10 +89,6 @@ fn dispatch_slot_update(state: &mut LuaState, slot: usize) -> LuaResult<()> {
 }
 
 pub(crate) fn expire_totems(state: &mut LuaState) -> LuaResult<()> {
-    use crate::client_profile::ACTIVE;
-    if !ACTIVE.shares_retail_12_api() {
-        return Ok(());
-    }
     // INFERRED (R88h142): publish slot updates after removing all due totems.
     let expired = {
         let mut sim = borrow_state_mut(state)?;

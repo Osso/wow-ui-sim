@@ -27,7 +27,8 @@
 
 use crate::c_api::c_secrets::push_stat_number;
 use crate::lua_api::game_data::PartyMember;
-use crate::lua_api::globals::unit_api::parse_party_index;
+use crate::lua_api::globals::group_queries::visible_party_member;
+use crate::lua_api::globals::unit_api::canonical_unit;
 use crate::lua_api::methods::{borrow_state, val_to_string};
 use crate::lua_api::state::{PlayerState, SimState};
 use crate::lua_bridge::stack_val;
@@ -185,7 +186,7 @@ fn party_stats(member: &PartyMember) -> UnitStats {
 }
 
 fn lookup_unit_stats(sim: &SimState, unit: &str) -> UnitStats {
-    match unit {
+    match canonical_unit(sim, unit) {
         "player" => player_stats(&sim.player),
         "pet" => pet_stats(sim),
         "target" => sim
@@ -198,11 +199,7 @@ fn lookup_unit_stats(sim: &SimState, unit: &str) -> UnitStats {
             .as_ref()
             .map(target_stats)
             .unwrap_or_default(),
-        // The sim has no mouseover target model; fall back to zero stats
-        // to match retail's "unit doesn't exist" behaviour.
-        "mouseover" => UnitStats::default(),
-        other => parse_party_index(other)
-            .and_then(|index| sim.party_members.get(index))
+        other => visible_party_member(sim, other)
             .map(party_stats)
             .unwrap_or_default(),
     }
@@ -371,8 +368,24 @@ pub(crate) fn secondary_power_max(power_type: i32) -> i32 {
         4 => 7,
         5 => 6,
         9 => 5,
+        // `PowerType` of Mists 5.5.4. The embers are parts: ten make one ember.
+        14 => 40,
+        15 => 1000,
+        26 => 100,
+        28 => 3,
         16 => 4,
         _ => 5,
+    }
+}
+
+/// Powers that a unit has next to its main power.
+pub(crate) fn is_secondary_power_type(power_type: i32) -> bool {
+    match power_type {
+        // Burning Embers, Demonic Fury, Balance, Shadow Orbs.
+        14 | 15 | 26 | 28 => cfg!(feature = "client-mists"),
+        // 19 = Essence (Evoker; Enum.PowerType.Essence, base maximum 5).
+        4..=9 | 11..=13 | 16..=19 => true,
+        _ => false,
     }
 }
 
@@ -482,7 +495,7 @@ fn unit_dodge(state: &mut LuaState) -> LuaResult<u32> {
 /// `UnitParry(unit)` — retail returns a percent-chance number.
 fn unit_parry(state: &mut LuaState) -> LuaResult<u32> {
     let unit = unit_token_at(state, 1);
-    let chance = if unit == "player" {
+    let chance = if canonical_unit(&*borrow_state(state)?, &unit) == "player" {
         borrow_state(state)?.player.stats.parry_chance
     } else {
         base_avoidance_percent(stats_for_unit(state, &unit).strength)
@@ -529,7 +542,9 @@ fn unit_stat(state: &mut LuaState) -> LuaResult<u32> {
         3 => stats.stamina,
         4 => stats.intellect,
         #[cfg(any(feature = "client-wowforever", feature = "client-wrath"))]
-        5 if unit_token(state) == "player" => borrow_state(state)?.player.stats.spirit,
+        5 if canonical_unit(&*borrow_state(state)?, &unit_token(state)) == "player" => {
+            borrow_state(state)?.player.stats.spirit
+        }
         _ => 0.0,
     };
     push_stat_number(state, value)?;

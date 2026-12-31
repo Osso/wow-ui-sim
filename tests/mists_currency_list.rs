@@ -364,3 +364,33 @@ fn token_row_chat_link_click_inserts_supplied_currency_link_into_chat() {
         "third row click should insert its own currency link: {other_text:?}"
     );
 }
+
+#[test]
+fn a_header_closes_and_an_unused_currency_moves_to_its_own_header() {
+    let env = load_mists_token_ui_env();
+    env.exec(
+        r#"
+        local size = GetCurrencyListSize()
+        local function row(index) return TokenFrameContainer.buttons[index] end
+        local header = row(1).name:GetText()
+        row(1):Click()
+        assert(GetCurrencyListSize() < size and row(1).isHeader and not row(1).isExpanded)
+        assert(row(2).isHeader, 'the next row is the next header')
+        row(1):Click()
+        assert(GetCurrencyListSize() == size and row(1).isExpanded)
+
+        local name = row(2).name:GetText()
+        row(2):Click()
+        assert(TokenFramePopup:IsShown())
+        TokenFramePopupInactiveCheckbox:Click()
+        assert(GetCurrencyListSize() == size + 1)
+        assert(GetCurrencyListInfo(size) == UNUSED and GetCurrencyListInfo(size + 1) == name)
+        assert(select(4, GetCurrencyListInfo(size + 1)) == true)
+        assert(TokenFrame.selectedToken == name and row(1).name:GetText() == header)
+        SetCurrencyUnused(size + 1, 0)
+        assert(GetCurrencyListSize() == size and GetCurrencyListInfo(2) == name)
+        assert(GetCurrencyLink(738) == C_CurrencyInfo.GetCurrencyListLink(2))
+        "#,
+    )
+    .unwrap();
+}

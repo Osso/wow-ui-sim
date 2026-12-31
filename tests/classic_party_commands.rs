@@ -33,6 +33,15 @@ fn the_invite_command_fills_a_party_led_by_the_player() {
 }
 
 #[test]
+fn the_request_command_asks_a_leader_for_an_invitation() {
+    run(r#"
+        SlashCmdList.REQUEST_INVITE('Ada')
+        local kind, name = A_Admin.GetOutgoingPartyInvite()
+        assert(kind == 'request' and name == 'Ada' and not IsInGroup())
+    "#);
+}
+
+#[test]
 fn a_member_who_does_not_lead_invites_nobody() {
     run(r#"
         C_PartyInfo.InviteUnit('Ada')
@@ -125,4 +134,37 @@ fn the_pending_invite_dialog_names_the_queues_that_end() {
         assert(not StaticPopup_FindVisible('GROUP_INVITE_CONFIRMATION'))
         assert(select('#', C_PartyInfo.GetInviteConfirmationInvalidQueues('b')) == 0)
     "#);
+}
+
+/// The stock map asks the commentator for each empty slot of the party.
+#[test]
+fn the_world_map_shows_the_members_of_a_small_party() {
+    run(r#"
+        C_PartyInfo.InviteUnit('Ada')
+        ToggleWorldMap()
+        assert(WorldMapFrame:IsShown())
+        local pin = assert(WorldMapFrame:EnumeratePinsByTemplate('GroupMembersPinTemplate')(),
+            'the pin of the group')
+        local units = {}
+        hooksecurefunc(pin, 'AddUnit', function(_, unit) units[unit] = true end)
+        pin:SetNeedsFullUpdate()
+        A_Admin.AdvanceTime(.1)
+        assert(units.player and units.party1 and not units.party2)
+    "#);
+}
+
+#[test]
+fn the_arena_team_commands_find_no_team() {
+    run(r#"
+        for _, command in ipairs({ 'TEAM_INVITE', 'TEAM_QUIT', 'TEAM_UNINVITE', 'TEAM_CAPTAIN', 'TEAM_DISBAND' }) do
+            C_Macro.RunMacroText(_G['SLASH_' .. command .. '1'] .. ' 2 Ada')
+        end
+        assert(not GetCurrentArenaSeasonUsesTeams())
+        assert(not StaticPopup_Visible('CONFIRM_TEAM_DISBAND'))
+    "#);
+}
+
+#[test]
+fn the_performance_report_command_runs() {
+    run("SlashCmdList.PERFREPORT('')");
 }

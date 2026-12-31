@@ -94,6 +94,9 @@ mod battle_net_friend_social;
 #[path = "../battlefield_verbs.rs"]
 mod battlefield_verbs;
 
+#[path = "../binding_bodies.rs"]
+mod binding_bodies;
+
 #[path = "../black_market_model.rs"]
 mod black_market_model;
 
@@ -609,11 +612,17 @@ mod mists_panel_script_guards;
 #[path = "../mists_release_proof_docs.rs"]
 mod mists_release_proof_docs;
 
+#[path = "../mists_talents.rs"]
+mod mists_talents;
+
 #[path = "../mists_trainer_api.rs"]
 mod mists_trainer_api;
 
 #[path = "../mists_wardrobe_panel.rs"]
 mod mists_wardrobe_panel;
+
+#[path = "../modern_difficulty.rs"]
+mod modern_difficulty;
 
 #[path = "../modifier_keys.rs"]
 mod modifier_keys;
@@ -1066,11 +1075,20 @@ mod wrath_big_defensive_publication;
 #[path = "../wrath_guild_info.rs"]
 mod wrath_guild_info;
 
+#[path = "../wrath_pvp_window.rs"]
+mod wrath_pvp_window;
+
+#[path = "../wrath_rune_types.rs"]
+mod wrath_rune_types;
+
 #[path = "../wrath_setup_leader.rs"]
 mod wrath_setup_leader;
 
 #[path = "../wrath_unmasked_video.rs"]
 mod wrath_unmasked_video;
+
+#[path = "../wrath_window_resolution.rs"]
+mod wrath_window_resolution;
 
 #[path = "../xml_animation_group_onload.rs"]
 mod xml_animation_group_onload;

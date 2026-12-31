@@ -6,7 +6,7 @@ use super::FrameQuadEmit;
 use super::animation::transform_point;
 use super::clipping::{append_clipped_triangle, clip_polygon_by, take_new_indices};
 use crate::iced_app::masking::with_static_rotation;
-use wow_ui_sim::render::{QuadBatch, QuadVertex};
+use crate::render::{QuadBatch, QuadVertex};
 use wow_ui_sim::widget::{Affine2, RadialProgress};
 
 /// Sectors up to half a turn are the common part of two half planes.

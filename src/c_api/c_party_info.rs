@@ -36,7 +36,7 @@ use rilua::{LuaResult, Val};
 pub(crate) mod countdown;
 #[cfg(not(feature = "client-wrath"))]
 mod loot_method;
-#[cfg(modern_retail_api)]
+#[cfg(any(modern_retail_api, classic_client_api))]
 pub(crate) mod outgoing_invites;
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) mod pending_invites;
@@ -190,6 +190,8 @@ pub(crate) fn register_c_party_info_surface(state: &mut LuaState) -> LuaResult<(
     pending_invites::register(state)?;
     #[cfg(modern_retail_api)]
     outgoing_invites::register(state, table_ref)?;
+    #[cfg(classic_client_api)]
+    outgoing_invites::register_global(state)?;
     #[cfg(not(feature = "client-wrath"))]
     table_set_rust_fn_static(
         state,
@@ -202,6 +204,15 @@ pub(crate) fn register_c_party_info_surface(state: &mut LuaState) -> LuaResult<(
         state,
         table_ref,
         "IsChallengeModeActive",
+        super::challenge_run::is_active,
+    )?;
+    // INFERRED: party restrictions follow the active run. PartyInfoDocumentation.lua:54 of Retail and
+    // Forever and both Classic captures have the query.
+    #[cfg(not(feature = "client-wrath"))]
+    table_set_rust_fn_static(
+        state,
+        table_ref,
+        "ChallengeModeRestrictionsActive",
         super::challenge_run::is_active,
     )?;
     register_group_membership_probes(state, table_ref)?;
@@ -250,13 +261,6 @@ fn register_min_level_query(state: &mut LuaState, table_ref: GcRef<Table>) -> Lu
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn register_modern_party_commands(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
-    // INFERRED: party restrictions follow the active run; PartyInfoDocumentation.lua:54 on both profiles.
-    table_set_rust_fn_static(
-        state,
-        table_ref,
-        "ChallengeModeRestrictionsActive",
-        super::challenge_run::is_active,
-    )?;
     register_instance_abandon_vote_surface(state, table_ref)?;
     register_party_policy(state, table_ref)?;
     table_set_rust_fn_static(state, table_ref, "ConvertToRaid", |state| {
@@ -721,30 +725,24 @@ fn c_party_info_is_guid_in_group(state: &mut LuaState) -> LuaResult<u32> {
             let sim = borrow_state(state)?;
             sim.party_group_active
                 && (guid == SEEDED_LOCAL_CHARACTER_GUID
-                    || sim
-                        .party_members
-                        .iter()
-                        .enumerate()
-                        .any(|(index, _)| party_member_guid(index) == guid))
+                    || crate::lua_api::globals::unit_misc::party_index_for_guid(&sim, &guid)
+                        .is_some())
         };
         state.push(Val::Bool(is_member));
         Ok(1)
     }
 }
 
-fn party_member_guid(index: usize) -> String {
-    format!("Player-0000-000000{:02}", index + 2)
-}
-
 #[cfg(not(feature = "retail-12-0-7"))]
 fn party_member_index_from_unit(state: &mut LuaState, unit: &str) -> LuaResult<Option<usize>> {
-    if unit == "player" {
+    use crate::lua_api::globals::unit_api::{active_group_member_index, canonical_unit};
+    let sim = borrow_state(state)?;
+    if canonical_unit(&sim, unit) == "player" {
         return Ok(None);
     }
-    if let Some(index) = crate::lua_api::globals::unit_api::parse_party_index(unit) {
+    if let Some(index) = active_group_member_index(&sim, unit) {
         return Ok(Some(index));
     }
-    let sim = borrow_state(state)?;
     Ok(sim
         .party_members
         .iter()
@@ -764,24 +762,7 @@ fn c_party_info_uninvite_unit(state: &mut LuaState) -> LuaResult<u32> {
     }
     #[cfg(not(feature = "retail-12-0-7"))]
     {
-        let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
-        let removed = {
-            let mut sim = borrow_state_mut(state)?;
-            if let Some(index) = crate::lua_api::globals::unit_api::parse_party_index(&unit)
-                && index < sim.party_members.len()
-            {
-                sim.party_members.remove(index);
-                true
-            } else {
-                let before = sim.party_members.len();
-                sim.party_members.retain(|member| member.name != unit);
-                before != sim.party_members.len()
-            }
-        };
-        if removed {
-            crate::lua_api::globals::group_verbs::push_event(state, "GROUP_ROSTER_UPDATE")?;
-        }
-        Ok(0)
+        crate::lua_api::globals::group_verbs::uninvite_unit(state)
     }
 }
 

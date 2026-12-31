@@ -1,66 +1,43 @@
 //! `securecallmethod(obj, name, ...)` — calls `obj[name](obj, ...)` via
 //! `securecall`: the method is looked up without its metatable.
 
-use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val, runtime_error};
+use rilua::vm::{gc::arena::GcRef, state::LuaState, string::LuaString, table::Table};
+use rilua::{LuaResult, Val};
 
 use crate::lua_api::globals::utility_system_spell::call_with_secure_taint;
 use crate::lua_api::script_helpers::call_error_handler_state;
+use crate::lua_bridge::stack_val;
 
 pub(super) fn securecallmethod(state: &mut LuaState) -> LuaResult<u32> {
-    let Some((obj, obj_ref, method_name, nargs)) = parse_securecallmethod_args(state)? else {
-        return Ok(0);
-    };
-
-    let method = lookup_method_on_table(state, obj_ref, method_name);
-    let self_and_extra = gather_self_and_extra_args(state, obj, nargs);
-    dispatch_securecall(state, method, &self_and_extra)
+    let (object, method_name) = receiver_and_method_name(state)?;
+    let method = lookup_method_on_table(state, object, method_name);
+    let arguments = gather_self_and_extra_args(state, object);
+    dispatch_securecall(state, method, &arguments)
 }
 
-/// Validates the incoming stack and returns `(obj, obj_ref, method_name, nargs)`.
-///
-/// Returns `Ok(None)` when the call is a no-op (missing args, nil receiver).
-fn parse_securecallmethod_args(
-    state: &LuaState,
-) -> LuaResult<
-    Option<(
-        Val,
-        rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
-        rilua::vm::gc::arena::GcRef<rilua::vm::string::LuaString>,
-        usize,
-    )>,
-> {
-    let nargs = (state.top as i32 - state.base as i32) as usize;
-    if nargs < 1 {
-        return Ok(None);
-    }
-
-    let obj = state.stack_get(state.base);
-    if obj == Val::Nil {
-        return Ok(None);
-    }
-
-    let Val::Str(method_name) = state.stack_get(state.base + 1) else {
-        return Err(runtime_error("Usage: securecallmethod(table, name, ...)"));
+/// VERIFIED (answer 425 B2; the wording is INFERRED outside Retail): a wrong argument raises the
+/// standard Lua type error, and a number is no method name.
+fn receiver_and_method_name(state: &LuaState) -> LuaResult<(GcRef<Table>, GcRef<LuaString>)> {
+    let Val::Table(object) = stack_val(state, 1) else {
+        return Err(rilua::stdlib::type_error(state, 0, "table"));
     };
-    let Val::Table(obj_ref) = obj else {
-        return Err(runtime_error("Usage: securecallmethod(table, name, ...)"));
+    let Val::Str(method_name) = stack_val(state, 2) else {
+        return Err(rilua::stdlib::type_error(state, 1, "string"));
     };
-
-    Ok(Some((obj, obj_ref, method_name, nargs)))
+    Ok((object, method_name))
 }
 
-/// Look up `method_name` on the table referenced by `obj_ref` without
+/// Look up `method_name` on the table `object` without
 /// consulting its metatable.
 fn lookup_method_on_table(
     state: &mut LuaState,
-    obj_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
-    method_name: rilua::vm::gc::arena::GcRef<rilua::vm::string::LuaString>,
+    object: GcRef<Table>,
+    method_name: GcRef<LuaString>,
 ) -> Val {
     state
         .gc
         .tables
-        .get(obj_ref)
+        .get(object)
         .map(|t| t.get_str(method_name, &state.gc.string_arena))
         .unwrap_or(Val::Nil)
 }
@@ -69,9 +46,9 @@ fn lookup_method_on_table(
 ///
 /// Stack layout: `[obj, method_name, extra_1, extra_2, ...]`. The method is
 /// invoked as `method(obj, extra_1, ...)`, so we keep `obj` and drop the name.
-fn gather_self_and_extra_args(state: &LuaState, obj: Val, nargs: usize) -> Vec<Val> {
-    std::iter::once(obj)
-        .chain((2..nargs).map(|i| state.stack_get(state.base + i)))
+fn gather_self_and_extra_args(state: &LuaState, object: GcRef<Table>) -> Vec<Val> {
+    std::iter::once(Val::Table(object))
+        .chain((state.base + 2..state.top).map(|slot| state.stack_get(slot)))
         .collect()
 }
 

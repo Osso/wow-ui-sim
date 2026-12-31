@@ -11,8 +11,9 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 const INVENTORY: &str = include_str!("data/patch-factory/3.4.1-factory-2026-10-09/inventory.json");
 const SPEC: SweepSpec = SweepSpec {
     register: INVENTORY,
-    // `AcceptXPLoss` and `CheckSpiritHealerDist` are gaps on purpose: 3.4.1 removed them, but
-    // our Wrath is 3.3.5a, and its stock `XP_LOSS` window calls both (cb11ce81d3).
+    // `AcceptXPLoss`, `CheckSpiritHealerDist` and `InteractUnit` are gaps on purpose: 3.4.1 removed
+    // them, but our Wrath is 3.3.5a. Its stock `XP_LOSS` window calls the first two (cb11ce81d3),
+    // its Bindings.xml the third.
     known_gaps: include_str!("data/patch-factory/3.4.1-factory-2026-10-09/known-gaps.json"),
     row_count: 333,
     register_env: "WOW_SIM_P341_FACTORY_REGISTER",

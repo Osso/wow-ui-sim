@@ -1,5 +1,5 @@
 //! Player-initiated requests from `PlayerScriptDocumentation.lua` and
-//! `UnitRoleDocumentation.lua` (byte-identical Retail/Forever declarations).
+//! `UnitRoleDocumentation.lua`. 3.3.5a has only `BeginTrade`.
 //!
 //! - `InitiateRolePoll()`: the raid manager role-poll button. A group leader or
 //!   assistant starts the poll: `ROLE_POLL_BEGIN(playerName)` opens
@@ -11,6 +11,7 @@
 
 use super::interaction_dialogs::{Arg, fire};
 use crate::c_api::c_lfg_info::{PremadeGroupFinderStyle, current_style};
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state::{SimState, TradeState};
 use crate::lua_bridge::{FromStack, TableBuilder};
@@ -21,14 +22,6 @@ use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 #[derive(Clone, Debug, Default)]
 pub struct PlayerRequests {
     pub trade_request: Option<String>,
-    /// Explicit host role policy; unsupplied keeps the previous all-eligible model.
-    pub roles: Option<RoleOptions>,
-}
-
-/// The roles that the player can take: tank, healer, damage.
-#[derive(Clone, Debug)]
-pub struct RoleOptions {
-    pub available: [bool; 3],
 }
 
 /// VERIFIED on Forever (clean room 403): only the Vanilla group finder style, game rule 93 with
@@ -37,18 +30,6 @@ fn are_class_roles_soft_suggestions(state: &mut LuaState) -> LuaResult<u32> {
     let soft = current_style(state)? == PremadeGroupFinderStyle::Vanilla as i64;
     state.push(Val::Bool(soft));
     Ok(1)
-}
-
-fn set_role_options(state: &mut LuaState) -> LuaResult<u32> {
-    use crate::lua_api::globals::real::admin_fields::boolean_arg;
-    const API: &str = "A_Admin.SetPlayerRoleOptions";
-    let available = [
-        boolean_arg(state, 1, API)?,
-        boolean_arg(state, 2, API)?,
-        boolean_arg(state, 3, API)?,
-    ];
-    borrow_state_mut(state)?.player_requests.roles = Some(RoleOptions { available });
-    Ok(0)
 }
 
 fn may_poll_roles(sim: &SimState) -> bool {
@@ -102,16 +83,17 @@ fn begin_trade(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
-    LuaApiMut::register_function(
-        lua,
-        "AreClassRolesSoftSuggestions",
-        are_class_roles_soft_suggestions,
-    )?;
-    LuaApiMut::register_function(lua, "InitiateRolePoll", initiate_role_poll)?;
+    if ACTIVE != ClientProfile::Wrath {
+        LuaApiMut::register_function(
+            lua,
+            "AreClassRolesSoftSuggestions",
+            are_class_roles_soft_suggestions,
+        )?;
+        LuaApiMut::register_function(lua, "InitiateRolePoll", initiate_role_poll)?;
+    }
     LuaApiMut::register_function(lua, "BeginTrade", begin_trade)
 }
 
 pub(crate) fn register_admin(b: TableBuilder) -> LuaResult<TableBuilder> {
-    b.set_function("RequestTrade", request_trade)?
-        .set_function("SetPlayerRoleOptions", set_role_options)
+    b.set_function("RequestTrade", request_trade)
 }

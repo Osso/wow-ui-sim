@@ -1,6 +1,7 @@
 use super::*;
 use crate::iced_app::app::AppInit;
 use crate::iced_app::render;
+use crate::render::{FrameQuadSnapshot, QuadBatch, TextureRequest};
 use iced::Size;
 use iced_runtime::Action;
 use iced_runtime::futures::futures::StreamExt;
@@ -12,7 +13,6 @@ use std::rc::Rc;
 use tempfile::tempdir;
 use tokio::sync::mpsc;
 use wow_ui_sim::lua_api::state::CursorInfo;
-use wow_ui_sim::render::{FrameQuadSnapshot, QuadBatch, TextureRequest};
 use wow_ui_sim::screen::ScreenKind;
 use wow_ui_sim::texture::TextureManager;
 
@@ -33,7 +33,7 @@ fn build_test_app_with_texture_manager(
 
     let texture_manager = Rc::new(RefCell::new(texture_manager));
     let font_system = Rc::new(RefCell::new(wow_ui_sim::render::WowFontSystem::new()));
-    let glyph_atlas = Rc::new(RefCell::new(wow_ui_sim::render::GlyphAtlas::new()));
+    let glyph_atlas = Rc::new(RefCell::new(crate::render::GlyphAtlas::new()));
     let (_cmd_tx, cmd_rx) = mpsc::channel(1);
     let (_lua_tx, lua_rx) = std::sync::mpsc::channel();
 

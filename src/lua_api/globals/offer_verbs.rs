@@ -22,6 +22,8 @@
 
 use crate::event::Event;
 use crate::lua_api::globals::real::death_release::leave_ghost_form;
+#[cfg(not(feature = "client-wrath"))]
+use crate::lua_api::methods::borrow_state;
 use crate::lua_api::methods::{borrow_state_mut, create_string};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
@@ -101,6 +103,17 @@ fn accept_resurrect(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// `HearthAndResurrectFromArea()`: the "Leave" row of the queue menu. INFERRED: a call that
+/// `CanHearthAndResurrectFromArea` does not allow does nothing. The simulator does not move the
+/// player: it has no bind location.
+#[cfg(not(feature = "client-wrath"))]
+fn hearth_and_resurrect(state: &mut LuaState) -> LuaResult<u32> {
+    if super::missing_surface::hearth_and_resurrect_allowed(&*borrow_state(state)?) {
+        accept_resurrect(state)?;
+    }
+    Ok(0)
+}
+
 /// `DeclineResurrect()` — clear the offer silently.
 fn decline_resurrect(state: &mut LuaState) -> LuaResult<u32> {
     borrow_state_mut(state)?.pending_resurrect = None;
@@ -135,10 +148,12 @@ fn resurrect_get_offerer(state: &mut LuaState) -> LuaResult<u32> {
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "AcceptDuel", accept_duel)?;
     if crate::client_profile::ACTIVE.is_classic() {
-        // `/yield` and the Decline button of the duel popup. Retail: `interaction_dialogs::duel`.
+        // The Decline button of the duel popup. Retail: `interaction_dialogs::duel`.
         LuaApiMut::register_function(lua, "CancelDuel", cancel_duel)?;
     }
     LuaApiMut::register_function(lua, "AcceptResurrect", accept_resurrect)?;
+    #[cfg(not(feature = "client-wrath"))]
+    LuaApiMut::register_function(lua, "HearthAndResurrectFromArea", hearth_and_resurrect)?;
     LuaApiMut::register_function(lua, "DeclineResurrect", decline_resurrect)?;
     LuaApiMut::register_function(lua, "RetrieveCorpse", retrieve_corpse)?;
     LuaApiMut::register_function(lua, "ResurrectGetOfferer", resurrect_get_offerer)?;

@@ -436,62 +436,27 @@ use rilua::vm::string::LuaString;
 /// cache holds a parallel entry that keeps the string alive as a GC root,
 /// so the handles here remain valid for the life of the VM.
 ///
-/// Indexed accessors mirror position in the underlying [`HOT_GLOBALS`],
+/// Handle positions mirror the underlying [`HOT_GLOBALS`],
 /// [`HOT_NAMESPACES`], etc. slices. Callers that want compile-time-checked
 /// symbolic access can build enums over the category in a follow-up patch
 /// (Track 1 sub-item 3).
 #[derive(Clone)]
 pub struct HotLiteralHandles {
-    #[cfg(test)]
-    globals: Box<[GcRef<LuaString>]>,
-    #[cfg(test)]
-    namespaces: Box<[GcRef<LuaString>]>,
-    #[cfg(test)]
-    frame_methods: Box<[GcRef<LuaString>]>,
+    #[cfg(any(test, feature = "test-support"))]
+    pub globals: Box<[GcRef<LuaString>]>,
+    #[cfg(any(test, feature = "test-support"))]
+    pub namespaces: Box<[GcRef<LuaString>]>,
+    #[cfg(any(test, feature = "test-support"))]
+    pub frame_methods: Box<[GcRef<LuaString>]>,
     metatable_keys: Box<[GcRef<LuaString>]>,
-    #[cfg(test)]
-    loader_sentinels: Box<[GcRef<LuaString>]>,
+    #[cfg(any(test, feature = "test-support"))]
+    pub loader_sentinels: Box<[GcRef<LuaString>]>,
 }
 
 impl HotLiteralHandles {
-    /// Total number of handles stored, across all categories. Always equal
-    /// to [`HOT_LITERAL_COUNT`] after a successful [`install`].
-    #[cfg(test)]
-    pub fn len(&self) -> usize {
-        self.globals.len()
-            + self.namespaces.len()
-            + self.frame_methods.len()
-            + self.metatable_keys.len()
-            + self.loader_sentinels.len()
-    }
-
-    /// Indexed handle for [`HOT_GLOBALS`]. Panics on out-of-range index.
-    #[cfg(test)]
-    pub fn global(&self, index: usize) -> GcRef<LuaString> {
-        self.globals[index]
-    }
-
-    /// Indexed handle for [`HOT_NAMESPACES`]. Panics on out-of-range index.
-    #[cfg(test)]
-    pub fn namespace(&self, index: usize) -> GcRef<LuaString> {
-        self.namespaces[index]
-    }
-
-    /// Indexed handle for [`HOT_FRAME_METHODS`]. Panics on out-of-range index.
-    #[cfg(test)]
-    pub fn frame_method(&self, index: usize) -> GcRef<LuaString> {
-        self.frame_methods[index]
-    }
-
     /// Indexed handle for [`HOT_METATABLE_KEYS`]. Panics on out-of-range index.
     pub fn metatable_key(&self, index: usize) -> GcRef<LuaString> {
         self.metatable_keys[index]
-    }
-
-    /// Indexed handle for [`HOT_LOADER_SENTINELS`]. Panics on out-of-range index.
-    #[cfg(test)]
-    pub fn loader_sentinel(&self, index: usize) -> GcRef<LuaString> {
-        self.loader_sentinels[index]
     }
 }
 
@@ -631,17 +596,17 @@ impl HotLiteralRegistry {
         let metatable_keys = Self::intern_all(state, HOT_METATABLE_KEYS);
         let loader_sentinels = Self::intern_all(state, HOT_LOADER_SENTINELS);
         // The interner owns the roots; only tests inspect these handle arrays.
-        #[cfg(not(test))]
+        #[cfg(not(any(test, feature = "test-support")))]
         drop((globals, namespaces, frame_methods, loader_sentinels));
         HotLiteralHandles {
-            #[cfg(test)]
+            #[cfg(any(test, feature = "test-support"))]
             globals,
-            #[cfg(test)]
+            #[cfg(any(test, feature = "test-support"))]
             namespaces,
-            #[cfg(test)]
+            #[cfg(any(test, feature = "test-support"))]
             frame_methods,
             metatable_keys,
-            #[cfg(test)]
+            #[cfg(any(test, feature = "test-support"))]
             loader_sentinels,
         }
     }

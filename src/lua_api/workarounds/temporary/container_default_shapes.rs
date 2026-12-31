@@ -1,19 +1,6 @@
 //! Temporary C_Container no-state defaults.
 //!
 //! Retail and Forever use the modeled filter and supplied battle-pay item classification.
-//! Retail and Forever also use modeled purchase-info.
-
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-const CONTAINER_DEFAULT_SHAPES_LUA: &str = r#"
-C_Container = C_Container or __wow_namespace()
-
-if rawget(C_Container, "GetContainerItemPurchaseInfo") == nil then
-    function C_Container.GetContainerItemPurchaseInfo(_bag, _slot)
-        return nil
-    end
-end
-
-"#;
 
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const LEGACY_BATTLE_PAY_LUA: &str = r#"
@@ -36,7 +23,6 @@ end
 
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    lua.exec(CONTAINER_DEFAULT_SHAPES_LUA)?;
     lua.exec(LEGACY_BATTLE_PAY_LUA)?;
     lua.exec(CONTAINER_FILTER_DEFAULT_LUA)?;
     Ok(())
@@ -81,10 +67,6 @@ mod tests {
             r#"
             C_Container = C_Container or __wow_namespace()
 
-            function C_Container.GetContainerItemPurchaseInfo(_bag, _slot)
-                return "purchase"
-            end
-
             function C_Container.IsContainerFiltered(_bag)
                 return true
             end
@@ -94,15 +76,14 @@ mod tests {
 
         super::apply_bootstrap(&mut env.rilua_mut()).expect("workaround should apply");
 
-        let result: (String, bool) = env
+        let result: bool = env
             .eval(
                 r#"
-                return C_Container.GetContainerItemPurchaseInfo(0, 1),
-                       C_Container.IsContainerFiltered(0)
+                return C_Container.IsContainerFiltered(0)
                 "#,
             )
             .expect("existing container provider should remain callable");
 
-        assert_eq!(result, ("purchase".to_string(), true));
+        assert!(result);
     }
 }

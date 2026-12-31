@@ -35,7 +35,6 @@ pub(crate) struct GlobalObservations {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     expansion_display_records: Option<Vec<ExpansionDisplayRecord>>,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    guild_rename_required: bool,
     os_locale: String,
     parental_kick_seconds: Option<f64>,
     taxi_benchmark_mode: bool,
@@ -57,7 +56,6 @@ pub(crate) struct GlobalObservations {
     #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
     pub(crate) party_lfg_backfill_allowed: bool,
     cpu_bound: Option<bool>,
-    pub(super) talent_master_in_range: bool,
     pvp_gear_stat_rules: bool,
     show_islands_weekly_poi: bool,
     player_difficulty_change: Option<(bool, bool)>,
@@ -151,9 +149,6 @@ const QUERIES: &[(&str, RustFn)] = &[
         "ShouldShowExpansionUpgradeBanner",
         should_show_expansion_upgrade_banner,
     ),
-    // R88h151: client-held guild rename bit, read by both Communities frames.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    ("GetGuildRenameRequired", guild_rename_required),
     // Retail LocaleDocumentation.lua:58; Forever LocaleDocumentation.lua:58.
     ("GetOSLocale", os_locale),
     // Retail ParentalControlsDocumentation.lua:10; Forever ParentalControlsDocumentation.lua:10.
@@ -194,8 +189,6 @@ const QUERIES: &[(&str, RustFn)] = &[
     ("CanPartyLFGBackfill", party_lfg_backfill_allowed),
     // Retail and Forever ClientDocumentation.lua:53.
     ("IsCpuBound", cpu_bound),
-    // Retail PlayerScriptDocumentation.lua:121; Forever:130.
-    ("CheckTalentMasterDist", talent_master_in_range),
     // Retail PlayerScriptDocumentation.lua:578; Forever:699.
     ("GetPVPGearStatRules", pvp_gear_stat_rules),
     // Retail PlayerScriptDocumentation.lua:1513; Forever:1747.
@@ -304,14 +297,6 @@ fn cpu_bound(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn talent_master_in_range(state: &mut LuaState) -> LuaResult<u32> {
-    let value = borrow_state(state)?
-        .global_observations
-        .talent_master_in_range;
-    state.push(Val::Bool(value));
-    Ok(1)
-}
-
 fn pvp_gear_stat_rules(state: &mut LuaState) -> LuaResult<u32> {
     let value = borrow_state(state)?.global_observations.pvp_gear_stat_rules;
     state.push(Val::Bool(value));
@@ -415,14 +400,6 @@ fn jailers_tower_level(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-fn guild_rename_required(state: &mut LuaState) -> LuaResult<u32> {
-    let required = borrow_state(state)?
-        .global_observations
-        .guild_rename_required;
-    state.push(Val::Bool(required));
-    Ok(1)
-}
-
 fn native_realm_id(state: &mut LuaState) -> LuaResult<u32> {
     let value = Val::Num(f64::from(
         borrow_state(state)?.global_observations.native_realm_id,
@@ -704,22 +681,6 @@ fn cpu_bound_observation_preserves_unknown() {
         assert(IsCpuBound() == false)
         A_Admin.SetGlobalObservations('{}')
         assert(select('#', IsCpuBound()) == 1 and IsCpuBound() == nil)
-    "#,
-        )
-        .unwrap();
-}
-
-#[cfg(test)]
-#[test]
-fn talent_master_distance_reads_supplied_result() {
-    crate::lua_api::WowLuaEnv::new()
-        .unwrap()
-        .exec(
-            r#"
-        A_Admin.SetGlobalObservations('{"talentMasterInRange":true}')
-        assert(CheckTalentMasterDist() == true)
-        A_Admin.SetGlobalObservations('{"talentMasterInRange":false}')
-        assert(CheckTalentMasterDist() == false)
     "#,
         )
         .unwrap();

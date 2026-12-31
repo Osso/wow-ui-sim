@@ -31,7 +31,7 @@ pub struct LfgSearchMember {
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever {
+    if !crate::c_api::c_lfg_list_roles::has_solo_roles() {
         return Ok(builder);
     }
     builder.set_function("SetPremadeListingMembers", admin_set_members)
@@ -50,7 +50,7 @@ pub(crate) fn register_retail(state: &mut LuaState) -> LuaResult<()> {
     )
 }
 
-#[cfg(modern_retail_api)]
+#[cfg(any(modern_retail_api, classic_client_api))]
 pub(crate) fn get_search_result_leader_info(state: &mut LuaState) -> LuaResult<u32> {
     let result_id = u32::from_stack(state, 1)?;
     let leader = premade_listing(state, result_id)

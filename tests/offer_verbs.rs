@@ -58,6 +58,27 @@ fn accept_resurrect_clears_dead_since_and_fires_player_alive() {
     assert_eq!(event_log::count_after_pass(&env, "PLAYER_ALIVE"), 1);
 }
 
+/// The "Leave" row of the queue menu.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn hearth_and_resurrect_needs_the_offer_and_a_hearthstone() {
+    let env = env();
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.pending_resurrect = Some("Tyrande".into());
+        sim.player.health = 0;
+        sim.has_hearthstone = false;
+    }
+    env.exec("assert(not CanHearthAndResurrectFromArea()); HearthAndResurrectFromArea()")
+        .unwrap();
+    assert_eq!(env.state().borrow().player.health, 0);
+    env.state().borrow_mut().has_hearthstone = true;
+    env.exec("assert(CanHearthAndResurrectFromArea()); HearthAndResurrectFromArea()")
+        .unwrap();
+    let sim = env.state().borrow();
+    assert!(sim.pending_resurrect.is_none() && sim.player.health == sim.player.health_max);
+}
+
 #[test]
 fn decline_resurrect_clears_offer_silently() {
     let env = env();

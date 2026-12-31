@@ -366,6 +366,9 @@ mod classic_bags_bank;
 #[path = "../classic_battle_net.rs"]
 mod classic_battle_net;
 
+#[path = "../classic_battlefield_score.rs"]
+mod classic_battlefield_score;
+
 #[path = "../classic_cast_times.rs"]
 mod classic_cast_times;
 
@@ -377,6 +380,9 @@ mod classic_chat_settings;
 
 #[path = "../classic_class_names.rs"]
 mod classic_class_names;
+
+#[path = "../classic_client_services.rs"]
+mod classic_client_services;
 
 #[path = "../classic_combatlog_mists_panel.rs"]
 mod classic_combatlog_mists_panel;
@@ -396,8 +402,14 @@ mod classic_friends_who;
 #[path = "../classic_gossip_window.rs"]
 mod classic_gossip_window;
 
+#[path = "../classic_group_finder_requests.rs"]
+mod classic_group_finder_requests;
+
 #[path = "../classic_guild_commands.rs"]
 mod classic_guild_commands;
+
+#[path = "../classic_instance_dialogs.rs"]
+mod classic_instance_dialogs;
 
 #[path = "../classic_item_tooltips.rs"]
 mod classic_item_tooltips;
@@ -443,6 +455,9 @@ mod classic_relic_slot;
 
 #[path = "../classic_reputation_pane.rs"]
 mod classic_reputation_pane;
+
+#[path = "../classic_request_windows.rs"]
+mod classic_request_windows;
 
 #[path = "../classic_spellbook_sources.rs"]
 mod classic_spellbook_sources;

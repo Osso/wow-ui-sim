@@ -41,6 +41,7 @@ fn guild_roster_selection_setter_is_not_a_noop() {
             guid: None,
             rank_index: 1,
             online: true,
+            offline_hours: 0,
         })
         .collect();
 

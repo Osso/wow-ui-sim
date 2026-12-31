@@ -1,7 +1,8 @@
 //! `C_WowTokenGlue`: token queries of the glue screens (clean room answer 370).
 //!
 //! VERIFIED (Retail, PTR, Forever, Mists): four members without arguments, absent in the
-//! game, also in the secure environment (INFERRED for PTR). Without a server no event
+//! game, also in the secure environment (INFERRED for PTR). INFERRED for Era and Anniversary: the
+//! stock `AccountReactivate.lua` of their glue screens calls the same members. Without a server no event
 //! follows a request; the host supplies the answer.
 
 use crate::c_api::c_store_glue::{Member, publish_namespace};
@@ -26,9 +27,7 @@ pub(crate) fn update_screen_registration(
     state: &mut LuaState,
     screen: ScreenKind,
 ) -> LuaResult<()> {
-    if !(ACTIVE.uses_retail_model()
-        || matches!(ACTIVE, ClientProfile::WowForever | ClientProfile::Mists))
-    {
+    if ACTIVE == ClientProfile::Wrath {
         return Ok(());
     }
     if screen.is_glue() {

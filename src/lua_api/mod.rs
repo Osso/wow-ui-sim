@@ -35,7 +35,7 @@ mod host_chat_events;
 pub mod host_chat_inputs;
 #[cfg(feature = "retail-12-0-7")]
 mod host_url_texture_events;
-pub(crate) mod hot_literals;
+pub mod hot_literals;
 mod key_dispatch;
 mod layout;
 pub(crate) mod loader_env;
@@ -45,7 +45,11 @@ pub mod message_frame;
 pub(crate) mod methods;
 pub(crate) mod mouseover;
 pub(crate) mod on_update;
-#[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "retail-12-0-7",
+    feature = "client-wowforever",
+    classic_client_api
+))]
 pub mod performance_inputs;
 #[cfg(feature = "client-wrath")]
 mod placed_frames;

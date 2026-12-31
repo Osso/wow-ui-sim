@@ -73,27 +73,6 @@ function CreateColor(r, g, b, a)
 end
 "#;
 
-const PVP_PREDICATE_DEFAULTS_LUA: &str = r#"
-local function __wow_merge_namespace(existing, defaults)
-  local namespace = type(existing) == "table" and existing or {}
-  for key, value in pairs(defaults) do
-    if rawget(namespace, key) == nil then
-      rawset(namespace, key, value)
-    end
-  end
-  return namespace
-end
-
-C_PvP = __wow_merge_namespace(C_PvP, {
-  IsInBrawl = function()
-    return false
-  end,
-  IsSoloShuffle = function()
-    return false
-  end,
-})
-"#;
-
 /// Every client except Wrath publishes the modeled
 /// `c_api::c_pvp_crowd_control::GetArenaCrowdControlInfo`.
 /// VERIFIED (clean-room Q3): with no crowd control the native function
@@ -126,16 +105,6 @@ end
 C_ColorOverrides = colorOverrides
 "#;
 
-fn needs_lua_pvp_predicates() -> bool {
-    // Retail, Forever and Mists have modeled predicates. Wrath declares no C_PvP.
-    matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Ptr
-            | crate::client_profile::ClientProfile::Era
-            | crate::client_profile::ClientProfile::Anniversary
-    )
-}
-
 fn apply_color_override_stub(lua: &mut rilua::Lua) -> crate::Result<()> {
     // Retail/PTR use modeled surfaces; Forever's modeled table replaced the
     // stub wholesale; Mists has no namespace (VERIFIED, Q2). Era/Anniversary/
@@ -154,9 +123,6 @@ fn apply_color_override_stub(lua: &mut rilua::Lua) -> crate::Result<()> {
 }
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    if needs_lua_pvp_predicates() {
-        lua.exec(PVP_PREDICATE_DEFAULTS_LUA)?;
-    }
     crate::c_api::color_conversions::register_preload_formatter(lua)?;
     let equality = !cfg!(feature = "client-wrath");
     let bootstrap =
@@ -370,13 +336,6 @@ mod tests {
                 return "ok"
                 "#;
 
-    #[cfg(not(feature = "client-wrath"))]
-    const PVP_DEFAULT_PROBE: &str = r#"
-                if C_PvP.IsInBrawl() ~= false then return "brawl" end
-                if C_PvP.IsSoloShuffle() ~= false then return "shuffle" end
-                return "ok"
-                "#;
-
     #[cfg(feature = "client-wrath")]
     const WRATH_PVP_PROBE: &str = r#"
                 if rawget(C_PvP, "IsInBrawl") ~= nil then return "brawl" end
@@ -488,41 +447,11 @@ mod tests {
         assert_eq!(result, "ok");
     }
 
-    // Preservation check, not RED: the fallback keeps its constant false predicates.
-    #[cfg(not(feature = "client-wrath"))]
-    #[test]
-    fn installs_pvp_defaults_without_replacing_state_backed_methods() {
-        let env = WowLuaEnv::new().expect("lua env should initialize");
-        let result: String = env.eval(PVP_DEFAULT_PROBE).expect("PvP defaults");
-        assert_eq!(result, "ok");
-    }
-
     #[cfg(feature = "client-wrath")]
     #[test]
     fn wrath_pvp_surface_omits_predicates_and_retains_cc_locklist() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
         let result: String = env.eval(WRATH_PVP_PROBE).expect("wrath pvp probe");
         assert_eq!(result, "ok");
-    }
-
-    #[test]
-    fn preserves_existing_pvp_functions() {
-        let env = WowLuaEnv::new().expect("lua env should initialize");
-        env.exec(
-            r#"
-            C_PvP.IsInBrawl = function()
-                return true
-            end
-            "#,
-        )
-        .expect("fixture should install an existing function");
-
-        super::apply_bootstrap(&mut env.rilua_mut()).expect("workaround should apply");
-
-        let result: bool = env
-            .eval("C_PvP.IsInBrawl()")
-            .expect("existing PvP function should remain callable");
-
-        assert!(result);
     }
 }

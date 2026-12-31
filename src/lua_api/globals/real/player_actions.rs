@@ -153,13 +153,13 @@ fn resolve_follow_name(state: &mut LuaState, name: &str, exact: bool) -> LuaResu
     let player = unit_name_for(state, "player")?;
     if token != "player" && unit_exists_in_state(&*borrow_state(state)?, &token) {
         let leader = unit_name_for(state, &token)?;
-        return Ok((leader != player).then_some(leader));
+        let leader_differs = leader != player;
+        return Ok(leader.filter(|_| leader_differs));
     }
     for unit in FOLLOW_CANDIDATES {
-        if !unit_exists_in_state(&*borrow_state(state)?, unit) {
+        let Some(candidate) = unit_name_for(state, unit)? else {
             continue;
-        }
-        let candidate = unit_name_for(state, unit)?;
+        };
         let matched = if exact {
             candidate == name
         } else {

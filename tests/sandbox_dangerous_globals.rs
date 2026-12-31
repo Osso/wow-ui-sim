@@ -260,3 +260,10 @@ fn dynamic_string_methods_use_sandboxed_string_table() {
     );
     assert_eq!(result, "probe:ok");
 }
+
+/// Only the secure environment can have this name: VERIFIED for Retail, PTR and Forever. The
+/// captures of the other clients do not have it.
+#[test]
+fn addons_have_no_get_forbidden_object_table() {
+    assert_eq!(probe(&env(), "GetForbiddenObjectTable").0, "nil");
+}

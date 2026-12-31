@@ -1,4 +1,4 @@
-# Item use, confirmation and trade drop (Retail)
+# Item use, confirmation and trade drop
 
 These `C_Item` members are published on Retail (ItemDocumentation.lua:80, :84, :88, :199, :209, :1703): `ConfirmBindOnUse`, `ConfirmNoRefundOnUse`, `ConfirmOnUse`, `DropItemOnUnit`, `EndBoundTradeable(type)` and `UseItemByName(itemInfo, target)`. The original `USE_BIND`, `CONFIM_BEFORE_USE`, `USE_NO_REFUND_CONFIRM` and `END_BOUND_TRADEABLE` popups, `SecureCmdUseItem` and the secure `target` action call them. WM68 does not establish native registration of `ConfirmBindOnUse` and `DropItemOnUnit`; they are published from the documentation declaration.
 
@@ -17,15 +17,17 @@ Equip and use are separate operations: an operation asks only its own confirmati
 3. `USE_NO_REFUND_CONFIRM`: the item is refundable. The further exclusion checks are UNKNOWN and not modeled.
 4. `END_BOUND_TRADEABLE`: only from a supplied input; its condition is UNKNOWN.
 
-A supplied input can also select prompts 1 and 3. On Wrath only supplied inputs select a prompt: its `USE_BIND` popup calls `ConfirmBindOnUse`, which is not published (UNKNOWN), and no frame handles `USE_NO_REFUND_CONFIRM` (INFERRED gap). The selected prompt saves the item as the pending item and stops. The first three events have no arguments; `END_BOUND_TRADEABLE` has one argument, `itemconsume` (VERIFIED, WM68). Test: `tests/equip_moves_item.rs::a_bag_click_asks_the_first_use_prompt_that_applies`. Without a prompt, the use casts the use spell of the item ([item use](item-use.md)). A confirmed use does not bind the item. The special-item path and the early `END_BOUND_TRADEABLE` path are not modeled.
+A supplied input can also select prompts 1 and 3. On Wrath the item itself selects only prompt 1: no frame handles `USE_NO_REFUND_CONFIRM` (INFERRED gap). The selected prompt saves the item as the pending item and stops. The first three events have no arguments; `END_BOUND_TRADEABLE` has one argument, `itemconsume` (VERIFIED, WM68). Test: `tests/equip_moves_item.rs::a_bag_click_asks_the_first_use_prompt_that_applies`. Without a prompt, the use casts the use spell of the item ([item use](item-use.md)). A confirmed use does not bind the item. The special-item path and the early `END_BOUND_TRADEABLE` path are not modeled.
 
 ## Confirmed use
 
 `ConfirmBindOnUse`, `ConfirmOnUse` and `ConfirmNoRefundOnUse` read no arguments. If the pending item resolves to a container slot, the confirmed use enters the same request model and bypasses the four prompts. After dispatch returns, the pending item is cleared, also on a lookup miss or a refusal. VERIFIED (WM44-C, WM68). The item-122284 token prompt, target reselection and restriction notifications are not modeled.
 
-Mists, Era and Anniversary publish `C_Item.ConfirmBindOnUse`, `C_Item.ConfirmNoRefundOnUse` and `C_Item.ConfirmOnUse` (ItemDocumentation.lua:48, :52, :56) with the same behavior; the Accept buttons of their `USE_BIND`, `USE_NO_REFUND_CONFIRM` and `CONFIM_BEFORE_USE` popups call them. On Mists `ConfirmNoRefundOnUse` retries the pending use and `USE_NO_REFUND_CONFIRM` has no arguments (VERIFIED, clean room answer 163). The retry of Mists uses the saved target, which is not modeled; `ConfirmNoRefundOnUse` on Era is UNKNOWN. The pending item comes from a [use](#use-prompts). Test: `tests/classic_confirm_bind_on_use.rs`. Wrath documents no `C_Item`; its global `ConfirmBindOnUse` (FrameXML/StaticPopup.lua:1566) is not published.
+Mists, Era and Anniversary publish `C_Item.ConfirmBindOnUse`, `C_Item.ConfirmNoRefundOnUse` and `C_Item.ConfirmOnUse` (ItemDocumentation.lua:48, :52, :56) with the same behavior; the Accept buttons of their `USE_BIND`, `USE_NO_REFUND_CONFIRM` and `CONFIM_BEFORE_USE` popups call them. On Mists `ConfirmNoRefundOnUse` retries the pending use and `USE_NO_REFUND_CONFIRM` has no arguments (VERIFIED, clean room answer 163). The retry of Mists uses the saved target, which is not modeled; `ConfirmNoRefundOnUse` on Era is UNKNOWN. The pending item comes from a [use](#use-prompts). Test: `tests/classic_confirm_bind_on_use.rs`. Wrath documents no `C_Item`. Its popups call the globals `ConfirmBindOnUse` and `EndBoundTradeable` (FrameXML/StaticPopup.lua:1566, :2401); that they behave like the later functions is INFERRED.
 
 ## EndBoundTradeable
+
+Every client has it: `C_Item.EndBoundTradeable`, and the global on Wrath.
 
 `type` is a string. Only `itemconsume` uses the pending item, with the confirmed-use behavior above. The `itemenchant`, `gem` and `spellenchant` branches read pending enchant-target, socket, gem and spell identities that no simulator action produces, so they submit nothing and leave the pending item unchanged. VERIFIED branch split (WM44-D). Behavior for any other `type` is UNKNOWN; the simulator does nothing.
 
@@ -37,7 +39,7 @@ The argument is a unit token. Only an owned-item cursor (mode 1) supplies the it
 
 These stay known gaps in the 10.2.6 sweep:
 - `ActionBindsItem`, `ReplaceEnchant`, `ReplaceTradeEnchant` and `ReplaceTradeskillEnchant` are registered, but they act on pending enchant action, spell and target state that the simulator does not model. Their clearing and results are UNKNOWN (WM68).
-- The registration of `BindEnchant` is UNKNOWN, and its confirmed enchant action is unmodeled (WM68).
+- The confirmed enchant action of `BindEnchant` is unmodeled (WM68).
 - The registration of `EndRefund` is UNKNOWN. Its candidate branches select enchant or socket confirmation; they are not a demonstrated refund request or refund-record deletion (WM68).
 
 The simulator never synthesizes an enchant, socket, trade, refund or server result.

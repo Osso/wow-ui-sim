@@ -8,6 +8,7 @@ use rilua::{LuaResult, Val};
 use std::collections::HashSet;
 
 use crate::lua_api::methods::{registry_get, val_to_string};
+use crate::lua_bridge::stack_val;
 
 use super::register_if_missing;
 use super::secret_values::{mark_secret_value, table_is_secret, value_is_secret_shallow};
@@ -49,12 +50,13 @@ const VERIFIED_VARIABLE_SECURITY_CONTRACT: bool = cfg!(any(
 ));
 
 /// Elune `issecurevalue`: secure flag, then the taint source or nil. rilua has
-/// no per-value taint, so only the caller's taint counts (INFERRED).
+/// no per-value taint, so only the caller's taint counts (INFERRED). VERIFIED (answer 425 B1a):
+/// nil and no argument are secure.
 pub(super) fn issecurevalue(state: &mut LuaState) -> LuaResult<u32> {
-    if state.top == state.base {
-        return Err(rilua::runtime_error("Usage: issecurevalue(value)"));
-    }
-    let taint = crate::lua_api::taint::current_stack_taint(state);
+    let taint = match stack_val(state, 1) {
+        Val::Nil => None,
+        _ => crate::lua_api::taint::current_stack_taint(state),
+    };
     let secure = Val::Bool(taint.is_none());
     let source = taint.map_or(Val::Nil, |name| {
         Val::Str(state.gc.intern_string(name.as_bytes()))

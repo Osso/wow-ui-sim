@@ -18,6 +18,7 @@ The mount journal and player movement state describe the same summon/dismiss tra
 - [ ] The end of a mount cast stores the mount, puts the aura of its spell on the player and sends `COMPANION_UPDATE "MOUNT"`, then `PLAYER_MOUNT_DISPLAY_CHANGED`. A dismount takes the aura and sends the same two. VERIFIED on Retail and Mists (clean room answer 307): both are direct, and the second comes only for a changed value, after the store. They come after the two events of the end of the cast: `STOP`, `SUCCEEDED` on Retail, PTR and Forever, and `SUCCEEDED`, `STOP` on Mists ([cast times](spell-cast-times.md)). That the mount events come after both, and their order, is a **choice of the simulator**, not a proved fact.
 - [ ] `UNIT_AURA` for the mount comes at the next frame (VERIFIED: the client sends it from the frame update). INFERRED: as a full update.
 - [ ] A mount ends with its aura, also when the host or `CancelUnitBuff` removes the aura.
+- [ ] The client itself does not end a mount for death or for a form, and it looks for combat only before the cast (VERIFIED, answer 540, 3). INFERRED, the part of the server: the death of the player and the form of a druid end the mount; combat that starts during the cast does not stop it.
 - [ ] The host input `A_Admin.SetMounted` and the Mounted box of the GUI keep `IsMounted`, the active mount and its aura consistent: `false` is a dismount. `true` with an active mount changes nothing. `true` without one is a host override: `IsMounted` is true, no mount of the journal is active and there is no aura. `PLAYER_MOUNT_DISPLAY_CHANGED` comes when `IsMounted` changes, in both directions.
 - [ ] A mount or dismount does not send `MOUNT_JOURNAL_USABILITY_CHANGED` (answer 307: no send found in that path).
 - [ ] INFERRED: a model-scene refresh follows a changed mount, and a journal search refresh a changed favorite.
@@ -40,6 +41,7 @@ VERIFIED: Retail Collections Mainline `Blizzard_MountCollection.lua:298–305,32
 - `tests/startup_collection_regressions.rs`
 - `tests/mount_summon.rs`
 - `tests/known_and_book_spells.rs`
+- `tests/shapeshift_forms.rs`: the form of a druid
 - `tests/ui_fix_64.rs`, `tests/ui_fix_65.rs`
 - `tests/wrath_character_pane.rs`
 

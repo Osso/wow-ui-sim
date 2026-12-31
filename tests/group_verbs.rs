@@ -146,16 +146,31 @@ fn remove_from_party_unknown_name_is_noop() {
     assert_eq!(env.state().borrow().party_members.len(), before);
 }
 
+#[test]
+fn a_member_keeps_its_guid_when_another_member_leaves() {
+    let env = env();
+    env.exec(
+        r#"
+        A_Admin.SetPartySize(3)
+        local name, guid = UnitName("party2"), UnitGUID("party2")
+        local uninvite = UninviteUnit or C_PartyInfo.UninviteUnit
+        uninvite(UnitName("party1"))
+        assert(UnitName("party1") == name and UnitGUID("party1") == guid)
+        assert(UnitTokenFromGUID == nil or UnitTokenFromGUID(guid) == "party1")
+        A_Admin.SetPartySize(3)
+        assert(UnitGUID("party3") ~= UnitGUID("party1") and UnitGUID("party3") ~= UnitGUID("party2"))
+        "#,
+    )
+    .unwrap();
+}
+
 // ── UninviteUnit / KickUnit ───────────────────────────────────────────────────
 
 #[test]
 fn uninvite_unit_by_party_token_removes_indexed_member() {
     let env = env();
     let first_name = env.state().borrow().party_members[0].name.clone();
-    #[cfg(feature = "retail-12-0-7")]
-    {
-        env.state().borrow_mut().party_group_active = true;
-    }
+    env.state().borrow_mut().party_group_active = true;
     #[cfg(not(feature = "retail-12-0-7"))]
     env.exec(r#"UninviteUnit("party1")"#).unwrap();
     #[cfg(feature = "retail-12-0-7")]
@@ -174,10 +189,7 @@ fn uninvite_unit_by_party_token_removes_indexed_member() {
 fn uninvite_unit_by_name_removes_matching_member() {
     let env = env();
     let second_name = env.state().borrow().party_members[1].name.clone();
-    #[cfg(feature = "retail-12-0-7")]
-    {
-        env.state().borrow_mut().party_group_active = true;
-    }
+    env.state().borrow_mut().party_group_active = true;
     #[cfg(not(feature = "retail-12-0-7"))]
     env.exec(&format!(r#"UninviteUnit("{second_name}")"#))
         .unwrap();
@@ -200,6 +212,7 @@ fn uninvite_unit_by_name_removes_matching_member() {
 fn kick_unit_aliases_uninvite_unit() {
     let env = env();
     let name = env.state().borrow().party_members[0].name.clone();
+    env.state().borrow_mut().party_group_active = true;
     env.exec(r#"KickUnit("party1")"#).unwrap();
     assert!(
         env.state()

@@ -453,3 +453,28 @@ fn classic_clients_never_ask_for_the_boost_control_popup() {
         "C_CharacterServicesPublic.ShouldSeeControlPopup() == false",
     );
 }
+
+/// The rows of the stock `MOVIE_LIST` keep their movies in `movieIDs`, and the stock
+/// `CinematicsFrame.lua` walks the row itself, so every movie counts as complete. Era and
+/// Anniversary have one row, and the stock `GlueParent_ShowCinematicsScreen` opens no window for it.
+#[cfg(feature = "client-mists")]
+#[test]
+fn a_cinematic_button_plays_its_movie_without_a_download() {
+    let env = boot(ScreenKind::Login, empty_roster);
+    run(
+        &env,
+        "A_Admin.SetMovieDownloadProgress(1, false, 20, 100)
+        GlueParent_ShowCinematicsScreen()",
+    );
+    let movie = (1, 0); // The start of movie 1 succeeds.
+    env.state()
+        .borrow_mut()
+        .movie_playback
+        .start_results
+        .extend([movie]);
+    check(&env, "CinematicsButton1.PlayButton:IsVisible()");
+    check(&env, "not CinematicsButton1.DownloadIcon:IsShown()");
+    click(&env, "CinematicsButton1");
+    check(&env, "MovieFrame:IsShown() and MovieFrame.version == 1");
+    assert_no_lua_errors(&env);
+}

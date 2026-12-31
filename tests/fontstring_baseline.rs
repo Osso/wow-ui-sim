@@ -2,11 +2,11 @@
 //! and an outline moves the glyphs down (answer 213).
 
 use iced::Rectangle;
-use wow_ui_sim::render::font::{LineRule, WowFontSystem};
-use wow_ui_sim::render::glyph::{
+use sim_gui::render::glyph::{
     GlyphAtlas, StyledTextRequest, TextLayoutCacheRequest, TextStyle, emit_text_quads,
 };
-use wow_ui_sim::render::shader::QuadBatch;
+use sim_gui::render::shader::QuadBatch;
+use wow_ui_sim::render::font::{LineRule, WowFontSystem};
 use wow_ui_sim::widget::{TextJustify, TextOutline};
 
 const FONT: &[u8] = include_bytes!("fixtures/overhang_font/overhang.ttf");

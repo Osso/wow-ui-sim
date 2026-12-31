@@ -10,6 +10,7 @@ Unless a line says otherwise: VERIFIED on Retail and Mists (clean room answer 31
 - [ ] The "MOUNT" list has the spell of each collected mount one time, in the order of the names. INFERRED: the name of the mount stands for the name of its creature, without its case.
 - [ ] `GetNumCompanions(type)` gives the length of the list.
 - [ ] `GetCompanionInfo(type, index)` gives no values for a mount of the journal. On Wrath, which has no journal, it gives the creature ID, the name, the spell ID, the icon and 1 or nil for the active companion.
+- [ ] `GetCompanionCooldown(type, index)` gives the start, the duration and 1 for the cooldown of the spell. Only Mists, Era, Anniversary and Wrath have it. INFERRED: the values on the first three.
 - [ ] `CallCompanion(type, index)` casts the spell with the common cast: no journal check, no dismount before it, and a second call casts again.
 - [ ] `DismissCompanion(type)` cancels each active aura of the list. Without one it does nothing and sends no event. It does not end a mount that is not in the list.
 - [ ] `PickupCompanion(type, index)` puts the spell on the cursor, also on Retail. A cursor that holds a spell only becomes empty. An addon cannot call it in combat.

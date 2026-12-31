@@ -195,6 +195,34 @@ fn a_mount_ends_with_its_aura() {
     );
 }
 
+/// Clean room answer 540, 3: INFERRED, the server takes the mount.
+#[test]
+fn death_ends_the_mount() {
+    run(
+        &mounted_env(),
+        r#"
+        A_Admin.SetPlayerHealth(1, 100)
+        checkMount(91)
+        A_Admin.SetPlayerHealth(0, 100)
+        checkMount(nil)
+        assert(UnitIsDead("player") and not hasAura(23227))
+        checkEvents("COMPANION_UPDATE MOUNT", "PLAYER_MOUNT_DISPLAY_CHANGED false")
+        "#,
+    );
+}
+
+/// The journal looks for combat only before the cast.
+#[test]
+fn combat_during_the_cast_does_not_stop_the_mount() {
+    let env = env();
+    run(
+        &env,
+        "C_MountJournal.SummonByID(91) A_Admin.SetInCombat(true)",
+    );
+    finish_cast(&env);
+    run(&env, "checkMount(91)");
+}
+
 #[test]
 fn the_journal_casts_the_spell_of_the_mount() {
     let env = env();

@@ -15,8 +15,6 @@ static GLOBAL_NIL_STUBS: &[&str] = &[
     "AgreeToSurvey",
     "AscendToRank",
     "AuctionHouseShowAuctionator",
-    "CameraZoomIn",
-    "CameraZoomOut",
     "CheckCharacterUndeleteCooldown",
     "ClearCursor",
     "ClearInspectPlayer",
@@ -38,15 +36,10 @@ static GLOBAL_NIL_STUBS: &[&str] = &[
     "RaidGroupSetRole",
     "ReportCheating",
     "RequestInspectData",
-    "RequestGuildPartyState",
     #[cfg(not(feature = "retail-12-1-5"))]
     "RequestLFDPartyLockInfo",
     #[cfg(not(feature = "retail-12-1-5"))]
     "RequestLFDPlayerLockInfo",
-    "RequestPVPOptionsEnabled",
-    "RequestPVPRewards",
-    "RequestRandomBattlegroundInstanceInfo",
-    "RequestRatedInfo",
     // RequestPartyLootMethod is SimState-backed in globals::real::loot_method, not a stub.
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     "RequestRaidInfo",
@@ -58,14 +51,12 @@ static GLOBAL_NIL_STUBS: &[&str] = &[
     "GetWorldMapActionButtonSpellInfo",
     "ResetCameraPosition",
     "SetActionBarToggles",
-    "SetChannelPassword",
     "SetInsertItemsLeftToRight",
     "SetLootThreshold",
     "SetPartyLeader",
     "SetRaidSubgroup",
     // SetSelectedFaction (classic clients) is SimState-backed in faction_probes.rs, not a stub.
     "SetUnitCritterKillCount",
-    "SetView",
     // SetWatchedFaction exists on Wrath only, SimState-backed in faction_probes.rs.
     "ShowingCinematic",
     "SortBags",
@@ -100,9 +91,6 @@ static GLOBAL_FALSE_STUBS: &[&str] = &[
     "GetCVarBool",
     // GetLFGDungeonEncounterInfo is SimState-backed in
     // battlefield_lfg_probes.rs, not a stub.
-    "HasLFGRestrictions",
-    #[cfg(not(modern_retail_api))]
-    "InActiveBattlefield",
     #[cfg(not(any(
         feature = "client-retail",
         feature = "client-ptr",
@@ -119,7 +107,6 @@ static GLOBAL_FALSE_STUBS: &[&str] = &[
     "IsThreatWarningEnabled",
     "NeedToDisplayDisclaimer",
     // PetUsesPetFrame is SimState-backed in globals::real::pet_bar, not a stub.
-    "PlayerIsPVPInactive",
     "SupportsClipCursor",
     "ShouldShowMawBuffs",
     // PlayerIsTimerunning is SimState-backed in rilua_timerunning.rs, not a stub.
@@ -150,15 +137,6 @@ static GLOBAL_ZERO_STUBS: &[&str] = &[
     // SimState-backed in battlefield_lfg_probes.rs, not stubs.
     // GetContainerNumFreeSlots is SimState-backed in inventory_counts.rs,
     // not a stub.
-    #[cfg(not(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever",
-        feature = "client-wrath",
-        feature = "client-mists"
-    )))]
-    "GetCurrentArenaSeason",
-    "GetCurrentGuildBankTab",
     // GetCursorPosition is SimState-backed in real/mouse_probes.rs, not a stub.
     // GetArenaOpponentSpec lives in workarounds::temporary, not a
     // generated zero stub.
@@ -168,9 +146,6 @@ static GLOBAL_ZERO_STUBS: &[&str] = &[
     // not stubs.
     // GetChannelName is SimState-backed in channel_verbs.rs, not a stub.
     "GetCameraZoom",
-    "GetGuildBankTabCost",
-    "GetGuildBankTabInfo",
-    "GetGuildBankText",
     // GetGuildFactionInfo (classic clients) is SimState-backed in faction_probes.rs, not a stub.
     // GetGuildRosterInfo / GetGuildRosterMOTD / GetGuildRosterSize are
     // SimState-backed in guild_probes.rs, not stubs.
@@ -190,7 +165,6 @@ static GLOBAL_ZERO_STUBS: &[&str] = &[
     // GetNumGroupMembers / GetNumPartyMembers / GetNumRaidMembers /
     // GetNumSubgroupMembers are SimState-backed in group_queries.rs,
     // not stubs.
-    "GetNumGuildBankTabs",
     // GetNumGuildMembers is SimState-backed in guild_probes.rs, not a stub.
     // GetNumLootItems is SimState-backed in inventory_counts.rs, not a stub.
     // GetNumQuestLogEntries is SimState-backed in quest_surface.rs, not a stub.

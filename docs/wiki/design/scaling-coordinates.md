@@ -11,7 +11,7 @@ WoW uses a non-standard coordinate system that differs from most GUI frameworks.
 - Default anchor point when none is specified: `TOPLEFT`
 - Reference screen size (from wowless): `1280×720`
 
-The renderer itself runs in iced's top-left Y-down screen space. The orthographic projection in `src/render/shader/pipeline.rs` (`Uniforms::new`) maps `(0,0)–(width,height)` screen coords to clip space `(-1,-1)–(1,1)`, with the Y row negated and translated `+1` so screen-top sits at clip `+Y`. WoW's Y-up convention is reconciled inside the anchor/layout pass before quads reach the GPU.
+The renderer itself runs in iced's top-left Y-down screen space. The orthographic projection in `crates/sim-gui/src/render/shader/pipeline.rs` (`Uniforms::new`) maps `(0,0)–(width,height)` screen coords to clip space `(-1,-1)–(1,1)`, with the Y row negated and translated `+1` so screen-top sits at clip `+Y`. WoW's Y-up convention is reconciled inside the anchor/layout pass before quads reach the GPU.
 
 ## Current Implementation
 
@@ -39,7 +39,7 @@ The renderer itself runs in iced's top-left Y-down screen space. The orthographi
 |------|------|
 | `src/iced_app/render/rebuild.rs` | Strata rebuild — threads canvas `size` into emitters |
 | `src/iced_app/strata_emit.rs`, `quad_builders_line.rs`, `masking.rs`, `update_helpers.rs`, `render_textures.rs` | Apply `UI_SCALE` when converting WoW rects to display pixels |
-| `src/render/shader/pipeline.rs` | Orthographic projection `Uniforms::new(width, height)` |
+| `crates/sim-gui/src/render/shader/pipeline.rs` | Orthographic projection `Uniforms::new(width, height)` |
 | `src/render/texture.rs` | `UI_SCALE` constant |
 | `src/lua_api/env_runtime.rs` | `set_screen_size`, `install_screen_size_globals` (`GetScreenWidth`/`GetScreenHeight`/`GetPhysicalScreenSize`) |
 

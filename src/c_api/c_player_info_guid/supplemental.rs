@@ -1,7 +1,8 @@
 //! INFERRED player queries using the unit roster and supplied character facts.
 //! Retail PlayerLocationDocumentation.lua:26,43,58,73,88,103;
 //! Forever:26,43,59,74,89,104; both profile's
-//! PlayerInfoDocumentation.lua:11,39,224,248,277,313.
+//! PlayerInfoDocumentation.lua:11,39,224,248,277,313. Both Classic captures have the queries
+//! without the timeline and the returning character.
 
 use super::player_location::resolve_player_location;
 use super::same_server::server_id;
@@ -42,14 +43,19 @@ fn register_location_queries(state: &mut LuaState, namespace: GcRef<Table>) -> L
 
 fn register_character_queries(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     for (name, method) in [
+        ("CanUseItem", can_use_item as rilua::RustFn),
+        ("IsDisplayRaceNative", is_display_race_native),
+        ("IsMirrorImage", is_mirror_image),
+    ] {
+        table_set_rust_fn_static(state, namespace, name, method)?;
+    }
+    #[cfg(modern_retail_api)]
+    for (name, method) in [
         (
             "CanPlayerEnterChromieTime",
             can_enter_chromie_time as rilua::RustFn,
         ),
         ("IsPlayerInChromieTime", in_chromie_time),
-        ("CanUseItem", can_use_item),
-        ("IsDisplayRaceNative", is_display_race_native),
-        ("IsMirrorImage", is_mirror_image),
         ("IsReturningCharacter", is_returning_character),
     ] {
         table_set_rust_fn_static(state, namespace, name, method)?;
@@ -191,12 +197,14 @@ fn is_connected(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(modern_retail_api)]
 fn can_enter_chromie_time(state: &mut LuaState) -> LuaResult<u32> {
     let eligible = borrow_state(state)?.player.chromie_time_eligible;
     state.push(Val::Bool(eligible));
     Ok(1)
 }
 
+#[cfg(modern_retail_api)]
 fn in_chromie_time(state: &mut LuaState) -> LuaResult<u32> {
     let in_time = borrow_state(state)?
         .unit_observations
@@ -241,6 +249,7 @@ fn is_mirror_image(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(modern_retail_api)]
 fn is_returning_character(state: &mut LuaState) -> LuaResult<u32> {
     let flag = borrow_state(state)?.player.returning_character;
     state.push(Val::Bool(flag));

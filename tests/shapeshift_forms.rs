@@ -109,6 +109,21 @@ fn a_class_without_forms_has_an_empty_bar() {
     assert!(forms(&player(8, 60)).is_empty());
 }
 
+/// INFERRED (clean room answer 540, 3): the server ends the mount.
+#[test]
+fn the_form_of_a_druid_ends_the_mount_but_a_stance_does_not() {
+    let druid = player(DRUID, 40);
+    run(&druid, "A_Admin.SetMounted(true)");
+    cast(&druid, CAT_FORM);
+    assert_eq!(active_form(&druid), Some(CAT_FORM));
+    run(&druid, "assert(not IsMounted())");
+
+    let warrior = player(WARRIOR, 60);
+    run(&warrior, "A_Admin.SetMounted(true)");
+    cast(&warrior, DEFENSIVE_STANCE);
+    run(&warrior, "assert(IsMounted())");
+}
+
 #[test]
 fn a_second_click_leaves_a_form_but_not_a_stance() {
     let druid = player(DRUID, 40);

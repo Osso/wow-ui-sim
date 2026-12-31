@@ -74,6 +74,30 @@ fn the_mount_list_has_a_count_and_no_information() {
 }
 
 #[test]
+#[cfg(classic_client_api)]
+fn the_cooldown_of_a_companion_is_the_one_of_its_spell() {
+    run(
+        &env(),
+        r#"
+        checkValues("0 0 1", GetCompanionCooldown("MOUNT", 1))
+        local spell = select(2, C_MountJournal.GetMountInfoByID(6))
+        A_Admin.SetSpellCooldown(spell, 30)
+        local cooling = 0
+        for index = 1, GetNumCompanions("MOUNT") do
+            local start, duration, enable = GetCompanionCooldown("mount", index)
+            assert(enable == 1 and (duration == 0 or duration == 30), duration)
+            assert(start == (duration == 30 and GetTime() or 0), start)
+            cooling = cooling + duration
+        end
+        assert(cooling == 30, cooling)
+        assert(select('#', GetCompanionCooldown("MOUNT", 3)) == 0)
+        checkUsage("GetCompanionCooldown(type, index)", GetCompanionCooldown, "PET", 1)
+        checkUsage("GetCompanionCooldown(type, index)", GetCompanionCooldown, "MOUNT")
+        "#,
+    );
+}
+
+#[test]
 fn a_bad_type_or_index_is_the_usage_error() {
     run(
         &env(),

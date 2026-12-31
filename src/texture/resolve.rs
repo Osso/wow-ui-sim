@@ -298,7 +298,7 @@ impl TextureManager {
     }
 
     /// The size of a file of which a part is drawn: a missing file is logged.
-    pub(crate) fn texture_size_for_drawing(&mut self, wow_path: &str) -> Option<(u32, u32)> {
+    pub fn texture_size_for_drawing(&mut self, wow_path: &str) -> Option<(u32, u32)> {
         if let Some(size) = self.get_texture_size(wow_path) {
             return Some(size);
         }
@@ -410,14 +410,6 @@ impl TextureManager {
         let key = normalize_crop_request_key(crop_request_path);
         self.sub_cache.insert(key.clone(), data.clone());
         self.sub_cache.get(&key)
-    }
-
-    #[cfg(test)]
-    pub fn insert_test_texture(&mut self, wow_path: &str, data: TextureData) {
-        let normalized = normalize_wow_path(wow_path);
-        self.size_cache
-            .insert(normalized.clone(), (data.width, data.height));
-        self.cache.insert(normalized, data);
     }
 
     /// Resolve a WoW texture path to a file system path.
@@ -587,8 +579,8 @@ mod tests {
     fn cropped_sub_region_uses_persistent_cache_without_base_texture() {
         let root = tempfile::tempdir().unwrap();
         let mut source_mgr = crate::texture::TextureManager::new();
-        source_mgr.insert_test_texture(
-            "Interface/Foo/Atlas",
+        source_mgr.cache.insert(
+            "Interface/Foo/Atlas".to_string(),
             TextureData {
                 width: 2,
                 height: 2,

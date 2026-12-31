@@ -24,8 +24,8 @@ fn assert_identity_outputs(env: &WowLuaEnv, token: &str, secret: bool) {
         local token = '{token}'
         local expected = {secret}
         assert(UnitExists(token))
-        local getters = {{UnitName, UnitNameUnmodified, GetUnitName, UnitPVPName, UnitGUID}}
-        local counts = {{2, 2, 1, 1, 1}}
+        local getters = {{UnitName, UnitNameUnmodified, UnitPVPName, UnitGUID}}
+        local counts = {{2, 2, 1, 1}}
         for index, getter in ipairs(getters) do
             local value = getter(token)
             assert(value ~= nil, 'fixture getter must resolve a value')

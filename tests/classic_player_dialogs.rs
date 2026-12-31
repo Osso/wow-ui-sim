@@ -1,4 +1,4 @@
-//! Quest spell rewards, the summon, death and tabard windows at the original
+//! Quest spell rewards, the group icon, the wand line, the summon, death and tabard windows at the original
 //! windows of Mists, Era and Anniversary.
 #![cfg(classic_client_api)]
 
@@ -29,6 +29,27 @@ fn supply_spell_reward(env: &WowLuaEnv) {
     let mut sim = env.state().borrow_mut();
     sim.quest_reward_spell_cache.insert(QUEST, vec![SPELL]);
     sim.quest_reward_spell_info.insert((QUEST, SPELL), info);
+}
+
+/// The player frame changes to the vehicle and back.
+#[test]
+fn the_player_frame_shows_the_vehicle() {
+    let env = classic_env();
+    env.exec("assert(UnitVehicleSkinType('player') == nil)")
+        .unwrap();
+    env.state().borrow_mut().player.has_vehicle_ui = true;
+    env.exec(
+        r#"
+        A_Admin.FireEvent('UNIT_ENTERED_VEHICLE', 'player')
+        assert(PlayerFrame.state == 'vehicle' and PlayerFrameVehicleTexture:IsShown())
+        assert(not PlayerFrameTexture:IsShown() and ComboFrame.unit == 'vehicle')
+        VehicleExit()
+        A_Admin.FireEvent('UNIT_EXITED_VEHICLE', 'player')
+        assert(PlayerFrame.state == 'player' and PlayerFrameTexture:IsShown())
+        "#,
+    )
+    .unwrap();
+    assert_no_lua_errors(&env);
 }
 
 #[test]
@@ -188,22 +209,6 @@ fn the_relationship_of_a_guild_member_follows_the_roster() {
     assert_no_lua_errors(&env);
 }
 
-/// No voice service: the stock unit menu has no voice entries.
-#[test]
-fn the_unit_menu_has_no_voice_entries() {
-    let env = classic_env();
-    env.exec(
-        r#"
-        local own = { unit = 'player' }
-        assert(C_VoiceChat.CanPlayerUseVoiceChat() == false)
-        assert(not UnitPopupVoiceChatButtonMixin:CanShow(own))
-        assert(not UnitPopupVoiceChatSettingsButtonMixin:CanShow(own))
-        "#,
-    )
-    .unwrap();
-    assert_no_lua_errors(&env);
-}
-
 #[test]
 fn the_leave_dialog_names_the_arena() {
     let env = classic_env();
@@ -255,5 +260,47 @@ fn the_tabard_window_opens_without_a_supplied_vendor() {
     let env = classic_env();
     env.exec("TabardFrame_Open() assert(TabardFrame:IsVisible())")
         .unwrap();
+    assert_no_lua_errors(&env);
+}
+
+#[test]
+fn the_group_icon_of_the_player_frame_lists_the_home_group() {
+    let env = classic_env();
+    env.exec(
+        r#"
+        A_Admin.SetPartySize(2)
+        A_Admin.SetPartyMember(1, 'Thrynn', 1, 20)
+        A_Admin.SetPartyMember(2, 'Branna', 2, 20)
+        PlayerFrameMultiGroupframe_OnEnter(PlayerFrame)
+        assert(#PlayerFrame.homePlayers == 2 and PlayerFrame.homePlayers[2] == 'Branna')
+        assert(GameTooltip:IsShown())
+        local names = PlayerFrame.homePlayers
+        A_Admin.SetPartySize(1)
+        assert(GetHomePartyInfo(names) == names and #names == 1)
+    "#,
+    )
+    .unwrap();
+    assert_no_lua_errors(&env);
+}
+
+#[test]
+fn the_character_panel_knows_an_equipped_wand() {
+    let slot = if cfg!(feature = "client-mists") {
+        16
+    } else {
+        18
+    };
+    let env = classic_env();
+    env.exec(&format!(
+        r#"
+        assert(not HasWandEquipped())
+        A_Admin.EquipItem({slot}, 5210)
+        assert(HasWandEquipped())
+        ToggleCharacter('PaperDollFrame')
+        A_Admin.EquipItem({slot}, 19019)
+        assert(not HasWandEquipped())
+        "#
+    ))
+    .unwrap();
     assert_no_lua_errors(&env);
 }

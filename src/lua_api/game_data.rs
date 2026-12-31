@@ -31,6 +31,8 @@ pub struct PartyMember {
     /// INFERRED: R88dl (native evidence pending) — supplied PvP state; absent means false.
     #[cfg(feature = "retail-12-1-5")]
     pub pvp: Option<bool>,
+    /// The identity of the person. It stays when the slot changes.
+    pub guid: String,
     pub name: String,
     /// Whether the member's name is available in the name cache.
     /// INFERRED initialization: existing named fixtures start cached (true).
@@ -48,7 +50,6 @@ pub struct PartyMember {
     /// 0=MANA, 1=RAGE, 2=FOCUS, 3=ENERGY.
     pub power_type: i32,
     pub power_type_name: String,
-    pub is_leader: bool,
     /// When the member died (for auto-rez after 30s).
     pub dead_since: Option<std::time::Instant>,
     /// Active buffs (helpful auras) on this party member.
@@ -379,14 +380,11 @@ fn damage_explicit_unit(
 }
 
 fn heal_explicit_unit(sim: &mut super::state::SimState, guid: &str, amount: i32) -> Option<String> {
-    use super::globals::unit_misc::{guid_for_unit, party_guid_for_index};
+    use super::globals::unit_misc::{guid_for_unit, party_index_for_guid};
     if guid == guid_for_unit(sim, "player") {
-        let token = heal_player(sim, amount)?;
-        let health = sim.player.health;
-        sync_target_health(sim, guid, health);
-        return Some(token);
+        return heal_player(sim, amount);
     }
-    let index = (0..sim.party_members.len()).find(|&index| party_guid_for_index(index) == guid);
+    let index = party_index_for_guid(sim, guid);
     let Some(index) = index.filter(|_| sim.party_group_active) else {
         return heal_friendly_target(sim, guid, amount);
     };
@@ -395,8 +393,6 @@ fn heal_explicit_unit(sim: &mut super::state::SimState, guid: &str, amount: i32)
         return None;
     }
     unit.health = (unit.health + amount).min(unit.health_max);
-    let health = unit.health;
-    sync_target_health(sim, guid, health);
     Some(format!("party{}", index + 1))
 }
 
@@ -418,6 +414,7 @@ fn heal_friendly_target(
     Some(token)
 }
 
+/// The target and the focus can be the same unit outside the group.
 fn sync_target_health(sim: &mut super::state::SimState, guid: &str, health: i32) {
     for unit in [&mut sim.current_target, &mut sim.current_focus]
         .into_iter()
@@ -479,26 +476,11 @@ fn apply_heal_to_target(
     state: &std::rc::Rc<std::cell::RefCell<super::state::SimState>>,
     amount: i32,
 ) -> Option<String> {
-    let mut s = state.borrow_mut();
-    if let Some(ref mut t) = s.current_target {
-        if !t.is_enemy {
-            if t.health <= 0 {
-                return None;
-            }
-            t.health = (t.health + amount).min(t.health_max);
-            let healed = t.health;
-            let unit_id = t.unit_id.clone();
-            if let Some(idx) = super::globals::unit_api::parse_party_index(&unit_id) {
-                if let Some(m) = s.party_members.get_mut(idx) {
-                    m.health = healed;
-                }
-            }
-            Some(unit_id)
-        } else {
-            heal_player(&mut s, amount)
-        }
-    } else {
-        heal_player(&mut s, amount)
+    let mut sim = state.borrow_mut();
+    let friend = sim.current_target.as_ref().filter(|unit| !unit.is_enemy);
+    match friend.map(|unit| unit.guid.clone()) {
+        Some(guid) => heal_explicit_unit(&mut sim, &guid, amount),
+        None => heal_player(&mut sim, amount),
     }
 }
 
@@ -553,6 +535,18 @@ pub fn class_info_by_index(class_index: i32) -> (&'static str, &'static str, i32
     }
 }
 
+/// Tank, healer and damage: bits 1 to 3 of `ChrClasses.RolesMask`. The builds of Retail, Forever, Mists
+/// and Era have the same value for a class that they share.
+pub fn class_roles(class_index: i32) -> [bool; 3] {
+    match class_index {
+        1 | 6 | 12 => [true, false, true],
+        5 | 7 | 13 => [false, true, true],
+        3 | 4 | 8 | 9 => [false, false, true],
+        2 | 10 | 11 | 15 => [true; 3],
+        _ => [false; 3],
+    }
+}
+
 /// Race data: (display_name, file_name, faction).
 pub const RACE_DATA: &[(&'static str, &str, &str)] = &[
     ("Human", "Human", "Alliance"),
@@ -571,12 +565,6 @@ pub const RACE_DATA: &[(&'static str, &str, &str)] = &[
     ("Dracthyr", "Dracthyr", "Neutral"),
     ("Earthen", "EarthenDwarf", "Neutral"),
 ];
-
-pub(crate) fn is_horde_race(race_index: usize) -> bool {
-    RACE_DATA
-        .get(race_index)
-        .is_some_and(|(_, _, faction)| *faction == "Horde")
-}
 
 /// Rot damage intensity levels: (label, percentage of max HP per tick).
 pub const ROT_DAMAGE_LEVELS: &[(&'static str, f64)] = &[
@@ -682,6 +670,14 @@ pub fn default_party() -> Vec<PartyMember> {
         .collect()
 }
 
+/// The GUID of a person that only the name describes. The same name gives the same person.
+pub(crate) fn guid_for_player_name(name: &str) -> String {
+    use std::hash::{DefaultHasher, Hash, Hasher};
+    let mut hasher = DefaultHasher::new();
+    name.hash(&mut hasher);
+    format!("Player-0000-{:08X}", hasher.finish() as u32)
+}
+
 fn make_default_party_member(
     index: usize,
     (name, race_index, class_index, health_max, mana): PartyFixture<'_>,
@@ -694,6 +690,7 @@ fn make_default_party_member(
         faction_group: None,
         #[cfg(feature = "retail-12-1-5")]
         pvp: None,
+        guid: format!("Player-0000-{:08}", index + 2),
         name: name.to_string(),
         name_cached: true,
         connected: true,
@@ -706,7 +703,6 @@ fn make_default_party_member(
         power_max: pool.max,
         power_type: pool.power_type,
         power_type_name: pool.token.to_string(),
-        is_leader: false,
         dead_since: None,
         buffs,
         debuffs,

@@ -4,7 +4,7 @@ The rendering pipeline traverses the frame hierarchy, batches geometry into a `Q
 
 ## QuadBatch System
 
-**QuadVertex** (`src/render/shader/quad.rs`) — 60 bytes per vertex:
+**QuadVertex** (`crates/sim-gui/src/render/shader/quad.rs`) — 60 bytes per vertex:
 
 | Field | Type | Purpose |
 |-------|------|---------|
@@ -21,17 +21,17 @@ Each quad = 4 vertices + 6 indices (two triangles). `BlendMode`: Alpha (default)
 
 Key batch methods: `push_solid()`, `push_textured_uv()`, `push_textured_path()` (deferred), `push_three_slice_h_path()`, `push_nine_slice()`, `push_tiled()`, `push_border()`.
 
-## GPU Pipeline (`src/render/shader/pipeline.rs`)
+## GPU Pipeline (`crates/sim-gui/src/render/shader/pipeline.rs`)
 
 Orthographic projection matrix with Y-flip: `[2/w, 0, 0, 0], [0, -2/h, 0, 0], [-1, 1, 0, 1]`. Blend state: `SrcAlpha / OneMinusSrcAlpha`. Topology: `TriangleList`. Cull: none.
 
 Prepare phase: resize power-of-two buffers if needed, upload vertices and indices. Render phase: set viewport/scissor, bind pipeline + uniforms + textures, `draw_indexed`.
 
-## WGSL Shaders (`src/render/shader/quad.wgsl`)
+## WGSL Shaders (`crates/sim-gui/src/render/shader/quad.wgsl`)
 
 Fragment shader samples the five-tier RGBA atlas, glyph atlas, or BC1/BC3 compressed atlas according to `tex_index`; `tex_index < 0` uses vertex color directly (solid or unresolved quads). All colors are premultiplied: `color = vec4f(rgb * a, a)`. Additive quads zero output alpha. All atlases sample mip level 0. A `TRILINEAR` quad of a file with smaller levels mixes two of them; its last level is in the vertex flags ([spec](../../specs/bc-mip-levels.md)). The sample point stays half a texel of the level inside its grid cell, so no picture shows the next cell. Mask coverage is applied after sampling through mask alpha. Simulator mask paths do not use RGB as clipping coverage because valid opaque regions may be black in RGB.
 
-## Tiered Texture Atlas (`src/render/shader/atlas.rs`)
+## Tiered Texture Atlas (`crates/sim-gui/src/render/shader/atlas.rs`)
 
 | Tier | Cell size | Grid | Capacity | Mip levels |
 |------|-----------|------|----------|------------|
@@ -41,7 +41,7 @@ Fragment shader samples the five-tier RGBA atlas, glyph atlas, or BC1/BC3 compre
 | 3 | 512×512 | 8×8 | 64 | 10 (down to 1×1) |
 | 4 | 2048×2048 | 2×2 | 4 | 12 (down to 1×1) |
 
-All RGBA tiers back a 4096×4096 `Rgba8UnormSrgb` texture with one level. The first file that arrives with smaller levels adds a mip chain to its tier (`src/render/shader/atlas_mipmaps.rs`), down to 1×1 per cell. All levels hold straight RGB. Glyph, BC1, and BC3 atlases are separate bindings. Deferred mask requests check the RGBA map first, then the BC map; resolved UVs are remapped into the selected slot. Tier selection: smallest tier that fits; falls back to largest with scaling if oversized.
+All RGBA tiers back a 4096×4096 `Rgba8UnormSrgb` texture with one level. The first file that arrives with smaller levels adds a mip chain to its tier (`crates/sim-gui/src/render/shader/atlas_mipmaps.rs`), down to 1×1 per cell. All levels hold straight RGB. Glyph, BC1, and BC3 atlases are separate bindings. Deferred mask requests check the RGBA map first, then the BC map; resolved UVs are remapped into the selected slot. Tier selection: smallest tier that fits; falls back to largest with scaling if oversized.
 
 ## Strata and Draw Layer Sorting
 
@@ -172,7 +172,7 @@ The [font-source contract](../../specs/font-sources.md) separates simulator file
 
 ## Headless GPU Rendering
 
-The headless path is implemented in `src/render/headless.rs` and uses the same WGPU pipeline without a window: it creates an `Rgba8UnormSrgb` target, prepares atlas bindings, clears, renders, and reads pixels back with `copy_texture_to_buffer()` and `map_async()`.
+The headless path is implemented in `crates/sim-gui/src/render/headless.rs` and uses the same WGPU pipeline without a window: it creates an `Rgba8UnormSrgb` target, prepares atlas bindings, clears, renders, and reads pixels back with `copy_texture_to_buffer()` and `map_async()`.
 
 `render_to_image()` creates a fresh context for one batch. Related before/after images should use `render_batches_to_images(&[&QuadBatch], ...)`, which preloads the union of primary, mask, and glyph textures and renders all batches through one device, pipeline, target, and GPU atlas. That matches the live renderer's persistent atlas; separate calls can repack slots and create bilinear/UV edge differences unrelated to the changed geometry.
 
@@ -182,7 +182,7 @@ The headless path is implemented in `src/render/headless.rs` and uses the same W
 - [masking.rs](../../../src/iced_app/masking.rs) — mask UVs, sliced masks split at their slice lines
 - [EllesmereUI_RoundedCorners.lua](https://github.com/EllesmereGaming/EllesmereUI/blob/main/EllesmereUI_RoundedCorners.lua) — consumer: nine-sliced rounded masks on tooltips, borders and bars
 - [inline_markup.rs](../../../crates/sim-render/src/inline_markup.rs) — inline `|T`/`|A` escape fields, sizes and first-line width
-- [inline_emit.rs](../../../src/render/glyph/inline_emit.rs) — inline icon layout and quads
+- [inline_emit.rs](../../../crates/sim-gui/src/render/glyph/inline_emit.rs) — inline icon layout and quads
 - R88d / R88e.6 / R88e.7 / R88f.L.2 (Retail 12.1.5.70688) — byte-verified native parser, measurement and layout findings
 - [TextureUtil.lua](https://github.com/Gethe/wow-ui-source/blob/live/Interface/AddOns/Blizzard_SharedXMLBase/TextureUtil.lua) — `CreateTextureMarkup` and `CreateAtlasMarkup`, the escape formats Blizzard writes
 - [FontString smooth scaling](../../specs/fontstring-smooth-scaling.md) — inferred height policy, tests, scope and future native probe

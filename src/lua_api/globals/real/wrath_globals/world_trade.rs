@@ -2,12 +2,16 @@
 
 mod loot;
 mod mail;
+mod master_loot;
 mod merchant;
 mod stable;
 mod world_map;
 
 use super::{Aliases, Functions};
-use crate::c_api::c_trade_info::{cancel_trade_accept, pickup_trade_money};
+use crate::c_api::c_trade_info::pickup_trade_money;
+use crate::c_api::container_purchase::refund;
+use crate::c_api::item_spell::item_confirmations;
+use crate::c_api::item_spell::item_use_confirm::{confirm_on_use, end_bound_tradeable};
 use crate::c_api::merchant_repair::{quote_repair_all, repair_all};
 use crate::c_api::quest_objectives::{get_item_drop, get_item_drop_count};
 use crate::lua_api::globals::real::classic_pet_stable as pet_stable;
@@ -20,12 +24,30 @@ pub(crate) use world_map::quests::register_blob_methods;
 
 pub(super) const FUNCTIONS: Functions = &[
     ("AcceptTrade", accept_trade),
+    ("BindEnchant", item_confirmations::bind_enchant),
     ("BuyStableSlot", pet_stable::buy_stable_slot),
     ("CanMerchantRepair", merchant::can_merchant_repair),
-    ("CancelTradeAccept", cancel_trade_accept),
     ("ClickStablePet", pet_stable::click_stable_pet),
+    ("ConfirmBindOnUse", confirm_on_use),
+    ("ConfirmLootSlot", loot::confirm_loot_slot),
+    ("ContainerRefundItemPurchase", refund::confirm),
+    ("EndBoundTradeable", end_bound_tradeable),
+    (
+        "GetContainerItemPurchaseInfo",
+        merchant::get_container_item_purchase_info,
+    ),
+    (
+        "GetContainerItemPurchaseItem",
+        merchant::get_container_item_purchase_item,
+    ),
+    ("GetArenaCurrency", merchant::get_arena_currency),
+    (
+        "GetBattlefieldMapIconScale",
+        world_map::get_battlefield_map_icon_scale,
+    ),
     ("GetCorpseMapPosition", world_map::get_corpse_map_position),
     ("GetCurrentMapAreaID", world_map::get_current_map_area_id),
+    ("GetHonorCurrency", merchant::get_honor_currency),
     ("GetInboxHeaderInfo", mail::get_inbox_header_info),
     ("GetInboxItem", mail::get_inbox_item),
     ("GetInboxText", mail::get_inbox_text),
@@ -41,6 +63,10 @@ pub(super) const FUNCTIONS: Functions = &[
     (
         "GetMerchantItemCostItem",
         merchant::get_merchant_item_cost_item,
+    ),
+    (
+        "GetMasterLootCandidate",
+        master_loot::get_master_loot_candidate,
     ),
     ("GetMerchantItemInfo", merchant::get_merchant_item_info),
     (
@@ -61,6 +87,7 @@ pub(super) const FUNCTIONS: Functions = &[
         pet_stable::get_stable_pet_food_types,
     ),
     ("GetStablePetInfo", pet_stable::get_stable_pet_info),
+    ("GiveMasterLoot", master_loot::give_master_loot),
     ("HideRepairCursor", hide_repair_cursor),
     ("InRepairMode", in_repair_mode),
     ("IsAtStableMaster", stable::is_at_stable_master),
@@ -84,6 +111,11 @@ pub(super) const FUNCTIONS: Functions = &[
         world_map::quests::quest_poi_get_quest_id_by_visible_index,
     ),
     ("RepairAllItems", repair_all),
+    ("ReplaceEnchant", item_confirmations::replace_enchant),
+    (
+        "ReplaceTradeEnchant",
+        item_confirmations::replace_trade_enchant,
+    ),
     ("SetMapByID", world_map::set_map_by_id),
     ("SetMapToCurrentZone", world_map::set_map_to_current_zone),
     ("SetMapZoom", world_map::set_map_zoom),

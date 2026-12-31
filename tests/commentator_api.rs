@@ -105,11 +105,7 @@ fn commentator_send_addon_message_logged_stays_unpublished_below_gate() {
     assert!(!published);
 }
 
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-))]
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn commentator_calls_outside_a_match_give_the_client_results() {
     env()
@@ -125,10 +121,7 @@ fn commentator_calls_outside_a_match_give_the_client_results() {
         assert(count(C.GetTimeLeftInMatch()) == 1 and C.GetTimeLeftInMatch() == nil)
         assert(C.GetMatchDuration() == 0)
         assert(C.CanUseCommentatorCheats() == false)
-        local spells, result = C.GetTrackedSpellsByUnit('player', 0)
-        assert(spells == nil and result == Enum.TrackedSpellsResult.PlayerNotFound)
-        local match = C.GetCommentatorMatchDataState()
-        assert(match.receivedPlayerInfo == false and #match.requestedPlayerCooldowns == 0)
+        assert(C.GetTrackedSpellsByUnit('player', 0) == nil)
         assert(not pcall(C.GetMapInfo, 'x'))
         assert(not pcall(C.SetBlocklistedAuras, 1))
         assert(C.GetMoveSpeed == nil)
@@ -137,11 +130,42 @@ fn commentator_calls_outside_a_match_give_the_client_results() {
         .unwrap();
 }
 
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-))]
+#[cfg(modern_retail_api)]
+#[test]
+fn commentator_match_state_and_tracked_spell_result_without_a_match() {
+    env()
+        .exec(
+            r#"
+        local C = C_Commentator
+        local spells, result = C.GetTrackedSpellsByUnit('player', 0)
+        assert(spells == nil and result == Enum.TrackedSpellsResult.PlayerNotFound)
+        local match = C.GetCommentatorMatchDataState()
+        assert(match.receivedPlayerInfo == false and #match.requestedPlayerCooldowns == 0)
+        "#,
+        )
+        .unwrap();
+}
+
+/// The captures of the classic clients do not have these calls.
+#[cfg(classic_client_api)]
+#[test]
+fn modern_commentator_calls_are_absent_on_the_classic_clients() {
+    env()
+        .exec(
+            r#"
+        for _, name in ipairs({'GetCommentatorMatchDataState', 'GetPlayerItemCooldownInfo',
+            'GetPlayerItemCooldownInfoByUnit', 'SetBlocklistedItemCooldowns',
+            'SetRequestedItemCooldowns', 'SpellUsesItemCharges', 'ZoomIn_Position',
+            'ZoomOut_Position'}) do
+            assert(C_Commentator[name] == nil, name)
+        end
+        assert(select('#', C_Commentator.GetTrackedSpellsByUnit('player', 0)) == 1)
+        "#,
+        )
+        .unwrap();
+}
+
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn commentator_settings_keep_what_is_set_and_gate_the_spectator_flags() {
     let env = env();
@@ -178,11 +202,7 @@ fn commentator_settings_keep_what_is_set_and_gate_the_spectator_flags() {
     .unwrap();
 }
 
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-))]
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn commentator_directories_announce_their_changes_at_once() {
     env()

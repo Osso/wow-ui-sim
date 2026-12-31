@@ -286,7 +286,11 @@ fn execute_frame_creation_lua(
     args: &XmlLuaArgs,
 ) -> Result<u64, LoadError> {
     let results = env
-        .exec_generated(source, &args.values)
+        .exec_generated(
+            source,
+            &args.values,
+            crate::loader::helpers::XML_HELPER_LOCALS,
+        )
         .map_err(|error| LoadError::Lua(format!("Failed to create frame {name}: {error}")))?;
     let Some(frame) = results.into_iter().next() else {
         return Err(LoadError::Lua(format!(

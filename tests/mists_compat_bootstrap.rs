@@ -312,7 +312,7 @@ fn query_mists_startup_api_shape(env: &WowLuaEnv) -> MistsStartupApiShape {
     env.eval(
         r#"
             local skillName, _header, _isExpanded, skillRank, tempPoints, _modifier, skillMaxRank = GetSkillLineInfo(GetSelectedSkill())
-            SetGuildRosterSelection(7)
+            SetGuildRosterSelection(2)
             local hk, contribution = GetPVPThisWeekStats()
             return GetNumClasses(),
                 GetSelectedSkill(),
@@ -342,7 +342,7 @@ fn expected_mists_startup_api_shape() -> MistsStartupApiShape {
         0,
         0,
         16,
-        7,
+        2,
         1,
         "table".to_string(),
     )
@@ -482,7 +482,7 @@ fn mists_honor_pvp_api_contract_matches_classic_shapes() {
     );
     assert_eq!(
         values,
-        (11, 1, 22, 330, 44, 2, 88, 9, "Rank".to_string(), 5, 0.25),
+        (11, 1, 22, 330, 44, 2, 88, 9, "Private".to_string(), 1, 0.25),
         "Mists honor/PvP startup APIs should read Classic return shapes from simulator state"
     );
 }

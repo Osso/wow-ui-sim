@@ -183,14 +183,12 @@ fn register_interaction_store_voice(state: &mut LuaState) -> LuaResult<()> {
     super::c_voice_chat_activity::register(state)?;
     super::c_voice_chat_settings::register(state)?;
     super::c_voice_chat_devices::register(state)?;
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(not(feature = "client-wrath"))]
     super::c_voice_chat_volume::register(state)?;
     Ok(())
 }
 
 fn register_interaction_combat(state: &mut LuaState) -> LuaResult<()> {
-    #[cfg(feature = "retail-12-0-0")]
-    super::c_voice_chat_volume::register(state)?;
     #[cfg(feature = "retail-12-0-0")]
     register_retirement_successors(state)?;
     #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]

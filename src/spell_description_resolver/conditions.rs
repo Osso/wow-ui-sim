@@ -223,10 +223,7 @@ fn state_holds(sim: &Reader, name: &str, number: Option<u32>) -> Option<bool> {
         "v" => is(&|id| sim.world.earned_achievements.contains(&(id as i32))),
         "diff" => is(&|id| sim.world.instance_difficulty == id as i32),
         "ml" => Some(sim.player_xp.is_max_level),
-        "fac" => {
-            let race = sim.player.race_index;
-            Some(crate::lua_api::game_data::is_horde_race(race))
-        }
+        "fac" => Some(sim.player.is_horde()),
         "e" | "p" | "pc" | "ws" | "we" => Some(false),
         _ => None,
     }

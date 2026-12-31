@@ -9,7 +9,9 @@ use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::SimState;
 use crate::lua_api::env::WowLuaEnv;
 use crate::lua_api::game_data::{self, CastRequest, SpellTargetType, WithoutRecipient};
+use crate::lua_api::globals::real::cursor_presentation;
 use crate::lua_api::globals::state_backed_queries::dispatch_named_game_error;
+use crate::lua_api::globals::targeting_verbs::unit_record;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_api::spellcast_events::fire_player_cast_event;
@@ -34,9 +36,9 @@ pub(super) enum TargetCheck {
 pub(super) fn check_target(sim: &SimState, request: &CastRequest) -> TargetCheck {
     let spell_id = request.spell_id;
     let reads_target = request.without_recipient == WithoutRecipient::UsesTarget;
-    let target = sim.current_target.as_ref();
+    let target = unit_record(sim, "target");
     let unit = request.recipient.as_ref();
-    let unit = unit.or(target.filter(|_| reads_target));
+    let unit = unit.or(target.as_deref().filter(|_| reads_target));
     let fits = !game_data::spell_names_unit(spell_id)
         || unit.is_some_and(|unit| game_data::spell_can_have(spell_id, unit));
     let needs_enemy = game_data::spell_target_type(spell_id) == SpellTargetType::Harmful;
@@ -47,7 +49,7 @@ pub(super) fn check_target(sim: &SimState, request: &CastRequest) -> TargetCheck
         TargetCheck::NoTarget
     } else if HAS_CURSOR && !needs_enemy {
         TargetCheck::NeedsCursor
-    } else if unit.or(target).is_none() {
+    } else if unit.is_none() && target.is_none() {
         TargetCheck::NoTarget
     } else {
         TargetCheck::BadTarget
@@ -67,9 +69,12 @@ pub(super) fn report_target_error(state: &mut LuaState, check: TargetCheck) -> L
     dispatch_named_game_error(state, code, text)
 }
 
-/// `CURRENT_SPELL_CAST_CHANGED` at once, and one `ACTIONBAR_UPDATE_STATE` at the flush of the queue.
+/// The end of a waiting cast: its picture goes, then `CURRENT_SPELL_CAST_CHANGED` comes at once, and one `ACTIONBAR_UPDATE_STATE` at the flush of the queue.
 /// VERIFIED on Mists (clean room answer 333, B5), INFERRED on the other clients.
 pub(super) fn fire_current_cast_changed(state: &mut LuaState, cancelled: bool) -> LuaResult<()> {
+    if waiting_spell(state)?.is_none() {
+        cursor_presentation::hide_targeting(state)?;
+    }
     borrow_state_mut(state)?
         .events
         .push_unique("ACTIONBAR_UPDATE_STATE");
@@ -100,6 +105,7 @@ pub(super) fn start(state: &mut LuaState, request: &CastRequest) -> LuaResult<()
     };
     let cast_id = reserve_cast_id(state)?;
     *borrow_state_mut(state)?.pending_target_spell = PendingTargetSpell::of_cast(cast_id, waiting);
+    cursor_presentation::show_targeting(state)?;
     fire_current_cast_changed(state, false)
 }
 
@@ -123,7 +129,7 @@ fn take_waiting(state: &LuaState) -> LuaResult<Option<(u32, CastRequest)>> {
     Ok(std::mem::take(&mut sim.pending_target_spell).into_cast())
 }
 
-fn waiting_spell(state: &LuaState) -> LuaResult<Option<u32>> {
+pub(crate) fn waiting_spell(state: &LuaState) -> LuaResult<Option<u32>> {
     let sim = borrow_state(state)?;
     Ok(sim.pending_target_spell.request().map(|cast| cast.spell_id))
 }
@@ -154,7 +160,8 @@ fn give_unit(state: &mut LuaState, spell_id: u32, unit: TargetInfo) -> LuaResult
         return Ok(());
     };
     request.recipient = Some(unit);
-    // VERIFIED on Mists (B7): the send, then the change. INFERRED: the start of the cast is the answer
+    cursor_presentation::hide_targeting(state)?;
+    // VERIFIED on Mists (B7): the cursor, the send, then the change. INFERRED: the start of the cast is the answer
     // of the server, so it comes after both.
     send_cast(state, cast_id, &request)?;
     fire_current_cast_changed(state, false)?;

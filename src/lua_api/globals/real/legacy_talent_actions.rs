@@ -41,8 +41,9 @@ fn group_argument(state: &LuaState, sim: &SimState, index: i32) -> u32 {
     number(state, index).map_or_else(|| classic_talents::active_group(sim), |group| group as u32)
 }
 
-fn publish_learned(state: &mut LuaState, points: u32) {
-    let talent_change = Val::Num(-f64::from(points));
+/// `points` is negative for spent points and positive for points that are free again.
+pub(super) fn publish_points_change(state: &mut LuaState, points: f64) {
+    let talent_change = Val::Num(points);
     // The Wrath chat frame compares a second number, the skill point change.
     let changes: &[Val] = if cfg!(feature = "client-wrath") {
         &[talent_change, Val::Num(0.0)]
@@ -74,7 +75,7 @@ fn learn_talent(state: &mut LuaState) -> LuaResult<u32> {
         classic_talents::learn(&mut sim, group, tab, talent)
     };
     if learned {
-        publish_learned(state, 1);
+        publish_points_change(state, -1.0);
     }
     Ok(0)
 }
@@ -108,7 +109,7 @@ fn learn_preview_talents(state: &mut LuaState) -> LuaResult<u32> {
         classic_talents::learn_preview(&mut sim, group)
     };
     if points > 0 {
-        publish_learned(state, points);
+        publish_points_change(state, -f64::from(points));
     }
     Ok(0)
 }

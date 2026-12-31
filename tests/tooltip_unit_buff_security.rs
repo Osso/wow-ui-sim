@@ -49,6 +49,7 @@ fn member(name: &str, buffs: Vec<AuraInfo>) -> PartyMember {
         faction_group: None,
         #[cfg(feature = "retail-12-1-5")]
         pvp: None,
+        guid: "Player-0000-00000002".into(),
         name: name.into(),
         name_cached: true,
         connected: true,
@@ -61,7 +62,6 @@ fn member(name: &str, buffs: Vec<AuraInfo>) -> PartyMember {
         power_max: 100,
         power_type: 0,
         power_type_name: "MANA".into(),
-        is_leader: false,
         dead_since: None,
         buffs,
         debuffs: vec![aura(901, "Party harmful sentinel", false, true)],

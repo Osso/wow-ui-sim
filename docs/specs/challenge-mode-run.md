@@ -45,6 +45,7 @@ Clean-room answers 283 and 284 (Mists 5.5.4.70631), VERIFIED unless the line say
 - A nil argument gives the usage error. A value that is not a signed 32-bit number gives the range error with the usage. A numeric string is accepted and a fraction is cut.
 - `GetChallengeBestTime(mapID)` gives no values without a record.
 - `C_MythicPlus.GetSeasonTimesForMap(challengeID)` gives the fastest and the latest time in milliseconds, and the medal of the fastest run. The medal is supplied run data. INFERRED for a run without one: the highest of the five limits that is not less than the whole seconds of the run.
+- INFERRED: `C_ChallengeMode.IsChallengeModeEnabled()` is true on Mists and false on Era and Anniversary. The Mists group finder shows its challenges tab after a true result, at the maximum level. Test: `mists_windows::the_challenges_tab_opens_at_the_maximum_level`.
 
 ## Selected consumers
 
@@ -98,7 +99,7 @@ The stock tracker gives its own setter the global `show` instead of its local `s
 
 ## Party restrictions
 
-INFERRED: Retail and Forever `C_PartyInfo.ChallengeModeRestrictionsActive` returns whether a supplied challenge run is active, including the reset/completion transitions. This is a party-menu policy, not an addon communication restriction override. `PartyInfoDocumentation.lua:54` declares the Boolean on both profiles.
+INFERRED: Retail and Forever `C_PartyInfo.ChallengeModeRestrictionsActive` returns whether a supplied challenge run is active, including the reset/completion transitions. This is a party-menu policy, not an addon communication restriction override. `PartyInfoDocumentation.lua:54` declares the Boolean on both profiles; Mists, Era and Anniversary have it too (captures), and the stock party menu calls it for "Uninvite".
 
 ### Reset request
 

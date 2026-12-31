@@ -76,7 +76,7 @@ fn selected_dungeon_arguments(state: &mut LuaState) -> (i32, i32) {
         None => (first, 0),
     }
 }
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(group_finder_api)]
 pub(super) fn join_single_lfg(state: &mut LuaState) -> LuaResult<u32> {
     if !crate::c_api::c_lfg_info::select_single_queue(state)? {
         return Ok(0);
@@ -84,7 +84,7 @@ pub(super) fn join_single_lfg(state: &mut LuaState) -> LuaResult<u32> {
     join_lfg(state)
 }
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(group_finder_api)]
 pub(super) fn leave_single_lfg(state: &mut LuaState) -> LuaResult<u32> {
     let (removed, proposal) = crate::c_api::c_lfg_info::leave_single_queue(state)?;
     if proposal {
@@ -246,7 +246,7 @@ fn first_queued_lfg_id(state: &LuaState, category: i32) -> LuaResult<Option<i32>
         .and_then(|ids| ids.iter().next().copied()))
 }
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(group_finder_api)]
 fn selected_wing_is_queued(state: &LuaState, category: i32) -> LuaResult<bool> {
     let Some(id) = stack_i32(state, 2) else {
         return Ok(true);
@@ -263,7 +263,7 @@ fn selected_wing_is_queued(state: &LuaState, category: i32) -> LuaResult<bool> {
 pub(super) fn get_lfg_info_server(state: &mut LuaState) -> LuaResult<u32> {
     let category = stack_i32(state, 1).unwrap_or(DEFAULT_CATEGORY);
     let queued = is_category_queued(state, category)?;
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(group_finder_api)]
     let queued = queued && selected_wing_is_queued(state, category)?;
     let (roles, suspended) = read_lfg_queue_roster(state, category)?;
     state.push(Val::Bool(false)); // inParty

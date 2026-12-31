@@ -1,5 +1,6 @@
 use crate::c_api::helpers::ensure_namespace;
 use crate::lua_api::globals::inventory_slot;
+use crate::lua_api::globals::targeting_verbs::unit_record;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
@@ -169,30 +170,13 @@ fn weapon_enchant_slot(inventory_slot: i32) -> Option<usize> {
     }
 }
 
-/// Removes temporary enchants from a weapon slot; permanent enchants and other
-/// slots are untouched. INFERRED: a removal reports WEAPON_ENCHANT_CHANGED.
+/// Removes the temporary enchants of a weapon slot.
 #[cfg(feature = "temporary-enchant-cancel")]
 fn cancel_temporary_enchantment(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(weapon_slot) = weapon_enchant_slot(i32::from_stack(state, 1)?) else {
-        return Ok(0);
-    };
-    let removed = {
-        let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
-        let enchants = &mut sim.weapon_enchants[weapon_slot];
-        let before = enchants.len();
-        enchants.retain(|enchant| {
-            enchant.enchant_type != super::weapon_enchants::TEMPORARY_ENCHANT_TYPE
-        });
-        enchants.len() != before
-    };
-    if removed {
-        crate::lua_api::script_helpers::fire_named_event_state(
-            state,
-            "WEAPON_ENCHANT_CHANGED",
-            &[],
-        );
+    match weapon_enchant_slot(i32::from_stack(state, 1)?) {
+        Some(slot) => super::weapon_enchants::remove_temporary(state, slot),
+        None => Ok(0),
     }
-    Ok(0)
 }
 
 /// `TemporaryItemEnchantInfo` for the slot's temporary enchant, or nothing.
@@ -269,10 +253,8 @@ fn get_armor_effectiveness(state: &mut LuaState) -> LuaResult<u32> {
 
 fn get_armor_effectiveness_against_target(state: &mut LuaState) -> LuaResult<u32> {
     let armor = f64::from_stack(state, 1)?;
-    let target_level = borrow_state(state)?
-        .current_target
-        .as_ref()
-        .map(|target| target.level as f64);
+    let target_level =
+        unit_record(&*borrow_state(state)?, "target").map(|target| target.level as f64);
     let Some(target_level) = target_level else {
         return Ok(0);
     };

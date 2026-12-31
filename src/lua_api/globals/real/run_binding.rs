@@ -4,7 +4,7 @@
 //! it, for example Blizzard_BindingUI.lua with SCREENSHOT.
 //!
 //! INFERRED: R88g9 (native evidence pending): the second argument selects the
-//! `keystate` global the body sees ("up" when it is "up", otherwise "down"),
+//! `keystate` parameter the body sees ("up" when it is "up", otherwise "down"),
 //! and a command without a declared body runs nothing.
 
 use crate::lua_api::globals::keybindings::execute_binding_body;

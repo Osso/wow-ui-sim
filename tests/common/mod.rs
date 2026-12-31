@@ -31,6 +31,8 @@ pub mod spell_tooltip;
 pub mod store_catalog_fixture;
 #[cfg(target_os = "linux")]
 mod timeout_reexec;
+#[cfg(modern_retail_api)]
+pub mod unit_name_consumer;
 #[cfg(not(modern_retail_api))]
 pub mod watched_faction;
 mod watched_reputation;
@@ -252,7 +254,7 @@ pub struct TestGpuDevice {
 /// Returns None if no adapter is available (e.g., headless CI).
 #[cfg(feature = "gui")]
 pub fn try_create_gpu_device() -> Option<TestGpuDevice> {
-    let lifetime = wow_ui_sim::render::headless::lock_gpu_device_lifetime();
+    let lifetime = sim_gui::render::headless::lock_gpu_device_lifetime();
     let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor {
         backends: wgpu::Backends::all(),
         ..Default::default()

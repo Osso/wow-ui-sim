@@ -2,10 +2,11 @@
 use crate::lua_api::globals::channel_verbs::{join_permanent_channel, notify_channel_notice};
 #[cfg(feature = "client-wrath")]
 use crate::lua_api::methods::create_string;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, val_to_string};
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_api::state::{ChatChannel, SimState};
-use crate::lua_bridge::FromStack;
+use crate::lua_api::timer_layout::defer_rust_event;
+use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, RustFn, Val};
 
@@ -24,9 +25,14 @@ const QUERIES: &[(&str, RustFn)] = &[
     ("SetSelectedDisplayChannel", select_channel),
     ("IsDisplayChannelModerator", is_moderator),
     ("IsDisplayChannelOwner", is_owner),
+    #[cfg(classic_client_api)]
+    ("IsChannelModerator", moderates_named),
+    #[cfg(classic_client_api)]
+    ("IsChannelOwner", owns_named),
     ("SetChannelOwner", set_owner),
     ("DisplayChannelOwner", display_channel_owner),
     ("ChannelUnban", unban),
+    ("SetChannelPassword", set_password),
     ("ChannelToggleAnnouncements", toggle_announcements),
     #[cfg(feature = "client-wrath")]
     ("GetChannelRosterInfo", roster_info),
@@ -142,6 +148,32 @@ fn is_owner(state: &mut LuaState) -> LuaResult<u32> {
         selected_channel(&sim).is_some_and(|channel| owns(channel, &sim.player.name))
     };
     state.push(Val::Bool(owned));
+    Ok(1)
+}
+
+/// `IsChannelOwner(name)`: the player owns the joined channel with this name (Classic ChannelList.lua).
+#[cfg(classic_client_api)]
+fn owns_named(state: &mut LuaState) -> LuaResult<u32> {
+    push_named_right(state, owns)
+}
+
+#[cfg(classic_client_api)]
+fn moderates_named(state: &mut LuaState) -> LuaResult<u32> {
+    push_named_right(state, moderates)
+}
+
+#[cfg(classic_client_api)]
+fn push_named_right(
+    state: &mut LuaState,
+    has_right: fn(&ChatChannel, &str) -> bool,
+) -> LuaResult<u32> {
+    let name = String::from_stack(state, 1)?;
+    let right = {
+        let sim = borrow_state(state)?;
+        channel_index(&sim, &name)
+            .is_some_and(|index| has_right(&sim.chat_channels[index], &sim.player.name))
+    };
+    state.push(Val::Bool(right));
     Ok(1)
 }
 
@@ -303,6 +335,104 @@ fn toggle_announcements(state: &mut LuaState) -> LuaResult<u32> {
         index + 1,
         &canonical_name,
         &player,
+    );
+    Ok(0)
+}
+
+/// The answer of the server to one `SetChannelPassword`.
+#[derive(Debug)]
+pub(crate) struct ChannelPasswordReply {
+    local_id: usize,
+    name: String,
+    reason: &'static str,
+}
+
+/// VERIFIED on Mists (answer 537, part 2): a number, also at the start of a text, is a local channel;
+/// no such channel sends nothing. The client does not test the rights and accepts an empty password.
+/// INFERRED: the answer of the server.
+fn set_password(state: &mut LuaState) -> LuaResult<u32> {
+    let channel = text_argument(state, 1)?;
+    text_argument(state, 2)?;
+    if channel.is_empty() {
+        return Ok(0);
+    }
+    let reply = {
+        let sim = borrow_state(state)?;
+        let index = match leading_channel_number(&channel) {
+            0 => channel_index(&sim, &channel),
+            number if number <= sim.chat_channels.len() => Some(number - 1),
+            _ => return Ok(0),
+        };
+        password_reply(&sim, index, channel)
+    };
+    borrow_state_mut(state)?
+        .channel_password_replies
+        .push_back(reply);
+    defer_rust_event(state, publish_password_reply, "SetChannelPassword")?;
+    Ok(0)
+}
+
+/// VERIFIED (answer 537, part 2): the client turns a number into its text.
+fn text_argument(state: &LuaState, index: i32) -> LuaResult<String> {
+    let value = stack_val(state, index);
+    match value {
+        Val::Num(_) => Ok(value.to_string()),
+        _ => val_to_string(state, value)
+            .ok_or_else(|| rilua::stdlib::type_error(state, index as usize - 1, "string")),
+    }
+}
+
+/// The hexadecimal number after `0x`, or the decimal number at the start of the text; otherwise 0.
+fn leading_channel_number(text: &str) -> usize {
+    let hexadecimal = text.strip_prefix("0x").or_else(|| text.strip_prefix("0X"));
+    let (digits, radix) = hexadecimal.map_or((text, 10), |digits| (digits, 16));
+    let end = digits
+        .find(|digit: char| !digit.is_digit(radix))
+        .unwrap_or(digits.len());
+    usize::from_str_radix(&digits[..end], radix).unwrap_or(0)
+}
+
+fn password_reply(sim: &SimState, index: Option<usize>, name: String) -> ChannelPasswordReply {
+    let Some(index) = index else {
+        return ChannelPasswordReply {
+            local_id: 0,
+            name,
+            reason: "NOT_MEMBER",
+        };
+    };
+    let channel = &sim.chat_channels[index];
+    let reason = if moderates(channel, &sim.player.name) {
+        "PASSWORD_CHANGED"
+    } else {
+        "NOT_MODERATOR"
+    };
+    ChannelPasswordReply {
+        local_id: index + 1,
+        name: channel.name.clone(),
+        reason,
+    }
+}
+
+fn publish_password_reply(state: &mut LuaState) -> LuaResult<u32> {
+    let (reply, player) = {
+        let mut sim = borrow_state_mut(state)?;
+        let Some(reply) = sim.channel_password_replies.pop_front() else {
+            return Ok(0);
+        };
+        (reply, sim.player.name.clone())
+    };
+    let (event, player) = if reply.reason == "PASSWORD_CHANGED" {
+        ("CHAT_MSG_CHANNEL_NOTICE_USER", player.as_str())
+    } else {
+        ("CHAT_MSG_CHANNEL_NOTICE", "")
+    };
+    notify_channel_notice(
+        state,
+        event,
+        reply.reason,
+        reply.local_id,
+        &reply.name,
+        player,
     );
     Ok(0)
 }

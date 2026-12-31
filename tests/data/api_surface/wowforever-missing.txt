@@ -319,23 +319,18 @@ C_Trophy.MonumentRevertAppearanceToSaved # not-yet: wowless 71427 only
 C_Trophy.MonumentSaveSelection # not-yet: wowless 71427 only
 C_UnitAurasPrivate.SetShowDispelTypeCallback # not-yet: temporary Lua workaround; wowless 71427 only
 C_VoiceChat.GetProcesses # not-yet
-C_VoiceChat.IsPlayerUsingVoice # not-yet
 C_VoiceChat.Logout # not-yet
 C_WorldSafeLocsUIInternal.GetWorldSafeLocs # not-yet
 C_WowTokenUI.StartTokenSell # not-yet
-CanCancelScene # not-yet: wowless 71427 only
 CanEditGuildEvent # not-yet: wowless 71427 only
 CanGamePadControlCursor # not-yet: wowless 71427 only
 CanInitiateWarGame # not-yet: wowless 71427 only
 CanItemBeSocketedToArtifact # not-yet: wowless 71427 only
 CanJoinBattlefieldAsGroup # not-yet: wowless 71427 only
-CanSignPetition # not-yet: wowless 71427 only
 CanSwitchVehicleSeats # not-yet: wowless 71427 only
 CancelDuel # not-yet: wowless 71427 only
 CancelMasterLootRoll # not-yet: wowless 71427 only
-CancelScene # not-yet: wowless 71427 only
 CaseAccentInsensitiveParse # not-yet
-CenterCamera # not-yet: wowless 71427 only
 ChannelSetAllSilent # not-yet: wowless 71427 only
 ChannelSetPartyMemberSilent # not-yet: wowless 71427 only
 ClearAchievementSearchString # not-yet: wowless 71427 only
@@ -345,7 +340,6 @@ ClearFailedTalentIDs # not-yet: wowless 71427 only
 ClearTutorials # not-yet: wowless 71427 only
 ClickWorldMapActionButton # not-yet: wowless 71427 only
 CloseGuildRoster # not-yet: wowless 71427 only
-ClosePetition # not-yet: wowless 71427 only
 CollapseGuildTradeSkillHeader # not-yet: wowless 71427 only
 CollapseWarGameHeader # not-yet: wowless 71427 only
 CompleteLFGReadyCheck # not-yet: wowless 71427 only
@@ -353,7 +347,6 @@ CompleteLFGRoleCheck # not-yet: wowless 71427 only
 ConfirmBNRequestInviteFriend # not-yet: wowless 71427 only
 ConfirmLootSlot # not-yet: wowless 71427 only
 CreateNewRaidProfile # not-yet: wowless 71427 only
-DeclineChannelInvite # not-yet: wowless 71427 only
 DeclineName # not-yet
 DeclineSpellConfirmationPrompt # not-yet: wowless 71427 only
 DeleteGMTicket # not-yet: wowless 71427 only
@@ -364,9 +357,7 @@ EJ_GetInstanceForMap # not-yet: wowless 71427 only
 EJ_GetMapEncounter # not-yet: wowless 71427 only
 ExpandGuildTradeSkillHeader # not-yet: wowless 71427 only
 ExpandWarGameHeader # not-yet: wowless 71427 only
-FlipCameraYaw # not-yet: wowless 71427 only
 FlyoutHasSpell # not-yet: wowless 71427 only
-ForfeitDuel # not-yet: wowless 71427 only
 GMEuropaBugsEnabled # not-yet: wowless 71427 only
 GMEuropaComplaintsEnabled # not-yet: wowless 71427 only
 GMEuropaSuggestionsEnabled # not-yet: wowless 71427 only
@@ -406,6 +397,7 @@ GetFailedTalentIDs # not-yet: wowless 71427 only
 GetFlexRaidDungeonInfo # not-yet: wowless 71427 only
 GetFlyoutID # not-yet: wowless 71427 only
 GetFollowerTypeIDFromSpell # not-yet: wowless 71427 only
+GetForbiddenObjectTable # not-yet: native secure environment only
 GetGMTicket # not-yet: wowless 71427 only
 GetGraphicsAPIs # not-yet: temporary Lua workaround; wowless 71427 only
 GetGuildBankBonusDepositMoney # not-yet: wowless 71427 only
@@ -464,7 +456,6 @@ GetNumFlexRaidDungeons # not-yet: wowless 71427 only
 GetNumFlyouts # not-yet: wowless 71427 only
 GetNumGuildTradeSkill # not-yet: wowless 71427 only
 GetNumModifiedClickActions # not-yet: wowless 71427 only
-GetNumPetitionNames # not-yet: wowless 71427 only
 GetNumQuestLogRewardFactions # not-yet: wowless 71427 only
 GetNumQuestLogTasks # not-yet: wowless 71427 only
 GetNumRaidProfiles # not-yet: wowless 71427 only
@@ -477,8 +468,6 @@ GetPartyLFGBackfillInfo # not-yet: wowless 71427 only
 GetPendingInviteConfirmations # not-yet: wowless 71427 only
 GetPetActionsUsable # not-yet: wowless 71427 only
 GetPetTimeRemaining # not-yet: wowless 71427 only
-GetPetitionInfo # not-yet: wowless 71427 only
-GetPetitionNameInfo # not-yet: wowless 71427 only
 GetPlayerTradeCurrency # not-yet: wowless 71427 only
 GetPreviousArenaSeason # not-yet: wowless 71427 only
 GetPrimarySpecialization # not-yet: wowless 71427 only
@@ -531,7 +520,6 @@ GuildMasterAbsent # not-yet: wowless 71427 only
 HandleAtlasMemberCommand # not-yet: wowless 71427 only
 HasLoadedCUFProfiles # not-yet: wowless 71427 only
 HasWandEquipped # not-yet: wowless 71427 only
-HearthAndResurrectFromArea # not-yet: wowless 71427 only
 IsAllowedToUserTeleport # not-yet: wowless 71427 only
 IsArenaSkirmish # not-yet: wowless 71427 only
 IsAvailableQuestTrivial # not-yet: wowless 71427 only
@@ -545,7 +533,6 @@ IsLFGComplete # not-yet: wowless 71427 only
 IsMasterLooter # not-yet: wowless 71427 only
 IsMouselooking # not-yet: wowless 71427 only
 IsOutlineModeSupported # not-yet: wowless 71427 only
-IsPetActive # not-yet: wowless 71427 only
 IsPetAttackActive # not-yet: wowless 71427 only
 IsPlayerNeutral # not-yet: wowless 71427 only
 IsQuestIDValidSpellTarget # not-yet: wowless 71427 only
@@ -556,7 +543,6 @@ IsSpecializationActivateSpell # not-yet: wowless 71427 only
 IsSpellClassOrSpec # not-yet: wowless 71427 only
 IsStoryQuest # not-yet: wowless 71427 only
 IsUsingVehicleControls # not-yet: wowless 71427 only
-IsVehicleAimAngleAdjustable # not-yet: wowless 71427 only
 IsVehicleAimPowerAdjustable # not-yet: wowless 71427 only
 IsWargame # not-yet: wowless 71427 only
 JoinArena # not-yet: wowless 71427 only
@@ -573,23 +559,13 @@ LeaveSingleLFG # not-yet: wowless 71427 only
 LootMoneyNotify # not-yet: wowless 71427 only
 MouselookStart # not-yet: wowless 71427 only
 MouselookStop # not-yet: wowless 71427 only
-MoveAndSteerStart # not-yet: wowless 71427 only
-MoveAndSteerStop # not-yet: wowless 71427 only
 MuteSoundFile # not-yet: temporary Lua workaround; wowless 71427 only
-NeutralPlayerSelectFaction # not-yet: wowless 71427 only
-NextView # not-yet: wowless 71427 only
 OpenTrainer # not-yet: wowless 71427 only
 OpeningCinematic # not-yet
 OutageDetected # not-yet
 PartyLFGStartBackfill # not-yet: wowless 71427 only
 PetStopAttack # not-yet: wowless 71427 only
-PickupPetSpell # not-yet: wowless 71427 only
-PitchDownStart # not-yet: wowless 71427 only
-PitchDownStop # not-yet: wowless 71427 only
-PitchUpStart # not-yet: wowless 71427 only
-PitchUpStop # not-yet: wowless 71427 only
 PlayAutoAcceptQuestSound # not-yet: wowless 71427 only
-PrevView # not-yet: wowless 71427 only
 ProcessExceptionClient # not-yet: wowless 71427 only
 QuestChooseRewardError # not-yet: wowless 71427 only
 QuestFlagsPVP # not-yet: wowless 71427 only
@@ -603,16 +579,12 @@ RefreshLFGList # not-yet: wowless 71427 only
 ReleaseAction # not-yet: wowless 71427 only
 RemovePvpTalent # not-yet: wowless 71427 only
 RemoveTalent # not-yet: wowless 71427 only
-RenamePetition # not-yet: wowless 71427 only
-ReplaceGuildMaster # not-yet: wowless 71427 only
 ReportBug # not-yet
 ReportSuggestion # not-yet
 RequestBottomLeftActionBar # not-yet: wowless 71427 only
 RequeueSkirmish # not-yet: wowless 71427 only
-ResetView # not-yet: wowless 71427 only
 RestoreRaidProfileFromCopy # not-yet: wowless 71427 only
 SaveRaidProfileCopy # not-yet: wowless 71427 only
-SaveView # not-yet: wowless 71427 only
 SearchLFGGetEncounterResults # not-yet: wowless 71427 only
 SearchLFGGetJoinedID # not-yet: wowless 71427 only
 SearchLFGGetNumResults # not-yet: wowless 71427 only
@@ -657,16 +629,13 @@ SortGuildRoster # not-yet: wowless 71427 only
 SortGuildTradeSkill # not-yet: wowless 71427 only
 Sound_GameSystem_RestartSoundSystem # not-yet: temporary Lua workaround; wowless 71427 only
 SpellTargetItem # not-yet: wowless 71427 only
-StartAutoRun # not-yet: wowless 71427 only
 StartSoloShuffleWarGameByName # not-yet: wowless 71427 only
 StartSpectatorSoloShuffleWarGame # not-yet: wowless 71427 only
 StartSpectatorWarGame # not-yet: wowless 71427 only
 StartWarGame # not-yet: wowless 71427 only
 StartWarGameByName # not-yet: wowless 71427 only
-StopAutoRun # not-yet: wowless 71427 only
 StoreSecureReference # not-yet: temporary Lua workaround; wowless 71427 only
 Stuck # not-yet
-SubmitRequiredGuildRename # not-yet: wowless 71427 only
 SummonRandomCritter # not-yet: wowless 71427 only
 SurrenderArena # not-yet: wowless 71427 only
 TargetDirectionEnemy # not-yet
@@ -676,16 +645,13 @@ TargetNearest # not-yet
 TargetToggle # not-yet
 TargetTotem # not-yet
 ToggleAnimKitDisplay # not-yet
-ToggleAutoRun # not-yet: wowless 71427 only
 ToggleCollision # not-yet
 ToggleCollisionDisplay # not-yet
 ToggleDebugAIDisplay # not-yet
 ToggleGravity # not-yet
 TogglePlayerBounds # not-yet
 TogglePortals # not-yet
-ToggleRun # not-yet: wowless 71427 only
 ToggleTris # not-yet
-ToggleWindowed # not-yet: wowless 71427 only
 TurnOrActionStart # not-yet: wowless 71427 only
 TurnOrActionStop # not-yet: wowless 71427 only
 UnitHasMouseoverHighlight # not-yet

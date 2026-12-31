@@ -24,7 +24,13 @@ is an array of signer names. Answers: `GetPetitionInfo`, `GetNumPetitionNames`,
 `GetPetitionNameInfo(index)`, `CanSignPetition`. `ClosePetition` ends the
 session and fires `PETITION_CLOSED`.
 
-### A_Admin.RequestDuel(challengerName) (Retail)
+### A_Admin.OfferGuildInvite({inviter, guildName, guildAchievementPoints, oldGuildName, isNewGuild, rankName, numMembers})
+
+All fields are necessary. Stores the invite and fires `GUILD_INVITE_REQUEST`; with
+`SetAutoDeclineGuildInvites(true)` it does nothing. `AcceptGuild` puts the player in the guild and
+fires `PLAYER_GUILD_UPDATE`; `DeclineGuild` removes the invite.
+
+### A_Admin.RequestDuel(challengerName) (Retail, Wrath, Mists, Era, Anniversary)
 
 Stores the incoming request (shared with `AcceptDuel`) and fires
 `DUEL_REQUESTED(challengerName)`. `CancelDuel` declines it and fires
@@ -40,7 +46,7 @@ only; it does not start a trade or fire an event.
 The original `Blizzard_SecureTransferUI` test supplies distinct partners and
 warning values. This does not establish native defaults.
 
-## Instance countdowns (Retail and WoW Forever)
+## Instance countdowns (all clients)
 
 Countdowns run on the simulator clock (`A_Admin.SetManualClock` /
 `A_Admin.AdvanceTime`). An expired or absent countdown reads `0`.
@@ -60,4 +66,4 @@ lock), `false` fires `INSTANCE_LOCK_WARNING`. `nil` seconds clears the lock and
 fires `INSTANCE_LOCK_STOP`. Answers `GetInstanceLockTimeRemaining()`
 (`timeLeft, extending, #encounters, #killed`) and
 `GetInstanceLockTimeRemainingEncounter(index)` (`name, texture, killed,
-ineligible`; nothing outside the list).
+ineligible`; nothing outside the list). `RespondInstanceLock(accept)` ends the lock question.

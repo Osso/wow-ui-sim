@@ -5,7 +5,7 @@
 #![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 
 use crate::common::{self, item_use::take_used};
-use wow_ui_sim::c_api::container_purchase::{PurchaseComponent, PurchaseDetails, PurchaseRecord};
+use wow_ui_sim::c_api::container_purchase::PurchaseRecord;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 const HEARTHSTONE: &str = r#"
@@ -106,42 +106,22 @@ fn original_refund_popup_displays_distinct_cost_components() {
     env.exec(REFUND_POPUP).unwrap();
 }
 
+/// Two bag slots with a bought item each: money, a token count and a currency amount.
 fn supply_refund_prices(env: &WowLuaEnv) {
+    env.exec("A_Admin.ClearBags(); for slot = 1, 2 do A_Admin.AddBagItem(0, slot, 6948, 1) end")
+        .unwrap();
     let mut sim = env.state().borrow_mut();
-    sim.player.present = true;
-    let input = &mut sim.purchase_inputs;
-    input.inventory_count = 40;
-    input.carried_count = 2;
-    for (slot, money, count, currency, item_id) in [
-        (35, 12345, 7, "Copper Coupon", 2840),
-        (36, 67890, 3, "Silver Coupon", 159),
-    ] {
-        let id = slot as u64;
-        input.inventory.insert(slot, id);
-        input.records.insert(
-            id,
-            PurchaseRecord {
-                money,
-                item_quantities: [0, count, 0, 0, 0],
-                currency_quantities: [0, 0, count + 1, 0, 0],
-                ..Default::default()
-            },
-        );
-        input.details.insert(id, refund_details(item_id, currency));
+    for (slot, money, count, item_id) in [(1, 12345, 7, 2840), (2, 67890, 3, 159)] {
+        let id = slot as u64 + 34;
+        sim.bag_items.get_mut(&(0, slot)).unwrap().owned_identity = Some(id);
+        let record = PurchaseRecord {
+            money,
+            items: vec![(item_id, count)],
+            currencies: vec![(1792, count + 1)],
+            ..Default::default()
+        };
+        sim.purchase_inputs.records.insert(id, record);
     }
-}
-
-fn refund_details(item_id: u32, currency: &str) -> PurchaseDetails {
-    let mut details = PurchaseDetails::default();
-    details.items[1] = Some(PurchaseComponent {
-        icon_file_id: None,
-        text: format!("item:{item_id}"),
-    });
-    details.currencies[2] = Some(PurchaseComponent {
-        icon_file_id: Some(134400),
-        text: currency.into(),
-    });
-    details
 }
 
 const REFUND_POPUP: &str = r#"
@@ -149,11 +129,11 @@ const REFUND_POPUP: &str = r#"
     hooksecurefunc('StaticPopup_Show', function(dialog, text)
         if dialog == 'CONFIRM_REFUND_TOKEN_ITEM' then observed = text end
     end)
-    A_Admin.ClearBags()
+    local name = C_CurrencyInfo.GetCurrencyInfo(1792).name
     local button = ContainerFrame1:AcquireNewItemButton()
-    for slot, row in ipairs({{12345, 7, 'item:2840', 'Copper Coupon'}, {67890, 3, 'item:159', 'Silver Coupon'}}) do
-        local money, count, hyperlink, name = unpack(row)
-        A_Admin.AddBagItem(0, slot, 6948, 1)
+    for slot, row in ipairs({{12345, 7, 2840}, {67890, 3, 159}}) do
+        local money, count, item = unpack(row)
+        local hyperlink = select(2, C_Item.GetItemInfo(item))
         button:SetID(slot); button:SetBagID(0)
         observed = nil
         assert(ContainerFrame_GetExtendedPriceString(button, false))

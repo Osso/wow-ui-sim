@@ -4,7 +4,7 @@ Portrait setters apply art for a unit identity or a creature display ID. See [Lu
 
 ## What it must do
 
-- [ ] **INFERRED:** Retail and Forever use the supplied texture for the resolved unit GUID. A portrait refresh must replace the previous image when that observation changes.
+- [ ] **INFERRED:** Every client uses the supplied texture for the resolved unit GUID. A portrait refresh must replace the previous image when that observation changes.
 - [ ] **INFERRED:** `SetPortraitTextureFromCreatureDisplayID` uses supplied art for the display ID, independently of unit identity. An unobserved display uses the existing question-mark art. The caller still controls whether to flip the texture.
 - [ ] **INFERRED:** Without supplied unit art, preserve the simulator's stock class badge for known player classes with class coordinates, and question-mark art otherwise. These are simulator placeholders, not evidence of native portrait data.
 

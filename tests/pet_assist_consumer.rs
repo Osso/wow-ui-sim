@@ -186,11 +186,6 @@ fn retail_pet_attack_resets_cursor_70688(env: &WowLuaEnv) {
     summon_combat_pet(env);
     env.exec(SLASH_HELPERS).unwrap();
     env.exec("A_Admin.SetTarget('Alpha', 63, 1, true); SetCursor('INSPECT_CURSOR')").unwrap();
-    {
-        let mut sim = env.state().borrow_mut();
-        sim.cursor_storage.presentation_refresh = true;
-        sim.cursor_storage.presentation_notifications = true;
-    }
     env.exec("cursorCount = 0; local f = CreateFrame('Frame'); f:RegisterEvent('CURSOR_CHANGED'); f:SetScript('OnEvent', function() cursorCount = cursorCount + 1 end)").unwrap();
     env.exec("Lane72PetCommand('PET_ATTACK', '[@target]'); assert(cursorCount == 1)").unwrap();
     let previous = env.state().borrow().pet.order.clone();

@@ -1,6 +1,8 @@
 //! R88k.2 ordinary argument conversions. Secret access uses the VM's existing
 //! untainted-access policy, not a claim about unknown native policy writers.
+#[cfg(not(feature = "client-wrath"))]
 use super::container_purchase::USAGE;
+use crate::c_api::item_location::ItemSlot;
 use crate::lua_bridge::stack_val;
 use rilua::table_security::unwrap_secret;
 use rilua::vm::state::LuaState;
@@ -43,39 +45,49 @@ fn numeric(state: &LuaState, index: i32, min: f64, max: f64, usage: &str) -> Lua
     })
 }
 
-pub(super) type PurchaseSlot = (i32, i32, bool);
-
-fn read_slot(state: &LuaState, equipped_index: i32, usage: &str) -> LuaResult<PurchaseSlot> {
+#[cfg(not(feature = "client-wrath"))]
+fn read_slot(state: &LuaState, equipped_index: i32, usage: &str) -> LuaResult<ItemSlot> {
     let container = numeric(state, 1, f64::from(i32::MIN), f64::from(i32::MAX), usage)?;
-    let container = (container.trunc() as i32).wrapping_sub(1);
-    let slot = (numeric(state, 2, 0.0, f64::from(u32::MAX), usage)? - 1.0).trunc() as i64 as i32;
+    let slot = (numeric(state, 2, 0.0, f64::from(u32::MAX), usage)? - 1.0).trunc() as i64 + 1;
     let equipped = !matches!(
         required(state, equipped_index, usage)?,
         Val::Nil | Val::Bool(false)
     );
-    Ok((container, slot, equipped))
+    Ok(item_slot(container as i32, slot as i32, equipped))
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-pub(super) fn read_refund(state: &LuaState) -> LuaResult<PurchaseSlot> {
-    const USAGE: &str =
-        "Usage: C_Container.ContainerRefundItemPurchase(containerIndex, slotIndex [, isEquipped])";
-    let equipped = unwrap_secret(state, stack_val(state, 3))?;
+fn item_slot(container: i32, slot: i32, equipped: bool) -> ItemSlot {
+    if equipped {
+        ItemSlot::Equipment(slot)
+    } else {
+        ItemSlot::Bag(container, slot)
+    }
+}
+
+/// `isEquipped` can be absent; an equipped item needs no container.
+pub(crate) fn read_optional_equipped(
+    state: &LuaState,
+    equipped_index: i32,
+    usage: &str,
+) -> LuaResult<ItemSlot> {
+    let equipped = unwrap_secret(state, stack_val(state, equipped_index))?;
     let equipped = !matches!(equipped, Val::Nil | Val::Bool(false));
     let container = if equipped && matches!(stack_val(state, 1), Val::Nil) {
         0
     } else {
-        numeric(state, 1, f64::from(i32::MIN), f64::from(i32::MAX), USAGE)? as i32
+        numeric(state, 1, f64::from(i32::MIN), f64::from(i32::MAX), usage)? as i32
     };
-    let slot = numeric(state, 2, 1.0, f64::from(i32::MAX), USAGE)? as i32;
-    Ok((container.wrapping_sub(1), slot - 1, equipped))
+    let slot = numeric(state, 2, 1.0, f64::from(i32::MAX), usage)? as i32;
+    Ok(item_slot(container, slot, equipped))
 }
 
-pub(super) fn read(state: &LuaState) -> LuaResult<PurchaseSlot> {
+#[cfg(not(feature = "client-wrath"))]
+pub(super) fn read(state: &LuaState) -> LuaResult<ItemSlot> {
     read_slot(state, 3, USAGE)
 }
 
-pub(super) fn read_component(state: &LuaState, api: &str) -> LuaResult<(PurchaseSlot, usize)> {
+#[cfg(not(feature = "client-wrath"))]
+pub(super) fn read_component(state: &LuaState, api: &str) -> LuaResult<(ItemSlot, usize)> {
     let usage =
         format!("Usage: C_Container.{api}(containerIndex, slotIndex, itemIndex, isEquipped)");
     let slot = read_slot(state, 4, &usage)?;

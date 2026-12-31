@@ -1,6 +1,6 @@
 # Outdoor PvP wait time
 
-The original WorldMap zone timer reads supplied outdoor PvP timing state. Retail and PTR declare `C_PvP.GetOutdoorPvPWaitTime` in `Blizzard_APIDocumentationGenerated/PvpInfoDocumentation.lua:455`; Mists also declares it in that profile's pinned `PvpInfoDocumentation.lua:165`, so the shared producer is registered there.
+The original WorldMap zone timer reads supplied outdoor PvP timing state. Retail and PTR declare `C_PvP.GetOutdoorPvPWaitTime` in `Blizzard_APIDocumentationGenerated/PvpInfoDocumentation.lua:455`; Mists also declares it in that profile's pinned `PvpInfoDocumentation.lua:165`, so the shared producer is registered there. The Era capture has it too; only Wrath does not.
 
 ## What it must do
 

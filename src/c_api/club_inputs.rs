@@ -155,6 +155,7 @@ fn update_guild_roster(roster: &mut Vec<GuildMember>, previous: Option<&Member>,
         guid: member.guid.clone(),
         rank_index: member.guild_rank.unwrap_or(1),
         online: member.presence != 3 && member.presence != 0,
+        offline_hours: 0,
     };
     if let Some(existing) = roster.iter_mut().find(|entry| entry.name == previous_name) {
         *existing = entry;

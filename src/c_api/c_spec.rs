@@ -1,6 +1,8 @@
 //! C_SpecializationInfo implementation.
 
 use crate::lua_api::game_data::CastingState;
+#[cfg(feature = "client-mists")]
+use crate::lua_api::globals::real::mists_pet_specialization;
 use crate::lua_api::globals::real::specialization_helpers::push_specialization_identity;
 use crate::lua_api::globals::spellbook_data;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -965,6 +967,10 @@ fn c_spec_has_player_earned_a_talent_point(state: &mut LuaState) -> LuaResult<u3
 }
 
 fn c_spec_get_specialization(state: &mut LuaState) -> LuaResult<u32> {
+    #[cfg(feature = "client-mists")]
+    if mists_pet_specialization::is_pet_argument(state, 2) {
+        return mists_pet_specialization::push_learned(state);
+    }
     let active_spec_index = borrow_state(state)?.player.active_spec_index;
     state.push(Val::Num(active_spec_index as f64));
     Ok(1)
@@ -982,6 +988,14 @@ fn c_spec_get_specialization_info(state: &mut LuaState) -> LuaResult<u32> {
     #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
     if let Some(count) = super::classic_talents::spec_info::push_talent_tab(state)? {
         return Ok(count);
+    }
+    #[cfg(feature = "client-mists")]
+    if mists_pet_specialization::is_pet_argument(state, 3) {
+        let Some(spec) = mists_pet_specialization::requested(state) else {
+            return Ok(0);
+        };
+        push_specialization_info(state, spec);
+        return Ok(10);
     }
     let requested_index = match stack_val(state, 1) {
         Val::Num(n) => n as i32,
@@ -1198,6 +1212,10 @@ fn c_spec_get_specialization_mastery_spells(state: &mut LuaState) -> LuaResult<u
 }
 
 fn c_spec_set_specialization(state: &mut LuaState) -> LuaResult<u32> {
+    #[cfg(feature = "client-mists")]
+    if mists_pet_specialization::is_pet_argument(state, 2) {
+        return mists_pet_specialization::learn(state);
+    }
     let requested_index = match stack_val(state, 1) {
         Val::Num(n) => n as i32,
         _ => 0,

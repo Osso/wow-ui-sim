@@ -190,6 +190,25 @@ fn is_spell_in_range_requires_known_spell_and_visible_unit() {
     assert_eq!(result, 1);
 }
 
+/// Clean room answer 540, 5: without a unit it is the target, or the player with the self-cast key.
+#[test]
+#[cfg(not(modern_retail_api))]
+fn is_spell_in_range_without_a_unit_uses_the_unit_of_a_cast() {
+    let env = env();
+    env.exec(
+        r#"
+        SetModifiedClick("SELFCAST", "ALT")
+        assert(IsSpellInRange(19750) == nil, "no target")
+        A_Admin.SetAltKeyDown(true)
+        assert(IsSpellInRange(19750) == 1, "the player")
+        A_Admin.SetAltKeyDown(false)
+        TargetUnit("player")
+        assert(IsSpellInRange(19750) == 1, "the target")
+        "#,
+    )
+    .unwrap();
+}
+
 #[test]
 fn is_item_in_range_follows_unit_reachability() {
     let env = env();

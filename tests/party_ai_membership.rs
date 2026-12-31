@@ -3,7 +3,6 @@
 
 use rilua::LuaApiMut;
 use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::paths::default_blizzard_ui_addons_path;
 
 const FOLLOWER_DUNGEON: i32 = 31001;
 const ORDINARY_DUNGEON: i32 = 31002;
@@ -296,26 +295,6 @@ fn documented_secret_argument_authentication_preserves_caller_and_wrapper() {
     .expect("cached AllowedWhenUntainted contract; source stub currently lacks decoding");
 }
 
-fn load_cached_name_consumer(env: &WowLuaEnv) {
-    let path = default_blizzard_ui_addons_path()
-        .expect("active profile cache already synced; draft never syncs it")
-        .join("Blizzard_UnitFrame/Shared/CompactUnitFrame.lua");
-    let source = std::fs::read_to_string(&path)
-        .unwrap_or_else(|error| panic!("read unchanged cached caller {}: {error}", path.display()));
-    // Existing lfg_follower_instance.rs extraction pattern: exact contiguous globals.
-    // These two definitions have no required file-local captures on selected path.
-    for declaration in [
-        "function CompactUnitFrame_IsTapDenied(frame)",
-        "function CompactUnitFrame_UpdateName(frame)",
-    ] {
-        let start = source.find(declaration).expect("cached declaration");
-        let tail = &source[start..];
-        let end = tail.find("\nend").expect("top-level terminator") + "\nend".len();
-        env.exec(&tail[..end])
-            .expect("unchanged cached function definition");
-    }
-}
-
 fn assert_rendered_name(env: &WowLuaEnv, unit: &str, prefixed: bool) {
     env.exec(&format!(
         "PartyAINameFrame.unit = {unit:?}; PartyAINameFrame.displayedUnit = {unit:?}; \
@@ -338,7 +317,7 @@ fn assert_rendered_name(env: &WowLuaEnv, unit: &str, prefixed: bool) {
 #[test]
 fn cached_name_consumer_uses_real_ai_query_and_live_membership() {
     let env = fixture();
-    load_cached_name_consumer(&env);
+    crate::common::unit_name_consumer::load(&env);
     env.exec(
         r#"
         assert(C_PartyInfo.IsPartyWalkIn() == false, 'existing inert control, not override')

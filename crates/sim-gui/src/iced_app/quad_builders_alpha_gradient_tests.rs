@@ -1,5 +1,5 @@
 use super::*;
-use wow_ui_sim::render::QuadVertex;
+use crate::render::QuadVertex;
 
 fn render_gradient_frame(frame: &wow_ui_sim::widget::Frame) -> QuadBatch {
     let mut batch = QuadBatch::new();

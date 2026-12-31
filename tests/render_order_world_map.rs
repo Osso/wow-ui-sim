@@ -11,9 +11,9 @@ mod selected_game_ui;
 use render_order_support::*;
 #[cfg(not(feature = "client-wrath"))]
 use sim_gui::iced_app::compute_frame_rect;
+use sim_gui::render::headless::render_batches_to_images;
 #[cfg(not(feature = "client-wrath"))]
 use std::collections::HashSet;
-use wow_ui_sim::render::headless::render_batches_to_images;
 #[cfg(not(feature = "client-wrath"))]
 use wow_ui_sim::screen::ScreenKind;
 #[cfg(feature = "client-wowforever")]
@@ -57,7 +57,7 @@ fn forever_world_map_art_draws_above_overscroll_background() {
 
 #[cfg(feature = "client-wowforever")]
 fn assert_map_tile_paints_over_background(
-    batch: &wow_ui_sim::render::QuadBatch,
+    batch: &sim_gui::render::QuadBatch,
     file_id: u32,
     rect: (f32, f32, f32, f32),
 ) {
@@ -104,7 +104,7 @@ fn assert_map_tile_quad_bounds(bounds: (f32, f32, f32, f32), rect: (f32, f32, f3
 
 /// The path and the bounds of each texture that touches the strip.
 fn textures_in_strip(
-    batch: &wow_ui_sim::render::QuadBatch,
+    batch: &sim_gui::render::QuadBatch,
     (x, y, width, height): (u32, u32, u32, u32),
 ) -> Vec<(&str, (f32, f32, f32, f32))> {
     let strip = (x as f32, y as f32, width as f32, height as f32);

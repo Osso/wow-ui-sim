@@ -103,10 +103,9 @@ pub(crate) fn register_c_container(state: &mut LuaState) -> LuaResult<()> {
     register_container_query_methods(state, table_ref)?;
     register_cleanup_and_search_methods(state, table_ref)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    {
-        register_bank_sorts(state, table_ref)?;
-        crate::c_api::container_purchase::register(state, table_ref)?;
-    }
+    register_bank_sorts(state, table_ref)?;
+    #[cfg(not(feature = "client-wrath"))]
+    crate::c_api::container_purchase::register(state, table_ref)?;
     #[cfg(not(feature = "client-wrath"))]
     table_set_rust_fn_static(
         state,

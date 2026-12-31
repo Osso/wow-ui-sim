@@ -87,15 +87,14 @@ struct RowInfo {
 
 fn joined_info(number: usize, channel: &ChatChannel) -> RowInfo {
     const CUSTOM: i32 = 1; // ChatConstantsDocumentation.lua:48.
-    // Wrath ChannelFrame.lua offers the custom-channel menu only for this category.
-    let ungrouped = match cfg!(feature = "client-wrath") {
-        true => "CHANNEL_CATEGORY_CUSTOM",
-        false => "",
-    };
+    // The stock ChannelList.lua of every client offers the owner menu only for the custom
+    // category. INFERRED: a channel with an owner is a custom one.
     let category = if channel.display_group_type.is_some() {
         "CHANNEL_CATEGORY_GROUP"
+    } else if channel.owner.is_some() {
+        "CHANNEL_CATEGORY_CUSTOM"
     } else {
-        ungrouped
+        ""
     };
     let count = channel
         .display_count_override

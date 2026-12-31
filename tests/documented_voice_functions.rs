@@ -1,9 +1,5 @@
 //! Documented voice functions that the stock channel and accessibility code calls.
-#![cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-))]
+#![cfg(not(feature = "client-wrath"))]
 
 use wow_ui_sim::c_api::c_voice_chat_channels::{VoiceChannel, VoiceMember};
 use wow_ui_sim::lua_api::WowLuaEnv;

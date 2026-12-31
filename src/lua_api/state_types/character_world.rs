@@ -288,7 +288,6 @@ pub struct MovementState {
     pub steering: bool,
     /// Held descent input, independent of whether it produces movement.
     pub descending: bool,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wrath"))]
     pub walking: bool,
     pub sitting: bool,
     pub mounted: bool,
@@ -321,21 +320,17 @@ impl MovementState {
 }
 
 /// Simulator-assumed speed capabilities, in yards per second.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[derive(Debug, Clone)]
 pub struct MovementSpeeds {
-    #[cfg(feature = "retail-12-1-5")]
     pub walk: f64,
     pub run: f64,
     pub flight: f64,
     pub swim: f64,
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 impl Default for MovementSpeeds {
     fn default() -> Self {
         Self {
-            #[cfg(feature = "retail-12-1-5")]
             walk: 2.5, // VERIFIED (R88h229, Retail 70688 movement initializer).
             run: 7.0,
             flight: 7.0,
@@ -377,6 +372,11 @@ pub struct PlayerState {
     pub stagger_amount: f64,
     pub class_index: i32,
     pub race_index: usize,
+    /// The faction that a player of a neutral race joined.
+    pub joined_faction: Option<&'static str>,
+    /// `sun` or `moon`: where the balance energy of a druid goes. `None`: not yet decided.
+    #[cfg(feature = "client-mists")]
+    pub eclipse_direction: Option<&'static str>,
     /// Server-provided eligibility to enter the alternate leveling timeline.
     pub chromie_time_eligible: bool,
     /// Current display race override; absence means the character's native race.
@@ -430,7 +430,6 @@ pub struct PlayerState {
     pub honor_level: i32,
     pub buffs: Vec<AuraInfo>,
     pub movement: MovementState,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub movement_speeds: MovementSpeeds,
     /// Explicit player orientation in radians; unknown initially by simulator policy.
     pub facing: Option<f64>,
@@ -507,6 +506,17 @@ pub struct PlayerState {
 pub const DEFAULT_REALM_NAME: &str = "SimRealm";
 
 impl PlayerState {
+    /// `Alliance`, `Horde`, or `Neutral` for a neutral race before the choice.
+    pub(crate) fn faction(&self) -> &'static str {
+        let race = crate::lua_api::game_data::RACE_DATA.get(self.race_index);
+        let native = race.map_or("Alliance", |&(_, _, faction)| faction);
+        self.joined_faction.unwrap_or(native)
+    }
+
+    pub(crate) fn is_horde(&self) -> bool {
+        self.faction() == "Horde"
+    }
+
     pub(crate) fn realm_or_default(&self) -> &str {
         self.realm_name.as_deref().unwrap_or(DEFAULT_REALM_NAME)
     }
@@ -819,10 +829,6 @@ pub struct WorldState {
     pub selected_dungeon_difficulty: Option<i32>,
     pub selected_raid_difficulty: Option<i32>,
     pub selected_legacy_raid_difficulty: Option<i32>,
-    #[cfg(feature = "client-wowforever")]
-    pub pending_raid_difficulty: Option<(i32, bool)>,
-    #[cfg(feature = "client-wowforever")]
-    pub pending_legacy_raid_difficulty: Option<(i32, bool)>,
     pub instance_reset_requests: u64,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub last_toy_use_request: Option<u32>,
@@ -873,6 +879,9 @@ pub struct WorldState {
     /// Zero-based active-player rank into the existing guild_ranks rights cache.
     pub guild_player_rank: usize,
     pub guild_name: Option<String>,
+    /// The guild must take a new name (`A_Admin.SetGuildRenameRequired`).
+    #[cfg(community_api)]
+    pub guild_rename_required: bool,
     /// Proposed name of the locally purchased guild charter.
     pub guild_charter_name: Option<String>,
     pub guild_rank: Option<String>,
@@ -974,6 +983,8 @@ pub struct WorldState {
     /// Guild long-form info / description text editable by officers via
     /// `C_GuildInfo.SetInfoText`. Drives `C_GuildInfo.GetInfoText()`.
     pub guild_info_text: String,
+    /// Column of the last `SortGuildRoster` and whether the order is reversed.
+    pub guild_roster_sort: Option<(String, bool)>,
     /// Member notes by name; a member without an entry has empty notes.
     pub guild_member_notes: HashMap<String, GuildMemberNotes>,
     /// Active weekly guild challenges. Drives `GetNumGuildChallenges()` /
@@ -1046,6 +1057,9 @@ pub struct GuildMember {
     pub guid: Option<String>,
     pub rank_index: i32,
     pub online: bool,
+    /// Hours since the last logout of an offline member.
+    #[serde(default)]
+    pub offline_hours: u32,
 }
 
 #[derive(Debug, Clone, Default)]

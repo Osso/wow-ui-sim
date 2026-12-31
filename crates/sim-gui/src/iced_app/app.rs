@@ -10,6 +10,7 @@ use std::rc::Rc;
 use tokio::sync::mpsc;
 use tokio::sync::oneshot;
 
+use crate::render::{GlyphAtlas, WowFontSystem};
 use debug_server::ScreenshotData;
 #[cfg(target_os = "linux")]
 use iced_layout_inspector::server as debug_server;
@@ -17,7 +18,6 @@ use iced_layout_inspector::server as debug_server;
 use wow_ui_sim::inspector_server_stub as debug_server;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_server;
-use wow_ui_sim::render::{GlyphAtlas, WowFontSystem};
 use wow_ui_sim::saved_variables::SavedVariablesManager;
 use wow_ui_sim::texture::TextureManager;
 use wow_ui_sim::widget::{Frame, WidgetType};
@@ -160,15 +160,14 @@ pub struct App {
     /// Draw green anchor points on all frames when true.
     pub(crate) debug_anchors: bool,
     /// Cached merged quad batch (all strata combined), used by draw().
-    pub(crate) cached_quads: RefCell<Option<(Size, std::sync::Arc<wow_ui_sim::render::QuadBatch>)>>,
+    pub(crate) cached_quads: RefCell<Option<(Size, std::sync::Arc<crate::render::QuadBatch>)>>,
     /// Per-strata cached quad batches. Index = FrameStrata::as_index().
     pub(crate) cached_strata_quads: RefCell<
-        [Option<std::sync::Arc<wow_ui_sim::render::QuadBatch>>;
-            wow_ui_sim::widget::FrameStrata::COUNT],
+        [Option<std::sync::Arc<crate::render::QuadBatch>>; wow_ui_sim::widget::FrameStrata::COUNT],
     >,
     /// Per-strata per-frame quad snapshots for incremental strata rebuild.
     pub(crate) cached_frame_snapshots: RefCell<
-        [Option<std::collections::HashMap<u64, wow_ui_sim::render::FrameQuadSnapshot>>;
+        [Option<std::collections::HashMap<u64, crate::render::FrameQuadSnapshot>>;
             wow_ui_sim::widget::FrameStrata::COUNT],
     >,
     /// Dirty frame IDs from the last timer tick. `None` means full rebuild needed.
@@ -187,12 +186,12 @@ pub struct App {
     pub(crate) pending_texture_path_set: RefCell<FxHashSet<String>>,
     /// Per-strata pending requests keyed by normalized texture path.
     pub(crate) strata_pending_texture_requests: RefCell<
-        [FxHashMap<String, Vec<wow_ui_sim::render::TextureRequest>>;
+        [FxHashMap<String, Vec<crate::render::TextureRequest>>;
             wow_ui_sim::widget::FrameStrata::COUNT],
     >,
     /// Aggregated pending requests keyed by normalized texture path.
     pub(crate) pending_texture_requests_by_path:
-        RefCell<FxHashMap<String, Vec<wow_ui_sim::render::TextureRequest>>>,
+        RefCell<FxHashMap<String, Vec<crate::render::TextureRequest>>>,
     /// Paths known-ready in GPU atlas from prior successful request handles.
     pub(crate) ready_texture_path_cache: RefCell<FxHashSet<String>>,
     /// Strata rebuilt or reset since an idle-tick texture warmup last found all

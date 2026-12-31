@@ -1,4 +1,4 @@
-//! INFERRED Retail, Forever and Wrath raid assignments for slash commands and unit menus.
+//! INFERRED raid assignments for slash commands and unit menus.
 use super::{active_group_member_index, canonical_unit, is_raid_group, set_global};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};

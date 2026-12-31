@@ -291,6 +291,13 @@ pub(super) fn get_current_map_area_id(state: &mut LuaState) -> LuaResult<u32> {
     Ok(push_numbers(state, &[f64::from(area_id)]))
 }
 
+/// The size factor of the landmarks on the battlefield minimap. INFERRED: 1, so a landmark has the
+/// stock size; the factor of each battlefield map is UNKNOWN.
+pub(super) fn get_battlefield_map_icon_scale(state: &mut LuaState) -> LuaResult<u32> {
+    state.push(Val::Num(1.0));
+    Ok(1)
+}
+
 /// `GetMapInfo()`: tile folder and texture height; nothing for the world and cosmic maps.
 pub(super) fn get_map_info(state: &mut LuaState) -> LuaResult<u32> {
     let Some(map) = shown_map(selected_map(state)?) else {

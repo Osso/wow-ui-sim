@@ -3,7 +3,6 @@
 //!
 //! | Function            | SimState flag           | Event                 |
 //! |---------------------|-------------------------|-----------------------|
-//! | CloseBankFrame      | bank_frame_open         | BANKFRAME_CLOSED      |
 //! | CloseGuildBankFrame | guild_bank_frame_open   | GUILDBANKFRAME_CLOSED |
 //! | CloseMerchant       | merchant_frame_open     | MERCHANT_CLOSED       |
 //! | CloseTabardCreation | tabard_frame_open       | see the function      |
@@ -11,6 +10,7 @@
 //! | CloseSocketInfo     | socket_frame_open       | SOCKET_INFO_CLOSE     |
 //! | CloseLoot           | loot_frame_open         | LOOT_CLOSED           |
 //! | CloseGuildRegistrar | guild_registrar_open    | PETITION_CLOSED       |
+//! `CloseBankFrame` is classic-only and lives in `real::classic_bank`.
 //! `ClosePetStables` is a classic-only wrapper for the `C_StableInfo` model.
 //!
 //! `CloseMail` is handled by `mail_verbs.rs` since it belongs to the mail
@@ -21,9 +21,8 @@
 //! that calls the verb again therefore sends nothing.
 //!
 //! INFERRED: nothing in the model sets the trainer, socket, registrar or pet
-//! stable flags, or the bank flag on the modern clients, so each of those calls
-//! queues one event. The classic bank is modelled (`real::classic_bank`), and on
-//! Wrath `real::wrath_item_socketing` replaces `CloseSocketInfo`.
+//! stable flags, so each of those calls queues one event. On Wrath
+//! `real::wrath_item_socketing` replaces `CloseSocketInfo`.
 //!
 //! Registered from `register_tail_globals` after `missing_surface`.
 
@@ -57,15 +56,6 @@ macro_rules! define_queued_close_verb {
     };
 }
 
-define_queued_close_verb!(close_modern_bank_frame, bank_frame_open, "BANKFRAME_CLOSED");
-
-/// The classic bank opens in the model, so its close verb acts at the call.
-fn close_bank_frame(state: &mut LuaState) -> LuaResult<u32> {
-    if crate::lua_api::state::classic_bag_layout::layout().is_some() {
-        return super::real::classic_bank::close_bank_frame(state);
-    }
-    close_modern_bank_frame(state)
-}
 define_close_verb!(
     close_guild_bank_frame,
     guild_bank_frame_open,
@@ -141,7 +131,14 @@ fn close_loot(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
-    LuaApiMut::register_function(lua, "CloseBankFrame", close_bank_frame)?;
+    // The modern clients have only `C_Bank.CloseBankFrame`.
+    if crate::lua_api::state::classic_bag_layout::layout().is_some() {
+        LuaApiMut::register_function(
+            lua,
+            "CloseBankFrame",
+            super::real::classic_bank::close_bank_frame,
+        )?;
+    }
     LuaApiMut::register_function(lua, "CloseGuildBankFrame", close_guild_bank_frame)?;
     LuaApiMut::register_function(lua, "CloseMerchant", close_merchant)?;
     LuaApiMut::register_function(lua, "CloseTabardCreation", close_tabard_creation)?;
@@ -151,6 +148,10 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     }
     LuaApiMut::register_function(lua, "CloseLoot", close_loot)?;
     LuaApiMut::register_function(lua, "CloseGuildRegistrar", close_guild_registrar)?;
+    // `GuildRegistrarFrame.xml` of the classic clients. VERIFIED (captures): Mists, Era and
+    // Anniversary have the name, Retail and Forever do not.
+    #[cfg(classic_client_api)]
+    LuaApiMut::register_function(lua, "ClosePetitionRegistrar", close_guild_registrar)?;
     #[cfg(not(any(feature = "client-retail", feature = "client-ptr")))]
     LuaApiMut::register_function(
         lua,

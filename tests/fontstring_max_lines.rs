@@ -3,14 +3,14 @@
 #![cfg(feature = "gui")]
 
 use sim_gui::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
+use sim_gui::render::glyph::GlyphAtlas;
+use sim_gui::render::shader::GLYPH_ATLAS_TEX_INDEX;
 use std::cell::RefCell;
 use std::collections::BTreeSet;
 use std::rc::Rc;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::render::font::{LineRule, TextFace, WowFontSystem};
-use wow_ui_sim::render::glyph::GlyphAtlas;
 use wow_ui_sim::render::inline_markup::WindowShape;
-use wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX;
 use wow_ui_sim::render::single_line::{Line, drawn_line};
 use wow_ui_sim::widget::TextOutline;
 

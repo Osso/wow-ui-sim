@@ -8,7 +8,7 @@
 //! | ToggleCharacter     | Character      |
 //! | ToggleSpellBook     | SpellBook      |
 //! | ToggleTalentFrame   | Talent         |
-//! | ToggleQuestLog      | QuestLog       |
+//! | ToggleQuestLog      | QuestLog (not Wrath) |
 //! | ToggleWorldMap      | WorldMap       |
 //! | ToggleFriendsFrame  | Friends        |
 //! | ToggleGuildFrame    | Guild          |
@@ -310,6 +310,7 @@ fn toggle_encounter_journal(state: &mut LuaState) -> LuaResult<u32> {
         "EncounterJournal",
     )
 }
+#[cfg(not(feature = "client-wrath"))]
 define_toggle!(toggle_quest_log, "QuestLog", "QuestLogFrame");
 define_toggle!(toggle_world_map, "WorldMap", "WorldMapFrame");
 define_toggle!(toggle_friends_frame, "Friends", "FriendsFrame");
@@ -345,6 +346,8 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "ToggleCharacter", toggle_character)?;
     LuaApiMut::register_function(lua, "ToggleSpellBook", toggle_spell_book)?;
     LuaApiMut::register_function(lua, "ToggleTalentFrame", toggle_talent_frame)?;
+    // Wrath opens the quest log with `ToggleFrame(QuestLogFrame)`.
+    #[cfg(not(feature = "client-wrath"))]
     LuaApiMut::register_function(lua, "ToggleQuestLog", toggle_quest_log)?;
     LuaApiMut::register_function(lua, "ToggleWorldMap", toggle_world_map)?;
     LuaApiMut::register_function(lua, "ToggleFriendsFrame", toggle_friends_frame)?;

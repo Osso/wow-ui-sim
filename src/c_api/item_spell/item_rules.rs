@@ -1,14 +1,22 @@
-//! Retail, PTR and Forever: uniqueness of an item, and the set or the spell that its effects give.
+//! Uniqueness of an item on every client but Wrath; on Retail, PTR and Forever also the set or the
+//! spell that its effects give.
 
+#[cfg(modern_retail_api)]
 use super::c_item::{DEFAULT_LINK_FIELDS, item_link_with_fields};
+#[cfg(modern_retail_api)]
 use super::item_effects::effects_of;
 use crate::lua_api::methods::{borrow_state, create_string};
-use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
+#[cfg(modern_retail_api)]
+use crate::lua_bridge::FromStack;
+use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val, runtime_error};
-use sim_data_profile::item_rules::{LIMIT_CATEGORIES, TRANSMOG_SET_SPELLS, UNIQUE_ITEMS};
+#[cfg(modern_retail_api)]
+use sim_data_profile::item_rules::TRANSMOG_SET_SPELLS;
+use sim_data_profile::item_rules::{LIMIT_CATEGORIES, UNIQUE_ITEMS};
 
 /// `ItemEffect.TriggerType` of each item in the slots for equipable spells.
+#[cfg(modern_retail_api)]
 const EQUIPABLE_SPELL_TRIGGER: i32 = 9;
 
 type LimitCategory = (u32, i32, &'static str);
@@ -17,11 +25,14 @@ pub(super) fn register(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResu
     let functions: &[(&str, rilua::RustFn)] = &[
         ("GetItemUniqueness", get_item_uniqueness),
         ("GetItemUniquenessByID", get_item_uniqueness_by_id),
+        #[cfg(modern_retail_api)]
         (
             "GetFirstTriggeredSpellForItem",
             get_first_triggered_spell_for_item,
         ),
+        #[cfg(modern_retail_api)]
         ("GetItemLearnTransmogSet", get_item_learn_transmog_set),
+        #[cfg(modern_retail_api)]
         ("GetDelvePreviewItemLink", get_delve_preview_item_link),
     ];
     for &(name, function) in functions {
@@ -85,6 +96,7 @@ fn get_item_uniqueness_by_id(state: &mut LuaState) -> LuaResult<u32> {
 /// VERIFIED (508-A): the first nonzero spell of an effect of one type. INFERRED: the type is the
 /// one that all items for the equipable spell slots have. No bonus list adds such an effect here,
 /// so the quality changes nothing.
+#[cfg(modern_retail_api)]
 fn get_first_triggered_spell_for_item(state: &mut LuaState) -> LuaResult<u32> {
     let item = u32::from_stack(state, 1)?;
     i32::from_stack(state, 2)?;
@@ -98,6 +110,7 @@ fn get_first_triggered_spell_for_item(state: &mut LuaState) -> LuaResult<u32> {
 
 /// VERIFIED (508-A): the set comes from the effects of the item. INFERRED: a spell that the item
 /// casts or teaches has the effect "learn transmog set".
+#[cfg(modern_retail_api)]
 fn get_item_learn_transmog_set(state: &mut LuaState) -> LuaResult<u32> {
     let item = item_argument(state, "GetItemLearnTransmogSet")?;
     let set = effects_of(item)
@@ -113,6 +126,7 @@ fn get_item_learn_transmog_set(state: &mut LuaState) -> LuaResult<u32> {
 
 /// VERIFIED (508-A): a link that the client builds for the item and the context. INFERRED: the
 /// context is its field in the link. UNKNOWN: the bonus lists of a context, so the link has none.
+#[cfg(modern_retail_api)]
 fn get_delve_preview_item_link(state: &mut LuaState) -> LuaResult<u32> {
     const CONTEXT_FIELD: usize = 10;
     let item = u32::from_stack(state, 1)?;

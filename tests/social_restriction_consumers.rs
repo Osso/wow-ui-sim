@@ -116,7 +116,7 @@ fn original_communities_rename_alert_uses_supplied_requirement() {
         assert(IsGuildLeader(), 'guild fixture')
         for _, required in ipairs({false, true, false}) do
             CommunitiesFrame:Hide()
-            A_Admin.SetGlobalObservations(string.format('{"guildRenameRequired":%s}', tostring(required)))
+            A_Admin.SetGuildRenameRequired(required)
             CommunitiesFrame:Show()
             CommunitiesFrame:SelectClub(nil)
             local guildID = C_Club.GetGuildClubId()

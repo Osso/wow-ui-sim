@@ -1,5 +1,5 @@
 //! Vehicle seat and seat-indicator model. Retail/Forever UnitDocumentation declare
-//! byte-identical blocks; the original consumer is
+//! byte-identical blocks, and the classic captures list the same names; the original consumer is
 //! Blizzard_UIPanels_Game/Shared/VehicleSeatIndicator.lua (SetupVehicle, Update, OnClick).
 //! Host inputs: `A_Admin.SetVehicleUIIndicator` (indicator art/layout) and
 //! `A_Admin.EnterVehicle` (seats, the player's seat and the UNIT_ENTERED_VEHICLE payload).
@@ -27,9 +27,9 @@ pub struct VehicleSeat {
     pub occupant: Option<(String, String)>,
     pub ejectable: bool,
     pub can_switch: bool,
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(not(feature = "client-wowforever"))]
     next_seat: Option<usize>,
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(not(feature = "client-wowforever"))]
     previous_seat: Option<usize>,
 }
 
@@ -76,7 +76,7 @@ impl VehicleSeatState {
 }
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
-    let functions: [(&str, rilua::vm::closure::RustFn); 12] = [
+    let functions: [(&str, rilua::vm::closure::RustFn); 11] = [
         ("UnitVehicleSeatCount", unit_vehicle_seat_count),
         ("UnitVehicleSeatInfo", unit_vehicle_seat_info),
         ("GetVehicleUIIndicator", get_vehicle_ui_indicator),
@@ -91,22 +91,24 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
             "UnitInVehicleHidesPetFrame",
             unit_in_vehicle_hides_pet_frame,
         ),
-        (
-            "PlayerVehicleHasComboPoints",
-            player_vehicle_has_combo_points,
-        ),
     ];
     for (name, function) in functions {
         LuaApiMut::register_function(lua, name, function)?;
     }
+    #[cfg(modern_retail_api)]
+    LuaApiMut::register_function(
+        lua,
+        "PlayerVehicleHasComboPoints",
+        player_vehicle_has_combo_points,
+    )?;
     pitch::register(lua)?;
-    #[cfg(feature = "retail-12-1-5")]
-    register_retail_bindings(lua)?;
+    #[cfg(not(feature = "client-wowforever"))]
+    register_seat_bindings(lua)?;
     Ok(())
 }
 
-#[cfg(feature = "retail-12-1-5")]
-fn register_retail_bindings(lua: &mut rilua::Lua) -> LuaResult<()> {
+#[cfg(not(feature = "client-wowforever"))]
+fn register_seat_bindings(lua: &mut rilua::Lua) -> LuaResult<()> {
     // VERIFIED (R88h229, Retail 70688): these request forward and reverse, respectively.
     LuaApiMut::register_function(lua, "VehicleNextSeat", |state| {
         apply_supplied_seat_change(state, |current| current.next_seat)
@@ -249,7 +251,7 @@ fn unit_switch_to_vehicle_seat(state: &mut LuaState) -> LuaResult<u32> {
     change_player_seat(state, seat)
 }
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(not(feature = "client-wowforever"))]
 fn apply_supplied_seat_change(
     state: &mut LuaState,
     destination: impl FnOnce(&VehicleSeat) -> Option<usize>,
@@ -333,6 +335,7 @@ fn unit_in_vehicle_hides_pet_frame(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// Consumer: ClassResourceBarMixin:Setup shows the combo bar from this while in a vehicle.
+#[cfg(modern_retail_api)]
 fn player_vehicle_has_combo_points(state: &mut LuaState) -> LuaResult<u32> {
     push_player_vehicle_flag(state, true, |sim| sim.vehicle_seats.has_combo_points)
 }

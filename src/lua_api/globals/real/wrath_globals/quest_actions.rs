@@ -79,16 +79,3 @@ pub(super) fn get_quest_watch_index(state: &mut LuaState) -> LuaResult<u32> {
     };
     push_number(state, (position + 1) as f64)
 }
-
-/// Move one watch to another position. Positions start at 1.
-pub(super) fn shift_quest_watches(state: &mut LuaState) -> LuaResult<u32> {
-    let from = row_argument(state, 1)?.wrapping_sub(1);
-    let to = row_argument(state, 2)?.wrapping_sub(1);
-    let mut sim = borrow_state_mut(state)?;
-    let watches = &mut sim.quest_log_entries.manual_watch_ids;
-    if from < watches.len() && to < watches.len() {
-        let moved = watches.remove(from);
-        watches.insert(to, moved);
-    }
-    Ok(0)
-}

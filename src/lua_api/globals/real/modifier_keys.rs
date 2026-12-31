@@ -241,16 +241,15 @@ fn modified_click_binding(state: &mut LuaState, action: &str) -> LuaResult<Optio
     }
 }
 
+/// The keys of the named action, or any modifier without a name. VERIFIED on Mists (clean room
+/// answer 540, 4), INFERRED on Wrath.
 pub fn is_modified_click(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::methods::val_to_string;
     let action = val_to_string(state, crate::lua_bridge::stack_val(state, 1));
     let keys = borrow_state(state)?.modifier_keys;
-    let active = if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
-        keys.any_modifier()
-    } else if let Some(action) = action {
-        matches_modified_click(state, &action, keys)?
-    } else {
-        keys.any_modifier()
+    let active = match action {
+        Some(action) => matches_modified_click(state, &action, keys)?,
+        None => keys.any_modifier(),
     };
     state.push(Val::Bool(active));
     Ok(1)

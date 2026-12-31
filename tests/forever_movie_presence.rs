@@ -1,4 +1,8 @@
-#![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#![cfg(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    classic_client_api
+))]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 

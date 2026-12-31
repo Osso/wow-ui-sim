@@ -56,11 +56,7 @@ pub use crate::lua_api::state_types::data::pvp_fields::TrainingGroundKind;
 pub(crate) fn register_c_pvp_surface(state: &mut LuaState) -> LuaResult<()> {
     let ns = ensure_namespace(state, "C_PvP")?;
     register_supplied_pvp_inputs(state, ns)?;
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Mists {
-        battlefield_vehicles::register(state, ns)?;
-    }
     register_match_status(state, ns)?;
-    register_outdoor_wait_state(state, ns)?;
     war_mode::register(state, ns)?;
     catalog::register(state, ns)?;
     #[cfg(any(classic_client_api, feature = "client-wrath"))]
@@ -75,19 +71,6 @@ pub(crate) fn register_c_pvp_surface(state: &mut LuaState) -> LuaResult<()> {
     active_brawl::register(state, ns)?;
     register_patch_12_1_c_pvp_surface(state, ns)?;
     register_training_grounds(state, ns)
-}
-
-fn register_outdoor_wait_state(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::Ptr
-            | crate::client_profile::ClientProfile::WowForever
-            | crate::client_profile::ClientProfile::Mists
-    ) {
-        outdoor_wait_state::register(state, ns)?;
-    }
-    Ok(())
 }
 
 fn register_match_status(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
@@ -121,17 +104,23 @@ fn register_supplied_pvp_inputs(state: &mut LuaState, ns: GcRef<Table>) -> LuaRe
         rated_rewards::register_rated_queues(state, ns)?;
         // Mists PvpInfoDocumentation.lua:201; Era and Anniversary :210.
         reward_cache::register_random_bg(state, ns)?;
+        battlefield_vehicles::register(state, ns)?;
+        outdoor_wait_state::register(state, ns)?;
+        let poi = area_poi::is_subzone_pvp_poi;
+        table_set_rust_fn_static(state, ns, "IsSubZonePVPPOI", poi)?;
         #[cfg(classic_client_api)]
         reward_cache::register_classic_bg(state, ns)?;
     }
     register_match_observations(state, ns)?;
     #[cfg(not(feature = "client-wrath"))]
     pvp_flag::register(state, ns)?;
+    // VERIFIED: the Mists capture has no CanSurrenderArena.
+    if ACTIVE.shares_retail_12_api() || cfg!(vanilla_client_api) {
+        table_set_rust_fn_static(state, ns, "CanSurrenderArena", can_surrender_arena)?;
+    }
     if !ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
-    let poi = area_poi::is_subzone_pvp_poi;
-    crate::lua_bridge::table_set_rust_fn_static(state, ns, "IsSubZonePVPPOI", poi)?;
     battleground_enlistment::register(state, ns)?;
     rated_rewards::register(state, ns)?;
     rated_season::register(state, ns)?;
@@ -147,7 +136,6 @@ fn register_match_observations(state: &mut LuaState, ns: GcRef<Table>) -> LuaRes
     ) {
         return Ok(());
     }
-    battlefield_vehicles::register(state, ns)?;
     match_observations::register(state, ns)?;
     rated_rewards::register_additional(state, ns)
 }
@@ -226,8 +214,7 @@ fn register_patch_12_1_c_pvp_surface(state: &mut LuaState, ns: GcRef<Table>) -> 
         ns,
         "JoinRandomTrainingGroundBG",
         join_random_training_ground_bg,
-    )?;
-    table_set_rust_fn_static(state, ns, "CanSurrenderArena", can_surrender_arena)
+    )
 }
 
 /// Random training-ground queues occupy the single modeled battlefield slot,
@@ -271,7 +258,7 @@ fn can_surrender_arena(state: &mut LuaState) -> LuaResult<u32> {
 pub(crate) fn register_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
-    if !crate::client_profile::ACTIVE.shares_retail_12_api() {
+    if !crate::client_profile::ACTIVE.ships_api_documentation() {
         return Ok(builder);
     }
     builder

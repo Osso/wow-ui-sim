@@ -335,6 +335,14 @@ impl SimState {
         PROWL.contains(&spell_id) || source::is_form_spell(spell_id) || self.is_listed(spell_id)
     }
 
+    /// The server ends a mount for the form of a druid. INFERRED (clean room answer 540, 3): the
+    /// client itself neither dismounts nor refuses the cast.
+    pub(crate) fn form_ends_the_mount(&self, spell_id: u32) -> bool {
+        const DRUID: i32 = 11;
+        self.player.class_index == DRUID
+            && (PROWL.contains(&spell_id) || source::form_id(spell_id) != 0)
+    }
+
     /// A completed cast enters the form. The spell can be a lower rank, which is not on the
     /// stance bar. UNKNOWN: what the server does for an active spell. The simulator keeps it,
     /// with the same buff.

@@ -43,7 +43,7 @@ pub mod item_spec;
 pub mod item_spec_derive;
 mod item_type;
 pub(crate) use item_type::equip_location_token;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 mod item_rules;
 mod item_use;
 mod item_use_by_name;
@@ -63,14 +63,14 @@ pub(crate) use c_container::c_container_get_bag_name;
 pub(crate) use c_container::container_item_link;
 #[cfg(feature = "client-wowforever")]
 pub(crate) use c_container::{BAG_SLOT_FLAG_EXCLUDE_JUNK_SELL, bag_slot_flag_is_set};
-pub(crate) use c_container::{
-    c_container_get_container_item_cooldown, c_container_get_item_durability,
-    c_container_get_item_id, c_container_get_item_link, c_container_get_num_slots,
-};
 #[cfg(feature = "client-wrath")]
 pub(crate) use c_container::{
+    c_container_get_container_item_cooldown, c_container_get_item_durability,
     c_container_id_to_inventory_id, container_bag_item, container_item_look,
     is_container_slot_locked,
+};
+pub(crate) use c_container::{
+    c_container_get_item_id, c_container_get_item_link, c_container_get_num_slots,
 };
 pub(crate) use c_container::{has_modern_container_queries, is_filtered_by_search};
 #[cfg(feature = "client-wrath")]

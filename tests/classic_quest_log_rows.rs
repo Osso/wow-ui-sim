@@ -263,3 +263,111 @@ fn an_accepted_offer_of_the_catalogue_is_listed() {
     );
     run(&env, "ToggleQuestLog() assert(rowShown('Supply Run'))");
 }
+
+/// The timer window of Era and Anniversary, the tracker of Mists.
+#[test]
+fn a_timed_quest_shows_its_countdown() {
+    let env = classic_env();
+    run(&env, HELPERS);
+    // Mists has the timer window too, but shows the timers in the tracker.
+    let tracker = cfg!(feature = "client-mists");
+    run(&env, &format!("TRACKER_SHOWS_TIMERS = {tracker}"));
+    run(
+        &env,
+        r#"
+        A_Admin.SetManualClock(100)
+        assert(select('#', GetQuestTimers()) == 0 and GetQuestIndexForTimer(1) == 0)
+        A_Admin.SetQuestTimer(80001, 90)
+        A_Admin.AdvanceTime(30)
+        assert(GetQuestTimers() == 60 and GetQuestIndexForTimer(1) == 3)
+        SelectQuestLogEntry(3)
+        assert(GetQuestLogTimeLeft() == 60)
+        SelectQuestLogEntry(2)
+        assert(GetQuestLogTimeLeft() == nil)
+        if TRACKER_SHOWS_TIMERS then
+            WatchFrame_Update()
+            assert(WATCHFRAME_NUM_TIMERS == 1 and tracked(' - 1 Min'))
+        else
+            QuestTimerFrame:Update()
+            assert(QuestTimer1:IsVisible() and QuestTimer1Text:GetText() == '1 Min')
+            assert(not QuestTimer2:IsShown())
+            QuestTimer1:Click()
+            assert(QuestLogFrame:IsShown() and GetQuestLogSelection() == 3)
+        end
+        A_Admin.SetQuestTimer(80001, nil)
+        assert(select('#', GetQuestTimers()) == 0)
+        "#,
+    );
+}
+
+/// Mists: the context menu of a tracked quest moves it down.
+#[cfg(feature = "client-mists")]
+#[test]
+fn the_tracker_menu_changes_the_order_of_the_quests() {
+    let env = classic_env();
+    run(
+        &env,
+        r#"
+        A_Admin.SetManualClock(100)
+        WatchFrame_Update()
+        local link
+        for _, button in ipairs(WATCHFRAME_LINKBUTTONS) do
+            if button.type == 'QUEST' and button.index == 1 then link = button end
+        end
+        assert(link, 'the first tracked quest has a button')
+        assert(GetQuestIndexForWatch(1) == 2 and GetQuestIndexForWatch(2) == 3)
+        link:Click('RightButton')
+        A_Admin.AdvanceTime(.3)
+        local down
+        for _, row in ipairs({assert(Menu.GetManager():GetOpenMenu()):GetChildren()}) do
+            local label = row:IsVisible() and row.fontString and row.fontString:GetText()
+            if label == TRACKER_SORT_MANUAL_DOWN then down = row end
+        end
+        assert(down, 'the menu has the row')
+        down:Click()
+        assert(GetQuestIndexForWatch(1) == 3 and GetQuestIndexForWatch(2) == 2)
+        "#,
+    );
+}
+
+/// Clean-room answer 551.
+#[test]
+fn a_row_without_a_quest_has_the_quest_id_zero() {
+    let env = env_with_supplied_quest();
+    env.exec(
+        r#"
+        for _, row in ipairs({ 0, 1, GetNumQuestLogEntries() + 1 }) do
+            assert(select('#', GetQuestLogTitle(row)) == 17, row)
+            assert(select(8, GetQuestLogTitle(row)) == 0, row)
+        end
+        assert(select('#', GetQuestTagInfo(0)) == 0 and select('#', GetQuestTagInfo(4000000)) == 0)
+        for usage, call in pairs({
+            ['Usage: GetQuestLogTitle(index)'] = GetQuestLogTitle,
+            ['Usage: GetQuestTagInfo(questID)'] = GetQuestTagInfo,
+        }) do
+            for _, value in ipairs({ false, 'text', {} }) do
+                local ok, message = pcall(call, value or nil)
+                assert(not ok and message:find(usage, 1, true), message)
+            end
+        end
+    "#,
+    )
+    .expect("no quest is quest 0");
+}
+
+#[cfg(feature = "client-mists")]
+#[test]
+fn the_detail_window_opens_without_a_selected_quest() {
+    let env = classic_env();
+    env.exec(
+        r#"
+        SelectQuestLogEntry(0)
+        assert(GetQuestLogSelection() == 0)
+        ShowUIPanel(QuestLogDetailFrame)
+        assert(QuestLogDetailFrame:IsVisible() and QuestInfoTitleHeader:GetText() == '')
+        assert(not QuestInfoQuestType:IsShown())
+    "#,
+    )
+    .expect("the stock window opens");
+    assert_eq!(recorded_lua_errors(&env), Vec::<String>::new());
+}

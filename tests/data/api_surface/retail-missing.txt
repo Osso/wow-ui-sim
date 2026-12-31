@@ -154,16 +154,13 @@ C_UnitAurasPrivate.SetPrivateWarningTextFrame # not-yet
 C_VoiceChat.GetProcesses # not-yet
 C_VoiceChat.Logout # not-yet
 C_WorldSafeLocsUIInternal.GetWorldSafeLocs # not-yet
-CanCancelScene # not-yet
 CanGamePadControlCursor # not-yet
 CanInitiateWarGame # not-yet
 CanItemBeSocketedToArtifact # not-yet
 CanJoinBattlefieldAsGroup # not-yet
 CanSwitchVehicleSeats # not-yet
 CancelMasterLootRoll # not-yet
-CancelScene # not-yet
 CaseAccentInsensitiveParse # not-yet
-CenterCamera # intentionally-unsupported: 3D camera/model
 ChannelSetAllSilent # not-yet
 ChannelSetPartyMemberSilent # not-yet
 ClearAchievementSearchString # not-yet
@@ -187,8 +184,6 @@ EJ_GetInstanceForMap # not-yet
 EJ_GetMapEncounter # not-yet
 ExpandGuildTradeSkillHeader # not-yet
 ExpandWarGameHeader # not-yet
-FlipCameraYaw # intentionally-unsupported: 3D camera/model
-ForfeitDuel # not-yet
 GMEuropaBugsEnabled # not-yet
 GMEuropaComplaintsEnabled # not-yet
 GMEuropaSuggestionsEnabled # not-yet
@@ -210,7 +205,6 @@ GetActiveLevel # not-yet
 GetArchaeologyRaceInfoByID # not-yet
 GetAvailableLevel # not-yet
 GetBattlefieldMapIconScale # not-yet
-GetBattlefieldTeamInfo # not-yet
 GetBattlegroundPoints # not-yet
 GetBestFlexRaidChoice # not-yet
 GetCurrentEventID # not-yet
@@ -319,7 +313,6 @@ HandleAtlasMemberCommand # not-yet
 HasKey # not-yet
 HasLoadedCUFProfiles # not-yet
 HasWandEquipped # not-yet
-HearthAndResurrectFromArea # not-yet
 IsAvailableQuestTrivial # not-yet
 IsBNLogin # not-yet
 IsBreadcrumbQuest # not-yet
@@ -329,14 +322,12 @@ IsInScenarioGroup # not-yet
 IsMasterLooter # not-yet
 IsMouselooking # intentionally-unsupported: 3D camera/model
 IsOutlineModeSupported # not-yet
-IsPetActive # not-yet
 IsPetAttackActive # not-yet
 IsPlayerNeutral # not-yet
 IsQuestIDValidSpellTarget # not-yet
 IsSpellClassOrSpec # not-yet
 IsStoryQuest # not-yet
 IsUsingVehicleControls # not-yet
-IsVehicleAimAngleAdjustable # not-yet
 IsVehicleAimPowerAdjustable # not-yet
 IsWargame # not-yet
 JoinArena # not-yet
@@ -349,19 +340,11 @@ LootMoneyNotify # not-yet
 MouselookStart # intentionally-unsupported: 3D camera/model
 MouselookStop # intentionally-unsupported: 3D camera/model
 MuteSoundFile # not-yet: temporary Lua workaround
-NeutralPlayerSelectFaction # not-yet
-NextView # intentionally-unsupported: 3D camera/model
 OpenTrainer # not-yet
 OpeningCinematic # not-yet
 OutageDetected # not-yet
 PetStopAttack # not-yet
-PickupPetSpell # not-yet
-PitchDownStart # intentionally-unsupported: 3D camera/model
-PitchDownStop # intentionally-unsupported: 3D camera/model
-PitchUpStart # intentionally-unsupported: 3D camera/model
-PitchUpStop # intentionally-unsupported: 3D camera/model
 PlayAutoAcceptQuestSound # not-yet
-PrevView # intentionally-unsupported: 3D camera/model
 ProcessExceptionClient # not-yet
 QuestGetAutoLaunched # not-yet
 QuestIsDaily # not-yet
@@ -373,15 +356,12 @@ RefreshLFGList # not-yet
 ReleaseAction # not-yet
 RemovePvpTalent # not-yet
 RemoveTalent # not-yet
-ReplaceGuildMaster # not-yet
 ReportBug # not-yet
 ReportSuggestion # not-yet
 RequestBottomLeftActionBar # not-yet
 RequeueSkirmish # not-yet
-ResetView # intentionally-unsupported: 3D camera/model
 RestoreRaidProfileFromCopy # not-yet
 SaveRaidProfileCopy # not-yet
-SaveView # intentionally-unsupported: 3D camera/model
 SearchLFGGetEncounterResults # not-yet
 SearchLFGGetJoinedID # not-yet
 SearchLFGGetNumResults # not-yet
@@ -425,7 +405,6 @@ StartWarGame # not-yet
 StartWarGameByName # not-yet
 StoreSecureReference # not-yet: temporary Lua workaround
 Stuck # not-yet
-SubmitRequiredGuildRename # not-yet
 SummonRandomCritter # not-yet
 TargetDirectionEnemy # not-yet
 TargetDirectionFinished # not-yet

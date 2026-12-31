@@ -55,9 +55,6 @@ pub struct CursorStorage {
     /// WM86's two native gates have unknown meaning; supplied independently.
     pub presentation_gate_a: bool,
     pub presentation_gate_b: bool,
-    /// Supplied refresh and notification controls; native defaults are unknown.
-    pub presentation_refresh: bool,
-    pub presentation_notifications: bool,
     /// Shared item-ID storage S, reported as the previous stored ID.
     pub stored_item_id: u32,
     /// Grid flag: set by grid-showing pickups, cleared by the shared clear.
@@ -79,8 +76,6 @@ impl Default for CursorStorage {
             presentation_display: 1,
             presentation_gate_a: false,
             presentation_gate_b: false,
-            presentation_refresh: false,
-            presentation_notifications: false,
             stored_item_id: 0,
             grid_shown: false,
             bag_details: None,
@@ -102,6 +97,10 @@ pub(crate) fn native_projection_supported(cursor: &CursorInfo) -> bool {
         // VERIFIED (answer 130) for Mists. Wrath `ContainerFrame.lua:707` and
         // `Classic/ContainerFrame_Shared.lua:1302` read the same ("merchant", index).
         || native_mode(cursor) == Some(MODE_MERCHANT)
+        // INFERRED from the stock readers of `kind, _, _, spellID` in the Mists files, for
+        // example `Blizzard_SharedTalentSelectionTemplates.lua:137`.
+        || (ACTIVE == ClientProfile::Mists
+            && matches!(cursor, CursorInfo::Action { .. } | CursorInfo::Spell { .. }))
         || (ACTIVE == ClientProfile::WowForever
             && matches!(
                 cursor,

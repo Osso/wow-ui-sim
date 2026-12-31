@@ -3,8 +3,8 @@
 use iced::{Point, Rectangle, Size};
 
 use super::{FrameQuadEmit, clip_deformed_texture_to_cells};
-use wow_ui_sim::render::texture::UI_SCALE;
-use wow_ui_sim::render::{QuadBatch, QuadVertex};
+use crate::render::texture::UI_SCALE;
+use crate::render::{QuadBatch, QuadVertex};
 
 /// The fade along one screen axis, in screen pixels.
 #[derive(Clone, Copy, Debug, PartialEq)]

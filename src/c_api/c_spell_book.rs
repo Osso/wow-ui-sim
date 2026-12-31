@@ -1537,7 +1537,7 @@ pub(crate) fn get_flyout_info(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // Retail 70688: compare the first slot ID, independent of override and known state.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) fn flyout_has_spell(state: &mut LuaState) -> LuaResult<u32> {
     let id = u32::from_stack(state, 1)?;
     let spell = u32::from_stack(state, 2)?;

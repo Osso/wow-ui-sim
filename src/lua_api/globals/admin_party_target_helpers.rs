@@ -4,7 +4,8 @@
 
 use crate::class_power::class_pool;
 use crate::lua_api::game_data::{PARTY_MANA, PartyMember};
-use crate::lua_api::methods::borrow_state_mut;
+use crate::lua_api::globals::unit_api::{active_group_member_index, canonical_unit};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::FromStack;
 use rilua::LuaResult;
@@ -59,13 +60,15 @@ pub(super) fn make_target_info(
 /// gives each member its own name, because group code keys members by name
 /// (Wrath `FrameXML/SecureTemplates.lua:938-939`).
 fn default_party_member(slot: usize) -> PartyMember {
+    let name = format!("Member{slot}");
     PartyMember {
         raid_subgroup: None,
         map_position: None,
         faction_group: None,
         #[cfg(feature = "retail-12-1-5")]
         pvp: None,
-        name: format!("Member{slot}"),
+        guid: crate::lua_api::game_data::guid_for_player_name(&name),
+        name,
         name_cached: true,
         connected: true,
         race_index: None,
@@ -77,7 +80,6 @@ fn default_party_member(slot: usize) -> PartyMember {
         power_max: 100,
         power_type: 1,
         power_type_name: "RAGE".to_string(),
-        is_leader: false,
         dead_since: None,
         buffs: vec![],
         debuffs: vec![],
@@ -137,6 +139,22 @@ pub(super) fn set_target_interactable(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// What a selection token names: the values of a unit have one place.
+enum SelectedOwner {
+    Player,
+    Member(usize),
+    Other,
+}
+
+fn selected_owner(state: &LuaState, token: &str) -> LuaResult<SelectedOwner> {
+    let sim = borrow_state(state)?;
+    Ok(match active_group_member_index(&sim, token) {
+        Some(index) => SelectedOwner::Member(index),
+        None if canonical_unit(&sim, token) == "player" => SelectedOwner::Player,
+        None => SelectedOwner::Other,
+    })
+}
+
 pub(super) fn set_target_power(state: &mut LuaState) -> LuaResult<u32> {
     set_selected_unit_power(state, "target", |st| st.current_target.as_mut())
 }
@@ -150,10 +168,30 @@ fn set_selected_unit_power(
     token: &str,
     select_unit: impl for<'a> FnOnce(&'a mut SimState) -> Option<&'a mut TargetInfo>,
 ) -> LuaResult<u32> {
-    if let Some((power_type, max_changed)) = update_selected_unit_power(state, select_unit)? {
+    let change = match selected_owner(state, token)? {
+        SelectedOwner::Player => return super::admin::set_player_power(state),
+        SelectedOwner::Member(index) => Some(update_member_power(state, index)?),
+        SelectedOwner::Other => update_selected_unit_power(state, select_unit)?,
+    };
+    if let Some((power_type, max_changed)) = change {
         super::admin::dispatch_power_events(state, token, power_type, max_changed)?;
     }
     Ok(0)
+}
+
+fn update_member_power(state: &mut LuaState, index: usize) -> LuaResult<(i32, bool)> {
+    let cur = i32::from_stack(state, 1)?;
+    let max = i32::from_stack(state, 2)?;
+    let power_type = Option::<i32>::from_stack(state, 3)?;
+    let mut st = borrow_state_mut(state)?;
+    let member = &mut st.party_members[index];
+    let max_changed = member.power_max != max;
+    member.power = cur;
+    member.power_max = max;
+    if let Some(pt) = power_type {
+        member.power_type = pt;
+    }
+    Ok((member.power_type, max_changed))
 }
 
 fn update_selected_unit_power(
@@ -218,24 +256,44 @@ fn update_selected_unit_type(
     }))
 }
 
+pub(super) fn set_target_health(state: &mut LuaState) -> LuaResult<u32> {
+    set_selected_unit_health(state, "target", |st| st.current_target.as_mut())
+}
+
 pub(super) fn set_focus_health(state: &mut LuaState) -> LuaResult<u32> {
+    set_selected_unit_health(state, "focus", |st| st.current_focus.as_mut())
+}
+
+fn set_selected_unit_health(
+    state: &mut LuaState,
+    token: &str,
+    select_unit: impl for<'a> FnOnce(&'a mut SimState) -> Option<&'a mut TargetInfo>,
+) -> LuaResult<u32> {
     let cur = i32::from_stack(state, 1)?;
     let max = i32::from_stack(state, 2)?;
+    let owner = selected_owner(state, token)?;
     let changed = {
         let mut st = borrow_state_mut(state)?;
-        st.current_focus.as_mut().map(|unit| {
-            let changed = unit.health_max != max;
-            unit.health = cur;
-            unit.health_max = max;
-            changed
+        let values = match owner {
+            SelectedOwner::Player => {
+                let player = &mut st.player;
+                Some((&mut player.health, &mut player.health_max))
+            }
+            SelectedOwner::Member(index) => {
+                let member = &mut st.party_members[index];
+                Some((&mut member.health, &mut member.health_max))
+            }
+            SelectedOwner::Other => {
+                select_unit(&mut st).map(|unit| (&mut unit.health, &mut unit.health_max))
+            }
+        };
+        values.map(|(health, health_max)| {
+            *health = cur;
+            std::mem::replace(health_max, max) != max
         })
     };
-    crate::lua_api::frame::methods::widgets::update_health_bars(state, "focus")?;
-    // INFERRED: Forever focus health uses the same supplied-health notifications as target.
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
-        && let Some(changed) = changed
-    {
-        super::admin::dispatch_health_events(state, "focus", changed)?;
+    if let Some(changed) = changed {
+        super::admin::dispatch_health_events(state, token, changed)?;
     }
     Ok(0)
 }
@@ -254,13 +312,9 @@ pub(super) fn set_party_size(state: &mut LuaState) -> LuaResult<u32> {
             let slot = st.party_members.len() + 1;
             st.party_members.push(default_party_member(slot));
         }
+        super::targeting_verbs::keep_selected_members(&mut st);
         st.party_members.truncate(size);
         if size == 0 {
-            #[cfg(any(
-                feature = "retail-12-1-5",
-                feature = "client-wowforever",
-                feature = "client-wrath"
-            ))]
             st.raid_assignments.clear();
             st.party_is_raid = None;
             st.player_raid_subgroup = None;

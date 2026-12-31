@@ -106,7 +106,7 @@ pub(crate) mod collections_availability;
 #[cfg(feature = "retail-12-1-5")]
 pub(crate) mod covenant_display;
 pub mod credits;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(any(modern_retail_api, feature = "client-mists"))]
 pub mod currency_list;
 pub mod forever_talents;
 pub(crate) mod game_mode;
@@ -240,7 +240,7 @@ mod c_character_creation_trial_boost_data;
 mod c_character_creation_trial_boost_tests;
 pub mod c_character_services;
 pub mod c_chat_bubbles;
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod c_chat_info;
 pub mod c_chromie_time;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -470,8 +470,7 @@ pub mod combat_log_history;
 pub(crate) mod container_item_queries;
 pub mod container_preferences;
 pub mod container_purchase;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-mod container_purchase_args;
+pub(crate) mod container_purchase_args;
 pub mod container_quest;
 pub(crate) mod container_socketing;
 pub mod engraving_inputs;
@@ -483,7 +482,7 @@ pub mod forever_startup;
 mod garrison_spell_targets;
 pub(crate) mod gem_socketing;
 pub mod generic_widget_display;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(community_api)]
 pub(crate) mod guild_achievements;
 #[cfg(feature = "retail-12-1-5")]
 pub(crate) mod guild_bank_capability;
@@ -499,12 +498,7 @@ pub mod modified_instance;
 pub mod perks_activities;
 pub(crate) mod pet_orders;
 pub mod profession_spec_inputs;
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever",
-    feature = "client-mists"
-))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod pvp_match_type;
 pub(crate) mod quest_map_observations;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -639,7 +633,7 @@ pub(crate) mod c_voice_chat_remote_voices;
 mod c_voice_chat_settings;
 pub use c_voice_chat_settings::forever::VoiceSession;
 pub(crate) use c_voice_chat_settings::forever::project_forever_voice_channel;
-#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 mod c_voice_chat_volume;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub mod chat_expressions;
@@ -728,7 +722,7 @@ pub(crate) mod c_ui_color;
 pub mod c_ui_file_asset;
 #[cfg(modern_retail_api)]
 mod c_unavailable_services;
-#[cfg(feature = "unit-aura-queries")]
+#[cfg(any(feature = "unit-aura-queries", classic_client_api))]
 pub(crate) mod c_unit_aura_altered_form;
 pub mod c_unit_aura_classification;
 #[cfg(feature = "unit-aura-queries")]
@@ -1001,7 +995,7 @@ fn register_core_utility_tables(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn register_chat_utility_tables(state: &mut LuaState) -> LuaResult<()> {
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     c_chat_info::register(state)?;
     #[cfg(chat_lockdown_api)]
     chat_messaging_lockdown::register(state)?;
@@ -1031,14 +1025,9 @@ fn register_observation_query_tables(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn register_world_utility_tables(state: &mut LuaState) -> LuaResult<()> {
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(community_api)]
     guild_achievements::register(state)?;
-    #[cfg(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever",
-        feature = "client-mists"
-    ))]
+    #[cfg(not(feature = "client-wrath"))]
     pvp_match_type::register(state)?;
     c_minimap_tracking::register(state)?;
     #[cfg(not(modern_retail_api))]
@@ -1051,6 +1040,8 @@ fn register_world_utility_tables(state: &mut LuaState) -> LuaResult<()> {
         c_quest_log::register(state)?;
         c_super_track::register(state)?;
     }
+    #[cfg(classic_client_api)]
+    c_super_track::register_classic_globals(state)?;
     Ok(())
 }
 

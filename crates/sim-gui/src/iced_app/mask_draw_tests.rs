@@ -2,8 +2,8 @@
 #![cfg(feature = "gui")]
 
 use super::issue90_line_tests::{assert_close, bounds, build_batch_of, drawn, env_with};
+use crate::render::QuadVertex;
 use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::render::QuadVertex;
 
 /// An owner at (200, 200), 100x100, under a root that fills the screen.
 const SCENE: &str = r#"

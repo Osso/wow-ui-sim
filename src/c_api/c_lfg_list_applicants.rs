@@ -56,21 +56,13 @@ pub struct ApplicantMember {
     pub pvp_ratings: BTreeMap<u32, PvpRating>,
 }
 
-fn shared_profile() -> bool {
-    matches!(
-        ACTIVE,
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-    )
-}
-
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if !shared_profile() {
+    if ACTIVE == ClientProfile::Wrath {
         return Ok(());
     }
     let ns = super::ensure_namespace(state, "C_LFGList")?;
     for (name, method) in [
         ("GetApplicantInfo", applicant_info as RustFn),
-        ("GetApplicantBestDungeonScore", best_dungeon_score),
         (
             "GetApplicantDungeonScoreForListing",
             dungeon_score_for_listing,
@@ -82,13 +74,21 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     ] {
         table_set_rust_fn_static(state, ns, name, method)?;
     }
-    if ACTIVE != ClientProfile::WowForever {
-        register_mainline(state, ns)?;
+    if ACTIVE.shares_retail_12_api() {
+        table_set_rust_fn_static(
+            state,
+            ns,
+            "GetApplicantBestDungeonScore",
+            best_dungeon_score,
+        )?;
+    }
+    if cfg!(group_finder_api) {
+        register_viewer(state, ns)?;
     }
     Ok(())
 }
 
-fn register_mainline(
+fn register_viewer(
     state: &mut LuaState,
     ns: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
@@ -110,7 +110,7 @@ fn register_mainline(
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    if shared_profile() {
+    if ACTIVE != ClientProfile::Wrath {
         builder.set_function("SetLfgApplicants", supply_applicants)
     } else {
         Ok(builder)

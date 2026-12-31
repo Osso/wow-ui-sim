@@ -129,7 +129,7 @@ fn assert_marker_inside_paper(marker: wow_ui_sim::LayoutRect, paper: wow_ui_sim:
 }
 
 fn marker_quad_vertex(
-    batch: &wow_ui_sim::render::QuadBatch,
+    batch: &sim_gui::render::QuadBatch,
     marker_rect: wow_ui_sim::LayoutRect,
 ) -> u32 {
     let markers: Vec<_> = batch
@@ -151,7 +151,7 @@ fn marker_quad_vertex(
 }
 
 fn assert_paper_draws_after_overlay(
-    batch: &wow_ui_sim::render::QuadBatch,
+    batch: &sim_gui::render::QuadBatch,
     marker_rect: wow_ui_sim::LayoutRect,
     paper_rect: wow_ui_sim::LayoutRect,
     paper_path: &str,

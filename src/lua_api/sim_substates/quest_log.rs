@@ -181,9 +181,13 @@ pub struct QuestLogState {
     pub callings_unlocked: bool,
     #[cfg(feature = "retail-12-1-5")]
     pub(crate) calling_rows: Vec<crate::c_api::c_quest_log::callings::Calling>,
-    /// Explicitly supplied countdowns displayed by the Forever quest timer.
-    #[cfg(any(feature = "client-wowforever", feature = "client-wrath"))]
-    pub timers: Vec<crate::c_api::c_quest_log::QuestTimer>,
+    /// Explicitly supplied countdowns displayed by the quest timer.
+    #[cfg(any(
+        feature = "client-wowforever",
+        feature = "client-wrath",
+        classic_client_api
+    ))]
+    pub timers: Vec<crate::c_api::c_quest_log::quest_timer::QuestTimer>,
     /// Wrath quest-log zone headers that the player collapsed.
     #[cfg(feature = "client-wrath")]
     pub(crate) collapsed_zones: std::collections::BTreeSet<String>,

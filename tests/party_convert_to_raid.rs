@@ -20,6 +20,7 @@ fn party_member() -> PartyMember {
         faction_group: None,
         #[cfg(feature = "client-retail")]
         pvp: None,
+        guid: "Player-0000-00000002".into(),
         name: "PartyMember".into(),
         name_cached: true,
         connected: true,
@@ -32,7 +33,6 @@ fn party_member() -> PartyMember {
         power_max: 100,
         power_type: 0,
         power_type_name: "MANA".into(),
-        is_leader: false,
         dead_since: None,
         buffs: vec![],
         debuffs: vec![],

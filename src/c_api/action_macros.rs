@@ -127,6 +127,9 @@ fn get_action_text(state: &mut LuaState) -> LuaResult<u32> {
 pub fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "UsesActionText", uses_action_text)?;
     table_set_rust_fn_static(state, namespace, "GetActionText", get_action_text)?;
+    // Stock 3.3.5 `ActionButton.lua` calls the global.
+    #[cfg(feature = "client-wrath")]
+    table_set_rust_fn_static(state, state.global, "GetActionText", get_action_text)?;
     #[cfg(modern_retail_api)]
     table_set_rust_fn_static(
         state,

@@ -1,5 +1,4 @@
 //! Explicit host endgame-edit policy, without invented native eligibility thresholds.
-use crate::client_profile::ACTIVE;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
@@ -32,11 +31,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         s.push(Val::Bool(restricted));
         Ok(1)
     })?;
-    if enabled() {
-        register_listing_requirements(state, ns)?;
-        table_set_rust_fn_static(state, ns, "IsPlayerAuthenticatedForLFG", authentication)?;
-    }
-    Ok(())
+    register_listing_requirements(state, ns)?;
+    table_set_rust_fn_static(state, ns, "IsPlayerAuthenticatedForLFG", authentication)
 }
 
 fn register_listing_requirements(
@@ -50,7 +46,7 @@ fn register_listing_requirements(
     ] {
         table_set_rust_fn_static(state, ns, name, method)?;
     }
-    if ACTIVE.uses_retail_model() {
+    if cfg!(group_finder_api) {
         table_set_rust_fn_static(state, ns, "IsCurrentlyApplying", currently_applying)?;
     }
     Ok(())
@@ -64,18 +60,10 @@ pub struct ListingRequirements {
     pvp_rating_caps: HashMap<u32, u32>,
 }
 
-fn enabled() -> bool {
-    ACTIVE.shares_retail_12_api()
-}
-
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    if enabled() {
-        builder
-            .set_function("SetLfgListingRequirements", supply_requirements)?
-            .set_function("SetLfgAuthentication", supply_authentication)
-    } else {
-        Ok(builder)
-    }
+    builder
+        .set_function("SetLfgListingRequirements", supply_requirements)?
+        .set_function("SetLfgAuthentication", supply_authentication)
 }
 
 fn authentication(state: &mut LuaState) -> LuaResult<u32> {

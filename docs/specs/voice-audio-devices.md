@@ -6,7 +6,7 @@ The original consumer is `Blizzard_SettingsDefinitions_Shared/Audio.lua` `InitVo
 
 ## What it must do
 
-- [x] Publish both members on Retail, PTR and Forever, whose pinned generated documentation declares them.
+- [ ] Publish both members on every client but Wrath. VERIFIED: the `VoiceChatDocumentation.lua` of Mists, Era and Anniversary are equal, and declare every Retail name except `GetJoinClubVoiceChannelError` and `VoiceChannelErrorReason`.
 - [x] Return exactly one value: a fresh array of `VoiceAudioDevice` rows (`deviceID`, `displayName`, `isActive`, `isSystemDefault`, `isCommsDefault`), or nil when the supplied catalog is `None` (the result is declared `Nilable = true`).
 - [x] Return a new table per call. Audio.lua sorts the result in place; the supplied catalog keeps its order.
 - [x] The original `InitVoiceSettings` completes with the default catalogs and selects the "System Default" option on both dropdowns. Its device dropdowns, active-device getters and default-device values read supplied catalogs, and a `None` catalog selects the original `VOICE_CHAT_INVALID_DEVICE` option.
@@ -50,7 +50,6 @@ The default row uses `deviceID`/`displayName` "Default System Device" and `isAct
 - [ ] Replace the best-guess default with aso or in-game evidence of a native list.
 - [x] Forever: the consumer tests depend on the `forever-global-strings` change (70532 GlobalStrings for `VOICE_CHAT_SERVICE`, and the two 70532 voice events Forever `Audio.lua` registers). Merged with it, all four device tests and the three settings-access tests pass under Forever; only the six `voice_` failures already present on `upstream/master` remain. On its own, this branch's Forever consumer tests stop at `Blizzard_Setting.lua`:34.
 - [ ] Run the consumer tests under PTR; its declaration is cited but its runtime was not executed in the proving environment.
-- [ ] Mists, Era and Anniversary ship Audio.lua and VoiceChatDocumentation.lua, but their pinned contents were not checked; the members stay unpublished there.
 
 ## Out of scope
 

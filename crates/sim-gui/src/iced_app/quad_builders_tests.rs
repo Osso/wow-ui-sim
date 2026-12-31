@@ -1,6 +1,6 @@
 use super::*;
+use crate::render::glyph::GlyphAtlas;
 use wow_ui_sim::render::font::LineRule;
-use wow_ui_sim::render::glyph::GlyphAtlas;
 use wow_ui_sim::widget::{Frame, TextOutline, TextSegment, WidgetRegistry, WidgetType};
 
 fn has_glyph_color(batch: &QuadBatch, color: [f32; 4]) -> bool {
@@ -520,7 +520,7 @@ fn smooth_scaling_wrapped_render_and_cached_measurement_agree() {
         } else {
             LineRule::Pixel { px_per_unit }
         };
-        let shape = wow_ui_sim::render::glyph::TextLayoutCacheRequest {
+        let shape = crate::render::glyph::TextLayoutCacheRequest {
             text: "H H H H",
             bounds: Rectangle::new(iced::Point::ORIGIN, iced::Size::new(24.0, 0.0)),
             font_path: Some("Fonts\\FRIZQT__.TTF"),
@@ -533,7 +533,7 @@ fn smooth_scaling_wrapped_render_and_cached_measurement_agree() {
         };
         let look = (TextOutline::None, (0.0, 0.0));
         let cached_height =
-            wow_ui_sim::render::glyph::measure_text_height(&mut fonts, &mut atlas, (shape, look));
+            crate::render::glyph::measure_text_height(&mut fonts, &mut atlas, (shape, look));
         assert!((cached_height - rendered_height).abs() < 0.01);
         if exact {
             let measured: f64 = env.eval("return fs:GetStringHeight()").unwrap();

@@ -285,18 +285,42 @@ pub(crate) fn target_snapshot_for_guid(sim: &SimState, guid: &str) -> Option<Tar
     if player.guid == guid {
         return Some(player);
     }
-    if let Some(unit) = sim
-        .current_target
+    if let Some(member) = group_member_record(sim, guid) {
+        return Some(member);
+    }
+    sim.current_target
         .iter()
         .chain(sim.current_focus.iter())
         .chain(sim.enemy_pool.iter())
         .find(|unit| unit.guid == guid)
-    {
-        return Some(unit.clone());
+        .cloned()
+}
+
+fn group_member_record(sim: &SimState, guid: &str) -> Option<TargetInfo> {
+    let index = super::unit_misc::party_index_for_guid(sim, guid)?;
+    resolve_party_token(sim, &format!("party{}", index + 1))
+}
+
+/// Before members leave the group: a selected one stays selected with its last values.
+/// UNKNOWN: whether the native client keeps the selection.
+pub(crate) fn keep_selected_members(sim: &mut SimState) {
+    let guids = [
+        &sim.current_target,
+        &sim.current_focus,
+        &sim.previous_target,
+    ]
+    .map(|unit| unit.as_ref().map(|unit| unit.guid.clone()));
+    let [target, focus, previous] =
+        guids.map(|guid| guid.and_then(|guid| group_member_record(sim, &guid)));
+    for (selection, member) in [
+        (&mut sim.current_target, target),
+        (&mut sim.current_focus, focus),
+        (&mut sim.previous_target, previous),
+    ] {
+        if member.is_some() {
+            *selection = member;
+        }
     }
-    (0..sim.party_members.len())
-        .find(|&index| super::unit_misc::party_guid_for_index(index) == guid)
-        .and_then(|index| resolve_party_token(sim, &format!("party{}", index + 1)))
 }
 
 fn assisted_target_for_unit(sim: &SimState, token: &str) -> Option<TargetInfo> {
@@ -788,22 +812,13 @@ fn register_target_markers(
     Ok(())
 }
 
-/// Wrath `FrameXML/ChatFrame.lua:1170-1228` calls the same functions as the Retail and
-/// Forever slash commands.
-fn has_target_cycle_commands() -> bool {
-    use crate::client_profile::{ACTIVE, ClientProfile};
-    ACTIVE.shares_retail_12_api() || ACTIVE == ClientProfile::Wrath
-}
-
+/// Every client has these commands: slash commands and binding bodies of each client call them.
 fn register_enemy_player_cycle(
     state: &mut LuaState,
     globals: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
     // TargetScriptDocumentation.lua:117 (Retail), :128 (Forever).
     // R88h229 verifies the Retail selector and direction, not candidate order.
-    if !has_target_cycle_commands() {
-        return Ok(());
-    }
     table_set_rust_fn_static(
         state,
         globals,
@@ -816,16 +831,12 @@ fn register_raid_cycle(
     state: &mut LuaState,
     globals: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
-    // VERIFIED: Retail and Forever TargetScriptDocumentation.lua declare this API.
-    if has_target_cycle_commands() {
-        table_set_rust_fn_static(
-            state,
-            globals,
-            "TargetNearestRaidMember",
-            target_nearest_raid_member,
-        )?;
-    }
-    Ok(())
+    table_set_rust_fn_static(
+        state,
+        globals,
+        "TargetNearestRaidMember",
+        target_nearest_raid_member,
+    )
 }
 
 fn register_target_history(
@@ -835,21 +846,19 @@ fn register_target_history(
     table_set_rust_fn_static(state, globals, "TargetLastTarget", target_last_target)?;
     table_set_rust_fn_static(state, globals, "TargetNearestEnemy", target_nearest_enemy)?;
     table_set_rust_fn_static(state, globals, "TargetNearestFriend", target_nearest_friend)?;
-    if has_target_cycle_commands() {
-        table_set_rust_fn_static(state, globals, "TargetLastEnemy", target_last_enemy)?;
-        table_set_rust_fn_static(state, globals, "TargetLastFriend", target_last_friend)?;
-        table_set_rust_fn_static(
-            state,
-            globals,
-            "TargetNearestFriendPlayer",
-            target_nearest_friend_player,
-        )?;
-        table_set_rust_fn_static(
-            state,
-            globals,
-            "TargetNearestPartyMember",
-            target_nearest_party_member,
-        )?;
-    }
+    table_set_rust_fn_static(state, globals, "TargetLastEnemy", target_last_enemy)?;
+    table_set_rust_fn_static(state, globals, "TargetLastFriend", target_last_friend)?;
+    table_set_rust_fn_static(
+        state,
+        globals,
+        "TargetNearestFriendPlayer",
+        target_nearest_friend_player,
+    )?;
+    table_set_rust_fn_static(
+        state,
+        globals,
+        "TargetNearestPartyMember",
+        target_nearest_party_member,
+    )?;
     Ok(())
 }

@@ -42,7 +42,7 @@ Stock users of the flag: chat windows (through the chat font object), Communitie
 
 Not indented: SimpleHTML, EditBox, FontStrings that are drawn from colored text segments (tooltip lines set with segments), and the estimate used when no font system is attached. Native behaviour of these cases is **UNKNOWN**.
 
-`src/render/indented_wrap.rs` holds the unit, the line start and the line breaks; measurement (`src/render/font.rs`), glyph layout (`src/render/glyph.rs`) and inline-icon layout (`src/render/glyph/inline_emit.rs`) use it. Tests: `tests/indented_word_wrap.rs`, `src/render/glyph/tests.rs`, `crates/sim-gui/src/iced_app/message_frame_render_tests.rs`.
+`src/render/indented_wrap.rs` holds the unit, the line start and the line breaks; measurement (`src/render/font.rs`), glyph layout (`crates/sim-gui/src/render/glyph.rs`) and inline-icon layout (`crates/sim-gui/src/render/glyph/inline_emit.rs`) use it. Tests: `tests/indented_word_wrap.rs`, `crates/sim-gui/src/render/glyph/tests.rs`, `crates/sim-gui/src/iced_app/message_frame_render_tests.rs`.
 
 ## How it works
 
@@ -55,7 +55,7 @@ See [rendering pipeline](../rendering-pipeline.md) and [Lua API](../lua-api.md).
 - `src/lua_api/frame/methods/widgets/editbox.rs` — setter, getter, auto-height refresh.
 - `src/lua_api/frame/methods/text_attribute_event/text.rs` — FontString height and line-count queries.
 - `src/render/font.rs` — shaped height and line-count metrics.
-- `src/render/glyph.rs`, `src/render/glyph/text_emit.rs` — cached glyph layout, line coordinates and rendered height.
+- `crates/sim-gui/src/render/glyph.rs`, `crates/sim-gui/src/render/glyph/text_emit.rs` — cached glyph layout, line coordinates and rendered height.
 - `src/iced_app/quad_builders.rs` — regular text passes `text_line_spacing * effective_scale` to glyph emission; segmented colored placement adds that same scaled spacing on a new layout line.
 - `src/iced_app/message_frame_render.rs` — deliberately passes `0.0` for message measurement and emission; this FontString change does not establish MessageFrame spacing.
 

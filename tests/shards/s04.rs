@@ -34,6 +34,9 @@ mod action_usability_modern_supplied;
 #[path = "../addon_message_prefixes.rs"]
 mod addon_message_prefixes;
 
+#[path = "../addon_profiler_measured_call.rs"]
+mod addon_profiler_measured_call;
+
 #[path = "../admin_buff_api.rs"]
 mod admin_buff_api;
 
@@ -1031,9 +1034,6 @@ mod timeout_reexec;
 #[path = "../toc_parsing.rs"]
 mod toc_parsing;
 
-#[path = "../tooltip.rs"]
-mod tooltip;
-
 #[path = "../tooltip_appearance_item.rs"]
 mod tooltip_appearance_item;
 
@@ -1138,6 +1138,9 @@ mod widget_metatable_getters;
 
 #[path = "../widgets_b6_u2.rs"]
 mod widgets_b6_u2;
+
+#[path = "../window_requests.rs"]
+mod window_requests;
 
 #[path = "../workaround_consumer_models.rs"]
 mod workaround_consumer_models;

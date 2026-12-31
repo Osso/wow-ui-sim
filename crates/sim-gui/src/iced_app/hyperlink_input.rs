@@ -3,6 +3,9 @@
 
 use std::collections::HashMap;
 
+use crate::render::glyph::SpanRect;
+use crate::render::texture::UI_SCALE;
+use crate::render::{GlyphAtlas, WowFontSystem, strip_wow_markup};
 use iced::{Point, Rectangle, Size};
 use rilua::Val;
 use wow_ui_sim::layout::{ScrollOffsetCache, apply_scroll_offsets};
@@ -13,9 +16,6 @@ use wow_ui_sim::lua_api::simple_html::region::{
     BlockPlace, LineOwner, font_string_region, line_region,
 };
 use wow_ui_sim::lua_api::{SimState, WowLuaEnv};
-use wow_ui_sim::render::glyph::SpanRect;
-use wow_ui_sim::render::texture::UI_SCALE;
-use wow_ui_sim::render::{GlyphAtlas, WowFontSystem, strip_wow_markup};
 use wow_ui_sim::widget::{Frame, WidgetRegistry, WidgetType, hyperlink_receiver};
 
 use super::message_frame_render::link_line_at;

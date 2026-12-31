@@ -26,6 +26,7 @@ fn setup_guild_leader_env() -> WowLuaEnv {
             guid: None,
             rank_index: 1,
             online: true,
+            offline_hours: 0,
         }];
     }
     load_guild_ui(env)
@@ -229,13 +230,15 @@ fn communities_member_detail_rank_dropdown_shows_rank_rows() {
                 guid: None,
                 rank_index: 1,
                 online: true,
-            },
+ offline_hours: 0,
+},
             GuildMember {
                 name: "Jaina".to_string(),
                 guid: None,
                 rank_index: 2,
                 online: true,
-            },
+ offline_hours: 0,
+},
         ];
         let result: String = env.eval(r#"
             A_Admin.SetGuildRanks({

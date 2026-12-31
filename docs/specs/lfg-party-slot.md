@@ -6,6 +6,7 @@ The Retail Queue Status menu uses the active LFG party slot to identify the asso
 
 - [x] The original Retail dropdown marks the supplied party category active and colors its title green. A replacement observation can select a different slot and category without joining a queue.
 - [ ] **INFERRED:** `A_Admin.SetLfgPartySlot(slot, category, teleportAllowed?, complete?, serverBackfill?)` supplies a positive slot/category pair and marks the party as LFG. Nil clears the association. Leaving the party clears it as well. The observation does not set the player's current instance.
+- [ ] `HasLFGRestrictions()` (all clients) is true for a group of the finder until the group ends. VERIFIED on Mists and Retail (answer 537): it reads a flag of the group, not the flag of `IsPartyLFG`. INFERRED: the server sets both together. Test: `tests/window_requests.rs`.
 - [ ] **INFERRED:** the three optional flags are independent host observations; absent observations are false. The original `GetLFGMode` distinguishes teleport and completion based on these reads. The battlefield branch uses the active category `LE_LFG_CATEGORY_BATTLEFIELD`, not the current instance type.
 - [ ] **INFERRED:** `GetPartyLFGID()` returns zero when there is no supplied party slot. `GetLFGCategoryForID` uses the active party association first, then a unique category in the supplied queue rows, and otherwise returns zero. Conflicting queue rows alone do not establish a category.
 

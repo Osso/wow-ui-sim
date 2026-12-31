@@ -35,6 +35,7 @@ fn fixture_party(expiration: f64) -> PartyMember {
         faction_group: None,
         #[cfg(feature = "retail-12-1-5")]
         pvp: None,
+        guid: "Player-0000-00000002".into(),
         name: "Duration fixture member".into(),
         name_cached: true,
         connected: true,
@@ -47,7 +48,6 @@ fn fixture_party(expiration: f64) -> PartyMember {
         power_max: 100,
         power_type: 0,
         power_type_name: "MANA".into(),
-        is_leader: false,
         dead_since: None,
         buffs: vec![fixture_aura(99002, 101, true, expiration)],
         debuffs: vec![fixture_aura(99001, 202, false, expiration)],
