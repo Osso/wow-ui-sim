@@ -307,6 +307,22 @@ pub struct FrameXml {
     pub fade_duration: Option<f64>,
     #[serde(rename = "@fadePower")]
     pub fade_power: Option<f64>,
+    #[serde(rename = "@ignoreParentAlpha")]
+    pub ignore_parent_alpha: Option<bool>,
+    #[serde(rename = "@ignoreParentScale")]
+    pub ignore_parent_scale: Option<bool>,
+    #[serde(rename = "@collapsesLayout")]
+    pub collapses_layout: Option<bool>,
+    #[serde(rename = "@ignoreChildrenForBounds")]
+    pub ignore_children_for_bounds: Option<bool>,
+    #[serde(rename = "@fixedFrameStrata")]
+    pub fixed_frame_strata: Option<bool>,
+    /// Comma-separated mouse buttons.
+    #[serde(rename = "@registerForDrag")]
+    pub register_for_drag: Option<String>,
+    /// Comma-separated mouse buttons.
+    #[serde(rename = "@passThroughButtons")]
+    pub pass_through_buttons: Option<String>,
 
     #[serde(skip)]
     pub use_forbidden_object_table: bool,

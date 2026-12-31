@@ -509,10 +509,7 @@ pub fn apply_xml_register_for_clicks(
     let Some(registration) = registration else {
         return;
     };
-    let buttons = registration
-        .split(',')
-        .map(str::trim)
-        .filter(|button| !button.is_empty())
+    let buttons = node_flags::listed_names(&registration)
         .map(str::to_owned)
         .collect();
     if let Some(frame) = state.borrow_mut().widgets.get_mut(frame_id) {

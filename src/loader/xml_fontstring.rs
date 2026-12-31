@@ -142,13 +142,24 @@ fn generate_fontstring_flags(code: &mut String, fs: &crate::xml::FontStringXml) 
             "\n        fs:SetScaleAnimationMode({mode})\n        "
         ));
     }
-    // Both values also override what a virtual template set.
+    // Word wrap and lines also override what a virtual template set.
     if let Some(word_wrap) = fs.word_wrap {
         code.push_str(&format!("\n        fs:SetWordWrap({word_wrap})\n        "));
+    }
+    if let Some(non_space_wrap) = fs.non_space_wrap {
+        code.push_str(&format!(
+            "\n        fs:SetNonSpaceWrap({non_space_wrap})\n        "
+        ));
     }
     if let Some(max_lines) = fs.max_lines {
         code.push_str(&format!("\n        fs:SetMaxLines({max_lines})\n        "));
     }
+    code.push_str(&super::xml_texture::region_flags_code(
+        "fs",
+        fs.ignore_parent_alpha,
+        fs.ignore_parent_scale,
+        fs.collapses_layout,
+    ));
 }
 
 fn generate_fontstring_line_style(code: &mut String, fs: &crate::xml::FontStringXml) {

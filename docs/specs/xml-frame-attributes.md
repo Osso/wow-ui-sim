@@ -28,6 +28,13 @@ Behaviour, the last explicit value wins (`true` or `false`):
 - [ ] `toplevel`, `movable`, `resizable`, `clampedToScreen`,
   `flattenRenderLayers`, `dontSavePosition`.
 - [ ] A later `HitRectInsets` element replaces all four insets.
+- [ ] `ignoreParentAlpha`, `ignoreParentScale`, `collapsesLayout` of frames, textures and font
+  strings: as `SetIgnoreParentAlpha`, `SetIgnoreParentScale`, `SetCollapsesLayout`. Not on Wrath.
+- [ ] `ignoreChildrenForBounds`, `fixedFrameStrata` of frames: as `SetIgnoringChildrenForBounds`,
+  `SetFixedFrameStrata`. Not on Wrath.
+- [ ] `registerForDrag`, `passThroughButtons`: a list of mouse buttons with commas; a later list
+  replaces the earlier one. Not on Wrath.
+- [ ] `nonspacewrap` of a font string: as `SetNonSpaceWrap`.
 
 Not inherited:
 

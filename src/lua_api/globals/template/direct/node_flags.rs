@@ -3,14 +3,66 @@
 //! Every node applies them the same way: the intrinsic node, each template and
 //! then the element. An absent attribute changes nothing.
 
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::{ACTIVE, ClientProfile, XML_HAS_LAYOUT_FLAGS};
 use crate::lua_api::SimState;
+use crate::lua_api::frame::methods::core_state::{
+    alpha::store_ignore_parent_alpha, scale::store_ignore_parent_scale,
+};
 use crate::xml::FrameXml;
 
 pub(crate) fn apply_node_flags(state: &mut SimState, frame_id: u64, node: &FrameXml) {
     enable_node_input(state, frame_id, node);
     set_node_flags(state, frame_id, node);
     set_node_hit_rect_insets(state, frame_id, node);
+    if XML_HAS_LAYOUT_FLAGS {
+        set_parent_independence(state, frame_id, node);
+        set_layout_flags(state, frame_id, node);
+        set_button_lists(state, frame_id, node);
+    }
+}
+
+fn set_parent_independence(state: &mut SimState, frame_id: u64, node: &FrameXml) {
+    if let Some(ignore) = node.ignore_parent_alpha {
+        store_ignore_parent_alpha(state, frame_id, ignore);
+    }
+    if let Some(ignore) = node.ignore_parent_scale {
+        store_ignore_parent_scale(state, frame_id, ignore);
+    }
+}
+
+fn set_layout_flags(state: &mut SimState, frame_id: u64, node: &FrameXml) {
+    let Some(frame) = state.widgets.get_mut(frame_id) else {
+        return;
+    };
+    if let Some(collapses) = node.collapses_layout {
+        frame.collapses_layout = collapses;
+    }
+    if let Some(ignores) = node.ignore_children_for_bounds {
+        frame.ignoring_children_for_bounds = ignores;
+    }
+    if let Some(fixed) = node.fixed_frame_strata {
+        frame.has_fixed_frame_strata = fixed;
+    }
+}
+
+/// Each list replaces the earlier one, as `RegisterForDrag` and `SetPassThroughButtons` do.
+fn set_button_lists(state: &mut SimState, frame_id: u64, node: &FrameXml) {
+    let Some(frame) = state.widgets.get_mut(frame_id) else {
+        return;
+    };
+    if let Some(list) = &node.register_for_drag {
+        frame.registered_drag_buttons = listed_names(list).map(str::to_owned).collect();
+    }
+    if let Some(list) = &node.pass_through_buttons {
+        frame.pass_through_buttons = listed_names(list).map(str::to_ascii_lowercase).collect();
+    }
+}
+
+/// The names of an attribute that is a list with commas.
+pub(super) fn listed_names(list: &str) -> impl Iterator<Item = &str> {
+    list.split(',')
+        .map(str::trim)
+        .filter(|name| !name.is_empty())
 }
 
 /// The input attributes only switch on. `false` does nothing.

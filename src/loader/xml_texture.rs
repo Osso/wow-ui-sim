@@ -1,5 +1,6 @@
 //! Texture creation from XML definitions.
 
+use crate::client_profile::XML_HAS_LAYOUT_FLAGS;
 use crate::xml::collect_texture_mixins;
 
 use super::helpers::{
@@ -123,14 +124,42 @@ fn emit_mask_code(texture: &crate::xml::TextureXml) -> String {
     )
 }
 
-/// Lua for `snapToPixelGrid` and `texelSnappingBias`; nothing without the attributes.
-pub(super) fn pixel_grid_code(object: &str, texture: &crate::xml::TextureXml) -> String {
+/// Lua for the attributes of a texture that set one flag or number of its drawing; nothing
+/// without the attributes.
+pub(super) fn drawing_flags_code(object: &str, texture: &crate::xml::TextureXml) -> String {
     let mut code = String::new();
     if let Some(snap) = texture.snap_to_pixel_grid {
         code.push_str(&format!("{object}:SetSnapToPixelGrid({snap})\n"));
     }
     if let Some(bias) = texture.texel_snapping_bias {
         code.push_str(&format!("{object}:SetTexelSnappingBias({bias})\n"));
+    }
+    code.push_str(&region_flags_code(
+        object,
+        texture.ignore_parent_alpha,
+        texture.ignore_parent_scale,
+        texture.collapses_layout,
+    ));
+    code
+}
+
+/// Lua for the flags of every region type. The Wrath schema has none of them.
+pub(super) fn region_flags_code(
+    object: &str,
+    ignore_parent_alpha: Option<bool>,
+    ignore_parent_scale: Option<bool>,
+    collapses_layout: Option<bool>,
+) -> String {
+    let flags = [
+        ("IgnoreParentAlpha", ignore_parent_alpha),
+        ("IgnoreParentScale", ignore_parent_scale),
+        ("CollapsesLayout", collapses_layout),
+    ];
+    let mut code = String::new();
+    for (name, value) in flags.into_iter().filter(|_| XML_HAS_LAYOUT_FLAGS) {
+        if let Some(value) = value {
+            code.push_str(&format!("\n{object}:Set{name}({value})\n"));
+        }
     }
     code
 }
@@ -499,7 +528,7 @@ fn append_texture_properties(
     if let Some(scale) = texture.scale {
         code.push_str(&format!("tex:SetScale({scale})\n"));
     }
-    code.push_str(&pixel_grid_code("tex", texture));
+    code.push_str(&drawing_flags_code("tex", texture));
     code.push_str(&generate_texture_visual_code(texture, is_line));
 }
 
