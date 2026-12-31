@@ -289,7 +289,7 @@ fn a_timed_quest_shows_its_countdown() {
             assert(WATCHFRAME_NUM_TIMERS == 1 and tracked(' - 1 Min'))
         else
             QuestTimerFrame:Update()
-            assert(QuestTimer1:IsVisible() and QuestTimer1Text:GetText() == SecondsToTime(60))
+            assert(QuestTimer1:IsVisible() and QuestTimer1Text:GetText() == '1 Min')
             assert(not QuestTimer2:IsShown())
             QuestTimer1:Click()
             assert(QuestLogFrame:IsShown() and GetQuestLogSelection() == 3)
