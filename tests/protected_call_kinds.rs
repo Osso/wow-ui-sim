@@ -439,7 +439,8 @@ fn chat_calls_are_refused_only_while_the_chat_restriction_is_active() {
     assert_chat_calls(&env, true);
 }
 
-#[cfg(not(feature = "client-wrath"))]
+/// Era and Anniversary have no pet collection: `Blizzard_Collections` has no TOC for them.
+#[cfg(collections_api)]
 #[test]
 fn a_random_pet_is_refused_in_combat_only_when_there_is_one() {
     let env = env_in_combat(true);
