@@ -39,16 +39,6 @@ pub(crate) fn restriction_kind_active(sim: &crate::lua_api::state::SimState, kin
     sim.restricted_actions[kind] == ACTIVE_STATE
 }
 
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever",
-    feature = "retail-12-0-0"
-))]
-pub(crate) fn any_restriction_active(sim: &crate::lua_api::state::SimState) -> bool {
-    (0..sim.restricted_actions.len()).any(|kind| restriction_kind_active(sim, kind))
-}
-
 impl crate::lua_api::state::SimState {
     /// `C_ChatInfo.InChatMessagingLockdown`. INFERRED: it is the restriction state "Chat".
     pub fn chat_messaging_lockdown(&self) -> bool {
@@ -218,13 +208,19 @@ fn set_map_condition(state: &mut LuaState, matches: bool) -> LuaResult<()> {
     recompute_chat(state)
 }
 
+/// The setting `addonChatRestrictionsEnabled` of the client has no CVar registration. INFERRED
+/// (clean-room answer 648): it is on at start, so only a stored `0` switches it off.
+pub(crate) fn chat_restrictions_enabled(sim: &crate::lua_api::state::SimState) -> bool {
+    sim.cvars
+        .get_entry("addonChatRestrictionsEnabled")
+        .as_deref()
+        != Some("0")
+}
+
 fn recompute_chat(state: &mut LuaState) -> LuaResult<()> {
     let chat = {
         let sim = borrow_state(state)?;
-        sim.cvars
-            .get_entry("addonChatRestrictionsEnabled")
-            .as_deref()
-            == Some("1")
+        chat_restrictions_enabled(&sim)
             && sim.restriction_chat_client_flag
             && sim.restriction_map_matches
             && [1, 2, 3]

@@ -339,17 +339,12 @@ fn global_event_callback_return_arities() {
 }
 
 #[test]
-fn unrestricted_callback_gate_registers_and_delivers() {
+fn secure_code_registers_the_restricted_events() {
     let env = WowLuaEnv::new().expect("create callback environment");
     env.exec(
         r#"
-        A_Admin.SetInCombat(false)
-        for _, name in ipairs({
-            'addonCombatRestrictionsForced', 'addonEncounterRestrictionsForced',
-            'addonChallengeModeRestrictionsForced', 'addonPvPMatchRestrictionsForced',
-            'addonMapRestrictionsForced', 'addonChatRestrictionsForced',
-        }) do SetCVar(name, '0') end
-        assert(not C_RestrictedActions.IsAddOnRestrictionActive(0))
+        -- Secure code registers in every restriction state.
+        A_Admin.SetAddOnRestrictionActive(1, true)
         local pings, logs = 0, 0
         assert(RegisterEventCallback('MINIMAP_PING', function()
             pings = pings + 1
@@ -359,10 +354,10 @@ fn unrestricted_callback_gate_registers_and_delivers() {
         end) == true)
         A_Admin.FireEvent('MINIMAP_PING', 'player', 0.2, 0.4)
         A_Admin.FireEvent('COMBAT_LOG_EVENT_UNFILTERED', 'player')
-        assert(pings == 1 and logs == 1, 'unrestricted registrations must deliver')
+        assert(pings == 1 and logs == 1, 'secure registrations must deliver')
         "#,
     )
-    .expect("unrestricted callback registrations succeed and deliver");
+    .expect("secure callback registrations succeed and deliver");
 }
 
 #[test]
@@ -458,44 +453,59 @@ fn global_event_callback_accepts_lowercase_member_via_uppercase_folding() {
     .expect("lowercase members fold to uppercase before the gate");
 }
 
+#[cfg(unit_secrecy_api)]
 #[test]
-fn global_event_callback_restricted_member_returns_false() {
+fn an_addon_gets_false_for_the_restricted_events() {
     let env = WowLuaEnv::new().expect("create callback environment");
     env.exec(
         r#"
-        A_Admin.SetAddOnRestrictionActive(1, true)
-        local callback = function() end
-        local function denied(...)
-            assert(select('#', ...) == 1)
-            assert((...) == false)
+        local n = 0
+        local function count() n = n + 1 end
+        local frame = CreateFrame('Frame')
+        local function addon()
+            forceinsecure()
+            for _, event in ipairs({
+                'COMBAT_LOG_EVENT', 'COMBAT_LOG_EVENT_UNFILTERED', 'COMBAT_LOG_APPLY_FILTER_SETTINGS',
+                'COMBAT_LOG_REFILTER_ENTRIES', 'MINIMAP_PING',
+            }) do
+                assert(RegisterEventCallback(event, count) == false, event)
+                assert(UnregisterEventCallback(event, count) == false, event)
+                assert(frame:RegisterEventCallback(event, count) == false, event)
+                assert(frame:UnregisterEvent(event) == false, event)
+            end
+            assert(RegisterUnitEventCallback('minimap_ping', count, 'player') == false)
         end
-        denied(RegisterEventCallback('MINIMAP_PING', callback))
-        denied(RegisterUnitEventCallback('MINIMAP_PING', callback, 'player'))
+        addon()
+        A_Admin.FireEvent('COMBAT_LOG_EVENT_UNFILTERED', 'player')
+        A_Admin.FireEvent('MINIMAP_PING', 'player', 0.2, 0.4)
+        assert(n == 0, 'a refused registration must not deliver')
         "#,
     )
-    .expect("restricted members return one false on register");
+    .expect("restricted events are closed to add-ons");
 }
 
+#[cfg(unit_secrecy_api)]
 #[test]
-fn restricted_registration_never_delivers() {
+fn the_chat_restriction_setting_opens_the_minimap_ping() {
     let env = WowLuaEnv::new().expect("create callback environment");
+    env.set_native_cvar("addonChatRestrictionsEnabled", "0")
+        .unwrap();
     env.exec(
         r#"
-        A_Admin.SetAddOnRestrictionActive(1, true)
         local n = 0
-        local function denied(...)
-            assert(select('#', ...) == 1)
-            assert((...) == false)
+        local function count() n = n + 1 end
+        local function addon()
+            forceinsecure()
+            assert(UnregisterEventCallback('MINIMAP_PING', count) == true)
+            assert(RegisterEventCallback('MINIMAP_PING', count) == true)
+            assert(RegisterEventCallback('COMBAT_LOG_EVENT_UNFILTERED', count) == false)
         end
-        denied(RegisterEventCallback('minimap_ping', function() n = n + 1 end))
-        denied(RegisterUnitEventCallback(
-            'minimap_ping', function() n = n + 1 end, 'player'))
-        A_Admin.SetAddOnRestrictionActive(1, false)
+        addon()
         A_Admin.FireEvent('MINIMAP_PING', 'player', 0.2, 0.4)
-        assert(n == 0, 'rejected registration must not deliver after restriction clears')
+        assert(n == 1, n)
         "#,
     )
-    .expect("restricted registration stores nothing");
+    .expect("the setting opens the ping only");
 }
 
 #[test]
@@ -518,32 +528,6 @@ fn restricted_combat_log_callback_admits_secure_callers_only() {
         "#,
     )
     .expect("only the secure caller is stored");
-}
-
-#[test]
-fn combat_log_callback_denied_under_combat_lockdown() {
-    let env = WowLuaEnv::new().expect("create callback environment");
-    env.exec(
-        r#"
-        A_Admin.SetInCombat(false)
-        SetCVar('addonCombatRestrictionsForced', '1')
-        assert(not C_RestrictedActions.InCombatLockdown())
-        assert(C_RestrictedActions.IsAddOnRestrictionActive(0))
-        local n = 0
-        local function denied(...)
-            assert(select('#', ...) == 1)
-            assert((...) == false)
-        end
-        denied(RegisterEventCallback('COMBAT_LOG_EVENT_UNFILTERED', function()
-            n = n + 1
-        end))
-        SetCVar('addonCombatRestrictionsForced', '0')
-        assert(not C_RestrictedActions.IsAddOnRestrictionActive(0))
-        A_Admin.FireEvent('COMBAT_LOG_EVENT_UNFILTERED', 'player')
-        assert(n == 0, 'denied combat-log registration stores nothing')
-        "#,
-    )
-    .expect("combat-log callbacks use host restriction state");
 }
 
 #[test]
