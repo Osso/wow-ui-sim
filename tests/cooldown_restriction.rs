@@ -658,7 +658,7 @@ mod ssp1 {
             &format!("C_Spell.GetSpellCooldownDuration({selector})"),
             tainted,
         );
-        assert_duration(env, [0.0, 0.0, 0.0, 1.0, 0.0]);
+        assert_duration(env, [0.0, 0.0, 0.0, 1.0, 0.0], restricted);
     }
 
     fn load_original_action_button_consumer(env: &WowLuaEnv) {
