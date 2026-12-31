@@ -55,6 +55,33 @@ fn test_set_item_by_id_populates_lines() {
     assert_eq!(td.lines[2].left_text, "Two-Hand");
 }
 
+/// Sulfuron Hammer, Copper Chain Pants, Hearthstone and Band of Accuria.
+#[test]
+fn the_slot_row_shows_the_armor_or_weapon_type_on_the_right() {
+    let env = env_with_owned_tooltip();
+    let rows: String = env
+        .eval(
+            r#"
+            local rows = {}
+            for _, item in ipairs({ 17193, 2852, 6948, 17063 }) do
+                local text = "none"
+                for _, line in ipairs(C_TooltipInfo.GetItemByID(item).lines) do
+                    if line.type == Enum.TooltipDataLineType.EquipSlot then
+                        text = line.leftText .. "|" .. tostring(line.rightText)
+                    end
+                end
+                rows[#rows + 1] = text
+            end
+            return table.concat(rows, ";")
+            "#,
+        )
+        .unwrap();
+    assert_eq!(rows, "Two-Hand|Mace;Legs|Mail;none;Finger|nil");
+    env.exec("GameTooltip:SetItemByID(17193)").unwrap();
+    let right: Option<String> = env.eval("return GameTooltipTextRight3:GetText()").unwrap();
+    assert_eq!(right.as_deref(), Some("Mace"));
+}
+
 #[test]
 fn test_set_item_by_id_6948_contains_hearthstone_line() {
     let env = env_with_owned_tooltip();

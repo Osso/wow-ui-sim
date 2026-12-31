@@ -38,6 +38,7 @@ VERIFIED and INFERRED name the clean room answers 366, 369 and 379 to 381. Where
 
 ## Lines
 
+- [ ] The slot line has the slot on the left (the global string `INVTYPE_...`) and the armor or weapon type on the right, for example "Two-Hand" and "Mace". The right side is empty when bit 0x1 of `ItemSubClass.DisplayFlags` hides the subclass (Miscellaneous, Cosmetic).
 - Damage and speed, further damages, damage per second, armor and block follow the slot line. Resistances follow the stats. All have type 0 and the highlight color, except the green armor of a row. Numbers are grouped, except the damage per second of Mists.
 - A damage of 0 to 0 has no line. Speed and damage per second are only for class 2. Class 6 uses the `AMMO_` strings with the average of the shown limits, with one decimal if it is not whole (VERIFIED, answer 381).
 - Resistances: Arcane, Fire, Nature, Frost, Shadow; only above 0. The client also skips one that is a stat of the item; VERIFIED: no item of Mists, Era or Wrath has both.

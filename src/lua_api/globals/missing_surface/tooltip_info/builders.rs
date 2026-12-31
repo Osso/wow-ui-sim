@@ -8,10 +8,11 @@ use super::item_effect_lines::{
 use super::socket_lines::append_socket_lines;
 use crate::c_api::item_descriptor::ParsedItemLink;
 use crate::c_api::item_location::ItemSlot;
-use crate::c_api::item_spell::equipped_from_bag_item;
+use crate::c_api::item_spell::helpers::item_subclass_name;
 use crate::c_api::item_spell::item_cast::item_cooldown_left_ms;
 use crate::c_api::item_spell::item_charges::charges_left;
 use crate::c_api::item_spell::item_equip::identity_at;
+use crate::c_api::item_spell::{equip_location_token, equipped_from_bag_item};
 use crate::c_api::item_spell::{item_link_for_id, item_link_for_parsed};
 use crate::c_api::socket_types::socket_rows;
 use crate::client_profile::ACTIVE;
@@ -505,38 +506,6 @@ pub(crate) fn item_quality_color(quality: u8) -> (f64, f64, f64) {
     }
 }
 
-fn item_equip_slot_label(inv_type: u8) -> &'static str {
-    ITEM_EQUIP_SLOT_LABELS
-        .iter()
-        .find(|(item_inv_type, _)| *item_inv_type == inv_type)
-        .map(|(_, label)| *label)
-        .unwrap_or("")
-}
-
-const ITEM_EQUIP_SLOT_LABELS: &[(u8, &str)] = &[
-    (1, "Head"),
-    (2, "Neck"),
-    (3, "Shoulder"),
-    (4, "Shirt"),
-    (5, "Chest"),
-    (6, "Waist"),
-    (7, "Legs"),
-    (8, "Feet"),
-    (9, "Wrist"),
-    (10, "Hands"),
-    (11, "Finger"),
-    (12, "Trinket"),
-    (13, "One-Hand"),
-    (14, "Shield"),
-    (15, "Ranged"),
-    (16, "Back"),
-    (17, "Two-Hand"),
-    (20, "Chest"),
-    (21, "Main Hand"),
-    (22, "Off Hand"),
-    (23, "Held In Off-hand"),
-];
-
 fn push_item_name_line(state: &mut LuaState, lines: Val, item: &items::ItemInfo) {
     push_tooltip_line(
         state,
@@ -747,27 +716,47 @@ fn item_binding_text(state: &mut LuaState, bonding: u8) -> Option<String> {
         .or_else(|| Some("Binds when picked up".to_string()))
 }
 
+/// The slot on the left and the armor or weapon type on the right, for example "Legs" and "Plate".
 fn push_item_equip_slot_line(
     state: &mut LuaState,
-    lines: Val,
-    inventory_type: u8,
+    tooltip: Val,
+    item: &items::ItemInfo,
     next_index: &mut i64,
 ) {
-    let equip_slot = item_equip_slot_label(inventory_type);
-    if equip_slot.is_empty() {
+    let kind = items::detailed_item_kind(item);
+    let slot = equip_slot_text(state, kind.inventory_type);
+    if slot.is_empty() {
         return;
     }
-    let detail_color = tooltip_detail_color(state);
-    push_tooltip_line(
+    let color = Some(tooltip_detail_color(state));
+    let right = shown_item_type(kind.class, kind.subclass);
+    super::append_line_with_right(
         state,
-        lines,
-        *next_index,
+        tooltip,
         LINE_TYPE_EQUIP_SLOT,
-        equip_slot,
-        Some(detail_color),
-        false,
+        &slot,
+        color,
+        right,
+        color,
     );
     *next_index += 1;
+}
+
+/// A bag, a quiver and ammunition have no slot row here.
+fn equip_slot_text(state: &mut LuaState, inventory_type: u8) -> String {
+    if matches!(inventory_type, 0 | 18 | 24 | 27) {
+        return String::new();
+    }
+    let token = equip_location_token(inventory_type);
+    global_string_or_fallback(state, token.as_bytes(), "")
+}
+
+/// The name of an armor or weapon subclass. `ItemSubClass.DisplayFlags` 0x1 hides it; the flag is on
+/// the same used subclasses in the tables of all clients.
+fn shown_item_type(class: u8, subclass: u8) -> Option<&'static str> {
+    let hidden = matches!((class, subclass), (4, 0 | 5) | (2, 11 | 12 | 14));
+    (matches!(class, 2 | 4) && !hidden)
+        .then(|| item_subclass_name(i32::from(class), i32::from(subclass)))
 }
 
 fn push_item_binding_line(
@@ -1233,7 +1222,7 @@ fn populate_item_tooltip_lines(
 
     let mut next_index = 3;
     push_item_binding_line(state, lines, &mut next_index, item);
-    push_item_equip_slot_line(state, lines, item.inventory_type, &mut next_index);
+    push_item_equip_slot_line(state, tooltip, item, &mut next_index);
     let values = item_value_lines(state, item_id, item);
     push_value_lines(state, tooltip, values, &mut next_index);
     push_stats_and_resistances(state, tooltip, item_id, item, &mut next_index);
