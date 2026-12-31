@@ -83,12 +83,13 @@ fn sound_mute_set_round_trips_distinct_files() {
     env()
         .exec(
             r#"
-        assert(MuteSoundFile(123) == true)
-        assert(MuteSoundFile(123) == true)
-        assert(UnmuteSoundFile(123) == true)
-        assert(UnmuteSoundFile(999) == true)
-        assert(select('#', MuteSoundFile(123)) == 1)
-        assert(select('#', UnmuteSoundFile(123)) == 1)
+        assert(select('#', MuteSoundFile(123)) == 0)
+        assert(select('#', UnmuteSoundFile(123)) == 0)
+        assert(select('#', UnmuteSoundFile(999)) == 0)
+        for _, setMuted in ipairs({MuteSoundFile, UnmuteSoundFile}) do
+            local ok, message = pcall(setMuted, 0)
+            assert(not ok and message:find('Invalid fileDataID for sound', 1, true), message)
+        end
         assert(select('#', Sound_GameSystem_RestartSoundSystem()) == 0)
     "#,
         )
@@ -134,7 +135,7 @@ fn a_classic_client_without_a_sound_device_plays_no_sound() {
             r#"
         assert(C_Sound.GetSoundScaledVolume(424242) == 0)
         assert(C_Sound.IsPlaying(424242) == false)
-        assert(MuteSoundFile(123) == true and UnmuteSoundFile(123) == true)
+        assert(select('#', MuteSoundFile(123)) == 0 and select('#', UnmuteSoundFile(123)) == 0)
     "#,
         )
         .unwrap();

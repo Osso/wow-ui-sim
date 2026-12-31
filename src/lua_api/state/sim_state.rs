@@ -1109,7 +1109,7 @@ pub struct SimState {
     #[cfg(feature = "client-wowforever")]
     pub supplied_ui_colors: Option<Vec<(String, [f64; 4])>>,
     pub last_sound_kit_requested: Option<u32>,
-    /// Files that `MuteSoundFile` silences, as the text of the file ID or path.
+    /// Files that `MuteSoundFile` silences: the file ID as text, or the name without a known ID.
     pub muted_sound_files: HashSet<String>,
     /// Supplied ordinary item sound-kit slots keyed by (item ID, ItemSoundType).
     pub item_sound_kits: HashMap<(u32, u32), u32>,

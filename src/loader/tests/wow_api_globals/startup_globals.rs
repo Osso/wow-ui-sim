@@ -14,7 +14,7 @@ fn test_startup_utility_globals_exist() {
 }
 
 const UTILITY_GLOBALS: &str = r#"
-    assert(type(GetText) == 'function' and GetText('ERR_FAKE_TOKEN') == 'ERR_FAKE_TOKEN')
+    assert(type(GetText) == 'function' and GetText('ERR_FAKE_TOKEN') == '')
     assert(type(GetGameTime) == 'function')
     local hour, minute = GetGameTime()
     assert(type(hour) == 'number' and hour >= 0 and hour <= 23 and hour % 1 == 0)
