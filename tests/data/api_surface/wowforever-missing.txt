@@ -133,7 +133,6 @@ C_PingSecure.SendPing # documented by Blizzard, not in the client (answer 434)
 C_PvP.GetArenaOpponentSpec # not-yet
 C_PvP.GetGlobalPvpScalingInfoForSpecID # not-yet
 C_ReportSystem.CanReportPlayerForLanguage # not-yet
-C_ReportSystem.ReportServerLag # not-yet
 C_ReportSystem.ReportStuckInCombat # not-yet
 C_SecureTransfer.GetMailInfo # intentionally-unsupported: not in the client (435); wowless 71427 only
 C_SharedCharacterServices.GetUpgradeDistributions # not-yet: temporary Lua workaround; wowless 71427 only
@@ -218,7 +217,6 @@ GetEventTime # not-yet
 GetFailedPVPTalentIDs # not-yet: wowless 71427 only
 GetFailedTalentIDs # not-yet: wowless 71427 only
 GetFlexRaidDungeonInfo # not-yet: wowless 71427 only
-GetFlyoutID # not-yet: wowless 71427 only
 GetFollowerTypeIDFromSpell # not-yet: wowless 71427 only
 GetForbiddenObjectTable # not-yet: native secure environment only
 GetGMTicket # not-yet: wowless 71427 only
@@ -248,7 +246,6 @@ GetNumBattlefieldVehicles # not-yet: wowless 71427 only
 GetNumComparisonCompletedAchievements # not-yet: wowless 71427 only
 GetNumDeclensionSets # not-yet
 GetNumFlexRaidDungeons # not-yet: wowless 71427 only
-GetNumFlyouts # not-yet: wowless 71427 only
 GetNumGuildTradeSkill # not-yet: wowless 71427 only
 GetNumModifiedClickActions # not-yet: wowless 71427 only
 GetNumQuestLogRewardFactions # not-yet: wowless 71427 only

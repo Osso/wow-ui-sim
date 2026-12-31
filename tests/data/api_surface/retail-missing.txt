@@ -110,7 +110,6 @@ C_PrototypeDialog.SelectOption # not-yet: temporary Lua workaround
 C_PvP.GetArenaOpponentSpec # not-yet
 C_PvP.GetGlobalPvpScalingInfoForSpecID # not-yet
 C_ReportSystem.CanReportPlayerForLanguage # not-yet
-C_ReportSystem.ReportServerLag # not-yet
 C_ReportSystem.ReportStuckInCombat # not-yet
 C_SpectatingUI.GetSpectateTargetInfo # not-yet
 C_SpectatingUI.GetSpectatingPlayerSpellItemQuality # not-yet

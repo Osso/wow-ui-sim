@@ -118,6 +118,7 @@ fn old_reads_use_the_state_of_the_simulator() {
         assert(HasKey() == false and HasWandEquipped() == false)
         assert(type(IsOutlineModeSupported()) == "boolean")
         assert(select("#", SortBGList()) == 0 and GetQuestCurrencyID("reward", 1) == nil)
+        assert(select("#", C_ReportSystem.ReportServerLag()) == 0)
         assert(not IsTutorialFlagged(5))
         ClearTutorials()
         assert(IsTutorialFlagged(5))

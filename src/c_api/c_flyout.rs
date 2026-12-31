@@ -24,7 +24,10 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, table, "GetFlyoutSlotInfo", flyout_slot_info)?;
     // VERIFIED: Forever FlyoutDocumentation.lua:77–89.
     table_set_rust_fn_static(state, table, "GetFlyoutTexture", flyout_texture)?;
-    table_set_rust_fn_static(state, table, "GetNumFlyouts", num_flyouts)
+    table_set_rust_fn_static(state, table, "GetNumFlyouts", num_flyouts)?;
+    // The client still has both older globals (wowless capture 71427).
+    table_set_rust_fn_static(state, state.global, "GetFlyoutID", flyout_id)?;
+    table_set_rust_fn_static(state, state.global, "GetNumFlyouts", num_flyouts)
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {

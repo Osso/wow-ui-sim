@@ -29,6 +29,7 @@ Retail, PTR and Forever still have many globals of the older clients. Those that
 - [ ] `GetQuestCurrencyID(type, index)` reads the currency of the selected quest.
 - [ ] `GetTrainerGreetingText()` is empty: the server sends the text. `GetTrainerServiceItemLink(index)` gives the spell link of a service, or nil.
 - [ ] `HasWandEquipped()` looks at the main hand on Retail and PTR, and at the ranged slot on Forever. `HasKey()` looks at the keyring.
+- [ ] `C_ReportSystem.ReportServerLag()` returns nothing: it is a report to a server, and the simulator has none.
 - [ ] `IsOutlineModeSupported()` reads the same video capability as `C_VideoOptions.IsOutlineModeSupported`.
 - [ ] `ClearTutorials()` marks every tutorial ([tutorials](legacy-tutorial-requests.md)). `SortBGList()` moves no row ([battlegrounds](battleground-list.md)).
 
