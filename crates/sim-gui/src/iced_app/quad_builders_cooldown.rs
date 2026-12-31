@@ -320,7 +320,7 @@ pub(super) fn cooldown_countdown_text(
 /// The global string `COOLDOWN_DURATION_` + `unit` of the client with a value.
 fn duration_text(unit: &str, placeholder: &str, value: &str) -> Option<String> {
     let pattern =
-        sim_data_profile::global_strings::get_global_string(&format!("COOLDOWN_DURATION_{unit}"))?;
+        wow_ui_sim::global_strings::get_global_string(&format!("COOLDOWN_DURATION_{unit}"))?;
     Some(pattern.replacen(placeholder, value, 1))
 }
 
