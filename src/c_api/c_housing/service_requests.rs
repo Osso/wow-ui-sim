@@ -4,6 +4,7 @@
 //! `HousingServiceState::requests` and supplies the state that a reply shows.
 
 use super::current_house::encode_house_info;
+use super::dye_preview::{self, SavedDyes};
 use super::neighborhood_invites;
 use crate::c_api::c_player_interaction_manager::clear_interaction_type;
 use crate::c_api::helpers::{ensure_namespace, set_table_array};
@@ -72,6 +73,7 @@ pub(super) enum Reply {
     Invited,
     InviteCancelled(String),
     OpenInvites,
+    DyesSaved(SavedDyes),
 }
 
 #[derive(Clone, Debug, Default)]
@@ -335,6 +337,7 @@ pub(crate) fn deliver_replies(state: &mut LuaState) -> LuaResult<()> {
             Reply::Invited => neighborhood_invites::publish_invited(state)?,
             Reply::InviteCancelled(name) => neighborhood_invites::publish_cancelled(state, &name)?,
             Reply::OpenInvites => neighborhood_invites::publish_open(state)?,
+            Reply::DyesSaved(saved) => dye_preview::complete_save(state, &saved)?,
         }
     }
     Ok(())

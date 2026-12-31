@@ -313,15 +313,29 @@ fn a_saved_dye_stays_on_the_decor() {
         local mode = C_HousingCustomizeMode
         assert(mode.CommitDyesForSelectedDecor() == false and #Events == 0)
         mode.ApplyDyeToSelectedDecor(7, 3)
-        assert(mode.CommitDyesForSelectedDecor() == true and #Events == 2)
+        assert(mode.CommitDyesForSelectedDecor() == true and #Events == 1)
+        assert(#mode.GetPreviewDyesOnSelectedDecor() == 1)
+        assert(mode.GetSelectedDecorInfo().dyeSlots[1].dyeColorID == nil)
+    "#,
+    );
+    env.process_timers().expect("deliver the reply");
+    run(
+        &env,
+        r#"
+        local mode = C_HousingCustomizeMode
+        assert(#Events == 2 and Events[2][2] == "Decor-Selection-2001")
         assert(#mode.GetPreviewDyesOnSelectedDecor() == 0)
         assert(mode.GetSelectedDecorInfo().dyeSlots[1].dyeColorID == 3)
         mode.ApplyDyeToSelectedDecor(7, 3)
-        assert(mode.CommitDyesForSelectedDecor() == false)
+        assert(mode.CommitDyesForSelectedDecor() == true, "the present color counts")
         mode.ApplyDyeToSelectedDecor(7, nil)
-        assert(mode.CommitDyesForSelectedDecor() == true)
-        assert(mode.GetSelectedDecorInfo().dyeSlots[1].dyeColorID == nil)
+        assert(mode.CommitDyesForSelectedDecor() == false, "a removal alone does not count")
     "#,
+    );
+    env.process_timers().expect("deliver the reply");
+    run(
+        &env,
+        "assert(C_HousingCustomizeMode.GetSelectedDecorInfo().dyeSlots[1].dyeColorID == nil)",
     );
 }
 

@@ -1,15 +1,15 @@
 //! Dyes that the customize mode shows on the selected decor before they are saved.
 //!
-//! Evidence: clean-room answer 508 B11 and HousingCustomizeModeUIDocumentation.lua.
+//! Evidence: clean-room answers 508 B11 and 573, and HousingCustomizeModeUIDocumentation.lua.
 
 use super::editor::MODE_CUSTOMIZE;
+use super::service_requests::{Reply, request_reply};
 use crate::c_api::helpers::{ensure_namespace, set_table_array};
 use crate::lua_api::SimState;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set_static,
 };
-use crate::lua_api::state::HousingState;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, RustFn, Val};
@@ -106,29 +106,50 @@ fn clear_dyes(state: &mut LuaState) -> LuaResult<u32> {
     publish_change(state, &decor_guid)
 }
 
-/// INFERRED: a preview with the present color of its slot is no change, and the save completes
-/// in the call.
+/// True when a preview has a color, also the present one. The previews stay until the reply
+/// (clean-room answer 573).
 fn commit_dyes(state: &mut LuaState) -> LuaResult<u32> {
-    let decor_guid = dyeable_decor(&*borrow_state(state)?).map(|decor| decor.guid.clone());
-    let changed = match &decor_guid {
-        Some(guid) => save_previewed_dyes(&mut borrow_state_mut(state)?.housing, guid),
-        None => false,
+    let request = {
+        let sim = borrow_state(state)?;
+        dyeable_decor(&sim).map(|decor| SavedDyes {
+            decor_guid: decor.guid.clone(),
+            dyes: sim.housing.preview_dyes.clone(),
+        })
     };
-    if let Some(guid) = decor_guid.filter(|_| changed) {
-        publish_change(state, &guid)?;
+    let dyes = request.as_ref().map_or(&[][..], |request| &request.dyes);
+    let any_color = dyes.iter().any(|dye| dye.color_id != NO_DYE);
+    if let Some(request) = request.filter(|request| !request.dyes.is_empty()) {
+        request_reply(state, Reply::DyesSaved(request))?;
     }
-    state.push(Val::Bool(changed));
+    state.push(Val::Bool(any_color));
     Ok(1)
 }
 
-fn save_previewed_dyes(housing: &mut HousingState, guid: &str) -> bool {
-    let dyes = std::mem::take(&mut housing.preview_dyes);
-    let Some(decor) = housing.placed_decor.find_mut(guid) else {
-        return false;
-    };
-    dyes.iter().fold(false, |changed, dye| {
-        decor.save_dye(dye.slot_id, dye.color_id) || changed
-    })
+/// The dyes that a commit sends to the housing service.
+#[derive(Clone, Debug)]
+pub(super) struct SavedDyes {
+    decor_guid: String,
+    dyes: Vec<PreviewDye>,
+}
+
+/// INFERRED: the service accepts each save, and the accepted previews end with the reply.
+pub(super) fn complete_save(state: &mut LuaState, saved: &SavedDyes) -> LuaResult<()> {
+    {
+        let mut sim = borrow_state_mut(state)?;
+        let housing = &mut sim.housing;
+        let placed = &mut housing.placed_decor;
+        let Some(decor) = placed.find_mut(&saved.decor_guid) else {
+            return Ok(());
+        };
+        for dye in &saved.dyes {
+            decor.save_dye(dye.slot_id, dye.color_id);
+        }
+        if placed.selected.as_ref() == Some(&saved.decor_guid) {
+            housing.preview_dyes.retain(|dye| !saved.dyes.contains(dye));
+        }
+    }
+    publish_change(state, &saved.decor_guid)?;
+    Ok(())
 }
 
 /// INFERRED: the customization event follows each change of the preview and a save.
