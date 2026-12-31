@@ -3,6 +3,9 @@
 pub(super) mod hit_testing;
 mod options_modal;
 
+use std::borrow::Cow;
+
+use iced::advanced::text::Shaping;
 use iced::widget::shader::Shader;
 use iced::widget::{
     Column, Container, button, checkbox, column, container, responsive, row, scrollable, space,
@@ -34,8 +37,61 @@ fn anon_display_name(
     "(anon)".to_string()
 }
 
-fn console_text_from_log_messages(log_messages: &[String]) -> String {
-    log_messages.join("\n")
+fn console_text_from_log_messages(log_messages: &[String]) -> impl Iterator<Item = Cow<'_, str>> {
+    // Keep adjacent messages together when the old separator can form a CRLF or LFCR.
+    log_messages
+        .chunk_by(|left, right| left.ends_with('\r') || right.starts_with('\r'))
+        .map(|messages| match messages {
+            [message] => Cow::Borrowed(message.as_str()),
+            _ => Cow::Owned(messages.join("\n")),
+        })
+}
+
+fn console_shaping(log_messages: &[String]) -> Shaping {
+    match Shaping::default() {
+        Shaping::Auto if log_messages.iter().all(|message| message.is_ascii()) => Shaping::Basic,
+        Shaping::Auto => Shaping::Advanced,
+        shaping => shaping,
+    }
+}
+
+fn build_console(log_messages: &[String]) -> Container<'_, Message> {
+    let shaping = console_shaping(log_messages);
+    // Iced retains each message's paragraph when a new message is appended.
+    let blocks = console_text_from_log_messages(log_messages).map(|block| {
+        let block = if block.is_empty() && log_messages.len() > 1 {
+            Cow::Borrowed(" ") // A separator gave this empty message a line in the joined text.
+        } else {
+            block
+        };
+        console_text(block).shaping(shaping).into()
+    });
+    console_panel(Column::with_children(blocks))
+}
+
+fn console_text<'a>(
+    content: impl iced::advanced::text::IntoFragment<'a>,
+) -> iced::widget::Text<'a> {
+    text(content)
+        .size(12)
+        .color(palette::CONSOLE_TEXT)
+        .font(Font::MONOSPACE)
+}
+
+fn console_panel<'a>(content: impl Into<Element<'a, Message>>) -> Container<'a, Message> {
+    container(scrollable(content).width(Length::Fill).height(Length::Fill))
+        .width(Length::Fill)
+        .height(80)
+        .padding(6)
+        .style(|_| container::Style {
+            background: Some(iced::Background::Color(palette::BG_INPUT)),
+            border: Border {
+                color: palette::BORDER,
+                width: 1.0,
+                radius: 4.0.into(),
+            },
+            ..Default::default()
+        })
 }
 
 fn should_dispatch_wow_key(status: iced::event::Status, wow_key: &str) -> bool {
@@ -273,34 +329,6 @@ impl App {
         .into()
     }
 
-    /// Build the console output area showing full log history with scrollback.
-    fn build_console(&self) -> Container<'_, Message> {
-        let console_text = console_text_from_log_messages(&self.log_messages);
-
-        container(
-            scrollable(
-                text(console_text)
-                    .size(12)
-                    .color(palette::CONSOLE_TEXT)
-                    .font(Font::MONOSPACE),
-            )
-            .width(Length::Fill)
-            .height(Length::Fill),
-        )
-        .width(Length::Fill)
-        .height(80)
-        .padding(6)
-        .style(|_| container::Style {
-            background: Some(iced::Background::Color(palette::BG_INPUT)),
-            border: Border {
-                color: palette::BORDER,
-                width: 1.0,
-                radius: 4.0.into(),
-            },
-            ..Default::default()
-        })
-    }
-
     fn build_positioned_sidebar(&self) -> Container<'_, Message> {
         container(self.build_sidebar_panel())
             .width(Length::Fill)
@@ -321,7 +349,7 @@ impl App {
             self.build_title_bar(),
             content,
             bottom_row,
-            self.build_console()
+            build_console(&self.log_messages)
         ]
         .spacing(5)
         .padding(7)
@@ -811,7 +839,16 @@ fn truncate_sidebar_label(display: String) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{CanvasMessage, Message, console_text_from_log_messages, message_from_input_event};
+    use super::{
+        CanvasMessage, Container, Element, Font, Message, build_console, console_panel,
+        console_text, console_text_from_log_messages, message_from_input_event,
+    };
+    use iced::advanced::graphics::text::Paragraph;
+    use iced::advanced::layout::Limits;
+    use iced::advanced::renderer::Headless;
+    use iced::advanced::text::paragraph::Plain;
+    use iced::advanced::widget::Tree;
+    use iced::{Pixels, Renderer, Size};
 
     #[test]
     fn captured_control_releases_route_to_canvas_in_both_modes() {
@@ -841,7 +878,9 @@ mod tests {
         let lines = (0..8)
             .map(|index| format!("line-{index}"))
             .collect::<Vec<_>>();
-        let rendered = console_text_from_log_messages(&lines);
+        let rendered = console_text_from_log_messages(&lines)
+            .collect::<Vec<_>>()
+            .join("\n");
         assert_eq!(rendered.lines().count(), 8);
         assert!(rendered.contains("line-0"));
         assert!(rendered.contains("line-7"));
@@ -854,7 +893,109 @@ mod tests {
             "second".to_string(),
             "third".to_string(),
         ];
-        let rendered = console_text_from_log_messages(&lines);
+        let rendered = console_text_from_log_messages(&lines)
+            .collect::<Vec<_>>()
+            .join("\n");
         assert_eq!(rendered, "first\nsecond\nthird");
+    }
+
+    #[test]
+    fn console_layout_retains_scrollback_paragraphs_when_a_line_is_appended() {
+        let renderer = pollster::block_on(Renderer::new(
+            Font::DEFAULT,
+            Pixels(16.0),
+            Some("tiny-skia"),
+        ))
+        .expect("create software renderer for console layout");
+        let lines: Vec<_> = (0..=2_000).map(|index| format!("line-{index}")).collect();
+        let joined = measure_console_layout(build_joined_console, &renderer, &lines);
+        let split = measure_console_layout(build_console, &renderer, &lines);
+        println!(
+            "Lines in new paragraphs (unchanged layout, append layout): joined={joined:?}, split={split:?}"
+        );
+        assert_eq!(joined, (0, 2_001));
+        assert_eq!(split, (0, 1));
+
+        let mixed = [
+            "wrapped words ".repeat(100),
+            "".into(),
+            "second\r".into(),
+            "\rthird\nfourth".into(),
+        ];
+        let joined_height =
+            layout_console(build_joined_console(&mixed), &mut Tree::empty(), &renderer);
+        let split_height = layout_console(build_console(&mixed), &mut Tree::empty(), &renderer);
+        assert!((joined_height - split_height).abs() < 0.01);
+    }
+
+    fn build_joined_console(lines: &[String]) -> Container<'_, Message> {
+        console_panel(console_text(lines.join("\n")))
+    }
+
+    fn measure_console_layout(
+        build: fn(&[String]) -> Container<'_, Message>,
+        renderer: &Renderer,
+        lines: &[String],
+    ) -> (usize, usize) {
+        let previous = &lines[..lines.len() - 1];
+        let mut tree = Tree::empty();
+        let height = layout_console(build(previous), &mut tree, renderer);
+        let first = paragraph_snapshots(&tree);
+        assert_eq!(layout_console(build(previous), &mut tree, renderer), height);
+        let second = paragraph_snapshots(&tree);
+        let unchanged = count_new_lines(&first, &second);
+
+        assert!(layout_console(build(lines), &mut tree, renderer) > height);
+        let appended = paragraph_snapshots(&tree);
+        let displayed = console_paragraphs(&tree)
+            .into_iter()
+            .flat_map(|paragraph| paragraph.content().lines());
+        assert!(displayed.eq(lines.iter().map(String::as_str)));
+        (unchanged, count_new_lines(&second, &appended))
+    }
+
+    fn layout_console(
+        console: Container<'_, Message>,
+        tree: &mut Tree,
+        renderer: &Renderer,
+    ) -> f32 {
+        let mut element: Element<'_, Message> = console.into();
+        tree.diff(element.as_widget());
+        let limits = Limits::new(Size::ZERO, Size::new(640.0, 480.0));
+        let node = element.as_widget_mut().layout(tree, renderer, &limits);
+        node.children()[0].children()[0].size().height
+    }
+
+    fn console_paragraphs(tree: &Tree) -> Vec<&Plain<Paragraph>> {
+        let content = &tree.children[0];
+        if content.children.is_empty() {
+            vec![content.state.downcast_ref()]
+        } else {
+            content
+                .children
+                .iter()
+                .map(|child| child.state.downcast_ref())
+                .collect()
+        }
+    }
+
+    fn paragraph_snapshots(tree: &Tree) -> Vec<Paragraph> {
+        console_paragraphs(tree)
+            .into_iter()
+            .map(|paragraph| paragraph.raw().clone())
+            .collect()
+    }
+
+    fn count_new_lines(before: &[Paragraph], after: &[Paragraph]) -> usize {
+        after
+            .iter()
+            .enumerate()
+            .filter_map(|(index, new)| {
+                let replaced = before
+                    .get(index)
+                    .is_none_or(|old| !std::ptr::eq(old.buffer(), new.buffer()));
+                replaced.then(|| new.buffer().lines.len())
+            })
+            .sum()
     }
 }
