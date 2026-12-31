@@ -32,9 +32,10 @@ pub(crate) fn spell_usability(sim: &SimState, spell_id: u32) -> ActionUsability 
 }
 
 /// Action slots and spell book items: an unknown spell without a known replacement is unusable
-/// before the power check. The membership gate of actions is VERIFIED, the result INFERRED.
+/// before the power check. The membership gate of actions is VERIFIED, the result INFERRED. The
+/// form, reagents and power are those of the replacing spell (VERIFIED for actions, answer 547).
 pub(crate) fn member_spell_usability(sim: &SimState, spell_id: u32) -> ActionUsability {
-    classify_spell(sim, spell_id, is_member(sim, spell_id))
+    classify_spell(sim, replacement(sim, spell_id), is_member(sim, spell_id))
 }
 
 /// A supplied classification replaces the rule. Else eligibility comes first and then power. A

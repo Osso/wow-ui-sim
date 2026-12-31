@@ -1575,6 +1575,7 @@ fn spell_book_item_type(entry: &spellbook_data::SpellBookEntry) -> f64 {
 fn spellbook_item_info(state: &mut LuaState, slot: i32) -> Option<Val> {
     let (skill_line_index, entry, skill_line) = spellbook_data::player_slot(state, slot)?;
     let spell_id = shown_spell(state, entry).ok()?;
+    // `SpellBookItemMixin:UpdateSubName` shows the subtext, and "Passive" itself if it is empty.
     let (name, sub_name, icon_id) = spellbook_data::spell_metadata(spell_id).unwrap_or_default();
     let name_val = create_string_static(state, name);
     let sub_name_val = create_string_static(state, sub_name);

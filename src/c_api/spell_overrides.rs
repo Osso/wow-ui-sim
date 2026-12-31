@@ -42,22 +42,23 @@ pub(crate) fn resolve(sim: &SimState, spell_id: u32, query: &OverrideQuery) -> u
 }
 
 /// A supplied override stands for one of an aura, which needs no known spell. The override of a
-/// talent needs a known base; the talent itself makes the replacing spell known (VERIFIED, answer
-/// 364). CHOSEN: the supplied one comes before a talent, and the lowest node wins between talents.
+/// talent needs a known base and a known replacing spell (VERIFIED, answer 364). INFERRED: the
+/// committed talent makes the replacing spell known, so only the base is tested. CHOSEN: the
+/// supplied one comes before a talent, and the lowest node wins between talents.
 #[cfg(modern_retail_api)]
 fn next_override(sim: &SimState, spell_id: u32, query: &OverrideQuery) -> Option<u32> {
     let is_allowed = |id: &u32| *id != query.ignored;
     let supplied = sim.supplied_spell_overrides.get(&spell_id).copied();
     supplied.filter(is_allowed).or_else(|| {
-        let has_talents = query.is_active_spec && traits::is_in_override(spell_id);
-        if !has_talents || (query.only_known && !player_knows_spell(sim, spell_id)) {
+        if !query.is_active_spec || !traits::can_be_replaced(spell_id) {
             return None;
         }
-        let overrides = traits::committed_overrides(sim)
-            .filter(|found| found.base == spell_id && is_allowed(&found.replacement));
-        overrides
-            .min_by_key(|found| found.node_id)
-            .map(|found| found.replacement)
+        let found = traits::committed_overrides(sim)
+            .filter(|found| found.base == spell_id && is_allowed(&found.replacement))
+            .min_by_key(|found| found.node_id)?;
+        // Last, because it can read each known spell.
+        let is_active = !query.only_known || player_knows_spell(sim, spell_id);
+        is_active.then_some(found.replacement)
     })
 }
 
@@ -99,7 +100,7 @@ pub(crate) fn overridden_spell(sim: &SimState, spell_id: u32) -> Option<u32> {
         .map(|(&base, _)| base)
         .min();
     base.or_else(|| {
-        if !traits::is_in_override(spell_id) {
+        if !traits::can_replace(spell_id) {
             return None;
         }
         traits::committed_overrides(sim)

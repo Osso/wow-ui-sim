@@ -3,6 +3,7 @@
 //! :36,666,740. See `docs/specs/issue13-spell-range.md`.
 use crate::c_api::action_range_check::{RangeEvent, count_call};
 use crate::c_api::action_spell_range::checked_range;
+use crate::c_api::spell_overrides::replacement;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
@@ -12,7 +13,10 @@ use rilua::{LuaResult, Val};
 const SPELL_EVENT: RangeEvent = RangeEvent {
     name: "SPELL_RANGE_CHECK_UPDATE",
     checks: |sim| &mut sim.spell_range_checks,
-    observe: |state, spell| checked_range(state, spell, None),
+    observe: |state, spell| {
+        let spell = replacement(&*borrow_state(state)?, spell);
+        checked_range(state, spell, None)
+    },
 };
 
 pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {

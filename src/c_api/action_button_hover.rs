@@ -88,9 +88,10 @@ fn select_visualization(
     if !sim.game_rules.rule_is_active(rule_key) {
         return None;
     }
-    let spell = sim.action_bars.get(&(slot + 1))?;
+    // INFERRED: as each other reader of a slot, that of the replacing spell.
+    let spell = crate::c_api::spell_overrides::slot_spell(sim, slot + 1)?;
     let inputs = &sim.spell_range_visualization;
-    let record = inputs.records.get(spell)?;
+    let record = inputs.records.get(&spell)?;
     let installed_identity = inputs.installed_object_identity.as_ref()?;
     if installed_identity == &record.identity {
         return None;

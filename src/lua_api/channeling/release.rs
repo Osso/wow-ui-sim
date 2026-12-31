@@ -4,7 +4,6 @@
 use crate::c_api::action_slot::slot_index;
 use crate::c_api::action_spell_range::action_spell;
 use crate::c_api::number_argument::truncated_integer;
-use crate::c_api::spell_overrides::replacement;
 use crate::lua_api::SimState;
 use crate::lua_api::globals::real::stdlib_arguments::coerce_number;
 use crate::lua_api::globals::targeting_verbs::unit_record;
@@ -49,7 +48,7 @@ fn names_a_unit(sim: &SimState, target: Option<&str>) -> bool {
 fn first_stage_reached(sim: &SimState, spell: u32) -> Option<bool> {
     let cast = sim.channeling.as_ref()?;
     let empower = cast.empower.as_ref()?;
-    if cast.spell_id != replacement(sim, spell) {
+    if cast.spell_id != spell {
         return None;
     }
     let held = sim.clock_elapsed().as_secs_f64() - cast.start_time;

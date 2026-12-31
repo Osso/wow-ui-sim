@@ -89,6 +89,7 @@ fn queue_actionbar_update_cooldown(_state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
+/// The stored base spell: the cursor and the next slot keep it, and `GetCursorInfo` gives its replacement.
 fn action_spell_id(state: &mut LuaState, slot: u32) -> Option<u32> {
     borrow_state(state).ok()?.action_bars.get(&slot).copied()
 }

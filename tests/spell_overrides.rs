@@ -117,6 +117,47 @@ fn supplied_overrides_are_followed_to_the_last_one() {
     "#);
 }
 
+/// Eternal Flame of the hero tree Herald of the Sun, node 95095, replaces Word of Glory. Node 99839
+/// is the choice of the hero tree of a Holy Paladin.
+#[cfg(not(feature = "client-wowforever"))]
+#[test]
+fn a_staged_hero_tree_changes_no_override_before_the_commit() {
+    run(r#"
+        local BASE, TALENT, CHOICE, HERALD, LIGHTSMITH = 85673, 156322, 99839, 123362, 123359
+        local function commit()
+            assert(C_Traits.CommitConfig(C_ClassTalents.GetActiveConfigID()))
+        end
+        A_Admin.SetSpec(1)
+        A_Admin.LearnSpell(BASE)
+        A_Admin.SetTalentSelection(CHOICE, HERALD)
+        A_Admin.SetTalentRank(95095, 1)
+        commit()
+        assert(C_Spell.GetOverrideSpell(BASE) == TALENT, "committed")
+        A_Admin.SetTalentSelection(CHOICE, LIGHTSMITH)
+        assert(C_Spell.GetOverrideSpell(BASE) == TALENT, "staged only")
+        commit()
+        assert(C_Spell.GetOverrideSpell(BASE) == BASE, "other hero tree")
+    "#);
+}
+
+/// Hammer of Justice, replaced by Flash of Light.
+#[test]
+fn the_slot_has_the_cast_and_the_use_of_the_replacing_spell() {
+    run(r#"
+        local BASE, OTHER, REAGENT = 853, 19750, 19751
+        A_Admin.LearnSpell(BASE)
+        A_Admin.SetActionSlot(1, BASE)
+        A_Admin.SetSpellReagent(BASE, REAGENT, 1)
+        assert(not C_ActionBar.IsUsableAction(1), "reagent of the base")
+        A_Admin.SetSpellOverride(BASE, OTHER)
+        assert(C_ActionBar.IsUsableAction(1), "the replacing spell needs no reagent")
+        assert(not C_ActionBar.IsCurrentAction(1))
+        UseAction(1)
+        assert(C_Spell.IsCurrentSpell(OTHER) and not C_Spell.IsCurrentSpell(BASE), "cast")
+        assert(C_ActionBar.IsCurrentAction(1), "current action")
+    "#);
+}
+
 /// The order of the queues: clean room answer 547.
 #[test]
 fn an_override_sends_its_events_once_when_it_starts_and_when_it_ends() {

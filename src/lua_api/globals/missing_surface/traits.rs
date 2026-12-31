@@ -17,6 +17,8 @@ use crate::traits::{
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use std::collections::HashMap;
+#[cfg(modern_retail_api)]
+use std::collections::HashSet;
 use std::sync::LazyLock;
 
 pub(crate) mod c_traits;
@@ -109,19 +111,29 @@ fn replaces_other_spell(definition: &crate::traits::TraitDefInfo) -> bool {
     base != 0 && definition.spell_id != 0 && base != definition.spell_id
 }
 
-/// Whether a talent of the client replaces the spell or replaces another one with it. Most spells
-/// have no such talent; then no one reads the talents of the player.
+/// Whether a talent of the client replaces this spell. Most spells end here, without a look at the talents.
 #[cfg(modern_retail_api)]
-pub(crate) fn is_in_override(spell_id: u32) -> bool {
-    static SPELLS: std::sync::LazyLock<std::collections::HashSet<u32>> =
-        std::sync::LazyLock::new(|| {
-            TRAIT_DEFINITION_DB
-                .values()
-                .filter(|definition| replaces_other_spell(definition))
-                .flat_map(|definition| [definition.overrides_spell_id, definition.spell_id])
-                .collect()
-        });
-    SPELLS.contains(&spell_id)
+pub(crate) fn can_be_replaced(spell_id: u32) -> bool {
+    static BASES: LazyLock<HashSet<u32>> =
+        LazyLock::new(|| override_spells(|definition| definition.overrides_spell_id));
+    BASES.contains(&spell_id)
+}
+
+/// Whether a talent of the client replaces another spell with this one.
+#[cfg(modern_retail_api)]
+pub(crate) fn can_replace(spell_id: u32) -> bool {
+    static REPLACEMENTS: LazyLock<HashSet<u32>> =
+        LazyLock::new(|| override_spells(|definition| definition.spell_id));
+    REPLACEMENTS.contains(&spell_id)
+}
+
+#[cfg(modern_retail_api)]
+fn override_spells(spell_of: fn(&crate::traits::TraitDefInfo) -> u32) -> HashSet<u32> {
+    let definitions = TRAIT_DEFINITION_DB.values();
+    definitions
+        .filter(|definition| replaces_other_spell(definition))
+        .map(spell_of)
+        .collect()
 }
 
 struct CommittedTalent {
@@ -136,11 +148,13 @@ fn committed_talents(sim: &crate::lua_api::SimState) -> impl Iterator<Item = Com
     let talents = &sim.talents;
     let loadout = talents.committed_loadout_state(talents.active_config_id);
     loadout.into_iter().flat_map(move |loadout| {
+        // Of the committed choice: a staged hero tree does not count before the commit.
+        let hero_subtree = talent_state::detect_active_hero_subtree(&loadout.node_selections);
         loadout
             .node_ranks
             .iter()
             .filter_map(|(id, &rank)| Some((TRAIT_NODE_DB.get(id)?, rank)))
-            .filter(move |(node, _)| belongs_to_active_talents(node, sim))
+            .filter(move |(node, _)| belongs_to_active_talents(node, sim, hero_subtree))
             .flat_map(move |(node, rank)| {
                 let selected = loadout.node_selections.get(&node.id);
                 node_talents(node, selected, rank)
@@ -177,12 +191,13 @@ fn node_talents(
 fn belongs_to_active_talents(
     node: &crate::traits::TraitNodeInfo,
     sim: &crate::lua_api::SimState,
+    active_hero_subtree: Option<u32>,
 ) -> bool {
     let spec = player_spec_id(sim);
     let hero_subtree = (node.sub_tree_id != 0).then_some(node.sub_tree_id);
     spec.and_then(class_talent_tree_for_spec) == Some(node.tree_id)
         && check_spec_conditions_met_for_spec(node, spec)
-        && (hero_subtree.is_none() || hero_subtree == sim.talents.active_hero_subtree())
+        && (hero_subtree.is_none() || hero_subtree == active_hero_subtree)
 }
 
 /// The test behind `isVisible`; an edge to a node that fails it is left out.
