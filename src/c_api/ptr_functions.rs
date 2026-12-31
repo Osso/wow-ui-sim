@@ -70,8 +70,11 @@ fn rule_is_set(sim: &SimState, id: i32, name: &str) -> bool {
 /// VERIFIED (answer 646): one request without a test, only while the game rule is active. INFERRED: the
 /// server takes the player out of the instance, and the player enters the world again.
 fn leave_instance_by_spell(state: &mut LuaState) -> LuaResult<u32> {
-    let mut sim = borrow_state_mut(state)?;
-    if sim.world.in_instance && rule_is_set(&sim, 235, "InstanceExitSpellEnabled") {
+    {
+        let mut sim = borrow_state_mut(state)?;
+        if !sim.world.in_instance || !rule_is_set(&sim, 235, "InstanceExitSpellEnabled") {
+            return Ok(0);
+        }
         sim.world.in_instance = false;
         sim.events.push(Event {
             name: "PLAYER_ENTERING_WORLD".to_string(),
