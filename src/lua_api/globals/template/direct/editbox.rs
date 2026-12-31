@@ -42,6 +42,7 @@ fn apply_declared_editbox_attributes(widget: &mut Frame, frame: &FrameXml) {
     }
     if widget.widget_type == WidgetType::EditBox {
         apply_security_disable_attributes(widget, frame);
+        apply_password_attribute(widget, frame);
     }
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
         apply_wrath_editbox_attributes(widget, frame);
@@ -55,10 +56,14 @@ fn apply_security_disable_attributes(widget: &mut Frame, frame: &FrameXml) {
     widget.editbox_security_disable_paste |= frame.security_disable_paste == Some(true);
 }
 
-fn apply_wrath_editbox_attributes(widget: &mut Frame, frame: &FrameXml) {
+/// The flag that `SetPassword` sets (VERIFIED on Retail, Forever and Mists, answer 620).
+fn apply_password_attribute(widget: &mut Frame, frame: &FrameXml) {
     if let Some(value) = frame.password.as_deref() {
         widget.editbox_password = value == "1";
     }
+}
+
+fn apply_wrath_editbox_attributes(widget: &mut Frame, frame: &FrameXml) {
     if widget.widget_type != WidgetType::EditBox {
         return;
     }

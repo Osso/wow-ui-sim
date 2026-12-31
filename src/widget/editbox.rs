@@ -144,8 +144,8 @@ impl EditBoxPresentation {
 }
 
 /// The text that the box draws. A password box draws one star for each byte: VERIFIED for
-/// Wrath, INFERRED for the other clients.
-pub(crate) fn editbox_display_text(frame: &Frame) -> Option<String> {
+/// Wrath, Retail, Forever and Mists (answer 620), INFERRED for the other clients.
+fn editbox_display_text(frame: &Frame) -> Option<String> {
     frame.text.as_ref().map(|text| {
         if frame.editbox_password {
             "*".repeat(text.len())

@@ -30,7 +30,6 @@ fn b6_c4_utf8_password_matches_byte_count_stars_and_caret() {
         Masked:SetPassword(true); Masked:SetText('é猫')
         Stars:SetText('*****')
         assert(Masked:GetText()=='é猫' and Masked:IsPassword())
-        if Masked.GetDisplayText then assert(Masked:GetDisplayText()=='*****') end
     "#,
     )
     .unwrap();
@@ -40,6 +39,10 @@ fn b6_c4_utf8_password_matches_byte_count_stars_and_caret() {
         ))
         .unwrap();
         env.fire_on_update(0.016).unwrap();
+        env.exec(&format!(
+            "assert(Masked:GetCursorPosition()=={byte}, 'the cursor counts the bytes of the typed text')"
+        ))
+        .unwrap();
         env.exec(r#"
             assert(Masked.caret and Stars.caret,'SETUP: cursor layout callbacks required')
             for i=1,4 do assert(math.abs(Masked.caret[i]-Stars.caret[i])<0.01,'byte-mask caret mismatch') end
@@ -131,4 +134,24 @@ fn b6_c4_virtual_xml_password_inherited_before_onload() {
     let result = wow_ui_sim::loader::load_addon(&env.loader_env(), &toc).unwrap();
     assert!(result.warnings.is_empty(), "SETUP: {:?}", result.warnings);
     env.exec("local p=CreateFrame('EditBox','B6PasswordInstance',UIParent,'B6PasswordTemplate');assert(p:IsPassword() and p.passwordAtLoad)").unwrap();
+}
+
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn display_text_of_a_password_box_is_the_typed_text() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local box = CreateFrame('EditBox', nil, UIParent)
+        box:SetPassword(true)
+        assert(box:GetText() == '' and select('#', box:GetDisplayText()) == 0, 'empty box')
+        box:SetText('é猫')
+        assert(box:GetText() == 'é猫' and box:GetDisplayText() == 'é猫', 'typed text')
+        box:SetText('|cffff0000red|r')
+        assert(box:GetDisplayText() == 'red', 'text without markup')
+        box:SetText('|cffff0000|r')
+        assert(select('#', box:GetDisplayText()) == 0, 'only markup')
+    "#,
+    )
+    .unwrap();
 }

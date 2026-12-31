@@ -773,18 +773,22 @@ pub(super) fn get_spacing(state: &mut LuaState) -> LuaResult<u32> {
     (spacing as f64).into_stack(state)
 }
 
-/// The drawn text, so stars for a password box (INFERRED). `GetText` gives the typed text.
+/// The typed text without its markup, also for a password box; no value when nothing stays
+/// (answer 620). INFERRED: the markup is what the native filter removes.
 pub(super) fn get_display_text(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let text = {
         let sim = borrow_state(state)?;
         sim.widgets
             .get(id)
-            .and_then(crate::widget::editbox::editbox_display_text)
+            .and_then(|frame| frame.text.as_deref())
+            .map(crate::render::strip_wow_markup)
             .unwrap_or_default()
     };
-    let val = create_string(state, &text);
-    val.into_stack(state)
+    if text.is_empty() {
+        return Ok(0);
+    }
+    create_string(state, &text).into_stack(state)
 }
 
 pub(super) fn insert(state: &mut LuaState) -> LuaResult<u32> {
