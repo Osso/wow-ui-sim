@@ -141,6 +141,7 @@ fn the_achievement_button_needs_an_earned_achievement() {
     run(
         &classic_env(),
         r#"
+        A_Admin.SetAchievementEarned(6, true)
         UpdateMicroButtons()
         assert(AchievementMicroButton:IsEnabled(), "earned")
         A_Admin.SetCanShowAchievementUI(false)
