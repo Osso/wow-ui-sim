@@ -415,7 +415,6 @@ fn gamepad_spellbook_positions_the_original_cursor_at_the_selected_entry() {
 }
 
 const GAMEPAD_SPELLBOOK: &str = r#"
-    C_CVar.SetCVar('GamePadEnable','1')
     PlayerSpellsUtil.ToggleSpellBookFrame()
     assert(PlayerSpellsFrame:IsVisible())
     local selected = assert(SmartNavigation.currentButton, 'spellbook selects a button')
@@ -435,7 +434,6 @@ fn gamepad_spellbook_applies_distinct_xbox_glyphs_to_original_prompts() {
 }
 
 const SPELLBOOK_GLYPHS: &str = r#"
-    C_CVar.SetCVar('GamePadEnable','1')
     PlayerSpellsUtil.ToggleSpellBookFrame()
     local legend = PlayerSpellsFrame.SpellsFrameFooterinputLegend.promptContainerFrame
     local found = {}

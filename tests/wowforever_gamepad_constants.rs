@@ -116,7 +116,7 @@ fn forever_gamepad_cvar_defaults_drive_vendor_mapping_and_events() {
     .unwrap();
     env.exec(r#"
         for _, entry in ipairs({
-            {"GamepadPossessBarOverride", "4", "GAMEPAD_POSSESS_BAR_OVERRIDE_CHANGED"},
+            {"GamepadPossessBarOverride", "1", "GAMEPAD_POSSESS_BAR_OVERRIDE_CHANGED"},
             {"GamepadStanceBarOverride", "3", "GAMEPAD_STANCE_BAR_OVERRIDE_CHANGED"},
         }) do
             local name, default, event = unpack(entry)
@@ -175,7 +175,7 @@ fn forever_gamepad_cvar_defaults_drive_vendor_mapping_and_events() {
 
 #[test]
 #[cfg(feature = "client-wowforever")]
-fn forever_possess_default_selects_vendor_page_one_bottom_bar() {
+fn forever_possess_default_selects_the_vendor_special_page_top_bar() {
     let env = WowLuaEnv::new().unwrap();
     crate::common::load_color_globals(&env);
     env.exec(
@@ -220,14 +220,14 @@ fn forever_possess_default_selects_vendor_page_one_bottom_bar() {
             self.specialPageActive = bar:IsPossessBarOverrideOnSpecialPage()
         end
         GamepadActionBarPageUnitMixin.InitializePossessBar(page)
-        assert(bar:GetParent() == page.bottom, "native default selects Page1BottomBar")
-        assert(bar:GetActionBarLinkedWithOverrideBar() == page.bottom.Bar)
-        assert(bar:GetLinkedOverrideBarPage(GetCVar(bar.overrideCVar)) == 1)
-        assert(SetCVar(bar.overrideCVar, "1"))
+        assert(bar:GetParent() == page.top, "native default selects SpecialPageTopBar")
+        assert(bar:GetActionBarLinkedWithOverrideBar() == page.top.Bar)
+        assert(bar:GetLinkedOverrideBarPage(GetCVar(bar.overrideCVar)) == 4)
+        assert(SetCVar(bar.overrideCVar, "4"))
         bar:ApplyInitialOverridePositioning()
-        assert(bar:GetParent() == page.top)
-        assert(bar:GetLinkedOverrideBarPage("1") == 4)
-        assert(GetCVarDefault(bar.overrideCVar) == "4")
+        assert(bar:GetParent() == page.bottom)
+        assert(bar:GetLinkedOverrideBarPage("4") == 1)
+        assert(GetCVarDefault(bar.overrideCVar) == "1")
     "#,
     )
     .unwrap();
