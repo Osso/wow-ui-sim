@@ -1,6 +1,9 @@
 use super::super::{
-    LINE_TYPE_EQUIP_SLOT, LINE_TYPE_ITEM_BINDING, LINE_TYPE_ITEM_NAME, LINE_TYPE_SPELL_NAME,
-    TOOLTIP_TYPE_ITEM, set_table_array,
+    LINE_TYPE_EQUIP_SLOT, LINE_TYPE_ITEM_NAME, LINE_TYPE_SPELL_NAME, TOOLTIP_TYPE_ITEM,
+    set_table_array,
+};
+use super::item_detail_lines::{
+    append_description_line, append_possession_lines, append_requirement_lines,
 };
 use super::item_effect_lines::{
     push_item_effect_lines, push_remaining_cooldown_line, push_spell_tooltips_of_effects,
@@ -696,20 +699,6 @@ pub(super) fn tooltip_detail_color(state: &mut LuaState) -> (f64, f64, f64) {
     client_color_or_fallback(state, b"HIGHLIGHT_FONT_COLOR", (1.0, 0.82, 0.0))
 }
 
-fn item_binding_text(state: &mut LuaState, bonding: u8) -> Option<String> {
-    if bonding != 1 {
-        return None;
-    }
-    let item_bind_key = state.gc.intern_string(b"ITEM_BIND_ON_PICKUP");
-    state
-        .gc
-        .tables
-        .get(state.global)
-        .map(|globals| globals.get_str(item_bind_key, &state.gc.string_arena))
-        .and_then(|value| val_to_string(state, value))
-        .or_else(|| Some("Binds when picked up".to_string()))
-}
-
 /// The slot on the left and the armor or weapon type on the right, for example "Legs" and "Plate".
 /// Without a slot the type is the only text, on the left (clean room answer 544).
 fn push_item_equip_slot_line(
@@ -800,28 +789,6 @@ fn shown_item_type(item_id: u32, kind: items::ItemKind) -> Option<&'static str> 
     }
     let shown = shown_subclasses(ACTIVE, kind.class).contains(&kind.subclass);
     shown.then(|| item_subclass_name(i32::from(kind.class), i32::from(kind.subclass)))
-}
-
-fn push_item_binding_line(
-    state: &mut LuaState,
-    lines: Val,
-    next_index: &mut i64,
-    item: &items::ItemInfo,
-) {
-    let Some(binding) = item_binding_text(state, item.bonding) else {
-        return;
-    };
-    let detail_color = tooltip_detail_color(state);
-    push_tooltip_line(
-        state,
-        lines,
-        *next_index,
-        LINE_TYPE_ITEM_BINDING,
-        &binding,
-        Some(detail_color),
-        false,
-    );
-    *next_index += 1;
 }
 
 pub(super) fn global_string_or_fallback(
@@ -990,28 +957,42 @@ pub(crate) struct OwnedPresentation {
     pub level: Option<u32>,
     pub charges_left: u32,
     pub cooldown_left_ms: Option<u64>,
+    pub is_equipped: bool,
+    /// Supplied current and maximum durability.
+    pub durability: Option<(u32, u32)>,
 }
 
 impl OwnedPresentation {
     pub(crate) fn of_bag_item(sim: &SimState, item: &BagItem) -> Self {
         let gems = equipped_from_bag_item(item).gem_ids();
-        Self::of_item(sim, item.item_id, item.owned_identity, gems)
+        Self {
+            durability: item.durability,
+            ..Self::of_item(sim, item.item_id, item.owned_identity, gems)
+        }
     }
 
     pub(crate) fn at(sim: &SimState, item_id: u32, place: ItemSlot) -> Self {
-        let gems = match place {
-            ItemSlot::Bag(bag, slot) => sim
-                .bag_items
-                .get(&(bag, slot))
-                .map(|item| equipped_from_bag_item(item).gem_ids()),
-            ItemSlot::Equipment(slot) => sim
-                .player
-                .equipped_items
-                .get(&slot)
-                .map(EquippedItem::gem_ids),
+        let (gems, durability) = match place {
+            ItemSlot::Bag(bag, slot) => {
+                let item = sim.bag_items.get(&(bag, slot));
+                let gems = item.map(|item| equipped_from_bag_item(item).gem_ids());
+                (gems, item.and_then(|item| item.durability))
+            }
+            ItemSlot::Equipment(slot) => {
+                let gems = sim
+                    .player
+                    .equipped_items
+                    .get(&slot)
+                    .map(EquippedItem::gem_ids);
+                (gems, sim.equipped_item_durability.get(&slot).copied())
+            }
         };
         let identity = identity_at(sim, place);
-        Self::of_item(sim, item_id, identity, gems.unwrap_or_default())
+        Self {
+            is_equipped: matches!(place, ItemSlot::Equipment(_)),
+            durability,
+            ..Self::of_item(sim, item_id, identity, gems.unwrap_or_default())
+        }
     }
 
     fn of_item(sim: &SimState, item_id: u32, identity: Option<u64>, gems: [u32; 3]) -> Self {
@@ -1021,6 +1002,8 @@ impl OwnedPresentation {
             level: crate::c_api::item_upgrade_preview::owned_level_by_identity(sim, identity),
             charges_left: charges_left(sim, item_id, identity),
             cooldown_left_ms: item_cooldown_left_ms(sim, item_id),
+            is_equipped: false,
+            durability: None,
         }
     }
 
@@ -1261,21 +1244,31 @@ fn populate_item_tooltip_lines(
     state.push(tooltip);
     let lines = table_get(state, tooltip, "lines");
     push_item_name_line(state, lines, item);
-    if let Err(error) = append_item_level_line(state, tooltip, item) {
-        collect_lua_error(state, &format!("item tooltip: {error}"));
-    }
+    let leading = append_item_level_line(state, tooltip, item)
+        .and_then(|()| append_possession_lines(state, tooltip, item_id, item, owned));
+    report_line_error(state, leading);
 
     let mut next_index = super::spell::tooltip_line_count(state, lines) + 1;
-    push_item_binding_line(state, lines, &mut next_index, item);
     push_item_equip_slot_line(state, tooltip, item_id, item, &mut next_index);
     let values = item_value_lines(state, item_id, item);
     push_value_lines(state, tooltip, values, &mut next_index);
     push_stats_and_resistances(state, tooltip, item_id, item, &mut next_index);
     append_socket_lines(state, tooltip, item_id, sockets);
+    let requirements = append_requirement_lines(state, tooltip, item_id, item, owned);
+    report_line_error(state, requirements);
     next_index = super::spell::tooltip_line_count(state, lines) + 1;
     push_effect_and_cooldown_lines(state, lines, item_id, item, owned, &mut next_index);
+    append_description_line(state, tooltip, item_id);
+    next_index = super::spell::tooltip_line_count(state, lines) + 1;
     push_retail_sell_price_line(state, lines, next_index, item_id, item, sell_price_request);
     state.top = saved_top;
+}
+
+/// An error in one group of rows does not take the other rows away.
+fn report_line_error(state: &mut LuaState, result: LuaResult<()>) {
+    if let Err(error) = result {
+        collect_lua_error(state, &format!("item tooltip: {error}"));
+    }
 }
 
 fn push_stats_and_resistances(

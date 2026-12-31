@@ -43,6 +43,7 @@ pub mod item_spec;
 pub mod item_spec_derive;
 mod item_type;
 pub(crate) use item_type::equip_location_token;
+pub(crate) mod item_limits;
 #[cfg(not(feature = "client-wrath"))]
 mod item_rules;
 mod item_use;
