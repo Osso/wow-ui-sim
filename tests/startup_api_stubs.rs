@@ -587,6 +587,8 @@ fn startup_clip_cursor_and_other_pet_probes_default_false() {
     );
 }
 
+// The 3.3.5 client has none of these namespaces.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn startup_world_map_provider_list_apis_are_iterable() {
     let env = env();

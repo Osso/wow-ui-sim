@@ -606,6 +606,7 @@ fn smelting_opens_the_mining_window_and_smelts() {
 #[test]
 fn the_skill_window_unlearns_the_selected_profession() {
     let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_FrameXML"]);
+    env.state().borrow_mut().populate_shipped_scenario();
     env.state().borrow_mut().lua_errors.clear();
     run(
         &env,
