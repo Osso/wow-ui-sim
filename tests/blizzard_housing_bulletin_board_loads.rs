@@ -677,8 +677,24 @@ fn the_invite_button_sends_the_capitalized_name(env: &WowLuaEnv) {
         frame:SetInviteEnabled(true)
         frame.SendInviteButton:Click()
         assert(frame.pendingInviteName == "Thrynn", tostring(frame.pendingInviteName))
+        assert(frame.InviteButtonLoadingSpinner:IsShown() and not frame.SendInviteButton:IsEnabled())
         "#,
     )
     .unwrap();
+    env.process_timers().expect("deliver the replies");
+    env.exec(
+        r#"
+        local frame = HousingInviteResidentFrame
+        assert(not frame.InviteButtonLoadingSpinner:IsShown() and frame.SendInviteButton:IsEnabled())
+        assert(frame.pendingInvitesPool:GetNumActive() == 1 and not frame.ErrorText:IsShown())
+        local row = frame.pendingInvitesPool:EnumerateActive()()
+        assert(row.PlayerNameText:GetText() == "Thrynn")
+        C_HousingNeighborhood.CancelInviteToNeighborhood("thrynn")
+        "#,
+    )
+    .unwrap();
+    env.process_timers().expect("deliver the replies");
+    env.exec("assert(HousingInviteResidentFrame.pendingInvitesPool:GetNumActive() == 0)")
+        .unwrap();
 }
 }

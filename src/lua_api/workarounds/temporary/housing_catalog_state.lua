@@ -733,17 +733,17 @@ if not retail then
   })
 end
 C_HousingNeighborhood = __wow_merge_namespace(C_HousingNeighborhood, {
-  CancelInviteToNeighborhood = __wow_noop,
+  CancelInviteToNeighborhood = legacy and __wow_noop or nil,
   DemoteToResident = __wow_noop,
   GetCurrentNeighborhoodTextureSuffix = function() return "dawnmeadow" end,
   GetNeighborhoodName = legacy and function() return "Dawnmeadow" end or nil,
-  InvitePlayerToNeighborhood = __wow_noop,
+  InvitePlayerToNeighborhood = legacy and __wow_noop or nil,
   IsPlayerInOtherPlayersPlot = function() return false end,
   OnBulletinBoardClosed = __wow_noop,
   PromoteToManager = __wow_noop,
   RequestNeighborhoodInfo = __wow_noop,
   RequestNeighborhoodRoster = __wow_noop,
-  RequestPendingNeighborhoodInvites = __wow_noop,
+  RequestPendingNeighborhoodInvites = legacy and __wow_noop or nil,
   SetDesiredNeighborhoodType = __wow_noop,
   TransferNeighborhoodOwnership = __wow_noop,
   TryEvictPlayer = __wow_noop,

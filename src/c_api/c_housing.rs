@@ -41,6 +41,8 @@ pub mod location;
 mod market;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub mod neighborhood;
+#[cfg(modern_retail_api)]
+mod neighborhood_invites;
 #[cfg(feature = "housing-room-queries")]
 pub(crate) mod patch_12_0_7;
 #[cfg(any(
@@ -170,6 +172,7 @@ fn register_profile_service_methods(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(modern_retail_api)]
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         service_requests::register(state)?;
+        neighborhood_invites::register(state)?;
         editing_input::register(state)?;
         level_rewards::register(state)?;
         dye_preview::register(state)?;
