@@ -28,13 +28,33 @@ ptr	integration	ptr_combat_audio_manager_consumer::manager_registers_unit_target
 ptr	integration	blizzard_ui_blizzard_achievementui::load::achievement_ui_loaded_set_contains_every_declared_toc_dependency	the TOC of this client also names Blizzard_Plunderstorm
 ptr	wow_ui_sim_core	c_api::c_color_overrides::tests::secure_color_override_handlers_are_distinct_and_share_state	the secure C_ColorOverrides table is absent on this client; cause not known
 ptr	wow_ui_sim_core	c_api::c_color_overrides::tests::secure_color_override_namespace_matches_verified_r88y_members	the secure C_ColorOverrides table is absent on this client; cause not known
+ptr	integration	class_icon_atlas_render::masked_circular_class_texture_keeps_background_visible_in_corners	needs the pictures of the game client
+ptr	integration	encounter_journal_creature_icons::magisters_terrace_boss_portraits_load_from_file_data_ids	needs the pictures of the game client
+ptr	integration	hero_talents::test_active_hero_node_icon_file_id_resolves_to_real_asset	needs the pictures of the game client
+ptr	integration	hero_talents_render_visual::active_spellbook_mask_preserves_black_rgb_opaque_alpha_center	needs the pictures of the game client
+ptr	integration	hero_talents_render_visual::hero_spec_icon_full_ui_render_matches_isolated_crop_render	needs the pictures of the game client
+ptr	integration	hero_talents_render_visual::hero_spec_icon_mask_clips_corners_but_preserves_center_pixels	needs the pictures of the game client
+ptr	integration	hero_talents_render_visual::hiding_hero_talents_container_only_changes_top_center_region	needs the pictures of the game client
+ptr	integration	hero_talents_render_visual::passive_spellbook_mask_preserves_white_rgb_opaque_alpha_center	needs the pictures of the game client
+ptr	integration	rendering_pipeline::layer1_load_minimal_scrollbar_atlas_texture	needs the pictures of the game client
+ptr	integration	rendering_pipeline::layer1_load_scroll_down_button_texture	needs the pictures of the game client
+ptr	integration	rendering_pipeline::layer1_load_scroll_knob_texture	needs the pictures of the game client
+ptr	integration	rendering_pipeline::layer1_load_scroll_up_button_texture	needs the pictures of the game client
+ptr	integration	rendering_pipeline::layer2_backslash_resolves_same_as_forward_slash	needs the pictures of the game client
+ptr	integration	rendering_pipeline::layer2_case_insensitive_resolution	needs the pictures of the game client
+ptr	integration	rendering_pipeline::layer5_gpu_atlas_upload_and_lookup	needs the pictures of the game client
+ptr	integration	rendering_pipeline::layer5_parallel_gpu_lifetimes_complete	needs the pictures of the game client
+ptr	integration	test_keybindings_targeting::target_frame_portrait_corners_match_background_when_replaced_with_class_icon	needs the pictures of the game client
+ptr	sim_gui	iced_app::render::textures::tests::load_new_textures_budgeted_loads_spellbook_mask_via_bc_path	needs the pictures of the game client
+ptr	wow_ui_sim_core	texture::tests::test_load_webp_texture	needs the pictures of the game client
+ptr	wow_ui_sim_core	texture::tests::test_preloaded_talent_icons_are_cached	needs the pictures of the game client
+ptr	wow_ui_sim_core	texture::tests::test_preloaded_talent_textures_cover_active_class_atlas_entries	needs the pictures of the game client
 wrath	integration	stub_l_adventureguide_ownership::original_micromenu_preserves_adventureguide_is_available	this client has no such micro menu addon
 wrath	integration	lfg_panel_perf::lfg_panel_open_gui_latency_stays_under_budget	the key L does not show the panel that the test looks for; not a time limit
 wrath	sim_gui	iced_app::mouse::mouse_test_modules::simple_html_tests::h1_wrath_original_item_text_preserves_block_geometry	the text of a paragraph overlaps the header; cause not known
 wrath	wow_sim_unit	startup::tests::reload_ui_rebuilds_the_real_no_addons_startup	Blizzard_CombatLog_Filters is nil after the reload; cause not known
 wrath	integration	class_icon_atlas_render::masked_circular_class_texture_keeps_background_visible_in_corners	needs the pictures of the game client
 wrath	integration	encounter_journal_creature_icons::magisters_terrace_boss_portraits_load_from_file_data_ids	needs the pictures of the game client
-wrath	integration	fontstring_max_lines::a_text_wider_than_its_width_still_wraps	needs the fonts of the game client
 wrath	integration	rendering_pipeline::layer1_load_minimal_scrollbar_atlas_texture	needs the pictures of the game client
 wrath	integration	rendering_pipeline::layer1_load_scroll_down_button_texture	needs the pictures of the game client
 wrath	integration	rendering_pipeline::layer1_load_scroll_knob_texture	needs the pictures of the game client
@@ -43,8 +63,6 @@ wrath	integration	rendering_pipeline::layer2_backslash_resolves_same_as_forward_
 wrath	integration	rendering_pipeline::layer2_case_insensitive_resolution	needs the pictures of the game client
 wrath	integration	rendering_pipeline::layer5_gpu_atlas_upload_and_lookup	needs the pictures of the game client
 wrath	integration	rendering_pipeline::layer5_parallel_gpu_lifetimes_complete	needs the pictures of the game client
-wrath	integration	tooltip_text_layout::test_tooltip_layout_is_clamped_to_viewport_edges	needs the fonts of the game client
-wrath	sim_gui	iced_app::mouse::mouse_test_modules::hyperlink_tests::an_outline_does_not_move_the_link_rectangle	needs the fonts of the game client
 wrath	sim_gui	iced_app::render::textures::tests::load_new_textures_budgeted_loads_spellbook_mask_via_bc_path	needs the pictures of the game client
 wrath	wow_ui_sim_core	texture::tests::test_load_webp_texture	needs the pictures of the game client
 wrath	wow_ui_sim_core	texture::tests::test_preloaded_talent_icons_are_cached	needs the pictures of the game client

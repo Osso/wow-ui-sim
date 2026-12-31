@@ -101,11 +101,11 @@ def data_folder(out):
 
 
 def test_environment(program, data):
-    """Without settings of the caller for the simulator, and with the shared libraries of the build."""
+    """Without settings of the caller for the simulator, except the font for a machine without game fonts, and with the shared libraries of the build."""
     sysroot = subprocess.run(["rustc", "--print", "sysroot"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
     folder = Path(program).parent
     libraries = [folder, folder.parent, *Path(sysroot).glob("lib/rustlib/*/lib")]
-    kept = {key: value for key, value in os.environ.items() if not key.startswith("WOW_")}
+    kept = {key: value for key, value in os.environ.items() if not key.startswith("WOW_") or key == "WOW_SIM_FALLBACK_FONT"}
     return {**kept, "XDG_DATA_HOME": str(data), "LD_LIBRARY_PATH": ":".join(map(str, libraries)),
             "RUST_BACKTRACE": "0", "RUST_TEST_NOCAPTURE": "1"}
 

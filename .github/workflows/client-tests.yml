@@ -18,6 +18,8 @@ concurrency:
 
 env:
   CARGO_INCREMENTAL: "0"
+  # Without it the first system font counts, and that can be one without Latin letters.
+  WOW_SIM_FALLBACK_FONT: /usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf
 
 jobs:
   tests:
@@ -37,7 +39,8 @@ jobs:
       - name: Install system packages
         run: |
           sudo apt-get update
-          sudo apt-get install -y mold pkg-config libicu-dev libasound2-dev libudev-dev mesa-vulkan-drivers fonts-dejavu-core
+          sudo apt-get install -y mold pkg-config libicu-dev libasound2-dev libudev-dev mesa-vulkan-drivers fonts-liberation
+          test -r "$WOW_SIM_FALLBACK_FONT"
 
       - name: Use CI cargo config
         run: cp .cargo/config.ci.toml .cargo/config.toml
