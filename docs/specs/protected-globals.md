@@ -77,5 +77,6 @@ A refused call has no effect, no returns and no Lua error. A refusal in a handle
 - [ ] UNKNOWN: the state that lets the client refuse `SendChatMessage` and `DoCountdown`. They always run.
 - [ ] Known difference: `PreClick`, `OnClick` and `PostClick` each start their own input scope, so each can delete one item. The second branch of the client, a stored source marker (554), is not modeled.
 - [ ] Exact native protection membership and event payload text remain unknown.
+- [ ] 126 of the 188 names in the rule table rest on the community list only: a best guess. 228 more names carry the `HasRestrictions` mark or the list tag and are not refused; the mark is no proof (554).
 - [ ] Protection lists can differ between client builds and profiles; the community list is not native proof for each build.
 - [ ] Test the remaining registered names and profile-specific exposure.
