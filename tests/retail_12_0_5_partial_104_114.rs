@@ -24,11 +24,12 @@ fn unit_permissions_compare_distinct_guids_despite_identical_names() {
     env.exec("TargetUnit('player'); FocusUnit('target')")
         .unwrap();
     {
+        // The focus stays on the player, so the target takes the name of the player.
         let mut state = env.state().borrow_mut();
+        let name = state.player.name.clone();
         let target = state.current_target.as_mut().unwrap();
-        target.name = "Shared Name".into();
+        target.name = name;
         target.guid = "Creature-0-0-0-0-448-000002".into();
-        state.current_focus.as_mut().unwrap().name = "Shared Name".into();
     }
     env.exec(
         r#"
