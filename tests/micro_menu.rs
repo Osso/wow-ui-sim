@@ -772,6 +772,8 @@ fn micro_menu_achievement_button_loads_and_opens_panel() {
             !frame_exists(env, "AchievementFrame"),
             "AchievementFrame should not exist before click"
         );
+        // Stock 3.3.5 opens the panel only for a character with an achievement (`UIParent.lua:352`).
+        env.state().borrow_mut().world.earned_achievements.insert(6);
         // Click may error in post-show setup; we only care that the frame is shown
         let _ = click_button(env, "AchievementMicroButton");
         assert!(

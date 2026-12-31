@@ -180,6 +180,8 @@ fn test_c_friend_list_returns_seeded_wow_friends() {
     let friend_info_api = "C_FriendList.GetFriendInfo";
     #[cfg(feature = "client-wrath")]
     let friend_info_api = "C_FriendList.GetFriendInfoByName";
+    let vanilla = wow_ui_sim::client_profile::ACTIVE.has_vanilla_world();
+    let friend_level = if vanilla { 60 } else { 70 };
     let result: String = env
         .eval(&format!(
             r#"
@@ -211,7 +213,7 @@ fn test_c_friend_list_returns_seeded_wow_friends() {
         if not info.connected then
             return "friend_should_be_online"
         end
-        if info.level ~= math.min(70, GetMaxPlayerLevel()) then
+        if info.level ~= {friend_level} then
             return "level=" .. tostring(info.level)
         end
         if info.className ~= "Paladin" then
