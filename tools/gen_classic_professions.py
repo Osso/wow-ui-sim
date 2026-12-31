@@ -29,8 +29,8 @@ from classic_db2 import (
 
 OUTPUT = Path(__file__).resolve().parents[1] / "data/professions"
 BLACKSMITHING = 164
-SKILL_LINES = (BLACKSMITHING, 333)
-SKILL_RANK = 80
+# Skill lines and the rank of the character in them (`START_RANKS` in skill_lines.rs).
+SKILL_RANKS = {BLACKSMITHING: 80, 333: 80, MINING: 90}
 MAX_TRIVIAL_LOW = 100
 TRAINER_TRIVIAL_LOW = 130
 CREATE_ITEM = "24"
@@ -83,7 +83,7 @@ class Recipes:
     def known(self, ability):
         return (
             self.craftable(ability)
-            and int(ability["MinSkillLineRank"]) <= SKILL_RANK
+            and int(ability["MinSkillLineRank"]) <= SKILL_RANKS[int(ability["SkillLine"])]
             and int(ability["TrivialSkillLineRankLow"]) <= MAX_TRIVIAL_LOW
         )
 
@@ -160,12 +160,18 @@ def item_rows(tables, item_ids):
         yield "\t".join(["I", *map(str, fields)])
 
 
+def skill_lines(client):
+    """Forever has no recipes of Mining yet."""
+    return [line for line in SKILL_RANKS if client != "wowforever" or line != MINING]
+
+
 def profession_abilities(tables, wanted):
+    lines = skill_lines(tables.client)
     return sorted(
         (
             row
             for row in tables.rows("SkillLineAbility")
-            if int(row["SkillLine"]) in SKILL_LINES and wanted(row)
+            if int(row["SkillLine"]) in lines and wanted(row)
         ),
         key=lambda row: (int(row["SkillLine"]), -int(row["TrivialSkillLineRankLow"]), int(row["Spell"])),
     )
@@ -190,7 +196,7 @@ def generate(client, cache):
     known = profession_abilities(tables, recipes.known)
     trainable = profession_abilities(tables, recipes.trainable)
     item_ids = used_items(recipes, known + trainable) | SCENARIO_ITEMS
-    body = [f"P\t{line}\t{skills[line]['DisplayName_lang']}" for line in SKILL_LINES]
+    body = [f"P\t{line}\t{skills[line]['DisplayName_lang']}" for line in skill_lines(client)]
     body += item_rows(tables, item_ids)
     category_ids = [
         int(row["TradeSkillCategoryID"]) for row in known if int(row["SkillLine"]) == BLACKSMITHING

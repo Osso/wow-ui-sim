@@ -1,5 +1,6 @@
 """Generate data/cast_times/<client>.bin, data/channel_times/<client>.tsv and
-data/peaceful_spells/<client>.rs.
+data/peaceful_spells/<client>.rs. Also data/cast_times/era-level.tsv: the times of the
+Era client that change with the level of the caster.
 
 Cast times (all clients): SpellMisc and SpellCastTimes. The file has one record of
 8 bytes for each spell: the spell ID and the milliseconds, both little endian u32,
@@ -34,9 +35,9 @@ CAST_TIME_RECORD = struct.Struct("<II")
 def cast_time(row):
     """Milliseconds, or None.
 
-    The formula for times that change with the level (`PerLevel`, only on the
-    Classic clients) is unknown; no class spell uses one. A negative base (hunter
-    shots) is not a cast time.
+    A time that changes with the level (`PerLevel`, only on the Classic clients) is not
+    here: `write_level_times` has those of Era. A negative base (hunter shots) is not a
+    cast time.
     """
     base = int(row["Base"])
     return base if base > 0 and int(row.get("PerLevel", 0)) == 0 else None
@@ -91,6 +92,24 @@ def write_cast_times(client, cache, folder=ROOT / "data/cast_times"):
     return {"build": tables.build, "rows": len(times), "sha256": hashlib.sha256(data).hexdigest(), **sources}
 
 
+def write_level_times(cache, client="era"):
+    """Write one TSV row for each `SpellCastTimes` row with `PerLevel`, with its spells."""
+    tables = Tables(client, cache)
+    times = {key: row for key, row in tables.by_id("SpellCastTimes").items() if int(row["PerLevel"])}
+    spells = defaultdict(list)
+    for misc in tables.rows("SpellMisc"):
+        index = int(misc["CastingTimeIndex"])
+        if misc["DifficultyID"] == "0" and index in times:
+            spells[index].append(int(misc["SpellID"]))
+    rows = [
+        "\t".join([*(times[index][name] for name in ("Base", "PerLevel", "Minimum")), " ".join(map(str, sorted(ids)))])
+        for index, ids in sorted(spells.items())
+    ]
+    header = tables.header("Cast times that change with the level: base, for each level, minimum, spell IDs")
+    (ROOT / f"data/cast_times/{client}-level.tsv").write_text("\n".join(header + rows) + "\n")
+    print(client, "level", sum(map(len, spells.values())), "spells")
+
+
 def write_provenance(folder, provenance):
     (ROOT / folder / "provenance.json").write_text(json.dumps(provenance, indent=2) + "\n")
 
@@ -110,6 +129,7 @@ def write_channel_times(client, cache):
 if __name__ == "__main__":
     for client in BUILDS:
         write_channel_times(client, sys.argv[1])
+    write_level_times(sys.argv[1])
     cast_times = {}
     for client in (*BUILDS, *MAINLINE_BUILDS):
         cast_times[client] = write_cast_times(client, sys.argv[1])
