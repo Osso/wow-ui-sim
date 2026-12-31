@@ -295,6 +295,24 @@ pub struct FrameXml {
     pub password: Option<String>,
     #[serde(rename = "@historyLines")]
     pub history_lines: Option<i32>,
+    #[serde(rename = "@numeric")]
+    pub numeric: Option<bool>,
+    #[serde(rename = "@alphabeticOnly")]
+    pub alphabetic_only: Option<bool>,
+    #[serde(rename = "@countInvisibleLetters")]
+    pub count_invisible_letters: Option<bool>,
+    #[serde(rename = "@visibleBytes")]
+    pub visible_bytes: Option<i32>,
+    #[serde(rename = "@valueStep")]
+    pub value_step: Option<f64>,
+    #[serde(rename = "@obeyStepOnDrag")]
+    pub obey_step_on_drag: Option<bool>,
+    #[serde(rename = "@checked")]
+    pub checked: Option<bool>,
+    #[serde(rename = "@hyperlinkFormat")]
+    pub hyperlink_format: Option<String>,
+    #[serde(rename = "@useCircularEdge")]
+    pub use_circular_edge: Option<bool>,
     #[serde(rename = "@ignoreArrows")]
     pub ignore_arrows: Option<bool>,
     #[serde(rename = "@displayDuration")]

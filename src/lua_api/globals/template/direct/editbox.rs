@@ -41,6 +41,7 @@ fn apply_declared_editbox_attributes(widget: &mut Frame, frame: &FrameXml) {
         widget.editbox_multi_line = value;
     }
     apply_security_disable_attributes(widget, frame);
+    apply_text_filter_attributes(widget, frame);
     // The flag that `SetPassword` sets (VERIFIED on Retail, Forever and Mists, answer 620).
     if let Some(value) = frame.password.as_deref() {
         widget.editbox_password = value == "1";
@@ -53,6 +54,22 @@ fn apply_declared_editbox_attributes(widget: &mut Frame, frame: &FrameXml) {
     }
     if let Some(value) = frame.ignore_arrows {
         widget.editbox_alt_arrow_key_mode = value;
+    }
+}
+
+/// As `SetNumeric`, `SetAlphabeticOnly`, `SetCountInvisibleLetters` and `SetVisibleTextByteLimit`.
+fn apply_text_filter_attributes(widget: &mut Frame, frame: &FrameXml) {
+    if let Some(value) = frame.numeric {
+        widget.editbox_numeric = value;
+    }
+    if let Some(value) = frame.alphabetic_only {
+        widget.editbox_alphabetic_only = value;
+    }
+    if let Some(value) = frame.count_invisible_letters {
+        widget.editbox_count_invisible_letters = value;
+    }
+    if let Some(value) = frame.visible_bytes {
+        widget.editbox_visible_text_byte_limit = value;
     }
 }
 

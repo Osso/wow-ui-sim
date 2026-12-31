@@ -20,7 +20,8 @@ pub(crate) use xml_region_anchor::{relative_frame_for_xml, relative_key_for_xml}
 
 pub use frame_level::{apply_xml_frame_level, apply_xml_frame_strata};
 
-use crate::widget::AnchorPoint;
+use crate::lua_api::frame::methods::widgets::store_slider_step;
+use crate::widget::{AnchorPoint, WidgetType};
 use crate::xml::{AnchorXml, FrameXml};
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -679,6 +680,31 @@ pub fn apply_xml_widget_values(
     inherits: &str,
 ) {
     let chain = crate::xml::get_template_chain(inherits);
+    apply_xml_value_range(state, frame_id, frame, &chain);
+    let mut sim = state.borrow_mut();
+    let is_slider = |frame: &crate::widget::Frame| frame.widget_type == WidgetType::Slider;
+    if !sim.widgets.get(frame_id).is_some_and(is_slider) {
+        return;
+    }
+    for node in chain.iter().map(|entry| &entry.frame).chain([frame]) {
+        if let Some(step) = node.value_step {
+            // The value of the XML takes the step without a call of OnValueChanged.
+            store_slider_step(&mut sim, frame_id, step);
+        }
+        if let Some(obey) = node.obey_step_on_drag
+            && let Some(slider) = sim.widgets.get_mut(frame_id)
+        {
+            slider.slider_obey_step_on_drag = obey;
+        }
+    }
+}
+
+fn apply_xml_value_range(
+    state: &Rc<RefCell<SimState>>,
+    frame_id: u64,
+    frame: &FrameXml,
+    chain: &[crate::xml::TemplateEntry],
+) {
     let minimum = frame
         .min_value
         .or_else(|| chain.iter().rev().find_map(|entry| entry.frame.min_value));
@@ -699,7 +725,7 @@ pub fn apply_xml_widget_values(
         return;
     };
     match widget.widget_type {
-        crate::widget::WidgetType::StatusBar => {
+        WidgetType::StatusBar => {
             // Only both limits make a range, and only a bar with a range takes a value.
             let (Some(minimum), Some(maximum)) = (minimum, maximum) else {
                 return;
@@ -715,7 +741,7 @@ pub fn apply_xml_widget_values(
             widget.statusbar_interpolation_target = None;
             sim.widgets.mark_statusbar_fill(frame_id);
         }
-        crate::widget::WidgetType::Slider => {
+        WidgetType::Slider => {
             widget.slider_max = maximum.unwrap_or(widget.slider_max);
             widget.slider_min = minimum.unwrap_or(widget.slider_min).min(widget.slider_max);
             widget.slider_value = default

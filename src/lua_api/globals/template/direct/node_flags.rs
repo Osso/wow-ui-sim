@@ -8,16 +8,37 @@ use crate::lua_api::SimState;
 use crate::lua_api::frame::methods::core_state::{
     alpha::store_ignore_parent_alpha, scale::store_ignore_parent_scale,
 };
+use crate::widget::WidgetType;
 use crate::xml::FrameXml;
 
 pub(crate) fn apply_node_flags(state: &mut SimState, frame_id: u64, node: &FrameXml) {
     enable_node_input(state, frame_id, node);
     set_node_flags(state, frame_id, node);
     set_node_hit_rect_insets(state, frame_id, node);
+    set_widget_values(state, frame_id, node);
     if XML_HAS_LAYOUT_FLAGS {
         set_parent_independence(state, frame_id, node);
         set_layout_flags(state, frame_id, node);
         set_button_lists(state, frame_id, node);
+    }
+}
+
+/// `checked` of a CheckButton and `hyperlinkFormat` of a SimpleHTML.
+fn set_widget_values(state: &mut SimState, frame_id: u64, node: &FrameXml) {
+    let Some(widget_type) = state.widgets.get(frame_id).map(|frame| frame.widget_type) else {
+        return;
+    };
+    if let Some(checked) = node.checked
+        && widget_type == WidgetType::CheckButton
+    {
+        state.set_button_checked(frame_id, checked);
+    }
+    if let Some(format) = &node.hyperlink_format
+        && widget_type == WidgetType::SimpleHTML
+        && let Some(frame) = state.widgets.get_mut_visual(frame_id)
+    {
+        let data = frame.simple_html.get_or_insert_with(Default::default);
+        data.hyperlink_format = format.clone();
     }
 }
 

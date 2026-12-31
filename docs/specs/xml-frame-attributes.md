@@ -35,6 +35,11 @@ Behaviour, the last explicit value wins (`true` or `false`):
 - [ ] `registerForDrag`, `passThroughButtons`: a list of mouse buttons with commas; a later list
   replaces the earlier one. Not on Wrath.
 - [ ] `nonspacewrap` of a font string: as `SetNonSpaceWrap`.
+- [ ] `numeric`, `alphabeticOnly`, `countInvisibleLetters`, `visibleBytes` of an EditBox: as
+  `SetNumeric`, `SetAlphabeticOnly`, `SetCountInvisibleLetters`, `SetVisibleTextByteLimit`.
+- [ ] `valueStep`, `obeyStepOnDrag` of a Slider: as `SetValueStep`, `SetObeyStepOnDrag`; the XML
+  value moves to the step without a call of `OnValueChanged` (INFERRED).
+- [ ] `checked` of a CheckButton, `hyperlinkFormat` of a SimpleHTML, `useCircularEdge` of a Cooldown.
 
 Not inherited:
 
@@ -62,6 +67,7 @@ Order:
 ## Tests asserting this spec
 
 - `src/loader/tests/xml_node_flags.rs`
+- `tests/xml_widget_values/flags.rs`
 - `src/loader/tests/xml_basics_extra.rs`: `slider_orientation_attribute_applies`
 - `src/loader/tests/mod.rs`: `test_xml_hit_rect_insets`
 
