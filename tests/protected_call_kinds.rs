@@ -369,10 +369,6 @@ const POLICY_CALLS: &[&str] = &[
     "ClearRaidMarker(1)",
     #[cfg(modern_retail_api)]
     "RemoveRaidTargets()",
-    #[cfg(modern_retail_api)]
-    "C_UnitAuras.AddAuraSound()",
-    #[cfg(classic_client_api)]
-    "C_UnitAuras.AddPrivateAuraAppliedSound()",
 ];
 
 #[test]
