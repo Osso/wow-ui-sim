@@ -68,7 +68,7 @@ The [source-cache system](texture-source-resolution-cache.md#lookup-and-identity
 
 ### Without an install
 
-`TextureManager` then reads the BLP byte cache only and never writes to it. The [texture contract](../../specs/casc-loading.md#texture-resolution) owns the version order. Two caches stay out of this path: unscoped persistent crops, because they can come from another version than the cached file, and the external listfile catalog, because opening it writes its own index. A file that only the external catalog can map from a FileDataID therefore stays missing. Fonts have a separate cache (`~/.cache/wow-ui-sim/fonts`) and still need an install.
+`TextureManager` then reads the BLP byte cache only and never writes to it. The [texture contract](../../specs/casc-loading.md#texture-resolution) owns the version order. Two caches stay out of this path: unscoped persistent crops, because they can come from another version than the cached file, and the external listfile catalog, because opening it writes its own index. A file that only the external catalog can map from a FileDataID therefore stays missing. Fonts have a separate cache (`~/.cache/wow-ui-sim/fonts`), which is also read without an install and then never written.
 
 ## Measured costs
 
@@ -165,7 +165,8 @@ The Forever `Blizzard_NewPlayerExperience/Camelot/Blizzard_TutorialData.lua` res
 
 - [`docs/specs/casc-loading.md`](../../specs/casc-loading.md) — behavioral contract for CASC loading
 - [`docs/specs/wow-install-path-settings.md`](../../specs/wow-install-path-settings.md) — persistent per-product install path contract
-- `src/texture/resolve.rs` — `casc_source`, `try_casc_resolve`, `casc_extract_root`
+- `src/asset_resolver_config.rs` — `casc_source`, for textures and fonts
+- `src/texture/resolve.rs` — `try_casc_resolve`, `casc_extract_root`
 - `src/texture/cached_extract.rs` — read-only lookup without an install
 - `src/blizzard_ui_sync.rs` — Blizzard UI source manifest sync into the user cache
 - `scripts/test-retail-casc-isolation.py` — Bubblewrap test that masks non-retail WoW flavors

@@ -18,6 +18,42 @@ static CASC_RESOLUTION: OnceLock<Option<asset_resolver::casc_cache::CascResoluti
     OnceLock::new();
 
 #[cfg(feature = "casc")]
+static CASC_SOURCE: OnceLock<CascSource> = OnceLock::new();
+
+/// Where textures and fonts of the game come from in this process.
+#[cfg(feature = "casc")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum CascSource {
+    /// `WOW_SIM_CASC=0`: no install and no cache of its files.
+    Disabled,
+    /// No install: files that an earlier run extracted, read-only.
+    ExtractCache,
+    Install,
+}
+
+#[cfg(feature = "casc")]
+impl CascSource {
+    fn select(opt_out: Option<&str>, install_found: impl FnOnce() -> bool) -> Self {
+        if opt_out == Some("0") {
+            Self::Disabled
+        } else if install_found() {
+            Self::Install
+        } else {
+            Self::ExtractCache
+        }
+    }
+}
+
+#[cfg(feature = "casc")]
+pub(crate) fn casc_source() -> CascSource {
+    *CASC_SOURCE.get_or_init(|| {
+        CascSource::select(std::env::var("WOW_SIM_CASC").ok().as_deref(), || {
+            asset_resolver::wow_install_path().is_some()
+        })
+    })
+}
+
+#[cfg(feature = "casc")]
 pub(crate) fn casc_asset_key(fdid: u32) -> Option<cascette_crypto::ContentKey> {
     let cache = CASC_RESOLUTION
         .get_or_init(open_texture_resolution_cache)
@@ -158,11 +194,21 @@ pub fn prepare_gui_casc_resolution_cache() -> Result<(), String> {
 
 #[cfg(all(test, feature = "casc"))]
 mod tests {
-    use super::{bounded_process, gui_casc_cache};
+    use super::{CascSource, bounded_process, gui_casc_cache};
     use std::path::Path;
     use std::process::Command;
 
     const CACHE_TEST: &str = "asset_resolver_config::tests::gui_resolution_cache_preparation";
+
+    #[test]
+    fn casc_source_uses_the_extract_cache_only_without_an_install() {
+        let select = |opt_out, install| CascSource::select(opt_out, || install);
+        assert_eq!(select(None, true), CascSource::Install);
+        assert_eq!(select(Some("1"), true), CascSource::Install);
+        assert_eq!(select(None, false), CascSource::ExtractCache);
+        assert_eq!(select(Some("0"), true), CascSource::Disabled);
+        assert_eq!(select(Some("0"), false), CascSource::Disabled);
+    }
 
     #[test]
     fn gui_resolution_cache_preparation_ignores_ambient_install() {

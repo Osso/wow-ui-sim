@@ -199,10 +199,10 @@ impl std::fmt::Debug for WowFontSystem {
 }
 
 #[cfg(feature = "casc")]
+use crate::asset_resolver_config::{CascSource, casc_source};
+#[cfg(feature = "casc")]
 use std::sync::OnceLock;
 
-#[cfg(feature = "casc")]
-static FONT_CASC_INITIALIZED: OnceLock<bool> = OnceLock::new();
 #[cfg(feature = "casc")]
 static FONT_CASC_RESOLUTION_CACHE: OnceLock<
     Option<asset_resolver::casc_cache::CascResolutionCache>,
@@ -217,24 +217,16 @@ struct CascFontReader {
 }
 
 #[cfg(feature = "casc")]
-fn casc_enabled() -> bool {
-    *FONT_CASC_INITIALIZED.get_or_init(|| {
-        // Opt-out: WOW_SIM_CASC=0 disables. Anything else (or unset) enables.
-        if std::env::var("WOW_SIM_CASC").ok().as_deref() == Some("0") {
-            return false;
-        }
-        // Require a discoverable WoW install, otherwise no point trying.
-        asset_resolver::wow_install_path().is_some()
-    })
-}
-
-#[cfg(feature = "casc")]
 fn try_casc_font_bytes(font_file: &WowFontFile) -> Option<Vec<u8>> {
-    if !casc_enabled() {
+    let source = casc_source();
+    if source == CascSource::Disabled {
         return None;
     }
     if let Some(bytes) = read_cached_font_bytes(font_file.filename) {
         return Some(bytes);
+    }
+    if source == CascSource::ExtractCache {
+        return None;
     }
     if let Some(encoding_key_hex) = font_file.encoding_key_hex {
         if let Some(bytes) = try_casc_font_bytes_by_encoding_key(encoding_key_hex) {
