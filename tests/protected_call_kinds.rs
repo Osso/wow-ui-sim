@@ -191,6 +191,27 @@ fn a_bag_item_is_not_equipped_by_addon_code_in_combat() {
 }
 
 #[test]
+fn an_item_is_not_equipped_by_name_by_addon_code_in_combat() {
+    let env = env_in_combat(true);
+    env.exec("A_Admin.ClearBags() A_Admin.AddBagItem(0, 1, 25)")
+        .unwrap();
+    env.state().borrow_mut().player.equipped_items.clear();
+    env.exec("EquipByName = C_Item and C_Item.EquipItemByName or EquipItemByName")
+        .unwrap();
+    let worn = "return GetInventoryItemID('player', 16)";
+    assert_blocked(&env, "return EquipByName(25, 16)", "EquipByName");
+    assert!(!env.eval::<bool>("return CursorHasItem()").unwrap());
+    assert_blocked(&env, "return EquipByName(25)", "EquipByName");
+    assert!(
+        env.eval::<bool>("return CursorHasItem()").unwrap(),
+        "the refused item stays on the cursor"
+    );
+    assert_eq!(env.eval::<Option<i32>>(worn).unwrap(), None);
+    env.exec("ClearCursor() EquipByName(25)").unwrap();
+    assert_eq!(env.eval::<Option<i32>>(worn).unwrap(), Some(25));
+}
+
+#[test]
 fn a_range_check_of_an_enemy_is_not_blocked() {
     let env = env_in_combat(true);
     env.exec("TargetUnit('enemy1') assert(UnitIsEnemy('player', 'target'))")

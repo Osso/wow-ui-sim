@@ -244,6 +244,8 @@ const RULES: &[Rule] = &[
     always("TurnRightStop"),
     // Combat lockdown.
     lockdown("C_EquipmentSet.UseEquipmentSet").inside(),
+    // The global `EquipItemByName` too.
+    lockdown("C_Item.EquipItemByName").inside(),
     // UNKNOWN for the other clients whether the relation of the unit counts.
     #[cfg(feature = "client-retail")]
     lockdown("C_Item.IsItemInRange").inside(),

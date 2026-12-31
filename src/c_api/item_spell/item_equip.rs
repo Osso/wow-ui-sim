@@ -990,7 +990,9 @@ pub(crate) fn equip_item_by_name(state: &mut rilua::vm::state::LuaState) -> rilu
         }
     };
     if destination.is_some() {
-        equip_or_confirm(state, staged, destination)?;
+        if !refused_inside(state, "C_Item.EquipItemByName")? {
+            equip_or_confirm(state, staged, destination)?;
+        }
         return Ok(0);
     }
     let can_stage = {
@@ -1000,6 +1002,9 @@ pub(crate) fn equip_item_by_name(state: &mut rilua::vm::state::LuaState) -> rilu
     if can_stage {
         stage_item(state, staged)?;
     }
-    process_automatic(state)?;
+    // VERIFIED on Retail (WM44-B): the check comes after the item is on the cursor.
+    if !refused_inside(state, "C_Item.EquipItemByName")? {
+        process_automatic(state)?;
+    }
     Ok(0)
 }
