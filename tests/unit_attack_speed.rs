@@ -63,6 +63,9 @@ fn missing_offhand_is_a_plain_nil_second_result() {
 fn other_units_do_not_read_player_inputs() {
     let env = env();
     set_player_speeds(&env, 2.4, Some(1.7));
+    env.exec("AssertAttackSpeed('party1', 0, nil, false)")
+        .expect("no party member without a group");
+    env.state().borrow_mut().party_group_active = true;
     env.exec(
         r#"
         AssertAttackSpeed('party1', 2, nil, false)

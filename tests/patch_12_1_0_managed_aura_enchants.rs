@@ -140,6 +140,8 @@ fn right_click_cancels_a_temporary_weapon_enchant() {
         let token = env.lua_string(which);
         env.fire_script_handler(button, "OnClick", vec![token, Val::Bool(false)])
             .unwrap();
+        // The change of the enchant is reported after the call that cancels it.
+        env.process_timers().unwrap();
         settle(&env);
     };
     click("LeftButton");
