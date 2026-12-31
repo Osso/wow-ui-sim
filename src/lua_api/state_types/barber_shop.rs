@@ -102,7 +102,8 @@ pub struct BarberShopState {
     /// Whether the previewed character model is shown dressed. Mirrors
     /// `SetModelDressState`'s argument. Test-observable only.
     pub model_dressed: bool,
-    /// Choices that are not new: `SaveSeenChoices` moves `marked_choices` here.
+    /// Choices that are not new: `SaveSeenChoices` moves `marked_choices` here. `seen_choices.rs` keeps them
+    /// after a restart.
     pub seen_choices: HashSet<i32>,
     /// Choices that the Mark functions of the barber and of character creation marked.
     pub marked_choices: HashSet<i32>,

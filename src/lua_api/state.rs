@@ -2054,6 +2054,7 @@ impl SimState {
             EmptyRuntimeState::new(),
             session_wtf_path,
         );
+        state.barber_shop.seen_choices = crate::seen_choices::load(&state.session_wtf_path);
         state.seed_default_game_state();
         state
     }

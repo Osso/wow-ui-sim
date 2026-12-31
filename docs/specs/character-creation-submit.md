@@ -408,7 +408,7 @@ Tests: `tests/character_creation_customization_rules.rs`, `customize_step_of_*` 
 - `ClearPreviewChoices(clearSavedChoices)` restores the snapshot. A true argument also forgets the last, recent and checkbox choices. `SetCustomizationChoice` drops the snapshot without a restore, so a preview of another option stays.
 - **INFERRED:** the snapshot belongs to the race and sex of the preview. After a race or sex change it restores only that look. Answer 356 does not cover this case.
 - `RandomizeCharCustomization` rolls all options from their valid choices without Flags 8, forgets the checkbox states and keeps the snapshot.
-- The Mark functions mark only choices that are new now. A marked choice stays new until `SaveSeenChoices`. The seen choices are not saved to disk.
+- The Mark functions mark only choices that are new now. A marked choice stays new until `SaveSeenChoices`. `SaveSeenChoices` also writes them to `flagged-cache-account.txt` in the session directory, and the next start reads them. The client uses this file name, but writes at the end of the session (answer 356, 5).
 
 #### Camera steps, paid service and auxiliary models
 

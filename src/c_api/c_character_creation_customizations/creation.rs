@@ -126,6 +126,6 @@ fn mark_option(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn save_seen(state: &mut LuaState) -> LuaResult<u32> {
-    borrow_state_mut(state)?.barber_shop.save_marked_choices();
+    crate::seen_choices::save_marked(&mut *borrow_state_mut(state)?);
     Ok(0)
 }

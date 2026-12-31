@@ -87,6 +87,7 @@ pub mod render;
 pub mod saved_variables;
 pub mod screen;
 pub mod screenshot_output;
+mod seen_choices;
 pub mod self_test;
 pub mod server_snapshot_import;
 mod server_time;
