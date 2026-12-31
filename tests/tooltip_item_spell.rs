@@ -78,7 +78,13 @@ fn the_slot_row_shows_the_armor_or_weapon_type_on_the_right() {
             "#,
         )
         .unwrap();
-    assert_eq!(rows, "Two-Hand|Mace;Legs|Mail;none;Finger|nil");
+    // Retail and PTR made plate of the old mail for warriors (`Item.SubclassID` 4 of item 2852).
+    let armor = if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
+        "Plate"
+    } else {
+        "Mail"
+    };
+    assert_eq!(rows, format!("Two-Hand|Mace;Legs|{armor};none;Finger|nil"));
     env.exec("GameTooltip:SetItemByID(17193)").unwrap();
     let right: Option<String> = env.eval("return GameTooltipTextRight3:GetText()").unwrap();
     assert_eq!(right.as_deref(), Some("Mace"));

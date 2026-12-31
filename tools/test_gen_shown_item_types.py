@@ -12,13 +12,13 @@ def row(item_class, subclass, name="Mace", flags=0):
 class ShownItemTypes(unittest.TestCase):
     def test_a_hidden_or_nameless_subclass_is_not_shown(self):
         rows = [row(2, 7), row(2, 4, flags=2), row(2, 9, flags=1), row(2, 14, flags=3), row(2, 5, name=""), row(4, 1)]
-        self.assertEqual(shown_subclasses(rows, 2), [4, 7])
+        self.assertEqual(shown_subclasses(rows, 2), [(4, "Mace"), (7, "Mace")])
 
     def test_clients_with_the_same_list_share_an_arm(self):
-        arms = match_arms({2: {"retail": [0, 9], "ptr": [0, 9], "era": [0]}})
+        arms = match_arms({2: {"retail": [(0, "Axe"), (9, "Bow")], "ptr": [(0, "Axe"), (9, "Bow")], "era": [(0, "Axe")]}})
         self.assertEqual(
             [arm.strip() for arm in arms],
-            ["(Retail | Ptr, 2) => &[0, 9],", "(Era | Anniversary, 2) => &[0],"],
+            ['(Retail | Ptr, 2) => &[(0, "Axe"), (9, "Bow")],', '(Era | Anniversary, 2) => &[(0, "Axe")],'],
         )
 
     def test_an_off_hand_weapon_with_the_flag_is_free(self):
