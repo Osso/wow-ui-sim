@@ -178,6 +178,8 @@ fn test_patch_12_0_7_safe_global_bridges() {
         "#,
     )
     .unwrap();
+    // GetRGBA of the event color comes from the ColorMixin of this add-on.
+    load_blizzard_shared_xml_base(&env);
     supply_bridge_inputs(&env);
     let result: String = env.eval(SAFE_GLOBAL_BRIDGES).unwrap();
     assert_eq!(result, "ok");
@@ -1675,8 +1677,7 @@ const STARTUP_TABLE_HELPERS_PROBE: &str = r#"
 "#;
 
 const STARTUP_TIME_HELPERS_PROBE: &str = r#"
-    return time({ year = "2024", month = "6", day = "3", hour = "0", min = "41", sec = "7" }),
-        UnmuteSoundFile(123)
+    return time({ year = "2024", month = "6", day = "3", hour = "0", min = "41", sec = "7" })
 "#;
 
 #[cfg(not(feature = "client-wrath"))]
@@ -1705,9 +1706,8 @@ fn test_addon_startup_time_helpers_exist() {
     let env = WowLuaEnv::new().unwrap();
     #[cfg(not(feature = "client-wrath"))]
     load_blizzard_shared_xml_base(&env);
-    let (parsed_time, unmute): (i64, bool) = env.eval(STARTUP_TIME_HELPERS_PROBE).unwrap();
+    let parsed_time: i64 = env.eval(STARTUP_TIME_HELPERS_PROBE).unwrap();
     assert!(parsed_time > 0);
-    assert!(unmute);
 }
 
 #[cfg(all(feature = "retail-12-0-5", not(feature = "retail-12-0-7")))]

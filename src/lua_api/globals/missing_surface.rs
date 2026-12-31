@@ -38,7 +38,7 @@ mod warband_scene;
 mod zone_ability;
 
 use crate::c_api;
-use crate::lua_api::globals::real::stdlib_arguments::usage_error;
+use crate::lua_api::globals::real::stdlib_arguments::{text_argument, usage_error};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, val_to_string};
 use crate::lua_bridge::{FromStack, stack_val};
 
@@ -428,7 +428,7 @@ fn get_item_class_info_global(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn play_sound_file(state: &mut LuaState) -> LuaResult<u32> {
-    let path = val_to_string(state, stack_val(state, 1)).unwrap_or_default();
+    let path = text_argument(state, 1).unwrap_or_default();
     let mut sim = borrow_state_mut(state)?;
     sim.last_sound_file_requested = Some(path.clone());
     if sound_file_key(&path).is_some_and(|file| sim.muted_sound_files.contains(&file)) {
@@ -458,7 +458,7 @@ fn unmute_sound_file(state: &mut LuaState) -> LuaResult<u32> {
 
 #[cfg(not(feature = "client-wrath"))]
 fn sound_file_argument(state: &LuaState) -> LuaResult<String> {
-    val_to_string(state, stack_val(state, 1))
+    text_argument(state, 1)
         .and_then(|file| sound_file_key(&file))
         .ok_or_else(|| runtime_error("Invalid fileDataID for sound"))
 }
@@ -501,7 +501,7 @@ const COPY_TO_CLIPBOARD_USAGE: &str =
 /// Returns the number of bytes of the copied text, which ends at the first zero byte
 /// (clean-room 429). Any true value, also 0, removes the markup.
 fn copy_to_clipboard(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(raw) = super::real::stdlib_arguments::text_argument(state, 1) else {
+    let Some(raw) = text_argument(state, 1) else {
         return Err(usage_error(state, 1, COPY_TO_CLIPBOARD_USAGE));
     };
     let raw = raw.split('\0').next().unwrap_or_default();
