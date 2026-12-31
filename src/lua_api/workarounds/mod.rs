@@ -300,7 +300,6 @@ fn apply_feature_tool_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
 }
 
 fn apply_feature_progression_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
-    temporary::prototype_dialog_state::apply_bootstrap(lua)?;
     temporary::proxy_object_factories::apply_bootstrap(lua)?;
     #[cfg(feature = "client-wrath")]
     temporary::quest_progress_requirements::apply_bootstrap(lua)?;

@@ -318,6 +318,8 @@ fn register_interaction_appearance(state: &mut LuaState) -> LuaResult<()> {
     ))]
     super::c_transmog_outfit_info::register(state)?;
     super::transmog_availability::register(state)?;
+    #[cfg(modern_retail_api)]
+    super::c_prototype_dialog::register(state)?;
     super::c_spectating_ui::register(state)?;
     super::c_commentator::register(state)?;
     #[cfg(feature = "client-wowforever")]

@@ -426,6 +426,8 @@ mod c_prof_specs_presentation;
 pub(crate) mod c_prof_specs_reminders;
 pub(crate) mod c_prof_specs_skill_lines;
 pub(crate) mod c_prof_specs_tab_state;
+#[cfg(modern_retail_api)]
+pub(crate) mod c_prototype_dialog;
 pub mod c_pvp;
 #[cfg(not(feature = "client-wrath"))]
 pub mod c_pvp_crowd_control;

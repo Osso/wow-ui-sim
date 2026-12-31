@@ -99,16 +99,6 @@ fn recruit_a_friend_surface_is_not_runtime_bootstrap_fallback() {
 
 #[cfg(not(classic_client_api))]
 #[test]
-fn prototype_dialog_surface_is_not_runtime_bootstrap_fallback() {
-    let bootstrap = include_str!("../src/lua_api/env_init/runtime_surface_bootstrap.lua");
-
-    assert!(
-        !bootstrap.contains("C_PrototypeDialog"),
-        "C_PrototypeDialog compatibility state must live in the explicit temporary Lua workaround boundary, not runtime bootstrap"
-    );
-}
-
-#[test]
 fn transmog_sets_surface_is_not_runtime_bootstrap_fallback() {
     let bootstrap = include_str!("../src/lua_api/env_init/runtime_surface_bootstrap.lua");
 

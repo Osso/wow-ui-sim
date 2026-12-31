@@ -715,22 +715,6 @@ fn date_arithmetic_agrees_with_the_calendar_comparison() {
     .expect("date arithmetic must agree with the calendar comparison");
 }
 
-#[cfg(not(classic_client_api))]
-#[test]
-fn prototype_dialog_temporary_state_is_not_c_api_temporary_shim() {
-    let temporary_shims = c_api_temporary_shims_source();
-    let c_api = include_str!("../src/c_api/mod.rs");
-
-    assert!(
-        !temporary_shims.contains("c_prototype_dialog"),
-        "temporary C_PrototypeDialog active/removed transition state belongs in lua_api::workarounds::temporary"
-    );
-    assert!(
-        !c_api.contains("c_prototype_dialog"),
-        "C_PrototypeDialog temporary state should not be wired through c_api registration"
-    );
-}
-
 #[test]
 fn pvp_talent_defaults_are_not_c_api_temporary_shims() {
     let temporary_shims = c_api_temporary_shims_source();

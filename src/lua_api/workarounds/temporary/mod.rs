@@ -79,7 +79,6 @@ pub(crate) mod paging_controls_page_text;
 #[cfg(not(feature = "retail-12-0-0"))]
 pub(crate) mod party_ai_legacy;
 pub(crate) mod private_aura_state;
-pub(crate) mod prototype_dialog_state;
 pub(crate) mod proxy_object_factories;
 pub(crate) mod ptr_bank_default;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
