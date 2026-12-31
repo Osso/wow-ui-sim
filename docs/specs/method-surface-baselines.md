@@ -17,6 +17,11 @@ Each widget type exposes the methods of the same type in the native client, and 
 - [x] The methods of a type are on the index table of that type, not on each object.
 - [x] A missing method gets a row only when the native list gains it. Do not add a row for a method that the simulator had.
 
+### IsObjectType
+
+- [ ] `IsObjectType` accepts, in any case, the name that `GetObjectType` returns and the names of the native parents: `Object` for every object, `Region`, `SimpleRegion` for textures, lines and font strings, `Texture` for lines and mask textures, `Scale` and `Translation` for the line animations. An animation, an animation group, a control point and a model scene actor are no `Region` and no `Frame`. INFERRED from the wowless data of Retail and Forever; the other clients follow their own list. Wrath has no list and keeps its old rules.
+- [ ] A `Checkout` accepts `BlizzardCheckout`, `Frame`, `Region` and `Object`, but not `Checkout` (INFERRED, the same data).
+
 ### ModelFFX and MapScene
 
 wowless does not list these two native types. The source of each label is clean room answer 273.
@@ -60,7 +65,6 @@ wowless does not list these two native types. The source of each label is clean 
 - [ ] The missing-method rows were made on 2026-12-25 from programs older than the filter, corrected by hand for the later method registrations. The first run of the test must confirm them.
 - [ ] Seven client types are not in the wowless data. **INFERRED:** `ModelFFX` and `MapScene` are two of them. The other names are unknown and `CreateFrame` rejects them like any unknown name.
 - [ ] **UNKNOWN:** the native result of `MapScene:SetModelDrawLayer` for a layer name that does not exist (here the layer stays).
-- [ ] **UNKNOWN:** what `IsObjectType` of a `Checkout` accepts.
 - [ ] `VectorGraphics` has a list on Retail, PTR and Forever, but no known way to create the object.
 
 ## Accepted errors of stock code

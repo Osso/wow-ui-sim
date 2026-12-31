@@ -36,6 +36,31 @@ impl NativeWidget {
         self.methods.iter().copied().chain(inherited).collect()
     }
 
+    /// Whether the type or one of its parents has the name `requested`, in any case.
+    pub fn is_object_type(&self, requested: &str) -> bool {
+        self.type_name()
+            .is_some_and(|name| name.eq_ignore_ascii_case(requested))
+            || self
+                .parents
+                .iter()
+                .filter_map(|parent| Self::find(parent))
+                .any(|parent| parent.is_object_type(requested))
+    }
+
+    /// The name of the type in the client. `None`: `IsObjectType` accepts no name for it, or
+    /// (`Actor`, `Checkout`, `TextureCoord`) only the other name that `GetObjectType` returns.
+    fn type_name(&self) -> Option<&'static str> {
+        match self.name {
+            "LayeredRegion" => Some("SimpleRegion"),
+            "ParentedObjectBase" => Some("Object"),
+            "TextureBase" => Some("Texture"),
+            "Actor" | "AnimatableObject" | "Checkout" | "FontInstance" | "POIFrame"
+            | "ParentedObject" | "RegionBase" | "ScriptObject" | "ScriptObjectBase"
+            | "TextureCoord" | "TranslationBase" | "UIObject" => None,
+            name => Some(name),
+        }
+    }
+
     /// The script of the type or of one of its parents that `name` names in any
     /// case, in the spelling of the client.
     ///
