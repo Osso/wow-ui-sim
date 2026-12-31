@@ -35,6 +35,9 @@ fn named_rect(env: &WowLuaEnv, name: &str, width: f32, height: f32) -> (f32, f32
 
 #[test]
 fn masked_circular_class_texture_keeps_background_visible_in_corners() {
+    if !wow_ui_sim::texture::game_client_found() {
+        return;
+    }
     if common::try_create_gpu_device().is_none() {
         eprintln!("Skipping GPU class icon atlas render test: no adapter available");
         return;
@@ -109,6 +112,9 @@ fn masked_circular_class_texture_keeps_background_visible_in_corners() {
 #[cfg(feature = "client-retail")]
 #[test]
 fn original_minimap_masks_cut_out_the_map_corners() {
+    if !wow_ui_sim::texture::game_client_found() {
+        return;
+    }
     common::blizzard_addon_harness::with_blizzard_addon_startup_shape(
         &["Blizzard_Minimap"],
         &[],

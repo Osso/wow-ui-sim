@@ -1064,7 +1064,7 @@ mod tests {
         let fs = WowFontSystem::new();
         // WoW UI font files come from CASC; without CASC the font_map is empty
         // and downstream shaping uses cosmic-text's default fonts.
-        if asset_resolver_available() {
+        if crate::texture::game_client_found() {
             assert!(
                 !fs.font_map.is_empty(),
                 "font_map should have CASC fonts: {:?}",
@@ -1083,21 +1083,10 @@ mod tests {
         );
     }
 
-    fn asset_resolver_available() -> bool {
-        #[cfg(feature = "casc")]
-        {
-            asset_resolver::wow_install_path().is_some()
-        }
-        #[cfg(not(feature = "casc"))]
-        {
-            false
-        }
-    }
-
     #[cfg(feature = "casc")]
     #[test]
     fn loads_real_wow_fonts_from_casc() {
-        if !asset_resolver_available() {
+        if !crate::texture::game_client_found() {
             return;
         }
 
@@ -1149,7 +1138,7 @@ mod tests {
 
     #[test]
     fn script_fonts_have_their_own_family_on_every_client() {
-        if !asset_resolver_available() {
+        if !crate::texture::game_client_found() {
             return;
         }
 
@@ -1165,7 +1154,7 @@ mod tests {
     #[cfg(feature = "client-mists")]
     #[test]
     fn mists_specialty_fonts_resolve_without_default_fallback() {
-        if !asset_resolver_available() {
+        if !crate::texture::game_client_found() {
             return;
         }
 
@@ -1184,7 +1173,7 @@ mod tests {
     #[cfg(feature = "client-mists")]
     #[test]
     fn mists_font_paths_are_registered() {
-        if !asset_resolver_available() {
+        if !crate::texture::game_client_found() {
             return;
         }
 
@@ -1219,7 +1208,7 @@ mod tests {
 
     #[test]
     fn friz_font_bytes_resolve_when_font_fdid_cache_entry_is_missing() {
-        if !asset_resolver_available() {
+        if !crate::texture::game_client_found() {
             return;
         }
 

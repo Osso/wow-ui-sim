@@ -44,6 +44,19 @@ fn casc_source() -> CascSource {
     })
 }
 
+/// True when this process reads pictures and fonts from a game client. A test that needs
+/// them returns when it is false; the printed line tells the runner that it proved nothing.
+pub fn game_client_found() -> bool {
+    #[cfg(feature = "casc")]
+    let found = casc_source() == CascSource::Install;
+    #[cfg(not(feature = "casc"))]
+    let found = false;
+    if !found {
+        eprintln!("skipped, no game client");
+    }
+    found
+}
+
 #[cfg(feature = "casc")]
 fn casc_extract_root() -> Option<PathBuf> {
     Some(dirs::cache_dir()?.join("wow-ui-sim/casc-extract"))

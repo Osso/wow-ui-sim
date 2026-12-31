@@ -484,6 +484,9 @@ fn assert_hero_render_samples(
 
 #[test]
 fn hero_spec_icon_full_ui_render_matches_isolated_crop_render() {
+    if !wow_ui_sim::texture::game_client_found() {
+        return;
+    }
     if common::try_create_gpu_device().is_none() {
         eprintln!("Skipping GPU sampling test: no adapter available");
         return;
@@ -524,6 +527,9 @@ fn passive_spellbook_mask_preserves_white_rgb_opaque_alpha_center() {
 }
 
 fn assert_mask_preserves_icon_pixels(mask_path: &str) {
+    if !wow_ui_sim::texture::game_client_found() {
+        return;
+    }
     if common::try_create_gpu_device().is_none() {
         eprintln!("Skipping GPU masking test: no adapter available");
         return;
@@ -627,6 +633,9 @@ fn assert_mask_preserves_icon_pixels(mask_path: &str) {
 post_wrath_ui_fixture! {
 #[test]
 fn hiding_hero_talents_container_only_changes_top_center_region() {
+    if !wow_ui_sim::texture::game_client_found() {
+        return;
+    }
     if common::try_create_gpu_device().is_none() {
         eprintln!("Skipping GPU diff test: no adapter available");
         return;

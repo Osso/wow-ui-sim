@@ -8,6 +8,7 @@ The simulator reads textures and fonts directly from a live WoW install via the 
 
 - [ ] `casc` Cargo feature is on by default and pulls in `asset-resolver`.
 - [ ] Building with `--no-default-features` (or `--features ""`) compiles cleanly with no CASC symbols and the loader skips the CASC tier entirely.
+- [ ] A test that needs a game client asks `texture::game_client_found()`. It is false for `WOW_SIM_CASC=0`, without an install and without the `casc` feature, also when an extract cache exists, and then prints `skipped, no game client`.
 - [ ] `WOW_SIM_CASC=0` at runtime disables the CASC tier without rebuilding (loader behaves as if the feature were off).
 - [ ] When `asset_resolver::wow_install_path()` returns `None` (no env override and no candidate path on disk), the loader does not panic. Textures come from the [extract cache](#texture-resolution) when an earlier run extracted them; other CASC reads miss and startup continues.
 - [ ] `WOW_INSTALL_PATH` (install root) and `WOW_DATA_PATH` (`Data/` dir) override discovery; both are validated by checking that `<root>/Data/data` exists before they win. A stored per-product path is the next source; see [install path settings](wow-install-path-settings.md).

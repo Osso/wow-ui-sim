@@ -57,6 +57,9 @@ fn magisters_terrace_creature_icon_file_data_ids_round_trip() {
 
 #[test]
 fn magisters_terrace_boss_portraits_load_from_file_data_ids() {
+    if !wow_ui_sim::texture::game_client_found() {
+        return;
+    }
     let mut textures = TextureManager::new();
     for file_data_id in [7_433_976, 7_372_494, 7_372_512, 7_372_491] {
         let path = wow_ui_sim::manifest_interface_data::get_texture_path(file_data_id)

@@ -700,7 +700,7 @@ The workflow `client-tests.yml` builds and runs all tests of Retail, PTR and Wra
 
 `python3 tools/client_tests.py CLIENT --out FOLDER` does the same work here. It calls Cargo directly, so the slot rules above are not applied. `--sync` downloads the UI files first, and for Retail and PTR the [dungeon score colours](specs/dungeon-score-rarity.md). The tests get an empty data folder, so the CVars of the user do not change a result. On a machine without game fonts, set `WOW_SIM_FALLBACK_FONT` to a font as narrow as the game font, as the workflow does with Liberation Sans: the first system font can lack Latin letters, and then widths are not whole pixels.
 
-[`tests/known-reds.tsv`](../tests/known-reds.tsv) names each test that is red now, with its client and the reason. The run is red for a red test that is not in the list, and for a line whose test passes or no longer exists. The report also names tests that say that they skipped work: they are no proof.
+[`tests/known-reds.tsv`](../tests/known-reds.tsv) names each test that is red now, with its client and the reason. The run is red for a red test that is not in the list, and for a line whose test passes or no longer exists. The report also names tests that say that they skipped work: they are no proof. A test that needs the pictures or fonts of a game client starts with `texture::game_client_found()`: without a client it prints `skipped, no game client` and returns, and with one it runs and can fail.
 
 ## Related
 

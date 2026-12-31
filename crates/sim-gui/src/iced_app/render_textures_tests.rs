@@ -276,6 +276,9 @@ fn build_overlay_emits_debug_quads_from_runtime_toggles() {
 
 #[test]
 fn load_new_textures_budgeted_loads_spellbook_mask_via_bc_path() {
+    if !wow_ui_sim::texture::game_client_found() {
+        return;
+    }
     let app = build_texture_load_test_app();
     let mut batch = QuadBatch::new();
     batch
