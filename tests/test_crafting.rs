@@ -24,12 +24,34 @@ local function count_item(item_id)
 end
 "#;
 
+/// `AbandonProfession(skillLine)`. The skill window of Wrath gives `AbandonSkill` a row of its list
+/// (`wrath/FrameXML/StaticPopup.lua:2179`).
 #[cfg(trade_skill_ui_api)]
 const ABANDON_LUA: &str = if cfg!(any(feature = "client-ptr", feature = "client-wowforever")) {
     "AbandonProfession = C_SkillInfo.AbandonSkill"
+} else if cfg!(feature = "client-wrath") {
+    r#"
+    function AbandonProfession(skillLine)
+        assert(skillLine == 164)
+        for row = 1, GetNumSkillLines() do
+            if GetSkillLineInfo(row) == "Blacksmithing" then return AbandonSkill(row) end
+        end
+        error("no row for Blacksmithing")
+    end
+    "#
 } else {
     "AbandonProfession = AbandonSkill"
 };
+
+/// The rows of the Wrath skill window come from the scenario data.
+#[cfg(trade_skill_ui_api)]
+fn env_with_abandon() -> WowLuaEnv {
+    let env = env();
+    #[cfg(feature = "client-wrath")]
+    env.state().borrow_mut().populate_shipped_scenario();
+    env.exec(ABANDON_LUA).unwrap();
+    env
+}
 
 /// A recipe of the client with two reagents, its output item, the item name and the reagents.
 const CRAFTED_RECIPE: (i32, u32, &str, [(u32, i32); 2]) =
@@ -657,8 +679,7 @@ fn seed_reagents_for_unknown_recipe_returns_false() {
 #[cfg(trade_skill_ui_api)]
 #[test]
 fn abandon_skill_removes_profession_from_get_professions() {
-    let env = env();
-    env.exec(ABANDON_LUA).unwrap();
+    let env = env_with_abandon();
     let result: String = env
         .eval(
             r#"
@@ -736,8 +757,7 @@ fn abandon_skill_removes_the_skill_line() {
 #[cfg(trade_skill_ui_api)]
 #[test]
 fn abandon_skill_clears_selection_when_selected_unlearned() {
-    let env = env();
-    env.exec(ABANDON_LUA).unwrap();
+    let env = env_with_abandon();
     let result: String = env
         .eval(
             r#"

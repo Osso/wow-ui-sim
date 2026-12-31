@@ -374,18 +374,15 @@ pub(super) fn selected_profession(state: &mut LuaState) -> Option<ProfessionLine
 /// The selected line, else the open profession without a child line.
 ///
 /// VERIFIED on Retail and Forever (clean-room answer 159, A.4): the categories do not depend on the
-/// child line. INFERRED: the same for the other callers, and on PTR. A pending change gives none.
+/// child line. INFERRED: the same for the other callers, and on PTR. During a change of
+/// `C_TradeSkillUI.OpenRecipe` it is the profession that was open before (answer 236, d).
 pub(super) fn window_profession(state: &mut LuaState) -> Option<ProfessionLine> {
     selected_profession(state).or_else(|| open_profession(state))
 }
 
 fn open_profession(state: &LuaState) -> Option<ProfessionLine> {
     let sim = borrow_state(state).ok()?;
-    let crafting = &sim.crafting;
-    if crafting.data_source_change.is_some() {
-        return None;
-    }
-    crafting.active_base_profession_id.and_then(find_line)
+    sim.crafting.listed_profession_id().and_then(find_line)
 }
 
 fn first_learned_profession(state: &LuaState) -> Option<ProfessionLine> {
