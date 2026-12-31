@@ -24,10 +24,7 @@ pub fn show(state: &mut LuaState) -> LuaResult<u32> {
         emit_addon_action_blocked(state, id, "Show");
         return Ok(0);
     }
-    if let Some(frame) = borrow_state_mut(state)?.widgets.get_mut(id) {
-        frame.secret_shown = false;
-    }
-    show_or_hide(state, id, true)?;
+    change_shown(state, id, true)?;
     Ok(0)
 }
 
@@ -37,10 +34,7 @@ pub fn hide(state: &mut LuaState) -> LuaResult<u32> {
         emit_addon_action_blocked(state, id, "Hide");
         return Ok(0);
     }
-    if let Some(frame) = borrow_state_mut(state)?.widgets.get_mut(id) {
-        frame.secret_shown = false;
-    }
-    show_or_hide(state, id, false)?;
+    change_shown(state, id, false)?;
     Ok(0)
 }
 
@@ -57,6 +51,14 @@ pub fn set_shown(state: &mut LuaState) -> LuaResult<u32> {
     }
     show_or_hide(state, id, shown)?;
     Ok(0)
+}
+
+/// A change by a plain value: the frame does not keep a secret shown state.
+pub(crate) fn change_shown(state: &mut LuaState, id: u64, shown: bool) -> LuaResult<()> {
+    if let Some(frame) = borrow_state_mut(state)?.widgets.get_mut(id) {
+        frame.secret_shown = false;
+    }
+    show_or_hide(state, id, shown)
 }
 
 pub(crate) fn show_or_hide(state: &mut LuaState, id: u64, shown: bool) -> LuaResult<()> {

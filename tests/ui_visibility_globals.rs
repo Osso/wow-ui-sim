@@ -65,6 +65,25 @@ fn set_ui_visibility_runs_the_scripts_of_the_visible_frames() {
         .unwrap();
 }
 
+/// As a plain `UIParent:Show()`: an addon can read the state again.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[test]
+fn set_ui_visibility_clears_a_secret_shown_state() {
+    env()
+        .exec(
+            r#"
+            local function addon() return pcall(UIParent.IsShown, UIParent) end
+            debug.setobjecttaint(addon, "VisibilityProbe")
+            UIParent:SetShown(secretwrap(false))
+            assert(not addon(), "a secret state is not readable")
+            SetUIVisibility(true)
+            local is_readable, is_shown = addon()
+            assert(is_readable and is_shown)
+            "#,
+        )
+        .unwrap();
+}
+
 #[test]
 fn open_world_map_maximized_does_not_error_on_set_ui_visibility() {
     let env = env();

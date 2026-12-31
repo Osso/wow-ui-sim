@@ -7,7 +7,7 @@
 //! `SetInWorldUIVisibility` is currently a compatibility no-op: the simulator
 //! does not model a separate in-world UI layer yet.
 
-use crate::lua_api::frame::methods::core_state::visibility::show_or_hide;
+use crate::lua_api::frame::methods::core_state::visibility::change_shown;
 use crate::lua_api::methods::borrow_state;
 use crate::lua_api::taint::is_active_stack_tainted;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
@@ -19,7 +19,7 @@ use rilua::{LuaApiMut, LuaResult};
 fn set_ui_parent_visibility(state: &mut LuaState, visible: bool) -> LuaResult<()> {
     let ui_parent = borrow_state(state)?.widgets.get_id_by_name("UIParent");
     match ui_parent {
-        Some(id) => show_or_hide(state, id, visible),
+        Some(id) => change_shown(state, id, visible),
         None => Ok(()),
     }
 }
