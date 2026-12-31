@@ -3297,6 +3297,7 @@ Autoattacks have a $114089r yard range.
 Stormstrike is empowered and has a $114089r yard range.
 114052		Transformed into a powerful Water ascendant.
 Healing done is duplicated and distributed evenly among all nearby allies.
+114189		Transferring Life.
 114192		Continuously taunting enemies within $114198A1 yards of your war banner.
 114239		Movement speed is unhindered.
 114297		Weakening Sha Remnant
@@ -3341,6 +3342,7 @@ Deals $115234s1 Shadow damage when struck.
 115834		Concealed in shadows.
 116095		Movement slowed by $w1%. When struck by Disable again while snared, you are rooted for $116706d.
 116330		Movement speed reduced by $m1%. $m2% chance to misfire attacks, hitting self instead for $118022m1 damage.
+116467		$s1 damage every $t1 $lsecond:seconds;.
 116680		Healing done by your next Surging Mist will be doubled or the duration of your Renewing Mists will be refreshed on targets when healed by your next Uplift.
 116720		Grants $s1 mastery.
 116721		Grants $s1 mastery.
@@ -3495,6 +3497,7 @@ Combo-point-generating attacks generate $s2 additional combo point.
 123145		Tipsy.
 123193		Illuminates the Shao-Tien Surveyors surrounding Whitepetal Lake.
 123301		Burning.
+123402		Absorbing $w1 magical damage. Heals done to yourself are increased by $w2%.
 123709		Grants water breathing and increases sea floor movement speed by $s1% while in Shelf of Mazu and Lonesome Cove.
 123803		Celebrating his catch.
 123881		Burning.
@@ -3624,6 +3627,7 @@ Swim speed increased by $s1%.
 127354		Allows walking over water.
 127500		Protected by thick amber plating. All damage taken reduced by $s%.
 127506		Kyparite Plating has been melted.
+127538		Physical damage done increased by $w2%.
 127549		Health increased by $s1.
 127569		Increases spellpower by $s1.
 127572		Spellpower increased by $s1.
@@ -3748,6 +3752,8 @@ If the target dies while this effect is present, the Death Knight gains $114868s
 If the target dies while this effect is present, the Death Knight gains $114868s1% haste for $114868d.
 130747		Attempting to equip the Bag of Infinity.
 130895		Ahhhhhhh!
+131078		Your Frostbolt, Frostfire Bolt, Ice Lance, and your Water Elemental's Waterbolt spells split into 3 smaller bolts that each do ${100+$m1}% damage.
+Pushback suffered by damaging attacks while casting reduced by $s2%.
 131171		Right Click to plant your Pandaren Scarecrow.
 131307		Size decreased by a magical treat.
 131361		Improved stealth.
@@ -4057,6 +4063,7 @@ Energized for $s2% power every $t1 sec.
 148577		Use your action bar to attack other Flyers.
 148623		Core activated.
 148626		Wheeeee!
+148688		Damage taken reduced by $w1%.
 148720		Restores $/5;104934s1 health per second.
 148726		Restores $/5;s1 health per second.
 148727		Restores $/5;104934s1 health per second.

@@ -21,6 +21,7 @@ VERIFIED for Mists 5.5.4.70631 (clean room answer 345, part 1), INFERRED for Era
 | `SetHyperlink(link)` | nothing | an item as `SetItemByID`; an ID of zero or less: no change | `Usage: <name>:SetHyperlink(link)` |
 
 - [ ] An item or spell ID can be a numeric string.
+- [ ] `SetSpellBookItem(slot, "spell")` runs `OnTooltipSetSpell` (INFERRED on all of these clients and on Wrath). `GetSpell` then gives the name and ID of the spell of the slot. On Mists it is the replacing spell of a glyph ([spell overrides](spell-overrides.md)), also after `SetSpellByID` of the base (VERIFIED: answers 241 and 638; the numeric base INFERRED). Tests: `a_glyph_replaces_a_known_spell_while_a_socket_has_it`, `tests/classic_class_trainer.rs`.
 - [ ] `SetHyperlink` of the item that the visible tooltip shows hides the tooltip. The item ID decides (INFERRED).
 
 ### Methods per client

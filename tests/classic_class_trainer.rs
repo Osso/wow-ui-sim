@@ -218,6 +218,7 @@ fn the_spellbook_shows_the_learned_spell() {
         GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
         assert(GameTooltip:SetSpellBookItem(1, "spell"))
         assert(GameTooltipTextLeft1:GetText() == "Holy Light")
+        assert(select(2, GameTooltip:GetSpell()) == 639)
     "#,
     );
     assert_no_lua_errors(&env);

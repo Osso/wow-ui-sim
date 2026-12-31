@@ -35,6 +35,7 @@ use crate::c_api::action_usability::{may_cast_by_id, may_cast_from_slot};
 use crate::c_api::c_spell::auto_repeat;
 use crate::c_api::item_spell::item_cast::cooldown_error;
 use crate::c_api::mount_summon;
+use crate::c_api::spell_overrides::replacement;
 use crate::lua_api::SimState;
 use crate::lua_api::env::WowLuaAppData;
 use crate::lua_api::frame::methods::text_attribute_event::unit_event::is_unit_token;
@@ -398,12 +399,14 @@ fn named_recipient(
     Ok(Some(target))
 }
 
-/// The cast core, below the entries that cancel an active spell.
+/// The cast core, below the entries that cancel an active spell. INFERRED: a cast by name, by ID and
+/// from the book casts the replacing spell, as an action slot does.
 pub(crate) fn execute_spell_on_optional_unit(
     state: &mut LuaState,
     spell_id: u32,
     unit: Option<&str>,
 ) -> LuaResult<()> {
+    let spell_id = replacement(&*borrow_state(state)?, spell_id);
     execute_on_optional_unit(state, CastRequest::of_spell(spell_id), unit)
 }
 
@@ -476,10 +479,11 @@ pub(crate) fn cancel_or_cast_spell(
     spell_id: u32,
     unit: Option<&str>,
 ) -> LuaResult<()> {
-    if super::real::shapeshift::cancel_active_spell(state, spell_id)? {
+    let shown = replacement(&*borrow_state(state)?, spell_id);
+    if super::real::shapeshift::cancel_active_spell(state, shown)? {
         return Ok(());
     }
-    execute_spell_on_optional_unit(state, spell_id, unit)
+    execute_spell_on_optional_unit(state, shown, unit)
 }
 
 /// An ID that the client does not have casts nothing and sends no event (INFERRED). Each
@@ -1160,7 +1164,8 @@ pub(crate) fn cast_spell_by_id(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 2)?;
     let can_cancel = crate::client_profile::ACTIVE.shares_retail_12_api()
         && matches!(stack_val(state, 3), Val::Bool(true));
-    if can_cancel && super::real::shapeshift::cancel_active_spell(state, spell_id)? {
+    let shown = replacement(&*borrow_state(state)?, spell_id);
+    if can_cancel && super::real::shapeshift::cancel_active_spell(state, shown)? {
         return Ok(0);
     }
     if may_cast_by_id(&*borrow_state(state)?, spell_id) {

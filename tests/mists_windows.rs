@@ -307,6 +307,145 @@ fn a_glyph_is_replaced_and_removed_through_its_popups() {
     );
 }
 
+/// Consecration, which the Glyph of Consecration replaces (clean room answer 638).
+const GLYPH_OVERRIDE: &str = "
+    BASE, REPLACEMENT, GLYPH_SPELL = 26573, 116467, 54928
+    GLYPH, OTHER_GLYPH = 189, 188
+    A_Admin.SetPlayerLevel(90)
+    A_Admin.AddBagItem(0, 16, 79249, 2)
+    A_Admin.SetActionSlot(1, BASE)
+    GameTooltip:HookScript('OnTooltipSetSpell', function() TooltipScripts = TooltipScripts + 1 end)
+    TooltipScripts = 0
+    function Place(glyph)
+        CastGlyphByID(glyph)
+        assert(PlaceGlyphInSocket(2) == true)
+    end
+    function LastLine(method, ...)
+        GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
+        GameTooltip[method](GameTooltip, ...)
+        return _G['GameTooltipTextLeft' .. GameTooltip:NumLines()]:GetText()
+    end
+    function Check(spell)
+        assert(select(2, GetActionInfo(1)) == spell, 'action')
+        assert(C_SpellBook.FindSpellOverrideByID(BASE) == spell, 'override')
+        local base = spell == REPLACEMENT and BASE or REPLACEMENT
+        assert(C_SpellBook.FindBaseSpellByID(REPLACEMENT) == base, 'base')
+        local slot = FindSpellBookSlotBySpellID(BASE)
+        assert(select(2, GetSpellBookItemInfo(slot, 'spell')) == BASE, 'book item')
+        local text = LastLine('SetSpellByID', spell)
+        assert(LastLine('SetAction', 1) == text, 'action tooltip')
+        TooltipScripts = 0
+        assert(LastLine('SetSpellBookItem', slot, 'spell') == text, 'book tooltip')
+        assert(TooltipScripts == 1, 'one OnTooltipSetSpell')
+        local name, id = GameTooltip:GetSpell()
+        assert(name == 'Consecration' and id == spell, 'GetSpell of the book tooltip')
+        LastLine('SetSpellByID', BASE)
+        assert(select(2, GameTooltip:GetSpell()) == spell, 'GetSpell of the numeric base')
+        assert(C_SpellBook.IsSpellKnown(BASE))
+        assert(not C_SpellBook.IsSpellKnown(REPLACEMENT))
+        assert(not C_SpellBook.IsSpellKnown(GLYPH_SPELL))
+    end
+";
+
+#[test]
+fn a_glyph_replaces_a_known_spell_while_a_socket_has_it() {
+    let env = mists_env();
+    run(&env, GLYPH_OVERRIDE);
+    run(
+        &env,
+        r#"
+        assert(LastLine('SetSpellByID', BASE) ~= LastLine('SetSpellByID', REPLACEMENT))
+        assert(C_Spell.GetOverrideSpell == nil and C_SpellBook.GetOverrideSpell == nil)
+        Place(OTHER_GLYPH)
+        Check(BASE)
+        Place(GLYPH)
+        Check(REPLACEMENT)
+        RemoveGlyphFromSocket(2)
+        Check(BASE)
+
+        Place(GLYPH)
+        Check(REPLACEMENT)
+        A_Admin.SetPlayerLevel(33) -- the player learns the base at level 34
+        assert(not C_SpellBook.IsSpellKnown(BASE))
+        assert(C_SpellBook.FindSpellOverrideByID(BASE) == BASE, 'unknown base')
+        "#,
+    );
+}
+
+#[test]
+fn each_way_to_cast_a_spell_casts_the_one_of_its_glyph() {
+    let env = mists_env();
+    run(&env, "A_Admin.SetManualClock(100)");
+    run(&env, GLYPH_OVERRIDE);
+    run(
+        &env,
+        r#"
+        local cast
+        local listener = CreateFrame('Frame')
+        listener:RegisterUnitEvent('UNIT_SPELLCAST_SUCCEEDED', 'player')
+        listener:SetScript('OnEvent', function(_, _, _, _, spell) cast = spell end)
+        local ways = {
+            slot = function() UseAction(1) end,
+            name = function() CastSpellByName('Consecration') end,
+            id = function() CastSpellByID(BASE) end,
+            book = function() CastSpell(FindSpellBookSlotBySpellID(BASE), 'spell') end,
+        }
+        local function CheckCasts(spell)
+            for way, use in pairs(ways) do
+                A_Admin.AdvanceTime(60) -- the cooldown of the last cast ends
+                cast = nil
+                use()
+                A_Admin.AdvanceTime(.1)
+                assert(cast == spell, way .. ' ' .. tostring(cast))
+            end
+        end
+        CheckCasts(BASE)
+        Place(GLYPH)
+        CheckCasts(REPLACEMENT)
+        "#,
+    );
+}
+
+#[test]
+fn a_glyph_override_sends_its_events_when_it_starts_and_when_it_ends() {
+    let env = mists_env();
+    run(&env, GLYPH_OVERRIDE);
+    run(&env, "A_Admin.SetActionSlot(3, BASE) Place(OTHER_GLYPH)");
+    env.fire_on_update(0.016).unwrap();
+    run(
+        &env,
+        r#"
+        Seen = {}
+        local listener = CreateFrame('Frame')
+        for _, event in ipairs({
+            'GLYPH_ADDED', 'GLYPH_UPDATED', 'GLYPH_REMOVED', 'ACTIONBAR_SLOT_CHANGED',
+            'SPELL_UPDATE_ICON', 'SPELLS_CHANGED',
+        }) do
+            listener:RegisterEvent(event)
+        end
+        listener:SetScript('OnEvent', function(_, event, id)
+            table.insert(Seen, id and event .. id or event)
+        end)
+        function ExpectAfter(glyphEvent)
+            local seen = table.concat(Seen, ' ')
+            local rest = ' ACTIONBAR_SLOT_CHANGED1 ACTIONBAR_SLOT_CHANGED3'
+                .. ' SPELL_UPDATE_ICON26573 SPELLS_CHANGED'
+            assert(seen == glyphEvent .. rest, seen)
+            Seen = {}
+        end
+        Place(GLYPH)
+        "#,
+    );
+    env.fire_on_update(0.016).unwrap();
+    run(
+        &env,
+        "ExpectAfter('GLYPH_UPDATED2') RemoveGlyphFromSocket(2)",
+    );
+    env.fire_on_update(0.016).unwrap();
+    env.fire_on_update(0.016).unwrap();
+    run(&env, "ExpectAfter('GLYPH_REMOVED2')");
+}
+
 #[test]
 fn a_waiting_glyph_ends_with_stop_targeting() {
     run(

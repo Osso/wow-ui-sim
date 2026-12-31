@@ -8,7 +8,7 @@ CACHE_DIR keeps the downloaded DB2 tables. The build is the one of
 crates/sim-data-profile/data/item_effects_<client>.rs. Era and Anniversary share the Era files.
 
 data/item_effect_texts/<client>-spells.tsv: spell ID, flag, description of each spell of an item
-effect, of the spellbook of each class and of the pets. The flag "h" hides the total cooldown (attribute 6 bit 0).
+effect, of the spellbook of each class, of its glyphs and of the pets. The flag "h" hides the total cooldown (attribute 6 bit 0).
 data/item_effect_texts/<client>-learn.tsv: item ID, flag, item description of each item that
 teaches a spell. The flag "c" marks a taught spell that creates an item.
 Both are sorted by ID. A text keeps its line breaks (CR LF or LF) and spaces: a line without a tab belongs to the
@@ -30,7 +30,7 @@ from pathlib import Path
 from classic_db2 import FUNCTIONS, SpellText, Tables, arithmetic, number, own_rows, without_extra_bracket
 from gen_item_use import CLIENTS, effect_build
 from raw_spell_texts import (
-    OTHER_TEXT, aura_texts, book_spells, client_names, pet_spells, raw_texts, replaced_texts, shared_spells,
+    OTHER_TEXT, aura_texts, book_spells, client_names, glyph_override_spells, pet_spells, raw_texts, replaced_texts, shared_spells,
     spells_of_trait_texts, talent_spells, trainer_spells, unread_texts
 )
 from spell_amounts import EXTRA_TICK, MODERN_CLIENTS, SpellAmounts
@@ -721,7 +721,7 @@ def write_client(client, cache):
     text = EffectText(tables)
     replaced = set(replaced_texts(tables))
     spells.update(replaced, text.failing_spells(), unread_texts(), spells_of_trait_texts(tables))
-    book = book_spells(client) | trainer_spells(client) | pet_spells(tables)
+    book = book_spells(client) | trainer_spells(client) | pet_spells(tables) | glyph_override_spells(client)
     spells |= book - shared_spells()
     spells.update(int(row["SpellID"]) for row in tables.rows("ItemSetSpell"))
     found = changes(tables) if client in TALENT_CLIENTS else {}
