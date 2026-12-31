@@ -9,9 +9,6 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, RustFn, Val};
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if !crate::client_profile::is_active_retail_12_1_5() {
-        return Ok(());
-    }
     for (name, function) in [
         ("GetRewardPackItems", items as RustFn),
         ("GetRewardPackCurrencies", currencies),

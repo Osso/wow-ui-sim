@@ -66,11 +66,7 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     }
     // The stock complete button without a choice (`QuestFrame.lua`).
     if cfg!(classic_client_api) || crate::client_profile::ACTIVE.uses_retail_model() {
-        rilua::LuaApiMut::register_function(
-            lua,
-            "QuestChooseRewardError",
-            quest_choose_reward_error,
-        )?;
+        register_quest_choice_error(lua)?;
     }
     if cfg!(classic_client_api) {
         // Consumer on Mists, Era and Anniversary: `Classic/UIErrorsFrame.lua:142`.
@@ -82,7 +78,12 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     crate::c_api::register_global_function_from_r88y(lua, "GetGameMessageInfo", query)
 }
 
+fn register_quest_choice_error(lua: &mut rilua::Lua) -> LuaResult<()> {
+    rilua::LuaApiMut::register_function(lua, "QuestChooseRewardError", quest_choose_reward_error)
+}
+
 fn register_forever(lua: &mut rilua::Lua) -> LuaResult<()> {
+    register_quest_choice_error(lua)?;
     crate::lua_api::globals::security::register_native_function_with_flags(
         lua,
         "NotWhileDeadError",

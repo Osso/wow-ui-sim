@@ -437,7 +437,7 @@ fn locklist_map_name(map_id: u32) -> Option<&'static str> {
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     register_world_pvp_globals(lua)?;
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     super::real::reward_packs::register(lua.state_mut())?;
     register_battleground_globals(lua)?;
     if ACTIVE.shares_retail_12_api() || ACTIVE == ClientProfile::Wrath {

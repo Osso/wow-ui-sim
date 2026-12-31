@@ -129,12 +129,12 @@ const LIVE_QUEST_GLOBALS: &[(&str, SurfaceFn)] = &[
     ("GetTaskInfo", get_task_info),
     ("IsQuestCompletable", is_quest_completable),
     ("CompleteQuest", complete_quest),
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     (
         "ShowQuestComplete",
         crate::c_api::quest_readiness::show_remote_completion,
     ),
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     ("ShowQuestOffer", show_quest_offer),
 ];
 
@@ -262,9 +262,9 @@ pub const GLOBAL_QUEST_FUNCTIONS: &[(&str, SurfaceFn)] = &[
         "GetQuestLogSpecialItemInfo",
         get_quest_log_special_item_info,
     ),
-    #[cfg(any(feature = "retail-12-1-5", classic_client_api))]
+    #[cfg(not(feature = "client-wrath"))]
     ("UseQuestLogSpecialItem", use_quest_log_special_item),
-    #[cfg(any(feature = "retail-12-1-5", classic_client_api))]
+    #[cfg(not(feature = "client-wrath"))]
     (
         "IsQuestLogSpecialItemInRange",
         is_quest_log_special_item_in_range,

@@ -372,7 +372,7 @@ fn register_interaction_and_merchant_actions(lua: &mut rilua::Lua) -> crate::Res
     register_lfd_deserter(lua)?;
     #[cfg(feature = "interaction-dialogs")]
     super::real::interaction_dialogs::register_all(lua)?;
-    #[cfg(feature = "quest-giver-requests")]
+    #[cfg(not(feature = "client-wrath"))]
     super::real::quest_giver_requests::register_all(lua)?;
     super::real::player_requests::register_all(lua)?;
     super::real::merchant_purchases::register_all(lua)?;

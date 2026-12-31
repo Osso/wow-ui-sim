@@ -446,6 +446,9 @@ mod forever_item_button_helpers;
 #[path = "../forever_login_catalog_defaults.rs"]
 mod forever_login_catalog_defaults;
 
+#[path = "../forever_quest_dialog_requests.rs"]
+mod forever_quest_dialog_requests;
+
 #[path = "../forever_quest_log_reward_details.rs"]
 mod forever_quest_log_reward_details;
 

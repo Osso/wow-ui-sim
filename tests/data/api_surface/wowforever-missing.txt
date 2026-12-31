@@ -2,9 +2,7 @@
 # runtime function after full Blizzard UI startup. Contract: docs/specs/api-surface-audit.md.
 # Format: <name> # <intentionally-unsupported|not-yet>[: reason]
 # or <name> # documented by Blizzard, not in the client (<answer>)
-AcceptQuest # not-yet: wowless 71427 only
 AcceptSpellConfirmationPrompt # not-yet: wowless 71427 only
-AcknowledgeAutoAcceptQuest # not-yet: wowless 71427 only
 AcknowledgeSurvey # not-yet: wowless 71427 only
 ArchaeologyGetIconInfo # not-yet: wowless 71427 only
 ArchaeologyMapUpdateAll # not-yet: wowless 71427 only
@@ -380,19 +378,12 @@ GetQuestExpansion # not-yet: wowless 71427 only
 GetQuestLogPortraitTurnIn # not-yet: wowless 71427 only
 GetQuestLogRewardFactionInfo # not-yet: wowless 71427 only
 GetQuestPOILeaderBoard # not-yet: wowless 71427 only
-GetQuestReward # not-yet: wowless 71427 only
 GetRaidProfileFlattenedOptions # not-yet: wowless 71427 only
 GetRaidProfileName # not-yet: wowless 71427 only
 GetRaidProfileOption # not-yet: wowless 71427 only
 GetRaidProfileSavedPosition # not-yet: wowless 71427 only
 GetRatedBattleGroundInfo # not-yet: wowless 71427 only
 GetRewardNumSkillUps # not-yet: wowless 71427 only
-GetRewardPackArtifactPower # not-yet: wowless 71427 only
-GetRewardPackCurrencies # not-yet: wowless 71427 only
-GetRewardPackItems # not-yet: wowless 71427 only
-GetRewardPackMoney # not-yet: wowless 71427 only
-GetRewardPackTitle # not-yet: wowless 71427 only
-GetRewardPackTitleName # not-yet: wowless 71427 only
 GetRewardSkillLineID # not-yet: wowless 71427 only
 GetRunningMacro # not-yet: wowless 71427 only
 GetRunningMacroButton # not-yet: wowless 71427 only
@@ -435,7 +426,6 @@ IsOutlineModeSupported # not-yet: wowless 71427 only
 IsPetAttackActive # not-yet: wowless 71427 only
 IsPlayerNeutral # not-yet: wowless 71427 only
 IsQuestIDValidSpellTarget # not-yet: wowless 71427 only
-IsQuestLogSpecialItemInRange # not-yet: wowless 71427 only
 IsSelectedSpellBookItem # not-yet: temporary Lua workaround; wowless 71427 only
 IsSpecializationActivateSpell # not-yet: wowless 71427 only
 IsSpellClassOrSpec # not-yet: wowless 71427 only
@@ -461,8 +451,6 @@ OutageDetected # not-yet
 PetStopAttack # not-yet: wowless 71427 only
 PlayAutoAcceptQuestSound # not-yet: wowless 71427 only
 ProcessExceptionClient # not-yet: wowless 71427 only
-QuestChooseRewardError # not-yet: wowless 71427 only
-QuestFlagsPVP # not-yet: wowless 71427 only
 QuestGetAutoLaunched # not-yet: wowless 71427 only
 QuestIsDaily # not-yet: wowless 71427 only
 QuestIsWeekly # not-yet: wowless 71427 only
@@ -515,8 +503,6 @@ SetSelectedWarGameType # not-yet: wowless 71427 only
 SetSpellbookPetAction # not-yet: wowless 71427 only
 SetTurnEnabled # not-yet: wowless 71427 only
 SetupFullscreenScale # not-yet: wowless 71427 only
-ShowQuestComplete # not-yet: wowless 71427 only
-ShowQuestOffer # not-yet: wowless 71427 only
 SortBGList # not-yet: wowless 71427 only
 SortGuildRoster # not-yet: wowless 71427 only
 SortGuildTradeSkill # not-yet: wowless 71427 only
@@ -553,7 +539,6 @@ UnlearnSpecialization # not-yet: wowless 71427 only
 UnmuteSoundFile # not-yet: temporary Lua workaround; wowless 71427 only
 UpdateInventoryAlertStatus # not-yet: wowless 71427 only
 UpdateWarGamesList # not-yet: wowless 71427 only
-UseQuestLogSpecialItem # not-yet: wowless 71427 only
 UseWorldMapActionButtonSpellOnQuest # not-yet: wowless 71427 only
 VehicleAimGetNormPower # not-yet: wowless 71427 only
 VehicleAimRequestAngle # not-yet: wowless 71427 only

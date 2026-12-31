@@ -57,8 +57,8 @@ fn register_offer_dialog_globals(state: &mut LuaState) -> LuaResult<()> {
     ] {
         table_set_rust_fn_static(state, state.global, name, handler)?;
     }
+    table_set_rust_fn_static(state, state.global, "QuestFlagsPVP", pvp_offer)?;
     if cfg!(feature = "retail-12-1-5") {
-        table_set_rust_fn_static(state, state.global, "QuestFlagsPVP", pvp_offer)?;
         table_set_rust_fn_static(
             state,
             state.global,

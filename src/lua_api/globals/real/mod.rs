@@ -323,7 +323,7 @@ pub(crate) mod quest_dialog;
 pub(crate) mod quest_faction_group;
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) mod quest_giver;
-#[cfg(feature = "quest-giver-requests")]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod quest_giver_requests;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod quest_objective_info;
@@ -345,7 +345,7 @@ pub(crate) mod region;
 pub(crate) mod release_timer;
 #[cfg(not(modern_retail_api))]
 pub(crate) mod reputation_placeholder_rows;
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 pub(crate) mod reward_packs;
 pub(crate) mod run_binding;
 #[cfg(not(feature = "client-wrath"))]
