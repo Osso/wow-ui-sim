@@ -150,7 +150,6 @@ fn register_permanent_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     crate::lua_api::workarounds::apply_permanent_bootstrap(lua)?;
     trace_debug_getter_values(lua, "after_permanent_bootstrap");
     // Forever 70707 PerformanceDocumentation.lua:39,66,76.
-    #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
     super::globals::real::performance_inputs::register(lua)?;
     Ok(())
 }
@@ -172,11 +171,6 @@ fn register_temporary_bootstrap(
 fn register_runtime_api_functions(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     register_runtime_client_services(lua)?;
-    #[cfg(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever",
-        classic_client_api
-    ))]
     super::globals::real::performance_observations::register(lua.state_mut())?;
     #[cfg(any(
         feature = "retail-12-1-5",
@@ -186,7 +180,7 @@ fn register_runtime_api_functions(lua: &mut rilua::Lua) -> crate::Result<()> {
     ))]
     super::globals::real::battle_net_friends::register(lua)?;
     register_runtime_game_services(lua)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     crate::c_api::performance_bar::register(lua.state_mut())?;
     #[cfg(any(feature = "client-wrath", classic_client_api))]
     super::globals::real::battle_net_account::register(lua)?;

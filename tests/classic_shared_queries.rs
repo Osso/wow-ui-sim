@@ -60,3 +60,19 @@ fn a_url_index_link_opens_the_supplied_address() {
     );
     assert_eq!(env.state().borrow().last_launched_url, Some(address));
 }
+
+#[test]
+fn the_performance_tooltip_shows_the_supplied_protocols() {
+    run(
+        &classic_env(),
+        r#"
+        A_Admin.SetPerformanceProtocolTypes(2, 1)
+        MainMenuBarPerformanceBarFrame_OnEnter(MainMenuMicroButton)
+        local expected = MAINMENUBAR_COMMUNICATION_PROTOCOL_LABEL:format("UDP", "TCP")
+        for line = 1, GameTooltip:NumLines() do
+            if _G["GameTooltipTextLeft" .. line]:GetText() == expected then return end
+        end
+        error("no protocol line")
+        "#,
+    );
+}

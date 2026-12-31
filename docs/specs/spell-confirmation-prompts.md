@@ -49,7 +49,6 @@ Cached sources ground event names, positions, nilability, synchronous designatio
 - `src/lua_api/globals/real/spell_confirmation_prompts.rs`: host-owned complete records, admin parsing/publication, snapshot query and matching-ID actions. Numeric `spellID` keys preserve finite values without integer truncation; signed zero shares one identity.
 - `src/lua_api/state/sim_state.rs` and `state.rs`: per-environment pending map, empty by default, under Retail/Forever profile gates.
 - `src/lua_api/globals/{real/mod.rs,register.rs,admin.rs}`: gated public globals and admin input wiring.
-- `src/lua_api/workarounds/temporary/inert_global_defaults.rs`: exact inert query moved to a separately cfg-selected bootstrap for earlier/nonmainline profiles; modeled profiles never execute that fallback. Runtime source search found no pre-existing accept/decline stub registrations to supersede; those profiles retain their prior action surface.
 - `src/event/valid_events_c.rs`: existing event-name registration, unchanged.
 
 Parsing requires every numeric field to be a finite public number and text to be a public UTF-8 string; these are host validation policies, not native rejection claims. Secured input tables obey VM access checks. Opaque secret values are rejected without decoding or disclosure. Parsing and host copying finish before pending state changes. Query tables and event text are stack-rooted across allocations/callbacks; no simulator borrow crosses dispatch.

@@ -392,7 +392,6 @@ fn apply_format_and_game_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     temporary::game_rules_namespace_fallback::apply_bootstrap(lua)?;
     temporary::glue_character_select_defaults::apply_bootstrap(lua)?;
     temporary::guild_info_namespace_fallback::apply_bootstrap(lua)?;
-    temporary::inert_global_defaults::apply_bootstrap(lua)?;
     temporary::xml_script_requests::apply_bootstrap(lua)?;
     Ok(())
 }
@@ -422,8 +421,6 @@ fn apply_core_legacy_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     temporary::legacy_talent_skill_defaults::apply_bootstrap(lua)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::modified_click_defaults::apply_bootstrap(lua)?;
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-    temporary::performance_metric_defaults::apply_bootstrap(lua)?;
     temporary::misc_global_frame_defaults::apply_bootstrap(lua)?;
     Ok(())
 }

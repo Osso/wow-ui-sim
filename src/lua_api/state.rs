@@ -183,7 +183,7 @@ macro_rules! build_empty_sim_state {
             video_capability_bytes: Default::default(),
             #[cfg(modern_retail_api)]
             current_graphics_setting: 0,
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            #[cfg(not(feature = "client-wrath"))]
             performance_bar_protocol_types: None,
             #[cfg(modern_retail_api)]
             gamepad_mapped_sticks: None,
@@ -352,11 +352,6 @@ macro_rules! build_empty_sim_state {
             chat_edit_open_state: None,
             #[cfg(feature = "retail-12-0-7")]
             host_chat_inputs: crate::lua_api::host_chat_inputs::HostChatInputs::default(),
-            #[cfg(any(
-                feature = "retail-12-0-7",
-                feature = "client-wowforever",
-                classic_client_api
-            ))]
             performance_inputs: crate::lua_api::performance_inputs::PerformanceInputs::default(),
             #[cfg(feature = "retail-12-1-5")]
             ui_cinematics: Vec::new(),
@@ -1400,7 +1395,7 @@ macro_rules! build_empty_sim_state {
             social_restrictions: SocialRestrictionsState::default(),
             #[cfg(feature = "cinematic-summary")]
             cinematic_summaries: HashMap::new(),
-            #[cfg(feature = "cinematic-summary")]
+            #[cfg(modern_retail_api)]
             current_cinematic_id: 0,
             restricted_actions,
             restricted_actions_natural: [false; 6],

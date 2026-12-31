@@ -1044,21 +1044,16 @@ fn load_performance_bar_tooltip(env: &WowLuaEnv) {
     .expect("original PerformanceBar tooltip should load");
 }
 
-#[cfg(not(feature = "retail-12-1-5"))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wrath")))]
 #[test]
-fn performance_bar_fallbacks_preserve_other_profile_values() {
+fn performance_bar_queries_do_not_follow_the_net_stats() {
     let env = WowLuaEnv::new().expect("lua env should initialize");
     env.exec("A_Admin.SetNetStats(128, 256, 47, 89)")
         .expect("seed network stats");
     let values: (f64, f64, f64) = env
         .eval("return GetAvailableBandwidth(), GetProtocolTypes()")
-        .expect("legacy fallback getters should return values");
-    let defaults = if cfg!(feature = "client-wowforever") {
-        (0.0, 0.0, 0.0)
-    } else {
-        (256.0, 1.0, 1.0)
-    };
-    assert_eq!(values, defaults);
+        .expect("the getters should return values");
+    assert_eq!(values, (0.0, 0.0, 0.0));
 }
 
 #[cfg(feature = "client-wowforever")]

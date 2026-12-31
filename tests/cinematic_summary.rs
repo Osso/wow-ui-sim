@@ -1,5 +1,6 @@
 #![cfg(feature = "cinematic-summary")]
-//! Native contract: pr46-49-decomp-answers.md, R88ap part A §1.
+//! Native contract: pr46-49-decomp-answers.md, R88ap part A §1. On Mists, Era and Anniversary
+//! a start during an active movie of the same type keeps the first movie (R88aq).
 use crate::common::blizzard_addon_harness::{
     blizzard_ui_dir, load_blizzard_addon_closure_into_env, new_blizzard_addon_env,
 };
@@ -34,6 +35,7 @@ fn original_movie_dialog_follows_current_cinematic_summary() {
     env.exec(
         r#"
         local function check(id, expected)
+            CinematicFinished(Enum.CinematicType.GameMovie)
             CinematicStarted(Enum.CinematicType.GameMovie, id)
             MovieFrame:ShowCloseDialog()
             local label = MovieFrame.CloseDialog.Summary
@@ -55,6 +57,7 @@ fn original_movie_dialog_follows_current_cinematic_summary() {
     .expect("original MovieFrame close dialog reflects current cinematic summary");
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn cinematic_id_lifecycle_and_summary_arity() {
     let env = setup();

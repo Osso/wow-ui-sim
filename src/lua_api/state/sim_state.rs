@@ -43,7 +43,7 @@ pub struct SimState {
     pub(crate) global_observations:
         Box<crate::lua_api::globals::real::global_observations::GlobalObservations>,
     /// VERIFIED R88ap.1: zero initially and after CinematicFinished.
-    #[cfg(feature = "cinematic-summary")]
+    #[cfg(modern_retail_api)]
     pub current_cinematic_id: u32,
     /// INFERRED simulator source for Movie DB2 rows/summary refs (R88ap.1).
     /// Missing key = no row; None = no summary ref. No native data is fabricated.
@@ -141,7 +141,7 @@ pub struct SimState {
     pub(crate) current_graphics_setting: i32,
     /// UNKNOWN live protocol values. INFERRED (simulator mapping): None means
     /// no host pair is supplied.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub performance_bar_protocol_types:
         Option<crate::c_api::performance_bar::PerformanceProtocolTypes>,
     /// Explicit mapped-stick input; None means no configured snapshot, not device absence.
@@ -265,11 +265,6 @@ pub struct SimState {
     /// INFERRED explicit host ingress; empty per environment.
     #[cfg(feature = "retail-12-0-7")]
     pub host_chat_inputs: crate::lua_api::host_chat_inputs::HostChatInputs,
-    #[cfg(any(
-        feature = "retail-12-0-7",
-        feature = "client-wowforever",
-        classic_client_api
-    ))]
     pub performance_inputs: crate::lua_api::performance_inputs::PerformanceInputs,
     /// Host-supplied rows for the original Glue cinematic menu.
     #[cfg(feature = "retail-12-1-5")]

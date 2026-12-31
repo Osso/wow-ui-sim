@@ -23,7 +23,6 @@
 - `src/lua_api/globals/real/player_identity.rs` — Retail global and flag-order classification.
 - `src/lua_api/state_types/character_world.rs` — empty-default host-supplied race-to-flag rows.
 - `src/lua_api/globals/admin.rs` — test/admin input setter for race flags.
-- `src/lua_api/workarounds/temporary/inert_global_defaults.rs` — keeps the prior fallback on profiles outside Retail.
 
 ## Tests asserting this spec
 
@@ -38,5 +37,5 @@
 
 ## Out of scope
 
-- Other client profiles keep their existing `GetGuildFactionGroup` fallback.
+- INFERRED: Mists, Era and Anniversary read the same model. Wrath does not have the function.
 - No inferred DB2 row is added as simulator production data.

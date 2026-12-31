@@ -17,9 +17,9 @@ Retail 12.1.5 publishes the two legacy network getters used by the original Perf
 - [x] `GetFramerate()` returns the `OnUpdate` rate that the GUI measured in the last second. Without a GUI it returns 60. `A_Admin.SetFramerate` replaces both.
 - [x] **INFERRED (simulator mapping):** the optional typed `SimState` pair supplies the protocol codes; absent input publishes `(0, 0)`. Its type limits codes to `0`, `1`, and `2`.
 - [x] **VERIFIED (simulator source and Retail test):** `GetAvailableBandwidth()` returns `0` even when `GetNetStats()` has nonzero bandwidth values.
-- [x] **VERIFIED (PTR and Mists tests):** those profiles retain the previous fallback values.
+- [x] **INFERRED:** Mists, Era and Anniversary read the same model.
 - [ ] Forever uses the [numeric zero producer](performance-download-observations.md#what-it-must-do).
-- [ ] Wrath retains its prior fallback by source and compiles, but it is compile-only and has no runtime assertion.
+- [x] Wrath 3.3.5a has neither getter.
 - [x] **VERIFIED (Retail 12.1.5.70783 consumer test):** the original `Blizzard_PerformanceBar/PerformanceBar.lua` tooltip consumes both getters. The TOC selects this file.
 
 **INFERRED (pinned Retail 12.1.5.70783 consumer):** `PerformanceBar.lua:44–45, 81–82` displays the first code as home and the second as world; codes 1 and 2 select TCP and UDP labels. These are tooltip labels, not evidence of live endpoint values or actual transport behavior.
@@ -33,8 +33,6 @@ Retail 12.1.5 publishes the two legacy network getters used by the original Perf
 - `src/c_api/performance_bar.rs` — Retail 12.1.5 producers and protocol-code input type.
 - `src/lua_api/env_init/mod.rs` — registers the Retail-only producer.
 - `src/lua_api/state/sim_state.rs` and `src/lua_api/state.rs` — define and initialize the empty-default input.
-- `src/lua_api/workarounds/temporary/inert_global_defaults.rs` — keeps the bandwidth fallback for other profiles.
-- `src/lua_api/workarounds/temporary/performance_metric_defaults.rs` — keeps the protocol fallback for other profiles.
 - `tests/micro_menu.rs` — drives the original PerformanceBar tooltip with supplied inputs.
 
 ## Tests asserting this spec

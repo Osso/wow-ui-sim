@@ -108,7 +108,6 @@ pub(crate) mod glueparent_uiparent_attributes;
 pub(crate) mod guild_info_namespace_fallback;
 pub(crate) mod house_exterior_debug;
 pub(crate) mod housing_catalog_state;
-pub(crate) mod inert_global_defaults;
 pub(crate) mod item_button_helper_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod item_quality_color_data_methods;
@@ -152,8 +151,6 @@ pub(crate) mod party_ai_legacy;
 pub(crate) mod party_info_instance_abandon_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod party_info_static_defaults;
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-pub(crate) mod performance_metric_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod perks_activities_state;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]

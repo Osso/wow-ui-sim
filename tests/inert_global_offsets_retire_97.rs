@@ -10,14 +10,13 @@
 
 //! retire-workarounds-97b: real-frame shipped-consumer checks after normal
 //! startup loading, exact absence of natively-absent defaults on Retail,
-//! PTR and Forever, and base preservation elsewhere. See
+//! PTR and Forever. See
 //! docs/specs/inert-global-offsets-retire-workarounds-97.md.
 //!
 //! RED note: only the four-default absence check and the commentator sender
 //! body check fail on 3df8993f50 code (fabricated defaults and unconditional
 //! success). The two-offset real-frame test already passes there on Retail
 //! and Forever; it is a preservation-of-consumer-wiring selector.
-//! Classic selectors are preservation checks (pass at base).
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -47,9 +46,9 @@ fn expected_ticker_y() -> i32 {
 
 const NO_OVERRIDE_GLOBALS: &str = r#"
 assert(rawget(_G, "EVENT_TOAST_MANAGER_OFFSET_Y_OVERRIDE") == nil,
-    "event-toast override must not be fabricated on model profiles")
+    "event-toast override must not be fabricated")
 assert(rawget(_G, "CLOCK_TICKER_Y_OVERRIDE") == nil,
-    "clock ticker override must not be fabricated on model profiles")
+    "clock ticker override must not be fabricated")
 "#;
 
 const NO_ABSENT_DEFAULTS: &str = r#"
@@ -86,9 +85,8 @@ assert(rawget(_G, "EVENT_TOAST_MANAGER_OFFSET_Y_OVERRIDE") == nil,
     "shipped startup must not assign the toast override on this game type")
 "#;
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[test]
-fn model_profiles_fabricate_no_override_globals() {
+fn no_client_fabricates_the_override_globals() {
     exec(&env(), NO_OVERRIDE_GLOBALS);
 }
 
@@ -135,41 +133,4 @@ fn full_startup_clock_ticker_keeps_xml_y_offset() {
             "#,
         );
     }
-}
-
-#[cfg(feature = "client-mists")]
-#[test]
-fn mists_publication_stays_equal_to_base() {
-    exec(
-        &env(),
-        r#"
-        assert(EVENT_TOAST_MANAGER_OFFSET_Y_OVERRIDE == false, "base toast override")
-        assert(CLOCK_TICKER_Y_OVERRIDE == false, "base clock override")
-        assert(type(BNGetFriendInfo) == "function", "base BNGetFriendInfo")
-        assert(ACCOUNT_BINDINGS == 1, "base ACCOUNT_BINDINGS")
-        assert(CHARACTER_BINDINGS == 2, "base CHARACTER_BINDINGS")
-        assert(CHARACTERBINDINGS == 2, "base CHARACTERBINDINGS")
-        assert(C_FriendList.GetNumFriends() == 3, "base modeled friend count")
-        "#,
-    );
-}
-
-#[cfg(any(
-    feature = "client-wrath",
-    feature = "client-era",
-    feature = "client-anniversary"
-))]
-#[test]
-fn classic_publication_stays_equal_to_base() {
-    exec(
-        &env(),
-        r#"
-        assert(EVENT_TOAST_MANAGER_OFFSET_Y_OVERRIDE == false, "base toast override")
-        assert(CLOCK_TICKER_Y_OVERRIDE == false, "base clock override")
-        assert(type(BNGetFriendInfo) == "function", "base BNGetFriendInfo")
-        assert(ACCOUNT_BINDINGS == 1, "base ACCOUNT_BINDINGS")
-        assert(CHARACTER_BINDINGS == 2, "base CHARACTER_BINDINGS")
-        assert(CHARACTERBINDINGS == 2, "base CHARACTERBINDINGS")
-        "#,
-    );
 }

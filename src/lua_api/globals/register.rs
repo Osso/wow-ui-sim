@@ -270,7 +270,7 @@ fn register_frame_foundation_globals(lua: &mut rilua::Lua) -> crate::Result<()> 
     super::real::war_games::register(lua)?;
     #[cfg(modern_retail_api)]
     super::real::script_bucket_limits::register_all(lua)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     super::real::world_presence::register_all(lua)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::real::quest_objective_info::register_all(lua)?;
@@ -423,6 +423,7 @@ fn register_world_context(lua: &mut rilua::Lua) -> crate::Result<()> {
 }
 
 fn register_tail_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
+    #[cfg(not(feature = "client-wrath"))]
     crate::c_api::world_loot_object::register_global(lua)?;
     register_core_surfaces(lua)?;
     register_action_verbs(lua)?;

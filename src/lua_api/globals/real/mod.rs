@@ -289,14 +289,8 @@ pub mod net_stats;
 pub(crate) mod neutral_faction;
 #[cfg(feature = "retail-12-0-0")]
 pub(crate) mod party_ai;
-#[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
 pub(crate) mod performance_inputs;
 pub(crate) mod performance_metrics;
-#[cfg(any(
-    feature = "retail-12-1-5",
-    feature = "client-wowforever",
-    classic_client_api
-))]
 pub(crate) mod performance_observations;
 pub mod pet_bar;
 pub(crate) mod pet_spell_book;
@@ -502,11 +496,11 @@ pub mod inventory_candidates;
 #[cfg(feature = "cinematic-summary")]
 pub(crate) mod cinematic_summary;
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod set_role_button;
 
 pub(crate) mod tabard_vendor;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod world_presence;
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
