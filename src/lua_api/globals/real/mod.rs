@@ -278,9 +278,9 @@ pub mod modifier_keys;
 pub mod mouse_probes;
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) mod name_declension;
-#[cfg(feature = "retail-12-0-5")]
 #[cfg(feature = "client-wowforever")]
 pub mod name_reservation;
+#[cfg(feature = "retail-12-0-5")]
 pub(crate) mod nameplate_display;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 pub mod neighborhood_invites;
