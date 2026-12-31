@@ -87,6 +87,25 @@ fn pet_name_confirmation_changes_the_selected_stable_pet() {
     pet_env().exec(RENAME_PETS).unwrap();
 }
 
+#[test]
+fn a_supplied_specialization_changes_only_the_selected_pet() {
+    pet_env()
+        .exec(
+            r#"
+            local set = C_SpecializationInfo.SetPetSpecialization
+            local before = C_StableInfo.GetStablePetInfo(3).specID
+            set(2, 17)
+            assert(C_StableInfo.GetStablePetInfo(2).specID == before)
+            A_Admin.SetAvailablePetSpecInfos({{specID = 81, specIndex = 2, specializationName = "Cunning"}})
+            set(2, 17)
+            local pet = C_StableInfo.GetStablePetInfo(2)
+            assert(pet.specID == 81 and pet.specialization == "Cunning")
+            assert(C_StableInfo.GetStablePetInfo(3).specID == before)
+            "#,
+        )
+        .unwrap();
+}
+
 const RELEASE_PETS: &str = r#"
     local release = StaticPopupDialogs.RELEASE_PET.OnAccept
     release(nil, {selectedPetNumber=23})

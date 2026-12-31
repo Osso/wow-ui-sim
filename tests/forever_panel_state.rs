@@ -223,3 +223,37 @@ fn a_reset_by_currency_keeps_the_ranks_of_other_currencies() {
         "#,
     );
 }
+
+#[test]
+fn a_collected_pet_shows_its_count_and_release_permission() {
+    let env = WowLuaEnv::new().unwrap();
+    let (guid, species) = {
+        let mut sim = env.state().borrow_mut();
+        let pets = &mut sim.world.pets;
+        let species = pets[0].species_id;
+        for pet in pets.iter_mut() {
+            pet.is_collected = false;
+            pet.is_favorite = false;
+        }
+        pets[0].is_collected = true;
+        (pets[0].pet_id.clone(), species)
+    };
+    env.exec(&format!(
+        r#"
+        local guid, species = "{guid}", {species}
+        assert(C_PetJournal.GetOwnedBattlePetString(species) == nil)
+        A_Admin.SetPetSpeciesLimit(species, 3)
+        assert(C_PetJournal.GetOwnedBattlePetString(species) == ITEM_PET_KNOWN:format(1, 3))
+        assert(C_PetJournal.PetCanBeReleased(guid) == false)
+        A_Admin.SetPetReleaseAllowed(guid, true)
+        assert(C_PetJournal.PetCanBeReleased(guid) == true)
+        assert(C_PetJournal.GetSummonRandomFavoritePetGUID() == nil)
+        "#
+    ))
+    .unwrap();
+    env.state().borrow_mut().world.pets[0].is_favorite = true;
+    let favorite: String = env
+        .eval("return C_PetJournal.GetSummonRandomFavoritePetGUID()")
+        .unwrap();
+    assert_eq!(favorite, guid);
+}

@@ -126,12 +126,9 @@ C_Macro.SetMacroExecuteLineCallback # not-yet: consumed once by MacroExecutionMa
 C_Mail.IsCODEnabled # not-yet: wowless 71427 only
 C_PetBattles.GetAbilityEffectInfo # not-yet: wowless 71427 only
 C_PetBattles.GetAbilityStateModification # not-yet: wowless 71427 only
-C_PetJournal.GetOwnedBattlePetString # not-yet: wowless 71427 only
 C_PetJournal.GetPetInfoByItemID # not-yet: wowless 71427 only
 C_PetJournal.GetPetTeamAverageLevel # not-yet: wowless 71427 only
-C_PetJournal.GetSummonRandomFavoritePetGUID # not-yet: wowless 71427 only
 C_PetJournal.IsJournalReadOnly # not-yet: wowless 71427 only
-C_PetJournal.PetCanBeReleased # not-yet: wowless 71427 only
 C_PetJournal.PetIsCapturable # not-yet: wowless 71427 only
 C_PetJournal.PetIsUsable # not-yet: wowless 71427 only
 C_PetJournal.SetPetLoadOutInfo # not-yet: wowless 71427 only
@@ -146,7 +143,6 @@ C_ReportSystem.ReportServerLag # not-yet
 C_ReportSystem.ReportStuckInCombat # not-yet
 C_SecureTransfer.GetMailInfo # intentionally-unsupported: not in the client (435); wowless 71427 only
 C_SharedCharacterServices.GetUpgradeDistributions # not-yet: temporary Lua workaround; wowless 71427 only
-C_SpecializationInfo.SetPetSpecialization # not-yet
 C_Spell.GetAuraStatChanges # not-yet
 C_Spell.PlaceTargetingSpellAtCursor # not-yet
 C_Texture.GetAtlasID # not-yet

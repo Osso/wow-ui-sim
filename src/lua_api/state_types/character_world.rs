@@ -918,6 +918,9 @@ pub struct WorldState {
     pub pets: Vec<PetData>,
     #[cfg(feature = "client-wowforever")]
     pub(crate) forever_pet_filters: crate::c_api::c_pet_journal::mutations::OwnershipFilters,
+    /// Supplied number of pets of a species that one account can own.
+    #[cfg(modern_retail_api)]
+    pub(crate) pet_species_limits: std::collections::HashMap<u32, u32>,
     #[cfg(feature = "retail-12-1-5")]
     pub(crate) pet_journal_state: crate::c_api::c_pet_journal::mutations::PetJournalState,
     pub toys: Vec<ToyData>,
