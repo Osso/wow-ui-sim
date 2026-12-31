@@ -9,7 +9,7 @@ VERIFIED on Retail 70688, PTR 70668, Mists 70631 and Forever 70707 (clean-room a
 - [ ] A blocked call keeps the text, queues no `OnTextChanged` and fires no `ADDON_ACTION_*` event. Argument errors and the secret-value check come first.
 - [ ] Typed characters, native `C_LFGList` writers and `SetNumeric`, `SetNumericFullRange`, `SetAlphabeticOnly` and `SetPassword` are not blocked.
 - [ ] A flagged multiline box gets no newline from Enter (INFERRED that the key is Enter).
-- [ ] History recall does nothing on a flagged box. The simulator has history recall on Wrath only, so no code applies.
+- [ ] History recall does nothing on a flagged box. VERIFIED (answer 624).
 
 `securityDisablePaste="true"` sets the paste flag the same way; its effect is not modeled.
 

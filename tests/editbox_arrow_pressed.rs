@@ -4,6 +4,10 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 #[cfg(not(feature = "client-wrath"))]
 use wow_ui_sim::xml::{XmlElement, parse_xml_file};
 
+#[cfg(not(feature = "client-wrath"))]
+#[path = "editbox_arrow_pressed/history.rs"]
+mod history;
+
 fn focused_editbox() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
     env.exec(

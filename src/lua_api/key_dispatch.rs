@@ -10,6 +10,7 @@ use std::ops::Range;
 
 use crate::Result;
 use crate::event::EventArg;
+use crate::lua_api::frame::methods::text_attribute_event::set_frame_text_value;
 use crate::lua_api::methods::{call_function_state, create_string, frame_ref};
 use crate::lua_api::script_helpers::{get_dispatch_script, run_script_entry};
 use crate::lua_api::sim_substates::{BindingChord, ModifierKeys};
@@ -264,21 +265,47 @@ impl WowLuaEnv {
         super::globals::keybindings::dispatch_key_binding(&mut lua, chord)
     }
 
-    /// Arrow scripts receive the direction, not the modifier-prefixed binding key.
+    /// VERIFIED on Retail, Forever and Mists, INFERRED on the other clients except Wrath (answer
+    /// 624): Alt with Up or Down recalls history without the script, and Left and Right move the
+    /// caret before the script. The script receives the direction without modifiers.
     fn dispatch_editbox_arrow(&self, fid: u64, arrow: &str) -> Result<()> {
         if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
             return self.dispatch_wrath_editbox_arrow(fid, arrow);
+        }
+        match arrow {
+            "LEFT" => self.editbox_move_cursor(fid, -1)?,
+            "RIGHT" => self.editbox_move_cursor(fid, 1)?,
+            _ if self.alt_arrow_recalls_history(fid) => {
+                return self.recall_editbox_history(fid, arrow == "UP");
+            }
+            _ => {}
         }
         let key_val = {
             let mut lua = self.lua.borrow_mut();
             create_string(lua.state_mut(), arrow)
         };
-        self.fire_script_handler(fid, "OnArrowPressed", vec![key_val])?;
-        match arrow {
-            "LEFT" => self.editbox_move_cursor(fid, -1),
-            "RIGHT" => self.editbox_move_cursor(fid, 1),
-            _ => Ok(()),
+        self.fire_script_handler(fid, "OnArrowPressed", vec![key_val])
+    }
+
+    fn alt_arrow_recalls_history(&self, fid: u64) -> bool {
+        let state = self.state.borrow();
+        let single_line = |frame: &crate::widget::Frame| !frame.editbox_multi_line;
+        state.modifier_keys.alt && state.widgets.get(fid).is_some_and(single_line)
+    }
+
+    /// Show the next stored line. A box that blocks Lua text recalls nothing (answer 624).
+    fn recall_editbox_history(&self, fid: u64, backward: bool) -> Result<()> {
+        let recalled = self
+            .state
+            .borrow_mut()
+            .widgets
+            .get_mut_visual(fid)
+            .filter(|frame| !frame.editbox_rejects_lua_text())
+            .and_then(|frame| frame.recall_editbox_history(backward));
+        if let Some(text) = recalled {
+            set_frame_text_value(self.rilua_mut().state_mut(), fid, Some(text), false)?;
         }
+        Ok(())
     }
 
     // ── Handler-returns-truthy ────────────────────────────────────────────────

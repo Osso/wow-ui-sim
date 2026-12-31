@@ -9,7 +9,8 @@ Retail, PTR, Mists, Era, Anniversary and WowForever retain simulator support for
 ## What it must do (script-capable profiles)
 
 - [x] EditBox supports `SetScript`, deferred `HookScript`, `GetScript`, `HasScript` and clearing `OnArrowPressed`; ordinary Frame does not acquire this handler.
-- [x] Focused EditBox dispatches exactly `self` and an uppercase `LEFT`, `RIGHT`, `UP` or `DOWN` direction. Home/End do not emit arrow callbacks. Left/Right retain cursor movement and arrow input does not change text.
+- [x] Focused EditBox dispatches exactly `self` and an uppercase `LEFT`, `RIGHT`, `UP` or `DOWN` direction. Home/End do not emit arrow callbacks. Left/Right move the caret before the script; plain Up/Down move nothing. A true return value stops neither.
+- [ ] Alt+Up shows the older and Alt+Down the newer history line of a single-line box, with the alt-arrow mode on or off, and without the script. Plain Up/Down recall nothing. VERIFIED on Retail, Forever and Mists (answer 624), INFERRED on PTR, Era and Anniversary.
 - [x] Generic EditBox alt-arrow mode defaults to false. False accepts plain arrows. True requires Alt for EditBox arrow handling; plain arrows neither invoke the handler nor move its cursor and remain available to bindings.
 - [x] Alt is recognized from modifier state or an `ALT-` key prefix. Script arguments exclude modifier prefixes. An unfocused EditBox receives no arrow callback.
 - [x] The original Blizzard `AutoCompleteEditBoxTemplate` XML binds its original `AutoCompleteEditBox_OnArrowPressed` function, and keyboard Up/Down changes the original autocomplete selection, including wraparound.
@@ -45,4 +46,4 @@ Four regressions passed at `8943614e0`, linked against the unchanged default-fea
 
 ## Out of scope
 
-IME composition handlers, non-Wrath XML `ignoreArrows` attribute modeling, Ctrl word navigation, Shift selection and wrapped visual-line/preferred-column cursor layout are separate compatibility work. Wrath physical history and bounded newline motion are covered by the linked widget contract; other-profile history navigation is unchanged. No Blizzard or third-party addon behavior is modified.
+IME composition handlers, non-Wrath XML `ignoreArrows` attribute modeling, Ctrl word navigation, Shift selection and wrapped visual-line/preferred-column cursor layout are separate compatibility work. Wrath physical history and bounded newline motion are covered by the linked widget contract. Up and Down in a multi-line box move no caret on the other profiles. No Blizzard or third-party addon behavior is modified.

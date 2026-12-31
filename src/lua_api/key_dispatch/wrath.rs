@@ -3,8 +3,6 @@
 
 use super::{WowLuaEnv, editbox_byte_range};
 use crate::Result;
-use crate::lua_api::frame::methods::text_attribute_event::set_frame_text_value;
-use rilua::LuaApiMut;
 use std::ops::Range;
 
 impl WowLuaEnv {
@@ -18,7 +16,7 @@ impl WowLuaEnv {
     }
 
     fn dispatch_wrath_vertical_arrow(&self, fid: u64, backward: bool) -> Result<()> {
-        let recalled = {
+        {
             let mut sim = self.state.borrow_mut();
             let Some(frame) = sim.widgets.get_mut_visual(fid) else {
                 return Ok(());
@@ -31,15 +29,10 @@ impl WowLuaEnv {
                     frame.editbox_cursor_pos = target as i32;
                     frame.mark_editbox_cursor_changed();
                 }
-                None
-            } else {
-                frame.recall_editbox_history(backward)
+                return Ok(());
             }
-        };
-        if let Some(text) = recalled {
-            set_frame_text_value(self.rilua_mut().state_mut(), fid, Some(text), false)?;
         }
-        Ok(())
+        self.recall_editbox_history(fid, backward)
     }
 }
 
