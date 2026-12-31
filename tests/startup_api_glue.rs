@@ -123,11 +123,14 @@ fn the_upgrade_expansion_has_a_default() {
 #[test]
 fn glue_character_select_helpers_exist_with_safe_defaults() {
     let env = env();
-    // Wrath does not have the function.
-    let expansion_trial_probe = if cfg!(feature = "client-wrath") {
-        "IsExpansionTrial ~= nil"
+    // Wrath does not have the two functions.
+    let (expansion_trial_probe, undelete_probe) = if cfg!(feature = "client-wrath") {
+        (
+            "IsExpansionTrial ~= nil",
+            "GetCharacterUndeleteStatus ~= nil, false",
+        )
     } else {
-        "IsExpansionTrial()"
+        ("IsExpansionTrial()", "GetCharacterUndeleteStatus()")
     };
     let (
         set_model_frame_ok,
@@ -164,9 +167,10 @@ fn glue_character_select_helpers_exist_with_safe_defaults() {
                    __EXPANSION_TRIAL__,
                    type(select(1, C_RecruitAFriend.GetRecruitInfo())),
                    type(select(2, C_RecruitAFriend.GetRecruitInfo())),
-                   GetCharacterUndeleteStatus()
+                   __UNDELETE_STATUS__
             "#
-            .replace("__EXPANSION_TRIAL__", expansion_trial_probe),
+            .replace("__EXPANSION_TRIAL__", expansion_trial_probe)
+            .replace("__UNDELETE_STATUS__", undelete_probe),
         )
         .expect("glue character-select helpers should be callable");
 

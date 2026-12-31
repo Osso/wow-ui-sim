@@ -1010,6 +1010,8 @@ fn register_core_utility_tables(state: &mut LuaState) -> LuaResult<()> {
 fn register_chat_utility_tables(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(not(feature = "client-wrath"))]
     c_chat_info::register(state)?;
+    #[cfg(feature = "client-wrath")]
+    c_chat_info::register_emote_request(state)?;
     #[cfg(chat_lockdown_api)]
     chat_messaging_lockdown::register(state)?;
     let namespace = ensure_namespace(state, "C_ChatInfo")?;

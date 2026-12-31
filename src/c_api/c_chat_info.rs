@@ -24,9 +24,6 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     register_modern_chat_members(state, namespace)?;
     #[cfg(not(feature = "client-wrath"))]
     register_chat_requests(state, namespace)?;
-    // 3.3.5 has the emote request as a global.
-    #[cfg(feature = "client-wrath")]
-    table_set_rust_fn_static(state, state.global, "DoEmote", emotes::do_emote)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     table_set_rust_fn_static(state, namespace, "IsLoggingChat", is_logging_chat)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -40,6 +37,12 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         super::chat_decoration::register(state)?;
     }
     Ok(())
+}
+
+/// 3.3.5 has the emote request as a global.
+#[cfg(feature = "client-wrath")]
+pub(crate) fn register_emote_request(state: &mut LuaState) -> LuaResult<()> {
+    table_set_rust_fn_static(state, state.global, "DoEmote", emotes::do_emote)
 }
 
 /// `/perfreport`: a report to the server without an answer. The simulator has no server.
