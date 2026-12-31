@@ -77,7 +77,7 @@ Of Retail, PTR and Forever. The signatures are VERIFIED (API documentation). The
 - [ ] `CaseAccentInsensitiveParse(text)` gives the text in lower case and keeps the accents (the rule of the English locale). `SetConsoleKey(key)` does not write the CVar.
 - [ ] `C_ClubFinder.CheckAllPlayerApplicantSettings()` sets flags 1 to 11 in `clubFinderPlayerSettings` and `clubFinderPlayerLanguageSettings` to -1.
 - [ ] `C_Spell.GetAuraStatChanges(spellID)` gives the fixed aura amounts of the `SpellEffect` table: health (type 34) and a list of `{powerType, amount}` (type 35). PTR also counts type 418 as power, and has a third value, nil without a change: the largest stat change plus the attack power, the crit percent and the melee hit chance taken. The scenario character block of PTR shows them.
-- [ ] `C_ReportSystem.CanReportPlayerForLanguage` answers as `CanReportPlayer`.
+- [ ] INFERRED: `C_ReportSystem.CanReportPlayerForLanguage` answers as `CanReportPlayer`.
 - [ ] Without the service or the state behind them, these calls only read their arguments: `ReportBug`, `ReportSuggestion`, `OutageDetected`, `OpeningCinematic`, `Stuck`, `C_ReportSystem.ReportStuckInCombat`, `C_Club.SetCommunityID`, `C_Item.EndRefund`, `C_Traits.TalentTestUnlearnSpells`, the three cache calls of `C_ClubFinder`, `C_ChallengeMode.GetGuildLeaders`, `C_CovenantPreview.GetCovenantInfoForPlayerChoiceResponseID`, `C_PvP.GetGlobalPvpScalingInfoForSpecID`, `GetEventTime`. `GetCurrentEventID` gives nil, `C_CatalogShop.BulkPurchaseProducts` false and `GetAvailableTransmogRaceInfos` an empty table.
 
 ## Known gaps
@@ -86,6 +86,7 @@ Of Retail, PTR and Forever. The signatures are VERIFIED (API documentation). The
 - `C_EncounterJournal.SetPreviewMythicPlusLevel` and `SetPreviewPvpTier` change no item level: the journal loot has none.
 - `TargetToggle` has no soft enemy and no soft friend. The hardware event gate of `TargetDirection*` is not modeled.
 - Curve types 1 to 4 and 6 are not in the exported curves.
+- The rules of `C_ReportSystem.CanReportPlayerForLanguage` about the faction and the language, and the artifact identity of the respec calls, are not modeled.
 - The byte counts of a measured call are the net change of the collector's total, not two independent counters.
 - The simulator draws no icon for a virtual item.
 
