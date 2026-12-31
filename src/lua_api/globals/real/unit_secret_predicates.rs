@@ -174,6 +174,7 @@ fn wrap_returns(state: &mut LuaState, count: u32) {
 
 /// A number argument with `AllowedWhenTainted`, and whether it is secret. A result from a secret
 /// number must be secret.
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) fn inspect_number_argument(state: &LuaState, value: Val) -> Option<(f64, bool)> {
     if let Val::Num(number) = value {
         return Some((number, false));
