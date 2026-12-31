@@ -3,6 +3,10 @@
 use std::fs;
 use std::path::Path;
 
+use rilua::LuaApiMut;
+use rilua::vm::gc::collector::GcPhase;
+use rilua::vm::state::LuaState;
+
 use crate::lua_api::WowLuaEnv;
 use crate::saved_variables::SavedVariablesManager;
 
@@ -52,9 +56,12 @@ impl Session {
         }
     }
 
+    /// Load an addon, then run a full collection.
     fn load(&self, addon: &str) {
         self.env
-            .exec(&format!("assert(C_AddOns.LoadAddOn('{addon}'))"))
+            .exec(&format!(
+                "assert(C_AddOns.LoadAddOn('{addon}')); collectgarbage('collect')"
+            ))
             .unwrap();
     }
 
@@ -150,6 +157,36 @@ fn an_addon_that_another_addon_file_loads_is_saved() {
         &session.saved("Counter.lua"),
         "assert(AccountDB.count == 5)",
     );
+}
+
+#[test]
+fn a_value_that_loads_during_a_collection_survives_it() {
+    let session = Session::start();
+    let saved = session.root.path().join("saved");
+    fs::create_dir_all(&saved).unwrap();
+    fs::write(saved.join("Counter.lua"), "AccountDB = { count = 7 }").unwrap();
+    {
+        let mut lua = session.env.rilua_mut();
+        let state = lua.state_mut();
+        while !globals_are_marked(state) {
+            state.gc_step(1).unwrap();
+        }
+        SavedVariablesManager::with_storage_dir(saved)
+            .init_for_addon(state, "Counter", &["AccountDB".into()], &[])
+            .unwrap();
+        while !state.gc_step(1024).unwrap() {}
+    }
+    session.env.exec("assert(AccountDB.count == 7)").unwrap();
+}
+
+/// The collector has finished the globals but not yet the rest of the marks.
+fn globals_are_marked(state: &LuaState) -> bool {
+    state.gc.gc_state.phase == GcPhase::Propagate
+        && state
+            .gc
+            .tables
+            .color(state.global)
+            .is_some_and(|color| color.is_black())
 }
 
 /// Wrath loads the variables after the files, so its files cannot replace them.
