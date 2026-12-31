@@ -831,7 +831,10 @@ fn get_random_scenario_best_choice(state: &mut LuaState) -> LuaResult<u32> {
 
 /// Keep catalog order and the supplied specific/random distinction. Other
 /// profiles retain their existing empty scenario surface.
-fn scenario_dungeons(sim: &SimState, random: bool) -> impl Iterator<Item = &LfdDungeonInfo> {
+pub(crate) fn scenario_dungeons(
+    sim: &SimState,
+    random: bool,
+) -> impl Iterator<Item = &LfdDungeonInfo> {
     let modeled_profile = matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Retail | crate::client_profile::ClientProfile::Ptr
@@ -1209,7 +1212,7 @@ fn register_lfd_dungeon_info_globals(lua: &mut rilua::Lua) -> crate::Result<()> 
 
 fn register_lfd_choice_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetLFDChoiceOrder", get_lfd_choice_order)?;
-    #[cfg(any(modern_retail_api, feature = "client-wrath"))]
+    #[cfg(feature = "client-wrath")]
     LuaApiMut::register_function(lua, "SetLFGComment", queue::set_lfg_comment)?;
     LuaApiMut::register_function(lua, "GetNumRandomDungeons", get_num_random_dungeons)?;
     LuaApiMut::register_function(lua, "GetLFGRandomDungeonInfo", get_lfg_random_dungeon_info)?;

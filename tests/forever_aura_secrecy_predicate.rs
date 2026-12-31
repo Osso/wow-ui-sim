@@ -7,6 +7,15 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 #[test]
 fn forever_auras_are_secret_while_one_of_four_restrictions_is_active() {
     let env = WowLuaEnv::new().unwrap();
+    // The buffs at the start are a random choice, and some of them are never secret.
+    env.exec(
+        r#"
+        A_Admin.ClearBuffs()
+        A_Admin.AddBuff(19750, "Flash of Light", "135907", 60, 1)
+        assert(C_Secrets.GetSpellAuraSecrecy(19750) == Enum.SecrecyLevel.ContextuallySecret)
+        "#,
+    )
+    .unwrap();
     for (kind, level, secret) in [
         (0, 2, true),
         (1, 2, true),

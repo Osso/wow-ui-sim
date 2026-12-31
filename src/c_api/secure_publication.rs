@@ -843,10 +843,7 @@ mod tests {
                     type(securePrivateAuras) == "table"
                         and type(rawget(securePrivateAuras, "AnchorPrivateAura")) == "function"
                         and type(rawget(securePrivateAuras, "_state")) == "table",
-                    (type(catalog) ~= "table"
-                        or rawget(catalog, "GetAvailableTransmogRaceInfos") == nil)
-                        and (type(secureCatalog) ~= "table"
-                            or rawget(secureCatalog, "GetAvailableTransmogRaceInfos") == nil),
+                    hasPublishedFunction(catalog, secureCatalog, "GetAvailableTransmogRaceInfos"),
                     rawget(__secureenv, "GetForbiddenObjectTable") ~= nil
                         and rawget(_G, "GetForbiddenObjectTable") == nil,
                     type(rawget(_G, "RegisterEventCallback")) == "function"

@@ -53,9 +53,8 @@ const SECRET_TAINTED_QUERIES_LUA: &str = r#"
                 'GetRemainingDuration', 'GetElapsedPercent', 'GetRemainingPercent',
                 'GetModRate', 'GetClockTime', 'IsZero', 'HasStarted', 'HasExpired', 'IsActive'
             }) do
-                local ok = pcall(d[name], d)
-                assert(not ok, name .. ' disclosed secret timing')
-                assert(not pcall(copied[name], copied), name .. ' copy bypass')
+                assert(issecretvalue(d[name](d)), name .. ' disclosed secret timing')
+                assert(issecretvalue(copied[name](copied)), name .. ' copy bypass')
             end
             for _, mutate in ipairs({
                 function() d:SetTimeFromStart(1,2) end,
@@ -72,9 +71,6 @@ const SECRET_TAINTED_QUERIES_LUA: &str = r#"
             assert(plain:GetTotalDuration() == 3)
             assert(d:HasSecretValues(), 'rejection preserved secret timing')
             assert(not pcall(rawget, d, -1), 'secret timing must not be raw-readable')
-            for _, method in ipairs({'GetStartTime', 'GetRemainingDuration', 'IsZero', 'HasExpired'}) do
-                assert(issecretvalue(d[method](d)), method)
-            end
         end
         debug.setobjecttaint(tainted, 'DurationCoreProbe')
         tainted()
