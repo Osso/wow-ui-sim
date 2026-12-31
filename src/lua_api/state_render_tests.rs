@@ -83,7 +83,7 @@ fn bulk_layout_dependency_storage_matches_sparse_recomputation() {
             state.widgets.get_mut(4).unwrap().layout_rect = None;
         }
         let mut reference = crate::layout::LayoutCache::default();
-        let mut bulk = crate::layout::LayoutCache::for_bulk(&actual.widgets, 3);
+        let mut bulk = crate::layout::LayoutCache::for_bulk(&actual.widgets);
         resolve_dependency_layout(&mut expected, &mut reference);
         resolve_dependency_layout(&mut actual, &mut bulk);
         assert!(expected.widgets.get(4).unwrap().layout_rect.is_some());

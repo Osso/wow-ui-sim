@@ -85,7 +85,7 @@ fn layout_result_bits(layout: CachedFrameLayout) -> ([u32; 5], bool, bool) {
 fn bulk_layout_reuses_exact_geometry_across_anchored_and_missing_frames() {
     let registry = build_three_slice_registry();
     let mut reference = LayoutCache::default();
-    let mut bulk = LayoutCache::for_bulk(&registry, 5);
+    let mut bulk = LayoutCache::for_bulk(&registry);
     for id in [22, 20, 21, 10, 1, 0, u64::MAX, 22] {
         let expected = compute_frame_rect_cached(&registry, id, 1024.0, 768.0, &mut reference);
         let actual = compute_frame_rect_cached(&registry, id, 1024.0, 768.0, &mut bulk);
