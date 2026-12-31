@@ -148,19 +148,12 @@
   "ptr": {
     "auras": 9291,
     "book spells left out": {
-      "115043": "no spell row",
-      "118347": "no spell row",
-      "118350": "no spell row",
       "137026": "empty",
-      "142689": "no spell row",
-      "178839": "no spell row",
-      "178840": "no spell row",
       "1804": "value of the player",
       "190427": "empty",
       "19581": "empty",
       "34902": "empty",
       "35773": "empty",
-      "6307": "no spell row",
       "88680": "empty",
       "8875": "empty",
       "93273": "empty"
@@ -234,7 +227,7 @@
       "${expression}": 85,
       "amount without a scaling class": 3,
       "empty": 1990,
-      "no spell row": 834,
+      "no spell row": 827,
       "other": 1,
       "reference to another text": 87,
       "value of the player": 1
@@ -244,19 +237,12 @@
   "retail": {
     "auras": 9265,
     "book spells left out": {
-      "115043": "no spell row",
-      "118347": "no spell row",
-      "118350": "no spell row",
       "137026": "empty",
-      "142689": "no spell row",
-      "178839": "no spell row",
-      "178840": "no spell row",
       "1804": "value of the player",
       "190427": "empty",
       "19581": "empty",
       "34902": "empty",
       "35773": "empty",
-      "6307": "no spell row",
       "88680": "empty",
       "8875": "empty",
       "93273": "empty"
@@ -307,7 +293,7 @@
       "SpellEffect": "6caeb32c86f3cdf29ee1d70e3e21bb8e3cae4058fb07f7027c5dc4636d393580",
       "SpellItemEnchantment": "8df63d2f10c0be0bf699c8be15ee86c3d75a9347d70016e2198676dd6801ceda",
       "SpellLevels": "ae045f44d5754b194ba4f4b67c045b40e2ea05d4e3305fdf57f07b59fe4a152a",
-      "SpellMisc": "5cdbb0c02213d1f933553e150863b39f668c6b13affd18cd71dc476b90f0646f",
+      "SpellMisc": "3bd2911738819eeb0f0d15a9fbadd9916a68380e5abf24fd3063d76067319615",
       "SpellPower": "08959a9edae8e5c7646194a6bb8d01ffb8da03147c87acff03a0bcee79ee33e0",
       "SpellProcsPerMinute": "ddc178f42532798c25ec7fe3a515724e1013325ad39f6658a5d331fd053b6692",
       "SpellProcsPerMinuteMod": "fe5ef3c6aa7481f6c7f85e2cdd8a4dc456075800829da33bb84e4097a5bba394",
@@ -330,7 +316,7 @@
       "${expression}": 85,
       "amount without a scaling class": 3,
       "empty": 1989,
-      "no spell row": 827,
+      "no spell row": 820,
       "other": 1,
       "reference to another text": 87,
       "value of the player": 1
@@ -477,13 +463,8 @@
       "19582": "empty",
       "19589": "empty",
       "19591": "empty",
-      "19732": "no spell row",
-      "19733": "no spell row",
-      "19735": "no spell row",
       "20784": "empty",
       "21169": "empty",
-      "27278": "no spell row",
-      "27279": "no spell row",
       "30147": "empty",
       "30148": "empty",
       "30149": "empty",
@@ -505,11 +486,6 @@
       "35386": "empty",
       "35695": "empty",
       "35697": "empty",
-      "36186": "no spell row",
-      "36188": "no spell row",
-      "36189": "no spell row",
-      "36190": "no spell row",
-      "48010": "no spell row",
       "50297": "empty",
       "50871": "empty",
       "51996": "empty",
@@ -545,7 +521,7 @@
       "SpellDuration": "0538caf2e3fa45f2a3953680aec1bb7f853965427bbbedb0c5404988fa861cc2",
       "SpellEffect": "e201efad5484f889f7f7f3122ed5895f9d07a52d60f6bbfbc9a3b10fbc7207c6",
       "SpellLevels": "7d80d59fe3535d82b3062e3f678d99413f06a44f5d1d39a9c65c1c7814599160",
-      "SpellMisc": "48937d6c028916ef75c57de0559603221eab3e0e066fc1c3f514d121d9518bc4",
+      "SpellMisc": "5b930008789a6a82464047bdb6edae90c37559a42f5da7aa0e080aeaf1e7c7a8",
       "SpellRadius": "ca1c3ece1a83a3ef2e303155902497e10b558b7fae658e1357387d51dbfe0345",
       "SpellRange": "02010e0df945486f2f3518ecbe31c0dc03d2bafc49b3abb29b5b8a8ff14b3af8",
       "SpellTargetRestrictions": "6fdc9457d9a331b9137fe7bfb85afa83b355cc060438d57ac811a627d53a71dd",
@@ -555,7 +531,7 @@
     "spells": 9143,
     "spells left out": {
       "empty": 268,
-      "no spell row": 373
+      "no spell row": 363
     }
   }
 }
