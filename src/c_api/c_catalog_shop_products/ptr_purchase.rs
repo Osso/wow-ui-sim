@@ -90,30 +90,36 @@ fn refresh_balance(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// The shop answers the requests before this call. INFERRED: a currency without a balance gets no answer.
+/// The shop answers the requests before this call. INFERRED: a currency without a balance gets the
+/// failure event, and it stays requested.
 pub(crate) fn deliver_balances(state: &mut LuaState) -> LuaResult<()> {
     let waiting = {
         let mut sim = borrow_state_mut(state)?;
         std::mem::take(&mut sim.catalog_shop_products.balance_requests.waiting)
     };
     for code in waiting {
-        let balance = {
-            let mut sim = borrow_state_mut(state)?;
-            let shop = &mut sim.catalog_shop_products;
-            let Some(balance) = shop.observations.balances.get(&code).cloned() else {
-                continue;
-            };
-            shop.balance_requests.received.insert(code.clone());
-            balance
+        let balance = receive_balance(state, &code)?;
+        let mut arguments = vec![create_string(state, &code)];
+        let event = match balance {
+            Some(balance) => {
+                arguments.push(create_string(state, &balance));
+                "CATALOG_SHOP_VIRTUAL_CURRENCY_BALANCE_UPDATE"
+            }
+            None => "CATALOG_SHOP_VIRTUAL_CURRENCY_BALANCE_UPDATE_FAILURE",
         };
-        let arguments = [create_string(state, &code), create_string(state, &balance)];
-        dispatch_event_now(
-            state,
-            "CATALOG_SHOP_VIRTUAL_CURRENCY_BALANCE_UPDATE",
-            &arguments,
-        )?;
+        dispatch_event_now(state, event, &arguments)?;
     }
     Ok(())
+}
+
+fn receive_balance(state: &LuaState, code: &str) -> LuaResult<Option<String>> {
+    let mut sim = borrow_state_mut(state)?;
+    let shop = &mut sim.catalog_shop_products;
+    let balance = shop.observations.balances.get(code).cloned();
+    if balance.is_some() {
+        shop.balance_requests.received.insert(code.to_owned());
+    }
+    Ok(balance)
 }
 
 /// VERIFIED (answer 646): true when each requested balance came; the requests are then forgotten.

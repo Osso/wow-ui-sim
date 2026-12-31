@@ -81,6 +81,7 @@ const METHODS: &[(&str, RustFn)] = &[
     ("ProductSelectedTelemetry", report_card),
     ("PurchaseProduct", purchase_product),
     ("RefreshRefundableDecors", refresh_refundable_decors),
+    #[cfg(not(feature = "client-ptr"))]
     ("RefreshVirtualCurrencyBalance", refresh_balance),
     ("ShouldShowHousingWarning", housing_warning),
     (
@@ -329,7 +330,9 @@ fn balance(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// PTR has its own function in `ptr_purchase.rs`, which also takes "" for all currencies.
 /// INFERRED: the shop answers after the call, with the supplied balance or with the failure event.
+#[cfg(not(feature = "client-ptr"))]
 fn refresh_balance(state: &mut LuaState) -> LuaResult<u32> {
     let code = String::from_stack(state, 1)?;
     let mut sim = borrow_state_mut(state)?;
