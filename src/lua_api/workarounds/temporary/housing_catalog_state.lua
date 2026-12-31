@@ -741,8 +741,8 @@ C_HousingNeighborhood = __wow_merge_namespace(C_HousingNeighborhood, {
   SetDesiredNeighborhoodType = __wow_noop,
   TransferNeighborhoodOwnership = __wow_noop,
   TryEvictPlayer = __wow_noop,
-  TryMoveHouse = __wow_noop,
-  TryPurchasePlot = __wow_noop,
+  TryMoveHouse = legacy and __wow_noop or nil,
+  TryPurchasePlot = legacy and __wow_noop or nil,
 })
 if legacy then
   C_HousingNeighborhood = __wow_merge_namespace(C_HousingNeighborhood, {

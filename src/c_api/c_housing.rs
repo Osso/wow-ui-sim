@@ -45,6 +45,8 @@ pub mod neighborhood;
 mod neighborhood_invites;
 #[cfg(feature = "housing-room-queries")]
 pub(crate) mod patch_12_0_7;
+#[cfg(modern_retail_api)]
+mod plot_purchase;
 #[cfg(any(
     feature = "client-retail",
     feature = "client-ptr",
@@ -125,6 +127,7 @@ fn register_retail_admin(
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
     let builder = catalog::register_admin(builder)?;
     let builder = editor_observations::register_admin(builder)?;
+    let builder = service_requests::register_admin(builder)?;
     room_customization::register_admin(builder)
 }
 
@@ -177,6 +180,7 @@ fn register_profile_service_methods(state: &mut LuaState) -> LuaResult<()> {
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         service_requests::register(state)?;
         neighborhood_invites::register(state)?;
+        plot_purchase::register(state)?;
         editing_input::register(state)?;
         level_rewards::register(state)?;
         dye_preview::register(state)?;

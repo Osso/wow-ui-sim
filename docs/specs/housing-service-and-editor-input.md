@@ -15,6 +15,9 @@ Functions of `C_Housing` and the house editor namespaces on Retail, PTR and Fore
 - [ ] VERIFIED: `GetCurrentHouseRefundAmount()` is 0 without a current house or with one house. INFERRED: else the plot cost.
 - [ ] VERIFIED: `CanTakeReportScreenshot(plot)` gives 4 without a player and 3 without the plot. The simulator has no camera, so 1 and 2 do not occur.
 - [ ] `C_HousingNeighborhood.InvitePlayerToNeighborhood`, `CancelInviteToNeighborhood` and `RequestPendingNeighborhoodInvites` get `NEIGHBORHOOD_INVITE_RESPONSE`, `CANCEL_NEIGHBORHOOD_INVITE_RESPONSE` and `PENDING_NEIGHBORHOOD_INVITES_RECIEVED` after the call. VERIFIED: the events and their payloads (stock documentation). INFERRED: the service accepts each request; a second invitation of the same player adds no row.
+- [ ] VERIFIED (clean-room answer 576): `C_HousingNeighborhood.TryPurchasePlot` and `TryMoveHouse` only send a request. Without the housing service they report `ERR_HOUSING_ACTION_UNAVAILABLE`; without a neighborhood they do nothing. A purchase also needs a player. INFERRED: the open cornerstone at the time of the call is the plot, also for a move.
+- [ ] VERIFIED: an account value below 11 gives `PURCHASE_PLOT_RESULT(0)` without a purchase request. INFERRED: it is the owned expansion.
+- [ ] INFERRED: the reply comes after the call. On success the player owns the plot, pays the plot cost (a move: the move price, a refund when negative, and the old plot becomes free), and gets `PLAYER_MONEY`, `PURCHASE_PLOT_RESULT(1)` and, with the cornerstone still open, `CLOSE_PLOT_CORNERSTONE`. A refusal or too little money gives only `PURCHASE_PLOT_RESULT(0)`. VERIFIED: the stock window reads 0 as an error. UNKNOWN: the other result values and the order.
 - [ ] VERIFIED: a neighborhood search is false for an unknown Battle.net friend.
 - [ ] VERIFIED: `RotateDecor` and `RotateHouseExterior` turn a selected target by 15 degrees for each unit.
 - [ ] VERIFIED: `SelectNextRotationAxis` selects X, Y, Z and then X again.
@@ -34,4 +37,4 @@ Functions of `C_Housing` and the house editor namespaces on Retail, PTR and Fore
 
 ## Host
 
-The simulator has no housing server. `HousingState::service.requests` and `editing_input.layout_requests` hold what the client sent.
+The simulator has no housing server. `HousingState::service.requests` and `editing_input.layout_requests` hold what the client sent. `A_Admin.SetHousingServiceResult(result)` takes an `Enum.HousingResult` for the replies to plot, roster and room requests; 0, the start value, accepts them.

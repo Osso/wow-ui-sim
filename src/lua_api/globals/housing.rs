@@ -67,9 +67,15 @@ const HOUSING_EXPANSION_LEVEL: i32 = 11;
 /// The account must own Midnight, on Forever too (clean-room answer 566).
 #[cfg(modern_retail_api)]
 pub fn has_housing_expansion_access(state: &mut LuaState) -> LuaResult<u32> {
-    let owned = super::real::client_info::account_expansion_level(state)?;
-    state.push(Val::Bool(owned >= HOUSING_EXPANSION_LEVEL));
+    let owned = owns_housing_expansion(state)?;
+    state.push(Val::Bool(owned));
     Ok(1)
+}
+
+#[cfg(modern_retail_api)]
+pub(crate) fn owns_housing_expansion(state: &LuaState) -> LuaResult<bool> {
+    let owned = super::real::client_info::account_expansion_level(state)?;
+    Ok(owned >= HOUSING_EXPANSION_LEVEL)
 }
 
 /// The classic clients have no model of the owned expansion.

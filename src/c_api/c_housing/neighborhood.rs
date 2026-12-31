@@ -1,6 +1,7 @@
 //! Host-supplied cornerstone interaction and neighborhood observations.
 
 use super::current_house::{HouseInfo, encode_house_info};
+use super::plot_purchase::PlotOffer;
 use crate::c_api::{global_val, helpers::ensure_namespace};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, create_table, table_set,
@@ -9,6 +10,10 @@ use crate::lua_api::methods::{
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, RustFn, Val, runtime_error};
+
+/// `Enum.HousingPlotOwnerType`: None and Self.
+const PLOT_WITHOUT_OWNER: i32 = 0;
+const PLOT_OF_PLAYER: i32 = 3;
 
 #[derive(Clone, Debug, Default, serde::Deserialize)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
@@ -67,6 +72,56 @@ impl NeighborhoodState {
     #[cfg(modern_retail_api)]
     pub(super) fn has_plot(&self, plot_id: i32) -> bool {
         self.plots.iter().any(|plot| plot.plot_id == plot_id)
+    }
+
+    pub(super) fn offered_plot(&self) -> Option<PlotOffer> {
+        let stone = self.cornerstone.as_ref()?;
+        let mut house = stone.house.clone();
+        house.neighborhood_name = Some(stone.neighborhood.neighborhood_name.clone());
+        house.neighborhood_guid = Some(stone.neighborhood.neighborhood_guid.clone());
+        Some(PlotOffer {
+            neighborhood_guid: stone.neighborhood.neighborhood_guid.clone(),
+            plot_id: house.plot_id as i32,
+            purchase_price: house.plot_cost.unwrap_or_default(),
+            move_price: stone.discounted_move_price,
+            previous_house: stone.previous_house_identifier.clone(),
+            house,
+        })
+    }
+
+    pub(super) fn occupy_plot(&mut self, plot_id: i32, owner: String) {
+        self.set_plot_owner(plot_id, PLOT_OF_PLAYER, Some(owner));
+        if let Some(stone) = self.cornerstone.as_mut()
+            && stone.house.plot_id as i32 == plot_id
+        {
+            stone.plot_available = false;
+            stone.plot_owned = true;
+        }
+    }
+
+    pub(crate) fn vacate_plot(&mut self, plot_id: i32) {
+        self.set_plot_owner(plot_id, PLOT_WITHOUT_OWNER, None);
+    }
+
+    fn set_plot_owner(&mut self, plot_id: i32, owner_type: i32, owner_name: Option<String>) {
+        if let Some(plot) = self.plots.iter_mut().find(|plot| plot.plot_id == plot_id) {
+            plot.owner_type = owner_type;
+            plot.owner_name = owner_name;
+        }
+    }
+
+    pub(super) fn cornerstone_is_open(&self, plot_id: i32) -> bool {
+        self.cornerstone
+            .as_ref()
+            .is_some_and(|stone| stone.house.plot_id as i32 == plot_id)
+    }
+
+    pub(super) fn close_cornerstone(&mut self) {
+        self.cornerstone = None;
+    }
+
+    pub(crate) fn set_owner(&mut self, is_owner: bool) {
+        self.is_owner = is_owner;
     }
 }
 
@@ -243,7 +298,10 @@ fn plot_name(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn close_cornerstone(state: &mut LuaState) -> LuaResult<u32> {
-    borrow_state_mut(state)?.housing.neighborhood.cornerstone = None;
+    borrow_state_mut(state)?
+        .housing
+        .neighborhood
+        .close_cornerstone();
     Ok(0)
 }
 

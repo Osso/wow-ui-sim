@@ -446,3 +446,170 @@ fn the_open_invitations_arrive_as_a_list() {
     "#,
     );
 }
+
+const PLOT_EVENTS: &str = r#"
+    Listen("PURCHASE_PLOT_RESULT", "PLAYER_MONEY", "CLOSE_PLOT_CORNERSTONE")
+    A_Admin.SetAccountExpansionLevel(11)
+    function OpenPlot(plot, moves, movePrice)
+        A_Admin.SetHousingNeighborhoodState(([[{"cornerstone":{"house":{"plotID":%d,"plotCost":400},
+            "neighborhood":{"neighborhoodType":2,"neighborhoodOwnerType":0,"neighborhoodName":"Oak Grove",
+            "neighborhoodGUID":"Hood-1","ownerGUID":""},"purchaseMode":%d,"discountedMovePrice":%d,
+            "moveCooldownTime":0,"previousHouseIdentifier":"Old Mill","cantPurchaseReason":0,
+            "plotAvailable":true,"plotOwned":false},"plots":[
+            {"plotID":4,"plotDataID":4,"name":"Plot 4","x":0.1,"y":0.1,"ownerType":3,"ownerName":"Me"},
+            {"plotID":9,"plotDataID":9,"name":"Plot 9","x":0.2,"y":0.2,"ownerType":0}]}]])
+            :format(plot, moves and 2 or 0, movePrice or 0))
+    end
+    function PlotOwner(plot)
+        for _, info in ipairs(C_HousingNeighborhood.GetNeighborhoodMapData()) do
+            if info.plotID == plot then return info.ownerType, info.ownerName end
+        end
+    end
+"#;
+
+fn owned_plots(env: &WowLuaEnv) -> Vec<(i32, Option<String>)> {
+    let sim = env.state().borrow();
+    let houses = sim.housing.owned_houses.iter();
+    houses
+        .map(|house| (house.plot_id as i32, house.house_name.clone()))
+        .collect()
+}
+
+#[test]
+fn a_purchase_changes_the_plot_only_with_the_reply() {
+    let env = housing_env();
+    run(&env, PLOT_EVENTS);
+    run(
+        &env,
+        r#"
+        A_Admin.SetMoney(1000)
+        OpenPlot(9)
+        Events = {}
+        C_HousingNeighborhood.TryPurchasePlot()
+        assert(#Events == 0 and PlotOwner(9) == Enum.HousingPlotOwnerType.None and GetMoney() == 1000)
+    "#,
+    );
+    assert_eq!(
+        requests(&env),
+        [HousingRequest::PurchasePlot("Hood-1".into())]
+    );
+    env.process_timers().expect("deliver the reply");
+    run(
+        &env,
+        r#"
+        assert(Events[1][1] == "PLAYER_MONEY" and GetMoney() == 600)
+        assert(Events[2][1] == "PURCHASE_PLOT_RESULT" and Events[2][2] ~= 0)
+        assert(Events[3][1] == "CLOSE_PLOT_CORNERSTONE" and #Events == 3)
+        local kind, name = PlotOwner(9)
+        assert(kind == Enum.HousingPlotOwnerType.Self and name == UnitName("player"))
+        assert(C_HousingNeighborhood.GetCornerstoneHouseInfo() == nil)
+    "#,
+    );
+    assert_eq!(owned_plots(&env), [(9, None)]);
+}
+
+#[test]
+fn a_move_takes_the_house_to_the_open_plot_and_pays_the_refund() {
+    let env = housing_env();
+    run(&env, PLOT_EVENTS);
+    run(
+        &env,
+        r#"
+        A_Admin.SetMoney(1000)
+        A_Admin.SetPlayerOwnedHouses({{plotID=4, houseName="Old Mill", neighborhoodGUID="Hood-1", houseGUID="House-1"}})
+        OpenPlot(9, true, -250)
+        Events = {}
+        C_HousingNeighborhood.TryMoveHouse()
+        C_HousingNeighborhood.OnCornerstoneClosed()
+    "#,
+    );
+    let request = HousingRequest::MoveHouse {
+        neighborhood: "Hood-1".into(),
+        plot: 9,
+    };
+    assert_eq!(requests(&env), [request]);
+    env.process_timers().expect("deliver the reply");
+    run(
+        &env,
+        r#"
+        assert(GetMoney() == 1250)
+        assert(#Events == 2, "the window is closed, so nothing closes it again")
+        assert(PlotOwner(4) == Enum.HousingPlotOwnerType.None)
+        assert(PlotOwner(9) == Enum.HousingPlotOwnerType.Self)
+    "#,
+    );
+    assert_eq!(owned_plots(&env), [(9, Some("Old Mill".into()))]);
+}
+
+#[test]
+fn a_refused_purchase_reports_zero_and_changes_nothing() {
+    let env = housing_env();
+    run(&env, PLOT_EVENTS);
+    run(
+        &env,
+        r#"
+        function Refused()
+            assert(#Events == 1 and Events[1][1] == "PURCHASE_PLOT_RESULT" and Events[1][2] == 0)
+            assert(PlotOwner(9) == Enum.HousingPlotOwnerType.None)
+            Events = {}
+        end
+        OpenPlot(9)
+        A_Admin.SetMoney(399)
+        Events = {}
+        C_HousingNeighborhood.TryPurchasePlot()
+    "#,
+    );
+    env.process_timers().expect("deliver the reply");
+    run(
+        &env,
+        r#"
+        Refused()
+        A_Admin.SetMoney(1000)
+        Events = {}
+        A_Admin.SetHousingServiceResult(Enum.HousingResult.GenericFailure)
+        C_HousingNeighborhood.TryPurchasePlot()
+    "#,
+    );
+    env.process_timers().expect("deliver the reply");
+    assert_eq!(requests(&env).len(), 2);
+    run(
+        &env,
+        r#"
+        Refused()
+        A_Admin.SetAccountExpansionLevel(10)
+        C_HousingNeighborhood.TryPurchasePlot()
+        Refused()
+    "#,
+    );
+    assert_eq!(
+        requests(&env),
+        [],
+        "the client refuses without the expansion"
+    );
+    assert_eq!(owned_plots(&env), []);
+}
+
+#[test]
+fn a_plot_request_needs_the_service_and_a_cornerstone() {
+    let env = housing_env();
+    run(&env, PLOT_EVENTS);
+    run(
+        &env,
+        r#"
+        C_HousingNeighborhood.TryPurchasePlot()
+        C_HousingNeighborhood.TryMoveHouse()
+        OpenPlot(9)
+        Listen("UI_ERROR_MESSAGE")
+        Events = {}
+        A_Admin.SetHousingServiceEnabled(false)
+        C_HousingNeighborhood.TryPurchasePlot()
+        C_HousingNeighborhood.TryMoveHouse()
+        assert(#Events == 2)
+        for _, event in ipairs(Events) do
+            assert(event[2] == LE_GAME_ERR_HOUSING_ACTION_UNAVAILABLE)
+            assert(event[3] == ERR_HOUSING_ACTION_UNAVAILABLE)
+        end
+    "#,
+    );
+    assert_eq!(requests(&env), []);
+}

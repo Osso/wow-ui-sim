@@ -145,6 +145,38 @@ fn original_cornerstone_projects_purchase_and_move_observations() {
 
 #[cfg(feature = "client-retail")]
 #[test]
+fn the_purchase_window_buys_the_plot_with_a_click() {
+    let env = neighborhood_ui();
+    env.exec(
+        r#"
+        C_AddOns.LoadAddOn('Blizzard_HousingCornerstone')
+        A_Admin.SetMoney(50000)
+        A_Admin.SetHousingNeighborhoodState([[{"cornerstone":{"house":{"plotID":17,"plotCost":20000},
+            "neighborhood":{"neighborhoodType":2,"neighborhoodOwnerType":0,"neighborhoodName":"Amber Hollow",
+            "neighborhoodGUID":"Neighborhood-59","ownerGUID":""},"purchaseMode":0,"discountedMovePrice":0,
+            "moveCooldownTime":0,"previousHouseIdentifier":"","cantPurchaseReason":0,
+            "plotAvailable":true,"plotOwned":false}}]])
+        HousingEventHandlerMixin:OpenCornerstone()
+        HousingCornerstonePurchaseFrame.BuyButton:Click()
+        assert(BuyHouseConfirmationDialog:IsShown())
+        BuyHouseConfirmationDialog.ConfirmButton:Click()
+        assert(not HousingCornerstonePurchaseFrame:IsShown() and GetMoney() == 50000)
+    "#,
+    )
+    .unwrap();
+    env.process_timers().unwrap();
+    let money: i64 = env.eval("return GetMoney()").unwrap();
+    assert_eq!(money, 30000);
+    let sim = env.state().borrow();
+    let house = &sim.housing.owned_houses[0];
+    assert_eq!(
+        (house.plot_id, house.neighborhood_name.as_deref()),
+        (17.0, Some("Amber Hollow"))
+    );
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
 fn original_neighborhood_map_projects_plots_and_names() {
     let env = neighborhood_ui();
     env.state()

@@ -7,6 +7,7 @@ use super::catalog::HousingCatalogEntryVariantID;
 use super::current_house::encode_house_info;
 use super::dye_preview::{self, SavedDyes};
 use super::neighborhood_invites;
+use super::plot_purchase::{self, PlotDeal};
 use super::preview;
 use crate::c_api::c_player_interaction_manager::clear_interaction_type;
 use crate::c_api::helpers::{ensure_namespace, set_table_array};
@@ -19,9 +20,9 @@ use crate::lua_api::globals::unit_misc::existing_guid_for_unit;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set,
 };
-use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
+use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, RustFn, Val};
+use rilua::{LuaResult, RustFn, Val, runtime_error};
 
 /// `Enum.PlayerInteractionType`: CreateGuildNeighborhood, NeighborhoodCharter and
 /// OpenNeighborhoodCharterConfirmation.
@@ -32,6 +33,8 @@ const CHARTER_CONFIRMATION: i32 = 77;
 const NAME_BYTES: usize = 200;
 const NAME_LENGTH: std::ops::RangeInclusive<usize> = 3..=50;
 const RETURN_AFTER_VISIT_SPELL: u32 = 1_270_311;
+/// `Enum.HousingResult.Success`.
+const SUCCESS: u8 = 0;
 /// `Enum.InvalidPlotScreenshotReason`.
 const SCREENSHOT_ALLOWED: f64 = 0.0;
 const NO_NEIGHBORHOOD_FOUND: f64 = 3.0;
@@ -66,6 +69,12 @@ pub enum HousingRequest {
     FriendNeighborhoods(i32),
     InvitePlayer(String),
     CancelInvite(String),
+    /// The neighborhood of the open cornerstone.
+    PurchasePlot(String),
+    MoveHouse {
+        neighborhood: String,
+        plot: i32,
+    },
 }
 
 #[derive(Clone, Debug)]
@@ -77,6 +86,7 @@ pub(super) enum Reply {
     OpenInvites,
     DyesSaved(SavedDyes),
     PreviewPromoted(HousingCatalogEntryVariantID),
+    Plot(PlotDeal),
 }
 
 #[derive(Clone, Debug, Default)]
@@ -86,6 +96,8 @@ pub struct HousingServiceState {
     pub ownership_offer: Option<String>,
     /// The players with an open invitation to the neighborhood.
     pub open_invites: Vec<String>,
+    /// `Enum.HousingResult` of the replies to plot, roster and room requests; 0 accepts them.
+    pub result: u8,
     replies: Vec<Reply>,
 }
 
@@ -127,6 +139,18 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         table_set_rust_fn_static(state, housing, name, function)?;
     }
     Ok(())
+}
+
+pub(super) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    builder.set_function("SetHousingServiceResult", supply_result)
+}
+
+fn supply_result(state: &mut LuaState) -> LuaResult<u32> {
+    let result = i32::from_stack(state, 1)?;
+    let result = u8::try_from(result)
+        .map_err(|_| runtime_error("SetHousingServiceResult: expected Enum.HousingResult"))?;
+    borrow_state_mut(state)?.housing.service.result = result;
+    Ok(0)
 }
 
 pub(super) fn send(state: &LuaState, request: HousingRequest) -> LuaResult<u32> {
@@ -332,7 +356,12 @@ fn request_characters(state: &mut LuaState) -> LuaResult<u32> {
 
 /// Send the replies to the requests before this call. A request of a listener waits.
 pub(crate) fn deliver_replies(state: &mut LuaState) -> LuaResult<()> {
-    let replies = std::mem::take(&mut borrow_state_mut(state)?.housing.service.replies);
+    let (replies, result) = {
+        let mut sim = borrow_state_mut(state)?;
+        let service = &mut sim.housing.service;
+        (std::mem::take(&mut service.replies), service.result)
+    };
+    let accepted = result == SUCCESS;
     for reply in replies {
         match reply {
             Reply::CurrentHouse => publish_current_house(state)?,
@@ -341,6 +370,7 @@ pub(crate) fn deliver_replies(state: &mut LuaState) -> LuaResult<()> {
             Reply::InviteCancelled(name) => neighborhood_invites::publish_cancelled(state, &name)?,
             Reply::OpenInvites => neighborhood_invites::publish_open(state)?,
             Reply::PreviewPromoted(variant) => preview::publish_promotion(state, &variant)?,
+            Reply::Plot(deal) => plot_purchase::complete(state, deal, accepted)?,
             Reply::DyesSaved(saved) => dye_preview::complete_save(state, &saved)?,
         }
     }
