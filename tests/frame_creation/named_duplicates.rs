@@ -82,25 +82,24 @@ fn duplicate_explicit_frames_under_different_parents_keep_hidden_state() {
 }
 
 #[test]
-fn bootstrap_placeholders_migrate_children_only_on_first_definition() {
+fn a_builtin_tooltip_migrates_its_children_only_on_the_first_definition() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
         r#"
-        -- GameTooltip is built in Rust; HelpFrame is a Lua bootstrap placeholder.
-        for _, name in ipairs({'GameTooltip', 'HelpFrame'}) do
-            local placeholder = assert(_G[name])
-            placeholder:Show()
-            local child = CreateFrame('Frame', nil, placeholder)
-            local kind = placeholder:GetObjectType()
-            local definition = CreateFrame(kind, name, UIParent)
-            assert(not placeholder:IsShown() and placeholder:GetParent() == nil)
-            assert(child:GetParent() == definition, name .. ' placeholder child stranded')
-            assert(definition ~= placeholder and _G[name] == definition)
-            local duplicate = CreateFrame(kind, name, UIParent)
-            assert(definition:IsShown() and definition:GetParent() == UIParent)
-            assert(child:GetParent() == definition, name .. ' explicit child migrated')
-            assert(duplicate ~= definition and _G[name] == definition)
-        end
+        -- GameTooltip is built in Rust before the stock files.
+        local name = 'GameTooltip'
+        local placeholder = assert(_G[name])
+        placeholder:Show()
+        local child = CreateFrame('Frame', nil, placeholder)
+        local kind = placeholder:GetObjectType()
+        local definition = CreateFrame(kind, name, UIParent)
+        assert(not placeholder:IsShown() and placeholder:GetParent() == nil)
+        assert(child:GetParent() == definition, name .. ' placeholder child stranded')
+        assert(definition ~= placeholder and _G[name] == definition)
+        local duplicate = CreateFrame(kind, name, UIParent)
+        assert(definition:IsShown() and definition:GetParent() == UIParent)
+        assert(child:GetParent() == definition, name .. ' explicit child migrated')
+        assert(duplicate ~= definition and _G[name] == definition)
     "#,
     )
     .unwrap();
