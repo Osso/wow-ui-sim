@@ -13,6 +13,7 @@ The simulator starts with example mounts, companions, titles, auras and renown f
 - [ ] Renown factions: only the legacy track 2802. The table has none of the War Within and Midnight factions.
 - [ ] Wardrobe: five looks for each armor type and the newest looks of each weapon type, all from the wardrobe catalog of the build, with the table IDs of the sources and looks. The fifth look of each type is not collected.
 - [ ] No heirlooms and no warband scenes: their client tables have no rows ([availability](collections-availability.md)).
+- [ ] Dungeon and raid difficulties come from the `MapDifficulty` table of 1.60.1.70707. Deadmines has difficulty 1 and no heroic difficulty; Molten Core has 9, 186 and 226.
 - [ ] The event scheduler has no events at the start and after `RequestEvents`. The demo events name points of interest of The War Within.
 
 ## How it works
@@ -27,6 +28,7 @@ The simulator starts with example mounts, companions, titles, auras and renown f
 - `src/lua_api/game_data.rs`, `src/c_api/c_event_scheduler.rs`: empty factions and events.
 - `tools/gen_wardrobe.py`: the wardrobe catalog with armor looks for WoW Forever.
 - `src/lua_api/state_defaults.rs`: `default_transmog_appearances`.
+- `src/c_api/c_encounter_journal_difficulty.rs`: map difficulties.
 - `src/c_api/mount_filters.rs`: source type -1.
 
 ## Tests asserting this spec
@@ -35,6 +37,7 @@ The simulator starts with example mounts, companions, titles, auras and renown f
 - `tests/test_collections.rs`, `tests/forever_visible_ui_15.rs`, `tests/forever_ui64.rs`, `tests/unit_exists_state.rs`, `tests/aura_spell_identifier.rs`
 - `tests/c_major_factions_globals.rs`: `forever_starts_with_its_legacy_track_only`
 - `tests/c_transmog_heirloom_api.rs`: `forever_starts_with_armor_looks_of_its_own_tables`
+- `tests/c_encounter_journal_difficulty.rs`
 - `tests/event_scheduler.rs`: `forever_event_scheduler_has_no_events_also_after_a_request`
 
 ## Known gaps

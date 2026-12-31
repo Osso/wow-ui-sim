@@ -8,10 +8,11 @@ use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
-const MAP_DIFFICULTY_CSV: &str = include_str!(concat!(
-    env!("WOW_UI_SIM_SOURCE_ROOT"),
-    "/data/db2/retail-12.1.5.70961/MapDifficulty.csv"
-));
+const MAP_DIFFICULTY_CSV: &str = if cfg!(feature = "client-wowforever") {
+    include_str!("../../data/db2/wowforever-1.60.1.70707/MapDifficulty.csv")
+} else {
+    include_str!("../../data/db2/retail-12.1.5.70961/MapDifficulty.csv")
+};
 
 #[derive(Clone, Copy)]
 struct MapDifficulty {
