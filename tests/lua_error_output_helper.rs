@@ -6,7 +6,7 @@ mod lua_error_output;
 use std::os::unix::process::ExitStatusExt;
 use std::process::{ExitStatus, Output};
 
-use lua_error_output::{MISTS_STANCE_WARNING, assert_no_lua_errors, assert_no_lua_sink_errors};
+use lua_error_output::{assert_no_lua_errors, assert_no_lua_sink_errors};
 use serde_json::{Value, json};
 
 const CLEAN_STDERR: &str = "\
@@ -38,10 +38,6 @@ fn accepts(output: &Output) -> bool {
     std::panic::catch_unwind(|| assert_no_lua_errors("case", output)).is_ok()
 }
 
-fn warning(message: &str, count: usize) -> Value {
-    json!({ "message": message, "count": count, "warning": true })
-}
-
 fn failed_with(entries: Value) -> Output {
     output(1, &format!("{entries:#}\n"), FAILED_STDERR)
 }
@@ -52,29 +48,9 @@ fn accepts_clean_summary() {
 }
 
 #[test]
-fn accepts_the_stance_warning_on_mists_only() {
-    let run = failed_with(json!([warning(MISTS_STANCE_WARNING, 1)]));
-    assert_eq!(accepts(&run), cfg!(feature = "client-mists"));
-}
-
-#[test]
-fn rejects_the_stance_warning_twice() {
-    assert!(!accepts(&failed_with(json!([warning(
-        MISTS_STANCE_WARNING,
-        2
-    )]))));
-    let listed_twice = json!([
-        warning(MISTS_STANCE_WARNING, 1),
-        warning(MISTS_STANCE_WARNING, 1)
-    ]);
-    assert!(!accepts(&failed_with(listed_twice)));
-}
-
-#[test]
-fn rejects_another_entry() {
-    assert!(!accepts(&failed_with(json!([warning("boom", 1)]))));
-    let both = json!([warning(MISTS_STANCE_WARNING, 1), warning("boom", 1)]);
-    assert!(!accepts(&failed_with(both)));
+fn rejects_an_entry() {
+    let entry = json!([{ "message": "boom", "count": 1, "warning": true }]);
+    assert!(!accepts(&failed_with(entry)));
 }
 
 #[test]

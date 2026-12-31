@@ -72,9 +72,9 @@ and the [EditBox contract](../specs/editbox-text-position-selection.md).
 
 ### Mists
 
-**VERIFIED (simulator output, source `7fb951a5d8`):** `mists-lua-errors.json` is the byte-exact stdout from the Mists stock command below, including its trailing LF. It contains **1 record / 1 occurrence, exit 1**: the warning at `Blizzard_ActionBar/Classic/StanceBarOverrides.lua:14`, where the vendor code compares `self.numForms` before it has a value. The capture and binary hashes are in [`mists-lua-errors.meta.json`](mists-lua-errors.meta.json). The Mists CI guard accepts exactly this record (`scripts/check-mists-lua-errors.sh`).
+**INFERRED (not yet captured):** `mists-lua-errors.json` contains **0 records, exit 0**. The first Edit Mode layouts now follow `PLAYER_ENTERING_WORLD`, so `Blizzard_ActionBar/Classic/StanceBarOverrides.lua:14` has its form count. The next Mists build must confirm it and complete [`mists-lua-errors.meta.json`](mists-lua-errors.meta.json). The Mists CI guard accepts exactly this file (`scripts/check-mists-lua-errors.sh`).
 
-**Earlier captures:** 0 records at `bc0a2ddd5` (2026-11-16), and before it 4 records / 10 occurrences from `C_CombatAudioAlert.IsEnabled` and `C_Spell.GetVisibilityInfo`.
+**Earlier captures:** 1 record at `7fb951a5d8` (that stance bar warning), 0 records at `bc0a2ddd5` (2026-11-16), and before it 4 records / 10 occurrences from `C_CombatAudioAlert.IsEnabled` and `C_Spell.GetVisibilityInfo`.
 
 **INFERRED (native applicability):** R88ah proves the API behavior on Mists 5.5.4.70631; the same behavior is applied to the 5.5.4.70268 cache because its declarations and enum values match. The capture proves simulator startup only. It does not prove native parity on 70268 or full-suite compatibility.
 

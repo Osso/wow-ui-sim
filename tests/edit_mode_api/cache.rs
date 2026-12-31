@@ -872,6 +872,17 @@ fn record_world_entry(env: &WowLuaEnv) {
     .expect("record world entry");
 }
 
+/// The first load: the layouts come before `PLAYER_LOGIN`, on Mists after
+/// `PLAYER_ENTERING_WORLD` (both VERIFIED there, answer 594; the choice is INFERRED).
+fn first_load_order(layouts: &str) -> String {
+    let login = "PLAYER_LOGIN nil nil, PLAYER_ENTERING_WORLD true false";
+    if cfg!(feature = "client-mists") {
+        format!("{login}, {layouts}")
+    } else {
+        format!("{layouts}, {login}")
+    }
+}
+
 fn world_entry_log(env: &WowLuaEnv) -> String {
     wow_ui_sim::startup::fire_startup_events_headless(env);
     env.eval("return table.concat(EntryLog, ', ')")
@@ -901,16 +912,15 @@ fn edit_mode_selection_inside_the_world_entry_event_publishes_again() {
     .expect("select a layout inside the event");
     assert_eq!(
         world_entry_log(&env),
-        format!(
+        first_load_order(&format!(
             "EDIT_MODE_LAYOUTS_UPDATED {unset}:1 true, \
-             EDIT_MODE_LAYOUTS_UPDATED {other}:1 false, \
-             PLAYER_LOGIN nil nil, PLAYER_ENTERING_WORLD true false"
-        )
+             EDIT_MODE_LAYOUTS_UPDATED {other}:1 false"
+        ))
     );
 }
 
 #[test]
-fn edit_mode_layouts_are_published_before_login_and_survive_a_reload() {
+fn edit_mode_layouts_are_published_at_world_entry_and_survive_a_reload() {
     // VERIFIED (item 62; PTR first load, item 66c). INFERRED: the first load of the
     // other clients, and the event itself on Mists, Era and Anniversary.
     let mut env = WowLuaEnv::new().expect("create Lua environment");
@@ -922,11 +932,10 @@ fn edit_mode_layouts_are_published_before_login_and_survive_a_reload() {
     record_world_entry(&env);
     assert_eq!(
         world_entry_log(&env),
-        format!(
-            "EDIT_MODE_LAYOUTS_UPDATED {}:1 true, PLAYER_LOGIN nil nil, \
-             PLAYER_ENTERING_WORLD true false",
+        first_load_order(&format!(
+            "EDIT_MODE_LAYOUTS_UPDATED {}:1 true",
             unset_layout()
-        )
+        ))
     );
     let saved: i32 = env
         .eval(

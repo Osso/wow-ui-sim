@@ -378,8 +378,8 @@ fn time_startup_step(env: &WowLuaEnv, label: &str, step: impl FnOnce()) {
 /// entry then publishes the layouts before PLAYER_ENTERING_WORLD, and a UI reload
 /// publishes them before PLAYER_LOGIN. The first load also publishes before
 /// PLAYER_LOGIN: VERIFIED on PTR (item 66c), INFERRED on Retail and Forever.
-/// INFERRED: world entry sends this event on Mists, and Era and Anniversary follow
-/// Mists. INFERRED: the player counts as in the world from here, because this event
+/// INFERRED: Era and Anniversary do the same; Mists: see [`layouts_follow_world_entry`].
+/// INFERRED: the player counts as in the world from here, because this event
 /// needs the open world gate (item 56a).
 fn enter_world_with_edit_mode_layouts(env: &WowLuaEnv) {
     if !crate::client_profile::ACTIVE.publishes_edit_mode_layouts() {
@@ -387,13 +387,29 @@ fn enter_world_with_edit_mode_layouts(env: &WowLuaEnv) {
         return;
     }
     env.state().borrow_mut().in_world = true;
+    if !layouts_follow_world_entry(env) {
+        publish_edit_mode_layouts(env);
+    }
+}
+
+/// VERIFIED on Mists (clean room answer 594): the layouts come before `PLAYER_LOGIN` only when
+/// both account caches are ready at world entry, else after `PLAYER_ENTERING_WORLD`. INFERRED: the
+/// late order is the usual one of a first load, because in the early order the vendor stance bar
+/// (`StanceBarOverrides.lua:14`) fails at each login of a character with forms. INFERRED: a UI
+/// reload keeps the caches, so it keeps the early order.
+fn layouts_follow_world_entry(env: &WowLuaEnv) -> bool {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    ACTIVE == ClientProfile::Mists && !env.state().borrow().ui_reloaded
+}
+
+fn publish_edit_mode_layouts(env: &WowLuaEnv) {
     log_with_timestamp(env, "[Startup] Firing EDIT_MODE_LAYOUTS_UPDATED");
     if let Err(e) = env.fire_edit_mode_layouts_updated() {
         log_with_timestamp(env, &format!("Error firing EDIT_MODE_LAYOUTS_UPDATED: {e}"));
     }
 }
 
-/// Fire ADDON_LOADED, VARIABLES_LOADED, EDIT_MODE_LAYOUTS_UPDATED, PLAYER_LOGIN
+/// Fire ADDON_LOADED, VARIABLES_LOADED, EDIT_MODE_LAYOUTS_UPDATED (not on Mists), PLAYER_LOGIN
 /// and optionally set IsLoggedIn.
 fn fire_login_sequence(env: &WowLuaEnv, skip_is_logged_in: bool) {
     env.set_logged_in(false);
@@ -573,7 +589,7 @@ fn apply_glue_screen_visibility(env: &WowLuaEnv, screen: ScreenKind) {
     }
 }
 
-/// Fire TIME_PLAYED_MSG and PLAYER_ENTERING_WORLD.
+/// Fire TIME_PLAYED_MSG, PLAYER_ENTERING_WORLD and the late Edit Mode layouts of Mists.
 fn fire_world_enter_sequence(env: &WowLuaEnv) {
     if has_chat_cache(env) {
         fire_chat_settings(env);
@@ -596,6 +612,9 @@ fn fire_world_enter_sequence(env: &WowLuaEnv) {
     };
     if let Err(e) = env.fire_event_with_args("PLAYER_ENTERING_WORLD", &payload) {
         log_with_timestamp(env, &format!("Error firing PLAYER_ENTERING_WORLD: {e}"));
+    }
+    if layouts_follow_world_entry(env) {
+        publish_edit_mode_layouts(env);
     }
     finish_wrath_world_entry(env);
 }

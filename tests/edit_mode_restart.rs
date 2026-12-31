@@ -330,21 +330,22 @@ fn the_login_sends_a_form_list_after_world_entry() {
     }
 }
 
-/// INFERRED native result when the layouts are there before world entry and the character
-/// is in no form: `numForms` is still nil, `StanceBarOverrides.lua:14` stops the vendor
-/// update before the icon padding, and no later login event runs it again. Three buttons
-/// of 30 and two gaps of 2.
+/// The layouts come after world entry, so the vendor update knows the forms and reaches the
+/// icon padding: three buttons of 30 with two gaps of 7. The bar is in the lower half of the
+/// screen, so its flyout opens upwards (`Shared/ActionBar.lua`).
 #[cfg(feature = "client-mists")]
 #[test]
-fn the_stance_bar_keeps_its_first_padding_in_the_login_order() {
+fn the_stance_bar_takes_the_layout_at_login_without_an_error() {
     test_timeout! {
         let env = WowLuaEnv::new().expect("fresh environment");
         load_whole_game_ui(&env);
-        env.fire_event("UPDATE_SHAPESHIFT_FORMS").expect("the forms arrive after world entry");
+        assert_eq!(env.state().borrow().lua_errors, Vec::<String>::new());
         env.exec(r#"
-            assert(StanceBar.numForms == 3 and StanceBar.buttonPadding == 2)
-            assert(StanceBar:GetWidth() == 94, "width " .. StanceBar:GetWidth())
-        "#).expect("the vendor result of the login order");
+            assert(StanceBar.numForms == 3, "forms " .. tostring(StanceBar.numForms))
+            assert(math.abs(StanceBar:GetWidth() - 104) < 0.01, "width " .. StanceBar:GetWidth())
+            assert(StanceBar.flyoutDirection == "UP", "flyout " .. tostring(StanceBar.flyoutDirection))
+            assert(EditModeManagerFrame:GetActiveLayoutInfo(), "no active layout")
+        "#).expect("the stance bar after the login");
     }
 }
 

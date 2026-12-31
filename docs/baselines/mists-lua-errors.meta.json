@@ -1,42 +1,15 @@
 {
-  "verified": "2026-12-23",
+  "verified": null,
   "profile": "mists",
-  "status": "Stock simulator capture: one accepted warning. This is not native-parity or full-suite acceptance.",
-  "source_revision": "7fb951a5d811d0b73cb27a1c0fa4b6439ca6f091",
-  "cargo_features": [
-    "sound",
-    "gui",
-    "casc",
-    "client-mists"
-  ],
+  "status": "Expected result, not yet captured: the first layouts follow PLAYER_ENTERING_WORLD, so StanceBarOverrides.lua:14 no longer fails.",
   "capture_command": "wow-sim --no-addons --no-saved-vars lua-errors",
-  "capture_environment": "sealed binary, WoW install replaced by an empty placeholder, no network",
-  "exit_code": 1,
-  "error_records": 1,
-  "error_occurrences": 1,
-  "baseline_sha256": "98e6a5909cc72bce061276494857ae799fdec14459bb6ecaa31c755c757f2dc3",
-  "baseline_transform": "none; stdout copied byte-for-byte including trailing LF",
-  "binary_sha256": "7247273301eb344cf22710c3ded2f74a9f706ce6b4ab414aa06989a289b5dfac",
-  "dylib_sha256": "3fc8155775f36779a6ac881657aa855f4317d552f49018dbc93e5715f142e769",
-  "build_receipt_sha256": "20101099dd59f85e6a67d57f152c4cc57da3c90f7a96be01e32bdae613e33eab",
-  "compiler_warnings": 0,
-  "persisted_cvars": {
-    "sha256": "5f72c3850b36be66965d5ec8e748ef3ff9170b746eea565be21be5738f383bc4",
-    "unchanged_during_capture": true
-  },
-  "records": [
-    {
-      "consumer": "Blizzard_ActionBar/Classic/StanceBarOverrides.lua:14",
-      "cause": "The vendor code compares self.numForms before it has a value.",
-      "warning": true,
-      "count": 1
-    }
-  ],
+  "exit_code": 0,
+  "error_records": 0,
+  "error_occurrences": 0,
+  "baseline_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
   "previous_capture": {
-    "baseline_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-    "error_records": 0
-  },
-  "capture_notes": [
-    "Two captures of the same binary are byte-identical."
-  ]
+    "source_revision": "7fb951a5d811d0b73cb27a1c0fa4b6439ca6f091",
+    "baseline_sha256": "98e6a5909cc72bce061276494857ae799fdec14459bb6ecaa31c755c757f2dc3",
+    "error_records": 1
+  }
 }
