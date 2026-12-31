@@ -40,7 +40,7 @@ A refused call has no effect, no returns and no Lua error. A refusal in a handle
 - [ ] In combat, `PickupInventoryItem` refuses the slots 0 to 18 only, and `UseContainerItem` refuses only a use that equips the item.
 - [ ] In combat, `C_Item.EquipItemByName` and the global `EquipItemByName` refuse add-on code (VERIFIED on Retail, WM44-B; INFERRED on the other clients). Without a slot, the check comes after the item is on the cursor, and it stays there.
 - [ ] In combat, `SetUIVisibility(false)` is refused and `SetUIVisibility(true)` is not.
-- [ ] In combat, `CheckInteractDistance`, and on Retail `C_Item.IsItemInRange`, refuse a unit that exists and is friendly. That the relation is "friendly" is INFERRED.
+- [ ] In combat, `CheckInteractDistance` and `C_Item.IsItemInRange` refuse a unit that exists and is friendly. That the relation is "friendly" is INFERRED.
 - [ ] In combat, `SetCVar` and `SetCVarBitfield` refuse only the CVars with the combat flag: no value, no write, no `CVAR_UPDATE`, and no Lua error. Flagged: `daltonize`, `colorblindWeaknessFactor`, `colorblindSimulator`, `loadDeprecationFallbacks`, and on Retail, PTR and Forever `latestSplashScreen`.
 - [ ] In the world, `C_UI.Reload` and `ReloadUI` of add-on code run in `PreClick`, `OnClick`, `PostClick` and click bindings of a real input. `Button:Click()` is not refused and gives no input scope. A timer or an `OnUpdate` after the click has none.
 - [ ] `DeleteCursorItem` of add-on code runs in the input scope of `C_UI.Reload`, once for each input: `PreClick`, `OnClick` and `PostClick` of a click share one scope, and a call that passes ends it; `C_UI.Reload` does not end it (VERIFIED, 554 and 633).
