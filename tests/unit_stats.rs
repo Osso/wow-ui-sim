@@ -94,6 +94,37 @@ fn unit_damage_returns_seven_values() {
     assert_eq!(pct, 1.0, "damage multiplier defaults to 1x");
 }
 
+/// Item 2848 is a one-hand mace with a delay of 2.6 seconds on every client.
+#[test]
+fn a_weapon_in_the_off_hand_has_damage() {
+    let env = env();
+    let damage = |weapons: &[i32]| -> (f64, f64, f64, f64) {
+        let mut state = env.state().borrow_mut();
+        state.player.equipped_items.clear();
+        for &slot in weapons {
+            let mace = wow_ui_sim::lua_api::state::EquippedItem::new(2848);
+            state.player.equipped_items.insert(slot, mace);
+        }
+        drop(state);
+        env.eval(
+            r#"
+            local mainMin, mainMax, offMin, offMax = UnitDamage("player")
+            return mainMin, mainMax, offMin, offMax
+            "#,
+        )
+        .unwrap()
+    };
+    let unarmed = damage(&[]);
+    let one = damage(&[16]);
+    let two = damage(&[16, 17]);
+    assert!(one.0 > unarmed.0, "the weapon adds damage");
+    assert_eq!((unarmed.2, unarmed.3), (0.0, 0.0));
+    assert_eq!((one.2, one.3), (0.0, 0.0));
+    assert_eq!((two.0, two.1), (one.0, one.1));
+    assert!(0.0 < two.2 && two.2 < two.3);
+    assert!(two.3 < two.1, "the off hand has less damage");
+}
+
 #[cfg(feature = "client-mists")]
 #[test]
 fn unit_ranged_damage_returns_legacy_ranged_shape() {

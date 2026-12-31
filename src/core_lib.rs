@@ -131,6 +131,7 @@ pub use c_api::forever_talents::catalog as traits;
 #[cfg(not(feature = "client-wowforever"))]
 pub use sim_data::traits;
 pub use sim_data::ui_maps;
+pub(crate) mod weapon_damage;
 pub mod widget;
 #[cfg(any(
     feature = "client-wrath",

@@ -1,4 +1,6 @@
 -- name, valid arguments, exact current modeled/placeholder return values
+-- no weapon: 600 attack power, 3.5 for 1 damage per second, 2 seconds
+local weaponPower = 600 / 3.5 * 2
 statFixtures = {
     {'GetAttackPowerForStat', {1, 37}, {37}},
     {'GetAvoidance', {}, {0}},
@@ -34,9 +36,9 @@ statFixtures = {
     {'UnitArmor', {'player'}, {1234, 1234, 1234, 0, 0}},
     {'UnitAttackPower', {'player'}, {600, 0, 0}},
     {'UnitAttackSpeed', {'player'}, {2, 2}},
-    {'UnitDamage', {'player'}, {160, 210, 0, 0, 0, 0, 1}},
+    {'UnitDamage', {'player'}, {1 + weaponPower, 2 + weaponPower, 0, 0, 0, 0, 1}},
     {'UnitRangedAttackPower', {'player'}, {600, 0, 0}},
-    {'UnitRangedDamage', {'player'}, {2, 160, 210, 0, 0, 1}},
+    {'UnitRangedDamage', {'player'}, {2, 1 + weaponPower, 2 + weaponPower, 0, 0, 1}},
     {'UnitSpellHaste', {'player'}, {510/180}},
     {'UnitStat', {'player', 1}, {300, 300, 0, 0}},
 }

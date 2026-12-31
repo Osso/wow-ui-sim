@@ -32,6 +32,9 @@ use crate::lua_api::globals::unit_api::canonical_unit;
 use crate::lua_api::methods::{borrow_state, val_to_string};
 use crate::lua_api::state::{PlayerState, SimState};
 use crate::lua_bridge::stack_val;
+use crate::weapon_damage::{
+    MAIN_HAND_SLOT, NO_DAMAGE, OFF_HAND_SLOT, RANGED_SLOT, WeaponDamage, player_damage,
+};
 use rilua::vm::closure::RustFn;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
@@ -59,8 +62,6 @@ struct UnitStats {
     agility: f64,
     stamina: f64,
     intellect: f64,
-    damage_min: f64,
-    damage_max: f64,
     attack_speed: f64,
     offhand_attack_speed: Option<f64>,
     reaction: i32,
@@ -84,8 +85,6 @@ impl Default for UnitStats {
             agility: 0.0,
             stamina: 0.0,
             intellect: 0.0,
-            damage_min: 0.0,
-            damage_max: 0.0,
             attack_speed: 0.0,
             offhand_attack_speed: None,
             reaction: 4, // neutral
@@ -99,10 +98,7 @@ impl Default for UnitStats {
 const SYNTHETIC_ATTACK_SPEED: f64 = 2.0;
 
 fn player_stats(player: &PlayerState) -> UnitStats {
-    let level_f = player.level as f64;
     let ap = crate::player_power::attack_power(player);
-    let weapon_low = 50.0 + level_f * 5.0;
-    let weapon_high = 80.0 + level_f * 7.0;
     UnitStats {
         level: player.level,
         health_max: player.health_max,
@@ -114,20 +110,12 @@ fn player_stats(player: &PlayerState) -> UnitStats {
         agility: player.stats.agility,
         stamina: player.stats.stamina,
         intellect: player.stats.intellect,
-        damage_min: weapon_low + ap * 0.1,
-        damage_max: weapon_high + ap * 0.1,
         attack_speed: player.stats.attack_speed,
         offhand_attack_speed: player.stats.offhand_attack_speed,
         reaction: 5, // friendly to self
         xp: player.xp,
         xp_max: player.xp_max,
     }
-}
-
-/// The limits of `UnitDamage("player")` for the main hand.
-pub(crate) fn player_damage(player: &PlayerState) -> (f64, f64) {
-    let stats = player_stats(player);
-    (stats.damage_min, stats.damage_max)
 }
 
 /// The stats of the player at the level that `UnitLevel("pet")` returns.
@@ -151,8 +139,6 @@ fn target_stats(target: &TargetInfo) -> UnitStats {
         agility: level_f * 8.0,
         stamina: level_f * 15.0,
         intellect: level_f * 8.0,
-        damage_min: level_f * 20.0,
-        damage_max: level_f * 35.0,
         attack_speed: SYNTHETIC_ATTACK_SPEED,
         offhand_attack_speed: None,
         reaction: target.reaction,
@@ -175,8 +161,6 @@ fn party_stats(member: &PartyMember) -> UnitStats {
         agility: level_f * 10.0,
         stamina: level_f * 20.0,
         intellect: level_f * 10.0,
-        damage_min: level_f * 25.0,
-        damage_max: level_f * 45.0,
         attack_speed: SYNTHETIC_ATTACK_SPEED,
         offhand_attack_speed: None,
         reaction: 5, // friendly
@@ -439,30 +423,66 @@ fn unit_spell_haste(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// `UnitDamage(unit)` — retail: `(minDmg, maxDmg, minOffHand, maxOffHand,
-/// physicalBonusPos, physicalBonusNeg, percent)`. Off-hand and bonuses
-/// are zero in this sim.
+/// The damage of the unit with the weapon in the slot. The pet has the damage of the player, but no off
+/// hand. The values of the other units are invented from their level.
+fn weapon_damage_of_unit(state: &LuaState, slot: i32) -> LuaResult<WeaponDamage> {
+    let unit = unit_token(state);
+    let sim = borrow_state(state)?;
+    let (level, low, high) = match canonical_unit(&sim, &unit) {
+        "player" => return Ok(player_damage(&sim, slot)),
+        "pet" if slot != OFF_HAND_SLOT => return Ok(player_damage(&sim, slot)),
+        "target" => (
+            sim.current_target.as_ref().map(|unit| unit.level),
+            20.0,
+            35.0,
+        ),
+        "focus" => (
+            sim.current_focus.as_ref().map(|unit| unit.level),
+            20.0,
+            35.0,
+        ),
+        other => (
+            visible_party_member(&sim, other).map(|unit| unit.level),
+            25.0,
+            45.0,
+        ),
+    };
+    let level = level.filter(|_| slot != OFF_HAND_SLOT);
+    Ok(level.map_or(NO_DAMAGE, |level| {
+        let level = f64::from(level.max(1));
+        WeaponDamage {
+            minimum: level * low,
+            maximum: level * high,
+            delay: SYNTHETIC_ATTACK_SPEED,
+        }
+    }))
+}
+
+/// `UnitDamage(unit)`: `(minDamage, maxDamage, minOffHandDamage, maxOffHandDamage, physicalBonusPos,
+/// physicalBonusNeg, percent)`. The bonuses are zero in this sim.
 fn unit_damage(state: &mut LuaState) -> LuaResult<u32> {
-    let stats = stats_for(state);
-    push_stat_number(state, stats.damage_min)?;
-    push_stat_number(state, stats.damage_max)?;
-    push_stat_number(state, 0.0)?;
-    push_stat_number(state, 0.0)?;
-    push_stat_number(state, 0.0)?;
-    push_stat_number(state, 0.0)?;
-    push_stat_number(state, 1.0)?; // percent (multiplier)
+    let main = weapon_damage_of_unit(state, MAIN_HAND_SLOT)?;
+    let off = weapon_damage_of_unit(state, OFF_HAND_SLOT)?;
+    for value in [
+        main.minimum,
+        main.maximum,
+        off.minimum,
+        off.maximum,
+        0.0,
+        0.0,
+        1.0,
+    ] {
+        push_stat_number(state, value)?;
+    }
     Ok(7)
 }
 
-/// `UnitRangedDamage(unit)` — same shape as `UnitDamage`.
+/// `UnitRangedDamage(unit)`: `(speed, minDamage, maxDamage, bonusPos, bonusNeg, percent)`.
 fn unit_ranged_damage(state: &mut LuaState) -> LuaResult<u32> {
-    let stats = stats_for(state);
-    push_stat_number(state, 2.0)?; // ranged attack speed
-    push_stat_number(state, stats.damage_min)?;
-    push_stat_number(state, stats.damage_max)?;
-    push_stat_number(state, 0.0)?;
-    push_stat_number(state, 0.0)?;
-    push_stat_number(state, 1.0)?;
+    let ranged = weapon_damage_of_unit(state, RANGED_SLOT)?;
+    for value in [ranged.delay, ranged.minimum, ranged.maximum, 0.0, 0.0, 1.0] {
+        push_stat_number(state, value)?;
+    }
     Ok(6)
 }
 

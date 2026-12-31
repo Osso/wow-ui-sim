@@ -18,6 +18,7 @@ fn seed_player_stats(env: &WowLuaEnv) {
     let mut state = env.state().borrow_mut();
     let player = &mut state.player;
     player.level = 10;
+    player.equipped_items.clear();
     player.class_index = 2;
     player.active_spec_index = 3;
     player.stats.strength = 300.0;

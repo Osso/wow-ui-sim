@@ -1,14 +1,11 @@
 //! The weapon values of a text (answer 366, a): `$mw`, `$MW` for the main hand, `$ow` for the off hand and
 //! `$rw` for the ranged weapon, with `b` for the damage and `s` for the delay of the item itself.
 
-use crate::c_api::item_upgrade_preview::owned_level_by_identity;
-use crate::item_values::item_values;
-use crate::lua_api::globals::unit_stats::player_damage;
 use crate::lua_api::state::SimState;
+use crate::weapon_damage::{
+    self, MAIN_HAND_SLOT, OFF_HAND_SLOT, RANGED_SLOT, has_weapon, player_damage,
+};
 
-const MAIN_HAND: i32 = 16;
-const OFF_HAND: i32 = 17;
-const RANGED: i32 = 18;
 /// VERIFIED on Mists, INFERRED on the other clients: the seconds of `$mws` and `$ows` without a weapon.
 const DEFAULT_DELAY: f64 = 2.0;
 
@@ -39,9 +36,9 @@ fn parse(token: &str) -> Option<WeaponToken> {
     let (hand, kind) = lower.split_once('w').filter(|_| same_case)?;
     Some(WeaponToken {
         slot: match hand {
-            "m" => MAIN_HAND,
-            "o" => OFF_HAND,
-            "r" => RANGED,
+            "m" => MAIN_HAND_SLOT,
+            "o" => OFF_HAND_SLOT,
+            "r" => RANGED_SLOT,
             _ => return None,
         },
         is_maximum,
@@ -66,23 +63,14 @@ fn value(sim: &SimState, weapon: &WeaponToken) -> Option<f64> {
     match weapon.kind {
         Kind::PlayerDamage => Some(damage_of_player(sim, weapon)),
         _ if has_weapon(sim, weapon.slot) => value_of_item(sim, weapon),
-        Kind::ItemDelay if weapon.slot != RANGED => Some(DEFAULT_DELAY),
+        Kind::ItemDelay if weapon.slot != RANGED_SLOT => Some(DEFAULT_DELAY),
         Kind::ItemDamage | Kind::ItemDelay => Some(0.0),
     }
 }
 
 /// VERIFIED (answer 366, a): the damage and the delay of the item itself, without attack power and haste.
 fn value_of_item(sim: &SimState, weapon: &WeaponToken) -> Option<f64> {
-    let equipped = &sim.player.equipped_items;
-    // The slot of the main hand also holds a bow or a gun.
-    let owned = equipped
-        .get(&weapon.slot)
-        .or_else(|| equipped.get(&MAIN_HAND))?;
-    let item = sim.item_info(owned.item_id)?;
-    let level = owned_level_by_identity(sim, owned.owned_identity)
-        .and_then(|level| u16::try_from(level).ok())
-        .unwrap_or(item.item_level);
-    let values = item_values(owned.item_id, item, level);
+    let values = weapon_damage::weapon_values(sim, weapon.slot)?;
     if let Kind::ItemDelay = weapon.kind {
         return Some(f64::from(values.delay_ms) / 1000.0);
     }
@@ -95,33 +83,15 @@ fn value_of_item(sim: &SimState, weapon: &WeaponToken) -> Option<f64> {
     Some(f64::from(limit))
 }
 
-/// VERIFIED: the limits of `UnitDamage`, the minimum rounded down and the maximum rounded up, at least 1.
-/// UnitDamage has 0 for the off hand, and UnitRangedDamage has the damage of the main hand.
+/// VERIFIED: the limits of `UnitDamage` and `UnitRangedDamage`, the minimum rounded down and the maximum
+/// rounded up, at least 1.
 fn damage_of_player(sim: &SimState, weapon: &WeaponToken) -> f64 {
-    let (low, high) = match weapon.slot {
-        OFF_HAND => (0.0, 0.0),
-        _ => player_damage(&sim.player),
-    };
+    let damage = player_damage(sim, weapon.slot);
     if weapon.is_maximum {
-        high.ceil().max(1.0)
+        damage.maximum.ceil().max(1.0)
     } else {
-        low.floor().max(1.0)
+        damage.minimum.floor().max(1.0)
     }
-}
-
-/// An item without a row counts as a weapon. A bow or a gun is in the slot of the main hand on the modern
-/// clients.
-fn has_weapon(sim: &SimState, slot: i32) -> bool {
-    // One-hand, ranged, two-hand, main-hand, off-hand, thrown and the ranged type of guns and wands.
-    const WEAPON_TYPES: [u8; 7] = [13, 15, 17, 21, 22, 25, 26];
-    const RANGED_TYPES: [u8; 3] = [15, 25, 26];
-    let holds = |slot: i32, types: &[u8]| {
-        sim.player.equipped_items.get(&slot).is_some_and(|item| {
-            sim.item_info(item.item_id)
-                .is_none_or(|info| types.contains(&info.inventory_type))
-        })
-    };
-    holds(slot, &WEAPON_TYPES) || slot == RANGED && holds(MAIN_HAND, &RANGED_TYPES)
 }
 
 /// Whether `text` needs the damage or the delay of a weapon that the player has.
@@ -141,7 +111,8 @@ mod tests {
     fn a_weapon_value_without_a_weapon() {
         let mut sim = SimState::default();
         sim.player.equipped_items.clear();
-        let (low, high) = player_damage(&sim.player);
+        let damage = player_damage(&sim, MAIN_HAND_SLOT);
+        let (low, high) = (damage.minimum, damage.maximum);
         for (token, want) in [
             ("mwb/$mws", Some((0.0, 3))),
             ("MWS", Some((2.0, 3))),
@@ -164,7 +135,7 @@ mod tests {
         let mut sim = SimState::default();
         sim.player.equipped_items.clear();
         let mace = crate::lua_api::state::EquippedItem::new(2848);
-        sim.player.equipped_items.insert(MAIN_HAND, mace);
+        sim.player.equipped_items.insert(MAIN_HAND_SLOT, mace);
         let (low, high) = match crate::client_profile::ACTIVE {
             ClientProfile::Retail | ClientProfile::Ptr => (4.0, 6.0),
             ClientProfile::Era | ClientProfile::Anniversary => (18.0, 34.0),
@@ -174,6 +145,16 @@ mod tests {
         assert_eq!(weapon_value(&sim, "MWB"), Some((high, 3)));
         assert_eq!(weapon_value(&sim, "mws"), Some((2.6, 3)));
         assert_eq!(weapon_value(&sim, "owb"), Some((0.0, 3)));
+        assert_eq!(weapon_value(&sim, "ow"), Some((1.0, 2)));
+        let mace = crate::lua_api::state::EquippedItem::new(2848);
+        sim.player.equipped_items.insert(OFF_HAND_SLOT, mace);
+        let off_hand = player_damage(&sim, OFF_HAND_SLOT);
+        assert_eq!(weapon_value(&sim, "owb"), Some((low, 3)));
+        assert_eq!(
+            weapon_value(&sim, "ow"),
+            Some((off_hand.minimum.floor(), 2))
+        );
+        assert_eq!(weapon_value(&sim, "OW"), Some((off_hand.maximum.ceil(), 2)));
         assert!(!has_gap(&sim, "Deals ${$mwb/$mws}."));
     }
 
@@ -182,7 +163,7 @@ mod tests {
         let mut sim = SimState::default();
         sim.player.equipped_items.clear();
         let unknown = crate::lua_api::state::EquippedItem::new(u32::MAX);
-        sim.player.equipped_items.insert(MAIN_HAND, unknown);
+        sim.player.equipped_items.insert(MAIN_HAND_SLOT, unknown);
         assert_eq!(weapon_value(&sim, "mwb"), None);
         assert!(has_gap(&sim, "Deals ${$mwb/2}."));
         assert!(!has_gap(&sim, "Deals $mw to $MW and $m1."));
