@@ -508,7 +508,6 @@ fn query(state: &mut LuaState, kind: Query) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "player-cast-durations")]
 pub(super) fn hide_timing(state: &mut LuaState, object: Val) -> LuaResult<()> {
     let timing = inspect_timing(state, object)?;
     write_timing(state, object, timing, true)

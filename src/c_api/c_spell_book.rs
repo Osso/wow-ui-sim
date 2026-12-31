@@ -801,7 +801,10 @@ fn c_spell_book_get_spell_book_item_cooldown_duration(state: &mut LuaState) -> L
         let now = sim.clock_elapsed().as_secs_f64();
         super::cooldown_duration::select_cooldown_duration_times(&sim, spell_id, now, ignore_gcd)
     };
-    crate::lua_api::globals::lua_duration_object::push_timed_duration_object(state, start, seconds)
+    crate::lua_api::globals::lua_duration_object::push_timed_duration_object(
+        state, start, seconds,
+    )?;
+    super::charge_state::finish_cooldown_duration(state, Some(spell_id))
 }
 
 #[cfg(all(

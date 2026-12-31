@@ -7,7 +7,9 @@ use crate::c_api::action_macros::{MacroTarget, action_target, resolve_slot_macro
 use crate::c_api::item_spell::helpers::item_cooldown_pair;
 use crate::c_api::mount_summon::RANDOM_FAVORITE_MOUNT;
 use crate::client_profile::ACTIVE;
-use crate::lua_api::globals::lua_duration_object::push_timed_duration_object;
+use crate::lua_api::globals::lua_duration_object::{
+    hide_duration_timing, push_timed_duration_object,
+};
 use crate::lua_api::methods::{borrow_state, create_table_with_capacity, table_set};
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
@@ -339,13 +341,20 @@ pub(crate) fn get_action_cooldown_duration(state: &mut LuaState) -> LuaResult<u3
     use crate::client_profile::ClientProfile;
     // Retail item duration-object parity remains UNKNOWN (R88h262).
     let include_item_interval = ACTIVE == ClientProfile::WowForever;
-    let (start, seconds) = match stack_val(state, 1) {
-        Val::Num(slot) if slot >= 0.0 => {
-            read_action_cooldown_with_gcd(state, slot as u32, ignore_gcd, include_item_interval)?
-        }
-        _ => (0.0, 0.0),
+    let Val::Num(slot) = stack_val(state, 1) else {
+        return push_timed_duration_object(state, 0.0, 0.0);
     };
-    push_timed_duration_object(state, start, seconds)
+    if slot < 0.0 {
+        return push_timed_duration_object(state, 0.0, 0.0);
+    }
+    let slot = slot as u32;
+    let (start, seconds) =
+        read_action_cooldown_with_gcd(state, slot, ignore_gcd, include_item_interval)?;
+    push_timed_duration_object(state, start, seconds)?;
+    if action_cooldown_is_secret(state, slot)? {
+        hide_duration_timing(state)?;
+    }
+    Ok(1)
 }
 
 // Retail ActionBarFrameDocumentation.lua:794–808.

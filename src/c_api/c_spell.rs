@@ -1129,7 +1129,10 @@ fn get_spell_cooldown_duration(state: &mut LuaState) -> LuaResult<u32> {
         let now = sim.clock_elapsed().as_secs_f64();
         super::cooldown_duration::select_cooldown_duration_times(&sim, spell_id, now, ignore_gcd)
     };
-    crate::lua_api::globals::lua_duration_object::push_timed_duration_object(state, start, seconds)
+    crate::lua_api::globals::lua_duration_object::push_timed_duration_object(
+        state, start, seconds,
+    )?;
+    super::charge_state::finish_cooldown_duration(state, Some(spell_id))
 }
 
 /// `C_Spell.GetMountFromSpell(spellID)` → mountID or nil.
@@ -1686,7 +1689,8 @@ pub(crate) fn push_spell_loss_of_control_duration(
         info.start_time,
         info.duration,
         f64::from(info.mod_rate),
-    )
+    )?;
+    super::charge_state::finish_cooldown_duration(state, Some(spell_id))
 }
 
 pub(crate) fn push_spell_loss_of_control_snapshot(

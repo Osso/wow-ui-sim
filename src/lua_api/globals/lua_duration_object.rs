@@ -90,7 +90,6 @@ pub(crate) fn push_timed_duration_object_with_rate(
 }
 
 /// Make the timing of the new object on the top of the stack secret.
-#[cfg(feature = "player-cast-durations")]
 pub(crate) fn hide_duration_timing(state: &mut LuaState) -> LuaResult<()> {
     let duration = state.stack_get(state.top - 1);
     core::hide_timing(state, duration)

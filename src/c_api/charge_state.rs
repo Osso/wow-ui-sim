@@ -3,7 +3,9 @@
 
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::SimState;
-use crate::lua_api::globals::lua_duration_object::push_timed_duration_object_with_rate;
+use crate::lua_api::globals::lua_duration_object::{
+    hide_duration_timing, push_timed_duration_object_with_rate,
+};
 use crate::lua_api::methods::{borrow_state, create_table_with_capacity, table_set_static};
 use crate::spell_recovery::{ChargeRecovery, charge_category_spells, charge_recovery};
 use rilua::vm::state::LuaState;
@@ -304,7 +306,20 @@ pub(crate) fn push_charge_duration(state: &mut LuaState, spell_id: Option<u32>) 
         state.push(Val::Nil);
         return Ok(1);
     };
-    push_timed_duration_object_with_rate(state, start, seconds, rate)
+    push_timed_duration_object_with_rate(state, start, seconds, rate)?;
+    finish_cooldown_duration(state, spell_id)
+}
+
+/// The object on the top of the stack is secret when the cooldown of its spell is. VERIFIED: the
+/// client asks the classifier of `C_Secrets.ShouldSpellCooldownBeSecret` (12.1.7 clean-room files).
+pub(crate) fn finish_cooldown_duration(
+    state: &mut LuaState,
+    spell_id: Option<u32>,
+) -> LuaResult<u32> {
+    if cooldown_is_secret(&*borrow_state(state)?, spell_id) {
+        hide_duration_timing(state)?;
+    }
+    Ok(1)
 }
 
 /// The global `GetSpellCharges` of the Classic clients: five numbers of `C_Spell.GetSpellCharges`,
