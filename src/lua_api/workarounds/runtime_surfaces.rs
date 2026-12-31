@@ -103,14 +103,6 @@ pub(super) fn patch_item_quality_color_data_methods(env: &crate::lua_api::Loader
     temporary::item_quality_color_data_methods::patch(env);
 }
 
-pub(super) fn patch_auction_house_search_context_aliases(env: &crate::lua_api::LoaderEnv<'_>) {
-    temporary::auction_house_search_context_aliases::patch(env);
-}
-
-pub(super) fn patch_auction_house_search_context_aliases_from_env(env: &crate::lua_api::WowLuaEnv) {
-    temporary::auction_house_search_context_aliases::patch_env(env);
-}
-
 pub(super) fn patch_auth_challenge_frame_parent(env: &crate::lua_api::LoaderEnv<'_>) {
     temporary::auth_challenge_frame_parent::patch(env);
 }

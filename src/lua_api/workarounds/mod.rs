@@ -107,10 +107,6 @@ const POST_LOAD_WORKAROUNDS: &[WorkaroundStep] = &[
         apply: patch_lfg_lock_list,
     },
     WorkaroundStep {
-        label: "patch_auction_house_search_context_aliases",
-        apply: patch_auction_house_search_context_aliases_from_env,
-    },
-    WorkaroundStep {
         label: "patch_auth_challenge_frame_parent",
         apply: patch_auth_challenge_frame_parent_from_env,
     },
@@ -615,9 +611,6 @@ fn patch_runtime_feature_addon_surfaces(env: &crate::lua_api::LoaderEnv<'_>, add
     if matches!(addon_name, "Blizzard_ArtifactUI" | "Blizzard_Colors") {
         patch_item_quality_color_data_methods(env);
     }
-    if addon_name == "Blizzard_AuctionHouseUI" {
-        patch_auction_house_runtime_surface(env);
-    }
     if addon_name == "Blizzard_AuthChallengeUI" {
         patch_auth_challenge_frame_parent(env);
     }
@@ -632,10 +625,6 @@ fn patch_runtime_feature_addon_surfaces(env: &crate::lua_api::LoaderEnv<'_>, add
     if addon_name == "Blizzard_DamageMeter" {
         patch_damage_meter_initial_scrollbox_extent(env);
     }
-}
-
-fn patch_auction_house_runtime_surface(env: &crate::lua_api::LoaderEnv<'_>) {
-    patch_auction_house_search_context_aliases(env);
 }
 
 fn patch_runtime_map_addon_surfaces(env: &crate::lua_api::LoaderEnv<'_>, addon_name: &str) {
