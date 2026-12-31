@@ -11,6 +11,8 @@ pub use crate::atlas_elements::{atlas_elements, get_atlas_name_by_element_id};
 
 pub use sim_widget::atlas::{NineSliceAtlasInfo, NineSlicePiece};
 
+use std::collections::HashMap;
+use std::sync::LazyLock;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 /// Check if an atlas name is a nine-slice kit prefix and return all pieces.
@@ -116,6 +118,18 @@ pub fn set_prefer_hires_atlases(prefer: bool) {
 
 pub fn prefer_hires_atlases() -> bool {
     PREFER_HIRES_ATLASES.load(Ordering::Relaxed)
+}
+
+/// The element with a name in any letter case: its ID and the name as the client writes it.
+/// The lowest ID wins when several elements have the same name.
+pub fn find_atlas_element(name: &str) -> Option<(u32, &'static str)> {
+    static BY_LOWER_NAME: LazyLock<HashMap<String, (u32, &'static str)>> = LazyLock::new(|| {
+        let mut elements: Vec<_> = atlas_elements().collect();
+        elements.sort_unstable_by(|left, right| right.cmp(left));
+        let by_name = |(id, name): (u32, &'static str)| (name.to_lowercase(), (id, name));
+        elements.into_iter().map(by_name).collect()
+    });
+    BY_LOWER_NAME.get(&name.to_lowercase()).copied()
 }
 
 /// Get atlas info by element name, ignoring letter case.

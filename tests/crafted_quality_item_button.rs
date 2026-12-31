@@ -80,7 +80,7 @@ fn crafted_quality_original_item_button_observes_supplied_quality_and_visibility
         assert(craftedButton.isProfessionItem == true)
         local overlay = craftedButton.ProfessionQualityOverlay
         assert(overlay and overlay:GetObjectType() == 'Texture', 'real consumer-created Texture required')
-        assert(overlay:GetAtlas() == 'professions-icon-quality-tier3-small')
+        assert(overlay:GetAtlas() == 'Professions-Icon-Quality-Tier3-Small')
         local point, relative, relativePoint, x, y = overlay:GetPoint(1)
         assert(point == 'TOPLEFT' and relative == craftedButton and relativePoint == 'TOPLEFT')
         assert(x == -3 and y == 2)
@@ -104,7 +104,7 @@ fn crafted_quality_original_item_button_observes_supplied_quality_and_visibility
         assert(craftedButton.isCraftedItem == true and craftedButton.isProfessionItem == true,
             'quality-only clear does not reset flags')
         SetItemCraftingQualityOverlay(craftedButton, 900001)
-        assert(overlay:GetAtlas() == 'professions-icon-quality-tier3-small')
+        assert(overlay:GetAtlas() == 'Professions-Icon-Quality-Tier3-Small')
         ClearItemButtonOverlay(craftedButton)
         assert(not overlay:IsShown() and overlay:GetTexture() == nil)
         assert(craftedButton.isCraftedItem == false and craftedButton.isProfessionItem == false)

@@ -815,6 +815,8 @@ pub(super) fn get_texture_file_path(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// INFERRED (wowless `AtlasAndTextureState`): the answer has the letter case of the client
+/// table, not that of the `SetAtlas` argument.
 pub(super) fn get_atlas(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     crate::lua_api::frame::methods::secret_origin::require_texture_readable(state, id)?;
@@ -824,7 +826,8 @@ pub(super) fn get_atlas(state: &mut LuaState) -> LuaResult<u32> {
         .and_then(|frame| frame.atlas.clone());
     match atlas {
         Some(atlas) => {
-            let atlas_val = create_string(state, &atlas);
+            let name = crate::atlas::find_atlas_element(&atlas).map_or(&*atlas, |(_, name)| name);
+            let atlas_val = create_string(state, name);
             state.push(atlas_val);
         }
         None => state.push(Val::Nil),

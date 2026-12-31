@@ -151,8 +151,8 @@ fn assert_alliance_endcap_atlases(env: &WowLuaEnv) {
     let (left_atlas, right_atlas): (String, String) = env
         .eval("return MainActionBar.EndCaps.LeftEndCap:GetAtlas(), MainActionBar.EndCaps.RightEndCap:GetAtlas()")
         .expect("endcap atlas probe must run cleanly");
-    assert_eq!(left_atlas, "ui-hud-actionbar-gryphon-left");
-    assert_eq!(right_atlas, "ui-hud-actionbar-gryphon-right");
+    assert_eq!(left_atlas, "UI-HUD-ActionBar-Gryphon-Left");
+    assert_eq!(right_atlas, "UI-HUD-ActionBar-Gryphon-Right");
 }
 
 // Forever ActionBar.toc:35-36 selects Camelot/MainMenuBarEndCaps.xml:8-12:
@@ -162,8 +162,8 @@ fn assert_alliance_endcap_atlases(env: &WowLuaEnv) {
     let (left_atlas, right_atlas): (String, String) = env
         .eval("return MainActionBar.EndCaps.LeftEndCap.Texture:GetAtlas(), MainActionBar.EndCaps.RightEndCap.Texture:GetAtlas()")
         .expect("endcap atlas probe must run cleanly");
-    assert_eq!(left_atlas, "ui-hud-actionbar-gryphon-left");
-    assert_eq!(right_atlas, "ui-hud-actionbar-gryphon-right");
+    assert_eq!(left_atlas, "UI-HUD-ActionBar-Gryphon-Left");
+    assert_eq!(right_atlas, "UI-HUD-ActionBar-Gryphon-Right");
 }
 
 #[cfg(classic_client_api)]

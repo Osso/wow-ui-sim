@@ -811,11 +811,8 @@ fn write_element_entries(
 
     let mut count = 0u32;
     for (id, name) in &sorted {
-        let name_lower = name
-            .to_lowercase()
-            .replace('\\', "\\\\")
-            .replace('"', "\\\"");
-        writeln!(out, "    {}u32 => \"{}\",", id, name_lower)?;
+        let escaped = name.replace('\\', "\\\\").replace('"', "\\\"");
+        writeln!(out, "    {}u32 => \"{}\",", id, escaped)?;
         count += 1;
     }
     Ok(count)

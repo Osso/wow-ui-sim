@@ -52,11 +52,7 @@ fn register_atlas_elements(state: &mut LuaState, namespace: GcRef<Table>) -> Lua
 /// INFERRED: an unknown atlas gives 0, for the documented return is never nil.
 fn get_atlas_element_id(state: &mut LuaState) -> LuaResult<u32> {
     let atlas = String::from_stack(state, 1)?;
-    let id = crate::atlas::atlas_elements()
-        .filter(|(_, name)| name.eq_ignore_ascii_case(&atlas))
-        .map(|(id, _)| id)
-        .min()
-        .unwrap_or(0);
+    let id = crate::atlas::find_atlas_element(&atlas).map_or(0, |(id, _)| id);
     state.push(Val::Num(f64::from(id)));
     Ok(1)
 }
