@@ -474,10 +474,20 @@ fn fire_glue_startup_events(env: &WowLuaEnv, screen: ScreenKind) {
     apply_glue_screen_visibility(env, screen);
     if screen == ScreenKind::CharacterSelect {
         prime_character_select_frame(env);
+        await_character_list(env);
     }
     env.state().borrow_mut().screen_first_display_state = 2;
     fire_simple_event(env, "SCREEN_FIRST_DISPLAYED");
     fire_simple_event(env, "LOGIN_STATE_CHANGED");
+}
+
+/// The list comes without a request of the UI at a direct start and after a logout. The stock
+/// screens of the Classic clients request it themselves.
+fn await_character_list(env: &WowLuaEnv) {
+    if !crate::client_profile::ACTIVE.has_classic_glue() {
+        let login = &mut env.state().borrow_mut().glue_login;
+        login.await_character_list();
+    }
 }
 
 fn prime_character_select_frame(env: &WowLuaEnv) {

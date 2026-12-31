@@ -798,6 +798,7 @@ implementation validation is not a full consumer GREEN or all-profile gate.
 - [x] `C_Login.Login(accountName, passwordEditBox)` and `C_Login.GetLogonQueueInfo()` exist on every client except Wrath. The stock login screen of Mists, Era and Anniversary calls them like Retail (`Classic/AccountLogin.lua` **230**, **524**); the same behavior there is INFERRED.
 - [x] After the login, each client shows the characters of a direct start on the character selection.
 - [ ] The character in the world has the GUID of its row in the list, in `UnitGUID('player')` and in every other query of the player's own GUID. A direct start plays the first row. The accounts of the example Battle.net friend have other GUIDs.
+- [ ] A direct start on the character selection gets its list without a request of the UI and selects a character, so `Enter World` is enabled.
 - [x] On PTR and Forever, `GetBasicCharacterInfo` gives `fullName` and `surname`: the stock list row shows `fullName` (PTR `CharacterSelectListElements.lua` **800**).
 - [ ] Wrath has no login screen and no character list: its pinned interface source (3.3.5, 30300) has no `GlueXML` files.
 

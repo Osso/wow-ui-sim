@@ -134,6 +134,13 @@ impl LoginState {
         self.retail_glue = Default::default();
     }
 
+    /// The next update delivers the character list, as at the end of a login.
+    pub(crate) fn await_character_list(&mut self) {
+        self.pending_step = LIST_STEP;
+        retail_lifecycle::mark_character_list_pending(self);
+        retail_lifecycle::send_character_list_request(self);
+    }
+
     pub(crate) fn reset_connection(&mut self) {
         // Keep copied world-entry requests: the host transition resets connection
         // state before consuming subsequent queued requests. This is host policy.
@@ -454,9 +461,7 @@ fn advance_login_connecting(login: &mut LoginState) {
 fn advance_login_connected(login: &mut LoginState) {
     login.aurora_state = 1;
     login.connected_to_wow = true;
-    login.pending_step = LIST_STEP;
-    retail_lifecycle::mark_character_list_pending(login);
-    retail_lifecycle::send_character_list_request(login);
+    login.await_character_list();
 }
 
 fn process_character_list(login: &mut LoginState) {
