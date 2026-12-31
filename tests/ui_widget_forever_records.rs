@@ -9,8 +9,8 @@
 
 use wow_ui_sim::c_api::ui_widget_manager::{
     BulletTextListRecord, ButtonHeaderRecord, SpacerRecord, SpellDisplayRecord,
-    TextWithStateRecord, WidgetSetEntry, WidgetSpellButtonRecord,
-    WidgetSpellInfoRecord, WidgetVisualization,
+    TextWithStateRecord, WidgetSetEntry, WidgetSpellButtonRecord, WidgetSpellInfoRecord,
+    WidgetVisualization,
 };
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -228,8 +228,16 @@ fn forever_top_center_widgets_render_the_supplied_records() {
     crate::common::with_timeout(120, || {
         let env = forever_game_env();
         for round in [
-            Round { label: "First", size: 24.0, lines: 2 },
-            Round { label: "Second", size: 40.0, lines: 3 },
+            Round {
+                label: "First",
+                size: 24.0,
+                lines: 2,
+            },
+            Round {
+                label: "Second",
+                size: 40.0,
+                lines: 3,
+            },
         ] {
             feed(&env, &round);
             let observed: Observed = env.eval(OBSERVE).expect("read the widget frames");
@@ -240,9 +248,22 @@ fn forever_top_center_widgets_render_the_supplied_records() {
 
 fn feed_prey(env: &WowLuaEnv, progress: u32) {
     use wow_ui_sim::c_api::ui_widget_manager::PreyHuntProgressRecord;
-    let entry = WidgetSetEntry {widget_id: 770006.0, widget_type: 31, unit_token: None};
-    let record = PreyHuntProgressRecord {shown_state: 1, progress_state: progress, ..Default::default()};
-    env.update_ui_widget(TOP_CENTER_SET, entry, WidgetVisualization::PreyHuntProgress(record)).unwrap();
+    let entry = WidgetSetEntry {
+        widget_id: 770006.0,
+        widget_type: 31,
+        unit_token: None,
+    };
+    let record = PreyHuntProgressRecord {
+        shown_state: 1,
+        progress_state: progress,
+        ..Default::default()
+    };
+    env.update_ui_widget(
+        TOP_CENTER_SET,
+        entry,
+        WidgetVisualization::PreyHuntProgress(record),
+    )
+    .unwrap();
 }
 
 #[test]
@@ -250,11 +271,14 @@ fn forever_prey_widget_progress_controls_clickability() {
     let env = forever_game_env();
     for progress in [0, 3] {
         feed_prey(&env, progress);
-        env.exec(&format!(r#"
+        env.exec(&format!(
+            r#"
             local frame = assert(UIWidgetTopCenterContainerFrame.widgetFrames[770006])
             assert(frame.progressState=={progress})
             assert(frame:IsMouseClickEnabled()==({progress}==Enum.PreyHuntProgressState.Final))
-        "#)).unwrap();
+        "#
+        ))
+        .unwrap();
     }
 }
 

@@ -55,16 +55,32 @@ fn assert_cvar_combat_restrictions(env: &WowLuaEnv) {
             return globalOK, namespaceOK, uppercaseOK, bitfieldOK, events
             "#
         );
-        let (global_ok, namespace_ok, uppercase_ok, bitfield_ok, events):
-            (bool, bool, bool, bool, i32) = env.eval(&code).unwrap();
-        assert!(!global_ok && !namespace_ok, "{name}: insecure combat writes blocked");
-        assert!(!uppercase_ok && !bitfield_ok, "{name}: alternate writes blocked");
+        let (global_ok, namespace_ok, uppercase_ok, bitfield_ok, events): (
+            bool,
+            bool,
+            bool,
+            bool,
+            i32,
+        ) = env.eval(&code).unwrap();
+        assert!(
+            !global_ok && !namespace_ok,
+            "{name}: insecure combat writes blocked"
+        );
+        assert!(
+            !uppercase_ok && !bitfield_ok,
+            "{name}: alternate writes blocked"
+        );
         assert_eq!(events, 0, "{name}: blocked write emits no event");
         let scale_after: f64 = env.eval("return UIParent:GetScale()").unwrap();
-        assert_eq!(scale_before, scale_after, "{name}: blocked write changes no scale");
+        assert_eq!(
+            scale_before, scale_after,
+            "{name}: blocked write changes no scale"
+        );
         assert_eq!(env.state().borrow().cvars.get(name).as_deref(), Some("0"));
-        env.exec(&format!("assert(issecure()); assert(C_CVar.SetCVar('{name}', '1'))"))
-            .unwrap();
+        env.exec(&format!(
+            "assert(issecure()); assert(C_CVar.SetCVar('{name}', '1'))"
+        ))
+        .unwrap();
         assert_eq!(env.state().borrow().cvars.get(name).as_deref(), Some("1"));
         env.state().borrow_mut().player.in_combat = false;
         env.exec(&format!(
@@ -72,22 +88,32 @@ fn assert_cvar_combat_restrictions(env: &WowLuaEnv) {
         ))
         .unwrap();
         assert_eq!(env.state().borrow().cvars.get(name).as_deref(), Some("0"));
-        observations.insert(name.into(), serde_json::json!({
-            "status": "bounded-model", "global_blocked": !global_ok,
-            "namespace_blocked": !namespace_ok, "uppercase_blocked": !uppercase_ok,
-            "bitfield_blocked": !bitfield_ok, "events": events,
-            "scale_unchanged": scale_before == scale_after,
-            "secure_combat_write": true, "insecure_out_of_combat_write": true
-        }));
+        observations.insert(
+            name.into(),
+            serde_json::json!({
+                "status": "bounded-model", "global_blocked": !global_ok,
+                "namespace_blocked": !namespace_ok, "uppercase_blocked": !uppercase_ok,
+                "bitfield_blocked": !bitfield_ok, "events": events,
+                "scale_unchanged": scale_before == scale_after,
+                "secure_combat_write": true, "insecure_out_of_combat_write": true
+            }),
+        );
     }
-    assert!(observations.values().any(|row| row["status"] == "bounded-model"));
+    assert!(
+        observations
+            .values()
+            .any(|row| row["status"] == "bounded-model")
+    );
     env.state().borrow_mut().player.in_combat = true;
-    env.exec(r#"
+    env.exec(
+        r#"
         local control = function() SetCVar('nameplateShowAll', '1') end
         debug.setobjecttaint(control, 'Patch548Addon')
         control()
         assert(GetCVar('nameplateShowAll') == '1')
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     env.state().borrow_mut().player.in_combat = false;
     if let Ok(path) = std::env::var("P548_COMBAT_OUT") {
         std::fs::write(path, serde_json::to_string_pretty(&observations).unwrap()).unwrap();
