@@ -728,7 +728,6 @@ fn push_patch_warning(
 }
 
 fn patch_shared_xml_anim_mixins(env: &LoaderEnv<'_>, result: &mut LoadResult) {
-    crate::lua_api::workarounds::patch_callback_registry_defaults(env);
     if let Err(e) = crate::lua_api::workarounds::patch_shared_xml_anim_mixins(env) {
         push_patch_warning(
             result,

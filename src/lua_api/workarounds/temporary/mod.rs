@@ -30,10 +30,8 @@ pub(crate) mod auth_challenge_frame_parent;
 pub(crate) mod auto_complete_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod behavioral_messaging_defaults;
-pub(crate) mod callback_registry_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod camera_tutorial_defaults;
-pub(crate) mod catalog_shop_inbound_globals;
 pub(crate) mod catalog_shop_product_card_defaults;
 pub(crate) mod character_create_defaults;
 #[cfg(not(feature = "retail-12-1-5"))]
@@ -158,7 +156,6 @@ pub(crate) mod transmog_outfit_slot_defaults;
     not(any(feature = "retail-12-1-5", feature = "client-wowforever"))
 ))]
 pub(crate) mod transmog_sets_defaults;
-pub(crate) mod transmog_util_defaults;
 pub(crate) mod vignette_pin_template;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod world_service_defaults;
