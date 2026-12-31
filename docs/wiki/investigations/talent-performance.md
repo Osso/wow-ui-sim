@@ -78,7 +78,7 @@ Switching from the Specializations tab back to Talents took multiple seconds (us
 
 ### Fix
 
-`src/lua_api/globals/security/secret_values.rs` adds `value_is_secret_shallow`, used by `issecretvalue`, `canaccessvalue`, and `canaccessallvalues`. For tables it only inspects direct slot taints set via `__sim_mark_slot_taint` — no entry walk, no recursion. `canaccesstable` keeps the deep `table_is_secret` walk so its accessibility semantics still detect nested secret strings (verified by `test_table_containing_party_identity_is_not_accessible`).
+`issecretvalue`, `canaccessvalue`, and `canaccessallvalues` call `rilua::table_security::is_secret_value`, which inspects only the value itself — no entry walk, no recursion. `canaccesstable` keeps the deep `table_is_secret` walk so its accessibility semantics still detect nested secret strings (verified by `test_table_containing_party_identity_is_not_accessible`).
 
 ### Benchmark Results
 

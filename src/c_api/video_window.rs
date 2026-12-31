@@ -6,11 +6,9 @@ use crate::lua_api::methods::{create_table, table_set, table_set_num};
 use crate::lua_bridge::FromStack;
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::LuaResult;
-#[cfg(not(feature = "client-wrath"))]
-use rilua::Val;
-#[cfg(not(feature = "client-wrath"))]
-use rilua::runtime_error;
 use rilua::vm::state::LuaState;
+#[cfg(not(feature = "client-wrath"))]
+use rilua::{Val, runtime_error};
 
 #[cfg(not(feature = "client-wrath"))]
 #[derive(Clone, Debug)]

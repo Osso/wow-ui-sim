@@ -43,8 +43,14 @@ fn newticker_accepts_container_and_returns_it() {
             "#,
         )
         .unwrap();
-    assert!(accepts, "NewTicker must accept a FunctionContainer callback");
-    assert!(returns_same, "NewTicker must return the same container it was given");
+    assert!(
+        accepts,
+        "NewTicker must accept a FunctionContainer callback"
+    );
+    assert!(
+        returns_same,
+        "NewTicker must return the same container it was given"
+    );
 }
 
 #[test]
@@ -85,7 +91,10 @@ fn shared_container_two_tickers_keep_independent_counts() {
         )
         .unwrap();
     let total = pump_until(&env, "_G.__tcc_total", 8, 4);
-    assert_eq!(total, 8, "shared callback container must fire 5+3 times (state not shared)");
+    assert_eq!(
+        total, 8,
+        "shared callback container must fire 5+3 times (state not shared)"
+    );
 }
 
 #[test]
@@ -141,7 +150,10 @@ fn assert_proxy_callback_result(env: &WowLuaEnv) {
     assert!(fired, "timer must fire");
     assert_eq!(nargs as i32, 1, "callback receives exactly one argument");
     assert!(eq, "the fired proxy must compare == to the returned handle");
-    assert!(distinct, "the proxy must be a distinct raw table key from the handle");
+    assert!(
+        distinct,
+        "the proxy must be a distinct raw table key from the handle"
+    );
     assert!(shares, "the proxy must share the handle's fields");
 }
 
@@ -163,5 +175,59 @@ fn cancelling_container_stops_the_ticker() {
     let after_cancel = env.eval::<f64>("return _G.__tcc_cancel").unwrap() as i32;
     // Pump well past several more intervals; count must not advance.
     let final_count = pump_until(&env, "_G.__tcc_cancel", after_cancel + 5, 1);
-    assert_eq!(final_count, after_cancel, "Cancel() must stop further ticks");
+    assert_eq!(
+        final_count, after_cancel,
+        "Cancel() must stop further ticks"
+    );
+}
+
+/// Only the pending timer knows the argument, and the collector runs before the timer fires.
+fn assert_argument_survives_collection(constructor: &str) {
+    let env = env();
+    env.exec(&format!(
+        r#"
+        __timer_cancelled = 0
+        {constructor}(0.02, function(timer)
+            timer:Cancel()
+            __timer_cancelled = __timer_cancelled + 1
+        end)
+        collectgarbage("collect")
+        for _ = 1, 100 do local reuse = {{ {{}}, newproxy(true) }} end
+        "#
+    ))
+    .unwrap();
+    let cancelled = pump_until(&env, "__timer_cancelled", 2, 1);
+    assert_eq!(
+        cancelled, 1,
+        "{constructor}: the callback cancels its own timer"
+    );
+}
+
+#[test]
+fn ticker_argument_survives_a_collection() {
+    assert_argument_survives_collection("C_Timer.NewTicker");
+}
+
+#[test]
+fn one_shot_timer_argument_survives_a_collection() {
+    assert_argument_survives_collection("C_Timer.NewTimer");
+}
+
+/// Retail and Forever make the callback argument with the global `newproxy`, which an addon can replace.
+#[test]
+fn a_collection_during_registration_keeps_the_timer_cancellable() {
+    let env = env();
+    env.exec(
+        r#"
+        local original = newproxy
+        newproxy = function(...)
+            collectgarbage("collect")
+            return original(...)
+        end
+        local ticker = C_Timer.NewTicker(3600, function() end)
+        newproxy = original
+        ticker:Cancel()
+        "#,
+    )
+    .unwrap();
 }

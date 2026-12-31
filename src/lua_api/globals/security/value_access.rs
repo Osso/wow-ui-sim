@@ -2,6 +2,7 @@
 //! `canaccessvalue`, `canaccessallvalues`, `canaccesstable`, plus the
 //! per-slot taint-marking helpers.
 
+use rilua::table_security::is_secret_value;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
@@ -11,7 +12,7 @@ use crate::lua_api::methods::{registry_get, val_to_string};
 use crate::lua_bridge::stack_val;
 
 use super::register_if_missing;
-use super::secret_values::{mark_secret_value, table_is_secret, value_is_secret_shallow};
+use super::secret_values::table_is_secret;
 
 pub(super) fn register_value_access_fallbacks(lua: &mut rilua::Lua) -> LuaResult<()> {
     register_if_missing(lua, "issecretvalue", issecretvalue_fallback)?;
@@ -19,14 +20,6 @@ pub(super) fn register_value_access_fallbacks(lua: &mut rilua::Lua) -> LuaResult
     register_if_missing(lua, "canaccessallvalues", canaccessallvalues_fallback)?;
     register_if_missing(lua, "canaccesstable", canaccesstable_fallback)?;
     Ok(())
-}
-
-pub(super) fn mark_secret_values(state: &mut LuaState) -> LuaResult<u32> {
-    let nargs = state.top.saturating_sub(state.base);
-    for index in 0..nargs {
-        mark_secret_value(state, state.stack_get(state.base + index));
-    }
-    Ok(0)
 }
 
 pub(super) fn mark_slot_taint(state: &mut LuaState) -> LuaResult<u32> {
@@ -203,7 +196,7 @@ fn set_slot_taint(
 /// the legacy registry, but this lookup does not read them. That behavior is UNKNOWN.
 fn issecretvalue_fallback(state: &mut LuaState) -> LuaResult<u32> {
     let value = first_argument(state);
-    let secret = value_is_secret_shallow(state, value);
+    let secret = is_secret_value(state, value);
     state.push(Val::Bool(secret));
     Ok(1)
 }
@@ -221,7 +214,7 @@ fn first_argument(state: &LuaState) -> Val {
 /// `canaccessvalue(v)` — returns true for non-secret values.
 fn canaccessvalue_fallback(state: &mut LuaState) -> LuaResult<u32> {
     let value = first_argument(state);
-    let secret = value_is_secret_shallow(state, value);
+    let secret = is_secret_value(state, value);
     state.push(Val::Bool(!secret));
     Ok(1)
 }
@@ -232,7 +225,7 @@ fn canaccessallvalues_fallback(state: &mut LuaState) -> LuaResult<u32> {
     let nargs = state.top.saturating_sub(state.base);
     let mut accessible = true;
     for index in 0..nargs {
-        if value_is_secret_shallow(state, state.stack_get(state.base + index)) {
+        if is_secret_value(state, state.stack_get(state.base + index)) {
             accessible = false;
             break;
         }
@@ -247,7 +240,7 @@ fn canaccesstable_fallback(state: &mut LuaState) -> LuaResult<u32> {
     let value = state.stack_get(state.base);
     let accessible = match value {
         Val::Table(table_ref) => !table_is_secret(state, table_ref, &mut HashSet::new()),
-        _ => !value_is_secret_shallow(state, value),
+        _ => !is_secret_value(state, value),
     };
     state.push(Val::Bool(accessible));
     Ok(1)
