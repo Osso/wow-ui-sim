@@ -12,6 +12,7 @@
 //! modifier-aware UI paths (e.g. `IsModifiedClick("CHATLINK")`).
 
 use crate::lua_api::methods::borrow_state;
+use crate::lua_api::sim_substates::ModifierKeys;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
@@ -262,17 +263,29 @@ pub(crate) fn is_self_cast_key_down(state: &mut LuaState) -> LuaResult<bool> {
     matches_modified_click(state, "SELFCAST", keys)
 }
 
-fn matches_modified_click(
-    state: &mut LuaState,
-    action: &str,
-    keys: crate::lua_api::sim_substates::ModifierKeys,
-) -> LuaResult<bool> {
-    let modifier_down = |part: &str| match part {
+/// Whether the modifier with this name in a binding is down. None: not a modifier.
+fn modifier_state(keys: ModifierKeys, name: &str) -> Option<bool> {
+    match name {
         "SHIFT" => Some(keys.shift),
         "CTRL" => Some(keys.control),
         "ALT" => Some(keys.alt),
         _ => None,
-    };
+    }
+}
+
+/// Whether a modifier of a binding such as `CTRL-SHIFT` is down.
+pub(crate) fn holds_a_modifier(keys: ModifierKeys, binding: &str) -> bool {
+    binding
+        .split('-')
+        .any(|part| modifier_state(keys, part) == Some(true))
+}
+
+fn matches_modified_click(
+    state: &mut LuaState,
+    action: &str,
+    keys: ModifierKeys,
+) -> LuaResult<bool> {
+    let modifier_down = |part: &str| modifier_state(keys, part);
     if action.split('-').all(|part| modifier_down(part).is_some()) {
         return Ok(action
             .split('-')
@@ -289,9 +302,7 @@ fn matches_modified_click(
                     .split('-')
                     .all(|part| binding_part_matches(part, button, &modifier_down));
             }
-            binding
-                .split('-')
-                .any(|part| modifier_down(part) == Some(true))
+            holds_a_modifier(keys, &binding)
         }),
     )
 }

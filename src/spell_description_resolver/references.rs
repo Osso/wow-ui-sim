@@ -1,10 +1,13 @@
 //! The names behind `$@` and their texts (clean room answer 376).
 
+use super::amount_text::client_string;
 use super::text_values::replace_values;
 use super::unread_tokens::Failures;
 use super::{Reader, ShownAura, aura_text, conditions, parse_number_prefix, spell_description};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::game_data::CLASS_LABELS;
+use crate::lua_api::globals::real::modifier_keys::holds_a_modifier;
+use crate::lua_api::state::SimState;
 use crate::spell_lookup::{get_spell_icon, get_spell_name, spell_exists};
 
 /// VERIFIED: a text below this number of other texts is empty.
@@ -109,7 +112,7 @@ pub(super) fn read(reader: &Reader, spell_id: u32, token: &str) -> Option<(Strin
         Name::Fails | Name::Missing => return None,
         Name::Switch => switch(reader, spell_id, behind),
         Name::RankSwitch => choose(reader, spell_id, reader.rank.into(), behind),
-        Name::ExpandKey => normal_text(reader, spell_id, behind)?,
+        Name::ExpandKey => expandable_text(reader, spell_id, behind)?,
         Name::SpellDesc | Name::SpellAura => {
             let (rank, length) = rank_argument(&behind[digits..]);
             let is_aura = matches!(name, Name::SpellAura);
@@ -289,13 +292,46 @@ fn choose(reader: &Reader, spell_id: u32, number: i64, text: &str) -> (String, u
     (chosen.unwrap_or_default(), length)
 }
 
-/// `[expanded][normal]`: the second text. LATER: the first one while the key is held or with the setting.
-fn normal_text(reader: &Reader, spell_id: u32, text: &str) -> Option<(String, usize)> {
+/// `[expanded][normal]`: the first text while the key of EXPANDTOOLTIP is held, else the second one and the hint.
+/// LATER: the setting that always shows the first text; its name is UNKNOWN.
+fn expandable_text(reader: &Reader, spell_id: u32, text: &str) -> Option<(String, usize)> {
     let (texts, length) = touching_texts(text)?;
-    texts.first()?;
+    let expanded = texts.first()?;
+    let binding = expand_binding(reader.sim);
+    if holds_a_modifier(reader.sim.modifier_keys, binding) {
+        return Some((replace_values(reader, spell_id, expanded), length));
+    }
     let normal = texts.get(1);
     let normal = normal.map(|text| replace_values(reader, spell_id, text));
-    Some((normal.unwrap_or_default(), length))
+    Some((normal.unwrap_or_default() + &expand_hint(binding), length))
+}
+
+fn expand_binding(sim: &SimState) -> &str {
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    return sim
+        .modified_clicks
+        .get("EXPANDTOOLTIP")
+        .map_or("NONE", String::as_str);
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+    {
+        let _ = sim;
+        "NONE"
+    }
+}
+
+/// VERIFIED (answer 382): Forever adds a hint. INFERRED: `TOOLTIP_EXPAND_HINT` at the place of the token, and none
+/// without a key.
+fn expand_hint(binding: &str) -> String {
+    let key = match binding {
+        "SHIFT" => "SHIFT_KEY_TEXT",
+        "CTRL" => "CTRL_KEY_TEXT",
+        "ALT" => "ALT_KEY_TEXT",
+        _ => return String::new(),
+    };
+    if ACTIVE != ClientProfile::WowForever {
+        return String::new();
+    }
+    client_string("TOOLTIP_EXPAND_HINT").replacen("%s", client_string(key), 1)
 }
 
 /// The texts of `[a][b[c]] rest` and the length of their brackets. None: a bracket has no end.

@@ -181,10 +181,32 @@ fn a_currency_is_the_amount_of_the_player() {
 }
 
 #[test]
-fn an_expandable_text_shows_its_normal_part() {
-    let sim = SimState::default();
-    let text = "a $@expandkey[more][less] b";
-    let known = matches!(ACTIVE, ClientProfile::Ptr | ClientProfile::WowForever);
-    let want = if known { "a less b" } else { text };
-    check(&Reader::new(&sim), &[(text, want)]);
+fn an_expandable_text_shows_its_first_part_while_the_key_is_held() {
+    let mut sim = SimState::default();
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    sim.modified_clicks
+        .insert("EXPANDTOOLTIP".into(), "CTRL".into());
+    let texts = ["a $@expandkey[more][less] b", "a $@expandkey[more] b"];
+    let [released, held] = match ACTIVE {
+        ClientProfile::WowForever => {
+            let hint = "|cffBCBCBCHold CTRL for additional info.|r";
+            [
+                [format!("a less{hint} b"), format!("a {hint} b")],
+                ["a more b"; 2].map(String::from),
+            ]
+        }
+        ClientProfile::Ptr => [
+            ["a less b", "a  b"].map(String::from),
+            ["a more b"; 2].map(String::from),
+        ],
+        _ => [texts.map(String::from), texts.map(String::from)],
+    };
+    // Another key does not count.
+    sim.modifier_keys.shift = true;
+    for (control, wanted) in [(false, released), (true, held)] {
+        sim.modifier_keys.control = control;
+        for (text, want) in texts.iter().zip(&wanted) {
+            check(&Reader::new(&sim), &[(text, want)]);
+        }
+    }
 }
