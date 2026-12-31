@@ -25,7 +25,7 @@ sim-gui = { path = "crates/sim-gui", default-features = false }
 rilua = { git = "https://github.com/Osso/rilua.git", rev = "11665d5baa884244a52a701e681c72ee986cce5a" }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
-image = "0.25"
+image = { version = "0.25", default-features = false, features = ["bmp", "jpeg", "png", "tga", "webp"] }
 image-blp = "1"
 clap = { version = "4", features = ["derive"] }
 regex = "1"
