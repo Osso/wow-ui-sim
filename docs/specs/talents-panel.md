@@ -67,6 +67,7 @@ The Blizzard talents UI loaded from `Interface/BlizzardUI/Blizzard_PlayerSpells/
 - Known gap: our rows hold no conditions of entries.
 - [ ] A node without a choice gets the sum of its met `Granted` conditions as ranks, without a purchase and without currency (clean room answer 466). Only the first field that a row has counts, in the order quest, achievement, specialization set, level. A node of type `Single` gets them only while it is visible and available; the same row on the node and its group counts twice (467). This is the rule of the client; that the server uses the same rule is INFERRED.
 - [ ] Granted ranks count for `activeRank`, `currentRank`, `activeEntry`, `entryIDsWithCommittedRanks`, edges and the rank limit. They do not count for `ranksPurchased`, spent currency and gates.
+- [ ] A node is visible when the pool of its `Visible` conditions is met (clean room answers 467 and 468), with the same test for all fields. The node that selects the hero tree is hidden below level 71. An inspected unit and a viewed loadout use their own level. INFERRED: below that level `GetActiveHeroTalentSpec` gives no tree.
 - [ ] `isAvailable` is the pool of the `Available` conditions of the node and its groups (clean room answer 467): one met condition with flag 4 is enough, else all others must be met. A node that is not available or not visible, or has node flag 2, takes no purchase. So the tiers of a class tree open with 8 and 20 points in their node group.
 - [ ] An edit of ranks or a choice sends its events inside the call (506): `TRAIT_NODE_CHANGED` for each changed node and the nodes at both ends of its edges, `TRAIT_TREE_CURRENCY_INFO_UPDATED`, then `TRAIT_NODE_CHANGED` for each node with a condition on spent points that became met or unmet. After a change of the hero tree, `TRAIT_SUB_TREE_CHANGED` and a `TRAIT_NODE_CHANGED_PARTIAL` with only `subTreeActive` for each member follow, first for the new tree, then for the old one. Nodes that can no longer be paid get no event.
 - [ ] `ResetTree`, `ResetTreeByCurrency` and a rollback with staged changes send `TRAIT_NODE_CHANGED` for each node of the tree, `TRAIT_SUB_TREE_CHANGED` for each hero tree, then `TRAIT_TREE_CURRENCY_INFO_UPDATED` once (506). A rollback without staged changes sends nothing.
@@ -129,8 +130,6 @@ The Blizzard talents UI loaded from `Interface/BlizzardUI/Blizzard_PlayerSpells/
 ## Known gaps (current cycle)
 
 - [ ] At the narrower 1266-unit canvas, PlayerSpells exceeds the 1186-unit center-panel capacity. Blizzard clears its center slot, so Escape opens GameMenu; this configuration remains unsupported.
-- [ ] Points spent in a node group are not counted for Visible conditions. Only tree 781 has such a group with a node.
-- [ ] The level of a Visible condition is not tested: a hero selection node (level 71) is visible below level 71.
 - [ ] Hero talents subtree not yet rendered
 - [ ] PvP talent variants untested in CI
 - [ ] Taint model bug: `Pools.AddObject` rejects talent frames as tainted (see PLAN.md root cause analysis)

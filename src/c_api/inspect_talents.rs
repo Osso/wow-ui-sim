@@ -1,11 +1,13 @@
 //! Read-only loadouts: the host-supplied one of an inspected unit and the one of `ViewLoadout`.
 use crate::client_profile::ACTIVE;
+use crate::lua_api::globals::group_queries::existing_unit_level;
 use crate::lua_api::globals::hero_talents::class_tree_for_spec;
 use crate::lua_api::globals::missing_surface::traits::configs::{
     COMBAT, ConfigInfo, config_info_table,
 };
 #[cfg(feature = "retail-12-1-5")]
 use crate::lua_api::globals::unit_misc::existing_guid_for_unit;
+use crate::lua_api::globals::unit_misc::unit_token_for_guid;
 use crate::lua_api::methods::borrow_state;
 #[cfg(feature = "retail-12-1-5")]
 use crate::lua_api::methods::borrow_state_mut;
@@ -85,6 +87,12 @@ pub(crate) fn inspected_spec(sim: &crate::lua_api::SimState) -> Option<u32> {
     sim.inspect_specialization_cache
         .as_ref()
         .map(|(_, spec)| *spec)
+}
+
+pub(crate) fn inspected_level(sim: &crate::lua_api::SimState) -> Option<i32> {
+    let (guid, _) = sim.inspect_specialization_cache.as_ref()?;
+    let unit = unit_token_for_guid(sim, guid)?;
+    Some(existing_unit_level(sim, &unit))
 }
 
 #[cfg(feature = "retail-12-1-5")]

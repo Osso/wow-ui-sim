@@ -251,7 +251,7 @@ fn c_traits_initialize_view_loadout(state: &mut LuaState) -> LuaResult<u32> {
     if let Some(spec_id) = talent_state::seeded_config_spec_id(config_id) {
         borrow_state_mut(state)?
             .talents
-            .initialize_view_loadout(spec_id);
+            .initialize_view_loadout(spec_id, None);
     }
     state.push(Val::Bool(true));
     Ok(1)

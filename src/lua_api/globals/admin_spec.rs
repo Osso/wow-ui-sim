@@ -110,6 +110,5 @@ pub(super) fn reset_talents(state: &mut LuaState) -> LuaResult<u32> {
     let mut st = borrow_state_mut(state)?;
     st.talents.clear_ranks();
     st.talents.node_selections.clear();
-    st.talents.active_hero_subtree_id = None;
     Ok(0)
 }

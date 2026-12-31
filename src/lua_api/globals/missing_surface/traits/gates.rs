@@ -1,6 +1,6 @@
 //! The gates of a talent tree (clean room answer 502, G1 to G3).
 use super::conditions::IS_GATE;
-use super::{TRAIT_COND_DB, TRAIT_NODE_DB, is_node_visible, spec_id_for_config_query};
+use super::{ConfigRanks, TRAIT_COND_DB, TRAIT_NODE_DB};
 use crate::lua_api::SimState;
 use crate::traits::{TraitNodeInfo, TraitTreeInfo};
 
@@ -15,10 +15,10 @@ pub(super) struct Gate {
 /// Each gate condition of the groups with its first node. A config that does not exist hides no
 /// node.
 pub(super) fn gates_of_tree(sim: &SimState, config: i32, tree: &TraitTreeInfo) -> Vec<Gate> {
-    let spec = spec_id_for_config_query(config, sim);
+    let character = ConfigRanks::of_config(sim, config).character;
     let nodes = tree.node_ids.iter().filter_map(|id| TRAIT_NODE_DB.get(id));
     let mut gates = Vec::new();
-    for node in nodes.filter(|node| spec.is_none() || is_node_visible(node, spec)) {
+    for node in nodes.filter(|node| character.spec.is_none() || character.sees(node)) {
         for &condition in node.group_cond_ids.iter().filter(|id| is_gate(id)) {
             keep_first_node(&mut gates, node, condition);
         }

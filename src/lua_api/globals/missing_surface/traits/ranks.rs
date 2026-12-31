@@ -2,11 +2,11 @@
 use super::conditions::Character;
 use super::{
     ACTIVE_AT_FIRST_RANK, MUTUALLY_EXCLUSIVE, REQUIRED_FOR_AVAILABILITY,
-    SUFFICIENT_FOR_AVAILABILITY, class_talent_tree_for_spec, config_loadout, is_node_visible,
-    rank_at, spec_id_for_config_query,
+    SUFFICIENT_FOR_AVAILABILITY, class_talent_tree_for_spec, config_loadout,
+    level_for_config_query, rank_at, spec_id_for_config_query,
 };
 use crate::lua_api::SimState;
-use crate::traits::{TRAIT_ENTRY_DB, TraitNodeInfo};
+use crate::traits::{TRAIT_ENTRY_DB, TRAIT_NODE_DB, TraitNodeInfo};
 use std::collections::HashMap;
 
 /// `Enum.TraitNodeFlag.NeverPurchasable`; it also blocks refunds.
@@ -44,11 +44,27 @@ impl<'a> ConfigRanks<'a> {
             .map_or((&talents.node_ranks, &talents.node_selections), |loadout| {
                 (&loadout.node_ranks, &loadout.node_selections)
             });
-        let spec = spec_id_for_config_query(config, sim);
+        let character = Character {
+            sim,
+            spec: spec_id_for_config_query(config, sim),
+            level: level_for_config_query(config, sim),
+            ranks,
+        };
         Self {
             selections,
-            character: Character { sim, spec, ranks },
+            character,
         }
+    }
+
+    /// The hero tree that the visible selection node chooses. Below the level of that node there is
+    /// none (INFERRED).
+    pub(super) fn hero_subtree(self) -> Option<u32> {
+        let mut choices = self.selections.iter();
+        choices.find_map(|(node, entry)| {
+            let node = TRAIT_NODE_DB.get(node)?;
+            let sub_tree = TRAIT_ENTRY_DB.get(entry)?.sub_tree_id;
+            (sub_tree != 0 && self.character.sees(node)).then_some(sub_tree)
+        })
     }
 
     pub(super) fn purchased(self, node: &TraitNodeInfo) -> u32 {
@@ -68,8 +84,8 @@ impl<'a> ConfigRanks<'a> {
     /// answer 467, part 3).
     fn granted(self, node: &TraitNodeInfo) -> u32 {
         let character = self.character;
-        let is_open = node.node_type == TIERED
-            || (is_node_visible(node, character.spec) && character.is_available(node));
+        let is_open =
+            node.node_type == TIERED || (character.sees(node) && character.is_available(node));
         if is_open {
             character.granted_ranks(node)
         } else {

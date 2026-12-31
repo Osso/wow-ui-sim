@@ -443,8 +443,11 @@ fn player_spells_export_disabled_callback_tracks_unspent_hero_points() {
         open_talents(&env);
 
         let hero_currency_id = {
+            let hero_tree: Option<u32> = env
+                .eval("return C_ClassTalents.GetActiveHeroTalentSpec()")
+                .unwrap();
             let mut state = env.state().borrow_mut();
-            let hero_currency_id = match state.talents.active_hero_subtree() {
+            let hero_currency_id = match hero_tree {
                 Some(48) => 2988,
                 Some(49) => 2987,
                 Some(50) => 2986,

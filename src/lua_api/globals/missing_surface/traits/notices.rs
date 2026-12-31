@@ -36,7 +36,7 @@ impl Dependencies {
         Self {
             tree,
             met_tiers: conditions.into_iter().filter(is_met_tier).collect(),
-            sub_tree: sim.talents.active_hero_subtree(),
+            sub_tree: ConfigRanks::active(sim).hero_subtree(),
         }
     }
 }

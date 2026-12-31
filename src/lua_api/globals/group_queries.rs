@@ -711,7 +711,7 @@ fn unit_level(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn existing_unit_level(st: &crate::lua_api::state::SimState, unit: &str) -> i32 {
+pub(crate) fn existing_unit_level(st: &crate::lua_api::state::SimState, unit: &str) -> i32 {
     let level = match canonical_unit(st, unit) {
         "pet" => {
             let pet = st.pet.vitals.as_ref();

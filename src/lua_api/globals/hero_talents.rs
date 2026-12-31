@@ -139,16 +139,3 @@ pub fn subtree_position(sub_tree_id: u32) -> (i32, i32) {
         ((sum_x / count as i64) as i32, min_y)
     }
 }
-
-#[cfg(modern_retail_api)]
-pub fn get_active_hero_subtree(state: &crate::lua_api::SimState) -> Option<u32> {
-    let active_spec_id = crate::specializations::specs_for_class(state.player.class_index as u32)
-        .nth((state.player.active_spec_index - 1).max(0) as usize)
-        .map(|spec| spec.id)
-        .unwrap_or(66);
-    let node = hero_selection_node(active_spec_id)?;
-    let selected = state.talents.node_selections.get(&node.id)?;
-    hero_tree_entries(node)
-        .find(|(entry_id, _)| entry_id == selected)
-        .map(|(_, tree)| tree)
-}

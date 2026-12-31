@@ -8,7 +8,7 @@ use std::collections::HashMap;
 
 /// `Enum.TraitConditionType`.
 const AVAILABLE: u32 = 0;
-pub(super) const VISIBLE: u32 = 1;
+const VISIBLE: u32 = 1;
 const GRANTED: u32 = 2;
 const RANKS_ALLOWED: u32 = 5;
 /// `Enum.TraitCondFlag`.
@@ -22,6 +22,7 @@ pub(super) const SUFFICIENT: u32 = 4;
 pub(super) struct Character<'a> {
     pub(super) sim: &'a SimState,
     pub(super) spec: Option<u32>,
+    pub(super) level: i32,
     /// The purchased ranks of the config.
     pub(super) ranks: &'a HashMap<u32, u32>,
 }
@@ -35,6 +36,12 @@ impl Character<'_> {
                 && spec_set_contains_spec(cond.spec_set_id, self.spec)
                 && self.has_level(cond.required_level)
                 && self.has_spent(cond))
+    }
+
+    /// The test behind `isVisible`; an edge to a node that fails it is left out (clean room answer
+    /// 468, parts 1 and 2).
+    pub(super) fn sees(self, node: &TraitNodeInfo) -> bool {
+        pool_is_met(conditions(node, VISIBLE), |cond| self.meets(cond))
     }
 
     /// The test of the `Available` conditions (clean room answer 467, part 2).
@@ -86,7 +93,7 @@ impl Character<'_> {
     }
 
     fn has_level(self, level: u32) -> bool {
-        self.sim.player.level as u32 >= level
+        self.level >= level as i32
     }
 
     /// A row without a scope has no such test. The amount 0 means that nothing may be spent there

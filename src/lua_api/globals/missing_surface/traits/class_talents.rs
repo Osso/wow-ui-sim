@@ -142,7 +142,7 @@ fn c_class_talents_get_hero_talent_specs_for_class_spec(state: &mut LuaState) ->
 fn c_class_talents_get_active_hero_talent_spec(state: &mut LuaState) -> LuaResult<u32> {
     match borrow_state(state)
         .ok()
-        .and_then(|sim| hero_talents::get_active_hero_subtree(&sim))
+        .and_then(|sim| ConfigRanks::active(&sim).hero_subtree())
     {
         Some(subtree_id) => state.push(Val::Num(subtree_id as f64)),
         None => state.push(Val::Nil),
@@ -152,10 +152,10 @@ fn c_class_talents_get_active_hero_talent_spec(state: &mut LuaState) -> LuaResul
 
 fn c_class_talents_initialize_view_loadout(state: &mut LuaState) -> LuaResult<u32> {
     let spec_id = u32::from_stack(state, 1)?;
-    let _level = u32::from_stack(state, 2)?;
+    let level = i32::from_stack(state, 2)?;
     borrow_state_mut(state)?
         .talents
-        .initialize_view_loadout(spec_id);
+        .initialize_view_loadout(spec_id, Some(level));
     state.push(Val::Bool(true));
     Ok(1)
 }
@@ -296,9 +296,8 @@ fn c_class_talents_has_unspent_hero_talent_points(state: &mut LuaState) -> LuaRe
     let (has_unspent, num_points) = borrow_state(state)
         .ok()
         .and_then(|sim| {
-            let currency_id = sim
-                .talents
-                .active_hero_subtree()
+            let currency_id = ConfigRanks::active(&sim)
+                .hero_subtree()
                 .and_then(hero_talents::hero_tree_currency)?;
             let max_points = HERO_TALENT_POINT_BUDGET;
             let spent = sim.talents.spent_for_currency(currency_id);
@@ -362,7 +361,8 @@ fn starter_build_purchase_for_state(state: &crate::lua_api::SimState) -> Option<
 fn sorted_starter_build_candidates(
     state: &crate::lua_api::SimState,
 ) -> Vec<(u8, i32, i32, u32, u32)> {
-    let active_hero_subtree = state.talents.active_hero_subtree();
+    let ranks = ConfigRanks::active(state);
+    let active_hero_subtree = ranks.hero_subtree();
     let spec = current_spec_id_from_sim(state);
     let tree = spec.and_then(class_talent_tree_for_spec);
     let tree = tree.and_then(|id| TRAIT_TREE_DB.get(&id));
@@ -370,7 +370,7 @@ fn sorted_starter_build_candidates(
         .into_iter()
         .flat_map(|tree| tree.node_ids)
         .filter_map(|id| TRAIT_NODE_DB.get(id))
-        .filter(|node| check_spec_conditions_met_for_spec(node, spec))
+        .filter(|node| ranks.character.sees(node))
         .filter_map(|node| starter_build_candidate(state, node, active_hero_subtree))
         .collect::<Vec<_>>();
 

@@ -139,14 +139,6 @@ pub(crate) fn tally_currency_spent(
     spent
 }
 
-pub(crate) fn detect_active_hero_subtree(node_selections: &HashMap<u32, u32>) -> Option<u32> {
-    node_selections.values().find_map(|entry_id| {
-        crate::traits::TRAIT_ENTRY_DB
-            .get(entry_id)
-            .and_then(|entry| (entry.sub_tree_id != 0).then_some(entry.sub_tree_id))
-    })
-}
-
 fn default_loadout_state_for_spec(active_spec_id: u32) -> TalentLoadoutState {
     let (node_ranks, node_selections) = seed_hero_spec_nodes(active_spec_id);
     TalentLoadoutState {
@@ -175,6 +167,7 @@ pub struct TalentState {
     pub active_spec_id: u32,
     /// Spec currently loaded into the talent viewer surface.
     pub view_spec_id: Option<u32>,
+    pub view_level: Option<i32>,
     /// Ranks and selections of the talent viewer, from `C_ClassTalents.ViewLoadout`.
     #[cfg(feature = "retail-12-1-5")]
     pub(crate) view_loadout: TalentLoadoutState,
@@ -188,8 +181,6 @@ pub struct TalentState {
     pub node_currency_map: HashMap<u32, u32>,
     /// Cached spent totals by currency for fast talent condition checks.
     pub currency_spent: HashMap<u32, u32>,
-    /// Cached currently selected hero subtree, if any.
-    pub active_hero_subtree_id: Option<u32>,
     /// The active config of the specialization or, on Forever, of the talent group.
     pub active_config_id: i32,
     /// The loadout that the talent window stored per specialization. A delete does not clear it
@@ -237,7 +228,6 @@ impl TalentState {
         let (node_ranks, node_selections) = seed_hero_spec_nodes(active_spec_id);
         let mut talents = Self::empty_for_spec(active_spec_id);
         talents.currency_spent = tally_currency_spent(&node_ranks, &node_currency_map);
-        talents.active_hero_subtree_id = detect_active_hero_subtree(&node_selections);
         talents.node_ranks = node_ranks;
         talents.node_selections = node_selections;
         talents.group_currency_map = group_currency_map;
@@ -253,6 +243,7 @@ impl TalentState {
             spec_selection_enabled: !cfg!(feature = "client-wowforever"),
             active_spec_id,
             view_spec_id: None,
+            view_level: None,
             #[cfg(feature = "retail-12-1-5")]
             view_loadout: TalentLoadoutState::default(),
             node_ranks: HashMap::new(),
@@ -260,7 +251,6 @@ impl TalentState {
             group_currency_map: HashMap::new(),
             node_currency_map: HashMap::new(),
             currency_spent: HashMap::new(),
-            active_hero_subtree_id: None,
             active_config_id: active_config_of_spec(active_spec_id).unwrap_or(1),
             last_selected_config_id_by_spec_id: HashMap::new(),
             #[cfg(modern_retail_api)]
@@ -288,7 +278,6 @@ impl TalentState {
         self.node_ranks = state.node_ranks.clone();
         self.node_selections = state.node_selections.clone();
         self.currency_spent = tally_currency_spent(&self.node_ranks, &self.node_currency_map);
-        self.active_hero_subtree_id = detect_active_hero_subtree(&self.node_selections);
     }
 
     fn persist_active_loadout_state(&mut self) {
@@ -358,37 +347,14 @@ impl TalentState {
         self.persist_active_loadout_state();
     }
 
-    /// Update a node's selected entry and refresh the cached hero subtree when relevant.
+    /// Update a node's selected entry.
     pub fn set_node_selection(&mut self, node_id: u32, entry_id: Option<u32>) {
         let Some(entry_id) = entry_id else {
-            self.deselect_node(node_id);
+            self.node_selections.remove(&node_id);
             return;
         };
         self.node_selections.insert(node_id, entry_id);
-        if let Some(entry) = crate::traits::TRAIT_ENTRY_DB.get(&entry_id) {
-            if entry.sub_tree_id != 0 {
-                self.active_hero_subtree_id = Some(entry.sub_tree_id);
-            }
-        }
         self.persist_active_loadout_state();
-    }
-
-    fn deselect_node(&mut self, node_id: u32) {
-        let removed_entry_id = self.node_selections.remove(&node_id);
-        let removed_sub_tree = removed_entry_id
-            .and_then(|eid| crate::traits::TRAIT_ENTRY_DB.get(&eid))
-            .map(|entry| entry.sub_tree_id);
-        let was_active = removed_sub_tree
-            .zip(self.active_hero_subtree_id)
-            .is_some_and(|(removed, active)| removed == active);
-        if was_active {
-            self.active_hero_subtree_id = detect_active_hero_subtree(&self.node_selections);
-        }
-    }
-
-    /// Return the currently selected hero subtree, if any.
-    pub fn active_hero_subtree(&self) -> Option<u32> {
-        self.active_hero_subtree_id
     }
 
     pub fn is_active_config(&self, config_id: i32) -> bool {
@@ -491,6 +457,7 @@ impl TalentState {
         };
         self.active_spec_id = spec_id;
         self.view_spec_id = None;
+        self.view_level = None;
         self.is_starter_build_active = false;
         for seeded in seeded_config_ids(spec_id) {
             self.ensure_config_state(seeded);
@@ -498,8 +465,9 @@ impl TalentState {
         self.activate_config(config_id);
     }
 
-    pub fn initialize_view_loadout(&mut self, spec_id: u32) {
+    pub fn initialize_view_loadout(&mut self, spec_id: u32, level: Option<i32>) {
         self.view_spec_id = Some(spec_id);
+        self.view_level = level;
         #[cfg(feature = "retail-12-1-5")]
         {
             self.view_loadout = TalentLoadoutState::default();

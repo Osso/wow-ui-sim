@@ -4,7 +4,7 @@
 use super::conditions::{Character, pool_is_met};
 use super::gates::comes_before;
 use super::refund::is_supported;
-use super::{ConfigRanks, edge_requirements_met, is_node_visible};
+use super::{ConfigRanks, edge_requirements_met};
 use crate::lua_api::SimState;
 use crate::specializations::SPECS;
 use crate::traits::{TRAIT_NODE_DB, TraitCondInfo, TraitNodeInfo};
@@ -44,6 +44,7 @@ fn is_active(edge_type: u32, start: &TraitNodeInfo, rank: u32) -> bool {
         character: Character {
             sim: &sim,
             spec: None,
+            level: 1,
             ranks: &ranks,
         },
     };
@@ -130,7 +131,11 @@ fn the_first_ranks_of_each_specialization_meet_their_requirements() {
         sim.talents.switch_to_spec(spec.id);
         for id in sim.talents.node_ranks.keys() {
             let node = TRAIT_NODE_DB.get(id).unwrap();
-            assert!(is_node_visible(node, Some(spec.id)), "{} {id}", spec.id);
+            assert!(
+                ConfigRanks::active(&sim).character.sees(node),
+                "{} {id}",
+                spec.id
+            );
             assert!(is_supported(&sim, node), "{} {id}", spec.id);
         }
     }

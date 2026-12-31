@@ -32,7 +32,7 @@ pub(crate) mod refund;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod refund_all;
 
-use conditions::{VISIBLE, conditions, pool_is_met};
+use conditions::Character;
 use configs::{GENERIC_CONFIG_ID, GENERIC_TRAIT_TREE_ID, VIEW_CONFIG_ID};
 use ranks::{ConfigRanks, entry_max_ranks};
 
@@ -93,11 +93,21 @@ fn committed_talents(sim: &crate::lua_api::SimState) -> impl Iterator<Item = Com
     let talents = &sim.talents;
     let loadout = talents.committed_loadout_state(talents.active_config_id);
     loadout.into_iter().flat_map(move |loadout| {
+        let ranks = ConfigRanks {
+            selections: &loadout.node_selections,
+            character: Character {
+                sim,
+                spec: player_spec_id(sim),
+                level: sim.player.level,
+                ranks: &loadout.node_ranks,
+            },
+        };
+        let hero_subtree = ranks.hero_subtree();
         loadout
             .node_ranks
             .iter()
             .filter_map(|(id, &rank)| Some((TRAIT_NODE_DB.get(id)?, rank)))
-            .filter(move |(node, _)| belongs_to_active_talents(node, sim))
+            .filter(move |(node, _)| belongs_to_active_talents(node, ranks.character, hero_subtree))
             .flat_map(move |(node, rank)| {
                 let selected = loadout.node_selections.get(&node.id);
                 node_talents(node, selected, rank)
@@ -133,18 +143,12 @@ fn node_talents(
 /// The host can change the class or the specialization without the talent config.
 fn belongs_to_active_talents(
     node: &crate::traits::TraitNodeInfo,
-    sim: &crate::lua_api::SimState,
+    character: Character,
+    hero_subtree: Option<u32>,
 ) -> bool {
-    let spec = player_spec_id(sim);
-    let hero_subtree = (node.sub_tree_id != 0).then_some(node.sub_tree_id);
-    spec.and_then(class_talent_tree_for_spec) == Some(node.tree_id)
-        && check_spec_conditions_met_for_spec(node, spec)
-        && (hero_subtree.is_none() || hero_subtree == sim.talents.active_hero_subtree())
-}
-
-/// The test behind `isVisible`; an edge to a node that fails it is left out.
-fn is_node_visible(node: &crate::traits::TraitNodeInfo, spec_id: Option<u32>) -> bool {
-    check_spec_conditions_met_for_spec(node, spec_id)
+    character.spec.and_then(class_talent_tree_for_spec) == Some(node.tree_id)
+        && character.sees(node)
+        && (node.sub_tree_id == 0 || hero_subtree == Some(node.sub_tree_id))
 }
 
 fn push_u32_array(state: &mut LuaState, values: impl IntoIterator<Item = u32>) -> Val {
@@ -198,24 +202,6 @@ fn trait_tree_hash_bytes(tree: &crate::traits::TraitTreeInfo) -> [u8; 16] {
 
 fn spec_set_contains_spec(spec_set_id: u32, spec_id: Option<u32>) -> bool {
     spec_set_id == 0 || spec_id.map(hero_talents::spec_id_to_spec_set) == Some(spec_set_id)
-}
-
-/// The visibility test of the client. A node without conditions is visible.
-fn check_spec_conditions_met_for_spec(
-    node: &crate::traits::TraitNodeInfo,
-    spec_id: Option<u32>,
-) -> bool {
-    pool_is_met(conditions(node, VISIBLE), |cond| {
-        spec_set_contains_spec(cond.spec_set_id, spec_id) && spent_test_is_met(cond)
-    })
-}
-
-/// The client counts the points spent in the scope of the row; a row without a scope has no such
-/// test. In the class trees each scope is a node group without nodes: the count is always 0.
-/// Tree 781 has three groups with a node; they need a count of the ranks in the asked config.
-fn spent_test_is_met(cond: &crate::traits::TraitCondInfo) -> bool {
-    let scope = [cond.currency_id, cond.group_id, cond.node_id, cond.entry_id];
-    scope == [0; 4] || cond.spent_amount == 0
 }
 
 /// `Enum.TraitNodeFlag.ActiveAtFirstRank`.
@@ -319,10 +305,7 @@ fn config_loadout(
 }
 
 fn config_hero_subtree(sim: &crate::lua_api::SimState, config: i32) -> Option<u32> {
-    if let Some(loadout) = inspect_talents::loadout_for_config(sim, config) {
-        return talent_state::detect_active_hero_subtree(&loadout.node_selections);
-    }
-    sim.talents.active_hero_subtree()
+    ConfigRanks::of_config(sim, config).hero_subtree()
 }
 
 fn push_node_active_entry(
@@ -457,12 +440,8 @@ struct VisibleEdge {
 }
 
 /// The edges to the visible talents that this node unlocks; none when the node is not visible.
-fn visible_edges(
-    node: &crate::traits::TraitNodeInfo,
-    spec_id: Option<u32>,
-    ranks: ConfigRanks,
-) -> Vec<VisibleEdge> {
-    if !is_node_visible(node, spec_id) {
+fn visible_edges(node: &crate::traits::TraitNodeInfo, ranks: ConfigRanks) -> Vec<VisibleEdge> {
+    if !ranks.character.sees(node) {
         return Vec::new();
     }
     let out_edges = OUT_EDGES.get(&node.id).map_or(&[][..], Vec::as_slice);
@@ -470,7 +449,7 @@ fn visible_edges(
         .iter()
         .filter(|(child, _)| {
             let child = TRAIT_NODE_DB.get(child);
-            child.is_some_and(|child| is_node_visible(child, spec_id))
+            child.is_some_and(|child| ranks.character.sees(child))
         })
         .map(|&(target, row)| VisibleEdge {
             target,
@@ -524,6 +503,19 @@ fn spec_id_for_config_query(config_id: i32, sim: &crate::lua_api::SimState) -> O
         .or_else(|| current_spec_id_from_sim(sim).filter(|_| is_config_without_spec(config_id)))
 }
 
+/// The level that the conditions of a config test: that of the inspected unit, of the viewed loadout
+/// or of the player.
+fn level_for_config_query(config_id: i32, sim: &crate::lua_api::SimState) -> i32 {
+    let other = if inspect_talents::is_inspect_config(config_id) {
+        inspect_talents::inspected_level(sim)
+    } else if config_id == VIEW_CONFIG_ID {
+        sim.talents.view_level
+    } else {
+        None
+    };
+    other.unwrap_or(sim.player.level)
+}
+
 /// The configs that belong to the player and to no specialization. An unknown number has no
 /// specialization, so that it shows no talents of the present one.
 fn is_config_without_spec(config_id: i32) -> bool {
@@ -550,7 +542,6 @@ fn node_db_runtime_fields(
             ..Default::default()
         };
     };
-    let spec = spec_id_for_config_query(config_id, &sim);
     if inspect_talents::loadout_for_config(&sim, config_id).is_some() {
         return inspect_node_runtime_fields(&sim, config_id, node);
     }
@@ -561,12 +552,12 @@ fn node_db_runtime_fields(
         max_ranks: ranks.max_ranks(node),
         total_max_ranks: ranks.total_max_ranks(node),
         ranked_entries: ranks.ranked_entries(node),
-        active_hero_subtree: sim.talents.active_hero_subtree(),
-        is_visible: is_node_visible(node, spec),
+        active_hero_subtree: ranks.hero_subtree(),
+        is_visible: ranks.character.sees(node),
         is_available: ranks.character.is_available(node),
         meets_edge_requirements: check_edge_requirements(node, ranks),
         has_currency: lookup_node_id.is_none_or(|id| check_has_currency(id, &sim)),
-        visible_edges: visible_edges(node, spec, ranks),
+        visible_edges: visible_edges(node, ranks),
     }
 }
 
@@ -575,7 +566,6 @@ fn inspect_node_runtime_fields(
     config: i32,
     node: &crate::traits::TraitNodeInfo,
 ) -> NodeDbRuntimeFields {
-    let spec = spec_id_for_config_query(config, sim);
     let ranks = ConfigRanks::of_config(sim, config);
     NodeDbRuntimeFields {
         has_free_rank: ranks.has_free_rank(node),
@@ -583,10 +573,10 @@ fn inspect_node_runtime_fields(
         max_ranks: ranks.max_ranks(node),
         total_max_ranks: ranks.total_max_ranks(node),
         ranked_entries: ranks.ranked_entries(node),
-        active_hero_subtree: config_hero_subtree(sim, config),
-        is_visible: is_node_visible(node, spec),
+        active_hero_subtree: ranks.hero_subtree(),
+        is_visible: ranks.character.sees(node),
         meets_edge_requirements: check_edge_requirements(node, ranks),
-        visible_edges: visible_edges(node, spec, ranks),
+        visible_edges: visible_edges(node, ranks),
         ..Default::default()
     }
 }

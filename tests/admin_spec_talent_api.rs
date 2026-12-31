@@ -761,6 +761,39 @@ fn level_71_grants_the_first_hero_talent() {
     }
 }
 
+/// Node 99838 selects the hero tree of a Protection Paladin.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn the_hero_tree_selection_is_hidden_below_level_71() {
+    let env = env();
+    for (level, expected) in [(70, "false,false"), (71, "true,true")] {
+        env.state().borrow_mut().player.level = level;
+        let shown: String = env
+            .eval(
+                r#"
+                local info = C_Traits.GetNodeInfo(C_ClassTalents.GetActiveConfigID(), 99838)
+                local heroTree = C_ClassTalents.GetActiveHeroTalentSpec()
+                return tostring(info.isVisible) .. "," .. tostring(heroTree ~= nil)
+                "#,
+            )
+            .unwrap();
+        assert_eq!(shown, expected, "level {level}");
+    }
+    let viewed: String = env
+        .eval(
+            r#"
+            local config, seen = Constants.TraitConsts.VIEW_TRAIT_CONFIG_ID, {}
+            for _, level in ipairs({ 70, 80 }) do
+                C_ClassTalents.InitializeViewLoadout(66, level)
+                seen[#seen + 1] = tostring(C_Traits.GetNodeInfo(config, 99838).isVisible)
+            end
+            return table.concat(seen, ",")
+            "#,
+        )
+        .unwrap();
+    assert_eq!(viewed, "false,true");
+}
+
 /// Node 110417 has entries of 1, 2 and 1 ranks.
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
