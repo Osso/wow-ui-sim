@@ -98,7 +98,11 @@ stores `dungeons` in `SimState.lfg_dungeon_catalog`. `C_LFGInfo.GetDungeonInfo`
 is registered on non-Wrath profiles; admin `SetInteractionCatalog` remains on
 Retail/Forever and is exposed on PTR/Mists/Era/Anniversary. Missing IDs return
 zero values; supplied rows project `name`, `iconID`, and optional `link`.
-Covered by `get_dungeon_info_projects_supplied_catalog`.
+Without a supplied row, the row of the client table `LFGDungeons` gives the name and the
+icon (`IconTextureFileID`; 0 on Era, Anniversary and Forever). Known gap: such a row has no
+`link`, also where the client has a journal entry.
+Covered by `get_dungeon_info_projects_supplied_catalog` and
+`each_level_up_instance_has_its_name_and_icon`.
 
 ### 8. `C_LFGInfo.GetAllEntriesForCategory` / `GetLFDLockStates` / `HideNameFromUI` fallbacks — VERIFIED
 Deleted the `{}`/false defaults and ungated the existing Rust readers,

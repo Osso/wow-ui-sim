@@ -338,6 +338,7 @@ class DungeonTable:
             "description": text(row["Description_lang"]),
             "map_name": text(self.details.get(row["ID"], {}).get("MapName", "")),
             "background": row["RewardsBgTextureFileID"],
+            "icon": row["IconTextureFileID"],
             "season": self.seasons.get(row["Group_ID"], 0),
             **{field: "true" for field in self.marks(row)},
         }

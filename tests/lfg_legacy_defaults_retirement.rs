@@ -161,6 +161,33 @@ fn empty_category_fallback_is_retail_and_forever_only() {
     assert_eq!(cleared, stock);
 }
 
+/// Stock `LevelUpDisplay.lua` of Mists reads the name and the icon of each row that
+/// `GetLevelUpInstances` names.
+#[test]
+#[cfg(feature = "client-mists")]
+fn each_level_up_instance_has_its_name_and_icon() {
+    env()
+        .exec(
+            r#"
+            local count = 0
+            for level = 1, 90 do
+                for _, isRaid in ipairs({ false, true }) do
+                    for _, id in ipairs(C_LFGInfo.GetLevelUpInstances(level, isRaid)) do
+                        local info = C_LFGInfo.GetDungeonInfo(id)
+                        assert(info.name == GetLFGDungeonInfo(id), id)
+                        assert(info.link == nil, info.name)
+                        count = count + 1
+                    end
+                end
+            end
+            assert(count > 50, count)
+            local END_TIME = 436
+            assert(C_LFGInfo.GetDungeonInfo(END_TIME).iconID == 575262)
+            "#,
+        )
+        .unwrap();
+}
+
 #[test]
 #[cfg(not(feature = "client-wrath"))]
 fn get_dungeon_info_projects_supplied_catalog() {
@@ -168,8 +195,7 @@ fn get_dungeon_info_projects_supplied_catalog() {
     let missing: bool = env
         .eval(
             r#"
-            local value = C_LFGInfo.GetDungeonInfo(17)
-            return value == nil and select('#', C_LFGInfo.GetDungeonInfo(17)) == 0
+            return select('#', C_LFGInfo.GetDungeonInfo(999999)) == 0
             "#,
         )
         .unwrap();
