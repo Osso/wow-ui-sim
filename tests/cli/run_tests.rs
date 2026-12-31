@@ -1,4 +1,4 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
 #[path = "../common/bounded_process.rs"]
@@ -10,6 +10,9 @@ mod lua_error_output;
 
 const ADDON: &str = "RunTestsOutputFixture";
 const FILE: &str = "failure_output.lua";
+const LOADING_FAILURE: &str = "RunTestsOutputFixture: Lua errors during addon loading";
+const CLEAN_LOAD_FILE: (&str, &str) = ("main.lua", "RunTestsFixtureValue = 42");
+const PASSING_TEST: &str = "test('passing sync', function() assertEquals(42, 6 * 7) end)";
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 const PARTY_TAINT_FIXTURE: &str = r#"
 test('party changes', function()
@@ -35,34 +38,54 @@ end)
 "#;
 
 fn run_fixture(source: &str) -> Output {
+    run_fixture_with_load_files(source, CLEAN_LOAD_FILE, None)
+}
+
+fn run_fixture_with_load_files(
+    source: &str,
+    load_file: (&str, &str),
+    other_lua: Option<&str>,
+) -> Output {
     let root = tempfile::tempdir().expect("create run-tests fixture");
     std::fs::create_dir(root.path().join("wtf")).unwrap();
     let addons = root.path().join("AddOns");
-    let addon = addons.join(ADDON);
-    let tests = addon.join("tests");
+    let tests = write_load_fixture(&addons, ADDON, load_file).join("tests");
     std::fs::create_dir_all(&tests).expect("create fixture tests directory");
-    std::fs::write(
-        addon.join(format!("{ADDON}.toc")),
-        format!(
-            "## Interface: {}\n## Title: {ADDON}\n",
-            wow_ui_sim::toc::ACTIVE_INTERFACE_VERSION
-        ),
-    )
-    .expect("write fixture TOC");
     std::fs::write(tests.join(FILE), source).expect("write fixture tests");
+    if let Some(lua) = other_lua {
+        write_load_fixture(&addons, "RunTestsOutputFixtureNeighbor", ("main.lua", lua));
+    }
     let data = root.path().join("data");
     bounded_process::output(
         90,
         Command::new(env!("CARGO_BIN_EXE_wow-sim"))
             .arg("--session-wtf-path")
             .arg(data.join("wow-sim"))
-            .args(["--no-addons", "--no-saved-vars", "--addons-path"])
+            .args(["--no-saved-vars", "--addons-path"])
             .arg(addons)
             .args(["run-tests", ADDON])
+            .env_remove("WOW_SIM_NO_ADDONS")
             .env("XDG_DATA_HOME", data)
+            .env("XDG_CONFIG_HOME", root.path().join("config"))
             .env("WOW_SIM_WTF_PATH", root.path().join("wtf")),
     )
     .expect("run bounded real run-tests command")
+}
+
+fn write_load_fixture(addons: &Path, name: &str, (file, source): (&str, &str)) -> PathBuf {
+    let addon = addons.join(name);
+    let lua = addon.join(file);
+    std::fs::create_dir_all(lua.parent().unwrap()).expect("create fixture Lua directory");
+    std::fs::write(
+        addon.join(format!("{name}.toc")),
+        format!(
+            "## Interface: {}\n{file}\n",
+            wow_ui_sim::toc::ACTIVE_INTERFACE_VERSION
+        ),
+    )
+    .expect("write fixture TOC");
+    std::fs::write(lua, source).expect("write fixture loading Lua");
+    addon
 }
 
 /// Prints one line: the bundled addons ran and are usable, the old addon did not
@@ -230,8 +253,12 @@ fn assert_failure(output: &Output, name: &str, error: &str, summary: &str) {
         .replace("\x1b[31m", "")
         .replace("\x1b[32m", "")
         .replace("\x1b[0m", "");
-    let failure = format!("  ✗ {FILE} > {name}\n    {error}\n");
+    let failure = format!("  ✗ {FILE} > {name}\n    ");
     assert_eq!(plain.matches(&failure).count(), 1, "{captured}");
+    let (_, details) = plain.split_once(&failure).unwrap();
+    let diagnostic = details.lines().next().unwrap();
+    assert!(diagnostic.ends_with(error), "{captured}");
+    assert!(!plain.contains(LOADING_FAILURE), "{captured}");
     assert!(plain.contains(summary), "{captured}");
     assert!(
         plain.find(&failure).unwrap() < plain.find(summary).unwrap(),
@@ -257,12 +284,12 @@ fn party_changes_from_addon_test_do_not_taint_blizzard_handlers() {
 fn sync_failure_reaches_process_output() {
     let output = run_fixture(
         "test('passing sync', function() assertEquals(42, 6 * 7) end)\n\
-         test('failing sync', function() error('sync failure detail', 0) end)",
+         test('failing sync', function() assertEquals(1, 0) end)",
     );
     assert_failure(
         &output,
         "failing sync",
-        "sync failure detail",
+        "expected 1, got 0",
         "2 tests, 1 passed, 1 failed",
     );
 }
@@ -302,11 +329,12 @@ fn sync_failure_after_async_registration_reaches_process_output() {
 #[test]
 fn passing_tests_keep_success_summary_and_exit_code() {
     let output = run_fixture(
-        "test('passing sync', function() assertEquals(42, 6 * 7) end)\n\
+        "test('passing sync', function() assertEquals(42, RunTestsFixtureValue) end)\n\
          async_test('passing async', function(done) done() end)",
     );
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(output.status.success(), "{stderr}");
+    assert!(!stderr.contains(LOADING_FAILURE), "{stderr}");
     assert!(
         stderr.contains(&format!("  \x1b[32m✓\x1b[0m {FILE} (2 tests)")),
         "{stderr}"
@@ -315,4 +343,35 @@ fn passing_tests_keep_success_summary_and_exit_code() {
         stderr.contains("2 tests, \x1b[32m2 passed\x1b[0m, \x1b[31m0 failed\x1b[0m"),
         "{stderr}"
     );
+}
+
+#[test]
+fn target_addon_load_errors_fail_even_with_passing_tests() {
+    for file in ["main.lua", "libs/fixture.lua"] {
+        let output = run_fixture_with_load_files(
+            PASSING_TEST,
+            (file, "error('target fixture load error')"),
+            None,
+        );
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert_eq!(output.status.code(), Some(1), "{file}: {stderr}");
+        assert!(stderr.contains("target fixture load error"), "{stderr}");
+        assert!(stderr.contains("1 passed"), "{stderr}");
+        assert!(stderr.contains("0 failed"), "{stderr}");
+        assert!(stderr.contains(LOADING_FAILURE), "{stderr}");
+    }
+}
+
+#[test]
+fn unrelated_addon_load_error_is_printed_without_failing_tests() {
+    let output = run_fixture_with_load_files(
+        "test('target loaded', function() assertEquals(42, RunTestsFixtureValue) end)",
+        CLEAN_LOAD_FILE,
+        Some("error('unrelated fixture load error')"),
+    );
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(output.status.success(), "{stderr}");
+    assert!(stderr.contains("unrelated fixture load error"), "{stderr}");
+    assert!(stderr.contains("1 passed"), "{stderr}");
+    assert!(!stderr.contains(LOADING_FAILURE), "{stderr}");
 }

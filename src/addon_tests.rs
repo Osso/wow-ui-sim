@@ -90,11 +90,13 @@ fn find_addon_root(env: &WowLuaEnv, addon_name: &str) -> Option<PathBuf> {
 }
 
 /// Run all .lua test files from `<base>/<addon_name>/tests/`.
+/// `has_load_errors` reports Lua errors attributed to this addon during loading.
 pub fn run_addon_tests(
     env: &WowLuaEnv,
     addon_name: &str,
     exec_lua: Option<&str>,
     exec_lua_secure: bool,
+    has_load_errors: bool,
 ) {
     run_exec_lua(env, exec_lua, exec_lua_secure);
     load_test_framework(env);
@@ -113,7 +115,7 @@ pub fn run_addon_tests(
         total_failed += failed;
         flush_console(env);
     }
-    print_summary_and_exit(total_passed, total_failed);
+    print_summary_and_exit(addon_name, total_passed, total_failed, has_load_errors);
 }
 
 fn run_exec_lua(env: &WowLuaEnv, exec_lua: Option<&str>, exec_lua_secure: bool) {
@@ -163,12 +165,20 @@ fn report_test_file_result(env: &WowLuaEnv, path: &PathBuf) -> (u32, u32) {
     }
 }
 
-fn print_summary_and_exit(total_passed: u32, total_failed: u32) {
+fn print_summary_and_exit(
+    addon_name: &str,
+    total_passed: u32,
+    total_failed: u32,
+    has_load_errors: bool,
+) {
     let total = total_passed + total_failed;
     eprintln!(
         "\n{total} tests, \x1b[32m{total_passed} passed\x1b[0m, \x1b[31m{total_failed} failed\x1b[0m"
     );
-    if total_failed > 0 {
+    if has_load_errors {
+        eprintln!("{addon_name}: Lua errors during addon loading");
+    }
+    if total_failed > 0 || has_load_errors {
         std::process::exit(1);
     }
 }
