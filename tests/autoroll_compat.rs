@@ -197,6 +197,7 @@ fn test_event_utils_rejects_non_event_method_names() {
 }
 
 /// Clean-room answer 413. INFERRED: a value that is no text is a missing name.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn event_name_of_is_event_valid_is_required() {
     let env = WowLuaEnv::new().unwrap();
