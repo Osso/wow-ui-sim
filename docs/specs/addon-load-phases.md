@@ -127,7 +127,7 @@ Known gaps of the limits:
 - `src/lua_api/globals/real/source_location.rs` — registers AddSourceLocationExclude and selects a caller file/line from existing Lua call frames.
 - `src/lua_api/frame/methods/button_anchor_hierarchy/hierarchy.rs`, `src/lua_api/frame/methods/core_state/region.rs` — save and return texture source locations.
 - `src/lua_api/state/sim_state.rs`, `src/widget/frame.rs`, `src/widget/frame_defaults.rs`, `src/widget/frame_size.rs` — hold shared exclusions and per-texture source metadata.
-- `src/lua_api/workarounds/temporary/debug_environment_defaults.rs`, `src/lua_api/workarounds/temporary/color_defaults.rs` — publish only existing temporary handlers under the verified names. Evidence: pr46-49-decomp-answers.md, sections R88y.y1, R88n.9.
+- `src/lua_api/workarounds/temporary/debug_environment_defaults.rs` — publishes only existing temporary handlers under the verified names. Evidence: pr46-49-decomp-answers.md, sections R88y.y1, R88n.9.
 - `src/lua_api/state/sim_state.rs` — holds ordered registered follower declarations and the resolved target-to-follower index.
 - `src/lua_api/state.rs` — initializes the registration vector and follower index.
 - `src/lua_api/state/ui_reload.rs` — clears the follower index on UI reload.

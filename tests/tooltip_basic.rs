@@ -112,6 +112,38 @@ fn assert_form_tooltip(env: &WowLuaEnv, slot: i32, id: i32, name: &str) {
     }
 }
 
+/// Classic data splits the color markup of a name into segments; Retail and PTR keep the markup.
+#[test]
+fn color_markup_of_a_shapeshift_name_follows_the_client() {
+    use wow_ui_sim::lua_api::state::ShapeshiftForm;
+    let env = WowLuaEnv::new().unwrap();
+    env.publish_tooltip_getters_for_tests();
+    env.exec("SetCVar('UberTooltips', '0')").unwrap();
+    env.replace_shapeshift_forms(vec![ShapeshiftForm {
+        name: "Plain |cff00ff00Green|r End".into(),
+        texture: String::new(),
+        spell_id: 32223,
+        is_active: false,
+        is_castable: true,
+    }]);
+    let keeps_markup = cfg!(any(feature = "client-retail", feature = "client-ptr"));
+    env.exec(&format!(
+        r#"
+        local line = C_TooltipInfo.GetShapeshift(1).lines[1]
+        local segments = line.leftColorSegments
+        if {keeps_markup} then
+            assert(line.leftText == 'Plain |cff00ff00Green|r End' and segments == nil)
+        else
+            assert(line.leftText == 'Plain Green End' and #segments == 3)
+            assert(segments[1].text == 'Plain ' and segments[3].text == ' End')
+            local color = segments[2].color
+            assert(segments[2].text == 'Green' and color.r == 0 and color.g == 1 and color.b == 0)
+        end
+        "#
+    ))
+    .unwrap();
+}
+
 #[test]
 fn test_adddoubleline_and_numlines() {
     let env = WowLuaEnv::new().unwrap();

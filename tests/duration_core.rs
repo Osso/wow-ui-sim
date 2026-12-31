@@ -739,15 +739,15 @@ fn duration_curve_env() -> WowLuaEnv {
             end
         end
         function AssertDurationCurveColor(value, r, g, b, a)
-            assert(type(value) == 'table' and type(value.GetRGBA) == 'function',
+            assert(type(value) == 'table' and type(value.r) == 'number',
                 'duration color evaluation must return a ColorMixin result')
-            local vr, vg, vb, va = value:GetRGBA()
+            local vr, vg, vb, va = value.r, value.g, value.b, value.a
             assert(vr == r and vg == g and vb == b and va == a, 'unexpected evaluated RGBA')
         end
         function NewDurationColorCurve(maximum)
             local curve = C_CurveUtil.CreateColorCurve()
-            curve:AddPoint(0, CreateColor(0, 0, 1, 0.5))
-            curve:AddPoint(maximum, CreateColor(1, 0.5, 0, 1))
+            curve:AddPoint(0, { r = 0, g = 0, b = 1, a = 0.5 })
+            curve:AddPoint(maximum, { r = 1, g = 0.5, b = 0, a = 1 })
             return curve
         end
         "#,
@@ -870,8 +870,8 @@ fn duration_curve_live_point_reconfiguration_changes_all_queries() {
             local color = NewDurationColorCurve(maximum)
             AssertDurationCurveColor(evaluate(duration, color), 0.5, 0.25, 0.5, 0.75)
             color:ClearPoints()
-            color:AddPoint(0, CreateColor(1, 1, 0, 0))
-            color:AddPoint(maximum, CreateColor(0, 0, 1, 0.5))
+            color:AddPoint(0, { r = 1, g = 1, b = 0, a = 0 })
+            color:AddPoint(maximum, { r = 0, g = 0, b = 1, a = 0.5 })
             AssertDurationCurveColor(evaluate(duration, color), 0.5, 0.5, 0.5, 0.25)
         end
         AssertDurationCurveState()

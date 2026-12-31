@@ -1016,9 +1016,6 @@ mod tooltip_basic;
 #[path = "../tooltip_comparison_consumer.rs"]
 mod tooltip_comparison_consumer;
 
-#[path = "../tooltip_gc_rooting.rs"]
-mod tooltip_gc_rooting;
-
 #[path = "../tooltip_geometry_lane.rs"]
 mod tooltip_geometry_lane;
 

@@ -729,8 +729,7 @@ pub struct ArtifactInfo {
 /// `race_file_string` is the `strupper`-folded suffix the consumer joins onto
 /// `RACE_INFO_` to look up the race description (`raceFileString` =
 /// `"lightforgeddraenei"` → `_G.RACE_INFO_LIGHTFORGEDDRAENEI`). `banner_color`
-/// is RGB in the 0..1 range; the simulator wraps it in `CreateColor` so the
-/// returned table carries the `ColorMixin:GetRGB` method the addon calls.
+/// is RGB in the 0..1 range.
 #[derive(Clone, Debug)]
 pub struct AlliedRaceInfo {
     pub race_id: i64,

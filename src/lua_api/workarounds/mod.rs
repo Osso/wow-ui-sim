@@ -228,7 +228,6 @@ fn apply_core_foundation_catalog_defaults(lua: &mut rilua::Lua) -> crate::Result
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::world_service_defaults::apply_bootstrap(lua)?;
     temporary::click_bindings_defaults::apply_bootstrap(lua)?;
-    temporary::color_defaults::apply_bootstrap(lua)?;
     Ok(())
 }
 

@@ -37,7 +37,6 @@ pub(crate) mod character_select_selected_name;
 pub(crate) mod character_services_defaults;
 pub(crate) mod chat_voice_button_surface;
 pub(crate) mod click_bindings_defaults;
-pub(crate) mod color_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod configuration_warnings_defaults;
 #[cfg(not(feature = "client-wowforever"))]

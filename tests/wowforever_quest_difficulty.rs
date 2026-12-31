@@ -223,7 +223,7 @@ fn load_forever_title_consumer(env: &WowLuaEnv) {
             assert(name == "showQuestDifficultyColor")
             return self.enabled
         end
-        function CreateColor(r, g, b, a)
+        function { r = r, g = g, b = b, a = a }
             assert(r == 0.2 and g == 0.4 and b == 0.6 and a == 1)
             return {WrapTextInColorCode=function(self, text) return "|cff336699" .. text .. "|r" end}
         end

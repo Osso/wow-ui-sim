@@ -106,7 +106,7 @@ fn dispel_texture_cases() -> Vec<(&'static str, String, &'static str)> {
         (
             "colour map",
             format!(
-                "{{style = {STYLE}.PreserveAsset, customDispelColorMap = {{Magic = CreateColor(0, 0, 1, 1), Curse = CreateColor(1, 0, 1, 1)}}}}"
+                "{{style = {STYLE}.PreserveAsset, customDispelColorMap = {{Magic = {{ r = 0, g = 0, b = 1, a = 1 }}, Curse = {{ r = 1, g = 0, b = 1, a = 1 }}}}}}"
             ),
             "- 0.0/0.0/1.0 1.0/0.0/1.0 -",
         ),
@@ -125,7 +125,7 @@ fn dispel_type_textures_follow_options_for_each_aura() {
         r#"
         AuditDispelCurve = C_CurveUtil.CreateColorCurve()
         AuditDispelCurve:SetType(Enum.LuaCurveType.Step)
-        for x = 0, 4 do AuditDispelCurve:AddPoint(x, CreateColor(x / 10, x / 5, 3 * x / 10, 1)) end
+        for x = 0, 4 do AuditDispelCurve:AddPoint(x, { r = x / 10, g = x / 5, b = 3 * x / 10, a = 1 }) end
         function AuditDispelReadout(container)
             local parts = {}
             for _, icon in ipairs({301, 302, 303, 304}) do

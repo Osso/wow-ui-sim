@@ -103,7 +103,7 @@ pub(super) fn assert_item_tooltip_has_name_level_and_slot(
 
 const TOOLTIP_DATA_SHAPE_LUA: &str = r#"
     local function colorShapeOk(color)
-        return color == nil or (type(color) == "table" and type(color.GetRGB) == "function")
+        return color == nil or (type(color) == "table" and type(color.r) == "number")
     end
 
     local function lineShapeOk(line)

@@ -121,7 +121,6 @@ const ASSERTIONS: &str = r#"
         assert(data.lines[3].leftText:find(' remaining', 1, true), 'the time that is left')
         for i=1,3 do
             local color = data.lines[i].leftColor
-            assert(type(color.GetRGB) == 'function')
             assert(color.a == nil, 'D56 supplied-side RGB without alpha')
             local function channels(...)
                 assert(select('#', ...) == 3)
@@ -129,7 +128,7 @@ const ASSERTIONS: &str = r#"
                     assert(type(value) == 'number' and not issecretvalue(value))
                 end
             end
-            channels(color:GetRGB())
+            channels(color.r, color.g, color.b)
         end
         return data
     end

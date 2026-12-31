@@ -972,10 +972,10 @@ fn curve_boolean_colors_select_fresh_copies_without_mutating_inputs() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
         r#"
-        local yes = CreateColor(0.125, 0.25, 0.5, 0.75)
-        local no = CreateColor(0.875, 0.625, 0.375, 0.25)
+        local yes = { r = 0.125, g = 0.25, b = 0.5, a = 0.75 }
+        local no = { r = 0.875, g = 0.625, b = 0.375, a = 0.25 }
         local function rgba(color, r, g, b, a)
-            local cr, cg, cb, ca = color:GetRGBA()
+            local cr, cg, cb, ca = color.r, color.g, color.b, color.a
             assert(cr == r and cg == g and cb == b and ca == a)
         end
         local selectedYes = C_CurveUtil.EvaluateColorFromBoolean(true, yes, no)
@@ -1027,8 +1027,8 @@ fn curve_boolean_selectors_reject_non_boolean_conditions_atomically() {
         local color = C_CurveUtil.EvaluateColorFromBoolean
         local component = C_CurveUtil.EvaluateColorValueFromBoolean
         assert(type(color) == "function" and type(component) == "function")
-        local yes = CreateColor(0.125, 0.25, 0.5, 0.75)
-        local no = CreateColor(0.875, 0.625, 0.375, 0.25)
+        local yes = { r = 0.125, g = 0.25, b = 0.5, a = 0.75 }
+        local no = { r = 0.875, g = 0.625, b = 0.375, a = 0.25 }
         local function reject(condition)
             assert(not pcall(color, condition, yes, no), "color condition must be boolean")
             assert(not pcall(component, condition, 0.25, 0.75), "component condition must be boolean")
@@ -1050,7 +1050,7 @@ fn curve_boolean_colors_validate_both_inputs_atomically() {
         r#"
         local selectColor = C_CurveUtil.EvaluateColorFromBoolean
         assert(type(selectColor) == "function")
-        local valid = CreateColor(0.125, 0.25, 0.5, 0.75)
+        local valid = { r = 0.125, g = 0.25, b = 0.5, a = 0.75 }
         local function reject(invalid)
             local before = {}
             if type(invalid) == "table" then
@@ -1281,8 +1281,8 @@ fn color_curve_get_point_returns_ordered_points_and_missing_nil() {
         local curve = C_CurveUtil.CreateColorCurve()
         -- One-based indexing and missing-index nil are simulator policies.
         assert(one_result(curve:GetPoint(1)) == nil)
-        curve:AddPoint(0.25, CreateColor(0.125, 0.25, 0.5, 0.75))
-        curve:AddPoint(0.75, CreateColor(0.875, 0.5, 0.25, 1))
+        curve:AddPoint(0.25, { r = 0.125, g = 0.25, b = 0.5, a = 0.75 })
+        curve:AddPoint(0.75, { r = 0.875, g = 0.5, b = 0.25, a = 1 })
         local first = one_result(curve:GetPoint(1))
         local second = one_result(curve:GetPoint(2))
         assert(first.x == 0.25 and second.x == 0.75)
@@ -1302,8 +1302,8 @@ fn color_curve_get_point_returns_independent_point_and_color_snapshots() {
     env.exec(
         r#"
         local curve = C_CurveUtil.CreateColorCurve()
-        curve:AddPoint(0.25, CreateColor(0.125, 0.25, 0.5, 0.75))
-        curve:AddPoint(0.75, CreateColor(0.875, 0.5, 0.25, 1))
+        curve:AddPoint(0.25, { r = 0.125, g = 0.25, b = 0.5, a = 0.75 })
+        curve:AddPoint(0.75, { r = 0.875, g = 0.5, b = 0.25, a = 1 })
         local first = curve:GetPoint(1)
         local other = curve:GetPoint(1)
         -- Fresh output is a simulator policy, not native identity proof.
@@ -1317,7 +1317,7 @@ fn color_curve_get_point_returns_independent_point_and_color_snapshots() {
         assert(later.x == 0.25)
         assert(later.y.r == 0.125 and later.y.g == 0.25)
         assert(later.y.b == 0.5 and later.y.a == 0.75)
-        local r, g, b, a = curve:Evaluate(0.5):GetRGBA()
+        local r, g, b, a = curve:EvaluateUnpacked(0.5)
         assert(r == 0.5 and g == 0.375 and b == 0.375 and a == 0.875)
         "#,
     )
@@ -1330,8 +1330,8 @@ fn color_curve_get_point_copy_survives_original_clear() {
     env.exec(
         r#"
         local curve = C_CurveUtil.CreateColorCurve()
-        curve:AddPoint(0.25, CreateColor(0.125, 0.25, 0.5, 0.75))
-        curve:AddPoint(0.75, CreateColor(0.875, 0.5, 0.25, 1))
+        curve:AddPoint(0.25, { r = 0.125, g = 0.25, b = 0.5, a = 0.75 })
+        curve:AddPoint(0.75, { r = 0.875, g = 0.5, b = 0.25, a = 1 })
         local copy = curve:Copy()
         curve:ClearPoints()
         assert(curve:GetPoint(1) == nil and curve:GetPoint(2) == nil)
@@ -1341,7 +1341,7 @@ fn color_curve_get_point_copy_survives_original_clear() {
         assert(first.y.b == 0.5 and first.y.a == 0.75)
         assert(second.y.r == 0.875 and second.y.g == 0.5)
         assert(second.y.b == 0.25 and second.y.a == 1)
-        curve:AddPoint(0.5, CreateColor(1, 0, 0, 1))
+        curve:AddPoint(0.5, { r = 1, g = 0, b = 0, a = 1 })
         assert(copy:GetPoint(1).x == 0.25 and copy:GetPoint(2).x == 0.75)
         assert(curve:GetPoint(1).x == 0.5 and curve:GetPoint(2) == nil)
         "#,
@@ -1363,8 +1363,8 @@ fn color_curve_get_points_returns_one_ordered_collection() {
         local curve = C_CurveUtil.CreateColorCurve()
         assert(next(one_table(curve:GetPoints())) == nil)
         -- Insertion order is a simulator policy, not native ordering proof.
-        curve:AddPoint(0.75, CreateColor(0.875, 0.5, 0.25, 1))
-        curve:AddPoint(0.25, CreateColor(0.125, 0.25, 0.5, 0.75))
+        curve:AddPoint(0.75, { r = 0.875, g = 0.5, b = 0.25, a = 1 })
+        curve:AddPoint(0.25, { r = 0.125, g = 0.25, b = 0.5, a = 0.75 })
         local points = one_table(curve:GetPoints())
         assert(#points == 2 and points[3] == nil)
         assert(points[1].x == 0.75 and points[2].x == 0.25)
@@ -1383,15 +1383,15 @@ fn color_curve_get_points_isolates_collection_point_and_color_mutation() {
     env.exec(
         r#"
         local curve = C_CurveUtil.CreateColorCurve()
-        curve:AddPoint(0.25, CreateColor(0.125, 0.25, 0.5, 0.75))
-        curve:AddPoint(0.75, CreateColor(0.875, 0.5, 0.25, 1))
+        curve:AddPoint(0.25, { r = 0.125, g = 0.25, b = 0.5, a = 0.75 })
+        curve:AddPoint(0.75, { r = 0.875, g = 0.5, b = 0.25, a = 1 })
         local points, other = curve:GetPoints(), curve:GetPoints()
         -- Fresh output snapshots are a simulator policy.
         points[1].x = 9
         points[1].y.r, points[1].y.g = 1, 1
         points[1].y.b, points[1].y.a = 1, 0
         points[2] = nil
-        points[3] = {x=10, y=CreateColor(1, 1, 1, 1)}
+        points[3] = {x=10, y={ r = 1, g = 1, b = 1, a = 1 }}
         local later = curve:GetPoints()
         for _, snapshot in ipairs({other, later}) do
             assert(#snapshot == 2 and snapshot[3] == nil)
@@ -1399,7 +1399,7 @@ fn color_curve_get_points_isolates_collection_point_and_color_mutation() {
             assert(snapshot[1].y.r == 0.125 and snapshot[1].y.g == 0.25)
             assert(snapshot[1].y.b == 0.5 and snapshot[1].y.a == 0.75)
         end
-        local r, g, b, a = curve:Evaluate(0.5):GetRGBA()
+        local r, g, b, a = curve:EvaluateUnpacked(0.5)
         assert(r == 0.5 and g == 0.375 and b == 0.375 and a == 0.875)
         "#,
     )
@@ -1412,17 +1412,17 @@ fn color_curve_get_points_snapshots_survive_copy_clear_and_reuse() {
     env.exec(
         r#"
         local curve = C_CurveUtil.CreateColorCurve()
-        curve:AddPoint(0.25, CreateColor(0.125, 0.25, 0.5, 0.75))
+        curve:AddPoint(0.25, { r = 0.125, g = 0.25, b = 0.5, a = 0.75 })
         local copy = curve:Copy()
         local snapshot = curve:GetPoints()
         curve:ClearPoints()
         assert(next(curve:GetPoints()) == nil)
-        curve:AddPoint(0.75, CreateColor(1, 0, 0, 1))
+        curve:AddPoint(0.75, { r = 1, g = 0, b = 0, a = 1 })
         local copied = copy:GetPoints()
         assert(#copied == 1 and copied[1].x == 0.25)
         copy:ClearPoints()
         assert(next(copy:GetPoints()) == nil)
-        copy:AddPoint(0.5, CreateColor(0, 1, 0, 1))
+        copy:AddPoint(0.5, { r = 0, g = 1, b = 0, a = 1 })
         for _, points in ipairs({snapshot, copied}) do
             assert(#points == 1 and points[1].x == 0.25)
             assert(points[1].y.r == 0.125 and points[1].y.g == 0.25)
@@ -1446,7 +1446,7 @@ fn color_curve_remove_point_compacts_first_middle_and_last() {
         for removed = 1, 3 do
             local curve = C_CurveUtil.CreateColorCurve()
             for index = 1, 3 do
-                curve:AddPoint(index / 4, CreateColor(index / 4, 0.5, 0.75, 1))
+                curve:AddPoint(index / 4, { r = index / 4, g = 0.5, b = 0.75, a = 1 })
             end
             assert(select('#', curve:RemovePoint(removed)) == 0)
             assert(curve:GetPointCount() == 2)
@@ -1456,7 +1456,7 @@ fn color_curve_remove_point_compacts_first_middle_and_last() {
             for original = 1, 3 do
                 if original ~= removed then
                     assert(points[remaining].x == original / 4)
-                    local r, g, b, a = points[remaining].y:GetRGBA()
+                    local r, g, b, a = points[remaining].y.r, points[remaining].y.g, points[remaining].y.b, points[remaining].y.a
                     assert(r == original / 4 and g == 0.5 and b == 0.75 and a == 1)
                     remaining = remaining + 1
                 end
@@ -1473,7 +1473,7 @@ fn color_curve_remove_point_last_leaves_empty_curve() {
     env.exec(
         r#"
         local curve = C_CurveUtil.CreateColorCurve()
-        curve:AddPoint(0.25, CreateColor(0.5, 0.25, 0.75, 1))
+        curve:AddPoint(0.25, { r = 0.5, g = 0.25, b = 0.75, a = 1 })
         assert(select('#', curve:RemovePoint(1)) == 0)
         assert(curve:GetPointCount() == 0)
         assert(next(curve:GetPoints()) == nil)
@@ -1489,15 +1489,15 @@ fn color_curve_remove_point_updates_evaluation_independently_of_copy() {
     env.exec(
         r#"
         local curve = C_CurveUtil.CreateColorCurve()
-        curve:AddPoint(0, CreateColor(0, 0, 0, 0))
-        curve:AddPoint(0.5, CreateColor(1, 0, 1, 0))
-        curve:AddPoint(1, CreateColor(1, 1, 1, 1))
+        curve:AddPoint(0, { r = 0, g = 0, b = 0, a = 0 })
+        curve:AddPoint(0.5, { r = 1, g = 0, b = 1, a = 0 })
+        curve:AddPoint(1, { r = 1, g = 1, b = 1, a = 1 })
         local copy = curve:Copy()
         assert(select('#', curve:RemovePoint(2)) == 0)
-        local r, g, b, a = curve:Evaluate(0.5):GetRGBA()
+        local r, g, b, a = curve:EvaluateUnpacked(0.5)
         assert(r == 0.5 and g == 0.5 and b == 0.5 and a == 0.5)
         assert(copy:GetPointCount() == 3 and copy:GetPoint(2).x == 0.5)
-        r, g, b, a = copy:Evaluate(0.5):GetRGBA()
+        r, g, b, a = copy:EvaluateUnpacked(0.5)
         assert(r == 1 and g == 0 and b == 1 and a == 0)
         assert(select('#', copy:RemovePoint(1)) == 0)
         assert(curve:GetPointCount() == 2 and curve:GetPoint(1).x == 0)
@@ -1513,18 +1513,18 @@ fn color_curve_set_points_replaces_and_empty_clears() {
     env.exec(
         r#"
         local curve = C_CurveUtil.CreateColorCurve()
-        curve:AddPoint(9, CreateColor(1, 1, 1, 1))
+        curve:AddPoint(9, { r = 1, g = 1, b = 1, a = 1 })
         -- Stored input order is a simulator valid-input policy.
         assert(select('#', curve:SetPoints({
-            {x=0.75, y=CreateColor(0.875, 0.5, 0.25, 1)},
-            {x=0.25, y=CreateColor(0.125, 0.25, 0.5, 0.75)},
+            {x=0.75, y={ r = 0.875, g = 0.5, b = 0.25, a = 1 }},
+            {x=0.25, y={ r = 0.125, g = 0.25, b = 0.5, a = 0.75 }},
         })) == 0)
         local points = curve:GetPoints()
         assert(curve:GetPointCount() == 2 and #points == 2)
         assert(points[1].x == 0.75 and points[2].x == 0.25)
-        local r, g, b, a = points[1].y:GetRGBA()
+        local r, g, b, a = points[1].y.r, points[1].y.g, points[1].y.b, points[1].y.a
         assert(r == 0.875 and g == 0.5 and b == 0.25 and a == 1)
-        r, g, b, a = points[2].y:GetRGBA()
+        r, g, b, a = points[2].y.r, points[2].y.g, points[2].y.b, points[2].y.a
         assert(r == 0.125 and g == 0.25 and b == 0.5 and a == 0.75)
         assert(select('#', curve:SetPoints({})) == 0)
         assert(curve:GetPointCount() == 0 and next(curve:GetPoints()) == nil)
@@ -1540,22 +1540,22 @@ fn color_curve_set_points_copies_input_array_records_and_colors() {
     env.exec(
         r#"
         local curve = C_CurveUtil.CreateColorCurve()
-        local first = {x=0.25, y=CreateColor(0.125, 0.25, 0.5, 0.75)}
+        local first = {x=0.25, y={ r = 0.125, g = 0.25, b = 0.5, a = 0.75 }}
         local color = first.y
-        local input = {first, {x=0.75, y=CreateColor(0.875, 0.5, 0.25, 1)}}
+        local input = {first, {x=0.75, y={ r = 0.875, g = 0.5, b = 0.25, a = 1 }}}
         assert(select('#', curve:SetPoints(input)) == 0)
         -- Input copying is a simulator valid-input policy, not native proof.
         first.x = 9
         color.r, color.g, color.b, color.a = 1, 1, 1, 0
-        first.y = CreateColor(0, 0, 0, 0)
+        first.y = { r = 0, g = 0, b = 0, a = 0 }
         input[1], input[2] = nil, nil
-        input[3] = {x=10, y=CreateColor(1, 1, 1, 1)}
+        input[3] = {x=10, y={ r = 1, g = 1, b = 1, a = 1 }}
         local points = curve:GetPoints()
         assert(#points == 2 and points[3] == nil)
         assert(points[1].x == 0.25 and points[2].x == 0.75)
-        local r, g, b, a = points[1].y:GetRGBA()
+        local r, g, b, a = points[1].y.r, points[1].y.g, points[1].y.b, points[1].y.a
         assert(r == 0.125 and g == 0.25 and b == 0.5 and a == 0.75)
-        r, g, b, a = curve:Evaluate(0.5):GetRGBA()
+        r, g, b, a = curve:EvaluateUnpacked(0.5)
         assert(r == 0.5 and g == 0.375 and b == 0.375 and a == 0.875)
         "#,
     )
@@ -1568,12 +1568,12 @@ fn color_curve_set_points_keeps_copy_replacements_independent() {
     env.exec(
         r#"
         local curve = C_CurveUtil.CreateColorCurve()
-        assert(select('#', curve:SetPoints({{x=0.25, y=CreateColor(1, 0, 0, 1)}})) == 0)
+        assert(select('#', curve:SetPoints({{x=0.25, y={ r = 1, g = 0, b = 0, a = 1 }}})) == 0)
         local copy = curve:Copy()
-        assert(select('#', curve:SetPoints({{x=0.5, y=CreateColor(0, 1, 0, 1)}})) == 0)
+        assert(select('#', curve:SetPoints({{x=0.5, y={ r = 0, g = 1, b = 0, a = 1 }}})) == 0)
         assert(copy:GetPointCount() == 1 and copy:GetPoint(1).x == 0.25)
         assert(copy:Evaluate(0.25).r == 1 and copy:Evaluate(0.25).g == 0)
-        assert(select('#', copy:SetPoints({{x=0.75, y=CreateColor(0, 0, 1, 0.5)}})) == 0)
+        assert(select('#', copy:SetPoints({{x=0.75, y={ r = 0, g = 0, b = 1, a = 0.5 }}})) == 0)
         assert(curve:GetPointCount() == 1 and curve:GetPoint(1).x == 0.5)
         assert(curve:Evaluate(0.5).g == 1 and curve:Evaluate(0.5).b == 0)
         assert(copy:GetPoint(1).x == 0.75 and copy:Evaluate(0.75).b == 1)
@@ -1606,7 +1606,7 @@ fn color_curve_evaluate_unpacked_single_point() {
     env.exec(
         r#"
         local curve = C_CurveUtil.CreateColorCurve()
-        curve:AddPoint(0.375, CreateColor(0.125, 0.25, 0.5, 0.875))
+        curve:AddPoint(0.375, { r = 0.125, g = 0.25, b = 0.5, a = 0.875 })
         assert(select('#', curve:EvaluateUnpacked(0.375)) == 4)
         local r, g, b, a = curve:EvaluateUnpacked(0.375)
         assert(type(r) == 'number' and type(g) == 'number')
@@ -1625,8 +1625,8 @@ fn color_curve_evaluate_unpacked_linear_interior() {
         r#"
         local curve = C_CurveUtil.CreateColorCurve()
         curve:SetType(Enum.LuaCurveType.Linear)
-        curve:AddPoint(0.25, CreateColor(0.125, 0.25, 0.5, 0.875))
-        curve:AddPoint(0.75, CreateColor(0.625, 0.75, 0.25, 0.5))
+        curve:AddPoint(0.25, { r = 0.125, g = 0.25, b = 0.5, a = 0.875 })
+        curve:AddPoint(0.75, { r = 0.625, g = 0.75, b = 0.25, a = 0.5 })
         assert(select('#', curve:EvaluateUnpacked(0.375)) == 4)
         local r, g, b, a = curve:EvaluateUnpacked(0.375)
         assert(type(r) == 'number' and type(g) == 'number')
@@ -1645,8 +1645,8 @@ fn color_curve_evaluate_unpacked_step_interior() {
         r#"
         local curve = C_CurveUtil.CreateColorCurve()
         curve:SetType(Enum.LuaCurveType.Step)
-        curve:AddPoint(0.25, CreateColor(0.125, 0.25, 0.5, 0.875))
-        curve:AddPoint(0.75, CreateColor(0.625, 0.75, 0.25, 0.5))
+        curve:AddPoint(0.25, { r = 0.125, g = 0.25, b = 0.5, a = 0.875 })
+        curve:AddPoint(0.75, { r = 0.625, g = 0.75, b = 0.25, a = 0.5 })
         assert(select('#', curve:EvaluateUnpacked(0.375)) == 4)
         local r, g, b, a = curve:EvaluateUnpacked(0.375)
         assert(type(r) == 'number' and type(g) == 'number')
@@ -1684,20 +1684,20 @@ fn curve_objects_keep_native_identity_through_securecopy() {
         scalar:AddPoint(0, 10)
         scalar:AddPoint(1, 20)
         local color = C_CurveUtil.CreateColorCurve()
-        color:AddPoint(0, CreateColor(1, 0, 0, 0.2))
-        color:AddPoint(1, CreateColor(0, 0, 1, 1))
+        color:AddPoint(0, { r = 1, g = 0, b = 0, a = 0.2 })
+        color:AddPoint(1, { r = 0, g = 0, b = 1, a = 1 })
         local options = {scalar=scalar, textColor={curve=color}}
         local copied = securecopy(options)
         assert(copied ~= options and copied.textColor ~= options.textColor)
         assert(copied.scalar == scalar and copied.textColor.curve == color)
         assert(copied.scalar:Evaluate(0.5) == 15)
-        local r,g,b,a = copied.textColor.curve:Evaluate(0.5):GetRGBA()
+        local r,g,b,a = copied.textColor.curve:EvaluateUnpacked(0.5)
         assert(r == 0.5 and g == 0 and b == 0.5 and math.abs(a - 0.6) < 0.00001)
         local independent = color:Copy()
         assert(independent ~= color and type(independent) == 'userdata')
         color:ClearPoints()
         assert(independent:GetPointCount() == 2 and color:GetPointCount() == 0)
-        r,g,b,a = independent:Evaluate(0.5):GetRGBA()
+        r,g,b,a = independent:EvaluateUnpacked(0.5)
         assert(r == 0.5 and b == 0.5 and math.abs(a - 0.6) < 0.00001)
         assert(not pcall(C_AuraContainerUtil.ProcessCustomAuraButtonDurationTextOptions,
             {textColor={curve={Evaluate=function() end, Copy=function() end}}}))
@@ -1712,7 +1712,7 @@ fn color_curve_copy_returns_userdata() {
     env.exec(
         r#"
         local function assert_color(curve, r, g, b, a)
-            local actualR, actualG, actualB, actualA = curve:Evaluate(0.5):GetRGBA()
+            local actualR, actualG, actualB, actualA = curve:EvaluateUnpacked(0.5)
             assert(actualR == r and actualG == g and actualB == b and actualA == a,
                 'unexpected copied color channels')
         end
@@ -1722,9 +1722,9 @@ fn color_curve_copy_returns_userdata() {
         end
         local source = C_CurveUtil.CreateColorCurve()
         assert(source:GetPointCount() == 0)
-        source:AddPoint(0, CreateColor(1, 0, 0, 0.25))
+        source:AddPoint(0, { r = 1, g = 0, b = 0, a = 0.25 })
         assert(source:GetPointCount() == 1)
-        source:AddPoint(1, CreateColor(0, 0, 1, 0.75))
+        source:AddPoint(1, { r = 0, g = 0, b = 1, a = 0.75 })
         assert(source:GetPointCount() == 2)
         source:SetType(Enum.LuaCurveType.Step)
         local copy = one_result(source:Copy())
@@ -1745,9 +1745,9 @@ fn color_curve_copy_returns_userdata() {
         source:ClearPoints()
         assert(source:GetPointCount() == 0 and copy:GetPointCount() == 2)
         assert_color(copy, 0.5, 0, 0.5, 0.5)
-        source:AddPoint(0, CreateColor(0, 1, 0, 0.5))
+        source:AddPoint(0, { r = 0, g = 1, b = 0, a = 0.5 })
         assert(source:GetPointCount() == 1)
-        source:AddPoint(1, CreateColor(1, 1, 0, 1))
+        source:AddPoint(1, { r = 1, g = 1, b = 0, a = 1 })
         assert(source:GetPointCount() == 2)
         source:SetType(Enum.LuaCurveType.Linear)
         assert_color(source, 0.5, 1, 0, 0.75)
@@ -1756,9 +1756,9 @@ fn color_curve_copy_returns_userdata() {
         copy:ClearPoints()
         assert(copy:GetPointCount() == 0 and source:GetPointCount() == 2)
         assert_color(source, 0.5, 1, 0, 0.75)
-        copy:AddPoint(0, CreateColor(1, 0, 1, 0))
+        copy:AddPoint(0, { r = 1, g = 0, b = 1, a = 0 })
         assert(copy:GetPointCount() == 1)
-        copy:AddPoint(1, CreateColor(0, 1, 1, 0.5))
+        copy:AddPoint(1, { r = 0, g = 1, b = 1, a = 0.5 })
         assert(copy:GetPointCount() == 2)
         assert_color(copy, 0.5, 0.5, 1, 0.25)
         assert_color(source, 0.5, 1, 0, 0.75)

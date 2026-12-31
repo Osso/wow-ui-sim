@@ -4,7 +4,7 @@
 //! match data and no 3D camera, so this is also their result with the supplied spectating flag
 //! (INFERRED). `checked` reads the documented arguments, so a wrong one still raises.
 use crate::c_api::helpers::{checked, push_false, push_nil, register_methods};
-use crate::lua_api::methods::{borrow_state, call_function_state};
+use crate::lua_api::methods::borrow_state;
 #[cfg(modern_retail_api)]
 use crate::lua_api::methods::{create_table, table_set_static};
 use crate::lua_bridge::FromStack;
@@ -175,8 +175,7 @@ fn num_players(state: &mut LuaState) -> LuaResult<u32> {
 /// INFERRED: a missing team has the zero color, as `GetTeamColorByUnit` on Forever.
 fn team_color(state: &mut LuaState) -> LuaResult<u32> {
     f64::from_stack(state, 1)?;
-    let factory = crate::c_api::global_val(state, "CreateColor");
-    let color = call_function_state(state, factory, &[Val::Num(0.0); 4])?;
+    let color = crate::c_api::c_ui_color::new_color(state, [0.0; 4]);
     state.push(color);
     Ok(1)
 }

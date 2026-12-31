@@ -44,8 +44,8 @@ fn seeded_env() -> WowLuaEnv {
     env.exec(
         r#"
         DispelCurve = C_CurveUtil.CreateColorCurve()
-        DispelCurve:AddPoint(0, CreateColor(0, 0, 0, 1))
-        DispelCurve:AddPoint(1, CreateColor(0.2, 0.6, 1, 1))
+        DispelCurve:AddPoint(0, { r = 0, g = 0, b = 0, a = 1 })
+        DispelCurve:AddPoint(1, { r = 0.2, g = 0.6, b = 1, a = 1 })
         AccessCalls = {
             function() return C_UnitAuras.GetAuraDataByAuraInstanceID('player', 71) end,
             function() return C_UnitAuras.GetAuraDataByIndex('player', 1, 'HELPFUL') end,

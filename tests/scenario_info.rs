@@ -47,11 +47,11 @@ fn scenario_display_info_wraps_theme_color_only_inside_themed_scenario() {
     env.exec(
         r#"
         local info = C_ScenarioInfo.GetDisplayInfo()
-        local r, g, b = info.themeColor:GetRGB()
+        local r, g, b = info.themeColor.r, info.themeColor.g, info.themeColor.b
         assert(r == 0.25 and g == 0.5 and b == 1.0)
         "#,
     )
-    .expect("theme color is a ColorMixin");
+    .expect("the theme color has its channels");
     env.state().borrow_mut().scenario.in_scenario = false;
     env.exec("assert(select('#', C_ScenarioInfo.GetDisplayInfo()) == 0)")
         .expect("leaving the scenario drops display info");

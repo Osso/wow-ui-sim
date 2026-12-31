@@ -53,7 +53,7 @@ fn seed_artifact(env: &WowLuaEnv) {
 }
 
 #[test]
-fn artifact_art_survives_collection_in_each_color_callback() {
+fn artifact_art_has_three_colors() {
     let env = WowLuaEnv::new().expect("env");
     seed_artifact(&env);
     {
@@ -63,19 +63,12 @@ fn artifact_art_survives_collection_in_each_color_callback() {
     }
     env.exec(
         r#"
-        local original = CreateColor
-        local calls = 0
-        CreateColor = function(...)
-            calls = calls + 1
-            collectgarbage('collect')
-            return original(...)
-        end
         local art = C_ArtifactUI.GetArtifactArtInfo()
-        assert(calls == 3)
         assert(art.textureKit == 'audit-kit' and art.titleName == 'Audit Artifact')
         for _, color in ipairs({art.titleColor, art.barConnectedColor, art.barDisconnectedColor}) do
-            assert(type(color.GetRGBA) == 'function')
-            assert(select('#', color:GetRGBA()) == 4)
+            for _, channel in ipairs({'r', 'g', 'b', 'a'}) do
+                assert(type(color[channel]) == 'number', channel)
+            end
         end
     "#,
     )

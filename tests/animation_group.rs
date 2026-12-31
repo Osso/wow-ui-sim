@@ -721,8 +721,8 @@ fn the_effects_of_a_hidden_owner_ask_for_no_redraw() {
         end
         add("Translation"):SetOffset(10, 0)
         local color = add("VertexColor")
-        color:SetStartColor(CreateColor(1, 1, 1, 1))
-        color:SetEndColor(CreateColor(0, 0, 0, 1))
+        color:SetStartColor({ r = 1, g = 1, b = 1, a = 1 })
+        color:SetEndColor({ r = 0, g = 0, b = 0, a = 1 })
         local book = add("FlipBook")
         book:SetFlipBookRows(1)
         book:SetFlipBookColumns(4)

@@ -79,7 +79,8 @@ fn append_color_record(
     mixin: GcRef<Table>,
     row: &GlobalColorRow,
 ) -> LuaResult<()> {
-    let color = build_color(state, mixin, row.packed_color)?;
+    let channels = channels_from_packed_color(row.packed_color).map(Val::Num);
+    let color = color_with_members(state, Some(mixin), channels);
     state.push(color);
 
     let record_ref = state.gc.alloc_table(Table::with_sizes(0, 2));
@@ -92,20 +93,32 @@ fn append_color_record(
     Ok(())
 }
 
-fn build_color(state: &mut LuaState, mixin: GcRef<Table>, packed_color: u32) -> LuaResult<Val> {
+/// A color object that a native function returns: the members of the stock `ColorMixin` and
+/// the channels. VERIFIED (clean-room Q5): there is no native `CreateColor`. Wrath has no
+/// `ColorMixin`: there the object has the channels only.
+pub(crate) fn new_color(state: &mut LuaState, rgba: [f64; 4]) -> Val {
+    new_color_from_values(state, rgba.map(Val::Num))
+}
+
+/// `new_color` for channels that can be secret values.
+pub(crate) fn new_color_from_values(state: &mut LuaState, rgba: [Val; 4]) -> Val {
+    let mixin = find_color_mixin(state).ok();
+    color_with_members(state, mixin, rgba)
+}
+
+fn color_with_members(state: &mut LuaState, mixin: Option<GcRef<Table>>, rgba: [Val; 4]) -> Val {
     let color_ref = state.gc.alloc_table(Table::new());
     let color = Val::Table(color_ref);
     let stack_top = state.top;
     state.push(color);
-    copy_mixin_members(state, mixin, color_ref)?;
-
-    let [red, green, blue, alpha] = channels_from_packed_color(packed_color);
-    table_set_static(state, color, "r", Val::Num(red));
-    table_set_static(state, color, "g", Val::Num(green));
-    table_set_static(state, color, "b", Val::Num(blue));
-    table_set_static(state, color, "a", Val::Num(alpha));
+    if let Some(mixin) = mixin {
+        copy_mixin_members(state, mixin, color_ref).expect("a new table takes the members");
+    }
+    for (name, channel) in ["r", "g", "b", "a"].into_iter().zip(rgba) {
+        table_set_static(state, color, name, channel);
+    }
     state.top = stack_top;
-    Ok(color)
+    color
 }
 
 pub(crate) fn copy_mixin_members(
@@ -231,8 +244,7 @@ fn append_forever_color(
     tag: &str,
     rgba: [f64; 4],
 ) -> LuaResult<()> {
-    let factory = crate::c_api::global_val(state, "CreateColor");
-    let color = crate::lua_api::methods::call_function_state(state, factory, &rgba.map(Val::Num))?;
+    let color = new_color(state, rgba);
     state.push(color);
     let record = Val::Table(state.gc.alloc_table(Table::with_sizes(0, 2)));
     state.push(record);

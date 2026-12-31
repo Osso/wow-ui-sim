@@ -67,8 +67,8 @@ fn test_c_tooltip_info_get_unit_returns_player_and_target_tooltips() {
                 return math.abs(a - b) <= 0.01
             end
 
-            local pr, pg, pb = playerNameLine.leftColor:GetRGB()
-            local tr, tg, tb = targetNameLine.leftColor:GetRGB()
+            local pr, pg, pb = playerNameLine.leftColor.r, playerNameLine.leftColor.g, playerNameLine.leftColor.b
+            local tr, tg, tb = targetNameLine.leftColor.r, targetNameLine.leftColor.g, targetNameLine.leftColor.b
 
             return playerTooltip
                 and playerTooltip.type == Enum.TooltipDataType.Unit

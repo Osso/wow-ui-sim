@@ -47,7 +47,7 @@ const ASSERTIONS: &str = r#"
     end
     function ITRGB(value)
         if type(value) ~= 'table' and type(value) ~= 'userdata' then return nil end
-        if type(value.GetRGB) ~= 'function' then return nil end
+        if type(value.r) ~= 'number' then return nil end
         assert(value.a == nil, 'D56 publishes RGB without alpha')
         local function channels(...)
             assert(select('#', ...) == 3)
@@ -55,7 +55,7 @@ const ASSERTIONS: &str = r#"
             for i=1,3 do assert(type(result[i]) == 'number') end
             return result
         end
-        return channels(value:GetRGB())
+        return channels(value.r, value.g, value.b)
     end
     function ITEqual(a,b)
         local ac,bc = ITRGB(a),ITRGB(b)
@@ -429,22 +429,6 @@ fn secret_probe(script: &str) {
         before,
         "root identity/allocation/secrecy retained"
     );
-}
-
-#[test]
-fn tooltip_item_payload_survives_collection_during_color_callback() {
-    let env = seeded_env();
-    env.exec(
-        r#"
-        local createColor = CreateColor
-        CreateColor = function(...)
-            collectgarbage('collect')
-            return createColor(...)
-        end
-        "#,
-    )
-    .unwrap();
-    probe(&env, "ITCheck(571,211995); ITCheck(604,211995,nil,1,80)");
 }
 
 #[test]

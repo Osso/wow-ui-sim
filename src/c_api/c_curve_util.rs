@@ -4,6 +4,7 @@ const CURVES_LUA: &str = include_str!("c_curve_util/bootstrap.lua");
 
 #[cfg(feature = "boolean-color-selection")]
 const BOOLEAN_SELECTION_LUA: &str = r#"
+local newColor = ...
 local channels = {'r', 'g', 'b', 'a'}
 
 local function require_color(value)
@@ -25,7 +26,7 @@ function C_CurveUtil.EvaluateColorFromBoolean(condition, valueIfTrue, valueIfFal
     require_color(valueIfTrue)
     require_color(valueIfFalse)
     local value = select_boolean_value(condition, valueIfTrue, valueIfFalse)
-    return CreateColor(value.r, value.g, value.b, value.a)
+    return newColor(value.r, value.g, value.b, value.a)
 end
 
 function C_CurveUtil.EvaluateColorValueFromBoolean(condition, valueIfTrue, valueIfFalse)
@@ -41,15 +42,21 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
     let install = lua.load_bytes(CURVES_LUA.as_bytes(), "@curve-util-bootstrap")?;
     let state = lua.state_mut();
     let is_forever = cfg!(feature = "client-wowforever");
+    let new_color = host_function(state, "CurveUtil.NewColor", new_curve_color);
     let arguments = [
         host_function(state, "CurveUtil.ReadInput", read_curve_input),
         host_function(state, "CurveUtil.WrapOutput", wrap_curve_output),
         host_function(state, "CurveUtil.ReadNumber", read_curve_number),
+        new_color,
         rilua::Val::Bool(is_forever),
     ];
     lua.call_function(&install, &arguments)?;
     #[cfg(feature = "boolean-color-selection")]
-    lua.exec(BOOLEAN_SELECTION_LUA)?;
+    {
+        let install =
+            lua.load_bytes(BOOLEAN_SELECTION_LUA.as_bytes(), "@boolean-color-selection")?;
+        lua.call_function(&install, &[new_color])?;
+    }
     Ok(())
 }
 
@@ -81,6 +88,13 @@ fn read_curve_input(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<
 fn wrap_curve_output(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<u32> {
     let value = rilua::table_security::wrap_secret(state, crate::lua_bridge::stack_val(state, 1))?;
     state.push(value);
+    Ok(1)
+}
+
+fn new_curve_color(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<u32> {
+    let rgba = [1, 2, 3, 4].map(|index| crate::lua_bridge::stack_val(state, index));
+    let color = super::c_ui_color::new_color_from_values(state, rgba);
+    state.push(color);
     Ok(1)
 }
 

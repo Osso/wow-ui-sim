@@ -72,7 +72,7 @@ const ASSERTIONS: &str = r#"
     end
     function ATRGB(color)
         if type(color) ~= 'table' and type(color) ~= 'userdata' then return nil end
-        if type(color.GetRGB) ~= 'function' then return nil end
+        if type(color.r) ~= 'number' then return nil end
         assert(color.a == nil, 'D56 publishes RGB without alpha')
         local function channels(...)
             assert(select('#', ...) == 3, 'RGB arity')
@@ -82,7 +82,7 @@ const ASSERTIONS: &str = r#"
             end
             return result
         end
-        return channels(color:GetRGB())
+        return channels(color.r, color.g, color.b)
     end
     function ATEqual(left, right)
         local lc, rc = ATRGB(left), ATRGB(right)

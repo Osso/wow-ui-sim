@@ -13,13 +13,13 @@
 //!   `AlliedRacesFrameMixin:RacialAbilitiesData` short-circuits on nil and
 //!   otherwise iterates with `ipairs`.
 //!
-//! `bannerColor` is wrapped in `CreateColor` so the returned table carries
+//! `bannerColor` is a color object so the returned table carries
 //! the `ColorMixin:GetRGB` method the addon calls.
 
 use crate::c_api::helpers::ensure_namespace;
 use crate::lua_api::methods::{
-    borrow_state, call_function_state, create_string, create_table, create_table_with_fields,
-    table_set_num, table_set_static,
+    borrow_state, create_string, create_table, create_table_with_fields, table_set_num,
+    table_set_static,
 };
 use crate::lua_api::state::{AlliedRaceInfo, AlliedRaceRacialAbility};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
@@ -132,31 +132,5 @@ where
 }
 
 pub(crate) fn create_color_mixin(state: &mut LuaState, r: f64, g: f64, b: f64) -> Val {
-    let create_color_key = state.gc.intern_string(b"CreateColor");
-    let create_color = state
-        .gc
-        .tables
-        .get(state.global)
-        .map(|globals| globals.get_str(create_color_key, &state.gc.string_arena))
-        .unwrap_or(Val::Nil);
-    match call_function_state(
-        state,
-        create_color,
-        &[Val::Num(r), Val::Num(g), Val::Num(b), Val::Num(1.0)],
-    ) {
-        Ok(color) => color,
-        Err(_) => fallback_color_table(state, r, g, b),
-    }
-}
-
-fn fallback_color_table(state: &mut LuaState, r: f64, g: f64, b: f64) -> Val {
-    create_table_with_fields(
-        state,
-        &[
-            ("r", Val::Num(r)),
-            ("g", Val::Num(g)),
-            ("b", Val::Num(b)),
-            ("a", Val::Num(1.0)),
-        ],
-    )
+    super::c_ui_color::new_color(state, [r, g, b, 1.0])
 }
