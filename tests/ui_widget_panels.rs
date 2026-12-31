@@ -346,12 +346,17 @@ const CASES: &[Case] = &[
     ),
     case(
         "PreyHuntProgress",
-        "w.StateTexture:GetAtlas():lower() .. '/' .. w.tooltip",
+        "(w.StateTexture:GetAtlas() or 'no icon'):lower() .. '/' .. w.tooltip",
         |n| {
-            let atlas = [
-                "ui-prey-targeticon-regular",
-                "ui-prey-targeticon-inprogress",
-            ];
+            // The atlas tables of Mists and Era do not have these icons.
+            let atlas = if cfg!(classic_client_api) {
+                ["no icon", "no icon"]
+            } else {
+                [
+                    "ui-prey-targeticon-regular",
+                    "ui-prey-targeticon-inprogress",
+                ]
+            };
             let fields = json!({
                 "progressState": n - 1, "tooltip": format!("Prey {n}"), "tooltipLoc": 0
             });
