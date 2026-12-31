@@ -4,17 +4,24 @@ The trade skill window of Era, Anniversary, Wrath and Mists, and the craft windo
 
 ## What it must do
 
-- [ ] Give the character Blacksmithing and Enchanting at rank 80 of 150, with the recipes that need rank 80 or less, turn grey-capable at 100 or less and are not taught by an item.
-- [ ] Open the window when the profession spell is cast; on Wrath and Mists also when `C_TradeSkillUI.OpenTradeSkill` is called. Blacksmithing uses the trade skill window; enchanting uses the craft window on Era and Anniversary and the trade skill window on Wrath and Mists.
+- [ ] Give the character Blacksmithing and Enchanting at rank 80 of 150 and Mining at rank 90 of 150, with the recipes that need the rank or less, turn grey-capable at 100 or less and are not taught by an item.
+- [ ] Open the window when the profession spell is cast; on Wrath and Mists also when `C_TradeSkillUI.OpenTradeSkill` is called. Blacksmithing and Mining use the trade skill window; enchanting uses the craft window on Era and Anniversary and the trade skill window on Wrath and Mists.
 - [ ] Era and Anniversary publish only `GetItemReagentQualityInfo`, `GetTradeSkillDisplayName`, `GetTradeSkillTexture` and `IsGuildTradeSkillsEnabled` in `C_TradeSkillUI` (VERIFIED: `TradeSkillUIDocumentation.lua` and the wowless API list of 1.15.9), because addons test for the presence of a function. The globals `GetProfessionSkillLineID` and `GetTradeSkillTexture` do not exist there. INFERRED: as on the native client, a click on the recipe alert (`AlertFrameSystems.lua:945`) has no `OpenTradeSkill`; the vendor never shows that alert.
 - [ ] List trade skill recipes under item subclass headers, orange recipes first. Collapse, expand, subclass, slot, name (ignoring case), level and have-materials filters change the list; on Mists also the skill-up filter, which hides grey recipes. A selected recipe stays selected when the order or a filter changes.
 - [ ] On Wrath, send `TRADE_SKILL_FILTER_UPDATE` when the name filter changes. Before a window was opened, keep the answers of [the 12340 filter contract](wrath-legacy-lod-apis.md).
 - [ ] Mists: the character is in the first tier: no recipe with Pandaria reagents. Rows return `numSkillUps` 1, `indentLevel` 0 and no rank bar. A profession without modeled recipes opens an empty list under its name. Mists never opens the craft window for enchanting; its CraftFrame globals are a separate legacy module. `GetCraftButtonToken` returns `USE` there, the value without an active craft (VERIFIED, answer 499).
 - [ ] List craft recipes without headers. Era and Anniversary have the filters by enchanted slot and by have materials (VERIFIED: wowless API list of 1.15.9); their CraftFrame has no control for them.
 - [ ] Show difficulty from the yellow and grey ranks, the craftable count from the bags, reagents, tools, links, cooldown (none) and tooltips.
-- [ ] Create at once: use the reagents, add the product, and raise the rank by one for an orange recipe. `C_TradeSkillUI` and `GetProfessionInfo` read the same rank. Stop when reagents or bag space end.
+- [ ] Smelting (2656) opens the Mining window; Mining (2575) opens none (VERIFIED: `SpellEffect` 47 and 33). Smelting is the first spell of the profession in the book (INFERRED).
+- [ ] Opening the trade skill window sends `TRADE_SKILL_SHOW`, then `TRADE_SKILL_UPDATE`, so that an open window changes to the other profession (INFERRED).
+- [ ] Create one item with one cast of the recipe spell: the cast bar runs for its [cast time](spell-cast-times.md). When the cast is complete, use the reagents, add the product, and raise the rank by one for an orange recipe. `C_TradeSkillUI` and `GetProfessionInfo` read the same rank.
+- [ ] A count above one starts the next cast after each item and sends `UPDATE_TRADESKILL_RECAST`. `GetTradeskillRepeatCount` gives the items that are left with the current one, else 1. A cancelled cast, no reagents or no bag space ends the request; `StopTradeSkillRepeat` ends it after the current item (INFERRED).
+- [ ] A request during another cast sends `UNIT_SPELLCAST_FAILED_QUIET` and changes nothing.
+- [ ] Print `LOOT_ITEM_CREATED_SELF` or `LOOT_ITEM_CREATED_SELF_MULTIPLE` as `CHAT_MSG_LOOT`, and for a new rank `ERR_SKILL_UP_SI` as `CHAT_MSG_SKILL` (the events are INFERRED). An enchantment has no item line.
+- [ ] The level filter takes numbers and strings with numbers: the search box of Mists passes strings (VERIFIED, `Mists/Blizzard_TradeSkillUI.lua`).
+- [ ] A subclass or slot filter with `on` zero shows all. On Mists no entry is on while all show (INFERRED: its menu clears an entry that is on).
 - [ ] Reagents and tools come from the carried bags and the keyring. An item in a bank bag (container 5 and above) does not count and is not used. A product does not stack in a bank bag ([placement](bag-placement.md)).
-- [ ] Send `BAG_UPDATE`, `BAG_UPDATE_DELAYED`, `SKILL_LINES_CHANGED` when the rank changes, then `TRADE_SKILL_UPDATE` or `CRAFT_UPDATE`.
+- [ ] For each item send `BAG_UPDATE`, `BAG_UPDATE_DELAYED`, the item line, `SKILL_LINES_CHANGED` and the skill line when the rank changes, then `TRADE_SKILL_UPDATE` or `CRAFT_UPDATE`.
 - [ ] Without a required tool, change nothing and send `UI_ERROR_MESSAGE` "Requires <tool>" with the number of `LE_GAME_ERR_SPELL_FAILED_TOTEMS`; Wrath sends the text only.
 
 ### Trainer
@@ -34,13 +41,14 @@ The trade skill window of Era, Anniversary, Wrath and Mists, and the craft windo
 - INFERRED: the trainer selection, skill requirement and price. Trainer lists are server data; the client tables do not have them.
 - VERIFIED on Mists (clean room request 111): a missing tool item gives error 256 (`SPELL_FAILED_TOTEMS`), a missing tool category gives 51 (`SPELL_FAILED_S`). INFERRED: the text, and the item error on Era and Anniversary; its number there is UNKNOWN.
 - Gap: the recipe tables have only the tool items of `SpellTotems`, not its tool categories. Only the Era recipes name tool items, so the other three clients never report a missing tool.
-- UNKNOWN: native event order of a craft.
+- UNKNOWN: native event order of a craft; whether Mists groups by `TradeSkillCategory`; whether a bag change alone sends `TRADE_SKILL_UPDATE`.
 
 ## Implementation inventory
 
 - `data/professions/<client>.tsv`, `tools/gen_classic_professions.py`
 - `src/c_api/profession_catalog.rs`: the table of the active client (all clients except Retail and PTR)
-- `src/c_api/classic_professions/`: list rows, crafting, trainer
+- `src/c_api/classic_professions/`: list rows, one craft, trainer
+- `src/lua_api/globals/real/classic_crafting.rs`: casts, repeat, events and chat lines
 - `src/lua_api/globals/real/classic_trade_skill.rs`, `classic_trade_skill_filters.rs`, `classic_craft.rs`, `classic_trainer.rs`, `classic_profession_values.rs`
 - `src/lua_api/frame/methods/widgets/tooltip/profession.rs`
 
@@ -54,7 +62,8 @@ The trade skill window of Era, Anniversary, Wrath and Mists, and the craft windo
 
 - Class trainers ([classic-trainers.md](classic-trainers.md)), pet trainers, recipes from items, skill above 150, other professions, specializations.
 - The trainer greeting and the NPC name and portrait.
-- Cast time and repeat: each request completes at once.
+- The default book of Wrath, Era and Anniversary does not list the profession spells.
+- Recipes of Mining on Forever.
 - A target item for an enchantment: it only uses its reagents.
 - Spell focus objects: an anvil is always near.
 - The Skills tab, the profession entries of the spellbook and `GetProfessions`.
